@@ -1,10 +1,8 @@
-# OpenVFX
+# OpenVFX: Open-source game VFX library for TypeScript and JavaScript
 
-**Any words in, a working visual effect out.**
-
-When an AI coding agent writes a visual effect from scratch, it writes about 300 lines of particles, shaders and
-screen shake, and then has to maintain them. With OpenVFX the agent describes the effect in plain words and gets
-back one line of code to call. A whole working page is 10 lines.
+[OpenVFX](https://openvfx.ai/) is an open-source library of game visual effects (VFX) for TypeScript and JavaScript.
+Developers and AI coding agents can describe particle effects, lightning strikes or screen transitions in plain
+words and get a line of code to play the closest match.
 
 - **Less code to maintain.** The effect is a small, tested file that the agent doesn't have to write or debug.
 - **Fewer tokens.** The agent sends a few words and gets back one line, instead of writing hundreds of lines.
@@ -15,6 +13,13 @@ Gallery, playground and search: **https://openvfx.ai/**
 
 | 2,128 effects | 2.1M keyword links | 10 languages | 6 game engines |
 | --- | --- | --- | --- |
+
+## Browse effects
+
+[Explosions](https://openvfx.ai/categories/explosion/) · [Portals](https://openvfx.ai/categories/portal/) ·
+[Lightning](https://openvfx.ai/categories/lightning/) · [Healing](https://openvfx.ai/categories/heal/) ·
+[Slashes](https://openvfx.ai/categories/slash/) · [Pickups](https://openvfx.ai/categories/pickup/) ·
+[All categories](https://openvfx.ai/categories/)
 
 ## How it works
 

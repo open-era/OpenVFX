@@ -5,6 +5,21 @@
   "license": "Zlib",
   "type": "module",
   "description": "Ready-made, seekable game visual effects for AI coding agents: one small TypeScript file per effect over a small shared core.",
+  "keywords": [
+    "vfx",
+    "visual-effects",
+    "particles",
+    "particle-effects",
+    "game-effects",
+    "gamedev",
+    "canvas",
+    "webgl",
+    "shaders",
+    "typescript",
+    "javascript",
+    "ai-agents",
+    "mcp"
+  ],
   "homepage": "https://openvfx.ai/",
   "repository": {
     "type": "git",
