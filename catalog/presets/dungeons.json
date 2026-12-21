@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:dungeons/hairline-door-seam","e":"ambient.secret-passages","o":{"variant":"panel","params":{"swing":0.6,"thickness":0.3,"dust":10},"colors":["#8a8a8a","#c4c4c4"]},"g":"c","j":"text:haiku","h":"4690aa9cfe7e","r":"Hidden panel swings open; cue is a light seam that outlines a door."}
-]}

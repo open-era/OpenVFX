@@ -15,6 +15,7 @@ export default defineEffect({
   id: 'ambient.papercraft',
   title: 'Paper crane',
   category: 'ambient',
+  objects: ['paper'],
   use: 'A paper world coming to life, or a craft, a message or a charm being made: a flat square folds itself into a crane. Play it where the crane should stand.',
   find: {
     en: ['paper crane', 'origami', 'papercraft', 'folding paper', 'paper bird', 'crane fold', 'paper fold', 'paper world'],
@@ -54,6 +55,10 @@ export default defineEffect({
     tucked: {
       about: 'A shy little crane with its wings held close and a short neck, still as it settles.',
       params: { wingSpread: 0.4, neckLength: 0.6, tailLength: 0.6, sway: 0, scraps: 3 },
+    },
+    unfold: {
+      about: 'A finished crane unfolds its wings, neck and tail back into the flat square sheet, the fold played in reverse.',
+      reverse: true,
     },
   },
   build(fx) {

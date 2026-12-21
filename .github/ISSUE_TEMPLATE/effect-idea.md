@@ -18,4 +18,4 @@ Which two to four changes would give an artist useful control?
 
 ## Related examples
 
-Which catalogue family fits? How does this differ from existing effects?
+Which existing effects come closest? What would you change?

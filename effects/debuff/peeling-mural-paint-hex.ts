@@ -430,6 +430,13 @@ export default defineEffect({
       params: { panelSize: 1.6, curlTightness: 1.35, edgeWidth: 0.85, peelDepth: 1.1, flakes: 14, limeDust: 0 },
       parts: { hexRing: { off: true }, light: { off: true }, curlArc: { off: true }, flakes: { size: 1.75 } },
     },
+    chalkMap: {
+      about: 'Sidewalk chalk map on pavement lifting away: pale matte chalk lines peel back off dark concrete, shedding chalk crumbs and a dusty haze.',
+      colors: ['#f5f4ea', '#565c66', '#ffd166'],
+      glow: 0,
+      params: { panelSize: 1.7, curlTightness: 0.7, edgeWidth: 0.45, peelDepth: 1.0, flakes: 20, limeDust: 34 },
+      parts: { hexRing: { off: true }, light: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

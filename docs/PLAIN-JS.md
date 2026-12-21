@@ -13,59 +13,9 @@ the same frames and sends the same events from the JavaScript as from the TypeSc
 
 ## Quick setup
 
-Run `node tools/quick.mjs --out <game folder>` to install four files under `vendor/` in a game. Without
-`--out`, the tool prints a versioned folder under `dist/quick/` that you can copy. Running it again with the
-same files is safe. It leaves other assets alone and stops if a destination file has different contents.
-
-Open [the short example](QUICK.md) or read `vendor/llms.txt`. From the game folder, run
-`node vendor/find.mjs rain heal "hit spark"` to search by word or phrase. Each query returns up to three
-results. Ask for an exact ID with `node vendor/find.mjs explosion.blast` to see parameter defaults, ranges
-and variants. The search reads the matching local bundle and works offline.
-
-To paste calls into a game, run `node vendor/find.mjs --code "blue dash" "gold coin" rain`.
-The lookup uses only the installed effects and includes a sample target, text or hold time when needed.
-You can ask for colours and styles in the same query. For example, `"golden hit spark"` adds a gold
-palette and `"cartoon rain"` requests the toon theme. With Node you can also import the search function
-from the same file.
-
-```js
-import { search } from './vendor/find.mjs';
-const hits = search('blue dash', { limit: 2 });
-for (const hit of hits) console.log(hit.id, hit.code);
-```
-
-The default limit is three. Each result has an ID, title, timing, duration in seconds and a play call.
-Use `search('*', { limit: 1000 })` to list up to 1,000 installed effects. The calls assume a player named
-`fx`, a position `x, y` and the OpenVFX browser script. Include each ID when creating your player.
-Replace any example target or text. Each result also gives the named parts, extent in effect units and the
-attack and release times. For loops, sustained effects and reactive effects, duration is one period. The call
-holds for one period of game time and then fades out. At a constant play speed, the fade takes
-`release / speed` seconds. An ordinary one-shot lasts `duration / speed` seconds regardless of hold.
-These times exclude delays and assume a play starting at age zero.
-
-The game loads only `vendor/openvfx.all.js`. Filtering IDs limits shader preparation. The download still
-includes the full script. To ship fewer bytes, switch to the runtime and individual effect scripts below.
-
-### View matches without a server
-
-Run `node tools/quick.mjs --preview --out <game folder>` to include a fifth file, `vendor/preview.html`.
-Open it directly to search the installed effects, compare three frames, replay a match or copy the same
-call as `--code`. Use `?q=blue+dash` for a specific search. Multiple `q` parameters show the top result
-for each query, up to eight. The game still loads just the browser script.
-
-With `playwright-core` available to the game, a single command prints the calls and captures the frames
-in headless Chrome. Use a new PNG name for each sheet. Set `OPENVFX_BROWSER` to the path of another
-Chromium browser if needed.
-
-```
-node vendor/find.mjs --code --view looks.png "blue dash" "gold coin" rain
-```
-
-The sheet waits for shader setup before capturing three frames per play. The final sample for a loop
-shows its release. On Windows the screenshot process uses software GL for consistent results across
-drivers. This setting applies only to the headless preview.
-The preview uses a fixed grid behind each effect and scales it to fit. Your game's art and scale change
-the final appearance. The local page and plain searches work without Playwright.
+Try [the short Canvas 2D example](QUICK.md) with the all-in-one script, or save
+[the fetch tool](https://openvfx.ai/registry/vfx.mjs) and run `node vfx.mjs find --each "blue dash" "gold coin" rain --code`
+to get a page that loads just the matches.
 
 ## Script tags
 
@@ -108,8 +58,7 @@ OpenVFX.play(host.vfx, 'red explosion', { x: 320, y: 180 });
   words for effects that take one (`icy`, `toxic`) and an effect's variant named in full become `options`.
   Without `lang`, search detects Cyrillic, Arabic, Hangul and Japanese kana. Otherwise vocabulary coverage
   decides whether to use Japanese for Han-only text or Spanish, Portuguese, French or German for Latin text. A translated hit reports its language in `match.lang`. Pass `{ lang: document.documentElement.lang }` to `find` or as the fourth
-  argument of `play` to prefer the page language; `en` and `zh` force standard search. See
-  [Other languages](KEYWORDS.md#other-languages) for the exact matching order. Dictionaries load on demand;
+  argument of `play` to prefer the page language; `en` and `zh` force standard search. Dictionaries load on demand;
   `await OpenVFX.find('explosión roja grande', { lang: 'es' })` can use English keyword matches with the same
   red and size options as `big red explosion`. Passing the language skips the identification step.
 - `OpenVFX.load(id)` adds one effect's script and resolves with its definition (an earlier id loads the live one). It adds each script once however
@@ -172,7 +121,7 @@ site answers with `access-control-allow-origin`, and never from a page's own fol
 scripts exist.
 
 **Sizes** measured from the 404-effect manifest, with the smaller development catalog for comparison.
-One KiB is 1,024 bytes. `node tools/prebuilt.mjs` reports sizes for the current tree.
+One KiB is 1,024 bytes.
 
 | A page loads | Files | Minified | Gzipped |
 |---|---|---|---|
@@ -216,41 +165,6 @@ host.start(); host.vfx.play('explosion.blast', { x: 320, y: 180 });
 - The JavaScript is the TypeScript with its types removed, file for file, comments kept. It comes with no type
   declarations.
 - A registry that was published without its JavaScript says so, and the tool writes nothing.
-
-## Building and publishing
-
-TypeScript stays the only source. Both forms are generated, are never edited and are never committed.
-
-```sh
-node tools/registry.mjs && node tools/plain.mjs   # the mirror `add --js` reads in a checkout: registry/js/
-node tools/prebuilt.mjs                           # the script-tag files: dist/prebuilt/v0/, and their sizes
-node tools/plain.mjs --verify                     # exit 1 when the mirror is older than the registry
-node tools/prebuilt.mjs --verify                  # exit 1 when the folder is not what this tree builds
-```
-
-A release carries them inside the published registry folder:
-
-```sh
-node tools/registry.mjs --out <dir>        # the TypeScript registry alone, as before
-node tools/registry.mjs --out <dir> --js   # the same, plus <dir>/js/ and <dir>/dist/v0/
-```
-
-- Without `--js` the folder holds the files it held before the JavaScript existed: no `.js` file, and an
-  `llms.txt` that does not mention JavaScript. With `--js`, the TypeScript registry in it is the same bytes,
-  `llms.txt` gains the "No build step" section, and every address in that section is a file of the folder. So a
-  release never offers files it does not hold.
-- Every path in the folder has plain folder names (letters, digits, `_` and `-`) and ends in `.json`, `.mjs`,
-  `.ts`, `.txt` or `.js`. The only binary files are the shipped simulation sheets `files/sheets/<name>.png`,
-  their optional `files/sheets/<name>.six.png` lighting panels and the four position textures
-  `files/paths/{debris,sparks,vortex,fountain}.bin`. A checksum-pinned site needs only these binary paths
-  alongside the text files. Volume densities are JSON in `files/sheets/volumes/`.
-- The server must send a JavaScript content type for `.js`, and `access-control-allow-origin: *` for the folder, or
-  no page on another site can import the modules. Because each release rewrites `dist/v0/`, it must not be cached
-  as immutable.
-
-`tools/plain.test.mjs`, `tools/prebuilt.test.mjs` and the `add --js` tests in `tools/vfx.test.mjs` check all of
-this: the same frames as the source, the same bytes from the same tree, the examples above run as written in a
-headless browser, and the refusals.
 
 ## Limits
 

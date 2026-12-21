@@ -3,9 +3,9 @@
 This example uses `SpriteRenderer`, `JsonUtility` and an optional built-in `Light`. Only additive sheets
 need the included Built-in Render Pipeline shader. It has not been compiled or run in Unity.
 
-1. From the library checkout, run `node tools/bake.mjs portal.swirl --lights`.
-2. Copy `OpenVfxSheet.cs`, `portal.swirl.neon.json` and its `*.straight*.png` pages into `Assets`. The files are
-   in `.preview/sheets/` after baking. Import the PNGs as **Default** textures, at their original dimensions
+1. Start with a sheet and its atlas pages, here `portal.swirl.neon.json`.
+2. Copy `OpenVfxSheet.cs`, `portal.swirl.neon.json` and its `*.straight*.png` pages into `Assets`.
+   Import the PNGs as **Default** textures, at their original dimensions
    (Non-Power of 2: None, Max Size large enough), with alpha from input, no compression and no mipmaps.
    Enable **Alpha Is Transparency** for straight pages, not premultiplied pages. For pixel and toon sheets,
    choose **Point (no filter)** for nearest-neighbour sampling.

@@ -27,6 +27,16 @@ export default defineEffect({
     fireflies: { about: 'Fewer, larger golden lights drift slowly around a pale spring egg.', colors: ['#caff8c', '#328066', '#ffbc28', '#fffed3'], speed: 0.75, params: { count: 25, size: 0.093, spin: 0.32 } },
     starNest: { about: 'A wide cloud of fine stars curls quickly around a deep blue egg.', colors: ['#6097ed', '#442370', '#e89aff', '#f3faff'], params: { reach: 1.68, spin: 1.57, count: 84, size: 0.053 } },
     snug: { about: 'A short close gathering around a broad egg for a small nest.', params: { reach: 0.72, width: 0.84, gather: 0.48 }, speed: 1.35, scale: 0.78 },
+    shellGold: {
+      about: 'Golden spots sparkle across a deep blue eggshell just before it hatches.',
+      colors: ['#17395a', '#ffae06', '#ffb900', '#fff4b0'],
+      params: { radius: 0.61, width: 0.8, count: 84, size: 0.093, spin: 0.18 },
+      parts: {
+        specks: { off: true },
+        egg: { size: 2.35 },
+        glints: { colors: ['#ffad09', '#d58500', '#ffb500', '#fff59e'], size: 1.35, speed: 1.18 },
+      },
+    },
   },
   build(fx) {
     const { radius, width, count, reach, size, spin, gather } = fx.p as Record<'radius' | 'width' | 'count' | 'reach' | 'size' | 'spin' | 'gather', number>;

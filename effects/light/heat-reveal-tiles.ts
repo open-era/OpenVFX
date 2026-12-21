@@ -16,7 +16,7 @@ export default defineEffect({
   extent: 1.65,
   extentMax: 2.2,
   elemental: true,
-  kind: 'sweep',
+  kind: 'wave',
   objects: ['tiles'],
   params: {
     radius: { default: 1.6, min: 1, max: 2.15, about: 'Half-width of the ceramic panel including its margin.' },
@@ -31,6 +31,7 @@ export default defineEffect({
     kiln: { about: 'Large terracotta tiles fire rapidly from burgundy to amber in a kiln.', colors: ['#ff742c', '#7e1942', '#ffcf43'], params: { rings: 2, band: 0.135, travel: 0.28 }, speed: 1.25 },
     blueprint: { about: 'A fine grid slowly uncovers a cold blue pattern for a scanner puzzle.', colors: ['#2cbcf3', '#2b378e', '#51ffe3'], params: { rings: 5, corner: 0.055, grout: 0.055, travel: 0.5 }, parts: { ripples: { off: true } } },
     candy: { about: 'Widely spaced rounded buttons reveal a pink and lemon motif for a matching game.', colors: ['#fa5195', '#804acc', '#ffe069'], params: { corner: 0.76, grout: 0.23, rings: 2 }, scale: 0.8 },
+    sonarCavity: { about: 'A cyan sonar sweep crosses pale floor tiles and uncovers a black cavity in place of the mosaic.', colors: ['#9beef8', '#c2e9ef', '#0a3140'], params: { rings: 4, grout: 0.13, corner: 0.3, band: 0.07, travel: 0.46 }, parts: { pigment: { colors: ['#01060b', '#123a4a', '#071c26'] }, ripples: { colors: ['#7df7ff', '#e6feff', '#0e6f8b'] } }, speed: 0.9, glow: 1.5 },
   },
   build(fx) {
     const { radius, rings, grout, corner, travel, band, curl } = fx.p as Record<'radius' | 'rings' | 'grout' | 'corner' | 'travel' | 'band' | 'curl', number>;

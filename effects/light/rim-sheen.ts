@@ -71,7 +71,7 @@ export default defineEffect({
     zh: ['边缘微光流转', '圆沿反光', '弧形高光滑过', '轮廓光泽', '抛光边缘闪光'],
   },
   events: ['ui.select'], timing: 'once', duration, extent: 1.68, extentMax: 2.32,
-  kind: 'sweep', objects: [],
+  kind: 'rim', objects: [],
   params: {
     radius: { default: 1.48, min: 0.9, max: 2.08, about: 'Outer radius of the rim in world units.' },
     tilt: { default: 0.7, min: 0.38, max: 1, about: 'Projected height relative to width, with 1 for a circle.' },
@@ -94,6 +94,11 @@ export default defineEffect({
     glass: {
       about: 'A low oval catches a quick string of highlights along its near edge.',
       colors: ['#56bec7', '#306baa', '#a3f6de', '#e8ffff'], speed: 1.28, params: { tilt: 0.41, facets: 4, glide: 0.62, travel: 2.46 },
+    },
+    candy: {
+      about: 'A glossy strawberry sweet gleams in pink and cream as bright sugar glints roll round its unwrapped edge.',
+      colors: ['#ff4f9e', '#d13e82', '#ffd9c4', '#ffffff'], speed: 1.15, glow: 1.7, intensity: 1.15, brightness: 1.08, saturation: 1.22,
+      params: { radius: 1.42, tilt: 0.96, width: 0.18, span: 1.6, travel: 2.4, glide: 0.62, bevel: 0.2, facets: 4 },
     },
   },
   build: build(1),

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:farmhouse-lightning-rod-glints/insulator-bead-flash-ring","e":"light.backup-sync-pulse","o":{"variant":"quietSave","params":{"flareSize":1,"ringRadius":1.2,"syncSegments":8,"emberCount":0,"steadyHold":0.6}},"g":"c","j":"audit:strong","h":"c60b778b47fc","r":"Draws a lantern and settling floor ring; quietSave turns off the orbiting arc that would be"},
-{"k":"idea:farmhouse-lightning-rod-glints/insulator-bead-flash-ring","e":"light.backup-sync-pulse","o":{"variant":"quietSave","params":{"flareSize":1,"ringRadius":1.2,"syncSegments":8,"emberCount":0,"steadyHold":0.6}},"g":"c","j":"text:haiku","h":"c60b778b47fc","r":"a bright flare with segments orbiting its ring, but the ring never shrinks away"}
-]}

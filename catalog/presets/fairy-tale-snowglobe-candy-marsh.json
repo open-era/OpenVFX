@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:fairy-tale-snowglobe-candy-marsh/bonbon-dome-rim-halo","e":"water.abyssal-city-dome-lights","o":{"variant":"nightWatch","params":{"radius":1.2,"rimWidth":1,"haloPulse":0.4,"glassTint":0.8}},"g":"c","j":"text:haiku","h":"62d0820ead67","r":"Rim halo on a glass dome, but it pulses in place and never bends or slides."},
-{"k":"idea:fairy-tale-snowglobe-candy-marsh/praline-mouse-crumb-path","e":"ambient.small-mammals","o":{"variant":"pantry","params":{"cacheCount":8,"spraySpread":1,"arc":0.8,"dotSize":1},"colors":["#b5773a"]},"g":"c","j":"text:haiku","h":"20f88f30ae10","r":"Crumbs arc out and sink into the ground, but at one spot, not a trail"}
-]}

@@ -41,6 +41,31 @@ export default defineEffect({
       params: { count: 7, depth: 1.86, width: 0.32, thickness: 0.14 },
       parts: { reflections: { off: true } }, speed: 0.76,
     },
+    reflectionChase: {
+      about: 'Cool ceiling strips snap out in quick sequence while a bright golden chase of reflections runs down the wet floor behind them.',
+      colors: ['#d8f3ff', '#22365e', '#ffb84a', '#ffffff'],
+      params: { count: 7, depth: 1.68, width: 0.44, thickness: 0.17, spread: 0.9, sweep: 1.34 },
+      parts: {
+        lamps: { speed: 2 },
+        reflections: { speed: 1.2, brightness: 1.2, colors: { accent: '#ff8a14', primary: '#ffc96b' } },
+      },
+    },
+    pinlightsOn: {
+      about: 'Small warm ceiling pinlights switch on one after another down a long dark corridor.',
+      colors: ['#fff2cc', '#353b47', '#ffd27a', '#ffffff'],
+      reverse: true,
+      params: { count: 7, depth: 1.95, width: 0.29, thickness: 0.11, spread: 0.48, sweep: 1.58 },
+      parts: { reflections: { brightness: 0.55 } },
+    },
+    skylightBeams: {
+      about: 'Broad pale daylight skylights high overhead cut out one after another, their soft shafts on the floor snapping away in sequence.',
+      colors: ['#fff3d6', '#1c2836', '#6f9bc4', '#ffffff'],
+      params: { count: 4, depth: 1.5, width: 0.72, thickness: 0.26, spread: 0.95, sweep: 1.58 },
+      parts: {
+        wallWash: { off: true },
+        reflections: { brightness: 1.15, colors: { accent: '#ffd88a', primary: '#fff6e0' } },
+      },
+    },
   },
   build(fx) {
     const { depth, width, thickness, spread, sweep } = fx.p;

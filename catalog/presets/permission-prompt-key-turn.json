@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:permission-prompt-key-turn/padlock-shackle-pop","e":"ui.unlock","o":{"variant":"subtle","params":{"lift":0.3,"tilt":0.3,"drop":0.15,"sparkles":4},"colors":["#b8c2cc"]},"g":"c","j":"text:haiku","h":"2328c454fb8a","r":"Padlock snaps open with light, but it tilts and drops away, not settling half open."}
-]}

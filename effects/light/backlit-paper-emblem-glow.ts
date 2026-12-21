@@ -16,8 +16,8 @@ export default defineEffect({
   duration: 1.8,
   extent: 1.83,
   extentMax: 2.7,
-  kind: 'glow',
-  objects: ['paper', 'seal'],
+  kind: 'lightcast',
+  objects: ['paper'],
   params: {
     radius: { default: 1.14, min: 0.8, max: 1.42, about: 'Half-size of the paper and proportionate lighting.' },
     spread: { default: 1.55, min: 1.36, max: 1.88, about: 'Reach of the light beyond the paper.' },
@@ -42,6 +42,13 @@ export default defineEffect({
       about: 'A worn violet manuscript warms up slowly as a hidden message appears.',
       colors: ['#946fb6', '#382652', '#f998b8', '#ffecc3'],
       params: { grain: 0.46, fold: 0.52, peak: 0.59, petals: 5 },
+    },
+    ricePaper: {
+      about: 'A soft warm bloom spreads through plain pale rice paper with no seal stamped on it.',
+      colors: ['#eddab4', '#c4ad88', '#fbf5e7', '#fffdf7'],
+      params: { radius: 1.32, spread: 1.86, peak: 0.28, fold: 0.19, grain: 0.12 },
+      parts: { seal: { off: true } },
+      glow: 1.5,
     },
   },
   build(fx) {

@@ -423,6 +423,17 @@ export default defineEffect({
         counterDust: { colors: ['#ffe45c', '#b37a10', '#fff4b0'], size: 1.25, brightness: 1.2 },
       },
     },
+    brassTremble: {
+      about: 'A warm brass dial needle quivering in quick tight trembles while shedding a constant spray of bright brass flecks, with no drifting dust.',
+      colors: ['#e8b654', '#5c3b1e', '#ffe08a'],
+      speed: 0.95,
+      intensity: 1.25,
+      glow: 1.0,
+      params: { dialRadius: 1.45, targetWeight: 0.68, overshootAngle: 0.26, needleDamping: 0.4, dialGlow: 1.3, ticks: 14, glints: 34, counterDust: 0 },
+      parts: {
+        brassGlints: { colors: ['#ffd66b', '#d99a2e', '#b0731f'], size: 1.55, brightness: 1.05 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

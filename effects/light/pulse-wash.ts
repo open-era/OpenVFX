@@ -87,6 +87,23 @@ export default defineEffect({
       colors: ['#e53b20', '#561126', '#ff9544', '#fff6b2'],
       params: { tint: 1,radius: 1.5, pulses: 4, count: 5, flare: 0.52, fleckSize: 0.105 },
     },
+    grassNest: {
+      about: 'A soft green glow pulses among scattered points of light over a grassy nest.',
+      colors: ['#9ee34a', '#22461a', '#ffd24a', '#fff3ad'],
+      params: { tint: 1, radius: 2, pulses: 2, depth: 0.95, texture: 1, flare: 0.52, count: 14, fleckSize: 0.17 },
+    },
+    tunnelMist: {
+      about: 'A broad cold mist pulses slowly around a soft light down a hazy tunnel passage.',
+      colors: ['#7d99ad', '#1a2838', '#a8dff0', '#f2fbff'],
+      params: { tint: 1, radius: 2.9, pulses: 1, depth: 1, texture: 1.1, flare: 0.46, count: 4, fleckSize: 0.062 },
+      stretch: [1, 1.22],
+      glow: 1.25,
+      parts: {
+        wash: { size: 1.07 },
+        light: { size: 0.62, glow: 1.7, stretch: [0.94, 0.68] },
+        flecks: { size: 0.9, opacity: 0.7 },
+      },
+    },
   },
   build(fx) { draw(fx, false); },
   reduced(fx) { draw(fx, true); },

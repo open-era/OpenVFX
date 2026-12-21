@@ -6,7 +6,7 @@ type Control = 'radius' | 'height' | 'rim' | 'count' | 'bulb' | 'duty' | 'drift'
 export default defineEffect({
   id: 'light.blinking-glasses',
   title: 'Blinking lights reflected in glasses',
-  category: 'light', kind: 'reflect', objects: ['lenses', 'frames'],
+  category: 'light', kind: 'lamprow', objects: ['lenses', 'frames'],
   use: 'Place at the bridge of a pair of glasses to show a row of blinking lights reflected in both lenses.',
   find: {
     en: ['blinking lights reflected in glasses', 'flashing lights on eyeglasses', 'spectacle lens glints', 'city lights mirrored in sunglasses', 'blinking dashboard reflections'],
@@ -33,6 +33,9 @@ export default defineEffect({
       params: { count: 6, bulb: 0.037, height: 0.35, rim: 0.02, drift: 0.012, lean: 0.2 } },
     boulevard: { about: 'Warm shop lights linger under long bands of moving evening sky.', colors: ['#ffb552', '#542859', '#fe77c1'],
       params: { count: 3, bulb: 0.074, streak: 0.08, lean: 0.78, duty: 0.69, drift: 0.071 }, speed: 0.68 },
+    headlightGlare: { about: 'Paired headlights flash across dark, thick-rimmed goggles in broad bands of cold white glare.',
+      colors: ['#d6edff', '#0c192b', '#fff4d8'], speed: 1.25, glow: 2, parts: { frames: { colors: ['#49647b', '#0e1a29', '#96b7c8'] } },
+      params: { height: 0.33, rim: 0.058, count: 2, bulb: 0.079, duty: 0.66, drift: 0.072, streak: 0.085, lean: 0.78 } },
   },
   build(fx) {
     const { radius, height, rim, count, bulb, duty, drift, streak, lean } = fx.p as Record<Control, number>;

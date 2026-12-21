@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:answering-machine-red-blink/perforated-grille-shadow-grid","e":"ambient.east-african","o":{"variant":"noon","params":{"columns":4,"rows":4,"sunAngle":40,"depth":0.6},"colors":["#8a8f98"]},"g":"y","j":"text:haiku","h":"ba1b81fe060b","r":"raised panels throw shadows that shift and lengthen as the sun angle changes"},
-{"k":"idea:answering-machine-red-blink/ring-pulse-on-the-message-light","e":"light.rad-zone-geiger-shimmer","o":{"params":{"flickerRate":2,"ticks":12,"signGlow":0.6},"colors":["#d03a2f"]},"g":"c","j":"text:haiku","h":"c89185944be8","r":"pulses in step with clicks, but it is a swaying warning sign"}
-]}

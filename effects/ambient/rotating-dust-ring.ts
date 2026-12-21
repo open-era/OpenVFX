@@ -78,6 +78,16 @@ export default defineEffect({
       colors: ['#64dffa', '#5c6de6', '#e3fcff'], speed: 0.55,
       params: { count: 22, radius: 1.03, grain: 0.06, spread: 0.18 }, parts: { haze: { off: true } },
     },
+    bridgingFilament: {
+      about: 'A thin dust filament spans the dark gap between two separate planetary rings.',
+      colors: ['#f0d2a6', '#a87455', '#d9cdbb', '#fff3dd'], speed: 0.28, glow: 0.28,
+      params: { radius: 1.5, spread: 0.15, count: 62, grain: 0.032, order: 0.12, bloom: 0.6 },
+      parts: {
+        dust: { size: 0.66, colors: ['#f0d2a6', '#9c6b4f', '#d9cdbb'] },
+        lights: { size: 1.12, colors: ['#f2e4c8', '#c9a06f', '#fff4e2'], brightness: 0.9 },
+        haze: { size: 0.86, stretch: [0.055, 1.3], rotation: 0.38, colors: ['#b58a5e', '#e8cda1'], brightness: 0.85 },
+      },
+    },
   },
   build(fx) { spin(fx, false); },
   reduced(fx) { spin(fx, true); },

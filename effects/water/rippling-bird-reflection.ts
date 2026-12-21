@@ -18,33 +18,33 @@ function pond(fx: Brush, calm: boolean) {
     bob: (u: number) => motion * 0.021 * Math.sin(2 * phase(u) + 0.7),
     bend: (u: number) => motion * 0.058 * Math.sin(phase(u) - 0.5),
   };
-  const count = Math.round(p.rings!);
-  for (let i = 0; i < count; i++) {
-    fx.shape(swanWake, {
-      name: 'wake', dur: period, size, color: 'primary', color2: 'accent', close,
-      p: {
-        progress: (u: number) => calm ? (i + 0.45 + 0.09 * Math.sin(phase(u))) / count : (u + i / count) % 1,
-        drift: (u: number) => drift(u) * 0.52,
-        spread: p.spread!, thickness: p.width! * Math.sqrt(4 / count), tilt: 0.29,
-      },
-    });
-  }
   fx.shape(swanProfile, {
-    name: 'reflection', dur: period, size, color: 'secondary', color2: 'primary', color3: 'accent', close,
+    name: 'reflection', space: 'ground', dur: period, size, color: 'secondary', color2: 'primary', color3: 'accent', close,
     p: {
       ...pose, mirror: 1, depth: p.depth!, chop: p.chop! * (calm ? 0.44 : 1), waves: p.waves!,
       phase: (u: number) => calm ? start + motion * Math.sin(phase(u)) : phase(u),
     },
   });
+  const count = Math.round(p.rings!);
+  for (let i = 0; i < count; i++) {
+    fx.shape(swanWake, {
+      name: 'wake', space: 'ground', dur: period, size, color: 'primary', color2: 'accent', close,
+      p: {
+        progress: (u: number) => calm ? (i + 0.45 + 0.09 * Math.sin(phase(u))) / count : (u + i / count) % 1,
+        drift: (u: number) => drift(u) * 0.52,
+        spread: p.spread!, thickness: p.width! * 1.3 * Math.sqrt(4 / count), tilt: 0.56,
+      },
+    });
+  }
   fx.shape(swanProfile, {
     name: 'swan', dur: period, size, color: 'core', color2: 'secondary', color3: 'primary', close,
     p: pose,
   });
   fx.shape(swanWake, {
-    name: 'waterline', dur: period, size, color: 'accent', color2: 'core', close,
+    name: 'waterline', space: 'ground', dur: period, size, color: 'accent', color2: 'core', close,
     p: {
       progress: (u: number) => 0.5 + motion * 0.16 * Math.sin(2 * phase(u)),
-      drift, spread: 0.89, thickness: p.width! * 1.42, tilt: 0.079,
+      drift, spread: 0.89, thickness: p.width! * 1.65, tilt: 0.18,
     },
   });
   fx.sound('rain', { loop: true, volume: 0.12 });

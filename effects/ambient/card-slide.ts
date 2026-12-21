@@ -13,11 +13,16 @@ function deal(fx: DealContext, calm: boolean) {
     const t = limit((0.96 - u) / 0.21);
     return t * t * (3 - 2 * t);
   };
-  const box = (u: number) => size * (calm && fx.look.solid === 0 ? 1 : close(u));
-  const alpha = calm && fx.look.solid === 0 ? close : 1;
+  // The reduced-motion play holds the dealt card still on the table (no fade or shrink), so it never flashes.
+  const box = (u: number) => calm ? size : size * close(u);
+  const alpha = 1;
+  // The tabletop is the receiving surface, so it lies flat in the 3D floor plane; in the 2D top-down
+  // projection it reads as the same rounded table. Its ground offset (which is depth in 3D) centres the
+  // standing cards' footprint on the table in both views; the shader y is in quad units, pos is in effect units.
+  const tableOffset = 0.9;
   fx.shape(dealTable, {
     name: 'table', dur: duration, size: box, alpha, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-    p: { wood: p.wood, depth: p.depth },
+    space: 'ground', pos: [0, tableOffset], p: { wood: p.wood, depth: p.depth },
   });
   const skew = fx.rand.range(-0.055, 0.055);
   for (let i = 0; i < count; i++) {
@@ -28,13 +33,19 @@ function deal(fx: DealContext, calm: boolean) {
     const stop = p.distance * 0.5 - i * 0.24;
     const distance = p.distance - i * 0.24;
     const x = (u: number) => stop - distance * (1 - travel(u));
-    const y = (u: number) => lane * 0.115 * travel(u) + (calm ? 0 : skew * Math.sin(Math.PI * time(u)));
     const turn = (u: number) => lane * 0.18 + skew + (calm ? 0 : p.turn * (travel(u) - 0.86));
     const height = (u: number) => p.cardSize * (calm ? 1 : limit((u - start) / 0.055));
+    // Cards are the subject: they stand upright in space above their mark on the tabletop. The lift puts the
+    // turning card's lowest corner (and the contact shadow it throws, plus the shader's idle wobble) on the
+    // table surface at y = 0, so in 3D the card rests on the table instead of sinking through the floor.
+    const lift = (u: number) => height(u) * (Math.cos(turn(u)) + 0.71 * Math.abs(Math.sin(turn(u))) + 0.1);
+    const y = (u: number) => lift(u) + lane * 0.115 * travel(u) + (calm ? 0 : skew * Math.sin(Math.PI * time(u)));
     const reach = (u: number) => calm ? p.blur * 0.37 : Math.min(x(u) + 0.91, p.blur * (1 - time(u)) * limit(time(u) * 6));
+    // The trailing exposure is a mark left on the tabletop, so it lies on the receiving surface too; it shares
+    // the card's y so the 2D top-down projection still aligns the streak with the card.
     fx.shape(dealWake, {
       name: 'blur', dur: duration, size: box, alpha, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-      p: { x, y, height: u => height(u) * 0.95, reach, flat: fx.look.solid > 0 ? 1 : 0 },
+      space: 'ground', p: { x, y, height: u => height(u) * 0.95, reach, flat: fx.look.solid > 0 ? 1 : 0 },
     });
     fx.shape(dealtAce, {
       name: 'cards', dur: duration, size: box, alpha, color: 'core', color2: 'accent', color3: 'secondary', glow: 0,

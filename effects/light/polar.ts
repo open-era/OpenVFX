@@ -175,6 +175,19 @@ export default defineEffect({
         glints: { size: 1.1, stretch: [0.65, 1.9] },
       },
     },
+    deepFade: {
+      about: 'Blue light that stays bright along the rim and fades down into the dark depths of the crevasse.',
+      colors: { primary: '#5cc0ff', secondary: '#020c28', accent: '#0b4fe0', core: '#f0fbff' },
+      speed: 0.75, volume: 0.7,
+      params: { length: 5.4, gap: 1.05, drift: 0.4, glow: 0.82, pulse: 0.2, glints: 3, frost: 5, chips: 8 },
+      parts: {
+        seam: { colors: { secondary: '#010617' }, size: 1.08 },
+        lips: { brightness: 1.35, glow: 1.4, size: 0.9 },
+        light: { brightness: 0.68, glow: 0.68, opacity: 0.8, offset: [0, 0.32], stretch: [1, 0.5] },
+        glints: { size: 0.8, opacity: 0.7 },
+        frost: { size: 0.85, opacity: 0.75 },
+      },
+    },
   },
   build(fx) {
     crevasse(fx, false);

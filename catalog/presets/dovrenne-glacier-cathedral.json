@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:dovrenne-glacier-cathedral/sun-shaft-dust-cross-beam","e":"light.god-rays","o":{"variant":"cathedral","params":{"beams":5,"strength":1,"width":0.15,"dust":12}},"g":"c","j":"audit:strong","h":"9e0fdd4f54d3","r":"Dusty sun shafts, but at least 4 fanned beams, never one solid shaft; cathedral fans them"},
-{"k":"idea:dovrenne-glacier-cathedral/sun-shaft-dust-cross-beam","e":"light.god-rays","o":{"variant":"cathedral","params":{"beams":5,"strength":1,"width":0.15,"dust":12}},"g":"y","j":"text:haiku","h":"9e0fdd4f54d3","r":"slanted shafts of sun with dust drifting through, like the cue's solid beam."}
-]}

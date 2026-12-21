@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:capsule-hotel-corridor-lights/pod-strip-edge-sweep","e":"light.taxiway-light-chase","o":{"variant":"airfieldBlue","params":{"runLength":3,"stepDelay":0.8,"pairCount":6,"lampBrightness":1}},"g":"y","j":"text:haiku","h":"d8b180ade8c6","r":"edge lamps switch on in sequence along a line, like the band sweeping the strips"}
-]}

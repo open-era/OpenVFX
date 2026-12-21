@@ -31,7 +31,7 @@ export default defineEffect({
   release: 0.6,
   extent: 2.6,
   extentMax: 3.5,
-  kind: 'glow',
+  kind: 'deform',
   objects: [],
   params: {
     span: { default: 2.6, min: 1.6, max: 3.5, about: 'Set the half-span of the entire energy field in units.' },
@@ -46,6 +46,7 @@ export default defineEffect({
     solarFlare: { about: 'A broad copper flare turns slowly along a solar limb.', colors: ['#ff832e', '#a12348', '#ffd152'], speed: 0.68, params: { turns: 0.7, depth: 0.44, lines: 4 } },
     fluxRope: { about: 'Fine electric strands coil tightly inside a narrow magnetic rope.', params: { depth: 0.24, turns: 2, lines: 8, bend: 0.15 }, speed: 1.27, colors: ['#28ccff', '#4346bc', '#91ffe7'] },
     openCircuit: { about: 'Bare field lines trace an exposed current without the plasma between them.', parts: { membrane: { off: true } }, params: { weight: 1.5, lines: 5, bend: 0.32 } },
+    poleFlip: { about: 'The magnetic arcs and their plasma fold sweep backwards, as if the field poles have just swapped.', reverse: true, colors: ['#58e6ff', '#1d2ea8', '#ff5fa2'], params: { surge: 0.7, turns: 1.6, bend: 0.3 }, speed: 1.15 },
   },
   build(fx) {
     const { span, depth, bend, turns, lines, weight, surge } = fx.p;

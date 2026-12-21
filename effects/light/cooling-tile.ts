@@ -53,6 +53,22 @@ export default defineEffect({
       },
       params: { corner: 0.36, bevel: 0.065, cooling: 0.85, reach: 0.23, grain: 0.12, count: 14 },
     },
+    greySlurry: {
+      about: 'A pale wet slurry turns grey as the grey front moves in from the basin edges.',
+      parts: {
+        aura: { off: true },
+        tile: { colors: { primary: '#ffffff', secondary: '#e8eae9', accent: '#ffffff' } },
+        heat: {
+          colors: { bad: '#b9cbc4', gold: '#e0eae6', core: '#f8fbfa' },
+          glow: 0.3,
+        },
+        flakes: {
+          colors: { bad: '#9da8a4', gold: '#c8d2ce', core: '#eef3f1' },
+          glow: 0.3,
+        },
+      },
+      params: { radius: 1.62, corner: 0.22, bevel: 0.14, cooling: 0.92, grain: 0.4, count: 6, flakeSize: 0.07 },
+    },
   },
   build(fx) {
     const { radius, corner, bevel, grain, cooling, reach, count, flakeSize } = fx.p;

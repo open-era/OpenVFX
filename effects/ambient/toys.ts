@@ -208,6 +208,13 @@ export default defineEffect({
       colors: ['#8a4b2a', '#5b2e1b', '#d6b48a'], params: { tinGloss: 0, dust: 14, sparks: 1, boards: 9 },
       parts: { ring: { opacity: 0.6 } },
     },
+    gust: {
+      about: 'A hard gust buffets the wobbling top: it leans far over, dust streams sideways and it tips onto its side.',
+      colors: ['#a9c6dd', '#3f5a78', '#f4e8cc'],
+      speed: 0.8, intensity: 1.3, particleSize: 1.35, wind: 6.5,
+      params: { wobbleAngle: 23, precession: 2, spinRate: 1.6, dust: 16, sparks: 9, tinGloss: 0.7, ringReach: 1.2 },
+      parts: { ring: { opacity: 0.55 } },
+    },
   },
   build(fx) {
     make(fx, false);

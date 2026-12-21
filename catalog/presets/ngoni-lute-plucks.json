@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ngoni-lute-plucks/ngoni-solo-finale-burst","e":"celebration.fireworks","o":{"params":{"burstSize":1.2,"area":5,"hang":1.2,"droop":1}},"g":"c","j":"text:haiku","h":"c03dfda1abf5","r":"sky burst with drooping sparks, but it loops rather than one burst at the solo's close"},
-{"k":"idea:ngoni-lute-plucks/ngoni-solo-finale-burst","e":"reward.treasure-chest-open-glow","o":{"variant":"mythic","params":{"rayHeight":2.4,"raySpread":1.1,"sparkles":16},"colors":["#f5b942","#ffe9a6"]},"g":"y","j":"text:haiku","h":"32a7efdf02f8","r":"warm light bursts upward, spreads wide and sparkles fall"}
-]}

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:boot-spur-rowel-glints/rowel-spin-settling-rest","e":"ambient.trolley-bag-caster-spin","o":{"variant":"singleDolly","params":{"spinRamp":1.2,"swivelTick":1,"wheelCount":1}},"g":"n","j":"audit:strong","h":"6fe11f2794b8","r":"Casters spin up from rest with tread trails; the cue is a rowel slowing to a"},
-{"k":"idea:boot-spur-rowel-glints/rowel-spin-settling-rest","e":"ambient.trolley-bag-caster-spin","o":{"variant":"singleDolly","params":{"spinRamp":1.2,"swivelTick":1,"wheelCount":1}},"g":"c","j":"text:haiku","h":"6fe11f2794b8","r":"swivel wheel spins up and ticks, but accelerates from rest rather than slowing"}
-]}

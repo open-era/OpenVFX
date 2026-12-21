@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:empathy-colour-exchange-hands/circle-of-palms-room-glow","e":"heal.choral-healing-motes","o":{"variant":"ambermereDusk","params":{"singerCount":8,"lanternGlow":1.1,"moteCount":18,"riseHeight":1.1},"colors":["#f4b860","#ffe2a8"]},"g":"c","j":"text:haiku","h":"d05bf970265e","r":"Ring brightens as voices join, but it is a one-shot, not a held glow."},
-{"k":"idea:empathy-colour-exchange-hands/hearth-hands-gathered-lanterns","e":"light.coin-weighing-balance","o":{"variant":"amberDusk","params":{"lampCount":4,"flickerDepth":0.5,"warmTint":1,"poolReach":1.1},"colors":["#e8862e","#ffc27a"]},"g":"c","j":"text:haiku","h":"30c6f8e6082c","r":"Row of lamps flickers and pools warm light on stone; no long shadows."}
-]}

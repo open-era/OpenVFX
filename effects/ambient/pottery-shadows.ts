@@ -61,6 +61,13 @@ export default defineEffect({
       colors: ['#d67143', '#572636', '#ffcc86'], speed: 0.48, params: { height: 1.06, sweep: 1, band: 0.15 } },
     porcelain: { about: 'Slim blue and white porcelain catches a narrow, sharply focused light.',
       colors: ['#c9e7f4', '#243962', '#368ed7'], params: { breadth: 0.74, spacing: 0.47, sweep: 0.5, blur: 0.02, band: 0.18 } },
+    strawMound: { about: 'Low golden straw mounds cast soft, turning shadows across dark packed dirt.',
+      colors: ['#d9a441', '#3f2c1a', '#ffe08a'], speed: 0.55,
+      parts: {
+        shelf: { colors: ['#6b4a2a', '#3a2818', '#8a623c'] },
+        wallShadows: { colors: ['#241a10', '#4a3420'] },
+      },
+      params: { height: 0.72, breadth: 1.1, depth: 0.32, sweep: 1, blur: 0.092, band: 0.035, spacing: 0.46, fade: 0.1 } },
   },
   build(fx) { lightShelf(fx, 1); },
   reduced(fx) { lightShelf(fx, 0.13); },

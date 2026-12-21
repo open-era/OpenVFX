@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:shapeshifting/mirror-stage-mask-lag","e":"nature.clowns-mime","o":{"variant":"quickChange","params":{"maskCount":2,"swapTime":0.25,"seamSoftness":0.8,"slide":1.5}},"g":"c","j":"text:haiku","h":"a5150d1041ef","r":"Mask swap with a seam, but it happens once, not a looping reflection lag."}
-]}

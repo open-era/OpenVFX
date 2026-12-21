@@ -88,6 +88,16 @@ export default defineEffect({
       about: 'Four narrow lights rake a wide stage in alternating colours.',
       params: { count: 4, spacing: 1.9, width: 0.39, sweep: 1.44 }, speed: 1.5,
     },
+    dustHeadlights: {
+      about: 'Two warm white headlight beams cut across thick airborne dust.',
+      colors: ['#ffe1a6', '#a8742e', '#fff0cf', '#fffaf0'],
+      params: { count: 2, spacing: 1.05, sweep: 1.56, width: 0.58, haze: 1.82, depth: 0.58 },
+      parts: {
+        flares: { off: true },
+        pools: { opacity: 0.62, glow: 0.7 },
+      },
+      glow: 1.35, intensity: 1.15, speed: 0.75,
+    },
   },
   build: fx => cast(fx, false),
   reduced: fx => cast(fx, true),

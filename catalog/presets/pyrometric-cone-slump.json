@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:pyrometric-cone-slump/cone-mix-powder-pour","e":"ambient.weigh-grain-scoop-fill","o":{"variant":"oatFlour","params":{"tiltAngle":0.6,"kernelCount":24,"heapFill":0.8,"chaffDust":12},"colors":["#e8dcc0"]},"g":"y","j":"audit:strong","h":"431f5aa6f8b4","r":"A scoop tips a pour that settles into a heap; kernelCount 24 shows grains, not fine"},
-{"k":"idea:pyrometric-cone-slump/cone-mix-powder-pour","e":"ambient.weigh-grain-scoop-fill","o":{"variant":"oatFlour","params":{"tiltAngle":0.6,"kernelCount":24,"heapFill":0.8,"chaffDust":12},"colors":["#e8dcc0"]},"g":"y","j":"text:haiku","h":"431f5aa6f8b4","r":"Scoop tips, a pale ribbon pours and settles into a dusty heap."}
-]}

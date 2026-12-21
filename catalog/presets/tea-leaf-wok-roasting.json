@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:tea-leaf-wok-roasting/toasted-tea-leaf-crumble","e":"ambient.materials","o":{"variant":"brittle","params":{"chips":14,"splinters":4},"colors":["#6b7a3a"]},"g":"c","j":"text:haiku","h":"27fc0a009e10","r":"Dry brittle breakup, but chips burst out instead of a thin falling stream"},
-{"k":"idea:tea-leaf-wok-roasting/toasted-tea-leaf-crumble","e":"poison.fungi","o":{"params":{"amount":20,"specks":20,"puffSize":0.8,"linger":0.8},"colors":["#8a8f4a"]},"g":"c","j":"text:haiku","h":"d21f55a4e854","r":"dust specks catch light, but burst in a plume, not a thin falling stream"}
-]}

@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:robot-hand-gripper-pulse/status-led-breath-ring","e":"light.pit-lane-limiter-light","o":{"variant":"pitAmber","params":{"breathRate":1.5,"breathDepth":0.4,"ledCount":8,"glowRadius":1.2},"colors":["#2fbf71","#f5a623"]},"g":"c","j":"text:haiku","h":"e2d0454c6186","r":"breathing LED arc in amber, but it never shows idle green"}
-]}

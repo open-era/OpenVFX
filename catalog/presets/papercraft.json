@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:papercraft/sheet-unfolds-into-a-room","e":"ambient.hyperspace","o":{"variant":"origami","params":{"hingeSpeed":1.2,"cubeSize":1,"foldOrder":0.5,"roomGlow":1,"roomSize":0.4,"lineWeight":1}},"g":"c","j":"audit:strong","h":"c0445a0c27d4","r":"Creased net folds closed into a cube room; cue unfolds open around the viewer."},
-{"k":"idea:papercraft/sheet-unfolds-into-a-room","e":"ambient.hyperspace","o":{"variant":"origami","params":{"hingeSpeed":1.2,"cubeSize":1,"foldOrder":0.5,"roomGlow":1,"roomSize":0.4,"lineWeight":1}},"g":"y","j":"text:haiku","h":"c0445a0c27d4","r":"folded cube net opens panel by panel into a room with crease lines on walls"}
-]}

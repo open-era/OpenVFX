@@ -1,9 +1,14 @@
-import { defineEffect, keys } from '../../core/index.ts';
+import { defineEffect, fade, keys } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { paperWard } from '../../shapes/arcane-falling-talismans.ts';
+import { paperWardDepth } from '../../shapes/arcane-falling-talismans-depth.ts';
 
 type Knob = 'count' | 'size' | 'spread' | 'drop' | 'sway' | 'flutter' | 'stagger' | 'width';
 const duration = 3.2;
+// Focal distance in effect units for the slips' depth lanes; the projection is normalised so the nearest
+// slip keeps the size the flat effect drew it and farther lanes shrink toward the vanishing point.
+const CAM = 10;
+// Half-depth of the curtain as a share of `spread`.
+const DEPTH = 0.5;
 
 function build(quiet: boolean) {
   return (fx: Fx<Knob>) => {
@@ -14,41 +19,74 @@ function build(quiet: boolean) {
     const { wind, lift, gravity, floor } = fx.look;
     const open = keys([0, 0], [0.09, 1], [0.79, 1], [0.97, 0]);
     const side = fx.rand.sign();
+    const zMax = k * (spread * DEPTH + motion * sway * 0.4);
     for (let i = 0; i < n; i++) {
-      // Release successive slips into distant lanes, leaving gaps for the next wave.
+      // Release successive slips into distant lanes of x and depth, leaving gaps for the next wave.
       const lane = ((0.5 + i * 0.618034) % 1) * 2 - 1;
+      const zLane = ((0.5 + i * 0.7548776662) % 1) * 2 - 1;
       const x0 = side * spread * lane;
+      const z0 = spread * zLane * DEPTH;
       const at = stagger * (i + fx.rand.range(0, 0.4)) / n;
       const dur = (duration - stagger) * fx.rand.range(0.90, 1.04);
       const depth = fx.rand.range(0.79, 1.11);
       const start = fx.rand.range(-0.16, 0.16) + (quiet ? lane * 0.75 : 0);
       const seed = fx.rand.angle();
       const phase = (u: number) => seed + u * flutter * 2 * Math.PI * depth * (quiet ? 0.42 : 1);
-      const pos = (u: number): [number, number] => {
+      // The same drag-limited descent, sway, wind and floor bounce as before, now in space: every slip also
+      // holds a depth lane and answers its flutter with a fore-aft sway through the air.
+      const pos3 = (u: number): [number, number, number] => {
         const t = u * dur;
         // Drag limits wind and lift; a fresh slip eases into its terminal descent.
         const drift = 0.09 * (t - 0.09 * (1 - Math.exp(-t / 0.09)));
         const fall = (u - 0.105 * (1 - Math.exp(-u / 0.105))) / 0.895;
         const x = (x0 + motion * sway * Math.sin(phase(u))) * k + wind * drift;
-        const y = (start + drop * motion * (0.44 - gravity * fall)) * k + lift * drift;
-        if (!floor || y >= floor.y) return [x, y];
-        const below = floor.y - y;
-        return [x, floor.y + floor.bounce * below * Math.exp(-3 * below)];
+        let y = (start + drop * motion * (0.44 - gravity * fall)) * k + lift * drift;
+        const z = (z0 + motion * sway * 0.4 * Math.cos(phase(u))) * k;
+        if (floor && y < floor.y) {
+          const below = floor.y - y;
+          y = floor.y + floor.bounce * below * Math.exp(-3 * below);
+        }
+        return [x, y, z];
       };
-      const h = (u: number) => 1.32 * size * k * depth * open(u);
+      const project = (z: number) => (CAM - zMax) / Math.max(1, CAM - z);
+      // Perspective projection of the slip's place and size: the 2D view is this same projection.
+      const pos = (u: number): [number, number] => {
+        const [x, y, z] = pos3(u);
+        const f = project(z);
+        return [x * f, y * f];
+      };
+      const height = (u: number) => 1.32 * size * k * depth * open(u);
+      const h = (u: number) => height(u) * project(pos3(u)[2]);
       const w = (u: number) => h(u) * 0.61 * width;
       const rot = (u: number) => motion * (0.49 * Math.cos(phase(u) - 0.46) + 0.18 * Math.sin(seed));
       const sheet = { at, dur, pos, rot, size: [w, h] as const };
       const warp = {
-        turn: (u: number) => 1 - motion * 0.38 * Math.sin(phase(u) + 0.3) ** 2,
+        // Real flutter in space: yaw turns the strip about the vertical, pitch tips its face, bend curls the sheet.
+        yaw: (u: number) => motion * (0.58 * Math.sin(phase(u) + 0.3) + 0.12 * Math.sin(seed * 2 + 0.5)),
+        pitch: (u: number) => motion * (0.17 + 0.36 * Math.cos(phase(u) - 0.5)),
         bend: (u: number) => motion * 0.105 * Math.sin(phase(u) - 0.4),
         gleam: (u: number) => 0.5 + motion * 0.49 * Math.cos(phase(u) + 1.2),
         hand: fx.rand.sign(),
       };
-      fx.shape(paperWard, { ...sheet, name: 'halo', color: 'secondary', color2: 'accent', color3: 'core', glow: 0.94, p: { ...warp, layer: 0 } });
-      fx.shape(paperWard, { ...sheet, name: 'paper', color: 'primary', color2: 'core', color3: 'secondary', glow: 0.04, p: { ...warp, layer: 1 } });
-      fx.shape(paperWard, { ...sheet, name: 'seals', color: 'secondary', color2: 'accent', color3: 'core', glow: 0, p: { ...warp, layer: 2 } });
+      fx.shape(paperWardDepth, { ...sheet, name: 'halo', color: 'secondary', color2: 'accent', color3: 'core', glow: 0.94, p: { ...warp, layer: 0 } });
+      fx.shape(paperWardDepth, { ...sheet, name: 'paper', color: 'primary', color2: 'core', color3: 'secondary', glow: 0.04, p: { ...warp, layer: 1 } });
+      fx.shape(paperWardDepth, { ...sheet, name: 'seals', color: 'secondary', color2: 'accent', color3: 'core', glow: 0, p: { ...warp, layer: 2 } });
     }
+    // Luminous motes shed from the falling charms and light pooling on the floor under them: one ground-space
+    // spatial field whose third axis is the floor normal, so the motes hover through the volume above the floor
+    // and their lowest glints lie just over it. (One layer also keeps the shower within the draw-item budget.)
+    const cloud = 0.4 * drop * k;
+    fx.field({
+      name: 'halo', sprite: 'mote', space: 'ground',
+      at: 0.04, dur: duration - 0.2, emit: 2.15,
+      count: Math.max(8, Math.round(130 * fx.intensity)),
+      life: [0.5, 0.95],
+      from3d: { shape: 'box', at: [0, 0, 0.08 * k + cloud * 0.5], w: 1.9 * spread * k, h: 1.1 * spread * k, d: cloud },
+      speed: [0.03, 0.22], drag: 0.7, gravityZ: -0.22, dragZ: 0.8,
+      size: [0.035, 0.072], sizeOver: (u) => 0.8 + 0.35 * Math.sin(u * Math.PI),
+      color: ['core', 'accent', 'primary'], alphaOver: fade(0.16, 0.34), glow: 0.85,
+      flow: { strength: 0.16, scale: 0.5, scroll: 0.45, z: 0.12 },
+    });
     fx.sound('whoosh', { at: 0, volume: 0.19, pitch: 1.36 });
     fx.sound('sparkle', { at: stagger * 0.46, volume: 0.28, pitch: 0.87 });
   };
@@ -65,7 +103,7 @@ export default defineEffect({
   },
   events: ['item.drop'],
   timing: 'once', duration, extent: 2.95, extentMax: 3.95,
-  elemental: true, kind: 'debris', objects: [],
+  elemental: true, kind: 'glyph', objects: [],
   params: {
     count: { default: 4, min: 2, max: 5, about: 'Number of talismans released in the shower.' },
     size: { default: 0.98, min: 0.72, max: 1.13, about: 'Length scale of a floating charm and its light.' },

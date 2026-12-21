@@ -89,6 +89,24 @@ export default defineEffect({
       about: 'A narrow blue beam picks out thin, windblown wisps in a cold room.',
       colors: ['#7be9ef', '#3756aa', '#c1dcff'], params: { curl: 0.26, spread: 0.37, breadth: 0.082, count: 2 }, speed: 0.75,
     },
+    windStreak: {
+      about: 'A long pale streak of vapor sweeps sideways across the amber lamp beam, flaring bright where it crosses the light.',
+      colors: ['#ffd27a', '#d9823c', '#fff2cc'],
+      params: { spread: 0.5, shade: 0.26, power: 1.6, breadth: 0.1, curl: 0.09, height: 1.32, mist: 3 },
+      speed: 1.5,
+      parts: {
+        wisp: {
+          rotation: -Math.PI / 2, stretch: [0.5, 1.12], offset: [0.14, -0.02], glow: 2.5, brightness: 1.2,
+          colors: ['#eaf8ff', '#9fd8ff', '#ffffff'],
+        },
+        plume: {
+          rotation: -Math.PI / 2, stretch: [0.5, 1.1], offset: [0.14, -0.11], glow: 2, brightness: 0.85,
+          colors: ['#bfe4ff', '#7fb3e0', '#eaf8ff'],
+        },
+        mist: { colors: ['#f2fbff', '#cfeaff', '#ffffff'] },
+        curls: { off: true },
+      },
+    },
   },
   build(fx) { steam(fx, false); },
   reduced(fx) { steam(fx, true); },

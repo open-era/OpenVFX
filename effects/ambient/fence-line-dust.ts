@@ -12,7 +12,7 @@ export default defineEffect({
   events: ['ambient.dust'],
   timing: 'loop', duration: 4, release: 0.65, attack: 0.18,
   extent: 3.65, extentMax: 4.55, center: [0, 0.68],
-  kind: 'vapour', objects: ['fence'], elemental: true,
+  kind: 'motes', objects: ['fence'], elemental: true,
   params: {
     span: { default: 5, min: 3.6, max: 6.2, about: 'Distance between the outer posts in units.' },
     posts: { default: 5, min: 3, max: 7, about: 'Number of posts along the wire.' },
@@ -28,6 +28,7 @@ export default defineEffect({
     prairie: { about: 'Sparse straw-coloured trails drift past three widely spaced posts.', colors: ['#e7b669', '#67412c', '#b57b45', '#fff2c9'], params: { posts: 3, gust: 0.7, streaks: 6, grains: 24, length: 2.4 } },
     redSquall: { about: 'A hard gust whips rust-red dust high up a close row of stakes.', colors: ['#ec7945', '#713629', '#d65024', '#ffcf88'], params: { spread: 0.88, posts: 7, streaks: 16, gust: 1.4, thickness: 0.15, grains: 84 } },
     groundDrift: { about: 'A shallow, slow drift of pale grit runs under a tall fence.', speed: 0.65, params: { height: 2.15, spread: 0.32, thickness: 0.075, length: 1.2, gust: 0.68 }, colors: ['#cfd7e2', '#526175', '#91a3ac'] },
+    suitcaseGaps: { about: 'Thin gusty dust streaks thread the gaps between luggage with no fence posts in view.', speed: 1.12, colors: ['#e6d8bd', '#5e5344', '#b7a78c', '#fffaf0'], params: { streaks: 14, length: 1.8, thickness: 0.09, spread: 0.62, gust: 1.36, grains: 70 }, parts: { fence: { off: true } } },
   },
   build(fx) {
     const { span, posts, height, streaks, length, thickness, spread, gust, grains } = fx.p as Record<

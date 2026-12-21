@@ -23,7 +23,8 @@ const DOWN = -Math.PI / 2;
 function make(fx: Fx<Params>, calm: boolean): void {
   const k = Math.sqrt(fx.intensity);
   const W = fx.p.sheetWidth * k;
-  const H = fx.p.fallHeight * k;
+  // Anchor the drain at the floor and fit the full upright fall above the play origin.
+  const H = 0.76 * fx.p.fallHeight * k;
   const thick = fx.p.sheetThickness;
   const curve = fx.p.lipCurve;
   const warp = calm ? fx.p.tileWarp * 0.35 : fx.p.tileWarp;
@@ -37,7 +38,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Vertical architectural layout (y up): rounded coping stone clearly crowned at top, water sheet arching over
   // the curved rim and thinning through the upper-middle drop, then breaking into falling beads over a clean
   // vertical fall zone onto the tiled deck grout seam at bottom.
-  const yTop = 0.56 * H;
+  const yDeck = 0;
+  const yTop = 1.2 * H;
   const copingHalfW = 0.52 * W * ROOM;
   const copingHalfH = (0.18 + 0.08 * curve) * ROOM;
 
@@ -46,9 +48,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ySheet = yTop - 0.06 * H - sheetHalfH * 0.72;
   const yBreak = ySheet - sheetHalfH * 0.48;
 
-  const yDeck = -0.64 * H;
+  const filmDepth = (0.055 + 0.055 * thick) * k;
   const deckHalfW = 0.55 * W * ROOM;
-  const deckHalfH = 0.24 * ROOM;
+  const deckHalfH = 0.42 * ROOM;
 
   // Release curves: everything drains and retracts cleanly together by e = 0.58, and quad size shrinks to 0 by e = 0.68.
   const closeSheet = keys([0, 1], [0.42, 0.28], [0.58, 0]);
@@ -92,6 +94,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 2. Wet deck lip & recessed grout seam catching the falling beads
   fx.shape(groutDrainSeam, {
     name: 'deckGrout',
+    space: 'ground',
     loop: false,
     dur: OPEN,
     pos: [0, yDeck],
@@ -106,6 +109,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(groutDrainSeam, {
     name: 'deckGrout',
+    space: 'ground',
     at: OPEN,
     pos: [0, yDeck],
     size: [deckHalfW, deckHalfH],
@@ -145,10 +149,34 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { size: closeQuad, p: { fill: closeSheet } },
   });
 
-  // ---- 4. Water beads breaking off the thinning lower edge and dropping onto the deck under real gravity
-  // Drop physics scaled to fallHeight so beads arrive right at the deck grout seam; max life 0.5 s divides PERIOD (2 s).
-  const beadRate = fx.p.beadRate * fx.intensity * (calm ? 0.45 : 1);
+  // Wet streaks wrap forward over the bullnose and run down the sheet into the bead line.
   const wEdge = 0.41 * W;
+  fx.sprites({
+    name: 'overflowSheet',
+    sprite: 'streak',
+    rate: calm ? 0 : 28,
+    life: PERIOD / Math.max(4, 2 * cycles),
+    from: { shape: 'point', at: [0, yTop] },
+    flight: { from3d: { shape: 'sphere', at: [0, yTop, 0], r: filmDepth * 0.25 } },
+    speed: 0,
+    size: [0.026, 0.048],
+    color: ['primary', 'core', 'secondary'],
+    glow: flat ? 0 : 0.45,
+    close: closeSprites,
+    each(p) {
+      const t = p.u;
+      const curl = Math.min(1, t * 4);
+      p.x += (2 * p.r[0] - 1) * wEdge + warp * 0.018 * Math.sin(TAU * (t + p.r[2]));
+      p.y -= (yTop - yBreak) * t * t;
+      p.z += filmDepth * (0.45 + 0.5 * p.r[2] - curve * (1 - curl) ** 2);
+      p.size *= Math.sin(Math.PI * t) * (0.6 + 0.4 * thick);
+      p.rot = DOWN;
+      p.aspect = 2 + 3 * t;
+    },
+  });
+
+  // ---- 4. Water beads breaking off the thinning lower edge and dropping onto the deck under real gravity
+  const beadRate = fx.p.beadRate * fx.intensity * (calm ? 0.45 : 1);
   const fallGap = Math.max(0.35, yBreak - yDeck);
   const speedBoost = 0.88 + 0.08 * cycles;
   const beadSizeScale = 0.84 + 0.2 * thick;
@@ -158,7 +186,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'drop',
       rate: beadRate,
       life: [0.34, 0.5],
-      from: { shape: 'line', from: [-wEdge, yBreak], to: [wEdge, yBreak] },
+      from: { shape: 'point', at: [0, yBreak] },
+      flight: { from3d: { shape: 'sphere', at: [0, yBreak, 0], r: filmDepth * 0.5 }, tilt: 0.2, dragZ: 2 },
+      each(p) {
+        const x = (2 * p.r[0] - 1) * wEdge;
+        p.x += x;
+        p.y += sheetHalfH * (0.08 * Math.sin(5 * Math.PI * x / sheetHalfW + phase * TAU) - 0.1 * thick);
+        p.size *= Math.max(0, Math.min(1, (p.y - yDeck) / filmDepth));
+      },
       dir: DOWN,
       spread: 0.14,
       speed: [0.55 * fallGap * speedBoost, 0.85 * fallGap * speedBoost],
@@ -183,7 +218,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(3, Math.round(beadRate * 0.25)),
       emit: 0.07,
       life: [0.2, 0.32],
-      from: { shape: 'line', from: [-wEdge * 0.85, yBreak], to: [wEdge * 0.85, yBreak] },
+      from: { shape: 'point', at: [0, yBreak] },
+      flight: { from3d: { shape: 'sphere', at: [0, yBreak, 0], r: filmDepth * 0.4 }, tilt: 0.12, dragZ: 2 },
+      each(p) { p.x += (2 * p.r[0] - 1) * wEdge * 0.85; },
       dir: DOWN,
       spread: 0.16,
       speed: [0.7 * fallGap, 1.1 * fallGap],
@@ -208,7 +245,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'mote',
       rate: mistRate,
       life: [0.22, 0.4],
-      from: { shape: 'line', from: [-wDeck, yDeck + 0.04], to: [wDeck, yDeck + 0.04] },
+      from: { shape: 'point', at: [0, yDeck + 0.04] },
+      flight: { from3d: { shape: 'sphere', at: [0, yDeck + 0.04, filmDepth * 0.5], r: 0.04 }, tilt: 0.2, dragZ: 1.7 },
+      each(p) { p.x += (2 * p.r[0] - 1) * wDeck; },
       dir: UP,
       spread: 2.05,
       speed: [0.8, 1.65],

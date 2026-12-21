@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:window-cleaners/bucket-suds-foam-ring","e":"ambient.bath","o":{"variant":"bubbleBath","params":{"thickness":1,"flow":0.6,"cell":1,"swell":1.2,"bubbles":4},"colors":["#5aa9e6"]},"g":"y","j":"text:haiku","h":"52b89f365218","r":"lather builds on soap and bubbles swell and pop as cue's suds do"},
-{"k":"idea:window-cleaners/foreman-bell-roof-rings","e":"portal.lucid-dream-reality-shift","o":{"variant":"ochrePlain","params":{"reach":2,"ringSpeed":1,"ochreStrength":0.9,"ringCount":3,"ringWidth":0.9},"colors":["#c9a227"]},"g":"y","j":"text:haiku","h":"8ce7c49a7e29","r":"concentric rings sweep outward from one point and thin away at the edge."},
-{"k":"idea:window-cleaners/harbor-tower-blue-glass","e":"weather.skyscrapers","o":{"variant":"block","params":{"sheen":0.5,"flare":0.4,"pace":0.6,"cols":4,"floors":8},"colors":["#4a86c5"]},"g":"c","j":"text:haiku","h":"40978a36a033","r":"blue glass tower panels, but a bright band sweeps down the face."}
-]}

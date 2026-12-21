@@ -370,6 +370,18 @@ export default defineEffect({
       },
       volume: 0,
     },
+    hangingCoats: {
+      about: 'A row of long blue-grey wool coats with golden tassel drops hanging from a wooden clothes rail and swaying gently.',
+      colors: ['#658b9c', '#2c4150', '#ffd257', '#fff6d8'],
+      speed: 0.9,
+      params: { stepRate: 2, strandCount: 4, bobHeight: 0.12, fringeWidth: 2.35, tasselLength: 1.15, swayAmp: 0.42, dustMotes: 0, sunGlints: 6 },
+      parts: {
+        girthStrap: { colors: ['#6f4e32', '#3b2616', '#a37b4f'], stretch: [1.06, 0.5], offset: [0, 0.2] },
+        tasselStrands: { colors: ['#6f93a6', '#2c4150'], size: 1.45 },
+        tasselKnots: { colors: ['#ffd257', '#c48a1e', '#fff6b8'], offset: [0, -1.2], stretch: [1, 1.5] },
+      },
+      volume: 0.45,
+    },
   },
   build(fx) {
     make(fx, false);

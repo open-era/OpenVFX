@@ -213,6 +213,12 @@ export default defineEffect({
       params: { slant: 0, source: 1.2, height: 1.8, tilt: 6, cardSize: 0.8, shadow: 0.52, touch: 0.68, bob: 0 },
       parts: { card: { off: true }, desk: { stretch: [1.3, 1] }, contact: { off: true }, dust: { off: true } },
     },
+    trayShadow: {
+      about: 'A wide tray shadow tightens to a crisp outline on the desk and spreads soft again as the tray lifts.',
+      colors: ['#d2ddd4', '#294040', '#f2ead4'], stretch: [1, 0.8],
+      params: { slant: 0.2, source: 0.62, height: 1.8, tilt: 7, cardSize: 1.35, shadow: 0.84, touch: 1, bob: 0, dust: 0 },
+      parts: { card: { off: true }, desk: { stretch: [1.4, 1.2] }, shadow: { stretch: [1.12, 0.7] }, contact: { off: true }, dust: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

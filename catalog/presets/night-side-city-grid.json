@@ -1,6 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:night-side-city-grid/grid-edge-dim-fall","e":"earth.earth-orbit","o":{"variant":"frontier","params":{"cityDensity":14,"cityLamps":6,"duskSoft":0.12}},"g":"c","j":"audit:strong","h":"fff0bac2c2c2","r":"City lights at a moving edge fit, but a whole globe from orbit; daylight 0.8 leaves"},
-{"k":"idea:night-side-city-grid/grid-edge-dim-fall","e":"earth.earth-orbit","o":{"variant":"frontier","params":{"cityDensity":14,"cityLamps":6,"duskSoft":0.12}},"g":"y","j":"text:haiku","h":"fff0bac2c2c2","r":"Night-side city lights with a moving terminator; thin lamps suit frontier farms"},
-{"k":"idea:night-side-city-grid/pane-fingerprint-glint-trail","e":"tech.windows","o":{"variant":"bare","params":{"trailLength":0.5,"trailWidth":1}},"g":"c","j":"text:haiku","h":"16dc76e288b8","r":"beads race down a pane with bright trails, not a smudge glint"},
-{"k":"idea:night-side-city-grid/sleep-bay-curtain-breath","e":"tech.biopunk","o":{"variant":"sleeper","params":{"breaths":2,"airPulse":0.8,"wallWidth":2.5},"colors":["#3a8dff"]},"g":"c","j":"text:haiku","h":"f6c67047c559","r":"surface swells and sinks with each breath and pulses light, but it is clay, not cloth"}
-]}

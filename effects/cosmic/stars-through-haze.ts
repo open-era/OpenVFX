@@ -17,8 +17,8 @@ export default defineEffect({
   duration: 4,
   extent: 3.6,
   extentMax: 5,
-  kind: 'glints',
-  objects: ['stars', 'glints'],
+  kind: 'fog',
+  objects: [],
   params: {
     radius: { default: 3.6, min: 2.2, max: 5, about: 'Half the span of the clearing in world units.' },
     count: { default: 3.2, min: 2.2, max: 4.6, about: 'Star cells per radius in the bright foreground group.' },
@@ -42,6 +42,25 @@ export default defineEffect({
     quiet: {
       about: 'Only distant pinpricks remain in this slow clearing for a quiet background.',
       parts: { glints: { off: true } }, speed: 0.74, params: { twinkle: 0.18, count: 2.7, size: 1.2 },
+    },
+    crimson: {
+      about: 'Two dark cloud banks split apart to expose a glowing crimson sky behind them.',
+      colors: { primary: '#ff2218', secondary: '#a80f1a', accent: '#ff5a3a', core: '#ffd0a8' },
+      parts: {
+        haze: { colors: { secondary: '#20070e', primary: '#57101c', accent: '#ff3b2a' } },
+        glints: { colors: { accent: '#ff4a34', primary: '#ff2218', core: '#ffd0a8' } },
+      },
+      params: { count: 4.6, size: 1.3, rays: 0.52, thickness: 1.15, clearTime: 2.3, twinkle: 0.5 },
+      glow: 2.4,
+    },
+    bamboo: {
+      about: 'Bamboo-green banks curl apart to uncover pale stars in the night sky overhead.',
+      parts: {
+        haze: { colors: { secondary: '#103a1d', primary: '#65a83a', accent: '#d4f078' } },
+        stars: { colors: { secondary: '#8fb4e8', primary: '#e8f2ff', accent: '#d8ef9a' } },
+        glints: { colors: { accent: '#f4f7ff', primary: '#9fc4f0', core: '#ffffff' } },
+      },
+      params: { thickness: 1.4, clearTime: 2.7, count: 3.3, rays: 0.9, size: 1.06 },
     },
   },
   build(fx) {

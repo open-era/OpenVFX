@@ -31,6 +31,7 @@ export default defineEffect({
     parcel: { about: 'A broad kraft parcel seal rolls into a thick tube.', params: { width: 2.5, height: 0.51, curlRadius: 0.18, speed: 0.88 }, colors: ['#f6bf68','#733b36','#f57542','#fff2cb'] },
     priceTag: { about: 'A short pink price sticker comes away in a quick tug.', params: { width: 1.52, height: 0.31, speed: 1.38, angle: -0.26, bars: 8 }, colors: ['#ffb5c8','#702353','#f53b68','#fff1cd'] },
     tamperStrip: { about: 'A narrow security strip leaves a ragged glue trail.', params: { width: 2.55, height: 0.24, curlRadius: 0.085, wear: 1, bars: 21, angle: 0 }, colors: ['#85eace','#18455a','#27a984','#f8ffa3'] },
+    corkCurl: { about: 'A thick pressed cork slab slowly curls up from one corner into a tight roll.', colors: ['#d6a05c','#7a4a29','#b87a41','#d9a866'], parts: { residue: { off: true } }, params: { width: 2.4, height: 0.5, angle: 0, curlRadius: 0.19, speed: 0.85, bars: 6, wear: 0.3 }, speed: 0.55 },
   },
   build(fx) {
     const { width, height, angle, curlRadius, speed, bars, wear } = fx.p as Record<

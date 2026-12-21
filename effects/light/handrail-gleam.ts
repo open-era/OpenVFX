@@ -93,7 +93,7 @@ export default defineEffect({
   },
   events: ['ui.confirm'],
   timing: 'once', duration, extent: 2.65, extentMax: 3.45,
-  kind: 'pathpulse', objects: ['rail', 'posts'],
+  kind: 'pathpulse', objects: ['posts', 'rail'],
   params: {
     span: { default: 4.2, min: 3, max: 5.2, about: 'Horizontal distance between the ends of the rail.' },
     rise: { default: 2.1, min: 1.1, max: 2.8, about: 'Climb between the two landings.' },
@@ -109,6 +109,8 @@ export default defineEffect({
     brass: { about: 'A long warm reflection glides up a heavy brass balustrade.', colors: ['#eba140', '#713548', '#ffdb73', '#fff9cf'], params: { gauge: 0.24, posts: 7, streak: 0.57 }, speed: 0.76 },
     switchback: { about: 'A quick pin of light climbs a short, steep stair.', params: { rise: 2.75, span: 3.1, posts: 4, travel: 0.62, streak: 0.2 }, speed: 1.28 },
     moonlight: { about: 'A broad silver glint crosses a low arched promenade rail.', colors: ['#77b8ed', '#464784', '#9fffff', '#fcffff'], params: { span: 5, rise: 1.2, height: 0.9, flare: 0.92, posts: 3 } },
+    archedNeck: { about: 'A soft porcelain highlight traces the long curved sweep of an arched neck, with no railing posts.', colors: ['#e0a08f', '#c08088', '#ffe6d0', '#fffaf2'], params: { span: 3.15, rise: 2.65, bend: 0.92, gauge: 0.21, height: 0.78, streak: 0.54, flare: 0.62, travel: 0.82 }, parts: { posts: { off: true } }, speed: 0.88 },
+    steelCable: { about: 'A taut steel cable retracts with bright sparkles running back along it.', colors: ['#8fb0cc', '#2f3d4c', '#dff1ff', '#ffffff'], params: { span: 4.9, rise: 2.3, bend: 0.35, gauge: 0.17, height: 1, streak: 0.62, flare: 0.68, travel: 0.82 }, parts: { posts: { off: true } }, reverse: true, speed: 1.3 },
   },
   build: draw(false),
   reduced: draw(true),

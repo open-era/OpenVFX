@@ -56,7 +56,7 @@ export default defineEffect({
   },
   events: ['checkpoint', 'pickup.powerup'],
   timing: 'once', duration, extent: 3.5, extentMax: 4.65,
-  kind: 'sweep', objects: ['lane', 'rails', 'chevrons'],
+  kind: 'sweep', objects: ['rails'],
   params: {
     length: { default: 5.6, min: 3.4, max: 7.5, about: 'Length of the lane in world units.' },
     width: { default: 1.7, min: 1, max: 2.7, about: 'Distance between the two lane rails.' },
@@ -70,6 +70,8 @@ export default defineEffect({
     turbo: { about: 'A fast orange to lime sweep for a narrow speed strip.', colors: ['#ffb834', '#de4521', '#84ff36'], params: { width: 1.25, travel: 0.37, count: 8 }, speed: 1.25 },
     capture: { about: 'A broad violet lane turns cyan as a team secures it.', colors: ['#e387ff', '#802acb', '#22e8ee'], params: { width: 2.5, count: 3, lineWidth: 0.065, travel: 0.67 } },
     divider: { about: 'A thin line switches the rails without arrows over an existing track.', parts: { chevrons: { off: true }, lane: { off: true } }, params: { rail: 0.13, lineWidth: 0.03, count: 7 } },
+    trainGlow: { about: 'A passing head-lamp run that makes both rails glow in the red and cream livery of a train.', colors: ['#c8372d', '#ffd166', '#fff3d0'], glow: 1.5, parts: { rails: { colors: ['#ff2d1e', '#ffe066', '#fff7e0'], glow: 4 }, lane: { opacity: 0.25 }, chevrons: { colors: ['#ff2d1e', '#ffe066', '#fff3d0'] } }, params: { width: 1.6, rail: 0.14, count: 6, travel: 0.5 }, speed: 1.05 },
+    nameplateUnderline: { about: 'A thin underline strip wipes from orange to violet beneath a nameplate.', colors: { secondary: '#ff8800', accent: '#8800ff', primary: '#ffbf66', core: '#fff0d0' }, params: { width: 1, length: 7.4, count: 3, lineWidth: 0.026, reach: 1.05 }, parts: { chevrons: { off: true }, rails: { off: true }, line: { stretch: [1, 0.24] }, lane: { stretch: [1, 0.46] } } },
   },
   build(fx) { sweep(fx, false); },
   reduced(fx) { sweep(fx, true); },

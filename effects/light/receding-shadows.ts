@@ -61,7 +61,7 @@ export default defineEffect({
   },
   events: ['charge.release'],
   timing: 'once', duration, extent: 2.4, extentMax: 2.4,
-  kind: 'glow', objects: ['lamp', 'posts'],
+  kind: 'shadow', objects: ['posts', 'bulb', 'lamp'],
   params: {
     radius: { default: 2.12, min: 1.72, max: 2.34, about: 'Half-width of the light pool and the fan above it.' },
     depth: { default: .83, min: .58, max: 1.14, about: 'Front-to-back depth of the lit floor.' },
@@ -77,6 +77,8 @@ export default defineEffect({
     gaslight: { about: 'A slow amber recovery under a broad old shade for a narrow street.', colors: ['#ffb839','#7d3c29','#ffe9a5'], speed: .76, params: { shade: .71, flicker: .42, settle: .72 } },
     emergency: { about: 'A red emergency light sputters over tall posts and a shallow pool.', colors: ['#fc443d','#621739','#ffaa72'], params: { height: .75, depth: .59, flicker: .95, shade: .38 } },
     moonlight: { about: 'A broad blue pool with close-set posts and a quick, gentle restrike.', colors: ['#77bbff','#383684','#a5fff8'], params: { spacing: .42, radius: 2.32, depth: 1.08, flicker: .28, settle: .36 } },
+    doorway: { about: 'Close-set door jambs cast long shadows that draw back steadily to the threshold under warm light.', colors: ['#ffd27a','#5a2d18','#fff3cf'], speed: .82, params: { spacing: .4, width: .15, length: 1.1, radius: 2.3, depth: .68, flicker: .23, settle: .73 } },
+    sensorPulse: { about: 'A cold mint sensor lamp pulses three times, pushing the post shadows outward on each dip as they draw in.', colors: ['#9dffd8','#1a4c4a','#f2fff8'], speed: .86, params: { flicker: .96, settle: .32, spacing: .45, length: 1.1, radius: 2.3, height: .64 } },
   },
   build: build(false),
   reduced: build(true),

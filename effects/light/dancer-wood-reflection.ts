@@ -363,6 +363,19 @@ export default defineEffect({
         dancerReflection: { off: false, rotation: Math.PI, brightness: 1.1 },
       },
     },
+    mirrorSpinSmear: {
+      about: 'Fast triple-turning dancer reflection smeared into broad streaking afterimages across a dark glossy mirror-like floor with no stage dust.',
+      colors: ['#82b9ec', '#0c1524', '#d6eeff', '#f6fcff'],
+      speed: 1.2,
+      glow: 1,
+      params: { blur: 0.95, spinCycles: 3, sway: 1, plankCount: 4, floorWidth: 2.9, reflectionLength: 1.9, sheen: 1, moteRate: 0 },
+      parts: {
+        woodFloor: { brightness: 0.78 },
+        contactGlow: { off: true },
+        grainSheen: { brightness: 1.2, glow: 1.2 },
+        stageMotes: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

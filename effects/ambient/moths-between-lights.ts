@@ -95,6 +95,18 @@ export default defineEffect({
     porch: { about: 'A few broad moths drift between two steady amber porch lights.', colors: ['#ffb44e', '#9f4650', '#ffe993'], speed: 0.67, params: { count: 5, wings: 0.34, flicker: 0, spacing: 1.45 } },
     rush: { about: 'A crowd of small moths darts between sputtering blue lights.', colors: ['#4befff', '#4866bd', '#b9abff'], speed: 1.26, params: { count: 10, wings: 0.2, crossing: 0.18, flicker: 1, radius: 1.1 } },
     wisps: { about: 'Moths glide around two floating green lights without visible fixtures.', colors: ['#91ffae', '#1688ab', '#d2ff56'], objects: false, params: { bulb: 0.59, spacing: 1.05, crossing: 0.5, flutter: 0.4 } },
+    jellyfish: {
+      about: 'Two floating sea-blue jellyfish lamps glow softly while moths drift between them.',
+      colors: ['#35e3ff', '#5a46ff', '#52e6ff', '#eaffff'], glow: 1.6, speed: 0.82,
+      parts: { cords: { off: true }, bulbs: { size: 1.18, stretch: [1.1, 0.92] }, halos: { size: 1.05, glow: 1.3, offset: [0, -0.24] } },
+      params: { bulb: 0.63, spacing: 1.14, radius: 1.02, count: 5, crossing: 0.5, flutter: 0.42, flicker: 0.18 },
+    },
+    wallSconces: {
+      about: 'Two paired wall sconces at the sides trade brightness in a slow warm crossfade while moths drift between them.',
+      colors: ['#ffcd7a', '#a84e2c', '#fff2cc'], glow: 1.55, speed: 0.58,
+      parts: { cords: { off: true }, bulbs: { size: 1.12, stretch: [1.42, 0.84] }, halos: { size: 1.16, glow: 1.3 } },
+      params: { spacing: 1.62, radius: 0.9, count: 6, wings: 0.27, flicker: 1, crossing: 0.38, bulb: 0.55 },
+    },
   },
   build: flight(false), reduced: flight(true),
 });

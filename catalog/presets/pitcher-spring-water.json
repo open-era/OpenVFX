@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:pitcher-spring-water/moss-spring-carpet","e":"nature.vegetation-front-advance","o":{"variant":"mossCreep","params":{"edgeWidth":0.6,"frontSpeed":1.3,"greenDepth":1,"sproutHeight":0.5,"tendrilReach":0.4},"colors":["#8fc46a","#3d6b2c"]},"g":"y","j":"text:haiku","h":"409506f2186e","r":"green spreads over bare stone in a slow creep, the sustained moss spread"},
-{"k":"idea:pitcher-spring-water/well-lip-worn-groove","e":"ambient.pilgrimage-journeys","o":{"variant":"weathered","params":{"weathering":0.8,"wornGlow":1,"sunAngle":0.4,"ridgeDepth":1},"colors":["#d9a441"]},"g":"y","j":"text:haiku","h":"4b2f77f78068","r":"carved stone lit by low sun, worn ridges glow; matches worn groove shadow"}
-]}

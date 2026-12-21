@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:thread-pool-spinners/job-token-drops-into-queue","e":"tech.draw-call-batch-merge","o":{},"g":"c","j":"text:haiku","h":"76dbc613b630","r":"Drops into a queue lane, but many crates merge; cue is one token."}
-]}

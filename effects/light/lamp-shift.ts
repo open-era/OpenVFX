@@ -49,6 +49,12 @@ export default defineEffect({
       glow: 0.72,
       params: { radius: 0.98, stem: 0.52, shift: 0.44, blendTime: 0.26, rays: 7, reach: 1.44 },
     },
+    weightHalo: {
+      about: 'A broad halo round the lamp shifts from mint green to red to show rising weight.',
+      colors: { primary: '#58f2c8', secondary: '#6f8a9c', accent: '#58f2c8', gold: '#ff3346' },
+      glow: 1.7,
+      params: { radius: 0.98, stem: 0.28, shift: 0.46, blendTime: 0.42, rays: 15, reach: 2.15 },
+    },
   },
   build(fx) {
     const { radius, stem, shift, blendTime, rays, reach } = fx.p;

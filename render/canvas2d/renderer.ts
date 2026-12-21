@@ -1,6 +1,7 @@
 // Canvas 2D fallback for games where the bridge cannot acquire WebGL2. The player still owns timing,
 // placement and styling. This renderer reads the same Frame as the shader renderers.
 import { canvasCell } from '../../core/sheet-uniforms.ts';
+import { meshGeometry } from '../../core/mesh-geometry.ts';
 import { fieldMarks } from './field.ts';
 import { Frame, PICTURE_MARK, reducedLights } from '../../core/frame.ts';
 import type { ClipArea, DrawItem, LightItem, ShapeItem } from '../../core/frame.ts';
@@ -406,8 +407,28 @@ function canvasRenderer(canvas: HTMLCanvasElement, bloom: boolean) {
         return Math.floor(item.count / 3);
       }
       case 'volume': return drawItem(ctx, frame, item.sheet ?? item.fallback);
-      case 'mesh':
-        return item.fallback ? drawItem(ctx, frame, { ...item.fallback, art: item.art, blend: item.blend }) : 0;
+      case 'mesh': {
+        if (item.fallback) return drawItem(ctx, frame, { ...item.fallback, art: item.art, blend: item.blend });
+        if (typeof item.geometry === 'string') return 0;
+        const points = meshGeometry(item.geometry, true), t = item.instances;
+        ctx.globalCompositeOperation = blend(item.add);
+        opacity(ctx, item.alpha * (1 - item.erode));
+        ctx.fillStyle = shade(item.colors[0]);
+        for (let j = 0; j < t.length; j += 12) {
+          ctx.save();
+          ctx.transform(t[j]!, t[j+1]!, t[j+8]!, t[j+9]!, t[j+3]!, t[j+7]!);
+          ctx.beginPath();
+          for (let i = 0; i < points.length; i += 18) {
+            ctx.moveTo(points[i]!, points[i+2]!);
+            ctx.lineTo(points[i+6]!, points[i+8]!);
+            ctx.lineTo(points[i+12]!, points[i+14]!);
+            ctx.closePath();
+          }
+          ctx.fill();
+          ctx.restore();
+        }
+        return item.count;
+      }
       case 'shape':
         ctx.globalCompositeOperation = blend(item.add);
         opacity(ctx, item.t[3]);

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:vapour-arches-desert-sun/fennet-dust-glitter","e":"ambient.school","o":{"variant":"dusty","params":{"dust":14,"glitter":22,"sink":0.5,"lightAngle":0.4},"colors":["#f5d27a"]},"g":"y","j":"text:haiku","h":"cb57ba4e8e55","r":"dust drifts into the sunbeam, glitters, then sinks onto the ground"},
-{"k":"idea:vapour-arches-desert-sun/quoll-ribbon-sun-tinted-trail","e":"trail.contrail-sunset-fade","o":{"variant":"roseGold","params":{"roseHueShift":0.7,"sunGlow":1,"trailLength":2.5,"rampSpeed":1},"colors":["#e8a27a","#f2c14e"]},"g":"c","j":"text:haiku","h":"95b35d978292","r":"Sunlit colour walk from white to gold to rose matches; one-shot, not continuous ribbons"}
-]}

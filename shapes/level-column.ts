@@ -21,6 +21,8 @@ export const levelColumn = defineShape({
   },
   glsl: `vec4 shape(vec2 uv) {
   if (p_fade <= 0.01 || p_climb <= 0.01) return vec4(0.0);
+  // PIXEL uses screen derivatives, so compute the shared width before any per-fragment clipping or looping.
+  float minPixelW = 0.58 * PIXEL * smoothstep(0.08, 0.3, p_fade);
   // Vertical coordinate h in 0..1 from bottom (uv.y = -0.92) to top (uv.y = 0.92).
   float h = (uv.y + 0.92) / 1.84;
   // As p_fade drops from 1 -> 0, lift the bottom edge up so the light column sweeps upward into the burst.
@@ -55,7 +57,7 @@ export const levelColumn = defineShape({
     // Pointed upward lance: fuller near the rising base, tapering gracefully to a sharp tip.
     // On pixel themes keep shafts at least half an art pixel wide while visible so rays stay unbroken up to the hoop.
     float taper = clamp(1.0 - shaftH * 0.72, 0.14, 1.0) * smoothstep(-0.02, 0.14, shaftH);
-    float w = max(baseW * taper * (0.82 + 0.32 * frontBoost), 0.58 * PIXEL * smoothstep(0.08, 0.3, p_fade));
+    float w = max(baseW * taper * (0.82 + 0.32 * frontBoost), minPixelW);
     float dY = max(lift - h, h - tip);
     float dX = abs(uv.x - px) - w;
     float dShaft = max(dX, dY * 0.9);

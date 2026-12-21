@@ -56,9 +56,15 @@ export default defineEffect({
       p.rgb = [grey + 0.06 * (r - grey), grey + 0.06 * (g - grey), grey + 0.06 * (b - grey)];
     };
     const swell = keys([0, 0.28], [0.28, 1], [0.56, 1.15], [0.86, 0.49], [1, 0]);
+    // Built in 3D: the sole presses a footprint about a third of a unit long and a hand wide across the
+    // dusty floor. Each puff layer is born from a shallow 3D ball over its patch of sole and rolls outward
+    // with its own depth drag and drift, so the cloud has thickness across the walk instead of one card.
+    // The planar `from` stays authored for the 2D projection, which projects the same action.
+    const toeBall = 0.045 + 0.04 * toe;
     fx.sprites({
       name: 'tread', sprite: 'puff', count: 6 * fx.intensity, emit: 0.03,
       from: { shape: 'line', from: [-0.09, 0.04], to: [0.3, 0.04] },
+      flight: { from3d: { shape: 'sphere', at: [0.105, 0.09, 0], r: 0.09 }, tilt: 0.1, dragZ: 6.2, flowZ: 0.05 },
       dir: Math.PI, spread: 0.3, speed: [speed * 0.1, speed * 0.35], gravity: -lift, drag: 6,
       life: [0.18, 0.27], size: [size * 0.34, size * 0.5], aspect: 1.7, rot: 0,
       sizeOver: swell, color: 'secondary', alphaOver: fade(0.06, 0.5),
@@ -67,6 +73,7 @@ export default defineEffect({
     fx.sprites({
       name: 'heel', sprite: 'puff', count: count * fx.intensity, emit: 0.045,
       from: { shape: 'line', from: [-0.08, 0.04], to: [0.08, 0.04] },
+      flight: { from3d: { shape: 'sphere', at: [0, 0.09, 0], r: 0.085 }, tilt: 0.26, dragZ: 4.4, flowZ: 0.09 },
       dir: Math.PI - Math.max(0.48, spread * 0.5), spread,
       speed: [speed * 0.32, speed], drag: 5, gravity: -lift,
       life: [0.28, 0.43], size: [size * 0.54, size], sizeOver: swell, spin: [-3, 2],
@@ -76,6 +83,7 @@ export default defineEffect({
     fx.sprites({
       name: 'toe', sprite: 'puff', count: 4 * fx.intensity, at: 0.055, emit: 0.04,
       from: { shape: 'point', at: [0.24, 0.02] },
+      flight: { from3d: { shape: 'sphere', at: [0.24, 0.02 + toeBall, 0], r: toeBall }, tilt: 0.22, dragZ: 6, flowZ: 0.06 },
       dir: 0.32, spread: 0.54, speed: [speed * 0.38, speed * 0.78], drag: 6, gravity: -lift,
       life: [0.19, 0.32], size: [size * toe * 0.65, size * toe], sizeOver: swell,
       color: ['primary', 'accent', 'secondary'], alphaOver: fade(0.04, 0.5), glow: 0, each: powder('toe'),
@@ -83,6 +91,7 @@ export default defineEffect({
     fx.sprites({
       name: 'grit', sprite: 'mote', count: grit * fx.intensity, emit: 0.055,
       from: { shape: 'line', from: [-0.09, 0.02], to: [0.24, 0.02] },
+      flight: { from3d: { shape: 'sphere', at: [0.09, 0.09, 0], r: 0.09 }, tilt: 0.24, dragZ: 2.6, flowZ: 0.14 },
       dir: 1.88, spread: 2.1, speed: [1.9, 3.6], drag: 2.8, gravity: 15,
       life: [0.13, 0.26], size: [0.038, 0.066], sizeOver: keys([0, 1], [0.44, 0.95], [1, 0]),
       color: ['accent', 'primary'], glow: 0, each: powder('grit'),

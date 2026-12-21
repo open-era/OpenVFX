@@ -4,18 +4,22 @@ import { meshGeometry } from '../../core/mesh-geometry.ts';
 import type { MeshKind } from '../../core/mesh-geometry.ts';
 
 export function meshBuffers(gl: WebGL2RenderingContext) {
-  const buffers = new Map<MeshKind, { vao: WebGLVertexArrayObject | null; points: WebGLBuffer | null }>();
+  const buffers = new Map<MeshKind | 'silhouette', { vao: WebGLVertexArrayObject | null; points: WebGLBuffer | null }>();
+  let uploaded: Float32Array | undefined;
   const transforms = gl.createBuffer();
   const data = new Float32Array(48);
   const zero = new Float32Array(12);
-  function bind(kind: MeshKind, instances: Float32Array): void {
-    const cached = buffers.get(kind);
+  function bind(kind: MeshItem['geometry'], instances: Float32Array): number {
+    const key = typeof kind === 'string' ? kind : 'silhouette';
+    const vertices = meshGeometry(kind, true);
+    const cached = buffers.get(key);
     if (!cached) {
       const vao = gl.createVertexArray(), points = gl.createBuffer();
-      buffers.set(kind, { vao, points });
+      buffers.set(key, { vao, points });
       gl.bindVertexArray(vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, points);
-      gl.bufferData(gl.ARRAY_BUFFER, meshGeometry(kind), gl.STATIC_DRAW);
+      gl.bufferData(gl.ARRAY_BUFFER, vertices, key === 'silhouette' ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+      if (key === 'silhouette') uploaded = vertices;
       for (let i = 0; i < 2; i++) {
         gl.enableVertexAttribArray(i);
         gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12);
@@ -28,16 +32,22 @@ export function meshBuffers(gl: WebGL2RenderingContext) {
       }
     } else {
       gl.bindVertexArray(cached.vao);
+      if (key === 'silhouette' && uploaded !== vertices) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, cached.points);
+        gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.DYNAMIC_DRAW);
+        uploaded = vertices;
+      }
       gl.bindBuffer(gl.ARRAY_BUFFER, transforms);
     }
     gl.bufferData(gl.ARRAY_BUFFER, instances, gl.DYNAMIC_DRAW);
+    return vertices.length / 6;
   }
   return {
     draw(frame: Frame, item: MeshItem, location: WebGLUniformLocation | null) {
-      bind(item.geometry, item.instances);
+      const count = bind(item.geometry, item.instances);
       meshUniforms(frame, item, data);
       gl.uniform4fv(location, data);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, item.vertices / item.count, item.count);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, count, item.count);
     },
     prime() {
       bind('shards', zero);

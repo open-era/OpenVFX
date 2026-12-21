@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:cartographers/chart-drying-rack-dust-motes","e":"ambient.dust-motes","o":{"variant":"sunbeam","params":{"density":1.2,"drift":0.6,"wander":1.2,"bandWidth":0.5},"colors":["#ffd58a","#fff3d6"]},"g":"y","j":"text:haiku","h":"2a3060aceda0","r":"dust motes turn lazily and settle in a warm lamp beam"},
-{"k":"idea:cartographers/shipwreck-on-the-unsounded-shoal","e":"ambient.shipwrecks","o":{"variant":"stormed","params":{"sinkSpeed":1.2,"silt":12,"bubbles":15}},"g":"c","j":"text:haiku","h":"14888518c60a","r":"Hull settles and water closes over it; no impact spray or splinters."}
-]}

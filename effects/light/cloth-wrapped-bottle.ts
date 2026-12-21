@@ -30,6 +30,10 @@ export default defineEffect({
       colors: ['#f28347', '#562544', '#ffd773'], params: { breadth: 1.6, height: 1.28, slant: 0.37, folds: 3.2, gap: 0.063 } },
     moonlit: { about: 'A slow silver-blue pulse spreads beyond a loosely wrapped bottle.',
       colors: ['#809cff', '#45287a', '#a4feff'], speed: 0.68, params: { radius: 2.23, transmission: 1.18, rise: 0.64, slant: 0.11 } },
+    candlelight: { about: 'Warm candle-gold light gutters and flickers quickly through the seams of a bare glass bottle.',
+      colors: ['#ffb43c', '#4b2614', '#fff0b5'], speed: 1.8,
+      parts: { linen: { off: true }, seams: { speed: 3.6 }, halo: { speed: 2.8 } },
+      params: { breadth: 0.98, height: 1.88, folds: 3.4, slant: 0.14, gap: 0.065, radius: 1.55, transmission: 1.25, rise: 0.24 } },
   },
   build(fx) {
     const { breadth, height, folds, slant, gap, radius, transmission, rise } = fx.p as Record<Controls, number>;

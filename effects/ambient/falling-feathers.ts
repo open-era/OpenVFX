@@ -421,6 +421,24 @@ export default defineEffect({
       glow: 1.45,
       params: { density: 1.45, sheen: 1.5, glints: 2.1, down: 1.5, sway: 1.2, featherSize: 1.1 },
     },
+    cinder: {
+      about: 'Dark charred feathers that shed a steady trail of glowing orange embers and hot ash as they drift downward.',
+      colors: ['#2a1512', '#5c1f10', '#ff5a12', '#ffb63a'],
+      glow: 2.1,
+      params: { density: 0.7, featherSize: 1.5, fallSpeed: 0.75, sway: 1.05, sheen: 0.4, wake: 0.45, down: 2.2, glints: 2.2 },
+      parts: { glints: { colors: '#ffb63a' }, down: { colors: '#ff6a18' } },
+    },
+    lightning: {
+      about: 'Blazing white-blue feathers lit by a lightning flash, with crackling sparks and bright charged trails.',
+      colors: ['#eaf4ff', '#2f58c8', '#ffffff', '#8fb8ff'],
+      glow: 2.0,
+      intensity: 1.3,
+      brightness: 1.2,
+      saturation: 1.35,
+      params: { sheen: 2.0, glints: 2.2, wake: 2.0, density: 1.2, sway: 1.35, down: 0.4, notches: 1.1, featherSize: 1.12, fallSpeed: 0.9 },
+      parts: { glints: { colors: '#e6f3ff', size: 1.6 }, wake: { colors: '#bfe0ff', size: 1.6 } },
+      sounds: { rain: 'thunder' },
+    },
   },
   build(fx) {
     make(fx, false);

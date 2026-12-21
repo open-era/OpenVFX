@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Particle, Vec2 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { oceanPlanet } from '../../shapes/water-planet.ts';
 
@@ -13,8 +13,8 @@ const RELEASE = 0.8;
 const ROOM = 1.35;
 // How much of its strength a swell keeps from one lap to the next.
 const KEEP = 0.7;
-// Pieces each ring is drawn in, so a piece on the night side can be thinner than one in the sun.
-const ARCS = 6;
+// Sample the crest densely enough to form a continuous line at the equator.
+const SAMPLES = 144;
 
 type V3 = readonly [number, number, number];
 const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -79,21 +79,32 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'atmosphere', size: R * 1.5, color: 'accent', color2: 'core', glow: 1, alpha: calm ? 0.45 : (u) => 0.5 + 0.1 * Math.sin(TAU * u),
     p: { radius: 1, power: 2.4 },
   });
+  const shellClose = { size: keys([0, 1], [0.75, 1], [1, 0]) };
+  const spin = calm ? 0 : Math.round(fx.p.spin);
+  // Keep the ocean's spherical shading at the airborne origin. Ground meshes
+  // would anchor its equator to the floor, cutting the planet in half.
   fx.shape(oceanPlanet, {
     name: 'planet', size: R * ROOM, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.3,
-    p: { radius: 1 / ROOM, lx: L[0], ly: L[1], lz: L[2], spin: calm ? 0 : Math.round(fx.p.spin), air: 1 },
-    close: { size: keys([0, 1], [0.75, 1], [1, 0]) },
+    p: { radius: 1 / ROOM, lx: L[0], ly: L[1], lz: L[2], spin, air: 1 }, close: shellClose,
   });
 
-  // ---- The storm the swell leaves: a pulsing patch of cloud, and flashes of lightning in it.
+  // The storm and its flashes share a centre just above the water.
   const storm: Vec2 = [S[0] * R, S[1] * R];
-  fx.shape(glow, {
-    name: 'storm', pos: storm, size: R * 0.4, color: 'accent', color2: 'core', glow: 1, alpha: (u) => 0.55 + 0.25 * Math.sin(TAU * 3 * u),
-    p: { radius: 1, power: 2 }, close: { size: keys([0, 1], [0.75, 1], [1, 0]) },
+  const centre: V3 = [storm[0], storm[1], S[2] * R];
+  const pulse = fx.rand.angle();
+  const stormAnchor = {
+    name: 'storm', count: 1, life: PERIOD, from: { shape: 'point' as const, at: storm },
+    flight: { from3d: { shape: 'sphere' as const, at: centre, r: 0 } }, glow: 1, close: shellClose,
+  };
+  fx.sprites({
+    ...stormAnchor, sprite: 'glow', size: R * 0.4, color: 'accent',
+    alphaOver: (u) => 0.55 + 0.25 * Math.sin(TAU * 3 * u + pulse),
   });
+  fx.sprites({ ...stormAnchor, sprite: 'glow', size: R * 0.14, color: 'core', alphaOver: 0.9 });
   if (!calm && fx.p.flashes > 0) {
     fx.sprites({
       name: 'storm', sprite: 'flare', rate: fx.p.flashes * k, life: [0.15, 0.3], from: { shape: 'disc', r: R * 0.14, at: storm }, speed: 0,
+      flight: { from3d: { shape: 'sphere', at: centre, r: R * 0.14 } },
       size: [0.1, 0.2], sizeOver: keys([0, 0.4], [0.3, 1], [1, 0]), color: ['core', 'accent'], glow: 1, close: { size: fall(0) },
     });
   }
@@ -102,36 +113,36 @@ function make(fx: Fx<Params>, calm: boolean): void {
   for (let ring = 0; ring < rings; ring += 1) {
     const lead = ring === 0;
     const behind = ring * fx.p.lag;
-    for (let arc = 0; arc < ARCS; arc += 1) {
-      // This ring at layer time u: how far it has gone, how strong, and where on the ring this arc starts and ends.
-      const state = (u: number): { theta: number; amp: number; span: number } => {
-        const t = u - behind;
-        const amp = strength(t) * (1 - smooth(0.82, 0.97, u));
-        const theta = reach(Math.max(0, t));
-        return { theta, amp, span: facing(theta) };
-      };
-      const phiAt = (span: number, s: number): number => phi0 - span + (2 * span * (arc + s)) / ARCS;
-      const path = (s: number, u: number): Vec2 => {
-        const { theta, span } = state(u);
-        const p = point(theta, phiAt(span, s));
-        return [p[0] * R * lift, p[1] * R * lift];
-      };
-      // The sunlit parts of the ring are thick and the night ones thin.
-      const thick = (u: number): number => {
-        const { theta, amp, span } = state(u);
-        if (span <= 0 || amp < 0.02) return 0;
-        const mid = point(theta, phiAt(span, 0.5));
-        const day = 0.3 + 0.7 * smooth(-0.35, 0.3, dot(mid, L));
-        return 0.2 * crest * Math.pow(amp, 0.6) * day * (lead ? 1 : 0.7 ** ring) * k;
-      };
-      const seen = (u: number): number => (thick(u) > 0 ? 1 : 0);
-      const edge = { dur: PERIOD, path, taper: () => 1, segments: 6, alpha: seen, close: dying };
-      if (lead) {
-        fx.ribbon({ ...edge, name: 'swell', width: (u) => 2.2 * thick(u), color: 'primary', glow: 0.9 });
-        fx.ribbon({ ...edge, name: 'swell', width: (u) => 0.8 * thick(u), color: 'core', glow: 1 });
-      } else {
-        fx.ribbon({ ...edge, name: 'wake', width: (u) => 1.6 * thick(u), color: ['secondary', 'accent', 'secondary'], glow: flat ? 0.4 : 0.8 });
-      }
+    const each = (p: Particle): void => {
+      const t = p.u - behind;
+      const amp = strength(t) * (1 - smooth(0.82, 0.97, p.u));
+      const theta = reach(Math.max(0, t));
+      const span = facing(theta);
+      if (!span || amp < 0.02) { p.alpha = 0; return; }
+      const phi = phi0 + span * (2 * (p.i + 0.5) / p.n - 1);
+      const q = point(theta, phi);
+      p.x += q[0] * R * lift - storm[0];
+      p.y += q[1] * R * lift - storm[1];
+      // The spatial launch starts at the storm's depth; its planar counterpart
+      // starts at zero. Rotate that depth onto the swell without moving flat marks
+      // outside the 2D clip plane.
+      p.z *= q[2] * lift / S[2];
+      const day = 0.3 + 0.7 * smooth(-0.35, 0.3, dot(q, L));
+      const spacing = 2 * span * Math.sin(theta) * R * lift / p.n;
+      p.size = Math.max(spacing * 0.8, p.size * Math.pow(amp, 0.6) * day);
+      // Fade into the limb and compensate for overlapping samples on small waves.
+      p.alpha *= Math.min(1, spacing / p.size) * Math.sqrt(amp * day) * smooth(0, 0.12, q[2]);
+    };
+    const edge = {
+      count: SAMPLES, life: PERIOD, sprite: 'disc' as const, each, alphaOver: 1, close: dying,
+      from: stormAnchor.from, flight: stormAnchor.flight,
+    };
+    const width = 0.1 * crest * k * KEEP ** ring;
+    if (lead) {
+      fx.sprites({ ...edge, name: 'swell', size: 2.2 * width, color: 'primary', glow: 0.9 });
+      fx.sprites({ ...edge, name: 'swell', size: 0.8 * width, color: 'core', glow: 1 });
+    } else {
+      fx.sprites({ ...edge, name: 'wake', size: 1.6 * width, color: ['secondary', 'accent', 'secondary'], glow: flat ? 0.4 : 0.8 });
     }
   }
 

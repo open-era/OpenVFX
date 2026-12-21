@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:truck-stop-diner-night/amber-sign-wash-on-gravel","e":"ambient.country","o":{"variant":"glowOnly","params":{"pool":1.3,"thickness":1,"letters":3},"colors":["#f2a33a","#f08ab4"]},"g":"c","j":"text:haiku","h":"50e112d04caa","r":"Sign pools glow on the surface, but it buzzes and has no hue sweep."},
-{"k":"idea:truck-stop-diner-night/tire-inflator-valve-puff","e":"tech.steampunk","o":{"variant":"hush","params":{"plumeWidth":0.9,"puffs":14,"puffSize":0.9,"burst":0.3},"colors":["#f4f6f8"]},"g":"y","j":"text:haiku","h":"3c624a98db9d","r":"short bright valve puff of white steam that bends away, like the inflator"}
-]}

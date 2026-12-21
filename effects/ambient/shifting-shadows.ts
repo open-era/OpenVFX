@@ -68,6 +68,15 @@ export default defineEffect({
       about: 'Narrow strips of shade swing apart quickly in a gust of wind.',
       speed: 1.65, params: { sway: 0.31, spacing: 0.5, curl: 0.18, breadth: 0.71, blade: 0.73 },
     },
+    curtain: {
+      about: 'Leaf shadows turn steadily over a cool surface like silhouettes cast across a sheer curtain.',
+      spin: 0.85, colors: ['#465064', '#2c3445', '#55617a'],
+      params: { sway: 0.07, breadth: 0.72, blade: 0.82, curl: 0.16, spacing: 0.36, reach: 2.85, softness: 0.75 },
+      parts: {
+        farShade: { rotation: 2.094, offset: [-0.2, 0.18] },
+        crossShade: { rotation: -2.094, offset: [-0.2, -0.18] },
+      },
+    },
   },
   build(fx) { cast(fx, 1); },
   reduced(fx) { cast(fx, 0.12); },

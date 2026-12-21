@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ping-pong-spin-rally/bounce-ring-on-table-top","e":"ambient.wetlands","o":{"variant":"still","params":{"rings":2,"ripples":1,"spread":0.5},"colors":["#e8f1fb","#2a6fb5"]},"g":"c","j":"text:haiku","h":"c24a1350d138","r":"Rings spread on still water, but from looping bubbles, not one table impact."},
-{"k":"idea:ping-pong-spin-rally/table-apron-shadow-line","e":"ambient.mixed-reality","o":{"params":{"swing":25,"lightAngle":60,"shadowDark":0.8,"reach":1},"colors":["#202020"]},"g":"c","j":"text:haiku","h":"e2078178ba37","r":"Swinging light casts a table shadow, but of a virtual cup, not the edge line."}
-]}

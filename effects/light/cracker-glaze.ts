@@ -14,7 +14,7 @@ export default defineEffect({
   },
   events: ['pickup.item', 'ui.confirm'],
   timing: 'once', duration, extent: 1.55, extentMax: 2.05,
-  kind: 'sweep', objects: ['cracker'],
+  kind: 'creep', objects: ['cracker'],
   params: {
     radius: { default: 1.5, min: 0.95, max: 2, about: 'Half-size of the space holding the cracker.' },
     depth: { default: 0.74, min: 0.52, max: 0.94, about: 'Foreshortening of the biscuit and the film on it.' },
@@ -36,6 +36,16 @@ export default defineEffect({
     cocoa: {
       about: 'A small dark chocolate biscuit sets with a coarse sugar bloom.',
       colors: ['#a96541', '#421f24', '#e8b46b', '#ffede2'], params: { radius: 1.18, depth: 0.9, holes: 5, grain: 1.9, rim: 0.16 },
+    },
+    solder: {
+      about: 'A shiny silver bead of solder cools to a dull grey matte.',
+      colors: ['#b9c5d0', '#46525f', '#e6f3ff', '#f5fbff'], params: { radius: 1.32, depth: 0.82, holes: 3, rim: 0.075, shine: 1.35, cooling: 1.2, grain: 1.8 },
+    },
+    thickAmber: {
+      about: 'A slow, heavy honey glaze loses its shine and deepens to dark amber as it sets.',
+      colors: ['#e8a63c', '#6b3510', '#f5b95a', '#ffe6b0'], brightness: 0.92,
+      params: { depth: 0.56, shine: 0.55, cooling: 1.84, grain: 1.5, rim: 0.08 }, speed: 0.6,
+      parts: { reflection: { brightness: 0.62, saturation: 0.9 } },
     },
   },
   build(fx) {

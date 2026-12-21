@@ -16,7 +16,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration: 1.32, extent: 2.65, extentMax: 3.65, center: [0.12, 0.2],
-  kind: 'spray', objects: ['stem', 'sprigs'],
+  kind: 'jolt', objects: ['stem', 'sprigs'],
   params: {
     length: { default: 3.35, min: 2.45, max: 3.85, about: 'Reach from the fixed heel to the last twig.' },
     bend: { default: 1.22, min: 0.68, max: 1.58, about: 'Vertical deflection of the tip before release.' },
@@ -33,6 +33,9 @@ export default defineEffect({
       colors: ['#d88b35', '#803d22', '#ffe693'], speed: 1.24, params: { length: 2.7, bushiness: 0.65, needleSize: 1.38, count: 15 } },
     gentle: { about: 'A lightly brushed branch lifts slowly with a narrow sprinkle above its tip.',
       speed: 0.8, params: { bend: 0.7, speed: 4.4, spread: 0.9, count: 19 } },
+    fishingPole: { about: 'A long slender fishing pole bows under tension, springs straight with a quick wobble and flicks a bright spray of water off its tip.',
+      colors: ['#ffe08a', '#6b3f18', '#fffbe8'], speed: 0.94, scale: 1.08,
+      params: { length: 3.85, bend: 1.56, count: 18, speed: 5.8, spread: 1.35, needleSize: 1.22 }, parts: { sprigs: { off: true } } },
   },
   build(fx) {
     const { length, bend, bushiness, count, speed, spread, needleSize } = fx.p as Record<

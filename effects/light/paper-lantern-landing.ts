@@ -80,7 +80,7 @@ export default defineEffect({
     zh: ['纸灯缓缓落地', '孔明灯飘落', '许愿灯降落', '纸灯笼轻轻落下'],
   },
   events: ['checkpoint', 'victory'],
-  kind: 'flock', objects: ['paper'], elemental: true,
+  kind: 'glow', objects: ['paper'], elemental: true,
   timing: 'once', duration: 4.8,
   center: [0, 1.45], extent: 2.95, extentMax: 4.2,
   params: {
@@ -97,6 +97,7 @@ export default defineEffect({
     vigil: { about: 'Two large amber lanterns drift down together for a quiet vigil.', colors: ['#ff983e', '#bd382d', '#ffda74'], speed: 0.8, params: { count: 2, size: 0.61, span: 1.38, drift: 0.1 } },
     snowfall: { about: 'A high flight of small icy lights sways in the night air.', colors: ['#77dfff', '#455ad0', '#befff1'], params: { count: 5, height: 3.1, drift: 0.49, size: 0.36, span: 2.18 } },
     garden: { about: 'Three low rose lights settle early and linger over broad pools.', colors: ['#ff7691', '#a22b76', '#ffcc78'], params: { count: 3, height: 1.5, descent: 0.5, pool: 1.72, pleats: 3 } },
+    painted: { about: 'Two large softly backlit painted shades glow cream and teal as they drift down slowly.', colors: ['#2f9aa6', '#ffdca0', '#fff5cf'], speed: 0.72, glow: 1.35, saturation: 1.08, params: { count: 2, size: 0.61, span: 1.46, height: 1.9, drift: 0.08, descent: 0.58, pool: 1.66, pleats: 7 } },
   },
   build: landing(false), reduced: landing(true),
 });

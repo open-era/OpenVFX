@@ -42,6 +42,13 @@ export default defineEffect({
       colors: ['#f35221', '#6c1833', '#ffa435', '#fff2bf'],
       params: { size: 1.05, beats: 3, band: 0.05, seam: 0.032, radius: 1.75, rays: 18 },
     },
+    breathingPocket: {
+      about: 'A soft, round pouch that slowly swells and dims while light breathes through its glowing seams.',
+      parts: { shafts: { off: true } },
+      colors: ['#ffbe73', '#e08570', '#ffeeb0', '#fffaf0'],
+      params: { bow: 0.21, boards: 9, band: 0.047, seam: 0.033, depth: 0.95, radius: 1.8, beats: 1, size: 1.22 },
+      speed: 0.7, stretch: [1.06, 0.9],
+    },
   },
   build(fx) {
     const { size, boards, bow, band, seam, radius, depth, beats, rays } = fx.p as Record<

@@ -345,6 +345,8 @@ export default defineEffect({
   id: 'ice.hotel-ice-machine-drop',
   title: 'Hotel Ice Machine Drop',
   category: 'ice',
+  kind: 'debris',
+  objects: ['tray', 'chute'],
   use: 'A hotel corridor ice machine chute opens and spills a clattering rush of gleaming cubes onto a steel tray, skidding to a stop with wet streaks; place it on the dispenser alcove.',
   find: {
     en: ['ice machine', 'ice cubes', 'hotel ice', 'ice chute', 'ice drop', 'clatter', 'cold vapour', 'steel tray'],
@@ -389,6 +391,13 @@ export default defineEffect({
       about: 'Warm brass-lit hotel corridor: golden-amber reflections catching crystal cubes and long wet streaks across a wide steel tray.',
       colors: ['#ffd8a8', '#8c5a2b', '#4dabf7', '#fff9db'],
       params: { trayWidth: 1.7, wetStreak: 1.7, spillSpeed: 1.2, cubeCount: 18, droplets: 18 },
+    },
+    offeringRice: {
+      about: 'A shower of tiny ivory rice grains tumbling down onto a broad warm-gold offering tray, with the chute hidden and no wet spray.',
+      colors: ['#fff3d6', '#c98a2b', '#ffb347', '#fffbe8'],
+      params: { cubeCount: 30, cubeSize: 0.1, spillSpeed: 1.15, chuteTilt: 0.62, trayWidth: 1.55, wetStreak: 0.35, droplets: 0, coldMist: 0 },
+      density: 1.5,
+      parts: { chute: { off: true }, clatterRing: { off: true }, cubes: { offset: [0.25, 0.05] } },
     },
   },
   source: 'hotel-ice-machine-drop/ice-chute-spill-corridor-alcove',

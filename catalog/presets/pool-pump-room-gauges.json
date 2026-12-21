@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:pool-pump-room-gauges/flow-lamp-steady-hold","e":"light.pit-lane-limiter-light","o":{"variant":"telemetryBlue","params":{"glowRadius":1,"breathDepth":0.2,"breathRate":1.5,"dimLevel":0.8},"colors":["#a8d8ff"]},"g":"c","j":"audit:claude-opus-5-5","h":"02fe3224a542","r":"extra LED arc, wheel spill bar and sparkle dust around lamp"},
-{"k":"idea:pool-pump-room-gauges/flow-lamp-steady-hold","e":"light.pit-lane-limiter-light","o":{"variant":"telemetryBlue","params":{"glowRadius":1,"breathDepth":0.2,"breathRate":1.5,"dimLevel":0.8},"colors":["#a8d8ff"]},"g":"y","j":"text:haiku","h":"02fe3224a542","r":"Steady lamp with a slowly breathing halo, in the blue the cue asks for."},
-{"k":"idea:pool-pump-room-gauges/quiet-pool-plant-idle-breath","e":"tech.biopunk","o":{},"g":"c","j":"text:haiku","h":"1d53cc8ebd63","r":"breathing vents and puffs match the breath; it is a clay wall, not a plant hum"}
-]}

@@ -41,6 +41,19 @@ export default defineEffect({
       colors: ['#ffe6ae', '#b97656', '#f7eee1'], parts: { spatter: { off: true } },
       params: { width: 1.14, depth: 0.57, count: 5, radius: 0.44, puffSize: 0.32, rise: 1.19 },
     },
+    toastedFlecks: {
+      about: 'Browning amber butter sizzles under bright toasted flecks that glint and drift across the pool.',
+      colors: ['#e89725', '#7a340a', '#fff1c0', '#ffe49a'], speed: 0.72,
+      params: { width: 1.88, depth: 0.56, count: 11, radius: 0.24, boil: 1.28, puffSize: 0.16, rise: 1.1, spatter: 7 },
+      parts: {
+        puffs: { off: true },
+        bubbles: { size: 0.92 },
+        spatter: {
+          colors: { core: '#fff6d0', primary: '#ffae2c', secondary: '#ffd46a' },
+          size: 1.7, density: 1.55, glow: 3, speed: 0.62, sprite: 'star',
+        },
+      },
+    },
   },
   build(fx) {
     const { width, depth, count, radius, boil, puffSize, rise, spatter } = fx.p as Record<Controls, number>;

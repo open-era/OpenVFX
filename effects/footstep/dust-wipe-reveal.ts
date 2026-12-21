@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 2.4,
   extent: 2,
   extentMax: 2.65,
-  kind: 'sweep',
+  kind: 'grains',
   objects: [],
   params: {
     radius: { default: 1.85, min: 1.3, max: 2.45, about: 'Half width of the dusty ground patch in units.' },
@@ -32,6 +32,17 @@ export default defineEffect({
     desert: { about: 'A heavy bank of ochre sand rolls away from deeply grooved boots.', colors: ['#e58e3a', '#9a522c', '#ffda82'], params: { grain: 1.7, bank: 0.13, tracks: 4.8, count: 54 } },
     frost: { about: 'Fine ice powder clears slowly from a pair of widely spaced tracks.', colors: ['#69dbe6', '#597dc8', '#cefffa'], params: { grain: 0.65, sweep: 1.13, stride: 0.36, linger: 0.73 } },
     fleeting: { about: 'A quick flick reveals close, small prints that vanish almost immediately.', speed: 1.35, params: { shoe: 0.3, stride: 0.19, sweep: 0.55, linger: 0.22, count: 14 } },
+    thaw: {
+      about: 'A thick bank of snow is swept away to expose bright green grass in the shape of two boot prints.',
+      colors: ['#52c241', '#f3f9ff', '#d4ef79'],
+      params: { grain: 0.63, bank: 0.12, sweep: 0.92, stride: 0.32, shoe: 0.44, tracks: 5, count: 40, linger: 0.68 },
+      parts: {
+        dust: { colors: ['#ffffff', '#d2e9ff'] },
+        ridge: { colors: ['#ffffff', '#c7e4ff'] },
+        prints: { colors: ['#52c241', '#2f8a2e', '#d4ef79'] },
+        grains: { colors: ['#ffffff', '#e8f5ff', '#a8d8ff'] },
+      },
+    },
   },
   build(fx) {
     const { radius, sweep, stride, shoe, tracks, bank, grain, count, linger } = fx.p;

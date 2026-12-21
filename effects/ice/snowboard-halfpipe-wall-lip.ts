@@ -218,6 +218,8 @@ export default defineEffect({
   id: 'ice.snowboard-halfpipe-wall-lip',
   title: 'Snowboard Halfpipe Wall Lip',
   category: 'ice',
+  kind: 'spray',
+  objects: ['wall'],
   source: 'snowboard-halfpipe-wall-lip/transition-radius-snow-swell',
   use: 'A curved snowboard halfpipe transition wall banks up into a firm wind-groomed coping lip shedding cold spindrift: play on a snow ramp or course lip and stop when cleared.',
   find: {
@@ -272,6 +274,12 @@ export default defineEffect({
       colors: ['#c4d8f2', '#2f4569', '#82e6ff', '#ffffff'],
       params: { swellHeight: 1.45, wallWidth: 1.85, driftRate: 32, crystals: 28, corduroy: 5 },
       speed: 1.25,
+    },
+    sunlitHollow: {
+      about: 'A low sunken snow hollow with a bright warm sun-facing lip and a deep blue shaded interior.',
+      colors: ['#ffdf96', '#15254f', '#ffd166', '#fff9e6'],
+      params: { swellHeight: 0.45, radiusTightness: 1.15, wallWidth: 2, corduroy: 4, lipGlow: 1, driftRate: 3, crystals: 5, glints: 20 },
+      speed: 0.65,
     },
   },
   build(fx) {

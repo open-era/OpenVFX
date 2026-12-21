@@ -237,6 +237,8 @@ export default defineEffect({
   id: 'earth.marble-block-chisel-reveal',
   title: 'Marble Block Chisel Reveal',
   category: 'earth',
+  kind: 'rings',
+  objects: ['marbleBlock'],
   use: 'A knuckle or chisel raps a veined pale marble blank, sending concentric resonant rings and raking fracture glints across the stone while chips and fine dust settle. Play it on stone inspection, block selection or carved reveals.',
   find: {
     en: ['marble block', 'chisel reveal', 'stone knock', 'marble ring', 'sculptor stone', 'veined marble', 'stone test', 'masonry tap'],
@@ -328,6 +330,23 @@ export default defineEffect({
       scale: 0.82,
       params: { blockSize: 1.28, dust: 34, chips: 18, ringLength: 0.78 },
       parts: { chiselGlints: { off: true } },
+    },
+    soapBlockTap: {
+      about: 'A soft creamy soap bar tapped gently, sending pale aqua ripples outward with no chips or fracture glints.',
+      colors: ['#f8f2e3', '#aed4e6', '#5fe0d8', '#ffffff'],
+      speed: 0.9,
+      glow: 1.15,
+      params: {
+        blockSize: 1.7,
+        blockAspect: 1.34,
+        knockPitch: 0.74,
+        ringCount: 3,
+        ringLength: 1.5,
+        veinDensity: 1.5,
+        chips: 0,
+        dust: 8,
+      },
+      parts: { chiselGlints: { off: true }, stoneChips: { off: true } },
     },
   },
   build(fx) {

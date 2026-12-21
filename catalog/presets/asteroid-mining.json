@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:asteroid-mining/grit-veil-burst","e":"earth.gravel-trap-runoff","o":{"variant":"duskChalk","params":{"stoneCount":24,"throwReach":2,"dustCount":26,"gritSparks":12},"colors":["#d9d2bf"]},"g":"y","j":"text:haiku","h":"3ce6a87d5bf3","r":"fan of grit and dust thrown out from the hit, hanging then settling"},
-{"k":"idea:asteroid-mining/lattice-of-beacons","e":"light.led-chase-pattern-strip","o":{"variant":"runway","params":{"lampCount":12,"hopSpeed":1.5,"tailLength":0.4},"colors":["#7ec8ff"]},"g":"c","j":"text:haiku","h":"1557f21ef916","r":"rolling lamp chase with afterglow, but one flat strip, not a lattice"}
-]}

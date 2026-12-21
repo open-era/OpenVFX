@@ -96,7 +96,7 @@ export default defineEffect({
   duration: 2.45,
   extent: 1.6,
   extentMax: 2.4,
-  kind: 'drops',
+  kind: 'creep',
   objects: [],
   elemental: true,
   params: {
@@ -126,6 +126,16 @@ export default defineEffect({
       about: 'Fine rime leaves tiny slow beads clinging to a leaf.',
       colors: ['#a4ffe6', '#318a85', '#e8ffad'],
       params: { count: 11, radius: 0.4, slide: 0.48, dropSize: 0.11 },
+    },
+    crackBeads: {
+      about: 'Small condensation beads gather in a jagged line along cracks in cool stone.',
+      colors: ['#d9eef8', '#43657a', '#f6fdff'],
+      parts: {
+        frost: { off: true },
+        filigree: { off: true },
+      },
+      intensity: 0.72,
+      params: { count: 11, spread: 1.45, dropSize: 0.17, meltTime: 1, slide: 0.46 },
     },
   },
   build(fx) { thaw(fx, false); },

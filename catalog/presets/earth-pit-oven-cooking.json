@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:earth-pit-oven-cooking/coal-tending-poke-stick","e":"fire.smoulder","o":{"variant":"campfire","params":{"coals":3,"sparks":4,"smoke":2},"colors":["#ff7a1a"]},"g":"c","j":"text:haiku","h":"a74bb03ef760","r":"glowing coal bed with popping sparks, but it loops and never gets a stirred burst"},
-{"k":"idea:earth-pit-oven-cooking/digging-stick-thud-rhythm","e":"ambient.shanty-rope-pull-rhythm","o":{"params":{"pawlCount":8,"clackPitch":0.9,"turnBeats":2,"dustRate":12}},"g":"c","j":"text:haiku","h":"5c46d0218412","r":"steady rhythm with dust puffs, but it clicks light rings, not ground thuds"}
-]}

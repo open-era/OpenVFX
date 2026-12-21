@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:manatee-spring-warm-gather/spring-vent-tidal-exit-trail","e":"vehicle.toon","o":{"variant":"ghost","params":{"bands":5,"streakLength":0.5,"fadeDistance":6,"thickness":0.3}},"g":"c","j":"text:haiku","h":"876df77e35b8","r":"Light bands trail behind a mover, but they read as speed lines, not a path."}
-]}

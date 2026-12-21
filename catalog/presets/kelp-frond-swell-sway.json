@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:kelp-frond-swell-sway/kelp-frond-wave-comb","e":"wind.airshow-pinwheel-flags","o":{"variant":"cleanRow","params":{"waveDelay":0.5,"stakeCount":5,"spinRate":2,"breezeWidth":0.15}},"g":"c","j":"text:haiku","h":"7ffc827a41d6","r":"Each stake reacts in turn as a wave passes, but it spins pinwheels."},
-{"k":"idea:kelp-frond-swell-sway/kelp-night-bioluminescent-glint","e":"earth.bioluminescence","o":{"variant":"abyss","params":{"sparkDensity":35,"fadeTime":0.6,"speed":0.3,"bowGlow":1.2},"colors":["#4fd8ff","#0a2e44"]},"g":"y","j":"text:haiku","h":"23c2f51968be","r":"Living blue light flashes in dark water where something disturbs it, fading fast"}
-]}

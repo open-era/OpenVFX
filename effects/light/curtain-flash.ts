@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration: 1.35, extent: 2.05, extentMax: 2.55,
-  kind: 'glow', objects: ['curtain'], elemental: true,
+  kind: 'rim', objects: ['curtain'], elemental: true,
   params: {
     span: { default: 2, min: 1.45, max: 2.5, about: 'Half width of the curtain in units.' },
     height: { default: 1.9, min: 1.5, max: 2.4, about: 'Drop from the middle to the lower hem in units.' },
@@ -30,6 +30,10 @@ export default defineEffect({
       colors: ['#48a2ba', '#232756', '#43ffe9', '#e3fcff'], params: { span: 1.55, height: 2.36, rim: 0.03, spill: 0.14, opening: 0.47, interval: 0.61 } },
     shadowPlay: { about: 'A small, broad-edged shadow flickers in the light on a few deep folds.',
       params: { pleats: 6, figure: 0.73, rim: 0.08, interval: 0.37, spill: 0.36 }, speed: 1.12 },
+    greenCloak: { about: 'A green flash throws a broad cloaked silhouette against heavy dark stage drapes.',
+      colors: ['#22dd55', '#082a18', '#54ff72', '#dcffdc'], stretch: [1.14, 1], params: { span: 1.74, height: 2.04, pleats: 6, opening: 0.46, figure: 1.1, rim: 0.075, interval: 0.38, spill: 0.19 }, speed: 1.02 },
+    tightContour: { about: 'A smaller figure snaps into sharp focus with a thin white outline and almost no spill.',
+      colors: ['#7abff0', '#060c16', '#e8fbff', '#ffffff'], params: { figure: 0.72, rim: 0.024, spill: 0.12, interval: 0.36 }, speed: 1.1 },
   },
   build(fx) {
     const { span, height, pleats, opening, figure, rim, interval, spill } = fx.p as Record<

@@ -61,7 +61,7 @@ export default defineEffect({
     zh: ['旗帜缝线上掠过的闪光', '旗边逐针闪亮', '燕尾旗滚边反光', '沿绣线移动的星光'],
   },
   events: ['checkpoint', 'victory'], timing: 'once', duration, extent: 2.05, extentMax: 2.28,
-  kind: 'glints', objects: ['flag', 'stitches'],
+  kind: 'pathpulse', objects: ['flag', 'stitches'],
   params: {
     count: { default: 12, min: 7, max: 17, about: 'Number of stitches along the top hem.' },
     wave: { default: 0.12, min: 0.025, max: 0.18, about: 'Height of the ripple at the free end of the flag.' },
@@ -75,6 +75,7 @@ export default defineEffect({
     royalStandard: { about: 'A tall indigo standard with a slow gleam on heavy gold thread.', colors: ['#7248c6','#23144d','#ffba40','#fff5b0'], params: { depth: 0.54, notch: 0.08, gauge: 0.026, count: 9, travel: 0.7 } },
     racingPennant: { about: 'A quick glint skips over a narrow, windblown red pennant.', colors: ['#ff4936','#851230','#ffc771','#fffadd'], speed: 1.24, params: { notch: 0.38, depth: 0.3, wave: 0.17, count: 7, travel: 0.47 } },
     silverSilk: { about: 'Fine silver stitching catches a small light on nearly still blue silk.', colors: ['#337abb','#142f58','#c2eeff','#ffffff'], params: { wave: 0.03, count: 16, gauge: 0.014, reach: 0.22 }, speed: 0.84 },
+    chargingPennant: { about: 'A red lance pennant flared by a wide, blazing red flash during a charge.', colors: ['#ff3030','#5a0710','#ff4a2e','#ff9a6a'], speed: 1.12, intensity: 1.5, glow: 3, params: { count: 8, depth: 0.35, notch: 0.37, gauge: 0.027, reach: 0.41, wave: 0.17, travel: 0.56 }, parts: { glint: { size: 1.45, glow: 1.8, colors: ['#ff3030','#5a0710','#ff4a2e','#ff9a6a'] }, litThread: { glow: 1.8 } } },
   },
   build: reflect(false), reduced: reflect(true),
 });

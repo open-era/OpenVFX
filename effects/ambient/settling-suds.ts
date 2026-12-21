@@ -34,6 +34,7 @@ export default defineEffect({
     milkBath: { about: 'A slow, deep cap of tightly packed creamy foam.', speed: 0.75, colors: ['#f6ece2', '#99a6ce', '#ffd8c2', '#fffdf6'], params: { count: 7, height: 1.4, width: 1.06, drain: 0.7, beads: 1.2 } },
     lastSuds: { about: 'A shallow strip of scattered bubbles clears quickly at the end of a wash.', speed: 1.36, params: { count: 5, height: 0.72, radius: 0.29, spread: 0.25, drain: 1.5 }, parts: { crown: { off: true } } },
     seaFoam: { about: 'A wide raft of turquoise froth spreads out on the shallows.', colors: ['#78d4cf', '#296b9f', '#b9f4da', '#f8ffff'], params: { width: 1.46, height: 0.84, spread: 0.26, count: 7, radius: 0.41 } },
+    pastelTide: { about: 'Pale pastel suds fan out into a wide froth that rolls low and slowly recedes like a softening wave.', speed: 0.86, saturation: 0.88, colors: ['#ffb8d4', '#aeabf0', '#aee8d2', '#fff7ef'], params: { width: 1.48, height: 0.78, count: 7, radius: 0.35, drain: 0.9, spread: 0.27, beads: 0.8, gloss: 0.85 } },
   },
   build(fx) {
     const { width, height, count, radius, drain, spread, beads, gloss } = fx.p as Record<
@@ -46,6 +47,8 @@ export default defineEffect({
     const base = radius * Math.sqrt(7 / n);
     const film = base + 0.58 * Math.max(0, pitch - 1.13 * base);
     const calm = fx.reduced;
+    // Keep the pearls together in one sprite pass after the custom film shaders.
+    const waterline: (() => void)[] = [];
     // Work from back to front. Each course compresses onto the one below it;
     // films drain gently, then rupture individually instead of scaling the pile away.
     for (let row = 2; row >= 0; row--) {
@@ -66,17 +69,56 @@ export default defineEffect({
         const size = (u: number) => k * r * (1 - 0.26 * sink(u) ** 2) * pop(u);
         const tilt = fx.rand.range(-0.75, 0.68);
         const cluster = beads * fx.rand.range(0.56, 1.05);
+        // Two curved banks of smaller soap pearls sit at the waterline, either side of the tall films.
+        const depth = k * width * (row === 2 ? 0 : (row === 0 ? 0.47 : -0.42) * (1 - 0.68 * lane * lane) + 0.13 * tilt);
+        const reach = (u: number) => 1 + spread * sink(u);
+        const along = (u: number) => k * x * reach(u);
+        const above = (u: number) => k * (foot + high * (calm ? 0.72 : 1) * (1 - sink(u)) + r * 0.33 * pop(u));
         fx.shape(suds, {
           name, dur: duration, glow: 0, rot: u => tilt * (1 - 0.3 * sink(u)),
-          pos: u => [k * x * (1 + spread * sink(u)), k * (foot + high * (calm ? 0.72 : 1) * (1 - sink(u)) + r * 0.33 * pop(u))],
+          pos: u => [along(u), above(u)],
           size: [size, u => size(u) * (1 - 0.21 * sink(u))],
           color: row === 0 ? 'accent' : 'primary', color2: 'secondary', color3: 'core',
           p: { beads: cluster, gloss },
         });
+        if (row < 2 && (!calm || i % 2 === 0)) {
+          const pearl = k * r * (0.24 + cluster * 0.33);
+          // Surface tension holds the banks just inside the spreading edge.
+          const px = k * (x * (0.92 + 0.42 * spread) + tilt * r * 0.3);
+          const py = pearl * 0.86;
+          const life = duration * end;
+          // The rim, interior and catchlight launch together so even a gust keeps them registered.
+          const bead = (color: 'accent' | 'primary' | 'secondary' | 'core', scale: number, dx: number, dy: number) => {
+            const bx = px + dx * pearl, by = py + dy * pearl;
+            waterline.push(() => fx.sprites({
+              name, sprite: 'disc', color, glow: 0, count: 1, life,
+              alphaOver: 1, drag: 36, speed: 0,
+              from: { shape: 'point', at: [bx, by] },
+              flight: { from3d: { shape: 'sphere', at: [bx, by, depth], r: 0 }, tilt: 0 },
+              size: pearl * scale, sizeOver: u => (1 - 0.22 * sink(u * end)) * pop(u * end),
+            }));
+          };
+          bead('secondary', 1, 0, 0);
+          bead(row === 0 ? 'accent' : 'primary', 0.85, -0.05, 0.08);
+          bead('core', 0.26 * gloss, -0.33, 0.41);
+        }
+        if (!calm) {
+          const burst = end - 0.06;
+          const pearl = k * r * cluster;
+          waterline.push(() => fx.sprites({
+            name, sprite: 'mote', color: row === 0 ? 'accent' : 'primary', glow: 0,
+            at: duration * burst, count: Math.ceil(4 * k), life: [0.18, 0.32],
+            from: { shape: 'disc', at: [along(burst), above(burst)], r: pearl * 0.28 },
+            flight: { from3d: { shape: 'sphere', at: [along(burst), above(burst), depth * reach(burst)], r: pearl * 0.28 } },
+            size: pearl * 0.14, sizeOver: u => 1 - u * u,
+            speed: [1.1 * pearl, 2.7 * pearl], drag: 2, gravity: 3 * k,
+          }));
+        }
         if (i === Math.floor(cells / 2)) {
           fx.sound('pop', { at: duration * (end - 0.06), volume: 0.16, pitch: 1.1 + 0.55 * level });
         }
       }
     }
+    for (const draw of waterline) draw();
   },
 });

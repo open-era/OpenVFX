@@ -27,24 +27,30 @@ function shower(fx: Fx<Controls>, calm: boolean) {
     const r = radius * (1 + fx.look.edge * 0.49) * fx.rand.range(0.89, 1.07) * Math.pow(fx.intensity, 0.16);
     const side = fx.rand.sign();
     const life = fx.rand.range(0.94, 1);
+    // The row drops from the underside of a ledge: it runs slightly across the depth of the scene,
+    // with each puff jittered a little along that line.
+    const z = (t - 0.5) * span * 0.11 + fx.rand.range(-0.35, 0.35) * r;
     const from = { shape: 'disc', at: [x, 0], r: r * 0.29 } as const;
 
     // Lighter fragments lag behind the dense centre and peel away as it drops.
     fx.sprites({
       name: 'wisps', at, sprite: 'puff', count: 8 * fx.intensity,
-      from, speed: [0.09, 0.32], gravity: gravity * wake, life: [0.62, 0.96],
+      from, flight: { from3d: { shape: 'sphere', at: [x, 0, z], r: r * 0.29 }, tilt: 0.34, dragZ: 1.8, flowZ: r * 0.62 },
+      speed: [0.09, 0.32], gravity: gravity * wake, life: [0.62, 0.96],
       size: [0.3 * r, 0.68 * r], sizeOver: swell, spin: [-2, 2],
       color: 'accent', glow: 0, alphaOver: fade(0.18, 0.4), each: shade('wisps', 0.71),
     });
     fx.sprites({
       name: 'billows', at, sprite: 'disc', count: 5 * fx.intensity,
-      from, speed: [0.03, 0.14], gravity, life,
+      from, flight: { from3d: { shape: 'sphere', at: [x, 0, z], r: r * 0.29 }, tilt: 0.28, dragZ: 1.4, flowZ: r * 0.46 },
+      speed: [0.03, 0.14], gravity, life,
       size: [0.53 * r, 0.81 * r], sizeOver: swell, spin: [-1.5, 1.5],
       color: 'secondary', glow: 0, alphaOver: fade(0.07, 0.19), each: shade('billows', 0.21),
     });
     fx.sprites({
       name: 'folds', at, sprite: 'disc', count: 3 * fx.intensity,
       from: { shape: 'disc', at: [x + side * 0.25 * r, r * 0.28], r: r * 0.24 },
+      flight: { from3d: { shape: 'sphere', at: [x + side * 0.25 * r, r * 0.28, z + side * 0.16 * r], r: r * 0.24 }, tilt: 0.3, dragZ: 1.8, flowZ: r * 0.42 },
       gravity, life: life * 0.93, speed: [0.04, 0.12],
       size: [0.34 * r, 0.57 * r], sizeOver: swell, spin: [-2, 2],
       color: 'primary', glow: 0, alphaOver: fade(0.12, 0.22), each: shade('folds', 0.44),
@@ -52,6 +58,7 @@ function shower(fx: Fx<Controls>, calm: boolean) {
     fx.sprites({
       name: 'pellets', at, sprite: 'disc', count: fx.intensity,
       from: { shape: 'point', at: [x, -r * 0.27] }, gravity, life,
+      flight: { from3d: { shape: 'sphere', at: [x, -r * 0.27, z], r: 0 }, tilt: 0.22, dragZ: 2.4, flowZ: r * 0.2 },
       size: r * 0.37, aspect: pellet, rot: Math.PI / 2, sizeOver: swell,
       color: 'accent', glow: 0, alphaOver: fade(0.07, 0.15), each: shade('pellets', 0.15),
     });

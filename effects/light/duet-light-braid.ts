@@ -167,6 +167,8 @@ export default defineEffect({
   id: 'light.duet-light-braid',
   title: 'Duet Light Braid',
   category: 'light',
+  kind: 'cord',
+  objects: [],
   source: 'duet-light-braid/vell-harp-twin-strings',
   use: 'Paired threads of light rise and braid around each other in harmony, carrying plucked light-beads and crossing sparks until stopped.',
   find: {
@@ -215,6 +217,30 @@ export default defineEffect({
       parts: { sparks: { off: true }, anchor: { off: true } },
       speed: 0.7,
       volume: 0.4,
+    },
+    kiteStrings: {
+      about: 'Two fine red and blue kite strings twist together as the wind pulls them taut.',
+      params: { strandWidth: 1.55, stringCount: 2, braidHeight: 3.8, braidWidth: 0.25, twists: 2, crossingSparks: 0 },
+      parts: {
+        anchor: { off: true }, beads: { off: true }, sparks: { off: true }, light: { off: true },
+        leadStrand: { colors: ['#f45b3e', '#f45b3e', '#f45b3e'], stretch: [0.72, 1], rotation: -0.46 },
+        echoStrand: { colors: ['#499fd4', '#499fd4', '#499fd4'], stretch: [0.72, 1], rotation: -0.46 },
+      },
+      speed: 0.65,
+      glow: 0,
+      volume: 0,
+    },
+    twoPlyCord: {
+      about: 'Two thick strands of flax and rust twist together into a tight two-ply cord.',
+      params: { stringCount: 2, strandWidth: 2.2, braidWidth: 0.25, braidHeight: 3.4, twists: 4, crossingSparks: 0 },
+      parts: {
+        anchor: { off: true }, beads: { off: true }, sparks: { off: true }, light: { off: true },
+        leadStrand: { colors: ['#efbf73', '#efbf73', '#efbf73'], size: 1.85, stretch: [0.24, 1] },
+        echoStrand: { colors: ['#ad4827', '#ad4827', '#ad4827'], size: 1.5, stretch: [0.24, 1] },
+      },
+      speed: 0.55,
+      glow: 0,
+      volume: 0,
     },
     ribbonBanner: {
       about: 'Broad theatrical light ribbons swinging wide in slow dramatic turns with oversized crossing pearls.',

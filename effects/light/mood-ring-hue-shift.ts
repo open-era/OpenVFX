@@ -268,6 +268,19 @@ export default defineEffect({
       about: 'A delicate compact mood ring charm with a slender band and gentle sparkle.',
       params: { ringRadius: 0.95, bandWidth: 0.18, glintCount: 8 },
     },
+    prismSlide: {
+      about: 'A muted indigo band alone with a bright rainbow glint sliding fast along its rim.',
+      colors: ['#ffe24a', '#ff3b8d', '#45e6ff'],
+      parts: {
+        band: { colors: ['#5b6488', '#232a47', '#3b4b7a'] },
+        sweepGlow: { colors: { core: '#fff3a0', accent: '#ff3b8d', primary: '#45e6ff' } },
+        stone: { off: true },
+        glints: { off: true },
+        motes: { off: true },
+        light: { off: true },
+      },
+      params: { bandWidth: 0.13, sweepSpeed: 2.0, sheenStrength: 1.15, glintCount: 0, moteCount: 0 },
+    },
   },
   build(fx) {
     make(fx, false);

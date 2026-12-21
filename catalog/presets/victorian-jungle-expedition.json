@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:victorian-jungle-expedition/mangrove-tideline-fog-bank","e":"weather.fog","o":{"variant":"swamp","params":{"density":1.2,"height":2.5,"drift":0.8,"parting":0.4},"colors":["#8a9096"]},"g":"y","j":"look:claude-sonnet-5-5","h":"cd45f2c694d8"},
-{"k":"idea:victorian-jungle-expedition/mangrove-tideline-fog-bank","e":"weather.fog","o":{"variant":"swamp","params":{"density":1.2,"height":2.5,"drift":0.8,"parting":0.4},"colors":["#8a9096"]},"g":"y","j":"text:haiku","h":"cd45f2c694d8","r":"Low grey mist bank creeping in layers, thickening then parting into gaps"}
-]}

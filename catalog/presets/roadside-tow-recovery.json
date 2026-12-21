@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:roadside-tow-recovery/dispatch-radio-static-waveform","e":"ui.voice-chat-waveform","o":{"variant":"retroMono","params":{"barCount":12,"waveRibbon":1.4,"peakHold":0.6,"riseSpeed":2},"colors":["#3ddc84"]},"g":"y","j":"text:haiku","h":"53db2fc0ba7f","r":"green level trace rises with the voice and settles back when quiet"}
-]}

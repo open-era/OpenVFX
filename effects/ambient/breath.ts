@@ -67,6 +67,45 @@ export default defineEffect({
       about: 'A ghost\'s cold exhale: a thin violet wisp with no tube and a few slow motes.',
       colors: ['#b9a8ff', '#6a4dff', '#ffffff'], opacity: 0.8, speed: 0.7, params: { puffs: 8, rise: 1.2 }, parts: { tube: { off: true } },
     },
+    firelit: {
+      about: 'A slow warm breath rolls upward over the shoulder, lit from below by flickering firelight with no icy glints.',
+      colors: ['#ffc88a', '#f07a30', '#fff0d0'], speed: 0.68,
+      params: { length: 2.6, puffs: 20, flare: 1, puffSize: 1.45, rise: 2, chill: 1.8, lamp: 1.5, tube: 0.26 },
+      parts: {
+        crystals: { off: true },
+        lamp: { colors: ['#ff6a12', '#ffb030', '#ffe6a0'], offset: [-0.3, 0.2], size: 1.25, speed: 1.35 },
+        tube: { stretch: [0.45, 0.65], brightness: 0.6 },
+        cloud: { colors: ['#c8a488', '#9c5226', '#ffe8c4'], blend: 'normal' },
+        rim: { colors: ['#ffc078', '#ff6a1e'], brightness: 0.75 },
+        wisps: { colors: ['#c47a3c', '#ffc98a'], brightness: 0.7 },
+      },
+    },
+    sunDogs: {
+      about: 'Frosty breath lit from behind by low sun-dog light, its cloud, rim and ice glints glowing warm gold, rose and icy cyan.',
+      colors: ['#ffb45e', '#ff7fb5', '#8fe8ff', '#fff4cc'],
+      speed: 0.85,
+      params: { length: 3.4, puffs: 26, flare: 0.68, puffSize: 1.25, rise: 0.55, chill: 2, lamp: 2, tube: 0.36 },
+      parts: {
+        lamp: { colors: ['#ffd66b', '#8fe8ff'], offset: [-0.1, 0.45], size: 1.3, stretch: [1.25, 0.6], brightness: 1.05, glow: 1.2, opacity: 1 },
+        rim: { colors: ['#ff6fc8', '#7fe4ff'], size: 1.9, density: 1.6, glow: 1.1, brightness: 1.1 },
+        cloud: { colors: ['#ffbf5e', '#ff6fae', '#7fe0ff'], brightness: 0.92, opacity: 0.88, glow: 0.5 },
+        crystals: { colors: ['#9fecff', '#ffe89a'], size: 2.2, density: 1.8, glow: 1.4, brightness: 1.1 },
+        tube: { colors: ['#ffd0dc', '#fff2cc'], brightness: 0.7 },
+        wisps: { colors: ['#ffc09a', '#a8ecff'], brightness: 0.95 },
+      },
+    },
+    sleepyPuffs: {
+      about: 'Sleepy bedtime puffs: soft lilac billows that drift slowly upward in a loose cloud instead of a fast sideways jet, with no tube, lamp or frost glints.',
+      colors: ['#d7d0ff', '#9f93e8', '#fffaff'], speed: 0.55, opacity: 0.92,
+      params: { length: 1.5, puffs: 20, flare: 0.95, puffSize: 1.65, rise: 2, chill: 1.8, lamp: 0.3, tube: 0.15 },
+      parts: {
+        tube: { off: true },
+        crystals: { off: true },
+        lamp: { off: true },
+        rim: { off: true },
+        wisps: { colors: ['#e8e0ff', '#fffaff'], size: 1.4 },
+      },
+    },
   },
   build(fx) {
     const L = fx.p.length;

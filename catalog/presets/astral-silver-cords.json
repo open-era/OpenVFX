@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:astral-silver-cords/lantern-flame-burns-silver-cord","e":"energy.broken-string-recoil","o":{"variant":"silk","params":{"sparkCount":20,"frays":10,"cordWidth":0.2},"colors":["#c0c8d0","#ffb347"]},"g":"c","j":"audit:strong","h":"67b9361129ab","r":"Cord and sparks fit, but a fast snap and whip replace the slow burn along the"},
-{"k":"idea:astral-silver-cords/lantern-flame-burns-silver-cord","e":"energy.broken-string-recoil","o":{"variant":"silk","params":{"sparkCount":20,"frays":10,"cordWidth":0.2},"colors":["#c0c8d0","#ffb347"]},"g":"c","j":"text:haiku","h":"67b9361129ab","r":"cord snaps and flings sparks, but no glow creeps along it first"},
-{"k":"idea:astral-silver-cords/pillar-dust-nebula-pulse","e":"cosmic.nebulae","o":{"variant":"emission","params":{"glowWidth":1.4,"peelRate":0.3,"skinDepth":0.2,"height":1}},"g":"c","j":"text:haiku","h":"6a4d5b0a0cc2","r":"Dark pillar with glowing rim, but it erodes and holds steady, no pulse."}
-]}

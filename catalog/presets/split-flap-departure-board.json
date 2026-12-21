@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:split-flap-departure-board/icklemere-mechanic-spanner-tap","e":"poison.squishy","o":{"variant":"wobbly","params":{"ringSpeed":1.2,"overshoot":1,"settleTime":0.6,"firmness":4}},"g":"n","j":"audit:strong","h":"c39deb7c550e","r":"A jelly dish wobbling in layers, not a flap rattling loose with a ring."},
-{"k":"idea:split-flap-departure-board/icklemere-mechanic-spanner-tap","e":"poison.squishy","o":{"variant":"wobbly","params":{"ringSpeed":1.2,"overshoot":1,"settleTime":0.6,"firmness":4}},"g":"c","j":"text:haiku","h":"c39deb7c550e","r":"a tap sends a wobble through layers that settle, but the material is jelly."}
-]}

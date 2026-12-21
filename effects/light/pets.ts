@@ -225,6 +225,21 @@ export default defineEffect({
         dropSize: 0.88, mist: 10, splashes: 3, light: 1.1, size: 0.52,
       },
     },
+    backRipple: {
+      about: 'A fast ripple in warm fur tones runs backward through the coat from the tail to the shoulders, shedding only a few tiny drops.',
+      colors: ['#b8621a', '#ffd27a', '#ff9d2e', '#fff3d6'],
+      reverse: true,
+      glow: 2.4,
+      stretch: [2.2, 1],
+      params: {
+        shakes: 6, beat: 0.17, spray: 6, reach: 0.7, arc: 2.4, fall: 0.9,
+        dropSize: 0.6, mist: 0, splashes: 0, light: 1, size: 0.85,
+      },
+      parts: {
+        glints: { off: true }, windowLight: { off: true }, spray: { density: 0.5, size: 0.8 },
+        wave: { size: 2, colors: ['#ffd27a', '#ff9d2e', '#b8621a'] },
+      },
+    },
   },
   build(fx) {
     shake(fx, false);

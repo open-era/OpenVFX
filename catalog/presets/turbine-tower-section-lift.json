@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:turbine-tower-section-lift/flange-bolt-row-sequence","e":"ambient.wearables","o":{"variant":"glowing","params":{"radius":1.2,"ticks":24,"sparkle":8},"colors":["#dfe6ec","#8fa3b5"]},"g":"c","j":"audit:strong","h":"d3f2d756ce81","r":"A ring lighting in sequence fits, but no star order; ticks 0 removes the per-bolt lights."},
-{"k":"idea:turbine-tower-section-lift/flange-bolt-row-sequence","e":"ambient.wearables","o":{"variant":"glowing","params":{"radius":1.2,"ticks":24,"sparkle":8},"colors":["#dfe6ec","#8fa3b5"]},"g":"c","j":"text:haiku","h":"d3f2d756ce81","r":"ring of ticks lights round a dial, but in sweep order, not star pattern"}
-]}

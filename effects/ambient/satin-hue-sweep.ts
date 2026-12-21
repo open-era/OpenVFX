@@ -1,8 +1,15 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 import { satinSweep } from '../../shapes/satin-hue-sweep.ts';
+import { satinFloor } from '../../shapes/ambient-satin-hue-sweep-depth.ts';
 
 type Controls = 'span' | 'length' | 'folds' | 'flare' | 'bands' | 'pace' | 'shine' | 'slant';
+
+// The hanging cloth rests with its scalloped hem on the floor through the effect origin: the satinSweep quad's
+// lowest hem reaches uv.y = -0.949, so lifting the quad by 0.92 of its half-height plants the hem at y = 0. The
+// declared centre stays at the default lift, keeping the 2D projection of the cloth where it was.
+const HEM_LIFT = 0.92;
+const FLOOR = HEM_LIFT * 1.9;
 
 function drape(calm: boolean) {
   return function build(fx: Fx<Controls>) {
@@ -15,17 +22,66 @@ function drape(calm: boolean) {
       folds, flare, bands, shine, slant, seed,
       travel: (u: number) => calm ? 0.16 + 0.025 * Math.sin(TAU * u) : u * Math.round(pace),
     };
+    // The cloak hangs upright over the floor: its hem rests on the floor at y = 0 and the cloth rises from there.
+    const lift = HEM_LIFT * length * k;
+    const at: [number, number] = [0, lift];
+    // Ground spill: the washing colour pours off the hem onto the floor in front of it as a pool of the same dye
+    // waves and sliding sheen, with a deep contact shade right under the hem.
+    const hemUv = 0.18;
+    const poolD = 0.13 * length * k;
+    const poolW = 1.28 * span * k;
+    const poolSize = [poolW, poolD] as const;
+    const poolAt: [number, number] = [0, -hemUv * poolD];
+    fx.shape(satinFloor, {
+      name: 'colourWave', space: 'ground', pos: poolAt, size: poolSize, close,
+      color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.3,
+      p: { ...surface, hem: hemUv },
+    });
     fx.shape(satinSweep, {
-      name: 'satin', size, close, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'satin', pos: at, size, close, color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...surface, pass: 0 }, glow: 0,
     });
     fx.shape(satinSweep, {
-      name: 'colourWave', size, close, color: 'accent', color2: 'primary', color3: 'secondary',
+      name: 'colourWave', pos: at, size, close, color: 'accent', color2: 'primary', color3: 'secondary',
       p: { ...surface, pass: 1 }, glow: 0.05,
     });
     fx.shape(satinSweep, {
-      name: 'lustre', size, close, color: 'core', color2: 'primary', color3: 'accent',
+      name: 'lustre', pos: at, size, close, color: 'core', color2: 'primary', color3: 'accent',
       p: { ...surface, pass: 2 }, glow: 0.24,
+    });
+    // Sheen glints peel off the polished folds and drift down the front of the cloth through real depth: born in a
+    // box spanning the cloth's face and thickness, they slide toward the viewer with tilt and curl, fall with the
+    // game's gravity and drift with its wind.
+    fx.field({
+      name: 'lustre', sprite: 'spark', rate: 20 * fx.intensity, life: [0.75, 1.35],
+      from3d: { shape: 'box', at: [0, lift + 0.04 * length * k, 0.18 * span * k], w: 1.5 * span * k, h: 1.15 * length * k, d: 0.5 * span * k },
+      dir: -Math.PI / 2, spread: 0.95, tilt: 0.48,
+      speed: [0.14 * k, 0.46 * k], drag: 1.4, dragZ: 1.9,
+      gravity: 0.2 * k,
+      flow: { strength: 0.13 * k, z: 0.26 * k, scale: 0.55, scroll: 1.2 },
+      size: [0.045 * k, 0.11 * k],
+      sizeOver: keys([0, 0], [0.15, 1], [0.72, 0.8], [1, 0]),
+      alphaOver: keys([0, 0], [0.1, 1], [0.6, 0.85], [1, 0]),
+      color: ['core', 'primary', 'accent'], glow: 0.9,
+    });
+    // Dye motes spun off the descending colour wave trail through the air in front of the cloak, a softer second
+    // layer of depth that falls and drifts with gravity and wind too.
+    fx.field({
+      name: 'colourWave', sprite: 'mote', rate: 13 * fx.intensity, life: [0.85, 1.4],
+      from3d: { shape: 'box', at: [0, lift + 0.04 * length * k, 0.14 * span * k], w: 1.3 * span * k, h: 0.85 * length * k, d: 0.42 * span * k },
+      dir: -Math.PI / 2, spread: 1.05, tilt: 0.42,
+      speed: [0.1 * k, 0.34 * k], drag: 1.3, dragZ: 1.8,
+      gravity: 0.14 * k,
+      flow: { strength: 0.11 * k, z: 0.22 * k, scale: 0.5, scroll: 1.1 },
+      size: [0.036 * k, 0.078 * k],
+      sizeOver: keys([0, 0], [0.16, 1], [0.72, 0.78], [1, 0]),
+      alphaOver: keys([0, 0], [0.12, 1], [0.62, 0.8], [1, 0]),
+      color: ['accent', 'primary', 'secondary'], glow: 0.6,
+    });
+    // The sheen lights the scene around the hanging cloth, pulsing as each colour wave passes the hem.
+    fx.light({
+      name: 'lustre', color: 'accent', pos: [0, lift], radius: Math.max(2.6, 1.5 * span * k),
+      intensity: (u: number) => (0.55 + 0.45 * Math.cos(TAU * (surface.travel(u) - 0.12))) * k * (calm ? 0.5 : 1),
     });
     fx.sound('whoosh', { loop: true, volume: 0.07, pitch: 0.8 });
   };
@@ -42,7 +98,7 @@ export default defineEffect({
   },
   events: ['buff.luck'],
   timing: 'loop', duration: 5, release: 0.65,
-  extent: 1.9, extentMax: 2.5,
+  extent: 1.9, extentMax: 2.5, center: [0, FLOOR],
   kind: 'sweep', objects: ['satin'],
   params: {
     span: { default: 1.58, min: 1, max: 2.35, about: 'Half-width across the open hem in effect units.' },

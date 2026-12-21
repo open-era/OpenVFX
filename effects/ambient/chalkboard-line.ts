@@ -75,6 +75,15 @@ export default defineEffect({
       parts: { powder: { colors: ['#c5824a', '#59452d', '#b07641', '#e3ae78'], size: 1.18 } },
       params: { reach: 0.7, slope: -0.035, bend: 0.009, width: 0.124, tooth: 1, drawTime: 0.48 },
     },
+    toeStreak: {
+      about: 'A short, thick powdery chalk streak slants and curves to scuff across the tip of a shoe.',
+      objects: false, colors: ['#b0a894', '#4a4a4a', '#9c947f', '#cfc8b6'],
+      parts: {
+        line: { colors: ['#b0a894', '#9c947f', '#908875', '#cfc8b6'], size: 1.1 },
+        powder: { colors: ['#b0a894', '#9c947f', '#908875', '#cfc8b6'], size: 1.3 },
+      },
+      params: { reach: 0.5, slope: 0.15, bend: 0.044, width: 0.13, tooth: 1, drawTime: 0.46 },
+    },
   },
   build(fx) { draw(fx, false); },
   reduced(fx) { draw(fx, true); },

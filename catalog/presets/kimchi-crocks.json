@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:kimchi-crocks/onggi-tap-ring-hum","e":"energy.bowl-hum-water-rings","o":{"variant":"chimeTap","params":{"bowlRadius":0.8,"ringReach":2,"rings":4,"humLength":0.7},"colors":["#c8a178","#f7d9a0"]},"g":"c","j":"audit:claude-opus-5-5","h":"25a356b65e8f"},
-{"k":"idea:kimchi-crocks/onggi-tap-ring-hum","e":"energy.bowl-hum-water-rings","o":{"variant":"chimeTap","params":{"bowlRadius":0.8,"ringReach":2,"rings":4,"humLength":1},"colors":["#c8a178","#f7d9a0"],"objects":false},"g":"y","j":"audit:claude-opus-5-5","h":"c126f276e915"},
-{"k":"idea:kimchi-crocks/onggi-tap-ring-hum","e":"energy.bowl-hum-water-rings","o":{"variant":"chimeTap","params":{"bowlRadius":0.8,"ringReach":2,"rings":4,"humLength":0.7},"colors":["#c8a178","#f7d9a0"]},"g":"y","j":"text:haiku","h":"25a356b65e8f","r":"Struck vessel sends a warm hum outward as widening rings that fade."}
-]}

@@ -247,6 +247,21 @@ export default defineEffect({
       speed: 0.8,
       params: { rise: 3.2, sway: 0, wispSize: 1.3, tail: 1.5, motes: 9, ringSize: 1.5 },
     },
+    thermalGhost: {
+      about: 'A smooth heat-map silhouette in white-hot, red-orange and violet slides sideways away from the body and fades out intact.',
+      colors: ['#ff3d1a', '#4a2ed6', '#fff4a3'],
+      blend: 'normal',
+      glow: 0.2,
+      speed: 0.68,
+      params: { rise: 0.9, sway: 0.75, swayCycles: 0.5, wispSize: 1.42, tail: 0, flicker: 0, motes: 0, ringSize: 1 },
+      parts: {
+        tail: { off: true },
+        motes: { off: true },
+        light: { off: true },
+        halo: { offset: [0.35, 0], opacity: 0.45 },
+        wisp: { offset: [0.35, 0] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:chuno-frost-drying/dusk-gathering-hands-into-baskets","e":"ambient.porter-basket-frame","o":{"variant":"duskCarry","params":{"liftHeight":0.6,"earthDust":10,"liftSpeed":1},"colors":["#f2b25c"]},"g":"c","j":"text:haiku","h":"5855b2f90fa5","r":"basket with earth dust in dusk light, but lifts once rather than repeated handfuls"},
-{"k":"idea:chuno-frost-drying/mountain-slide-dust-plume","e":"earth.soapstone-carver-chips","o":{"variant":"morningQuarry","params":{"dustSpread":1.2,"windPull":1.2,"powderPuffs":20},"colors":["#d9cfb8"]},"g":"y","j":"text:haiku","h":"05031a8624ac","r":"Pale dust sheet slides downhill and settles onto the slope below"}
-]}

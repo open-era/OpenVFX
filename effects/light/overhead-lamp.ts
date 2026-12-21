@@ -123,6 +123,17 @@ export default defineEffect({
       },
       speed: 1.65,
     },
+    amberIndicator: {
+      about: 'A small amber panel indicator flickers twice before settling into a steady glow.',
+      colors: ['#c96a00', '#2e1700', '#8a3f00', '#ffc75a'],
+      params: { bulb: 0.27, bloom: 1.22, gap: 0.26, depth: 1 },
+      parts: {
+        beam: { off: true }, pool: { off: true }, shade: { off: true },
+        bulb: { stretch: [1.38, 0.66], brightness: 1.35 },
+        bloom: { brightness: 1.15 },
+      },
+      speed: 1.1,
+    },
     beaconBulb: {
       about: 'A replacement beacon bulb flickers on with two sharp bursts of red glare and then holds its light.',
       colors: ['#ff3020', '#391322', '#a4070a', '#ffdd97'],

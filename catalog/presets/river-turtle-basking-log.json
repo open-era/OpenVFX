@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:river-turtle-basking-log/two-turtle-ripple-lattice","e":"water.ripples","o":{"variant":"stillPond","params":{"rate":5,"ringSize":1,"echoes":1},"colors":["#2f6f8f","#bfe6f2"]},"g":"c","j":"audit:strong","h":"b862636b8ea6","r":"Random rain-like rings, not two sources latticing; rate 5 makes a busy shower."},
-{"k":"idea:river-turtle-basking-log/two-turtle-ripple-lattice","e":"water.ripples","o":{"variant":"stillPond","params":{"rate":5,"ringSize":1,"echoes":1},"colors":["#2f6f8f","#bfe6f2"]},"g":"y","j":"text:haiku","h":"b862636b8ea6","r":"overlapping calm rings spread over still water and cross into bright lattice"}
-]}

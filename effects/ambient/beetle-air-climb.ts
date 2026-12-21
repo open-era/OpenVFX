@@ -107,7 +107,7 @@ export default defineEffect({
     zh: ['甲虫沿空气斜坡爬升', '瓢虫爬坡', '踩风上行的甲虫', '昆虫在空中行走'],
   },
   events: ['footstep'], timing: 'once', duration: 2.4, extent: 2.2, extentMax: 3.05,
-  kind: 'figure', objects: ['beetle', 'legs', 'feelers'],
+  kind: 'figure', objects: ['legs', 'feelers', 'beetle'],
   params: {
     slope: { default: 0.54, min: 0.25, max: 0.96, about: 'Incline of the invisible ramp in radians.' },
     distance: { default: 2.6, min: 1.65, max: 3.5, about: 'Distance walked along the breeze in world units.' },
@@ -122,6 +122,16 @@ export default defineEffect({
     ladybird: { about: 'A round red ladybird takes short steps up a gentle draft.', colors: ['#f24236', '#35213e', '#ffe689'], params: { dome: 1.18, spots: 1.22, slope: 0.32, steps: 7 } },
     scarab: { about: 'A broad jade and gold scarab scales a steep climbing current.', colors: ['#13bb94', '#153969', '#ffcc52'], params: { radius: 1.15, spots: 0.5, slope: 0.87, steps: 4 }, speed: 0.82 },
     skitter: { about: 'A tiny fast beetle crosses a long bank of curling air.', params: { radius: 0.61, distance: 3.45, curl: 0.28, streamWidth: 0.07, steps: 7 }, speed: 1.35 },
+    leafClimb: {
+      about: 'A red ladybird creeps up a broad green leaf in a few slow, heavy stop-motion steps.',
+      colors: ['#d9342b', '#221a21', '#ffe58a'],
+      params: { steps: 3, slope: 0.33, distance: 2.35, radius: 1.06, dome: 1.22, spots: 1.28, streamWidth: 0.15, curl: 0.12 },
+      speed: 0.72,
+      parts: {
+        current: { colors: ['#348a28', '#6fc247', '#b6e87a', '#449a33'] },
+        eddies: { off: true },
+      },
+    },
   },
   build, reduced: build,
 });

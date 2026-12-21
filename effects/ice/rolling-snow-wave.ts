@@ -129,6 +129,13 @@ export default defineEffect({
         drift: { stretch: [1, 0.62] }, powder: { stretch: [1.08, 0.35] },
       },
     },
+    powderSlide: {
+      about: 'Loose powder slips low and wide across the ground with no curling lip, settling into a thin drift at the foot.',
+      speed: 0.62, intensity: 1.25, colors: ['#eaf6ff', '#a9cbe4', '#f8fdff', '#ffffff'],
+      params: { height: 0.82, spread: 2.7, travel: 2.7, curl: 3.6, breakAt: 0.36, powder: 100, grain: 0.13 },
+      density: 1.7,
+      parts: { curl: { off: true }, clumps: { off: true } },
+    },
   },
   build: wave(false),
   reduced: wave(true),

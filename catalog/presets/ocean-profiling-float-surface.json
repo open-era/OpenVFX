@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ocean-profiling-float-surface/dye-marker-plume-spread","e":"water.ink-cake-wash","o":{"variant":"indigoDye","params":{"cloudSpread":1.2,"waterClarity":0.5,"washOpacity":0.6,"curlTwist":0.8,"wispCount":10},"colors":["#2f4f7a","#8fb3d9"]},"g":"c","j":"audit:strong","h":"db625c487cc4","r":"A dye cloud spreading to a tint fits, but in a clay dish with an ink"},
-{"k":"idea:ocean-profiling-float-surface/dye-marker-plume-spread","e":"water.ink-cake-wash","o":{"variant":"indigoDye","params":{"cloudSpread":1.2,"waterClarity":0.5,"washOpacity":0.6,"curlTwist":0.8,"wispCount":10},"colors":["#2f4f7a","#8fb3d9"]},"g":"y","j":"text:haiku","h":"db625c487cc4","r":"dye clouds spread through clear water and fade to a soft tint"}
-]}

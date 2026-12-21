@@ -30,6 +30,12 @@ export default defineEffect({
     mudflat: { about: 'A broad scattering of fine holes in wet brown silt.', colors: ['#b38a61', '#513328', '#856046'], params: { count: 9, spread: 1.28, radius: 0.25, cadence: 0.91 } },
     deepProbes: { about: 'Three deep, wide pecks that remain open in heavy clay.', colors: ['#c77646', '#552d27', '#9d4f31'], params: { count: 3, radius: 0.41, opening: 0.81, hold: 0.54, crumbs: 0.16 } },
     quickSeep: { about: 'Pale silty water closes quickly over a tight burst of tiny marks.', speed: 1.45, colors: ['#ccbd97', '#405762', '#769493'], params: { spread: 0.8, cadence: 0.32, hold: 0.16, radius: 0.26, opening: 0.51 } },
+    rainPits: {
+      about: 'A quick shower of raindrops opens scattered dark pits across a floating green algae mat.',
+      colors: ['#8ed85c', '#0b301e', '#42a238'],
+      parts: { clods: { off: true } },
+      params: { count: 9, spread: 0.8, radius: 0.41, opening: 0.52, bank: 0.69, cadence: 0.28, hold: 0.48 },
+    },
   },
   build(fx) {
     const { count, spread, radius, opening, bank, crumbs, cadence, hold } = fx.p as Record<

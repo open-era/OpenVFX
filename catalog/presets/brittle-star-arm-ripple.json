@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:brittle-star-arm-ripple/brittle-star-sediment-puff-column","e":"ambient.wetlands","o":{"variant":"mini","params":{"bubbles":3,"silt":12,"depth":3}},"g":"c","j":"audit:strong","h":"cdb79ebd98d8","r":"Rising column in water fits, but it is bubbles with a surface line, not a sediment"},
-{"k":"idea:brittle-star-arm-ripple/brittle-star-sediment-puff-column","e":"ambient.wetlands","o":{"variant":"mini","params":{"bubbles":3,"silt":12,"depth":3}},"g":"c","j":"text:haiku","h":"cdb79ebd98d8","r":"silt and bubbles rise through water, but in many bubbles, not one column"}
-]}

@@ -45,7 +45,7 @@ function reflections(calm: boolean) {
 
 export default defineEffect({
   id: 'light.glass-rainbow-fans', title: 'Drifting rainbow fans on glass', category: 'light',
-  kind: 'reflect', objects: ['glass'],
+  kind: 'lightcast', objects: ['glass'],
   use: 'Center on a window or crystal panel to cast two slowly wandering fans of prismatic light across the glass.',
   find: {
     en: ['drifting rainbow fans on glass', 'prismatic window reflections', 'moving fan of spectral light', 'rainbow caustics on a pane', 'glass diffraction rays'],
@@ -67,6 +67,8 @@ export default defineEffect({
     sliver: { about: 'Long, narrow shafts skim the edge of a finely cut window.', params: { spread: 0.55, reach: 1.15, bevel: 0.015, swing: 0.36, ribs: 6 } },
     opal: { about: 'Wide pastel fans move slowly behind a heavy polished bevel.', colors: ['#85e4f1', '#c687ff', '#ffb788'], speed: 0.65, params: { spread: 1.42, bevel: 0.049, drift: 0.09, glint: 0.19 } },
     bareLight: { about: 'Small mobile rainbows play over existing glass artwork without drawing another pane.', parts: { glass: { off: true } }, params: { reach: 0.74, drift: 0.245, spread: 1.27, swing: 0.3 } },
+    crystalSweep: { about: 'A faceted crystal glint sweeps sharp iridescent shards over a creature face without drawing a pane.', colors: ['#ff8aeb', '#ffffff', '#7df9ff'], speed: 1.45, scale: 0.85, saturation: 1.2, parts: { glass: { off: true } }, params: { reach: 0.92, spread: 0.57, drift: 0.22, swing: 0.39, ribs: 14, bevel: 0.04, glint: 0.205 } },
+    tileSweep: { about: 'Wide rainbow fans slide and sweep across existing tiled surfaces without drawing a pane.', speed: 1.3, parts: { glass: { off: true } }, params: { reach: 0.88, spread: 1.18, drift: 0.26, swing: 0.34, ribs: 11, glint: 0.11 } },
   },
   build: reflections(false), reduced: reflections(true),
 });

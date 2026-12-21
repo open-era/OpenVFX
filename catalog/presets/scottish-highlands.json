@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:scottish-highlands/bore-remembers-its-tune","e":"water.water-pipe-circuit-analogy","o":{"variant":"sealedBench","params":{"pipeLength":1.2,"glowTint":1,"jetReach":1}},"g":"c","j":"text:haiku","h":"d1c413c966d2","r":"Glowing water pulses along a pipe, but a pump spraying jets, looping."},
-{"k":"idea:scottish-highlands/cloud-cap-settles","e":"ambient.open-world","o":{"params":{"radius":4,"rings":3,"density":0.6,"rimWidth":0.03}},"g":"n","j":"audit:strong","h":"7cc18bd6813b","r":"Cloud peels back in rings to reveal; the cue settles and spills downhill, the opposite motion."},
-{"k":"idea:scottish-highlands/cloud-cap-settles","e":"ambient.open-world","o":{"params":{"radius":4,"rings":3,"density":0.6,"rimWidth":0.03}},"g":"c","j":"text:haiku","h":"7cc18bd6813b","r":"cloud mass over the land, but it draws back in rings rather than settling down"}
-]}

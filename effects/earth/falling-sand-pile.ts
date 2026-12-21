@@ -39,6 +39,7 @@ export default defineEffect({
     dune: { about: 'A broad rush of honey sand builds a low dune.', colors: ['#e4aa53', '#a44e26', '#ffedb1'], params: { radius: 1.94, height: 0.94, spread: 0.175, rate: 202 } },
     salt: { about: 'A thin white trickle leaves a tall pointed salt heap.', colors: ['#dbe7f2', '#7e95ba', '#ffffff'], params: { radius: 1.16, height: 1.51, spread: 0.04, rate: 108, grainSize: 0.036, pourTime: 2 } },
     gravel: { about: 'A short load of coarse reddish grit bounces down the sides.', colors: ['#be6547', '#5a3646', '#ffc178'], params: { grainSize: 0.063, bounce: 1.6, pourTime: 1.31, rate: 96, drop: 2.62 } },
+    dirtTrickle: { about: 'Dark clumpy soil dribbles slowly into a small mound with no bounce.', colors: ['#5f4028', '#281a12', '#9a7b56'], params: { radius: 1.1, height: 0.84, drop: 2.58, pourTime: 2.02, rate: 102, spread: 0.046, grainSize: 0.054, bounce: 0.48 } },
   },
   build(fx) {
     const { radius, height, drop, pourTime, rate, grainSize, spread, bounce } = fx.p;

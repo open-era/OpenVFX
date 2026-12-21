@@ -236,6 +236,12 @@ export default defineEffect({
       about: 'Deep indigo ink lines like calligraphy: broad, dry strokes with no wet shine and a few drops.',
       colors: ['#4b5bff', '#2a2fbf', '#c8d0ff'], params: { thickness: 0.4, flecks: 14 }, parts: { wet: { off: true } },
     },
+    melting: {
+      about: 'Thick stage rouge and cream makeup sags down the cheek in glossy bands, then melts away to bare the skin underneath.',
+      colors: ['#cf3c46', '#8a2338', '#ffe3cc'], speed: 0.66, glow: 0.9, gravity: 1.5, density: 1.4,
+      params: { lines: 3, thickness: 0.66, bend: -0.42, tilt: -1.2, length: 2.2, spacing: 0.68, drawTime: 0.55, hold: 0.6, flecks: 24, shine: 1.5 },
+      parts: { wet: { colors: ['#fff3e2'], brightness: 1.1 } },
+    },
   },
   source: 'chinese-opera/brush-path-of-lines',
   build(fx) {

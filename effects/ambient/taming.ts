@@ -17,6 +17,8 @@ export default defineEffect({
   id: 'ambient.taming',
   title: 'Monster Taming and Capture',
   category: 'ambient',
+  kind: 'cord',
+  objects: [],
   use: 'A rope loop is thrown to catch a creature: play it on the target, and the loop spins up overhead, drops over it and cinches tight, then signals "caught". The rope runs back to the thrower on the left.',
   find: {
     en: ['lasso', 'rope loop', 'snare', 'monster capture', 'taming', 'catch creature', 'noose', 'lariat', 'trap'],
@@ -62,6 +64,13 @@ export default defineEffect({
     snare: {
       about: 'A hunter\'s drop snare: no spinning show, just a low tight loop and a hard bite on a thick cord.',
       params: { spinRate: 0.8, hover: 0.9, loopWidth: 0.8, grip: 0.2, cinchSpeed: 2, ropeWidth: 0.24, stars: 0 }, parts: { flecks: { off: true } },
+    },
+    whipLoose: {
+      about: 'A snagged lasso: a loose intact loop catches, strains the long rope taut, then whips free in a quick sparking jerk.',
+      colors: ['#ffb347', '#ff5a36', '#fff1d0', '#ffd23f'],
+      speed: 1.25,
+      params: { loopWidth: 0.9, grip: 0.45, cinchSpeed: 0.6, ropeLength: 3.2, ropeWidth: 0.22, spinRate: 2.4, hover: 1.4, flecks: 14, sparks: 12 },
+      parts: { glow: { off: true }, shock: { off: true }, stars: { off: true }, flash: { size: 0.6 } },
     },
   },
   source: 'taming/lasso-loop-snare',

@@ -85,6 +85,16 @@ export default defineEffect({
       colors: ['#8aff7a', '#23bd9d', '#f3ff63'],
       params: { count: 28, grain: 0.135, rise: 3, radius: 0.49, halo: 1.2, spread: 0.38 },
     },
+    dawn: {
+      about: 'Rising lights shift from cool blue through violet to warm coral and gold as they climb, like first light breaking.',
+      colors: [
+        { at: 0, color: '#4a86ff' },
+        { at: 0.32, color: '#7f7bff' },
+        { at: 0.66, color: '#ff8f6b' },
+        { at: 1, color: '#ffd874' },
+      ],
+      params: { rise: 3, spread: 0.5, lag: 0.14, radius: 0.86, count: 22, halo: 1.6, grain: 0.12 },
+    },
   },
   build(fx) { lift(fx, false); },
   reduced(fx) { lift(fx, true); },

@@ -35,6 +35,12 @@ export default defineEffect({
       parts: { powder: { size: 1.35, colors: ['#c9ecff', '#84c4ef', '#e6fcff', '#ffffff'] } },
       params: { count: 30, grain: 0.114, width: 1.45, depth: 0.29, slide: 0.8, stagger: 0.12, throw: 0.88, fall: 9.8 },
     },
+    snowSlip: {
+      about: 'Thick white snow slides off a bare concrete ledge in soft heavy clumps.',
+      colors: ['#9aa1a8', '#545a63', '#ffffff', '#edf4fb'], speed: 0.58, intensity: 1.55,
+      parts: { powder: { size: 1.4, colors: ['#ffffff', '#d8e5f1', '#f5faff', '#ffffff'] } },
+      params: { count: 16, grain: 0.118, width: 1.9, depth: 0.36, slide: 0.62, stagger: 0.24, throw: 1.15, fall: 8.4 },
+    },
   },
   build(fx) {
     const { count, grain, width, depth, slide, stagger, throw: speed, fall } = fx.p as Record<Controls, number>;

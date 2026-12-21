@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sandstone-shell-crumble/ochre-dust-swirl-in-doorway","e":"wind.vacuum-pull","o":{"variant":"dustDevil","params":{"swirl":1.6,"pullStrength":0.5,"dust":30,"streaks":6},"colors":["#c98a3f"]},"g":"c","j":"audit:strong","h":"680e5b53c786","r":"Floor inflow spiral into a knot, not an upright spinning devil; variant adds tumbling leaves."},
-{"k":"idea:sandstone-shell-crumble/ochre-dust-swirl-in-doorway","e":"wind.vacuum-pull","o":{"variant":"dustDevil","params":{"swirl":1.6,"pullStrength":0.5,"dust":30,"streaks":6},"colors":["#c98a3f"]},"g":"y","j":"text:haiku","h":"680e5b53c786","r":"ochre grains spin in a loop round a dust-devil column, as the cue"}
-]}

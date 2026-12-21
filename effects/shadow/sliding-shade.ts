@@ -1,6 +1,7 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 import { slidingShade } from '../../shapes/sliding-shade.ts';
+import { hullShade, keelShade } from '../../shapes/shadow-sliding-shade-depth.ts';
 
 type Param = 'span' | 'depth' | 'curve' | 'boards' | 'count' | 'slant' | 'coverage' | 'softness' | 'pace' | 'drop';
 
@@ -13,13 +14,26 @@ function shade(fx: Fx<Param>, calm: boolean): void {
   const reveal = (u: number) => ease.out(clamp01(u / 0.12)) * ease.out(clamp01((0.96 - u) / 0.24));
   const size = (u: number) => scale * (fx.look.solid > 0 ? reveal(u) : 1);
   const bands = Math.round(count);
+  const hull = curve > 0 && !fx.partOff('planking');
+  if (hull) {
+    fx.shape(keelShade, {
+      name: 'planking', space: 'ground', dur: fx.duration, glow: 0,
+      size: [u => size(u) * Math.sqrt(curve), u => size(u) * depth * 0.54 * curve],
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      alpha: fx.look.solid > 0 ? 1 : u => 0.76 * curve * reveal(u),
+      p: { curve, softness: fx.look.solid > 0 ? 0 : softness, reveal: fx.look.solid > 0 ? 1 : reveal },
+    });
+  }
   for (const [pass, name] of ['planking', 'penumbra', 'shadow'].entries()) {
     const tint = fx.recoloured(name);
-    fx.shape(slidingShade, {
-      name, dur: fx.duration, size: [size, u => size(u) * depth], glow: 0,
+    fx.shape(hull ? hullShade : slidingShade, {
+      name, space: hull ? 'view' : 'ground', dur: fx.duration, glow: 0,
+      pos: u => [0, hull ? size(u) * depth * 0.68 : 0],
+      size: hull ? [u => size(u) * 1.1, u => size(u) * (depth + 0.32)] : [size, u => size(u) * depth],
       color: 'primary', color2: 'secondary', color3: 'accent',
       alpha: fx.look.solid > 0 ? 1 : u => reveal(u) * (pass === 0 ? 1 : 1 - drop * travel(u)),
       p: {
+        ...(hull ? { depth } : {}),
         pass, curve, boards: Math.round(boards), bands, angle, coverage, softness,
         tone: pass === 0 || tint ? 1 : 0.27,
         reveal: fx.look.solid > 0 ? 1 : reveal,
@@ -45,8 +59,9 @@ export default defineEffect({
   events: ['checkpoint'],
   timing: 'once',
   duration: 2.4,
-  extent: 2.4,
-  extentMax: 3.2,
+  // Include the rise from the keel to the rail and room for the projected deck.
+  extent: 3.25,
+  extentMax: 6.2,
   params: {
     span: { default: 2.4, min: 1.4, max: 3.2, about: 'Half length of the shaded area in units.' },
     depth: { default: 0.61, min: 0.34, max: 0.95, about: 'Height as a fraction of the length.' },

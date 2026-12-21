@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:snowmobile-hill-climb/holeshot-burst-from-the-gate","e":"ice.ice-to-steam-pressure-pit","o":{"variant":"cryoFreeze","params":{"chips":12,"steam":14,"plumeHeight":1},"colors":["#f5fbff"]},"g":"c","j":"text:haiku","h":"14651288f05d","r":"icy spray bursts up, but it vents steadily; no fan of snow from a gate"},
-{"k":"idea:snowmobile-hill-climb/holeshot-burst-from-the-gate","e":"vehicle.snowmobile-race-ruts","o":{"variant":"snowcross","params":{"snowCount":24,"snowHeight":1.3,"sprayCount":18,"rutCount":4},"colors":["#eef6ff"]},"g":"y","j":"text:haiku","h":"68609c588430","r":"snow fan climbs from the gate like the holeshot; start lamps are extra but fine"}
-]}

@@ -48,6 +48,12 @@ export default defineEffect({
       colors: { primary: '#4277a5', accent: '#77add2', core: '#c3dfef' },
       speed: 1.18, parts: { fence: { off: true }, clumps: { size: 1.8 }, powder: { size: 0.55 } },
     },
+    railIce: {
+      about: 'A thin crust of ice flakes off a rigid frosted rail in a crisp, quick patter.',
+      params: { timber: 0, span: 2.02, depth: 0.095, bend: 0.09, frequency: 3.15, count: 108, toss: 0.48 },
+      colors: { primary: '#2f8fc4', secondary: '#102c46', accent: '#55b6e2', core: '#c9ecfb' },
+      parts: { fence: { colors: ['#587387', '#1e3042', '#9dc0d6'] }, clumps: { size: 1.5 }, powder: { size: 1.35 } },
+    },
   },
   build(fx) {
     const { span, timber, depth, bend, frequency, count, toss } = fx.p as Record<

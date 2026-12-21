@@ -11,7 +11,7 @@ import { FlashLimiter } from './flash.ts';
 import type { FlashStart } from './flash.ts';
 import { Frame, Place } from './frame.ts';
 import type { Art, ClipArea } from './frame.ts';
-import type { FlashClock, Layer, Run, Timed } from './layers.ts';
+import type { FlashClock, Layer, LayerUse, Run, Timed } from './layers.ts';
 import { Builder } from './layers.ts';
 import { profileFallback, profileOptions, volumeLimit, warnProfile } from './profile.ts';
 import { checkParams, clipArea, dot, finite, floorIn, isElement, keepsSims, needsBuild, notElement, resolveLook, resolveParams, resolveStyle, restyled, sharedChain, view2d, withVariants } from './resolve.ts';
@@ -27,15 +27,36 @@ export { resolveIntensity, resolveLook, resolveParams, view2d } from './resolve.
 
 const NO_HANDLE: Handle = { id: 0, alive: false, stop() {}, kill() {}, moveTo() {}, aim() {}, set() {}, style() {} };
 const PATH_CAP = 512;
+// A fresh simulation can replay ten minutes. An unbounded initial age can also make an effect's
+// own emission loop replay every birth since zero, or make the clock too large for ++ to advance.
+const MAX_PREROLL = 600;
+// Bound a single clock jump even for sub-millisecond layers. Any unvisited period that is
+// actually drawn still has to pass FlashLimiter.on; it is never implicitly approved.
+const FLASH_BACKLOG = 4096;
 /**
  * The styles one play was given, outermost first: the game's for every effect and for this one, the event binding's,
  * the one it shares with a group (PlayOptions.shared), and its own options, which handle.style() changes.
  */
 /** The styles a play is drawn with, outermost first; the last is the play's own options. */
 type Pieces = (Styling | undefined)[];
+/** Optional host projections. A retired play leaves no live handle or simulation in the player. */
+export interface ProjectedPlay extends Run {
+  uses: readonly LayerUse[];
+  endAge: number;
+  speed: number;
+  clip: ClipArea | null;
+  art: Art | null;
+}
+export interface Projection {
+  retire(play: ProjectedPlay, now: number): void;
+  clear(): void;
+  layer(play: ProjectedPlay, use: LayerUse, items: number, marks: number): void;
+  draw(play: ProjectedPlay): void;
+}
 type Copy = { row: Handle; lag: number };
 /** An effect built under one style: what a restyle replaces in one go. */
 interface Built {
+  uses: readonly LayerUse[];
   liveStrength: Builder['strength'] | null;
   look: Look; reduced: boolean; art: Art | null; layers: Layer[]; timed: Timed[];
   motion: ((age: number) => Vec2) | null; grounded: boolean; flashClocks: readonly FlashClock[];
@@ -44,6 +65,7 @@ interface Built {
 class Inst implements Run, Handle {
   /** The governor changes box admission only for plays not yet drawn. */
   volumeCap?: number;
+  get depthLayout() { return this.st.depthLayout; }
   get fieldPaths(): VfxOptions['fieldPaths'] { return this.sys.options.fieldPaths; }
   readonly id: number;
   readonly def: EffectDef;
@@ -52,6 +74,9 @@ class Inst implements Run, Handle {
   readonly soundSeed?: number;
   intensity = 1;
   private liveStrength: Builder['strength'] | null = null;
+  uses: readonly LayerUse[] = [];
+  get endAge() { return this.cyclic ? this.stopAge + this.release : this.def.duration; }
+  get speed() { return this.rate; }
   layers: Layer[] = [];
   timed: Timed[] = [];
   private authored: Timed[] = [];
@@ -60,7 +85,11 @@ class Inst implements Run, Handle {
   private cycle = 0;
   readonly inputs = new Map<string, number>();
   readonly aimState: { target: [number, number] | null } = { target: null };
-  start: number;
+  /** Game time at effect age zero, used to schedule events and flashes. */
+  get start(): number { return this.visibleAt - this.offset / this.rate; }
+  /** A pre-rolled play stays hidden until this game time, then enters at `offset`. */
+  visibleAt: number;
+  readonly offset: number;
   readonly cyclic: boolean;
   hold: number;
   /** The definition's release and attack, held to finite seconds (a definition that skipped defineEffect may not be). */
@@ -146,10 +175,12 @@ class Inst implements Run, Handle {
     this.rate = st.speed;
     this.onEnd = typeof o.onEnd === 'function' ? o.onEnd.bind(o) : null;
     this.follow = typeof o.follow === 'function' ? o.follow.bind(o) : null;
-    // `offset` is in the effect's own seconds; `hold` is in the game's, like every time a game gives.
-    this.start = sys.time + st.delay - (o.offset ?? 0) / this.rate;
+    // Negative offsets wait instead. A positive pre-roll advances only the effect clock, not the game's hold.
+    const offset = o.offset ?? 0;
+    this.offset = Math.max(0, offset);
+    this.visibleAt = sys.time + st.delay - Math.min(0, offset) / this.rate;
     this.cyclic = def.timing === 'loop' || def.timing === 'sustained' || def.timing === 'reactive';
-    this.hold = (o.hold ?? Infinity) * this.rate;
+    this.hold = this.offset + (o.hold ?? Infinity) * this.rate;
     const release = def.release ?? 0.3;
     this.release = Number.isFinite(release) ? Math.min(release, MAX_FADE) : 0.3;
     const attack = def.attack ?? 0.2;
@@ -206,13 +237,14 @@ class Inst implements Run, Handle {
     return {
       // A build that read intensity may have baked it into sizes or counts. Otherwise only live reads need updating.
       liveStrength: b.strength.read ? null : b.strength,
-      look, reduced, art, layers: b.layers, timed: b.timed, motion: b.motionFn,
+      look, reduced, art, uses: sys.projection ? b.uses : [], layers: b.layers, timed: b.timed, motion: b.motionFn,
       grounded: b.uses.some((u) => u.ground === true), flashClocks: b.flashClocks,
     };
   }
 
   private adopt(b: Built): void {
     this.look = b.look; this.reduced = b.reduced; this.art = b.art; this.liveStrength = b.liveStrength;
+    this.uses = b.uses;
     this.layers = b.layers; this.authored = b.timed; this.motion = b.motion; this.grounded = b.grounded; this.flashClocks = b.flashClocks;
     this.directionOfTime();
   }
@@ -270,8 +302,9 @@ class Inst implements Run, Handle {
     this.pieces[last] = next;
     if (st.speed !== this.rate) {
       // It goes on from the age it has reached; what is left of a `hold`, given in the game's seconds, keeps its length.
-      const age = Math.max(0, (sys.time - this.start) * this.rate);
-      if (age > 0) this.start = sys.time - age / st.speed;
+      const elapsed = Math.max(0, (sys.time - this.visibleAt) * this.rate);
+      const age = this.offset + elapsed;
+      if (elapsed > 0) this.visibleAt = sys.time - elapsed / st.speed;
       if (this.hold !== Infinity) this.hold = age + ((this.hold - age) / this.rate) * st.speed;
       this.rate = st.speed;
     }
@@ -304,7 +337,7 @@ class Inst implements Run, Handle {
   private auto?: AutoBackdrop;
 
   needsBackdrop(now: number): boolean {
-    return this.auto !== undefined && this.alive && now >= this.start && this.auto.due(now, this.cyclic);
+    return this.auto !== undefined && this.alive && now >= this.visibleAt && this.auto.due(now, this.cyclic);
   }
 
   measure(probe: BackdropProbe): void {
@@ -426,10 +459,16 @@ class Inst implements Run, Handle {
 
   get target(): [number, number] | null { return this.aimState.target; }
 
+  /** Keep the usual negative age during the wait; pre-roll begins on the first visible frame. */
+  private ageAt(now: number): number {
+    const elapsed = (now - this.visibleAt) * this.rate;
+    return elapsed < 0 ? elapsed : this.offset + elapsed;
+  }
+
   /** Set the clocks for system time `now`. */
   tick(now: number, view: View): void {
     this.view = view;
-    this.rawAge = (now - this.start) * this.rate;
+    this.rawAge = this.ageAt(now);
     // `hold` stops the effect at exactly that age, however the clock got there: stepped in any step size, or seeked.
     if (this.rawAge >= this.hold) this.halt(this.hold, false);
     const fps = this.look.theme.fps;
@@ -460,7 +499,7 @@ class Inst implements Run, Handle {
 
   /** A staggered row can outlive this copy. A seek back into its lifetime can draw it again. */
   beforeEnd(t: number): boolean {
-    return (t - this.start) * this.rate < (this.cyclic ? this.stopAge + this.release : this.def.duration);
+    return this.ageAt(t) < (this.cyclic ? this.stopAge + this.release : this.def.duration);
   }
 
   get ended(): boolean {
@@ -518,11 +557,13 @@ class Inst implements Run, Handle {
     const lo = (from - this.start) * this.rate;
     const hi = Math.min(end, (to - this.start) * this.rate);
     const last = this.cyclic ? Math.floor(hi / d) : 0;
-    for (let i = Math.max(0, Math.floor(lo / d)); i <= last && i <= Number.MAX_SAFE_INTEGER; i++) {
+    let remaining = FLASH_BACKLOG;
+    for (let i = Math.max(0, Math.floor(lo / d), last - FLASH_BACKLOG + 1); i <= last && i <= Number.MAX_SAFE_INTEGER; i++) {
       // The end of the forward flash interval is its entrance in reverse. Clip at the period boundary.
       const base = i * d;
       const first = f.loop ? Math.max(0, Math.floor((d - f.at - (hi - base)) / f.dur) - 1) : 0;
       for (let k = first; k <= Number.MAX_SAFE_INTEGER; k++) {
+        if (remaining-- <= 0) return;
         const start = f.at + k * f.dur;
         if (start >= d) break;
         const age = base + Math.max(0, d - start - f.dur);
@@ -561,7 +602,9 @@ class Inst implements Run, Handle {
       }
       const base = (f.stop ? this.stopAge : 0) + f.at;
       if (!(base < Infinity)) continue;
-      for (let k = f.loop ? Math.max(0, Math.floor(((from - this.start) * this.rate - base) / f.dur) - 1) : 0; ; k += 1) {
+      const last = Math.floor((Math.min(end, (to - this.start) * this.rate) - base) / f.dur);
+      const first = f.loop ? Math.max(0, Math.floor(((from - this.start) * this.rate - base) / f.dur) - 1, last - FLASH_BACKLOG + 1) : 0;
+      for (let k = first; k <= Number.MAX_SAFE_INTEGER && k - first <= FLASH_BACKLOG; k++) {
         const age = base + k * f.dur;
         const at = this.start + age / this.rate;
         if (!(age < end) || at > to) break;
@@ -572,7 +615,7 @@ class Inst implements Run, Handle {
   }
 
   stop(): void {
-    this.halt((this.sys.time - this.start) * this.rate, true);
+    this.halt(Math.max(this.offset, this.ageAt(this.sys.time)), true);
   }
 
   kill(): void {
@@ -591,7 +634,7 @@ class Inst implements Run, Handle {
   moveTo(x: number, y: number, z = 0): void {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     z = finite(z, 0);
-    const t = (this.sys.time - this.start) * this.rate;
+    const t = this.ageAt(this.sys.time);
     const last = this.pt.length - 1;
     if ((this.pt[last] ?? 0) >= t) {
       this.px[last] = x; this.py[last] = y; this.pz[last] = z;
@@ -615,6 +658,7 @@ class Inst implements Run, Handle {
 
 class System {
   time = 0;
+  projection?: Projection;
   readonly frameData = new Frame();
   readonly budget?: Budget;
   readonly effects = new Map<string, EffectDef>();
@@ -838,12 +882,12 @@ class System {
         ...o, x: finite(o.x, 0), y: finite(o.y, 0), z: finite(o.z, 0), rotation: finite(o.rotation, 0),
         direction: o.direction && o.direction.every((v) => Number.isFinite(v)) ? o.direction : undefined,
         target: target ? [target[0], target[1], finite(target[2], 0)] : undefined,
-        offset: finite(o.offset, 0), hold: held(o.hold) ?? held(extra?.hold),
+        offset: Math.min(MAX_PREROLL, finite(o.offset, 0)), hold: held(o.hold) ?? held(extra?.hold),
       };
       pieces[pieces.length - 1] = options;
       const inst = new Inst(this, id, def, options, seed, pieces, st);
       if (placement) {
-        inst.start += placement.lag;
+        inst.visibleAt += placement.lag;
         inst.row = placement.row;
       }
       this.insts.push(inst);
@@ -945,7 +989,8 @@ class System {
       const inst = this.insts[i];
       if (!inst) continue;
       if (ticked[i] === true) {
-        if (standard && inst.alive) standard.collect(inst, this.time - dt, inst.stopFresh);
+        // Standard events infer pre-roll from the start of the first update window, after any delay.
+        if (standard && inst.alive) standard.collect(inst, Math.max(this.time - dt, inst.visibleAt), inst.stopFresh);
         // A killed play is silent from the kill on: a looping sound started now would never be told to stop.
         if (inst.alive) this.fire(inst, inst.prevAge, inst.rawAge);
         inst.prevAge = inst.rawAge;
@@ -958,7 +1003,10 @@ class System {
           inst.completed = true;
           this.finishedCopies.push(inst);
         }
-        if (inst.alive) inst.kill();
+        if (inst.alive) {
+          this.projection?.retire(inst, this.time);
+          inst.kill();
+        }
         this.insts.splice(i, 1);
         if (done) (ended ??= []).push({ id: inst.def.id, done });
       }
@@ -1037,10 +1085,14 @@ class System {
       f.volumeSlots = Math.min(options.volumeCeiling ?? Infinity, Math.floor(cap * (this.budget?.level ?? 1)));
       if (options.volumeQuality) f.volumeQuality = options.volumeQuality;
     }
+    if (options?.contact) f.contact = options.contact;
     if (options?.deferSpatial) f.deferSpatial = true;
+    if (options?.reach) f.reach = options.reach;
     if (options?.lazyPaths) f.lazyPaths = true;
     if (options?.skipPaths) f.skipPaths = true;
     if (options?.flatParticles) f.flatParticles = true;
+    if (options?.flatSolids) f.flatSolids = true;
+    if (options?.spatialRibbons !== undefined) f.spatialRibbons = options.spatialRibbons;
     const maxVolumes = f.volumeSlots ?? 0;
     const gn = this.view.groundN;
     f.ground[0] = gn[0]; f.ground[1] = gn[1]; f.ground[2] = gn[2];
@@ -1053,7 +1105,9 @@ class System {
     let flat = true;
     for (const inst of this.insts) {
       if (!inst.alive || !this.tick(inst, this.time)) continue;
-      if (inst.rawAge < 0 || inst.ended || (inst.picture && !inst.cyclic && inst.rawAge === 0)) continue;
+      if (inst.rawAge < 0) continue;
+      if (inst.ended) { options?.projection?.draw(inst); continue; }
+      if (inst.picture && !inst.cyclic && inst.rawAge === 0) continue;
       if (probe) inst.measure(probe);
       inst.seamless = seamless;
       const n = this.view.normal;
@@ -1089,7 +1143,17 @@ class System {
         const offered = f.volumeSlots ?? 0;
         if (offered) f.volumeStart = items;
         const run = inst.picture ?? inst;
-        for (const layer of inst.layers) layer.draw(run);
+        const projection = options?.projection;
+        if (!projection) for (const layer of inst.layers) layer.draw(run);
+        else {
+          for (const [i, layer] of inst.layers.entries()) {
+            const start = f.items.length, first = f.markCount;
+            layer.draw(run);
+            const use = inst.uses[i];
+            if (use && (f.items.length > start || f.markCount > first)) projection.layer(inst, use, start, first);
+          }
+          projection.draw(inst);
+        }
         if (offered) delete f.volumeStart;
         if (volumeSlots !== undefined) f.volumeSlots = volumeSlots - (offered - (f.volumeSlots ?? 0));
         // Shapes and text of a play drawn in its own art style or clipped carry that; marks and ribbons took it as
@@ -1127,10 +1191,14 @@ class System {
         front += 1;
       }
     }
+    if (f.reach) delete f.reach;
+    if (f.flatSolids) delete f.flatSolids;
+    if (f.spatialRibbons !== undefined) delete f.spatialRibbons;
     return this.budget?.finish(f) ?? f;
   }
 
   clear(): void {
+    this.projection?.clear();
     this.groups.end();
     for (const inst of this.insts) inst.kill();
     this.insts.length = 0;
@@ -1140,11 +1208,19 @@ class System {
 }
 
 export interface FrameOptions {
+  /** The 3D host's optional layer policy and lazy local asset sources. */
+  reach?: import('./reach.ts').Reach;
+  projection?: Projection;
+  contact?: import('./ground.ts').GroundContact;
   /** Request optional ray-march packets instead of plain shapes. */
   volumes?: boolean;
   /** Host rendering limits. They do not affect clocks, seeds or effect builds. */
   fieldScale?: number;
   flatParticles?: boolean;
+  /** Draw authored solids as camera-facing silhouettes. Named meshes keep their usual path. */
+  flatSolids?: boolean;
+  /** Override view-based ribbon and shape placement, e.g. to project authored depth at lite quality. */
+  spatialRibbons?: boolean;
   skipPaths?: boolean;
   lazyPaths?: boolean;
   deferSpatial?: boolean;
@@ -1165,8 +1241,8 @@ export interface Vfx {
    */
   cue(event: string, options?: PlayOptions): Handle;
   /**
-   * Advance the clock. Sounds, camera feel and signals fire here, and only here: an effect's events at its start
-   * (age 0) reach the host in the first update() after play(), cue() or a setTime() that lands on that start.
+   * Advance the clock. Sounds, camera feel and signals fire here, and only here. The first update reaching the
+   * delayed start delivers authored cues through the entry age (`offset`, default 0), including earlier ones.
    */
   update(dt: number): void;
   /**
@@ -1222,11 +1298,17 @@ export interface Vfx {
 export type VfxPlayer = Vfx & Required<Pick<Vfx, 'setOptions' | 'sequence' | 'compose'>>;
 
 export function createVfx(options: VfxOptions): VfxPlayer & Required<Pick<Vfx, 'add'>> {
+  return projectedPlayer(options);
+}
+
+/** Internal host entry point. Ordinary players keep neither layer descriptions nor retired plays. */
+export function projectedPlayer(options: VfxOptions, projection?: Projection): VfxPlayer & Required<Pick<Vfx, 'add'>> {
   // JavaScript callers do not get the TypeScript check on the two required options.
   if (options?.theme?.roles == null) throw new TypeError('OpenVFX createVfx needs a theme object. With script tags use theme: OpenVFX.neon.');
   if (options.effects == null) throw new TypeError('OpenVFX createVfx needs an effects list. With script tags use effects: OpenVFX.EFFECTS.');
   const game = profileOptions(options);
   const sys = new System(game, options.profile);
+  sys.projection = projection;
   const plays = { play: (effect: string | EffectDef, o?: PlayOptions) => sys.play(effect, o), cue: (event: string, o?: PlayOptions) => sys.cue(event, o) };
   return {
     play: (effect, o) => sys.play(effect, o),

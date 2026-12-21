@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:spider-crab-kelp-camouflage/crab-molt-weed-shedding","e":"spawn.cicada-husk-shed","o":{"variant":"compact","params":{"seamSplit":1,"flakes":14,"pollen":8,"huskWidth":1},"colors":["#3e6b4a","#9cc4a0"]},"g":"y","j":"text:haiku","h":"3a8c9cb94998","r":"Husk splits along a seam and flakes lift and spread away from the shell."},
-{"k":"idea:spider-crab-kelp-camouflage/decorator-crab-shell-weaving","e":"ambient.gulf-bedouin","o":{"params":{"threads":14,"tap":0.6}},"g":"c","j":"text:haiku","h":"8018815417ff","r":"row-by-row weave of bands, but it loops and never crosses ribbons over"}
-]}

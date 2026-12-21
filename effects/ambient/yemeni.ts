@@ -15,6 +15,8 @@ export default defineEffect({
   id: 'ambient.yemeni',
   title: 'Gypsum trim dusk',
   category: 'ambient',
+  kind: 'wash',
+  objects: ['walls', 'trim', 'panes'],
   use: 'A walled town of tower houses at dusk: white window trim catches the last light, then goes out as the shadows climb the lanes. Play it behind a town, a market or a skyline, and stop it when the scene changes.',
   find: {
     en: ['dusk', 'sunset town', 'tower houses', 'gypsum windows', 'window lights', 'evening village', 'last light', 'twilight town', 'lit windows', 'skyline at dusk'],
@@ -53,6 +55,13 @@ export default defineEffect({
     hush: {
       about: 'A quiet, quick dusk: thin trim, no dust, and shadows that climb early.',
       speed: 1.3, params: { trim: 0.6, shade: 0.2, dusk: 0.5 }, parts: { motes: { off: true } },
+    },
+    termiteMounds: {
+      about: 'A sunset over tall, windowless earthen spires: warm terracotta walls under a glowing orange sky, with no trim or panes and dust in the last light.',
+      colors: ['#ffd58a', '#a85a2a', '#dc9450', '#fff0cf'],
+      stretch: [1.05, 1.25],
+      params: { windows: 6, storeys: 5, dusk: 1.5, shade: 0.45, motes: 12 },
+      parts: { trim: { off: true }, panes: { off: true } },
     },
   },
   source: 'yemeni/gypsum-trim-dusk',

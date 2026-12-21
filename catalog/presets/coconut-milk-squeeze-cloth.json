@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:coconut-milk-squeeze-cloth/pulp-sponge-squeeze-out","e":"ui.mobile","o":{"variant":"jelly","params":{"stretch":1,"stiffness":2,"bounce":0.2},"colors":["#f3efe2"]},"g":"n","j":"audit:strong","h":"db9b4578514e","r":"UI rubber-band list overscroll, not wet pulp squeezing out milk."},
-{"k":"idea:coconut-milk-squeeze-cloth/pulp-sponge-squeeze-out","e":"ui.mobile","o":{"variant":"jelly","params":{"stretch":1,"stiffness":2,"bounce":0.2},"colors":["#f3efe2"]},"g":"c","j":"text:haiku","h":"db9b4578514e","r":"stretches then springs back like pulp, but no liquid squeezes out"}
-]}

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:barbed-wire-hum/pump-rod-drip-count","e":"pickup.token-bucket-refill","o":{"variant":"cistern","params":{"dropSize":1,"splashCount":10,"rippleRings":2,"crownHeight":0.9}},"g":"c","j":"text:haiku","h":"4875506a1651","r":"drop plunges into a tin trough with splash and rings, but fires once"},
-{"k":"idea:barbed-wire-hum/thunderhead-over-fence-line","e":"weather.storm-clouds","o":{"variant":"supercell","params":{"coverage":1,"darkness":0.6,"flicker":0.8,"drift":0.4},"colors":["#3d4352"]},"g":"y","j":"text:haiku","h":"db4311c14fd5","r":"Dark cloud base rolls in over the range with inner flicker and shade."}
-]}

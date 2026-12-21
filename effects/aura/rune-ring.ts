@@ -237,6 +237,13 @@ export default defineEffect({
       about: 'A small, brisk ring of eight bold runes that fits tightly under a minion or summoned unit.',
       params: { radius: 0.75, glyphs: 8, speed: 2, thickness: 1.4, band: 0.36, motes: 4 },
     },
+    hitCounter: {
+      about: 'A steady, bright cyan floor ring whose bold runes hold still while a fast highlight sweeps round them like a hit tally.',
+      colors: ['#35f4ff', '#0a4c8c', '#f5ffff'],
+      glow: 1.25, intensity: 1.4,
+      params: { radius: 1.1, glyphs: 12, speed: 0, band: 0.38, thickness: 2, sweep: 4, motes: 0 },
+      parts: { veil: { off: true }, wisp: { off: true }, runes: { glow: 1.25 }, highlight: { glow: 1.25 } },
+    },
   },
   build(fx) {
     make(fx, false);

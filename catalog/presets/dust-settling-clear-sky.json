@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:dust-settling-clear-sky/sensor-clear-patch-grid","e":"ambient.security-ui","o":{"variant":"calm","params":{"segments":8,"width":2.5,"thickness":0.4,"fillSpeed":4},"colors":["#e0a030","#7fd58a"]},"g":"c","j":"text:haiku","h":"cfff96d87c76","r":"segments shift amber to green, but it is one bar, not a map grid"}
-]}

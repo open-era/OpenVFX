@@ -115,6 +115,12 @@ export default defineEffect({
     rushHour: { about: 'A dense, quick stream fans out into an open station.', params: { count: 24, stride: 13, spread: 1.42, fan: 1.2 }, speed: 1.26 },
     checkpoint: { about: 'A slow trickle walks between long rails and stays in line.', params: { count: 12, railLength: 2.7, fan: 0.2 }, speed: 0.68, colors: ['#ed962d', '#406487', '#9bc1aa'] },
     procession: { about: 'A tightly bunched parade threads a gap in existing scenery.', objects: false, params: { spread: 0.8, size: 0.39, fan: 0.42 }, colors: ['#f04260', '#8126bb', '#fdca64'] },
+    sheepFlock: {
+      about: 'A plump, woolly flock of cream and dark-brown sheep pours through the gate, for a farmyard or pasture scene.',
+      colors: { primary: '#f2ead6', secondary: '#7a6855', accent: '#efe4cc', core: '#3a2e25' },
+      params: { count: 24, size: 0.54, stride: 8, spread: 0.8, fan: 0.6 },
+      stretch: [1, 1.12], speed: 0.9,
+    },
   },
   build(fx) { procession(fx, false); },
   reduced(fx) { procession(fx, true); },

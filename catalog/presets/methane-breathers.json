@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:methane-breathers/breath-glint-crystal-veil","e":"ice.frost-breath","o":{"variant":"rime","params":{"range":3.2,"coneWidth":1,"mist":12,"flakes":16}},"g":"y","j":"text:haiku","h":"efbb9b519543","r":"Frozen breath billows, settles and holds as a drifting crystal veil"},
-{"k":"idea:methane-breathers/breath-glint-crystal-veil","e":"ice.wing-frost-crackle","o":{"variant":"hoarfrostDawn","params":{"crystalCount":4,"frostTint":1,"needleRate":8},"colors":["#e6f7ff"]},"g":"c","j":"text:haiku","h":"1159e2d7ffa7","r":"frost crystals sparkle, but they creep across a surface; no hanging veil"}
-]}

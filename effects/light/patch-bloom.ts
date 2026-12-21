@@ -49,6 +49,27 @@ export default defineEffect({
       colors: ['#ad7bff', '#532f99', '#fa99ef', '#f8d9ff'],
       params: { count: 2, height: 0.37, peak: 0.34, halo: 1.6, grain: 0.51 },
     },
+    darkRune: {
+      about: 'An ember rune rim stays lit while its center darkens to black.',
+      colors: ['#ff9a3c', '#b03a18', '#000000', '#000000'],
+      params: { radius: 1.5, height: 0.96, grain: 0.28, peak: 0.71, startLight: 1, halo: 1.4, heart: 0.5 },
+      speed: 0.75, glow: 0.4,
+    },
+    warningRetreat: {
+      about: 'A dim amber warning smudge slides back and thins into the dark as a leak clears.',
+      colors: ['#ff8f1a', '#7a2210', '#ffc83d', '#ffe9a6'],
+      params: { radius: 1.65, height: 0.35, grain: 0.52, peak: 0.71, startLight: 0, halo: 1.6, heart: 0.32 },
+      reverse: true, speed: 0.55, intensity: 0.66, brightness: 0.78, opacity: 0.9, glow: 0.45,
+      stretch: [1.2, 0.72],
+      parts: { heart: { opacity: 0.36 }, patch: { opacity: 0.8 } },
+    },
+    bikeFlash: {
+      about: 'A small round bicycle lamp flashes once, a tight white core spreading a wide soft halo into the dark.',
+      colors: ['#cfeaff', '#3f7fe0', '#fff3cf', '#ffffff'],
+      params: { radius: 0.85, height: 0.98, grain: 0.08, halo: 1.6, heart: 0.33, peak: 0.08, startLight: 0.05 },
+      speed: 1.5, glow: 1.8, brightness: 1.15,
+      parts: { heart: { brightness: 1.25, glow: 1.6 }, haze: { opacity: 0.75 } },
+    },
   },
   build(fx) {
     const p = fx.p;

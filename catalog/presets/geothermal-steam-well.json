@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:geothermal-steam-well/night-shift-rounds-torch","e":"shadow.darkness","o":{"variant":"lantern","params":{"beamWidth":0.3,"reach":5,"sweeps":2,"dust":60,"lamp":1}},"g":"y","j":"text:haiku","h":"ca5ce1c43e31","r":"torch beam sweeps across dust and dark, matching the walking search pass"},
-{"k":"idea:geothermal-steam-well/rotary-table-torque-ring","e":"tech.potentiometer-ring-sweep","o":{"params":{"dragSpeed":1.2,"glowTint":1.4,"trailLength":0.7,"radius":1.5},"colors":["#ff7a1a","#ffb347"]},"g":"c","j":"text:haiku","h":"780157a453c3","r":"Warm glowing line swept round a rotary track, but an arc, not down a pipe"}
-]}

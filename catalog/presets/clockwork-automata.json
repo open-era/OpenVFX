@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:clockwork-automata/cam-lobe-profile-sketch","e":"impact.islamic-geometry","o":{"params":{"radius":1.2,"lineWeight":1,"guide":0.5}},"g":"c","j":"audit:strong","h":"1d6f8939b498","r":"Compass and pencil drafting fit, but it draws a star tile, not cam lobes, and plays"},
-{"k":"idea:clockwork-automata/cam-lobe-profile-sketch","e":"impact.islamic-geometry","o":{"params":{"radius":1.2,"lineWeight":1,"guide":0.5}},"g":"c","j":"text:haiku","h":"1d6f8939b498","r":"compass and pencil lines draw a tile once; cue repeats as a loop"}
-]}

@@ -86,6 +86,12 @@ export default defineEffect({
       params: { prints: 6, printSize: 1.15, rowLength: 3.4, stride: 0.22, depth: 1.0, edgeSoften: 1.35, fillRate: 1.5, splash: 0 },
       parts: { rain: { off: true }, mist: { off: true }, light: { off: true } },
     },
+    dustTrail: {
+      about: 'A trail of dusty paw prints puffs up and softens away into drifting dust.',
+      colors: ['#d2b183', '#9a7f5c', '#e9d9b8', '#fbf3e2'], glow: 0.3,
+      params: { prints: 5, stride: 0.24, rowLength: 3.4, printSize: 1.35, depth: 0.45, fillRate: 1.7, edgeSoften: 1.5, splash: 30 },
+      parts: { rain: { off: true }, mist: { opacity: 0.65 }, splash: { size: 1.4 }, light: { off: true } },
+    },
   },
   build(fx) {
     const n = Math.max(3, Math.round(fx.p.prints));

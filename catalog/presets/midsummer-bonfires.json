@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:midsummer-bonfires/sommarstang-garland-spiral","e":"aura.spiral-ribbons","o":{"variant":"blossom","params":{"ribbons":4,"turns":1.5,"radius":1,"ribbonWidth":0.25},"colors":["#c8f0c0","#f7fbf4"]},"g":"c","j":"text:haiku","h":"d13327cf7e40","r":"Ribbons spiral around a body, but they fire once and burst, not a slow looping garland"}
-]}

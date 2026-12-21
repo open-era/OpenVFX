@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:moon-reflection-net-fishing/reed-boat-slow-turn-arc","e":"ambient.spice-trade","o":{"variant":"calm","params":{"sailSwing":0.6,"turn":0.6,"wakeLength":1.2,"reflection":0.7},"colors":["#dfe8ff"]},"g":"c","j":"text:haiku","h":"68e69d893a9f","r":"boat turns and wakes with reflection, but turns once, not slowly"}
-]}

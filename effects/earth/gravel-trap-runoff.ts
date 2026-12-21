@@ -346,6 +346,18 @@ export default defineEffect({
       params: { settleSpeed: 0.65, dustCount: 34, stoneCount: 14 },
       parts: { rutBed: { off: true } },
     },
+    sunlitPebbles: {
+      about: 'A bright sunlit fan of golden pebbles arcs high and skids clear with no skid dust or ribbon trails and glinting mica grit.',
+      colors: ['#ffd98a', '#c4863a', '#fff6d2', '#ffffff'],
+      speed: 0.78,
+      glow: 1.1,
+      shake: 0.7,
+      params: {
+        stoneCount: 56, stoneSize: 1.65, sprayArc: 1.05, settleSpeed: 0.68,
+        throwReach: 2.6, rutSize: 0.9, dustCount: 4, gritSparks: 28,
+      },
+      parts: { dustCloud: { off: true }, skidTrails: { off: true } },
+    },
   },
   build(fx) {
     buildGravelRunoff(fx, false);

@@ -44,6 +44,13 @@ export default defineEffect({
       params: { companion: 0, radius: 1.27, grainSize: 0.033, spread: 0.65, count: 102, height: 1, pour: 1.05, bounce: 0.08 },
       speed: 0.83,
     },
+    popcornSprinkle: {
+      about: 'Sparkling white salt sprinkles shower heavily over two warm golden popcorn pieces.',
+      params: { count: 106, grainSize: 0.04, spread: 0.94, height: 1.76, pour: 1.02, bounce: 0.31, companion: 0.9, radius: 1.02 },
+      colors: ['#ffd15c', '#d98a2b', '#fff2b8', '#fffdf0'],
+      parts: { salt: { colors: ['#ffffff', '#fff6da', '#ffffff', '#ffffff'], brightness: 1.2, glow: 1.6, size: 1.12, blend: 'add' } },
+      glow: 1.5,
+    },
   },
   build(fx) {
     const { radius, companion, drop, count, grainSize, spread, height, pour, bounce } = fx.p as Record<

@@ -1,8 +1,8 @@
 import { clamp01, defineEffect } from '../../core/index.ts';
 
 type Stone = {
-  x: number; y: number; vx: number; vy: number; r: number; born: number;
-  side: number; mast: number; top: number; hit: number; impactY: number;
+  x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; born: number;
+  side: number; mast: number; top: number; hit: number; impactY: number; impactZ: number;
   life: number; spin: number; chip: boolean;
 };
 
@@ -15,7 +15,7 @@ export default defineEffect({
   },
   events: ['hit.light'], timing: 'once', duration: 2.4,
   center: [0, 1.8], extent: 2.65, extentMax: 3.45, elemental: true,
-  kind: 'spray', objects: ['masts', 'rigging', 'pennants'],
+  kind: 'spray', objects: ['rigging', 'masts', 'pennants'],
   params: {
     count: { default: 24, min: 12, max: 40, about: 'Number of hailstones in the squall.' },
     radius: { default: 0.092, min: 0.064, max: 0.14, about: 'Radius of a typical ice pellet.' },
@@ -45,7 +45,7 @@ export default defineEffect({
       for (const side of [-1, 1]) {
         const reach = side * spacing * 0.39;
         fx.ribbon({ ...rigTime, name: 'rigging', path: s => [x + reach * (1 - s) * (1 - 0.18 * s), h * 0.77 * s],
-          width: u => rig(u) * thickness * 0.32, taper: () => 1, color: 'secondary', segments: 9 });
+          width: u => rig(u) * thickness * 0.37, taper: () => 1, color: 'secondary', segments: 9 });
       }
       fx.ribbon({ ...rigTime, name: 'rigging', path: s => [x + (s - 0.5) * spacing * 0.61, h * (0.746 + s * 0.047)],
         width: u => rig(u) * thickness * 0.59, taper: s => 1 - 0.45 * Math.abs(2 * s - 1), color: 'primary', segments: 4 });
@@ -76,10 +76,18 @@ export default defineEffect({
       const fall = Math.min(4.15 - target, fx.rand.range(1.15, 1.83)) * (calm ? 0.56 : 1);
       const born = 0.045 + (i + fx.rand.next() * 0.7) / total * 1.36;
       if (i % 6 === 0) fx.sound('hit', { at: born + flight, pitch: fx.rand.range(1.65, 2.2), volume: 0.16 });
-      return { x: mast + side * (range + r + thickness * 0.5), y: target + fall,
-        vx: -side * range / flight, vy: -fall / flight + 0.5 * pull * flight,
-        r, born, side, mast, top, hit: -1, impactY: 0, life: flight + 0.37, spin: fx.rand.angle(), chip: false };
+      // Ice approaches the shaft from either side of the deck's centreline.
+      const spin = fx.rand.angle();
+      const z = Math.sin(spin) * range * 0.95;
+      return { x: mast + side * (range + r + thickness * 0.5), y: target + fall, z,
+        vx: -side * range / flight, vy: -fall / flight + 0.5 * pull * flight, vz: -z / flight,
+        r, born, side, mast, top, hit: -1, impactY: 0, impactZ: 0, life: flight + 0.37, spin, chip: false };
     });
+    // The through-going part of the squall crosses in front of and behind both spars.
+    fx.field({ name: 'hail', sprite: 'disc', count: total, emit: 1.36,
+      from3d: { shape: 'box', at: [-approach * 0.38, height * 0.81, 0], w: spacing * 1.25, h: height * 0.32, d: spacing * 1.65 },
+      gravity: pull, dir: 0, spread: 0.24, speed: [0.6 * approach, 1.4 * approach], dragZ: 0.6,
+      life: flight + 0.29, size: [radius * 0.56, radius * 0.94], sizeOver: rig, color: ['core', 'primary'] });
     fx.sim({
       name: 'hail',
       init: () => ({ next: 0, live: [] as Stone[] }),
@@ -95,21 +103,27 @@ export default defineEffect({
           p.vy += (lift - pull * io.gravity) * dt;
           p.x += p.vx * dt;
           p.y += p.vy * dt;
+          p.z += p.vz * dt;
           if (io.floor && oldY >= io.floor.y && p.y < io.floor.y) {
             p.y = io.floor.y;
             p.vy = -p.vy * io.floor.bounce;
             p.vx *= 1 - io.floor.friction;
+            p.vz *= 1 - io.floor.friction;
           }
           if (p.chip || p.hit >= 0 || p.y < 0 || p.y > p.top) return;
           const edge = thickness * (0.6 - 0.225 * p.y / p.top) + p.r;
-          if ((p.x - p.mast) * p.side > edge) return;
-          p.x = p.mast + edge * p.side;
+          const dx = (p.x - p.mast) * p.side;
+          if (dx > edge || dx < -edge || Math.hypot(dx, p.z) > edge) return;
+          p.x = p.mast + Math.sqrt(Math.max(0, edge * edge - p.z * p.z)) * p.side;
           p.hit = t;
           p.impactY = p.y;
+          p.impactZ = p.z * (1 - p.r / edge);
           p.vx = p.side * rebound * rng.range(0.77, 1.07) * (calm ? 0.5 : 1);
+          p.vz = -p.vz * 0.42 + p.z / edge * Math.abs(p.vx);
           p.vy = rng.range(-0.85, 1.1) * io.gravity;
           for (let j = 0; j < (calm ? 1 : 3); j++) {
             state.live.push({ ...p, born: t, chip: true, r: p.r * rng.range(0.38, 0.64),
+              vz: p.vz + Math.cos(p.spin + j * 2.1) * rebound * 0.65,
               vx: p.side * rng.range(0.45, 2.35), vy: rng.range(-2.6, 2.6), life: rng.range(0.15, 0.29), spin: rng.angle() });
           }
         });
@@ -119,20 +133,20 @@ export default defineEffect({
           const age = t - p.born;
           const r = p.r * clamp01(Math.min((p.life - age) / 0.13, (2.21 - t) / 0.19, p.chip ? 1 : age * 20));
           if (r <= 0) return;
-          const { x, y, vx, vy } = p;
+          const { x, y, z, vx, vy, vz } = p;
           if (p.chip) {
-            pen.mark({ x, y, size: r, sprite: 'shard', color: 'accent', rot: p.spin + age * 12, aspect: 1.6 });
+            pen.mark({ x, y, z, size: r, sprite: 'shard', color: 'accent', rot: p.spin + age * 12, aspect: 1.6 });
             return;
           }
           if (p.hit >= 0 && t - p.hit < 0.14) {
-            pen.mark({ x: p.mast + p.side * thickness / 2, y: p.impactY, size: r * (2.55 - 15 * (t - p.hit)),
+            pen.mark({ x: p.mast + p.side * thickness / 2, y: p.impactY, z: p.impactZ, size: r * (2.55 - 15 * (t - p.hit)),
               sprite: 'star', color: 'core', rot: p.spin, glow: 0.45 });
           }
           const trail = Math.min(0.029, (p.hit >= 0 ? t - p.hit : age) / 2) * (r / p.r);
-          pen.mark({ x: x - vx * trail, y: y - vy * trail, sprite: 'streak', rot: Math.atan2(vy, vx),
+          pen.mark({ x: x - vx * trail, y: y - vy * trail, z: z - vz * trail, sprite: 'streak', rot: Math.atan2(vy, vx),
             size: r * 0.47, aspect: 1 + Math.hypot(vx, vy) * trail / (r * 0.47), color: p.hit >= 0 ? 'accent' : 'primary' });
-          pen.mark({ x, y, size: r, sprite: 'disc', color: p.hit >= 0 ? 'accent' : 'primary' });
-          pen.mark({ x: x - r * 0.17, y: y + r * 0.18, size: r * 0.67, sprite: 'diamond', rot: p.spin + age * 5, color: 'core' });
+          pen.mark({ x, y, z, size: r, sprite: 'disc', color: p.hit >= 0 ? 'accent' : 'primary' });
+          pen.mark({ x: x - r * 0.17, y: y + r * 0.18, z, size: r * 0.67, sprite: 'diamond', rot: p.spin + age * 5, color: 'core' });
         });
       },
     });

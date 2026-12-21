@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['spawn'],
   timing: 'once', duration: 3.2, extent: 3.75, extentMax: 4.95,
-  elemental: true, kind: 'sweep', objects: ['scales'],
+  elemental: true, kind: 'fog', objects: ['scales'],
   params: {
     radius: { default: 2.65, min: 1.85, max: 3.15, about: 'Half span of the glimpse, in world units.' },
     girth: { default: 0.22, min: 0.15, max: 0.27, about: 'Thickness of the scaled flank relative to the span.' },
@@ -41,7 +41,9 @@ export default defineEffect({
     const body = (u: number) => span * open(u);
     const bank = keys([0, 0], [0.08, 0.8], [0.18, 1], [0.8, 1], [0.93, 0.47], [0.98, 0]);
 
-    // The far wisps sit behind the arc; the nearer cloud lips occlude its ends.
+    // The far wisps sit behind the arc; the nearer cloud lips occlude its ends. The far wisps keep their flat
+    // high-cloud artwork behind the action; the near banks are volumes in space, so the highCloud artwork stays
+    // their ordinary-shape fallback while three.js ray-marches real cloud thickness around the scaled back.
     for (const side of [-1, 1]) {
       const x = 0.42 * side;
       fx.shape(highCloud, {
@@ -73,10 +75,16 @@ export default defineEffect({
     }
     for (const side of [-1, 1]) {
       const x = 0.76 * side;
-      fx.shape(highCloud, {
-        name: 'clouds', size: [u => span * clouds * bank(u), u => span * clouds * 0.91 * bank(u)],
+      fx.volume({
+        name: 'clouds', material: 'water', fallback: highCloud,
+        size: [u => span * clouds * bank(u), u => span * clouds * 0.91 * bank(u)],
         pos: u => [body(u) * (x + 0.055 * Math.sin(5 * u + side) * motion), body(u) * back(x, u)],
-        color: 'accent', color2: 'secondary', color3: 'core', p: { side, curl: u => offset + side + 5 * motion * u },
+        color: 'accent', color2: 'secondary', color3: 'core', glow: 0.5,
+        thickness: u => 0.42 * (0.86 + 0.3 * bank(u)) + 0.07 * motion * u,
+        density: u => 1.22 + 0.6 * bank(u),
+        turbulence: u => 0.9 + 0.28 * Math.sin(4 * u + side),
+        flow: u => 0.36 + 0.5 * motion * u,
+        p: { side, curl: u => offset + side + 5 * motion * u },
       });
     }
     fx.sound('shield', { at: 0.32, volume: 0.23, pitch: 0.85 });

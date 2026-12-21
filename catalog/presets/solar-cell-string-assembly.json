@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:solar-cell-string-assembly/panel-glint-scan-bar","e":"tech.logic-analyser-bit-stripes","o":{"variant":"phosphorGreen","params":{"scrollSpeed":2,"laneCount":6,"edgeGlints":8}},"g":"c","j":"text:haiku","h":"bba7daf825b1","r":"Sweep cursor with edge glints, but scrolls lanes, not a scan bar."}
-]}

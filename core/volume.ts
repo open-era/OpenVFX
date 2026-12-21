@@ -2,14 +2,15 @@ import { at } from './curve.ts';
 import { MARK_FLOATS } from './glsl.ts';
 import type { MarksItem, ShapeItem, Standing, Styled } from './frame.ts';
 import type { Layer, Run } from './layers.ts';
-import type { Material } from './materials.ts';
+import { materialLook, type Material } from './materials.ts';
+import { partLook, wholeRecolour, type Style } from './style.ts';
 import type { Curve, Picture, ShapeDef, ShapeSpec, Vec3 } from './types.ts';
 
 /** Shipped density companions. A picture must opt in by naming its actual bake. */
 export const VOLUME_SHEETS = ['rolling-smoke', 'plume', 'fireball', 'flame', 'puff', 'steam', 'wisp', 'dust', 'dust-ring', 'ember'] as const;
 
 /** The fallback owns the clock and the projected half extents. No independent second set of transforms. */
-export interface VolumeSpec extends Omit<ShapeSpec, 'space' | 'sheet' | 'color'> {
+export interface VolumeSpec extends Omit<ShapeSpec, 'space' | 'facing' | 'sheet' | 'color'> {
   name: string;
   material: Material;
   color?: ShapeSpec['color'];
@@ -27,6 +28,8 @@ export interface VolumeSpec extends Omit<ShapeSpec, 'space' | 'sheet' | 'color'>
 export interface VolumeItem extends Styled, Standing {
   kind: 'volume';
   fallback: ShapeItem;
+  /** Optional three.js paint, separate from the portable shape's colours. */
+  smokePaint?: Float32Array;
   /** Automatic layers retain their sheet palette and sampled clock. Explicit volumes use the independent density ramp. */
   promoted?: Material;
   name?: string;
@@ -51,7 +54,7 @@ function upright(run: Run, v: Vec3, offset: boolean): Vec3 {
 
 /** Match the installed simulation, not the slot it was assigned to or the fallback's palette. */
 export function matterVolume(spec: ShapeSpec, fallback: ShapeDef, picture?: Picture): VolumeSpec | undefined {
-  if (spec.volumetric === false || spec.space === 'ground' || !picture?.matter) return;
+  if (spec.volumetric === false || spec.space === 'ground' || (spec.facing && spec.facing !== 'camera') || !picture?.matter) return;
   const sequence = VOLUME_SHEETS.find(name => name === picture.volumeSequence);
   if (!sequence || ['core', 'glow', 'burst', 'disc', 'ring', 'shockfront'].includes(fallback.name)) return;
   const material = spec.material ?? (sequence === 'fireball' || sequence === 'flame' || sequence === 'ember' ? 'fire'
@@ -61,11 +64,29 @@ export function matterVolume(spec: ShapeSpec, fallback: ShapeDef, picture?: Pict
     thickness: sequence === 'dust-ring' ? 1 : .75, density: 1 };
 }
 
+// A smoke shape limits theme chroma to suggest soot. For the lit box use the same lightness
+// bands without that limit. The play's own colours and gradients already take this path.
+function smokePalette(spec: VolumeSpec, run: Run & { st?: Style }, shape: ShapeItem): Float32Array | null {
+  const parts = run.st?.parts;
+  const part = parts && Object.hasOwn(parts, spec.name) ? parts[spec.name] : undefined;
+  if (run.look.recoloured || run.look.ramp || wholeRecolour(part?.colors)) return null;
+  const look = partLook(run.look, part);
+  const rgb = materialLook({ ...look, recoloured: true }, 'smoke').rgb;
+  const paint = shape.c.slice();
+  const roles = [spec.color ?? 'core', spec.color2 ?? 'primary', spec.color3 ?? 'secondary'] as const;
+  roles.forEach((role, i) => {
+    // A recoloured ramp derives its dark endpoint from secondary; keep authored soot instead.
+    if (role !== 'dark') paint.set(rgb[role], 4 * i);
+  });
+  return paint.some((v, i) => v !== shape.c[i]) ? paint : null;
+}
+
 export function volumeLayer(spec: VolumeSpec, flat: Layer, generic?: ShapeItem): Layer {
   let box: Float32Array | undefined;
-  return { particles: flat.particles, draw(run) {
+  let smokePaint: Float32Array | null | undefined;
+  return { particles: flat.particles, draw(run, sampled) {
     const f = run.frame, index = f.items.length;
-    flat.draw(run);
+    flat.draw(run, sampled);
     const drawn = f.items[index];
     const sheet = generic && drawn?.kind === 'marks' && drawn.tex?.matter ? drawn : undefined;
     if (generic && (!sheet || f.volumeSlots === undefined)) return;
@@ -99,7 +120,9 @@ export function volumeLayer(spec: VolumeSpec, flat: Layer, generic?: ShapeItem):
     if (!generic) shape.t[3] *= Math.min(1, density);
     const { groundN, groundY, normal } = run.view;
     const floor = groundN[0] !== normal[0] || groundN[1] !== normal[1] || groundN[2] !== normal[2];
-    if (floor && !generic) {
+    // Only a planar centre needs remapping. A spatial shape already used the particle axes.
+    const projectCentre = floor && !flat.spatialPos;
+    if (projectCentre && !generic) {
       const p = upright(run, shape.pos, true);
       shape.pos[0] = run.ox + p[0]; shape.pos[1] = run.oy + p[1]; shape.pos[2] = run.oz + p[2];
     }
@@ -113,7 +136,7 @@ export function volumeLayer(spec: VolumeSpec, flat: Layer, generic?: ShapeItem):
     box.set(floor ? upright(run, shape.u, false) : shape.u);
     box.set(floor ? upright(run, shape.v, false) : shape.v, 4);
     for (let i = 0; i < 3; i++) box[8 + i] = depth * (floor ? -groundY[i]! : normal[i]!);
-    if (floor && generic) {
+    if (projectCentre && generic) {
       const p = upright(run, shape.pos, true);
       box.set([run.ox + p[0], run.oy + p[1], run.oz + p[2]], 12);
     } else box.set(shape.pos, 12);
@@ -122,8 +145,17 @@ export function volumeLayer(spec: VolumeSpec, flat: Layer, generic?: ShapeItem):
       const other = f.items[replace] as VolumeItem;
       f.items[replace] = other.sheet ?? other.fallback;
     } else f.volumeSlots--;
-    f.items[index] = f.stamp<VolumeItem>({ kind: 'volume', fallback: shape, sheet, box, density,
+    const item = f.stamp<VolumeItem>({ kind: 'volume', fallback: shape, sheet, box, density,
       ...(generic ? { promoted: spec.material, name: spec.name } : {}),
       turbulence: at(spec.turbulence, u, 1), flow: at(spec.flow, u, 0.45) + run.look.lift, sequence: spec.sequence });
+    if (!generic && spec.material === 'smoke' && f.volumeQuality) {
+      // Restyling rebuilds this layer. Only the packed seed and half extents can vary between draws.
+      if (smokePaint === undefined) smokePaint = smokePalette(spec, run, shape);
+      if (smokePaint) {
+        for (let i = 3; i < 12; i += 4) smokePaint[i] = shape.c[i]!;
+        item.smokePaint = smokePaint;
+      }
+    }
+    f.items[index] = item;
   } };
 }

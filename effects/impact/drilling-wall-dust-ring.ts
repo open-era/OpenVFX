@@ -39,6 +39,18 @@ export default defineEffect({
       about: 'A quick narrow bite for a small pilot hole in hard stone.',
       colors: ['#97afbe', '#566476', '#deebee'], speed: 1.4, params: { radius: 0.49, width: 0.18, size: 0.09, count: 23, spin: 1.7, speed: 0.74 },
     },
+    brickBreakthrough: {
+      about: 'A heavy hammer blow bursts pale plaster off the wall and throws red brick chunks out of the hole.',
+      colors: ['#ece0c9', '#b3a48d', '#faf3e3'],
+      params: { radius: 0.8, width: 0.36, count: 64, size: 0.16, speed: 1.24, weight: 1.45, spin: 0.78 },
+      parts: {
+        chips: { colors: { core: '#cf4a24', accent: '#eda070', secondary: '#8a2e19' }, size: 2.05, density: 1.7 },
+        cut: { colors: { secondary: '#c94e27', primary: '#9c3a1e', core: '#f2b98d' }, size: 1.55 },
+        powderRing: { colors: { primary: '#efe5d2', secondary: '#b5482a', accent: '#fff6e8' } },
+        dust: { colors: { secondary: '#c58763', primary: '#f1e8d5', accent: '#fff8ea' }, opacity: 0.62, density: 0.8 },
+        sift: { opacity: 0.5, density: 0.65 },
+      },
+    },
   },
   build(fx) {
     const { radius, width, spin, count, size, speed, weight } = fx.p;

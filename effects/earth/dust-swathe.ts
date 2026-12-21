@@ -20,7 +20,7 @@ export default defineEffect({
   duration: 1.25,
   extent: 2.15,
   extentMax: 3.05,
-  kind: 'sweep',
+  kind: 'grains',
   objects: [],
   params: {
     radius: { default: 1.6, min: 1, max: 2.25, about: 'Half-span of the patch of loose dust.' },
@@ -35,6 +35,7 @@ export default defineEffect({
     broom: { about: 'A broad, shallow pass through ochre floor dust.', colors: ['#c59561', '#87523b', '#f7d79a'], params: { width: 0.26, bend: 0.33, bank: 0.13 } },
     finger: { about: 'A narrow, slow fingertip mark in a small patch of fine powder.', scale: 0.7, speed: 0.8, params: { width: 0.11, grain: 19, bank: 0.05 } },
     ash: { about: 'A quick high arc flicks coarse grey ash into two ridges.', colors: ['#a59d97', '#605b62', '#ede0c9'], speed: 1.35, params: { bend: 0.8, grain: 8, sweep: 0.4 } },
+    roadSpray: { about: 'A broad sheet of white road spray sweeps across the view and washes the ground clean.', colors: ['#ffffff', '#d4e9f4', '#f7fdff'], scale: 1.2, speed: 1.15, params: { radius: 2.1, width: 0.26, bend: 0.29, sweep: 0.4, bank: 0.14, grain: 16 } },
   },
   build(fx) {
     const { radius, depth, bend, width, sweep, bank, grain } = fx.p;

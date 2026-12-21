@@ -16,7 +16,7 @@ export default defineEffect({
   extent: 2.55,
   extentMax: 3.35,
   elemental: true,
-  kind: 'figure',
+  kind: 'motes',
   objects: ['moth'],
   params: {
     radius: { default: 2.42, min: 1.95, max: 3.05, about: 'Reach of the honeycomb behind the wings.' },
@@ -32,6 +32,7 @@ export default defineEffect({
     moonlight: { about: 'A slow pale moth with long tails for a moonlit shrine.', colors: ['#91ffdf', '#32469f', '#e0fcff'], speed: 0.77, params: { tails: 0.56, flutter: 1.15, span: 1.94, count: 48 } },
     ember: { about: 'A quick ember moth sheds a dense shower for a fire spell.', colors: ['#ff9f2a', '#c32d54', '#ffe884'], speed: 1.23, params: { count: 156, drift: 1.8, spacing: 0.34, flutter: 3.3 } },
     familiar: { about: 'A small violet familiar leaves a fine mesh for a targeting mark.', colors: ['#ce86ff', '#6242af', '#6afffa'], scale: 0.78, params: { span: 1.24, spacing: 0.215, radius: 2.86, grain: 0.047 } },
+    pale: { about: 'A pale ivory moth slowly spreads broad soft wings over a faint comb for a quiet spell.', colors: ['#f4e6cc', '#8f7d66', '#fffaf0'], speed: 0.56, glow: 0.7, params: { span: 2.02, flutter: 1, tails: 0.5, count: 66, drift: 0.9, grain: 0.058, radius: 2.25, spacing: 0.3 } },
   },
   build(fx) {
     const { radius, spacing, span, flutter, tails, count, drift, grain } = fx.p as Record<

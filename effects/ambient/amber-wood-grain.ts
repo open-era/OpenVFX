@@ -48,6 +48,15 @@ export default defineEffect({
       speed: 1.35,
       params: { length: 2.05, depth: 1.48, grain: 11, knot: 0.49, spread: 0.92, peak: 0.38, heat: 0.84 },
     },
+    rimPulse: {
+      about: 'A narrow warm pulse runs along a boat gunwale as its rim catches a quick amber swell.',
+      colors: ['#ff9a38', '#7a3210', '#ffc25e'],
+      stretch: [1.15, 0.4],
+      speed: 1.15,
+      glow: 2.2,
+      parts: { surface: { off: true }, threads: { brightness: 1.1, glow: 1.4 } },
+      params: { length: 2.44, depth: 0.86, grain: 5, knot: 0.18, spread: 1, peak: 0.2, heat: 1 },
+    },
   },
   build(fx) {
     const { length, depth, grain, knot, spread, peak, heat } = fx.p;

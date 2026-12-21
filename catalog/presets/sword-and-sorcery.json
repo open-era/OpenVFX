@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sword-and-sorcery/monochrome-shift","e":"slash.sword-and-sorcery","o":{"variant":"noir","params":{"blocks":3,"wipeTime":0.3,"density":6,"depth":0.6},"colors":["#b3261e","#1f4fa3"]},"g":"c","j":"audit:strong","h":"1710ada54caf","r":"Colour blocks fill in, but an inked keyline and halftone dominate; noir uses coarse dots."},
-{"k":"idea:sword-and-sorcery/monochrome-shift","e":"slash.sword-and-sorcery","o":{"variant":"noir","params":{"blocks":3,"wipeTime":0.3,"density":6,"depth":0.6},"colors":["#b3261e","#1f4fa3"]},"g":"y","j":"text:haiku","h":"1710ada54caf","r":"Colour blocks flood in behind a keyline, one band after another."}
-]}

@@ -47,6 +47,31 @@ export default defineEffect({
         pop: { off: true }, sparks: { off: true }, glints: { off: true },
       },
     },
+    fizzyCork: {
+      about: 'A tan cork springs free through a wide, cheerful spray of pale blue fizz bubbles.',
+      colors: ['#8fe9ff', '#2b86ad', '#f2fdff'],
+      params: { fillLevel: -0.08, count: 30, spread: 4.25, height: 1.74, turn: 2.7, pressure: 0.13 },
+      parts: {
+        sparks: { off: true },
+        glints: { sprite: 'ring', size: 1.42, density: 2.4, glow: 0.45, colors: ['#e8fcff', '#5ccbe9', '#ffffff'] },
+        pop: { size: 0.38, colors: ['#9be6fa', '#3e9dc2', '#ffffff'] },
+        stopper: { colors: ['#d9a46b', '#8a5730', '#ffe8bf'] },
+        pulse: { size: 1.08, colors: ['#c8f4ff', '#5ec4e0', '#ffffff'] },
+      },
+    },
+    moteJar: {
+      about: 'A wide blue-glass jar lifts its lid and lets a slow cloud of glowing golden specks drift out.',
+      colors: { primary: '#5fc8e8', secondary: '#1f5f8c', accent: '#ffd166', core: '#fff7cc' },
+      speed: 0.68, glow: 1.6, gravity: -0.85, stretch: [0.82, 1.25],
+      params: { bottleSize: 1.32, fillLevel: -0.1, pressure: 0.2, height: 1, turn: 0.7, count: 34, spread: 3.6, speed: 5.2 },
+      parts: {
+        sparks: { off: true },
+        glints: { sprite: 'glow', size: 1.15, density: 2.45, glow: 0.6, colors: ['#fffbe0', '#ffc93d', '#fff6c2'] },
+        pop: { size: 0.34, colors: ['#fff0b3', '#ffc857', '#fffde8'] },
+        pulse: { size: 1.05, colors: ['#e9fbff', '#ffd166', '#fffde8'] },
+        stopper: { size: 0.88, colors: ['#d8ecf5', '#7fa8bd', '#ffe9a8'] },
+      },
+    },
   },
   build(fx) {
     const { bottleSize, fillLevel, pressure, height, turn, count, spread, speed } = fx.p as Record<

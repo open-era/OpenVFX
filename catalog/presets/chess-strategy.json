@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:chess-strategy/othello-disc-flip-ripple","e":"ambient.mosaics","o":{"variant":"bare","params":{"tileSize":0.8,"sweepTime":0.7,"stagger":3,"bandWidth":1.2},"colors":["#1d1d1f","#f4f1ea"]},"g":"c","j":"audit:strong","h":"d7a90280b1c6","r":"Tiles flip under a sweeping wave, but square and linear, not a radial ripple; bare removes"},
-{"k":"idea:chess-strategy/othello-disc-flip-ripple","e":"ambient.mosaics","o":{"variant":"bare","params":{"tileSize":0.8,"sweepTime":0.7,"stagger":3,"bandWidth":1.2},"colors":["#1d1d1f","#f4f1ea"]},"g":"y","j":"text:haiku","h":"d7a90280b1c6","r":"Wave flips each tile as it reaches it, as the disc flips its neighbours."}
-]}

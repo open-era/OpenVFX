@@ -6,12 +6,10 @@ For a colour sprite sheet give a `Picture` a `grid: { columns: 8, rows: 8 }`. Ce
 
 The checkout includes ready-to-use **matter sheets** in `sheets/`. Unlike [recordings of a whole effect](SPRITE-SHEETS.md), these are data textures for individual particles. They keep the game's palette, lighting and live particle motion. Nothing is requested or installed by default.
 
-`cinematic` is opt-in and does not join `THEMES`. Its `sheets` field maps `puff` to `puff` and `flare` to `flame`. From a checkout with a current registry, preview the pair, install just those two in a game, or independently re-bake and compare the entire set without overwriting it:
+`cinematic` is opt-in and does not join `THEMES`. Its `sheets` field maps `puff` to `puff` and `flare` to `flame`. Install the pair with the fetch tool:
 
 ```sh
-node tools/render.mjs explosion.blast --theme cinematic --hdr 1 --sheets sheets
 node tools/vfx.mjs add explosion.blast --theme cinematic --sheet puff --sheet flame --to ../game
-node tools/simbake.mjs --verify
 ```
 
 Serve the installed `vfx/sheets/` folder unchanged. Load once, not per frame:
@@ -35,8 +33,7 @@ A shape or sprite can request a picture with `sheet: 'fireball'` (or another `Sh
 sheet, the shape still draws its shader and the sprite still uses its normal mark or picture. A part's own
 `sprite` takes precedence. A plain image for `puff` replaces puff particles, not smoke shapes.
 
-`node tools/render.mjs fire.crust-blister-burst --theme cinematic --hdr 1 --sheets sheets` loads the extra
-slots that the effect declares, plus the theme defaults. For a game, install the matching files, for example
+Install the matching files for the effect and the theme, for example
 `node tools/vfx.mjs add fire.crust-blister-burst --theme cinematic --sheet puff --sheet flame --sheet rolling-smoke --sheet fireball`.
 Use the same loader as above, adding just those slots before loading. A theme's explicit mappings win:
 
@@ -60,11 +57,7 @@ PNG and JSON. No effect fetches an asset at draw time.
 
 ```sh
 node tools/vfx.mjs add fire.crust-blister-burst --theme cinematic --sheet fireball --sixway --to ../game
-node tools/sixway.mjs
 ```
-
-The second command draws the same smoke mark under five lighting setups on WebGL2 and three.js and writes
-`.preview/S/sixway.look.jpg`. Use `--software` to run without a hardware GPU.
 
 ```ts
 // loadThemeSheets is exported by both hosts/canvas.ts and hosts/three.ts.
@@ -96,16 +89,7 @@ base clock, including loop overlaps. The shader weights signed lobes by squared 
 point falloff and preserves hot emission. A hand-made `Picture` can give `sixWay: { image: panel }` alongside
 `matter: true`. Use the same seed, grid and frame count for both textures.
 
-For portable playback the light response is recorded in each affected layer, not evaluated by the portable
-player. A JSON style supplies file paths for both pictures and the grid from the metadata, for example:
-
-```sh
-node tools/bake.mjs fire.crust-blister-burst --portable --style '{"shapes":{"fireball":{"file":"sheets/fireball.png","sixWay":"sheets/fireball.six.png","matter":true,"grid":{"columns":5,"rows":5},"frames":20}}}'
-```
-
-For a custom take use `node tools/simbake.mjs fireball --sixway` and add `--sixway` to the local
-`add --sheet` command below. Both batch modes always include the panels: `--ship` writes them and
-`--verify` compares every byte of all three files.
+For portable playback the light response is recorded in each affected layer, not evaluated by the portable player.
 
 ## Shipped matter sheets
 
@@ -130,15 +114,12 @@ The 14 pairs total 3,166,406 bytes. The companions add 2,279,018 bytes (5,445,42
 
 The published registry lists the optional pairs, companions and their hashes in `index.json` under `sheets`; both languages use `files/sheets/` at the registry root. They are not in the prebuilt scripts. To request just one mapping, install that name and pass e.g. `{ ...cinematic, sheets: { puff: 'rolling-smoke' } }` to `loadThemeSheets`. To keep a blast hot when its fire and smoke both use `puff`, install `fireball` and use the part override below: a cool puff sheet on every particle darkens the blast.
 
-## Bake and install
+## Install a custom sheet
 
-`node tools/simbake.mjs --ship --preview` replaces the shipped pairs and companions and writes a dark/light contact strip for each to `.preview/sheets/`. Use `--verify --preview` instead for pictures without replacing the originals. Both commands run one headless software bake at a time. For byte comparisons use the same Node, Chromium and SwiftShader versions; changing the floating-point renderer or PNG compressor can change bytes.
-
-For a custom bake, choose any name in the table. The default `.work/simbake/` is ignored by Git.
+For your own `fireball.json` and matching PNG, use the metadata path:
 
 ```sh
-node tools/simbake.mjs fireball
-node tools/vfx.mjs add explosion.blast --sheet .work/simbake/fireball.json --to ../game
+node tools/vfx.mjs add explosion.blast --sheet assets/fireball.json --to ../game
 node tools/vfx.mjs verify --to ../game
 ```
 

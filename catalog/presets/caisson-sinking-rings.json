@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:caisson-sinking-rings/caisson-plumb-line-check","e":"vehicle.tyre-stack-storage","o":{"variant":"tippingHazard","params":{"stackHeight":2.2,"tyreCount":5,"leanAmount":0.3,"lampGlow":0.8},"colors":["#e0a020"]},"g":"c","j":"text:haiku","h":"ae248e3773d1","r":"tyre stack with a plumb line showing lean; no amber tolerance warning."}
-]}

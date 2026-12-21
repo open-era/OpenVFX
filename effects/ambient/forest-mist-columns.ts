@@ -17,7 +17,7 @@ export default defineEffect({
   extent: 3.3,
   extentMax: 4.6,
   center: [0, 1.85],
-  kind: 'vapour',
+  kind: 'fog',
   objects: [],
   params: {
     count: { default: 4, min: 2, max: 6, about: 'Number of separate mist columns along the forest floor.' },
@@ -41,6 +41,17 @@ export default defineEffect({
     sunbreak: {
       about: 'A warm breeze draws scattered golden wisps out of a shallow bank after rain.',
       colors: ['#ffe6ad', '#b09871', '#fff9df'], params: { count: 6, depth: .4, width: .61, speed: 3, spread: 2.5 },
+    },
+    snowMoonVeil: {
+      about: 'A wide low bank of icy silver mist drifts slowly across snow and veils the moonlight.',
+      colors: ['#bcd7ff', '#5e77a8', '#f4fbff'],
+      params: { count: 6, spread: 2.75, height: 3.5, width: 1.15, curl: .35, depth: .98, speed: 1 },
+    },
+    moonlitStageFog: {
+      about: 'A broad bank of rising stage fog glows from behind in pale moonlight, with luminous silver-blue columns and a bright low haze.',
+      colors: ['#a9c8ff', '#4f68a8', '#eaf4ff'],
+      glow: 2.6, intensity: 1.3, saturation: 1.05, brightness: 1.05,
+      params: { count: 6, spread: 2.62, height: 3.5, width: 1.1, curl: .55, depth: .96, speed: 1 },
     },
   },
   build(fx) {

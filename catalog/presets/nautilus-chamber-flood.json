@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:nautilus-chamber-flood/nautilus-hue-fill-drift","e":"light.mood-ring-hue-shift","o":{"params":{"sweepSpeed":0.8,"bandWidth":0.25,"ringRadius":1.5,"sheenStrength":0.6},"colors":["#f4f1ea","#9c6b8f"]},"g":"c","j":"text:haiku","h":"89bcfad84698","r":"a hue band sweeps across the shell, but it settles back rather than following the water"}
-]}

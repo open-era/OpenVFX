@@ -15,6 +15,13 @@ export interface QualityOptions {
   particles3d?: boolean;
   paths?: boolean | string;
 }
+export interface WorldOptions {
+  groundContact?: boolean;
+  groundPlane?: import('../../core/ground.ts').GroundPlane;
+  decals?: boolean;
+  contactShadows?: boolean;
+  heatHaze?: boolean;
+}
 const levels = [
   // steps, resolution divisor, boxes, directional lights, field fraction
   [14, 4, 0, 0, .25], [14, 4, 0, 0, .5], [14, 4, 0, 0, .75], [14, 4, 0, 0, 1],
@@ -55,7 +62,7 @@ function meter(target: number) {
 let page: ReturnType<typeof meter> | undefined;
 
 /** Measure whole-game render intervals, not the simulation dt (which may be fixed). */
-export function hostQuality(options: Pick<VfxOptions, 'profile' | 'budget' | 'lights'> & QualityOptions,
+export function hostQuality(options: Pick<VfxOptions, 'profile' | 'budget' | 'lights'> & QualityOptions & WorldOptions,
   clock = () => performance.now()) {
   const pin = options.governor;
   const shared = options.sharedGovernor !== false && typeof requestAnimationFrame === 'function' && pin !== false && typeof pin !== 'number';
@@ -69,7 +76,13 @@ export function hostQuality(options: Pick<VfxOptions, 'profile' | 'budget' | 'li
   const adaptive = () => pin === true || pin === 'auto' || (pin === undefined && preset === 'auto');
   const current = (): QualityLevel => typeof pin === 'number' && levels[pin] ? pin : adaptive()
     ? Math.min(limit(), first ? 3 : control.level) as QualityLevel : limit();
+  const world = () => preset !== 'lite' && current() >= 4;
   return {
+    get world() { return world(); },
+    get groundContact() { return world() && options.groundContact !== false && options.particles3d !== false; },
+    get decals() { return world() && options.decals !== false; },
+    get contactShadows() { return world() && (options.contactShadows ?? current() >= 5); },
+    get heatHaze() { return world() && current() >= 8 && options.heatHaze !== false; },
     get preset() { return preset; },
     set preset(value: Quality) { preset = value; first = cold = true; },
     get level() { return current(); },

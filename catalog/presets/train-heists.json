@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:train-heists/freight-lantern-swing-shadows","e":"light.training-weapon-rack-glints","o":{"variant":"amberDusk","params":{"lampSweepSpeed":1.5,"swingArc":0.6,"shadowLength":1.1,"slotCount":4},"colors":["#f5b041","#8b5a2b"]},"g":"y","j":"text:haiku","h":"1beca3d81c37","r":"swinging lamp throws sweeping shadows and glints across the rack, like the freight lantern"},
-{"k":"idea:train-heists/snowbound-siding-drift-glow","e":"weather.snow","o":{"variant":"heavy","params":{"density":1.2,"wind":0.6,"flakeSize":1,"sway":1},"colors":["#f2b45a"]},"g":"y","j":"text:haiku","h":"21e3066e005b","r":"Snow drifts sideways across the scene and catches the warm light."}
-]}

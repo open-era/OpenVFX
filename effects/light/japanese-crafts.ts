@@ -243,6 +243,12 @@ export default defineEffect({
       about: 'A quiet seam: lacquer and gold only, with no powder, glints or light running along it.',
       params: { goldDensity: 0, shimmer: 0 }, parts: { sparkles: { off: true }, light: { off: true } },
     },
+    sunlitPaint: {
+      about: 'Fine cracks across sun-warmed paint flash with sunlight as the light shifts across them.',
+      colors: ['#b98a4a', '#5e3b1a', '#e8b060', '#fff7d6'],
+      params: { length: 1.15, jagged: 0.9, seamWidth: 0.5, lacquer: 1, branches: 3, goldDensity: 10, powderSize: 0.9, shimmer: 3 },
+      parts: { bowl: { off: true }, gold: { off: true }, powder: { off: true } },
+    },
   },
   source: 'japanese-crafts/lacquer-seam',
   build(fx) {

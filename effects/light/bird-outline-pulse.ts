@@ -413,6 +413,33 @@ export default defineEffect({
       },
       params: { thickness: 0.92, wingSpan: 1.24, wingArch: -0.20, pulseCount: 3, pulseReach: 1.60, glow: 1.28, moteCount: 28, sparkCount: 0 },
     },
+    silverMoonOwl: {
+      about: 'Cool silver moonlight traces the broad arched wings of a gliding owl with one slow luminous wing-edge sweep and drifting silver dust.',
+      colors: ['#bccbe2', '#465674', '#eef5ff'],
+      speed: 0.8,
+      parts: {
+        birdSilhouette: { off: true },
+        pulseWave: { off: true },
+        pulseCore: { off: true },
+        wingSweeps: { size: 1.08, glow: 0.95 },
+      },
+      params: { thickness: 0.88, wingSpan: 1.28, wingArch: 0.45, pulseCount: 1, pulseReach: 0.55, glow: 1.18, moteCount: 6, sparkCount: 16 },
+    },
+    whiteDive: {
+      about: 'Pure white diving bird outline with a bright solid body, narrow swept wings and heavy streams of rising white steam motes and falling wingtip sparks.',
+      colors: ['#ffffff', '#e6eff9', '#d9e9fb'],
+      speed: 1.1,
+      gravity: 1.2,
+      stretch: [0.9, 1.1],
+      parts: {
+        birdSilhouette: { brightness: 1.85, glow: 0.65, size: 1.05 },
+        birdOutline: { glow: 1.1 },
+        pulseWave: { off: true },
+        lightMotes: { size: 1.2, density: 1.1 },
+        wingSparks: { size: 1.35, density: 1.1 },
+      },
+      params: { wingSpan: 0.8, wingArch: -0.25, thickness: 1.12, pulseCount: 2, pulseReach: 0.8, glow: 1.3, moteCount: 30, sparkCount: 24 },
+    },
   },
   build(fx) {
     make(fx, false);

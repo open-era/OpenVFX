@@ -100,7 +100,7 @@ export default defineEffect({
     zh: ['金光沿茎上升', '植物茎秆泛金光', '叶脉闪光', '作物生长', '幼苗发光'],
   },
   events: ['spell.cast', 'spawn'], timing: 'once', duration, center: [0, 1.55], extent: 1.92, extentMax: 2.55,
-  kind: 'sweep', objects: ['stem', 'leaves'],
+  kind: 'sweep', objects: ['leaves', 'stem'],
   params: {
     height: { default: 3, min: 2.3, max: 3.65, about: 'Height of the shoot above its root.' },
     bend: { default: 0.16, min: 0, max: 0.34, about: 'Sideways curve of the stalk, with 0 for a straight stem.' },
@@ -117,6 +117,9 @@ export default defineEffect({
       colors: ['#85ceff', '#434891', '#f1fbff'], params: { bend: 0.33, height: 3.42, span: 0.56, rise: 1.12 } },
     harvest: { about: 'A thick amber stalk scatters glints when a crop is ready to pick.',
       colors: ['#ffbc39', '#ac4a14', '#fff2ab'], params: { girth: 0.23, glints: 15, foliage: 1.2, bend: 0.06 } },
+    mushroomStalk: { about: 'A pale glow climbs a thick bare stalk for a mushroom.',
+      colors: ['#b6ffdc', '#446b5e', '#f4fff0'], glow: 1.3, params: { height: 2.35, bend: 0, girth: 0.24, span: 0.62, rise: 1.12, glints: 3 },
+      parts: { leaves: { off: true }, veins: { off: true } } },
   },
   build: paint(false), reduced: paint(true),
 });

@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:abacus-counters/auditor-arrival-bead-freeze","e":"signature.time-seam","o":{"variant":"chrono","params":{"hang":0.8,"frozen":22,"motes":18,"rewind":0.3},"colors":["#8fd3ff","#dff6ff"]},"g":"c","j":"text:haiku","h":"91751ebd3592","r":"freezes motes mid-air then runs them back, but draws a sword seam"}
-]}

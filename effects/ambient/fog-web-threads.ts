@@ -82,6 +82,14 @@ export default defineEffect({
     drift: { default: 1, min: 0.3, max: 1.4, about: 'How far the fog banks slide apart.' },
   },
   variants: {
+    swallowedNest: {
+      about: 'Two banks of cool mist roll inward until they hide a dense nest of pale silk.',
+      reverse: true,
+      colors: ['#97b6bf', '#566e80', '#8fabbc', '#edf4f6'],
+      parts: { web: { speed: 0.88 } },
+      params: { reach: 1.45, spokes: 12, rings: 6, thickness: 1.45, sag: 1.5,
+        clearTime: 3, fogSpread: 1.2, wisps: 24, drift: 0.93 },
+    },
     thinFog: {
       about: 'Only a pale fog bank that slowly thins out, with no web showing.',
       colors: ['#c9d3da', '#8e9ba6', '#e6ecef', '#ffffff'],

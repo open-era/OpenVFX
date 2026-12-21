@@ -46,7 +46,7 @@ export default defineEffect({
   events: ['teleport.out'],
   timing: 'loop', duration: 4, release: 0.64,
   extent: 2.38, extentMax: 3.34, elemental: true,
-  kind: 'rings', objects: [],
+  kind: 'glow', objects: [],
   params: {
     radius: { default: 1, min: 0.65, max: 1.4, about: 'Resting radius of the halo and its surrounding cloud in units.' },
     beats: { default: 3, min: 1, max: 5, about: 'Number of pulses in each four-second cycle, rounded to a whole beat.' },
@@ -71,6 +71,18 @@ export default defineEffect({
       about: 'A broad golden corona takes a single slow breath without the travelling crests.',
       colors: ['#ffcf52', '#b66029', '#fff3ae'], parts: { crests: { off: true } },
       params: { bloom: 0.34, beats: 1, depth: 0.14, grain: 1.8, drift: 0.22 },
+    },
+    lunarBands: {
+      about: 'Two concentric bands of silver and ice-blue light pulse around the moon.',
+      colors: ['#e1f2ff', '#79b7ff', '#aedaff'], glow: 1,
+      parts: { haze: { off: true }, crests: { off: true }, halo: { size: 0.84 }, aureole: { size: 1.15 } },
+      params: { radius: 1.14, beats: 2, depth: 0.26, width: 0.082, bloom: 0.115 },
+    },
+    dimBluePulse: {
+      about: 'A faint blue glow breathes gently with no smoke or bright ring, for a dim pulse on a magic hat.',
+      colors: ['#3d63ff', '#131f4d', '#a8c0ff'], glow: 0.6, intensity: 0.6,
+      parts: { crests: { off: true }, haze: { off: true }, halo: { off: true } },
+      params: { beats: 2, depth: 0.22, width: 0.06, bloom: 0.24, curl: 0.02, grain: 2, density: 0.62, drift: 0.3 },
     },
   },
   build(fx) { breathe(fx, false); },

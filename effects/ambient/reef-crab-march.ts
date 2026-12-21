@@ -78,7 +78,7 @@ export default defineEffect({
   events: ['ambient.fireflies'],
   timing: 'loop', duration: 3, release: 0.6,
   extent: 3.3, extentMax: 4.4,
-  kind: 'figure', objects: ['reef', 'coral', 'crabs'],
+  kind: 'flock', objects: ['reef', 'coral', 'crabs'],
   params: {
     count: { default: 4, min: 3, max: 6, about: 'Number of places in the marching line, including crabs entering at the ends.' },
     span: { default: 3, min: 2, max: 4, about: 'Half the length of the ledge in world units.' },
@@ -93,6 +93,7 @@ export default defineEffect({
     tidePool: { about: 'Three broad orange crabs pick their way over a low tide pool.', colors: ['#ff7830', '#933954', '#ffc946'], params: { count: 3, bend: 0.055, claw: 1.3 } },
     deepSea: { about: 'Small icy lanterns hurry across a steep blue ridge.', colors: ['#38f9db', '#3545af', '#76ecff'], params: { count: 6, bend: 0.16, steps: 3, shine: 1.5 } },
     nursery: { about: 'Tiny pink crabs stroll slowly past long branches of violet coral.', speed: 0.7, colors: ['#ff76ae', '#7742bd', '#fff2a1'], params: { shell: 0.72, coral: 0.14, steps: 1 } },
+    rollingTide: { about: 'A dense crowd of six big crabs rolls forward in a fast, glowing tide across a steep reef.', speed: 2.4, scale: 1.15, intensity: 1.1, glow: 1, colors: ['#ff5f2e', '#0a86a8', '#ffc46b'], params: { count: 6, span: 3, shell: 1, claw: 1.2, steps: 2, coral: 0.08, bend: 0.14 } },
   },
   build,
   reduced(fx) { build(fx, true); },

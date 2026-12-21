@@ -5,7 +5,7 @@ export default defineEffect({
   id: 'text.breath-distance',
   title: 'Distance digits in breath',
   category: 'text',
-  kind: 'vapour',
+  kind: 'hud',
   objects: [],
   use: 'Place at a runner’s mouth facing right at a checkpoint and pass the distance as text; bare numbers read as metres.',
   find: {
@@ -34,7 +34,7 @@ export default defineEffect({
     lastMile: { about: 'A short amber breath carries a large finish distance without loose droplets.', colors: ['#ffb554', '#a3375c', '#ffe98f'], params: { reach: 1.68, digitSize: 0.77, reveal: 0.43 }, parts: { beads: { off: true } } },
   },
   build(fx) {
-    const { reach, radius, curl, digitSize, count, reveal, drift } = fx.p;
+    const { reach, radius, curl, digitSize, count, reveal, drift } = fx.p as Record<'reach' | 'radius' | 'curl' | 'digitSize' | 'count' | 'reveal' | 'drift', number>;
     const k = Math.sqrt(fx.intensity);
     const r = radius * (0.75 + 0.25 * k);
     const flat = fx.look.solid > 0;
@@ -48,13 +48,14 @@ export default defineEffect({
     ];
     const grow = keys([0, 0.06], [0.12, 0.58], [0.3, 0.96], [0.6, 1.04], [0.85, 1.1], [1, 0.8]);
     const life = 1.68;
+    const phase = fx.rand.range(-0.65, 0.65);
 
     for (const side of [-1, 1]) {
       fx.ribbon({
         name: 'exhale', dur: 0.87, segments: 28,
         path: (s, u) => {
           const [x, y] = centre(u * 0.87 / life);
-          const bend = Math.sin(s * 6.2 - u * 4.5 + side) * 0.088 * curl;
+          const bend = Math.sin(s * 6.2 - u * 4.5 + side + phase) * 0.088 * curl;
           return [s * x, s * (y + bend + side * r * (0.08 + 0.21 * s))];
         },
         width: u => r * 0.32 * Math.sin(Math.PI * u),
@@ -64,14 +65,17 @@ export default defineEffect({
       });
     }
     fx.sprites({
-      name: 'wisps', sprite: 'puff', count: 12 * fx.intensity, emit: 0.42, life: [0.58, 0.97],
+      name: 'wisps', sprite: 'puff', count: 18 * fx.intensity, emit: 0.42, life: [0.76, 1.2],
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.065 * r }, tilt: phase * 0.14, dragZ: 2.35, flowZ: 0.32 * curl },
       dir: 0.04, spread: 0.61, speed: [1.7 * reach, 2.8 * reach], drag: 2.35, gravity: -1.5 * drift,
-      size: [0.18 * r, 0.41 * r], sizeOver: keys([0, 0.1], [0.44, 0.94], [0.76, 1.1], [1, 0]),
-      alpha: flat ? 0.85 : 0.34, alphaOver: keys([0, 0], [0.22, 1], [0.62, 0.86], [1, 0]),
-      color: ['primary', 'secondary', 'accent'], spin: [-2, 2], glow: 0.08,
+      size: [0.22 * r, 0.5 * r], sizeOver: keys([0, 0.1], [0.44, 0.94], [0.76, 1.1], [1, 0]),
+      alpha: flat ? 0.85 : 0.5, alphaOver: keys([0, 0], [0.22, 1], [0.62, 0.86], [1, 0]),
+      color: ['primary', 'secondary', 'accent'], spin: [-2, 2], glow: 0.18,
     });
-    fx.shape(breathBank, {
-      name: 'cloud', dur: life, pos: centre,
+    fx.volume({
+      name: 'cloud', material: 'smoke', fallback: breathBank, dur: life, pos: centre,
+      thickness: u => 0.38 + 0.24 * ease.outCubic(u), density: 1.12,
+      turbulence: curl, flow: 0.24 + 0.44 * drift,
       size: [u => 1.97 * r * grow(u), u => 1.13 * r * grow(u)],
       alpha: keys([0, 0], [0.13, 1], [0.66, 1], [0.9, 0.54], [1, 0]),
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.05, p: { curl },
@@ -79,6 +83,7 @@ export default defineEffect({
     fx.sprites({
       name: 'beads', sprite: 'mote', at: 0.34, count: count * fx.intensity, emit: 0.54, life: [0.42, 0.82],
       from: { shape: 'ring', r: 0.52 * r, at: [reach, drift * 0.4] },
+      flight: { from3d: { shape: 'sphere', at: [reach, drift * 0.4, 0], r: 0.68 * r }, dragZ: 1.1, flowZ: 0.15 * curl },
       speed: [0.36, 1.24], gravity: -1.1 * drift, drag: 1.1, size: [0.044 * r, 0.09 * r],
       sizeOver: keys([0, 0], [0.19, 1], [0.7, 0.72], [1, 0]),
       color: ['core', 'accent', 'primary'], glow: 0.65,

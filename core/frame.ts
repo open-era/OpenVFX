@@ -36,6 +36,8 @@ export interface RibbonItem extends Styled { kind: 'ribbon'; first: number; coun
 export interface ShapeItem extends Standing, Styled {
   kind: 'shape';
   def: ShapeDef;
+  /** Host-generated heat may borrow a display copy without enabling authored scene-image layers. */
+  heat?: boolean;
   /** Covers the whole screen. `pos` is then the effect's origin in host space, and u and v are not used. */
   screen: boolean;
   /** Screen shapes centred on the effect: its host position, for the renderer to project. */
@@ -67,7 +69,7 @@ export interface TextItem extends Standing, Styled {
   rgba: [number, number, number, number];
 }
 /** A draw-sized packet, independent of particle count. See field.ts for the uniform layout. */
-export interface FieldItem extends Standing, Styled { kind: 'field'; count: number; data: Float32Array; path?: import('./field-paths.ts').FieldPath }
+export interface FieldItem extends Standing, Styled { kind: 'field'; count: number; contact?: readonly number[]; data: Float32Array; path?: import('./field-paths.ts').FieldPath }
 export type { MeshItem } from './mesh.ts';
 export type { VolumeItem } from './volume.ts';
 export type DrawItem = import('./volume.ts').VolumeItem | import('./mesh.ts').MeshItem | MarksItem | RibbonItem | ShapeItem | TextItem | FieldItem;
@@ -133,11 +135,16 @@ export class Place {
 export class Frame {
   /** Optional scene light from the game's profile, '#rrggbb', for renderers that model ambient lighting. */
   declare ambient?: string;
+  /** Transient policy during construction only. Removed before the frame leaves the player. */
+  declare reach?: import('./reach.ts').Reach;
   /** Remaining ray-march slots, only present when requested by a volume renderer. */
   declare volumeSlots?: number;
   declare volumeStart?: number;
   declare volumeQuality?: readonly [number, number];
   declare flatParticles?: boolean;
+  declare flatSolids?: boolean;
+  /** Three.js can place authored paths and shapes in space even while particle assets are warming up. */
+  declare spatialRibbons?: boolean;
   declare skipPaths?: boolean;
   declare lazyPaths?: boolean;
   declare deferSpatial?: boolean;
@@ -153,6 +160,7 @@ export class Frame {
   /** Scene light references are not effect emissions; do not feed them back into the host's light pool. */
   declare sheetLights?: readonly LightItem[];
   declare sheetLightLimit?: number;
+  declare contact?: import('./ground.ts').GroundContact;
   /** Art pixel size, edge softness, outline width, and the ink colour, for the shaders' style uniforms. */
   style: [number, number, number, number] = [0, 1, 0, 0];
   ink: [number, number, number] = [0, 0, 0];
@@ -169,8 +177,10 @@ export class Frame {
   ground: [number, number, number] = [0, 0, 1];
 
   begin(): void {
+    if (this.reach) delete this.reach;
     if (this.volumeSlots !== undefined) delete this.volumeSlots;
     if (this.volumeQuality) delete this.volumeQuality;
+    if (this.contact) delete this.contact;
     if (this.deferSpatial) delete this.deferSpatial;
     if (this.needsSpatial) delete this.needsSpatial;
     if (this.lazyPaths) delete this.lazyPaths;

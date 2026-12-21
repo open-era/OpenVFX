@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:wild-geese-flight/ribbon-loop-of-the-skein","e":"smoke.airshow-smoke-formation-loops","o":{"variant":"wideLoop","params":{"loopRadius":1.2,"loopHeight":0.9,"streamWidth":0.18,"puffRate":6,"wingtipGap":0.5},"colors":["#f5f7fa","#c9d8ea"]},"g":"c","j":"audit:strong","h":"d0ae6375f73c","r":"Draws four planes in diamond with streams, not a closed rotating ring; aircraft left on."},
-{"k":"idea:wild-geese-flight/ribbon-loop-of-the-skein","e":"smoke.airshow-smoke-formation-loops","o":{"variant":"wideLoop","params":{"loopRadius":1.2,"loopHeight":0.9,"streamWidth":0.18,"puffRate":6,"wingtipGap":0.5},"colors":["#f5f7fa","#c9d8ea"]},"g":"y","j":"text:haiku","h":"d0ae6375f73c","r":"formation trails joined smoke loops that circle in a wide ring over open sky"}
-]}

@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:negative-inversion-flip/hand-puppet-negative-swap","e":"screen.negative-inversion-flip","o":{"variant":"quickBlink","params":{"flipSpeed":1,"holdBeat":0.3}},"g":"c","j":"text:haiku","h":"bd4e2bd27aa9","r":"Negative inversion flip, but it inverts the whole screen, not puppets in sequence"}
-]}

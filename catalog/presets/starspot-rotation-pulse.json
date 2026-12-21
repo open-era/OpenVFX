@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:starspot-rotation-pulse/starspot-latitude-jitter-band","e":"tech.lag-spike-ripple","o":{"variant":"crtDrift","params":{"shearAmount":0.6,"wobblePeriod":1.2,"bandCount":8}},"g":"c","j":"text:haiku","h":"390e3810b5cf","r":"horizontal bands jitter and settle, but shear sideways, not rise and fall"}
-]}

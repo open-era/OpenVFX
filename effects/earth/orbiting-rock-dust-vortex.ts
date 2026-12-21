@@ -114,6 +114,13 @@ export default defineEffect({
     sandstone: { about: 'A wide, powdery ochre whirl for a desert trap.', colors: ['#d69852', '#895233', '#ffe0a0'], params: { dust: 110, width: 0.24, rockSize: 0.16, tilt: 0.61 } },
     landslide: { about: 'A slow sweep of heavy slate boulders around a low ledge.', colors: ['#8392a0', '#39435a', '#d0dae1'], params: { count: 6, rockSize: 0.31, tilt: 0.49, spin: 5.8 }, speed: 0.82 },
     sinkhole: { about: 'A tight, fast overhead spiral that pulls gravel down a shaft.', params: { radius: 1.24, tilt: 1, spin: 14, inwardPull: 0.86, width: 0.11 }, speed: 1.23 },
+    pastelPlanet: {
+      about: 'Soft pastel pink, lilac and cream powder spirals inward into a round, planet-like core with no stones in the way.',
+      colors: ['#ff9ec7', '#b39dff', '#ffe7a3'],
+      params: { radius: 1.5, count: 5, rockSize: 0.15, dust: 112, width: 0.26, tilt: 1, inwardPull: 0.86, spin: 10.4 },
+      parts: { rocks: { off: true }, wakes: { off: true }, grit: { density: 0.3, size: 0.65 }, spiral: { opacity: 0.4, size: 0.68 }, dust: { size: 1.65, density: 1.08 } },
+      saturation: 0.95, brightness: 1.06, glow: 1.2, density: 1.15, speed: 0.9,
+    },
   },
   build: vortex(false), reduced: vortex(true),
 });

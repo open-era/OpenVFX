@@ -1,11 +1,12 @@
 import type { ThreeLib } from './renderer.ts';
-import type { MeshKind } from '../../core/mesh-geometry.ts';
+import type { MeshItem } from '../../core/mesh.ts';
 import { meshGeometry } from '../../core/mesh-geometry.ts';
 import { meshAttributes } from '../../core/glsl-mesh.ts';
 
-export function solidGeometry(THREE: ThreeLib, kind: MeshKind, cap: number) {
+export function solidGeometry(THREE: ThreeLib, kind: MeshItem['geometry'], cap: number, silhouette?: boolean) {
   const geometry = new THREE.InstancedBufferGeometry();
-  const points = new THREE.InterleavedBuffer(meshGeometry(kind), 6);
+  if (silhouette) geometry.userData.silhouette = true;
+  const points = new THREE.InterleavedBuffer(meshGeometry(kind, silhouette), 6);
   const pos = new THREE.InterleavedBufferAttribute(points, 3, 0);
   geometry.setAttribute('position', pos);
   geometry.setAttribute('aPoint', pos);

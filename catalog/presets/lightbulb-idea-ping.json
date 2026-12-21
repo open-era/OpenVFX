@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:lightbulb-idea-ping/idea-bulb-head-tilt-bounce","e":"ui.lightbulb-idea-ping","o":{"variant":"gentleThought","params":{"bulbSize":1,"popHeight":0.5,"squashAmount":0.8,"settleWobbles":2}},"g":"y","j":"text:haiku","h":"7c1c4b25912a","r":"Bulb pops up, squashes and wobbles twice, matching the bounces"},
-{"k":"idea:lightbulb-idea-ping/thought-trail-sprinkle-hop","e":"light.led-chase-pattern-strip","o":{"variant":"marquee","params":{"hopSpeed":1.5,"lampCount":8,"tailLength":0.4,"motes":8}},"g":"c","j":"audit:strong","h":"dafe65de902c","r":"A rhythmic hop fits, but along a fixed rail of lamps with no drift; marquee makes"},
-{"k":"idea:lightbulb-idea-ping/thought-trail-sprinkle-hop","e":"light.led-chase-pattern-strip","o":{"variant":"marquee","params":{"hopSpeed":1.5,"lampCount":8,"tailLength":0.4,"motes":8}},"g":"c","j":"text:haiku","h":"dafe65de902c","r":"Hopping loop with fading trail, but along a straight strip, not a path."}
-]}

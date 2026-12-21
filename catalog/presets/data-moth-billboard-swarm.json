@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:data-moth-billboard-swarm/halftone-dot-billboard-fade","e":"ambient.manga","o":{"variant":"quick","params":{"cell":0.25,"ink":0.6,"sweep":0.2,"hold":0.05},"colors":["#1f1f1f","#f4f1ea"]},"g":"c","j":"audit:strong","h":"80dbf8d4fd2a","r":"Halftone sky darkens with a sinking sun, not image-to-image dot dissolve; sun stays on."},
-{"k":"idea:data-moth-billboard-swarm/halftone-dot-billboard-fade","e":"ambient.manga","o":{"variant":"quick","params":{"cell":0.25,"ink":0.6,"sweep":0.2,"hold":0.05},"colors":["#1f1f1f","#f4f1ea"]},"g":"c","j":"text:haiku","h":"80dbf8d4fd2a","r":"halftone dots sweep to solid, but they grow dark rather than shrink away"}
-]}

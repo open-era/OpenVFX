@@ -84,6 +84,18 @@ export default defineEffect({
     sandstone: { about: 'A broad sunlit arch sheds a thick curtain of ochre powder.', colors: ['#e7bc76', '#a06544', '#ffd994'], params: { span: 4.15, rise: 1, billow: 1.35, density: 1.28 } },
     aftershock: { about: 'A sharp jolt dislodges large chips in a short, fast shower.', speed: 1.3, params: { grain: 1.52, billow: 0.6, release: 0.19, drift: 1.22 } },
     crypt: { about: 'Cold grey dust sifts slowly through a steep narrow doorway.', speed: 0.78, colors: ['#a4abb4', '#626475', '#d4d6cf'], params: { span: 2.3, rise: 1.8, density: 0.74, release: 0.7 } },
+    vaultSlam: {
+      about: 'A heavy dark vault arch rattles loose a sudden dense burst of stone dust and big mortar chips with a deep shock and hard shake.',
+      colors: ['#aab0ba', '#6d7280', '#f0a45c'], speed: 1.42, shake: 1.6, volume: 1.5, pitch: 0.74,
+      sounds: { heavy: 'boom', whoosh: false },
+      params: { span: 3.45, rise: 1.72, drop: 3.55, density: 1.5, billow: 1.02, grain: 1.55, release: 0.18, drift: 0.22 },
+    },
+    stalledFan: {
+      about: 'Dust gathered on a stalled fan slips off in a slow, still grey-brown veil from a low, wide arc.',
+      colors: ['#d3c9b6', '#81786b', '#f7f0df'], speed: 0.74, volume: 0.45,
+      sounds: { heavy: false, whoosh: false },
+      params: { span: 2.25, rise: 0.55, drop: 2.55, density: 1.42, billow: 0.88, grain: 0.74, release: 0.72, drift: 0.16 },
+    },
   },
   build(fx) { shed(fx, false); },
   reduced(fx) { shed(fx, true); },

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:heated-tube-flame-hum/hum-tube-crescendo-swell","e":"ambient.country","o":{"variant":"glowOnly","params":{"letters":3,"flicker":4,"hum":6,"pool":0.9,"thickness":1.2},"colors":["#ff8a3d","#ffd6a8"]},"g":"c","j":"text:haiku","h":"8de9f15056db","r":"glowing tube hums and flickers but never swells to a screen-wide flush"},
-{"k":"idea:heated-tube-flame-hum/hum-tube-crescendo-swell","e":"nature.humming-moss-glow","o":{"variant":"pureWave","params":{"glowGain":1.2,"patchRadius":2,"humSpeed":1,"ringCount":2},"colors":["#e8c96a","#f7e7b0"]},"g":"c","j":"text:haiku","h":"9ad0274506cf","r":"Hum-driven glow with ring ripples, but in patches, not a screen flush."}
-]}

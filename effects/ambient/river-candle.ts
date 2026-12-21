@@ -1,5 +1,6 @@
 import { defineEffect } from '../../core/index.ts';
-import { riverFlame, riverMirror, riverWake, riverWax } from '../../shapes/river-candle.ts';
+import { riverMirror, riverWake, riverWax } from '../../shapes/river-candle.ts';
+import { riverCandleFlame } from '../../shapes/ambient-river-candle-depth.ts';
 
 export default defineEffect({
   id: 'ambient.river-candle',
@@ -54,12 +55,22 @@ export default defineEffect({
     const reach = base + flame * (1.07 + 0.29 * flicker);
     const length = reflection * (1.04 + 0.14 * flicker);
     const pillar = Math.max(height + 0.22, width + 0.03);
+    // The flame volume box and its centred 2D fallback pivot on the middle of the flame above the waterline,
+    // while the drawn flame stays exactly where it was: the two positions follow the rocking of the candle.
+    const mid = base + flame * 0.5;
+    const flameAt = (u: number): [number, number] => {
+      const [x, y] = pos(u);
+      const r = rock(u);
+      return [x - Math.sin(r) * mid * k, y + Math.cos(r) * mid * k];
+    };
     fx.shape(riverWake, {
-      name: 'ripples', pos, size: radius * k, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.24,
+      name: 'ripples', space: 'ground', pos, size: radius * k, close,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.24,
       p: { phase, motion: move, count },
     });
     fx.shape(riverMirror, {
-      name: 'reflection', pos, size: length * k, close, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.42,
+      name: 'reflection', space: 'ground', pos, size: length * k, close,
+      color: 'accent', color2: 'secondary', color3: 'core', glow: 0.42,
       p: { phase, motion: move, span: u => reflection * (1 + 0.46 * pulse(u)) / length,
         lean: u => (0.5 * bend(u) - rock(u) * base) / length, width: width / length, seam: base / (base + flame) },
     });
@@ -68,10 +79,21 @@ export default defineEffect({
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { height: height / pillar, width: width / pillar },
     });
-    fx.shape(riverFlame, {
-      name: 'flame', pos, rot: rock, size: reach * k, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.67,
+    // The flame is an upright fire volume puffed with noise, with the same wick flame drawn on the waterline
+    // plane as its 2D fallback. Its box is framed 0.24 x 0.42 of the old quad around the flame's middle.
+    fx.volume({
+      name: 'flame', material: 'fire', fallback: riverCandleFlame, pos: flameAt, rot: rock,
+      size: [0.24 * reach * k, 0.42 * reach * k], close,
+      color: 'core', color2: 'accent', color3: 'primary', glow: 0.3,
+      thickness: 0.85, density: 1, turbulence: 0.35, flow: 0.7,
       p: { base: base / reach, length: u => flame * (1 + pulse(u)) / reach,
-        lean: u => bend(u) / reach, width: u => (0.087 + 0.142 * flame) * (1 - 0.42 * pulse(u)) / reach },
+        lean: u => bend(u) / reach, width: u => (0.087 + 0.142 * flame) * (1 - 0.42 * pulse(u)) / reach,
+        sx: 0.24, sy: 0.42, gy: mid / reach },
+    });
+    // The glow pool on the water and the lit candle: a short warm light at the flame, breathing with the flicker.
+    fx.light({
+      name: 'flame', color: 'accent', pos: [0, mid * k], radius: 3.0 * k,
+      intensity: u => k * (1.3 + 0.9 * pulse(u)),
     });
     fx.sound('rain', { loop: true, volume: 0.09 });
   },

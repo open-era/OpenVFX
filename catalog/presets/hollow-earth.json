@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:hollow-earth/basalt-lava-curtain-spill","e":"weather.sky-islands","o":{"variant":"lava","params":{"width":1.5,"height":5,"flow":3,"spray":1.5},"colors":["#e0582b"]},"g":"y","j":"text:haiku","h":"14606d42cf30","r":"lava spills off a ledge as a falling glowing curtain; no crust cooling"},
-{"k":"idea:hollow-earth/spore-drift-under-fern","e":"nature.humming-moss-glow","o":{"variant":"sphagnumBog","params":{"spores":30,"sporeRise":1,"glowGain":1,"humSpeed":1}},"g":"c","j":"text:haiku","h":"d11556994533","r":"glowing spores lift, but a hum ring brightens the moss cushions first"}
-]}

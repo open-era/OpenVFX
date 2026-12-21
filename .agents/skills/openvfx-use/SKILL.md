@@ -8,8 +8,7 @@ license: Zlib
 
 Do not write particle systems, shaders or screen-shake code for a game effect. Look for it in OpenVFX first:
 every effect there already has sound, camera feel, a reduced-motion version and a flash limit, and is drawn in
-the game's art style. The full reference is one page: https://openvfx.ai/llms.txt (in a checkout of
-the OpenVFX repository: `registry/llms.txt`, after `npm install`). Read it; this page is the procedure.
+the game's art style. Read https://openvfx.ai/llms.txt for the reference; this page is the procedure.
 
 ## 1. Get the tool and find the effect
 
@@ -31,8 +30,7 @@ node vfx.mjs info pickup.coin                                # parameters, event
 
 Search by what happens in the game ("enemy dies", "level up", "下雨"), not by technique.
 
-In a checkout of the OpenVFX repository the same tool is `tools/vfx.mjs`, and it reads the checkout. If it reports a checksum mismatch, the
-checkout's generated registry is older than its files: run `node tools/registry.mjs` there first. The commands:
+In an OpenVFX source checkout, use the same commands with the included fetch tool. It reads the hosted registry by default:
 
 ```sh
 node tools/vfx.mjs search "coin pickup"
@@ -49,6 +47,7 @@ node vfx.mjs add impact.hit-spark explosion.blast pickup.coin --to . --host <hos
 
 - `--host`: how the game draws. `canvas2d` for a Canvas 2D game, `canvas` for an effects canvas or an overlay
   OpenVFX owns, `three` for three.js, `phaser`, `pixi`, `opengames2d`, `opengames3d`, `opengames-canvas`.
+  For a three.js game, start with the [one-page three.js guide](https://github.com/open-era/OpenVFX/blob/main/docs/THREE-QUICK.md) and its `ACTION3D` pack.
   `node vfx.mjs info` and llms.txt list them all with a set-up example each.
 - `--theme`: the art style. `neon` (soft light on dark), `toon` (flat colour, ink outline), `pixel` (pixel art),
   or `all`. Pick the one that matches the game and use only that one: a game stays in one style.
@@ -161,6 +160,10 @@ fx.play('boss.finale', { x, y, hue: 200 });   // a charge, then the combo inside
 fx.play('explosion.blast', { x, y, onEnd: () => fx.play('pickup.coin', { x, y }) });   // then pickup.coin where it was
 ```
 
+To start a loop full, try `{ delay: 1, offset: 4, hold: 2 }`: wait one game second, enter four effect seconds in,
+then run for two game seconds before release. Earlier emissions are in place at entry, when the player also
+delivers earlier sounds, camera cues and signals.
+
 A running play changes with `handle.style(changes)`, without a restart: the options given replace its own and the
 rest stay. Ramp forces and sizes a little each frame rather than all at once. `delay`, `seed` and `onEnd` cannot
 change. `fx.sequence(steps, shared)` plays effects one after another as one, `fx.compose(steps, shared)` all at once;
@@ -230,12 +233,8 @@ Search again with other words; search also finds part, parameter and variant nam
 restyled (a variant, its parameters, colours, `scale`, `intensity`, parts switched off).
 
 If it truly is missing (the best `p` is below 0.5, or nothing restyled shows what was asked for), do not force a
-poor match on the game. Tell the user which effect is missing and offer to build it with OpenVFX:
-[docs/BUILD-AN-EFFECT.md](../../../docs/BUILD-AN-EFFECT.md) (also https://openvfx.ai/prompts/build-an-effect.md)
-gives the steps. The new effect is written to the library's rules in a fork, passes the gate, is added to the game
-with `fx.add(effect)`, and, if the user's policy allows publishing code, goes back to the library as a pull
-request (share only the effect file, never the game's own code or assets; ask when unsure). Do not hand-write an
-effect inside the game outside those rules, and do not edit the files already under `vfx/`.
+poor match on the game. Tell the user which effect is missing. They can [open an issue](https://github.com/open-era/OpenVFX/issues)
+with the scene, trigger and motion they want. Never share private game code or assets. Do not edit files under `vfx/`.
 
 ## 8. Check it
 

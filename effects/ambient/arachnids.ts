@@ -71,6 +71,12 @@ export default defineEffect({
       params: { span: 3.6, rise: 0, drift: 0.4, tension: 0, thickness: 0.18, spin: 0.18, specks: 0, glints: 0 },
       parts: { spider: { off: true }, anchor: { off: true }, breeze: { off: true }, glints: { off: true }, thread: { stretch: [1, 1.4] } },
     },
+    leafThreads: {
+      about: 'A fine pale-green thread pulled nearly taut between two silk knots with no spider or breeze, to string between leaves.',
+      colors: ['#c7ef8a', '#6fae3f', '#fbffe8'], glow: 0.6,
+      params: { span: 3.4, rise: 0.1, drift: 0.2, tension: 0.84, thickness: 0.085, spin: 0.2, specks: 0, glints: 0 },
+      parts: { spider: { off: true }, breeze: { off: true }, glints: { off: true } },
+    },
   },
   source: 'arachnids/spinning-thread',
   build(fx) {

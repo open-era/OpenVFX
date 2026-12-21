@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:dry-dock-repairs/paint-flake-cloud-rolling","e":"smoke.dust-cloud","o":{"variant":"volcanic","params":{"radius":4,"density":1.1,"tumble":1.2,"hang":0.9},"colors":["#8a8f94"]},"g":"c","j":"text:haiku","h":"ee9c86a83f9e","r":"rolling dust billow, but it is one burst, not a sustained drifting cloud."},
-{"k":"idea:dry-dock-repairs/painter-brush-arc-trail","e":"trail.ink-brush","o":{"variant":"watercolor","params":{"width":0.6,"dryness":0.4,"holdTime":0.3,"dryTime":0.3,"flick":0.9}},"g":"y","j":"text:haiku","h":"da7ff5157a3f","r":"brush arc leaves a paint trail that dries into a stripe, as the cue wants"}
-]}

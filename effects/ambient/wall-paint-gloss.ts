@@ -14,7 +14,7 @@ export default defineEffect({
   },
   events: ['ui.confirm'],
   timing: 'once', duration, extent: 1.8, extentMax: 2.4,
-  kind: 'sweep', objects: [],
+  kind: 'creep', objects: [],
   params: {
     radius: { default: 1.8, min: 1.1, max: 2.4, about: 'Half-size of the painted area including the bottom runs.' },
     breadth: { default: 0.8, min: 0.48, max: 0.91, about: 'Width of the swatch relative to the brush height.' },
@@ -32,6 +32,14 @@ export default defineEffect({
       colors: ['#4273c5', '#143464', '#78cdeb', '#eaffff'], params: { radius: 1.32, breadth: 0.51, passes: 2, runs: 0.09 } },
     heavyCoat: { about: 'A loaded roller leaves long runs and coarse tracks that take time to level.',
       params: { breadth: 0.91, passes: 6, runs: 0.32, nap: 1.57, drying: 2.1, tilt: 0.56, shine: 0.68 } },
+    varnish: { about: 'A warm amber varnish cures quickly, its fine layers leveling into a narrow, mirror-sharp window reflection.',
+      colors: ['#c98a2e', '#5a3210', '#ffe0a0', '#fffdf2'],
+      params: { nap: 0.6, runs: 0.08, drying: 0.9, shine: 0.45, passes: 7, tilt: 0.23 },
+      parts: { window: { brightness: 1.2, saturation: 1.15 } } },
+    deepVarnish: { about: 'Successive coats of dark amber varnish build into a broad, deep lacquered-tray reflection.',
+      colors: ['#834417', '#241004', '#ffcf7c', '#fff6e2'],
+      params: { radius: 2.1, breadth: 0.91, passes: 7, nap: 0.25, runs: 0.08, drying: 1.85, shine: 0.64, tilt: 0.34 },
+      parts: { sheen: { brightness: 1.25, saturation: 1.15 }, window: { brightness: 1.5, saturation: 1.4 } } },
   },
   build(fx) {
     const { radius, breadth, passes, nap, runs, drying, shine, tilt } = fx.p as Record<

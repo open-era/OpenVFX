@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:wormhole-customs-gate/hum-vessel-crate-shiver","e":"reward.treasure-chest-open-glow","o":{"params":{"tremorAmplitude":0.8,"hingeCount":3}},"g":"n","j":"audit:strong","h":"d7af0e874639","r":"Treasure chest bursts open with rays; not a looping hum shiver."},
-{"k":"idea:wormhole-customs-gate/hum-vessel-crate-shiver","e":"reward.treasure-chest-open-glow","o":{"params":{"tremorAmplitude":0.8,"hingeCount":3}},"g":"c","j":"text:haiku","h":"d7af0e874639","r":"lid trembles at hinges with light; but it bursts open once, not hums"}
-]}

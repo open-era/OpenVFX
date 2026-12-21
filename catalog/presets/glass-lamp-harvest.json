@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:glass-lamp-harvest/glass-lamp-handcart-light-trail","e":"ambient.roads","o":{"variant":"backroad","params":{"streakFade":2.2,"beam":1,"lanes":2,"traffic":1},"colors":["#ffd27a","#f5e6c8"]},"g":"y","j":"text:haiku","h":"84a83983e465","r":"moving lights leave fading streak trails along the lane, as the cart would"},
-{"k":"idea:glass-lamp-harvest/glass-lamp-moth-gather-loops","e":"ambient.sparkle-field","o":{"variant":"fairy","params":{"density":1.2,"drift":0.8,"glints":1,"motes":1.2}},"g":"c","j":"text:haiku","h":"16adbf8e6192","r":"drifting glowing motes, but they twinkle in place, not circling lamps"}
-]}

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ash-sigil-fade-wash/corvane-glyph-shatter-pulse","e":"arcane.dispel","o":{"variant":"hexbreak","params":{"radius":3,"fragments":20,"ringWidth":1.2},"colors":["#8a8a8a","#5c5c5c"]},"g":"y","j":"audit:strong","h":"01ecb6892c10","r":"Outward floor ring shattering glyph fragments in grey matches the shatter pulse."},
-{"k":"idea:ash-sigil-fade-wash/corvane-glyph-shatter-pulse","e":"arcane.dispel","o":{"variant":"hexbreak","params":{"radius":3,"fragments":20,"ringWidth":1.2},"colors":["#8a8a8a","#5c5c5c"]},"g":"y","j":"text:haiku","h":"01ecb6892c10","r":"Floor ring sweeps out and cracks a glyph into fading grey fragments"}
-]}

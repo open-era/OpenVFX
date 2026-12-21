@@ -31,6 +31,7 @@ export default defineEffect({
     cashmere: { about: 'Fine cashmere with a few lingering pearl lights.', params: { stitches: 14, count: 9, linger: 1.2 }, colors: ['#ddaaa1', '#843f58', '#ffd69d'] },
     nightScarf: { about: 'A narrow midnight scarf dusted with icy blue pinpoints.', params: { width: 2.55, height: 1.06, radius: 0.15, count: 12 }, colors: ['#5694cb', '#292d65', '#95f6ee'] },
     emberKnit: { about: 'Large copper flecks glimmer slowly on a chunky winter knit.', params: { stitches: 6, loft: 1.19, radius: 0.25, count: 13 }, speed: 0.65, colors: ['#ec864c', '#722e40', '#ffdc82'] },
+    amberStack: { about: 'Brighter amber lights build and linger over a wide chunky knit.', params: { width: 2.45, height: 1.85, stitches: 7, loft: 1.12, count: 13, radius: 0.25, linger: 1, spill: 0.72 }, speed: 0.75, intensity: 1.3, glow: 2.2, colors: ['#ffb000', '#7a3806', '#ffe28a'] },
   },
   build(fx) {
     const { width, height, stitches, loft, count, radius, linger, spill } = fx.p as Record<Controls, number>;

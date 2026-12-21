@@ -76,7 +76,9 @@ export default defineEffect({
   variants: {
     moonlight: { about: 'Long silver glints move slowly on three widely spaced rods.', colors: ['#79b4e0', '#384565', '#d1ecff'], params: { count: 3, speed: 2, flare: 0.46, travel: 0.22 } },
     furnace: { about: 'Close heavy bars catch the quick orange flicker of a furnace.', colors: ['#ff762e', '#8d3631', '#ffc45d'], params: { count: 7, radius: 0.125, speed: 6, span: 1.44 } },
+    hotMetal: { about: 'Thick cherry-red bars twinkle in place with a strong heat glow.', colors: ['#ff3b0c', '#4f1107', '#ffe3a0'], glow: 2.2, params: { count: 5, height: 1.7, radius: 0.13, span: 1.42, strap: 0.82, speed: 5, travel: 0.12, flare: 0.48 } },
     skylight: { about: 'A low brass grate with short glints for a cellar skylight.', colors: ['#c69b51', '#60432c', '#fff0a6'], params: { height: 1.15, span: 1.64, strap: 0.64, flare: 0.21 } },
+    sunlitTubes: { about: 'Slender pale-glass tubes catch a warm sun glint sliding lengthwise down each one.', colors: ['#b8f4fa', '#3f97b5', '#ffca5e', '#ffeba8'], glow: 1.8, params: { count: 4, height: 1.78, radius: 0.072, span: 1.32, strap: 0.82, speed: 3, travel: 0.53, flare: 0.48 }, parts: { bars: { opacity: 0.85 }, glints: { size: 1.25, glow: 1.4 }, reflections: { size: 1.15 } } },
   },
   build(fx) {
     const { count, span, height, radius, strap, speed, travel, flare } = fx.p;

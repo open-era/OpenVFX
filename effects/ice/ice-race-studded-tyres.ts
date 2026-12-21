@@ -321,6 +321,18 @@ export default defineEffect({
       shake: 1.8,
       params: { studSize: 1.32, biteDepth: 1.1, sprayHeight: 1.75, chipCount: 36, fanSpread: 2.2, craterSize: 1.85 },
     },
+    fissureSpikes: {
+      about: 'Deep white fissures split the snow crust wide and carve a narrow burst of tall snow spikes.',
+      colors: ['#c9e0f2', '#2c4d73', '#e6f5ff', '#ffffff'],
+      params: {
+        biteDepth: 1.3, craterSize: 1.95, crackRays: 9, sprayHeight: 1.85,
+        fanSpread: 0.65, chipCount: 40, powderCount: 0, studSize: 1.0,
+      },
+      parts: {
+        chips: { delay: 0.12, size: 1.45, stretch: [0.65, 1.3] },
+        roosterFan: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

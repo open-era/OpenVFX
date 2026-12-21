@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:chronal-rivers/aqueduct-glow-spill","e":"ambient.infernal","o":{"variant":"spill","params":{"flowSpeed":1.5,"crustCover":0.15,"ridgeHeat":1,"riverWidth":0.3},"colors":["#7fe0ff","#d8fbff"],"objects":false},"g":"c","j":"audit:claude-opus-5-5","h":"3b2806deea67","r":"steady glowing channel; no fill, spill over lip or drain"},
-{"k":"idea:chronal-rivers/aqueduct-glow-spill","e":"ambient.infernal","o":{"variant":"cooled","params":{"flowSpeed":1.5,"crustCover":0.4,"ridgeHeat":1,"riverWidth":0.3}},"g":"n","j":"audit:claude-opus-5-5","h":"7b3cd961c6df"},
-{"k":"idea:chronal-rivers/aqueduct-glow-spill","e":"ambient.infernal","o":{"variant":"cooled","params":{"flowSpeed":1.5,"crustCover":0.4,"ridgeHeat":1,"riverWidth":0.3}},"g":"c","j":"text:haiku","h":"7b3cd961c6df","r":"glowing liquid runs in a channel, but it is lava that never spills."}
-]}

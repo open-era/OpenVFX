@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:shield-bar-break-shatter/afterglow-ward-memory-ghost","e":"ambient.superpowers","o":{"variant":"flash","params":{"ghosts":2,"ghostGap":1.2,"fadeRate":1.5,"wakeWidth":1}},"g":"c","j":"text:haiku","h":"07cb9e65fd7e","r":"Afterimage ghosts trail a runner and fade; a sustained sprint, not a memory outline."},
-{"k":"idea:shield-bar-break-shatter/glass-barrier-stress-lines","e":"shield.guard","o":{"variant":"strained","params":{"size":1,"rim":1.2,"sheen":1,"stress":0.7}},"g":"c","j":"text:haiku","h":"0ee7de84b5c0","r":"translucent guard whose fracture cracks brighten under stress, not branching lines"}
-]}

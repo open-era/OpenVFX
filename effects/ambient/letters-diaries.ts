@@ -70,6 +70,12 @@ export default defineEffect({
       about: 'Only the ink thread and its droplets, with no paper and no pen, to write over a page the game already draws.',
       parts: { paper: { off: true }, nib: { off: true } }, params: { nibWidth: 0.2, spatter: 14, glints: 6 },
     },
+    highlighter: {
+      about: 'A broad yellow highlighter sweeps along the ruled page, tracking the wavy handwriting line from end to end.',
+      colors: ['#ffe600', '#8a6c00', '#eadfbc', '#fff6a8'],
+      parts: { nib: { off: true } },
+      params: { nibWidth: 0.25, sheen: 0.3, reservoir: 1, waviness: 0.34, waves: 2, lineLength: 4.4, feedRate: 2, spatter: 0, glints: 0 },
+    },
   },
   build(fx) {
     const flat = fx.look.solid > 0;

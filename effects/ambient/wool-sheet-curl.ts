@@ -68,6 +68,12 @@ export default defineEffect({
       colors: ['#48b6a4', '#164763', '#a5e6ce'],
       params: { radius: 0.265, depth: 0.41, rows: 5.5, ripple: 0.052 },
     },
+    drawnUp: {
+      about: 'A warm bed blanket draws itself upward, the roll climbing as the cloth gathers off the bed.',
+      colors: ['#b96a4b', '#5a2f3d', '#f3cfa4', '#fff4e0'], speed: 0.78, scale: 1.05,
+      params: { size: 2.15, radius: 0.235, depth: 0.42, rows: 8, ripple: 0.022, curlTime: 0.72, shine: 0.4 },
+      parts: { blanket: { rotation: -1.46 }, roll: { rotation: -1.46 }, gleam: { rotation: -1.46 } },
+    },
   },
   build: fx => curl(fx, false),
   reduced: fx => curl(fx, true),

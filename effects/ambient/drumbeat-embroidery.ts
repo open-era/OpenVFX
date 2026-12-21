@@ -21,7 +21,7 @@ export default defineEffect({
   events: ['world.quake', 'ui.target'],
   timing: 'reactive', duration: period, release: 0.55,
   extent: 2.2, extentMax: 3.1,
-  kind: 'glow', objects: ['rod', 'cloth'],
+  kind: 'glyph', objects: ['rod', 'cloth'],
   params: {
     size: { default: 2.1, min: 1.3, max: 3, about: 'Half-height of the hanging standard in world units including the rod.' },
     point: { default: 0.32, min: 0.12, max: 0.44, about: 'Depth of the pointed hem as a fraction of the banner half-height.' },
@@ -39,6 +39,18 @@ export default defineEffect({
       colors: ['#55dcd4', '#342472', '#ff80aa'], params: { petals: 12, beats: 5, decay: 0.43, stitches: 17, sway: 0.14 } },
     badge: { about: 'A small six-petal drum badge without a staff for a rhythm prompt.',
       params: { size: 1.4, petals: 6, point: 0.14, stitches: 7, sway: 0.015 }, parts: { rod: { off: true } } },
+    beadFlash: {
+      about: 'A bare strand of jewel-toned bead-like stitches and a small beaded rosette flashing to a fast drum beat.',
+      colors: ['#0048ff', '#c40062', '#b45300'],
+      glow: 1.8,
+      params: { size: 2.6, point: 0.44, petals: 12, radius: 0.25, stitches: 18, beats: 5, decay: 0.35, sway: 0.09 },
+      parts: {
+        rod: { off: true },
+        cloth: { off: true },
+        edging: { colors: ['#0048ff', '#c40062', '#ff8c00'], brightness: 1.2, glow: 2.0 },
+        flower: { brightness: 1.3, glow: 1.8 },
+      },
+    },
   },
   build(fx) {
     const { size, point, petals, radius, stitches, beats, decay, sway } = fx.p as Record<

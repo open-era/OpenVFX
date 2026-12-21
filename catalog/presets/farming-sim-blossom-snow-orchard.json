@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:farming-sim-blossom-snow-orchard/sprayer-nozzle-icicle-tap","e":"ice.icicle-fall","o":{"variant":"glacier","params":{"count":6,"icicleSize":0.9,"dropHeight":1.6,"splinters":8}},"g":"c","j":"audit:strong","h":"a9d77b25b699","r":"Icicles rain from above; no single icicle snapping at a nozzle; glacier is massive with shake."},
-{"k":"idea:farming-sim-blossom-snow-orchard/sprayer-nozzle-icicle-tap","e":"ice.icicle-fall","o":{"variant":"glacier","params":{"count":6,"icicleSize":0.9,"dropHeight":1.6,"splinters":8}},"g":"c","j":"text:haiku","h":"a9d77b25b699","r":"Falling ice shards land on frost, but a spell rains from above, no nozzle."}
-]}

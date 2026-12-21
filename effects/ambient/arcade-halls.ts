@@ -155,6 +155,12 @@ export default defineEffect({
       params: { depth: 0.25, width: 0.6, sweep: 0.95, swell: 0.4, glints: 2 },
       parts: { bloom: { off: true } },
     },
+    porch: {
+      about: 'A row of warm porch fixtures with no sign board, blinking together in broad slow waves.',
+      colors: ['#ffb84d', '#ff8a1f', '#ffd98a'],
+      params: { bulbs: 6, rows: 1, span: 7.2, size: 1.2, waves: 2, sweep: 0.85, width: 0.46, depth: 0.9, swell: 0.6, glints: 2 },
+      parts: { plate: { off: true } },
+    },
   },
   build(fx) {
     marquee(fx, false);

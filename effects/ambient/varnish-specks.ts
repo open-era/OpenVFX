@@ -11,7 +11,7 @@ export default defineEffect({
   },
   events: ['item.drop'],
   timing: 'once', duration: 3, center: [0, 0.94], extent: 2.25, extentMax: 2.95,
-  kind: 'motes', objects: ['varnish', 'sheen'],
+  kind: 'motes', objects: ['varnish'],
   params: {
     radius: { default: 2.03, min: 1.3, max: 2.72, about: 'Half the width of the polished patch.' },
     depth: { default: 0.31, min: 0.2, max: 0.48, about: 'Apparent front to back depth on either side of the centre.' },
@@ -26,6 +26,33 @@ export default defineEffect({
     goldLeaf: { about: 'Large flakes light up on a narrow strip of amber lacquer.', colors: ['#da7826', '#732713', '#ffcf66', '#fff9d2'], params: { count: 16, radius: 1.55, size: 0.085, glint: 0.3, depth: 0.38 } },
     silverDust: { about: 'A fine shower of silver dust settles slowly on a broad blue gloss.', colors: ['#7baacc', '#28436d', '#beeaff'], params: { count: 64, radius: 2.6, size: 0.046, fallTime: 1.7, glint: 0.14 }, speed: 0.85 },
     freshPolish: { about: 'Low drifting flakes catch a wide reflection on a freshly polished surface.', params: { height: 1.3, fallTime: 1, gloss: 0.45, depth: 0.47, count: 25 }, speed: 1.25 },
+    custardSpecks: {
+      about: 'Creamy custard flecks sparkle as they settle on warm, grained wood.',
+      colors: ['#b5743a', '#5e3216', '#ffe6a0', '#fffbe6'],
+      params: { count: 32, radius: 2.3, depth: 0.46, height: 2.25, size: 0.086, fallTime: 1.6, glint: 0.29, gloss: 0.18 },
+      parts: {
+        varnish: { colors: { primary: '#a96833', secondary: '#57300f', accent: '#c98f4c', core: '#e3bc7a' } },
+        sheen: { colors: { primary: '#d8a566', accent: '#f0cf96', core: '#fff0c4' }, size: 0.85 },
+        specks: { colors: { primary: '#ffe7a6', accent: '#ffdf8e', core: '#fffbe8' }, size: 1.05 },
+        glints: { colors: { primary: '#fff0b8', accent: '#ffe6a0', core: '#fffdf2' } },
+      },
+      speed: 0.95,
+    },
+    wetDimples: {
+      about: 'Dust grains drop onto a deep wet varnish, each landing leaving a dark dimple under a bright glint.',
+      params: { count: 26, radius: 2.2, depth: 0.44, height: 2.2, size: 0.086, fallTime: 1.3, glint: 0.32, gloss: 0.42 },
+      parts: {
+        varnish: { colors: { primary: '#7c4a1c', secondary: '#241208', accent: '#c08a3c', core: '#f6e3b8' } },
+        sheen: { colors: { primary: '#a9d6ee', accent: '#e4f6ff', core: '#ffffff' }, size: 1.25 },
+        specks: {
+          colors: { primary: '#c9a878', accent: '#26130a', core: '#eedcb8' },
+          size: 1.75,
+          sprite: 'disc',
+        },
+        glints: { colors: { primary: '#fff2c4', accent: '#ffffff', core: '#ffffff' }, size: 0.95, glow: 0.82 },
+      },
+      speed: 0.9,
+    },
   },
   build(fx) {
     const { radius, depth, height, count, size, fallTime, glint, gloss } = fx.p as Record<

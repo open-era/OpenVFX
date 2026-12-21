@@ -131,6 +131,12 @@ export default defineEffect({
       about: 'A great hall table: five broad lamps whose pools run into one long band of light.',
       params: { lamps: 5, poolRadius: 1.2, apart: 1.1, shadeSize: 1.3, bandDrift: 2 },
     },
+    paperPulse: {
+      about: 'A single warm lamp pulses bright and dim across a pale sheet, for lamplight falling on a stack of paper.',
+      colors: ['#ffcb63', '#a06a38', '#fff2cc', '#fffdf5'], speed: 2.25, scale: 1.5, glow: 1.1,
+      params: { lamps: 1, poolRadius: 1.4, lampHeight: 1.1, shadeSize: 1.25, brightness: 1.45, beams: 1, band: 0, bandDrift: 0, dust: 3 },
+      parts: { pages: { colors: { core: '#fffdf2', secondary: '#d8b47a' }, brightness: 1.12, glow: 1.5 }, pools: { glow: 1.2 } },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:laser-level-grid-sweep/plane-edge-tick-marks","e":"ui.unit-test-tick-row","o":{"variant":"compact","params":{"tileCount":6,"spreadSpeed":1.2,"runnerWidth":1},"colors":["#e03a2f","#f2f0e6"]},"g":"c","j":"text:haiku","h":"5a654c290f7d","r":"Row of ticks lights in turn across one sweep; once, not a looping rotation."}
-]}

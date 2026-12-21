@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:balsa-raft-crossing/balsa-log-lashing-stretch","e":"ambient.polynesian","o":{"variant":"raft","params":{"tension":0.7,"spacing":0.8,"chips":8,"cordWidth":1},"colors":["#b08a55","#e8d8b0"]},"g":"c","j":"text:haiku","h":"a70c10181795","r":"Cord binds the hulls with chips, but it is one tying, not a flexing lashing."},
-{"k":"idea:balsa-raft-crossing/balsa-night-star-reflection","e":"water.transonic-vapour-cone","o":{"variant":"dawnMirror","params":{"sheenStrength":1.2,"rippleCount":6,"waveSpeed":2.5},"colors":["#f5f1d8","#1c3550"]},"g":"c","j":"text:haiku","h":"e2e544ea0837","r":"sky reflection breaks into ripples, but a flat rain sheet not swells curling starlight"}
-]}

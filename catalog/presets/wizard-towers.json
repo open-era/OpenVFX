@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:wizard-towers/ripples-through-a-scene","e":"ambient.salt-flats","o":{"variant":"mirror","params":{"rings":3,"ringSpacing":0.4,"columnHeight":1.2,"waver":0.6},"colors":["#8fb8d8","#f2f7fa"]},"g":"c","j":"audit:strong","h":"09eb7d0cc923","r":"Rings and a wavering reflection fit, but footfalls walk across a span instead of one drop."},
-{"k":"idea:wizard-towers/ripples-through-a-scene","e":"ambient.salt-flats","o":{"variant":"mirror","params":{"rings":3,"ringSpacing":0.4,"columnHeight":1.2,"waver":0.6},"colors":["#8fb8d8","#f2f7fa"]},"g":"y","j":"text:haiku","h":"09eb7d0cc923","r":"Rings spread over water and wobble the sky reflection, as the cue needs."}
-]}

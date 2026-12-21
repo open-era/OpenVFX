@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sand-forming/seif-ridge-turn-reform","e":"earth.deserts","o":{"variant":"red","params":{"crestSpeed":0.8,"slipHeight":1,"spill":15,"grainSize":1},"colors":["#d9b77e","#a8552e"]},"g":"c","j":"look:claude-sonnet-5-5","h":"996add0b86e4","r":"static dune wedge; no ridge rotation or colour deepening"},
-{"k":"idea:sand-forming/seif-ridge-turn-reform","e":"earth.deserts","o":{"variant":"red","params":{"crestSpeed":0.8,"slipHeight":1,"spill":15,"grainSize":1},"colors":["#d9b77e","#a8552e"]},"g":"y","j":"text:haiku","h":"996add0b86e4","r":"Dune crest migrates and sand spills down the slip face, pale to rust."}
-]}

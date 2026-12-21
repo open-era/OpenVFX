@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:reefer-container-frost-doors/reefer-unit-fan-frost-spin","e":"wind.intake-vortex-ring","o":{"variant":"dryIdle","params":{"spinRate":1.2,"vaneCount":10,"mistCount":8,"funnelWidth":0.9}},"g":"c","j":"text:haiku","h":"ab9508d6f0b2","r":"Spinning fan with mist, but it draws a funnel rather than shedding frost crystals."}
-]}

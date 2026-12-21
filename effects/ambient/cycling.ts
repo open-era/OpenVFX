@@ -107,6 +107,18 @@ export default defineEffect({
         lamp: { offset: [2.76, -1.1], stretch: [2.6, 1.3] },
       },
     },
+    flywheel: {
+      about: 'A heavy cast-iron flywheel spinning in place under a steady lamp, throwing crisp spoke shadows across the wall behind.',
+      colors: ['#8899ad', '#6d8096', '#dbe6f5', '#ffffff'],
+      speed: 1.25,
+      params: { radius: 1.45, spokes: 8, strobe: 6, twist: 3, smear: 0.3, spokeWidth: 2.2, shadow: 1, lampSize: 1.2, glints: 0 },
+      parts: {
+        shadow: { colors: ['#6d8096'], size: 1.1, opacity: 0.95, offset: [0.22, -0.18], glow: 0.4 },
+        spokes: { colors: ['#ffffff'], glow: 0.9 },
+        rim: { colors: ['#93a3b5', '#4b5a6b'] },
+        lamp: { colors: ['#ffe0a3', '#fff6e0'] },
+      },
+    },
   },
   build(fx) {
     const R = fx.p.radius;

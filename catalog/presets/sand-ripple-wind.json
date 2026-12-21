@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sand-ripple-wind/moonlit-ripple-silver-edge","e":"light.airfield-sunset-silhouette-row","o":{"variant":"dawnMist","params":{"rimLightStrength":1.1,"glintRate":6,"rowSpacing":1},"colors":["#c9d6e3"]},"g":"c","j":"text:haiku","h":"971a176e7825","r":"Thin rim light runs along each crest like silver edges, but draws parked planes."},
-{"k":"idea:sand-ripple-wind/saltation-threshold-flutter","e":"ice.polar-cap-dark-spot-spread","o":{"variant":"katabatic","params":{"liftRate":1,"spotSpread":1,"windPull":1,"sheenRim":1},"colors":["#d8b47a","#f2dca8"]},"g":"c","j":"audit:strong","h":"dd363cc6d2e7","r":"Dust lift draws ice cap and dark meltwater spots, not sand hops; katabatic is a fierce"},
-{"k":"idea:sand-ripple-wind/saltation-threshold-flutter","e":"ice.polar-cap-dark-spot-spread","o":{"variant":"katabatic","params":{"liftRate":1,"spotSpread":1,"windPull":1,"sheenRim":1},"colors":["#d8b47a","#f2dca8"]},"g":"c","j":"text:haiku","h":"dd363cc6d2e7","r":"Wind lifts grains that seed spreading patches, but dark dust and bright rims."}
-]}

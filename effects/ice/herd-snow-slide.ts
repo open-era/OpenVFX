@@ -34,6 +34,8 @@ export default defineEffect({
     smallPile: { about: 'A small loose pile of snow slips down without the herd.', scale: .85, parts: { herd: { off: true } }, params: { herdSize: 1, depth: 1.4, reach: .83, count: 9, spray: 1.1, slideTime: .68 }, colors: ['#98d9fc','#538dcc','#e3f8ff'] },
     deepFreeze: { about: 'Deep blue crusts creep down the flanks and settle in heavy banks.', speed: .8, params: { depth: 1.45, slideTime: .83, drift: 1, count: 8 }, colors: ['#66c6db','#304777','#c2eefe'] },
     flurry: { about: 'A brisk shake casts thin snow out in wide fans of powder.', speed: 1.25, params: { depth: .7, reach: .9, count: 25, spray: 2, slideTime: .44 } },
+    roofSlide: { about: 'A thick slab of roof snow breaks loose and slips off the eave into a soft drift.', scale: 1.3, speed: .78, intensity: 1.3, stretch: [1.35, .9], parts: { herd: { off: true } }, params: { herdSize: 1, depth: 1.46, reach: .93, slideTime: .85, count: 26, spray: 2.1, drift: 1.02 }, colors: ['#c2e0ff','#28456b','#6fa3d9'] },
+    tippedLoad: { about: 'A loose load of snow tips out in one fast tumble and bursts into a wide spray of powder.', scale: 1.18, speed: 1.05, intensity: 1.5, density: 1.4, stretch: [1.15, .92], parts: { herd: { off: true }, powder: { size: 4.5 }, drifts: { size: 1.1 } }, params: { herdSize: 1, depth: 1.42, reach: .9, slideTime: .52, count: 26, spray: 2.1, drift: 1.02 }, colors: ['#f4faff','#7aa6d8','#ffd27a'] },
   },
   build(fx) {
     const { spacing, depth, reach, slideTime, count, spray, drift } = fx.p;

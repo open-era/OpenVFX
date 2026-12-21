@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:aerial-survey-photo-strips/exposure-count-panel-glow","e":"ambient.elevators","o":{"variant":"amber","params":{"countSpeed":1.5,"digitHeight":1,"glowDecay":3},"colors":["#e6a000"]},"g":"y","j":"text:haiku","h":"70a1fbebed98","r":"counting dial that holds its last digit glowing amber"}
-]}

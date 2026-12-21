@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:exo-ocean-tidal-pillars/drip-glow-along-tidal-flutes","e":"arcane.glyphs","o":{"variant":"neonTag","params":{"lineLength":2.5,"thickness":0.7,"dripLen":3,"beads":2}},"g":"y","j":"text:haiku","h":"cf9bf8a9263a","r":"glossy drips run down a line trailing glow and beads; matches drip trails"},
-{"k":"idea:exo-ocean-tidal-pillars/drip-glow-along-tidal-flutes","e":"earth.bioluminescence","o":{"variant":"jade","params":{"speed":0.4,"wakeLength":2.5,"fadeTime":1.4,"ribbonWidth":0.2,"bowGlow":1},"colors":["#7ef0d0"]},"g":"c","j":"text:haiku","h":"a70b82992e86","r":"glow ribbon fades behind a moving point, but it is a boat wake in water"},
-{"k":"idea:exo-ocean-tidal-pillars/rogue-swell-wall-approach","e":"water.tidal-wave","o":{"variant":"tsunami","params":{"height":3,"curl":1,"foam":1,"distance":5},"colors":["#1d3b4f","#f4f8fb"]},"g":"y","j":"text:haiku","h":"4467e5d9f101","r":"dark water wall curls with a foam lip and surges in once, as cued"}
-]}

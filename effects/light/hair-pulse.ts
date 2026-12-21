@@ -77,7 +77,7 @@ export default defineEffect({
   },
   events: [],
   timing: 'once', duration: 2.2, extent: 1.95, extentMax: 2.55,
-  kind: 'sweep', objects: ['strands'], elemental: true,
+  kind: 'pathpulse', objects: ['strands'], elemental: true,
   params: {
     count: { default: 13, min: 7, max: 18, about: 'Number of individual hairs carrying the light.' },
     length: { default: 3.55, min: 2.4, max: 4.35, about: 'Length of the longest strand before it bends.' },
@@ -94,6 +94,11 @@ export default defineEffect({
       params: { curl: 0, count: 17, spread: 1.05, thickness: 0.072, lag: 0.15, band: 0.22 },
       colors: ['#10dfd7', '#184475', '#58afff', '#efffff'],
     },
+    ironFilings: {
+      about: 'Fine steel-grey rows of filings on the ground carry a narrow silver band of light along them.',
+      params: { curl: 0, count: 18, spread: 0.62, thickness: 0.05, band: 0.15, pace: 1.1, lag: 0.024 },
+      speed: 0.95, colors: ['#7f8d9e', '#2c343f', '#c2d6ea', '#ffffff'],
+    },
     silken: {
       about: 'A close, fine lock catches a slow sweep of warm golden light.',
       params: { spread: 0.59, thickness: 0.044, count: 16, curl: 0.66, band: 0.38 },
@@ -103,6 +108,17 @@ export default defineEffect({
       about: 'A few thick, unruly locks ripple in quick succession for a charged mane.',
       params: { count: 8, spread: 1.1, thickness: 0.074, curl: 1.19, lag: 0.18, band: 0.19 },
       speed: 1.28, colors: ['#ed4d9d', '#693fb8', '#ff8759', '#fff2bc'],
+    },
+    amberRoot: {
+      about: 'A narrow bare root tapers to a point while one amber band travels all the way to its tip.',
+      params: { count: 7, spread: 0.54, thickness: 0.07, curl: 0.8, band: 0.2, pace: 0.8, lag: 0.015 },
+      speed: 0.95, colors: ['#ffbf00', '#8a4b08', '#ffcf5c', '#fff0bd'],
+    },
+    feelerWave: {
+      about: 'Pale, slender curved feelers carry two clear glassy ripples of light out to their tips.',
+      params: { count: 7, length: 4.25, spread: 0.55, curl: 0.42, thickness: 0.04, band: 0.42, pace: 0.9, lag: 0.015 },
+      speed: 0.82, glow: 1.2, colors: ['#ff8a66', '#ffc2a0', '#5ce8d8', '#c8fff6'],
+      parts: { strands: { opacity: 0.62, size: 0.82, glow: 1.2 }, wake: { opacity: 1, size: 1.5, glow: 1.25 }, crest: { size: 1.1, opacity: 0.9 } },
     },
   },
   build(fx) { paint(fx, false); },

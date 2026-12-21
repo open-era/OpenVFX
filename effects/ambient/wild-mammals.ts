@@ -86,6 +86,8 @@ export default defineEffect({
   id: 'ambient.wild-mammals',
   title: 'Dust wall',
   category: 'ambient',
+  kind: 'vapour',
+  objects: [],
   use: 'A herd, a stampede or a convoy is running: play it at the middle of their line and stop it when they pass, and the dust they kick up hangs behind them.',
   find: {
     en: ['dust wall', 'stampede', 'herd', 'dust cloud', 'galloping dust', 'dust trail', 'migration', 'charge dust', 'dusty plains', 'wild animals'],
@@ -126,6 +128,11 @@ export default defineEffect({
     thin: {
       about: 'A light veil of fine dust from a few animals trotting past, with no flung grit.',
       params: { herdWidth: 3, density: 0.4, height: 1.4, puffSize: 0.7, grit: 0, glare: 0.4 }, volume: 0.6,
+    },
+    circlingDust: {
+      about: 'Dust curls round in a turning ring around a stampeding herd, with heavy shaking.',
+      params: { herdWidth: 6.5, density: 2.2, height: 3, puffSize: 1.5, grit: 2.5, drift: -1.5 },
+      spin: 1.8, shake: 2, volume: 1.3,
     },
   },
   build(fx) {

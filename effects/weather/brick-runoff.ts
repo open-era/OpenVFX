@@ -78,6 +78,11 @@ export default defineEffect({
       colors: ['#859ab5', '#485975', '#bdced6', '#f3fbff'],
       params: { courses: 11, count: 17, rate: 94, runStreak: 1.45, soak: 1.3, dropSize: 0.02 },
     },
+    eyelets: {
+      about: 'Thin wet drip trails run beneath each eyelet of a blue tarpaulin stretched across the wall.',
+      colors: ['#4f83a8', '#173650', '#cfe6f2', '#e6f3ff'],
+      params: { masonry: 0, count: 5, runStreak: 0.55, soak: 1.12, rate: 20, dropSize: 0.013, fallSpeed: 0.8 },
+    },
   },
   build(fx) { runoff(fx, false); },
   reduced(fx) { runoff(fx, true); },

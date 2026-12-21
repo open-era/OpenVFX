@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:wig-styling-turn/moth-cloud-wig-landing","e":"ambient.bugs","o":{"variant":"moths","params":{"count":24,"cloudSize":0.8,"jitter":0.6,"drift":0.1},"colors":["#e6e0d0"]},"g":"c","j":"text:haiku","h":"0d4c20f9767b","r":"moth cloud fits, but it hovers and darts rather than landing on the wig"},
-{"k":"idea:wig-styling-turn/storm-spark-wig-frizz","e":"lightning.ball","o":{"params":{"tendrils":4,"crackle":1.2,"orbit":12}},"g":"c","j":"text:haiku","h":"f51e39bf34f3","r":"Crackling charge halo, but it is a sphere, not curls springing into sparks"}
-]}

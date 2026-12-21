@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:bardic/shout-meter-hud","e":"energy.sonic","o":{"variant":"shriek","params":{"reach":4.5,"loudness":1.2,"sweep":0.6},"colors":["#d8323a"]},"g":"n","j":"audit:strong","h":"08e53d14c4fe","r":"A ring through dust motes in the world; no HUD fill while held and no red"},
-{"k":"idea:bardic/shout-meter-hud","e":"energy.sonic","o":{"variant":"shriek","params":{"reach":4.5,"loudness":1.2,"sweep":0.6},"colors":["#d8323a"]},"g":"c","j":"text:haiku","h":"08e53d14c4fe","r":"Ring grows outward like the shout, but sweeps dust, not a HUD meter."},
-{"k":"idea:bardic/vowel-fog-loop","e":"weather.breeze-ribbon-wands","o":{"variant":"festival","params":{"loopWidth":1.8,"ribbons":3,"currents":1,"ribbonLength":0.5}},"g":"y","j":"text:haiku","h":"1abfdb9faf4f","r":"ribbon circles the caster in a repeating loop, like the fog ribbon."}
-]}

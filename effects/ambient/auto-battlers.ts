@@ -90,6 +90,11 @@ export default defineEffect({
       about: 'Coins dropped straight onto the stall from a low hand: a tight pile with no dust and no shiver.',
       params: { scatter: 0.5, height: 0.5, toss: 0.6, shiver: 0, dust: 0 }, parts: { dust: { off: true } },
     },
+    dustPlume: {
+      about: 'A spilling purse where a thick tan plume of dust rises and hangs over the pile as the coins land.',
+      params: { dust: 26, scatter: 1.3, shiver: 0.8, pour: 0.35 },
+      parts: { dust: { colors: '#ead9bc', size: 1.75, opacity: 1, density: 1.6, glow: 0.55, speed: 0.9, delay: -0.1, offset: [0, 0.28] } },
+    },
   },
   source: 'auto-battlers/coin-scatter',
   build(fx) {

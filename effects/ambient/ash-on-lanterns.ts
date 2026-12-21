@@ -63,6 +63,7 @@ export default defineEffect({
 
     // Let the same flake tumble, touch a pitched roof, then lie flat on it until the lamps withdraw.
     const n = Math.round(count * fx.intensity);
+    const edgeY = 2.35;
     fx.sim({
       name: 'ash',
       init: rng => Array.from({ length: n }, (_, i) => {
@@ -70,9 +71,12 @@ export default defineEffect({
         const x = i % 3 === 0 ? rng.range(-2.14, 2.14) : lamp.x + lamp.r * rng.range(-0.61, 0.61);
         return { x, y: rng.range(1.19, 2.21), vx: 0, vy: 0, delay: rng.range(0, 2.55),
           phase: rng.angle(), drag: rng.range(2.2, 4.6), size: grain * rng.range(0.48, 1.1),
-          roof: -1, shade: rng.next(), angle: rng.angle() };
+          roof: -1, through: false, shade: rng.next(), angle: rng.angle() };
       }),
       step(flakes, dt, t, _rng, io) {
+        // Switching the lanterns off replays the shower to this age without a roof to catch it.
+        const hidden = io.partOff('lanterns');
+        const roofs = t >= 0.075 * dur && t <= 0.82 * dur ? lamps.length : 0;
         for (let i = 0; i < Math.round(io.density * flakes.length); i++) {
           const f = flakes[i]!;
           if (f.roof < 0 && t >= f.delay) {
@@ -88,15 +92,20 @@ export default defineEffect({
               f.vy = Math.abs(f.vy) * io.floor.bounce;
               f.vx *= 1 - io.floor.friction;
             }
-            const roofs = t >= 0.075 * dur && t <= 0.82 * dur ? lamps.length : 0;
-            for (let j = 0; j < roofs && f.roof < 0; j++) {
+            // Keep the same shower density: flakes that would have collected on a lamp
+            // instead return at the top after fading through the lower edge.
+            if (f.through && f.y < -edgeY) f.y += 2 * edgeY;
+            for (let j = 0; j < roofs && !f.through && f.roof < 0; j++) {
               const lamp = lamps[j]!;
               const dx = Math.abs(f.x - lamp.x);
               const top = lamp.y + Math.max(0.66 * lamp.r - 0.48 * dx, dx < 0.16 * lamp.r ? 0.712 * lamp.r : 0);
               if (dx < 0.59 * lamp.r && oldY >= top && f.y <= top) {
-                f.y = top + f.size * 0.28;
-                f.roof = j;
-                f.angle = Math.PI / 2 - (dx < 0.16 * lamp.r ? 0 : Math.sign(f.x - lamp.x) * 0.45);
+                if (hidden) f.through = true;
+                else {
+                  f.y = top + f.size * 0.28;
+                  f.roof = j;
+                  f.angle = Math.PI / 2 - (dx < 0.16 * lamp.r ? 0 : Math.sign(f.x - lamp.x) * 0.45);
+                }
               }
             }
           }
@@ -109,7 +118,7 @@ export default defineEffect({
           const lamp = lamps[f.roof];
           const x = lamp ? lamp.x + scale * (f.x - lamp.x) : f.x;
           const y = lamp ? lamp.y + scale * (f.y - lamp.y) : f.y;
-          const edge = clamp01((2.35 - Math.max(Math.abs(x), Math.abs(y))) * 3.5);
+          const edge = clamp01((edgeY - Math.max(Math.abs(x), Math.abs(y))) * 3.5);
           const size = flakeScale * f.size * scale * edge * clamp01((t - f.delay) * 6);
           if (size > 0) pen.mark({ x, y, size: size * (lamp ? 1.46 : 1), sprite: 'square', rot: f.angle,
             aspect: lamp ? 0.52 : 0.54 + 0.23 * Math.sin(f.angle), glow: 0,

@@ -31,6 +31,10 @@ export default defineEffect({
     quietThaw: { about: 'A little turquoise spring sheds its rim with barely a splash.',
       colors: ['#44cfda', '#115583', '#84f4de', '#eaffff'], scale: 0.81,
       params: { radius: 1.3, height: 0.75, cascade: 1, tumble: 0.45, spray: 1.9 }, parts: { chips: { off: true } } },
+    shatterSplash: { about: 'A hard break shatters the ice at once and throws a tall crown of water with broad rings.',
+      colors: ['#b8ecff', '#2076c4', '#dcf8ff', '#ffffff'], speed: 1.02,
+      params: { radius: 1.52, count: 11, thickness: 0.26, height: 0.74, cascade: 0.43, tumble: 2.55, spray: 4.3, wake: 0.86 },
+      parts: { ice: { speed: 1.3 }, chips: { size: 1.3, density: 0.5 }, spray: { size: 1.85, density: 1.35 }, ripples: { size: 1.2 } } },
   },
   build(fx) {
     const { radius, count, thickness, height, cascade, tumble, spray, wake } = fx.p as Record<

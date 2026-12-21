@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:desert-pavement-polygons/fine-crack-map-reveal","e":"destruction.sandstone-shell-crumble","o":{"variant":"silentHairline","params":{"crackLength":1,"crackWidth":0.8,"glintStrength":1},"colors":["#d8c9a3"]},"g":"c","j":"audit:strong","h":"b4b4024421c8","r":"Hairline cracks catch glint on a drawn shell; no sweeping wipe reveal and fade back."},
-{"k":"idea:desert-pavement-polygons/fine-crack-map-reveal","e":"destruction.sandstone-shell-crumble","o":{"variant":"silentHairline","params":{"crackLength":1,"crackWidth":0.8,"glintStrength":1},"colors":["#d8c9a3"]},"g":"c","j":"text:haiku","h":"b4b4024421c8","r":"hairline cracks catch light, but they crumble away, not a sand-wiped reveal"}
-]}

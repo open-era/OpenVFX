@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:fennec-fox-ear-cooling/fennec-midday-glare-squint","e":"ambient.spaghetti-western","o":{"variant":"noon","params":{"squint":0.8,"warmth":0.8,"brimShade":0.7,"eyeSize":1},"colors":["#d9a23a","#f0c674"]},"g":"c","j":"audit:strong","h":"312547fdcae3","r":"Lids squint, but it draws a hat-brim shadow; noon's near-black brim works against a flood of"},
-{"k":"idea:fennec-fox-ear-cooling/fennec-midday-glare-squint","e":"ambient.spaghetti-western","o":{"variant":"noon","params":{"squint":0.8,"warmth":0.8,"brimShade":0.7,"eyeSize":1},"colors":["#d9a23a","#f0c674"]},"g":"c","j":"text:haiku","h":"312547fdcae3","r":"Squint and warm glare match, but a hat brim on a fennec face is wrong."}
-]}

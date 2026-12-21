@@ -57,7 +57,7 @@ function illuminate(fx: Fx, calm: boolean) {
 export default defineEffect({
   id: 'light.firelight-below',
   title: 'Pulsing firelight from below',
-  category: 'light', kind: 'glow', objects: [], elemental: true, needs: ['light'],
+  category: 'light', kind: 'lightcast', objects: [], elemental: true, needs: ['light'],
   use: 'Place at the foot of a wall or character to cast flickering firelight upward from a low hearth.',
   find: {
     en: ['pulsing firelight from below', 'flickering hearth light', 'campfire uplight', 'warm glow from below', 'fire reflected on ice'],
@@ -90,6 +90,39 @@ export default defineEffect({
       about: 'A roaring forge casts tall shafts of light and a shower of cinders.',
       colors: ['#ffab32', '#ff5318', '#fff4ac'], speed: 1.3,
       params: { reach: 1.7, width: 1.48, tongues: 7, embers: 26, pulse: 0.43 },
+    },
+    coolingWall: {
+      about: 'An orange wash on a wall slowly cools to grey-white from the top down at dusk.',
+      colors: ['#ff8a1c', '#dce7ec', '#ffd8a0'], speed: 0.3,
+      params: { width: 2.45, reach: 1.7, pulse: 0.1, tongues: 3, flutter: 0.2, embers: 4, reflection: 0.25 },
+      parts: {
+        uplight: { stretch: [1, 1.25], glow: 1.15 },
+        reflection: { off: true },
+        flames: { off: true },
+        embers: { off: true },
+      },
+    },
+    warmFace: {
+      about: 'Warm firelight flickers softly across a face from below, with the flames and hearth hidden.',
+      colors: ['#ff9d55', '#d9582c', '#ffe2ba'], speed: 1.05, glow: 1.6, intensity: 1.2,
+      params: { width: 2.2, reach: 1.1, pulse: 0.46, tongues: 8, flutter: 1.45, embers: 4, reflection: 0.25 },
+      parts: {
+        uplight: { stretch: [1, 1], glow: 1.15 },
+        reflection: { off: true },
+        flames: { off: true },
+        embers: { off: true },
+      },
+    },
+    lanternReflection: {
+      about: 'A warm lantern glow pulses in a flat reflection across blue ice, with the flames and hearth hidden.',
+      colors: ['#ffb64a', '#d2571a', '#ffe9b8'], speed: 0.8, glow: 1.2,
+      params: { width: 2.4, reach: 0.8, pulse: 0.46, tongues: 3, flutter: 0.25, embers: 4, reflection: 1.35 },
+      parts: {
+        reflection: { colors: { secondary: '#183a6b', primary: '#ff9a33', accent: '#ffd27a' }, glow: 1.25 },
+        uplight: { opacity: 0.35 },
+        flames: { off: true },
+        embers: { off: true },
+      },
     },
   },
   build(fx) { illuminate(fx, false); },

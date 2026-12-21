@@ -6,6 +6,7 @@
 // the game's own WebGLRenderer build the programs the effects can need ahead of their first play, and update() then
 // gives each its first, empty draw inside the game's own render (docs/WARM-UP.md).
 import type * as T from 'three';
+import { screenCopy } from './screen-copy.ts';
 import { volumePass, type VolumeLib } from './volume.ts';
 import { solidGeometry } from './mesh.ts';
 import { meshFragment, meshUniforms, meshVertex } from '../../core/glsl-mesh.ts';
@@ -33,7 +34,7 @@ export type ThreeLib = Pick<typeof T,
   | 'ShaderMaterial' | 'Sphere' | 'Vector2' | 'Vector3' | 'Vector4'
   | 'GLSL3' | 'CustomBlending' | 'AddEquation' | 'OneFactor' | 'OneMinusSrcAlphaFactor' | 'DoubleSide'
   | 'LinearFilter' | 'DynamicDrawUsage' | 'SRGBColorSpace' | 'Texture' | 'Matrix4' | 'DstColorFactor' | 'ZeroFactor'
-  | 'OneMinusDstColorFactor'> & Partial<VolumeLib & Pick<typeof T, 'DataTexture'>>;
+  | 'OneMinusDstColorFactor'> & Partial<VolumeLib & Pick<typeof T, 'DataTexture' | 'FramebufferTexture'>>;
 
 export interface ThreeRendererOptions {
   /** Automatic ray marching unless disabled. Direct players also request frame(..., false, { volumes: true }). */
@@ -77,6 +78,9 @@ export interface ThreeRendererOptions {
    * without it the player draws their fallbacks. With a player of your own also set `sceneImage: true`.
    */
   sceneColor?: T.Texture;
+  /** The host may copy the default framebuffer for heat only; authored warps still require sceneColor. */
+  copyHeat?: boolean;
+  brightestLights?: () => boolean;
   /**
    * Multiply the light share of each layer in linear light, before tone mapping. Use more than 1 with a floating
    * point render target to feed the game's bloom pass. Default 1. Does not change opacity or the point lights.
@@ -216,7 +220,8 @@ class Pool<S> {
   }
 }
 
-export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptions = {}): ThreeRenderer {
+export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptions = {},
+  objectPulls?: ReadonlyMap<DrawItem, number>): ThreeRenderer {
   const group = new THREE.Group();
   group.name = 'OpenVFX';
   group.userData.isVfx = true;
@@ -231,6 +236,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   const gain = Number.isFinite(options.emissiveGain) ? Math.max(0, options.emissiveGain ?? 1) : 1;
   let volumes: ReturnType<typeof volumePass> | undefined;
   const sceneColor = options.sceneColor;
+  const copy = !sceneColor && options.copyHeat ? screenCopy(THREE) : undefined;
   // Borrow the game's textures. three owns their GL handles and restores them with the game's render targets.
   const sceneDepth = { value: soft?.depth ?? null };
   const sceneImage = { value: sceneColor ?? null };
@@ -248,6 +254,13 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   };
 
   const material = (vertexShader: string, fragmentShader: string, uniforms: Uniforms, test: boolean): T.ShaderMaterial => {
+    // Extend only three's depth correction. Keep ordinary draws on the same depth math and
+    // never move the actual vertices (or the pixels sampled from the scene).
+    if (objectPulls && deep && test && uniforms.uPull) {
+      uniforms.uObjectPull = { value: 0 };
+      fragmentShader = 'uniform highp float uObjectPull;\n' + fragmentShader.replace(
+        'float pull = vfxOwn.x;', 'float pull = max(vfxOwn.x, uObjectPull);');
+    }
     const m = new THREE.ShaderMaterial({
       name: 'OpenVFX', glslVersion: THREE.GLSL3, vertexShader, fragmentShader, uniforms,
       // Premultiplied "over" with a light share, exactly as gl2: (ONE, ONE_MINUS_SRC_ALPHA) for colour and alpha.
@@ -283,7 +296,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
 
   /** Pixel size and screen aspect from the renderer drawing this mesh, unless update() was given a size. */
   const live = (r: T.WebGLRenderer, look: Look, q: V4 | null): void => {
-    if (!fixedSize || soft || sceneColor) r.getCurrentViewport(viewport);
+    if (!fixedSize || soft || sceneColor || copy) r.getCurrentViewport(viewport);
     if (fixedSize) return;
     look.style.value.x = look.pixel * r.getPixelRatio();
     look.style.value.w = viewport.w;
@@ -372,9 +385,12 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   const dress = (m: T.ShaderMaterial, x: Extras, item: DrawItem, camera: T.Camera): void => {
     const warp = item.kind === 'shape' && item.def.warp;
     blended(m, x, warp ? undefined : item.blend);
+    const pull = m.uniforms.uObjectPull;
+    if (pull) pull.value = objectPulls?.get(item) ?? 0;
     if (soft && m.uniforms.uSoft) {
       const flat = item.kind !== 'ribbon' && (item.lying || (item.kind === 'shape' && item.screen));
-      m.uniforms.uSoft.value.z = flat ? 0 : distance;
+      // Soft contact normally samples the unshifted plane, which would erase the object play again.
+      m.uniforms.uSoft.value.z = flat || pull?.value > 0 ? 0 : distance;
     }
     const clip = item.clip;
     const mask = clip?.mask ? pictureTexture(clip.mask) : null;
@@ -404,6 +420,11 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     m.raycast = () => {};
     m.onBeforeRender = (r, _scene, camera, _geometry, drawnWith) => {
       live(r, look, q);
+      if (copy && mat.uniforms.uScene && drawnWith === mat) {
+        const strength: T.Vector4 = mat.uniforms.uT!.value;
+        sceneImage.value = mat.userData.heat > 0 ? copy.read(r, viewport) : null;
+        strength.w = sceneImage.value ? mat.userData.heat : 0;
+      }
       if (soft && mat.uniforms.uSoft) {
         const lens = camera as T.PerspectiveCamera | T.OrthographicCamera;
         const distances: T.Vector3 = mat.uniforms.uSoft.value;
@@ -455,7 +476,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     const tex = { value: null };
     const texUv: V4 = { value: new THREE.Vector4() };
     const uniforms = { uStyle: look.style, uInk: look.ink, uFloor: floor, uPull: pull, uTex: tex, uTexUv: texUv, uSixWay: { value: null }, uSheet: { value: new Float32Array(SHEET_FLOATS) }, ...clipSet(x) };
-    const mat = field ? material(fieldVertex('three', deep, spatial), src.marksFs, { ...uniforms, uField: { value: g.data }, ...(spatial ? { uPath: { value: null } } : {}) }, depthTest)
+    const mat = field ? material(fieldVertex('three', deep, spatial), src.marksFs, { ...uniforms, uField: { value: g.data }, ...(spatial ? { uPath: { value: null }, uImpact: { value: new THREE.Vector4(0, 0, 0, 0) } } : {}) }, depthTest)
       : material(src.marksVs, src.marksFs, uniforms, depthTest);
     return { mesh: mesh(g.geometry, mat, look, null), cap: 64, data: g.data, buffer: g.buffer, floor, pull, look, x, tex, texUv };
   });
@@ -496,7 +517,12 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
       }
     }
     if (item.kind === 'field') {
-      if (item.data[90]) s.mesh.material.uniforms.uPath!.value = item.path ? pathTexture(item.path) : null;
+      if (item.data[90]) {
+        s.mesh.material.uniforms.uPath!.value = item.path ? pathTexture(item.path) : null;
+        const impact: T.Vector4 = s.mesh.material.uniforms.uImpact!.value;
+        if (item.contact) impact.fromArray(item.contact);
+        else impact.set(0, 0, 0, 0);
+      }
       s.data.set(item.data);
       s.mesh.geometry.instanceCount = count;
       return s.mesh;
@@ -550,8 +576,8 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   const drawSolid = (frame: Frame, item: MeshItem, camera: T.Camera): T.Object3D => {
     const s = solids.next();
     const old = s.mesh.geometry;
-    if (old.userData.meshKind !== item.geometry || s.cap < item.count) {
-      const g = solidGeometry(THREE, item.geometry, Math.max(s.cap, item.count));
+    if (old.userData.meshKind !== item.geometry || old.userData.silhouette !== item.silhouette || s.cap < item.count) {
+      const g = solidGeometry(THREE, item.geometry, Math.max(s.cap, item.count), item.silhouette);
       g.geometry.boundingSphere = big;
       g.geometry.userData.isVfx = true;
       s.mesh.geometry = g.geometry;
@@ -644,14 +670,18 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     const key = `${shapeKey(def)}|${screen ? 'screen' : 'world'}`;
     let pool = shapes.get(key);
     if (!pool) {
-      const fs = def.warp ? warpFragment(def, 'three') : shapeFragment('three', def, deep);
+      const fs = def.warp ? warpFragment(def, 'three', !!copy) : shapeFragment('three', def, deep);
       pool = new Pool(() => quadSlot(fs, screen, false, def.warp));
       shapes.set(key, pool);
     }
     return pool;
   };
   const drawShape = (frame: Frame, item: ShapeItem, camera: T.Camera): T.Object3D | null => {
-    if (item.def.warp && !sceneColor) return null;
+    if (item.def.warp && !sceneColor && !(copy && item.heat)) return null;
+    if (item.heat) {
+      anchor.fromArray(item.pos).applyMatrix4(camera.matrixWorldInverse);
+      if (anchor.z >= 0) return null;
+    }
     const s = shapePool(item.def, item.screen).next();
     stand(s.floor, s.pull, item);
     paint(s.look, frame, item.art);
@@ -681,6 +711,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     for (let i = 0; i < 4; i += 1) s.p[i]?.value.fromArray(item.p, i * 4);
     for (let i = 0; i < 3; i += 1) s.c[i]?.value.fromArray(item.c, i * 4);
     if (item.screen && s.c[2]) s.c[2].value.w = unit;
+    if (copy && item.def.warp) s.mesh.material.userData.heat = item.t[3];
     s.t.value.set(item.t[0], item.t[1], item.t[2], item.t[3]);
     const aspect = item.screen ? (fixedSize ? fixedSize.width / Math.max(1, fixedSize.height) : s.q.value.y || 1) : item.aspect;
     s.q.value.set(item.add, aspect, ax, ay);
@@ -768,6 +799,11 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
   }
 
   const syncLights = (list: readonly LightItem[]): void => {
+    if (lights.length && list.length > lights.length && options.brightestLights?.()) {
+      const power = (l: LightItem) => l.intensity * l.radius * l.radius;
+      // Never reorder the frame array: mesh and sheet lighting still index it in draw order.
+      list = [...list].sort((a, b) => power(b) - power(a));
+    }
     lights.forEach((light, i) => {
       const l = list[i];
       if (!l) {
@@ -964,6 +1000,7 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
       }
       volumes?.dispose();
       sceneDepth.value = null;
+      copy?.dispose();
       sceneImage.value = null;
       programs.dispose(materials);
       shapes.clear();

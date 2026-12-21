@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:monorails-maglev/oslo-fjord-ice-crack-hover","e":"ambient.infernal","o":{"variant":"frozen","params":{"flowSpeed":1.8,"crustCover":0.5,"lift":1,"riverWidth":0.3},"colors":["#4fc3ff","#e6f7ff"]},"g":"c","j":"audit:strong","h":"2c11b6c2b74e","r":"Blue seam glows as ice plates lift, but a standing river, not a racing crack."},
-{"k":"idea:monorails-maglev/oslo-fjord-ice-crack-hover","e":"ambient.infernal","o":{"variant":"frozen","params":{"flowSpeed":1.8,"crustCover":0.5,"lift":1,"riverWidth":0.3},"colors":["#4fc3ff","#e6f7ff"]},"g":"y","j":"text:haiku","h":"2c11b6c2b74e","r":"glowing seam runs between plates that lift as it passes, like blue light under ice"}
-]}

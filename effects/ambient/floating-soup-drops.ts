@@ -1,5 +1,6 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { brothAura, brothDrop, soupBowl } from '../../shapes/floating-soup-drops.ts';
+import { soupTablePool } from '../../shapes/ambient-floating-soup-drops-depth.ts';
 
 // x, height over the soup, relative diameter. Small satellites fill the outer gaps last.
 const beads = [
@@ -7,6 +8,9 @@ const beads = [
   [0.46, 1.81, 0.55], [-0.84, 1.55, 0.42], [0.95, 1.26, 0.29],
   [-0.27, 2.03, 0.32], [-0.06, 0.52, 0.26], [-1.03, 1.06, 0.28],
 ];
+// Height of the soup surface above the bowl's foot, in bowl half-sizes: the bowl stands on the table through the
+// effect origin and the floating drops hover above the soup surface.
+const FOOT_HEIGHT = 0.657;
 
 export default defineEffect({
   id: 'ambient.floating-soup-drops',
@@ -19,7 +23,7 @@ export default defineEffect({
   },
   events: ['pickup.item'],
   timing: 'loop', duration: 3, release: 0.5,
-  center: [0, 0.66], extent: 1.82, extentMax: 2.34,
+  center: [0, 1.385], extent: 2.02, extentMax: 2.4,
   kind: 'glow', objects: ['bowl'],
   params: {
     count: { default: 7, min: 3, max: 9, about: 'How many beads of soup hang over the bowl.' },
@@ -43,8 +47,19 @@ export default defineEffect({
     const n = Math.max(1, Math.min(beads.length, Math.round(count * fx.intensity)));
     const soft = fx.look.edge > 0.2;
     const start = fx.rand.range(0, period);
+    // The table the bowl stands on lies through the effect origin: the soup surface is FOOT_HEIGHT bowl-sizes above
+    // it, and the drops and their glow float relative to that surface as before.
+    const floor = FOOT_HEIGHT * bowlSize;
+    const bowlOn = !fx.partOff('bowl');
+    // The floor mark under the bowl: warm soup light spilled on the table, the bowl's contact shadow and a ring
+    // rippling outward with the soup. It lies flat on the ground; the bowl and drops stand upright above it.
+    fx.shape(soupTablePool, {
+      name: 'glow', space: 'ground', pos: [0, 0], size: [1.26 * bowlSize, 0.44 * bowlSize], dur: 3, close,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      p: { shadow: bowlOn ? 1 : 0, ripple: u => 0.5 + 0.5 * Math.sin(period * u * 2 + start + 1.1) },
+    });
     fx.shape(soupBowl, {
-      name: 'bowl', size: bowlSize, pos: [0, -0.18 * bowlSize], dur: 3, close,
+      name: 'bowl', size: bowlSize, pos: [0, floor - 0.18 * bowlSize], dur: 3, close,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { ripple: u => 0.115 * Math.sin(period * u * 2 + start) },
     });
@@ -53,7 +68,7 @@ export default defineEffect({
       const phase = start + i * 2.38;
       const angle = (u: number) => period * u + phase;
       const x = (u: number) => sx * spread + 0.58 * bob * Math.cos(angle(u));
-      const y = (u: number) => sy * height + bob * Math.sin(angle(u));
+      const y = (u: number) => floor + sy * height + bob * Math.sin(angle(u));
       const size = radius * fraction;
       const p = {
         wobble: (u: number) => wobble * Math.sin(2 * angle(u) + 0.6),
@@ -73,6 +88,15 @@ export default defineEffect({
         color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       });
     }
+    // The glowing broth lights the table around it: one light at the soup surface and one among the hovering drops.
+    fx.light({
+      name: 'glow', color: 'primary', pos: [0, floor + 0.12 * bowlSize], radius: 2.4 * bowlSize,
+      intensity: u => 1.05 + 0.3 * Math.sin(period * u * 2 + start),
+    });
+    fx.light({
+      name: 'glow', color: 'accent', pos: [0, floor + 1.15 * height], radius: 1.8 * height,
+      intensity: u => 0.52 + 0.12 * Math.cos(period * u * 2 + start),
+    });
     fx.sound('chime' as Parameters<typeof fx.sound>[0]);
   },
 });

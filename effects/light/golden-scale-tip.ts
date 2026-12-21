@@ -70,7 +70,7 @@ export default defineEffect({
     zh: ['金色天平倾斜光束', '金币称重', '审判天平', '金光照亮秤盘'],
   },
   events: ['reward.big', 'pickup.coin'], timing: 'once', duration: 1.8, extent: 2.12, extentMax: 2.5,
-  kind: 'glow', objects: ['stand', 'crossbar', 'pans', 'coins'],
+  kind: 'lightcast', objects: ['stand', 'pans', 'coins', 'crossbar'],
   params: {
     span: { default: 1.32, min: 1.08, max: 1.6, about: 'Distance from the pivot to each suspension eye.' },
     tilt: { default: 0.32, min: 0.14, max: 0.45, about: 'Settled angle of the loaded arm in radians.' },
@@ -84,6 +84,7 @@ export default defineEffect({
     coinScale: { about: 'A fan of stamped coins pulls down a wide pan under a narrow glimmer for a merchant payout.', params: { coins: 4, tilt: 0.43, pan: 0.78, shaft: 0.34, span: 1.52 }, speed: 1.2 },
     judgment: { about: 'An empty silver balance tips slowly under a wide blue light for a verdict.', colors: ['#a8dbff', '#434682', '#38b8ff', '#ffffff'], params: { coins: 0, shaft: 0.95, tilt: 0.21, drop: 1 }, speed: 0.78 },
     appraisal: { about: 'A small jade balance gives a quick restrained nod for an item valuation.', colors: ['#54e0aa', '#176164', '#ffbe49'], scale: 0.76, speed: 1.36, params: { span: 1.12, drop: 0.7, tilt: 0.16, sparkles: 5 } },
+    featherTilt: { about: 'Empty pearl-white scales glow and tilt slowly under a wide soft light as if a feather touched one pan.', colors: ['#fff3dc', '#d98b7a', '#ffe08a'], glow: 2.1, speed: 0.72, particleSize: 1.5, params: { coins: 0, tilt: 0.21, shaft: 0.86, sparkles: 22, span: 1.36 }, sounds: { coin: false } },
   },
   build(fx) { weigh(fx, false); },
   reduced(fx) { weigh(fx, true); },

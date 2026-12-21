@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:rococo-shell-follies/marzipan-stucco-lamp-wash","e":"light.libraries","o":{"variant":"candle","params":{"lamps":4,"poolRadius":1,"apart":1.1,"brightness":1},"colors":["#f3e4c7","#e0b458"]},"g":"c","j":"audit:strong","h":"ba8a9e2e1376","r":"Overlapping warm pools fit, but they come from green-shaded lamps over pages, not candles on stucco."},
-{"k":"idea:rococo-shell-follies/marzipan-stucco-lamp-wash","e":"light.libraries","o":{"variant":"candle","params":{"lamps":4,"poolRadius":1,"apart":1.1,"brightness":1},"colors":["#f3e4c7","#e0b458"]},"g":"y","j":"text:haiku","h":"ba8a9e2e1376","r":"warm lamp pools blend where they overlap along the wall, like the salon wash"}
-]}

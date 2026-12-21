@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:gibber-stone-sorting/noon-white-bleach-ground","e":"light.lens-hood-glare-cut","o":{"variant":"noonBlade","params":{"glareStrength":1,"lensRadius":1.5,"shadeDepth":0.3},"colors":["#fff4d6","#ffe9a8"]},"g":"c","j":"text:haiku","h":"84d3cde91b56","r":"Sun glare fades as sun moves; a lens with petal shadows, not a scene bleach."},
-{"k":"idea:gibber-stone-sorting/noon-white-bleach-ground","e":"light.white-balance-shift","o":{"variant":"coolDaylight","params":{"amberGain":0.4,"washSpread":1.8,"dimDepth":1,"hearthGlow":0.6},"colors":["#f7f8fa","#e9e4d6"]},"g":"y","j":"text:haiku","h":"b6c512bf436a","r":"room-wide colour wash that thins and fades as the light dims"}
-]}

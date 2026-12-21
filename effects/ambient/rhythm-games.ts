@@ -89,6 +89,7 @@ export default defineEffect({
   id: 'ambient.rhythm-games',
   title: 'Rhythm lanes',
   category: 'ambient',
+  objects: ['rails'],
   use: 'The backdrop of a rhythm game: lanes of notes stream toward a glowing judgment line. Play it at the middle of the line and stop it when the song ends.',
   find: {
     en: ['rhythm game', 'note highway', 'lanes', 'falling notes', 'music game', 'beat lanes', 'judgment line', 'lane rush', 'dance game'],
@@ -132,6 +133,11 @@ export default defineEffect({
     stage: {
       about: 'A tall stage track in cool violet, with a long view ahead, bright guide lines and a heavy flash on every hit.',
       colors: ['#b56bff', '#ff6bd6', '#6bf3ff'], params: { length: 7, guide: 0.06, hitFlash: 1.5, laneCount: 5 },
+    },
+    gongBeat: {
+      about: 'Two broad golden lanes in warm temple reds where one huge note at a time scrolls in and lands with a heavy flash, marking each gong strike.',
+      colors: { primary: '#ffb347', secondary: '#c0392b', accent: '#ff6b2b', core: '#ffd166' },
+      params: { laneCount: 2, noteSpeed: 3, notes: 1, laneWidth: 1.3, laneGap: 0.45, noteSize: 1.5, hitFlash: 1.5, guide: 0 },
     },
   },
   build(fx) {

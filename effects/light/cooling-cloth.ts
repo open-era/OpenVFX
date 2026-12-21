@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['ui.ready'],
   timing: 'once', duration: 2, extent: 1.85, extentMax: 2.45,
-  kind: 'creep', objects: ['cloth', 'stitches'], elemental: true,
+  kind: 'sweep', objects: ['cloth', 'stitches'], elemental: true,
   params: {
     radius: { default: 1.85, min: 1.15, max: 2.45, about: 'Half span of the draped cloth including the fringe.' },
     folds: { default: 3.6, min: 1.8, max: 6, about: 'Number of pleats across two units of cloth.' },
@@ -37,6 +37,12 @@ export default defineEffect({
       about: 'A narrow, finely pleated silk scarf cools from icy white into blue.',
       params: { threads: 23, folds: 5.5, sag: 0.08, slope: 0.86 }, stretch: [1, 0.62],
       colors: ['#198dc6', '#30205f', '#59ebff', '#f2ffff'],
+    },
+    spreadHeat: {
+      about: 'Orange warmth spreads across cool cloth folds as the fabric heats up.',
+      params: { cooling: 0.9, slope: 0.34, folds: 3.4, depth: 0.78 },
+      colors: { primary: '#86b0d4', secondary: '#2a4160', accent: '#c6e2f2', bad: '#ff8800', gold: '#ff9d2e', core: '#ffb95c' },
+      reverse: true,
     },
   },
   build(fx) {

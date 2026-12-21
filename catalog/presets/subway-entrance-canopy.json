@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:subway-entrance-canopy/turnstile-arm-sweep-ring","e":"tech.potentiometer-ring-sweep","o":{"variant":"trimPot","params":{"arcSpan":0.5,"dragSpeed":1.2,"radius":1.4,"trailLength":0.5,"glowTint":0.9}},"g":"y","j":"text:haiku","h":"377515f26d5b","r":"rotary arm sweeps a half turn; its tip leaves a light trail."}
-]}

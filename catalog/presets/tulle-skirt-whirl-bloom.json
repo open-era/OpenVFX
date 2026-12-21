@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:tulle-skirt-whirl-bloom/chandelier-dim-net-fade","e":"light.cel-animation-backlight","o":{"variant":"tungstenStudio","params":{"sheetCount":5,"glowStrength":0.9,"layerGap":0.3,"climbSpeed":1.2},"colors":["#d9a441","#8c8c8c"]},"g":"c","j":"text:haiku","h":"a3adbfca90e5","r":"backlit translucent layers glow in turn, but they climb, not dim."}
-]}

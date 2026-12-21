@@ -2,8 +2,14 @@ import { clamp01, defineEffect, ease } from '../../core/index.ts';
 import type { Vec2 } from '../../core/index.ts';
 import { disc, ring } from '../../shapes/basic.ts';
 import { regulatorWeight } from '../../shapes/ambient-brass-pendulum-freeze.ts';
+import { pendulumShadow } from '../../shapes/ambient-brass-pendulum-freeze-depth.ts';
 
 const duration = 2.4;
+// The pendulum hangs over a floor through the effect origin: lifting the mechanism keeps the bob and the graduated
+// scale's lowest tick clear of the floor at every parameter value, so it floats above its cast shadow and floor catch
+// ring. The effect's centre rises with it, so the 2D projection frames as before.
+const RIDE = 1.75;
+const CENTER_Y = 1.43;
 
 export default defineEffect({
   id: 'ambient.brass-pendulum-freeze',
@@ -15,7 +21,7 @@ export default defineEffect({
     zh: ['黄铜钟摆在摆动中定格', '钟摆突然停在半空', '时间静止', '摆钟暂停'],
   },
   events: ['checkpoint', 'ui.confirm'],
-  timing: 'once', duration, center: [0, -1.5], extent: 2.85, extentMax: 3.9,
+  timing: 'once', duration, center: [0, CENTER_Y], extent: 2.85, extentMax: 3.9,
   kind: 'sweep', objects: ['pivot', 'shaft', 'weight', 'scaleMarks'],
   params: {
     length: { default: 2.55, min: 1.95, max: 3.05, about: 'Distance from the bearing to the centre of the bob.' },
@@ -50,15 +56,19 @@ export default defineEffect({
       return ease.outCubic(clamp01(u / 0.08)) * exit * exit * (3 - 2 * exit);
     };
     const ribbonEnd = (u: number) => clamp01((0.95 - u) / 0.05);
+    const outer = length + 1.16 * radius;
+    // Height of the pivot above the floor through the effect origin: the lowest scale tick clears the floor.
+    const lift = length + RIDE * radius;
     const point = (a: number, d: number, offset = 0): Vec2 => [
-      d * Math.sin(a) + offset * Math.cos(a), -d * Math.cos(a) + offset * Math.sin(a),
+      d * Math.sin(a) + offset * Math.cos(a), lift - d * Math.cos(a) + offset * Math.sin(a),
     ];
     const bob = (u: number) => point(angle(u * duration), length);
     const metal = fx.recoloured('weight') ? 'primary' : 'gold';
     const ticks = Math.round(divisions);
-    const outer = length + 1.16 * radius;
     const arc = swing + 0.06;
     const weight = Math.sqrt(fx.intensity);
+    // How high the bob rides on its arc above the floor, 0 at the bottom and 1 at the pivot height.
+    const aloft = (u: number) => clamp01(bob(u)[1] / lift);
 
     // A fixed graduated arc gives a reference for both the passage and the sudden stop.
     fx.ribbon({ name: 'scaleMarks', dur: duration, alpha: ribbonEnd, segments: 40,
@@ -84,20 +94,61 @@ export default defineEffect({
         path: (s, u) => point(angle(u * duration), s * length, gauge * offset),
         width: u => gauge * width * visible(u), color, glow: 0 });
     }
-    fx.shape(disc, { name: 'pivot', dur: duration, size: u => (0.18 + gauge) * visible(u),
+    fx.shape(disc, { name: 'pivot', pos: [0, lift], dur: duration, size: u => (0.18 + gauge) * visible(u),
       color: 'gold', color2: 'secondary', p: { radius: 0.92, hole: -0.1, bloom: 0 }, glow: 0 });
-    fx.shape(disc, { name: 'pivot', dur: duration, size: u => (0.09 + gauge * 0.35) * visible(u),
+    fx.shape(disc, { name: 'pivot', pos: [0, lift], dur: duration, size: u => (0.09 + gauge * 0.35) * visible(u),
       color: 'secondary', color2: 'core', p: { radius: 0.88, hole: -0.1, bloom: 0 }, glow: 0 });
+    // A turned mounting boss behind the pivot disc gives the bearing real thickness in space while the flat disc
+    // carries its art in every host.
+    fx.mesh({
+      name: 'pivot', geometry: 'dome', count: 1, variation: 0, pos: [0, 0, lift],
+      rot: Math.PI / 2, tilt: Math.PI / 2, size: u => (0.18 + gauge) * 0.88 * visible(u),
+      color: 'gold', color2: 'gold', color3: 'accent', emissive: 0.24, rim: 0.75, fallback: 'none',
+    });
     fx.shape(regulatorWeight, { name: 'weight', dur: duration, pos: bob, size: u => radius * visible(u),
       color: metal, color2: 'accent', color3: 'secondary', glow: 0,
       p: { tilt: u => brush + angle(u * duration), facets: ticks * 3,
         lock: u => clamp01((u * duration - freezeAt) / 0.04) } });
+    // Floor contact under the weight: its cast shadow stays on the floor through the origin while the bob rides above
+    // it along the arc, widening and softening as it climbs.
+    fx.shape(pendulumShadow, {
+      name: 'weight', space: 'ground',
+      pos: u => {
+        const [x, y] = bob(u);
+        const high = clamp01(y / lift);
+        return [x + 0.09 * radius * high, 0.06 * radius * high];
+      },
+      size: [u => radius * (1.16 + 0.16 * aloft(u)) * visible(u), u => radius * (0.98 + 0.14 * aloft(u)) * visible(u)],
+      color: 'secondary', color2: 'secondary', glow: 0,
+      p: { soft: u => 0.34 + 0.52 * aloft(u), dense: u => 0.9 - 0.42 * aloft(u) },
+    });
 
     const catchPos = point(stop, length);
     fx.shape(ring, { name: 'catchRing', at: freezeAt, dur: 0.36, pos: catchPos,
       size: radius * (calm ? 1.34 : 1.92), color: 'accent', color2: 'core', glow: 0.32,
       p: { radius: u => (calm ? 0.74 : 0.5) + (calm ? 0.17 : 0.42) * ease.outCubic(u),
         width: u => 0.12 * (1 - u) * weight, bloom: 0.45 }, alpha: u => 1 - u * u });
+    // The catch ring's contact mark: a brass torus laid on the floor beneath the caught bob, swelling outward as the
+    // mechanism locks. Every host without 3D meshes draws the same floor-space ring shape instead.
+    const ringSize = radius * (calm ? 1.34 : 1.92);
+    const swell = (u: number) => (calm ? 0.74 : 0.5) + (calm ? 0.17 : 0.42) * ease.outCubic(u);
+    // Flat styles have no see-through paint: keep the torus solid and let it close inward instead of fading by alpha.
+    const flatStyle = fx.look.solid > 0;
+    const closeAt = (u: number) => (flatStyle ? 1 - ease.smooth(clamp01((u - 0.55) / 0.45)) : 1);
+    fx.mesh({
+      name: 'catchRing', geometry: 'ring3', at: freezeAt, dur: 0.36, count: 1, variation: 0,
+      pos: [catchPos[0], 0, 0.065], size: u => ringSize * swell(u) * 1.045 * closeAt(u),
+      alpha: flatStyle ? 1 : u => 1 - u * u,
+      color: 'accent', color2: 'core', color3: 'secondary', emissive: 0.55, rim: 0.72,
+      fallback: {
+        shape: ring,
+        spec: {
+          at: freezeAt, dur: 0.36, space: 'ground', pos: [catchPos[0], 0], size: ringSize,
+          color: 'accent', color2: 'core', glow: 0.32,
+          p: { radius: swell, width: u => 0.12 * (1 - u) * weight, bloom: 0.45 }, alpha: u => 1 - u * u,
+        },
+      },
+    });
     fx.sound('coin', { at: freezeAt, volume: 0.52, pitch: 0.76 });
     fx.signal('freeze', freezeAt);
   },

@@ -36,6 +36,15 @@ export default defineEffect({
       params: { count: 5, radius: 1.08, spread: 0.95, size: 0.32, depth: 0.66, speed: 2.4, linger: 0.73 },
       parts: { flecks: { off: true }, glints: { colors: ['#dcf4ff', '#ffffff'], size: 0.85 } },
     },
+    digitalHail: {
+      about: 'A wide scatter of crisp icy-blue craters that linger after a hail strike.',
+      colors: ['#0b2f63', '#7fe9ff', '#ffffff'],
+      params: { count: 14, radius: 1.3, size: 0.17, depth: 0.72, spread: 1.12, speed: 3, linger: 0.73 },
+      parts: {
+        flecks: { colors: ['#bff2ff', '#ffffff'], size: 0.7 },
+        glints: { colors: ['#d8f8ff', '#ffffff'], size: 0.8 },
+      },
+    },
   },
   build(fx) {
     const p = fx.p;

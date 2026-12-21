@@ -53,7 +53,7 @@ export default defineEffect({
   },
   events: ['spawn'],
   timing: 'once', duration: 2.8, extent: 2.4,
-  kind: 'sweep', objects: ['boat'],
+  kind: 'lightcast', objects: ['boat'],
   params: {
     reach: { default: 1.02, min: 0.66, max: 1.15, about: 'How far the beam cuts into the mist.' },
     spread: { default: 0.19, min: 0.09, max: 0.29, about: 'Width of the cone at its far end.' },
@@ -68,6 +68,7 @@ export default defineEffect({
     harbour: { about: 'A broad amber harbour light sweeps low through thick blue mist.', colors: ['#ffb44c', '#284476', '#97c9cf', '#fff5c7'], params: { spread: 0.29, sweep: 0.04, fog: 1.4, boat: 1.16 } },
     patrol: { about: 'A tight blue searchlight scans quickly over choppy water.', colors: ['#56dfff', '#364998', '#86aaff'], speed: 1.3, params: { ripples: 12, spread: 0.1, sweep: 0.19, current: 2.8 } },
     marsh: { about: 'A small green ferry lantern slowly opens a short path through still marsh fog.', colors: ['#b2ffa2', '#22555b', '#68b697'], speed: 0.8, params: { boat: 0.82, reach: 0.68, opening: 0.52, ripples: 4, current: 0.55 } },
+    caveBuoy: { about: 'A floating amber buoy beacon sweeps a wide beam across a dark cave mouth through cold mist.', colors: ['#ffc56e', '#122836', '#38646f', '#fff2cf'], speed: 0.85, parts: { boat: { off: true } }, params: { reach: 1.12, spread: 0.28, sweep: 0.19, fog: 1.45, ripples: 4, opening: 0.3, current: 1 } },
   },
   build(fx) { passage(fx, false); },
   reduced(fx) { passage(fx, true); },

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:bread-oven-crust-crackle/crust-hairline-crackle-map","e":"earth.gypsum-dune-crust-breakup","o":{"variant":"hairline","params":{"crackCount":7,"branching":1,"crackWidth":0.8,"flakes":10,"dust":8},"colors":["#b97a42","#4a2f1c"]},"g":"y","j":"audit:strong","h":"feac4684aac2","r":"Spreading hairline crack net into polygon cells over a crust fits."},
-{"k":"idea:bread-oven-crust-crackle/crust-hairline-crackle-map","e":"earth.gypsum-dune-crust-breakup","o":{"variant":"hairline","params":{"crackCount":7,"branching":1,"crackWidth":0.8,"flakes":10,"dust":8},"colors":["#b97a42","#4a2f1c"]},"g":"y","j":"text:haiku","h":"feac4684aac2","r":"hairline cracks branch into polygon cells, matching the net on the crust"}
-]}

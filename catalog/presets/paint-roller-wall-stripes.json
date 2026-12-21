@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:paint-roller-wall-stripes/tape-line-wobble-ribbon","e":"holy.himalayan","o":{"variant":"weathered","params":{"flagCount":6,"gustSpeed":10,"swing":0.9,"ripple":0.8},"colors":["#2f6fb3"]},"g":"c","j":"audit:strong","h":"e1326fe30b96","r":"Separate flags snap on a string, not one tape ribbon; weathered adds fray and scraps."},
-{"k":"idea:paint-roller-wall-stripes/tape-line-wobble-ribbon","e":"holy.himalayan","o":{"variant":"weathered","params":{"flagCount":6,"gustSpeed":10,"swing":0.9,"ripple":0.8},"colors":["#2f6fb3"]},"g":"y","j":"text:haiku","h":"e1326fe30b96","r":"a gust runs along the strung ribbon and each piece snaps out then settles"}
-]}

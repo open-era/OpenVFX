@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ranked-tier-promotion-crest/ispar-rung-count","e":"light.rehab-progress-ladder-climb","o":{"variant":"quietMilestone","params":{"rungCount":5,"lampWarmth":1,"igniteDelay":0.3,"ladderHeight":2}},"g":"y","j":"text:haiku","h":"839449d72f11","r":"rungs ignite one by one and share a steady glow; matches tier steps"},
-{"k":"idea:ranked-tier-promotion-crest/pevran-gilt-sheen-wave","e":"ambient.chinese-opera","o":{"variant":"gold","params":{"lines":2,"shine":1.2,"hold":0.8,"thickness":0.4},"colors":["#d4af37","#fff1b8"]},"g":"c","j":"text:haiku","h":"ea3f364937ca","r":"glossy band catches light then wipes away, but plays once, not looping"},
-{"k":"idea:ranked-tier-promotion-crest/pevran-gilt-sheen-wave","e":"arcane.blades","o":{"variant":"gilded","params":{"sheenWidth":0.25,"slide":1.2,"glints":6},"colors":["#d4af37"]},"g":"c","j":"text:haiku","h":"4362a1b5c49f","r":"sheen band sweeps polished metal, but it is once, not a looping gold crest"}
-]}

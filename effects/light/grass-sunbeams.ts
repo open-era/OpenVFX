@@ -102,7 +102,7 @@ export default defineEffect({
   events: ['level.start'],
   timing: 'loop', duration: 4, release: 0.56,
   extent: 2.45, extentMax: 3.25, center: [0, 1.38],
-  kind: 'lightcast', objects: ['grass', 'litTips'], params,
+  kind: 'lightcast', objects: ['grass'], params,
   variants: {
     sunrise: {
       about: 'Two broad amber shafts rake through high grass in the early morning.',
@@ -115,6 +115,11 @@ export default defineEffect({
     woodland: {
       about: 'Cool green shade breaks into restless patches in a gusty clearing.',
       colors: ['#97ed78', '#155653', '#f9ffa3'], speed: 1.24, params: { sway: 0.28, flicker: 1, height: 2.45, count: 3 },
+    },
+    crystalReeds: {
+      about: 'Pale cyan and violet crystal reeds sway tall while six narrow shafts split the light into bright white shards.',
+      colors: ['#7df0ff', '#c084ff', '#ffffff'], speed: 0.9, glow: 1.15,
+      params: { sway: 0.29, slant: 1.65, width: 0.16, count: 6, bladeHeight: 1.34, flicker: 1 },
     },
   },
   build: meadow(false), reduced: meadow(true),

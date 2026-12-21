@@ -125,6 +125,8 @@ export default defineEffect({
   id: 'ambient.bauhaus',
   title: 'Three shapes slide in',
   category: 'ambient',
+  kind: 'debris',
+  objects: [],
   use: 'A title card, a logo sting or a puzzle solved: a circle, a triangle and a square slide in from three edges and snap into one flat composition on a shared centre line, then shrink away. Play it at the middle of the screen.',
   find: {
     en: ['bauhaus', 'shapes', 'circle square triangle', 'modernist', 'logo reveal', 'title card', 'geometric', 'assemble', 'snap together', 'flat design'],
@@ -161,6 +163,13 @@ export default defineEffect({
     scatter: {
       about: 'Wide-spaced shapes that rush in out of step and bounce hard before they lock, for a loud, playful entrance.',
       params: { entrySpeed: 1.6, gap: 0.4, settles: 4, stagger: 0.3, sparks: 24 }, shake: 2,
+    },
+    clayRing: {
+      about: 'Three warm clay-coloured rounded figurines glide slowly into a large glowing ring, for a quiet ceramic display.',
+      colors: ['#d9925f', '#b86a45', '#f0c99b'],
+      params: { roundness: 1, entrySpeed: 0.6, settles: 2, stagger: 0.2, gap: 0.04, sparks: 4 },
+      parts: { line: { off: true }, snap: { size: 1.35, colors: '#ffc24d', glow: 2.8, speed: 0.5, delay: 0.1 } },
+      glow: 2, volume: 0.5, shake: 0.4,
     },
   },
   build(fx) {

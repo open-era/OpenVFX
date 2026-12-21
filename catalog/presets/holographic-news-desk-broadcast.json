@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:holographic-news-desk-broadcast/orrin-storm-cell-icon-pulse","e":"aura.spiral-ribbons","o":{},"g":"n","j":"audit:claude-opus-5-5","h":"d136540ead51","r":"character power-up flower burst that vanishes; no steady map marker"},
-{"k":"idea:holographic-news-desk-broadcast/orrin-storm-cell-icon-pulse","e":"aura.spiral-ribbons","o":{},"g":"c","j":"text:haiku","h":"d136540ead51","r":"Spiral light coil that blooms, but around a body, not a map icon."},
-{"k":"idea:holographic-news-desk-broadcast/orrin-storm-cell-icon-pulse","e":"weather.forecasts","o":{"params":{"range":1.5,"sweeps":1,"beam":1.2,"wake":0.8}},"g":"c","j":"text:haiku","h":"c7933fe7b747","r":"weather map with a rotating sweep; lights cells but no spinning cloud coil"}
-]}

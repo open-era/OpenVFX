@@ -67,6 +67,12 @@ export default defineEffect({
       parts: { block: { off: true } },
       params: { radius: 2.85, block: 0.16, depth: 0.76, flare: 0.1, reach: 1.55, rolls: 2.1, crossingTime: 0.71, drift: 0.95 },
     },
+    glowWake: {
+      about: 'A bright neon trail glows through parting mist as a rider cuts past.',
+      colors: ['#8ffcf4', '#3c8dff', '#e4fffa', '#ffffff'], speed: 1.2, glow: 1.8, saturation: 1.3, brightness: 1.12,
+      parts: { block: { off: true } },
+      params: { depth: 0.58, flare: 0.17, reach: 1.62, rolls: 2.6, crossingTime: 0.5, drift: 2.35 },
+    },
   },
   build: crossing(false), reduced: crossing(true),
 });

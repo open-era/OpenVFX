@@ -28,6 +28,16 @@ export default defineEffect({
     marigold: { about: 'A close-packed orange blossom on blue cloth yields to a slow press.', colors: ['#fa862d', '#263457', '#ffcb4e', '#fff2c2'], params: { petals: 9, hold: 0.62, pad: 0.2 } },
     velvet: { about: 'A deep push into five broad red velvet petals with heavy stitches.', colors: ['#cb3159', '#480f35', '#f6ab78', '#fff1df'], params: { petals: 5, stitches: 6, pressure: 1.1, depth: 0.82 } },
     quickTap: { about: 'A small, finely sewn patch dimples briefly under a narrow finger.', params: { radius: 1.55, pad: 0.13, pressure: 0.55, stitches: 13, hold: 0.18 }, speed: 1.28 },
+    silkGlow: {
+      about: 'Pale silk petals and knot bloom with warm woven light where the fingertip presses them.',
+      colors: ['#ffe9f1', '#3a1038', '#ffd27a', '#ffffff'],
+      parts: {
+        petals: { blend: 'add', brightness: 1.35 },
+        knot: { blend: 'add', brightness: 1.5 },
+        finger: { blend: 'add', colors: { accent: '#ffe3d1', secondary: '#c98f76', core: '#fff8f0' } },
+      },
+      params: { pressure: 1.05, hold: 0.58 },
+    },
   },
   build(fx) {
     const { radius, petals, stitches, pressure, pad, hold, depth } = fx.p as Record<'radius' | 'petals' | 'stitches' | 'pressure' | 'pad' | 'hold' | 'depth', number>;

@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:bubble-ball-pitch/frosted-shell-dew-film","e":"tech.generation-ships","o":{"variant":"clearIce","params":{"clarity":0.5,"veil":0.6,"thickness":0.8}},"g":"c","j":"text:haiku","h":"af8ef6c5380a","r":"frost grows and thaws clear, but on a flat pod window, not dew on a ball"},
-{"k":"idea:bubble-ball-pitch/hail-pop-on-shell-skin","e":"weather.hail","o":{"variant":"squall","params":{"density":1.2,"stoneSize":0.8,"bounce":0.5}},"g":"c","j":"text:haiku","h":"bc44ab954650","r":"hail shower rattles and bounces, but nothing dents or pops back"},
-{"k":"idea:bubble-ball-pitch/pitch-scoreboard-lime-digit-flip","e":"cosmic.space-race","o":{"variant":"bare","params":{"digits":2,"flipSpeed":10,"plateGap":0.1,"stagger":0.25,"light":1},"colors":["#a3e635"]},"g":"y","j":"text:haiku","h":"8bb8a5102491","r":"split-flap digits flip one plate at a time and settle on the new number"}
-]}

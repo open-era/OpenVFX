@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:steam-devil-vortex/dog-barks-at-steam-whirl","e":"smoke.steam-vent","o":{"variant":"grate","params":{"period":1.2,"jetLength":3,"burstDur":0.5,"billow":20,"wisp":6}},"g":"c","j":"audit:strong","h":"54ccbcfe4857","r":"Steam with droplets fits, but periodic jet blasts loop; no whirl that leaps once."},
-{"k":"idea:steam-devil-vortex/dog-barks-at-steam-whirl","e":"smoke.steam-vent","o":{"variant":"grate","params":{"period":1.2,"jetLength":3,"burstDur":0.5,"billow":20,"wisp":6}},"g":"c","j":"text:haiku","h":"54ccbcfe4857","r":"pale steam jets up and billows; a vent, not a spinning whirl"}
-]}

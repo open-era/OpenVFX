@@ -80,6 +80,7 @@ export default defineEffect({
     chimney: { about: 'A fast, tight corkscrew of powder rushes out of a narrow flue.', speed: 1.28, params: { radius: 0.24, rate: 19, size: 0.8, lift: 1.18, turns: 1.95, dust: 2 } },
     redEmbers: { about: 'Warm sparks turn among the cinders when a gust stirs the fire.', colors: ['#be5b38', '#f29650', '#ffe2ac'], params: { radius: 0.76, flutter: 5.1, turns: 1.1 }, parts: { powder: { off: true } } },
     sootVortex: { about: 'Dark flakes of char spiral upward around a dense stream of coal dust.', colors: ['#353537', '#68696f', '#494a50'], params: { rate: 18, radius: 0.46, turns: 1.7, lift: 1.08, dust: 1.8, flutter: 2.3 } },
+    ventPlume: { about: 'A dense plume of grey ash rises from a volcanic vent and bends downwind.', colors: ['#2e2a29', '#5a5450', '#90867d'], wind: 3.1, params: { rate: 18, size: 1.25, radius: 0.38, lift: 0.88, turns: 0.72, flutter: 2.6, dust: 2.05 } },
   },
   build: plume(false),
   reduced: plume(true),

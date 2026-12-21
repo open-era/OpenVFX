@@ -8,7 +8,7 @@ export default defineEffect({
     zh: ['微风吹起屋顶的稻草', '茅草屋顶随风起伏', '风吹屋脊上的茅草', '屋檐草屑飘起'],
   },
   events: ['ambient.dust'], timing: 'loop', duration: 3, release: 0.65,
-  extent: 2.08, extentMax: 2.9, center: [0.14, 0.17], kind: 'spray', objects: ['thatch', 'binding'],
+  extent: 2.08, extentMax: 2.9, center: [0.14, 0.17], kind: 'strips', objects: ['thatch', 'binding'],
   params: {
     span: { default: 1.65, min: 1.1, max: 2.05, about: 'Half the width of the thatch at the eaves.' },
     pitch: { default: 0.94, min: 0.62, max: 1.24, about: 'Drop from the ridge to the cut ends of the reeds.' },
@@ -22,6 +22,7 @@ export default defineEffect({
     harvest: { about: 'Sunlit golden reeds scatter from a broad, low barn roof.', colors: ['#e5a440', '#8e4723', '#ffe090', '#fff5da'], params: { span: 2, pitch: 0.72, count: 14 } },
     hillHut: { about: 'A steep little roof sheds long stems that hang in the air.', params: { span: 1.14, pitch: 1.22, length: 1.34, lift: 1.28, drift: 0.53 }, speed: 0.8 },
     whisper: { about: 'Only a few short tips stir in a barely perceptible draft.', params: { count: 4, length: 0.74, lift: 0.56, drift: 0.6 }, parts: { breeze: { off: true } }, speed: 0.72 },
+    furCape: { about: 'A gust rolls through a heavy fur cape as its bound tufts bend and spring back.', colors: ['#8b7355', '#4a3a2b', '#cdb590', '#f2e6d0'], params: { span: 1.34, pitch: 0.98, lift: 1.32, length: 0.86, drift: 0.62, curl: 0.12, count: 4 }, parts: { straw: { off: true }, breeze: { off: true }, binding: { off: true }, thatch: { size: 1.5 }, tips: { size: 1.55 } }, speed: 0.8 },
   },
   build(fx) {
     const { span, pitch, lift, count, length, drift, curl } = fx.p as Record<'span' | 'pitch' | 'lift' | 'count' | 'length' | 'drift' | 'curl', number>;

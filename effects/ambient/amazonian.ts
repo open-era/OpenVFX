@@ -80,6 +80,16 @@ export default defineEffect({
         mist: { size: 1.2, stretch: [1.4, 0.85], density: 1.5, opacity: 0.9, offset: [0, -0.3], colors: ['#c8e2eb', '#7aa2b5', '#dceef5', '#f2f9fc'] },
       },
     },
+    hullDrips: {
+      about: 'Steady pale silver drips stretch away from the hull side and fall down it, with no wake, ripples or mist.',
+      colors: ['#a9d6e5', '#2b4a58', '#e6f6fb', '#ffffff'],
+      params: { paddle: 2, wake: 1, mist: 0, ripple: 0.6, fan: 0.4, rings: 2, splash: 14, canoe: 1.35, rock: 0.25 },
+      parts: {
+        wake: { off: true },
+        mist: { off: true },
+        splash: { size: 2.2, delay: 0.8, stretch: [0.55, 2.4], offset: [0, 0.08], colors: ['#eaf8ff', '#a9d6e5', '#ffffff', '#79b5c7'], glow: 0.9 },
+      },
+    },
   },
   build(fx) {
     const n = fx.intensity;

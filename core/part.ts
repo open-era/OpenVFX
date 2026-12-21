@@ -187,7 +187,7 @@ export function flatFade(f: Flat & { slot: number }, solid: number, fade: number
 // ---------------------------------------------------------------- the floor
 
 /** Where a particle is and how fast it moves, as `bounced` leaves them. */
-export const FLIGHT = { x: 0, y: 0, vx: 0, vy: 0 };
+export const FLIGHT = { x: 0, y: 0, vx: 0, vy: 0, z: 0, vz: 0, landed: false, since: 0 };
 
 /** Free flight for `t` seconds from (x0, y0) at (vx, vy) under (gx, gy) with drag: the same sums the sprite layer does. */
 function fly(x0: number, y0: number, vx: number, vy: number, gx: number, gy: number, drag: number, t: number): void {
@@ -214,8 +214,15 @@ function height(y0: number, vy: number, gy: number, drag: number, t: number): nu
 }
 
 /** When, within `span` seconds, a particle that starts at or above the floor first goes under it; -1 when it does not. */
-function landing(y0: number, vy: number, gy: number, drag: number, span: number, floor: number): number {
+function landing(y0: number, vy: number, gy: number, drag: number, span: number, floor: number, spatial = false): number {
   let hi = span;
+  if (spatial && drag <= 1e-4) {
+    const h = y0 - floor, det = vy*vy - 2*gy*h;
+    if (det < 0 || (vy >= 0 && gy >= 0)) return -1;
+    const speed = Math.sqrt(det);
+    const hit = vy < 0 ? 2*h/(speed-vy) : (vy+speed)/-gy;
+    return hit <= span ? hit : -1;
+  }
   if (height(y0, vy, gy, drag, span) >= floor) {
     // Still above at the end. Pulled down, or not pulled at all, it never dipped under on the way. Pushed up while
     // moving down it may have dipped and come back: look at its lowest point.
@@ -223,6 +230,13 @@ function landing(y0: number, vy: number, gy: number, drag: number, span: number,
     const low = drag > 1e-4 ? Math.log(1 - (vy * drag) / gy) / drag : -vy / gy;
     if (!(low > 0 && low < span) || height(y0, vy, gy, drag, low) >= floor) return -1;
     hi = low;
+  } else if (spatial) {
+    // The same bracket at every age leaves a settled chip exactly stationary.
+    if (gy > 0 && vy < 0) hi = Math.log(1 - vy*drag/gy) / drag;
+    else {
+      hi = .125;
+      while (hi < span && height(y0, vy, gy, drag, hi) >= floor) hi *= 2;
+    }
   }
   let lo = 0;
   for (let i = 0; i < 32; i += 1) {
@@ -243,11 +257,20 @@ const MAX_BOUNCES = 6;
  */
 export function bounced(
   x0: number, y0: number, vx: number, vy: number, gx: number, gy: number, drag: number, age: number,
-  floor: { y: number; bounce: number; friction: number },
+  floor: { y: number; bounce: number; friction: number; limit?: number },
+  z = 0, vz = 0, dragZ = drag,
 ): void {
+  FLIGHT.landed = false; FLIGHT.since = 0;
   let rest = age;
   for (let n = 0; ; n += 1) {
-    const hit = y0 >= floor.y ? landing(y0, vy, gy, drag, rest, floor.y) : -1;
+    const hit = y0 >= floor.y ? landing(y0, vy, gy, drag, rest, floor.y, floor.limit !== undefined) : -1;
+    if (floor.limit !== undefined) {
+      const t = hit < 0 ? rest : hit;
+      const decay = dragZ > 1e-4 ? Math.exp(-dragZ * t) : 1;
+      z += vz * (dragZ > 1e-4 ? (1 - decay) / dragZ : t);
+      FLIGHT.z = z; FLIGHT.vz = vz * decay;
+      vz = FLIGHT.vz * (1 - floor.friction);
+    }
     if (hit < 0) {
       fly(x0, y0, vx, vy, gx, gy, drag, rest);
       return;
@@ -259,7 +282,8 @@ export function bounced(
     vy = Math.max(0, -FLIGHT.vy) * floor.bounce;
     rest -= hit;
     // Pulled down, a bounce that would rise less than a five-hundredth of a unit is not one: it has landed.
-    if (n >= MAX_BOUNCES || (gy < 0 && vy * vy < 0.004 * -gy)) {
+    if (n >= Math.abs(floor.limit ?? MAX_BOUNCES) || (gy < 0 && vy * vy < 0.004 * -gy)) {
+      FLIGHT.landed = true; FLIGHT.since = rest; FLIGHT.vz = 0;
       FLIGHT.x = x0; FLIGHT.y = y0; FLIGHT.vx = 0; FLIGHT.vy = 0;
       return;
     }

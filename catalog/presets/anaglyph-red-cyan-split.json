@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:anaglyph-red-cyan-split/speaker-cone-hiss-ring","e":"ambient.bunker-door-unseal","o":{"variant":"blowoff","params":{"ringRadius":1.2,"mistDensity":24,"hissLength":0.7,"jetForce":1},"colors":["#e04a4a","#3ad1d9"]},"g":"y","j":"text:haiku","h":"0d123aa86098","r":"mist ring widens and thins with a hiss; red and cyan colours set by colors."}
-]}

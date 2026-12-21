@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sympathetic-string-echo/spiral-stair-echo-fall","e":"earth.lithophone-stone-chime-ground","o":{"variant":"basaltEcho","params":{"flagCount":5,"climbSpeed":1,"glowFade":1,"stepGap":1}},"g":"c","j":"audit:strong","h":"8099f7f9afe0","r":"Steps light in sequence, but climb from the bottom up; the cue falls from the top,"},
-{"k":"idea:sympathetic-string-echo/spiral-stair-echo-fall","e":"earth.lithophone-stone-chime-ground","o":{"variant":"basaltEcho","params":{"flagCount":5,"climbSpeed":1,"glowFade":1,"stepGap":1}},"g":"c","j":"text:haiku","h":"8099f7f9afe0","r":"stair steps light in sequence, but the chime climbs up, cue falls down"},
-{"k":"idea:sympathetic-string-echo/veilglass-shard-recycle-swirl","e":"wind.wingtip-vortex-ribbons","o":{"variant":"gliderThermal","params":{"curlTightness":1,"ribbonWidth":0.12,"mistCount":20},"colors":["#e6f7ff"]},"g":"c","j":"text:haiku","h":"0f2effa6cd67","r":"counter-turning swirl with trails, but vapour spirals, not sinking shards"}
-]}

@@ -38,6 +38,19 @@ export default defineEffect({
     wish: { about: 'A little gold star answers a fine, quick thread for a small reward.', colors: ['#ffbe39', '#cc552b', '#ffec86'], params: { reach: 2.6, radius: 0.65, width: 0.08, flight: 0.17, count: 4 } },
     beacon: { about: 'A broad blue ray feeds an oversized star for a major unlock.', colors: ['#42baff', '#4742d3', '#9affdf'], params: { width: 0.23, radius: 1.12, waist: 0.51, count: 10 } },
     distant: { about: 'A slow violet signal crosses a long gap to a sharply pointed star.', colors: ['#be72ff', '#6b30bf', '#ff87bc'], params: { reach: 4.82, flight: 0.38, waist: 0.32, gloveSize: 0.64 }, speed: 0.82 },
+    goldenTip: {
+      about: 'A gold glow climbs the pointing finger to a bright pulsing fingertip as the hand appears.',
+      colors: ['#ffd700', '#c98a00', '#fff6c2'],
+      params: { gloveSize: 1.04, width: 0.2 },
+      speed: 0.3,
+      scale: 1.25,
+      glow: 1.6,
+      parts: {
+        beam: { off: true }, bead: { off: true }, halo: { off: true }, rays: { off: true }, star: { off: true }, starlight: { off: true },
+        glove: { speed: 0.87 },
+        fingertip: { speed: 0.56 },
+      },
+    },
   },
   build(fx) {
     const { reach, width, flight, radius, waist, gloveSize, count } = fx.p as Record<

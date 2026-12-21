@@ -1,5 +1,12 @@
 import { defineEffect } from '../../core/index.ts';
 import { drumLugs, drumPolish, drumShell, drumSkin } from '../../shapes/drumhead-tension.ts';
+import { drumContact } from '../../shapes/ambient-drumhead-tension-depth.ts';
+
+// How the drum stands on the floor through the effect origin at default parameters: the art's base rim
+// hangs (0.5 * depth + 0.85 * tilt) shape half-sizes below the quad centre, plus a hair of clearance.
+// Lifting every drum part by that (times the animated size) puts the floor at effect y = 0, and centring
+// the effect on that lifted middle keeps the 2D framing where it was.
+const LIFT = (0.5 * 0.3 + 0.85 * 0.6 + 0.03) * 2;
 
 function smooth(x: number) {
   const t = Math.min(1, Math.max(0, x));
@@ -16,8 +23,8 @@ export default defineEffect({
     zh: ['鼓面绷紧', '拉紧鼓皮', '鼓膜张紧', '鼓面变平滑'],
   },
   events: ['hit.light'],
-  timing: 'once', duration: 1.6, extent: 2.1, extentMax: 2.8,
-  kind: 'sweep', objects: ['shell', 'keys'],
+  timing: 'once', duration: 1.6, center: [0, LIFT], extent: 2.1, extentMax: 3.9,
+  kind: 'deform', objects: ['shell', 'keys'],
   elemental: true,
   params: {
     radius: { default: 2, min: 1.1, max: 2.7, about: 'Half-width of the drum and its tuning keys in units.' },
@@ -55,16 +62,36 @@ export default defineEffect({
     const size = (u: number) => r * (0.8 + 0.2 * smooth(u / 0.1)) * (1 - smooth((u - 0.74) / 0.21));
     const pull = (u: number) => smooth((u - 0.075) / tighten);
     const frame = { tilt, depth, bolts: Math.round(bolts / 2) * 2 };
-    fx.shape(drumShell, { name: 'shell', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: frame });
+    // The drum stands on the floor through the effect origin: its base rim rests just above it, and the
+    // shell, keys, skin and sheen all ride upright above the floor mark at the same lift.
+    const lift = (u: number) => (0.5 * depth + 0.85 * tilt + 0.03) * size(u);
+    const at = (u: number): [number, number] => [0, lift(u)];
+    // The base circle sits on the floor around the foot of the shell: its projected centre rises
+    // (0.85 * tilt + 0.03) * size above the floor and its shadow spreads past the base (quad uv radius
+    // 0.82), warped a little toward the viewer and wider behind so the penumbra reads around the base in
+    // both the flat projection and the three.js floor view.
+    const foot = (u: number) => (0.85 * tilt - 0.07) * size(u);
+    const footW = (u: number) => (0.85 * size(u)) / 0.82 * 1.16;
+    const footH = (u: number) => (0.85 * tilt * size(u)) / 0.82 * 1.55;
+    fx.shape(drumContact, {
+      name: 'shell', space: 'ground', pos: u => [0, foot(u)], size: [footW, footH] as const,
+      color: 'secondary', color2: 'primary', glow: 0,
+      p: {
+        soft: (u: number) => 0.46 + 0.24 * (1 - pull(u)),
+        dense: (u: number) => 0.55 + 0.35 * pull(u),
+        rim: (u: number) => 0.45 + 0.38 * pull(u),
+      },
+    });
+    fx.shape(drumShell, { name: 'shell', pos: at, size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: frame });
     fx.shape(drumSkin, {
-      name: 'skin', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'skin', pos: at, size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { tilt, depth, pull, phase, folds: Math.round(folds), rough: rough * (fx.reduced ? 0.65 : 1) },
     });
     fx.shape(drumLugs, {
-      name: 'keys', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...frame, pull },
+      name: 'keys', pos: at, size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...frame, pull },
     });
     fx.shape(drumPolish, {
-      name: 'sheen', size, color: 'accent', color2: 'core', glow: fx.reduced ? 0 : 0.45,
+      name: 'sheen', pos: at, size, color: 'accent', color2: 'core', glow: fx.reduced ? 0 : 0.45,
       p: { tilt, depth, pull, phase, shine: shine * (fx.reduced ? 0.55 : 1) },
     });
     fx.sound('hit', { at: (0.075 + tighten) * fx.duration, pitch: 1.15, volume: 0.32 });

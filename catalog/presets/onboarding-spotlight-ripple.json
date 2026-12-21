@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:onboarding-spotlight-ripple/tutorial-ring-echo-copies","e":"tech.latency-ping-rings","o":{"variant":"highLag","params":{"echoDim":0.5,"ringSpeed":1,"sparkCount":0},"colors":["#9fd8ff","#ffffff"]},"g":"c","j":"text:haiku","h":"b24d9f034059","r":"expanding ring with a dimmer echo ring, but one echo, not three"}
-]}

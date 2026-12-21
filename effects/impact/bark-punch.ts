@@ -29,6 +29,13 @@ export default defineEffect({
       colors: ['#bd743c', '#48222a', '#ffcd76', '#fff1cf'], params: { depth: 0.35, span: 0.42, grain: 5, fistSize: 0.86, chips: 25, windup: 0.26 } },
     frostSplit: { about: 'Brittle frozen bark splits into fast flakes around a narrow blue notch.',
       colors: ['#69acdd', '#203d6e', '#adf5ff', '#ffffff'], params: { grain: 13, span: 0.24, speed: 5.8, chips: 27 }, speed: 0.85 },
+    goldNotch: { about: 'A punch cuts a clean notch into green bamboo and the fresh notch lights up bright gold.',
+      colors: ['#74a44a', '#2f4a26', '#ffd700', '#fff6b8'],
+      parts: {
+        dent: { colors: ['#ffd700', '#a86700', '#ffd700', '#fffbe0'], blend: 'add' },
+        fist: { colors: ['#d09660', '#4d3526', '#e8c98a'] },
+      },
+      params: { depth: 0.28, span: 0.3, grain: 13, fistSize: 0.66, windup: 0.14, chips: 8, speed: 3.6 }, speed: 1.1 },
   },
   build(fx) {
     const { depth, span, grain, fistSize, windup, chips, speed } = fx.p as Record<

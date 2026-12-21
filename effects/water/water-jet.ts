@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys, parseColor, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Pen, Rgb, RngLike, Role, SimIo, Vec2 } from '../../core/index.ts';
+import type { Fx, Rgb, RngLike, Role, SimIo, Vec2, Vec3 } from '../../core/index.ts';
 import { waterNozzle, waterRipples } from '../../shapes/water-jet.ts';
 
 type Params = 'speed' | 'thickness' | 'gravity' | 'angle' | 'drops' | 'splash' | 'ripples' | 'mist';
@@ -38,6 +38,9 @@ interface Arc {
 interface Grain {
   x: number;
   y: number;
+  /** Height above the ground plane and its velocity; x/y retain the original flat projection. */
+  z: number;
+  vz: number;
   vx: number;
   vy: number;
   age: number;
@@ -182,7 +185,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const crestGlow = flat ? 0 : 0.85;
   const waveAmp = calm ? 0 : thickness * 0.17;
 
-  const ropePath = (crestOffset: number, phaseShift: number) => (s: number, u: number): Vec2 => {
+  const phase = fx.rand.angle();
+  const ropePath = (crestOffset: number, phaseShift: number) => (s: number, u: number): Vec3 => {
     const a = arcNow();
     const pt = sampleArc(a, s);
     // Integer multiple of TAU across PERIOD ensures zero loop seam.
@@ -191,7 +195,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const x = pt.x + pt.nx * off;
     const y = pt.y + pt.ny * off;
     const floorY = fx.look.floor ? fx.look.floor.y : -Infinity;
-    return [x, Math.max(floorY, y)];
+    const groundY = Math.max(floorY, y);
+    return [x, groundY, height(a, s, groundY)];
   };
 
   // Pressurized neck at nozzle, sturdy body along the arch, tapering down as it breaks into drops near s = 1.
@@ -209,37 +214,41 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   const mainColors: readonly Role[] = [strPal.main, strPal.deep];
   const crestColors: readonly Role[] = [strPal.foam, strPal.highlight, strPal.highlight];
-  const bodyPath = ropePath(0, 0);
-  const crestPath = ropePath(thickness * 0.2, 1.3);
+  const bodyPath = ropePath(0, phase);
+  const crestPath = ropePath(thickness * 0.2, phase + 1.3);
   const stopWidth = (base: number) => (u: number): number => (u <= 0 ? 0 : base * (1 - ease.in(clamp01((u - 0.66) / 0.34))));
+
+  // The floor chord joins nozzle and impact. Lift the stream by its ballistic
+  // displacement above that chord, leaving the flat path untouched in 2D.
+  const height = (a: Arc, s: number, y: number): number => Math.max(0, y - Math.min(0, a.landY) * s);
 
   // Opening shoot-out
   fx.ribbon({
-    name: 'stream', loop: false, dur: OPEN, path: bodyPath, head: ramp(0, 1, ease.out), tail: 0,
+    name: 'stream', space: 'ground', loop: false, dur: OPEN, path: bodyPath, head: ramp(0, 1, ease.out), tail: 0,
     width: bodyWidth, taper: bodyTaper, color: mainColors, alpha: 1, glow: ropeGlow, segments: 28, close: cutOff,
   });
   fx.ribbon({
-    name: 'stream', loop: false, dur: OPEN, path: crestPath, head: ramp(0, 1, ease.out), tail: 0,
+    name: 'stream', space: 'ground', loop: false, dur: OPEN, path: crestPath, head: ramp(0, 1, ease.out), tail: 0,
     width: crestWidth, taper: crestTaper, color: crestColors, alpha: flat ? 1 : 0.9, glow: crestGlow, segments: 28, close: cutOff,
   });
 
   // Standing rope
   fx.ribbon({
-    name: 'stream', at: OPEN, path: bodyPath, head: 1, tail: 0,
+    name: 'stream', space: 'ground', at: OPEN, path: bodyPath, head: 1, tail: 0,
     width: bodyWidth, taper: bodyTaper, color: mainColors, alpha: 1, glow: ropeGlow, segments: 32, close: cutOff,
   });
   fx.ribbon({
-    name: 'stream', at: OPEN, path: crestPath, head: 1, tail: 0,
+    name: 'stream', space: 'ground', at: OPEN, path: crestPath, head: 1, tail: 0,
     width: crestWidth, taper: crestTaper, color: crestColors, alpha: flat ? 1 : 0.9, glow: crestGlow, segments: 32, close: cutOff,
   });
 
   // Stop cutoff: detaches from the nozzle at (0, 0) and its last length flies down the arc into the splash.
   fx.ribbon({
-    name: 'stream', when: 'stop', dur: CUT_DUR, path: bodyPath, head: 1, tail: ramp(0, 1, ease.linear),
+    name: 'stream', space: 'ground', when: 'stop', dur: CUT_DUR, path: bodyPath, head: 1, tail: ramp(0, 1, ease.linear),
     width: stopWidth(bodyWidth), taper: bodyTaper, color: mainColors, alpha: 1, glow: ropeGlow, segments: 28,
   });
   fx.ribbon({
-    name: 'stream', when: 'stop', dur: CUT_DUR, path: crestPath, head: 1, tail: ramp(0, 1, ease.linear),
+    name: 'stream', space: 'ground', when: 'stop', dur: CUT_DUR, path: crestPath, head: 1, tail: ramp(0, 1, ease.linear),
     width: stopWidth(crestWidth), taper: crestTaper, color: crestColors, alpha: flat ? 1 : 0.9, glow: crestGlow, segments: 28,
   });
 
@@ -247,7 +256,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (ripples > 0) {
     const ripPal = paintFor('ripples');
     const ripW = (0.98 + thickness * 0.95) * (0.45 + 0.55 * ripples);
-    const ripH = ripW * 0.44;
+    const ripH = ripW * 0.57;
     const ripPos = (): Vec2 => {
       const a = arcNow();
       return [a.landX, a.landY];
@@ -255,7 +264,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const ripCycles = calm ? 1 : 2;
     const ripClose = keys([0, 1], [0.46, 0.85], [0.78, 0]);
     fx.shape(waterRipples, {
-      name: 'ripples', at: OPEN * 0.72, pos: ripPos, size: [ripW, ripH],
+      name: 'ripples', space: 'ground', at: OPEN * 0.72, pos: ripPos, size: [ripW, ripH],
       color: ripPal.main, color2: ripPal.deep, color3: ripPal.highlight,
       glow: flat ? 0 : 0.55, alpha: 1,
       p: { phase: (u) => u * ripCycles, strength: 1, pool: 0.3, waves: 2 },
@@ -301,6 +310,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       s.items.push({
         x: pt.x + pt.nx * jitter,
         y: pt.y + pt.ny * jitter,
+        z: height(a, frac, pt.y) + rng.range(-0.4, 0.4) * thickness,
+        vz: (pt.vy - Math.min(0, a.landY) / a.flight) * forward + rng.range(-1, 1) * spreadMul,
         vx: pt.vx * forward + pt.nx * side,
         vy: pt.vy * forward + pt.ny * side,
         age: 0,
@@ -315,6 +326,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     fx.sim<SimState>({
       name: 'drops',
+      space: 'ground',
       init: initSim,
       step(s, dt, t, rng, io) {
         s.t = t + dt;
@@ -348,6 +360,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
           } else {
             p.vx += (io.wind - AIR_DRAG * p.vx) * dt;
             p.vy -= g * dt;
+            p.vz -= g * dt;
+            p.z += p.vz * dt;
+            if (p.z < 0 && (floor || a.hitsGround)) {
+              p.z = 0;
+              p.vz = Math.abs(p.vz) * (floor?.bounce ?? 0.22);
+            }
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             if (floor) {
@@ -377,7 +395,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             const rot = Math.atan2(p.vy, p.vx);
             const col: Role = p.kind === 1 ? dropPal.deep : p.r > 0.78 ? dropPal.foam : dropPal.main;
             pen.mark({
-              x, y, size: sz,
+              x, y, z: Math.max(0, p.z + p.vz * since), size: sz,
               aspect: pix ? 1 : p.kind === 1 ? 1.25 : p.aspect,
               rot: pix ? 0 : rot,
               sprite: p.kind === 1 ? 'mote' : 'spark',
@@ -400,6 +418,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     fx.sim<SimState>({
       name: 'splash',
+      space: 'ground',
       init: initSim,
       step(s, dt, t, rng, io) {
         s.t = t + dt;
@@ -421,6 +440,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
             s.items.push({
               x: a.landX + rng.range(-0.22, 0.22) * (0.7 + thickness),
               y: a.landY + rng.range(0.0, 0.12),
+              z: height(a, 1, a.landY) + rng.range(0, 0.12),
+              vz: svy * rng.range(0.72, 1.18),
               vx: svx,
               vy: svy,
               age: 0,
@@ -443,6 +464,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
           } else {
             p.vx += (io.wind - 1.15 * p.vx) * dt;
             p.vy -= g * dt;
+            p.vz -= g * dt;
+            p.z += p.vz * dt;
+            if (p.z < 0 && (floor || a.hitsGround)) {
+              p.z = 0;
+              p.vz = Math.abs(p.vz) * (floor?.bounce ?? 0.22);
+            }
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             if (floor) {
@@ -474,7 +501,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               ? (p.r < 0.55 ? splPal.highlight : splPal.foam)
               : (p.r < 0.55 ? splPal.highlight : splPal.main);
             pen.mark({
-              x, y, size: sz,
+              x, y, z: Math.max(0, p.z + p.vz * since), size: sz,
               aspect: pix || p.kind === 1 ? 1 : p.aspect,
               rot: pix || p.kind === 1 ? 0 : rot,
               sprite: p.kind === 1 ? 'mote' : 'spark',
@@ -497,6 +524,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     fx.sim<SimState>({
       name: 'mist',
+      space: 'ground',
       init: initSim,
       step(s, dt, t, rng, io) {
         s.t = t + dt;
@@ -516,6 +544,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
             s.items.push({
               x: pt.x + rng.range(-0.22, 0.22),
               y: pt.y + rng.range(-0.08, 0.24),
+              z: height(a, frac, pt.y) + rng.range(0, 0.22),
+              vz: rng.range(0.15, 1.2),
               vx: pt.vx * 0.18 + driftSide,
               vy: rng.range(0.35, 1.15),
               age: 0,
@@ -539,6 +569,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
           } else {
             p.vx += (io.wind * 0.65 - 1.8 * p.vx) * dt;
             p.vy += (-liftG - 1.4 * p.vy) * dt;
+            p.vz += (-liftG - 1.4 * p.vz) * dt;
+            p.z = Math.max(0, p.z + p.vz * dt);
             p.x += p.vx * dt;
             p.y += p.vy * dt;
             if (floor) bounceFloor(p, floor.y, floor.bounce, floor.friction);
@@ -560,7 +592,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             const y = Math.max(floorY, p.y + p.vy * since);
             const col: Role = p.r < 0.58 ? mstPal.deep : mstPal.highlight;
             pen.mark({
-              x, y, size: sz,
+              x, y, z: Math.max(0, p.z + p.vz * since), size: sz,
               sprite: pix ? 'mote' : 'puff',
               color: col,
               alpha: flat ? 1 : 0.4 * Math.sin(u * Math.PI) * gone,

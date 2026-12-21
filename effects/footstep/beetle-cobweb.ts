@@ -11,7 +11,7 @@ export default defineEffect({
     zh: ['蛛网上逐渐消失的甲虫足迹', '蜘蛛丝上的昆虫脚印', '小虫爬过蛛网', '甲虫爪痕'],
   },
   events: ['footstep'], timing: 'once', duration: 2.6, extent: 2.55, extentMax: 3.35,
-  kind: 'trail', objects: ['spokes', 'silk', 'dew'], elemental: true,
+  kind: 'trace', objects: ['spokes', 'silk'], elemental: true,
   params: {
     radius: { default: 2.2, min: 1.55, max: 2.95, about: 'Radius of the web in effect units.' },
     thread: { default: 0.066, min: 0.05, max: 0.087, about: 'Thickness of the main supporting threads.' },
@@ -30,6 +30,9 @@ export default defineEffect({
       params: { count: 5, print: 0.12, fork: 0.6, slack: 0.16, thread: 0.081, drops: 4 }, colors: ['#f09e46', '#985787', '#ffe589'] },
     frostTrace: { about: 'Long-lived ice blue tracks cross a wide web strung with frozen dew.',
       params: { radius: 2.8, thread: 0.05, linger: 1.46, drops: 15, cross: 1 }, colors: ['#81cdfe', '#5365ab', '#baffef'] },
+    antTrail: { about: 'Tiny clay-brown ant prints march in a dense line over dry earth-toned soil contours and fade away.', speed: 0.84,
+      params: { radius: 2.55, count: 9, print: 0.09, fork: 0.23, thread: 0.087, slack: 0.035, cross: 1.2, linger: 1.46, drops: 3 },
+      parts: { dew: { off: true }, spokes: { off: true } }, colors: ['#a98560', '#6d5138', '#f5c98a', '#fff5d8'] },
   },
   build(fx) {
     const { radius, thread, slack, count, print, fork, cross, linger, drops } = fx.p as Record<

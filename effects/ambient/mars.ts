@@ -123,6 +123,12 @@ export default defineEffect({
     seedWhirl: { about: 'A spinning sandy dust pillar scattering golden-green seeds outward.', colors: ['#c4a474', '#6e5638', '#e6d3b3'], glow: 0.25, density: 1.6, params: { height: 4.0, width: 0.36, spin: 2.5, lean: 0.55, twist: 1.4, dust: 22, grit: 36, haze: 6 }, parts: { spiral: { size: 0.8, brightness: 0.75 }, grit: { size: 2.5, brightness: 1.2, colors: ['#b8d948', '#f5ec88', '#689c28'] } } },
     pollenFizz: { about: 'A compact swirling cloud of bright yellow dust fizzing with glowing specks.', colors: ['#ffea2b', '#c49610', '#fff9a8'], glow: 1.4, density: 1.6, speed: 1.25, params: { height: 2.2, width: 0.68, spin: 3.3, lean: 0.4, twist: 2.2, dust: 40, grit: 36, haze: 20 }, parts: { base: { off: true }, column: { size: 0.85, brightness: 0.75 }, spiral: { size: 0.55, brightness: 0.85 }, dust: { size: 1.45, brightness: 1.15, colors: ['#ffe838', '#f5c211', '#fff7a0'] }, grit: { size: 1.9, brightness: 1.3, colors: ['#ffff66', '#ffffff', '#ffdd22'] } } },
     snowVortex: { about: 'A spinning column of swirling snow and ice crystals tapering into frosty mist.', colors: ['#d8f0ff', '#5fa0d8', '#ffffff'], glow: 0.35, density: 1.65, speed: 1.05, params: { height: 3.3, width: 0.56, spin: 2.8, lean: 0.3, twist: 2.2, dust: 40, grit: 36, haze: 20 }, parts: { column: { size: 1.05, brightness: 0.95 }, spiral: { size: 0.9, brightness: 0.9, colors: ['#eaf6ff', '#8cc6f0', '#ffffff'] }, dust: { size: 1.45, brightness: 1.15, colors: ['#eef8ff', '#8ac2ea', '#ffffff'] }, grit: { size: 2.1, brightness: 1.25, colors: ['#ffffff', '#e6f6ff', '#a0d6ff'] }, haze: { size: 1.35, brightness: 1.15, colors: ['#eef8ff', '#8bc2ea', '#ffffff'] } } },
+    stompSpiral: {
+      about: 'A stomp kicks up a low spiral of dust and scatters grit around the foot.',
+      colors: ['#c3966b', '#886247', '#efd3aa'], scale: 0.72, speed: 3.2, glow: 0.12, density: 2,
+      params: { height: 1.8, width: 0.87, lean: 0.12, spin: 0.63, twist: 2.5, dust: 40, grit: 24, haze: 16 },
+      parts: { column: { size: 0.88, brightness: 0.8 }, spiral: { size: 0.78, brightness: 0.75 }, dust: { size: 3.2, brightness: 1.25 }, grit: { size: 1.5 }, haze: { size: 2.2 } },
+    },
   },
   source: 'mars/spinning-red-pillar',
   build(fx) {

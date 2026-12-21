@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:arcades-retro/playfield-scanline-scroll","e":"tech.hologram","o":{"variant":"clean","params":{"scanLines":14,"flicker":0.2,"motes":8}},"g":"c","j":"text:haiku","h":"7e3dcace43fb","r":"Scan-lined projection, but it stands still; the cue lines slide sideways."}
-]}

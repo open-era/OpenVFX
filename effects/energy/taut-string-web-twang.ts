@@ -364,6 +364,21 @@ export default defineEffect({
       speed: 0.7,
       params: { stringGlow: 0.7, spanSag: 0.68, twangAmp: 0.3, stringCount: 5, humWidth: 0.7, sparkRate: 0, moteRate: 6 },
     },
+    saggingGold: {
+      about: 'A dim golden web of five wires sagging deep and swaying slowly, its low glow fading while the twang fades to a faint quiver.',
+      colors: ['#e6c15c', '#2a2418', '#9c7a3a'],
+      speed: 0.58,
+      params: {
+        stringGlow: 0.36,
+        spanSag: 0.82,
+        humWidth: 0.82,
+        stringCount: 5,
+        twangAmp: 0.28,
+        sparkRate: 4,
+        moteRate: 6,
+      },
+      parts: { hum: { opacity: 0.45 } },
+    },
   },
   build(fx) {
     make(fx, false);

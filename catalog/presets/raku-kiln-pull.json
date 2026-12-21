@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:raku-kiln-pull/raku-workshop-lamp-sway-shadows","e":"light.training-weapon-rack-glints","o":{"variant":"amberDusk","params":{"lampSweepSpeed":1.5,"shadowLength":1,"swingArc":0.6,"dustRate":6}},"g":"c","j":"audit:strong","h":"fd7ff126f9b1","r":"Swinging lamp with sliding shadows fits, but it draws a rack of staves, not shelves of"},
-{"k":"idea:raku-kiln-pull/raku-workshop-lamp-sway-shadows","e":"light.training-weapon-rack-glints","o":{"variant":"amberDusk","params":{"lampSweepSpeed":1.5,"shadowLength":1,"swingArc":0.6,"dustRate":6}},"g":"y","j":"text:haiku","h":"fd7ff126f9b1","r":"swinging lamp throws sweeping shadows and polished glints across the wall"}
-]}

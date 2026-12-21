@@ -56,10 +56,22 @@ export default defineEffect({
       const lean = slope * depth;
       return Math.asin((Math.sin(a) - slope * Math.cos(a)) / Math.sqrt(1 + lean * lean)) - Math.atan(lean);
     };
-    // The far lip is visible through the soft shell, then revealed as the seam parts.
+    // The closed vault has a curved inner skin. Dissolve it at the first
+    // pull on the binding so it never spans the open doorway.
+    const arch = h / (1 + depth);
+    const sill = arch * depth;
+    const dissolve = (u: number) => smooth(progress(u) / 0.23);
+    // Inset the skin so its projected near edge stays inside the threshold.
+    const vault = Math.min(r, h);
+    fx.mesh({ name: 'wall', geometry: 'dome', dur: 1.6, size: 0.72 * vault,
+      pos: [0, 0, 0.32 * vault],
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      rim: 0.65, emissive: 0.24, erode: dissolve, alpha: u => 0.42 * (1 - dissolve(u)), fallback: 'none' });
+
+    // Both lips stay on the floor as the two wall panels retract.
     for (const side of [-1, 1]) {
       fx.ribbon({
-        name: 'threshold', dur: 1.6, segments: 24, alpha: taperOut,
+        name: 'threshold', space: 'ground', dur: 1.6, segments: 24, alpha: taperOut,
         path: (s, u) => {
           const a = angle(u) * (1 - s) + s * Math.PI * 0.5;
           return [side * r * Math.sin(a), h * depth * Math.cos(a)];
@@ -68,7 +80,7 @@ export default defineEffect({
       });
     }
     fx.shape(curlingWall, {
-      name: 'wall', dur: 1.6, size: [1.08 * r, 0.75 * h], pos: [0, 0.4 * h],
+      name: 'wall', dur: 1.6, size: [1.08 * r, 0.75 * arch], pos: [0, sill + 0.4 * arch],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.13,
       alpha: u => 1 - smooth((progress(u) - 0.95) / 0.05),
       p: { angle, depth, hem, ribs: Math.round(ribs), phase },
@@ -76,18 +88,26 @@ export default defineEffect({
 
     // Each scroll leaves the shoulder tangent to the dome, turns outwards and winds in.
     for (const side of [-1, 1]) {
-      fx.ribbon({ name: 'threshold', dur: 1.6, segments: 24, alpha: taperOut,
+      fx.ribbon({ name: 'threshold', space: 'ground', dur: 1.6, segments: 24, alpha: taperOut,
         path: (s, u) => {
           const a = foot(u) * (1 - s) + s * Math.PI * 0.5;
           return [side * r * Math.sin(a), -h * depth * Math.cos(a)];
         },
         width: u => r * hem * 0.87 * taperOut(u),
         color: ['core', 'accent', 'primary', 'secondary'], glow: 0.2 });
+      // Stitch the lower edge of the upright panel to the tip of its seam.
+      fx.ribbon({ name: 'binding', dur: 1.6, segments: 24, alpha: taperOut,
+        path: (s, u) => {
+          const a = foot(u) * (1 - s) + s * Math.PI * 0.5;
+          return [side * r * Math.sin(a), sill * (1 - Math.cos(a))];
+        },
+        width: u => r * hem * 0.58 * taperOut(u),
+        color: ['accent', 'primary', 'core', 'accent'], glow: 0.28 });
       fx.ribbon({ name: 'binding', dur: 1.6, segments: 8, alpha: taperOut,
         path: (s, u) => {
           const a = angle(u), b = foot(u);
           return [side * r * ((1 - s) * Math.sin(b) + s * Math.sin(a)),
-            h * (s * Math.cos(a) - (1 - s) * depth * Math.cos(b))];
+            sill + arch * (s * Math.cos(a) - (1 - s) * depth * Math.cos(b))];
         },
         width: u => r * hem * (0.34 + 0.31 * smooth(progress(u) * 9)) * taperOut(u),
         color: ['accent', 'primary', 'core', 'accent'], glow: 0.38 });
@@ -98,7 +118,7 @@ export default defineEffect({
         const c = roll(u);
         const overlap = 0.37 * hem * (1 - smooth(s * 8)) * (1 - smooth((progress(u) - 0.8) / 0.16));
         return [side * r * (Math.sin(a) * (1 + c) - inner * c * Math.sin(turn) + overlap * Math.sin(a)),
-          h * (Math.cos(a) * (1 + c) - inner * c * Math.cos(turn) - overlap)];
+          sill + arch * (Math.cos(a) * (1 + c) - inner * c * Math.cos(turn) - overlap)];
       };
       const width = (u: number) => r * Math.min(hem * 1.58, curl * 0.77) * smooth(progress(u) * 6) * release(u);
       fx.ribbon({ name: 'scrolls', dur: 1.6, path, segments: 52, alpha: release, width, taper: s => 1 - 0.67 * s,

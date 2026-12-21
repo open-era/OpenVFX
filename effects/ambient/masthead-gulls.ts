@@ -99,6 +99,7 @@ export default defineEffect({
     pair: { about: 'Two large gulls drift down to the spars of a small boat.', params: { count: 2, span: 0.84, spacing: 1.2, beats: 7 }, speed: 0.84 },
     flotilla: { about: 'Four small birds wheel over a broad line of moored boats.', params: { count: 4, spacing: 1.94, span: 0.54, radius: 2.18, approach: 0.61 } },
     sunset: { about: 'A low warm flight over violet spars with long amber pennants.', colors: ['#df8756', '#492d65', '#ffca58', '#fff3dd'], params: { height: 1.06, pennant: 1.28, approach: 0.49 } },
+    roost: { about: 'A dark flock of crows wheels in a tight circle and settles on the spars together.', colors: ['#262b34', '#4a5364', '#b58a48', '#1c2027'], params: { count: 4, span: 0.72, radius: 2.2, height: 1.56, spacing: 1.72, beats: 15, approach: 0.61 }, speed: 0.92 },
   },
   build, reduced: build,
 });

@@ -1,6 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:orbiting-clump-shear/quiet-disc-dim-clump-drift","e":"cosmic.black-hole","o":{"variant":"edgeOn","params":{"pull":0.4,"dust":8,"discTilt":0.5}},"g":"c","j":"audit:strong","h":"884f4514029d","r":"Accretion disc fits, but the edgeOn variant is bold, with a photon ring, arms and stars,"},
-{"k":"idea:orbiting-clump-shear/quiet-disc-dim-clump-drift","e":"cosmic.black-hole","o":{"variant":"edgeOn","params":{"pull":0.4,"dust":8,"discTilt":0.5}},"g":"y","j":"text:haiku","h":"884f4514029d","r":"Accretion ring at low pull shows dim clumps drifting and sinking; matches quiet disc."},
-{"k":"idea:orbiting-clump-shear/tidal-stream-pulse-glint-chain","e":"wind.airports","o":{"variant":"cold","params":{"pulses":2,"spacing":1,"glow":1.2,"length":1.6}},"g":"n","j":"audit:strong","h":"6cc3d0bfd4f2","r":"Draws a perspective runway with lamps and edges, not a stream of stars."},
-{"k":"idea:orbiting-clump-shear/tidal-stream-pulse-glint-chain","e":"wind.airports","o":{"variant":"cold","params":{"pulses":2,"spacing":1,"glow":1.2,"length":1.6}},"g":"y","j":"text:haiku","h":"6cc3d0bfd4f2","r":"Light pulses run along a lamp line and smear forward, like the glint chain."}
-]}

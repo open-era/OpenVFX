@@ -162,6 +162,18 @@ export default defineEffect<Params>({
       },
       parts: { hills: { off: true }, fence: { off: true }, beams: { off: true } },
     },
+    lonePost: {
+      about: 'A single isolated tall fence post with one floodlight switching on over flat, empty ground.',
+      colors: ['#ffd9a0', '#4a5b73', '#c99a5a', '#fff6e0'],
+      scale: 2.4,
+      stretch: [0.45, 1.15],
+      glow: 1.15,
+      params: {
+        length: 4, spacing: 3, postHeight: 2.4, lightAngle: 0.12, beamSpread: 0.3,
+        hills: 0, switchOn: 0.5, brightness: 1.4, flicker: 0.35, mesh: 0.4, pool: 0.9, dust: 12,
+      },
+      parts: { seam: { off: true } },
+    },
   },
   source: 'cold-war/fence-line-horizon',
   build(fx) {

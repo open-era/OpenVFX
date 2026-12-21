@@ -111,6 +111,15 @@ export default defineEffect({
         spots: { colors: ['#130a10', '#190c16', '#15070d', '#120508'] },
       },
     },
+    frogStripes: {
+      about: 'A bright lime frog back flashes a dark-green stripe in a wave, with pale glints along it.',
+      colors: ['#061b0b', '#77c73a', '#e8ff6e', '#ffffff'],
+      params: { length: 1.55, girth: 0.95, band: 0.24, ripple: 0.9, spots: 6, petals: 3, depth: 0.6, glint: 1.4, flecks: 0, eyeSize: 0.6 },
+      glow: 1.15,
+      parts: {
+        eye: { off: true }, wave: { off: true }, spots: { opacity: 0.6 },
+      },
+    },
   },
   build(fx) {
     const hL = fx.p.length;

@@ -20,11 +20,12 @@ const DRAG = 2.4;
 function make(fx: Fx<Params>, calm: boolean): void {
   const area = fx.p.area;
   const density = fx.p.density;
-  const rise = fx.p.rise;
+  const span = area / 4;
+  const rise = fx.p.rise * span;
   const sway = fx.p.sway * (calm ? 0.18 : 1);
   const scale = fx.p.emberSize;
   const flicker = fx.p.flicker * (calm ? 0.2 : 1);
-  const k = fx.intensity * density * (area / 4);
+  const k = fx.intensity * density * span;
   const soft = fx.look.edge > 0.2;
   // Soft themes blur small marks so their visible body shrinks; give them a fuller radius to match flat themes' weight.
   const softMote = 1 + 0.72 * fx.look.edge;
@@ -33,9 +34,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const alphaTwinkle = 1 - fx.look.solid * 0.85;
 
   // Embers start along a low hot zone and climb through the full square, centred on the effect's origin.
-  const spawnY = -1.78;
-  const fromLow = { shape: 'box' as const, w: area, h: 0.9, at: [0, spawnY] as const };
-  const fromBand = { shape: 'box' as const, w: area * 0.94, h: 1.15, at: [0, spawnY + 0.3] as const };
+  const spawnY = -1.78 * span;
+  // Project a broad hot pocket to a low band in flat views. The 3D launch stays in
+  // world axes as the camera turns; never put depth into the 2D mark buffer.
+  const hearth = (y: number, width: number, height: number) => ({
+    from: { shape: 'box' as const, w: width, h: height, at: [0, y] as const },
+    flight: { from3d: { shape: 'sphere' as const, at: [0, y * 0.72, 0] as const, r: width * 0.46 } },
+  });
+  const fromLow = hearth(spawnY, area, 0.9 * span);
+  const fromBand = hearth(spawnY + 0.3 * span, area * 0.94, 1.15 * span);
 
   // Reduced motion climbs over the full 3 s period at roughly half speed so it fills the same height calmly.
   const emberLife: readonly [number, number] = calm ? [1.9, PERIOD] : [1.0, PERIOD / 2];
@@ -60,8 +67,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const baseA = fx.look.backdrop === 'light' ? 0.08 : 0.15;
     fx.shape(glow, {
       name: 'heatGlow',
-      pos: [0, spawnY + 0.65],
-      size: [area * 0.6, 1.45],
+      pos: [0, spawnY + 0.65 * span],
+      size: [area * 0.6, 1.45 * span],
       color: 'secondary',
       color2: 'primary',
       glow: 0.85,
@@ -79,7 +86,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'shard',
       rate: cinderRate,
       life: emberLife,
-      from: fromBand,
+      ...fromBand,
       dir: UP,
       spread: 0.95 * Math.min(sway, 1),
       speed: [0.35 * rise * pace, 0.85 * rise * pace],
@@ -105,7 +112,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'mote',
     rate: 26 * k,
     life: emberLife,
-    from: fromLow,
+    ...fromLow,
     dir: UP,
     spread: 0.8 * Math.min(sway, 1),
     speed: [0.5 * rise * pace, 1.15 * rise * pace],
@@ -127,7 +134,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'spark',
     rate: 12 * k,
     life: calm ? [1.2, PERIOD / 2] : [0.75, PERIOD / 3],
-    from: fromLow,
+    ...fromLow,
     dir: UP,
     spread: 0.65 * Math.min(sway, 1),
     speed: [0.85 * rise * pace, 1.55 * rise * pace],
@@ -153,7 +160,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'flare',
       rate: flareRate,
       life: [0.95, PERIOD / 2],
-      from: fromBand,
+      ...fromBand,
       dir: UP,
       spread: 0.55 * Math.min(sway, 1),
       speed: [0.55 * rise * pace, 1.05 * rise * pace],
@@ -183,7 +190,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Warm flickering light for hosts with lighting
   fx.light({
     name: 'light',
-    pos: [0, -0.35],
+    pos: [0, -0.35 * span],
     color: 'primary',
     intensity: (u) => (0.68 + 0.16 * Math.sin(u * TAU) + 0.08 * Math.cos(u * TAU * 3)) * Math.min(1.5, 0.65 + 0.35 * density),
     radius: Math.max(3, area * 1.15),
@@ -209,12 +216,12 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.4,
   extent: 3.2,
-  // At area 9, rise 1.8 and sway 2.5 together, embers reach ~5.9 units wide and ~6.3 units tall.
-  extentMax: 6.6,
+  // The fastest updraft can carry the top of the widened band well past half the field.
+  extentMax: 19,
   elemental: true,
   params: {
     density: { default: 1, min: 0.25, max: 2.5, about: 'How thickly embers fill the air: 0.25 is a few stray specks, 1 a steady drift, 2.5 a dense swarm.' },
-    area: { default: 4, min: 1.5, max: 9, about: 'Width of the rising ember field in units.' },
+    area: { default: 4, min: 1.5, max: 9, about: 'Width and depth in units. The launch band and climbing height scale with the field; ember size stays independent.' },
     rise: { default: 1, min: 0.45, max: 1.8, about: 'How briskly and how high the embers climb on the rising heat.' },
     sway: { default: 1, min: 0, max: 2.5, about: 'How strongly embers waver and zigzag side to side on the heat; 0 rises straight up.' },
     emberSize: { default: 1, min: 0.5, max: 2, about: 'Size of the glowing embers, sparks, cinders and flares.' },

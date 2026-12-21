@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:boot-lace-eyelet-run/eyelet-hatch-cursor-grid","e":"ambient.tower-defense","o":{"variant":"blueprint","params":{"cell":1.2,"gridReach":2,"litStrength":0.9},"colors":["#6fb7ff","#8c8c8c"]},"g":"c","j":"text:haiku","h":"c6d4b776a8fb","r":"grid cursor snaps and lights, but draws no criss-cross hatch between dots"}
-]}

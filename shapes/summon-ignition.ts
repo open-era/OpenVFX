@@ -15,16 +15,23 @@ export const ignitionLoop = defineShape({
   float soft = smoothstep(0.1, 0.5, EDGE);
   float da = abs(mod(th - p_start + 3.14159265, 6.2831853) - 3.14159265);
   float front = p_front * 3.14159265;
-  float burned = step(da, front) * step(0.0005, p_front);
+  // Measure past the two tips along the trail. An angular step cut a straight wedge
+  // through the entire glow, especially when the floor was viewed at a shallow angle.
+  float past = max(da - front, 0.0) * rr;
+  float tip = max(p_width, 0.5 * PIXEL);
+  float lit = smoothstep(0.0, 0.012, p_front);
+  float burned = (1.0 - smoothstep(0.0, tip * 2.0, past)) * lit;
   float since = max(front - da, 0.0) / 3.14159265 * p_race + p_age;
-  float heat = burned * (0.12 + 0.88 * exp(-since * 2.2 / max(p_ember, 0.05)));
+  float heat = lit * (0.12 + 0.88 * exp(-since * 2.2 / max(p_ember, 0.05)));
   float w = p_width * mix(mix(0.4, 0.7, soft), 1.0, burned);
-  float d = abs(r - rr) * 0.85 - w;
+  float across = abs(r - rr) * 0.85;
+  float d = across - w;
   float a = fill(d);
   vec3 hot = mix(mix(c2, c0, smoothstep(0.0, 0.55, heat)), c1, smoothstep(0.55, 1.0, heat));
   vec3 col = mix(c2, hot, burned);
   a *= mix(1.0, mix(p_cold, 1.0, burned), soft);
-  a = max(a, soft * 0.6 * heat * exp(-max(d, 0.0) / (w * 0.9 + 0.008)) * (1.0 - smoothstep(0.0, 6.0 * w + 0.05, d)));
+  float cap = max(length(vec2(across, past)) - p_width, 0.0);
+  a = max(a, soft * 0.6 * heat * exp(-cap / (p_width * 0.9 + 0.008)) * (1.0 - smoothstep(0.0, 6.0 * p_width + 0.05, cap)));
   return vec4(col, a);
 }`,
 });

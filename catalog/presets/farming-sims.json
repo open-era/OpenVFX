@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:farming-sims/bean-vine-spiral-climb","e":"nature.overgrown-city-vine-reclaim","o":{"variant":"verdantSpire","params":{"spiralTurns":3,"growthRate":1,"vineWidth":1,"leaves":14},"colors":["#3f8f3a"]},"g":"y","j":"text:haiku","h":"1ce40f79d69e","r":"green vine spirals up a pole in turns, growing upward"},
-{"k":"idea:farming-sims/field-lantern-tool-belt-gleam","e":"light.staff-spin-motion-trails","o":{"variant":"dojoAmber","params":{"sheenWidth":0.8,"glintSpeed":0.9,"lampGlow":1,"staffLength":1.6},"colors":["#f2b25a","#7a4a2a"]},"g":"y","j":"text:haiku","h":"630a281a9740","r":"a highlight slides along a long object in lamplight, like gleams along the belt"}
-]}

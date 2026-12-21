@@ -14,38 +14,14 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "prepare": "node tools/registry.mjs",
-    "test": "node --test \"core/**/*.test.ts\" \"hosts/**/*.test.ts\" \"tools/**/*.test.mjs\"",
-    "test:foundation": "node tools/test-foundation.mjs",
-    "typecheck": "node tools/registry.mjs && tsc --noEmit -p tsconfig.json",
     "vfx": "node tools/vfx.mjs",
-    "new": "node tools/new.mjs",
-    "render": "node tools/render.mjs",
-    "check": "node tools/check.mjs",
-    "review": "node tools/review.mjs",
-    "queue": "node tools/queue.mjs",
-    "catalog": "node tools/catalog.mjs",
-    "registry": "node tools/registry.mjs",
-    "bake": "node tools/bake.mjs",
-    "video": "node tools/video.mjs",
-    "portable": "node tools/portable.mjs",
-    "warm": "node tools/warm-check.mjs",
-    "plain": "node tools/plain.mjs",
-    "prebuilt": "node tools/prebuilt.mjs",
-    "site": "node tools/site.mjs",
-    "serve": "node tools/serve.mjs",
-    "prove": "node tools/prove.mjs",
-    "browsers": "node tools/browsers-check.mjs"
+    "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/three": "^0.174.0",
     "esbuild": "^0.25.0",
-    "naga-wasm": "31.1.0",
     "phaser": "4.2.1",
-    "phaser3": "npm:phaser@3.90.0",
-    "pixi.js": "8.23.0",
-    "playwright-core": "^1.51.0",
     "three": "^0.174.0",
     "typescript": "^5.8.0"
   }

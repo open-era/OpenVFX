@@ -12,7 +12,7 @@ export default defineEffect({
     en: ['stacked fading moon phase arcs', 'waxing and waning moons', 'nested crescent arcs', 'lunar calendar', 'moon phase sigil'],
     zh: ['层叠渐隐的月相弧线', '月相变化', '新月与满月', '月相法阵', '弯月光弧'],
   },
-  kind: 'glyph', objects: [], events: ['spell.cast'], elemental: true,
+  kind: 'hud', objects: [], events: ['spell.cast'], elemental: true,
   timing: 'once', duration: 2.4, extent: 2.2, extentMax: 3.1,
   params: {
     radius: { default: 1.64, min: 1.2, max: 2.15, about: 'Distance from the central moon to the row of phases.' },
@@ -39,6 +39,12 @@ export default defineEffect({
       about: 'A fine crescent tucked into five quick silver arcs marks a short spell.',
       params: { phase: 2.34, rows: 5, weight: 0.054, moon: 0.78, ticks: 7, stagger: 0.1 },
       colors: ['#c1d7ff', '#7487cf', '#81f4ef'], scale: 0.8, speed: 1.38,
+    },
+    nestedCrescents: {
+      about: 'A single crescent moon unfolds into five nested crescent bows with the phase row and dial marks hidden.',
+      params: { rows: 5, weight: 0.064, phase: 2.34, moon: 1, span: 1.22, radius: 1.72, stagger: 0.31 },
+      parts: { phases: { off: true }, ticks: { off: true }, hand: { off: true } },
+      colors: ['#d8e0ff', '#6f5cf2', '#ffe0a0', '#fffdf0'], glow: 1.3, speed: 0.8,
     },
   },
   build(fx) {

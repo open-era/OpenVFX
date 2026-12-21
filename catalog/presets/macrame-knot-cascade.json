@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:macrame-knot-cascade/macrame-bead-cluster-bounce","e":"ambient.door-hanger-sign","o":{"variant":"compactTag","params":{"swayAmplitude":0.5,"settleSpeed":1.5,"dust":8}},"g":"n","j":"audit:strong","h":"40d39f3c26f5","r":"A door hanger card swings and settles; no bouncing beads or landing puffs."},
-{"k":"idea:macrame-knot-cascade/macrame-bead-cluster-bounce","e":"ambient.door-hanger-sign","o":{"variant":"compactTag","params":{"swayAmplitude":0.5,"settleSpeed":1.5,"dust":8}},"g":"c","j":"text:haiku","h":"40d39f3c26f5","r":"tag swings and settles on a hinge, but beads do not bounce"},
-{"k":"idea:macrame-knot-cascade/macrame-spiral-knot-wave","e":"nature.overgrown-city-vine-reclaim","o":{"variant":"verdantSpire","params":{"spiralTurns":3.5,"towerHeight":2.6,"vineWidth":1.2,"towerWidth":0.8}},"g":"c","j":"text:haiku","h":"180922efe064","r":"spiral wraps a vertical pillar, but it is growing vine, not a swelling cord."}
-]}

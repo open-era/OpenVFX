@@ -399,6 +399,8 @@ export interface FindIndex {
 export type Dictionary = Readonly<Record<string, readonly string[]>>;
 export type Dictionaries = Readonly<Record<string, Dictionary>>;
 export interface IndexInput {
+  /** A source-backed, effects-only search can supply the same hints before loading phrase text. */
+  phrases?: { routes: PhraseRoutes; require(lang: string): void };
   /** Per-language foreign words to English alternatives, never part of the standard postings. */
   dictionaries?: Dictionaries;
   links?: readonly LinkRow[];
@@ -534,6 +536,7 @@ function buildParts(sorted: FindRow[], input: IndexInput, complete: boolean): Fi
     const loaded = new Set<string>();
     const load = (lang: string) => {
       if (loaded.has(lang)) return;
+      input.phrases?.require(lang);
       addEffects((row) => {
         const keys = new Map<string, number>();
         const phrases = row.find?.[lang];
@@ -656,7 +659,11 @@ export interface Plan {
   core?: string;
   /** All the query's latin words, for the style. */
   all: string[];
-  tokens: { token: string; alts: Alt[] }[];
+  tokens: { token: string; alts: Alt[]; optional?: boolean; alternatives?: string[] }[];
+  /** Explicit exclusions in an English sentence, never positive search or styling clues. */
+  excluded?: string[];
+  /** Bounded probes of existing whole-phrase postings, for English prose only. */
+  phrases?: string[];
   /** Original words in a translation, including words omitted by an English gloss. */
   sources?: { word: string; index: number }[];
 }
@@ -741,10 +748,124 @@ export function splitQuery(query: string): string[] {
   });
 }
 
+// Query context is still searchable (notably "game over" and "screen flash"). These
+// sets affect sentence and stage planning, not postings or standalone short queries.
+const FUNCTION_WORDS = new Set((
+  'at to in into onto from over under up down out off through by as across around along between above below behind front near toward towards ' +
+  'it its itself that this these those them their they he she his her him you your we our me my ' +
+  'then where when while if before after during until once upon which who is are was were be being been has have had does do can will would should ' +
+  'some few about just only each every all any or but also there here'
+).split(' '));
+const SCENE_WORDS = new Set((
+  'player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc ' +
+  'arena room level scene world battlefield path floor ground screen sky'
+).split(' '));
+const COUNT = /^(?:\d+(?:ms|s|sec|min)?|one|two|three|four|five|six|seven|eight|nine|ten|several|couple|seconds?|secs?|milliseconds?|ms|minutes?|times)$/;
+
+// Try inflections on the query side only. e.g. striking -> strik/strike,
+// spinning -> spinn/spin. Never change the public stem or persisted keys.
+function forms(word: string): string[] {
+  const base = stem(word);
+  if (!/^[a-z]{3,}(?:ing|ed)$/.test(base)) return [base];
+  const root = base.replace(/(?:ing|ed)$/, '');
+  return [base, root, /(.)\1$/.test(root) ? root.slice(0, -1) : root + 'e'];
+}
+
+// The split index stores exact keyword postings, not keyword lists per effect.
+// Probe adjacent phrases and nearby pairs in either order, bounding extra reads
+// independently of the length of a pasted description. Titles can be farther apart.
+function sentencePhrases(p: Plan): string[] {
+  const required = new Set(p.tokens.flatMap((t) => t.optional ? [] : t.alternatives ?? [t.token]));
+  const phrases = new Set<string>();
+  const all = p.all.slice(0, 32);
+  const content = all.filter((w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !COUNT.test(w));
+  for (const w of required) if (phrases.size < 16) {
+    phrases.add(w);
+    for (const f of forms(w)) phrases.add(f);
+  }
+  for (let i = 0; i + 1 < all.length; i++) {
+    const a = all[i]!, b = all[i + 1]!;
+    if (!required.has(a) && !required.has(b)) continue;
+    if (!STOP_WORDS.has(a) && !STOP_WORDS.has(b)) {
+      phrases.add(`${a} ${b}`);
+      phrases.add(`${stem(a)} ${stem(b)}`);
+    }
+    if (i + 2 < all.length && required.has(a) && (STOP_WORDS.has(b) || FUNCTION_WORDS.has(b) || required.has(b))) {
+      phrases.add(`${stem(a)} ${b} ${stem(all[i + 2]!)}`);
+    }
+  }
+  for (const gap of [1, 2]) for (let i = gap; i < content.length; i++) {
+    const a = content[i - gap]!, b = content[i]!;
+    if (!required.has(a) && !required.has(b)) continue;
+    phrases.add(`${stem(a)} ${stem(b)}`);
+    phrases.add(`${stem(b)} ${stem(a)}`);
+  }
+  return [...phrases].slice(0, 48);
+}
+
+const scene = (w: string) => SCENE_WORDS.has(w) || SCENE_WORDS.has(stem(w));
+const framing = (w: string) => FUNCTION_WORDS.has(w) || scene(w) || COUNT.test(w);
+
+const alternatives = /\b(?:[a-z0-9]+,\s*)*[a-z0-9]+,?\s+or\s+(?:(?:an?|the)\s+)?[a-z0-9]+\b/gi;
+
+function sentence(p: Plan): Plan {
+  const excluded: string[] = [];
+  const positive = p.phrase.replace(/\b(?:not|without|no)\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)\b/g, (_, word: string) => {
+    excluded.push(word);
+    return ' ';
+  });
+  if (excluded.length) {
+    p.all = words(positive);
+    p.tokens = p.tokens.filter(({ token }) => p.all.includes(token));
+    p.excluded = excluded.filter((w) => !p.all.includes(w));
+  }
+  // A comma list ending in "or" asks for a single idea. Share one token's best
+  // posting, rather than rewarding an effect once for each alternative it names.
+  for (const list of positive.matchAll(alternatives)) {
+    const choices = words(list[0]).filter((w) => w !== 'or' && !STOP_WORDS.has(w));
+    const group = p.tokens.filter(({ token }) => choices.includes(token));
+    if (group.length < 2) continue;
+    group[0]!.alts = group.flatMap((t) => t.alts);
+    group[0]!.alternatives = choices;
+    const others = new Set(group.slice(1));
+    p.tokens = p.tokens.filter((t) => !others.has(t));
+  }
+  // A scene actor introducing an object ("the mage casts a ...") is framing,
+  // unlike an action such as disappearing or reappearing that is itself requested.
+  const introductions = new Set([...positive.matchAll(/\b([a-z]+) (casts?|raises?|creates?|summons?) (?:an?|the)\b/g)]
+    .filter((m) => SCENE_WORDS.has(m[1]!)).map((m) => m[2]!));
+  for (const t of p.tokens) {
+    const w = t.token;
+    if (!t.alternatives && (framing(w) || introductions.has(w) || w === 'plus')) t.optional = true;
+  }
+  if (p.tokens.every((t) => t.optional)) {
+    const subject = p.tokens.find((t) => scene(t.token));
+    if (subject) delete subject.optional;
+  }
+  for (const t of p.tokens) if (!t.optional) {
+    for (const word of t.alternatives ?? [t.token]) {
+      for (const key of forms(word).slice(1)) t.alts.push({ key, factor: 0.9, group: 's' });
+    }
+  }
+  p.phrases = sentencePhrases(p);
+  return p;
+}
+
 /** Read a query. `themes` are the art-style ids: words naming them style the play and are not searched for. */
 export function plan(query: string, themes: readonly string[] = []): Plan {
+  return queryPlan(query, themes, phraseOf(query).split(' ').length > 5);
+}
+
+// A short stage can still describe a scene ("energy gathering at the mage").
+// Only consider framing left after the ordinary keyword plan removes style words.
+function clausePlan(query: string, themes: readonly string[] = []): Plan {
+  const p = plan(query, themes);
+  return p.phrases === undefined && p.tokens.some(({ token }) => framing(token)) ? queryPlan(query, themes, true) : p;
+}
+
+function queryPlan(query: string, themes: readonly string[], prose: boolean): Plan {
   const phrase = phraseOf(query);
-  const all = words(phrase);
+  const all = words(prose ? phrase.replace(/['’]s\b/g, '') : phrase);
   const themeSet = new Set(themes);
   const isStyle = (w: string): boolean => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(THEME_ALIASES[w] ?? w);
   const latin = [...new Set(all)];
@@ -756,7 +877,8 @@ export function plan(query: string, themes: readonly string[] = []): Plan {
   const tokens = terms.map((token) => ({ token, alts: altsOf(token) }));
   const kept = all.filter((w) => search(w) || STOP_WORDS.has(w));
   const core = cjk.length === 0 && kept.length > 0 && kept.length < all.length ? kept.join(' ') : undefined;
-  return { phrase, all, tokens, ...(core ? { core } : {}) };
+  const p = { phrase, all, tokens, ...(core ? { core } : {}) };
+  return prose && !cjk.length ? sentence(p) : p;
 }
 
 function latinAlts(word: string, factor: number, group: 'a' | 's'): Alt[] {
@@ -942,7 +1064,7 @@ function glossPlan(raw: Plan, map: Map<string, string[]>, themes: readonly strin
   if ((code === 'es' || code === 'pt') && !lookup.get(exactKey(raw))) {
     const source = dictionaryGroups(raw.phrase, code, map);
     const groups = source.filter((g) => g.english.length);
-    const english = plan(groups.map((g) => g.english[0]).join(' '), themes);
+    const english = queryPlan(groups.map((g) => g.english[0]).join(' '), themes, false);
     if (english.tokens.length) {
       for (const token of english.tokens) for (const g of groups) {
         if (g.english[0] !== token.token) continue;
@@ -976,6 +1098,52 @@ function probes(word: string, length: number): number[] {
   const step = (fnv1a(word, 0x9e3779b9) | 1) >>> 0;
   return [0, 1, 2, 3].map((i) => (h + i * step) % length);
 }
+function membership(tokens: Set<string>, bitsPerWord: number): string {
+  const bits = new Uint8Array(Math.max(64, Math.ceil(tokens.size * bitsPerWord / 6)));
+  for (const word of tokens) for (const at of probes(word, bits.length * 6)) bits[Math.floor(at / 6)]! |= 1 << (at % 6);
+  return Array.from(bits, (b) => ALPHABET[b]).join('');
+}
+function containsWord(bits: string, word: string): boolean {
+  return probes(word, bits.length * 6).every((at) =>
+    (ALPHABET.indexOf(bits[Math.floor(at / 6)]!) & (1 << (at % 6))) !== 0);
+}
+
+/** Routing only: positive whole-phrase probes must still be checked against the actual text. */
+export interface PhraseRoutes { words: LanguageHints; literals: LanguageHints; overlap: LanguageHints }
+const literalProbes = (key: string) => [key, '!' + key, '#' + key];
+const routeKey = (alts: Alt[]) => fnv1a(alts.at(-1)!.key).toString(36);
+export function phraseRoutes(rows: readonly FindRow[]): PhraseRoutes {
+  const live = rows.filter((r) => r.quality !== 0);
+  const literals: LanguageHints = {}, overlap: LanguageHints = {};
+  for (const code of [...LATIN_LANGS, 'ja']) {
+    const phrases = tieClues(live, {}, new Map(), live.length, [code], 'phrase');
+    if (phrases.size) literals[code] = membership(new Set([...phrases.keys()].flatMap(literalProbes)), 9);
+    if (code === 'ja') continue;
+    live.forEach((row, i) => {
+      // One slot per effect modulo 1024. Hash and slot collisions only overestimate overlap.
+      const slot = String.fromCharCode(0x400 + i % 1024);
+      for (const phrase of row.find?.[code] ?? []) for (const word of localWords(phrase, code)) {
+        const key = routeKey(localAlts(word, code));
+        if (!(overlap[key] ??= '').includes(slot)) overlap[key] += slot;
+      }
+    });
+  }
+  return { words: languageHints(live), literals, overlap };
+}
+
+// Each literal Latin word also has its normalized key (or is too short to have one).
+// A phrase hit requires all tokens; otherwise each token contributes at most 8.
+function couldBeat(p: Plan, routes: PhraseRoutes, own: number, best: number): boolean {
+  const counts = new Map<string, number>();
+  let high = 0;
+  for (const token of p.tokens) for (const slot of routes.overlap[routeKey(token.alts)] ?? '') {
+    const count = (counts.get(slot) ?? 0) + 1;
+    counts.set(slot, count);
+    high = Math.max(high, count);
+  }
+  return high === p.tokens.length || own * ownFit(high * 8, p.tokens.length) ** 2 > best;
+}
+
 function languageHints(rows: readonly FindRow[], dictionaries?: Dictionaries, languages = [...LATIN_LANGS, 'ja']): LanguageHints {
   const hints: LanguageHints = {};
   for (const lang of languages) {
@@ -998,16 +1166,13 @@ function languageHints(rows: readonly FindRow[], dictionaries?: Dictionaries, la
     for (const key of Object.keys(dictionaries?.[lang] ?? {})) add(key);
     if (!tokens.size) continue;
     for (const word of LOCAL_STOP[lang]!) tokens.add(formOf(word, lang));
-    const bits = new Uint8Array(Math.max(64, Math.ceil(tokens.size * 7 / 6)));
-    for (const word of tokens) for (const at of probes(word, bits.length * 6)) bits[Math.floor(at / 6)]! |= 1 << (at % 6);
-    hints[lang] = Array.from(bits, (b) => ALPHABET[b]).join('');
+    hints[lang] = membership(tokens, 7);
   }
   return hints;
 }
 function knows(hints: LanguageHints, lang: string, word: string): boolean {
   const bits = hints[lang];
-  return !!bits && (LOCAL_STOP[lang]!.includes(word) || probes(word, bits.length * 6).every((at) =>
-    (ALPHABET.indexOf(bits[Math.floor(at / 6)]!) & (1 << (at % 6))) !== 0));
+  return !!bits && (LOCAL_STOP[lang]!.includes(word) || containsWord(bits, word));
 }
 
 // Link ordinals are not effects and may be interleaved by a legacy table.
@@ -1056,13 +1221,13 @@ function styleWord(w: string, themes: readonly string[], elements: readonly stri
 }
 
 interface Decision { codes: string[]; covered: boolean; standardLeads: boolean; style?: string }
-function languageCheck(query: string, standard: Plan, lookup: Lookup, themes: readonly string[], elements: readonly string[]) {
+function languageCheck(query: string, standard: Plan, lookup: Lookup, themes: readonly string[], elements: readonly string[], deferClues = false) {
   if (/^[a-z0-9-]+\.[a-z0-9-]+$/i.test(query.trim())) return;
   const han = /^[\p{Script=Han}\s]+$/u.test(query);
   if (!han && !/\p{Script=Latin}/u.test(query)) return;
   const tokens = han ? standard.tokens.map((t) => t.token) : words(query.toLowerCase().replace(/ß/g, 'ss').replace(/œ/g, 'oe'));
   if (!tokens.length || lookup.get(exactKey(standard))) return;
-  const exact = lookup.clues?.(exactKey(standard)) ?? [];
+  const exact = deferClues ? [] : lookup.clues?.(exactKey(standard)) ?? [];
   if (exact.includes('en')) return;
   const content = new Set(standard.tokens.map((t) => t.token));
   const known = (word: string) => han ? !!lookup.get(`Z:${word}`) || !!lookup.get(`z:${word}`) :
@@ -1080,7 +1245,7 @@ function languageCheck(query: string, standard: Plan, lookup: Lookup, themes: re
       styles.get(word)!.add(code);
     }
   }
-  if (covered && !exact.length && !styles.size) return;
+  if (!deferClues && covered && !exact.length && !styles.size) return;
   return { tokens, han, covered, exact, styles, count: accented && tokens.length > 1 ? Math.min(count, tokens.length - 1) : count };
 }
 function identify(hints: LanguageHints, check: NonNullable<ReturnType<typeof languageCheck>>): Decision {
@@ -1146,6 +1311,8 @@ const exactKey = (p: Plan, phrase = p.phrase): string => `${p.gloss ? '' : p.ns 
 /** Every key a plan reads (prefix scans aside): what a split index must fetch the buckets of. */
 export function keysOf(p: Plan): string[] {
   const keys = new Set<string>([exactKey(p), ...(p.core ? [exactKey(p, p.core)] : [])]);
+  for (const phrase of p.phrases ?? []) keys.add('=' + phrase);
+  for (const word of p.excluded ?? []) keys.add(stem(word));
   for (const t of p.tokens) for (const a of t.alts) if (!a.prefix) keys.add(a.key);
   return [...keys];
 }
@@ -1162,7 +1329,7 @@ export interface Lookup {
  * an effect's own p is the `own` prior scaled by how strongly its words matched (all query words in its id or title
  * is full strength) and a link's p is its own times `share`, the share of its title's words the query named.
  */
-export interface Scored { ord: number; matched: number; score: number; pq: number; order: number; share: number; exact: boolean; preserved?: boolean }
+export interface Scored { ord: number; matched: number; score: number; pq: number; order: number; share: number; exact: boolean; preserved?: boolean; sentenceP?: number }
 
 /** The most a link counts for when the query is not its keyword exactly: it was judged for other words. */
 export const NEAR_LINK = 0.5;
@@ -1183,9 +1350,68 @@ export function score(p: Plan, lookup: Lookup, effects = Infinity, priors: Prior
   return scoring(p, lookup, effects, priors).top;
 }
 
-// Retain the existing per-token winners just until we have explained the returned matches.
-// No second scan of the postings, and no new field on a posting or a scored candidate.
-interface Ranking { top: Scored[]; hits: Map<number, number>[] }
+// Retain the per-token winners just until we have explained the returned matches.
+interface Ranking {
+  top: Scored[]; hits: Map<number, number>[];
+  titles?: { candidates: Scored[]; apply: (rows: EffectEntry[]) => void };
+}
+const subjectCount = (p: Plan): number => p.tokens.filter((t) => !t.optional).length || p.tokens.length;
+
+// Compare identity in the other direction: how much of a name did the user say?
+// Common single words are poor evidence. Use posting frequency, not a vocabulary
+// of favoured subjects. Multiword phrases and primary keywords are more specific.
+function sentenceEvidence(p: Plan, lookup: Lookup, effects: number) {
+  const said = new Set(p.all.flatMap(forms));
+  const subjects = new Set(p.tokens.flatMap((t) => t.optional ? [] : (t.alternatives ?? [t.token]).flatMap(forms)));
+  const strength = (parts: string[], primary: boolean) => {
+    if (parts.length >= 2) return Math.min(1, (primary ? 0.9 : 0.63) + (parts.length - 2) * 0.08);
+    const list = lookup.get(stem(parts[0]!)) ?? [];
+    let frequency = 0;
+    while (frequency * 2 < list.length && list[frequency * 2]! < effects) frequency++;
+    return (primary ? 0.82 : 0.55) / (1 + frequency / 500);
+  };
+  const names = new Map<number, number>();
+  for (const phrase of p.phrases!) {
+    const list = lookup.get('=' + phrase) ?? [];
+    const parts = phrase.split(' ').filter((w) => !STOP_WORDS.has(w));
+    if (!parts.length) continue;
+    for (let i = 0; i < list.length; i += 2) {
+      const ord = list[i]!;
+      const weight = Math.floor(list[i + 1]! / PRIOR_SCALE);
+      if (ord >= effects || weight < 20 || weight > 22) continue;
+      const identity = strength(parts, weight >= 21);
+      // Weight 21 names a primary keyword without id corroboration. It can
+      // still be a loose synonym, unlike a title or a matching short id.
+      names.set(ord, Math.max(names.get(ord) ?? 0, weight === 21 && parts.length > 1 ? identity * 0.8 : identity));
+    }
+  }
+  const titleFit = (title: string) => {
+    const parts = words(title).filter((w) => !STOP_WORDS.has(w));
+    const found = parts.filter((w) => forms(w).some((f) => said.has(f)));
+    if (!found.some((w) => forms(w).some((f) => subjects.has(f)))) return 0;
+    if (parts.length === found.length) return strength(parts, true);
+    // For a fragment, require literal stems: a different subject sharing
+    // only an inflected action is not independent support for a keyword.
+    return found.length >= 2 && found.every((w) => said.has(stem(w))) ? 0.9 * found.length / parts.length : 0;
+  };
+  // A contained noun can be a prop between two requested actions. In an
+  // actor-led "... does X and does Y" clause, check for evidence of either verb.
+  const verbs = new Set<string>();
+  for (const m of p.all.join(' ').matchAll(/\b(\w+) (\w{3,}s) (?:\w+ ){0,8}and (\w{3,}s)\b/g)) {
+    if (SCENE_WORDS.has(m[1]!)) { verbs.add(m[2]!); verbs.add(m[3]!); }
+  }
+  const actions = p.tokens.flatMap((t, i) => !t.optional && verbs.has(t.token) ? [i] : []);
+  return { names, titleFit, actions };
+}
+
+function sentenceScore(s: Scored, identity: number, fit: number, own: number, q: number) {
+  const evidence = 0.65 * identity + 0.35 * fit;
+  const confidence = Math.max(fit ** 2, evidence);
+  s.sentenceP = own * confidence;
+  s.pq = s.sentenceP * q;
+  s.order = own * (0.55 * identity + 0.45 * fit) * (0.75 + 0.25 * q);
+}
+
 function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Ranking {
   const hits: Ranking['hits'] = [];
   const matched = new Map<number, number>();
@@ -1199,7 +1425,19 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
     size.set(ord, raw % 16);
     return Math.floor(raw / 16);
   };
-  for (const { alts } of p.tokens) {
+  // Context still matches and breaks ties. Only score it as a subject when there
+  // isn't a more specific idea (e.g. the only noun in the request is "sky").
+  const subjects = subjectCount(p);
+  const context = subjects < p.tokens.length ? new Map<number, number>() : undefined;
+  const excluded = new Set<number>();
+  for (const word of p.excluded ?? []) {
+    const list = lookup.get(stem(word)) ?? [];
+    for (let i = 0; i + 1 < list.length; i += 2) {
+      const ord = list[i]!;
+      if (ord < effects && Math.floor(list[i + 1]! / PRIOR_SCALE) === 10) excluded.add(ord);
+    }
+  }
+  for (const { alts, optional } of p.tokens) {
     const a = new Map<number, number>();
     const b = new Map<number, number>();
     const s = new Map<number, number>();
@@ -1222,6 +1460,12 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
     hits.push(a);
     for (const [ord, v] of a) {
       if (v <= 0) continue;
+      if (optional && context) {
+        // A title or find phrase can distinguish "game over" from "game".
+        // Don't reward a stray preposition from the description.
+        if (v >= 8) context.set(ord, (context.get(ord) ?? 0) + 1);
+        continue;
+      }
       matched.set(ord, (matched.get(ord) ?? 0) + 1);
       total.set(ord, (total.get(ord) ?? 0) + v);
     }
@@ -1250,12 +1494,36 @@ function scoring(p: Plan, lookup: Lookup, effects: number, priors: Priors): Rank
     // A link counts at the share of its title the query named and the share of the query it answered.
     // (a word of its context, such as the idea's family, answers less than a word of its title).
     // A link judged for other words than these counts at most at NEAR_LINK of its p.
-    const share = whole.has(ord) ? 1 : NEAR_LINK * Math.min(1, m / Math.max(1, size.get(ord) ?? 1)) * ownFit(sc, p.tokens.length);
-    const pq = ord < effects ? priors.own * ownFit(sc, p.tokens.length) ** 2 * q : q * share;
+    if (excluded.has(ord) && !whole.has(ord)) continue;
+    const fit = ownFit(sc, subjects);
+    const share = whole.has(ord) ? 1 : NEAR_LINK * Math.min(1, m / Math.max(1, size.get(ord) ?? 1)) * fit;
+    const pq = ord < effects ? priors.own * fit ** 2 * q : q * share;
     const order = pq * specificity(whole.get(ord) ?? 0);
-    out.push({ ord, matched: m, score: sc, pq, order, share, exact: whole.has(ord) });
+    const count = whole.has(ord) ? m : m + (context?.get(ord) ?? 0);
+    out.push({ ord, matched: count, score: sc, pq, order, share, exact: whole.has(ord) });
   }
-  return { hits, top: out.sort(byScore) };
+  if (!p.phrases || p.ns || !out.length) return { hits, top: out.sort(byScore) };
+  const evidence = sentenceEvidence(p, lookup, effects);
+  const consider = (s: Scored, title = 0) => {
+    const phrase = evidence.names.get(s.ord) ?? 0;
+    // Agreement with a partial title helps distinguish a real subject from
+    // a secondary keyword on an otherwise unrelated effect.
+    const missedActions = evidence.actions.length >= 2 && evidence.actions.every((i) => !hits[i]?.has(s.ord));
+    const supported = phrase && title ? Math.min(0.9, phrase + 0.2 * title) : 0;
+    const identity = missedActions ? 0 : Math.max(title, phrase, supported);
+    sentenceScore(s, identity, ownFit(s.score, subjects), priors.own, prior.get(s.ord) ?? 1);
+  };
+  // Check titles for the strongest ordinary hits too, before phrase matches
+  // can crowd out an inflected or reordered title. Bound split-index page reads.
+  const candidates = out.filter((s) => s.ord < effects && !s.exact).sort((a, b) => b.score - a.score || byScore(a, b));
+  const ordinary = candidates.slice(0, 12);
+  for (const s of candidates) consider(s);
+  out.sort(byScore);
+  const shortlist = [...new Set([...ordinary, ...out.slice(0, 6).filter((s) => s.sentenceP !== undefined)])];
+  return { hits, top: out, titles: { candidates: shortlist, apply(rows) {
+    shortlist.forEach((s, i) => consider(s, evidence.titleFit(rows[i]!.title)));
+    out.sort(byScore);
+  } } };
 }
 
 type Order = Pick<Scored, 'order' | 'matched' | 'exact' | 'score' | 'ord'>;
@@ -1313,8 +1581,11 @@ export function styleFromWords(all: readonly string[], effect: Pick<EffectEntry,
 export interface MatchStep {
   effect: string;
   options: PlainStyle;
-  /** In a chain: the clause, when to start after the previous step, and this clause's fit. */
+  /** Original clause and its fit. Only chains wait for a previous step. */
   q?: string;
+  /** Host placement supplied by the effect registry, and an optional destination anchor. */
+  placement?: string;
+  at?: 'target';
   after?: 'end' | number | string;
   p?: number;
 }
@@ -1357,8 +1628,9 @@ export interface Match {
 function missing(p: Plan, themes: readonly string[], elements: readonly string[], covered: (i: number, word: string) => boolean) {
   const missed = new Set<string>();
   const check = (word: string, i: number) => {
-    const token = p.tokens[i]?.token;
-    if (token && covered(i, token)) return;
+    const term = p.tokens[i];
+    const token = term?.token;
+    if (term?.optional || (term && (term.alternatives ?? [term.token]).some((w) => covered(i, w)))) return;
     // Literal foreign words are not English styles. An unmapped word in a gloss has no token.
     if (token && (!p.ns || p.translated)) {
       if (STOP_WORDS.has(token) || manner(token) || Object.hasOwn(COLOR_WORDS, token)) return;
@@ -1404,7 +1676,58 @@ function applyReplay(m: Match, effects: EffectEntry[], all: readonly string[]): 
   if (!m.missed.length) delete m.missed;
 }
 
-function matchOf(s: Scored, p: Plan, priors: Priors, effects: EffectEntry[], link: LinkEntry | undefined, themes: readonly string[], elements: readonly string[], hits: Ranking['hits']): BuiltMatch {
+type ReplayReading = { plan: Plan; drop: string[]; lookup?: Lookup };
+type AnswerScore = Scored & { reading?: ReplayReading & { hits: Ranking['hits'] } };
+
+// A replay word can name one answer but just control playback on another. Only uncovered
+// instructions leave the subject; timing decides later which of them stay in missed.
+function replayPlans(p: Plan, ranking: Ranking, standard: Plan, themes: readonly string[], elements: readonly string[]) {
+  const replay = standard.all.filter((w) => REPLAY.has(w));
+  if (!replay.length || ranking.top[0]?.preserved) return;
+  const original: ReplayReading = { plan: p, drop: [] };
+  const plans = new Map<string, ReplayReading>();
+  const readingFor = (s?: Scored): ReplayReading => {
+    if (s?.exact) return original;
+    const drop = missing(p, themes, elements, (i) => !!s && !!ranking.hits[i]?.has(s.ord))
+      .missed?.filter((w) => replay.includes(w));
+    if (!drop?.length) return original;
+    const key = drop.join(' ');
+    if (!plans.has(key)) {
+      const phrase = phraseOf(standard.phrase.replace(/[\p{Script=Latin}\p{M}0-9]+/gu, (w) => drop.includes(words(w)[0] ?? '') ? '' : w));
+      const shorter = p.ns ? localPlan(phrase, p.ns.slice(0, -1)) : queryPlan(phrase, themes, standard.phrases !== undefined);
+      if (!shorter?.tokens.length) return original;
+      plans.set(key, { plan: shorter, drop });
+    }
+    return plans.get(key)!;
+  };
+  const unmatched = readingFor(); // An exact alias may have no individual word postings.
+  const byOrd = new Map(ranking.top.map((s) => [s.ord, readingFor(s)]));
+  if (!plans.size) return;
+  const score = (lookup: Lookup, n: number, priors: Priors): AnswerScore[][] => {
+    return [original, ...plans.values()].map((row) => {
+      const { top, hits } = row === original ? ranking : scoring(row.plan, row.lookup ?? lookup, n, priors);
+      const reading = { ...row, hits };
+      return top.filter((s) => (byOrd.get(s.ord) ?? unmatched) === row).map((s) => ({ ...s, reading }));
+    }).filter((group) => group.length);
+  };
+  return { plans: [...plans.values()], score };
+}
+
+// A category is a fallback palette, not search evidence. Remember it only for
+// direct effects, and apply it after language selection, deduplication and ranking.
+const categoryElement = new WeakMap<Match, string>();
+function withFirstElement(matches: Match[]): Match[] {
+  const first = matches[0];
+  if (first) {
+    const element = categoryElement.get(first);
+    if (element && !first.options.theme && !first.options.colors && !first.options.element) first.options.element = element;
+  }
+  return matches;
+}
+
+function matchOf(s: AnswerScore, p: Plan, priors: Priors, effects: EffectEntry[], link: LinkEntry | undefined, themes: readonly string[], elements: readonly string[], hits: Ranking['hits']): BuiltMatch {
+  const request = p;
+  if (s.reading) ({ plan: p, hits } = s.reading);
   const steps = effects.map((e, i) => {
     // An exact former id selects its preserved look, not style words embedded in the id.
     const variant = !link && e.aliasVariants && Object.hasOwn(e.aliasVariants, p.phrase) ? e.aliasVariants[p.phrase] : undefined;
@@ -1415,13 +1738,41 @@ function matchOf(s: Scored, p: Plan, priors: Priors, effects: EffectEntry[], lin
   const match: Match = {
     ...(p.ns ? { lang: p.ns.slice(0, -1) } : {}),
     kind: link ? 'link' : 'effect', id: link ? link.id : first.id, effect: first.id, title: link ? link.title : first.title,
-    matched: s.matched, score: s.score, p: link ? link.p * s.share : priors.own * ownFit(s.score, p.tokens.length) ** 2, q,
+    matched: s.matched, score: s.score, p: link ? link.p * s.share : s.sentenceP ?? priors.own * ownFit(s.score, subjectCount(p)) ** 2, q,
     level: link ? link.level : 'own', why: link ? `${link.level === 'judged' ? 'judged link' : 'compiled'} ${link.id}` : 'own keyword',
     options: (steps[0] as MatchStep).options, steps,
     ...missing(p, themes, elements, (i) => s.exact || !!hits[i]?.has(s.ord)),
     timing: first.timing, duration: Math.max(...effects.map((e) => e.duration)), needs: [...new Set(effects.flatMap((e) => e.needs))], target: effects.some((e) => e.target),
   };
+  if (!link && first.elemental && !s.preserved && !match.options.colors && !match.options.theme && !match.options.element) {
+    const category = first.id.split('.', 1)[0]!;
+    if (elements.includes(category) && !p.excluded?.includes(category)) categoryElement.set(match, category);
+  }
+  if (s.reading?.drop.length) {
+    const original = request.sources?.flatMap(({ word }) => word.split(' ')) ?? request.tokens.map(({ token }) => token);
+    const missed = new Set([...(match.missed ?? []), ...s.reading.drop]);
+    match.missed = [...missed].sort((a, b) => original.indexOf(a) - original.indexOf(b));
+  }
   return { match, effects };
+}
+
+// Merge by fit across readings, retaining the scorer's order within each one. Only the
+// next answer per reading needs its pages loaded to compare the actual link probabilities.
+function replayMatches(groups: AnswerScore[][]) {
+  const queues = groups.map((group) => group.reverse());
+  const heads = new Map<AnswerScore, BuiltMatch>();
+  const needed = () => queues.map((q) => q.at(-1)!).filter((s) => !heads.has(s));
+  const take = () => {
+    const compare = (a: AnswerScore, b: AnswerScore) => heads.get(b)!.match.p - heads.get(a)!.match.p || byScore(a, b);
+    queues.sort((a, b) => compare(a.at(-1)!, b.at(-1)!));
+    const score = queues[0]!.pop()!;
+    if (!queues[0]!.length) queues.shift();
+    const built = heads.get(score)!;
+    heads.delete(score);
+    return { built, score };
+  };
+  const done = (full: (s: Scored) => boolean) => queues.every((q) => full(q.at(-1)!));
+  return { heads, needed, take, done };
 }
 
 // With no close literal answer, compose a recognised shape. Require a real subject match: a colour,
@@ -1490,7 +1841,8 @@ export function memoryIndex(rows: readonly FindRow[], input: IndexInput = NO_INP
     const sorted = rows.filter((r) => r.quality !== 0).sort(effectOrder);
     const index = buildParts(sorted, input, false);
     const { load } = pending.get(index)!;
-    const clues = new Map<boolean, Map<string, string[]>>();
+    const clues = new Map<boolean | string, Map<string, string[]>>();
+    const source = input.phrases;
     let styles: Map<string, string[]> | undefined;
     const hints = new Map<boolean, LanguageHints>();
     const languages = (han: boolean) => han ? ['ja'] : LATIN_LANGS;
@@ -1505,10 +1857,18 @@ export function memoryIndex(rows: readonly FindRow[], input: IndexInput = NO_INP
         return styles.get(key);
       }
       const han = /^=[\p{Script=Han}\s]+$/u.test(key);
+      if (source) return languages(han).filter((code) => {
+        const bits = source.routes.literals[code];
+        if (!bits || !literalProbes(key).every((probe) => containsWord(bits, probe))) return false;
+        source.require(code);
+        if (!clues.has(code)) clues.set(code, tieClues(sorted, input, index.postings, index.effects.length, [code], 'phrase'));
+        return clues.get(code)!.has(key);
+      });
       if (!clues.has(han)) clues.set(han, tieClues(sorted, input, index.postings, index.effects.length, languages(han), 'phrase'));
       return clues.get(han)!.get(key);
     };
     const hintsFor = (han: boolean) => {
+      if (source) return source.routes.words;
       if (!hints.has(han)) hints.set(han, languageHints(sorted, input.dictionaries, languages(han)));
       return hints.get(han)!;
     };
@@ -1625,29 +1985,105 @@ function answers(all: readonly string[], o: FindOptions, fit?: FitTable, orders?
   return { out, add, full };
 }
 
+const partSubjects = (p: Plan) => p.tokens.filter((t) =>
+  !t.optional && !framing(t.token) && !stageModifier(t.token) && !STOP_WORDS.has(t.token));
+
+// Keep alternatives and modifiers attached to their subject. Work in offsets so the
+// original spelling (including a comma list) is retained in each step's label.
+function simultaneous(query: string, p: Plan) {
+  if (!p.phrases || /[^\x00-\x7f\s’“”–—]/u.test(query)) return;
+  const subjects = new Set(partSubjects(p).flatMap((t) => t.alternatives ?? [t.token]));
+  const hasSubject = (s: string) => words(s).some((w) => subjects.has(w));
+  const masked = query.replace(alternatives, (list) => list.replaceAll(',', ' '));
+  const starts = [0];
+  const pieces: string[] = [];
+  for (const join of masked.matchAll(/(?:[,:]\s*)?\b(?:and|with|while|as|plus)\b|[,:]/gi)) {
+    const end = join.index + join[0].length;
+    const left = query.slice(starts.at(-1), join.index).trim();
+    if (!hasSubject(left)) continue;
+    // A trailing motion describes the carrier, not an independent flying trail.
+    if (/with$/i.test(join[0]) && /^\s+(?:a\s+)?trail\s+\w+ing\b/i.test(query.slice(end))) continue;
+    pieces.push(left);
+    starts.push(end);
+    // Bound the extra clause searches on pasted descriptions.
+    if (pieces.length >= 8) return;
+  }
+  if (!hasSubject(query.slice(starts.at(-1)))) {
+    pieces.pop();
+    starts.pop();
+  }
+  pieces.push(query.slice(starts.at(-1)).trim());
+  const colon = query.indexOf(':');
+  return { clauses: pieces, context: starts.filter((start) => start <= colon).length };
+}
+
 // Only the full request participates in language selection for splitting. Each clause then uses
 // the usual resolver, including its own language choice, profile, deduplication and kind fallback.
-function stages(query: string, o: FindOptions) {
-  const clauses = !o.lang || /^en(?:-|$)/i.test(o.lang) ? splitQuery(query) : [query];
-  if (clauses.length > 1) return { clauses, orders: new Map<Match, Order>() };
+function stages(query: string, o: FindOptions, standard: Plan, themes: readonly string[] = []) {
+  if (o.lang && !/^en(?:-|$)/i.test(o.lang)) return;
+  const ordered = splitQuery(query);
+  const chain = ordered.length > 1;
+  const split = chain ? { clauses: ordered, context: 0 } : simultaneous(query, standard);
+  if (!split || split.clauses.length < 2) return;
+  const plans = split.clauses.map((q) => partPlan(q, chain, themes));
+  return { chain, ...split, plans, orders: new Map<Match, Order>() };
+}
+
+// A relative distance describes where to play the effect, not a request for footsteps.
+function partPlan(q: string, chain: boolean, themes: readonly string[] = []): Plan {
+  return clausePlan(chain ? q : q.replace(/\b(?:a few|several|\d+)\s+(?:steps|feet|metres|meters)\s+away\b/gi, '').trim(), themes);
 }
 
 type Stages = NonNullable<ReturnType<typeof stages>>;
-function sequenceAnswer(request: Stages, whole: Match[], parts: Match[][], themes: readonly string[], o: FindOptions, fit?: FitTable): Match[] {
-  const { clauses, orders } = request;
+function compoundAnswer(request: Stages, whole: Match[], parts: Match[][], themes: readonly string[], o: FindOptions, fit?: FitTable): Match[] {
+  const { clauses, orders, chain, plans, context } = request;
+  // A Step names one effect, not a nested compose. Never silently discard half of a judged pair.
+  let candidates = parts.map((matches, i) => ({
+    label: clauses[i]!, one: matches.find((m) => m.steps.length === 1),
+    subjects: partSubjects(plans[i]!),
+  }));
+  // Keep the setup in the full search and styling, but don't play it if the description stands alone.
+  if (context && candidates.slice(context).filter(({ one }) => one && one.p >= 0.3).length >= 2) {
+    candidates = candidates.slice(context);
+  }
   // Staging words are not subject words, even for a literal alternative to a sequence.
-  const subjects = new Set(words(clauses.join(' ')));
+  const subjects = new Set(candidates.flatMap(({ label }) => words(label)));
   for (const m of whole) if (m.missed) {
     m.missed = m.missed.filter((word) => subjects.has(word));
     if (!m.missed.length) delete m.missed;
   }
-  // A Step names one effect, not a nested compose. Never silently discard half of a judged pair.
-  const selected: Match[] = [];
-  for (const matches of parts) {
-    const one = matches.find((m) => m.steps.length === 1);
-    if (!one) return whole;
-    selected.push(one);
+  const single = !chain && whole.find((m) => m.steps.length === 1);
+  if (single) {
+    // An "or" group shares one posting: no miss only proves one alternative matched,
+    // not that the single covers a different effect selected for the group.
+    const covered = candidates.filter(({ subjects, one }) => subjects.length && subjects.every((t) =>
+      !single.missed?.includes(t.token) && (!t.alternatives || one?.effect === single.effect || orders.get(single)?.exact)));
+    if (covered.length >= 2) {
+      if (covered.length === candidates.length) return whole;
+      const first = covered[0]!;
+      first.one = single;
+      first.label = covered.map((c) => c.label).join(' and ');
+      first.subjects = covered.flatMap((c) => c.subjects);
+      candidates = candidates.filter((c) => c === first || !covered.includes(c));
+    }
   }
+  const strong = !chain && candidates.filter(({ one }) => one && one.p >= WEAK_P).length >= 2;
+  const selected: Match[] = [];
+  const labels: string[] = [];
+  const gaps = new Set<string>();
+  for (const { label, one, subjects } of candidates) {
+    if (!one || (!chain && one.p < (strong ? WEAK_P : 0.3))) {
+      if (chain) return whole;
+      for (const t of subjects) gaps.add(t.token);
+      continue;
+    }
+    // The whole-sentence match's misses belong to other parts, resolved separately.
+    if (one !== single) for (const word of one.missed ?? []) gaps.add(word);
+    if (!chain && selected.some((m) => m.effect === one.effect)) continue;
+    selected.push(one);
+    labels.push(label);
+  }
+  if (selected.length < 2) return whole;
   const first = selected[0]!;
   const theme = (o.profile && ((typeof o.theme === 'string' ? o.theme : o.theme?.id) ?? o.profile.theme)) ??
     words(clauses.join(' ')).map((w) => THEME_ALIASES[w] ?? w).find((w) => themes.includes(w));
@@ -1655,23 +2091,41 @@ function sequenceAnswer(request: Stages, whole: Match[], parts: Match[][], theme
     const prev = selected[i - 1];
     // An unbounded loop never reaches 'end'. Hand off after one declared period.
     const loop = prev && ['loop', 'sustained', 'reactive'].includes(prev.timing) && prev.options.hold === undefined;
-    return { q: clauses[i]!, effect: m.effect, options: theme ? { ...m.options, theme } : m.options,
-      p: m.p, after: loop ? prev.duration : 'end' };
+    const destination = !chain && i > 0 && !m.target && /\b(?:enemy|opponent|target|away|destination)\b/i.test(labels[i]!);
+    return { q: labels[i]!, effect: m.effect, options: theme ? { ...m.options, theme } : m.options,
+      p: m.p, ...(chain ? { after: loop ? prev.duration : 'end' } : {}), ...(destination ? { at: 'target' } : {}) };
   });
-  const missed = [...new Set(selected.flatMap((m) => m.missed ?? []))];
-  const chain: Match = {
-    kind: first.kind, id: first.id, effect: first.effect, options: steps[0]!.options, steps, chain: true,
-    title: selected.map((m) => m.title).join(' → '), level: first.level, why: `sequence of ${steps.length} effects`,
+  const missed = [...gaps];
+  const answer: Match = {
+    kind: first.kind, id: first.id, effect: first.effect, options: steps[0]!.options, steps, ...(chain ? { chain: true } : {}),
+    title: selected.map((m) => m.title).join(chain ? ' → ' : ' + '), level: first.level,
+    why: `${chain ? 'sequence' : 'compose'} of ${steps.length} effects`,
     matched: selected.reduce((n, m) => n + m.matched, 0), score: selected.reduce((n, m) => n + m.score, 0),
     p: Math.min(...selected.map((m) => m.p)), q: selected.reduce((q, m) => q * m.q, 1),
-    timing: selected.at(-1)!.timing, duration: selected.reduce((n, m) => n + m.duration, 0),
+    timing: chain ? selected.at(-1)!.timing : first.timing,
+    duration: chain ? selected.reduce((n, m) => n + m.duration, 0) : Math.max(...selected.map((m) => m.duration)),
     needs: [...new Set(selected.flatMap((m) => m.needs))], target: selected.some((m) => m.target),
     ...(missed.length ? { missed } : {}), ...(o.profile ? { profile: o.profile } : {}),
   };
-  const order = chain.p * chain.q * (o.profile && fit ? fitFactor(chain, fit, o.profile) : 1);
-  const key = { order, matched: chain.matched, exact: false, score: chain.score, ord: Infinity };
-  const at = whole.findIndex((m) => byScore(key, orders.get(m)!) < 0);
-  whole.splice(at < 0 ? whole.length : at, 0, chain);
+  // Rank simultaneous clauses on the same quality scale as a sentence single.
+  // The weakest clause limits fit; q still describes the whole group's quality.
+  const strength = chain ? answer.p * answer.q : Math.min(...selected.map((m) => m.p * (0.75 + 0.25 * m.q)));
+  const order = strength * (o.profile && fit ? fitFactor(answer, fit, o.profile) : 1);
+  const key = { order, matched: answer.matched, exact: false, score: answer.score, ord: Infinity };
+  // Reusing the whole match counts its evidence just once. If the extra steps
+  // cover none of its misses, they can't earn precedence over that same single.
+  const redundant = single && selected.includes(single) && single.missed?.every((word) => gaps.has(word));
+  // Credit coverage over a partial single, but never displace an answering judged pair.
+  const at = whole.findIndex((m) => {
+    if (redundant && m === single) return false;
+    if (!chain && !m.missed?.length) {
+      if (m.steps.length > 1 && m.level === 'judged') return false;
+      // Summing the steps' matched words must not break a tie with a complete single.
+      if (m.steps.length === 1 && m.p >= answer.p && m.q >= answer.q) return false;
+    }
+    return (m.steps.length === 1 && m.missed?.some((w) => !missed.includes(w))) || byScore(key, orders.get(m)!) < 0;
+  });
+  whole.splice(at < 0 ? whole.length : at, 0, answer);
   return whole.slice(0, Math.ceil(o.limit ?? 10));
 }
 
@@ -1680,32 +2134,55 @@ function sequenceAnswer(request: Stages, whole: Match[], parts: Match[][], theme
  * with the same options is listed at its better place). Never empty while there is an effect: the nearest kind's lead.
  */
 export function rank(rows: readonly FindRow[], query: string, o: RankOptions = {}): Match[] {
-  const request = stages(query, o);
-  const whole = rankSingle(rows, query, o, request?.orders);
-  if (!request || !whole.length || whole[0]?.lang) return whole;
+  const standard = plan(query, o.themes);
+  const request = stages(query, o, standard, o.themes);
+  const whole = rankSingle(rows, query, o, standard, request?.orders);
+  if (!request || !whole.length || whole[0]?.lang) return withFirstElement(whole);
   // The answer limit applies to the final list, not the search for a playable clause.
-  const parts = request.clauses.map((q) => rankSingle(rows, q, { ...o, limit: undefined }));
-  return sequenceAnswer(request, whole, parts, o.themes ?? [], o, memoryIndex(rows, o.input).index.fit);
+  const parts = request.clauses.map((q, i) => rankSingle(rows, q, { ...o, limit: undefined }, request.plans[i]!));
+  return withFirstElement(compoundAnswer(request, whole, parts, o.themes ?? [], o, memoryIndex(rows, o.input).index.fit));
 }
 
-function rankSingle(rows: readonly FindRow[], query: string, o: RankOptions, orders?: Map<Match, Order>): Match[] {
-  const standard = plan(query, o.themes);
+function rankSingle(rows: readonly FindRow[], query: string, o: RankOptions, standard: Plan, orders?: Map<Match, Order>): Match[] {
   const { index, lookup, hintsFor } = memoryIndex(rows, o.input ?? NO_INPUT);
   const use: Lookup = o.prefix === false ? { get: lookup.get, clues: lookup.clues } : lookup;
   const n = index.effects.length;
   const themes = o.themes ?? [];
   const elements = o.elements ?? [];
   const lang = o.lang ?? scriptLanguage(query);
-  const check = lang === undefined ? languageCheck(query, standard, use, themes, elements) : undefined;
-  const results = (p: Plan, { top, hits }: Ranking): Match[] => {
+  const routes = o.input?.phrases?.routes;
+  const check = lang === undefined ? languageCheck(query, standard, use, themes, elements, !!routes) : undefined;
+  const results = (p: Plan, ranking: Ranking): Match[] => {
+    ranking.titles?.apply(ranking.titles.candidates.map((s) => index.effects[s.ord]!));
     const { out, full, add } = answers(standard.all, o, index.fit, orders);
-    const matchAt = (s: Scored): BuiltMatch => {
+    const matchAt = (s: AnswerScore): BuiltMatch => {
       const link = s.ord >= n ? index.links[s.ord - n] : undefined;
-      return matchOf(s, p, index.priors, (link ? link.e : [s.ord]).map((ord) => index.effects[ord] as EffectEntry), link, themes, elements, hits);
+      return matchOf(s, p, index.priors, (link ? link.e : [s.ord]).map((ord) => index.effects[ord] as EffectEntry), link, themes, elements, ranking.hits);
     };
+    const replay = replayPlans(p, ranking, standard, themes, elements);
+    if (replay && p.ns && p.translated) {
+      const code = p.ns.slice(0, -1);
+      const map = vocabulary(index.dictionaries![code]!, code);
+      for (const row of replay.plans) row.plan = (p.gloss && glossPlan(row.plan, map, themes, use)) || translate(row.plan, map, themes);
+    }
+    const groups = replay?.score(p.gloss ? { get: use.get } : use, n, index.priors);
+    const top = groups?.[0] ?? ranking.top;
+    const compose = (best?: Match, score?: Scored) => {
+      const near = score?.preserved ? null : fallback(p, index.kinds, best);
+      if (near) add(kindMatch(p, near, index.effects[near.kind.lead]!, index.priors, themes, elements), score);
+    };
+    if (groups && groups.length > 1) {
+      const merge = replayMatches(groups);
+      while (!merge.done(full)) {
+        for (const s of merge.needed()) merge.heads.set(s, matchAt(s));
+        const { built, score } = merge.take();
+        if (!out.length) compose(built.match, score);
+        add(built, score);
+      }
+      return out;
+    }
     const first = top[0] && matchAt(top[0]);
-    const near = top[0]?.preserved ? null : fallback(p, index.kinds, first?.match);
-    if (near) add(kindMatch(p, near, index.effects[near.kind.lead]!, index.priors, themes, elements), top[0]);
+    compose(first?.match, top[0]);
     for (const s of top) {
       if (full(s)) break;
       add(s === top[0] ? first! : matchAt(s), s);
@@ -1724,10 +2201,20 @@ function rankSingle(rows: readonly FindRow[], query: string, o: RankOptions, ord
     if (hit.best >= WEAK_P) return out;
     choices.push(hit);
   }
+  // A strong standard result needed no translated text. Only now confirm literal ties.
+  if (routes && check) {
+    check.exact = use.clues?.(exactKey(standard)) ?? [];
+    if (check.covered && !check.exact.length && !check.styles.size) return choices[0]!.out;
+  }
   const decision = check ? identify(hintsFor(check.han), check) : undefined;
+  if (routes && decision?.codes.includes('en') && !choices.length) {
+    choices.push(candidate('en', results(standard, scoring(standard, use, n, index.priors)), false));
+  }
   for (const raw of searchPlans(query, standard, lang, decision)) {
     if (!raw.ns && choices[0]?.code === 'en') continue;
     const code = raw.ns?.slice(0, -1);
+    if (routes && code && LATIN_LANGS.includes(code) && choices[0]?.code === 'en' && !decision?.style &&
+        !couldBeat(raw, routes, index.priors.own, choices[0].best)) continue;
     const dict = code && index.dictionaries?.[code];
     const map = code && dict ? vocabulary(dict, code) : undefined;
     const gloss = map && glossPlan(raw, map, themes, use);
@@ -2092,24 +2579,25 @@ async function readFit(store: FindStore): Promise<FitTable | undefined> {
  * Gives exactly what rank() gives over the same rows and input with prefix: false. A failed required fetch rejects.
  */
 export async function findIndexed(query: string, store: FindStore, o: FindOptions = {}): Promise<Match[]> {
-  const request = stages(query, o);
-  if (!request) return indexedSingle(query, store, o);
+  const standard = plan(query, store.manifest.themes);
+  const request = stages(query, o, standard, store.manifest.themes);
+  if (!request) return withFirstElement(await indexedSingle(query, store, o, standard));
   // The full query and its clauses share buckets, dictionary slices, fit table and effect pages.
   const cache = new Map<string, Promise<unknown>>();
   const shared: FindStore = { manifest: store.manifest, get(path) {
     if (!cache.has(path)) cache.set(path, store.get(path));
     return cache.get(path)!;
   } };
-  const whole = await indexedSingle(query, shared, o, request.orders);
-  if (!whole.length || whole[0]?.lang) return whole;
-  const parts = await Promise.all(request.clauses.map((q) => indexedSingle(q, shared, { ...o, limit: undefined })));
-  return sequenceAnswer(request, whole, parts, store.manifest.themes, o, o.profile ? await readFit(shared) : undefined);
+  const whole = await indexedSingle(query, shared, o, standard, request.orders);
+  if (!whole.length || whole[0]?.lang) return withFirstElement(whole);
+  const parts = await Promise.all(request.clauses.map((q, i) =>
+    indexedSingle(q, shared, { ...o, limit: undefined }, request.plans[i]!)));
+  return withFirstElement(compoundAnswer(request, whole, parts, store.manifest.themes, o, o.profile ? await readFit(shared) : undefined));
 }
 
-async function indexedSingle(query: string, store: FindStore, o: FindOptions, orders?: Map<Match, Order>): Promise<Match[]> {
+async function indexedSingle(query: string, store: FindStore, o: FindOptions, standard: Plan, orders?: Map<Match, Order>): Promise<Match[]> {
   const m = store.manifest;
   if (m.format !== FIND_FORMAT) throw new Error(`OpenVFX: this keyword index is format ${m.format}; this runtime reads format ${FIND_FORMAT}.`);
-  const standard = plan(query, m.themes);
   const pages = new Map<string, Promise<unknown[]>>();
   const page = (group: FileGroup, n: number): Promise<unknown[]> => {
     const at = `${group}${n}`;
@@ -2137,8 +2625,27 @@ async function indexedSingle(query: string, store: FindStore, o: FindOptions, or
   let decision: Decision | undefined;
   const choices: Candidate[] = [];
   const fit = o.profile ? await readFit(store) : undefined;
-  const results = async (p: Plan, { top, hits }: Ranking): Promise<Match[]> => {
-    const matchAt = async (s: Scored): Promise<BuiltMatch> => {
+  const results = async (p: Plan, ranking: Ranking): Promise<Match[]> => {
+    await ranking.titles?.apply(await Promise.all(ranking.titles.candidates.map((s) => effectAt(s.ord))));
+    const { hits } = ranking;
+    const replay = replayPlans(p, ranking, standard, m.themes, m.elements);
+    if (replay) {
+      const code = p.ns?.slice(0, -1);
+      for (const row of replay.plans) {
+        if (code && m.slices?.[code]) {
+          const local = await translatedPlan(store, row.plan, m.slices);
+          row.plan = (p.gloss && local.gloss) || local.p;
+          row.lookup = row.plan.gloss ? { get: (k) => k.startsWith('=') ? lookup.get(k) : local.lookup.get(k) } : local.lookup;
+        } else if (code && p.translated && m.dict?.[code]) {
+          const dict = await store.get(`dict/${code}.${m.dict[code]}.json`) as Dictionary;
+          row.plan = translate(row.plan, vocabulary(dict, code), m.themes);
+        }
+      }
+      await fetchKeys(replay.plans.flatMap((row) => keysOf(row.plan).filter((key) => !row.lookup || key.startsWith('='))));
+    }
+    const groups = replay?.score(lookup, m.effects, m.priors);
+    const top = groups?.[0] ?? ranking.top;
+    const matchAt = async (s: AnswerScore): Promise<BuiltMatch> => {
       if (s.ord < m.effects) return matchOf(s, p, m.priors, [await effectAt(s.ord)], undefined, m.themes, m.elements, hits);
       const n = s.ord - m.effects;
       const link = fromLinkRow((await page('l', pageOf(n, m.page)))[n % m.page] as LinkPageRow);
@@ -2147,16 +2654,26 @@ async function indexedSingle(query: string, store: FindStore, o: FindOptions, or
     // As rank(): each answer once. Fetch the pages of a few more candidates at a time until the list is full.
     const limit = o.limit ?? 10;
     const { out, add, full } = answers(standard.all, o, fit, orders);
-    const compose = async (first?: Match) => {
+    const compose = async (first?: Match, score?: Scored) => {
       const kinds = (m.kinds ?? []).map(([id, lead, w, modes]) => ({ id, lead, words: w, modes }));
-      const near = top[0]?.preserved ? null : fallback(p, kinds, first);
-      if (near) add(kindMatch(p, near, await effectAt(near.kind.lead), m.priors, m.themes, m.elements), top[0]);
+      const near = score?.preserved ? null : fallback(p, kinds, first);
+      if (near) add(kindMatch(p, near, await effectAt(near.kind.lead), m.priors, m.themes, m.elements), score);
     };
+    if (groups && groups.length > 1) {
+      const merge = replayMatches(groups);
+      while (!merge.done(full)) {
+        await Promise.all(merge.needed().map(async (s) => merge.heads.set(s, await matchAt(s))));
+        const { built, score } = merge.take();
+        if (!out.length) await compose(built.match, score);
+        add(built, score);
+      }
+      return out;
+    }
     if (!top.length) await compose();
     for (let i = 0; i < top.length && !full(top[i]!);) {
       const batch = top.slice(i, i + Math.max(1, limit - out.length) + (p.ns ? 0 : 2));
       const matches = await Promise.all(batch.map(matchAt));
-      if (i === 0) await compose(matches[0]?.match);
+      if (i === 0) await compose(matches[0]?.match, top[0]);
       i += batch.length;
       matches.forEach((match, j) => add(match, batch[j]!));
     }
@@ -2258,30 +2775,50 @@ export function playOptions<T extends { id: string }, E extends { id: string }>(
   return { ...o, ...extra };
 }
 
-const optionCode = (options: PlainStyle): string[] => Object.entries(options).map(([k, v]) => ((k === 'theme' || k === 'element') && typeof v === 'string'
-  ? `${k}: OpenVFX.${k === 'theme' ? 'THEMES' : 'ELEMENTS'}.find((t) => t.id === '${v}')`
+// Search direction words are in canvas coordinates (y down). In three.js use a world
+// vector in the vertical XY plane; keep Z for depth, in world units rather than pixels.
+function worldDirection(angle: number): [number, number, number] {
+  return [Number(Math.cos(angle).toFixed(6)), -Number(Math.sin(angle).toFixed(6)), 0];
+}
+
+function worldOptions(options: PlainStyle): PlainStyle {
+  if (typeof options.rotation !== 'number') return options;
+  const { rotation, ...rest } = options;
+  return { direction: worldDirection(rotation), ...rest };
+}
+
+const optionCode = (options: PlainStyle, three: boolean): string[] => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (
+  (k === 'theme' || k === 'element') && typeof v === 'string'
+  ? `${k}: ${three ? '' : 'OpenVFX.'}${k === 'theme' ? 'THEMES' : 'ELEMENTS'}.find((t) => t.id === '${v}')`
   : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${JSON.stringify(v)}`));
 
 /**
  * The line of code that plays a match with everything inline (no index needed at run time): what `vfx.mjs find
  * --code` and the docs print. A pair plays as one combination through fx.compose. With a profile include the
  * setup too: the profile belongs on the host, not the play. Supply canvas, x and y, and use a fresh player name.
+ * For three.js supply scene, camera, THREE, mountThree, neon, EFFECTS, x, y and z; install THEMES/ELEMENTS as needed.
  */
-export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'target' | 'profile' | 'chain'> & { steps?: MatchStep[] }, fx = 'fx', profile = match.profile): string {
-  const setup = profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${JSON.stringify(profile).replaceAll('<', '\\u003c')} });\nhost.start();\nconst ${fx} = host.vfx;\n` : '';
-  const place = ['x', 'y'];
+export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'target' | 'profile' | 'chain'> & { steps?: MatchStep[] }, fx = 'fx', profile = match.profile, host: 'canvas' | 'three' = 'canvas'): string {
+  const three = host === 'three';
+  const setup = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${JSON.stringify(profile).replaceAll('<', '\\u003c')} });\nconst ${fx} = host.vfx;\n`
+    : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${JSON.stringify(profile).replaceAll('<', '\\u003c')} });\nhost.start();\nconst ${fx} = host.vfx;\n` : '';
+  const place = three ? ['x', 'y', 'z'] : ['x', 'y'];
   if (match.target) {
-    const [dx, dy] = targetOffset(match.options.rotation);
+    const angle = match.options.rotation;
+    const [dx, dy] = three ? worldDirection(typeof angle === 'number' ? angle : 0) : targetOffset(angle);
     const shift = (d: number) => d ? ` ${d > 0 ? '+' : '-'} ${Math.abs(d)}` : '';
-    place.push(`target: [x${shift(dx)}, y${shift(dy)}]`);
+    const units = three ? 3 : 1;
+    place.push(`target: [x${shift(dx * units)}, y${shift(dy * units)}${three ? ', z' : ''}]`);
   }
   if (match.needs.includes('text')) place.push("text: '+10'");
   if (match.steps && match.steps.length > 1) {
     const steps = match.steps.map((s) => {
       const after = match.chain && s.after !== undefined && s.after !== 'end' ? [`after: ${JSON.stringify(s.after)}`] : [];
-      return `{ ${[`effect: '${s.effect}'`, ...optionCode(s.options), ...after].join(', ')} }`;
+      const anchor = three && !match.chain && s.q && s.placement !== 'screen'
+        ? [s.at === 'target' ? 'x: x + 3' : 'x', s.placement === 'floor' ? 'y: 0' : 'y', 'z'] : [];
+      return `{ ${[`effect: '${s.effect}'`, ...anchor, ...optionCode(s.options, three), ...after].join(', ')} }`;
     });
     return `${setup}${fx}.${match.chain ? 'sequence' : 'compose'}([${steps.join(', ')}], { ${place.join(', ')} });`;
   }
-  return `${setup}${fx}.play('${match.effect}', { ${[...place, ...optionCode(match.options)].join(', ')} });`;
+  return `${setup}${fx}.play('${match.effect}', { ${[...place, ...optionCode(match.options, three)].join(', ')} });`;
 }

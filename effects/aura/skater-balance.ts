@@ -116,7 +116,7 @@ export default defineEffect({
   events: ['land'],
   timing: 'once', duration, elemental: true,
   extent: 1.72, extentMax: 2.32, center: [0, 0.84],
-  kind: 'rings', objects: ['skater'],
+  kind: 'jolt', objects: ['skater'],
   params: {
     radius: { default: 1.45, min: 1.08, max: 1.95, about: 'Outer radius of the hoop in character widths.' },
     count: { default: 1, min: 1, max: 3, about: 'Number of independently rocking rings.' },
@@ -136,6 +136,9 @@ export default defineEffect({
       params: { radius: 1.76, count: 2, tilt: 0.3, turns: 2.2, height: 0.68 }, speed: 0.88 },
     nearMiss: { about: 'A tight amber hoop tips sharply before a quick recovery on one skate.', colors: ['#ff8833', '#bf3670', '#ffd34f'],
       params: { radius: 1.15, width: 0.16, tilt: 0.82, turns: 4.4, settle: 0.55 }, speed: 1.28 },
+    stoneRing: { about: 'A thick bare ring of pale stone light floats alone and rocks in a long shaky wobble before levelling out.', objects: false,
+      parts: { edge: { off: true } }, colors: ['#43484b', '#8d9595', '#e9efe7'],
+      params: { count: 1, radius: 1.32, height: 0.86, depth: 0.44, tilt: 0.78, turns: 4.8, settle: 0.86, width: 0.18, spin: 1.8 }, speed: 0.88 },
   },
   build(fx) { balance(fx, false); },
   reduced(fx) { balance(fx, true); },

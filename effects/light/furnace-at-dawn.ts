@@ -13,7 +13,7 @@ export default defineEffect({
   },
   events: ['spawn'],
   timing: 'once', duration: 3.2, extent: 2, extentMax: 2.55,
-  kind: 'glow', objects: ['masonry', 'sunrise'],
+  kind: 'glow', objects: ['masonry'],
   params: {
     radius: { default: 2, min: 1.35, max: 2.55, about: 'Scale of the furnace and the light around it in scene units.' },
     mouth: { default: 0.4, min: 0.31, max: 0.49, about: 'Width of the firebox relative to the whole scene.' },
@@ -35,6 +35,18 @@ export default defineEffect({
     embersOnly: {
       about: 'A quick wash of dying coals for a furnace already drawn in the scene.',
       parts: { masonry: { off: true }, sunrise: { off: true } }, params: { linger: 0.05, bars: 3 }, speed: 1.45,
+    },
+    coopLamp: {
+      about: 'A warm amber lampshade glow dying out as pale soft morning light spreads in, with no brick firebox or coals.',
+      colors: ['#ff9a3c', '#2b2140', '#ffbe5c', '#fff4d6'],
+      parts: { masonry: { off: true }, coals: { off: true }, cinders: { off: true }, sunrise: { colors: ['#fff1dc'], brightness: 0.82, saturation: 0.7, glow: 1.5 } },
+      params: { mouth: 0.49, linger: 0.36, sunSize: 0.16, rise: 0.32 }, speed: 1.1, glow: 1.1,
+    },
+    cauldronLamps: {
+      about: 'Warm lamp light washes over a dark iron cauldron as a golden sunrise breaks, with no furnace coals or cinders.',
+      colors: ['#ffad3d', '#3c3a3f', '#ffc35c', '#fff0cf'],
+      parts: { coals: { off: true }, cinders: { off: true }, spill: { glow: 0.9 }, masonry: { brightness: 0.9 }, sunrise: { glow: 1.3, brightness: 0.92 } },
+      params: { mouth: 0.46, linger: 0.3, sunSize: 0.19, rise: 0.36, bars: 3, sparks: 6 }, glow: 1.12,
     },
   },
   build(fx) {

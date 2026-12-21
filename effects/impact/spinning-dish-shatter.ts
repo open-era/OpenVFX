@@ -41,6 +41,13 @@ export default defineEffect({
     porcelain: { about: 'A broad blue and white dinner plate glides in slowly and breaks into fine chips.', colors: ['#539de9', '#193c87', '#b0eaff', '#fffcf1'], speed: 0.82, params: { radius: 0.93, tilt: 0.69, turns: 0.73, count: 26 } },
     skippingStone: { about: 'A small saucer skips low and fast with a long narrow wake.', speed: 1.34, params: { radius: 0.53, arc: 0.19, tilt: 0.36, reach: 2.25, trail: 0.9, turns: 2.02 } },
     terracotta: { about: 'A heavy clay dish arcs high and breaks into a few close ochre pieces.', colors: ['#df6432', '#872f24', '#ffc051', '#ffe2ad'], params: { arc: 0.85, count: 8, scatter: 2.85, trail: 0.34 }, parts: { flecks: { off: true } } },
+    rupturedTank: {
+      about: 'A gunmetal tank shell spins short and bursts, ejecting large glowing steel shards and hot sparks.',
+      colors: ['#8796a8', '#2c3644', '#ff7a1a', '#ffd27a'],
+      glow: 0.7, intensity: 1.15,
+      params: { radius: 0.78, tilt: 0.72, turns: 2.15, reach: 1.02, arc: 0.22, trail: 0.32, count: 22, scatter: 5.6 },
+      parts: { trail: { off: true }, rim: { size: 1.62 }, chips: { size: 1.72 }, flecks: { size: 1.32, glow: 1.35 } },
+    },
   },
   build(fx) {
     const { radius, tilt, turns, reach, arc, trail, count, scatter } = fx.p as Record<'radius' | 'tilt' | 'turns' | 'reach' | 'arc' | 'trail' | 'count' | 'scatter', number>;

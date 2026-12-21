@@ -153,9 +153,21 @@ export default defineEffect({
       colors: ['#83c8de', '#1a2950', '#5284ac'], speed: 0.58, intensity: 0.65,
       params: { speed: 0.6, wakeLength: 4.4, spread: 0.15, sparkDensity: 18, fadeTime: 2, ribbonWidth: 0.49, bowGlow: 0.65, ripple: 0.18 },
     },
+    frostWake: {
+      about: 'A blue ship wake spreads into two bands of white frost with ice flecks trailing astern.',
+      colors: ['#4897bb', '#ffffff', '#f4ffff', '#174462'], glow: 0, speed: 0.55,
+      params: { speed: 0.92, wakeLength: 3.2, spread: 0.32, ribbonWidth: 0.49, ripple: 0.24, bowGlow: 0.4, sparkDensity: 55, fadeTime: 1.9 },
+      parts: { sparks: { colors: ['#f8ffff', '#c6f3ff', '#ffffff', '#c1eeff'], size: 1.12 } },
+    },
     still: {
       about: 'A calm, drifting glow with a smooth wake and no flashes, for a quiet night scene.',
       params: { ripple: 0, sparkDensity: 0, speed: 0.4 }, parts: { sparks: { off: true } }, volume: 0.5,
+    },
+    handSweep: {
+      about: 'Dense underwater sparks drift off a short, narrow sweep of water, with no broad wake behind them.',
+      colors: ['#3dffd2', '#0c74ff', '#edffff'], density: 1.15, glow: 1.1,
+      params: { speed: 0.95, wakeLength: 1.5, spread: 0.15, sparkDensity: 60, fadeTime: 1.4, ribbonWidth: 0.08, bowGlow: 0.4, ripple: 0 },
+      parts: { wake: { off: true }, wash: { size: 0.65 }, sparks: { colors: ['#eaffff', '#66ffe4', '#2fb8ff'], size: 1 } },
     },
   },
   build(fx) {

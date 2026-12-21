@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sesame-oil-wedge-press/hopper-seed-dust-veil","e":"ambient.dust-motes","o":{"variant":"sunbeam","params":{"density":1.2,"drift":0.8,"contrast":0.6,"bandWidth":0.4}},"g":"y","j":"text:haiku","h":"7dc8e2000b55","r":"fine dust hangs in light, drifts when shaken, thickening and thinning"},
-{"k":"idea:sesame-oil-wedge-press/hopper-seed-dust-veil","e":"ambient.dust-motes","o":{"variant":"sunbeam","params":{"density":1.4,"drift":0.8,"bandWidth":0.4,"contrast":0.5},"colors":["#f1e3b5"]},"g":"y","j":"text:haiku","h":"8b3b1c6e5cbf","r":"fine dust hangs in a sunbeam, drifting and thickening in a slow rhythm"},
-{"k":"idea:sesame-oil-wedge-press/sesame-wedge-row-tightening","e":"impact.sesame-press-drip","o":{"variant":"benchTap","params":{"knockForce":0.8,"rippleSpread":0.9,"rippleCount":3,"wedgeSize":1}},"g":"c","j":"text:haiku","h":"930e1cf34268","r":"Wedge knocks send rings through the mash; the timber shiver is not drawn."}
-]}

@@ -27,6 +27,13 @@ export default defineEffect({
     velvet: { about: 'Short dense velvet catches a slow light on a soft coat.', params: { count: 106, length: 0.36, lean: -0.16, cadence: 1, width: 0.05 }, hue: 52 },
     quills: { about: 'Long stiff quills stand up around a threatened creature.', params: { count: 44, weight: 0.84, length: 0.99, lean: 0.02, radius: 0.68 }, colors: ['#ffad45', '#a53d34', '#ffe893'] },
     frostComb: { about: 'Icy tips sweep sharply backwards around a broad frozen rim.', params: { radius: 1.14, lean: -0.4, width: 0.12, cadence: 3 }, colors: ['#67d7f8', '#4956c9', '#baffff'] },
+    windMane: {
+      about: 'Long golden backlit hair fans out from the head in a slow windblown mane.',
+      params: { radius: 0.56, length: 1, count: 86, weight: 0.5, lean: 0.48, width: 0.048, flutter: 0.38, cadence: 1 },
+      colors: ['#ff9a2e', '#6e2a10', '#ffd27a', '#fff7dd'],
+      stretch: [1.22, 0.88], speed: 0.72,
+      parts: { backlight: { off: true }, tips: { glow: 1.55 } },
+    },
   },
   build(fx) {
     const { radius, length, count, weight, lean, width, flutter, cadence } = fx.p as Record<

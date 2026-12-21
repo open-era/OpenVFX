@@ -197,6 +197,8 @@ export default defineEffect({
   id: 'light.measuring-rod-notches',
   title: 'Measuring Rod Notches',
   category: 'light',
+  kind: 'glints',
+  objects: ['linenBolt', 'ellRod'],
   use: 'A notched hornbeam ell rod slides along a bolt of linen, each carved notch catching a warm flash of light in turn before going dark behind it. Place along +x over a counter or cloth.',
   find: {
     en: ['measuring rod', 'ell rod', 'notches flash', 'yardstick glint', 'linen bolt', 'cloth measure', 'notch light'],
@@ -242,6 +244,11 @@ export default defineEffect({
       about: 'A compact ribbon-stall measure scaled down for small cloth swatches, with quick glints and no stirred lint.',
       scale: 0.72,
       params: { rodLength: 2.0, clothWidth: 0.78, notchCount: 5, sweepSpeed: 1.35, lintCount: 0 },
+    },
+    saddleStuds: {
+      about: 'Brass saddle studs across dark leather, each stud catching a quick warm sparkle in sequence along the row.',
+      colors: ['#c7923a', '#2b1a10', '#ffd97a', '#fff6dc'],
+      params: { notchCount: 9, sweepSpeed: 1.15, markGlow: 1.65, rodLength: 3.2, clothWidth: 1.05, slideTravel: 0.3, glintCount: 30, lintCount: 0 },
     },
   },
   build(fx) {

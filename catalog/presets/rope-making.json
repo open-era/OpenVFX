@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:rope-making/coiled-start-of-the-lay","e":"light.dawn-yarn-unspooling","o":{"variant":"briskBobbin","params":{"unwindSpeed":1.2,"strandCount":3,"strandWidth":0.1,"skeinSize":0.7},"colors":["#e8772e","#ffd27a"]},"g":"c","j":"audit:strong","h":"bdfd8b7ed96d","r":"Glowing strand unspools, but from a ball rolling down a drawn hillside, not a coil."},
-{"k":"idea:rope-making/coiled-start-of-the-lay","e":"light.dawn-yarn-unspooling","o":{"variant":"briskBobbin","params":{"unwindSpeed":1.2,"strandCount":3,"strandWidth":0.1,"skeinSize":0.7},"colors":["#e8772e","#ffd27a"]},"g":"y","j":"text:haiku","h":"bdfd8b7ed96d","r":"glowing yarn unspools from a wound coil and its light runs out along each strand"}
-]}

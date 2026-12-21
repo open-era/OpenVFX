@@ -61,6 +61,7 @@ function draw(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
     };
     const close = keys([0, 1], [0.81, 1], [0.88, 0.84], [0.96, 0], [1, 0]);
     const wood = (index: number) => fx.shape(rewindWood, {
+      space: !wick && index < 2 ? 'ground' : undefined,
       name: 'wood', size: (u: number) => 1.5*k*close(u), dur, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { index, heat, span: p.span!, thickness: p.thickness!, match: wick ? 1 : 0 },
     });
@@ -77,25 +78,54 @@ function draw(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
       },
     });
     fire(false);
+    // The hot lobes shrink in depth and curl back down into the heart.
+    const burn = dur*p.rewind!;
+    const width = k*p.spread!*(wick ? 0.54 : 1);
+    const origin = k*root;
+    const phase = fx.rand.range(0, Math.PI*2);
+    fx.sprites({
+      name: 'flames', sprite: 'puff', count: Math.round(14*fx.intensity), life: burn,
+      from: { shape: 'point', at: [0, origin] },
+      flight: { from3d: { shape: 'sphere', at: [0, origin, 0], r: width*0.29 } },
+      speed: 0, size: width*0.27, aspect: 1.75, rot: Math.PI/2,
+      sizeOver: u => heat(u*p.rewind!), color: ['primary', 'accent', 'secondary'], glow: 0.24,
+      alphaOver: u => 0.48*heat(u*p.rewind!),
+      each(q) {
+        const h = heat(q.u*p.rewind!);
+        const angle = phase + q.i*2.4 - q.u*(calm ? 0.6 : 3);
+        q.x += width*0.23*h*Math.cos(angle)*p.flicker!;
+        q.y += k*p.height!*h*(0.31+0.12*Math.sin(angle));
+        q.z *= 2.6*h;
+      },
+    });
     fire(true);
     if (wick) wood(0);
     else { wood(2); wood(3); }
     // Small arcs run from the drifting tips back into the seat of the flame.
     const n = Math.round(p.count!*fx.intensity*(calm ? 0.24 : 1));
-    for (let i=0; i<n; i++) {
+    const arcs = Array.from({ length: n }, (_, i) => {
       const s = (i+0.5)/n;
       const side = i%2 ? 1 : -1;
       const reach = (1-s*0.58) * p.spread! * (wick ? 0.52 : 1);
       const x = side * reach * (0.48+0.78*fx.rand.range(0, 1));
       const y = (1-s*0.64) * p.height! * (0.58+0.55*fx.rand.range(0, 1));
       const curl = (fx.rand.range(0, 1)-0.5)*0.48;
-      fx.ribbon({
-        name: 'cinders', at: dur*p.rewind!*0.63*s, dur: dur*p.rewind!*0.35,
-        color: ['secondary', 'primary', 'accent', 'core'], glow: 0.68,
-        path: a => [k*(x*(1-a*0.88)+curl*Math.sin(a*3.14)), k*(root+y*(1-a))],
-        head: u => u*u, tail: u => Math.max(0,u*u-0.12),
-        width: u => 0.085*k*Math.sin(Math.PI*u), taper: a => 0.72+0.28*a,
-      });
-    }
+      return { x, y, curl };
+    });
+    fx.sprites({
+      name: 'cinders', sprite: 'spark', count: n, emit: burn*0.63, life: burn*0.35,
+      color: ['secondary', 'primary', 'accent', 'core'], glow: 0.68,
+      from: { shape: 'point', at: [0, origin] },
+      flight: { from3d: { shape: 'sphere', at: [0, origin, 0], r: width*0.16 } },
+      speed: 0, size: 0.054*k, aspect: 2.45, sizeOver: u => Math.sin(Math.PI*u),
+      each(q) {
+        const { x, y, curl } = arcs[q.i % n]!;
+        const a = q.u*q.u;
+        q.x += k*(x*(1-a*0.88)+curl*Math.sin(a*Math.PI));
+        q.y += k*y*(1-a);
+        q.z *= 5*(1-a);
+        q.rot = Math.atan2(-y, -0.88*x+curl*Math.PI*Math.cos(a*Math.PI));
+      },
+    });
     fx.sound('whoosh');
 }

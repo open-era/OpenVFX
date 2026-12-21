@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:thermal-paste-spread/fingernail-paste-pinch-test","e":"liquid.thermal-paste-spread","o":{"variant":"silverGrey","params":{"sheen":0.6,"viscosity":0.5,"spreadRatio":1.4,"beadSize":0.5},"colors":["#9aa4ad"]},"g":"n","j":"audit:strong","h":"23d81c0c1e6b","r":"Syringe drops a paste bead onto a chip; no fingertip smear."},
-{"k":"idea:thermal-paste-spread/fingernail-paste-pinch-test","e":"liquid.thermal-paste-spread","o":{"variant":"silverGrey","params":{"sheen":0.6,"viscosity":0.5,"spreadRatio":1.4,"beadSize":0.5},"colors":["#9aa4ad"]},"g":"c","j":"text:haiku","h":"23d81c0c1e6b","r":"Grey paste spreads with a sheen, but from a syringe bead, not a fingertip smear"}
-]}

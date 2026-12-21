@@ -1,7 +1,8 @@
 import { at, clamp01, TAU } from './curve.ts';
 import type { ShapeItem, Standing, Styled } from './frame.ts';
 import type { Run } from './layers.ts';
-import { MESH_VERTICES } from './mesh-geometry.ts';
+import { MESH_VERTICES, meshGeometry } from './mesh-geometry.ts';
+import type { SolidSpec } from './mesh-solids.ts';
 import type { MeshKind } from './mesh-geometry.ts';
 import { addOf, bounced, FLIGHT, placed } from './part.ts';
 import type { Mods } from './part.ts';
@@ -11,7 +12,7 @@ import type { Curve, LayerTiming, Look, PostSpec, Rgb, Role, Vec3 } from './type
 /** Ground-local axes: right, away, height. Sizes are radii (height for pillars and spikes). */
 export interface MeshSpec extends Omit<LayerTiming, 'space'> {
   name: string;
-  geometry: MeshKind;
+  geometry: MeshKind | SolidSpec;
   size: Curve;
   count?: number;
   pos?: Vec3;
@@ -41,8 +42,10 @@ export interface MeshSpec extends Omit<LayerTiming, 'space'> {
 
 export interface MeshItem extends Styled, Standing {
   kind: 'mesh';
-  geometry: MeshKind;
+  geometry: MeshKind | SolidSpec;
   count: number;
+  /** The host requested a camera-facing outline, still charged at the full solid's cost. */
+  silhouette?: boolean;
   vertices: number;
   /** Three basis columns, each padded with one component of the translation. */
   instances: Float32Array;
@@ -60,6 +63,7 @@ export interface MeshItem extends Styled, Standing {
 
 export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) {
   const kind = spec.geometry;
+  const vertices = typeof kind === 'string' ? MESH_VERTICES[kind] : meshGeometry(kind).length / 6;
   const flying = kind === 'shards' || kind === 'chunks';
   const amount = (spec.count ?? 1) * density * m.density;
   const count = amount > 0 ? Math.min(4096, Math.max(1, Math.round(amount))) : 0;
@@ -74,6 +78,7 @@ export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) 
     const pl = placed(run, true, true, m);
     // Flat hosts: elevate the camera 30 degrees. Keep the origin fixed and use the host projection unchanged.
     const flat = run.view.groundN[2] === 1 && run.view.normal[2] === 1;
+    const silhouette = typeof kind !== 'string' && (flat || !!run.frame.flatSolids);
     const sign = run.view.up[1];
     const x: Vec3 = flat ? [pl.bxx, pl.bxy * 0.5, -pl.bxy * sign * Math.sqrt(0.75)] : [pl.bxx, pl.bxy, pl.bxz];
     const y: Vec3 = flat ? [pl.byx, pl.byy * 0.5, -pl.byy * sign * Math.sqrt(0.75)] : [pl.byx, pl.byy, pl.byz];
@@ -110,15 +115,24 @@ export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) 
       const aspect = 1 + jitter(7) * 0.5;
       const offset = i * 12;
       for (const k of [0, 1, 2] as const) {
-        const right = x[k] * c + y[k] * s;
-        instances[offset + k] = scale * (right * t - z[k] * h);
-        instances[offset + 4 + k] = scale * (y[k] * c - x[k] * s) * aspect;
-        instances[offset + 8 + k] = scale * (right * h + z[k] * t);
+        if (silhouette) {
+          // Keep the ground anchor and tilt, but never turn the cutout edge-on.
+          const right = run.view.right[k] * (m.tf?.sx ?? 1), up = run.view.up[k] * (flat ? Math.sqrt(0.75) : 1);
+          instances[offset + k] = scale * (right * t - up * h);
+          instances[offset + 4 + k] = -scale * run.view.normal[k];
+          instances[offset + 8 + k] = scale * (right * h + up * t);
+        } else {
+          const right = x[k] * c + y[k] * s;
+          instances[offset + k] = scale * (right * t - z[k] * h);
+          instances[offset + 4 + k] = scale * (y[k] * c - x[k] * s) * aspect;
+          instances[offset + 8 + k] = scale * (right * h + z[k] * t);
+        }
         instances[offset + 4 * k + 3] = (k === 0 ? pl.ox : k === 1 ? pl.oy : pl.oz) + pl.s * (x[k] * px + y[k] * py + z[k] * pz);
       }
     }
-    const item = run.frame.stamp<MeshItem>({ kind: 'mesh', geometry: kind, count, vertices: count * MESH_VERTICES[kind], instances,
+    const item = run.frame.stamp<MeshItem>({ kind: 'mesh', geometry: kind, count, vertices: count * vertices, instances,
       firstLight: 0, lightCount: 0, colors, alpha, add, rim: spec.rim ?? 0.45, erode, age, seed: hash01(seed, 13) });
+    if (silhouette) item.silhouette = true;
     return item;
   };
 }

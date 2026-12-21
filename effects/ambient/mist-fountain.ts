@@ -67,6 +67,11 @@ export default defineEffect({
       colors: ['#efbd55', '#ab6423', '#fff696'], speed: 1.3,
       params: { spread: 0.43, height: 2, blanket: 1.6, pulse: 0.76, count: 44, grain: 0.065 },
     },
+    seedSpray: {
+      about: 'Pale sunlit droplets of a cool blue fountain carry big soft cream seeds on the breeze.',
+      colors: ['#d4ecff', '#2e7fc4', '#ffe9b8'], speed: 0.85, glow: 1.15,
+      params: { spread: 0.4, height: 2.7, blanket: 1.7, pulse: 0.5, count: 32, grain: 0.135 },
+    },
   },
   build(fx) { fountain(fx, false); },
   reduced(fx) { fountain(fx, true); },

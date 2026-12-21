@@ -27,6 +27,7 @@ export default defineEffect({
     moonrise: { about: 'Silver blue light catches the narrow lip of a high ridge.', colors: ['#a5dafa', '#383c78', '#657de0', '#f6fbff'], params: { relief: 1.36, line: 0.019, folds: 1.35 } },
     daybreak: { about: 'A wide peach glow fills the saddle between low hills at dawn.', colors: ['#ffbd80', '#814775', '#f68d79', '#fff7cf'], params: { relief: 0.75, breadth: 0.24, crest: -0.39, folds: 0.35 } },
     contour: { about: 'A bold luminous contour without terrain sits over an existing horizon.', parts: { hills: { off: true } }, params: { line: 0.051, breadth: 0.1, crest: -0.06 } },
+    paleTrace: { about: 'A pale luminous line traces a jagged low skyline as its light pulses brighter across it.', colors: ['#e9f8ff', '#1b3347', '#a6e6ff', '#f7fdff'], params: { span: 5, relief: 0.8, crest: 0.02, folds: 1.6, breadth: 0.08, line: 0.034, pulse: 0.48 } },
   },
   build(fx) {
     const { span, relief, crest, folds, breadth, line, pulse } = fx.p as Record<'span' | 'relief' | 'crest' | 'folds' | 'breadth' | 'line' | 'pulse', number>;

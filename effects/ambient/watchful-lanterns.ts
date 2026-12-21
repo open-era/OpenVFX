@@ -107,6 +107,13 @@ export default defineEffect({
       about: 'Two large violet sentries take a slow patrol around an entrance.',
       colors: ['#cc6fff', '#552885', '#93ffea'], speed: 0.65, params: { count: 2, size: 1.16, tilt: 0.52 },
     },
+    whirlpoolCircling: {
+      about: 'Five pale blue paper lanterns circle fast in a flat low ring through swirling water spray.',
+      parts: { eyes: { off: true } },
+      colors: { primary: '#67e8ff', secondary: '#0a3f7a', accent: '#35c4e8', core: '#e8fbff' },
+      params: { count: 5, radius: 1.5, size: 0.82, tilt: 0.56, dust: 58, turns: 3, tassel: 1.1 },
+      speed: 1.35,
+    },
   },
   build(fx) { procession(fx, false); },
   reduced(fx) { procession(fx, true); },

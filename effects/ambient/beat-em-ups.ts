@@ -166,6 +166,13 @@ export default defineEffect({
       about: 'A royal gold arrow for a reward or a boss door, with no dust.',
       colors: { primary: '#ffcb3a', secondary: '#a8651a', accent: '#fff2a8', core: '#fffbe6' }, params: { shaft: 0.34, head: 0.5, dust: 0 },
     },
+    wheelPointer: {
+      about: 'A steady bright pointer that pulses its glow in place, with no echoes, sparks, dust or floor rings, for hovering beside a wheel.',
+      colors: { primary: '#dff8ff', secondary: '#3fb7ff', accent: '#ffffff', core: '#ffffff' },
+      glow: 2.2,
+      parts: { pad: { off: true }, echo: { off: true }, sparks: { off: true }, dust: { off: true } },
+      params: { lunge: 0, echo: 0, sparks: 0, dust: 0, swell: 0.5, pulses: 3, bands: 2, slide: 1.4 },
+    },
   },
   build(fx) {
     goArrowEffect(fx, false);

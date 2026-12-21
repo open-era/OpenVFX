@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:dragonlore-world/quetzal-codex-flake-drift","e":"ambient.orchards","o":{"variant":"shrine","params":{"density":8,"flutter":0.6,"settle":0.8,"petalSize":1},"colors":["#4caf70"]},"g":"y","j":"text:haiku","h":"9b7b37599865","r":"small flakes drift, flutter and settle on the ground as the cue's flakes do"},
-{"k":"idea:dragonlore-world/village-forge-bellows-breath","e":"fire.salamander-flame-lizard","o":{"variant":"forgeCinder","params":{"coalGlow":1.2,"breathRate":2,"emberCount":20}},"g":"c","j":"text:haiku","h":"a032caef7613","r":"Coal glow and rising embers pulse with breath, but a salamander creature is drawn."}
-]}

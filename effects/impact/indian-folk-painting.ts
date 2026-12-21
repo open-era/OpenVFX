@@ -68,10 +68,10 @@ export default defineEffect({
   source: 'indian-folk-painting/double-line-frame',
   params: {
     size: { default: 1.3, min: 0.8, max: 2.2, about: 'Half-size of the inner frame in units: 1.3 is a panel about two and a half units across.' },
-    lineGap: { default: 0.26, min: 0.1, max: 0.5, about: 'Space between the two lines in units; the inner line also runs further ahead of the outer the wider it is.' },
+    lineGap: { default: 0.26, min: 0.1, max: 0.5, about: 'Target spacing in units, widened when needed to separate the strokes. Larger gaps give the inner line a longer head start.' },
     penSpeed: { default: 1, min: 0.8, max: 2.5, about: 'How fast the brush travels round the panel: 0.8 a slow careful hand, 2.5 a quick flick.' },
     lineWidth: { default: 1, min: 0.5, max: 2, about: 'Thickness of both lines: 0.5 hairlines, 2 bold strokes.' },
-    bend: { default: 0.14, min: 0.04, max: 0.5, about: 'How round the corners are, as a share of the frame\'s half-size: 0.04 nearly square, 0.5 a circle.' },
+    bend: { default: 0.14, min: 0.04, max: 0.5, about: 'Corner radius as a fraction of the inner half-size: 0.04 is nearly square and 0.5 gives a broadly rounded square.' },
     dotSize: { default: 1, min: 0.5, max: 2, about: 'Size of the dots that bloom where the two strokes meet at each corner.' },
     flecks: { default: 12, min: 0, max: 28, about: 'How many small ink flecks the corner dots flick off; 0 for none.' },
     hold: { default: 0.3, min: 0, max: 0.4, about: 'Seconds the finished frame stays whole before it thins away; 0 starts thinning the moment it closes.' },
@@ -98,7 +98,10 @@ export default defineEffect({
     const k = Math.sqrt(fx.intensity);
     const n = fx.intensity;
     const h = fx.p.size * k;
-    const g = fx.p.lineGap * k;
+    // Reserve ink for the soft edges even at the finest weight, and leave a sliver
+    // of paper between close-set strokes as the pen grows broader.
+    const stroke = (weight: number): number => (0.09 + 0.075 * fx.p.lineWidth * weight) * Math.max(1, 0.8 * fx.look.chunk) * k;
+    const g = Math.max(fx.p.lineGap * k, stroke(1) + 0.4 * fx.p.lineGap * k);
     const rIn = fx.p.bend * h;
     const inner = rounded(h, rIn);
     const outer = rounded(h + g, rIn + g);
@@ -115,19 +118,18 @@ export default defineEffect({
     // 1 while the frame stands, thinning to 0 over its last moments. Lines thin rather than fade, so flat themes
     // leave no ghost.
     const stand = (t: number): number => 1 - ease.in(clamp01((t - fadeAt) / fadeLen));
-    const wBase = 0.075 * fx.p.lineWidth * Math.max(1, 0.8 * fx.look.chunk);
 
-    const line = (part: string, path: (f: number) => Vec2, start: number, role: 'primary' | 'secondary', wMul: number): void => {
+    const line = (part: string, path: (f: number) => Vec2, start: number, role: 'primary' | 'secondary', width: number): void => {
       const dur = endAt - start;
       fx.ribbon({
         name: part, at: start, dur, path: (s) => path(s), head: (u) => clamp01((u * dur) / D), tail: 0,
-        width: (u) => wBase * wMul * stand(start + u * dur) * (u * dur < 0.05 ? 0.6 + 12 * u * dur : 1),
+        width: (u) => width * stand(start + u * dur) * (0.85 + 0.15 * clamp01(u * dur / 0.05)),
         taper: () => 1, color: role, glow: 0.7, segments: 120,
       });
     };
     // The inner line runs just ahead of the outer.
-    line('inner', inner.at, t0, 'primary', 1);
-    line('outer', outer.at, t0 + lead, 'secondary', 0.85);
+    line('inner', inner.at, t0, 'primary', stroke(1));
+    line('outer', outer.at, t0 + lead, 'secondary', stroke(0.85));
 
     // The brush's tip rides the inner line's head: a bright point, so it stays on the path in any wind.
     fx.shape(disc, {
@@ -143,8 +145,10 @@ export default defineEffect({
       const pos: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const start = t0 + lead + (outer.mids[i] ?? f) * D;
       const dur = endAt - start;
+      // Without the wash, carry the accent through the centres of the darker dots too.
+      const darkRim = i % 2 === 1;
       fx.shape(disc, {
-        name: 'dots', at: start, dur, pos, color: i % 2 === 0 ? 'accent' : 'secondary', color2: 'core', glow: 0.8,
+        name: 'dots', at: start, dur, pos, color: darkRim ? 'secondary' : 'accent', color2: darkRim && !soft ? 'accent' : 'core', glow: 0.8,
         size: (u) => {
           const t = u * dur;
           return dot * (0.5 + 0.9 * ease.outBack(clamp01(t / 0.18))) * stand(start + t);

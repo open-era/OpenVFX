@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:encore-house-lights-return/crossfade-warm-to-spot","e":"transition.fade","o":{"params":{"outTime":0.5,"hold":0.3,"inTime":0.5,"tint":0.3},"colors":["#ffcf7a","#cfe3ff","#f2f2f2"]},"g":"c","j":"text:haiku","h":"08b9362413f6","r":"Screen-wide fade with a hold; it fades to one tint, not warm into cool."}
-]}

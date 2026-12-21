@@ -27,6 +27,7 @@ export default defineEffect({
     nightlight: { about: 'One slow honey-coloured jar for a bedside light.', colors: ['#ffbc40', '#bc551e', '#ffe58c'], params: { count: 1, beats: 1, height: 1.12, radius: 0.65 } },
     twins: { about: 'A pair of cool lights that answer each other across the shelf.', colors: ['#48d4ff', '#5541a9', '#87fae2'], params: { count: 2, stagger: 0.4, spacing: 1.68, beats: 4 } },
     chorus: { about: 'Three small spring-green jars blink together like a signal.', colors: ['#a9ff73', '#198964', '#fff69a'], params: { height: 0.8, spacing: 1.25, beats: 5, stagger: 0, drift: 0.035 } },
+    glazedRow: { about: 'Three glazed pottery jars whose bright reflections pass from one jar to the next along the shelf.', colors: ['#ffe6bf', '#c06a32', '#f7b573'], params: { count: 3, spacing: 1.5, height: 1, beats: 2, stagger: 0.4, radius: 0.34, drift: 0.035 }, parts: { pulse: { off: true }, glints: { size: 1.65, glow: 1.3, brightness: 1.2 }, jars: { brightness: 1.08, saturation: 1.15 } } },
   },
   build(fx) {
     const { count, spacing, height, beats, stagger, radius, drift } = fx.p as Record<'count' | 'spacing' | 'height' | 'beats' | 'stagger' | 'radius' | 'drift', number>;

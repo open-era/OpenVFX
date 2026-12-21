@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:puzzle-cube-spin-solve/solve-echo-ring-pulse","e":"ambient.audio-reactive","o":{"variant":"sonar","params":{"ringCount":4,"reach":3,"echo":0.6,"fade":0.6},"colors":["#dfe9ff"]},"g":"c","j":"audit:strong","h":"470405c6ff13","r":"Centre rings with echo match; no slowing down or settling into a steady glow."},
-{"k":"idea:puzzle-cube-spin-solve/solve-echo-ring-pulse","e":"ambient.audio-reactive","o":{"variant":"sonar","params":{"ringCount":4,"reach":3,"echo":0.6,"fade":0.6},"colors":["#dfe9ff"]},"g":"y","j":"text:haiku","h":"470405c6ff13","r":"pale rings pulse out from centre on a dark screen, each leaving an echo"}
-]}

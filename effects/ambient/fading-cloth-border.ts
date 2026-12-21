@@ -81,6 +81,12 @@ export default defineEffect({
       params: { depth: 0.24, folds: 9, curl: 0.05, flutter: 2.1, fringe: 0.01, hold: 0.08 },
       speed: 1.75,
     },
+    silkDye: {
+      about: 'A pale silk border whose deep hem dye drains into bare cloth as it slowly curls and fades.',
+      colors: ['#faf0dc', '#6a94b0', '#1f4a86'],
+      params: { depth: 0.46, folds: 7, curl: 0.18, flutter: 0.18, fringe: 0.006, hold: 0.45 },
+      speed: 0.72,
+    },
   },
   build(fx) { drape(fx, false); },
   reduced(fx) { drape(fx, true); },

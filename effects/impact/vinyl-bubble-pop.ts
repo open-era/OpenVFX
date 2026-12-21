@@ -49,7 +49,7 @@ export default defineEffect({
     const end = 1.065;
     const settle = keys([0, 0.94], [0.12, 1], [(last + 0.245) / end, 1], [0.93, 0.38], [1, 0]);
     fx.shape(vinylBacking, {
-      name: 'surface', dur: end, size: [u => 1.75*k*settle(u), u => 1.14*k*settle(u)],
+      name: 'surface', space: 'ground', dur: end, size: [u => 1.75*k*settle(u), u => 1.14*k*settle(u)],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { rough: roughness, grain: fx.rand.next(), drift: ramp(-0.13, 0.19),
         tension: keys([0, 0.46], [hold/end, 1], [(last+0.1)/end, 0], [1, 0]) },
@@ -64,18 +64,44 @@ export default defineEffect({
       const spread = keys([0, 0.76], [0.37, 1], [pop/life, 0.94], [(pop+0.059)/life, 1.07], [1, 0]);
       const crown = keys([0, 0.54], [0.38, 0.91], [pop/life, 1.07], [(pop+0.075)/life, 0.09], [1, 0]);
       fx.shape(disc, {
-        name: 'contact', dur: life, pos: [x, y-0.09*r], size: [u => 1.19*r*spread(u), u => 0.44*r*spread(u)],
+        name: 'contact', space: 'ground', dur: life, pos: [x, y-0.09*r], size: [u => 1.19*r*spread(u), u => 0.44*r*spread(u)],
         color: 'accent', color2: 'secondary', p: { hole: -0.1, radius: 0.82, bloom: 0 }, glow: 0,
       });
-      fx.shape(vinylPocket, {
-        name: 'bubble', dur: life, pos: [x,y], size: [u => r*spread(u), u => r*height*crown(u)],
-        color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-        p: { lean, gleam: ramp(0.12, -0.1), pinch: keys([0, 0], [pop/life, 0], [(pop+0.04)/life, 1], [1, 1]) },
+      const inflation = (u: number) => 0.84*Math.sqrt(spread(u)*height*crown(u));
+      fx.mesh({
+        name: 'bubble', geometry: 'dome', dur: life, pos: [x, y, 0],
+        size: u => r*inflation(u),
+        color: 'primary', color2: 'secondary', color3: 'core', rim: 0.54, emissive: 0.04,
+        fallback: { shape: vinylPocket, spec: {
+          name: 'bubble', dur: life, pos: [x,y], size: [u => r*spread(u), u => r*height*crown(u)],
+          color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+          p: { lean, gleam: ramp(0.12, -0.1), pinch: keys([0, 0], [pop/life, 0], [(pop+0.04)/life, 1], [1, 1]) },
+        } },
       });
-      fx.shape(ring, {
-        name: 'crease', at: pop+0.045, dur: 0.28, pos: [x,y], size: [r*reach, 0.41*r*reach],
-        color: 'accent', color2: 'primary', glow: 0.08, alpha: ramp(1,0,ease.in),
-        p: { radius: ramp(0.42,0.9,ease.outCubic), width: ramp(0.145,0.009), bloom: 0 },
+      // A short reflection follows the curved face; the flat host sees its projected arc.
+      fx.sprites({
+        name: 'bubble', sprite: 'disc', life, count: 7, size: 0.062*r, color: 'core', glow: 0.12,
+        from: { shape: 'point', at: [x, y+0.54*r] },
+        flight: { from3d: { shape: 'sphere', at: [x, y-0.54*r, 0.84*r], r: 0 } },
+        each(p) {
+          const scale = inflation(p.u), s = p.i / Math.max(1, p.n-1);
+          const a = 0.16 + 0.66*s + lean - 0.18*p.u;
+          p.x -= 0.84*r*scale*Math.sin(a);
+          p.y += 0.54*r*(p.z ? 1-scale : scale*Math.cos(a)-1);
+          if (p.z) p.z += 0.84*r*(scale*Math.cos(a)-1);
+          p.size *= scale*(0.65 + 0.55*Math.sin(Math.PI*s));
+        },
+      });
+      const ripple = ramp(0.42, 0.9, ease.outCubic);
+      fx.mesh({
+        name: 'crease', geometry: 'ring3', at: pop+0.045, dur: 0.28, pos: [x,y,0],
+        size: u => 0.74*r*reach*ripple(u), alpha: ramp(1,0,ease.in),
+        color: 'accent', color2: 'primary', color3: 'core', rim: 0.36, emissive: 0.08,
+        fallback: { shape: ring, spec: {
+          name: 'crease', at: pop+0.045, dur: 0.28, pos: [x,y], size: [r*reach, 0.41*r*reach],
+          color: 'accent', color2: 'primary', glow: 0.08, alpha: ramp(1,0,ease.in),
+          p: { radius: ripple, width: ramp(0.145,0.009), bloom: 0 },
+        } },
       });
       const steps = Math.max(3, Math.round(rays*k));
       const turn = fx.rand.angle();
@@ -83,13 +109,13 @@ export default defineEffect({
         const angle = turn + (j + fx.rand.next()*0.33)*Math.PI*2/steps;
         const dx = Math.cos(angle), dy = Math.sin(angle);
         const length = r*reach*(0.77 + 0.23*fx.rand.next());
-        fx.ribbon({
-          name: 'snap', at: pop, dur: 0.19 + fx.rand.next()*0.075, segments: 6,
-          path: (s,u) => {
-            const dist = length*(0.12+0.5*ease.outCubic(u)+0.38*s);
-            return [x + dx*dist, y + 0.36*r*height + dy*dist*(dy > 0 ? 0.92 : 0.68)];
-          },
-          width: u => (0.115*r + 0.038*k)*fx.look.chunk*(1-u*u), taper: s => Math.sin(Math.PI*s),
+        const tick = 0.19 + fx.rand.next()*0.075;
+        fx.sprites({
+          name: 'snap', at: pop, life: tick, count: 1, sprite: 'spark',
+          from: { shape: 'point', at: [x + dx*length*0.28, y + 0.36*r*height + dy*length*0.28] },
+          flight: { from3d: { shape: 'sphere', at: [x + dx*length*0.24, y + dy*length*0.24, 0.48*r*height], r: 0.06*r }, tilt: 0.52 },
+          dir: angle, spread: 0, speed: 1.46*length/tick, drag: 10, rot: 'velocity',
+          size: 0.064*r + 0.019*k, aspect: 3.6, sizeOver: u => 1-u*u,
           color: ['primary','core','accent'], glow: 0.35,
         });
       }

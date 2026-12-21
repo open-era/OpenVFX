@@ -13,7 +13,7 @@ export default defineEffect({
   events: ['buff.defense'],
   timing: 'loop', duration: 2, release: 0.38,
   extent: 1.75, extentMax: 2.35,
-  kind: 'deform', objects: [], elemental: true,
+  kind: 'figure', objects: ['membrane', 'rays'], elemental: true,
   params: {
     span: { default: 1.75, min: 1.1, max: 2.35, about: 'Half span of the outstretched fins in units.' },
     spread: { default: 1.42, min: 1, max: 1.78, about: 'Angle between the leading and trailing fin rays in radians.' },
@@ -28,6 +28,7 @@ export default defineEffect({
     veil: { about: 'Broad, slow fans for an idle swimmer.', params: { spread: 1.76, rays: 7, beats: 2, flex: 0.16, span: 2.2 } },
     dart: { about: 'Short narrow fins beating fast for a sprint.', params: { span: 1.2, spread: 1.05, rays: 3, beats: 6, flex: 0.4 } },
     cutCrystal: { about: 'Deeply notched facets with heavy polished edges for a crystalline armor buff.', params: { rays: 4, rim: 0.043, shine: 0.105, notch: 0.118 }, colors: ['#5fdbff', '#5050c9', '#deafff', '#fbffff'] },
+    turquoiseFin: { about: 'Turquoise fins flaring wide in a pair with bright dappled glints for a spotted reef fish.', params: { spread: 1.76, span: 2, rays: 6, beats: 3, flex: 0.36, notch: 0.108, shine: 0.1 }, colors: ['#40e0d0', '#1fbfb8', '#c8fff9', '#ffffff'] },
   },
   build(fx) {
     const { span, spread, rays, flex, beats, notch, rim, shine } = fx.p as Record<

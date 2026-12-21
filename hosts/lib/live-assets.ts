@@ -1,12 +1,34 @@
-import { FIELD_PATH_NAMES, loadFieldPaths, type FieldPath } from '../../core/field-paths.ts';
+import { FIELD_PATH_NAMES, loadFieldPaths, type FieldPath, type FieldPathName } from '../../core/field-paths.ts';
 import type { Frame } from '../../core/frame.ts';
 import { asSheet } from '../../core/sheet-uniforms.ts';
 import type { Picture } from '../../core/types.ts';
-import { companions } from './theme-sheets.ts';
+import { companions, loadThemeSheets } from './theme-sheets.ts';
+import type { Sequence } from '../../core/reach.ts';
 
 // Requests and decoded CPU data are page-wide. GPU handles remain local to each renderer.
 const paths = new Map<string, FieldPath | null>();
 const panels = new Map<string, Picture | null>();
+const bases = new Map<string, Picture | null>();
+export function matterPicture(name: Sequence, directory = './vfx/sheets') {
+  const key = directory + '/' + name;
+  if (!bases.has(key)) {
+    bases.set(key, null);
+    void loadThemeSheets({ sheets: { [name]: name } }, directory).then(data => bases.set(key, data[name] ?? null));
+  }
+  return bases.get(key) ?? undefined;
+}
+
+export function livePath(name: FieldPathName, directory: boolean | string) {
+  if (!directory) return;
+  const root = typeof directory === 'string' ? directory : './vfx/paths';
+  const key = root + '/' + name;
+  if (!paths.has(key)) {
+    paths.set(key, null);
+    void loadFieldPaths([name], root).then(data => paths.set(key, data[name] ?? null)).catch(() => {});
+  }
+  return paths.get(key) ?? undefined;
+}
+
 async function panel(url: string, columns: number, rows: number) {
   const response = await fetch(url);
   if (!response.ok) return;
@@ -21,7 +43,7 @@ async function panel(url: string, columns: number, rows: number) {
   else if ('close' in image) image.close();
 }
 
-export function liveAssets(warm?: () => Promise<import('../../core/glsl.ts').WarmReport>) {
+export function liveAssets(warm?: () => Promise<import('../../core/glsl.ts').WarmReport>, pathFor = livePath) {
   let ready = !warm, warming = false;
   const resident = new WeakSet<object>();
   let spent = false;
@@ -41,13 +63,7 @@ export function liveAssets(warm?: () => Promise<import('../../core/glsl.ts').War
       if (item.kind === 'field' && directory && !item.path) {
         const name = FIELD_PATH_NAMES[item.data[90]! - 2];
         if (!name) continue;
-        const root = typeof directory === 'string' ? directory : './vfx/paths';
-        const key = `${root}/${name}`;
-        if (!paths.has(key)) {
-          paths.set(key, null);
-          void loadFieldPaths([name], root).then(data => paths.set(key, data[name] ?? null)).catch(() => {});
-        }
-        const path = paths.get(key);
+        const path = pathFor(name, directory);
         if (path && admit(path, upload)) {
           item.path = path; item.data[63] = path.particles; item.data[67] = path.takes;
         }

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:frozen-custard-swirl-stand/hatch-window-light-slide","e":"ambient.small-hours","o":{"variant":"candle","params":{"doorGap":0.4,"openTime":1.4,"floorReach":3.2,"fanOut":0.5,"warmth":0.85},"colors":["#f5b25c","#ffe0a3"]},"g":"y","j":"audit:strong","h":"06ad577902ca","r":"A light wedge slides out, widens and shuts again: matches the hatch."},
-{"k":"idea:frozen-custard-swirl-stand/hatch-window-light-slide","e":"ambient.small-hours","o":{"variant":"candle","params":{"doorGap":0.4,"openTime":1.4,"floorReach":3.2,"fanOut":0.5,"warmth":0.85},"colors":["#f5b25c","#ffe0a3"]},"g":"y","j":"text:haiku","h":"06ad577902ca","r":"Door light wedge slides across floor then shuts; matches warm hatch band widening and closing."}
-]}

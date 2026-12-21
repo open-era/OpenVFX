@@ -2,30 +2,11 @@
 
 [Overview](../README.md) · [Sprite sheets](SPRITE-SHEETS.md) · [JSON Schema](../schema/portable.schema.json) · [Canvas player](../examples/portable/player.js)
 
-Use `--portable` when you want to edit individual particles in another engine without shipping the TypeScript
+A portable take lets you edit individual particles in another engine without shipping the TypeScript
 player. It records **one play**, not the program that generated it. Move it with an actor, scale it, change
 colours or retime tracks in your engine. Changing the seed, rebuilding a simulation, following a target inside
 a trajectory or reevaluating an effect's inputs needs another export or your own logic. There is no engine
-importer here. [Shape portability](PORTABILITY.md) is a different question: can a shader be translated to WGSL?
-
-```sh
-node tools/bake.mjs slash.arc --portable --out out
-node tools/bake.mjs impact.hit-spark --portable --theme neon --element fire --seed 7 --style '{"colors":["#ff6600","#ffee99"],"scale":1.2}' --out out
-node tools/bake.mjs impact.hit-spark --layer 0 --out out
-```
-
-The first command writes `out/slash.arc.neon.portable.json` without a browser. The second also bakes the
-layers it cannot express as data. Keep their sheet JSON and PNGs beside the manifest. The third command
-selects just the first declared drawing layer; its sheet name ends in `.layer-0.json`. Indices count repeated,
-disabled and light layers, not motion or events. All layers are built before selecting one, so the others do not
-change its random seed. Use the same options as the original export to reproduce its look and clock.
-
-This is a [baker](SPRITE-SHEETS.md) mode because it shares the baker's play options, style merging, variants,
-frame and release planning, fired events and atlas writer. Its `--params`, `--intensity`, `--variant`, `--text`,
-`--style-file`, `--picture`, `--fps`, `--cell`, `--margin`, `--unit`, `--software` and `--standard-events` work
-here too. Lights are always sampled. Give individual ids, not a combo. The default directory is `.preview/sheets`.
-As with sheets, the name does not distinguish every input (notably `--seed` or `--fps`); use separate directories
-for takes you want to keep. Use the same source, fonts, browser and graphics backend for repeatable PNGs.
+importer here. Start with a version 1 portable JSON file and keep any sheet JSON and PNGs beside it. The library includes a reader, not an exporter.
 
 A baked directional sheet uses up to 14 of the brightest eligible lights, independent of device speed. Separate light tracks retain every source; they are not a second set of lights for the baked pixels.
 
@@ -140,46 +121,3 @@ resimulated or recoloured like data tracks.
 | Size over lifetime | `u` against `size`, or both half-axes for nonuniform size and rotation |
 | Renderer and blend | `shape`, axes, `soft,param,outline`, `blend,add`, strips or the referenced `sheet` |
 | Timeline, sound, camera and lighting | `timeline.sections`, `events`, `light.samples` |
-
-## Measured coverage and difference
-
-With the default seed, neon theme and default parameters, **227 of 3,287** exported entirely as data and
-**3,060** required at least one sheet. Overlapping causes by effect: 2,951 shapes, 156 posts, 143 simulations,
-2 meshes, 0 fields. Of the posts, 55 effects had a scene warp without a visible fallback. This survey sampled
-and validated every serialized manifest with the sheet tools' schema validator; it did **not** bake all PNGs.
-Mean manifest size was **229.9 KB** (61.7 KB gzip level 1), median 86.7 KB, largest 4.53 MB, decimal units,
-excluding sheet files. Reducing `--fps` trades temporal detail for size.
-
-A separate comparison loaded the files in the standalone reader and compared them to live WebGL2, not another
-reading of the tracks. It used 30 effects across 24 categories, 17 isolated sheets, six evenly spaced frame
-indices per effect, neon seed 1, 128 px cells, margin 0.25, RGB background `(16,20,28)`, software WebGL2.
-`diffStats` from the [sheet tools](../tools/lib/sheet.mjs) measured absolute RGB differences in 8-bit levels;
-“over 16” counts pixels with any channel differing by more than 16. These are observations, not a pass threshold.
-
-| Sample | Mean absolute difference | Pixels over 16 | Worst frame mean |
-| --- | ---: | ---: | ---: |
-| 18 data-only effects | 2.144 | 2.97% | 8.481 |
-| 12 with sheets | 0.914 | 1.39% | 4.948 |
-| All 180 frames | 1.652 | 2.34% | 8.481 |
-
-The worst frame was `ui.puzzle-snap-flash`. Full-cell averages include the background; they can hide errors in
-small bright details. The sample covered marks, ribbons, trails, text, lights, shapes, posts, meshes and simulations,
-not fields. Per-effect mean differences, in levels:
-
-```
-slash.arc                 1.628   light.amber-leg-flicker        2.871
-footstep.grey-dust        1.366   earth.sand-grain-burst         1.383
-impact.sawdust-puff       0.779   ui.puzzle-snap-flash           4.394
-lightning.line-spike      2.430   wind.gust                      2.670
-tech.sloped-voltage-glow  1.660   trail.prism-fork               1.395
-energy.rope-shatter       1.527   arcane.witchcraft              1.222
-shield.scrape-fan         3.250   projectile.tracer              0.460
-vehicle.slipstream-ring   3.674   text.double-error-flash        0.989
-ui.checklist-name-highlight-slide 4.854   trail.light-ribbon     2.044
-impact.bullet-ricochet    0.583   dash.dodge-roll                1.613
-weather.ash-gust          1.588   impact.metal-scale-flecks      0.867
-ice.icy-crust-shatter-spray 1.688 transition.fade                0.333
-energy.graze-sparks       0.645   jump.takeoff                   0.606
-muzzle.bow-release        1.046   ambient.metal-click-sparks     0.272
-fire.spark-scatter-flight 1.259   impact.hit-spark               0.469
-```

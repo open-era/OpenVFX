@@ -74,6 +74,18 @@ export default defineEffect({
       colors: ['#f99545', '#9b382e', '#ffe389'], speed: 1.7,
       params: { height: 0.48, softness: 0.15, depth: 0.46, tilt: 0.54, bow: 0 },
     },
+    sunlight: {
+      about: 'A warm golden band of sunlight glides across a row of glass jars.',
+      colors: ['#ffc845', '#e0a23a', '#ffe98c', '#fffce8'],
+      params: { height: 0.66, tilt: 0.38, bow: 0.1, softness: 0.18, depth: 0.72 },
+      speed: 0.9, glow: 1.15,
+    },
+    warmGlint: {
+      about: 'A broad, soft amber sweep carries a bright warm glint across a panel.',
+      colors: ['#ff9f5a', '#9a4a32', '#ffe08a', '#fff3d4'],
+      params: { height: 0.98, tilt: 0.05, bow: 0.26, softness: 0.32, depth: 0.55 },
+      speed: 0.66, glow: 1.8, intensity: 1.15,
+    },
   },
   build(fx) { sweep(fx, false); },
   reduced(fx) { sweep(fx, true); },

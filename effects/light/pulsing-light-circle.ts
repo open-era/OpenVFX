@@ -111,6 +111,13 @@ export default defineEffect({
       glow: 1.2,
       parts: { centre: { off: true }, echo: { off: true }, rim: { colors: '#9c6e2e' } },
     },
+    gigglePulse: {
+      about: 'A bright golden circle of round bulbs pulses in quick, bouncy beats like a laugh.',
+      colors: ['#ffc531', '#ff6a3d', '#fff27a', '#fffbea'],
+      params: { radius: 1.8, count: 12, bulb: 0.38, pulses: 4, twist: 0, width: 0.055 },
+      speed: 1.5, glow: 1.5, intensity: 1.1,
+      parts: { centre: { off: true }, echo: { colors: '#ffdd70' } },
+    },
   },
   build: fx => draw(fx, false),
   reduced: fx => draw(fx, true),

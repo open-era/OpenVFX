@@ -83,6 +83,13 @@ export default defineEffect({
       params: { width: 2.15, gap: 0.08, curl: 0.18, angle: 0.34, grid: 3, stagger: 0.24, strata: 1 },
       scale: 1.35, speed: 0.9,
     },
+    wireframePlan: {
+      about: 'A glowing cyan wireframe floorplan unrolls across a dark sheet, its room outlines and partitions appearing in sequence.',
+      colors: ['#07131f', '#030b13', '#7ef3ff'],
+      parts: { middleSheet: { off: true }, topSheet: { off: true } },
+      params: { width: 2.15, gap: 0.06, curl: 0.06, angle: 0, grid: 3, stagger: 0.38, strata: 0 },
+      reverse: true, speed: 0.95,
+    },
   },
   build(fx) { peel(fx, false); },
   reduced(fx) { peel(fx, true); },

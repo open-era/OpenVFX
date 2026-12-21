@@ -48,6 +48,9 @@ export default defineEffect({
     ruby: { about: 'Three broad gold sparks linger on a wide ruby.', colors: ['#ff5474', '#800835', '#ffbe45', '#fff6cb'], params: { count: 3, speed: 0.54, table: 0.71, flare: 0.29 } },
     storm: { about: 'Fine violet tracers race over a narrow blue stone.', colors: ['#53caff', '#27228b', '#fa70ff', '#faffff'], params: { count: 8, flare: 0.16, tail: 0.15, speed: 1.65, table: 0.4 } },
     mint: { about: 'Short bright glints catch on the close-set facets of a small green jewel.', colors: ['#45ffa7', '#056456', '#d5f754', '#fffed9'], params: { radius: 0.9, seam: 0.24, tail: 0.05, count: 4 } },
+    pyrite: { about: 'Quick gold flashes bounce across the broad blocky faces of a rough ore crystal.', colors: ['#c9971a', '#3a2500', '#ffd700', '#fff8cc'], params: { radius: 1.48, table: 0.72, seam: 0.24, count: 8, speed: 1.8, flare: 0.31, tail: 0.045 } },
+    prismFlecks: { about: 'Rainbow glints flash in fast prismatic bursts with the jewel hidden, for mineral flecks glittering among broken rock.', colors: ['#ffb02e', '#39d5ff', '#ff4fb8', '#fffbe0'], scale: 0.72, glow: 1.6, params: { radius: 1.65, table: 0.36, seam: 0.52, count: 8, speed: 1.8, flare: 0.31, tail: 0.045 }, parts: { gem: { off: true }, trails: { off: true } } },
+    opal: { about: 'Broad red and green bands drift slowly across a pale milky opal stone while the star sparks shrink to faint glints.', colors: ['#ff3030', '#22dd55', '#ff6a55', '#fffaf0'], glow: 1.6, edge: 0.55, params: { radius: 1.35, table: 0.58, seam: 0.42, count: 6, speed: 0.45, flare: 0.31, tail: 0.19 }, parts: { gem: { colors: ['#ffb3a6', '#9cecc0', '#fff6ea', '#ffffff'], brightness: 1.15, glow: 1.3 }, sparks: { size: 0.4, opacity: 0.4 }, trails: { size: 2, glow: 2 } } },
   },
   build(fx) {
     const { radius, table, seam, count, speed, flare, tail } = fx.p as Record<'radius' | 'table' | 'seam' | 'count' | 'speed' | 'flare' | 'tail', number>;

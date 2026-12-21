@@ -64,31 +64,34 @@ export default defineEffect({
       const driftX = give(u) - radius * 0.62 - drift * motion * Math.max(0, 1 - u / hit);
       return driftX + (0.32 - driftX) * catchUp(u) * (1 - live(u));
     };
-    const y = (u: number) => -0.39 + radius * 0.59 + motion * (0.076 - 0.054 * catchUp(u)) * Math.sin(phase + 16 * u);
+    const y = (u: number) => radius * 0.62 + motion * (0.076 - 0.054 * catchUp(u)) * Math.sin(phase + 16 * u);
     const bend = (u: number) => motion * 0.076 * Math.sin(phase + u * 8);
 
     // Short, broken waterlines follow the hinge; the other arcs stay at the snag.
     for (const side of [-1, 1]) {
       fx.ribbon({
-        name: 'wake', dur: duration, head: close, segments: 22, color: ['secondary', 'primary', 'core', 'primary'],
-        width: u => 0.09 * weight * live(u) * (1 - 0.68 * catchUp(u)), taper: s => Math.sin(Math.PI * s) ** 0.48,
+        name: 'wake', space: 'ground', dur: duration, head: close, segments: 22, color: ['secondary', 'primary', 'core', 'primary'],
+        width: u => 0.15 * weight * live(u) * (1 - 0.48 * catchUp(u)), taper: s => Math.sin(Math.PI * s) ** 0.48,
         path: (s, u) => {
           const a = Math.PI * (0.07 + 0.87 * s);
-          const span = radius * (1.1 + 0.12 * Math.cos(16 * u + phase));
-          return [x(u) + span * Math.cos(a), -0.38 + side * 0.19 * span * Math.sin(a)];
+          // The long end trails the hinge; the wake tightens as the current lets go.
+          const trail = motion * Math.max(0, 1 - u / hit);
+          const span = radius * (1.1 + 0.08 * trail + 0.12 * Math.cos(16 * u + phase));
+          return [x(u) + span * (Math.cos(a) - 0.08 * trail),
+            side * 0.46 * span * Math.sin(a) - 0.065 * drift * trail];
         },
       });
     }
     for (let i = 0; i < 2; i++) {
       for (const side of [-1, 1]) {
         fx.ribbon({
-          name: 'ripples', at: arrival + 0.15 * i, dur: 0.74 - i * 0.1, segments: 22,
-          width: u => weight * (0.106 + 0.024 * Math.sqrt(fx.intensity)) * (1 - u * u) * step(u / 0.1),
+          name: 'ripples', space: 'ground', at: arrival + 0.15 * i, dur: 0.74 - i * 0.1, segments: 22,
+          width: u => weight * (0.142 + 0.032 * Math.sqrt(fx.intensity)) * (1 - u * u) * step(u / 0.1),
           color: ['primary', 'core', 'accent'], taper: s => Math.sin(Math.PI * s) ** 0.7,
           path: (s, u) => {
             const a = Math.PI * (0.035 + s * 0.89 + i * 0.045);
             const r = ripple * (0.13 + 0.87 * ease.out(u)) * (1 - 0.23 * i);
-            return [r * Math.cos(a), -0.41 + side * r * 0.39 * Math.sin(a)];
+            return [r * Math.cos(a), side * r * 0.73 * Math.sin(a)];
           },
         });
       }
@@ -99,6 +102,17 @@ export default defineEffect({
       const lean = (lane - 0.43) * 1.02 + (fx.rand.next() - 0.5) * 0.19;
       const tall = height * (0.76 + 0.24 * fx.rand.next()) * (1 - 1.45 * (lane - 0.47) ** 2);
       const curl = 0.12 * Math.sin(i * 2.4 + phase);
+      // Stagger the sheaths around the tuft, below the longer curling leaves.
+      if (i % 2) {
+        const row = i % 4 === 1 ? 1 : -1;
+        fx.mesh({
+          name: 'grass', geometry: 'spikes', dur: duration,
+          pos: [0.18 + 0.39 * lane, row * (0.085 + Math.abs(curl) * 0.55), 0],
+          size: u => tall * 0.38 * live(u), rot: row * 0.85,
+          tilt: u => lean + bend(u) + give(u) * (1 - lane * 0.7) + curl,
+          color: 'secondary', color2: 'accent', color3: 'core', fallback: 'none',
+        });
+      }
       fx.ribbon({
         name: 'grass', dur: duration, head: close, segments: 14,
         color: i % 2 ? ['secondary', 'accent', 'core'] : ['secondary', 'primary', 'accent'],
@@ -106,13 +120,13 @@ export default defineEffect({
         path: (s, u) => {
           const sweep = lean + bend(u) + give(u) * (1 - lane * 0.7);
           return [0.22 + 0.45 * lane + (sweep * s * s + curl * Math.sin(s * Math.PI)) * live(u),
-            -0.47 + tall * s * live(u) - Math.abs(sweep) * s ** 3 * 0.24 * live(u)];
+            tall * s * live(u) - Math.abs(sweep) * s ** 3 * 0.24 * live(u)];
         },
       });
     }
     fx.shape(tidalScallop, {
       name: 'shell', dur: duration, size: u => radius * live(u),
-      pos: u => [x(u), -0.39 + (y(u) + 0.39) * live(u)],
+      pos: u => [x(u), y(u) * live(u)],
       rot: u => -0.14 + motion * 0.16 * Math.sin(phase + 13 * u) * (1 - catchUp(u)) - give(u) * 0.84 + 0.25 * catchUp(u),
       color: 'primary', color2: 'secondary', color3: 'core',
       p: { ribs: Math.round(ribs), gleam: u => 0.45 * Math.sin(phase + u * 8) },
@@ -125,8 +139,16 @@ export default defineEffect({
         const curl = catchUp(u);
         const reach = 0.34 + 0.55 * radius * curl;
         return [0.32 + live(u) * (give(u) * s - reach * s * s + 0.055 * Math.sin(s * TAU) + bend(u) * s),
-          -0.47 + live(u) * (radius * (1.27 * s - 0.53 * curl * s ** 4))];
+          live(u) * (radius * (1.27 * s - 0.53 * curl * s ** 4))];
       },
+    });
+    fx.sprites({
+      name: 'ripples', at: arrival, dur: 0.5, sprite: 'disc', count: 10, life: [0.28, 0.43],
+      from: { shape: 'disc', at: [0, 0.06], r: 0.12 * radius },
+      flight: { from3d: { shape: 'sphere', at: [0, 0.06, 0], r: 0.23 * radius }, tilt: 0.36 },
+      dir: Math.PI / 2, spread: 2.1, speed: [1.2 * motion, 2.4 * motion], gravity: 8 * motion,
+      size: [0.035 * radius, 0.085 * radius], sizeOver: u => (1 - u * u) * step(u / 0.08),
+      color: ['primary', 'core', 'accent'],
     });
     fx.signal('snag', arrival);
     fx.sound('hit', { at: arrival, volume: 0.16, pitch: 1.45 });

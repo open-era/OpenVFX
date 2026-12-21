@@ -2,7 +2,7 @@ import { defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
 import type { Role } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
-import { girthBuckle, girthSheen, girthStitch, girthStrap } from '../../shapes/wind-girth.ts';
+import { girthSheen, girthStitch, girthStrap } from '../../shapes/wind-girth.ts';
 
 /** Seconds. 2 s: the pulls take up to 1.1 s, then the buckle shuts and the saddle settles. */
 const DURATION = 2;
@@ -123,6 +123,29 @@ export default defineEffect({
     const shade: Role = 'secondary';
     const thread: Role = 'core';
 
+    // The return side of the girth tucks behind the tooled face. Its loop
+    // bows away from the buckle while loose and draws in with every pull.
+    // Launch on the unit depth axis. The flat projection starts at z = 0;
+    // scaling the launch depth keeps the entire profile in its draw plane.
+    const mount = { from3d: { shape: 'sphere' as const, at: [0, 0, 1] as const, r: 0 } };
+    fx.sprites({
+      name: 'strap', sprite: 'disc', count: 64, life: DURATION, flight: mount,
+      size: 0.09, sizeOver: 1, alphaOver: strapAlpha, color: shade, glow: 0.12,
+      each(p) {
+        const s = p.i / Math.max(1, p.n - 1);
+        const t = at(p.u);
+        const y = bottom + 0.09 + (top - bottom - 0.09) * s;
+        const q = Math.min(1, Math.max(0, (top - y - 0.05) / 1.15));
+        const sag = sagAt(t);
+        p.x += sag * q * q * (3 - 2 * q) * (0.27 * Math.sin(y * 2.7 + phase) + 0.07 * Math.sin(y * 6.3 + phase * 1.7));
+        p.y += y + tug(t);
+        p.z *= -0.04 - Math.sin(Math.PI * s) * (0.19 + 0.36 * sag);
+        p.size = 0.09 * Math.sqrt(fx.p.strapWidth);
+        p.aspect = 1.9;
+        p.rot = 0;
+      },
+    });
+
     fx.shape(girthStrap, {
       name: 'strap', size: strapSize, pos: strapPos, color: 'primary', color2: lit, color3: shade, alpha: strapAlpha, glow: 0.25,
       p: {
@@ -146,19 +169,43 @@ export default defineEffect({
     // The buckle sits at the top of the strap: its prong lifted while the leather is drawn up, and snaps shut at the end.
     const bs = fx.p.buckleSize;
     // Flat themes cannot fade the buckle, so it grows in and shrinks out with the strap.
-    const ends = keys([0, 0], [0.04, 1], [0.8, 1], [0.97, 0]);
+    const ends = strapAlpha;
     const openAt = (t: number): number => {
       if (t < click) return 1;
       const x = Math.min(1, (t - click) / 0.08);
       return Math.max(-0.15, 1 - ease.outBack(x));
     };
-    fx.shape(girthBuckle, {
-      name: 'buckle', size: [(u) => 0.44 * bs * ends(u), (u) => 0.44 * bs * ends(u)], pos: [0, buckleY], color: 'accent', color2: 'core', alpha: strapAlpha, glow: 0.35,
-      p: {
-        open: (u) => openAt(at(u)), glint: (u) => Math.max(0, 1 - Math.abs(at(u) - click - 0.05) / 0.16),
-        frameW: 0.34 * bs, frameH: 0.26 * bs, bar: 0.07 * bs,
-      },
-    });
+    const fitting = { name: 'buckle', sprite: 'disc' as const, life: DURATION, flight: mount,
+      sizeOver: 1, alphaOver: strapAlpha, glow: 0.35 };
+    for (const side of [-1, 1]) {
+      fx.sprites({ ...fitting, count: 24, size: 0.052 * bs, color: 'accent', each(p) {
+        const a = 2 * p.i / Math.max(1, p.n - 1) - 1;
+        const scale = bs * ends(p.u);
+        p.x += 0.29 * a * scale;
+        p.y += buckleY + side * 0.21 * scale;
+        p.z *= (0.065 + 0.055 * (1 - a * a)) * scale;
+        p.size = 0.052 * scale;
+      } });
+      fx.sprites({ ...fitting, count: 18, size: 0.052 * bs, color: 'accent', each(p) {
+        const a = 2 * p.i / Math.max(1, p.n - 1) - 1;
+        const scale = bs * ends(p.u);
+        p.x += side * 0.29 * scale;
+        p.y += buckleY + 0.21 * a * scale;
+        p.z *= 0.065 * scale;
+        p.size = 0.052 * scale;
+      } });
+    }
+    fx.sprites({ ...fitting, count: 17, size: 0.04 * bs, color: 'core', each(p) {
+      const a = p.i / Math.max(1, p.n - 1);
+      const scale = bs * ends(p.u);
+      const angle = openAt(at(p.u)) * 0.78;
+      const lift = 0.4 * a * Math.sin(angle);
+      p.x += (-0.29 + 0.4 * a * Math.cos(angle)) * scale;
+      p.y += buckleY + 0.85 * lift * scale;
+      p.z *= (0.08 + 0.53 * lift) * scale;
+      const glint = Math.max(0, 1 - Math.abs(at(p.u) - click - 0.05) / 0.16);
+      p.size = (0.04 + 0.025 * glint + 0.025 * (1 - a) ** 8) * scale;
+    } });
 
     // ---- the saddle: an arch over the top of the strap, which sinks and settles after the click
     const settle = fx.p.settle;
@@ -167,14 +214,36 @@ export default defineEffect({
       return settle * (0.11 * Math.sin(r * 10) * Math.exp(-r * 4.5) + 0.04 * (1 - Math.exp(-r * 9)));
     };
     const saddleY = H + 0.02;
-    fx.ribbon({
-      name: 'saddle', width: 0.2, alpha: fade(0.06, 0.18), color: ['secondary', 'primary', 'secondary'], glow: 0.2,
-      path: (s, u) => {
-        const x = (s - 0.5) * 2 * ARCH;
-        return [x, saddleY + 0.16 * (1 - (x / ARCH) ** 2) - dipAt(at(u))];
+    const saddleZ = (x: number) => -0.38 * (x / ARCH) ** 2;
+    // A folded billet runs down from the arch and around the upper bar.
+    fx.sprites({
+      name: 'saddle', sprite: 'disc', count: 16, life: DURATION, flight: mount,
+      size: 0.069, sizeOver: 1, alphaOver: fade(0.06, 0.18), color: shade, glow: 0.1,
+      each(p) {
+        const s = p.i / Math.max(1, p.n - 1);
+        const crown = saddleY + 0.16 - dipAt(at(p.u));
+        p.y += crown + s * (buckleY + 0.21 * bs - crown);
+        p.z *= 0.1 * s - 0.095 * Math.sin(Math.PI * s);
+        p.size = 0.069 * ends(p.u);
+        p.aspect = 2.2 * bs;
+        p.rot = 0;
       },
-      taper: (s) => Math.min(1, 0.3 + 4 * Math.min(s, 1 - s)),
     });
+    for (const side of [-1, 1]) {
+      fx.sprites({
+        name: 'saddle', sprite: 'disc', count: 45, life: DURATION, flight: mount,
+        size: 0.1, sizeOver: 1, alphaOver: fade(0.06, 0.18), color: 'primary', glow: 0.2,
+        each(p) {
+          const s = p.i / Math.max(1, p.n - 1);
+          p.x += side * ARCH * s;
+          p.y += saddleY + 0.16 - 0.24 * s * s - dipAt(at(p.u));
+          p.z *= saddleZ(side * ARCH * s);
+          p.size = 0.1 * Math.min(1, 0.42 + 2 * (1 - s));
+          const edge = fx.look.rgb.secondary;
+          for (let j = 0; j < 3; j++) p.rgb[j] = p.rgb[j]! * (1 - s) + edge[j]! * s;
+        },
+      });
+    }
 
     // ---- the click: a ring, sparks and a short light at the buckle
     if (flat) {
@@ -190,6 +259,7 @@ export default defineEffect({
     }
     fx.sprites({
       name: 'click', at: click, sprite: 'spark', count: fx.p.sparks * n, emit: 0.03, life: [0.16, 0.34], from: { shape: 'disc', r: 0.12, at: [0, buckleY] },
+      flight: { from3d: { shape: 'sphere', r: 0.12, at: [0, buckleY, 0.08 * bs] }, dragZ: 4 },
       speed: [2, 4.6], drag: 5, gravity: 4, size: flat ? [0.035, 0.06] : [0.05, 0.09], aspect: flat ? [1.5, 2.4] : [2.5, 4.5], sizeOver: keys([0, 1], [0.7, 0.6], [1, 0]),
       color: ['core', 'accent', 'primary'], glow: 1,
     });
@@ -207,7 +277,9 @@ export default defineEffect({
     });
 
     // ---- the dust the saddle shakes out as it settles
-    fx.sprites({
+    fx.field({
+      from3d: { shape: 'box', w: 2.4, h: 0.06, d: 0.46, at: [0, saddleY - 0.12, -0.18] },
+      flow: { strength: 0.1, z: 0.3 }, dragZ: 1.6,
       name: 'dust', at: click + 0.06, sprite: 'puff', count: fx.p.dust * n, emit: 0.08, life: [0.35, 0.55],
       from: { shape: 'line', from: [-1.2, saddleY - 0.12], to: [1.2, saddleY - 0.12] }, dir: -Math.PI / 2, spread: 1.4, speed: [0.25, 0.85],
       gravity: 0.5, drag: 2.4, size: [0.1, 0.19], sizeOver: pix ? keys([0, 0.5], [0.3, 1], [1, 0]) : ramp(0.5, 1.2, ease.out),

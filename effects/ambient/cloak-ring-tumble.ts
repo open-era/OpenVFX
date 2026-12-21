@@ -1,6 +1,7 @@
 import { defineEffect, ease, keys, TAU } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
-import { rollingBrass, sweepingCloak } from '../../shapes/cloak-ring-tumble.ts';
+import { sweepingCloakDepth } from '../../shapes/ambient-cloak-ring-tumble-depth.ts';
+import { rollingBrass } from '../../shapes/cloak-ring-tumble.ts';
 
 export default defineEffect({
   id: 'ambient.cloak-ring-tumble',
@@ -12,7 +13,7 @@ export default defineEffect({
     zh: ['黄铜环在斗篷下翻滚', '金属圆环滚入披风下', '斗篷下摆掀起', '铜环摇晃倒下'],
   },
   events: ['item.drop'],
-  timing: 'once', duration: 1.5, extent: 1.65, extentMax: 2.1,
+  timing: 'once', duration: 1.5, extent: 1.65, extentMax: 2.1, center: [0, 0.94],
   kind: 'rings', objects: ['cloak'],
   params: {
     radius: { default: 0.56, min: 0.42, max: 0.72, about: 'Radius of the moving hoop in units.' },
@@ -45,26 +46,70 @@ export default defineEffect({
     const roll = (u: number) => ease.out(Math.min(1, u / 0.8));
     const angle = (u: number) => (calm ? 0.3 : turns) * TAU * roll(u) + 0.25 * Math.sin(phase);
     const x = (u: number) => k * travel * (roll(u) - 0.54) * (calm ? 0.32 : 1);
-    const depth = (u: number) => 0.31 + (1 - settle(u)) * (calm ? 0.52 : 0.65 * Math.cos(angle(u)) ** 2);
-    const tilt = (u: number) => (1 - settle(u)) * (calm ? 0.18 : 0.88) * Math.sin(angle(u) + 0.55);
     const size = (u: number) => k * radius * open(u) / 0.78;
-    const ground = -0.94 * k;
-    // Support the tilted ellipse at its lowest point throughout the wobble.
-    const height = (u: number) => size(u) * (gauge + 0.78 * Math.hypot(Math.sin(tilt(u)), depth(u) * Math.cos(tilt(u))));
+    // The floor lies at local y = 0: the contact mark is laid on it and the hoop and cloak stand above it.
+    // The brass hoop is a real torus tumbling in space: launched under the hem on a drag-limited gravity arc
+    // it rises to roll upright, then tips onto its side and settles flat on the floor as it shrinks out. Its
+    // heading turns as it travels: the torus rides a huge arc around an anchor behind it, so its ground roll
+    // (right and away) is the exact roll path while its face follows the direction of travel.
+    const ANCHOR = 1.6;
+    const DRAG = 6;
+    const R = (0.78 + gauge) * k * radius / 0.78;
+    const LIFT = (calm ? 0.62 : 1) * 9.0 * R;
+    const GRAV = (calm ? 0.62 : 1) * 7.15 * R;
+    const spin = (calm ? 0.18 : 0.5) * turns;
+    const yaw = (u: number) => Math.atan2(-ANCHOR, x(u));
+    const reach = (u: number) => Math.hypot(x(u), ANCHOR);
+    const trav = (u: number) => {
+      const a = u * dur;
+      return (1 - Math.exp(-DRAG * a)) / DRAG;
+    };
+    const accel = (u: number) => {
+      const a = u * dur;
+      return (a - trav(u)) / DRAG;
+    };
+    const height = (u: number) => LIFT * trav(u) - GRAV * accel(u);
+    // The torus keeps its rim on the floor throughout the tumble: its elevation follows its height above it.
+    const elev = (u: number) => {
+      const m = (0.78 + gauge) * size(u);
+      const ratio = m > 1e-6 ? height(u) / m : 0;
+      return Math.asin(Math.max(0, Math.min(1, (ratio - 0.08) / 0.92)));
+    };
+    // Torus outer radius matches the flat brass quad's outer edge.
+    const hoopR = (u: number) => (0.78 + gauge) * size(u);
+    const heading = (u: number) => yaw(u) + 0.63 * spin * u * dur;
+    // Flat hosts project the ring at 30 degrees up: the ellipse squash and turn of that projection.
+    const proj = (u: number) => {
+      const a = heading(u), b = elev(u);
+      const c1x = -Math.sin(a), c1y = 0.5 * Math.cos(a);
+      const c0x = Math.cos(a) * Math.cos(b), c0y = 0.5 * Math.sin(a) * Math.cos(b) - 0.8660254 * Math.sin(b);
+      const l1 = Math.hypot(c1x, c1y) || 1, l0 = Math.hypot(c0x, c0y);
+      return { rot: Math.atan2(c1y, c1x), depth: Math.max(0.12, Math.min(1.4, l0 / l1)) };
+    };
     fx.shape(disc, {
-      name: 'contact', dur, pos: u => [x(u), ground],
-      size: [u => size(u) * (0.74 + 0.36 * settle(u)), u => size(u) * 0.135],
+      name: 'contact', space: 'ground', dur, pos: u => [x(u), 0],
+      size: [u => size(u) * (0.78 + 0.38 * settle(u)), u => size(u) * (0.2 + 0.32 * settle(u))],
       color: 'dark', color2: 'secondary', glow: 0, p: { radius: 0.88, hole: -0.1, bloom: 0 },
     });
-    fx.shape(rollingBrass, {
-      name: 'hoop', dur, pos: u => [x(u), ground + height(u)], size, rot: tilt,
-      color: fx.recoloured('hoop') ? 'primary' : 'gold', color2: 'core', color3: 'secondary', glow: 0,
-      p: { gauge, depth, phase: u => phase + angle(u) },
+    fx.mesh({
+      name: 'hoop', geometry: 'ring3', dur,
+      pos: [0, ANCHOR, 0], radius: reach, rot: yaw, tilt: u => elev(u) - spin * u * dur,
+      size: hoopR, lift: LIFT, gravity: GRAV, drag: DRAG, spin,
+      color: fx.recoloured('hoop') ? 'primary' : 'gold', color2: 'core', color3: 'secondary',
+      rim: 0.55, emissive: 0, variation: 0,
+      fallback: {
+        shape: rollingBrass,
+        spec: {
+          name: 'hoop', dur, pos: u => [x(u), 0.8660254 * height(u)], size, rot: u => proj(u).rot,
+          color: fx.recoloured('hoop') ? 'primary' : 'gold', color2: 'core', color3: 'secondary', glow: 0,
+          p: { gauge, depth: u => proj(u).depth, phase: u => phase + angle(u) },
+        },
+      },
     });
-    fx.shape(sweepingCloak, {
+    fx.shape(sweepingCloakDepth, {
       name: 'cloak', dur, pos: u => {
         const cover = 1 - unfold(u);
-        return [cover * x(u), ground + k * (1.28 - 0.28 * settle(u)) * unfold(u)];
+        return [cover * x(u), k * (1.28 - 0.28 * settle(u)) * unfold(u)];
       },
       size: [u => spread * k * unfold(u), u => k * 1.22 * unfold(u)],
       color: 'secondary', color2: 'accent', color3: fx.recoloured('cloak') ? 'primary' : 'gold', glow: 0,
@@ -73,6 +118,7 @@ export default defineEffect({
         billow: u => (calm ? 0.025 : 0.11) * Math.sin(phase + 5 * u),
         pass: u => x(u) / (spread * k),
         lift: u => lift * (0.32 + 0.68 * Math.sin(Math.PI * roll(u))),
+        turn: u => (calm ? 0.12 : 0.34) * (x(u) / (spread * k)) + 0.06 * Math.sin(phase + 5 * u),
       },
     });
     fx.sound('hit', { at: dur * 0.19, pitch: 1.65, volume: 0.23 });

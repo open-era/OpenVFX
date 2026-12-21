@@ -25,7 +25,7 @@ export default defineEffect({
   },
   events: ['break.glass'],
   timing: 'once', duration: 2, extent: 2.45, extentMax: 3.6,
-  kind: 'debris', objects: ['foot', 'rim'], elemental: true,
+  kind: 'debris', objects: [], elemental: true,
   params: {
     radius: { default: 1.24, min: 0.85, max: 1.6, about: 'Size of the restored bowl and all seven pieces.' },
     depth: { default: 1, min: 0.74, max: 1.26, about: 'Depth of the vessel from a saucer to a soup bowl.' },
@@ -42,6 +42,8 @@ export default defineEffect({
       colors: ['#dd4026', '#49102b', '#ffc765', '#fff9cc'], params: { depth: 0.76, scatter: 0.44, twist: 0.43, joinTime: 0.79 } },
     whirlwind: { about: 'A widely scattered jade bowl spins back into a shower of glints.',
       colors: ['#50d3af', '#154c65', '#d8ffbf'], params: { twist: 2.1, scatter: 1, glints: 9, band: 0.7 } },
+    ironBoiler: { about: 'A deep iron boiler shell with copper bands and brass glints winds heavily back together.',
+      colors: ['#a3adaf', '#26201d', '#d9822b', '#ffe8b0'], params: { radius: 1.45, depth: 1.26, scatter: 0.88, twist: 1.55, joinTime: 1.31, band: 0.72, glints: 9 } },
   },
   build(fx) {
     const { radius, depth, scatter, twist, joinTime, band, glints } = fx.p as Record<

@@ -28,21 +28,48 @@ function train(calm: boolean) {
     const project = (x: number, y: number, z: number): [number, number] =>
       [radius * x * z, rise * (1 - z) + radius * height * y * z];
 
+    // The spatial origin supplies the passage length; the planar origin
+    // contributes zero depth. Each stroke keeps the host's motion offsets.
+    const stroke = (name: 'hall' | 'backwash' | 'front' | 'lip' | 'streaks',
+      at: number, life: number, steps: number, color: 'primary' | 'secondary' | 'accent' | 'core', glow: number,
+      path: (s: number, u: number, index: number) => [number, number],
+      plane: (s: number, u: number, index: number) => number,
+      breadth: (s: number, u: number) => number, copies = 1) => {
+      // Draw alternate spans first, so a reduced particle budget still
+      // traces the whole perimeter. Drag keeps the strokes close in a gust.
+      const spans = Math.ceil(steps / 2);
+      fx.sprites({ name, at, life, count: steps * copies, sprite: 'disc',
+        from: { shape: 'point', at: [0, 0] },
+        flight: { from3d: { shape: 'sphere', at: [0, 0, radius * 1.42], r: 0 } },
+        speed: 0, drag: 18, size: rim, sizeOver: 1, alphaOver: 1, color, glow,
+        each(p) {
+          const index = p.i % copies;
+          const k = Math.floor(p.i / copies) % steps;
+          const j = k < spans ? 2 * k : 2 * (k - spans) + 1;
+          const s = (j + 0.5) / steps;
+          const u = p.u;
+          const [ax, ay] = path(j / steps, u, index);
+          const [bx, by] = path((j + 1) / steps, u, index);
+          p.x += (ax + bx) / 2;
+          p.y += (ay + by) / 2;
+          p.z *= plane(s, u, index) - 0.68;
+          p.rot = Math.atan2(by - ay, bx - ax);
+          const half = breadth(s, u) * (flat ? 0.48 : 0.64);
+          const reach = Math.hypot(bx - ax, by - ay) * (flat ? 0.53 : 0.86) * (calm ? 1.65 : 1);
+          p.size *= half / rim;
+          p.aspect = Math.max(1, reach / Math.max(0.001, half)) * Math.min(1, u * 18, (1 - u) * 6);
+        } });
+    };
     const hallWeight = (u: number) => rim * Math.min(1, u * 22, (1 - u) * 3.5) ** 2;
     // Perspective seams on the ceiling and floor, tapering into the distance.
-    for (const side of [-1, 1]) {
-      for (const level of [-1, 1]) {
-        fx.ribbon({ name: 'hall', dur: duration, segments: 1,
-          path: s => project(side, level, 0.11 + 0.92 * s),
-          width: u => hallWeight(u) * 0.57, taper: s => 0.28 + s * 0.72,
-          color: 'secondary', glow: 0.22 });
-      }
-      for (const z of [0.24, 0.49, 0.85]) {
-        fx.ribbon({ name: 'hall', dur: duration, segments: 1,
-          path: s => project(side, -1 + 2 * s, z),
-          width: u => hallWeight(u) * 0.51 * Math.sqrt(z), taper: () => 1,
-          color: 'secondary', glow: 0.18 });
-      }
+    const station = (s: number) => 0.11 + 0.92 * s;
+    stroke('hall', 0, duration, 24, 'secondary', 0.22,
+      (s, _, k) => project(k < 2 ? -1 : 1, k % 2 ? 1 : -1, station(s)), station,
+      (s, u) => hallWeight(u) * 0.67 * (0.28 + s * 0.72), 4);
+    for (const z of [0.24, 0.49, 0.85]) {
+      stroke('hall', 0, duration, 14, 'secondary', 0.18,
+        (s, _, k) => project(k ? 1 : -1, -1 + 2 * s, z), () => z,
+        (_, u) => hallWeight(u) * 0.61 * Math.sqrt(z), 2);
     }
 
     for (let i = 0; i < n; i++) {
@@ -58,25 +85,29 @@ function train(calm: boolean) {
         return project(Math.cos(a), Math.sin(a), z);
       };
       const thickness = (u: number) => rim * (0.28 + 0.86 * depth(u)) * envelope(u);
-      fx.ribbon({ name: 'backwash', at, dur: passage, segments: 24,
-        path: (s, u) => point(s, u, 0.105), width: u => thickness(u) * 0.6,
-        taper: s => 0.62 + 0.38 * Math.cos(6 * tau * s + phase), color: 'accent', glow: 0.65 });
-      fx.ribbon({ name: 'front', at, dur: passage, segments: 24,
-        path: (s, u) => point(s, u, 0), width: thickness,
-        taper: s => 1 + 0.16 * Math.cos(8 * tau * s + phase), color: 'primary', glow: 0.68 });
-      fx.ribbon({ name: 'lip', at, dur: passage, segments: 24,
-        path: (s, u) => point(s, u, -0.024), width: u => thickness(u) * 0.38,
-        taper: s => 0.68 + 0.32 * Math.sin(4 * tau * s + phase), color: 'core', glow: 0.86 });
+      // Backwash follows the same moving section as the lip and the crest.
+      const band = (name: 'backwash' | 'front' | 'lip', lag: number, scale: number,
+        taper: (s: number) => number, color: 'accent' | 'primary' | 'core', glow: number) => {
+        stroke(name, at, passage, 48, color, glow, (s, u) => point(s, u, lag),
+          (_, u) => depth(u) + lag * (1 - u), (s, u) => thickness(u) * scale * taper(s));
+      };
+      band('backwash', 0.105, 0.6, s => 0.62 + 0.38 * Math.cos(6 * tau * s + phase), 'accent', 0.65);
+      band('front', 0, 1, s => 1 + 0.16 * Math.cos(8 * tau * s + phase), 'primary', 0.68);
+      band('lip', -0.024, 0.38, s => 0.68 + 0.32 * Math.sin(4 * tau * s + phase), 'core', 0.86);
 
       // Flecks peel back along the same perspective rays as the shock.
       const marks = Math.max(3, Math.round(streaks * weight * (calm ? 0.45 : 1)));
-      for (let j = 0; j < marks; j++) {
-        const angle = (j + fx.rand.next()) / marks;
-        const length = fx.rand.range(0.2, 0.44) * (calm ? 0.25 : 1);
-        fx.ribbon({ name: 'streaks', at, dur: passage, segments: 1,
-          path: (s, u) => point(angle, u, 0.055 + length * s * Math.min(1, 4 * u)),
-          width: u => thickness(u) * 0.82, taper: s => 1 - s,
-          color: ['accent', 'accent', 'secondary'], glow: 0.65 });
+      const rays = Array.from({ length: marks }, (_, j) => ({
+        angle: (j + fx.rand.next()) / marks,
+        length: fx.rand.range(0.2, 0.44) * (calm ? 0.25 : 1),
+      }));
+      for (const end of [false, true]) {
+        const t = (s: number) => end ? 0.65 + 0.35 * s : 0.65 * s;
+        const lag = (s: number, u: number, j: number) => 0.055 + rays[j]!.length * t(s) * Math.min(1, 4 * u);
+        stroke('streaks', at, passage, end ? 2 : 3, end ? 'secondary' : 'accent', 0.65,
+          (s, u, j) => point(rays[j]!.angle, u, lag(s, u, j)),
+          (s, u, j) => depth(u) + lag(s, u, j) * (1 - u),
+          (s, u) => thickness(u) * 0.82 * (1 - t(s)), marks);
       }
       fx.sound('hit', { at, pitch: 0.68 + 0.06 * i, volume: 0.46 - 0.05 * i });
     }

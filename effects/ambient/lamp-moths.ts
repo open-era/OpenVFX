@@ -80,7 +80,7 @@ export default defineEffect({
   extent: 1.85,
   extentMax: 2.55,
   kind: 'flock',
-  objects: ['lamp'],
+  objects: ['lamp', 'moths'],
   params: {
     count: { default: 8, min: 4, max: 10, about: 'Number of insects at normal intensity.' },
     radius: { default: 1.38, min: 0.98, max: 1.85, about: 'Outer orbit radius in units.' },
@@ -104,6 +104,12 @@ export default defineEffect({
     gnats: {
       about: 'A dense cloud of tiny flies whirls close to a narrow bulb.',
       params: { count: 10, radius: 1.04, span: 0.11, turns: 4, globe: 0.2, bloom: 1 },
+    },
+    blackBerries: {
+      about: 'A black berry glowing with toxic green light draws a few pale moths to circle it.',
+      colors: { primary: '#a4ff5e', secondary: '#2a3f22', accent: '#f2ffd4', core: '#ffffff' },
+      params: { count: 5, radius: 1.1, span: 0.24, globe: 0.43, bloom: 1.35, turns: 1, flutter: 12 },
+      parts: { lamp: { off: true }, globe: { colors: ['#040407', '#211236'], size: 1.3 } },
     },
   },
   build(fx) { swarm(fx, false); },

@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:atmosphere-processor-stacks/corvane-exhaust-bell-throat","e":"energy.overload","o":{"variant":"volatile","params":{"heat":0.5,"radius":1,"segments":6},"colors":["#e8701a","#7a3410"]},"g":"c","j":"text:haiku","h":"9e70311de71c","r":"core heat glow builds and releases, but it is not an exhaust throat"}
-]}

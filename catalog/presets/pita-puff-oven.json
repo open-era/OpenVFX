@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:pita-puff-oven/vault-glow-gradient-falloff","e":"light.tatami-mat-grid-glow","o":{"variant":"crimsonHearth","params":{"lanternWarmth":1.5,"falloffSpan":1.3,"breathDepth":0.8,"seamGlow":0.6,"gridDensity":0.55},"colors":["#fff3d6","#8c2a1e"]},"g":"c","j":"text:haiku","h":"b7a418e21ef4","r":"warm falloff glow that breathes, but drawn as a floor mat grid, not a vault"}
-]}

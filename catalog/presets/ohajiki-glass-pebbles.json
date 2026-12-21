@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ohajiki-glass-pebbles/ohajiki-rain-puddle-glints","e":"water.ripples","o":{"variant":"downpour","params":{"rate":6,"ringSize":0.8,"glints":1},"colors":["#7fa7c9","#cfe8f2"]},"g":"y","j":"text:haiku","h":"796794c07164","r":"raindrop rings spread across puddle surface and wobble glints beneath"},
-{"k":"idea:ohajiki-glass-pebbles/ohajiki-school-bell-freeze","e":"signature.silent-ring","o":{"variant":"void","params":{"radius":1.8,"silence":0.25,"hush":0.7,"ringWidth":1}},"g":"c","j":"text:haiku","h":"dbe9058557ee","r":"everything inside a ring goes still, then light returns, but it is a dark ring"}
-]}

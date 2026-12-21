@@ -481,6 +481,29 @@ export default defineEffect({
       shake: 0,
       pitch: 1.35,
     },
+    rivetBloom: {
+      about: 'A single white-hot rivet opening like a flower into a radial bloom of glowing petals and a golden shock ring, with the iron spine and climbing rivets switched off.',
+      colors: ['#ff6a14', '#ffb13d', '#fff3c8'],
+      scale: 1.15,
+      glow: 1.3,
+      intensity: 1.1,
+      params: {
+        rivetCount: 4,
+        popInterval: 0.5,
+        gapShrink: 1.0,
+        flashBrightness: 1.5,
+        crownRing: 1.45,
+        beadSparks: 44,
+      },
+      parts: {
+        seamGlow: { off: true },
+        ironSpine: { off: true },
+        rivets: { off: true },
+        rivetBeads: { off: true },
+        crownBurst: { delay: -0.44, speed: 0.38, size: 1.1, rotation: 0.26 },
+        crownSparks: { delay: -0.44, speed: 0.42, size: 1.9 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

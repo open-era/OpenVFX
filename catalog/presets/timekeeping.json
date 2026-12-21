@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:timekeeping/dial-glow-at-the-hour","e":"light.halloween","o":{"variant":"candle","params":{"lightSpill":2.5,"beamAngle":70,"beamSpread":0.5,"flickerRate":0}},"g":"c","j":"audit:strong","h":"51e9984a7e28","r":"Light wedges spill right, but it draws a carved pumpkin with a tipping lid; no parameter"},
-{"k":"idea:timekeeping/dial-glow-at-the-hour","e":"light.halloween","o":{"variant":"candle","params":{"lightSpill":2.5,"beamAngle":70,"beamSpread":0.5,"flickerRate":0}},"g":"c","j":"text:haiku","h":"51e9984a7e28","r":"Face glow spills across the boards like a dial's light; no hands jump."}
-]}

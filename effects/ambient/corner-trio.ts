@@ -85,6 +85,13 @@ export default defineEffect({
     compact: { about: 'A tight, fast tuck for a small menu confirmation.', params: { radius: 0.16, travel: 0.6, arm: 0.33 }, speed: 1.35 },
     blueprint: { about: 'Long fine guides and separated blue dots for a diagram.', colors: ['#29bbef', '#5274ed', '#36dfcd'], params: { spacing: 3, weight: 0.06, arm: 1 } },
     buttons: { about: 'Three bold bouncing buttons without the corner strokes for a playful panel.', parts: { corner: { off: true } }, params: { radius: 0.27, rebound: 0.3, arrival: 0.38 } },
+    sundial: {
+      about: 'Glowing coloured dots drift slowly across long thin dial arms like sun spots marking the hours.',
+      colors: ['#ffb347', '#ff6a3d', '#57e6ff'],
+      glow: 1.6,
+      speed: 0.55,
+      params: { radius: 0.17, spacing: 2.95, travel: 1.48, arrival: 0.58, arm: 1.04, weight: 0.055, rebound: 0.04 },
+    },
   },
   build: assemble(false), reduced: assemble(true),
 });

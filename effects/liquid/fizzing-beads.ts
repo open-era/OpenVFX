@@ -3,6 +3,13 @@ import type { Fx } from '../../core/index.ts';
 
 type Controls = 'count' | 'radius' | 'spread' | 'rise' | 'release' | 'froth' | 'pop';
 
+function source(x: number, y: number, z: number) {
+  return {
+    from: { shape: 'point' as const, at: [x, y] as [number, number] },
+    flight: { from3d: { shape: 'sphere' as const, at: [x, y, z] as [number, number, number], r: 0 } },
+  };
+}
+
 function makeFizz(calm: boolean) {
   return function build(fx: Fx<Controls>) {
     const { count, radius, spread, rise, release, froth, pop } = fx.p as Record<Controls, number>;
@@ -15,30 +22,42 @@ function makeFizz(calm: boolean) {
     const rim = keys([0, 0], [0.15, 0.72], [0.72, 1], [0.79, 1.07], [0.9, pop], [0.95, pop], [1, 0]);
     const fade = keys([0, 0], [0.12, 1], [0.86, 1], [1, 0]);
 
-    fx.sprites({
-      name: 'froth', sprite: 'mote', count: froth * fx.intensity, emit: release * 1.12,
-      from: { shape: 'box', w: spread * 1.85, h: 0.15 }, life: [0.29, 0.53],
-      speed: [0.05, 0.36], gravity: -2.8 * lift, drag: 1.2,
-      size: [scale * 0.26, scale * 0.58], sizeOver: keys([0, 0], [0.19, 1], [0.64, 0.8], [1, 0]),
-      color: ['secondary', 'accent', 'core'], glow: 0.38,
-    });
+    // Small pockets of fizz across the patch, each with a shallow birth volume.
+    const pockets = Math.ceil(spread / 0.14);
+    for (let j = 0; j < pockets; j++) {
+      const x = ((j + 0.5) / pockets - 0.5) * spread * 1.85;
+      const z = Math.sin(j * 2.4) * Math.sqrt(spread * spread - x * x) * 0.72;
+      fx.sprites({
+        name: 'froth', sprite: 'mote', count: froth * fx.intensity / pockets, emit: release * 1.12,
+        from: { shape: 'box', at: [x, 0], w: spread * 1.85 / pockets, h: 0.15 },
+        flight: { from3d: { shape: 'sphere', at: [x, 0, z], r: spread / pockets } },
+        life: [0.29, 0.53], speed: [0.05, 0.36], gravity: -2.8 * lift, drag: 1.2,
+        size: [scale * 0.26, scale * 0.58], sizeOver: keys([0, 0], [0.19, 1], [0.64, 0.8], [1, 0]),
+        color: ['secondary', 'accent', 'core'], glow: 0.38,
+      });
+    }
 
     // Each bead and its reflection share a launch and buoyancy. The thin shell
     // carries on for a fraction of a second after its liquid centre collapses.
+    // Alternate between strips so a short burst still covers the wet patch.
+    const firstStrip = Math.floor(fx.rand.next() * 5);
     for (let i = 0; i < n; i++) {
-      const x = (fx.rand.next() * 2 - 1) * spread;
+      const strip = (firstStrip + 2 * i) % 5;
+      const x = ((strip + fx.rand.next()) * 2 / 5 - 1) * spread;
       const y = (fx.rand.next() - 0.5) * 0.22;
       const r = scale * (0.52 + 0.48 * fx.rand.next());
       const at = release * (i + fx.rand.next()) / n;
       const life = 0.4 + 0.2 * fx.rand.next() + 0.1 * i / n;
       const travel = { at, life, count: 1, speed: 0, gravity: -2 * lift / (0.7 * 0.7) };
-      const from = { shape: 'point' as const, at: [x, y] as [number, number] };
-      fx.sprites({ ...travel, name: 'beads', from, sprite: 'disc', size: r, sizeOver: film,
+      // Sample a chord of the wet patch without narrowing the frontal spread.
+      const z = (fx.rand.next() * 2 - 1) * Math.sqrt(spread * spread - x * x);
+      const origin = source(x, y, z);
+      fx.sprites({ ...travel, name: 'beads', ...origin, sprite: 'disc', size: r, sizeOver: film,
         color: ['secondary', 'primary', 'secondary'], alpha: fx.look.solid > 0 ? 1 : 0.84, glow: 0.12 });
-      fx.sprites({ ...travel, name: 'shells', from, sprite: 'ring', size: r, sizeOver: rim,
+      fx.sprites({ ...travel, name: 'shells', ...origin, sprite: 'ring', size: r, sizeOver: rim,
         color: ['primary', 'accent', 'primary'], alphaOver: fade, glow: 0.34 });
       fx.sprites({ ...travel, name: 'reflections', sprite: 'disc', size: r * 0.41, sizeOver: film,
-        from: { shape: 'point', at: [x - 0.29 * r, y + 0.33 * r] }, color: 'core', glow: 0.6 });
+        ...source(x - 0.29 * r, y + 0.33 * r, z), color: 'core', glow: 0.6 });
     }
     fx.sound('hit', { at: release * 0.14, pitch: 1.8, volume: 0.09 });
     fx.sound('hit', { at: release + 0.12, pitch: 2, volume: 0.05 });

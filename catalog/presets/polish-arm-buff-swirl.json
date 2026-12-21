@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:polish-arm-buff-swirl/arm-sensor-eye-scan-beam","e":"tech.sonar","o":{"variant":"bare","params":{"radius":1.6,"sweepSpeed":1.5,"decay":0.5,"blips":4}},"g":"c","j":"text:haiku","h":"7aa16fb88449","r":"Returns flare and fade as the arm passes, but the arm rotates round a centre."},
-{"k":"idea:polish-arm-buff-swirl/panel-oil-film-wash","e":"ice.ice-rink-mirror-sheen","o":{},"g":"c","j":"text:haiku","h":"18daedddb51e","r":"warm film spreads into a glossy sheen; no iridescent oil colour shift"}
-]}

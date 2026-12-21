@@ -15,6 +15,8 @@ export default defineEffect({
   id: 'ambient.dia-de-muertos',
   title: 'Candles at the portrait',
   category: 'ambient',
+  kind: 'flame',
+  objects: ['portrait', 'shelf', 'candles'],
   use: 'A remembrance altar: candles on a shelf light a framed photograph above them. Play it at the middle of the shelf, and stop it when the scene moves on.',
   find: {
     en: ['altar', 'ofrenda', 'candles', 'portrait', 'remembrance', 'day of the dead', 'dia de muertos', 'candlelight', 'memorial', 'shrine'],
@@ -58,6 +60,12 @@ export default defineEffect({
     marigold: {
       about: 'A festive altar: orange light, steady flames and a shower of marigold petals.',
       colors: ['#ff9a1f', '#d85a00', '#ffd23c', '#fff3cf'], params: { petals: 20, flicker: 0.4, glassTint: 0.7 },
+    },
+    dawn: {
+      about: 'Dawn at the altar: rose and gold sunrise light, a small tight halo and the candles burnt low.',
+      colors: ['#ffb347', '#ff7a59', '#ffdf9a', '#fff6e0'],
+      params: { halo: 0.6, glow: 1, climb: 0.5, candleHeight: 0.5, flame: 0.7, flicker: 0.6, glassTint: 0.6, embers: 3, petals: 0 },
+      parts: { halo: { size: 0.65 } },
     },
   },
   build(fx) {

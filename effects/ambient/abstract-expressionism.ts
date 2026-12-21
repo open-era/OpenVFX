@@ -117,6 +117,13 @@ export default defineEffect({
       params: { columns: 6, dripRate: 1, lineWeight: 1.15, beadSize: 1.15, fallHeight: 4.6, spread: 5.2, splats: 0 },
       parts: { brush: { off: true }, sheen: { off: true } },
     },
+    stencilFill: {
+      about: 'A thick stencil stripe of yellow paint filled cleanly edge to edge, with heavy paint dripping straight down from it and no splash.',
+      colors: ['#f2cf55', '#ecc74a', '#fff2c2', '#f7de86'],
+      glow: 0.12,
+      params: { columns: 8, dripRate: 1, lineWeight: 2.5, beadSize: 0.6, fallHeight: 2.8, spread: 3, brushLoad: 2, splats: 0 },
+      parts: { brush: { size: 2.2 }, sheen: { off: true } },
+    },
   },
   build(fx) {
     paint(fx, false);

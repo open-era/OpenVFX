@@ -87,6 +87,12 @@ export default defineEffect({
       params: { teeth: 12, root: 0.69, spoke: 0.108, shine: 0.91, flare: 0.15, orbit: 1.08 },
       parts: { fleck: { off: true } },
     },
+    oilRipple: {
+      about: 'A slow dark gear rolls a wide golden wave of oil across many narrow teeth.',
+      colors: ['#176a6e', '#082a36', '#d95fc4', '#ffe066'], speed: 0.72, glow: 1.25,
+      params: { teeth: 24, root: 0.71, spoke: 0.094, bore: 0.14, shine: 1, flare: 0.21, orbit: 1.05 },
+      parts: { fleck: { off: true }, glint: { size: 0.85 } },
+    },
     eyeGlint: {
       about: 'A small iris with a slowly turning glint for a mechanical eye.',
       scale: 0.86, speed: 0.7, params: { orbit: 0.27, flare: 0.16, bore: 0.17 },

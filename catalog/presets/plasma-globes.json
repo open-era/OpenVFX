@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:plasma-globes/arc-heartbeat-double-pulse","e":"light.underglow-kart-neon","o":{"variant":"midnightBlue","params":{"flickerRate":1,"glowWidth":1.2,"tubeThickness":1,"underglowHold":1}},"g":"n","j":"audit:strong","h":"4a002304e269","r":"One-shot kart underglow that stutters then locks steady; no looping heartbeat flash of a globe."},
-{"k":"idea:plasma-globes/arc-heartbeat-double-pulse","e":"light.underglow-kart-neon","o":{"variant":"midnightBlue","params":{"flickerRate":1,"glowWidth":1.2,"tubeThickness":1,"underglowHold":1}},"g":"c","j":"text:haiku","h":"4a002304e269","r":"Neon tube stutters twice then holds steady; it plays once, not a looping beat."}
-]}

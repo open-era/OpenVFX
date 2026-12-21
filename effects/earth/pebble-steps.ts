@@ -10,6 +10,8 @@ function cascade(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
   const start = 0.26;
   const finish = keys([0, 1], [0.82, 1], [0.91, 0.74], [0.98, 0]);
   const size = (u: number) => span * finish(u);
+  const stones = Math.min(8, Math.max(1, Math.round(count * fx.intensity)));
+  const lane = fx.rand.range(-0.18, 0.18) * depth;
   fx.shape(stairFlight, {
     name: 'steps', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { span, run, rise, depth, reveal: keys([0, 0.8], [0.06, 1], [1, 1]) },
@@ -19,11 +21,29 @@ function cascade(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
     const x = (i - 2) * run;
     const y = (2 - i) * rise - 0.18;
     const reach = (calm ? 0.16 : 0.33) * Math.sqrt(fx.intensity);
-    for (const side of [-1, 1]) {
-      fx.ribbon({
-        name: 'chips', at, dur: 0.22, color: ['core', 'accent'], glow: 0.42,
-        path: (s, u) => [x + side * (0.05 + reach * (0.4 * u + s * 0.72)), y + reach * s * (0.78 - 0.4 * u)],
-        width: keys([0, 0.035], [0.21, 0.082], [0.98, 0]), taper: s => 1 - s * 0.8,
+    const scatter = fx.rand.range(-0.24, 0.24);
+    const chip = radius * (0.48 - roundness * 0.17);
+    fx.sprites({
+      name: 'chips', at, life: [0.21, 0.32], count: Math.ceil(4 * fx.intensity + stones * 0.6), sprite: 'shard',
+      from: { shape: 'point', at: [x, y] },
+      flight: { from3d: { shape: 'sphere', at: [x, y, lane], r: depth * 0.27 }, dragZ: 1.4 },
+      dir: Math.PI / 2 + scatter, spread: 2.55, speed: [reach * 4, reach * 7], gravity: reach * 40,
+      size: [chip * 0.64, chip * 1.12], aspect: 2.1, sizeOver: keys([0, 0.5], [0.21, 1], [0.98, 0]),
+      color: ['core', 'accent'], glow: 0.42,
+    });
+    // A loose splinter skips off the lip into the next impact, scattering across the tread.
+    if (i < 4) {
+      const hop = (calm ? 0.27 : 0.55) * jump;
+      const vx = run / beat;
+      const vy = (4 * hop - rise) / beat;
+      const tilt = (i % 2 ? -1 : 1) * Math.atan2(depth * 1.3, Math.hypot(run, 4 * hop - rise));
+      fx.sprites({
+        name: 'chips', at, life: beat, count: Math.ceil(stones / 3), sprite: 'shard',
+        from: { shape: 'point', at: [x, y + chip] },
+        flight: { from3d: { shape: 'sphere', at: [x, y + chip, lane], r: chip }, tilt },
+        speed: Math.hypot(vx, vy), dir: Math.atan2(vy, vx), spread: 0.22, gravity: 8 * hop / (beat * beat),
+        size: [chip, chip * 1.4], sizeOver: keys([0, 0.55], [0.19, 1], [0.76, 0.9], [1, 0]),
+        color: ['core', 'accent'], glow: 0.28,
       });
     }
     fx.sound('hit', { at, volume: 0.22 - i * 0.025, pitch: 1.24 + 0.1 * i });
@@ -31,7 +51,7 @@ function cascade(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
   fx.shape(skippingPebbles, {
     name: 'pebbles', dur: duration, size, color: 'accent', color2: 'secondary', color3: 'core', glow: roundness * 0.75,
     p: {
-      span, run, rise, radius, jump, roundness, count: Math.min(8, Math.max(1, Math.round(count * fx.intensity))),
+      span, run, rise, radius, jump, roundness, count: stones,
       calm: calm ? 1 : 0, delay: stagger / beat, phase: u => (u * duration - start) / beat,
     },
   });
@@ -80,6 +100,16 @@ export default defineEffect({
       params: { count: 3, radius: 0.225, jump: 0.76, rise: 0.54, stagger: 0.49, roundness: 0.04 },
       colors: ['#445066', '#6a3410', '#ffbc18', '#fff9bf'], speed: 0.86, glow: 1.6,
       parts: { steps: { colors: ['#526079', '#232639', '#8592a4'] }, chips: { size: 1.6 } },
+    },
+    gustGravel: {
+      about: 'A gust drives many small stones in low hops across bare rock.',
+      params: { count: 8, radius: 0.2, jump: 0.36, rise: 0.34, run: 1.02, depth: 0.18, stagger: 0.74 },
+      colors: ['#8a7a66', '#4c443b', '#d8c7a4', '#f2e8d2'], speed: 1.38,
+      parts: {
+        steps: { off: true },
+        pebbles: { rotation: 0.32, offset: [-0.2, 0.15] },
+        chips: { rotation: 0.32, offset: [-0.2, 0.15], size: 4 },
+      },
     },
   },
   build(fx) { cascade(fx, false); },

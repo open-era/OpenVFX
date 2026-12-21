@@ -1,6 +1,6 @@
 # Shader warm-up
 
-[Overview](../README.md) · [Architecture](ARCHITECTURE.md) · [Integrations](INTEGRATIONS.md)
+[Overview](../README.md) · [Integrations](INTEGRATIONS.md)
 
 A browser builds a shader program the first time something is drawn with it, and holds the frame up while it does.
 Without a warm-up, the first play of an effect therefore stalls for as long as its programs take to build: on the
@@ -152,7 +152,7 @@ await host.warmed;
 
 ## Measured
 
-`node tools/warm-check.mjs` and `node tools/warm-check.mjs --software`, 15 December 2026, Windows 11, headless
+Measurements from 15 December 2026, Windows 11, headless
 Chrome, ANGLE on Direct3D 11 for the GPU path and SwiftShader for software; the twelve installed effects in the neon
 theme, three rounds each. Each measurement starts in a context that has never drawn, with every shader cache
 defeated, as on a player's first visit. The stall is what the worst frame of the first play took more than the same
@@ -178,7 +178,6 @@ run to run, and the picture does not.
   Its programs are built at mount, but each gets its first draw only in a frame that draws effects, one a frame.
   The first frames that draw effects therefore still carry the first-draw share (7 to 20 ms in a frame on the GPU
   path, as measured above with the build alone; in software rendering most of the stall), and no longer the build.
-  This host could not be run against the engine here (`tools/opengames-check.mjs` needs the engine's checkout).
 - **Software rendering** keeps a smaller stall: one frame of 10 to 34 ms in about half of the effects, where a later
   play of the same frame takes under 2 ms (see the table). It comes in a frame where another layer of the effect
   starts to draw. No program is built in those frames, and it is not the first drawn pixel of a program either: an
@@ -189,29 +188,8 @@ run to run, and the picture does not.
 - The warm-up needs time: a play that starts in the same instant as the mount builds its own programs as before.
 - **A shader the graphics driver cannot take** costs the page its WebGL context, with or without a warm-up: without
   one at the effect's first play, with one at mount, for every effect on that host. The report then has
-  `lost: true` and the console names the programs that were being built. `node tools/warm-check.mjs --accept` finds
-  such an effect by mounting each alone. On 15 December 2026 it found one among 404: `status.haste-icon`, whose
+  `lost: true` and the console names the programs that were being built. Try mounting effects individually
+  to isolate the culprit. One example was `status.haste-icon`, whose
   `status-haste-icon-haste-chevrons` shape loses the context on ANGLE over Direct3D 11 (an AMD Radeon 8060S) and
   builds in software rendering. Compiled alone with one change at a time, it builds once `sdChevron` no longer
   returns early (`if (sc < 0.05) return 2.0;`) while it is called inside the `if` of a `for` loop.
-
-## Checks
-
-- `node tools/warm-check.mjs` times the first play of every installed effect before and after, on both renderers,
-  and then runs the acceptance check: after the warm-up, playing every installed effect from start to end builds
-  no program. `--accept` runs the acceptance check alone; `--software` uses software rendering.
-  - Each effect is measured on a host that has that effect alone installed, so a result does not depend on the size
-    of the library and one effect's fault is not charged to another.
-  - The whole library is then mounted on one host per renderer: every program must build and the context must
-    live, and the cost is printed (`--no-library` skips it).
-  - An effect that loses the WebGL context is named as a failure, and the check goes on in a new page.
-  - `--accept` plays every effect in two renderers and three themes: 9.5 minutes for 404 effects here. `--sample 40`
-    takes that many effects evenly from the list, the same ones every run: about a minute. A sample checks the
-    warm-up; only the full run can say that every effect's shaders build on the machine it runs on.
-  - `--only a.b,c.d` reads and bundles just the named effects. Add `--library` to include the whole-library pass.
-    With `--sample 24 --no-library`, the tool lists the available names but bundles only the 24 chosen files.
-- `core/warm.test.ts` checks the list in Node: every program the core draws in a plain play is on it, for every
-  installed effect and theme, and the list for the first twelve effects is the one written down there.
-- `hosts/hosts.test.ts` follows the three.js warm-up with a stand-in renderer, checks with a stand-in context that
-  300 programs are all built with at most 32 at once and that a lost context ends the warm-up and is reported, and
-  runs the acceptance check on a sample of 24 effects in a browser where there is one.

@@ -72,7 +72,7 @@ export default defineEffect({
     en: ['crane hook swaying to rest', 'hoist cable stops swinging', 'damped pendulum', 'hanging hook settles vertically', 'crane trolley braking'],
     zh: ['起重机吊钩摆动后静止', '吊钩逐渐停摆', '钢索摇晃减弱', '吊车刹车', '阻尼摆动'],
   },
-  events: ['hit.heavy'], timing: 'once', duration: 5.2, kind: 'cord', objects: ['pin', 'block', 'hook'],
+  events: ['hit.heavy'], timing: 'once', duration: 5.2, kind: 'jolt', objects: ['hook', 'block'],
   center: [0, -1.77], extent: 2.15, extentMax: 3.2,
   params: {
     length: { default: 2.08, min: 1.47, max: 2.54, about: 'Distance from the top pin to the pulley axle.' },
@@ -90,6 +90,8 @@ export default defineEffect({
       params: { size: 0.77, length: 1.51, braking: 2.85, swings: 3.35, stripes: 2 }, speed: 1.28 },
     longLine: { about: 'A slim steel hook rocks gently at the end of a long line.', colors: ['#83acbf', '#243c63', '#e5f6fa'],
       params: { length: 2.53, gauge: 0.79, size: 0.83, throwAngle: 0.27, braking: 1.2, swings: 2 } },
+    castShadow: { about: 'A dark cast shadow of the hook and pulley block swings and slows to rest over a surface.',
+      colors: ['#3b4354', '#2c323f', '#444f63', '#4c586e'], glow: 0, opacity: 0.88, speed: 0.85 },
   },
   build: hoist(false), reduced: hoist(true),
 });

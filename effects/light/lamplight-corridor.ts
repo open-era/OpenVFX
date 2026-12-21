@@ -10,7 +10,7 @@ export default defineEffect({
     en: ['narrowing lamplight corridor between rooms', 'door closing on a lit hallway', 'pendant lamp through a doorway', 'tapering strip of light on floorboards', 'light spilling from the next room'],
     zh: ['房间之间逐渐收窄的灯光走廊', '门缝透光', '走廊地板上的光带', '门后吊灯', '关门时变窄的灯光'],
   },
-  kind: 'glow', objects: ['doorframe', 'pendant'],
+  kind: 'lightcast', objects: ['doorframe', 'pendant'],
   events: ['scene.change', 'level.start'],
   timing: 'once', duration: 2.4, extent: 2.5, extentMax: 2.5,
   elemental: true,
@@ -27,6 +27,7 @@ export default defineEffect({
     bedside: { about: 'A small amber reading lamp spills a short wedge across wide planks.', colors: ['#ffb84a', '#9c452b', '#ffdc86', '#fff6d5'], params: { gap: 0.16, lamp: 1.3, depth: 0.62, boards: 4 }, speed: 0.8 },
     nightWatch: { about: 'A cold blue passage with a long thin shaft that closes early.', colors: ['#80bafa', '#34337f', '#56dfdf', '#e5fcff'], params: { spread: 0.43, height: 0.79, linger: 0.14, depth: 0.94 } },
     ballroom: { about: 'A broad double doorway holds open over a polished parquet floor.', colors: ['#ffc184', '#853065', '#ec7373', '#fffadc'], params: { spread: 0.81, boards: 11, gap: 0.3, linger: 0.5 }, parts: { pendant: { off: true } } },
+    hearthGlow: { about: 'Firelight from the next room narrows to a thin streak across the boards as the door closes.', colors: ['#ff640e', '#581514', '#ed3c0c', '#ffdb67'], params: { gap: 0.24, height: 0.56, spread: 0.69, depth: 0.87, boards: 6, linger: 0.18 }, parts: { pendant: { off: true } } },
   },
   build(fx) {
     const { gap, spread, depth, height, boards, lamp, linger } = fx.p as Record<'gap' | 'spread' | 'depth' | 'height' | 'boards' | 'lamp' | 'linger', number>;

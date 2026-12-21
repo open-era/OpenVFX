@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:cursed-eclipse-festival/gloamwake-bell-toll-rings","e":"ambient.powwow","o":{"variant":"slow","params":{"reach":1.1,"spread":1.8,"air":0.5},"colors":["#d8c9a3"]},"g":"y","j":"text:haiku","h":"6aab3116247e","r":"each strike sends a soft ring spreading through the air and fading"},
-{"k":"idea:cursed-eclipse-festival/gloamwake-shrine-gravel-ash-ring","e":"ambient.fae","o":{"variant":"blight","params":{"radius":1.2,"bandWidth":0.5,"darkness":1},"colors":["#8a8a8a"]},"g":"c","j":"text:haiku","h":"69893cedef3c","r":"dark ring band on ground, but it holds and does not fade or sink"}
-]}

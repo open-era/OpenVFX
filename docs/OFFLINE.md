@@ -49,7 +49,8 @@ Scene distortion needs WebGL2 and `sceneImage: true`. Set `unit` to about one ch
   Use `colors` (hex or a list), `scale`, `speed`, `intensity`,
   `opacity` and `reducedMotion` per play. Theme choices include `V.neon`, `V.toon` and `V.pixel`.
 - Use `text` for labels, `rotation: Math.atan2(dy, dx)` for direction, `target: [x2, y2]` for a destination.
-  For a loop, set `hold` in seconds or call `.stop()` on the handle returned by `play`.
+  For a loop, call `.stop()` on the handle or set `hold` in game seconds from the delayed start.
+  Use `offset` to start partway through the effect without shortening the wait or the hold.
 - Effects include sound cues. Call `audio.resume()` on a click, tap or keypress. Set `audio.muted` to mute,
   or omit the synth and `on` for silence. Use `fx.clear()` to end all plays on a reset.
 - `V.EFFECTS.find(e => e.id === id)` gives the description in `use`, the available `params` with their ranges,

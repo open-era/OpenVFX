@@ -76,7 +76,39 @@ export default defineEffect({
   variants: {
     banked: { about: 'A narrow pile of cooling embers takes a single slow breath.', params: { beats: 1, sparks: 5, flare: 0.52, width: 1.32, cracks: 0.08 }, colors: ['#ec5724', '#892128', '#ffb84c'] },
     forge: { about: 'A broad forge sends up bright sparks with each quick pump of the bellows.', params: { beats: 4, width: 2.35, flare: 1.1, sparks: 33, draft: 4.4 }, colors: ['#ff9421', '#df320d', '#ffed93'] },
+    forgeFlames: {
+      about: 'Tall yellow flame tongues rise and sink above the coals with each steady pump of the bellows.',
+      params: { beats: 3, width: 2, depth: 0.95, flare: 1.08, sparks: 12, draft: 4.3, cracks: 0.13 },
+      colors: ['#ff9a1a', '#a82205', '#ffd45e'],
+      glow: 1.1,
+      parts: {
+        hotSpots: {
+          colors: { core: '#ff9e00', accent: '#ff3300' },
+          size: 1.1, opacity: 1, glow: 1.35, brightness: 1.2, saturation: 1.9,
+          stretch: [0.55, 2.2], offset: [0, 0.16],
+        },
+        charcoal: { brightness: 0.68 },
+        fissures: { brightness: 0.9, opacity: 0.9 },
+        cinders: { size: 0.8, opacity: 0.85, density: 0.8 },
+      },
+    },
     spiritFire: { about: 'Large blue coals with wide cold fissures burn in an enchanted hearth.', params: { depth: 1.05, chunk: 1.31, cracks: 0.18, draft: 1.6 }, colors: ['#33e2ef', '#4148bc', '#bcffdb'] },
+    ashCrust: {
+      about: 'Pale grey ash crusts the coals while embers flare through wide cracks and a few grey flakes drift up.',
+      params: { width: 1.95, depth: 0.88, chunk: 1.18, cracks: 0.15, flare: 0.82, sparks: 8, draft: 2 },
+      colors: ['#ece6da', '#a8a296', '#ff8a2c'],
+      glow: 0.92,
+      parts: {
+        radiance: { colors: { secondary: '#c9541c' }, glow: 0.9 },
+        charcoal: {
+          colors: { primary: '#a8a296', secondary: '#ece6da', accent: '#ff8a2c' },
+          brightness: 1.9, saturation: 0.22,
+        },
+        fissures: { colors: { primary: '#ff6414', secondary: '#a62a08', accent: '#ffcf66' }, opacity: 1, glow: 1.02 },
+        hotSpots: { colors: { core: '#ffcf72', accent: '#ff6414' }, size: 0.9, glow: 0.95 },
+        cinders: { colors: { core: '#fff0cf', accent: '#e6d8b8', primary: '#cfc8bc', secondary: '#9b9388' }, size: 0.85, opacity: 0.9, density: 0.8 },
+      },
+    },
   },
   build: bank(1), reduced: bank(0.32),
 });

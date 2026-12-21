@@ -70,7 +70,24 @@ export default defineEffect({
   },
   variants: {
     firefly: { about: 'A tiny gold light weaves briskly through the air.', colors: ['#ffc048', '#ef6724', '#ffe981'], speed: 1.4, params: { radius: 0.39, sway: 0.46, drift: 2.4 } },
+    glidingFlake: {
+      about: 'A single pale flake of light glides slowly downward with a soft cold glow.',
+      colors: ['#c7ecff', '#5fb6ff', '#e8f7ff'],
+      scale: 0.85, speed: 0.75, glow: 1.25,
+      params: { radius: 0.38, drift: 2.55, sway: 0.45, softness: 0.8, linger: 0.7, tilt: 1.2 },
+      parts: {
+        halo: { rotation: -Math.PI / 2 },
+        face: { rotation: -Math.PI / 2 },
+        rim: { rotation: -Math.PI / 2, off: true },
+      },
+    },
     moonHaze: { about: 'A broad cool pool of light hangs in a bank of mist.', colors: ['#95cbff', '#5354bc', '#7ffbdf'], speed: 0.74, params: { radius: 0.87, softness: 0.92, drift: 0.65, sway: 0.09 }, parts: { rim: { off: true } } },
+    paleReveal: {
+      about: 'A pale ivory disc slowly emerges from the dark and hangs almost still before fading.',
+      colors: ['#fff7df', '#e4e9f5', '#fffef7'], speed: 0.52, glow: 1.65, intensity: 1.5,
+      params: { radius: 0.72, drift: 0.55, sway: 0.04, softness: 0.2, linger: 0.72 },
+      parts: { rim: { off: true } },
+    },
     roseLens: { about: 'A rose reflection slides nearly level with a wide glint along its lower edge.', colors: ['#ff8ead', '#9139ae', '#ffb568'], params: { tilt: 2.35, rim: 0.28, softness: 0.24, sway: 0.05, linger: 0.72 } },
   },
   build: makeBuild(false),

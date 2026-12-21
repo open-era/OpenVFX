@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:crossword-letter-fill-in/completed-word-ribbon-glow","e":"ambient.poetry-visualized","o":{"variant":"ember","params":{"afterglow":1.2,"lineSpeed":1.2,"reach":2},"colors":["#f5b041"]},"g":"c","j":"text:haiku","h":"217bf241ec6a","r":"light washes across text and leaves a glow, but it loops, not once"},
-{"k":"idea:crossword-letter-fill-in/letter-square-typewriter-strike","e":"tech.printmaking","o":{"variant":"bold","params":{"typeSize":1,"pressure":1.2,"inkSpread":0.8,"droplets":6},"colors":["#1c1c1c","#e6dcc3"]},"g":"y","j":"text:haiku","h":"cef66a13e0ba","r":"Letter drops onto paper, leaves dark crater, ink halo and crumbs; matches the strike."}
-]}

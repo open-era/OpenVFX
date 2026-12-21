@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:cubesat-deploy-rail-tray/cubesat-pusher-spring-chatter","e":"earth.brass-sentinel-spring-stride","o":{"variant":"quickHop","params":{"coils":5,"coilTightness":0.6,"releaseSnap":1.2},"colors":["#c9a24a"]},"g":"c","j":"text:haiku","h":"50e8caa07403","r":"Coiled spring legs compress and release, but as one launch, not chatter."},
-{"k":"idea:cubesat-deploy-rail-tray/cubesat-rail-latch-snap","e":"vehicle.baggage-tug-cart-train","o":{"variant":"quickLatch","params":{"clackForce":1.2,"sparkCount":14,"gritCount":12,"pinBounce":0.6},"colors":["#b8c0c8","#ffd27a"]},"g":"y","j":"text:haiku","h":"e10bdb788015","r":"metal latch snaps home with clack, throwing sparks and grit"}
-]}

@@ -1,4 +1,5 @@
 // The field vertex shader and the Canvas fallback read the same small array of vec4s. No particle storage.
+import { impactFor, localFloor } from './ground.ts';
 import { FIELD_PATH_NAMES } from './field-paths.ts';
 import type { ParticleSlots } from './budget.ts';
 import { at, maxOf, pick, TAU } from './curve.ts';
@@ -53,6 +54,7 @@ export function fieldPacket(s: FieldSpec, k: Settings) {
   ]);
   // Vec4s 20.zw, 21, 22 and the spare w lanes of the basis are reserved for 3D.
   const spatial = spatialField(s);
+  const impact = spatial && impactFor(s, s);
   if (spatial) {
     const a = s.from3d;
     if (a) {
@@ -113,6 +115,9 @@ export function fieldPacket(s: FieldSpec, k: Settings) {
     v[81] = s.prewarm === false ? 1 : 0;
     v[FIELD_PEAK] = k.solid > 0 ? Math.max(1, peak) : peak;
     const item = run.frame.stamp<FieldItem>({ kind: 'field', count, data: v, lying: p.lying, floor: p.floor });
+    if (impact && world && run.frame.contact) {
+      item.contact = [localFloor(run.frame.contact, p, run.ox, run.oy, run.oz), impact.bounce, impact.friction, impact.limit];
+    }
     if (path) item.path = path;
     if (picture) item.tex = picture;
     run.frame.items.push(item);

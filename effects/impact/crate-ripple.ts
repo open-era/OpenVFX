@@ -78,7 +78,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration, extent: 2.72, extentMax: 4.25,
-  kind: 'jolt', objects: ['crates'],
+  kind: 'wave', objects: ['crates'],
   params: {
     count: { default: 5, min: 3, max: 5, about: 'Number of wooden crates along the bottom row.' },
     tiers: { default: 1, min: 1, max: 3, about: 'Rows of crates, with one fewer box in each higher row.' },
@@ -105,6 +105,11 @@ export default defineEffect({
       about: 'A quick rattle runs down a long line of small pale packing cases.',
       params: { count: 5, size: 0.43, frequency: 35, travel: 0.32, ticks: 0.7, brace: 0.13 },
       speed: 1.22, colors: ['#e7c791', '#8b6140', '#fff5d5'],
+    },
+    drawers: {
+      about: 'A tight row of small wooden drawer fronts rattles in place one after another.',
+      params: { count: 5, size: 0.5, gap: 0.06, amplitude: 0.19, frequency: 32, travel: 0.62, ticks: 0.44, brace: 0.12 },
+      colors: ['#a36a38', '#3c2412', '#f4d29a'],
     },
   },
   build(fx) { rattle(fx, false); },

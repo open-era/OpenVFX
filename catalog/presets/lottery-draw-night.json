@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:lottery-draw-night/empty-seat-spotlight-dot","e":"light.cabin-reading-light-click","o":{"variant":"poolOnly","params":{"poolSize":1.2,"beamWidth":1,"edgeSoftness":0.6},"colors":["#fff1c9"]},"g":"c","j":"text:haiku","h":"7db2ad2e2f66","r":"a light pool lands on a seat, but it clicks on and sits still"},
-{"k":"idea:lottery-draw-night/pencil-tick-mark-stroke","e":"ui.pacenote-card-scribbles","o":{"variant":"pencilDraft","params":{"arrowStrokeWidth":0.12,"drawSpeed":0.9,"loopTightness":0.4},"colors":["#6b6b6b","#e9e4d8"]},"g":"y","j":"text:haiku","h":"775d4cca7e94","r":"pen draws one stroke across a card and pauses at its end, like the pencil tick"}
-]}

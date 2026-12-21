@@ -11,7 +11,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration: 1.05, extent: 2.1, extentMax: 2.95,
-  kind: 'rings', objects: [],
+  kind: 'reflect', objects: [],
   params: {
     radius: { default: 1.75, min: 1.15, max: 2.25, about: 'How far the wave spreads along the surface.' },
     width: { default: 0.16, min: 0.09, max: 0.24, about: 'Thickness of the luminous wave front.' },
@@ -25,6 +25,11 @@ export default defineEffect({
     stillPool: { about: 'A deep, almost unbroken mirror image for calm water.', colors: ['#38cbff', '#3752cd', '#73ffe5'], params: { ripple: 0.012, depth: 0.96, shadows: 3, length: 1.05 }, speed: 0.78 },
     sunset: { about: 'A low amber wave draws long shadows over wet paving.', colors: ['#ff8b31', '#b73665', '#ffe37a'], params: { depth: 0.45, length: 2.2, shadows: 8, width: 0.21 } },
     skip: { about: 'A small quick pulse skips across a choppy surface.', scale: 0.75, speed: 1.4, params: { ripple: 0.1, radius: 1.32, delay: 0.16, shadows: 4, width: 0.11 } },
+    needleSkip: {
+      about: 'A tight sharp pulse snaps out from one contact point and fades fast, like a stylus skipping a groove.',
+      colors: ['#d8ecff', '#3d6bff', '#ffffff'], scale: 0.68, speed: 1.75, intensity: 1.45, glow: 1.45,
+      params: { radius: 1.18, width: 0.105, depth: 0.5, ripple: 0.01, shadows: 3, length: 0.85, delay: 0.03 },
+    },
   },
   build(fx) {
     const { radius, width, depth, ripple, shadows, length, delay } = fx.p as Record<'radius' | 'width' | 'depth' | 'ripple' | 'shadows' | 'length' | 'delay', number>;

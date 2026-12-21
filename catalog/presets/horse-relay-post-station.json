@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:horse-relay-post-station/night-keeper-swinging-lamp-rounds","e":"light.training-weapon-rack-glints","o":{"variant":"amberDusk","params":{"lampSweepSpeed":1.4,"swingArc":0.7,"shadowLength":1,"beamSpread":1}},"g":"c","j":"audit:strong","h":"2a6f2d879894","r":"Swinging lamp sweep fits, but it draws a weapon rack casting stave shadows."},
-{"k":"idea:horse-relay-post-station/night-keeper-swinging-lamp-rounds","e":"light.training-weapon-rack-glints","o":{"variant":"amberDusk","params":{"lampSweepSpeed":1.4,"swingArc":0.7,"shadowLength":1,"beamSpread":1}},"g":"y","j":"text:haiku","h":"2a6f2d879894","r":"swinging hall lamp sweeps slow arcs of light and shadow across the stalls"}
-]}

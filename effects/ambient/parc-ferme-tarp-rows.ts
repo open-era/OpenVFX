@@ -330,6 +330,8 @@ export default defineEffect({
   id: 'ambient.parc-ferme-tarp-rows',
   title: 'Parc Ferme Tarp Rows',
   category: 'ambient',
+  kind: 'drops',
+  objects: ['tarp'],
   use: 'Rain beads gather in the sagging seam of a wet canvas tarp over a parked car, breaking free in steady heavy drops that ripple the sheet and tarmac puddle: place over a covered prop or shelter and stop when the rain clears.',
   find: {
     en: ['tarp', 'rain drip', 'parc ferme', 'car cover', 'canvas', 'wet sheet', 'puddle ripple', 'seam sag', 'rain ambient'],
@@ -418,6 +420,14 @@ export default defineEffect({
       speed: 0.7,
       params: { tarpWidth: 1.9, seamSag: 0.24, dripRate: 1, sheenGain: 0.6, drizzle: 0 },
       parts: { puddle: { off: true } },
+    },
+    shiftingLamp: {
+      about: 'A warm lamplight sweeping across the wet canvas folds: copper-gold sheen with fast travelling highlights over deep draped creases and no ground puddle.',
+      colors: ['#ff9e3d', '#2b170c', '#ffe8b0'],
+      speed: 1.15,
+      glow: 1.4,
+      params: { tarpWidth: 3.1, seamSag: 0.68, dripRate: 4, sheenGain: 1.85, foldCount: 4, dropScale: 0.82, drizzle: 0 },
+      parts: { puddle: { off: true }, tarp: { speed: 1.5 } },
     },
   },
   build(fx) {

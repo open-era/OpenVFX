@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:centaur-plains/mare-dismount-dust-ring","e":"impact.spinning-back-kick-slipstream","o":{"variant":"dojoChalk","params":{"gritLift":1,"dustAmount":10,"spinSweep":1,"pivotRadius":1}},"g":"c","j":"text:haiku","h":"3204923e99e2","r":"pivot spin kicks up dust, but no ring of dust where the rider lands"},
-{"k":"idea:centaur-plains/mare-dismount-dust-ring","e":"jump.land","o":{"variant":"sand","params":{"size":1.1,"amount":14,"spread":1,"puffs":2,"ringWidth":0.9}},"g":"y","j":"text:haiku","h":"ced3a7fc5c74","r":"dust ring spreads from the touchdown point and puffs settle, like the rider's landing"}
-]}

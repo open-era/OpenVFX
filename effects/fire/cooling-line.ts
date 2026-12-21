@@ -351,6 +351,31 @@ export default defineEffect({
         tip: { colors: ['#ffbe1a', '#ffe066', '#fffbe0'] },
       },
     },
+    concreteReflection: {
+      about: 'A dim, soft amber weld glow mirrored across a rough grey concrete slab that fades without sparks or smoke.',
+      colors: ['#e6a25c', '#8a7a68', '#ffe0b8'],
+      glow: 0.48,
+      params: { length: 3.3, width: 0.44, curve: 0.08, tipSize: 0.12, coolSpeed: 0.6, roughness: 1.15, sparks: 0, smoke: 0 },
+      parts: {
+        bloom: { colors: ['#e2a468', '#8a6a52', '#ffe0b8'], opacity: 0.5 },
+        crust: { colors: ['#8d8780', '#4d4a46', '#b0aaa1'], glow: 0.5 },
+        coreLine: { colors: ['#e6a25c', '#b36a35', '#ffe2b8'], opacity: 0.72, glow: 0.6 },
+        tip: { off: true },
+      },
+    },
+    foamKerfScorch: {
+      about: 'A matte brown scorched kerf slowly browning along a rough porous foam cut edge, with no molten glow or sparks.',
+      colors: ['#99552b', '#4a2610', '#a9683a'],
+      speed: 0.75,
+      glow: 0.15,
+      params: { length: 3.2, width: 0.46, curve: 0.1, tipSize: 0.12, coolSpeed: 0.55, roughness: 1.5, sparks: 0, smoke: 3 },
+      parts: {
+        bloom: { off: true },
+        crust: { colors: ['#99552b', '#4a2610', '#a9683a'], glow: 0.35 },
+        coreLine: { off: true },
+        tip: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:tanker-mooring-buoy-hookup/buoy-top-beacon-sweep","e":"vehicle.safety-car-convoy-amber","o":{"params":{"beaconSpeed":1,"beamWidth":0.4,"beamCount":1,"tarmacSparks":4},"colors":["#f4f6ff"]},"g":"y","j":"text:haiku","h":"cdd2c6c5717f","r":"slow rotating beacon sweeps a beam across wet surface, matching the white sweep"}
-]}

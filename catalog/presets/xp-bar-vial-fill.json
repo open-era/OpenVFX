@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:xp-bar-vial-fill/brass-dropper-tip-glint","e":"ambient.ruling-pen-ink-lines","o":{"variant":"antiqueBrass","params":{"gleamWidth":0.9,"tipGlint":1,"thumbscrewTurn":1,"nibGap":0.9},"colors":["#c9a227","#f4e7b0"]},"g":"c","j":"audit:strong","h":"ce07834ec5fd","r":"Metal glint runs, but it draws a ruling pen with turning thumbscrew and steel rule."},
-{"k":"idea:xp-bar-vial-fill/brass-dropper-tip-glint","e":"ambient.ruling-pen-ink-lines","o":{"variant":"antiqueBrass","params":{"gleamWidth":0.9,"tipGlint":1,"thumbscrewTurn":1,"nibGap":0.9},"colors":["#c9a227","#f4e7b0"]},"g":"y","j":"text:haiku","h":"ce07834ec5fd","r":"brass nib catches a crisp gleam that runs along the metal and fades"}
-]}

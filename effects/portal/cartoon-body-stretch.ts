@@ -19,7 +19,7 @@ function build(fx: Fx) {
     * (1 + calm * 0.09 * Math.sin(phase + u * 17));
   const turn = (u: number) => phase + spin * calm * u;
   fx.shape(suctionPool, {
-    name: 'portal', dur, size: [pool, u => depth * pool(u)],
+    name: 'portal', dur, space: 'ground', size: [pool, u => depth * pool(u)],
     color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
     p: { spin: turn, rim },
   });
@@ -41,7 +41,7 @@ function build(fx: Fx) {
     },
   });
   fx.shape(suctionPool, {
-    name: 'portal', dur, size: [pool, u => depth * pool(u)],
+    name: 'portal', dur, space: 'ground', size: [pool, u => depth * pool(u)],
     color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
     p: { spin: turn, lip: 1, rim },
   });
@@ -75,7 +75,7 @@ export default defineEffect({
   },
   events: ['teleport.out'], timing: 'once', duration: 1.6,
   extent: 1.99, extentMax: 2.32, center: [0, 1.01], elemental: true,
-  kind: 'rings', objects: ['traveler'],
+  kind: 'vortex', objects: ['traveler'],
   params: {
     radius: { default: 1.65, min: 1.23, max: 2.03, about: 'Half width of the spinning portal.' },
     depth: { default: 0.38, min: 0.24, max: 0.49, about: 'Foreshortening of the portal opening.' },

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sherbet-pitcher-ice/shuttered-awning-creak-sway","e":"ambient.playgrounds","o":{"variant":"gentle","params":{"arcHeight":0.6,"ropeLength":2.4,"trailFade":0.3}},"g":"c","j":"text:haiku","h":"59e2aa476795","r":"Pendulum sway like the awning, but it draws a glowing rope trail."},
-{"k":"idea:sherbet-pitcher-ice/tamarind-pod-snap-open","e":"destruction.tamarind-pod-crack","o":{"variant":"roastedDry","params":{"crackForce":1,"shardCount":8,"dustCount":8,"pulpThreads":4},"colors":["#8a5a2b","#c9a25a"]},"g":"y","j":"text:haiku","h":"98a8b77fb861","r":"dry brittle shell splits and scatters its contents in one quick burst"}
-]}

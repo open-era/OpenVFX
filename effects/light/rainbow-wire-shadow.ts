@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 1.6,
   extent: 2.1,
   extentMax: 2.7,
-  kind: 'sweep',
+  kind: 'shadow',
   objects: [],
   params: {
     radius: { default: 2.05, min: 1.35, max: 2.65, about: 'Sets the size of the entire projection.' },
@@ -30,6 +30,7 @@ export default defineEffect({
     highNoon: { about: 'A broad bright arch with a nearly still vertical shadow.', params: { arc: 1.47, slope: 0, travel: 0.07, breadth: 0.36 }, speed: 0.72 },
     moonbow: { about: 'A thin cool spectrum with a heavy crossing shadow for moonlit scenes.', colors: ['#86afff', '#46ede1', '#9762de'], params: { slope: -0.62, breadth: 0.2, wire: 0.09 } },
     sunCatch: { about: 'A small fast glint of rainbow cut by a fine moving thread.', params: { radius: 1.42, arc: 0.91, opening: 0.13, wire: 0.039, travel: 0.38 }, speed: 1.45 },
+    prismSweep: { about: 'A broad wire-free prism rainbow that turns as it opens to sweep across the wall.', spin: 2, speed: 1.25, parts: { wireShadow: { off: true } }, params: { arc: 1.47, breadth: 0.36, radius: 2.4, opening: 0.13 } },
   },
   build(fx) {
     const { radius, arc, breadth, wire, slope, travel, opening } = fx.p;

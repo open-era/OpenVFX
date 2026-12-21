@@ -132,6 +132,19 @@ export default defineEffect({
       params: { shaftCount: 3, shaftWidth: 1.0, slant: 0.22, reach: 1, hazeDepth: 1.65, sunSweep: 0.3, drift: 1, motes: 12 },
       parts: { trunk: { off: true }, crown: { off: true } },
     },
+    reflectedBeam: {
+      about: 'A pale diagonal beam bounces off the misty ground and fans upward through thick fog with no tree in sight.',
+      colors: ['#eaf6ff', '#557791', '#2f556e', '#ffffff'],
+      glow: 1.25,
+      intensity: 1.1,
+      params: { shaftCount: 3, shaftWidth: 0.85, slant: -0.5, reach: 1, hazeDepth: 1.2, sunSweep: 0.25, drift: 0.6, motes: 10 },
+      parts: {
+        trunk: { off: true },
+        crown: { off: true },
+        shafts: { rotation: Math.PI, offset: [0, 0.5] },
+        mist: { rotation: Math.PI, offset: [0, -1] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

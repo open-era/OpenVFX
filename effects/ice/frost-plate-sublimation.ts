@@ -46,10 +46,11 @@ export default defineEffect({
         const drift = fx.rand.range(-0.22, 0.1) * side * k;
         const lift = height * k * fx.look.gravity * (fx.reduced ? 0.36 : fx.rand.range(0.68, 0.98));
         const width = mistWidth * k * fx.rand.range(0.96, 1.31);
-        fx.shape(billow, {
-          name: 'mist', at, dur,
+        fx.volume({
+          name: 'mist', material: 'steam', fallback: billow, at, dur,
           pos: u => [x + drift * u + fx.look.wind * 0.5 * (dur * u) ** 2, reach * 0.09 + lift * u],
           size: u => width * ease.outCubic(u) * (1.5 - 0.5 * u) * (1 - u ** 5),
+          thickness: 0.86, density: 1, turbulence: 1.0, flow: 0.5,
           color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.06,
           p: { age: u => u * u, light: u => 0.8 * (1 - u) },
           alpha: keys([0, 0], [0.22, 0.84], [0.52, 0.7], [1, 0]),
@@ -58,11 +59,12 @@ export default defineEffect({
     }
     // A single broad curl lifts out of the last remnant of the plate.
     const rise = height * k * fx.look.gravity * (fx.reduced ? 0.32 : 1);
-    fx.shape(flow, {
-      name: 'lastWisp', at: 0.7 * shrinkTime, dur: 0.93,
+    fx.volume({
+      name: 'lastWisp', material: 'steam', fallback: flow, at: 0.7 * shrinkTime, dur: 0.93,
       size: [u => height * k * (0.21 + 0.49 * u), u => mistWidth * k * (0.44 + 0.54 * u)],
       pos: u => [fx.look.wind * 0.43 * u * u + Math.sin(phase + 4 * u) * mistWidth * k * u * 0.32, rise * (0.1 + u)],
       rot: u => Math.PI * 0.5 + 0.18 * Math.sin(phase + u * 4),
+      thickness: 0.74, density: 1, turbulence: 0.86, flow: 0.54,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.08,
       alpha: keys([0, 0], [0.24, 0.86], [0.48, 0.68], [1, 0]),
       p: { width: 0.78, speed: fx.reduced ? 0.18 : 0.64, erosion: u => 0.14 + 0.86 * u * u },
@@ -78,6 +80,7 @@ export default defineEffect({
       fx.sprites({
         name: 'crystals', sprite: 'shard', count: count * fx.intensity / 4, at: t * shrinkTime,
         emit: 0.14, life: [0.3, 0.61], from: { shape: 'line', from: [-edge, 0], to: [edge, 0] },
+        flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: edge }, tilt: 0.52, dragZ: 0.85, flowZ: 0.17 * k },
         speed: [0.12, 0.58], gravity: -5.1 * height * k, drag: 0.85,
         size: [0.038 * k, 0.078 * k], aspect: [1.1, 1.7], spin: [-4, 4],
         sizeOver: keys([0, 0], [0.19, 1], [0.64, 0.74], [1, 0]),

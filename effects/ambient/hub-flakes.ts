@@ -76,7 +76,7 @@ export default defineEffect({
     zh: ['棕色碎屑绕轮毂飘动', '轴心周围的铁锈片', '环绕旋转的碎片'],
   },
   events: ['ambient.dust'], timing: 'loop', duration: 6, release: 0.65,
-  extent: 2, extentMax: 2.75, kind: 'motes', objects: ['hub'],
+  extent: 2, extentMax: 2.75, kind: 'orbit', objects: ['hub'],
   params: {
     count: { default: 20, min: 10, max: 32, about: 'Approximate number of circling flakes, also setting the rate of fine crumbs.' },
     radius: { default: 1.65, min: 1.22, max: 2.22, about: 'Outer reach of the drifting lanes around the axle.' },
@@ -99,6 +99,12 @@ export default defineEffect({
       about: 'A few broad, slow straw husks circle a wide empty space around a mill spindle.',
       colors: ['#d49938', '#905020', '#ffe39b'], speed: 0.65,
       params: { count: 11, radius: 2.1, size: 0.22, hubSize: 0.33, flutter: 0.55 },
+    },
+    wreckage: {
+      about: 'Large charred hull shards tumble slowly in a wide orbit with no hub showing, for wreckage drifting through space.',
+      colors: ['#9fb0bf', '#2e2825', '#dd6b28'],
+      parts: { hub: { off: true } },
+      params: { count: 18, radius: 2.12, size: 0.23, hubSize: 0.63, flutter: 1.5, speed: 0.55 },
     },
   },
   build(fx) { drift(fx, false); },

@@ -96,6 +96,11 @@ export default defineEffect({
       colors: ['#50cfff', '#7137a5', '#69ffe4', '#e7ffff'],
       params: { height: 0.97, radius: 0.35, stamp: 3, count: 4, width: 0.39 },
     },
+    pearlShades: {
+      about: 'Five lustrous pearl discs sit close in a curved row, graded from pale rose light to cool grey shade under a soft low glow.',
+      colors: ['#fff2e6', '#5e6483', '#ffd3ea', '#ffffff'],
+      params: { count: 5, radius: 0.4, depth: 0.38, stamp: 6, height: 0.55, width: 0.48, flicker: 0.23, spill: 1.16 },
+    },
   },
   build(fx) { build(fx, false); },
   reduced(fx) { build(fx, true); },

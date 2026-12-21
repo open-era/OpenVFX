@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:haunted-racing/bell-tower-finish-toll","e":"energy.timing-loop-pulse","o":{"variant":"finishGate","params":{"pulseRate":1.5,"rippleReach":1.2,"stripGlow":1,"loopRadius":1.2},"colors":["#dfe9f5"]},"g":"c","j":"audit:strong","h":"b7c136f4e195","r":"Looping pulse rings over a drawn tarmac wire loop with beacons; not fading successive tolls."},
-{"k":"idea:haunted-racing/bell-tower-finish-toll","e":"energy.timing-loop-pulse","o":{"variant":"finishGate","params":{"pulseRate":1.5,"rippleReach":1.2,"stripGlow":1,"loopRadius":1.2},"colors":["#dfe9f5"]},"g":"c","j":"text:haiku","h":"b7c136f4e195","r":"pale rings expand across the line on each crossing, but it keeps looping"}
-]}

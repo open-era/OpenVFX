@@ -42,6 +42,11 @@ export default defineEffect({
       colors: ['#ff943d', '#b74521', '#ffd392', '#fff6da'], parts: { reflection: { off: true } },
       params: { radius: 1, lens: 0.18, rate: 17, spread: 1.26, streak: 2.2 },
     },
+    slantingSquall: {
+      about: 'Wind-driven rain slants sideways across a bright streetlamp, its drops glinting over the wet ground.',
+      colors: ['#ffb347', '#d96a1c', '#ffe7ad', '#fffdf5'], wind: 11, speed: 1.2, glow: 1.25, particleSize: 1.1,
+      params: { streak: 4, spread: 1.35, sway: 0.1, rate: 50, radius: 1.42, lens: 0.15, reflection: 1.3, ripple: 1.35 },
+    },
   },
   build(fx) {
     const p = fx.p;

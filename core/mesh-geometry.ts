@@ -1,3 +1,5 @@
+import { solidBuffers, type SolidSpec } from './mesh-solids.ts';
+
 // Unit meshes, Z up. Unindexed triangles carry a smooth normal for the rim; the material
 // reconstructs each actual facet normal from the world-space derivatives.
 export type MeshKind = 'shards' | 'chunks' | 'dome' | 'ring3' | 'cracks' | 'column' | 'spikes';
@@ -9,7 +11,8 @@ const polar = (i: number, n: number, r: number, z: number): V => [Math.cos(i * 2
 const cache = new Map<MeshKind, Float32Array>();
 
 /** Position and normal (six floats). Shared immutable buffer per kind, independent of play and seed. */
-export function meshGeometry(kind: MeshKind): Float32Array {
+export function meshGeometry(kind: MeshKind | SolidSpec, flat = false): Float32Array {
+  if (typeof kind !== 'string') return solidBuffers(kind)[flat ? 'flat' : 'solid'];
   const old = cache.get(kind);
   if (old) return old;
   const out: number[] = [];

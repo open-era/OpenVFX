@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:tropical-islands/mirror-flash-pulse","e":"tech.latency-ping-rings","o":{"variant":"radarPulse","params":{"ringSpeed":1.2,"echoDim":0.6,"beaconScale":1}},"g":"c","j":"text:haiku","h":"f14e850bb7e6","r":"beacon flashes pulse across a gap, but as rings, not sunlit mirror flashes"}
-]}

@@ -111,6 +111,8 @@ export default defineEffect({
   id: 'ambient.west-african-textiles',
   title: 'Kente weaving loom',
   category: 'ambient',
+  kind: 'trace',
+  objects: ['beams', 'shuttle', 'warp'],
   use: 'A strip loom at work behind a village, workshop or menu screen: a shuttle crosses the warp, each row is beaten home and a diamond pattern climbs. Place it where the cloth should stand, and stop it when the work ends.',
   find: {
     en: ['kente', 'weaving', 'loom', 'shuttle', 'woven cloth', 'textile', 'west african cloth', 'weaver', 'weft and warp', 'strip weaving'],
@@ -150,6 +152,13 @@ export default defineEffect({
     festival: {
       about: 'A feast-day rush: the shuttle flies three times as fast in hot colours with a shower of sparks.',
       colors: ['#ff3d5a', '#ffb000', '#00b8a9', '#fff7d6'], params: { shuttleSpeed: 3, sparks: 20 }, parts: { fibres: { density: 2 } },
+    },
+    pistonWeave: {
+      about: 'A bright mechanical weave: dense multicolour diamonds climb in quick beats with sparks firing like pistons on every row.',
+      colors: ['#ff2d95', '#00c2ff', '#ffd23f', '#ffffff'],
+      params: { shuttleSpeed: 2, rowHeight: 0.26, width: 2.8, length: 2.8, columns: 8, warps: 16, tension: 1.6, shuttleSize: 1.15, fibres: 3, sparks: 22 },
+      glow: 1.15,
+      parts: { beams: { size: 1.1 }, sparks: { size: 1.2 } },
     },
   },
   build(fx) {

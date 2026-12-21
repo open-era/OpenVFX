@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:button-kingdoms/tailors-chalk-dust-squall","e":"smoke.dust-cloud","o":{"variant":"chalk","params":{"radius":5,"density":1.2,"hang":1,"tumble":1},"colors":["#f4f1ea","#d9d4c7"]},"g":"y","j":"audit:strong","h":"e875b24a96a0","r":"Rolling pale dust front that spreads and hangs, then thins: matches the chalk squall."},
-{"k":"idea:button-kingdoms/tailors-chalk-dust-squall","e":"smoke.dust-cloud","o":{"variant":"chalk","params":{"radius":5,"density":1.2,"hang":1,"tumble":1},"colors":["#f4f1ea","#d9d4c7"]},"g":"c","j":"text:haiku","h":"e875b24a96a0","r":"Rolling chalk dust billow spreads and hangs; it leaves no marking lines."}
-]}

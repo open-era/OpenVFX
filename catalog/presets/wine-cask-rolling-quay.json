@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:wine-cask-rolling-quay/hoist-chain-drip-to-water","e":"ambient.waters","o":{"params":{"feed":2,"ripple":1.2,"splash":6,"size":0.4}},"g":"y","j":"audit:strong","h":"73c1189c6549","r":"Drops swell, fall and ring on landing; faster feed gives the burst."},
-{"k":"idea:wine-cask-rolling-quay/hoist-chain-drip-to-water","e":"ambient.waters","o":{"params":{"feed":2,"ripple":1.2,"splash":6,"size":0.4}},"g":"y","j":"text:haiku","h":"73c1189c6549","r":"drip swells, falls and ripples on landing, matching the chain drips"},
-{"k":"idea:wine-cask-rolling-quay/warehouse-door-draft-swirl","e":"wind.vacuum-pull","o":{"variant":"zephyr","params":{"pullStrength":0.9,"swirl":1.4,"streaks":6,"dust":20}},"g":"c","j":"text:haiku","h":"ad8dbdbeae65","r":"dust swirls into a knot, but it pulls to one point rather than eddying round casks"}
-]}

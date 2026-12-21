@@ -17,7 +17,7 @@ export default defineEffect({
   },
   events: ['spell.cast', 'pickup.powerup'],
   timing: 'once', duration: 1.85, extent: 2.28, extentMax: 2.85,
-  kind: 'trace', objects: ['cards'], elemental: true,
+  kind: 'trail', objects: ['cards'], elemental: true,
   params: {
     cardSize: { default: 0.8, min: 0.59, max: 1, about: 'Half-height of each card including its margin.' },
     fan: { default: 0.86, min: 0.62, max: 1.14, about: 'Spacing and tilt of the outer cards.' },
@@ -32,6 +32,8 @@ export default defineEffect({
     royalFlush: { about: 'Broad gold ribbons rise from a wide fan of crimson cards.', colors: ['#ffbf38', '#ad234d', '#ff7850'], params: { fan: 1.1, width: 0.19, turns: 0.78, cardSize: 0.96 } },
     silverLace: { about: 'Fine silver and blue threads lace a tall, tight knot for a rare draw.', colors: ['#81dfff', '#6350d9', '#d7ffef'], params: { height: 2.3, turns: 1.56, width: 0.095, sweep: 0.54 }, speed: 0.82 },
     quickFuse: { about: 'A small hand folds into a short, bright braid for a rapid combo.', params: { height: 1.26, cardSize: 0.62, fan: 0.67, unwind: 0.32, glint: 0.29 }, speed: 1.4 },
+    galaxyKnit: { about: 'Starry violet and blue filaments reach across a broken braid and knit into one knot for galaxy-scale reconnection.', colors: ['#cdb8ff', '#3d4df0', '#ff7edb'], params: { cardSize: 0.64, fan: 1.1, height: 2.3, sweep: 1.06, turns: 1.38, width: 0.1, unwind: 0.32, glint: 0.33 }, speed: 1, parts: { cards: { off: true } } },
+    sunriseSilk: { about: 'Warm rose-gold silk threads heavy with bright dew glints unfold slowly and fade into the sunrise light.', colors: ['#ff9a4a', '#e85d75', '#ffe9a8'], params: { cardSize: 0.76, fan: 1.02, height: 2.18, sweep: 1.03, turns: 1.42, width: 0.09, unwind: 0.4, glint: 0.33 }, speed: 0.72, glow: 1.35, parts: { cards: { opacity: 0.78 }, guides: { glow: 1.8, size: 1.3 }, silk: { glow: 1.5 } } },
   },
   build(fx) {
     const { cardSize, fan, height, sweep, turns, width, unwind, glint } = fx.p as Record<Control, number>;

@@ -77,6 +77,7 @@ export default defineEffect({
     antTrail: { about: 'Many tiny copper ants hurry around a narrow pot lip.', colors: ['#fc9c43', '#652832', '#dc4733'], speed: 1.38, params: { count: 12, bugSize: 0.2, lip: 0.029 } },
     pondSkaters: { about: 'A few long-legged blue insects patrol a wide, low pool.', colors: ['#3abac6', '#173066', '#c2f77a'], params: { count: 6, legReach: 0.87, radius: 2.08, depth: 0.48 } },
     jewelBeetles: { about: 'Large emerald beetles pause on a thick round gold rim.', colors: ['#efb544', '#153147', '#1dd4a1'], speed: 0.65, params: { count: 7, depth: 0.95, lip: 0.076, bugSize: 0.41, shuffle: 1.14 } },
+    rimShadow: { about: 'Dark slate beetles creep like cast shadows around a wide pot rim.', colors: ['#4a5364', '#1c1f28', '#a6b4c6'], speed: 0.75, params: { count: 9, radius: 1.86, depth: 0.78, lip: 0.064, bugSize: 0.34, shuffle: 0.55, legReach: 0.7 } },
   },
   build: procession(false), reduced: procession(true),
 });

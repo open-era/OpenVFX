@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:pneumatic-tube-metropolis/parcel-chute-tumble","e":"ambient.chance","o":{"variant":"gentle","params":{"throw":2.5,"height":1.5,"spin":12,"bounce":0.5}},"g":"c","j":"text:haiku","h":"72f5f0a07a3e","r":"Die tumbles, skips and settles; no chute drop and no parcel."}
-]}

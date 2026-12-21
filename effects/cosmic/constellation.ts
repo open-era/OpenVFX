@@ -392,6 +392,8 @@ export default defineEffect({
   id: 'cosmic.constellation',
   title: 'Constellation',
   category: 'cosmic',
+  kind: 'glints',
+  objects: [],
   use: 'A constellation draws itself star by star, links its points into a glowing figure and holds before fading: play it over a skill tree unlock, a star map or a sign in the sky.',
   find: {
     en: ['constellation', 'star map', 'zodiac', 'skill tree', 'stars', 'astrology', 'starlight', 'celestial sign'],
@@ -440,6 +442,21 @@ export default defineEffect({
       about: 'An ominous blood-moon celestial omen: seven large burning stars, thick ruby lines and ember-like stardust.',
       colors: ['#ff4558', '#8a1638', '#ffb84d'],
       params: { stars: 7, starSize: 0.3, lineWidth: 0.14, seal: 1.2, dust: 30 },
+    },
+    lightRibbons: {
+      about: 'Thick luminous starlight ribbons sweep from star to star between nine bright stars, with a strong glow and no chart ring or drifting dust.',
+      colors: ['#4be3ff', '#7f45ff', '#ffd452'],
+      glow: 2,
+      intensity: 1.2,
+      params: { stars: 9, radius: 1.6, starSize: 0.24, lineWidth: 0.18, drawTime: 1, hold: 0.7, seal: 0, dust: 0 },
+      parts: { lines: { size: 1.4 } },
+    },
+    emberStitch: {
+      about: 'Warm gold-and-ember stars ignite one by one like burning stitches across cloth, with fine thread-thin lines, no halo ring and rising ember motes.',
+      colors: ['#ffc24d', '#a63a24', '#ff5a1f'],
+      glow: 1.4,
+      intensity: 1.08,
+      params: { stars: 7, radius: 1.45, starSize: 0.17, lineWidth: 0.075, drawTime: 1, hold: 0.8, seal: 0, dust: 44 },
     },
   },
   build(fx) {

@@ -30,6 +30,11 @@ export default defineEffect({
       colors: ['#ff9752', '#9f4262', '#ffe067'], params: { cupSize: 1.16, radius: 2.48, spread: 4.46, width: 0.224, count: 13, travel: 0.81 } },
     sideTap: { about: 'A tap on the right sends a tight fan of ticks off to one side.',
       params: { tilt: -0.57, spread: 2.19, count: 7, width: 0.19 }, parts: { harmonic: { off: true } } },
+    rimPulse: { about: 'A warm band of light hugs the rim of the cup and pulses briefly outward when it is touched.',
+      params: { cupSize: 1.19, radius: 1.52, spread: 4.55, width: 0.18, count: 4, tilt: 0 },
+      parts: {
+        crest: { colors: ['#ffcc4d', '#ff7a1f', '#fff1a8'], glow: 1.45, size: 1.55, speed: 1.8, stretch: [0.78, 0.21], offset: [-0.137, 0.505] },
+        harmonic: { off: true }, vibrations: { off: true } } },
   },
   build(fx) {
     const { cupSize, radius, spread, width, count, travel, tilt } = fx.p as Record<

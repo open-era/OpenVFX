@@ -51,6 +51,13 @@ export default defineEffect({
       about: 'A shallow ribbon of smaller stage lights leaves the space above the stage clear.',
       stretch: [1.2, 0.5], params: { radius: 0.55, spread: 3.1, drift: 0.06, count: 14 },
     },
+    busLights: {
+      about: 'Warm cabin and cool glass lights stretch into long bars and flash hard with the bass.',
+      colors: ['#ffb43a', '#ffe2a6', '#6ec6ff'],
+      stretch: [1.85, 0.55],
+      params: { count: 13, spread: 2.1, radius: 0.62, beats: 4, punch: 0.8, drift: 0.08, blur: 0.1 },
+      parts: { nearLights: { opacity: 0.82, size: 1.15 }, middleLights: { opacity: 0.88 } },
+    },
   },
   build(fx) {
     const { count, spread, radius, beats, punch, drift, blur } = fx.p as Record<

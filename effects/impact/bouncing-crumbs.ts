@@ -144,6 +144,16 @@ export default defineEffect({
       colors: ['#9ea0a3', '#57595c', '#d7d9dc'], gravity: 1.15,
       params: { count: 24, size: 0.125, spread: 3.6, speed: 7.8, bounce: 0.32, spin: 9, grains: 44 },
     },
+    goldShavings: {
+      about: 'Pale rubber eraser shavings and gold flecks drift down and settle over a golden surface.',
+      colors: ['#ffd700', '#c08a12', '#fff4d6'], speed: 0.46, gravity: 0.03, glow: 0.25,
+      params: { count: 26, size: 0.155, speed: 6.1, spread: 2.8, bounce: 0.35, spin: 5.5, grains: 44 },
+      parts: {
+        chunks: { rotation: Math.PI, offset: [-0.3, 1.25], stretch: [0.85, 0.22], size: 2.3 },
+        flakes: { rotation: Math.PI, offset: [0.3, 1.05], stretch: [0.9, 0.2], size: 3.1 },
+        grains: { rotation: Math.PI, offset: [0, 0.8], stretch: [0.55, 0.35], size: 1.6 },
+      },
+    },
   },
   build: fx => spray(fx, false),
   reduced: fx => spray(fx, true),

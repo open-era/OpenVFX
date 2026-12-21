@@ -19,7 +19,7 @@ export default defineEffect({
   },
   events: ['charge.release', 'achievement'],
   timing: 'once', duration, center: [0, 1.25], extent: 2.15, extentMax: 2.95,
-  kind: 'debris', objects: [],
+  kind: 'growth', objects: [],
   params: {
     stones: { default: 4, min: 3, max: 5, about: 'Number of floating rocks that lock into the stack.' },
     width: { default: 0.99, min: 0.75, max: 1.22, about: 'Half width of the broad foundation stone.' },
@@ -36,6 +36,16 @@ export default defineEffect({
       colors: ['#87cbff', '#403581', '#c9fff6'], params: { stones: 5, width: 0.79, height: 2.39, gather: 1.45, flare: 0.88 }, speed: 0.8 },
     sunSeal: { about: 'Distant stones rush together and shower the shrine with golden sparks.',
       params: { spread: 1.65, gather: 0.94, sparks: 32, flare: 1.94 }, speed: 1.2, parts: { stones: { saturation: 0.38 } } },
+    settle: {
+      about: 'The stones sink into a quiet balanced stack and settle in a soft puff of dust with no flare.',
+      colors: ['#a6957c', '#5c5146', '#e2d6bf'], speed: 0.78, glow: 0.6, gravity: 1.3,
+      parts: {
+        flare: { off: true }, sparks: { off: true }, seal: { opacity: 0.45, colors: '#c7b89e' },
+        dust: { density: 2, size: 2.2, speed: 0.6 },
+      },
+      params: { stones: 5, width: 1.04, height: 2.05, spread: 0.84, gather: 1.18, sparks: 7, flare: 0.78 },
+      shake: 0.4,
+    },
   },
   build(fx) {
     const { stones, width, height, spread, gather, flare, sparks } = fx.p as Record<

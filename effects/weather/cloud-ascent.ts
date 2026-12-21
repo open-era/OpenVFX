@@ -1,29 +1,53 @@
 import { defineEffect, ease, fade } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { cloudAscent } from '../../shapes/cloud-ascent.ts';
+import { cloudBankDepth } from '../../shapes/weather-cloud-ascent-depth.ts';
 
 type Param = 'climb' | 'billows' | 'height' | 'drift' | 'curl' | 'sunlight' | 'approach';
+
+/** Effect units spanning one half-screen-height of the sky view (the declared extent 4 plus the 8% preview room). */
+const FRAME = 4.32;
+/** Highest and lowest reach of a bank's billows from its strip centre, in units of crown height. */
+const CROWN = 2.1;
+const SHELF = 1.25;
+/** Furthest a bank's box reaches from the origin: inside the declared extent's reach while its cloud band passes the frame edge. */
+const BOX = 5;
 
 function ascent(fx: Fx<Param>, calm: boolean): void {
   const { climb, billows, height, drift, curl, sunlight, approach } = fx.p;
   const envelope = fade(0.23, 0.25);
   const power = Math.sqrt(fx.intensity);
   const climbAt = (u: number) => calm ? 0 : 0.45 * u + 0.55 * ease.smooth(u) - 0.5;
-  // A close shelf crosses the camera first. Farther shelves move less and keep a finer silhouette.
+  // Three cloud tiers at three altitudes and depths. Far shelves are thinner and finer; the near bank is the thickest.
+  // Each tier is a ray-marched volume cloud whose ordinary fallback is the same cumulus bank in the 2D view. The
+  // bank's box is the part of its cloud band inside the square view, so it stays upright and in frame as it climbs past.
   for (const [name, depth, level, salt, color, color2, color3] of [
     ['highClouds', 0.45, 0.53, 1, 'accent', 'primary', 'core'],
     ['middleClouds', 0.72, 0.01, 8, 'primary', 'secondary', 'core'],
     ['nearClouds', 1, -0.56, 16, 'primary', 'secondary', 'accent'],
   ] as const) {
-    fx.post(cloudAscent, {
-      name, color, color2, color3,
+    const strip = (u: number) => level - climbAt(u) * climb * depth
+      - (calm ? 0 : (1 - depth) * 0.68 * climb * ease.smooth(Math.max(0, (u - 0.56) / 0.44)));
+    const spanAt = (u: number) => (2.3 * depth / billows) * (1 + approach * depth * climbAt(u)) * power * FRAME;
+    const crown = (u: number) => Math.min(BOX, strip(u) * FRAME + CROWN * height * spanAt(u));
+    const shelf = (u: number) => Math.max(-BOX, strip(u) * FRAME - SHELF * height * spanAt(u));
+    const centreAt = (u: number) => (crown(u) + shelf(u)) * 0.5;
+    const halfAt = (u: number) => Math.max(0, (crown(u) - shelf(u)) * 0.5);
+    fx.volume({
+      name, material: 'steam', fallback: cloudBankDepth,
+      pos: (u) => [0, centreAt(u)],
+      size: [(u) => FRAME, halfAt],
+      thickness: 0.34 + 0.32 * depth, density: 1.8, turbulence: 1.15, flow: 0.6,
+      color, color2, color3, glow: 0,
       alpha: (u) => calm ? 0.24 * Math.sin(Math.PI * u) ** 2 : ease.smooth(envelope(u)) * (0.58 + 0.28 * depth),
       p: {
-        level: (u) => level - climbAt(u) * climb * depth
-          - (calm ? 0 : (1 - depth) * 0.68 * climb * ease.smooth(Math.max(0, (u - 0.56) / 0.44))),
-        span: (u) => (2.3 * depth / billows) * (1 + approach * depth * climbAt(u)) * power,
-        offset: (u) => drift * depth * climbAt(u),
-        salt, height, curl, light: sunlight, haze: 0.34 - depth * 0.16,
+        span: spanAt,
+        height,
+        offset: (u) => drift * depth * climbAt(u) * FRAME,
+        level: (u) => strip(u) * FRAME,
+        center: centreAt,
+        half: halfAt,
+        view: FRAME,
+        salt, curl, light: sunlight, haze: 0.34 - depth * 0.16,
       },
     });
   }
@@ -44,7 +68,7 @@ export default defineEffect({
   timing: 'once',
   duration: 5.4,
   extent: 4,
-  kind: 'vapour',
+  kind: 'fog',
   objects: [],
   params: {
     climb: { default: 3.1, min: 2.2, max: 4.2, about: 'Vertical distance travelled past the nearest bank in half-screen heights.' },

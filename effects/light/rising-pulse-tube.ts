@@ -27,7 +27,7 @@ export default defineEffect({
   extentMax: 2.75,
   center: [0, 0.67],
   elemental: true,
-  kind: 'glow',
+  kind: 'pathpulse',
   objects: ['sleeve'],
   params: {
     length: { default: 2.05, min: 1.45, max: 2.6, about: 'Length of the lamp from one collar to the other.' },
@@ -42,6 +42,7 @@ export default defineEffect({
     pilot: { about: 'A short green indicator lifts gently with a pair of broad pulses.', colors: ['#54ffc0', '#087e7a', '#c5ff56'], params: { length: 1.48, rise: 0.72, pulses: 2, spread: 0.62, trails: 2 } },
     overdrive: { about: 'A thick amber power cell throws wide rings on a fast four-beat climb.', colors: ['#ffae32', '#bd3428', '#ffed77'], params: { radius: 0.31, reach: 3.3, pulses: 4, rise: 1.82, trails: 10 }, speed: 1.18 },
     bareFilament: { about: 'A slender violet discharge rises slowly without the glass housing.', colors: ['#cc8aff', '#6042dd', '#ff70ce'], params: { length: 2.5, radius: 0.16, spread: 0.2, reach: 1.7 }, parts: { sleeve: { off: true }, streaks: { off: true } }, speed: 0.8 },
+    lantern: { about: 'A warm amber lantern pulses softly with a modest halo as it climbs a pole.', colors: ['#ffb347', '#c23b22', '#fff0b0'], params: { length: 1.48, radius: 0.31, rise: 1.65, pulses: 3, spread: 0.65, reach: 1.85, trails: 2 }, parts: { streaks: { off: true } }, speed: 0.88, glow: 1.35 },
   },
   build(fx) {
     const { length, radius, rise, pulses, spread, reach, trails } = fx.p as Record<'length' | 'radius' | 'rise' | 'pulses' | 'spread' | 'reach' | 'trails', number>;

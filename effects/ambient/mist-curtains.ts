@@ -15,7 +15,7 @@ export default defineEffect({
   events: ['weather.fog'], elemental: true,
   timing: 'loop', duration: 5, release: 0.85,
   extent: 2.35, extentMax: 2.95,
-  kind: 'vapour', objects: ['curtains', 'valance'],
+  kind: 'fog', objects: ['curtains', 'valance'],
   params: {
     span: { default: 1, min: 0.72, max: 1.24, about: 'Width of the opening and its curtains.' },
     length: { default: 2, min: 1.55, max: 2.42, about: 'Length of the fabric from the centre to either end of its frame.' },
@@ -30,6 +30,7 @@ export default defineEffect({
     theatre: { about: 'Deep red velvet draws back around a wide stage entrance.', colors: ['#c52243', '#500b36', '#ffca66'], params: { span: 1.2, gather: 0.86, breeze: 0.06, mist: 0.3 } },
     shroud: { about: 'Pale, loose veils hover close together in dense fog.', colors: ['#8bbedc', '#475683', '#eefff8'], params: { span: 0.79, gather: 0.28, folds: 3, mist: 0.73 }, speed: 0.68 },
     gust: { about: 'Short curtains whip in a brisk draft without a valance.', params: { length: 1.59, breeze: 0.23, float: 0.21, curl: 0.52 }, parts: { valance: { off: true } }, speed: 1.4 },
+    veils: { about: 'Pale sheer veils hang long and loose, billowing one after another in a passing gust.', colors: ['#e8f1fa', '#a9c4de', '#fff6e2'], params: { span: 0.72, length: 2.42, folds: 3, gather: 0.28, breeze: 0.23, float: 0.22, mist: 0.29, curl: 0.12 }, parts: { valance: { off: true }, curtains: { opacity: 0.88, glow: 1.3 } }, speed: 1.2 },
   },
   build(fx) {
     const { span, length, folds, gather, breeze, float, mist, curl } = fx.p as Record<Controls, number>;

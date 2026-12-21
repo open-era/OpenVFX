@@ -86,6 +86,12 @@ export default defineEffect({
         fan: { off: true }, dust: { off: true },
       },
     },
+    slowMeteor: {
+      about: 'A slow meteor with a bright pale head dragging a straight trail that widens as it falls behind.',
+      colors: ['#e8d9ff', '#8f7bff', '#f3e8ff', '#ffffff'], speed: 0.5, glow: 1.15, intensity: 1.1,
+      params: { fanCurve: 0, sunward: 0, width: 0.42, reach: 1.6, amount: 52, grain: 0.85, nucleus: 1.1, tail: 0.5, glints: 2 },
+      parts: { fan: { size: 1.6 }, tail: { off: true } },
+    },
   },
   build(fx) {
     const soft = fx.look.edge > 0.2;

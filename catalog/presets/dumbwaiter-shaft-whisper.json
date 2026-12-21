@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:dumbwaiter-shaft-whisper/old-pine-knot-eye","e":"ambient.breathing-pacer-orb","o":{"variant":"quietCore","params":{"swellDepth":0.35,"cyclePeriod":2.2,"coreGlow":1,"orbSize":0.9}},"g":"y","j":"text:haiku","h":"18f1e22d0410","r":"slow breathing glow that dims and brightens on a steady core"},
-{"k":"idea:dumbwaiter-shaft-whisper/old-pine-knot-eye","e":"earth.warm-stone-massage-glow","o":{"variant":"duskCooling","params":{"glowDepth":1,"sheenStrength":0.8,"cobbleCount":1},"colors":["#e0a35a"]},"g":"c","j":"text:haiku","h":"db2d333b94f1","r":"warm glow sits inside stone, but it does not pulse like breathing"}
-]}

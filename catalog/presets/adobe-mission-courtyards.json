@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:adobe-mission-courtyards/dusk-drain-from-courtyard-walls","e":"trail.contrail-sunset-fade","o":{"variant":"roseGold","params":{"rampSpeed":0.5,"sunGlow":1,"roseHueShift":0.5},"colors":["#d9a441","#6b7a8f"]},"g":"n","j":"audit:strong","h":"6d2a8c3fab52","r":"Draws an aircraft contrail and the sun; no wall colour draining."},
-{"k":"idea:adobe-mission-courtyards/dusk-drain-from-courtyard-walls","e":"trail.contrail-sunset-fade","o":{"variant":"roseGold","params":{"rampSpeed":0.5,"sunGlow":1,"roseHueShift":0.5},"colors":["#d9a441","#6b7a8f"]},"g":"c","j":"text:haiku","h":"6d2a8c3fab52","r":"sunset colour walks gold to dusk, but on a sky contrail and ends rose, not blue-grey"}
-]}

@@ -1,6 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:tunnel-jet-fan-airflow/filter-screen-dust-load-gradient","e":"tech.iron-tip-tinning","o":{"variant":"coldOxide","params":{"veilThickness":0.7,"matteLevel":0.8},"colors":["#8a8f96"]},"g":"n","j":"audit:strong","h":"1561111046cc","r":"Soldering iron tip shedding oxide flakes, not a static dust gradient on mesh."},
-{"k":"idea:tunnel-jet-fan-airflow/filter-screen-dust-load-gradient","e":"tech.iron-tip-tinning","o":{"variant":"coldOxide","params":{"veilThickness":0.7,"matteLevel":0.8},"colors":["#8a8f96"]},"g":"c","j":"text:haiku","h":"1561111046cc","r":"Matte grey veil builds and holds until wiped; no gradient across the mesh"},
-{"k":"idea:tunnel-jet-fan-airflow/grit-glitter-in-lamp-shaft","e":"ambient.baroque","o":{"variant":"candle","params":{"beamWidth":0.9,"height":5,"dust":40,"dustSize":0.8,"sweep":0},"colors":["#ffd27a"]},"g":"y","j":"audit:strong","h":"2e3f82de4bc6","r":"A still beam full of glittering dust specks; sweep 0 holds it steady."},
-{"k":"idea:tunnel-jet-fan-airflow/grit-glitter-in-lamp-shaft","e":"ambient.baroque","o":{"variant":"candle","params":{"beamWidth":0.9,"height":5,"dust":40,"dustSize":0.8,"sweep":0},"colors":["#ffd27a"]},"g":"c","j":"text:haiku","h":"2e3f82de4bc6","r":"a lamp beam with drifting dust motes, but no glittering grit blinking"}
-]}

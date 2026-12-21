@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:propellant-ice-cube-stacks/fenmoor-ice-tally-board","e":"cosmic.space-race","o":{"variant":"bare","params":{"digits":4,"flipSpeed":10,"plateGap":0.08,"stagger":0.2},"colors":["#2a7fd8"]},"g":"y","j":"text:haiku","h":"cb34a607030f","r":"Split-flap digits flip plate by plate and settle on zero, like the tally reset."}
-]}

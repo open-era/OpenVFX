@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:malt-floor-barley-turning/malt-loft-oil-lamp-wick-flicker","e":"light.arctic-peoples","o":{"variant":"single","params":{"flameHeight":0.6,"flicker":0.6,"riseTime":1,"glowWarmth":0.6,"glowSize":1}},"g":"c","j":"audit:strong","h":"a3b57a45f72c","r":"Flickering oil lamp flames, but a one-shot lighting instead of an ongoing flicker loop."},
-{"k":"idea:malt-floor-barley-turning/malt-loft-oil-lamp-wick-flicker","e":"light.arctic-peoples","o":{"variant":"single","params":{"flameHeight":0.6,"flicker":0.6,"riseTime":1,"glowWarmth":0.6,"glowSize":1}},"g":"y","j":"text:haiku","h":"a3b57a45f72c","r":"lamp wick catches, flame flickers as oil rises, then settles into steady glow"}
-]}

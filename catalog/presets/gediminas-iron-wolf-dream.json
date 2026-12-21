@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:gediminas-iron-wolf-dream/new-town-hearth-smoke-columns","e":"smoke.rooftop-cooking-smoke","o":{"variant":"eveningSupper","params":{"threadCount":4,"plumeHeight":1.2,"windDrift":0.3,"puffRate":12},"colors":["#8c8c8c"]},"g":"c","j":"audit:strong","h":"e5671c953d95","r":"Threads from one drawn clay flue, no merging cloud; eveningSupper adds hearth glow."},
-{"k":"idea:gediminas-iron-wolf-dream/new-town-hearth-smoke-columns","e":"smoke.rooftop-cooking-smoke","o":{"variant":"eveningSupper","params":{"threadCount":4,"plumeHeight":1.2,"windDrift":0.3,"puffRate":12},"colors":["#8c8c8c"]},"g":"c","j":"text:haiku","h":"e5671c953d95","r":"slender cooking smoke threads rise over roofs and thin; they never merge"}
-]}

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:family-meals/last-candle-flicker","e":"light.flicker-lamp","o":{"variant":"dying","params":{"radius":1.2,"flicker":0.6,"bulbSize":0.5},"colors":["#e8792b"]},"g":"c","j":"audit:strong","h":"7639805d12f1","r":"One failing lamp flickering, no candles shortening or smoke thread; dying adds sparks."},
-{"k":"idea:family-meals/last-candle-flicker","e":"light.flicker-lamp","o":{"variant":"dying","params":{"radius":1.2,"flicker":0.6,"bulbSize":0.5},"colors":["#e8792b"]},"g":"c","j":"text:haiku","h":"7639805d12f1","r":"dying flame that flickers out, but it loops; no candles burn down in turn"}
-]}

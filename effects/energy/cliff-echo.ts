@@ -119,6 +119,7 @@ export default defineEffect({
     canyon: { about: 'A broad, low call rolls slowly across a deep sandstone gorge.', colors: ['#f99c51', '#934147', '#ffe99e'], speed: 0.76, params: { radius: 3.7, height: 1.9, spread: 1.56, decay: 0.55 } },
     whistle: { about: 'Two narrow, closely spaced notes bounce off ice and die away quickly.', colors: ['#77edff', '#5063ba', '#f4fffa'], speed: 1.32, params: { count: 2, thickness: 0.13, spread: 0.8, interval: 0.18, decay: 1.38 } },
     thunder: { about: 'A heavy peal breaks into five wide violet echoes and shakes grit loose.', colors: ['#bb8afc', '#6447bb', '#fb78af'], params: { count: 5, interval: 0.34, thickness: 0.24, spread: 1.46 }, pitch: 0.7 },
+    gridBounce: { about: 'Thin cyan pulses rebound sharply off a tall grid edge and travel back across it.', colors: ['#38f5d0', '#2a63d8', '#d8ff5a'], speed: 1.18, params: { count: 5, radius: 3.35, spread: 1.6, thickness: 0.15, interval: 0.2, decay: 0.92, height: 1.9 }, parts: { grit: { off: true } } },
   },
   build: echo(false),
   reduced: echo(true),

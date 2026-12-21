@@ -13,7 +13,7 @@ export default defineEffect({
   events: ['fire.burn'],
   timing: 'loop', duration: 4, release: 0.6,
   extent: 2.5, extentMax: 3.4,
-  kind: 'glow', objects: ['cloth'], elemental: true,
+  kind: 'lightcast', objects: ['cloth'], elemental: true,
   params: {
     radius: { default: 2.5, min: 1.4, max: 3.4, about: 'Size of the hanging panel and its light pattern.' },
     span: { default: 0.68, min: 0.42, max: 0.76, about: 'Width of the cloth relative to its height.' },
@@ -28,6 +28,8 @@ export default defineEffect({
     tentFlap: { about: 'A broad canvas flap sways in a strong breeze beside a bright bonfire.', colors: ['#ef702f', '#602638', '#ffc65c', '#ffefba'], params: { span: 0.76, folds: 2.6, sway: 0.17, grain: 3, coverage: 0.65 } },
     votive: { about: 'A narrow, nearly still hanging catches small flecks from a low votive flame.', speed: 0.65, params: { span: 0.44, sway: 0.035, grain: 6.3, coverage: 0.36, flutter: 0.5 } },
     spiritVeil: { about: 'Cool ghost fire plays across the deep pleats of a loose ceremonial veil.', colors: ['#4eb8eb', '#342866', '#85ffe1', '#d5fff9'], params: { folds: 6, sag: 0.2, flutter: 1.35, grain: 3.5 } },
+    shoulderRim: { about: 'A slim amber rim of firelight sways slowly along a curved shoulder edge.', colors: ['#ff9a3c', '#3a1710', '#ffd27a', '#fff1c9'], speed: 0.65, stretch: [1.6, 0.5], parts: { cloth: { off: true }, firelight: { rotation: 3.14159 }, flecks: { off: true } }, params: { span: 0.62, folds: 2.2, sway: 0.17, sag: 0.06, grain: 4.2, coverage: 0.34, flutter: 1.2 } },
+    clothRim: { about: 'A dark hanging cloth carries a warm flickering rim of firelight along its top edge.', colors: ['#e3702f', '#2a120c', '#ffd58a', '#fff3d2'], speed: 0.7, parts: { firelight: { offset: [0, 1.79], stretch: [1.02, 0.13], brightness: 1.2 }, flecks: { off: true } }, params: { sag: 0.04, grain: 4.6, coverage: 0.6, flutter: 1.2, folds: 3.2 } },
   },
   build(fx) {
     const { radius, span, folds, sway, sag, grain, coverage, flutter } = fx.p as Record<'radius' | 'span' | 'folds' | 'sway' | 'sag' | 'grain' | 'coverage' | 'flutter', number>;

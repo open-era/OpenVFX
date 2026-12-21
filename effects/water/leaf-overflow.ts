@@ -34,6 +34,10 @@ export default defineEffect({
       params: { span: 1.43, breadth: 0.8, drops: 3, stream: 0.041, beadSize: 0.125, fillTime: 0.84 }, parts: { rain: { off: true } }, speed: 0.8 },
     autumn: { about: 'A long copper leaf catches a late shower before the water runs clear.',
       parts: { leaf: { colors: ['#f8b036', '#a7321c', '#ffe799'] } }, params: { span: 2.3, bend: 0.16, breadth: 0.81, shower: 3 } },
+    snowmelt: { about: 'Cold meltwater creeps off a frost-white leaf in a slow line of fat pale beads.',
+      colors: ['#c9eeff', '#5aa6d4', '#ffffff'],
+      parts: { leaf: { colors: ['#dcefff', '#6fa3c9', '#ffffff'] }, rain: { off: true } },
+      params: { span: 1.68, breadth: 0.88, bend: 0.3, fillTime: 0.72, stream: 0.055, drops: 7, beadSize: 0.17 }, speed: 0.7 },
   },
   build(fx) {
     const { span, breadth, bend, fillTime, stream, drops, beadSize, shower } = fx.p as Record<

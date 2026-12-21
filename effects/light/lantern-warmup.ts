@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import { disc, glow } from '../../shapes/basic.ts';
 import { lanternCase, lanternCast, lanternFire, lanternGlass } from '../../shapes/lantern-warmup.ts';
 
 const smooth = (n: number) => {
@@ -18,8 +19,9 @@ export default defineEffect({
   events: ['ui.confirm'],
   timing: 'once',
   duration: 2.4,
-  extent: 2.05,
-  extentMax: 2.8,
+  extent: 2.34,
+  extentMax: 3.12,
+  center: [0, 0.24],
   kind: 'glow',
   objects: ['frame', 'glass'],
   params: {
@@ -49,38 +51,61 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const p = fx.p;
+    const { warmup, lampSize, radius, flame, rays, rim, flicker } = fx.p as Record<
+      'warmup' | 'lampSize' | 'radius' | 'flame' | 'rays' | 'rim' | 'flicker', number
+    >;
     const dur = 2.4;
     const phase = fx.rand.range(0, Math.PI * 2);
     const k = Math.sqrt(fx.intensity);
-    const heat = (u: number) => smooth((dur*u - 0.12) / p.warmup);
+    const heat = (u: number) => smooth((dur*u - 0.12) / warmup);
     const closing = (u: number) => 1 - smooth((u - 0.79) / 0.185);
-    const lamp = (u: number) => p.lampSize * k * smooth(u / 0.115) * closing(u);
+    const lamp = (u: number) => lampSize * k * smooth(u / 0.115) * closing(u);
+    // The case ends at -0.761 in lamp coordinates. Keep its foot on the cast as it grows.
+    const pos = (u: number): [number, number] => [0, 0.761 * lamp(u)];
     const draft = (u: number) => Math.sin(phase + 28*u) * 0.67 + Math.sin(phase + 46*u) * 0.33;
-    const cast = (u: number) => smooth((u*dur - 0.16) / (p.warmup + 0.18)) * closing(u);
+    const cast = (u: number) => smooth((u*dur - 0.16) / (warmup + 0.18)) * closing(u);
+    const solid = fx.look.solid > 0;
     fx.shape(lanternCast, {
-      name: 'aura', dur, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0.42,
-      size: u => p.radius*k*cast(u)*(1 + p.flicker*0.36*draft(u)),
+      name: 'aura', space: 'ground', dur, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0.24,
+      alpha: solid ? 1 : u => 0.72 + 0.12*heat(u),
+      size: u => radius*k*cast(u)*(1 + flicker*0.36*draft(u)),
       p: {
-        heat, border: p.rim, rays: Math.round(p.rays), turn: u => phase + u*0.23,
+        heat, border: rim, rays: Math.round(rays), turn: u => phase + u*0.23,
         tint: fx.recoloured('aura') ? 1 : 0.13,
       },
     });
+    const brightness = (u: number) => heat(u)*closing(u)*(1 + flicker*draft(u));
+    fx.light({
+      name: 'aura', dur, pos: [0, lampSize*k*0.62], color: 'gold', radius: radius*k,
+      intensity: u => brightness(u)*fx.intensity,
+    });
+    if (solid) {
+      fx.shape(disc, {
+        name: 'aura', dur, pos, color: 'gold', color2: 'core', glow: 0,
+        size: u => lamp(u)*0.85*heat(u), p: { bloom: 0 },
+      });
+    } else {
+      fx.shape(glow, {
+        name: 'aura', dur, pos, color: 'gold', color2: 'core', glow: 0.45,
+        size: u => lamp(u)*(0.54 + 0.46*heat(u)), alpha: brightness, p: { power: 1.45 },
+      });
+    }
     fx.shape(lanternGlass, {
-      name: 'glass', dur, size: lamp, color: 'gold', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'glass', dur, pos, size: lamp, color: 'gold',
+      color2: 'secondary', color3: 'core', glow: 0, alpha: solid ? 1 : u => 1 - 0.27*heat(u),
       p: { heat },
     });
     fx.shape(lanternFire, {
-      name: 'flame', dur, size: lamp, color: 'core', color2: 'gold', color3: 'secondary', glow: 0.16,
+      name: 'flame', dur, pos, size: lamp, color: 'core', color2: 'gold', color3: 'secondary', glow: 0.16,
       p: {
-        height: u => p.flame * (0.17 + heat(u)*0.83) * (1 + p.flicker*draft(u)),
-        bend: u => p.flicker*draft(u),
+        height: u => flame * (0.17 + heat(u)*0.83) * (1 + flicker*draft(u)),
+        bend: u => flicker*draft(u),
       },
     });
     fx.shape(lanternCase, {
-      name: 'frame', dur, size: lamp, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'frame', dur, pos, size: lamp, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0,
       p: { heat },
     });
-    fx.sound('chime' as Parameters<typeof fx.sound>[0], { at: 0.12 + p.warmup*0.73, volume: 0.32 });
+    fx.sound('chime' as Parameters<typeof fx.sound>[0], { at: 0.12 + warmup*0.73, volume: 0.32 });
   },
 });

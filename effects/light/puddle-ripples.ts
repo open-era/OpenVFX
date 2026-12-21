@@ -89,6 +89,11 @@ export default defineEffect({
       colors: ['#bb6829', '#692412', '#e8a449', '#ffda95'], speed: 0.52, glow: 0.06,
       params: { radius: 2.3, count: 3, width: 0.11, spacing: 0.145, depth: 0.4, chop: 0.18, current: 0.045 },
     },
+    condensation: {
+      about: 'Pale icy glints bead and pool slowly around the base of a cold bottle.',
+      colors: ['#e8feff', '#4aa8e8', '#b8f4ff', '#ffffff'], speed: 0.46, scale: 0.75, glow: 0.9,
+      params: { radius: 1.65, count: 3, width: 0.046, spacing: 0.135, depth: 1, chop: 1, current: 0 },
+    },
   },
   build(fx) { ripple(fx, false); },
   reduced(fx) { ripple(fx, true); },

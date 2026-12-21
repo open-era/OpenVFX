@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:steel-scaffold-tube-grid/clamp-fit-check-sweep","e":"light.archaeology","o":{"variant":"quick","params":{"passes":1,"columns":5,"rows":3,"markSize":1,"sweep":0.7},"colors":["#8fd18f","#e8a33a"]},"g":"c","j":"audit:strong","h":"29f229912b9d","r":"Brush sweep reveals tablet marks, not per-joint green/amber state tint."},
-{"k":"idea:steel-scaffold-tube-grid/clamp-fit-check-sweep","e":"light.archaeology","o":{"variant":"quick","params":{"passes":1,"columns":5,"rows":3,"markSize":1,"sweep":0.7},"colors":["#8fd18f","#e8a33a"]},"g":"c","j":"text:haiku","h":"29f229912b9d","r":"sweep passes a grid of items in turn; no green or amber tint"}
-]}

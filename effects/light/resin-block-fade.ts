@@ -42,6 +42,12 @@ export default defineEffect({
       about: 'A small violet cell whose last pinpoint of light quickly dies out.',
       colors: ['#bf73ff', '#45328f', '#ff7bd5'], params: { size: 0.92, radius: 0.35, dimTime: 0.46, spread: 0.3, polish: 0.08 },
     },
+    amberBead: {
+      about: 'A small glossy amber bead with a clear molten core whose bright glow slowly fades.',
+      colors: ['#ffbf00', '#a84800', '#ffd27a'],
+      params: { size: 0.9, height: 0.7, haze: 0.18, grain: 1.8, bubbles: 2, polish: 0.085, radius: 0.68, spread: 0.56, dimTime: 0.94 },
+      speed: 0.8, glow: 1.45,
+    },
   },
   build(fx) {
     const p = fx.p;

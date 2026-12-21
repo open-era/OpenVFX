@@ -33,6 +33,7 @@ export default defineEffect({
     daybed: { about: 'Two especially plump cushions fill slowly for a resting spot.', params: { count: 2, radius: 1.14, loft: 1.04, cadence: 0.66 }, colors: ['#f6b9a5', '#aa587c', '#ffe390'] },
     steppingStones: { about: 'Five slim cushions pop up quickly along a path.', params: { count: 5, loft: 0.58, cadence: 0.43, hover: 0.06 }, speed: 1.25 },
     moonlight: { about: 'Lilac pillows drift high with silver piping and no ground shadows.', colors: ['#ab98ff', '#56479d', '#baf5ff'], params: { hover: 0.26, piping: 0.09, spacing: 2.32 }, parts: { shadows: { off: true } } },
+    airshipPanels: { about: 'Five canvas panels pack into one long airship envelope and swell in order from nose to tail.', colors: ['#e6d9ba', '#7a5a3a', '#a6372c'], params: { count: 5, radius: 1.14, spacing: 1.94, loft: 1.04, hover: 0.04, cadence: 0.67, piping: 0.08, breath: 0.24 }, parts: { shadows: { off: true }, breath: { off: true } } },
   },
   build(fx) {
     const { count, radius, spacing, loft, hover, cadence, piping, breath } = fx.p as Record<

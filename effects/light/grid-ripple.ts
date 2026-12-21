@@ -27,7 +27,7 @@ export default defineEffect({
   },
   events: ['hit.light', 'bullet.impact'],
   timing: 'once', duration: 1.3, extent: 2.6, extentMax: 3.5,
-  elemental: true, kind: 'rings', objects: ['grid'],
+  elemental: true, kind: 'wave', objects: [],
   params: {
     radius: { default: 2.6, min: 1.6, max: 3.5, about: 'Half the width of the grid in world units, including the outer margin.' },
     rows: { default: 6, min: 3, max: 9, about: 'Rows of tiles on either side of the central square, rounded to a whole number.' },
@@ -41,6 +41,8 @@ export default defineEffect({
     danceFloor: { about: 'Large pink and gold floor panels light up in a broad wave.', colors: ['#ff4385', '#743cb4', '#ffc451', '#fff1d5'], params: { rows: 3, pad: 0.92, breadth: 0.31 } },
     scanner: { about: 'A fine mint scan races through a dense field of small contacts.', colors: ['#38ffd1', '#14659e', '#3faca8'], speed: 1.28, params: { rows: 9, pad: 0.55, breadth: 0.16, echo: 0.16 } },
     aftershock: { about: 'A slow second wave follows a strong amber strike on a wide grid.', colors: ['#ffa32f', '#ac4138', '#ffe466'], speed: 0.8, params: { radius: 3.3, echo: 0.84, wire: 0.13, travel: 1.1 } },
+    floodlight: { about: 'Stadium floodlights slowly spread a broad wave of warm white light across a wide field.', colors: ['#fff4d6', '#8fb8dd', '#ffd27a', '#ffffff'], speed: 0.46, glow: 1.45, params: { radius: 3.4, rows: 5, breadth: 0.32, pad: 0.88, wire: 0.11, echo: 0.18, travel: 1.04 } },
+    crystalWater: { about: 'Icy crystal facets pulse twice across a dense grid as if glowing beneath moving water.', colors: ['#63e9ff', '#0f587f', '#b18cff', '#efffff'], speed: 0.58, glow: 1.5, saturation: 1.2, params: { radius: 2.5, rows: 6, breadth: 0.23, pad: 0.7, wire: 0.06, echo: 0.85, travel: 1.22 }, parts: { tiles: { blend: 'screen', brightness: 1.18, saturation: 1.15 }, crest: { blend: 'screen', opacity: 0.78, brightness: 1.12 } } },
   },
   build(fx) {
     const { radius, rows, breadth, pad, wire, echo, travel } = fx.p as Record<'radius' | 'rows' | 'breadth' | 'pad' | 'wire' | 'echo' | 'travel', number>;

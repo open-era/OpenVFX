@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:mirror-shard-scatter/gold-frame-mirror-shimmer","e":"ui.ability-ready-pulse","o":{"variant":"minimal","params":{"frameSize":1,"rimWidth":1.2,"tracers":2,"glintSize":1,"breathCount":2},"colors":["#d4af37","#fff1b8"]},"g":"y","j":"audit:claude-opus-5-5","h":"60f28e134b9c"},
-{"k":"idea:mirror-shard-scatter/gold-frame-mirror-shimmer","e":"ui.ability-ready-pulse","o":{"variant":"minimal","params":{"frameSize":1,"rimWidth":1.2,"tracers":2,"glintSize":1,"breathCount":2},"colors":["#d4af37","#fff1b8"]},"g":"y","j":"text:haiku","h":"60f28e134b9c","r":"gold square rim pulses, tracers run round the frame to its corners"}
-]}

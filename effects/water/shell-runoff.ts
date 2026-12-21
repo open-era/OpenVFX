@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
-import { runoffValve, runoffBead } from '../../shapes/water-shell-runoff.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/types.ts';
+import { runoffValve } from '../../shapes/water-shell-runoff.ts';
 
 type Control = 'count' | 'span' | 'ribs' | 'radius' | 'slide' | 'trail' | 'fall' | 'bend';
 const smooth = (x: number) => ease.smooth(clamp01(x));
@@ -41,31 +41,71 @@ function runoff(calm: boolean) {
       const swell = (t: number) => r * smooth(t / 0.19) * smooth((length - t) / 0.18);
       const stretch = (t: number) => smooth((t / time - 0.70) / 0.30) * smooth((release - delay + 0.19 - t) / 0.19);
       const gravity = 2 * fall * k * (calm ? 0.35 : 1) / (life * life);
-      const center = (t: number): Vec2 => {
-        const dt = Math.max(0, t - time);
-        const [x, y] = path(progress(t));
-        const base = y - r * 0.56 * smooth((t / time - 0.86) / 0.14);
-        if (dt === 0) return [x, base];
-        const travel = dt * dt * 0.5;
-        const dy = (fx.look.lift - gravity * fx.look.gravity) * travel;
-        const floor = fx.look.floor;
-        return [x + fx.look.wind * travel, floor && base >= floor.y ? Math.max(floor.y, base + dy) : base + dy];
-      };
+      const hang = (t: number) => r * 0.56 * smooth((t / time - 0.86) / 0.14);
 
+      // The face bows out between the rim and hinge, less so at the outer flutes.
+      const relief = (s: number) => k * (0.05 + (0.27 - 0.18 * start * start) * Math.sin(s * Math.PI) + 0.09 * s);
+      const origin = path(0);
+      const birth: Vec3 = [origin[0], origin[1], relief(0)];
+      const drag = 9;
+      const launch = {
+        from: { shape: 'point' as const, at: origin },
+        flight: { from3d: { shape: 'sphere' as const, at: birth, r: 0 } },
+        alphaOver: 1, rot: Math.PI / 2, drag,
+      };
       const wetTime = time + 0.19;
-      fx.ribbon({
-        name: 'slick', at: delay, dur: wetTime, segments: 20, glow: 0.06,
-        width: u => trail * r * smooth(u / 0.31) * smooth((1 - u) / 0.29),
-        head: u => progress(u * wetTime), tail: u => progress(u * wetTime - time * 0.42),
-        path: s => path(s), taper: s => 0.28 + 0.72 * s, color: ['primary', 'core', 'primary'],
+      fx.sprites({
+        ...launch, name: 'slick', at: delay, life: wetTime, count: 36, sprite: 'disc',
+        size: trail * r, glow: 0.06, color: ['primary', 'core', 'primary'],
+        each(p) {
+          const t = p.age;
+          const head = progress(t), tail = progress(t - time * 0.42);
+          const f = p.i / Math.max(1, p.n - 1);
+          const s = tail + (head - tail) * f;
+          const [x, y] = path(s);
+          p.x += x - origin[0];
+          p.y += y - origin[1];
+          // A flat host starts at z = 0; keep its entire track in the drawing plane.
+          p.z *= relief(s) / birth[2];
+          p.size = trail * r * (0.22 + 0.54 * f) * smooth(p.u / 0.31) * smooth((1 - p.u) / 0.29);
+        },
       });
-      fx.shape(runoffBead, {
-        name: 'water', at: delay, dur: length, pos: u => center(u * length),
-        size: [u => swell(u * length) * (1.2 - 0.24 * stretch(u * length)),
-          u => swell(u * length) * (1.26 + 0.64 * stretch(u * length))],
-        color: 'primary', color2: 'secondary', color3: 'core', glow: 0.04,
-        p: { pinch: u => 0.12 + 0.78 * stretch(u * length), glint: u => 0.13 * Math.sin(6 * u) },
-      });
+      // Surface drag ends at release. Carry its accumulated drift into the free fall.
+      const drift = (time - (1 - Math.exp(-drag * time)) / drag) / drag;
+      const hinge: Vec2 = [endX + fx.look.wind * drift, lip - hang(time) + fx.look.lift * drift];
+      const loose = {
+        from: { shape: 'point' as const, at: hinge },
+        flight: { from3d: { shape: 'sphere' as const, at: [hinge[0], hinge[1], relief(1)] as Vec3, r: 0 } },
+        alphaOver: 1, rot: Math.PI / 2, gravity,
+      };
+      // Keep the lens, lower caustic and reflections locked to the same rolling centre.
+      for (const [sprite, color, dx, dy, width, aspect, shade] of [
+        ['disc', 'secondary', 0, 0, 1.08, 1.04, 0.24], ['disc', 'core', 0, -0.07, 0.86, 1.02, 0.93],
+        ['disc', 'secondary', 0, 0.07, 0.9, 1, 0.94], ['disc', 'primary', 0, 0.27, 0.79, 0.85, 1],
+        ['ring', 'secondary', 0, 0, 0.83, 1.04, 0.32], ['ring', 'core', 0, -0.12, 0.68, 0.91, 0.87],
+        ['disc', 'primary', 0, 0.22, 0.71, 0.84, 1],
+        ['disc', 'core', -0.33, 0.39, 0.23, 1.18, 1], ['disc', 'core', 0.1, 0.5, 0.11, 1, 1],
+      ] as const) {
+        for (const falling of [false, true]) fx.sprites({
+          ...(falling ? loose : launch), name: 'water', at: falling ? release : delay,
+          life: falling ? life : time, count: 1, sprite, size: r, color, glow: 0.04,
+          each(p) {
+            const t = falling ? time + p.age : p.age, a = stretch(t), radiusNow = swell(t);
+            const w = radiusNow * (1 - 0.22 * a), h = radiusNow * (1 + 0.5 * a);
+            if (!falling) {
+              const [x, y] = path(progress(t));
+              p.x += x - origin[0];
+              p.y += y - origin[1] - hang(t);
+            }
+            p.x += w * (dx + (dy > 0.3 ? 0.14 * Math.sin(6 * t / length) : 0));
+            p.y += h * dy;
+            p.z *= (relief(progress(t)) + 0.65 * radiusNow + k * 0.19 * Math.max(0, t - time)) / (falling ? relief(1) : birth[2]);
+            p.size = 1.42 * width * w;
+            p.rgb[0] *= shade; p.rgb[1] *= shade; p.rgb[2] *= shade;
+            p.aspect = aspect * (1 + 0.5 * a) / (1 - 0.22 * a);
+          },
+        });
+      }
       fx.sound('pop', { at: release, pitch: 1.48 - 1.8 * radius + 0.05 * i, volume: 0.19 / Math.sqrt(n) });
     }
   };

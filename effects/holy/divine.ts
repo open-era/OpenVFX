@@ -212,6 +212,18 @@ export default defineEffect({
       colors: ['#71dcff', '#348cff', '#c6f5ff'], speed: 0.8, intensity: 1.6, volume: 0,
       params: { radius: 2, crownHeight: 0.4, tilt: 0.6, tighten: 0.45, thickness: 0.55, softness: 1.6, glow: 0.4, motes: 0, sparkles: 6 },
     },
+    silverBeat: {
+      about: 'A silver ring snaps tight on every beat, three quick pulses a loop with a bright edge and hardly any dust.',
+      colors: ['#6f7b8a', '#434d5b', '#596573'], intensity: 1.2, volume: 0,
+      params: { radius: 1.35, crownHeight: 0.75, breaths: 3, tighten: 0.28, tilt: 0.22, thickness: 1.25, softness: 1.1, glow: 1, motes: 4, sparkles: 3 },
+      parts: { glow: { opacity: 0.9 }, halo: { opacity: 1.7 }, line: { opacity: 1.5, brightness: 1.4 } },
+    },
+    flashHalo: {
+      about: 'A brief white-gold flash that swells a wide, soft round halo of light around a bright spot.',
+      colors: ['#ffd75e', '#ffac2e', '#fffdf2'], speed: 1.5, intensity: 1.8, volume: 0,
+      params: { radius: 1.9, crownHeight: 0.4, breaths: 2, tighten: 0.3, tilt: 0.6, thickness: 2, softness: 2, glow: 2, motes: 0, sparkles: 0 },
+      parts: { line: { off: true }, halo: { opacity: 0.5, brightness: 1.1 }, glow: { size: 2.2, opacity: 1.7, brightness: 1.35 } },
+    },
   },
   build(fx) {
     make(fx, false);

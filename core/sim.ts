@@ -70,7 +70,8 @@ function release(env: number, solid: number): void {
   REL.s = flat ? env ** (solid * 0.5) : 1;
 }
 
-export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density: number, mods: Mods, duration = 1): Layer {
+export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density: number, mods: Mods,
+  duration = 1, partOff: SimIo['partOff'] = () => false): Layer {
   const start = spec.at ?? 0;
   const ground = spec.space === 'ground';
   const mem: SimMem = { state: null, steps: 0, seed: -1, stopSeen: Infinity, rng: new Rng(1) };
@@ -78,6 +79,7 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
   let replay: Controls | null = null;
   let place: Place | null = null;
   const io: SimIo = {
+    partOff,
     input: (name, fallback) => (replay ?? current)?.inputs.get(name) ?? fallback,
     get target(): Vec2 { return (replay ?? current)?.target ?? [0, 0]; },
     get intensity(): number { return current?.intensity ?? 1; },
@@ -143,6 +145,8 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
       const lt = (run.age - start - mods.delay) * mods.rate;
       if (lt < 0) return;
       const want = Math.floor(lt / SIM_STEP + 1e-6);
+      // A huge absolute seek can exceed even the integer precision of the fixed-step counter.
+      if (!Number.isSafeInteger(want)) return;
       const rng = mem.rng;
       current = run;
       // A step at sim time t is told the effect has stopped when t is at or after the stop. Steps already run before

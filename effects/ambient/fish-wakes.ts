@@ -92,6 +92,10 @@ export default defineEffect({
       colors: ['#ffb636', '#ce3927', '#fff3ac'], params: { count: 2, tilt: 1, fan: 1.38, linger: 2.3, sway: 0.07 } },
     dartingShoal: { about: 'A quick school of little fish leaves short narrow streaks in the shallows.',
       speed: 1.4, params: { count: 5, length: 0.56, width: 0.14, tilt: 0.62, linger: 0.93, sway: 0.25 } },
+    paperLantern: { about: 'A single glowing folded-paper fish drifts in a small slow circle, wagging its wide forked tail.',
+      colors: ['#ffeec6', '#f0b366', '#c43c28'], speed: 0.3, glow: 1.4,
+      params: { count: 1, radius: 1.8, tilt: 1, length: 1.04, linger: 0.85, width: 0.13, fan: 1.42, sway: 0.32 },
+      parts: { fish: { size: 1.25 }, radiance: { off: true }, wake: { off: true }, glints: { off: true } } },
   },
   build, reduced: build,
 });

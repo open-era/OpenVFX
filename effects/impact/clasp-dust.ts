@@ -43,6 +43,13 @@ export default defineEffect({
       colors: ['#83908f', '#41494d', '#d6cec2', '#fff5e7'],
       params: { radius: 0.35, speed: 8.5, count: 15, grit: 16, spread: 0.93, snap: 0.3 }, speed: 0.85,
     },
+    gearDust: {
+      about: 'A heavy oiled iron housing clunks shut and blows a thick, slow cloud of warm rust dust and grit with no sparks.',
+      colors: ['#9aa7b2', '#262c31', '#c99b63', '#f7ebd2'],
+      params: { depth: 0.82, count: 17, radius: 0.36, speed: 8.8, spread: 0.9, grit: 18, snap: 0.28, gap: 0.38 },
+      parts: { click: { off: true }, dust: { size: 1.22 } },
+      speed: 0.92, pitch: 0.82, shake: 1.3, volume: 1.05,
+    },
   },
   build(fx) {
     const { gap, depth, snap, count, radius, speed, spread, grit } = fx.p;

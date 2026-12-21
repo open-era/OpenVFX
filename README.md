@@ -13,7 +13,7 @@ back one line of code to call. A whole working page is 10 lines.
 
 Gallery, playground and search: **https://openvfx.ai/**
 
-| 2,128 effects | 2.1M keyword links | 10 languages | 6 game engines |
+| Thousands of 2D and 3D effects | 2.1M keyword links | 10 languages | 6 game engines |
 | --- | --- | --- | --- |
 
 ## How it works
@@ -144,8 +144,8 @@ host.start();
 host.vfx.play('explosion.blast', { x: 320, y: 180, colors: ['#ff2d95', '#7a00ff'], variant: 'huge' });
 ```
 
-**Engines:** a plain canvas, Canvas 2D, three.js, Phaser 3 and 4, PixiJS 8, and OpenGames. Other engines can use
-the effects as baked sprite sheets. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+**Engines:** a plain canvas, Canvas 2D, [three.js (quick start and action pack)](docs/THREE-QUICK.md), Phaser 3 and 4,
+PixiJS 8, and OpenGames. Other engines can use the effects as baked sprite sheets. See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 **Every effect can be customised:** colours, size, strength, speed, gravity and wind, art style, its named parts,
 ready-made variants and your own images. Effects can also be combined into combos. The full option list is in
@@ -154,29 +154,55 @@ ready-made variants and your own images. Effects can also be combined into combo
 **Every effect also includes** timed sound cues, camera shake, hit-stop and zoom, a reduced-motion mode, and a
 limit on full-screen flashes.
 
-## Built for agents, by agents
+## Install in your coding agent
 
-AI agents wrote, tested and tagged every effect. Each one passes an automatic gate (`node tools/check.mjs <id>`) and
-is judged by a separate reviewer. The keyword index is measured against an open-query benchmark, so any words find the
-closest effect. Nobody has to maintain a fixed keyword list.
+See the [installation guide](plugins/README.md) for Claude Code, Codex, Gemini CLI and other MCP clients.
+Agents can also follow the [OpenVFX game integration skill](.agents/skills/openvfx-use/SKILL.md).
 
-The repository is also a Claude Code plugin. It brings the skills and connects the MCP server:
+## Repository structure
 
+```text
+OpenVFX/
+├── effects/          every effect, one TypeScript file each: effects/<category>/<name>.ts, in 51 categories
+├── shapes/           the shaders and drawn shapes the effects use: shapes/<name>.ts
+├── blocks/           reusable effect building blocks: fire, smoke, impact, energy and common parts
+├── kinds/            the 42 kinds of look (glow, rings, spray, fog...) and how each is drawn in 2D and 3D
+├── core/             the runtime: the player (createVfx), layers, particles, styling, timing and search (find.ts)
+├── render/           renderers: canvas2d/, gl2/ (WebGL2) and three/ (three.js meshes, volumes and ground contact)
+├── hosts/            mount the player in an engine: canvas, canvas2d, three, phaser, pixi, overlay, OpenGames,
+│                     probe (plays effects in a game's own Node tests), sound (synth) and feel (camera shake, hit-stop)
+├── themes/           art styles: neon, toon, pixel and cinematic
+├── elements/         element palettes: fire, ice, lightning, water, earth, wind, poison, holy, shadow...
+├── events/           game events, their default effects, and an action pack for 3D games
+├── sheets/           baked sprite sheets (PNG + JSON) for particles and volumes
+├── paths/            baked 3D flight paths for sparks, debris, fountains and vortices
+├── schema/           JSON schemas for portable effect data and sprite sheets
+├── examples/         runnable examples: a no-build page, a three.js app, portable data, sprite sheets for Godot and Unity
+├── docs/             user guides; start with docs/INTEGRATIONS.md
+├── plugins/          plugins for Claude Code, Codex, Gemini CLI and npm
+├── .agents/skills/   the game integration skill for coding agents
+├── tools/vfx.mjs     the fetch tool: find, search, info, add and verify (one file, Node built-ins only)
+├── .mcp.json, server.json, gemini-extension.json, .claude-plugin/   MCP server and plugin manifests
+└── package.json, tsconfig.json, LICENSE
 ```
-/plugin install openvfx --marketplace open-era/OpenVFX
-```
 
-Other agents can read the same skills in [.agents/skills/](.agents/skills/).
+How the pieces fit: an effect file declares its layers with `core/` and draws them with `shapes/`, `blocks/` and
+the look of its kind (`kinds/`). A host from `hosts/` runs the player in your engine and draws through a renderer in
+`render/`. Themes and elements restyle any effect when it plays. `node vfx.mjs add` copies only the effects you pick,
+with the runtime files they need, into your project's `vfx/` folder.
 
 ## Docs
 
 - [Integrations](docs/INTEGRATIONS.md): each engine, every option, sound and camera feel
 - [Plain JavaScript](docs/PLAIN-JS.md) and [offline games](docs/OFFLINE.md): no build step
-- [Build an effect](docs/BUILD-AN-EFFECT.md) and [Authoring](docs/AUTHORING.md): when nothing fits yet
+- [Canvas 2D quick start](docs/QUICK.md), [host choices](docs/HOSTS.md) and [shader warm-up](docs/WARM-UP.md)
 - [Testing](docs/TESTING.md): check your project's effects in its own tests
-- [Sprite sheets](docs/SPRITE-SHEETS.md), [video](docs/VIDEO.md), [portable data](docs/PORTABLE.md)
-- [Architecture](docs/ARCHITECTURE.md), [registry](docs/REGISTRY.md), [keywords](docs/KEYWORDS.md)
-- [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/open-era/OpenVFX/issues)
+- [Rendering quality](docs/INTEGRATIONS.md#rendering-quality), [animated particles](docs/FLIPBOOKS.md) and [volumes](docs/VOLUMES.md)
+- [Sprite-sheet playback](docs/SPRITE-SHEETS.md) and [portable data](docs/PORTABLE.md)
+- [Registry and fetch tool](docs/REGISTRY.md)
+
+Missing an effect or found a bug? [Open an issue](https://github.com/open-era/OpenVFX/issues) with the trigger,
+what you expected to see and the engine you use.
 
 ## Licence
 

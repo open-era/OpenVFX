@@ -21,6 +21,8 @@ export default defineEffect({
   id: 'ice.ice-kingdoms',
   title: 'Stair of light',
   category: 'ice',
+  kind: 'growth',
+  objects: [],
   use: 'A frozen palace opens a way up: a spiral stair grows out of pale light in a courtyard and each tread rings as it locks. Place it at the foot of the stair, on the ground, when a route opens.',
   find: {
     en: ['ice stair', 'spiral staircase', 'stairs of light', 'frozen palace', 'ice castle', 'winter stairs', 'crystal staircase', 'build stairs', 'light bridge', 'ice tower'],
@@ -67,6 +69,11 @@ export default defineEffect({
     quiet: {
       about: 'A hushed stair: slow to grow, with no rings and no frost, only the treads and the light.',
       params: { rise: 2, chime: 0, frost: 0, shafts: 10 },
+    },
+    puddle: {
+      about: 'A flooded causeway: a low, broad stair of shallow watery treads that spreads in wide ripples as each step locks.',
+      colors: ['#3ec8e8', '#0d5f86', '#f4ffff'],
+      params: { steps: 9, height: 2.4, radius: 1.8, turns: 0.5, rise: 1.4, thick: 0.42, shafts: 0, chime: 1.6, frost: 0 },
     },
   },
   build(fx) {

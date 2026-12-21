@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:astrolabe-making-workshop/astrolabe-plumb-line-swing","e":"ambient.plumb-bob-alignment","o":{"variant":"heavyBrass","params":{"swingArc":0.6,"swingDamping":1.5,"cordLength":1.3,"glintWidth":1,"bobWeight":1},"colors":["#c9a227","#f1d77a"]},"g":"y","j":"audit:strong","h":"93839cfcdeaa","r":"Damped plumb-bob swing with sliding glint matches; gentle swingArc suits."},
-{"k":"idea:astrolabe-making-workshop/astrolabe-plumb-line-swing","e":"ambient.plumb-bob-alignment","o":{"variant":"heavyBrass","params":{"swingArc":0.6,"swingDamping":1.5,"cordLength":1.3,"glintWidth":1,"bobWeight":1},"colors":["#c9a227","#f1d77a"]},"g":"y","j":"text:haiku","h":"93839cfcdeaa","r":"brass bob swings in shrinking arcs, glinting on each pass until it hangs still"}
-]}

@@ -76,7 +76,7 @@ export default defineEffect({
   extent: 2.65,
   extentMax: 4.1,
   elemental: true,
-  kind: 'glow',
+  kind: 'wave',
   objects: ['stems', 'petals'],
   params: {
     count: { default: 4, min: 1, max: 4, about: 'Number of flowers across the patch, rounded to whole stems.' },
@@ -105,6 +105,12 @@ export default defineEffect({
       about: 'Three large violet daisies open slowly in the moonlight.',
       colors: ['#b1aaff', '#396a9b', '#ff9cdb'],
       params: { count: 3, petals: 9, radius: 0.72, beats: 1, spread: 1.32 },
+    },
+    waveBloom: {
+      about: 'Glowing blossoms open in travelling waves of cool luminous light.',
+      colors: ['#8dffdc', '#38b6ff', '#f4fff2'],
+      glow: 1.6,
+      params: { count: 4, spread: 1.85, height: 1.7, radius: 0.64, petals: 6, beats: 3, halo: 1.95, heart: 0.6, leaves: 1.05 },
     },
   },
   build(fx) { meadow(fx, false); },

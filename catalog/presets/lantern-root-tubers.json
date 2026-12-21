@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:lantern-root-tubers/tuber-dust-motes","e":"light.softbox-window-glow","o":{"variant":"goldenHour","params":{"moteRate":18,"driftAmount":0.6,"lightWarmth":0.6,"barCount":1},"colors":["#f4e3b5","#c8a96a"]},"g":"c","j":"audit:strong","h":"687033b0e116","r":"Motes fit, but a window-pane light patch dominates; goldenHour adds glass glints and shafts."},
-{"k":"idea:lantern-root-tubers/tuber-dust-motes","e":"light.softbox-window-glow","o":{"variant":"goldenHour","params":{"moteRate":18,"driftAmount":0.6,"lightWarmth":0.6,"barCount":1},"colors":["#f4e3b5","#c8a96a"]},"g":"c","j":"text:haiku","h":"687033b0e116","r":"Drifting sunlit motes match, but a window grid and beams come with them."}
-]}

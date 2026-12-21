@@ -108,7 +108,7 @@ function shed(fx: Fx<Params>, calm: boolean) {
 export default defineEffect({
   id: 'ambient.dog-hair',
   title: 'Drifting cloud of dog hair',
-  category: 'ambient', kind: 'spray', objects: [],
+  category: 'ambient', kind: 'motes', objects: [],
   use: 'Play at a dog’s coat or a grooming brush to send loose tufts of fur tumbling away in a breeze.',
   find: {
     en: ['drifting cloud of dog hair', 'shedding pet fur', 'floating tufts of undercoat', 'loose hairs in the air', 'dog grooming fluff'],
@@ -141,6 +141,11 @@ export default defineEffect({
       colors: ['#454961', '#28293e', '#676879'], speed: 0.58,
       parts: { locks: { off: true }, flyaways: { off: true } },
       params: { sleek: 0.97, spread: 1.14, settle: 0.08, drift: 0.82, amount: 1.4, fluff: 1.22 },
+    },
+    clippings: {
+      about: 'Short cut clippings swirl in a tight floating cloud instead of trailing away.',
+      colors: ['#a9784d', '#6b4a34', '#d9b48d', '#f2e3c8'],
+      params: { length: 0.72, curl: 1.2, spread: 0.34, drift: 0.12, settle: 0.06, tumble: 1.45, amount: 1.42, fluff: 0.68, sleek: 0 },
     },
   },
   build(fx) { shed(fx, false); },

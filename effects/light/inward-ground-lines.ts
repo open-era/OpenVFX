@@ -37,6 +37,7 @@ export default defineEffect({
     tripwire: { about: 'Three long, thin red tripwires snap shut for a narrow trap.', colors: ['#ff384b', '#b21b53', '#ffbf64'], speed: 1.4, params: { rows: 1, radius: 3.25, depth: 0.8, width: 0.09 } },
     cascade: { about: 'A deep bank of blue tracks closes in a slow wave from the outer rows.', colors: ['#3796ff', '#6543ee', '#6bffdd'], speed: 0.76, params: { rows: 4, depth: 1.6, stagger: 0.28, bend: 0.62 } },
     clamp: { about: 'Short broad gold jaws close together around a large socket for a heavy strike.', colors: ['#ffb033', '#ed572c', '#fff790'], params: { rows: 2, width: 0.14, radius: 1.86, tip: 0.26, stagger: 0.05, hub: 0.38 } },
+    startLights: { about: 'White start lamps chase along straight lanes into the middle like a launch signal.', colors: ['#ffffff', '#dbe9ff', '#ffffff'], speed: 1.08, glow: 1.6, params: { rows: 2, radius: 2.6, depth: 1.25, width: 0.16, bend: 0.3, stagger: 0.28, tip: 0.28, hub: 0.17 } },
   },
   build(fx) {
     const { rows, radius, depth, width, bend, stagger, tip, hub } = fx.p as Record<'rows' | 'radius' | 'depth' | 'width' | 'bend' | 'stagger' | 'tip' | 'hub', number>;

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:lap-steel-slide-glow/cone-hum-halo-pulse","e":"ambient.audio-reactive","o":{"variant":"sonar","params":{"ringCount":3,"reach":3,"snap":2,"width":0.15,"coreSize":0.6,"fade":0.6},"colors":["#bfe3ff","#7fb8e6"]},"g":"y","j":"text:haiku","h":"e589da82ee4a","r":"pale rings pulse outward and widen on each beat, like the cone halo"},
-{"k":"idea:lap-steel-slide-glow/cone-hum-halo-pulse","e":"ambient.smart-home","o":{"variant":"cold","params":{"radius":1.2,"glow":1,"pulse":0.8},"colors":["#cfe8ff"]},"g":"c","j":"text:haiku","h":"04c0284f56ee","r":"ring of light that fills once, where the cue pulses in a loop"}
-]}

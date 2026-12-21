@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:cricket/first-drop-on-sightscreen","e":"liquid.ink","o":{"variant":"slowBloom","params":{"dropSize":0.8,"spread":2,"bloomSpeed":1,"halo":0.5},"colors":["#7d7d7d"]},"g":"y","j":"look:claude-sonnet-5-5","h":"d362ec200cf3"},
-{"k":"idea:cricket/first-drop-on-sightscreen","e":"liquid.ink","o":{"variant":"slowBloom","params":{"dropSize":0.8,"spread":2,"bloomSpeed":1,"halo":0.5},"colors":["#7d7d7d"]},"g":"y","j":"text:haiku","h":"d362ec200cf3","r":"Single drop spreads into a faint ring that thins to a pale halo"},
-{"k":"idea:cricket/night-stump-light-flicker","e":"light.sustain-pedal-glow-hold","o":{"variant":"amberLyre","params":{"lampWarmth":1,"poolRadius":1.1,"motes":6}},"g":"c","j":"text:haiku","h":"f87997a6fa69","r":"Lamp swells and holds a steady glow; no flicker as the bowler approaches"}
-]}

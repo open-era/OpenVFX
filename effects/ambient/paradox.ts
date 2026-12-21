@@ -132,6 +132,22 @@ export default defineEffect({
       glow: 1.5,
       speed: 0.9,
     },
+    slippingKnot: {
+      about: 'A glowing knot loosening apart: a small bright knot whose long, swaying ends slip wide and flare with big warm tips.',
+      colors: ['#ffe066', '#ff8a3d', '#fffbe0', '#ffe58a'],
+      params: { fiber: 0.14, knot: 0.4, reach: 2.5, spread: 1, wave: 1, pulseSpeed: 1.3, pulseLength: 0.5, fibres: 20, tipSize: 1.9 },
+      parts: {
+        lens: { off: true },
+        needle: { off: true },
+        knot: { glow: 1.5, size: 1.1 },
+        threads: { glow: 1.35 },
+        pulse: { colors: ['#fff2b0', '#ffcf4a'], glow: 1.6 },
+        tips: { colors: ['#fff6c9', '#ffb347'], glow: 1.5 },
+        fibres: { size: 1.15, glow: 1.4 },
+      },
+      intensity: 1.3,
+      glow: 1.6,
+    },
   },
   source: 'paradox/third-end-of-the-thread',
   build(fx) {

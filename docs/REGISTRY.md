@@ -1,64 +1,46 @@
 # Registry and fetch tool
 
-The registry tells an agent, or the fetch tool `tools/vfx.mjs`, what effects exist and which files each one needs. `node tools/registry.mjs` derives all of it from the code. The same source tree always gives byte-identical files, with `\n` line ends and no timestamps.
+The registry tells an agent or the [fetch tool](../tools/vfx.mjs) what effects exist and which files each needs.
+The paths below are relative to https://openvfx.ai/ with the registry served at [registry/](https://openvfx.ai/registry/).
+Use `vfx.mjs` to install a subset; you do not need a copy of the whole registry.
 
-## Generate, check and publish
-
-```sh
-node tools/registry.mjs               # write the generated files listed below
-node tools/registry.mjs --verify      # write nothing; exit 1 and list stale files (for CI)
-node tools/registry.mjs --out <dir>   # write a complete static registry for the site
-```
-
-`--verify` compares every generated file with the copy on disk. It also reports effect records in `registry/effects/` that are no longer produced. It does not check `registry/gate/` or `registry/signatures.json`, because `tools/check.mjs` writes those as measurements.
-
-`--out` writes the folder that the site serves at `https://openvfx.ai/registry/`. It contains the files below without the `registry/` prefix, plus three extras: `vfx.mjs`, a copy of the gate results in `gate/`, and `files/<path>` with a copy of every source file the registry names. `--out` refuses a non-empty folder that is not an earlier OpenVFX registry. The in-repository `registry/` holds no copies of source.
-
-## Generated files
+## Registry files
 
 | File | Contents |
 | --- | --- |
-| `effects/index.ts` | The `EFFECTS` list, written through `writeEffectIndex` in `tools/lib/effects.mjs`. |
 | `registry/index.json` | `format`, `name`, `version` from `package.json` and `revision`, the first 16 hex digits of a hash over every named source file. Also `counts`, default `host` and `theme`, `hosts`, `themes`, `runtime` (path and sha256 of `runtime.json`), `tool` (sha256 of `vfx.mjs`), `customise` and one compact entry per effect. |
-| `registry/effects/<id>.json` | The full record for one effect. |
+| `registry/effects/<id>.json` | The full record for one effect, including parameter descriptions and all available translations. |
+| `registry/phrases/<lang>.json` | Search phrases by effect id. The JavaScript mirror shares these files with its parent registry. |
 | `registry/runtime.json` | The shared runtime as named sets. |
 | `registry/coverage.json` | The six numbers the site shows: `effects`, `categories {covered, of}`, `events {bound, of}`, `themes`, `elements` and `hosts`. |
 | `registry/llms.txt` | The short page an agent reads first: get an effect by keywords (script tag, command line, plain Node, a bundler, each run by a test), what `p` and `q` mean, pinning, then the options, kinds, categories and hosts one line each. Under 250 lines. |
-| `registry/llms-full.txt` | The full reference an agent reads to use the library with no other help. Host set-up comes from each host file's own header example. The player, option and handle lists come from the doc comments in `core/types.ts` and `core/player.ts`. "Customise any effect" lists every `Styling` member in the groups of the owner's rule, with the range `core/style.ts` holds it to, then every `PartStyle` member and the richer values of `core/options.ts` from their doc comments, and examples built from real effects, parts, parameters, sounds and variants: one or more per group, a stack of variants, a take by number (`vary`), a restyle while it plays, the game's own pictures, `follow`, a sequence and a group, and two combos (`combos` in the player's options), one nested in the other, played, styled by name and cued from a game event bound to one. "Endless styles and elements" lists what `core/mix.ts` makes, with the setting names read from its `ThemeChanges` and `ElementSpec`, and an example of each maker: a style between two, a brand colour, an element from a colour, a style and an element by number, and look number N. `tools/vfx.test.mjs` runs every example. |
-
+| `registry/llms-full.txt` | Full reference, with host examples, player options, styling, parts and variants. |
 | `registry/k/v1/` | The split keyword index: see [The keyword index](#the-keyword-index). |
 
 Start with `registry/llms.txt` for a runnable chain and the category list. Do not load `registry/llms-full.txt` whole: fetch `registry/effects/<id>.json` for one effect or `registry/llms/<category>.txt` for a category (for example, `registry/llms/projectile.txt`). Estimate the cost from the category count and the guide's average tokens per entry. Each file starts with its size in bytes and approximate tokens, then a key and the same entries in the same order as the full reference. `--verify` also reports category files that are no longer generated.
 
-Each compact effect entry contains `id`, `title`, `category`, `use`, `find {en, zh}`, `events`, `timing`, `duration`, `release`, `extent`, `center`, `elemental`, `needs` and `params`, with `default`, `min`, `max` and `about` for each parameter. It also has `layers` (kinds), `parts` (the names of its parts), `variants` (`name` and `about` of each), `sounds` (names), `feel`, `flash`, `warp`, `verified`, `files` (the paths it needs beyond the shared runtime) and `hash`.
+Each compact effect entry contains `id`, `title`, `category`, `use`, `find {en, zh}`, `events`, `timing`, `duration`, `release`, `extent`, `center`, `elemental`, `needs` and `params`, with `default`, `min` and `max` for each parameter. Read `params.<name>.about` from the full effect record. It also has `layers` (kinds), `parts` (the names of its parts), `variants` (`name` and `about` of each), `sounds` (names), `feel`, `flash`, `warp`, `verified`, `files` (the paths it needs beyond the shared runtime) and `hash`.
+
+The optional `phrases` directory in `index.json` lists `files.<lang>.{bytes,sha256}` and `routes.{words,literals,overlap}`.
+The fetch tool checks each language file against that directory; it never takes a download path from it.
+Older indexes with inline translations are also supported.
 
 An optional `roles` map in both the compact and full records gives each part's purpose: `physical`, `light`,
 `cue` or `ornament`. The generated `EFFECTS` list, installed TypeScript and JavaScript, and prebuilt scripts
 carry the same map on each definition. For example, `parts: { '@cue': { off: true } }` hides its gameplay
 signals. Effect checksums and hashes cover the original files, not the maps. The installer writes the selected
 maps to `core/role-data.ts` (or `.js`) and checksums that module in the lock. Direct imports and the index
-share one frozen definition. In a source checkout, import the generated index to attach the records; prebuilt
-modules and classic scripts carry their own data.
+share one frozen definition. Use `add` for the generated index or use the prebuilt scripts.
 
-`node tools/roles.mjs seed [id ...] --write` builds `registry/roles/<id>.json` from draw calls and object tags.
-`by` records the rule for each name. The optional `undecided` list in source, compact and full records
-names provisional `physical` parts. Consumers can keep them visible or omit them from role-based edits.
+The optional `undecided` list names provisional `physical` parts. Consumers can keep them visible or omit them from role-based edits.
 These are inferences, not measured labels. A warning or progress display can consist entirely of cues,
-so switching off `@cue` can hide the entire display. `node tools/roles.mjs check --json` lists these parts and checks each record against live
-builds and the source hash. `node tools/tags.mjs check` checks roles too. Effects without records still work;
-stale records are left out of the build.
+so switching off `@cue` can hide the entire display. Effects without records still work.
 
 `customise` in the index names what a game can change on any effect: `options` (the members of `Styling` in `core/types.ts`), `partOptions` (the members of `PartStyle`) and `groups` (the options in the groups of the owner's rule, plus the play options `follow`, `onEnd` and `shared`). `vfx.mjs info` prints them; `node vfx.mjs info <id> --brief` keeps the effect facts, parameter defaults and ranges, variants, parts and snippet without the extra examples. `info --json` adds its `example`, `variantExample`, `stackedExample`, `restyleExample` and `takeExample` lines (a take is null for an effect with no parameters) and a `comboExample`: two takes of the effect a moment apart under the name `<id>.twice`, as the `options` entry for `createVfx` and the `play` line. `endlessExamples` holds `mix` (in a style between the first two themes), `element` (in an element made from one colour; null unless the effect is elemental) and `generated` (in generated style number 7, and element 7 for an elemental effect).
 
 `hash` is the sha256 of the lines `<path> <sha256> <bytes>\n` for the effect's files, sorted by path. The fetch tool recomputes it from the full record, so a record cannot drift from the index.
 
-`verified` is true only when all of these hold:
-
-- `registry/gate/<id>.json` exists.
-- Its `pass` and `looked` fields are both `true`.
-- Every file listed in its `source` still has the recorded sha256.
-
-So an effect edited after it passed is no longer verified. Until the gate writes these files, the generator falls back to the key list in `registry/signatures.json`. That fallback is the function `legacyVerified` in `tools/lib/registry.mjs`.
+`verified` indicates that the effect passed visual and source checks for this version of its files.
 
 The full record adds the following fields:
 
@@ -77,17 +59,13 @@ The full record adds the following fields:
 
 `registry/k/v1/` lets a page or a tool find effects, judged links and compiled candidates by words while fetching
 only a few small files, from any static host, however large the library grows. `core/find.ts` is the one resolver: it
-builds the index (`buildIndex`, `splitIndex`), reads it (`findIndexed`) and ranks in memory (`rank`). It is its own
-build step, so an effect author's `node tools/registry.mjs` stays fast: `node tools/keywords.mjs` (or
-`node tools/registry.mjs --keywords`) builds it from the inputs listed in `tools/lib/keywords.mjs`. With no input
-changed it stops after hashing them; otherwise it writes only files not already there and removes files no kept
-revision names (`--keep <n>` keeps the newest n revisions; by default all stay).
+reads the index (`findIndexed`) and ranks in memory (`rank`).
 
 | File | Contents |
 | --- | --- |
 | `manifest.json` | `format`, `revision` (of this index), `registry` (the registry revision it was built from), the number of `effects` and `links`, `buckets`, rows per `page`, theme and element ids, the link `cap`, `priors` (`own`, `kind`, `none`), `kinds` as `[id, lead effect number, word stems]`, `aliases` (`{ earlier id: live id }`), and every file's content hash: in `files` by group, or for a group of more than 512 files in `tables`. |
 | `m/<revision>.json` | A copy of each manifest built: what a game pinned to a revision reads. |
-| `fit/<revision>.json` | Optional [game context grades](KEYWORDS.md#search-for-a-game) by effect id, for example `{"glow.ring":{"view":{"top":"n"},"themes":{"pixel":"c"}}}`. The revision includes these grades, so a pinned search keeps them without changing the v1 manifest or page formats. Only searches with a profile request this file. |
+| `fit/<revision>.json` | Optional game context grades by effect id for the requested view, theme and backdrop. |
 | `t/<n>.<hash>.json` | Bucket `n`: `{ key: [number, value, ...] }` for every key whose FNV-1a hash modulo `buckets` is `n`. A key is a word stem, `=` and a whole phrase, or `z:`/`Z:` and Chinese text. `value` is the key's weight times 1000 plus the candidate's prior (q, or p * q of a link, in thousandths); a link's weight also carries its title's word count. |
 | `e/<n>.<hash>.json` | Effects `n * page` onwards as `[id, title, timing, duration, needs, elemental, variants, target, q]`. |
 | `l/<n>.<hash>.json` | Links `n * page` onwards as `[keyword ref, effect numbers (one, or a pair), options per effect, title, p, 'j' judged or 'c' compiled]`. |
@@ -97,19 +75,6 @@ Every name but the manifest's carries a hash of its content, so a file never cha
 for good. A search reads the manifest, one bucket per distinct key of the query and the page of each match: three to
 five files for a short query (plus a hash table or two for a very large index).
 
-Links: judged links from `catalog/presets/<domain>.json` and `keywords/links/<set>.json`, compiled candidates from
-`registry/compiled/` when it exists (`{ v, links: [...] }`). A judged link replaces the compiled candidate with the
-same `k`, `e` and `h`; one whose `h` no longer matches a candidate for the same keyword and effect is stale and the
-candidate stands; a link graded `n` is left out. `p` is `registry/calibration.json`'s `judges[j][g].p` or
-`compiled[rule].p` (0.5 for `y`, 0.1 for `c`, 0.2 for a rule it does not list yet). A keyword reference's words come
-from the catalogue (`idea:`, `fam:`), `keywords/head.json` (`head:`), `kinds/` (`kind:`) or the reference itself.
-Effect ids in links resolve through the records' `aliases` and `the alias table in `index.json``; `objects: false` becomes
-`off` on each of the effect's `objects` parts when its objects come from its tags record (an effect whose file
-declares them takes `objects: false` itself), and is dropped for an effect tagged `bare: n`. Effects with `quality` 0
-are not indexed. Terms in `keywords/block.json` are never keys. Each term of `keywords/i18n/<lang>.json` becomes a
-key holding what its English tokens find, so a query in that language ranks as the English one does, through the
-same files.
-
 Every result carries `p` (the chance it fits the words), `q` (the effect's `quality`, 1 when the record has none),
 `level` (`own`, `judged`, `compiled`, `kind`) and `why`. Ranking: the highest `p * q`, then the most query words
 matched, then the score. An effect found by its own words has `p` = `priors.own` (0.8) times the square of how strongly
@@ -118,15 +83,9 @@ words aside) counts at its own `p`; otherwise at most half of it, times the shar
 named and how strongly they matched. A query that
 matches nothing gets the lead effect of the kind sharing most words with it (`kinds/<kind>.json`; without kinds, each
 category led by its best effect) at `priors.kind` (0.2), or `priors.none` (0.05) when no word is shared, with its
-colour, style and element words as options: a query never comes back empty. `calibration.json` may set
-`own.p`, `kind.p` and `none.p`.
+colour, style and element words as options: even a very weak match may be returned.
 
-A match may also include `missed`, the uncovered subject words in request order. For a [compound request](KEYWORDS.md#compound-requests-and-missed-words), `chain: true` means play `steps` in order with `fx.sequence`, not together with `fx.compose`. Each chain step adds `q` (the clause text), `p` (its fit) and `after` (when to start relative to the previous step) to `effect` and `options`. The match itself keeps the first step's `effect` and `options`; its numeric `q` is the product of all step qualities. These are answer fields, not new files or postings in the v1 index.
-
-`node tools/resolve-check.mjs --n 300` resolves random keywords through the index exactly as the page runtime does,
-plays each answer through the core player, and reports the mean `p * q` of the top answers and the share answered at
-each level; `--browser 20 --site <dir>` also runs the real script-tag page headless against a registry published with
-`--out <dir> --js`.
+A match may also include `missed`, the uncovered subject words in request order. For a compound request, `chain: true` means play `steps` in order with `fx.sequence`, not together with `fx.compose`. Each chain step adds `q` (the clause text), `p` (its fit) and `after` (when to start relative to the previous step) to `effect` and `options`. The match itself keeps the first step's `effect` and `options`; its numeric `q` is the product of all step qualities. These are answer fields, not new files or postings in the v1 index.
 
 ### Runtime sets
 
@@ -143,8 +102,6 @@ The generator finds sets by scanning folders and follows real `import` and `expo
 | `events` | the files under `events/` |
 
 The walk stops at a file that another set owns and records that set in `requires`. For example, `host:phaser` requires `host:overlay`, and `host:canvas` requires `core` and `render:gl2`. Bare imports such as `three` are listed in `packages`. The game must provide those packages. Every set entry has `about`, `requires`, `packages`, `bytes` and `files`.
-
-The tests check two things. Every host plus every theme plus any one effect gives a tree whose imports all resolve. The import walker also finds every file that esbuild bundles.
 
 ## Search API and MCP server
 
@@ -172,17 +129,15 @@ node vfx.mjs verify [--to <dir>]
 node vfx.mjs update [--to <dir>] [--force]
 ```
 
-- **Source.** `--from` takes a URL, a folder made by `--out` or an OpenVFX checkout. A checkout's metadata is in `registry/` and its files are in place. Without `--from`, the tool reads the checkout it sits in, or else `https://openvfx.ai/registry/`.
+- **Source.** `--from` takes a registry URL or a local registry folder containing `index.json` and `files/`. The default is `https://openvfx.ai/registry/` unless a local registry is installed alongside the source.
 - **Search.** Search matches tokens against the id, title, `find.en`, events, category, `use`, the names of the effect's parts, parameters and variants (camelCase names also by their words), and the words of each variant's `about`. It applies a light plural stem and a small English and Chinese synonym table. Chinese input matches `find.zh` by substring. An unknown id gets the nearest ids by spelling and exits with code 2.
 - **find.** `find` gives the best effects and links for words, each with `p`, `q` and `why` and the play options its
   colour, style, element and variant words ask for, through the registry's keyword index (`k/v1/`) when the source
   has one, else over `index.json` (effects only). `--code` prints a whole page that plays the first match with its
   effect id and options inline, so it needs no index at run time; `--revision <r>` answers from that pinned index
-  revision, and the page's by-words line passes it on. The search code is a
-  copy of `core/find.ts` between two marker lines; `node tools/find-sync.mjs` rewrites it and `tools/find.test.mjs`
-  fails when it is stale.
+  revision, and the page's by-words line passes it on.
 - **add.** `add` writes into `<dir>/vfx/` and keeps the repository layout, so imports resolve unchanged. Hosts and themes default to the registry's defaults on the first install. Later adds reuse whatever the lock has. `vfx/effects/index.ts` lists only the installed effects. `vfx/vfx.lock.json` records the registry `version`, `revision` and `source` (`"local folder"` for a folder), the installed `sets` and `effects`, and every file with its sha256.
 - **Adding again.** Adding again is idempotent: the lock stays byte-identical. Adding more is additive. A file edited locally that the registry did not change is kept and reported. If the registry did change it, the tool aborts and writes nothing; `--force` replaces the edited file.
 - **verify and update.** `verify` re-checks every file in the lock and exits 1 on any change. `update` re-installs every effect in the lock. It reads from `--from`, or from the lock's source if that is a URL, or else from the default.
-- **Safety.** The tool never runs anything it fetches. `runtime.json` must match its sha256 in `index.json`, and each record must match its `hash`. It fetches and checks every file before writing any, so a mismatch leaves the folder as it was. Read from a checkout, a mismatch usually means the checkout's generated `registry/` is older than its files: the message says to run `node tools/registry.mjs` in that checkout, then the command again. Writes go through a temporary file and a rename. Registry paths must be plain relative paths, with no `..`, absolute or drive paths, backslashes or device names. The registry may not supply `vfx.lock.json` or `effects/index.ts`. Plain http is allowed only for this computer, redirects are followed only within the same origin, and responses are capped in size.
+- **Safety.** The tool never runs anything it fetches. It validates paths and checks file hashes against the registry before writing. A checksum mismatch leaves your installation unchanged. Use a trusted HTTPS registry.
 - **Exit codes.** 0 means done. 1 means the command failed or files differ. 2 means an unknown id or bad arguments.

@@ -1,13 +1,13 @@
 # Testing a game's effects
 
-[Overview](../README.md) · [Integrations](INTEGRATIONS.md) · [Architecture](ARCHITECTURE.md) · [Contributing](../CONTRIBUTING.md)
+[Overview](../README.md) · [Integrations](INTEGRATIONS.md)
 
 For someone writing a game with OpenVFX who wants its own tests to say that a game event shows the effect it should.
 
 ## Why this works
 
 What an effect draws is a pure function of the effect, the options, the seed and the age, and the core turns it into
-plain data (a `Frame`) before any renderer sees it ([ARCHITECTURE.md](ARCHITECTURE.md)). So a test needs no canvas,
+plain data (a `Frame`) before any renderer sees it. So a test needs no canvas,
 no browser and no GPU: it plays the effect, steps the clock and reads the data. `hosts/probe.ts` is the host that
 does this. It makes the same player every other host makes and draws nothing.
 
@@ -46,7 +46,7 @@ test('a heavy hit sparks where it lands, is heard, and ends by itself', () => {
 Two things make a game's effects testable:
 
 - **Hand the player to the game code.** Code that takes `fx` as an argument gets `host.vfx` on the game's page and
-  `probe.vfx` in its test. [examples/game-test](../examples/game-test) is a game written that way, with its tests.
+  `probe.vfx` in its test.
 - **Give the probe the options the game gives its host:** `events`, `styles`, `combos`, `reducedMotion`, `lights`.
   `unit` is 48 and `yDown` true unless given, as the 2D hosts have them. A three.js game passes
   `unit: 1, yDown: false`, and the camera frame to `probe.look(view)` (`viewFromCamera` in `hosts/three.ts`).
@@ -90,7 +90,7 @@ with `assert.deepEqual` or kept as a snapshot. A snapshot changes when the effec
 - **Frame data, not pixels.** The probe sees what a renderer is handed. A shader shape is reported by its name, its
   quad and its numbers, not by its picture; how much of each of its colours it shows is decided in the shader.
   Glow, blending, the art style's outline and pixel grid, and a warp's bending are the renderer's work and are not
-  measured. `node tools/render.mjs <id> --matrix` in a checkout renders the picture itself.
+  measured. Inspect those in the running game.
 - **Text has a height and no width.** Measuring a word needs the font, which only a browser has. A text counts by its
   middle and its height.
 - **Whole-screen layers have no place.** They are listed in `screens` and left out of `bounds`, `colors` and
@@ -101,10 +101,4 @@ with `assert.deepEqual` or kept as a snapshot. A snapshot changes when the effec
 - **Chains and combos are one call.** `calls` lists what the game called; the steps a chain or a combo starts by
   itself are not listed, though their sounds and drawing are seen like any other.
 - **No sound is made.** The log says which sounds were asked for, with their pitch and loudness. Whether they sound
-  right is for a listener: `node tools/sound-check.mjs` measures the built-in ones.
-
-## In this repository
-
-`node --test hosts/probe.test.ts` tests the probe, runs the example above as written, installs it into a scratch
-game with the fetch tool and runs it there. `node --test examples/game-test/game.test.ts` runs the example game's
-tests. Both are part of `npm test` (the second through the first).
+  right is for a listener.

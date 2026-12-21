@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:spittlebug-foam-blooms/flooded-meadow-spittle-raft","e":"water.crater-lake-filling-basin","o":{"params":{"riseSpeed":1.5,"sheenStrength":1,"rippleRate":0.8,"waterLevel":0.6}},"g":"n","j":"audit:strong","h":"6bf213660aad","r":"Water creeps up a terraced crater; no floating foam rafts."},
-{"k":"idea:spittlebug-foam-blooms/flooded-meadow-spittle-raft","e":"water.crater-lake-filling-basin","o":{"params":{"riseSpeed":1.5,"sheenStrength":1,"rippleRate":0.8,"waterLevel":0.6}},"g":"c","j":"text:haiku","h":"6bf213660aad","r":"Reflective water sheet rises and mirrors sky, but no floating foam rafts."}
-]}

@@ -42,6 +42,12 @@ export default defineEffect({
       colors: ['#34d399', '#065755', '#f79259', '#daffee'], params: { count: 3, drop: 0.64, gauge: 0.088, spacing: 1.38 },
       parts: { glints: { off: true } },
     },
+    cookieSprinkles: {
+      about: 'Five pink candy sprinkles sparkle one by one from left to right.',
+      colors: ['#ff6191', '#ff70a4', '#ff90ad', '#fffce5'], scale: 0.74, speed: 1.28,
+      params: { count: 5, spacing: 1.12, width: 0.94, drop: 0.61, sequence: 1.13, glint: 0.47, bloom: 0.88 },
+      parts: { hooks: { off: true }, stones: { size: 0.89 } },
+    },
   },
   build(fx) {
     const { count, spacing, drop, width, gauge, sequence, glint, bloom } = fx.p as Record<

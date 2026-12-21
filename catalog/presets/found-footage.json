@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:found-footage/dead-air-snow","e":"tech.signal-jammer-bands","o":{"variant":"vhsStatic","params":{"bandHeight":1.4,"snowRate":30,"sweepSpeed":1.5,"grainScale":1.2}},"g":"c","j":"audit:strong","h":"bb045c1b73b2","r":"Draws a CRT frame with rolling band, not a room gone to snow; vhsStatic cyan-magenta fights"},
-{"k":"idea:found-footage/dead-air-snow","e":"tech.signal-jammer-bands","o":{"variant":"vhsStatic","params":{"bandHeight":1.4,"snowRate":30,"sweepSpeed":1.5,"grainScale":1.2}},"g":"c","j":"text:haiku","h":"bb045c1b73b2","r":"TV static snow band on a CRT frame; loops and rolls, not a full-screen snow beat"}
-]}

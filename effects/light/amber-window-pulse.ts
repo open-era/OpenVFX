@@ -341,6 +341,13 @@ export default defineEffect({
       speed: 0.72,
       params: { cols: 3, rows: 2, windowSize: 0.78, spacing: 0.34, pulseRate: 1, pulseDepth: 0.94, waveOffset: 0.68, spillReach: 0.62, arch: 1, motes: 8 },
     },
+    deepArches: {
+      about: 'A deep shaft of tall full-arched windows whose deep amber pulse cascades one by one into the distance.',
+      colors: ['#ff8c1a', '#331004', '#ffbd3d', '#ffe0a3'],
+      glow: 1.25,
+      speed: 0.7,
+      params: { cols: 1, rows: 3, windowSize: 0.92, spacing: 0.44, pulseRate: 1, pulseDepth: 1, waveOffset: 1, spillReach: 0.88, arch: 1, motes: 4 },
+    },
   },
   build(fx) {
     make(fx, false);

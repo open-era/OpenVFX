@@ -470,6 +470,15 @@ export default defineEffect({
       params: { count: 12, areaRadius: 2.6, duration: 1.1, icicleSize: 1.25, splinters: 12, frost: 10 },
       shake: 1.6,
     },
+    crystalTower: {
+      about: 'A tall glassy crystal spire crashes down and shatters on the water into bright aqua splinters, without frost mist.',
+      colors: ['#8ff0ff', '#1668c2', '#eaffff'],
+      params: { count: 5, areaRadius: 0.78, duration: 1.15, icicleSize: 1.6, dropHeight: 3.8, splinters: 16, bounce: 1.8, frost: 0 },
+      parts: { frost: { off: true }, splinters: { size: 2.6, density: 1.4 }, cracks: { size: 1.5 } },
+      glow: 1.15,
+      shake: 1.9,
+      pitch: 0.68,
+    },
   },
   build(fx) {
     make(fx, false);

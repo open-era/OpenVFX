@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sound-magic/tower-crown-collapse","e":"destruction.collapse","o":{"variant":"tower","params":{"height":3.2,"width":2.5,"duration":3,"tiers":3,"cloud":45,"cloudSpread":2}},"g":"y","j":"audit:strong","h":"f13146c19618","r":"Tower collapses from the top, rubble falls and a dust cloud rolls out at the base."},
-{"k":"idea:sound-magic/tower-crown-collapse","e":"destruction.collapse","o":{"variant":"tower","params":{"height":3.2,"width":2.5,"duration":3,"tiers":3,"cloud":45,"cloudSpread":2}},"g":"y","j":"text:haiku","h":"f13146c19618","r":"tower breaks course by course and rolls a dust tide down its wall"}
-]}

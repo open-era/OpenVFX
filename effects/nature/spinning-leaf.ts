@@ -1,8 +1,16 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import type { Fx, Vec2 } from '../../core/index.ts';
 import { spinningLeaf } from '../../shapes/spinning-leaf.ts';
+import { spinningLeafShadow } from '../../shapes/nature-spinning-leaf-depth.ts';
 
 const duration = 2.4;
+// The leaf drops from a branch above a floor that lies through the effect origin: the default fall of `drop` (2.45)
+// carries it from RELEASE down to the floor at y = 0. The effect's centre rises with the release height, so the 2D
+// projection keeps its place; a hovering leaf (drop 0) stays at the release height above its floor shadow.
+const RELEASE = 2.45;
+// The cast shadow on the floor leans away from the light with height: mostly across, and a touch toward the viewer.
+const LEAN_X = 0.1;
+const LEAN_Z = 0.02;
 
 function drift(fx: Fx, calm: boolean) {
   const { size, breadth, turns, sway, drop, curl, ribs, offset } = fx.p as Record<'size' | 'breadth' | 'turns' | 'sway' | 'drop' | 'curl' | 'ribs' | 'offset', number>;
@@ -16,15 +24,31 @@ function drift(fx: Fx, calm: boolean) {
   const angle = (u: number) => start - (calm ? 0.22 * u : wheel(u));
   const roll = (u: number) => calm ? 0.88 : Math.cos(wheel(u) * 0.79 + phase);
   const span = (u: number) => size * k * unfold(u);
-  const centre = (u: number, shade: boolean): Vec2 => {
+  // The floor the leaf lands on: the effect's own floor through its origin, or the game's floor when it gave one.
+  const ground = air.floor ? air.floor.y : 0;
+  const centre = (u: number): Vec2 => {
     // A short acceleration into terminal velocity; broadside drags more than edge-on.
     const fall = (u - 0.09 * (1 - Math.exp(-u / 0.09))) / 0.91;
     const slip = calm ? 0.12 * u : Math.sin(swing(u)) - Math.sin(phase) * (1 - u);
     const x = sway * slip + air.wind * fall * 0.085;
     const descent = drop * fall * air.gravity * (calm ? 0.68 : 1 - 0.055 * Math.sin(swing(u) * 2));
-    const y = -descent + air.lift * fall * 0.075;
-    const shift = shade ? offset * span(u) : 0;
-    return [x + shift * 0.65, Math.max(air.floor?.y ?? -Infinity, y - shift)];
+    let y = RELEASE - descent + air.lift * fall * 0.075;
+    // Coming down on the floor it settles with a small cushion instead of sinking through it.
+    if (y < ground) {
+      const over = ground - y;
+      y = ground + (air.floor ? air.floor.bounce : 0.34) * over * Math.exp(-5 * over);
+    }
+    return [x, y];
+  };
+  // How high the leaf still hangs above the floor, 1 at the release height and 0 settled on the floor.
+  const high = (u: number) => Math.max(0, Math.min(1, (centre(u)[1] - ground) / Math.max(1e-4, RELEASE - ground)));
+  // The cast shadow lies on the floor beneath the leaf, shifted across the ground as the leaf comes down: the
+  // blade's offset keeps its separation, and the higher the leaf the further the sun pushes the shadow from it.
+  const shadowAt = (u: number): Vec2 => {
+    const [x, y] = centre(u);
+    const shift = offset * span(u);
+    const above = Math.max(0, y - ground);
+    return [x + shift * 0.65 + LEAN_X * above, ground - shift * 0.55 - LEAN_Z * above];
   };
   const pose = {
     dur: duration, rot: angle, size: span, glow: 0,
@@ -33,15 +57,20 @@ function drift(fx: Fx, calm: boolean) {
       bow: (u: number) => curl * roll(u), face: roll, ribs: Math.round(ribs),
     },
   };
-  fx.shape(spinningLeaf, {
-    ...pose, name: 'shadow', pos: u => centre(u, true), color: 'dark', p: { ...pose.p, pass: 0 },
+  fx.shape(spinningLeafShadow, {
+    ...pose, name: 'shadow', space: 'ground', pos: shadowAt, color: 'dark',
+    p: {
+      ...pose.p,
+      soft: (u: number) => 0.3 + 0.5 * high(u),
+      dense: (u: number) => 0.16 + 0.82 * (1 - high(u)),
+    },
   });
   fx.shape(spinningLeaf, {
-    ...pose, name: 'blade', pos: u => centre(u, false), color: 'primary', color2: 'secondary', color3: 'accent',
+    ...pose, name: 'blade', pos: u => centre(u), color: 'primary', color2: 'secondary', color3: 'accent',
     p: { ...pose.p, pass: 1 },
   });
   fx.shape(spinningLeaf, {
-    ...pose, name: 'veins', pos: u => centre(u, false), color: 'accent', color2: 'core',
+    ...pose, name: 'veins', pos: u => centre(u), color: 'accent', color2: 'core',
     p: { ...pose.p, pass: 2 },
   });
   fx.sound('whoosh', { at: duration * 0.12, volume: 0.13, pitch: 1.45 });
@@ -55,8 +84,8 @@ export default defineEffect({
     en: ['single leaf spinning down', 'falling leaf', 'one leaf fluttering', 'tumbling autumn leaf', 'leaf drifting down'],
     zh: ['单片树叶旋转飘落', '落叶', '一片叶子飘落', '秋叶翻飞'],
   },
-  kind: 'debris', objects: [], events: ['item.drop'], elemental: true,
-  timing: 'once', duration, center: [0, -1.05], extent: 2.25, extentMax: 3.25,
+  kind: 'motes', objects: [], events: ['item.drop'], elemental: true,
+  timing: 'once', duration, center: [0, 1.15], extent: 2.25, extentMax: 3.25,
   params: {
     size: { default: 1.05, min: 0.72, max: 1.35, about: 'Half length of the leaf including its stem.' },
     breadth: { default: 0.47, min: 0.29, max: 0.61, about: 'Width of the blade when it turns face on.' },

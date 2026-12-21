@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:struck-oak-inner-glow/flake-edge-ember-glint","e":"ice.snow-trail-marker-poles","o":{"variant":"nightGroomer","params":{"glintRate":2.5,"capBrightness":0.8,"poleCount":6},"colors":["#ff8a2a"]},"g":"c","j":"text:haiku","h":"6981acd25d47","r":"Glints pass in turn along a row, but on poles, not flaked bark seams"}
-]}

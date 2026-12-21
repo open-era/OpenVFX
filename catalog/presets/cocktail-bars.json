@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:cocktail-bars/shaker-afterimage-ladder","e":"jump.stroboscopic-jump-sequence","o":{"variant":"phantomDash","params":{"copies":5,"copyGap":0.6,"arcHeight":1,"fadeSlowness":0.9,"copySize":0.8},"colors":["#5a8fd8","#bcd6f5"]},"g":"y","j":"text:haiku","h":"4c1caafe676c","r":"frozen afterimage copies step back along an arc and fade, like the shaker ladder"}
-]}

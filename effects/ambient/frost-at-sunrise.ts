@@ -18,7 +18,7 @@ export default defineEffect({
     zh: ['日出时结霜的岩石闪闪发光', '晨光下的冰霜', '岩石上的白霜', '冬日朝阳'],
   },
   timing: 'once', duration: 3, extent: 2, extentMax: 2.55,
-  events: ['level.start'], kind: 'glow', objects: ['rocks', 'sun'], elemental: true,
+  events: ['level.start'], kind: 'glints', objects: ['rocks'], elemental: true,
   params: {
     radius: { default: 1.29, min: 0.89, max: 1.5, about: 'Radius of the rising sun including its outer rays.' },
     rise: { default: 0.81, min: 0.48, max: 1.04, about: 'Height the sun climbs above the horizon.' },
@@ -32,6 +32,16 @@ export default defineEffect({
     alpenglow: { about: 'A broad apricot sun lights the heavy frost on a high violet ridge.', colors: ['#97bcf9', '#433468', '#ff9559', '#fff6d4'], params: { radius: 1.48, relief: 1.21, frost: 0.36, rise: 0.97 } },
     firstLight: { about: 'A sliver of early sunlight picks out three long, slow glints.', params: { rise: 0.49, radius: 1, count: 3, glint: 0.6, linger: 0.8 }, speed: 0.8 },
     diamondDust: { about: 'Fine flashes race over a low bank of blue ice under a pale sun.', colors: ['#53bded', '#234369', '#acefff', '#ffffff'], params: { relief: 0.76, count: 10, glint: 0.31, linger: 0.36, frost: 0.41 }, speed: 1.2 },
+    lunarSunrise: {
+      about: 'A harsh white sun rises behind a dark ridge of bare lunar rock.',
+      colors: ['#454954', '#090b11', '#d5e6ff', '#ffffff'], glow: 2.8,
+      params: { radius: 1.28, rise: 0.56, relief: 1.2, frost: 0.1 },
+      parts: {
+        frost: { off: true }, glints: { off: true },
+        sun: { colors: ['#e2ebff', '#ffffff'] },
+        horizon: { colors: ['#a6caff', '#f1f6ff', '#ffffff'], size: 1.6 },
+      },
+    },
   },
   build(fx) {
     const { radius, rise, relief, frost, count, glint, linger } = fx.p as Record<

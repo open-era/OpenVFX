@@ -24,6 +24,16 @@ export default defineEffect({
     flashFreeze: { about: 'A sudden hard freeze leaves a dense crown of ice needles over faint embers.', params: { freezeTime: 0.87, frost: 0.94, branches: 12, heat: 0.38 } },
     furnace: { about: 'Large, bright coals burn through a thin, slow glaze.', params: { heat: 0.86, frost: 0.46, grain: 2.1, freezeTime: 1.91, branches: 5 } },
     ashTrail: { about: 'A narrow strip of fine cinders cools under a violet crust.', params: { depth: 0.46, grain: 4.6, flicker: 1, branches: 9 }, parts: { ice: { colors: ['#604299', '#b29cff', '#f5efff'] } } },
+    moltenCrust: {
+      about: 'Glowing molten metal plates skin over with a thick slate-grey crust.',
+      params: { radius: 1.95, depth: 0.78, grain: 2.5, heat: 0.84, flicker: 1.2, freezeTime: 1.22, frost: 0.93, branches: 4 },
+      parts: {
+        coals: { colors: ['#3a3633', '#211d1a', '#c96a22'], glow: 0.5 },
+        embers: { colors: ['#ffc66a', '#ff8a2a', '#fff3d6'], glow: 1.3 },
+        ice: { colors: ['#2f3033', '#66676b', '#9a9a97'], glow: 0.35 },
+        ferns: { off: true },
+      },
+    },
   },
   build(fx) {
     const { radius, depth, grain, heat, flicker, freezeTime, frost, branches } = fx.p as Record<

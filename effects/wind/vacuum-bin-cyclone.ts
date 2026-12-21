@@ -1,13 +1,14 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { vacuumCase, vacuumSpiral, vacuumGrit } from '../../shapes/vacuum-bin-cyclone.ts';
+import { vacuumCase } from '../../shapes/vacuum-bin-cyclone.ts';
 
 type Controls = 'width' | 'hose' | 'filter' | 'throat' | 'pitch' | 'speed' | 'plume' | 'count' | 'grain';
 
 function build(fx: Fx<Controls>) {
   const { width, hose, filter, throat, pitch, speed, plume, count, grain } = fx.p as Record<Controls, number>;
   const size = 2.2 * Math.sqrt(fx.intensity);
-  const close = { size: keys([0, 1], [0.19, 0.97], [0.58, 0.36], [0.78, 0]) };
+  const close = { size: keys([0, 1], [0.27, 1], [0.58, 0.36], [0.78, 0]) };
+  const clear = { size: keys([0, 1], [0.27, 0]) };
   const casing = { span: width, hose, filter };
   fx.shape(vacuumCase, {
     name: 'hose', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
@@ -18,21 +19,43 @@ function build(fx: Fx<Controls>) {
     p: { ...casing, plane: 1 },
   });
 
-  // One transit returns the stream to the intake. In calm mode the same helix barely breathes.
+  // Powder traces the centreline; loose lint wanders farther from each turn.
   const phase = fx.rand.next();
   const trips = Math.round(speed);
-  const travel = (u: number) => fx.reduced ? 0.009 * Math.sin(TAU*u) : trips*u;
-  const flow = { span: width, throat, pitch, phase, travel };
-  fx.shape(vacuumSpiral, {
-    name: 'cyclone', size, close, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.08,
-    p: { ...flow, plume },
-  });
   const grains = Math.ceil(count * Math.sqrt(fx.intensity) * (fx.reduced ? 0.54 : 1));
-  for (let i = 0; i < grains; i += 8) {
-    fx.shape(vacuumGrit, {
-      name: 'lint', size, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.08,
-      p: { ...flow, count: Math.min(8, grains-i), grain, salt: fx.rand.range(1, 92) },
-    });
+  const reduced = fx.reduced;
+  for (const lint of [false, true]) {
+    const spread = size * (lint ? grain : plume * 0.16);
+    const amount = lint ? grains : Math.ceil(64 * pitch);
+    const colors = lint ? ['accent', 'primary', 'core'] as const : ['accent', 'primary', 'secondary'] as const;
+    for (const [i, color] of colors.entries()) {
+      fx.sprites({
+        name: lint ? 'lint' : 'cyclone', sprite: lint ? 'disc' : 'puff',
+        count: Math.floor((amount + i) / 3), at: 0.2, dur: fx.duration, life: fx.duration, emit: 0,
+        from: { shape: 'disc', r: spread }, flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: spread } },
+        size: lint ? size * grain * 1.2 : size * plume * 0.48, alphaOver: 1,
+        color, glow: 0.08, close: clear, drag: 24,
+        each(p) {
+          const travel = reduced ? 0.009 * Math.sin(TAU * p.u) : trips * p.u;
+          const t = (p.i + p.r[0]) / p.n - travel;
+          const h = t - Math.floor(t);
+          const spin = h * pitch + phase + 0.036 * Math.sin(15 * h + TAU * travel);
+          const a = TAU * (0.5 - spin + (p.r[1] - 0.5) * (lint ? 0.72 : plume * 0.67));
+          const r = size * (width - 0.06) * (throat + (1 - throat) * h * (1.55 - 0.55 * h))
+            * (lint ? 0.56 + 0.44 * p.r[2] : 0.94);
+          const z = Math.cos(a);
+          const lean = size * 0.031 * Math.sin(TAU * (h + phase)) * Math.sin(h * Math.PI);
+          p.x += r * Math.sin(a) + lean;
+          p.y += size * (0.94 * h - 0.5);
+          // Only the spherical launch has depth; keep the disc projection on its canvas.
+          if (p.z !== 0) p.z += 0.76 * r * z;
+          p.size *= (0.7 + 0.6 * p.r[3]) * Math.min(1, 14 * h, 18 * (1 - h));
+          p.alpha *= 0.69 + 0.31 * z;
+          p.aspect = 1 + 0.85 * Math.abs(z);
+          p.rot = -0.32 * z;
+        },
+      });
+    }
   }
   fx.shape(vacuumCase, {
     name: 'glass', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:palm-leaf-manuscript-stylus/lamp-smoke-soot-glass","e":"fire.dimming-lamp-flame-hex","o":{"variant":"quietSconce","params":{"brassTarnish":1.2,"sootMotes":10,"flameHeight":0.9},"colors":["#5a5a5a","#f2b35c"]},"g":"c","j":"audit:strong","h":"2f21d733e531","r":"A dimming lamp fits, but the tarnish rings are on brass; quietSconce removes the smoke ribbon."},
-{"k":"idea:palm-leaf-manuscript-stylus/lamp-smoke-soot-glass","e":"fire.dimming-lamp-flame-hex","o":{"variant":"quietSconce","params":{"brassTarnish":1.2,"sootMotes":10,"flameHeight":0.9},"colors":["#5a5a5a","#f2b35c"]},"g":"y","j":"text:haiku","h":"2f21d733e531","r":"dark tarnish creeps inward on the lamp as the flame dims"}
-]}

@@ -308,6 +308,8 @@ export default defineEffect({
   id: 'ambient.rotor-blade-strobe-flicker',
   title: 'Rotor Blade Strobe Flicker',
   category: 'ambient',
+  kind: 'shadow',
+  objects: ['barleyField'],
   source: 'rotor-blade-strobe-flicker/barley-rows-blade-shadow',
   use: 'Low evening sun throws the shadow of a turning overhead rotor across rows of golden barley in regular passes; play for rural landings, low-flying craft, or warm rhythmic ambient scenes.',
   find: {
@@ -416,6 +418,19 @@ export default defineEffect({
       params: { bladeCount: 5, sweepRate: 3, fieldWidth: 1.9, stalkHeight: 1.35, shadowDepth: 1.0, sunWarmth: 1.65, moteRate: 24 },
       volume: 1.15,
       pitch: 0.8,
+    },
+    steelCatwalk: {
+      about: 'A turning four-blade rotor throws dark shadow spokes across a bare steel deck under a low pale sun, with no crops in sight.',
+      colors: ['#8492a1', '#0c1117', '#ffe6b8'],
+      params: { bladeCount: 4, sweepRate: 2, fieldWidth: 1.75, shadowDepth: 1.0, sunWarmth: 0.55, moteRate: 0 },
+      parts: {
+        barleyField: { off: true },
+        sunRibbons: { off: true },
+        chaffMotes: { off: true },
+        stalkGlints: { off: true },
+        rotorShadow: { stretch: [1.3, 0.92] },
+      },
+      glow: 0.55,
     },
   },
   build(fx) {

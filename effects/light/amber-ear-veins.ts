@@ -1,5 +1,12 @@
 import { defineEffect } from '../../core/index.ts';
 import { auricle } from '../../shapes/amber-auricle.ts';
+import { earPool } from '../../shapes/light-amber-ear-veins-depth.ts';
+
+/** The ear pair stands upright with its lobes resting just above the ground mark. */
+const LIFT = 0.86;
+/** Footprint of the ground pool as a share of the ear pair's half-size. */
+const POOL_W = 1;
+const POOL_D = 0.46;
 
 export default defineEffect({
   id: 'light.amber-ear-veins',
@@ -11,9 +18,9 @@ export default defineEffect({
     zh: ['耳朵里的琥珀色发光血管', '耳廓血管发光', '耳垂脉动', '透光的耳朵', '听觉强化'],
   },
   events: ['enemy.alert'],
-  kind: 'glow', objects: ['ears', 'helix'],
+  kind: 'branch', objects: ['ears', 'helix'],
   timing: 'sustained', duration: 2, release: 0.45,
-  extent: 2, extentMax: 2.6,
+  extent: 2.2, extentMax: 3.6, center: [0, 1.25],
   params: {
     radius: { default: 2, min: 1.3, max: 2.6, about: 'Half span of the pair including the space around the tips.' },
     spacing: { default: 0.49, min: 0.41, max: 0.54, about: 'Distance of each ear from the centre in radii.' },
@@ -35,19 +42,57 @@ export default defineEffect({
     const size = radius * Math.sqrt(fx.intensity);
     const close = { size: (u: number) => Math.max(0, 1 - u * 1.72) ** 1.55 };
     const phase = (u: number) => (u - 0.5) / travel + 0.5;
-    const p = { spacing, lean, gauge, forks: Math.round(forks), roll, seed, phase, surge: fx.reduced ? 0.22 * surge : surge };
+    const surgeNow = fx.reduced ? 0.22 * surge : surge;
+    const p = { spacing, lean, gauge, forks: Math.round(forks), roll, seed, phase, surge: surgeNow };
     const common = { size, close, dur: 2 };
+    // The ears keep their upright artwork and detail, standing above the floor mark.
+    const lifted = { ...common, pos: [0, LIFT * size] as [number, number] };
+    // Beat envelope of the pulse at the lobes, driving the ground pool, the light and the motes.
+    const beat = (u: number): number => {
+      const ph = phase(u);
+      const damp = Math.min(1, Math.max(0, u / 0.1)) * Math.min(1, Math.max(0, (1 - u) / 0.1));
+      return Math.exp(-ph * ph * 11) * damp;
+    };
     fx.shape(auricle, {
-      ...common, name: 'ears', color: fx.recoloured('ears') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
+      ...lifted, name: 'ears', color: fx.recoloured('ears') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
       p: { ...p, layer: 0 },
     });
     fx.shape(auricle, {
-      ...common, name: 'helix', color: 'secondary', color2: fx.recoloured('helix') ? 'accent' : 'gold',
+      ...lifted, name: 'helix', color: 'secondary', color2: fx.recoloured('helix') ? 'accent' : 'gold',
       p: { ...p, layer: 1 }, glow: 0.14,
     });
     fx.shape(auricle, {
-      ...common, name: 'veins', color: fx.recoloured('veins') ? 'primary' : 'gold', color2: 'core', color3: fx.recoloured('veins') ? 'accent' : 'gold',
+      ...lifted, name: 'veins', color: fx.recoloured('veins') ? 'primary' : 'gold', color2: 'core', color3: fx.recoloured('veins') ? 'accent' : 'gold',
       p: { ...p, layer: 2 }, glow: 0.56,
+    });
+    // Ground pool of the warm light the glowing vessels cast beneath the ears, pulsing outward with the beat.
+    fx.shape(earPool, {
+      name: 'veins', space: 'ground', dur: 2,
+      size: [size * POOL_W, size * POOL_D],
+      color: fx.recoloured('veins') ? 'primary' : 'gold', color2: 'secondary', color3: 'core',
+      alpha: 1, glow: 0.5,
+      p: { power: 2.15, phase, surge: surgeNow, forks: p.forks, spacing: spacing / POOL_W, seed },
+    });
+    // Warm motes of light leaving the vessels into the air around the ears, in space.
+    fx.field({
+      name: 'veins', sprite: 'mote',
+      rate: p.forks * 4.2 * fx.intensity,
+      life: [0.7, 1.25],
+      from3d: { shape: 'box', at: [0, LIFT * size + 0.02 * size, 0], w: 1.9 * size, h: 1.35 * size, d: 0.85 * size },
+      speed: [0.05, 0.3], gravity: -0.32, drag: 0.85, dragZ: 1.0,
+      flow: { strength: 0.16, scale: 0.7, scroll: 0.8, z: 0.24 },
+      size: [0.022 * size, 0.045 * size],
+      sizeOver: (u: number) => Math.sin(Math.PI * u),
+      alphaOver: (u: number) => Math.sin(Math.PI * u),
+      color: fx.recoloured('veins') ? ['core', 'accent', 'primary'] : ['core', 'gold', 'gold'],
+      glow: 0.9,
+    });
+    // A real warm light at the ears for hosts that light the scene.
+    fx.light({
+      name: 'veins', color: fx.recoloured('veins') ? 'primary' : 'gold',
+      radius: 2.2 * size,
+      intensity: (u: number) => 0.6 + 1.4 * surgeNow * beat(u),
+      pos: [0, LIFT * size + 0.18 * size],
     });
     fx.sound('sparkle', { volume: 0.2 });
   },

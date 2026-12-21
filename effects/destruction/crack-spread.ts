@@ -468,6 +468,16 @@ export default defineEffect({
       params: { damage: 1, size: 3.2, branches: 5, width: 1.05, jagged: 1.85, forks: 1.65, rings: 0, chips: 0 },
       parts: { glow: { off: true }, impact: { off: true } },
     },
+    searedCrust: {
+      about: 'Fine branching sear cracks spread slowly across a browned steak crust in a thin crazed network with no glow.',
+      colors: ['#933d17', '#30130a', '#f2b55a'],
+      blend: 'normal',
+      glow: 0,
+      speed: 0.6,
+      volume: 0.7,
+      params: { damage: 1, size: 2.1, branches: 12, width: 0.48, jagged: 1.8, forks: 2, rings: 0.5, chips: 0 },
+      parts: { glow: { off: true }, impact: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

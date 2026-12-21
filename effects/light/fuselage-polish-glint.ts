@@ -372,6 +372,23 @@ export default defineEffect({
       colors: ['#4287f5', '#173061', '#5cf2d6', '#e8fbff'],
       params: { sheenGain: 1.45, clothDrag: 0.65, glintScale: 1.35, strokeLength: 3.0 },
     },
+    forgedIronLeaf: {
+      about: 'Tiny cold white pinprick glints catch across a dark hammered iron plate with only a faint sheen.',
+      colors: ['#575b5e', '#1b1d20', '#9aa3a9', '#fff3de'],
+      gravity: 0,
+      params: {
+        strokeLength: 1.95, sheenGain: 0.4, clothDrag: 0.5, panelHeight: 1.35,
+        clothSize: 0.6, glintScale: 0.5, passSpread: 1.4, polishFlecks: 30,
+      },
+      parts: {
+        fuselagePanel: { colors: ['#3a3e42', '#15171a', '#5c646b'], brightness: 0.85 },
+        buffCloth: { off: true },
+        hangarLint: { off: true },
+        sheenPasses: { size: 0.45, opacity: 0.6 },
+        rivetGlints: { size: 0.62, brightness: 1.25 },
+        polishFlecks: { size: 0.46, density: 2.0, brightness: 1.2, colors: ['#fff7e6', '#cfe2ee', '#8c98a1'] },
+      },
+    },
   },
   build(fx) {
     buildFuselagePolish(fx, false);

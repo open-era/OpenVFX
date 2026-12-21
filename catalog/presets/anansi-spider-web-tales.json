@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:anansi-spider-web-tales/story-circle-hush-fade","e":"light.storyteller-lamp-circle","o":{"variant":"firesideTale","params":{"pauseDepth":1,"warmth":1,"faceCount":10,"circleRadius":1.7},"colors":["#f2a34f","#2a2030"]},"g":"c","j":"audit:strong","h":"dfab8ee9b5b1","r":"Listener faces brighten around one lamp; no lamps dimming in turn; firesideTale adds blazing sparks."},
-{"k":"idea:anansi-spider-web-tales/story-circle-hush-fade","e":"light.storyteller-lamp-circle","o":{"variant":"firesideTale","params":{"pauseDepth":1,"warmth":1,"faceCount":10,"circleRadius":1.7},"colors":["#f2a34f","#2a2030"]},"g":"y","j":"text:haiku","h":"dfab8ee9b5b1","r":"lamp ring of listeners whose light dims on the pause and rises again"}
-]}

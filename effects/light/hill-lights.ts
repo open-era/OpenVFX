@@ -88,7 +88,7 @@ export default defineEffect({
   },
   events: ['checkpoint'],
   timing: 'once', duration: 3.2, extent: 3.25, extentMax: 4.45,
-  kind: 'glow', objects: ['hill'],
+  kind: 'lamprow', objects: ['hill'],
   params: {
     count: { default: 9, min: 5, max: 13, about: 'Number of lights along the crest.' },
     span: { default: 2.85, min: 2.1, max: 3.55, about: 'Half the width of the hillside.' },
@@ -114,6 +114,11 @@ export default defineEffect({
       about: 'A low, densely lit riverbank turns on almost all at once beneath a rosy sky.',
       params: { count: 13, rise: 0.45, radius: 0.14, sweep: 0.38, twinkle: 0.3 },
       colors: ['#ff983d', '#603457', '#e05958'], speed: 0.75,
+    },
+    stringLights: {
+      about: 'A straight string of small warm bulbs switches on one after another from left to right.',
+      params: { count: 13, rise: 0, radius: 0.15, spill: 2.8, sweep: 1.7, twinkle: 0.35 },
+      parts: { hill: { off: true } }, colors: ['#ffd76a', '#9a3b2d', '#fff4d0'],
     },
   },
   build: fx => illuminate(fx, false),

@@ -239,6 +239,33 @@ export default defineEffect({
       speed: 0.8,
       glow: 0.12,
     },
+    glowingTidePools: {
+      about: 'A receding calm sea uncovers bright glowing pools of trapped water that shine turquoise along the dark shore.',
+      colors: { primary: '#1d5266', secondary: '#0a2836', accent: '#4ff0dc', core: '#e8fffb' },
+      params: { stormHeight: 0.55, sunAngle: 34, foamDepth: 0.65, lumps: 5, lumpSize: 1.6, lineLength: 1, glint: 0.5, foam: 6, spray: 0 },
+      parts: {
+        sun: { off: true },
+        sea: { colors: { primary: '#163f52', secondary: '#071e2c', core: '#6fb9bd', accent: '#163f52' }, brightness: 0.8 },
+        shallows: { colors: { accent: '#3fd9cf', core: '#9fe6e2', primary: '#3fd9cf' }, brightness: 0.9, glow: 1.3 },
+        amber: {
+          colors: { secondary: '#054552', accent: '#4ff5e2', core: '#f4fffd' },
+          brightness: 1.15,
+          size: 1.18,
+          stretch: [1.18, 0.64],
+          glow: 2.0,
+        },
+        glints: {
+          colors: { core: '#ffffff', accent: '#9ffff5' },
+          brightness: 0.85,
+          size: 1.18,
+          stretch: [1.18, 0.64],
+          opacity: 0.6,
+        },
+        light: { colors: { accent: '#42f0dd' }, glow: 1.8 },
+      },
+      glow: 1.6,
+      speed: 0.85,
+    },
     glintingOceanMist: {
       about: 'Fine ocean mist puffs and bright glinting spray particles drift and sparkle in the sea air.',
       colors: { primary: '#5ca9c2', secondary: '#24586e', accent: '#9ee0f0', core: '#f2fcff' },

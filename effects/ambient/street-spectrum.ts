@@ -19,19 +19,19 @@ function street(fx: Fx<Controls>, calm: boolean) {
     ? { p: { visible: keys([0, 1], [0.78, 0]) } }
     : { size: keys([0, 1], [0.22, 0.68], [0.52, 0.12], [0.7, 0]) };
   fx.shape(streetSpectrum, {
-    name: 'asphalt', size, close, color: 'secondary', color2: 'primary', glow: 0,
+    name: 'asphalt', space: 'ground', size, close, color: 'secondary', color2: 'primary', glow: 0,
     p: { ...p, pass: 0 },
   });
   fx.shape(streetSpectrum, {
-    name: 'ripples', size, close, color: 'primary', color2: 'accent', color3: 'secondary',
+    name: 'ripples', space: 'ground', size, close, color: 'primary', color2: 'accent', color3: 'secondary',
     glow: 0.1, p: { ...p, pass: 1 },
   });
   fx.shape(streetSpectrum, {
-    name: 'crests', size, close, color: 'core', color2: 'primary', color3: 'accent',
+    name: 'crests', space: 'ground', size, close, color: 'core', color2: 'primary', color3: 'accent',
     glow: 0.45, p: { ...p, pass: 2 },
   });
   fx.shape(streetSpectrum, {
-    name: 'markings', size, close, color: 'core', color2: 'secondary', color3: 'primary',
+    name: 'markings', space: 'ground', size, close, color: 'core', color2: 'secondary', color3: 'primary',
     glow: 0, p: { ...p, pass: 3 },
   });
   fx.sound('portal', { loop: true, volume: 0.23 });

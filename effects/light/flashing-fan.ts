@@ -76,8 +76,8 @@ export default defineEffect({
   extent: 2.15,
   extentMax: 3.2,
   center: [0, -0.32],
-  kind: 'glow',
-  objects: ['handle', 'guard', 'blades', 'hub'],
+  kind: 'orbit',
+  objects: ['handle', 'blades', 'guard', 'hub'],
   params,
   variants: {
     waving: {
@@ -94,6 +94,12 @@ export default defineEffect({
       about: 'A compact six-blade turbine pulses slowly without a handle.',
       parts: { handle: { off: true }, lightTrails: { off: true } },
       params: { blades: 6, flashes: 2, chord: 0.43, swing: 0.02, lamp: 0.7 },
+    },
+    backspin: {
+      about: 'The fan flashes as its blades turn the other way, counter-spinning under the strobe.',
+      reverse: true,
+      params: { swing: 0.02, flashes: 4, chord: 0.64, trail: 0.07, lamp: 1.06 },
+      colors: ['#4fd8ff', '#2f3bd0', '#ffd24a'],
     },
   },
   build(fx) { draw(fx, false); },

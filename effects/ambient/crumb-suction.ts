@@ -8,6 +8,10 @@ function gather(fx: Fx<Param>, calm: boolean) {
   const turn = calm ? 0 : p.twist * p.suction;
   const drift = calm ? 0.22 : 1;
   const n = p.count * fx.intensity;
+  const pullOver = (u: number) => {
+    const t = Math.max(0, (u - p.pause) / (1 - p.pause));
+    return p.suction * t * t * (2 - t);
+  };
   // Release the flecks first. The heavier crust holds its position a little longer.
   const pieces = [
     ['grains', 'disc', 'accent', 1.45, 0.075, 0.76, 0, 0.84],
@@ -18,18 +22,21 @@ function gather(fx: Fx<Param>, calm: boolean) {
     const r = radius * reach;
     const size = width * p.size * (fx.look.solid > 0 ? 1.08 : 1.68);
     const spin = drift * p.flutter / weight;
+    const lift = (1 - p.suction) * r * 0.4;
+    const bank = fx.rand.range(-0.45, 0.45);
     fx.sprites({
       name, sprite, color, count: n * count, at: delay, emit: 0.19,
-      from: { shape: 'disc', r, at: [0, (1 - p.suction) * r * 0.4] },
+      from: { shape: 'disc', r, at: [0, lift] },
+      flight: { from3d: { shape: 'sphere', r, at: [0, lift, 0] } },
       life: [0.85 * weight, 1.1 * weight], speed: [0.02, 0.22 * drift],
       gravity: p.drop * weight * drift, wobble: { amp: 0.09 * spin, freq: 2.6 },
       orbit: turn ? [0.35 * turn, turn] : undefined,
-      pull: p.suction ? {
-        to: [0, 0], over: u => {
-          const t = Math.max(0, (u - p.pause) / (1 - p.pause));
-          return p.suction * t * t * (2 - t);
-        },
-      } : undefined,
+      pull: p.suction ? { to: [0, 0], over: pullOver } : undefined,
+      // Bank the spiral without replacing the engine's gravity, wind or floor response.
+      each(crumb) {
+        const angle = bank * Math.sin(turn * crumb.u);
+        crumb.z = crumb.z * (1 - pullOver(crumb.u)) * Math.cos(angle) + crumb.x * Math.sin(angle);
+      },
       size: [0.57 * size, size], aspect: [0.75, 1.35], rot: [0, 6.28],
       spin: [-4 * spin, 4 * spin], glow: 0.32,
       sizeOver: keys([0, 0], [0.12, 1], [0.85, 1], [0.96, 0.61], [1, 0]),

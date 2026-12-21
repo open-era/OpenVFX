@@ -17,7 +17,7 @@ export default defineEffect({
   },
   events: ['debuff.sleep'],
   timing: 'sustained', duration: 3, release: 0.7, extent: 1.72, extentMax: 2.28,
-  kind: 'figure', objects: ['creature'], elemental: true,
+  kind: 'glow', objects: ['creature'], elemental: true,
   params: {
     radius: { default: 1.5, min: 1.05, max: 1.8, about: 'Size of the curled animal and its pool of light.' },
     curl: { default: 0.21, min: 0.08, max: 0.32, about: 'How high the tip of the brush tucks against the cheek.' },
@@ -32,6 +32,7 @@ export default defineEffect({
     kit: { about: 'A tiny amber kit nods off quickly with one big sigh.', colors: ['#ffac48', '#cf4932', '#fff1b3'], params: { radius: 1.08, count: 1, ears: 1.25, doze: 0.34, markSize: 0.19 } },
     moonlit: { about: 'A long blue twilight leaves the sleeper softly lit.', colors: ['#7fcfff', '#5856ba', '#defdf9'], speed: 0.78, params: { ember: 0.44, doze: 0.62, count: 4, curl: 0.29 } },
     hibernation: { about: 'A large short-eared sleeper curls tightly and breathes deeply in the dark.', colors: ['#c392ff', '#693a98', '#ffb7de'], params: { radius: 1.74, ears: 0.66, breath: 0.039, curl: 0.31, ember: 0.06, count: 2 } },
+    crimsonNap: { about: 'A red pet dims to a banked ember as it dozes, staying curled and breathing deeply.', colors: ['#e8483a', '#8f1b24', '#ffb8a6'], speed: 0.88, params: { radius: 1.45, curl: 0.28, ember: 0.1, breath: 0.037, doze: 0.56 } },
   },
   build(fx) {
     const { radius, curl, ears, doze, ember, breath, count, markSize } = fx.p as Record<

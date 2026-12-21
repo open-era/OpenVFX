@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:glass-sponge-lattice-tower/dawn-light-scan-down","e":"ambient.amazigh","o":{"variant":"cold","params":{"slide":2.5,"courses":10,"glints":4},"colors":["#9fe6ef"]},"g":"y","j":"text:haiku","h":"efe95d8536ec","r":"Light slides down the tower course by course and holds, as the cue does."},
-{"k":"idea:glass-sponge-lattice-tower/sponge-grid-lantern-projection","e":"light.tatami-mat-grid-glow","o":{"variant":"moonShoji","params":{"seamGlow":1.2,"lanternWarmth":0.9,"gridDensity":1.1,"breathDepth":0.6},"colors":["#dfeefc"]},"g":"y","j":"text:haiku","h":"7298373c944c","r":"lantern lights a grid of lines across the floor, like the pale net"}
-]}

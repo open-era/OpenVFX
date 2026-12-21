@@ -1,5 +1,7 @@
 // Turns the layer specs an effect declares into small draw functions. Everything here is a pure function of the
 // run's age and seed, which is what makes effects seekable, testable and bakeable.
+import { automaticLayer, ribbonDepth, weatherSpots, type Plan } from './reach.ts';
+import { pathDepth } from './field-paths.ts';
 import { sheetOf, sheetTime } from './flipbook.ts';
 import { ParticleSlots, spriteSchedule } from './budget.ts';
 import { at, clamp01, fall, lerp, maxOf, pick, TAU } from './curve.ts';
@@ -8,6 +10,7 @@ import { Frame, reducedLights } from './frame.ts';
 import { addOf, bounced, dressed, FLAT, flatFade, flatLevel, flatShape, FLIGHT, markShape, modsOf, NO_MODS, pictureMark, pictureOf, placed, SPRITE_SHAPES, uprightRot } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash, hash01, noise1, Rng } from './rng.ts';
+import { impactFor, localFloor } from './ground.ts';
 import { fieldPacket, spatialField } from './field.ts';
 import type { FieldSpec } from './types.ts';
 import { materialLook } from './materials.ts';
@@ -22,14 +25,31 @@ import type { PartMods } from './style.ts';
 import type {
   Curve, EffectDef, FeelSpec, Fx, LayerTiming, LightSpec, Look, MarkShape, Paint, Particle, PostSpec, Rgb,
   RibbonSpec, RngLike, Role, ShapeDef, ShapeSpec, SimSpec, SoundName, SoundSpec, SpritesSpec,
-  TextSpec, TrailSpec, Vec2, View,
+  TextSpec, TrailSpec, Vec2, Vec3, View,
 } from './types.ts';
 
 export { markShape } from './part.ts';
 export type { Mods } from './part.ts';
 
+function floorView(view: View): boolean {
+  return view.groundN[0] !== view.normal[0] || view.groundN[1] !== view.normal[1]
+    || view.groundN[2] !== view.normal[2] || view.groundY[2] === -1;
+}
+
+/** Map the floor's X, -Z, Y basis to right, height, depth without turning the billboard. */
+function uprightBasis(pl: Place): void {
+  const { byx, byy, byz } = pl;
+  pl.byx = pl.bnx; pl.byy = pl.bny; pl.byz = pl.bnz;
+  pl.bnx = -byx; pl.bny = -byy; pl.bnz = -byz;
+}
+
+function spatialDepth({ frame, view }: Run): boolean {
+  return frame.spatialRibbons ?? (!frame.flatParticles && floorView(view));
+}
+
 /** The live state of one playing effect, as its layers see it. */
 export interface Run {
+  readonly depthLayout?: false;
   readonly fieldPaths?: import('./field-paths.ts').FieldPaths;
   def: EffectDef;
   look: Look;
@@ -68,7 +88,11 @@ export interface Run {
 }
 
 export interface Layer {
-  draw(run: Run): void;
+  /** Automatic layout can pass its sampled shape position through to the selected drawing. */
+  draw(run: Run, pos?: Vec2 | Vec3): void;
+  shapePos?(run: Run): Vec2 | Vec3 | undefined;
+  /** The last shape draw placed its centre in space; a volume must not project it again. */
+  spatialPos?: boolean;
   /** A sim layer's state so far, which a play restyled while it runs hands to the layer built in its place. */
   mem?: SimMem;
   /** Only layers that can submit particle marks take a share of a particle budget. */
@@ -228,7 +252,7 @@ const PARTICLE: Particle = {
 
 import { noiseSlope, pullSlope, stretchMark } from './velocity-stretch.ts';
 
-function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: number, density: number, m: Mods, top: boolean, field?: FieldSpec): Layer {
+function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: number, density: number, m: Mods, top: boolean, field?: FieldSpec, inferred = false, paintLook = look, spread?: Plan['spread']): Layer {
   const stretch = spec.velocityStretch;
   const amount = typeof stretch === 'number' ? stretch : stretch?.amount ?? 0;
   const cap = typeof stretch === 'object' ? stretch.max ?? 5 : 5;
@@ -244,7 +268,7 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
   const shapeName = markShape(spec.sprite, look);
   const shape = picMark ? picMark.shape : (SPRITE_SHAPES.get(shapeName) ?? 0);
   const isGlow = !pic && shapeName === 'glow';
-  const paint = compilePaint(spec.color, look);
+  const paint = compilePaint(spec.color, paintLook);
   const { particles, period, emit, window } = spriteSchedule(spec, density, clock, m);
   const turns = clock.loop ? turnsOf(def, period, m.rate) : 1;
   const jitter = look.jitter;
@@ -278,9 +302,16 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
   const level = flatLevel(solid > 0 ? baseAlpha : 1, false);
   if (field) particles.instanced = true;
   const flight = spec.flight;
+  const offset = spec.depthOffset;
+  // A contact plane is not an emitter. Without real depth, every impact of a weather curtain would land on the
+  // line where the camera-facing layer meets the ground. Other effects fall from a point and keep their impacts.
+  const weather = spread === 'weather';
+  const flatCurtain = def.category === 'weather' && !spread && !spec.depth;
+  const response = !field && !clock.ground && !spec.orbit && !spec.pull && !weather
+    && (flight || (ay < 0 && !flatCurtain)) && impactFor(spec);
   const spatial = !!flight || (field && spatialField(field));
   // Recorded rebounds are instanced. Stretched streaks and animated pictures need the sprite cursor.
-  const track: FieldSpec | undefined = flight?.path && !sheet && !spec.each && !stretch && typeof spec.color !== 'function'
+  const track: FieldSpec | undefined = !inferred && flight?.path && offset === undefined && !sheet && !spec.each && !stretch && typeof spec.color !== 'function'
     ? { ...spec, ...flight, color: spec.color } : undefined;
   const source = field ?? track;
   const packet = source && fieldPacket(source, { index, look, top, vertical, ax, ay, drag, paint, alphaOver,
@@ -307,22 +338,33 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
       const pending = run.frame.deferSpatial && spatial && (field || track) && particles.limit > 0
         && lt < Math.min(stopLt, period === Infinity ? emit : Infinity) + maxOf(spec.life);
       if (pending) run.frame.needsSpatial = true;
-      const world = spatial && !pending && !run.frame.flatParticles && !clock.ground && (run.view.groundN[0] !== run.view.normal[0]
-        || run.view.groundN[1] !== run.view.normal[1] || run.view.groundN[2] !== run.view.normal[2]
-        || run.view.groundY[2] === -1);
-      const pl = placed(run, world || clock.ground, spec.flat === true, m);
+      const contact = response && run.frame.contact;
+      const world = (spatial || !!contact) && !pending && !run.frame.flatParticles && !clock.ground && floorView(run.view);
       const frame = run.frame;
+      const depth = offset !== undefined && (frame.spatialRibbons ?? (!frame.flatParticles && floorView(run.view)));
+      const uprightDepth = depth && !clock.ground && floorView(run.view);
+      const anchored = spread && spread !== 'cloud';
+      const pl = placed(run, anchored || uprightDepth || (world && !inferred) || clock.ground, spec.flat === true, m);
+      // A weather curtain owns its splash layer. End streaks at the floor
+      // rather than bouncing them as sparks or emitting a second splash.
+      const rainFloor = weather && !floor && frame.contact
+        ? localFloor(frame.contact, pl, run.ox, run.oy, run.oz) : undefined;
       const upright = pic?.upright === true ? uprightRot(pl, run.view) : null;
       if (packet && (!track || (!pending && !run.frame.skipPaths && (world || run.frame.lazyPaths || (track.path && run.fieldPaths?.[track.path]))))) {
         packet(run, pl, particles, lt, stopLt, endA * (clock.loop ? run.rise : 1), endS, endO, upright, pic, world);
         return;
       }
       // The floor basis is X, -Z, Y. Put height on Y and depth on Z without turning the quad.
-      if (world && flight) {
-        const { byx, byy, byz } = pl;
-        pl.byx = pl.bnx; pl.byy = pl.bny; pl.byz = pl.bnz;
-        pl.bnx = -byx; pl.bny = -byy; pl.bnz = -byz;
+      // Inferred sprites keep their authored screen path, so they never take the ground response.
+      const surface = world && contact && response && !inferred ? { ...response, y: localFloor(contact, pl, run.ox, run.oy, run.oz) } : null;
+      if ((world && flight && inferred) || (spread === 'cloud' && !surface)) {
+        // Point and disc centres can be attached to a billboard. Only displace its depth along world Z.
+        pl.bnx = -run.view.groundY[0]; pl.bny = -run.view.groundY[1]; pl.bnz = -run.view.groundY[2];
+      } else if (spread || uprightDepth || (world && (flight || surface))) {
+        uprightBasis(pl);
       }
+      const path = inferred && world && flight?.path && !frame.skipPaths
+        ? run.fieldPaths?.[flight.path] ?? frame.reach?.path(flight.path) : undefined;
       const stretching = amount > 0 && cap > 1 && Number.isFinite(cap) && !run.reduced && !pic;
       const texBefore = frame.tex;
       if (pic) frame.tex = sheet ?? pic;
@@ -387,19 +429,26 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
           gy += Math.sin(bearing) * look.lift;
         }
         const speed = pick(spec.speed, RNG.next(), 0);
-        let z = 0, vz = 0, plane = speed;
+        let z = 0, vz = 0, plane = speed, launchZ = 0, startZ = 0;
         if (world && flight) {
-          const height = 2 * ra - 1, rad = flight.from3d.r * Math.cbrt(rb);
+          const height = 2 * (inferred ? pr[3] : ra) - 1, rad = flight.from3d.r * Math.cbrt(rb);
           const radius = rad * Math.sqrt(1 - height * height);
-          x0 = flight.from3d.at[0] + Math.cos(outward) * radius;
-          y0 = flight.from3d.at[1] + Math.sin(outward) * radius;
+          if (!inferred) {
+            x0 = flight.from3d.at[0] + Math.cos(outward) * radius;
+            y0 = flight.from3d.at[1] + Math.sin(outward) * radius;
+          }
           const tilt = (flight.tilt ?? 0) + Math.asin(2 * pr[3] - 1) * .74;
           const dragZ = flight.dragZ ?? drag, launch = Math.sin(tilt) * speed;
           const decayZ = Math.exp(-dragZ * age);
-          z = flight.from3d.at[2] + height * rad + launch * (dragZ > 1e-4 ? (1 - decayZ) / dragZ : age);
+          startZ = flight.from3d.at[2] + height * rad; launchZ = launch;
+          z = startZ + launch * (dragZ > 1e-4 ? (1 - decayZ) / dragZ : age);
           vz = launch * decayZ;
           if (flight.flowZ) z += flight.flowZ * age * Math.sin(6 * pr[1] + age);
-          plane *= Math.cos(tilt);
+          if (inferred) {
+            // Preserve the authored front trajectory, including the radius and bearing of a disc.
+            z = height * rad * .4 + (path ? pathDepth(path, hash(run.seed, index), i, u) * (flight.pathScale ?? 1) : z * .3);
+            vz *= .3;
+          } else plane *= Math.cos(tilt);
         }
         const vx = Math.cos(theta) * plane;
         const vy = Math.sin(theta) * plane;
@@ -411,11 +460,36 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
           d = (1 - decay) / drag;
           g = (age - d) / drag;
         }
+        if (spread === 'cloud') {
+          // An emitted point has no depth until it moves. Bound scattered particles to their parent artwork.
+          const width = from.shape === 'box' ? from.w * .16 : 'r' in from ? from.r * .35 : 0;
+          const h = 2 * pr[3] - 1;
+          startZ = h * Math.min(width, def.extent * .16);
+          launchZ = h * Math.min(Math.abs(speed) * .24, def.extent * .14 / life);
+          z = startZ + launchZ * d;
+        } else if (spread === 'burst') {
+          const r = from.shape === 'disc' || from.shape === 'ring' ? from.r : 0;
+          const h = 2 * pr[3] - 1;
+          startZ = h * r * .65;
+          launchZ = h * speed * (spec.dir === undefined ? .68 : .22);
+          z = startZ + launchZ * d;
+        }
         let x = x0 + vx * d + gx * g;
         let y = y0 + vy * d + gy * g;
         let vxNow = vx * decay + gx * (drag > 1e-4 ? d : age);
         let vyNow = vy * decay + gy * (drag > 1e-4 ? d : age);
-        if (floor) {
+        let splat = 0;
+        if (surface && !floor) {
+          bounced(x0, Math.max(surface.y, y0), vx, vy, gx, gy, drag, age, surface, startZ, launchZ, flight?.dragZ);
+          if (FLIGHT.landed && surface.limit < 0) continue;
+          if (FLIGHT.landed && surface.limit === 0) {
+            splat = Math.min(1, FLIGHT.since / .09);
+            if (splat === 1) continue;
+          }
+          x = FLIGHT.x; y = FLIGHT.y; vxNow = FLIGHT.vx; vyNow = FLIGHT.vy;
+          z = FLIGHT.z; vz = FLIGHT.vz;
+          if (flight?.flowZ && !FLIGHT.landed) z += flight.flowZ * age * Math.sin(6 * pr[1] + age);
+        } else if (floor) {
           bounced(x0, y0, vx, vy, gx, gy, drag, age, floor);
           x = FLIGHT.x; y = FLIGHT.y; vxNow = FLIGHT.vx; vyNow = FLIGHT.vy;
         }
@@ -478,7 +552,25 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
         p.rgb[0] = RGB[0]; p.rgb[1] = RGB[1]; p.rgb[2] = RGB[2];
         p.glow = add;
         if (spec.each) spec.each(p);
-        if (stretching) stretchMark(p, pl, run.view, m.rate, amount, cap, vz);
+        if (weather && rainFloor !== undefined && from.shape === 'box') {
+          if (spec.name === 'splashes') p.y += rainFloor - (from.at?.[1] ?? 0) + from.h / 2;
+          else if (p.y < rainFloor) continue;
+        }
+        if (spread && !p.z) {
+          // Use the same birth samples on every seek, without consuming any of the author's random stream.
+          const h = 2 * pr[3] - 1;
+          if (spread === 'column' && from.shape === 'box') {
+            // The chord of a circular footprint at the particle's authored x.
+            p.z = from.w * Math.sqrt(ra * (1 - ra)) * h;
+          } else if (spread === 'shell') {
+            // Tilt each orbit around a diameter. Keep every glint on the same sphere as the shaded rim.
+            const tilt = h * 1.25;
+            p.z = p.y * Math.sin(tilt);
+            p.y *= Math.cos(tilt);
+          }
+        }
+        if (splat) { p.rot = 0; p.size *= .48; p.aspect = 3 + splat * 4; p.alpha *= 1 - splat; }
+        if (stretching && !splat) stretchMark(p, pl, run.view, m.rate, amount, cap, vz);
         // An alpha `each` lowered (the soft edge of an area, a flicker) is a fade like the fade over life.
         const eachFade = spec.each && p.alpha < baseAlpha * lifeFade ? Math.max(0, p.alpha) / (baseAlpha * lifeFade) : 1;
         // What the game asked for stands whatever `each` wrote: its blend, and its floor under a particle that started above it.
@@ -492,6 +584,13 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
           run.originAt(own ? base + m.delay + ((finite ? k * period : 0) + bi) / m.rate : base + (finite ? k * period : 0) + bi, ORIGIN);
           wx = ORIGIN[0] - run.ox; wy = ORIGIN[1] - run.oy; wz = ORIGIN[2] - run.oz;
         }
+        if (surface && contact) {
+          const n = contact.normal;
+          p.y = Math.max(p.y, surface.y - (wx*n[0] + wy*n[1] + wz*n[2]) / Math.max(1e-8, pl.s));
+        }
+        // A flat host scales local z into pixels but clips outside [-1, 1]. Project only opted-in
+        // sprites here: existing depth/each layers keep their original mark coordinates.
+        if (offset !== undefined) p.z = depth ? p.z + (typeof offset === 'function' ? offset(p) : offset) : 0;
         let alpha = p.alpha * endA * (clock.loop ? run.rise : 1);
         let sized = p.size * endS;
         if (solid > 0) {
@@ -517,6 +616,8 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
 const PX: number[] = [];
 const PY: number[] = [];
 const PZ: number[] = [];
+// Reused only in depth-enabled views: a later sample can supply the first z of a mixed path.
+const ribbonLocal: number[] = [];
 
 /** Lay a strip along the host-space points in PX/PY/PZ. */
 function strip(
@@ -565,7 +666,8 @@ function strip(
   }
 }
 
-function ribbonLayer(spec: RibbonSpec, def: EffectDef, look: Look, m: Mods): Layer {
+function ribbonLayer(spec: RibbonSpec, def: EffectDef, look: Look, m: Mods, part?: PartMods): Layer {
+  let bow: boolean | undefined;
   const clock = clockOf(spec, def);
   const paint = compilePaint(spec.color, look);
   const segments = Math.max(2, spec.segments ?? 24);
@@ -589,11 +691,48 @@ function ribbonLayer(spec: RibbonSpec, def: EffectDef, look: Look, m: Mods): Lay
         alpha **= 1 - look.solid;
       }
       const pl = placed(run, clock.ground, true, m);
+      const { frame, view } = run;
+      const depth = spatialDepth(run);
+      let authored = false;
       for (let j = 0; j <= segments; j += 1) {
         const pt = spec.path(lerp(tail, head, j / segments), u);
+        if (pt.length === 3) authored = true;
+        if (depth) {
+          ribbonLocal[3 * j] = pt[0]; ribbonLocal[3 * j + 1] = pt[1]; ribbonLocal[3 * j + 2] = pt[2] ?? 0;
+          if (authored) continue;
+        }
+        // Keep the planar transform for pairs and for the x/y projection of spatial paths.
         PX[j] = pl.ox + pl.s * (pl.bxx * pt[0] + pl.byx * pt[1]);
         PY[j] = pl.oy + pl.s * (pl.bxy * pt[0] + pl.byy * pt[1]);
         PZ[j] = pl.oz + pl.s * (pl.bxz * pt[0] + pl.byz * pt[1]);
+      }
+      if (authored && depth) {
+        // Use the same basis for the whole strip, including pairs (z = 0). Only the centreline
+        // uses particle axes; the width still faces the camera or lies on the ground.
+        const world = !clock.ground && floorView(view);
+        const pos = world ? placed(run, true, false, m) : pl;
+        if (world) uprightBasis(pos);
+        for (let j = 0; j <= segments; j += 1) {
+          const x = ribbonLocal[3 * j]!, y = ribbonLocal[3 * j + 1]!, z = ribbonLocal[3 * j + 2]!;
+          PX[j] = pos.ox + pos.s * (pos.bxx * x + pos.byx * y + pos.bnx * z);
+          PY[j] = pos.oy + pos.s * (pos.bxy * x + pos.byy * y + pos.bny * z);
+          PZ[j] = pos.oz + pos.s * (pos.bxz * x + pos.byz * y + pos.bnz * z);
+        }
+      }
+      if (!authored && frame.reach && run.depthLayout !== false && !run.reduced && !frame.clip && !frame.blend
+        && (bow ??= ribbonDepth(def, spec, look, part))) {
+        // Anchor the visible ends, even while the stroke is being written or erased. A shared
+        // profile keeps coincident passes together regardless of their width or tessellation.
+        const span = Math.hypot(PX[segments]! - PX[0]!, PY[segments]! - PY[0]!, PZ[segments]! - PZ[0]!);
+        const bend = Math.min(span * .085, pl.s * def.extent * .12);
+        const axis = run.view.groundY;
+        if (bend > 0) {
+          for (let j = 1; j < segments; j++) {
+            const t = j / segments, z = 4 * bend * t * (1-t);
+            PX[j] = PX[j]! - z * axis[0]; PY[j] = PY[j]! - z * axis[1]; PZ[j] = PZ[j]! - z * axis[2];
+          }
+          frame.reach.used?.('layout');
+        }
       }
       const half = at(spec.width, u, 0.1) * 0.5 * pl.s * thin * endS;
       strip(run.frame, segments + 1, pl.bnx, pl.bny, pl.bnz, (q) => half * taper(q), paint,
@@ -665,7 +804,47 @@ function fillShape(item: ShapeItem, shape: ShapeDef, spec: { color?: Role; color
   item.c[3] = playSeed; item.c[7] = hw; item.c[11] = hh;
 }
 
-function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look, index: number, m: Mods, matter?: VolumeSpec): Layer {
+/** Keep the centre's axes (b) independent of the quad's axes (f), as Frame.mark does. */
+function shapePlace(run: Run, spec: ShapeSpec, m: Mods, pos: Vec2 | Vec3, layer: Layer): Place {
+  const ground = spec.space === 'ground';
+  const spatial = (pos.length === 3 || spec.facing !== undefined) && spatialDepth(run);
+  layer.spatialPos = spatial && pos.length === 3;
+  if (!spatial) return placed(run, ground, true, m);
+
+  const world = layer.spatialPos && !ground && floorView(run.view);
+  const pl = placed(run, ground || world, true, m);
+  const facing = spec.facing ?? (ground ? 'floor' : 'camera');
+  const onFloor = facing !== 'camera';
+  // The player keeps separate view and floor places. Take the artwork's transform from
+  // the other place only if the centre and the face use different planes.
+  const face = onFloor === (ground || world) ? pl : placed(run, onFloor, true, m);
+  pl.lying = face.lying;
+  pl.fxx = face.bxx; pl.fxy = face.bxy; pl.fxz = face.bxz;
+  pl.fyx = face.byx; pl.fyy = face.byy; pl.fyz = face.byz;
+  if (facing !== 'camera' && facing !== 'floor') {
+    // Turn the floor's right axis about its normal, then tilt the second axis up.
+    // A vertical normal keeps the floor's original right axis, including at either pole.
+    const x = facing === 'upright' ? 0 : facing[0];
+    const y = facing === 'upright' ? 0 : ground ? facing[2] : facing[1];
+    const z = facing === 'upright' ? 1 : ground ? -facing[1] : facing[2];
+    const h = Math.hypot(x, z), length = Math.hypot(h, y);
+    const c = h ? z / h : 1, s = h ? x / h : 0;
+    const tilt = length ? y / length : 0, rise = length ? h / length : 1;
+    const sx = Math.hypot(face.bxx, face.bxy, face.bxz), sy = Math.hypot(face.byx, face.byy, face.byz);
+    const across = s * sx / (sy || 1), along = s * sy / (sx || 1);
+    pl.fxx = c * face.bxx + across * face.byx;
+    pl.fxy = c * face.bxy + across * face.byy;
+    pl.fxz = c * face.bxz + across * face.byz;
+    pl.fyx = tilt * (c * face.byx - along * face.bxx) + rise * sy * face.bnx;
+    pl.fyy = tilt * (c * face.byy - along * face.bxy) + rise * sy * face.bny;
+    pl.fyz = tilt * (c * face.byz - along * face.bxz) + rise * sy * face.bnz;
+    pl.lying = h === 0 && length > 0;
+  }
+  if (world) uprightBasis(pl);
+  return pl;
+}
+
+function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look, index: number, m: Mods, matter?: VolumeSpec, foreshortened = false): Layer {
   const clock = clockOf(spec, def);
   const turns = clock.loop ? turnsOf(def, clock.dur, m.rate) : 1;
   const item = shapeItem(shape);
@@ -688,9 +867,11 @@ function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look
   const standAdd = pic ? addOf(look, 0) : add;
   const particles = stand ? new ParticleSlots(1, clock.at + m.delay, clock.stop) : undefined;
   if (particles && !clock.loop) particles.until = particles.at + (clock.dur + TICK) / m.rate;
+  const centre = (u: number): Vec2 | Vec3 => typeof spec.pos === 'function' ? spec.pos(u) : (spec.pos ?? [0, 0]);
   const layer: Layer = {
     particles,
-    draw(run) {
+    shapePos: spec.pos ? run => phase(clock, run, m) < 0 ? undefined : centre(PHASE.u) : undefined,
+    draw(run, sampled) {
       const lt = phase(clock, run, m);
       if (lt < 0) return;
       const u = PHASE.u;
@@ -706,13 +887,13 @@ function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look
         const w = at(sizeX, u, 1) * k;
         const h = at(sizeY, u, 1) * k;
         if (a * END.o <= 0.003 || w <= 0 || h <= 0) return;
-        const pl = placed(run, clock.ground, true, m);
-        const pos = typeof spec.pos === 'function' ? spec.pos(u) : (spec.pos ?? [0, 0]);
+        const pos = sampled ?? centre(u);
+        const pl = shapePlace(run, spec, m, pos, layer);
         const c0 = look.rgb[spec.color ?? 'primary'];
         const frame = run.frame;
         const texBefore = frame.tex;
         if (pic) frame.tex = sheet ?? pic;
-        frame.mark(pl, pos[0], pos[1], 0, pic ? Math.min(h, w / stand.aspect) : h, pic ? stand.aspect : w / h,
+        frame.mark(pl, pos[0], pos[1], layer.spatialPos ? pos[2]! : 0, pic ? Math.min(h, w / stand.aspect) : h, pic ? stand.aspect : w / h,
           pic?.upright === true ? uprightRot(pl, run.view) : at(spec.rot, u, 0), stand.shape, c0[0], c0[1], c0[2], a * END.o,
           sheet ? sheetTime(sheet, u * clock.dur, u, hash01(run.seed, index)) : soft ? 1 : look.edge, stand.param, standAdd, !pic && !soft && look.outline > 0 && standAdd < 0.5 ? look.outline : 0, 0.5, u);
         if (pic) frame.tex = texBefore;
@@ -726,20 +907,28 @@ function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look
       if (flat) flatFade(flat, solid, clamp01((own / flat.peak) * fade));
       const alpha = own * fade * (flat ? FLAT.a : 1);
       const hw = at(sizeX, u, 1) * END.s * (flat ? FLAT.size : 1);
-      const hh = at(sizeY, u, 1) * END.s * (flat ? FLAT.size : 1);
+      let hh = at(sizeY, u, 1) * END.s * (flat ? FLAT.size : 1);
       if (alpha * END.o <= 0.003 || hw <= 0 || hh <= 0) return;
-      const pl = placed(run, clock.ground, true, m);
-      const pos = typeof spec.pos === 'function' ? spec.pos(u) : (spec.pos ?? [0, 0]);
+      // Let the floor supply perspective while retaining some of the artist's ellipse.
+      if (foreshortened && hh < hw) hh = Math.sqrt(hw * hh);
+      const pos = sampled ?? centre(u);
+      const pl = shapePlace(run, spec, m, pos, layer);
       const rot = at(spec.rot, u, 0);
       const c = Math.cos(rot);
       const s = Math.sin(rot);
-      item.pos[0] = pl.ox + pl.s * (pl.bxx * pos[0] + pl.byx * pos[1]);
-      item.pos[1] = pl.oy + pl.s * (pl.bxy * pos[0] + pl.byy * pos[1]);
-      item.pos[2] = pl.oz + pl.s * (pl.bxz * pos[0] + pl.byz * pos[1]);
+      if (layer.spatialPos) {
+        item.pos[0] = pl.ox + pl.s * (pl.bxx * pos[0] + pl.byx * pos[1] + pl.bnx * pos[2]!);
+        item.pos[1] = pl.oy + pl.s * (pl.bxy * pos[0] + pl.byy * pos[1] + pl.bny * pos[2]!);
+        item.pos[2] = pl.oz + pl.s * (pl.bxz * pos[0] + pl.byz * pos[1] + pl.bnz * pos[2]!);
+      } else {
+        item.pos[0] = pl.ox + pl.s * (pl.bxx * pos[0] + pl.byx * pos[1]);
+        item.pos[1] = pl.oy + pl.s * (pl.bxy * pos[0] + pl.byy * pos[1]);
+        item.pos[2] = pl.oz + pl.s * (pl.bxz * pos[0] + pl.byz * pos[1]);
+      }
       const a = hw * pl.s;
       const b = hh * pl.s;
-      item.u[0] = (pl.bxx * c + pl.byx * s) * a; item.u[1] = (pl.bxy * c + pl.byy * s) * a; item.u[2] = (pl.bxz * c + pl.byz * s) * a;
-      item.v[0] = (pl.byx * c - pl.bxx * s) * b; item.v[1] = (pl.byy * c - pl.bxy * s) * b; item.v[2] = (pl.byz * c - pl.bxz * s) * b;
+      item.u[0] = (pl.fxx * c + pl.fyx * s) * a; item.u[1] = (pl.fxy * c + pl.fyy * s) * a; item.u[2] = (pl.fxz * c + pl.fyz * s) * a;
+      item.v[0] = (pl.fyx * c - pl.fxx * s) * b; item.v[1] = (pl.fyy * c - pl.fxy * s) * b; item.v[2] = (pl.fyz * c - pl.fxz * s) * b;
       item.lying = pl.lying; item.floor = pl.floor;
       fillShape(item, shape, spec, look, u, hash01(run.seed, 0x91a7), hw, hh, clock.stop || run.end <= 0 ? undefined : spec.close?.p, run.end, flat ? flat.slot : -1, FLAT.thin);
       item.t[0] = lt; item.t[1] = u; item.t[2] = hash01(run.seed, index, run.seamless ? turnOf(PHASE.k, turns) : PHASE.k); item.t[3] = alpha * END.o;
@@ -909,6 +1098,14 @@ export class Builder implements Fx {
     return this.particleSize === 1 ? mods : { ...mods, size: mods.size * this.particleSize };
   }
 
+  private partMods(name: string | undefined): PartMods | undefined {
+    return name !== undefined && this.parts && Object.hasOwn(this.parts, name) ? this.parts[name] : undefined;
+  }
+
+  partOff(name: string): boolean {
+    return this.partMods(name)?.off === true;
+  }
+
   /** How the game restyled the part a layer belongs to: its look and multipliers, or null when it is switched off. */
   private part(name: string | undefined, ...paints: (Paint | undefined)[]): { look: Look; mods: Mods } | null {
     // The roles this layer paints with: noted for the whole effect, and what a list of colours given to its part is laid on.
@@ -917,7 +1114,7 @@ export class Builder implements Fx {
       if (typeof paint === 'function') own = this.paints = null;
       else for (const r of typeof paint === 'string' ? [paint] : paint ?? []) { own?.add(r); this.paints?.add(r); }
     }
-    const p = name !== undefined && this.parts && Object.hasOwn(this.parts, name) ? this.parts[name] : undefined;
+    const p = this.partMods(name);
     if (!p) return { look: this.look, mods: NO_MODS };
     if (p.off) return null;
     return { look: partLook(this.look, p, slotsOf(own), this.look.backdrop === 'light' && this.def.timing !== 'transition'), mods: modsOf(p) };
@@ -958,7 +1155,12 @@ export class Builder implements Fx {
     if ((spec.rate ?? spec.count) === 0) use.empty = true;
     this.uses.push(use);
     const part = this.paintedPart(spec);
-    this.layers.push(part ? dressed(spritesLayer(spec, this.def, part.look, this.layers.length, this.density * part.mods.density, this.grains(part.mods), this.top, spec), part.look) : OFF);
+    if (!part) { this.layers.push(OFF); return; }
+    const i = this.layers.length, { look, mods } = part;
+    const make = (s: FieldSpec) => spritesLayer(s, this.def, look, i, this.density * mods.density, this.grains(mods), this.top, s);
+    const flat = make(spec);
+    this.layers.push(dressed(spatialField(spec) ? flat : automaticLayer(flat, this.def, spec, look,
+      this.parts?.[spec.name ?? ''], i, rule => make({ ...spec, ...rule.launch })), look));
   }
   sprites(spec: SpritesSpec): void {
     const use: LayerUse = { kind: 'sprites', ...(spec.sheet ? { sheet: spec.sheet } : {}), name: spec.name, at: spec.at ?? 0, when: spec.when ?? 'start', ground: spec.space === 'ground' };
@@ -967,12 +1169,27 @@ export class Builder implements Fx {
     if ((spec.rate ?? spec.count) === 0) use.empty = true;
     this.uses.push(use);
     const part = this.paintedPart(spec);
-    this.layers.push(part ? dressed(spritesLayer(spec, this.def, part.look, this.layers.length, this.density * part.mods.density, this.grains(part.mods), this.top), part.look) : OFF);
+    if (!part) { this.layers.push(OFF); return; }
+    const i = this.layers.length, { look, mods } = part;
+    const make = (s: SpritesSpec, l: Look, inferred = false, paintLook = l, spread?: Plan['spread']) => spritesLayer(s, this.def, l, i,
+      this.density * mods.density, this.grains(mods), this.top, undefined, inferred, paintLook, spread);
+    this.layers.push(dressed(automaticLayer(make(spec, look), this.def, spec, look, this.parts?.[spec.name ?? ''], i,
+      (rule, pic) => {
+        if (!pic) {
+          // Wind widens the spawn box upwind, not the footprint of the shower.
+          const depth = rule.spread === 'weather' && spec.from?.shape === 'box' ? this.p.area || spec.from.w : spec.depth;
+          return make({ ...spec, depth, flight: rule.launch }, look, !rule.spread, look, rule.spread);
+        }
+        // The particle already has its exact colour (including live gradients). Tint a neutral simulation with it.
+        const white = [1, 1, 1] as const;
+        return make(spec, { ...look, mark: { ...pic, tint: true },
+          rgb: { ...look.rgb, secondary: white, primary: white, accent: white, core: white } }, false, look);
+      }, undefined, shapeItem), look));
   }
   ribbon(spec: RibbonSpec): void {
     this.uses.push({ kind: 'ribbon', name: spec.name, at: spec.at ?? 0, when: spec.when ?? 'start', ground: spec.space === 'ground' });
     const part = this.paintedPart(spec);
-    this.layers.push(part ? dressed(ribbonLayer(spec, this.def, part.look, part.mods), part.look) : OFF);
+    this.layers.push(part ? dressed(ribbonLayer(spec, this.def, part.look, part.mods, this.parts?.[spec.name ?? '']), part.look) : OFF);
   }
   trail(spec: TrailSpec): void {
     this.uses.push({ kind: 'trail', name: spec.name, at: spec.at ?? 0, when: spec.when ?? 'start', ground: spec.space === 'ground' });
@@ -990,7 +1207,17 @@ export class Builder implements Fx {
     if (part && typeof part.look.mark === 'object' && spec.name !== undefined) this.pictured.add(spec.name);
     const matter = part && part.look.mark === undefined && (!spec.name || this.parts?.[spec.name]?.volumetric !== false)
       ? matterVolume(spec, def, spec.sheet ? part.look.pictures?.[spec.sheet] : undefined) : undefined;
-    this.layers.push(part && !again ? dressed(shapeLayer(def, spec, this.def, part.look, this.layers.length, part.mods, matter), part.look) : OFF);
+    if (!part || again) { this.layers.push(OFF); return; }
+    const i = this.layers.length, { look, mods } = part;
+    const flat = shapeLayer(def, spec, this.def, look, i, mods, matter);
+    this.layers.push(dressed(automaticLayer(flat, this.def, spec, look, this.parts?.[spec.name ?? ''], i,
+      (rule, pic) => {
+        if (!pic || !rule.sheet) return shapeLayer(def, { ...spec, space: 'ground' }, this.def, look, i, mods, undefined, rule.foreshortened);
+        const hot = look.rgb[spec.color], body = look.rgb[spec.color2 ?? spec.color];
+        const rgb = { ...look.rgb, core: hot, accent: hot, primary: body, secondary: look.rgb[spec.color3 ?? spec.color2 ?? spec.color] };
+        return shapeLayer(def, { ...spec, sheet: rule.sheet }, this.def,
+          { ...look, rgb, pictures: { ...look.pictures, [rule.sheet]: pic } }, i, mods, matterVolume(spec, def, pic));
+      }, def), look));
   }
   volume(spec: VolumeSpec): void {
     const { fallback, sequence, material } = spec;
@@ -1068,10 +1295,15 @@ export class Builder implements Fx {
     this.layers.push(part ? lightLayer(spec, this.def, part.look, part.mods) : OFF);
   }
   sim<S>(spec: SimSpec<S>): void {
-    this.uses.push({ kind: 'sim', name: spec.name, at: spec.at ?? 0, when: 'start' });
+    this.uses.push({ kind: 'sim', name: spec.name, at: spec.at ?? 0, when: 'start', ground: spec.space === 'ground' });
     this.paints = null;
     const part = this.part(spec.name);
-    this.layers.push(part ? dressed(simLayer(spec, part.look, this.layers.length, this.density * part.mods.density, this.grains(part.mods), this.duration), part.look) : OFF);
+    if (!part) { this.layers.push(OFF); return; }
+    const make = (s: SimSpec<S>) => simLayer(s, part.look, this.layers.length, this.density * part.mods.density,
+      this.grains(part.mods), this.duration, name => this.partOff(name));
+    const layer = this.def.category === 'weather' && spec.name === 'splashes' && spec.space !== 'ground'
+      ? weatherSpots(spec, make, this.p.area ?? 0, part.look, this.partMods(spec.name)) : make(spec);
+    this.layers.push(dressed(layer, part.look));
   }
 
   feel(spec: FeelSpec): void {

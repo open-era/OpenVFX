@@ -1,18 +1,23 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { pouchDew } from '../../shapes/pouch-dew.ts';
 
-function swing(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
-  const p = fx.p;
+// Coordinates in the weave, then the relative radius of each bead.
+const beads = [
+  [-0.24, -0.124, 1.18], [0.39, -0.385, 0.96], [0.21, 0.085, 0.78], [-0.51, -0.49, 0.65],
+  [0.63, -0.154, 0.54], [-0.04, -0.545, 0.44], [-0.62, -0.298, 0.46], [-0.32, 0.118, 0.52],
+] as const;
+
+function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0]) {
+  const { sway, fullness, flatness, cordSize, count, beadSize } = fx.p as Record<
+    'sway' | 'fullness' | 'flatness' | 'cordSize' | 'count' | 'beadSize', number>;
+  const calm = fx.reduced;
   const phase = fx.rand.range(0, Math.PI * 2);
   const wave = (u: number) => Math.PI * 2 * u + phase;
-  const arc = p.sway! * (1 - 0.43 * p.flatness!) * (calm ? 0.12 : 1);
-  const count = Math.min(8, Math.max(1, Math.round(p.count! * Math.sqrt(fx.intensity))));
+  const arc = sway * (1 - 0.43 * flatness) * (calm ? 0.12 : 1);
   const shared = {
     angle: (u: number) => arc * Math.sin(wave(u)),
     ripple: (u: number) => arc * 0.15 * Math.sin(wave(u) - 0.88),
-    width: p.fullness!, flat: p.flatness!, braid: p.cordSize!,
-    count, radius: p.beadSize!,
-    lightTurn: (u: number) => (calm ? 0.12 : 1) * Math.cos(wave(u) - 0.4),
+    width: fullness, flat: flatness, braid: cordSize,
   };
   const layer = {
     dur: 3, size: 1.65, glow: 0,
@@ -24,9 +29,45 @@ function swing(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
   fx.shape(pouchDew, {
     ...layer, name: 'drawstring', color: 'accent', color2: 'core', color3: 'accent', p: { ...shared, layer: 1 },
   });
-  fx.shape(pouchDew, {
-    ...layer, name: 'droplets', color: 'primary', color2: 'accent', color3: 'core', p: { ...shared, layer: 2 },
-  });
+  // The lens, reflected hem and pin light ride one surface point, not separate sprays.
+  const belly = fullness * (1 - flatness);
+  for (const [color, scale, aspect, dx, dy, value, opacity] of [
+    ['primary', 1.51, 1.14, 0, 0, 0.52, 1],
+    ['accent', 1.33, 1.11, 0, 0.05, 0.41, 0.8],
+    ['primary', 1.25, 1.03, 0, -0.18, 1, 1],
+    ['core', 1.02, 0.74, 0, -0.42, 1, 1],
+    ['primary', 1.15, 1.04, 0, 0.08, 0.61, 1],
+    ['accent', 1.06, 1.01, 0, 0.22, 0.46, 0.66],
+    ['core', 0.39, 1.18, -0.31, 0.44, 1, 1],
+    ['core', 0.16, 1, 0.18, 0.59, 1, 1],
+  ] as const) {
+    fx.sprites({
+      name: 'droplets', sprite: 'disc', color, count, life: layer.dur, dur: layer.dur,
+      from: { shape: 'point' }, flight: { from3d: { shape: 'sphere', at: [0, 0, 0.04 + 0.36 * belly], r: 0 } },
+      size: beadSize * layer.size, alpha: opacity, alphaOver: 1, glow: 0, close: { size: keys([0, 1], [0.15, 0.7], [0.32, 0]) },
+      each(p) {
+        if (p.i >= beads.length) { p.alpha = 0; return; }
+        const [across, height, weight] = beads[p.i]!;
+        const a = p.i * 3.71 + Math.PI * 2 * p.u;
+        const light = (calm ? 0.12 : 1) * Math.cos(wave(p.u) - 0.4);
+        const radius = beadSize * weight * (1 + 0.075 * Math.sin(a + light));
+        const x = (across + 0.046 * Math.sin(a)) * fullness * (1 + 0.29 * flatness);
+        const y = (height + 0.021 * Math.cos(a)) * (1 + 0.19 * flatness) + 0.132 * flatness;
+        const t = (0.71 - y) / 1.5;
+        const angle = shared.angle(p.u), c = Math.cos(angle), s = Math.sin(angle);
+        const bx = x + shared.ripple(p.u) * t * t * (3 - 2 * t) + radius * (dx + (dx ? light * 0.15 : 0));
+        const by = y - 0.81 + radius * dy;
+        p.x += layer.size * (c * bx - s * by);
+        p.y += layer.size * (s * bx + c * by + 0.81);
+        // Only a spatial launch has a depth offset. Keep the flat projection coplanar.
+        if (p.z !== 0) p.z += belly * (0.21 - 0.56 * across * across - 1.8 * (y + 0.28) ** 2) + radius * 0.42;
+        p.rot = angle + Math.PI / 2;
+        p.aspect = aspect;
+        p.size = layer.size * radius * scale;
+        p.rgb[0] *= value; p.rgb[1] *= value; p.rgb[2] *= value;
+      },
+    });
+  }
   fx.sound('whoosh', { volume: 0.14, pitch: 0.8 });
 }
 
@@ -69,6 +110,6 @@ export default defineEffect({
       speed: 1.32,
     },
   },
-  build(fx) { swing(fx, false); },
-  reduced(fx) { swing(fx, true); },
+  build,
+  reduced: build,
 });

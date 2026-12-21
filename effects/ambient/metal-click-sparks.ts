@@ -49,6 +49,12 @@ export default defineEffect({
       params: { reach: 5.1, glint: 0.13, linger: 0.45, embers: 10 },
       parts: { sparks: { off: true }, embers: { size: 0.96 } },
     },
+    gasketRim: {
+      about: 'A metal gasket compressing: a broad bright steel glint hugs the rim with only a few short sparks.',
+      colors: ['#4f7da3', '#d8eeff', '#a9d4f2', '#ffffff'], speed: 0.68, scale: 1.05, intensity: 1.1, glow: 1.45,
+      params: { amount: 4, reach: 3.2, length: 2.1, fan: 1.1, glint: 0.5, linger: 0.42, embers: 0 },
+      parts: { glint: { size: 1.55 } },
+    },
   },
   build(fx) {
     const p = fx.p;

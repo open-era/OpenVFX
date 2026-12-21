@@ -213,6 +213,8 @@ export default defineEffect({
   id: 'energy.sparring-mat-footfall-rings',
   title: 'Sparring Mat Footfall Rings',
   category: 'energy',
+  kind: 'rings',
+  objects: ['heelPrint'],
   source: 'sparring-mat-footfall-rings/footfall-ring-first-print',
   use: 'A bare heel presses onto a rubber sparring mat and sends a pale ring spreading outward before fading; play at a character\'s feet on each step or stance plant.',
   find: {
@@ -336,6 +338,22 @@ export default defineEffect({
         sheenArc: 0.55,
       },
       parts: { matSheen: { off: true } },
+    },
+    gripRipple: {
+      about: 'A small soft silicone grip press: tight, close ripples pulse outward from a fingertip contact with no dust, sparks or heel print.',
+      colors: ['#ff8f76', '#b3433a', '#f2a08c', '#ffe6dc'],
+      speed: 0.75,
+      params: {
+        ringSpread: 1.12,
+        ringFade: 0.74,
+        ringWidth: 0.2,
+        printSize: 0.42,
+        echoScale: 0.62,
+        sheenArc: 0.75,
+        chalkPuffs: 0,
+        stepSparks: 0,
+      },
+      parts: { heelPrint: { off: true } },
     },
   },
   build(fx) {

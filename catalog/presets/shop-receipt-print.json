@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:shop-receipt-print/basket-count-pulse-bump","e":"ambient.minimal","o":{"variant":"jelly","params":{"bounce":0.8,"morphTime":0.4,"ripple":1}},"g":"c","j":"text:haiku","h":"5e3358ede01d","r":"Tap response on a badge, but it morphs into a circle instead of a size pulse"},
-{"k":"idea:shop-receipt-print/basket-count-pulse-bump","e":"ui.ability-ready-pulse","o":{"variant":"minimal","params":{"breathCount":1,"glowStrength":1,"pulseReach":0.4}},"g":"c","j":"text:haiku","h":"17842f7f9a62","r":"Icon rim glow pulses as cue, but it is a loop, not one bump"}
-]}

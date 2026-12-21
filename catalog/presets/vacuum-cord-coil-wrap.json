@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:vacuum-cord-coil-wrap/hose-spiral-rewind-reel","e":"ambient.glider-winch-launch","o":{"variant":"steelRewind","params":{"drumSpeed":1.5,"glintRate":2,"cableWidth":0.8,"rimWear":1},"colors":["#c0c6cc"]},"g":"c","j":"text:haiku","h":"6c817a24dd74","r":"turning drum flashes glints each turn, but nothing coils a hose tighter"}
-]}

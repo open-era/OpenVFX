@@ -283,6 +283,20 @@ export default defineEffect({
         clayCrumbs: { stretch: [0.74, 1], size: 1.85 },
       },
     },
+    statueTwitchRipple: {
+      about: 'A grey stone statue hand twitches slightly and sends out one tight, slow stone ripple with a whisper of pale dust.',
+      colors: ['#9aa3ab', '#4d565e', '#cbd4dc', '#f2f6fa'],
+      speed: 0.82,
+      glow: 0.3,
+      shake: 0.25,
+      params: { handSize: 0.88, handTilt: 0.12, snapForce: 0.62, dustRingSize: 0.5, dustRingCount: 12, dustFall: 2.4, dustPuffs: 8, crumbs: 0, puffSize: 0.78 },
+      parts: {
+        shockRing: { size: 1.6, glow: 1.6, colors: ['#d5dee6', '#eef4fa', '#c2ccd6', '#ffffff'] },
+        snapBurst: { size: 0.42, opacity: 0.28, glow: 0.4 },
+        dustRing: { density: 0.85, stretch: [0.85, 0.62] },
+        dustCloud: { opacity: 0.6 },
+      },
+    },
   },
   build(fx) {
     buildSnap(fx, false);

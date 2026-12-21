@@ -49,6 +49,10 @@ export default defineEffect({
       const bend = 0.14 * offset + (fx.rand.next() - 0.5) * 0.15;
       const cut = 0.075 + 0.13 * across;
       const turn = (offset > 0 ? -1 : 1) * twist * (0.68 + 0.32 * fx.rand.next());
+      // The bunch opens in depth: the middle leaf stands forward and the outer leaves lean back, so the
+      // cut and its shreds occupy space instead of one card plane.
+      const zLeaf = (0.16 - Math.abs(offset) * 0.34 + (tilt - 0.345) * 0.4) * size;
+      const cutRadius = r * breadth * 0.7;
       for (const side of [1, -1]) {
         const tip = side > 0;
         const name = tip ? 'tips' : 'stems';
@@ -69,7 +73,10 @@ export default defineEffect({
       }
       fx.sprites({
         name: 'shreds', sprite: 'shard', at: cut, count: flecks * fx.intensity / n, emit: 0.14,
-        from: { shape: 'disc', r: r * breadth * 0.7, at: [x, y] }, life: [0.36, 0.69],
+        from: { shape: 'disc', r: cutRadius, at: [x, y] },
+        flight: { from3d: { shape: 'sphere', at: [x, y, zLeaf], r: cutRadius },
+          tilt: (tilt - 0.345) * 0.5 + bend * 0.35 - offset * 0.16, dragZ: 2.25, flowZ: 0.22 * motion },
+        life: [0.36, 0.69],
         speed: [0.65 * motion, 1.85 * motion], gravity: 2.9 * motion, drag: 2.25, spin: [-6 * motion, 6 * motion],
         size: [0.042 * size, 0.086 * size], aspect: [1.25, 1.9], sizeOver: keys([0, 0.44], [0.17, 1], [0.6, 0.7], [1, 0]),
         color: ['accent', 'primary', 'secondary'], glow: 0.08,

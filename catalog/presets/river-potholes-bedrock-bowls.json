@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:river-potholes-bedrock-bowls/burnished-bowl-hue-drift","e":"light.mood-ring-hue-shift","o":{},"g":"c","j":"text:haiku","h":"e12e75b7075f","r":"hue sweep rolls across a curved surface, but plays once, not a looping drift"},
-{"k":"idea:river-potholes-bedrock-bowls/millrace-sluice-gate-lift","e":"ui.dams-and-canals","o":{"variant":"torrent","params":{"gates":4,"opening":0.8,"flow":1.3,"foam":1.2,"spray":14},"colors":["#2f6f8f","#f4fbff"]},"g":"y","j":"text:haiku","h":"dcb9a4393561","r":"gates lift and water pours into a white foam apron; no steady run after"}
-]}

@@ -3,6 +3,7 @@
 // work with a player from createVfx and with any host's.
 import { restyled, sharedChain } from './resolve.ts';
 import { hash } from './rng.ts';
+import { playDelay } from './style.ts';
 import type { Combo, EffectDef, Handle, PlayOptions, Repeat, Step, Styling } from './types.ts';
 
 /** Anything that plays effects: a player from createVfx, or a host's. */
@@ -12,7 +13,7 @@ export interface Plays {
 }
 
 /** What a step takes from the shared options unless it gives its own: where it is, what it follows, what it draws from. */
-const PLACING = ['x', 'y', 'z', 'rotation', 'direction', 'target', 'element', 'seed', 'text', 'follow', 'surfaceNormal'] as const;
+const PLACING = ['x', 'y', 'z', 'rotation', 'direction', 'target', 'element', 'seed', 'text', 'follow', 'surfaceNormal', 'offset'] as const;
 const DEAD: Handle = { id: 0, alive: false, stop() {}, kill() {}, moveTo() {}, aim() {}, set() {}, style() {} };
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -103,7 +104,7 @@ export class Group implements Handle {
     for (const key of PLACING) {
       if (o[key] === undefined && shared[key] !== undefined) (o as Record<string, unknown>)[key] = shared[key];
     }
-    if (lead !== null) o.delay = lead + (num(own.delay) ? own.delay : 0);
+    if (lead !== null) o.delay = lead + playDelay(own.delay);
     if (this.changes) o = restyled(o, this.changes);
     if (this.place) { o.x = this.place[0]; o.y = this.place[1]; o.z = this.place[2]; }
     if (this.aimed) o.target = this.aimed;
@@ -190,10 +191,10 @@ export function sequence(vfx: Plays, steps: readonly Step[], shared: Styling & P
     if (timed) {
       // Counted from when this step starts, which is after its own delay.
       gone = true;
-      run(i + 1, lead + (num(step.delay) ? step.delay : 0) + Math.max(0, wait as number));
+      run(i + 1, lead + playDelay(step.delay) + Math.max(0, wait as number));
     } else if (!h.alive && next) go();
   };
-  run(0, num(shared.delay) ? shared.delay : 0);
+  run(0, playDelay(shared.delay));
   return group;
 }
 

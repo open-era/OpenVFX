@@ -225,7 +225,7 @@ float vfxClip() {
 
 // ---------------------------------------------------------------- marks (instanced sprites)
 
-import { FIELD_INPUT, SPATIAL_INPUT } from './glsl-field.ts';
+import { CONTACT_FIELD, FIELD_INPUT, SPATIAL_INPUT } from './glsl-field.ts';
 
 export function fieldVertex(target: Target, depth = false, spatial = false): string {
   return marksVertex(target, depth, true, spatial);
@@ -235,7 +235,7 @@ export const meshShader = { header, COMMON_FS, emit };
 
 export function marksVertex(target: Target, depth = false, field = false, spatial = false): string {
   return `${header(target, 'vs', depth)}
-${field ? (spatial ? SPATIAL_INPUT : FIELD_INPUT) : 'in vec4 a0; in vec4 a1; in vec4 a2; in vec4 a3; in vec4 a4;'}
+${field ? (spatial ? (target === 'three' ? CONTACT_FIELD : SPATIAL_INPUT) : FIELD_INPUT) : 'in vec4 a0; in vec4 a1; in vec4 a2; in vec4 a3; in vec4 a4;'}
 uniform vec4 uStyle; // x: art pixel size in device pixels (0 off), w: viewport height in device pixels
 out vec3 vSheetPos; flat out vec3 vSheetCenter;
 flat out vec4 vSheetU; flat out vec3 vSheetV;
@@ -488,7 +488,7 @@ import { warpRead, warpSampling } from './warp-sampling.ts';
  * Warp: redraws the scene image shifted by warp(uv). Hosts without that image use the declared fallback.
  * warp() returns how far to look, as a share of the screen's height on both axes, so a round warp stays round.
  */
-export function warpFragment(def: ShapeDef, target: Target = 'gl2'): string {
+export function warpFragment(def: ShapeDef, target: Target = 'gl2', displayCopy = false): string {
   const [sampling, sample] = warpRead(def);
   return `${header(target, 'fs')}
 ${COMMON_FS}${SHAPE_HEAD}
@@ -510,8 +510,8 @@ void main() {
   if (uStyle.x > 1.0 && far * uViewport.y < 0.5 * uStyle.x) discard;
   ${sampling || 'if (far > 0.25) off *= 0.25 / far;\n  '}${target === 'three' ? `// Render-target samples are already linear, including any HDR light.
   pc_fragColor = ${sample};
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
+  ${displayCopy ? '' : `#include <tonemapping_fragment>
+  #include <colorspace_fragment>`}
   pc_fragColor = vec4(pc_fragColor.rgb * keep, keep);` : `vfxFrag = vec4(${sample}.rgb * keep, keep);`}
 }`;
 }

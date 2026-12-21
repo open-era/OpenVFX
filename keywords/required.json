@@ -1,8 +1,0 @@
-{ "v": 1,
-  "note": "Reported, not required: no closed list of words blocks a release. The library answers any words; search quality is measured on open queries (tools/bench.mjs).",
-  "threshold": 0.5,
-  "sets": { "cat": {"required": false, "min": 3}, "theme": {"required": false, "min": 3},
-            "cell": {"required": false, "min": 1}, "head": {"required": false, "min": 1},
-            "kind": {"required": false, "min": 1},
-            "element": {"required": false, "min": 1}, "event": {"required": false, "min": 1},
-            "genre": {"required": false, "min": 1} } }

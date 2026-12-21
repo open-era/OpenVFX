@@ -28,6 +28,7 @@ export default defineEffect({
     hoarfrost: { about: 'Fine needles and a slow dusting of powder for a delicate frost enchantment.', params: { cuts: 54, width: 0.086, flakeSize: 0.043, flakes: 94, speed: 0.38 }, speed: 0.78 },
     floes: { about: 'A heavy lip breaks into large chips around a frozen barrier.', params: { cuts: 19, width: 0.17, relief: 1.2, flakes: 36, flakeSize: 0.092, speed: 1.06 }, scale: 1.16 },
     moonlight: { about: 'Long silver glints play over violet ice for a moonlit spell.', colors: ['#988bff', '#4935b9', '#98ecff', '#f4fcff'], params: { glints: 30, shine: 0.36, flakes: 26, relief: 0.45 } },
+    backlit: { about: 'Blue glass lit from behind glows at the rim while fine frost falls away.', colors: ['#0080ff', '#0a3bd0', '#9be9ff', '#f2fcff'], params: { radius: 1.24, width: 0.16, cuts: 42, relief: 0.6, glints: 32, shine: 0.46, flakes: 100, flakeSize: 0.1, speed: 0.8 }, glow: 2.5, intensity: 1.3 },
   },
   build(fx) {
     const { radius, width, cuts, relief, glints, shine, flakes, flakeSize, speed } = fx.p as Record<

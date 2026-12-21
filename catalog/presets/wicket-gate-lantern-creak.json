@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:wicket-gate-lantern-creak/wicket-bolt-catch-clack-sparks","e":"ambient.bellhop-brass-cart","o":{"variant":"bareKnock","params":{"knockSparks":12,"dustPuff":10,"settleBounce":1,"bumpHeight":0.2}},"g":"c","j":"text:haiku","h":"a23b5d00add7","r":"metal knock, sparks, dust puff and bounce match, but it rolls a cart over a step"},
-{"k":"idea:wicket-gate-lantern-creak/wicket-bolt-catch-clack-sparks","e":"vehicle.baggage-tug-cart-train","o":{"variant":"quickLatch","params":{"clackForce":1.2,"sparkCount":14,"pinBounce":1,"gritCount":10},"colors":["#f5b25c"]},"g":"y","j":"text:haiku","h":"67023acf7f82","r":"hitch pin clacks, throws sparks, bounces once and locks home with grit"}
-]}

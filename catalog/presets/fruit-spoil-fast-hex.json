@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:fruit-spoil-fast-hex/peach-blossom-frost-hex","e":"debuff.black-sap-tree-hex","o":{"variant":"frostHollow","params":{"stripeWidth":0.4,"creepSpeed":1,"barkTone":1},"colors":["#c9d6df","#7d93a3"]},"g":"c","j":"text:haiku","h":"96f513d492ab","r":"frost-toned hex creeps up a trunk from roots, but sustained, not blossoms"},
-{"k":"idea:fruit-spoil-fast-hex/peach-blossom-frost-hex","e":"nature.bloom","o":{"variant":"sakura","params":{"flowers":7,"petals":5,"petalPop":4,"pollen":10},"colors":["#f6c3b0","#b9c0c8"]},"g":"c","j":"text:haiku","h":"65c2a0fb4391","r":"Blossoms open and petals pop; no frost spreads over them."}
-]}

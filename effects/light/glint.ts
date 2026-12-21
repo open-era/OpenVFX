@@ -170,11 +170,115 @@ export default defineEffect({
       colors: ['#5ee6ff', '#7a5cff', '#ff5ed4'], speed: 0.75,
       params: { size: 1.4, rayCount: 8, sharpness: 0.82, haloSize: 0.95, crossRays: 0.55, turn: -30 },
     },
+    lopsidedHalo: {
+      about: 'An off-axis lens flare: a tilted oval prismatic halo drifts to one side and fades slowly around a six-ray star.',
+      colors: ['#7cf2ff', '#7b5cff', '#ff6fd8'], speed: 0.6, glow: 1.05,
+      params: { size: 1.3, rayCount: 6, sharpness: 0.86, haloSize: 1, crossRays: 0.45, coreSize: 0.24, twinkles: 3, turn: -35 },
+      parts: {
+        halo: {
+          offset: [0.4, 0.16], rotation: 0.36, stretch: [1.44, 0.78], delay: 0.04, speed: 0.8, size: 0.95,
+          colors: ['#ff7ad9', '#8e5cff', '#ffe3f6'], brightness: 1.06,
+        },
+      },
+    },
     subtle: {
       about: 'A small, quiet glint for distant points or subtle UI cues: compact four-point star with no cross rays or twinkles.',
       volume: 0.5,
       params: { size: 0.8, rayCount: 4, sharpness: 0.4, crossRays: 0, haloSize: 0.42, twinkles: 0 },
       parts: { cross: { off: true }, twinkles: { off: true } },
+    },
+    rainbowWheel: {
+      about: 'A prismatic rainbow glint that spins like a wheel: eight green spokes with azure tips, violet cross-rays and a red-orange-and-gold halo rim with rainbow twinkles.',
+      colors: [
+        { at: 0, color: '#ffe07a' }, { at: 0.12, color: '#ffb13a' }, { at: 0.25, color: '#ff6a3a' },
+        { at: 0.38, color: '#ff4fa8' }, { at: 0.50, color: '#4dff8a' }, { at: 0.62, color: '#d4ff4a' },
+        { at: 0.76, color: '#4fd0ff' }, { at: 0.88, color: '#5c7dff' }, { at: 1, color: '#4da6ff' },
+      ],
+      spin: 12, glow: 1.2,
+      params: { rayCount: 8, sharpness: 0.78, turn: 60, crossRays: 0.72, haloSize: 1.02, coreSize: 0.26, twinkles: 8 },
+      parts: { cross: { hue: 250 } },
+    },
+    floodBands: {
+      about: 'Broad reflective bands flashing together under a floodlight: three stacked horizontal silver-white strips with cool blue and warm amber edges, inside a wide oval halo and with no sparkles.',
+      colors: ['#eaf6ff', '#7cc4ff', '#ffcf7a', '#ffffff'], intensity: 1.3, glow: 1.1, light: 1.5,
+      params: { size: 1.25, rayCount: 2, sharpness: 0.15, turn: 0, crossRays: 0.85, haloSize: 1.05, coreSize: 0.36, twinkles: 0 },
+      parts: {
+        rays: { offset: [0, 1.02], stretch: [1.0, 1.8] },
+        cross: { offset: [0, -0.9], rotation: 1.5708, stretch: [1.6, 1.3] },
+        core: { stretch: [3.0, 0.8] },
+        halo: { stretch: [1.9, 1.15], opacity: 0.6 },
+        twinkles: { off: true },
+      },
+    },
+    laceTips: {
+      about: 'Two small silver-white glints flashing one after the other off bouncing metal lace tips, with short angled rays and scattered sparkles.',
+      colors: ['#f2f7ff', '#86a9d6', '#ffe9b8'],
+      params: { size: 0.95, rayCount: 4, sharpness: 0.66, turn: 58, crossRays: 0.7, haloSize: 0.42, coreSize: 0.3, twinkles: 10 },
+      parts: {
+        rays: { offset: [0.42, 0.29], rotation: -0.45, stretch: [1.15, 0.85], speed: 1.1 },
+        cross: { offset: [-0.48, -0.27], rotation: 0.6, stretch: [0.86, 1.12], speed: 1.35, delay: 0.07, size: 0.95 },
+        core: { offset: [-0.48, -0.27], speed: 1.35, delay: 0.07 },
+        halo: { offset: [0.42, 0.29], size: 0.95, opacity: 0.8 },
+        twinkles: { size: 1.3, speed: 1.1 },
+      },
+    },
+    loneStar: {
+      about: 'A lone star twinkling slowly at dusk: one calm pale gold and twilight-blue four-point star in a soft broad halo, with a few gentle sparkles and no cross rays.',
+      colors: ['#fff4d8', '#a8c6ff', '#ffd39c'], speed: 0.42, glow: 1.3, volume: 0.7,
+      params: { size: 1.05, rayCount: 4, sharpness: 0.62, turn: 8, crossRays: 0, haloSize: 0.8, coreSize: 0.28, twinkles: 2 },
+      parts: {
+        halo: { size: 1.12, opacity: 0.35 },
+        twinkles: { size: 1.05, speed: 0.5, hue: 18 },
+      },
+    },
+    hollowHusk: {
+      about: 'A fading pale glint cradled inside a tall hollow cocoon husk: an empty straw-coloured oval casing that lingers around a small dim star and fades cleanly away.',
+      colors: ['#e8cf8a', '#9a763c', '#fff1c6'], speed: 0.5, glow: 1.05, volume: 0.6,
+      params: { size: 1.15, rayCount: 4, sharpness: 0.55, turn: 10, crossRays: 0, haloSize: 1.05, coreSize: 0.18, twinkles: 0 },
+      parts: {
+        cross: { off: true },
+        twinkles: { off: true },
+        rays: { size: 0.42, opacity: 0.35 },
+        core: { size: 0.6, opacity: 0.55 },
+        halo: { stretch: [0.7, 1.38], offset: [0, 0.22], size: 1.25, opacity: 1, rotation: 0.08 },
+      },
+    },
+    rainbowGround: {
+      about: 'A multicolored rainbow glint for purple ground: a broad six-ray star with gold centres, green shafts and violet tips, red-orange cross spikes, a cyan-to-violet halo and rainbow sparkles.',
+      colors: [
+        { at: 0, color: '#fff7c2' }, { at: 0.25, color: '#ff5ea8' },
+        { at: 0.5, color: '#4dff96' }, { at: 1, color: '#8f5cff' },
+      ],
+      speed: 0.85, glow: 1.25, intensity: 1.05,
+      params: { size: 1.2, rayCount: 6, sharpness: 0.52, turn: 14, crossRays: 0.75, haloSize: 0.9, coreSize: 0.28, twinkles: 9 },
+      parts: {
+        rays: {
+          colors: [
+            { at: 0, color: '#fffde0' }, { at: 0.25, color: '#ffb347' },
+            { at: 0.5, color: '#5cff9e' }, { at: 1, color: '#8f5cff' },
+          ],
+        },
+        cross: {
+          colors: [
+            { at: 0, color: '#fff7b8' }, { at: 0.25, color: '#ffa03c' },
+            { at: 0.5, color: '#ffa03c' }, { at: 1, color: '#ff5a8a' },
+          ],
+        },
+        halo: {
+          colors: [
+            { at: 0, color: '#fff7c2' }, { at: 0.25, color: '#5fe2ff' },
+            { at: 0.5, color: '#5fe2ff' }, { at: 1, color: '#a46bff' },
+          ],
+          stretch: [1.12, 0.92],
+        },
+        core: {
+          colors: [
+            { at: 0, color: '#fffde8' }, { at: 0.25, color: '#c46bff' },
+            { at: 0.5, color: '#ffd45c' }, { at: 1, color: '#ff5ea8' },
+          ],
+        },
+        twinkles: { colors: ['#fff2a0', '#ff6aa8', '#5fd8ff'], size: 1.1 },
+      },
     },
   },
   build(fx) {

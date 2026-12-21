@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:pulse-drive-plate-flashes/gauge-echo-readout","e":"buff.buffs","o":{"variant":"phantom","params":{"copies":4,"spacing":0.8,"fadeSteps":3}},"g":"n","j":"audit:strong","h":"2df5f2201fcb","r":"Draws running figure afterimages, not ghost copies of numbers."},
-{"k":"idea:pulse-drive-plate-flashes/gauge-echo-readout","e":"buff.buffs","o":{"variant":"phantom","params":{"copies":4,"spacing":0.8,"fadeSteps":3}},"g":"c","j":"text:haiku","h":"2df5f2201fcb","r":"Ghost copies trail and fade in a loop, but of a runner, not digits."},
-{"k":"idea:pulse-drive-plate-flashes/harbour-crew-lantern-walk","e":"light.lantern-choir-harmony","o":{"variant":"harbourAmber","params":{"pairGap":1.5,"glowSwell":1,"answerDelay":0.3,"motes":12},"colors":["#f2a541"]},"g":"c","j":"text:haiku","h":"fb615314f404","r":"warm lantern pairs brighten in turn, but two fixed lanterns, not a walking line"}
-]}

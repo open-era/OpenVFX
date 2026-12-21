@@ -126,6 +126,8 @@ export default defineEffect({
   id: 'ambient.microbes',
   title: 'Spoke rosette colony',
   category: 'ambient',
+  kind: 'creep',
+  objects: [],
   use: 'A culture is growing on a plate: a pale dot swells into a ring and sends spokes out across the plate. Play it on the dish, a map spot or an infected thing, and stop it when the culture is cleared.',
   find: {
     en: ['bacteria colony', 'petri dish', 'microbes', 'mold growth', 'infection spreading', 'agar plate', 'spore colony', 'culture growth', 'fungus'],
@@ -173,6 +175,18 @@ export default defineEffect({
     blight: {
       about: 'A spreading blight: a huge dark mat with its zones racing out and spokes streaming far.',
       colors: ['#8a5ac2', '#3b1763', '#e6d0ff', '#c9a0ff'], params: { size: 1.4, drift: 3, reach: 1.2, spokes: 14, zones: 5 },
+    },
+    poppyPod: {
+      about: 'A glowing poppy crown: thick amber ribs spread over a dark wine-red capsule disc with a bright rim and central boss.',
+      colors: ['#ff522e', '#5a1226', '#ffb347', '#fff0c2'],
+      glow: 1.25,
+      params: { size: 0.9, reach: 1.2, spokes: 12, zones: 2, drift: 0, rag: 0, wander: 0, thick: 2.2, rim: 0.9, spores: 0 },
+      parts: {
+        colony: { size: 2.2, colors: ['#7a1c34', '#310814', '#ff9a4a'] },
+        spokes: { colors: ['#ff522e', '#ffd166', '#fff2c4'], glow: 1.6 },
+        ring: { off: true },
+        nucleus: { size: 4.8, glow: 0.5, colors: ['#ff8a3c', '#ffe9b0'] },
+      },
     },
   },
   build(fx) {

@@ -32,6 +32,9 @@ export default defineEffect({
       params: { span: 2.64, count: 69, speed: 0.74, drift: 0.46, figure: 0.68 }, colors: ['#95513a', '#311d25', '#da9e69', '#fff7db'] },
     shelf: { about: 'Fine powder settles in a narrow strip along a high shelf.',
       params: { depth: 0.55, span: 1.73, height: 3.22, size: 0.044, figure: 1.54, speed: 1.17 } },
+    stoppedBelt: { about: 'Pale dust drifts down and comes to rest along a dark steel-grey conveyor belt that has stopped.',
+      params: { count: 205, size: 0.055, span: 2.76, depth: 0.55, figure: 0.55, height: 1.78, speed: 1.48, drift: 0.07 },
+      colors: ['#525a62', '#1b1f24', '#8b959e', '#f4eee0'] },
   },
   build(fx) {
     const { count, size, span, depth, figure, height, speed, drift } = fx.p as Record<Control, number>;

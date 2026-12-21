@@ -1,6 +1,5 @@
 import { TAU, clamp01, defineEffect, ease, fade, keys } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
-import { BASE, gustSheen, grassField } from '../../shapes/wind-plains.ts';
+import type { Role } from '../../core/index.ts';
 
 type Params =
   | 'gusts' | 'spacing' | 'bladeLength' | 'bandWidth' | 'stemDensity' | 'width' | 'flatten' | 'sway' | 'chaff' | 'sheen';
@@ -14,79 +13,11 @@ const RELEASE = 0.6;
 /** The glint's opacity at its default brightness. */
 const SHEEN_AT = 0.35;
 
-/** How tall the quad is for blades `len` units long: the rows' spread, the longest blade and a margin. */
-const spread = (len: number): number => 0.9 + 0.35 * len;
-
-function meadow(fx: Fx<Params>): void {
-  const half = fx.p.width / 2;
-  const len = fx.p.bladeLength;
-  const tall = spread(len) + len * 1.1 + 0.2 + BASE;
-  const quad: readonly [number, number] = [half, tall / 2];
-  const at: readonly [number, number] = [0, tall / 2 - BASE];
-  const soft = fx.look.edge > 0.2;
-  const flat = fx.look.solid > 0;
-  const gusts = Math.round(fx.p.gusts);
-  // Blades are thin, and a flat theme's marks are drawn bigger to keep their weight: they stay as thick as an art pixel.
-  const wid = 0.07 * (1 + 0.5 * Math.min(1, fx.look.chunk - 1)) * (fx.look.theme.pixel > 0 ? 1.4 : 1);
-  const gap = Math.max(fx.p.spacing, fx.p.bandWidth + 3.2);
-
-  // Left to the theme, grass is green with golden seed heads and a pale straw gust: the colours that carry the meaning.
-  // Given colours of its own, a part takes the roles a game's list is laid on, so every colour of it shows.
-  const own = (part: string, given: Role, plain: Role): Role => (fx.recoloured(part) ? given : plain);
-  const strawPale: Role = fx.look.backdrop === 'light' ? 'gold' : 'core';
-  const band = (part: string): Role => (fx.recoloured(part) ? 'core' : strawPale);
-
-  const ranks = (part: string, row: number, body: Role, dim: number) => ({
-    name: part, pos: at, size: quad, color: body, color2: band(part), color3: own(part, 'accent', 'gold'), glow: 0,
-    close: { size: (e: number): number => 1 - ease.in(e) },
-    p: {
-      gap, band: fx.p.bandWidth, gusts, len, density: fx.p.stemDensity, row, sway: fx.p.sway, flat: fx.p.flatten,
-      wid, spread: spread(len), pale: 1, dim, half: quad[1],
-    },
-  });
-
-  // The grass behind, darker and shorter, in the second colour; then the nearest rows over it.
-  fx.shape(grassField, ranks('farGrass', 0, own('farGrass', 'secondary', 'good'), fx.recoloured('farGrass') ? 1 : 0.72));
-  fx.shape(grassField, ranks('blades', 2, own('blades', 'primary', 'good'), 1));
-
-  // The soil the stems stand in, a thin dark line along the nearest row's roots.
-  fx.ribbon({
-    name: 'soil', path: (s, u) => [(s - 0.5) * fx.p.width, -0.04 + 0.03 * Math.sin(TAU * (s * fx.p.width * 0.3 - 2 * u))], width: fx.p.bladeLength * 0.12 + 0.06,
-    taper: (s) => Math.min(1, 6 * s, 6 * (1 - s)) + 0.0001, color: own('soil', 'secondary', 'dark'), alpha: 0.8,
-    close: { size: (e) => 1 - ease.in(e), alpha: (e) => 1 - ease.in(e) },
-  });
-
-  // The glint riding each gust: soft light, so soft themes only (a flat theme would turn it into a grey patch).
-  if (soft && fx.p.sheen > 0) {
-    fx.shape(gustSheen, {
-      name: 'sheen', pos: at, size: quad, color: band('sheen'), color2: own('sheen', 'accent', 'gold'), glow: 0.7,
-      alpha: fx.p.sheen * SHEEN_AT,
-      p: { gap, band: fx.p.bandWidth, gusts, flat: fx.p.flatten, rise: 0.4 + len * 0.6, half: quad[1] },
-    });
-  }
-
-  // Seeds and cut stems torn off by the gust and carried along it. Each is born over the whole field but only shows
-  // while a gust is over it (see each), so they ride the bands. Particles feel the game's wind and lift.
-  const rate = fx.p.chaff * fx.intensity * (gap / 8) * Math.max(0.5, half / 5);
-  if (rate > 0) {
-    const speed = Math.min((gap * gusts) / PERIOD, 6);
-    fx.sprites({
-      name: 'chaff', sprite: 'mote', count: Math.max(1, Math.round(rate * PERIOD)), emit: PERIOD, life: 0.5,
-      from: { shape: 'box', w: Math.max(2, fx.p.width - 2.5), h: 0.4 + len * 0.7, at: [0, 0.25 + len * 0.55] }, dir: 0.5, spread: 0.7,
-      speed: [speed * 0.4, speed * 0.7], gravity: -0.4, drag: 0.3, size: [0.05, 0.09], sizeOver: keys([0, 0.3], [0.2, 1], [1, 0.4]),
-      alphaOver: fade(0.1, 0.4), wobble: { amp: 0.15, freq: 2 },
-      color: fx.recoloured('chaff') ? ['accent', 'core', 'secondary'] : ['gold', strawPale], glow: 0.6,
-      close: { size: keys([0, 1], [0.4, 0]) },
-      // Seeds are lifted only where a gust is: each is born over the whole field and shows while a band is over it.
-      each: (p) => {
-        const t = (p.i / p.n) * PERIOD + p.age;
-        const d = (((gusts * t) / PERIOD - p.x / gap) % 1 + 1) % 1 * gap;
-        p.alpha *= (1 - ease.smooth(clamp01((d - 0.5 * fx.p.bandWidth) / (0.5 * fx.p.bandWidth + 1.2)))) * ease.smooth(clamp01(d / 0.5));
-      },
-    });
-  }
-
-  fx.sound('whoosh', { loop: true, volume: 0.35 });
+// A quick front followed by a damped rebound. The next front starts where this one ends.
+function bend(d: number, band: number, gap: number): number {
+  const e = (d - band) / 1.5;
+  const lean = d < band ? 0.3 + 0.7 * ease.smooth(clamp01(d / 0.35)) : Math.exp(-2.2 * e) * Math.cos(2.6 * e);
+  return lean + 0.3 * ease.smooth(clamp01(1 + (d - gap) / 1.4));
 }
 
 export default defineEffect({
@@ -194,6 +125,100 @@ export default defineEffect({
     },
   },
   build(fx) {
-    meadow(fx);
+    const { width, bladeLength: len, stemDensity, spacing, bandWidth, flatten, sway, chaff, sheen } = fx.p as Record<Params, number>;
+    const gusts = Math.round(fx.p.gusts);
+    const gap = Math.max(spacing, bandWidth + 3.2);
+    const depth = 0.9 + 0.35 * len;
+    const own = (part: string, given: Role, plain: Role): Role => (fx.recoloured(part) ? given : plain);
+    const strawPale: Role = fx.look.backdrop === 'light' ? 'gold' : 'core';
+    const distance = (x: number, u: number) => ((gusts * u - x / gap) % 1 + 1) % 1 * gap;
+    const close = { size: (e: number) => 1 - ease.in(e), alpha: (e: number) => 1 - ease.in(e) };
+
+    fx.ribbon({
+      name: 'soil', space: 'ground', path: (s, u) => [(s - 0.5) * width, -0.04 + 0.03 * Math.sin(TAU * (s * width * 0.3 - 2 * u))],
+      width: len * 0.12 + 0.06, taper: (s) => Math.min(1, 6 * s, 6 * (1 - s)) + 0.0001,
+      color: own('soil', 'secondary', 'dark'), alpha: 0.8, close,
+    });
+
+    // Each rank recedes across the ground. Its side-view origin steps up the field instead.
+    const count = Math.round(width * stemDensity);
+    for (let row = 3; row >= 0; row--) {
+      const back = row / 3;
+      const name = row >= 2 ? 'farGrass' : 'blades';
+      const body = own(name, row >= 2 ? 'secondary' : 'primary', 'good');
+      const head = own(name, 'accent', 'gold');
+      const pale = own(name, 'core', strawPale);
+      const dim = row >= 2 && !fx.recoloured(name) ? 0.72 : 1;
+      const roots = Array.from({ length: count }, () => ({
+        shift: fx.rand.range(0.12, 0.88), length: fx.rand.range(0.78, 1.08),
+        phase: fx.rand.next(), depthOffset: fx.rand.range(-0.18, 0.18),
+      }));
+      const rank = {
+        count, life: PERIOD, alphaOver: 1, drag: 16, close,
+        from: { shape: 'point', at: [0, depth * back] },
+        flight: { from3d: { shape: 'sphere', at: [0, 0, -2 * depth * back], r: 0 } },
+      } as const;
+      // Two overlapping lengths and a seed head share the same root and bend.
+      for (let section = 0; section < 3; section++) {
+        const base = section === 0 ? 0 : section === 1 ? 0.5 : 0.7;
+        const end = section === 0 ? 0.54 : section === 1 ? 0.8 : 1;
+        fx.sprites({
+          ...rank, name, sprite: 'disc', color: section === 2 ? head : body,
+          size: section === 0 ? 0.098 : section === 1 ? 0.066 : 0.072, glow: 0,
+          each(p) {
+            const root = roots[p.i % count]!;
+            const x = width * ((p.i + root.shift) / p.n - 0.5);
+            const d = distance(x + back * 0.38 + (root.phase - 0.5) * 0.32, p.u);
+            const lean = bend(d, bandWidth, gap) * flatten + sway * 0.1 * Math.sin(TAU * (2 * p.u + root.phase + x * 0.6));
+            const length = len * root.length * (1 - 0.28 * back) * ease.smooth(clamp01((width / 2 - Math.abs(x)) / 0.75));
+            const height = length * Math.max(0.25, 1 - 0.7 * Math.abs(lean) ** 1.5);
+            const dx = length * lean * (end ** 1.7 - base ** 1.7);
+            const dy = height * (end - base);
+            p.x += x + length * lean * base ** 1.7 + dx * 0.5;
+            p.y += height * base + dy * 0.5;
+            p.z += root.depthOffset;
+            p.rot = Math.atan2(dy, dx);
+            p.aspect = (section === 0 ? 0.61 : 0.7) * Math.hypot(dx, dy) / p.size;
+            const light = ease.smooth(clamp01((lean - 0.35) / 0.55)) * (section === 2 ? 0.45 : 1);
+            const shade = dim * (section === 0 ? 0.68 : 1);
+            for (let c = 0; c < 3; c++) p.rgb[c] = p.rgb[c]! * shade * (1 - light) + fx.look.rgb[pale][c]! * light;
+          },
+        });
+      }
+      if (fx.look.edge > 0.2 && sheen > 0) {
+        fx.sprites({
+          ...rank, name: 'sheen', sprite: 'glow', color: row % 2 ? own('sheen', 'accent', 'gold') : own('sheen', 'core', strawPale),
+          size: 0.32 + len * 0.3, alpha: sheen * SHEEN_AT / stemDensity, glow: 0.7,
+          each(p) {
+            p.x += width * ((p.i + 0.5) / p.n - 0.5);
+            p.y += 0.35 * len;
+            const d = distance(p.x + back * 0.38, p.u);
+            p.alpha *= ease.smooth(clamp01(d / 0.4)) * ease.smooth(clamp01(1 + bandWidth * flatten - d));
+          },
+        });
+      }
+    }
+
+    const rate = chaff * fx.intensity * (gap / 8) * Math.max(0.5, width / 10);
+    if (rate > 0) {
+      const speed = Math.min((gap * gusts) / PERIOD, 6);
+      const span = Math.max(2, width - 2.5);
+      fx.sprites({
+        name: 'chaff', sprite: 'mote', count: Math.max(1, Math.round(rate * PERIOD)), emit: PERIOD, life: 0.5,
+        from: { shape: 'box', w: 0.4, h: 0.4 + len * 0.7, at: [0, 0.25 + len * 0.55] }, dir: 0.5, spread: 0.7,
+        flight: { from3d: { shape: 'sphere', r: 0.37 * len, at: [0, len * 0.65, -depth] }, flowZ: 0.3 },
+        speed: [speed * 0.4, speed * 0.7], gravity: -0.4, drag: 0.3, size: [0.05, 0.09], sizeOver: keys([0, 0.3], [0.2, 1], [1, 0.4]),
+        alphaOver: fade(0.1, 0.4), wobble: { amp: 0.15, freq: 2 },
+        color: fx.recoloured('chaff') ? ['accent', 'core', 'secondary'] : ['gold', strawPale], glow: 0.6,
+        close: { size: keys([0, 1], [0.4, 0]) },
+        each(p) {
+          p.x += (p.r[0] - 0.5) * span;
+          p.z += (2 * p.r[1] - 1) * depth;
+          const d = distance(p.x, p.i / p.n + p.u * p.life / PERIOD);
+          p.alpha *= (1 - ease.smooth(clamp01((d - 0.5 * bandWidth) / (0.5 * bandWidth + 1.2)))) * ease.smooth(clamp01(d / 0.5));
+        },
+      });
+    }
+    fx.sound('whoosh', { loop: true, volume: 0.35 });
   },
 });

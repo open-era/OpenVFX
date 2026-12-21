@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:road-line-painting-night/bead-crater-on-wet-paint","e":"tech.printmaking","o":{"variant":"flooded","params":{"inkSpread":1.2,"droplets":14,"pressure":0.9}},"g":"c","j":"text:haiku","h":"5e166567522b","r":"stamp lands on damp surface and leaves a crater with a ring; leaves dark ink"},
-{"k":"idea:road-line-painting-night/bead-mist-tarmac-veil","e":"smoke.goggle-fog-clearing","o":{"variant":"lightMist","params":{"veilDensity":0.6,"veilSpread":1,"glintAmount":12},"colors":["#c8ced3","#f2f4f5"]},"g":"c","j":"text:haiku","h":"cc474a280d29","r":"fog veil over a glossy surface with glints, but on a lens, not a lane"},
-{"k":"idea:road-line-painting-night/line-painter-hose-pulse","e":"water.water-pipe-circuit-analogy","o":{"params":{"impellerSpeed":1.5,"pumpSize":1,"glowTint":1,"jetReach":1.2}},"g":"y","j":"text:haiku","h":"7e87a2b6caed","r":"Pump pushes glowing pulses down a pipe stub, like beats brightening the nozzle"}
-]}

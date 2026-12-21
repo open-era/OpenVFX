@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_SOURCE = 'https://openvfx.ai/registry/';
 export { WEAK_P };
-/** What to do when no effect fits: build it with OpenVFX and contribute it (docs/BUILD-AN-EFFECT.md). */
-export const BUILD_URL = 'https://openvfx.ai/prompts/build-an-effect.md';
+/** Where to request an effect if no match fits. */
+export const BUILD_URL = 'https://github.com/open-era/OpenVFX/issues/new?template=effect-idea.md';
 const FORMAT = 1;
 const LOCK = 'vfx.lock.json';
 const INDEX_TS = 'effects/index.ts';
@@ -18,7 +18,8 @@ const INDEX_JS = 'effects/index.js';
 /** A registry's plain JavaScript mirror is in its js/ folder; the mirror's index.json and a lock say `language: 'js'`. */
 const PLAIN = 'js';
 const MAX_FILE = 4 * 1024 * 1024;
-const MAX_JSON = 16 * 1024 * 1024;
+/** Metadata files may be large: the index of 5,000+ effects passed 16 MB on 20 Dec 2026. */
+const MAX_JSON = 64 * 1024 * 1024;
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
 
 export const HELP = `OpenVFX: ready-made game effects, copied into your game as checksummed source.
@@ -29,19 +30,22 @@ export const HELP = `OpenVFX: ready-made game effects, copied into your game as 
                                                         their colour, style and element words ask for; --code
                                                         prints a whole page that plays the first, inline;
                                                         --revision <r> pins the answers to one index revision
+  node vfx.mjs find <words> --code --host three        snippet for an existing three.js scene instead of a canvas page
   node vfx.mjs find <words> --view top --look real      rank for the game; or give --profile '<json>'
                                                         --size, --backdrop, --ambient, --quality and --theme
                                                         can refine the profile; flags override JSON
-  node vfx.mjs info <id> [--brief] [--json]             parameters, events and snippet; --brief omits examples
+  node vfx.mjs info <id> [--brief] [--json] [--host three]    parameters, events and snippet; --brief omits examples
+  node vfx.mjs info --brief <id> <id>...                 describe several effects; common options appear once
   node vfx.mjs add <id>... [--to <dir>] [--host canvas] [--theme neon] [--events] [--elements] [--js] [--force] [--sheet <name|preset.json>] [--sixway] [--volume <name>] [--path <name>]
                                                         copy effects and the runtime they need into <dir>/vfx/
+  node tools/vfx.mjs add <id> --local --to <game>       copy one checkout effect into an existing install, outside the lock
   node vfx.mjs list [--to <dir>] [--json]               what is installed
   node vfx.mjs verify [--to <dir>]                      re-check every file against vfx/vfx.lock.json
   node vfx.mjs update [--to <dir>] [--force]            re-install everything in the lock from the registry
 
 --to defaults to the current folder. --host and --theme take a comma-separated list; --theme all installs every
-theme. --from <folder or URL> reads another registry: a URL, a folder made by tools/registry.mjs --out, or an
-OpenVFX checkout. Default: the checkout this file sits in, else ${DEFAULT_SOURCE}
+theme. --from <folder or URL> reads another registry. Default: a local registry beside the source if present,
+else ${DEFAULT_SOURCE}
 --js installs plain JavaScript in place of TypeScript, for a game with no build step: the same files, converted
 when the registry was built. A vfx folder holds one of the two; later commands in a JavaScript one need no flag.
 Exit codes: 0 done, 1 failed or files differ, 2 unknown id or bad arguments.`;
@@ -61,7 +65,7 @@ const HEX = /^[0-9a-f]{64}$/;
 const SAFE_PATH = /^[A-Za-z0-9_][A-Za-z0-9._-]*(\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/;
 const SAFE_EXT = /\.(ts|js|mjs|json|glsl|wgsl)$/;
 // Keep the standalone installer's binary exception limited to shipped sheet and path assets.
-const PATH_NAMES = new Set(['debris', 'sparks', 'vortex', 'fountain']);
+const PATH_NAMES = new Set(['debris', 'sparks', 'vortex', 'fountain', 'swarm', 'flutter', 'spiral-rise', 'splash-crown', 'orbit-shell', 'drift']);
 const SHEET_NAMES = new Set(['puff', 'rolling-smoke', 'plume', 'fireball', 'flame', 'ember', 'dust', 'steam', 'energy', 'wisp', 'crown', 'droplets', 'dust-ring', 'shock']);
 const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
 
@@ -70,7 +74,7 @@ const DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
  * backslashes, no device names. The files this tool generates itself can never come from a registry.
  */
 export function checkPath(p, { generated = false } = {}) {
-  const path = generated && typeof p === 'string' && PATH_NAMES.has(/^paths\/([a-z]+)\.bin$/.exec(p)?.[1]);
+  const path = generated && typeof p === 'string' && PATH_NAMES.has(/^paths\/([a-z-]+)\.bin$/.exec(p)?.[1]);
   const sheet = generated && typeof p === 'string' && SHEET_NAMES.has(/^sheets\/([a-z][a-z0-9-]*)(?:\.six)?\.png$/.exec(p)?.[1]);
   const ok = typeof p === 'string' && p.length > 0 && p.length <= 200 && SAFE_PATH.test(p) && (SAFE_EXT.test(p) || sheet || path)
     && !p.split('/').some((s) => s === '.' || s === '..' || DEVICE.test(s));
@@ -149,7 +153,7 @@ function parseArgs(argv, command) {
   if (command === 'find' || command === 'search') valued.add('lang');
   if (command === 'find') for (const key of ['each-file', 'profile', 'revision', ...Object.keys(PROFILE_FIELDS)]) valued.add(key);
   const switches = new Set([...(command === 'find' ? ['each'] : []), 'json', 'events', 'elements', 'force', 'help', 'js', 'code']);
-  if (command === 'add') switches.add('sixway');
+  if (command === 'add') switches.add('sixway').add('local');
   if (command === 'info') switches.add('brief');
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -205,10 +209,14 @@ function urlSource(base) {
     let url = new URL(rel.split('/').map(encodeURIComponent).join('/'), root);
     for (let hop = 0; hop < 5; hop += 1) {
       let response;
-      try {
-        response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(60_000) });
-      } catch (error) {
-        throw new Fail(`Could not fetch ${url.href}: ${error?.cause?.code ?? error?.message ?? error}`);
+      for (let attempt = 0; !response; attempt += 1) {
+        try {
+          response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(60_000) });
+        } catch (error) {
+          // One more try after a dropped connection (a kept socket the server had already closed). A timeout is final.
+          if (attempt === 0 && error?.name !== 'TimeoutError' && error?.name !== 'AbortError') continue;
+          throw new Fail(`Could not fetch ${url.href}: ${error?.cause?.code ?? error?.message ?? error}`);
+        }
       }
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('location');
@@ -791,6 +799,7 @@ function buildParts(sorted, input, complete) {
     const loaded = /* @__PURE__ */ new Set();
     const load = (lang) => {
       if (loaded.has(lang)) return;
+      input.phrases?.require(lang);
       addEffects((row) => {
         const keys2 = /* @__PURE__ */ new Map();
         const phrases = row.find?.[lang];
@@ -939,9 +948,93 @@ function splitQuery(query) {
     return extra.every(hasStageSubject) ? extra : [part];
   });
 }
+const FUNCTION_WORDS = new Set("at to in into onto from over under up down out off through by as across around along between above below behind front near toward towards it its itself that this these those them their they he she his her him you your we our me my then where when while if before after during until once upon which who is are was were be being been has have had does do can will would should some few about just only each every all any or but also there here".split(" "));
+const SCENE_WORDS = new Set("player hero heroes mage wizard knight enemy monster boss zombie character ally caster opponent target npc arena room level scene world battlefield path floor ground screen sky".split(" "));
+const COUNT = /^(?:\d+(?:ms|s|sec|min)?|one|two|three|four|five|six|seven|eight|nine|ten|several|couple|seconds?|secs?|milliseconds?|ms|minutes?|times)$/;
+function forms(word) {
+  const base = stem(word);
+  if (!/^[a-z]{3,}(?:ing|ed)$/.test(base)) return [base];
+  const root = base.replace(/(?:ing|ed)$/, "");
+  return [base, root, /(.)\1$/.test(root) ? root.slice(0, -1) : root + "e"];
+}
+function sentencePhrases(p) {
+  const required = new Set(p.tokens.flatMap((t) => t.optional ? [] : t.alternatives ?? [t.token]));
+  const phrases = /* @__PURE__ */ new Set();
+  const all = p.all.slice(0, 32);
+  const content = all.filter((w) => !STOP_WORDS.has(w) && !FUNCTION_WORDS.has(w) && !COUNT.test(w));
+  for (const w of required) if (phrases.size < 16) {
+    phrases.add(w);
+    for (const f of forms(w)) phrases.add(f);
+  }
+  for (let i = 0; i + 1 < all.length; i++) {
+    const a = all[i], b = all[i + 1];
+    if (!required.has(a) && !required.has(b)) continue;
+    if (!STOP_WORDS.has(a) && !STOP_WORDS.has(b)) {
+      phrases.add(`${a} ${b}`);
+      phrases.add(`${stem(a)} ${stem(b)}`);
+    }
+    if (i + 2 < all.length && required.has(a) && (STOP_WORDS.has(b) || FUNCTION_WORDS.has(b) || required.has(b))) {
+      phrases.add(`${stem(a)} ${b} ${stem(all[i + 2])}`);
+    }
+  }
+  for (const gap of [1, 2]) for (let i = gap; i < content.length; i++) {
+    const a = content[i - gap], b = content[i];
+    if (!required.has(a) && !required.has(b)) continue;
+    phrases.add(`${stem(a)} ${stem(b)}`);
+    phrases.add(`${stem(b)} ${stem(a)}`);
+  }
+  return [...phrases].slice(0, 48);
+}
+const scene = (w) => SCENE_WORDS.has(w) || SCENE_WORDS.has(stem(w));
+const framing = (w) => FUNCTION_WORDS.has(w) || scene(w) || COUNT.test(w);
+const alternatives = /\b(?:[a-z0-9]+,\s*)*[a-z0-9]+,?\s+or\s+(?:(?:an?|the)\s+)?[a-z0-9]+\b/gi;
+function sentence(p) {
+  const excluded = [];
+  const positive = p.phrase.replace(/\b(?:not|without|no)\s+(?:(?:an?|the)\s+)?(?!only\b)([a-z0-9]+)\b/g, (_, word) => {
+    excluded.push(word);
+    return " ";
+  });
+  if (excluded.length) {
+    p.all = words(positive);
+    p.tokens = p.tokens.filter(({ token }) => p.all.includes(token));
+    p.excluded = excluded.filter((w) => !p.all.includes(w));
+  }
+  for (const list of positive.matchAll(alternatives)) {
+    const choices = words(list[0]).filter((w) => w !== "or" && !STOP_WORDS.has(w));
+    const group = p.tokens.filter(({ token }) => choices.includes(token));
+    if (group.length < 2) continue;
+    group[0].alts = group.flatMap((t) => t.alts);
+    group[0].alternatives = choices;
+    const others = new Set(group.slice(1));
+    p.tokens = p.tokens.filter((t) => !others.has(t));
+  }
+  const introductions = new Set([...positive.matchAll(/\b([a-z]+) (casts?|raises?|creates?|summons?) (?:an?|the)\b/g)].filter((m) => SCENE_WORDS.has(m[1])).map((m) => m[2]));
+  for (const t of p.tokens) {
+    const w = t.token;
+    if (!t.alternatives && (framing(w) || introductions.has(w) || w === "plus")) t.optional = true;
+  }
+  if (p.tokens.every((t) => t.optional)) {
+    const subject = p.tokens.find((t) => scene(t.token));
+    if (subject) delete subject.optional;
+  }
+  for (const t of p.tokens) if (!t.optional) {
+    for (const word of t.alternatives ?? [t.token]) {
+      for (const key of forms(word).slice(1)) t.alts.push({ key, factor: 0.9, group: "s" });
+    }
+  }
+  p.phrases = sentencePhrases(p);
+  return p;
+}
 function plan(query, themes = []) {
+  return queryPlan(query, themes, phraseOf(query).split(" ").length > 5);
+}
+function clausePlan(query, themes = []) {
+  const p = plan(query, themes);
+  return p.phrases === void 0 && p.tokens.some(({ token }) => framing(token)) ? queryPlan(query, themes, true) : p;
+}
+function queryPlan(query, themes, prose) {
   const phrase = phraseOf(query);
-  const all = words(phrase);
+  const all = words(prose ? phrase.replace(/['’]s\b/g, "") : phrase);
   const themeSet = new Set(themes);
   const isStyle = (w) => STOP_WORDS.has(w) || Object.hasOwn(COLOR_WORDS, w) || themeSet.has(THEME_ALIASES[w] ?? w);
   const latin = [...new Set(all)];
@@ -953,7 +1046,8 @@ function plan(query, themes = []) {
   const tokens = terms.map((token) => ({ token, alts: altsOf(token) }));
   const kept = all.filter((w) => search(w) || STOP_WORDS.has(w));
   const core = cjk.length === 0 && kept.length > 0 && kept.length < all.length ? kept.join(" ") : void 0;
-  return { phrase, all, tokens, ...core ? { core } : {} };
+  const p = { phrase, all, tokens, ...core ? { core } : {} };
+  return prose && !cjk.length ? sentence(p) : p;
 }
 function latinAlts(word, factor, group) {
   const s = stem(word);
@@ -1118,7 +1212,7 @@ function glossPlan(raw, map, themes, lookup) {
   if ((code === "es" || code === "pt") && !lookup.get(exactKey(raw))) {
     const source = dictionaryGroups(raw.phrase, code, map);
     const groups = source.filter((g) => g.english.length);
-    const english = plan(groups.map((g) => g.english[0]).join(" "), themes);
+    const english = queryPlan(groups.map((g) => g.english[0]).join(" "), themes, false);
     if (english.tokens.length) {
       for (const token of english.tokens) for (const g of groups) {
         if (g.english[0] !== token.token) continue;
@@ -1147,6 +1241,43 @@ function probes(word, length) {
   const step = (fnv1a(word, 2654435769) | 1) >>> 0;
   return [0, 1, 2, 3].map((i) => (h + i * step) % length);
 }
+function membership(tokens, bitsPerWord) {
+  const bits = new Uint8Array(Math.max(64, Math.ceil(tokens.size * bitsPerWord / 6)));
+  for (const word of tokens) for (const at of probes(word, bits.length * 6)) bits[Math.floor(at / 6)] |= 1 << at % 6;
+  return Array.from(bits, (b) => ALPHABET[b]).join("");
+}
+function containsWord(bits, word) {
+  return probes(word, bits.length * 6).every((at) => (ALPHABET.indexOf(bits[Math.floor(at / 6)]) & 1 << at % 6) !== 0);
+}
+const literalProbes = (key) => [key, "!" + key, "#" + key];
+const routeKey = (alts) => fnv1a(alts.at(-1).key).toString(36);
+function phraseRoutes(rows) {
+  const live = rows.filter((r) => r.quality !== 0);
+  const literals = {}, overlap = {};
+  for (const code of [...LATIN_LANGS, "ja"]) {
+    const phrases = tieClues(live, {}, /* @__PURE__ */ new Map(), live.length, [code], "phrase");
+    if (phrases.size) literals[code] = membership(new Set([...phrases.keys()].flatMap(literalProbes)), 9);
+    if (code === "ja") continue;
+    live.forEach((row, i) => {
+      const slot = String.fromCharCode(1024 + i % 1024);
+      for (const phrase of row.find?.[code] ?? []) for (const word of localWords(phrase, code)) {
+        const key = routeKey(localAlts(word, code));
+        if (!(overlap[key] ??= "").includes(slot)) overlap[key] += slot;
+      }
+    });
+  }
+  return { words: languageHints(live), literals, overlap };
+}
+function couldBeat(p, routes, own, best) {
+  const counts = /* @__PURE__ */ new Map();
+  let high = 0;
+  for (const token of p.tokens) for (const slot of routes.overlap[routeKey(token.alts)] ?? "") {
+    const count = (counts.get(slot) ?? 0) + 1;
+    counts.set(slot, count);
+    high = Math.max(high, count);
+  }
+  return high === p.tokens.length || own * ownFit(high * 8, p.tokens.length) ** 2 > best;
+}
 function languageHints(rows, dictionaries, languages = [...LATIN_LANGS, "ja"]) {
   const hints = {};
   for (const lang of languages) {
@@ -1169,15 +1300,13 @@ function languageHints(rows, dictionaries, languages = [...LATIN_LANGS, "ja"]) {
     for (const key of Object.keys(dictionaries?.[lang] ?? {})) add(key);
     if (!tokens.size) continue;
     for (const word of LOCAL_STOP[lang]) tokens.add(formOf(word, lang));
-    const bits = new Uint8Array(Math.max(64, Math.ceil(tokens.size * 7 / 6)));
-    for (const word of tokens) for (const at of probes(word, bits.length * 6)) bits[Math.floor(at / 6)] |= 1 << at % 6;
-    hints[lang] = Array.from(bits, (b) => ALPHABET[b]).join("");
+    hints[lang] = membership(tokens, 7);
   }
   return hints;
 }
 function knows(hints, lang, word) {
   const bits = hints[lang];
-  return !!bits && (LOCAL_STOP[lang].includes(word) || probes(word, bits.length * 6).every((at) => (ALPHABET.indexOf(bits[Math.floor(at / 6)]) & 1 << at % 6) !== 0));
+  return !!bits && (LOCAL_STOP[lang].includes(word) || containsWord(bits, word));
 }
 function rareStem(list, effects) {
   if (!list) return false;
@@ -1215,13 +1344,13 @@ function tieClues(rows, input, postings, effects, languages = [...LATIN_LANGS, "
 function styleWord(w, themes, elements) {
   return manner(w) || Object.hasOwn(COLOR_WORDS, w) || !!materialId(w) || themes.includes(THEME_ALIASES[w] ?? w) || elements.includes(ELEMENT_ALIASES[w] ?? w);
 }
-function languageCheck(query, standard, lookup, themes, elements) {
+function languageCheck(query, standard, lookup, themes, elements, deferClues = false) {
   if (/^[a-z0-9-]+\.[a-z0-9-]+$/i.test(query.trim())) return;
   const han = /^[\p{Script=Han}\s]+$/u.test(query);
   if (!han && !/\p{Script=Latin}/u.test(query)) return;
   const tokens = han ? standard.tokens.map((t) => t.token) : words(query.toLowerCase().replace(/ß/g, "ss").replace(/œ/g, "oe"));
   if (!tokens.length || lookup.get(exactKey(standard))) return;
-  const exact = lookup.clues?.(exactKey(standard)) ?? [];
+  const exact = deferClues ? [] : lookup.clues?.(exactKey(standard)) ?? [];
   if (exact.includes("en")) return;
   const content = new Set(standard.tokens.map((t) => t.token));
   const known = (word) => han ? !!lookup.get(`Z:${word}`) || !!lookup.get(`z:${word}`) : !content.has(word) || !!lookup.get(stem(word)) || STOP_WORDS.has(word);
@@ -1238,7 +1367,7 @@ function languageCheck(query, standard, lookup, themes, elements) {
       styles.get(word).add(code);
     }
   }
-  if (covered && !exact.length && !styles.size) return;
+  if (!deferClues && covered && !exact.length && !styles.size) return;
   return { tokens, han, covered, exact, styles, count: accented && tokens.length > 1 ? Math.min(count, tokens.length - 1) : count };
 }
 function identify(hints, check) {
@@ -1291,6 +1420,8 @@ function searchPlans(query, standard, lang, decision) {
 const exactKey = (p, phrase = p.phrase) => `${p.gloss ? "" : p.ns ?? ""}=${phrase}`;
 function keysOf(p) {
   const keys = /* @__PURE__ */ new Set([exactKey(p), ...p.core ? [exactKey(p, p.core)] : []]);
+  for (const phrase of p.phrases ?? []) keys.add("=" + phrase);
+  for (const word of p.excluded ?? []) keys.add(stem(word));
   for (const t of p.tokens) for (const a of t.alts) if (!a.prefix) keys.add(a.key);
   return [...keys];
 }
@@ -1299,6 +1430,54 @@ const ownFit = (score2, tokens) => Math.min(1, score2 / (10 * Math.max(1, tokens
 const specificity = (weight) => weight >= 22 ? 4 : weight === 21 ? 2.5 : weight ? 1.5 : 1;
 function score(p, lookup, effects = Infinity, priors = PRIORS) {
   return scoring(p, lookup, effects, priors).top;
+}
+const subjectCount = (p) => p.tokens.filter((t) => !t.optional).length || p.tokens.length;
+function sentenceEvidence(p, lookup, effects) {
+  const said = new Set(p.all.flatMap(forms));
+  const subjects = new Set(p.tokens.flatMap((t) => t.optional ? [] : (t.alternatives ?? [t.token]).flatMap(forms)));
+  const strength = (parts, primary) => {
+    if (parts.length >= 2) return Math.min(1, (primary ? 0.9 : 0.63) + (parts.length - 2) * 0.08);
+    const list = lookup.get(stem(parts[0])) ?? [];
+    let frequency = 0;
+    while (frequency * 2 < list.length && list[frequency * 2] < effects) frequency++;
+    return (primary ? 0.82 : 0.55) / (1 + frequency / 500);
+  };
+  const names = /* @__PURE__ */ new Map();
+  for (const phrase of p.phrases) {
+    const list = lookup.get("=" + phrase) ?? [];
+    const parts = phrase.split(" ").filter((w) => !STOP_WORDS.has(w));
+    if (!parts.length) continue;
+    for (let i = 0; i < list.length; i += 2) {
+      const ord = list[i];
+      const weight = Math.floor(list[i + 1] / PRIOR_SCALE);
+      if (ord >= effects || weight < 20 || weight > 22) continue;
+      const identity = strength(parts, weight >= 21);
+      names.set(ord, Math.max(names.get(ord) ?? 0, weight === 21 && parts.length > 1 ? identity * 0.8 : identity));
+    }
+  }
+  const titleFit = (title) => {
+    const parts = words(title).filter((w) => !STOP_WORDS.has(w));
+    const found = parts.filter((w) => forms(w).some((f) => said.has(f)));
+    if (!found.some((w) => forms(w).some((f) => subjects.has(f)))) return 0;
+    if (parts.length === found.length) return strength(parts, true);
+    return found.length >= 2 && found.every((w) => said.has(stem(w))) ? 0.9 * found.length / parts.length : 0;
+  };
+  const verbs = /* @__PURE__ */ new Set();
+  for (const m of p.all.join(" ").matchAll(/\b(\w+) (\w{3,}s) (?:\w+ ){0,8}and (\w{3,}s)\b/g)) {
+    if (SCENE_WORDS.has(m[1])) {
+      verbs.add(m[2]);
+      verbs.add(m[3]);
+    }
+  }
+  const actions = p.tokens.flatMap((t, i) => !t.optional && verbs.has(t.token) ? [i] : []);
+  return { names, titleFit, actions };
+}
+function sentenceScore(s, identity, fit, own, q) {
+  const evidence = 0.65 * identity + 0.35 * fit;
+  const confidence = Math.max(fit ** 2, evidence);
+  s.sentenceP = own * confidence;
+  s.pq = s.sentenceP * q;
+  s.order = own * (0.55 * identity + 0.45 * fit) * (0.75 + 0.25 * q);
 }
 function scoring(p, lookup, effects, priors) {
   const hits = [];
@@ -1313,7 +1492,17 @@ function scoring(p, lookup, effects, priors) {
     size.set(ord, raw % 16);
     return Math.floor(raw / 16);
   };
-  for (const { alts } of p.tokens) {
+  const subjects = subjectCount(p);
+  const context = subjects < p.tokens.length ? /* @__PURE__ */ new Map() : void 0;
+  const excluded = /* @__PURE__ */ new Set();
+  for (const word of p.excluded ?? []) {
+    const list = lookup.get(stem(word)) ?? [];
+    for (let i = 0; i + 1 < list.length; i += 2) {
+      const ord = list[i];
+      if (ord < effects && Math.floor(list[i + 1] / PRIOR_SCALE) === 10) excluded.add(ord);
+    }
+  }
+  for (const { alts, optional } of p.tokens) {
     const a = /* @__PURE__ */ new Map();
     const b = /* @__PURE__ */ new Map();
     const s = /* @__PURE__ */ new Map();
@@ -1338,6 +1527,10 @@ function scoring(p, lookup, effects, priors) {
     hits.push(a);
     for (const [ord, v] of a) {
       if (v <= 0) continue;
+      if (optional && context) {
+        if (v >= 8) context.set(ord, (context.get(ord) ?? 0) + 1);
+        continue;
+      }
       matched.set(ord, (matched.get(ord) ?? 0) + 1);
       total.set(ord, (total.get(ord) ?? 0) + v);
     }
@@ -1360,12 +1553,32 @@ function scoring(p, lookup, effects, priors) {
   for (const [ord, m] of matched) {
     const sc = total.get(ord) ?? 0;
     const q = prior.get(ord) ?? 1;
-    const share = whole.has(ord) ? 1 : NEAR_LINK * Math.min(1, m / Math.max(1, size.get(ord) ?? 1)) * ownFit(sc, p.tokens.length);
-    const pq = ord < effects ? priors.own * ownFit(sc, p.tokens.length) ** 2 * q : q * share;
+    if (excluded.has(ord) && !whole.has(ord)) continue;
+    const fit = ownFit(sc, subjects);
+    const share = whole.has(ord) ? 1 : NEAR_LINK * Math.min(1, m / Math.max(1, size.get(ord) ?? 1)) * fit;
+    const pq = ord < effects ? priors.own * fit ** 2 * q : q * share;
     const order = pq * specificity(whole.get(ord) ?? 0);
-    out.push({ ord, matched: m, score: sc, pq, order, share, exact: whole.has(ord) });
+    const count = whole.has(ord) ? m : m + (context?.get(ord) ?? 0);
+    out.push({ ord, matched: count, score: sc, pq, order, share, exact: whole.has(ord) });
   }
-  return { hits, top: out.sort(byScore) };
+  if (!p.phrases || p.ns || !out.length) return { hits, top: out.sort(byScore) };
+  const evidence = sentenceEvidence(p, lookup, effects);
+  const consider = (s, title = 0) => {
+    const phrase = evidence.names.get(s.ord) ?? 0;
+    const missedActions = evidence.actions.length >= 2 && evidence.actions.every((i) => !hits[i]?.has(s.ord));
+    const supported = phrase && title ? Math.min(0.9, phrase + 0.2 * title) : 0;
+    const identity = missedActions ? 0 : Math.max(title, phrase, supported);
+    sentenceScore(s, identity, ownFit(s.score, subjects), priors.own, prior.get(s.ord) ?? 1);
+  };
+  const candidates = out.filter((s) => s.ord < effects && !s.exact).sort((a, b) => b.score - a.score || byScore(a, b));
+  const ordinary = candidates.slice(0, 12);
+  for (const s of candidates) consider(s);
+  out.sort(byScore);
+  const shortlist = [.../* @__PURE__ */ new Set([...ordinary, ...out.slice(0, 6).filter((s) => s.sentenceP !== void 0)])];
+  return { hits, top: out, titles: { candidates: shortlist, apply(rows) {
+    shortlist.forEach((s, i) => consider(s, evidence.titleFit(rows[i].title)));
+    out.sort(byScore);
+  } } };
 }
 const byScore = (x, y) => y.order - x.order || y.matched - x.matched || Number(y.exact) - Number(x.exact) || y.score - x.score || x.ord - y.ord;
 const KIND_WORDS = {
@@ -1419,8 +1632,9 @@ function styleFromWords(all, effect, themes = [], elements = []) {
 function missing(p, themes, elements, covered) {
   const missed = /* @__PURE__ */ new Set();
   const check = (word, i) => {
-    const token = p.tokens[i]?.token;
-    if (token && covered(i, token)) return;
+    const term = p.tokens[i];
+    const token = term?.token;
+    if (term?.optional || term && (term.alternatives ?? [term.token]).some((w) => covered(i, w))) return;
     if (token && (!p.ns || p.translated)) {
       if (STOP_WORDS.has(token) || manner(token) || Object.hasOwn(COLOR_WORDS, token)) return;
       if (themes.includes(THEME_ALIASES[token] ?? token) || elements.includes(ELEMENT_ALIASES[token] ?? token)) return;
@@ -1472,7 +1686,48 @@ function applyReplay(m, effects, all) {
   });
   if (!m.missed.length) delete m.missed;
 }
+function replayPlans(p, ranking, standard, themes, elements) {
+  const replay = standard.all.filter((w) => REPLAY.has(w));
+  if (!replay.length || ranking.top[0]?.preserved) return;
+  const original = { plan: p, drop: [] };
+  const plans = /* @__PURE__ */ new Map();
+  const readingFor = (s) => {
+    if (s?.exact) return original;
+    const drop = missing(p, themes, elements, (i) => !!s && !!ranking.hits[i]?.has(s.ord)).missed?.filter((w) => replay.includes(w));
+    if (!drop?.length) return original;
+    const key = drop.join(" ");
+    if (!plans.has(key)) {
+      const phrase = phraseOf(standard.phrase.replace(/[\p{Script=Latin}\p{M}0-9]+/gu, (w) => drop.includes(words(w)[0] ?? "") ? "" : w));
+      const shorter = p.ns ? localPlan(phrase, p.ns.slice(0, -1)) : queryPlan(phrase, themes, standard.phrases !== void 0);
+      if (!shorter?.tokens.length) return original;
+      plans.set(key, { plan: shorter, drop });
+    }
+    return plans.get(key);
+  };
+  const unmatched = readingFor();
+  const byOrd = new Map(ranking.top.map((s) => [s.ord, readingFor(s)]));
+  if (!plans.size) return;
+  const score2 = (lookup, n, priors) => {
+    return [original, ...plans.values()].map((row) => {
+      const { top, hits } = row === original ? ranking : scoring(row.plan, row.lookup ?? lookup, n, priors);
+      const reading = { ...row, hits };
+      return top.filter((s) => (byOrd.get(s.ord) ?? unmatched) === row).map((s) => ({ ...s, reading }));
+    }).filter((group) => group.length);
+  };
+  return { plans: [...plans.values()], score: score2 };
+}
+const categoryElement = /* @__PURE__ */ new WeakMap();
+function withFirstElement(matches) {
+  const first = matches[0];
+  if (first) {
+    const element = categoryElement.get(first);
+    if (element && !first.options.theme && !first.options.colors && !first.options.element) first.options.element = element;
+  }
+  return matches;
+}
 function matchOf(s, p, priors, effects, link, themes, elements, hits) {
+  const request = p;
+  if (s.reading) ({ plan: p, hits } = s.reading);
   const steps = effects.map((e, i) => {
     const variant = !link && e.aliasVariants && Object.hasOwn(e.aliasVariants, p.phrase) ? e.aliasVariants[p.phrase] : void 0;
     return { effect: e.id, options: variant ? { variant } : { ...link?.o[i] ?? {}, ...styleFromWords(p.all, e, themes, elements) } };
@@ -1487,7 +1742,7 @@ function matchOf(s, p, priors, effects, link, themes, elements, hits) {
     title: link ? link.title : first.title,
     matched: s.matched,
     score: s.score,
-    p: link ? link.p * s.share : priors.own * ownFit(s.score, p.tokens.length) ** 2,
+    p: link ? link.p * s.share : s.sentenceP ?? priors.own * ownFit(s.score, subjectCount(p)) ** 2,
     q,
     level: link ? link.level : "own",
     why: link ? `${link.level === "judged" ? "judged link" : "compiled"} ${link.id}` : "own keyword",
@@ -1499,7 +1754,32 @@ function matchOf(s, p, priors, effects, link, themes, elements, hits) {
     needs: [...new Set(effects.flatMap((e) => e.needs))],
     target: effects.some((e) => e.target)
   };
+  if (!link && first.elemental && !s.preserved && !match.options.colors && !match.options.theme && !match.options.element) {
+    const category = first.id.split(".", 1)[0];
+    if (elements.includes(category) && !p.excluded?.includes(category)) categoryElement.set(match, category);
+  }
+  if (s.reading?.drop.length) {
+    const original = request.sources?.flatMap(({ word }) => word.split(" ")) ?? request.tokens.map(({ token }) => token);
+    const missed = /* @__PURE__ */ new Set([...match.missed ?? [], ...s.reading.drop]);
+    match.missed = [...missed].sort((a, b) => original.indexOf(a) - original.indexOf(b));
+  }
   return { match, effects };
+}
+function replayMatches(groups) {
+  const queues = groups.map((group) => group.reverse());
+  const heads = /* @__PURE__ */ new Map();
+  const needed = () => queues.map((q) => q.at(-1)).filter((s) => !heads.has(s));
+  const take = () => {
+    const compare = (a, b) => heads.get(b).match.p - heads.get(a).match.p || byScore(a, b);
+    queues.sort((a, b) => compare(a.at(-1), b.at(-1)));
+    const score2 = queues[0].pop();
+    if (!queues[0].length) queues.shift();
+    const built2 = heads.get(score2);
+    heads.delete(score2);
+    return { built: built2, score: score2 };
+  };
+  const done = (full) => queues.every((q) => full(q.at(-1)));
+  return { heads, needed, take, done };
 }
 function fallback(p, kinds, best) {
   if (p.ns && !p.translated || best && best.p >= 0.7) return null;
@@ -1563,6 +1843,7 @@ function memoryIndex(rows, input = NO_INPUT) {
     const index = buildParts(sorted, input, false);
     const { load } = pending.get(index);
     const clues = /* @__PURE__ */ new Map();
+    const source = input.phrases;
     let styles;
     const hints = /* @__PURE__ */ new Map();
     const languages = (han) => han ? ["ja"] : LATIN_LANGS;
@@ -1577,10 +1858,18 @@ function memoryIndex(rows, input = NO_INPUT) {
         return styles.get(key);
       }
       const han = /^=[\p{Script=Han}\s]+$/u.test(key);
+      if (source) return languages(han).filter((code) => {
+        const bits = source.routes.literals[code];
+        if (!bits || !literalProbes(key).every((probe) => containsWord(bits, probe))) return false;
+        source.require(code);
+        if (!clues.has(code)) clues.set(code, tieClues(sorted, input, index.postings, index.effects.length, [code], "phrase"));
+        return clues.get(code).has(key);
+      });
       if (!clues.has(han)) clues.set(han, tieClues(sorted, input, index.postings, index.effects.length, languages(han), "phrase"));
       return clues.get(han).get(key);
     };
     const hintsFor = (han) => {
+      if (source) return source.routes.words;
       if (!hints.has(han)) hints.set(han, languageHints(sorted, input.dictionaries, languages(han)));
       return hints.get(han);
     };
@@ -1684,89 +1973,186 @@ function answers(all, o, fit, orders) {
   const full = (next) => !(out.length < limit) && next.order <= (values.at(-1) ?? Infinity);
   return { out, add, full };
 }
-function stages(query, o) {
-  const clauses = !o.lang || /^en(?:-|$)/i.test(o.lang) ? splitQuery(query) : [query];
-  if (clauses.length > 1) return { clauses, orders: /* @__PURE__ */ new Map() };
+const partSubjects = (p) => p.tokens.filter((t) => !t.optional && !framing(t.token) && !stageModifier(t.token) && !STOP_WORDS.has(t.token));
+function simultaneous(query, p) {
+  if (!p.phrases || /[^\x00-\x7f\s’“”–—]/u.test(query)) return;
+  const subjects = new Set(partSubjects(p).flatMap((t) => t.alternatives ?? [t.token]));
+  const hasSubject = (s) => words(s).some((w) => subjects.has(w));
+  const masked = query.replace(alternatives, (list) => list.replaceAll(",", " "));
+  const starts = [0];
+  const pieces = [];
+  for (const join of masked.matchAll(/(?:[,:]\s*)?\b(?:and|with|while|as|plus)\b|[,:]/gi)) {
+    const end = join.index + join[0].length;
+    const left = query.slice(starts.at(-1), join.index).trim();
+    if (!hasSubject(left)) continue;
+    if (/with$/i.test(join[0]) && /^\s+(?:a\s+)?trail\s+\w+ing\b/i.test(query.slice(end))) continue;
+    pieces.push(left);
+    starts.push(end);
+    if (pieces.length >= 8) return;
+  }
+  if (!hasSubject(query.slice(starts.at(-1)))) {
+    pieces.pop();
+    starts.pop();
+  }
+  pieces.push(query.slice(starts.at(-1)).trim());
+  const colon = query.indexOf(":");
+  return { clauses: pieces, context: starts.filter((start) => start <= colon).length };
 }
-function sequenceAnswer(request, whole, parts, themes, o, fit) {
-  const { clauses, orders } = request;
-  const subjects = new Set(words(clauses.join(" ")));
+function stages(query, o, standard, themes = []) {
+  if (o.lang && !/^en(?:-|$)/i.test(o.lang)) return;
+  const ordered = splitQuery(query);
+  const chain = ordered.length > 1;
+  const split = chain ? { clauses: ordered, context: 0 } : simultaneous(query, standard);
+  if (!split || split.clauses.length < 2) return;
+  const plans = split.clauses.map((q) => partPlan(q, chain, themes));
+  return { chain, ...split, plans, orders: /* @__PURE__ */ new Map() };
+}
+function partPlan(q, chain, themes = []) {
+  return clausePlan(chain ? q : q.replace(/\b(?:a few|several|\d+)\s+(?:steps|feet|metres|meters)\s+away\b/gi, "").trim(), themes);
+}
+function compoundAnswer(request, whole, parts, themes, o, fit) {
+  const { clauses, orders, chain, plans, context } = request;
+  let candidates = parts.map((matches, i) => ({
+    label: clauses[i],
+    one: matches.find((m) => m.steps.length === 1),
+    subjects: partSubjects(plans[i])
+  }));
+  if (context && candidates.slice(context).filter(({ one }) => one && one.p >= 0.3).length >= 2) {
+    candidates = candidates.slice(context);
+  }
+  const subjects = new Set(candidates.flatMap(({ label }) => words(label)));
   for (const m of whole) if (m.missed) {
     m.missed = m.missed.filter((word) => subjects.has(word));
     if (!m.missed.length) delete m.missed;
   }
-  const selected = [];
-  for (const matches of parts) {
-    const one = matches.find((m) => m.steps.length === 1);
-    if (!one) return whole;
-    selected.push(one);
+  const single = !chain && whole.find((m) => m.steps.length === 1);
+  if (single) {
+    const covered = candidates.filter(({ subjects: subjects2, one }) => subjects2.length && subjects2.every((t) => !single.missed?.includes(t.token) && (!t.alternatives || one?.effect === single.effect || orders.get(single)?.exact)));
+    if (covered.length >= 2) {
+      if (covered.length === candidates.length) return whole;
+      const first2 = covered[0];
+      first2.one = single;
+      first2.label = covered.map((c) => c.label).join(" and ");
+      first2.subjects = covered.flatMap((c) => c.subjects);
+      candidates = candidates.filter((c) => c === first2 || !covered.includes(c));
+    }
   }
+  const strong = !chain && candidates.filter(({ one }) => one && one.p >= WEAK_P).length >= 2;
+  const selected = [];
+  const labels = [];
+  const gaps = /* @__PURE__ */ new Set();
+  for (const { label, one, subjects: subjects2 } of candidates) {
+    if (!one || !chain && one.p < (strong ? WEAK_P : 0.3)) {
+      if (chain) return whole;
+      for (const t of subjects2) gaps.add(t.token);
+      continue;
+    }
+    if (one !== single) for (const word of one.missed ?? []) gaps.add(word);
+    if (!chain && selected.some((m) => m.effect === one.effect)) continue;
+    selected.push(one);
+    labels.push(label);
+  }
+  if (selected.length < 2) return whole;
   const first = selected[0];
   const theme = (o.profile && ((typeof o.theme === "string" ? o.theme : o.theme?.id) ?? o.profile.theme)) ?? words(clauses.join(" ")).map((w) => THEME_ALIASES[w] ?? w).find((w) => themes.includes(w));
   const steps = selected.map((m, i) => {
     const prev = selected[i - 1];
     const loop = prev && ["loop", "sustained", "reactive"].includes(prev.timing) && prev.options.hold === void 0;
+    const destination = !chain && i > 0 && !m.target && /\b(?:enemy|opponent|target|away|destination)\b/i.test(labels[i]);
     return {
-      q: clauses[i],
+      q: labels[i],
       effect: m.effect,
       options: theme ? { ...m.options, theme } : m.options,
       p: m.p,
-      after: loop ? prev.duration : "end"
+      ...chain ? { after: loop ? prev.duration : "end" } : {},
+      ...destination ? { at: "target" } : {}
     };
   });
-  const missed = [...new Set(selected.flatMap((m) => m.missed ?? []))];
-  const chain = {
+  const missed = [...gaps];
+  const answer = {
     kind: first.kind,
     id: first.id,
     effect: first.effect,
     options: steps[0].options,
     steps,
-    chain: true,
-    title: selected.map((m) => m.title).join(" → "),
+    ...chain ? { chain: true } : {},
+    title: selected.map((m) => m.title).join(chain ? " → " : " + "),
     level: first.level,
-    why: `sequence of ${steps.length} effects`,
+    why: `${chain ? "sequence" : "compose"} of ${steps.length} effects`,
     matched: selected.reduce((n, m) => n + m.matched, 0),
     score: selected.reduce((n, m) => n + m.score, 0),
     p: Math.min(...selected.map((m) => m.p)),
     q: selected.reduce((q, m) => q * m.q, 1),
-    timing: selected.at(-1).timing,
-    duration: selected.reduce((n, m) => n + m.duration, 0),
+    timing: chain ? selected.at(-1).timing : first.timing,
+    duration: chain ? selected.reduce((n, m) => n + m.duration, 0) : Math.max(...selected.map((m) => m.duration)),
     needs: [...new Set(selected.flatMap((m) => m.needs))],
     target: selected.some((m) => m.target),
     ...missed.length ? { missed } : {},
     ...o.profile ? { profile: o.profile } : {}
   };
-  const order = chain.p * chain.q * (o.profile && fit ? fitFactor(chain, fit, o.profile) : 1);
-  const key = { order, matched: chain.matched, exact: false, score: chain.score, ord: Infinity };
-  const at = whole.findIndex((m) => byScore(key, orders.get(m)) < 0);
-  whole.splice(at < 0 ? whole.length : at, 0, chain);
+  const strength = chain ? answer.p * answer.q : Math.min(...selected.map((m) => m.p * (0.75 + 0.25 * m.q)));
+  const order = strength * (o.profile && fit ? fitFactor(answer, fit, o.profile) : 1);
+  const key = { order, matched: answer.matched, exact: false, score: answer.score, ord: Infinity };
+  const redundant = single && selected.includes(single) && single.missed?.every((word) => gaps.has(word));
+  const at = whole.findIndex((m) => {
+    if (redundant && m === single) return false;
+    if (!chain && !m.missed?.length) {
+      if (m.steps.length > 1 && m.level === "judged") return false;
+      if (m.steps.length === 1 && m.p >= answer.p && m.q >= answer.q) return false;
+    }
+    return m.steps.length === 1 && m.missed?.some((w) => !missed.includes(w)) || byScore(key, orders.get(m)) < 0;
+  });
+  whole.splice(at < 0 ? whole.length : at, 0, answer);
   return whole.slice(0, Math.ceil(o.limit ?? 10));
 }
 function rank(rows, query, o = {}) {
-  const request = stages(query, o);
-  const whole = rankSingle(rows, query, o, request?.orders);
-  if (!request || !whole.length || whole[0]?.lang) return whole;
-  const parts = request.clauses.map((q) => rankSingle(rows, q, { ...o, limit: void 0 }));
-  return sequenceAnswer(request, whole, parts, o.themes ?? [], o, memoryIndex(rows, o.input).index.fit);
-}
-function rankSingle(rows, query, o, orders) {
   const standard = plan(query, o.themes);
+  const request = stages(query, o, standard, o.themes);
+  const whole = rankSingle(rows, query, o, standard, request?.orders);
+  if (!request || !whole.length || whole[0]?.lang) return withFirstElement(whole);
+  const parts = request.clauses.map((q, i) => rankSingle(rows, q, { ...o, limit: void 0 }, request.plans[i]));
+  return withFirstElement(compoundAnswer(request, whole, parts, o.themes ?? [], o, memoryIndex(rows, o.input).index.fit));
+}
+function rankSingle(rows, query, o, standard, orders) {
   const { index, lookup, hintsFor } = memoryIndex(rows, o.input ?? NO_INPUT);
   const use = o.prefix === false ? { get: lookup.get, clues: lookup.clues } : lookup;
   const n = index.effects.length;
   const themes = o.themes ?? [];
   const elements = o.elements ?? [];
   const lang = o.lang ?? scriptLanguage(query);
-  const check = lang === void 0 ? languageCheck(query, standard, use, themes, elements) : void 0;
-  const results = (p, { top, hits }) => {
+  const routes = o.input?.phrases?.routes;
+  const check = lang === void 0 ? languageCheck(query, standard, use, themes, elements, !!routes) : void 0;
+  const results = (p, ranking) => {
+    ranking.titles?.apply(ranking.titles.candidates.map((s) => index.effects[s.ord]));
     const { out, full, add } = answers(standard.all, o, index.fit, orders);
     const matchAt = (s) => {
       const link = s.ord >= n ? index.links[s.ord - n] : void 0;
-      return matchOf(s, p, index.priors, (link ? link.e : [s.ord]).map((ord) => index.effects[ord]), link, themes, elements, hits);
+      return matchOf(s, p, index.priors, (link ? link.e : [s.ord]).map((ord) => index.effects[ord]), link, themes, elements, ranking.hits);
     };
+    const replay = replayPlans(p, ranking, standard, themes, elements);
+    if (replay && p.ns && p.translated) {
+      const code = p.ns.slice(0, -1);
+      const map = vocabulary(index.dictionaries[code], code);
+      for (const row of replay.plans) row.plan = p.gloss && glossPlan(row.plan, map, themes, use) || translate(row.plan, map, themes);
+    }
+    const groups = replay?.score(p.gloss ? { get: use.get } : use, n, index.priors);
+    const top = groups?.[0] ?? ranking.top;
+    const compose = (best, score2) => {
+      const near = score2?.preserved ? null : fallback(p, index.kinds, best);
+      if (near) add(kindMatch(p, near, index.effects[near.kind.lead], index.priors, themes, elements), score2);
+    };
+    if (groups && groups.length > 1) {
+      const merge = replayMatches(groups);
+      while (!merge.done(full)) {
+        for (const s of merge.needed()) merge.heads.set(s, matchAt(s));
+        const { built: built2, score: score2 } = merge.take();
+        if (!out.length) compose(built2.match, score2);
+        add(built2, score2);
+      }
+      return out;
+    }
     const first = top[0] && matchAt(top[0]);
-    const near = top[0]?.preserved ? null : fallback(p, index.kinds, first?.match);
-    if (near) add(kindMatch(p, near, index.effects[near.kind.lead], index.priors, themes, elements), top[0]);
+    compose(first?.match, top[0]);
     for (const s of top) {
       if (full(s)) break;
       add(s === top[0] ? first : matchAt(s), s);
@@ -1785,10 +2171,18 @@ function rankSingle(rows, query, o, orders) {
     if (hit.best >= WEAK_P) return out;
     choices.push(hit);
   }
+  if (routes && check) {
+    check.exact = use.clues?.(exactKey(standard)) ?? [];
+    if (check.covered && !check.exact.length && !check.styles.size) return choices[0].out;
+  }
   const decision = check ? identify(hintsFor(check.han), check) : void 0;
+  if (routes && decision?.codes.includes("en") && !choices.length) {
+    choices.push(candidate("en", results(standard, scoring(standard, use, n, index.priors)), false));
+  }
   for (const raw of searchPlans(query, standard, lang, decision)) {
     if (!raw.ns && choices[0]?.code === "en") continue;
     const code = raw.ns?.slice(0, -1);
+    if (routes && code && LATIN_LANGS.includes(code) && choices[0]?.code === "en" && !decision?.style && !couldBeat(raw, routes, index.priors.own, choices[0].best)) continue;
     const dict = code && index.dictionaries?.[code];
     const map = code && dict ? vocabulary(dict, code) : void 0;
     const gloss = map && glossPlan(raw, map, themes, use);
@@ -2080,22 +2474,22 @@ async function readFit(store) {
   return void 0;
 }
 async function findIndexed(query, store, o = {}) {
-  const request = stages(query, o);
-  if (!request) return indexedSingle(query, store, o);
+  const standard = plan(query, store.manifest.themes);
+  const request = stages(query, o, standard, store.manifest.themes);
+  if (!request) return withFirstElement(await indexedSingle(query, store, o, standard));
   const cache = /* @__PURE__ */ new Map();
   const shared = { manifest: store.manifest, get(path) {
     if (!cache.has(path)) cache.set(path, store.get(path));
     return cache.get(path);
   } };
-  const whole = await indexedSingle(query, shared, o, request.orders);
-  if (!whole.length || whole[0]?.lang) return whole;
-  const parts = await Promise.all(request.clauses.map((q) => indexedSingle(q, shared, { ...o, limit: void 0 })));
-  return sequenceAnswer(request, whole, parts, store.manifest.themes, o, o.profile ? await readFit(shared) : void 0);
+  const whole = await indexedSingle(query, shared, o, standard, request.orders);
+  if (!whole.length || whole[0]?.lang) return withFirstElement(whole);
+  const parts = await Promise.all(request.clauses.map((q, i) => indexedSingle(q, shared, { ...o, limit: void 0 }, request.plans[i])));
+  return withFirstElement(compoundAnswer(request, whole, parts, store.manifest.themes, o, o.profile ? await readFit(shared) : void 0));
 }
-async function indexedSingle(query, store, o, orders) {
+async function indexedSingle(query, store, o, standard, orders) {
   const m = store.manifest;
   if (m.format !== FIND_FORMAT) throw new Error(`OpenVFX: this keyword index is format ${m.format}; this runtime reads format ${FIND_FORMAT}.`);
-  const standard = plan(query, m.themes);
   const pages = /* @__PURE__ */ new Map();
   const page = (group, n) => {
     const at = `${group}${n}`;
@@ -2122,7 +2516,26 @@ async function indexedSingle(query, store, o, orders) {
   let decision;
   const choices = [];
   const fit = o.profile ? await readFit(store) : void 0;
-  const results = async (p, { top, hits }) => {
+  const results = async (p, ranking) => {
+    await ranking.titles?.apply(await Promise.all(ranking.titles.candidates.map((s) => effectAt(s.ord))));
+    const { hits } = ranking;
+    const replay = replayPlans(p, ranking, standard, m.themes, m.elements);
+    if (replay) {
+      const code = p.ns?.slice(0, -1);
+      for (const row of replay.plans) {
+        if (code && m.slices?.[code]) {
+          const local = await translatedPlan(store, row.plan, m.slices);
+          row.plan = p.gloss && local.gloss || local.p;
+          row.lookup = row.plan.gloss ? { get: (k) => k.startsWith("=") ? lookup.get(k) : local.lookup.get(k) } : local.lookup;
+        } else if (code && p.translated && m.dict?.[code]) {
+          const dict = await store.get(`dict/${code}.${m.dict[code]}.json`);
+          row.plan = translate(row.plan, vocabulary(dict, code), m.themes);
+        }
+      }
+      await fetchKeys(replay.plans.flatMap((row) => keysOf(row.plan).filter((key) => !row.lookup || key.startsWith("="))));
+    }
+    const groups = replay?.score(lookup, m.effects, m.priors);
+    const top = groups?.[0] ?? ranking.top;
     const matchAt = async (s) => {
       if (s.ord < m.effects) return matchOf(s, p, m.priors, [await effectAt(s.ord)], void 0, m.themes, m.elements, hits);
       const n = s.ord - m.effects;
@@ -2131,16 +2544,26 @@ async function indexedSingle(query, store, o, orders) {
     };
     const limit = o.limit ?? 10;
     const { out, add, full } = answers(standard.all, o, fit, orders);
-    const compose = async (first) => {
+    const compose = async (first, score2) => {
       const kinds = (m.kinds ?? []).map(([id, lead, w, modes]) => ({ id, lead, words: w, modes }));
-      const near = top[0]?.preserved ? null : fallback(p, kinds, first);
-      if (near) add(kindMatch(p, near, await effectAt(near.kind.lead), m.priors, m.themes, m.elements), top[0]);
+      const near = score2?.preserved ? null : fallback(p, kinds, first);
+      if (near) add(kindMatch(p, near, await effectAt(near.kind.lead), m.priors, m.themes, m.elements), score2);
     };
+    if (groups && groups.length > 1) {
+      const merge = replayMatches(groups);
+      while (!merge.done(full)) {
+        await Promise.all(merge.needed().map(async (s) => merge.heads.set(s, await matchAt(s))));
+        const { built: built2, score: score2 } = merge.take();
+        if (!out.length) await compose(built2.match, score2);
+        add(built2, score2);
+      }
+      return out;
+    }
     if (!top.length) await compose();
     for (let i = 0; i < top.length && !full(top[i]); ) {
       const batch = top.slice(i, i + Math.max(1, limit - out.length) + (p.ns ? 0 : 2));
       const matches = await Promise.all(batch.map(matchAt));
-      if (i === 0) await compose(matches[0]?.match);
+      if (i === 0) await compose(matches[0]?.match, top[0]);
       i += batch.length;
       matches.forEach((match, j) => add(match, batch[j]));
     }
@@ -2229,27 +2652,41 @@ function playOptions(match, extra = {}, themes = [], elements = []) {
   if (match.needs.includes("text") && extra.text === void 0) o.text = "+10";
   return { ...o, ...extra };
 }
-const optionCode = (options) => Object.entries(options).map(([k, v]) => (k === "theme" || k === "element") && typeof v === "string" ? `${k}: OpenVFX.${k === "theme" ? "THEMES" : "ELEMENTS"}.find((t) => t.id === '${v}')` : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${JSON.stringify(v)}`);
-function playCode(match, fx = "fx", profile = match.profile) {
-  const setup = profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${JSON.stringify(profile).replaceAll("<", "\\u003c")} });
+function worldDirection(angle) {
+  return [Number(Math.cos(angle).toFixed(6)), -Number(Math.sin(angle).toFixed(6)), 0];
+}
+function worldOptions(options) {
+  if (typeof options.rotation !== "number") return options;
+  const { rotation, ...rest } = options;
+  return { direction: worldDirection(rotation), ...rest };
+}
+const optionCode = (options, three) => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (k === "theme" || k === "element") && typeof v === "string" ? `${k}: ${three ? "" : "OpenVFX."}${k === "theme" ? "THEMES" : "ELEMENTS"}.find((t) => t.id === '${v}')` : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${JSON.stringify(v)}`);
+function playCode(match, fx = "fx", profile = match.profile, host = "canvas") {
+  const three = host === "three";
+  const setup = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${JSON.stringify(profile).replaceAll("<", "\\u003c")} });
+const ${fx} = host.vfx;
+` : profile ? `const host = OpenVFX.mountCanvas(canvas, { theme: OpenVFX.neon, effects: OpenVFX.EFFECTS, profile: ${JSON.stringify(profile).replaceAll("<", "\\u003c")} });
 host.start();
 const ${fx} = host.vfx;
 ` : "";
-  const place = ["x", "y"];
+  const place = three ? ["x", "y", "z"] : ["x", "y"];
   if (match.target) {
-    const [dx, dy] = targetOffset(match.options.rotation);
+    const angle = match.options.rotation;
+    const [dx, dy] = three ? worldDirection(typeof angle === "number" ? angle : 0) : targetOffset(angle);
     const shift = (d) => d ? ` ${d > 0 ? "+" : "-"} ${Math.abs(d)}` : "";
-    place.push(`target: [x${shift(dx)}, y${shift(dy)}]`);
+    const units = three ? 3 : 1;
+    place.push(`target: [x${shift(dx * units)}, y${shift(dy * units)}${three ? ", z" : ""}]`);
   }
   if (match.needs.includes("text")) place.push("text: '+10'");
   if (match.steps && match.steps.length > 1) {
     const steps = match.steps.map((s) => {
       const after = match.chain && s.after !== void 0 && s.after !== "end" ? [`after: ${JSON.stringify(s.after)}`] : [];
-      return `{ ${[`effect: '${s.effect}'`, ...optionCode(s.options), ...after].join(", ")} }`;
+      const anchor = three && !match.chain && s.q && s.placement !== "screen" ? [s.at === "target" ? "x: x + 3" : "x", s.placement === "floor" ? "y: 0" : "y", "z"] : [];
+      return `{ ${[`effect: '${s.effect}'`, ...anchor, ...optionCode(s.options, three), ...after].join(", ")} }`;
     });
     return `${setup}${fx}.${match.chain ? "sequence" : "compose"}([${steps.join(", ")}], { ${place.join(", ")} });`;
   }
-  return `${setup}${fx}.play('${match.effect}', { ${[...place, ...optionCode(match.options)].join(", ")} });`;
+  return `${setup}${fx}.play('${match.effect}', { ${[...place, ...optionCode(match.options, three)].join(", ")} });`;
 }
 {
   COLOR_WORDS,
@@ -2290,6 +2727,7 @@ const ${fx} = host.vfx;
   ownFit,
   pageOf,
   pathIn,
+  phraseRoutes,
   plan,
   playCode,
   playOptions,
@@ -2311,11 +2749,83 @@ const ${fx} = host.vfx;
  * are. Here a word also scores against longer words it begins ("expl" finds explosions).
  */
 export function search(index, query, limit = 10, lang = undefined) {
+  return searchRows(index, rank(index.effects, query, { limit, lang, themes: index.themes ?? [] }));
+}
+
+function searchRows(index, matches) {
   const byId = new Map(index.effects.map((e) => [e.id, e]));
-  return rank(index.effects, query, { limit, lang, themes: index.themes ?? [] }).filter((m) => m.kind === 'effect').map((m) => byId.get(m.id)).filter(Boolean);
+  return matches.filter((m) => m.kind === 'effect').map((m) => byId.get(m.id)).filter(Boolean);
 }
 
 export { rank, findIndexed, buildIndex, splitIndex, splitQuery, playCode, EFFECT_CAP };
+
+// The mirror shares its parent registry's text. Never resolve a URL or path from a manifest field.
+async function readPhraseFile(src, index, code) {
+  const spec = index.phrases.files[code];
+  if (!Object.hasOwn(LOCAL_STOP, code) || !HEX.test(spec?.sha256) || !Number.isSafeInteger(spec?.bytes) || spec.bytes < 1 || spec.bytes > MAX_JSON) {
+    throw new Fail(`Invalid phrase file metadata for ${code}`);
+  }
+  const source = index.language !== PLAIN ? src : src.mirrorOf ?? (src.url ? urlSource(new URL('../', src.url).href) : dirSource(dirname(src.metaRoot)));
+  const path = `phrases/${code}.json`;
+  const { bytes, value } = await metaJson(source, path);
+  if (bytes.length !== spec.bytes || sha256(bytes) !== spec.sha256) throw new Fail(`${path} does not match index.json`);
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.entries(value).some(([id, list]) =>
+    !ID.test(id) || !Array.isArray(list) || !list.length || list.length > 8 || list.some((s) => typeof s !== 'string' || !s.trim()))) {
+    throw new Fail(`Invalid effect phrases in ${path}`);
+  }
+  return value;
+}
+
+function addPhrases(rows, code, phrases) {
+  for (const row of rows) if (Object.hasOwn(phrases, row.id)) row.find[code] = phrases[row.id];
+}
+const copyRows = (index) => index.effects.map((e) => ({ ...e, find: { ...e.find } }));
+
+/** Attach all languages once before synchronous search() or rank(). A new row array invalidates any previous memory index. */
+export async function attachPhrases(index, from) {
+  if (!index.phrases) return index;
+  const src = openSource(from);
+  const rows = copyRows(index);
+  for (const code of Object.keys(index.phrases.files)) addPhrases(rows, code, await readPhraseFile(src, index, code));
+  index.effects = rows;
+  return index;
+}
+
+// Let rank (including its compound clauses) drive I/O. Resume on the same cached
+// standard index after a missing language arrives. Never partially attach to the caller's rows.
+const phraseReaders = new WeakMap();
+async function sourceRank(src, index, query, options) {
+  const o = { ...options, themes: index.themes ?? [] };
+  if (!index.phrases) return rank(index.effects, query, o);
+  let reader = phraseReaders.get(index.effects);
+  if (!reader) {
+    const { files, routes } = index.phrases;
+    if (!files || !routes?.words || !routes.literals || !routes.overlap) throw new Fail('Invalid phrase directory in index.json');
+    const rows = copyRows(index);
+    const pending = new Map();
+    const loaded = new Set();
+    const input = { phrases: { routes, require(code) {
+      if (!Object.hasOwn(files, code) || loaded.has(code)) return;
+      throw new MissingPhrases(code);
+    } } };
+    reader = { rows, input, load(code) {
+      if (!pending.has(code)) pending.set(code, readPhraseFile(src, index, code).then((phrases) => {
+        addPhrases(rows, code, phrases);
+        loaded.add(code);
+      }));
+      return pending.get(code);
+    } };
+    phraseReaders.set(index.effects, reader);
+  }
+  for (;;) {
+    try { return rank(reader.rows, query, { ...o, input: reader.input }); }
+    catch (error) {
+      if (!(error instanceof MissingPhrases)) throw error;
+      await reader.load(error.code);
+    }
+  }
+}
+class MissingPhrases { constructor(code) { this.code = code; } }
 
 /**
  * The registry's split keyword index (k/v1/), or null when it has none. Its numbers are checked before use. With a
@@ -2354,11 +2864,11 @@ async function keywordStore(src, revision) {
  * revision, through that pinned revision of the index. `revision` in the answer names the index revision used.
  */
 export async function findMatches(src, index, query, limit = 5, revision = undefined, profile = undefined, lang = undefined) {
-  return searchStore(await keywordStore(src, revision), index, query, limit, profile, lang);
+  return searchStore(src, await keywordStore(src, revision), index, query, limit, profile, lang);
 }
 
-async function searchStore(store, index, query, limit, profile, lang = undefined) {
-  const matches = store ? await findIndexed(query, store, { limit, profile, lang }) : rank(index.effects, query, { limit, profile, lang, themes: index.themes ?? [] });
+async function searchStore(src, store, index, query, limit, profile, lang = undefined) {
+  const matches = store ? await findIndexed(query, store, { limit, profile, lang }) : await sourceRank(src, index, query, { limit, profile, lang });
   for (const m of matches) for (const step of m.steps) if (!ID.test(step.effect)) throw new Fail(`Refused a malformed effect id from the keyword index: ${JSON.stringify(step.effect)}`);
   return { matches, indexed: store !== null, revision: store?.manifest.revision };
 }
@@ -2373,10 +2883,11 @@ export function weakness(matches) {
   return { weak: best < WEAK_P, best };
 }
 
-/** The line find prints after weak matches: build the effect and contribute it. */
-export function buildHint(best) {
+/** The line find prints after weak matches. */
+export function buildHint(best, query = '') {
+  const retry = query.trim().split(/\s+/).length > 6 ? 'Try asking again with the two or three words that name the effect, for example "lightning strike". ' : '';
   const shown = best === undefined ? '' : Number(best.toFixed(2)) < WEAK_P ? best.toFixed(2) : best.toFixed(3);
-  return `No strong match (${best === undefined ? 'nothing found' : `best p ${shown} is below ${WEAK_P}`}): build it with OpenVFX, and contribute it if your owner allows. See ${BUILD_URL} or docs/BUILD-AN-EFFECT.md.`;
+  return `${retry}No strong match (${best === undefined ? 'nothing found' : `best p ${shown} is below ${WEAK_P}`}): build it with OpenVFX, or request the missing effect at ${BUILD_URL}.`;
 }
 
 function pageStart(index, steps, profile) {
@@ -2411,11 +2922,90 @@ export function pageCode(match, index, query, revision = undefined, hint = undef
   ].join('\n');
 }
 
-function matchLine(m, i) {
+// Keep the standalone CLI compatible with old registries and pinned search indexes.
+// The current registry supplies authored layer space; kinds are only a fallback.
+function placementOf(record) {
+  if (record.placement) return record.placement;
+  if (record.layers?.length && record.layers.every(k => k === 'post')) return 'screen';
+  if (record.layers?.includes('post') && ['transition', 'wash', 'jolt', 'sky', 'hud'].includes(record.kind)) return 'screen + camera-facing';
+  if (['shadow', 'creep', 'growth'].includes(record.kind)) return 'floor';
+  return 'camera-facing';
+}
+
+function placementText(record, size = true) {
+  const placement = placementOf(record);
+  const anchor = { floor: 'floor (XZ, y at ground level)', screen: 'screen overlay', world: 'world (3D)' }[placement] ?? placement;
+  if (placement === 'screen') return anchor;
+  const area = record.params?.area ?? record.area;
+  const reach = size && Number.isFinite(record.extent) ? `; reach ${num(record.extent)} units` : '';
+  return `${anchor}${reach}${area ? `; area ${area.default} (${area.min}..${area.max})` : ''}`;
+}
+
+function describeMatches(matches, entries) {
+  for (const m of matches) for (const step of m.steps) {
+    const e = entries.get(step.effect);
+    if (!e?.timing || !Number.isFinite(e.duration)) continue;
+    Object.assign(step, { placement: placementOf(e), timing: e.timing, duration: e.duration, extent: e.extent,
+      ...(e.params?.area && { area: e.params.area }) });
+  }
+}
+
+// The scene, camera and render loop already belong to the game. Unlike the canvas
+// page this is a module snippet, not a second renderer or an extra copy of three.
+function threeSnippet(steps, plays, profile, js = false) {
+  const ext = js ? 'js' : 'ts';
+  const ids = [...new Set(steps.map(s => s.effect))];
+  const theme = steps.some(s => typeof s.options.theme === 'string');
+  const element = steps.some(s => typeof s.options.element === 'string');
+  const options = profile ? `, profile: ${JSON.stringify(profile)}` : '';
+  return [
+    `// node vfx.mjs add ${ids.join(' ')} --host three${theme ? ' --theme all' : ' --theme neon'}${element ? ' --elements' : ''}${js ? ' --js' : ''}`,
+    "import * as THREE from 'three';",
+    `import { mountThree } from './vfx/hosts/three.${ext}';`,
+    `import { neon } from './vfx/themes/neon.${ext}';`,
+    `import { EFFECTS } from './vfx/effects/index.${ext}';`,
+    ...(theme ? [`import { THEMES } from './vfx/themes/index.${ext}';`] : []),
+    ...(element ? [`import { ELEMENTS } from './vfx/elements/index.${ext}';`] : []),
+    `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS${options} });`,
+    'const fx = host.vfx;',
+    `const x = 0, y = ${steps.some(s => s.placement === 'floor' && (!s.q || s.after !== undefined)) ? 0 : 1}, z = 0; // world units, y up`,
+    ...plays,
+    '// Each frame, before renderer.render(scene, camera):',
+    'host.update(dt);',
+  ].join('\n');
+}
+
+function threePlay(m) {
+  return playCode(m, 'fx', null, 'three');
+}
+
+function threeInfo(record, js) {
+  const options = {};
+  if (record.timing === 'loop') options.offset = record.duration;
+  if (/\brotation\b/.test(record.snippet)) options.direction = [1, 0, 0];
+  const step = { effect: record.id, options, placement: placementOf(record) };
+  const call = threePlay({ ...step, target: record.target, needs: record.needs ?? [] });
+  const cyclic = ['loop', 'sustained', 'reactive'].includes(record.timing);
+  const plays = [cyclic ? `const handle = ${call}` : call];
+  if (cyclic) {
+    for (const input of record.inputs ?? []) plays.push(`// handle.set(${quote(input)}, value);`);
+    plays.push('// handle.stop(); // when finished');
+  }
+  return threeSnippet([step], plays, undefined, js);
+}
+
+function matchLine(m, i, three = false) {
   const label = m.chain ? m.steps.map((s) => `${JSON.stringify(s.q)}: ${s.effect} p ${s.p.toFixed(2)}`).join(' → ')
     : m.steps.map((s) => s.effect).join(' + ');
+  const details = m.steps.filter(s => s.placement).map(s => {
+    const live = ['loop', 'sustained', 'reactive'].includes(s.timing);
+    const life = live ? '/cycle; ' + (s.options.hold !== undefined ? 'hold ' + s.options.hold + 's' : 'until stop or hold') : '';
+    return '  ' + s.effect + ': ' + s.timing + ' ' + num(s.duration) + 's' + life + '; ' + placementText(s);
+  });
+  const styles = m.steps.map(s => three ? worldOptions(s.options) : s.options);
+  const options = styles.some(s => Object.keys(s).length) ? '  ' + JSON.stringify(styles.length > 1 ? styles : styles[0]) : '';
   const missing = m.missed?.length ? `  missing: ${m.missed.join(', ')}` : '';
-  return `${String(i + 1).padStart(2)}. ${label}  ${m.title}  p ${m.p.toFixed(2)} q ${m.q.toFixed(2)}  (${m.why})${m.steps.some((s) => Object.keys(s.options).length) ? `  ${JSON.stringify(m.steps.length > 1 ? m.steps.map((s) => s.options) : m.options)}` : ''}${missing}`;
+  return [`${String(i + 1).padStart(2)}. ${label}  ${m.title}  p ${m.p.toFixed(2)} q ${m.q.toFixed(2)}  (${m.why})${options}${missing}`, ...details].join('\n');
 }
 
 function bulkQueries(args, file) {
@@ -2436,13 +3026,16 @@ async function bulkFind(src, index, queries, flags, profile, emit) {
   const store = await keywordStore(src, flags.revision);
   const revision = store?.manifest.revision ?? null;
   const results = [], blocks = [], steps = [], plays = [];
+  const three = flags.host.includes('three');
+  const entries = new Map(index.effects.map(e => [e.id, e]));
   let first;
   for (const query of queries) {
-    const { matches } = await searchStore(store, index, query, Number(flags.limit ?? 1), profile, flags.lang);
+    const { matches } = await searchStore(src, store, index, query, Number(flags.limit ?? 1), profile, flags.lang);
     const { weak, best } = weakness(matches);
-    const hint = weak ? buildHint(best) : undefined;
+    const hint = weak ? buildHint(best, query) : undefined;
     results.push({ query, matches, weak, ...(weak ? { build: BUILD_URL } : {}) });
-    blocks.push([query, ...matches.map(matchLine), ...(hint ? [hint] : [])].join('\n'));
+    describeMatches(matches, entries);
+    blocks.push([query, ...matches.map((m, i) => matchLine(m, i, three)), ...(hint ? [hint] : [])].join('\n'));
     if (!flags.code) continue;
     plays.push(`// ${JSON.stringify(query).replaceAll('<', '\\u003c')}`);
     const match = matches[0];
@@ -2452,10 +3045,11 @@ async function bulkFind(src, index, queries, flags, profile, emit) {
     }
     steps.push(...match.steps);
     // With a profile, playCode mounts the host on the first playable line.
-    plays.push(playCode(match, 'fx', first ? null : match.profile));
+    plays.push(three ? threePlay(match) : playCode(match, 'fx', first ? null : match.profile));
     first ??= match;
   }
-  const code = flags.code ? [...pageStart(index, steps, first?.profile), ...plays, '</script>'].join('\n') : undefined;
+  const code = !flags.code ? undefined : three ? (first ? threeSnippet(steps, plays, first.profile, flags.js) : plays.join('\n'))
+    : [...pageStart(index, steps, first?.profile), ...plays, '</script>'].join('\n');
   if (code) blocks.push(code);
   emit({ revision, results, code }, blocks.join('\n\n'));
   return 0;
@@ -2537,6 +3131,59 @@ function writeAtomic(vfxDir, rel, data) {
     rmSync(tmp, { force: true });
     throw error;
   }
+}
+
+/**
+ * A module of the development checkout's tools/lib. The published repository and the npm package ship this file
+ * alone, so there add --local says what it needs instead of failing on a missing module.
+ */
+async function checkoutModule(name) {
+  try {
+    return await import(new URL(`./lib/${name}`, import.meta.url).href);
+  } catch (error) {
+    if (error?.code !== 'ERR_MODULE_NOT_FOUND') throw error;
+    throw new Fail('add --local needs the full OpenVFX development checkout (its tools/lib). The published repository and the npm package can add registry effects only.', 2);
+  }
+}
+
+/** A checkout-only addition, registered by the game, not by the published registry or its lock. */
+async function addLocal(ids, flags) {
+  const [id] = ids;
+  if (ids.length !== 1 || !ID.test(id) || !flags.to || flags.from || flags.host.length || flags.theme.length || flags.sheet.length || flags.volume.length || flags.path.length || flags.sixway || flags.events || flags.elements) {
+    throw new Fail('Usage in a checkout: node tools/vfx.mjs add <id> --local --to <game> [--force]', 2);
+  }
+  const vfxDir = resolve(flags.to, 'vfx');
+  const lock = readLock(vfxDir);
+  if (!lock) throw new Fail(`--local needs an existing install in ${vfxDir}. Run add without --local first.`, 2);
+  const js = lock.language === PLAIN;
+  if (flags.js && !js) throw new Fail('This install is TypeScript. Omit --js.', 2);
+  const root = resolve(import.meta.dirname, '..');
+  const source = checkPath(fileOfEffect(id));
+  if (!existsSync(join(root, source))) throw new Fail(`No ${source} in this checkout. Run tools/vfx.mjs from the clone containing the effect.`, 2);
+  // Keep the downloadable CLI independent of the checkout and its compiler for every other command.
+  const { importsOf } = await checkoutModule('registry.mjs');
+  const { jsPath, toJavaScript } = await checkoutModule('plain.mjs');
+  const plan = new Map();
+  function collect(file) {
+    const dest = checkPath(js ? jsPath(file) : file);
+    if (plan.has(dest)) return;
+    const full = join(vfxDir, dest);
+    if (file !== source && existsSync(full)) return;
+    if (file !== source && !/^(shapes|blocks)\//.test(file)) throw new Fail(`Missing ${dest} in the game. Update the installed runtime first.`);
+    if (lock.files[dest]) throw new Fail(`${dest} belongs to the installed registry. Choose a new id or shape name.`);
+    const text = readFileSync(join(root, file), 'utf8');
+    const data = js ? toJavaScript(file, text) : text;
+    if (existsSync(full) && !flags.force && diskHash(full) !== sha256(data)) throw new Fail(`${dest} already exists. Use --force to replace this local effect.`);
+    plan.set(dest, data);
+    for (const dep of importsOf(file).files) if (!js || !dep.typeOnly) collect(dep.path);
+  }
+  collect(source);
+  for (const [path, data] of plan) writeAtomic(vfxDir, path, data);
+  return { vfxDir, files: [...plan.keys()], lines: [
+    `import { EFFECTS } from './vfx/${js ? INDEX_JS : INDEX_TS}';`,
+    `import localEffect from './vfx/${fileOfEffect(id, js)}';`,
+    'effects: [...EFFECTS, localEffect],',
+  ] };
 }
 
 function setsFor(sets, hosts, themes, extra) {
@@ -2649,16 +3296,32 @@ async function install({ ids, to, from, hosts, themes, events, elements, force, 
   for (const r of records) {
     // An older install must not shadow a variant alias. Leave direct imports and local files intact.
     for (const old of Object.keys(r.aliasVariants ?? {})) if (index.aliases?.[old] === r.id) delete effects[old];
-    effects[r.id] = { hash: r.hash, title: String(r.title ?? ''), files: r.files.map((f) => f.path), ...(r.roles ? { roles: r.roles } : {}) };
+    effects[r.id] = { hash: r.hash, title: String(r.title ?? ''), files: r.files.map((f) => f.path), ...(r.roles ? { roles: r.roles } : {}),
+      ...(r.kindFrom === 'tags' && typeof r.kind === 'string' ? { taggedKind: r.kind } : {}) };
   }
   // Keep direct imports and the index on the same definitions. Generate only this install's data, including
   // earlier adds at their locked versions. Older registries without the data module still install as before.
-  const rolePath = `core/role-data.${isJs ? 'js' : 'ts'}`;
-  const maps = Object.fromEntries(Object.keys(effects).sort().filter((id) => effects[id].roles).map((id) => [id, effects[id].roles]));
-  if (plan.has(rolePath) && Object.keys(maps).length) {
-    const type = isJs ? '' : ": Readonly<Record<string, import('./types.ts').EffectDef['roles']>>";
-    const data = Buffer.from(`export const roleData${type} = ${JSON.stringify(maps)};\n`);
-    plan.set(rolePath, { path: rolePath, source: plan.get(rolePath), data, sha256: sha256(data), bytes: data.length });
+  const installData = (path, text) => {
+    const data = Buffer.from(text);
+    plan.set(path, { path, source: plan.get(path), data, sha256: sha256(data), bytes: data.length });
+  };
+  const installMap = (name, field, valueType) => {
+    const path = `core/${name}-data.${isJs ? 'js' : 'ts'}`;
+    if (!plan.has(path)) return;
+    const maps = Object.fromEntries(Object.keys(effects).sort().filter(id => effects[id][field]).map(id => [id, effects[id][field]]));
+    if (!Object.keys(maps).length) return;
+    const type = isJs ? '' : `: Readonly<Record<string, ${valueType}>>`;
+    installData(path, `export const ${name}Data${type} = ${JSON.stringify(maps)};\n`);
+  };
+  installMap('role', 'roles', "import('./types.ts').EffectDef['roles']");
+  installMap('kind', 'taggedKind', 'string');
+  // Include earlier adds and manually supplied pairs, but never probe absent files from the browser.
+  const pathData = `hosts/lib/path-data.${isJs ? 'js' : 'ts'}`;
+  if (plan.has(pathData)) {
+    const present = rel => plan.has(rel) || statSync(join(vfxDir, rel), { throwIfNoEntry: false })?.isFile();
+    const names = [...PATH_NAMES].filter(name => present(`paths/${name}.json`) && present(`paths/${name}.bin`));
+    const type = isJs ? '' : ': readonly string[]';
+    installData(pathData, `export const installedPaths${type} = ${JSON.stringify(names)};\n`);
   }
   const indexText = effectIndexSource(Object.keys(effects).map((id) => fileOfEffect(id, isJs)).sort(), isJs);
   const indexHash = sha256(indexText);
@@ -2746,7 +3409,7 @@ function printEntry(e) {
  * PartStyle in core/types.ts, which the registry lists in index.json. Null for a registry too old to list them.
  */
 export function customiseOptions(index) {
-  const names = (list) => (Array.isArray(list) && list.length > 0 && list.every((n) => typeof n === 'string' && /^[A-Za-z]{1,40}$/.test(n)) ? list : null);
+  const names = (list) => (Array.isArray(list) && list.length > 0 && list.every((n) => typeof n === 'string' && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(n)) ? list : null);
   const groups = Array.isArray(index?.customise?.groups) && index.customise.groups.every((g) => g && typeof g.name === 'string' && g.name.length <= 60 && names(g.options))
     ? index.customise.groups.map((g) => ({ name: g.name, options: g.options }))
     : null;
@@ -2807,7 +3470,8 @@ export function variantExample(record) {
  * Two of the effect's variants that change different things, so a stack of them shows both: the pair whose styles
  * share the fewest options (each parameter and part counted on its own), the earlier pair on a tie. Of the two, the
  * one that sets more options the other leaves alone goes first, since the second is laid over it: the stack then
- * differs from its second variant alone. Null for fewer than two.
+ * differs from its second variant alone. Null for fewer than two, and null when every pair would play as its second
+ * variant alone (see laidOverHides): a stack of those shows nothing a single variant does not.
  */
 export function variantPair(record) {
   const list = (Array.isArray(record.variants) ? record.variants : []).filter((v) => v && typeof v.name === 'string');
@@ -2827,10 +3491,32 @@ export function variantPair(record) {
       const hidesA = hides(list[i].style); const hidesB = hides(list[j].style);
       const turned = hidesA !== hidesB ? hidesB : b.length - shared > a.length - shared;
       const covered = shared === a.length && shared === b.length ? 1 : 0;
-      if (!best || covered < best.covered || (covered === best.covered && shared < best.shared)) best = { covered, shared, pair: turned ? [list[j].name, list[i].name] : [list[i].name, list[j].name] };
+      const [under, over] = turned ? [list[j], list[i]] : [list[i], list[j]];
+      const hidden = laidOverHides(under.style, over.style) ? 1 : 0;
+      if (!best || hidden < best.hidden || (hidden === best.hidden && (covered < best.covered || (covered === best.covered && shared < best.shared)))) {
+        best = { hidden, covered, shared, pair: [under.name, over.name] };
+      }
     }
   }
-  return best?.pair ?? null;
+  return best && !best.hidden ? best.pair : null;
+}
+
+/**
+ * Whether style `over`, laid over style `under`, plays exactly as `over` alone (core/style.ts mergeStyles): `under`
+ * sets only parameters and colours, `over` sets every one of those parameters, and when `under` sets colours `over`
+ * sets them as one colour or a list too, which recolours every role a colour or a list can reach (core/style.ts
+ * recolour). Anything else (scale, speed, parts, sounds, colours by role) may still show `under`: not hidden.
+ */
+export function laidOverHides(under, over) {
+  const u = under && typeof under === 'object' ? under : {};
+  const o = over && typeof over === 'object' ? over : {};
+  const onlyReplaced = (s) => Object.keys(s).every((k) => k === 'params' || k === 'colors');
+  if (!onlyReplaced(u) || !onlyReplaced(o)) return false;
+  const up = u.params && typeof u.params === 'object' ? u.params : {};
+  const op = o.params && typeof o.params === 'object' ? o.params : {};
+  if (!Object.keys(up).every((n) => Object.hasOwn(op, n))) return false;
+  const whole = (c) => typeof c === 'string' || typeof c === 'number' || Array.isArray(c);
+  return u.colors === undefined || (whole(u.colors) && whole(o.colors));
 }
 
 /** One play call that stacks two of the effect's variants, the second laid over the first, or null with fewer than two. */
@@ -2904,25 +3590,31 @@ function feelText(feel) {
   }).join('; ');
 }
 
-function briefInfo(record, entry, index) {
+const preRollHint = (record) => `Loops: add \`offset: ${record.duration}\` (one cycle in effect seconds) to start full.`;
+
+function briefInfo(record, entry, index, three, common = true) {
   const lines = [`${record.id}: ${record.title}`, record.use];
   const cyclic = ['loop', 'sustained', 'reactive'].includes(record.timing);
-  const screen = record.layers?.length && record.layers.every((k) => k === 'post');
+  const screen = placementOf(record) === 'screen';
   const center = record.center?.some((n) => n !== 0) ? ` at [${record.center.join(',')}]` : '';
   const max = typeof record.extentMax === 'number' && record.extentMax !== record.extent ? ` (max ${num(record.extentMax)})` : '';
   lines.push(`${record.timing} ${num(record.duration)}s${cyclic ? `/cycle until stop or hold; release ${record.release}s` : ''}; ${screen ? 'full screen' : `reach ${record.extent}${max} units${center}`}; elemental: ${record.elemental ? 'yes' : 'no'}; verified: ${entry.verified ? 'yes' : 'no'}`);
-  lines.push(`Needs: ${record.needs?.join(', ') || 'none'}${record.target ? '; target [x,y]' : ''}`);
+  lines.push(`Placement: ${placementText(record, false)}`);
+  if (record.timing === 'loop') lines.push(preRollHint(record));
+  lines.push(`Needs: ${record.needs?.join(', ') || 'none'}${record.target ? (three ? '; target [x,y,z]' : '; target [x,y]') : ''}`);
   if (record.inputs?.length) lines.push(`Inputs (handle.set): ${record.inputs.join(', ')}`);
   if (record.bindings?.length) lines.push(`Events: ${record.bindings.map((b) => b.event).join(', ')}`);
   if (record.signals?.length) lines.push(`Signals: ${record.signals.map((s) => `${s.name} at ${num(s.at)}s`).join(', ')}`);
   const sounds = [...new Set((record.sounds ?? []).map((s) => s.name))];
   lines.push(`Sounds: ${sounds.join(', ') || 'none'}; full-screen flash: ${record.flashes ? 'yes' : 'no'}; camera: ${feelText(record.feel)}`);
   lines.push(`Files: ${record.files.map((f) => f.path).join(', ')}; runtime: ${record.requires?.join(', ') || 'none'}`);
-  lines.push(`Install: node vfx.mjs add ${record.id} --to .${index?.language === PLAIN ? ' --js' : ''}`);
-  const { options, groups, partOptions } = customiseOptions(index);
-  const names = groups?.flatMap((g) => g.options) ?? options;
-  if (names?.length) lines.push(`Options: ${names.join(',')}`);
-  if (partOptions) lines.push(`Part options: ${partOptions.join(',')}`);
+  lines.push(`Install: node vfx.mjs add ${record.id} --to .${three ? ' --host three' : ''}${index?.language === PLAIN ? ' --js' : ''}`);
+  if (common) {
+    const { options, groups, partOptions } = customiseOptions(index);
+    const names = groups?.flatMap((g) => g.options) ?? options;
+    if (names?.length) lines.push(`Options: ${names.join(',')}`);
+    if (partOptions) lines.push(`Part options: ${partOptions.join(',')}`);
+  }
   const params = Object.entries(record.params ?? {});
   if (params.length) lines.push('Params:');
   for (const [name, p] of params) lines.push(`${name} ${p.default} [${p.min} to ${p.max}]: ${p.about}`);
@@ -2936,11 +3628,13 @@ function briefInfo(record, entry, index) {
   return lines.join('\n');
 }
 
-function printInfo(record, entry, index) {
+function printInfo(record, entry, index, three) {
   const L = [`${record.id}: ${record.title}`, record.use, ''];
   const cyclic = ['loop', 'sustained', 'reactive'].includes(record.timing);
   L.push(`Timing: ${record.timing}, ${Number(record.duration.toFixed(3))} s${cyclic ? ` per cycle; runs until handle.stop() or the hold option (ends over ${record.release} s)` : ''}.`);
-  const screenOnly = record.layers?.length > 0 && record.layers.every((k) => k === 'post');
+  L.push(`Placement: ${placementText(record, false)}.`);
+  if (record.timing === 'loop') L.push(preRollHint(record));
+  const screenOnly = placementOf(record) === 'screen';
   const reach = typeof record.extentMax === 'number' && record.extentMax !== record.extent ? `; largest reach ${num(record.extentMax)} units, with its parameters at their largest` : '';
   L.push(`Size: ${screenOnly ? 'covers the whole screen' : `about ${record.extent} units from its centre${record.center?.some((n) => n !== 0) ? ` at [${record.center.join(', ')}]` : ''}${reach}`}. Elemental: ${record.elemental ? 'yes' : 'no'}. Needs: ${record.needs?.length ? record.needs.join(', ') : 'nothing beyond drawing'}.`);
   L.push(`Verified by the gate: ${entry.verified ? 'yes' : 'no'}.`);
@@ -2950,7 +3644,7 @@ function printInfo(record, entry, index) {
     for (const [name, p] of params) L.push(`  ${name.padEnd(14)} default ${p.default}, ${p.min}..${p.max}: ${p.about}`);
   }
   if (record.inputs?.length) L.push(`Live inputs (handle.set while it runs): ${record.inputs.join(', ')}`);
-  if (record.target) L.push('Aims at the target play option ([x, y] in host coordinates).');
+  if (record.target) L.push(three ? 'Aims at target: [x, y, z] in world units.' : 'Aims at the target play option ([x, y] in host coordinates).');
   const { options, partOptions, groups } = customiseOptions(index);
   L.push('', 'Customise (any effect; in the play or cue options, an event binding, or styles for the whole game; llms.txt explains each):');
   if (groups) for (const g of groups) L.push(`  ${g.name}: ${g.options.join(', ')}`);
@@ -2964,27 +3658,28 @@ function printInfo(record, entry, index) {
     L.push('  Variants (the variant option, a ready-made restyle):');
     for (const v of record.variants) L.push(`    ${v.name}: ${v.about}`);
   } else if (Array.isArray(record.variants)) L.push('  Variants: none.');
-  L.push(`  Example: ${customiseExample(record)}`);
+  const coords = (line) => three ? line.replace('{ x, y', '{ x, y, z') : line;
+  L.push(`  Example: ${coords(customiseExample(record))}`);
   const variant = variantExample(record);
-  if (variant) L.push(`  Variant example: ${variant}`);
+  if (variant) L.push(`  Variant example: ${coords(variant)}`);
   const stacked = stackedExample(record);
-  if (stacked) L.push(`  Stacked variants: ${stacked}`);
-  L.push(`  Restyle while it plays: ${restyleExample(record)}`);
+  if (stacked) L.push(`  Stacked variants: ${coords(stacked)}`);
+  L.push(`  Restyle while it plays: ${coords(restyleExample(record))}`);
   const take = takeExample(record);
-  if (take) L.push(`  A take by number (each parameter moved inside its range, the same for the same number): ${take}`);
+  if (take) L.push(`  A take by number (each parameter moved inside its range, the same for the same number): ${coords(take)}`);
   const combo = comboExample(record);
-  L.push(`  In a combo, in the options of createVfx: ${combo.options}`, `  Then play the combo by its name: ${combo.play}`);
+  L.push(`  In a combo, in the options of createVfx: ${combo.options}`, `  Then play the combo by its name: ${coords(combo.play)}`);
   const endless = endlessExamples(record, index?.themes ?? []);
-  if (endless.mix) L.push(`  In a style between two (mixThemes, from ./vfx/core/mix.${index?.language === PLAIN ? 'js' : 'ts'} like the others here): ${endless.mix}`);
-  if (endless.element) L.push(`  In an element made from one colour (makeElement): ${endless.element}`);
-  L.push(`  In generated style ${record.elemental === true ? 'and element ' : ''}number 7 (themeFrom${record.elemental === true ? ', elementFrom' : ''}; THEMES needs --theme all): ${endless.generated}`);
+  if (endless.mix) L.push(`  In a style between two (mixThemes, from ./vfx/core/mix.${index?.language === PLAIN ? 'js' : 'ts'} like the others here): ${coords(endless.mix)}`);
+  if (endless.element) L.push(`  In an element made from one colour (makeElement): ${coords(endless.element)}`);
+  L.push(`  In generated style ${record.elemental === true ? 'and element ' : ''}number 7 (themeFrom${record.elemental === true ? ', elementFrom' : ''}; THEMES needs --theme all): ${coords(endless.generated)}`);
   if (record.bindings?.length) L.push('', `Game events that play it (fx.cue): ${record.bindings.map((b) => b.event).join(', ')}`);
   if (record.signals?.length) L.push(`Signals (the onSignal play option, or on.signal for every effect): ${record.signals.map((s) => `${s.name} at ${Number(s.at.toFixed(3))} s`).join(', ')}`);
   const sounds = [...new Set((record.sounds ?? []).map((s) => s.name))];
   L.push(`Sounds: ${sounds.join(', ') || 'none'}. Full-screen flash: ${record.flashes ? 'yes' : 'no'}.`);
   L.push(`Camera feel: ${feelText(record.feel)}.${record.feel?.length ? ' Sent to on.feel (--host feel applies it). Shake and zoom grow with intensity (up to 1.5x); the shake, zoom and hitstop options each scale their own, 0 for none.' : ''}`);
   L.push('', `Files: ${record.files.map((f) => f.path).join(', ')} (plus the shared runtime: ${(record.requires ?? []).join(', ') || 'none'})`);
-  L.push(`Install: node vfx.mjs add ${record.id} --to .${index?.language === PLAIN ? ' --js' : ''}`, '', 'Snippet (fx is the player, host.vfx):', ...String(record.snippet ?? '').split('\n').map((l) => `  ${l}`));
+  L.push(`Install: node vfx.mjs add ${record.id} --to .${three ? ' --host three' : ''}${index?.language === PLAIN ? ' --js' : ''}`, '', 'Snippet (fx is the player, host.vfx):', ...String(record.snippet ?? '').split('\n').map((l) => `  ${l}`));
   return L.join('\n');
 }
 
@@ -3003,8 +3698,10 @@ export async function main(argv, out = console.log) {
       return 0;
     case 'search': {
       if (args.length === 0) throw new Fail('Give some words to search for: node vfx.mjs search explosion', 2);
-      const index = await loadIndex(openSource(flags.from));
-      const hits = search(index, args.join(' '), Number(flags.limit ?? 10), flags.lang);
+      const src = openSource(flags.from);
+      const index = await loadIndex(src);
+      const matches = await sourceRank(src, index, args.join(' '), { limit: Number(flags.limit ?? 10), lang: flags.lang });
+      const hits = searchRows(index, matches);
       emit(hits, hits.length > 0 ? hits.map(printEntry).join('\n') : `No effect matches "${args.join(' ')}". Try a plainer word, such as hit, pickup, rain or explosion.`);
       return 0;
     }
@@ -3017,24 +3714,28 @@ export async function main(argv, out = console.log) {
       if (queries) return bulkFind(src, index, queries, flags, profile, emit);
       const query = args.join(' ');
       const { matches, indexed, revision } = await findMatches(src, index, query, Number(flags.limit ?? 5), flags.revision, profile, flags.lang);
-      // A weak answer says so: below WEAK_P the effect does not fit, so build one and contribute it (BUILD_URL).
+      // Keep the request URL in the build field for existing clients.
       const { weak, best } = weakness(matches);
-      const hint = weak ? buildHint(best) : undefined;
+      const hint = weak ? buildHint(best, query) : undefined;
       if (matches.length === 0) {
         emit({ query, matches, weak, build: BUILD_URL }, `Nothing matches "${query}". Try a plainer word, such as hit, pickup, rain or explosion.\n${hint}`);
         return 0;
       }
-      const lines = matches.map(matchLine);
+      const three = flags.host.includes('three');
+      describeMatches(matches, new Map(index.effects.map(e => [e.id, e])));
+      const lines = matches.map((m, i) => matchLine(m, i, three));
       if (!indexed) lines.push('(searched index.json: this registry has no keyword index, so no links)');
       else lines.push(`(keyword index revision ${revision}; pin it with --revision ${revision})`);
       if (hint) lines.push(hint);
-      const code = flags.code ? pageCode(matches[0], index, query, revision, hint, flags.lang) : undefined;
+      const code = !flags.code ? undefined : three
+        ? threeSnippet(matches[0].steps, [threePlay(matches[0])], matches[0].profile, flags.js)
+        : pageCode(matches[0], index, query, revision, hint, flags.lang);
       if (code) lines.push('', code);
       emit({ query, revision, matches, weak, ...(weak ? { build: BUILD_URL } : {}), ...(code ? { code } : {}) }, lines.join('\n'));
       return 0;
     }
     case 'info': {
-      if (args.length !== 1) throw new Fail('Give one effect id: node vfx.mjs info impact.hit-spark', 2);
+      if (!args.length || (!flags.brief && args.length !== 1)) throw new Fail('Give one effect id, or use info --brief for several: node vfx.mjs info impact.hit-spark', 2);
       // With --js, or in a folder whose install is JavaScript, the record and its file names are the JavaScript ones.
       let lockJs = false;
       try {
@@ -3043,17 +3744,29 @@ export async function main(argv, out = console.log) {
         lockJs = false;
       }
       const { src, index } = await openRegistry(flags.from, flags.js === true || lockJs);
-      const entry = entryOf(index, args[0]);
-      const record = await loadRecord(src, entry);
-      if (flags.brief && !flags.json) {
-        out(briefInfo(record, entry, index));
-        return 0;
+      const three = flags.host.includes('three');
+      const entries = args.map(id => entryOf(index, id));
+      const records = [], descriptions = [];
+      for (const entry of entries) {
+        const record = await loadRecord(src, entry);
+        if (three) record.snippet = threeInfo(record, index.language === PLAIN);
+        if (flags.json) {
+          const customise = { ...customiseOptions(index), example: customiseExample(record), variantExample: variantExample(record), stackedExample: stackedExample(record), restyleExample: restyleExample(record), takeExample: takeExample(record), comboExample: comboExample(record), endlessExamples: endlessExamples(record, index?.themes ?? []) };
+          records.push({ ...record, verified: entry.verified, customise });
+        } else descriptions.push(flags.brief ? briefInfo(record, entry, index, three, !descriptions.length) : printInfo(record, entry, index, three));
       }
-      emit({ ...record, verified: entry.verified, customise: { ...customiseOptions(index), example: customiseExample(record), variantExample: variantExample(record), stackedExample: stackedExample(record), restyleExample: restyleExample(record), takeExample: takeExample(record), comboExample: comboExample(record), endlessExamples: endlessExamples(record, index?.themes ?? []) } }, printInfo(record, entry, index));
+      emit(records.length === 1 ? records[0] : records, descriptions.join('\n\n'));
       return 0;
     }
     case 'add':
     case 'update': {
+      if (flags.local) {
+        const r = await addLocal(args, flags);
+        emit(r, [`Copied to ${r.vfxDir} (outside the lock): ${r.files.join(', ')}`,
+          'Imports from the game root (keep an existing EFFECTS import):', ...r.lines.slice(0, 2),
+          'In the host options:', r.lines[2]].join('\n'));
+        return 0;
+      }
       let ids = args;
       let source = flags.from;
       if (command === 'update') {
@@ -3080,7 +3793,11 @@ export async function main(argv, out = console.log) {
       if (r.updated.length > 0) {
         lines.push(`${r.updated.length} of the written file(s) were already installed and are now updated to registry revision ${r.index.revision}${r.previous && r.previous !== String(r.index.revision) ? ` (was ${r.previous})` : ''}: ${r.updated.slice(0, 8).join(', ')}${r.updated.length > 8 ? `, and ${r.updated.length - 8} more` : ''}.`);
       }
-      if (r.packages.length > 0) lines.push(`Your game must also provide the package(s): ${r.packages.join(', ')}`);
+      if (r.packages.includes('three')) {
+        lines.push(`Pass your game's own three.js to mountThree(THREE, ...). Import it from wherever your game gets it. The host needs no bare 'three' import or import map at runtime.${r.js ? '' : ' TypeScript reads its types from the three package, so keep it installed for type checking.'}`);
+      }
+      const otherPackages = r.packages.filter((pkg) => pkg !== 'three');
+      if (otherPackages.length > 0) lines.push(`Your game must also provide the package(s): ${otherPackages.join(', ')}`);
       if (r.js) {
         lines.push('The files are plain JavaScript modules: a page loads them with <script type="module"> and no build step, served over http (not opened as a file).');
         lines.push("Next: import { EFFECTS } from './vfx/effects/index.js' and pass it to your host; node vfx.mjs info <id> prints a snippet.");

@@ -195,7 +195,7 @@ export function varied(def: EffectDef, seed: number, amount: number, base?: Read
 
 /** Every option a play can carry, and every option of one part. The type checker keeps both lists whole. */
 const PLAY_KEYS: Record<keyof PlayOptions, true> = {
-  x: true, y: true, z: true, rotation: true, direction: true, seed: true, text: true, target: true, element: true, offset: true,
+  depthLayout: true, x: true, y: true, z: true, rotation: true, direction: true, seed: true, text: true, target: true, element: true, offset: true,
   hold: true, onSignal: true, onEnd: true, follow: true, shared: true, surface: true, surfaceNormal: true,
   colors: true, hue: true, saturation: true, brightness: true, backdrop: true, variant: true, vary: true, theme: true, edge: true,
   outline: true, pixel: true, fps: true, chunk: true, solid: true, font: true, scale: true, stretch: true, delay: true,
@@ -206,7 +206,7 @@ const PLAY_KEYS: Record<keyof PlayOptions, true> = {
 /** An event's binding also names its effect (Binding.effect): its own key, not a misspelt option. */
 const BINDING_KEYS: Readonly<Record<string, true>> = { ...PLAY_KEYS, effect: true };
 const PART_KEYS: Record<keyof PartStyle, true> = {
-  off: true, volumetric: true, colors: true, size: true, opacity: true, glow: true, density: true, hue: true, saturation: true, brightness: true,
+  off: true, depthLayout: true, particles3d: true, volumetric: true, colors: true, size: true, opacity: true, glow: true, density: true, hue: true, saturation: true, brightness: true,
   delay: true, speed: true, offset: true, rotation: true, stretch: true, sprite: true, blend: true,
 };
 /** Names people reach for that are spelt otherwise here. */

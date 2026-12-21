@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:perspective-drawing-frames/grid-overlay-register-flicker","e":"tech.holograms","o":{"params":{"roll":1,"lines":30,"band":0.2,"flicker":0.5,"warp":0.1}},"g":"y","j":"text:haiku","h":"4f3e4940ae5d","r":"Scanlines flicker and roll, then settle into a steady grid like the overlay."}
-]}

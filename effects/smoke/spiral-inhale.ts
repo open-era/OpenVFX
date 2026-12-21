@@ -46,8 +46,10 @@ function build(fx: Fx<Knobs>) {
     const size = volume * (0.95 - 0.52 * f) * (0.86 + 0.26 * fx.rand.next());
     const dur = life * Math.pow(start, 1 / draw);
     const scale = (u: number) => size * ease.out(Math.min(1, u * 6)) * Math.pow(1 - pull(u), 0.84);
-    fx.shape(billow, {
-      name: 'cloud', dur,
+    fx.volume({
+      name: 'cloud', dur, material: 'ice', fallback: billow,
+      thickness: u => (0.98 - 0.24 * f) * (1 - 0.45 * pull(u)),
+      density: 1.32, turbulence: 0.78, flow: calm ? 0 : 0.34,
       pos: u => coil(start * (1 - pull(u)), u * dur / life, offset),
       size: [u => scale(u) * 1.18, u => scale(u) * 0.9],
       rot: u => offset + (calm ? 0 : 1.13 * u),
@@ -60,7 +62,7 @@ function build(fx: Fx<Knobs>) {
     fx.ribbon({
       name: 'filaments', at: 0.07, dur: life, segments: 56,
       path: (s, u) => coil((1 - pull(u)) * (1 - s) * 0.98, u + 0.07 / life, side * 1.18),
-      width: u => width * weight * 0.54 * envelope(u), taper: s => 0.18 + 0.82 * pinch(s),
+      width: u => width * weight * 0.64 * envelope(u), taper: s => 0.24 + 0.76 * pinch(s),
       color: ['accent', 'core', 'primary'], alpha: flat ? 1 : 0.86, glow: 0.28,
     });
   }

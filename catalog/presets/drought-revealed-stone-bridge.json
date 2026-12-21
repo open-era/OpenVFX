@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:drought-revealed-stone-bridge/rain-ring-pool-spread","e":"water.ripples","o":{"params":{"area":2,"rate":5,"ringSize":1.2,"ringLife":1.1}},"g":"y","j":"text:haiku","h":"f365ed4cd2d7","r":"Concentric rings from each drop cross, overlap and fade out."}
-]}

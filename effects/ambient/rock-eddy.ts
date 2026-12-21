@@ -57,7 +57,7 @@ export default defineEffect({
   },
   events: ['weather.fog'],
   timing: 'loop', duration: 6, release: 0.84, attack: 0.36,
-  kind: 'vapour', objects: ['rock'], elemental: true,
+  kind: 'vortex', objects: ['rock'], elemental: true,
   extent: 2.35, extentMax: 3.12, center: [0, 0.27],
   params: {
     radius: { default: 2.36, min: 1.85, max: 3.08, about: 'Half-width of the water carrying the silt.' },
@@ -81,6 +81,15 @@ export default defineEffect({
     sandyShoal: {
       about: 'A small amber eddy curls tightly around a low stone in sandy shallows.',
       colors: ['#cd9960', '#7d4b3f', '#f9cf80', '#fff4cc'], params: { radius: 1.9, rockSize: 0.74, curl: 0.094, depth: 0.54 },
+    },
+    muddyPier: {
+      about: 'Thick brown silt coils tightly around a large dark boulder like a bridge pier.',
+      colors: ['#b89f78', '#5a4c3a', '#ecdfc4', '#faf4e8'],
+      parts: {
+        rock: { colors: ['#6f695e', '#2e2c29', '#ada38f', '#e0d8c6'] },
+        bubbles: { off: true },
+      },
+      params: { rockSize: 1.29, thickness: 0.26, turns: 2, curl: 0.082, radius: 2.18 },
     },
   },
   build(fx) { current(fx, false); },

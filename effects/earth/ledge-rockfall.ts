@@ -43,6 +43,24 @@ function rockfall(fx: Fx<Param>, calm: boolean) {
     };
   });
 
+  // Loose scree breaks away across the lip. End its free flight at shelf
+  // height; the stepped stones below own the contacts and their dust.
+  for (const { side, y } of shelves) {
+    const height = (1.72 - y) * quiet;
+    const flight = Math.sqrt(2 * height / g);
+    const x = side * 0.94, top = y + height;
+    const chip = p.radius * Math.sqrt(k);
+    fx.sprites({
+      name: 'stones', sprite: 'shard', at: starts[side < 0 ? 0 : 1]?.birth ?? 0.025,
+      count: Math.round(count * 2.5), emit: 0.68 * Math.max(0, 1 - 2 / count),
+      from: { shape: 'disc', at: [x, top], r: p.span * 0.16 },
+      flight: { from3d: { shape: 'sphere', at: [x, top, side * p.span * 0.26], r: p.span * 0.32 }, dragZ: 0.6 },
+      life: [flight * 0.83, flight], gravity: g, speed: [0.24 * quiet, (0.68 + p.sway) * quiet],
+      size: [chip * 0.24, chip * 0.54], sizeOver: keys([0, 0], [0.14, 1], [0.76, 1], [1, 0]),
+      spin: [-7 * quiet, 7 * quiet], color: ['secondary', 'primary', 'accent'], glow: 0,
+    });
+  }
+
   for (const dust of [true, false]) {
     fx.sim({
       name: dust ? 'dust' : 'stones',

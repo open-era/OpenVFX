@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:radio-reply-delay-hush/dish-snow-clearing-arc","e":"ice.runway-snow-plough-spray","o":{"variant":"sunriseRidge","params":{"windrowHeight":0.7,"curlTightness":0.6,"passSpeed":1,"sprayRate":8,"laneLength":2},"colors":["#eef4f8","#b9c9d6"]},"g":"c","j":"text:haiku","h":"b604e4dd93fe","r":"blade clears a snow lane with spray but rolls a ridge, not a sliding sheet"},
-{"k":"idea:radio-reply-delay-hush/hush-chamber-dust-settle","e":"earth.muffled-footfall-dust-hex","o":{"variant":"cloisterAsh","params":{"settleTime":1.2,"puffCount":12,"dustSize":1,"ashCount":14},"colors":["#8f9193"]},"g":"y","j":"text:haiku","h":"3f6724173ef1","r":"dust puffs hang, then settle gently into a flat grey layer"}
-]}

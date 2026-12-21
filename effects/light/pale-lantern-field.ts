@@ -14,7 +14,7 @@ export default defineEffect({
   events: ['checkpoint'],
   timing: 'once', duration: 2.8,
   extent: 3.45, extentMax: 4.7,
-  kind: 'glow', objects: ['lantern', 'grass'],
+  kind: 'glow', objects: ['grass', 'lantern'],
   params: {
     radius: { default: 3.25, min: 2.3, max: 4.45, about: 'How far the light travels to either side.' },
     depth: { default: 1.22, min: 0.74, max: 1.78, about: 'Front to back reach of the lit ground.' },
@@ -31,6 +31,11 @@ export default defineEffect({
       colors: ['#9adedf', '#304e8a', '#bfd6ff', '#f4ffff'], params: { depth: 0.76, height: 0.41, halo: 2.08 }, speed: 0.78 },
     trailMarker: { about: 'Light a small patch of grass quickly with a large violet path marker.',
       colors: ['#c399ff', '#593195', '#ff93ce'], params: { radius: 2.32, lampSize: 1.33, count: 12, spreadTime: 0.24 }, speed: 1.3 },
+    hearthYard: { about: 'Warm hearth light spreads across the short grass of a yard.',
+      colors: ['#ff932e', '#853018', '#ff6e21', '#ffe19a'], speed: 0.86,
+      params: { radius: 3.45, depth: 1.48, height: 0.5, count: 22, halo: 1.75, spreadTime: 0.6 },
+      parts: { lantern: { off: true }, wick: { off: true }, pool: { size: 1.34 },
+        grass: { colors: ['#492518', '#bd6025', '#ffbd64'] } } },
   },
   build(fx) {
     const { radius, depth, lampSize, halo, height, count, spreadTime } = fx.p as Record<

@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:assay-office-cupel-furnace/ledger-page-figure-column","e":"ui.damage-number-float","o":{"variant":"brass","params":{"nudgeDistance":0.7,"stackGap":0.6,"rows":4,"numberSize":0.6}},"g":"c","j":"text:haiku","h":"5cd0d7e17ae0","r":"Figures click into ruled ledger rows, but as floating combat text, not pen ink"}
-]}

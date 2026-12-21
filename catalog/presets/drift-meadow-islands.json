@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:drift-meadow-islands/pod-flotilla-sundown-line","e":"nature.seed-bomb-drone-drop","o":{"params":{"laneWidth":4.5,"altitude":2.2,"pelletCount":1},"colors":["#f2a65a"]},"g":"n","j":"audit:strong","h":"0a36c94e8c8b","r":"Quadrotor drones dropping pellets downward; nothing drifts across the sky in a line."},
-{"k":"idea:drift-meadow-islands/pod-flotilla-sundown-line","e":"nature.seed-bomb-drone-drop","o":{"params":{"laneWidth":4.5,"altitude":2.2,"pelletCount":1},"colors":["#f2a65a"]},"g":"c","j":"text:haiku","h":"0a36c94e8c8b","r":"a row of small craft crosses the sky, but they cruise and drop pellets"}
-]}

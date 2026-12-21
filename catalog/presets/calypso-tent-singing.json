@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:calypso-tent-singing/pun-word-tile-scatter","e":"shadow.nightlife","o":{"variant":"bare","params":{"tileSize":0.8,"floorSize":2.2,"spread":16,"scatter":0.7}},"g":"y","j":"text:haiku","h":"abccf19deaee","r":"floor tiles scatter outward on each hit, then reset; matches tiles scattering and reforming"}
-]}

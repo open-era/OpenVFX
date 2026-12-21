@@ -93,6 +93,12 @@ export default defineEffect({
     sunset: { about: 'A broad golden star sweeps two slow turns around a reward.',
       colors: ['#ff9827', '#c14057', '#ffdf62', '#fff7c9'], speed: 0.84,
       params: { turns: 2.25, radius: 1.68, tip: 0.26, count: 21, depth: 0.27 } },
+    greenEcho: {
+      about: 'A green star sinks slowly, leaving fading star copies above it.',
+      colors: ['#22dd55', '#0a7a34', '#7dffab', '#d8ffe4'], speed: 0.82,
+      params: { radius: 0.95, height: 4.0, turns: 2.3, tip: 0.25, count: 22 },
+      parts: { wake: { off: true }, spiral: { off: true }, filament: { off: true }, glints: { size: 2.9, glow: 1.55, brightness: 1.12 }, beacon: { size: 1.15 } },
+    },
   },
   build, reduced: build,
 });

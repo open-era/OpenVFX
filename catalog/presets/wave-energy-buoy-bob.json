@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:wave-energy-buoy-bob/bob-shackle-spark-scrape","e":"vehicle.scrape-sparks","o":{"variant":"bareSparks","params":{"density":1.1,"spread":0.8,"speed":1,"flyers":6},"colors":["#ff8a1f"]},"g":"y","j":"audit:strong","h":"34b88b432a6d","r":"Short orange scrape spark arc with flyers matches; stop for a brief shower."},
-{"k":"idea:wave-energy-buoy-bob/bob-shackle-spark-scrape","e":"vehicle.scrape-sparks","o":{"variant":"bareSparks","params":{"density":1.1,"spread":0.8,"speed":1,"flyers":6},"colors":["#ff8a1f"]},"g":"y","j":"text:haiku","h":"34b88b432a6d","r":"metal grinding throws small orange sparks in short arcs, winking out"}
-]}

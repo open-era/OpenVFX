@@ -79,6 +79,37 @@ export default defineEffect({
         glints: { size: 2, speed: 0.8, offset: [0, 0.22], colors: ['#fff0a6', '#ffd666', '#fff2a8', '#ffffff'] },
       },
     },
+    paintWisps: {
+      about: 'A broad pigment spray that hangs in the air and thins into long, soft drifting wisps, with no shaft of light or glints.',
+      colors: ['#4a82e8', '#1d4aa0', '#aacbff', '#ffffff'],
+      params: { sprayAngle: 1.8, reach: 2, drops: 80, dropSize: 0.5, mist: 38, beam: 0.5, glints: 0, linger: 1.4 },
+      parts: {
+        shaft: { off: true }, glints: { off: true }, light: { off: true },
+        droplets: { colors: ['#4a82e8', '#1d4aa0', '#aacbff', '#ffffff'] },
+        mist: { size: 2.2, rotation: 0.28, stretch: [2, 0.34], colors: ['#4a82e8', '#1d4aa0', '#aacbff', '#ffffff'] },
+      },
+    },
+    driftingClouds: {
+      about: 'Broad, soft clouds of rainbow-tinted fragrance that billow out and drift slowly past, with no droplets, glints or shaft of light.',
+      colors: [
+        { at: 0, color: '#ff85d8' }, { at: 0.22, color: '#ffb86b' }, { at: 0.34, color: '#ffe27a' },
+        { at: 0.46, color: '#8ff2c0' }, { at: 0.58, color: '#6fd8ff' }, { at: 0.7, color: '#a88cff' },
+        { at: 0.82, color: '#ff8ad8' }, { at: 1, color: '#ff8ad8' },
+      ],
+      speed: 0.85,
+      params: { sprayAngle: 2, reach: 2.8, drops: 10, dropSize: 0.5, mist: 40, beam: 0.5, glints: 0, linger: 1.4 },
+      parts: {
+        droplets: { off: true }, nozzle: { off: true }, glints: { off: true }, shaft: { off: true }, light: { off: true },
+        mist: {
+          size: 2.2, rotation: 0.05, stretch: [1.8, 0.72],
+          colors: [
+            { at: 0, color: '#ff85d8' }, { at: 0.22, color: '#ffb86b' }, { at: 0.34, color: '#ffe27a' },
+            { at: 0.46, color: '#8ff2c0' }, { at: 0.58, color: '#6fd8ff' }, { at: 0.7, color: '#a88cff' },
+            { at: 0.82, color: '#ff8ad8' }, { at: 1, color: '#ff8ad8' },
+          ],
+        },
+      },
+    },
   },
   build(fx) {
     const n = fx.intensity;

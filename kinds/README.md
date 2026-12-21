@@ -5,7 +5,7 @@ whatever its subject: a lantern that breathes, a reactor core that pulses and a 
 search for a look finds the effects of its kind, and the members of one kind share parameter names, so a setting
 made for one moves to another.
 
-One file per kind, `kinds/<kind>.json`, read and checked by `tools/lib/kinds.mjs`:
+Each `kinds/<kind>.json` describes one look:
 
 | Field | What it holds |
 | --- | --- |
@@ -20,10 +20,4 @@ One file per kind, `kinds/<kind>.json`, read and checked by `tools/lib/kinds.mjs
 | `lead` | The member effect that serves the kind best, or null when there is none yet |
 | `not` | The neighbouring kinds it is easily taken for, each with how to tell them apart |
 
-The 42 kinds were measured from how the catalogue's ideas would be drawn: ideas no effect matched were sorted by
-the kind of look they need, and together the 42 cover about 94% of them. `figure` (a creature or character in
-motion) is kept so such ideas have a name, but it is not one parameterised effect: it belongs to sprites or a rig.
-
-An effect names its kind in `kind` and the parts that draw the thing it happens to in `objects`; see
-[docs/AUTHORING.md](../docs/AUTHORING.md#kind-objects-and-aliases). The gate fails an effect whose kind has no file
-here. To add a kind, add its file; `node --test tools/lib/kinds.test.mjs` checks every file.
+An effect names its look in `kind`. Its `objects` list identifies the parts that draw the subject rather than the surrounding effect.

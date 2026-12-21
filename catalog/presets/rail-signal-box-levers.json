@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:rail-signal-box-levers/bell-answer-lamp-echo","e":"ambient.reverb-tail-cloud","o":{"variant":"vesperGold","params":{"hazeDensity":0.8,"fadeCurve":1.4,"echoRibbons":1.2,"hazePuffs":6},"colors":["#ffb347","#fff1c1"]},"g":"c","j":"text:haiku","h":"b6fc417b53da","r":"bell-driven light echo that thins and fades; but a vault cloud, not repeated lamp flashes"},
-{"k":"idea:rail-signal-box-levers/tallow-lamp-signalman-glow","e":"fire.dimming-lamp-flame-hex","o":{"variant":"hearthAmber","params":{"lampSize":1,"flameHeight":1,"smokeCurl":0.7,"sootMotes":14},"colors":["#e0a040"]},"g":"y","j":"text:haiku","h":"458149fbedd5","r":"brass oil lamp flame throws warm glow with soot motes drifting up"}
-]}

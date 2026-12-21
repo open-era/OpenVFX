@@ -1,6 +1,7 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import type { Vec2 } from '../../core/types.ts';
 import { branchGlint } from '../../shapes/amber-branch-trace.ts';
+import { branchPool } from '../../shapes/light-amber-branch-trace-depth.ts';
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (x: number) => x * x * (3 - 2 * x);
@@ -92,6 +93,21 @@ export default defineEffect({
     const wood = keys([0, 0], [0.085, 1], [0.72, 1], [0.91, 0]);
     const vein = fx.recoloured('veins') ? 'primary' : 'gold';
     const trace = keys([0, 0], [0.08, 1], [0.09 + climb, 1], [2.17, 0.86], [2.55, 0]);
+
+    // The amber light spills onto the floor at the roots: a soft pool on the ground (space: 'ground'),
+    // widening as the pulse climbs and fading with the veins above it.
+    const poolW = spread * 0.62 * power;
+    const poolH = poolW * 0.34;
+    const poolGrow = (u: number) => 0.5 + 0.5 * smooth(clamp(u * 1.4));
+    fx.shape(branchPool, {
+      name: 'veins', space: 'ground', at: 0.09, dur: 2.46,
+      pos: [0, -0.02],
+      size: [poolW, poolH],
+      color: vein, color2: 'core',
+      alpha: keys([0, 0], [0.07, 0.78], [0.55, 0.95], [0.84, 0.55], [1, 0]),
+      glow: 0.55,
+      p: { grow: poolGrow },
+    });
     for (const lit of [false, true]) {
       for (const group of groups) {
         const leader = group === groups[0];
@@ -137,6 +153,32 @@ export default defineEffect({
         color: fx.recoloured('tips') ? 'primary' : 'gold', color2: 'core', glow: 0.72,
         p: { open: u => smooth(clamp(u * 4)) } });
     }
+
+    // The light also reaches into the scene: warm motes lift through a real depth volume around the
+    // whole tree (buoyant, carried by wind), and two lights spill the climb onto the floor and crown.
+    const pulseRole = fx.recoloured('pulse') ? 'primary' : 'gold';
+    const tipRole = fx.recoloured('tips') ? 'primary' : 'gold';
+    const d = fx.duration;
+    const emitDur = Math.max(0.1, Math.min(climb * 0.92, d - 0.09 - 1.15 - 0.02));
+    const moteCount = Math.max(1, Math.round(110 * fx.intensity * (0.55 + forks / 24)));
+    fx.field({
+      name: 'pulse', sprite: 'mote', at: 0.09, emit: emitDur, count: moteCount,
+      life: [0.55, 1.15],
+      from3d: { shape: 'box', at: [0, height * 0.46, 0], w: spread * 1.55, h: height * 0.84, d: 1.6 },
+      dir: Math.PI / 2, spread: 0.95, speed: [0.06, 0.36], drag: 1.4, dragZ: 1.4, gravity: -0.32,
+      flow: { strength: 0.1, scale: 0.65, scroll: 0.9, z: 0.12 },
+      size: [0.045 * power, 0.095 * power],
+      sizeOver: keys([0, 0], [0.16, 1], [0.68, 0.8], [1, 0]),
+      alphaOver: keys([0, 0], [0.1, 1], [0.6, 0.85], [1, 0]),
+      color: ['core', pulseRole, pulseRole],
+      glow: 0.9,
+    });
+    const rootLight = keys([0, 0], [0.09 / d, 0.72], [(0.09 + climb * 0.62) / d, 1], [0.82, 0.52], [0.91, 0]);
+    const crownLight = keys([0, 0], [(0.09 + climb * 0.42) / d, 0], [(0.09 + climb * 0.82) / d, 0.8], [(0.09 + climb) / d, 1], [0.91, 0]);
+    fx.light({ name: 'veins', color: vein, pos: [0, height * 0.1], radius: 1.7 + spread * 0.5,
+      intensity: (u) => rootLight(u) * 0.85 * power });
+    fx.light({ name: 'tips', color: tipRole, pos: [0, height * 0.68], radius: 1.6 + spread * 0.45,
+      intensity: (u) => crownLight(u) * 0.8 * power });
     fx.sound('whoosh', { at: 0.08, pitch: 0.8, volume: 0.18 });
     fx.sound('sparkle', { at: 0.09 + climb * 0.8, volume: 0.42 });
   },

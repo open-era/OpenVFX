@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:lead-came-sunbeam-sweep/lead-came-oxide-grey-film","e":"debuff.tarnish-silver-spoon-hex","o":{"variant":"hearthSoot","params":{"patchCount":2,"dullness":0.7,"sheenLoss":0.6},"colors":["#8c9196","#5f656b"]},"g":"c","j":"audit:strong","h":"2d5c5d3c2b09","r":"Tarnish spread fits, but it draws a spoon and a rotating hex seal; hearthSoot adds amber"},
-{"k":"idea:lead-came-sunbeam-sweep/lead-came-oxide-grey-film","e":"debuff.tarnish-silver-spoon-hex","o":{"variant":"hearthSoot","params":{"patchCount":2,"dullness":0.7,"sheenLoss":0.6},"colors":["#8c9196","#5f656b"]},"g":"y","j":"text:haiku","h":"2d5c5d3c2b09","r":"dull patches spread across bright metal, dulling its sheen like tarnish"}
-]}

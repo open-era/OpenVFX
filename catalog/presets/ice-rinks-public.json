@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ice-rinks-public/frosted-mitten-steam-puff","e":"ambient.breath","o":{"variant":"frozen","params":{"length":2.2,"puffs":10,"rise":0.9,"chill":1.6}},"g":"y","j":"text:haiku","h":"42b3a830f49a","r":"Breath cloud in frozen air bends with the draught and thins away"},
-{"k":"idea:ice-rinks-public/frosted-mitten-steam-puff","e":"ice.skijoring-rope-run","o":{"variant":"quietBreath","params":{"breathCount":1,"cloudDrift":1.2,"vaporDensity":1,"coldTint":1},"colors":["#e6f2ff","#a9c4d6"]},"g":"y","j":"text:haiku","h":"5c1206ac31d3","r":"breath clouds hang in cold air and drift with the draught, once"}
-]}

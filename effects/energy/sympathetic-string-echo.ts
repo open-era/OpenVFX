@@ -244,6 +244,23 @@ export default defineEffect({
       params: { boardScale: 0.75, stringCount: 3, shiverAmp: 1.4, bridgeSparks: 24 },
       parts: { resonanceRings: { off: true } },
     },
+    kotoPluckShudder: {
+      about: 'A long warm paulownia koto body shudders in fast wood-grain ripples while its plucked strings quiver, with rings, dust and bridge sparks switched off.',
+      colors: ['#b87a44', '#3d2012', '#ffd27a', '#fff6e2'],
+      stretch: [1.5, 0.95],
+      glow: 0.5,
+      speed: 1.1,
+      params: { boardScale: 1.15, rippleSpeed: 4.5, grainDepth: 1.8, stringCount: 3, shiverAmp: 1.85, dustCount: 0, bridgeSparks: 0 },
+      parts: { resonanceRings: { off: true } },
+    },
+    churchOrganChord: {
+      about: 'A broad church organ chord in stained-glass gold and deep blue: five deeply shivering strings, wide resonance rings and a dense veil of dust lifted high off the board.',
+      colors: ['#d9a441', '#1c2f52', '#ffe08a', '#fff6dd'],
+      glow: 1.3,
+      speed: 0.8,
+      particleSize: 1.3,
+      params: { boardScale: 1.45, rippleSpeed: 1.05, grainDepth: 1.35, stringCount: 5, shiverAmp: 1.85, echoReach: 1.55, dustCount: 54, bridgeSparks: 6 },
+    },
   },
   build(fx) {
     make(fx, false);

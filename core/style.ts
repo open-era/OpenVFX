@@ -9,6 +9,8 @@ import type {
 
 /** One part's changes, merged. */
 export interface PartMods {
+  depthLayout?: false;
+  particles3d?: false;
   volumetric?: false;
   off: boolean;
   size: number;
@@ -31,6 +33,7 @@ export interface PartMods {
 
 /** The styles that apply to one play, merged. */
 export interface Style {
+  depthLayout?: false;
   scale: number;
   intensity: number;
   speed: number;
@@ -96,6 +99,9 @@ export const isPicture = (v: unknown): v is Picture => typeof v === 'object' && 
 const isMark = (v: unknown): v is MarkShape => typeof v === 'string' && (MARK_SHAPES as readonly string[]).includes(v);
 const pair = (v: unknown): v is readonly [number, number] => Array.isArray(v) && num(v[0]) && num(v[1]);
 
+/** Game seconds. Apply before adding delays too, so a negative step cannot cancel a sequence's lead. */
+export const playDelay = (v: unknown): number => num(v) ? hold(v, 0, 60) : 0;
+
 /** A repeat is a placement instruction, not a multiplier. A nearer count of one cancels an outer repeat. */
 export function repeatOf(list: readonly (Styling | undefined)[]): Required<Repeat> | undefined {
   for (let i = list.length - 1; i >= 0; i--) {
@@ -106,7 +112,7 @@ export function repeatOf(list: readonly (Styling | undefined)[]): Required<Repea
     return {
       count: hold(Math.floor(count), 1, 32),
       offset: pair(offset) ? [offset[0], offset[1]] : [0, 0],
-      delay: num(delay) ? hold(delay, 0, 60) : 0,
+      delay: playDelay(delay),
     };
   }
   return undefined;
@@ -148,6 +154,7 @@ const newPart = (): Part => ({
  * value that is not a finite number, or not of the right kind, counts as not given.
  */
 export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
+  let depthLayout: false | undefined;
   let level: number | undefined;
   let scale = 1; let intensity = 1; let speed = 1; let opacity = 1; let glow = 1; let density = 1; let particleSize = 1;
   let gravity = 1; let volume = 1; let pitch = 1; let shake = 1; let zoom = 1; let hitstop = 1; let light = 1; let flash = 1;
@@ -172,6 +179,7 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
   let params: Record<string, number> | undefined;
   for (const s of list) {
     if (!s) continue;
+    if (s.depthLayout === false) depthLayout = false;
     if (num(s.scale)) scale *= s.scale;
     if (num(s.intensity)) intensity *= s.intensity;
     if (num(s.level)) level = hold(s.level, 0, 1);
@@ -194,7 +202,7 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
     if (num(s.wind)) wind = s.wind;
     if (num(s.spin)) spin = s.spin;
     if (num(s.order)) order = s.order;
-    if (num(s.delay)) delay = hold(s.delay, 0, 60);
+    if (num(s.delay)) delay = playDelay(s.delay);
     if (typeof s.reverse === 'boolean') reverse = s.reverse;
     if (typeof s.mirror === 'boolean' || s.mirror === 'x') mirror = s.mirror;
     if (typeof s.reduced === 'boolean') reduced = s.reduced;
@@ -250,6 +258,8 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
         const from: PartStyle | undefined = s.parts[name];
         if (!from || typeof from !== 'object') continue;
         const to = (parts[name] ??= newPart());
+        if (from.depthLayout === false) to.depthLayout = false;
+        if (from.particles3d === false) to.particles3d = false;
         if (from.volumetric === false) to.volumetric = false;
         if (typeof from.off === 'boolean') to.off = from.off;
         if (num(from.size)) to.size *= from.size;
@@ -292,7 +302,7 @@ export function mergeStyles(list: readonly (Styling | undefined)[]): Style {
     light: hold(light, 0, 4), flash: hold(flash, 0, 1), hue, saturation: hold(saturation, 0, 4), brightness: hold(brightness, 0, 4), order,
     mirror, reduced, stretch: stretch && (stretch[0] !== 1 || stretch[1] !== 1) ? stretch : null,
     delay, sounds, colors: colors ?? [], shapes, pictures, lift, jitter, backdrop, theme, edge, outline, pixel, fps, chunk, solid, font,
-    blend, floor, clip, parts, params,
+    blend, floor, clip, parts, params, ...(depthLayout === false ? { depthLayout } : {}),
   };
 }
 

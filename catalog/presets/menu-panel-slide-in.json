@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:menu-panel-slide-in/panel-retreat-slide-out","e":"ui.achievements","o":{"variant":"quiet","params":{"slide":3,"exit":1.5,"shine":1}},"g":"c","j":"text:haiku","h":"9792e0378670","r":"panel slides in from an edge and leaves, but it folds sideways, not back"}
-]}

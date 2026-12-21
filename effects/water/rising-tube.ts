@@ -1,43 +1,120 @@
 import { defineEffect } from '../../core/index.ts';
-import { tubeFill } from '../../shapes/rising-tube.ts';
+import type { Fx } from '../../core/types.ts';
 
-type Builder = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
-
-function fillTube(fx: Builder, calm: boolean) {
+function fillTube(fx: Fx, calm: boolean) {
   const { radius, height, level, fillTime, ripple, count, bubbleSize, current, bore, tubes } = fx.p as Record<'radius' | 'height' | 'level' | 'fillTime' | 'ripple' | 'count' | 'bubbleSize' | 'current' | 'bore' | 'tubes', number>;
   const group = Math.round(tubes);
-  const size = (u: number) => {
-    const open = Math.min(1, u / 0.12, (1 - u) / 0.21);
-    return 2.15 * Math.sqrt(fx.intensity) * open * open * (3 - 2 * open);
+  const scale = 2.15 * Math.sqrt(fx.intensity);
+  const r = scale * radius / group, h = height * scale;
+  const phase = fx.rand.angle();
+  const open = (u: number) => {
+    const t = Math.min(1, u / 0.12, (1 - u) / 0.21);
+    return t * t * (3 - 2 * t);
   };
-  const p = {
-    radius: radius / group, height, rows: count, bead: bubbleSize / group, bore, group,
-    shine: fx.look.solid > 0 ? 1 : 0.48,
-    level: (u: number) => {
-      const t = Math.max(0, Math.min(1, (u - 0.065) / fillTime));
-      const start = calm ? level * 0.62 : 0.075;
-      return start + (level - start) * t * t * (3 - 2 * t);
-    },
-    phase: (u: number) => u * current * (calm ? 0.18 : 1),
-    wave: (u: number) => ripple * (calm ? 0.13 : 1) * (1 - 0.8 * Math.min(1, Math.max(0, (u - fillTime) * 6))),
+  const flow = (u: number) => u * current * (calm ? 0.18 : 1);
+  const surface = (u: number, a: number) => {
+    const t = Math.max(0, Math.min(1, (u - 0.065) / fillTime));
+    const start = calm ? level * 0.62 : 0.075;
+    const fill = start + (level - start) * t * t * (3 - 2 * t);
+    const wave = scale * ripple * (calm ? 0.13 : 1) * (1 - 0.8 * Math.min(1, Math.max(0, (u - fillTime) * 6)));
+    return h * (2 * fill - 1) + wave * (Math.sin(3 * a + phase + flow(u)) + 0.4 * Math.sin(5 * a - flow(u)));
   };
-  fx.shape(tubeFill, {
-    name: 'water', size, dur: 2.6, color: 'primary', color2: 'secondary', color3: 'accent',
-    glow: 0.08, p: { ...p, pass: 0 },
-  });
-  fx.shape(tubeFill, {
-    name: 'bubbles', size, dur: 2.6, color: 'accent', color2: 'primary', color3: 'core',
-    glow: 0.42, p: { ...p, pass: 1 },
-  });
-  fx.shape(tubeFill, {
-    name: 'meniscus', size, dur: 2.6, color: 'core', color2: 'primary', color3: 'accent',
-    glow: 0.36, p: { ...p, pass: 2 },
-  });
-  fx.shape(tubeFill, {
-    name: 'glass', size, dur: 2.6, color: 'primary', color2: 'secondary', color3: 'core',
-    glow: 0.15, p: { ...p, pass: 3 },
-  });
-  fx.sound('splash' as Parameters<typeof fx.sound>[0], { at: 0.21, volume: 0.35 });
+  // Coordinates are measured from the foot. The flat mesh projection looks down
+  // 30 degrees; interpolate the same cross-section from its front edge in 2D.
+  const projection = Math.sqrt(0.75);
+  const frame = {
+    life: 2.6, size: r, alphaOver: 1, from: { shape: 'point' },
+    flight: { from3d: { shape: 'sphere', at: [0, 0, r], r: 0 } },
+    // The vessel confines the current; lift and wind only nudge the contents.
+    gravity: 0, drag: 26, dir: 0, speed: 0,
+  } as const;
+  const tau = 2 * Math.PI;
+  const foot = r * 0.1;
+  const place = (p: { x: number; y: number; z: number }, x: number, y: number, z: number) => {
+    const flat = p.z === 0;
+    p.x += x;
+    p.y += (foot + h + y) * (flat ? projection : 1) - (flat ? 0.5 * z : 0);
+    if (!flat) p.z += z - r;
+    return flat ? projection : 1;
+  };
+  for (let j = 0; j < group; j++) {
+    const cx = (j - (group - 1) / 2) * 2.7 * r;
+    fx.mesh({ name: 'glass', geometry: 'ring3', pos: [cx, 0, foot],
+      size: u => r * 1.16 * (fx.look.solid ? open(u) : 1),
+      color: 'primary', color2: 'secondary', color3: 'core', alpha: fx.look.solid ? 1 : open, emissive: 0.15, fallback: 'none' });
+    fx.sprites({ ...frame, name: 'glass', sprite: 'disc', count: 64, color: 'primary', glow: 0.15,
+      each(p) {
+        const a = tau * p.i / p.n;
+        place(p, cx + 1.065 * r * Math.cos(a), h, 1.065 * r * Math.sin(a));
+        p.size = r * Math.max(0.095, 5.4 / p.n); p.alpha *= open(p.u);
+      } });
+    // Adjacent vertical chords wrap all the way around the cylindrical wall.
+    fx.sprites({ ...frame, name: 'water', sprite: 'square', count: 40, rot: Math.PI / 2,
+      color: 'primary', glow: 0.08, each(p) {
+        const a = tau * p.i / p.n, x = Math.cos(a), z = Math.sin(a);
+        const top = surface(p.u, a), width = r * Math.sin(Math.PI / p.n) * 2.15;
+        const rise = place(p, cx + (r - width * 0.7) * x, (top - h) / 2, r * z);
+        p.size = width / 0.72;
+        p.aspect = rise * (top + h) / (2 * width);
+        p.alpha *= open(p.u);
+        const stripe = Math.pow(Math.max(0, Math.cos(a - 2.1 + 0.08 * Math.sin(flow(p.u)))), 60);
+        const shade = 0.28 + 0.24 * x;
+        for (const k of [0, 1, 2] as const) {
+          const base = p.rgb[k] * (1 - shade) + fx.look.rgb.secondary[k] * shade;
+          p.rgb[k] = base + (fx.look.rgb.accent[k] - base) * stripe * 0.6;
+        }
+      } });
+    // Dampen the wave towards the centre so that the surface meets at one height.
+    fx.sprites({ ...frame, name: 'water', sprite: 'disc', count: 88, color: 'accent', glow: 0.08,
+      each(p) {
+        const a = 2.39996 * p.i, d = Math.sqrt((p.i + 0.5) / p.n);
+        const w = Math.min(0.44 * (1 - bore), 2.1 / Math.sqrt(p.n));
+        const inner = bore > 0 ? bore + w : 0;
+        const radial = inner + d * (1 - inner - w * 0.62);
+        const mid = (surface(p.u, a) + surface(p.u, a + Math.PI)) / 2;
+        const y = mid + radial * (surface(p.u, a) - mid) - w * r * 0.36;
+        place(p, cx + r * radial * Math.cos(a), y, r * radial * Math.sin(a));
+        p.size = r * w * 0.72; p.aspect = 1.55; p.alpha *= open(p.u);
+      } });
+    fx.sprites({ ...frame, name: 'meniscus', sprite: 'disc', count: 56, color: ['core', 'primary', 'accent'], glow: 0.36,
+      each(p) {
+        const a = tau * p.i / p.n;
+        place(p, cx + r * Math.cos(a), surface(p.u, a), r * Math.sin(a));
+        p.size = r * Math.max(0.084, 5.6 / p.n); p.alpha *= open(p.u);
+      } });
+    const orbs = group === 3 && bubbleSize / radius > 0.2 && !bore;
+    fx.sprites({ ...frame, name: 'bubbles', sprite: orbs ? 'disc' : 'ring', count: count * (orbs ? 1 : 3),
+      from: { shape: 'disc', r: r * 0.08 }, flight: { from3d: { shape: 'sphere', at: [0, 0, r], r: r * 0.08 } },
+      color: ['accent', 'primary', 'core'], glow: 0.42, each(p) {
+        const progress = ((p.i + p.r[1] * 0.65) / p.n + flow(p.u) * 0.19 / count) % 1;
+        const a = phase + p.i * 2.4 + 0.35 * Math.sin(flow(p.u) + p.r[0] * tau);
+        const radial = r * (bore + (1 - bore) * (orbs ? 0.13 : 0.45 + p.r[2] * 0.28));
+        const y = h * (2 * progress - 1);
+        const bead = Math.min(r * (1 - bore) * (orbs ? 0.44 : 0.24), scale * bubbleSize / group * (0.65 + p.r[3] * 0.55) * (orbs ? 2 : 1));
+        p.size = Math.max(0, Math.min(bead, y + h, surface(p.u, a) - y));
+        place(p, cx + radial * Math.cos(a), y, radial * Math.sin(a));
+        p.alpha *= open(p.u);
+      } });
+    fx.sprites({ ...frame, name: 'glass', sprite: 'square', count: 4, color: 'primary', glow: 0.15, rot: Math.PI / 2,
+      each(p) {
+        const a = tau * p.i / p.n + 0.16;
+        const rise = place(p, cx + 1.065 * r * Math.cos(a), 0, 1.065 * r * Math.sin(a));
+        p.size = r * 0.056 / 0.72; p.aspect = h * rise / (0.056 * r); p.alpha *= open(p.u);
+      } });
+    fx.sprites({ ...frame, name: 'glass', sprite: 'square', count: 2, color: 'core', glow: 0.15, rot: Math.PI / 2,
+      each(p) {
+        const rise = place(p, cx - 0.79 * r, h * (p.i ? 0.06 : 0.49), 0.71 * r);
+        p.size = r * 0.05 / 0.72; p.aspect = h * rise * (p.i ? 0.046 : 0.32) / (0.05 * r);
+        p.alpha *= open(p.u);
+      } });
+    fx.sprites({ ...frame, name: 'glass', sprite: 'square', count: 11, color: 'core', glow: 0.15,
+      each(p) {
+        const w = r * ((p.i + 1) % 3 === 0 ? 0.23 : 0.13);
+        place(p, cx + r * 0.9 - w, h * (2 * (p.i + 1) / (p.n + 1) - 1), 0.74 * r);
+        p.size = 0.042 * r / 0.72; p.aspect = w / (0.042 * r); p.alpha *= open(p.u);
+      } });
+  }
+  fx.sound('splash', { at: 0.21, volume: 0.35 });
 }
 
 export default defineEffect({
@@ -53,6 +130,7 @@ export default defineEffect({
   elemental: true,
   timing: 'once',
   duration: 2.6,
+  center: [0, 1.5],
   extent: 2.04,
   extentMax: 2.16,
   kind: 'liquid',

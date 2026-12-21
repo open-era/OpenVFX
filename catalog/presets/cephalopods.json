@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:cephalopods/eye-lock-stripes","e":"heal.stealth","o":{"variant":"reef","params":{"waveSpeed":1.5,"stripes":5,"skinLag":0.2,"stripeWidth":0.45,"hold":0.3},"colors":["#3a2f2a","#e9e2d0"]},"g":"c","j":"audit:strong","h":"a7caa8e78401","r":"Stripes sweep the head, but it draws a cuttlefish and the pattern rolls off instead of"},
-{"k":"idea:cephalopods/eye-lock-stripes","e":"heal.stealth","o":{"variant":"reef","params":{"waveSpeed":1.5,"stripes":5,"skinLag":0.2,"stripeWidth":0.45,"hold":0.3},"colors":["#3a2f2a","#e9e2d0"]},"g":"y","j":"text:haiku","h":"a7caa8e78401","r":"dark stripe pattern sweeps across the body and holds steady, cuttlefish-style"}
-]}

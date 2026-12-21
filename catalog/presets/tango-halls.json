@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:tango-halls/bandoneon-bellows-shadow-wall","e":"energy.energy","o":{"variant":"dusk","params":{"bladeLength":1,"sweep":1.2,"blades":3,"penumbra":0.5}},"g":"c","j":"text:haiku","h":"7c57400b50a0","r":"rotating shadows sweep the ground in a loop, but not a zigzag bellows."},
-{"k":"idea:tango-halls/bandoneon-bellows-shadow-wall","e":"tech.jet-bridge-accordion","o":{"variant":"nightApron","params":{"sectionCount":3,"extensionLength":2,"shadowDepth":1,"slideSpeed":1.2}},"g":"c","j":"text:haiku","h":"87e31eb06cb8","r":"accordion sections fold and extend casting a stretching shadow, but it runs once"}
-]}

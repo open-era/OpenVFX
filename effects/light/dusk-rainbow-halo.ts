@@ -10,7 +10,7 @@ export default defineEffect({
     en: ['fading rainbow halo dusk', 'sunset solar halo', 'prismatic twilight corona', 'evening sun through cirrus', 'double rainbow fading into night'],
     zh: ['黄昏渐隐彩虹光环', '落日日晕', '暮色中的双重彩虹', '晚霞薄云', '夕阳光圈消散'],
   },
-  events: ['level.complete'], timing: 'once', duration: 4, kind: 'sky', objects: ['sun', 'clouds'],
+  events: ['level.complete'], timing: 'once', duration: 4, kind: 'sky', objects: [],
   extent: 2.18, extentMax: 3.04, elemental: true,
   params: {
     radius: { default: 1.55, min: 1.12, max: 2.15, about: 'Radius of the outer bow in units.' },
@@ -29,6 +29,11 @@ export default defineEffect({
       colors: ['#96eaff', '#7561cd', '#f1b7ff', '#ebffff'], params: { width: 0.32, sunSize: 0.18, descent: 0.15, drift: 0.09, fade: 0.5 }, speed: 0.68 },
     clearSky: { about: 'A single large, uninterrupted rainbow lingers in a cloudless sky.',
       params: { radius: 1.98, width: 0.29, fade: 0.49 }, parts: { clouds: { off: true }, reflection: { off: true } } },
+    pastelClouds: { about: 'A peach sun sets behind drifting bands of pastel rainbow clouds.',
+      colors: ['#ffbf80', '#ab9af9', '#ff907c', '#fff4c5'], speed: 0.78,
+      params: { clouds: 8, sunSize: 0.34, descent: 0.45, drift: 0.21 },
+      parts: { halo: { off: true }, reflection: { off: true },
+        clouds: { colors: ['#ff91c3', '#60cfff', '#ffe18b'], size: 1.25, stretch: [1, 1.42] } } },
   },
   build(fx) {
     const { radius, width, sunSize, descent, fade, clouds, drift, gap } = fx.p as Record<Controls, number>;

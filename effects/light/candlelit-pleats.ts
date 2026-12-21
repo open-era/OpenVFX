@@ -48,7 +48,7 @@ export default defineEffect({
   },
   events: ['ui.confirm'],
   timing: 'once', duration, extent: 2.35, extentMax: 3,
-  kind: 'peel', objects: ['fan', 'wax'],
+  kind: 'lightcast', objects: ['fan', 'wax'],
   params: {
     radius: { default: 2.35, min: 1.6, max: 3, about: 'Length of the opened fan from hinge to hem in units.' },
     spread: { default: 1.27, min: 0.81, max: 1.49, about: 'Angle in radians from the upright to either outer stick.' },
@@ -63,6 +63,13 @@ export default defineEffect({
     lacquer: { about: 'Broad red lacquer folds catch a wide gold reflection for a festival reveal.', colors: ['#ff7051', '#7e1434', '#ffc452', '#fff5b3'], params: { folds: 7, beam: 0.75, spread: 1.46 } },
     moonSilk: { about: 'Fine silver pleats open slowly around a small blue flame.', colors: ['#a6daf2', '#303c85', '#c6afff', '#fffdef'], speed: 0.78, params: { folds: 15, flame: 0.26, opening: 0.58 } },
     votive: { about: 'A tall flame lights a narrow fan for a quiet shrine offering.', params: { spread: 0.88, flame: 0.49, girth: 0.11, depth: 0.12 }, scale: 0.82 },
+    coralFanBlush: {
+      about: 'A wide coral fan spreads its dense ribs as a soft pink blush creeps along them, with no candle.',
+      colors: ['#ff8cbe', '#d95f92', '#ffd3e4', '#fff3f9'],
+      speed: 0.82,
+      params: { folds: 16, depth: 0.1, spread: 1.44, beam: 0.58, radius: 2.5 },
+      parts: { wax: { off: true }, flame: { off: true } },
+    },
   },
   build(fx) { unfold(fx, false); },
   reduced(fx) { unfold(fx, true); },

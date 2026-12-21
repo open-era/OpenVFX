@@ -79,6 +79,13 @@ export default defineEffect({
       colors: ['#c692ff', '#6742ae', '#ff9ecd', '#fff3ff'],
       params: { size: 1.09, radius: 1.19, count: 10, beats: 5, depth: 1 },
     },
+    warmth: {
+      about: 'Bold orange rays and glowing amber palms radiate steady heat for warming a chrysalis.',
+      colors: ['#ff5f1f', '#7a2310', '#ffb347', '#fff0bd'],
+      params: { beats: 4, radius: 1.6, count: 14, glint: 0.5, depth: 0.46 },
+      glow: 1.6,
+      parts: { rays: { size: 1.15 } },
+    },
   },
   build(fx) { prayer(fx, false); },
   reduced(fx) { prayer(fx, true); },

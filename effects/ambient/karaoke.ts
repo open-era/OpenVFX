@@ -140,7 +140,7 @@ export default defineEffect({
   id: 'ambient.karaoke',
   title: 'Karaoke lyric wipe',
   category: 'ambient',
-  kind: 'sweep',
+  kind: 'hud',
   objects: [],
   use: 'A sing-along line of lyrics in a karaoke scene: a bright brush crosses the words one syllable at a time and each syllable locks in as it is sung. Play it where the lyric line sits; stop it when the song ends.',
   find: {
@@ -186,6 +186,13 @@ export default defineEffect({
       about: 'A sharp, rhythmic wipe: hard-edged fill, a thin brush, even syllables and no bouncing cursor, like a scoreboard counting words.',
       params: { edgeSoftness: 0, brush: 0.4, lockHeat: 0, tempo: 0, outline: 1.5, wipeSpeed: 1.6 },
       parts: { cursor: { off: true } },
+    },
+    radio: {
+      about: 'Radio caption subtitles: small plain words spaced apart and highlighted one word at a time in amber, with no brush, cursor, sparks or glow.',
+      colors: ['#ffbe2e', '#aebccd', '#fff3c4'],
+      params: { syllables: 4, lineWidth: 8.2, letterHeight: 0.42, letterWeight: 0.68, outline: 1.3, edgeSoftness: 0.08, syllableGap: 0.42, tempo: 0, wipeSpeed: 1.15, brush: 0.4, lockHeat: 0, sparks: 0 },
+      parts: { brush: { off: true }, cursor: { off: true }, sparks: { off: true }, light: { off: true } },
+      volume: 0.7,
     },
     finale: {
       about: 'The last chorus: big heavy letters, a fast wipe and a shower of sparks as every syllable locks in.',

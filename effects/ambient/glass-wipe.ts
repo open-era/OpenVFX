@@ -84,6 +84,13 @@ export default defineEffect({
       about: 'Two brisk wide arcs clear a low windshield without showing the cloth or frame.',
       parts: { pane: { off: true }, cloth: { off: true } }, params: { height: 0.58, bow: 0.17, band: 0.37, wipeTime: 1.04 },
     },
+    polishSweeps: {
+      about: 'A loose cloth makes quick arched polishing strokes across bright glass, clearing the fog in brisk rhythmic passes.',
+      colors: ['#d2f0ff', '#6b93b3', '#ffeab4', '#ffffff'],
+      parts: { cloth: { colors: ['#f7e8bf', '#ddc38d', '#fff9e8'] } },
+      speed: 1.5,
+      params: { wipeTime: 0.98, bow: 0.18, band: 0.3, grain: 8, height: 0.68, radius: 1.92 },
+    },
   },
   build(fx) { wipe(fx, false); },
   reduced(fx) { wipe(fx, true); },

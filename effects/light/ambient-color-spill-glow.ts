@@ -16,12 +16,17 @@ function spill(fx: Fx<SpillParam>, calm: boolean) {
     height: number, bend: number, strength: number) {
     const swell = (u: number) => (1 + breath * wave(u + side * 0.23)) *
       (flat && side > 0 ? Math.sqrt(strength) : 1);
+    const bloom = name === 'hotspot';
+    const spread = (u: number) => radius * depth * height * swell(u);
+    // Solid pools shrink on release, so keep their bright patch seated in the wash.
+    const lift = flat ? 0.12 : 0.38;
     fx.shape(ambientSpill, {
       name, color, color2,
-      size: [(u) => radius * width * swell(u), (u) => radius * depth * height * swell(u)],
+      space: bloom ? undefined : 'ground',
+      size: [(u) => radius * width * swell(u), spread],
       pos: (u) => [
         radius * side * (separation + breath * 0.4 * wave(u)),
-        radius * depth * side * (tilt + breath * wave(u + 0.25)),
+        bloom ? spread(u) * lift : radius * depth * side * (tilt + breath * wave(u + 0.25)),
       ],
       rot: tilt + side * 0.21,
       glow: flat ? 0 : 0.48,
@@ -98,6 +103,13 @@ export default defineEffect({
       colors: ['#27d8cf', '#188fd5', '#50ecc0', '#48e7d5'],
       intensity: 0.74,
       params: { radius: 2.3, depth: 0.46, breath: 0.025, falloff: 1.2, focus: 0.62 },
+      parts: { reflection: { off: true }, bounce: { off: true } },
+    },
+    warmTouch: {
+      about: 'A soft red glow pulsing at the center where a warm object is touched.',
+      colors: ['#ff3030', '#a51b1b', '#ff5a30', '#ffb89e'],
+      intensity: 1.15,
+      params: { radius: 1.5, depth: 0.9, breath: 0.17, falloff: 2.4, focus: 0.58 },
       parts: { reflection: { off: true }, bounce: { off: true } },
     },
   },

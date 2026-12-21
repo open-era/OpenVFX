@@ -291,6 +291,8 @@ export default defineEffect({
   id: 'arcane.counter-melody-shadow-twin',
   title: 'Counter Melody Shadow Twin',
   category: 'arcane',
+  kind: 'echo',
+  objects: ['lyre'],
   source: 'counter-melody-shadow-twin/umbral-lyre-first-breath',
   use: 'A glowing lyre hums while a dark inverted copy peels off its rim with faint echo outlines, hangs poised, then drifts free; use for bardic shadow spells or spirit-split casts.',
   find: {
@@ -386,6 +388,20 @@ export default defineEffect({
       about: 'A compact chamber resonance: tight offset, delicate strings, zero echo outlines and no breath mist.',
       speed: 1.15,
       params: { breathSize: 0.75, twinOffset: 0.72, echoCount: 0, breathMist: 0, motes: 8 },
+    },
+    eclipseDuet: {
+      about: 'Two dusky shadow lyres glide through each other, merging into one silhouette before drifting apart again.',
+      colors: ['#7f73b8', '#191430', '#c9b6ff', '#f3ecff'],
+      scale: 1.25,
+      params: { twinOffset: 1.85, spreadTime: 0.6, inkDensity: 1.85, echoCount: 0, breathMist: 12, motes: 10 },
+      parts: {
+        shadowTwin: { size: 0.48, speed: 1.1 },
+        lyre: { size: 0.45, offset: [1.16, 0] },
+        breath: { offset: [1.16, 0] },
+        motes: { offset: [1.16, 0] },
+        light: { offset: [1.16, 0] },
+        bridge: { off: true },
+      },
     },
   },
   build(fx) {

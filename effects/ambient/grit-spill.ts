@@ -96,6 +96,18 @@ export default defineEffect({
       about: 'A short rush of coarse rusty rubble falls in a broad fan.',
       colors: ['#ec7140', '#723242', '#f9be74'], params: { count: 82, grainSize: 0.1, spread: 2.3, chips: 54, pourTime: 0.66 },
     },
+    glassShards: {
+      about: 'Pale blue glass shards glint as they rain through the outlet, with no powder or fine dust.',
+      colors: ['#a6e4ff', '#1d5d85', '#f2fdff', '#ffffff'],
+      intensity: 1.1,
+      params: { bore: 0.43, rim: 1.12, chips: 32, grainSize: 0.114, spread: 1.85, gravity: 14, pourTime: 1.1 },
+      parts: {
+        plate: { colors: ['#33434f', '#1b232a', '#6e8492'] },
+        fines: { off: true },
+        grains: { off: true },
+        chips: { size: 1.7, colors: ['#c9f1ff', '#1d6fa3', '#ffffff'] },
+      },
+    },
   },
   build: fx => pour(fx, false),
   reduced: fx => pour(fx, true),

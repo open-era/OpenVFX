@@ -1,53 +1,70 @@
 import { defineEffect, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Role } from '../../core/index.ts';
 
 type ThreadParam = 'count' | 'width' | 'length' | 'travel' | 'spread' | 'curl' | 'bubbles';
 
-function drift(fx: Fx<ThreadParam>, calm: boolean) {
-  const p = fx.p;
-  const n = Math.max(2, Math.round(p.count * Math.sqrt(fx.intensity)));
+function drift(fx: Fx<ThreadParam>) {
+  const calm = fx.reduced;
+  const { count, width, length, travel, spread, curl, bubbles } = fx.p as Record<ThreadParam, number>;
+  const n = Math.max(2, Math.round(count * Math.sqrt(fx.intensity)));
   const close = { size: keys([0, 1], [0.2, 0.51], [0.54, 0]) };
   const flat = fx.look.solid > 0;
+  const wakeAlpha = fx.look.backdrop === 'light' ? 0.32 : 0.19;
   const strength = calm ? 0.19 : 1;
   const start = fx.rand.next();
   for (let i = 0; i < n; i++) {
     const lane = ((i * 0.618 + 0.5) % 1 - 0.5) * 2;
     const offset = (start + i / n) % 1;
     const phase = fx.rand.next() * TAU;
-    const length = p.length * (i === 0 ? 1 : 0.65 + 0.35 * fx.rand.next());
+    const span = length * (i === 0 ? 1 : 0.65 + 0.35 * fx.rand.next());
     const flex = 5 + 2.6 * fx.rand.next();
-    const width = p.width * (1 - 0.25 * Math.abs(lane)) * (flat ? 1.48 : 1.15);
-    const age = (u: number) => (u + offset) % 1;
+    const gauge = width * (1 - 0.25 * Math.abs(lane)) * (flat ? 1.48 : 1.15);
+    const depth = spread * 0.82 * Math.sin(i * 1.83 + start * TAU);
     const full = fade(0.18, 0.21);
-    const weight = (u: number) => width * (calm ? 0.86 : full(age(u)));
-    // The slack end doubles back as the faster water pulls the tip ahead.
-    const path = (s: number, u: number): Vec2 => {
-      const t = calm ? 0.5 + 0.12 * Math.sin(TAU * u + phase) : age(u);
-      const bend = phase + flex * s - TAU * t;
-      const curl = p.curl * (1.12 - 0.4 * s);
-      return [
-        p.travel * (t - 0.5) + length * (s - 0.5) + 0.32 * curl * Math.cos(bend),
-        p.spread * lane + curl * Math.sin(bend) + 0.1 * Math.sin(12 * s - phase - 9 * t)
-          + 0.22 * Math.sin(phase + TAU * t + 2 * s),
-      ];
+    // Lay overlapping strokes along the tangent. The slack end rolls around the
+    // current, with depth a quarter turn ahead of the vertical displacement.
+    const strand = (name: 'threads' | 'wake', color: Role, from: number, to: number) => {
+      const wake = name === 'wake';
+      // A diffuse wake extends beyond the fibre even on the finest threads.
+      const radius = wake ? (flat ? 1.175 * gauge : 1.32 * gauge + 0.074) : 0.56 * gauge;
+      fx.sprites({
+        name, color, sprite: 'disc', count: Math.ceil(54 * (to - from)), life: fx.duration,
+        flight: { from3d: { shape: 'sphere', at: [0, 0, depth], r: 0 } },
+        size: radius, alphaOver: 1, alpha: flat ? 1 : wake ? wakeAlpha : 0.71, glow: wake ? 0.27 : 0.77,
+        close: { ...close, alpha: keys([0, 1], [0.35, 1], [0.6, 0]) },
+        each(p) {
+          const ds = (to - from) / p.n;
+          const s = from + (p.i + 0.5) * ds;
+          const t = calm ? 0.5 + 0.12 * Math.sin(TAU * p.u + phase) : (p.u + offset) % 1;
+          const bend = phase + flex * s - TAU * t;
+          const r = curl * (1.12 - 0.4 * s);
+          const ripple = 12 * s - phase - 9 * t;
+          const sway = phase + TAU * t + 2 * s;
+          const sn = Math.sin(bend), cs = Math.cos(bend);
+          p.x += travel * (t - 0.5) + span * (s - 0.5) + 0.32 * r * cs;
+          p.y += spread * lane + r * sn + 0.1 * Math.sin(ripple) + 0.22 * Math.sin(sway);
+          // Flight supplies the lane in 3D; keep the flat projection at z = 0.
+          if (p.z !== 0) p.z += 0.67 * r * cs + 0.14 * Math.cos(sway);
+          const dx = span - 0.32 * (0.4 * curl * cs + flex * r * sn);
+          const dy = flex * r * cs - 0.4 * curl * sn + 1.2 * Math.cos(ripple) + 0.44 * Math.cos(sway);
+          const taper = Math.sin(Math.PI * s) ** 0.36 * (0.79 + 0.34 * s);
+          p.size *= taper * (calm ? 0.86 : full(t));
+          p.rot = Math.atan2(dy, dx);
+          const dz = -0.67 * (0.4 * curl * cs + flex * r * sn) - 0.28 * Math.sin(sway);
+          p.aspect = Math.max(1, 1.45 * ds * Math.hypot(dx, dy, dz) / Math.max(0.001, p.size));
+        },
+      });
     };
-    const taper = (s: number) => Math.pow(Math.sin(Math.PI * s), 0.36) * (0.79 + 0.34 * s);
-    const strand = {
-      path, segments: 21, head: 1, tail: 0, taper,
-      close: { ...close, alpha: keys([0, 1], [0.35, 1], [0.6, 0]) },
-    };
-    fx.ribbon({
-      ...strand, name: 'wake', width: u => weight(u) * (flat ? 1.45 : 2.6),
-      color: ['secondary', 'secondary', 'accent', 'accent'], alpha: flat ? 1 : 0.45, glow: 0.27,
-    });
-    fx.ribbon({
-      ...strand, name: 'threads', width: weight,
-      color: ['primary', 'primary', 'core', 'core', 'core', 'core', 'primary'], glow: 0.77,
-    });
+    strand('wake', 'secondary', 0, 0.5);
+    strand('wake', 'accent', 0.5, 1);
+    strand('threads', 'primary', 0, 0.25);
+    strand('threads', 'core', 0.25, 0.92);
+    strand('threads', 'primary', 0.92, 1);
   }
   fx.sprites({
     name: 'bubbles', sprite: 'ring', from: { shape: 'box', w: 3.2, h: 1.55 },
-    rate: p.bubbles * fx.intensity, life: [1.2, 2], size: [0.065, 0.15],
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 1.22 }, flowZ: 0.13 * strength },
+    rate: bubbles * fx.intensity, life: [1.2, 2], size: [0.065, 0.15],
     gravity: -0.5 * strength, dir: 0, spread: 0.32, speed: [0.1 * strength, 0.38 * strength],
     alphaOver: fade(0.22, 0.35), color: ['accent', 'primary', 'core'], glow: 0.48, close,
   });
@@ -118,6 +135,6 @@ export default defineEffect({
       params: { count: 5, width: 0.15, length: 2.6, travel: 1.85, spread: 0.96, curl: 0.24, bubbles: 18 },
       parts: { threads: { opacity: 0.24, size: 0.85 }, wake: { opacity: 0.8, size: 2 }, bubbles: { size: 0.52 } } },
   },
-  build(fx) { drift(fx, false); },
-  reduced(fx) { drift(fx, true); },
+  build: drift,
+  reduced: drift,
 });

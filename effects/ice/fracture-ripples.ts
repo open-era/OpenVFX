@@ -130,6 +130,8 @@ export default defineEffect({
     hairline: { about: 'A few fine breaks race across shallow ice under a light step.', params: { cracks: 4, thickness: 0.045, splitTime: 0.18, waves: 2 }, scale: 0.76 },
     deepFreeze: { about: 'Thick blue ice splits slowly into a dense web of faults.', colors: ['#38bcff', '#314ea0', '#acefff'], params: { cracks: 10, thickness: 0.098, splitTime: 0.52, depth: 0.82 }, speed: 0.8 },
     moonlit: { about: 'Four low waves scatter a wide silver reflection across the lake.', colors: ['#98beff', '#5055a7', '#bceaf9'], params: { waves: 4, crest: 0.13, mirror: 0.35, depth: 0.42, cracks: 5 } },
+    inwardCrack: { about: 'Fine splits run inward over thin pale ice toward the strike as the surface closes.', colors: ['#58c8f2', '#2a6a8e', '#b8efff'], reverse: true, scale: 0.94, speed: 0.95, params: { radius: 1.95, depth: 0.52, cracks: 6, thickness: 0.068, splitTime: 0.5, waves: 2, crest: 0.095, mirror: 0.3 } },
+    brashSurge: { about: 'A broad whitish surge rolls thick crests across a dense sheet of broken ice like brash driven ashore.', colors: ['#c2f4ff', '#32728f', '#ffffff'], speed: 0.75, intensity: 1.1, params: { radius: 2.7, depth: 0.38, cracks: 10, thickness: 0.1, splitTime: 0.32, waves: 4, crest: 0.145, mirror: 0.36 } },
   },
   build(fx) { fracture(fx, false); },
   reduced(fx) { fracture(fx, true); },

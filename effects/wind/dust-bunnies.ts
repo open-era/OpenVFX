@@ -81,12 +81,31 @@ export default defineEffect({
         color: 'primary', color2: 'secondary', color3: 'accent',
         p: { phase, fuzz, turn: u => phase + (position(u)[0] - stepX(0)) / r },
       });
+      // A rolling nap wraps the drawn curls. Its offsets follow the same squash and
+      // rotation as the knot while leaving wind and lift on the individual strands.
+      fx.sprites({
+        name: 'fluff', sprite: 'mote', at, count: 36 * fx.intensity, life: travel,
+        from: { shape: 'disc', r: 0.78 * r * fuzz },
+        flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 1.12 * r * fuzz } },
+        speed: 0, drag: 8, size: [0.065 * r, 0.14 * r], aspect: [1.6, 2.8], sizeOver: body,
+        color: ['secondary', 'primary', 'accent'], glow: 0,
+        each(p) {
+          const u = p.u;
+          const [x, y] = position(u);
+          const angle = phase + (x - stepX(0)) / r;
+          const reach = r * body(u) * fuzz;
+          p.x += x + 0.16 * reach * Math.sin(angle);
+          p.y += y + 0.16 * reach * Math.cos(angle) * (1 - squash(u));
+        },
+      });
       for (let j = 1; j <= 3; j++) {
         const contact = at + j * beat;
         const site = calm ? home : j;
         fx.sprites({
           name: 'fibres', sprite: 'mote', at: contact, count: shedding * fx.intensity,
           from: { shape: 'point', at: [stepX(site) - 0.16 * run, top(site) + 0.12 * r] },
+          flight: { from3d: { shape: 'sphere', at: [stepX(site) - 0.16 * run, top(site) + 0.12 * r, 0], r: 0.13 * r },
+            tilt: 0.4 * Math.sin(phase + j), dragZ: 2.5 },
           dir: 2.15, spread: 1.08, speed: calm ? [0.18, 0.52] : [0.64, 1.72], drag: 2.5, gravity: 3.1,
           size: [0.09 * r, 0.19 * r], aspect: [1.15, 2.4], life: [0.21, 0.39],
           sizeOver: keys([0, 0.53], [0.2, 1], [1, 0]), color: ['accent', 'primary', 'secondary'], glow: 0,

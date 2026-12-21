@@ -83,6 +83,7 @@ export default defineEffect({
     crawl: { about: 'Thin black tendrils running far along the edges, with small corner pools.', params: { depth: 0.25, spread: 0.9, ragged: 1.2, breaths: 3 } },
     smother: { about: 'A heavy, even closing in from all four corners, with no tendrils.', params: { depth: 0.65, spread: 0, lean: 0, ragged: 0.3, dim: 1 } },
     closingThreads: { about: 'A thin, ragged darkness closing in around the screen edge, leaving the middle faintly lit.', params: { depth: 0.3, spread: 0.9, ragged: 1.2, strength: 0.5, dim: 1, softness: 1, breaths: 1 } },
+    forestFloor: { about: 'Dark moss-green shade spreading inward from the bottom corners across a forest floor.', colors: ['#1d2a16', '#070c05', '#647544'], params: { depth: 0.65, spread: 0.9, softness: 3.5, ragged: 0.3, strength: 0.9, lean: 0.4, breaths: 1, dim: 1 } },
   },
   source: 'horror/ink-from-the-corners',
   build(fx) {

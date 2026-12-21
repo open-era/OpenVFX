@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:dnb-strobe-rush/crowd-breath-vapour","e":"smoke.kiai-sound-wave-ring","o":{"variant":"winterDawn","params":{"breathCount":5,"hazeDensity":0.9,"warmTint":0.8,"driftSpeed":1.5,"vapourPuffs":10},"colors":["#f2ebe0","#aebfd0"]},"g":"c","j":"text:haiku","h":"36bcfd8cce97","r":"breath puffs in cold air, but they drift inward and a shout ring always shows"},
-{"k":"idea:dnb-strobe-rush/fog-floor-roll","e":"ambient.goth","o":{"variant":"mist","params":{"density":1.2,"drift":0.6,"beams":1,"sweeps":0}},"g":"c","j":"text:haiku","h":"8a7b08ee8d87","r":"low fog rolls across the floor, but sweeping white beams and dancers are extra."},
-{"k":"idea:dnb-strobe-rush/led-beam-curtain","e":"light.landing-light-fog-beams","o":{"variant":"clearNight","params":{"beamSpread":0.5,"lampGap":0.24,"hazeDensity":0.6,"mistCount":8},"colors":["#f5f7ff"]},"g":"c","j":"text:haiku","h":"c86aa7ee039f","r":"twin cones cut through night mist, but two lamps, not a curtain of narrow beams"}
-]}

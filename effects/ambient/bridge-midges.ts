@@ -122,6 +122,7 @@ export default defineEffect({
     hatch: { about: 'A dense gold hatch bunches and spreads quickly at sunset.', colors: ['#ffc451', '#975735', '#ffed96'], params: { count: 129, beats: 4, size: 0.047, pulse: 0.6 } },
     mayflies: { about: 'Large pale mayflies drift lazily in a low band over a quiet stream.', colors: ['#95efdf', '#40748d', '#ffb690'], params: { count: 40, size: 0.077, depth: 0.56, beats: 1, dart: 0.07 }, speed: 0.7 },
     freeCloud: { about: 'A narrow column of gnats hovers without the arch for a crossing already in the scene.', parts: { bridge: { off: true } }, params: { radius: 1, depth: 1.1, pulse: 0.35 } },
+    wingedAnts: { about: 'A loose swarm of large amber winged ants bursts wide and gathers back into a tight cluster.', colors: ['#bf5b24', '#4e2713', '#a4441f'], glow: 0.5, parts: { bridge: { off: true } }, params: { count: 46, radius: 1.86, depth: 0.9, pulse: 0.64, beats: 1, dart: 0.18, size: 0.078 } },
   },
   build: flight(false),
   reduced: flight(true),

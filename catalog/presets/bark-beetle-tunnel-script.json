@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:bark-beetle-tunnel-script/loose-pine-bark-plate-lift","e":"ambient.rust-flake-joint-loosen","o":{"variant":"ancientOchre","params":{"flakeCurl":1,"scaleCount":6,"fallSpread":0.5},"colors":["#6b4a2b"]},"g":"c","j":"audit:strong","h":"58bdd72461fd","r":"Many rust scales shed off a drawn cuirass, not one plate flapping; ancientOchre is heavy."},
-{"k":"idea:bark-beetle-tunnel-script/loose-pine-bark-plate-lift","e":"ambient.rust-flake-joint-loosen","o":{"variant":"ancientOchre","params":{"flakeCurl":1,"scaleCount":6,"fallSpread":0.5},"colors":["#6b4a2b"]},"g":"c","j":"text:haiku","h":"58bdd72461fd","r":"flakes lift and curl off a plate, but they drop away instead of flapping back"},
-{"k":"idea:bark-beetle-tunnel-script/pine-canopy-night-hush","e":"light.star-projector-night-light","o":{"variant":"quietPinpoints","params":{"turnSpeed":1,"pinholeCount":5,"beamStrength":0.6},"colors":["#f3f6ff"]},"g":"c","j":"text:haiku","h":"f3bc40092365","r":"pale star dots drift and shrink to pinpoints, but no pine canopy"}
-]}

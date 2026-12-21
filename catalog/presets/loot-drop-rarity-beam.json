@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:loot-drop-rarity-beam/near-tier-clash-flicker","e":"beam.loot-drop-rarity-beam","o":{"variant":"rare","params":{"tierRichness":0.6,"beamHeight":2,"glintSize":0.8}},"g":"c","j":"text:haiku","h":"da6c2f52752e","r":"Rarity colour light for a drop, but a pillar, not a flicker between tiers"},
-{"k":"idea:loot-drop-rarity-beam/pouch-tug-rubber-stretch","e":"ambient.rubber-hose-wiggle-dance","o":{"variant":"quickSnatch","params":{"armStretch":2.2,"snapBackSpeed":1.5,"wobble":0.5,"hoseThickness":0.3}},"g":"y","j":"text:haiku","h":"c10227233380","r":"elastic hose stretches out, then snaps back with a wobble, like the pouch pull"}
-]}

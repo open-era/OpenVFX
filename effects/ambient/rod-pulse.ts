@@ -71,6 +71,12 @@ export default defineEffect({
       about: 'Place a slow blue pulse over an object the game already draws.',
       objects: false, params: { beats: 1, swell: 0.2, arc: 0.62 }, colors: ['#549aff', '#835de6', '#84ffff'],
     },
+    reel: {
+      about: 'Pulse a tight warm brass halo around a reel handle the game draws.',
+      objects: false, glow: 3.5, intensity: 2.2, brightness: 1.2, saturation: 1.5,
+      params: { radius: 0.78, width: 0.061, beats: 4, swell: 0.23, arc: 0.6 },
+      colors: ['#ffb81f', '#ff8a00', '#ffee99'],
+    },
   },
   build: fx => mark(fx, false),
   reduced: fx => mark(fx, true),

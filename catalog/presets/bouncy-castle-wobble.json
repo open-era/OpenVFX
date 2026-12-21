@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:bouncy-castle-wobble/pennant-string-flutter","e":"wind.airshow-pinwheel-flags","o":{"variant":"fairground","params":{"spinRate":3,"stakeCount":5,"waveDelay":0.4}},"g":"n","j":"audit:strong","h":"61edc277a53a","r":"Pinwheels on stakes spin up once; no string of pennants fluttering out of step."},
-{"k":"idea:bouncy-castle-wobble/pennant-string-flutter","e":"wind.airshow-pinwheel-flags","o":{"variant":"fairground","params":{"spinRate":3,"stakeCount":5,"waveDelay":0.4}},"g":"c","j":"text:haiku","h":"61edc277a53a","r":"pennant row on stakes, but it spins up once rather than fluttering on a loop"}
-]}

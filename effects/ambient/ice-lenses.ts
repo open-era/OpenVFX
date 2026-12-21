@@ -64,7 +64,7 @@ export default defineEffect({
   },
   events: ['debuff.freeze', 'buff.defense'],
   timing: 'sustained', duration: 4, attack: 0.3, release: 0.55,
-  kind: 'glow', objects: [], elemental: true,
+  kind: 'lightcast', objects: ['ice'], elemental: true,
   extent: 2.25, extentMax: 3.25,
   params: {
     count: { default: 5, min: 3, max: 8, about: 'Number of ice spheres at normal intensity.' },
@@ -81,6 +81,7 @@ export default defineEffect({
     deepFreeze: { about: 'Three large, slow lenses with heavy frost for a deep freeze.', speed: 0.65, params: { count: 3, radius: 0.84, rim: 0.31, bob: 0.07 } },
     diamondDust: { about: 'A loose cloud of tiny glinting spheres for sparkling winter air.', params: { count: 8, radius: 0.43, spread: 1.88, glint: 0.62, bob: 0.26 }, speed: 1.3 },
     aurora: { about: 'Violet ice splits broad green rays for a polar light display.', colors: ['#5cebd5', '#5038b8', '#abf8ff'], params: { fan: 0.46, sweep: 0.34, bend: 1.38 } },
+    rainbowBubble: { about: 'A huge floating bubble with broad prism rays casting rainbow light around it.', scale: 2, colors: { primary: '#ffb347', secondary: '#ff5d9e', accent: '#5de8ff', core: '#b6ff6b' }, speed: 0.8, glow: 1.5, parts: { rays: { size: 1.4, glow: 2.2 }, glints: { size: 0.75 } }, params: { count: 3, radius: 0.86, spread: 1.12, bob: 0.31, rim: 0.14, bend: 1.48, fan: 0.49, glint: 0.4, sweep: 0.38 } },
   },
   build: floating(1),
   reduced: floating(0.12),

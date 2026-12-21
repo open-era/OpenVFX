@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:seed-vault-archives/fluorescent-tube-cold-hum","e":"ambient.video-store-shelf-aisle","o":{"variant":"lateNight","params":{"tubeHum":0.7,"tubeFalloff":0.6,"sheenGain":0.8,"dust":10},"colors":["#7fb8ff"]},"g":"y","j":"text:haiku","h":"132e3b43628a","r":"fluorescent tube hums over shelves in cold blue light, as in the cue"},
-{"k":"idea:seed-vault-archives/snowmelt-ground-crack-glow","e":"earth.cobblestone-golem-rise","o":{"variant":"frostHeave","params":{"heaveHeight":0.5,"seamGlow":1,"gritFall":10,"ringRadius":1.2},"colors":["#9fd8ff","#e8f6ff"]},"g":"c","j":"text:haiku","h":"94f75022698d","r":"glowing seams lift the ground, but it heaves rather than cracks open"},
-{"k":"idea:seed-vault-archives/snowmelt-ground-crack-glow","e":"light.polar","o":{"variant":"glacier","params":{"length":6,"gap":0.7,"glow":1.2,"pulse":0.4},"colors":["#bfe9ff","#5aa9d6"]},"g":"y","j":"text:haiku","h":"48e9363bc886","r":"Dark seam opens with cold light gathering inside and widening, like the thawing crack."}
-]}

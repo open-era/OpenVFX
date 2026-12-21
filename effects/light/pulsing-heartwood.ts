@@ -63,6 +63,12 @@ export default defineEffect({
       about: 'Thin silver-blue threads spread slowly through fine rings on a moonlit stump.',
       colors: ['#81edff', '#443066', '#8b94ff'], params: { split: 0.025, spread: 1, rings: 10, depth: 0.57 }, speed: 0.52,
     },
+    honeyHive: {
+      about: 'A warm orange glow pulses outward through the dense wax bands of a dark beehive.',
+      colors: ['#ffa62b', '#5a1f04', '#ff7a00'],
+      params: { bark: 0.85, rings: 11, split: 0.034, rim: 0.052, halo: 0.32, spread: 0.98, depth: 0.72, radius: 1.65 },
+      speed: 0.72,
+    },
   },
   build(fx) { draw(fx, false); },
   reduced(fx) { draw(fx, true); },

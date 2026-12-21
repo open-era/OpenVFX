@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:poncho-trail-rain-flap/poncho-cold-wind-pulse-slope","e":"ambient.farmland","o":{"variant":"breeze","params":{"gusts":2,"waveLength":2.5,"stiffness":1,"density":1,"slant":0.2}},"g":"c","j":"text:haiku","h":"3b8e0194b864","r":"wind waves run through a field of soft stems; no billowing cloth"},
-{"k":"idea:poncho-trail-rain-flap/poncho-rain-shed-sheet","e":"water.pool-gutter-overflow-sheet","o":{"variant":"quietTrickle","params":{"sheetThickness":0.8,"fallHeight":1.2,"sheetWidth":1.4,"beadRate":20,"flowSpeed":2},"colors":["#8c96a0","#d7dee4"]},"g":"c","j":"text:haiku","h":"dc114add4c67","r":"glassy film slides and breaks into drops, but over a tiled pool lip, not a poncho"}
-]}

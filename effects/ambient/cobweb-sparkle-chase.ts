@@ -124,6 +124,18 @@ export default defineEffect({
       about: 'Fast acid-green streaks trace a loose hexagonal web for a poisoned snare.',
       colors: ['#bdff36', '#469548', '#fde476'], params: { spokes: 6, laps: 2, sag: 1.2, tail: 0.58, rings: 3 },
     },
+    candyFizz: {
+      about: 'A dense pastel web fizzes with flickering candy-colored sparks racing round it.',
+      colors: ['#fff07a', '#5ef2ff', '#ff5cc0'],
+      parts: {
+        spokes: { colors: '#5ef2ff', size: 1.2 },
+        threads: { colors: { primary: '#5ef2ff', secondary: '#ff5cc0' }, glow: 0.95, size: 1.25 },
+        trails: { colors: { accent: '#ffb3e6', bad: '#ff4fb0' }, size: 1.15 },
+        stars: { colors: { bad: '#fff07a', core: '#ffffff' }, size: 1.25, glow: 1.25 },
+      },
+      params: { spokes: 12, rings: 5, silk: 0.036, count: 10, laps: 2, starSize: 0.38, tail: 0.24 },
+      glow: 1.1, speed: 1.35, saturation: 1.15,
+    },
   },
   build(fx) { weave(fx, false); },
   reduced(fx) { weave(fx, true); },

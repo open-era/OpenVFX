@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sprout-stopmotion-climb/barley-stalk-ratchet-climb","e":"nature.vegetation-front-advance","o":{"variant":"emeraldTide","params":{"frontSpeed":1.5,"sproutHeight":0.8,"greenDepth":1,"edgeWidth":1},"colors":["#e8c04a","#6fae3a"]},"g":"c","j":"text:haiku","h":"bc193c0ddf93","r":"greenery sweeps forward steadily, not in stepped stalk jumps"},
-{"k":"idea:sprout-stopmotion-climb/robin-clay-bed-peck","e":"ambient.terrain","o":{"variant":"dry","params":{"length":1,"heelDepth":0.5,"crumbs":12,"toeDrag":0.6}},"g":"c","j":"text:haiku","h":"f49b8eca2328","r":"soft-ground print with crumbs; a foot presses rather than a beak pecking in steps"}
-]}

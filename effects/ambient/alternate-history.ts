@@ -18,6 +18,8 @@ export default defineEffect({
   id: 'ambient.alternate-history',
   title: 'Alternate History and What-Ifs',
   category: 'ambient',
+  kind: 'branch',
+  objects: ['coast', 'river'],
   source: 'alternate-history/fork-in-the-coastline',
   use: 'A choice branches the world into two timelines: a what-if, a timeline split, a map that diverges. Play it where the fork should open; the shoreline runs along the x axis through the origin.',
   find: {
@@ -57,6 +59,12 @@ export default defineEffect({
     ghost: {
       about: 'A faint ghost map: thin lines, the first shoreline almost gone, and no ink.',
       scale: 1.1, params: { lineWidth: 0.6, paleness: 0.8, ink: 0, rivulets: 3 }, parts: { notch: { off: true } },
+    },
+    ghostBranch: {
+      about: 'Two pale ghostly copies of the coast that fork and take clearly separate routes, thin and inkless.',
+      colors: ['#9fc4ff', '#4a5fb8', '#e6f2ff', '#7fe0d0'], scale: 1.15,
+      params: { lineWidth: 0.7, paleness: 0.05, gap: 1.6, length: 3.1, splitSpeed: 0.5, coastJag: 1.25, forkPoint: 0, ink: 0, rivulets: 2 },
+      parts: { notch: { off: true } },
     },
   },
   build(fx) {

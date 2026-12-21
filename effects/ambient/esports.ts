@@ -132,6 +132,13 @@ export default defineEffect({
       params: { beats: 4, decay: 0, pulseStrength: 1.45, glowFalloff: 3.8, depth: 0.07, rimWidth: 0.005, breath: 0, bracket: 0.16, inset: 0.04, roundness: 0 },
       speed: 1.15,
     },
+    ampCasing: {
+      about: 'A soft amber glow along the edges of a warm amplifier casing: one slow gentle pulse on a thick rounded rim with no corner brackets.',
+      colors: ['#aa6a30', '#4a2008', '#ffb964', '#ffe4b8'],
+      params: { beats: 1, decay: 0, pulseStrength: 0.68, glowFalloff: 3.2, depth: 0.07, rimWidth: 0.018, breath: 0.6, inset: 0.02, roundness: 0.2 },
+      parts: { corners: { off: true } },
+      speed: 0.55,
+    },
   },
   source: 'esports/pulse-edge',
   build(fx) {

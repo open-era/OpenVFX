@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:swim-lap-counter-flip/poolside-board-blink-cascade","e":"ui.pit-board-signals","o":{"params":{"flipSpeed":1,"boardCount":5,"flapGap":0.1,"hingeGlints":10},"colors":["#f4f4ef"]},"g":"c","j":"text:haiku","h":"ccacf6b808b7","r":"boards cascade and snap open, but they are flaps, not lamps glowing down a board"}
-]}

@@ -252,6 +252,8 @@ export default defineEffect({
   id: 'light.cloud-lure-lanterns',
   title: 'Cloud Lure Lanterns',
   category: 'light',
+  kind: 'trail',
+  objects: ['lantern'],
   use: 'A glowing rice-paper sky lantern lifts off a dusk pier and climbs in a graceful warm spiral, curling soft cirrus cloud wisps toward its light while trailing lingering sparks.',
   find: {
     en: ['cloud lure', 'sky lantern', 'paper lantern', 'dusk rise', 'cirrus spiral', 'floating lantern', 'warm glow', 'ember trail'],
@@ -341,6 +343,31 @@ export default defineEffect({
       speed: 0.75,
       params: { lanternSize: 0.52, climbHeight: 1.55, sparkCount: 0, cloudPuffs: 12 },
       parts: { pierPool: { off: true } },
+    },
+    emberFog: {
+      about: 'A slow amber lantern rising through a thick low bank of pale fog while dense embers drop through the mist.',
+      colors: ['#fbbf24', '#475569', '#fb923c'],
+      speed: 0.9,
+      params: { climbHeight: 1.85, spiralWidth: 0.72, liftSpeed: 0.9, cloudPuffs: 32, sparkCount: 50, glowWarmth: 1.1 },
+      parts: {
+        cloudMotes: { colors: ['#94a3b8', '#7b8a9c', '#cbd5e1'], size: 2.4, offset: [0, -0.32], density: 2, brightness: 0.85, opacity: 0.85, saturation: 0.75 },
+        cloudLure: { colors: ['#7b8a9c', '#94a3b8', '#cbd5e1'], size: 2.4, offset: [0, -0.25], opacity: 0.5, brightness: 0.95, saturation: 0.5 },
+        emberTrail: { size: 1.15, brightness: 1.1 },
+        pierPool: { opacity: 0.45 },
+      },
+    },
+    cloudBank: {
+      about: 'A warm lantern glow shining out of a dense low cloud bank: the paper lantern drifts slowly inside fat backlit golden mist with no sparks.',
+      colors: ['#f59e0b', '#57534e', '#fde68a'],
+      speed: 0.75,
+      params: { glowWarmth: 1.35, liftSpeed: 0.65, climbHeight: 1.35, spiralWidth: 0.34, spiralTurns: 0.55, lanternSize: 0.78, cloudPuffs: 32, sparkCount: 0 },
+      parts: {
+        cloudMotes: { colors: ['#e7c79b', '#8a7f72', '#f3e3c3'], size: 3.0, density: 1.8, offset: [0, 0.28], brightness: 0.85, saturation: 0.65, opacity: 0.88 },
+        cloudLure: { colors: ['#f6c453', '#e7c79b', '#fbe7a1'], size: 2.3, offset: [0, -0.05], opacity: 0.7, brightness: 0.9, saturation: 0.75 },
+        emberTrail: { off: true },
+        pierPool: { opacity: 0.35 },
+        spiralWake: { size: 1.2, glow: 1.1 },
+      },
     },
   },
   build(fx) {

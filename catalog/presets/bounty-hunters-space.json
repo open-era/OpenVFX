@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:bounty-hunters-space/star-chart-plotting-constellation-lines","e":"cosmic.constellation","o":{"variant":"minimal","params":{"stars":7,"drawTime":0.7,"hold":0.5}},"g":"y","j":"text:haiku","h":"50cccd1b78d4","r":"stars link line by line into a figure, then hold, as the route draws"}
-]}

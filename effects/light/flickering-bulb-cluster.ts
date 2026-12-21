@@ -68,7 +68,7 @@ export default defineEffect({
     zh: ['闪烁的暖色灯泡群', '暖光吊灯组合', '忽明忽暗的白炽灯', '咖啡馆灯串', '钨丝灯泡'],
   },
   events: ['objective'],
-  kind: 'glow', objects: ['bulbs', 'cords'],
+  kind: 'glow', objects: ['cords', 'bulbs'],
   timing: 'loop', duration: 4, release: 0.5,
   extent: 2.52, extentMax: 4.16,
   params: {
@@ -95,6 +95,17 @@ export default defineEffect({
       about: 'A row of cold workshop lamps flickers rapidly on thick cords as the power fails.',
       colors: ['#a1e8ff', '#464273', '#728fff', '#f5ffff'],
       params: { count: 4, drop: 0.5, gauge: 0.35, depth: 1, speed: 8, reach: 1.68 },
+    },
+    chatteringStall: {
+      about: 'A bright even row of stall bulbs pulses fast and shallow in a lively run of chatter.',
+      colors: ['#ffd27a', '#b3541e', '#ff9d3c', '#fffbe0'],
+      params: { count: 7, radius: 0.41, spread: 0.66, drop: 0.55, depth: 0.78, speed: 8, reach: 2.4 },
+    },
+    flickeringCoil: {
+      about: 'Three large glass bulbs hang close together with their bright filament coils clearly flickering inside.',
+      colors: ['#ffc25c', '#3b1c0e', '#fff3c4', '#fffdf4'],
+      glow: 0.45,
+      params: { count: 3, radius: 0.55, spread: 0.74, drop: 0.62, depth: 1, speed: 6, reach: 1.62 },
     },
   },
   build: pendants(false), reduced: pendants(true),

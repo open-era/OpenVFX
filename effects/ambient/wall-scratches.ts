@@ -42,6 +42,14 @@ export default defineEffect({
       colors: ['#ec4039', '#86123a', '#ff9533', '#ffd5ae'],
       params: { cuts: 2, length: 3, tilt: 0.31, width: 0.14, reveal: 0.25 },
     },
+    glaze: {
+      about: 'Two long straight aqua scrapes cool slowly across a glazed tile.',
+      colors: ['#7ff5e0', '#1c6a78', '#d6fffb', '#ffffff'],
+      params: { cuts: 2, length: 3.15, spacing: 0.34, width: 0.14, tilt: 0.18, split: 0.07, reveal: 0.95 },
+      parts: { splinters: { off: true } },
+      speed: 0.72,
+      glow: 1.35,
+    },
   },
   build(fx) {
     const { cuts, length, spacing, width, tilt, split, reveal } = fx.p;

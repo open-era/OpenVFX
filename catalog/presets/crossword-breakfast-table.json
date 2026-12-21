@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:crossword-breakfast-table/newsprint-clue-page-flip","e":"transition.page-turn","o":{"variant":"quickFlip","params":{"duration":0.55,"curl":0.3,"shadow":0.8,"tilt":0.8}},"g":"c","j":"audit:strong","h":"a006ea41e5d2","r":"Page lifts and curls with a shadow, but as a full-screen transition, not one object page."},
-{"k":"idea:crossword-breakfast-table/newsprint-clue-page-flip","e":"transition.page-turn","o":{"variant":"quickFlip","params":{"duration":0.55,"curl":0.3,"shadow":0.8,"tilt":0.8}},"g":"y","j":"text:haiku","h":"a006ea41e5d2","r":"page lifts at a corner, curls over with a shadow and lands flat"}
-]}

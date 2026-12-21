@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:hud/star-chart-overlay","e":"cosmic.constellation","o":{"variant":"minimal","params":{"stars":7,"lineWidth":0.1,"drawTime":0.7,"hold":0.4,"dust":0}},"g":"y","j":"text:haiku","h":"04592179dbc3","r":"thin lines draw star to star between points and hold, like the chart's constellations"}
-]}

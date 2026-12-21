@@ -128,6 +128,18 @@ export default defineEffect({
         },
       },
     },
+    duskRim: {
+      about: 'The last amber light catches the tips of dark reeds and a few drifting grains of pollen.',
+      colors: ['#ab513a', '#241633', '#ffb24f', '#ffe29c'], speed: 0.62, glow: 1.45,
+      params: { reeds: 1.46, pollen: 13, curl: 0.06, thickness: 0.23, waves: 4, span: 2.05, height: 1.35 },
+      parts: {
+        waves: {
+          colors: ['#ff9736', '#aa3241', '#fc5a28', '#ffcf62'], opacity: 0.23, size: 3.5,
+          offset: [0.34, 0.59], stretch: [0.39, 0.24],
+        },
+        pollen: { offset: [0.24, 0.67], size: 0.9 },
+      },
+    },
     wildRushes: {
       about: 'High green rushes shed a thick cloud of pollen in a curling gust.',
       colors: ['#88cb50', '#236854', '#ffce56'],

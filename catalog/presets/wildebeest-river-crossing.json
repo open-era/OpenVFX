@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:wildebeest-river-crossing/wildebeest-herd-hush-fade","e":"screen.colour-drain","o":{"variant":"stark","params":{"strength":0.7,"speed":1,"hold":0.8,"vignette":0.5},"colors":["#8c96a0"]},"g":"y","j":"audit:strong","h":"085d66be013a","r":"Desaturating grey wash that holds then returns matches the hush fade."},
-{"k":"idea:wildebeest-river-crossing/wildebeest-herd-hush-fade","e":"screen.colour-drain","o":{"variant":"stark","params":{"strength":0.7,"speed":1,"hold":0.8,"vignette":0.5},"colors":["#8c96a0"]},"g":"y","j":"text:haiku","h":"085d66be013a","r":"warm colour drains slowly to cool grey from the edges while the scene stays visible"}
-]}

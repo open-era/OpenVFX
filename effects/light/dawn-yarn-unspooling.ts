@@ -449,6 +449,17 @@ export default defineEffect({
       params: { strandCount: 5, unwindSpeed: 0.90, strandWidth: 0.18, slopeDrop: 0.52, drapeWave: 0.38, dewCount: 0, fluffSparks: 0 },
       parts: { hillGlow: { off: true }, crestRing: { off: true }, skeinBall: { off: true } },
     },
+    fallingSpool: {
+      about: 'A luminous golden spool of dawn yarn drops steeply through open air, paying out one taut glowing thread as it spins and shrinks.',
+      colors: ['#ffb62e', '#6f2706', '#ffe27a'],
+      glow: 0.68,
+      params: { strandCount: 1, unwindSpeed: 1.35, strandWidth: 0.18, skeinSize: 0.70, slopeDrop: 1.45, drapeWave: 0.05, dewCount: 0, fluffSparks: 0 },
+      parts: {
+        hillGlow: { off: true }, crestRing: { off: true },
+        skeinBall: { rotation: -0.68 },
+        yarnStrands: { rotation: -0.68, size: 1.15, colors: { core: '#ffe58a', accent: '#ffc63f', primary: '#ff9a17' } },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

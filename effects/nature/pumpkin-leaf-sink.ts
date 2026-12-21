@@ -50,7 +50,7 @@ export default defineEffect({
       const phase = fx.rand.range(1, 24);
       const reach = width * (1 - 0.10 * row);
       fx.shape(mapleDrift, {
-        name, dur: duration, glow: 0,
+        name, dur: duration, glow: 0, space: 'ground',
         color: front ? 'accent' : 'secondary', color2: row ? 'primary' : 'secondary', color3: 'core',
         pos: u => [open(u) * (row ? -0.10 : 0.05), open(u) * ((front ? -0.19 : 0.08) - row * 0.23 + heave(u) * 0.096)],
         size: [u => open(u) * reach * (1 + heave(u) * 0.05), u => open(u) * 0.65],
@@ -72,6 +72,8 @@ export default defineEffect({
       fx.sprites({
         name: 'flutter', sprite: 'petal', at: impact, emit: 0.19, count: count * fx.intensity * 0.5,
         from: { shape: 'point', at: [side * 0.76 * radius * scale, 0.22 * scale] },
+        flight: { from3d: { shape: 'sphere', at: [side * 0.76 * radius * scale, 0.22 * scale, 0], r: 0.24 * scale },
+          tilt: 0.16, dragZ: 1.1, flowZ: 0.45 },
         dir: Math.PI / 2 - side * 0.39, spread: 0.93, speed: [0.77 * toss, 1.14 * toss],
         gravity: 6.6 * scale, drag: 0.96, life: [0.49, 0.82], rot: [-2, 2], spin: [-7, 7],
         size: [0.085 * blade * scale, 0.14 * blade * scale], aspect: 1.35,

@@ -356,6 +356,12 @@ export default defineEffect({
       colors: ['#ff5ec4', '#5c2bff', '#6ef5ff'],
       params: { tiltAngle: -0.45, glintCount: 4, glintSize: 1.5, beamSpread: 0.55, dustRate: 0 },
     },
+    rockingRed: {
+      about: 'A fiery red reflector board rocking back and forth through a wide swing, flashing bright red star glints like a tipping seesaw.',
+      colors: ['#ff3030', '#6d0d0d', '#ffe9df'],
+      speed: 1.35,
+      params: { tiltAngle: 0.12, tiltSwing: 0.85, glintCount: 4, glintSize: 1.7, beamSpread: 0.6, dustRate: 10 },
+    },
   },
   build(fx) {
     make(fx, false);

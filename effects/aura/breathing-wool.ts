@@ -19,7 +19,9 @@ function fleece(calm: boolean) {
       swell: (u: number) => amplitude * 5 * air(u - 0.045),
     };
     const close = { size: keys([0, 1], [0.14, 0.96], [0.38, 0.68], [0.68, 0]) };
-    const band = { size, dur: period, close, pos: [0, 0.85] as const };
+    // The fleece halo is a ring lying on the receiving floor around the resting character's feet, so the whole
+    // breathing ring lives in the ground plane in 3D and its 2D projection stays the same circle around the origin.
+    const band = { size, dur: period, close, pos: [0, 0] as const, space: 'ground' as const };
     fx.shape(woolLocks, {
       ...band, name: 'undercoat', color: 'secondary', color2: 'accent', color3: 'primary',
       p: { ...common, row: 0 }, glow: 0.08,
@@ -47,8 +49,8 @@ export default defineEffect({
   },
   events: ['buff.defense', 'buff.regen'],
   timing: 'sustained', duration: period, release: 0.84,
-  extent: 1.95, extentMax: 2.68, center: [0, 0.85],
-  kind: 'rings', objects: [], elemental: true,
+  extent: 1.95, extentMax: 2.68, center: [0, 0],
+  kind: 'deform', objects: [], elemental: true,
   params: {
     radius: { default: 1.08, min: 0.72, max: 1.42, about: 'Radius in units along the middle of the outer fleece.' },
     locks: { default: 14, min: 10, max: 26, about: 'Number of curled locks around each row of wool.' },

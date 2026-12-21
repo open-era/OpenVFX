@@ -13,7 +13,7 @@ export default defineEffect({
   },
   events: ['hit.light', 'bullet.impact'],
   timing: 'once', duration: 0.96, extent: 2.65, extentMax: 3.9,
-  kind: 'glow', objects: [], elemental: true,
+  kind: 'lamprow', objects: [], elemental: true,
   params: {
     count: { default: 8, min: 5, max: 11, about: 'Number of sensor rows struck by the particle.' },
     reach: { default: 2.55, min: 1.9, max: 3.3, about: 'Distance from the centre to each end of the track in units.' },
@@ -40,6 +40,12 @@ export default defineEffect({
       colors: ['#51fc95', '#129579', '#dcff68', '#f3ffbb'],
       params: { persistence: 0.47, reach: 1.95, transit: 0.22, thickness: 0.28, count: 6 },
       parts: { flashes: { off: true } },
+    },
+    dottedCable: {
+      about: 'A steep chain of small amber dots climbs like lights running up a cable.',
+      colors: ['#ffd447', '#ff7a1f', '#fff4c2', '#ffffff'],
+      params: { angle: 1.08, reach: 3.05, transit: 0.3, persistence: 0.47, count: 11, rowWidth: 0.52, radius: 0.52, thickness: 0.22 },
+      parts: { flashes: { off: true }, readout: { size: 0.95 } },
     },
   },
   build(fx) {

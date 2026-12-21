@@ -316,6 +316,8 @@ export default defineEffect({
   id: 'ambient.shag-carpet-swirl',
   title: 'Shag Carpet Swirl',
   category: 'ambient',
+  kind: 'deform',
+  objects: ['pile'],
   source: 'shag-carpet-swirl/shag-heel-dent-recovery',
   use: 'A heel presses a dark dent into a long-pile retro shag rug while surrounding fibres swirl inward, then tufts lift back upright one by one under a warm lamp sheen.',
   find: {
@@ -382,6 +384,22 @@ export default defineEffect({
       colors: ['#e0a11b', '#6e4506', '#fff0a8'],
       params: { radius: 0.9, recoverySpeed: 1.85, pileLength: 1.2, sheen: 1.35, dust: 22 },
       speed: 1.25,
+    },
+    floralSmear: {
+      about: 'A rose-and-leaf floral rug print stretched into long horizontal streaks that smear sideways as it settles.',
+      colors: ['#f04b86', '#2e8447', '#ffe08a'],
+      params: { radius: 1.35, dentDepth: 0.25, recoverySpeed: 1.6, pileLength: 1.75, swirl: 1.5, sheen: 0.4, tufts: 0, dust: 0 },
+      stretch: [3.0, 0.68],
+      speed: 0.7,
+      parts: { dent: { off: true }, ripple: { off: true }, sheen: { off: true } },
+    },
+    skidTrail: {
+      about: 'A long skid streak dragged across a blue shag rug whose flattened track lifts back up tuft by tuft.',
+      colors: ['#4e93b8', '#172f47', '#c8ecff'],
+      params: { radius: 1.45, pileLength: 1.75, dentDepth: 0.65, recoverySpeed: 0.85, swirl: 0.12, tufts: 42, dust: 16, sheen: 0.95 },
+      stretch: [2.3, 0.95],
+      parts: { dent: { stretch: [2.2, 0.45] }, tufts: { stretch: [1.3, 0.75] }, ripple: { stretch: [1.3, 0.7] } },
+      speed: 0.9,
     },
   },
   build(fx) {

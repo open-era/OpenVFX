@@ -15,7 +15,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration, extent: 2.15, extentMax: 2.85, center: [0, 0.44],
-  kind: 'glow', objects: ['keyboard'], elemental: true,
+  kind: 'lamprow', objects: ['keyboard'], elemental: true,
   params: {
     keyWidth: { default: 0.54, min: 0.4, max: 0.72, about: 'Spacing between adjacent natural keys in units.' },
     depth: { default: 0.98, min: 0.72, max: 1.24, about: 'Half the depth of the keyboard from rail to front.' },
@@ -39,6 +39,23 @@ export default defineEffect({
       about: 'A broad keyboard lights up in a rolling gold chord with large starbursts.',
       colors: ['#ff9729', '#64234c', '#ffe567', '#fff6df'],
       params: { interval: 0.06, decay: 0.5, glint: 0.56, sparks: 8, keyWidth: 0.69 },
+    },
+    rainbowGlitter: {
+      about: 'Keys flash in rainbow colors and each note leaves a lingering trail of glittering rainbow sparkles.',
+      colors: [
+        { at: 0, color: '#ff4fa3' },
+        { at: 0.125, color: '#ff6a3d' },
+        { at: 0.25, color: '#ffb02e' },
+        { at: 0.375, color: '#ffe85a' },
+        { at: 0.5, color: '#5dff8d' },
+        { at: 0.625, color: '#3de0ff' },
+        { at: 0.75, color: '#4a9dff' },
+        { at: 0.875, color: '#6b7dff' },
+        { at: 1, color: '#3d6bff' },
+      ],
+      speed: 0.78, intensity: 1.15, glow: 1.3, particleSize: 1.35, gravity: 0.55,
+      parts: { sparks: { size: 1.35, glow: 1.55, speed: 0.5 } },
+      params: { interval: 0.13, decay: 0.52, glint: 0.52, sparks: 10 },
     },
   },
   build(fx) {

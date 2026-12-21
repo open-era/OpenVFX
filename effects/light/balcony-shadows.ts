@@ -83,6 +83,17 @@ export default defineEffect({
       colors: ['#f854bb', '#462694', '#54ffe4'], speed: 1.36,
       params: { lights: 5, spread: 0.23, sway: 0.088, thickness: 0.026, bars: 7 },
     },
+    stageFan: {
+      about: 'Flickering railing shadows fan across a bare stage floor under warm amber beams.',
+      colors: ['#ffb84d', '#4a2210', '#ffe08a'], speed: 1.28,
+      params: { lights: 9, bars: 13, spread: 0.51, reach: 0.92, sway: 0.089, pulse: 0.95, thickness: 0.024, bulb: 0.042 },
+      parts: {
+        balcony: { off: true }, crowd: { off: true },
+        beams: { stretch: [1, 0.58] },
+        shadows: { colors: '#2a1208', stretch: [1, 0.58] },
+        lights: { stretch: [1, 0.58] },
+      },
+    },
   },
   build(fx) { illuminate(fx, false); },
   reduced(fx) { illuminate(fx, true); },

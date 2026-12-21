@@ -13,20 +13,7 @@ rain off and on. The first click starts the sound.
 
 ## Where the files come from
 
-Both pages name the address a published registry carries the prebuilt files at,
-`https://openvfx.ai/registry/dist/v0/`. The files are built from the TypeScript source by `node tools/prebuilt.mjs`
-and are not in the repository. [docs/PLAIN-JS.md](../../docs/PLAIN-JS.md) says how a release publishes them. To run
-the pages against this tree's own files:
-
-```bash
-node tools/prebuilt.mjs          # writes dist/prebuilt/v0/
-```
-
-Then change the five script addresses in `index.html` from `https://openvfx.ai/registry/dist/v0/` to
-`../../dist/prebuilt/v0/` and open the file.
-For `modules.html`, serve `dist/prebuilt/` with any static server and change the nine addresses to it. A browser does
-not import modules from disk, and it imports them from another site only when that site answers with
-`access-control-allow-origin`. A classic script needs neither, which is why both forms are built.
+Both pages load scripts from `https://openvfx.ai/registry/dist/v0/`. See [Plain JavaScript](../../docs/PLAIN-JS.md) for module and script-tag usage, or [Offline games](../../docs/OFFLINE.md) to use local copies.
 
 ## How it is wired
 
@@ -54,9 +41,3 @@ not import modules from disk, and it imports them from another site only when th
 `OpenVFX.EFFECTS` then lists those effects. Load the effect scripts before mounting a host: a host takes its
 effects when it is mounted. `openvfx.all.js` is the runtime with every effect of the library in one file. It is
 handy for trying things out, and it grows with every effect the library gains.
-
-## Checked
-
-`node --test tools/prebuilt.test.mjs` opens both pages in a headless browser with the files this tree builds in place
-of the live address, hits a lantern until it bursts, picks up the coin, stops the rain, and fails on any error or
-console warning.

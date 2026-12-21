@@ -11,9 +11,10 @@ function spill(fx: Fx<Controls>, calm: boolean): void {
   const grow = keys([0, 0], [0.055, 1.04], [0.095, 1], [0.8, 1], [0.86, 0.91], [0.95, 0.23], [0.995, 0]);
   const size = (u: number) => radius * grow(u);
   // The last turn coasts to a stop as the last handfuls fall past the pedestal.
+  const start = -0.62 + fx.rand.range(-0.09, 0.09);
   const angle = (u: number) => {
     const t = clamp01(u / 0.88);
-    return -0.62 + TAU * turns * (calm ? 0.075 : 1) * (1.5 * t - 0.5 * t ** 3);
+    return start + TAU * turns * (calm ? 0.075 : 1) * (1.5 * t - 0.5 * t ** 3);
   };
   fx.shape(swivelSeat, {
     name: 'chair', dur: seatTime, size, color: 'primary', color2: 'secondary', color3: 'accent',
@@ -29,7 +30,7 @@ function spill(fx: Fx<Controls>, calm: boolean): void {
         const r = radius * (0.8 + 0.25 * (1 - s));
         return [r * Math.sin(a), r * 0.33 * Math.cos(a) - 0.086 * radius];
       },
-      width: u => radius * (calm ? 0.032 : 0.055) * Math.min(1, u * 8, (1 - u) * 5),
+      width: u => radius * (calm ? 0.046 : 0.082) * Math.min(1, u * 8, (1 - u) * 5),
       taper: s => Math.sin(s * Math.PI) ** 0.68, color: ['secondary', 'accent', 'core'], glow: 0.22,
     });
   }
@@ -41,17 +42,23 @@ function spill(fx: Fx<Controls>, calm: boolean): void {
     const at = 0.12 + i * 0.044;
     // Opposite lips of the rotating cushion shed paper. Its horizontal velocity combines
     // the outward slide with the sideways kick of the moving rim at the instant of release.
-    const a = angle((at + 0.04) / seatTime) + Math.PI * (i % 2) + 1.22;
+    const a = angle((at + 0.04) / seatTime) + Math.PI * (i % 2) + 1.22 + fx.rand.range(-0.16, 0.16);
     const x = Math.sin(a);
     const z = Math.cos(a);
-    const vx = (0.83 * x + 0.55 * z) * throwSpeed * (calm ? 0.46 : 1);
+    const kick = throwSpeed * (calm ? 0.46 : 1);
+    const vx = (0.83 * x + 0.55 * z) * kick;
+    const vz = (0.83 * z - 0.55 * x) * kick;
     const foil = i % 5 === 2;
     const w = width * (foil ? 0.74 : 1);
     fx.sprites({
       name: foil ? 'foil' : 'paper', sprite: 'square', at, emit: 0.085,
       count: count * fx.intensity / packets, life: [0.63, 0.91],
       from: { shape: 'box', at: [0.625 * radius * x, radius * (0.174 * z - 0.064)], w: radius * 0.29, h: 0.14 * radius },
-      dir: vx < 0 ? Math.PI : 0, spread: 0.78, speed: [0.35 * Math.abs(vx), Math.abs(vx)],
+      flight: {
+        from3d: { shape: 'sphere', at: [0.625 * radius * x, -0.064 * radius, -0.625 * radius * z], r: 0.115 * radius },
+        tilt: Math.atan2(-vz, Math.abs(vx)), dragZ: 0.48,
+      },
+      dir: vx < 0 ? Math.PI : 0, spread: 0.78, speed: [0.35 * kick, kick],
       gravity: fall * (calm ? 0.66 : 1), size: [0.71 * w, 1.16 * w],
       sizeOver: keys([0, 0.25], [0.09, 1], [0.66, 1], [0.86, 0.72], [1, 0]),
       aspect: foil ? [2.3, 3.25] : [1.12, 1.95], rot: [0, TAU], spin: [-6 * tumble, 6 * tumble],

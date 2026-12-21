@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:teleprinter-paper-tape-stream/tape-machine-hum-heat-shimmer","e":"debuff.fever-heat-shimmer-hex","o":{"variant":"lowSimmer","params":{"warpAmp":0.1,"shimmerHeight":1.2,"rippleRate":1.5}},"g":"c","j":"audit:strong","h":"c3729d3f95da","r":"Heat shimmer fits, but a hex sigil and fever crown are drawn; embers and ash stay"},
-{"k":"idea:teleprinter-paper-tape-stream/tape-machine-hum-heat-shimmer","e":"debuff.fever-heat-shimmer-hex","o":{"variant":"lowSimmer","params":{"warpAmp":0.1,"shimmerHeight":1.2,"rippleRate":1.5}},"g":"y","j":"text:haiku","h":"c3729d3f95da","r":"Slight steady heat shimmer that wavers the view above the source"}
-]}

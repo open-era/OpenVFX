@@ -29,6 +29,7 @@ export default defineEffect({
     dusting: { about: 'Fine grains on a narrow strip of floor melt almost immediately.', params: { depth: 0.46, count: 23, grain: 0.19, meltTime: 0.66, spread: 0.54 }, speed: 1.24 },
     slush: { about: 'A thick blue-white drift breaks into coarse slush and leaves a broad pool.', params: { depth: 0.85, roughness: 1.28, grain: 0.39, count: 10, meltTime: 1.3 }, colors: ['#79cbed', '#325977', '#d4f2fa', '#ffffff'] },
     salt: { about: 'A small scattering of warm salt crystals dissolves directly on the game floor.', parts: { floor: { off: true } }, params: { radius: 1.24, count: 12, grain: 0.36, spread: 0.52 }, colors: ['#e6bb86', '#7e635b', '#f8ead3', '#fffaf0'] },
+    echoPool: { about: 'A ringing chime sends a smooth, mirror-bright snowmelt pool spreading wide across the floor.', params: { radius: 1.9, depth: 0.6, count: 14, grain: 0.22, roughness: 0.42, meltTime: 1.24, spread: 0.76 }, colors: ['#3fc6ea', '#06203d', '#ffffff', '#ffffff'], parts: { water: { brightness: 1.22, saturation: 1.35, size: 1.03 }, powder: { brightness: 1.06 } }, sounds: { hit: 'chime' }, pitch: 1.6, volume: 2.4, speed: 0.86 },
   },
   build(fx) {
     const { radius, depth, count, grain, roughness, meltTime, spread } = fx.p as Record<'radius' | 'depth' | 'count' | 'grain' | 'roughness' | 'meltTime' | 'spread', number>;

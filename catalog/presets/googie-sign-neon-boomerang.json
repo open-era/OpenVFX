@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:googie-sign-neon-boomerang/marquee-chase-letter-run","e":"light.led-chase-pattern-strip","o":{"variant":"marquee","params":{"lampCount":12,"hopSpeed":1.5,"tailLength":0.3,"stripLength":3}},"g":"y","j":"text:haiku","h":"3c473e75a68d","r":"bulbs chase in a steady loop with afterglow, marquee style"}
-]}

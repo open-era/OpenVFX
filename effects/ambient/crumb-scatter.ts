@@ -19,18 +19,22 @@ function build(fx: Fx<Param>) {
     const r = size * width * (1 + 0.93 * fx.look.edge);
     const spin = tumble * (calm ? 0.15 : 1) / width;
     const velocity = reach * speed / width;
+    const pull = (u: number) => {
+      const t = u * life;
+      const gather = clamp01((t - 0.17 - lag) / 0.45);
+      const scatter = clamp01((t - release - lag) / (calm ? 0.47 : 0.36));
+      return packing * gather * gather * (3 - 2 * gather) * (1 - ease.outCubic(scatter));
+    };
     fx.sprites({
       name, color, sprite, count: count * amount * fx.intensity, life, emit: 0.055,
       from: { shape: 'disc', r: radius * reach },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: radius * reach } },
       speed: [velocity * 0.24, velocity], spread: 1.65 / width,
       drag: 0.38, gravity: 0.18 * width * reach,
       orbit: [turn * 0.24, turn], wobble: { amp: 0.075 * reach, freq: 1.35 },
-      pull: { to: [0, 0], over: u => {
-        const t = u * life;
-        const gather = clamp01((t - 0.17 - lag) / 0.45);
-        const scatter = clamp01((t - release - lag) / (calm ? 0.47 : 0.36));
-        return packing * gather * gather * (3 - 2 * gather) * (1 - ease.outCubic(scatter));
-      } },
+      pull: { to: [0, 0], over: pull },
+      // The planar pull leaves depth untouched; close the bunch on all three axes.
+      each(p) { p.z *= 1 - pull(p.u); },
       rot: [0, Math.PI * 2], spin: [-spin, spin],
       aspect: name === 'crust' ? [0.48, 1.36] : [0.68, 1.24],
       size: [r * 0.58, r], glow: 0.1,

@@ -165,6 +165,13 @@ export default defineEffect({
     greenGoldRed: { about: 'Roots colours: green cone, gold rings and red dust on a warm glow.', colors: ['#2eb85c', '#ffd23f', '#e63946', '#fff4c2'] },
     wall: { about: 'A stack of bass: huge cone, thick rings and heavy dust all over the place.', params: { coneRadius: 1.3, ringWidth: 0.24, dustCount: 20, airRings: 4, bassDepth: 1.4 } },
     haloRing: { about: 'A bright thick ring of glowing air pulsing out around the speaker, with no dust.', params: { airRings: 1, ringWidth: 0.26, airReach: 1.4, airLife: 1.2, bassDepth: 0.6, coneRadius: 0.8 }, colors: ['#4a3b2a', '#fff2a8', '#ffd23f', '#ffffff'], parts: { dust: { off: true } } },
+    dustBeat: {
+      about: 'Floating gold dust pulses outward from a tiny halo on each kick and drifts back between beats.',
+      parts: { air: { off: true }, cone: { off: true }, rim: { size: 0.22 } },
+      colors: ['#e59a52', '#ffc974', '#ffe3a2', '#fff6da'],
+      params: { beats: 6, coneRadius: 0.6, bassDepth: 1.6, dustCount: 24, dustPull: 1.22 },
+      density: 1.8, scale: 1.45, glow: 1.1,
+    },
     hush: { about: 'Only the cone and its rim: no rings of air and no dust, for a quiet idle.', parts: { air: { off: true }, dust: { off: true } } },
   },
   source: 'reggae-soundsystem/cone-breath',

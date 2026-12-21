@@ -68,7 +68,7 @@ export default defineEffect({
   events: ['ambient.fireflies'],
   timing: 'loop', duration: 3, release: 0.55,
   extent: 2.22, extentMax: 2.85,
-  kind: 'glints', objects: ['spools'],
+  kind: 'glints', objects: ['spools', 'crystals'],
   params: {
     radius: { default: 0.86, min: 0.61, max: 0.96, about: 'Half the height of each bobbin.' },
     spacing: { default: 0.86, min: 0.8, max: 1.06, about: 'Distance between the centre and each axle.' },
@@ -83,6 +83,7 @@ export default defineEffect({
     silk: { about: 'Fine rose thread winds slowly under a few broad highlights.', colors: ['#ff91bd', '#862450', '#ffd990'], params: { turns: 1, waist: 0.34, count: 8, sparkleSize: 0.31 } },
     sapphire: { about: 'A wide blue halo of small crystals surrounds two tightly wound reels.', colors: ['#56eaff', '#29319b', '#ae82ff'], params: { count: 14, spread: 2.06, sparkleSize: 0.19, waist: 0.58 } },
     quickSpin: { about: 'Compact reels whirl quickly inside a close shower of stars without solid gems.', params: { turns: 4, radius: 0.65, spacing: 0.8, spread: 1.32, count: 14 }, parts: { crystals: { off: true } } },
+    tapeReel: { about: 'Two dark steel reels spin fast with a flash of amber indicator lights and no gemstones.', colors: { primary: '#d5dce3', secondary: '#171b20', accent: '#7d8996', core: '#ffb02e' }, glow: 1.9, params: { turns: 4, radius: 0.92, spacing: 0.8, waist: 0.34, wraps: 3, count: 6, sparkleSize: 0.3, spread: 1.5 }, parts: { crystals: { off: true } } },
   },
   build: winding(false),
   reduced: winding(true),

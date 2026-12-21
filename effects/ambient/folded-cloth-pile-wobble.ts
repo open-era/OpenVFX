@@ -78,7 +78,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration: 1.65, extent: 1.72, extentMax: 2.35,
-  kind: 'jolt', objects: ['cloth', 'contact'],
+  kind: 'jolt', objects: ['cloth'],
   params: {
     count: { default: 4, min: 3, max: 6, about: 'Number of folded cloths in the pile.' },
     width: { default: 1.12, min: 0.86, max: 1.42, about: 'Half the span of the bottom cloth in units.' },
@@ -93,6 +93,7 @@ export default defineEffect({
     bathTowels: { about: 'Three thick sea-green towels rock slowly on a spa shelf.', colors: ['#42caba', '#236082', '#f6cb78'], params: { count: 3, loft: 0.43, width: 1.37, speed: 2.65 } },
     teaCloths: { about: 'A narrow stack of thin red and cream kitchen linens wobbles briskly.', colors: ['#f4dfb5', '#af353a', '#eb894f'], params: { count: 6, width: 0.91, loft: 0.245, speed: 4.9, hem: 0.15 } },
     precarious: { about: 'An overfilled pile leans far sideways and springs back after a hard knock.', params: { count: 5, loft: 0.4, sway: 0.62, compression: 0.28, sweep: 0.48, speed: 3 } },
+    mulePack: { about: 'A heavy leather-and-canvas pack swings far against a mule and settles slowly in place.', colors: ['#8d4a2b', '#3b2518', '#c9974a'], params: { count: 3, width: 1.2, loft: 0.43, sway: 0.62, speed: 2.4, compression: 0.29, hem: 0.17, sweep: 0.51 }, parts: { contact: { off: true }, swayLines: { colors: '#c9974a', size: 1.65 } } },
   },
   build: stack(false), reduced: stack(true),
 });

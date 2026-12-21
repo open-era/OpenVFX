@@ -13,7 +13,7 @@ export default defineEffect({
   events: ['weather.rain'],
   timing: 'loop', duration: 2, release: 0.48,
   extent: 2.2,
-  kind: 'glow', objects: ['lantern'],
+  kind: 'drops', objects: ['lantern'],
   params: {
     breadth: { default: 0.45, min: 0.32, max: 0.59, about: 'Width of the paper shade relative to its height.' },
     ribs: { default: 9, min: 5, max: 14, about: 'Number of curved bamboo ribs under the paper.' },
@@ -40,6 +40,13 @@ export default defineEffect({
       about: 'A crimson festival lantern shows a few large beads after the rain stops.',
       colors: ['#ff473c', '#941b54', '#ffba42', '#fff2ae'],
       params: { ribs: 6, grid: 3, bead: 0.24, spread: 0.69 }, parts: { rain: { off: true } },
+    },
+    lightningFlash: {
+      about: 'A cold electric-white lightning flash blooms behind heavy rain streaks and glinting wet beads.',
+      colors: ['#ebf5ff', '#2f63c9', '#a8dcff', '#ffffff'],
+      params: { breadth: 0.59, blur: 0.15, grid: 5.2, bead: 0.16, spread: 0.95, flare: 1.75, rate: 64, ripple: 0.23 },
+      speed: 1.25, glow: 1.35, intensity: 1.1,
+      parts: { droplets: { size: 1.2 }, rain: { size: 1.15 } },
     },
   },
   build(fx) {

@@ -146,6 +146,16 @@ export default defineEffect({
         },
       },
     },
+    boostRipple: {
+      about: 'A boost heat ripple: fast bright ripples race along the road behind the van while the van holds steady.',
+      colors: { primary: '#ff7a00', secondary: '#b8400f', accent: '#ffe066', core: '#ffffff' },
+      speed: 1.6, glow: 1.4,
+      params: { shimmer: 0.025, hazeDepth: 0.9, sheen: 2, motes: 3, cloud: 0.75, breakup: 0.2, stretch: 1.15 },
+      parts: {
+        van: { offset: [0.8, 0.08], size: 0.9 },
+        sheen: { offset: [-1.15, 0.04], stretch: [1.3, 1.15], size: 0.9, speed: 5, glow: 1.5 },
+      },
+    },
   },
   build(fx) {
     mirage(fx, false);

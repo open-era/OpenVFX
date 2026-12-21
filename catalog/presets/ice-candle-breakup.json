@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ice-candle-breakup/ice-candle-chime-strike","e":"energy.resonance-shard-cascade","o":{"variant":"bellGlade","params":{"strikeForce":0.7,"resonanceRings":1.6,"emberCount":24,"anvilGlow":0.4,"shardCount":0,"fanSpread":2.8},"colors":["#e6f6ff","#a9d8ff"],"objects":false},"g":"c","j":"audit:claude-opus-5-5","h":"c4368609b146","r":"sparks fan upward in an arc, not a spreading ring"},
-{"k":"idea:ice-candle-breakup/ice-candle-chime-strike","e":"energy.resonance-shard-cascade","o":{"variant":"bellGlade","params":{"strikeForce":1,"resonanceRings":1.2,"emberCount":12,"anvilGlow":1}},"g":"c","j":"audit:claude-opus-5-5","h":"c891dbdf5a69"},
-{"k":"idea:ice-candle-breakup/ice-candle-chime-strike","e":"energy.resonance-shard-cascade","o":{"variant":"bellGlade","params":{"strikeForce":1,"resonanceRings":1.2,"emberCount":12,"anvilGlow":1}},"g":"c","j":"text:haiku","h":"c891dbdf5a69","r":"Chime rings and sparks spread from the strike, but embers fan upward and hang"}
-]}

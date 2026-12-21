@@ -61,6 +61,27 @@ export default defineEffect({
       params: { cooling: 1, radius: 1.65, linger: 0.28, motes: 8 },
       speed: 0.9,
     },
+    pressedGrass: {
+      about: 'A warm golden light fades slowly over a dense mat of grass pressed flat to the ground.',
+      colors: { gold: '#ffb648', primary: '#ffd67d', secondary: '#3f8a2e', good: '#1d4a1b', accent: '#9fe060', core: '#fff6cf' },
+      parts: { grass: { stretch: [1.35, 0.24], offset: [0, -0.05] }, glow: { offset: [0, -0.05] } },
+      params: { blades: 34, height: 1.2, spread: 1.32, radius: 1.65, focus: 0.16, linger: 0.34, motes: 10 },
+      speed: 0.88,
+    },
+    deepBlueReeds: {
+      about: 'Tall blue reeds sway and dim to dark navy around a fading pale-blue glow.',
+      colors: { gold: '#5d8ade', primary: '#3660b8', secondary: '#123788', good: '#061a47', accent: '#7ba7ee', core: '#cfe2ff' },
+      params: { cooling: 1, height: 1.46, blades: 32, spread: 1.3, radius: 1.55, focus: 0.11, linger: 0.34, motes: 8 },
+      glow: 0.85,
+      speed: 0.78,
+    },
+    windowLight: {
+      about: 'A slanted patch of warm window light spills across a patch of grass and slowly fades.',
+      colors: { gold: '#ffbe52', primary: '#ffd98a', secondary: '#2f6b2a', good: '#23501d', accent: '#b9e07a', core: '#fff6dc' },
+      parts: { glow: { stretch: [1.8, 0.55], rotation: -0.35, offset: [0.05, 0.02] } },
+      params: { radius: 1.55, focus: 0.16, linger: 0.38, blades: 32, height: 0.92, spread: 1.48, motes: 8 },
+      speed: 0.85,
+    },
   },
   build(fx) {
     const p = fx.p;

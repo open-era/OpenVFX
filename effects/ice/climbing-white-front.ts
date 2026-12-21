@@ -26,6 +26,7 @@ export default defineEffect({
     window: { about: 'A wide pane of delicate branching frost for a window freezing over.', params: { span: 0.98, teeth: 14, rim: 0.1, climb: 1.44 }, parts: { flecks: { off: true } } },
     snap: { about: 'A small fast freeze with a thick snowy crest for a sudden chill.', params: { radius: 1.35, climb: 0.78, teeth: 6, rim: 0.31 }, speed: 1.3 },
     midnight: { about: 'A narrow ridge of violet glacier ice climbs in deep jagged points.', colors: ['#8b97ff', '#31276f', '#69d9ff', '#f8faff'], params: { span: 0.51, relief: 0.22, teeth: 7, flakes: 9 } },
+    honeyFrost: { about: 'An amber honey glaze creeps slowly upward as a cold white frost rime forms along its edge.', colors: ['#cf7a12', '#ffc24a', '#d6efff', '#ffffff'], speed: 0.5, params: { radius: 2.45, span: 0.96, teeth: 6, relief: 0.13, rim: 0.32, climb: 1.45, flakes: 9 } },
   },
   build(fx) {
     const { radius, span, teeth, relief, rim, climb, flakes } = fx.p;

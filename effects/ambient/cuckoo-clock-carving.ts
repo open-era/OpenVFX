@@ -296,6 +296,32 @@ export default defineEffect({
         carvingKnife: { off: true },
       },
     },
+    parchmentPeel: {
+      about: 'A slim knife scrapes across a wide thin cream vellum sheet on a dark desk, peeling a slender pale parchment shaving with fine scraps drifting off.',
+      colors: ['#f1e0b8', '#3d2c1e', '#b98a54', '#fff7e0'],
+      stretch: [1.15, 0.55],
+      glow: 0.72,
+      params: { blockWidth: 1.9, cutDepth: 0.56, woodGlow: 0.75, cutSpeed: 1.15, curlSize: 1.05, knifeSize: 1.0, grainDensity: 4, chipCount: 14 },
+      parts: {
+        workBench: { colors: { secondary: '#3d2c1e', accent: '#5c3f28', core: '#7a5738' } },
+        carvingKnife: { size: 1.12, colors: { secondary: '#8a5a32', accent: '#e0b45a', core: '#9fb2be' } },
+        woodCurl: { size: 0.75, glow: 1.5, colors: { accent: '#e3c084', core: '#fffdf0' } },
+        woodChips: { size: 0.85 },
+      },
+    },
+    darkGrainReveal: {
+      about: 'A pale linden blank carved open to expose dark walnut-toned grain in a shadowed groove with dark shavings curling off.',
+      colors: ['#e9d3a8', '#3a2416', '#2b170c', '#24130a'],
+      glow: 0,
+      shake: 0,
+      params: { woodGlow: 0.35, grainDensity: 14, cutDepth: 1.5, blockWidth: 1.8, cutSpeed: 0.9, chipCount: 14 },
+      parts: {
+        workBench: { colors: { secondary: '#3a2416', accent: '#2b170c', core: '#24130a' } },
+        carvingKnife: { colors: { secondary: '#8a5a32', accent: '#d9a94e', core: '#dfe6ea' } },
+        woodCurl: { colors: { accent: '#6b4526', core: '#9a6a3a' }, glow: 1.1 },
+        woodChips: { colors: { primary: '#a06a38', accent: '#7a4e26', core: '#c08a50' } },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

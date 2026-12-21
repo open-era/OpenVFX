@@ -431,6 +431,19 @@ export default defineEffect({
       about: 'A broad volcanic basking nest with wide coals, tall billowing shimmer waves and heavy ash and ember lift.',
       params: { bedRadius: 1.75, coalGlow: 1.65, heatShimmer: 1.8, flameHeight: 1.5, ashFlakes: 34, emberCount: 40 },
     },
+    moonlitSpines: {
+      about: 'A midnight-blue lizard edged by low pale silver-white spine flames and a cool moonlit halo, with no coal fire, mist or embers.',
+      colors: ['#d6e6ff', '#081120', '#13233c', '#ffffff'],
+      glow: 1.8,
+      speed: 0.8,
+      scale: 1.3,
+      params: { flameHeight: 0.45, spineFlames: 7, coalGlow: 0.3, emberCount: 0, ashFlakes: 0, heatShimmer: 0.25, breathRate: 1 },
+      parts: {
+        coalBed: { off: true },
+        hearthRing: { off: true },
+        heatShimmer: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

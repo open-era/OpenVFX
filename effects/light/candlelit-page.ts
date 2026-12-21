@@ -16,7 +16,7 @@ export default defineEffect({
   events: ['fire.burn'],
   timing: 'loop', duration: period, release: 0.52,
   extent: 2.15, extentMax: 2.65,
-  kind: 'glow', objects: ['page', 'writing', 'candle'],
+  kind: 'lightcast', objects: ['page', 'writing', 'candle'],
   params: {
     size: { default: 2.1, min: 1.45, max: 2.65, about: 'Half-size of the letter and candle composition.' },
     tilt: { default: 0.13, min: -0.19, max: 0.24, about: 'Angle of the letter under the candle in radians.' },
@@ -32,6 +32,8 @@ export default defineEffect({
     lastStub: { about: 'A broad stub with a low flame barely lights the margin of a long letter.', params: { height: 0.25, girth: 0.17, reach: 0.71, rows: 11, tilt: -0.14 } },
     drafty: { about: 'A thin taper bends in a draught and throws a long pool of unsteady light.', params: { girth: 0.09, height: 0.53, beats: 8, flicker: 1, reach: 1.35 } },
     invitation: { about: 'A pale rose invitation with a few lines of script glows in steady light.', colors: ['#e08d71', '#763857', '#ffc3aa', '#fff1d8'], params: { rows: 4, reach: 1.4, beats: 2, flicker: 0.25, fold: 0.27 } },
+    hearthScroll: { about: 'Strong orange firelight pulses fast and wide over a deeply curled parchment page.', colors: { primary: '#d4763b', secondary: '#6b2d1b', accent: '#ffb347', core: '#fff2c8', gold: '#ff4d1f' }, params: { size: 2.5, tilt: 0.05, fold: 0.29, rows: 11, girth: 0.12, height: 0.48, reach: 1.48, flicker: 1, beats: 6 } },
+    turningPage: { about: 'A slow golden pool of candlelight swells and widens across a deeply folded page as it is turned.', colors: { primary: '#bd8448', secondary: '#4a3018', accent: '#ffe0a0', core: '#fff8e8', gold: '#ffc65e' }, params: { size: 2.45, tilt: -0.05, fold: 0.29, rows: 6, girth: 0.145, height: 0.46, reach: 1.48, flicker: 1, beats: 2 } },
   },
   build(fx) {
     const { size, tilt, fold, rows, girth, height, reach, flicker, beats } = fx.p as Record<

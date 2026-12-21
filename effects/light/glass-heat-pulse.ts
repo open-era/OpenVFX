@@ -48,7 +48,7 @@ export default defineEffect({
   id: 'light.glass-heat-pulse',
   title: 'Pulsing heat glare on glass',
   category: 'light',
-  kind: 'glow',
+  kind: 'shimmer',
   objects: ['pane'],
   use: 'Centre on a hot window or visor for a pulsing spot of glare that buckles the reflected light in place.',
   find: {
@@ -73,6 +73,7 @@ export default defineEffect({
     furnace: { about: 'Broad amber glare swells slowly across a furnace window.', colors: ['#ff9427', '#bf3618', '#ffce53', '#fff9cd'], speed: 0.74, params: { depth: 0.31, bend: 0.082, reach: 0.87, crest: 0.8 } },
     visor: { about: 'A short, sharp copper reflection pulses on a narrow visor.', colors: ['#ff6e38', '#943655', '#ffd59a'], params: { height: 0.4, angle: 0.72, beam: 0.08, crest: 3.1 }, speed: 1.35 },
     sunspot: { about: 'A small golden hot spot sits directly on existing glass without a pane outline.', parts: { pane: { off: true } }, colors: ['#ffca46', '#e27421', '#ffedaa'], params: { reach: 0.54, bend: 0.019, radius: 1.5 } },
+    greyVisor: { about: 'A cool grey reflection ripples steadily across a narrow helmet visor with no glare spot.', parts: { glare: { off: true } }, colors: ['#d2d6db', '#7a818a', '#eef0f2', '#ffffff'], speed: 0.72, params: { height: 0.4, angle: 0.52, beam: 0.165, bend: 0.062, depth: 0.22, reach: 0.58, crest: 0.66 } },
   },
   build: makeBuilder(false),
   reduced: makeBuilder(true),

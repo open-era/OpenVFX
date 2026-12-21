@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:embroidered-sampler-stitch/needle-thread-pull-through","e":"ambient.yarn","o":{"params":{"needleSpeed":1.5,"loopSize":1,"tension":1},"colors":["#f7f2e6","#e6d3a8"]},"g":"c","j":"audit:strong","h":"baa68708d74e","r":"Needle drawing thread through loops, but knitting with yarn ball and stitch chain."},
-{"k":"idea:embroidered-sampler-stitch/needle-thread-pull-through","e":"ambient.yarn","o":{"params":{"needleSpeed":1.5,"loopSize":1,"tension":1},"colors":["#f7f2e6","#e6d3a8"]},"g":"y","j":"text:haiku","h":"baa68708d74e","r":"Needle draws thread through a loop; stitches slide, thread gleams and slackens."},
-{"k":"idea:embroidered-sampler-stitch/needle-thread-pull-through","e":"trail.weapon","o":{"params":{"length":0.12,"width":0.3,"minSpeed":2,"wake":0.5}},"g":"c","j":"text:haiku","h":"2f3a15b60b3f","r":"sharp swoosh trails a moving tip, but it is an arc, not a gleaming thread"}
-]}

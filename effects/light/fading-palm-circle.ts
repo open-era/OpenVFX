@@ -4,7 +4,7 @@ import { radialPalm } from '../../shapes/fading-palm-circle.ts';
 export default defineEffect({
   id: 'light.fading-palm-circle',
   title: 'Circle of fading palm prints',
-  category: 'light', kind: 'glow', objects: [], elemental: true,
+  category: 'light', kind: 'lamprow', objects: [], elemental: true,
   use: 'Play at the centre of a seal to reveal a circle of luminous handprints that fade away in turn.',
   find: {
     en: ['circle of fading palm prints', 'ring of vanishing handprints', 'ghost hands around a seal', 'circular hand print marks', 'fading palmprint wreath'],
@@ -26,6 +26,7 @@ export default defineEffect({
     pact: { about: 'Five broad golden prints mark a compact seal almost at once.', colors: ['#ffac44', '#b4422c', '#fff0a1'], params: { count: 5, size: 0.62, spread: 1.18, radius: 1.19, sweep: 0.12 } },
     haunting: { about: 'A wide circle of small, cold handprints lingers at a haunted spot.', colors: ['#7af3dc', '#357dbc', '#cefaff'], speed: 0.76, params: { radius: 1.94, count: 11, size: 0.38, hold: 1.2, grain: 1.68 } },
     spiral: { about: 'Slanted hands stamp in quick succession and scatter violet sparks.', colors: ['#d097ff', '#7942ce', '#ff92bd'], speed: 1.33, params: { tilt: -0.46, count: 7, sweep: 0.77, hold: 0.72, flecks: 9 } },
+    sunkenClock: { about: 'Glowing aqua marks ring a drowned clock face and dissolve into drifting bubbles.', colors: ['#39e8ff', '#1747bd', '#c6fff2'], speed: 0.68, glow: 1.8, wind: 1.2, params: { count: 11, size: 0.36, spread: 0.82, tilt: 0, radius: 1.62, sweep: 0.52, hold: 0.76, grain: 1.8, flecks: 9 }, parts: { flecks: { colors: ['#aefcff', '#3fe8ff', '#2683ff'], size: 3.2, glow: 2.4, density: 1.8 } } },
   },
   build(fx) {
     const { radius, count, size, spread, tilt, sweep, hold, grain, flecks } = fx.p as Record<

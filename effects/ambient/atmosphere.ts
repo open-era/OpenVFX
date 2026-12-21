@@ -170,6 +170,19 @@ export default defineEffect({
         stars: { colors: ['#ffffff', '#cce4ff'], size: 1.55, offset: [0, -0.3] },
       },
     },
+    duneDusk: {
+      about: 'A warm desert sunset: a tall violet dusk shade climbs over a sandy terracotta horizon rimmed in coral, with no stars.',
+      colors: ['#7a5c9e', '#241a3d', '#ff6f3a', '#ffe2b0'],
+      intensity: 1.1,
+      glow: 1.1,
+      params: { horizon: -0.55, rise: 0.78, arch: 0.15, rim: 0.2, blush: 0.9, haze: 0.35, dusk: 0.8, stars: 0, soft: 1.2 },
+      parts: {
+        haze: { colors: ['#ffd28a', '#c96a3c'] },
+        shadow: { colors: ['#7a5c9e', '#241a3d'] },
+        dusk: { colors: ['#241a3d', '#ff7a3c'] },
+        rim: { colors: ['#ff6f3a', '#ffe2b0'] },
+      },
+    },
   },
   source: 'atmosphere/shadow-of-the-earth',
   build(fx) {

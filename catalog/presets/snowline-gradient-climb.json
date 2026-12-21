@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:snowline-gradient-climb/thaw-reversal-green-return","e":"ambient.city-builders","o":{"variant":"diffuse","params":{"flood":0.6,"bleed":0.6,"tint":0.6,"lotSize":3,"breath":0.3},"colors":["#8fbf6a","#c9d3d9"]},"g":"c","j":"audit:strong","h":"e48e54436bdd","r":"Frayed tint wash spreads, but over a drawn lot grid and road edges."},
-{"k":"idea:snowline-gradient-climb/thaw-reversal-green-return","e":"ambient.city-builders","o":{"variant":"diffuse","params":{"flood":0.6,"bleed":0.6,"tint":0.6,"lotSize":3,"breath":0.3},"colors":["#8fbf6a","#c9d3d9"]},"g":"c","j":"text:haiku","h":"e48e54436bdd","r":"colour wash spreads over a lot, but as paint, not snow turning green up slopes"}
-]}

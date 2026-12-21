@@ -1,6 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:solar-carnival-plaza/awning-gap-mote-glint-shafts","e":"ambient.portals","o":{"params":{"sliver":0.3,"dust":20,"dustGlow":1.2},"colors":["#f4c95d","#fff1c1"]},"g":"y","j":"text:haiku","h":"fb35186982a5","r":"Light wedge through a gap with gold dust turning in it; no per-mote glint."},
-{"k":"idea:solar-carnival-plaza/basin-steam-column-noon","e":"ambient.alpine-traditions","o":{"variant":"cocoa","params":{"riseSpeed":2,"ribbons":3,"curl":0.5,"haze":1,"height":2.5},"colors":["#f5efe6","#e8dccb"]},"g":"y","j":"text:haiku","h":"6b92f0b92741","r":"warm steam climbs in slow ribbons and thins into a haze"},
-{"k":"idea:solar-carnival-plaza/lantern-haze-bloom-evening-mist","e":"light.soft-focus-diffusion-glow","o":{"params":{"bleedRadius":1.6,"bloomWarmth":1,"breathDepth":1,"motes":14},"colors":["#ffc46b","#fff0c8"]},"g":"c","j":"audit:strong","h":"4b017a57a693","r":"One candle halo on a linen weave; no several halos drifting in mist."},
-{"k":"idea:solar-carnival-plaza/lantern-haze-bloom-evening-mist","e":"light.soft-focus-diffusion-glow","o":{"params":{"bleedRadius":1.6,"bloomWarmth":1,"breathDepth":1,"motes":14},"colors":["#ffc46b","#fff0c8"]},"g":"y","j":"text:haiku","h":"4b017a57a693","r":"Warm bloom halos around each light, with haze that breathes and drifts."}
-]}

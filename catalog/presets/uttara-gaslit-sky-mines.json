@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:uttara-gaslit-sky-mines/gaslit-dust-glitter-sheet","e":"ambient.dust-motes","o":{"variant":"sunbeam","params":{"density":1.6,"area":6,"drift":0.8,"bandWidth":0.5,"contrast":0.7}},"g":"c","j":"text:haiku","h":"6061c5974b61","r":"dust drifts in a band like the sheet, but no glittering mirror flashes"},
-{"k":"idea:uttara-gaslit-sky-mines/uttara-bucket-load-slosh","e":"pickup.token-bucket-refill","o":{"params":{"rippleSpread":1.6,"splashCount":6,"crownHeight":1.2},"colors":["#3a3430"]},"g":"c","j":"text:haiku","h":"0dfa443a581f","r":"Splash and ripple in a tin bucket, but liquid drops, not heavy ore slosh"}
-]}

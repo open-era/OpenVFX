@@ -44,6 +44,11 @@ export default defineEffect({
       parts: { clay: { off: true } },
       params: { forks: 4, width: 0.125, travel: 0.46 },
     },
+    pearlFracture: {
+      about: 'Magnified cracks open wide across a smooth iridescent pearl surface, with bright lips and soft violet seams.',
+      colors: { primary: '#f3ebe2', secondary: '#9e8fb5', accent: '#6ad9cd', core: '#eafff9' },
+      params: { radius: 2.85, width: 0.18, bend: 1.2, forks: 4, travel: 0.52, grain: 0.18, crumbs: 5 },
+    },
   },
   build(fx) {
     const k = Math.sqrt(fx.intensity);

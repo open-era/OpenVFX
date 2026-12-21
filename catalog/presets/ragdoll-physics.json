@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ragdoll-physics/fruit-cart-axle-wobble","e":"ambient.peddler-tray-balance-sway","o":{"variant":"marketMorning","params":{"swayAngle":0.12,"bounceDamping":0.5,"stepRate":2,"cupCount":5}},"g":"n","j":"audit:strong","h":"f0de2d1f4622","r":"A peddler's tray of cups on a head; no cart axle wobble."},
-{"k":"idea:ragdoll-physics/fruit-cart-axle-wobble","e":"ambient.peddler-tray-balance-sway","o":{"variant":"marketMorning","params":{"swayAngle":0.12,"bounceDamping":0.5,"stepRate":2,"cupCount":5}},"g":"y","j":"text:haiku","h":"f0de2d1f4622","r":"Load sways side to side with each step and damps back to level"}
-]}

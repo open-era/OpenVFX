@@ -5,7 +5,7 @@ export const companions = new WeakMap<object, string>();
 
 /** Load installed matter sheets once, before play. Pass the result as Styling.shapes.
  * Missing sheets leave the corresponding marks alone. Supply a reporter to diagnose bad assets. */
-export async function loadThemeSheets(theme: Theme, directory = './vfx/sheets', onError?: (name: string, error: unknown) => void, options: { sixWay?: boolean } = {}): Promise<Partial<Record<SheetSlot, Picture>>> {
+export async function loadThemeSheets<T extends Pick<Theme, 'sheets'>>(theme: T, directory = './vfx/sheets', onError?: (name: string, error: unknown) => void, options: { sixWay?: boolean } = {}): Promise<Partial<Record<SheetSlot, Picture>>> {
   const pictures: Partial<Record<SheetSlot, Picture>> = {};
   const sheets = theme.sheets;
   if (!sheets) return pictures;

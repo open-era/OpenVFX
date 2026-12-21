@@ -374,6 +374,37 @@ export default defineEffect({
         mistMotes: { offset: [0, -0.4], opacity: 0.8 },
       },
     },
+    seaSprayBeacon: {
+      about: 'A sweeping coastal lighthouse beacon whose pale seafoam beam catches dense sparkling sea-spray droplets fizzing through the night air.',
+      colors: ['#dffff4', '#2f4a52', '#7fffe0', '#ffffff'],
+      spin: 2.6,
+      gravity: 0,
+      wind: 0.8,
+      speed: 0.85,
+      params: { lampGap: 0.24, beamSpread: 1.1, hazeDensity: 1.95, beamLength: 1.7, glidePitch: 0, flareSize: 1.8, mistCount: 32 },
+      parts: {
+        nosePod: { off: true },
+        runwayWash: { off: true },
+        fogBeams: { offset: [0, -0.78], stretch: [0.58, 1.1], opacity: 0.9 },
+        lampFlares: { offset: [0, -0.78], stretch: [0.3, 1], size: 3.2, sprite: 'glow' },
+        mistMotes: { offset: [0, -0.55], colors: ['#ffffff', '#d8fff7', '#8ff5e0'], sprite: 'disc', size: 1.4, opacity: 1, glow: 1.3, density: 2 },
+      },
+    },
+    redSnowSearchlight: {
+      about: 'A crimson searchlight sweeps through falling snow, lighting windblown flakes pink across its hazy cone.',
+      colors: ['#ff182e', '#94051c', '#ff443f', '#ffb7a8'],
+      spin: 1.35,
+      gravity: 0.72,
+      wind: 0.32,
+      params: { lampGap: 0.24, beamSpread: 1.05, hazeDensity: 1.9, beamLength: 1.8, glidePitch: 0, flareSize: 1.75, mistCount: 32 },
+      parts: {
+        nosePod: { off: true },
+        runwayWash: { off: true },
+        fogBeams: { offset: [0, -0.7], stretch: [1.28, 1.28], colors: ['#ff1325', '#ff2336'], opacity: 0.75 },
+        lampFlares: { offset: [0, -0.78], sprite: 'glow', size: 2.35, density: 1.6, colors: ['#ff2437', '#ff7169'] },
+        mistMotes: { offset: [0, -0.68], colors: ['#fffaff', '#ff7180', '#ffe1dd'], sprite: 'disc', size: 1.2, density: 3.5, glow: 0.5 },
+      },
+    },
   },
   build(fx) {
     compose(fx, false);

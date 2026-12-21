@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:cloak-ward-ripple/sallowmere-tower-incense","e":"death.soul-rise","o":{"variant":"faint","params":{"rise":1.6,"sway":0.4,"wispSize":1,"tail":1},"colors":["#8f8f8f"]},"g":"c","j":"text:haiku","h":"dc8fc2e726da","r":"rising wisp that sways and fades, but not curling incense smoke"},
-{"k":"idea:cloak-ward-ripple/sallowmere-tower-incense","e":"smoke.herbal-tea-steam-swirl","o":{"variant":"quietStudy","params":{"curlTightness":1,"steamHeight":2.2,"ribbonWidth":0.7,"wispRate":6},"colors":["#8f8f8f","#f2c46d"]},"g":"y","j":"text:haiku","h":"87cdab368cae","r":"thin ribbons rise, curl and thin in warm light, like smoke from a dish"}
-]}

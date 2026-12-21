@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:stepped-gable-reflections/cabin-stove-ember-shimmer","e":"fire.salamander-flame-lizard","o":{"variant":"dyingHearth","params":{"coalGlow":0.8,"heatShimmer":0.9,"emberCount":6},"colors":["#c2410c","#7f1d1d"]},"g":"c","j":"audit:strong","h":"8ecdb1cf92cb","r":"Coal glow and shimmer fit, but it draws a salamander and its embers rise instead of"},
-{"k":"idea:stepped-gable-reflections/cabin-stove-ember-shimmer","e":"fire.salamander-flame-lizard","o":{"variant":"dyingHearth","params":{"coalGlow":0.8,"heatShimmer":0.9,"emberCount":6},"colors":["#c2410c","#7f1d1d"]},"g":"y","j":"text:haiku","h":"8ecdb1cf92cb","r":"banked coal glow, heat shimmer and embers fading to dark red"}
-]}

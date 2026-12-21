@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:gearbox-oil-mist/radio-dial-warm-hush","e":"light.pit-lane-limiter-light","o":{"variant":"pitAmber","params":{"dimLevel":0.7,"breathDepth":0.1,"glowRadius":1.2,"breathRate":1},"colors":["#ff8c1a"]},"g":"y","j":"text:haiku","h":"c5b8c492da7c","r":"warm lamp glow holds steady, dimmed, with only a faint breath."},
-{"k":"idea:gearbox-oil-mist/ring-pinion-oil-sparkle","e":"debuff.jammed-gear-cog-hex","o":{"params":{"sparkRate":14,"dripRate":6,"tremble":0.8,"toothCount":10}},"g":"n","j":"audit:strong","h":"14f64cb6e59b","r":"A jammed cog with a hex seal; no moving sparkles along turning gear teeth."},
-{"k":"idea:gearbox-oil-mist/ring-pinion-oil-sparkle","e":"debuff.jammed-gear-cog-hex","o":{"params":{"sparkRate":14,"dripRate":6,"tremble":0.8,"toothCount":10}},"g":"c","j":"text:haiku","h":"14f64cb6e59b","r":"gear teeth with sparks and oil drips, but the cog is locked, not turning."}
-]}

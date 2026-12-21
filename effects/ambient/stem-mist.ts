@@ -73,6 +73,7 @@ export default defineEffect({
     rushes: { about: 'A dense stand of tall rushes with only a thin breath of fog.', params: { stems: 12, height: 3.5, thickness: 0.62, coverage: 0.66 } },
     peatBog: { about: 'Slow, broad green haze between a few short marsh plants.', colors: ['#b6cfaf', '#415c59', '#779a80'], speed: 0.7, params: { height: 2, stems: 6, coverage: 1.2, curl: 0.48 } },
     crosswind: { about: 'Fast silver streamers skim low across an exposed bank.', params: { drift: 3, curl: 0.3, span: 4, thickness: 0.75 }, parts: { highMist: { off: true } } },
+    seedFluff: { about: 'Pale seed-down tufts curl tightly and fast around a few slender reeds.', colors: ['#fffaf0', '#f5e2b8', '#b88a55'], speed: 0.9, glow: 1.4, params: { span: 2.2, height: 2.2, stems: 5, bladeWidth: 0.72, drift: 3, curl: 1.28, thickness: 0.55, coverage: 0.85 } },
   },
   build: makeBuild(1), reduced: makeBuild(0),
 });

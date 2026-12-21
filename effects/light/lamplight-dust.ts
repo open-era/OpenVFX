@@ -651,6 +651,26 @@ export default defineEffect({
         glints: { off: true },
       },
     },
+    cookieCrumbs: {
+      about: 'Chunky golden biscuit crumbs tumble and drift through a warm cone of lamplight, with the fine dust cleared away.',
+      colors: ['#f0b45e', '#9a5a24', '#fff0cc', '#e8a04a'],
+      params: {
+        cloudDensity: 0.8,
+        moteDensity: 0.55,
+        beamSpread: 1.6,
+        height: 3.4,
+        dustSize: 1.08,
+        fallSpeed: 0.07,
+        drift: 1.5,
+        flicker: 0.15,
+        sway: 0.09,
+      },
+      parts: {
+        cloud: { colors: ['#9a5e2a', '#5a3418', '#d09a55'], size: 0.92, stretch: [0.9, 0.82], glow: 0.12, brightness: 1.1 },
+        motes: { off: true },
+        glints: { colors: ['#ffe2a8', '#f0b45e', '#fff6da'], size: 0.7, glow: 0.5, brightness: 0.95 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

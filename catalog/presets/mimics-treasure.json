@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:mimics-treasure/flint-tripwire-spark-burst","e":"energy.staccato-spark-hail","o":{"variant":"emberForgeTap","params":{"sparksPerTap":12,"fanSpread":1.6,"sparkSpeed":2.5,"tapRate":1.5},"colors":["#ff8a2a"]},"g":"c","j":"audit:strong","h":"9e0c5452f6ac","r":"Spark fan fits, but it draws a bowl and wand and repeats taps; tapRate keeps it"},
-{"k":"idea:mimics-treasure/flint-tripwire-spark-burst","e":"energy.staccato-spark-hail","o":{"variant":"emberForgeTap","params":{"sparksPerTap":12,"fanSpread":1.6,"sparkSpeed":2.5,"tapRate":1.5},"colors":["#ff8a2a"]},"g":"y","j":"text:haiku","h":"9e0c5452f6ac","r":"Sparks fan off a rim in orange bursts, matching the flint spark fan."},
-{"k":"idea:mimics-treasure/sealed-chamber-hoard-hum","e":"ambient.goth","o":{"variant":"mist","params":{"density":1.2,"drift":0.6,"beams":1,"height":0.9},"colors":["#9aa3ad"]},"g":"c","j":"text:haiku","h":"12655f4c2ccf","r":"low fog rolls across the room; beams sweep through it, which the cue lacks"}
-]}

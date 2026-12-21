@@ -261,6 +261,15 @@ export default defineEffect({
       volume: 0.4,
       pitch: 0.75,
     },
+    redBeam: {
+      about: 'A narrow red beam flaring out through a tight furnace peephole: red-hot chamber, no witness cones and a bright shimmering glow.',
+      colors: ['#ff2020', '#6e0808', '#ff5a2a'],
+      params: { apertureSize: 0.85, glowBrightness: 1.6, hazeAmount: 1.4, coneSlump: 0.7, shimmerSpeed: 3, embers: 8 },
+      parts: { cones: { off: true } },
+      stretch: [2.4, 0.42],
+      glow: 1.6,
+      intensity: 1.15,
+    },
   },
   build(fx) {
     make(fx, false);

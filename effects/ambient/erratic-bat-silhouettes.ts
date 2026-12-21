@@ -76,6 +76,11 @@ export default defineEffect({
     scouts: { about: 'A few large scouts glide low with shallow turns.', speed: 0.78, params: { count: 5, span: 0.85, swerve: 0.2, beats: 2.4, bank: 0.23 } },
     startled: { about: 'A dense rush of small bats veers sharply away from a disturbance.', speed: 1.16, params: { count: 15, span: 0.47, swerve: 0.85, bank: 1.04, beats: 5 } },
     moonlit: { about: 'Cool slate silhouettes catch a wide silver rim high over a clearing.', colors: ['#34426e', '#171633', '#93cced'], params: { rim: 0.15, height: 2.35, reach: 3.1, count: 8 } },
+    stillSwarm: {
+      about: 'A scattered swarm hangs nearly still across the frame, its outline rippling as every pair of wings keeps beating.',
+      reduced: true, speed: 1.6,
+      params: { count: 15, span: 0.92, height: 2.2, reach: 2.8, swerve: 0.3, beats: 5.3, bank: 0.55, rim: 0.16 },
+    },
   },
   build: flight(false), reduced: flight(true),
 });

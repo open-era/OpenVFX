@@ -73,6 +73,11 @@ export default defineEffect({
       about: 'A strong draught breaks a wide reflection into many short streaks.',
       params: { breeze: 0.12, waves: 9, shine: 0.72, opening: 0.42, depth: 0.51 }, speed: 1.2,
     },
+    lamplightFlicker: {
+      about: 'Warm lamplight shivers in broken golden streaks across a dark wet floor.',
+      params: { radius: 2.8, depth: 0.78, breeze: 0.122, waves: 9, opening: 0.3, drift: 0.05, shine: 0.82 },
+      colors: ['#4b3322', '#1a100b', '#ffb13b', '#fff3c0'], speed: 1.5,
+    },
   },
   build(fx) { water(fx, false); },
   reduced(fx) { water(fx, true); },

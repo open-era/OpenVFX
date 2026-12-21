@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:storm-glass-flasks/candle-behind-flask-prism","e":"light.camera-lucida-prism","o":{"params":{"wedgeTilt":0.4,"rimWidth":1.2,"beamReach":1,"sweepSpeed":1},"colors":["#f2b04b"]},"g":"y","j":"text:haiku","h":"3383750c8874","r":"Prism splits light into coloured fringe on a wall; matches candle through flask."},
-{"k":"idea:storm-glass-flasks/tiny-flask-lightning-threads","e":"ambient.electricity","o":{"variant":"faint","params":{"gap":1.2,"branches":3,"glow":0.9}},"g":"y","j":"text:haiku","h":"811d14d32cc0","r":"thin thread jumps a gap and branches, leaves afterglow; each strike retriggers it"}
-]}

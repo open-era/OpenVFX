@@ -111,6 +111,13 @@ export default defineEffect({
       colors: ['#ffd24a', '#c96a1e', '#fff6d6'],
       params: { size: 0.7, puffs: 4, grains: 5, puffSize: 1.3, holeSize: 0.8 },
     },
+    clawed: {
+      about: 'Dark soil clawed up around a burrow mouth: heavy clods of dirt flung wide around the rim with only a thin wisp of dust.',
+      colors: ['#9a6a3a', '#5a3a20', '#e8c9a0'],
+      params: { grains: 24, spread: 1.55, rise: 0.9, puffs: 2, puffSize: 0.65, holeSize: 1.25, size: 1 },
+      parts: { grains: { size: 1.4 } },
+      glow: 0.65,
+    },
   },
   build(fx) {
     make(fx, false);

@@ -14,7 +14,7 @@ export default defineEffect({
   },
   events: ['pickup.item'],
   timing: 'once', duration: 2.4, center: [0, 0.7], extent: 1.95, extentMax: 2.45,
-  kind: 'spray', objects: ['frosting'],
+  kind: 'grains', objects: ['frosting'],
   params: {
     count: { default: 240, min: 80, max: 420, about: 'Number of grains released during the pass.' },
     grain: { default: 1, min: 0.65, max: 1.5, about: 'Size of the particles and of the speckles they leave.' },
@@ -57,22 +57,39 @@ export default defineEffect({
       const size = grain * (fine ? 0.046 : 0.073) * (1 + fx.look.edge * 0.42) / Math.sqrt(fx.look.chunk);
       const g = gravity * (fine ? 0.9 : 1.15);
       const life = Math.sqrt(2 * (top + peak * 0.64) / g);
-      fx.sprites({
-        name, at: fine ? 0.04 : 0.13, sprite: fine ? 'disc' : 'mote',
-        from: { shape: 'box', w: 2 * reach, h: 0.18, at: [centre * radius, top] },
-        count: count * fx.intensity * (fine ? 0.74 : 0.26), emit: sift, life, gravity: g,
-        speed: [0.02, 0.18], spread: 6.28, size: [size * 0.53, size * 1.22],
-        sizeOver: u => clamp01(u * 9) * clamp01((1 - u) * 5),
-        color: painted ? (fine ? 'primary' : 'secondary') : 'gold', glow: 0,
-        each(p) {
-          if (!painted) {
-            const value = (fine ? 0.54 : 0.32) + p.r[0] * 0.3;
-            p.rgb[0] *= value;
-            p.rgb[1] *= value * 0.66;
-            p.rgb[2] *= value * 0.58;
-          }
-        },
-      });
+      // Stagger the holes across the circular sieve, keeping depth in the
+      // spatial source and a continuous strip for the planar projection.
+      const outlets = 9;
+      const amount = count * fx.intensity * (fine ? 0.74 : 0.26);
+      for (let i = 0; i < outlets; i++) {
+        const offset = (2 * i + 1) / outlets - 1;
+        const x = centre * radius + offset * reach;
+        const chord = reach * Math.sqrt(1 - offset * offset);
+        const row = (i * 4 + (fine ? 0 : 4)) % outlets;
+        const z = chord * ((2 * row + 1) / outlets - 1);
+        // The leading edge of the shake crosses the sieve before the last
+        // outlets start shedding. Keep the final release inside the sift window.
+        const lag = sift * 0.055 * (1 + offset);
+        const grains = Math.round(amount * (i + 1) / outlets) - Math.round(amount * i / outlets);
+        fx.sprites({
+          name, at: (fine ? 0.04 : 0.13) + lag, sprite: fine ? 'disc' : 'mote',
+          from: { shape: 'box', w: 2 * reach / outlets, h: 0.18, at: [x, top] },
+          flight: { from3d: { shape: 'sphere', r: 1.55 * reach / outlets, at: [x, top, z] },
+            dragZ: fine ? 1.4 : 0.6, flowZ: fine ? 0.16 : 0.06 },
+          count: grains, emit: sift - lag, life, gravity: g,
+          speed: [0.02, 0.18], spread: 6.28, size: [size * 0.53, size * 1.22],
+          sizeOver: u => clamp01(u * 9) * clamp01((1 - u) * 5),
+          color: painted ? (fine ? 'primary' : 'secondary') : 'gold', glow: 0,
+          each(p) {
+            if (!painted) {
+              const value = (fine ? 0.54 : 0.32) + p.r[0] * 0.3;
+              p.rgb[0] *= value;
+              p.rgb[1] *= value * 0.66;
+              p.rgb[2] *= value * 0.58;
+            }
+          },
+        });
+      }
     }
     const width = (u: number) => radius * scale(u);
     const depth = (u: number) => peak * scale(u);

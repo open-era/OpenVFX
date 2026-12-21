@@ -69,7 +69,7 @@ function strings(calm: boolean) {
 export default defineEffect({
   id: 'light.repeating-string-arcs',
   title: 'Repeating glowing string arcs',
-  category: 'light', kind: 'cord', objects: [],
+  category: 'light', kind: 'pathpulse', objects: ['pins'],
   use: 'Center these bowed strings on a sustained musical spell to send a ripple of light across them in turn.',
   find: {
     en: ['repeating bent glowing string arcs', 'plucked light strings', 'nested luminous arches', 'looping harp ripples', 'curved filaments pulsing in sequence'],
@@ -95,6 +95,10 @@ export default defineEffect({
       params: { count: 7, span: 5, spacing: 2.05, gauge: 0.055, sweep: 0.54, pluck: 0.11 } },
     muted: { about: 'A compact bank of taut strings carries long, quiet highlights.', scale: 0.74,
       params: { bend: 0.6, pluck: 0.05, spacing: 1.22, pulseLength: 0.45, sweep: 1 }, parts: { aura: { off: true } } },
+    calmArc: { about: 'Three still arcs fan softly with a centered glow that breathes gently, for a calm stationary arc of light.', speed: 0.45,
+      reduced: true, intensity: 1.2,
+      params: { count: 3, span: 3.2, bend: 1, spacing: 1.14, gauge: 0.105, pluck: 0.04, sweep: 1, pulseLength: 0.46 },
+      parts: { pins: { off: true } } },
   },
   build: strings(false),
   reduced: strings(true),

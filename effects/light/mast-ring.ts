@@ -18,16 +18,17 @@ function build(fx: Fx<Controls>) {
   const shine = keys([0, 0], [0.09, 1], [0.69, 1], [0.81, 0.83], [0.91, 0]);
   const band = (u: number) => width * k * shine(u) * (0.84 + 0.42 * travel(u));
   const retract = (u: number) => calm ? 0 : 0.5 * ease.inOut(Math.max(0, Math.min(1, (u - 0.81) / 0.1)));
-  const ends = { tail: retract, head: (u: number) => 1 - retract(u) };
   const solid = fx.look.solid > 0;
 
-  // Split the ellipse at its tangencies so the mast hides just the far rim.
-  const arc = (side: number) => (s: number, u: number): [number, number] => {
-    const a = Math.PI * s;
-    return [span(u) * Math.cos(a), rise(u) + side * depth * span(u) * Math.sin(a)];
-  };
+  // A launch on either side of the mast gives the hoop its signed depth.
+  // Planar launches have zero depth and retain the original projected ellipse.
+  // The signal is bound to the conductor rather than freely drifting smoke.
+  // Dampen ambient lift while retaining the host's own force integration.
+  const tether = { from: { shape: 'point' as const }, speed: 0, drag: 180,
+    sizeOver: () => 1, alphaOver: () => 1, life: fx.duration };
+  const reach = Math.sqrt(1 - depth * depth);
+  const flight = (side: number) => ({ from3d: { shape: 'sphere' as const, at: [0, 0, -side * reach] as const, r: 0 } });
   for (const side of [1, -1]) {
-    const path = arc(side);
     if (side < 0) {
       const mastLife = fx.duration * 0.94;
       const hold = keys([0, 0.52], [0.085, 1], [0.85, 1], [1, 0]);
@@ -48,22 +49,55 @@ function build(fx: Fx<Controls>) {
         size: [u => k * 0.35 * shine(u), u => k * 0.48 * shine(u)],
         color: 'accent', color2: 'core', glow: 0.58, p: { spikes: 4, sharp: 2.7, jitter: 0, inner: 0.19 } });
     }
-    fx.ribbon({ name: 'ring', path, ...ends, width: u =>band(u) * (side > 0 ? 0.83 : 1.14), segments: 48,
-      taper: s => 0.78 + 0.22 * Math.sin(Math.PI * s),
-      color: side > 0 ? ['primary', 'secondary', 'accent'] : ['primary', 'accent', 'primary'], glow: 0.32 });
-    fx.ribbon({ name: 'filament', path, ...ends, width: u =>0.36 * band(u), segments: 48,
-      taper: () => 1, color: side > 0 ? ['accent', 'primary', 'accent'] : ['core', 'core', 'accent'], glow: 0.74 });
+    // Split each half at its colour stops. Short overlapping strokes keep the
+    // filament unbroken as the tips of the arc retract towards its midpoint.
+    for (const name of ['ring', 'filament'] as const) {
+      const fine = name === 'filament';
+      const palette = fine
+        ? (side > 0 ? ['accent', 'primary', 'accent'] as const : ['core', 'core', 'accent'] as const)
+        : (side > 0 ? ['primary', 'secondary', 'accent'] as const : ['primary', 'accent', 'primary'] as const);
+      for (const [index, start, end] of [[0, 0, 0.25], [1, 0.25, 0.75], [2, 0.75, 1]] as const) {
+        fx.sprites({ ...tether, name, sprite: 'disc', count: Math.ceil((end - start) * 84),
+          flight: flight(side), size: width * k * 0.5 / fx.look.chunk,
+          color: palette[index], glow: fine ? 0.74 : 0.32,
+          each(p) {
+            const u = p.u, edge = retract(u);
+            const lo = Math.max(start, edge), hi = Math.min(end, 1 - edge);
+            if (lo >= hi || shine(u) <= 0) { p.size = 0; return; }
+            const a = Math.PI * (lo + (hi - lo) * (p.i + 0.5) / p.n);
+            const r = span(u), sn = Math.sin(a), cs = Math.cos(a);
+            p.x += r * cs;
+            p.y += rise(u) + side * depth * r * sn;
+            p.z *= r * sn;
+            p.size *= band(u) / (width * k) * (fine ? 0.36 : (side > 0 ? 0.83 : 1.14) * (0.78 + 0.22 * sn));
+            p.rot = Math.atan2(side * depth * cs, -sn);
+            const pitch = Math.PI * r * (hi - lo) / p.n;
+            p.aspect = Math.max(1, pitch * 1.1 / Math.max(0.001, p.size));
+          },
+        });
+      }
+    }
   }
 
-  // The glints slide along the near edge, never drifting free of the climbing wave.
+  // Glints and the near rim share a trajectory, even when the view turns.
   const n = Math.max(1, Math.round(count * k));
-  for (let i = 0; i < n; i++) {
-    const start = (i + fx.rand.range(0.24, 0.76)) / n;
-    const angle = (u: number) => Math.PI * (start + (calm ? 0 : 0.18 / n) * Math.sin(phase + 4 * u));
-    const size = fx.rand.range(0.19, 0.32) * k;
-    fx.shape(burst, { name: 'glints', pos: u => [span(u) * Math.cos(angle(u)), rise(u) - depth * span(u) * Math.sin(angle(u))],
-      size: u => size * shine(u) * (calm ? 0.7 : Math.max(0, 1 - 3 * retract(u)) * (0.68 + 0.32 * Math.cos(phase + i * 2.4 + u * 12))),
-      color: 'accent', color2: 'core', glow: 0.78, p: { spikes: 4, inner: 0.21, sharp: 2.4, jitter: 0 } });
+  const glints = Array.from({ length: n }, (_, i) => ({
+    start: (i + fx.rand.range(0.24, 0.76)) / n, size: fx.rand.range(0.19, 0.32) * k,
+  }));
+  for (const color of ['accent', 'core'] as const) {
+    fx.sprites({ ...tether, name: 'glints', sprite: 'star', count: n,
+      flight: flight(-1), size: color === 'accent' ? 1 : 0.44,
+      color, glow: 0.78, each(p) {
+        const u = p.u, i = Math.floor(p.i * n / p.n);
+        const glint = glints[i]!;
+        const angle = Math.PI * (glint.start + (calm ? 0 : 0.18 / n) * Math.sin(phase + 4 * u));
+        const offset = span(u) * Math.sin(angle);
+        p.x += span(u) * Math.cos(angle);
+        p.y += rise(u) - depth * offset;
+        p.z *= offset;
+        p.size *= glint.size * shine(u) * (calm ? 0.7 : Math.max(0, 1 - 3 * retract(u)) * (0.68 + 0.32 * Math.cos(phase + i * 2.4 + u * 12)));
+      },
+    });
   }
   fx.sound('chime', { at: 0.05, pitch: 0.84, volume: 0.42 });
   fx.sound('chime', { at: climb * fx.duration, pitch: 1.26, volume: 0.54 });

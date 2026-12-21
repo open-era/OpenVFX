@@ -1,5 +1,6 @@
 import { defineEffect, ease } from '../../core/index.ts';
 import { quiltFocus } from '../../shapes/quilt-focus.ts';
+import { quiltContact } from '../../shapes/ambient-quilt-focus-depth.ts';
 
 export default defineEffect({
   id: 'ambient.quilt-focus',
@@ -15,7 +16,7 @@ export default defineEffect({
   duration: 3.4,
   extent: 2.2,
   kind: 'sweep',
-  objects: ['quilt'],
+  objects: ['quilt', 'embroidery', 'stitches'],
   params: {
     folds: { default: 2.4, min: 1.5, max: 3.5, about: 'Broad folds across the blanket.' },
     loft: { default: 0.88, min: 0.35, max: 1.2, about: 'Height of the batting under the seams.' },
@@ -46,9 +47,31 @@ export default defineEffect({
     const stitchCount = fx.look.theme.pixel > 0 ? 2 + (stitches - 3) * 0.45 : stitches;
     const p = { framing, phase, folds, loft, patches, stitches: Math.round(stitchCount), focus, tilt,
       aperture: aperture * (fx.reduced ? 1.45 : 1) };
-    fx.shape(quiltFocus, { name: 'quilt', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, part: 0 } });
-    fx.shape(quiltFocus, { name: 'embroidery', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, part: 1 } });
-    fx.shape(quiltFocus, { name: 'stitches', size, color: 'core', color2: 'secondary', color3: 'primary', glow: 0, p: { ...p, part: 2 } });
+    // The quilt is cloth laid across the bed under this close-up: its surface, embroidery and stitches all lie flat
+    // on the ground plane in world space, so the folds, panels and focus strip recede in perspective as the view turns.
+    // Soft hem shadow the padded cloth throws on the surface beneath it, deepening where the loft lifts the folds.
+    fx.shape(quiltContact, { name: 'quilt', space: 'ground', size, color: fx.recoloured('quilt') ? 'secondary' : 'dark', glow: 0,
+      p: { folds, loft, phase, framing, spread: 1 } });
+    fx.shape(quiltFocus, { name: 'quilt', space: 'ground', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, part: 0 } });
+    fx.shape(quiltFocus, { name: 'embroidery', space: 'ground', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, part: 1 } });
+    fx.shape(quiltFocus, { name: 'stitches', space: 'ground', size, color: 'core', color2: 'secondary', color3: 'primary', glow: 0, p: { ...p, part: 2 } });
+    // Loose lint motes lifting through the air above the cloth: emitted through a box volume over the quilt so they
+    // sit at different heights and drift against the fabric as the view turns.
+    const lint = fx.look.theme.pixel > 0 ? 14 : 26;
+    fx.field({
+      name: 'lint', space: 'ground', sprite: 'mote', count: Math.max(1, Math.round(lint * fx.intensity)),
+      at: 0.18, emit: 0.95, life: [0.9, 1.9], from3d: { shape: 'box', at: [0, 0, 0.42], w: 2.7, h: 1.9, d: 0.72 },
+      speed: [0.02, 0.12], gravityZ: 0.2, drag: 0.45, dragZ: 0.55, flow: { strength: 0.05, scale: 0.8, scroll: 0.5 },
+      size: [0.024, 0.058], sizeOver: (u) => 0.75 + 0.5 * u,
+      color: ['core', 'accent', 'secondary'], alpha: 0.8,
+      alphaOver: (u) => ease.smooth(Math.min(1, u / 0.2)) * ease.smooth(Math.min(1, (1 - u) / 0.3)),
+      glow: 0.4,
+    });
+    // Warm light pouring over the quilt from above, brightening as the lens finds the sharp strip of cloth.
+    fx.light({
+      name: 'quilt', color: 'accent', pos: [0, 0.95], radius: 3.0,
+      intensity: (u) => fx.intensity * 0.55 * envelope(u) * (0.75 + 0.25 * ease.smooth(Math.max(0, Math.min(1, (u - 0.1) / Math.max(0.2, pull))))),
+    });
     fx.sound('whoosh', { at: fx.duration * (0.48 - 0.34 * pull), volume: 0.09, pitch: 0.82 });
   },
 });

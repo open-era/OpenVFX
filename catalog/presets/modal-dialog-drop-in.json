@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:modal-dialog-drop-in/denied-dialog-box-jitter-shake","e":"ambient.errors","o":{"variant":"rattle","params":{"jolt":0.6,"swings":3,"settle":0.5,"width":2.6,"height":0.9}},"g":"y","j":"text:haiku","h":"b2d616b35121","r":"box jolts side to side a few times, then settles back exactly in place"},
-{"k":"idea:modal-dialog-drop-in/landing-dust-ring-dialog","e":"earth.microburst-dust-fan","o":{"variant":"meadowBreeze","params":{"ringSpeed":0.9,"ringWidth":0.8,"dustPuffs":14,"grassLean":0.35,"billow":0.3},"colors":["#d2b48c"]},"g":"c","j":"audit:strong","h":"9f96bd73ca98","r":"Outward dust ring, but over a drawn grass field pressed flat; grass cannot be removed."},
-{"k":"idea:modal-dialog-drop-in/landing-dust-ring-dialog","e":"earth.microburst-dust-fan","o":{"variant":"meadowBreeze","params":{"ringSpeed":0.9,"ringWidth":0.8,"dustPuffs":14,"grassLean":0.35,"billow":0.3},"colors":["#d2b48c"]},"g":"c","j":"text:haiku","h":"9f96bd73ca98","r":"dust ring fans outward and drifts down, but it also bends grass."}
-]}

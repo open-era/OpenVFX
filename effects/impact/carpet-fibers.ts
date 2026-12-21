@@ -15,7 +15,7 @@ export default defineEffect({
   extent: 1.2,
   extentMax: 1.7,
   kind: 'spray',
-  objects: [],
+  objects: ['pile'],
   params: {
     count: { default: 16, min: 7, max: 28, about: 'Number of loose lengths of yarn thrown up by the scuff.' },
     speed: { default: 4.6, min: 2.9, max: 6.4, about: 'Launch speed of the fastest fibers in units per second.' },
@@ -79,8 +79,13 @@ export default defineEffect({
       const at = 0.034 * (1 + Math.cos(fx.rand.angle()));
       const thickness = gauge * (0.93 + 0.19 * Math.sin(phase + heading));
       const color = i % 3 === 0 ? 'accent' : i % 3 === 1 ? 'primary' : 'secondary';
+      // Keep both ends of a cut thread in the same tuft. Fan successive tufts
+      // towards and away from the scuff without changing the planar launch.
+      const across = Math.sin(2.4 * i + tilt + x);
+      const pitch = across * spread * 0.34 * Math.sin(heading);
       fx.sprites({
         name: 'threads', sprite: 'disc', at, count: 2, life, from: { shape: 'point', at: [x, 0.025] },
+        flight: { from3d: { shape: 'sphere', at: [x, 0.025, 0.09 * across], r: 0.012 }, tilt: pitch, dragZ: 4.2 },
         dir: heading, spread: 0.095, speed: velocity, gravity: 5.6, drag: 4.2,
         rot: heading, spin, size: thickness, aspect: length * 3.25,
         sizeOver: keys([0, 0.48], [0.23, 1], [0.61, 0.94], [1, 0]), color, glow: 0,
@@ -97,6 +102,10 @@ export default defineEffect({
     fx.sprites({
       name: 'lint', sprite: 'mote', at: 0.055, emit: 0.065, count: lint * fx.intensity, life: [0.32, 0.54],
       from: { shape: 'line', from: [-0.17, 0.05], to: [0.17, 0.05] }, dir: up, spread: spread * 1.16,
+      flight: {
+        from3d: { shape: 'sphere', at: [0, 0.065, 0], r: 0.06 },
+        tilt: Math.sin(fx.rand.angle()) * spread * 0.24, dragZ: 5, flowZ: speed * 0.08,
+      },
       speed: [speed * 0.36, speed * 0.83], drag: 5, gravity: 2.45, wobble: { amp: 0.045, freq: 7 },
       size: [0.025, 0.058], aspect: [1, 1.6], rot: [0, Math.PI], spin: [-twist, twist],
       sizeOver: keys([0, 0.4], [0.2, 1], [0.55, 0.86], [1, 0]), color: ['accent', 'primary', 'secondary'], glow: 0,

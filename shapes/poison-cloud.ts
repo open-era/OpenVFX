@@ -99,20 +99,23 @@ export const toxicGround = defineShape({
   float d = r - rad;
   float edgeFade = 1.0 - smoothstep(0.84, 0.98, r);
 
+  // Keep one return so ANGLE's D3D compiler can see a defined result on both paths.
+  vec4 result = vec4(0.0);
   if (p_solid > 0.5) {
     // A broken outline grounds the gas without a translucent bowl beneath it.
     float dash = step(-0.15, sin(ang * 7.0 + phase));
     float fringe = stroke(d, max(0.052, PIXEL * 0.72)) * dash;
-    return vec4(mix(c0, c1, 0.16), fringe * step(0.08, p_keep) * step(r, 0.98));
+    result = vec4(mix(c0, c1, 0.16), fringe * step(0.08, p_keep) * step(r, 0.98));
+  } else {
+    float softMist = EDGE * 0.44 * pow(clamp(1.0 - r / max(rad, 0.01), 0.0, 1.0), 1.35) * edgeFade;
+    float glowA = EDGE * 0.26 * halo(max(d, 0.0), 0.2) * edgeFade;
+    float a = max(softMist, glowA) * smoothstep(0.0, 0.1, p_keep);
+    float core = smoothstep(rad * 0.85, 0.0, r);
+    vec3 deepShade = mix(c0 * 0.45, c1 * 0.55, 0.12);
+    // Un-inked so the ground mist stays light and atmospheric rather than looking like a solid cartoon bowl.
+    vec3 col = mix(c0, deepShade, core * 0.65);
+    result = vec4(col, a);
   }
-
-  float softMist = EDGE * 0.44 * pow(clamp(1.0 - r / max(rad, 0.01), 0.0, 1.0), 1.35) * edgeFade;
-  float glowA = EDGE * 0.26 * halo(max(d, 0.0), 0.2) * edgeFade;
-  float a = max(softMist, glowA) * smoothstep(0.0, 0.1, p_keep);
-  float core = smoothstep(rad * 0.85, 0.0, r);
-  vec3 deepShade = mix(c0 * 0.45, c1 * 0.55, 0.12);
-  // Un-inked so the ground mist stays light and atmospheric rather than looking like a solid cartoon bowl.
-  vec3 col = mix(c0, deepShade, core * 0.65);
-  return vec4(col, a);
+  return result;
 }`,
 });

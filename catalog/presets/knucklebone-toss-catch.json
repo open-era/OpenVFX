@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:knucklebone-toss-catch/knucklebone-five-fan-spin","e":"projectile.homing-missiles","o":{"variant":"clean","params":{"count":5,"spread":2,"curve":0.6,"trail":0.4}},"g":"c","j":"text:haiku","h":"8fce85da6c18","r":"five trails fan out then converge; but they home on targets rather than toss and spin"}
-]}

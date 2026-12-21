@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ubar-sand-city/mudbrick-wall-dust-film","e":"ambient.roguelike","o":{"variant":"ruins","params":{"density":1,"softness":1.2,"bricks":9,"courses":6},"colors":["#b7784f","#d7b48a"]},"g":"c","j":"text:haiku","h":"c5f4735b6746","r":"dust veil over a brick wall, but the veil drains away to reveal stone"},
-{"k":"idea:ubar-sand-city/sinkhole-shaft-of-light","e":"light.god-rays","o":{"variant":"clean","params":{"beams":4,"width":0.12,"dust":12,"strength":1.2},"colors":["#fff8e0"]},"g":"y","j":"text:haiku","h":"8368ca40abe7","r":"Sunlight shaft slants down with dust specks drifting through it"}
-]}

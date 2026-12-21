@@ -263,8 +263,8 @@ export default defineEffect({
   id: 'light.mooring-light',
   title: 'Mooring light',
   category: 'light',
-  kind: 'glow',
-  objects: ['buoy'],
+  kind: 'reflect',
+  objects: ['buoy', 'lamp'],
   use: 'A blinking navigation light atop a bobbing mooring buoy casting a shimmering reflection column and concentric ripples across water. Place it on the water surface where a harbour buoy, dock post or channel marker sits.',
   find: {
     en: [
@@ -367,6 +367,16 @@ export default defineEffect({
       colors: ['#5ce1ff', '#1b4f72', '#d4f7ff'],
       params: { haloRadius: 1.3, reflectLength: 1.6 },
       parts: { buoy: { off: true } },
+    },
+    submergedPulse: {
+      about: 'A buoy whose pulsing beacon glows beneath the waterline, sending wide aqua sonar rings across the surface.',
+      colors: ['#42f0ff', '#17637d', '#d8fdff'],
+      params: { blinkRate: 1, blinkDuty: 0.56, bobAmp: 0.05, haloRadius: 1.2, reflectLength: 2.05, rippleRadius: 2.25 },
+      parts: {
+        lamp: { offset: [0, -1.9] },
+        halo: { offset: [0, -1.9] },
+        spray: { off: true },
+      },
     },
   },
   build(fx) {

@@ -83,6 +83,12 @@ export default defineEffect({
       params: { strides: 1, clods: 13, weight: 1.3, fan: 1.6, kick: 1.05, grit: 16, dust: 0 },
       parts: { clods: { size: 1.8 }, grit: { size: 1.75 }, scuff: { off: true }, dust: { off: true }, glints: { off: true }, light: { off: true } },
     },
+    tornTurf: {
+      about: 'One heavy impact tears a wide fast spray of dark sod chunks and bright green grass blades off the turf.',
+      colors: ['#8a5528', '#58b832', '#e6f280'], glow: 0.6, scale: 1.45, speed: 0.95,
+      params: { strides: 1, clods: 16, weight: 1.55, fan: 1.6, kick: 1.5, grit: 38, dust: 0 },
+      parts: { dust: { off: true }, glints: { off: true }, light: { off: true }, clods: { size: 2 }, grit: { size: 2 } },
+    },
     dryingMud: {
       about: 'Crusted drying mud kicking up clods, dry grit and dusty puffs from the ground.',
       colors: ['#8c633b', '#b89264', '#dbc39a'], speed: 0.75, scale: 1.45, glow: 0.2,

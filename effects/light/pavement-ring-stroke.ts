@@ -10,8 +10,8 @@ export default defineEffect({
     en: ['glowing pavement ring stroke', 'neon circle drawn on the street', 'paint a waypoint on paving stones', 'ground light tracing a ring'],
     zh: ['发光路面圆环笔触', '地砖上画光圈', '街道路标光环', '地面圆形描边'],
   },
-  kind: 'rings',
-  objects: ['pavers'],
+  kind: 'trace',
+  objects: ['pavers', 'nib'],
   events: ['ui.select'],
   timing: 'once', duration: 1.5, extent: 2, extentMax: 2.9,
   params: {
@@ -27,6 +27,7 @@ export default defineEffect({
     taxi: { about: 'A wide amber stripe marks a pickup point on large slabs.', colors: ['#ffad1a', '#ac4412', '#ffde55'], params: { courses: 4, width: 0.165, draw: 0.29 } },
     chalk: { about: 'A slim mint line catches on coarse cobbles as it draws slowly.', colors: ['#52ffbd', '#126677', '#b1ffd2'], params: { grain: 1, courses: 12, width: 0.07, draw: 0.58, bleed: 0.065 } },
     beacon: { about: 'A small violet marker snaps on with a large bright tip over the existing road.', colors: ['#ca73ff', '#6632bd', '#ff81d6'], params: { radius: 1, draw: 0.24, nib: 1.5 }, parts: { pavers: { off: true } } },
+    liquid: { about: 'A smooth coloured liquid rope traces the circle and leaves the paving dark.', colors: ['#0fc4ff', '#48ffc2', '#e4ffff'], params: { radius: 1.38, width: 0.17, draw: 0.59, bleed: 0.155, grain: 0.1, nib: 1.55 }, parts: { pavers: { off: true } } },
   },
   build(fx) {
     const { radius, width, draw, courses, bleed, grain, nib } = fx.p;

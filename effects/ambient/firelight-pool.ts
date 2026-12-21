@@ -15,15 +15,19 @@ function illuminate(fx: Fx<Param>, calm: boolean) {
     + 0.19 * Math.cos(TAU * 11 * u + a + b));
   const lean = (u: number) => drift * (0.75 * Math.sin(TAU * 2 * u + b) + 0.25 * Math.cos(TAU * 5 * u + a));
   const lift = (u: number) => drift * (0.54 * Math.cos(TAU * 3 * u + a) + 0.25 * Math.sin(TAU * 7 * u + b));
+  // One projected centre: height on the plaster, distance along the floor for the spill.
+  // The woven rug receives the entire pattern in the same ground plane.
+  const rug = p.weave > 0.5;
   const common = {
-    dur: fx.duration, size, space: p.weave > 0.5 ? 'ground' as const : 'view' as const,
+    dur: fx.duration, size, pos: [0, rug ? 0 : size * 0.18] as [number, number],
+    space: rug ? 'ground' as const : 'view' as const,
     close: { size: keys([0, 1], [0.24, 0.91], [0.72, 0.18], [0.89, 0]), alpha: keys([0, 1], [0.79, 0]) },
   };
   const surface = { flare, lean, lift, feather: p.softness, focus: p.focus, grain: p.grain, relief: p.relief,
     weave: p.weave, flat: fx.look.solid > 0 ? 1 : 0 };
   const warm = (name: string) => !fx.look.element && !fx.recoloured(name);
   fx.shape(firelightPool, {
-    ...common, name: 'spill', color: warm('spill') ? 'gold' : 'secondary', color2: warm('spill') ? 'gold' : 'accent',
+    ...common, space: 'ground', name: 'spill', color: warm('spill') ? 'gold' : 'secondary', color2: warm('spill') ? 'gold' : 'accent',
     glow: 0.27, p: { ...surface, layer: 0 },
   });
   fx.shape(firelightPool, {
@@ -70,6 +74,9 @@ export default defineEffect({
       params: { radius: 1.55, flicker: 0.38, focus: 0.3, sway: 0.024, softness: 0.46 }, stretch: [0.8, 1], speed: 0.72 },
     bonfire: { about: 'A large orange wash jumps in a draught beside a roaring bonfire.',
       colors: ['#ff932d', '#d9390a', '#ffbc52', '#ffe794'], params: { radius: 3, sway: 0.084, flicker: 1.07, focus: 0.55, grain: 0.68 } },
+    fadingFirelight: { about: 'A low orange firelight sinks and slowly dims to a weak glow, its heat fading across rough contours.',
+      colors: ['#ff8800', '#7d2708', '#ff8a22', '#ffab4d'], speed: 0.6, intensity: 0.72, glow: 0.8, brightness: 0.92,
+      params: { radius: 1.8, flicker: 0.22, sway: 0.02, softness: 0.5, focus: 0.29, grain: 1.4, relief: 1.3 } },
   },
   build(fx) { illuminate(fx, false); },
   reduced(fx) { illuminate(fx, true); },

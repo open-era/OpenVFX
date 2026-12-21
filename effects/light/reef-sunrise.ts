@@ -50,7 +50,7 @@ export default defineEffect({
   },
   events: ['level.start'],
   timing: 'once', duration: 4.2, extent: 2.65,
-  kind: 'sweep', objects: ['grove'],
+  kind: 'lightcast', objects: ['grove'],
   params: {
     count: { default: 5, min: 3, max: 7, about: 'Number of coral fans across the outcrop.' },
     height: { default: 0.53, min: 0.35, max: 0.79, about: 'Height of the tallest branches above the reef.' },
@@ -77,6 +77,13 @@ export default defineEffect({
       about: 'A low red sun casts three slow amber shafts across tall wine-coloured coral.',
       params: { count: 3, height: 0.73, sun: 0.24, rays: 3, spread: 0.24, passage: 0.8 },
       colors: { primary: '#ff8361', secondary: '#93345e', accent: '#ffb863', gold: '#ffd584' }, speed: 0.78,
+    },
+    streetlights: {
+      about: 'A row of dark submerged streetlights glows warm amber along the seabed and dims as pale dawn light sweeps through the water.',
+      params: { count: 7, height: 0.79, foliage: 0, spread: 0.28, rays: 4, sun: 0.15, passage: 0.82, ripples: 8 },
+      colors: { primary: '#04121b', secondary: '#0b2533', accent: '#8fe2f2', gold: '#ffad33', core: '#f2fbff' },
+      speed: 0.86,
+      parts: { grove: { stretch: [0.7, 1.12], offset: [0, 0.12], brightness: 0.9 } },
     },
   },
   build(fx) { sunrise(fx, false); },

@@ -28,6 +28,18 @@ export default defineEffect({
     hail: { about: 'A tight, fast burst of chunky hail for a close hit.', speed: 1.35, params: { radius: 1.25, count: 5, length: 0.34, breadth: 0.31, dust: 43 } },
     needles: { about: 'Long thin needles freeze in a wide circle around the target.', params: { radius: 2.16, count: 11, length: 0.76, breadth: 0.13, flight: 0.18 } },
     deepFreeze: { about: 'A large frost seal holds heavy blue crystals in place for a long stun.', speed: 0.72, colors: ['#54cfff', '#3847af', '#c5fff9'], params: { seal: 0.8, release: 0.99, count: 6, breadth: 0.32, length: 0.68 } },
+    fogBurst: {
+      about: 'A billowing blue fog puff bursts out and hangs frozen in midair instead of ice shards.',
+      colors: ['#4fb8ff', '#0080ff', '#9fe0ff', '#e8f8ff'],
+      params: { radius: 1.22, flight: 0.36, release: 0.99, seal: 0.92, dust: 38 },
+      parts: {
+        front: { sprite: 'smoke', size: 1.45, opacity: 0.5, glow: 1, speed: 0.55, rotation: 0.9 },
+        snowflake: { sprite: 'smoke', size: 2.8, opacity: 0.95, glow: 1.25 },
+        spears: { off: true },
+        splinters: { off: true },
+        iceDust: { sprite: 'smoke', size: 5.5, opacity: 0.7, density: 1, glow: 0.9, colors: '#3aa8ff' },
+      },
+    },
   },
   build(fx) {
     const { radius, count, length, breadth, flight, release, seal, dust } = fx.p as Record<

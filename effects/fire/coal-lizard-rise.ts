@@ -35,6 +35,14 @@ export default defineEffect({
       colors: ['#00bcff', '#352294', '#a6fff9', '#faffff'], params: { rise: 1.94, flameHeight: 1.62, sparks: 56, curl: 0.56 } },
     smoulder: { about: 'A heavy copper salamander pulls itself slowly out of dying embers.', speed: 0.79,
       colors: ['#e95826', '#581628', '#ffc354'], params: { climb: 0.66, radius: 1.72, flameHeight: 0.64, curl: 0.23, sparks: 16 } },
+    tarPit: { about: 'A hot ember lizard hauls itself slowly out of a glossy black tar pool, barely sparking.', speed: 0.8,
+      colors: ['#ff5f18', '#2b0d06', '#ffcf73', '#fff3c4'],
+      params: { radius: 1.5, rise: 1.46, climb: 0.68, curl: 0.52, bedWidth: 2.02, flameHeight: 0.62, sparks: 12 },
+      parts: {
+        coals: { colors: ['#100e14', '#020204', '#2c303c'], glow: 0.18, saturation: 0.65, brightness: 0.9,
+          stretch: [1.28, 0.58] },
+        flames: { colors: ['#6a625c', '#2a2430', '#8a8078'], size: 0.8, opacity: 0.5, glow: 0.1 },
+      } },
   },
   build(fx) {
     const { radius, rise, climb, curl, bedWidth, flameHeight, sparks } = fx.p as Record<

@@ -1,5 +1,6 @@
-import { defineEffect, ease } from '../../core/index.ts';
+import { defineEffect, ease, keys } from '../../core/index.ts';
 import type { Fx } from '../../core/types.ts';
+import { disc } from '../../shapes/basic.ts';
 import { roundHandFan } from '../../shapes/round-hand-fan.ts';
 
 type Params = 'count' | 'radius' | 'travel' | 'spread' | 'splay' | 'brake' | 'flower' | 'grip';
@@ -9,6 +10,7 @@ function fanPlay(calm: boolean) {
   return function build(fx: Fx<Params>) {
     const { count, radius, travel, spread, splay, brake, flower, grip } = fx.p as Record<Params, number>;
     const k = Math.sqrt(fx.intensity);
+    const rk = radius * k;
     const n = Math.max(3, Math.round(count * Math.pow(fx.intensity, 0.28)));
     const distance = travel * (calm ? 0.19 : 1) * k;
     const advance = (u: number) => ease.out(clamp((u - 0.04) / brake));
@@ -16,23 +18,39 @@ function fanPlay(calm: boolean) {
     const open = (u: number) => ease.smooth(clamp(u / 0.14));
     const close = (u: number) => 1 - ease.smooth(clamp((u - 0.68) / 0.28));
     const drift = fx.rand.range(-0.13, 0.13);
+    // The pile stands on the tabletop (the floor plane at y = 0): the lowest handle tip clears it by a hair.
+    const stand = rk * 2.364 + 0.085 * k;
+    const floorY = 0.05 * k;
+    // How far the outside fans have slipped open at the middle of the pile, for the contact shadow.
+    const loosenMid = (u: number) => calm ? 1 : 0.47 + 0.53 * ease.outBack(clamp((u - 0.045) / brake));
+    const stoppedAt = fx.duration * (brake + 0.04);
+    const tail = Math.max(0.12, fx.duration - stoppedAt);
 
-    // The three scuffs lengthen behind the load, then their tails catch up at the stop.
+    // 1. Contact shadow on the tabletop, sliding with the pile and widening as the fans splay open.
+    fx.shape(disc, {
+      name: 'shadow', space: 'ground', pos: u => [slide(u), floorY],
+      size: [u => rk * (1.08 + 0.64 * spread * loosenMid(u)) * open(u) * close(u),
+        u => rk * 0.5 * open(u) * close(u)],
+      color: 'secondary', color2: 'secondary', alpha: 0.3, glow: 0,
+      p: { radius: 0.84, hole: -0.1, bloom: 0.25 },
+    });
+
+    // 2. The three scuffs lengthen behind the load on the tabletop, then their tails catch up at the stop.
     for (let i = 0; i < 3; i++) {
       const length = distance * fx.rand.range(0.45, 0.68);
-      const y = radius * k * (0.89 - i * 0.76 + fx.rand.range(-0.1, 0.1));
+      const lane = rk * (0.52 - i * 0.46 + fx.rand.range(-0.08, 0.08));
       const start = 0.034 * i;
       const age = (u: number) => start + brake * u;
       fx.ribbon({
-        name: 'skid', at: start * fx.duration, dur: brake * fx.duration, color: i === 1 ? 'accent' : 'secondary',
+        name: 'skid', space: 'ground', at: start * fx.duration, dur: brake * fx.duration, color: i === 1 ? 'accent' : 'secondary',
         path: (s, u) => [slide(age(u)) - (1 - s) * length * Math.sin(Math.PI * u) - (radius + 0.37 * spread) * k * open(age(u)),
-          y + drift * k * (advance(age(u)) - 0.5) + 0.024 * k * s],
+          lane + drift * k * (advance(age(u)) - 0.5) + 0.024 * k * s],
         width: u => 0.079 * k * Math.sin(Math.PI * u) ** 2,
         taper: s => Math.sin(Math.PI * s) ** 0.5, glow: 0.12,
       });
     }
 
-    // Lay out the outer fans first, alternating sides until the last one covers the seam.
+    // 3. Lay out the outer fans first, alternating sides until the last one covers the seam; they stand on the tabletop.
     for (let i = 0; i < n; i++) {
       const depth = i / (n - 1);
       const rank = i % 2 === 0 ? Math.floor(i / 2) : n - 1 - Math.floor(i / 2);
@@ -47,7 +65,7 @@ function fanPlay(calm: boolean) {
       fx.shape(roundHandFan, {
         name: top ? 'topFan' : i % 2 === 0 ? 'leftFans' : 'rightFans',
         pos: u => [slide(u) + k * (side * spread * loosen(u) * close(u) - 0.23 * depth * skid(u)),
-          y * close(u) + drift * k * (advance(u) - 0.5)],
+          stand + y * close(u) + drift * k * (advance(u) - 0.5)],
         rot: u => tilt + side * splay * loosen(u) + (0.17 + depth * 0.21) * skid(u),
         size: u => size * open(u) * close(u),
         color: top ? 'primary' : i % 2 === 0 ? 'accent' : 'secondary',
@@ -55,6 +73,64 @@ function fanPlay(calm: boolean) {
         p: { ribs: 12, turn: fx.rand.angle(), bloomSize: flower, grip }, glow: 0,
       });
     }
+
+    // 4. Paper dust kicked off the tabletop along the skid trail, drifting in a shallow 3D box across the pile's depth.
+    const trailAt = fx.duration * 0.06;
+    const trailEmit = brake * fx.duration * 0.88;
+    const trailTail = Math.max(0.12, fx.duration - trailAt - trailEmit);
+    fx.field({
+      name: 'dust', sprite: 'mote',
+      count: Math.max(2, Math.round((8 + count * 0.6) * fx.intensity * (calm ? 0.3 : 1))),
+      at: trailAt, emit: trailEmit, life: [0.5 * trailTail, 0.95 * trailTail],
+      from3d: { shape: 'box', at: [-0.11 * distance, floorY + 0.02 * k, 0], w: distance * 0.95, h: 0.05 * k, d: rk * 1.2 },
+      dir: Math.PI / 2, spread: 1.15, tilt: 0.22, speed: [0.16 * k, 0.62 * k],
+      gravity: 0.55 * k, drag: 1.45, dragZ: 1.2,
+      size: [0.05 * k, 0.095 * k], sizeOver: keys([0, 0.35], [0.18, 1], [0.8, 0.85], [1, 0]),
+      alphaOver: keys([0, 0], [0.14, 1], [0.72, 0.72], [1, 0]),
+      color: ['core', 'secondary', 'primary'], glow: calm ? 0.2 : 0.38,
+      flow: { strength: 0.05 * k, scale: 0.5, scroll: 0.8, z: 0.08 * k },
+    });
+
+    // 5. A puff of dust where the pile stops and slips open, spread across the tabletop depth.
+    fx.field({
+      name: 'dust', sprite: 'mote',
+      count: Math.max(2, Math.round((6 + count * 0.6) * fx.intensity * (calm ? 0.3 : 1))),
+      at: stoppedAt, emit: 0.12 * tail, life: [0.45 * tail, 0.85 * tail],
+      from3d: { shape: 'box', at: [0.39 * distance, floorY + 0.04 * k, 0], w: (spread + 0.75) * k, h: 0.12 * rk, d: rk * 1.3 },
+      dir: Math.PI / 2, spread: 1.5, tilt: 0.26, speed: [0.25 * k, 0.95 * k],
+      gravity: 0.7 * k, drag: 1.7, dragZ: 1.25,
+      size: [0.055 * k, 0.11 * k], sizeOver: keys([0, 0.4], [0.16, 1], [0.78, 0.86], [1, 0]),
+      alphaOver: keys([0, 0], [0.12, 1], [0.7, 0.7], [1, 0]),
+      color: ['core', 'accent', 'primary'], glow: calm ? 0.22 : 0.42,
+      flow: { strength: 0.08 * k, scale: 0.5, scroll: 1, z: 0.12 * k },
+    });
+
+    // 6. Tiny torn paper flecks flung out as the fans slip apart, tumbling in 3D and falling back toward the tabletop.
+    fx.field({
+      name: 'flecks', sprite: 'shard',
+      count: Math.max(2, Math.round((4 + count * 0.45) * fx.intensity * (calm ? 0.35 : 1))),
+      at: stoppedAt, emit: 0.1 * tail, life: [0.45 * tail, 0.85 * tail],
+      from3d: { shape: 'box', at: [0.39 * distance, floorY + 0.24 * rk, 0], w: (spread + 0.65) * k, h: 0.22 * rk, d: rk * 1.05 },
+      dir: Math.PI / 2, spread: 2.1, tilt: 0.3, speed: [0.45 * k, 1.25 * k],
+      gravity: 2 * k, drag: 0.85, dragZ: 0.8,
+      size: [0.045 * k, 0.082 * k], aspect: [1.5, 2.4], rot: [0, Math.PI * 2],
+      spin: [-7 * (calm ? 0.2 : 1), 7 * (calm ? 0.2 : 1)],
+      sizeOver: keys([0, 0], [0.08, 1], [0.78, 0.92], [1, 0]),
+      alphaOver: keys([0, 0], [0.06, 1], [0.7, 0.85], [1, 0]),
+      color: ['core', 'primary', 'accent'], glow: 0.12,
+    });
+
+    // 7. A few solid paper scraps tumbling off the splayed pile in real 3D, settling toward the tabletop.
+    fx.mesh({
+      name: 'flecks', geometry: 'shards',
+      count: Math.max(2, Math.round((3 + count * 0.4) * fx.intensity * (calm ? 0.35 : 1))),
+      at: stoppedAt, dur: tail,
+      pos: [0.39 * distance, -floorY, 0.2 * rk],
+      size: u => 0.14 * rk * (1 - ease.smooth(clamp((u - 0.72) / 0.26))),
+      speed: 0.85 * rk, lift: 2.1 * rk, gravity: 3.6 * rk, drag: 1.1, spin: 9, variation: 0.5,
+      color: 'core', color2: 'primary', color3: 'accent', rim: 0.5, emissive: 0.08,
+      fallback: 'none',
+    });
     fx.sound('hit', { at: fx.duration * (brake + 0.04), volume: 0.24, pitch: 1.45 });
   };
 }
@@ -70,7 +146,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   kind: 'debris', objects: ['leftFans', 'rightFans', 'topFan'],
-  timing: 'once', duration: 1.35, extent: 2.35, extentMax: 3.2,
+  timing: 'once', duration: 1.35, center: [0, 1.55], extent: 2.35, extentMax: 3.2,
   params: {
     count: { default: 5, min: 3, max: 7, about: 'Number of round fans in the pile.' },
     radius: { default: 0.63, min: 0.48, max: 0.8, about: 'Radius of the paper face in scene units.' },

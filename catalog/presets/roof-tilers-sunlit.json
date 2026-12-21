@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:roof-tilers-sunlit/hazel-spar-pinning-ring","e":"ambient.clacker-ball-swing","o":{"variant":"birchStudio","params":{"dowelCount":3,"frameSlide":1,"jointSparks":8,"dustPuffs":10},"colors":["#e8d6a8","#fff4d6"]},"g":"y","j":"text:haiku","h":"adfb9d6ec7e1","r":"Dowels slide into holes one by one, each joint flashing, with dust rings."},
-{"k":"idea:roof-tilers-sunlit/long-straw-eave-fringe","e":"ambient.tassel-fringe-sway","o":{"variant":"quietCamp","params":{"strandCount":7,"bobHeight":0.25,"sunGlints":12},"colors":["#d4a53a","#f3d27a"]},"g":"y","j":"text:haiku","h":"377c5456181c","r":"Hanging gold strands sway and catch sunlight; matches the eave fringe."}
-]}

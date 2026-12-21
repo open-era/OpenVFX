@@ -114,6 +114,16 @@ export default defineEffect({
       colors: ['#ba78ff', '#6336de', '#ff59bf'],
       params: { count: 3, passes: 3, sway: 1.05, length: 5.5, width: 0.1, radius: 0.31 },
     },
+    lockedHands: {
+      about: 'Thin silver filaments pull taut between a steady row of clasped points.',
+      colors: ['#8794a4', '#3b4552', '#f5f9ff', '#ffffff'], speed: 0.88,
+      params: { count: 5, slack: 0.03, sway: 0.24, width: 0.105, radius: 0.27, length: 4.8 },
+    },
+    flockingBirds: {
+      about: 'Glowing threads link a swift flock of winged shapes sweeping in a wide wave.',
+      colors: ['#e6f7ff', '#16305e', '#ffd27d', '#ffffff'], speed: 1.5, glow: 1.3,
+      params: { count: 7, wings: 1, slack: 0.015, sway: 1.18, length: 5.2, radius: 0.29, width: 0.072, passes: 2 },
+    },
   },
   build(fx) { stringLights(fx, false); },
   reduced(fx) { stringLights(fx, true); },

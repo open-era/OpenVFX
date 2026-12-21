@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:dwende-hill-sprites/tabi-tabi-po-night-chime-walk","e":"ambient.childhood","o":{"variant":"nightLight","params":{"stride":1.2,"steps":2,"glow":1,"motes":6,"prints":1}},"g":"c","j":"audit:strong","h":"86183b561ebf","r":"One-shot footprints on a drawn rug, not a looping light trail joining behind a walker."},
-{"k":"idea:dwende-hill-sprites/tabi-tabi-po-night-chime-walk","e":"ambient.childhood","o":{"variant":"nightLight","params":{"stride":1.2,"steps":2,"glow":1,"motes":6,"prints":1}},"g":"c","j":"text:haiku","h":"86183b561ebf","r":"each step leaves a glowing mark on the floor; happens once"},
-{"k":"idea:dwende-hill-sprites/tabi-tabi-po-night-chime-walk","e":"light.light-up-sneakers-sole-flash","o":{"variant":"quietCorridor","params":{"glowRadius":1.2,"cascadeDelay":0.1,"ledPips":3},"colors":["#9fd8ff","#ffd6e8"]},"g":"c","j":"text:haiku","h":"eaf4412dd5cb","r":"a glow ring lights at each step, but rings fade rather than joining a trail"}
-]}

@@ -89,6 +89,15 @@ export default defineEffect({
       about: 'A small dancer: the whole turn at half size, half speed and with fewer specks.',
       scale: 0.7, speed: 0.6, colors: ['#ff4f9a', '#6a2bff', '#ff9d00'], params: { dust: 5 },
     },
+    parachuteRim: {
+      about: 'Two long hand trails chase each other around one broad, gently billowing rim.',
+      colors: ['#ffd166', '#ff6b6b', '#4ecdc4'], stretch: [1.25, 0.82], glow: 1.15,
+      params: { arms: 2, reach: 1.7, trail: 1.55, width: 2, fade: 0.5, grade: 0, sway: 0.1, dust: 12 },
+      parts: {
+        arms: { off: true }, pivot: { off: true }, hands: { off: true },
+        fingertips: { size: 1.7 }, wrists: { size: 0.28, opacity: 0.22 },
+      },
+    },
   },
   build(fx) {
     const R = fx.p.reach;

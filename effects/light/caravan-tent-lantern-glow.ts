@@ -347,6 +347,19 @@ export default defineEffect({
         lantern: { size: 1.9, offset: [0, -0.25] },
       },
     },
+    wagonArcs: {
+      about: 'Warm glowing hoop arcs shine in distinct curved bands through a broad translucent covered-wagon canvas.',
+      colors: ['#ffcf7a', '#54301a', '#fff2c2'],
+      stretch: [1.22, 0.9],
+      params: { glowSpread: 0.44, weaveVisibility: 1.5, tentSize: 1.9, breathDepth: 0.16, stripeTrim: 1.05, ropeSpan: 0.72, embers: 6, sandDrift: 4 },
+      parts: {
+        groundGlow: {
+          size: 1.42, offset: [0, 0.82], rotation: 0.3, glow: 1.8,
+          colors: { secondary: '#2a1408', primary: '#7a4218', accent: '#fff2c2' },
+        },
+        tent: { opacity: 0.58 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

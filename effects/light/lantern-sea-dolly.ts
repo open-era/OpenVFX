@@ -55,7 +55,7 @@ export default defineEffect({
   },
   events: ['pickup.coin'],
   timing: 'once', duration, extent: 3.6, elemental: true,
-  kind: 'glow', objects: ['lanterns'],
+  kind: 'reflect', objects: ['lanterns'],
   params: {
     count: { default: 4, min: 3, max: 5, about: 'Number of lantern rows stretching to the horizon.' },
     spacing: { default: 0.55, min: 0.46, max: 0.78, about: 'Distance between neighbours along the same wave.' },
@@ -71,6 +71,7 @@ export default defineEffect({
     festival: { about: 'Dense rows of amber and vermilion lanterns for a festival.', colors: ['#ff9d26', '#a42729', '#ffdc66'], params: { count: 5, spacing: 0.46, height: 0.8 } },
     moonlit: { about: 'Sparse blue lanterns float on nearly still water for a vigil.', colors: ['#53d9ff', '#4343b8', '#b9ffed'], params: { count: 3, spacing: 0.76, swell: 0.22, travel: 0.7 }, speed: 0.7 },
     rush: { about: 'Tall narrow lanterns rush into the distance for a sudden reveal.', params: { height: 1.25, breadth: 0.7, travel: 2.25, reach: 0.52 }, speed: 1.6 },
+    fog: { about: 'Pale mist-coloured lanterns broaden into glowing halos as they drift away into sea fog.', colors: ['#a8c4cf', '#5b7c8c', '#e6f0f3'], params: { breadth: 1.15, glow: 0.98, swell: 0.45, reach: 0.68, travel: 2.1 }, speed: 0.5 },
   },
   build: scene(false),
   reduced: scene(true),

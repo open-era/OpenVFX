@@ -45,6 +45,26 @@ export default defineEffect({
       about: 'Fine rays and thick swirls of pollen cross a low, open clearing without the overhead branches.',
       parts: { canopy: { off: true } }, params: { height: 2.5, count: 6, breadth: 0.62, pollen: 80, slant: 0.8 },
     },
+    pinchedShut: {
+      about: 'Fresh green boughs grow across narrow gold shafts, squeezing them thin until the clearing closes dark.',
+      parts: {
+        canopy: { colors: ['#2e8b3d', '#1d5e28', '#b6e86a'], size: 2.05, offset: [0.05, -0.5], glow: 0.2 },
+        shafts: { colors: ['#ffd35c', '#e8891a', '#fff5cc'], stretch: [1, 0.26], glow: 1.3 },
+        pools: { colors: ['#ffd35c', '#e8891a', '#fff5cc'], stretch: [1, 0.26] },
+      },
+      params: { count: 2, breadth: 0.62, fan: 0.35, slant: 0.3, height: 3, pollen: 18, leaves: 1, linger: 0.32 },
+    },
+    bleachingSweep: {
+      about: 'A fast, pale sunbeam sweeps across the branches and bleaches the leaves white as it passes.',
+      colors: ['#fff6d8', '#ffdd80', '#ffffff'],
+      speed: 2, brightness: 1.1, glow: 1.8,
+      params: { warming: 1, linger: 0.08, count: 6, breadth: 1.35, slant: 0.82, fan: 1.1, pollen: 70, leaves: 1, height: 3.3 },
+      parts: {
+        canopy: { colors: ['#fffdf0', '#f2edd2', '#ffffff'], saturation: 0.25, brightness: 1.55, size: 1.15, offset: [0, -0.35] },
+        shafts: { glow: 1.6 },
+        pools: { glow: 1.3 },
+      },
+    },
   },
   build(fx) {
     const p = fx.p;

@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:brisk-canvas-skyrays/islet-glider-tally-clerk","e":"ambient.tally-stick-notches","o":{"variant":"quietMark","params":{"notchDepth":1,"priorNotches":6,"bladeGlint":1.2,"lampWarmth":1}},"g":"y","j":"text:haiku","h":"bb0632edf0e4","r":"each fresh cut catches light, then dulls to match the older marks"},
-{"k":"idea:brisk-canvas-skyrays/skyport-keeper-lamp-lighter","e":"light.arctic-peoples","o":{"variant":"single","params":{"wickLength":1,"flameHeight":0.5,"riseTime":0.8,"glowWarmth":0.7},"colors":["#ffb347"]},"g":"c","j":"audit:strong","h":"bf35b48a1b7f","r":"A flame catching and settling fits, but a row of flames along a moss wick in"},
-{"k":"idea:brisk-canvas-skyrays/skyport-keeper-lamp-lighter","e":"light.arctic-peoples","o":{"variant":"single","params":{"wickLength":1,"flameHeight":0.5,"riseTime":0.8,"glowWarmth":0.7},"colors":["#ffb347"]},"g":"y","j":"text:haiku","h":"bf35b48a1b7f","r":"flame catches with a spark and settles into a warm steady glow; play per lamp"}
-]}

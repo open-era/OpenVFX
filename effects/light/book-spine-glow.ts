@@ -33,6 +33,10 @@ export default defineEffect({
       colors: ['#ac481a', '#632b17', '#c75a20', '#d67633'], glow: 0.35,
       params: { width: 1.45, height: 2.55, gap: 0.029, length: 0.83, spread: 0.14, beats: 2 },
       parts: { bindings: { off: true }, glints: { off: true } } },
+    warmEdges: { about: 'Warm amber light catches the exposed edges of a row of leather spines.',
+      colors: ['#ffae42', '#702f16', '#ffd580', '#fff8e0'], glow: 0.85,
+      params: { width: 2.1, height: 2.1, gap: 0.018, length: 0.72, spread: 0.53, beats: 1, count: 3 },
+      parts: { seam: { off: true } } },
   },
   build(fx) {
     const { width, height, gap, length, spread, beats, count } = fx.p as Record<'width' | 'height' | 'gap' | 'length' | 'spread' | 'beats' | 'count', number>;

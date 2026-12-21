@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:polar-auroral-rings/jovian-oval-quiet-halo","e":"holy.overtone-halo-stack","o":{"variant":"quietDrone","params":{"ringCount":2,"ringSpacing":1,"breathRate":1,"haloTint":0.4},"colors":["#f3e3a0","#ffffff"]},"g":"c","j":"text:haiku","h":"07748e44341a","r":"Halo rings glow over a head, but they pulse outward, not a still ring."},
-{"k":"idea:polar-auroral-rings/neptunian-tilt-band-stripes","e":"tech.concentric-access-rings","o":{"params":{"ringCount":4,"ringGap":1,"spin":0.5,"coreSize":1}},"g":"c","j":"text:haiku","h":"91cadb4583c7","r":"Nested glowing rings round a bright core; no bands across a tilted ring."}
-]}

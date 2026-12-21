@@ -15,7 +15,7 @@ export default defineEffect({
   },
   events: ['pickup.item'],
   timing: 'once', duration, extent: 1.65, extentMax: 2.2,
-  kind: 'sweep', objects: ['dough'],
+  kind: 'creep', objects: ['dough'],
   params: {
     radius: { default: 1.6, min: 1, max: 2.1, about: 'Size of the crescent and its reflected light in units.' },
     puff: { default: 0.34, min: 0.25, max: 0.41, about: 'Thickness of the risen centre relative to the pastry size.' },
@@ -29,6 +29,9 @@ export default defineEffect({
     butter: { about: 'A plump, lightly baked butter roll with broad, soft folds.', params: { puff: 0.41, folds: 2.65, toast: 0.42, curl: 1.63, gloss: 0.65 } },
     caramel: { about: 'A slow bake gives a tightly curled crescent a dark lacquered crust.', params: { toast: 1, bake: 0.66, gloss: 1.54, curl: 2.08 }, speed: 0.83 },
     miniature: { about: 'Small, quick and finely layered for a tray of bite-sized pastries.', params: { radius: 1.04, bake: 0.36, folds: 4.8, puff: 0.28 }, speed: 1.25 },
+    riceCrust: { about: 'A wide matte golden crust that browns from its edges inward as it crisps, like rice in a hot pan.',
+      params: { radius: 2.05, puff: 0.25, folds: 4.4, bake: 0.67, toast: 1, gloss: 0.48, curl: 1.57 },
+      speed: 0.86, colors: ['#f4dfb0', '#b46f22', '#fff6dd'], parts: { glaze: { off: true } } },
   },
   build(fx) {
     const { radius, puff, folds, bake, toast, gloss, curl } = fx.p as Record<Control, number>;

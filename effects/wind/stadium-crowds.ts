@@ -1,5 +1,5 @@
 import { defineEffect, ease, hash01, TAU } from '../../core/index.ts';
-import type { Fx, Role, SimIo } from '../../core/index.ts';
+import type { Fx, Role, SimIo, Sprite } from '../../core/index.ts';
 import { stadiumBowl } from '../../shapes/wind-bowl.ts';
 
 type Params =
@@ -22,11 +22,12 @@ const MAX_PIECES = 90;
 const MAX_FLASH = 18;
 
 interface Fan {
-  x: number; y: number; section: number; pos: number; role: Role; r: number; size: number; thin: number; row: number;
+  x: number; y: number; z: number; section: number; pos: number; role: Role; r: number; size: number; thin: number;
 }
 interface Wave { f: number; t: number }
-interface Piece { x: number; y: number; vx: number; vy: number; age: number; life: number; r: number; spin: number }
-interface Confetti extends Wave { pieces: Piece[]; owed: number[]; seed: number }
+const PAPER_LIFE = 1.6;
+const HISTORY = Math.ceil(PAPER_LIFE / STEP) + 1;
+interface Confetti extends Wave { fronts: number[] }
 
 /** 0 to 1 over one standing: up in RISE, held, down in DROP. `s` is seconds since the wave reached the fan. */
 function stand(s: number, hold: number): number {
@@ -57,6 +58,33 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pitch = (TAU * (rIn + R) * 0.5) / (S * COLS);
   const depth = ((R - rIn) / tiers) * squash;
   const size = Math.max(0.11, Math.min(0.4 * pitch, 0.85 * depth));
+  const tierHeight = (rad: number): number => (rad - rIn) * squash * 0.27;
+  // A sprite flight has separate flat and spatial origins. Project the same simulated poses into
+  // the sheet (seat + rise) or the upright world (height above the tier, depth along the pitch).
+  type Pose = { x: number; y: number; height: number; depth: number; size: number; rot?: number; aspect?: number; alpha?: number };
+  const batch = (name: string, sprite: Sprite, color: Role, count: number, glow = 0): Pose[] => {
+    const poses: Pose[] = [];
+    if (count > 0) fx.sprites({
+      name, sprite, color, count, glow, life: fx.duration, size: 0.1, alphaOver: 1,
+      // The seated crowd resists the wind more than the loose paper.
+      drag: 32,
+      from: { shape: 'point', at: [0, 0] },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, -rIn], r: 0 } },
+      each(p) {
+        const pose = poses[p.i];
+        if (!pose) { p.alpha = 0; return; }
+        const spatial = p.z !== 0;
+        p.x += pose.x;
+        p.y += spatial ? pose.height : pose.y;
+        if (spatial) p.z += rIn - pose.depth;
+        p.size *= pose.size / 0.1;
+        p.rot = pose.rot ?? 0;
+        p.aspect = pose.aspect ?? 1;
+        p.alpha *= pose.alpha ?? 1;
+      },
+    });
+    return poses;
+  };
   const fans: Fan[] = [];
   for (let k = 0; k < S; k += 1) {
     for (let c = 0; c < COLS; c += 1) {
@@ -65,7 +93,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const section = (k + first) % S;
         const i = fans.length;
         fans.push({
-          x: Math.cos(a) * rowR(j), y: Math.sin(a) * rowR(j) * squash, section, row: j,
+          x: Math.cos(a) * rowR(j), y: Math.sin(a) * rowR(j) * squash, z: tierHeight(rowR(j)), section,
           pos: section + (0.3 * (c + 0.5)) / COLS + (0.12 * j) / tiers, role: k % 2 === 0 ? 'primary' : 'secondary',
           r: hash01(seed, i), size, thin: hash01(seed, i, 7),
         });
@@ -97,7 +125,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- the stands: tiers and aisles round a pitch. Flat themes close it by shrinking, soft ones fade it as well.
   fx.shape(stadiumBowl, {
-    name: 'stands', size: quad, color: 'accent', color2: 'core', color3: 'secondary',
+    name: 'stands', space: 'ground', size: quad, color: 'accent', color2: 'core', color3: 'secondary',
     p: { radius: OUT, pitchEdge: PITCH, squash, sections: S, tiers, aisle: 0.014 * fx.look.chunk, rim: 0.03 * fx.look.chunk },
     close: { size: (e: number): number => Math.max(0, Math.min(1, (0.95 - e) / 0.4)) },
   });
@@ -106,9 +134,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // highlight colour so the wave reads as blocks passing.
   fx.sim<Wave>({
     name: 'fans',
+    space: 'ground',
     init: () => ({ f: 0, t: 0 }),
     step: (w, dt, t, _rng, io) => run(w, dt, t, io),
-    draw: (w, pen, t, io) => {
+    draw: (w, _pen, t, io) => {
+      bodies.length = stripes.length = heads.length = 0;
       const f = now(w, io, t);
       const g = live(t);
       const speed = io.input('speed', P.speed);
@@ -116,19 +146,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const up = lift(fan, f, speed, hold(io));
         const sb = fan.size * g;
         const rise = sb * 1.3 * up;
-        pen.mark({ x: fan.x, y: lo(io, fan.y + sb * 0.25 + rise * 0.5), size: sb, sprite: 'mote', color: fan.role, alpha: 1, glow: 0, rand: fan.r });
-        pen.mark({ x: fan.x, y: lo(io, fan.y + sb * 1.4 + rise), size: sb * 0.62, sprite: 'mote', color: 'core', alpha: 1, glow: 0, rand: fan.r });
+        const body = sb * 0.25 + rise * 0.5;
+        const head = sb * 1.4 + rise;
+        (fan.role === 'primary' ? bodies : stripes).push({ x: fan.x, y: lo(io, fan.y + body), height: fan.z + body, depth: fan.y, size: sb });
+        heads.push({ x: fan.x, y: lo(io, fan.y + head), height: fan.z + head, depth: fan.y, size: sb * 0.62 });
       }
     },
   });
+  const primaryCount = fans.filter(fan => fan.role === 'primary').length;
+  const bodies = batch('fans', 'mote', 'primary', primaryCount);
+  const stripes = batch('fans', 'mote', 'secondary', fans.length - primaryCount);
+  const heads = batch('fans', 'mote', 'core', fans.length);
 
   // ---- camera flashes: little white twinkles that go off all over the stands.
   const slots = calm ? 0 : Math.min(MAX_FLASH, Math.round(P.flashes * fx.intensity));
   fx.sim<Wave>({
     name: 'flashes',
+    space: 'ground',
     init: () => ({ f: 0, t: 0 }),
     step: (w, dt, t) => { w.t = t + dt; },
-    draw: (w, pen, t, io) => {
+    draw: (w, _pen, t, io) => {
+      halos.length = flashes.length = 0;
       const g = live(t);
       const n = Math.min(slots, Math.round(slots * io.density));
       for (let i = 0; i < n; i += 1) {
@@ -140,21 +178,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const a = hash01(seed, i, cycle, 3) * TAU;
         const rad = rIn + (R - rIn) * (0.1 + 0.85 * hash01(seed, i, cycle, 4));
         const x = Math.cos(a) * rad;
-        const y = lo(io, Math.sin(a) * rad * squash + size * 1.2);
+        const depth = Math.sin(a) * rad * squash;
+        const y = lo(io, depth + size * 1.2);
+        const height = tierHeight(rad) + size * 1.2;
         const s = (0.15 + 0.2 * hash01(seed, i, cycle, 5)) * Math.sin(Math.PI * Math.min(1, k)) * g * Math.max(0.8, size * 3) * (k <= 1 ? 1 : 0);
-        if (soft && s > 0) pen.mark({ x, y, size: s * 2.2, sprite: 'glow', color: 'core', alpha: 0.5, glow: 1, rand: k });
-        if (s > 0) pen.mark({ x, y, size: s, sprite: 'flare', color: 'core', alpha: 1, glow: soft ? 1 : 0, rand: k });
+        if (soft && s > 0) halos.push({ x, y, depth, height, size: s * 2.2, alpha: 0.5 });
+        if (s > 0) flashes.push({ x, y, depth, height, size: s });
       }
     },
   });
+  const halos = batch('flashes', 'glow', 'core', soft ? slots : 0, 1);
+  const flashes = batch('flashes', 'flare', 'core', slots, soft ? 1 : 0);
 
   // ---- the arms: as the wave reaches a fan it stands, throws up both arms and waves its hands; held for a beat,
   // then it drops back into its seat.
   fx.sim<Wave>({
     name: 'arms',
+    space: 'ground',
     init: () => ({ f: 0, t: 0 }),
     step: (w, dt, t, _rng, io) => run(w, dt, t, io),
-    draw: (w, pen, t, io) => {
+    draw: (w, _pen, t, io) => {
+      arms.length = mainHands.length = stripeHands.length = 0;
       const f = now(w, io, t);
       const g = live(t);
       const speed = io.input('speed', P.speed);
@@ -163,84 +207,65 @@ function make(fx: Fx<Params>, calm: boolean): void {
       for (const fan of fans.filter((one) => one.thin <= io.density)) {
         const up = lift(fan, f, speed, hold(io));
         const sb = fan.size * g;
-        const shoulderY = fan.y + sb * 0.9 + sb * 1.3 * up;
+        const shoulder = sb * (0.9 + 1.3 * up);
         const len = reach * up * Math.max(1, sb * 5);
-        const wide = Math.max(0.05, sb * 0.34) * up;
+        const wide = Math.max(0.06, sb * 0.4) * up;
         for (const side of up > 0.02 ? ([-1, 1] as const) : []) {
           const wave = Math.sin(t * 9 + fan.r * TAU + (side > 0 ? 1.7 : 0)) * sway;
           const tilt = side * (0.2 + 0.12 * fan.r) + wave * 0.3;
           const dx = Math.sin(tilt) * len;
           const dy = Math.cos(tilt) * len;
           const sx = fan.x + side * sb * 0.55;
-          pen.mark({
-            x: sx + dx / 2, y: lo(io, shoulderY + dy / 2), size: wide, aspect: Math.max(1, len / 2 / wide), rot: Math.atan2(dy, dx),
-            sprite: 'spark', color: 'core', alpha: 1, glow: 0, rand: fan.r,
+          const h = shoulder + dy / 2;
+          arms.push({
+            x: sx + dx / 2, y: lo(io, fan.y + h), height: fan.z + h, depth: fan.y,
+            size: wide, aspect: Math.max(1, len / 2 / wide), rot: Math.atan2(dy, dx),
           });
-          pen.mark({ x: sx + dx, y: lo(io, shoulderY + dy), size: sb * 0.45 * up, sprite: 'mote', color: fan.role, alpha: 1, glow: 0, rand: fan.r });
+          (fan.role === 'primary' ? mainHands : stripeHands).push({
+            x: sx + dx, y: lo(io, fan.y + shoulder + dy), height: fan.z + shoulder + dy, depth: fan.y, size: sb * 0.45 * up,
+          });
         }
       }
     },
   });
+  const arms = batch('arms', 'spark', 'core', fans.length * 2);
+  const mainHands = batch('arms', 'mote', 'primary', primaryCount * 2);
+  const stripeHands = batch('arms', 'mote', 'secondary', (fans.length - primaryCount) * 2);
 
   // ---- confetti: the section the wave has just reached throws some up, and it falls under the game's gravity.
-  const hands = (fan: Fan, reach: number): number => fan.y + fan.size * 1.8 + reach * Math.max(1, fan.size * 5);
-  const colours: readonly Role[] = ['primary', 'accent', 'core', 'primary', 'accent'];
-  fx.sim<Confetti>({
-    name: 'cheer',
-    init: () => ({ f: 0, t: 0, pieces: [], owed: [], seed }),
-    step: (s, dt, t, rng, io) => {
-      const speed = io.input('speed', P.speed);
-      const before = s.f;
-      run(s, dt, t, io);
-      const toss = calm ? 0 : Math.round(P.cheer * io.intensity * io.density);
-      if (!io.stopped && toss > 0) {
-        // Every whole section the front passes in this step throws.
-        for (let i = 0; i < waves; i += 1) {
-          const off = (i * S) / waves;
-          for (let n = Math.floor(before + off) + 1; n <= Math.floor(s.f + off); n += 1) {
-            const group = bySection[(((n - 1 - first) % S) + S) % S]!;
-            const room = group.length > 0 && s.pieces.length < MAX_PIECES;
-            for (let m = 0; m < (room ? toss : 0); m += 1) {
-              const fan = group[rng.int(group.length)]!;
-              s.pieces.push({
-                x: fan.x + rng.range(-0.25, 0.25), y: hands(fan, io.input('arm', P.armHeight)), vx: rng.range(-0.8, 0.8) + 0.15 * (speed - 1),
-                vy: rng.range(1.8, 3.4), age: -RISE * rng.range(0.6, 1.2), life: rng.range(1.0, 1.6), r: rng.next(), spin: rng.range(-9, 9),
-              });
-            }
-          }
-        }
-      }
-      const floor = io.floor;
-      for (let i = s.pieces.length - 1; i >= 0; i -= 1) {
-        const p = s.pieces[i]!;
-        p.age += dt;
-        const flying = p.age >= 0;
-        p.vy -= flying ? 3.4 * io.gravity * dt : 0;
-        p.vx += flying ? io.wind * dt : 0;
-        p.vx *= 1 - (flying ? 0.8 * dt : 0);
-        p.vy *= 1 - (flying ? 0.5 * dt : 0);
-        p.x += flying ? p.vx * dt : 0;
-        p.y += flying ? p.vy * dt : 0;
-        if (flying && floor && p.y < floor.y) {
-          p.y = floor.y;
-          p.vy = Math.abs(p.vy) * floor.bounce;
-          p.vx *= 1 - floor.friction;
-        }
-        if (p.age > p.life) s.pieces.splice(i, 1);
-      }
-    },
-    draw: (s, pen, t) => {
-      const since = Math.max(0, Math.min(STEP, t - s.t));
-      for (const p of s.pieces.filter((one) => one.age >= 0)) {
-        const k = p.age / p.life;
-        const grow = Math.min(1, p.age / 0.08) * Math.min(1, (1 - k) * 4);
-        pen.mark({
-          x: p.x + p.vx * since, y: p.y + p.vy * since, size: 0.075 * grow, aspect: 1.6, rot: p.r * TAU + p.age * p.spin,
-          sprite: 'shard', color: colours[Math.floor(p.r * 5) % 5]!, alpha: soft ? Math.min(1, (1 - k) * 3) : 1, glow: soft ? 0.5 : 0, rand: p.r,
-        });
-      }
-    },
-  });
+  // Remember the front at each launch, even when a live speed change overtakes airborne paper.
+  if (!calm && P.cheer > 0) {
+    let history: number[] = [];
+    let clock = 0;
+    fx.sim<Confetti>({
+      name: 'cheer',
+      init: () => ({ f: 0, t: 0, fronts: [0] }),
+      step: (s, dt, t, _rng, io) => {
+        run(s, dt, t, io);
+        s.fronts[Math.round(s.t / STEP) % HISTORY] = s.f;
+      },
+      draw: (s, _pen, t) => { history = s.fronts; clock = t; },
+    });
+    fx.sprites({
+      name: 'cheer', sprite: 'shard', color: ['primary', 'accent', 'core', 'primary', 'accent'],
+      rate: Math.min(MAX_PIECES / PAPER_LIFE, P.cheer * fx.intensity * P.speed * waves), life: PAPER_LIFE,
+      from: { shape: 'disc', r: 0.12 }, flight: { from3d: { shape: 'sphere', at: [0, 0, -R], r: 0.12 } },
+      dir: Math.PI / 2, spread: 0.7, speed: [1.8, 3.4], gravity: 3.4, drag: 0.6, spin: [-9, 9],
+      size: 0.075, aspect: 1.6, glow: soft ? 0.5 : 0, sizeOver: u => Math.min(1, u * 20, (1 - u) * 4),
+      each(p) {
+        const birth = Math.max(0, Math.floor((clock - p.age) / STEP + 1e-6));
+        const front = history[birth % HISTORY] ?? 0;
+        const section = Math.floor(front + Math.floor(p.r[0] * waves) * S / waves - RISE * P.speed);
+        const group = bySection[((section % S) + S) % S]!;
+        const fan = group[Math.floor(p.r[1] * group.length)]!;
+        const reach = fx.input('arm', P.armHeight) * Math.sqrt(fx.intensity);
+        const spatial = p.z !== 0;
+        p.x += fan.x;
+        p.y += (spatial ? fan.z : fan.y) + fan.size * 1.8 + reach * Math.max(1, fan.size * 5);
+        if (spatial) p.z += R - fan.y;
+      },
+    });
+  }
 
   fx.sound('sweep', { loop: true, volume: 0.4 });
 }

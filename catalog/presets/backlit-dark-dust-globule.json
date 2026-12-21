@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:backlit-dark-dust-globule/breathing-dark-mass-hush","e":"ambient.breathing-pacer-orb","o":{"variant":"quietCore","params":{"swellDepth":0.6,"cyclePeriod":2.5,"coreGlow":0.5},"colors":["#1e1a24","#6d5a8a"]},"g":"y","j":"text:haiku","h":"39961639eafb","r":"orb swells outward and eases back to a core on a slow loop"},
-{"k":"idea:backlit-dark-dust-globule/lullaby-pulse-of-dust","e":"shadow.dark-aura","o":{"variant":"abyss","params":{"darkness":0.7,"rim":1.2,"pulse":1,"radius":1}},"g":"y","j":"text:haiku","h":"5a4b36a89d2f","r":"dark mass with a light rim that swells and drains back in slow pulses"}
-]}

@@ -32,6 +32,7 @@ export default defineEffect({
     claws: { about: 'Three curled talons shed fine pale dust after a dig.', params: { claws: 1, scatter: 0.46, count: 78 }, colors: ['#977c65', '#463849', '#ddc097', '#fff4db'] },
     desert: { about: 'Wide cuffs scatter a heavy shower of ochre sand.', colors: ['#bc6b35', '#643945', '#e9a64d', '#ffe5b6'], params: { width: 1, weight: 5, scatter: 1.2, grain: 0.076, release: 0.26 } },
     flour: { about: 'A slow floury spill hangs in soft clumps below a baker’s trousers.', colors: ['#7e98b5', '#41425a', '#c4dbde', '#fffdec'], speed: 0.78, params: { cloud: 0.21, weight: 2.7, count: 38, release: 0.58 } },
+    tins: { about: 'Three rims shake loose pale grey dust in a slow fall, with no trouser legs drawn.', colors: ['#a9a596', '#57534c', '#e2dcc8', '#fffbee'], params: { claws: 1, width: 0.86, count: 90, grain: 0.05, scatter: 0.66, weight: 3.2, cloud: 0.15, release: 0.5 }, parts: { source: { off: true }, crumbs: { off: true } } },
   },
   build(fx) {
     const { width, count, grain, scatter, weight, cloud, release, claws } = fx.p;

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:hex-signs/hex-indigo-ring-bloom","e":"arcane.empathy-colour-aura-read","o":{"variant":"spark","params":{"rings":3,"fadeTime":0.6,"inwardPull":0,"motes":12},"colors":["#4B0082","#2E5BBA"]},"g":"y","j":"text:haiku","h":"cc5c561136a6","r":"concentric colour rings expand from centre with buoyant motes; inward pull off."},
-{"k":"idea:hex-signs/hex-indigo-ring-bloom","e":"water.ripples","o":{"variant":"stillPond","params":{"ringSize":1,"ringLife":1.2,"rate":3,"thickness":1},"colors":["#3b3f9e","#7b8fd6"]},"g":"c","j":"text:haiku","h":"6577df19e103","r":"expanding rings from a point matching the spread; but water ripples loop and carry no pigment"}
-]}

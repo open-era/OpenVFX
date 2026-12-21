@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:lake-ice-balls-shore/dawn-rim-light-on-ice-balls","e":"light.airfield-sunset-silhouette-row","o":{"variant":"dawnMist","params":{"rimLightStrength":1.2,"sunHeight":0.3,"planeCount":4,"sunAngle":0.6},"colors":["#f4a6b8","#5a7fb0"]},"g":"c","j":"text:haiku","h":"e4b0397e593d","r":"Low sun rims each object in a row; it loops and casts no shortening shadows"},
-{"k":"idea:lake-ice-balls-shore/grain-buffed-ice-slope","e":"earth.canyons","o":{"variant":"dawn","params":{"bandWidth":0.3,"sweepSpeed":1.5,"ledges":5,"flare":1,"roughness":0.5},"colors":["#f2e3c6","#ffb36b"]},"g":"n","j":"audit:strong","h":"4f695d648f19","r":"Light stripe slides down a canyon wall with ledges; no ice polished in bands."},
-{"k":"idea:lake-ice-balls-shore/grain-buffed-ice-slope","e":"earth.canyons","o":{"variant":"dawn","params":{"bandWidth":0.3,"sweepSpeed":1.5,"ledges":5,"flare":1,"roughness":0.5},"colors":["#f2e3c6","#ffb36b"]},"g":"c","j":"text:haiku","h":"4f695d648f19","r":"a warm light band sweeps down and flares on ledges but not polished ice"}
-]}

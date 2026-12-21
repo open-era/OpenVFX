@@ -235,6 +235,8 @@ export default defineEffect({
   id: 'ambient.inward-echo-suction',
   title: 'Inward Echo Suction',
   category: 'ambient',
+  kind: 'rings',
+  objects: [],
   use: 'Backward-spoken syllables form glowing harmonic rings and curling vocal ribbons that spool inward through the air and dissolve into a single silent pinch. Play it on a reverse chant, counterspell or silence trigger.',
   find: {
     en: ['inward echo', 'sound suction', 'backward chant', 'syllable reel', 'silence spell', 'reverse echo', 'counterspell', 'vocal rings'],
@@ -326,6 +328,13 @@ export default defineEffect({
       scale: 0.76,
       params: { reach: 1.35, ringWidth: 1.55, syllableCount: 3 },
       parts: { echoRibbons: { off: true } },
+    },
+    dockLights: {
+      about: 'Teal docking lights spiralling inward: tight coiled ribbons and a dense swarm of bright lamps reeling toward a single port pinch.',
+      colors: ['#00d9c8', '#0a4f6e', '#8afff0', '#ffffff'],
+      glow: 1.35,
+      particleSize: 1.2,
+      params: { reach: 2.1, syllableCount: 4, reelSpeed: 0.9, ribbonCurl: 2.4, ringWidth: 0.78, glyphNotches: 14, motes: 44, sparks: 0 },
     },
   },
   build(fx) {

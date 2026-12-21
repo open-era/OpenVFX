@@ -71,6 +71,15 @@ export default defineEffect({
         shell: { saturation: 1.2 },
       },
     },
+    fleetRings: {
+      about: 'A faint ember star ringed by three dense formations of small bright craft, with no starlight beams.',
+      colors: ['#7a321c', '#8fe6ff', '#3a7bff', '#ffffff'],
+      params: { radius: 1.2, panels: 12, rings: 3, spacing: 0.5, assembly: 2.2, dim: 0, flash: 0.8, starSize: 0.5, starlight: 0 },
+      parts: {
+        star: { colors: ['#5c2414', '#b5562c'], size: 0.8 },
+        builder: { size: 1.1 },
+      },
+    },
   },
   build(fx) {
     const R = fx.p.radius;

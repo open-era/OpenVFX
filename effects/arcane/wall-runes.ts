@@ -39,7 +39,7 @@ export default defineEffect({
   events: [],
   timing: 'loop', duration: 3, release: 0.5,
   extent: 2.7, extentMax: 4.44,
-  kind: 'lamprow', objects: ['wall'], elemental: true,
+  kind: 'glyph', objects: ['wall'], elemental: true,
   params: {
     count: { default: 5, min: 3, max: 7, about: 'Number of stones to light in a complete sequence.' },
     spacing: { default: 1, min: 0.72, max: 1.2, about: 'Width of each inscribed block in world units.' },
@@ -64,6 +64,13 @@ export default defineEffect({
       about: 'A long, fine line of green script cycles across a hidden passage.',
       colors: ['#69ffb6', '#154c59', '#29bb9e', '#f2ffcd'],
       params: { count: 7, height: 0.89, spacing: 0.8, weight: 0.042, jewel: 0.7 },
+    },
+    roseAmber: {
+      about: 'The bare rose masonry itself pulses with amber light along the wall for a warm stone hall.',
+      colors: ['#6a1d3f', '#dc4f78', '#ffb437', '#fff0c0'],
+      speed: 0.82, intensity: 1.55,
+      params: { height: 1.32, spacing: 1.06, wake: 1.35 },
+      parts: { runes: { off: true }, inlays: { off: true } },
     },
   },
   build(fx) { inscribe(fx, false); },

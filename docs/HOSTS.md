@@ -1,59 +1,19 @@
 # Hosts: OpenVFX in engines it did not write
 
-[Overview](../README.md) · [Integrations](INTEGRATIONS.md) · [Architecture](ARCHITECTURE.md)
+[Overview](../README.md) · [Integrations](INTEGRATIONS.md)
 
 The effect files are the same in every game. What changes is the host file that connects the player to the engine.
-This page covers the engines the host check runs: for each one, a short setup, what is proven and by which command,
-and what does not work. [INTEGRATIONS.md](INTEGRATIONS.md) has the full set-up notes for every host.
-
-## The check
-
-```bash
-node tools/hosts-check.mjs                      # every host, 3 to 4 minutes
-node tools/hosts-check.mjs --only phaser,pixi   # canvas2d, three, phaser, pixi, page (or one id: phaser3)
-node tools/hosts-check.mjs --software           # SwiftShader instead of the GPU, as on CI machines
-node tools/hosts-check.mjs --quick              # one theme and one moment per effect, for iterating
-node tools/hosts-check.mjs --build-only         # build the examples into .preview/hosts/<name>/ and stop
-```
-
-It builds each example game with esbuild (everything bundled from `node_modules`, nothing fetched) and opens it in
-headless Chrome with `?proof=1`. In proof mode the game keeps drawing every frame but its simulation and the effects
-clock stand still; the checker moves them through `window.__proof`. Exit code 1 on any failure. It writes
-`.preview/hosts/report.json` and, per host, contact sheets `<host>-sheet.png`, `<host>-dpr2.png` and
-`<host>-reduced.png`: reference, in-engine and the difference times 8, side by side.
-
-What each line of the result means:
-
-| Check | What is compared |
-| --- | --- |
-| pixels | 10 effects x 3 themes (neon, toon, pixel) x 3 moments, played through the game's own camera, against the reference host (`hosts/canvas.ts`) drawing the same moment. Mean absolute difference and the share of pixels more than 16 levels off, worst moment per effect. |
-| pixel test can fail | A control: the same game picture must fail against a reference one frame later and one 2 px to the side. |
-| camera via frame = in projection | Canvas 2D only: `transformFrame` against the camera in the projection, same renderer. |
-| placement | A marker drawn by the engine and a hit-spark played on it, through camera scroll, zoom, rotation (where the game has it), resize and a CSS stretch. The spark's centre must stay on the marker and grow with the camera. Overlays: the overlay box must equal the game canvas box. |
-| placement ratio 2, pixels ratio 2 | The same at device pixel ratio 2 (the headless context's `deviceScaleFactor`). |
-| draw order | 2D: an explosion over an opaque crate must cover it. 3D: a box in front hides a spark, a box behind does not. |
-| callbacks | `sound`, `soundStop`, `feel`, `signal` as the game recorded them, against the same core run in Node with the same steps: names, times, pitch, volume. The game's camera must shake, and hit-stop must be applied, when asked. |
-| loop sound stops | Rain's looping voice is playing in the synthesiser, and stopped after `stop()`. |
-| input reaches game | A synthetic click inside the headless page lands in the game (through the overlay) at the world point the engine's own inverse camera gives. |
-| reduced motion | With `prefers-reduced-motion: reduce` the game passes it on, and the pictures match the reduced reference. A guard checks the reduced and full pictures really differ. |
-| state leak | The game's own drawing is pixel-identical with an idle host, without one, and after effects have come and gone. |
-| console clean, no WebGL errors | No warning or error on the console; `gl.getError()` is 0 on every WebGL context the page made. Chrome's GL driver performance notes (SwiftShader prints "GPU stall due to ReadPixels" on a run's first screenshot, with OpenVFX absent too) are listed but not counted. |
-
-Tolerances: hosts that draw with the same WebGL2 renderer as the reference (the overlays and the Canvas 2D bridge)
-must match within a mean of 0.25 and 0.05% of pixels over 16; on the machine this was written on they match exactly.
-The three.js renderer has its own shaders, so its bar is a mean of 1.5 and 0.3% over 16: its worst measured frame is
-a full-screen flash tint 1 to 3 levels off (mean 0.94), and a picture one frame late has 0.9% over 16, which fails.
-The 3D scene has a perspective camera and no pixel comparison; it is proven by placement, occlusion and callbacks.
+Choose a host by where you want the effect to appear. See [Integrations](INTEGRATIONS.md) for the full setup.
 
 ## At a glance
 
-| Host file | Engine checked | Effects are drawn | Why | Example |
-| --- | --- | --- | --- | --- |
-| `hosts/canvas2d.ts` | Canvas 2D | into the game's own context, at the point the game chooses | the game's draw order decides, so the HUD stays above | [canvas2d-page](../examples/canvas2d-page/) |
-| `hosts/three.ts` | three 0.174 (r174) | as meshes in the game's scene | depth test and lights come for free | [three-app](../examples/three-app/) |
-| `hosts/phaser.ts` | Phaser 4.2.1 and 3.90.0 | on an overlay canvas above the game | Phaser's context is WebGL1; Phaser 4 forbids raw GL | [phaser-page](../examples/phaser-page/) |
-| `hosts/pixi.ts` | PixiJS 8.23.0 (WebGL renderer) | on an overlay canvas above the game | works the same on WebGL, WebGPU and Canvas renderers | [pixi-page](../examples/pixi-page/) |
-| `hosts/overlay.ts` | a plain web page | on an overlay over an element or the window | no game loop to hook into | `tools/stage/hosts-page.ts` |
+| Host file | Engine | Where effects are drawn |
+| --- | --- | --- |
+| `hosts/canvas2d.ts` | Canvas 2D | In the game’s context, at the draw order you choose |
+| `hosts/three.ts` | three.js | In the scene, with depth testing and lights |
+| `hosts/phaser.ts` | Phaser 3 and 4 | On an overlay above the game canvas |
+| `hosts/pixi.ts` | PixiJS 8 | On an overlay above the game canvas |
+| `hosts/overlay.ts` | Web page | Over an element or the window |
 
 ## Canvas 2D
 
@@ -78,16 +38,7 @@ and Canvas 2D fallback reads are synchronous; the WebGL2 bridge normally collect
 At 1280 × 720, bridge frames starting a read averaged 10.1 ms versus 6.2 ms without a new read in the
 [WebGL2 timing test](INTEGRATIONS.md#automatic-backdrops).
 
-Proven by `node tools/hosts-check.mjs --only canvas2d`: every line of the table above, plus the camera two ways.
-
-`node tools/bridge-check.mjs` also exercises the [Canvas 2D fallback](INTEGRATIONS.md#a-canvas-2d-game).
-It blocks WebGL2 with both a null context and an exception and checks visible output, camera coordinates,
-clipping, pictures, canvas state, empty frames and warm-up. It also uses `WEBGL_lose_context` after a real
-WebGL2 draw to check both a play in progress and the next play.
-Limits: in the pixel theme, the bridge's own camera path makes the art pixels grow with the camera zoom (it reads
-the pixel ratio from the whole transform), while the overlays keep them one screen pixel; the camera-two-ways rows
-show it (`bridgeOk` false, pixel theme only). Copying the WebGL picture into the 2D canvas every frame costs a
-readback.
+In the pixel theme the bridge’s camera zoom also enlarges art pixels. Overlays keep them one screen pixel. Copying the WebGL picture into a 2D canvas costs a readback. See [Canvas 2D fallback](INTEGRATIONS.md#a-canvas-2d-game).
 
 To show [effect lights](INTEGRATIONS.md#lighting-a-canvas-2d-game), pass `lights: true` to both `createVfx` and
 `createCanvas2dBridge`. Add `sceneImage: true` to the player to brighten the game under those lights. Without a
@@ -95,6 +46,9 @@ scene, only the halo around bright effects is drawn. Both paths accept `createCa
 relight: 1 } })`. Set either amount to zero to turn that part off.
 
 ## three.js, 3D and 2D
+
+For a three.js game, start with the [one-page setup and ACTION3D pack](THREE-QUICK.md). It includes camera
+feedback, sound and 12 events sized for a camera that sees the whole room.
 
 ```ts
 const fx = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, events: BINDINGS, lights: true,
@@ -107,10 +61,34 @@ function frame(dt: number): void {
 }
 ```
 
-Proven by `node tools/hosts-check.mjs --only three`: `three` (perspective) by placement through pan, zoom, orbit
-and resize, occlusion by a box in front and not behind, callbacks, sound, input, reduced motion and the state leak;
-`three-flat` (orthographic) by every line including pixels. Limits: three's `WebGPURenderer` is not supported; warps
-draw their fallback; the camera is not rolled in the check.
+Pass `object: mesh` to `play` or `cue`, or in the shared options of `compose` or `sequence`. Each effect follows the
+world box centre (`base` for ground layers and feet-up dissolves); choose `center`, `base` or `top` explicitly with
+`anchor`. The starting box sets the fit: the dissolve covers both width and height, the ice block fits the larger
+of the two, and a spherical shield encloses the corners. Otherwise the full effect spans 2.5 times the larger of
+width and height, leaving room for stray particles. `fit` and `scale` multiply that size. With depth correction
+on, camera-facing layers are tested at least a box radius nearer the camera to clear the target's surface. This
+extra bias is off on Lite and never applies to point plays.
+
+Only `death` and `destruction` default to the target's material colours. Set `tint: true` or `tint: false` in the
+object options to override this. A play's `colors`, `element` or `theme` takes precedence. `hide: true` hides the
+target at play start; a signal name hides it on that signal without replacing `onSignal`. Only the game shows it
+again or removes it.
+
+With `webgl: renderer`, `hide: { on: 'gone', wipe: 'up' }` clips away the target from the bottom of its starting
+world box to the top as the play approaches `gone`. Use `'down'` to start at the top. The plane follows the target.
+The host uses temporary material copies, so other objects sharing the originals stay intact. The signal hides the
+target and restores its materials; stopping or clearing first restores them without hiding it. Without `webgl` or
+a known signal time, the host just waits for the named signal to hide the target.
+
+```ts
+fx.vfx.play('death.dissolve', { object: { target: enemy, hide: { on: 'gone', wipe: 'up' } } });
+```
+
+Baked flight paths are optional. `vfx.mjs add` records complete `.json` and `.bin` pairs in `vfx/paths/`, including
+any you add with `--path sparks`. At higher quality the three.js host requests only those paths by default. To use
+a different directory, pass `paths: '/my/paths'` to `mountThree`.
+
+Use `WebGLRenderer`, not `WebGPURenderer`. Warps draw their fallback.
 
 ## Phaser 3 and 4
 
@@ -126,8 +104,7 @@ create() {
 
 Phaser's loop drives it: the effects advance on `poststep` and draw on `postrender`, with the camera matrix of the
 frame just drawn (`matrixCombined` in Phaser 4, `matrix` plus scroll in Phaser 3), so they never trail the sprites.
-Proven by `node tools/hosts-check.mjs --only phaser` (both majors, reported as `phaser4` and `phaser3`), including
-scroll, zoom, rotation, `Scale.FIT` resize and a CSS stretch. Limits: effects are above the whole game canvas, HUD
+Effects are above the whole game canvas, HUD
 included; Phaser filters and `renderer.snapshot` do not see them; warps draw their fallback. When resizing a
 `Scale.FIT` game, use `scale.setGameSize`, and call `scale.getParentBounds()` first if the parent just changed:
 `scale.resize` keeps the old aspect ratio and stretches the canvas (the overlay follows that stretch too). Following
@@ -145,7 +122,7 @@ fx.vfx.cue('pickup.coin', { x: coin.x, y: coin.y, text: '+10' });   // the world
 ```
 
 `app.ticker` drives the clock; the effects draw after each PixiJS render of the screen, through the container's
-`worldTransform`. Proven by `node tools/hosts-check.mjs --only pixi`, including rotation, resize and a CSS stretch.
+`worldTransform`.
 Limits: as Phaser's. Only the WebGL renderer was checked; WebGPU and Canvas renderers are untested. A shared
 context (a `RenderContainer` plus `renderer.resetState()`) would let effects sit between containers on WebGL only;
 it is not built.
@@ -162,7 +139,7 @@ const fx = mountGameOverlay(element, { theme: neon, effects: EFFECTS });
 fx.start();
 ```
 
-Proven by `node tools/hosts-check.mjs --only page`, at device pixel ratio 1 and 2: an effect on an element in the
+An effect on an element in the
 page flow stays on it while the page scrolls; on a canvas inside a scrolling box while the box scrolls; on a
 `position: fixed` canvas while the page scrolls (the overlay becomes fixed too); and an effect played in page
 coordinates with `mountPageOverlay` moves with the page when it scrolls during play. Clicks reach the covered
@@ -180,20 +157,3 @@ the game's layers, so the HUD is under them, or run them through the engine's fi
 (three.js meshes, the Canvas 2D bridge) gives correct draw order and depth, but needs a context OpenVFX can draw in.
 Phaser 3.90 and 4.2 both create WebGL1 contexts and OpenVFX needs WebGL2, so Phaser gets the overlay. PixiJS could
 share a WebGL2 context, but not a WebGPU or Canvas one, so it gets the overlay too.
-
-## Known flaky results
-
-Under `--software` only, Chrome sometimes reports `GL_INVALID_OPERATION: glBlitFramebuffer: Blit feedback loop` and
-`gl.getError()` returns 1282, failing "console clean" and "no WebGL errors" for one page of a run. It has hit the
-three.js pages and the PixiJS page; the one occurrence traced to a context was on the game's own antialiased context
-(three.js), not an overlay. It has not appeared on the GPU, nor in 600 screenshots of the three.js page alone, with or
-without OpenVFX. Cause unknown.
-
-## Not proven
-
-- Pixi's WebGPU and Canvas renderers, Phaser's Canvas renderer.
-- A real GPU other than the one this was written on, mobile browsers, Firefox and Safari: everything ran in headless
-  Chrome 158.
-- `portal.swirl` and `shield.bubble`, the two effect files outside the ten checked effects.
-- Effects following a Phaser camera's shake, pixel by pixel.
-- Rolling the three.js camera.

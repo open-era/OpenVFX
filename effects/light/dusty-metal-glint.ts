@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 1.24,
   extent: 1.5,
   extentMax: 1.9,
-  kind: 'glints',
+  kind: 'sweep',
   objects: ['metal'],
   params: {
     radius: { default: 1.4, min: 0.94, max: 1.75, about: 'Scale of the metal surface and the light crossing it.' },
@@ -31,6 +31,7 @@ export default defineEffect({
     brass: { about: 'A broad afternoon gleam on tarnished brass with heavy dust.', colors: ['#efae44', '#663719', '#ffe28c', '#fffad8'], params: { grit: 0.9, beam: 0.4, count: 50, sweep: 0.82 } },
     steel: { about: 'A narrow cold streak skims a nearly clean steel lip.', colors: ['#85b7d4', '#25394e', '#c8eeff', '#ffffff'], params: { height: 0.22, sweep: 0.48, beam: 0.15, count: 13, grit: 0.18 } },
     ember: { about: 'Low red sunset picks out a short flare through coarse rust dust.', colors: ['#f57238', '#60263e', '#ffb264', '#fff3ca'], params: { reach: 0.26, grainSize: 0.068, height: 0.38, radius: 1.05 } },
+    pumpShaft: { about: 'Warm low sunlight slides slowly along a long polished pump rod.', colors: ['#a8b0b2', '#2c3034', '#ffd27d', '#fff8e6'], speed: 0.88, params: { height: 0.21, radius: 1.6, beam: 0.2, reach: 0.3, sweep: 0.82, grit: 0.15, count: 12, grainSize: 0.034 } },
   },
   build(fx) {
     const { radius, height, beam, reach, sweep, grit, count, grainSize } = fx.p;

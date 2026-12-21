@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ice-seam-light-glow/ticking-ice-seam-under-snow","e":"light.polar","o":{"variant":"glacier","params":{"length":3,"glow":0.9,"pulse":1.4,"glints":2,"frost":6},"colors":["#5aa9e6","#ffd27a"]},"g":"c","j":"audit:strong","h":"bcb1fce7426e","r":"A glowing ice seam fits, but there are no warm tick dots; glacier opens a wide"},
-{"k":"idea:ice-seam-light-glow/ticking-ice-seam-under-snow","e":"light.polar","o":{"variant":"glacier","params":{"length":3,"glow":0.9,"pulse":1.4,"glints":2,"frost":6},"colors":["#5aa9e6","#ffd27a"]},"g":"y","j":"text:haiku","h":"bcb1fce7426e","r":"blue seam glows and pulses under frost, like a steady tick of light"}
-]}

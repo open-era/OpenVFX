@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:clockwork-familiar-repair/morning-bell-familiar-wake","e":"wind.urban-fantasy","o":{"variant":"hush","params":{"stalls":6,"flare":1,"order":0.5,"linger":0.2},"colors":["#f2b35c"]},"g":"y","j":"text:haiku","h":"84609b158bc6","r":"Lamps flare on one after another in a row, brightening as they wake"},
-{"k":"idea:clockwork-familiar-repair/rivet-freckle-constellation","e":"ambient.wrought-iron-rivet-figure","o":{"variant":"forgeEmber","params":{"rivetCount":6,"popInterval":0.9,"flashBrightness":1},"colors":["#c9a227","#f4e2a0"]},"g":"y","j":"text:haiku","h":"1eb062c4f1fa","r":"Rivets pop and flash one after another along the frame, once; brass glow."}
-]}

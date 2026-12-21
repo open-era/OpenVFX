@@ -2,6 +2,7 @@
 // factory tools and never inside a running game.
 import type { EffectDef, ShapeDef, Timing } from './types.ts';
 import { roleData } from './role-data.ts';
+import { kindData } from './kind-data.ts';
 
 /** The effect categories. An effect id starts with one of these. */
 export const CATEGORIES = [
@@ -73,10 +74,19 @@ export function effectProblems(def: EffectDef): string[] {
 // effect with the same id must not inherit data from an unrelated index.
 const registered = new WeakMap<EffectDef, NonNullable<EffectDef['roles']>>();
 
-/** Attach registry metadata without replacing a frozen module export. Explicit author roles take precedence. */
-export function withRoles(def: EffectDef, roles: NonNullable<EffectDef['roles']>): EffectDef {
-  registered.set(def, Object.freeze(roles));
-  return def.roles ? def : Object.freeze({ ...def, roles }); // a definition that skipped defineEffect
+const tagged = new WeakMap<EffectDef, string>();
+
+/** Only reach uses the bridge. Keep def.kind itself authored, including when tools inspect a loaded index. */
+export function reachKind(def: EffectDef): string | undefined {
+  return def.kind ?? tagged.get(def) ?? kindData[def.id];
+}
+
+/** Attach registry metadata without replacing a frozen module export. Explicit author fields take precedence. */
+export function withRoles(def: EffectDef, roles: EffectDef['roles'], kind?: string): EffectDef {
+  if (roles) registered.set(def, Object.freeze(roles));
+  const entry = !roles || def.roles ? def : Object.freeze({ ...def, roles }); // a definition that skipped defineEffect
+  if (kind && !def.kind) tagged.set(entry, kind);
+  return entry;
 }
 
 /** Declare an effect. Parameter names are inferred, so `fx.p.<name>` is typed inside build. */

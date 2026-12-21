@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:snowman-carrot-nose-giggle/carrot-nose-counting-game","e":"cosmic.space-race","o":{"variant":"quick","params":{"digits":3,"flipSpeed":10,"light":1,"bold":1.2},"colors":["#ffb347"]},"g":"c","j":"audit:strong","h":"5b30eaa27728","r":"Flip-plate digits stop on zero once; no counting up, no orange flash and no loop."},
-{"k":"idea:snowman-carrot-nose-giggle/carrot-nose-counting-game","e":"cosmic.space-race","o":{"variant":"quick","params":{"digits":3,"flipSpeed":10,"light":1,"bold":1.2},"colors":["#ffb347"]},"g":"c","j":"text:haiku","h":"5b30eaa27728","r":"Digits flip one plate at a time, but plays once, not as a loop."}
-]}

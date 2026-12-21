@@ -5,7 +5,7 @@ export default defineEffect({
   id: 'light.gold-jar-highlights',
   title: 'Flickering gold jar highlights',
   category: 'light',
-  kind: 'glow',
+  kind: 'glints',
   objects: ['jar'],
   use: 'Centre on a treasure jar to catch torchlight along its lip and belly, with objects off for an existing jar sprite.',
   find: {
@@ -31,6 +31,7 @@ export default defineEffect({
     moonSilver: { about: 'A slim silver vase with long, slow glints for a moonlit room.', colors: ['#c2d7f2', '#273250', '#f6ffff'], params: { breadth: 0.77, rays: 0.24, beats: 2 } },
     copperPot: { about: 'A broad hammered copper pot with wide strips of reflected firelight.', colors: ['#f47832', '#641932', '#ffda85'], params: { breadth: 1.19, mouth: 0.53, count: 2, sheen: 0.2 } },
     lootGlints: { about: 'Wide amber reflections and rapid pinpricks for an existing treasure sprite.', objects: false, colors: ['#df6c13', '#ffbd3d', '#ffdc69'], blend: 'normal', params: { count: 6, beats: 6, sheen: 0.19, rays: 0.24 } },
+    moonGlass: { about: 'A cool glass jar with broad moonlit reflections sweeping slowly across its body.', colors: ['#9fe3ea', '#1f5a6e', '#f6ffff'], speed: 0.65, glow: 1.6, params: { radius: 1.18, breadth: 1.12, mouth: 0.48, sheen: 0.21, rays: 0.09, count: 3, beats: 2 } },
   },
   build: build(0),
   reduced: build(1),

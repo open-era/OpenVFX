@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:clipboard-paste-flutter/cut-snap-back-stitch","e":"debuff.stitch-popping-quilt-hex","o":{"params":{"popInterval":0.1,"springCurl":0.8,"stitchCount":5,"seamGap":0.5}},"g":"c","j":"text:haiku","h":"d356813c4b73","r":"stitches run one by one along a seam, but they pop loose, not tighten shut"}
-]}

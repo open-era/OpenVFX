@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sumi-ink-brush-bleed/sumi-studio-dust-motes","e":"ambient.dust-motes","o":{"variant":"sunbeam","params":{"density":1.2,"area":6,"drift":0.8,"bandWidth":0.4,"contrast":0.6}},"g":"y","j":"audit:strong","h":"05e882fcf99e","r":"Motes drift in a narrow light band and dim outside it."},
-{"k":"idea:sumi-ink-brush-bleed/sumi-studio-dust-motes","e":"ambient.dust-motes","o":{"variant":"sunbeam","params":{"density":1.2,"area":6,"drift":0.8,"bandWidth":0.4,"contrast":0.6}},"g":"y","j":"text:haiku","h":"05e882fcf99e","r":"motes drift in a sunbeam band, catching light then slipping into shadow"}
-]}

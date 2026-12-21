@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:warehouse-forklift-aisle/wooden-pallet-grain-light","e":"ambient.pepper-mill-crank","o":{"variant":"quietCounter","params":{"grainDepth":1.2,"grainBands":6,"lightSweep":1.6,"shaftStrength":1}},"g":"c","j":"audit:strong","h":"ebf6ac6e7672","r":"Light sweep over wood grain, but on a drawn pepper mill; quietCounter turns shaft off."},
-{"k":"idea:warehouse-forklift-aisle/wooden-pallet-grain-light","e":"ambient.pepper-mill-crank","o":{"variant":"quietCounter","params":{"grainDepth":1.2,"grainBands":6,"lightSweep":1.6,"shaftStrength":1}},"g":"y","j":"text:haiku","h":"ebf6ac6e7672","r":"Raking light slides slowly over lit wood grain lines; the object differs, the effect fits."}
-]}

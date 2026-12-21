@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:alien-barter-glass-stall/oru-shopkeeper-dust-wipe","e":"ambient.chores","o":{"variant":"filthy","params":{"sweepSpeed":1,"dust":12,"hazeDepth":0.6},"colors":["#8c8c8c"]},"g":"c","j":"audit:strong","h":"f268037d00c6","r":"Dust puffs come off a cloth wipe, but on a drawn kettle with mirror stripe."},
-{"k":"idea:alien-barter-glass-stall/oru-shopkeeper-dust-wipe","e":"ambient.chores","o":{"variant":"filthy","params":{"sweepSpeed":1,"dust":12,"hazeDepth":0.6},"colors":["#8c8c8c"]},"g":"c","j":"text:haiku","h":"f268037d00c6","r":"Wipe lifts dust as cue does, but it is a sustained loop, not one grey puff"}
-]}

@@ -1,9 +1,8 @@
 # OpenVFX · Canvas 2D
 
-If `vendor/preview.html` is present, get calls and three frames per match in one step.
-`node vendor/find.mjs --code --view looks.png "blue dash" "gold coin" rain`
-opens `vendor/preview.html?q=...` in headless Chrome via playwright-core. View `looks.png`.
-Use a new filename each time. Without the preview, omit `--view looks.png`.
+Save [openvfx.all.js](https://openvfx.ai/registry/dist/v0/openvfx.all.js) in your game's `vendor/` folder.
+Use the [fetch tool](https://openvfx.ai/registry/vfx.mjs) to choose effects before going offline:
+`node vfx.mjs find --each "blue dash" "gold coin" rain`.
 
 Load `<script src="vendor/openvfx.all.js"></script>` first. Put your IDs in `ids`.
 
@@ -28,5 +27,6 @@ On input call `sound.resume()`. Mute with `sound.muted`.
 On an event use the printed call or `playEffect('explosion.blast', x, y, {colors: ['#ff7040', '#ffd76a']})`.
 Each frame draw the world, then `drawEffects(ctx, dt)` with seconds, then the HUD.
 Set `unit` to character width. Use `fx.clear()` on restart. Loops need `hold` in seconds or `handle.stop()`.
-One-shots last `duration / speed`. Loops end after `hold + release / speed`.
-`node vendor/find.mjs explosion.blast` shows timing, parts, ranges and variants for an ID.
+After `delay` game seconds, the play starts `offset` effect seconds in. At constant speed, a one-shot has
+`(duration - offset) / speed` seconds left if positive. A held loop still runs for `hold + release / speed`.
+`node vfx.mjs info explosion.blast` shows timing, parts, ranges and variants for an ID.

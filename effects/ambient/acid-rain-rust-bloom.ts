@@ -374,6 +374,50 @@ export default defineEffect({
         },
       },
     },
+    armorRainPits: {
+      about: 'Cold rain hammering bare steel armor, each drop leaving a small fresh pit and bright splash on the pitted plate.',
+      colors: ['#6a8496', '#24313c', '#a9c9dd', '#dff1ff'],
+      params: { dropRate: 52, splashSize: 1.2, vapourRate: 0, bloomRadius: 1.5, slant: 0.08, flakes: 0, hissPulse: 2 },
+      parts: {
+        haze: { off: true },
+        vapour: { off: true },
+        flakes: { off: true },
+        ripples: { off: true },
+        rain: { size: 1.25 },
+        hiss: { size: 1.45 },
+      },
+    },
+    rivetRustStreaks: {
+      about: 'Heavy straight-down rain streaking a tall, narrow vertical band of rust down the hull plate.',
+      colors: ['#c05a22', '#55200c', '#f28a38', '#ffd8ac'],
+      glow: 0.65,
+      params: {
+        dropRate: 52,
+        slant: 0,
+        splashSize: 0.78,
+        vapourRate: 7,
+        vapourRise: 1.05,
+        bloomRadius: 0.95,
+        flakes: 0,
+        hissPulse: 0.65,
+      },
+      parts: {
+        bloom: {
+          stretch: [0.5, 2.1],
+          offset: [0, 0.65],
+          colors: ['#b04b1b', '#451708', '#f29a4c'],
+        },
+        haze: {
+          stretch: [0.55, 1.7],
+          offset: [0, 0.45],
+          colors: ['#f08d4a', '#ffd8b0'],
+        },
+        ripples: { off: true },
+        flakes: { off: true },
+        rain: { size: 1.2 },
+        hiss: { size: 0.8 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

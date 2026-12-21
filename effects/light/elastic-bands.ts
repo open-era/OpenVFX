@@ -87,7 +87,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration, extent: 2.75, extentMax: 3.55,
-  kind: 'glow', objects: [], elemental: true,
+  kind: 'cord', objects: [], elemental: true,
   params: {
     span: { default: 2.25, min: 1.55, max: 3, about: 'Half the length of the longest strip at full tension.' },
     width: { default: 0.34, min: 0.23, max: 0.46, about: 'Thickness of the elastic film at its ends.' },
@@ -111,6 +111,16 @@ export default defineEffect({
     harp: {
       about: 'Four fine violet strings draw apart slowly with a sparse dusting of light.',
       params: { bands: 4, width: 0.23, spacing: 0.63, flecks: 18 }, speed: 0.74, colors: ['#af74ff', '#543bd6', '#f778dc'],
+    },
+    reflective: {
+      about: 'Two broad silver-white hi-vis bands glow like reflective jacket strips and stretch straight without shedding chips.',
+      params: { bands: 2, width: 0.46, spacing: 0.68, bow: 0.15, pull: 0.46 }, glow: 1.25,
+      parts: { flecks: { off: true } }, colors: ['#f7fbff', '#b9cbd8', '#e6ff33', '#ffffff'],
+    },
+    caramel: {
+      about: 'One thick amber strand stretches like molten caramel and snaps back taut, shedding a few bright drips.',
+      params: { bands: 1, width: 0.42, bow: 0.55, pull: 0.46, flecks: 16, grain: 0.11 },
+      speed: 0.85, glow: 1.4, colors: ['#ff7300', '#8a2f06', '#ffb347', '#fff0cf'],
     },
   },
   build(fx) { draw(fx, false); },

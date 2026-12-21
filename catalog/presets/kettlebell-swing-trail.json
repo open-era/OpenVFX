@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:kettlebell-swing-trail/cast-iron-swing-smear","e":"tech.potentiometer-ring-sweep","o":{"variant":"vintageBrass","params":{"arcSpan":0.6,"dragSpeed":1,"radius":1.4,"trailLength":0.6,"glowTint":1},"colors":["#e8a33d"]},"g":"y","j":"text:haiku","h":"7ef5526b4e7f","r":"wiper arc leaves a warm fading light trail until stopped."},
-{"k":"idea:kettlebell-swing-trail/handle-sweat-sheen","e":"light.staff-spin-motion-trails","o":{"variant":"dojoAmber","params":{"sheenWidth":0.8,"glintSpeed":1,"lampGlow":1}},"g":"c","j":"text:haiku","h":"b142de58fe8e","r":"Highlight slides along a held wooden shaft under lamp; no sweat drying."}
-]}

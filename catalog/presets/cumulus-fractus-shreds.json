@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:cumulus-fractus-shreds/scud-lantern-drift","e":"light.caravan-tent-lantern-glow","o":{"variant":"lanternCore","params":{"glowSpread":0.8,"weaveVisibility":1,"tentSize":1.4,"sandDrift":8},"colors":["#ffb347"]},"g":"c","j":"text:haiku","h":"c879733d1442","r":"Lamp glow spreads through cloth edges, but no drifting ragged scraps."}
-]}

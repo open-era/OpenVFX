@@ -1,6 +1,13 @@
-import { defineEffect, keys, TAU } from '../../core/index.ts';
+import { clamp01, defineEffect, keys, TAU } from '../../core/index.ts';
 import type { Fx, Vec2 } from '../../core/index.ts';
 import { cabbageWeb } from '../../shapes/cabbage-web.ts';
+import { leafShadow } from '../../shapes/nature-cabbage-leaf-fold-depth.ts';
+
+// The leaf tumbles above a floor that passes through the play origin. Lifting the path by LIFT puts the floor at
+// effect y = 0 (where the cast shadow lies) and the centre rises with it, so the 2D projection keeps its framing.
+const LIFT = 2.2;
+// Moments of the tumble when the folding blade sheds a few torn flecks, as shares of the play.
+const SHED = [0.24, 0.44, 0.63];
 
 function build(fx: Fx) {
   const { size, breadth, fold, crinkle, ribs, turns, drift, drop } = fx.p as Record<
@@ -13,21 +20,44 @@ function build(fx: Fx) {
   const scale = size * Math.sqrt(fx.intensity);
   const life = keys([0, 0], [0.04, 0.74], [0.1, 1], [0.76, 1], [0.83, 0.76], [0.93, 0], [1, 0]);
   const flap = (u: number) => calm ? 0.32 * Math.sin(Math.PI*u) : Math.sin(TAU*u+phase) ** 2;
+  const half = (u: number) => scale * life(u);
+  // The floor the leaf settles on: the effect's ground at y = 0, or the game's floor when it lies above it.
+  const ground = Math.max(0, floor?.y ?? 0);
+  // The blade's lower rim rests on the floor, so the leaf stays above its ground mark.
+  const rest = (u: number) => 0.9 * half(u);
   const pos = (u: number): Vec2 => {
     const travel = u * (0.48 + 0.52*u);
     const x = (calm ? 0.16 : 1) * drift * Math.sin(TAU*u*1.32) + wind*0.09*travel;
-    const y = travel * (0.12*lift - drop*gravity*(calm ? 0.68 : 1));
-    return [x, Math.max(floor?.y ?? -Infinity, y)];
+    const fall = travel * (0.12*lift - drop*gravity*(calm ? 0.68 : 1));
+    return [x, Math.max(ground + rest(u), LIFT + fall)];
   };
+  // How high the blade hangs above the floor: 1 at the top of the fall, 0 resting on it.
+  const high = (u: number) => clamp01(pos(u)[1] / LIFT);
   const pose = {
     dur: fx.duration, pos, glow: 0,
-    size: (u: number) => scale * life(u),
+    size: half,
     rot: (u: number) => lean + (calm ? 0.25*u : TAU*turns*u - 0.24*Math.sin(2*TAU*u)),
   };
   const web = {
     bow: (u: number) => 0.25*flap(u) - 0.09,
     pleat: crinkle, veins: Math.round(ribs), seedAngle,
   };
+  // The blade's cast shadow lies on the floor and tracks its drift, broad and soft while high and tight and dense
+  // when the leaf comes down onto it.
+  const shadowW = (u: number) => half(u) * (0.56 + 0.34*breadth) * (0.90 + 0.16*high(u));
+  const shadowD = (u: number) => shadowW(u) * 0.5;
+  const shadowAt = (u: number): Vec2 => [pos(u)[0], (calm ? 0.04 : 0.16) * Math.sin(TAU*u*1.32 + 0.8)];
+  fx.shape(leafShadow, {
+    name: 'blade', space: 'ground', pos: shadowAt,
+    size: [shadowW, shadowD] as const,
+    rot: (u: number) => lean*0.55 + (calm ? 0.1*u : 0.14*Math.sin(TAU*u*1.32 + 0.5)),
+    color: 'secondary', color2: 'primary', glow: 0,
+    p: {
+      soft: (u: number) => 0.32 + 0.48*high(u),
+      dense: (u: number) => 0.16 + 0.8*(1 - high(u)),
+      fringe: crinkle * 2.6,
+    },
+  });
   fx.shape(cabbageWeb, {
     ...pose, name: 'blade', color: 'primary', color2: 'secondary', color3: 'core',
     p: { ...web, panel: 0, spread: u => -breadth*(0.83 + 0.15*Math.cos(TAU*u+phase)), tilt: -0.065 },
@@ -40,6 +70,26 @@ function build(fx: Fx) {
   fx.shape(cabbageWeb, {
     ...pose, name: 'midrib', color: 'core', color2: 'accent', p: { ...web, panel: 2 },
   });
+  // Torn flecks shed through space from the folding blade at a few points of its tumble: each birth is a sphere
+  // in space (its planar disc is the 2D projection), so the crumbs tumble in depth and fall to the floor on their own.
+  for (const su of SHED) {
+    const [sx, sy] = pos(su);
+    const r = 0.3 * (scale / 1.32);
+    fx.sprites({
+      name: 'blade', sprite: 'shard', at: su * fx.duration,
+      count: Math.max(1, Math.round(8 * fx.intensity)), emit: 0.06,
+      life: [0.36, 0.58],
+      from: { shape: 'disc', r, at: [sx, sy] },
+      flight: { from3d: { shape: 'sphere', at: [sx, sy, 0], r: r * 1.25 }, tilt: 0.42, dragZ: 1.5, flowZ: 0.12 },
+      speed: [0.35 * (calm ? 0.55 : 1), 1.1 * (calm ? 0.55 : 1)],
+      gravity: 1.5, drag: 1.0,
+      size: [0.085, 0.19], sizeOver: keys([0, 0.55], [0.2, 1], [0.7, 0.86], [1, 0]),
+      rot: [0, TAU], spin: [-3.2, 3.2],
+      color: ['core', 'primary', 'accent'],
+      alphaOver: keys([0, 1], [0.65, 0.95], [1, 0]),
+      glow: 0.45,
+    });
+  }
   fx.sound('whoosh', { at: 0.32, pitch: 1.72, volume: 0.12 });
   fx.sound('sweep', { at: 1.29, pitch: 1.52, volume: 0.08 });
 }
@@ -51,8 +101,8 @@ export default defineEffect({
     en: ['cabbage leaf tumbling and folding', 'crinkled cabbage leaf', 'loose vegetable leaf', 'folding savoy cabbage', 'tumbling greens'],
     zh: ['卷心菜叶翻滚折叠', '包菜叶飘落', '卷曲的菜叶', '白菜叶翻飞'],
   },
-  events: ['item.drop'], kind: 'debris', objects: [], elemental: true,
-  timing: 'once', duration: 2, center: [0, -0.7], extent: 2.02, extentMax: 2.72,
+  events: ['item.drop'], kind: 'peel', objects: [], elemental: true,
+  timing: 'once', duration: 2, center: [0, LIFT - 0.7], extent: 2.2, extentMax: 2.85,
   params: {
     size: { default: 1.32, min: 0.85, max: 1.58, about: 'Reach of the blade from its centre.' },
     breadth: { default: 0.79, min: 0.52, max: 0.86, about: 'Fan width on each side of the cut rib.' },

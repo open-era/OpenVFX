@@ -24,16 +24,17 @@ function placement(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     const vanish = (u: number) => 1 - stepBetween(u, 0.74, 0.975);
     const at = duration * contact;
 
-    // The jaws and the hand share the approach, then only the fingers and wrist move.
+    // Carry both pieces down together: the wrench spans the bench, the glove stands over it.
+    fx.motion(seconds => [0, size * lift(seconds / duration)]);
     fx.shape(benchWrench, {
-      name: 'wrench', dur: duration, size: u => size * vanish(u),
+      name: 'wrench', space: 'ground', dur: duration, size: u => size * vanish(u),
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-      p: { lift, turn, reach, shine: u => -1 + 2 * stepBetween(u, contact + 0.07, contact + 0.37) },
+      p: { lift: 0, turn, reach, shine: u => -1 + 2 * stepBetween(u, contact + 0.07, contact + 0.37) },
     });
     fx.shape(workGlove, {
       name: 'glove', dur: duration, size: u => 1.1 * size * vanish(u) * (1 - stepBetween(u, contact + 0.405, contact + 0.42)),
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
-      p: { lift: u => lift(u) + 0.35 * travel * release(u), turn, span: grip,
+      p: { lift: u => 0.35 * travel * release(u) - 0.032 * grip * (1 - release(u)), turn, span: grip,
         open: release, withdraw },
       alpha: u => 1 - stepBetween(u, contact + 0.39, contact + 0.405),
     });
@@ -44,15 +45,15 @@ function placement(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
       const y = side < 0 ? 0 : size * 0.047;
       const rays = Math.max(1, Math.round(count * k));
       for (let i = 0; i < rays; ++i) {
-        const a = -0.38 + 1.07 * ((i + 0.5) / rays);
+        const a = -0.38 + 1.07 * ((i + 0.5 + fx.rand.range(-0.13, 0.13)) / rays);
         const len = size * spread * (0.74 + 0.26 * Math.sin(Math.PI * (i + 0.5) / rays)) * (calm ? 0.6 : 1);
         fx.ribbon({
-          name: 'ticks', at: at + (side > 0 ? 0.035 : 0), dur: 0.29,
+          name: 'ticks', space: 'ground', at: at + (side > 0 ? 0.035 : 0), dur: 0.29,
           path: (s, u) => {
             const r = size * 0.12 + len * (1 - (1 - u) ** 3) * (0.22 + 0.78 * s);
             return [x + side * Math.cos(a) * r, y + Math.sin(a) * r];
           },
-          width: u => size * 0.062 * (1 - u * u), taper: s => 1 - 0.66 * s,
+          width: u => size * 0.09 * (1 - u * u), taper: s => 1 - 0.52 * s,
           color: ['accent', 'primary', 'core'], glow: 0.36,
         });
       }
@@ -74,7 +75,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration, center: [0, 0.42], extent: 1.9, extentMax: 2.25,
-  kind: 'spray', objects: ['glove', 'wrench'],
+  kind: 'figure', objects: ['wrench', 'glove'],
   params: {
     height: { default: 0.31, min: 0.16, max: 0.35, about: 'How far the hand lowers the wrench to the bench.' },
     tilt: { default: 0.19, min: -0.27, max: 0.32, about: 'Angle of the wrench in radians before the wrist levels it.' },

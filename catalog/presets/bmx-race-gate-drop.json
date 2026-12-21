@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:bmx-race-gate-drop/dust-cloud-lane-layers","e":"vehicle.push-start-crew-run","o":{"variant":"heavySprint","params":{"dustCount":16,"dustSize":1.2,"driftBack":1}},"g":"c","j":"text:haiku","h":"89f6c81a14a7","r":"dust kicked back along a lane, but it is a single shot, not layered banks"},
-{"k":"idea:bmx-race-gate-drop/lead-change-spark-wake","e":"buff.dash-afterimage-streak","o":{"params":{"sparkCount":14,"wakeWidth":0.25,"drift":0.3},"colors":["#d4a72c"]},"g":"c","j":"text:haiku","h":"7d77c98d96d0","r":"Air-wake and kicked sparks trail behind, but as ghost copies, not hanging gold sparks"}
-]}

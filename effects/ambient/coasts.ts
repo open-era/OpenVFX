@@ -69,6 +69,15 @@ export default defineEffect({
       about: 'A little cove: a narrow strip of beach with a short climb and tiny bubbles.',
       params: { beachWidth: 1.4, swashHeight: 0.8, foamSize: 0.7, laceDensity: 25 }, scale: 0.8,
     },
+    glisteningEbb: {
+      about: 'A slow receding tide: long glistening streaks of water drain back across the wet sand under many bright sparkles.',
+      colors: ['#7fe8ff', '#1d4f86', '#fff7e0'], speed: 0.85, glow: 1.2,
+      params: { swashHeight: 1.7, retreatSpeed: 0.6, laceDensity: 100, dashLength: 2, ragged: 1.2, foamSize: 1.1, glints: 24 },
+      parts: {
+        dashes: { size: 1.7, glow: 1.6, density: 1.3 },
+        glints: { delay: 1.3, offset: [0, 0.45], size: 1.7, glow: 1.5, density: 1.5 },
+      },
+    },
   },
   source: 'coasts/lace-line',
   build(fx) {

@@ -78,6 +78,12 @@ export default defineEffect({
       colors: ['#9761ff', '#663db8', '#fa9bff', '#f8f4ff'],
       params: { count: 7, radius: 0.42, depth: 0.15, width: 0.027, beats: 4 }, objects: false,
     },
+    goldSpinePulse: {
+      about: 'A bright golden pulse of light runs down a bare glowing spine with no blade or rings around it.',
+      colors: ['#ffd700', '#b07300', '#ffc233', '#fff3b8'], glow: 1.6,
+      params: { length: 2.6, breadth: 0.14, channel: 0.034, beats: 3 },
+      parts: { blade: { off: true }, rings: { off: true }, spine: { rotation: 3.141592653589793 } },
+    },
   },
   build(fx) { illuminate(fx, false); },
   reduced(fx) { illuminate(fx, true); },

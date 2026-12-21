@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:submarine-canyons/seep-mussel-bed-crust","e":"ambient.sung-pearl-oyster","o":{"variant":"moonlitNacre","params":{"shellCount":4,"bedWidth":2,"humWaves":2},"colors":["#2e3440","#e8e2d0"]},"g":"c","j":"text:haiku","h":"c04faee63e2b","r":"bed of shells on a seabed, but they open to a sung note, not glossy sheen"},
-{"k":"idea:submarine-canyons/thruster-wash-over-silt","e":"vehicle.rotor-downwash","o":{"variant":"sandstorm","params":{"radius":2.2,"strength":1.2,"dust":35,"debris":12,"swirl":0.3}},"g":"y","j":"text:haiku","h":"f0a170cfd87b","r":"Dust lifts and flattens outward; the blast is radial, not a directed jet."},
-{"k":"idea:submarine-canyons/turbidite-graded-layer-settle","e":"ambient.shipwrecks","o":{"variant":"deep","params":{"silt":30,"climb":1,"sinkSpeed":1}},"g":"c","j":"text:haiku","h":"694ba1b79279","r":"silt settles on a seabed, but no stacked graded sediment layers"}
-]}

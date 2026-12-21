@@ -29,6 +29,17 @@ export default defineEffect({
     fingertip: { about: 'A quick, tight twinkle for a small object caught between two fingers.', scale: 0.86, speed: 1.3, params: { count: 11, radius: 0.48, width: 0.097, glint: 0.21, speed: 2.55, pinch: 0.24 } },
     perfectCatch: { about: 'A generous gold and coral crown for a precisely timed catch.', colors: ['#ffbd32', '#ff662b', '#ffe678'], params: { count: 25, glint: 0.23, pinch: 0.52, speed: 4.4 } },
     softGrip: { about: 'A slower, blue pearl ring for a gentle magical catch.', colors: ['#77edff', '#476bc9', '#dcbaff'], speed: 0.8, params: { width: 0.045, pinch: 0.18, speed: 1.9, linger: 0.39 } },
+    ivyGrip: {
+      about: 'Leafy green vine crescents that tighten slowly and shed bright ivy sparks as they cling.',
+      colors: ['#6fdc4a', '#1f7a3a', '#e6ff8a'],
+      speed: 0.85,
+      params: { radius: 0.44, pinch: 0.54, width: 0.1, glint: 0.18, count: 28, speed: 2.3, linger: 0.4 },
+      parts: {
+        grip: { colors: ['#4fd94a', '#1c6b35', '#b8f27a'], size: 1.22, glow: 0.45, brightness: 0.85 },
+        glints: { colors: ['#d9ff6a', '#f6ffd0', '#9cff5c'], size: 1.05, glow: 0.8 },
+        sparks: { colors: ['#f2ff7a', '#84e84c', '#2e9e43'], size: 1.4, glow: 1.25, brightness: 1.1 },
+      },
+    },
   },
   build(fx) {
     const { radius, pinch, width, glint, count, speed, linger } = fx.p as Record<'radius' | 'pinch' | 'width' | 'glint' | 'count' | 'speed' | 'linger', number>;

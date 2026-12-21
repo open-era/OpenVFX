@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:rubber-hose-wiggle-dance/empty-stage-dust-hush","e":"ambient.school","o":{"variant":"dusty","params":{"dust":14,"glitter":12,"draftSpeed":0.6,"sink":0.4},"colors":["#ffd98a","#1e2330"]},"g":"y","j":"text:haiku","h":"cf1374b60554","r":"Dust drifts into a sunbeam, glitters and sinks; matches the dust hush."},
-{"k":"idea:rubber-hose-wiggle-dance/noodle-arm-hatstand-reach","e":"ambient.rubber-hose-wiggle-dance","o":{"variant":"vaudeville","params":{"armStretch":2.6,"snapBackSpeed":1.2,"hoseThickness":0.3,"elbowBend":0.6}},"g":"y","j":"text:haiku","h":"3f462668ff0d","r":"rubber-hose arm stretches in noodle bends to a hat, then snaps back wobbling"},
-{"k":"idea:rubber-hose-wiggle-dance/snowflake-figure-eight-fall","e":"weather.snow","o":{"variant":"flurry","params":{"density":1.2,"sway":1.6,"flakeSize":1,"wind":0.2}},"g":"y","j":"text:haiku","h":"4198c380d3af","r":"Flakes drift and sway in looping paths as the cue describes; no melting trails"}
-]}

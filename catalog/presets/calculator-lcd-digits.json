@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:calculator-lcd-digits/last-digit-lock-warning","e":"light.game-show-buzzer-flash","o":{"variant":"quietCue","params":{"holdLength":0.85,"pressFlash":1.2,"padGlow":1},"colors":["#ffffff"]},"g":"c","j":"text:haiku","h":"84c5ae55e98e","r":"White flash settles to a steady light, but the glow fades after a moment."}
-]}

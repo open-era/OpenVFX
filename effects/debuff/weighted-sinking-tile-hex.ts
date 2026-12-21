@@ -212,6 +212,8 @@ export default defineEffect({
   id: 'debuff.weighted-sinking-tile-hex',
   title: 'Weighted Sinking Tile Hex',
   category: 'debuff',
+  kind: 'branch',
+  objects: ['hexRim', 'hexTile'],
   use: 'Play beneath a unit struck by a gravity or heavy-burden curse: a bevelled hexagonal flagstone sinks into its socket as a hairline fracture races to its centre and forks into three.',
   find: {
     en: ['weighted hex', 'sinking tile', 'hex flagstone', 'first crack', 'burden curse', 'heavy debuff', 'stone fracture', 'gravity hex'],
@@ -289,6 +291,18 @@ export default defineEffect({
       colors: ['#ff4757', '#42202b', '#ffd166'],
       params: { tileSize: 1.75, sinkDepth: 1.7, dustSpread: 1.75, chipCount: 42, burdenDrop: 1.7 },
       shake: 1.8,
+    },
+    risenDough: {
+      about: 'Pale risen proofing dough caving deep and splitting wide with a warm golden crust and a soft flour puff.',
+      colors: ['#d4882f', '#f7ead0', '#6e3510'],
+      speed: 0.7,
+      glow: 0.15,
+      params: { tileSize: 1.55, sinkDepth: 1.8, crackWidth: 1.85, flashStrength: 0.3, crackSpeed: 0.6, dustSpread: 1.6, chipCount: 0, burdenDrop: 0.4 },
+      parts: {
+        crackTick: { off: true },
+        weightDrop: { off: true },
+        dustRing: { colors: ['#fff7e8', '#edd3a4', '#f7ead0'], opacity: 0.78 },
+      },
     },
   },
   source: 'weighted-sinking-tile-hex/hex-flagstone-first-crack',

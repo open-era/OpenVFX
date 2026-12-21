@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:storm-sommeliers/dusty-lantern-beam-in-cellar","e":"shadow.darkness","o":{"variant":"lantern","params":{"beamWidth":0.3,"reach":5,"dust":80,"sink":0.5,"drift":0.4},"colors":["#ffc56b","#e6d7b5"]},"g":"y","j":"text:haiku","h":"b463f389e88b","r":"Lamp beam lights drifting dust that sinks out of the beam."},
-{"k":"idea:storm-sommeliers/toast-clink-spark-burst","e":"ambient.left-luggage-lockers","o":{"variant":"brassStation","params":{"coinSpark":20,"clinkBright":1,"ringSpread":1,"glints":10},"colors":["#ffd27a","#fff4d6"]},"g":"c","j":"text:haiku","h":"08777d325c7d","r":"Bright spark spray with a metallic ring, but a token drops into a slot, not a"}
-]}

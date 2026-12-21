@@ -1,5 +1,6 @@
 // Canvas counterpart of core/glsl-field.ts. The same index always names the same particle,
 // even if a quality change or a different renderer takes a shorter prefix of the stream.
+import { pathComponent } from '../../core/field-paths.ts';
 import { clamp01, lerp } from '../../core/curve.ts';
 import { Frame, Place } from '../../core/frame.ts';
 import type { FieldItem } from '../../core/frame.ts';
@@ -113,7 +114,7 @@ export function fieldMarks(item: FieldItem, frame: Frame): void {
       const c = Math.cos(phi), s = Math.sin(phi), sign = root & 256 ? -1 : 1;
       const offset = (rand(15) - 0.5) * 0.16, f = (u + u * (1 - u) * offset) * (samples - 1);
       const col = Math.min(Math.floor(f), samples - 2), ix = (row * samples + col) * 4;
-      const read = (j: number, k: number) => (bytes[j + k]! + ((bytes[j + 3]! >> (2 * k)) & 3) * 256 - 512) / 192;
+      const read = (j: number, k: number) => pathComponent(bytes, j, k);
       const point = (k: number) => lerp(read(ix, k), read(ix + 4, k), f - col) * v[88]!;
       const tangent = (k: number) => (read(ix + 4, k) - read(ix, k)) * (samples - 1) / life * (1 + (1 - 2 * u) * offset) * v[88]!;
       const bias = v[75]! + (1 - v[79]!) * 4;

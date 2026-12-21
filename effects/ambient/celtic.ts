@@ -174,6 +174,8 @@ export default defineEffect({
   id: 'ambient.celtic',
   title: 'Celtic knotwork',
   category: 'ambient',
+  kind: 'trace',
+  objects: [],
   use: 'An interlaced knot is traced by a quill, crossing over and under itself, and closes on its starting point: a rune or seal being inscribed, a festival banner, an unlock flourish. Play it where the knot should sit.',
   find: {
     en: ['celtic knot', 'knotwork', 'interlace', 'illuminated manuscript', 'rune circle', 'trefoil', 'quill', 'inscribe', 'seal', 'ornament'],
@@ -211,6 +213,12 @@ export default defineEffect({
     grand: {
       about: 'A grand seven-crossing knot drawn large and slowly, as a title ornament.',
       params: { weave: 7, size: 2, drawTime: 2.2, width: 0.38 },
+    },
+    selection: {
+      about: 'Bright cyan ribbons unfurl around a glowing ring with no quill, like a unit selection marker in a strategy game.',
+      colors: ['#4de8ff', '#3aa0ff', '#ffffff'], glow: 1.25,
+      params: { weave: 5, depth: 0.4, width: 0.5, split: 0.65, drawTime: 0.8, hold: 1, beads: 0.8 },
+      parts: { quill: { off: true }, sparks: { size: 1.7, glow: 1.4 }, seal: { size: 1.2, glow: 1.2 } },
     },
   },
   source: 'celtic/pen-tracing-interlace',

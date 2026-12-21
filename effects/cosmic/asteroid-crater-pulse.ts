@@ -39,22 +39,49 @@ export default defineEffect({
     const relief = { salt: 1 + 8 * fx.rand.next(), pit, dip, rough: roughness, veins: Math.round(veins), reach };
     const close = { size: keys([0, 1], [0.3, 0.78], [0.75, 0], [1, 0]) };
     const count = fx.reduced ? 1 : Math.round(beats);
-    const pulse = (u: number, lag: number) => {
+    const beat = (u: number, lag: number) => {
       const phase = 2 * Math.PI * (count * u - lag);
       const wave = 0.5 - 0.5 * Math.cos(phase + 0.42 * (1 - Math.cos(phase)));
-      return strength * (fx.reduced ? 0.41 + 0.23 * wave : 0.1 + 0.9 * wave * wave);
+      return fx.reduced ? 0.41 + 0.23 * wave : 0.1 + 0.9 * wave * wave;
     };
+    const pulse = (u: number, lag: number) => strength * beat(u, lag);
+    const lip = pit * size;
+    // The crater lies in the asteroid's rock surface: the crust, the molten pool and its glowing seams
+    // are ground layers of the same relief map, so the artwork stays identical in 2D and lies on the
+    // floor in three.js instead of standing as a camera card.
     fx.shape(asteroidBasin, {
-      name: 'asteroid', size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      name: 'asteroid', space: 'ground', size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { ...relief, layer: 0, heat: u => pulse(u, 0.075) },
     });
     fx.shape(asteroidBasin, {
-      name: 'faults', size, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.62,
+      name: 'faults', space: 'ground', size, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.62,
       p: { ...relief, layer: 2, heat: u => pulse(u, 0.12) },
     });
     fx.shape(asteroidBasin, {
-      name: 'pool', size, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.35,
+      name: 'pool', space: 'ground', size, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.35,
       p: { ...relief, layer: 1, heat: u => pulse(u, 0) },
+    });
+    // Faceted rock boulders stand half-buried in a ring on the rock shoulder around the crater, so
+    // the rim rises above the glowing basin and its facets catch the pool's pulsing light in
+    // three.js, while the drawn lip and mouth stay clear beneath them. High drag keeps the standing
+    // rim rock in place when a game adds wind.
+    const breathe = (u: number) => 0.9 + 0.18 * beat(u, 0.075);
+    fx.mesh({
+      name: 'asteroid', geometry: 'chunks',
+      count: Math.max(7, Math.round(6 + 4 * roughness)), radius: lip * 1.42, variation: 0.3,
+      speed: 0, lift: 0, gravity: 0, spin: 0, drag: 300,
+      size: u => size * 0.15 * (0.78 + 0.22 * roughness) * breathe(u),
+      color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.1,
+      emissive: 0.05, close, fallback: 'none',
+    });
+    // The fissures are raised glowing ridges radiating across the rock from the pool, reaching out as
+    // each beat swells and drawing back between beats.
+    fx.mesh({
+      name: 'faults', geometry: 'cracks',
+      count: Math.max(3, Math.round(veins * 0.6)), radius: lip * 0.34, variation: 0.32,
+      size: u => size * reach * 0.75 * (0.62 + 0.38 * beat(u, 0.12)),
+      color: 'accent', color2: 'primary', color3: 'core', rim: 0.3,
+      emissive: 0.72, close, fallback: 'none',
     });
     fx.light({ name: 'pool', color: 'primary', radius: size * 0.95, intensity: u => pulse(u, 0) * fx.intensity });
     fx.sound('shield', { pitch: 0.6, volume: 0.24, loop: true });

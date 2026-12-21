@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:soapbox-downhill-race/bale-shadow-strobe-gap","e":"ambient.rotor-blade-strobe-flicker","o":{"variant":"harvestGold","params":{"sweepRate":2,"shadowDepth":0.7,"bladeCount":3,"fieldWidth":1.4},"colors":["#e0a526","#2b2118"]},"g":"y","j":"text:haiku","h":"c66eac548725","r":"regular shadow flicker passes across the ground on a loop; rate sets the pace"}
-]}

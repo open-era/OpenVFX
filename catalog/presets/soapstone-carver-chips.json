@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:soapstone-carver-chips/chip-pile-under-a-gouge-curve","e":"earth.soapstone-carver-chips","o":{"variant":"morningQuarry","params":{"chipCount":30,"cutDepth":1,"dustSpread":0.8,"windPull":0.4},"colors":["#8a8f96"]},"g":"c","j":"text:haiku","h":"358812377c0b","r":"cutting throws chips, but they never pile into a mound along the curve"},
-{"k":"idea:soapstone-carver-chips/soapstone-vein-glint","e":"earth.marble-block-chisel-reveal","o":{"params":{"veinDensity":2,"blockAspect":1},"colors":["#a8d5b5","#8a8d90"]},"g":"c","j":"text:haiku","h":"2ac1ea24f416","r":"veined stone with raking glints, but glints come from strikes, not tilt"}
-]}

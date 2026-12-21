@@ -49,6 +49,13 @@ export default defineEffect({
       about: 'A thin crust breaks quickly into a fine spray of beads on a warm surface.',
       speed: 1.6, params: { drops: 25, beadSize: 0.055, points: 30, width: 0.08, thaw: 0.21 },
     },
+    soapFoamRings: {
+      about: 'Pale soap foam rings thin and clear away on their own, suds sliding off leather.',
+      colors: { primary: '#ecfcff', secondary: '#2f7f9a', accent: '#8fd8ea', core: '#ffffff' },
+      parts: { iron: { off: true } },
+      speed: 0.85,
+      params: { points: 26, width: 0.18, drops: 22, beadSize: 0.06, thaw: 0.26 },
+    },
   },
   build(fx) {
     const { radius, points, width, thaw, drops, beadSize, petal } = fx.p;

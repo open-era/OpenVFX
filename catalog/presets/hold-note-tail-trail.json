@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:hold-note-tail-trail/dam-spill-hold-flood","e":"ambient.infrastructure","o":{"variant":"burst","params":{"gates":3,"flow":0.7,"spray":14,"streaks":10}},"g":"c","j":"text:haiku","h":"84f8cdf46471","r":"dam gates release a flood with spray, but it drops down a spillway, not across a"},
-{"k":"idea:hold-note-tail-trail/neon-tube-edge-buzz","e":"ambient.country","o":{"variant":"faulty","params":{"flicker":8,"hum":8,"pool":0.9,"letters":3,"bends":2}},"g":"y","j":"text:haiku","h":"3c11363fdc37","r":"buzzing neon tube with flicker and hum, dim gaps then steady glow."}
-]}

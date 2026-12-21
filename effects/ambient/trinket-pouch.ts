@@ -9,7 +9,7 @@ export default defineEffect({
     en: ['bag of trinkets pulsing softly', 'glowing loot pouch', 'breathing treasure bag', 'drawstring purse of charms', 'twinkling key coin and jewel'],
     zh: ['轻轻脉动的饰品袋', '微光宝物袋', '闪烁的战利品袋', '装着钥匙金币和宝石的束口袋'],
   },
-  events: ['ambient.dust'], elemental: true, kind: 'glow', objects: ['pouch', 'trinkets', 'drawstring'],
+  events: ['ambient.dust'], elemental: true, kind: 'glow', objects: ['trinkets', 'pouch', 'drawstring'],
   timing: 'loop', duration: 4, release: 0.6, extent: 1.9, extentMax: 2.45,
   params: {
     fullness: { default: 1, min: 0.82, max: 1.22, about: 'Width of the stuffed part below the tie.' },
@@ -25,6 +25,7 @@ export default defineEffect({
     heirloom: { about: 'A plump plum velvet purse with a slow golden pulse for rare loot.', colors: ['#984093', '#381455', '#ffc859', '#fffaaf'], params: { fullness: 1.19, beats: 1, drop: 1.26, radius: 0.48 } },
     pocket: { about: 'A small moss-green coin bag with only two glints for common drops.', scale: 0.74, colors: ['#78b374', '#1e5155', '#ffc577'], params: { count: 2, treasure: 0.8, fullness: 0.87, drop: 0.65 } },
     starCache: { about: 'An icy blue bag with a bright quickening star and a wide crown of glints.', colors: ['#4180ce', '#332375', '#75ffeb'], params: { count: 8, spread: 0.96, beats: 3, breath: 0.1, radius: 0.52 } },
+    wideOpen: { about: 'A bright golden coin pouch stretched wide and unfastened, glowing hard to show its coins.', colors: ['#f2b530', '#7c4610', '#ffe866', '#fffce6'], glow: 2.4, intensity: 1.2, stretch: [1.26, 1], params: { fullness: 1.22, treasure: 1.08, beats: 4, breath: 0.13, radius: 0.55, count: 8, spread: 1 }, parts: { drawstring: { off: true }, trinkets: { size: 1.12 } } },
   },
   build(fx) {
     const { fullness, treasure, drop, beats, breath, radius, count, spread } = fx.p as Record<

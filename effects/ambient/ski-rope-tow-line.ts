@@ -382,6 +382,22 @@ export default defineEffect({
     },
   },
   variants: {
+    frayingReel: {
+      about: 'A spinning reel sheds wisps of loose hemp fiber as it pulls in braided rope.',
+      colors: ['#b27b43', '#523522', '#c59058', '#e7be89'],
+      scale: 1.24,
+      speed: 1.15,
+      density: 1.45,
+      glow: 0,
+      params: {
+        span: 1.06, slope: 0.41, sagDepth: 0.19, strandCount: 5,
+        ropeThickness: 1.28, tensionSheen: 0.25, snow: 0, sparks: 26,
+      },
+      parts: {
+        sheen: { off: true }, light: { off: true },
+        sparks: { size: 1.22, stretch: [1.95, 0.67] },
+      },
+    },
     cargoCable: {
       about: 'A braided steel cargo cable pulls taut under load as a glint runs along the strands.',
       colors: ['#909da8', '#30363d', '#cbd4db', '#f7fdff'],

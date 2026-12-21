@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:planetshine-dark-moon-night/verrun-hab-window-spill","e":"light.softbox-window-glow","o":{"variant":"moonlitBlinds","params":{"barCount":3,"windowSize":1.2,"driftAmount":1},"colors":["#ffb85c","#6f7f94"]},"g":"y","j":"text:haiku","h":"b45ddcc8d6d7","r":"warm window light cut by blind bars that drift across the ground"}
-]}

@@ -55,7 +55,7 @@ export default defineEffect({
   events: ['weather.snow', 'debuff.freeze'],
   timing: 'loop', duration: cycle, release: 0.56,
   extent: 2.75, extentMax: 5.25,
-  kind: 'lamprow', objects: ['chain', 'lanterns', 'ice'],
+  kind: 'lamprow', objects: ['chain', 'ice', 'lanterns'],
   elemental: true,
   params: {
     count: { default: 3, min: 2, max: 5, about: 'Number of linked lanterns along the crossing.' },
@@ -82,6 +82,14 @@ export default defineEffect({
       about: 'Two tall amber lamps flank a narrow entrance with a taut chain.',
       colors: ['#79c6f3', '#264371', '#ff953b', '#fff3bc'],
       params: { count: 2, radius: 1.06, sag: 0.17, spacing: 1.9, pulse: 0.38 }, speed: 0.68,
+    },
+    iceMirror: {
+      about: 'Broken lantern light flickers in the ice below each floe like a reflection trapped under the surface.',
+      colors: { primary: '#5ac8f5', secondary: '#123e6b', accent: '#ff9a2e', core: '#ffe9b0' },
+      params: { pulse: 0.95, beats: 2, spread: 1.12, crystals: 0.66 },
+      parts: {
+        rays: { offset: [0, -1.68], rotation: Math.PI, stretch: [1, 1.1], size: 1.02, speed: 2.4, brightness: 1.25, opacity: 0.95, glow: 1.4 },
+      },
     },
   },
   build(fx) { lightRow(fx, false); },

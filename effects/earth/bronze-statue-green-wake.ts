@@ -350,6 +350,12 @@ export default defineEffect({
       glow: 1.25,
       speed: 0.9,
     },
+    brassPatinaFront: {
+      about: 'Bright polished brass guardian with a vivid green oxidation front pulsing outward across the metal from every seam.',
+      colors: ['#2bbf63', '#e0b23e', '#9aff8a', '#f4ffe4'],
+      params: { spreadRate: 3, patinaTint: 1.05, seamDepth: 1.0, plateSize: 1.45, flakeRate: 10, moteRate: 18, ringReach: 1.55 },
+      speed: 1.05,
+    },
     crimsonSeamPress: {
       about: 'Heavy compressed dark metal plate glowing along deep crimson seams with red stress arcs, falling shards and rising sparks.',
       colors: ['#e61919', '#252328', '#ff3324', '#ffd6cc'],

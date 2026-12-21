@@ -358,6 +358,13 @@ export default defineEffect({
       params: { cloudLift: 0.65, gritCount: 38, puffCount: 30, fadeSpeed: 1.15 },
       parts: { cloudCrown: { off: true } },
     },
+    dartDent: {
+      about: 'A small tight dent punched into the foam around a dart hit, with a narrow ripple and only a little kicked dust.',
+      colors: ['#a8ecff', '#3d7f96', '#f6fdff'],
+      speed: 1.1,
+      params: { cloudRadius: 0.95, matGive: 0.85, waveWidth: 0.07, fadeSpeed: 1.45, cloudLift: 0.5, puffCount: 8, gritCount: 4, arcWhip: 0.35 },
+      parts: { throwArc: { off: true }, cloudCrown: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -50,6 +50,18 @@ export default defineEffect({
       colors: ['#be8178', '#48385e', '#efae84', '#fff2cd'],
       params: { drift: -0.62, relief: 1.22, thickness: 0.8, count: 5, rise: 1.02 }, speed: 1.2,
     },
+    sunriseHaze: {
+      about: 'Warm golden morning haze lifts slowly off low, sunlit hills at dawn.',
+      colors: ['#d68a5c', '#8f5a62', '#ffd9a4', '#fff6d8'],
+      params: { relief: 0.8, count: 10, rise: 0.86, drift: 0.22, thickness: 1.45, roll: 0.45, returnFlow: 0.25 },
+      speed: 0.62, glow: 1.15, intensity: 1.2,
+    },
+    dawnCliffs: {
+      about: 'Distant steep cliffs fade into warm rose-dawn light while thin mist lifts off their ridges.',
+      colors: ['#392e4e', '#141020', '#d49480', '#ffebbf'],
+      params: { span: 3.1, relief: 1.28, count: 5, rise: 0.36, drift: 0.2, thickness: 1.15, roll: 0.32, returnFlow: 0.12 },
+      speed: 0.58, glow: 1.35, intensity: 1.05,
+    },
   },
   build(fx) {
     const { span, relief, count, rise, drift, thickness, roll, returnFlow } = fx.p as Record<

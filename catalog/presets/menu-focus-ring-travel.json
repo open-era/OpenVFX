@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:menu-focus-ring-travel/mouse-hover-focus-ring-magnet","e":"ambient.accessibility","o":{"variant":"bold","params":{"travel":2,"slide":0.35,"ringWidth":0.2,"haloContrast":1}},"g":"y","j":"text:haiku","h":"e6f2f39ec651","r":"focus ring hops and slides to the button the pointer is nearing, snapping into place"}
-]}

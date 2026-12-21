@@ -2,8 +2,8 @@
 
 This example uses only built-in nodes. It has not been run in Godot.
 
-1. From the library checkout, run `node tools/bake.mjs portal.swirl --lights`.
-2. Copy `portal.swirl.neon.json` and **all** its `*.premultiplied*.png` pages from `.preview/sheets/` to the same
+1. Start with a sheet and its atlas pages, here `portal.swirl.neon.json`.
+2. Copy `portal.swirl.neon.json` and **all** its `*.premultiplied*.png` pages to the same
    folder in your project. Keep their names. In the PNG import settings use Lossless, disable Fix Alpha Border,
    Premult Alpha and mipmaps, then reimport. The PNGs are already premultiplied. For an exported game include
    `*.json` in the export preset's non-resource filters and include the dynamically loaded textures.

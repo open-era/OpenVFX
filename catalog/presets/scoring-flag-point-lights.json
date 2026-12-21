@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:scoring-flag-point-lights/flag-wind-catch","e":"wind.slalom-gate-flags","o":{"variant":"redSlalom","params":{"flagRipple":1.2,"windGust":1,"flagStiffness":0.4,"snow":0}},"g":"y","j":"text:haiku","h":"aaaae648039c","r":"flag ripples in waves when a gust passes and sags back between gusts"},
-{"k":"idea:scoring-flag-point-lights/mat-foot-impression-glow","e":"trail.audit-trail-footprints","o":{"variant":"forensic","params":{"printSize":1,"glowHold":0.5,"printSpacing":0.8}},"g":"y","j":"text:haiku","h":"1ef27d1f36fc","r":"Glowing prints dim oldest-first, matching mat impressions fading in order"}
-]}

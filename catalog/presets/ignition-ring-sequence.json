@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:ignition-ring-sequence/halcrest-measure-cord-flash","e":"light.hearing-test-tone-rings","o":{"variant":"amberChime","params":{"rungCount":4,"ringSpread":1,"riseSpeed":1},"colors":["#c0c6cc"]},"g":"c","j":"audit:strong","h":"a5994fa01acf","r":"Points light in order with rings, but up a drawn glass staircase, not along cords."},
-{"k":"idea:ignition-ring-sequence/halcrest-measure-cord-flash","e":"light.hearing-test-tone-rings","o":{"variant":"amberChime","params":{"rungCount":4,"ringSpread":1,"riseSpeed":1},"colors":["#c0c6cc"]},"g":"c","j":"text:haiku","h":"a5994fa01acf","r":"Rings light one after another in sequence, but along steps, not radial from a post."},
-{"k":"idea:ignition-ring-sequence/vesna-outer-ring-dust-settle","e":"ambient.fae","o":{"variant":"meadow","params":{"radius":1.2,"patches":0.5,"motes":12,"glow":1},"colors":["#f4f1d0"]},"g":"c","j":"text:haiku","h":"10c01a2c1236","r":"ring of pale motes on the ground, but the motes do not drift down and fade"}
-]}

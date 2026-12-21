@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { cutBasin, fireMirror, lampFlame, poolSurface } from '../../shapes/stone-basin-firelight.ts';
+import { cutBasin, fireMirror, poolSurface } from '../../shapes/stone-basin-firelight.ts';
 
 export default defineEffect({
   id: 'water.stone-basin-firelight',
@@ -35,11 +35,12 @@ export default defineEffect({
     torchlight: { about: 'A gust scatters a wide copper reflection over a shallow trough.', colors: ['#ff8521', '#6e3354', '#ffc352', '#fff5bd'], speed: 1.35, params: { spread: 0.37, depth: 0.36, stones: 8, wobble: 0.17, flutter: 1.45 } },
   },
   build(fx) {
-    const { radius, depth, stones, height, spread, wobble, waves, flutter } = fx.p;
+    const { radius, depth, stones, height, spread, wobble, waves, flutter } = fx.p as Record<
+      'radius' | 'depth' | 'stones' | 'height' | 'spread' | 'wobble' | 'waves' | 'flutter', number>;
     const size = radius * Math.sqrt(fx.intensity);
     const close = { size: keys([0, 1], [0.24, 0.93], [0.78, 0], [1, 0]) };
-    const common = { size, dur: 4, close };
-    const motion = (fx as typeof fx & { reduced?: boolean }).reduced ? 0.18 : 1;
+    const common = { space: 'ground' as const, size, dur: 4, close };
+    const motion = fx.reduced ? 0.18 : 1;
     const surface = { depth, waves: Math.round(waves), wobble: wobble * motion };
     const sway = flutter * motion;
     fx.shape(cutBasin, {
@@ -53,10 +54,38 @@ export default defineEffect({
       ...common, name: 'reflection', color: 'gold', color2: 'primary', color3: 'core', glow: 0.28,
       p: { ...surface, spread, sway },
     });
-    fx.shape(lampFlame, {
-      ...common, name: 'flame', color: 'gold', color2: 'primary', color3: 'core', glow: 0.26,
-      p: { depth, height, sway },
+    // A column of overlapping puffs rooted at the same lip in both projections.
+    const lip = 0.82 * size * depth;
+    const h = size * height;
+    const phase = fx.rand.angle();
+    const quench = { size: keys([0, 1], [0.23, 0], [1, 0]) };
+    // Renew the wick every second. Drag keeps the root close to the stone
+    // while the short-lived tongues still respond to wind and buoyancy.
+    const wick = {
+      name: 'flame', life: 1, dur: 1, drag: 12, close: quench, sizeOver: 1, alphaOver: 1,
+      from: { shape: 'point', at: [0, lip] },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, -lip], r: h * 0.018 } },
+    } as const;
+    fx.sprites({
+      ...wick, sprite: 'glow', color: 'gold', glow: 1, alpha: 0.48, count: 1, size: h * 0.85,
+      each(p) { p.y += 0.37 * h; },
     });
+    for (const [color, width, reach] of [['primary', 0.66, 0.8], ['gold', 0.72, 1], ['core', 0.31, 0.6]] as const) {
+      fx.sprites({
+        ...wick, sprite: 'drop', color, glow: 0.22, count: 1, size: h * width,
+        each(p) {
+          const t = p.u * 2 * Math.PI;
+          const bend = sway * (0.25 * Math.sin(t + phase) + 0.11 * Math.sin(2 * t + phase));
+          const length = h * reach * (1 + 0.075 * sway * Math.sin(t + phase));
+          const lean = bend * reach;
+          p.rot = -Math.PI / 2 - lean;
+          p.aspect = 0.54 * length / p.size;
+          p.x += 0.46 * length * Math.sin(lean);
+          p.y += 0.46 * length * Math.cos(lean);
+          p.z += length * 0.09 * sway * Math.cos(t + phase);
+        },
+      });
+    }
     fx.sound('whoosh', { loop: true, volume: 0.09, pitch: 0.7 });
   },
 });

@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:neural-tide-district/tidal-wall-rise-glow","e":"earth.cobblestone-golem-rise","o":{"variant":"frostHeave","params":{"heaveHeight":0.9,"seamGlow":1.2,"ringRadius":1.5,"gritFall":10},"colors":["#8fd3ff","#2b3340"]},"g":"c","j":"audit:strong","h":"d452ee5574a4","r":"A ring of cobbles heaves round a golem core, not a linear wall; grit and dust"},
-{"k":"idea:neural-tide-district/tidal-wall-rise-glow","e":"earth.cobblestone-golem-rise","o":{"variant":"frostHeave","params":{"heaveHeight":0.9,"seamGlow":1.2,"ringRadius":1.5,"gritFall":10},"colors":["#8fd3ff","#2b3340"]},"g":"c","j":"text:haiku","h":"d452ee5574a4","r":"Paving heaves up around glowing seams, but as a ring, not a wall."}
-]}

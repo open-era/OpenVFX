@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:cel-shading/stepped-chimney-smoke-puffs","e":"ambient.villages","o":{"variant":"hamlet","params":{"chimneys":3,"puffSize":1,"plumeDensity":1,"rise":1,"curl":0.2},"colors":["#8c9196"]},"g":"c","j":"text:haiku","h":"4b78fc7ee89a","r":"chimney puffs rise in a neat row, but soft-edged, not flat tone steps"},
-{"k":"idea:cel-shading/stepped-chimney-smoke-puffs","e":"debuff.bitter-tea-steam-hex","o":{"params":{"height":2.4,"steamThickness":0.3,"coilTightness":1.2,"vapourRate":10},"colors":["#8a8f96"]},"g":"c","j":"text:haiku","h":"9ada40cbcc7f","r":"steam column rises in vapour coils, but curling not flat stepped puffs"}
-]}

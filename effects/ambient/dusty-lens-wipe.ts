@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['ui.confirm'],
   timing: 'once', duration: 1.6, extent: 1.55, extentMax: 2.12,
-  kind: 'sweep', objects: ['lens', 'cloth'],
+  kind: 'creep', objects: ['lens', 'cloth'],
   params: {
     radius: { default: 1.5, min: 0.94, max: 2.08, about: 'Half-size of the lens assembly in scene units.' },
     bezel: { default: 0.125, min: 0.085, max: 0.18, about: 'Width of the ridged rim relative to the lens size.' },
@@ -28,6 +28,7 @@ export default defineEffect({
     sandstorm: { about: 'Thick sand and a broad, slow swipe for outdoor optics.', colors: ['#daa16c', '#714139', '#ffe2a3'], params: { load: 1, band: 0.33, grain: 7, wipeTime: 0.98, angle: -0.46 } },
     pocket: { about: 'A small eyepiece gets a quick vertical polish.', params: { radius: 1, angle: 1.4, wipeTime: 0.57, grain: 9, glint: 0.31, bezel: 0.18 } },
     fineFilm: { about: 'A thin film of fine dust lifts from a wide blue lens.', colors: ['#62d6e6', '#314884', '#cafff4'], params: { radius: 1.85, load: 0.28, grain: 17, band: 0.13, angle: -0.94, bow: 0.14 } },
+    laserSweep: { about: 'A thin bright green laser beam sweeps straight across the lens and clears a dense circular patch of fine dust.', colors: { primary: '#35ff8a', secondary: '#0b3d27', accent: '#ccffe2', core: '#f4fff9' }, glow: 1.8, parts: { dust: { colors: ['#c9bda6', '#4a4438', '#f0e6d2'], glow: 0.5, brightness: 0.95 }, cloth: { glow: 2.4, brightness: 1.35 }, glints: { glow: 2.2 } }, params: { band: 0.12, bow: 0.08, angle: 0.24, wipeTime: 0.56, grain: 16, load: 0.85, glint: 0.34 } },
   },
   build(fx) {
     const { radius, bezel, grain, load, angle, band, bow, wipeTime, glint } = fx.p as Record<

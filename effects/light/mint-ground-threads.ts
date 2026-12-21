@@ -20,7 +20,7 @@ export default defineEffect({
   extent: 2.2,
   extentMax: 3,
   elemental: true,
-  kind: 'sweep',
+  kind: 'trace',
   objects: [],
   params: {
     count: { default: 6, min: 4, max: 8, about: 'Number of threads swept through the weave.' },
@@ -36,6 +36,7 @@ export default defineEffect({
     spring: { about: 'A loose green and gold weave for a slow restoration.', colors: ['#67ffb7', '#129578', '#ffdc76'], speed: 0.78, params: { count: 4, spread: 1.05, curl: 0.52 } },
     frost: { about: 'Taut blue strands stitch quickly across frozen ground.', colors: ['#84f6ff', '#3973e4', '#b4ceff'], speed: 1.3, params: { curl: 0.17, spread: 0.48, count: 8, drawTime: 0.31 } },
     moonSilk: { about: 'Long violet fibres carry broad silver glints across a shrine.', colors: ['#bc95ff', '#7249be', '#c0f7ff'], params: { reach: 2.5, gleam: 0.28, width: 0.069, count: 5 } },
+    fairyFrost: { about: 'Fine pale ice threads weave a glowing window-frost tracery slowly and delicately.', colors: ['#9ceaff', '#4a8cff', '#ffffff', '#f0fdff'], speed: 0.78, glow: 1.7, density: 1.15, params: { count: 8, reach: 2.05, spread: 1.05, curl: 0.44, width: 0.04, drawTime: 0.63, gleam: 0.28 }, parts: { aura: { glow: 1.2 }, silk: { glow: 1.45 }, glints: { size: 1.25, glow: 1.55 }, dew: { size: 1.15, density: 1.55, glow: 1.25 } } },
   },
   build(fx) {
     const { count, reach, spread, curl, width, drawTime, gleam } = fx.p;

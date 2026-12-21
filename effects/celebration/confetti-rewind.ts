@@ -1,5 +1,5 @@
 import type { Fx } from '../../core/types.ts';
-import { defineEffect, keys } from '../../core/index.ts';
+import { defineEffect, keys, TAU } from '../../core/index.ts';
 
 export default defineEffect({
   id: 'celebration.confetti-rewind',
@@ -72,28 +72,60 @@ function rewind(fx: Fx, calm: boolean) {
           taper: s => 0.74 + 0.26 * Math.cos(s * 15 + j * 2),
         });
       }
+      // Three panels share a seeded trajectory, so the bend stays joined as the paper
+      // tumbles. The centre rises highest; the two wings sit either side of the muzzle in Z.
       const n = Math.max(5, Math.round(count * Math.sqrt(fx.intensity) * (calm ? 0.55 : 1)));
-      for (let i = 0; i < n; i++) {
+      const slips = Array.from({ length: n }, (_, i) => {
         const lane = ((i * 0.618034 + fx.rand.next() * 0.12) % 1) * 2 - 1;
-        const x = lane * spread * reach;
-        const y = (0.26 + 0.74 * fx.rand.next()) * height * reach * (1 - 0.28 * lane * lane);
-        const phase = fx.rand.next() * Math.PI * 2;
-        const length = size * (0.72 + fx.rand.next() * 0.58);
-        const turns = (calm ? 0.24 : 1.2 + fx.rand.next() * 1.6) * (i % 2 ? -1 : 1);
-        fx.ribbon({
-          name: 'confetti', dur: 0.9 + 0.39 * fx.rand.next(), segments: 3,
-          color: colors[i % 3]!,
-          path: (s, u) => {
-            const t = 1 - Math.pow(u, pull);
-            const spin = phase + turns * Math.PI * u;
-            const drift = t * (1 - t);
-            const dx = (2 * s - 1) * length * Math.min(1, t * 6);
-            const bend = Math.sin(Math.PI * s) * length * 0.25 * t;
-            return [x * t + drift * reach * Math.sin(spin) + dx * Math.cos(spin) - bend * Math.sin(spin),
-              y * t + drift * reach * (1.45 + Math.cos(phase)) + dx * Math.sin(spin) + bend * Math.cos(spin)];
-          },
-          width: u => length * (0.44 + 0.67 * Math.abs(Math.cos(phase + turns * 5 * u))) * Math.min(1, (1 - u) * 10),
-        });
+        return {
+          x: lane * spread * reach,
+          y: (0.26 + 0.74 * fx.rand.next()) * height * reach * (1 - 0.28 * lane * lane),
+          depth: fx.rand.range(-0.34, 0.34) - lane * spread * 0.42 / height,
+          phase: fx.rand.next() * TAU,
+          length: fx.rand.range(0.72, 1.3),
+          turns: (calm ? 0.24 : fx.rand.range(1.2, 2.8)) * (i % 2 ? -1 : 1),
+        };
+      });
+      // Stagger each colour across three recall times. The engine pulls the entire
+      // group to the opening on its own clock, including displacement from forces.
+      const groups = Math.min(n, colors.length * 3);
+      for (let c = 0; c < groups; c++) {
+        const group = slips.filter((_, i) => i % groups === c);
+        const life = fx.rand.range(0.9, 1.29);
+        for (const panel of [-1, 0, 1]) {
+          fx.sprites({
+            name: 'confetti', sprite: 'square', color: colors[c % colors.length]!,
+            // The sprite scheduler halves density in reduced motion; n already accounts for it.
+            count: group.length * (calm ? 2 : 1), life,
+            // Flight projects the height scale to zero in a 2D view.
+            flight: { from3d: { shape: 'sphere', at: [0, 0, height * reach], r: 0 } },
+            gravity: 1.4, pull: { to: [0, 0], over: u => Math.pow(u, pull) },
+            size: size / fx.look.chunk, sizeOver: 1, alphaOver: 1, glow: 0.5,
+            each(p) {
+              const slip = group[p.i % group.length]!;
+              const u = p.u;
+              const t = 1 - Math.pow(u, pull);
+              const spin = slip.phase + slip.turns * Math.PI * u;
+              const drift = t * (1 - t) * reach;
+              const length = p.size * slip.length;
+              const dx = length * Math.min(1, t * 6) / 3;
+              const bend = Math.sin(Math.PI / 3) * length * 0.25 * t;
+              const dy = -panel * bend / 2;
+              // Extend the inner edges through the joint to cover the theme's soft borders.
+              const join = 0.18 + 0.48 * fx.look.edge;
+              const along = panel * (2 - join) * dx;
+              const across = bend * (panel === 0 ? 1 : (1 + join) / 2);
+              p.x += slip.x * t + drift * Math.sin(spin) + along * Math.cos(spin) - across * Math.sin(spin);
+              p.y += slip.y * t + drift * (1.45 + Math.cos(slip.phase)) + along * Math.sin(spin) + across * Math.cos(spin);
+              p.z *= slip.depth * 0.85 * t;
+              p.rot = spin + Math.atan2(dy, dx);
+              const fold = 0.44 + 0.67 * Math.abs(Math.cos(slip.phase + slip.turns * 5 * u));
+              const halfWidth = 0.5 * length * fold * Math.min(1, (1 - u) * 10);
+              p.size = halfWidth / 0.72;
+              p.aspect = (1 + join) * Math.hypot(dx, dy) / halfWidth;
+            },
+          });
+        }
       }
     }
     fx.ribbon({

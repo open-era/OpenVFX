@@ -74,6 +74,8 @@ export default defineEffect({
     terracotta: { about: 'A broad burnt-orange pottery seal breaks into heavy, slow pieces.', colors: ['#c76035', '#68291f', '#ffce88'], params: { radius: 1.21, spin: 0.6, delay: 0.48, scatter: 0.64 } },
     porcelain: { about: 'A fine blue and white impression snaps into a wide spray of sharp chips.', colors: ['#d5edf8', '#214480', '#5894cf'], params: { chips: 36, grit: 6, petals: 8, scatter: 1.25, delay: 0.26 } },
     dryEarth: { about: 'A small ochre seal disintegrates in a dense puff of sandy grit.', colors: ['#d49948', '#814427', '#ffe39c'], params: { radius: 0.81, petals: 4, chips: 9, grit: 32, spin: 2.1 } },
+    hot: { about: 'A kiln-hot pottery seal flashes and bursts at once into glowing red-orange shards and white-hot chips.', colors: ['#ff5e0a', '#b52a0a', '#fffbd0'], glow: 1.6, intensity: 1.15, particleSize: 1.35, saturation: 1.15, brightness: 1.08, params: { radius: 1.12, delay: 0.24, scatter: 1.28, spin: 2.4, chips: 38, grit: 7 } },
+    hardCandy: { about: 'A glossy pink hard candy disc snaps at once into sharp, sparkling sugar shards with almost no dust.', colors: ['#ff2d7a', '#6f0b47', '#b6ffe6'], glow: 1, intensity: 1.1, particleSize: 1.25, saturation: 1.3, brightness: 1.06, params: { radius: 0.94, delay: 0.24, scatter: 1.28, spin: 2.3, petals: 8, chips: 38, grit: 5 }, parts: { powder: { opacity: 0.18, size: 0.65 }, chips: { size: 1.25 } } },
   },
   build(fx) { fracture(fx, false); },
   reduced(fx) { fracture(fx, true); },

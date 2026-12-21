@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:roguelike/mosaic-completion","e":"ambient.mosaics","o":{"variant":"marble","params":{"tileSize":0.8,"sweepTime":0.7,"gap":0.15,"glints":12},"colors":["#d9d4c7","#f2c14e"]},"g":"c","j":"text:haiku","h":"24b786074bb3","r":"Tiles change state one by one, but as a sweep, not a build-up to a gold-bordered"}
-]}

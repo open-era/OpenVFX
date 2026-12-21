@@ -39,19 +39,41 @@ export default defineEffect({
     const growth = keys([0, 1], [0.13, 1.04], [0.38, 0.62], [0.52, 0], [1, 0]);
     const start = fx.rand.next();
     for (let i = 0; i < lanes; i++) {
-      // Both passes use the same phase and salt so the beads occupy gaps in the string.
+      // Stagger the outlets fore and aft without breaking the line in front view.
       const x = (i - (lanes - 1) / 2) * spacing;
+      const z = spacing * (i % 2 ? -0.18 : 0.18);
       const lag = (start + i * 0.47 + fx.rand.range(-0.08, 0.08) + 1) % 1;
       const salt = fx.rand.next();
       const p = { count: n, rise: height, radius: r, acceleration, lip, lag, salt, calm: fx.reduced ? 1 : 0 };
       for (const beads of [0, 1]) {
+        const name = beads ? 'beads' : i % 2 ? 'evenStreams' : 'oddStreams';
         fx.shape(bubbleString, {
-          name: beads ? 'beads' : i % 2 ? 'evenStreams' : 'oddStreams',
-          dur: fx.duration, pos: [x, height / 2], size: [r * 1.4, height / 2 + r],
+          name, dur: fx.duration, pos: [x, height / 2], size: [r * 1.4, height / 2 + r],
           close: { size: keys([0, 1], [0.52, 1], [0.72, 0], [1, 0]), p: { growth } },
           p: { ...p, beads, growth: 1 },
           color: beads ? 'accent' : 'primary', color2: !beads && i % 2 ? 'accent' : 'secondary', color3: 'core', glow: 0.16,
         });
+
+        // Two spaced vents shed smaller pockets on both sides of the main curtain.
+        const vent = Math.floor((lanes - 1) / 3);
+        if (i === vent || i === lanes - 1 - vent) {
+          const side = beads ? -1 : 1;
+          const outlet = z + side * spacing * 0.43;
+          const life = fx.duration * (fx.reduced ? 0.42 : 0.34);
+          const rise = height * 0.88;
+          const width = r * (beads ? 0.41 : 0.6) * (0.8 + lip);
+          fx.sprites({
+            name, sprite: 'ring', rate: n * 0.45 / life, life,
+            from: { shape: 'disc', at: [x, 0], r: r * 0.16 },
+            flight: { from3d: { shape: 'sphere', at: [x, 0, outlet], r: r * 0.16 }, tilt: 0 },
+            dir: Math.PI / 2, spread: 0.015, speed: rise * (1 - acceleration) / life,
+            gravity: -2 * rise * acceleration / (life * life),
+            each(b) { b.z = outlet + side * r * Math.sin((b.u + salt) * Math.PI * 2) * (p.calm ? 0.18 : 0.55); },
+            size: [width * 0.68, width], sizeOver: keys([0, 0], [0.12, 0.9], [0.72, 1], [1, 0]),
+            color: beads ? ['accent', 'secondary', 'core'] : ['primary', i % 2 ? 'accent' : 'secondary', 'core'],
+            glow: 0.16, close: { size: growth },
+          });
+        }
       }
     }
     fx.sound('rise', { loop: true, volume: 0.12, pitch: 0.64 });

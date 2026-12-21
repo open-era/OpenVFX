@@ -30,6 +30,16 @@ export default defineEffect({
     tripwire: { about: 'A fine red security laser picks out a sparse, tightly wound thread of dust.', colors: '#ff3838', params: { width: 0.08, count: 55, radius: 0.35, turns: 3.2 } },
     sandLift: { about: 'Coarse amber grit rises slowly in a wide, loose coil.', colors: ['#f7a137', '#be5826', '#ffdf83'], params: { turns: 1.5, speed: 0.58, radius: 0.93, grain: 0.086, scatter: 0.42 } },
     ionDrill: { about: 'A bright violet mining beam whips fine debris into a dense corkscrew.', colors: ['#935bff', '#5544cc', '#65fff6'], params: { count: 150, speed: 1.5, turns: 3.5, width: 0.21, scatter: 0.12 } },
+    rainColumn: {
+      about: 'Cool blue rain winds in tight coils around a solid grey stone pillar.',
+      colors: ['#8fd8ff', '#2478f0', '#d6f2ff'],
+      params: { height: 4.5, width: 0.235, radius: 0.7, turns: 2.9, speed: 1.18, count: 150, grain: 0.064, scatter: 0.08 },
+      parts: {
+        filament: { off: true },
+        shaft: { colors: ['#5d646a', '#3e4449'], glow: 0.16, size: 1.35, brightness: 0.78 },
+        foot: { colors: ['#7cc8ff', '#2478f0'] },
+      },
+    },
   },
   build(fx) {
     const { height, width, radius, turns, speed, count, grain, scatter } = fx.p as Record<

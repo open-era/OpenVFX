@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:asteroid-drill-bit-swap/lingering-plume-in-weak-gravity","e":"earth.rock-cycle","o":{"variant":"still","params":{"grainSize":1.2,"driftSpeed":0.6,"sway":1.2,"cloud":1}},"g":"c","j":"text:haiku","h":"b2684f777585","r":"pale grains drift and sway down through a cloud, but reads as water silt"},
-{"k":"idea:asteroid-drill-bit-swap/magazine-carousel-turns-spare-bits","e":"ambient.brochure-rack-spin","o":{"variant":"counterTop","params":{"spinSpeed":1.2,"tierCount":4,"sheenStrength":1.2,"rackHeight":1.6},"colors":["#f2b84b"]},"g":"y","j":"text:haiku","h":"da425927cc18","r":"slow revolving carousel of tiered slots passing the light; no slot glow"}
-]}

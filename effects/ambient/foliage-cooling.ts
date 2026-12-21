@@ -1,4 +1,5 @@
-import { clamp01, defineEffect, ease } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
+import { disc } from '../../shapes/basic.ts';
 import { coolingLeaf } from '../../shapes/foliage-cooling.ts';
 
 export default defineEffect({
@@ -15,6 +16,7 @@ export default defineEffect({
   duration: 3,
   extent: 2.2,
   extentMax: 3.1,
+  center: [0.15, 1.85],
   kind: 'sweep',
   objects: ['stem'],
   params: {
@@ -53,9 +55,20 @@ export default defineEffect({
     const axis = Math.PI / 2 - lean;
     const stem = 2.55;
     const root = -1.85;
+    // Stand the sprig upright on the ground plane: its foot is the effect origin (y = 0), so the blades
+    // rise from their floor contact and grow out of it as they scale in and out.
+    const footX = root * Math.cos(axis);
+    const footY = root * Math.sin(axis);
+    let lowX = Infinity, highX = -Infinity, lowY = Infinity, highY = -Infinity;
     function blade(name: string, node: number, angle: number, span: number, arch: number, order: number) {
-      const x = node * Math.cos(axis) + 0.5 * span * Math.cos(angle);
-      const y = node * Math.sin(axis) + 0.5 * span * Math.sin(angle);
+      const x = node * Math.cos(axis) + 0.5 * span * Math.cos(angle) - footX;
+      const y = node * Math.sin(axis) + 0.5 * span * Math.sin(angle) - footY;
+      // The blade's box, for the volume the drained colour leaves through.
+      const halfLen = 0.5 * span, halfWide = 0.5 * breadth * span;
+      const ex = Math.abs(Math.cos(angle)) * halfLen + Math.abs(Math.sin(angle)) * halfWide;
+      const ey = Math.abs(Math.sin(angle)) * halfLen + Math.abs(Math.cos(angle)) * halfWide;
+      lowX = Math.min(lowX, x - ex); highX = Math.max(highX, x + ex);
+      lowY = Math.min(lowY, y - ey); highY = Math.max(highY, y + ey);
       fx.shape(coolingLeaf, {
         name, dur: fx.duration, pos: u => [x * scale(u), y * scale(u)],
         size: u => span * scale(u) / 1.84, rot: angle,
@@ -64,6 +77,16 @@ export default defineEffect({
           tint: fx.recoloured(name) ? 0.22 : 0 },
       });
     }
+    // 1. Contact shadow on the floor under the stem's foot: it grows and closes with the sprig and lies
+    //    flat in the world, so it turns and foreshortens as the camera orbits. It belongs to the stem's
+    //    root, so it keeps the stem part's name and hides with the object.
+    const bed = Math.max(0.5, (highX - lowX) * 0.27 + (highY - lowY) * 0.05);
+    fx.shape(disc, {
+      name: 'stem', space: 'ground', dur: fx.duration, pos: [0, 0],
+      size: [u => bed * 0.92 * scale(u), u => bed * 0.3 * scale(u)],
+      color: 'secondary', color2: 'secondary', glow: 0, alpha: 0.4,
+      p: { radius: 0.86, hole: -0.1, bloom: 0.3 },
+    });
     blade('stem', root, axis, stem + 0.12, 0, 0);
     for (let i = 0; i < count; i++) {
       const t = i / count;
@@ -75,6 +98,29 @@ export default defineEffect({
       }
     }
     blade('leaves', root + stem, axis, 0.73 * length, curl * 0.5, 0);
+    // 2. Colour drawn out of the leaves breaks loose as fine motes across the whole depth of the sprig,
+    //    so the drain fills a volume instead of the plane of the blades; gravity, wind and lift move them,
+    //    and they leave from the leaves, keeping the leaves part's name and colours.
+    const grain = k * Math.max(0.72, length / 1.77);
+    const boxLo = Math.max(0.5, lowY) * k;
+    const boxHi = highY * 0.97 * k;
+    fx.field({
+      name: 'leaves', sprite: 'mote',
+      count: Math.max(8, Math.round((14 + count * 7) * fx.intensity)),
+      at: fx.duration * 0.17, emit: fx.duration * Math.min(0.54, crossing + 0.06),
+      life: [0.44, 0.82],
+      from3d: { shape: 'box', at: [(lowX + highX) * 0.5 * k, (boxLo + boxHi) * 0.5, 0],
+        w: (highX - lowX) * 0.86 * k, h: (boxHi - boxLo) * 0.9, d: (0.5 + 0.24 * length) * k },
+      tilt: 0.2, dragZ: 1.9,
+      speed: [0.14 * grain, 0.46 * grain],
+      gravity: 1 * grain, drag: 1.4,
+      size: [0.06 * grain, 0.13 * grain],
+      sizeOver: keys([0, 0.32], [0.14, 1], [0.72, 0.85], [1, 0]),
+      alphaOver: keys([0, 0], [0.1, 1], [0.6, 0.78], [1, 0]),
+      color: ['accent', 'primary', 'secondary'],
+      glow: 0.42,
+      flow: { strength: 0.05 * grain, scale: 0.6, scroll: 0.8, z: 0.16 * grain },
+    });
     fx.sound('whoosh', { at: fx.duration * 0.17, volume: 0.13, pitch: 0.67 });
   },
 });

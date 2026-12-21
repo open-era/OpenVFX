@@ -289,6 +289,17 @@ export default defineEffect({
         seeds: { size: 3.2 },
       },
     },
+    ripeningWave: {
+      about: 'A golden wave of ripening sweeps along straight rows of green wheat, turning the crop gold as it passes.',
+      colors: ['#ffd24a', '#4f8f2f', '#c98a1e', '#fff0b0'],
+      params: { depth: 5, density: 1.7, height: 1.5, earSize: 1.5, gusts: 1, waveLength: 4.5, stiffness: 0.9, slant: 0, glint: 2, sheen: 2 },
+      parts: {
+        sheen: { colors: ['#ffc02a', '#fff8c4'] },
+        ears: { colors: ['#a8d24a', '#8fc943'] },
+        glints: { colors: ['#ffd24a', '#fffbe0'] },
+        seeds: { off: true },
+      },
+    },
   },
   build(fx) {
     meadow(fx, false);

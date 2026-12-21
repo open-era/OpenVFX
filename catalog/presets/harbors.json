@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:harbors/signal-lamp-pulses","e":"energy.continuity-buzzer-ring","o":{"variant":"copperBench","params":{"echoRings":3,"ringFade":1,"haloRadius":1.5}},"g":"c","j":"text:haiku","h":"c909356b2ceb","r":"ring pulses with echo rings, but it lights a circuit pad, not water"}
-]}

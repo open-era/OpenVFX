@@ -7,6 +7,8 @@ export default defineEffect({
   id: 'ambient.survival-crafting',
   title: 'Stone chip spray',
   category: 'ambient',
+  kind: 'spray',
+  objects: [],
   use: 'A tool strikes a rock, ore or boulder in a survival or crafting game. Play it on the rock face at the point of the blow, aimed along +x.',
   find: {
     en: ['stone chip spray', 'rock chips', 'mining hit', 'pickaxe strike', 'boulder crack', 'resource node hit', 'stone debris', 'rubble spray'],
@@ -51,6 +53,44 @@ export default defineEffect({
       about: 'A shattering blow: a heavy shower of big chips thrown all round, wide cracks, thick drifting dust and a long dark scar.',
       params: { chips: 34, chipSize: 1.5, spread: 6.28, chipSpeed: 10, crackReach: 1.6, cracks: 8, dust: 22, dustLife: 1, scarLife: 1.1 },
       shake: 2, parts: { dust: { size: 1.3 } },
+    },
+    glinting: {
+      about: 'Shattered quartz rock: big crystal shards catch the light and darken in turn as they tumble, with sparkling grit and little dust.',
+      colors: { core: '#d9f2ff', primary: '#3f9fd9', secondary: '#254a72', accent: '#e0a33a' },
+      params: { chips: 22, chipSize: 1.85, chipSpeed: 10, spread: 2.6, crackReach: 1.1, cracks: 4, dust: 2, dustLife: 0.4, scarLife: 0.55, grit: 24 },
+      glow: 1.5, gravity: 0.7,
+      parts: {
+        chips: {
+          glow: 2.6, brightness: 1.1,
+          colors: [
+            { at: 0, color: '#b9e3fb' }, { at: 0.12, color: '#3f7fae' }, { at: 0.25, color: '#f2b94b' },
+            { at: 0.37, color: '#315d80' }, { at: 0.5, color: '#8fd0f2' }, { at: 0.62, color: '#3a6e93' },
+            { at: 0.75, color: '#e0a33a' }, { at: 0.88, color: '#375f83' }, { at: 0.96, color: '#f2c060' }, { at: 1, color: '#34516e' },
+          ],
+        },
+        grit: {
+          glow: 2.4, brightness: 1.2,
+          colors: [{ at: 0, color: '#ffd27a' }, { at: 0.4, color: '#e0a33a' }, { at: 0.7, color: '#ffe6a8' }, { at: 1, color: '#3f7fae' }],
+        },
+        dust: { opacity: 0.3, density: 0.5 },
+        flash: { size: 0.8, opacity: 0.8, glow: 1.1 },
+        cracks: { opacity: 0.4 },
+        scar: { opacity: 0.65 },
+      },
+    },
+    shedding: {
+      about: 'A standing stone wall shedding dusty chips: no strike flash or cracks, just a slow trickle of small fragments and thick drifting dust dropping down.',
+      colors: { core: '#f7efe2', primary: '#c9bca6', secondary: '#a89882', accent: '#cfc2ad' },
+      params: { chips: 36, chipSize: 1.15, chipSpeed: 4.8, spread: 2, dust: 24, dustLife: 1.1, grit: 30 },
+      gravity: 1.25, shake: 0.25, hitstop: 0, glow: 0.6, light: 0.5,
+      parts: {
+        flash: { off: true },
+        cracks: { off: true },
+        scar: { off: true },
+        dust: { size: 1.6, density: 1.35, opacity: 0.95 },
+        chips: { size: 1.05, density: 1.1, brightness: 1.15, glow: 1.4 },
+        grit: { size: 1.3, density: 1.2 },
+      },
     },
   },
   build(fx) {

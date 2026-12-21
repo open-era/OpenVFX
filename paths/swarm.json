@@ -1,0 +1,8 @@
+{
+  "format": "openvfx-path-rgb10-v1",
+  "name": "swarm",
+  "samples": 96,
+  "particles": 512,
+  "takes": 3,
+  "duration": 3.6
+}

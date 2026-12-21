@@ -57,40 +57,74 @@ export default defineEffect({
     };
     const path = (s: number, u: number) => trace(s, u);
     const taper = (s: number) => Math.sqrt(s) * (0.85 + 0.15 * Math.cos(4 * Math.PI * s));
-    fx.ribbon({ name: 'wake', path, width: width * 1.72 * k, taper, segments: 100,
+    // Light from both passes pools where the strands meet.
+    if (fx.look.edge > 0.2) {
+      fx.shape(glow, { name: 'goldLoop', space: 'ground', size: (height + width * 3) * k,
+        color: fx.recoloured('goldLoop') ? 'primary' : 'gold', color2: 'core',
+        p: { power: 2.2 }, alpha: 0.48, glow: 1,
+        close: { size: keys([0, 1], [0.5, 1], [0.8, 0]), alpha: close.alpha } });
+    }
+    fx.ribbon({ name: 'wake', space: 'ground', path, width: width * 2.55 * k, taper, segments: 100,
       color: fx.recoloured('wake') ? ['secondary', 'primary', 'secondary'] : ['secondary', 'gold', 'gold', 'bad'],
-      glow: 0.1, close });
-    fx.ribbon({ name: 'goldLoop', path, width: width * k, taper, segments: 100,
-      color: ['gold', 'gold', 'gold', 'core'], glow: 0.38, close });
-    fx.ribbon({ name: 'thread', path: (s, u) => trace(s, u, 1), width: width * 0.58 * k,
+      glow: 0.24, close });
+    fx.ribbon({ name: 'goldLoop', space: 'ground', path, width: width * 1.75 * k, taper, segments: 100,
+      color: fx.recoloured('goldLoop') ? ['primary', 'primary', 'primary', 'core'] : ['gold', 'gold', 'gold', 'core'],
+      glow: 0.46, close });
+    fx.ribbon({ name: 'thread', space: 'ground', path: (s, u) => trace(s, u, 1), width: width * 0.72 * k,
       taper: s => Math.sin(Math.PI * s) ** 0.55,
       color: fx.recoloured('thread') ? ['primary', 'accent', 'accent'] : ['gold', 'core', 'gold'],
       segments: 96, glow: 0.55, close });
 
     const n = Math.round(count * fx.intensity);
-    for (let i = 0; i < n; i++) {
-      const s = 0.09 + 0.86 * (i + fx.rand.next()) / n;
-      const dx = (fx.rand.next() - 0.5) * 0.32;
-      const dy = (fx.rand.next() - 0.5) * 0.68;
-      const r = (0.085 + fx.rand.next() * 0.075) * k;
-      const twinkle = (u: number) => r * (0.7 + 0.3 * Math.sin(phase + 21 * s + TAU * u * (calm ? 1 : 4)));
-      fx.ribbon({ name: 'glints', path: (v, u) => {
-        const [x, y] = trace(s, u);
-        return [x + dx, y + dy + (2 * v - 1) * twinkle(u)];
-      }, width: twinkle, taper: v => 1 - Math.abs(2 * v - 1), segments: 4,
-      color: ['gold', 'accent', 'gold'], glow: 0.9, close });
-    }
+    fx.sprites({ name: 'glints', space: 'ground', sprite: 'diamond', count: n, life: fx.duration, drag: 12,
+      size: [0.14 * k, 0.25 * k], aspect: 0.55, alphaOver: 1, glow: 0.9, close,
+      color: fx.recoloured('glints') ? ['primary', 'accent', 'primary'] : ['gold', 'accent', 'gold'],
+      each(p) {
+        const s = 0.09 + 0.86 * (p.i + p.r[0]) / p.n;
+        const [x, y] = trace(s, p.u);
+        const pulse = phase + 21 * s + TAU * p.u * (calm ? 1 : 4);
+        p.x += x + (p.r[1] - 0.5) * 0.32;
+        p.y += y + (p.r[2] - 0.5) * 0.68;
+        p.z = size * (0.12 + 0.82 * p.r[3] + 0.1 * Math.sin(pulse));
+        p.size *= 0.7 + 0.3 * Math.sin(pulse);
+      },
+    });
     const foot = (u: number) => trace(1, u);
     const flutter = (u: number) => phase + TAU * u * (calm ? 1 : 7);
     const bend = (u: number) => (calm ? 0 : -0.37 * Math.cos(dance(u))) + 0.08 * Math.sin(flutter(u));
+    const flameGold = fx.recoloured('flame') ? 'primary' : 'gold';
+    const flameEdge = fx.recoloured('flame') ? 'secondary' : 'bad';
     if (fx.look.edge > 0.2) {
-      fx.shape(glow, { name: 'flame', pos: foot, size: size * 1.35, color: 'gold', color2: 'primary',
+      fx.shape(glow, { name: 'flame', space: 'ground', pos: foot, size: size * 1.35, color: flameGold, color2: 'primary',
         p: { power: 2.4 }, alpha: 0.56, glow: 1, close });
     }
     fx.shape(dancingWick, {
-      name: 'flame', pos: foot, size: [size, u => 1.44 * size * (1 + 0.055 * Math.cos(flutter(u)))],
-      color: 'core', color2: 'gold', color3: fx.recoloured('flame') ? 'secondary' : 'bad',
+      name: 'flame', space: 'ground', pos: foot, size: [size, u => 1.44 * size * (1 + 0.055 * Math.cos(flutter(u)))],
+      color: 'core', color2: flameGold, color3: flameEdge,
       glow: 0.36, p: { bend, flutter }, close,
+    });
+    // A tapering tongue above the wick. In plan its hot base sits inside the drawn flame.
+    fx.sprites({ name: 'flame', space: 'ground', sprite: 'drop', count: 10, life: fx.duration, drag: 12,
+      size: size * 0.98, aspect: 0.68, alphaOver: 1, glow: 0.25, close,
+      color: flameGold,
+      each(p) {
+        const h = p.i / p.n;
+        const [x, y] = foot(p.u);
+        p.x += x + size * h * (h * bend(p.u) + 0.16 * Math.sin(7.5 * h - flutter(p.u)));
+        p.y += y + size * h * 0.45;
+        p.z = size * (0.24 + h * (0.96 + 0.12 * Math.cos(flutter(p.u))));
+        p.size *= (1 - 0.82 * h) * (1 + 0.17 * Math.sin(5 * h));
+      },
+    });
+    fx.sprites({ name: 'flame', space: 'ground', sprite: 'drop', count: 1, life: fx.duration, drag: 12,
+      size: size * 0.84, aspect: 0.49, color: 'core', alphaOver: 1, glow: 0.45, close,
+      each(p) {
+        const [x, y] = foot(p.u);
+        p.x += x;
+        p.y += y + size * 0.09;
+        p.z = size * 0.36;
+        p.rot = -0.4 * bend(p.u);
+      },
     });
     fx.sound('whoosh', { loop: true, pitch: 0.88, volume: 0.28 });
   },

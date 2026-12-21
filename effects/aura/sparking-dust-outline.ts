@@ -56,6 +56,7 @@ export default defineEffect({
     pollen: { about: 'Use a loose cloud of gold pollen for a gentle nature buff.', colors: ['#ffc338', '#c26422', '#fff39a'], speed: 0.72, params: { count: 235, grain: 0.069, width: 0.052, speed: 1.24, sparkle: 0.09 } },
     frost: { about: 'A narrow silver-blue edge holds a few large glints close to a chilled character.', colors: ['#73d6ff', '#4265d5', '#dafdff'], params: { radius: 0.52, speed: 0.43, count: 86, sparkle: 0.2, width: 0.092 } },
     cinders: { about: 'Fast copper sparks fly from broad shoulders as a heavy attack charges.', colors: ['#ff721e', '#b32642', '#ffde71'], speed: 1.3, params: { shoulder: 1.33, speed: 1.4, radius: 0.79, grain: 0.046, width: 0.085 } },
+    moondust: { about: 'A pale silver-blue cloud of slow moondust pools wide around the shoulders and pulses softly for a calm lunar buff.', colors: ['#a9c4ff', '#5d73c9', '#e6f0ff'], speed: 0.6, glow: 1.15, density: 1.6, particleSize: 1.35, params: { radius: 0.7, height: 1.55, shoulder: 1.38, width: 0.115, count: 260, grain: 0.07, speed: 1.45, sparkle: 0.085 }, parts: { rim: { off: true }, gleam: { off: true }, sparks: { off: true }, glints: { opacity: 0.55, offset: [0, 0.85], stretch: [1, 0.55] }, dust: { offset: [0, 0.85], stretch: [1, 0.55] } } },
   },
   build(fx) {
     const { radius, height, shoulder, width, count, grain, speed, sparkle } = fx.p as Record<

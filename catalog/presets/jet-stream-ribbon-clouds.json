@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:jet-stream-ribbon-clouds/high-air-pitch-ribbon-fan","e":"tech.biplane-wing-rigging-wires","o":{"variant":"highDiveSing","params":{"humPitch":2.5,"wireCount":5,"vibration":1.2,"wireGlow":1}},"g":"c","j":"text:haiku","h":"155baf2c1846","r":"Pitch steps the lit wires, but they are parallel strings, not a spreading fan."},
-{"k":"idea:jet-stream-ribbon-clouds/streak-reform-heron-shape","e":"ambient.flight","o":{"variant":"thin","params":{"trail":8,"lineWidth":1.2,"spread":1},"colors":["#f4f7fa"]},"g":"c","j":"text:haiku","h":"9f648e146483","r":"white trail streams behind, but it spreads into a sheet and never takes a shape"},
-{"k":"idea:jet-stream-ribbon-clouds/streak-reform-heron-shape","e":"ambient.heron-leg-stilting","o":{"variant":"greyHeron","params":{"stretchLength":1.8,"jointDelay":0.4,"legTaper":1}},"g":"c","j":"text:haiku","h":"150cbb686af1","r":"a heron figure rises on stilts, but it is solid, not a cloud streak"}
-]}

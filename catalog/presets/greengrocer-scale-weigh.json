@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:greengrocer-scale-weigh/copper-penny-counter-tumble","e":"ambient.finance","o":{"variant":"copper","params":{"spin":6,"travel":1.5,"size":0.6,"glints":3},"colors":["#b87333","#e9a26b"]},"g":"c","j":"audit:strong","h":"32b22a7120fd","r":"Penny spins with face glints and settles, but slides across a table rather than tumbling to"},
-{"k":"idea:greengrocer-scale-weigh/copper-penny-counter-tumble","e":"ambient.finance","o":{"variant":"copper","params":{"spin":6,"travel":1.5,"size":0.6,"glints":3},"colors":["#b87333","#e9a26b"]},"g":"y","j":"text:haiku","h":"32b22a7120fd","r":"Coin spins on rim, glinting each time a face turns; matches the penny."}
-]}

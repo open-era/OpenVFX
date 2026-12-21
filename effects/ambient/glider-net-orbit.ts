@@ -90,7 +90,7 @@ export default defineEffect({
   events: ['objective', 'ui.target'],
   timing: 'loop', duration: 5, release: 0.6,
   extent: 3.22, extentMax: 4.05,
-  kind: 'orbit', objects: ['glider', 'rock', 'net', 'floats'],
+  kind: 'orbit', objects: ['rock', 'net', 'glider'],
   params: {
     radius: { default: 2.16, min: 1.97, max: 2.85, about: 'Horizontal radius of the circling flight.' },
     span: { default: 0.92, min: 0.68, max: 1.12, about: 'Half span of the banking wings.' },
@@ -106,6 +106,7 @@ export default defineEffect({
     widePatrol: { about: 'A slow wide search with long ice-blue trails.', speed: 0.77, colors: ['#56dcff', '#2773dc', '#ffe486'], params: { radius: 2.75, wake: 3.2, depth: 0.96 } },
     rescue: { about: 'A large orange rescue glider banks hard above coarse mesh.', colors: ['#ff712e', '#21648b', '#ffe467'], params: { span: 1.11, mesh: 3, wake: 0.88, surge: 0.43 }, speed: 1.24 },
     roughWater: { about: 'A heavy teal net pulls against the reef in strong currents.', colors: ['#27ccaf', '#24539c', '#ff98bc'], params: { drift: 0.25, netSize: 1.14, cord: 1.29, span: 0.72, mesh: 6 } },
+    adrift: { about: 'A ragged pale net flutters free on the swell with no glider or rock in sight.', speed: 1.5, colors: ['#a8e3dc', '#3f7184', '#ffe9c4'], parts: { glider: { off: true }, rock: { off: true }, wingTrails: { off: true }, floats: { colors: '#ffd98a' } }, params: { mesh: 3, drift: 0.25, netSize: 1.15, cord: 0.92 } },
   },
   build,
   reduced(fx) { build(fx, true); },

@@ -80,7 +80,7 @@ export default defineEffect({
   },
   events: ['spell.cast', 'charge.release'],
   timing: 'once', duration: 2, center: [0, 1.45], extent: 1.95, extentMax: 2.85,
-  kind: 'glow', objects: ['quartz'], elemental: true,
+  kind: 'sweep', objects: ['quartz'], elemental: true,
   params: {
     count: { default: 5, min: 3, max: 7, about: 'Number of individual quartz points in the cluster.' },
     height: { default: 2.72, min: 2.1, max: 3.45, about: 'Height of the central prism in world units.' },
@@ -103,6 +103,19 @@ export default defineEffect({
     sunstone: {
       about: 'A slow amber glow fills squat golden prisms and breaks into large stars.',
       colors: ['#ffba36', '#ac421e', '#ff8117', '#fffbd2'], params: { width: 0.42, height: 2.2, rise: 1.15, breadth: 0.29, glint: 0.45 },
+    },
+    dryingStone: {
+      about: 'Grey stone pillars dry pale from their bases upward as a thin damp waterline climbs to their caps.',
+      colors: ['#333b43', '#d8cfba', '#727c84', '#cfe0ea'],
+      params: { count: 3, height: 2.12, width: 0.43, spread: 0.58, cut: 0.14, rise: 1.18, breadth: 0.12, glint: 0.18 },
+      parts: { tips: { off: true }, updraft: { opacity: 0.75, glow: 0.5 } },
+    },
+    turningPillar: {
+      about: 'One tall glowing emerald crystal pillar turns slowly as light climbs to its crown.',
+      colors: ['#b6ffe3', '#1e7f6b', '#5cffd0', '#f4fffb'],
+      params: { count: 3, height: 3.45, width: 0.43, spread: 0.4, cut: 0.16, rise: 1.18, breadth: 0.3, glint: 0.4 },
+      speed: 0.55, spin: 0.9, glow: 1.3, intensity: 1.1,
+      parts: { quartz: { offset: [0, -1.72] }, updraft: { offset: [0, -1.72] }, tips: { offset: [0, -1.72] } },
     },
   },
   build: pillars(false),

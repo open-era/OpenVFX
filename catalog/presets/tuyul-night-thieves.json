@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:tuyul-night-thieves/shutter-slam-storm-flash","e":"light.anti-collision-strobe-pulse","o":{"variant":"stormCell","params":{"flashCount":2,"flashSoftness":0.5,"bloomRadius":1.2,"baseGlow":0.1},"colors":["#7fa7d9","#d6e6f7"]},"g":"c","j":"audit:strong","h":"35723bdd6c03","r":"Flashes come in series, but lit inside a drawn cumulus deck, and it loops instead of"},
-{"k":"idea:tuyul-night-thieves/shutter-slam-storm-flash","e":"light.anti-collision-strobe-pulse","o":{"variant":"stormCell","params":{"flashCount":2,"flashSoftness":0.5,"bloomRadius":1.2,"baseGlow":0.1},"colors":["#7fa7d9","#d6e6f7"]},"g":"c","j":"text:haiku","h":"35723bdd6c03","r":"Pulsed flashes light a cloud from within, dark between; but it loops."}
-]}

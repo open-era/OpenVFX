@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sun-dive-probe/lens-heat-smear","e":"tech.rewind-scrub-picture-tear","o":{"params":{"smearLength":1.2,"snapBackTime":0.2,"scrubSpeed":1}},"g":"c","j":"text:haiku","h":"ab3f67fa70cc","r":"screen smear that snaps back, but as band tears, not point streaks"},
-{"k":"idea:sun-dive-probe/solar-fall-shadow-cutoff","e":"light.lens-hood-glare-cut","o":{"variant":"noonBlade","params":{"shadeDepth":0.5,"edgeHardness":0.8,"glareStrength":1.2,"petalCount":3}},"g":"y","j":"text:haiku","h":"b089a5fd18ca","r":"Sharp shadow wedge slides across the glare and is cut off as it fades."}
-]}

@@ -53,11 +53,22 @@ export default defineEffect({
         weight: fx.rand.range(0.74, 1.17) * heat, phase: fx.rand.angle(), hit: -1,
       };
     });
+    // Fine cinders cool in flight, before the heavier coals strike the water.
+    // Give their source a full cross-section and let the same fall time set their gravity.
+    const loft = height * (calm ? 0.36 : 1);
+    fx.field({
+      name: 'embers', sprite: 'spark', count: n * 3, emit: 0.61, life: [flight * 0.48, flight * 0.79],
+      from3d: { shape: 'box', at: [0, loft * 0.82, 0], w: spread * 1.84, h: loft * 0.3, d: spread * (0.8 + depth * 2) },
+      speed: [0.08 * loft, 0.24 * loft], drag: 0.55, dragZ: 0.4, gravity: 2 * loft / (flight * flight),
+      size: [size * 0.24, size * 0.52], sizeOver: u => Math.min(1, u * 9) * (1 - u * u),
+      color: ['accent', 'primary', 'secondary'], glow: 0.75,
+    });
     // Replay the same collisions independently for each part. Recolouring, delaying or
     // suppressing a reflection must never change the path chosen by its falling coal.
     for (const name of ['ripples', 'reflection', 'embers', 'flares', 'spray'] as const) {
       fx.sim({
         name,
+        ...(name === 'ripples' || name === 'reflection' ? { space: 'ground' as const } : {}),
         init: () => shower.map(coal => ({ ...coal })),
         step(coals, dt, t, _rng, io) {
           for (const c of coals) if (c.hit < 0 && t >= c.birth) {
@@ -113,9 +124,10 @@ export default defineEffect({
                   const a = phase + 2 * Math.PI * k / pieces;
                   const ca = Math.cos(a), sa = Math.sin(a);
                   const w = (0.035 + 0.014 * Math.sin(3 * a + phase)) * fade * (j ? 0.72 : 1);
-                  const arc = r * Math.hypot(sa, ca * depth) * Math.PI / pieces;
-                  pen.mark({ x: x + r * ca, y: y + r * depth * sa, sprite: 'streak',
-                    rot: Math.atan2(depth * ca, -sa), size: w, aspect: 1 + arc * 36 * fade,
+                  const ratio = depth * 1.6;
+                  const arc = r * Math.hypot(sa, ca * ratio) * Math.PI / pieces;
+                  pen.mark({ x: x + r * ca, y: y + r * ratio * sa, sprite: 'streak',
+                    rot: Math.atan2(ratio * ca, -sa), size: w, aspect: 1 + arc * 36 * fade,
                     color: j ? 'accent' : sa < -0.45 ? 'primary' : 'secondary', glow: 0.48 });
                 }
               }

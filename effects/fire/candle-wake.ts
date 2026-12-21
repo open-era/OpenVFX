@@ -1,9 +1,23 @@
-import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, keys, TAU } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { glow } from '../../shapes/basic.ts';
-import { rekindle, snuffer, waxColumn } from '../../shapes/candle-wake.ts';
+import { disc, glow } from '../../shapes/basic.ts';
+import { snuffer, waxColumn } from '../../shapes/candle-wake.ts';
+import { wakeFlame } from '../../shapes/fire-candle-wake-depth.ts';
 
 type Param = 'count' | 'height' | 'width' | 'wax' | 'hood' | 'wake' | 'flutter' | 'bend';
+
+/** Horizontal half-extent of the tongue's flame space: its swayed spine plus its half-width, with 0.25 of quad margin
+ *  so the soft halo around the tongue still fades to nothing inside the quad. */
+function tongueSpan(bend: number, sway: number, width: number): number {
+  let max = 0;
+  for (let k = 0; k <= 64; k++) {
+    const t = k / 64;
+    const spine = t * t * bend + sway * Math.sin(5.8 * t) * t;
+    const reach = Math.abs(spine) + width * Math.sqrt(t) * (1 - t) * (3.8 - 2.42 * t);
+    if (reach > max) max = reach;
+  }
+  return max + 0.25;
+}
 
 function light(fx: Fx<Param>, calm: boolean): void {
   const { height, width, wax, hood, wake, flutter, bend } = fx.p;
@@ -12,6 +26,12 @@ function light(fx: Fx<Param>, calm: boolean): void {
   const smooth = (v: number) => ease.smooth(clamp01(v));
   const present = (u: number) => smooth(u / 0.09) * smooth((0.96 - u) / 0.18);
   const size = (u: number) => present(u) * scale;
+  const flat = fx.look.solid > 0;
+  // The wax pillar's foot sits at -1.75 * wax * size below the wick, so the whole standing arrangement is lifted
+  // by that much: every candle stands on the floor plane y = 0, growing up from it. In the 2D projection the
+  // composition is the same picture, framed from the floor; in 3D the base meets the floor and its light lies on it.
+  const foot = 1.75 * wax;
+  const lift = (u: number) => foot * size(u);
   for (let i = 0; i < count; i++) {
     const side = i - (count - 1) * 0.5;
     const offset = side * 1.46;
@@ -23,33 +43,89 @@ function light(fx: Fx<Param>, calm: boolean): void {
     const breathe = (u: number) => calm ? 0 : flutter * (0.63 * Math.sin(31 * u + phase) + 0.37 * Math.sin(54 * u + phase));
     const length = (u: number) => height * size(u) * heat(u) * (1 + 0.095 * breathe(u));
     const lean = (u: number) => (side === 0 ? 0.22 * Math.sin(phase) : -Math.sign(side)) * bend * smooth((u - start) / (wake + 0.22)) + 0.1 * breathe(u);
+    const sway = (u: number) => 0.09 * breathe(u);
+    const span = (u: number) => tongueSpan(lean(u), sway(u), width);
 
+    // 1. The flame's light falls on the floor under the candle: a pool laid flat on the ground plane (space:
+    //    'ground'), centred under the pillar and spilling slightly behind it. Flat themes use a solid disc that
+    //    grows and shrinks with the flame instead of fading, so it leaves no see-through patch.
+    if (flat) {
+      fx.shape(disc, {
+        name: 'flame', space: 'ground', pos: u => [x(u), 0.27 * size(u)],
+        size: [u => 0.9 * size(u) * heat(u), u => 0.4 * size(u) * heat(u)],
+        color: 'primary', color2: 'accent', alpha: 1, glow: 0, p: { radius: 0.86, hole: 0, bloom: 0 },
+      });
+    } else {
+      fx.shape(glow, {
+        name: 'flame', space: 'ground', pos: u => [x(u), 0.27 * size(u)],
+        size: [u => 0.95 * size(u), u => 0.42 * size(u)],
+        color: 'primary', color2: 'accent', alpha: u => 0.55 * heat(u), glow: 1, p: { radius: 1, power: 1.7 },
+      });
+    }
+
+    // 2. The soft halo around the flame stays a camera-facing glow, as light should.
     if (fx.look.solid === 0) {
       fx.shape(glow, {
         name: 'flame', color: 'primary', color2: 'secondary', glow: 1,
-        pos: u => [x(u), 0.32 * length(u)], size: u => size(u) * (width + 0.64) * heat(u),
+        pos: u => [x(u), 0.32 * length(u) + lift(u)], size: u => size(u) * (width + 0.64) * heat(u),
         alpha: u => 0.5 * heat(u), p: { power: 1.9 },
       });
     }
+
+    // 3. The wax pillar stands on the floor at y = 0.
     fx.shape(waxColumn, {
       name: 'candle', color: 'secondary', color2: 'accent', color3: 'core',
-      pos: u => [x(u), -0.85 * wax * size(u)], size: [u => 0.46 * size(u), u => wax * size(u)],
+      pos: u => [x(u), 0.9 * wax * size(u)], size: [u => 0.46 * size(u), u => wax * size(u)],
       p: { heat },
     });
-    fx.shape(rekindle, {
-      name: 'flame', color: 'primary', color2: 'accent', color3: 'core',
-      pos: u => [x(u), length(u) * 0.47],
-      size: [u => 1.2 * size(u) * heat(u) ** 0.78, u => length(u) / 1.3],
-      p: { width, bend: lean, sway: u => 0.09 * breathe(u) },
+
+    // 4. The flame tongue is a fire volume with real thickness in three.js, wrapped around the wick and standing
+    //    upright above the wax; the authored tongue stays its ordinary 2D fallback (and the drawing in flat themes).
+    //    Its turbulence and upward flow follow the flutter parameter.
+    fx.volume({
+      name: 'flame', material: 'fire', fallback: wakeFlame,
+      color: 'primary', color2: 'accent', color3: 'core', glow: 0.5,
+      pos: u => [x(u), length(u) * 0.47 + lift(u)],
+      size: [u => span(u) * size(u) * heat(u) ** 0.78, u => length(u) / 1.3],
+      thickness: 0.7, density: 1, turbulence: 0.35 + 0.25 * flutter, flow: 0.35 + 0.25 * flutter,
+      p: { width, bend: lean, sway, span },
     });
+
+    // 5. A warm point light at the heart of the flame lights the floor and scene around the candle in three.js.
+    fx.light({
+      name: 'flame', color: 'accent', pos: [offset * scale, (0.47 * height + foot) * scale],
+      radius: 2.0 * scale, intensity: u => heat(u) * (0.25 + 0.35 * size(u)),
+    });
+
     // The rim moves first, leaving room for the wick to bloom underneath it.
     fx.shape(snuffer, {
       name: 'cone', color: 'secondary', color2: 'primary', color3: 'accent',
       size: [u => hood * size(u), u => hood * 0.82 * size(u)],
-      pos: u => [x(u), (0.58 * hood + 0.04 + (height + 0.13) * (calm ? 0.72 + 0.28 * open(u) : open(u))) * size(u)],
+      pos: u => [x(u), (0.58 * hood + 0.04 + (height + 0.13) * (calm ? 0.72 + 0.28 * open(u) : open(u))) * size(u) + lift(u)],
       p: { heat },
     });
   }
+
+  // 6. Embers lift off the wicks and flame bodies in real space: a single spatial field born through a from3d box
+  //    around every candle, so they drift at different depths, rise on their own buoyancy and lean with scene wind.
+  const flameY = (0.47 * height + foot) * scale;
+  const span = ((count - 1) * 1.46 + 0.62) * scale;
+  fx.field({
+    name: 'flame', sprite: 'mote',
+    at: fx.duration * (0.16 + 0.3 * wake), emit: fx.duration * (0.46 - 0.25 * wake),
+    count: Math.max(1, Math.round((15 + count * 2) * fx.intensity * (calm ? 0.3 : 1))),
+    life: [0.3, 0.66],
+    from3d: { shape: 'box', at: [0, flameY, 0], w: span, h: height * 0.85 * scale, d: 0.32 * scale },
+    dir: Math.PI / 2, spread: 0.78, tilt: 0.2,
+    speed: [(calm ? 0.05 : 0.1) * scale, (calm ? 0.2 : 0.42) * scale],
+    gravity: -0.24 * scale * (calm ? 0.35 : 1), drag: 1.15, dragZ: 1.0,
+    flow: { strength: 0.08 * scale * (calm ? 0.3 : 1), scale: 0.48, scroll: 0.9, z: 0.12 * scale * (calm ? 0.3 : 1) },
+    size: [0.028 * scale, 0.062 * scale],
+    sizeOver: keys([0, 0], [0.12, 1], [0.7, 0.85], [1, 0]),
+    // Flat themes cannot draw see-through paint: there the ember shrinks away at constant alpha instead of fading.
+    alphaOver: flat ? 1 : keys([0, 0], [0.1, 1], [0.62, 0.7], [1, 0]),
+    color: ['core', 'accent', 'primary'], glow: 0.85,
+  });
   fx.sound('whoosh', { volume: 0.23, pitch: 1.42 });
 }
 
@@ -63,8 +139,8 @@ export default defineEffect({
     zh: ['锥形罩下烛火复燃', '提起灭烛罩', '点亮蜡烛', '烛芯重燃'],
   },
   events: ['spell.cast'], timing: 'once', duration: 2.4, elemental: true,
-  kind: 'glow', objects: ['candle', 'cone'],
-  center: [0, 0.42], extent: 1.95, extentMax: 2.65,
+  kind: 'flame', objects: ['candle', 'cone'],
+  center: [0, 1.785], extent: 1.95, extentMax: 2.65,
   params: {
     count: { default: 1, min: 1, max: 3, about: 'Number of evenly spaced candle wicks.' },
     height: { default: 1.08, min: 0.72, max: 1.37, about: 'Height of a fully lit flame and the lift of its cone.' },

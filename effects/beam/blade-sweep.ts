@@ -63,6 +63,7 @@ export default defineEffect({
     twinDaggers: { about: 'A narrow, quick silver glint for drawing a pair of daggers.', colors: ['#9dc9dd', '#35406d', '#56eaff', '#fcffff'], speed: 1.3, scale: 0.8, params: { count: 2, fan: 0.54, width: 0.027, travel: 0.49 } },
     royalGuard: { about: 'A slow sweep of gold over five closely ranked ceremonial swords.', colors: ['#ffce60', '#893758', '#ff8429', '#fffaeb'], speed: 0.8, params: { count: 5, fan: 0.13, slope: 0.26, travel: 0.79 } },
     emberSteel: { about: 'A thick copper ray flares on broad blades for a fiery weapon enchantment.', colors: ['#f65535', '#812264', '#ffb434', '#fff3b2'], params: { breadth: 0.12, width: 0.078, glint: 0.225, slope: 0.8 } },
+    edgeGlint: { about: 'Three bright glints sweep along one thin gleaming metal edge.', colors: ['#c3d7ea', '#3a4a66', '#7fa6cc', '#f4fbff'], speed: 1.1, scale: 1, glow: 0.75, params: { width: 0.022, glint: 0.235, travel: 0.78, slope: 0.3 }, parts: { blades: { off: true } } },
   },
   build: sweep(false),
   reduced: sweep(true),

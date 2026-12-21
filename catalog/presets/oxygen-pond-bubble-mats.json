@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:oxygen-pond-bubble-mats/calvane-bubble-pearl-chain","e":"ambient.wetlands","o":{"variant":"mini","params":{"bubbles":2,"size":1.2,"rise":1,"rings":1},"colors":["#d9f2f0"]},"g":"c","j":"text:haiku","h":"522cc65ea992","r":"rising bubbles with surface rings, but it loops; the cue is one bubble, once"},
-{"k":"idea:oxygen-pond-bubble-mats/hollin-mere-gas-column-hum","e":"ambient.wetlands","o":{"variant":"methane","params":{"bubbles":5,"size":1.2,"depth":3,"rise":1.2,"ripples":1.2},"colors":["#2b3d33","#9fb8a8"]},"g":"c","j":"audit:strong","h":"25eaa14cc428","r":"Rising bubble seep fits, but columns never merge into one larger stream."},
-{"k":"idea:oxygen-pond-bubble-mats/hollin-mere-gas-column-hum","e":"ambient.wetlands","o":{"variant":"methane","params":{"bubbles":5,"size":1.2,"depth":3,"rise":1.2,"ripples":1.2},"colors":["#2b3d33","#9fb8a8"]},"g":"y","j":"text:haiku","h":"25eaa14cc428","r":"gas bubbles seep up through dark water and ripple the surface, as the columns do"}
-]}

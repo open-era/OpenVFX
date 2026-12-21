@@ -259,6 +259,8 @@ export default defineEffect({
   id: 'ambient.wagon-axle-grease-drip',
   title: 'Wagon axle grease drip',
   category: 'ambient',
+  kind: 'drops',
+  objects: ['hubBox', 'paddle'],
   use: 'A trade wagon hub is serviced at camp: a flat wooden paddle packs soft glistening tallow paste into the gap around the axle end while heavy warm grease beads drip from the rim.',
   find: {
     en: [
@@ -364,6 +366,23 @@ export default defineEffect({
       about: 'Compact four-spoke hand-cart hub with a light quick dab of tallow for a smaller wheel prop.',
       params: { hubScale: 0.7, spokes: 4, fillLevel: 0.45, dripRate: 5, wispRate: 4 },
       volume: 0.7,
+    },
+    pinSmear: {
+      about: 'A glossy golden grease smear drawn out long and narrow like a fresh shiny dab left on a steel pin.',
+      colors: ['#ffd24a', '#b8842a', '#fff7dc'],
+      params: { hubScale: 0.9, fillLevel: 1, tallowWarmth: 2, pressDepth: 0.2, smearWidth: 1.8, dripRate: 0, wispRate: 0 },
+      parts: {
+        hubBox: { off: true },
+        paddle: { off: true },
+        greaseDrips: { off: true },
+        warmthWisps: { off: true },
+        smearArc: { size: 3.6, stretch: [0.6, 2.0], rotation: -0.08 },
+      },
+      speed: 0.85,
+      glow: 2,
+      brightness: 1.4,
+      saturation: 1.15,
+      intensity: 1.2,
     },
   },
   build(fx) {

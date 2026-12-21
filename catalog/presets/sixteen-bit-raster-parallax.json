@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:sixteen-bit-raster-parallax/raster-dawn-band-shift","e":"weather.sky-colour-timelapse-shift","o":{"variant":"rustDawn","params":{"tintStrength":1.2,"shiftCycles":1,"driftSpeed":0.6},"colors":["#1b2a4a","#f4a261"]},"g":"c","j":"text:haiku","h":"6fc9f94d7f84","r":"Sky shifts colour over time, but as one whole sky, not bands in turn"}
-]}

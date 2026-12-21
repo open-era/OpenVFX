@@ -407,6 +407,45 @@ export default defineEffect({
       speed: 0.75,
       params: { stripLength: 2.1, lampCount: 6, stripTilt: 0.22, tailLength: 0.4, motes: 8 },
     },
+    stringLights: {
+      about: 'A slow warm-white festoon strand: sixteen tiny bulbs on a slanting cord, chasing in sequence without the mounting rail.',
+      colors: ['#ffcf7a', '#7a531f', '#fff7dc'],
+      speed: 0.5,
+      params: { stripLength: 3.4, lampCount: 16, lampSize: 0.95, stripTilt: -0.32, tailLength: 0.42, motes: 6 },
+      parts: {
+        rail: { off: true },
+        trail: { off: true },
+        hopper: { size: 0.55 },
+      },
+    },
+    bunting: {
+      about: 'A string of warm golden bulbs hung on a gentle slant, with a bright pulse chasing bulb to bulb along the bunting.',
+      colors: ['#ffb44d', '#7a3d12', '#ffe6a8'],
+      speed: 0.85,
+      params: { stripLength: 3.4, lampCount: 14, hopSpeed: 1, lampSize: 0.92, stripTilt: -0.3, tailLength: 0.34, pulses: 1, motes: 5 },
+      parts: {
+        rail: { off: true },
+        hopper: { size: 0.8 },
+      },
+    },
+    chargingRack: {
+      about: 'A vertical drone charging rack: electric green indicators climb bay by bay up an upright strip on a sturdy graphite rail.',
+      colors: ['#3dffa8', '#0f4a3c', '#e0fff2'],
+      speed: 0.7,
+      params: { stripLength: 3.2, lampCount: 9, hopSpeed: 1, tailLength: 0.34, lampSize: 1.3, motes: 0 },
+      parts: {
+        rail: { colors: ['#6a7785', '#2a323c', '#c3d2df'], rotation: Math.PI / 2, stretch: [1, 1.35] },
+        trail: { rotation: Math.PI / 2 },
+        lamps: { rotation: Math.PI / 2 },
+        hopper: { rotation: Math.PI / 2, size: 0.8 },
+      },
+    },
+    beatChase: {
+      about: 'A beat-synced club strip: a bright hot-pink pulse steps from lamp to lamp on every beat at 120 BPM, with a short crisp trail and no dust.',
+      colors: ['#ff2bd6', '#3a0a5c', '#4dfcff'],
+      glow: 1.15,
+      params: { lampCount: 4, hopSpeed: 1, pulses: 1, lampSize: 1.05, tailLength: 0.22, motes: 0 },
+    },
   },
   build(fx) {
     make(fx, false);

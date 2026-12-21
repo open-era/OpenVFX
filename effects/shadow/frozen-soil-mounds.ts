@@ -37,23 +37,34 @@ export default defineEffect({
       const a = Math.cos(2 * Math.PI * u);
       return swing * (fx.reduced ? 0.16 : 1) * (a + pause * a * (1 - a*a) * 0.5);
     };
+    // The patch of tundra stands on the floor: each hummock's cast shadow lies flat on the ground (space: 'ground')
+    // and stretches toward the viewer, leaning sideways as the low sun turns, while the soil and its frost shelf
+    // stand upright above that ground mark with their foot planted on the floor.
     const spots = [[-1.16, 0.65, 0.91], [0.09, -0.58, 1.1], [1.23, 0.34, 0.72], [0.24, 1.28, 0.52], [-1.54, -0.85, 0.43]] as const;
-    const hills = spots.slice(0, Math.round(count)).map(([x, y, r]) => ({
-      x: k * (x * spread + fx.rand.range(-0.08, 0.08)),
+    const chosen = spots.slice(0, Math.round(count));
+    const mid = chosen.reduce((sum, [x]) => sum + x, 0) / chosen.length;
+    const hills = chosen.map(([x, y, r]) => ({
+      // Standing in a tundra line across the floor, the hummocks are spaced 1.35x wider than the old flat patch so
+      // their silhouettes and cast shadows read separately instead of piling into one mass.
+      x: k * ((x - mid) * 1.35 * spread + fx.rand.range(-0.08, 0.08)),
       y: k * (y * spread + fx.rand.range(-0.06, 0.06)),
       w: k * radius * r * fx.rand.range(0.94, 1.04),
       grain: fx.rand.range(2, 90),
     })).sort((a, b) => b.y - a.y);
-    for (const { x, y, w, grain } of hills) {
+    for (const { x, w, grain } of hills) {
+      // Half-height of the shadow quad: the shader's far tip sits at uv.y -0.79 and the contact end at +0.15.
+      const reach = (u: number) => w * 1.26 * length * (0.68 + 0.32*Math.abs(light(u)));
       fx.shape(frostHeave, {
-        name: 'shadows', pos: [x, y], close, glow: 0,
-        size: [2*w, u => w * 1.26 * length * (0.68 + 0.32*Math.abs(light(u)))],
+        name: 'shadows', space: 'ground', pos: (u: number): [number, number] => [x, -0.15 * reach(u)],
+        close, glow: 0, size: [2*w, reach],
         color: 'secondary', color2: 'accent', color3: 'primary',
         p: { layer: 0, grain, lean: light },
       });
     }
-    for (const { x, y, w, grain } of hills) {
-      const base = { pos: [x, y] as [number, number], size: [w*1.1, w*height*1.18] as const, close, glow: 0 };
+    for (const { x, w, grain } of hills) {
+      const hh = w * height * 1.18;
+      // The soil shader's foot sits at uv.y -0.16, so lift the card centre by that share to plant it on the floor.
+      const base = { pos: [x, 0.16 * hh] as [number, number], size: [w*1.1, hh] as const, close, glow: 0 };
       fx.shape(frostHeave, { ...base, name: 'soil', color: 'secondary', color2: 'primary', color3: 'accent',
         p: { layer: 1, grain, sun: light } });
       fx.shape(frostHeave, { ...base, name: 'frost', material: 'ice', color: 'core', color2: 'accent', color3: 'secondary',

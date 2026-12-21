@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:majapahit/bima-puppet-stamp-dust","e":"impact.palm-strike-shock-rings","o":{"variant":"hempMakiwara","params":{"ringCount":2,"dustCount":20,"strikeReach":1.5,"ringSpread":0.8},"colors":["#c9b38a"]},"g":"c","j":"text:haiku","h":"9d036ca00d03","r":"Strike rings and rope dust, but dust goes forward, not lifting and settling."},
-{"k":"idea:majapahit/sea-serpent-breaker-crest","e":"water.tidal-wave","o":{"variant":"surf","params":{"height":2.5,"curl":0.9,"foam":1,"spray":16},"colors":["#2e8b57","#9af5c4"]},"g":"y","j":"text:haiku","h":"535904137d81","r":"curling crest that breaks into foam; surf variant with green-lit spray"}
-]}

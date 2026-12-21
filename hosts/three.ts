@@ -11,8 +11,7 @@
 //   const fx = host.vfx;                                // the player: fx.cue, fx.play
 //   fx.cue('hit.heavy', { x: 0, y: 1.2, z: 0 });        // at the point of contact
 //   fx.cue('explode.large', { x: 4, y: 0, z: -2 });     // an effect with ground rings goes at floor height
-//   const shield = fx.cue('shield.on', { x: 0, y: 0.9, z: 0 });   // round a character: at its middle
-//   shield.moveTo(hero.position.x, hero.position.y + 0.9, hero.position.z);   // each frame, to follow it
+//   const shield = fx.cue('shield.on', { object: hero });   // follows the character
 //   // each frame, after moving the camera and before renderer.render(scene, camera):
 //   host.update(dt);
 //
@@ -21,6 +20,15 @@
 // aims an effect; `rotation` turns it about the view direction. Pass `lights: true` to let effects light the scene
 // with a small fixed pool of point lights. `fx.sequence(steps, shared)` and `fx.compose(steps, shared)` play chains
 // and groups of effects under one shared style.
+//
+// `object` follows the box centre (base for ground layers and feet-up dissolves). Fit the visible body to the
+// starting box when known; otherwise the full effect spans 2.5 times the larger of its width and height.
+// Use { target: hero, anchor: 'top', fit: 1.2 } to change the anchor or fit. Hidden or detached targets stop tracking.
+// Only death and destruction default to material colours. Override with `tint`; colors, element or theme win.
+// Except on Lite, camera-facing layers depth-test at least a box radius nearer when depth bias is enabled.
+// Add hide: true or hide: 'gone' to hide the target immediately or on a signal. Only the game shows it again.
+// With webgl, hide: { on: 'gone', wipe: 'up' } clips the mesh from its feet to its head until the signal.
+// Use 'down' for the opposite direction. Without webgl the target simply hides on the signal.
 //
 // What `follow()` returns is a world point, [x, y, z]. A `clip` box or circle is in world x and y and the whole depth
 // (z is never clipped). A `floor` lies along the effect's own up: for layers that face the camera that is the
@@ -44,12 +52,19 @@
 import type * as T from 'three';
 import { warmList } from '../core/describe.ts';
 import type { WarmOptions } from '../core/describe.ts';
-import { createVfx } from '../core/player.ts';
-import { flatWarm, hostQuality, visibility, type Quality, type QualityLevel, type QualityOptions } from './lib/quality.ts';
-import { liveAssets } from './lib/live-assets.ts';
+import { projectedPlayer } from '../core/player.ts';
+import { flatWarm, hostQuality, visibility, type Quality, type QualityLevel, type QualityOptions, type WorldOptions } from './lib/quality.ts';
+import { groundPlane } from '../core/ground.ts';
+import { liveAssets, livePath, matterPicture } from './lib/live-assets.ts';
+import { installedPaths } from './lib/path-data.ts';
+import { billow } from '../shapes/matter.ts';
+import type { Reach } from '../core/reach.ts';
 import { warmAdded } from './lib/warm.ts';
+import { objectDepth, withObjects, type ThreePlayer } from './lib/three-object.ts';
+export type { ThreeObjectOptions, ThreePlayOptions, ThreePlayer } from './lib/three-object.ts';
 export { loadThemeSheets } from './lib/theme-sheets.ts';
 import type { Vec3, VfxOptions, View } from '../core/types.ts';
+import { worldProjection } from '../render/three/world.ts';
 import { createThreeRenderer } from '../render/three/renderer.ts';
 import type { RenderSize, ThreeLib, ThreeRenderer, ThreeRendererOptions, WarmReport } from '../render/three/renderer.ts';
 
@@ -57,7 +72,7 @@ import type { RenderSize, ThreeLib, ThreeRenderer, ThreeRendererOptions, WarmRep
  * VfxOptions plus the renderer's options (render/three/renderer.ts). World y is up; `sceneColor` selects
  * warps instead of their fallbacks for both the player and the shader warm-up.
  */
-export interface ThreeHostOptions extends QualityOptions, Omit<VfxOptions, 'yDown' | 'sceneImage'>, Omit<ThreeRendererOptions, 'lights'> {
+export interface ThreeHostOptions extends QualityOptions, WorldOptions, Omit<VfxOptions, 'yDown' | 'sceneImage'>, Omit<ThreeRendererOptions, 'lights' | 'brightestLights' | 'copyHeat'> {
   /** Where the effects group is added: usually the scene itself. */
   scene: T.Object3D;
   /** The camera the scene is drawn with. Effects face it. Change it later with `host.camera = other`. */
@@ -71,6 +86,8 @@ export interface ThreeHostOptions extends QualityOptions, Omit<VfxOptions, 'yDow
    * 'screen', `groundSquash` (1 = top-down, about 0.45 = side view) flattens ground layers as in the 2D hosts.
    */
   ground?: 'floor' | 'screen';
+  /** Folder of installed base sheets and six-way panels, or false to keep procedural drawings. */
+  matterSheets?: string | false;
   /**
    * The game's own WebGLRenderer. With it the effects' shaders are built as the host is mounted, and `host.warmed`
    * resolves when they are ready. Without it they are built behind the first frame the game renders, one of them in
@@ -96,7 +113,7 @@ export interface ThreeHost {
   readonly qualityLevel: QualityLevel;
   paused: boolean;
   /** The player: play, cue, sequence, compose and the rest, in world units. */
-  vfx: ReturnType<typeof createVfx>;
+  vfx: ThreePlayer;
   renderer: ThreeRenderer;
   camera: T.Camera;
   /** Advance the clock by `dt` seconds (sounds, feel and signals fire here) and sync the meshes to the camera. */
@@ -160,20 +177,31 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
     scene, camera, size, ground, renderOrder, depthTest, depthBias, maxLights, lightScale, toneMapped,
     volumes, softParticles, sceneColor, emissiveGain, webgl, warmTarget, warm, ...vfxOptions
   } = options;
+  const plane = groundPlane(options.groundPlane);
   const quality = hostQuality(options), visible = visibility(webgl?.domElement);
+  const reach: Reach = {
+    fallback: billow,
+    picture: name => options.matterSheets === false ? undefined : matterPicture(name, options.matterSheets),
+    // Both inferred flights and fields use this lookup. Explicit paths can point outside the install.
+    path: name => options.paths != null || installedPaths.includes(name) ? livePath(name, quality.paths) : undefined,
+  };
   const capable = !!(THREE.WebGLRenderTarget && THREE.Data3DTexture && THREE.Scene && THREE.RedFormat && THREE.RepeatWrapping)
     && webgl?.capabilities?.isWebGL2 !== false;
   const forced = volumes === true || typeof volumes === 'object';
+  const copyHeat = !!THREE.FramebufferTexture && !sceneColor && options.heatHaze !== false && ground !== 'screen';
+  const surface = ground === 'screen' ? undefined : worldProjection(THREE, scene, plane, quality, !!sceneColor || copyHeat);
+  const depth = depthTest === false || depthBias === 0 ? undefined : objectDepth();
   const renderer = createThreeRenderer(THREE, {
+    copyHeat, brightestLights: () => ground !== 'screen' && quality.world,
     renderOrder, depthTest, depthBias, maxLights, lightScale, toneMapped, lights: options.lights === true,
     volumes, softParticles, sceneColor, emissiveGain, progressive: { webgl, admit: quality.upload },
-  });
+  }, depth?.pulls);
   const assets = liveAssets(() => renderer.warm([{ kind: 'field', spatial: true }],
-    webgl ? { webgl, camera: host.camera, target: warmTarget } : undefined));
+    webgl ? { webgl, camera: host.camera, target: warmTarget } : undefined), reach.path);
   const game = { ...vfxOptions, sceneImage: !!sceneColor, lights: options.lights || options.sixWay === true || options.quality === 'best',
     budget: { ...options.budget, volumes: Math.min(16, options.budget?.volumes ?? 16), frameMs: undefined } };
   // Effects added later (vfx.add) are warmed as they are added, with the renderer handed over at mount if any.
-  const vfx = warmAdded(createVfx({ unit: 1, ...game, yDown: false }),
+  const vfx = warmAdded(projectedPlayer({ unit: 1, ...game, yDown: false }, surface?.projection),
     (added) => renderer.warm(flatWarm(warmList({ ...game, effects: added }, warm)), webgl ? { webgl, camera, target: warmTarget } : undefined));
   const squash = vfx.options.groundSquash ?? 1;
   scene.add(renderer.object);
@@ -182,7 +210,7 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
   const warmed = renderer.warm(flatWarm(programs(warm)), webgl ? { webgl, camera, target: warmTarget } : undefined);
   let paused = false;
   const host: ThreeHost = {
-    vfx, renderer, camera, warmed,
+    vfx: withObjects(THREE, vfx, depth, webgl, () => host.camera), renderer, camera, warmed,
     get paused() { return paused; },
     set paused(value) { paused = value; renderer.object.visible = !value && visible.visible; },
     get quality() { return quality.preset; },
@@ -218,12 +246,34 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
       vfx.options.lights = options.lights || options.sixWay === true || quality.preset === 'best'
         || (options.lights !== false && enabled && volumeCap > 0);
       viewFromCamera(host.camera, view, ground, squash);
+      const world = ground !== 'screen' && quality.world;
+      if (world && options.groundPlane?.normal) {
+        const [x, y, z] = plane.normal;
+        unit(view.groundN, x, y, z);
+        unit(view.groundX, y, -x, 0);
+        unit(view.groundY, z*x, z*y, -x*x-y*y);
+      }
       const paths = !!THREE.DataTexture && quality.paths;
-      const frame = vfx.frame(view, false, { volumes: enabled && remaining > 0 && (volumeCap > 0 || (quality.adaptive && short >= 200)),
+      const layout = ground !== 'screen' && quality.preset !== 'lite' && quality.level >= 4 && !quality.initial;
+      const projection = surface?.begin(vfx.time);
+      const frame = vfx.frame(view, false, {
+        reach: layout ? reach : undefined,
+        projection: depth?.begin(projection, quality.preset !== 'lite') ?? projection,
+        contact: world && quality.groundContact ? plane : undefined,
+        volumes: enabled && remaining > 0 && (volumeCap > 0 || (quality.adaptive && short >= 200)),
         volumeCeiling: remaining, volumeCap, volumeQuality: [steps, divisor], fieldScale, flatParticles: quality.initial || !quality.spatial,
+        flatSolids: quality.preset === 'lite',
+        spatialRibbons: quality.preset !== 'lite',
         deferSpatial: assets.pending && (quality.spatial || !!paths), lazyPaths: !!paths, skipPaths: !paths, sheetLightLimit: lamps });
-      const used = assets.prepare(frame, quality.sixWay, paths, quality.upload);
-      quality.spend(frame.items.filter(item => item.kind === 'volume').length, used);
+      const used = assets.prepare(frame, quality.sixWay || (layout && options.sixWay !== false && options.lights !== false), paths, quality.upload);
+      let drawn = 0;
+      for (const item of frame.items) if (item.kind === 'volume') {
+        drawn++;
+        // The march reads its paint from the shape. Never change the layer's reusable fallback.
+        if (quality.preset !== 'lite' && item.smokePaint) item.fallback = { ...item.fallback, c: item.smokePaint };
+      }
+      quality.spend(drawn, used);
+      if (projection) surface?.finish(frame);
       renderer.update(frame, host.camera, size?.());
     },
     dispose() {

@@ -310,6 +310,8 @@ export default defineEffect({
   id: 'earth.mud-bog-truck-splash',
   title: 'Mud Bog Truck Splash',
   category: 'earth',
+  kind: 'spray',
+  objects: ['tyre'],
   use: 'A pair of tall knobby tyres bites into soft clay and throws a wide rooster-tail fan of mud and wet spray out behind them, settling back into a churned ground ring when stopped.',
   find: {
     en: ['mud splash', 'mud bog', 'truck tyre', 'knobby tire', 'rooster tail', 'mud fan', 'off-road mud', 'wheel spin', 'clay clumps'],
@@ -357,6 +359,11 @@ export default defineEffect({
       about: 'A bubbling swamp-sludge bog: wide glowing lime-violet mire pool with oversized tyres flinging glowing toxic clumps.',
       colors: ['#8ef03c', '#3d2459', '#d6ff52', '#f4ffd6'],
       params: { tyreSize: 0.92, poolRadius: 1.85, fanSpread: 1.35, clumps: 38, spray: 32 },
+    },
+    mudBrushSpray: {
+      about: 'A fast spinning brush flinging muddy water: a compact wheel whipping a dense wet fan of dark brown bog water and fine droplets.',
+      colors: ['#7a5c2a', '#2e271b', '#9a6f33', '#d4b877'],
+      params: { tyreSize: 0.52, wheelSpeed: 2.2, spray: 48, clumps: 14, clumpSize: 0.8, fanSpread: 1.05, fanReach: 2.0, poolRadius: 1.5 },
     },
   },
   source: 'mud-bog-truck-splash/lug-tread-mud-fan',

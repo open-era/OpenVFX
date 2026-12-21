@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:modular-cube-reconfigure/modular-edge-glow-echo","e":"portal.clones","o":{"variant":"phantom","params":{"strobe":4,"spacing":1,"fade":1.5,"edge":1.2},"colors":["#7ad7ff"]},"g":"c","j":"text:haiku","h":"12057c0de3e9","r":"fading echo copies, but they trail a moving body, not hop module to module"},
-{"k":"idea:modular-cube-reconfigure/tumbling-modules-dust-trail","e":"ambient.wild-mammals","o":{"variant":"thin","params":{"density":1.2,"drift":0.8,"puffSize":1,"grit":1},"colors":["#b8a88a"]},"g":"y","j":"audit:strong","h":"f0fe000b24f6","r":"Thin trailing dust veil with grit and sideways drift fits the trail."},
-{"k":"idea:modular-cube-reconfigure/tumbling-modules-dust-trail","e":"ambient.wild-mammals","o":{"variant":"thin","params":{"density":1.2,"drift":0.8,"puffSize":1,"grit":1},"colors":["#b8a88a"]},"g":"y","j":"text:haiku","h":"f0fe000b24f6","r":"dust kicked up by a moving group hangs behind and drifts sideways"}
-]}

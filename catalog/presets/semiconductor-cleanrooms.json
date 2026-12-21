@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:semiconductor-cleanrooms/particle-spike-warning-flash","e":"light.game-show-buzzer-flash","o":{"variant":"quietCue","params":{"pressFlash":1.4,"padGlow":1,"holdLength":0.5},"colors":["#ffffff"]},"g":"c","j":"audit:strong","h":"e6e6fdd38cc1","r":"A white flash fits, but it draws a buzzer pad with bezel bulbs instead of a"},
-{"k":"idea:semiconductor-cleanrooms/particle-spike-warning-flash","e":"light.game-show-buzzer-flash","o":{"variant":"quietCue","params":{"pressFlash":1.4,"padGlow":1,"holdLength":0.5},"colors":["#ffffff"]},"g":"y","j":"text:haiku","h":"e6e6fdd38cc1","r":"white flash fades to a steady faint tint, as the warning on the glass"}
-]}

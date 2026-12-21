@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:server-farm-coolant-leak-fix/emergency-cutoff-red-flash-wash","e":"tech.emergency","o":{"variant":"alarm","params":{"pulse":0.8,"wash":1.2,"spin":0.8},"colors":["#e0201a","#5a2a6a"]},"g":"c","j":"text:haiku","h":"d363113be464","r":"red beacon flashes and washes the room, but it loops rather than settling"}
-]}

@@ -414,6 +414,14 @@ export default defineEffect({
       params: { pulseRadius: 1.25, sheenSpread: 1.35, glintRate: 10 },
       parts: { metalPlate: { off: true } },
     },
+    frostBlue: {
+      about: 'Cold blue pulse glowing through a frost-rimed steel panel under a dense drift of fine ice-crystal glints.',
+      colors: ['#2f9dff', '#7196ae', '#e6f6ff', '#ffffff'],
+      params: { plateHeight: 1.62, pulseRate: 1, pulseRadius: 1.28, sheenSpread: 1.6, restGlow: 0.68, glintRate: 28, coreSize: 0.36 },
+      parts: { glints: { colors: '#eef8ff', size: 0.68 } },
+      glow: 1.05,
+      speed: 0.9,
+    },
   },
   build(fx) {
     make(fx, false);

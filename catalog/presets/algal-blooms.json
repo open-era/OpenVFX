@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:algal-blooms/autumn-turnover-bloom-mix","e":"liquid.ink","o":{"variant":"slowBloom","params":{"spread":2.2,"bloomSpeed":1,"rings":3,"feather":0.5},"colors":["#4f8f3a"]},"g":"c","j":"text:haiku","h":"979d868035b4","r":"dye bloom spreads and pales, but only across the surface"},
-{"k":"idea:algal-blooms/monsoon-spirit-green-veil","e":"energy.ballad-rain-veil","o":{"params":{"veilWidth":2.5,"veilHeight":2.5,"shimmerAmount":10,"cascadeForce":1},"colors":["#4fbf6a","#c8f5d0"]},"g":"y","j":"text:haiku","h":"646fe1937e30","r":"Hanging shimmering curtain that holds in air, then cascades down on release."}
-]}

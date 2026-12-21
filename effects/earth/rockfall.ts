@@ -506,6 +506,8 @@ export default defineEffect({
   id: 'earth.rockfall',
   title: 'Rockfall',
   category: 'earth',
+  kind: 'debris',
+  objects: [],
   use: 'Rocks tumble down from above in a cave-in, cliff collapse or earth spell: pebbles trickle as warning, then boulders slam down, bounce once and kick up settling dust. Play it at the ground centre of the impact zone.',
   find: {
     en: ['rockfall', 'falling rocks', 'boulders', 'cave in', 'landslide', 'cliff collapse', 'earth spell', 'avalanche', 'rubble'],
@@ -560,6 +562,14 @@ export default defineEffect({
       colors: ['#a6d9f7', '#3f6b99', '#ffffff'],
       params: { rockCount: 11, areaWidth: 3.5, dropHeight: 3.2, dust: 1.7, bounce: 0.46 },
       speed: 0.9,
+    },
+    mossyPebbles: {
+      about: 'A mossy beard shedding its small stones: a narrow high shower of green-flecked pebbles pattering down with a heavy trickle of mossy crumbs and soft dust, with no shock rings.',
+      colors: ['#6f8446', '#3b2f24', '#b6c98a'],
+      params: { rockCount: 7, areaWidth: 1.1, rockSize: 0.55, dropHeight: 3.5, trickle: 42, dust: 0.28, bounce: 0.3, roughness: 0.15 },
+      parts: { shock: { off: true } },
+      speed: 0.85,
+      shake: 0.35,
     },
   },
   build(fx) {

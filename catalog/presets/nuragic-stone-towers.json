@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:nuragic-stone-towers/distant-storm-sea-flash","e":"weather.thunder-flash","o":{"variant":"sheet","params":{"brightness":0.6,"falloff":1.2,"rumbleDelay":0.3},"colors":["#9b7bd9","#e0d0ff"]},"g":"c","j":"text:haiku","h":"ffdcad08e995","r":"distant flash lights the horizon, but plays once where the cue flickers repeatedly"},
-{"k":"idea:nuragic-stone-towers/tower-corridor-echo-ripple","e":"ambient.turndown-mint-fold","o":{"variant":"quietCorridor","params":{"ringSpread":1.8,"ringGlow":1,"echoDelay":0.25,"ringWidth":1.2}},"g":"y","j":"text:haiku","h":"f5a86ff4204a","r":"a light ring ripples along the floor and repeats in fainter echoes"}
-]}

@@ -158,6 +158,12 @@ export interface Closing {
 }
 
 export interface LayerTiming {
+  /** Keep this layer's authored placement, pictures and emission in 3D hosts. */
+  depthLayout?: false;
+  /** Do not infer a spatial launch or a recorded path. */
+  particles3d?: false;
+  /** Keep the ordinary drawing instead of inferring a matter sheet or ray marching. */
+  volumetric?: false;
   /**
    * This part's name: a short plain word for what the player sees, in lowerCamelCase ('ring', 'sparks', 'flash',
    * 'smokeTrail'). Games restyle or switch off a part by this name (Styling.parts), so every drawn layer has one.
@@ -223,7 +229,7 @@ export type FieldOrigin3 = (
 
 /** Instanced, seekable particles. As sprites, but no per-particle callbacks or motion history.
  * Life curves and colour ramps are sampled at 17 evenly spaced ages. Use rate for a continuous stream. */
-export interface FieldSpec extends Omit<SpritesSpec, 'each' | 'world' | 'wobble' | 'color' | 'velocityStretch' | 'sheet' | 'flight'> {
+export interface FieldSpec extends Omit<SpritesSpec, 'each' | 'depthOffset' | 'world' | 'wobble' | 'color' | 'velocityStretch' | 'sheet' | 'flight'> {
   color: Role | readonly Role[];
   /** Curl velocity in effect units/s, eddy scale in effect units, scroll in radians/s. */
   flow?: { strength: number; scale?: number; scroll?: number; z?: number };
@@ -291,6 +297,8 @@ export interface SpritesSpec extends LayerTiming {
   pull?: { to: Vec2; over: Curve };
   /** Depth spread for 3D hosts. */
   depth?: number;
+  /** Add local z after forces and each, only in spatial views. Flat views project this layer onto x/y. */
+  depthOffset?: number | ((p: Readonly<Particle>) => number);
   /** Particles stay where they were born when the effect moves. */
   world?: boolean;
   /** Lie in the layer's plane instead of facing the camera. */
@@ -302,8 +310,8 @@ export interface SpritesSpec extends LayerTiming {
 export interface RibbonSpec extends LayerTiming {
   /** The colour order of this layer. Set automatically by materialPaint or materialShape. */
   material?: Material;
-  /** Point at s (0 tail .. 1 head) for layer time u. Effect units. */
-  path: (s: number, u: number) => Vec2;
+  /** Point at s (0 tail .. 1 head) for layer time u, in effect units. Optional z is toward the viewer. */
+  path: (s: number, u: number) => Vec2 | Vec3;
   head?: Curve;
   tail?: Curve;
   /** Width in units over u. */
@@ -356,13 +364,15 @@ export interface ShapeDef {
 }
 
 export interface ShapeSpec extends LayerTiming {
-  /** Keep the ordinary shape or sheet even on a ray-marching host. */
-  volumetric?: false;
   /** Draw this picture from Styling.shapes when available; the procedural layer is its fallback. */
   sheet?: SheetSlot;
   /** The colour order of this layer. Set automatically by materialPaint or materialShape. */
   material?: Material;
-  pos?: Vec2 | ((u: number) => Vec2);
+  /** Centre in effect units. Optional z points toward the viewer, or lifts a ground shape. */
+  pos?: Vec2 | Vec3 | ((u: number) => Vec2 | Vec3);
+  /** Above lite in three.js, face the camera (default for view space), lie on the floor,
+   * stand upright, or face a normal in the same local axes as pos. Ground shapes default to floor. */
+  facing?: 'camera' | 'floor' | 'upright' | Vec3;
   /** Half-size in units over u, or [halfWidth, halfHeight]. */
   size: Curve | readonly [Curve, Curve];
   rot?: Curve;
@@ -441,6 +451,8 @@ export interface Pen {
 }
 
 export interface SimIo {
+  /** True only when the resolved style switches this part off, as for Fx.partOff. */
+  partOff(name: string): boolean;
   /** Live number set by the game through handle.set(name, value). */
   input(name: string, fallback: number): number;
   /** Aim point in effect units, set by handle.aim. Defaults to the effect centre. */
@@ -518,6 +530,8 @@ export interface Fx<K extends string = string> {
    * With `own`, only colours given to the named part itself count, whatever the play as a whole was given.
    */
   recoloured(part?: string, own?: boolean): boolean;
+  /** The merged off switch, not opacity or timing. False for a part with no style. */
+  partOff(name: string): boolean;
   /** Seeded random numbers for choices made once per play. */
   readonly rand: RngLike;
   /** Aim point in effect units, live: follows handle.aim. Null when the game gave none. */
@@ -635,7 +649,11 @@ export interface Variant extends Styling {
 
 /** Changes to one named part of an effect (a layer's `name`). */
 export interface PartStyle {
-  /** Disable ray marching for every shape in this part. */
+  /** Keep this part's authored placement, pictures and emission in 3D hosts. */
+  depthLayout?: false;
+  /** Do not infer a spatial launch or a recorded path for this part. */
+  particles3d?: false;
+  /** Disable inferred matter and ray marching for this part. */
   volumetric?: false;
   /** Leave the part out. */
   off?: boolean;
@@ -681,6 +699,8 @@ export interface PartStyle {
  * then the effect's style, then '*'. Values that are not finite numbers or not colours are ignored.
  */
 export interface Styling {
+  /** Disable automatic 3D layout, pictures and emission; explicit 3D layers are unaffected. */
+  depthLayout?: false;
   /**
    * Recolour the effect. '#ff2d95': the whole effect in that colour, with its lighter and darker companions worked
    * out. ['#ff2d95', '#7a00ff', '#fff36b']: a combination, laid in turn on the colours the effect really paints
@@ -734,7 +754,7 @@ export interface Styling {
    * side, particles that face the camera keep their own shape and only their places spread.
    */
   stretch?: readonly [number, number];
-  /** Start this many seconds after the call, for staggered effects. Held to 0..60. Default 0. */
+  /** Wait this many game seconds (0..60, default 0) before the play appears at `offset` and its `hold` begins. */
   delay?: number;
   /** How strong: more particles, a larger burst, louder. 1 is normal; the product is held to 0.25..3. */
   intensity?: number;
@@ -858,11 +878,14 @@ export interface PlayOptions extends Styling {
   target?: readonly [number, number, number?];
   /** Overrides the system element for this play. */
   element?: Element | null;
-  /** Start this many seconds into the effect. */
+  /**
+   * After `delay`, start this many effect seconds in with the full `hold` and deliver earlier authored cues on entry.
+   * Default 0, at most 600; a negative value waits instead. Use one period to start a loop full.
+   */
   offset?: number;
   /**
-   * Loop, sustained and reactive effects: stop by themselves after this many seconds, at exactly that age whatever the
-   * update step, and when seeked too. Infinity: until stop(), even for an event cue() would otherwise hold.
+   * Loop, sustained and reactive effects: start release this many game seconds after `delay`, regardless of `offset`.
+   * Exact across updates and seeks. Infinity: until stop(), even for an event cue() would otherwise hold.
    */
   hold?: number;
   /**
@@ -955,7 +978,7 @@ export interface HostCallbacks {
 export interface Binding extends Styling, Pick<PlayOptions, 'surface' | 'surfaceNormal'> {
   effect: string;
   /**
-   * For effects that run until stopped: stop after this many seconds, so a one-off event cannot leave one running.
+   * For effects that run until stopped: hold for this many game seconds from the delayed start, excluding pre-roll.
    * When no binding applies, cue() holds a loop or sustained effect for its `duration` (see VfxOptions.events).
    */
   hold?: number;

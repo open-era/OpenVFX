@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:virus-capsids/spike-crown-fanfare-burst","e":"water.propeller-dew-spray","o":{"variant":"dawnSilver","params":{"dropletCount":40,"spinSpeed":1.2,"crownReach":1.1,"glints":16}},"g":"c","j":"text:haiku","h":"caa696551e84","r":"Ring of drops flings out in a bright crown, but droplets, not spiked sparks"},
-{"k":"idea:virus-capsids/surface-bind-ring-ripple","e":"shield.hit-ripple","o":{"variant":"aegis","params":{"rippleSize":0.9,"ringGap":0.3,"bandWidth":0.6,"sparks":0}},"g":"y","j":"text:haiku","h":"e51ab53db498","r":"thin ring ripples out from the contact point and fades; rings overlap where hits cluster"}
-]}

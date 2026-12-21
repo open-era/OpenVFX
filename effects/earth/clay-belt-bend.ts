@@ -33,6 +33,9 @@ export default defineEffect({
       colors: ['#c9e3ed', '#436691', '#739ac1', '#f4ffff'], params: { thickness: 0.2, speed: 2.4, rollers: 6, radius: 0.23, reach: 1.16 } },
     shortDrop: { about: 'A low die lays down a short slab with very little clearance.',
       params: { height: 0.46, curve: 1.9, bendTime: 0.44, reach: 0.39, rollers: 3 }, speed: 1.25 },
+    wetSag: { about: 'A damp, dark clay lip sags gently at its edge and stops short on the belt.',
+      colors: ['#6e5344', '#281a13', '#a98a70', '#e8dbcd'],
+      params: { height: 0.46, thickness: 0.39, curve: 0.3, bendTime: 0.66, reach: 0.35, radius: 0.27, rollers: 5 }, speed: 0.72 },
   },
   build(fx) {
     const { height, thickness, bendTime, curve, speed, rollers, radius, reach } = fx.p as

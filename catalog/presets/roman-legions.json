@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:roman-legions/bolt-impact-splinter-scatter","e":"destruction.wood-break","o":{"variant":"door","params":{"pieces":7,"spread":2.6,"splinters":20,"dust":6}},"g":"y","j":"text:haiku","h":"43f60fd53e51","r":"Planks burst into splinters and dust under the blow, like a split gate."},
-{"k":"idea:roman-legions/pitch-pot-fire-arc","e":"fire.fire-juggler-torch-arc","o":{"variant":"hearthEmber","params":{"flameSize":1.2,"arcWidth":0.2,"sparkCount":20,"chalkGlow":0.8},"colors":["#ff7a1a","#ffb347"]},"g":"c","j":"text:haiku","h":"4c36ab70ea5f","r":"flaming arc across ground, but it draws a chalk ring not a flying pot"}
-]}

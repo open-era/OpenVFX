@@ -91,6 +91,25 @@ export default defineEffect({
       about: 'Three broad pink crystal leaves shimmer in a low pool of light.',
       colors: ['#ffacf1', '#6a3080', '#fa5272'], params: { count: 1, width: 0.49, length: 0.86, radius: 1.05 },
     },
+    turningGlint: {
+      about: 'A wide fan of glass blades rocks back and forth while gold highlights sweep along their edges.',
+      colors: { primary: '#a9d4ff', secondary: '#123a5c', accent: '#ffc24f', core: '#fff4d6' },
+      params: { count: 3, spread: 1.78, length: 1.14, width: 0.36, rim: 0.14, radius: 1.3, sway: 0.16 },
+      speed: 1.5, glow: 1.05, saturation: 1.1, parts: { rim: { glow: 1.2 } },
+    },
+    glowingStems: {
+      about: 'A close cluster of slender upright glass stems glows in cyan and magenta with no lunar halo.',
+      colors: ['#5ff4ff', '#3a1ea6', '#ff4fc4'],
+      params: { count: 3, spread: 0.85, length: 1.32, width: 0.22, rim: 0.11, radius: 1.3, sway: 0.04 },
+      parts: {
+        moon: {
+          opacity: 0.32, size: 0.68,
+          colors: { primary: '#5ff4ff', secondary: '#3a1ea6', core: '#ff4fc4' },
+        },
+        rim: { glow: 1.7, colors: { primary: '#ff7ae0', secondary: '#9d63ff', accent: '#ffe6ff' } },
+      },
+      stretch: [0.45, 1.08], glow: 1.5, saturation: 1.25, brightness: 1.02,
+    },
   },
   build(fx) { foliage(fx, false); },
   reduced(fx) { foliage(fx, true); },

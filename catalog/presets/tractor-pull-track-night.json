@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:tractor-pull-track-night/lamp-pool-on-the-dirt","e":"light.libraries","o":{"variant":"brass","params":{"lamps":3,"poolRadius":1,"apart":1.2,"brightness":1},"colors":["#ffe3a3","#6b5232"]},"g":"c","j":"audit:strong","h":"5f2544ef55d7","r":"Overlapping lamp pools fit, but they hold still instead of sweeping, and green shades and pages"},
-{"k":"idea:tractor-pull-track-night/lamp-pool-on-the-dirt","e":"light.libraries","o":{"variant":"brass","params":{"lamps":3,"poolRadius":1,"apart":1.2,"brightness":1},"colors":["#ffe3a3","#6b5232"]},"g":"y","j":"text:haiku","h":"5f2544ef55d7","r":"Lamp pools of light blend and brighten where two overlap, as the floodlight pools do"}
-]}

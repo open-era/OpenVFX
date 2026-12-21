@@ -68,6 +68,7 @@ export default defineEffect({
     wedged: { about: 'A bulky suit struggles in a hairline opening before slipping free.', params: { gap: 0.14, breadth: 0.39, effort: 0.34, rays: 5 }, speed: 0.82 },
     slipThrough: { about: 'A small scout darts through a wider gap with a quick step.', params: { gap: 0.225, breadth: 0.28, effort: 0.13, stride: 0.54, rays: 2 }, speed: 1.32, colors: ['#5ee7ba', '#245575', '#ffed96'] },
     freightLift: { about: 'Heavy steel doors press in on a courier in a bright safety suit.', params: { jamb: 0.45, reach: 0.34, stride: 0.26 }, colors: ['#ff913e', '#39457e', '#ffedb1'] },
+    gooGoblin: { about: 'A green slime goblin oozes slowly through a hairline slit, stretches thin and reforms as it slips clear.', params: { gap: 0.14, jamb: 0.28, breadth: 0.39, effort: 0.34, reach: 0.16, rays: 2, stride: 0.23 }, speed: 0.72, colors: ['#7dff31', '#174d34', '#ffe85c'], saturation: 1.3, brightness: 1.08 },
   },
   build(fx) { passage(fx, false); },
   reduced(fx) { passage(fx, true); },

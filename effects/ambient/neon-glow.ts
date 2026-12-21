@@ -1,4 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import { neonPool } from '../../shapes/ambient-neon-glow-depth.ts';
 import { neonBend } from '../../shapes/neon-bend.ts';
 
 export default defineEffect({
@@ -16,7 +17,9 @@ export default defineEffect({
   release: 0.36,
   extent: 2.25,
   extentMax: 3.25,
-  kind: 'glow',
+  // The sign stands on the floor, so its square is centred on the tubing above its ground pool.
+  center: [0, 1.15],
+  kind: 'rim',
   objects: ['tube'],
   params: {
     radius: { default: 1.55, min: 0.95, max: 2.05, about: 'Half the span between the outer bends in units.' },
@@ -47,20 +50,44 @@ export default defineEffect({
   build(fx) {
     const { radius, height, bend, width, spill, pulse, arrows } = fx.p;
     const size = radius / 0.62 * Math.sqrt(fx.intensity);
+    const cast = radius * Math.sqrt(fx.intensity);
+    const soft = fx.look.edge > 0.2;
+    // The frame's outer half-height (0.62 * height in shape space) and tube wall, so it rests on the floor at y = 0.
+    const halfH = height * cast;
+    const lift = halfH + width * size;
+    const TAU = Math.PI * 2;
+    const wave = (u: number) => 0.5 * Math.cos(TAU * u) + 0.18 * Math.sin(2 * TAU * u);
     const p = { height: 0.62 * height, bend, width, spill, pulse, arrows: Math.round(arrows) };
     const close = { size: keys([0, 1], [0.2, 0.88], [0.5, 0.3], [0.68, 0]),
       p: { power: keys([0, 1], [0.32, 0.74], [0.7, fx.look.solid * 0.7]) } };
+    // Pool of light cast on the ground under the sign: an ellipse wider than it is deep, breathing with the tubing.
+    const poolW = cast * (0.7 + 1.5 * spill);
+    const poolD = poolW * (0.36 + 0.3 * height);
+    fx.shape(neonPool, {
+      name: 'spill', space: 'ground', pos: [0, -0.16 * cast],
+      size: [u => poolW * (1 + 0.05 * pulse * wave(u)), u => poolD * (1 + 0.07 * pulse * wave(u))],
+      color: 'primary', color2: 'accent', glow: soft ? 0.9 : 0.2,
+      alpha: soft ? (u => 0.72 + 0.35 * pulse * wave(u)) : 1,
+      p: { radius: 0.94, power: 1.75 },
+      close: { size: close.size, ...(soft ? { alpha: keys([0, 1], [0.68, 0]) } : {}) },
+    });
     fx.shape(neonBend, {
-      name: 'spill', size, dur: 2, color: 'primary', color2: 'accent', color3: 'secondary',
+      name: 'spill', pos: [0, lift], size, dur: 2, color: 'primary', color2: 'accent', color3: 'secondary',
       p: { ...p, pass: 0 }, glow: 0.85, close,
     });
     fx.shape(neonBend, {
-      name: 'tube', size, dur: 2, color: 'primary', color2: 'accent', color3: 'secondary',
+      name: 'tube', pos: [0, lift], size, dur: 2, color: 'primary', color2: 'accent', color3: 'secondary',
       p: { ...p, pass: 1 }, glow: 0.08, close,
     });
     fx.shape(neonBend, {
-      name: 'filament', size, dur: 2, color: 'core', color2: 'primary', color3: 'accent',
+      name: 'filament', pos: [0, lift], size, dur: 2, color: 'core', color2: 'primary', color3: 'accent',
       p: { ...p, pass: 2 }, glow: 0.22, close,
+    });
+    fx.light({
+      name: 'spill', pos: [0, halfH * 0.7], color: 'primary',
+      intensity: u => (0.75 + 0.4 * pulse * wave(u)) * (0.8 + 0.2 * Math.min(1, fx.intensity)),
+      radius: radius * 1.8 + 0.8,
+      close: { alpha: keys([0, 1], [0.68, 0]) },
     });
     fx.sound('hum' as Parameters<typeof fx.sound>[0], { loop: true });
   },

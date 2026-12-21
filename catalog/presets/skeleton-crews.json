@@ -1,3 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:skeleton-crews/sinking-bow-rib-plunge","e":"water.rally-river-ford-splash","o":{"variant":"shallowFord","params":{"bowHeight":1.2,"entrySpeed":0.9,"rippleRadius":1.8,"drops":12},"colors":["#ffffff","#7fb7d6"]},"g":"c","j":"text:haiku","h":"22fbb3ae8e51","r":"Bow wave lip and ripples match, but there is no rising bubble column."}
-]}

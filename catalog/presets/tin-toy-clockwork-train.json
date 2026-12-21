@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:tin-toy-clockwork-train/carriage-door-tin-latch","e":"ambient.overhead-bin-latch","o":{"variant":"quietClick","params":{"swingAngle":1,"strutDamping":1,"seamGlow":0.8,"sighCount":4},"colors":["#b9bcc2"]},"g":"c","j":"text:haiku","h":"681b862326f3","r":"latch releases and the lid swings open, but it never shuts with a click"},
-{"k":"idea:tin-toy-clockwork-train/tinplate-mainspring-coil","e":"ambient.salvage-yard-magnet-crane","o":{"variant":"idleStandby","params":{"windings":6,"coilGlow":1,"humRate":1},"colors":["#c9c2b4","#f2e6c9"]},"g":"c","j":"text:haiku","h":"6b17c9b90767","r":"Wound coil glows and pulses; a magnet drum, not a spiral spring brightening outward."}
-]}

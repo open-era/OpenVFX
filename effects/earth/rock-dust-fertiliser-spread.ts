@@ -372,6 +372,22 @@ export default defineEffect({
         olivineGrains: { size: 0.55 },
       },
     },
+    charcoalFan: {
+      about: 'Dark charcoal powder fans out in a wide sooty sweep, with matte ash clouds and no bright mineral glints.',
+      colors: ['#646670', '#25252a', '#b2b4bd', '#ffffff'],
+      speed: 0.95,
+      glow: 0.03,
+      params: { armSpeed: 2, fanWidth: 2.55, fanReach: 2.35, flourDensity: 1.6, dustRate: 30, grainRate: 34, glintRate: 0, dropWeight: 1.3 },
+      parts: {
+        fieldBed: { off: true },
+        spreaderArm: { off: true },
+        sweepTrails: { off: true },
+        light: { off: true },
+        flourFan: { size: 1.2 },
+        flourCloud: { size: 1.18 },
+        olivineGrains: { size: 0.7 },
+      },
+    },
   },
   build(fx) {
     spread(fx, false);

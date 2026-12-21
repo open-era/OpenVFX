@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:fungal-forest-foxfire-light/ground-shimmer-over-foxfire-bed","e":"shield.sonic-barrier-air-dome","o":{"variant":"stillCloak","params":{"domeHeight":0.8,"tremor":0.6,"rippleCount":3,"cloakWidth":1},"colors":["#66d19e"]},"g":"n","j":"audit:strong","h":"aa453ba3d640","r":"Draws a dome shield with a lute string; no ground shimmer drifting over ferns."},
-{"k":"idea:fungal-forest-foxfire-light/ground-shimmer-over-foxfire-bed","e":"shield.sonic-barrier-air-dome","o":{"variant":"stillCloak","params":{"domeHeight":0.8,"tremor":0.6,"rippleCount":3,"cloakWidth":1},"colors":["#66d19e"]},"g":"c","j":"text:haiku","h":"aa453ba3d640","r":"shimmering air rings with dust, but a dome, not a ground-hugging drift"}
-]}

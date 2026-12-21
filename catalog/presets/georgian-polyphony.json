@@ -1,4 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:georgian-polyphony/quiet-breath-between-songs","e":"smoke.kiai-sound-wave-ring","o":{"variant":"stillAir","params":{"breathCount":5,"hazeDensity":0.8,"warmTint":1},"colors":["#9fb4c8","#ffd7a0"]},"g":"y","j":"text:haiku","h":"2013c21d1db3","r":"breath haze gathers in a still room and warms; shout ring is extra"},
-{"k":"idea:georgian-polyphony/votive-plate-wax-pool-shimmer","e":"light.heat","o":{"variant":"ritual","params":{"radius":1,"waxOpacity":0.6,"poolWidth":0.7,"pulses":2},"colors":["#f2e6c9"]},"g":"c","j":"text:haiku","h":"b86d277c279d","r":"wax pool glows and pulses, but a crescent circles it instead of rings."}
-]}

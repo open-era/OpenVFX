@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 3,
   extent: 2.1,
   extentMax: 2.6,
-  kind: 'trace',
+  kind: 'creep',
   objects: [],
   params: {
     radius: { default: 0.72, min: 0.54, max: 0.79, about: 'Half-size of each paw print in the snow.' },
@@ -31,6 +31,7 @@ export default defineEffect({
     fox: { about: 'Small close-set fox prints linger beneath a light dusting.', params: { radius: 0.54, stagger: 0.22, count: 40, hold: 0.91 }, colors: ['#8ac7ee', '#355283', '#ecfaff'] },
     whiteout: { about: 'A fast gust of heavy flakes buries the trail almost immediately.', speed: 1.35, params: { hold: 0.17, count: 156, drift: 0.85, flake: 0.1 }, colors: ['#9ce7f9', '#5277a1', '#d3faff'] },
     wolf: { about: 'Large deep tracks with a long stride stand out in moonlight.', params: { stride: 1.44, stagger: 0.55, radius: 0.79, rim: 0.081, drift: 0.09 }, colors: ['#938adf', '#382968', '#87e2ff'] },
+    spindrift: { about: 'Wind-blown snow sweeps across the trail and fills each print with fresh powder.', speed: 1.0, wind: 2.0, params: { hold: 0.26, count: 148, drift: 0.85, flake: 0.11, rim: 0.068, radius: 0.75, stride: 1.3 }, colors: ['#cfe7f5', '#4f7594', '#ffffff'], parts: { snowfall: { size: 1.2 } } },
   },
   build(fx) {
     const p = fx.p;

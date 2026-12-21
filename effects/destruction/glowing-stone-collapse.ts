@@ -91,6 +91,19 @@ export default defineEffect({
         grit: { size: 2.65, colors: ['#36e9ff', '#fd66be'] },
       },
     },
+    emberWall: {
+      about: 'A scorched stone wall crumbles into falling rubble, pale dust and glowing orange embers.',
+      colors: ['#f04413', '#574c46', '#ff9626', '#ffe8a5'],
+      gravity: 0.95, speed: 0.84, glow: 0.78, stretch: [0.94, 1.6],
+      params: { gauge: 1, radius: 1.62, seam: 0.021, delay: 0.42, chunks: 32, heft: 0.15, kick: 1.3, sparks: 42 },
+      parts: {
+        stone: { stretch: [1, 1.7], colors: ['#a58c73', '#514947', '#d0b998'] },
+        cracks: { stretch: [1, 1.7], opacity: 0.45, glow: 0.3 },
+        rubble: { colors: ['#937964', '#504644', '#c2a485'] },
+        sparks: { size: 1.28, delay: 0.24, density: 1.45, colors: ['#f93908', '#ff6812', '#ffab2f', '#ff9221'] },
+        grit: { size: 3.6, density: 2, opacity: 0.35, glow: 0, colors: ['#ac9480', '#a48b75', '#dbc5a6'] },
+      },
+    },
     metalSwarm: {
       about: 'A steel bar cracks with glowing seams and breaks into a rising luminous swarm.',
       colors: ['#ffbf2e', '#556373', '#ffe373', '#fffbe6'],

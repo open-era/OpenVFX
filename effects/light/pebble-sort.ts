@@ -34,7 +34,7 @@ export default defineEffect({
   },
   events: ['ui.confirm', 'pickup.item'],
   timing: 'once', duration: 1.8, extent: 2.15, extentMax: 3.1,
-  kind: 'sweep', objects: ['pebbles'],
+  kind: 'trail', objects: ['pebbles'],
   params: {
     count: { default: 4, min: 3, max: 5, about: 'Number of stones in each finished row.' },
     radius: { default: 0.4, min: 0.32, max: 0.45, about: 'Size of the largest river stones.' },
@@ -48,6 +48,7 @@ export default defineEffect({
     jade: { about: 'Three broad jade stones per row for a small garden puzzle.', colors: ['#47c7a7', '#286485', '#c6ed75'], params: { count: 3, radius: 0.45, spacing: 0.94, travel: 0.46 } },
     quickSort: { about: 'A tight grid of small stones snaps into place on narrow threads.', speed: 1.35, params: { count: 5, radius: 0.32, gap: 0.76, width: 0.055, travel: 0.24, bend: 0.15 } },
     solar: { about: 'Thick gold and copper arcs carry stones into widely separated rows.', colors: ['#ffb632', '#cf5328', '#ffed98'], params: { gap: 1.24, bend: 0.55, width: 0.14 }, speed: 0.85 },
+    towelSort: { about: 'Warm rose, aqua and butter bundles glide slowly into three soft colour groups.', colors: ['#e58f84', '#7bc6cb', '#f0d27f'], speed: 0.78, glow: 0.72, stretch: [1.2, 0.8], parts: { guides: { size: 0.85, opacity: 0.9 }, threads: { opacity: 0.85 }, locks: { opacity: 0.8 }, pebbles: { size: 1.03 } }, params: { count: 3, radius: 0.45, spacing: 0.84, gap: 1.02, width: 0.08, bend: 0.2, travel: 0.45 } },
   },
   build(fx) {
     const { count, radius, spacing, gap, width, bend, travel } = fx.p;

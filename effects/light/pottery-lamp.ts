@@ -46,7 +46,7 @@ function scene(motion: number) {
 export default defineEffect({
   id: 'light.pottery-lamp',
   title: 'Dimming lamp over spinning clay',
-  category: 'light', kind: 'glow', objects: ['lamp', 'clay', 'wheel'],
+  category: 'light', kind: 'lightcast', objects: ['lamp', 'wheel', 'clay'],
   use: 'Center on a pottery station as the pendant lamp dims and wet clay keeps turning on the wheel.',
   find: {
     en: ['dimming lamp over spinning clay', 'pottery wheel light', 'potter throwing a vase', 'fading studio lamp', 'rotating wet clay', 'ceramics workshop'],
@@ -80,6 +80,17 @@ export default defineEffect({
       about: 'A violet lamp fades early while the last turn of a small studio wheel winds down.',
       colors: ['#c884b1', '#522566', '#fc9c66', '#ffedc9'],
       speed: 0.76, params: { wheelRadius: 1.21, shadeWidth: 0.61, turns: 0.88, dimStart: 0.06, afterglow: 0.05 },
+    },
+    grindstone: {
+      about: 'A tilted dark iron shade hangs over a bare grey grindstone wheel spinning fast without a pot.',
+      colors: ['#9ea7b0', '#30353d', '#ffb057', '#fff3d4'],
+      speed: 1.4,
+      params: { wheelRadius: 2.02, shadeWidth: 1.12, beamWidth: 2.25, turns: 3.2, dimStart: 0.32, afterglow: 0.24 },
+      parts: {
+        clay: { off: true },
+        wheel: { colors: ['#7d8790', '#3c434a', '#b9c3cb'], stretch: [1, 1.32], offset: [0, 0.06] },
+        lamp: { rotation: 0.14, offset: [-0.12, 0.04] },
+      },
     },
   },
   build: scene(1), reduced: scene(0.11),

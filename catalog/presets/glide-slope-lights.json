@@ -1,5 +1,0 @@
-{"v":1,"links":[
-{"k":"idea:glide-slope-lights/glide-slope-lamp-bloom-breath","e":"arcane.sound-magic","o":{},"g":"c","j":"text:haiku","h":"8501f575972d","r":"round light blooms and rises into a ring once; not a lamp bloom that sharpens back"},
-{"k":"idea:glide-slope-lights/glide-slope-lamp-bloom-breath","e":"light.glide-slope-lights","o":{"variant":"airfieldPapi","params":{"lampGlow":1.2,"lampSpacing":1,"shiftSpeed":1.5},"colors":["#d8e6f0"]},"g":"c","j":"text:haiku","h":"fb936c6a73a5","r":"Row of lamps glows, but they shift colour in sequence, not bloom on approach."},
-{"k":"idea:glide-slope-lights/glide-slope-lamp-bloom-breath","e":"tech.valve-amplifier-warmup","o":{"variant":"amberStandby","params":{"standbyDim":0.3,"lampSize":0.9,"breathRate":1.5,"spillRadius":1.2},"colors":["#dfe9f2"]},"g":"c","j":"text:haiku","h":"791f4901ccae","r":"a lamp breathes into glow, but it stays lit, not a proximity bloom per lamp"}
-]}

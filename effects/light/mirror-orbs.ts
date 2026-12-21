@@ -71,7 +71,7 @@ export default defineEffect({
   events: ['shield.on', 'buff.defense'],
   timing: 'loop', duration: 3, release: 0.48,
   extent: 2.05, extentMax: 2.95,
-  kind: 'glow', objects: [], elemental: true,
+  kind: 'orbit', objects: [], elemental: true,
   params: {
     radius: { default: 0.24, min: 0.16, max: 0.34, about: 'Size of each luminous pearl and its halo.' },
     gap: { default: 0.14, min: 0.06, max: 0.4, about: 'Clearance from the centre line as the orbs pass closest.' },
@@ -85,6 +85,7 @@ export default defineEffect({
     fireflies: { about: 'Small golden lights flit quickly over short amber tails.', speed: 1.45, colors: ['#e79818', '#a23b0d', '#fdbe32'], params: { radius: 0.21, width: 0.17, wake: 0.23, flecks: 4 } },
     sentinels: { about: 'Large blue sentries drift slowly up and down either side of a tall ward.', speed: 0.66, colors: ['#75bcff', '#504dcc', '#bcfaff'], params: { height: 1.36, sweep: 0.56, radius: 0.33, gap: 0.34 } },
     silk: { about: 'Long rose ribbons curl across a low, wide arc for a linked spell.', colors: ['#ffa0cf', '#bd477f', '#ffe1bf'], params: { sweep: 1.36, height: 0.56, wake: 0.47, width: 0.21, flecks: 1 } },
+    paleBows: { about: 'Two soft pale bows slowly swell and fade in place like a pair of fogbows.', speed: 0.22, colors: ['#e9f3ff', '#b4caff', '#ffd4ec'], saturation: 0.8, glow: 1.15, params: { radius: 0.16, gap: 0.1, sweep: 1.24, height: 0.92, wake: 0.48, width: 0.26, flecks: 1 } },
   },
   build: dance(false),
   reduced: dance(true),

@@ -90,6 +90,28 @@ export default defineEffect({
       speed: 0.75, glow: 0.05, stretch: [1.28, 0.72],
       params: { folds: 1, weave: 28, radius: 1.75, width: 0.04, reach: 0.52 },
     },
+    chipFelt: {
+      about: 'A red poker chip impact flashes at the centre of two ripples spreading across flat green felt.',
+      colors: ['#6abf86', '#06482f', '#53ab7d', '#a0d196'],
+      parts: {
+        cloth: { colors: ['#228653', '#08613c', '#318059'] },
+        crest: { size: 0.22, speed: 1.25, colors: ['#ff3a31', '#9b1519', '#e73727', '#fff4dc'] },
+        echoes: { brightness: 0.78 },
+      },
+      speed: 1.8, glow: 0, stretch: [1.2, 0.74],
+      params: { folds: 0, weave: 34, radius: 1.85, width: 0.082, spacing: 0.25, count: 3, reach: 0.69 },
+    },
+    rainCanopy: {
+      about: 'Quick silver raindrop ripples spread across a taut, rain-dark woven canopy.',
+      colors: ['#c6e2f2', '#153243', '#e6f3fa', '#f0f8fc'],
+      parts: {
+        cloth: { colors: ['#446d84', '#112635', '#668ca1'], brightness: 0.9, glow: 0.2 },
+        crest: { brightness: 1.08 },
+        echoes: { brightness: 0.82, glow: 0.45 },
+      },
+      glow: 0.34, speed: 1.35,
+      params: { folds: 0.48, weave: 30, radius: 2.15, width: 0.04, spacing: 0.22, count: 5, reach: 0.69 },
+    },
   },
   build(fx) { illuminate(fx, false); },
   reduced(fx) { illuminate(fx, true); },
