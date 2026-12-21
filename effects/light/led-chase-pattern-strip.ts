@@ -446,6 +446,16 @@ export default defineEffect({
       glow: 1.15,
       params: { lampCount: 4, hopSpeed: 1, pulses: 1, lampSize: 1.05, tailLength: 0.22, motes: 0 },
     },
+    amberGripper: {
+      about: 'A short, compact amber strip of indicator LEDs chasing tight along a dark steel robot arm rail with no dust.',
+      colors: ['#ffb01f', '#3a2410', '#ffe08a'],
+      glow: 1.05,
+      params: { stripLength: 1.6, lampCount: 6, hopSpeed: 2, tailLength: 0.25, lampSize: 0.85, pulses: 1, motes: 0 },
+      parts: {
+        rail: { colors: ['#5a6470', '#232a33', '#aebac7'] },
+        hopper: { size: 0.75 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

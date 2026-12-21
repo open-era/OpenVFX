@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 2.6,
   extent: 2.25,
   extentMax: 2.85,
-  kind: 'trace',
+  kind: 'creep',
   objects: ['clay'],
   params: {
     radius: { default: 2.2, min: 1.5, max: 2.8, about: 'Half-size of the piece of clay and the print in units.' },
@@ -32,6 +32,7 @@ export default defineEffect({
     terracotta: { about: 'A wide deep thumbprint sets quickly in warm red potting clay.', colors: ['#c56843', '#71331f', '#ffce96'], params: { breadth: 0.57, ridges: 5, dryTime: 0.82, cracks: 7 } },
     porcelain: { about: 'Fine shallow whorls dry slowly on smooth white porcelain.', colors: ['#bbd2db', '#527995', '#fff9e5'], params: { tilt: -0.54, grain: 0.24, ridges: 8, depth: 0.65, cracks: 2, dryTime: 1.58 } },
     littleFinger: { about: 'A small narrow print with a sharply curved loop marks an existing surface.', scale: 0.78, parts: { clay: { off: true } }, params: { breadth: 0.38, curl: 0.76, tilt: 0.66, cracks: 3 } },
+    wetSoft: { about: 'A dark damp slab holds its wet sheen while shallow finger ridges blur and soften.', colors: ['#645a50', '#342c26', '#e8dcc4'], params: { dryTime: 1.6, grain: 0.22, cracks: 2, depth: 0.62, ridges: 5, curl: 0.4, breadth: 0.54 } },
   },
   build(fx) {
     const { radius, breadth, tilt, ridges, depth, curl, dryTime, grain, cracks } = fx.p as Record<

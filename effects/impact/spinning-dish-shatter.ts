@@ -48,6 +48,13 @@ export default defineEffect({
       params: { radius: 0.78, tilt: 0.72, turns: 2.15, reach: 1.02, arc: 0.22, trail: 0.32, count: 22, scatter: 5.6 },
       parts: { trail: { off: true }, rim: { size: 1.62 }, chips: { size: 1.72 }, flecks: { size: 1.32, glow: 1.35 } },
     },
+    pottery: {
+      about: 'A matte clay vessel drops low onto stone and breaks into thick earthenware shards with no sparks or trail.',
+      colors: ['#a85c34', '#5e311c', '#c07a4c', '#c98b5e'],
+      glow: 0.04, intensity: 1.05, speed: 0.96,
+      params: { radius: 0.68, tilt: 0.47, turns: 0.52, reach: 1.04, arc: 0.2, trail: 0.3, count: 18, scatter: 3.9 },
+      parts: { flecks: { off: true }, trail: { off: true }, rim: { size: 1.42 }, chips: { size: 1.66 } },
+    },
   },
   build(fx) {
     const { radius, tilt, turns, reach, arc, trail, count, scatter } = fx.p as Record<'radius' | 'tilt' | 'turns' | 'reach' | 'arc' | 'trail' | 'count' | 'scatter', number>;

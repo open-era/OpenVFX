@@ -309,6 +309,12 @@ export default defineEffect({
       about: 'Still air: a fine clean line through a few motes that barely move, for a quiet, tense scene.',
       params: { dust: 4, drift: 0.2, haze: 0.4, afterglow: 1.2 }, parts: { emitter: { off: true } },
     },
+    glassEye: {
+      about: 'An icy glass-eye sight throws a dead-straight tracer and marks the aim point with a bright pulsing alignment spot.',
+      colors: { primary: '#38c6ff', secondary: '#1250c4', accent: '#a8ecff', core: '#f4fdff' },
+      params: { lensCurve: 0, beamWidth: 0.07, haze: 0.55, dust: 6, drift: 0.5, flare: 1.7, afterglow: 0.3, spot: 2.2 },
+      parts: { emitter: { size: 1.35 }, spot: { size: 1.8 } },
+    },
   },
   build(fx) {
     make(fx, false);

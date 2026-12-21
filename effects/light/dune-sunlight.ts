@@ -46,6 +46,13 @@ export default defineEffect({
       colors: ['#a5dce5', '#507caa', '#f1eecf', '#ffffff'],
       params: { radius: 0.09, height: 0.68, count: 14, cycles: 5, ripples: 14 },
     },
+    goldTip: {
+      about: 'A tall golden dune peak pulses with broad gold glints under a small bright sun.',
+      colors: ['#ffd700', '#8a5510', '#ffc233', '#fff7cc'],
+      glow: 1.8,
+      params: { height: 1.23, ripples: 4, count: 5, sparkle: 1.35, cycles: 5, radius: 0.08 },
+      parts: { rays: { off: true } },
+    },
   },
   build(fx) { draw(fx, 0); },
   reduced(fx) { draw(fx, 1); },

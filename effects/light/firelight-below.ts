@@ -124,6 +124,17 @@ export default defineEffect({
         embers: { off: true },
       },
     },
+    iceTremor: {
+      about: 'Cold blue-white light shudders and stutters rapidly up a tall blue ice wall as the glacier face quakes.',
+      colors: ['#bfe9ff', '#2b5fa3', '#f2fbff'], speed: 2.2, glow: 1.15,
+      params: { width: 2.45, reach: 1.7, pulse: 0.46, tongues: 8, flutter: 1.55, embers: 4, reflection: 0.6 },
+      parts: {
+        reflection: { colors: { secondary: '#123a6e', primary: '#7fdcff', accent: '#e9fbff' }, glow: 0.85, speed: 1.6 },
+        uplight: { colors: { secondary: '#2a5fa8', primary: '#9fe8ff', accent: '#f4fdff' }, glow: 1.25, speed: 2.6, stretch: [1.1, 1.28] },
+        flames: { off: true },
+        embers: { off: true },
+      },
+    },
   },
   build(fx) { illuminate(fx, false); },
   reduced(fx) { illuminate(fx, true); },

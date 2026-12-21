@@ -17,7 +17,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration: 1.16, extent: 3.35, extentMax: 4.65, center: [0, 0.6],
-  elemental: true, kind: 'sweep', objects: [],
+  elemental: true, kind: 'cord', objects: [],
   params: {
     radius: { default: 2.85, min: 2, max: 3.65, about: 'Reach of the weighted outer cord in units.' },
     arc: { default: 2.65, min: 1.65, max: 3.2, about: 'Angle swept by the net in radians.' },
@@ -35,6 +35,10 @@ export default defineEffect({
       colors: ['#38ffd9', '#257aff', '#ccff82'], speed: 0.8, params: { radius: 3.45, spread: 1.8, bow: 0.42, swing: 0.83, count: 9 } },
     silk: { about: 'Fine violet silk leaves long streaks behind a quick backhand cast.',
       colors: ['#d297ff', '#8055f7', '#ff85ca'], mirror: true, params: { thread: 0.036, count: 10, wake: 0.4, swing: 0.6 } },
+    flashCatch: { about: 'A small, tight net snaps shut and flashes around one caught tool.',
+      colors: ['#9eeaff', '#2f8fff', '#ffc93a'], scale: 0.78, speed: 1.55, intensity: 1.3, glow: 1.5,
+      params: { radius: 2.05, arc: 1.65, spread: 1.05, count: 7, thread: 0.06, bow: 0.08, swing: 0.55, wake: 0.1 },
+      parts: { wake: { off: true }, weights: { size: 1.35, glow: 1.4 }, glints: { size: 1.7, glow: 1.8 }, sparks: { size: 1.35, glow: 1.4 } } },
   },
   build(fx) {
     const { radius, arc, spread, count, thread, bow, swing, wake } = fx.p as Record<

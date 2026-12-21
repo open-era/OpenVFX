@@ -433,6 +433,15 @@ export default defineEffect({
       parts: { light: { off: true }, flash: { colors: ['#ff4fa8', '#d41778', '#ff5eb2', '#ff7ac0'] } },
       volume: 0.5,
     },
+    cleanupPulse: {
+      about: 'A calm blue decontamination sweep: soft wide waves wash outward and fade away to clear a spill, with no ticks or debris.',
+      colors: ['#0080ff', '#0046b0', '#c4e8ff', '#7ac4ff'],
+      glow: 1.35,
+      saturation: 1.15,
+      brightness: 0.95,
+      params: { radius: 1.9, period: 1.7, width: 1.25, waves: 2, disc: 0.7, ticks: 0, flash: 0.2, sparks: 0 },
+      volume: 0.45,
+    },
   },
   build(fx) {
     make(fx, false);

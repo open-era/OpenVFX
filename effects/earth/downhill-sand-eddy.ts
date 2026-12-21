@@ -103,7 +103,7 @@ export default defineEffect({
     zh: ['沿坡下滑的沙旋', '沙丘上的小旋风', '沙粒打旋滑落', '下坡沙涡'],
   },
   events: ['land'], elemental: true, timing: 'once', duration, extent: 2.3, extentMax: 3.2,
-  kind: 'grains', objects: [],
+  kind: 'vortex', objects: [],
   params: {
     run: { default: 2.75, min: 1.5, max: 3.6, about: 'Horizontal distance across the slope.' },
     drop: { default: 1.75, min: 0.85, max: 2.8, about: 'Vertical descent over the crossing.' },
@@ -118,6 +118,7 @@ export default defineEffect({
     scree: { about: 'Coarse rust-coloured grit takes a short, steep plunge.', colors: ['#d67e46', '#814738', '#ffce8a'], params: { run: 1.6, drop: 2.65, grain: 0.078, turns: 1.1 } },
     dune: { about: 'Fine golden sand traces a wide, shallow arc across a dune.', colors: ['#e8b568', '#996135', '#ffe5a1'], params: { radius: 1.1, drop: 1, count: 264, grain: 0.04, wake: 0.52 } },
     skitter: { about: 'A fast round whirl skips over hard ground, flinging coarse grains from its rim.', speed: 1.32, params: { radius: 0.94, depth: 0.86, turns: 2.3, grain: 0.072, wake: 0.21 } },
+    sandslide: { about: 'Loose pale sand slides straight down the slope in long twin tracks behind wheels.', colors: ['#e2a94f', '#9a6229', '#ffe9b8'], params: { run: 2.2, drop: 2.3, radius: 0.9, depth: 0.62, count: 288, grain: 0.08, wake: 0.55 }, parts: { banks: { off: true }, lip: { off: true }, scuffs: { size: 1.7, glow: 0.4 }, sand: { size: 1.5 }, grit: { size: 1.35 } } },
   },
   build, reduced: build,
 });

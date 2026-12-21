@@ -50,6 +50,16 @@ export default defineEffect({
       colors: ['#8fe2ff', '#20386e', '#dff8ff'],
       params: { twist: 1.45, width: 0.9, forks: 1.6, shards: 8, dust: 34 },
     },
+    burning: {
+      about: 'A burning mirror splitting: fire-orange cracks, white-hot seams and a sudden searing flash.',
+      colors: ['#ff4d12', '#2a0a04', '#ffa62e', '#fff6d8'],
+      speed: 1.3,
+      glow: 1.55,
+      intensity: 1.15,
+      particleSize: 1.2,
+      parts: { flash: { size: 1.4, glow: 1.5, brightness: 1.1 }, dust: { glow: 1.3, size: 1.15 } },
+      params: { reach: 1.85, twist: 1.25, width: 1.18, jag: 1.3, forks: 3.2, shards: 18, burst: 5.4, dust: 68 },
+    },
   },
   build(fx) {
     const { reach, arms, twist, width, jag, forks, shards, burst, dust } = fx.p as Record<Params, number>;

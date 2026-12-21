@@ -85,6 +85,17 @@ export default defineEffect({
       colors: ['#8cdaef', '#4050aa', '#938aff', '#edffff'],
       params: { radius: 1.66, height: 1.85, billow: 1.4 }, speed: 1.3,
     },
+    collarMist: {
+      about: 'A small lamplit spiral of mist curls close around a character’s collar.',
+      colors: ['#ffe3b6', '#93595c', '#ffb65e', '#fff9ea'],
+      params: { radius: 1.45, height: 1.5, density: 1.45, pitch: 0.6, billow: 0.72, drift: 1 },
+      speed: 0.7, glow: 2,
+      parts: {
+        post: { off: true },
+        farMist: { size: 0.63, stretch: [1, 0.52], offset: [0, 0.57] },
+        nearMist: { size: 0.63, stretch: [1, 0.52], offset: [0, 0.57] },
+      },
+    },
   },
   build(fx) { curl(fx, false); },
   reduced(fx) { curl(fx, true); },

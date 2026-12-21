@@ -187,6 +187,12 @@ export default defineEffect({
       params: { cardCount: 7, fanSpread: 2.2, cardSize: 1.5, flipRate: 2, edgeGleam: 2, glitter: 0 },
       parts: { arc: { off: true }, gleam: { off: true }, glow: { off: true } },
     },
+    parted: {
+      about: 'A wide, open fan of fewer smaller cards with clear gaps between neighbours, so a new card can be slipped into the space.',
+      colors: ['#0f7a63', '#f4ecd6', '#f0b33c'],
+      params: { cardCount: 5, fanSpread: 3, cardSize: 1.55, flipRate: 0.85, edgeGleam: 1.1, arcTrail: 1.2, glitter: 4 },
+      parts: { cards: { size: 0.5 } },
+    },
   },
   build(fx) {
     make(fx, false);

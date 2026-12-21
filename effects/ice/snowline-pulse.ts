@@ -45,6 +45,14 @@ export default defineEffect({
         seam: { size: 0.55, colors: ['#8da3c3', '#f1f7ff', '#8da3c3'] } } },
     frostSignal: { about: 'A short, thick signal pulses once between two large crystals.',
       params: { span: 1.5, width: 0.18, depth: 0.44, beats: 1, crystals: 2, radius: 0.31 }, speed: 1.45 },
+    buriedBlueGlow: { about: 'A deep snow mound glows blue from a light buried inside it, swelling in one slow pulse.',
+      params: { span: 2.55, depth: 0.95, roughness: 1.2, width: 0.19, beats: 1, wave: 0, crystals: 3, radius: 0.22, thaw: 0 },
+      colors: ['#2b86ff', '#1452c4', '#78c8ff', '#b8e4ff'],
+      glow: 1.35, density: 0.85, speed: 0.8,
+      parts: { radiance: { off: true }, seam: { size: 2.2, opacity: 0.5, colors: ['#1a63d8', '#a8dcff'] },
+        echo: { size: 2.8, opacity: 0.65, colors: ['#0f3f96', '#5db2ff'] },
+        crystals: { size: 1, opacity: 0.85, colors: ['#6fc0ff', '#d6f2ff'] },
+        powder: { size: 1.25, colors: ['#2b86ff', '#9fdcff', '#d6f2ff'] } } },
   },
   build(fx) {
     const { span, depth, roughness, width, beats, wave, crystals, radius, thaw } = fx.p as

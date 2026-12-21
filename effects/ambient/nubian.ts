@@ -22,6 +22,8 @@ export default defineEffect({
   id: 'ambient.nubian',
   title: 'Whitewash ring',
   category: 'ambient',
+  kind: 'creep',
+  objects: [],
   use: 'A building, shrine or monument is being whitewashed, renewed or blessed. Play it at the foot of a rounded dome or round tower: a bright band is brushed once around it and then dries and clears.',
   find: {
     en: ['whitewash', 'whitewash ring', 'lime wash', 'paint band', 'brush stroke ring', 'dome painting', 'renew wall', 'plaster', 'nubian dome', 'painting a ring'],
@@ -62,6 +64,18 @@ export default defineEffect({
     wash: {
       about: 'A thin pale wash with no drops and no brush head, only the band and its faint sheen.',
       params: { washDepth: 0.3, flecks: 0, ringWidth: 0.16, dust: 3 }, parts: { brush: { off: true } },
+    },
+    layered: {
+      about: 'Several offset, overlapping strokes of chalky white lime, like layered brush marks washed across stone.',
+      colors: ['#f5f2e9', '#eae4d4', '#ffffff', '#fffdf6'], glow: 0.7,
+      params: { ringWidth: 0.5, washDepth: 1, radius: 1.1, strokeSpeed: 0.8, flecks: 2, dust: 16, brush: 1.3, sheen: 0.3 },
+      parts: {
+        band: { opacity: 0.92 },
+        edge: { offset: [0.14, 0.1], rotation: 0.35, stretch: [1.12, 0.9], size: 1.6, opacity: 0.88, delay: -0.04, speed: 0.96 },
+        sheen: { offset: [-0.12, -0.06], rotation: -0.5, stretch: [1.05, 0.92], size: 1.25, opacity: 0.55, delay: -0.08 },
+        flecks: { density: 0.4 },
+        brush: { size: 1.1, opacity: 0.9 },
+      },
     },
   },
   source: 'nubian/whitewash-ring',

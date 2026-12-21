@@ -8,7 +8,7 @@ export default defineEffect({
     en: ['curling cloth edge snapping flat', 'free hem whipping straight', 'fabric edge unrolling', 'sheet flick', 'snapping folded cloth'],
     zh: ['卷起的布边突然弹平', '布料下摆甩直', '卷边展开', '抖平床单'],
   },
-  kind: 'peel', objects: [], events: ['hit.light'], timing: 'once', duration: 1.18,
+  kind: 'peel', objects: ['cloth', 'turnback', 'stitching'], events: ['hit.light'], timing: 'once', duration: 1.18,
   extent: 2.15, extentMax: 2.86,
   params: {
     span: { default: 2.04, min: 1.45, max: 2.7, about: 'Half width of the fabric panel in units.' },
@@ -24,6 +24,7 @@ export default defineEffect({
     sail: { about: 'A broad canvas belly pulls taut with a slow diagonal snap.', colors: ['#eed49b', '#794e39', '#c35334'], params: { span: 2.6, folds: 2, sweep: 0.18, binding: 0.16 }, speed: 0.8 },
     silk: { about: 'A narrow silk panel gathers into fine ripples and flicks open quickly.', colors: ['#ea5475', '#751754', '#f9bc63'], params: { span: 1.5, drop: 1.92, folds: 5.6, binding: 0.07, release: 0.34 }, speed: 1.2 },
     pennant: { about: 'A short blue pennant with a tight contrasting rolled edge snaps almost all at once.', colors: ['#3987e6', '#26397a', '#56ebd0'], params: { drop: 1.06, curl: 1.15, sweep: 0.05, stitches: 11 }, mirror: true },
+    strap: { about: 'A narrow leather suitcase strap with a wide bound edge whips straight and snaps loose.', colors: ['#9c5f2c', '#2e1b12', '#eac27b'], params: { span: 1.45, drop: 2.04, curl: 1.2, release: 0.36, sweep: 0.06, folds: 2, binding: 0.17, stitches: 10 }, speed: 1.12, stretch: [0.74, 1.28], mirror: true },
   },
   build(fx) {
     const { span, drop, curl, release, sweep, folds, binding, stitches } = fx.p as Record<

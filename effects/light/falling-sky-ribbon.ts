@@ -104,7 +104,7 @@ export default defineEffect({
   },
   events: ['spell.cast'],
   timing: 'once', duration: 2.8, extent: 3.2, extentMax: 4.15,
-  kind: 'sweep', objects: [], elemental: true,
+  kind: 'trail', objects: [], elemental: true,
   params: {
     strands: { default: 1, min: 1, max: 3, about: 'Number of ribbons falling in succession.' },
     length: { default: 3.6, min: 2.7, max: 4.4, about: 'Length of the unfolded ribbon.' },
@@ -130,6 +130,12 @@ export default defineEffect({
       about: 'A broad pair of pale violet veils sweeps down without loose stars.',
       params: { width: 0.83, strands: 2, folds: 1.5, sway: 0.9, length: 4.15 },
       colors: ['#cbb8ff', '#6242c7', '#71d6ff'], parts: { stardust: { off: true } },
+    },
+    fadingEchoes: {
+      about: 'Three pale sky ribbons fall in a row as fading echoes that dwindle away.',
+      params: { strands: 3, length: 3.9, drop: 3.5, drift: 0.15, sway: 0.36, width: 0.62, folds: 2, sparkles: 10 },
+      colors: ['#aebcf2', '#4b4590', '#cbbbe8'], speed: 0.66, glow: 0.66,
+      parts: { stardust: { off: true } },
     },
   },
   build: makeBuild(false), reduced: makeBuild(true),

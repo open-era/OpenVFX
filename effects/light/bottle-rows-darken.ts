@@ -116,7 +116,7 @@ export default defineEffect({
   extent: 1.78,
   extentMax: 3.07,
   kind: 'lamprow',
-  objects: ['bottles', 'shelves'],
+  objects: ['shelves', 'bottles'],
   params: {
     rows: { default: 3, min: 2, max: 4, about: 'Number of shelves of bottles in the rack.' },
     perRow: { default: 5, min: 3, max: 7, about: 'Number of bottles on each shelf.' },

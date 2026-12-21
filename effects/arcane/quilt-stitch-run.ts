@@ -101,7 +101,7 @@ export default defineEffect({
   release: RELEASE,
   extent: 1.45,
   extentMax: 1.86,
-  kind: 'trace',
+  kind: 'pathpulse',
   objects: ['quilt'],
   elemental: true,
   params: {
@@ -152,6 +152,20 @@ export default defineEffect({
       params: {
         quiltSize: 1.05, patches: 3, border: 0.17, stitches: 8, stitchLength: 0.45,
         stitchWidth: 0.08, fronts: 3, trail: 0.14, puff: 0.9, needle: 0.19,
+      },
+    },
+    cardBorder: {
+      about: 'A single glowing gold-and-mint thread sews a tall portrait card border with one needle ahead and no quilt behind it.',
+      colors: ['#ffe08a', '#2a9d7a', '#3fe0a8', '#f2fffa'],
+      speed: 1.0,
+      params: {
+        quiltSize: 1.22, border: 0.13, stitches: 7, stitchLength: 0.62, stitchWidth: 0.075,
+        fronts: 1, trail: 0.32, needle: 0.16,
+      },
+      parts: {
+        quilt: { off: true },
+        stitches: { stretch: [0.72, 1] },
+        needles: { stretch: [0.72, 1] },
       },
     },
   },

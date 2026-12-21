@@ -68,6 +68,12 @@ export default defineEffect({
         wallShadows: { colors: ['#241a10', '#4a3420'] },
       },
       params: { height: 0.72, breadth: 1.1, depth: 0.32, sweep: 1, blur: 0.092, band: 0.035, spacing: 0.46, fade: 0.1 } },
+    shrinkingShadows: { about: 'Pot shadows pull in short and blur soft as the shelf light fades and returns.',
+      speed: 0.6, params: { blur: 0.092, fade: 1, sweep: 0.62 },
+      parts: {
+        wallShadows: { size: 0.86, offset: [0, -0.093] },
+        footShadows: { size: 0.84, offset: [0, -0.106] },
+      } },
   },
   build(fx) { lightShelf(fx, 1); },
   reduced(fx) { lightShelf(fx, 0.13); },

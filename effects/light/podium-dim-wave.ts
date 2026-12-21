@@ -176,6 +176,14 @@ export default defineEffect({
       colors: ['#5fd0ff', '#1b2a5e', '#9f7bff', '#eaf6ff'],
       params: { maxRadius: 3.0, thickness: 0.5, travel: 0.68, tail: 3.0, fade: 0.3, echoes: 2, wobble: 0.58, puffs: 6, motes: 34, podiumHeight: 1.0 },
     },
+    meadowHush: {
+      about: 'A podium-free silence ripple that rolls a soft muted front across grass, dimming the meadow to deep green shade.',
+      speed: 0.92,
+      glow: 0.28,
+      colors: ['#58783f', '#1f2d1b', '#6e8856', '#93ad7c'],
+      params: { maxRadius: 3.05, thickness: 0.26, travel: 0.64, tail: 3.5, fade: 0.28, echoes: 2, wobble: 0.34, puffs: 8, motes: 14 },
+      parts: { podium: { off: true } },
+    },
   },
   build(fx) {
     compose(fx, false);

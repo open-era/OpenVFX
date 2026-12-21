@@ -44,7 +44,7 @@ export default defineEffect({
   events: ['ambient.dust'],
   timing: 'loop', duration: period, release: 0.82,
   extent: 2.1, extentMax: 2.7,
-  kind: 'wave', objects: ['cloth'],
+  kind: 'deform', objects: ['cloth', 'hem'],
   params: {
     width: { default: 4.2, min: 2.8, max: 5.4, about: 'Width of the suspended panel including its free edges, in units.' },
     height: { default: 3.4, min: 2.2, max: 4.6, about: 'Vertical room for the drape and its breathing arc, in units.' },
@@ -59,6 +59,7 @@ export default defineEffect({
     quilt: { about: 'A broad warm coverlet lifts in a few deep, sleepy folds.', colors: ['#cc684d', '#57263c', '#f7b374'], speed: 0.78, params: { width: 5.1, folds: 2.6, lift: 0.25, trim: 0.15, shine: 0.22 } },
     silk: { about: 'A cool narrow silk hanging catches light on many fine ripples.', colors: ['#508bc4', '#292454', '#91e6de'], params: { width: 3.1, height: 4.5, folds: 5.8, lag: 1.9, shine: 0.9 } },
     muslin: { about: 'An untrimmed linen sheet barely stirs in the still air.', colors: ['#e9c693', '#967059', '#fff1d0'], parts: { hem: { off: true } }, params: { height: 2.6, lift: 0.1, lag: 0.45, shine: 0.2, folds: 3.3 } },
+    goldenSparks: { about: 'A warm golden drape breathes with bright amber glints that flash across its folds like sparks.', colors: ['#ffd700', '#6b3d08', '#fff7c4'], glow: 2, speed: 1.15, params: { folds: 5.6, lift: 0.26, lag: 1.85, shine: 0.95, trim: 0.1 } },
   },
   build: drape(false),
   reduced: drape(true),

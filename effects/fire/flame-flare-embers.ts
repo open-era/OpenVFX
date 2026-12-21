@@ -405,6 +405,20 @@ export default defineEffect({
       colors: ['#48ff78', '#0c7c48', '#d8ff58'],
       params: { flare: 1.15, flarePulse: 1.4, embers: 1.4, dust: 1.5, sparks: 1.2, fallSpeed: 0.85, spread: 1.15, wind: -0.45 },
     },
+    ceilingHearth: {
+      about: 'A banked hearth overhead sheds slow drifting embers and warm luminous dust downward with no upright flame.',
+      colors: ['#ff7326', '#962c10', '#ffb957', '#ffe4a8'],
+      glow: 1.05,
+      intensity: 1.12,
+      params: { flare: 0, embers: 1.85, dust: 1.6, sparks: 0.3, fallSpeed: 0.45, wind: -0.35, spread: 0.72, emberSize: 1.3 },
+      parts: {
+        flare: { off: true },
+        light: { offset: [0, 2.5] },
+        embers: { offset: [0, 0.75], stretch: [1, 0.78] },
+        dust: { offset: [0, 0.75], stretch: [1, 0.78] },
+        sparks: { offset: [0, 0.75], stretch: [1, 0.78] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

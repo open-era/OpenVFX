@@ -137,6 +137,11 @@ export default defineEffect({
       intensity: 0.72,
       params: { count: 11, spread: 1.45, dropSize: 0.17, meltTime: 1, slide: 0.46 },
     },
+    frondSlide: {
+      about: 'A heavy meltwater bead slides down a few large frosted fern fronds and drips off.',
+      colors: ['#e8fbff', '#267fbe', '#bdf6ff'],
+      params: { count: 4, spread: 1.05, radius: 0.79, thickness: 1.5, meltTime: 0.82, dropSize: 0.24, slide: 0.86 },
+    },
   },
   build(fx) { thaw(fx, false); },
   reduced(fx) { thaw(fx, true); },

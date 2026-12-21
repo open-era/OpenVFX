@@ -158,6 +158,14 @@ export default defineEffect({
       parts: { glints: { off: true }, chips: { size: 1.55, glow: 0.8, saturation: 0.9 } },
       params: { rate: 90, chipSize: 0.1, spread: 0.32, fall: 7, glints: 6, meshSize: 1.22, cells: 14, rim: 0.45 },
     },
+    snappedWire: {
+      about: 'Short steel wire fragments with copper tips tumble down fast in a narrow matte shower, with no mesh and no glitter.',
+      colors: ['#738a9e', '#222a33', '#e6f0f8', '#b96f33'],
+      glow: 0.86,
+      speed: 1.08,
+      parts: { mesh: { off: true }, glints: { off: true }, chips: { size: 1.28, saturation: 0.95, brightness: 1.05 } },
+      params: { rate: 90, chipSize: 0.15, spread: 0.3, fall: 11.5, glints: 6, meshSize: 1.05, cells: 9, rim: 1 },
+    },
   },
   build(fx) {
     rain(fx, false);

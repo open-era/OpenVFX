@@ -301,6 +301,13 @@ export default defineEffect({
         flare: 1.5, sparks: 14 },
       speed: 0.9,
     },
+    droppedKeys: {
+      about: 'A fast silver-white flash ricocheting between small steel bodies with brass glints, like dropped keys.',
+      colors: ['#a9c8ea', '#3d4f69', '#ffb42e', '#fff6e0'],
+      params: { gap: 1.9, barrel: 1.5, bore: 0.52, bounces: 5, jolt: 0.14, pulseLength: 0.3, pulseThick: 0.22,
+        sparks: 8, flare: 0.85 },
+      speed: 1.15,
+    },
   },
   build: scene(false),
   reduced: scene(true),

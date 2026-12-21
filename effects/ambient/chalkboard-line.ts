@@ -84,6 +84,12 @@ export default defineEffect({
       },
       params: { reach: 0.5, slope: 0.15, bend: 0.044, width: 0.13, tooth: 1, drawTime: 0.46 },
     },
+    fadingStreak: {
+      about: 'An isolated white chalk streak draws quickly across the surface, then thins and fades away.',
+      objects: false, colors: ['#ffffff'],
+      parts: { powder: { size: 1.2 } },
+      params: { reach: 0.72, slope: 0, bend: 0.008, width: 0.112, tooth: 0.8, drawTime: 0.52 },
+    },
   },
   build(fx) { draw(fx, false); },
   reduced(fx) { draw(fx, true); },

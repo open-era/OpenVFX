@@ -35,6 +35,10 @@ export default defineEffect({
       colors: ['#8ab838', '#236746', '#f2d954', '#fff6b8'], params: { height: 1.6, span: 4.4, cycles: 1, layers: 4, spread: 0.34 } },
     saltFlat: { about: 'A wide silver mirage over a few isolated clumps on dry ground.',
       colors: ['#84c2cc', '#746f8b', '#fbb77d', '#fff0c8'], params: { span: 7.4, tufts: 6, ripple: 0.15, depth: 2, cycles: 3 }, parts: { seedHeads: { off: true } } },
+    tautLatex: { about: 'Strong heat ripples waver over a long taut strip of stretched red latex under strain.',
+      colors: ['#e02840', '#5e0d22', '#ff9a52', '#fff2d0'],
+      params: { span: 7.6, tufts: 7, height: 0.7, spread: 0.23, layers: 11, depth: 1.35, ripple: 0.17, cycles: 4 },
+      parts: { seedHeads: { off: true } } },
   },
   build(fx) {
     const { span, tufts, height, spread, layers, depth, ripple, cycles } = fx.p as Record<

@@ -37,6 +37,11 @@ export default defineEffect({
       colors: ['#64b768', '#194c51', '#e3e875', '#fffbd8'], speed: 1.2,
       params: { crossing: 0.5, sway: 0.35, height: 2.12, fan: 0.94, pollen: 42, span: 1.88 },
     },
+    doorway: {
+      about: 'A wide, low amber shaft of doorway sunlight sweeps slowly across a sparse quiet stand, dust motes hanging in the beam.',
+      colors: ['#d07832', '#432b1f', '#ffbe63', '#fff4dc'], speed: 0.86, glow: 1.15,
+      params: { count: 6, span: 1.9, height: 2.12, fan: 0.58, sway: 0.04, band: 0.86, slant: 0.06, crossing: 0.88, pollen: 40 },
+    },
   },
   build(fx) {
     const { count, span, height, fan, sway, band, slant, crossing, pollen } = fx.p as Record<

@@ -314,6 +314,14 @@ export default defineEffect({
       volume: 0.5,
       shake: 0,
     },
+    emberRain: {
+      about: 'Dense orange embers rain down over the hall as every paper lantern blooms alight together beneath them.',
+      colors: ['#ff6a1a', '#3a1d10', '#ffd166'],
+      params: { lampCount: 6, igniteGap: 0.35, warmTint: 1.7, bloomSize: 1.55, embers: 36 },
+      parts: { ignitionArc: { off: true }, embers: { size: 1.3, brightness: 1.2 } },
+      density: 1.25,
+      speed: 0.9,
+    },
   },
   build(fx) {
     make(fx, false);

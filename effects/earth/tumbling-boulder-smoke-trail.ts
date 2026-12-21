@@ -72,6 +72,12 @@ export default defineEffect({
       speed: 0.9,
       params: { size: 0.55, travel: 3, bounce: 0.5, turns: 0.65, smoke: 1.55, puffs: 1.9, linger: 1, chips: 8, spread: 0.9 },
     },
+    downhill: {
+      about: 'A heavy earth-brown boulder bounces in steadily lower hops with thick rolling dust, as if coming down a slope.',
+      colors: ['#b9a68a', '#4f4033', '#d9c6a4', '#f5ecda'],
+      speed: 0.84,
+      params: { size: 0.7, travel: 3.5, bounce: 1.28, turns: 0.55, smoke: 1.4, puffs: 1.5, linger: 0.95, chips: 18, spread: 1.15 },
+    },
     bareRoll: {
       about: 'The rolling smoke and dust trail alone, for a game that already draws its own boulder.',
       parts: { boulder: { off: true } },

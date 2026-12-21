@@ -53,6 +53,16 @@ export default defineEffect({
       colors: ['#7898b2', '#354057', '#d1e7eb'], speed: 0.83,
       params: { count: 7, angle: 1.31, thickness: 0.068, cascade: 0.63, speed: 1.08 },
     },
+    mudClods: {
+      about: 'Thick wet mud clods peel slowly off a bare grey rock face and drop heavily.',
+      colors: ['#5f3d22', '#2c1a0d', '#8a5a2b', '#d7b47a'],
+      params: { count: 4, angle: 0.98, thickness: 0.16, peel: 0.7, speed: 1.1, cascade: 0.58 },
+      gravity: 1.3,
+      parts: {
+        slope: { colors: ['#9b9992', '#5e5c55', '#cfccc0'] },
+        scales: { size: 1.35 }, flakes: { size: 1.28 }, grit: { size: 1.2 },
+      },
+    },
   },
   build(fx) {
     const { angle, thickness, peel, speed, cascade, water } = fx.p;

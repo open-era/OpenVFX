@@ -145,6 +145,11 @@ export default defineEffect({
       colors: ['#ffe07a', '#9a4d12', '#fffbe0'], speed: 1.15,
       params: { depth: 1.1, crater: 0.36, grain: 8, settle: 0.48, spring: 1.55, shine: 1.35, ripples: 4, motes: 30, flecks: 16 },
     },
+    armorDent: {
+      about: 'A broad dent in steel armor plate springs smoothly out in a warm ember glow, with no chips.',
+      colors: ['#9fb0c2', '#414c5a', '#ff9a4d'], speed: 1.08,
+      params: { depth: 1.05, crater: 0.4, grain: 5, settle: 0.5, spring: 1.5, shine: 1.2, ripples: 4, motes: 16, flecks: 0 },
+    },
   },
   build(fx) { mend(fx, false); },
   reduced(fx) { mend(fx, true); },

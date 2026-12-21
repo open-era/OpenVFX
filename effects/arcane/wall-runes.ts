@@ -72,6 +72,17 @@ export default defineEffect({
       params: { height: 1.32, spacing: 1.06, wake: 1.35 },
       parts: { runes: { off: true }, inlays: { off: true } },
     },
+    pillarDescent: {
+      about: 'The runes stand upright as a tall carved pillar and light from top to bottom for a descending seal.',
+      colors: ['#a06bff', '#3a1d78', '#7d4dff', '#eedcff'],
+      speed: 1.1,
+      params: { count: 5, height: 0.85, spacing: 0.9, wake: 1.05 },
+      parts: {
+        wall: { rotation: -Math.PI / 2 },
+        runes: { rotation: -Math.PI / 2 },
+        inlays: { rotation: -Math.PI / 2 },
+      },
+    },
   },
   build(fx) { inscribe(fx, false); },
   reduced(fx) { inscribe(fx, true); },

@@ -34,6 +34,12 @@ export default defineEffect({
     deepSonar: { about: 'A slow pair of blue bands for a long underwater echo.', colors: ['#00cbbb', '#2958bf', '#7fffea'], speed: 0.73, params: { count: 2, radius: 2.45, width: 0.042, turn: 0.85 } },
     chirp: { about: 'A quick compact pulse with a tall chirping trace for a nearby response.', colors: ['#f1b429', '#ec5542', '#ffeb92'], speed: 1.38, params: { radius: 1.26, amplitude: 0.22, turn: 0.5, arc: 0.5 } },
     cavern: { about: 'Four broad violet echoes with long crests for a resonant chamber.', colors: ['#b682ff', '#613bc9', '#ff82cd'], params: { count: 4, spacing: 0.16, width: 0.072, arc: 1.58 } },
+    footfall: {
+      about: 'Tight amber stone rings rebound quickly and shrink back around a footfall on a stone floor.',
+      colors: ['#e8b25c', '#6b5540', '#fff0c9'], speed: 0.82, glow: 0.62, scale: 0.88,
+      params: { count: 2, radius: 1.3, width: 0.084, turn: 0.49, spacing: 0.15, arc: 0.62 },
+      parts: { signal: { off: true } },
+    },
   },
   build(fx) {
     const { count, radius, width, turn, spacing, amplitude, arc } = fx.p;

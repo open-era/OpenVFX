@@ -70,6 +70,13 @@ export default defineEffect({
       speed: 1.5, glow: 1.8, brightness: 1.15,
       parts: { heart: { brightness: 1.25, glow: 1.6 }, haze: { opacity: 0.75 } },
     },
+    tendonGlow: {
+      about: 'Several narrow warm cords of light brighten softly side by side like tendons lit from within.',
+      colors: ['#ffc9a8', '#cf6b5a', '#ffeecc', '#fffaf2'],
+      params: { count: 4, radius: 1.35, height: 1, grain: 0.1, peak: 0.5, startLight: 0.06, halo: 1.15, heart: 0.6 },
+      stretch: [0.34, 2.6], speed: 0.8, glow: 0.7,
+      parts: { heart: { opacity: 0.7 } },
+    },
   },
   build(fx) {
     const p = fx.p;

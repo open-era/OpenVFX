@@ -29,6 +29,7 @@ export default defineEffect({
     canvas: { about: 'Heavy ochre canvas folds slowly around a broad rail.', colors: ['#ca853c', '#623b2c', '#f0bc69'], speed: 0.8, params: { pleats: 3, hem: 0.16, breadth: 0.48, stitches: 10 } },
     silk: { about: 'Fine purple silk slips quickly over a narrow high ridge.', colors: ['#ad76ed', '#482974', '#ff98cb'], speed: 1.25, params: { pleats: 8, hem: 0.08, breadth: 0.23, depth: 0.56 } },
     cuff: { about: 'A short blue cuff with a wide contrasting welt catches on a shallow lip.', colors: ['#377cb0', '#1e365b', '#d34f44'], params: { span: 1.4, height: 0.37, depth: 0.25, hem: 0.17, stitches: 12 } },
+    sawhorse: { about: 'A pale linen sheet settles over a wooden sawhorse rail with both ends hanging down.', colors: ['#e3d7bd', '#6d4b33', '#bfa57c'], reduced: true, speed: 0.7, params: { span: 2.45, depth: 0.58, breadth: 0.48, height: 0.6, hem: 0.14, pleats: 2, stitches: 13, contact: 0.22 } },
   },
   build(fx) {
     const { span, depth, breadth, height, hem, pleats, stitches, contact } = fx.p as Record<

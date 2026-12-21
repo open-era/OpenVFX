@@ -250,6 +250,11 @@ export default defineEffect({
       colors: ['#c7923a', '#2b1a10', '#ffd97a', '#fff6dc'],
       params: { notchCount: 9, sweepSpeed: 1.15, markGlow: 1.65, rodLength: 3.2, clothWidth: 1.05, slideTravel: 0.3, glintCount: 30, lintCount: 0 },
     },
+    dawnSteel: {
+      about: 'A brushed steel rule gliding over dusty rose dawn cloth, its long travel catching warm peach-gold glints across nine fine notches.',
+      colors: ['#b8bfc4', '#8f5f68', '#ffc98a', '#fff7ea'],
+      params: { sweepSpeed: 1.05, markGlow: 1.6, notchCount: 9, rodLength: 3.35, clothWidth: 1.02, slideTravel: 0.7, glintCount: 28, lintCount: 6 },
+    },
   },
   build(fx) {
     measureRodSweep(fx, false);

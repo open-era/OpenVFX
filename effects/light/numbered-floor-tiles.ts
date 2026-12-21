@@ -23,6 +23,7 @@ export default defineEffect({
     crossing: { about: 'A single line of three amber stepping stones across a gap.', colors: ['#ffa626', '#702843', '#fff493'], params: { rows: 1, gap: 0.18, tilt: 0.04 } },
     keypad: { about: 'A tightly spaced top-down keypad with oversized digits.', params: { tilt: 0, gap: 0.04, glyph: 1.22, radius: 2.1 } },
     duet: { about: 'Two banks of violet dance pads with a quick, narrow chase.', colors: ['#ad76ff', '#34187a', '#ff80cc'], speed: 1.35, params: { rows: 2, start: 4, trail: 1, tilt: 0.19 } },
+    pointer: { about: 'A single line of dark bronze engraved digits, each picked out alone by a travelling lamp.', colors: ['#ffb43c', '#1a1512', '#8a6630'], speed: 0.85, params: { rows: 1, gap: 0.09, glyph: 1.18, trail: 0.85, tilt: 0.05, radius: 2.4 } },
   },
   build(fx) {
     const { radius, rows, start, gap, glyph, trail, tilt } = fx.p as Record<'radius' | 'rows' | 'start' | 'gap' | 'glyph' | 'trail' | 'tilt', number>;

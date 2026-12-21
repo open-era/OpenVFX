@@ -413,7 +413,7 @@ export default defineEffect({
   extent: 1.9,
   extentMax: 2.7,
   elemental: true,
-  kind: 'lightcast',
+  kind: 'pathpulse',
   objects: ['figures'],
   params: {
     span: { default: 2.4, min: 1.7, max: 3.1, about: 'Horizontal distance between the two linked figures, in units.' },
@@ -448,6 +448,13 @@ export default defineEffect({
       colors: ['#6effc0', '#1e8c82', '#fff099'],
       speed: 0.7,
       params: { bridgeWidth: 0.44, pulses: 2, arch: 0.56 },
+      parts: { figures: { off: true } },
+    },
+    verdant: {
+      about: 'A tall vivid-green arch pulsing with brisk light pulses and no figures, for a physical bridge made of green light.',
+      colors: ['#22dd55', '#0e9c44', '#d8ff9e'],
+      speed: 1.2,
+      params: { arch: 0.78, ribs: 12, pulses: 4, bridgeWidth: 0.42, motes: 18 },
       parts: { figures: { off: true } },
     },
   },

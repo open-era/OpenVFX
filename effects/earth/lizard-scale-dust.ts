@@ -29,6 +29,12 @@ export default defineEffect({
     desert: { about: 'A heavy coat of ochre sand billows from a broad sunlit back.', colors: ['#b27d3c', '#613f24', '#fbd890'], params: { patch: 1.2, radius: 0.29, count: 15, sweep: 0.36 } },
     gecko: { about: 'A narrow green gecko flicks away a few fine grains.', colors: ['#83bd4a', '#275648', '#ffe89b'], params: { patch: 0.78, radius: 0.13, count: 5, flex: 0.21, sweep: 0.17 }, speed: 1.22 },
     dryShake: { about: 'A hard sideways shake scatters a wide fan of grit from tilted scales.', params: { lean: -0.26, spread: 1.48, speed: 3.35, flex: 0.23, sweep: 0.19 }, parts: { powder: { opacity: 0.55 } } },
+    sandShower: {
+      about: 'A quick shake sheds a wide shower of loose pale sand grains with barely any dust cloud.',
+      colors: ['#c19a52', '#6f5632', '#e9c97a', '#fff0c4'],
+      params: { patch: 1.06, flex: 0.19, lean: 0.06, sweep: 0.17, radius: 0.15, speed: 2.75, count: 16, spread: 1.5 },
+      parts: { powder: { opacity: 0.22, size: 0.66, density: 0.7 }, grit: { density: 1.7, size: 1.1 } },
+    },
   },
   build(fx) {
     const { patch, flex, lean, sweep, radius, speed, count, spread } = fx.p as Record<Control, number>;

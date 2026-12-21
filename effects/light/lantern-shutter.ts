@@ -19,7 +19,7 @@ export default defineEffect({
   },
   events: ['player.death'],
   timing: 'once', duration, extent: 1.85, extentMax: 2.45,
-  kind: 'glow', objects: ['lantern'], elemental: true,
+  kind: 'lightcast', objects: ['lantern'], elemental: true,
   params: {
     radius: { default: 1.8, min: 1.25, max: 2.4, about: 'Half-width of the halo with the shutters open.' },
     height: { default: 1.44, min: 1.08, max: 1.95, about: 'Height of the pool of light above the wick.' },
@@ -33,6 +33,7 @@ export default defineEffect({
     patrol: { about: 'A pocket signal lamp snaps shut to hide a scout.', scale: 0.78, speed: 1.45, params: { radius: 1.3, opening: 0.22, shut: 0.59, rays: 8 } },
     oil: { about: 'A broad amber oil lantern closes slowly at curfew.', colors: ['#ffae32', '#954021', '#ffd56a', '#fffad1'], speed: 0.81, params: { radius: 2.3, height: 1.28, wick: 0.82, rays: 19 } },
     ghost: { about: 'A tall sea-green glow pinches out over a haunted doorway.', colors: ['#5eebce', '#194567', '#92fff0', '#e6ffed'], params: { height: 1.92, radius: 1.32, casing: 0.86, shut: 0.8 } },
+    blinds: { about: 'A wide fan of thin slits of light closes off behind the shutter.', colors: ['#5b7ee0', '#354586', '#c2ddff', '#ffffff'], speed: 0.9, glow: 0.9, params: { radius: 2.4, height: 1.18, opening: 0.37, shut: 0.81, rays: 12 } },
   },
   build(fx) {
     const { radius, height, casing, opening, shut, rays, wick } = fx.p as Record<

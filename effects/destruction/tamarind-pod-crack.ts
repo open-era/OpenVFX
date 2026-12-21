@@ -358,6 +358,29 @@ export default defineEffect({
       params: { crackForce: 0.62, shardCount: 0, podSize: 1.2, podCurl: 0.24, splitDelay: 0.36, pulpThreads: 7, dustCount: 14 },
       parts: { crack: { off: true } },
     },
+    stickyStrands: {
+      about: 'A ripe amber-brown pod pulled wide apart: thick glossy pulp strands stretch taut and stay glued between the two parting halves before they snap.',
+      colors: ['#9a5216', '#48210a', '#ffd166'],
+      speed: 0.68,
+      glow: 0.65,
+      params: { crackForce: 1.6, podSize: 1.25, podCurl: 0.28, splitDelay: 0.2, pulpThreads: 7, shockReach: 0.95, shardCount: 6, dustCount: 4 },
+      parts: {
+        shards: { colors: ['#7a3d10', '#5c2a0b', '#e39a3b'] },
+        dust: { colors: ['#e39a3b', '#c97a22'], size: 0.85 },
+      },
+    },
+    chocolateSnap: {
+      about: 'A dark chocolate bar snapping cleanly in two: flat cocoa-brown shell halves part with a crisp crack and fling a shower of solid chocolate chips.',
+      colors: ['#4a2412', '#1f0d06', '#b9793f'],
+      glow: 0.2,
+      params: { podCurl: 0.1, podSize: 1.5, splitDelay: 0.12, crackForce: 1.55, shardCount: 42, shockReach: 1.05, dustCount: 4 },
+      parts: {
+        pulp: { off: true },
+        shards: { colors: ['#8a4b22', '#5b2c12', '#f0c58f'], size: 2.55 },
+        dust: { colors: ['#a86b3c', '#8a4b22', '#5b2c12'], size: 0.75 },
+        crack: { colors: ['#e0b07a', '#fff4e2', '#b9793f'] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

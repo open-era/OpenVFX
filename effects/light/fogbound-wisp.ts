@@ -76,6 +76,7 @@ export default defineEffect({
     marsh: { about: 'A green marsh light skims low over a thin layer of vapour.', colors: ['#a2ffc5', '#146b79', '#4db594'], params: { depth: 0.55, bob: 0.09, layers: 3, travel: 3.3 } },
     dusk: { about: 'A warm amber glimmer lingers in deep violet evening fog.', colors: ['#ffbc63', '#583482', '#aa588d'], speed: 0.72, params: { halo: 4.4, layers: 6, depth: 1.25, current: 0.48 } },
     snow: { about: 'A cold pinpoint bobs into fast banks of windblown white mist.', colors: ['#e6fbff', '#448cce', '#91b7ff'], speed: 1.34, params: { radius: 0.15, bob: 0.45, current: 1.55, curl: 1.12 } },
+    winding: { about: 'A bright guide light snakes in wide bends through a thick luminous mist bank.', colors: ['#cfeaff', '#2a4a7a', '#ffd98a'], speed: 0.72, glow: 1.5, intensity: 1.15, stretch: [1.25, 1.45], params: { travel: 3.4, bob: 0.48, radius: 0.24, halo: 4.6, depth: 0.9, curl: 0.9, current: 0.45, layers: 5 } },
   },
   build(fx) { drift(fx, false); },
   reduced(fx) { drift(fx, true); },

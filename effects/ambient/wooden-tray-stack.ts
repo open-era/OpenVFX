@@ -181,8 +181,8 @@ export default defineEffect({
   extent: 1.95,
   extentMax: 2.85,
   center: [0, 1.05],
-  kind: 'growth',
-  objects: ['trays'],
+  kind: 'debris',
+  objects: ['dusk', 'trays'],
   params: {
     count: { default: 4, min: 3, max: 5, about: 'Number of wooden trays in the finished stack.' },
     width: { default: 1.12, min: 0.95, max: 1.32, about: 'Half width of each wooden tray.' },
@@ -215,6 +215,18 @@ export default defineEffect({
       about: 'A cool violet twilight with teal-lit dust drifting over four dark trays.',
       colors: ['#8f7bff', '#2a2447', '#9cffe0'], speed: 0.88,
       params: { count: 4, motes: 44, sun: 0.48, sway: 0.12, tempo: 0.48 },
+    },
+    shorePoles: {
+      about: 'Five slender sun-bleached poles build a tall stack one by one on warm sand beneath a bright blue shore sky.',
+      colors: ['#b89463', '#523f2b', '#e8d5ac'],
+      scale: 1.08, intensity: 1.12, glow: 0.9, speed: 0.95,
+      params: { count: 5, width: 0.95, depth: 0.4, gap: 0.4, drop: 0.78, sway: 0.06, tempo: 0.46, motes: 14, dust: 14, sun: 0.52 },
+      parts: {
+        dusk: { colors: { primary: '#a6dcef', secondary: '#6fb6d6', core: '#ffd27a' } },
+        shade: { colors: { secondary: '#7a5f3a' } },
+        dust: { size: 1.25, colors: { core: '#fff3d2', primary: '#e7cb97', secondary: '#bfa073' } },
+        motes: { colors: { core: '#fffbe8', primary: '#ffe9b0', secondary: '#cfeaf2' } },
+      },
     },
   },
   build(fx) {

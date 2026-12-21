@@ -13,7 +13,7 @@ export default defineEffect({
     zh: ['水面光网结冰', '冻结的水波焦散', '冰晶蔓延', '水面凝霜', '冰面光纹'],
   },
   events: ['water.splash'], elemental: true, timing: 'once', duration: 2.5,
-  extent: 2.65, extentMax: 3.6, kind: 'creep', objects: [],
+  extent: 2.65, extentMax: 3.6, kind: 'lightcast', objects: [],
   params: {
     radius: { default: 2.45, min: 1.65, max: 3.35, about: 'Radius of the patch of reflected light.' },
     cells: { default: 3.6, min: 2.4, max: 5.1, about: 'Number of water cells across a radius.' },
@@ -28,6 +28,12 @@ export default defineEffect({
     skimIce: { about: 'Thin, widely spaced reflections stiffen slowly on a quiet pond.', params: { cells: 2.5, thickness: 0.7, freezeTime: 1.43, branches: 2, ripple: 0.11 } },
     snapFreeze: { about: 'A fast freeze locks choppy water into a dense net of sparks.', speed: 1.35, params: { freezeTime: 0.7, ripple: 0.34, cells: 4.8, glints: 30 } },
     winterBloom: { about: 'Broad ice feathers spread across a large pool with a drawn-out shimmer.', speed: 0.83, params: { radius: 3.25, reach: 0.23, branches: 6, thickness: 1.35, cells: 2.9 } },
+    cosmicWeb: {
+      about: 'A slow violet network of glowing filaments and bright galaxy knots grows across the dark like a cosmic web.',
+      colors: ['#7a4bff', '#ff4fd8', '#9fe8ff'], speed: 0.55, glow: 1.25, scale: 1.05,
+      params: { radius: 3.15, cells: 5, thickness: 1.28, ripple: 0.08, freezeTime: 1.46, glints: 30 },
+      parts: { frost: { off: true }, glints: { size: 1.7, glow: 1.25 } },
+    },
   },
   build(fx) {
     const { radius, cells, thickness, ripple, freezeTime, branches, reach, glints } = fx.p as Record<Controls, number>;

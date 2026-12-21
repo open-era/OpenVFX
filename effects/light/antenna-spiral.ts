@@ -91,7 +91,7 @@ export default defineEffect({
     zh: ['天线上的琥珀色螺旋光', '环绕天线的金色光带', '无线电信标', '发射塔信号脉冲'],
   },
   events: ['objective'], timing: 'loop', duration: 2, release: 0.55,
-  kind: 'glow', objects: ['antenna'], extent: 2.55, extentMax: 3.45, center: [0, 2.35],
+  kind: 'pathpulse', objects: ['antenna'], extent: 2.55, extentMax: 3.45, center: [0, 2.35],
   params: {
     height: { default: 4, min: 3.4, max: 4.7, about: 'Height from the mount to the beacon in units.' },
     radius: { default: 1.04, min: 0.66, max: 1.38, about: 'Radius of the lowest turn of light.' },
@@ -109,6 +109,9 @@ export default defineEffect({
       colors: ['#ff4522', '#982044', '#ff9954', '#fff1cc'], params: { turns: 2, reach: 1.4, taper: 0.18, lamp: 0.29 } },
     receiver: { about: 'A fine blue coil hugs a compact receiver in standby.', speed: 0.66,
       colors: ['#30ccff', '#3052ac', '#87fdf1'], params: { height: 3.5, radius: 0.68, turns: 4, width: 0.1, reach: 0.65 } },
+    lightningDown: { about: 'A pale electric shimmer races down the thin coil from the beacon to the base like lightning discharging along the mast.', reverse: true, speed: 1.45, intensity: 1.15,
+      colors: ['#9fe8ff', '#2a4fc4', '#d6fbff', '#ffffff'], params: { height: 4.2, radius: 0.94, turns: 4, width: 0.1, taper: 0.56, lamp: 0.2, reach: 0.86, mast: 0.24 },
+      parts: { spiral: { brightness: 0.9 }, pulse: { size: 1.6, brightness: 1.35, glow: 1.35 } } },
   },
   build, reduced: build,
 });

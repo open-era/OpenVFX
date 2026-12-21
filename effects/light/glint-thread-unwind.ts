@@ -276,6 +276,13 @@ export default defineEffect({
       parts: { bobbin: { off: true } },
       params: { turns: 8, glintSize: 0.2, glints: 9, sparkle: 20, sway: 0.3 },
     },
+    warmYarnSpool: {
+      about: 'A full tall spool of thick honey-coloured yarn with big warm highlights glowing over the wound coils, and only a short loose end.',
+      colors: ['#ffb45e', '#a9451c', '#ffdca0', '#fff4dd'],
+      speed: 0.75,
+      parts: { glints: { brightness: 1.2 }, thread: { brightness: 0.92 } },
+      params: { turns: 10, reach: 1.15, sway: 0.05, thickness: 0.105, glints: 10, glintSize: 0.32, sparkle: 0, bobbinSize: 1.24, laps: 1 },
+    },
   },
   build(fx) {
     make(fx, false);

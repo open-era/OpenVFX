@@ -95,6 +95,11 @@ export default defineEffect({
       about: 'A low oval catches a quick string of highlights along its near edge.',
       colors: ['#56bec7', '#306baa', '#a3f6de', '#e8ffff'], speed: 1.28, params: { tilt: 0.41, facets: 4, glide: 0.62, travel: 2.46 },
     },
+    glassRing: {
+      about: 'A bright highlight sweeps most of the way round a round glass ring with small glints trailing it.',
+      colors: ['#60d8d4', '#2b7fb8', '#b6fff0', '#f4ffff'], speed: 1.05, glow: 1.7, intensity: 1.1, brightness: 1.12, saturation: 1.2,
+      params: { radius: 1.52, tilt: 1, width: 0.122, span: 1.72, travel: 2.64, glide: 0.9, bevel: 0.11, facets: 4 },
+    },
     candy: {
       about: 'A glossy strawberry sweet gleams in pink and cream as bright sugar glints roll round its unwrapped edge.',
       colors: ['#ff4f9e', '#d13e82', '#ffd9c4', '#ffffff'], speed: 1.15, glow: 1.7, intensity: 1.15, brightness: 1.08, saturation: 1.22,

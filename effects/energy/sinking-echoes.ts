@@ -100,6 +100,14 @@ export default defineEffect({
     deepWell: { about: 'Thin blue echoes drop slowly down a narrow well.', speed: 0.72, colors: ['#49bcff', '#3454bc', '#94ffef'], params: { depth: 3.12, radius: 0.78, count: 5, width: 0.083, decay: 0.72 } },
     tremor: { about: 'A heavy impact sends two broad amber waves through loose earth.', colors: ['#ffa029', '#c45329', '#ffe589'], params: { count: 2, radius: 1.4, width: 0.17, grains: 36, tilt: 0.22 }, speed: 1.25 },
     sonar: { about: 'A clean train of green sonar rings scans beneath an existing floor.', parts: { ground: { off: true }, grit: { off: true } }, colors: ['#39fac0', '#088e87', '#bbff72'], params: { count: 6, tilt: 0.18, interval: 0.9, width: 0.09 } },
+    vignette: {
+      about: 'Big sound rings flare pale on the bright side and sink into a deep violet shadow band that darkens the screen edges.',
+      colors: [{ at: 0, color: '#eef8ff' }, { at: 0.15, color: '#9cc4ff' }, { at: 0.32, color: '#392a86' }, { at: 0.52, color: '#0d0820' }, { at: 0.78, color: '#0b0718' }, { at: 1, color: '#eef8ff' }],
+      scale: 1.55,
+      glow: 0.82,
+      params: { count: 5, radius: 1.48, depth: 1.75, tilt: 0.22, width: 0.16, interval: 0.84, decay: 0.58 },
+      parts: { ground: { off: true }, grit: { off: true } },
+    },
   },
   build: drawEchoes(false), reduced: drawEchoes(true),
 });

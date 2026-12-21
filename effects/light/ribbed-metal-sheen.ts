@@ -64,6 +64,11 @@ export default defineEffect({
       about: 'Wide recesses split the light into separate glints on a tall metal grille.',
       params: { height: 0.93, count: 6, groove: 0.31, skew: 0.07, bend: 0.23 }, reverse: true,
     },
+    soapShavings: {
+      about: 'A soft pearly sheen curls over many pale thin ivory shavings, like light sliding across soap flakes.',
+      colors: ['#fdf7ea', '#d6c5a8', '#eaf5ff', '#ffffff'],
+      params: { count: 11, height: 0.56, groove: 0.07, skew: 0.18, bend: 0.34, band: 0.43, crossing: 0.92 }, speed: 0.85, glow: 1.35,
+    },
   },
   build,
   reduced: build,

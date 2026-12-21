@@ -62,6 +62,7 @@ export default defineEffect({
     sash: { about: 'A broad ceremonial sash settles into a deep, slow drape.', params: { thickness: 0.58, slack: 0.91, pull: 0.31, cinch: 0.6 }, speed: 0.7 },
     shortLoop: { about: 'A short bright tie rolls sharply at its two folds.', params: { length: 3.1, twist: 0.66, sheen: 0.68, pull: 0.28 }, hue: 75 },
     wireBraid: { about: 'A thin twisted copper wire braid sags loose and then pulls tight again.', colors: { primary: '#9a5a2e', secondary: '#d99a5b', core: '#ffe2ba', accent: '#fff7e8' }, params: { length: 3.8, thickness: 0.34, slack: 0.84, pull: 0.3, cinch: 0.52, twist: 0.68, sheen: 0.4 }, speed: 0.9, glow: 0.85, brightness: 1.1 },
+    dancerBraid: { about: 'A wide two-tone silk braid sways slowly between two grips with deep twists and a warm festival glow.', colors: { primary: '#d13c6e', secondary: '#e8891f', core: '#ffd8b0', accent: '#fff0d6' }, params: { length: 5.2, thickness: 0.52, slack: 0.86, pull: 0.12, cinch: 0.56, twist: 0.68, sheen: 0.58 }, speed: 0.78, glow: 0.3 },
   },
   build,
   reduced: build,

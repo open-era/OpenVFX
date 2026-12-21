@@ -81,6 +81,12 @@ export default defineEffect({
       params: { gap: 0.7, flight: 0.25, lean: 0, sparks: 0, flameHeight: 1.45, flicker: 2, halo: 0.55 },
       parts: { bead: { off: true }, thread: { off: true } },
     },
+    candleRow: {
+      about: 'A warm golden row of candle flames flaring up one after another on the beat, with no wick transfer.',
+      colors: ['#ffc62e', '#f27a00', '#ffe58f', '#fffdf2'], speed: 0.88, glow: 1.15, brightness: 1,
+      params: { gap: 0.95, flight: 0.25, lean: 0, sparks: 0, flameHeight: 1.6, flicker: 1.1, halo: 1.3, thread: 0.4 },
+      parts: { bead: { off: true }, thread: { off: true } },
+    },
   },
   build(fx) {
     const g = fx.p.gap;

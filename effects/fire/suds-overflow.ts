@@ -31,6 +31,20 @@ export default defineEffect({
       parts: { flames: { off: true }, cinders: { off: true }, lather: { size: 0.83 },
         overflow: { off: true }, beads: { size: 2.65, colors: ['#43add4', '#286685', '#69e6ff', '#edffff'] } },
       params: { span: 1.34, cell: 0.2, spill: 1.7, surge: 0.5, count: 39 } },
+    glowingCoals: {
+      about: 'A heap of glowing coals spills slowly over a dark rim, shedding hot lumps and sparks.',
+      colors: ['#b33212', '#2e0d08', '#ff6a1a', '#ffdf7a'],
+      glow: 0.72, speed: 0.88,
+      parts: {
+        flames: { off: true },
+        lather: { colors: ['#b33212', '#2e0d08', '#ff6a1a', '#ffdf7a'] },
+        overflow: { colors: ['#b33212', '#2e0d08', '#ff6a1a', '#ffdf7a'] },
+        rim: { colors: ['#7a3c1e', '#24110c', '#e0702a'] },
+        beads: { sprite: 'disc', size: 2.1, colors: ['#c2340e', '#ff8a2a', '#ffe9a0'], glow: 0.9 },
+        cinders: { colors: ['#ff8a2a', '#c2340e', '#fff2b0'], glow: 1.05, density: 1.3 },
+      },
+      params: { span: 1.25, cell: 0.34, spill: 1.85, surge: 0.95, curl: 0.55, count: 40 },
+    },
   },
   build(fx) {
     const { span, cell, spill, surge, height, curl, count } = fx.p as Record<

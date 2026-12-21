@@ -27,6 +27,9 @@ export default defineEffect({
       params: { rows: 5, gauge: 0.043, bend: 0.021, speed: 1.5, pool: 0.16, grain: 0.24 } },
     pitch: { about: 'A heavy, slow bead settles in deep winding tracks on pale stoneware.',
       colors: ['#f4daa5', '#443341', '#bf7b4f', '#ffeccb'], params: { speed: 0.72, bend: 0.112, pool: 0.31, gloss: 0.57, rows: 4 } },
+    gelComb: { about: 'Five straight comb furrows on smooth pale gel slowly fill and close over with a glossy film.',
+      colors: ['#b4efe0', '#3f9184', '#f4fffb', '#ffffff'],
+      params: { rows: 5, gauge: 0.041, bend: 0.018, grain: 0.16, speed: 0.9, pool: 0.15, gloss: 1.4, radius: 2.2 } },
   },
   build(fx) {
     const { radius, rows, gauge, bend, grain, speed, pool, gloss } = fx.p as Record<

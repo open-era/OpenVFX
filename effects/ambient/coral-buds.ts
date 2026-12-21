@@ -12,7 +12,7 @@ export default defineEffect({
     en: ['coral polyps budding in circles', 'coral colony growth', 'reef buds opening in rings', 'concentric coral polyps', 'underwater reef regeneration'],
     zh: ['珊瑚虫环形出芽', '珊瑚群体生长', '珊瑚虫一圈圈绽开', '海底珊瑚礁再生'],
   },
-  events: ['spawn'], kind: 'growth', objects: ['crust', 'founder'], elemental: true,
+  events: ['spawn'], kind: 'growth', objects: [], elemental: true,
   timing: 'once', duration, extent: 2.15, extentMax: 2.95,
   params: {
     radius: { default: 2, min: 1.25, max: 2.65, about: 'Radius of the growing reef in units.' },
@@ -28,6 +28,7 @@ export default defineEffect({
     sunCoral: { about: 'Large golden cups on a sparse red colony for a shallow reef.', colors: ['#ff7639', '#932a47', '#ffe482'], params: { count: 4, plumpness: 1.12, arms: 10 } },
     tidePool: { about: 'A small dense mat of short sea-green tentacles opens almost in unison.', colors: ['#22d4a0', '#135061', '#a8ffde'], params: { radius: 1.42, count: 8, reach: 0.66, stagger: 0.15 } },
     lace: { about: 'Long pale fingers on a slow violet colony leave gaps between the cups.', colors: ['#bf78ff', '#4c297b', '#ffcadb'], speed: 0.8, params: { plumpness: 0.81, reach: 0.86, arms: 6, interval: 1.03 } },
+    glowBlob: { about: 'One glowing fuchsia blob swells in soft round lobes with the spiky bud rings hidden.', colors: ['#ff5cc8', '#d61a7a', '#fff3c4'], glow: 3.2, saturation: 1.6, brightness: 1.18, params: { count: 4, interval: 0.55 }, parts: { founder: { off: true }, innerBuds: { off: true }, outerBuds: { off: true } } },
   },
   build(fx) {
     const { radius, count, plumpness, arms, reach, aperture, interval, stagger } = fx.p as Record<

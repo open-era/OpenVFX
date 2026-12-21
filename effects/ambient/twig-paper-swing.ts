@@ -121,6 +121,7 @@ export default defineEffect({
     festival: { about: 'A broad vermilion wish with a large gold seal among fresh leaves.', colors: ['#e74432', '#732333', '#ffcf58', '#ff8362'], params: { width: 0.51, seal: 0.84, leafSize: 0.52 }, parts: { leaves: { colors: '#68bb66' } } },
     gust: { about: 'A long narrow slip whips across a bare twig in a brisk wind.', speed: 1.42, params: { swing: 0.81, length: 1.83, curl: 0.16, width: 0.29 }, parts: { leaves: { off: true } } },
     quiet: { about: 'A short unprinted slip sways slowly on a long thread.', speed: 0.72, params: { cord: 0.59, swing: 0.21, length: 1.12, span: 0.98 }, parts: { print: { off: true } } },
+    orderSlip: { about: 'A cream printed order slip with red ink swings close under a metal clip.', colors: ['#f6edda', '#3a3a40', '#d13b2e', '#fffbf2'], speed: 1.02, params: { cord: 0.3, length: 1.5, width: 0.44, swing: 0.46, curl: 0.075, seal: 0.6 }, parts: { twig: { off: true }, leaves: { off: true }, cord: { colors: '#939da8' } } },
   },
   build, reduced: build,
 });

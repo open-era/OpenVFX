@@ -34,6 +34,9 @@ export default defineEffect({
       colors: ['#ffb43c', '#4b2614', '#fff0b5'], speed: 1.8,
       parts: { linen: { off: true }, seams: { speed: 3.6 }, halo: { speed: 2.8 } },
       params: { breadth: 0.98, height: 1.88, folds: 3.4, slant: 0.14, gap: 0.065, radius: 1.55, transmission: 1.25, rise: 0.24 } },
+    ivoryGlint: { about: 'Loose pale linen folds part around a brief ivory glint of light.',
+      colors: ['#fff2d4', '#3d2f20', '#fffdf2'], speed: 1.32,
+      params: { breadth: 1.24, height: 1.68, folds: 2.8, slant: 0.38, gap: 0.065, radius: 1.74, transmission: 1.25, rise: 0.23 } },
   },
   build(fx) {
     const { breadth, height, folds, slant, gap, radius, transmission, rise } = fx.p as Record<Controls, number>;

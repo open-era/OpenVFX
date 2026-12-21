@@ -187,6 +187,8 @@ export default defineEffect({
   id: 'beam.fresnel-spot-beam',
   title: 'Fresnel Spot Beam',
   category: 'beam',
+  kind: 'lightcast',
+  objects: ['lens'],
   use: 'A stage Fresnel spotlight warms up step by step from its central glass bullseye outward, projecting a soft-edged beam cone with prism ring glints and drifting haze motes along +x.',
   find: {
     en: ['fresnel', 'spotlight', 'spot beam', 'stage light', 'lens rings', 'projector beam', 'searchlight', 'theatre lamp', 'beam cone'],
@@ -232,6 +234,12 @@ export default defineEffect({
     bareLens: {
       about: 'A crisp warming Fresnel lamp face with deep stepped glass rings, strong prism glints and no floating dust.',
       params: { dustCount: 0, beamLength: 1.4, stepDepth: 1.6, glints: 16 }, volume: 0.6,
+    },
+    spotlitBulb: {
+      about: 'An external spotlight beam sweeping in from the left to catch a large smooth glass bulb face, sparkling with prism glints and cool white bloom.',
+      colors: ['#dff2ff', '#3f5f96', '#ffffff'],
+      params: { lensRadius: 0.95, ringCount: 3, stepDepth: 0.55, lensGlow: 1.55, beamLength: 3.2, beamSpread: 0.75, dustCount: 12, glints: 24 },
+      parts: { cone: { offset: [-2.1, 0] }, haze: { offset: [-2.0, 0] } },
     },
   },
   build(fx) {

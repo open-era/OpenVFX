@@ -13,7 +13,7 @@ export default defineEffect({
   events: ['hit.light'],
   timing: 'once', duration: 1.6,
   extent: 1.92, extentMax: 2.65,
-  kind: 'glints', objects: ['felt'], elemental: true,
+  kind: 'glints', objects: ['felt', 'threads'], elemental: true,
   params: {
     radius: { default: 1.85, min: 1.2, max: 2.5, about: 'Half-width of the lit patch in table units.' },
     depth: { default: 0.56, min: 0.34, max: 0.85, about: 'Depth of the patch as a fraction of its width.' },
@@ -28,6 +28,7 @@ export default defineEffect({
     baize: { about: 'Small gold flecks fade across a wide green card table.', colors: ['#39a488', '#125643', '#ffbd56', '#fff5cc'], params: { count: 12, depth: 0.4, radius: 2.3, size: 0.21 } },
     stardust: { about: 'A few long silver glints linger on deep blue fabric.', colors: ['#5965bb', '#252454', '#93daff', '#f9faff'], params: { count: 7, size: 0.38, rays: 1, cooling: 1.42, depth: 0.76 } },
     cinders: { about: 'A tight scatter of orange pinpoints goes out quickly on rough cloth.', colors: ['#d85025', '#661c28', '#ff9c3e', '#ffe6ac'], params: { radius: 1.32, cooling: 0.8, rays: 0.5, grain: 12, pile: 1 } },
+    moonlitSeabed: { about: 'Pale moonlit glints scatter and slowly fade across a wide, smooth underwater floor.', colors: ['#33929e', '#0c3340', '#bff7ec', '#f6fffc'], params: { radius: 2.5, depth: 0.62, count: 12, size: 0.25, rays: 0.78, cooling: 1.42, pile: 0.28, grain: 32 } },
   },
   build(fx) {
     const { radius, depth, count, size, rays, cooling, pile, grain } = fx.p as Record<

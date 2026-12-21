@@ -247,6 +247,22 @@ export default defineEffect({
       params: { strandWidth: 2.0, braidWidth: 0.92, beadSize: 1.8, twists: 1 },
       speed: 0.8,
     },
+    dewChorus: {
+      about: 'Cool glassy dewdrops swell and brighten in pearl-white and aqua along fine misty threads, lighting up on a gentle musical drip above a shimmering dew pool.',
+      colors: ['#7fe3ff', '#2f6fd0', '#f2ffff'],
+      params: { stringCount: 4, strandWidth: 0.68, braidHeight: 2.5, braidWidth: 0.62, beadSize: 1.55, crossingSparks: 12 },
+      parts: {
+        anchor: { colors: ['#2a78d4', '#6fe0ff', '#f4ffff'], size: 1.12 },
+        beads: { colors: ['#a9eeff', '#ffffff', '#4fc4f2'], size: 1.08 },
+        leadStrand: { colors: ['#86e2ff', '#e6fcff', '#86e2ff'] },
+        echoStrand: { colors: ['#3a97e2', '#a4ecff', '#3a97e2'] },
+        sparks: { colors: ['#ffffff', '#8ae6ff', '#4fc0f5'], density: 0.75 },
+        light: { colors: ['#9fe8ff'] },
+      },
+      speed: 0.85,
+      glow: 1.15,
+      pitch: 1.25,
+    },
   },
   build(fx) {
     make(fx, false);

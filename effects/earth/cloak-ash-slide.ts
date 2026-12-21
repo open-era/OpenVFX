@@ -28,6 +28,16 @@ export default defineEffect({
     soot: { about: 'A dense fall of fine grey soot on a long wine-red cloak.', colors: ['#bf5362', '#482947', '#f0b55c'], parts: { specks: { colors: '#b3b0ae' }, crumbs: { colors: '#827f7c' } }, params: { count: 80, grain: 0.048, width: 1.28, slideTime: 1.1 } },
     snow: { about: 'Large snow crumbs slip slowly off a wide blue winter cape.', colors: ['#4997cb', '#243d74', '#89e0e8'], parts: { specks: { colors: '#f3ffff' }, crumbs: { colors: '#c6e7fb' } }, params: { grain: 0.09, count: 28, flare: 0.45 }, speed: 0.8 },
     brisk: { about: 'A sharp flick clears a few stubborn bits of grit in one short shake.', params: { count: 19, grain: 0.082, swing: 0.14, slideTime: 0.71, trim: 0.083, width: 1.82 }, speed: 1.24 },
+    windSand: {
+      about: 'A wind-stretched sand-coloured cloak blows fine sand off its wide hem to one side.',
+      colors: ['#c9a36b', '#6f4e2d', '#f2d692'],
+      parts: {
+        specks: { colors: '#f5e3b0', size: 1.45, stretch: [1.35, 0.8], offset: [0.5, 0.05], rotation: -0.14 },
+        crumbs: { colors: '#d9b678', size: 1.3, stretch: [1.25, 0.88], offset: [0.4, 0.02], rotation: -0.1 },
+      },
+      params: { count: 80, grain: 0.052, slideTime: 0.68, width: 1.9, flare: 0.46, swing: 0.14, trim: 0.03 },
+      speed: 1.15,
+    },
   },
   build(fx) {
     const { count, grain, slideTime, width, flare, swing, trim } = fx.p as Record<Controls, number>;

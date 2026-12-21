@@ -30,6 +30,9 @@ export default defineEffect({
     invitations: { about: 'A short drop leaves a close heap of cream and gold invitations with blue folds.',
       colors: ['#fceac7', '#345278', '#e49e32', '#fff7e6'],
       params: { count: 5, spread: 1.07, height: 2.14, flutter: 0.2, skid: 0.13, stagger: 1.04 } },
+    fabricScraps: { about: 'Several small cloth offcuts in sage, dusty rose and plum twist down in a slow scatter and settle softly on the floor.',
+      colors: ['#9db7a5', '#4f3d5c', '#d18b7f', '#f4ebd8'], speed: 0.88,
+      params: { count: 9, size: 0.44, height: 2.85, spread: 2.08, stagger: 0.92, flutter: 1, skid: 0.16, seal: 0.08 } },
   },
   build(fx) {
     const { count, size, height, spread, stagger, flutter, skid, seal } = fx.p as Record<

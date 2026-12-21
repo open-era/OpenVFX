@@ -27,6 +27,15 @@ export default defineEffect({
     gatehouse: { about: 'A wide gate sheds thick slabs in a slow collapse.', params: { width: 2.25, grain: 2.3, thickness: 0.145, thaw: 0.5 }, speed: 0.84 },
     splinters: { about: 'A brittle glaze breaks into a fast spray of fine crystals.', params: { grain: 4.5, count: 46, thickness: 0.068, throwSpeed: 2.55, thaw: 0.25 } },
     keyhole: { about: 'A narrow passage opens quietly with very little scatter.', params: { width: 1.24, gap: 0.03, count: 12, throwSpeed: 0.8 }, parts: { powder: { off: true } } },
+    sparkleCrack: {
+      about: 'A lone sheet of ice splits into fine crack lines and crumbles into a bright cloud of glowing sparkles instead of solid shards.',
+      colors: ['#c9f5ff', '#6fd6ff', '#ffffff'], glow: 1.6, density: 2, speed: 1,
+      params: { grain: 4.4, gap: 0.026, count: 48, throwSpeed: 2.6, thaw: 0.5 },
+      parts: {
+        doorframe: { off: true }, icicles: { off: true }, shards: { off: true },
+        powder: { sprite: 'star', size: 3.2, glow: 3, brightness: 1.3, delay: 0.12 },
+      },
+    },
   },
   build(fx) {
     const { width, grain, gap, thaw, count, throwSpeed, thickness } = fx.p as Record<

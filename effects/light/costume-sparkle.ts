@@ -35,7 +35,7 @@ export default defineEffect({
   },
   events: ['pickup.powerup'],
   timing: 'once', duration: 2, extent: 1.34, extentMax: 1.83,
-  kind: 'glow', objects: ['sash'], elemental: true,
+  kind: 'rim', objects: [], elemental: true,
   params: {
     height: { default: 1, min: 0.76, max: 1.25, about: 'Scale of the entire dress and its decorative trim.' },
     flare: { default: 0.91, min: 0.65, max: 1.12, about: 'Half-width of the skirt at the hem before scaling.' },
@@ -57,6 +57,19 @@ export default defineEffect({
     quickEquip: {
       about: 'A quick icy outline with wide piping and no sash for an equipped item.',
       colors: ['#6fffe5', '#4169ef', '#c9fffe'], params: { width: 0.081, travel: 0.31, count: 12 }, speed: 1.45, parts: { sash: { off: true } },
+    },
+    luminousThreads: {
+      about: 'Violet glowing filaments run around the dress and brighten together while only tiny stars twinkle.',
+      colors: ['#b84dff', '#4b1fb6', '#e3b5ff'],
+      params: { width: 0.085, count: 6, starSize: 0.11, travel: 0.6 },
+      speed: 0.72, glow: 1.25,
+      parts: {
+        outline: { size: 1.05, glow: 1.3, brightness: 0.95 },
+        piping: { size: 1.85, glow: 1.35 },
+        gleam: { size: 1.0, glow: 1.05 },
+        sash: { size: 1.15, glow: 1.1 },
+        sequins: { size: 0.5, glow: 0.85 },
+      },
     },
   },
   build(fx) {

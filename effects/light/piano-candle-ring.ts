@@ -14,7 +14,7 @@ export default defineEffect({
   },
   events: ['fire.burn'],
   timing: 'loop', duration: 3, release: 0.6,
-  extent: 2.4, kind: 'glow', objects: ['keyboard', 'sharps', 'candle'], elemental: true,
+  extent: 2.4, kind: 'lightcast', objects: ['keyboard', 'sharps', 'candle'], elemental: true,
   params: {
     keys: { default: 10, min: 7, max: 14, about: 'Number of natural keys across the pool of light.' },
     radius: { default: 0.58, min: 0.37, max: 0.69, about: 'Radius of the reflection relative to the keyboard half span.' },
@@ -28,6 +28,7 @@ export default defineEffect({
     recital: { about: 'A wide honey glow spreads across two octaves for a candlelit recital.', colors: ['#ffb844', '#632e28', '#ff7027', '#fff5c4'], params: { keys: 14, radius: 0.68, band: 0.055, flicker: 0.31 } },
     nightSong: { about: 'A slender silver reflection holds steady over a dark keyboard.', colors: ['#8cbfff', '#2e2256', '#b49aff', '#edfaff'], params: { depth: 0.47, flicker: 0.18, band: 0.023, candleSize: 0.16 }, speed: 0.75 },
     draught: { about: 'A large guttering candle pulls its tight ring over a single octave.', params: { keys: 7, candleSize: 0.28, radius: 0.4, relief: 0.11, flicker: 1 }, speed: 1.35 },
+    monitor: { about: 'A cold blue screen glow washes and flickers quickly across the keys with no candle lit.', colors: ['#3d8bff', '#101a33', '#9bdcff', '#f0fbff'], params: { flicker: 1, keys: 13, radius: 0.68, band: 0.048, relief: 0.04 }, speed: 1.6, parts: { candle: { off: true }, flame: { off: true } } },
   },
   build(fx) {
     const { keys: count, radius, band, depth, relief, flicker, candleSize } = fx.p as Record<Control, number>;

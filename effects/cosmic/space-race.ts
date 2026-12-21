@@ -143,6 +143,11 @@ export default defineEffect({
       about: 'Just the plates and digits, with no board, light or specks, to lay over a panel you already have.',
       params: { board: 0, light: 0, clacks: 0 }, volume: 0.6,
     },
+    debuffTimer: {
+      about: 'A compact violet status badge whose two acid-green digits clack down to zero like a debuff timer.',
+      colors: { primary: '#341a4e', secondary: '#1c0f2b', accent: '#a35bff', core: '#c6ff4a' }, glow: 1.1, pitch: 1.25, volume: 0.7, shake: 0.5, speed: 0.95,
+      params: { digits: 2, plateSize: 0.48, plateGap: 0.04, bold: 1.4, flipSpeed: 9, firstStop: 0.7, stagger: 0.3, light: 0.7, clacks: 3, board: 1.7 },
+    },
   },
   build(fx) {
     make(fx, false);

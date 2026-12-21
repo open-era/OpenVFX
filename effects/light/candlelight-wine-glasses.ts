@@ -99,7 +99,7 @@ export default defineEffect({
   extent: 2.3,
   extentMax: 2.55,
   center: [0.3, 0.03],
-  kind: 'flame',
+  kind: 'lightcast',
   objects: ['glasses', 'candle'],
   params: {
     spread: { default: 1, min: 0.95, max: 1.3, about: 'Separation of the two glasses on the table.' },
@@ -131,6 +131,12 @@ export default defineEffect({
       about: 'A cold pale flame flickers over the glasses in silver blue for a moonlit toast.',
       colors: ['#4a86d8', '#2a4a9e', '#8fc8ff', '#e6f4ff'],
       params: { flicker: 0.45, beats: 3, lean: 0.06, count: 22, glintSize: 0.075 },
+    },
+    lightWave: {
+      about: 'A bright wave of candlelight sweeps across widely spaced glasses with long sliding highlights.',
+      colors: ['#ffc15a', '#c8642c', '#ffe9b0', '#fffdf4'],
+      params: { spread: 1.3, bowl: 1.12, height: 0.8, lean: 0.2, flicker: 0.55, beats: 2, count: 24, glintSize: 0.08, reach: 1.3 },
+      parts: { glassLight: { glow: 1.3 }, tableGlow: { glow: 1.1 }, glints: { glow: 1.15, size: 1.1 } },
     },
   },
   build(fx) {

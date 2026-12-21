@@ -79,6 +79,11 @@ export default defineEffect({
       colors: ['#ffafca', '#ddc5fa', '#8ce6ce'], speed: 0.82, scale: 0.8,
       params: { count: 4, radius: 0.57, height: 0.74, overlap: 0.13, slack: 0.29, depth: 0.2, windingTime: 0.75 },
     },
+    tuckedSeam: {
+      about: 'Snug ivory paper strips press far over one another so each loose edge tucks out of sight beneath the next.',
+      colors: ['#f3ecdc', '#5d6f86', '#d9cab0'], speed: 0.92,
+      params: { count: 5, radius: 0.52, height: 0.98, overlap: 0.78, slack: 0.07, depth: 0.2, windingTime: 0.72 },
+    },
   },
   build: winding(false),
   reduced: winding(true),

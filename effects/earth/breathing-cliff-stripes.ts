@@ -5,8 +5,8 @@ export default defineEffect({
   id: 'earth.breathing-cliff-stripes',
   title: 'Breathing cliff stripes',
   category: 'earth',
-  kind: 'creep',
-  objects: ['cliff'],
+  kind: 'shadow',
+  objects: ['cliff', 'ledges'],
   use: 'Center on a haunted cliff to make the shadows between its ledges swell and recede, or hide the cliff to shade existing rock art.',
   find: {
     en: ['dark cliff stripes breathing', 'breathing rock shadows', 'pulsating strata', 'haunted canyon wall', 'expanding bands of shade'],
@@ -37,6 +37,16 @@ export default defineEffect({
     restless: {
       about: 'Two quick breaths expose jagged mineral ledges on a steep fault.',
       params: { breaths: 2, rough: 1, slope: 0.32, depth: 0.54, lip: 0.145, count: 4 },
+    },
+    icefall: {
+      about: 'A wavering shadow runs down a tall, narrow face of pale ice as its cold seams breathe.',
+      colors: ['#c9e4f7', '#1e3a5c', '#f2fbff'],
+      params: { count: 4, width: 2.75, height: 1.45, slope: 0.3, rough: 1, depth: 0.54, lip: 0.12 },
+      parts: {
+        cliff: { rotation: 1.5708 },
+        stripes: { rotation: 1.5708 },
+        ledges: { rotation: 1.5708 },
+      },
     },
   },
   build(fx) {

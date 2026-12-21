@@ -30,6 +30,7 @@ export default defineEffect({
     ghostFire: { about: 'Pale green fires run quickly along a low row of five graves.', colors: ['#34f9a1', '#28415e', '#b5ffdf'], params: { count: 5, sweep: 0.88, arch: 0.14, sparks: 10, height: 0.9 } },
     hillside: { about: 'A high arc of small blue lanterns reveals the crest of a burial hill.', colors: ['#62adff', '#523986', '#acbaff'], params: { spacing: 1.83, arch: 1.03, lamp: 0.39, spread: 1.1 }, mirror: true },
     counterCandles: { about: 'Five small pale candles in a tight flat row catch one after another like candles on an inn counter.', colors: ['#ffc46b', '#7a563a', '#fff1c9'], params: { count: 5, spacing: 1.38, arch: 0.08, lamp: 0.44, sweep: 1.34, spread: 0.72, sparks: 2 }, parts: { headstones: { off: true } } },
+    mushroomLamp: { about: 'Three uncovered dome-capped lamps stand in a low cluster and fill with a pale mint glow like mushroom lamps lighting up.', colors: ['#86ffca', '#d6c69a', '#f2fff6'], params: { count: 3, spacing: 1.38, arch: 0.08, lamp: 0.61, sweep: 1.12, spread: 1.1, sparks: 4 }, glow: 1.2, parts: { headstones: { off: true }, lanterns: { stretch: [1.18, 0.94] }, flames: { stretch: [1.12, 0.94] } } },
   },
   build(fx) {
     const { count, spacing, height, arch, lamp, sweep, spread, sparks } = fx.p as Record<

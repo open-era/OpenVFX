@@ -44,6 +44,12 @@ export default defineEffect({
       colors: ['#d78c3d', '#784224', '#ffe5a3'], parts: { steam: { colors: ['#b8e4ee', '#6c99b3', '#fffcee'] } },
       params: { grip: 0.14, depth: 0.51, rise: 6.5, spread: 0.78, beats: 5, lift: 0.13 },
     },
+    firelitPulse: {
+      about: 'Steam swells in glowing ember pulses above a dark iron pot lit by firelight.',
+      colors: ['#3b3739', '#161416', '#a85c2c'], glow: 1.3, speed: 1.08,
+      parts: { steam: { colors: ['#ff6414', '#ff9d36', '#ffe2a0'], glow: 1.5 } },
+      params: { beats: 8, lift: 0.27, tilt: 0.2, puffs: 14, size: 0.22, rise: 5.6, spread: 1.5, depth: 0.62 },
+    },
   },
   build(fx) {
     const { radius, depth, grip, beats, lift, tilt, puffs, size, rise, spread } = fx.p as Record<Controls, number>;

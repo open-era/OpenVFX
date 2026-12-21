@@ -28,6 +28,7 @@ export default defineEffect({
     thinIce: { about: 'A fragile tile vanishes quickly with only a thread of mist.', params: { radius: 1.17, thickness: 0.1, shrinkTime: 0.97, mistWidth: 0.33, count: 13 }, speed: 1.25 },
     glacier: { about: 'A thick blue shelf slowly exhales two broad clouds of frost.', params: { radius: 2.06, thickness: 0.35, shrinkTime: 1.5, mistWidth: 0.65, height: 1.31 }, colors: ['#65caff', '#2554a6', '#d3fcff', '#faffff'], speed: 0.8 },
     hoarfrost: { about: 'Large silver frost branches disperse into a dense spray of crystals.', params: { fern: 0.79, count: 53, height: 0.79 }, colors: ['#a4b8e2', '#6356b2', '#eeffff', '#fffafa'] },
+    crystalFog: { about: 'A faceted crystal plate loosens into a broad bank of fog instead of scattering gems.', params: { radius: 1.52, thickness: 0.3, fern: 0.79, shrinkTime: 1.22, height: 1.36, mistWidth: 0.68, count: 12 }, colors: ['#cfe9ff', '#4f7cff', '#ffffff', '#dff6ff'], speed: 0.92 },
   },
   build(fx) {
     const { radius, thickness, fern, shrinkTime, height, mistWidth, count } = fx.p as Record<'radius' | 'thickness' | 'fern' | 'shrinkTime' | 'height' | 'mistWidth' | 'count', number>;

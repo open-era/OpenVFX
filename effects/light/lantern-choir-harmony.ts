@@ -578,6 +578,13 @@ export default defineEffect({
       speed: 1.25,
       glow: 1.2,
     },
+    drumBeatFlash: {
+      about: 'Fiery crimson-and-gold lanterns flashing bright together in a fast steady drum-beat rhythm with snappy chime rings.',
+      colors: ['#ff3b30', '#ffc145', '#ffe6b0'],
+      params: { glowSwell: 1.85, answerDelay: 0.1, lanternSize: 0.64, swayArc: 0.05, motes: 6, chimeSparks: 8, pairGap: 1.55 },
+      speed: 2.8,
+      glow: 1.15,
+    },
   },
   build(fx) {
     make(fx, false);

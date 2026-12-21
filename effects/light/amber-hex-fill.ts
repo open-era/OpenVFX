@@ -49,6 +49,12 @@ export default defineEffect({
       parts: { fill: { off: true } },
       params: { spread: 0.17, rim: 0.26, halo: 0.6, motes: 6 },
     },
+    runeWave: {
+      about: 'A fast jade wave sweeps outward across thin glowing honeycomb lines, like carved runes waking in sequence.',
+      colors: ['#2fd08f', '#0a4a3a', '#ffe98a', '#ffffff'],
+      params: { rings: 3, radius: 3.3, fillTime: 0.25, spread: 0.37, rim: 0.12, halo: 1.1, motes: 12, rise: 2.4 },
+      speed: 1.1,
+    },
     cascade: {
       about: 'Three crowded rings flood almost together in a fast bright cascade with a cloud of sparks.',
       params: { rings: 3, radius: 3.6, fillTime: 0.28, spread: 0.2, rim: 0.13, halo: 1.25, motes: 30, rise: 2.6 },

@@ -131,6 +131,14 @@ export default defineEffect({
       speed: 1.15, hue: 18,
       params: { height: 1.24, seat: 0.82, splay: 0.82, thick: 0.85, swing: 0.2, rocks: 3, dust: 6 },
     },
+    rugDent: {
+      about: 'A wobbly stool that presses a deep wine dent into a plush rug under each planted leg in turn and raises no dust.',
+      colors: ['#b96a36', '#5b2a17', '#ffd08a', '#fff1cf'],
+      params: { swing: 0.25, rocks: 2, dust: 0, splay: 1.12, thick: 0.9 },
+      parts: {
+        shadow: { colors: ['#c9455c', '#260811'], size: 1.32, brightness: 0.8 },
+      },
+    },
   },
   build: scene(false),
   reduced: scene(true),

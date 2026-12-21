@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['item.drop'],
   timing: 'once', duration: 1.32, extent: 2.4, extentMax: 3.15,
-  kind: 'sweep', objects: ['needle'],
+  kind: 'pathpulse', objects: ['needle'],
   params: {
     length: { default: 2.4, min: 1.55, max: 3.15, about: 'Half the length of the needle and its sweep in units.' },
     angle: { default: -0.48, min: -1.35, max: 1.35, about: 'Tilt of the shaft in radians from horizontal.' },
@@ -37,6 +37,11 @@ export default defineEffect({
       about: 'A long blue needle catches a bright reflection travelling back up from the tip.',
       reverse: true, params: { angle: -1.1, length: 2.86, ray: 0.34, crossing: 0.56 },
       colors: ['#549eb8', '#293d7c', '#74efff', '#efffff'],
+    },
+    strobe: {
+      about: 'A cold white needle caught in hard timed flashes, its glint held nearly still between them.',
+      speed: 0.75, fps: 4, glow: 1.6, brightness: 1.12,
+      colors: ['#e6f0ff', '#55627d', '#b8e0ff', '#ffffff'],
     },
   },
   build(fx) {

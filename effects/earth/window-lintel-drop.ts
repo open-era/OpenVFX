@@ -357,6 +357,16 @@ export default defineEffect({
       about: 'A tall narrow lancet opening with a short lintel that drops quickly and scatters a little grit.',
       params: { openingWidth: 0.68, openingHeight: 1.55, overhang: 0.24, thickness: 0.32, dropTime: 0.3, dust: 14, chips: 7, grooves: 3 },
     },
+    grooveChips: {
+      about: 'Stone chips break loose from the landed lintel and scatter down into a narrow recessed groove between the jambs.',
+      colors: ['#b6ad9c', '#4d463d', '#efe6d2'],
+      params: { openingWidth: 0.65, openingHeight: 1.62, overhang: 0.22, thickness: 0.36, dropHeight: 0.6, dropTime: 0.3, rebound: 0.35, grooves: 2, chips: 30, dust: 8 },
+      parts: {
+        crumbs: { stretch: [0.4, 1.45], size: 0.85, speed: 0.55 },
+        dust: { density: 0.5 },
+        ring: { opacity: 0.4 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

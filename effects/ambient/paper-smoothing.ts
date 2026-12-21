@@ -58,6 +58,8 @@ export default defineEffect({
     crumpled: { about: 'Tight high wrinkles roll out of a heavily dog-eared page.', params: { waves: 4.4, height: 0.091, fold: 0.35, rows: 9, size: 2.35 } },
     inkSoaked: { about: 'A damp ink-stained sheet bucks high and then settles slowly flat.', colors: ['#6b8ba4', '#2f506b', '#071420', '#9ab4c7'],
       speed: 0.86, params: { size: 2.15, waves: 3.4, height: 0.095, settle: 0.7, fold: 0.28, rows: 8 } },
+    stickerLiner: { about: 'A pale glossy sticker backing puckers in fine ripples and then flattens smooth.', colors: ['#e9f2f4', '#b4c8d2', '#5e86a3', '#f8fcfd'],
+      speed: 1.05, params: { size: 2.1, aspect: 0.62, waves: 3.9, height: 0.082, settle: 0.64, rows: 10, fold: 0.14 } },
   },
   build: press(false), reduced: press(true),
 });

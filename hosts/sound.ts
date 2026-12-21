@@ -41,6 +41,8 @@ export interface SynthOptions {
   volume?: number;
   /** The same name played again within this many milliseconds is dropped, so a burst in one frame plays once. Default 40. */
   rateLimit?: number;
+  /** Mix each recipe's independent branches through a fixed tree, for reproducible offline rendering. Default false. */
+  stableMix?: boolean;
   /** Most voices sounding at once. Past it the oldest one-shot (or, failing that, the oldest loop) is faded out. Default 24. */
   maxVoices?: number;
   /** A limiter before the destination so stacked sounds do not clip (adds 5 ms of latency). Default true. */
@@ -505,8 +507,9 @@ export function createSynth(options: SynthOptions = {}): Synth {
     const detail = voices.length < Math.min(8, Math.ceil(maxVoices / 2));
     const mode: Mode = !loop ? 'once' : recipe.hold !== undefined ? 'hold' : 'repeat';
     const mark = mode === 'hold' ? (recipe.hold ?? recipe.len) : Math.max(recipe.len, recipe.every ?? recipe.len);
-    const k = new Kit({ ctx: c, t: now, pitch, len: recipe.len, mode, mark, out, noise, motion, detail, curves });
+    const k = new Kit({ ctx: c, t: now, pitch, len: recipe.len, mode, mark, out, noise, motion, detail, curves, stableMix: options.stableMix === true });
     recipe.build(k);
+    k.finish();
     if (room && detail && !loop) {
       const send = c.createGain();
       send.gain.value = wet * (heavy ? 0.21 : 0.075) * motion.decay;

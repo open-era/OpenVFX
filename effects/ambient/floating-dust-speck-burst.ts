@@ -41,6 +41,11 @@ export default defineEffect({
       colors: ['#e0edff', '#889bb8', '#ffffff'], speed: 1.22,
       params: { count: 114, radius: 1.68, grainSize: 0.061, buoyancy: 0.12, brake: 7 },
     },
+    honeycomb: {
+      about: 'Warm golden honey motes drift slowly upward as a sealed honeycomb opens.',
+      colors: ['#ffa41f', '#a8570a', '#ffe38a'], speed: 0.72, glow: 1.4, scale: 0.95,
+      params: { count: 58, radius: 1.05, grainSize: 0.1, buoyancy: 0.5, flutter: 0.13, brake: 4.2, linger: 2.18 },
+    },
   },
   build(fx) {
     const { count, radius, grainSize, brake, buoyancy, flutter, linger } = fx.p;

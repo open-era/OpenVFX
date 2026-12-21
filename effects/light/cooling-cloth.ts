@@ -44,6 +44,13 @@ export default defineEffect({
       colors: { primary: '#86b0d4', secondary: '#2a4160', accent: '#c6e2f2', bad: '#ff8800', gold: '#ff9d2e', core: '#ffb95c' },
       reverse: true,
     },
+    bodyHeat: {
+      about: 'A pale mattress sheet holds a soft central oval of body warmth that lingers and slowly cools away.',
+      params: { radius: 2.1, folds: 2, sag: 0.05, depth: 0.3, threads: 18, fringe: 0.05, cooling: 0.94, slope: 0.06 },
+      speed: 0.8,
+      colors: { primary: '#f2ecdf', secondary: '#c8bfb0', accent: '#fffaf2', bad: '#e2643f', gold: '#ffb066', core: '#fff3d4' },
+      parts: { heat: { size: 0.52, stretch: [1.28, 1], offset: [0.13, 0] } },
+    },
   },
   build(fx) {
     const { radius, folds, sag, depth, threads, fringe, cooling, slope } = fx.p as Record<

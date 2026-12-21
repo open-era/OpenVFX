@@ -287,6 +287,8 @@ export default defineEffect({
   id: 'buff.dash-afterimage-streak',
   title: 'Dash Afterimage Streak',
   category: 'buff',
+  kind: 'echo',
+  objects: [],
   use: 'A character dashes or evades rapidly: place it along their dash line pointing in the direction of travel to leave coloured ghost afterimages, air-wake ribbons and kicked foot dust.',
   find: {
     en: ['dash', 'afterimage', 'ghost trail', 'speed streak', 'blink dash', 'evade', 'dodge trail', 'sprint blur', 'wind wake'],
@@ -377,6 +379,31 @@ export default defineEffect({
       scale: 0.88,
       speed: 1.28,
       params: { copyCount: 2, copyGap: 0.54, copySize: 0.64, lean: 0.16, wakeWidth: 0.16, dustCount: 10 },
+    },
+    nearMissOutline: {
+      about: 'A fading hollow ring contour pinned at the spot where a strike just missed, with no wake, dust, sparks or launch burst.',
+      colors: ['#7ef9e6', '#38bdf8', '#ffb020'],
+      speed: 0.84,
+      params: { copyCount: 2, copyGap: 0.38, copySize: 1.2, drift: 0, lean: 0.1, dustCount: 0, sparkCount: 0 },
+      parts: {
+        ghosts: { sprite: 'ring', opacity: 0.95, glow: 0.9 },
+        launch: { off: true },
+        wake: { off: true },
+        dust: { off: true },
+        sparks: { off: true },
+      },
+    },
+    hoofEcho: {
+      about: 'A ghostly white hoof-strike echo: crisp white afterimages and a burst of bright sparks trail through a pale slipstream wake.',
+      colors: ['#ffffff', '#cfe8ff', '#e2e8f0'],
+      speed: 1.08,
+      intensity: 1.05,
+      glow: 1,
+      params: { copyCount: 3, copyGap: 1, copySize: 0.9, drift: 0.6, lean: 0.68, wakeWidth: 0.3, dustCount: 6, sparkCount: 34 },
+      parts: {
+        sparks: { size: 1.4, glow: 1.15 },
+        dust: { density: 0.5, size: 0.9 },
+      },
     },
   },
   build(fx) {

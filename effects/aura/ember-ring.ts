@@ -76,7 +76,7 @@ export default defineEffect({
     zh: ['漂浮余烬聚成环', '火星光环', '环绕的炭火', '余烬圆环'],
   },
   events: ['charge.release'], timing: 'once', duration: LIFE, extent: 3.2, extentMax: 4.2,
-  kind: 'rings', objects: [], elemental: true,
+  kind: 'orbit', objects: [], elemental: true,
   params: {
     count: { default: 32, min: 20, max: 44, about: 'Number of tumbling coals in the circle.' },
     radius: { default: 1.22, min: 0.85, max: 1.65, about: 'Radius of the settled ember ring.' },
@@ -100,6 +100,12 @@ export default defineEffect({
     firebrand: {
       about: 'Chunky embers whirl into a small attack mark with a tall spray of sparks.',
       params: { radius: 0.9, chipSize: 0.32, count: 21, rise: 4.4, sparks: 152, turn: 2.55 }, speed: 1.32,
+    },
+    racingFlame: {
+      about: 'A hot flame front of bright coals and dragged sparks sweeps quickly around a wide wreath.',
+      colors: ['#ff9a20', '#e8340a', '#ffd84e', '#fff6da'],
+      params: { count: 44, radius: 1.42, chipSize: 0.28, scatter: 0.2, gather: 0.38, turn: 2.7, rise: 1.9, sparks: 160 },
+      speed: 1.4, glow: 1.2, parts: { fireDust: { size: 1.25, glow: 1.25 } },
     },
   },
   build(fx) { kindle(fx, false); },

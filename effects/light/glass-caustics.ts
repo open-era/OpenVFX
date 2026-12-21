@@ -590,6 +590,30 @@ export default defineEffect({
       },
       volume: 0.38,
     },
+    cobbleCaustics: {
+      about: 'Green refracted caustic bands spread wide and low as if green glass cast sunlight across cobblestones.',
+      colors: { primary: '#22dd55', secondary: '#15803d', accent: '#86efac', core: '#d9f99d' },
+      stretch: [1.6, 0.56],
+      glow: 1.05,
+      saturation: 1.1,
+      params: {
+        radius: 1.75,
+        arcSpan: 0.8,
+        arcWidth: 1.1,
+        causticBands: 5,
+        dispersion: 0.45,
+        sweepSpeed: 1,
+        glassThickness: 0.65,
+        glints: 5,
+      },
+      parts: {
+        glassBody: { off: true },
+        prismRim: { opacity: 0.45, size: 0.92 },
+        causticCore: { size: 1.08, brightness: 1.12 },
+        lightArcs: { opacity: 0.32, size: 0.7 },
+        glints: { size: 0.85, opacity: 0.75 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

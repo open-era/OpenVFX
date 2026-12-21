@@ -437,6 +437,12 @@ export default defineEffect({
       params: { panelSize: 1.7, curlTightness: 0.7, edgeWidth: 0.45, peelDepth: 1.0, flakes: 20, limeDust: 34 },
       parts: { hexRing: { off: true }, light: { off: true } },
     },
+    plasterOverMural: {
+      about: 'Pale stucco plaster curls away from the wall to uncover a deep lapis-blue painted mural underneath, shedding plaster chips and chalk dust.',
+      colors: ['#ece3cd', '#2f6199', '#c8b48c'],
+      params: { panelSize: 1.45, curlTightness: 1.35, edgeWidth: 1.1, peelDepth: 1.3, hexRadius: 1.35, flakes: 16, limeDust: 24 },
+      parts: { limeDust: { colors: '#ece3cd' } },
+    },
   },
   build(fx) {
     make(fx, false);

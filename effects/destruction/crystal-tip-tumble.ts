@@ -32,6 +32,9 @@ export default defineEffect({
     iceNeedle: { about: 'A thin ice point spins out fast with only a few grains of frost.',
       colors: ['#5ad5ff', '#1265b0', '#bcfff6', '#efffff'], speed: 1.19,
       params: { width: 0.31, crown: -0.21, kick: 2.7, turns: 1.48, pull: 7, grit: 4 } },
+    obsidianChip: { about: 'A short, glossy chip of dark volcanic glass flips through the air with a pale violet sheen on its fracture.',
+      colors: ['#100c16', '#050408', '#8a7fb0', '#ece6f7'], speed: 1.12,
+      params: { length: 0.62, width: 0.6, crown: 0.08, kick: 2.08, turns: 1.52, pull: 6.7, grit: 5 } },
   },
   build(fx) {
     const { length, width, crown, kick, turns, pull, grit } = fx.p as

@@ -67,6 +67,7 @@ interface KitSetup {
   motion: Expression;
   detail: boolean;
   curves: Map<number, Float32Array<ArrayBuffer>>;
+  stableMix: boolean;
 }
 
 /** Builds one voice's nodes. Every frequency given to it is in Hz at pitch 1 and is scaled by the event's pitch. */
@@ -84,6 +85,8 @@ export class Kit {
   readonly motion: Expression;
   readonly detail: boolean;
   private readonly curves: Map<number, Float32Array<ArrayBuffer>>;
+  private readonly stableMix: boolean;
+  private readonly layers: AudioNode[] = [];
   private noiseCount = 0;
   private readonly noiseTrim: number;
 
@@ -99,6 +102,7 @@ export class Kit {
     this.motion = o.motion;
     this.detail = o.detail;
     this.curves = o.curves;
+    this.stableMix = o.stableMix;
     this.noiseTrim = Math.min(1, 1 / Math.sqrt(o.pitch));
   }
 
@@ -276,7 +280,34 @@ export class Kit {
       if (prev) prev.connect(node);
       prev = node;
     }
-    prev?.connect(this.out);
+    if (prev) {
+      if (this.stableMix) this.layers.push(prev);
+      else prev.connect(this.out);
+    }
+  }
+
+  /** Finish the voice, using a fixed two-input tree when repeatable summation is requested. */
+  finish(): void {
+    if (!this.stableMix) return;
+    let level = this.layers;
+    while (level.length > 1) {
+      const next: AudioNode[] = [];
+      for (let i = 0; i < level.length; i += 2) {
+        const first = level[i];
+        const second = level[i + 1];
+        if (!second) {
+          if (first) next.push(first);
+          continue;
+        }
+        const sum = this.keep(this.ctx.createGain());
+        sum.gain.value = 1;
+        first?.connect(sum);
+        second.connect(sum);
+        next.push(sum);
+      }
+      level = next;
+    }
+    level[0]?.connect(this.out);
   }
 }
 

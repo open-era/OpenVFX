@@ -26,6 +26,12 @@ export default defineEffect({
     espresso: { about: 'Three squat little coffee cups drop with a muted knock.', colors: ['#e5ac68', '#73372a', '#ffedc4'], params: { rows: 2, taper: 0.09, size: 0.57, spread: 0.78, bounce: 0.13 }, speed: 1.18 },
     slowSpill: { about: 'Wide mouth cups teeter for longer and roll apart in slow motion.', speed: 0.72, params: { delay: 0.45, spread: 1.25, taper: 0.28, depth: 0.83, band: 0.23 } },
     wicker: { about: 'A stack of warm woven wicker baskets tips and tumbles across the floor.', colors: ['#c8a063', '#6a4824', '#e8cb96'], params: { rows: 3, size: 0.73, taper: 0.28, band: 0.075, spread: 1.1, bounce: 0.18, depth: 0.72 } },
+    gelTower: {
+      about: 'A tall glossy lime gel tower tips, topples and splatters fat green drops and wide splats across the floor.',
+      colors: ['#a4ff4d', '#137a46', '#e0ff94', '#c8ff5e'], params: { rows: 4, size: 0.63, taper: 0.29, band: 0.075, spread: 1.26, delay: 0.16, bounce: 0.12, depth: 0.87 },
+      speed: 0.82, intensity: 1.25, glow: 1.35,
+      parts: { flecks: { size: 3, sprite: 'drop' }, scuffs: { size: 1.3, speed: 0.55 } },
+    },
   },
   build(fx) {
     const { rows, size, taper, band, spread, delay, bounce, depth } = fx.p as Record<

@@ -112,6 +112,8 @@ export default defineEffect({
   id: 'ambient.instruments',
   title: 'Plucked string',
   category: 'ambient',
+  kind: 'cord',
+  objects: ['finger', 'pegs'],
   use: 'A string is plucked in a music scene: a close-up of a guitar, harp or zither string. Play it where the string crosses the screen, centred on its middle.',
   find: {
     en: ['plucked string', 'string pluck', 'guitar string', 'harp string', 'string vibration', 'music', 'instrument', 'twang', 'note ringing'],
@@ -157,6 +159,11 @@ export default defineEffect({
     steel: {
       about: 'A cold steel wire with a bright blue-white smear, for a sharp electric tone.',
       colors: ['#7fd0ff', '#2b6bff', '#e8f6ff'], params: { thickness: 0.8, swingWidth: 1.3, shimmer: 6 },
+    },
+    lyre: {
+      about: 'A warm amber lyre string that glows brightly and rings out long after each note.',
+      colors: ['#ffb347', '#ff6a1a', '#ffe9a8'], glow: 1.85,
+      params: { length: 3.1, thickness: 1.5, pluckDepth: 0.85, fadeTime: 1.6, shimmer: 2.6, swingWidth: 1.2, glints: 14 },
     },
   },
   build(fx) {

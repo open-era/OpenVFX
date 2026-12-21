@@ -63,6 +63,12 @@ export default defineEffect({
       parts: { front: { off: true } },
       params: { haze: 26, fizz: 28, mottle: 0.45, ghost: 0.4 },
     },
+    radialReversal: {
+      about: 'A reversed play with a high-contrast negative palette sweeps from the centre outward, flipping the dark bleached tiles back into bright chequered paint.',
+      colors: ['#f2ead8', '#2a3142', '#e0563a', '#1a2030'],
+      reverse: true,
+      params: { bleachTime: 2.1, mottle: 0.3, frontWidth: 0.22, ghost: 0.85, fizz: 80, haze: 12 },
+    },
   },
   build(fx) {
     const { radius, tiles, border, frontWidth, bleachTime, mottle, ghost, fizz, haze } = fx.p as Record<

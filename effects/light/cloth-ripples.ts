@@ -112,6 +112,17 @@ export default defineEffect({
       glow: 0.34, speed: 1.35,
       params: { folds: 0.48, weave: 30, radius: 2.15, width: 0.04, spacing: 0.22, count: 5, reach: 0.69 },
     },
+    hitRipple: {
+      about: 'A sharp red hit ripple snaps outward across taut crimson cloth as if the torso was struck.',
+      colors: ['#ff3228', '#8c1016', '#ffd2bd', '#fff6ec'],
+      parts: {
+        cloth: { colors: ['#a81f1b', '#56080c', '#c93a2e'], brightness: 0.94 },
+        crest: { brightness: 1.2, colors: ['#ff4636', '#b01717', '#ff9c82', '#fff2e4'] },
+        echoes: { brightness: 0.96, colors: ['#ff2b22', '#8f0d12', '#ffb39c'] },
+      },
+      speed: 1.4, glow: 0.48, stretch: [0.96, 1.1],
+      params: { folds: 0.16, weave: 30, radius: 1.85, width: 0.09, spacing: 0.23, count: 4, reach: 0.66 },
+    },
   },
   build(fx) { illuminate(fx, false); },
   reduced(fx) { illuminate(fx, true); },

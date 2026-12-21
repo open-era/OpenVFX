@@ -18,7 +18,7 @@ export default defineEffect({
     zh: ['木盘倾斜谷粒弹跳', '簸箕扬谷', '筛米', '抛起麦粒', '谷壳飞散'],
   },
   events: ['hit.light'], timing: 'once', duration, extent: 1.85, extentMax: 2.4, center: [0, 0.34],
-  kind: 'grains', objects: ['tray', 'rim', 'shadow'],
+  kind: 'grains', objects: ['tray', 'rim'],
   params: {
     width: { default: 1.63, min: 1.18, max: 2.05, about: 'Half span of the wooden tray.' },
     depth: { default: 0.72, min: 0.52, max: 0.94, about: 'Distance from the middle to the back rail.' },
@@ -33,6 +33,7 @@ export default defineEffect({
     millet: { about: 'A broad sieve sifts a dense scattering of tiny millet seeds.', params: { width: 2, count: 61, size: 0.041, tilt: 0.2 }, colors: ['#e09642', '#723b24', '#ffe48a'] },
     beans: { about: 'Heavy beans make short, slow hops in a small deep tray.', params: { width: 1.22, depth: 0.9, count: 16, size: 0.081, toss: 3.65, beat: 0.82 }, speed: 0.84 },
     highToss: { about: 'A steep double flick throws the grain high and scatters the husks.', params: { toss: 6.5, tilt: 0.45, beat: 0.6, bounce: 0.53 }, speed: 1.2 },
+    gust: { about: 'A steady crosswind blows the chaff away in a long stream while the heavier grain drops back into the tray.', wind: 2.5, params: { width: 1.58, count: 42, toss: 5.95 }, parts: { husks: { colors: '#fff0b8', size: 1.65, rotation: -0.36, offset: [0.26, 0.06], density: 1.45, speed: 0.88 }, kernels: { colors: '#e2a23c' }, tray: { colors: '#7a4a28' }, rim: { colors: '#9a6236' } } },
   },
   build(fx) {
     const { width, depth, tilt, count, size, toss, beat, bounce } = fx.p as Record<'width' | 'depth' | 'tilt' | 'count' | 'size' | 'toss' | 'beat' | 'bounce', number>;

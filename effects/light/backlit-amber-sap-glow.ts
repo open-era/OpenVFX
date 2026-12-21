@@ -314,6 +314,18 @@ export default defineEffect({
         drips: { colors: ['#9affff', '#68dfff', '#b2a2ff'], size: 1.12 },
       },
     },
+    cutStemBeads: {
+      about: 'Small pale-green sap beads cling and ooze at a fresh stem cut, with the bark and sunbeams hidden.',
+      colors: ['#b8e66a', '#35521b', '#f2ff9e', '#f7ffe0'],
+      scale: 0.74,
+      params: { sapSize: 0.65, glowSpread: 0.55, rayCount: 3, rayLength: 0.5, bubbles: 0.95, breathDepth: 0.1, dripRate: 10, moteRate: 2 },
+      parts: {
+        bark: { off: true },
+        sunRays: { off: true },
+        sap: { size: 0.78 },
+        drips: { colors: ['#d8ff8a', '#a9e85f', '#f7ffe0'], size: 1.55, speed: 0.4 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

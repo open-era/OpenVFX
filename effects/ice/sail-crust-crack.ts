@@ -137,6 +137,21 @@ export default defineEffect({
       params: { flex: 0.95, panels: 3, grain: 2.5, split: 0.09, crackTime: 0.46, shards: 40, throwSpeed: 1.3, thickness: 0.17, flake: 0.95 },
       parts: { glints: { off: true } },
     },
+    hologram: {
+      about: 'A glowing cyan hologram sail splits into luminous projection plates and sheds bright shards that drift off into the air.',
+      colors: ['#1cd4f0', '#062468', '#8ff4ff', '#ffffff'],
+      params: { flex: 0.5, panels: 7, grain: 6.2, split: 0.08, crackTime: 0.4, shards: 38, throwSpeed: 1.5, thickness: 0.16, flake: 0.95 },
+      gravity: -0.12,
+      glow: 1,
+      parts: {
+        sail: { glow: 0.85, brightness: 0.78 },
+        crust: { glow: 1.15, brightness: 0.9 },
+        cracks: { glow: 1.8, brightness: 1.1 },
+        shards: { glow: 4, brightness: 1.45, size: 2.8, colors: ['#f2ffff', '#ffffff', '#1cd4f0'] },
+        powder: { glow: 2.2, size: 1.2, density: 0.4 },
+        glints: { glow: 1.6, size: 1.4, density: 0.55 },
+      },
+    },
   },
   build(fx) {
     buildSail(fx, false);

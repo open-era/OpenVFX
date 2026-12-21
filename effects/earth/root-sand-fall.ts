@@ -11,7 +11,7 @@ export default defineEffect({
   },
   events: ['land.heavy', 'spawn'],
   timing: 'once', duration: 1.88, extent: 2.4, extentMax: 3.25, center: [0, -1.74],
-  kind: 'debris', objects: ['roots'], elemental: true,
+  kind: 'grains', objects: ['roots'], elemental: true,
   params: {
     span: { default: 1.29, min: 0.78, max: 1.62, about: 'Half the span of the exposed root fan.' },
     length: { default: 0.93, min: 0.6, max: 1.16, about: 'Hanging length of the central root.' },
@@ -26,6 +26,15 @@ export default defineEffect({
     desertGold: { about: 'A wide dry root fan sheds a heavy shower of golden sand.', colors: ['#f5b752', '#783f2a', '#ffec95', '#fff9e1'], params: { span: 1.58, count: 83, gravity: 9.7, scatter: 0.71 } },
     moonDust: { about: 'Blue and silver grains hang longer in the air under a slender root ball.', colors: ['#428de2', '#393374', '#89c9eb', '#e0f6ff'], params: { thickness: 0.15, gravity: 5.6, glitter: 12, grain: 0.052, scatter: 0.66 }, speed: 0.82 },
     lastGrains: { about: 'A few coarse grains drop in close threads from a small tuft.', params: { span: 0.8, length: 0.68, scatter: 0.21, count: 26, grain: 0.059, glitter: 3 } },
+    crackSeep: {
+      about: 'Fine golden sand trickles in a tight stream from a narrow cracked brass lock seam.',
+      colors: ['#d29a45', '#6b4a22', '#ffe8b4', '#fffbe8'],
+      params: { span: 0.8, length: 1.12, thickness: 0.17, count: 46, grain: 0.048, scatter: 0.21, gravity: 7.8, glitter: 6 },
+      scale: 1.55,
+      stretch: [0.44, 1.14],
+      glow: 1.35,
+      parts: { grit: { off: true }, glints: { size: 0.72 } },
+    },
   },
   build(fx) {
     const { span, length, thickness, count, grain, scatter, gravity, glitter } = fx.p as Record<

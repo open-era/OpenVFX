@@ -16,7 +16,7 @@ export default defineEffect({
     zh: ['折纸展开露出深色水果', '打开纸包', '黑樱桃', '拆开水果包装'],
   },
   events: ['hit.light'], timing: 'once', duration: 2.4, extent: 2.25, extentMax: 2.8,
-  kind: 'strips', objects: ['cherries'],
+  kind: 'peel', objects: ['cherries'],
   params: {
     radius: { default: 2.2, min: 1.6, max: 2.72, about: 'Reach of the open paper corners in units.' },
     opening: { default: 0.95, min: 0.55, max: 1.36, about: 'Seconds between lifting the first fold and laying down the last.' },
@@ -33,6 +33,9 @@ export default defineEffect({
       colors: ['#c4bcff', '#24143e', '#8191ea'], params: { opening: 1.35, margin: 0.095, count: 7 } },
     picnic: { about: 'A broad wrapper springs open with a flurry of scraps and a long leaf.',
       params: { radius: 2.68, opening: 0.56, leaf: 0.81, count: 31, margin: 0.03 } },
+    woodcut: { about: 'Paper flaps lift to uncover cherries printed in black and burnt-umber woodblock ink.',
+      colors: ['#efe3c4', '#171513', '#6b3a24'],
+      params: { gloss: 0.25, margin: 0.106, count: 6, opening: 1.34, fruit: 0.44, leaf: 0.7 } },
   },
   build(fx) {
     const { radius, opening, fruit, leaf, gloss, margin, count } = fx.p as

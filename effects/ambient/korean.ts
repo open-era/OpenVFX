@@ -60,6 +60,18 @@ export default defineEffect({
       about: 'A flowing gown of wine silk lifted high, then collapsing down into long, heavy folds that hang loose.',
       colors: ['#8c1f4e', '#e8709a', '#ffd6e4'], params: { sleeveWidth: 0.9, billow: 1.4, folds: 9, hang: 1.1, swingSpeed: 0.7, reach: 1.5, air: 6 },
     },
+    paleEcho: {
+      about: 'A pale moonlit sleeve whose quick wide swing leaves soft ghost copies of its earlier poses trailing behind.',
+      colors: ['#dfecff', '#9fc2ff', '#ffffff'], glow: 1.25, speed: 0.9,
+      params: { sleeveWidth: 0.7, swingSpeed: 1.25, billow: 1.3, flutter: 1.5, hang: 0.9, air: 18 },
+      parts: {
+        lining: { size: 2.6, opacity: 0.5, delay: 0.14, colors: '#b4d0ff', glow: 1.2 },
+        folds: { size: 1.6, opacity: 0.5, delay: 0.22, colors: '#cfe2ff', glow: 1.2 },
+        sheen: { size: 1.5, opacity: 0.85, delay: 0.26, colors: '#ffffff', glow: 1.6 },
+        pleats: { opacity: 0.85, delay: 0.04, colors: '#dbe9ff', glow: 1.2 },
+        air: { density: 1.2, colors: '#eef6ff', glow: 1.4 },
+      },
+    },
   },
   source: 'korean/jeogori-sleeve-arc',
   build(fx) {

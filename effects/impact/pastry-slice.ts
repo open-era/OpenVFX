@@ -30,6 +30,10 @@ export default defineEffect({
       colors: ['#ffa887', '#a11f50', '#ffecbb', '#fffce0'], params: { gap: 0.17, turns: 1.5, count: 54, flake: 0.05, heat: 1.25 } },
     brittle: { about: 'A thin crisp roll cracks quickly and flings a few large flakes into the air.',
       speed: 1.23, params: { size: 1.48, thickness: 0.2, count: 16, speed: 5.6, flake: 0.115, heat: 0.53 } },
+    cheese: { about: 'A plump golden cheese wheel splits in two and sprays small pale curd crumbs from its rind.',
+      colors: ['#e39a2e', '#9e5c15', '#ffe08a', '#ffe9a8'], glow: 0.42, particleSize: 1.15,
+      params: { size: 2.05, thickness: 0.3, turns: 1.3, gap: 0.14, count: 38, speed: 4, flake: 0.064, heat: 0.62 },
+      parts: { flakes: { colors: ['#ffe38f', '#e6a733', '#fff6d2'] } } },
   },
   build(fx) {
     const { size, thickness, gap, turns, count, speed, flake, heat } = fx.p as Record<Control, number>;

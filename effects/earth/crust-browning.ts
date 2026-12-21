@@ -84,6 +84,7 @@ export default defineEffect({
     burntClay: { about: 'A fast, broad rust cloud blackens coarse plates of fired clay.', colors: ['#ce6837', '#421d16', '#ffba65'], params: { plates: 2.2, spread: 1.05, bank: 0.3, stain: 1 } },
     ashFall: { about: 'Heavy grey clouds crawl over a deep bed of fine ash.', colors: ['#9b9290', '#342c3c', '#ede3cb'], params: { depth: 0.91, plates: 5, count: 54, spread: 1.74, puffSize: 0.25 } },
     sandVeil: { about: 'A low veil of ochre dust leaves a faint stain and no loose stones.', colors: ['#c78134', '#754321', '#ffdd95'], parts: { crumbs: { off: true } }, params: { depth: 0.48, count: 16, bank: 0.13, stain: 0.52 } },
+    breadBrowning: { about: 'A warm golden crust browns outward from the centre with fine cracks and no loose dirt.', colors: ['#e0a45c', '#c47a2e', '#ffdfa0'], parts: { clouds: { off: true }, billows: { off: true }, crumbs: { off: true } }, params: { plates: 5, spread: 1.6, bank: 0.16, stain: 0.8, depth: 0.78 } },
   },
   build(fx) { spreadDust(fx, false); },
   reduced(fx) { spreadDust(fx, true); },

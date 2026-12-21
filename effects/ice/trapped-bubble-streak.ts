@@ -45,6 +45,12 @@ export default defineEffect({
       about: 'A short arch of thick-rimmed air beads preserved in golden ice.',
       colors: ['#ffb741', '#aa4a20', '#ffdb72', '#fff8dc'], params: { length: 2.2, bend: 0.32, count: 7, rim: 0.32 },
     },
+    riverIce: {
+      about: 'A broad green-blue sheet of river ice holds a dense stream of small trapped bubbles.',
+      colors: ['#57e6b4', '#155e63', '#c9ffe2', '#f6fffb'],
+      speed: 1.05,
+      params: { length: 3.3, thickness: 0.95, count: 12, radius: 0.22, bend: 0.16, rim: 0.16, linger: 0.46 },
+    },
   },
   build(fx) {
     const { length, thickness, count, radius, bend, rim, linger } = fx.p as Record<

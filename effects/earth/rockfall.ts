@@ -571,6 +571,14 @@ export default defineEffect({
       speed: 0.85,
       shake: 0.35,
     },
+    conveyor: {
+      about: 'Rubble bouncing along a moving conveyor belt: a long low band of broken stones swept steadily to one side with trailing dust and no shock rings.',
+      colors: ['#b4b7ba', '#33383d', '#ffd25e'],
+      params: { rockCount: 12, areaWidth: 2.3, rockSize: 0.78, dropHeight: 1.5, trickle: 30, dust: 0.6, bounce: 0.58, roughness: 0.55 },
+      parts: { shock: { off: true } },
+      wind: 3.4,
+      gravity: 1.08,
+    },
   },
   build(fx) {
     makeRockfall(fx, false);

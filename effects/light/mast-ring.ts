@@ -129,6 +129,9 @@ export default defineEffect({
     silentScan: { about: 'A shallow green sweep scans an existing pole without sound or glints.',
       colors: ['#48efab', '#15737e', '#baff8b'], objects: false, volume: 0, parts: { glints: { off: true } },
       params: { depth: 0.2, width: 0.12, climb: 0.7 } },
+    cargoHalo: { about: 'White hoops chase a rising load with the mast left out.',
+      colors: ['#ffffff'], objects: false,
+      params: { height: 3.85, radius: 1.45, depth: 0.38, width: 0.15, climb: 0.78, count: 5 } },
   },
   build, reduced: build,
 });

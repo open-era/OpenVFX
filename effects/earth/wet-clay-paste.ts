@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 1.6,
   extent: 1.75,
   extentMax: 2.35,
-  kind: 'sweep',
+  kind: 'creep',
   objects: [],
   params: {
     radius: { default: 1.65, min: 1, max: 2.25, about: 'Half span of the trowel stroke in world units.' },
@@ -30,6 +30,17 @@ export default defineEffect({
     ironOxide: { about: 'A broad, heavily furrowed daub of dark iron-rich slip.', colors: ['#ba4126', '#6a2017', '#e7844c', '#fff2d8'], params: { breadth: 1.09, ridges: 5.8, bend: 0.23 } },
     kaolin: { about: 'A long, smooth swipe of pale porcelain clay for fine pottery.', colors: ['#f1dec8', '#a29186', '#fad4a4', '#ffffff'], params: { breadth: 0.61, grit: 0.021, ridges: 2.6, gloss: 1.48 }, speed: 0.78 },
     riverMud: { about: 'A short gritty scoop of dull brown riverbank mud.', colors: ['#926044', '#46291e', '#d69963', '#fff5de'], params: { radius: 1.23, grit: 0.1, bend: -0.14, gloss: 0.58, spreadTime: 0.51 } },
+    floodlit: {
+      about: 'Broad cool floodlight reflections sweep across smooth dark wet clay.',
+      colors: ['#3a4d61', '#141f2b', '#6d92b5', '#eaf4ff'],
+      params: { ridges: 2.3, gloss: 1.6, grit: 0.02, breadth: 1.08, bend: 0.08, spreadTime: 0.45 },
+      parts: {
+        paste: { colors: ['#3a4d61', '#141f2b', '#6d92b5', '#eaf4ff'] },
+        furrows: { colors: ['#2a3a4c', '#0e1720', '#54708c', '#d8e6f4'] },
+        sheen: { colors: ['#c4e0ff', '#5f97cc', '#e8f4ff', '#ffffff'], glow: 1.25 },
+      },
+      speed: 0.86,
+    },
   },
   build(fx) {
     const { radius, breadth, ridges, bend, grit, gloss, spreadTime } = fx.p as Record<'radius' | 'breadth' | 'ridges' | 'bend' | 'grit' | 'gloss' | 'spreadTime', number>;

@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration: 2.4, extent: 2.5, extentMax: 3.55,
-  kind: 'rings', objects: ['glass', 'reflection'],
+  kind: 'sweep', objects: ['glass'],
   params: {
     radius: { default: 2.22, min: 1.48, max: 2.86, about: 'Half span of the glass sample in world units.' },
     aspect: { default: 0.7, min: 0.48, max: 0.88, about: 'Pane height relative to its width.' },
@@ -27,6 +27,7 @@ export default defineEffect({
     vise: { about: 'An upright square sample compressed between wide, aligned jaws.', params: { aspect: 0.88, offset: 0, tilt: 0, orders: 6.6, contact: 0.34 } },
     slide: { about: 'A slim microscope slide with sparse contours around staggered contacts.', params: { aspect: 0.48, contact: 0.16, orders: 3.3, offset: 0.44, tilt: 0.22 }, speed: 0.8 },
     strainMap: { about: 'Only the tight stress fringes remain to overlay an existing window.', parts: { glass: { off: true }, reflection: { off: true } }, params: { orders: 6.9, offset: -0.28, tilt: 0 } },
+    yellowPlastic: { about: 'A broad yellow stress stripe across a matte plastic sheet under aligned pressure.', colors: ['#ffff00', '#d8b800', '#fff7a8', '#fffbd0'], parts: { reflection: { off: true } }, params: { aspect: 0.88, orders: 2.6, offset: 0, contact: 0.13, tilt: 0, bevel: 0.06 } },
   },
   build(fx) {
     const { radius, aspect, orders, offset, contact, loading, bevel, tilt } = fx.p as Record<

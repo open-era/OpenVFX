@@ -66,6 +66,7 @@ export default defineEffect({
     overdrive: { about: 'A thick amber line swells rapidly when a pump works overtime.', colors: ['#f7aa38', '#9a4020', '#ffe577'], params: { beats: 3, width: 0.21, bulge: 0.48, breath: 0.2 } },
     airPocket: { about: 'A pale bubble pushes the walls of a blue pipe outward as it travels through the bends.', colors: ['#3da5d8', '#112c63', '#75e5ef'], scale: 1.32, glow: 0.1, params: { turns: 2, spacing: 2.5, bend: 0.7, width: 0.22, bulge: 0.53, pulseLength: 0.12, beats: 1, breath: 0.03 } },
     iceFlakes: { about: 'Short white ice flakes sweep quickly through clear, steady-walled tubing.', colors: ['#8fd4f2', '#2f5f82', '#ffffff', '#bfefff'], speed: 1.35, scale: 1.05, glow: 0.3, params: { turns: 4, spacing: 2.5, width: 0.17, bend: 1.05, bulge: 0.08, pulseLength: 0.12, beats: 3, breath: 0.03 }, parts: { hose: { colors: ['#4e93b8', '#21496b', '#9fdcf5'], saturation: 0.8, opacity: 0.75 }, pulse: { speed: 2.4, brightness: 1.2 } } },
+    concretePump: { about: 'A thick grey pump hose swells visibly as a slow, heavy pressure wave pushes concrete through its run.', colors: ['#9d9d97', '#4a4a48', '#d9d5c9', '#f2efe7'], speed: 0.8, scale: 1.18, glow: 0.05, saturation: 0.85, params: { turns: 3, spacing: 2.5, width: 0.22, bulge: 0.53, pulseLength: 0.34, beats: 1, breath: 0.22 } },
   },
   build(fx) { coil(fx, false); },
   reduced(fx) { coil(fx, true); },

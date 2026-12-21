@@ -58,7 +58,7 @@ export default defineEffect({
     zh: ['陶瓷盘子裂开', '瓷盘碎裂', '餐盘断成两半', '陶瓷碎片'],
   },
   events: ['hit.heavy'], timing: 'once', duration: 1, extent: 1.85, extentMax: 2.65,
-  kind: 'debris', objects: ['plate'],
+  kind: 'debris', objects: [],
   params: {
     radius: { default: 1.23, min: 0.85, max: 1.52, about: 'Size of the unbroken dish in game units.' },
     tilt: { default: 0.78, min: 0.55, max: 1, about: 'Vertical proportion of the plate, from foreshortened to overhead.' },
@@ -76,6 +76,7 @@ export default defineEffect({
     blueChina: { about: 'A fine cobalt floral border on white porcelain breaks slowly with just a few chips.', colors: ['#7daee0', '#193b86', '#fffbef'], params: { delay: 0.36, sprigs: 22, chips: 7, turn: 0.16, tilt: 0.94 } },
     earthenware: { about: 'A squat earthenware platter with a broad ochre rim snaps into two heavy pieces.', colors: ['#e49c53', '#78392d', '#ffe2b5'], params: { well: 0.4, sprigs: 9, roughness: 1.5, gap: 0.31, tilt: 0.61 }, speed: 0.85 },
     smash: { about: 'A quick hard blow spins the halves wide and scatters a dense spray of chips.', params: { delay: 0.16, chips: 32, throwSpeed: 7.3, turn: 0.63, gap: 0.75 }, speed: 1.28 },
+    scoredTablet: { about: 'A small chalky white medicine tablet with a straight score line splits cleanly in two with a few crumbs.', colors: ['#ffffff', '#e2e7ed', '#8d97a6'], params: { radius: 0.85, tilt: 1, well: 0.65, sprigs: 8, roughness: 0.45, fissure: 0.13, gap: 0.3, turn: 0.09, chips: 6, throwSpeed: 3.1 }, speed: 0.92 },
   },
   build(fx) { split(fx, false); },
   reduced(fx) { split(fx, true); },

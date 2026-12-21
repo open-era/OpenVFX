@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration: 1.8, extent: 2.35, extentMax: 3.15,
-  kind: 'sweep', objects: ['iron'],
+  kind: 'grains', objects: ['iron'],
   params: {
     radius: { default: 2.05, min: 1.4, max: 2.65, about: 'Half the width of the work surface in units, including the sweep.' },
     depth: { default: 0.64, min: 0.46, max: 0.88, about: 'Depth of the foreshortened plate relative to its width.' },
@@ -27,6 +27,15 @@ export default defineEffect({
     sprinkle: { about: 'A narrow trickle of fine sand moves slowly over a deep slab.', params: { count: 82, grain: 0.72, spread: 0.24, speed: 0.83, depth: 0.8 } },
     scouring: { about: 'A broad, fast sheet of coarse grit scours the iron edge.', params: { speed: 1.25, count: 288, grain: 1.35, spread: 0.54, curl: 0.13 }, speed: 1.12 },
     rust: { about: 'Coppery dust crosses a pitted red iron step with a thick front edge.', colors: ['#db7c38', '#672e24', '#ffce7a', '#ead3b4'], params: { thickness: 0.33, depth: 0.51, curl: 0.04 } },
+    solarPanel: {
+      about: 'A fast gust fans pale dust off a deep blue glossy solar panel.',
+      params: { radius: 2.4, depth: 0.54, thickness: 0.11, spread: 0.38, curl: 0.04, count: 220, grain: 0.8, speed: 1.2 },
+      parts: {
+        iron: { colors: ['#1b5fb0', '#061631', '#6fccff'] },
+        drifts: { colors: ['#d6d6d2', '#7d7d7a', '#f4f4f1'] },
+        grains: { colors: ['#d6d6d2', '#7d7d7a', '#f4f4f1'] },
+      },
+    },
   },
   build(fx) {
     const { radius, depth, thickness, spread, curl, count, grain, speed } = fx.p as Record<

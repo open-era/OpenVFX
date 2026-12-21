@@ -70,6 +70,13 @@ export default defineEffect({
       params: { folds: 16, depth: 0.1, spread: 1.44, beam: 0.58, radius: 2.5 },
       parts: { wax: { off: true }, flame: { off: true } },
     },
+    lipstickSwatches: {
+      about: 'Warm candlelight sweeps across a dense row of lipstick-red and rosy swatches.',
+      colors: ['#ff4a63', '#961539', '#ffb3a8', '#fff1ee'],
+      speed: 1.08,
+      intensity: 1.08,
+      params: { folds: 13, depth: 0.12, spread: 1.12, beam: 0.78, radius: 2.15, flame: 0.4 },
+    },
   },
   build(fx) { unfold(fx, false); },
   reduced(fx) { unfold(fx, true); },

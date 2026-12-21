@@ -16,7 +16,7 @@ export default defineEffect({
   extent: 1.21,
   extentMax: 1.65,
   elemental: true,
-  kind: 'glints',
+  kind: 'creep',
   objects: [],
   params: {
     stride: { default: 0.82, min: 0.54, max: 1.14, about: 'Forward distance between the two footfalls.' },
@@ -33,6 +33,7 @@ export default defineEffect({
     powder: { about: 'Broad, pale tracks scatter loose frost in deep powder.', colors: ['#b4eaff', '#4275ab', '#edffff'], params: { width: 1.15, crust: 0.1, scatter: 1.45, spacing: 0.87, count: 4 } },
     moonwalk: { about: 'Slow violet steps leave oversized glints in moonlit snow.', colors: ['#a29aff', '#4b48ac', '#84fff9'], params: { cadence: 0.41, sparkle: 0.31, stride: 0.59, count: 9 }, parts: { crystals: { off: true } } },
     sprint: { about: 'Quick narrow tracks with a long stride mark a run across thin ice.', speed: 1.35, params: { cadence: 0.16, stride: 1.14, width: 0.8, crust: 0.025, length: 0.62, scatter: 1.35 } },
+    snowShadows: { about: 'Broad white snow prints sit in deep blue shadowed grooves and rims, with no glints.', colors: ['#f2f8ff', '#2c56b0', '#16357a', '#bcd6ff'], speed: 0.8, glow: 0.25, params: { width: 1.14, length: 0.9, spacing: 0.82, stride: 0.88, crust: 0.1, cadence: 0.36, scatter: 1.45 }, parts: { glints: { off: true } } },
   },
   build(fx) {
     const p = fx.p;

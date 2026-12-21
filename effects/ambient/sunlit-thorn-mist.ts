@@ -227,6 +227,18 @@ export default defineEffect({
       colors: ['#86b070', '#2c4630', '#b8d890', '#e8f5d0'],
       params: { thornCount: 5, reach: 1.3, mist: 0.9, thickness: 0.72, shafts: 3, lean: 0.3, wisp: 6, curl: 0.7 },
     },
+    berryGlint: {
+      about: 'Round ruby berries glint among thick dark bramble branches through a thin plum haze.',
+      colors: ['#9c1638', '#2f1026', '#f0355a', '#ffe2c2'],
+      params: { thornCount: 5, reach: 1.22, mist: 0.36, thickness: 0.55, curl: 0.55, wisp: 3, shafts: 3, lean: 0.4, motes: 100 },
+      speed: 0.8,
+      parts: {
+        thorns: { colors: { primary: '#7d9a4e', secondary: '#3d4c28', core: '#b5ab68' } },
+        motes: { colors: { core: '#ffe2c2', accent: '#ff3654', primary: '#9b1030' }, size: 2.2, glow: 0.9, density: 0.85 },
+        highMist: { colors: { secondary: '#2e1026', accent: '#c95872', core: '#f2d4cc' }, opacity: 0.52 },
+        lowMist: { colors: { secondary: '#2e1026', accent: '#c95872', core: '#f2d4cc' }, opacity: 0.48 },
+      },
+    },
   },
   build: makeBuild(false),
   reduced: makeBuild(true),

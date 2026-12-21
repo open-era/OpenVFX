@@ -99,6 +99,12 @@ export default defineEffect({
       params: { radius: 0.95, height: 4.0, turns: 2.3, tip: 0.25, count: 22 },
       parts: { wake: { off: true }, spiral: { off: true }, filament: { off: true }, glints: { size: 2.9, glow: 1.55, brightness: 1.12 }, beacon: { size: 1.15 } },
     },
+    shipTrail: {
+      about: 'A fast, slender blue-white engine trail spirals tightly down toward a planet, led by a small craft-like head.',
+      colors: ['#5ec8ff', '#1a46c8', '#b6f1ff', '#ffffff'], speed: 1.24,
+      params: { radius: 1.0, height: 4.15, turns: 3.45, depth: 0.3, width: 0.115, persistence: 0.95, tip: 0.14, count: 6 },
+      parts: { star: { size: 0.62 }, glints: { size: 1.1, glow: 1.5 }, beacon: { size: 1.08, glow: 1.4 }, wake: { glow: 1.15 } },
+    },
   },
   build, reduced: build,
 });

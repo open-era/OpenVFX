@@ -43,6 +43,7 @@ export default defineEffect({
     overdrive: { about: 'A thick amber power cell throws wide rings on a fast four-beat climb.', colors: ['#ffae32', '#bd3428', '#ffed77'], params: { radius: 0.31, reach: 3.3, pulses: 4, rise: 1.82, trails: 10 }, speed: 1.18 },
     bareFilament: { about: 'A slender violet discharge rises slowly without the glass housing.', colors: ['#cc8aff', '#6042dd', '#ff70ce'], params: { length: 2.5, radius: 0.16, spread: 0.2, reach: 1.7 }, parts: { sleeve: { off: true }, streaks: { off: true } }, speed: 0.8 },
     lantern: { about: 'A warm amber lantern pulses softly with a modest halo as it climbs a pole.', colors: ['#ffb347', '#c23b22', '#fff0b0'], params: { length: 1.48, radius: 0.31, rise: 1.65, pulses: 3, spread: 0.65, reach: 1.85, trails: 2 }, parts: { streaks: { off: true } }, speed: 0.88, glow: 1.35 },
+    signalBaton: { about: 'A steady red-orange signal baton pulses slowly and drifts barely upward, with no flying rings or streaks.', colors: ['#ff5a1f', '#ff1e2d', '#fff4c2'], params: { length: 2, radius: 0.28, rise: 0.6, pulses: 2, spread: 0.65, reach: 1.5, trails: 2 }, parts: { pulse: { off: true }, streaks: { off: true } }, speed: 0.45, glow: 1.45 },
   },
   build(fx) {
     const { length, radius, rise, pulses, spread, reach, trails } = fx.p as Record<'length' | 'radius' | 'rise' | 'pulses' | 'spread' | 'reach' | 'trails', number>;

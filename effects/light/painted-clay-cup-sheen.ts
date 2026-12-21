@@ -66,6 +66,8 @@ export default defineEffect({
       colors: ['#e4f3ff', '#203e93', '#6cbef7', '#ffffff'], params: { repeats: 8, band: 0.15, beam: 0.09, sweep: 0.37, handle: 0.18 }, stretch: [0.83, 1] },
     celadon: { about: 'A small jade tea bowl with a slow sheen on a plain translucent-looking glaze.',
       colors: ['#8bcbb0', '#265954', '#99e8ce', '#ffffdf'], params: { taper: 0.315, radius: 1.22, sweep: 0.78, glint: 0.68 }, parts: { paint: { off: true } } },
+    warmPorcelain: { about: 'A plain white ceramic mug with a broad warm amber window reflection sliding across its glaze.',
+      colors: ['#f8f5ef', '#c4b8a6', '#e07010', '#ffae40'], params: { radius: 1.38, taper: 0.16, handle: 0.28, beam: 0.26, sweep: 0.63, glint: 0.85 }, stretch: [1.04, 0.96], parts: { paint: { off: true } } },
   },
   build: paint(false),
   reduced: paint(true),

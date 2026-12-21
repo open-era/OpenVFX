@@ -26,6 +26,8 @@ export default defineEffect({
       speed: 0.55, params: { width: 0.72, drift: 0.09, length: 1.42, count: 5, chop: 0.01 } },
     swiftCurrent: { about: 'Quick waves rake the reflection into short, widely scattered slivers of light.',
       speed: 1.35, params: { drift: 0.94, length: 0.89, width: 1.11, count: 15, chop: 0.132 } },
+    invertedFlicker: { about: 'A crisp, elongated upside-down flame image flickers fast on an almost still surface.',
+      speed: 1.9, params: { height: 1.22, width: 0.92, drift: 0.08, length: 1.43, chop: 0.01, count: 4 } },
   },
   build(fx) {
     const { height, width, drift, length, chop, count, fork } = fx.p as Record<

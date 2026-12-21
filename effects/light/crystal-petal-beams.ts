@@ -49,6 +49,13 @@ export default defineEffect({
       colors: ['#ff599b', '#ab3ae2', '#ffdc76'], scale: 0.72, speed: 1.25,
       params: { petals: 5, opening: 0.24, length: 0.92, sparkles: 7 },
     },
+    reefBloom: {
+      about: 'A wide rainbow crystal flower that spreads its petals slowly and drifts through cool underwater light.',
+      colors: ['#ff6b7d', '#ffd45e', '#4fd9ff', '#e8fbff'],
+      speed: 0.68, wind: 8, glow: 1.15,
+      parts: { glints: { size: 1.8 } },
+      params: { petals: 8, radius: 1.45, breadth: 0.99, width: 0.27, length: 1.75, opening: 0.54, sparkles: 24 },
+    },
   },
   build(fx) {
     const { radius, breadth, heart, length, width, opening, sparkles } = fx.p;

@@ -389,6 +389,24 @@ export default defineEffect({
         polishFlecks: { size: 0.46, density: 2.0, brightness: 1.2, colors: ['#fff7e6', '#cfe2ee', '#8c98a1'] },
       },
     },
+    embossedRelief: {
+      about: 'Bright buffing streaks catch on the raised rivets and seams of a dark, patinated bronze relief plate.',
+      colors: ['#7a5724', '#140d07', '#ffe08a', '#fffbe8'],
+      speed: 0.92,
+      glow: 0.62,
+      params: {
+        strokeLength: 3.3, sheenGain: 1.7, clothDrag: 0.72, panelHeight: 1.95,
+        clothSize: 0.78, glintScale: 1.25, passSpread: 1.15, polishFlecks: 20,
+      },
+      parts: {
+        fuselagePanel: { colors: ['#6a4718', '#100b05', '#edc46e'], brightness: 0.95 },
+        sheenPasses: { size: 0.6, opacity: 1, brightness: 1.45, colors: ['#fff3c4', '#fffbe8', '#f7c96a'] },
+        buffCloth: { colors: ['#6a5738', '#2e2416', '#cdb488'], size: 0.85 },
+        rivetGlints: { colors: ['#fffbe8', '#ffe08a', '#ffca55'], size: 1.15, brightness: 1.35 },
+        polishFlecks: { size: 0.6, density: 1.6, colors: ['#fff3c4', '#fffbe8', '#c49a4a'] },
+        hangarLint: { colors: ['#ffe9a8', '#c49a4a'], density: 0.55 },
+      },
+    },
   },
   build(fx) {
     buildFuselagePolish(fx, false);

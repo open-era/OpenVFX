@@ -118,7 +118,7 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.45,
   extentMax: 3.15,
-  kind: 'peel',
+  kind: 'rings',
   objects: ['cloth'],
   params: {
     radius: { default: 1.5, min: 1.1, max: 2.0, about: 'Radius of the outermost circle in units; the cloth grows with it.' },
@@ -152,6 +152,13 @@ export default defineEffect({
       about: 'A brisk flick of the cloth in half a second over bold, few, bright rings.',
       colors: ['#5cf0ff', '#123a6e', '#ff8ae0'],
       params: { liftTime: 0.68, billow: 0.95, curl: 0.9, rings: 2, lineWidth: 0.066, spin: 0.85, motes: 34 },
+    },
+    wickerSeat: {
+      about: 'A matte linen seat cover lifts slowly to uncover a small, warm woven cane seat of thick straw rings and radial spokes.',
+      colors: ['#cfa557', '#7f603a', '#ead8ad', '#f8efd8'],
+      solid: 1,
+      scale: 0.82,
+      params: { radius: 1.12, rings: 6, lineWidth: 0.08, foldCount: 6.8, billow: 0.32, curl: 0.55, liftTime: 1.18, spin: 0, motes: 6 },
     },
   },
   build(fx) {

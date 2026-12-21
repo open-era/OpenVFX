@@ -438,6 +438,25 @@ export default defineEffect({
       },
       sounds: { shoot: 'whoosh' },
     },
+    vineWhip: {
+      about: 'A torn green vine snapping back in springy coils: thick wavy stems flinging leaf-shaped petals and sap flecks, with no flash or twang ring.',
+      colors: ['#58c43c', '#2d7a2a', '#c9e86a'],
+      glow: 0.45,
+      blend: 'normal',
+      speed: 0.8,
+      shake: 0.3,
+      particleSize: 2.8,
+      params: { cordWidth: 0.3, waveAmp: 0.62, recoilLength: 2.15, recoilSpeed: 0.85, fanAngle: 1.35, sparkCount: 6, ringSize: 0.7, frays: 10 },
+      parts: {
+        snap: { off: true },
+        twangRing: { off: true },
+        light: { off: true },
+        sparks: { sprite: 'drop' },
+        frays: { sprite: 'petal' },
+        echo: { rotation: 0.2, delay: 0.015 },
+      },
+      sounds: { shoot: 'whoosh', sparkle: false },
+    },
   },
   build(fx) {
     make(fx, false);

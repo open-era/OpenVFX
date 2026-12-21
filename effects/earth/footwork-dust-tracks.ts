@@ -251,6 +251,20 @@ export default defineEffect({
       colors: ['#5ce6a8', '#175946', '#d4ff8a'],
       params: { stanceLength: 1.6, sandSpill: 1.5, bowlDepth: 1.3, rimWidth: 1.25, grainCount: 30 },
     },
+    seaCucumberTrail: {
+      about: 'A slow dragged furrow in wet sea sand for a sea cucumber or bottom crawler, with a damp dark trench and a low pale bank of pushed-up sand.',
+      colors: ['#e2cf8f', '#5a5330', '#fff3c4'],
+      stretch: [2.5, 0.58],
+      speed: 0.55, glow: 0.5, volume: 0.35, shake: 0,
+      params: { bowlRadius: 1.75, bowlDepth: 1.6, rimWidth: 1.65, sandSpill: 0.6, fadeSpeed: 0.55, grainCount: 6, dustCount: 10 },
+      parts: {
+        sandBowl: { off: true },
+        sandSpill: { off: true },
+        stanceArc: { off: true },
+        groundLight: { off: true },
+        stanceBrace: { offset: [0.8, -0.15] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

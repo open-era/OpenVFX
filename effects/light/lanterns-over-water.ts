@@ -73,7 +73,7 @@ export default defineEffect({
   extentMax: 4.85,
   center: [0, 1.34],
   events: ['victory'],
-  kind: 'glow',
+  kind: 'reflect',
   objects: ['lanterns'],
   params: {
     count: { default: 4, min: 2, max: 4, about: 'Number of lanterns released together.' },
@@ -100,6 +100,11 @@ export default defineEffect({
       about: 'A row of tiny jade lights lifts off in quick succession.',
       params: { count: 4, span: 2.8, size: 0.48, height: 5.1, stagger: 1.34, wash: 0.85 },
       colors: ['#42efbd', '#0975aa', '#e8ff86'], speed: 1.3,
+    },
+    skyStitch: {
+      about: 'A wide row of small blue-white stitches lights across the sky and mirrors in the lake.',
+      params: { count: 4, span: 2.85, size: 0.47, height: 4.3, stagger: 0.18, reflection: 1.65, wash: 1.2, sway: 0.08 },
+      colors: ['#a9e6ff', '#3f5dff', '#ffffff'], speed: 0.85, glow: 1.3, intensity: 1.15,
     },
   },
   build(fx) { release(fx, false); },

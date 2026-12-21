@@ -98,8 +98,8 @@ export default defineEffect({
   duration: DURATION,
   extent: 2,
   extentMax: 2.45,
-  kind: 'rings',
-  objects: ['dough'],
+  kind: 'deform',
+  objects: ['dough', 'rim'],
   params: {
     radius: { default: 1.7, min: 1.35, max: 2.1, about: 'Half-size of the dough pat in units.' },
     rings: { default: 5, min: 3, max: 8, about: 'Number of concentric coiled rings pressed into the dough.' },
@@ -130,6 +130,17 @@ export default defineEffect({
       about: 'A clean pale pat takes the rings with no flour flying.',
       parts: { flour: { off: true } },
       params: { imprint: 1.05, weave: 0.45, flour: 12 },
+    },
+    goldWaxRing: {
+      about: 'A smooth pale wax pat takes a deep golden ring band pressed slowly into it, with no flour or basket rim.',
+      parts: {
+        dough: { colors: ['#efd8a0', '#b98a48', '#f9e9bc'] },
+        rings: { colors: ['#ffd700', '#8a5a08', '#ffe27a', '#fff4a8'] },
+        rim: { off: true },
+        flour: { off: true },
+      },
+      params: { rings: 3, imprint: 1.25, weave: 0.25, wobble: 0.12, stamp: 0.6, bulge: 0.95, radius: 1.55 },
+      speed: 0.9,
     },
   },
   build(fx) {

@@ -9,7 +9,7 @@ export default defineEffect({
     zh: ['旗帜缝线依次绷紧', '旗面逐行拉直', '风把松垂的旗子吹展', '旗布接缝从上到下拉紧'],
   },
   events: ['checkpoint', 'victory'], timing: 'once', duration: 2.4, extent: 2.1, extentMax: 2.1,
-  kind: 'deform', objects: ['staff', 'flag'],
+  kind: 'wave', objects: ['staff', 'flag'],
   params: {
     rows: { default: 4, min: 2, max: 6, about: 'Number of stitched seams that take the load in turn.' },
     span: { default: 1.62, min: 1.24, max: 1.7, about: 'Length of the fully extended flag in frame radii.' },
@@ -24,6 +24,7 @@ export default defineEffect({
     signal: { about: 'A square signal flag snaps tight in two quick pulls.', params: { rows: 2, span: 1.25, depth: 0.56, notch: 0, travel: 0.36, gauge: 0.036 }, colors: ['#ef4538', '#641332', '#ffcd3e'] },
     swallowtail: { about: 'A long blue forked pennant stretches out in a slow breeze.', params: { span: 1.7, depth: 0.35, rows: 3, notch: 0.36, travel: 0.62, slack: 0.35 }, colors: ['#287ac4', '#10285c', '#8ae8fc'] },
     brocade: { about: 'Six fine rows of gold thread draw a ceremonial banner straight.', params: { rows: 6, stitches: 19, depth: 0.56, gauge: 0.018, notch: 0.05 }, colors: ['#944377', '#3a173d', '#e9a444', '#fff1ba'] },
+    teamFlag: { about: 'A single rectangular team flag ripples in the breeze before it slowly draws taut.', params: { rows: 2, span: 1.7, depth: 0.43, slack: 0.36, travel: 0.62, stitches: 9, gauge: 0.022, notch: 0 }, speed: 0.6, colors: ['#2da55c', '#0d4a2b', '#f6f1dc'] },
   },
   build(fx) {
     const { rows, span, depth, slack, travel, stitches, gauge, notch } = fx.p as Record<

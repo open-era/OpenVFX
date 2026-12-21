@@ -55,7 +55,7 @@ export default defineEffect({
     zh: ['月影滑过雾气', '薄雾中的水中月', '湖面月光倒影', '波光粼粼的月色'],
   },
   events: ['checkpoint'], timing: 'once', duration, extent: 2.45, extentMax: 3.1,
-  kind: 'glow', objects: [],
+  kind: 'reflect', objects: [],
   params: {
     radius: { default: 0.65, min: 0.44, max: 0.84, about: 'Radius of the reflected moon.' },
     travel: { default: 1.04, min: 0.42, max: 1.42, about: 'Half the distance the moon slides across the water.' },
@@ -69,6 +69,16 @@ export default defineEffect({
     glassLake: { about: 'A broad, almost still moon over a few clean ripples.', params: { radius: 0.82, chop: 0.21, bands: 7, drift: 0.4, fog: 0.6 }, speed: 0.72 },
     bloodMoon: { about: 'A copper moon cuts a short rough trail through dense red mist.', colors: ['#ff874c', '#72254b', '#dc4756', '#ffdfaf'], params: { reach: 0.59, fog: 1.32, chop: 1.24 } },
     longCrossing: { about: 'A small moon sweeps far across the lake with a long glittering wake.', params: { travel: 1.4, radius: 0.48, reach: 1.22, bands: 18, drift: 1.5 }, speed: 1.24 },
+    lunarEclipse: {
+      about: 'A dark eclipsed moon rings a blazing copper rim while its shadow ripples down a trail of embers through red mist.',
+      colors: { primary: '#ffb872', secondary: '#d06222', accent: '#3a1016', core: '#140810' },
+      params: { radius: 0.76, chop: 0.98, bands: 13, reach: 1.04, travel: 0.9, fog: 0.78 },
+      speed: 0.88,
+      parts: {
+        farMist: { opacity: 0.7 },
+        nearMist: { opacity: 0.66 },
+      },
+    },
   },
   build, reduced: build,
 });

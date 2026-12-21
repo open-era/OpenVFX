@@ -32,6 +32,12 @@ export default defineEffect({
       about: 'A small, short coat rises gently with a sleeping cub’s breath.',
       params: { radius: 0.94, fringe: 0.08, depth: 0.53, curl: 0.04 }, stretch: [1.15, 0.8], speed: 0.83,
     },
+    warmUnderwing: {
+      about: 'A broad, downy white-gold glow wells up from beneath soft wing feathers in slow breaths.',
+      colors: ['#ffb85c', '#d8c4a4', '#fff2d4'],
+      params: { radius: 1.72, count: 17, curl: 0.03, fringe: 0.07, spread: 0.88, depth: 0.52, inhale: 0.56 },
+      stretch: [1.2, 0.82], speed: 0.78,
+    },
   },
   build(fx) {
     const { radius, count, curl, fringe, spread, depth, inhale } = fx.p as Record<

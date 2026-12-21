@@ -117,7 +117,7 @@ export default defineEffect({
   title: 'Dotted lights climbing a cable',
   category: 'light',
   kind: 'pathpulse',
-  objects: ['cable', 'socket'],
+  objects: ['socket', 'cable'],
   use: 'Place at the foot of a cable to send dotted light trails spiralling up it as a signal or charge climbs the line.',
   find: {
     en: ['dotted light trails climbing cable', 'dotted lights climbing a cable', 'dotted pulses up a wire', 'light dots running up a cable', 'signal dots spiralling up a line'],
@@ -153,6 +153,12 @@ export default defineEffect({
       about: 'Two wide violet trails wind slowly up a tall cable for eerie deep-sea power.',
       colors: ['#9a7cff', '#2a1d6b', '#69f0ff', '#f2f7ff'],
       params: { trails: 2, gauge: 0.085, dotSize: 0.11, spacing: 0.4, trailLen: 2.6, spiral: 0.5, turns: 2.4, climb: 1.45, height: 4.9, motes: 12, collar: 0.32 },
+    },
+    descend: {
+      about: 'A dense rose-gold glow spirals back down the cable to its socket, like a signal draining down an audio lead.',
+      reverse: true,
+      colors: ['#ff4fa3', '#4a1230', '#ffd27a', '#fff5fa'],
+      params: { trails: 1, gauge: 0.1, dotSize: 0.14, spacing: 0.18, trailLen: 2.8, spiral: 0.42, turns: 2.4, climb: 1.45, height: 4.4, motes: 14, collar: 0.4 },
     },
   },
   build: makeBuild(false),

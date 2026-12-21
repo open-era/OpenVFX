@@ -54,6 +54,12 @@ export default defineEffect({
       colors: ['#938681', '#423437', '#ddd4bc'], parts: { flecks: { off: true } },
       params: { width: 1.89, depth: 0.63, rise: 0.85, radius: 0.54, vents: 4 },
     },
+    wetConcrete: {
+      about: 'Small bubbles of trapped air pop across matte grey cement and leave tiny pits with no steam.',
+      colors: ['#93958f', '#4b4d48', '#d0d2cb'], speed: 0.9,
+      parts: { steam: { off: true } },
+      params: { width: 1.7, depth: 0.38, vents: 7, radius: 0.35, tension: 0.72, rise: 0.85, puffSize: 0.15, spatter: 1 },
+    },
   },
   build(fx) {
     const { width, depth, vents, radius, tension, rise, puffSize, spatter } = fx.p as Record<Controls, number>;

@@ -26,6 +26,8 @@ export default defineEffect({
     hairline: { about: 'A slow fine split with three short forks for an early warning.', params: { width: 0.08, count: 3, reach: 1, force: 0.5, beats: 1 } },
     blight: { about: 'A dense, crooked web of sickly green veins across infected stone.', colors: ['#799e53', '#091420', '#c4e176'], params: { count: 9, reach: 2, jaggedness: 1, height: 3.6 } },
     rupture: { about: 'A broad violet rift that beats rapidly before the wall gives way.', colors: ['#7b418b', '#1a0a28', '#ef7ec7'], params: { width: 0.17, force: 1.4, beats: 4, height: 5.6, count: 4 } },
+    moss: { about: 'Thick slow-breathing cushions of luminous moss glowing along wide soft seams.', colors: ['#7cb34f', '#143018', '#e4ff96'], glow: 1.2, saturation: 1.15, brightness: 1.05, speed: 0.6, params: { width: 0.17, height: 3.8, count: 4, reach: 1.1, jaggedness: 0.42, beats: 1, force: 0.5 } },
+    greyVeins: { about: 'Ashen grey veins whose slow pulse creeps upward through the stone.', colors: ['#8c8c8c', '#171717', '#c9c9c9'], speed: 0.75, reverse: true, params: { height: 4.8, width: 0.105, count: 8, reach: 1.8, jaggedness: 0.8, beats: 1, force: 0.95 } },
   },
   build(fx) {
     const { height, width, count, reach, jaggedness, beats, force } = fx.p as Record<

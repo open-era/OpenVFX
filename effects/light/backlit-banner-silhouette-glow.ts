@@ -297,6 +297,11 @@ export default defineEffect({
       params: { rimWidth: 0.22, glowSpread: 1.12, motes: 0 },
       parts: { rays: { off: true }, motes: { off: true } },
     },
+    sunsetCloth: {
+      about: 'Warm sunset-orange and coral rim glowing behind a broad, softly draped plum cloth with a straight hem and drifting warm motes.',
+      colors: ['#ff8738', '#4a1e3a', '#ff6b5e'],
+      params: { aspect: 0.84, notchDepth: 0.06, rimWidth: 0.22, sway: 0.62, glowSpread: 1.42, rays: 6, motes: 18 },
+    },
   },
   build(fx) {
     make(fx, false);

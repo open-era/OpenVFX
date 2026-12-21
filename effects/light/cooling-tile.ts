@@ -69,6 +69,17 @@ export default defineEffect({
       },
       params: { radius: 1.62, corner: 0.22, bevel: 0.14, cooling: 0.92, grain: 0.4, count: 6, flakeSize: 0.07 },
     },
+    blueAfterglow: {
+      about: 'A warm plastic case cools from the rim inward and its afterglow shifts to clear blue.',
+      colors: { primary: '#55c0ff', secondary: '#2570d8', accent: '#c2efff', core: '#eaf7ff' },
+      parts: {
+        tile: { brightness: 1.35 },
+        heat: { colors: ['#ff8a1a', '#ffc24d', '#fff0c8'] },
+        aura: { colors: ['#ff8a1a', '#ffb54d'] },
+        flakes: { colors: ['#ffae3c', '#38a0ff', '#dff2ff'] },
+      },
+      params: { radius: 1.7, corner: 0.28, bevel: 0.13, cooling: 0.9, grain: 0.2, reach: 0.21, count: 24, flakeSize: 0.14 },
+    },
   },
   build(fx) {
     const { radius, corner, bevel, grain, cooling, reach, count, flakeSize } = fx.p;

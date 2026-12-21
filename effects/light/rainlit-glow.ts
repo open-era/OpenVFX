@@ -47,6 +47,12 @@ export default defineEffect({
       colors: ['#ffb347', '#d96a1c', '#ffe7ad', '#fffdf5'], wind: 11, speed: 1.2, glow: 1.25, particleSize: 1.1,
       params: { streak: 4, spread: 1.35, sway: 0.1, rate: 50, radius: 1.42, lens: 0.15, reflection: 1.3, ripple: 1.35 },
     },
+    ghostlyShimmer: {
+      about: 'Pale green drops shimmer and drift sideways in a wide veil while the lamp shrinks to a dim spectral halo.',
+      colors: ['#7dffd0', '#2c5a66', '#c2fff1', '#f4fffb'], speed: 1.05, particleSize: 1.35, density: 1.85, glow: 1.25,
+      parts: { glow: { size: 0.58, opacity: 0.44 }, reflection: { opacity: 0.5 } },
+      params: { rate: 56, spread: 2, sway: 0.42, streak: 2.3, radius: 1.2, lens: 0.095, reflection: 1.05, ripple: 1.4 },
+    },
   },
   build(fx) {
     const p = fx.p;

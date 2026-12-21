@@ -30,6 +30,15 @@ export default defineEffect({
       colors: ['#d8ecff', '#3d6bff', '#ffffff'], scale: 0.68, speed: 1.75, intensity: 1.45, glow: 1.45,
       params: { radius: 1.18, width: 0.105, depth: 0.5, ripple: 0.01, shadows: 3, length: 0.85, delay: 0.03 },
     },
+    tabletop: {
+      about: 'Warm bright highlights bloom across a still polished tabletop with no ripples or long shadows.',
+      colors: ['#ffc46b', '#9a5a2a', '#fff2c0'], speed: 0.9, intensity: 1.12, glow: 1.55,
+      params: { radius: 1.92, width: 0.22, depth: 0.44, ripple: 0.01, shadows: 3, length: 0.85, delay: 0.05 },
+      parts: {
+        shadows: { off: true }, pulse: { opacity: 0.86 },
+        glints: { size: 1.45, glow: 1.2 }, reflection: { size: 1.25, glow: 1.25, brightness: 1.15 },
+      },
+    },
   },
   build(fx) {
     const { radius, width, depth, ripple, shadows, length, delay } = fx.p as Record<'radius' | 'width' | 'depth' | 'ripple' | 'shadows' | 'length' | 'delay', number>;

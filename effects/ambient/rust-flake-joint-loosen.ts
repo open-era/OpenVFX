@@ -364,6 +364,16 @@ export default defineEffect({
       params: { flakeCurl: 1.85, scaleCount: 34, ochreTint: 1.0, plateSize: 1.05, fallSpread: 1.25, dustRate: 10, glintRate: 10, jointCreak: 0.6 },
       parts: { cuirass: { off: true }, floorDrift: { off: true }, rustScales: { size: 1.65 }, oxideDust: { opacity: 0.65 } },
     },
+    rustDrift: {
+      about: 'Loose rust flakes drift slowly downward in wide dusty plumes with gentle curl and pale glints, without the cuirass or floor pile, for use on any rusty pipe or iron fitting.',
+      colors: ['#d4682a', '#5c2d20', '#ffd08c'],
+      speed: 0.62,
+      glow: 0.2,
+      intensity: 1.15,
+      particleSize: 1.5,
+      params: { flakeCurl: 0.85, scaleCount: 24, ochreTint: 1.5, plateSize: 1.15, fallSpread: 1.75, dustRate: 26, glintRate: 5, jointCreak: 0.7 },
+      parts: { cuirass: { off: true }, floorDrift: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

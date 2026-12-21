@@ -13,7 +13,7 @@ export default defineEffect({
   },
   events: ['enemy.alert'],
   timing: 'once', duration: 3.6, extent: 3.55, extentMax: 4.1,
-  kind: 'sweep', objects: ['tower', 'fish'],
+  kind: 'lightcast', objects: ['tower', 'fish'],
   params: {
     sweep: { default: 1.27, min: 0.74, max: 1.55, about: 'Half the distance the beam scans across the water.' },
     spread: { default: 1.3, min: 0.92, max: 1.55, about: 'Half-width of the beam where it touches the waves.' },
@@ -29,6 +29,7 @@ export default defineEffect({
     nightWatch: { about: 'A slow amber beam picks out a few large fish in dark water.', colors: ['#fda653', '#16305c', '#42c1bf', '#fff7d9'], speed: 0.75, params: { count: 4, fishSize: 0.61, spread: 1.08 } },
     baitBall: { about: 'A wide turquoise wash catches a dense shoal of tiny darting fish.', colors: ['#31e0d2', '#183379', '#559dff', '#dbfff8'], params: { spread: 1.55, count: 10, fishSize: 0.36, swim: 2.3, depth: 1 } },
     searchBoat: { about: 'A low, narrow searchlight scans quickly from an offscreen boat without the tower.', parts: { tower: { off: true } }, params: { height: 1.19, spread: 0.95, sweep: 1.55, lens: 0.23 }, speed: 1.38 },
+    flashlight: { about: 'A low, narrow white flashlight beam sweeps fast across the wave crests without the tower or any fish.', colors: ['#eaf8ff', '#12324d', '#4aa7d4', '#ffffff'], parts: { tower: { off: true }, fish: { off: true }, waves: { size: 1.35, brightness: 1.15 }, reflection: { colors: ['#8fd3f0', '#1f5f85', '#ffffff'] } }, params: { height: 1.18, spread: 0.92, sweep: 1.55, depth: 0.57, ripples: 11, lens: 0.21 }, speed: 1.65 },
   },
   build(fx) {
     const { sweep, spread, depth, height, count, fishSize, swim, ripples, lens } = fx.p as Record<

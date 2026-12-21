@@ -96,6 +96,10 @@ export default defineEffect({
       colors: ['#ffeec6', '#f0b366', '#c43c28'], speed: 0.3, glow: 1.4,
       params: { count: 1, radius: 1.8, tilt: 1, length: 1.04, linger: 0.85, width: 0.13, fan: 1.42, sway: 0.32 },
       parts: { fish: { size: 1.25 }, radiance: { off: true }, wake: { off: true }, glints: { off: true } } },
+    sunlitFan: { about: 'One big golden fish fans its wide forked tail in bright sunlight, trailing broad warm ripples.',
+      colors: ['#ffe27a', '#ffa93a', '#fffdf0'], speed: 0.5, glow: 1.25,
+      params: { count: 1, radius: 2.6, tilt: 0.9, length: 1.04, linger: 1.4, width: 0.36, fan: 1.42, sway: 0.12 },
+      parts: { fish: { size: 1.5, opacity: 0.92 }, glints: { glow: 1.4 } } },
   },
   build, reduced: build,
 });

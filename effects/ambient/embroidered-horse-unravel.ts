@@ -198,8 +198,8 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.6,
   extentMax: 3.8,
-  kind: 'cord',
-  objects: ['horse'],
+  kind: 'trace',
+  objects: [],
   elemental: true,
   params: {
     stitchSize: { default: 0.24, min: 0.16, max: 0.34, about: 'Spacing and length of the satin stitches along the horse outline, in units: larger stitches are fewer and chunkier.' },
@@ -234,6 +234,12 @@ export default defineEffect({
       about: 'A wild tangle of long, curly threads that reach far and tumble high above a cool blue palette.',
       colors: ['#bfefff', '#3a6bff', '#ff5fd2', '#f4fdff'],
       params: { threads: 10, curl: 1.35, reach: 1.42, snippets: 16, glints: 12, hold: 0.5, unravel: 1.1 },
+    },
+    frayedSilhouette: {
+      about: 'A dense, dark ink silhouette packed with tight thick stitches that slowly peels apart into a full sheaf of long curling threads, with the sparkles kept low.',
+      colors: ['#3a4570', '#8f7bff', '#1f1838', '#f2f0ff'],
+      params: { stitchSize: 0.16, yarn: 0.085, threads: 10, reach: 1.44, curl: 1.18, hold: 0.68, unravel: 1.3, snippets: 8, glints: 4 },
+      glow: 1.6,
     },
   },
   build,

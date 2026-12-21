@@ -38,6 +38,10 @@ export default defineEffect({
       colors: { primary: '#e9a373', secondary: '#8b4734', accent: '#ffcf9d', core: '#fff0d7' },
       parts: { powder: { colors: '#975121' }, crumbs: { colors: '#793825' }, speckles: { colors: '#a46138' } },
       params: { radius: 1.12, grain: 1.48, count: 170, coat: 1.2, height: 1.85 } },
+    peanut: { about: 'Coarse golden peanut pieces scatter over a wide vanilla cream swirl.',
+      colors: { primary: '#f0d5a0', secondary: '#b9813f', accent: '#fff5df', core: '#fffdf6' },
+      parts: { powder: { off: true }, crumbs: { colors: '#cfa26a', size: 1.38 }, speckles: { colors: '#9a6a38' } },
+      params: { radius: 1.68, peak: 0.86, count: 420, grain: 1.45, spread: 0.84, height: 2.18, sift: 0.88, coat: 1.12 } },
   },
   build(fx) {
     const { count, grain, spread, height, sift, radius, peak, coat } = fx.p as Record<Controls, number>;

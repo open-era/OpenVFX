@@ -46,6 +46,13 @@ export default defineEffect({
       colors: ['#8eda83', '#244356', '#fb7379', '#fff0c5'],
       params: { size: 0.82, arch: 0.57, delay: 0.45, spacing: 1.93, beam: 0.64 },
     },
+    mossGlow: {
+      about: 'Warm glowing eggs sit in a mossy green nest and light the moss around them.',
+      colors: ['#ffc95a', '#2f7a3e', '#9cf05a', '#fff3bf'],
+      params: { count: 1, size: 1.08, sweep: 0.8, beam: 0.7, clutchSize: 0.56, rays: 0.2 },
+      parts: { houses: { off: true }, windows: { off: true }, eggs: { size: 2.2 }, rays: { size: 1.3 } },
+      glow: 2,
+    },
   },
   build(fx) {
     const { count, size, spacing, arch, delay, sweep, beam, clutchSize, rays } = fx.p as Record<

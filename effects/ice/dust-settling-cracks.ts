@@ -59,6 +59,19 @@ export default defineEffect({
         drifts: { colors: ['#a93d52', '#ed777e', '#ffae99'] },
       },
     },
+    underIce: {
+      about: 'Deep blue flakes drift slowly down below a dim fracture and sink into the ice instead of brightening its edge.',
+      colors: ['#3f9be6', '#163a8a', '#a9f0ff'],
+      speed: 0.78,
+      glow: 0.28,
+      params: { reach: 1.9, depth: 1.06, width: 0.095, count: 12, grainSize: 0.058, height: 1.02, fallTime: 0.78, buildup: 0.04 },
+      parts: {
+        lip: { off: true },
+        cracks: { colors: ['#2f7fd6', '#163a8a', '#6fc6ff'], brightness: 0.85 },
+        drifts: { opacity: 0.5, brightness: 0.72 },
+        dust: { offset: [0, -0.11], delay: 0.07, speed: 0.82, size: 1.18, colors: ['#b8f2ff', '#4ba4ea', '#e6fbff'] },
+      },
+    },
   },
   build(fx) {
     const { reach, depth, width, count, grainSize, height, fallTime, buildup } = fx.p as Record<

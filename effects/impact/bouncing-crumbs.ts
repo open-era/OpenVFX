@@ -154,6 +154,16 @@ export default defineEffect({
         grains: { rotation: Math.PI, offset: [0, 0.8], stretch: [0.55, 0.35], size: 1.6 },
       },
     },
+    oatFlakes: {
+      about: 'Thin oat flakes fan out wide and skim low across a slick icy surface instead of tumbling as chunks.',
+      colors: ['#d8b878', '#a87c44', '#f2d98f'],
+      params: { count: 34, size: 0.155, spread: 6.3, speed: 7.4, bounce: 0.33, spin: 7, grains: 42 },
+      parts: {
+        chunks: { off: true },
+        flakes: { stretch: [1.45, 0.62], size: 1.5 },
+        grains: { stretch: [1.3, 0.75], size: 0.9 },
+      },
+    },
   },
   build: fx => spray(fx, false),
   reduced: fx => spray(fx, true),

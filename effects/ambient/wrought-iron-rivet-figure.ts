@@ -504,6 +504,30 @@ export default defineEffect({
         crownSparks: { delay: -0.44, speed: 0.42, size: 1.9 },
       },
     },
+    implantSpine: {
+      about: 'A sleek steely-blue implant spine lighting glowing cyan nodes one after another from the lower back up to a bright bloom at the neck, with the forged iron frame switched off.',
+      colors: ['#2e4d6b', '#1f7a9c', '#38e8ff', '#f0ffff'],
+      glow: 1.2,
+      intensity: 1.1,
+      parts: {
+        ironSpine: { off: true },
+        crownBurst: { size: 0.8 },
+        crownSparks: { size: 0.75 },
+      },
+      params: {
+        rivetCount: 7,
+        popInterval: 1.05,
+        gapShrink: 2.3,
+        spineHeight: 2.45,
+        frameWidth: 0.44,
+        flashBrightness: 1.12,
+        beadSparks: 12,
+        crownRing: 0.64,
+      },
+      volume: 0.85,
+      shake: 0.6,
+      pitch: 1.08,
+    },
   },
   build(fx) {
     make(fx, false);

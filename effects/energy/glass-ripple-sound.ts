@@ -197,6 +197,15 @@ export default defineEffect({
         glints: { off: true },
       },
     },
+    clockGlass: {
+      about: 'A flat rectangular clock-dial pane rattling hard side to side as ripples race across its face and sound arcs press in.',
+      colors: ['#c9ecff', '#3f64c4', '#ffd36e', '#ffffff'],
+      params: { vessel: 0, rippleAmp: 1, rippleCount: 6, rippleSpeed: 1.5, arcs: 4, arcReach: 1.05, tremor: 1, glints: 18 },
+      parts: {
+        glass: { brightness: 1.1 },
+        ripples: { glow: 1.15 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

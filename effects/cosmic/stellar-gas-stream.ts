@@ -12,7 +12,7 @@ export default defineEffect({
     en: ['curling gas stream between stars', 'binary star mass transfer', 'stellar gas bridge', 'accretion spiral', 'Roche lobe overflow', 'one star feeding another'],
     zh: ['双星之间卷曲的气流', '双星物质转移', '恒星气体桥', '螺旋吸积流', '洛希瓣溢出', '恒星吸取伴星物质'],
   },
-  kind: 'vapour', objects: ['donorStar', 'companionStar'],
+  kind: 'vortex', objects: ['donorStar', 'companionStar'],
   events: ['charge.gather'], elemental: true,
   timing: 'loop', duration: 4, release: 0.7, extent: 3.25, extentMax: 4.05,
   params: {
@@ -30,6 +30,7 @@ export default defineEffect({
     redGiant: { about: 'A swollen red giant sheds a thick golden wake into a tight binary.', colors: ['#ff773e', '#a12b57', '#ffda68'], params: { donor: 0.91, span: 1.48, width: 0.53, speed: 1 } },
     blueDwarf: { about: 'A compact blue pair exchanges a fine fast stream across a wide gap.', colors: ['#56dcff', '#334dd4', '#b7a4ff'], params: { donor: 0.49, companion: 0.23, span: 2.1, speed: 4, width: 0.24, sag: 0.4 } },
     whirlpool: { about: 'An extended violet vortex catches deep loops of torn atmosphere.', colors: ['#c08aff', '#6237ae', '#ff83bc'], params: { curl: 1.31, sag: 1.41, threads: 6, rays: 0.4 }, speed: 0.72 },
+    wisps: { about: 'A lone swollen star sheds loose pale-green wisps that stream away and curl up with no companion.', colors: ['#8dffb0', '#1f9e73', '#f2ffe8'], params: { donor: 0.88, companion: 0.27, span: 1.9, curl: 0.95, sag: 1.15, width: 0.54, threads: 6, speed: 3, rays: 0.92 }, parts: { companionStar: { off: true } } },
   },
   build(fx) {
     const { span, donor, companion, curl, sag, width, threads, speed, rays } = fx.p as Record<Param, number>;

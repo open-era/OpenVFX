@@ -108,6 +108,45 @@ export default defineEffect({
         chips: { size: 1.7, colors: ['#c9f1ff', '#1d6fa3', '#ffffff'] },
       },
     },
+    rockCavity: {
+      about: 'Fine pale sand trickles in a narrow stream from a small hole in weathered rock.',
+      colors: ['#e3c18a', '#9a7748', '#f7e6bd', '#fffaf0'],
+      intensity: 1.08,
+      speed: 0.92,
+      params: { bore: 0.18, rim: 1.05, grainSize: 0.064, spread: 0.32, count: 252, chips: 10, gravity: 11.2, pourTime: 1.16 },
+      parts: { plate: { colors: ['#848a8a', '#33393b', '#c3c8c5'], saturation: 0.5 } },
+    },
+    emberCrack: {
+      about: 'Glowing ember grit spills in a narrow stream from a crack in dark rock, cooling from hot yellow to deep red as it falls.',
+      colors: ['#ff9a2e', '#6e1a0b', '#ffd76a', '#fffbe0'],
+      intensity: 1.12,
+      glow: 2.2,
+      params: { bore: 0.2, rim: 1.05, grainSize: 0.078, spread: 0.36, count: 228, chips: 18, gravity: 11.6, pourTime: 1.12 },
+      parts: {
+        plate: { colors: ['#6a6259', '#2c2723', '#958b7f'], saturation: 0.4 },
+        grains: {
+          colors: [
+            { at: 0, color: '#fff2b0' }, { at: 0.3, color: '#ffb02e' },
+            { at: 0.65, color: '#ff6a1a' }, { at: 0.9, color: '#b02a0e' }, { at: 1, color: '#4a1208' },
+          ],
+          size: 1.12,
+        },
+        fines: {
+          colors: [
+            { at: 0, color: '#fffbe0' }, { at: 0.4, color: '#ffd15c' },
+            { at: 0.85, color: '#ff6a1a' }, { at: 1, color: '#8a2410' },
+          ],
+          blend: 'add',
+          size: 1.15,
+        },
+        chips: {
+          colors: [
+            { at: 0, color: '#ffe58a' }, { at: 0.5, color: '#ff8a2a' }, { at: 1, color: '#7a2410' },
+          ],
+          size: 1.1,
+        },
+      },
+    },
   },
   build: fx => pour(fx, false),
   reduced: fx => pour(fx, true),

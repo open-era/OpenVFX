@@ -155,7 +155,7 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.65,
   extentMax: 3.4,
-  kind: 'sweep',
+  kind: 'pathpulse',
   objects: [],
   params: {
     length: { default: 2, min: 1.4, max: 2.7, about: 'Half the length of the band and of the glint travel, in units.' },
@@ -192,6 +192,12 @@ export default defineEffect({
       about: 'A short thin quick streak with sparse sparkles for small UI accents.',
       speed: 1.3,
       params: { length: 1.4, thickness: 0.15, glintSize: 0.42, sparkles: 0.35, trail: 0.28, bow: 0.2 },
+    },
+    inkSweep: {
+      about: 'A wide prismatic sheen sweeps along a thin straight rainbow ink stroke, like a shine passing over drawn doodles.',
+      colors: { bad: '#ff3b6b', gold: '#ffb400', good: '#4fe07a', primary: '#3f7dff', secondary: '#a94dff', accent: '#2fe0ff', core: '#fff7e8' },
+      speed: 1.1,
+      params: { length: 2.7, thickness: 0.22, bow: 0, bands: 1, sheen: 1, glintSize: 0.85, spread: 0.95, trail: 0.72, sparkles: 0.4, reflection: 0.35 },
     },
   },
   build(fx) { make(fx, false); },

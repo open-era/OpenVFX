@@ -86,7 +86,7 @@ export default defineEffect({
     zh: ['木块向上喷发', '木方炸飞', '木块弹起', '木头碎片迸出'],
   },
   events: ['hit.heavy'], timing: 'once', duration: 1.45, center: [0, 1.25], extent: 2.6, extentMax: 3.75,
-  kind: 'spray', objects: [],
+  kind: 'debris', objects: [],
   params: {
     count: { default: 9, min: 5, max: 14, about: 'Number of solid wood blocks flung into the air.' },
     size: { default: 0.22, min: 0.15, max: 0.3, about: 'Half thickness of the blocks and scale of the splinters.' },
@@ -103,6 +103,10 @@ export default defineEffect({
       colors: ['#e7ae60', '#ab5b25', '#fff6bd'], params: { count: 14, size: 0.16, chips: 60, height: 3.4, tumble: 9 } },
     toyBox: { about: 'Painted toy blocks spring up in a tight playful column without splinters.',
       colors: ['#fa5448', '#395fbc', '#ffda36'], params: { count: 7, spread: 1.4, height: 3.55 }, parts: { splinters: { off: true } } },
+    blackShards: { about: 'A wide burst of many thin black-charcoal splinters with a dim ash ring, without the heavy timber blocks.',
+      colors: ['#2f2f2f', '#4a4a4a', '#7c7c7c'], params: { count: 5, size: 0.3, height: 3.4, spread: 2.95, tumble: 8, chips: 64, radius: 1.6 },
+      density: 1.75, scale: 1.25, gravity: 0.75, speed: 0.72,
+      parts: { blocks: { off: true }, splinters: { size: 1.85 } } },
   },
   build: eruption(false), reduced: eruption(true),
 });

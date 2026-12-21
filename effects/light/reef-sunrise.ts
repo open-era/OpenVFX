@@ -78,6 +78,12 @@ export default defineEffect({
       params: { count: 3, height: 0.73, sun: 0.24, rays: 3, spread: 0.24, passage: 0.8 },
       colors: { primary: '#ff8361', secondary: '#93345e', accent: '#ffb863', gold: '#ffd584' }, speed: 0.78,
     },
+    kelp: {
+      about: 'Rise through a dense stand of tall olive kelp to the golden dawn waterline as warm sunrise shafts fan across the surface.',
+      params: { count: 7, height: 0.79, foliage: 1, spread: 0.42, rays: 7, sun: 0.23, passage: 0.82, ripples: 9 },
+      colors: { primary: '#86a84a', secondary: '#0a3b31', accent: '#ffa64d', gold: '#ffd878', core: '#fff0b0' },
+      speed: 0.8,
+    },
     streetlights: {
       about: 'A row of dark submerged streetlights glows warm amber along the seabed and dims as pale dawn light sweeps through the water.',
       params: { count: 7, height: 0.79, foliage: 0, spread: 0.28, rays: 4, sun: 0.15, passage: 0.82, ripples: 8 },

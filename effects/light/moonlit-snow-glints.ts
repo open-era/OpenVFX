@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['weather.snow'],
   timing: 'loop', duration: 3, release: 0.55, extent: 2.55, extentMax: 3.35,
-  kind: 'glow', objects: ['drifts'], elemental: true,
+  kind: 'glints', objects: ['drifts'], elemental: true,
   params: {
     radius: { default: 2.5, min: 1.6, max: 3.25, about: 'Half span of the snow patch in ground units.' },
     depth: { default: 0.69, min: 0.46, max: 0.94, about: 'Front to back depth relative to the span.' },
@@ -30,6 +30,16 @@ export default defineEffect({
       params: { depth: 0.92, count: 12, grains: 94, rays: 0.13, linger: 0.42, breadth: 0.6 } },
     frostTrail: { about: 'A thin strip of violet frost sparkles along a sheltered path without loose powder.',
       colors: ['#9993de', '#463772', '#e8aeff', '#fff8ff'], params: { depth: 0.46, bend: 0.032, breadth: 0.55 }, parts: { powder: { off: true } } },
+    rainbowDrift: { about: 'Rainbow motes drift across the snow while every crystal glint breaks into a shifting prism of colour.',
+      colors: [{ at: 0, color: '#ff2d55' }, { at: 0.14, color: '#ff8a1f' }, { at: 0.28, color: '#ffe62e' }, { at: 0.42, color: '#38f25a' },
+        { at: 0.57, color: '#22d3ff' }, { at: 0.72, color: '#4f7bff' }, { at: 0.87, color: '#b25cff' }, { at: 1, color: '#ff3fa4' }],
+      params: { count: 12, grains: 95, depth: 0.78, breadth: 0.48, rays: 0.21, linger: 0.55 },
+      parts: {
+        drifts: { colors: ['#bcd6ff', '#3a4b9e', '#ffd9a0'] },
+        moonlight: { colors: ['#8fd8ff', '#b9a2ff', '#fff1c2'] },
+        glints: { colors: ['#ff7ad9', '#63f2ff', '#fff7a8'], size: 1.2, glow: 1.2 },
+        powder: { speed: 1.2, size: 2.2, glow: 0.7, density: 1.5 },
+      } },
   },
   build(fx) {
     const { radius, depth, bend, breadth, count, rays, linger, grains } = fx.p as Record<

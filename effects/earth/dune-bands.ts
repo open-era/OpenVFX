@@ -40,7 +40,7 @@ export default defineEffect({
   events: ['ambient.dust'],
   timing: 'loop', duration: 6, release: 0.75,
   extent: 3.6, extentMax: 5,
-  kind: 'strips', objects: [],
+  kind: 'grains', objects: [],
   params: {
     width: { default: 3.6, min: 2.4, max: 5, about: 'Half-width of the dune field in world units.' },
     rows: { default: 5, min: 3, max: 9, about: 'Number of ridges, rounded to an odd count around the middle dune.' },
@@ -65,6 +65,16 @@ export default defineEffect({
       about: 'A field of narrow silver ridges crosses cool violet shadows on a still night.',
       colors: ['#8778ac', '#281c52', '#c8e6ff'], speed: 0.55,
       params: { rows: 9, thickness: 0.69, bend: 0.065, lip: 0.12, drift: 0.035 },
+    },
+    whiteStripe: {
+      about: 'Stark white stripe marks run along the crests of warm golden sand dunes as they slowly shift.',
+      speed: 0.68,
+      params: { rows: 3, bend: 0.09, drift: 0.05, thickness: 1.04, ripple: 0.16, lip: 0.13 },
+      parts: {
+        lee: { colors: ['#7a5229'] },
+        slopes: { colors: ['#e6b064', '#ffffff'] },
+        crests: { colors: ['#ffffff', '#ffffff'] },
+      },
     },
   },
   build(fx) { draw(fx, false); },

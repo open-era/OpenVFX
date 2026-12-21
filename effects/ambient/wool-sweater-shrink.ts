@@ -212,6 +212,12 @@ export default defineEffect({
       speed: 0.9,
       params: { fuzz: 90, rise: 1.05, felt: 1, stitch: 0.62, wrinkleFreq: 1.45, shrink: 0.36, steam: 0.08, waveReach: 0.7 },
     },
+    wetClump: {
+      about: 'Heavy damp wool whose matted fibres clump tight and lie pressed flat on the table with almost no fluff or vapour lifting off.',
+      colors: ['#657786', '#27323c', '#a6bac6', '#eef5f8'],
+      speed: 0.85,
+      params: { shrink: 0.52, shrinkTime: 2.0, felt: 1, stitch: 0.72, wrinkleFreq: 1.6, fuzz: 14, rise: 0.15, steam: 0.05, waveReach: 0.6 },
+    },
   },
   build: fx => make(fx, false),
   reduced: fx => make(fx, true),

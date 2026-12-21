@@ -21,6 +21,8 @@ export default defineEffect({
   id: 'ambient.dashboards',
   title: 'Rising columns',
   category: 'ambient',
+  kind: 'hud',
+  objects: [],
   use: 'A bar chart draws itself in a dashboard, a report or a results screen: play it at the middle of the chart\'s baseline and the columns rise one after another, the tallest lights up, and the row settles into a line.',
   find: {
     en: ['bar chart', 'columns', 'dashboard', 'chart animation', 'growing bars', 'statistics', 'graph', 'results chart', 'rising bars'],
@@ -67,6 +69,12 @@ export default defineEffect({
       about: 'A tall, dramatic skyline: tall columns of very different heights over a bold grid.',
       params: { height: 4.6, contrast: 1, bars: 8, grid: 4, sparkle: 1.8, round: 0.15 },
       colors: ['#9b7bff', '#3c2a9c', '#ff5fc8', '#fff0ff'],
+    },
+    leaderboard: {
+      about: 'A results leaderboard: eight square-topped solid blocks of close, varied scores rising in a tight row, the top score in gold.',
+      params: { bars: 8, gap: 0.2, round: 0, width: 8.4, height: 3.4, contrast: 1, grid: 0, stagger: 0.08, growTime: 0.45, sparkle: 1.4 },
+      colors: ['#2f86f5', '#173ea6', '#ffc72e', '#ffffff'],
+      speed: 1.15,
     },
   },
   build(fx) {

@@ -177,6 +177,17 @@ export default defineEffect({
       parts: { book: { off: true }, aura: { off: true } },
       params: { stitchSize: 1.1, reach: 1.28, curl: 1.25, motes: 20, radiance: 1.0 },
     },
+    clothCase: {
+      about: 'Broad linen and indigo cloth bands unwind from a hidden manuscript case, with the open book and halo switched off.',
+      colors: ['#f0c987', '#233a63', '#c95b3f', '#fff1d6'],
+      parts: {
+        book: { off: true }, aura: { off: true },
+        threads: { size: 1.7, colors: ['#3d5490', '#e8c26b', '#fff0cf', '#ffffff'] },
+        stitches: { colors: ['#c95b3f', '#f0c987', '#f4dcae', '#fff1d6'] },
+      },
+      params: { stitches: 6, stitchSize: 1.25, unravel: 1.25, reach: 1.3, curl: 1.3, motes: 12, radiance: 0.8, height: 0.74 },
+      speed: 0.88, glow: 1.2,
+    },
   },
   build(fx) { bookStitchesUnravel(fx, false); },
   reduced(fx) { bookStitchesUnravel(fx, true); },

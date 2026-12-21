@@ -211,6 +211,11 @@ export default defineEffect({
       colors: ['#d8c08f', '#8a6a3d', '#fff2cc'],
       params: { ridges: 6, breadth: 0.62, relief: 0.7, rise: 0.34, warp: 0.45, cracks: 0.35, clods: 10, clodSize: 0.08, dust: 36, dustSize: 0.34 },
     },
+    sunBakedMud: {
+      about: 'Sun-baked mud swells into a few broad, deeply cracked crusts that bulge upward with barely a clod or dust.',
+      colors: ['#c9854f', '#6b3f24', '#ffe3b0'],
+      params: { ridges: 3, length: 1.55, reach: 1.25, breadth: 0.9, relief: 1, rise: 0.5, warp: 0.12, cracks: 1, clods: 10, clodSize: 0.07, dust: 8, dustSize: 0.18 },
+    },
   },
   build(fx) {
     buildHeave(fx, false);

@@ -68,6 +68,17 @@ export default defineEffect({
       particleSize: 1.85,
       parts: { sheet: { off: true }, powder: { size: 1.65, offset: [0, -0.38] } },
     },
+    summitSpindrift: {
+      about: 'Wind-driven snow lifts off the bare summit rocks in fast cold gusts, with no solid slab peeling away.',
+      colors: ['#eaf6ff', '#7fa9d9', '#ffffff', '#bfe6ff'],
+      params: { width: 2.85, height: 1.98, lift: 1.45, peel: 0.7, flakes: 100, drift: 1.65, shell: 0, heave: 0 },
+      speed: 1.1,
+      glow: 0.95,
+      density: 1.5,
+      intensity: 1.05,
+      particleSize: 1.18,
+      parts: { sheet: { off: true }, powder: { size: 1.28, offset: [0.1, -0.18] } },
+    },
   },
   build(fx) {
     const { width, height, lift, curl, peel, flakes, drift, shell, heave } = fx.p as Record<Params, number>;

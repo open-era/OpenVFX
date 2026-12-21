@@ -43,6 +43,10 @@ export default defineEffect({
       parts: { grip: { off: true }, reel: { off: true }, paw: { off: true }, clasp: { off: true }, click: { off: true } } },
     heavyDuty: { about: 'A broad blue strap with an oversized brass clasp for a strong pull.',
       colors: ['#4089d6', '#182e58', '#ffb945'], params: { width: 0.14, radius: 0.98, slack: 0.36, clipSize: 1.28, turns: 2.1 } },
+    silverFoil: { about: 'A broad reflective silver foil strip glints as it winds back onto a plain hand reel.',
+      colors: ['#b9c2cb', '#4e5a66', '#f7fbff', '#ffffff'], speed: 0.92,
+      params: { length: 2.9, slack: 0.66, width: 0.14, turns: 2.4, radius: 0.98, rewind: 0.6 },
+      parts: { lead: { size: 1.3 }, coil: { size: 1.15 }, paw: { off: true }, clasp: { off: true }, click: { off: true } } },
   },
   build(fx) {
     const { length, slack, width, turns, radius, clipSize, rewind } = fx.p as Record<

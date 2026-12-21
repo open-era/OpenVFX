@@ -235,6 +235,12 @@ export default defineEffect({
       colors: ['#7c878c', '#454e53', '#b9c8cf', '#f0f6f8'],
       params: { radius: 1.28, rise: 0.7, spread: 1.85, stones: 5, stoneSize: 0.36, spatter: 36, clods: 6, wet: 0.8, tongues: 4 },
     },
+    moonSilver: {
+      about: 'Cold silver moonlight glints across a wide sheet of wet mud as dark mud slowly swallows two small stones.',
+      colors: ['#5d6d7c', '#232e3a', '#cfdce8', '#f4faff'],
+      speed: 0.85,
+      params: { radius: 1.15, rise: 1.05, spread: 1.8, stones: 2, stoneSize: 0.34, spatter: 0, clods: 4, wet: 1, tongues: 2 },
+    },
   },
   build(fx) { bury(fx, false); },
   reduced(fx) { bury(fx, true); },

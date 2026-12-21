@@ -97,6 +97,11 @@ export default defineEffect({
       colors: ['#97bf25', '#306021', '#ffb820'], parts: { filament: { off: true } },
       params: { radius: 1.38, tilt: 0.58, memory: 0.52, width: 0.21, tumble: 0.4 },
     },
+    carved: {
+      about: 'A small gold spark runs down a long glowing spiral groove carved into stone.',
+      colors: ['#ffc65c', '#9a5516', '#ffe9a6', '#fff9e8'], speed: 1.05,
+      params: { radius: 1.7, turns: 3.1, tilt: 1, memory: 0.88, width: 0.26, size: 0.2, tumble: 0.22 },
+    },
   },
   build(fx) { windIn(fx, false); },
   reduced(fx) { windIn(fx, true); },

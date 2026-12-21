@@ -19,6 +19,8 @@ export default defineEffect({
   id: 'energy.typography',
   title: 'Wedge-wipe lettering',
   category: 'energy',
+  kind: 'sweep',
+  objects: [],
   use: 'A headline, level title or announcement slides into view behind a slanted wedge that sweeps across the line, each letter sharpening into focus as the wedge passes. Play it at the middle of the screen or the spot the title belongs.',
   find: {
     en: ['wedge wipe', 'title reveal', 'headline reveal', 'kinetic typography', 'lettering', 'level title', 'wipe reveal', 'text reveal', 'banner'],
@@ -57,6 +59,13 @@ export default defineEffect({
     quiet: {
       about: 'A calm lower-third: a short, light headline with no sparks or glow, wiped across gently.',
       params: { letters: 4, weight: 0.8, sparks: 2, size: 0.8, slant: 12 }, parts: { sparks: { off: true }, glow: { off: true } },
+    },
+    gilded: {
+      about: 'A broad warm beam sweeps straight across the line and picks out gilded gold lettering that sits still, like a flashlight finding an inscription in the dark.',
+      params: { slant: 0, softness: 2, wipeTime: 1.2, wedge: 1.8, drop: 0, weight: 1.15, sparks: 2 },
+      colors: ['#ffc125', '#b9781a', '#ffd97a', '#fff6d8'],
+      glow: 1.8,
+      parts: { wedge: { brightness: 0.72 } },
     },
   },
   build(fx) {

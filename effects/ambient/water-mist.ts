@@ -96,6 +96,12 @@ export default defineEffect({
       parts: { surface: { off: true } },
       speed: 0.85,
     },
+    moonlitMist: {
+      about: 'Cold night mist rises and slides sideways across a pond, veiling a moonlit reflection.',
+      colors: ['#6a8fd8', '#0d1a30', '#b4c4dd', '#f8fbff'],
+      params: { span: 4.3, rise: 2, drift: 1.4, curl: 0.85, depth: 1.4, thickness: 1.2 },
+      speed: 0.58,
+    },
   },
   build(fx) { draw(fx, false); },
   reduced(fx) { draw(fx, true); },

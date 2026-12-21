@@ -28,6 +28,7 @@ export default defineEffect({
     woodland: { about: 'Lush forest moss with a deep footprint and tall golden capsules.', colors: ['#71ad43', '#1d542d', '#d7ec68', '#ffe7a0'], params: { height: 0.2, stems: 8, spread: 0.63, depth: 1 } },
     bog: { about: 'Heavy wet peat keeps a broad impression for longer before lifting.', colors: ['#269184', '#163449', '#abe68b', '#e3fbb9'], params: { hold: 0.45, spread: 0.71, fans: 10, stems: 4 }, speed: 0.8 },
     lightStep: { about: 'A narrow toe tap in a small patch of close-cropped moss.', params: { radius: 1.34, height: 0.11, hold: 0.12, depth: 0.61, spread: 0.35, fans: 17 }, speed: 1.24 },
+    packedDirt: { about: 'Packed brown earth flattens under a broad dent, holds it, then slowly lifts back.', colors: ['#8a6a48', '#3f2e20', '#c4a273', '#e9d5ae'], params: { height: 0.105, fans: 18, spread: 0.58, depth: 0.74, hold: 0.4, stems: 3 }, speed: 1.05 },
   },
   build(fx) {
     const { radius, depth, spread, hold, fans, height, stems } = fx.p as Record<

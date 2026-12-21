@@ -11,7 +11,7 @@ export default defineEffect({
     zh: ['脚下荡漾的树叶阴影', '脚步踏出树影涟漪', '林间斑驳光影', '足迹周围的叶影波纹'],
   },
   timing: 'once', duration: 1, events: ['footstep'], elemental: true,
-  kind: 'rings', objects: [], extent: 1.67, extentMax: 2.32,
+  kind: 'shadow', objects: [], extent: 1.67, extentMax: 2.32,
   params: {
     radius: { default: 1.4, min: 1.05, max: 1.85, about: 'Reach of the wave across the ground.' },
     sprigs: { default: 10, min: 6, max: 14, about: 'Number of three-leaf shadows around the step.' },
@@ -30,6 +30,9 @@ export default defineEffect({
       colors: ['#bc653a', '#4c2332', '#ffcc69'], params: { fullness: 1.29, span: 0.4, sprigs: 8, travel: 0.77, width: 0.071 } },
     unseen: { about: 'A wide moonlit tremor marks an invisible walker without leaving a print.',
       colors: ['#7779bd', '#242149', '#b5f7ef'], parts: { print: { off: true } }, params: { depth: 0.63, radius: 1.77, bend: 0.12, sprigs: 12 } },
+    rainbow: { about: 'A wide glowing halo of red, gold, green and violet ripples encircles the leaf shadows.',
+      colors: ['#ff5a6e', '#ffd24a', '#4ee38a', '#8f6bff'], glow: 0.9,
+      params: { radius: 1.82, width: 0.083, bend: 0.115, sprigs: 10, travel: 0.78 } },
   },
   build(fx) {
     const { radius, sprigs, span, fullness, bend, travel, width, sole, depth } = fx.p as Record<Param, number>;

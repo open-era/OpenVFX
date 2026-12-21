@@ -77,6 +77,12 @@ export default defineEffect({
       params: { radius: 0.78, width: 0.061, beats: 4, swell: 0.23, arc: 0.6 },
       colors: ['#ffb81f', '#ff8a00', '#ffee99'],
     },
+    silverCollar: {
+      about: 'Pulse a narrow silver collar of light around a bottle neck.',
+      objects: false, glow: 2.2, intensity: 1.3, brightness: 1.1, saturation: 0.45, blend: 'normal',
+      params: { radius: 0.78, width: 0.032, beats: 3, swell: 0.1, arc: 0.55 },
+      colors: ['#c6d0dc', '#7e8da0', '#ffffff'],
+    },
   },
   build: fx => mark(fx, false),
   reduced: fx => mark(fx, true),

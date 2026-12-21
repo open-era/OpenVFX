@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['spell.cast', 'charge.release'],
   timing: 'once', duration: 2.5, extent: 2.6, extentMax: 3.3,
-  kind: 'lightcast', objects: ['prism', 'moon'],
+  kind: 'lightcast', objects: ['prism'],
   params: {
     radius: { default: 2.6, min: 1.65, max: 3.3, about: 'Half the field of light in world units.' },
     glass: { default: 0.34, min: 0.22, max: 0.44, about: 'Size of the triangular prism relative to the field.' },
@@ -27,6 +27,7 @@ export default defineEffect({
     solstice: { about: 'A broad rainbow lingers until a late, narrow beam cuts through it.', speed: 0.8, params: { spread: 0.66, change: 0.61, beam: 0.12, slope: 0.32 } },
     moonrise: { about: 'A large crescent quickly floods a small prism with rising light.', params: { glass: 0.23, moon: 0.21, beam: 0.32, slope: -0.12, change: 0.33, stars: 8 } },
     bloodMoon: { about: 'A heavy crystal casts a ruby shaft under a copper moon.', parts: { moonlight: { colors: ['#db394c', '#731b4b', '#ffcb91'] }, moon: { colors: ['#ff7541', '#ffe693'] } }, params: { glass: 0.44, stars: 3, spread: 0.31, slope: 0.06 } },
+    firelightMoon: { about: 'A flickering amber firelight fans out of the prism and cools into a broad, steady silver moonlight wash.', glow: 1.15, parts: { incidentRay: { colors: ['#cfe0f2', '#f7fbff'] }, prism: { colors: ['#e6edf7', '#a8b8d0', '#ffffff'] }, spectrum: { colors: ['#ff7a12', '#c91f07', '#ffd447'] }, moonlight: { colors: ['#dbe6f5', '#f3f8ff', '#ffffff'] }, moon: { colors: ['#e3ebf6', '#ffffff'] }, stars: { colors: ['#cfe0f5', '#ffffff'] } }, params: { spread: 0.64, beam: 0.31, change: 0.52, moon: 0.19, stars: 7, slope: 0.18 } },
   },
   build(fx) {
     const { radius, glass, spread, beam, moon, change, slope, stars } = fx.p as Record<'radius' | 'glass' | 'spread' | 'beam' | 'moon' | 'change' | 'slope' | 'stars', number>;

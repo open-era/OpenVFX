@@ -98,6 +98,17 @@ export default defineEffect({
       },
       glow: 1.35, intensity: 1.15, speed: 0.75,
     },
+    ventUplight: {
+      about: 'A single beam rises from a glowing floor vent and sways up through thick vent haze.',
+      colors: ['#8ff5cf', '#1e6f66', '#d6fff2', '#f4fffb'],
+      params: { count: 1, width: 0.6, sweep: 1.42, haze: 1.88, depth: 0.42 },
+      parts: {
+        shafts: { rotation: Math.PI, offset: [0, 4] },
+        flares: { offset: [0, -4], size: 1.75, glow: 1.15 },
+        pools: { rotation: Math.PI, size: 0.55, opacity: 0.4 },
+      },
+      glow: 1.25, speed: 0.65,
+    },
   },
   build: fx => cast(fx, false),
   reduced: fx => cast(fx, true),

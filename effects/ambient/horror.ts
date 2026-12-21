@@ -84,6 +84,7 @@ export default defineEffect({
     smother: { about: 'A heavy, even closing in from all four corners, with no tendrils.', params: { depth: 0.65, spread: 0, lean: 0, ragged: 0.3, dim: 1 } },
     closingThreads: { about: 'A thin, ragged darkness closing in around the screen edge, leaving the middle faintly lit.', params: { depth: 0.3, spread: 0.9, ragged: 1.2, strength: 0.5, dim: 1, softness: 1, breaths: 1 } },
     forestFloor: { about: 'Dark moss-green shade spreading inward from the bottom corners across a forest floor.', colors: ['#1d2a16', '#070c05', '#647544'], params: { depth: 0.65, spread: 0.9, softness: 3.5, ragged: 0.3, strength: 0.9, lean: 0.4, breaths: 1, dim: 1 } },
+    lampsOut: { about: 'A warm, soft closing vignette that swallows the screen evenly and slowly, as if the lamps are going out.', colors: ['#3a2410', '#050302', '#b07838'], speed: 0.6, params: { depth: 0.6, spread: 0.7, softness: 3, ragged: 0.45, strength: 1, lean: 0, dim: 1 } },
   },
   source: 'horror/ink-from-the-corners',
   build(fx) {

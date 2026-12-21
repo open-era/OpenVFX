@@ -68,6 +68,12 @@ export default defineEffect({
       params: { height: 1.72, grain: 3.5, gloss: 0.52, band: 0.7 },
       parts: { cloth: { off: true } },
     },
+    woodenBlade: {
+      about: 'A narrow pale wooden blade is rubbed along its length by a small linen rag.',
+      colors: ['#d6b883', '#8a6337', '#ffeab3', '#f1ead8'],
+      params: { length: 2.85, height: 1, grain: 6.5, knot: 0.14, band: 0.32, gloss: 0.95, travel: 0.62 },
+      parts: { cloth: { colors: ['#8fa8b8', '#465c6d', '#e6d3ac', '#f2f4f1'], size: 1.12 } },
+    },
   },
   build: stroke(false), reduced: stroke(true),
 });

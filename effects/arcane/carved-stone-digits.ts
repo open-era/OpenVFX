@@ -40,6 +40,10 @@ export default defineEffect({
       colors: ['#f4f4e9', '#d7e0df', '#e4ebe8', '#fffef8'], glow: 0, density: 4,
       params: { stroke: 0.114, bevel: 0.24, count: 21, morph: 0.22 },
       parts: { tablet: { off: true }, carving: { off: true }, chips: { size: 0.62 } } },
+    pebbleRunes: { about: 'Glowing amber runes on weathered stone tally up from one to three while chunky pebbles spill at each count.',
+      colors: ['#ffb84d', '#5b554f', '#e8d7b3', '#fff6e0'], glow: 1.25, speed: 0.85,
+      params: { reverse: 1, count: 21, wear: 0.9, morph: 0.2 },
+      parts: { tablet: { saturation: 0.35, brightness: 0.6 }, chips: { size: 2.7 } } },
   },
   build(fx) {
     const { radius, span, stroke, bevel, wear, morph, count, reverse } = fx.p as

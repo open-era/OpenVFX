@@ -34,6 +34,10 @@ export default defineEffect({
     wetRiverbed: { about: 'Wet hoofprints darken the river stones one by one and slowly dry away.',
       colors: ['#68757b', '#12232d', '#a5c4ce'], parts: { moss: { size: 0.88 }, flecks: { off: true } },
       params: { stride: 1.12, radius: 0.65, wall: 0.31, grain: 5, walk: 0.86, hold: 0.65 } },
+    wetGrass: { about: 'Damp dark impressions in wet grass fill back in quickly as blades spring upright.',
+      colors: ['#346f4c', '#0f2a24', '#9fd9b6'], speed: 0.9,
+      parts: { prints: { off: true }, moss: { size: 1.56 } },
+      params: { count: 5, stride: 0.94, stance: 0.29, radius: 0.56, grain: 9, walk: 1.02, hold: 0.22, flecks: 3 } },
   },
   build(fx) {
     const { count, stride, stance, radius, wall, grain, walk, hold, flecks } = fx.p as Record<

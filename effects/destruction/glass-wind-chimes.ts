@@ -26,6 +26,9 @@ export default defineEffect({
     hairline: { about: 'A slow, delicate nick at each rim for a light touch.', speed: 0.84, params: { bore: 0.15, sway: 0.055, depth: 0.79, chips: 3, glint: 0.19 } },
     squall: { about: 'A sharp gust takes half of every long tube in a spray of splinters.', params: { interval: 0.068, span: 1.5, sway: 0.225, depth: 0.46, chips: 12, length: 2.24 }, speed: 1.16 },
     seaGlass: { about: 'Short, thick green chimes break in a measured sequence.', colors: ['#3ad4be', '#18537b', '#a2ef8c', '#f1fff7'], params: { length: 1.52, bore: 0.24, interval: 0.154, span: 1.1 } },
+    glassOrb: { about: 'A round pale glass orb bursts and sheds spinning shards all around it.', colors: ['#9fe8ff', '#2f6fae', '#a8e4f5', '#eafcff'], intensity: 1.5, glow: 0.85,
+      params: { span: 1, length: 1.5, bore: 0.244, sway: 0.045, interval: 0.065, depth: 0.5, chips: 12, glint: 0.49 },
+      parts: { hanger: { off: true }, tubes: { off: true }, cracks: { off: true }, clapper: { size: 2.8, colors: ['#9fe8ff', '#2f6fae', '#8fd8f0', '#cdefff'] }, glints: { size: 1.1 }, splinters: { size: 2.2, density: 1.2 } } },
   },
   build(fx) {
     const { span, length, bore, sway, interval, depth, chips, glint } = fx.p as Record<'span' | 'length' | 'bore' | 'sway' | 'interval' | 'depth' | 'chips' | 'glint', number>;

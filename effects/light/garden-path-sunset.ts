@@ -4,7 +4,7 @@ import { gardenDusk } from '../../shapes/garden-path-sunset.ts';
 export default defineEffect({
   id: 'light.garden-path-sunset',
   title: 'Sunset dimming along a garden walkway',
-  category: 'light', kind: 'lightcast', objects: ['paving', 'leafBeds'],
+  category: 'light', kind: 'sweep', objects: ['paving', 'leafBeds'],
   use: 'Centre on a garden walk at dusk, with the far end pointing away from the viewer, as shade overtakes the stones.',
   find: {
     en: ['sunset dimming along garden walkway', 'fading evening light on a garden path', 'last sunlight on paving stones', 'creeping shade at dusk', 'receding golden hour light'],
@@ -35,6 +35,12 @@ export default defineEffect({
       about: 'A cool silver reflection fades slowly down a long lane after sundown.',
       colors: ['#88c8ff', '#302c68', '#7b77df', '#e0f7ff'], speed: 0.66,
       params: { length: 4, width: 0.82, rows: 10, softness: 0.4, slant: 0.08 },
+    },
+    beachStones: {
+      about: 'Warm low sunset fades across broad wet beach stones with no planting at the edges.',
+      colors: ['#ffb167', '#5b5f72', '#ffb08a', '#fff0c9'], speed: 0.8,
+      params: { length: 3.6, width: 1.24, bend: 0, rows: 5, slant: 0.1, linger: 0.28, softness: 0.3 },
+      parts: { leafBeds: { off: true } },
     },
   },
   build(fx) {

@@ -175,6 +175,19 @@ export default defineEffect({
       params: { valleyWidth: 2, waterDepth: 5, grainSize: 0.77, driftSpeed: 2.2, density: 2.5, sway: 0, ripples: 0, cloud: 0.8 },
       parts: { bed: { off: true }, waterline: { off: true }, cloud: { size: 0.25 } },
     },
+    metalFilings: {
+      about: 'Steel filings rain down in bright silver glints and settle onto a dark metal heap that catches the light.',
+      colors: ['#8f9eaf', '#3a444f', '#eef6ff', '#d3e0ee'],
+      glow: 1.7,
+      intensity: 1.5,
+      speed: 1.1,
+      params: { grainSize: 1.45, driftSpeed: 2.3, density: 2.5, valleyWidth: 2, waterDepth: 3.2, bands: 6, bedHeight: 1.4, ripples: 0, cloud: 0, sway: 0.15 },
+      parts: {
+        waterline: { off: true },
+        bed: { colors: ['#566270', '#262c33', '#b9c8d8'] },
+        silt: { size: 1.1 },
+      },
+    },
     pinkBrine: {
       about: 'Pale salt grains drift through shallow pink water above rippling bands of rose and blush.',
       colors: ['#ff91b4', '#cf427a', '#ffd8d3', '#fff9ed'],

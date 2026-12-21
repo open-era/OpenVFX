@@ -33,6 +33,7 @@ export default defineEffect({
     soaked: { about: 'A heavy, broad step drains into seven long streams.', params: { width: 1.44, runs: 7, reach: 1.28, thread: 0.043, dryAt: 1.46 }, colors: ['#27b9cc', '#125579', '#90eff1'] },
     tiptoe: { about: 'A small narrow mark with just two short trickles dries quickly.', scale: 0.78, speed: 1.26, params: { width: 0.96, arch: 0.6, runs: 2, reach: 0.46, dryAt: 0.94 } },
     muddy: { about: 'Thick ochre mud drags slowly down from a flat foot.', colors: ['#bb7846', '#593237', '#efbd74'], params: { arch: 1.46, thread: 0.051, flowTime: 1, reach: 0.58, runs: 3 }, speed: 0.79 },
+    drying: { about: 'Wet pad prints dry and fade inward with no trickles running from them.', speed: 0.8, colors: ['#6fe3d2', '#1d6b78', '#d9fff8'], params: { width: 1.4, length: 1, arch: 1.4, dryAt: 0.89 }, parts: { rivulets: { off: true }, beads: { off: true } } },
   },
   build(fx) {
     const { width, length, arch, runs, reach, thread, flowTime, dryAt } = fx.p as Record<Param, number>;

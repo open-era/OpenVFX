@@ -118,6 +118,9 @@ export default defineEffect({
       colors: ['#e7a22f', '#303958', '#96bed9', '#efffff'], params: { count: 4, length: 1.18, magnetSize: 1.68, fan: 0.38 } },
     instant: { about: 'A compact blue magnet grabs nearby nails almost simultaneously.',
       colors: ['#336eff', '#272356', '#66e6ec', '#e7fcff'], params: { reach: 1.4, stagger: 0.12, spread: 1.25, magnetSize: 1.1 }, speed: 1.48 },
+    rods: { about: 'Long thin plain steel rods rise straight up in a narrow column and hang from a slim magnet.', speed: 0.85,
+      colors: ['#8291a0', '#2f3944', '#b6c4d3', '#f2f7fc'],
+      params: { count: 6, length: 1.19, spread: 1.15, reach: 2.0, magnetSize: 1.06, stagger: 0.32, fan: 0.22, gauge: 0.105 } },
   },
   build, reduced: build,
 });

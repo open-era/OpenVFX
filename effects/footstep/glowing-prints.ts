@@ -181,6 +181,11 @@ export default defineEffect({
       colors: ['#4dff79', '#0f7a38', '#d9ffe0'],
       params: { size: 1.35, toes: 3, rune: 0, ripple: 1.4, motes: 14, rise: 0.7 },
     },
+    packMark: {
+      about: 'A luminous pack emblem: a crimson three-toed paw stamped with a bright rune sigil inside a wide glowing ripple.',
+      colors: ['#ef1e3a', '#6b0c19', '#ffe0a8'],
+      params: { size: 1.3, toes: 3, rune: 1.0, ripple: 1.55, motes: 14, rise: 0.8, glow: 1.45, fadeTime: 1.9 },
+    },
     faerie: {
       about: 'A tiny twinkling woodland step: small pink-and-gold print with star motes that fades briskly.',
       colors: ['#ff88d1', '#b5349e', '#fff29c'],

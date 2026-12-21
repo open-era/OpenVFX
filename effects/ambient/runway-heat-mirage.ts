@@ -333,6 +333,20 @@ export default defineEffect({
         heatWisps: { stretch: [0.5, 1.4], offset: [0, -0.25], size: 1.3, colors: ['#ff9c2a', '#ffe066'] },
       },
     },
+    stackedLakes: {
+      about: 'Several silver-blue false-water lakes stacked up the horizon overlap and merge into one tall shimmering mirage sheet.',
+      colors: ['#a9ecff', '#2b3947', '#e6fbff', '#ffffff'],
+      glow: 0.55,
+      intensity: 1.15,
+      params: { sheenStrength: 1.95, poolWidth: 1.25, wobbleSpeed: 1, horizonThin: 0.3, shimmerHeight: 1.15, glintRate: 7, heatWisps: 5 },
+      parts: {
+        tarmacStrip: { brightness: 0.62, colors: ['#1d2735', '#234a6b', '#8b9bb0'] },
+        miragePool: { offset: [0, 0.12], stretch: [1.08, 1.1], colors: ['#59c8ee', '#2578a8'] },
+        shimmerWaves: { size: 3.8, offset: [0, -0.02], stretch: [1.14, 1.0], glow: 0.32, brightness: 0.92, colors: ['#b6eeff', '#4fb9e8'] },
+        horizonGlints: { offset: [0, 0.26], stretch: [1.0, 1.8], colors: ['#ffffff', '#c2f3ff'] },
+        heatWisps: { offset: [0, 0.05], colors: ['#c9f5ff', '#6fd4f5', '#e8fbff'] },
+      },
+    },
   },
   build(fx) {
     compose(fx, false);

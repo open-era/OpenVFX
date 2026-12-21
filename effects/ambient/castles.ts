@@ -87,6 +87,26 @@ export default defineEffect({
         dust: { opacity: 0.85 },
       },
     },
+    tautChain: {
+      about: 'A lone iron chain pulled taut in quick hard jerks with no bridge or gate in sight, shaking a bright shower of rust dust.',
+      colors: { primary: '#6e4b34', secondary: '#b5491c', accent: '#b07a52', core: '#ffd08a' },
+      params: { span: 2.6, planks: 4, chainSpeed: 0.8, jerks: 7, rippleSpread: 0.5, tower: 3.4, heft: 1.8, bounce: 0, shadow: 0, rust: 30 },
+      scale: 1.25, intensity: 1.4, particleSize: 1.8, glow: 1.25,
+      parts: {
+        gate: { off: true },
+        deck: { off: true },
+        shadow: { off: true },
+        ripples: { off: true },
+        dust: { off: true },
+        spray: { off: true },
+        rust: { size: 1.5, glow: 1.8 },
+      },
+    },
+    siegeTower: {
+      about: 'A tall timber siege tower lowering a long drawbridge over the moat on heavy iron chains.',
+      colors: ['#a8733f', '#7a4f2a', '#4a3320', '#e2b877'],
+      params: { span: 4.5, planks: 13, chainSpeed: 0.78, jerks: 4, rippleSpread: 1.2, tower: 4.6, heft: 1.8, bounce: 0.35, shadow: 0.7, rust: 22 },
+    },
   },
   build(fx) {
     const n = fx.intensity;

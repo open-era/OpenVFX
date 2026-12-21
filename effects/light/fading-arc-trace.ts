@@ -106,6 +106,12 @@ export default defineEffect({
       colors: ['#58ff9a', '#0b5a3a', '#e6ffe8'], scale: 0.8, speed: 1.2,
       params: { length: 3, turns: 2.2, bend: 1.1, width: 0.19, drips: 0 },
     },
+    underwaterArc: {
+      about: 'Pale cyan arcs sweep slowly through water like a glowing wake, shedding bubbles that rise off the line.',
+      colors: { primary: '#35d6ff', secondary: '#0b5f8f', accent: '#a8f4ff', core: '#eaffff' },
+      glow: 0.85, speed: 0.75, intensity: 1.1, gravity: -0.6, particleSize: 1.25,
+      params: { length: 5.2, width: 0.17, bend: 1.15, turns: 1.3, drawTime: 0.5, linger: 0.85, bloom: 3.1, drips: 5 },
+    },
   },
   build(fx) { trace(fx, false); },
   reduced(fx) { trace(fx, true); },

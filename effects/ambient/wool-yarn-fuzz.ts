@@ -37,6 +37,7 @@ export default defineEffect({
     mohair: { about: 'A cloud of long fine hairs surrounds a thin, loosely spun yarn.', colors: ['#f4c9bc', '#af687b', '#fff0d6'], params: { radius: 0.1, length: 0.16, turns: 5, count: 64 } },
     worsted: { about: 'Short combed fibers hug a taut, tightly twisted thread.', colors: ['#55aba0', '#1f4c66', '#cceac1'], params: { bend: 0.05, turns: 12, length: 0.075, count: 28, sway: 0.012 } },
     roving: { about: 'Thick, loosely spun wool hangs in a deep slow bend.', colors: ['#d07645', '#753951', '#ffcb73'], speed: 0.65, params: { radius: 0.17, bend: 0.22, turns: 4, count: 56 } },
+    mycelium: { about: 'Pale fuzzy threads sway in a loose bundle like mushroom mycelium.', colors: ['#e8dfc6', '#cfc4aa', '#fff6e0'], speed: 0.65, params: { radius: 0.095, bend: 0.1, turns: 4, count: 68, length: 0.16, sway: 0.08 } },
   },
   build(fx) {
     const { span, radius, bend, turns, count, length, sway } = fx.p;

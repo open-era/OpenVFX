@@ -3,7 +3,7 @@ import { floorBorder } from '../../shapes/floor-border.ts';
 
 export default defineEffect({
   id: 'light.floor-border-brightening',
-  title: 'Glowing floor border brightening', category: 'light', kind: 'glow', objects: [],
+  title: 'Glowing floor border brightening', category: 'light', kind: 'rim', objects: [],
   use: 'Play at the centre of a checkpoint or platform as the light around its entire perimeter powers up.',
   find: {
     en: ['glowing floor border brightening', 'platform edge lighting up', 'illuminated floor perimeter', 'floor outline powering up'],
@@ -28,6 +28,9 @@ export default defineEffect({
       params: { span: 1.5, depth: 1.5, perspective: 0, width: 0.11, spill: 0.25 } },
     softStart: { about: 'A wide violet glow builds slowly around rounded corners.', speed: 0.76, colors: ['#b881ff', '#623ee8', '#ff9ed5'],
       params: { corner: 0.46, rise: 0.68, width: 0.22, spill: 0.66, sheen: 0.24 } },
+    blackoutSign: { about: 'A cold white-blue border stays lit around a flat board that goes completely dark inside.', colors: ['#6fd6ff', '#2b6bff', '#ffffff'],
+      params: { span: 2.0, depth: 1.35, perspective: 0.1, corner: 0.08, width: 0.17, spill: 0.2, rise: 0.31, sheen: 0.5 },
+      parts: { reflection: { off: true } } },
   },
   build(fx) {
     const { span, depth, perspective, corner, width, spill, rise, sheen } = fx.p as Record<

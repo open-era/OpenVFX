@@ -671,6 +671,28 @@ export default defineEffect({
         glints: { colors: ['#ffe2a8', '#f0b45e', '#fff6da'], size: 0.7, glow: 0.5, brightness: 0.95 },
       },
     },
+    backlitTerminalDust: {
+      about: 'Fine cool dust sifts steadily down through a steady cyan backlight and settles onto a glowing terminal surface beneath.',
+      colors: ['#6fd3ff', '#173a66', '#9fe8ff', '#eafaff'],
+      params: {
+        cloudDensity: 0.38,
+        moteDensity: 2.1,
+        beamSpread: 1.12,
+        height: 3.0,
+        dustSize: 0.72,
+        fallSpeed: 1.5,
+        drift: 0.22,
+        flicker: 0.04,
+        sway: 0,
+      },
+      parts: {
+        floorPool: { colors: ['#1b4f80', '#57c8ff', '#d8f6ff'], size: 1.15, glow: 0.9, brightness: 1.35 },
+        beam: { colors: ['#7ad6ff', '#173a66', '#3a86c9'], brightness: 1.2 },
+        cloud: { colors: ['#4a8cbc', '#2a5f8a', '#c4ecff'], size: 0.9, brightness: 0.95 },
+        motes: { colors: ['#d8f4ff', '#3f9cd8', '#9be6ff'], size: 0.92, glow: 0.6, brightness: 1.08 },
+        glints: { colors: ['#eafaff', '#9fe8ff', '#ffffff'], size: 0.88, glow: 0.65, brightness: 1.05 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

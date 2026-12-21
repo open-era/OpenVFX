@@ -53,6 +53,8 @@ export default defineEffect({
   id: 'ambient.galaxies',
   title: 'Galaxy density wave',
   category: 'ambient',
+  kind: 'sky',
+  objects: [],
   use: 'A slowly turning barred spiral galaxy where a bright crest of young stars slides in along each arm into dust lanes. A background piece for a star map, a menu or a space scene: play it at the middle of the galaxy.',
   find: {
     en: ['galaxy', 'spiral galaxy', 'density wave', 'milky way', 'star map', 'space background', 'barred spiral', 'nebula'],
@@ -96,6 +98,10 @@ export default defineEffect({
     drift: {
       about: 'A big slow open galaxy with wide arms and a sparse starfield.',
       scale: 1.3, speed: 0.6, params: { pitch: 0.6, width: 1.5, stars: 0.1 },
+    },
+    starMap: {
+      about: 'A dense spinning star chart: two crisp thin arms packed with bright stars over a pale blue and gold field.',
+      colors: { primary: '#8fd4ff', secondary: '#5f7dff', accent: '#ffd27a', core: '#ffffff' }, params: { arms: 2, pitch: 0.5, spin: 2, width: 0.7, stars: 0.6, lanes: 0.25, crest: 1, sweeps: 1 },
     },
   },
   build(fx) {

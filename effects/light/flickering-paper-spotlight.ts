@@ -23,7 +23,7 @@ export default defineEffect({
   events: ['weather.fog'],
   timing: 'loop', duration: 4, release: 0.55,
   extent: 2.5, extentMax: 3.1,
-  kind: 'motes', objects: [],
+  kind: 'lightcast', objects: [],
   params: {
     height: { default: 3.825, min: 2.9, max: 4.7, about: 'Distance from the lamp to the centre of the pool.' },
     radius: { default: 0.59, min: 0.42, max: 0.68, about: 'Spread of the fan relative to its half-frame.' },
@@ -38,6 +38,7 @@ export default defineEffect({
     coldStorage: { about: 'A narrow blue lamp sputters over sparse, slowly twisting shreds.', colors: ['#709cdd', '#294296', '#9eeaff'], params: { slant: -0.54, radius: 0.42, count: 32, flicker: 1, flutter: 0.53 } },
     curtainCall: { about: 'A warm wide light catches a flurry of fast spinning stage confetti.', colors: ['#ffa445', '#a9324b', '#fff39f'], params: { slant: 0, radius: 0.68, count: 90, flutter: 1.75, size: 0.069, flicker: 0.32 } },
     oldLibrary: { about: 'Large parchment scraps turn lazily in a low amber reading light.', colors: ['#d89956', '#824537', '#ffdc92'], params: { height: 3, slant: 0.64, size: 0.112, fall: 0.4, flutter: 0.4, count: 35 }, speed: 0.72 },
+    rimPulse: { about: 'Only the floor pool and its bright rim remain, pulsing unevenly like a nervous stage light.', colors: ['#24124a', '#b23a7a', '#ffeeb0'], parts: { shaft: { off: true }, aperture: { off: true }, scraps: { off: true }, flecks: { off: true } }, params: { flicker: 1, radius: 0.68, slant: 0, height: 3.1 }, glow: 1.7 },
   },
   build(fx) {
     const { height, radius, slant, flicker, count, size, flutter, fall } = fx.p as Record<

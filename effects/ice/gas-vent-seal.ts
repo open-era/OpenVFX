@@ -232,6 +232,13 @@ export default defineEffect({
       colors: ['#7ff6ff', '#2a5cc4', '#fff36b'],
       params: { ringCount: 2, ringReach: 0.86, sealRadius: 0.56, gasCount: 20, gasRise: 1.9, gasSpread: 0.68, glintCount: 26, frostArms: 5 },
     },
+    frozenSeam: {
+      about: 'A long narrow seam freezes shut as stretched crystal ice rings sweep along it and a thin frost cap clamps over the crack.',
+      speed: 0.88, glow: 0.26, stretch: [1.9, 0.42],
+      colors: ['#dcf4ff', '#2f74b0', '#ffffff'],
+      parts: { ventMouth: { off: true }, gasPlume: { off: true } },
+      params: { ringCount: 3, ringReach: 0.8, sealRadius: 0.68, frostArms: 12, glintCount: 20 },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -294,6 +294,14 @@ export default defineEffect({
       colors: ['#d8f2ff', '#1d2c52', '#8fb7e6', '#ffffff'],
       params: { sweep: 1.18, beamWidth: 1.75, reach: 2.25, mist: 140, clouds: 8, cloudSize: 1.1 },
     },
+    bottleLanterns: {
+      about: 'Warm candlelit bottle-glass beams sweep across a low dense ceiling of cloud, with the lighthouse tower hidden.',
+      colors: ['#ffae4d', '#174a36', '#7ee2a6', '#ffe7ae'],
+      speed: 0.9,
+      glow: 1.1,
+      parts: { tower: { off: true }, sea: { opacity: 0.4 } },
+      params: { sweep: 1.25, sweepTime: 2.5, reach: 1.95, beamWidth: 2.3, clouds: 8, cloudSize: 1.35, mist: 110, tide: 0.4 },
+    },
   },
   build(fx) {
     make(fx, false);

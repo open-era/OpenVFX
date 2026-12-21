@@ -117,7 +117,7 @@ export default defineEffect({
   events: ['spell.cast'],
   timing: 'once', duration: DURATION, elemental: true,
   extent: 2.9, extentMax: 3.7,
-  kind: 'glints', objects: ['sand'],
+  kind: 'lightcast', objects: ['sand'],
   params: {
     span: { default: 2.1, min: 1.3, max: 2.7, about: 'Half the distance the reflections sweep across the sand.' },
     sand: { default: 3, min: 2, max: 3.8, about: 'Half-width of the lit patch of sand.' },
@@ -151,6 +151,12 @@ export default defineEffect({
       about: 'A compact pale salt pan flashes with a few small crisp kites and little sparkle.',
       colors: ['#e9e2d6', '#6f7686', '#f6f1e6', '#ffffff'],
       params: { sand: 2.2, span: 1.5, depth: 0.48, size: 0.54, count: 4, flash: 0.5, ripples: 3, glitter: 12, grain: 24 }, speed: 1.1,
+    },
+    skySand: {
+      about: 'A broad cool sheet of sky blue and white slides slowly across wide pale sand with four large soft kites.',
+      colors: ['#edf0f3', '#6f86a0', '#9fcdf5', '#ffffff'],
+      params: { sand: 3.8, span: 2.7, depth: 0.85, size: 0.95, count: 4, flash: 0.9, scatter: 0.18, ripples: 5, glitter: 14, grain: 34, tilt: 0.1 },
+      speed: 0.78, glow: 1.05,
     },
   },
   build: sweep(false),

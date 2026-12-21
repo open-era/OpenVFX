@@ -51,7 +51,7 @@ export default defineEffect({
   extentMax: 3.3,
   elemental: true,
   kind: 'branch',
-  objects: ['ice'],
+  objects: [],
   params: {
     radius: { default: 2.4, min: 1.45, max: 3.3, about: 'Radius of the splitting ice.' },
     branches: { default: 7, min: 4, max: 8, about: 'Number of cracks radiating from the blow.' },
@@ -65,6 +65,12 @@ export default defineEffect({
     hairline: { about: 'Thin slow cracks creep across lake ice underfoot.', params: { width: 0.014, branches: 5, spread: 0.54, depth: 0.6 } },
     splinter: { about: 'A sudden hard strike opens wide jagged splits.', params: { width: 0.047, jag: 0.155, spread: 0.14, branches: 8 } },
     jewel: { about: 'Large glints on a small round patch of enchanted ice.', params: { radius: 1.6, glint: 0.26, branches: 4, depth: 1 } },
+    rainbowSparks: {
+      about: 'Rainbow star sparks spread wide between the many cracks in bright ice.',
+      colors: { primary: '#ff57d9', secondary: '#7fb2ff', accent: '#54e0ff', core: '#fff7b0' },
+      parts: { ice: { saturation: 0.85, brightness: 0.95 }, glints: { saturation: 1.4, brightness: 1.2 } },
+      params: { glint: 0.27, spread: 0.5, branches: 8, width: 0.03, jag: 0.13, radius: 2.8, depth: 0.95 },
+    },
   },
   build(fx) { split(fx, false); },
   reduced(fx) { split(fx, true); },

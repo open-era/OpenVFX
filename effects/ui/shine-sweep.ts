@@ -223,6 +223,18 @@ export default defineEffect({
       parts: { frame: { off: true } },
       params: { width: 3.0, height: 0.7, period: 1.2, sweepTime: 0.72, angle: 0.35, bandWidth: 0.45, echo: 0.35, sparkles: 0 },
     },
+    eyeline: {
+      about: 'A soft slanting pink-white glint with tiny corner sparkles sweeps across downcast eyes with no button frame.',
+      colors: ['#ff6b9e', '#d92b66', '#ffe9f1'], glow: 2.0,
+      parts: { frame: { off: true }, sparkles: { size: 2.8 } },
+      params: { width: 3.0, height: 1.4, period: 1.35, sweepTime: 0.72, angle: 0.7, bandWidth: 0.32, echo: 0.8, sparkles: 12 },
+    },
+    roadSign: {
+      about: 'A reflective road-sign sheen: a bright white sweep with small corner glints glides across a wide green-tinted sign with no button frame.',
+      colors: ['#7fe6a6', '#0b6e34', '#ffffff'], glow: 2.0,
+      parts: { frame: { off: true }, sparkles: { size: 2.8 } },
+      params: { width: 3.2, height: 1.5, period: 1.35, sweepTime: 0.72, angle: 0.6, bandWidth: 0.36, echo: 0.9, sparkles: 12 },
+    },
   },
   build(fx) {
     make(fx, false);

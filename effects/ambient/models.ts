@@ -163,6 +163,15 @@ export default defineEffect({
       params: { lamps: 3, spacing: 0.15, radius: 1.7, bend: 2.2, beam: 2 },
       parts: { track: { off: true }, lamp: { off: true }, beam: { size: 1.35 } },
     },
+    moonGlint: {
+      about: 'Silver moonlight glints slip along two steel rails over dark sleepers on a wide night bend.',
+      colors: ['#7390b8', '#1c2333', '#94b0d8', '#dbe9ff'],
+      speed: 0.8,
+      glow: 1.15,
+      intensity: 1.05,
+      params: { radius: 2.8, bend: 1.35, gauge: 0.8, ties: 16, lamps: 3, spacing: 0.22, beam: 0.5, sheen: 2, lampSize: 0.5 },
+      parts: { lamp: { off: true }, beam: { size: 0.2 }, light: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

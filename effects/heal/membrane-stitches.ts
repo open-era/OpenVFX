@@ -35,6 +35,17 @@ export default defineEffect({
       params: { count: 4, thread: 0.045, travel: 0.59, gap: 0.31, bite: 0.16 }, speed: 1.25 },
     spectral: { about: 'Violet sutures float over an existing wound without drawing the surrounding film.',
       parts: { membrane: { off: true } }, colors: ['#9c6aff', '#5f2ddb', '#74fff1'], params: { bend: 0.09, bite: 0.17 } },
+    rainbow: { about: 'Glowing threads sew the tear shut in bands of red, orange, yellow, green, blue and violet.',
+      colors: [
+        { at: 0, color: '#ff1e3c' },
+        { at: 0.18, color: '#ff8a00' },
+        { at: 0.36, color: '#ffe600' },
+        { at: 0.54, color: '#22e06a' },
+        { at: 0.72, color: '#18b6ff' },
+        { at: 1, color: '#9d5cff' },
+      ],
+      params: { count: 8, bend: 0.1, thread: 0.045, travel: 1 },
+      parts: { membrane: { colors: ['#8a5cff', '#2e1a8c', '#5ce1ff'] } } },
   },
   build(fx) {
     const { radius, breadth, gap, bend, count, thread, travel, bite } = fx.p as Record<

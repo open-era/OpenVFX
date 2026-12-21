@@ -362,6 +362,37 @@ export default defineEffect({
         shimmerMotes: { colors: ['#7d3616', '#2b0f06', '#de843c'], offset: [0, -0.05], brightness: 0.85 },
       },
     },
+    micCough: {
+      about: 'A short sharp cough burst that warps a tight column of pale air around a microphone, with no floor ripple or dust.',
+      colors: ['#8fe2ff', '#4f8fb8', '#f4fcff'],
+      speed: 1.3,
+      glow: 1.05,
+      params: {
+        reach: 1.15,
+        bandCount: 2,
+        bandSpeed: 1.15,
+        wobbleDepth: 2,
+        mirageHeight: 0.72,
+        ribbonWidth: 2,
+        shimmerCount: 0,
+        dustCount: 0,
+      },
+      parts: {
+        heatBands: { off: true },
+        drumskin: { off: true },
+        dustEddies: { off: true },
+        shimmerMotes: { off: true },
+        light: { off: true },
+        shockRing: {
+          offset: [0, 0.9], stretch: [0.64, 0.7], speed: 0.82,
+          colors: ['#c8efff', '#7fb4d6', '#ffffff'], brightness: 1.15,
+        },
+        mirageArcs: {
+          offset: [0, 0.1], stretch: [0.72, 1], speed: 0.9,
+          colors: ['#b8ecff', '#5c93b8', '#ffffff'], brightness: 1.2,
+        },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -232,6 +232,13 @@ export default defineEffect({
       parts: { rod: { off: true } },
       glow: 0.25,
     },
+    blueStreak: {
+      about: 'A bright cobalt-blue bell dragged through wide slow swings, its chime leaving a long glowing blue trail.',
+      colors: ['#35a8ff', '#1538d8', '#a8e4ff', '#4ab8ff'],
+      params: { swings: 2, arc: 0.96, damping: 0.18, bellSize: 1.2, cord: 0.38, rodBend: 0.62, chimes: 1, sparks: 4, trail: 1.4 },
+      parts: { swingTrail: { size: 1.6, glow: 1.25, brightness: 1.25, saturation: 1.4 } },
+      glow: 0.88, pitch: 1.12, shake: 1.1,
+    },
   },
   build(fx) { make(fx, false); },
   reduced(fx) { make(fx, true); },

@@ -117,6 +117,18 @@ export default defineEffect({
       glow: 1.35,
       speed: 0.9,
     },
+    stoneToSkin: {
+      about: 'Grey stone seams fade and warm into soft skin tones as the hairline fracture closes back up.',
+      reverse: true,
+      colors: ['#9d8d95', '#e8b69c', '#f8d7c2', '#f4e2dc'],
+      parts: {
+        stone: { colors: ['#f0c1a6', '#d9a084', '#fbe1cd'] },
+        seams: { colors: ['#8a7c85', '#f6d8cc'] },
+      },
+      params: { radius: 2.3, grain: 4.1, width: 0.048, heat: 1.12, ripple: 0, embers: 0, cooling: 0.67 },
+      glow: 0.32,
+      speed: 0.85,
+    },
   },
   build(fx) { paint(fx, false); },
   reduced(fx) { paint(fx, true); },

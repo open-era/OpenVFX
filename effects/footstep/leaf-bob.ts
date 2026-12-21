@@ -170,7 +170,7 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.35,
   extentMax: 2.95,
-  kind: 'wave',
+  kind: 'rings',
   objects: ['leaves'],
   elemental: true,
   params: {
@@ -207,6 +207,16 @@ export default defineEffect({
       about: 'No splash or droplets: just the floating leaves dipping and springing back in a soft ring.',
       parts: { splash: { off: true }, droplets: { off: true } },
       params: { leaves: 9, radius: 1.75, dip: 0.24, spring: 0.65, ripple: 1.6, ringWidth: 0.08 },
+    },
+    clover: {
+      about: 'A tight patch of green clover leaflets bobs gently in place, with no water splash, droplets or ripples.',
+      colors: ['#2f8a4a', '#144a2b', '#8fd66a', '#f0ffe0'],
+      speed: 0.72,
+      parts: {
+        ripples: { off: true }, splash: { off: true }, droplets: { off: true },
+        leaves: { colors: ['#4fbf4a', '#1f6a2f', '#9fe066'] },
+      },
+      params: { leaves: 9, radius: 1.0, leafSize: 0.5, dip: 0.18, spring: 0.5, waveSpeed: 2.2, ripple: 1.1, ringWidth: 0.05, drops: 3, splash: 0.3 },
     },
   },
   build: (fx) => leafBob(fx, false),

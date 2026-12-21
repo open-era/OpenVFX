@@ -85,6 +85,12 @@ export default defineEffect({
         },
       },
     },
+    greyInk: {
+      about: 'Thin charcoal-grey ink filaments looping upward in wide coils and lingering, with no head, flare or mist.',
+      colors: ['#626262', '#303030', '#8f8f8f'], saturation: 0.1, brightness: 0.75, glow: 0.5, speed: 0.85,
+      params: { wisps: 3, rush: 1.5, height: 2.9, curl: 0.85, coils: 2.5, width: 0.1, linger: 1.4, sparks: 0, mist: 0 },
+      parts: { head: { off: true }, flare: { off: true }, sparks: { off: true }, mist: { off: true } },
+    },
   },
   build(fx) {
     const n = Math.max(1, Math.round(fx.p.wisps));

@@ -14,7 +14,7 @@ export default defineEffect({
   events: ['checkpoint', 'level.start'],
   timing: 'once', duration: 3.2,
   extent: 3.3, extentMax: 4.4,
-  kind: 'glow', objects: ['lamp', 'branches'],
+  kind: 'glow', objects: ['branches', 'lamp'],
   params: {
     radius: { default: 3.2, min: 2.4, max: 4.25, about: 'Radius of the illuminated patch of woodland.' },
     lampSize: { default: 0.68, min: 0.48, max: 0.91, about: 'Half-height of the lantern housing in units.' },
@@ -31,6 +31,10 @@ export default defineEffect({
       colors: ['#7bcaff', '#343568', '#b3edff', '#faffff'], params: { radius: 4.1, count: 44, girth: 0.68, haze: 0.57 } },
     thicket: { about: 'A small green light catches a tangle of heavy boughs in fast moving mist.',
       colors: ['#84df9a', '#194655', '#d3ff96'], params: { radius: 2.47, girth: 1.52, spread: 0.78, drift: 3.4, count: 12 } },
+    waterfall: { about: 'A cool blue lamp wavers behind a fast, streaked sheet of falling water while spray catches the light.',
+      colors: ['#86e0ff', '#174e6e', '#e8fcff', '#ffffff'], speed: 1.5, glow: 1.2,
+      parts: { branches: { off: true } },
+      params: { radius: 3.4, spread: 0.8, girth: 0.62, haze: 1.25, drift: 3.5, count: 46 } },
   },
   build(fx) {
     const { radius, lampSize, spread, girth, haze, drift, count } = fx.p as Record<

@@ -36,6 +36,7 @@ export default defineEffect({
     receipt: { about: 'A narrow receipt with many fine lines turns yellow in quick succession.', params: { breadth: 0.49, rows: 11, nib: 0.67, time: 1.5, fold: 0.14 } },
     heirloom: { about: 'A broad, heavily spotted family letter crumbles slowly at the edges.', params: { breadth: 0.8, rows: 5, wear: 1.2, foxing: 1, time: 2.48, nib: 1.42 } },
     blueMould: { about: 'A damp journal develops blue-green stains along its creases.', colors: ['#80b6ab', '#193d51', '#4e8589', '#f1e9cd'], params: { fold: 0.35, wear: 0.94, foxing: 0.93, rows: 6 } },
+    brownSpots: { about: 'A broad parchment map ages slowly into dense brown foxing spots with dark sepia lines.', colors: ['#99552b', '#5e3315', '#dcc08a', '#f4e8cc'], params: { size: 2.3, breadth: 0.82, rows: 5, time: 2.48, wear: 0.86, foxing: 1, nib: 0.6, fold: 0.12 } },
   },
   build(fx) {
     const { size, breadth, rows, time, wear, foxing, nib, fold } = fx.p as Record<

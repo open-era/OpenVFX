@@ -14,7 +14,7 @@ export default defineEffect({
   },
   events: ['item.drop'],
   timing: 'once', duration: 1.6, extent: 2.35, extentMax: 3.05,
-  kind: 'glints', objects: ['cords', 'knots'], elemental: true,
+  kind: 'pathpulse', objects: ['cords', 'knots'], elemental: true,
   params: {
     span: { default: 1.8, min: 1.25, max: 2.25, about: 'Half the distance between the two hanging ends.' },
     height: { default: 1.08, min: 0.72, max: 1.42, about: 'Half the drop of the mesh from top cord to bottom cord.' },
@@ -30,6 +30,7 @@ export default defineEffect({
     trawl: { about: 'A heavy, slack trawl with large knots catches a slow golden glint.', params: { count: 3, sag: 0.8, thread: 0.051, knot: 0.11, travel: 0.74 }, colors: ['#b37744', '#634032', '#ffcb57', '#fff5c1'] },
     gossamer: { about: 'A taut fine mesh carries a thin, fast silver spark.', params: { count: 6, thread: 0.032, sag: 0.1, knot: 0.06, wake: 0.83, travel: 0.48 }, colors: ['#85b6e5', '#4b639b', '#affffe'] },
     beacon: { about: 'A broad pink flare leaves a long luminous thread on a narrow hanging net.', params: { height: 1.39, span: 1.32, flare: 0.5, wake: 3 }, colors: ['#da508d', '#742e82', '#ff9954'] },
+    goldSpray: { about: 'Thick rope knots burst with bright golden sparks as a fast gold glint runs along the mesh.', params: { count: 3, sag: 0.3, thread: 0.072, knot: 0.115, travel: 0.44, wake: 0.75, flare: 0.5 }, intensity: 3, particleSize: 2, glow: 1.5, colors: ['#a66824', '#5e3414', '#ffbe2e', '#fff4ba'], parts: { knots: { size: 1.4, colors: ['#b5762b', '#ffcf45', '#fff3b8'], glow: 1.5 }, flecks: { size: 1.3, colors: ['#fff7c9', '#ffcf35', '#ff9d18'], glow: 1.6 }, glint: { size: 0.52 }, litThread: { opacity: 0.5 } } },
   },
   build(fx) {
     const { span, height, count, sag, thread, knot, travel, wake, flare } = fx.p as Record<

@@ -16,7 +16,7 @@ export default defineEffect({
   events: ['buff.regen', 'charge.gather'],
   timing: 'sustained', duration: 4, release: 0.6, elemental: true,
   extent: 1.04, extentMax: 1.32,
-  kind: 'glow', objects: ['body'],
+  kind: 'strips', objects: ['body'],
   params: {
     radius: { default: 0.63, min: 0.55, max: 0.79, about: 'Distance from the chest centre to the side folds at rest.' },
     turns: { default: 3, min: 2, max: 4, about: 'Number of ribbon passes across the chest.' },
@@ -30,6 +30,7 @@ export default defineEffect({
     deepBreath: { about: 'Slow wide breaths with two broad loops for guided meditation.', speed: 0.72, params: { turns: 2, width: 0.153, expansion: 0.46, depth: 0.17 } },
     quickRecovery: { about: 'Four close strands of green light for catching a second wind.', speed: 1.55, colors: ['#50efa2', '#155488', '#ffed87'], params: { turns: 4, radius: 0.56, width: 0.08, inhale: 0.32 } },
     spiritWrap: { about: 'A loose violet wrap to lay over an existing character.', parts: { body: { off: true } }, colors: ['#ce95ff', '#6554ed', '#ffb4cf'], params: { radius: 0.73, gleam: 0.106, depth: 0.095 } },
+    wristCoil: { about: 'A small, fast golden coil winds tightly around the wrist like a trailing sword arc.', parts: { body: { off: true } }, colors: ['#ffc44a', '#ff6a1f', '#fff6d8'], scale: 0.58, speed: 1.68, params: { radius: 0.55, turns: 3, width: 0.08, depth: 0.16, expansion: 0.14, gleam: 0.09 } },
   },
   build(fx) {
     const { radius, turns, width, depth, expansion, inhale, gleam } = fx.p as Record<
