@@ -404,7 +404,11 @@ export interface PostSpec extends LayerTiming {
 export interface TextSpec extends LayerTiming {
   /** Default: the `text` play option (fx.label). */
   text?: string;
-  pos?: Vec2 | ((u: number) => Vec2);
+  /** Centre in effect units. Optional z points toward the viewer, or lifts a ground text. */
+  pos?: Vec2 | Vec3 | ((u: number) => Vec2 | Vec3);
+  /** Above lite in three.js, face the camera (default for view space), lie on the floor,
+   * stand upright, or face a normal in the same local axes as pos. Ground text defaults to floor. */
+  facing?: 'camera' | 'floor' | 'upright' | Vec3;
   /** Cap height in units over u. */
   size: Curve;
   color: Role;
@@ -438,7 +442,7 @@ export interface LightSpec extends LayerTiming {
   intensity: Curve;
   /** Reach in units. */
   radius: number;
-  pos?: Vec2;
+  pos?: Vec2 | Vec3;
 }
 
 export interface Pen {
@@ -486,6 +490,8 @@ export interface SimSpec<S> {
   name?: string;
   at?: number;
   space?: Space;
+  /** In 3D above lite, `'upright'` places non-ground marks in world upright axes so they stay anchored to 3D shapes, ribbons and meshes while still facing the camera. */
+  facing?: 'camera' | 'upright';
   init(rng: RngLike): S;
   step(state: S, dt: number, t: number, rng: RngLike, io: SimIo): void;
   draw(state: S, pen: Pen, t: number, io: SimIo): void;
@@ -554,8 +560,8 @@ export interface Fx<K extends string = string> {
   sim<S>(spec: SimSpec<S>): void;
   /** Named moment the game can listen for, such as 'covered' in a transition. */
   signal(name: string, at: number): void;
-  /** Built-in travel, used when the game does not move the effect itself. Effect units over age. */
-  motion(fn: (age: number) => Vec2): void;
+  /** Built-in travel, used when the game does not move the effect itself. Effect units over age. Optional z is toward the viewer in 3D. */
+  motion(fn: (age: number) => Vec2 | Vec3): void;
 }
 
 export interface EffectDef<K extends string = string> {
@@ -587,7 +593,7 @@ export interface EffectDef<K extends string = string> {
   extent: number;
   /**
    * The same half-size with its parameters at the values that make it largest (intensity 1). Give it when a parameter
-   * grows the effect past `extent` (a radius, a reach, an area); the gate measures it. Default: `extent`.
+   * grows the effect past `extent` (a radius, a reach, an area); quality checks measure it. Default: `extent`.
    */
   extentMax?: number;
   /** Centre of that square when it is not the origin: [2, 0] for a shot that travels along +x. Default [0, 0]. */
@@ -1041,7 +1047,7 @@ export interface VfxOptions {
    * playing effect, and each period of a looping one; a flash over the limit is not drawn.
    */
   flashSafe?: boolean;
-  /** Optional limits shared by this player's effects. Omit a field for no limit. See docs/ARCHITECTURE.md. */
+  /** Optional limits shared by this player's effects. Omit a field for no limit. */
   budget?: {
     /** Maximum particle marks submitted in one frame, including custom simulations. */
     particles?: number;

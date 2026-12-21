@@ -6,7 +6,7 @@ import { ParticleSlots } from './budget.ts';
 import { clamp01 } from './curve.ts';
 import type { Place } from './frame.ts';
 import type { Layer, Run } from './layers.ts';
-import { addOf, markShape, pictureMark, pictureOf, placed, SPRITE_SHAPES, uprightRot } from './part.ts';
+import { addOf, floorView, markShape, pictureMark, pictureOf, placed, spatialDepth, SPRITE_SHAPES, uprightBasis, uprightRot } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash, hash01, Rng } from './rng.ts';
 import type { Look, Pen, Picture, SimIo, SimSpec, Vec2 } from './types.ts';
@@ -78,6 +78,7 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
   let current: Run | null = null;
   let replay: Controls | null = null;
   let place: Place | null = null;
+  let depth = false;
   const io: SimIo = {
     partOff,
     input: (name, fallback) => (replay ?? current)?.inputs.get(name) ?? fallback,
@@ -108,6 +109,7 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
         if (fraction < 1) return;
         fraction -= 1;
       }
+      const z = depth ? (m.z ?? 0) : 0;
       const pic = pictureOf(m.sprite, look);
       if (pic) {
         // One of the game's own pictures in place of the mark: drawn plain unless the game asked for added light.
@@ -122,7 +124,7 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
         const before = frame.tex;
         frame.tex = sheet ?? pic;
         release(current.env, look.solid);
-        frame.mark(place, m.x, m.y, m.z ?? 0, m.size * look.chunk * mods.size * REL.s, as.aspect,
+        frame.mark(place, m.x, m.y, z, m.size * look.chunk * mods.size * REL.s, as.aspect,
           pic.upright === true ? uprightRot(place, current.view) : (m.rot ?? 0), as.shape, tint[0], tint[1], tint[2],
           (m.alpha ?? 1) * REL.a * current.opacity * mods.opacity, edge, as.param, addOf(look, 0), 0, m.rand ?? 0, 0);
         frame.tex = before;
@@ -133,7 +135,7 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
       const rgb = typeof m.color === 'string' ? look.rgb[m.color] : m.color;
       const add = addOf(look, clamp01(m.glow ?? (glow ? 1 : 0.5)) * look.glow);
       release(current.env, glow ? 0 : look.solid);
-      frame.mark(place, m.x, m.y, m.z ?? 0, m.size * look.chunk * mods.size * REL.s, m.aspect ?? 1, m.rot ?? 0, SPRITE_SHAPES.get(name) ?? 0,
+      frame.mark(place, m.x, m.y, z, m.size * look.chunk * mods.size * REL.s, m.aspect ?? 1, m.rot ?? 0, SPRITE_SHAPES.get(name) ?? 0,
         rgb[0], rgb[1], rgb[2], (m.alpha ?? 1) * REL.a * current.opacity * mods.opacity, glow ? 1 : look.edge, 0.35, add,
         look.outline > 0 && add < 0.5 && !glow ? look.outline : 0, m.rand ?? 0, 0);
     },
@@ -194,7 +196,10 @@ export function simLayer<S>(spec: SimSpec<S>, look: Look, index: number, density
       replay = null;
       io.stopped = lt >= stopAt;
       io.sinceStop = io.stopped ? lt - stopAt : 0;
-      place = placed(run, ground, false, mods);
+      depth = spatialDepth(run);
+      const upright = !ground && spec.facing === 'upright' && depth && floorView(run.view);
+      place = placed(run, ground || upright, false, mods);
+      if (upright) uprightBasis(place);
       first = run.frame.markCount;
       ordinal = 0;
       fraction = 1 - particles.level;

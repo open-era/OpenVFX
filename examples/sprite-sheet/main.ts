@@ -1,4 +1,4 @@
-// Baked sheets in Phaser: a minimal Phaser 4 page that plays sprite sheets made by tools/bake.mjs. No OpenVFX player
+// Baked sheets in Phaser: a minimal Phaser 4 page that plays baked sprite sheets (docs/SPRITE-SHEETS.md). No OpenVFX player
 // runs here; only the baked PNG, its atlas and the sheet JSON (docs/SPRITE-SHEETS.md). The one library import is the
 // optional sound synth, which turns the sheet's sound events into sound.
 //   click: play the chosen sheet at the pointer · hold: a looping sheet keeps looping until you let go · 1, 2, 3: choose
@@ -25,7 +25,7 @@ interface Sheet {
   reason?: string;
   effect: { id: string; title: string; timing: string };
   look: { theme: string };
-  /** The game's restyle the sheet was baked with (tools/bake.mjs --style), when it was. */
+  /** The game's restyle the sheet was baked with, when it was. */
   style?: Record<string, unknown>;
   pivot: { u: number; v: number };
   pixelsPerUnit: number;

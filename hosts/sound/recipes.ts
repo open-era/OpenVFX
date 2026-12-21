@@ -316,7 +316,7 @@ export class Kit {
 export interface Recipe {
   /** One-shot length in seconds: every envelope reaches exactly 0 by then. */
   len: number;
-  /** Voice gain at volume 1, set by measurement (tools/sound-check.mjs) so peaks stay under full scale. */
+  /** Voice gain at volume 1, calibrated so peaks stay under full scale. */
   level: number;
   /** Looping form: hold at this many seconds in, or repeat every this many seconds. Exactly one is set. */
   hold?: number;

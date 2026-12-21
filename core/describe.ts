@@ -1,5 +1,5 @@
 // What an effect declares, without playing it: its layer kinds, sounds, camera feel and signals. Generated files
-// (the registry, the gallery) and the gate read this instead of parsing effect source. Also here: the shader programs
+// (the registry, the gallery) and quality checks read this instead of parsing effect source. Also here: the shader programs
 // a game's effects can need (programsOf), which a host hands its renderer to build before the first play.
 import { backdropOf } from './backdrop.ts';
 import { effectsById } from './define.ts';
@@ -172,7 +172,11 @@ class Probe extends Builder {
   override volume(spec: import('./volume.ts').VolumeSpec): void {
     this.note('shape', spec.name, spec.fallback); super.volume(spec);
   }
-  override mesh(spec: import('./mesh.ts').MeshSpec): void { this.note('mesh', spec.name); super.mesh(spec); }
+  override mesh(spec: import('./mesh.ts').MeshSpec): void {
+    this.note('mesh', spec.name);
+    if (typeof spec.geometry !== 'string' && spec.fallback && spec.fallback !== 'none') this.note('shape', spec.name, spec.fallback.shape);
+    super.mesh(spec);
+  }
   override post(def: ShapeDef, spec: PostSpec): void {
     // A warp is drawn where the host hands over its picture; elsewhere what stands in for it is drawn, as a shape.
     if (!def.warp || this.warps) this.note('shape', spec.name, def, true);

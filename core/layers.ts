@@ -7,7 +7,7 @@ import { ParticleSlots, spriteSchedule } from './budget.ts';
 import { at, clamp01, fall, lerp, maxOf, pick, TAU } from './curve.ts';
 import type { Place, ShapeItem, TextItem } from './frame.ts';
 import { Frame, reducedLights } from './frame.ts';
-import { addOf, bounced, dressed, FLAT, flatFade, flatLevel, flatShape, FLIGHT, markShape, modsOf, NO_MODS, pictureMark, pictureOf, placed, SPRITE_SHAPES, uprightRot } from './part.ts';
+import { addOf, bounced, dressed, FLAT, flatFade, flatLevel, flatShape, FLIGHT, floorView, markShape, modsOf, NO_MODS, pictureMark, pictureOf, placed, spatialDepth, SPRITE_SHAPES, uprightBasis, uprightRot } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash, hash01, noise1, Rng } from './rng.ts';
 import { impactFor, localFloor } from './ground.ts';
@@ -30,22 +30,6 @@ import type {
 
 export { markShape } from './part.ts';
 export type { Mods } from './part.ts';
-
-function floorView(view: View): boolean {
-  return view.groundN[0] !== view.normal[0] || view.groundN[1] !== view.normal[1]
-    || view.groundN[2] !== view.normal[2] || view.groundY[2] === -1;
-}
-
-/** Map the floor's X, -Z, Y basis to right, height, depth without turning the billboard. */
-function uprightBasis(pl: Place): void {
-  const { byx, byy, byz } = pl;
-  pl.byx = pl.bnx; pl.byy = pl.bny; pl.byz = pl.bnz;
-  pl.bnx = -byx; pl.bny = -byy; pl.bnz = -byz;
-}
-
-function spatialDepth({ frame, view }: Run): boolean {
-  return frame.spatialRibbons ?? (!frame.flatParticles && floorView(view));
-}
 
 /** The live state of one playing effect, as its layers see it. */
 export interface Run {
@@ -98,12 +82,12 @@ export interface Layer {
   /** Only layers that can submit particle marks take a share of a particle budget. */
   particles?: ParticleSlots;
 }
-/** One declared layer, as the registry and the gate see it. */
+/** One declared layer, as the registry and quality checks see it. */
 export interface LayerUse {
   from3d?: FieldSpec['from3d'];
   path?: FieldSpec['path'];
   sheet?: ShapeSpec['sheet'];
-  /** Opt-in colour law and the actual painted roles, in axis order, for description and the gate. */
+  /** Opt-in colour law and the actual painted roles, in axis order, for description and quality checks. */
   material?: Material;
   materialRoles?: readonly Role[];
   materialColors?: readonly Rgb[];
@@ -805,13 +789,13 @@ function fillShape(item: ShapeItem, shape: ShapeDef, spec: { color?: Role; color
 }
 
 /** Keep the centre's axes (b) independent of the quad's axes (f), as Frame.mark does. */
-function shapePlace(run: Run, spec: ShapeSpec, m: Mods, pos: Vec2 | Vec3, layer: Layer): Place {
+function orientedPlace(run: Run, spec: { space?: LayerTiming['space']; facing?: ShapeSpec['facing'] }, m: Mods, pos: Vec2 | Vec3, out?: Layer): Place {
   const ground = spec.space === 'ground';
   const spatial = (pos.length === 3 || spec.facing !== undefined) && spatialDepth(run);
-  layer.spatialPos = spatial && pos.length === 3;
+  if (out) out.spatialPos = spatial && pos.length === 3;
   if (!spatial) return placed(run, ground, true, m);
 
-  const world = layer.spatialPos && !ground && floorView(run.view);
+  const world = pos.length === 3 && !ground && floorView(run.view);
   const pl = placed(run, ground || world, true, m);
   const facing = spec.facing ?? (ground ? 'floor' : 'camera');
   const onFloor = facing !== 'camera';
@@ -842,6 +826,10 @@ function shapePlace(run: Run, spec: ShapeSpec, m: Mods, pos: Vec2 | Vec3, layer:
   }
   if (world) uprightBasis(pl);
   return pl;
+}
+
+function shapePlace(run: Run, spec: ShapeSpec, m: Mods, pos: Vec2 | Vec3, layer: Layer): Place {
+  return orientedPlace(run, spec, m, pos, layer);
 }
 
 function shapeLayer(shape: ShapeDef, spec: ShapeSpec, def: EffectDef, look: Look, index: number, m: Mods, matter?: VolumeSpec, foreshortened = false): Layer {
@@ -991,24 +979,41 @@ function textLayer(spec: TextSpec, def: EffectDef, look: Look, fallbackText: str
       const alpha = at(spec.alpha, u, 1) * END.a * (clock.loop ? run.rise : 1);
       const size = at(spec.size, u, 0.5) * END.s;
       if (alpha * END.o <= 0.003 || size <= 0) return;
-      const pl = placed(run, false, false, m);
       const pos = typeof spec.pos === 'function' ? spec.pos(u) : (spec.pos ?? [0, 0]);
       // A part the game turned or stretched (PartStyle.rotation, stretch) turns and stretches its text too.
       const rot = m.tf ? at(spec.rot, u, 0) + m.tf.rot : at(spec.rot, u, 0);
       const c = Math.cos(rot);
       const s = Math.sin(rot);
-      const k = size * 0.5 * pl.s;
+      const k = size * 0.5;
       const ku = m.tf ? k * m.tf.sx : k;
       const kv = m.tf ? k * m.tf.sy : k;
-      // Text keeps the host's own upright, whatever way the effect is turned.
-      const rx = run.view.right; const up = run.view.up;
-      item.pos[0] = pl.ox + pl.s * (rx[0] * pos[0] + up[0] * pos[1]);
-      item.pos[1] = pl.oy + pl.s * (rx[1] * pos[0] + up[1] * pos[1]);
-      item.pos[2] = pl.oz + pl.s * (rx[2] * pos[0] + up[2] * pos[1]);
-      item.u[0] = (rx[0] * c + up[0] * s) * ku; item.u[1] = (rx[1] * c + up[1] * s) * ku; item.u[2] = (rx[2] * c + up[2] * s) * ku;
-      item.v[0] = (up[0] * c - rx[0] * s) * kv; item.v[1] = (up[1] * c - rx[1] * s) * kv; item.v[2] = (up[2] * c - rx[2] * s) * kv;
-      item.rgba[0] = rgb[0]; item.rgba[1] = rgb[1]; item.rgba[2] = rgb[2]; item.rgba[3] = alpha * END.o;
-      item.floor = pl.floor;
+      const spatial = (pos.length === 3 || spec.facing !== undefined) && spatialDepth(run);
+      if (spatial) {
+        const pl = orientedPlace(run, spec, m, pos);
+        const z = pos.length === 3 ? pos[2]! : 0;
+        item.pos[0] = pl.ox + pl.s * (pl.bxx * pos[0] + pl.byx * pos[1] + pl.bnx * z);
+        item.pos[1] = pl.oy + pl.s * (pl.bxy * pos[0] + pl.byy * pos[1] + pl.bny * z);
+        item.pos[2] = pl.oz + pl.s * (pl.bxz * pos[0] + pl.byz * pos[1] + pl.bnz * z);
+        const us = ku * pl.s, vs = kv * pl.s;
+        item.u[0] = (pl.fxx * c + pl.fyx * s) * us; item.u[1] = (pl.fxy * c + pl.fyy * s) * us; item.u[2] = (pl.fxz * c + pl.fyz * s) * us;
+        item.v[0] = (pl.fyx * c - pl.fxx * s) * vs; item.v[1] = (pl.fyy * c - pl.fxy * s) * vs; item.v[2] = (pl.fyz * c - pl.fxz * s) * vs;
+        item.lying = pl.lying;
+        item.rgba[0] = rgb[0]; item.rgba[1] = rgb[1]; item.rgba[2] = rgb[2]; item.rgba[3] = alpha * END.o;
+        item.floor = pl.floor;
+      } else {
+        const pl = placed(run, false, false, m);
+        const su = ku * pl.s, sv = kv * pl.s;
+        // Text keeps the host's own upright, whatever way the effect is turned.
+        const rx = run.view.right; const up = run.view.up;
+        item.pos[0] = pl.ox + pl.s * (rx[0] * pos[0] + up[0] * pos[1]);
+        item.pos[1] = pl.oy + pl.s * (rx[1] * pos[0] + up[1] * pos[1]);
+        item.pos[2] = pl.oz + pl.s * (rx[2] * pos[0] + up[2] * pos[1]);
+        item.u[0] = (rx[0] * c + up[0] * s) * su; item.u[1] = (rx[1] * c + up[1] * s) * su; item.u[2] = (rx[2] * c + up[2] * s) * su;
+        item.v[0] = (up[0] * c - rx[0] * s) * sv; item.v[1] = (up[1] * c - rx[1] * s) * sv; item.v[2] = (up[2] * c - rx[2] * s) * sv;
+        item.lying = false;
+        item.rgba[0] = rgb[0]; item.rgba[1] = rgb[1]; item.rgba[2] = rgb[2]; item.rgba[3] = alpha * END.o;
+        item.floor = pl.floor;
+      }
       run.frame.items.push(item);
     },
   };
@@ -1023,12 +1028,18 @@ function lightLayer(spec: LightSpec, def: EffectDef, look: Look, m: Mods): Layer
       ending(spec, clock, run, m);
       const intensity = at(spec.intensity, PHASE.u, 1) * END.a * (clock.loop ? run.rise : 1) * END.o * run.lightGain;
       if (intensity <= 0.003) return;
-      const pl = placed(run, false, false, m);
+      const spatial = spec.pos?.length === 3 && spatialDepth(run);
+      const world = spatial && !clock.ground && floorView(run.view);
+      const pl = placed(run, clock.ground || world, false, m);
+      if (world) uprightBasis(pl);
       const x = spec.pos?.[0] ?? 0;
       const y = spec.pos?.[1] ?? 0;
+      const z = spatial ? (spec.pos?.[2] ?? 0) : 0;
       const light = {
-        x: pl.ox + pl.s * (pl.bxx * x + pl.byx * y), y: pl.oy + pl.s * (pl.bxy * x + pl.byy * y),
-        z: pl.oz + pl.s * (pl.bxz * x + pl.byz * y), r: rgb[0], g: rgb[1], b: rgb[2], intensity, radius: spec.radius * pl.s,
+        x: pl.ox + pl.s * (pl.bxx * x + pl.byx * y + pl.bnx * z),
+        y: pl.oy + pl.s * (pl.bxy * x + pl.byy * y + pl.bny * z),
+        z: pl.oz + pl.s * (pl.bxz * x + pl.byz * y + pl.bnz * z),
+        r: rgb[0], g: rgb[1], b: rgb[2], intensity, radius: spec.radius * pl.s,
       };
       if (run.reduced) reducedLights.add(light);
       run.frame.lights.push(light);
@@ -1040,11 +1051,11 @@ function lightLayer(spec: LightSpec, def: EffectDef, look: Look, m: Mods): Layer
 export class Builder implements Fx {
   readonly layers: Layer[] = [];
   readonly timed: Timed[] = [];
-  motionFn: ((age: number) => Vec2) | null = null;
+  motionFn: ((age: number) => Vec2 | Vec3) | null = null;
   flashes = 0;
   readonly flashClocks: FlashClock[] = [];
   loopSounds = 0;
-  /** What was declared, in order: the layer kinds and the shapes they draw. For the registry and the gate. */
+  /** What was declared, in order: the layer kinds and the shapes they draw. For the registry and quality checks. */
   readonly uses: LayerUse[] = [];
   /** The colour roles its layers paint with; null once a paint is code or a layer is a sim, whose roles cannot be told. */
   paints: Set<Role> | null = new Set();
@@ -1232,7 +1243,7 @@ export class Builder implements Fx {
     this.layers.push(dressed(spec.volumetric === false || this.parts?.[spec.name]?.volumetric === false ? layer : volumeLayer(spec, layer), part.look));
   }
   mesh(spec: MeshSpec): void {
-    this.uses.push({ kind: 'mesh', name: spec.name, at: spec.at ?? 0, when: spec.when ?? 'start', ground: true,
+    this.uses.push({ kind: 'mesh', name: spec.name, at: spec.at ?? 0, when: spec.when ?? 'start', ground: spec.space !== 'view',
       geometry: spec.geometry, fallback: spec.fallback !== undefined, empty: spec.count === 0 });
     if (spec.fallback && spec.fallback !== 'none' && (spec.fallback.shape.flash || spec.fallback.shape.warp)) {
       throw new Error(`mesh "${spec.name}": its fallback "${spec.fallback.shape.name}" is a flash or a warp. A fallback is an ordinary shape`);
@@ -1251,8 +1262,10 @@ export class Builder implements Fx {
       ending(spec, clock, run, mods);
       const u = PHASE.u;
       const seed = hash(run.seed, index, run.seamless ? turnOf(PHASE.k, turns) : PHASE.k);
-      const item = batch(run, u, u * clock.dur, seed, at(spec.size, u) * END.s,
-        at(spec.alpha, u) * END.a * END.o * (clock.loop ? run.rise : 1));
+      let a = at(spec.alpha, u) * END.a * (clock.loop ? run.rise : 1);
+      let s = at(spec.size, u) * END.s;
+      if (look.solid > 0 && a > 0.003 && a < 1) { s *= a ** (look.solid * 0.5); a **= 1 - look.solid; }
+      const item = batch(run, u, u * clock.dur, seed, s, a * END.o);
       if (!item) return;
       if (fallback) {
         const before = run.frame.items.length;
@@ -1320,7 +1333,7 @@ export class Builder implements Fx {
     this.timed.push({ at, when: 'start', kind: 'signal', name });
   }
 
-  motion(fn: (age: number) => Vec2): void {
+  motion(fn: (age: number) => Vec2 | Vec3): void {
     this.motionFn = fn;
   }
 }

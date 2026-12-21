@@ -1089,6 +1089,7 @@ export function createGl2Renderer(gl: WebGL2RenderingContext): Gl2Renderer {
         p.drawn = true;
         calls += 1;
       } else if (item.kind === 'mesh') {
+        if (item.silhouette && item.fallback) { drawShape(item.fallback, frame, o); continue; }
         const p = compile({ kind: 'mesh', blend: item.blend });
         if (!p) continue;
         useProgram(p, frame, o, item.art);

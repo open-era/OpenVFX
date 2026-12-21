@@ -19,8 +19,7 @@
 // characters 3. Colour and art-style words are styling, not subject: "red explosion" searches "explosion". When
 // the best literal hit is weak, the nearest kind's lead can answer instead at a low p. The same styling applies.
 //
-// tools/vfx.mjs carries a copy of this ranking (it is downloaded alone and imports nothing); tools/find.test.mjs
-// checks that both rank a fixture identically. Change both together.
+// tools/vfx.mjs carries a copy of this ranking (it is downloaded alone and imports nothing). Change both together.
 
 import type { ContextFit, Fit, Profile } from './context.ts';
 
@@ -427,7 +426,7 @@ const findEntryOf = (row: FindRow): EffectEntry => ({
   ...(row.aliasVariants ? { aliasVariants: row.aliasVariants } : {}),
 });
 
-/** Effects with quality 0 (not passing the gate, or rejected) are never served: buildIndex leaves them out. */
+/** Effects with quality 0 (unverified or rejected) are never served: buildIndex leaves them out. */
 export function buildIndex(rows: readonly FindRow[], input: IndexInput = {}): FindIndex {
   return buildParts(rows.filter((r) => r.quality !== 0).sort(effectOrder), input, true);
 }

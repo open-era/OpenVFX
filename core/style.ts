@@ -484,12 +484,12 @@ export function rgbOf(c: Lch): Rgb {
   return [toScreen(hold(lin[0], 0, 1)), toScreen(hold(lin[1], 0, 1)), toScreen(hold(lin[2], 0, 1))];
 }
 
-// What effects are drawn over: the backgrounds the gate and the contact sheets use.
+// What effects are drawn over: the standard dark and light backgrounds.
 const NIGHT: Rgb = [17 / 255, 19 / 255, 27 / 255];
 const PAPER: Rgb = [233 / 255, 236 / 255, 239 / 255];
 const luminance = (c: Rgb): number => 0.2126 * toLinear(c[0]) + 0.7152 * toLinear(c[1]) + 0.0722 * toLinear(c[2]);
 const contrast = (a: Rgb, b: Rgb): number => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
-/** The largest channel difference in 0..255: what the gate counts as seen when it is over 24. */
+/** The largest channel difference in 0..255: counted as visible when it is over 24. */
 const gap = (a: Rgb, b: Rgb): number => Math.max(...a.map((v, i) => Math.abs(Math.round(v * 255) - Math.round((b[i] ?? 0) * 255))));
 
 /** The colour made lighter (over the dark) or darker (over paper), hue kept, until it stands out by `need` and is seen. */

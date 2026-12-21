@@ -21,7 +21,7 @@ Above Lite, `mountThree` keeps the theme and element hues of an explicit `materi
 
 - `thickness` is half depth divided by half width (default 1). Non-positive values use the shape.
 - `density` controls extinction (default 1); zero hides the layer. Values below 1 also fade its shape.
-- `turbulence` controls noise amplitude (default 1). `flow` animates noise vertically in local time (default 0.45, plus look lift). These four options take curves. Drive ordinary shape parameters through `p` too: the gate measures the fallback, so a control that changes only the ray march will not demonstrate its range there.
+- `turbulence` controls noise amplitude (default 1). `flow` animates noise vertically in local time (default 0.45, plus look lift). These four options take curves. Drive ordinary shape parameters through `p` too so a control also changes the fallback shape.
 - `sequence` optionally names a host-provided bake. No URL is constructed from an effect name. While loading, on failure, or without a matching key, the layer draws the shape. `describeEffect` lists the volume, its material, fallback name and optional sequence. Warming includes the shape. Portable export bakes that shape as a normal layer, not a 3D asset.
 
 ## Automatic matter
@@ -71,7 +71,7 @@ const host = mountThree(THREE, {
 });
 ```
 
-For a direct `createThreeRenderer(THREE, { volumes: true })`, request packets too: `renderer.update(vfx.frame(view, false, { volumes: true }), camera)`. `mountThree` does this for you. A normal `frame()` gives the ordinary shapes, so Canvas, gl2, the gate and portable baking need no special set-up. Even if passed an enabled packet, Canvas, gl2 and a disabled three.js renderer draw its shape. Clipped layers, multiply/screen blends and explicit mark overrides use the ordinary path.
+For a direct `createThreeRenderer(THREE, { volumes: true })`, request packets too: `renderer.update(vfx.frame(view, false, { volumes: true }), camera)`. `mountThree` does this for you. A normal `frame()` gives the ordinary shapes, so Canvas, gl2 and portable baking need no special set-up. Even if passed an enabled packet, Canvas, gl2 and a disabled three.js renderer draw its shape. Clipped layers, multiply/screen blends and explicit mark overrides use the ordinary path.
 
 Automatic volumes apply only to sheet-backed fire, smoke, steam and dust with matching density. Without installed sheets the procedural artwork remains; placement, lights, particle shading and paths can still differ. Explicit `fx.volume` recipes are separate.
 
@@ -83,9 +83,9 @@ Automatic volumes apply only to sheet-backed fire, smoke, steam and dust with ma
 | Best | Up to 16, 40 steps at full resolution | Panels enabled, up to 14 | Finer sampling and more overlapping volumes and lights |
 | Auto | Starts flat, adapts up to High | Up to 8 | Device, size and frame time determine which features are admitted |
 
-In the [comparison scene](#compare-quality-levels), three overlapping rolling-smoke plays at 1280×720 on a Radeon 8060S (ANGLE D3D11) took 3.1 ms steady at Lite, 6.8 ms at High and 8.8 ms at Best. Best fetched 481,023 asset bytes and its first frame took 49.2 ms with warming off. These are measurements of the whole scene, not guarantees or the cost of one layer.
+In the [orbit example](#orbit-example), three overlapping rolling-smoke plays at 1280×720 on a Radeon 8060S (ANGLE D3D11) took 3.1 ms steady at Lite, 6.8 ms at High and 8.8 ms at Best. Best fetched 481,023 asset bytes and its first frame took 49.2 ms with warming off. These are measurements of the whole scene, not guarantees or the cost of one layer.
 
-These are ceilings without overrides. High and Best can look almost identical for one cloud and two lights; use Best for dense scenes, many lights or close intersections, not as a general sharpness filter. Plays receive boxes in frame order. A larger sheet can displace a smaller automatic one within a play, never an explicit volume. Overflow still draws. Direct players default to 0 boxes on low, 2 on mid and 3 otherwise. The gate measures fallback drawings, not GPU cost.
+These are ceilings without overrides. High and Best can look almost identical for one cloud and two lights; use Best for dense scenes, many lights or close intersections, not as a general sharpness filter. Plays receive boxes in frame order. A larger sheet can displace a smaller automatic one within a play, never an explicit volume. Overflow still draws. Direct players default to 0 boxes on low, 2 on mid and 3 otherwise.
 
 Supply the game's moving points as `sheetLights` with `lights: true`; the renderer does not traverse the three.js scene for lights. With six-way panels, the same brightest-point selection and colour ramp as the ordinary sheet are used. Short density rays from the visible centre attenuate the incident light. Without panels the sheet uses its radial response. Automatic volumes compress the summed incident colour by its strongest channel before adding it to the sky term, preserving hue and dark interiors as lights accumulate. Explicit boxes retain their own ramp, sky and up to four effect lights. Each box uses one shared RGBA8 target in transparent draw order; boxes do not shadow one another.
 
@@ -109,4 +109,4 @@ The renderer fetches the key on first admitted use, shares decoded data by URL a
 
 ## Orbit example
 
-Bundle `examples/three-app/volume.ts` with `npx esbuild examples/three-app/volume.ts --bundle --outfile=.preview/volume/volume.js`, copy `examples/three-app/volume.html` alongside it and serve that directory over HTTP. The left panel is the ordinary shape; the right uses ray marching. Both orbit a post crossing the smoke. To try a bake, put its JSON beside the page and append `?sequence=plume` or `?sequence=rolling-smoke`.
+Bundle `examples/three-app/volume.ts` with `npx esbuild examples/three-app/volume.ts --bundle --outfile=dist/volume/volume.js`, copy `examples/three-app/volume.html` alongside it and serve that directory over HTTP. The left panel is the ordinary shape; the right uses ray marching. Both orbit a post crossing the smoke. To try a bake, put its JSON beside the page and append `?sequence=plume` or `?sequence=rolling-smoke`.

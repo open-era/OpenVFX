@@ -13,6 +13,7 @@ import { Frame, Place } from './frame.ts';
 import type { Art, ClipArea } from './frame.ts';
 import type { FlashClock, Layer, LayerUse, Run, Timed } from './layers.ts';
 import { Builder } from './layers.ts';
+import { floorView } from './part.ts';
 import { profileFallback, profileOptions, volumeLimit, warnProfile } from './profile.ts';
 import { checkParams, clipArea, dot, finite, floorIn, isElement, keepsSims, needsBuild, notElement, resolveLook, resolveParams, resolveStyle, restyled, sharedChain, view2d, withVariants } from './resolve.ts';
 import { hash } from './rng.ts';
@@ -59,7 +60,7 @@ interface Built {
   uses: readonly LayerUse[];
   liveStrength: Builder['strength'] | null;
   look: Look; reduced: boolean; art: Art | null; layers: Layer[]; timed: Timed[];
-  motion: ((age: number) => Vec2) | null; grounded: boolean; flashClocks: readonly FlashClock[];
+  motion: ((age: number) => Vec2 | Vec3) | null; grounded: boolean; flashClocks: readonly FlashClock[];
 }
 
 class Inst implements Run, Handle {
@@ -142,7 +143,7 @@ class Inst implements Run, Handle {
   private readonly sys: System;
   private readonly rotation: number;
   private readonly direction: Vec3 | null;
-  private motion: ((age: number) => Vec2) | null = null;
+  private motion: ((age: number) => Vec2 | Vec3) | null = null;
   private readonly pt: number[] = [];
   private readonly px: number[] = [];
   private readonly py: number[] = [];
@@ -426,15 +427,31 @@ class Inst implements Run, Handle {
       // The path it travels is part of the effect: stretched and mirrored with it (Styling.stretch, mirror).
       const stretch = this.st.stretch;
       const mirror = this.st.mirror;
-      const m: readonly [number, number] = [path[0] * (stretch?.[0] ?? 1) * (mirror === 'x' ? -1 : 1), path[1] * (stretch?.[1] ?? 1) * (mirror === true ? -1 : 1)];
-      const rot = this.viewRot(false);
-      const c = Math.cos(rot) * this.s;
-      const sn = Math.sin(rot) * this.s;
-      const r = this.view.right;
-      const u = this.view.up;
-      const lx = m[0] * c - m[1] * sn;
-      const ly = m[0] * sn + m[1] * c;
-      out[0] += r[0] * lx + u[0] * ly; out[1] += r[1] * lx + u[1] * ly; out[2] += r[2] * lx + u[2] * ly;
+      const m0 = path[0] * (stretch?.[0] ?? 1) * (mirror === 'x' ? -1 : 1);
+      const m1 = path[1] * (stretch?.[1] ?? 1) * (mirror === true ? -1 : 1);
+      if (path.length === 3 && floorView(this.view) && !this.frame.flatParticles) {
+        const gx = this.view.groundX, gy = this.view.groundN, gn = this.view.groundY;
+        const rot = this.direction
+          ? Math.atan2(dot(gy, this.direction[0], this.direction[1], this.direction[2]), dot(gx, this.direction[0], this.direction[1], this.direction[2]))
+          : this.rotation;
+        const c = Math.cos(rot) * this.s;
+        const sn = Math.sin(rot) * this.s;
+        const lx = m0 * c - m1 * sn;
+        const ly = m0 * sn + m1 * c;
+        const lz = path[2] * this.s;
+        out[0] += gx[0] * lx + gy[0] * ly - gn[0] * lz;
+        out[1] += gx[1] * lx + gy[1] * ly - gn[1] * lz;
+        out[2] += gx[2] * lx + gy[2] * ly - gn[2] * lz;
+      } else {
+        const rot = this.viewRot(false);
+        const c = Math.cos(rot) * this.s;
+        const sn = Math.sin(rot) * this.s;
+        const r = this.view.right;
+        const u = this.view.up;
+        const lx = m0 * c - m1 * sn;
+        const ly = m0 * sn + m1 * c;
+        out[0] += r[0] * lx + u[0] * ly; out[1] += r[1] * lx + u[1] * ly; out[2] += r[2] * lx + u[2] * ly;
+      }
     }
   }
 

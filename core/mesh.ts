@@ -4,18 +4,18 @@ import type { Run } from './layers.ts';
 import { MESH_VERTICES, meshGeometry } from './mesh-geometry.ts';
 import type { SolidSpec } from './mesh-solids.ts';
 import type { MeshKind } from './mesh-geometry.ts';
-import { addOf, bounced, FLIGHT, placed } from './part.ts';
+import { addOf, bounced, FLIGHT, placed, uprightBasis } from './part.ts';
 import type { Mods } from './part.ts';
 import { hash01 } from './rng.ts';
 import type { Curve, LayerTiming, Look, PostSpec, Rgb, Role, Vec3 } from './types.ts';
 
-/** Ground-local axes: right, away, height. Sizes are radii (height for pillars and spikes). */
-export interface MeshSpec extends Omit<LayerTiming, 'space'> {
+/** Ground-local axes (default): right, away, height. With `space: 'view'`: right, up, toward viewer. Sizes are radii (height for pillars and spikes). */
+export interface MeshSpec extends LayerTiming {
   name: string;
   geometry: MeshKind | SolidSpec;
   size: Curve;
   count?: number;
-  pos?: Vec3;
+  pos?: Vec3 | ((u: number) => Vec3);
   /** Relative spread of size, launch and rotation, 0..1. */
   variation?: number;
   /** Radial starting distance. */
@@ -71,18 +71,23 @@ export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) 
   const colors: MeshItem['colors'] = [look.rgb[spec.color ?? 'primary'], look.rgb[spec.color2 ?? 'secondary'], look.rgb[spec.color3 ?? 'accent']];
   const add = addOf(look, clamp01(spec.emissive ?? 0.25) * look.glow);
   const variation = clamp01(spec.variation ?? (flying || count > 1 ? 0.36 : 0));
-  const [ox, oy, oz] = spec.pos ?? [0, 0, 0];
+  const ground = spec.space !== 'view';
   return (run: Run, u: number, age: number, seed: number, size: number, alpha: number): MeshItem | undefined => {
     const erode = clamp01(at(spec.erode, u, 0));
     if (!count || !(size > 0) || !(alpha > 0.003) || erode >= 1) return;
-    const pl = placed(run, true, true, m);
-    // Flat hosts: elevate the camera 30 degrees. Keep the origin fixed and use the host projection unchanged.
+    const [ox, oy, oz] = typeof spec.pos === 'function' ? spec.pos(u) : (spec.pos ?? [0, 0, 0]);
+    // Flat hosts: elevate ground meshes 30 degrees. Keep view meshes un-squashed and upright in 3D.
     const flat = run.view.groundN[2] === 1 && run.view.normal[2] === 1;
+    const pl = placed(run, ground || !flat, true, m);
+    if (!ground && !flat) uprightBasis(pl);
     const silhouette = typeof kind !== 'string' && (flat || !!run.frame.flatSolids);
     const sign = run.view.up[1];
-    const x: Vec3 = flat ? [pl.bxx, pl.bxy * 0.5, -pl.bxy * sign * Math.sqrt(0.75)] : [pl.bxx, pl.bxy, pl.bxz];
-    const y: Vec3 = flat ? [pl.byx, pl.byy * 0.5, -pl.byy * sign * Math.sqrt(0.75)] : [pl.byx, pl.byy, pl.byz];
-    const z: Vec3 = flat ? [0, sign * Math.sqrt(0.75), 0.5] : [pl.bnx, pl.bny, pl.bnz];
+    const x: Vec3 = ground && flat ? [pl.bxx, pl.bxy * 0.5, -pl.bxy * sign * Math.sqrt(0.75)] : [pl.bxx, pl.bxy, pl.bxz];
+    const y: Vec3 = ground && flat ? [pl.byx, pl.byy * 0.5, -pl.byy * sign * Math.sqrt(0.75)] : [pl.byx, pl.byy, pl.byz];
+    const z: Vec3 = ground && flat ? [0, sign * Math.sqrt(0.75), 0.5] : [pl.bnx, pl.bny, pl.bnz];
+    const sx = Math.hypot(pl.bxx, pl.bxy, pl.bxz);
+    const gyLen = ground ? (Math.hypot(run.view.groundY[0], run.view.groundY[1], run.view.groundY[2]) || 1) : 1;
+    const sy = Math.hypot(pl.byx, pl.byy, pl.byz) / gyLen;
     const radius = at(spec.radius, u, kind === 'spikes' && count > 1 ? size : 0);
     const turn = at(spec.rot, u, 0) + TAU * hash01(seed, 9) * variation;
     const tilt = at(spec.tilt, u, 0);
@@ -116,8 +121,8 @@ export function meshBatch(spec: MeshSpec, look: Look, m: Mods, density: number) 
       const offset = i * 12;
       for (const k of [0, 1, 2] as const) {
         if (silhouette) {
-          // Keep the ground anchor and tilt, but never turn the cutout edge-on.
-          const right = run.view.right[k] * (m.tf?.sx ?? 1), up = run.view.up[k] * (flat ? Math.sqrt(0.75) : 1);
+          // Keep the anchor and tilt, preserve part/play stretch, and never turn the cutout edge-on.
+          const right = run.view.right[k] * sx, up = run.view.up[k] * sy * (flat && ground ? Math.sqrt(0.75) : 1);
           instances[offset + k] = scale * (right * t - up * h);
           instances[offset + 4 + k] = -scale * run.view.normal[k];
           instances[offset + 8 + k] = scale * (right * h + up * t);

@@ -4,11 +4,27 @@
 import { at } from './curve.ts';
 import type { Sheet } from './flipbook.ts';
 import { PICTURE_MARK } from './frame.ts';
-import type { Place } from './frame.ts';
+import type { Frame, Place } from './frame.ts';
 import type { Layer, Run } from './layers.ts';
 import type { PartMods } from './style.ts';
 import { MARK_SHAPES } from './types.ts';
 import type { Curve, Look, MarkShape, Picture, ShapeDef, Sprite, ThemedSprite, View } from './types.ts';
+
+export function floorView(view: View): boolean {
+  return view.groundN[0] !== view.normal[0] || view.groundN[1] !== view.normal[1]
+    || view.groundN[2] !== view.normal[2] || view.groundY[2] === -1;
+}
+
+/** Map the floor's X, -Z, Y basis to right, height, depth without turning the billboard. */
+export function uprightBasis(pl: Place): void {
+  const { byx, byy, byz } = pl;
+  pl.byx = pl.bnx; pl.byy = pl.bny; pl.byz = pl.bnz;
+  pl.bnx = -byx; pl.bny = -byy; pl.bnz = -byz;
+}
+
+export function spatialDepth({ frame, view }: { frame: Frame; view: View }): boolean {
+  return frame.spatialRibbons ?? (!frame.flatParticles && floorView(view));
+}
 
 /** What a play's style does to one layer: its part's multipliers, its own clock and its own place. */
 export interface Mods {
