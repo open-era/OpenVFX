@@ -15,23 +15,32 @@ function walk(motion: number) {
     const tilt = (u: number) => bias + motion * 0.078 * Math.sin(gait(u) - 0.32);
     const pole = (x: number, u: number) => 0.38 + bob(u) + x * tilt(u)
       - flex * (x / span) ** 2 * (1 + motion * 0.24 * Math.cos(2 * TAU * u - lag));
+    // 3D-first: the assembly stands in space. The walker is an upright painted plate on the centre plane,
+    // and the shoulder pole runs fore and aft along x, slanted slightly in depth so one pail hangs nearer
+    // the viewer than the other. The 2D projection keeps every x/y exactly as authored.
+    const poleZ = (x: number): number => {
+      const t = x / (span + 0.085);
+      return 0.05 + 0.12 * t + 0.035 * (1 - t * t);
+    };
     const close = { size: (u: number) => Math.max(0, 1 - u * 1.22) ** 2 };
     const cordClose = { ...close, alpha: (u: number) => Math.max(0, 1 - u * u * 1.5) };
     fx.ribbon({ name: 'yoke', segments: 20, taper: () => 1, width: 0.082, color: 'secondary', glow: 0, close: cordClose,
       path: (s, u) => {
         const x = (2 * s - 1) * (span + 0.085);
-        return [x, pole(x, u)];
+        return [x, pole(x, u), poleZ(x)];
       } });
     fx.ribbon({ name: 'yoke', segments: 20, taper: () => 1, width: 0.032, color: 'accent', glow: 0, close: cordClose,
       path: (s, u) => {
         const x = (2 * s - 1) * (span + 0.085);
-        return [x, pole(x, u) + 0.022];
+        return [x, pole(x, u) + 0.022, poleZ(x) + 0.012];
       } });
-    fx.shape(porter, { name: 'carrier', size: 1, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, close,
+    fx.shape(porter, { name: 'carrier', pos: [0, 0, 0], facing: 'upright', size: 1, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, close,
       p: { stride: stride * motion, stepLift: 0.52 * stride * motion, gait, bob, brace: u => pole(0.348, u) - bob(u) - 0.38 } });
 
     for (const side of [-1, 1]) {
       const hook = side * span;
+      // Each pail hangs at the depth of its hook on the slanted pole; its two sling straps bow forward in space.
+      const hookZ = poleZ(hook);
       // Shorten the sling for a deep bucket on a heavily bowed yoke. Reserve
       // clearance for the foot on the inside of each swing as well.
       const sling = drop * (1.22 - flex * 1.24 - bounce - span * (0.078 + Math.abs(bias)) - radius * 0.86);
@@ -52,10 +61,15 @@ function walk(motion: number) {
             const dy = radius * 0.42;
             const top = pole(hook, u);
             return [hook + s * (x + dx * Math.cos(a) - dy * Math.sin(a) - hook),
-              top + s * (y + dx * Math.sin(a) + dy * Math.cos(a) - top)];
+              top + s * (y + dx * Math.sin(a) + dy * Math.cos(a) - top),
+              hookZ + 0.035 * Math.sin(Math.PI * s)];
           } });
       }
-      fx.shape(stavePail, { name: 'pails', size: radius, pos: center, rot: tip, close, glow: 0,
+      fx.shape(stavePail, { name: 'pails', size: radius, facing: 'upright',
+        pos: (u: number): [number, number, number] => {
+          const [x, y] = center(u);
+          return [x, y, hookZ];
+        }, rot: tip, close, glow: 0,
         color: 'primary', color2: 'secondary', color3: 'accent',
         p: { bands: Math.round(hoops), slosh: u => -0.11 * motion * Math.sin(gait(u) + side * 0.48 - lag * 1.7) } });
     }

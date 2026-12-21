@@ -26,20 +26,38 @@ function sweep(fx: Fx<Param>, calm: boolean): void {
   const flare = 0.92 + fx.rand.int(17) * 0.01;
 
   fx.shape(laneWash, {
-    name: 'lane', size, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0, p: paint,
+    name: 'lane', space: 'ground', pos: [0, 0, 0.01], size, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0, p: paint,
   });
   fx.shape(laneRails, {
-    name: 'rails', size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.2,
+    name: 'rails', space: 'ground', pos: [0, 0, 0.055], size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.2,
     p: { ...paint, count: marks, rail },
   });
   fx.shape(laneArrows, {
-    name: 'chevrons', size, color: 'primary', color2: 'core', color3: 'accent', glow: 0,
+    name: 'chevrons', space: 'ground', pos: [0, 0, 0.03], size, color: 'primary', color2: 'core', color3: 'accent', glow: 0,
     p: { ...paint, count: marks },
   });
   fx.shape(laneCrossbar, {
-    name: 'line', size: [halfLength, (u) => halfHeight * lit(u)],
+    name: 'line', space: 'ground', pos: [0, 0, 0.075], size: [halfLength, (u) => halfHeight * lit(u)],
     color: 'accent', color2: 'primary', color3: 'core', glow: 0.65,
     p: { front, width: lineWidth * (0.8 + 0.2 * power), reach, wake: 0.27 * flare * power },
+  });
+  // Arched 3D scanning light gate sweeping over the lane at the exact moving front position.
+  const archH = calm ? 0.24 : Math.min(0.85, width * 0.45);
+  fx.ribbon({
+    name: 'line',
+    space: 'ground',
+    path: (s, u) => {
+      const x = (front(u) / 1.24) * halfLength(u);
+      const y = (s * 2 - 1) * (reach / 1.9) * halfHeight * lit(u);
+      const z = 0.075 + Math.sin(s * Math.PI) * archH * lit(u);
+      return [x, y, z];
+    },
+    width: (u) => lineWidth * span * 0.72 * (0.8 + 0.2 * power) * lit(u),
+    taper: (s) => 0.55 + 0.45 * Math.sin(s * Math.PI),
+    color: ['accent', 'core', 'accent'],
+    alpha: (u) => (lit(u) > 0.04 ? 0.85 : 0),
+    glow: 0.9,
+    segments: 16,
   });
   fx.sound('sweep', { at: 0.09 * duration, pitch: 0.6 / travel, volume: 0.55 });
   fx.sound('sparkle', { at: finish * duration, pitch: 1.2, volume: 0.32 });

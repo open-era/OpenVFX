@@ -51,6 +51,13 @@ export default defineEffect({
     const grip = (t: number) => t < close
       ? reach * (1 - pinch + pinch * (1 - t / close) ** 2)
       : reach * (1 - pinch + (pinch + 0.12) * ease.outCubic((t - close) / (span - close)));
+    // The hoop around the palm is no card: it leans toward the viewer on one side and folds back on the
+    // other, with a saddle ripple around the rim. In 2D only x/y are read, so the projection stays the ring.
+    const lean = phase;
+    const tilt = 0.3;
+    const fold = 0.3;
+    const hoopZ = (a: number) => tilt * Math.cos(a - lean) + fold * Math.sin(2 * (a - lean) + 0.7);
+    const hoopSlope = (a: number) => -tilt * Math.sin(a - lean) + 2 * fold * Math.cos(2 * (a - lean) + 0.7);
 
     // Opposing crescents fold around the catch, then peel away at the fingertips.
     for (let i = 0; i < 2; i++) {
@@ -60,7 +67,7 @@ export default defineEffect({
         path: (s, u) => {
           const a = axis + (s - 0.5) * (2.94 - 1.65 * u ** 3) * (1 - u ** 6) + 0.28 * u;
           const r = grip(u * span);
-          return [r * Math.cos(a), r * Math.sin(a)];
+          return [r * Math.cos(a), r * Math.sin(a), r * hoopZ(a)];
         },
         width: u => k * width * (0.93 + 0.6 * Math.sin(Math.PI * Math.min(1, u * 1.55))) * Math.max(0, 1 - (u / 0.86) ** 2.5),
         taper: s => Math.sin(Math.PI * s) ** 0.55,
@@ -84,17 +91,24 @@ export default defineEffect({
             const angle = a + 0.28 * t / span;
             const r = grip(t);
             const d = (2 * s - 1) * size * (arm ? 0.62 : 1) * weight(u);
-            return [r * Math.cos(angle) + d * Math.cos(b), r * Math.sin(angle) + d * Math.sin(b)];
+            // Each glint sits on the hoop's 3D rim: its arms follow the rim's local radial and tangential
+            // slopes into depth, so the star is tilted with the ring instead of pasted flat on it.
+            const rel = b - angle;
+            const dz = d * (Math.cos(rel) * hoopZ(angle) + Math.sin(rel) * hoopSlope(angle));
+            return [r * Math.cos(angle) + d * Math.cos(b), r * Math.sin(angle) + d * Math.sin(b), r * hoopZ(angle) + dz];
           },
           width: u => size * 0.72 * weight(u), taper: s => (1 - Math.abs(2 * s - 1)) ** 1.35,
           color: ['accent', 'core', 'accent'], glow: 0.9,
         });
       }
     }
+    const rimR = grip(close) + 0.085 * k;
     fx.sprites({
       name: 'sparks', at: close, emit: 0.043, sprite: 'spark', count: count * fx.intensity,
-      from: { shape: 'ring', r: grip(close) + 0.085 * k }, life: [linger * 0.56, linger],
+      from: { shape: 'ring', r: rimR }, life: [linger * 0.56, linger],
       speed: [speed * 0.72 * k, speed * 1.18 * k], spread: 0.18, gravity: 1.9, drag: 3.6,
+      // Sparks leave the rim at its depth and fan out in front of and behind it over their life.
+      depthOffset: p => rimR * hoopZ(Math.atan2(p.y, p.x)) + (p.r[3] - 0.5) * (0.16 + 0.5 * p.u) * k,
       size: [0.036 * k, 0.058 * k], aspect: [1.45, 2.55], sizeOver: u => 1 - u ** 1.6,
       color: ['accent', 'primary', 'secondary'], glow: 0.72,
     });

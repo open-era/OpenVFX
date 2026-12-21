@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 
 const sat = (x: number) => Math.max(0, Math.min(1, x));
 const curve = (a: number, b: number, c: number, d: number, t: number) => {
@@ -7,18 +7,30 @@ const curve = (a: number, b: number, c: number, d: number, t: number) => {
   return q * q * q * a + 3 * q * t * (q * b + t * c) + t * t * t * d;
 };
 
-// The return stroke crosses the upstroke before accelerating out of the bowl.
-function curl(s: number, bend: number, slant: number): Vec2 {
+// The return stroke coils in front of the upstroke before sweeping back behind the bowl to the tip.
+function curl(s: number, bend: number, slant: number): Vec3 {
   if (s < 0.36) {
     const t = s / 0.36;
-    return [curve(-1.79, -1.03, 0.11, -0.75, t), bend * curve(-0.64, 1.51, 0.98, 0.01, t)];
+    return [
+      curve(-1.79, -1.03, 0.11, -0.75, t),
+      bend * curve(-0.64, 1.51, 0.98, 0.01, t),
+      bend * curve(0.34, 0.25, -0.35, -0.22, t),
+    ];
   }
   if (s < 0.61) {
     const t = (s - 0.36) / 0.25;
-    return [curve(-0.75, -1.35, -1.61, -0.57, t), bend * curve(0.01, -0.66, 0.69, -0.04, t)];
+    return [
+      curve(-0.75, -1.35, -1.61, -0.57, t),
+      bend * curve(0.01, -0.66, 0.69, -0.04, t),
+      bend * curve(-0.22, 0.32, 0.56, 0.22, t),
+    ];
   }
   const t = (s - 0.61) / 0.39;
-  return [curve(-0.57, 0.16, 0.37, 1.74, t), curve(-0.04 * bend, -0.55 * bend, slant - 0.52, slant + 0.09, t)];
+  return [
+    curve(-0.57, 0.16, 0.37, 1.74, t),
+    curve(-0.04 * bend, -0.55 * bend, slant - 0.52, slant + 0.09, t),
+    curve(0.22 * bend, -0.1, -0.24, 0, t),
+  ];
 }
 
 function paint(calm: boolean) {
@@ -37,19 +49,24 @@ function paint(calm: boolean) {
     const dry = (u: number) => calm ? sat(u / 0.15) * sat((0.9 - u) / 0.31) : sat((0.9 - u) / 0.22);
     const lift = (u: number) => calm ? 0 : ease.outCubic(sat((u - 0.65) / 0.25));
     const flick = (u: number) => calm ? 0 : recoil(u / snap);
-    const stroke = (s: number, u: number, shift: number): Vec2 => {
-      const [x, y] = curl(s, loop, slant);
-      return [k * (x - shift * 0.43), k * (y - shift + flick(u) * s ** 4)];
+    const zShift = (shift: number) => shift > 0 ? -shift * 1.5 : -shift * 0.6;
+    const stroke = (s: number, u: number, shift: number): Vec3 => {
+      const [x, y, z] = curl(s, loop, slant);
+      const whip = flick(u);
+      return [k * (x - shift * 0.43), k * (y - shift + whip * s ** 4), k * (z + zShift(shift) + whip * 0.4 * s ** 3)];
     };
     const pressure = (s: number) => (0.13 + 0.87 * sat(s * 6)) *
       (0.76 + 0.26 * Math.sin(12 * s - 0.4) + 0.52 * s + 0.06 * Math.sin(51 * s + tooth)) * sat(10 * (1 - s));
 
-    // Both barbs meet at the same moving tip. The upper one folds back further like a chisel cut.
-    const wing = (s: number, u: number, side: number, shift: number): Vec2 => {
+    // Both barbs meet at the same moving tip and sweep back in depth. The upper one folds back further like a chisel cut.
+    const wing = (s: number, u: number, side: number, shift: number): Vec3 => {
       const x = -barb * s * (side > 0 ? 1.13 : 0.94);
       const y = side * barb * s * (0.47 + 0.31 * s);
+      const z = -barb * s * (side > 0 ? 0.28 : 0.4);
+      const whip = flick(u);
       return [k * (1.74 + 0.94 * x - 0.34 * y - shift * 0.43),
-        k * (slant + 0.09 + 0.34 * x + 0.94 * y - shift + flick(u))];
+        k * (slant + 0.09 + 0.34 * x + 0.94 * y - shift + whip),
+        k * (z + zShift(shift) + whip * 0.4)];
     };
     const spread = (u: number) => (calm ? 1 : ease.outCubic(sat((u / snap - 1) / 0.31))) *
       (1 - sat((u - 0.77) / 0.13) ** 2);
@@ -80,22 +97,23 @@ function paint(calm: boolean) {
       head: spread, width: u => 0.085 * k * barb * dry(u) * fall(0.74)(u), taper: s => Math.sin(Math.PI * s),
       color: 'core', glow: 0.12 });
 
-    // Wet vertical runs are attached to the painted surface, not airborne particles.
+    // Wet vertical runs are attached to the painted surface at its local depth, not airborne particles.
     for (const [place, length, thick] of [[0.255, 0.46, 0.22], [0.68, 1, 0.33], [0.706, 0.56, 0.19], [0.899, 0.69, 0.25]] as const) {
       const run = length * drip * fx.rand.range(0.82, 1.18);
-      const [x, y] = curl(place, loop, slant);
+      const [x, y, z] = curl(place, loop, slant);
       const base = y - width * pressure(place) * 0.36;
-      fx.ribbon({ name: 'runs', segments: 14, path: (s, u) => [k * x, k * (base + flick(u) * place ** 4 - run * s)],
+      fx.ribbon({ name: 'runs', segments: 14, path: (s, u) => [k * x, k * (base + flick(u) * place ** 4 - run * s), k * (z + flick(u) * 0.4 * place ** 3)],
         head: u => calm ? 1 : ease.outCubic(sat((u - snap * place) / 0.46)),
         width: u => 1.48 * width * thick * k * dry(u) * fall(0.58)(u) * sat((place - lift(u)) * 14),
         taper: s => 0.61 + 0.49 * Math.exp(-6 * s) + 0.87 * Math.exp(-260 * (s - 0.94) ** 2),
         color: ['primary', 'secondary'], glow: 0 });
     }
     for (const place of [0.18, 0.52, 0.78, 0.96]) {
-      const [x, y] = curl(place, loop, slant);
+      const [x, y, z] = curl(place, loop, slant);
       fx.sprites({ name: 'spray', at: drawTime * place, sprite: 'mote', count: flecks * fx.intensity / 4,
         from: { shape: 'disc', r: 0.15 * k, at: [x * k, y * k] }, life: [0.27, 0.53],
         speed: calm ? 0 : [0.65 * k, 2.8 * k], drag: 4.5, gravity: calm ? 0 : 1.8,
+        depthOffset: p => k * z + (calm ? 0 : (p.r[3] - 0.5) * 0.8 * k * p.u),
         size: [0.021 * k, 0.069 * k], sizeOver: fall(0.49), color: ['accent', 'primary', 'secondary'], glow: 0.12 });
     }
     fx.sound('pop', { at: drawTime, volume: 0.44, pitch: 1.35 });

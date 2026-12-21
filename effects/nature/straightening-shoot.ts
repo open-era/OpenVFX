@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec2, Vec3 } from '../../core/index.ts';
 
 type Params = 'height' | 'bend' | 'thickness' | 'length' | 'breadth' | 'spread' | 'opening';
 const smooth = (x: number) => ease.smooth(clamp01(x));
@@ -14,13 +14,23 @@ function grow(fx: Fx<Params>, calm: boolean) {
   const turn = (u: number) => side * (calm ? 0.28 : 1) * bend * (1 - rise(u));
 
   // The stem starts upright, then follows a circular arc. Straightening preserves its arc length.
-  function stem(s: number, u: number): Vec2 {
+  function stemXy(s: number, u: number): Vec2 {
     const h = height * life(u) * (1 - (calm ? 0.12 : 0.42) * (1 - smooth(u / (opening + 0.18))));
     const a = turn(u);
     if (s <= 0.32 || Math.abs(a) < 0.0001) return [0, h * s];
     const r = 0.68 * h / a;
     const angle = a * (s - 0.32) / 0.68;
     return [r * (1 - Math.cos(angle)), h * 0.32 + r * Math.sin(angle)];
+  }
+  // Depth of the stalk: the base stays planted at z = 0, the upright shoot leans gently off the camera
+  // plane, and the drooping arc swings back through depth in step with its sideways bow.
+  function stemZ(s: number, u: number): number {
+    const lean = side * 0.3 * s * s * (0.9 - 0.5 * s);
+    return lean + 0.85 * stemXy(s, u)[0];
+  }
+  function stem(s: number, u: number): Vec3 {
+    const [x, y] = stemXy(s, u);
+    return [x, y, stemZ(s, u)];
   }
 
   fx.ribbon({
@@ -29,18 +39,20 @@ function grow(fx: Fx<Params>, calm: boolean) {
     color: ['secondary', 'primary', 'accent'], alpha, glow: 0.15,
   });
 
-  function leaf(node: number, direction: number, scale: number, tilt: number, delay: number, color: Role) {
+  function leaf(node: number, direction: number, scale: number, tilt: number, delay: number, color: Role, sweep: number) {
     const size = scale * fx.rand.range(0.94, 1.06);
     const open = (u: number) => smooth((u - delay) / (opening * 0.7));
     const mass = (u: number) => size * life(u) * (0.61 + 0.39 * open(u));
-    const path = (s: number, u: number): Vec2 => {
-      const [x, y] = stem(node === 1 ? 0.965 : node, u);
+    const path = (s: number, u: number): Vec3 => {
+      const joint = node === 1 ? 0.965 : node;
+      const [x, y] = stemXy(joint, u);
       const folded = node === 1 ? 0.56 : 0.36;
       const angle = turn(u) * (node - 0.32) / 0.68 + direction * tilt * spread * (folded + (1 - folded) * open(u));
       const along = s * mass(u) * length;
       const arch = direction * 0.47 * along * (1 - s);
       return [x + along * Math.sin(angle) - arch * Math.cos(angle),
-        y + along * Math.cos(angle) + arch * Math.sin(angle)];
+        y + along * Math.cos(angle) + arch * Math.sin(angle),
+        stemZ(joint, u) + sweep * along * (0.72 + 0.28 * (1 - s)) * (0.55 + 0.45 * open(u))];
     };
     const name = node === 1 ? 'crown' : 'leaves';
     fx.ribbon({
@@ -56,10 +68,10 @@ function grow(fx: Fx<Params>, calm: boolean) {
     });
   }
 
-  leaf(0.44, -side, 1.05, 1.22, 0.10, 'primary');
-  leaf(0.61, side, 0.95, 1.18, 0.22, 'accent');
-  leaf(1, -side, 0.93, 0.83, 0.32, 'accent');
-  leaf(1, side, 0.79, 0.71, 0.39, 'primary');
+  leaf(0.44, -side, 1.05, 1.22, 0.10, 'primary', -0.58);
+  leaf(0.61, side, 0.95, 1.18, 0.22, 'accent', 0.52);
+  leaf(1, -side, 0.93, 0.83, 0.32, 'accent', -0.72);
+  leaf(1, side, 0.79, 0.71, 0.39, 'primary', 0.66);
 
   fx.sound('rise', { at: 0.13 * fx.duration, volume: 0.28 });
   fx.sound('pop', { at: (opening + 0.13) * fx.duration, pitch: 1.3, volume: 0.22 });

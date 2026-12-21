@@ -7,8 +7,8 @@ const smooth = (x: number) => {
 };
 
 function uncover(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
-  const p = fx.p;
-  const r = p.radius! * Math.sqrt(fx.intensity);
+  const p = fx.p as Record<'radius' | 'stroke' | 'stamp' | 'depth' | 'texture' | 'fan' | 'throw' | 'count', number>;
+  const r = p.radius * Math.sqrt(fx.intensity);
   const pass = p.stroke!;
   const first = 0.16;
   const second = first + pass + 0.065;
@@ -16,29 +16,39 @@ function uncover(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
   const front = (u: number) => 1.62 * smooth((u - 0.06) / 0.88) - 0.81;
   const size = (u: number) => r * smooth(u / 0.094) * smooth((0.98 - u) / 0.195);
   const dur = 1.9;
+  const scatter = fx.rand.range(0.84, 1.16);
+  fx.mesh({ name: 'metal', dur, size, fallback: 'none',
+    geometry: { kind: 'lathe', segments: 56, profile: [[0.69, 0], [0.735, 0.016], [0.735, 0.07], [0.71, 0.085]] },
+    color: 'secondary', color2: 'primary', color3: 'core', rim: 0.18, emissive: 0,
+    alpha: u => smooth((u * dur - second) / pass),
+  });
   fx.shape(dugMedallion, {
-    name: 'metal', dur, size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+    name: 'metal', dur, size, space: 'ground', pos: u => [0, 0, 0.086 * size(u)], color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
     p: { shine: u => 2.1 * smooth((u * dur - free + 0.08) / 0.39) - 1.05, stamp: p.stamp! },
   });
   fx.shape(siftedEarth, {
-    name: 'soil', dur, size, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0,
+    name: 'soil', dur, size, space: 'ground', pos: u => [0, 0, 0.098 * size(u)], color: 'accent', color2: 'secondary', color3: 'primary', glow: 0,
     p: {
       top: u => front((u * dur - first) / pass), bottom: u => -front((u * dur - second) / pass),
       depth: p.depth!, grit: p.texture!,
     },
   });
+  // One brush makes both passes, dropping out of sight between them.
+  const direction = (u: number) => u * dur < second ? 1 : -1;
+  const strokeAt = (u: number) => (u * dur - (direction(u) > 0 ? first : second)) / pass;
+  const lift = (u: number) => Math.sin(Math.PI * strokeAt(u));
+  const reach = (u: number) => r * (calm ? 0.46 : 0.68) * smooth(strokeAt(u) / 0.16) * smooth((1 - strokeAt(u)) / 0.19);
+  fx.shape(digBrush, {
+    name: 'brush', dur, size: reach, space: 'ground', facing: [0, -0.62, 0.785],
+    pos: u => [r * direction(u) * front(strokeAt(u)) * (calm ? 0.65 : 1) + 0.72 * reach(u),
+      r * (direction(u) * 0.244 + 0.096 * (1 - lift(u))) + 0.39 * reach(u),
+      0.1 * size(u) + 0.25 * reach(u)],
+    color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+    p: { fan: p.fan, flex: u => -direction(u) * 0.12 * lift(u) },
+  });
   for (let i = 0; i < 2; i++) {
     const at = i === 0 ? first : second;
     const sign = i === 0 ? 1 : -1;
-    const lift = (u: number) => Math.sin(Math.PI * u);
-    const reach = (u: number) => r * (calm ? 0.46 : 0.68) * smooth(u / 0.16) * smooth((1 - u) / 0.19);
-    fx.shape(digBrush, {
-      name: 'brush', at, dur: pass, size: reach,
-      pos: u => [r * sign * front(u) * (calm ? 0.65 : 1) + 0.72 * reach(u),
-        r * (sign * 0.244 + 0.096 * (1 - lift(u))) + 0.39 * reach(u)],
-      color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
-      p: { fan: p.fan!, flex: u => -sign * 0.12 * lift(u) },
-    });
     // Release short fans of dirt from the contact line, not from the handle.
     for (let j = 0; j < 6; j++) {
       const t = 0.22 + j * 0.111;
@@ -46,7 +56,8 @@ function uncover(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
       const y = sign * r * 0.225;
       const speed = r * p.throw! * (calm ? 0.35 : 1);
       fx.sprites({
-        name: 'grit', at: at + t * pass, emit: 0.04, count: p.count! * fx.intensity / 6,
+        name: 'grit', space: 'ground', at: at + t * pass, emit: 0.04, count: p.count * fx.intensity / 6,
+        depthOffset: grain => 0.1 * r + speed * scatter * grain.life * (0.24 + 0.66 * grain.r[3]) * grain.u * (1 - grain.u),
         from: { shape: 'line', from: [x, y - 0.16 * r], to: [x, y + 0.16 * r] },
         sprite: 'shard', aspect: [1.05, 1.75], life: [0.15, 0.33], dir: i ? Math.PI - 0.34 : 0.58,
         spread: 1.58, speed: [0.72 * speed, 1.38 * speed], gravity: 5.3 * r, drag: 2.6,

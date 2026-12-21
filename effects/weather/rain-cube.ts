@@ -1,19 +1,57 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Role } from '../../core/index.ts';
 import { crossRain, rainGlass } from '../../shapes/rain-cube.ts';
 
 type Controls = 'size' | 'depth' | 'count' | 'speed' | 'length' | 'thickness' | 'slant' | 'rim' | 'splash';
+type Point = [number, number, number];
 
 function build(fx: Fx<Controls>): void {
   const { size, depth, count, speed, length, thickness, slant, rim, splash } = fx.p as Record<Controls, number>;
   const calm = fx.reduced;
   const flat = fx.look.solid > 0;
-  const close = { size: keys([0, 1], [0.12, 1.025], [0.56, 0.36], [0.82, 0]) };
-  const pane = { size, close, glow: 0.16 };
+  // Pixel-art themes snap every line to the art-pixel grid, which a ribbon cannot do: there the pane shader
+  // keeps its own drawn seams, exactly as they always looked. In every other theme the seams are solid bars.
+  const paintedSeams = (fx.look.theme.pixel ?? 0) > 0;
+  const softHalo = fx.look.edge > 0.2;
+  const closeSize = keys([0, 1], [0.12, 1.025], [0.56, 0.36], [0.82, 0]);
+  const close = { size: closeSize };
+  // The glass cube stands in space as a skewed chamber: the back pane sits away from the viewer and the front
+  // pane toward it, each pane's painted frame sheared along depth exactly as the drawing's oblique view. The
+  // four seams between the faces are solid bars in space; the pane shader takes over their drawn look only
+  // during the release, when the shrinking panes carry them with them.
+  const sep = size * 0.55;
+  const pane = {
+    size,
+    close: paintedSeams ? close : { size: closeSize, p: { bare: keys([0, 0.99], [0.01, 0]) } },
+    glow: 0.16,
+  };
   const glass = { depth, rim: rim * (flat ? 1.48 : 1.18) };
+  // Seam corners in the sheared frame coordinates: (sx * 0.58, sy * 0.60 - sx * 0.0812).
+  const corners: [number, number][] = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const seam = (corner: [number, number], front: boolean, name: string, color: Role | readonly Role[], halo: Role): void => {
+    const [sx, sy] = corner;
+    const x = sx * 0.58;
+    const y = sy * 0.60 - sx * 0.0812;
+    const a: Point = [(x - depth) * size, (y - 0.74 * depth) * size, sep];
+    const b: Point = [(x + depth) * size, (y + 0.74 * depth) * size, -sep];
+    const path = (s: number): Point => [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s];
+    const width = glass.rim * (front ? 1 : 0.62) * size;
+    const seamClose = { size: closeSize, alpha: keys([0, 1], [0.01, 0]) };
+    // The soft bloom the pane shader spreads around a seam in soft themes.
+    if (softHalo) {
+      fx.ribbon({
+        name, segments: 2, taper: () => 1, path, width: width * 2.76, color: halo, glow: 0.16, alpha: 0.25, close: seamClose,
+      });
+    }
+    fx.ribbon({ name, segments: 2, taper: () => 1, path, width, color, glow: 0.16, close: seamClose });
+  };
+
+  // The back pane with its one seam sits behind the rain; the front pane and its three seams sit in front.
+  if (!paintedSeams) seam(corners[0]!, false, 'backPane', 'primary', 'secondary');
   fx.shape(rainGlass, {
     ...pane, name: 'backPane', color: 'secondary', color2: 'primary', color3: 'secondary',
-    p: { ...glass, front: 0 },
+    pos: [0, 0, -sep], facing: 'upright',
+    p: { ...glass, front: 0, bare: paintedSeams ? 0 : 1 },
   });
 
   // Project three slices of the same volume, with fast, broad drops nearest the viewer.
@@ -25,6 +63,7 @@ function build(fx: Fx<Controls>): void {
     const rows = Math.round(count * Math.sqrt(fx.intensity) * (calm ? 0.58 : 1) * (1.2 - i * 0.2));
     fx.shape(crossRain, {
       size, close, name: near ? 'drops' : 'farRain', glow: near ? 0.34 : 0.14,
+      pos: [0, 0, -(i - 1) * 0.84 * sep], facing: 'upright',
       color: near ? 'primary' : 'secondary', color2: i === 1 ? 'accent' : 'primary', color3: near ? 'core' : 'accent',
       p: {
         depth: (i - 1) * depth * 0.84, rows, phase: fx.rand.next(), cycles: calm ? 1 : Math.round(pace) + i - 1,
@@ -32,9 +71,15 @@ function build(fx: Fx<Controls>): void {
       },
     });
   }
+  if (!paintedSeams) {
+    seam(corners[1]!, true, 'frontPane', ['core', 'accent'], 'primary');
+    seam(corners[2]!, true, 'frontPane', 'core', 'primary');
+    seam(corners[3]!, true, 'frontPane', ['core', 'accent'], 'primary');
+  }
   fx.shape(rainGlass, {
     ...pane, name: 'frontPane', color: 'accent', color2: 'core', color3: 'primary',
-    p: { ...glass, front: 1, shine: 0.9 + fx.rand.next() * 0.35 },
+    pos: [0, 0, sep], facing: 'upright',
+    p: { ...glass, front: 1, bare: paintedSeams ? 0 : 1, shine: 0.9 + fx.rand.next() * 0.35 },
   });
   fx.sound('rain', { loop: true, volume: 0.18 + count * 0.016 });
 }

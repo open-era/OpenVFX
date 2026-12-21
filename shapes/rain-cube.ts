@@ -5,7 +5,7 @@ import { defineShape } from '../core/define.ts';
 export const rainGlass = defineShape({
   name: 'rain-cube-glass',
   about: 'Open glass faces with polished seams, corner catches and a pair of reflected slashes.',
-  params: { depth: 0.26, rim: 0.025, front: 1, shine: 1 },
+  params: { depth: 0.26, rim: 0.025, front: 1, shine: 1, bare: 0 },
   glsl: `float seam(vec2 q, vec2 v) {
   return length(q - v * clamp(dot(q, v) / dot(v, v), -1.0, 1.0));
 }
@@ -19,7 +19,8 @@ vec4 shape(vec2 uv) {
   vec2 h = vec2(0.0, 0.60);
   float joint = min(seam(uv + a - h, shift), seam(uv - a + h, shift));
   joint = min(joint, seam(uv - a - h, shift));
-  float d = min(frame, mix(seam(uv + a + h, shift), joint, p_front));
+  // With bare set the pane draws only its face: the solid seam bars carry the joints in space.
+  float d = p_bare > 0.5 ? frame : min(frame, mix(seam(uv + a + h, shift), joint, p_front));
   float w = max(p_rim * mix(0.62, 1.0, p_front), 1.05 * PIXEL);
   float line = fillw(d - w * 0.5, w);
   float glint = smoothstep(0.40, 0.57, min(abs(q.x), abs(q.y)));

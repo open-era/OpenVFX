@@ -16,23 +16,36 @@ function unfurl(fx: Brush, calm: boolean) {
     reach: (u: number) => 0.44 + 0.64 * reveal(u),
     bleed: (u: number) => bleed * (0.25 + 0.75 * rise((u - 0.13) / 0.55)),
   };
-  const common = { dur: 2.4, size: (u: number) => size * rise((0.95 - u) / 0.17), glow: 0 };
-  fx.shape(inkStreamer, {
-    ...common, name: 'streamer', color: 'primary', color2: 'accent', color3: 'core',
-    p: { ...cloth, pass: 0 },
-  });
-  fx.shape(inkStreamer, {
-    ...common, name: 'hem', color: 'secondary', color2: 'core', p: { ...cloth, pass: 3 },
-  });
   const ink = {
     ...cloth,
     reach: (u: number) => Math.min(cloth.reach(u), 0.44 + 0.64 * rise((u - 0.055) / 0.37)),
   };
-  fx.shape(inkStreamer, {
-    ...common, name: 'bleedingEdges', color: 'secondary', color2: 'accent', p: { ...ink, pass: 1 },
+  // A continuous length of silk, folded at either end of the central span.
+  // Pivot the wings at the seams so the tips recede without shearing the ink.
+  const scale = (u: number) => size * rise((0.95 - u) / 0.17);
+  const turn = 0.16 + cloth.wave * 0.85;
+  const lift = 0.72 * size;
+  const panels = [-0.32, 0, 0.32].map(hinge => ({
+    hinge,
+    common: {
+      dur: 2.4, size: [(u: number) => scale(u) * (hinge === 0 ? 0.4 : 0.68), scale] as const, glow: 0,
+      facing: [Math.sign(hinge) * turn, 0, 1] as const,
+      pos: (u: number) => [hinge * scale(u), lift, scale(u) * cloth.wave * Math.cos(cloth.phase(u))] as const,
+    },
+  }));
+  // Draw each pass across the whole span before laying pigment over the seams.
+  for (const { common, hinge } of panels) fx.shape(inkStreamer, {
+    ...common, name: 'streamer', color: 'primary', color2: 'accent', color3: 'core',
+    p: { ...cloth, hinge, pass: 0 },
   });
-  fx.shape(inkStreamer, {
-    ...common, name: 'brushLines', color: 'secondary', color2: 'primary', p: { ...ink, pass: 2 },
+  for (const { common, hinge } of panels) fx.shape(inkStreamer, {
+    ...common, name: 'hem', color: 'secondary', color2: 'core', p: { ...cloth, hinge, pass: 3 },
+  });
+  for (const { common, hinge } of panels) fx.shape(inkStreamer, {
+    ...common, name: 'bleedingEdges', color: 'secondary', color2: 'accent', p: { ...ink, hinge, pass: 1 },
+  });
+  for (const { common, hinge } of panels) fx.shape(inkStreamer, {
+    ...common, name: 'brushLines', color: 'secondary', color2: 'primary', p: { ...ink, hinge, pass: 2 },
   });
   fx.sound('whoosh');
 }
@@ -49,6 +62,7 @@ export default defineEffect({
   events: ['hit.heavy'],
   timing: 'once',
   duration: 2.4,
+  center: [0, 1.512],
   extent: 2.1,
   extentMax: 2.7,
   kind: 'sweep',

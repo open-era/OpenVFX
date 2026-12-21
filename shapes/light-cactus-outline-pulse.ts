@@ -54,3 +54,18 @@ export const cactusContour = defineShape({
   return vec4(mix(rim, c2, inner * (0.36 + 0.64 * p_beat)), stroke(d, w));
 }`,
 });
+
+/** A soft pool of contact light on the floor under the cactus, breathing with its pulse. */
+export const cactusFoot = defineShape({
+  name: 'cactus-foot',
+  about: 'A radial pool of light on the floor beneath the cactus, swelling and fading with its beat.',
+  params: { beat: 0.5 },
+  glsl: `vec4 shape(vec2 uv) {
+  float R = 0.62 + 0.24 * p_beat;
+  float r = length(uv);
+  float a = halo(r, R) * (0.42 + 0.36 * p_beat);
+  if (EDGE <= 0.2) a = fillw(r - R * 0.72, 0.08);
+  vec3 col = mix(c0, c1, smoothstep(0.0, 0.85, R - r));
+  return vec4(col, a);
+}`,
+});

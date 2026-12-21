@@ -51,12 +51,13 @@ function buildTracing(fx: Fx<Param>, calm: boolean): void {
   const iceDur = 1.34;
   const iceExit = Math.max(0.66, Math.min(0.84, traceDoneAt / iceDur));
 
-  // ---- 1) Polished oval patch of rink ice catching diagonal overhead lamp sheen
+  // ---- 1) Polished oval patch of rink ice catching diagonal overhead lamp sheen on the floor
   fx.shape(rinkIcePatch, {
     name: 'rinkIce',
+    space: 'ground',
     at: 0,
     dur: iceDur,
-    pos: [0, -0.06],
+    pos: [0, -0.06, 0],
     size: [curveSpan * 1.18, (0.58 + 0.26 * curveDepth) * 1.08],
     color: 'secondary',
     color2: 'primary',
@@ -79,9 +80,10 @@ function buildTracing(fx: Fx<Param>, calm: boolean): void {
       : 'primary';
   fx.ribbon({
     name: 'grooveShadow',
+    space: 'ground',
     at: carveAt,
     dur: traceDur,
-    path: (s) => [arcX(s), arcY(s) - 0.025],
+    path: (s) => [arcX(s), arcY(s) - 0.025, 0.015],
     head: keys([0, 0.02], [carveDur / traceDur, 1], [1, 1]),
     tail: keys([0, 0], [tailStart, 0], [tailEnd, 1], [1, 1]),
     width: keys([0, grooveW * 0.4], [0.12, grooveW], [0.76, grooveW * 0.72], [0.94, 0], [1, 0]),
@@ -101,9 +103,10 @@ function buildTracing(fx: Fx<Param>, calm: boolean): void {
       : 'accent';
   fx.ribbon({
     name: 'hairline',
+    space: 'ground',
     at: carveAt,
     dur: traceDur,
-    path: (s) => [arcX(s), arcY(s)],
+    path: (s) => [arcX(s), arcY(s), 0.032],
     head: keys([0, 0.02], [carveDur / traceDur, 1], [1, 1]),
     tail: keys([0, 0], [tailStart * 0.96, 0], [tailEnd, 1], [1, 1]),
     width: keys([0, lineW * 0.5], [0.14, lineW], [0.74, lineW * 0.85], [0.94, 0], [1, 0]),
@@ -114,25 +117,24 @@ function buildTracing(fx: Fx<Param>, calm: boolean): void {
     segments: 28,
   });
 
-  // ---- 4) Tilted steel figure-skate blade carving smoothly along the inside-edge curve then lifting off
+  // ---- 4) Upright steel figure-skate blade carving smoothly along the inside-edge floor curve then lifting off
   const bladeDur = carveDur + 0.22;
   const bladeSize = 0.78 * bladeScale;
   const bladeProg = (u: number): number => ease.inOut(Math.min(1, (u * bladeDur) / carveDur));
   fx.shape(figureSkateBlade, {
     name: 'skateBlade',
+    space: 'ground',
+    facing: 'upright',
     at: carveAt,
     dur: bladeDur,
     pos: (u) => {
       const s = bladeProg(u);
       const t = u * bladeDur;
       const lift = t > carveDur ? ease.out((t - carveDur) / 0.22) * 0.28 * bladeScale : 0;
-      const ang = arcAngle(s);
-      // Place the blade's bottom ice-contact point (uv.y = -0.56) right on the hairline!
-      const nx = -Math.sin(ang);
-      const ny = Math.cos(ang);
-      return [arcX(s) + nx * (0.56 * bladeSize), arcY(s) + ny * (0.56 * bladeSize) + lift];
+      // Place the blade's bottom ice-contact point (uv.y = -0.56) right on the floor hairline in 3D.
+      return [arcX(s), arcY(s), 0.58 * bladeSize + lift];
     },
-    rot: (u) => arcAngle(bladeProg(u)),
+    rot: (u) => arcAngle(bladeProg(u)) * 0.14,
     size: bladeSize,
     color: 'primary',
     color2: hiRole('skateBlade'),
@@ -153,11 +155,13 @@ function buildTracing(fx: Fx<Param>, calm: boolean): void {
     const glintQ = (0.28 + 0.22 * glintSize) * (0.78 + 0.22 * edgeGlow);
     fx.shape(rinkLightGlint, {
       name: 'rinkGlint',
+      space: 'ground',
+      facing: 'camera',
       at: glintAt,
       dur: glintDur,
       pos: (u) => {
         const s = calm ? 0.5 : 0.12 + 0.78 * ease.inOut(u);
-        return [arcX(s), arcY(s)];
+        return [arcX(s), arcY(s), 0.08];
       },
       size: glintQ,
       color: hiRole('rinkGlint'),
@@ -183,7 +187,8 @@ function buildTracing(fx: Fx<Param>, calm: boolean): void {
       emit: carveDur * 0.85,
       count: sprayN,
       life: [0.24, 0.44],
-      from: { shape: 'box', w: W * 1.45, h: 0.24 * bow, at: [0, -0.18 * bow] },
+      from: { shape: 'box', w: W * 1.45, h: 0.24 * bow, at: [0, 0.12 * bow] },
+      depthOffset: (p) => -arcY(Math.max(0, Math.min(1, 0.5 + p.x / Math.max(0.1, 2 * W)))) * 0.85 + (p.r[3] - 0.5) * 0.42 * bow,
       dir: UP,
       spread: 1.65,
       speed: [1.05, 2.25],
@@ -200,6 +205,7 @@ function buildTracing(fx: Fx<Param>, calm: boolean): void {
   // ---- 7) Shimmering rink-lamp reflection light over the carved hairline and dimming toward the end
   fx.light({
     name: 'light',
+    space: 'ground',
     color: 'primary',
     pos: [0, -0.06],
     radius: curveSpan * 1.9,

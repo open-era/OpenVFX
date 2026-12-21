@@ -50,11 +50,11 @@ export default defineEffect({
     const dur = fx.duration * 0.95;
     const travel = (u: number) => (u - 0.44) * speed * (calm ? 0.68 : 3.86) + (phase - 0.5) * 0.16;
     fx.shape(pearlLid, {
-      name: 'lid', size, dur, color: 'core', color2: 'secondary', color3: 'accent',
+      name: 'lid', pos: [0, 0, 0], facing: 'upright', size, dur, color: 'core', color2: 'secondary', color3: 'accent',
       p: { phase, lip, grain, shift: u => 0.38 * travel(u) },
     });
     fx.shape(pearlSpectrum, {
-      name: 'streaks', size, dur, color: 'primary', color2: 'accent', color3: 'core',
+      name: 'streaks', pos: [0, 0, 0.05], facing: 'upright', size, dur, color: 'primary', color2: 'accent', color3: 'core',
       p: { travel, span, slant, echo, split: fx.recoloured('streaks') ? 0 : 1 },
     });
     // Place glints on the upper and lower rims at the instant the reflection reaches them.
@@ -67,7 +67,7 @@ export default defineEffect({
       const ray = (u: number) => Math.max(0, 1 - Math.abs(u - peak) / (calm ? 0.32 : 0.145));
       fx.shape(pearlGlint, {
         name: 'glints', dur, color: 'core', color2: 'primary', glow: 0.36,
-        pos: u => [scale(u)*0.93*x, scale(u)*depth*0.85*(y+0.11)],
+        pos: u => [scale(u)*0.93*x, scale(u)*depth*0.85*(y+0.11), 0.1],
         size: u => scale(u)*weight*ease.out(ray(u))*(calm ? 0.58 : 1), rot: (phase-0.5)*0.48,
       });
     }

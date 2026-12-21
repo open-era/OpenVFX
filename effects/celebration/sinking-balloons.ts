@@ -1,5 +1,12 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { tiedBalloon } from '../../shapes/sinking-balloons.ts';
+
+/** Upright balloon card normal in effect axes: right, up, toward the viewer. */
+function facing(yaw: number, pitch: number): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
 
 export default defineEffect({
   id: 'celebration.sinking-balloons', title: 'Sinking balloon bouquet', category: 'celebration',
@@ -42,6 +49,10 @@ export default defineEffect({
     const ribbonAlpha = (u: number) => ease.smooth(clamp01((0.95 - u) / 0.12));
     const roles = ['primary', 'secondary', 'accent'] as const;
     const back = Math.ceil(n / 2);
+    // 3D-first: the bouquet is a bunch in space. Rear balloons sit behind the bow, front balloons in front,
+    // each turned outward and pitched a little, and each rocks through a little depth of its own. The tie
+    // knot sways in depth with the crown, so the strings fan from one point in space to the balloon knots.
+    const tieZ = (u: number) => k * (0.12 + drift * 0.22 * Math.sin(phase + 7.6 * u + 0.4));
     const balloons = Array.from({ length: n }, (_, i) => {
       const rear = i < back;
       const row = rear ? back : n - back;
@@ -55,6 +66,26 @@ export default defineEffect({
       const by = (u: number) => y(u) + scale(u) * (height + 0.25 * drift * Math.cos(wave + 10 * u));
       const tilt = (u: number) => -0.19 * side + 0.28 * wobble(u);
       const colour = (rear ? i : i - back + 2) % 3;
+      // Own depth lane per balloon: the rear row behind the tie, the front row ahead, the outer crowns
+      // hugging nearer the centre; each crown also rocks through a little depth over the descent.
+      const lane = (rear ? -0.46 : 0.40) - 0.10 * Math.abs(col);
+      const bz = (u: number) => scale(u) * (lane + 0.16 * Math.sin(wave + 10 * u) + 0.12 * Math.sin(phase + 7.6 * u + 0.6));
+      // Turn each crown outward by its column and lean the top back a touch, so the bunch reads as volume.
+      const yaw = 0.18 + 0.24 * side;
+      const pitch = 0.14 + 0.05 * Math.abs(col) * (rear ? -1 : 1);
+      const face = facing(yaw, pitch);
+      // The card's own in-plane axes, to carry its knot out to the right point in space.
+      const h = Math.hypot(face[0], face[2]) || 1;
+      const len = Math.hypot(h, face[1]) || 1;
+      const c = face[2] / h;
+      const sn = face[0] / h;
+      const tp = face[1] / len;
+      const rightZ = -sn;
+      const upZ = -tp * c;
+      const knotZ = (u: number) => {
+        const r = scale(u) * size * 0.77;
+        return bz(u) + r * (rightZ * Math.sin(tilt(u)) - upZ * Math.cos(tilt(u)));
+      };
       fx.ribbon({
         alpha: ribbonAlpha,
         name: 'strings', color: ['primary', 'core', roles[colour]!], glow: 0,
@@ -64,14 +95,16 @@ export default defineEffect({
           const knotX = bx(u) + r * Math.sin(tilt(u));
           const knotY = by(u) - r * Math.cos(tilt(u));
           return [tieX(u) * (1 - s) + knotX * s + scale(u) * Math.sin(Math.PI * s) * (0.09 * side + wobble(u) * 0.33),
-            tieY(u) * (1 - s) + knotY * s];
+            tieY(u) * (1 - s) + knotY * s,
+            tieZ(u) * (1 - s) + knotZ(u) * s + scale(u) * Math.sin(Math.PI * s) * (0.07 * side + wobble(u) * 0.30)];
         },
       });
-      return { bx, by, size, tilt, colour, rear };
+      return { bx, by, bz, face, size, tilt, colour, rear };
     });
-    for (const { bx, by, size, tilt, colour, rear } of balloons) {
+    for (const { bx, by, bz, face, size, tilt, colour, rear } of balloons) {
       fx.shape(tiedBalloon, {
-        name: rear ? 'crown' : 'front', pos: u => [bx(u), by(u)], rot: tilt, size: u => scale(u) * size,
+        name: rear ? 'crown' : 'front', pos: u => [bx(u), by(u), bz(u)], rot: tilt, size: u => scale(u) * size,
+        facing: face,
         color: roles[colour]!, color2: roles[(colour + 1) % 3]!, color3: 'core', glow: 0,
         p: { gloss, gleam: u => tilt(u) * 0.19 },
       });
@@ -82,14 +115,16 @@ export default defineEffect({
         name: 'bow', color: ['secondary', 'accent', 'primary'], glow: 0,
         width: u => 0.16 * scale(u), taper: s => 0.8 + 0.35 * Math.sin(s * Math.PI),
         path: (s, u) => [tieX(u) + sign * scale(u) * 0.22 * (1 - Math.cos(TAU * s)),
-          tieY(u) + scale(u) * (0.135 * Math.sin(TAU * s) + 0.08 * Math.sin(Math.PI * s))],
+          tieY(u) + scale(u) * (0.135 * Math.sin(TAU * s) + 0.08 * Math.sin(Math.PI * s)),
+          tieZ(u) + scale(u) * (0.16 * Math.sin(TAU * s) + sign * 0.05 * (1 - Math.cos(TAU * s)))],
       });
       fx.ribbon({
         alpha: ribbonAlpha,
         name: 'bow', color: ['accent', 'secondary'], glow: 0, width: u => 0.17 * scale(u),
         taper: s => 0.8 + 0.52 * s,
         path: (s, u) => [tieX(u) + scale(u) * s * (sign * 0.24 + drift * Math.sin(phase + 12 * u + 6 * s)),
-          tieY(u) - scale(u) * s * (0.57 + sign * 0.1)],
+          tieY(u) - scale(u) * s * (0.57 + sign * 0.1),
+          tieZ(u) + scale(u) * s * (sign * 0.16 - 0.10 + 0.08 * Math.sin(phase + 12 * u + 6 * s))],
       });
     }
     fx.sound('pop', { at: 0.14, volume: 0.24, pitch: 0.84 });

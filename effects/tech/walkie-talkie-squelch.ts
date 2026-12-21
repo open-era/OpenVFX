@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { telescopingWhip, walkieHandset } from '../../shapes/tech-walkie-talkie-squelch.ts';
@@ -25,30 +25,28 @@ function makeSquelchArc(
   rStart: number,
   rEnd: number,
   spanRad: number,
-): (s: number, u: number) => Vec2 {
+): (s: number, u: number) => Vec3 {
   const baseAng = side > 0 ? 0 : Math.PI;
-  return (s: number, u: number): Vec2 => {
+  return (s: number, u: number): Vec3 => {
     const r = rStart + (rEnd - rStart) * ease.outCubic(u);
     const a = baseAng + (s - 0.5) * spanRad;
-    return [tipX + Math.cos(a) * r, tipY + Math.sin(a) * r];
+    return [tipX + Math.cos(a) * r, tipY + Math.sin(a) * r, 0.34 * r * Math.cos(2 * (a - baseAng))];
   };
 }
 
 /** Shared builder for both standard and reduced-motion playback. */
 function buildWalkie(fx: Fx<Param>, calm: boolean): void {
-  const whipLen = fx.p.whipLength;
-  const speed = fx.p.snapSpeed;
-  const sections = Math.round(fx.p.sectionCount);
-  const wobbleAmt = fx.p.tipWobble * (calm ? 0.25 : 1);
-  const hScale = fx.p.handsetScale;
-  const waveSpread = fx.p.waveSpread;
+  const { whipLength: whipLen, snapSpeed: speed, sectionCount, tipWobble, handsetScale: hScale, waveSpread, sparks, staticMotes } = fx.p as Record<Param, number>;
+  const sections = Math.round(sectionCount);
+  const wobbleAmt = tipWobble * (calm ? 0.25 : 1);
+  const scatter = fx.rand.range(0.36, 0.56);
   const n = fx.intensity;
   const k = Math.sqrt(n);
   const flat = fx.look.solid > 0;
   const chunk = fx.look.chunk;
 
   // Handset anchors at the bottom; telescoping whip emerges seamlessly from inside its top metallic ferrule.
-  const handsetY = -0.82;
+  const handsetY = 0.68;
   const handsetQuad = 1.06 * hScale;
   // In walkieHandset, collar top sits at y = +0.62 in uv units; tuck whip base slightly inside collar for zero gap.
   const baseY = handsetY + handsetQuad * 0.55;
@@ -89,23 +87,32 @@ function buildWalkie(fx: Fx<Param>, calm: boolean): void {
   };
 
   // 1. Chunky retro plastic handset at the bottom with speaker grille, side PTT button and lit transmit LED.
+  const faceSize = (u: number) => handsetQuad * (0.45 + 0.55 * ease.outBack(clamp01(u / 0.14)));
+  const close = keys([0, 0], [0.78, 0], [0.95, 1], [1, 1]);
+  const shellSize = (u: number) => faceSize(u) * (1 - close(u));
+  const alpha = flat ? 1 : keys([0, 0.25], [0.08, 1], [0.8, 1], [0.95, 0], [1, 0]);
+  fx.mesh({ name: 'handset', dur: 1.26, pos: [0, 0, handsetY], size: shellSize, alpha,
+    geometry: { kind: 'extrude', depth: 0.36, bevel: 0.04, outline: [
+      [-0.31, -0.6], [0.31, -0.6], [0.41, -0.5], [0.41, 0.4], [0.31, 0.5],
+      [0.1, 0.5], [0.1, 0.62], [-0.1, 0.62], [-0.1, 0.5], [-0.31, 0.5], [-0.41, 0.4], [-0.41, -0.5],
+    ] }, color: 'secondary', color2: 'primary', color3: 'accent', fallback: 'none', emissive: 0 });
   fx.shape(walkieHandset, {
     name: 'handset',
     dur: 1.26,
-    pos: [0, handsetY],
-    size: (u: number): number => handsetQuad * (0.45 + 0.55 * ease.outBack(clamp01(u / 0.14))),
+    facing: 'upright', pos: u => [0, handsetY, 0.185 * shellSize(u)],
+    size: faceSize,
     color: 'secondary',
     color2: 'primary',
     color3: 'accent',
     glow: flat ? 0 : 0.2,
-    alpha: flat ? 1 : keys([0, 0.25], [0.08, 1], [0.8, 1], [0.95, 0], [1, 0]),
+    alpha,
     p: {
       lamp: (u: number): number => {
         const t = u * 1.26;
         if (t < snapDur * 0.85) return 0.3;
         return 0.35 + 0.65 * Math.sin(clamp01((t - snapDur * 0.85) / 0.55) * Math.PI);
       },
-      close: keys([0, 0], [0.78, 0], [0.95, 1], [1, 1]),
+      close,
       solid: flat ? 1 : 0,
     },
   });
@@ -115,7 +122,7 @@ function buildWalkie(fx: Fx<Param>, calm: boolean): void {
     name: 'whip',
     at: whipStart,
     dur: whipRun,
-    pos: [0, whipCenterY],
+    facing: 'upright', pos: [0, whipCenterY, 0.02],
     size: [whipQuadW, whipQuadH],
     color: 'primary',
     color2: 'core',
@@ -134,7 +141,7 @@ function buildWalkie(fx: Fx<Param>, calm: boolean): void {
   // 3. Crisp small rings of light and click sparks popping right at each telescoping section joint as it locks.
   const slot = snapDur / sections;
   const ringDur = 0.26;
-  const sparksPerJoint = (fx.p.sparks / sections) * k;
+  const sparksPerJoint = (sparks / sections) * k;
   for (let i = 0; i < sections; i++) {
     const lockTime = whipStart + (i + 0.7) * slot;
     const jointY = baseY + ((i + 1) / sections) * whipLen;
@@ -145,7 +152,7 @@ function buildWalkie(fx: Fx<Param>, calm: boolean): void {
         name: 'jointRings',
         at: lockTime,
         dur: ringDur,
-        pos: [0, jointY],
+        facing: [0, 0.65, 1], pos: [0, jointY, 0.02],
         size: ringSize,
         color: 'accent',
         color2: 'core',
@@ -160,7 +167,7 @@ function buildWalkie(fx: Fx<Param>, calm: boolean): void {
         name: 'jointRings',
         at: lockTime,
         dur: ringDur,
-        pos: [0, jointY],
+        facing: [0, 0.65, 1], pos: [0, jointY, 0.02],
         size: ringSize * 1.15,
         color: 'accent',
         color2: 'core',
@@ -175,7 +182,7 @@ function buildWalkie(fx: Fx<Param>, calm: boolean): void {
     }
 
     // 5. Crisp metallic click sparks popping directly out of this locking antenna joint under real gravity.
-    if (fx.p.sparks > 0) {
+    if (sparks > 0) {
       fx.sprites({
         name: 'sparks',
         sprite: 'spark',
@@ -184,6 +191,7 @@ function buildWalkie(fx: Fx<Param>, calm: boolean): void {
         emit: 0.04,
         life: [0.22, 0.42],
         from: { shape: 'ring', r: 0.08, at: [0, jointY] },
+        depthOffset: p => 0.02 + (p.r[3] - 0.5) * scatter * p.u,
         dir: UP,
         spread: 2.6,
         speed: calm ? [0.55, 1.15] : [0.95, 2.25],
@@ -231,15 +239,16 @@ function buildWalkie(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 6. Radio squelch static motes drifting gently upward around the wobbling tip.
-  if (fx.p.staticMotes > 0) {
+  if (staticMotes > 0) {
     fx.sprites({
       name: 'staticMotes',
       sprite: 'mote',
       at: snapDur * 0.9,
-      count: fx.p.staticMotes * k,
+      count: staticMotes * k,
       emit: 0.24,
       life: [0.24, 0.44],
       from: { shape: 'ring', r: 0.28 * waveSpread, at: [0, tipY] },
+      depthOffset: p => 0.02 + (p.r[2] - 0.5) * scatter * waveSpread * (0.45 + p.u),
       dir: UP,
       spread: 2.2,
       speed: calm ? [0.2, 0.48] : [0.35, 0.85],
@@ -291,9 +300,10 @@ export default defineEffect({
   events: ['ui.ready', 'ui.confirm', 'enemy.alert'],
   timing: 'once',
   duration: DURATION,
-  center: [0, 0.35],
+  kind: 'rings',
+  center: [0, 1.85],
   extent: 2.2,
-  // At whipLength 3.0 with handsetScale 1.35 and waveSpread 1.75, tip + squelch waves stay inside 4.2 around center [0, 0.35].
+  // At whipLength 3.0 with handsetScale 1.35 and waveSpread 1.75, tip + squelch waves stay inside 4.2 around center [0, 1.85].
   extentMax: 4.3,
   elemental: true,
   params: {

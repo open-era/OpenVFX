@@ -8,19 +8,36 @@ function swim(fx: SchoolFx, calm: boolean) {
   const count = Math.min(8, Math.max(2, Math.round(p.count! * Math.sqrt(fx.intensity))));
   const k = Math.sqrt(fx.intensity);
   const box = Math.max(1, p.reach! + 0.5 * (count - 1) * p.spacing! * 0.91 + 1.26 * p.length! + 0.05);
+  const layers = 3;
   for (const lane of [-1, 1, 0]) {
-    fx.shape(shoalRank, {
-      name: lane < 0 ? 'lowerShoal' : lane > 0 ? 'upperShoal' : 'leaders',
-      dur: 5, size: 3.6 * box * k, close: { size: fall(0, ease.out) },
-      color: lane === 0 ? 'primary' : 'accent', color2: 'secondary', color3: lane > 0 ? 'primary' : 'core',
-      glow: fx.look.solid > 0 ? 0 : 0.16 + 0.35 * p.pulse!,
-      p: {
-        lane, count: lane === 0 ? count : Math.max(2, count - 1),
-        reach: p.reach! / box, height: p.height! / box, spacing: p.spacing! / box, length: p.length! / box,
-        lag: p.lag!, beat: p.beat! * (calm ? 0.2 : 1), sheen: p.sheen! * (calm ? 0.25 : 1),
-        cross: p.cross!, pulse: p.pulse! * (calm ? 0.15 : 1), calm: calm ? 1 : 0,
-      },
-    });
+    const name = lane < 0 ? 'lowerShoal' : lane > 0 ? 'upperShoal' : 'leaders';
+    const n = lane === 0 ? count : Math.max(2, count - 1);
+    const base = Math.floor(n / layers), rem = n % layers;
+    for (let layer = 0; layer < layers; layer++) {
+      // Each rank is bent into three depth slices: a slice of its fish sits on its own
+      // plane at its own depth, yaw and bank, and drifts gently in depth as it turns,
+      // so the school wheels through space instead of one camera-facing card.
+      const first = layer * base + Math.min(layer, rem);
+      const last = first + base + (layer < rem ? 1 : 0) - 1;
+      const yaw = -lane * 0.3 + (layer - 1) * 0.2;
+      const bank = (layer - 1) * 0.17 + lane * 0.04;
+      const depth = -lane * 0.48 + (layer - 1) * 0.34;
+      const phase = layer * 2.1 + lane * 0.9;
+      fx.shape(shoalRank, {
+        name, dur: 5, size: 3.6 * box * k, close: { size: fall(0, ease.out) },
+        pos: (u): [number, number, number] => [0, 0, depth + 0.12 * Math.sin(6.2831853 * u + phase)],
+        facing: [Math.sin(yaw), bank, Math.cos(yaw)],
+        color: lane === 0 ? 'primary' : 'accent', color2: 'secondary', color3: lane > 0 ? 'primary' : 'core',
+        glow: fx.look.solid > 0 ? 0 : 0.16 + 0.35 * p.pulse!,
+        p: {
+          lane, count: n,
+          reach: p.reach! / box, height: p.height! / box, spacing: p.spacing! / box, length: p.length! / box,
+          lag: p.lag!, beat: p.beat! * (calm ? 0.2 : 1), sheen: p.sheen! * (calm ? 0.25 : 1),
+          cross: p.cross!, pulse: p.pulse! * (calm ? 0.15 : 1), calm: calm ? 1 : 0,
+          first, last,
+        },
+      });
+    }
   }
   fx.sound('whoosh', { pitch: 0.65 });
 }

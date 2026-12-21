@@ -1,9 +1,11 @@
 import { bump, defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
+import { glow } from '../../shapes/basic.ts';
 import {
-  revExhaustPipe,
   revLimiterFlame,
-  revShockRings,
+  revPipeBarrelMesh,
+  revPipeCollarMesh,
+  revPipeFlangeMesh,
 } from '../../shapes/vehicle-rev-limiter-bounce.ts';
 
 type Params = 'flameLength' | 'burstCount' | 'stutterRate' | 'flameWidth' | 'pipeSize' | 'shockRings' | 'sparks' | 'embers';
@@ -12,6 +14,8 @@ type Params = 'flameLength' | 'burstCount' | 'stutterRate' | 'flameWidth' | 'pip
 const PERIOD = 2;
 const OPEN = 0.25;
 const RELEASE = 0.55;
+const PIPE_HEIGHT = 1.1;
+const PIPE_INSET = PIPE_HEIGHT * (2 - Math.sqrt(3));
 
 /** Clean closing scale for both soft and flat themes: contracts smoothly to zero before RELEASE ends. */
 function closeScale(flat: boolean): (e: number) => number {
@@ -22,105 +26,177 @@ function closeScale(flat: boolean): (e: number) => number {
   };
 }
 
+function smoothstep(e0: number, e1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0 || 1)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Matches REV_GLSL revStutter exactly so the 3D shock rings and bore glow lock to the flame bursts. */
+function revStutter(u: number, bursts: number, rate: number): readonly [number, number] {
+  const n = Math.max(2, Math.min(5, Math.floor(bursts + 0.5)));
+  const slot = 1 / n;
+  const idx = Math.min(n - 1, Math.floor(u / slot));
+  const local = Math.max(0, Math.min(1, (u - idx * slot) / slot));
+  const duty = Math.max(0.48, Math.min(0.92, 1.05 - 0.32 * Math.max(0.55, Math.min(1.6, rate))));
+  const env = smoothstep(0, 0.1, local) * (1 - smoothstep(duty * 0.25, duty, local));
+  const decay = 1 - (idx / n) * 0.44;
+  return [0.36 + 0.64 * env * decay, local];
+}
+
 /** Shared builder for full and reduced-motion plays. `calm` reduces burst count to a smooth gentle pulse and drops shake. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const L = fx.p.flameLength;
+  const { flameLength: L, burstCount, stutterRate, flameWidth, pipeSize, shockRings: ringParam, sparks: sparkRate, embers: emberRate } = fx.p as Record<Params, number>;
   const k = Math.sqrt(fx.intensity);
   const scale = Math.sqrt(L / 1.55);
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
-  const bursts = calm ? 2 : Math.round(fx.p.burstCount);
-  const rate = calm ? Math.min(fx.p.stutterRate, 0.85) : fx.p.stutterRate;
+  const bursts = calm ? 2 : Math.round(burstCount);
+  const rate = calm ? Math.min(stutterRate, 0.85) : stutterRate;
   const phase = fx.rand.next();
 
   // Exact shared world x-coordinate of the exhaust pipe mouth so pipe, flame jet, rings and sparks lock together at every size.
   const mouthX = -0.36 * L;
-  const pipeQuad = 0.8 * fx.p.pipeSize * scale;
+  const pipeQuad = 0.8 * pipeSize * scale;
   const flameQuad = L * 0.92;
-  const pipePos: readonly [number, number] = [mouthX - 0.42 * pipeQuad, 0];
-  const flamePos: readonly [number, number] = [mouthX + 0.82 * flameQuad, 0];
-  const ringPos: readonly [number, number] = [mouthX + 0.66 * flameQuad, 0];
+  const pipeX = mouthX - 0.42 * pipeQuad;
+  const flamePos: Vec3 = [mouthX + 0.82 * flameQuad, PIPE_HEIGHT, -PIPE_INSET];
 
   const closeS = closeScale(flat);
   const shrinkOut = { size: keys([0, 1], [0.35, 0]) };
   const openAlpha = flat ? 1 : ramp(0.45, 1, ease.outCubic);
   const openPipeSize = (u: number): number => pipeQuad * (flat ? 0.55 + 0.45 * ease.outCubic(u) : 0.86 + 0.14 * ease.outCubic(u));
 
-  // ---- Opening (0..OPEN): the short steel exhaust pipe settles into place as the first limiter pop ignites.
-  fx.shape(revExhaustPipe, {
-    name: 'exhaustPipe',
-    loop: false,
-    dur: OPEN,
-    pos: pipePos,
-    size: openPipeSize,
-    color: 'secondary',
-    color2: 'primary',
-    color3: 'accent',
-    alpha: openAlpha,
-    glow: flat ? 0.15 : 0.55,
-    p: { bursts, rate, solid: flat ? 1 : 0 },
-  });
+  // ---- Opening (0..OPEN): the hollow steel exhaust pipe, flange and collar settle into place as the first limiter pop ignites.
+  const pipeMeshPos: Vec3 = [pipeX, PIPE_INSET, PIPE_HEIGHT];
+  const openPipeParts = [
+    { geometry: revPipeFlangeMesh, color: 'secondary' as const, color2: 'primary' as const, color3: 'accent' as const, rim: 0.55, emissive: flat ? 0.08 : 0.16 },
+    { geometry: revPipeBarrelMesh, color: 'secondary' as const, color2: 'primary' as const, color3: 'accent' as const, rim: 0.65, emissive: flat ? 0.1 : 0.25 },
+    { geometry: revPipeCollarMesh, color: 'accent' as const, color2: 'primary' as const, color3: 'core' as const, rim: 0.72, emissive: flat ? 0.15 : 0.42 },
+  ];
+  for (const part of openPipeParts) {
+    fx.mesh({
+      name: 'exhaustPipe',
+      loop: false,
+      dur: OPEN,
+      pos: pipeMeshPos,
+      rot: 0,
+      tilt: 0,
+      variation: 0,
+      size: openPipeSize,
+      color: part.color,
+      color2: part.color2,
+      color3: part.color3,
+      alpha: openAlpha,
+      rim: part.rim,
+      emissive: part.emissive,
+      geometry: part.geometry,
+      fallback: 'none',
+    });
+  }
 
   // ---- Standing loop (at OPEN, repeating every PERIOD = 2 s) ----
 
-  // 1. Stuttering supersonic exhaust flame plume spitting along +x with Mach shock diamonds.
-  // Collapses smoothly by width straight into the exhaust mouth axis (never detaching from the tailpipe on close).
+  // 1. Stuttering supersonic exhaust flame plume on two crossed planes along +x so it holds volume from every angle.
   const jetClose = flat
     ? { p: { width: keys([0, 1], [0.36, 0]) }, size: keys([0, 1], [0.36, 1], [0.4, 0]), alpha: keys([0, 1], [0.36, 1], [0.4, 0]) }
     : { p: { width: keys([0, 1], [0.38, 0]) }, alpha: keys([0, 1], [0.36, 0]) };
-  const ringClose = flat
-    ? { p: { size: keys([0, 1], [0.38, 0]) }, size: keys([0, 1], [0.38, 1], [0.42, 0]), alpha: keys([0, 1], [0.38, 1], [0.42, 0]) }
-    : { p: { size: keys([0, 1], [0.4, 0]) }, alpha: keys([0, 1], [0.38, 0]) };
-  fx.shape(revLimiterFlame, {
-    name: 'flameJet',
-    at: OPEN,
-    pos: flamePos,
-    size: flameQuad,
-    color: 'primary',
-    color2: 'core',
-    color3: 'accent',
-    glow: flat ? 0.25 : 1,
-    p: { bursts, rate, width: fx.p.flameWidth, phase, solid: flat ? 1 : 0 },
-    close: jetClose,
-  });
+  const flamePlanes: readonly Vec3[] = [[0, 0, 1], [0, 1, 0]];
+  for (let i = 0; i < flamePlanes.length; i++) {
+    fx.shape(revLimiterFlame, {
+      name: 'flameJet',
+      at: OPEN,
+      pos: flamePos,
+      facing: flamePlanes[i]!,
+      size: flameQuad,
+      color: 'primary',
+      color2: 'core',
+      color3: 'accent',
+      alpha: i === 0 || flat ? 1 : 0.85,
+      glow: flat ? 0.25 : i === 0 ? 1 : 0.85,
+      p: { bursts, rate, width: flameWidth, phase, solid: flat ? 1 : 0 },
+      close: jetClose,
+    });
+  }
 
-  // 2. Oval exhaust pressure shock rings racing along +x with each fuel-cut stutter.
-  fx.shape(revShockRings, {
+  // 2. 3D pressure shock ring loop racing along +x in space around the exhaust flame on each fuel-cut stutter.
+  const ringScale = Math.max(0.25, Math.min(1.8, ringParam));
+  const ringWidthScale = Math.max(0.4, Math.min(1.6, ringParam));
+  const ringClose = flat
+    ? { size: keys([0, 1], [0.38, 0]), alpha: keys([0, 1], [0.36, 1], [0.4, 0]) }
+    : { size: keys([0, 1], [0.4, 0]), alpha: keys([0, 1], [0.38, 0]) };
+  fx.ribbon({
     name: 'shockRings',
     at: OPEN,
-    pos: ringPos,
-    size: flameQuad,
-    color: 'primary',
-    color2: 'core',
-    color3: 'accent',
-    glow: flat ? 0.18 : 0.85,
-    p: { bursts, rate, size: fx.p.shockRings, solid: flat ? 1 : 0 },
+    segments: 36,
+    taper: () => 1,
+    path: (s: number, u: number): Vec3 => {
+      const [, local] = revStutter(u, bursts, rate);
+      const invL = 1 - local;
+      const travel = 1 - invL * invL;
+      const cx = mouthX + 1.24 * travel * flameQuad;
+      const rx = (0.09 + 0.12 * travel) * ringScale * flameQuad;
+      const ry = (0.26 + 0.38 * travel) * ringScale * flameQuad;
+      const rz = Math.sqrt(Math.max(0.002, ry * ry - rx * rx));
+      const a = s * TAU;
+      return [cx + rx * Math.cos(a), PIPE_HEIGHT + ry * Math.sin(a), rz * Math.cos(a) - PIPE_INSET];
+    },
+    width: (u: number): number => {
+      const [, local] = revStutter(u, bursts, rate);
+      const invL = 1 - local;
+      const travel = 1 - invL * invL;
+      const env = smoothstep(0, 0.08, local) * (1 - smoothstep(0.55, 0.98, local));
+      const ringW = (0.048 + (0.02 - 0.048) * travel) * ringWidthScale * flameQuad;
+      return 2 * ringW * env;
+    },
+    color: ['accent', 'primary', 'core', 'primary', 'accent'],
+    glow: flat ? 0.25 : 0.95,
     close: ringClose,
   });
 
-  // 3. Short bevel-cut steel exhaust tailpipe with heat-blued collar and glowing bore (drawn cleanly over the flame base).
-  fx.shape(revExhaustPipe, {
+  // 3. Solid hollow bevel-cut steel exhaust pipe, flared flange, raised heat-blued collar ring, and pulsing glowing bore mouth.
+  for (const part of openPipeParts) {
+    fx.mesh({
+      name: 'exhaustPipe',
+      at: OPEN,
+      pos: pipeMeshPos,
+      rot: 0,
+      tilt: 0,
+      variation: 0,
+      size: pipeQuad,
+      color: part.color,
+      color2: part.color2,
+      color3: part.color3,
+      rim: part.rim,
+      emissive: part.emissive,
+      geometry: part.geometry,
+      fallback: 'none',
+      close: flat
+        ? { size: closeS }
+        : { size: closeS, alpha: keys([0, 1], [0.55, 0.45], [0.84, 0]) },
+    });
+  }
+  fx.shape(glow, {
     name: 'exhaustPipe',
     at: OPEN,
-    pos: pipePos,
-    size: pipeQuad,
-    color: 'secondary',
+    pos: [mouthX - 0.02 * pipeQuad, PIPE_HEIGHT, -PIPE_INSET],
+    facing: [1, 0, 0],
+    size: (u) => pipeQuad * (0.2 + 0.05 * revStutter(u, bursts, rate)[0]),
+    color: 'core',
     color2: 'primary',
-    color3: 'accent',
-    glow: flat ? 0.15 : 0.55,
-    p: { bursts, rate, solid: flat ? 1 : 0 },
-    close: flat
-      ? { size: closeS }
-      : { size: closeS, alpha: keys([0, 1], [0.55, 0.45], [0.84, 0]) },
+    alpha: (u) => (flat ? 0.85 : 0.62 + 0.36 * revStutter(u, bursts, rate)[0]),
+    glow: flat ? 0.25 : 0.95,
+    p: { power: 1.8 },
+    close: { size: closeS, alpha: keys([0, 1], [0.55, 0.35], [0.82, 0]) },
   });
 
-  // 4. Hot metallic exhaust sparks shooting along +x and arcing downward under real gravity (max life 0.5 s divides PERIOD = 2 s).
+  // 4. Hot metallic exhaust sparks shooting along +x in a 3D cone and arcing downward under real gravity (max life 0.5 s divides PERIOD = 2 s).
   fx.sprites({
     name: 'sparks',
     sprite: 'spark',
-    rate: fx.p.sparks * fx.intensity,
+    rate: sparkRate * fx.intensity,
     life: [0.22, 0.5],
-    from: { shape: 'line', from: [mouthX, -0.1 * pipeQuad], to: [mouthX, 0.1 * pipeQuad] },
+    from: { shape: 'line', from: [mouthX, PIPE_HEIGHT - 0.1 * pipeQuad], to: [mouthX, PIPE_HEIGHT + 0.1 * pipeQuad] },
+    depthOffset: (p) => -PIPE_INSET + (p.r[3]! - 0.5) * 1.15 * scale * (0.12 + p.u),
     dir: 0,
     spread: 0.46,
     speed: [(calm ? 1.8 : 3.2) * scale, (calm ? 3.4 : 6.2) * scale],
@@ -141,9 +217,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'embers',
     sprite: 'mote',
-    rate: fx.p.embers * 0.65 * fx.intensity,
+    rate: emberRate * 0.65 * fx.intensity,
     life: [0.3, 0.5],
-    from: { shape: 'box', w: 0.55 * L, h: 0.25 * L, at: [mouthX + 0.45 * L, 0] },
+    from: { shape: 'box', w: 0.55 * L, h: 0.25 * L, at: [mouthX + 0.45 * L, PIPE_HEIGHT] },
+    depthOffset: (p) => -PIPE_INSET + (p.r[3]! - 0.5) * 0.9 * scale * (0.2 + p.u),
     dir: 0,
     spread: 0.55,
     speed: [1.1 * scale, 2.5 * scale],
@@ -161,9 +238,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'embers',
     sprite: 'puff',
-    rate: fx.p.embers * 0.35 * fx.intensity,
+    rate: emberRate * 0.35 * fx.intensity,
     life: [0.32, 0.5],
-    from: { shape: 'disc', r: 0.18 * L, at: [mouthX + 0.3 * L, 0] },
+    from: { shape: 'disc', r: 0.18 * L, at: [mouthX + 0.3 * L, PIPE_HEIGHT] },
+    depthOffset: (p) => -PIPE_INSET + (p.r[3]! - 0.5) * 0.7 * scale * (0.2 + p.u),
     dir: 0,
     spread: 0.5,
     speed: [1.0 * scale, 2.2 * scale],
@@ -181,7 +259,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'light',
     at: OPEN,
-    pos: [mouthX + 0.2 * L, 0],
+    pos: [mouthX + 0.2 * L, PIPE_HEIGHT],
     color: 'primary',
     intensity: (u) => 0.55 + 0.55 * (0.5 + 0.5 * Math.cos(u * bursts * TAU)),
     radius: L * 2.5,
@@ -189,15 +267,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- Closing (when: 'stop'): one crisp throttle-lift overrun pop of sparks from the tailpipe mouth.
-  if (fx.p.sparks > 0) {
+  if (sparkRate > 0) {
     fx.sprites({
       name: 'sparks',
       when: 'stop',
       sprite: 'spark',
-      count: Math.min(14, Math.max(5, fx.p.sparks * 0.45)) * k,
+      count: Math.min(14, Math.max(5, sparkRate * 0.45)) * k,
       emit: 0.04,
       life: [0.18, 0.32],
-      from: { shape: 'point', at: [mouthX, 0] },
+      from: { shape: 'point', at: [mouthX, PIPE_HEIGHT] },
+      depthOffset: (p) => -PIPE_INSET + (p.r[3]! - 0.5) * 1.0 * scale * p.u,
       dir: 0,
       spread: 0.7,
       speed: [2.2 * scale, 4.5 * scale],
@@ -226,6 +305,8 @@ export default defineEffect({
   id: 'vehicle.rev-limiter-bounce',
   title: 'Rev Limiter Bounce',
   category: 'vehicle',
+  kind: 'flame',
+  objects: ['exhaustPipe'],
   use: 'Blue-white supersonic flame spits from a short steel exhaust pipe in a stuttering rev-limiter train, each burst shorter and paler than the last, with Mach diamonds, pressure rings and hot sparks.',
   find: {
     en: ['rev limiter', 'exhaust flame', 'backfire', 'tailpipe stutter', 'afterburner pop', 'anti-lag', 'race exhaust'],
@@ -237,6 +318,7 @@ export default defineEffect({
   release: RELEASE,
   attack: OPEN,
   extent: 2.0,
+  center: [0, PIPE_HEIGHT],
   // At flameLength 2.3 and pipeSize 1.6 the pipe, flame quad and sparks stay within 3.9 units.
   extentMax: 3.9,
   elemental: true,

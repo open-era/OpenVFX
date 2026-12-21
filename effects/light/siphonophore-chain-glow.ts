@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, pulse, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { floatBell, fuseNode, siphosomeChain } from '../../shapes/light-siphonophore-chain-glow.ts';
 
 type Params =
@@ -23,6 +23,14 @@ function spineXUv(ny: number, phase: number, sway: number, u: number, motion: nu
     Math.sin(ny * 3.6 + phase * TAU + u * Math.PI * motion) +
     0.32 * Math.sin(ny * 6.8 - phase * 4.0 - u * 1.5 * Math.PI * motion);
   return 0.145 * sway * wave;
+}
+
+/** Smooth out-of-plane sway of the hanging colony stem so the chain curls through 3D space. */
+function spineZUv(ny: number, phase: number, sway: number, u: number, motion: number): number {
+  const wave =
+    Math.cos(ny * 3.6 + phase * TAU + u * Math.PI * motion) +
+    0.28 * Math.sin(ny * 5.9 + phase * 3.1 - u * 1.2 * Math.PI * motion);
+  return 0.16 * sway * wave;
 }
 
 /** Shared builder for normal and reduced-motion (`calm`) plays. */
@@ -65,6 +73,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     spineXUv(ny, phase, sway, u, motion) * halfW,
     ny * halfH,
   ];
+  const stemPos3 = (ny: number, u: number): Vec3 => [
+    spineXUv(ny, phase, sway, u, motion) * halfW,
+    ny * halfH,
+    spineZUv(ny, phase, sway, u, motion) * halfW,
+  ];
 
   // Clean fade-out envelope so every layer finishes cleanly well before u = 1 (zero pop in stepped 12 fps pixel art).
   const envCurve = (u: number): number => {
@@ -81,6 +94,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 1. Siphosome stem & linked cormidium zooid chain (`stemChain`) ----
   fx.shape(siphosomeChain, {
     name: 'stemChain',
+    pos: [0, 0, 0],
+    facing: 'upright',
     size: [halfW, halfH],
     color: 'primary',
     color2: 'secondary',
@@ -98,6 +113,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
       env: envCurve,
       pre: preCurve,
     },
+  });
+  // Slender 3D stem spine curving toward and away from the viewer along the colony axis, draining cleanly to the bottom tip.
+  fx.ribbon({
+    name: 'stemChain',
+    path: (s, u) => {
+      const topY = Math.min(TOP_UV, Math.max(BOT_UV, frontUv(u) + trailSpanUv * 1.55));
+      const ny = topY + (BOT_UV - topY) * s;
+      return stemPos3(ny, u);
+    },
+    width: (u) => (0.018 + 0.015 * width) * (0.75 + 0.25 * L) * (flat ? 1.1 : 1) * ribbonFade(u),
+    taper: (s) => Math.sin(s * Math.PI) ** 0.55,
+    color: ['secondary', 'primary', 'accent'],
+    alpha: (u) => (ribbonFade(u) > 0 ? (soft ? 0.62 : 1) : 0),
+    glow: soft ? 0.65 : 0.16,
+    segments: 24,
   });
 
   // ---- 2. Luminous burning fuse wake & sinuous vein ribbons along the stem (`stemTrail`) ----
@@ -118,13 +148,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return [tailY, headY];
   };
 
-  // Primary luminous afterglow ribbon: head tracks the descending fuse front, tail trails behind up the stem.
+  // Primary luminous afterglow ribbon: head tracks the descending fuse front, tail trails behind up the 3D stem.
   fx.ribbon({
     name: 'stemTrail',
     path: (s, u) => {
       const [tailY, headY] = ribbonSpan(u);
       const ny = tailY + (headY - tailY) * s;
-      return stemPos(ny, u);
+      return stemPos3(ny, u);
     },
     width: (u) => ribbonW * ribbonFade(u),
     taper: (s) => Math.sin(s * Math.PI * 0.92) ** 0.65,
@@ -134,19 +164,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
     segments: 28,
   });
 
-  // Secondary undulating bioluminescent filament weaving delicately around the stem behind the front.
+  // Secondary undulating bioluminescent filament spiraling helically in 3D around the stem behind the front.
   fx.ribbon({
     name: 'stemTrail',
     path: (s, u) => {
       const [tailY, headY] = ribbonSpan(u);
       const ny = tailY + (headY - tailY) * s;
-      const base = stemPos(ny, u);
-      const offset =
-        (0.06 + 0.042 * width) *
-        halfW *
-        Math.sin(ny * 13 + u * TAU * motion + phase * TAU) *
-        Math.sin(s * Math.PI);
-      return [base[0] + offset, base[1]];
+      const base = stemPos3(ny, u);
+      const ang = ny * 13 + u * TAU * motion + phase * TAU;
+      const amp = (0.095 + 0.055 * width) * halfW * Math.sin(s * Math.PI);
+      return [base[0] + Math.sin(ang) * amp, base[1], base[2] + Math.cos(ang) * amp * 1.15];
     },
     width: (u) => ribbonW * 0.54 * ribbonFade(u),
     taper: (s) => Math.sin(s * Math.PI) ** 0.7,
@@ -168,7 +195,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(floatBell, {
     name: 'floatCrown',
     dur: bellDur,
-    pos: (u) => stemPos(TOP_UV, u * (bellDur / DUR)),
+    pos: (u) => stemPos3(TOP_UV, u * (bellDur / DUR)),
+    facing: 'upright',
     size: bellScale,
     color: 'primary',
     color2: 'core',
@@ -181,6 +209,47 @@ function make(fx: Fx<Params>, calm: boolean): void {
       ringW: keys([0, 0.08], [0.22, 0.06], [0.65, 0]),
       pulse: keys([0, 0.4], [0.16, 1], [0.75, 0.25], [1, 0]),
     },
+  });
+  // Gently tilted scalloped bell rim hugging the lower lip of the float dome in 3D space.
+  fx.ribbon({
+    name: 'floatCrown',
+    dur: bellDur,
+    path: (s, u) => {
+      const t = u * (bellDur / DUR);
+      const c = stemPos3(TOP_UV, t);
+      const sc = bellScale(u);
+      const ang = s * TAU;
+      const r = sc * (0.37 + 0.024 * Math.sin(ang * 6));
+      return [
+        c[0] + Math.cos(ang) * r,
+        c[1] - sc * 0.21 + Math.sin(ang) * r * 0.22 + Math.sin(ang * 6) * sc * 0.015,
+        c[2] + Math.sin(ang) * r * 0.9,
+      ];
+    },
+    width: (u) => ribbonW * 0.19 * (bellScale(u) / Math.max(bellSize, 0.01)),
+    taper: () => 1,
+    color: ['accent', 'primary', 'core'],
+    alpha: (u) => (bellScale(u) > 0 ? (soft ? 0.7 : 1) : 0),
+    glow: soft ? 0.78 : 0.18,
+    segments: 18,
+  });
+  // Orthogonal YZ dome meridian rib arching over the top of the float bell to give real rounded depth.
+  fx.ribbon({
+    name: 'floatCrown',
+    dur: bellDur,
+    path: (s, u) => {
+      const t = u * (bellDur / DUR);
+      const c = stemPos3(TOP_UV, t);
+      const sc = bellScale(u);
+      const ang = s * Math.PI;
+      return [c[0], c[1] + Math.sin(ang) * sc * 0.46 - sc * 0.04, c[2] + Math.cos(ang) * sc * 0.39];
+    },
+    width: (u) => ribbonW * 0.18 * (bellScale(u) / Math.max(bellSize, 0.01)),
+    taper: (s) => Math.sin(s * Math.PI) ** 0.5,
+    color: ['primary', 'core', 'accent'],
+    alpha: (u) => (bellScale(u) > 0 ? (soft ? 0.65 : 1) : 0),
+    glow: soft ? 0.78 : 0.18,
+    segments: 14,
   });
 
   // ---- 4. Traveling bioluminescent fuse head & moving light (`fuseHead`) ----
@@ -195,7 +264,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(fuseNode, {
     name: 'fuseHead',
     dur: headDur,
-    pos: (u) => stemPos(clampedFrontUv(u * (headDur / DUR)), u * (headDur / DUR)),
+    pos: (u) => stemPos3(clampedFrontUv(u * (headDur / DUR)), u * (headDur / DUR)),
+    facing: 'upright',
     size: headScale,
     color: 'core',
     color2: 'accent',
@@ -207,6 +277,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
       ring: (u) => 0.36 + 0.20 * pulse(3)(u),
       ringW: keys([0, 0.048], [0.74, 0.042], [0.94, 0]),
     },
+  });
+  // Delicate tilted 3D orbital pulse ring encircling the descending fuse head.
+  fx.ribbon({
+    name: 'fuseHead',
+    dur: headDur,
+    path: (s, u) => {
+      const t = u * (headDur / DUR);
+      const c = stemPos3(clampedFrontUv(t), t);
+      const ang = s * TAU;
+      const r = headScale(u) * (0.36 + 0.12 * pulse(3)(u));
+      return [c[0] + Math.cos(ang) * r, c[1] + Math.sin(ang) * r * 0.36, c[2] + Math.sin(ang) * r * 0.93];
+    },
+    width: (u) => ribbonW * 0.24 * (headScale(u) / Math.max(headSize, 0.01)),
+    taper: () => 1,
+    color: ['accent', 'core', 'primary'],
+    alpha: (u) => (headScale(u) > 0 ? (soft ? 0.85 : 1) : 0),
+    glow: soft ? 0.88 : 0.2,
+    segments: 16,
   });
   fx.light({
     name: 'fuseHead',
@@ -232,6 +320,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     ] as const;
     for (const band of bands) {
       const center = stemPos(band.ny, band.at / DUR);
+      const bandZ = spineZUv(band.ny, phase, sway, band.at / DUR, motion) * halfW;
       fx.sprites({
         name: 'plankton',
         at: band.at,
@@ -240,6 +329,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.12,
         life: [0.22, 0.32],
         from: { shape: 'box', w: halfW * 0.72, h: halfH * 0.36, at: center },
+        depthOffset: (p) => bandZ + (p.r[3] - 0.5) * halfW * 1.15 * (0.4 + 0.6 * p.u),
         dir: -Math.PI / 2,
         spread: 2.0,
         speed: [0.25, 0.75],
@@ -271,6 +361,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     ] as const;
     for (const band of bands) {
       const center = stemPos(band.ny, band.at / DUR);
+      const bandZ = spineZUv(band.ny, phase, sway, band.at / DUR, motion) * halfW;
       fx.sprites({
         name: 'sparks',
         at: band.at,
@@ -279,6 +370,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.12,
         life: [0.2, 0.32],
         from: { shape: 'box', w: halfW * 0.55, h: halfH * 0.34, at: center },
+        depthOffset: (p) => bandZ + (p.r[3] - 0.5) * halfW * 0.95 * (0.35 + 0.65 * p.u),
         dir: Math.PI / 2,
         spread: 2.2,
         speed: [0.55, 1.35],

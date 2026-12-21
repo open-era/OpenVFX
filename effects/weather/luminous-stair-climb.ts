@@ -11,6 +11,26 @@ const FIG_W = 0.45;
 const FIG_H = 0.75;
 /** Feet sit at uv.y = -0.688 inside the climber's quad (q.y = -0.86 in the shape). */
 const FIG_FOOT = 0.688;
+/** Depth of the solid staircase block in effect units; its front face sits at +DEPTH/2 toward the viewer. */
+const DEPTH = 0.62;
+const FRONT = DEPTH / 2;
+/** Small chamfer on the solid block's edges, in effect units. */
+const BEVEL = 0.014;
+
+type StairSolid = { kind: 'extrude'; outline: readonly (readonly [number, number])[]; depth: number; bevel: number };
+const solids = new Map<string, StairSolid>();
+
+/** Closed staircase outline in effect units (right, up): floor corners up the treads and risers to the top step. */
+function stairOutline(n: number, runK: number, riseK: number): readonly (readonly [number, number])[] {
+  const W = n * runK, H = n * riseK;
+  const pts: [number, number][] = [[-W / 2, 0], [W / 2, 0], [W / 2, H]];
+  for (let i = n - 1; i >= 1; i--) {
+    pts.push([-W / 2 + i * runK, (i + 1) * riseK]);
+    pts.push([-W / 2 + i * runK, i * riseK]);
+  }
+  pts.push([-W / 2, riseK]);
+  return pts;
+}
 
 function smooth(x: number): number {
   const t = clamp01(x);
@@ -35,6 +55,16 @@ function climb(fx: Fx<Param>, calm: boolean): void {
   const yStep = (i: number): number => (i + 1) * riseK;
   const xTop = xStep(n - 1);
   const yTop = yStep(n - 1);
+  // The solid staircase stands on the floor with the drawn face on its front; it exists while the drawn face is
+  // fully built and before the erase front starts, so its silhouette is never seen past the face in a 2D view.
+  const key = `${n}|${runK.toFixed(5)}|${riseK.toFixed(5)}`;
+  let solid = solids.get(key);
+  if (!solid) {
+    solid = { kind: 'extrude', outline: stairOutline(n, runK, riseK), depth: DEPTH, bevel: BEVEL };
+    solids.set(key, solid);
+  }
+  const tBuilt = 0.42 * (1 - Math.cbrt(1 - (n - 0.04) / (n + 0.6)));
+  const tErase = CLIMB + 0.1;
 
   // Climb pose at layer time u: where the figure stands, how its legs stride and how high it reaches.
   const pose = (u: number) => {
@@ -69,15 +99,28 @@ function climb(fx: Fx<Param>, calm: boolean): void {
   };
   const figCape = (u: number): number => clamp01(0.42 + 0.36 * Math.sin(u * 18));
 
-  // The staircase: one quad over the whole flight, built in from the foot and erased behind the climber.
+  // The solid staircase block: extruded steps standing on the floor, with its front face carrying the drawn flight.
+  fx.mesh({
+    name: 'stairs', geometry: solid, pos: [0, 0, 0], size: 1, count: 1, variation: 0,
+    rot: 0, tilt: 0, spin: 0, speed: 0, lift: 0, gravity: 0, drag: 0, dur: D,
+    color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.5, emissive: 0.18,
+    alpha: u => {
+      const t = u * D;
+      return smooth(clamp01((t - tBuilt) / 0.03)) * (1 - smooth(clamp01((t - (tErase - 0.09)) / 0.08)));
+    },
+    fallback: 'none',
+  });
+
+  // The staircase face: one quad over the whole flight, stood on the solid's front face; built in from the foot
+  // and erased behind the climber.
   const pad = 0.14 + 0.42 * fx.look.edge;
   fx.shape(rainStairs, {
     name: 'stairs', dur: D,
-    pos: [0, H / 2],
+    pos: [0, H / 2, FRONT + 0.012], facing: 'upright',
     size: [W / 2 + pad, H / 2 + pad],
     color: 'secondary', color2: 'primary', color3: 'accent',
     // The shader erases the stairs by the time erase ends; this only clears the layer's own alpha after that.
-    alpha: u => 1 - smooth(clamp01((u * D - (D - 0.17)) / 0.15)), glow: 0.18,
+    alpha: u => 1 - smooth(clamp01((u * D - (D - 0.17)) / 0.15)), glow: 0,
     p: {
       steps: n, run: runK, rise: riseK,
       lit: u => Math.min(n, 1 + clamp01((u * D) / CLIMB) * (n - 1)),
@@ -89,7 +132,8 @@ function climb(fx: Fx<Param>, calm: boolean): void {
   // The climber.
   fx.shape(stairClimber, {
     name: 'climber', dur: D,
-    pos: u => { const p = pose(u); return [p.x, p.y + FIG_FOOT * FIG_H * k] as const; },
+    pos: u => { const p = pose(u); return [p.x, p.y + FIG_FOOT * FIG_H * k, FRONT + 0.07] as const; },
+    facing: 'upright',
     size: [FIG_W * k, FIG_H * k],
     color: 'primary', color2: 'core', color3: 'accent',
     alpha: figAlpha, glow: 0.55,
@@ -100,7 +144,7 @@ function climb(fx: Fx<Param>, calm: boolean): void {
   const ringAt = (i: number, at: number, r: number, dur: number): void => {
     fx.shape(ring, {
       name: 'stepRings', at, dur,
-      pos: [xStep(i), yStep(i) + 0.04 * k],
+      pos: [xStep(i), yStep(i) + 0.04 * k, 0], facing: 'floor',
       size: [r * k, r * k * 0.42],
       color: 'accent', color2: 'core', glow: 0.55,
       alpha: u => 1 - smooth(u),
@@ -109,7 +153,6 @@ function climb(fx: Fx<Param>, calm: boolean): void {
   };
   ringAt(0, 0.07, 0.3, 0.4);
   for (let i = 1; i < n - 1; i++) ringAt(i, i * gap, 0.34, 0.44);
-  ringAt(n - 1, CLIMB, 0.64, 0.64);
 
   // Luminous rain falling over the flight; drops vanish where they meet the steps or the ground.
   const dropK = dropSize * k;
@@ -131,6 +174,7 @@ function climb(fx: Fx<Param>, calm: boolean): void {
     size: [dropK * 0.55, dropK], aspect: [2.4, 4.4], rot: 'velocity',
     color: ['core', 'primary', 'secondary'],
     alphaOver: fade(0.08, 0.22), glow: 0.8,
+    depthOffset: p => (p.r[3] - 0.5) * DEPTH,
     each: p => { if (p.y <= stepTop(p.x) + 0.02) p.alpha = 0; },
   });
 
@@ -148,6 +192,7 @@ function climb(fx: Fx<Param>, calm: boolean): void {
     size: [dropK * 0.5, dropK * 0.95], aspect: [1.3, 2.2], rot: 'velocity',
     color: ['primary', 'accent', 'core'],
     alphaOver: fade(0.14, 0.34), glow: 0.85,
+    depthOffset: p => (p.r[3] - 0.5) * DEPTH,
   });
 
   // The finishing burst: the rain surges upward off the top step as the climber is lifted away.
@@ -161,7 +206,12 @@ function climb(fx: Fx<Param>, calm: boolean): void {
     size: [dropK * 0.5, dropK], aspect: [1.4, 2.6], rot: 'velocity',
     color: ['core', 'accent', 'primary'],
     alphaOver: fade(0.06, 0.4), glow: 0.9,
+    depthOffset: p => (p.r[3] - 0.5) * DEPTH,
   });
+
+  // The top ring follows the sprite batches so the rain and lift layers keep the same layer indices (and seeded
+  // particle streams) as before the solid layer was added.
+  ringAt(n - 1, CLIMB, 0.64, 0.64);
 
   fx.light({
     name: 'climber', color: 'core', at: CLIMB, dur: 0.72,

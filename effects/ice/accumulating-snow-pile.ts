@@ -1,5 +1,5 @@
 import { defineEffect, fade, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { settledSnow } from '../../shapes/settled-snow.ts';
 
 type Params = 'radius' | 'depth' | 'flakes' | 'flakeSize' | 'pace' | 'crust' | 'rounding';
@@ -28,6 +28,9 @@ function snowfall(fx: Fx<Params>, calm: boolean) {
       color: near ? ['primary', 'core', 'core'] : ['primary', 'core', 'primary'],
       wobble: { amp: calm ? 0 : 0.085, freq: 1.1 },
       glow: 0.22,
+      // Spread the shower through real depth around the mound; flat hosts skip the callback and keep the 2D sheet.
+      depthOffset: (particle) => (near ? 0.08 : -0.06) * span
+        + (particle.r[3] - 0.5) * span * (near ? 0.9 : 1.1) * (0.35 + 0.65 * particle.u),
       each(particle) {
         particle.alpha *= Math.min(1, Math.max(0, particle.y / (0.19 * k)));
       },
@@ -39,9 +42,15 @@ function snowfall(fx: Fx<Params>, calm: boolean) {
     const rise = (u: number) => build(u < 0.76 ? 0.76 * Math.pow(u / 0.76, p.pace + delay) : u);
     const half = (u: number) => height * depth * 0.57 * rise(u);
     const frame = (u: number) => half(u) / 0.68 + 0.22 * k;
+    // The painted bank stands upright in space at the effect origin; the flanking drifts sit on their own depth
+    // lanes in front and turn slightly outward, so the pile separates as the camera moves while flat hosts keep
+    // the exact camera-facing layout.
+    const yaw = x === 0 ? 0 : x < 0 ? -0.2 : 0.24;
+    const facing: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)];
+    const z = x === 0 ? 0 : (x < 0 ? 0.03 : 0.08) * span;
     fx.shape(settledSnow, {
-      name, at: delay, dur: 3.6 - delay,
-      pos: u => [x * span, 0.8 * half(u)],
+      name, at: delay, dur: 3.6 - delay, facing,
+      pos: (u: number): Vec3 => [x * span, 0.8 * half(u), z],
       size: [u => span * width * Math.pow(rise(u), 0.42) / 0.86, frame],
       color: 'primary', color2: 'secondary', color3: 'core',
       p: { lean: x === 0 ? lean : -x * 0.36, crust: p.crust, rounding: p.rounding, height: u => half(u) / frame(u) },

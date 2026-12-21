@@ -1,4 +1,4 @@
-import { clamp01, defineEffect, ease, fade, type Fx, type Role } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, fade, type Fx, type Role, type ShapeSpec } from '../../core/index.ts';
 import { longPointerShadow } from '../../shapes/long-pointer-shadow.ts';
 
 type Keys =
@@ -7,32 +7,81 @@ type Keys =
 /** Half-size of the screen square the effect draws over. */
 const EXTENT = 4;
 
+type Placement = Pick<ShapeSpec, 'space' | 'facing' | 'pos'>;
+
+/**
+ * The shader fits the pointer and its swept shadow inside the quad from the parameters. This repeat of the fit
+ * gives the pointer's artwork height above the origin, so the upright pointer can stand over its floor shadow.
+ */
+function fitCentre(length: number, ps: number, tilt: number, tail: number, width: number, softness: number, sweep: number, glowA: number): [number, number, number] {
+  const sw = Math.min(1.2, Math.max(0, sweep));
+  const s = Math.max(ps, 0.02);
+  const tl = Math.min(1.5, Math.max(0.05, tail));
+  const nod = 0.05 * sw;
+  const aMax = Math.abs(tilt) + nod + 0.03;
+  const ca = Math.abs(Math.cos(aMax));
+  const sa = Math.abs(Math.sin(aMax));
+  const ly = Math.max(1.02, 0.51 + 0.70 * tl);
+  const lx = Math.max(0.34, 0.33 + 0.22 * tl);
+  const hx = s * (ca * lx + sa * ly);
+  const hy = s * (sa * lx + ca * ly);
+  const smid = 0.85 + 2.35 * length;
+  const w = Math.max(0.2, width);
+  const smax = smid * (1 + 0.12 * sw);
+  const reach = s * (1.3 * smax + 1.3);
+  const a0 = -0.55;
+  const da = 0.22 * sw + 0.02;
+  const dxmin = Math.min(Math.cos(a0 - da), Math.cos(a0 + da));
+  const dxmax = Math.max(Math.cos(a0 - da), Math.cos(a0 + da));
+  const dymin = Math.min(Math.sin(a0 - da), Math.sin(a0 + da));
+  const dymax = Math.max(Math.sin(a0 - da), Math.sin(a0 + da));
+  const ext = 1.3 * s * Math.max(1, w);
+  const pad = 0.05 + 5.5 * softness + 0.12 * glowA + 0.06 * sw;
+  const minX = Math.min(-0.34 - hx, -0.34 + reach * dxmin - ext) - pad;
+  const maxX = Math.max(-0.34 + hx, -0.34 + reach * dxmax + ext) + pad;
+  const minY = Math.min(0.28 - hy, 0.28 + reach * dymin - ext) - pad;
+  const maxY = Math.max(0.28 + hy, 0.28 + reach * dymax + ext) + pad;
+  const halfExt = Math.max(maxX - minX, maxY - minY) * 0.5;
+  return [(minX + maxX) * 0.5, (minY + maxY) * 0.5, Math.max(halfExt, 0.05) / 0.92];
+}
+
 function paint(fx: Fx<Keys>, calm: boolean): void {
   const { length, size, tilt, tail, width, softness, depth, sweep, cycles, glow, motes } = fx.p;
   const phase = fx.rand.angle();
   const sw = calm ? sweep * 0.18 : sweep;
+  // 3D-first: the long cast shadow and its penumbra lie on the receiving floor (ground space); the pointer
+  // cursor and its halo stand upright in the air directly above the shadow's attach point; the dust motes
+  // spread through space. Each part keeps its original artwork, colours and coordinates, so the 2D
+  // projection stays the same picture.
+  const [, cy, zoom] = fitCentre(length, 0.25 * size, tilt, tail, width, softness, sw, glow);
+  const lift = EXTENT * (0.28 - cy) / zoom;
+  const floor: Placement = { space: 'ground' };
+  const hover: Placement = { facing: [-0.16, 0.08, 0.984], pos: [0, 0, -lift] };
   const close = { size: (u: number) => ease.smooth(clamp01(1 - u * 2.6)) };
   const shared = {
     px: -0.34, py: 0.28, spin: tilt, tail, lx: -0.9, ly: 0.62,
     length, width, softness, depth, sweep: sw, cycles: Math.max(1, Math.round(cycles)),
     phase, glowA: glow, size: 0.25 * size,
   };
-  const draw = (name: string, pass: number, color: Role, color2: Role, color3: Role, glowShare: number): void => {
+  const draw = (name: string, pass: number, color: Role, color2: Role, color3: Role, glowShare: number, place: Placement): void => {
     fx.shape(longPointerShadow, {
-      name, size: EXTENT, close, color, color2, color3, glow: glowShare,
+      name, size: EXTENT, close, color, color2, color3, glow: glowShare, ...place,
       p: { ...shared, pass },
     });
   };
   // 1. Penumbra fringe first, 2. the long shadow body, 3. the light halo, 4. the cursor pointer on top.
-  draw('penumbra', 1, 'accent', 'primary', 'core', 0.4);
-  draw('shadow', 0, 'primary', 'secondary', 'accent', 0.12);
-  draw('halo', 3, 'accent', 'core', 'primary', 0.85);
-  draw('pointer', 2, 'core', 'primary', 'secondary', 0.3);
+  draw('penumbra', 1, 'accent', 'primary', 'core', 0.4, floor);
+  draw('shadow', 0, 'primary', 'secondary', 'accent', 0.12, floor);
+  draw('halo', 3, 'accent', 'core', 'primary', 0.85, hover);
+  draw('pointer', 2, 'core', 'primary', 'secondary', 0.3, hover);
 
-  // Dust motes drifting through the light: long lives divide the 3 s loop.
+  // Dust motes drifting through the light: long lives divide the 3 s loop. The planar box is the 2D emitter;
+  // in the floor view a sphere fills the space around the hovering pointer and its shadow.
   fx.sprites({
     name: 'motes', sprite: 'mote', rate: motes * fx.intensity, life: [0.6, 1],
     from: { shape: 'box', w: 2.6, h: 2.0, at: [0.55, -0.25] },
+    flight: { from3d: { shape: 'sphere', at: [0.35, 0.85, -0.95], r: 0.7 } },
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.4 * p.u,
     speed: [0.03, 0.16], gravity: -0.035, drag: 0.35, wobble: { amp: 0.04, freq: 1.3 },
     size: [0.03, 0.06], alphaOver: fade(0.22, 0.45), color: ['core', 'primary', 'accent'], glow: 0.85,
     close: { size: (u: number) => clamp01(1 - u * 2.6) },

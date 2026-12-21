@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall, keys, lerp, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
 import { barrelRing, energyStreak } from '../../shapes/energy-muzzle.ts';
 
@@ -81,19 +81,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const maxR = (0.74 + 0.12 * (1 - frac)) * S * scale;
     const dist = travel * (1 - frac * 0.28);
     const ringW = Math.min(0.19, (0.095 + 0.025 * Math.max(0, chunk - 1)) * (1 - frac * 0.12));
+    // The muzzle lip catches a brief reflection as each ring leaves it.
     fx.shape(barrelRing, {
-      name: 'rings', at: delay, dur,
-      pos: (u) => [0.1 * S + dist * ease.outCubic(u), 0],
+      name: 'rings', at: delay, dur: dur * 0.24, facing: 'upright', pos: [0.1 * S, 0, 0],
       size: [maxR * ringAspect * 1.2, maxR * 1.2],
       color: 'primary', color2: 'core', color3: 'secondary', glow: 0.95,
-      alpha: keys([0, 1], [0.72, 1], [0.84, 0]),
-      p: {
-        radius: ramp(0.22, 0.78, ease.outCubic),
-        width: keys([0, ringW * 1.25], [0.22, ringW], [0.8, 0]),
-        aspect: ringAspect,
-        bloom: soft ? 1 : 0,
-      },
+      alpha: fall(0.2), p: { radius: 0.22, width: ramp(ringW, 0, ease.out), aspect: ringAspect, bloom: soft ? 1 : 0 },
     });
+    const expand = ramp(0.22, 0.78, ease.outCubic);
+    const thickness = keys([0, ringW * 1.25], [0.22, ringW], [0.8, 0]);
+    const fade = keys([0, 1], [0.72, 1], [0.84, 0]);
+    const loop = (s: number, u: number): Vec3 => {
+      const a = 2 * Math.PI * s, r = maxR * 1.2 * expand(u);
+      const across = r * Math.cos(a);
+      return [0.1 * S + dist * ease.outCubic(u) + across * ringAspect, r * Math.sin(a),
+        -across * Math.sqrt(1 - ringAspect * ringAspect)];
+    };
+    const rim = { name: 'rings', at: delay, dur, path: loop, segments: 40, taper: () => 1, glow: 0.95 };
+    if (soft) fx.ribbon({ ...rim, width: u => 4.4 * maxR * thickness(u), alpha: u => 0.54 * fade(u),
+      color: ['secondary', 'secondary', 'primary', 'secondary', 'secondary'] });
+    fx.ribbon({ ...rim, width: u => 1.2 * maxR * thickness(u), alpha: fade,
+      color: ['core', 'primary', 'secondary', 'primary', 'core'] });
   }
 
   // ---- 5. Small crackling energy arcs spitting forward along +x (default 3).
@@ -113,10 +121,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const at = 0.008 + i * 0.012;
     const dur = 0.15 + 0.04 * fx.rand.next();
     const w0 = (0.068 + 0.024 * Math.max(0, chunk - 1)) * Math.min(1.4, Math.sqrt(S));
-    const arcPath = (s: number, u: number): Vec2 => {
+    const arcPath = (s: number, u: number): Vec3 => {
       const dist = len * s * (0.72 + 0.28 * ease.outCubic(u));
       const zig = Math.sin(s * Math.PI) * (bend1 * Math.sin(s * Math.PI * 2 + i * 1.9) + bend2 * (1 - 2 * s));
-      return [0.06 * S + ca * dist + nx * zig, sa * dist + ny * zig];
+      return [0.06 * S + ca * dist + nx * zig, sa * dist + ny * zig, dist * jitterAng * 2 + zig * Math.cos(i * 2.4)];
     };
     fx.ribbon({
       name: 'arcs', at, dur, path: arcPath,
@@ -136,6 +144,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'motes', sprite: 'mote', at: 0.018, emit: 0.036, count: moteCount, life: [0.14, 0.26],
       from: { shape: 'line', from: [0.22 * S, -0.14 * S], to: [0.22 * S, 0.14 * S] }, dir: 0, spread: 0.58,
+      depthOffset: p => (p.r[3] - 0.5) * (0.22 * S + 0.6 * reach * p.u),
       speed: [moteSpeed * 0.65, moteSpeed * 1.25], drag: 2.8, gravity: 1.8,
       size: [0.036 * Math.sqrt(S), 0.07 * Math.sqrt(S)], aspect: [1.15, 2.0], rot: 'velocity',
       sizeOver: keys([0, 0.75], [0.18, 1], [0.68, 0.75], [1, 0]),
@@ -158,7 +167,7 @@ export default defineEffect({
   id: 'muzzle.energy-discharge',
   title: 'Energy weapon flash',
   category: 'muzzle',
-  objects: [],
+  kind: 'rings', objects: [],
   use: 'A laser, plasma or railgun fires: place it at the emitter tip pointing along +x (rotation sets the barrel direction).',
   find: {
     en: ['energy muzzle', 'laser flash', 'plasma flash', 'sci-fi muzzle', 'blaster flash', 'energy discharge', 'railgun muzzle', 'beam muzzle'],

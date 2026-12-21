@@ -19,6 +19,20 @@ const CONTACT = 0.13;
 const PAD_DUR = 0.56;
 // Pad quad half-size in units (includes 0.76 UV margin); its left striking face sits right at x = 0.05.
 const PAD_SIZE = 1.47;
+// 3D-first: the strike happens in space. The hanging pad is an upright cushion plate just behind the contact
+// plane (PAD_Z toward the viewer); the elbow wedge swings in from the viewer's side (ELBOW_START_Z) and strikes
+// the pad face at ELBOW_HIT_Z before recoiling; the cone shock expands forward from the contact plane at CONE_Z;
+// the shock lines fan into a real 3D cone around +x (their z grows with sin of the fan angle); the contact flash
+// blooms at FLASH_Z; and the sparks fan out in depth with depthOffset. A 2D host draws the x/y projection of
+// exactly the same parts, so its picture, timing and colours are unchanged.
+const PAD_Z = 0.06;
+const ELBOW_START_Z = 0.86;
+const ELBOW_HIT_Z = 0.14;
+const ELBOW_END_Z = 0.44;
+const CONE_Z = 0.18;
+const FLASH_Z = 0.34;
+const LINE_Z = 0.16;
+const SPARK_Z = 0.14;
 
 /** Elastic dent curve on the pad face: snaps deeply inward on contact, holds briefly, then springs back cleanly. */
 function padDentCurve(give: number, calm: boolean): (u: number) => number {
@@ -89,13 +103,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const padAlpha = flat
     ? 1
     : keys([0, 0.3], [0.05, 1], [0.76, 1], [1, 0]);
+  const padDent = padDentCurve(give, calm);
+  const padRecoil = padRecoilCurve(give, calm);
   fx.shape(strikingPad, {
-    name: 'pad', dur: PAD_DUR, pos: [0.44, 0.04], size: PAD_SIZE,
+    name: 'pad', dur: PAD_DUR, pos: [0.44, 0.04, PAD_Z], facing: 'upright', size: PAD_SIZE,
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.42,
     alpha: padAlpha,
     p: {
-      dent: padDentCurve(give, calm),
-      recoil: padRecoilCurve(give, calm),
+      dent: padDent,
+      recoil: padRecoil,
       glow: padGlowCurve(give),
       open: padOpen,
     },
@@ -109,7 +125,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const hitTipX = 0.08 + 0.18 * give;
   const endTipX = -0.16 * fx.p.wedgeSize;
 
-  const wedgePos = (u: number): readonly [number, number] => {
+  const wedgeZ = (u: number): number => {
+    if (u < closeEnd) {
+      const f = u / closeEnd;
+      return ELBOW_START_Z + (ELBOW_HIT_Z - ELBOW_START_Z) * (calm ? ease.out(f) : ease.inCubic(f));
+    }
+    if (u < holdEnd) return ELBOW_HIT_Z;
+    const f = (u - holdEnd) / (1 - holdEnd);
+    return ELBOW_HIT_Z + (ELBOW_END_Z - ELBOW_HIT_Z) * ease.outCubic(f);
+  };
+
+  const wedgePos = (u: number): readonly [number, number, number] => {
     let tipX: number;
     if (u < closeEnd) {
       const f = u / closeEnd;
@@ -121,11 +147,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
       tipX = hitTipX + (endTipX - hitTipX) * ease.outCubic(f);
     }
     // Tip sits at uv.x = +0.59 inside the quad, so shift quad centre left by 0.59 * wedgeR.
-    return [tipX - 0.59 * wedgeR, 0];
+    return [tipX - 0.59 * wedgeR, 0, wedgeZ(u)];
   };
 
   fx.shape(elbowWedge, {
-    name: 'elbow', dur: wedgeDur, pos: wedgePos, size: wedgeR,
+    name: 'elbow', dur: wedgeDur, pos: wedgePos, facing: 'upright', size: wedgeR,
     color: 'primary', color2: elbowHot, color3: 'accent', glow: 0.85,
     alpha: flat ? 1 : keys([0, 0.45], [0.10, 1], [holdEnd, 1], [1, 0]),
     p: {
@@ -140,7 +166,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. Cone-shaped shock front opening forward along +x from the point of contact.
   const coneQuad = coneReach / 0.78;
   fx.shape(elbowConeShock, {
-    name: 'cone', at: CONTACT, dur: 0.36, pos: [0.26 * coneQuad, 0], size: coneQuad,
+    name: 'cone', at: CONTACT, dur: 0.36, pos: [0.26 * coneQuad, 0, CONE_Z], facing: 'upright', size: coneQuad,
     color: 'accent', color2: 'primary', color3: coneHot, glow: 0.9,
     alpha: flat ? 1 : keys([0, 0.96], [0.38, 0.86], [1, 0]),
     p: {
@@ -168,7 +194,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'lines', at: CONTACT + (outer ? 0.01 : 0.025), dur: 0.26,
       path: (s) => {
         const d = r0 + (len - r0) * s;
-        return [d * ca, d * sa];
+        return [d * ca, d * sa, LINE_Z + (d - r0) * sa * 0.55];
       },
       head: calm ? ramp(0.22, 0.9, ease.out) : ramp(0.14, 1.0, ease.outCubic),
       tail: keys([0, 0], [0.28, 0.14], [0.90, 1]),
@@ -183,7 +209,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 5. Short, sharp contact flash bloom right at the elbow-tip kiss.
   fx.shape(burst, {
-    name: 'flash', at: CONTACT - 0.01, dur: 0.15,
+    name: 'flash', at: CONTACT - 0.01, dur: 0.15, pos: [0, 0, FLASH_Z],
     size: calm ? ramp(flashR * 0.45, flashR * 0.82, ease.out) : ramp(flashR * 0.38, flashR, ease.outExpo),
     rot: fx.rand.angle(),
     color: 'primary', color2: flashHot, glow: 0.95,
@@ -196,7 +222,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   if (soft) {
     fx.shape(glow, {
-      name: 'flash', at: CONTACT - 0.01, dur: 0.18,
+      name: 'flash', at: CONTACT - 0.01, dur: 0.18, pos: [0, 0, FLASH_Z],
       size: flashR * 1.35, color: 'primary', color2: flashHot, glow: 1,
       alpha: calm ? ramp(0.45, 0, ease.out) : ramp(0.75, 0, ease.out),
       p: { power: 1.8 },
@@ -227,6 +253,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rot: 'velocity',
     sizeOver: sparkSizeOver,
     alphaOver: sparkAlphaOver,
+    depthOffset: (p) => SPARK_Z + (p.r[3] - 0.5) * 0.85 * spread * p.u,
     color: sparkColor,
     glow: 1,
   });
@@ -244,8 +271,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
     size: [0.055, 0.095],
     sizeOver: pix ? keys([0, 0.65], [0.2, 1], [0.80, 0.45], [1, 0]) : bump(0.18),
     alphaOver: pix ? undefined : fall(0.45),
+    depthOffset: (p) => SPARK_Z + (p.r[3] - 0.5) * 0.75 * spread * p.u,
     color: ['secondary', 'primary', 'accent'],
     glow: 0.85,
+  });
+
+  // Solid thickness of the cushion: a vertical side wall swept back from the pad's right edge along depth.
+  // At the front view it is edge-on and its z-only path projects to zero width in 2D, so the 2D sheet is
+  // unchanged; at 45 degrees it reveals the slab behind the painted face, following the same dent and recoil.
+  // Declared last so the layer seeds of every existing part stay the same and the 2D picture is unchanged.
+  const padRightX = (u: number): number =>
+    0.44 + (padRecoil(u) * 0.76 + 0.35 * 0.76 * padOpen(u) + 0.30 * padDent(u) * 0.76) * PAD_SIZE;
+  const padMidY = 0.04 - 0.06 * 0.76 * PAD_SIZE;
+  const padHeight = 2 * 0.54 * 0.76 * PAD_SIZE;
+  fx.ribbon({
+    name: 'pad', dur: PAD_DUR, segments: 3,
+    path: (s, u) => [padRightX(u), padMidY, PAD_Z - 0.36 * s],
+    width: (u) => padHeight * padOpen(u),
+    taper: () => 1,
+    color: ['secondary', 'secondary'],
+    alpha: padAlpha,
+    glow: 0.12,
   });
 
   // ---- Feel, signal and timed sounds.

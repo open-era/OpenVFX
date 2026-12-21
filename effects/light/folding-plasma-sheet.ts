@@ -1,5 +1,19 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { plasmaFold } from '../../shapes/folding-plasma-sheet.ts';
+
+/** The folding sheet stands upright in the scene, facing the viewer slightly from its left and leaning back. */
+const SHEET_FACING: Vec3 = [-0.2, 0.32, 1];
+/** Depth of the three passes through the sheet, in sheet half-spans: membrane behind, field lines mid, rims front. */
+const PASS_Z = [-0.055, 0, 0.05] as const;
+
+function pass3d(pass: number, size: number) {
+  return {
+    facing: [SHEET_FACING[0]! + pass * 0.03, SHEET_FACING[1]! + pass * 0.015, SHEET_FACING[2]!] as Vec3,
+    // Every pass keeps its own plane in space and breathes through it as the fold passes.
+    pos: (u: number): Vec3 => [0, 0, size * (PASS_Z[pass]! + 0.04 * Math.sin(Math.PI * 2 * u + pass * 0.9))],
+  };
+}
 
 function layers(span: number, depth: number, bend: number, turns: number, lines: number,
   weight: number, surge: number, seed: number, strength: number, calm: boolean) {
@@ -9,9 +23,9 @@ function layers(span: number, depth: number, bend: number, turns: number, lines:
   const common = { size, close: { size: keys([0, 1], [0.14, 0.93], [0.7, 0]) } };
   const p = { phase, bend, turns, lines, weight, depth };
   return [
-    { ...common, name: 'membrane', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.21, p: { ...p, pass: 0 } },
-    { ...common, name: 'fieldLines', color: 'accent', color2: 'primary', color3: 'core', glow: 0.78, p: { ...p, pass: 1 } },
-    { ...common, name: 'rims', color: 'accent', color2: 'secondary', color3: 'core', glow: 0.68, p: { ...p, pass: 2 } },
+    { ...common, ...pass3d(0, size), name: 'membrane', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.21, p: { ...p, pass: 0 } },
+    { ...common, ...pass3d(1, size), name: 'fieldLines', color: 'accent', color2: 'primary', color3: 'core', glow: 0.78, p: { ...p, pass: 1 } },
+    { ...common, ...pass3d(2, size), name: 'rims', color: 'accent', color2: 'secondary', color3: 'core', glow: 0.68, p: { ...p, pass: 2 } },
   ] as const;
 }
 

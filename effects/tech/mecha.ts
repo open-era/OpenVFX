@@ -1,19 +1,26 @@
 import { bump, defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Curve, Fx, Role, Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
-import { mechaCradle, mechaHatch } from '../../shapes/tech-cradle.ts';
+import {
+  mechaBed, mechaBody, mechaClampL, mechaClampR, mechaEye, mechaGun, mechaHatch, mechaHead,
+} from '../../shapes/tech-cradle.ts';
 
 type Params = 'lift' | 'clampCount' | 'dustSpread' | 'dust' | 'width' | 'sway' | 'sparks' | 'wake';
 
 const D = 2;
-/** The cradle's quad: half-width and half-height in units. The plate sits 0.6 below its middle. */
-const QUAD: [number, number] = [1.9, 0.95];
-const PLATE = 0.6;
 /** The floor doors' quad. */
 const HATCH: [number, number] = [2.2, 0.3];
 /** The clamps start to let go at this share of the effect, a twentieth of it apart. */
 const FREE = 0.5;
 const STEP = 0.05;
+/** The solid cradle appears and starts to rise at this share of the effect (0.16 s in). */
+const RISE_AT = 0.08 * D;
+const RISE_DUR = D - RISE_AT;
+/** The solid lift eases out with this drag, settling at full `lift` when the lift ends at u = 0.5. */
+const LIFT_DRAG = 3.2;
+const LIFT_SETTLE = 0.5 * D - RISE_AT;
+/** The plate's top above the solid's origin (the plate's middle), at the default 1.1 half-width. */
+const PLATE_TOP = 0.11;
 
 const unit = (x: number): number => Math.max(0, Math.min(1, x));
 
@@ -24,6 +31,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const chunk = fx.look.chunk;
   const lift = fx.p.lift;
   const W = fx.p.width;
+  /** World scale of the solid cradle parts: built at half-width 1.1. */
+  const s = W / 1.1;
   const n = Math.round(fx.p.clampCount);
   const sway = calm ? 0 : fx.p.sway;
   const sparks = calm ? fx.p.sparks * 0.5 : fx.p.sparks;
@@ -38,12 +47,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const grown = (u: number): number => appear(u) * leave(u);
   const clampX = (i: number): number => (n > 1 ? -0.8 + (1.6 * i) / (n - 1) : 0) * W;
 
-  // ---- the floor doors, sliding apart over a dark slot
-  const hatchSize: [(u: number) => number, (u: number) => number] = soft
+  /** The effect's own u for a solid layer's time u: the solids start at RISE_AT and run to the end. */
+  const uAt = (u: number): number => (RISE_AT + u * RISE_DUR) / D;
+  const solidSize = (u: number): number => s * (soft ? 1 : grown(uAt(u)));
+  const solidAlpha = (u: number): number => (soft ? grown(uAt(u)) : 1);
+  /** The frame's gentle tilt as it climbs, settling dead level. */
+  const tiltSway = (u: number): number => {
+    const t = uAt(u);
+    const p = unit((t - 0.1) / 0.45);
+    return sway * 0.07 * Math.sin(Math.PI * 4 * p) * (1 - p) * appear(t);
+  };
+  /** Upward speed that settles the solid at exactly `lift` when the lift ends at u = 0.5. */
+  const liftV = (lift * LIFT_DRAG) / (1 - Math.exp(-LIFT_DRAG * LIFT_SETTLE));
+  /** The machine's eye: dim until it wakes after the cradle is up. */
+  const wake = (u: number): number => fx.p.wake * unit((uAt(u) - 0.62) / 0.2);
+
+  // ---- the floor doors, sliding apart over a dark slot, lying on the floor of the bay
+  const hatchSize: [Curve, Curve] = soft
     ? [() => HATCH[0], () => HATCH[1]]
     : [(u) => HATCH[0] * leave(u), (u) => HATCH[1] * leave(u)];
   fx.shape(mechaHatch, {
-    name: 'doors', size: hatchSize, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.4,
+    name: 'doors', space: 'ground', size: hatchSize, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.4,
     alpha: soft ? leave : 1, p: { open: opening, dark: 0.75, bloom: 1 },
   });
 
@@ -55,23 +79,37 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- the cradle with the machine on it: it lifts out of the slot, tilts a little and settles level; then the clamps
-  // let go one after another and the machine's eye wakes.
-  const tilt = (u: number): number => sway * 0.07 * Math.sin(Math.PI * 4 * unit((u - 0.1) / 0.45)) * (1 - unit((u - 0.1) / 0.45)) * appear(u);
-  const cradleSize: [(u: number) => number, (u: number) => number] = soft
-    ? [() => QUAD[0], () => QUAD[1]]
-    : [(u) => QUAD[0] * grown(u), (u) => QUAD[1] * grown(u)];
-  fx.shape(mechaCradle, {
-    name: 'cradle', pos: (u) => [0, lift * rise(u) + PLATE], size: cradleSize, rot: tilt, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.5,
-    alpha: soft ? grown : 1,
-    p: {
-      width: W, n, dark: 0.75, rim: 1, bloom: 1,
-      release: (u) => Math.min(n, Math.max(0, (u - FREE) / STEP)),
-      wake: (u) => fx.p.wake * ramp(0, 1)(unit((u - 0.62) / 0.2)),
-    },
-  });
+  // ---- the solid cradle with the machine on it: a steel bed, a machine body, its head, back gun and eye.
+  // They lift out of the slot, tilt a little and settle level, all as real solids with depth.
+  const cradleMesh = (geometry: typeof mechaBed, pos: Vec3, color: Role, color2: Role, color3: Role, rim: number, emissive: number, tilt: Curve, alpha: Curve = solidAlpha): void => {
+    fx.mesh({
+      name: 'cradle', geometry, at: RISE_AT, dur: RISE_DUR, pos,
+      size: solidSize, alpha, lift: liftV, drag: LIFT_DRAG, tilt, variation: 0,
+      color, color2, color3, rim, emissive, fallback: 'none',
+    });
+  };
+  cradleMesh(mechaBed, [0, 0, 0], 'primary', 'secondary', 'accent', 0.22, 0.08, tiltSway);
+  cradleMesh(mechaBody, [0, 0, 0], 'secondary', 'primary', 'primary', 0.5, 0.1, tiltSway);
+  cradleMesh(mechaHead, [0, 0, 0], 'secondary', 'primary', 'primary', 0.5, 0.1, tiltSway);
+  cradleMesh(mechaGun, [0, 0, 0], 'secondary', 'primary', 'primary', 0.5, 0.1, tiltSway);
+  const eyeAlpha = (u: number): number => (soft ? solidAlpha(u) * (0.4 + 0.6 * wake(u)) : 1);
+  cradleMesh(mechaEye, [0, 0, 0], 'accent', 'core', 'core', 0.5, 0.85, tiltSway, eyeAlpha);
 
-  // ---- sparks where each clamp lets go
+  // ---- the clamps: solid brackets standing on the plate top, each swinging outward when its turn comes
+  for (let i = 0; i < n; i += 1) {
+    const cx = clampX(i);
+    const left = cx < 0;
+    const side = left ? 1 : -1;
+    const swing = (u: number): number => {
+      const rel = Math.min(n, Math.max(0, (uAt(u) - FREE) / STEP));
+      const t = unit(rel - i);
+      return -side * 1.25 * t * t * (3 - 2 * t);
+    };
+    cradleMesh(left ? mechaClampL : mechaClampR, [cx, 0, PLATE_TOP * s], 'accent', 'primary', 'primary', 0.35, 0.15,
+      (u) => tiltSway(u) + swing(u));
+  }
+
+  // ---- sparks where each clamp lets go, thrown into the air with depth
   for (let i = 0; i < n; i += 1) {
     const x = clampX(i);
     const out = x < 0 ? Math.PI * 0.72 : Math.PI * 0.28;
@@ -79,6 +117,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sparks', at: D * (FREE + STEP * (i + 0.3)), sprite: 'spark', count: sparks * k, emit: 0.04, life: [0.15, 0.34],
       from: { shape: 'point', at: [x, lift + 0.3] }, dir: out, spread: 0.9, speed: [2, 5], gravity: 4, drag: 3,
       size: [0.035, 0.07], aspect: [2, 4], sizeOver: ramp(1, 0.2), color: ['core', 'accent'], glow: 1,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * p.u,
     });
   }
 
@@ -92,6 +131,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       dir: side > 0 ? -0.35 : Math.PI + 0.35, spread: 0.7, speed: [0.9 * spread, 2.2 * spread], gravity: 1.5, drag: 1.5,
       size: dustSize, sizeOver: soft ? ramp(0.6, 1.8) : keys([0, 0.6], [0.4, 1.2], [1, 0]), alphaOver: soft ? fade(0.1, 0.8) : undefined,
       alpha: soft ? 0.65 : 1, color: ['core', 'accent'], glow: 0.2,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * p.u,
     });
     fx.sprites({
       name: 'dust', at: D * 0.05, sprite: 'puff', count: fx.p.dust * 0.25 * k, emit: 0.3, life: [0.5, 0.8],
@@ -99,6 +139,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       dir: side > 0 ? 0 : Math.PI, spread: 0.4, speed: [0.5 * spread, 1.8 * spread], gravity: 0, drag: 2.2,
       size: dustSize, sizeOver: soft ? ramp(0.6, 1.6) : keys([0, 0.6], [0.4, 1.1], [1, 0]), alphaOver: soft ? fade(0.1, 0.8) : undefined,
       alpha: soft ? 0.55 : 1, color: ['core', 'accent'], glow: 0.2,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.6 * p.u,
     });
   }
 
@@ -120,6 +161,8 @@ export default defineEffect({
   id: 'tech.mecha',
   title: 'Cradle rise',
   category: 'tech',
+  kind: 'jolt',
+  objects: ['cradle', 'doors'],
   use: 'A machine is brought up out of its bay: floor doors slide apart, a steel cradle lifts it, the clamps let go one by one and dust spills off. Play it at the floor under the machine, as a side view.',
   find: {
     en: ['cradle rise', 'mecha launch', 'robot lift', 'hangar lift', 'bay doors', 'mech bay', 'clamps release', 'machine reveal', 'launch cradle', 'platform lift'],

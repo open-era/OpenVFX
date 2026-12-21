@@ -1,5 +1,5 @@
 ﻿import { clamp01, defineEffect, ease, lerp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Param = 'length' | 'width' | 'loops' | 'loopSize' | 'corner' | 'drawTime' | 'strands' | 'bloom';
 
@@ -19,30 +19,30 @@ function trace(fx: Fx<Param>, calm: boolean) {
     ease.out(clamp01(u / 0.12)) * ease.smooth(clamp01((0.95 - u) / 0.25));
   const e = lerp(1, 0.38, p.corner);
 
-  // A pen that advances along the axis while circling, so the line crosses itself into loops.
-  const make = (offset: number, scale: number) => (s: number, u: number): Vec2 => {
+  // A pen that advances along the axis while coiling through depth, so the thread weaves over and under itself.
+  const make = (offset: number, scale: number, zBias = 0) => (s: number, u: number): Vec3 => {
     const t = calm ? s : lerp(chase(u), grow(u), s);
     const a = t * p.loops * TAU + phase + offset;
     const r = p.loopSize * scale;
-    return [(t - 0.5) * p.length - r * boxy(Math.sin(a), e), r * boxy(Math.cos(a), e)];
+    const z = r * 1.15 * boxy(Math.sin(a), e) + 0.25 * p.loopSize * Math.sin(t * TAU + phase + offset * 0.5) + zBias;
+    return [(t - 0.5) * p.length - r * boxy(Math.sin(a), e), r * boxy(Math.cos(a), e), z];
   };
   const taper = (s: number) => Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.35);
   const line = { taper, segments: 110, dur: 1.45 };
-  const main = make(0, 1);
   fx.ribbon({
-    ...line, path: main, name: 'halo', color: 'secondary', glow: soft ? 0.8 : 0,
+    ...line, path: make(0, 1, -0.025), name: 'halo', color: 'secondary', glow: soft ? 0.8 : 0,
     width: u => width * p.bloom * (soft ? 2 : 1.3) * strength(u), alpha: soft ? 0.4 : 1,
   });
   fx.ribbon({
-    ...line, path: main, name: 'line', color: 'primary', glow: 0.4,
+    ...line, path: make(0, 1, 0), name: 'line', color: 'primary', glow: 0.4,
     width: u => width * 1.3 * strength(u),
   });
   fx.ribbon({
-    ...line, path: main, name: 'thread', color: 'core', glow: 0.2,
+    ...line, path: make(0, 1, 0.025), name: 'thread', color: 'core', glow: 0.2,
     width: u => width * 0.7 * strength(u),
   });
   fx.ribbon({
-    ...line, path: make(Math.PI * 0.9, 0.72), name: 'strand', color: 'accent', glow: 0.3,
+    ...line, path: make(Math.PI * 0.9, 0.72, 0), name: 'strand', color: 'accent', glow: 0.3,
     width: u => width * 0.9 * strength(u) * clamp01(p.strands),
   });
   fx.sound('sweep', { volume: 0.25, pitch: 1.5 });

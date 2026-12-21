@@ -1,5 +1,5 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { burst, disc, glow } from '../../shapes/basic.ts';
 
 export default defineEffect({
@@ -52,12 +52,16 @@ export default defineEffect({
     const focus = (u: number) => joint(u * run);
     const power = keys([0, 0], [start / run, 1], [1 - 0.09 / run, 1], [1, 0]);
 
+    const zSign = fx.rand.sign();
+    const zTwist = fx.rand.range(-0.18, 0.18);
+    const phase = fx.rand.angle();
+
     // A thin continuous joint remains between the beads as their edges cool.
     const linger = Math.min(0.45, travel * 0.7);
     const cool = travel + 0.28;
     fx.ribbon({
       name: 'seam', at: start, dur: cool, segments: 10,
-      path: s => [0, seam * (s - 0.5)], head: u => Math.min(1, u * cool / travel),
+      path: (s): Vec3 => [0, seam * (s - 0.5), 0], head: u => Math.min(1, u * cool / travel),
       tail: u => Math.max(0, (u * cool - 0.28 - linger) / (travel - linger)), taper: s => 0.6 + 0.4 * s,
       width: u => radius * 0.94 * Math.min(1, (1 - u) * cool / 0.22),
       color: ['secondary', 'primary', 'accent'], glow: 0.32,
@@ -66,7 +70,7 @@ export default defineEffect({
     const steps = Math.ceil(seam / (pool * 0.9));
     fx.ribbon({
       name: 'seam', at: start, dur: cool, segments: steps * 8,
-      path: s => [0, seam * (s - 0.5)], head: u => Math.min(1, u * cool / travel),
+      path: (s): Vec3 => [0, seam * (s - 0.5), 0.04 * radius * (0.6 + 0.4 * Math.cos(TAU * steps * s))], head: u => Math.min(1, u * cool / travel),
       tail: u => Math.max(0, (u * cool - 0.28 - linger) / (travel - linger)),
       taper: s => (0.7 + 0.3 * s) * (0.78 + 0.22 * Math.cos(TAU * steps * s)),
       width: u => radius * 1.7 * Math.min(1, (1 - u) * cool / 0.24),
@@ -76,9 +80,12 @@ export default defineEffect({
     for (let i = 0; i < count; i++) {
       const lane = 2 * i / (count - 1) - 1;
       const y = lane * spread;
-      const path = (s: number, u: number): Vec2 => {
-        const bend = Math.sin(Math.PI * s) * (0.23 * y + 0.045 * Math.sin(TAU * (s - u) + i));
-        return [reach * (s - 1), y * (1 - s) + s * focus(u)[1] + bend];
+      const z0 = (zSign * (i % 2 === 0 ? -1 : 1) * (0.45 + 0.45 * Math.cos(lane * Math.PI * 0.5)) + zTwist * lane) * spread;
+      const path = (s: number, u: number): Vec3 => {
+        const arc = Math.sin(Math.PI * s);
+        const bend = arc * (0.23 * y + 0.045 * Math.sin(TAU * (s - u) + i + phase * 0.25));
+        const bendZ = arc * (0.23 * z0 + 0.06 * Math.cos(TAU * (s - u) + i + phase));
+        return [reach * (s - 1), y * (1 - s) + s * focus(u)[1] + bend, z0 * (1 - s) + bendZ];
       };
       const w = width * k * (soft ? 1 : 1.18);
       const taper = (s: number) => 1 - 0.38 * s;
@@ -103,21 +110,22 @@ export default defineEffect({
         from: { shape: 'point', at: joint(at) }, sprite: 'spark', life: [0.12, 0.28],
         dir: 0.33, spread: 3.4, speed: [4.5, 8.2], drag: 3.4, gravity: 13,
         size: [0.056 * k, 0.098 * k], aspect: [2.2, 4.2], sizeOver: u => 1 - u ** 3,
+        depthOffset: p => (p.r[2] - 0.5) * 2 * (0.55 + 0.9 * p.r[3]) * (1 - (1 - p.u) * (1 - p.u)),
         color: ['core', 'accent', 'primary', 'secondary'], glow: 0.85,
       });
     }
     const ignite = keys([0, 0], [start / run * 0.84, 0], [start / run, 1], [1, 1]);
     const heat = (u: number) => radius * ignite(u) * power(u) * (1 + 0.09 * Math.sin(TAU * u * 2));
     if (soft) fx.shape(glow, {
-      name: 'pool', at: start, dur: run - start, pos: u => joint(start + (run - start) * u),
+      name: 'pool', at: start, dur: run - start, pos: (u): Vec3 => { const p = joint(start + (run - start) * u); return [p[0], p[1], 0]; },
       size: u => 4 * heat((start + (run - start) * u) / run), color: 'primary', color2: 'accent', glow: 0.9,
     });
     fx.shape(burst, {
-      name: 'arc', dur: run, pos: focus, size: u => heat(u) * 2.55, rot: u => 0.42 * u,
+      name: 'arc', dur: run, pos: (u): Vec3 => { const p = focus(u); return [p[0], p[1], 0.03 * radius]; }, size: u => heat(u) * 2.55, rot: u => 0.42 * u,
       color: 'accent', color2: 'core', p: { spikes: 9, inner: 0.24, sharp: 2.8, jitter: 0.4 }, glow: 0.88,
     });
     fx.shape(disc, {
-      name: 'pool', dur: run, pos: focus, size: u => 1.55 * heat(u), color: 'primary', color2: 'core',
+      name: 'pool', dur: run, pos: (u): Vec3 => { const p = focus(u); return [p[0], p[1], 0.015 * radius]; }, size: u => 1.55 * heat(u), color: 'primary', color2: 'core',
       p: { hole: -0.1, radius: 0.58 }, glow: 0.8,
     });
     fx.sound('zap', { at: start, volume: 0.55, pitch: 1.25 });

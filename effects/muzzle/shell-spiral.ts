@@ -46,7 +46,14 @@ function spiral(drift: number) {
     const age = (u: number) => u * ribbonLife / 1.8;
     const spin = (u: number) => phase + tau * turns * drift * u * (1.4 - 0.4 * u);
     const reach = (u: number) => radius * (1 - drift * 0.59 * Math.pow(1 - Math.min(1, u / 0.58), 3));
-    const point = (a: number, r: number): [number, number] => [r * Math.cos(a), r * Math.sin(a)];
+    // 3D-first: the spiral is a funnel in space, its hub sunk back from the viewer and its outer coils
+    // sweeping forward in a gentle two-lobed wave, so the casings, their wakes and the coil share one
+    // winding surface. Flat 2D hosts project the same x/y and ignore z, keeping the original picture.
+    const depth = (r: number, a: number): number => {
+      const q = r / radius;
+      return 1.15 * (q - 0.42) + 0.65 * q * Math.sin(2 * a);
+    };
+    const point = (a: number, r: number): [number, number, number] => [r * Math.cos(a), r * Math.sin(a), depth(r, a)];
     fx.ribbon({
       name: 'coil', dur: ribbonLife, segments: 96, path: (s, u) => point(spin(age(u)) + s * tau * coils, reach(age(u)) * (0.265 + 0.735 * s)),
       width: u => 0.075 * envelope(age(u), 0), taper: s => Math.sin(Math.PI * s) ** 0.5,
@@ -69,8 +76,12 @@ function spiral(drift: number) {
       });
     }
     for (const { s, angle, orbit, roll, length } of cases) {
+      // Each casing stands upright in the scene, its face turned a little outward from the hub in a pinwheel.
+      const start = phase + s * coils * tau;
+      const facing: [number, number, number] = [0.3 * Math.cos(start), 0.3 * Math.sin(start), 1];
       fx.shape(spentCase, {
-        name: 'casings', pos: u => point(angle(u), orbit(u)), rot: u => angle(u) + Math.PI / 2 + tumble * roll(u),
+        name: 'casings', pos: u => point(angle(u), orbit(u)), facing,
+        rot: u => angle(u) + Math.PI / 2 + tumble * roll(u),
         size: u => 1.24 * length * envelope(u, s), p: { roll }, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.04,
       });
     }

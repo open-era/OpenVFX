@@ -1,6 +1,13 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { disc } from '../../shapes/basic.ts';
 import { rockingRim } from '../../shapes/rocking-rim.ts';
+
+/** Unit facing normal from a yaw about the up axis and a pitch up from the viewer axis. */
+function hoopFacing(yaw: number, pitch: number): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
 
 export default defineEffect({
   id: 'light.rocking-twin-halos',
@@ -58,10 +65,15 @@ export default defineEffect({
     const close = { size: keys([0, 1], [0.1, 1.025], [0.52, 0.24], [0.73, 0], [1, 0]) };
     const jitter = calm ? 0 : tremor * r;
     const baseRadius = r * (1 - gap / 2) * fill;
+    // Built in space: the twin halos are hoops standing on their own tilted planes around the
+    // light, the outer leaning open one way and the inner the other, and the rocking motion
+    // swings them through depth as well as sideways. The light sits between the two hoops and
+    // its tremor carries a little depth too. Flat hosts ignore z and facing, so the 2D view is
+    // the exact projection of the original drawing.
     fx.shape(disc, {
       name: 'base', color: 'primary', color2: 'core', glow: 0.55,
       close: { size: keys([0, 1], [0.32, 0.94], [0.57, 0.5], [0.76, 0], [1, 0]) },
-      pos: u => [jitter * Math.sin(21 * TAU * u + phase), jitter * 0.65 * Math.sin(16 * TAU * u + 2 * phase)],
+      pos: u => [jitter * Math.sin(21 * TAU * u + phase), jitter * 0.65 * Math.sin(16 * TAU * u + 2 * phase), jitter * 0.8 * Math.cos(14 * TAU * u + phase)],
       size: u => baseRadius / 0.68 * (1 - (calm ? 0.09 : 0.5) * swell * (1 + Math.cos(beat(u)))),
       p: { radius: 0.68, hole: -0.2, bloom: 1.45 },
     });
@@ -72,10 +84,12 @@ export default defineEffect({
         name: outer ? 'outerRing' : 'innerRing', close,
         color: outer ? 'secondary' : 'accent', color2: 'primary', color3: 'core', glow: 0.46,
         size: r * (1 + side * gap / 2) / 0.76,
+        facing: outer ? hoopFacing(0.58, 0.18) : hoopFacing(-0.42, 0.54),
         pos(u) {
           const x = side * travel * Math.sin(angle(u));
           const y = side * travel * orbit * Math.cos(angle(u));
-          return [x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt)];
+          const z = -side * (0.08 + travel * 1.15 * Math.cos(angle(u)));
+          return [x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt), z];
         },
         p: {
           width, shine,

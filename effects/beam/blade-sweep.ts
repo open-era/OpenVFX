@@ -20,15 +20,35 @@ function sweep(calm: boolean) {
     };
     const rig = { blades, gauge, fan, tilt, scan, power, phase };
     const dur = fx.duration;
+    const height = 2.24;
+    const away = height * (2 - Math.sqrt(3));
+    // Each blade is cut on the same taper as its polished face. The point
+    // begins at the intersection of the long bevel and the tip bevel.
+    for (let i = 0; i < blades; i++) {
+      const f = 2 * i / (blades - 1) - 1;
+      const tip = 0.87 - 0.18 * Math.abs(f) + 0.035 * Math.sin(phase + i * 2.7);
+      const shoulder = tip - gauge * 0.78 / (0.39 - 0.22 * gauge / (tip + 0.46));
+      const w = 0.39 * (tip - shoulder);
+      const point = (x: number, y: number): [number, number] => [f * (0.455 + y * fan * 0.44) + x, y];
+      fx.mesh({ name: 'blades', dur, size, pos: [0, away, height], variation: 0,
+        geometry: { kind: 'extrude', depth: gauge * 0.64, bevel: gauge * 0.23,
+          outline: [point(-0.90 * gauge, -0.46), point(0.90 * gauge, -0.46), point(0.90 * w, shoulder),
+            point(0, tip - 0.12 * gauge), point(-0.90 * w, shoulder)] },
+        color: 'primary', color2: 'secondary', color3: 'accent', emissive: 0.05, fallback: 'none' });
+    }
+    const plane = (z: number) => (u: number): [number, number, number] => [0, height, -away + gauge * z * size(u)];
     fx.shape(bladeFan, {
+      facing: 'upright', pos: plane(0.33),
       name: 'blades', dur, size, color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...rig, width },
     });
     fx.shape(keenRay, {
+      facing: 'upright', pos: plane(0.36),
       name: 'beam', dur, size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.68,
       p: { tilt, scan, power, width },
     });
     fx.shape(edgeStars, {
+      facing: 'upright', pos: plane(0.39),
       name: 'glints', dur, size, color: 'core', color2: 'accent', color3: 'primary', glow: 0.9,
       p: { ...rig, glint: glint * (calm ? 0.65 : 1) },
     });
@@ -47,7 +67,7 @@ export default defineEffect({
   },
   events: ['spell.cast'],
   timing: 'once', duration: 1.5, elemental: true,
-  extent: 2.4, extentMax: 3.3,
+  center: [0, 2.24], extent: 2.4, extentMax: 3.3,
   kind: 'sweep', objects: ['blades'],
   params: {
     radius: { default: 2.4, min: 1.6, max: 3.3, about: 'Half-size of the weapon display and its light in world units.' },

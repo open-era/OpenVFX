@@ -20,6 +20,54 @@ type Param =
 const PERIOD = 2.0;
 /** Snappy power-off release duration when stop() is called. */
 const RELEASE = 0.5;
+/**
+ * Height of the console's centre above the floor. The housing is a solid mesh standing on the floor, so every
+ * layer is lifted by this amount and the play declares it as its centre: flat 2D hosts cancel the lift exactly,
+ * keeping the 2D sheet where it was, while the lit 3D floor view rests the console on the ground.
+ */
+const FLOOR_LIFT = 0.72;
+/** Flat 2D hosts draw ground solids from 30 degrees above, foreshortening height by cos 30 = sqrt(0.75). */
+const FLAT_SQUASH = Math.sqrt(0.75);
+
+type P2 = readonly [number, number];
+
+/** A closed counterclockwise rounded-rectangle outline in [right, up] local units for an extruded solid. */
+function roundedRect(halfW: number, halfH: number, radius: number, perCorner = 3): P2[] {
+  const pts: [number, number][] = [];
+  const cx = halfW - radius;
+  const cy = halfH - radius;
+  const centers: [number, number][] = [[cx, cy], [-cx, cy], [-cx, -cy], [cx, -cy]];
+  const starts = [0, Math.PI / 2, Math.PI, Math.PI * 1.5];
+  for (let k = 0; k < 4; k += 1) {
+    const [ox, oy] = centers[k]!;
+    for (let i = 0; i <= perCorner; i += 1) {
+      const a = starts[k]! + (i / perCorner) * (Math.PI / 2);
+      pts.push([ox + Math.cos(a) * radius, oy + Math.sin(a) * radius]);
+    }
+  }
+  return pts;
+}
+
+// Solid console parts in the drawn panel's own q-units: an inset bevelled housing body and a raised faceplate tray.
+// They sit wholly inside the drawn panel's opaque housing in the flat view so the 2D sheet is unchanged.
+const HOUSING_HALF_W = 1.10;
+const HOUSING_HALF_H = 0.68;
+const HOUSING_DEPTH = 0.42;
+const FACEPLATE_HALF_W = 0.96;
+const FACEPLATE_HALF_H = 0.44;
+const FACEPLATE_DEPTH = 0.09;
+const HOUSING_SOLID = {
+  kind: 'extrude',
+  outline: roundedRect(HOUSING_HALF_W, HOUSING_HALF_H, 0.10, 3),
+  depth: HOUSING_DEPTH,
+  bevel: 0.05,
+} as const;
+const FACEPLATE_SOLID = {
+  kind: 'extrude',
+  outline: roundedRect(FACEPLATE_HALF_W, FACEPLATE_HALF_H, 0.07, 3),
+  depth: FACEPLATE_DEPTH,
+  bevel: 0.022,
+} as const;
 
 /**
  * Answering machine red blink: a beveled retro answering machine console whose two-digit 7-segment counter
@@ -34,6 +82,17 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
   const pix = fx.look.theme.pixel > 0;
   const soft = fx.look.edge > 0.2;
   const chunk = Math.sqrt(fx.look.chunk);
+  const ps = panelSize;
+
+  // Solid console placement. The housing body stands on the floor at panelSize 1 (height = its half-height); its
+  // `away` offset lines its flat cutout up with the drawn panel inside the opaque housing.
+  const housingAway = 2 * (FLOOR_LIFT - FLAT_SQUASH * HOUSING_HALF_H);
+  const housingZ = -housingAway;
+  const faceZ = housingZ + (HOUSING_DEPTH / 2 + FACEPLATE_DEPTH / 2 - 0.02) * ps;
+  const faceAway = -faceZ;
+  const faceLift = FLOOR_LIFT + 0.05 * ps;
+  // Front face plane of the console where the drawn panel, its digits, pulse ring and waveform sit in 3D.
+  const cardZ = faceZ + (FACEPLATE_DEPTH / 2 + 0.02) * ps;
 
   // Isotropic quad half-extents: ASPECT = 1.65 / 1.0 = 1.65, leaving generous margin for outer alert pulse rings.
   const quadHalfW = 1.65 * panelSize;
@@ -75,11 +134,58 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
 
   const own = (part: string): boolean => fx.recoloured(part, true);
   const hot = (part: string): Role => (own(part) ? 'primary' : 'core');
+  const solidClose = { size: closeShut };
+  // In flat 2D hosts a solid draws its front silhouette first; the glowing panel, digits and ring are partly
+  // additive, so the silhouette takes the backdrop's own neutral role (and a matching glow share) to leave their
+  // 2D colours untouched. In the lit 3D view the body reads as dark casing with a theme rim.
+  const lightBackdrop = fx.look.backdrop === 'light';
+  const shellColor: Role = lightBackdrop ? 'secondary' : 'ink';
+  const shellShade: Role = lightBackdrop ? 'primary' : 'dark';
+  const shellRim: Role = 'secondary';
+  const shellGlow = lightBackdrop ? 1 : 0;
+
+  // 1a. Answering machine solid console: a bevelled extruded housing body standing on the floor in space.
+  fx.mesh({
+    name: 'machinePanel',
+    // Start once the looping play's attack fade has settled so solid themes never show the silhouette while the
+    // painted panel is still growing in; the console is static, so it reads as the same solid after that moment.
+    at: 0.2,
+    geometry: HOUSING_SOLID,
+    size: ps,
+    pos: [0, housingAway, HOUSING_HALF_H],
+    variation: 0,
+    color: shellColor,
+    color2: shellShade,
+    color3: shellRim,
+    rim: 0.58,
+    emissive: shellGlow,
+    close: solidClose,
+    fallback: 'none',
+  });
+
+  // 1b. Raised bevelled faceplate tray proud of the housing front, giving the console a stepped solid bezel.
+  fx.mesh({
+    name: 'machinePanel',
+    at: 0.2,
+    geometry: FACEPLATE_SOLID,
+    size: ps,
+    pos: [0, faceAway, faceLift],
+    variation: 0,
+    color: shellColor,
+    color2: shellShade,
+    color3: shellRim,
+    rim: 0.55,
+    emissive: shellGlow,
+    close: solidClose,
+    fallback: 'none',
+  });
 
   // 1. Beveled desktop answering machine console housing (speaker grille, buttons, recessed LED window, status jewel).
   fx.shape(answeringMachinePanel, {
     name: 'machinePanel',
     dur: PERIOD,
+    pos: [0, FLOOR_LIFT, cardZ],
+    facing: [0, 0, 1],
     size: [quadHalfW, quadHalfH],
     color: 'primary',
     color2: 'secondary',
@@ -98,6 +204,8 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
   fx.shape(sevenSegmentCounter, {
     name: 'ledDigits',
     dur: PERIOD,
+    pos: [0, FLOOR_LIFT, cardZ + 0.002 * ps],
+    facing: [0, 0, 1],
     size: [quadHalfW, quadHalfH],
     color: 'primary',
     color2: 'accent',
@@ -121,7 +229,8 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
   fx.shape(counterPulseArc, {
     name: 'pulseRing',
     dur: PERIOD,
-    pos: [0.42 * panelSize, 0.12 * panelSize],
+    pos: [0.42 * ps, FLOOR_LIFT + 0.12 * ps, cardZ + 0.004 * ps],
+    facing: [0, 0, 1],
     size: [ringQuadW, ringQuadH],
     color: 'primary',
     color2: 'accent',
@@ -151,44 +260,6 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // Pulsing red desk light shared under pulseRing.
-  fx.light({
-    name: 'pulseRing',
-    dur: PERIOD,
-    pos: [0.42 * panelSize, 0.12 * panelSize],
-    color: 'primary',
-    intensity: (u) => (0.45 + 0.85 * blinkAt(u)) * digitGlow,
-    radius: (1.5 + 0.65 * ringReach) * panelSize,
-    close: { alpha: (u) => 1 - ease.out(u) },
-  });
-
-  // 4. Retro voice-message waveform ribbon gliding across the left speaker grille in sync with the blink cycle.
-  const waveW = (0.042 + 0.032 * waveAmp) * (flat ? chunk : 1);
-  const grilleLeft = -0.92 * panelSize;
-  const grilleRight = -0.18 * panelSize;
-  const grilleY = 0.16 * panelSize;
-  fx.ribbon({
-    name: 'signalWave',
-    dur: PERIOD,
-    path: (s, u) => {
-      const x = lerp(grilleLeft, grilleRight, s);
-      const env = Math.sin(s * Math.PI);
-      const active = calm ? 0.45 : 0.40 + 0.60 * blinkAt(u);
-      const osc = Math.sin(s * Math.PI * 6 - u * Math.PI * 4) * 0.14 * waveAmp * panelSize * env * active;
-      return [x, grilleY + osc];
-    },
-    width: (u) => waveW * (0.65 + 0.35 * blinkAt(u)),
-    taper: (s) => 0.35 + 0.65 * Math.sin(s * Math.PI),
-    color: own('signalWave') ? ['primary', 'secondary'] : ['accent', hot('signalWave'), 'primary'],
-    alpha: flat ? 1 : 0.85,
-    glow: soft ? 0.65 : 0.12,
-    close: {
-      size: (u) => 1 - clamp01(u / 0.45),
-      alpha: (u) => 1 - clamp01(u / 0.45),
-    },
-    segments: 18,
-  });
-
   // 5. Buoyant warm LED dust motes rising softly above the glowing counter window (life 0.5 divides PERIOD 2.0!).
   const moteRate = calm ? motes * 0.45 : motes;
   if (moteRate > 0) {
@@ -198,7 +269,18 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
       rate: moteRate * n,
       dur: PERIOD,
       life: [0.30, 0.50],
-      from: { shape: 'line', from: [-0.08 * panelSize, 0.56 * panelSize], to: [0.92 * panelSize, 0.56 * panelSize] },
+      from: {
+        shape: 'line',
+        from: [-0.08 * ps, FLOOR_LIFT + 0.56 * ps],
+        to: [0.92 * ps, FLOOR_LIFT + 0.56 * ps],
+      },
+      // Spatial stream: motes lift off a small volume just in front of the counter window and fan in depth.
+      flight: {
+        from3d: { shape: 'sphere', at: [0.42 * ps, FLOOR_LIFT + 0.56 * ps, cardZ + 0.18 * ps], r: 0.10 * ps },
+        tilt: 0.18,
+        dragZ: 1.5,
+      },
+      depthOffset: (pt) => (pt.r[3] - 0.5) * 0.42 * pt.u,
       dir: Math.PI * 0.5,
       spread: 0.9,
       speed: calm ? [0.18, 0.42] : [0.35, 0.82],
@@ -222,7 +304,13 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
       rate: sparkRate * n,
       dur: PERIOD,
       life: [0.25, 0.50],
-      from: { shape: 'disc', r: 0.12 * panelSize, at: [0.84 * panelSize, -0.44 * panelSize] },
+      from: { shape: 'disc', r: 0.12 * ps, at: [0.84 * ps, FLOOR_LIFT - 0.44 * ps] },
+      flight: {
+        from3d: { shape: 'sphere', at: [0.84 * ps, FLOOR_LIFT - 0.44 * ps, cardZ + 0.10 * ps], r: 0.06 * ps },
+        tilt: 0.12,
+        dragZ: 1.4,
+      },
+      depthOffset: (pt) => (pt.r[3] - 0.5) * 0.30 * pt.u,
       dir: Math.PI * 0.35,
       spread: 1.6,
       speed: calm ? [0.35, 0.75] : [0.95, 1.85],
@@ -246,7 +334,13 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
     sprite: 'flare',
     count: Math.max(3, Math.round(5 * n)),
     life: [0.16, 0.26],
-    from: { shape: 'box', w: 0.8 * panelSize, h: 0.4 * panelSize, at: [0.42 * panelSize, 0.12 * panelSize] },
+    from: { shape: 'box', w: 0.8 * ps, h: 0.4 * ps, at: [0.42 * ps, FLOOR_LIFT + 0.12 * ps] },
+    flight: {
+      from3d: { shape: 'sphere', at: [0.42 * ps, FLOOR_LIFT + 0.12 * ps, cardZ + 0.10 * ps], r: 0.12 * ps },
+      tilt: 0.2,
+      dragZ: 2.5,
+    },
+    depthOffset: (pt) => (pt.r[3] - 0.5) * 0.5,
     speed: [0.2, 0.6],
     drag: 2.5,
     size: [0.06, 0.10],
@@ -254,6 +348,46 @@ function buildAnsweringMachine(fx: Fx<Param>, calm: boolean): void {
     color: own('ledDigits') ? ['primary', 'secondary'] : [hot('ledDigits'), 'accent'],
     alphaOver: pix ? undefined : fall(0.7),
     glow: soft ? 0.85 : 0.15,
+  });
+
+  // Pulsing red desk light under pulseRing. Declared after the sprite streams so their seeded bursts keep the
+  // original layer indices and positions in the 2D sheet (a light layer never draws in 2D).
+  fx.light({
+    name: 'pulseRing',
+    dur: PERIOD,
+    pos: [0.42 * ps, FLOOR_LIFT + 0.12 * ps],
+    color: 'primary',
+    intensity: (u) => (0.45 + 0.85 * blinkAt(u)) * digitGlow,
+    radius: (1.5 + 0.65 * ringReach) * panelSize,
+    close: { alpha: (u) => 1 - ease.out(u) },
+  });
+
+  // 4. Retro voice-message waveform ribbon gliding across the left speaker grille in sync with the blink cycle,
+  // laid just in front of the console's solid face and bending through depth.
+  const waveW = (0.042 + 0.032 * waveAmp) * (flat ? chunk : 1);
+  const grilleLeft = -0.92 * ps;
+  const grilleRight = -0.18 * ps;
+  const grilleY = 0.16 * ps;
+  fx.ribbon({
+    name: 'signalWave',
+    dur: PERIOD,
+    path: (s, u) => {
+      const x = lerp(grilleLeft, grilleRight, s);
+      const env = Math.sin(s * Math.PI);
+      const active = calm ? 0.45 : 0.40 + 0.60 * blinkAt(u);
+      const osc = Math.sin(s * Math.PI * 6 - u * Math.PI * 4) * 0.14 * waveAmp * ps * env * active;
+      return [x, FLOOR_LIFT + grilleY + osc, cardZ + 0.008 * ps];
+    },
+    width: (u) => waveW * (0.65 + 0.35 * blinkAt(u)),
+    taper: (s) => 0.35 + 0.65 * Math.sin(s * Math.PI),
+    color: own('signalWave') ? ['primary', 'secondary'] : ['accent', hot('signalWave'), 'primary'],
+    alpha: flat ? 1 : 0.85,
+    glow: soft ? 0.65 : 0.12,
+    close: {
+      size: (u) => 1 - clamp01(u / 0.45),
+      alpha: (u) => 1 - clamp01(u / 0.45),
+    },
+    segments: 18,
   });
 
   // Subtle double-blip alert sound on each cycle and click-off pop on stop().
@@ -281,6 +415,7 @@ export default defineEffect({
   extent: 2.1,
   // At panelSize 1.42 + ringReach 1.75 (ringQuadW ~3.14), everything stays cleanly inside 3.6 units.
   extentMax: 3.6,
+  center: [0, FLOOR_LIFT],
   elemental: true,
   params: {
     blinkRate: {

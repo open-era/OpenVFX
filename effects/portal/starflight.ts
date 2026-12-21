@@ -1,6 +1,7 @@
 import { bump, defineEffect, ease, fall, keys } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
-import { plumeJet, shockDiamonds } from '../../shapes/portal-plume.ts';
+import { shockDiamonds } from '../../shapes/portal-plume.ts';
+import { plumeJetDepth } from '../../shapes/portal-starflight-depth.ts';
 
 const DOWN = -Math.PI / 2;
 const UP = Math.PI / 2;
@@ -19,6 +20,7 @@ export default defineEffect({
   id: 'portal.starflight',
   title: 'Starflight',
   category: 'portal',
+  objects: [],
   use: 'A rocket, shuttle or drop ship is burning its engine over a launch pad. Play it at the nozzle exit, pointing straight down, and stop it when the craft climbs away.',
   find: {
     en: ['rocket plume', 'rocket exhaust', 'diamond shocks', 'shock diamonds', 'launch pad', 'engine burn', 'thruster', 'liftoff', 'rocket launch', 'starflight'],
@@ -97,16 +99,17 @@ export default defineEffect({
       });
     }
 
-    // The jet itself.
-    fx.shape(plumeJet, {
-      name: 'plume', ...quad, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.35,
-      alpha: 0.88, p: { ...shared, flick: fx.p.flicker, hot: 0.6 },
+    // The jet itself: a ray-marched fire volume in space, with the original jet drawing as its flat fallback.
+    fx.volume({
+      name: 'plume', material: 'fire', fallback: plumeJetDepth, ...quad, color: 'core', color2: 'primary', color3: 'secondary', glow: 0.35,
+      alpha: 0.88, thickness: 0.52, density: 1, turbulence: 0.4 + 0.24 * fx.p.flicker, flow: 1.05,
+      p: { ...shared, flick: fx.p.flicker, hot: 0.6 },
       close: { p: { len: pull }, alpha: keys([0, 1], [0.7, 1], [0.78, 0]) },
     });
 
-    // The shock diamonds standing in it.
+    // The shock diamonds standing in it as an upright sheet in the jet's centre.
     fx.shape(shockDiamonds, {
-      name: 'shocks', ...quad, color: 'accent', color2: 'core', color3: 'primary', glow: 0.6,
+      name: 'shocks', ...quad, facing: 'upright', color: 'accent', color2: 'core', color3: 'primary', glow: 0.6,
       p: {
         ...shared, count, first: 0.82 * w0, gap, tall: 0.95, wide: 0.9 * fx.p.shockSize, slide: 1, stretch: 1, shrink: 1, pulse: fx.p.flicker,
       },
@@ -117,7 +120,9 @@ export default defineEffect({
     if (fx.p.sparks > 0) {
       fx.sprites({
         name: 'sparks', sprite: 'spark', rate: fx.p.sparks * n, life: [0.45, 1], from: { shape: 'box', w: 0.8 * w0, h: 0.15, at: [0, -0.2] },
+        flight: { from3d: { shape: 'sphere', at: [0, -0.2, 0], r: 0.42 * w0 }, dragZ: 1.6 },
         dir: DOWN, spread: 0.35 + 0.3 * flare, speed: [0.8 * L, 1.7 * L], gravity: 2.5, drag: 1.6,
+        depthOffset: (p) => (p.r[2] - 0.5) * 0.9 * w0,
         size: [0.05, 0.1], aspect: [2.5, 4.5], sizeOver: fall(0.4), alphaOver: pix ? undefined : fall(0.5),
         color: ['core', 'accent', 'primary', 'secondary'], glow: 1, close: shrinkOut,
       });
@@ -134,7 +139,9 @@ export default defineEffect({
     if (fx.p.splash > 0) {
       fx.sprites({
         name: 'splash', sprite: 'mote', rate: fx.p.splash * n, life: [0.4, 0.9], from: { shape: 'point', at: [0, -L + 0.05] },
+        flight: { from3d: { shape: 'sphere', at: [0, -L + 0.05, 0], r: 0.18 + 0.25 * w0 }, dragZ: 1.2 },
         dir: UP, spread: 2.5, speed: [1.5 + 2 * w0, 3.5 + 4 * w0], gravity: 6, drag: 1.2,
+        depthOffset: (p) => (p.r[2] - 0.5) * (0.5 + 0.5 * w0),
         size: [0.06, 0.11], sizeOver: fall(0.5), alphaOver: pix ? undefined : fall(0.4), color: ['primary', 'accent', 'secondary'], glow: 1,
         close: shrinkOut,
       });

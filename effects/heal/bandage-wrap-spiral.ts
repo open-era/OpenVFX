@@ -1,6 +1,6 @@
 import { bump, clamp01, defineEffect, ease, fade, keys, lerp, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
-import { coilHalo, tablePool, woodenSpool } from '../../shapes/heal-bandage-wrap-spiral.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
+import { coilHalo, tablePool } from '../../shapes/heal-bandage-wrap-spiral.ts';
 
 type Param =
   | 'spiralPitch'
@@ -15,6 +15,54 @@ type Param =
 const DURATION = 1.5;
 const CLEAN_END = 1.4;
 
+// Turned wooden bobbin with flared end flanges, slim barrel core and top spindle peg (12 segments -> 264 tris).
+const SPOOL_WOOD_LATHE = {
+  kind: 'lathe' as const,
+  segments: 12,
+  profile: [
+    [0, 0],
+    [0.40, 0],
+    [0.42, 0.08],
+    [0.39, 0.17],
+    [0.18, 0.20],
+    [0.18, 0.73],
+    [0.39, 0.76],
+    [0.41, 0.84],
+    [0.38, 0.91],
+    [0.11, 0.92],
+    [0.09, 1],
+    [0, 1],
+  ] as [number, number][],
+};
+
+// Inner wound cotton cylinder that remains once the strip unrolls (12 segments -> 120 tris).
+const SPOOL_COTTON_INNER = {
+  kind: 'lathe' as const,
+  segments: 12,
+  profile: [
+    [0, 0.20],
+    [0.21, 0.20],
+    [0.225, 0.36],
+    [0.215, 0.56],
+    [0.21, 0.73],
+    [0, 0.73],
+  ] as [number, number][],
+};
+
+// Outer wound cotton wrap that dissolves away as the strip unrolls off the spool (12 segments -> 120 tris).
+const SPOOL_COTTON_OUTER = {
+  kind: 'lathe' as const,
+  segments: 12,
+  profile: [
+    [0, 0.21],
+    [0.33, 0.21],
+    [0.345, 0.37],
+    [0.335, 0.56],
+    [0.325, 0.72],
+    [0, 0.72],
+  ] as [number, number][],
+};
+
 /**
  * Bandage Wrap Spiral: a narrow cotton strip slides off an upright turned wooden spool and unrolls
  * in a loose spiral flat across a worktable, settling into a calm coil with a gentle healing glow.
@@ -25,57 +73,63 @@ function bandageWrapSpiral(fx: Fx<Param>, calm: boolean): void {
   const n = fx.intensity;
   const k = Math.sqrt(n);
 
-  const pitch = fx.p.spiralPitch;
-  const speed = fx.p.unrollSpeed;
-  const stripW = fx.p.stripWidth;
-  const turns = fx.p.coilTurns;
-  const spoolK = fx.p.spoolSize;
-  const sealK = fx.p.sealGlow;
-  const fibres = fx.p.fibreCount;
-  const seamK = fx.p.seamDetail;
+  const {
+    spiralPitch: pitch,
+    unrollSpeed: speed,
+    stripWidth: stripW,
+    coilTurns: turns,
+    spoolSize: spoolK,
+    sealGlow: sealK,
+    fibreCount: fibres,
+    seamDetail: seamK,
+  } = fx.p as Record<Param, number>;
+  const fibreSpread = fx.rand.range(0.85, 1.2);
 
   // Unroll window shrinks with faster unrollSpeed so the strip lays down briskly and rests longer.
   const unrollDur = clamp01(0.68 / speed) * 0.92;
   const unrollEndU = clamp01(unrollDur / CLEAN_END);
   const settleAt = unrollDur * 0.92;
 
-  // Key layout anchors on the worktable (3/4 perspective: vertical squash 0.66).
-  const spoolPos: Vec2 = [-0.82 - 0.12 * pitch, 0.14];
-  const coilCenter: Vec2 = [0.28 + 0.12 * pitch, -0.02];
+  // Key layout anchors on the worktable floor (x = right, y = away, z = height).
+  // Kept on y = 0 so the upright spool mesh aligns identically with the mat in both 2D and 3D views.
+  const spoolPos: Vec2 = [-0.82 - 0.12 * pitch, 0];
+  const coilCenter: Vec2 = [0.28 + 0.12 * pitch, 0];
   const rOuter = (0.44 + 0.34 * pitch) * k;
   const rInner = 0.09 * k;
-  const perspY = 0.66;
   const theta0 = -Math.PI * 0.62;
 
-  // Tangent connection from the bottom-right side of the wooden spool into the loose outer spiral turn.
-  const p0x = spoolPos[0] + 0.20 * spoolK;
-  const p0y = spoolPos[1] - 0.28 * spoolK;
+  // Tangent connection from the right side of the wound cotton spool down onto the worktable spiral.
+  const p0x = spoolPos[0] + 0.22 * spoolK;
+  const p0y = spoolPos[1] + 0.14 * spoolK;
+  const p0z = 0.24 * spoolK;
   const p3x = coilCenter[0] + Math.cos(theta0) * rOuter;
-  const p3y = coilCenter[1] + Math.sin(theta0) * rOuter * perspY;
+  const p3y = coilCenter[1] + Math.sin(theta0) * rOuter;
+  const tableZ = 0.045;
   // Control point curves gently along the worktable into the outer turn.
   const cpx = lerp(p0x, p3x, 0.52);
   const cpy = Math.min(p0y, p3y) - 0.16;
 
-  // Continuous path s in 0..1: [0..0.20] feed lead from spool, [0.20..1] loose flat Archimedes spiral.
-  const spiralPath = (s: number, u: number): Vec2 => {
+  // Continuous 3D path s in 0..1 on the worktable: [0..0.20] feed lead from spool, [0.20..1] flat spiral.
+  const spiralPath = (s: number, u: number): Vec3 => {
     const headPos = ease.outCubic(clamp01(u / Math.max(0.18, unrollEndU)));
-    // Subtle soft lift right at the moving head as each turn lays itself flat onto the table.
+    // Subtle soft lift in height right at the moving head as each turn lays itself onto the table.
     const distHead = Math.max(0, headPos - s);
-    const wave = calm ? 0 : Math.exp(-distHead * 9) * 0.07 * Math.sin(u * 26) * (1 - clamp01((u - unrollEndU) / 0.12));
+    const wave = calm ? 0 : Math.exp(-distHead * 9) * 0.08 * Math.abs(Math.sin(u * 26)) * (1 - clamp01((u - unrollEndU) / 0.12));
 
     if (s <= 0.2) {
       const t = s / 0.2;
       const it = 1 - t;
       const x = it * it * p0x + 2 * it * t * cpx + t * t * p3x;
-      const y = it * it * p0y + 2 * it * t * cpy + t * t * p3y + wave;
-      return [x, y];
+      const y = it * it * p0y + 2 * it * t * cpy + t * t * p3y;
+      const z = lerp(p0z, tableZ, ease.out(t)) + wave;
+      return [x, y, z];
     }
     const t = (s - 0.2) / 0.8;
     const ang = theta0 + t * turns * TAU;
     const rad = lerp(rOuter, rInner, Math.pow(t, 0.92));
     const x = coilCenter[0] + Math.cos(ang) * rad;
-    const y = coilCenter[1] + Math.sin(ang) * rad * perspY + wave;
-    return [x, y];
+    const y = coilCenter[1] + Math.sin(ang) * rad;
+    return [x, y, tableZ + wave];
   };
 
   // Clean flat-theme open/close envelope: ribbons vanish cleanly BEFORE the table & spool retract,
@@ -84,13 +138,14 @@ function bandageWrapSpiral(fx: Fx<Param>, calm: boolean): void {
     ? keys([0, 0.68], [0.06, 1], [0.84, 1], [0.94, 0.30], [0.95, 0])
     : keys([0, 0.72], [0.08, 1], [1, 1]);
 
-  // 1. Rounded wooden worktable mat grounding the spool and spiral.
+  // 1. Rounded wooden worktable mat grounding the spool and spiral on the floor plane.
   fx.shape(tablePool, {
     name: 'tableMat',
+    space: 'ground',
     at: 0,
     dur: CLEAN_END,
-    pos: [lerp(spoolPos[0], coilCenter[0], 0.55), -0.04],
-    size: [(1.18 + 0.40 * pitch) * k, (0.86 + 0.26 * pitch) * k],
+    pos: [lerp(spoolPos[0], coilCenter[0], 0.55), 0],
+    size: [(1.18 + 0.40 * pitch) * k, (1.28 + 0.52 * pitch) * k],
     color: 'secondary',
     color2: 'primary',
     color3: 'accent',
@@ -114,14 +169,15 @@ function bandageWrapSpiral(fx: Fx<Param>, calm: boolean): void {
     ? keys([0, 1], [0.83, 1], [0.85, 0])
     : keys([0, 0.85], [0.08, 0.96], [0.76, 0.94], [0.96, 0], [1, 0]);
 
-  // Subtle folded-edge shadow ribbon beneath the cotton strip so crossing spiral turns read with depth.
+  // Subtle folded-edge shadow ribbon lying beneath the cotton strip so spiral turns read with depth.
   fx.ribbon({
     name: 'bandageStrip',
+    space: 'ground',
     at: 0,
     dur: CLEAN_END,
     path: (s, u) => {
       const pt = spiralPath(s, u);
-      return [pt[0], pt[1] - 0.036 * stripW];
+      return [pt[0], pt[1] - 0.036 * stripW, Math.max(0.012, pt[2] - 0.032)];
     },
     head: headCurve,
     tail: 0,
@@ -133,9 +189,10 @@ function bandageWrapSpiral(fx: Fx<Param>, calm: boolean): void {
     segments: 48,
   });
 
-  // Main pale woven cotton strip sliding flat across the table.
+  // Main pale woven cotton strip sliding across the table.
   fx.ribbon({
     name: 'bandageStrip',
+    space: 'ground',
     at: 0,
     dur: CLEAN_END,
     path: spiralPath,
@@ -153,9 +210,13 @@ function bandageWrapSpiral(fx: Fx<Param>, calm: boolean): void {
   if (seamK > 0.01) {
     fx.ribbon({
       name: 'selvedgeSeam',
+      space: 'ground',
       at: 0,
       dur: CLEAN_END,
-      path: spiralPath,
+      path: (s, u) => {
+        const pt = spiralPath(s, u);
+        return [pt[0], pt[1], pt[2] + 0.012];
+      },
       head: headCurve,
       tail: 0,
       width: (u) => stripWidthCurve(0.48 * seamK)(u),
@@ -167,26 +228,62 @@ function bandageWrapSpiral(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // 4. Turned wooden spool on the left whose cotton bobbin slims down as the strip unrolls off it.
-  fx.shape(woodenSpool, {
+  // 4. Turned wooden spool standing on the worktable; its outer cotton wrap erodes as the strip unrolls.
+  const spoolScale = (u: number): number => 0.88 * spoolK * shapeOpen(u);
+  const spoolRot = (u: number): number => (calm ? 0 : ease.outCubic(clamp01(u / Math.max(0.18, unrollEndU))) * turns * TAU * 0.7);
+  const spoolAlpha = flat ? 1 : keys([0, 0.72], [0.06, 0.98], [0.82, 0.94], [1, 0]);
+  const spoolBase: Vec3 = [spoolPos[0], spoolPos[1], 0.015];
+  fx.mesh({
     name: 'woodenSpool',
+    geometry: SPOOL_WOOD_LATHE,
     at: 0,
     dur: CLEAN_END,
-    pos: spoolPos,
-    size: [0.48 * spoolK, 0.56 * spoolK],
+    pos: spoolBase,
+    size: spoolScale,
+    rot: spoolRot,
     color: 'secondary',
     color2: 'primary',
     color3: 'core',
-    alpha: flat ? 1 : keys([0, 0.72], [0.06, 0.98], [0.82, 0.94], [1, 0]),
-    glow: flat ? 0 : 0.18,
-    p: {
-      open: shapeOpen,
-      fullness: (u) => lerp(1.0, 0.28, ease.outCubic(clamp01(u / Math.max(0.18, unrollEndU)))),
-      spin: (u) => (calm ? 0 : ease.outCubic(clamp01(u / Math.max(0.18, unrollEndU))) * turns * 1.4),
-    },
+    alpha: spoolAlpha,
+    rim: 0.45,
+    emissive: flat ? 0 : 0.14,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'woodenSpool',
+    geometry: SPOOL_COTTON_INNER,
+    at: 0,
+    dur: CLEAN_END,
+    pos: spoolBase,
+    size: spoolScale,
+    rot: spoolRot,
+    color: 'primary',
+    color2: 'core',
+    color3: 'secondary',
+    alpha: spoolAlpha,
+    rim: 0.35,
+    emissive: flat ? 0 : 0.38,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'woodenSpool',
+    geometry: SPOOL_COTTON_OUTER,
+    at: 0,
+    dur: CLEAN_END,
+    pos: spoolBase,
+    size: spoolScale,
+    rot: spoolRot,
+    erode: (u) => ease.outCubic(clamp01(u / Math.max(0.18, unrollEndU))) * 0.92,
+    color: 'primary',
+    color2: 'core',
+    color3: 'secondary',
+    alpha: spoolAlpha,
+    rim: 0.4,
+    emissive: flat ? 0 : 0.46,
+    fallback: 'none',
   });
 
-  // 5. Warm healing seal halo & delicate plus-star blooming over the settled coil at the far end.
+  // 5. Warm healing seal halo & delicate plus-star blooming over the settled coil on the table.
   if (sealK > 0.01) {
     const haloAt = Math.min(0.75, settleAt * 0.54);
     const haloDur = Math.max(0.32, CLEAN_END - haloAt);
@@ -197,10 +294,11 @@ function bandageWrapSpiral(fx: Fx<Param>, calm: boolean): void {
 
     fx.shape(coilHalo, {
       name: 'coilSeal',
+      space: 'ground',
       at: haloAt,
       dur: haloDur,
-      pos: coilCenter,
-      size: [haloSz, haloSz * 0.84],
+      pos: [coilCenter[0], coilCenter[1], 0.085],
+      size: [haloSz, haloSz],
       color: 'accent',
       color2: 'core',
       color3: 'primary',
@@ -243,7 +341,8 @@ function bandageWrapSpiral(fx: Fx<Param>, calm: boolean): void {
       count: fibres * 0.6 * n,
       emit: emitWin,
       life: [minLife, maxLife],
-      from: { shape: 'line', from: [spoolPos[0] + 0.15, spoolPos[1] + 0.12], to: [coilCenter[0] + rOuter * 0.5, coilCenter[1] + 0.25] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.85 * fibreSpread * (0.25 + p.u),
+      from: { shape: 'line', from: [spoolPos[0] + 0.15, spoolPos[1] + 0.28], to: [coilCenter[0] + rOuter * 0.5, coilCenter[1] + 0.35] },
       dir: 0.25,
       spread: 2.2,
       speed: calm ? [0.25, 0.55] : [0.45, 1.05],
@@ -268,7 +367,8 @@ function bandageWrapSpiral(fx: Fx<Param>, calm: boolean): void {
       count: Math.max(2, fibres * 0.4 * n),
       emit: sparkEmit,
       life: [sparkMax * 0.65, sparkMax],
-      from: { shape: 'disc', r: rOuter * 0.58, at: coilCenter },
+      depthOffset: (p) => (p.r[3] - 0.5) * rOuter * fibreSpread * (0.3 + p.u),
+      from: { shape: 'disc', r: rOuter * 0.58, at: [coilCenter[0], coilCenter[1] + 0.2] },
       dir: Math.PI / 2,
       spread: 1.3,
       speed: calm ? [0.25, 0.6] : [0.55, 1.15],
@@ -298,6 +398,7 @@ function bandageWrapSpiral(fx: Fx<Param>, calm: boolean): void {
 export default defineEffect({
   id: 'heal.bandage-wrap-spiral',
   title: 'Bandage Wrap Spiral',
+  kind: 'cord',
   category: 'heal',
   objects: ['tableMat', 'woodenSpool', 'bandageStrip'],
   source: 'bandage-wrap-spiral/linen-spool-spiral-unroll',

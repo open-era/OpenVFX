@@ -1,6 +1,6 @@
 import { defineEffect } from '../../core/index.ts';
 import type { Fx } from '../../core/types.ts';
-import { rollingBead } from '../../shapes/rolling-bead.ts';
+import { beadContacts, rollingBead } from '../../shapes/rolling-bead.ts';
 
 const duration = 1.85;
 const smooth = (t: number) => {
@@ -9,10 +9,11 @@ const smooth = (t: number) => {
 };
 
 function roll(fx: Fx, calm: boolean) {
-  const p = fx.p;
-  const n = Math.round(p.count!);
-  const radius = p.radius! * Math.sqrt(fx.intensity);
-  const dy = 1.7 * p.stagger!;
+  const { count, radius: scale, stagger, travel, rollTime, recoil, hole, shine, glass } = fx.p as Record<
+    'count' | 'radius' | 'stagger' | 'travel' | 'rollTime' | 'recoil' | 'hole' | 'shine' | 'glass', number>;
+  const n = Math.round(count);
+  const radius = scale * Math.sqrt(fx.intensity);
+  const dy = 1.7 * stagger;
   // Keep neighbouring centres a diameter apart as the two ranks become one line.
   const dx = Math.sqrt(4.04 - dy * dy);
   const half = (n - 1) / 2;
@@ -23,49 +24,53 @@ function roll(fx: Fx, calm: boolean) {
     const lane = i % 2 ? 1 : -1;
     const distance = index / half;
     const start = 0.008 + Math.abs(distance) * 0.039;
-    const contact = p.rollTime! * (0.72 + 0.28 * Math.abs(distance));
+    const contact = rollTime * (0.72 + 0.28 * Math.abs(distance));
     const angle = fx.rand.range(-3.14, 3.14);
-    const run = (calm ? 0.14 : 1) * p.travel! * radius * distance;
+    const run = (calm ? 0.14 : 1) * travel * radius * distance;
     const remaining = (u: number) => {
       const t = (u - start) / (contact - start);
       if (t < 1) return 1 - Math.max(0, t) * (1.48 - 0.48 * Math.max(0, t));
       const s = (t - 1) * 5;
-      return p.recoil! * Math.abs(Math.sin(3.14 * s)) * Math.exp(-2.9 * s);
+      return recoil * Math.abs(Math.sin(3.14 * s)) * Math.exp(-2.9 * s);
     };
-    const pos = (u: number): [number, number] => [radius * dx * index + run * remaining(u), radius * lane * dy / 2];
+    const x = (u: number) => radius * dx * index + run * remaining(u);
+    const away = radius * lane * dy / 2;
+    const pos = (u: number): [number, number, number] => [x(u), away, size(u) / 1.14];
     const size = (u: number) => radius * 1.14 * smooth((u - start) / 0.069) * (1 - smooth((u - 0.72 - start * 0.55) / 0.19));
     const turn = (u: number) => angle + run * remaining(u) / radius;
-    return { pos, size, turn, lane };
+    return { pos, size, turn, lane, x, away };
   }).sort((a, b) => b.lane - a.lane);
 
-  for (const { pos, size } of beads) {
-    fx.ribbon({
-      name: 'contact', dur: duration, glow: 0,
-      color: fx.recoloured('contact') ? ['secondary', 'secondary', 'accent'] : ['bad', 'bad', 'gold'],
-      path: (s, u) => {
-        const [x, y] = pos(u);
-        const r = size(u) / 1.14;
-        return [x + (1.96 * s - 0.84) * r, y - 0.89 * r];
-      },
-      width: u => 0.29 * size(u), taper: s => Math.sqrt(4 * s * (1 - s)),
-      head: u => 0.5 + 0.5 * (1 - smooth((u - 0.75) / 0.14)),
-      tail: u => 0.5 * smooth((u - 0.75) / 0.14),
+  const tint = fx.recoloured('contact');
+  const reach = radius * (half * dx + travel + 1.2);
+  for (const lane of [1, -1]) {
+    const row = beads.filter(bead => bead.lane === lane);
+    const xAt = (i: number) => (u: number) => row[i]?.x(u) ?? 0;
+    const rAt = (i: number) => (u: number) => (row[i]?.size(u) ?? 0) / 1.14;
+    fx.shape(beadContacts, {
+      name: 'contact', dur: duration, space: 'ground', facing: 'floor',
+      pos: [0, row[0]!.away, 0.01 * radius], size: [reach, 1.14 * radius], glow: 0,
+      color: tint ? 'secondary' : 'bad', color2: tint ? 'accent' : 'gold',
       alpha: u => 1 - smooth((u - 0.8) / 0.09),
+      p: { x0: xAt(0), x1: xAt(1), x2: xAt(2), x3: xAt(3),
+        r0: rAt(0), r1: rAt(1), r2: rAt(2), r3: rAt(3), span: u => 1 - smooth((u - 0.75) / 0.14) },
     });
   }
   for (const { pos, size, turn } of beads) {
     fx.shape(rollingBead, {
-      name: 'beads', dur: duration, pos, size, color: coloured ? 'primary' : 'gold',
-      color2: coloured ? 'secondary' : 'bad', color3: coloured ? 'accent' : 'gold', glow: 0,
-      p: { layer: 1, turn, bore: p.hole!, glass: flat ? 0 : p.glass! },
+      name: 'beads', dur: duration, space: 'ground', facing: 'camera', pos, size,
+      color: coloured ? 'primary' : 'gold', color2: coloured ? 'secondary' : 'bad',
+      color3: coloured ? 'accent' : 'gold', glow: 0,
+      p: { layer: 1, turn, bore: hole, glass: flat ? 0 : glass },
     });
     fx.shape(rollingBead, {
-      name: 'reflections', dur: duration, pos, size, color: fx.recoloured('reflections') ? 'core' : 'light', glow: 0.18,
-      p: { layer: 2, shine: p.shine! },
+      name: 'reflections', dur: duration, space: 'ground', facing: 'camera', pos, size,
+      color: fx.recoloured('reflections') ? 'core' : 'light', glow: 0.18,
+      p: { layer: 2, shine },
     });
   }
-  fx.sound('pop', { at: duration * p.rollTime! * 0.8, pitch: 1.35, volume: 0.34 });
-  fx.sound('pop', { at: duration * p.rollTime!, pitch: 1.7, volume: 0.26 });
+  fx.sound('pop', { at: duration * rollTime * 0.8, pitch: 1.35, volume: 0.34 });
+  fx.sound('pop', { at: duration * rollTime, pitch: 1.7, volume: 0.26 });
 }
 
 export default defineEffect({

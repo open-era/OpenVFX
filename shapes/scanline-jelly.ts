@@ -4,7 +4,7 @@ import { defineShape } from '../core/define.ts';
 export const scanlineJelly = defineShape({
   name: 'scanline-jelly',
   about: 'A trembling gel cap sliced into retracting, laterally displaced scanlines.',
-  params: { rows: 12, swing: 0.12, phase: 0, sweep: 0.5, slide: 0.5, gap: 0.2, coat: 0, gloss: 1 },
+  params: { rows: 12, swing: 0.12, phase: 0, sweep: 0.5, slide: 0.5, gap: 0.2, coat: 0, gloss: 1, wing: 0, strip: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float t = U;
   float wave = t * 17.0 + p_phase;
@@ -15,6 +15,7 @@ export const scanlineJelly = defineShape({
   float index = floor(row);
   float seed = hash21(vec2(index + 5.0, PLAY * 13.0));
   float side = mod(index, 2.0) * 2.0 - 1.0;
+  float part = step(0.0, side * p_strip) * step(0.0, uv.x * p_wing);
   float start = 0.12 + clamp(index / (p_rows - 1.0), 0.0, 1.0) * p_sweep + 0.075 * seed;
   float cut = smoothstep(start, start + 0.29, t);
   float scan = smoothstep(start - 0.09, start + 0.06, t);
@@ -33,7 +34,7 @@ export const scanlineJelly = defineShape({
   float thick = 0.5 * (1.0 - scan * p_gap) * (1.0 - cut * cut);
   float stripe = (band - thick) * 1.72 / p_rows;
   float d = max(skin * span, mix(-0.18, stripe, smoothstep(0.0, 0.22, scan)));
-  float mask = fillw(d, 0.15) * (1.0 - smoothstep(0.955, 0.995, cut));
+  float mask = part * fillw(d, 0.15) * (1.0 - smoothstep(0.955, 0.995, cut));
   float rim = 1.0 - smoothstep(0.01, 0.18, -skin);
   float belly = smoothstep(-0.72, 0.68, y - 0.25 * x);
   float pool = 1.0 - smoothstep(0.0, 0.26, abs(y + 0.53 - 0.25 * x * x));

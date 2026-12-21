@@ -1,7 +1,6 @@
-import { defineEffect, ease, fade, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
-import { disc, glow } from '../../shapes/basic.ts';
-import { helix } from '../../shapes/ambient-helix.ts';
+import { clamp01, defineEffect, ease, fade, keys } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
+import { helixFork } from '../../shapes/ambient-evolution-fork.ts';
 
 type Param = 'length' | 'radius' | 'turns' | 'rungs' | 'unzip' | 'split' | 'peel' | 'twist' | 'width' | 'motes';
 
@@ -17,15 +16,11 @@ const UNZIP_MAX = 1.6;
  * opens, because that is the whole idea.
  */
 function ladder(fx: Fx<Param>, calm: boolean): void {
-  const L = fx.p.length;
-  const R = fx.p.radius;
+  const { length: L, radius: R, unzip: open, twist, turns, rungs, width, peel, split, motes } = fx.p as Record<Param, number>;
   const k = Math.sqrt(fx.intensity);
   const n = fx.intensity;
-  const open = fx.p.unzip;
   const total = BUILD + open + HOLD + LEAVE;
   const tt = (sec: number): number => sec / total;
-  const hw = R + fx.p.peel + 0.55;
-  const hh = L / 2 + 0.55;
   const hl = L / 2;
   // The fork, in units up the ladder: it starts under the bottom end and runs past the top, far enough that the rails
   // are fully parted at the top when it gets there.
@@ -33,25 +28,47 @@ function ladder(fx: Fx<Param>, calm: boolean): void {
     const e = ease.inOut(Math.min(1, Math.max(0, (sec - BUILD) / open)));
     return -hl - 0.2 + e * (1.5 * L + 0.2);
   };
-  const front = (u: number): number => (forkAt(u * total) + hl + 0.2) / (1.5 * L + 0.2);
-  const spin = calm ? 0 : fx.p.twist;
-  const rungW = 0.035 * fx.look.chunk ** 0.5;
-
-  // Lights up, holds, then goes: solid to the end, thinning in the flat styles.
+  const spin = calm ? 0 : twist;
+  const count = Math.round(rungs);
+  const rungW = Math.min(0.035 * fx.look.chunk ** 0.5, 0.4 * L / count);
+  const railW = width * fx.look.chunk ** 0.5;
+  const drift = fx.rand.range(0.85, 1.25);
   const alpha = keys([0, 0], [tt(BUILD), 1], [tt(total - LEAVE), 1], [1, 0]);
-  const common = {
-    hw, hh, len: L, rad: R, turns: fx.p.turns, phase: (u: number) => spin * u * total, front, peel: fx.p.peel, split: fx.p.split,
-    rungs: Math.round(fx.p.rungs), width: fx.p.width * fx.look.chunk ** 0.5, rungw: rungW, glow: 1, shimmer: calm ? 0 : 1,
+
+  // Both halves use the same cross-section. As the fork passes, the circular
+  // orbit collapses into two parted rails with short inward-pointing stubs.
+  const point = (y: number, u: number, side: number): Vec3 => {
+    const phase = turns * Math.PI * 2 * y / L + spin * u * total;
+    const opened = ease.smooth(clamp01((forkAt(u * total) - y) / (0.55 * L)));
+    const radius = R * (1 - opened);
+    return [side * (radius * Math.sin(phase) + peel * opened), y, side * radius * Math.cos(phase)];
   };
-  // The rungs under, the two rails over them; the rails are told apart (first, second) by colour, the rungs by half.
-  fx.shape(helix, {
-    name: 'rungs', dur: total, pos: [0, 0], size: [hw, hh], color: 'core', color2: 'accent', color3: 'primary', alpha, glow: 0.9,
-    p: { ...common, show: 2 },
-  });
-  fx.shape(helix, {
-    name: 'rails', dur: total, pos: [0, 0], size: [hw, hh], color: 'core', color2: 'primary', color3: 'secondary', alpha, glow: 0.9,
-    p: { ...common, show: 1 },
-  });
+  // The colored stroke and its core share a centerline; bloom comes from the stroke itself.
+  for (const side of [1, -1]) {
+    // Four intervals per half-rung: a rounded start, body, rounded end,
+    // then a zero-width traverse to the next rung, all in a single strip.
+    const segments = 4 * count - 1;
+    fx.ribbon({
+      name: 'rungs', dur: total, segments, width: rungW * 2,
+      path: (s, u) => {
+        const j = Math.round(s * segments);
+        const y = -hl + (Math.floor(j / 4) + 0.5) * L / count;
+        const gap = Math.min(0.88, split * ease.smooth(clamp01((forkAt(u * total) - y) / (0.3 * L + 0.01))));
+        const part = j % 4;
+        const t = part === 0 ? 0 : part === 1 ? 0.04 : part === 2 ? 0.98 : 1 + 0.05 * (1 - gap);
+        return point(y, u, side * (1 - (1 - gap) * t));
+      },
+      taper: (s) => { const j = Math.round(s * segments) % 4; return j === 1 || j === 2 ? 1 : 0; },
+      color: side > 0 ? 'accent' : 'primary', glow: 0.9,
+      alpha: (u) => alpha(u) * (calm ? 1 : 0.86 + 0.14 * Math.sin(u * total * 9 + side)),
+    });
+  }
+  for (const side of [1, -1]) {
+    const path = (s: number, u: number): Vec3 => point((s - 0.5) * L, u, side);
+    const strand = { name: 'rails', dur: total, path, segments: 64, taper: () => 1, glow: 0.9 };
+    fx.ribbon({ ...strand, width: railW * 2, color: side > 0 ? 'primary' : 'secondary', alpha, glow: 1 });
+    fx.ribbon({ ...strand, width: railW * 0.95, color: 'core', alpha });
+  }
 
   // The bright point where the two rails part, riding the fork up the ladder until it reaches the top end.
   let lo = BUILD;
@@ -63,18 +80,12 @@ function ladder(fx: Fx<Param>, calm: boolean): void {
   }
   const topSec = hi;
   const heat = keys([0, 0], [tt(BUILD), 0], [tt(BUILD) + 0.03, 1], [tt(topSec) - 0.02, 1], [tt(topSec) + 0.04, 0], [1, 0]);
-  const at = (u: number): [number, number] => [0, Math.min(hl, Math.max(-hl, forkAt(u * total)))];
-  if (fx.look.edge > 0.2) {
-    fx.shape(glow, {
-      name: 'fork', dur: total, pos: at, size: 0.55 * (0.7 + 0.3 * R) * k, color: 'core', color2: 'secondary', alpha: (u) => 0.9 * heat(u), glow: 1,
-      p: { power: 1.6 },
-    });
-  } else {
-    fx.shape(disc, {
-      name: 'fork', dur: total, pos: at, size: 0.24 * (0.7 + 0.3 * R) * k, color: 'core', color2: 'primary', alpha: heat, glow: 0.6,
-      p: { radius: 0.8, bloom: 0 },
-    });
-  }
+  const at = (u: number): Vec3 => [0, Math.min(hl, Math.max(-hl, forkAt(u * total))), 0];
+  fx.shape(helixFork, {
+    name: 'fork', dur: total, pos: at, size: (fx.look.edge > 0.2 ? 0.56 : 0.34) * (0.7 + 0.3 * R) * k,
+    color: 'core', color2: 'primary', color3: 'secondary', alpha: (u) => (fx.look.edge > 0.2 ? 0.92 : 1) * heat(u),
+    glow: fx.look.edge > 0.2 ? 1 : 0.6, p: { power: 1.6, shimmer: calm ? 0 : 1 },
+  });
 
   // Motes shaken off at the fork as it climbs: a short burst at each of eight heights.
   if (!calm) {
@@ -83,7 +94,8 @@ function ladder(fx: Fx<Param>, calm: boolean): void {
       const f = (i + 0.5) / bursts;
       const sec = BUILD + open * f * 0.6;
       fx.sprites({
-        name: 'motes', sprite: 'mote', at: sec, count: (fx.p.motes / bursts) * n, emit: 0.04, life: [0.3, 0.6],
+        name: 'motes', sprite: 'mote', at: sec, count: (motes / bursts) * n, emit: 0.04, life: [0.3, 0.6],
+        depthOffset: (p) => (p.r[3] - 0.5) * R * drift * (0.2 + p.u),
         from: { shape: 'disc', r: 0.15, at: [0, Math.min(hl, forkAt(sec))] }, speed: [0.5, 1.8], drag: 2.5, gravity: -1.5, size: [0.06, 0.12],
         sizeOver: keys([0, 0.5], [0.2, 1], [0.8, 0.8], [1, 0.2]), color: ['core', 'primary', 'accent', 'secondary'], glow: 1,
       });
@@ -98,6 +110,7 @@ function ladder(fx: Fx<Param>, calm: boolean): void {
 export default defineEffect({
   id: 'ambient.evolution',
   title: 'DNA unzipping',
+  kind: 'cord',
   category: 'ambient',
   use: 'A twisted ladder of glowing rungs, a DNA molecule, unzips from one end: a copy, a mutation, a genetic spell or a lab. Play it at the middle of the ladder; it stands upright.',
   find: {

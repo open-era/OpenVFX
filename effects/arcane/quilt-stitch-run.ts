@@ -1,6 +1,6 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { quiltNeedles, quiltPatchwork, quiltStitchRun } from '../../shapes/quilt-stitch-run.ts';
+import { quiltCushion, quiltNeedles, quiltPatchwork, quiltStitchRun } from '../../shapes/quilt-stitch-run.ts';
 
 type Params =
   | 'quiltSize'
@@ -21,18 +21,60 @@ const QUAD = 1 / 0.72;
 /** The whole quilt folds shut before the release ends, so no flat theme is left with a ghost. */
 const CLOSE = { size: keys([0, 1], [0.40, 0.90], [0.66, 0]) };
 
+/** Height of the bevelled quilt cushion in units of quilt half-width. */
+const CUSHION_H = 0.11;
+
+/** Point along the quilt's stitched border perimeter (q in [0, 1) CCW from bottom-left). */
+function borderPoint(q: number, half: number, insetUnits: number): [number, number] {
+  const s = (((q % 1) + 1) % 1) * 4;
+  const sd = Math.floor(s);
+  const t = s - sd;
+  const inner = half - insetUnits;
+  if (sd === 0) return [-half + 2 * half * t, -inner];
+  if (sd === 1) return [inner, -half + 2 * half * t];
+  if (sd === 2) return [half - 2 * half * t, inner];
+  return [-inner, half - 2 * half * t];
+}
+
 /** Shared builder for the full and reduced-motion plays. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const { quiltSize, patches, border, stitches, stitchLength, stitchWidth, fronts, trail, puff, needle } = fx.p;
+  const { quiltSize, patches, border, stitches, stitchLength, stitchWidth, fronts, trail, puff, needle } = fx.p as Record<Params, number>;
   const k = Math.sqrt(Math.max(0.05, fx.intensity));
+  const half = quiltSize * k;
   const quadHalf = quiltSize * QUAD * k;
   const uvUnits = quiltSize * QUAD;
   const margin = border / uvUnits;
   const inset = Math.max(margin * 0.55, stitchWidth / uvUnits * 0.5 + 0.012);
+  const insetUnits = inset * uvUnits * k;
+  const nFronts = Math.round(fronts);
+  const nStitches = Math.round(stitches);
+  const phase = fx.rand.next();
+  const topZ = CUSHION_H * half;
+  const threadArch = (0.05 + fx.rand.next() * 0.025) * k;
+  const stitchZ = topZ + 0.028 * k;
+  const needleZ = stitchZ + 0.025 * k + threadArch * 0.55;
 
-  // The quilt itself: the object under the moving stitches.
+  // Padded quilt cushion beneath the patchwork face, giving real thickness on the ground plane.
+  fx.mesh({
+    name: 'quilt',
+    geometry: quiltCushion,
+    size: half,
+    dur: DURATION,
+    close: CLOSE,
+    variation: 0,
+    color: 'accent',
+    color2: 'secondary',
+    color3: 'primary',
+    rim: 0.35,
+    emissive: 0,
+    fallback: 'none',
+  });
+
+  // The quilt itself: the object under the moving stitches, lying on the cushion top.
   fx.shape(quiltPatchwork, {
     name: 'quilt',
+    space: 'ground',
+    pos: [0, 0, topZ + 0.012 * k],
     dur: DURATION,
     size: quadHalf,
     close: CLOSE,
@@ -46,6 +88,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Running stitches around the binding, lit in a wave travelling counterclockwise around the perimeter.
   fx.shape(quiltStitchRun, {
     name: 'stitches',
+    space: 'ground',
+    pos: [0, 0, stitchZ],
     dur: DURATION,
     size: quadHalf,
     close: CLOSE,
@@ -54,19 +98,47 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color3: 'core',
     glow: 0.55,
     p: {
-      stitches: Math.round(stitches),
+      stitches: nStitches,
       length: stitchLength,
       width: stitchWidth / uvUnits,
-      fronts: Math.round(fronts),
+      fronts: nFronts,
       trail,
       inset,
       calm: calm ? 1 : 0,
+      phase,
     },
   });
 
-  // Bright needle glints riding at each wave front.
+  // Raised glowing sewing thread tracing each lit wave front along the same 3D perimeter.
+  const trailSpan = Math.min(trail * 0.85, 0.88 / nFronts);
+  const threadClose = { alpha: keys([0, 1], [0.05, 0]), size: keys([0, 1], [0.05, 0]) };
+  for (let f = 0; f < nFronts; f++) {
+    fx.ribbon({
+      name: 'stitches',
+      space: 'ground',
+      dur: DURATION,
+      close: threadClose,
+      segments: 24,
+      width: stitchWidth * 0.42 * k,
+      taper: (s) => Math.sin(Math.PI * Math.min(1, s * 0.92 + 0.08)) ** 0.55 * (0.25 + 0.75 * s),
+      color: ['primary', 'accent', 'core'],
+      alpha: calm ? 0.55 : 0.82,
+      glow: 0.65,
+      path: (s, u) => {
+        const qHead = calm ? 0.125 + f / nFronts : u + phase - f / nFronts;
+        const q = qHead - (1 - s) * trailSpan;
+        const [bx, by] = borderPoint(q, half, insetUnits);
+        const wave = calm ? 0.35 : Math.abs(Math.sin(q * nStitches * 4 * Math.PI));
+        return [bx, by, stitchZ + 0.012 * k + threadArch * wave];
+      },
+    });
+  }
+
+  // Bright needle glints riding at each wave front above the raised thread.
   fx.shape(quiltNeedles, {
     name: 'needles',
+    space: 'ground',
+    pos: [0, 0, needleZ],
     dur: DURATION,
     size: quadHalf,
     close: CLOSE,
@@ -74,7 +146,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color2: 'core',
     color3: 'primary',
     glow: 0.78,
-    p: { fronts: Math.round(fronts), calm: calm ? 1 : 0, needle: needle / uvUnits, inset },
+    p: { fronts: nFronts, calm: calm ? 1 : 0, needle: needle / uvUnits, inset, phase },
   });
 
   fx.sound('shimmer', { loop: true, volume: 0.24, pitch: calm ? 1.06 : 1.16 });

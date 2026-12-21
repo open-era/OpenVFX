@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Param = 'strands' | 'length' | 'width' | 'sway' | 'folds' | 'drift' | 'drop' | 'sparkles';
 
@@ -23,6 +23,10 @@ function makeBuild(calm: boolean) {
       const wave = TAU * (s * 1.12 - 0.47 * u * travel) + tilt;
       return sway * (Math.sin(wave) + 0.17 * Math.sin(2 * wave + 0.7));
     };
+    const swayZ = (s: number, u: number, tilt: number) => {
+      const wave = TAU * (s * 1.12 - 0.47 * u * travel) + tilt;
+      return sway * 1.05 * (Math.cos(wave) + 0.17 * Math.cos(2 * wave + 0.7));
+    };
     const descent = (u: number) => u * (0.44 + 0.56 * u);
     const driftAt = (u: number) => side * drift * (u - 0.5) * travel + 0.055 * wind * descent(u);
 
@@ -39,10 +43,11 @@ function makeBuild(calm: boolean) {
       const hem = (s: number) => Math.sin(twist(s));
       const tip = (s: number) => Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.46);
       const taper = (s: number) => tip(s) * (0.23 + 0.77 * Math.abs(hem(s)));
-      const path = (s: number, u: number, edge = 0): Vec2 => {
+      const path = (s: number, u: number, edge = 0): Vec3 => {
         const x = driftAt(u) + side * (lane * (0.86 + 0.42 * width) + bend(s, u, tilt) * (i ? 0.68 : 1));
         const y = span * (0.5 - s) + drop * (0.5 - descent(u) * gravity) * travel;
-        return [x + edge * breadth * tip(s) * hem(s) * open(u), y];
+        const z = lane * (0.68 + 0.32 * width) + swayZ(s, u, tilt) * (i ? 0.68 : 1) + edge * breadth * tip(s) * Math.cos(twist(s)) * open(u);
+        return [x + edge * breadth * tip(s) * hem(s) * open(u), y, z];
       };
       const sweep = {
         at, dur: duration, segments: i === 0 ? 40 : 30,
@@ -79,8 +84,10 @@ function makeBuild(calm: boolean) {
       const u = 0.16 + s * 0.57;
       const x = driftAt(u) + side * bend(s, u, phase);
       const y = length * (0.5 - s) + drop * (0.5 - descent(u) * gravity) * travel;
+      const z = swayZ(s, u, phase);
       fx.sprites({
         name: 'stardust', sprite: j % 2 ? 'mote' : 'flare', at: u * duration,
+        depthOffset: (p) => z + (p.r[3] - 0.5) * width * 1.6 * (0.3 + 0.7 * p.u),
         count: Math.ceil(sparkles * fx.intensity / 5), emit: 0.14, life: [0.32, 0.69],
         from: { shape: 'disc', at: [x, y], r: width * 0.88 }, speed: [0.18 * travel, 1.1 * travel],
         gravity: drop * 0.63 * travel, drag: 1.5, size: [0.035 * k, 0.095 * k],

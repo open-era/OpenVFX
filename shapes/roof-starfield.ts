@@ -152,3 +152,27 @@ export const starRays = defineShape({
   return vec4(paint, fillw(d, 0.12));
 }`,
 });
+
+/**
+ * A closed rectangular slab for fx.mesh in local solid axes: half extents `halfW` (right) and `halfH` (up), thickness
+ * `thickness` through depth (local away). Every triangle is wound so its outward normal faces out, and the
+ * viewer-facing cap (local -away) is listed last, so paint order without depth writes shows the lit front face.
+ */
+export function roofSlab(halfW: number, halfH: number, thickness: number): { kind: 'custom'; positions: number[]; indices: number[] } {
+  const d = thickness / 2;
+  return {
+    kind: 'custom',
+    positions: [
+      -halfW, -d, -halfH, halfW, -d, -halfH, halfW, -d, halfH, -halfW, -d, halfH,
+      -halfW, d, -halfH, halfW, d, -halfH, halfW, d, halfH, -halfW, d, halfH,
+    ],
+    indices: [
+      5, 4, 7, 5, 7, 6, // away cap
+      1, 5, 6, 1, 6, 2, // right side
+      4, 0, 3, 4, 3, 7, // left side
+      3, 2, 6, 3, 6, 7, // top
+      4, 5, 1, 4, 1, 0, // bottom
+      0, 1, 2, 0, 2, 3, // viewer-facing cap, drawn last
+    ],
+  };
+}

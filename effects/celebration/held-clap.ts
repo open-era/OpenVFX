@@ -52,7 +52,13 @@ export default defineEffect({
     const swing = (u: number) => 1 - smooth((u / approach - 0.24) / 0.76);
     const breadth = (u: number) => hand(u) * (0.73 + 0.27 * swing(u));
     const inner = (u: number) => k * (gap * 0.5 + reach * swing(u));
+    // Each hand stands as an upright card in space: turned in toward the gap, leaning back a little,
+    // and swinging in along its own depth lane so the pair closes through space rather than on a plane.
+    const yaw = 0.32;
+    const pitch = 0.1;
+    const depthLane = (side: number, u: number) => side * k * (0.12 + 0.5 * swing(u));
     for (const side of [-1, 1]) {
+      const facing: [number, number, number] = [-side * Math.sin(yaw), pitch, Math.cos(yaw)];
       const tilt = fx.rand.range(0.08, 0.15) * (fx.reduced ? 0.2 : 1);
       const rise = (u: number) => (stagger * side - 0.08 - swing(u) * reach * 0.18) * hand(u);
       for (let i = 0; i < count; i++) {
@@ -64,7 +70,8 @@ export default defineEffect({
             const u = t * end;
             return [side * (inner(u) + breadth(u) * (0.8 + 0.12 * Math.abs(lane))
               + hand(u) * (1 - s) * len * (1 - 0.74 * swing(u))),
-              rise(u) + hand(u) * (0.7 * lane + 0.12 - 0.1 * (1 - s) ** 2)];
+              rise(u) + hand(u) * (0.7 * lane + 0.12 - 0.1 * (1 - s) ** 2),
+              depthLane(side, u) + side * k * 0.28 * (1 - s) * (0.35 + 0.65 * swing(u)) + k * lane * 0.3 * (1 - s)];
           },
           width: t => hand(t * end) * 0.096 * smooth((t * end - approach * 0.28) / 0.1) * smooth((1 - t) * end / 0.16),
           taper: s => Math.sin(Math.PI * s) ** 0.6,
@@ -72,13 +79,15 @@ export default defineEffect({
         });
       }
       fx.shape(waitingPalm, {
-        name: 'hands', size: [breadth, hand], pos: u => [side * (inner(u) + 0.5 * breadth(u)), rise(u)],
+        name: 'hands', size: [breadth, hand], pos: u => [side * (inner(u) + 0.5 * breadth(u)), rise(u), depthLane(side, u)],
+        facing,
         color: 'primary', color2: 'secondary', color3: 'accent',
         p: { side, fan, lean: u => tilt * swing(u) },
       });
       const bar = (t: number) => pause * k * smooth((0.8 * t - approach + 0.035) / 0.08) * smooth((1 - t) * 0.8 / 0.11);
       fx.ribbon({ name: 'pauseBars', segments: 6, dur: 0.8 * fx.duration,
-        path: (s, u) => [side * 0.29 * bar(u), k * (size * 0.89 + pause * 0.47) + (s - 0.5) * bar(u)],
+        path: (s, u) => [side * 0.29 * bar(u), k * (size * 0.89 + pause * 0.47) + (s - 0.5) * bar(u),
+          -0.42 * k - (s - 0.5) * bar(u) * 0.6],
         width: u => 0.35 * bar(u), taper: () => 1, color: 'accent', glow: 0.25,
       });
     }

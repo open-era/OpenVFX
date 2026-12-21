@@ -14,16 +14,36 @@ function build(fx: Fx<Control>) {
     return fx.reduced ? phase * 0.12 : reach * phase;
   };
   const surface = { ribs: Math.round(count), groove, skew, bend, band, travel, grain: fx.rand.range(1, 32) };
+  const slab = (u: number) => 0.14 * (radius / 2.4) * open(u);
+  const wAt = size[0];
+  const hAt = size[1];
+  // Layered upright metal faces and perimeter walls turn the panel into a solid corrugated slab.
+  const ribStyle = { name: 'ribs', size, facing: 'upright' as const, color: 'secondary' as const, color2: 'primary' as const, color3: 'accent' as const, glow: 0, p: { ...surface, pass: 0 } };
+  fx.shape(ribbedMetalSheen, { ...ribStyle, pos: (u) => [0, 0, -2.0 * slab(u)] });
+  fx.shape(ribbedMetalSheen, { ...ribStyle, pos: (u) => [0, 0, -1.05 * slab(u)] });
+  for (const side of [-1, 1] as const) {
+    fx.ribbon({
+      name: 'ribs', segments: 12, color: ['secondary', 'primary', 'secondary'], glow: 0.04,
+      alpha: (u) => 0.92 * open(u),
+      width: (u) => 0.12 * hAt(u),
+      path: (s, u) => [(s * 2 - 1) * 0.88 * wAt(u), side * 0.87 * hAt(u), -slab(u)],
+    });
+    fx.ribbon({
+      name: 'ribs', segments: 8, color: 'secondary', glow: 0.04,
+      alpha: (u) => 0.92 * open(u),
+      width: (u) => 0.16 * hAt(u),
+      path: (s, u) => [side * 0.89 * wAt(u), (s * 2 - 1) * 0.83 * hAt(u), -slab(u)],
+    });
+  }
+  fx.shape(ribbedMetalSheen, { ...ribStyle, pos: (u) => [0, 0, -0.15 * slab(u)] });
   fx.shape(ribbedMetalSheen, {
-    name: 'ribs', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-    p: { ...surface, pass: 0 },
-  });
-  fx.shape(ribbedMetalSheen, {
-    name: 'reflection', size, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.24,
+    name: 'reflection', size, facing: 'upright', pos: (u) => [0, 0, 0.05 * slab(u)],
+    color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.24,
     p: { ...surface, pass: 1 },
   });
   fx.shape(ribbedMetalSheen, {
-    name: 'glints', size, color: 'accent', color2: fx.recoloured('glints') ? 'primary' : 'light', glow: 0.57,
+    name: 'glints', size, facing: 'upright', pos: (u) => [0, 0, 0.25 * slab(u)],
+    color: 'accent', color2: fx.recoloured('glints') ? 'primary' : 'light', glow: 0.57,
     p: { ...surface, pass: 2 },
   });
   fx.sound('whoosh', { at: 0.22 * fx.duration, volume: 0.19, pitch: 1.48 });

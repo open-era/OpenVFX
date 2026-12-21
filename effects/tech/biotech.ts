@@ -1,7 +1,6 @@
 import { TAU, clamp01, defineEffect, ease, keys } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { disc, glow } from '../../shapes/basic.ts';
-import { helix } from '../../shapes/tech-helix.ts';
+import { forkNode } from '../../shapes/tech-biotech-fork.ts';
 
 type Param = 'unwind' | 'spacing' | 'turns' | 'length' | 'width' | 'thick' | 'split' | 'halo' | 'spin' | 'sparks';
 
@@ -14,15 +13,21 @@ const TOP = 0.86;
 const PIECES = 8;
 
 function biotech(fx: Fx<Param>, calm: boolean): void {
-  const Q = fx.p.length;
+  const { unwind, spacing, turns, length: Q, width, thick, split, halo, spin, sparks } = fx.p as Record<Param, number>;
   const k = Math.sqrt(fx.intensity);
   const soft = fx.look.edge > 0.2;
-  const span = 0.5 / fx.p.unwind;
+  const span = 0.5 / unwind;
+  const phase0 = fx.rand.angle();
+  const K = (TAU * turns) / (2 * TOP);
+  const smoothstep = (e0: number, e1: number, x: number): number => {
+    const t = clamp01((x - e0) / (e1 - e0));
+    return t * t * (3 - 2 * t);
+  };
   /** How far down the fork has come, 0 at the top end to 1 at the bottom, at play time u. */
   const prog = (u: number): number => ease.smooth(clamp01((u - START) / span));
   /** How far the free strands have drifted apart, still going after the fork has finished. */
   const apart = (u: number): number => ease.out(clamp01((u - START) / (span + 0.3)));
-  const turn = (u: number): number => (calm ? 0 : TAU * fx.p.spin * u);
+  const turn = (u: number): number => phase0 + (calm ? 0 : TAU * spin * u);
   /** The play time at which the fork has come `f` of the way down. */
   const when = (f: number): number => {
     let lo = START;
@@ -35,45 +40,125 @@ function biotech(fx: Fx<Param>, calm: boolean): void {
     return (lo + hi) / 2;
   };
   // Everything grows in at the start and shrinks shut at the end, so flat themes leave nothing half-faded behind.
-  const size = keys([0, 0], [0.06, 1], [0.86, 1], [0.985, 0]);
+  const size = keys([0, 0], [0.06, 1], [0.86, 1], [0.97, 0]);
   const quad = (u: number): number => Q * size(u);
-  const common = (part: number) => ({
-    part, prog, apart, amp: fx.p.width / Q, turns: fx.p.turns, phase: turn, spacing: fx.p.spacing / Q, thick: fx.p.thick / Q, split: fx.p.split,
-    halo: fx.p.halo, top: TOP,
-  });
+  const alive = (u: number): number => (size(u) > 0.01 ? 1 : 0);
+  const yfAt = (u: number): number => TOP - prog(u) * 2 * TOP;
+  const strandPoint = (yv: number, u: number, sgn: number): [number, number, number] => {
+    const yf = yfAt(u);
+    const ang = K * yv + turn(u);
+    const loose = smoothstep(0, 0.55, yv - yf);
+    const ampLocal = (width / Q) * (1 - 0.65 * loose);
+    const off = split * 0.5 * smoothstep(0, 1, yv - yf) ** 0.85 * (0.4 + 0.6 * apart(u))
+      + split * 0.12 * loose * apart(u);
+    const sc = quad(u);
+    return [sgn * (ampLocal * Math.sin(ang) + off) * sc, yv * sc, sgn * ampLocal * Math.cos(ang) * sc];
+  };
+  const strandPath = (sgn: number) => (s: number, u: number): [number, number, number] => strandPoint(-TOP + s * 2 * TOP, u, sgn);
 
   // The soft light on the strands once they are free, in soft themes.
-  if (soft && fx.p.halo > 0) {
-    fx.shape(helix, { name: 'glow', size: quad, color: 'primary', color2: 'secondary', color3: 'accent', glow: 1, p: common(2) });
+  if (soft && halo > 0) {
+    for (const [sgn, role] of [[1, 'primary'], [-1, 'secondary']] as const) {
+      fx.ribbon({
+        name: 'glow',
+        path: strandPath(sgn),
+        tail: (u) => clamp01(1 - prog(u)),
+        head: 1,
+        width: (u) => thick * 2.4 * size(u),
+        taper: (s) => Math.sin(Math.PI * clamp01(s)) ** 0.45,
+        color: [role, 'accent'],
+        alpha: (u) => (size(u) > 0.01 && prog(u) > 0.01 ? clamp01(0.55 * halo) : 0),
+        glow: 1,
+        segments: 32,
+      });
+    }
   }
-  fx.shape(helix, { name: 'rungs', size: quad, color: 'accent', color2: 'primary', color3: 'core', glow: 0.5, p: common(1) });
-  fx.shape(helix, { name: 'strands', size: quad, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.6, p: common(0) });
+
+  // The rungs: one 3D ribbon spanning both stubs of every base pair, zeroing its taper on jumps between stubs.
+  const sp = Math.max(spacing / Q, 0.04);
+  const rungCount = Math.floor((2 * TOP + 1e-4) / sp) + 1;
+  const rungSegs = rungCount * 8 - 1;
+  const rungPath = (s: number, u: number): [number, number, number] => {
+    const idx = Math.round(s * rungSegs);
+    const stub = Math.floor(idx / 4);
+    const kPart = idx % 4;
+    const rIdx = Math.floor(stub / 2);
+    const sgn = stub % 2 === 0 ? 1 : -1;
+    const yv = -TOP + rIdx * sp;
+    const yf = yfAt(u);
+    const gap = Math.max(yv - yf, 0);
+    const len = 1 - smoothstep(0, 0.42, gap);
+    const outer = strandPoint(yv, u, sgn);
+    const tInner = 1 - len * 0.94;
+    const useOuter = kPart === 2 || kPart === 3;
+    return useOuter ? outer : [outer[0] * tInner, outer[1], outer[2] * tInner];
+  };
+  fx.ribbon({
+    name: 'rungs',
+    path: rungPath,
+    width: (u) => thick * 1.65 * size(u),
+    taper: (s) => {
+      const kPart = Math.round(s * rungSegs) % 4;
+      return kPart === 1 || kPart === 2 ? 1 : 0;
+    },
+    color: ['accent', 'core', 'primary'],
+    alpha: alive,
+    glow: soft ? 0.5 : 0,
+    segments: rungSegs,
+  });
+
+  // The two twisted strands in real 3D space.
+  fx.ribbon({
+    name: 'strands',
+    path: strandPath(1),
+    width: (u) => thick * 1.8 * size(u),
+    taper: () => 1,
+    color: ['primary', 'primary', 'core'],
+    alpha: alive,
+    glow: soft ? 0.65 : 0,
+    segments: 40,
+  });
+  fx.ribbon({
+    name: 'strands',
+    path: strandPath(-1),
+    width: (u) => thick * 1.8 * size(u),
+    taper: () => 1,
+    color: ['secondary', 'secondary', 'core'],
+    alpha: alive,
+    glow: soft ? 0.65 : 0,
+    segments: 40,
+  });
 
   // The fork: a bright point riding down the helix where the rungs are parting.
-  const forkY = (u: number): [number, number] => [0, (TOP - prog(u) * 2 * TOP) * Q];
+  const forkY = (u: number): [number, number, number] => [0, (TOP - prog(u) * 2 * TOP) * Q, 0];
   const live = keys([0, 0], [START, 0], [START + 0.03, 1], [START + span, 1], [START + span + 0.06, 0]);
   if (soft) {
-    fx.shape(glow, { name: 'fork', pos: forkY, size: 0.42 * Q, color: 'core', color2: 'primary', alpha: live, glow: 1, p: { power: 1.6 } });
+    fx.shape(forkNode, {
+      name: 'fork', facing: 'camera', pos: forkY, size: 0.36 * Q, color: 'core', color2: 'primary', color3: 'accent',
+      alpha: live, glow: 1, p: { ring: 0.34, core: 0.16, power: 1.65 },
+    });
   } else {
-    fx.shape(disc, {
-      name: 'fork', pos: forkY, size: (u) => 0.085 * Q * live(u), color: 'core', color2: 'core', glow: 0.6, p: { radius: 0.8, bloom: 0 },
+    fx.shape(forkNode, {
+      name: 'fork', facing: 'camera', pos: forkY, size: (u) => 0.16 * Q * live(u), color: 'core', color2: 'primary', color3: 'accent',
+      glow: 0.6, p: { ring: 0.72, core: 0.42, power: 1.6 },
     });
   }
 
   // Sparks thrown off where the rungs part: each piece of the helix sheds its share as the fork crosses it.
-  if (fx.p.sparks >= 1 && !calm) {
+  if (sparks >= 1 && !calm) {
     for (let i = 0; i < PIECES; i += 1) {
       const f0 = i / PIECES;
       const f1 = (i + 1) / PIECES;
       const t0 = when(f0);
       const t1 = when(f1);
-      const n = Math.round((fx.p.sparks * (i + 1)) / PIECES) - Math.round((fx.p.sparks * i) / PIECES);
+      const n = Math.round((sparks * (i + 1)) / PIECES) - Math.round((sparks * i) / PIECES);
       const y0 = (TOP - f0 * 2 * TOP) * Q;
       const y1 = (TOP - f1 * 2 * TOP) * Q;
-      const a = Math.min(0.2, fx.p.width) * 0.9;
+      const a = Math.min(0.2, width) * 0.9;
       if (n > 0) fx.sprites({
         name: 'sparks', sprite: 'mote', count: n * k * fx.intensity, at: t0 * DURATION, emit: Math.max(0.04, (t1 - t0) * DURATION),
         life: [0.3, 0.6], from: { shape: 'line', from: [-a, y0], to: [a, y1] }, speed: [0.3, 1.1], drag: 2,
+        depthOffset: (p) => (p.r[3] - 0.5) * 2.2 * Math.max(0.2, width) * p.u,
         size: soft ? [0.04, 0.085] : [0.04, 0.07], sizeOver: keys([0, 0.4], [0.2, 1], [1, 0]), alphaOver: keys([0, 0], [0.15, 1], [1, 0]),
         color: ['core', 'accent', 'primary', 'secondary'], glow: 1,
       });
@@ -89,6 +174,7 @@ function biotech(fx: Fx<Param>, calm: boolean): void {
 export default defineEffect({
   id: 'tech.biotech',
   title: 'Gene unzipping',
+  kind: 'cord',
   category: 'tech',
   use: 'A strand of DNA is opened: a double helix unzips from its top end, its rungs parting one pair at a time while the two free strands glow and drift apart. Play it on the molecule, centred.',
   find: {

@@ -81,3 +81,93 @@ export const brassSection = defineShape({
   return acc;
 }`,
 });
+
+function hornMeshes() {
+  const segs = 10;
+  const len = 1.4;
+  const flareR = (t: number) => 0.075 + 0.245 * t * t * t;
+  const stops = [0, 0.45, 0.78, 1];
+  const make = () => ({ positions: [] as number[], normals: [] as number[], indices: [] as number[] });
+  const push = (m: { positions: number[]; normals: number[]; indices: number[] }, x: number, y: number, z: number, nx: number, ny: number, nz: number): number => {
+    const idx = m.positions.length / 3;
+    const d = Math.hypot(nx, ny, nz) || 1;
+    m.positions.push(x, y, z);
+    m.normals.push(nx / d, ny / d, nz / d);
+    return idx;
+  };
+  const ring = (
+    m: { positions: number[]; normals: number[]; indices: number[] },
+    x0: number, r0: number, x1: number, r1: number,
+    inward: boolean,
+  ): void => {
+    const dx = x1 - x0;
+    const dr = r1 - r0;
+    const nLen = Math.hypot(dx, dr) || 1;
+    const nx = (inward ? dr : -dr) / nLen;
+    const nr = (inward ? -dx : dx) / nLen;
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const s0 = Math.sin(a0), c0 = Math.cos(a0);
+      const s1 = Math.sin(a1), c1 = Math.cos(a1);
+      const i00 = push(m, x0, r0 * s0, r0 * c0, nx, nr * s0, nr * c0);
+      const i01 = push(m, x0, r0 * s1, r0 * c1, nx, nr * s1, nr * c1);
+      const i10 = push(m, x1, r1 * s0, r1 * c0, nx, nr * s0, nr * c0);
+      const i11 = push(m, x1, r1 * s1, r1 * c1, nx, nr * s1, nr * c1);
+      if (inward) m.indices.push(i00, i11, i10, i00, i01, i11);
+      else m.indices.push(i00, i10, i11, i00, i11, i01);
+    }
+  };
+  const disc = (m: { positions: number[]; normals: number[]; indices: number[] }, x: number, r: number, posX: boolean): void => {
+    const nx = posX ? 1 : -1;
+    const c = push(m, x, 0, 0, nx, 0, 0);
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const i0 = push(m, x, r * Math.sin(a0), r * Math.cos(a0), nx, 0, 0);
+      const i1 = push(m, x, r * Math.sin(a1), r * Math.cos(a1), nx, 0, 0);
+      if (posX) m.indices.push(c, i1, i0);
+      else m.indices.push(c, i0, i1);
+    }
+  };
+
+  const right = make();
+  disc(right, -len, flareR(0), false);
+  for (let i = 0; i < stops.length - 1; i++) {
+    const t0 = stops[i]!, t1 = stops[i + 1]!;
+    ring(right, -len * (1 - t0), flareR(t0), -len * (1 - t1), flareR(t1), false);
+  }
+  // Bell rim lip and hollow bell throat.
+  for (let i = 0; i < segs; i++) {
+    const a0 = (i / segs) * Math.PI * 2;
+    const a1 = ((i + 1) / segs) * Math.PI * 2;
+    const s0 = Math.sin(a0), c0 = Math.cos(a0);
+    const s1 = Math.sin(a1), c1 = Math.cos(a1);
+    const rOut = 0.32, rIn = 0.27;
+    const i00 = push(right, 0, rIn * s0, rIn * c0, 1, 0, 0);
+    const i01 = push(right, 0, rIn * s1, rIn * c1, 1, 0, 0);
+    const i10 = push(right, 0, rOut * s0, rOut * c0, 1, 0, 0);
+    const i11 = push(right, 0, rOut * s1, rOut * c1, 1, 0, 0);
+    right.indices.push(i00, i01, i11, i00, i11, i10);
+  }
+  ring(right, -0.55, 0.14, 0, 0.27, true);
+  disc(right, -0.55, 0.14, true);
+
+  // Mirror across x for the left-facing section so 2D silhouettes keep their orientation too.
+  const leftPos = right.positions.map((v, idx) => (idx % 3 === 0 ? -v : v));
+  const leftNorm = right.normals.map((v, idx) => (idx % 3 === 0 ? -v : v));
+  const leftIdx: number[] = [];
+  for (let i = 0; i < right.indices.length; i += 3) {
+    leftIdx.push(right.indices[i]!, right.indices[i + 2]!, right.indices[i + 1]!);
+  }
+  return {
+    right: { kind: 'custom' as const, positions: right.positions, normals: right.normals, indices: right.indices },
+    left: { kind: 'custom' as const, positions: leftPos, normals: leftNorm, indices: leftIdx },
+  };
+}
+
+const HORN_MESHES = hornMeshes();
+/** Hollow flared 3D brass horn pointing along +x with its bell mouth at the origin. */
+export const brassHornRightMesh = HORN_MESHES.right;
+/** Hollow flared 3D brass horn pointing along -x with its bell mouth at the origin. */
+export const brassHornLeftMesh = HORN_MESHES.left;

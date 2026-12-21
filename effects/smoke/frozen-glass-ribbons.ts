@@ -55,17 +55,26 @@ export default defineEffect({
       const envelope = (u: number) => smooth(u / 0.17) * (1 - thaw(u));
       const head = (u: number) => 0.04 + 0.96 * lock(u);
       const tail = thaw;
-      // The two hems follow opposite edges, exchanging sides at each edge-on turn.
-      const path = (side: number) => (s: number, u: number): [number, number] => {
+      // The sheets are helical bands in space: the centreline coils around the rising axis (x and z
+      // in quadrature), the lanes spread at their own angles, and the hems swing through the depth
+      // as each band turns edge-on. The 2D view is the x/y projection of the same paths.
+      const path = (side: number) => (s: number, u: number): [number, number, number] => {
         const a = turn(s) + 0.69 * (1 - lock(u));
         const flare = smooth(s / 0.54);
+        const ring = 0.12 + 0.82 * flare;
         const bend = Math.sin(a) + 0.17 * Math.sin(2 * a + 0.6);
-        const x = curl * ((0.12 + 0.82 * flare) * bend + lane * (0.11 + s * 0.63));
+        const coil = Math.cos(a) + 0.17 * Math.cos(2 * a + 0.6);
+        const laneX = lane * (0.11 + s * 0.63);
+        const x = curl * (ring * bend + laneX);
         const y = reach * s + 0.11 * flare * Math.sin(a + 1.3);
-        const edge = breadth * side * taper(s) * envelope(u) * Math.tanh(8 * Math.cos(turn(s) - 0.55));
+        const th = turn(s) - 0.55;
+        const swing = Math.sin(Math.PI * s) ** 0.57;
+        const edge = breadth * side * taper(s) * envelope(u) * Math.tanh(8 * Math.cos(th));
         const slope = 0.95 * Math.cos(a) * flare;
         const dx = edge / Math.sqrt(1 + slope * slope);
-        return [k * (x + dx), k * (y - slope * dx)];
+        const z = curl * (ring * coil + laneX * 0.85)
+          + breadth * side * swing * envelope(u) * 0.8 * Math.sin(th);
+        return [k * (x + dx), k * (y - slope * dx), k * z];
       };
       const band = { head, tail, taper };
       fx.ribbon({ ...band, name: 'vapour', path: path(0), width: u => k * breadth * envelope(u),
@@ -82,6 +91,7 @@ export default defineEffect({
     fx.sprites({ name: 'hoarfrost', sprite: 'shard', at: freeze * 0.58, emit: 0.52,
       count: frost * fx.intensity, from: { shape: 'disc', r: 0.29 * k },
       life: [0.58, 0.97], dir: Math.PI / 2, spread: 0.76, speed: [1.7, 3.2], gravity: -3.4, drag: 1.35,
+      depthOffset: p => (p.r[3] - 0.5) * 0.85 * k * (0.4 + 0.6 * p.u),
       size: [0.032, 0.068], aspect: [1.35, 2.1], spin: [-2.8, 2.8],
       sizeOver: u => smooth(u / 0.22) * (1 - smooth((u - 0.34) / 0.6)),
       color: ['core', 'accent', 'primary'], glow: 0.55 });

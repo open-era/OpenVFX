@@ -1,6 +1,7 @@
-// The doorway shrink pull (liquid.miniature-worlds): `doorCasing` is the doorway that holds its outline, `roomTunnel` is
-// the room behind it contracting to a small lit window, its walls drawn as nested outlines that wobble like a pulled
-// liquid. Both read the doorway's half-size (hw, hh) as shares of the quad's half-size, and its corner radius.
+// The doorway shrink pull (liquid.miniature-worlds): `doorCasing` is the front face of the doorway frame, holding its
+// outline and a hot inner line and (in soft styles) the translucent wash filling the opening up to the contracting
+// window; `roomTunnel` is the lit window the room behind the doorway is pulled down to, sized to the current window
+// share of the doorway. Both read the doorway's half-size (hw, hh) as shares of the quad's half-size, and its corner radius.
 import { defineShape } from '../core/define.ts';
 
 const RRECT = `
@@ -14,63 +15,49 @@ export const doorCasing = defineShape({
   name: 'door-casing',
   about:
     'A doorway frame that holds its outline: a band of c0 just inside the edge of a rounded rectangle, a hot c1 line on ' +
-    'its inner side and a soft halo outside in soft styles. hw, hh and round are shares of the quad half-size; width is the band.',
-  params: { hw: 0.5, hh: 0.8, round: 0.08, width: 0.09 },
+    'its inner side, a soft halo outside in soft styles, and (in soft styles) a faint c2 wash filling the opening outside ' +
+    'the window of share s, whose edge ripples with wobble x agit. hw, hh and round are shares of the quad half-size; width is the band.',
+  params: { hw: 0.5, hh: 0.8, round: 0.08, width: 0.09, s: 1, wobble: 0.5, agit: 0 },
   thin: 'width',
   glsl: `${RRECT}
 vec4 shape(vec2 uv) {
   float cel = 1.0 - smoothstep(0.1, 0.4, EDGE);
-  float d = rr(uv, vec2(p_hw, p_hh), p_round);
+  vec2 H = vec2(p_hw, p_hh);
+  float d = rr(uv, H, p_round);
   float w = max(p_width, 1e-4);
   float band = fillw(abs(d + w * 0.5) - w * 0.5, 0.3);
   float hot = stroke(d + w * 0.86, w * 0.1);
   float out_ = halo(max(d, 0.0), 0.22) * 0.45 * (1.0 - cel) * step(0.002, p_width);
-  vec3 col = mix(c0, c1, hot);
-  return vec4(inked(col, d + w * 0.1), max(band, out_));
+  float inside = fill(d + w * 0.9);
+  float wav = p_wobble * p_agit * 0.03 * sin(length(uv) * 16.0 - T * 9.0 + atan(uv.y, uv.x) * 3.0);
+  float dWin = rr(uv, H * p_s, p_round * p_s) + wav * p_s;
+  float vis = smoothstep(0.995, 0.85, p_s) * step(0.004, p_s);
+  float wash = inside * (1.0 - fill(dWin) * vis) * 0.5 * (1.0 - cel);
+  float tot = max(out_ + wash, 1e-4);
+  vec3 haloCol = tot > 0.0005 ? (c0 * out_ + c2 * wash) / tot : c0;
+  vec3 col = mix(haloCol, mix(c0, c1, hot), clamp(band, 0.0, 1.0));
+  return vec4(inked(col, d + w * 0.1), max(band, min(1.0, tot)));
 }`,
 });
 
 export const roomTunnel = defineShape({
   name: 'room-tunnel',
   about:
-    'The room behind a doorway contracting: nested outlines of the doorway (layers, up to 6) running down to a window of size ' +
-    's (a share of the doorway), with rays from the doorway corners to the window corners, a faint c0 shading in soft styles, ' +
-    'and a window of c1 lit toward c2 at its middle. s 1 is the doorway itself, 0 is nothing. wobble x agit ripples the walls.',
-  params: { hw: 0.5, hh: 0.8, round: 0.08, s: 1, layers: 4, wobble: 0.5, agit: 0, width: 0.09, lit: 0.7 },
-  thin: 'width',
+    'The lit window the room behind a doorway contracts to: a rounded rectangle of c1 lit toward c2 at its middle, with ' +
+    'an inked rim whose edge ripples with wobble x agit. It fills the quad it is drawn on; the quad is sized to the ' +
+    'window share so the same shader matches the contracting opening in both views.',
+  params: { hw: 0.5, hh: 0.8, round: 0.08, s: 1, wobble: 0.5, agit: 0, lit: 0.7 },
+  thin: '',
   glsl: `${RRECT}
 vec4 shape(vec2 uv) {
-  float cel = 1.0 - smoothstep(0.1, 0.4, EDGE);
   vec2 H = vec2(p_hw, p_hh);
-  float w = p_wobble * p_agit * 0.03 * sin(length(uv) * 16.0 - T * 9.0 + atan(uv.y, uv.x) * 3.0);
-  float s = p_s;
-  float alive = step(0.004, s);
-  float dDoor = rr(uv, H, p_round);
-  float inside = fill(dDoor + p_width * 0.9);
-  float dWin = rr(uv, H * s, p_round * s) + w * s;
-  float win = fill(dWin) * alive * mix(smoothstep(0.995, 0.85, s), step(s, 0.93), cel);
-  float tun = inside * (1.0 - win);
-  vec3 tcol = mix(c1, c0, smoothstep(0.0, 0.7, dWin));
-  float ln = 0.0;
-  float n = clamp(floor(p_layers + 0.5), 1.0, 6.0);
-  for (int j = 0; j < 6; j++) {
-    float on = step(float(j) + 0.5, n);
-    float sj = pow(max(s, 0.004), (float(j) + 1.0) / (n + 1.0));
-    ln = max(ln, on * stroke(rr(uv, H * sj, p_round * sj) + w * sj, p_width * 0.2));
-  }
-  vec2 q = abs(uv);
-  vec2 B = H * s;
-  vec2 ba = H * 0.97 - B;
-  vec2 pa = q - B;
-  float h = clamp(dot(pa, ba) / (dot(ba, ba) + 1e-6), 0.0, 1.0);
-  float ray = stroke(length(pa - ba * h), p_width * 0.16) * step(0.02, 1.0 - s);
-  float lines = max(ln, ray) * inside * alive;
-  float x = clamp(-dWin / (min(H.x, H.y) * s + 1e-4), 0.0, 1.0);
-  vec3 wcol = mix(c1, c2, p_lit * smoothstep(0.1, 0.65, x) * (1.0 - 0.85 * s));
-  vec3 col = mix(tcol, inked(wcol, dWin), win);
-  float a = max(tun * 0.5 * (1.0 - cel), win);
-  col = mix(col, mix(c0, c2, 0.5), lines);
-  a = max(a, lines);
-  return vec4(col, a);
+  vec2 uvD = uv * p_s;
+  float w = p_wobble * p_agit * 0.03 * sin(length(uvD) * 16.0 - T * 9.0 + atan(uvD.y, uvD.x) * 3.0);
+  float d = rr(uv, H, p_round) + w;
+  float dWin = d * p_s;
+  float win = fill(dWin);
+  float x = clamp(-d / (min(H.x, H.y) + 1e-4), 0.0, 1.0);
+  vec3 wcol = mix(c1, c2, p_lit * smoothstep(0.1, 0.65, x) * (1.0 - 0.85 * p_s));
+  return vec4(inked(wcol, dWin), win);
 }`,
 });

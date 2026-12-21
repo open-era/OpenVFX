@@ -16,10 +16,9 @@ const FACE_RATIO = 0.48;
 /** Shared builder for full and reduced-motion versions. */
 function make(fx: Fx<Params>, calm: boolean): void {
   const k = Math.sqrt(fx.intensity);
-  const R = fx.p.discSize;
-  const L = fx.p.streakLength;
-  const W = fx.p.streakWidth;
-  const tilt = fx.p.tilt;
+  const { discSize: R, streakLength: L, streakWidth: W, tilt, flashSize, sparks, glints, facets } = fx.p as Record<Params, number>;
+  const mirror = { facing: [0.32, 0, 1], pos: [0, 0, 0] } as const;
+  const impact = { pos: [0, 0, R * 0.025] } as const;
   const quadH = R / DISC_R;
   const quadW = quadH * FACE_RATIO;
   const flat = fx.look.solid > 0;
@@ -39,7 +38,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return 0;
   };
   fx.shape(reflectDisc, {
-    name: 'disc', dur: 0.33, size: [(u) => quadW * discScale(u), (u) => quadH * discScale(u)], rot: tilt,
+    ...mirror, name: 'disc', dur: 0.33, size: [(u) => quadW * discScale(u), (u) => quadH * discScale(u)], rot: tilt,
     color: 'primary', color2: 'secondary', color3: 'accent',
     glow: flat ? 0 : 0.72, alpha: 1,
     p: {
@@ -48,7 +47,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rim: 0.1 * fx.look.chunk,
       glint: calm ? 0.12 : keys([0, -1.45], [0.08, -1.3], [0.74, 1.45], [1, 1.55]),
       glintWidth: 0.36,
-      facets: fx.p.facets,
+      facets,
       flash: keys([0, 1], [0.24, 0.35], [0.42, 0], [1, 0]),
       edgeGlow: keys([0, 0], [0.7, 0], [0.88, 1], [1, 1]),
       phase,
@@ -61,29 +60,29 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ripH = R * 1.34;
   if (flat) {
     fx.shape(solidRing, {
-      name: 'ripple', at: 0.01, dur: 0.2, size: [ripW, ripH], rot: tilt,
+      ...mirror, name: 'ripple', at: 0.01, dur: 0.2, size: [ripW, ripH], rot: tilt,
       color: 'accent', color2: 'primary', glow: 0,
       p: { radius: ramp(0.16, 0.88, ease.outCubic), width: ramp(0.14, 0) },
     });
   } else {
     fx.shape(ring, {
-      name: 'ripple', at: 0.01, dur: 0.2, size: [ripW, ripH], rot: tilt,
+      ...mirror, name: 'ripple', at: 0.01, dur: 0.2, size: [ripW, ripH], rot: tilt,
       color: 'accent', color2: 'primary', glow: 0.85, alpha: fall(0.18, ease.out),
       p: { radius: ramp(0.16, 0.88, ease.outCubic), width: ramp(0.15, 0.03, ease.out), bloom: 0.75 },
     });
   }
 
   // ---- Hard impact flash at the mirror's centre on contact.
-  if (fx.p.flashSize > 0) {
-    const fR = fx.p.flashSize * k;
+  if (flashSize > 0) {
+    const fR = flashSize * k;
     if (soft) {
       fx.shape(glow, {
-        name: 'flash', dur: 0.12, size: fR * 0.92, color: 'primary', color2: 'core', glow: 1,
+        ...impact, name: 'flash', dur: 0.12, size: fR * 0.92, color: 'primary', color2: 'core', glow: 1,
         alpha: ramp(0.85, 0, ease.out), p: { power: 1.5 },
       });
     }
     fx.shape(burst, {
-      name: 'flash', dur: 0.13,
+      ...impact, name: 'flash', dur: 0.13,
       size: flat ? keys([0, fR * 0.35], [0.22, fR], [0.76, fR * 0.48], [1, 0]) : ramp(fR * 0.32, fR, ease.outExpo),
       rot: tilt + phase * 0.5,
       color: 'core', color2: 'primary', alpha: flat ? 1 : fall(0.32), glow: flat ? 0 : 1,
@@ -94,7 +93,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Reflected projectile streak: bold blazing lance shooting straight back along -x toward the attacker.
   // Path runs from [0, 0] (s = 0) to [-L, 0] (s = 1). Taper stays bold toward the moving head (s near 1)
   // so the reflected bolt stays vivid and unmistakable as it travels away from the mirror.
-  const streakPath = (s: number): readonly [number, number] => [-s * L, 0];
+  const streakPath = (s: number) => [-s * L, 0, 0.32 * s * L] as const;
   const streakHead = calm ? ramp(0.1, 1, ease.out) : ramp(0.04, 1, ease.outCubic);
   const streakTail = keys([0, 0], [0.34, 0], [0.96, 1], [1, 1]);
   const lanceTaper = (s: number): number => {
@@ -118,9 +117,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- Deflected sparks spraying backward along -x under real gravity.
-  if (fx.p.sparks > 0) {
+  if (sparks > 0) {
     fx.sprites({
-      name: 'sparks', at: 0.01, sprite: 'spark', count: fx.p.sparks * k, life: [0.14, 0.3],
+      name: 'sparks', at: 0.01, sprite: 'spark', count: sparks * k, life: [0.14, 0.3],
+      depthOffset: p => p.u * R * (p.r[3] - 0.25),
       dir: Math.PI, spread: calm ? 0.8 : 1.25, speed: calm ? [3, 6] : [4.6, 10],
       drag: 5.2, gravity: 3.5,
       size: [0.06, 0.1], aspect: [2.6, 4.8],
@@ -131,12 +131,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- Mirror rim sparkles shed as the glint runs across the face and the disc turns edge-on.
-  if (fx.p.glints > 0) {
+  if (glints > 0) {
     const sinT = Math.sin(tilt);
     const cosT = Math.cos(tilt);
     const halfSpan = R * 0.88;
     fx.sprites({
-      name: 'glints', at: 0.03, emit: 0.14, sprite: 'flare', count: fx.p.glints * k, life: [0.12, 0.18],
+      name: 'glints', at: 0.03, emit: 0.14, sprite: 'flare', count: glints * k, life: [0.12, 0.18],
+      depthOffset: p => -0.32 * p.x + R * (p.r[3] - 0.5) * 0.3 * p.u,
       from: { shape: 'line', from: [sinT * halfSpan, -cosT * halfSpan], to: [-sinT * halfSpan, cosT * halfSpan] },
       dir: Math.PI, spread: 0.85, speed: calm ? [0.3, 0.8] : [0.7, 2.1], drag: 4,
       size: [0.085, 0.16], rot: [0, Math.PI / 4], spin: calm ? 0 : [-4, 4],
@@ -169,6 +170,7 @@ export default defineEffect({
   },
   events: ['hit.blocked', 'shield.hit'],
   timing: 'once',
+  kind: 'trail',
   duration: DURATION,
   extent: 2.3,
   center: [-1.1, 0],

@@ -60,11 +60,18 @@ function buildStrobe(fx: Fx<Params>, calm: boolean): void {
   const flashCurve = (u: number): number => strobePulse(u, count, softness, calm);
 
   // 1. Low night cumulus cloud deck lit from within on each strobe flash, settling back to its dark base between pulses.
-  fx.shape(nightCumulusDeck, {
+  //    A ray-marched volume cloud in space, with the cumulus drawing as its flat fallback so the 2D projection is unchanged.
+  fx.volume({
     name: 'cumulusDeck',
+    material: 'water',
+    fallback: nightCumulusDeck,
     dur: PERIOD,
     pos: [0, 0.14],
     size: [cloudHalfW, cloudHalfH],
+    thickness: 0.7,
+    density: 1.3,
+    turbulence: 0.9,
+    flow: 0.4,
     color: 'secondary',
     color2: 'primary',
     color3: 'accent',
@@ -147,6 +154,8 @@ function buildStrobe(fx: Fx<Params>, calm: boolean): void {
       rate: vaporRate,
       life: [0.65, 1],
       from: { shape: 'box', w: width * 0.78, h: 0.55, at: [0, flashY + 0.14] },
+      flight: { from3d: { shape: 'sphere', at: [0, flashY + 0.14, 0], r: 0.72 * k }, dragZ: 1.2 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * p.u,
       dir: Math.PI * 0.5,
       spread: 2.2,
       speed: [0.18, 0.62],
@@ -167,6 +176,8 @@ function buildStrobe(fx: Fx<Params>, calm: boolean): void {
       rate: dropRate,
       life: [0.35, 0.5],
       from: { shape: 'line', from: [-width * 0.38, flashY], to: [width * 0.38, flashY] },
+      flight: { from3d: { shape: 'sphere', at: [0, flashY, 0], r: width * 0.2 }, dragZ: 1.2 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.8 * k * (0.5 + 0.5 * p.u),
       dir: -Math.PI * 0.5,
       spread: 1.2,
       speed: [0.25, 0.85],

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx, Paint, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Paint, Role, Vec3 } from '../../core/index.ts';
 import { disc, ring } from '../../shapes/basic.ts';
 
 type Param = 'size' | 'weave' | 'width' | 'depth' | 'drawTime' | 'hold' | 'gap' | 'split' | 'beads';
@@ -33,11 +33,12 @@ function knot(fx: Fx<Param>, calm: boolean): void {
   const wipeFrom = lastDrawn + fx.p.hold;
   const life = Math.min(TOTAL, wipeFrom + WIPE) - LEAD;
 
-  // Where the strand runs at parameter t, and which way it runs.
+  // Where the strand runs in 3D space at parameter t: a true (2, weave) torus knot whose z rises over and dives under.
   const t0 = Math.PI / (2 * q);
-  const at = (t: number): Vec2 => {
+  const zAmp = fx.rand.range(0.7, 0.82) * R * depth;
+  const at = (t: number): Vec3 => {
     const r = R * (1 + depth * Math.cos(q * t));
-    return [r * Math.cos(2 * t), r * Math.sin(2 * t)];
+    return [r * Math.cos(2 * t), r * Math.sin(2 * t), zAmp * Math.sin(q * t)];
   };
   const speed = (t: number): number => {
     const a = at(t - 1e-3);
@@ -45,27 +46,28 @@ function knot(fx: Fx<Param>, calm: boolean): void {
     return Math.hypot(b[0] - a[0], b[1] - a[1]) / 2e-3;
   };
   /** The strand's place at s (0 to 1 round the loop), pushed sideways by `off` units. */
-  const path = (s: number, off = 0): Vec2 => {
+  const path = (s: number, off = 0): Vec3 => {
     const t = t0 + TAU * s;
     const a = at(t - 2e-3);
     const b = at(t + 2e-3);
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
     const p = at(t);
-    return [p[0] - ((b[1] - a[1]) / l) * off, p[1] + ((b[0] - a[0]) / l) * off];
+    return [p[0] - ((b[1] - a[1]) / l) * off, p[1] + ((b[0] - a[0]) / l) * off, p[2]];
   };
 
   // Crossings. Crossing k is where the strand at t = (pi/2 + k pi)/weave meets itself half a loop later; the strand
   // that goes under is its second visit for even k and its first for odd k, which alternates over and under all the way
   // round. Each leaves a gap in that strand the width of the one going over.
   const gaps: { s: number; half: number; x: number; y: number }[] = [];
-  const bead: Vec2[] = [];
+  const bead: Vec3[] = [];
   for (let k = 0; k < q; k += 1) {
     const t1 = (Math.PI / 2 + k * Math.PI) / q;
     const under = k % 2 === 0 ? t1 + Math.PI : t1;
     const sUnder = (((under - t0) / TAU) % 1 + 1) % 1;
     const len = fx.p.gap * (1.15 * w + 0.06);
-    gaps.push({ s: sUnder, half: len / speed(under) / TAU / 2 * 2, x: at(t1)[0], y: at(t1)[1] });
-    bead.push(at(t1));
+    const overPt = at(t1);
+    gaps.push({ s: sUnder, half: len / speed(under) / TAU / 2 * 2, x: overPt[0], y: overPt[1] });
+    bead.push([overPt[0], overPt[1], Math.abs(overPt[2]) + 0.04]);
   }
   gaps.sort((a, b) => a.s - b.s);
   // The pieces of strand between the gaps, from where the quill starts round to where it ends.
@@ -116,7 +118,7 @@ function knot(fx: Fx<Param>, calm: boolean): void {
       return ((((k % 2 === 0 ? t1 : t1 + Math.PI) - t0) / TAU) % 1 + 1) % 1;
     };
     for (let k = 0; k < q; k += 1) {
-      const p = bead[k] ?? [0, 0];
+      const p = bead[k] ?? [0, 0, 0];
       // Time the quill's reach gets to the crossing, by bisection on the reach curve.
       const target = sOver(k);
       let lo = 0;
@@ -150,12 +152,13 @@ function knot(fx: Fx<Param>, calm: boolean): void {
     // The knot closes: a ring spreads from the place the quill began and a few sparks rise from it, like a festival fire.
     const start = path(0);
     fx.shape(ring, {
-      name: 'seal', at: lastDrawn, dur: 0.45, pos: start, size: (u) => 1.35 * ((0.3 + 0.5 * ease.outCubic(u)) * (0.6 + R * 0.3) + w),
+      name: 'seal', at: lastDrawn, dur: 0.45, pos: start, facing: 'upright', size: (u) => 1.35 * ((0.3 + 0.5 * ease.outCubic(u)) * (0.6 + R * 0.3) + w),
       color: fx.recoloured('seal') ? 'accent' : 'bad', color2: hot('seal'), alpha: (u) => 1 - ease.out(u), glow: 0.8,
       p: { radius: 0.6, width: (u) => 0.16 * (1 - u) + 0.04, bloom: 0.3 },
     });
     fx.sprites({
-      name: 'sparks', sprite: 'mote', at: lastDrawn, count: 14 * n, emit: 0.12, life: [0.5, 0.9], from: { shape: 'disc', r: 0.15, at: start },
+      name: 'sparks', sprite: 'mote', at: lastDrawn, count: 14 * n, emit: 0.12, life: [0.5, 0.9], from: { shape: 'disc', r: 0.15, at: [start[0], start[1]] },
+      depthOffset: (p) => start[2] + (p.r[3] - 0.5) * 0.9 * (0.25 + p.u),
       dir: Math.PI / 2, spread: 2.4, speed: [0.8, 2.4], drag: 2, gravity: -1.2, size: [0.05, 0.1],
       sizeOver: keys([0, 1], [0.6, 0.8], [1, 0]), color: ['core', 'bad', 'accent'], glow: 1,
     });

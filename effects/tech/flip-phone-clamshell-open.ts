@@ -1,7 +1,53 @@
-import { clamp01, defineEffect, ease, fade, fall, keys, lerp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, fade, fall, keys, lerp, TAU } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { clamshellBase, clamshellLid } from '../../shapes/tech-flip-phone-clamshell-open.ts';
+
+const BASE_SHIFT = 0.74;
+const PHONE_DEPTH = 0.56;
+
+const BASE_OUTLINE: readonly [number, number][] = [
+  [-0.08, -0.28],
+  [1.26, -0.28],
+  [1.31, -0.21],
+  [1.31, 0.08],
+  [1.26, 0.14],
+  [-0.04, 0.14],
+  [-0.09, 0.07],
+  [-0.09, -0.21],
+];
+
+const LID_OUTLINE: readonly [number, number][] = [
+  [-0.06, 0.00],
+  [1.28, 0.00],
+  [1.28, 0.16],
+  [1.46, 0.16],
+  [1.46, 0.28],
+  [1.28, 0.28],
+  [1.20, 0.35],
+  [-0.02, 0.35],
+  [-0.08, 0.28],
+  [-0.08, 0.06],
+];
+
+const HINGE_BARREL: readonly [number, number][] = Array.from({ length: 12 }, (_, i): [number, number] => {
+  const a = (i / 12) * TAU;
+  return [0.15 * Math.cos(a), 0.15 * Math.sin(a)];
+});
+
+const KEYPAD_DECK: readonly [number, number][] = [
+  [0.18, 0.125],
+  [1.02, 0.125],
+  [1.02, 0.185],
+  [0.18, 0.185],
+];
+
+const SCREEN_STRIP: readonly [number, number][] = [
+  [0.16, -0.012],
+  [1.00, -0.012],
+  [1.00, 0.045],
+  [0.16, 0.045],
+];
 
 type Param =
   | 'latchForce'
@@ -26,12 +72,13 @@ function buildClamshell(fx: Fx<Param>, calm: boolean): void {
   const LATCH_TIME = LATCH_U * TOTAL_DUR;
   const LOCK_TIME = LOCK_U * TOTAL_DUR;
 
-  // Hinge pin coordinates in world space (left side of horizontal lower handset base).
+  // Hinge pin coordinates in world space (left side of horizontal lower handset base, resting flush on z = 0).
   const baseQuadW = 1.44 * phoneScale;
   const baseQuadH = 1.28 * phoneScale;
-  const basePosY = -0.38 * phoneScale;
+  const basePosY = 0.28 * baseQuadH;
   const hingeX = -0.5 * baseQuadW;
   const hingeY = basePosY + 0.04 * baseQuadH;
+  const frontZ = PHONE_DEPTH * 0.5 * baseQuadH;
   const lidHalfLen = 0.54 * baseQuadW;
   const latchX = 0.52 * baseQuadW;
   const latchY = basePosY + 0.11 * baseQuadH;
@@ -68,11 +115,57 @@ function buildClamshell(fx: Fx<Param>, calm: boolean): void {
   };
 
   // 1. Lower retro handset body with steel hinge barrel, keypad bumps and silver latch.
+  fx.mesh({
+    name: 'handsetBase',
+    at: 0,
+    dur: TOTAL_DUR,
+    pos: [hingeX, 0, hingeY],
+    size: (u) => baseQuadH * openScale(u),
+    geometry: { kind: 'extrude', outline: BASE_OUTLINE, depth: PHONE_DEPTH, bevel: 0.036 },
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    rim: 0.36,
+    emissive: 0.22,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'handsetBase',
+    at: 0,
+    dur: TOTAL_DUR,
+    pos: [hingeX, 0, hingeY],
+    size: (u) => baseQuadH * openScale(u),
+    geometry: { kind: 'extrude', outline: HINGE_BARREL, depth: PHONE_DEPTH + 0.08, bevel: 0.025 },
+    color: 'secondary',
+    color2: 'accent',
+    color3: 'primary',
+    rim: 0.4,
+    emissive: 0.24,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'handsetBase',
+    at: 0,
+    dur: TOTAL_DUR,
+    pos: [hingeX, 0, hingeY],
+    size: (u) => baseQuadH * openScale(u),
+    geometry: { kind: 'extrude', outline: KEYPAD_DECK, depth: PHONE_DEPTH - 0.14, bevel: 0.015 },
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    rim: 0.25,
+    emissive: 0.14,
+    fallback: 'none',
+  });
   fx.shape(clamshellBase, {
     name: 'handsetBase',
     at: 0,
     dur: TOTAL_DUR,
-    pos: [0, basePosY],
+    facing: 'upright',
+    pos: (u): Vec3 => {
+      const sc = openScale(u);
+      return [hingeX + 0.5 * baseQuadW * sc, hingeY - 0.04 * baseQuadH * sc, frontZ + 0.018 * baseQuadH];
+    },
     size: [baseQuadW, baseQuadH],
     color: 'primary',
     color2: 'accent',
@@ -83,21 +176,50 @@ function buildClamshell(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 2. Upper clamshell lid pinned cleanly to the steel hinge barrel, springing up to lock at a right angle.
+  fx.mesh({
+    name: 'clamshellLid',
+    at: 0,
+    dur: TOTAL_DUR,
+    pos: [hingeX, 0, hingeY],
+    size: (u) => baseQuadH * openScale(u),
+    tilt: (u) => -lidAngleAt(u),
+    geometry: { kind: 'extrude', outline: LID_OUTLINE, depth: PHONE_DEPTH, bevel: 0.025 },
+    color: 'primary',
+    color2: 'secondary',
+    color3: own('clamshellLid') ? 'primary' : 'accent',
+    rim: 0.36,
+    emissive: 0.22,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'clamshellLid',
+    at: 0,
+    dur: TOTAL_DUR,
+    pos: [hingeX, 0, hingeY],
+    size: (u) => baseQuadH * openScale(u),
+    tilt: (u) => -lidAngleAt(u),
+    geometry: { kind: 'extrude', outline: SCREEN_STRIP, depth: PHONE_DEPTH - 0.14, bevel: 0.015 },
+    color: own('clamshellLid') ? 'primary' : 'accent',
+    color2: 'primary',
+    color3: 'secondary',
+    rim: 0.45,
+    emissive: 0.85,
+    fallback: 'none',
+  });
   fx.shape(clamshellLid, {
     name: 'clamshellLid',
     at: 0,
     dur: TOTAL_DUR,
-    pos: (u) => {
+    facing: 'upright',
+    pos: (u): Vec3 => {
       const ang = lidAngleAt(u);
       const sc = openScale(u);
       const r = lidHalfLen * sc;
-      // Pin tracks base's own shrink center [0, basePosY] so lid stays bolted to the hinge even while shrinking out.
-      const hx = hingeX * sc;
-      const hy = basePosY + 0.04 * baseQuadH * sc;
       const seamLift = 0.15 * baseQuadH * sc;
       return [
-        hx + Math.cos(ang) * r - Math.sin(ang) * seamLift,
-        hy + Math.sin(ang) * r + Math.cos(ang) * seamLift,
+        hingeX + Math.cos(ang) * r - Math.sin(ang) * seamLift,
+        hingeY + Math.sin(ang) * r + Math.cos(ang) * seamLift,
+        frontZ + 0.022 * baseQuadH,
       ];
     },
     size: [baseQuadW, baseQuadH],
@@ -117,9 +239,9 @@ function buildClamshell(fx: Fx<Param>, calm: boolean): void {
     name: 'swingArc',
     at: LATCH_TIME,
     dur: Math.max(0.24, (LOCK_U - LATCH_U) * TOTAL_DUR + 0.14),
-    path: (s) => {
+    path: (s): Vec3 => {
       const a = lerp(0.06, lockAngle, s);
-      return [hingeX + Math.cos(a) * arcR, hingeY + Math.sin(a) * arcR];
+      return [hingeX + Math.cos(a) * arcR, hingeY + Math.sin(a) * arcR, Math.sin(s * Math.PI) * 0.16 * phoneScale];
     },
     head: (u) => ease.outCubic(clamp01(u / 0.72)),
     tail: (u) => ease.inOut(clamp01((u - 0.26) / 0.64)),
@@ -137,7 +259,8 @@ function buildClamshell(fx: Fx<Param>, calm: boolean): void {
     name: 'snapRings',
     at: LATCH_TIME,
     dur: 0.24,
-    pos: [latchX, latchY],
+    facing: 'upright',
+    pos: [latchX, latchY, frontZ + 0.03 * baseQuadH],
     size: clickR,
     color: 'accent',
     color2: 'primary',
@@ -155,7 +278,8 @@ function buildClamshell(fx: Fx<Param>, calm: boolean): void {
     name: 'snapRings',
     at: LOCK_TIME,
     dur: calm ? 0.36 : 0.3,
-    pos: [hingeX, hingeY],
+    facing: 'upright',
+    pos: [hingeX, hingeY, frontZ + 0.03 * baseQuadH],
     size: lockR,
     color: 'accent',
     color2: 'primary',
@@ -194,6 +318,7 @@ function buildClamshell(fx: Fx<Param>, calm: boolean): void {
       count: seamN,
       life: [0.28, 0.48],
       from: { shape: 'line', from: [hingeX + 0.1 * phoneScale, latchY], to: [latchX, latchY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * PHONE_DEPTH * baseQuadH,
       dir: Math.PI * 0.42,
       spread: 1.15,
       speed: calm ? [0.45, 0.95] : [0.9, 2.1 * Math.sqrt(latchForce)],
@@ -217,6 +342,7 @@ function buildClamshell(fx: Fx<Param>, calm: boolean): void {
       count: lockN,
       life: [lockMaxLife * 0.55, lockMaxLife],
       from: { shape: 'ring', r: 0.18 * phoneScale, at: [hingeX, hingeY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * (PHONE_DEPTH + 0.18) * baseQuadH,
       dir: Math.PI * 0.65,
       spread: Math.PI * 1.35,
       speed: calm ? [0.55, 1.1] : [1.2, 2.7 * Math.sqrt(latchForce)],
@@ -252,7 +378,9 @@ export default defineEffect({
   duration: 1.35,
   extent: 2.35,
   extentMax: 4.8,
-  center: [0, 0.35],
+  center: [0, 0.35 + BASE_SHIFT],
+  kind: 'peel',
+  objects: ['handsetBase', 'clamshellLid'],
   elemental: false,
   params: {
     latchForce: {

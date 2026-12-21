@@ -1,14 +1,14 @@
 import { defineEffect, fall, keys } from '../../core/index.ts';
 import { burst, glow } from '../../shapes/basic.ts';
 
-type Point = [number, number];
+type Point = [number, number, number];
 
 function sample(points: Point[], s: number): Point {
   const t = Math.max(0, Math.min(1, s)) * (points.length - 1);
   const i = Math.min(points.length - 2, Math.floor(t));
-  const [x, y] = points[i]!;
-  const [a, b] = points[i + 1]!;
-  return [x + (a - x) * (t - i), y + (b - y) * (t - i)];
+  const [x, y, z] = points[i]!;
+  const [a, b, c] = points[i + 1]!;
+  return [x + (a - x) * (t - i), y + (b - y) * (t - i), z + (c - z) * (t - i)];
 }
 
 export default defineEffect({
@@ -59,12 +59,17 @@ export default defineEffect({
     const trim = keys([0, 0], [0.08, 1], [0.6, 1], [0.72, 0.68], [0.81, 0], [1, 0]);
     const level = () => 1;
 
+    // Stagger the three gables in depth so the town skyline separates naturally as the camera orbits.
+    const houseZ = [-0.32, 0.28, -0.22].map(v => v * k);
     // Each slope has sixteen samples. The two outside slopes turn up and over
     // chimney pots; the corners and the peaks pin the wandering wire in place.
     for (let house = 0; house < 3; house++) {
       const cx = (house - 1) * 2 * half;
       const height = pitch * [0.74, 1, 0.63][house]!;
       const peak = eave + height;
+      const hz = houseZ[house]!;
+      const zStart = house > 0 ? (houseZ[house - 1]! + hz) / 2 : hz;
+      const zEnd = house < 2 ? (hz + houseZ[house + 1]!) / 2 : hz;
       for (let j = house ? 1 : 0; j <= 32; j++) {
         const d = Math.abs(j - 16);
         const chimney = (house === 0 && j < 16) || (house === 2 && j > 16);
@@ -76,27 +81,32 @@ export default defineEffect({
           x = cx + (house - 1) * half * edge / 16;
           if (d > 7 && d < 12) y = peak - height * 0.16;
         }
-        profile.push([x, y]);
+        // Blend smoothly across the valley eaves so the ridge line bridges between staggered houses.
+        const z = j < 8 ? zStart + (hz - zStart) * (j / 8)
+          : j > 24 ? hz + (zEnd - hz) * ((j - 24) / 8) : hz;
+        profile.push([x, y, z]);
         const noise = !corner && d % 16 !== 0 ? jag * fx.rand.range(-1, 1) : 0;
-        charge.push([x + noise * 0.42, y + noise]);
+        const noiseZ = !corner && d % 16 !== 0 ? jag * fx.rand.range(-1.6, 1.6) : 0;
+        charge.push([x + noise * 0.42, y + noise, z + noiseZ]);
       }
 
       // A short return under each eave and a divided attic light make the
       // roof readable without painting over the entire building below it.
       for (const side of [-1, 1]) {
         const x = cx + side * half * 0.83;
+        const eaveZ = side < 0 ? zStart + (hz - zStart) * 0.17 : hz + (zEnd - hz) * 0.83;
         fx.ribbon({ name: 'roofs', dur: 1.12, segments: 2,
-          path: s => [x, eave + height * 0.14 - 0.9 * s],
+          path: s => [x, eave + height * 0.14 - 0.9 * s, eaveZ - 0.06 * k],
           width: u => 0.085 * trim(u), taper: s => 1 - s * s, color: ['secondary', 'primary'] });
         for (const row of [0, 1]) {
           fx.ribbon({ name: 'roofs', dur: 1.12, segments: 2,
-            path: s => [cx + side * half * 0.095, eave + height * 0.25 - 0.22 * row - 0.17 * s],
+            path: s => [cx + side * half * 0.095, eave + height * 0.25 - 0.22 * row - 0.17 * s, hz - 0.06 * k],
             width: u => 0.13 * half * trim(u), taper: level, color: ['accent', 'primary'], glow: 0.25 });
         }
       }
     }
     fx.ribbon({ name: 'roofs', dur: 1.12, segments: 96,
-      path: s => { const [x, y] = sample(profile, s); return [x, y - 0.115]; },
+      path: s => { const [x, y, z] = sample(profile, s); return [x, y - 0.115, z - 0.07 * k]; },
       width: u => 0.21 * trim(u), taper: level, color: 'secondary' });
 
     const head = (u: number) => Math.min(1, u * 1.12 / travel);
@@ -110,18 +120,28 @@ export default defineEffect({
 
     for (let i = 0; i < 3; i++) {
       const at = travel * (i + 0.5) / 3;
-      const [x, y] = profile[16 + i * 32]!;
+      const [x, y, z] = profile[16 + i * 32]!;
       const sign = i === 0 ? -1 : 1;
       const lean = sign * fx.rand.range(0.23, 0.52);
+      const leanZ = fx.rand.range(-0.35, 0.35);
       const length = reach * (i === 1 ? 1.52 : 1.12);
-      const fork: Point[] = [[x, y]];
+      const fork: Point[] = [[x, y, z]];
       for (let j = 1; j <= 8; j++) {
         const t = j / 8;
-        fork.push([x + length * (t * lean + fx.rand.range(-0.15, 0.15)), y + length * t]);
+        fork.push([
+          x + length * (t * lean + fx.rand.range(-0.15, 0.15)),
+          y + length * t,
+          z + length * (t * leanZ + fx.rand.range(-0.16, 0.16)),
+        ]);
       }
-      const [bx, by] = fork[3]!;
-      const twig: Point[] = [[bx, by], [bx - sign * length * 0.26, by + length * 0.12],
-        [bx - sign * length * 0.19, by + length * 0.2], [bx - sign * length * 0.46, by + length * 0.39]];
+      const [bx, by, bz] = fork[3]!;
+      const twigZ = fx.rand.sign() * length;
+      const twig: Point[] = [
+        [bx, by, bz],
+        [bx - sign * length * 0.26, by + length * 0.12, bz + twigZ * 0.14],
+        [bx - sign * length * 0.19, by + length * 0.2, bz + twigZ * 0.24],
+        [bx - sign * length * 0.46, by + length * 0.39, bz + twigZ * 0.36],
+      ];
       for (const line of [fork, twig]) {
         fx.ribbon({ name: 'forks', at, dur: 0.43, segments: line.length - 1,
           path: s => sample(line, s), head: u => Math.min(1, 6 * u),
@@ -129,13 +149,14 @@ export default defineEffect({
           color: ['core', 'core', 'primary'], glow: 0.85 });
       }
       if (fx.look.edge > 0.2) {
-        fx.shape(glow, { name: 'corona', at, dur: 0.54, pos: [x, y], size: 0.78 * k,
+        fx.shape(glow, { name: 'corona', at, dur: 0.54, pos: [x, y, z], facing: 'camera', size: 0.78 * k,
           color: 'primary', alpha: u => 0.63 * (1 - u) ** 2, glow: 1, p: { power: 1.6 } });
       }
-      fx.shape(burst, { name: 'crowns', at, dur: 0.3, pos: [x, y], size: u => 0.47 * k * (1 - u * u),
+      fx.shape(burst, { name: 'crowns', at, dur: 0.3, pos: [x, y, z], facing: 'camera', size: u => 0.47 * k * (1 - u * u),
         rot: fx.rand.angle(), color: 'accent', color2: 'core', glow: 0.85,
         p: { spikes: 5, sharp: 2.8, inner: 0.15, jitter: 0.35 } });
       fx.sprites({ name: 'sparks', at, sprite: 'spark', count: sparks * fx.intensity, from: { shape: 'point', at: [x, y] },
+        depthOffset: (p) => z + (p.r[3] - 0.5) * 1.6 * k * p.u,
         emit: 0.055, life: [0.21, 0.45], dir: Math.PI / 2, spread: 3.6, speed: [1.8, 4.6], gravity: 10, drag: 3,
         size: [0.034, 0.066], sizeOver: fall(0.28), aspect: [1.5, 3.5], color: ['core', 'accent', 'primary'], glow: 0.9 });
     }

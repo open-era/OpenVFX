@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, fade, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import {
   carvingKnife,
   hazelTallyStick,
@@ -28,18 +28,16 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
   const soft = fx.look.edge > 0.2;
   const pixel = fx.look.theme.pixel > 0;
 
-  const stickL = fx.p.stickLength * k;
-  const depth = fx.p.notchDepth;
-  const prior = Math.round(fx.p.priorNotches);
-  const chips = Math.round(fx.p.chipCount * (calm ? 0.5 : 1) * n);
-  const glint = fx.p.bladeGlint;
-  const curl = fx.p.curlSize;
-  const knifeS = fx.p.knifeSize * k;
-  const warmth = fx.p.lampWarmth;
+  const { stickLength, notchDepth: depth, priorNotches, chipCount, bladeGlint: glint, curlSize: curl,
+    knifeSize, lampWarmth: warmth } = fx.p as Record<Param, number>;
+  const stickL = stickLength * k;
+  const prior = Math.round(priorNotches);
+  const chips = Math.round(chipCount * (calm ? 0.5 : 1) * n);
+  const knifeS = knifeSize * k;
 
-  // Split hazel stick sits slightly below centre at a gentle tactile tilt (-0.10 rad).
-  const stickY = -0.24 * k;
+  // Keep the low end of the tilted stock just above the bench.
   const stickTilt = -0.10;
+  const stickY = stickL * (0.32 * 0.56 * Math.cos(stickTilt) - 0.88 * Math.sin(stickTilt));
   const stickQuadW = stickL / 0.76;
   const stickQuadH = stickQuadW * 0.56;
 
@@ -58,11 +56,30 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
   // Fresh notch catches the lamp brightly right after the cut, holds a bright edge, then dulls softly to cream.
   const shineCurve = keys([0, 0], [0.22, 0], [0.36, 1.25 * warmth], [0.62, 0.95 * warmth], [0.84, 0.22 * warmth], [1, 0]);
 
+  // Extrude the split stock behind the grain. Match each V where its walls cross the top edge.
+  const top = 0.32 * 0.56;
+  const outline: Vec2[] = [[-0.875, -top + 0.025], [-0.875, top - 0.025], [-0.84, top]];
+  for (let i = 0; i < prior; i++) {
+    const x = -0.66 + 0.7 * (i + 0.5) / prior;
+    const half = 0.052 * 0.13 / 0.145;
+    outline.push([x - half, top], [x, top - 0.13 * 0.56], [x + half, top]);
+  }
+  const cut = 0.13 + 0.12 * depth;
+  const halfCut = (0.072 + 0.04 * depth) * (cut - 0.02) / cut;
+  outline.push([0.36 - halfCut, top], [0.36, top - (cut - 0.02) * 0.56], [0.36 + halfCut, top],
+    [0.84, top], [0.875, top - 0.025], [0.875, -top + 0.025], [0.84, -top], [-0.84, -top]);
+  const faceZ = 0.106 * stickL;
+  fx.mesh({
+    name: 'tallyStick', dur: stickDur, geometry: { kind: 'extrude', outline, depth: 0.2 },
+    size: u => stickL * stickOpen(u), tilt: -stickTilt, pos: [0, 0, stickY],
+    color: 'accent', color2: 'secondary', color3: 'primary', rim: 0.18, emissive: 0,
+    alpha: flat ? 1 : fade(0.05, 0.14), fallback: 'none',
+  });
   fx.shape(hazelTallyStick, {
     name: 'tallyStick',
     at: 0,
     dur: stickDur,
-    pos: [0, stickY],
+    pos: u => [0, stickY, faceZ * stickOpen(u)], facing: 'upright',
     size: [stickQuadW, stickQuadH],
     rot: stickTilt,
     color: 'primary',
@@ -110,11 +127,25 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
     return 0.12 - 0.26 * ease.out((u - 0.62) / 0.38);
   };
 
+  const knifeOpen = keys([0, 0.4], [0.12, 1], [0.80, 1], [0.92, 0], [1, 0]);
+  const knifeZ = (u: number) => faceZ + knifeS * (0.014 + 0.24 * (1 - ease.outCubic(clamp01(u / 0.26)))
+    + 0.36 * ease.out(clamp01((u - 0.62) / 0.38)));
+  // The rounded grip projects behind the moving face and follows the bolster through the cut.
+  fx.ribbon({
+    name: 'tallyKnife', at: 0.02, dur: knifeDur, segments: 12,
+    path: (s, u) => {
+      const [x, y] = knifePos(u);
+      const a = knifeRot(u), r = (0.13 + 0.68 * s) * knifeW * 0.76 * knifeOpen(u);
+      return [x + Math.cos(a) * r, y + Math.sin(a) * r, knifeZ(u) - 0.1 * knifeS * knifeOpen(u)];
+    },
+    width: u => knifeH * 0.34 * knifeOpen(u), taper: s => 0.72 + 0.28 * Math.sin(Math.PI * s),
+    color: ['secondary', 'primary', 'secondary'], alpha: flat ? 1 : fade(0.10, 0.22), glow: 0,
+  });
   fx.shape(carvingKnife, {
     name: 'tallyKnife',
     at: 0.02,
     dur: knifeDur,
-    pos: knifePos,
+    pos: u => [...knifePos(u), knifeZ(u)], facing: 'upright',
     size: [knifeW, knifeH],
     rot: knifeRot,
     color: 'primary',
@@ -123,7 +154,7 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
     alpha: flat ? 1 : fade(0.10, 0.22),
     glow: soft ? 0.58 : 0,
     p: {
-      open: keys([0, 0.4], [0.12, 1], [0.80, 1], [0.92, 0], [1, 0]),
+      open: knifeOpen,
       glint: ramp(0.05, 0.95, ease.inOut),
     },
   });
@@ -137,7 +168,8 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
       const sign = c === 0 ? 1 : -1;
       const delay = c * 0.05;
       const rScale = (0.34 + 0.22 * curl) * k * (c === 0 ? 1 : 0.72);
-      const curlPath = (s: number, u: number): Vec2 => {
+      const pitch = 0.48 + 0.22 * fx.rand.next();
+      const curlPath = (s: number, u: number): Vec3 => {
         // Uncoil upward and spiral into a tight shaving curl as u progresses.
         const lift = ease.outCubic(u) * (0.52 + 0.26 * curl) * k;
         const driftX = sign * (-0.18 - 0.24 * ease.out(u)) * k;
@@ -145,7 +177,7 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
         const rad = rScale * (0.28 + 0.72 * (1 - s * 0.62)) * (0.45 + 0.55 * ease.out(u));
         const cx = notchX + driftX * s + sign * Math.cos(turns - 1.2) * rad * s;
         const cy = notchY + 0.04 * k + lift * s + Math.sin(turns - 1.2) * rad * s;
-        return [cx, cy];
+        return [cx, cy, faceZ + sign * s * (pitch * lift + 0.5 * Math.cos(turns) * rad)];
       };
 
       fx.ribbon({
@@ -172,7 +204,7 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
       name: 'notchGlint',
       at: 0.28,
       dur: 0.76,
-      pos: [notchX, notchY + 0.03 * k],
+      pos: [notchX, notchY + 0.03 * k, faceZ + 0.035 * k],
       size: glintSize,
       color: 'accent',
       color2: 'core',
@@ -199,6 +231,7 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
       at: 0.23,
       emit: 0.18,
       count: shardN,
+      depthOffset: p => faceZ + (p.r[3] - 0.5) * 1.45 * k * ease.out(p.u),
       life: [0.34, 0.64],
       from: { shape: 'disc', r: 0.08 * k, at: [notchX, notchY + 0.04 * k] },
       dir: Math.PI * 0.64,
@@ -223,6 +256,7 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
       at: 0.26,
       emit: 0.20,
       count: moteN,
+      depthOffset: p => faceZ + (p.r[3] - 0.5) * k * (0.12 + 0.62 * ease.out(p.u)),
       life: [0.42, 0.72],
       from: { shape: 'disc', r: 0.14 * k, at: [notchX, notchY + 0.08 * k] },
       dir: Math.PI / 2,
@@ -263,6 +297,7 @@ function buildTallyCut(fx: Fx<Param>, calm: boolean): void {
 export default defineEffect({
   id: 'ambient.tally-stick-notches',
   title: 'Tally stick notches',
+  kind: 'peel',
   category: 'ambient',
   objects: ['tallyStick', 'tallyKnife'],
   use: 'A short carving knife slices a fresh notch into a split hazel tally stick, peeling up a pale curl of wood while the cut edge catches lamplight before dulling to cream. Place it where a trade or count is recorded.',
@@ -276,7 +311,7 @@ export default defineEffect({
   extent: 1.95,
   // At max stickLength 1.92, knifeSize 1.55 and curlSize 1.8 the knife approach and stick stay inside 2.95 units.
   extentMax: 3.05,
-  center: [0, 0.05],
+  center: [0, 0.68],
   elemental: true,
   source: 'tally-stick-notches/tally-stick-knife-bite',
   params: {

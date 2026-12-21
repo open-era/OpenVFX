@@ -3,10 +3,14 @@ import { defineEffect, keys } from '../../core/index.ts';
 type Builder = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
 
 function liftCrumbs(fx: Builder, calm: boolean) {
-  const { count, spread, drift, lift, flutter, stagger } = fx.p as Record<'count' | 'spread' | 'drift' | 'lift' | 'flutter' | 'stagger', number>;
-  const size = fx.p.size! * (fx.look.solid > 0 ? 0.93 : 1.42) * (calm ? 1.12 : 1);
+  const { count, spread, drift, lift, flutter, stagger, size: scale } = fx.p as Record<'count' | 'spread' | 'drift' | 'lift' | 'flutter' | 'stagger' | 'size', number>;
+  const size = scale * (fx.look.solid > 0 ? 0.93 : 1.42) * (calm ? 1.12 : 1);
   const motion = calm ? 0.38 : 1;
-  const grow = keys([0, 0.2], [0.1, 1], [0.55, 0.96], [0.78, 0.7], [1, 0]);
+  const cross = fx.rand.range(-0.28, 0.28);
+  // Start across a patch of tabletop, then let the draught fan out the lighter pieces.
+  const depth = (birth: number, air: number, u: number, response: number) =>
+    (birth - 0.5) * spread * 1.12 + (air - 0.5 + cross) * drift * motion * response * u;
+  const grow = keys([0, 0.2], [0.1, 1], [0.65, 1], [0.86, 0.86], [1, 0]);
   const fade = keys([0, 0], [0.09, 1], [0.6, 1], [1, 0]);
 
   // The leading dust catches the air before the denser pieces leave the surface.
@@ -15,6 +19,7 @@ function liftCrumbs(fx: Builder, calm: boolean) {
     from: { shape: 'line', from: [-spread, 0], to: [spread, 0.05] }, emit: stagger, life: [0.95, 1.48],
     dir: 0, spread: 0.12, speed: [0.36 * drift * motion, drift * motion],
     gravity: -2.25 * lift * motion, drag: 0.7,
+    depthOffset: p => depth(p.r[3]!, p.r[2]!, p.u, 1.18),
     size: [0.036 * size, 0.066 * size], sizeOver: grow, alphaOver: fade,
     color: 'accent', glow: 0.14,
   });
@@ -23,6 +28,7 @@ function liftCrumbs(fx: Builder, calm: boolean) {
     from: { shape: 'line', from: [-spread, 0.02], to: [spread, 0] }, at: 0.08, emit: stagger, life: [1.04, 1.44],
     dir: 0, spread: 0.09, speed: [0.2 * drift * motion, 0.76 * drift * motion],
     gravity: -1.34 * lift * motion, drag: 0.52,
+    depthOffset: p => depth(p.r[3]!, p.r[2]!, p.u, 0.54),
     rot: [-3, 3], spin: [-flutter * motion, flutter * motion],
     size: [0.075 * size, 0.118 * size], aspect: [0.82, 1.48],
     sizeOver: grow, alphaOver: fade, color: 'secondary', glow: 0,
@@ -32,6 +38,7 @@ function liftCrumbs(fx: Builder, calm: boolean) {
     from: { shape: 'line', from: [-spread, 0], to: [spread, 0.04] }, at: 0.13, emit: stagger, life: [1.16, 1.56],
     dir: 0, spread: 0.16, speed: [0.08 * drift * motion, 1.22 * drift * motion],
     gravity: -1.79 * lift * motion, drag: 0.6,
+    depthOffset: p => depth(p.r[3]!, p.r[2]!, p.u, 0.92),
     wobble: { amp: 0.022 * flutter * motion, freq: 1.15 },
     rot: [-3, 3], spin: [-1.4 * flutter * motion, 1.4 * flutter * motion],
     size: [0.055 * size, 0.097 * size], aspect: [1.05, 1.66],

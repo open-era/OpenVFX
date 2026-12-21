@@ -15,13 +15,25 @@ function pose(calm: boolean) {
     const tip = (u: number) => (reachOut(u) - 1) * motion * reach;
     const length = (u: number) => k * clothSize(u) * (1.06 + 0.53 * tip(u));
     const lift = (u: number) => motion * (0.12 * Math.sin(u * Math.PI * 2) - 0.07);
+    // 3D-first: the sleeve is an upright cloth panel in space, yawed so the cuff and fist come toward the
+    // viewer and the trailing hem recedes, then lunging toward the viewer on the snap. The pressure ribbons
+    // follow that yawed plane and peel around it in depth, the crack fan cones into depth at the wrist, and
+    // the fibres scatter through depth. Flat hosts ignore z and facing, so the 2D sheet stays the drawing.
+    const PLANE_Z = 0.20;
+    const centreX = (u: number) => k * tip(u) - 0.305 * length(u);
+    const sleeveZ = (u: number) => k * (0.30 * (reachOut(u) - 0.42) * motion);
+    const sleeveDepth = (x: number, u: number) => sleeveZ(u) + PLANE_Z * (x - centreX(u));
 
     // The pressure trails separate from the upper and lower edges as the cuff opens.
     for (const side of [-1, 1]) {
       fx.ribbon({
         name: 'slipstream', at: windup * 0.38, dur: 0.25, segments: 18,
-        path: (s, u) => [k * (-1.44 + s * (1.42 + 0.34 * motion * u)),
-          k * side * (0.32 * opening + 0.17 * (1 - s) + flare * motion * u * 0.31 + 0.07 * Math.sin(s * 5 - u * 4))],
+        path: (s, u): [number, number, number] => {
+          const x = k * (-1.44 + s * (1.42 + 0.34 * motion * u));
+          return [x,
+            k * side * (0.32 * opening + 0.17 * (1 - s) + flare * motion * u * 0.31 + 0.07 * Math.sin(s * 5 - u * 4)),
+            sleeveDepth(x, u) + k * (side * 0.20 * s * motion + 0.18 * Math.sin(Math.PI * s) * motion)];
+        },
         head: ramp(0.1, 1, ease.outCubic), tail: u => u * u,
         width: u => k * weight * 0.105 * (1 - u * u), taper: s => Math.sin(Math.PI * s),
         color: ['secondary', 'primary', 'core'], glow: 0.25,
@@ -29,7 +41,8 @@ function pose(calm: boolean) {
     }
     fx.shape(giSleeve, {
       name: 'sleeve', dur: 0.43,
-      pos: u => [k * tip(u) - 0.305 * length(u), -0.12 * k * clothSize(u) * lift(u)],
+      pos: (u): [number, number, number] => [centreX(u), -0.12 * k * clothSize(u) * lift(u), sleeveZ(u)],
+      facing: [-0.198, 0.099, 0.975],
       size: [length, u => 0.74 * k * clothSize(u)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: {
@@ -48,10 +61,11 @@ function pose(calm: boolean) {
         const span = flare * fx.rand.range(0.78, 1.1) * (central ? 1.22 : 0.86);
         fx.ribbon({
           name: 'crack', at: windup + 0.008 * i, dur: 0.19, segments: 8,
-          path: (s, u) => {
+          path: (s, u): [number, number, number] => {
             const d = span * (s + motion * 0.18 * u * u) * (calm ? 0.68 : 1);
             const kink = s < 0.375 ? 0.105 * s : -0.063 * (1 - s);
-            return [k * (0.04 + dx * d + kink), k * (side * 0.26 * opening + dy * d)];
+            return [k * (0.04 + dx * d + kink), k * (side * 0.26 * opening + dy * d),
+              sleeveDepth(k * 0.04, u) + k * (dx * d * 1.25 * motion + side * 0.16 * d * motion)];
           },
           head: ramp(0.32, 1, ease.outCubic), tail: u => u * u * u,
           width: u => weight * k * (central ? 0.163 : 0.132) * (1 - u * u),
@@ -64,6 +78,7 @@ function pose(calm: boolean) {
         from: { shape: 'point', at: [0, side * k * 0.32 * opening] },
         life: [0.18, 0.32], dir: side * 1.26, spread: 1.04, speed: [2 * motion, 5.2 * motion],
         drag: 4.8, gravity: 3.5, size: [0.024 * k, 0.049 * k], aspect: [1.5, 3.4], sizeOver: fall(0.15),
+        depthOffset: p => k * (0.12 + (p.r[3] - 0.5) * 1.35 * p.u),
         color: ['core', 'accent', 'secondary'], glow: 0.35,
       });
     }

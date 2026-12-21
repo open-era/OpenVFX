@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys, lerp, ramp } from '../../core/index.ts';
-import type { Role } from '../../core/index.ts';
+import type { Role, Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { scopePanel } from '../../shapes/ambient-scope.ts';
 
@@ -94,40 +94,68 @@ export default defineEffect({
     // Switching on: the panel opens from a line.
     const opening = keys([0, 0.04], [0.05, 1]);
     const reach = 0.93 * W;
-    const wave = (lag: number) => (s: number, u: number): [number, number] => {
+    const wave = (lag: number, zBase: number, zRelief: number) => (s: number, u: number): Vec3 => {
       const row = rows[frameOf(u, lag)] ?? [];
       const pos = s * fx.p.pitch;
       const i = Math.min(POINTS, Math.floor(pos));
       const a = row[i] ?? 0;
       const b = row[i + 1] ?? 0;
-      const y = lerp(a, b, pos - i) * level(Math.max(0, u - lag / (D * fx.p.scribble))) * fx.p.amplitude * H * 0.86;
-      return [(2 * s - 1) * reach * shutX(u), y * shutY(u)];
+      const lvl = level(Math.max(0, u - lag / (D * fx.p.scribble)));
+      const y = lerp(a, b, pos - i) * lvl * fx.p.amplitude * H * 0.86;
+      const bow = Math.sin(Math.PI * s) * lvl * 0.05;
+      const z = zBase + zRelief * (y / Math.max(0.2, H)) + bow;
+      return [(2 * s - 1) * reach * shutX(u), y * shutY(u), z * shutY(u)];
     };
     const thick = (k: number) => (u: number) => 0.085 * line * k * (u > SHUT[1] ? Math.max(0, 1 - (u - SHUT[1]) / (SHUT[2] - SHUT[1])) : 1);
     const head = keys([0, 0], [0.09, 1]);
     // The signal is gone with the panel's last width, so no ribbon is left to be cut off at the end.
     const gone = keys([0, 1], [SHUT[2] - 0.02, 1], [SHUT[2], 0]);
 
-    // The panel: a frame, a grid, the centre line the signal will settle on, and a lamp that lights at the lock.
+    // The panel: a 3D CRT monitor housing built from front, mid and rear upright planes joined by four depth corner ribs.
+    const frameW = 0.065 * Math.sqrt(chunk);
+    const cols = Math.max(4, Math.round(W * 3));
+    const rowsN = Math.max(3, Math.round(H * 3));
+    const chassisD = 0.44;
+    const panelH = (u: number): number => (H / 0.9) * shutY(u) * opening(u);
     fx.shape(scopePanel, {
-      name: 'panel', size: [W / 0.9, (u) => (H / 0.9) * shutY(u) * opening(u)], color: 'secondary', color2: 'primary', color3: 'accent',
-      p: { width: 0.065 * Math.sqrt(chunk), cols: Math.max(4, Math.round(W * 3)), rows: Math.max(3, Math.round(H * 3)), lit: (u) => (u >= lock ? 1 : 0), gloom: 0.28 },
+      name: 'panel', pos: [0, 0, -chassisD], facing: 'upright', size: [W / 0.9, panelH], color: 'secondary', color2: 'secondary', color3: 'primary',
+      p: { width: frameW, cols, rows: rowsN, lit: 0, gloom: 0.12 },
+    });
+    fx.shape(scopePanel, {
+      name: 'panel', pos: [0, 0, -chassisD * 0.5], facing: 'upright', size: [W / 0.9, panelH], color: 'secondary', color2: 'primary', color3: 'primary',
+      p: { width: frameW, cols, rows: rowsN, lit: 0, gloom: 0.18 },
+    });
+    fx.shape(scopePanel, {
+      name: 'panel', pos: [0, 0, 0], facing: 'upright', size: [W / 0.9, panelH], color: 'secondary', color2: 'primary', color3: 'accent',
+      p: { width: frameW, cols, rows: rowsN, lit: (u) => (u >= lock ? 1 : 0), gloom: 0.28 },
+    });
+    const ribX = Math.max(0.1, W - 0.045);
+    const ribY = Math.max(0.1, H - 0.045);
+    const ribAlpha = (u: number): number => (u > SHUT[1] ? Math.max(0, 1 - (u - SHUT[1]) / (SHUT[2] - SHUT[1])) : 1);
+    for (const sx of [-1, 1] as const) {
+      for (const sy of [-1, 1] as const) {
+        fx.ribbon({
+          name: 'panel', segments: 2, head: 1, tail: 0, width: frameW * 0.95, taper: () => 1,
+          path: (s, u): Vec3 => [sx * ribX, sy * ribY * shutY(u) * opening(u), lerp(0, -chassisD, s)],
+          color: ['primary', 'secondary'], alpha: ribAlpha, glow: 0.35,
+        });
+      }
+    }
+
+    // The afterglow of the scribble: behind the live signal on the glass face, bowing gently forward when loud.
+    fx.ribbon({
+      name: 'trace', path: wave(3, 0.03, 0.03), head, tail: 0, width: thick(1.5), taper: () => 1, color: 'accent', alpha: (u) => 0.75 * gone(u),
+      glow: 0.6, segments: 96,
+    });
+    // The signal itself: floating forward off the screen with jagged spikes pushing toward the viewer.
+    fx.ribbon({
+      name: 'wave', path: wave(0, 0.11, 0.08), head, tail: 0, width: thick(1), taper: () => 1, color: 'primary', alpha: gone, glow: 1, segments: 96,
+    });
+    fx.ribbon({
+      name: 'wave', path: wave(0, 0.135, 0.08), head, tail: 0, width: thick(0.42), taper: () => 1, color: 'core', alpha: gone, glow: 0.5, segments: 96,
     });
 
-    // The afterglow of the scribble: the line as it was a few redraws ago, in the accent colour, behind the live one.
-    fx.ribbon({
-      name: 'trace', path: wave(3), head, tail: 0, width: thick(1.5), taper: () => 1, color: 'accent', alpha: (u) => 0.75 * gone(u),
-      glow: 0.6, segments: 120,
-    });
-    // The signal itself: a hot core riding a body in the main colour.
-    fx.ribbon({
-      name: 'wave', path: wave(0), head, tail: 0, width: thick(1), taper: () => 1, color: 'primary', alpha: gone, glow: 1, segments: 120,
-    });
-    fx.ribbon({
-      name: 'wave', path: wave(0), head, tail: 0, width: thick(0.42), taper: () => 1, color: 'core', alpha: gone, glow: 0.5, segments: 120,
-    });
-
-    // Static: a handful of specks thrown off at each burst, in proportion to how loud it is.
+    // Static: a handful of specks thrown off at each burst, spreading forward and back out of the screen plane.
     const hot: Role = fx.look.backdrop === 'light' ? 'accent' : 'core';
     for (let k = 0; k < n; k += 1) {
       const mid = ((k + 0.5) / n) * lock;
@@ -136,25 +164,28 @@ export default defineEffect({
       if (count > 0) fx.sprites({
         name: 'noise', sprite: 'mote', count, at: Math.max(0, (mid - 0.5 / n * lock * 0.6) * D), emit: (lock / n) * D * 0.6, life: [0.1, 0.24],
         from: { shape: 'box', w: reach * 0.95, h: Math.max(0.2, fx.p.amplitude * H * (0.3 + loud)) }, speed: [0.1, 0.7], drag: 2,
+        depthOffset: (p) => 0.12 + (p.r[3] - 0.5) * 0.55 * (0.25 + 0.75 * p.u),
         size: pix ? [0.035, 0.06] : [0.025, 0.055], sizeOver: keys([0, 1], [0.6, 1], [1, 0]), color: [hot, 'accent', 'accent', 'primary'], glow: 1,
       });
     }
 
-    // The lock: a bright sweep runs along the flat line, a few marks pop on it, and the lamp comes on.
+    // The lock: a bright sweep arcs forward along the flat line, sparks scatter in depth, and the lamp comes on.
     const tLock = lock * D;
     fx.ribbon({
       name: 'lock', at: tLock, dur: 0.5, loop: false,
-      path: (s) => [(2 * s - 1) * reach * shutX(Math.min(1, lock + 0.01)), 0], head: ramp(0, 1, ease.outCubic), tail: keys([0, 0], [0.35, 0], [1, 1]),
+      path: (s): Vec3 => [(2 * s - 1) * reach * shutX(Math.min(1, lock + 0.01)), 0, 0.11 + 0.08 * Math.sin(Math.PI * s)],
+      head: ramp(0, 1, ease.outCubic), tail: keys([0, 0], [0.35, 0], [1, 1]),
       width: keys([0, 0.2 * line], [1, 0.02 * line]), taper: () => 1, color: ['accent', 'accent', 'core'], glow: 1, segments: 24,
     });
     fx.sprites({
       name: 'lock', sprite: 'spark', count: 10 * fx.intensity, at: tLock, emit: 0.25, life: [0.2, 0.45],
       from: { shape: 'line', from: [-reach, 0], to: [reach, 0] }, dir: Math.PI / 2, spread: 0.7, speed: [0.4, 1.4], drag: 3,
+      depthOffset: (p) => 0.12 + (p.r[3] - 0.5) * 0.65 * (0.25 + 0.75 * p.u),
       size: pix ? [0.045, 0.07] : [0.03, 0.06], aspect: [1, 2.5], sizeOver: ramp(1, 0), color: ['accent', 'core', 'accent'], glow: 1,
     });
     if (soft) {
       fx.shape(glow, {
-        name: 'glow', pos: [0, 0], size: [(u) => W * shutX(u) * 1.05, (u) => 0.55 * shutY(u) * (0.7 + 0.3 * H)],
+        name: 'glow', pos: [0, 0, -chassisD * 0.5], facing: 'upright', size: [(u) => W * shutX(u) * 1.05, (u) => 0.55 * shutY(u) * (0.7 + 0.3 * H)],
         color: 'primary', color2: 'accent', glow: 1,
         alpha: (u) => (u < lock ? 0.08 + 0.1 * level(u) : 0.3 * (u < SHUT[0] ? 1 : 1 - (u - SHUT[0]) / (SHUT[1] - SHUT[0]))),
         p: { power: 2 },

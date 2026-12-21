@@ -1,4 +1,5 @@
-import { defineEffect, keys } from '../../core/index.ts';
+import { defineEffect, keys, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { cableCast } from '../../shapes/cable-cast.ts';
 
 export default defineEffect({
@@ -41,16 +42,30 @@ export default defineEffect({
     };
     const line = { depth, sag, slope, gauge, joint,
       sway: (u: number) => calm ? 0 : sway * Math.sin(2 * Math.PI * u + phase) };
+    // 3D-first: the lit wall is an upright panel at the back; the near lamp's steady main shadow floats
+    // just off its face, and the failing second lamp's shadow drifts forward into the room as its voltage
+    // drops. The two shadows yaw away from the wall in opposite directions and breathe through depth with
+    // the cable's sway, so 0 and 45 degrees read as shadow planes in space. Flat 2D hosts ignore z and
+    // facing and project every pass onto the wall exactly as before.
+    const WALL_Z = -0.52;
+    const flutter = (u: number) => calm ? 0.3 : 1;
+    const drift = (u: number, shift: number) => Math.sin(TAU * u + phase + shift);
+    const wall: Vec3 = [0, 0, WALL_Z];
+    const mainDepth = (u: number): Vec3 => [0, 0, WALL_Z + 0.14 + 0.08 * flutter(u) * drift(u, 0.8)];
+    const secondDepth = (u: number): Vec3 => [0, 0, WALL_Z + 0.46 + 0.22 * loss(u) + 0.14 * flutter(u) * drift(u, 2.3)];
     fx.shape(cableCast, {
       ...common, name: 'lamplight', color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: wall, facing: 'upright',
       p: { ...line, pass: 0, power: u => 1 - loss(u) },
     });
     fx.shape(cableCast, {
       ...common, name: 'secondShadow', color: fx.recoloured('secondShadow') ? 'secondary' : 'dark', color2: 'primary',
+      pos: secondDepth, facing: [-0.27, 0.06, 0.961],
       p: { ...line, pass: 1, spacing: u => gap * (0.55 - 0.28 * loss(u)), blur: gauge * 0.9, power: u => 0.82 * (1 - loss(u)) },
     });
     fx.shape(cableCast, {
       ...common, name: 'mainShadow', color: fx.recoloured('mainShadow') ? 'secondary' : 'dark', color2: 'secondary',
+      pos: mainDepth, facing: [0.16, -0.03, 0.986],
       p: { ...line, pass: 2, spacing: -0.45 * gap, blur: gauge * 0.39, power: u => 0.9 + 0.1 * loss(u) },
     });
     fx.sound('hit', { volume: 0.055, pitch: 1.4 });

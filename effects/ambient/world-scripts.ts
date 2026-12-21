@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys, lerp } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
 
 /** Length of the whole play in seconds: the eight strokes, a held moment with the finished character, the lift-off. */
@@ -8,6 +8,18 @@ const DURATION = 3.7;
 const WIPE_AT = DURATION - 0.7;
 const WIPE_LEN = 0.3;
 const WIPE_STAGGER = 0.03;
+/** Radians the scroll sheet leans back from upright: it faces the reader's eye above. */
+const SHEET_TILT = 0.44;
+/** Sideways curl of the sheet at the edge of the character box, in units: the ends wrap away from the reader. */
+const SHEET_BOW = 0.5;
+/** Gentle horizontal bow of the sheet: the top and bottom rollers sit nearer the reader than its middle. */
+const SHEET_BOW_Y = 0.12;
+/** Units the dried ink rises off the paper as it lifts away. */
+const LIFT_HEIGHT = 0.32;
+/** Normal of the leaning sheet, pointing toward the reader. */
+const SHEET_NORMAL: Vec3 = [0, Math.sin(SHEET_TILT), Math.cos(SHEET_TILT)];
+/** A point at the origin of the sheet, where a missing stroke or hand phase falls back. */
+const SHEET_ORIGIN: Vec3 = [0, 0, 0];
 
 type Cubic = readonly [Vec2, Vec2, Vec2, Vec2];
 
@@ -122,15 +134,19 @@ export default defineEffect({
     // Seconds into the play at which stroke i starts being wiped off, and when it is gone.
     const wipeFrom = (i: number): number => WIPE_AT + WIPE_STAGGER * i;
 
-    /** A point on stroke i at place t along it, in units: the cubic, leaned, scaled and shaken by the hand. */
-    const point = (i: number, t: number): Vec2 => {
+    /** Depth of the leaning, curled scroll sheet at a planar point on it. */
+    const sheetZ = (x: number, y: number): number =>
+      -Math.tan(SHEET_TILT) * y - SHEET_BOW * half * (x / half) ** 2 + SHEET_BOW_Y * half * (y / half) ** 2;
+    /** A point on stroke i at place t along it, in space: the cubic on the sheet, leaned, scaled and shaken by the hand. */
+    const point = (i: number, t: number): Vec3 => {
       const stroke = STROKES[i];
       const ph = phases[i];
-      if (!stroke || !ph) return [0, 0];
+      if (!stroke || !ph) return SHEET_ORIGIN;
       const c = cubic(stroke.curve, t);
       const shake = trembleAmp * Math.sin(Math.PI * t) ** 0.5;
-      const x = c[0] + lean * c[1];
-      return [half * x + shake * Math.sin(t * ph[2] + ph[0]), half * c[1] + shake * Math.sin(t * ph[2] * 0.8 + ph[1])];
+      const x = half * (c[0] + lean * c[1]) + shake * Math.sin(t * ph[2] + ph[0]);
+      const y = half * c[1] + shake * Math.sin(t * ph[2] * 0.8 + ph[1]);
+      return [x, y, sheetZ(x, y)];
     };
     const widthOf = (i: number): number => brush * (STROKES[i]?.weight ?? 1);
 
@@ -149,6 +165,7 @@ export default defineEffect({
     if (soft) {
       fx.shape(glow, {
         name: 'glow', size: 1.25 * half, color: 'secondary', color2: 'primary', glow: 1,
+        pos: [0, 0, -0.55 * half],
         alpha: (u) => {
           const t = u * DURATION;
           return 0.28 * smooth(t / writingEnd) * (1 - smooth((t - WIPE_AT) / (DURATION - WIPE_AT - 0.1)));
@@ -160,7 +177,7 @@ export default defineEffect({
     STROKES.forEach((stroke, i) => {
       const t0 = begin(i);
       const w = Math.max(widthOf(i), minWidth);
-      const route = (s: number): Vec2 => point(i, s);
+      const route = (s: number): Vec3 => point(i, s);
       // The brush's progress along the stroke at layer time (seconds): eased, so it presses, runs, and lifts.
       const along = (t: number): number => ease.smooth(Math.min(1, Math.max(0, t / ts)));
       const taper = taperOf(i);
@@ -168,16 +185,22 @@ export default defineEffect({
       // The stroke once dry: the paler tone it settles into, written with the brush and held until it lifts off.
       const dryDur = wipeFrom(i) + WIPE_LEN - t0;
       const ends = wipeFrom(i) + WIPE_LEN * 0.15;
+      // As the stroke lifts off, the ink still on the paper peels up toward the reader.
+      const liftOff = (u: number): number => LIFT_HEIGHT * smooth((u * dryDur + t0 - wipeFrom(i)) / WIPE_LEN);
+      const onSheet = (s: number, dz: number): Vec3 => {
+        const p = route(s);
+        return [p[0], p[1], p[2] + dz];
+      };
       // The ink bleeding into the paper round the stroke: a broader, fainter band under it that dries with it.
       fx.ribbon({
-        name: 'bleed', at: t0, dur: dryDur, path: (s) => route(s), taper,
+        name: 'bleed', at: t0, dur: dryDur, path: (s, u) => onSheet(s, -0.02 + liftOff(u)), taper,
         head: (u) => along(u * dryDur),
         tail: (u) => smooth((u * dryDur + t0 - wipeFrom(i)) / WIPE_LEN),
         width: (u) => 1.55 * w * (1 - smooth((u * dryDur + t0 - ends) / (wipeFrom(i) + WIPE_LEN - ends))),
         color: 'accent', alpha: soft ? 0.4 : 1, glow: 0.5, segments: 18,
       });
       fx.ribbon({
-        name: 'stroke', at: t0, dur: dryDur, path: (s) => route(s), taper,
+        name: 'stroke', at: t0, dur: dryDur, path: (s, u) => onSheet(s, liftOff(u)), taper,
         head: (u) => along(u * dryDur),
         tail: (u) => smooth((u * dryDur + t0 - wipeFrom(i)) / WIPE_LEN),
         width: (u) => w * (1 - smooth((u * dryDur + t0 - ends) / (wipeFrom(i) + WIPE_LEN - ends))),
@@ -187,7 +210,7 @@ export default defineEffect({
       // The wet ink on top: deep and shining while the brush writes, then it dries away, uncovering the paler stroke.
       const wetDur = ts + dry;
       fx.ribbon({
-        name: 'ink', at: t0, dur: wetDur, path: (s) => route(s), taper,
+        name: 'ink', at: t0, dur: wetDur, path: (s) => onSheet(s, 0.02), taper,
         head: (u) => along(u * wetDur),
         width: (u) => w * (1 - 0.1 * (1 - smooth((u * wetDur) / ts))) * (1 - smooth((u * wetDur - ts * 0.8) / (dry + ts * 0.2))),
         color: 'secondary', alpha: 1, glow: 0.35, segments: 18,
@@ -196,7 +219,11 @@ export default defineEffect({
       // The brush itself, its hot tip riding the head of the stroke while it writes.
       fx.shape(disc, {
         name: 'brush', at: t0, dur: ts + 0.08,
-        pos: (u) => route(along(u * (ts + 0.08))),
+        pos: (u) => {
+          const p = route(along(u * (ts + 0.08)));
+          return [p[0], p[1], p[2] + 0.06];
+        },
+        facing: SHEET_NORMAL,
         size: (u) => {
           const t = u * (ts + 0.08);
           const press = 0.6 + 0.4 * smooth(t / (ts * 0.25));
@@ -212,7 +239,8 @@ export default defineEffect({
       const drops = Math.round(fx.p.spatter * (0.4 + 0.6 * (stroke.weight / 1.7)) * 1.4 * fx.intensity);
       fx.sprites({
         name: 'spatter', sprite: 'mote', at: t0 + ts * 0.88, count: drops, emit: 0.05, life: [0.3, 0.55],
-        from: { shape: 'point', at: end }, dir: aim, spread: 1.3, speed: [1.2, 3.4], gravity: 6, drag: 1.6,
+        from: { shape: 'point', at: [end[0], end[1]] }, dir: aim, spread: 1.3, speed: [1.2, 3.4], gravity: 6, drag: 1.6,
+        depthOffset: (p) => end[2] + (0.06 + 0.28 * p.r[3]) * p.u,
         size: [0.05 * (0.8 + 0.4 * ink), 0.095 * (0.8 + 0.4 * ink)],
         sizeOver: keys([0, 1], [0.7, 0.8], [1, 0]), color: 'accent', glow: 0.5,
       });

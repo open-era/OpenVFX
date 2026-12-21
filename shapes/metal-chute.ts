@@ -5,7 +5,7 @@ import { defineShape } from '../core/define.ts';
 export const metalChute = defineShape({
   name: 'metal-chute',
   about: 'A slanted steel channel from the side: a tall far plate, a bright lip, a plated near side and raised end stops.',
-  params: { x0: -0.92, x1: 0.92, wall: 0.88, depth: 0.84, lip: 0.07, plate: 0.5, stop: 0.9, stopW: 0.1, panel: 0.32 },
+  params: { x0: -0.92, x1: 0.92, wall: 0.88, depth: 0.84, lip: 0.07, plate: 0.5, stop: 0.9, stopW: 0.1, panel: 0.32, section: 0 },
   glsl: `float sdBox(vec2 p, vec2 c, vec2 h, float r) {
   vec2 q = abs(p - c) - h + r;
   return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
@@ -56,6 +56,10 @@ vec4 shape(vec2 uv) {
   float dd = dWall;
   if (dSide < dd) { col = sideCol; dd = dSide; }
   if (dStops < dd) { col = stopCol; dd = dStops; }
+  // The far rail, solid bed lip and near plating meet on the same line in side view.
+  if (p_section < -0.5) { d = min(dWall, dStops); col = dStops < dWall ? stopCol : wallCol; }
+  if (p_section > 0.5) { d = min(dSide, dStops); col = dStops < dSide ? stopCol : sideCol; }
+  if (p_section > 1.5) { d = max(dSide, abs(uv.y) - p_lip); col = sideCol; }
   return vec4(inked(col, d), fillw(d, 0.10));
 }`,
 });

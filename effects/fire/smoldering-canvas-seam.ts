@@ -36,23 +36,44 @@ export default defineEffect({
     const size = [span * k, (u: number) => 0.82 * k * envelope(u)] as const;
     const front = (u: number) => 0.025 + 0.8 * Math.min(1, u * 2.6 / spread);
     const p = { phase, bend, grain, width, front, still: calm ? 1 : 0, heat: keys([0, 0.48], [0.12, 1], [0.68, 0.94], [0.91, 0.22], [1, 0]) };
-    fx.shape(smolderingSeam, { name: 'canvas', size, dur: 2.6, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, pass: 0 } });
-    fx.shape(smolderingSeam, { name: 'char', size, dur: 2.6, color: 'secondary', color2: 'primary', p: { ...p, pass: 1 } });
-    fx.shape(smolderingSeam, { name: 'fireline', size, dur: 2.6, color: 'core', color2: 'accent', color3: 'primary', material: 'fire', glow: 0.58, p: { ...p, pass: 2 } });
+    const flat = fx.look.solid > 0;
+    fx.shape(smolderingSeam, { name: 'canvas', space: 'ground', pos: [0, 0, 0.02], size, dur: 2.6, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, pass: 0 } });
+    fx.shape(smolderingSeam, { name: 'char', space: 'ground', pos: [0, 0, 0.055], size, dur: 2.6, color: 'secondary', color2: 'primary', p: { ...p, pass: 1 } });
+    fx.shape(smolderingSeam, { name: 'fireline', space: 'ground', pos: [0, 0, 0.095], size, dur: 2.6, color: 'core', color2: 'accent', color3: 'primary', material: 'fire', glow: 0.58, p: { ...p, pass: 2 } });
+    fx.ribbon({
+      name: 'fireline',
+      space: 'ground',
+      dur: 2.6,
+      segments: calm ? 16 : 24,
+      color: ['core', 'accent', 'primary'],
+      glow: flat ? 0 : 0.72,
+      alpha: (u) => (flat ? 1 : p.heat(u) * envelope(u)),
+      width: (u) => width * k * 0.58 * p.heat(u) * envelope(u),
+      taper: (s) => Math.sin(Math.PI * s),
+      path: (s, u) => {
+        const f = Math.min(0.82, front(u));
+        const lx = (2 * s - 1) * f;
+        const ly = 0.82 * bend * (Math.sin(6.2 * lx + phase) + 0.35 * Math.sin(15 * lx - phase));
+        const lz = 0.1 + 0.06 * Math.sin(Math.PI * s) * p.heat(u) + (calm ? 0 : 0.03 * Math.sin(lx * 10 - u * 12));
+        return [span * k * lx, ly * k * envelope(u), lz];
+      },
+    });
 
     // Emit from newly exposed threads, not from a single travelling spark.
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 6; i++) {
       const side = i % 2 ? 1 : -1;
-      const step = (Math.floor(i / 2) + 0.35 + fx.rand.next() * 0.45) / 4;
+      const step = (Math.floor(i / 2) + 0.35 + fx.rand.next() * 0.45) / 3;
       const x = side * step * 0.8 / (1 + 0.085 * side);
       const y = 0.82 * bend * (Math.sin(6.2 * x + phase) + 0.35 * Math.sin(15 * x - phase));
       const at = spread * step;
       const pos = [span * k * x, y * k] as const;
-      fx.sprites({ name: 'cinders', at, emit: 0.14, sprite: 'spark', count: count * fx.intensity / 8,
+      fx.sprites({ name: 'cinders', at, emit: 0.14, sprite: 'spark', count: count * fx.intensity / 6,
+        depthOffset: (pt) => -y * k + (pt.r[3] - 0.5) * width * 2.2,
         from: { shape: 'disc', at: pos, r: 0.1 * k }, life: [0.37, 0.62], speed: [0.18, 0.68], drag: 0.45,
         gravity: -buoyancy * (calm ? 0.3 : 1.6), size: [0.052, 0.087], aspect: [1, 1.8], sizeOver: fall(0.52),
         color: ['core', 'accent', 'primary', 'secondary'], material: 'embers', glow: 0.8 });
-      fx.sprites({ name: 'smoke', at: at + 0.08, sprite: 'puff', count: 2 * fx.intensity,
+      fx.sprites({ name: 'smoke', at: at + 0.08, sprite: 'puff', count: 16 * fx.intensity / 6,
+        depthOffset: (pt) => -y * k + (pt.r[3] - 0.5) * width * 2.8,
         from: { shape: 'point', at: pos }, life: [0.54, 0.68], gravity: -buoyancy * (calm ? 0.24 : 1.82),
         speed: [0.12, 0.35], size: [0.16, 0.29], sizeOver: keys([0, 0.18], [0.73, 1], [1, 0]),
         color: ['secondary', 'primary'], material: 'smoke', alpha: 0.56, alphaOver: fade(0.38, 0.39), spin: [-1.8, 1.8] });

@@ -1,27 +1,32 @@
-import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import { clamp01, defineEffect, ease } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Param = 'length' | 'width' | 'bend' | 'turns' | 'drawTime' | 'linger' | 'bloom' | 'drips';
 
 const DRIP_AT = [0.3, 0.46, 0.62, 0.78];
 
 function trace(fx: Fx<Param>, calm: boolean) {
-  const p = fx.p;
+  const { length, width: wParam, bend, turns, drawTime, linger, bloom, drips } = fx.p as Record<Param, number>;
   const soft = fx.look.edge > 0.2;
-  const width = p.width * Math.sqrt(fx.intensity) * (soft ? 1 : 1.2);
-  const grow = (u: number) => ease.out(clamp01(u / p.drawTime));
+  const width = wParam * Math.sqrt(fx.intensity) * (soft ? 1 : 1.2);
+  const grow = (u: number) => ease.out(clamp01(u / drawTime));
   // The tail starts to eat the line once it is half drawn and has caught the head by 0.94.
-  const t0 = p.drawTime * (0.35 + 0.5 * p.linger);
+  const t0 = drawTime * (0.35 + 0.5 * linger);
   const chase = (u: number) => ease.smooth(clamp01((u - t0) / Math.max(0.1, 0.94 - t0)));
   const strength = (u: number) =>
     ease.out(clamp01(u / 0.08)) * (calm ? ease.smooth(clamp01((0.9 - u) / 0.3)) : 1);
+  const phase = fx.rand.range(-0.18, 0.18);
+  const zPhase = fx.rand.range(-0.35, 0.35);
+  const zDir = fx.rand.sign();
+  const zAmp = 0.95 * bend + 0.12 * length;
 
-  // A fixed thin curve: only the ends sweep along it, so what is drawn never swims.
-  const at = (s: number): Vec2 => [
-    (s - 0.5) * p.length,
-    p.bend * Math.sin((s - 0.5) * Math.PI * p.turns) * (0.6 + 0.4 * Math.sin(s * Math.PI)),
+  // A fixed thin 3D curve: only the ends sweep along it, so what is drawn never swims.
+  const at = (s: number): Vec3 => [
+    (s - 0.5) * length,
+    bend * Math.sin((s - 0.5) * Math.PI * turns + phase) * (0.6 + 0.4 * Math.sin(s * Math.PI)),
+    zDir * zAmp * Math.cos((s - 0.5) * Math.PI * Math.max(0.8, turns * 0.85) + zPhase) * (0.45 + 0.55 * Math.sin(s * Math.PI)),
   ];
-  const path = (s: number): Vec2 => at(s);
+  const path = (s: number): Vec3 => at(s);
   // Bright and fat at the head, thinning to a hair toward the dark tail.
   const taper = (s: number) => Math.pow(clamp01(s), 0.85) * (1 - 0.35 * Math.pow(s, 10));
   const line = {
@@ -30,7 +35,7 @@ function trace(fx: Fx<Param>, calm: boolean) {
   };
   fx.ribbon({
     ...line, name: 'halo', color: ['secondary', 'secondary', 'primary'], glow: soft ? 0.8 : 0,
-    width: u => width * p.bloom * (soft ? 2 : 1.25) * strength(u), alpha: soft ? 0.36 : 1,
+    width: u => width * bloom * (soft ? 2 : 1.25) * strength(u), alpha: soft ? 0.36 : 1,
   });
   fx.ribbon({
     ...line, name: 'line', color: ['secondary', 'primary', 'accent'], glow: 0.4,
@@ -40,14 +45,15 @@ function trace(fx: Fx<Param>, calm: boolean) {
     ...line, name: 'core', color: ['secondary', 'core', 'core'], glow: 0.2,
     width: u => width * 0.8 * strength(u),
   });
-  // Beads of light run off the curve and fall as the head passes each one.
-  if (p.drips > 0) {
+  // Beads of light run off the curve and fall from its exact 3D position as the head passes each one.
+  if (drips > 0) {
     DRIP_AT.forEach((s, i) => {
-      const [x, y] = at(s);
+      const [x, y, z] = at(s);
       fx.sprites({
-        name: 'drips', sprite: 'mote', at: (calm ? 0.1 : p.drawTime * s * 1.5 * 0.9) + i * 0.03, dur: 1.2,
-        count: p.drips * fx.intensity * 0.75, emit: 0.2, life: [0.5, 0.9],
+        name: 'drips', sprite: 'mote', at: (calm ? 0.1 : drawTime * s * 1.5 * 0.9) + i * 0.03, dur: 1.2,
+        count: drips * fx.intensity * 0.75, emit: 0.2, life: [0.5, 0.9],
         from: { shape: 'box', w: 0.05, h: 0.02, at: [x, y] },
+        depthOffset: pt => z + (pt.r[3]! - 0.5) * 0.28 * pt.u,
         dir: -Math.PI / 2, spread: 0.3, speed: [0.2, 0.7], gravity: 2.6, drag: 0.4,
         size: [0.05, 0.1], sizeOver: ease.out, aspect: [1, 1.8], rot: 'velocity',
         color: ['core', 'primary', 'secondary'], glow: 0.7,

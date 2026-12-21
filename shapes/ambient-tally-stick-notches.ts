@@ -73,7 +73,7 @@ vec4 shape(vec2 uv) {
   // Barked darker underside along the lower third of the split stick.
   float barkMask = smoothstep(-0.04, -0.19, q.y + 0.022 * sin(q.x * 6.0));
   // Split face warm bevel highlight along the upper plane.
-  float upperBevel = smoothstep(0.18, 0.30, q.y);
+  float upperBevel = smoothstep(0.115, 0.265, q.y);
 
   // Fresh notch wall catches the lamp strongly (p_shine) then dulls gently to cream (c0)!
   float nearFresh = smoothstep(0.095, 0.0, abs(dFresh)) * step(q.y, topY + 0.03) * step(0.04, bite);
@@ -81,7 +81,7 @@ vec4 shape(vec2 uv) {
   float shineBand = mix(shineVal, step(0.28, shineVal), hard);
 
   vec3 woodCol = mix(c0, c1, clamp(0.12 + 0.74 * barkMask + 0.58 * oldNotchMask - grain, 0.0, 1.0));
-  woodCol = mix(woodCol, c2, clamp(upperBevel * 0.26 + nearFresh * 0.30 * bite, 0.0, 0.55));
+  woodCol = mix(woodCol, c2, clamp(upperBevel * 0.48 + nearFresh * 0.30 * bite, 0.0, 0.7));
   vec3 col = mix(woodCol, c2, clamp(shineBand * 0.94, 0.0, 1.0));
 
   float inkD = dScaled * 1.28;

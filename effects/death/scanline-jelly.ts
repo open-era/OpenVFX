@@ -16,19 +16,29 @@ function build(fx: Fx<Controls>) {
     const tail = Math.max(0, Math.min(1, (u - sweep - 0.20) / 0.27));
     return 1 - tail * tail * (3 - 2 * tail);
   };
-  const common = { dur: fx.duration, size: 1.62 * k, alpha: release };
-  fx.shape(scanlineJelly, {
-    ...common, name: 'gel', color: 'primary', color2: 'secondary', color3: 'accent',
-    glow: 0.08, p: { ...p, coat: 0 },
-  });
-  fx.shape(scanlineJelly, {
-    ...common, name: 'reflections', color: 'core', color2: 'accent',
-    glow: 0.32, p: { ...p, coat: 1 },
-  });
-  fx.shape(scanlineJelly, {
-    ...common, name: 'scanlines', color: 'accent', color2: 'core',
-    glow: 0.36, p: { ...p, coat: 2 },
-  });
+  // The two cheeks meet on the centre line. The alternating cuts pull forward
+  // and back as the sweep reaches the foot, carrying all three coats together.
+  for (const strip of [-1, 1]) for (const wing of [-1, 1]) {
+    const common = {
+      dur: fx.duration, size: 1.62 * k, alpha: release, facing: [wing * 0.19, 0, 1] as const,
+      pos: (u: number): [number, number, number] => {
+        const split = Math.max(0, Math.min(1, (u - sweep) / 0.29));
+        return [0, 0.78 * k, k * (0.22 - strip * p.slide * split * split * 0.56)];
+      },
+    };
+    fx.shape(scanlineJelly, {
+      ...common, name: 'gel', color: 'primary', color2: 'secondary', color3: 'accent',
+      glow: 0.08, p: { ...p, strip, wing, coat: 0 },
+    });
+    fx.shape(scanlineJelly, {
+      ...common, name: 'reflections', color: 'core', color2: 'accent',
+      glow: 0.32, p: { ...p, strip, wing, coat: 1 },
+    });
+    fx.shape(scanlineJelly, {
+      ...common, name: 'scanlines', color: 'accent', color2: 'core',
+      glow: 0.36, p: { ...p, strip, wing, coat: 2 },
+    });
+  }
   fx.sound('sweep', { at: 0.1, volume: 0.48, pitch: 1.2 });
   fx.sound('sparkle', { at: fx.duration * (sweep + 0.16), volume: 0.24, pitch: 0.86 });
 }
@@ -43,7 +53,7 @@ export default defineEffect({
     zh: ['水平扫描线果冻溶解', '史莱姆消失', '果冻抖动', '凝胶横条分解'],
   },
   kind: 'sweep', objects: [], events: ['death.enemy'], elemental: true,
-  timing: 'once', duration: 1.35, extent: 1.62, extentMax: 2.27,
+  timing: 'once', duration: 1.35, extent: 1.62, extentMax: 2.27, center: [0, 0.78],
   params: {
     radius: { default: 1, min: 0.65, max: 1.4, about: 'Half-width of the relaxed jelly in units.' },
     rows: { default: 12, min: 6, max: 16, about: 'Number of horizontal slices through the dome.' },

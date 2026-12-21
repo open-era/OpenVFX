@@ -1,5 +1,5 @@
-import { bump, clamp01, defineEffect, ease, fade, fall, keys, lerp, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import { bump, clamp01, defineEffect, ease, fade, fall, keys, lerp, ramp, TAU } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { burnerRing, jetNozzle, shockPlume } from '../../shapes/fire-afterburner-flame-ring.ts';
@@ -27,14 +27,18 @@ function afterburnerRing(fx: Fx<Param>, calm: boolean): void {
   const n = fx.intensity;
   const k = Math.sqrt(n);
 
-  const ringD = fx.p.ringDiameter;
-  const flameL = fx.p.flameLength;
-  const coreB = fx.p.coreBrightness;
-  const shocks = Math.round(fx.p.shockCount);
-  const hold = fx.p.holdTime;
-  const threads = fx.p.threadCount;
-  const drift = fx.p.fallDrift;
-  const nozK = fx.p.nozzleSize;
+  const {
+    ringDiameter: ringD,
+    flameLength: flameL,
+    coreBrightness: coreB,
+    shockCount,
+    holdTime: hold,
+    threadCount: threads,
+    fallDrift: drift,
+    nozzleSize: nozK,
+  } = fx.p as Record<Param, number>;
+  const shocks = Math.round(shockCount);
+  const depthSpread = fx.rand.range(0.85, 1.2);
 
   // Key timeline anchors driven cleanly by holdTime.
   const breakAt = clamp01(0.46 * hold) * 0.90 + 0.16;
@@ -53,31 +57,60 @@ function afterburnerRing(fx: Fx<Param>, calm: boolean): void {
     : keys([0, 0.75], [0.07, 1], [1, 1]);
 
   // 1. Convergent-divergent jet exhaust nozzle on the left pointing along +x.
-  fx.shape(jetNozzle, {
-    name: 'jetNozzle',
-    at: 0,
-    dur: nozDur,
-    pos: [nozzleX, nozzleY],
-    size: [0.48 * nozK, 0.46 * nozK],
-    color: 'secondary',
-    color2: 'primary',
-    color3: 'accent',
-    alpha: flat ? 1 : keys([0, 0.78], [0.06, 0.98], [0.76, 0.94], [1, 0]),
-    glow: flat ? 0 : 0.24,
-    p: {
-      open: nozOpen,
-      heat: keys([0, 0.4], [0.12, clamp01(0.65 + 0.45 * coreB)], [0.72, 0.9], [1, 0.2]),
-    },
-  });
+  // Crossed vertical/horizontal body planes plus rear/lip YZ rings form a true 3D tubular nozzle.
+  const nozAlpha = flat ? 1 : keys([0, 0.78], [0.06, 0.98], [0.76, 0.94], [1, 0]);
+  const nozHeat = keys([0, 0.4], [0.12, clamp01(0.65 + 0.45 * coreB)], [0.72, 0.9], [1, 0.2]);
+  for (const facing of ['upright', [0, 1, 0] as Vec3] as const) {
+    fx.shape(jetNozzle, {
+      name: 'jetNozzle',
+      facing,
+      at: 0,
+      dur: nozDur,
+      pos: [nozzleX, nozzleY, 0] as Vec3,
+      size: [0.48 * nozK, 0.46 * nozK],
+      color: 'secondary',
+      color2: 'primary',
+      color3: 'accent',
+      alpha: nozAlpha,
+      glow: flat ? 0 : facing === 'upright' ? 0.24 : 0.14,
+      p: {
+        open: nozOpen,
+        heat: nozHeat,
+      },
+    });
+  }
+  const addNozzleRing = (xOff: number, rBase: number, colors: ['secondary', 'primary', 'secondary'] | ['primary', 'accent', 'core'], width: number): void => {
+    fx.ribbon({
+      name: 'jetNozzle',
+      at: 0,
+      dur: nozDur,
+      segments: 20,
+      path: (s, u): Vec3 => {
+        const a = s * TAU;
+        const r = rBase * nozK * Math.max(0.01, nozOpen(u));
+        return [nozzleX + xOff * nozK * nozOpen(u), nozzleY + Math.sin(a) * r, Math.cos(a) * r];
+      },
+      head: 1,
+      tail: 0,
+      width: (u) => width * nozK * Math.max(0.01, nozOpen(u)),
+      taper: () => 1,
+      color: colors,
+      alpha: nozAlpha,
+      glow: flat ? 0 : 0.35,
+    });
+  };
+  addNozzleRing(-0.36, 0.312, ['secondary', 'primary', 'secondary'], 0.045);
+  addNozzleRing(0.285, 0.202, ['primary', 'accent', 'core'], 0.052);
 
   // 2. Quick afterburner light-off shock collar snapping open at the nozzle mouth.
   const popDur = calm ? 0.32 : 0.24;
   if (flat) {
     fx.shape(solidRing, {
       name: 'lightoffRing',
+      facing: [0.78, 0, 0.62] as Vec3,
       at: 0.01,
       dur: popDur,
-      pos: [plumeStart + 0.06, nozzleY],
+      pos: [plumeStart + 0.06, nozzleY, 0] as Vec3,
       size: [0.44 * ringD * k, 0.76 * ringD * k],
       color: 'accent',
       color2: 'core',
@@ -90,9 +123,10 @@ function afterburnerRing(fx: Fx<Param>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'lightoffRing',
+      facing: [0.78, 0, 0.62] as Vec3,
       at: 0.01,
       dur: popDur,
-      pos: [plumeStart + 0.06, nozzleY],
+      pos: [plumeStart + 0.06, nozzleY, 0] as Vec3,
       size: [0.48 * ringD * k, 0.82 * ringD * k],
       color: 'accent',
       color2: 'core',
@@ -117,28 +151,32 @@ function afterburnerRing(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 3. Supersonic exhaust plume with pulsing Mach shock diamonds shooting out from the nozzle along +x.
+  // Orthogonal vertical and horizontal planes give the supersonic plume real volume from side views.
   const plumeDur = Math.min(CLEAN_END - 0.14, breakAt + 0.28);
   const plumeOpen = flat
     ? keys([0, 0.28], [0.14, 1], [0.72, 1], [0.88, 0.28], [0.89, 0])
     : keys([0, 0.22], [0.14, 1], [0.76, 1.04], [1, 0.35]);
-  fx.shape(shockPlume, {
-    name: 'shockPlume',
-    at: 0.01,
-    dur: plumeDur,
-    pos: (u) => [plumeStart + plumeHalfW * lerp(0.24, 0.84, ease.outCubic(clamp01(u / 0.14))), nozzleY],
-    size: [plumeHalfW, plumeHalfH],
-    color: 'core',
-    color2: 'accent',
-    color3: 'primary',
-    alpha: flat ? 1 : keys([0, 0.55], [0.10, 0.95], [0.72, 0.88], [1, 0]),
-    glow: flat ? 0 : 0.72,
-    p: {
-      open: plumeOpen,
-      shocks,
-      core: coreB,
-      flicker: calm ? 0 : ramp(0, 2.5),
-    },
-  });
+  for (const facing of ['upright', [0, 1, 0] as Vec3] as const) {
+    fx.shape(shockPlume, {
+      name: 'shockPlume',
+      facing,
+      at: 0.01,
+      dur: plumeDur,
+      pos: (u): Vec3 => [plumeStart + plumeHalfW * lerp(0.24, 0.84, ease.outCubic(clamp01(u / 0.14))), nozzleY, 0],
+      size: [plumeHalfW, plumeHalfH],
+      color: 'core',
+      color2: 'accent',
+      color3: 'primary',
+      alpha: flat ? 1 : keys([0, 0.55], [0.10, facing === 'upright' ? 0.95 : 0.72], [0.72, facing === 'upright' ? 0.88 : 0.66], [1, 0]),
+      glow: flat ? 0 : facing === 'upright' ? 0.72 : 0.52,
+      p: {
+        open: plumeOpen,
+        shocks,
+        core: coreB,
+        flicker: calm ? 0 : ramp(0, 2.5),
+      },
+    });
+  }
 
   // 4. Hero blue-white afterburner flame ring: snaps open behind the tail, holds, then fractures into threads.
   const ringAt = 0.05;
@@ -151,12 +189,13 @@ function afterburnerRing(fx: Fx<Param>, calm: boolean): void {
 
   fx.shape(burnerRing, {
     name: 'flameRing',
+    facing: [0.62, 0, 0.78] as Vec3,
     at: ringAt,
     dur: ringDur,
-    pos: (u) => {
+    pos: (u): Vec3 => {
       const driftDown = ease.in(clamp01((u - breakU) / Math.max(0.2, 1 - breakU))) * 0.22 * drift;
       const pushOut = ease.outCubic(clamp01(u / 0.24)) * 0.16 * flameL;
-      return [ringX + pushOut, nozzleY - driftDown];
+      return [ringX + pushOut, nozzleY - driftDown, 0];
     },
     size: ringHalf,
     color: 'accent',
@@ -181,12 +220,15 @@ function afterburnerRing(fx: Fx<Param>, calm: boolean): void {
   const addFlameThread = (angOff: number, xShift: number, dropMult: number): void => {
     const startX = ringX + 0.14 * flameL + Math.cos(angOff) * ringHalf * 0.44 + xShift;
     const startY = nozzleY + Math.sin(angOff) * ringHalf * 0.72;
-    const path = (s: number, u: number): Vec2 => {
+    const startZ = Math.cos(angOff * 1.15) * ringHalf * 0.56 * depthSpread;
+    const path = (s: number, u: number): Vec3 => {
       const fallY = ease.inOut(u) * (0.76 * drift * dropMult) * (0.30 + 0.70 * s);
       const swayX = Math.sin(s * 4.8 + u * 4.0 + angOff) * (calm ? 0.03 : 0.11) * s;
+      const swayZ = Math.cos(s * 4.2 + u * 3.4 + angOff) * (calm ? 0.04 : 0.16) * s * depthSpread;
       const x = startX + s * (0.58 + 0.20 * flameL) + swayX;
       const y = startY - fallY - s * 0.34 * drift;
-      return [x, y];
+      const z = startZ + swayZ;
+      return [x, y, z];
     };
     const wBase = (flat ? 0.12 : 0.105) * (0.75 + 0.25 * ringD) * (pixel ? 1.15 : 1);
     fx.ribbon({
@@ -227,6 +269,7 @@ function afterburnerRing(fx: Fx<Param>, calm: boolean): void {
       sprite: 'spark',
       at: eAt,
       count: threads * 0.68 * n,
+      depthOffset: (p) => (p.r[3] - 0.5) * ringHalf * 1.3 * depthSpread * (0.35 + p.u),
       emit: eEmit,
       life: [minLife, maxLife],
       from: { shape: 'ring', r: ringHalf * 0.74, at: [ringX + 0.14 * flameL, nozzleY] },
@@ -250,6 +293,7 @@ function afterburnerRing(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       at: eAt + 0.04,
       count: Math.max(2, threads * 0.32 * n),
+      depthOffset: (p) => (p.r[3] - 0.5) * ringHalf * 1.2 * depthSpread * (0.3 + p.u),
       emit: eEmit,
       life: [minLife * 0.85, maxLife * 0.96],
       from: { shape: 'disc', r: ringHalf * 0.68, at: [ringX + 0.16 * flameL, nozzleY] },
@@ -281,6 +325,7 @@ function afterburnerRing(fx: Fx<Param>, calm: boolean): void {
 export default defineEffect({
   id: 'fire.afterburner-flame-ring',
   title: 'Afterburner Flame Ring',
+  kind: 'rings',
   category: 'fire',
   objects: ['jetNozzle'],
   source: 'afterburner-flame-ring/saltmere-crest-ring-pass',

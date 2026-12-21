@@ -1,5 +1,5 @@
 import { defineEffect, keys, fall } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/types.ts';
 import { disc } from '../../shapes/basic.ts';
 import { chalkIncline } from '../../shapes/chalk-incline.ts';
 
@@ -39,30 +39,43 @@ function draw(fx: Fx, calm: boolean) {
     const t = Math.max(0, Math.min(1, (u - 0.04) / travel));
     return t + 0.052 * Math.sin(2 * Math.PI * t);
   };
-  function path(s: number, offset = 0): Vec2 {
+  // Keep the ramp deck and chalk stroke aligned in depth: upright layers build deck thickness,
+  // while the cursive trace sweeps across z when the ramp is hidden.
+  const deckFront = 0.28 * k;
+  function path(s: number, offset = 0, zExtra = 0): Vec3 {
     const [x, y] = cursive ? pen(s) : [1.58 * s - 0.79, 0];
     const rough = 0.11 * Math.sin(39 * s + phase) + 0.07 * Math.sin(121 * s - phase);
     const lift = cursive ? (y + 0.04) * deck * 1.07 : 0;
     const along = x + lift * 0.14 / deck;
-    return [along * span, span * (rise * along + lift) + width * k * (rough + offset) * (cursive ? 1.4 : 1)];
+    const z = cursive ? 0.34 * span * x + 0.24 * span * y : deckFront - 0.04 * k * (s - 0.5);
+    return [along * span, span * (rise * along + lift) + width * k * (rough + offset) * (cursive ? 1.4 : 1), z + zExtra];
   }
   const press = keys([0, 0], [0.04, 0], [0.09, 1], [0.68, 1], [0.81, 0.76], [0.89, 0]);
   const open = keys([0, 0], [0.04, 1], [0.89, 1], [0.965, 0]);
+  const rampOpen = (u: number): number => open(u * 0.965);
+  for (const [z, yShift] of [[-0.42 * k, 0.055 * deck * span], [-0.08 * k, 0.028 * deck * span]] as const) {
+    fx.shape(chalkIncline, {
+      name: 'ramp', dur: duration * 0.965, pos: [0, yShift, z], facing: 'upright', size: span,
+      color: 'secondary', color2: 'secondary', color3: 'primary',
+      glow: 0, p: { rise, depth: deck, open: rampOpen },
+    });
+  }
   fx.shape(chalkIncline, {
-    name: 'ramp', dur: duration * 0.965, size: span, color: 'secondary', color2: 'primary', color3: 'accent',
-    glow: 0, p: { rise, depth: deck, open: u => open(u * 0.965) },
+    name: 'ramp', dur: duration * 0.965, pos: [0, 0, 0.24 * k], facing: 'upright', size: span,
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    glow: 0, p: { rise, depth: deck, open: rampOpen },
   });
   const weight = (s: number) => 0.92 + 0.18 * Math.sin(27 * s + phase) + 0.16 * Math.sin(153 * s - phase);
   const steps = cursive ? 84 : 72;
   const stroke = { dur: duration * 0.89, head: (u: number) => head(u * 0.89), segments: steps };
   const pressure = (u: number) => press(u * 0.89);
   fx.ribbon({
-    name: 'radiance', ...stroke, path: s => path(s),
+    name: 'radiance', ...stroke, path: s => path(s, 0, -0.015 * k),
     width: u => width * k * bloom * (flat ? 1.6 : 3.9) * pressure(u),
     color: ['secondary', 'primary', 'secondary'], glow: 1, alpha: flat ? 1 : 0.32,
   });
   fx.ribbon({
-    name: 'chalk', ...stroke, path: s => path(s), taper: weight,
+    name: 'chalk', ...stroke, path: s => path(s, 0, 0.01 * k), taper: weight,
     width: u => width * k * pressure(u), color: ['primary', 'accent', 'primary'], glow: 0.45,
   });
   // Parallel dry streaks skip over the grain instead of moving with the tip.
@@ -70,24 +83,26 @@ function draw(fx: Fx, calm: boolean) {
     const seed = fx.rand.angle();
     fx.ribbon({
       name: 'grain', ...stroke, color: side === 1 ? 'accent' : 'core', glow: 0.65,
-      path: s => path(s, side * 0.46 + 0.09 * Math.sin(s * 87 + seed)),
+      path: s => path(s, side * 0.46 + 0.09 * Math.sin(s * 87 + seed), (0.025 + side * 0.015) * k),
       taper: s => Math.max(0, 0.64 + 0.49 * Math.sin(s * 165 + seed) + 0.35 * Math.sin(71 * s + phase)),
       width: u => width * k * (side ? 0.26 : 0.56) * pressure(u),
     });
   }
   const tip = keys([0, 0], [0.04, 0], [0.09, 1], [0.04 + travel, 1], [0.14 + travel, 0]);
   fx.shape(disc, {
-    name: 'tip', dur: duration, pos: u => path(head(u)), size: u => width * k * tip(u) * (calm ? 1.2 : 2.2),
+    name: 'tip', dur: duration, pos: u => path(head(u), 0, 0.05 * k), facing: 'upright', size: u => width * k * tip(u) * (calm ? 1.2 : 2.2),
     color: 'primary', color2: 'core', glow: 0.9, p: { radius: 0.39, hole: -0.1, bloom: 1 },
   });
   for (let i = 0; i < 12; i++) {
     const t = (i + 0.5) / 12;
     const start = 0.04 + travel * t;
+    const pt = path(calm ? t : head(start), 0, 0.04 * k);
     fx.sprites({
-      name: 'powder', sprite: 'mote', at: duration * start, from: { shape: 'point', at: path(calm ? t : head(start)) },
+      name: 'powder', sprite: 'mote', at: duration * start, from: { shape: 'point', at: [pt[0], pt[1]] },
       count: dust * fx.intensity / 12, life: [0.19, 0.44], dir: Math.PI / 2 + slope, spread: 1.45,
       speed: calm ? [0.06, 0.18] : [0.8, 2.25], drag: 1.7, gravity: calm ? 0.25 : 2.8,
       size: [0.035 * k, 0.082 * k], sizeOver: fall(0.18), color: ['core', 'accent', 'primary'], glow: 0.72,
+      depthOffset: (p) => pt[2] + (p.r[3] - 0.5) * 0.7 * k,
     });
   }
   fx.sound('sweep', { at: 0.09, volume: 0.33, pitch: 1.4 / drawTime });

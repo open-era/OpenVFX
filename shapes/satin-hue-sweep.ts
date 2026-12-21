@@ -4,16 +4,50 @@ export const satinSweep = defineShape({
   name: 'satin-hue-sweep',
   about: 'Gathered satin with a descending dye wave and a broken specular ribbon on the ridges.',
   params: { folds: 4.5, flare: 0.25, bands: 1.24, shine: 0.48, slant: 0.12, seed: 0, travel: 0, pass: 0 },
-  glsl: `vec4 shape(vec2 uv) {
+  glsl: `
+#ifdef SHADER_TYPE
+uniform vec4 uPos;
+uniform vec3 uU;
+uniform vec3 uV;
+#endif
+float satinCrease(float x, float v, float seedAngle) {
+  return 0.5 * (x + 1.0) * p_folds + p_seed
+    + 0.12 * sin(4.4 * x + 3.1 * v) + 0.075 * sin(8.0 * x - 4.0 * v + seedAngle);
+}
+vec4 shape(vec2 uv) {
   float tau = 6.2831853;
-  float v = (0.9 - uv.y) / 1.8;
   float seedAngle = tau * p_seed;
+#ifdef SHADER_TYPE
+  // Trace from the nearest crest to the farthest valley along the view ray.
+  vec3 eye = isOrthographic ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2])
+    : normalize(cameraPosition - uPos.xyz - uv.x * uU - uv.y * uV);
+  vec3 right = normalize(uU), up = normalize(uV);
+  float facing = dot(eye, cross(right, up));
+  vec2 slope = vec2(dot(eye, right), dot(eye, up) * length(uU) / max(0.0001, length(uV)))
+    / (facing < 0.0 ? min(-0.4, facing) : max(0.4, facing));
+  float relief = 0.18 / p_folds;
+  float last = 1.0;
+  float nearest = -1.0;
+  for (int i = 0; i < 8; i++) {
+    float z = 1.0 - float(i) * (2.0 / 7.0);
+    vec2 hit = uv + slope * relief * z;
+    float down = (0.9 - hit.y) / 1.8;
+    float width = 0.89 * (1.0 - p_flare * (1.0 - down)) + 0.024 * sin(7.0 * down);
+    float across = (hit.x - sin(down * 4.7 + seedAngle) * 0.045) / width;
+    float gap = z - cos(tau * satinCrease(across, down, seedAngle));
+    if (gap <= 0.0 && last > 0.0) {
+      nearest = max(nearest, z - gap / max(0.0001, last - gap) * (2.0 / 7.0));
+    }
+    last = gap;
+  }
+  uv += slope * relief * nearest;
+#endif
+  float v = (0.9 - uv.y) / 1.8;
   float bend = sin(v * 4.7 + seedAngle) * 0.045;
   float span = 0.89 * (1.0 - p_flare * (1.0 - v)) + 0.024 * sin(7.0 * v);
   float x = (uv.x - bend) / span;
   // Folds fan out and lean into each other rather than staying parallel.
-  float crease = 0.5 * (x + 1.0) * p_folds + p_seed;
-  crease += 0.12 * sin(4.4 * x + 3.1 * v) + 0.075 * sin(8.0 * x - 4.0 * v + seedAngle);
+  float crease = satinCrease(x, v, seedAngle);
   float a = tau * crease;
   float ridge = cos(a);
   float face = 0.5 + 0.5 * cos(a - 0.62 + 0.32 * sin(a));

@@ -3,19 +3,24 @@ import { burst, disc, glow } from '../../shapes/basic.ts';
 
 const duration = 1.8;
 
-// A shallow forged stem joins the bottom of the volute, tangent to its first turn.
-function scroll(s: number, reach: number, radius: number, turns: number): [number, number] {
+// The bracket stands off the wall (z = 0): the mounting plate lies on the wall, the forged stem bows out
+// toward the viewer, and the volute curls on a leaning, slightly advancing coil plane so the scroll reads in depth.
+function scroll(s: number, reach: number, radius: number, turns: number): [number, number, number] {
   const join = 0.34;
   if (s < join) {
     const t = s / join;
     const dip = 0.48 * radius;
     const slope = 0.8 * reach * 0.8 / (2 * Math.PI * turns);
-    return [reach * t * (1.2 - 0.2 * t), -dip * t * t * (3 - 2 * t) - slope * t * t * (1 - t)];
+    const ease = t * t * (3 - 2 * t);
+    return [reach * t * (1.2 - 0.2 * t), -dip * ease - slope * t * t * (1 - t), 0.06 + 0.56 * ease];
   }
   const t = (s - join) / (1 - join);
   const a = 2 * Math.PI * turns * t;
   const r = radius * (1 - 0.8 * t);
-  return [reach + Math.sin(a) * r, 0.52 * radius - Math.cos(a) * r];
+  const lx = Math.sin(a) * r;
+  const ly = -Math.cos(a) * r;
+  const z = 0.62 + 0.32 * lx - 0.18 * (ly + radius) + 0.16 * (1 - Math.cos(Math.PI * t));
+  return [reach + lx, 0.52 * radius + ly, z];
 }
 
 export default defineEffect({
@@ -53,7 +58,8 @@ export default defineEffect({
     const calm = fx.reduced;
     const strength = Math.sqrt(fx.intensity);
     const rotation = Math.PI / 4 + fx.rand.range(-0.16, 0.16);
-    const path = (s: number) => scroll(s, reach, radius, turns);
+    const path = (s: number): [number, number, number] => scroll(s, reach, radius, turns);
+    const lift = (p: [number, number, number], dz: number): [number, number, number] => [p[0], p[1], p[2] + dz];
     const body = keys([0, 0], [0.072, 1], [0.76, 1], [0.85, 0.62], [0.9, 0]);
     const taper = (s: number) => 1 - 0.38 * s + 0.18 * Math.pow(s, 12);
     const start = 0.12;
@@ -66,15 +72,16 @@ export default defineEffect({
     const shine = keys([0, 0], [start / duration, 0], [0.17, 1], [arrival / duration, 1], [0.89, 0]);
 
     // A pointed backplate, recessed centre and paired studs locate the wall even at small sizes.
-    const spine = (s: number, u: number): [number, number] => [0, (s - 0.5) * plateHeight * body(u)];
+    const plateZ = (s: number): number => 0.02 + 0.06 * Math.sin(Math.PI * s);
+    const spine = (s: number, u: number): [number, number, number] => [0, (s - 0.5) * plateHeight * body(u), plateZ(s)];
     const profile = (s: number) => Math.pow(Math.sin(Math.PI * s), 0.55) * (0.84 - 0.16 * Math.cos(4 * Math.PI * s));
     fx.ribbon({ name: 'plate', dur: duration, path: spine, segments: 28, taper: profile, alpha: fade, head: u => 1 - 0.5 * close(u), tail: u => 0.5 * close(u),
       width: u => gauge * 2.3 * body(u), color: 'secondary', glow: 0 });
-    fx.ribbon({ name: 'plate', dur: duration, path: spine, segments: 28, taper: profile, alpha: fade, head: u => 1 - 0.5 * close(u), tail: u => 0.5 * close(u),
+    fx.ribbon({ name: 'plate', dur: duration, path: (s, u) => lift(spine(s, u), 0.06), segments: 28, taper: profile, alpha: fade, head: u => 1 - 0.5 * close(u), tail: u => 0.5 * close(u),
       width: u => gauge * 1.45 * body(u), color: ['accent', 'primary', 'accent'], glow: 0 });
     for (const s of [0.19, 0.81]) {
-      fx.shape(disc, { name: 'plate', dur: duration, pos: u => spine(s, u), size: u => gauge * 0.59 * body(u),
-        color: 'secondary', color2: 'core', p: { hole: -0.1, bloom: 0 } });
+      fx.shape(disc, { name: 'plate', dur: duration, pos: u => lift(spine(s, u), 0.12), facing: [0, 0, 1],
+        size: u => gauge * 0.59 * body(u), color: 'secondary', color2: 'core', p: { hole: -0.1, bloom: 0 } });
     }
     fx.ribbon({ name: 'arm', dur: duration, path, segments: 84, taper, alpha: fade, tail: close, width: u => gauge * body(u),
       color: 'secondary', glow: 0 });

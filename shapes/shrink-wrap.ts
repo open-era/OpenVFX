@@ -1,12 +1,53 @@
 import { defineShape } from '../core/define.ts';
 
+// Map the surface artwork from a view-facing quad onto the pack in local units.
+const surface = `
+#ifdef SHADER_TYPE
+uniform vec4 uPos;
+uniform vec3 uU;
+uniform vec3 uV;
+vec3 packRay(vec2 uv, out vec3 point) {
+  float unit = max(0.00001, length(uU));
+  point = (uU * uv.x + uV * uv.y) / unit;
+  vec3 back = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
+  return isOrthographic ? -back : normalize(point + (uPos.xyz - cameraPosition) / unit);
+}
+#endif
+`;
+
 export const packCans = defineShape({
   name: 'pack-cans',
   about: 'A row of cans with rolled rims, recessed lids and pull tabs, closing the gaps between them.',
   params: { n: 3, h: 0.38, span: 0.55, air: 0.24 },
-  glsl: `vec4 shape(vec2 uv) {
+  glsl: `${surface}
+  vec4 shape(vec2 uv) {
     float r = p_span / p_n;
-    float pitch = 2.0 * r + 0.36 * p_air / (p_n - 1.0);
+#ifdef SHADER_TYPE
+    vec3 point;
+    vec3 ray = packRay(uv, point);
+    point *= 0.7;
+    float a = max(dot(ray.xz, ray.xz), 0.00001);
+    float b = dot(point.xz, ray.xz);
+    float disc = b*b - a * (dot(point.xz, point.xz) - 0.947 * r*r);
+    vec3 side = point - ray * ((b + sqrt(max(0.0, disc))) / a);
+    if (ray.y < -0.001 && (side.y > p_h || a < 0.0001)) {
+      vec2 lidPoint = point.xz + ray.xz * ((p_h - point.y) / ray.y);
+      float edge = length(lidPoint) - 0.9 * r;
+      float pull = length(lidPoint * vec2(1.9, 0.92)) - r * 0.31;
+      vec3 topMetal = mix(c1, c0, 0.43 + 0.18 * lidPoint.x / r);
+      topMetal = mix(topMetal, c2, stroke(edge + 0.018, 0.015));
+      return vec4(mix(topMetal, c1, fillw(pull, 0.04)), fillw(edge, 0.04));
+    }
+    if (disc < 0.0 || abs(side.y) > p_h) return vec4(0.0);
+    float stripe = abs(side.y / p_h - 0.17 * side.x / r + 0.05);
+    float border = stroke((stripe - 0.49) * p_h, 0.018);
+    float printMask = fillw((stripe - 0.39) * p_h, 0.1);
+    float glint = clamp((side.z - 0.34 * side.x) / r, 0.0, 1.0);
+    vec3 label = mix(c2 * (0.55 + 0.45 * glint), c1, border);
+    return vec4(label, max(printMask, border));
+#else
+    uv *= 0.7;
+    float pitch = 2.0 * r + 0.36 * p_air / max(1.0, p_n - 1.0);
     float column = floor(uv.x / pitch + 0.5 * p_n);
     float x = uv.x - (clamp(column, 0.0, p_n - 1.0) - (p_n - 1.0) * 0.5) * pitch;
     float q = x / r;
@@ -31,6 +72,7 @@ export const packCans = defineShape({
     top = mix(top, c1, fillw(tab, 0.04));
     rgb = mix(rgb, top, fillw(lid, 0.1));
     return vec4(inked(rgb, d * 3.0), fillw(d, 0.09));
+#endif
   }`,
 });
 
@@ -38,10 +80,32 @@ export const shrinkFilm = defineShape({
   name: 'shrink-film',
   about: 'A loose transparent sleeve, the pleats along its welds and a sweeping reflection as the film stretches flat.',
   params: { n: 3, h: 0.38, span: 0.55, air: 0.24, folds: 4, phase: 0, travel: 0, gloss: 1, pass: 0 },
-  glsl: `vec4 shape(vec2 uv) {
+  glsl: `${surface}
+  vec4 shape(vec2 uv) {
     float r = p_span / p_n;
     float w = p_span + 0.03 + p_air;
     float h = p_h + 0.34 * r + 0.028 + 0.76 * p_air;
+#ifdef SHADER_TYPE
+    vec3 point;
+    vec3 ray = packRay(uv, point);
+    float depth = r + 0.02 + 0.62 * p_air;
+    h -= 0.34 * r;
+    vec3 bounds = vec3(w, h, depth);
+    vec3 inv = mix(vec3(-1.0), vec3(1.0), step(vec3(0.0), ray)) / max(abs(ray), vec3(0.00001));
+    vec3 entry = -point * inv - abs(inv) * bounds;
+    vec3 exitAt = -point * inv + abs(inv) * bounds;
+    float start = max(max(entry.x, entry.y), entry.z);
+    if (start > min(min(exitAt.x, exitAt.y), exitAt.z)) return vec4(0.0);
+    vec3 hit = point + ray * start;
+    uv = hit.xy;
+    if (entry.x > max(entry.z, entry.y)) {
+      uv.x = hit.z;
+      w = depth;
+    } else if (entry.y > entry.z) {
+      uv.y = hit.z;
+      h = depth;
+    }
+#endif
     vec2 st = uv / vec2(w, h);
     float pleat = st.x * p_folds * 3.14159 + p_phase + 0.9 * st.y;
     pleat += 0.52 * sin(4.7 * st.x + 2.4 * st.y + p_phase);

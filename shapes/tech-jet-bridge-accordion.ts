@@ -216,6 +216,8 @@ export const apronShadow = defineShape({
     depth: 1,
     /** 1 for flat/pixel themes. */
     solid: 0,
+    /** 0 draws shadow, guide stripe and bogie; 1 draws ground shadow and guide stripe only. */
+    mode: 0,
   },
   glsl: `
 vec4 shdOver(vec4 top, vec4 under) {
@@ -252,20 +254,114 @@ vec4 shape(vec2 uv) {
   col = shdOver(vec4(mix(shdC, inked(shdC, dShadow), S * 0.6), clamp(shadowA, 0.0, 1.0)), col);
 
   // Rolling vertical telescopic drive-bogie support column & twin rubber wheels riding near the leading section!
-  float bogieX = xEnd - 0.16;
-  float dLeg = shdBox(uv - vec2(bogieX, 0.14), vec2(0.055, 0.48), 0.02);
-  float dAxle = shdBox(uv - vec2(bogieX, -0.34), vec2(0.13, 0.055), 0.025);
-  float dWheelL = length(uv - vec2(bogieX - 0.09, -0.38)) - 0.095;
-  float dWheelR = length(uv - vec2(bogieX + 0.09, -0.38)) - 0.095;
-  float dBogie = min(min(dLeg, dAxle), min(dWheelL, dWheelR));
-  float bogieA = fillw(dBogie, 0.35);
+  if (p_mode < 0.5) {
+    float bogieX = xEnd - 0.16;
+    float dLeg = shdBox(uv - vec2(bogieX, 0.14), vec2(0.055, 0.48), 0.02);
+    float dAxle = shdBox(uv - vec2(bogieX, -0.34), vec2(0.13, 0.055), 0.025);
+    float dWheelL = length(uv - vec2(bogieX - 0.09, -0.38)) - 0.095;
+    float dWheelR = length(uv - vec2(bogieX + 0.09, -0.38)) - 0.095;
+    float dBogie = min(min(dLeg, dAxle), min(dWheelL, dWheelR));
+    float bogieA = fillw(dBogie, 0.35);
 
-  vec3 bogieC = mix(c0, c2, 0.42 * step(-0.24, uv.y));
-  // Bright hubcap dots on the twin drive wheels.
-  float dHubs = min(length(uv - vec2(bogieX - 0.09, -0.38)), length(uv - vec2(bogieX + 0.09, -0.38))) - max(0.036, 1.1 * px);
-  bogieC = mix(bogieC, c1, fillw(dHubs, 0.2) * 0.9);
-  col = shdOver(vec4(inked(bogieC, dBogie), bogieA), col);
+    vec3 bogieC = mix(c0, c2, 0.42 * step(-0.24, uv.y));
+    // Bright hubcap dots on the twin drive wheels.
+    float dHubs = min(length(uv - vec2(bogieX - 0.09, -0.38)), length(uv - vec2(bogieX + 0.09, -0.38))) - max(0.036, 1.1 * px);
+    bogieC = mix(bogieC, c1, fillw(dHubs, 0.2) * 0.9);
+    col = shdOver(vec4(inked(bogieC, dBogie), bogieA), col);
+  }
 
   return col;
 }`,
 });
+
+export interface CustomSolid {
+  readonly kind: 'custom';
+  readonly positions: readonly number[];
+  readonly indices: readonly number[];
+}
+
+function addBox(pos: number[], idx: number[], cx: number, cy: number, cz: number, hx: number, hy: number, hz: number): void {
+  const x0 = cx - hx, x1 = cx + hx;
+  const y0 = cy - hy, y1 = cy + hy;
+  const z0 = cz - hz, z1 = cz + hz;
+  const faces: readonly [number, number, number, number, number, number, number, number, number, number, number, number][] = [
+    [x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1], // front (-y)
+    [x1, y1, z0, x0, y1, z0, x0, y1, z1, x1, y1, z1], // back (+y)
+    [x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1], // right (+x)
+    [x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1], // left (-x)
+    [x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1], // top (+z)
+    [x0, y1, z0, x1, y1, z0, x1, y0, z0, x0, y0, z0], // bottom (-z)
+  ];
+  for (const f of faces) {
+    const base = pos.length / 3;
+    pos.push(...f);
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+}
+
+/** Solid 3D airport terminal bay, cantilevered roof fascia and rotunda collar. */
+export function buildTerminalSolid(wallW: number, wallH: number, depth: number): CustomSolid {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const hd = depth * 0.5;
+  // Main building bay matching uv [-0.10, 0], half [0.54, 0.74]
+  addBox(pos, idx, -0.10 * wallW, 0, 0, 0.52 * wallW, hd, 0.71 * wallH);
+  // Concrete plinth base
+  addBox(pos, idx, -0.10 * wallW, 0, -0.63 * wallH, 0.55 * wallW, hd * 1.04, 0.11 * wallH);
+  // Overhanging cantilevered roof fascia
+  addBox(pos, idx, -0.02 * wallW, 0, 0.68 * wallH, 0.64 * wallW, hd * 1.12, 0.095 * wallH);
+  // Rotunda bridge collar on the right wall
+  addBox(pos, idx, 0.49 * wallW, 0, 0.08 * wallH, 0.16 * wallW, hd * 0.86, 0.32 * wallH);
+  return { kind: 'custom', positions: pos, indices: idx };
+}
+
+/** One solid 3D telescoping boarding-bridge sleeve with floor beam, roof shell, end frames and recessed window channel. */
+export function buildTubeSectionSolid(len: number, halfH: number, halfD: number, isLead: boolean): CustomSolid {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const hx = len * 0.5;
+  const floorH = halfH * 0.24;
+  const roofH = halfH * 0.18;
+  // Lower structural floor chassis slab
+  addBox(pos, idx, 0, 0, -halfH + floorH, hx, halfD, floorH);
+  // Upper overhanging roof canopy
+  addBox(pos, idx, 0, 0, halfH - roofH, hx, halfD * 1.03, roofH);
+  // Inner core spine recessed in depth so window bay glows cleanly from both sides
+  addBox(pos, idx, 0, 0, 0, hx * 0.96, halfD * 0.22, halfH * 0.62);
+  // End structural corner mullions framing the recessed passenger window channel
+  const postW = Math.min(0.055, hx * 0.16);
+  const postD = halfD * 0.24;
+  const winH = halfH * 0.62;
+  addBox(pos, idx, -hx + postW, -halfD + postD, 0, postW, postD, winH);
+  addBox(pos, idx, -hx + postW, halfD - postD, 0, postW, postD, winH);
+  addBox(pos, idx, hx - postW, -halfD + postD, 0, postW, postD, winH);
+  addBox(pos, idx, hx - postW, halfD - postD, 0, postW, postD, winH);
+  // Gasket collar frame at leading nose lip, or pleated accordion canopy on the final docking section
+  if (isLead) {
+    const pleatX = hx + 0.015;
+    addBox(pos, idx, pleatX, 0, 0, 0.045, halfD * 1.08, halfH * 1.06);
+  } else {
+    addBox(pos, idx, hx - 0.018, 0, halfH - roofH * 0.6, 0.025, halfD * 1.08, roofH * 0.9);
+    addBox(pos, idx, hx - 0.018, 0, -halfH + floorH * 0.6, 0.025, halfD * 1.08, floorH * 0.9);
+  }
+  return { kind: 'custom', positions: pos, indices: idx };
+}
+
+/** Rolling telescopic drive-bogie support leg, cross-axle and twin wheel assemblies under the leading bridge section. */
+export function buildBogieSolid(legH: number, halfD: number): CustomSolid {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const colH = legH * 0.5;
+  // Vertical support column (origin at bottom wheel contact z = 0)
+  addBox(pos, idx, 0, 0, colH + 0.08, 0.042, 0.055, colH);
+  // Horizontal wheel carriage beam across bridge depth
+  addBox(pos, idx, 0, 0, 0.095, 0.075, halfD * 0.85, 0.042);
+  // Four rubber wheels (twin left/right pairs across the bridge depth)
+  const wheelY = halfD * 0.68;
+  for (const sy of [-1, 1]) {
+    for (const sx of [-1, 1]) {
+      addBox(pos, idx, sx * 0.068, sy * wheelY, 0.075, 0.052, 0.042, 0.075);
+    }
+  }
+  return { kind: 'custom', positions: pos, indices: idx };
+}

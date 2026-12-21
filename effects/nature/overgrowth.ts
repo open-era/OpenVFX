@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fade, keys } from '../../core/index.ts';
-import type { Role } from '../../core/index.ts';
+import type { Role, Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { facade } from '../../shapes/nature-facade.ts';
 
@@ -83,10 +83,16 @@ export default defineEffect({
 
     // Where vine j stands and how it climbs: a gentle weave, a little different for each.
     const startX = (j: number): number => (n === 1 ? 0 : -SPREAD + (2 * SPREAD * j) / (n - 1));
-    const point = (j: number, s: number): readonly [number, number] => [
-      startX(j) + 0.2 * fx.p.curl * Math.sin(s * H * 1.7 + j * 2.1) + 0.08 * fx.p.curl * Math.sin(s * H * 4.3 + j),
-      s * reachH,
-    ];
+    // In space the wall stands upright at z = 0 and each vine arches off its face and weaves in depth,
+    // each in its own lane, feet and crowns close to the masonry and the climb swelling out between.
+    const point = (j: number, s: number): Vec3 => {
+      const arch = Math.sin(Math.PI * clamp(s));
+      return [
+        startX(j) + 0.2 * fx.p.curl * Math.sin(s * H * 1.7 + j * 2.1) + 0.08 * fx.p.curl * Math.sin(s * H * 4.3 + j),
+        s * reachH,
+        0.02 + arch * (0.04 + 0.06 * (j % 3) + 0.32 * arch * (0.5 + 0.35 * Math.sin(s * H * 2.6 + j * 1.9)) + 0.05 * Math.sin(s * H * 4.3 + j)),
+      ];
+    };
     // Each vine is at its own point of the climb, so there is always ivy on the wall.
     const phase = (j: number, u: number): number => (((u + (j * 0.37) % 1) % 1) + 1) % 1;
     const widthAt = (j: number, u: number, base: number): number => {
@@ -101,12 +107,12 @@ export default defineEffect({
 
     // The wall: weathered render and a window to every bay, a little dimmer than the ivy so the ivy reads.
     fx.shape(facade, {
-      name: 'wall', size: [1.9, (storeys * STOREY) / 2], pos: [0, (storeys * STOREY) / 2], color: 'secondary', color2: 'accent', glow: 0,
+      name: 'wall', size: [1.9, (storeys * STOREY) / 2], pos: [0, (storeys * STOREY) / 2, 0], facing: 'upright', color: 'secondary', color2: 'accent', glow: 0,
       alpha: soft ? 0.8 : 1, p: { wear: soft ? 0.5 : 0.8 }, close: flat ? { size: keys([0, 1], [0.5, 0]) } : undefined,
     });
     if (soft) {
       fx.shape(glow, {
-        name: 'wall', pos: [0, H * 0.5], size: [2.4, H * 0.62], color: 'accent', color2: 'secondary', glow: 1,
+        name: 'wall', pos: [0, H * 0.5, 0.012], facing: 'upright', size: [2.4, H * 0.62], color: 'accent', color2: 'secondary', glow: 1,
         alpha: 0.1, p: { power: 1.6 },
       });
     }
@@ -128,8 +134,13 @@ export default defineEffect({
         const ang = Math.PI / 2 - side * (0.75 + 0.2 * Math.sin(k * 1.9 + j));
         const len = 0.42 * fx.p.leafSize;
         const p0 = point(j, s);
+        const out = 0.26 + 0.34 * (0.5 + 0.5 * Math.sin(k * 1.7 + j * 2.3));
         fx.ribbon({
-          name: 'leaves', path: (e) => [p0[0] + e * len * Math.cos(ang), p0[1] + e * len * Math.sin(ang) - e * e * 0.06 * len],
+          name: 'leaves', path: (e) => [
+            p0[0] + e * len * Math.cos(ang),
+            p0[1] + e * len * Math.sin(ang) - e * e * 0.06 * len,
+            p0[2] + 0.015 + e * len * out + 0.06 * e * e * len * Math.cos(k * 1.1 + j),
+          ],
           head: 1, tail: 0, width: (u) => {
             const ph = phase(j, u);
             const grow = ease.outCubic(clamp((ph - t0) / 0.06));
@@ -146,7 +157,7 @@ export default defineEffect({
       const p0 = point(j, s);
       const dx = 0.1 * (i % 2 ? 1 : -1);
       fx.ribbon({
-        name: 'buds', path: (e) => [p0[0] + dx + 0.02 * e * (i % 2 ? 1 : -1), p0[1] - 0.09 + 0.18 * e], head: 1, tail: 0,
+        name: 'buds', path: (e) => [p0[0] + dx + 0.02 * e * (i % 2 ? 1 : -1), p0[1] - 0.09 + 0.18 * e, p0[2] + 0.03 + 0.12 * e + 0.02 * (i % 3)], head: 1, tail: 0,
         width: (u) => widthAt(j, u, 0.2 * Math.sqrt(chunk)) * ease.outBack(clamp((phase(j, u) - t0 - 0.03) / 0.05)),
         taper: (e) => Math.sqrt(Math.sin(Math.PI * Math.min(1, 0.05 + e * 0.9))), color: ['accent', 'core'], glow: 0.6, segments: 5, close: shutRibbon,
       });
@@ -156,7 +167,7 @@ export default defineEffect({
       fx.shape(glow, {
         name: 'tips', pos: (u) => {
           const p = point(j, headAt(j, u));
-          return [p[0], p[1]];
+          return [p[0], p[1], p[2] + 0.05];
         },
         size: (u) => (headAt(j, u) > 0 && headAt(j, u) < 1 ? 0.2 * Math.sqrt(chunk) : 0), color: 'core', color2: stemPaint, glow: 1,
         alpha: (u) => (headAt(j, u) < 1 ? 0.9 : 0), p: { power: 1.5 }, close: shut,
@@ -169,6 +180,7 @@ export default defineEffect({
       from: { shape: 'box', w: 2.6, h: Math.max(0.5, H * 0.55), at: [0, H * 0.5] }, dir: -Math.PI / 2, spread: 1.2, speed: [0.05, 0.3],
       gravity: 0.7, drag: 0.8, size: [0.07, 0.11], sizeOver: pix ? keys([0, 1], [0.8, 1], [1, 0]) : bump(0.25), rot: [0, 6.28], spin: [-2, 2],
       alphaOver: pix || flat ? undefined : fade(0.15, 0.4), wobble: { amp: 0.25, freq: 1.5 }, color: ['secondary', 'primary', 'accent'], glow: 0.3,
+      depthOffset: p => 0.05 + 0.5 * p.r[3] * p.u,
       close: { size: keys([0, 1], [0.4, 0]) },
     });
 

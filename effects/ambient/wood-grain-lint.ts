@@ -56,6 +56,17 @@ export default defineEffect({
     const peak = (s: number) => Math.sin(Math.PI * s);
     const grow = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
     const envelope = (u: number) => grow(u * 4) * grow((1 - u) * 2.5);
+    // In space the brushed timber is a rounded horizontal beam facing the viewer: the grain rows bow
+    // toward the camera at mid-height and recede toward the top and bottom edges (z is depth toward the
+    // viewer), with a shallow raised relief along the grain. Snagged threads leave that surface in pairs,
+    // one branch curling toward the viewer and its shorter companion back across the beam, while flecks
+    // skim just above it. The x/y curves stay the same, so the 2D projection is unchanged and the 0° and
+    // 45° views see the beam turn and the threads separate in depth.
+    const back = (y: number) => -0.95 * y * y;
+    // The beam also bows gently along its length, receding toward both ends.
+    const bow = (xn: number) => -0.16 * xn * xn;
+    const surface = (xn: number, y: number) => back(y) + bow(xn);
+    const relief = (x: number, row: number) => 0.03 * Math.sin(5.5 * x + row * 2.1 + phase);
     // Split the tree rings around one small eye. Snags use the very same surface.
     const grain = (x: number, row: number) => {
       const d = (x - knot) * 4.4;
@@ -71,7 +82,8 @@ export default defineEffect({
         name: 'grain', dur: 1.76, segments: 16,
         path(s) {
           const x = start + (end - start) * s;
-          return [span * x * k, grain(x, row) * k];
+          const y = grain(x, row);
+          return [span * x * k, y * k, k * (surface(x, y) + 0.014 + relief(x, row))];
         },
         head: u => grow(u * 1.76 / (sweep + 0.24)), tail: u => grow((u - 0.72) / 0.28),
         width: u => thick * k * envelope(u), taper: s => peak(s) * (0.76 + 0.24 * Math.cos(18 * s + i)),
@@ -85,7 +97,8 @@ export default defineEffect({
         path(s) {
           const a = tau * s + i * 1.4;
           const x = knot + radius * Math.cos(a);
-          return [span * x * k, (grain(x, 0) + radius * spread * 1.85 * Math.sin(a)) * k];
+          const y = grain(x, 0) + radius * spread * 1.85 * Math.sin(a);
+          return [span * x * k, y * k, k * (surface(x, y) + 0.024 + relief(x, 0))];
         },
         head: u => grow((u * 1.62 - sweep * 0.28) / 0.32), tail: u => grow((u - 0.8) * 5),
         width: u => 0.058 * k * weight * envelope(u), taper: s => 0.45 + 0.55 * peak(s),
@@ -114,8 +127,10 @@ export default defineEffect({
             const sway = Math.sin(tau * u + angle + j);
             const arch = Math.sin(s * (3.45 + 0.48 * sway + 0.35 * j));
             const run = s * (1.2 - 0.24 * s ** 3) + 0.08 * peak(s) * Math.cos(angle);
-            return [k * (span * x + len * run),
-              k * (y + lift * (arch + s * (0.28 + 0.32 * Math.sin(angle + j) + 0.18 * sway)))];
+            const yy = y + lift * (arch + s * (0.28 + 0.32 * Math.sin(angle + j) + 0.18 * sway));
+            // The long branch curls toward the viewer; the short companion folds back across the grain.
+            const out = (j ? -0.56 : 1) * Math.abs(lift) * (0.64 * peak(s) + 0.7 * s);
+            return [k * (span * x + len * run), k * yy, k * (surface(x + (len * run) / span, y) + 0.012 + relief(x, row) + out)];
           },
           width: u => k * strand * envelope(u) * (1 - j * 0.22),
           taper: s => Math.sqrt(1 - s ** 3) * (1.12 - 0.32 * s),
@@ -130,7 +145,8 @@ export default defineEffect({
             const t = grow(u) * (0.32 + j * 0.16);
             const streak = s * (0.105 + 0.13 * reach);
             return [k * (span * x + t * reach + streak),
-              k * (y + (bend * t + dir * streak * 0.27) * (1.6 - j * 2.5))];
+              k * (y + (bend * t + dir * streak * 0.27) * (1.6 - j * 2.5)),
+              k * (surface(x + (t * reach + streak) / span, y) + 0.02 + relief(x, row) + 0.17 * t + 0.05 * peak(s))];
           },
           width: u => k * fleckWidth * 1.65 * peak(u), taper: peak,
           head: 1, tail: 0, color: ['accent', 'core', 'core'], glow: 0.72,

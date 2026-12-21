@@ -63,7 +63,8 @@ const openClose = keys([0, 0.32], [0.035, 1], [0.87, 1], [1, 0]);
 
 /** Both full and reduced-motion versions share one builder. */
 function make(fx: Fx<Param>, calm: boolean): void {
-  const { sweepAngle, sweepDur, scarTime, reach, beamWidth, scarWidth } = fx.p;
+  const { sweepAngle, sweepDur, scarTime, reach, beamWidth, scarWidth, sparks, smoke, flames } = fx.p as Record<Param, number>;
+  const emitterHeight = reach * 0.55;
   const k = Math.sqrt(fx.intensity);
   const soft = fx.look.edge > 0.2;
   const pixel = fx.look.theme.pixel > 0;
@@ -111,9 +112,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
   };
 
   fx.shape(scarChar, {
-    name: 'scar',
+    name: 'scar', space: 'ground',
     dur: maxEnd,
-    pos: [0, cy],
+    pos: [0, cy, 0],
     size: [hw, hh],
     color: fx.recoloured('scar') ? 'secondary' : 'dark',
     color2: 'secondary',
@@ -124,9 +125,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
 
   fx.shape(scarMolten, {
-    name: 'scar',
+    name: 'scar', space: 'ground',
     dur: maxEnd,
-    pos: [0, cy],
+    pos: [0, cy, 0],
     size: [hw, hh],
     color: 'core',
     color2: fx.recoloured('scar') ? 'secondary' : 'primary',
@@ -138,22 +139,23 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 2. Sweeping beam: outer sheath and white-hot inner core from origin (0, 0) to the moving contact point.
   const bw = beamWidth * k;
-  const beamPath = (jitterAmp: number) => (s: number, u: number): Vec2 => {
+  const beamPath = (jitterAmp: number) => (s: number, u: number): [number, number, number] => {
     const tip = arcPoint(sweepPos(u));
     const px = tip[0] * s;
     const py = tip[1] * s;
-    if (calm || jitterAmp <= 0) return [px, py];
+    const height = emitterHeight * (1 - s);
+    if (calm || jitterAmp <= 0) return [px, py, height];
     const len = Math.max(0.01, Math.hypot(tip[0], tip[1]));
     const nx = -tip[1] / len;
     const ny = tip[0] / len;
     const wave = Math.sin(s * 18 - u * 42) * jitterAmp * Math.sin(s * Math.PI);
-    return [px + nx * wave, py + ny * wave];
+    return [px + nx * wave, py + ny * wave, height];
   };
 
   const beamTaper = (s: number): number => 0.72 + 0.34 * Math.sin(s * Math.PI);
 
   fx.ribbon({
-    name: 'beam',
+    name: 'beam', space: 'ground',
     dur: sweepDur,
     path: beamPath(bw * 0.08),
     width: (u) => bw * openClose(u) * (calm ? 1 : 0.94 + 0.06 * Math.sin(u * 55)),
@@ -165,7 +167,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
 
   fx.ribbon({
-    name: 'beam',
+    name: 'beam', space: 'ground',
     dur: sweepDur,
     path: beamPath(0),
     width: (u) => bw * 0.4 * openClose(u),
@@ -179,9 +181,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // ---- 3. Emitter flare at the origin (0, 0) while the beam fires.
   if (soft) {
     fx.shape(glow, {
-      name: 'emitter',
+      name: 'emitter', space: 'ground', facing: 'camera',
       dur: sweepDur,
-      pos: [0, 0],
+      pos: [0, 0, emitterHeight],
       size: bw * 2.5 + 0.2,
       color: 'secondary',
       color2: 'primary',
@@ -191,9 +193,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   }
   fx.shape(burst, {
-    name: 'emitter',
+    name: 'emitter', space: 'ground', facing: 'camera',
     dur: sweepDur,
-    pos: [0, 0],
+    pos: [0, 0, emitterHeight],
     size: (u) => (bw * 1.4 + 0.14) * openClose(u),
     rot: calm ? seedRot : (u) => seedRot + u * 3.4,
     color: 'accent',
@@ -204,12 +206,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
 
   // ---- 4. Moving contact flare riding the ground impact point.
-  const contactPos = (u: number): Vec2 => arcPoint(sweepPos(u));
+  const contactGlowPos = (u: number): [number, number, number] => [...arcPoint(sweepPos(u)), 0.01];
+  const contactPos = (u: number): [number, number, number] => [...arcPoint(sweepPos(u)), 0.06];
   if (soft) {
     fx.shape(glow, {
       name: 'contact',
       dur: sweepDur,
-      pos: contactPos,
+      pos: contactGlowPos, space: 'ground', facing: 'floor',
       size: bw * 2.6 + scarWidth * 1.4,
       color: 'primary',
       color2: 'accent',
@@ -221,7 +224,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   fx.shape(burst, {
     name: 'contact',
     dur: sweepDur,
-    pos: contactPos,
+    pos: contactPos, space: 'ground', facing: 'camera',
     size: (u) => (bw * 1.25 + scarWidth * 0.85) * openClose(u),
     rot: calm ? -seedRot : (u) => -seedRot - u * 5.0,
     color: 'accent',
@@ -233,11 +236,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 5. Sparks spraying from the moving contact point (real gravity, wind and floor bounce).
   // A positive rate always has time to emit a spark before a short sweep ends.
-  const sparkRate = fx.p.sparks > 0 ? Math.max(1.1 / sweepDur, fx.p.sparks) : 0;
+  const sparkRate = sparks > 0 ? Math.max(1.1 / sweepDur, sparks) : 0;
   const sparkSeed = fx.rand.int(0x7fffffff);
   if (sparkRate > 0) {
     fx.sim<SparkState>({
-      name: 'sparks',
+      name: 'sparks', space: 'ground',
       init: () => ({ rng: new Rng(sparkSeed), items: [], owed: 0 }),
       step(state, dt, t, _rng, io: SimIo) {
         const rng = state.rng;
@@ -319,11 +322,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
   }
 
   // ---- 6. Small flames licking up along the freshly cut hot scar (only behind the beam!).
-  const flameRate = fx.p.flames > 0 ? Math.max(2, fx.p.flames) : 0;
+  const flameRate = flames > 0 ? Math.max(2, flames) : 0;
   const flameSeed = fx.rand.int(0x7fffffff);
   if (flameRate > 0) {
     fx.sim<RiseState>({
-      name: 'flames',
+      name: 'flames', space: 'ground',
       init: () => ({ rng: new Rng(flameSeed), items: [], owed: 0 }),
       step(state, dt, t, _rng, io: SimIo) {
         const rng = state.rng;
@@ -413,11 +416,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
   }
 
   // ---- 7. Smoke rising from the cooling scar behind the beam.
-  const smokeRate = fx.p.smoke > 0 ? Math.max(1.1 / (maxEnd - 0.5), fx.p.smoke) : 0;
+  const smokeRate = smoke > 0 ? Math.max(1.1 / (maxEnd - 0.5), smoke) : 0;
   const smokeSeed = fx.rand.int(0x7fffffff);
   if (smokeRate > 0) {
     fx.sim<RiseState>({
-      name: 'smoke',
+      name: 'smoke', space: 'ground',
       init: () => ({ rng: new Rng(smokeSeed), items: [], owed: 0 }),
       step(state, dt, t, _rng, io: SimIo) {
         const rng = state.rng;
@@ -522,6 +525,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
 export default defineEffect({
   id: 'beam.sweep',
   title: 'Sweeping beam',
+  kind: 'sweep',
   category: 'beam',
   use: 'A beam fires from the origin to meet the floor and sweeps sideways across an arc, gouging a glowing trench that cools into a dark smoking scar. Place it at the emitter above the ground.',
   find: {

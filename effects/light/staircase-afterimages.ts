@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { echoTread } from '../../shapes/echo-tread.ts';
 
 type Knob = 'steps' | 'run' | 'rise' | 'spacing' | 'fade' | 'climb' | 'thickness' | 'digit';
@@ -35,7 +35,11 @@ function draw(fx: Fx<Knob>, calm: boolean) {
       const dur = 1.38 - (wide ? 0 : lead) - copy * lag * 1.35;
       const x = (t - 0.5) * p.run + (copy - 1) * gap * 0.28;
       const y = (t - 0.5) * p.rise + (1 - copy) * gap;
+      // 3D-first: the flight climbs right and up while receding in depth, and each older
+      // exposure trails a step further back in z. The 2D view omits z, so its picture is unchanged.
+      const z = -(t - 0.5) * p.run * 0.85 + (1 - copy) * gap * 0.9;
       const pos = (u: number): Vec2 => [k * x, k * (y - (calm ? 0 : gap * 0.48 * (1 - ease.outCubic(Math.min(1, u * 4)))))];
+      const pos3 = (u: number): Vec3 => [k * x, k * (y - (calm ? 0 : gap * 0.48 * (1 - ease.outCubic(Math.min(1, u * 4))))), k * z];
       const release = fall(p.fade - copy * 0.075, ease.in);
       const enter = (u: number) => ease.outCubic(Math.min(1, u / (calm ? 0.27 : 0.16)));
       const size = (u: number) => k * (0.55 + 0.45 * enter(u)) * (soft ? 0.78 + 0.22 * release(u) : Math.sqrt(weight) * release(u));
@@ -44,7 +48,7 @@ function draw(fx: Fx<Knob>, calm: boolean) {
         fx.text({ name, text: label, at, dur, pos, color, alpha, size: u => height * size(u) });
       } else {
         fx.shape(echoTread, {
-          name, at, dur, pos, color, color2: copy === 0 ? 'secondary' : color,
+          name, at, dur, pos: pos3, facing: 'upright', color, color2: copy === 0 ? 'secondary' : color,
           color3: copy === 2 ? 'primary' : 'core', glow: 0.22, alpha,
           size: [
             u => dx * 0.98 * size(u) * (soft ? 1 : weight ** -0.32),

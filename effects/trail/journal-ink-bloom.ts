@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import {
   fountainNibBody,
   journalPageRule,
@@ -24,13 +24,23 @@ const RELEASE = 0.45;
 const NIB_ROT = -0.66;
 // Tip offset in nib-local UV units (tip sits at (0, -0.62) in nib local space).
 const NIB_TIP_LOCAL = -0.62;
+// Angled upright writing plane in 3D space (faces slightly left of the front axis so 0 deg and 45 deg differ clearly).
+const PAGE_YAW = -0.38;
+const PAGE_COS = Math.cos(PAGE_YAW);
+const PAGE_SIN = Math.sin(PAGE_YAW);
+const PAGE_SLOPE = -Math.tan(PAGE_YAW);
+const PAGE_NORMAL: Vec3 = [PAGE_SIN, 0, PAGE_COS];
+
+function onPage(x: number, y: number, offset = 0): Vec3 {
+  return [x + PAGE_NORMAL[0] * offset, y + PAGE_NORMAL[1] * offset, x * PAGE_SLOPE + PAGE_NORMAL[2] * offset];
+}
 
 /** Calligraphic unbroken writing stroke path in effect units as `s` runs 0 -> 1 left to right. */
-function strokePoint(s: number, len: number, amp: number): Vec2 {
+function strokePoint(s: number, len: number, amp: number, offset = 0): Vec3 {
   const x = (s - 0.5) * len;
   // Graceful cursive ink undulation along the ruled journal baseline.
   const y = -0.34 + 0.20 * amp * Math.sin(s * TAU * 1.25 - 0.4) + 0.07 * amp * Math.sin(s * Math.PI);
-  return [x, y];
+  return onPage(x, y, offset);
 }
 
 /** Smooth periodic writing progress along the line (0 poised at left -> 1 drawn to right -> smooth lifted return to 0). */
@@ -50,11 +60,15 @@ function penMotion(u: number, strokeStart: number): { s: number; lift: number; d
 }
 
 /** Compute nib quad centre from the writing tip position so the nib point always meets the ink thread exactly. */
-function nibCenterFromTip(tip: Vec2, nibQuad: number, rot: number): Vec2 {
-  // In rotated quad space, local (0, -0.62) maps to (-sin(rot) * (-0.62), cos(rot) * (-0.62)) * nibQuad.
+function nibCenterFromTip(tip: Vec3, nibQuad: number, rot: number, offset = 0): Vec3 {
+  // In rotated quad space on the angled page, local (0, -0.62) maps along fx = [PAGE_COS, 0, -PAGE_SIN] and fy = [0, 1, 0].
   const dx = -Math.sin(rot) * NIB_TIP_LOCAL * nibQuad;
   const dy = Math.cos(rot) * NIB_TIP_LOCAL * nibQuad;
-  return [tip[0] - dx, tip[1] - dy];
+  return [
+    tip[0] - dx * PAGE_COS + PAGE_NORMAL[0] * offset,
+    tip[1] - dy + PAGE_NORMAL[1] * offset,
+    tip[2] + dx * PAGE_SIN + PAGE_NORMAL[2] * offset,
+  ];
 }
 
 /** Shared builder for full-motion and reduced-motion (`calm`) plays. */
@@ -79,15 +93,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const beadMain = fx.recoloured('inkBead', true) ? 'primary' : 'accent';
 
   // Exact writing tip & nib centre trajectories across one 2 s cycle.
-  const tipAt = (u: number): Vec2 => {
-    if (calm) return strokePoint(0.55, len, amp);
+  const tipAt = (u: number, offset = 0): Vec3 => {
+    if (calm) return strokePoint(0.55, len, amp, offset);
     const m = penMotion(u, strokeStart);
-    const p = strokePoint(m.s, len, amp);
-    return [p[0], p[1] + m.lift];
+    const p = strokePoint(m.s, len, amp, offset + m.lift * 0.4);
+    return [p[0], p[1] + m.lift, p[2]];
   };
-  const nibAt = (u: number): Vec2 => nibCenterFromTip(tipAt(u), nibQuad, NIB_ROT);
-  const startTip = calm ? strokePoint(0.55, len, amp) : strokePoint(0, len, amp);
-  const startNib = nibCenterFromTip(startTip, nibQuad, NIB_ROT);
+  const nibAt = (u: number, offset = 0): Vec3 => nibCenterFromTip(tipAt(u, offset), nibQuad, NIB_ROT);
+  const startTip = calm ? strokePoint(0.55, len, amp, 0.03) : strokePoint(0, len, amp, 0.03);
+  const startNib = nibCenterFromTip(startTip, nibQuad, NIB_ROT, 0.02);
+  const startSlitNib = nibCenterFromTip(startTip, nibQuad, NIB_ROT, 0.045);
 
   // Capillary climb curve (0 -> 1 down the split) and clean in-place drain while the nib returns lifted.
   const climbCurve = calm
@@ -126,10 +141,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 1. Ruled journal page lines & soft wet-paper bloom halo
   const pageProgress = calm ? () => 0.55 : (u: number): number => penMotion(u, strokeStart).s;
+  const pagePos = onPage(0, 0, -0.05);
   fx.shape(journalPageRule, {
     name: 'pageRule',
     loop: false,
     dur: OPEN,
+    pos: pagePos,
+    facing: PAGE_NORMAL,
     size: pageQuad,
     color: 'secondary',
     color2: 'accent',
@@ -142,6 +160,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(journalPageRule, {
     name: 'pageRule',
     at: OPEN,
+    pos: pagePos,
+    facing: PAGE_NORMAL,
     size: pageQuad,
     color: 'secondary',
     color2: 'accent',
@@ -174,7 +194,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.ribbon({
     name: 'inkThread',
     at: OPEN,
-    path: (s) => strokePoint(s, len, amp),
+    path: (s) => strokePoint(s, len, amp, -0.02),
     head: threadHead,
     tail: threadTail,
     width: (u) => threadWidthCurve(u) * (flat ? 1.38 : 2.1),
@@ -190,7 +210,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.ribbon({
     name: 'inkThread',
     at: OPEN,
-    path: (s) => strokePoint(s, len, amp),
+    path: (s) => strokePoint(s, len, amp, 0),
     head: threadHead,
     tail: threadTail,
     width: threadWidthCurve,
@@ -209,6 +229,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     loop: false,
     dur: OPEN,
     pos: startNib,
+    facing: PAGE_NORMAL,
     size: nibQuad,
     rot: NIB_ROT,
     color: nibMain,
@@ -221,7 +242,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(fountainNibBody, {
     name: 'nib',
     at: OPEN,
-    pos: nibAt,
+    pos: (u) => nibAt(u, 0.05),
+    facing: PAGE_NORMAL,
     size: nibQuad,
     rot: NIB_ROT,
     color: nibMain,
@@ -237,7 +259,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'feedChannel',
     loop: false,
     dur: OPEN,
-    pos: startNib,
+    pos: startSlitNib,
+    facing: PAGE_NORMAL,
     size: nibQuad,
     rot: NIB_ROT,
     color: 'primary',
@@ -250,7 +273,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(nibCapillarySlit, {
     name: 'feedChannel',
     at: OPEN,
-    pos: nibAt,
+    pos: (u) => nibAt(u, 0.075),
+    facing: PAGE_NORMAL,
     size: nibQuad,
     rot: NIB_ROT,
     color: 'primary',
@@ -272,6 +296,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     loop: false,
     dur: OPEN,
     pos: startTip,
+    facing: PAGE_NORMAL,
     size: beadQuad,
     color: beadMain,
     color2: 'core',
@@ -283,7 +308,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(nibTipBead, {
     name: 'inkBead',
     at: OPEN,
-    pos: tipAt,
+    pos: (u) => tipAt(u, 0.03),
+    facing: PAGE_NORMAL,
     size: beadQuad,
     color: beadMain,
     color2: 'core',
@@ -306,6 +332,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const pLeft = strokePoint(0.08, len, amp);
     const pRight = strokePoint(0.92, len, amp);
     const sc = Math.sqrt(fx.p.nibScale);
+    const inkDepth = (p: { x: number; r: readonly number[]; u: number }) => p.x * PAGE_SLOPE + (p.r[3]! - 0.5) * 0.85 * p.u;
     // Longest life 0.5 s divides PERIOD (2 s) cleanly for exact seamless loops.
     fx.sprites({
       name: 'inkMist',
@@ -313,7 +340,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'mote',
       rate: fx.p.droplets * fx.intensity * (calm ? 0.45 : 1),
       life: [0.26, 0.5],
-      from: { shape: 'line', from: pLeft, to: pRight },
+      from: { shape: 'line', from: [pLeft[0], pLeft[1]], to: [pRight[0], pRight[1]] },
       dir: Math.PI * 0.32,
       spread: Math.PI * 0.9,
       speed: [0.35 * sc, 1.05 * sc],
@@ -322,6 +349,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.052 * sc * Math.sqrt(fx.p.beadSize), 0.092 * sc * Math.sqrt(fx.p.beadSize)],
       sizeOver: pix ? keys([0, 0.5], [0.2, 1], [0.75, 0.7], [1, 0]) : keys([0, 0.2], [0.18, 1], [1, 0]),
       ...(flat ? {} : { alphaOver: fade(0.08, 0.35) }),
+      depthOffset: inkDepth,
       color: ['core', 'primary', 'accent'],
       glow: flat ? 0.14 : 0.88,
       close: { size: keys([0, 1], [0.3, 0]) },
@@ -335,7 +363,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'spark',
       count: Math.max(3, Math.round(fx.p.droplets * 0.85 * k)),
       life: [0.14, 0.25],
-      from: { shape: 'line', from: pLeft, to: pRight },
+      from: { shape: 'line', from: [pLeft[0], pLeft[1]], to: [pRight[0], pRight[1]] },
       dir: Math.PI * 0.45,
       spread: Math.PI * 1.1,
       speed: [0.55 * sc, 1.55 * sc],
@@ -345,6 +373,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       aspect: pix ? [1, 1.35] : [1.8, 3.0],
       sizeOver: fall(0.25),
       ...(flat ? {} : { alphaOver: fall(0.4) }),
+      depthOffset: inkDepth,
       color: ['accent', 'secondary', 'primary'],
       glow: flat ? 0.1 : 0.82,
     });

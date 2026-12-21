@@ -14,8 +14,10 @@ function freeze(fx: Fx<Param>, calm: boolean): void {
   const span = 1.6 * r / n;
   const time = p.freezeTime;
   const shine = fx.look.edge > 0.2 ? 0.28 : 0;
+  // The pitch is a raised deck in space: the ridge lies away, the eave faces the viewer.
+  const deck = 0.38 * r;
   fx.shape(tiledPitch, {
-    name: 'roof', size: r, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+    name: 'roof', space: 'ground', pos: [0, 0, deck], size: r, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     p: { courses: Math.round(p.courses), reveal: keys([0, -0.04], [0.07, 1], [0.81, 1], [0.96, -0.04]) },
     dur: 2.5,
   });
@@ -34,7 +36,8 @@ function freeze(fx: Fx<Param>, calm: boolean): void {
       return -0.04 + 0.98 * Math.min(calm ? grow : 0.5 * (grow + ease.out(grow)), retreat);
     };
     fx.shape(frostFrond, {
-      name: 'branches', at: delay, dur: melt - delay, pos: [x + drift / 2, 0], size: [span, r],
+      name: 'branches', space: 'ground', at: delay, dur: melt - delay,
+      pos: [x + drift / 2, 0, deck + 0.02 * r + 0.01 * (i % 3)], size: [span, r],
       color: 'primary', color2: 'accent', color3: fx.recoloured('branches') ? 'primary' : 'core',
       glow: shine, p: {
         front, lean: drift / (span * 0.94), tiers: Math.round(p.tiers),
@@ -47,8 +50,8 @@ function freeze(fx: Fx<Param>, calm: boolean): void {
     const tip = x + drift;
     const grow = (u: number) => Math.min(ease.out(clamp01(u * 3.8)), clamp01((1 - u) * 3.4));
     fx.ribbon({
-      name: 'icicles', at, dur: melt - 0.38 - at, segments: 5,
-      path: (s, u) => [tip, -0.435 * r - length * s * grow(u)],
+      name: 'icicles', space: 'ground', at, dur: melt - 0.38 - at, segments: 5,
+      path: (s, u) => [tip, -0.435 * r - length * s * grow(u), 0.012 + (deck - 0.012) * (1 - s * grow(u))],
       width: u => span * 0.21 * weight * grow(u),
       taper: keys([0, 0.7], [0.18, 1], [0.62, 0.58], [1, 0]),
       color: ['accent', 'primary', 'core'], glow: shine,
@@ -56,8 +59,8 @@ function freeze(fx: Fx<Param>, calm: boolean): void {
     if (i === Math.floor(n / 2)) {
       const sparkle = r * 0.17 * weight;
       fx.shape(burst, {
-        name: 'glint', at: delay + run * 0.61, dur: calm ? 0.52 : 0.34,
-        pos: [x + drift * 0.71, -0.19 * r],
+        name: 'glint', space: 'ground', at: delay + run * 0.61, dur: calm ? 0.52 : 0.34,
+        pos: [x + drift * 0.71, -0.19 * r, deck + 0.04 * r + 0.02],
         size: keys([0, 0], [0.3, sparkle * (calm ? 0.55 : 1)], [1, 0]),
         color: 'primary', color2: fx.recoloured('glint') ? 'primary' : 'core', glow: shine,
         p: { spikes: 4, jitter: 0, sharp: 2.6, inner: 0.16 },

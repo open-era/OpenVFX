@@ -17,8 +17,13 @@ function build(fx: Fx<Controls>) {
   const strength = Math.sqrt(fx.intensity);
   const n = Math.min(7, Math.max(4, Math.round(count * Math.pow(strength, 0.45))));
   const pitch = 2 * span / n;
+  // Depth in space: the two rows of pedestrians stand at different distances from the viewer, each figure
+  // staggered in z and turned partway toward the side it faces. The hanging clock is a fixed upright plate
+  // slightly angled above the crossing. The 2D view projects the same x/y design.
+  const rowDepth = depth / 1.04;
   fx.shape(stoppedDial, {
-    name: 'clock', dur: duration, pos: [0, depth * 0.5 + 1.07 + dial], size: u => dial * appear(u),
+    name: 'clock', dur: duration, pos: [0, depth * 0.5 + 1.07 + dial, -0.28], facing: [0.16, 0.05, 1],
+    size: u => dial * appear(u),
     color: 'secondary', color2: 'accent', color3: 'primary', glow: 0.08,
     p: { hand: u => 0.71 + 8.8 * street(u), weight: Math.min(1.38, 0.7 + 0.3 * strength) },
   });
@@ -32,9 +37,16 @@ function build(fx: Fx<Controls>) {
       const pose = fx.rand.range(0.64, 2.54) + (i % 2 ? Math.PI : 0);
       const pace = fx.rand.range(1.32, 1.96);
       const scale = (u: number) => h * appear(u - 0.024 * Math.abs(x) / span);
+      // Derived from the figure's own pose and pace, so the 2D layout keeps the exact same random draws.
+      const rank = ((pose % Math.PI) - 0.64) / 1.9;
+      const quick = (pace - 1.32) / 0.64;
+      const z = (back ? -1.12 : 0.12) * rowDepth
+        + (back ? 0.62 : 1) * (0.56 * (rank - 0.5) + 0.24 * (quick - 0.5));
+      const facing: [number, number, number] = [direction * (0.10 + 0.14 * quick), 0.05 * (rank - 0.5), 1];
       fx.shape(crossingProfile, {
         name: back ? 'rearCrowd' : 'nearCrowd', dur: duration, size: u => 1.24 * scale(u),
-        pos: u => [x + direction * street(u) * pace, y + 0.88 * (scale(u) - h)],
+        pos: u => [x + direction * street(u) * pace, y + 0.88 * (scale(u) - h), z],
+        facing,
         color: back ? 'secondary' : 'primary', color2: back ? 'primary' : 'secondary',
         color3: back ? 'primary' : 'accent', glow: 0,
         p: { facing: direction, phase: u => pose + street(u) * pace * 5.4,
@@ -49,7 +61,8 @@ function build(fx: Fx<Controls>) {
   const cycles = travel / (2 * stride * height);
   fx.shape(crossingProfile, {
     name: 'walker', dur: duration, size: u => 1.24 * size(u),
-    pos: u => [travel * (2 * progress(u) - 1), -2.17 - 0.5 * depth + 0.88 * size(u)],
+    pos: u => [travel * (2 * progress(u) - 1), -2.17 - 0.5 * depth + 0.88 * size(u), 0.95],
+    facing: [0.34, 0.02, 1],
     color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
     p: { phase: u => TAU * cycles * progress(u) + 0.65, swing: stride, scarf, coat: 0.11, build: 1.04 },
   });

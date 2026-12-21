@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, fall, TAU } from '../../core/index.ts';
-import type { Role, Vec2 } from '../../core/index.ts';
+import type { Role, Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 
 /** One lane swap: the road splits, the lanes not in use fold away into hills, then flatten and join up. 3 s is a whole number of frames in the stepped themes. */
@@ -25,6 +25,7 @@ export default defineEffect({
     en: ['lane swap', 'ribbon road', 'endless runner', 'hyper casual', 'lanes', 'road fork', 'track', 'runner', 'lane change', 'mobile game'],
     zh: ['跑酷', '车道', '分岔路', '超休闲', '换道', '丝带路', '无尽跑酷'],
   },
+  kind: 'strips', objects: ['lanes'],
   events: ['buff.speed', 'slide'],
   timing: 'reactive',
   duration: PERIOD,
@@ -67,12 +68,12 @@ export default defineEffect({
   },
   build(fx) {
     const n = fx.intensity;
-    const lanes = Math.round(fx.p.laneCount);
-    const fork = fx.p.forkSpeed;
-    const roll = fx.p.roll;
-    const reach = fx.p.reach;
-    const laneW = 0.42 * fx.p.ribbonWidth;
-    const gap = (laneW + 0.32) * fx.p.laneGap;
+    const { laneCount, forkSpeed: fork, roll, reach, ribbonWidth, laneGap, streaks } = fx.p as Record<
+      'laneCount' | 'forkSpeed' | 'roll' | 'reach' | 'ribbonWidth' | 'laneGap' | 'streaks', number>;
+    const lanes = Math.round(laneCount);
+    const laneW = 0.42 * ribbonWidth;
+    const gap = (laneW + 0.32) * laneGap;
+    const crest = fx.rand.range(-0.35, 0.35);
     const soft = fx.look.edge > 0.2;
     const pix = fx.look.theme.pixel > 0;
     const chunk = fx.look.chunk;
@@ -87,14 +88,15 @@ export default defineEffect({
     const spread = (u: number): number => split(u) * join(u);
     const fold = (u: number): number => smooth((u - 0.16) / (0.2 / fork)) * (1 - smooth((u - 0.56) / (0.16 / fork))) * roll;
 
-    const lanePath = (i: number) => (s: number, u: number): Vec2 => {
+    const lanePath = (i: number) => (s: number, u: number): Vec3 => {
       const act = active();
       const away = clamp01(Math.abs(i - act));
       const side = i < act ? -1 : 1;
       const persp = 1 - 0.28 * s;
       const x = (i - act) * gap * spread(u) * persp
         + side * away * fold(u) * (0.8 * s + 0.28 * Math.sin(TAU * (2 * s - 2 * u)));
-      return [x, (BACK + (AHEAD - BACK) * s) * reach];
+      const hill = Math.sin(Math.PI * s) * (0.41 + 0.22 * Math.sin(TAU * (2 * s - 2 * u) + crest + i));
+      return [x, (BACK + (AHEAD - BACK) * s) * reach, 0.035 * laneW + away * fold(u) * hill * reach];
     };
     const taper = (s: number): number => (0.3 + 0.7 * smooth(s / 0.15)) * (1 - 0.75 * smooth((s - 0.5) / 0.5));
     // A lane under a hill is a little fatter.
@@ -107,7 +109,7 @@ export default defineEffect({
 
     if (soft) {
       fx.shape(glow, {
-        name: 'haze', pos: [(lanes - 1) * gap * 0.3, 0.2 * reach], size: [(lanes * gap + 0.8), 2.4 * reach], color: 'accent', color2: 'secondary', glow: 1,
+        name: 'haze', space: 'ground', pos: [(lanes - 1) * gap * 0.3, 0.2 * reach], size: [(lanes * gap + 0.8), 2.4 * reach], color: 'accent', color2: 'secondary', glow: 1,
         alpha: (u) => 0.1 + 0.18 * spread(u), p: { power: 1.6 }, close: { alpha: fall(0) },
       });
     }
@@ -117,22 +119,23 @@ export default defineEffect({
     for (let k = lanes - 1; k >= 0; k -= 1) {
       const role = LANES[k] ?? 'primary';
       fx.ribbon({
-        name: 'lanes', segments: 44, path: lanePath(k), head: 1, tail: 0, width: laneWidth(k), taper,
+        name: 'lanes', space: 'ground', segments: 44, path: lanePath(k), head: 1, tail: 0, width: laneWidth(k), taper,
         color: [role, role, 'core'], alpha: 1, glow: 0.45, close: { size: fall(0), alpha: fall(0) },
       });
     }
 
     // A bright line along the runner's own lane, ahead of it.
     fx.ribbon({
-      name: 'sheen', segments: 24, path: (s) => [0, (0.3 + (AHEAD - 0.3) * s) * reach], head: 1, tail: 0.1,
-      width: (u) => (0.05 + 0.03 * Math.sin(TAU * 2 * u)) * Math.sqrt(chunk) * fx.p.ribbonWidth, taper: (s) => 1 - 0.8 * s,
+      name: 'sheen', space: 'ground', segments: 24, path: (s) => [0, (0.3 + (AHEAD - 0.3) * s) * reach, 0.055 * laneW], head: 1, tail: 0.1,
+      width: (u) => (0.05 + 0.03 * Math.sin(TAU * 2 * u)) * Math.sqrt(chunk) * ribbonWidth, taper: (s) => 1 - 0.8 * s,
       color: 'core', alpha: 0.9, glow: 0.8, close: { size: fall(0), alpha: fall(0) },
     });
 
     // ---- speed streaks rushing toward the runner along the road
 
     fx.sprites({
-      name: 'streaks', sprite: 'spark', rate: fx.p.streaks * n, life: [0.4, 0.75],
+      name: 'streaks', space: 'ground', sprite: 'spark', rate: streaks * n, life: [0.4, 0.75],
+      depthOffset: p => laneW * (0.1 + p.r[3] * 0.28),
       from: { shape: 'box', w: Math.max(1, (lanes - 1) * gap * 0.5 + 0.6), h: 0.4, at: [(lanes - 1) * gap * 0.3, AHEAD * reach - 0.3] },
       dir: -Math.PI / 2, spread: 0.04, speed: [3.5, 5.5], size: [0.05, 0.08], aspect: [5, 9], sizeOver: pix ? undefined : fade(0.15, 0.4),
       alphaOver: pix ? undefined : fade(0.2, 0.4), color: ['core', 'accent'], glow: 0.8, close: { size: fall(0) },

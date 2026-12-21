@@ -9,6 +9,23 @@ function smooth(t: number): number {
   return x * x * (3 - 2 * x);
 }
 
+// The portrait is an upright plane fixed in the scene, turned off the camera axis, rather than a camera
+// billboard: the reflected sheen lies just off the turned skin plane and every star glint floats further
+// forward off the cheekbone. The 2D projection keeps the authored x and y.
+const YAW = -0.28;
+const PITCH = 0.26;
+const FACE_Z = -0.05;
+const SIN_YAW = Math.sin(YAW);
+const COS_YAW = Math.cos(YAW);
+const TAN_YAW = Math.tan(YAW);
+const TAN_PITCH = Math.tan(PITCH);
+const FACE_FACING: [number, number, number] = [SIN_YAW, TAN_PITCH, COS_YAW];
+const faceZ = (x: number, y: number) => FACE_Z - TAN_YAW * x - (TAN_PITCH / COS_YAW) * y;
+const SHEEN_LIFT = 0.04;
+const GLINT_LIFT = 0.10;
+const GLINT_STEP = 0.045;
+const GLINT_POP = 0.10;
+
 function portrait(fx: Fx<Params>, calm: boolean): void {
   const { travel, beam, radius, count, arc, linger, gleam } = fx.p;
   const k = Math.sqrt(fx.intensity);
@@ -25,11 +42,16 @@ function portrait(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(cheekProfile, {
     name: 'face', dur, size: k, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+    pos: [0, 0, FACE_Z], facing: FACE_FACING,
     alpha: reveal, p: { lightX: slide, beam, strength: envelope },
   });
   fx.shape(cheekReflection, {
     name: 'sheen', dur, color: 'accent', color2: 'primary', color3: 'gold', glow: 0.36,
-    pos: u => [k * slide(u), k * height(slide(u))],
+    pos: u => {
+      const x = k * slide(u), y = k * height(slide(u));
+      return [x, y, faceZ(x, y) + k * SHEEN_LIFT];
+    },
+    facing: FACE_FACING,
     size: [u => k * beam * 1.44 * envelope(u), u => k * beam * 0.72 * envelope(u)],
     rot: u => Math.atan(-0.14 - 2 * arc * slide(u)), p: { bend: arc },
   });
@@ -43,7 +65,10 @@ function portrait(fx: Fx<Params>, calm: boolean): void {
     const reach = (u: number) => radius * k * pulse(u) / (1 + 0.17 * (n - 1));
     fx.shape(cheekStar, {
       name: 'glint', dur, color: 'gold', color2: fx.recoloured('glint') ? 'core' : 'light', glow: 0.42,
-      pos: u => [k * point(u), k * (height(point(u)) + 0.027 + offset * 0.075)],
+      pos: u => {
+        const x = k * point(u), y = k * (height(point(u)) + 0.027 + offset * 0.075);
+        return [x, y, faceZ(x, y) + k * (GLINT_LIFT + GLINT_STEP * i + GLINT_POP * pulse(u))];
+      },
       size: [reach, u => reach(u) * gleam], rot: u => tilt + (calm ? 0 : (u - peak) * 1.8),
     });
     fx.sound('sparkle', { at: dur * peak, volume: 0.12 / n, pitch: 1.15 + offset * 0.18 });

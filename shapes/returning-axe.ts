@@ -78,3 +78,22 @@ vec4 shape(vec2 uv) {
   return vec4(mix(aura, bodyCol, cov), max(cov, rim));
 }`,
 });
+
+/**
+ * The axe's silhouette (right, up), traced from the same contour the painted shader draws, as a solid beveled
+ * extrusion 0.24 thick: the flight plane is the cut face, so the head, beard, poll spike, haft and pommel have real
+ * thickness and catch the key light as the camera turns.
+ */
+export const axeOutline = [
+  [-0.1485, -0.8114], [-0.1833, -0.796], [-0.2102, -0.7713], [-0.2272, -0.7416], [-0.2348, -0.7071],
+  [-0.2317, -0.6725], [-0.215, -0.6329], [-0.215, 0.1774], [-0.3735, 0.2853], [-0.378, 0.3084],
+  [-0.36, 0.32], [-0.216, 0.2999], [-0.214, 0.3701], [-0.1953, 0.3998], [-0.171, 0.4096],
+  [-0.072, 0.4099], [-0.0495, 0.403], [-0.0317, 0.3849], [-0.0253, 0.3652], [-0.0242, 0.2812],
+  [0, 0.28], [0.531, 0.68], [0.5801, 0.5678], [0.6169, 0.4492], [0.6404, 0.3256],
+  [0.6498, 0.2021], [0.6454, 0.0786], [0.627, -0.0449], [0.5955, -0.1635], [0.5492, -0.2821],
+  [0.5265, -0.3201], [0, 0.08], [-0.0244, 0.0786], [-0.025, -0.6329], [-0.0072, -0.6774],
+  [-0.0063, -0.7169], [-0.0228, -0.7614], [-0.0567, -0.796], [-0.099, -0.8131],
+] as const;
+
+/** Solid axe body: the traced outline extruded into a thick beveled slab, kept immutable so its mesh is cached. */
+export const axeSolid = { kind: 'extrude', outline: axeOutline, depth: 0.24, bevel: 0.02 } as const;

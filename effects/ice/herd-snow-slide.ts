@@ -1,4 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { oxSnowpack, snowMuskOx } from '../../shapes/herd-snow-slide.ts';
 
 const duration = 2;
@@ -40,32 +41,44 @@ export default defineEffect({
   build(fx) {
     const { spacing, depth, reach, slideTime, count, spray, drift } = fx.p;
     const number = Math.round(fx.p.herdSize);
-    const group = number === 1 ? [ { x: -.36, y: .88, side: 1, r: 1.08, start: .25 } ] : [
-      { x: -spacing*(number === 2 ? .68 : 1), y: 1, side: -1, r: 1.01, start: .25 },
-      { x: spacing*(number === 2 ? .68 : 1), y: 1.08, side: 1, r: 1.07, start: .43 },
-      { x: 0, y: .61, side: 1, r: .82, start: .6 },
-    ].slice(0,number);
-    for (const { x, y, side, r, start } of group) {
+    // 3D staging: the huddle stands in space. The flanking oxen sit back behind the calf and turn
+    // slightly inward, each snow blanket hangs on its own plane in front of the coat it slides off,
+    // the drifts lie on the floor, and the powder fans through depth around each landing. Only z,
+    // facing and depth offsets are added; the flat view ignores them, so its position, size,
+    // colour and timing are unchanged.
+    const group = number === 1
+      ? [ { x: -.36, y: .88, side: 1, r: 1.08, start: .25, z: .06, yaw: .1 } ]
+      : [
+          { x: -spacing*(number === 2 ? .68 : 1), y: 1, side: -1, r: 1.01, start: .25, z: -.46, yaw: .31 },
+          { x: spacing*(number === 2 ? .68 : 1), y: 1.08, side: 1, r: 1.07, start: .43, z: -.34, yaw: -.33 },
+          { x: 0, y: .61, side: 1, r: .82, start: .6, z: .36, yaw: .05 },
+        ].slice(0,number);
+    for (const { x, y, side, r, start, z, yaw } of group) {
       const progress = (u: number) => smooth((duration*u-start)/slideTime);
       const show = (u: number) => smooth(.42+u*9)*(1-smooth((u-.76)/.2));
       const heave = (u: number) => Math.sin(progress(u)*Math.PI);
       const bank = x + side*reach*r;
       const floor = y-.73*r;
       const land = start+slideTime;
+      const facing: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)];
+      const snowYaw = yaw + side*.20;
+      const snowFacing: Vec3 = [Math.sin(snowYaw), 0, Math.cos(snowYaw)];
       fx.shape(snowMuskOx, {
-        name: 'herd', dur: duration, pos: u => [x,y-.76*r*(1-show(u))], size: u => r*show(u),
+        name: 'herd', dur: duration, facing,
+        pos: (u): Vec3 => [x, y-.76*r*(1-show(u)), z + .05*r*heave(u)], size: u => r*show(u),
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         p: { tilt: u => -side*(.045+.08*heave(u)), nod: u => -.11*heave(u) },
       });
       fx.shape(oxSnowpack, {
-        name: 'snow', dur: duration,
-        pos: u => [x+side*reach*r*progress(u), y+r*(.57-1.3*progress(u)**1.65-1.33*(1-show(u)))],
+        name: 'snow', dur: duration, facing: snowFacing,
+        pos: (u): Vec3 => [x+side*reach*r*progress(u), y+r*(.57-1.3*progress(u)**1.65-1.33*(1-show(u))),
+          z + r*(.32 + .14*heave(u) + .12*progress(u))],
         size: u => r*show(u)*(1-.23*progress(u))*(1-smooth((duration*u-land+.06)/.19)),
         color: 'core', color2: 'primary', color3: 'accent', glow: 0,
         p: { depth, lean: u => side*.38*heave(u), settle: u => number === 1 ? 1 : smooth((progress(u)-.6)/.4) },
       });
       fx.shape(oxSnowpack, {
-        name: 'drifts', dur: duration, pos: [bank,floor],
+        name: 'drifts', dur: duration, space: 'ground', pos: [bank,floor],
         size: u => drift*r*smooth((duration*u-land+.1)/.18)*(1-smooth((u-.8)/.17)),
         color: 'core', color2: 'primary', color3: 'accent', glow: 0,
         p: { depth: depth*.75, lean: 0, settle: 1 },
@@ -76,6 +89,7 @@ export default defineEffect({
         dir: Math.PI*.5, spread: 2.15, speed: [spray*.62,spray*1.23], gravity: 5.2,
         size: [.06,.14], sizeOver: keys([0,.45],[.24,1],[.62,.67],[1,0]),
         color: ['core','accent','primary'], glow: .12,
+        depthOffset: p => z + (p.r[3] - .5) * .76 * (.35 + .65*p.u),
       });
     }
     fx.sound('whoosh', { at: .26 });

@@ -1,4 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { furGlow } from '../../shapes/breathing-fur-glow.ts';
 
 export default defineEffect({
@@ -51,16 +52,23 @@ export default defineEffect({
     const size = (u: number) => radius * Math.sqrt(fx.intensity) * (0.96 + 0.11 * breath(u));
     const close = { size: keys([0, 1], [0.18, 0.88], [0.51, 0.23], [0.69, 0], [1, 0]) };
     const nap = { grain, count, curl, fringe, spread, pulse: breath };
+    // The pelt stands upright in space: the glow sits deepest and turns to one side, the coat faces forward and
+    // the lit guard hairs lean out the other way, so the three passes wrap the chest at different depths. A full
+    // breath swells the coat forward in depth, the resting glow sinks back.
+    const peltDepth = (rest: number, swell: number) => (u: number): Vec3 => [0, 0, rest + swell * breath(u)];
     fx.shape(furGlow, {
       name: 'coat', size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      pos: peltDepth(0.02, 0.08), facing: 'upright',
       p: { ...nap, pass: 0 },
     });
     fx.shape(furGlow, {
       name: 'underlight', size, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.58,
+      pos: peltDepth(-0.22, -0.05), facing: [-0.22, 0, 1],
       p: { ...nap, pass: 1 },
     });
     fx.shape(furGlow, {
       name: 'litTips', size, close, color: 'accent', color2: 'primary', glow: 0.18,
+      pos: peltDepth(0.15, 0.13), facing: [0.22, 0, 1],
       p: { ...nap, pass: 2, afterglow: u => breath((u + 0.93) % 1) },
     });
     fx.sound('hum', { loop: true, volume: 0.12 });

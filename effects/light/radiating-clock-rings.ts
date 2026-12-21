@@ -12,6 +12,28 @@ const CLOSE_CUT = 0.36;
 const CLOCK_FIT = 0.9;
 const WAVE_FIT = 0.96;
 const STAGGER = 0.14;
+/** Height of the clock's centre above the floor in the lit floor view. */
+const LIFT = 2.7;
+// 3D staging: the clock is a solid barrel with a raised axle standing upright in space, the painted dial, bezel,
+// hands and the soft halo and waves stacked in its plane at separate depths. The barrel radius stays inside the
+// opaque heart of the painted dial so the flat 2D view draws exactly the same clock face as before.
+const BODY_FRAC = 0.71;
+const BODY_DEPTH = 0.44;
+const BODY_BEVEL = 0.06;
+const HUB_FRAC = 0.088;
+const HUB_DEPTH = 2;
+
+function circleOutline(n: number, r: number): [number, number][] {
+  const pts: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  return pts;
+}
+
+const CLOCK_BODY = { kind: 'extrude' as const, outline: circleOutline(40, 1), depth: BODY_DEPTH, bevel: BODY_BEVEL };
+const CLOCK_AXLE = { kind: 'extrude' as const, outline: circleOutline(20, 1), depth: HUB_DEPTH, bevel: 0.08 };
 
 /** Both versions share one builder; `calm` is the reduced-motion one: short soft rings and a gentler glow. */
 function make(fx: Fx<Controls>, calm: boolean): void {
@@ -38,10 +60,34 @@ function make(fx: Fx<Controls>, calm: boolean): void {
   const haloStrength = (u: number): number => (0.22 + p.brightness * 0.72 * pulse(u) * seedGlow) * calmK;
   const clockSize = R / CLOCK_FIT;
   const haloSize = R / 0.78;
+  // Depths toward the viewer in effect units. The painted face sits on the barrel's front face; halo and waves
+  // hang in parallel planes behind it.
+  const bodyR = BODY_FRAC * clockSize;
+  const bodyHalf = 0.5 * BODY_DEPTH * bodyR;
+  const hubR = HUB_FRAC * p.weight * clockSize;
+  const hubHalf = 0.5 * HUB_DEPTH * hubR;
+  const faceZ = bodyHalf + 0.003;
+  const bezelZ = bodyHalf + 0.006;
+  const handsZ = bodyHalf + 0.016;
+  const hubZ = handsZ - 0.002 - hubHalf;
+  const waveZ = -bodyHalf - 0.012;
+  const haloZ = -bodyHalf - 0.03;
+
+  // 0. The clock body: a solid extruded barrel upright in space, with the raised axle the hands are pinned to.
+  fx.mesh({
+    name: 'body', dur: interval, size: bodyR, pos: [0, 0, LIFT], geometry: CLOCK_BODY,
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    rim: 0.5, emissive: 0.28, close, fallback: 'none',
+  });
+  fx.mesh({
+    name: 'axle', dur: interval, size: hubR, pos: [0, -hubZ, LIFT], geometry: CLOCK_AXLE,
+    color: 'primary', color2: 'secondary', color3: 'core',
+    rim: 0.62, emissive: 0.42, close, fallback: 'none',
+  });
 
   // 1. Soft glow spilling out from behind the dial, swelling on every tick.
   fx.shape(clockHalo, {
-    name: 'glow', dur: interval, size: haloSize,
+    name: 'glow', dur: interval, size: haloSize, pos: [0, LIFT, haloZ] as [number, number, number], facing: 'upright',
     color: 'primary', color2: 'secondary', color3: 'accent',
     glow: 0.60, close,
     p: { radius: 0.98, strength: haloStrength },
@@ -55,7 +101,7 @@ function make(fx: Fx<Controls>, calm: boolean): void {
     const travel = 1 - 0.11 * j;
     const waveEnd = R + (span - R) * travel;
     fx.shape(clockWave, {
-      name: 'rings', at: startAt, dur: interval, size: waveFit,
+      name: 'rings', at: startAt, dur: interval, size: waveFit, pos: [0, LIFT, waveZ] as [number, number, number], facing: 'upright',
       color: 'accent', color2: 'core', color3: 'primary',
       glow: fx.look.solid > 0 ? 0.25 : 0.72, close,
       p: {
@@ -69,19 +115,19 @@ function make(fx: Fx<Controls>, calm: boolean): void {
 
   // 3. The dial, its bezel and the hands: the clock face the waves radiate from.
   fx.shape(clockFace, {
-    name: 'dial', dur: interval, size: clockSize,
+    name: 'dial', dur: interval, size: clockSize, pos: [0, LIFT, faceZ] as [number, number, number], facing: 'upright',
     color: 'primary', color2: 'secondary', color3: 'core',
     glow: 0.06, close,
     p: { beat, weight: p.weight },
   });
   fx.shape(clockBezel, {
-    name: 'bezel', dur: interval, size: clockSize,
+    name: 'bezel', dur: interval, size: clockSize, pos: [0, LIFT, bezelZ] as [number, number, number], facing: 'upright',
     color: 'secondary', color2: 'primary', color3: 'accent',
     glow: 0.12, close,
     p: { weight: p.weight, beat },
   });
   fx.shape(clockHands, {
-    name: 'hands', dur: interval, size: clockSize,
+    name: 'hands', dur: interval, size: clockSize, pos: [0, LIFT, handsZ] as [number, number, number], facing: 'upright',
     color: 'core', color2: 'accent', color3: 'primary',
     glow: 0.06, close,
     p: { hour: hourAngle, minute: minuteAngle, length: p.handLength, weight: p.weight, beat },
@@ -110,6 +156,7 @@ export default defineEffect({
   elemental: true,
   extent: 2.5,
   extentMax: 3.7,
+  center: [0, LIFT],
   kind: 'rings',
   objects: ['bezel', 'dial', 'hands'],
   source: 'bow-stave-tillering/pegboard-clock-tick-pulse',

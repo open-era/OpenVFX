@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys, Rng } from '../../core/index.ts';
-import type { Fx, Pen, Role, SimIo, Vec2 } from '../../core/index.ts';
+import type { Fx, Pen, Role, SimIo, Vec3 } from '../../core/index.ts';
 import { burst } from '../../shapes/basic.ts';
 import { frostBeam, frostPane } from '../../shapes/beam-window-frost.ts';
 
@@ -31,9 +31,12 @@ interface SpeckState {
 
 /** Both the full and the calm reduced-motion versions share one builder. */
 function make(fx: Fx<Param>, calm: boolean): void {
-  const { radius, meltWidth, beamWidth, tilt, sweep, frost, steam, drops, glints } = fx.p;
+  const { radius, meltWidth, beamWidth, tilt, sweep, frost, steam, drops, glints } = fx.p as Record<Param, number>;
   const r = radius;
   const hh = r * ASPECT;
+  const lift = 0.9 * hh;
+  const film = 0.012 * r;
+  const pane = (layer: number) => ({ facing: 'upright', pos: [0, lift, layer * film] } as const);
   const slope = tilt + fx.rand.range(-0.012, 0.012);
   const slopeUv = slope / ASPECT;
   const phase = fx.rand.range(0, 60);
@@ -76,7 +79,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 1. Window pane (object): frame, glare and faint glass tint, dissolving at the end.
   fx.shape(frostPane, {
-    name: 'window', dur: VIS_END, size: [r, hh],
+    name: 'window', ...pane(0), dur: VIS_END, size: [r, hh],
     color: 'secondary', color2: 'primary', color3: 'core',
     alpha: 1, glow: 0.25,
     p: { layer: 0, phase, fade: (u) => holdAt(u * TOTAL) },
@@ -84,7 +87,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 2. Frost film: feathery rime, carved along the beam path and thawed to nothing.
   fx.shape(frostPane, {
-    name: 'frost', dur: VIS_END, size: [r, hh],
+    name: 'frost', ...pane(1), dur: VIS_END, size: [r, hh],
     color: 'primary', color2: 'secondary', color3: 'accent',
     alpha: 1, glow: 0.32,
     p: {
@@ -96,7 +99,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 3. Melt rim: hot wet edge of the channel, cooling behind the beam.
   fx.shape(frostPane, {
-    name: 'melt', dur: VIS_END, size: [r, hh],
+    name: 'melt', ...pane(1.4), dur: VIS_END, size: [r, hh],
     color: 'accent', color2: 'primary', color3: 'core',
     alpha: 1, glow: 0.75,
     p: {
@@ -110,7 +113,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 4. Beam: bright sheath and hot core sweeping across the pane, with a flare at its head.
   fx.shape(frostBeam, {
-    name: 'beam', at: beamAt, dur: beamDur, size: [r, hh],
+    name: 'beam', ...pane(2), at: beamAt, dur: beamDur, size: [r, hh],
     color: 'primary', color2: 'accent', color3: 'core',
     alpha: 1, glow: 0.9,
     p: {
@@ -123,9 +126,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const flare = (0.16 + beamWidth * 0.92) * Math.sqrt(r / 2.4);
   fx.shape(burst, {
     name: 'beam', at: beamAt, dur: beamDur,
-    pos: (u): Vec2 => {
+    pos: (u): Vec3 => {
       const hx = beamHead(u);
-      return [hx * r, hx * r * slope];
+      return [hx * r, lift + hx * r * slope, 2.5 * film];
     },
     size: (u) => flare * powerCurve(u),
     rot: calm ? seedRot : (u) => seedRot + u * 5.4,
@@ -151,7 +154,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
         while (state.owed >= 1 && state.items.length < cap) {
           state.owed -= 1;
           const x = rng.range(-0.86 * r, Math.max(-0.84 * r, hx));
-          const y = slope * x + rng.range(-0.5, 0.5) * Math.max(0.1, meltWidth * 0.45);
+          const y = lift + slope * x + rng.range(-0.5, 0.5) * Math.max(0.1, meltWidth * 0.45);
           const side = rng.sign();
           const ang = Math.PI / 2 + side * rng.range(0.25, 1.05);
           const spd = rng.range(0.45, 1.1);
@@ -190,7 +193,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
           const sz = p.size * (1 - u * u);
           if (sz > 0.004) {
             pen.mark({
-              x: p.x, y: p.y, size: sz, aspect: p.aspect, rot: Math.atan2(p.vy, p.vx), sprite: 'spark',
+              x: p.x, y: p.y, z: film + r * (0.04 + 0.15 * p.r) * u, size: sz, aspect: p.aspect, rot: Math.atan2(p.vy, p.vx), sprite: 'spark',
               color: role, alpha: soft ? clamp01(1 - u * 0.75) : 1, glow: soft ? 0.95 : 0, rand: p.r,
             });
           }
@@ -220,7 +223,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
           state.owed -= 1;
           const hx = headAt(t) * r;
           const x = calm ? rng.range(-0.84 * r, 0.84 * r) : rng.range(-0.84 * r, Math.max(-0.82 * r, hx));
-          const y = slope * x - meltWidth * 0.42 + rng.range(-0.04, 0.04) * meltWidth;
+          const y = lift + slope * x - meltWidth * 0.42 + rng.range(-0.04, 0.04) * meltWidth;
           const ang = -Math.PI / 2 + rng.range(-0.2, 0.2);
           const spd = rng.range(0.1, 0.35) * dropSpeed;
           state.items.push({
@@ -260,7 +263,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
           if (sz > 0.005) {
             const role: Role = u < 0.35 ? 'core' : u < 0.72 ? 'primary' : 'secondary';
             pen.mark({
-              x: p.x, y: p.y, size: sz, aspect: p.aspect, rot: Math.PI / 2, sprite: 'mote',
+              x: p.x, y: p.y, z: film * (1.5 + p.r * u), size: sz, aspect: p.aspect, rot: Math.PI / 2, sprite: 'mote',
               color: role, alpha: soft ? env : 1, glow: soft ? 0.55 : 0, rand: p.r,
             });
           }
@@ -290,7 +293,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
           state.owed -= 1;
           const hx = headAt(t) * r;
           const x = calm ? rng.range(-0.72 * r, 0.72 * r) : rng.range(-0.72 * r, Math.max(-0.70 * r, Math.min(0.72 * r, hx)));
-          const y = slope * x + rng.range(-0.3, 0.45) * meltWidth * 0.5;
+          const y = lift + slope * x + rng.range(-0.3, 0.45) * meltWidth * 0.5;
           const ang = Math.PI / 2 + rng.range(-0.5, 0.5);
           const spd = rng.range(0.22, 0.62) * steamSpeed;
           state.items.push({
@@ -330,7 +333,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
           if (sz > 0.006) {
             const role: Role = u < 0.3 ? 'core' : u < 0.7 ? 'primary' : 'accent';
             pen.mark({
-              x: p.x, y: p.y, size: sz, aspect: 1, rot: p.r * 6.28 + u * 0.8, sprite: 'puff',
+              x: p.x, y: p.y, z: 2 * film + r * (0.09 + 0.18 * p.r) * u, size: sz, aspect: 1, rot: p.r * 6.28 + u * 0.8, sprite: 'puff',
               color: role, alpha: soft ? env * 0.72 : 1, glow: soft ? 0.3 : 0, rand: p.r,
             });
           }
@@ -341,7 +344,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 8. Light, camera feel and sound.
   fx.light({
-    name: 'beam', at: beamAt, dur: beamDur, color: 'primary', radius: r * 1.9, pos: [0, 0],
+    name: 'beam', at: beamAt, dur: beamDur, color: 'primary', radius: r * 1.9, pos: [0, lift],
     intensity: calm ? keys([0, 0], [0.15, 0.9], [0.75, 0.85], [1, 0]) : keys([0, 0], [0.1, 1.35], [0.8, 1.1], [1, 0]),
   });
   if (!calm) fx.feel({ at: LEAD, shake: 0.14, zoom: 0.018 });
@@ -363,6 +366,7 @@ export default defineEffect({
   events: ['spell.cast', 'attack.shoot'],
   timing: 'once',
   duration: TOTAL,
+  center: [0, 0.9 * ASPECT * 2.4],
   extent: 2.8,
   extentMax: 3.85,
   elemental: true,

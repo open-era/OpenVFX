@@ -1,9 +1,15 @@
 import { defineEffect, ease, fall } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { catchBottle, catchJaw, catchLink, catchPin } from '../../shapes/tech-bottle-catch.ts';
 
 function phase(u: number, a: number, b: number) {
   return ease.smooth(Math.max(0, Math.min(1, (u - a) / (b - a))));
+}
+
+/** An upright plate normal in effect axes: right, up, toward the viewer. */
+function face(yaw: number, pitch: number): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
 }
 
 export default defineEffect({
@@ -55,42 +61,52 @@ export default defineEffect({
     const elbowX = (u: number) => baseX + 1.72 * Math.cos(shoulder(u));
     const elbowY = (u: number) => baseY + 1.72 * Math.sin(shoulder(u));
     const forearm = (u: number) => Math.atan2(wristY(u) - elbowY(u), gripX(u) - elbowX(u));
-    const point = (u: number, x: number, y: number): Vec2 => [x * size(u), y * size(u)];
+    const point = (u: number, x: number, y: number, z = 0): Vec3 => [x * size(u), y * size(u), z * size(u)];
+    // Upright plates fixed in space: the arm swings in a plane just off the camera's, the bottle stands in
+    // front of the links and the jaws turn inward around it, so every part sits at its own depth and facing.
+    const D = { stand: -0.2, upper: -0.06, fore: 0.04, bottle: 0.1, jaw: 0.17, bar: 0.12, pinBase: 0.03, pinElbow: 0.08, pinWrist: 0.26 };
+    const F = {
+      stand: face(-0.12, -0.04), upper: face(0.24, 0.06), fore: face(0.16, -0.05), bottle: face(0.28, 0.03),
+      bar: face(0.09, 0.05), pinBase: face(0.18, 0.1), pinElbow: face(0.12, 0.06), pinWrist: face(0.3, 0.12),
+    };
     fx.shape(catchLink, {
-      name: 'stand', pos: u => point(u, baseX, baseY - 0.29), size: [u => 0.58 * size(u), u => 0.24 * gauge * size(u)],
+      name: 'stand', pos: u => point(u, baseX, baseY - 0.29, D.stand), facing: F.stand,
+      size: [u => 0.58 * size(u), u => 0.24 * gauge * size(u)],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { slots: 5 },
     });
     fx.shape(catchLink, {
-      name: 'arm', pos: u => point(u, (baseX + elbowX(u)) / 2, (baseY + elbowY(u)) / 2), rot: shoulder,
+      name: 'arm', pos: u => point(u, (baseX + elbowX(u)) / 2, (baseY + elbowY(u)) / 2, D.upper), rot: shoulder, facing: F.upper,
       size: [u => 0.93 * size(u), u => 0.31 * gauge * size(u)], color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
     });
     fx.shape(catchLink, {
-      name: 'arm', pos: u => point(u, (gripX(u) + elbowX(u)) / 2, (wristY(u) + elbowY(u)) / 2), rot: forearm,
+      name: 'arm', pos: u => point(u, (gripX(u) + elbowX(u)) / 2, (wristY(u) + elbowY(u)) / 2, D.fore), rot: forearm, facing: F.fore,
       size: [u => 0.93 * size(u), u => 0.235 * gauge * size(u)], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     });
     const incoming = (u: number) => 1 - phase(u, 0.14, 0.335);
     const align = (u: number) => 1 - phase(u, 0.09, 0.26);
     fx.shape(catchBottle, {
       name: 'bottle', size: [u => 0.46 * b * size(u), u => b * size(u)],
-      pos: u => point(u, drift * align(u) - 0.68 * carry(u), lift * carry(u) - travel * motion * incoming(u) - 0.55 * b),
-      rot: u => -0.46 * drift * align(u), color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+      pos: u => point(u, drift * align(u) - 0.68 * carry(u), lift * carry(u) - travel * motion * incoming(u) - 0.55 * b, D.bottle),
+      rot: u => -0.46 * drift * align(u), facing: F.bottle, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
       p: { level, lean: u => 0.35 * drift * align(u) + 0.19 * motion * Math.sin(Math.PI * carry(u)) },
     });
     for (const side of [-1, 1]) {
       fx.shape(catchJaw, {
-        name: 'gripper', pos: u => point(u, gripX(u) + side * gap(u), gripY(u) + 0.16 * b),
+        name: 'gripper', pos: u => point(u, gripX(u) + side * gap(u), gripY(u) + 0.16 * b, D.jaw + 0.05 * (side < 0 ? 1 : -1)),
+        facing: face(-0.44 * side, 0.02),
         size: [u => 0.18 * b * size(u), u => 0.42 * b * size(u)], color: 'primary', color2: 'secondary', color3: 'core', p: { side }, glow: 0,
       });
     }
     fx.shape(catchLink, {
-      name: 'gripper', pos: u => point(u, gripX(u), wristY(u)),
+      name: 'gripper', pos: u => point(u, gripX(u), wristY(u), D.bar), facing: F.bar,
       size: [u => (gap(u) + 0.16 * b) * 1.09 * size(u), u => 0.15 * b * size(u)],
       color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
     });
-    for (const [x, y, r, angle] of [[() => baseX, () => baseY, 0.405 * gauge, shoulder],
-      [elbowX, elbowY, 0.35 * gauge, forearm], [gripX, wristY, 0.23 * b, forearm]] as const) {
+    for (const [x, y, r, angle, z, facing] of [[() => baseX, () => baseY, 0.405 * gauge, shoulder, D.pinBase, F.pinBase],
+      [elbowX, elbowY, 0.35 * gauge, forearm, D.pinElbow, F.pinElbow],
+      [gripX, wristY, 0.23 * b, forearm, D.pinWrist, F.pinWrist]] as const) {
       fx.shape(catchPin, {
-        name: 'joints', pos: u => point(u, x(u), y(u)), size: u => r * size(u), rot: angle,
+        name: 'joints', pos: u => point(u, x(u), y(u), z), facing, size: u => r * size(u), rot: angle,
         color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
       });
     }
@@ -99,7 +115,8 @@ export default defineEffect({
       fx.sprites({ name: 'contact', at: click, count: Math.round(count * fx.intensity), sprite: 'spark',
         from: { shape: 'point', at: [side * 0.32 * b * k, 0] }, dir: side > 0 ? -0.25 : Math.PI + 0.25, spread: 1.62,
         speed: [2.1 * k, 4.2 * k], gravity: 3, drag: 3.7, life: [0.15, 0.3], size: [0.045 * k, 0.075 * k],
-        sizeOver: fall(0.32), aspect: [1.6, 3.5], color: ['core', 'accent', 'primary'], glow: 0.55 });
+        sizeOver: fall(0.32), aspect: [1.6, 3.5], color: ['core', 'accent', 'primary'], glow: 0.55,
+        depthOffset: (p) => (D.jaw + 0.05 * (side < 0 ? 1 : -1)) * k + (p.r[3] - 0.5) * 0.4 * k * (0.25 + 0.75 * p.u) });
     }
     fx.signal('caught', click);
     fx.sound('sweep', { at: 0.08 * fx.duration, volume: 0.28, pitch: 1.26 });

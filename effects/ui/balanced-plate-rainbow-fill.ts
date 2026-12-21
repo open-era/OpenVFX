@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, fall, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import {
   plateOutlineStroke,
   plateQuarterCross,
@@ -28,16 +28,17 @@ function windowCurve(t0: number, t1: number, easing: (x: number) => number = eas
 
 /** Shared builder for full-motion and reduced-motion (`calm`) plays. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const R = fx.p.plateRadius;
+  const { gridLineWidth, drawSpeed, plateRadius: R, quarterFill, rimGlow, quarterGap, sparkles } = fx.p as Record<Params, number>;
   const k = Math.sqrt(fx.intensity);
   const quad = R / PLATE_UV;
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
   const solid = flat ? 1 : 0;
+  const lip = R * fx.rand.range(0.14, 0.2);
 
   // Timing phases driven by `drawSpeed` (0.55..1.8), while guaranteeing clean completion before u = 0.88.
   // Slow speed stretches the stroke and quarter cascade gracefully; fast speed snaps them crisply.
-  const pace = 1 / (0.62 + 0.38 * fx.p.drawSpeed); // ~1.21 at min 0.55, 1.0 at def 1.0, ~0.77 at max 1.8
+  const pace = 1 / (0.62 + 0.38 * drawSpeed); // ~1.21 at min 0.55, 1.0 at def 1.0, ~0.77 at max 1.8
   const rimEnd = Math.min(0.32, 0.24 * pace);
   const crossStart = rimEnd * 0.72;
   const crossEnd = Math.min(0.46, crossStart + 0.14 * pace);
@@ -53,10 +54,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Once shader exitFade hits 0 at u = 0.86, drop layer alpha cleanly to 0 so no empty shape quads emit at the end.
   const shapeAlpha = keys([0, 1], [0.86, 1], [0.88, 0]);
 
-  const rimW = 0.058 * fx.p.gridLineWidth * (flat ? 1.15 : 1);
-  const crossW = 0.036 * fx.p.gridLineWidth * (flat ? 1.2 : 1);
-  const gap = 0.036 * fx.p.quarterGap + crossW * 0.56;
-  const glowW = 0.056 * fx.p.rimGlow * (flat ? 1.08 : 1);
+  const rimW = 0.058 * gridLineWidth * (flat ? 1.15 : 1);
+  const crossW = 0.036 * gridLineWidth * (flat ? 1.2 : 1);
+  const gap = 0.036 * quarterGap + crossW * 0.56;
+  const glowW = 0.056 * rimGlow * (flat ? 1.08 : 1);
 
   // Per-part single-colour recolour support for parts whose default main role is not `primary`.
   const crossMain = fx.recoloured('quarterCross', true) ? 'primary' : 'core';
@@ -81,6 +82,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(plateOutlineStroke, {
     name: 'plateRim',
+    space: 'ground',
+    pos: [0, 0, lip * 0.55],
     dur: DURATION,
     size: quad,
     color: 'primary',
@@ -90,18 +93,45 @@ function make(fx: Fx<Params>, calm: boolean): void {
     glow: flat ? 0.05 : 0.75,
     p: { radius: PLATE_UV, width: rimW, sweep: rimSweep, fade: rimFade, solid },
   });
-
-  // Bright calligraphic brush-head ribbon riding the circular outline stroke during Beat 1.
-  if (!calm) {
-    const strokeDur = Math.max(0.28, rimEnd * DURATION * 1.18);
-    const ribW = 0.065 * fx.p.gridLineWidth * (R / 1.05) * (flat ? 1.1 : 1);
+  // Lower ceramic foot ring and raised outer dish lip in ground space so the plate rises off the table in 3D.
+  for (const ringDef of [
+    { r: R * 0.78, z: 0.015, w: 0.038 * gridLineWidth, a: 0.45 },
+    { r: R * 1.04, z: lip * 1.08, w: 0.042 * gridLineWidth, a: 0.65 },
+  ]) {
     fx.ribbon({
       name: 'plateRim',
+      space: 'ground',
+      dur: DURATION * 0.86,
+      segments: 32,
+      path: (s): Vec3 => {
+        const ang = Math.PI * 0.5 - s * TAU;
+        return [Math.cos(ang) * ringDef.r, Math.sin(ang) * ringDef.r, ringDef.z];
+      },
+      head: (u) => rimSweep(u * 0.86),
+      tail: 0,
+      width: (u) => {
+        const f = exitFade(u * 0.86);
+        return f < 0.08 ? 0 : ringDef.w * (R / 1.05) * f;
+      },
+      taper: () => 1,
+      color: ['secondary', 'primary', 'secondary'],
+      alpha: (u) => (flat ? (u > 0.96 ? 0 : 1) : ringDef.a * rimFade(u * 0.86) * shapeAlpha(u * 0.86)),
+      glow: flat ? 0 : 0.52,
+    });
+  }
+
+  // Bright calligraphic brush-head ribbon riding the raised circular plate lip during Beat 1.
+  if (!calm) {
+    const strokeDur = Math.max(0.28, rimEnd * DURATION * 1.18);
+    const ribW = 0.065 * gridLineWidth * (R / 1.05) * (flat ? 1.1 : 1);
+    fx.ribbon({
+      name: 'plateRim',
+      space: 'ground',
       at: 0,
       dur: strokeDur,
-      path: (s): Vec2 => {
+      path: (s): Vec3 => {
         const ang = Math.PI * 0.5 - s * TAU;
-        return [Math.cos(ang) * R, Math.sin(ang) * R];
+        return [Math.cos(ang) * R, Math.sin(ang) * R, lip];
       },
       head: (u) => ease.outCubic(clamp01(u / 0.82)),
       tail: (u) => ease.inOut(clamp01((u - 0.18) / 0.72)),
@@ -114,9 +144,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 2. Four equal quarters lighting up in clockwise sequence
+  // ---- 2. Four equal quarters lighting up in clockwise sequence inside the shallow dish
   fx.shape(plateQuartersFill, {
     name: 'quarters',
+    space: 'ground',
+    pos: [0, 0, lip * 0.32],
     dur: DURATION,
     size: quad,
     color: 'primary',
@@ -127,7 +159,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: {
       radius: PLATE_UV - rimW * 0.58,
       gap,
-      fill: fx.p.quarterFill,
+      fill: quarterFill,
       q0,
       q1,
       q2,
@@ -143,6 +175,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     : windowCurve(crossStart, crossEnd, ease.outCubic);
   fx.shape(plateQuarterCross, {
     name: 'quarterCross',
+    space: 'ground',
+    pos: [0, 0, lip * 0.68],
     dur: DURATION,
     size: quad,
     color: crossMain,
@@ -162,6 +196,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 4. Soft curved glow along each illuminated quarter's outer rim (+ warm light)
   fx.shape(plateRimGlow, {
     name: 'rimGlow',
+    space: 'ground',
+    pos: [0, 0, lip * 0.92],
     dur: DURATION,
     size: quad,
     color: glowMain,
@@ -185,14 +221,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'rimGlow',
     dur: DURATION,
     color: 'accent',
-    intensity: (u) => (0.25 + 0.85 * Math.max(q0(u), q3(u))) * exitFade(u) * fx.p.rimGlow,
+    intensity: (u) => (0.25 + 0.85 * Math.max(q0(u), q3(u))) * exitFade(u) * rimGlow,
     radius: R * 2.8,
   });
 
-  // ---- 5. Cheerful sparks & colour garnish dots from the outline stroke and lighting quarters (real gravity & wind)
-  if (fx.p.sparkles > 0) {
+  // ---- 5. Cheerful sparks & colour garnish dots popping up off the grounded plate rim in 3D
+  if (sparkles > 0) {
     const scaleS = R / 1.05;
-    const dotBase = Math.max(1, fx.p.sparkles * 0.22 * k * (calm ? 0.5 : 1));
+    const dotBase = Math.max(1, sparkles * 0.22 * k * (calm ? 0.5 : 1));
     const qAngles = [Math.PI * 0.25, -Math.PI * 0.25, -Math.PI * 0.75, Math.PI * 0.75] as const;
     const qColors = [
       ['core', 'primary'] as const,
@@ -205,12 +241,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     if (!calm) {
       fx.sprites({
         name: 'sparkles',
+        space: 'ground',
         at: 0.02,
         emit: Math.max(0.14, rimEnd * DURATION * 0.85),
         sprite: 'spark',
-        count: Math.max(2, Math.round(fx.p.sparkles * 0.35 * k)),
+        count: Math.max(2, Math.round(sparkles * 0.35 * k)),
         life: [0.22, 0.36],
         from: { shape: 'ring', r: R * 1.02 },
+        depthOffset: (p) => lip + p.u * (1 - p.u) * 1.65 * (0.45 + 0.55 * p.r[3]) * scaleS,
         speed: [0.85 * scaleS, 1.9 * scaleS],
         gravity: 2.3,
         drag: 2.4,
@@ -231,12 +269,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const maxLife = Math.max(0.26, Math.min(0.42, 1.18 - startSec));
       fx.sprites({
         name: 'sparkles',
+        space: 'ground',
         at: startSec,
         emit: 0.05,
         sprite: i % 2 === 0 ? 'flare' : 'mote',
         count: Math.max(2, Math.round(dotBase)),
         life: [maxLife * 0.6, maxLife],
         from: { shape: 'arc', r: R * 0.98, a0: ang - 0.55, a1: ang + 0.55 },
+        depthOffset: (p) => lip + p.u * (1 - p.u) * 1.85 * (0.45 + 0.55 * p.r[3]) * scaleS,
         dir: ang,
         spread: 0.9,
         speed: [0.75 * scaleS, 1.75 * scaleS],
@@ -266,6 +306,7 @@ export default defineEffect({
   id: 'ui.balanced-plate-rainbow-fill',
   title: 'Balanced Plate Rainbow Fill',
   category: 'ui',
+  kind: 'trace',
   use: 'A cheerful plate completion or selection flourish: a round plate outline sweeps in one bright stroke, a thin cross splits it into four equal quarters, and each quarter lights up in turn with a soft curved rim glow.',
   find: {
     en: [

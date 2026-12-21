@@ -1,11 +1,20 @@
 import { clamp01, defineEffect, keys } from '../../core/index.ts';
 import type { Fx, Pen, Role, SimIo, Sprite } from '../../core/index.ts';
-import { windBelt } from '../../shapes/wind-belt.ts';
+import { windBelt, windBeltSlab } from '../../shapes/wind-belt.ts';
 
 type Params = 'beltSpeed' | 'beltLength' | 'flow' | 'jetSpacing' | 'laneGap' | 'beltWidth' | 'itemSize' | 'tumble' | 'puffs';
 
 /** One period of the looping parts: the belt's ticks and the air puffs repeat every PERIOD seconds. */
 const PERIOD = 3;
+/** Height of the solid belt slab above the floor, in effect units. */
+const BELT_H = 0.22;
+/** Heights above the floor: the belt's drawn top surface, the lane lines on it and the centre of the riding litter. */
+const BELT_TOP = BELT_H + 0.005;
+const LANE_Z = BELT_H + 0.012;
+const LITTER_Z = BELT_H + 0.02;
+/** Margin at each end by which the solid slab stops inside the belt's painted top, so its 2D front silhouette stays
+ * covered by the body and the belt reads as fading over its end. */
+const END_INSET = 0.2;
 /** The three kinds of litter, in lane order from top to bottom: paper, bottles, cans. */
 const KINDS: readonly { sprite: Sprite; role: Role; aspect: number; scale: number }[] = [
   { sprite: 'shard', role: 'primary', aspect: 1.35, scale: 1 },
@@ -34,9 +43,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const shut = keys([0, 1], [0.45, 0]);
   const Q = L / 2 + 0.3;
 
+  // ---- the belt as a solid slab standing on the floor: the sorting table the litter rides on.
+  fx.mesh({
+    name: 'belt', size: 1, color: 'secondary', color2: 'primary', color3: 'accent',
+    geometry: windBeltSlab(L / 2 - END_INSET, hh0, hh1, forkA, forkB, BELT_H),
+    pos: [0, 0, 0], variation: 0, rim: 0.5, emissive: 0.06, close: { size: shut }, fallback: 'none',
+  });
+
   // ---- the belt, widening into three lanes after the jets.
   fx.shape(windBelt, {
-    name: 'belt', size: Q, color: 'secondary', color2: 'accent', color3: 'core', alpha: 1, glow: 0,
+    name: 'belt', space: 'ground', pos: [0, 0, BELT_TOP], size: Q, color: 'secondary', color2: 'accent', color3: 'core', alpha: 1, glow: 0,
     p: {
       hl: L / 2, hh0, hh1, fork0: forkA, fork1: forkB, pitch: 0.8,
       turns: Math.max(1, Math.round((beltSpeed * PERIOD) / 0.8)), ticks: 0.85, shade: 0.45,
@@ -48,7 +64,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   KINDS.forEach((kd, i) => {
     const y = (1 - i) * laneGap;
     fx.ribbon({
-      name: 'lanes', path: (s) => [forkB + (xEnd - forkB) * s, y], head: (u) => Math.min(1, u * 1.35), tail: (u) => Math.max(0, u * 1.35 - 0.35), width: 0.06, color: kd.role, alpha: 0.9, glow: 0.4,
+      name: 'lanes', space: 'ground', path: (s) => [forkB + (xEnd - forkB) * s, y, LANE_Z], head: (u) => Math.min(1, u * 1.35), tail: (u) => Math.max(0, u * 1.35 - 0.35), width: 0.06, color: kd.role, alpha: 0.9, glow: 0.4,
       close: { size: shut, alpha: shut },
     });
   });
@@ -58,10 +74,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     for (const side of [1, -1]) {
       jetX.forEach((jx) => {
         fx.sprites({
-          name: 'puffs', sprite: 'puff', rate: puffs * 0.5 * fx.intensity, life: [0.15, 0.3],
+          name: 'puffs', space: 'ground', sprite: 'puff', rate: puffs * 0.5 * fx.intensity, life: [0.15, 0.3],
           from: { shape: 'line', from: [jx - 0.12, side * (hh0 + 0.25)], to: [jx + 0.12, side * (hh0 + 0.25)] },
           dir: -side * (Math.PI / 2), spread: 0.35, speed: [2.2, 3.6], drag: 3, size: [0.06, 0.12], sizeOver: keys([0, 0.6], [0.5, 1], [1, 0]),
           alphaOver: keys([0, 0.8], [1, 0]), color: ['core', 'core', 'primary'], glow: 0.7,
+          depthOffset: (p) => BELT_TOP + 0.07 + (p.r[3] - 0.5) * 0.12 + p.u * 0.05,
         });
       });
     }
@@ -71,7 +88,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // part of the way to its lane (paper up, bottles straight on, cans down); after the last it rides clean.
   const half = (size: number): number => Math.max(0.02, hh0 - size * 1.2);
   fx.sim<State>({
-    name: 'litter',
+    name: 'litter', space: 'ground',
     init: () => ({ items: [], owed: 0 }),
     step(s, dt, _t, r, io: SimIo) {
       if (!io.stopped) s.owed += flow * fx.intensity * io.density * dt;
@@ -116,7 +133,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       for (const it of s.items) {
         const kd = KINDS[it.kind] ?? KINDS[0]!;
         const edge = clamp01((xEnd - it.x) / 0.5) * clamp01((it.x - x0) / 0.3 + 0.2);
-        pen.mark({ x: it.x, y: it.y, size: it.size * edge, sprite: kd.sprite, color: kd.role, aspect: kd.aspect, rot: it.rot, alpha: 1, glow: 0.35 });
+        const hop = it.size * (0.12 + 0.42 * Math.abs(Math.sin(it.rot)));
+        pen.mark({ x: it.x, y: it.y, z: LITTER_Z + hop, size: it.size * edge, sprite: kd.sprite, color: kd.role, aspect: kd.aspect, rot: it.rot, alpha: 1, glow: 0.35 });
       }
     },
   });
@@ -127,6 +145,8 @@ export default defineEffect({
   id: 'wind.recycling',
   title: 'Sorting belt',
   category: 'wind',
+  kind: 'debris',
+  objects: ['belt'],
   use: 'Mixed litter rides a conveyor past three air jets that knock paper, bottles and cans into three clean lanes. Play it on a sorting station or a recycling scene.',
   find: {
     en: ['sorting belt', 'conveyor', 'recycling', 'air jet', 'waste sorting', 'separate', 'assembly line', 'machine'],

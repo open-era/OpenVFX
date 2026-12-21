@@ -4,7 +4,7 @@ import { defineShape } from '../core/define.ts';
 export const auricle = defineShape({
   name: 'amber-auricle',
   about: 'Paired auricles, their inner folds and a pulse through branching vessels.',
-  params: { layer: 0, spacing: 0.49, lean: 0.13, gauge: 0.023, forks: 5, phase: 0, surge: 0.7, roll: 0.1, seed: 1 },
+  params: { layer: 0, spacing: 0.49, lean: 0.13, gauge: 0.023, forks: 5, phase: 0, surge: 0.7, roll: 0.1, seed: 1, side: 0, center: 0 },
   glsl: `float earOval(vec2 q, vec2 r) {
   return (length(q / r) - 1.0) * min(r.x, r.y);
 }
@@ -15,8 +15,11 @@ float earJoin(float a, float b, float k) {
 float vessel(float y, float seed) {
   return 0.044 + 0.09*sin(5.2*y+0.53) + 0.022*sin(13.0*y+seed) + 0.009*sin(29.0*y+1.7*seed);
 }
-vec4 shape(vec2 uv) {
-  float seed = p_seed + 2.7*sign(uv.x);
+vec4 shape(vec2 rawUv) {
+  vec2 uv = abs(p_side) > 0.5 ? vec2(rawUv.x * 0.5 + p_center, rawUv.y) : rawUv;
+  float earSide = abs(p_side) > 0.5 ? sign(p_side) : sign(uv.x);
+  if (abs(p_side) > 0.5 && uv.x * earSide < 0.0) return vec4(0.0);
+  float seed = p_seed + 2.7*earSide;
   vec2 q = vec2(abs(uv.x)-p_spacing-p_lean*uv.y,uv.y);
   float bowl = earOval(q-vec2(0.0,0.226), vec2(0.373,0.565));
   float lobe = earOval(q-vec2(-0.043,-0.49), vec2(0.228,0.29));

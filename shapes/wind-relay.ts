@@ -2,9 +2,10 @@
 import { defineShape } from '../core/define.ts';
 
 /**
- * Up to four runners, each holding a torch arm high, standing on points of a route. Positions are given in units from
- * the middle of the quad (x0..x3 along, y0..y3 up) with the quad's own half-size in `SIZE`, so the shape keeps its
- * real size however large its quad is. A runner's feet are at its point; it is about 1.2 units tall.
+ * Up to four runners, each holding a torch arm high, standing on points of a route. Positions are given in card
+ * units, from the middle of a card of half-size 0.9 (x0..x3 along, y0..y3 up), so the figures scale with whatever
+ * card holds them (including a card closing on the release). A runner's feet are at its point, about 0.5 card units
+ * below the middle, and it is about 1.2 units tall on a card of half-size 0.9.
  */
 export const relayRunners = defineShape({
   name: 'relay-runners',
@@ -31,18 +32,17 @@ vec2 figure(vec2 p, vec2 c, float on, float phase) {
   return vec2(body + off, skin + off);
 }
 vec4 shape(vec2 uv) {
-  float k = SIZE.x;
-  vec2 p = uv * k;
+  // Card units: the figures are authored on a card of half-size 0.9, so the whole card scales them.
+  vec2 p = uv * 0.9;
   vec2 a = figure(p, vec2(p_x0, p_y0), 1.0, 0.0);
   vec2 b = figure(p, vec2(p_x1, p_y1), step(1.5, p_count), 1.7);
   vec2 c = figure(p, vec2(p_x2, p_y2), step(2.5, p_count), 3.1);
   vec2 e = figure(p, vec2(p_x3, p_y3), step(3.5, p_count), 4.6);
-  float body = min(min(a.x, b.x), min(c.x, e.x)) / k;
-  float skin = min(min(a.y, b.y), min(c.y, e.y)) / k;
+  float body = min(min(a.x, b.x), min(c.x, e.x)) / 0.9;
+  float skin = min(min(a.y, b.y), min(c.y, e.y)) / 0.9;
   float d = min(body, skin);
-  // The ink outline is a fixed share of the quad, which is much larger than a runner: scale the distance so the
-  // outline is a sliver of the runner and not all ink.
-  float inkD = d * k / 1.2;
+  // The ink outline is a sliver of the runner (about a body radius across), a share of the card, not all ink.
+  float inkD = d * 0.75;
   vec3 rgb = mix(c0, c1, step(skin, body - 0.0001) * step(skin, 0.0));
   return vec4(inked(rgb, inkD), fillw(d, 0.1));
 }`,

@@ -17,22 +17,33 @@ const MAX_PULL = 0.85;
 
 /** Both versions share one builder; `calm` is the reduced-motion one: a gentler bend, no grain. */
 function make(fx: Fx<Params>, calm: boolean): void {
+  const {
+    strokes,
+    field,
+    grain,
+    reach,
+    thickness,
+    span,
+    sinkHeight,
+    scatter,
+    sinkGlow,
+  } = fx.p as Record<Params, number>;
   const n = fx.intensity;
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
   const chunk = fx.look.chunk;
-  const count = Math.round(fx.p.strokes);
-  const W = HALF_W * fx.p.span;
-  const H = HALF_H * Math.sqrt(fx.p.span);
+  const count = Math.round(strokes);
+  const W = HALF_W * span;
+  const H = HALF_H * Math.sqrt(span);
   const sinkX = 0.12 * W;
-  const sinkY = fx.p.sinkHeight * 0.55 * H;
+  const sinkY = sinkHeight * 0.55 * H;
   // How far the sink's pull reaches along a stroke, and how hard it bends it.
-  const sigma = 0.55 * fx.p.reach * Math.sqrt(fx.p.span) + 0.25;
-  const pull = Math.min(MAX_PULL, 0.42 * fx.p.field * (calm ? 0.6 : 1));
+  const sigma = 0.55 * reach * Math.sqrt(span) + 0.25;
+  const pull = Math.min(MAX_PULL, 0.42 * field * (calm ? 0.6 : 1));
   // The bend grows from straight to its deepest at the middle of the period and straightens again: the loop closes.
   const env = (u: number): number => Math.sin(Math.PI * clamp01(u)) ** 2;
   // Thin strokes: flat themes enlarge marks, pixel art needs at least two art pixels.
-  const width = Math.max(0.07 * fx.p.thickness * Math.sqrt(chunk) * (1 + 0.5 * fx.look.edge), pix ? 0.1 : 0);
+  const width = Math.max(0.07 * thickness * Math.sqrt(chunk) * (1 + 0.5 * fx.look.edge), pix ? 0.1 : 0);
 
   const own = (part: string, role: Role, plain: Role): Role => (fx.recoloured(part) ? role : plain);
   // A stroke is pale at its head and deeper behind it. Three kinds of stroke take turns, so a list of colours shows
@@ -42,18 +53,25 @@ function make(fx: Fx<Params>, calm: boolean): void {
     ['secondary', 'secondary', 'core'],
     ['accent', 'accent', 'core'],
   ];
+  // Vary the 3D curtain wave subtly per play so seeds differ even with grain turned off.
+  const phase = fx.rand.range(-0.35, 0.35);
 
-  // ---- the comb: one thin stroke per tooth, each bent toward the sink while the current carries it across.
+  // ---- the comb: one thin stroke per tooth, each fanning across depth and bending toward the 3D sink while the current carries it across.
   for (let i = 0; i < count; i += 1) {
+    const t = count === 1 ? 0 : lerp(-1, 1, i / (count - 1));
     const y0 = count === 1 ? 0 : lerp(-H, H, i / (count - 1));
+    const z0 = Math.sin(t * 2.1 + phase) * H * 0.72 + (i % 2 === 0 ? 1 : -1) * H * 0.24;
     // A small, fixed stagger, so the strokes do not all move as one board.
-    const delay = 0.2 * fx.p.scatter * ((i * 0.618034) % 1);
-    const dy = (x: number, u: number): number => (sinkY - y0) * pull * env(u) * Math.exp(-((x - sinkX) ** 2) / (2 * sigma * sigma));
+    const delay = 0.2 * scatter * ((i * 0.618034) % 1);
+    const weight = (x: number, u: number): number => pull * env(u) * Math.exp(-((x - sinkX) ** 2) / (2 * sigma * sigma));
+    const dy = (x: number, u: number): number => (sinkY - y0) * weight(x, u);
+    const dz = (x: number, u: number): number => -z0 * weight(x, u);
+    const sway = (x: number, u: number): number => Math.sin((x / W) * Math.PI + phase + i * 0.5) * H * 0.14 * env(u) * (calm ? 0.5 : 1);
     fx.ribbon({
       name: 'strokes',
       path: (s, u) => {
         const x = lerp(-W, W, s);
-        return [x, y0 + dy(x, u)];
+        return [x, y0 + dy(x, u), z0 + dz(x, u) + sway(x, u)];
       },
       head: (u) => ease.smooth(clamp01((u - delay) / (0.5 - 0.3 * delay))),
       tail: (u) => ease.smooth(clamp01((u - delay - 0.35) / (0.65 - delay))),
@@ -61,26 +79,28 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- the hidden sink: it shows only as a faint ring that opens while the strokes bend round it.
-  if (fx.p.sinkGlow > 0) {
+  // ---- the hidden sink: it shows only as a faint hoop tilted in the flow that opens while the strokes bend round it.
+  if (sinkGlow > 0) {
     if (flat) {
       fx.shape(solidRing, {
-        name: 'sink', pos: [sinkX, sinkY], size: 1, color: own('sink', 'accent', 'accent'), color2: 'core', glow: 0,
-        p: { radius: (u) => 0.25 + 0.45 * env(u), width: (u) => 0.1 * fx.p.sinkGlow * env(u) ** 2 },
+        name: 'sink', pos: [sinkX, sinkY, 0], facing: [0.78, 0.14, 0.61], size: 1, color: own('sink', 'accent', 'accent'), color2: 'core', glow: 0,
+        p: { radius: (u) => 0.25 + 0.45 * env(u), width: (u) => 0.1 * sinkGlow * env(u) ** 2 },
       });
     } else {
       fx.shape(ring, {
-        name: 'sink', pos: [sinkX, sinkY], size: 1, color: 'accent', color2: 'core', glow: 0.8,
-        alpha: (u) => 0.55 * fx.p.sinkGlow * env(u), p: { radius: (u) => 0.25 + 0.45 * env(u), width: 0.06, bloom: 1 },
+        name: 'sink', pos: [sinkX, sinkY, 0], facing: [0.78, 0.14, 0.61], size: 1, color: 'accent', color2: 'core', glow: 0.8,
+        alpha: (u) => 0.55 * sinkGlow * env(u), p: { radius: (u) => 0.25 + 0.45 * env(u), width: 0.06, bloom: 1 },
       });
     }
   }
 
-  // ---- grain: fine specks carried along on the same current, thickest where the strokes are.
-  if (!calm || fx.p.grain > 0) {
+  // ---- grain: fine specks carried along on the same current through the full 3D depth of the comb.
+  if (!calm || grain > 0) {
     fx.sprites({
-      name: 'grain', sprite: 'mote', rate: fx.p.grain * n * (calm ? 0.5 : 1), life: [0.9, 1.5],
-      from: { shape: 'box', w: 1.9 * W, h: 2 * H }, dir: 0, spread: 0.25, speed: [0.5, 1.1], drag: 0.2,
+      name: 'grain', sprite: 'mote', rate: grain * n * (calm ? 0.5 : 1), life: [0.9, 1.5],
+      from: { shape: 'box', w: 1.9 * W, h: 2 * H },
+      depthOffset: (p) => (p.r[3] - 0.5) * H * 1.9,
+      dir: 0, spread: 0.25, speed: [0.5, 1.1], drag: 0.2,
       size: [0.04, 0.075], sizeOver: pix ? keys([0, 0.7], [0.6, 1], [1, 0]) : keys([0, 0.5], [0.3, 1], [1, 0.3]),
       alphaOver: pix ? undefined : fade(0.2, 0.4), wobble: { amp: 0.12, freq: 0.9 }, color: ['core', 'primary', 'secondary'], glow: 1,
       close: { size: keys([0, 1], [0.4, 0]) },
@@ -93,6 +113,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'ambient.generative',
   title: 'Current comb',
+  kind: 'trail',
   category: 'ambient',
   objects: [],
   use: 'An abstract moving picture for a menu, a pause screen or a quiet scene: a comb of thin strokes drawn across the view by an unseen current, each bending around a hidden centre. Play it behind the interface and stop it to close.',

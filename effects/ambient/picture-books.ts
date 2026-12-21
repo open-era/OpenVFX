@@ -55,27 +55,59 @@ export default defineEffect({
     const t1 = t0 + win;
     const back = Math.max(t1 + 0.05, 0.4);
     const size: [number, number] = [PW * 1.06, PH * 1.1];
+    const coverSize: [number, number] = [PW * 1.09, PH * 1.13];
     const spread = keys([0, 0], [0.03, 0], [0.14, 1], [0.84, 1], [0.95, 0], [1, 0]);
+    const pageFacing: [number, number, number] = [0, 0.68, 0.73];
+    const backZ = 0.04 * PH;
+    const frontZ = 0.56 * PH;
+    const roofLead = 0.024 + fx.rand.next() * 0.008;
+    const thickness = 0.1;
     const common = {
       mode: 0, spread, pw: PW, ph: PH, houses: Math.round(fx.p.houses), size: fx.p.houseSize * PH * 0.8,
-      fold: (fx.p.foldAngle * Math.PI) / 180, order: 0.5,
+      fold: (fx.p.foldAngle * Math.PI) / 180, order: 0.5, tier: 0,
       reveal: keys([0, 0], [t0, 0], [t1, 1], [1, 1]), leave: keys([0, 0], [back, 0], [0.84, 1], [1, 1]),
     };
+    const solidA = fx.look.solid > 0 ? 1 : 0.8;
 
-    // The two pages, opening out from the gutter and closing again at the end.
+    // Hardcover backing behind the tilted open pages so the book reads as a solid object from the side.
     fx.shape(popup, {
-      name: 'pages', dur: D, size, color: 'core', color2: 'secondary', alpha: keys([0, fx.look.solid > 0 ? 1 : 0.8], [0.94, fx.look.solid > 0 ? 1 : 0.8], [1, 0]), glow: 0.2,
+      name: 'pages', dur: D, pos: [0, -0.1, -0.11], facing: pageFacing, size: coverSize,
+      color: 'secondary', color2: 'primary', alpha: keys([0, solidA], [0.94, solidA], [1, 0]), glow: 0,
       p: { ...common, mode: 0 },
     });
-    // The paper houses' walls, then their roofs, which stand up and fold down together.
+    // The two pages, tilted open from the gutter and closing again at the end.
     fx.shape(popup, {
-      name: 'walls', dur: D, size, color: 'accent', color2: 'primary', color3: 'accent', alpha: keys([0, 1], [0.96, 1], [1, 0]), glow: 0,
-      p: { ...common, mode: 1 },
+      name: 'pages', dur: D, pos: [0, 0, 0], facing: pageFacing, size,
+      color: 'core', color2: 'secondary', alpha: keys([0, solidA], [0.94, solidA], [1, 0]), glow: 0.2,
+      p: { ...common, mode: 0 },
     });
-    fx.shape(popup, {
-      name: 'roofs', dur: D, size, color: 'secondary', color2: 'primary', color3: 'accent', alpha: keys([0, 1], [0.96, 1], [1, 0]), glow: 0,
-      p: { ...common, mode: 2 },
-    });
+    // Back and front tiers of paper houses stand upright directly on the tilted pages at separate depths,
+    // each with a rear paper backing for thickness in 3D while 2D projects both tiers unchanged.
+    const drawTier = (tier: 1 | 2, z: number): void => {
+      const aHouse = keys([0, 1], [0.96, 1], [1, 0]);
+      fx.shape(popup, {
+        name: 'walls', dur: D, pos: [0, 0, z - thickness], facing: 'upright', size,
+        color: 'secondary', color2: 'primary', color3: 'accent', alpha: aHouse, glow: 0,
+        p: { ...common, mode: 1, tier },
+      });
+      fx.shape(popup, {
+        name: 'roofs', dur: D, pos: [0, 0, z - thickness], facing: 'upright', size,
+        color: 'secondary', color2: 'primary', color3: 'accent', alpha: aHouse, glow: 0,
+        p: { ...common, mode: 2, tier },
+      });
+      fx.shape(popup, {
+        name: 'walls', dur: D, pos: [0, 0, z], facing: 'upright', size,
+        color: 'accent', color2: 'primary', color3: 'accent', alpha: aHouse, glow: 0,
+        p: { ...common, mode: 1, tier },
+      });
+      fx.shape(popup, {
+        name: 'roofs', dur: D, pos: [0, 0, z + roofLead], facing: 'upright', size,
+        color: 'secondary', color2: 'primary', color3: 'accent', alpha: aHouse, glow: 0,
+        p: { ...common, mode: 2, tier },
+      });
+    };
+    drawTier(1, backZ);
+    drawTier(2, frontZ);
 
     // The click: sparks at the foot of the houses as they lock in place.
     if (fx.p.clicks >= 1) {
@@ -84,6 +116,7 @@ export default defineEffect({
         from: { shape: 'line', from: [-PW * 0.8, -0.5 * PH], to: [PW * 0.8, -0.5 * PH] }, dir: Math.PI / 2, spread: 2.4,
         speed: [1, 2.8], drag: 4, gravity: 6, size: [0.05, 0.09], aspect: [1.5, 3], sizeOver: fall(0.3),
         color: ['core', 'accent', 'primary'], glow: 0.8,
+        depthOffset: (p) => (p.r[3] < 0.5 ? frontZ : backZ) + (p.r[2] - 0.5) * 0.35,
       });
     }
 
@@ -94,6 +127,7 @@ export default defineEffect({
         from: { shape: 'box', w: 2 * PW * 0.9, h: PH }, dir: -Math.PI / 2, spread: 1.2, speed: [0.1, 0.5], drag: 1.2, gravity: 0.8,
         size: [0.06, 0.11], aspect: [1, 1.6], rot: [0, 6.28], spin: [-5, 5], sizeOver: fade(0.15, 0.35),
         color: ['primary', 'accent', 'secondary', 'core'], glow: 0.2,
+        depthOffset: (p) => (p.r[3] - 0.35) * 1.4 * PH,
       });
     }
 

@@ -1,5 +1,5 @@
-import { bump, clamp01, defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import { bump, clamp01, defineEffect, ease, fade, keys, ramp, TAU } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { shrinkSleeve, wireLead } from '../../shapes/tech-heat-shrink-tube-shrink.ts';
 
@@ -36,6 +36,9 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
   const ratio = fx.p.shrinkRatio;
   const glowAmt = fx.p.highlightGlow;
   const wireHalf = fx.p.wireLength * k;
+  const phase = fx.rand.range(-0.35, 0.35);
+  // Lift the assembly clear of the floor plane (z = 0 in three.js).
+  const baseY = 0.52 * gauge;
 
   // Slide stops crisply at slideEndSec (faster at high slideSpeed), then thermal shrink wave tightens the sleeve.
   const slideDur = clamp01(0.40 / Math.max(0.45, slideSpd));
@@ -43,26 +46,50 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
   const stopX = 0.08 * wireHalf;
   const startX = calm ? stopX - 0.36 * wireHalf : -0.68 * wireHalf;
 
-  // ---- 1. Stripped horizontal wire lead with bare copper strands on the right.
+  // ---- 1. Stripped horizontal wire lead with bare copper strands on the right (lathe cylinder + detailed face).
   const wireDur = 1.04;
+  const wireAlpha = flat ? 1 : keys([0, 0.4], [0.10, 0.96], [0.80, 0.92], [0.98, 0]);
   const wireGaugeCurve = (u: number): number => {
     if (flat && u > 0.83) return 0;
     const enter = 0.58 + 0.42 * ease.outCubic(clamp01(u / 0.10));
     const close = flat ? 1 : keys([0, 1], [0.80, 0.96], [0.98, 0.25], [1, 0])(u);
     return clamp01(0.24 * fx.p.leadGauge * enter * close);
   };
-
+  const wireSizeX = wireHalf * 1.12;
+  const jacketR = Math.max(0.05, 0.24 * fx.p.leadGauge * 0.72 * k);
+  const copperR = jacketR * 0.6;
+  const wireProfile: readonly Vec2[] = [
+    [0, -0.86 * wireSizeX],
+    [jacketR, -0.86 * wireSizeX],
+    [jacketR, 0.34 * wireSizeX],
+    [copperR, 0.35 * wireSizeX],
+    [copperR, 0.84 * wireSizeX],
+    [0, 0.84 * wireSizeX],
+  ];
+  fx.mesh({
+    name: 'wireLead', at: 0, dur: wireDur, pos: [0, 0, baseY], tilt: Math.PI / 2, variation: 0, rot: 0,
+    geometry: { kind: 'lathe', profile: wireProfile, segments: 14 },
+    size: (u) => {
+      if (flat && u > 0.83) return 0;
+      return (0.58 + 0.42 * ease.outCubic(clamp01(u / 0.1))) * (flat ? 1 : keys([0, 1], [0.8, 0.96], [0.98, 0.25], [1, 0])(u));
+    },
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    alpha: flat ? 1 : keys([0, 0.4], [0.1, 0.9], [0.8, 0.86], [0.98, 0]),
+    rim: 0.72, emissive: soft ? 0.28 : 0.1,
+    fallback: 'none',
+  });
   fx.shape(wireLead, {
     name: 'wireLead',
     at: 0,
     dur: wireDur,
-    pos: [0, 0],
-    size: [wireHalf * 1.12, 0.72 * k],
+    facing: 'upright',
+    pos: [0, baseY, jacketR * 0.98],
+    size: [wireSizeX, 0.72 * k],
     color: 'secondary',
     color2: 'primary',
     color3: 'accent',
     glow: soft ? 0.38 : 0,
-    alpha: flat ? 1 : keys([0, 0.4], [0.10, 0.96], [0.80, 0.92], [0.98, 0]),
+    alpha: wireAlpha,
     p: {
       gauge: wireGaugeCurve,
       split: 0.34,
@@ -76,7 +103,8 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
       name: 'heatGlow',
       at: slideDur * 0.5,
       dur: Math.min(0.86, DURATION - 0.1 - slideDur * 0.5),
-      pos: [stopX, 0],
+      facing: 'upright',
+      pos: [stopX, baseY, -0.35 * gauge],
       size: [sleeveLen * 1.15, 0.85 * gauge],
       color: 'secondary',
       color2: 'accent',
@@ -86,7 +114,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // ---- 3. Sliding & heat-shrinking tubing sleeve: slides onto wire, stops short of copper, then shrinks tight.
+  // ---- 3. Sliding & heat-shrinking tubing sleeve (translucent lathe barrel, shrinking collar ring & detailed wave face).
   const sleeveDur = 1.04;
   const sleeveQuadW = sleeveLen * 0.92;
   const sleeveQuadH = (0.68 + 0.18 * ratio) * gauge;
@@ -103,12 +131,57 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
     const close = flat ? 1 : keys([0, 1], [0.80, 0.96], [0.98, 0.3], [1, 0])(u);
     return 0.66 * close;
   };
-
+  const halfSleeveWorld = sleeveQuadW * 0.65;
+  const barrelR = Math.max(0.08, (looseHalf * 0.56 + tightHalf * 0.44) * sleeveQuadH);
+  const sleeveProfile: readonly Vec2[] = [
+    [0, -halfSleeveWorld],
+    [barrelR * 1.08, -halfSleeveWorld],
+    [barrelR * 1.08, -halfSleeveWorld * 0.88],
+    [barrelR, -halfSleeveWorld * 0.84],
+    [barrelR, halfSleeveWorld * 0.84],
+    [barrelR * 1.08, halfSleeveWorld * 0.88],
+    [barrelR * 1.08, halfSleeveWorld],
+    [0, halfSleeveWorld],
+  ];
+  fx.mesh({
+    name: 'sleeve', at: 0, dur: sleeveDur, pos: [0, 0, baseY],
+    radius: (u) => sleeveX(startX, stopX, slideEndU, u),
+    tilt: Math.PI / 2, variation: 0, rot: 0,
+    geometry: { kind: 'lathe', profile: sleeveProfile, segments: 16 },
+    size: (u) => (flat && u > 0.83 ? 0 : flat ? 1 : keys([0, 1], [0.8, 0.96], [0.98, 0.3], [1, 0])(u)),
+    color: 'primary', color2: 'secondary', color3: 'accent',
+    alpha: flat ? 1 : keys([0, 0.32], [0.1, 0.52], [0.8, 0.46], [0.98, 0]),
+    rim: 0.9, emissive: soft ? 0.38 * clamp01(glowAmt * 0.7 + 0.3) : 0.1,
+    fallback: 'none',
+  });
+  // Solid 3D shrink collar riding the leading edge during slide and contracting back across the sleeve as it shrinks.
+  fx.mesh({
+    name: 'sleeve', at: 0, dur: sleeveDur, pos: [0, 0, baseY],
+    radius: (u) => {
+      const cx = sleeveX(startX, stopX, slideEndU, u);
+      const shrunk = shrinkCurve(u);
+      return cx + (u < slideEndU ? halfSleeveWorld : halfSleeveWorld * (1 - 2 * shrunk));
+    },
+    tilt: Math.PI / 2, variation: 0, rot: 0,
+    geometry: 'ring3',
+    size: (u) => {
+      if (flat && u > 0.83) return 0;
+      const shrunk = shrinkCurve(u);
+      const close = flat ? 1 : keys([0, 1], [0.8, 0.96], [0.98, 0.2], [1, 0])(u);
+      return (looseHalf * (1 - 0.38 * shrunk) + 0.04) * sleeveQuadH * close;
+    },
+    color: 'accent', color2: 'primary', color3: 'core',
+    alpha: flat ? 1 : keys([0, 0.4], [0.12, 0.92], [0.8, 0.82], [0.98, 0]),
+    erode: flat ? keys([0, 0], [0.8, 0], [0.92, 1]) : 0,
+    rim: 0.9, emissive: soft ? 0.78 : 0.2,
+    fallback: 'none',
+  });
   fx.shape(shrinkSleeve, {
     name: 'sleeve',
     at: 0,
     dur: sleeveDur,
-    pos: (u) => [sleeveX(startX, stopX, slideEndU, u), 0],
+    facing: 'upright',
+    pos: (u) => [sleeveX(startX, stopX, slideEndU, u), baseY, 0],
     size: [sleeveQuadW, sleeveQuadH],
     color: 'primary',
     color2: 'secondary',
@@ -124,28 +197,27 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // ---- 4. Traveling bench-light highlight ring: rides the leading inner wall & sweeps back with the shrink wave.
+  // ---- 4. Traveling 3D bench-light highlight ring wrapping 360° around the shrinking sleeve.
   const ringW = (0.075 + 0.04 * glowAmt) * k * (flat ? Math.min(1.2, Math.sqrt(fx.look.chunk)) : 1);
-  const halfSleeveWorld = sleeveQuadW * 0.65;
   fx.ribbon({
     name: 'highlightRing',
     at: 0.02,
     dur: 0.94,
-    segments: 14,
-    path: (s, u) => {
+    segments: 21,
+    path: (s, u): Vec3 => {
       const cx = sleeveX(startX, stopX, slideEndU, u);
       const shrunk = shrinkCurve(u);
       // During slide, rides the leading right edge; during shrink, sweeps back along the tube with the waist wave.
       const localX = u < slideEndU ? halfSleeveWorld : halfSleeveWorld * (1 - 2 * shrunk);
       const radY = (looseHalf * (1 - 0.35 * shrunk) + 0.06) * sleeveQuadH;
-      const archX = cx + localX + 0.14 * gauge * Math.sin(s * Math.PI);
-      const y = (s * 2 - 1) * radY;
-      return [archX, y];
+      const theta = s * TAU + phase;
+      // Cosine bow along x keeps the 2D tangent strictly nonzero everywhere around the circle.
+      return [cx + localX + 0.12 * gauge * Math.cos(theta), baseY + radY * Math.sin(theta), radY * Math.cos(theta)];
     },
     head: keys([0, 0.2], [0.12, 1], [0.86, 1], [1, 1]),
     tail: keys([0, 0], [0.78, 0], [1, 1]),
     width: keys([0, ringW * 0.4], [0.16, ringW], [0.78, ringW * 0.85], [1, 0]),
-    taper: (s) => 0.35 + 0.65 * Math.sin(s * Math.PI),
+    taper: (s) => 0.45 + 0.55 * Math.sin(s * Math.PI),
     color: ['secondary', 'primary', 'accent', 'core'],
     alpha: flat ? 1 : keys([0, 0.3], [0.14, 0.96], [0.8, 0.78], [1, 0]),
     glow: soft ? 0.92 : 0,
@@ -166,7 +238,8 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
       emit: 0.28,
       count: moteTotal,
       life: [0.28, 0.40],
-      from: { shape: 'box', w: sleeveLen * 0.95, h: 0.32 * gauge, at: [stopX, 0.16 * gauge] },
+      from: { shape: 'box', w: sleeveLen * 0.95, h: 0.32 * gauge, at: [stopX, baseY + 0.16 * gauge] },
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.9 * gauge + p.u * 0.4),
       dir: UP,
       spread: 0.9,
       speed: [0.55 * k, 1.35 * k],
@@ -195,7 +268,8 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
       emit: 0.24,
       count: glintTotal,
       life: [0.24, 0.38],
-      from: { shape: 'line', from: [stopX - halfSleeveWorld * 0.4, 0], to: [stopX + halfSleeveWorld + 0.15 * k, 0] },
+      from: { shape: 'line', from: [stopX - halfSleeveWorld * 0.4, baseY], to: [stopX + halfSleeveWorld + 0.15 * k, baseY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.85 * gauge + p.u * 0.35),
       speed: calm ? [0.6 * k, 1.3 * k] : [1.2 * k, 2.5 * k],
       drag: 3.2,
       gravity: 2.6 * k,
@@ -214,7 +288,7 @@ function buildTubeShrink(fx: Fx<Param>, calm: boolean): void {
     name: 'light',
     at: 0.02,
     dur: 1.0,
-    pos: [stopX, 0.15 * gauge],
+    pos: [stopX, baseY + 0.15 * gauge],
     color: 'primary',
     radius: (2.2 + sleeveLen) * k,
     intensity: keys([0, 0.35], [0.3, 1.15 * glowAmt], [0.68, 1.25 * glowAmt], [1, 0]),
@@ -233,6 +307,7 @@ export default defineEffect({
   id: 'tech.heat-shrink-tube-shrink',
   title: 'Heat Shrink Tubing Shrink',
   category: 'tech',
+  kind: 'pathpulse',
   use: 'A loose sleeve of heat-shrink tubing slides down an insulated wire lead to the copper strands and tightens along a glowing thermal ripple wave.',
   find: {
     en: ['heat shrink', 'tubing shrink', 'wire sleeve', 'cable harness', 'solder seal', 'electronics repair', 'wire lead', 'shrink wrap', 'craft seal'],

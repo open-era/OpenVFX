@@ -4,37 +4,81 @@ import { pipeGlass, pipeCurrent, pipeCoupling } from '../../shapes/glowing-pipe-
 
 type Control = 'pipes' | 'length' | 'diameter' | 'spacing' | 'waves' | 'speed' | 'wake' | 'breadth' | 'cuff';
 
+/** Lift the pipe stack clear of the ground plane in 3D while keeping 2D framed via center. */
+const STAND = 2;
+/** tan(15°): keeps 3D solid meshes aligned with 2D upright shapes under the 30° flat host camera. */
+const TAN15 = 0.2679491924311227;
+
 function run(fx: Fx<Control>, calm: boolean) {
-  const p = fx.p;
-  const count = Math.round(p.pipes);
+  const { pipes, length, diameter, spacing, waves, speed, wake, breadth, cuff } = fx.p as Record<Control, number>;
+  const count = Math.round(pipes);
   const phase = fx.rand.next();
   const power = Math.sqrt(fx.intensity);
-  const close = { size: keys([0, 1], [.24, .85], [.78, 0], [1, 0]) };
+  const flat = fx.look.solid > 0;
+  // Fade in place on stop so the end couplings stay seated on the glass tubes.
+  const close = flat
+    ? { alpha: keys([0, 1], [.48, 1], [.52, 0], [1, 0]) }
+    : { alpha: keys([0, 1], [.24, .85], [.78, 0], [1, 0]) };
+  const halfLen = length / 2;
+  const glassHalf = 0.903 * halfLen;
+  const glassR = 0.52 * diameter;
+  const cuffHalf = 0.5 * cuff * halfLen;
+  const cuffAt = (0.938 - cuff * 0.5) * halfLen;
+  const rBelt = 0.687 * diameter;
+  const rGroove = 0.56 * diameter;
+  const glassGeo = {
+    kind: 'lathe' as const,
+    segments: 12,
+    profile: [[0, -glassHalf], [glassR, -glassHalf], [glassR, glassHalf], [0, glassHalf]] as const,
+  };
+  const couplingGeo = {
+    kind: 'lathe' as const,
+    segments: 6,
+    profile: [
+      [rBelt, -cuffHalf], [rBelt, -0.3 * cuffHalf], [rGroove, -0.15 * cuffHalf],
+      [rGroove, 0.15 * cuffHalf], [rBelt, 0.3 * cuffHalf], [rBelt, cuffHalf],
+    ] as const,
+  };
   for (let i = 0; i < count; i++) {
-    const y = (i - (count - 1) / 2) * p.diameter * p.spacing;
+    const y = STAND + (i - (count - 1) / 2) * diameter * spacing;
+    const z = -y * TAN15;
     const tube = {
-      size: [p.length / 2, p.diameter] as const,
+      size: [halfLen, diameter] as const,
       pos: [0, y] as const, dur: 3, close,
     };
-    fx.shape(pipeGlass, {
-      ...tube, name: 'glass', color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
+    fx.mesh({
+      name: 'glass', dur: 3, close, pos: [0, -z, y], size: 1, tilt: Math.PI / 2,
+      geometry: glassGeo, alpha: fx.look.solid > 0 ? 1 : 0.65,
+      color: 'secondary', color2: 'primary', color3: 'core', rim: 0.45, emissive: 0.14,
+      fallback: {
+        shape: pipeGlass,
+        spec: { ...tube, name: 'glass', color: 'secondary', color2: 'primary', color3: 'core', glow: 0 },
+      },
     });
     // Whole wave intervals keep the flow continuous at the loop boundary.
     const current = {
-      phase: phase + i * .39, waves: p.waves, cycles: calm ? 0 : Math.round(p.speed),
-      breadth: p.breadth * Math.min(1.19, power), wake: p.wake, power,
+      phase: phase + i * .39, waves, cycles: calm ? 0 : Math.round(speed),
+      breadth: breadth * Math.min(1.19, power), wake, power,
     };
     fx.shape(pipeCurrent, {
-      ...tube, name: 'flow', color: 'accent', color2: 'primary', color3: 'core', glow: .12, p: current,
+      ...tube, pos: [0, y, z], facing: 'upright',
+      name: 'flow', color: 'accent', color2: 'primary', color3: 'core', glow: .12, p: current,
     });
     if (fx.look.edge > .2) {
       fx.shape(pipeCurrent, {
-        ...tube, name: 'flow', color: 'primary', color2: 'primary', glow: 1, p: { ...current, spill: 1 },
+        ...tube, pos: [0, y, z], facing: 'floor',
+        name: 'flow', color: 'primary', color2: 'primary', glow: 1, p: { ...current, spill: 1 },
       });
     }
-    fx.shape(pipeCoupling, {
-      ...tube, name: 'couplings', color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
-      p: { span: p.cuff },
+    fx.mesh({
+      name: 'couplings', dur: 3, close, pos: [0, -z, y], size: 1, tilt: Math.PI / 2,
+      count: 2, radius: cuffAt, variation: 0,
+      geometry: couplingGeo,
+      color: 'secondary', color2: 'accent', color3: 'core', rim: 0.42, emissive: 0.1,
+      fallback: {
+        shape: pipeCoupling,
+        spec: { ...tube, name: 'couplings', color: 'secondary', color2: 'accent', color3: 'core', glow: 0, p: { span: cuff } },
+      },
     });
   }
   fx.sound('portal', { loop: true, pitch: .72, volume: .22 });
@@ -54,6 +98,7 @@ export default defineEffect({
   duration: 3,
   release: .48,
   extent: 3,
+  center: [0, STAND],
   extentMax: 4.35,
   kind: 'pathpulse',
   objects: ['glass', 'couplings'],

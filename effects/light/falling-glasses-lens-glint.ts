@@ -21,30 +21,46 @@ function pose(calm: boolean) {
     ];
     const body = { pos, dur: duration, size: [width, (u: number) => width(u)*0.66] as const, rot: turn };
     const fold = (u: number) => depth + 0.14 + motion*0.09*Math.sin(5*u+0.5);
+    // The spectacles hang in space on a tilted plane facing the viewer at the start of the fall, not
+    // turning to face the camera. The four drawn layers sit at slightly different depths (temples
+    // behind, lenses, rims and reflection stepped forward) and drift in depth together as they drop,
+    // so the 45 degree view sees the glasses foreshorten and their layers slip past one another.
+    // Flat 2D hosts ignore the third position value and the facing, keeping the original drawing.
+    const face: [number, number, number] = [-0.24, 0.427, 0.871];
+    const drift3 = (u: number) => 0.30 * Math.sin(Math.PI * u) + 0.08 * (u - 0.5);
+    const withDepth = (offset: number) => (u: number): [number, number, number] => {
+      const [x, y] = pos(u);
+      return [x, y, drift3(u) + offset];
+    };
     fx.shape(fallingSpectacles, {
-      ...body, name: 'temples', color: 'secondary', color2: 'accent', p: { layer: 0, depth, rim, fold },
+      dur: duration, size: body.size, rot: turn, pos: withDepth(-0.13), facing: face,
+      name: 'temples', color: 'secondary', color2: 'accent', p: { layer: 0, depth, rim, fold },
     });
     fx.shape(fallingSpectacles, {
-      ...body, name: 'lenses', color: 'secondary', color2: 'primary', color3: 'core', p: { layer: 1, depth },
+      dur: duration, size: body.size, rot: turn, pos: withDepth(-0.03), facing: face,
+      name: 'lenses', color: 'secondary', color2: 'primary', color3: 'core', p: { layer: 1, depth },
     });
     fx.shape(fallingSpectacles, {
-      ...body, name: 'frames', color: 'primary', color2: 'accent', color3: 'core', p: { layer: 2, depth, rim },
+      dur: duration, size: body.size, rot: turn, pos: withDepth(0.05), facing: face,
+      name: 'frames', color: 'primary', color2: 'accent', color3: 'core', p: { layer: 2, depth, rim },
     });
     // The strip of sky crosses the far lens first, then catches on the near rim.
     const sweep = (u: number) => 0.52 + (u-glintTime)*3.65;
     fx.shape(fallingSpectacles, {
-      ...body, name: 'reflection', color: 'core', color2: 'accent', glow: 0.15,
+      dur: duration, size: body.size, rot: turn, pos: withDepth(0.08), facing: face,
+      name: 'reflection', color: 'core', color2: 'accent', glow: 0.15,
       p: { layer: 3, depth, rim, band, sweep },
     });
     const peak = (u: number) => ease.smooth(Math.max(0,1-Math.abs(u-glintTime)/0.19));
     fx.shape(spectacleGlint, {
       name: 'glint', dur: duration, color: 'core', color2: 'accent', glow: fx.look.backdrop === 'light' ? 0 : 0.36,
-      pos: u => {
+      facing: face,
+      pos: (u): [number, number, number] => {
         const [x,y] = pos(u);
         const a = turn(u);
         const dx = width(u)*(0.59 + (u-glintTime)*0.36);
         const dy = width(u)*depth*0.62;
-        return [x + dx*Math.cos(a) - dy*Math.sin(a), y + dx*Math.sin(a) + dy*Math.cos(a)];
+        return [x + dx*Math.cos(a) - dy*Math.sin(a), y + dx*Math.sin(a) + dy*Math.cos(a), drift3(u) + 0.13];
       },
       size: u => width(u)*glintSize*peak(u)*(calm ? 0.72 : 1), rot: u => 0.22 + motion*(u-glintTime)*1.8,
     });

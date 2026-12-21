@@ -73,7 +73,7 @@ export default defineEffect({
       p: { radius: 0.72, power: 1.9, rings: 2.4, speed: 1.35, seam: 1 },
     });
     fx.shape(tornFilm, {
-      name: 'membrane', pos: [0, lift], size, dur: duration, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'membrane', pos: [0, lift, 0], facing: 'upright', size, dur: duration, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { gap: opening, phase, bend, breadth, front, softness: 0.32 },
     });
     // As the raw lips meet, the two fine edge lights become one continuous scar.
@@ -82,7 +82,8 @@ export default defineEffect({
         name: 'seam', dur: duration, segments: 44, taper: s => Math.sin(Math.PI * s) ** 0.45,
         path: (s, u) => {
           const y = 1.4 * s - 0.7;
-          return [size(u) * (spine(y) + side * lip(y, u)), size(u) * y + lift];
+          const z = size(u) * (0.035 + (side > 0 ? 0.04 : 0.025) * loose(y, u));
+          return [size(u) * (spine(y) + side * lip(y, u)), size(u) * y + lift, z];
         },
         width: u => size(u) * thread * (0.72 + 0.36 * power), color: 'accent', glow: 0.42,
       });
@@ -100,24 +101,28 @@ export default defineEffect({
           const y = center + end * half;
           return [spine(y) + side * end * (lip(y, u) + depth), y];
         };
-        // A bowed strand catches two punctures before the film contracts under it.
-        const path = (s: number, u: number): [number, number] => {
+        // A bowed strand catches two punctures before the film contracts under it, arching forward over the seam.
+        const arch = side > 0 ? 0.145 : 0.085;
+        const path = (s: number, u: number): [number, number, number] => {
           const [x0, y0] = pin(-1, u);
           const [x1, y1] = pin(1, u);
           const bow = slack * loose(center, u) * Math.sin(Math.PI * s);
-          return [size(u) * (x0 + s * (x1 - x0)), size(u) * (y0 + s * (y1 - y0) + bow) + lift];
+          const z = size(u) * (0.045 + arch * (0.6 + 0.4 * loose(center, u)) * Math.sin(Math.PI * s));
+          return [size(u) * (x0 + s * (x1 - x0)), size(u) * (y0 + s * (y1 - y0) + bow) + lift, z];
         };
         const width = (u: number) => size(u) * strand * power * reach(u) * (1.16 + 0.26 * loose(center, u));
-        fx.ribbon({ name: 'stitches', dur: duration, path, head: reach, width: u => width(u) * 1.85,
+        fx.ribbon({ name: 'stitches', dur: duration, head: reach, width: u => width(u) * 1.85,
+          path: (s, u) => { const [x, y, z] = path(s, u); return [x, y, z - 0.008]; },
           segments: 5, taper: () => 1, color: ['secondary', 'primary', 'secondary'], glow: 0 });
-        fx.ribbon({ name: 'stitches', dur: duration, path, head: reach, width,
+        fx.ribbon({ name: 'stitches', dur: duration, head: reach, width,
+          path: (s, u) => { const [x, y, z] = path(s, u); return [x, y, z + 0.008]; },
           segments: 5, taper: () => 1, color: ['accent', 'core', 'accent'], glow: 0.84 });
         for (const end of [0, 1]) {
           fx.ribbon({ name: 'knots', dur: duration, segments: 4, head: 1, taper: () => 1,
             path: (s, u) => {
-              const [x, y] = path(end * reach(u), u);
+              const [x, y, z] = path(end * reach(u), u);
               const r = width(u) * (0.64 + end * 0.74 * (1 - reach(u)));
-              return [x + r * Math.cos(TAU * s), y + r * Math.sin(TAU * s)];
+              return [x + r * Math.cos(TAU * s), y + r * Math.sin(TAU * s), z + 0.015];
             },
             width: u => width(u) * 0.75, color: ['accent', 'core', 'accent'], glow: 0.62 });
         }

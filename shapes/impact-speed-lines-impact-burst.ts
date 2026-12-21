@@ -162,6 +162,8 @@ export const boRadialSpeedFan = defineShape({
     thick: 1,
     /** Constant per-play seed offset 0..1 for subtle comic ray stepping variety. */
     phase: 0,
+    /** Interleaved ray group, or -1 for the complete fan. */
+    group: -1,
     /** 1 for flat/opaque comic/pixel rays, 0 for soft glowing rays. */
     solid: 0,
   },
@@ -185,6 +187,7 @@ vec4 shape(vec2 uv) {
   float stepA = (2.0 * halfSpread) / n;
   float idx = floor((ang + halfSpread) / stepA);
   float inFan = step(0.0, idx) * step(idx, n - 1.0);
+  if (p_group >= 0.0 && abs(mod(idx, 3.0) - p_group) > 0.5) return vec4(0.0);
   float centerA = -halfSpread + (idx + 0.5) * stepA;
   float dAng = abs(ang - centerA);
 

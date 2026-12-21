@@ -44,11 +44,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const breathing = (u: number): number => R * (1 + BREATH * fx.p.creep * breathe(u));
   const closing = { size: shrink, p: { gap: rejoin } };
   const size: [number, number] = [W, H];
+  const coastLift = fx.rand.range(0.09, 0.13);
+  const ventLift = fx.rand.range(0.9, 1.25);
 
   if (soft) {
     // A faint warmth along the crack that breathes, for soft-light themes; flat themes draw the shapes alone.
     fx.shape(glow, {
-      name: 'glow', pos: [0, 0], size: [0.9 + 0.5 * R, H * 0.95], color: 'accent', color2: 'primary', glow: 1,
+      name: 'glow', space: 'ground', pos: [0, 0, 0.01], size: [0.9 + 0.5 * R, H * 0.95], color: 'accent', color2: 'primary', glow: 1,
       alpha: (u) => 0.2 + 0.16 * breathe(u), p: { power: 1.7 },
       close: { size: shrink },
     });
@@ -56,19 +58,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // The land either side. It starts as one piece and is pulled apart as the rift opens.
   fx.shape(riftLand, {
-    name: 'coasts', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+    name: 'coasts', space: 'ground', pos: [0, 0, coastLift], size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     p: { ...map(W), gap: breathing }, close: closing,
   });
 
   // The new floor between the coasts: bands of crust, hot and light at the seam, darker the farther from it.
   fx.shape(riftCrust, {
-    name: 'crust', size, color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.4,
+    name: 'crust', space: 'ground', pos: [0, 0, 0.02], size, color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.4,
     p: { ...map(W), gap: breathing, rate, bands: fx.p.bands, cool: fx.p.cooling }, close: closing,
   });
 
   // The crack down the middle, dark inside with a hot lip.
   fx.shape(riftSeam, {
-    name: 'seam', size: [0.9, H], color: 'core', color2: 'accent', color3: 'secondary', glow: 0.9,
+    name: 'seam', space: 'ground', pos: [0, 0, 0.045], size: [0.9, H], color: 'core', color2: 'accent', color3: 'secondary', glow: 0.9,
     p: { ...map(0.9), gap: R, width: seamHalf },
     close: { size: shrink, p: { width: (e) => 1 - ease.in(Math.min(1, e / 0.6)) } },
   });
@@ -77,9 +79,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ventsPerSecond = fx.p.vents * n * (calm ? 0 : 1);
   {
     fx.sprites({
-      name: 'vents', sprite: 'mote', rate: ventsPerSecond, life: [0.9, PERIOD / 2],
+      name: 'vents', space: 'ground', sprite: 'mote', rate: ventsPerSecond, life: [0.9, PERIOD / 2],
       from: { shape: 'line', from: [0, -0.85 * H], to: [0, 0.85 * H] }, dir: UP, spread: 1.6,
       speed: [0.25, 0.8], gravity: -0.35, drag: 0.5,
+      depthOffset: (p) => 0.06 + (0.65 + 0.75 * p.r[3]) * ventLift * p.u,
       size: [0.05, 0.1], sizeOver: pix ? keys([0, 0.5], [0.2, 1], [0.75, 0.8], [1, 0]) : keys([0, 0.5], [0.2, 1], [0.8, 0.8], [1, 0.3]),
       alphaOver: pix ? undefined : keys([0, 0], [0.15, 1], [0.7, 0.7], [1, 0]), color: ['core', 'accent', 'primary'], glow: 1,
       close: { size: keys([0, 1], [0.4, 0]) },
@@ -88,8 +91,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // The crack tearing open: a puff of heat along its length as it first splits.
   if (!calm) {
     fx.sprites({
-      name: 'vents', loop: false, sprite: 'mote', count: Math.round(0.9 * fx.p.vents) * n, emit: 0.8, life: [0.6, 1.1],
+      name: 'vents', space: 'ground', loop: false, sprite: 'mote', count: Math.round(0.9 * fx.p.vents) * n, emit: 0.8, life: [0.6, 1.1],
       from: { shape: 'line', from: [0, -0.85 * H], to: [0, 0.85 * H] }, dir: UP, spread: 2, speed: [0.6, 1.8], gravity: -0.3, drag: 1.4,
+      depthOffset: (p) => 0.06 + (0.85 + 0.9 * p.r[3]) * ventLift * p.u,
       size: [0.06, 0.12], sizeOver: pix ? keys([0, 0.5], [0.2, 1], [0.75, 0.8], [1, 0]) : keys([0, 0.5], [0.2, 1], [0.8, 0.8], [1, 0.3]),
       alphaOver: pix ? undefined : keys([0, 0], [0.15, 1], [0.7, 0.7], [1, 0]), color: ['core', 'accent', 'primary'], glow: 1,
     });
@@ -107,6 +111,7 @@ export default defineEffect({
   id: 'ambient.geologic-time',
   title: 'Deep Time',
   category: 'ambient',
+  kind: 'creep',
   use: 'A map-style view of two coasts drawing apart over a spreading sea floor: a geology lesson, a world-history cutscene, or a living map backdrop. Play it centred on the seam and stop it when the scene moves on.',
   find: {
     en: [

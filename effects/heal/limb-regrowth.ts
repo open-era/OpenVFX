@@ -43,14 +43,33 @@ export default defineEffect({
     const bend = fx.rand.range(-0.085, 0.12);
     const front = (u: number) => -0.64 + 1.67 * smooth(u / growth);
     const beat = (u: number) => (0.5 - 0.5 * Math.cos(6 * Math.PI * u / growth)) ** 2;
+    // Build in 3D first: the regrowing arm is an upright plate standing in the scene, turned toward
+    // the raised floor camera and yawed so its elbow starts back in depth and its hand reaches
+    // toward the viewer. It sweeps forward in depth as it grows, the pulse ring rides the same
+    // plane at the growing edge one thickness in front, and the motes fan out around that edge.
+    // Flat hosts ignore z and facing, so the 2D sheet is drawn exactly as before.
+    const yaw = -0.34;
+    const pitch = 0.38;
+    const cp = Math.cos(pitch);
+    const face: [number, number, number] = [Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp];
+    const slopeX = -Math.tan(yaw);
+    const slopeY = -Math.tan(pitch) / Math.cos(yaw);
+    const armSize = (u: number) => size * (1 - smooth((u - 0.76) / 0.21));
+    // Depth of the whole card: the stump sits behind the floor plane and the arm reaches forward.
+    const armZ = (u: number) => (-0.18 + 0.36 * smooth(u / growth)) * armSize(u);
+    const proud = 0.04 * size;
     fx.shape(sproutingArm, {
-      name: 'limb', size: u => size * (1 - smooth((u - 0.76) / 0.21)), dur: 2,
+      name: 'limb', size: armSize, dur: 2,
+      pos: (u): [number, number, number] => [0, 0, armZ(u)],
+      facing: face,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.17,
       p: { girth, fan, front, bend, beat },
       alpha: u => smooth(u / 0.065) * (1 - smooth((u - 0.8) / 0.18)),
     });
     fx.shape(budPulse, {
       name: 'pulse', dur: 2 * growth, size: 1.25 * size, color: 'core', color2: 'accent', glow: 0.85,
+      pos: (u): [number, number, number] => [0, 0, armZ(u * growth) + proud],
+      facing: face,
       p: { radius: radius / 1.25, band, bend, front: u => front(u * growth) / 1.25, beat: u => beat(u * growth) },
       alpha: u => smooth(u / 0.09) * (1 - smooth((u - 0.8) / 0.2)),
     });
@@ -58,9 +77,12 @@ export default defineEffect({
       const t = growth * (i + 0.5) / 3;
       const x = front(t);
       const y = bend*(x+0.7)+0.046*Math.sin(3.6*x);
+      // Each surge is shed at the growing edge's depth on the arm plane, then fans through depth.
+      const baseZ = armZ(t) + proud + slopeX * x * size * 0.88 + slopeY * y * size;
       fx.sprites({
         name: 'cells', sprite: 'mote', at: 2 * t, count: count * fx.intensity / 3, emit: 0.11,
         from: { shape: 'ring', r: radius * size * 0.42, at: [x * size * 0.88, y * size] },
+        depthOffset: (p) => baseZ + (p.r[3] - 0.5) * 0.34 * size * (0.35 + 0.65 * p.u) + 0.10 * size * p.u,
         life: [0.24, 0.46], speed: [0.45, 1.15], drag: 2.9, gravity: -1.65,
         size: [0.045, 0.09], sizeOver: fall(0.23), color: ['core', 'accent', 'primary'], glow: 0.8,
       });

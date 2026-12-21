@@ -11,7 +11,7 @@ import { defineShape } from '../core/define.ts';
 export const billetSplit = defineShape({
   name: 'billet-split',
   about: 'A wooden billet splitting along its wavy grain from -x to +x, revealing fresh inner wood in c2.',
-  params: { progress: 0, gap: 0.42, halfThick: 0.34, glint: 0.7, grain: 1, seamGlow: 0.7 },
+  params: { progress: 0, gap: 0.42, halfThick: 0.34, glint: 0.7, grain: 1, seamGlow: 0.7, side: 0, phase: 0 },
   thin: '',
   glsl: `float billetHalfBox(vec2 q, float hx, float hy, float rad) {
   vec2 d = abs(q) - vec2(hx - rad, max(hy - rad, 0.001));
@@ -23,7 +23,7 @@ vec4 shape(vec2 uv) {
   if (ht < 0.006) return vec4(0.0);
 
   // Natural wavy wood grain seam running along x.
-  float seam = 0.026 * sin(uv.x * 5.0 + SEED * 6.28318) + 0.013 * sin(uv.x * 11.2 - SEED * 9.7);
+  float seam = 0.026 * sin(uv.x * 5.0 + p_phase * 6.28318) + 0.013 * sin(uv.x * 11.2 - p_phase * 9.7);
 
   // Crack front advancing from the wedged left end (-x) past the far tip (+x).
   float crackX = mix(-1.05, 1.55, clamp(p_progress, 0.0, 1.0));
@@ -42,13 +42,13 @@ vec4 shape(vec2 uv) {
 
   float dTop = billetHalfBox(vec2(uv.x, uv.y - cyTop), 0.88, hy, rad) * 0.88;
   float dBot = billetHalfBox(vec2(uv.x, uv.y - cyBot), 0.88, hy, rad) * 0.88;
-  float d = min(dTop, dBot);
+  float d = p_side > 0.5 ? dTop : (p_side < -0.5 ? dBot : min(dTop, dBot));
 
-  float isTop = step(dTop, dBot);
+  float isTop = abs(p_side) > 0.5 ? step(0.0, p_side) : step(dTop, dBot);
   float yRel = isTop > 0.5 ? (uv.y - cyTop) / max(hy, 0.005) : (cyBot - uv.y) / max(hy, 0.005);
 
   // Crisp wood-grain bands: c0 dominates the heartwood core, c1 paints the outer bark rim and contrasting grain ribs.
-  float gCoord = yRel * 2.1 + uv.x * 1.1 + 0.45 * vnoise(vec2(uv.x * 3.4 + SEED * 7.3, yRel * 2.0 + isTop * 3.7));
+  float gCoord = yRel * 2.1 + uv.x * 1.1 + 0.45 * vnoise(vec2(uv.x * 3.4 + p_phase * 7.3, yRel * 2.0 + isTop * 3.7));
   float gWave = sin(gCoord * 3.14159 * max(p_grain, 0.2));
   float grainRib = EDGE < 0.2 ? step(0.45, gWave) : smoothstep(0.15, 0.75, gWave);
   float barkRim = smoothstep(0.42, 0.76, yRel);

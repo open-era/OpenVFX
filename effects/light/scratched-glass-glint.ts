@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { glow } from '../../shapes/basic.ts';
 
 function build(fx: Fx) {
@@ -19,10 +19,23 @@ function build(fx: Fx) {
   const glassTime = fx.duration - 0.13;
   const half = span * 0.48 + 0.42;
   const depth = 0.74 + scatter * 0.55;
+  // The worn glass is a real convex lens held slightly tilted in space: its front face rises toward the
+  // viewer at the middle and leans a little, so the rim bevel, scratches and scuffs ride over curved depth.
+  // The 2D drawing is its front projection: x and y are unchanged and only z carries the curvature.
+  const dome = 0.62;
+  const leanX = 0.17;
+  const leanY = -0.07;
+  const glassZ = (gx: number, gy: number): number => {
+    const r = (gx / half) ** 2 + (gy / depth) ** 2;
+    return leanX * gx + leanY * gy + dome * (1 - r);
+  };
   for (const sign of [-1, 1]) {
-    const lip = (s: number, inset: number): Vec2 => {
+    const lip = (s: number, inset: number): Vec3 => {
       const a = (s - 0.5) * 2.18 + 0.34;
-      return [sign * (half - inset) * Math.sin(a), sign * (depth - inset) * Math.cos(a)];
+      const lx = sign * (half - inset) * Math.sin(a);
+      const ly = sign * (depth - inset) * Math.cos(a);
+      // The outer lip is the glass edge; the inset lip climbs up the bevel onto the dome.
+      return [lx, ly, glassZ(lx, ly) - (inset === 0 ? 0.07 : 0.02)];
     };
     fx.ribbon({
       name: 'bevel', dur: glassTime, head: 1, segments: 32,
@@ -46,10 +59,12 @@ function build(fx: Fx) {
     const reach = length * (0.31 + 0.25 * fx.rand.next());
     const bow = (fx.rand.next() - 0.5) * reach * 0.26;
     const cut = width * weight * (flat ? 1.15 : 1) * (0.77 + fx.rand.next() * 0.4);
-    // The nick and its specular return use the very same shallow arc.
-    const groove = (s: number, offset = 0): Vec2 => {
+    // The nick and its specular return use the very same shallow arc, cut into the glass surface.
+    const nick = 0.012;
+    const groove = (s: number, offset = 0, lift = 0): Vec3 => {
       const d = reach * s, h = bow * s * s + offset;
-      return [x + dx * d - dy * h, y + dy * d + dx * h];
+      const gx = x + dx * d - dy * h, gy = y + dy * d + dx * h;
+      return [gx, gy, glassZ(gx, gy) - nick + lift];
     };
     fx.ribbon({
       name: 'scratches', dur: glassTime, path: (s, u) => groove((2 * s - 1) * remaining(u)), head: 1, segments: 14,
@@ -66,11 +81,11 @@ function build(fx: Fx) {
     const dur = calm ? fx.duration * 0.82 : spacing * dwell;
     const r = radius * weight * (0.85 + fx.rand.next() * 0.25) * (calm ? (i === Math.floor(n / 2) ? 0.86 : 0.44) : 1);
     const travel = (u: number) => calm ? 0 : (0.88 * ease.inOut(u) - 0.44) * Math.sign(dx);
-    const point = (u: number) => groove(travel(u));
+    const point = (u: number): Vec3 => groove(travel(u), 0, 0.03);
     const pulse = (u: number) => calm ? Math.sin(Math.PI * u) : catchLight(u);
     fx.ribbon({
       name: 'reflection', at, dur, head: 1, segments: 12,
-      path: (s, u) => groove(travel(u) + (s - 0.5) * 1.08),
+      path: (s, u) => groove(travel(u) + (s - 0.5) * 1.08, 0, 0.055),
       taper: s => Math.sin(Math.PI * s), width: u => 2.35 * cut * pulse(u),
       color: ['primary', 'accent', 'core', 'accent', 'primary'], glow: 0.64,
     });
@@ -87,9 +102,13 @@ function build(fx: Fx) {
       fx.ribbon({
         name: 'glint', at, dur, head: 1, segments: 16,
         path: (s, u) => {
-          const [cx, cy] = point(u);
-          const d = (2 * s - 1) * ray * pulse(u);
-          return [cx + d * Math.cos(a), cy + d * Math.sin(a)];
+          const [cx, cy, cz] = point(u);
+          const q = (2 * s - 1) * pulse(u);
+          const d = q * ray;
+          const ex = cx + d * Math.cos(a), ey = cy + d * Math.sin(a);
+          // One arm lies across the glass following the dome; the other leans out of it toward the light.
+          const ez = j === 0 ? glassZ(ex, ey) + 0.042 : cz + 0.02 + q * ray * 0.66;
+          return [ex, ey, ez];
         },
         width: u => r * (flat ? 0.65 : 0.52) * pulse(u), taper: s => (1 - Math.abs(2 * s - 1)) ** 1.7,
         color: ['accent', 'core', 'core', 'core', 'accent'], glow: 0.85,

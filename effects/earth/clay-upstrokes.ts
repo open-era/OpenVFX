@@ -36,14 +36,19 @@ export default defineEffect({
     const n = Math.round(count);
     const k = Math.sqrt(fx.intensity);
     const shake = calm ? 0.08 : tremor;
+    const zCurve = fx.rand.range(0.68, 1.05);
+    const zSkew = fx.rand.range(-0.26, 0.26);
     // Keep the loose clay in a single foreground pass across all strokes.
     const crumbs: Array<() => void> = [];
     for (let i = 0; i < n; i++) {
       const lane = i / (n - 1);
+      const arc = (lane - 0.5) * 2;
       const phase = fx.rand.angle();
       const side = i % 2 === 0 ? -1 : 1;
       const x = k * span * (lane - 0.5);
       const y = k * height * 0.048 * Math.sin(phase);
+      // Place the pulls across a curved upright vessel face so the outer strokes wrap away in depth.
+      const z = k * (zCurve * (0.42 - 0.88 * arc * arc) + zSkew * arc);
       const h = k * height * (0.51 - 0.1 * Math.abs(lane - 0.5) + 0.035 * Math.cos(phase));
       const w = k * width * (0.94 + 0.09 * Math.sin(phase));
       const at = lane * (calm ? 0.1 : 0.32);
@@ -60,15 +65,17 @@ export default defineEffect({
       const drag = 0.09 * Math.sin(phase);
       fx.shape(clayPull, {
         name: 'clay', at, dur, rot: angle,
-        pos: u => [x - angle * h * 0.8 * lift(u), y + h * 0.8 * lift(u)],
+        facing: [arc * 0.62 * zCurve, 0.16, 1],
+        pos: u => [x - angle * h * 0.8 * lift(u), y + h * 0.8 * lift(u), z],
         size: [u => 1.22 * w * Math.sqrt(remain(u)), u => 1.12 * h * remain(u)],
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         p: { front, tremor: shake, phase, comb: ridges, drag },
       });
-      // A split tuft leaves a narrow, shorter pull just outside the heavy load.
+      // A split tuft peels slightly proud of the heavy load along the same curved face.
       fx.shape(clayPull, {
         name: 'bristles', at, dur, rot: angle,
-        pos: u => [x + side * w * 0.67 - angle * h * 0.65 * lift(u), y + h * (0.65 * lift(u) - 0.04)],
+        facing: [arc * 0.72 * zCurve, 0.2, 1],
+        pos: u => [x + side * w * 0.67 - angle * h * 0.65 * lift(u), y + h * (0.65 * lift(u) - 0.04), z + 0.11],
         size: [u => w * 0.19 * remain(u), u => h * 0.8 * remain(u)],
         color: 'accent', color2: 'secondary', color3: 'primary', glow: 0,
         p: { front, tremor: shake, phase: phase + 2, comb: 2, drag },
@@ -81,6 +88,7 @@ export default defineEffect({
         crumbs.push(() => fx.sprites({
           name: 'crumbs', sprite: 'shard', count: fx.intensity, at: at + travel * (1 - Math.sqrt(1 - along * 0.84)),
           from: { shape: 'point', at: [x - angle * offset - side * w * (0.77 + 0.16 * Math.sin(chip)), y + offset] },
+          depthOffset: (p) => z + 0.16 + (p.r[3] - 0.5) * 0.24,
           life: dur * 0.66, rot: chip, speed: 0, size: r, aspect: 1.46,
           sizeOver: u => ease.outCubic(unit(u * 6)) * (1 - ease.smooth(unit((u - 0.52) / 0.48))),
           color: ['primary', 'secondary'], glow: 0,

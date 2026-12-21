@@ -1,4 +1,5 @@
 import { defineEffect, ease, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { routeMarker } from '../../shapes/route-marker.ts';
 
@@ -57,13 +58,20 @@ function drawRoute(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0
     const k = Math.sqrt(fx.intensity);
     const track = width * k;
     const clamp = (x: number) => Math.max(0, Math.min(1, x));
-    const path = (s: number): [number, number] => {
+    // The route runs through space: it arches out toward the viewer through its span, its ends step
+    // slightly front to back, and each leg weaves a little in depth between its stops. Only z changes,
+    // so the 2D projection is the x/y path exactly as drawn before.
+    const arch = 0.145 * span;
+    const drift = 0.035 * span;
+    const stopZ = (i: number) => arch * Math.sin(Math.PI * i / legs) + drift * (1 - 2 * i / legs);
+    const path = (s: number): Vec3 => {
       const section = Math.min(legs - 1, Math.floor(s * legs));
       const t = s * legs - section;
       const h = (i: number) => i === 0 ? -0.68 : i === legs ? (legs === 2 ? -0.25 : 0.5) : i % 2 ? 0.75 : -0.72;
       const y = h(section) + (h(section + 1) - h(section)) * t * t * (3 - 2 * t);
       const meander = (section % 2 ? 1 : -1) * (0.15 + 0.08 * Math.cos(phase));
-      return [(s - 0.5) * span, bend * (y + meander * Math.sin(t * Math.PI * 2))];
+      const z = arch * Math.sin(Math.PI * s) + drift * (1 - 2 * s) + 0.75 * drift * Math.sin(Math.PI * 2 * legs * s);
+      return [(s - 0.5) * span, bend * (y + meander * Math.sin(t * Math.PI * 2)), z];
     };
     const head = (u: number) => calm ? 1 : clamp((u - 0.065) / travel);
     const tail = (u: number) => calm ? 0 : ease.outCubic(clamp((u - 0.76) / 0.19));
@@ -97,13 +105,22 @@ function drawRoute(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0
       const end = 0.77 + 0.13 * s;
       const size = keys([0, 0], [start + 0.055, 1.08], [start + 0.1, 1], [end, 1], [end + 0.09, 0], [1, 0]);
       const charge = (u: number) => clamp((u - arrival) / 0.09);
+      // Each stop is a point in space: its ring sits just behind its marker, and both stand
+      // upright at the stop with a slight fan so the row of markers reads from every angle.
+      const zs = stopZ(i);
+      const fan = (2 * i) / legs - 1;
+      const yaw = 0.2 * fan + 0.05 * Math.sin(phase + i * 1.3);
+      const pitch = 0.06 * Math.cos(phase + i * 0.9) + 0.02 * fan;
+      const face: Vec3 = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
       fx.shape(ring, {
-        name: 'beacons', pos: u => [x, y - jar * 0.51 * markerSize * size(u)],
+        name: 'beacons', pos: u => [x, y - jar * 0.51 * markerSize * size(u), zs - 0.1 * markerSize * size(u)],
+        facing: face,
         size: u => markerSize * (0.68 + 0.29 * charge(u)) * size(u),
         color: 'accent', color2: 'primary', glow: 0.44, p: { radius: 0.55, width: 0.13 },
       });
       fx.shape(routeMarker, {
-        name: 'markers', pos: u => [x, y + (0.76 - jar * 0.57) * markerSize * size(u)],
+        name: 'markers', pos: u => [x, y + (0.76 - jar * 0.57) * markerSize * size(u), zs],
+        facing: face,
         size: u => markerSize * size(u), color: i === legs ? 'accent' : 'primary',
         color2: 'secondary', color3: 'core', p: { vessel: jar, charge },
       });

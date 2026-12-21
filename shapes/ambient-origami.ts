@@ -49,6 +49,8 @@ const PARAMS = {
   spread: 1,
   /** Sway of the whole crane, radians. */
   tilt: 0,
+  /** Which part to draw (0 all, 1 far wing, 2 body, 3 neck and beak, 4 near wing, 5 tail). */
+  part: 0,
 };
 
 export const paperCrane = defineShape({
@@ -93,12 +95,16 @@ vec4 shape(vec2 uv0) {
   vec3 rgb = vec3(0.0);
   float a = 0.0;
   float k;
-  k = fillw(dFar, 0.3);  rgb = mix(rgb, inked(c1, dFar), k);  a = max(a, k);
-  k = fillw(dTail, 0.3); rgb = mix(rgb, inked(c1, dTail), k); a = max(a, k);
-  k = fillw(dBody, 0.3); rgb = mix(rgb, inked(c0, dBody), k); a = max(a, k);
-  k = fillw(dNeck, 0.3); rgb = mix(rgb, inked(c2, dNeck), k); a = max(a, k);
-  k = fillw(dBeak, 0.3); rgb = mix(rgb, inked(c2, dBeak), k); a = max(a, k);
-  k = fillw(dNear, 0.3); rgb = mix(rgb, inked(nearCol, dNear), k); a = max(a, k);
+  float part = floor(p_part + 0.5);
+  bool all = part < 0.5;
+  if (all || part == 1.0) { k = fillw(dFar, 0.3);  rgb = mix(rgb, inked(c1, dFar), k);  a = max(a, k); }
+  if (all || part == 5.0) { k = fillw(dTail, 0.3); rgb = mix(rgb, inked(c1, dTail), k); a = max(a, k); }
+  if (all || part == 2.0) { k = fillw(dBody, 0.3); rgb = mix(rgb, inked(c0, dBody), k); a = max(a, k); }
+  if (all || part == 3.0) {
+    k = fillw(dNeck, 0.3); rgb = mix(rgb, inked(c2, dNeck), k); a = max(a, k);
+    k = fillw(dBeak, 0.3); rgb = mix(rgb, inked(c2, dBeak), k); a = max(a, k);
+  }
+  if (all || part == 4.0) { k = fillw(dNear, 0.3); rgb = mix(rgb, inked(nearCol, dNear), k); a = max(a, k); }
   return vec4(rgb, a);
 }`,
 });

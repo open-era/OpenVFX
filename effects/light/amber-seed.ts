@@ -68,26 +68,61 @@ export default defineEffect({
       color: lit ? 'accent' : 'gold', color2: lit ? 'primary' : 'gold', color3: lit ? 'core' : 'gold',
       p: { wave, heat },
     });
-    // 2. The resin casting, its inner pulse, the seed and the window polish stand upright above the floor pool.
-    fx.shape(amberCast, {
-      name: 'resin', pos: [0, lift], size: radius, close, glow: 0,
-      color: cast ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
-      p: { breadth, rim, skew, heat: echo, natural: cast ? 0 : 1 },
+    // 2. The resin casting: a revolved 3D teardrop core wrapped in upright translucent shells so the pebble keeps
+    //    real thickness, internal flow folds and rim caustics as the camera turns.
+    const rb = radius * breadth;
+    const dropProfile: [number, number][] = [];
+    const ys = [-0.8, -0.76, -0.58, -0.34, -0.06, 0.22, 0.48, 0.69, 0.81, 0.85];
+    for (let i = 0; i < ys.length; i += 1) {
+      const y = ys[i]!;
+      const edge = i === 0 || i === ys.length - 1;
+      const r = edge ? 0 : Math.sqrt(Math.max(0.01, 0.855 * 0.855 - y * y)) * breadth * (1 - 0.16 * y) * 0.91;
+      dropProfile.push([r, y * 0.94]);
+    }
+    fx.mesh({
+      name: 'resin', pos: [0, 0, lift], size: radius, close,
+      alpha: 0.34, rim: 0.72, emissive: 0.22, fallback: 'none',
+      color: cast ? 'primary' : 'gold', color2: cast ? 'secondary' : 'gold', color3: cast ? 'accent' : 'gold',
+      geometry: { kind: 'lathe', profile: dropProfile, segments: 18 },
+    });
+    const castP = { breadth, rim, skew, heat: echo, natural: cast ? 0 : 1 };
+    const castSlices = [
+      { z: -0.26 * rb, s: 0.78 },
+      { z: -0.13 * rb, s: 0.92 },
+      { z: 0, s: 1 },
+    ];
+    for (const sl of castSlices) {
+      fx.shape(amberCast, {
+        name: 'resin', pos: [0, lift, sl.z], facing: 'upright', size: radius * sl.s, close, glow: 0,
+        color: cast ? 'primary' : 'gold', color2: 'secondary', color3: 'accent', p: castP,
+      });
+    }
+    const pulseP = { wave, bloom: heat };
+    fx.shape(amberPulse, {
+      name: 'pulse', pos: [0, lift, -0.08 * rb], facing: 'upright', size: radius * (kernel + 0.24), rot, close, glow: 0.42,
+      color: lit ? 'accent' : 'gold', color2: lit ? 'primary' : 'gold', color3: lit ? 'core' : 'gold', p: pulseP,
     });
     fx.shape(amberPulse, {
-      name: 'pulse', pos: [0, lift], size: radius * (kernel + 0.26), rot, close, glow: 0.52,
-      color: lit ? 'accent' : 'gold', color2: lit ? 'primary' : 'gold', color3: lit ? 'core' : 'gold',
-      p: { wave, bloom: heat },
+      name: 'pulse', pos: [0, lift, 0.04 * rb], facing: 'upright', size: radius * (kernel + 0.26), rot, close, glow: 0.52,
+      color: lit ? 'accent' : 'gold', color2: lit ? 'primary' : 'gold', color3: lit ? 'core' : 'gold', p: pulseP,
     });
-    fx.shape(amberKernel, {
-      name: 'seed', pos: [0, lift], size: u => radius * kernel * (1 + 0.22 * heat(u)), rot, close, glow: 0,
-      color: shell ? 'secondary' : 'gold', color2: shell ? 'accent' : 'gold', color3: shell ? 'core' : 'gold',
-      p: { heat, plump },
-    });
+    const rK = radius * kernel;
+    const kernelP = { heat, plump };
+    const kernelSlices = [
+      { z: -0.1 * rK, s: 0.85 },
+      { z: 0, s: 1 },
+      { z: 0.1 * rK, s: 0.85 },
+    ];
+    for (const sl of kernelSlices) {
+      fx.shape(amberKernel, {
+        name: 'seed', pos: [0, lift, sl.z], facing: 'upright', size: (u) => rK * sl.s * (1 + 0.22 * heat(u)), rot, close, glow: 0,
+        color: shell ? 'secondary' : 'gold', color2: shell ? 'accent' : 'gold', color3: shell ? 'core' : 'gold', p: kernelP,
+      });
+    }
     fx.shape(amberPolish, {
-      name: 'polish', pos: [0, lift], size: radius, close, glow: 0.12,
+      name: 'polish', pos: [0, lift, 0.28 * rb], facing: 'upright', size: radius, close, glow: 0.12,
       color: gloss ? 'primary' : 'gold', color2: gloss ? 'core' : 'gold',
-      p: { breadth, skew, angle, count: Math.round(bubbles), shine: u => 0.85 + 0.42 * echo(u) },
+      p: { breadth, skew, angle, count: Math.round(bubbles), shine: (u: number) => 0.85 + 0.42 * echo(u) },
     });
     // 3. The trapped air pockets live in the resin's depth too: a from3d cloud filling the drop's volume, drifting
     //    out from its heart and lifting buoyantly on the beat, carried by the scene's gravity and wind.

@@ -1,4 +1,4 @@
-import { defineEffect, ease, fade, type Fx, type Vec2 } from '../../core/index.ts';
+import { defineEffect, ease, fade, type Fx, type Vec3 } from '../../core/index.ts';
 import { inkRipple, inkTip } from '../../shapes/retracting-ink-echo.ts';
 
 type Knob = 'reach' | 'arc' | 'tipLift' | 'width' | 'draw' | 'hold' | 'echoes' | 'echoGap' | 'ripples' | 'droplets';
@@ -17,14 +17,18 @@ function inkLine(fx: Fx<Knob>, calm: boolean): void {
   const phase = fx.rand.range(0, Math.PI * 2);
   const sway = fx.rand.range(0.02, 0.07);
   const tilt = fx.rand.range(-0.045, 0.045);
+  const zSign = fx.rand.sign();
+  const zArc = reach * fx.rand.range(0.24, 0.34) * zSign;
 
-  // The brush path: a lifting arch from the origin that settles a little above it, with a slight seeded wobble.
-  const point = (s: number): Vec2 => {
+  // The brush path: a lifting 3D arch from the origin that curves through depth and settles a little above it.
+  const point = (s: number): Vec3 => {
     const e = unit(s);
     const x = reach * (e - 0.32 * sway * Math.sin(Math.PI * 2 * e));
     const y = arc * Math.sin(Math.PI * e) + tipLift * e * e + tilt * e
       + 0.03 * Math.sin(5 * Math.PI * e + phase) * Math.sin(Math.PI * e);
-    return [x, y];
+    const z = zArc * Math.sin(Math.PI * e) + 0.14 * reach * zSign * Math.sin(Math.PI * 2 * e) * e
+      + 0.04 * Math.cos(5 * Math.PI * e + phase) * Math.sin(Math.PI * e);
+    return [x, y, z];
   };
   const tangent = (s: number): number => {
     const a = point(Math.max(0, s - 0.02));
@@ -60,12 +64,12 @@ function inkLine(fx: Fx<Knob>, calm: boolean): void {
     taper: brushTaper, color: ['secondary', 'secondary', 'primary', 'primary', 'accent'], glow: 0.55,
   });
   fx.ribbon({
-    name: 'ink', dur: D, segments: 44, path: (s) => point(s), head: (u) => head(u * D),
+    name: 'ink', dur: D, segments: 44, path: (s): Vec3 => { const [x, y, z] = point(s); return [x, y, z + 0.02 * w0 * zSign]; }, head: (u) => head(u * D),
     width: (u) => w0 * 0.42 * env(u * D), taper: (s) => Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.5),
     color: ['accent', 'accent', 'core', 'core'], glow: 0.9,
   });
   fx.shape(inkTip, {
-    name: 'ink', dur: D, pos: (u) => point(head(u * D)),
+    name: 'ink', dur: D, pos: (u) => { const [x, y, z] = point(head(u * D)); return [x, y, z + 0.025 * w0 * zSign]; },
     rot: (u) => {
       const t = u * D;
       return tangent(head(t)) + (t >= draw + hold && t < snap ? Math.PI : 0);
@@ -74,16 +78,16 @@ function inkLine(fx: Fx<Knob>, calm: boolean): void {
     p: { thick: 0.62, glint: 0.8 },
   });
 
-  // Echo copies of the same stroke: each lags a little and fans upward, thinner as it falls behind.
+  // Echo copies of the same stroke: each lags a little and fans upward and through depth, thinner as it falls behind.
   const nEcho = Math.round(echoes);
   for (let e = 1; e <= nEcho; e += 1) {
     const lag = e * echoGap;
     const lift = 0.15 * e;
     const xS = 1 - 0.018 * e;
     const yS = 1 + 0.045 * e;
-    const path = (s: number): Vec2 => {
-      const [x, y] = point(s);
-      return [x * xS, y * yS + lift];
+    const path = (s: number): Vec3 => {
+      const [x, y, z] = point(s);
+      return [x * xS, y * yS + lift, z + 0.14 * zSign * e * Math.sin(Math.PI * s)];
     };
     const wf = 1 / (1 + 0.78 * e);
     fx.ribbon({
@@ -104,6 +108,7 @@ function inkLine(fx: Fx<Knob>, calm: boolean): void {
     const R = ripBase * (1 + 0.07 * j);
     fx.shape(inkRipple, {
       name: 'ripple', at, dur, size: R / 0.82,
+      pos: [0, 0, -0.14 * j * zSign], facing: 'upright',
       color: j % 2 === 0 ? 'primary' : 'accent', color2: j % 2 === 0 ? 'accent' : 'core',
       alpha: soft ? (u) => (u < 0.35 ? 1 : 1 - unit((u - 0.35) / 0.65)) : 1, glow: 0.6,
       p: {
@@ -125,6 +130,7 @@ function inkLine(fx: Fx<Knob>, calm: boolean): void {
         from: { shape: 'box', w: reach * 0.62, h: Math.max(0.25, arc * 0.6), at: [reach * 0.46, arc * 0.55 + tipLift * 0.25] },
         dir: Math.PI / 2, spread: 2.2, speed: [0.25, 1.5], gravity: 7, drag: 0.6,
         size: [0.05 * k, 0.095 * k], aspect: [1.2, 2.4], rot: 'velocity', alphaOver: fade(0.05, 0.55),
+        depthOffset: p => zArc * Math.sin(Math.PI * unit(p.x / reach)) + (p.r[2] - 0.5) * 2 * (0.45 + 0.55 * p.r[3]) * p.u,
         color: ['core', 'accent', 'primary', 'secondary'], glow: 0.5,
       });
     }
@@ -132,6 +138,7 @@ function inkLine(fx: Fx<Knob>, calm: boolean): void {
       name: 'droplets', sprite: 'mote', count: nPop, at: snap - 0.02, emit: 0, life: [0.26, 0.44],
       from: { shape: 'disc', r: 0.1 * k }, speed: [0.9, 2], gravity: 6, drag: 1.6,
       size: [0.05 * k, 0.09 * k], aspect: [1.3, 2.5], rot: 'velocity', alphaOver: fade(0.05, 0.55),
+      depthOffset: p => (p.r[2] - 0.5) * 2 * (0.4 + 0.7 * p.r[3]) * p.u,
       color: ['accent', 'primary', 'secondary'], glow: 0.55,
     });
   }

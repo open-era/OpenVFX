@@ -17,19 +17,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // 1. The ruined city blocks on their district plate.
   fx.shape(ruinBlocks, {
-    name: 'blocks', dur: SHAPE_DUR, size: radius, color: 'secondary', color2: 'primary', color3: 'core',
+    name: 'blocks', dur: SHAPE_DUR, space: 'ground', pos: [0, 0, 0.01], size: radius, color: 'secondary', color2: 'primary', color3: 'core',
     glow: 0.15, p: layout,
   });
 
   // 2. The burning trace that runs along the street grid.
   fx.shape(ruinStreets, {
-    name: 'streets', dur: SHAPE_DUR, size: radius, color: 'primary', color2: 'secondary', color3: 'core',
+    name: 'streets', dur: SHAPE_DUR, space: 'ground', pos: [0, 0, 0.035], size: radius, color: 'primary', color2: 'secondary', color3: 'core',
     glow: 0.75, p: layout,
   });
 
   // 3. Ragged flame licks licking up off the trace.
   fx.shape(ruinFlames, {
-    name: 'flames', dur: SHAPE_DUR, size: radius, color: 'primary', color2: 'secondary', color3: 'core',
+    name: 'flames', dur: SHAPE_DUR, space: 'ground', pos: [0, 0, 0.075], size: radius, color: 'primary', color2: 'secondary', color3: 'core',
     glow: 0.85, p: layout,
   });
 
@@ -37,13 +37,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const emberCount = Math.round(embers * k);
   if (emberCount > 0) {
     fx.sprites({
-      name: 'embers', at: 0.12, sprite: 'spark', count: emberCount, emit: 2.0, life: [0.5, 0.95],
+      name: 'embers', at: 0.12, space: 'ground', sprite: 'spark', count: emberCount, emit: 2.0, life: [0.5, 0.95],
       from: { shape: 'box', w: 1.44 * radius, h: 1.44 * radius },
       dir: UP, spread: 1.25, speed: [0.12, 0.6], gravity: -0.45, drag: 0.75,
       size: [0.032, 0.072], aspect: [1.6, 2.8], rot: 'velocity',
       sizeOver: keys([0, 0.7], [0.22, 1], [1, 0]),
       alphaOver: keys([0, 0], [0.12, 1], [0.7, 0.85], [1, 0]),
       color: ['core', 'primary', 'secondary'], glow: 0.85,
+      depthOffset: (p) => 0.06 + (0.65 * p.u + 1.05 * p.u * p.u) * (0.6 + 0.8 * p.r[3]),
     });
   }
 
@@ -51,12 +52,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (smoke > 0.004) {
     const puffs = Math.max(1, Math.round(18 * smoke * k));
     fx.sprites({
-      name: 'smoke', at: 0.4, sprite: 'puff', count: puffs, emit: 1.5, life: [0.8, 1.35],
+      name: 'smoke', at: 0.4, space: 'ground', sprite: 'puff', count: puffs, emit: 1.5, life: [0.8, 1.35],
       from: { shape: 'box', w: 1.36 * radius, h: 1.36 * radius },
       dir: UP, spread: 1.3, speed: [0.1, 0.35], gravity: -0.18, drag: 0.8,
       size: [0.14, 0.26], sizeOver: keys([0, 0.5], [0.3, 1], [1, 1.25]),
       alphaOver: keys([0, 0], [0.18, 0.85], [0.55, 0.7], [1, 0]),
       color: fx.recoloured('smoke') ? ['secondary', 'primary'] : ['secondary', 'dark'], glow: 0.12,
+      depthOffset: (p) => 0.14 + (0.85 * p.u + 0.45 * p.u * p.u) * (0.65 + 0.7 * p.r[3]),
     });
   }
 

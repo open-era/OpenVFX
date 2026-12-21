@@ -42,7 +42,8 @@ export default defineEffect({
       const rise = (u: number) => ease.outCubic(Math.min(1, u / 0.19)) * close(u);
       const half = (u: number) => height * ratio * rise(u) / 1.73;
       fx.shape(crag, {
-        name: 'peaks', dur: duration, pos: u => [x * close(u), horizon + 0.88 * half(u)],
+        name: 'peaks', dur: duration, space: 'ground', facing: 'upright',
+        pos: u => [x * close(u), horizon + 0.88 * half(u), 0.88 * half(u)],
         size: [u => radius * close(u), half], color: ratio < 0.6 ? 'primary' : 'accent', color2: 'secondary', color3: 'core',
         p: { lean, snow, grain: grain + x }, glow: 0,
       });
@@ -52,7 +53,8 @@ export default defineEffect({
     const progress = (t: number) => ease.out(Math.min(1, Math.max(0, (t - 0.08) / travel)));
     const run = (u: number) => 1.38 * close(u);
     fx.shape(dirtTrack, {
-      name: 'road', dur: duration, pos: u => [0, horizon - 0.86 * run(u)],
+      name: 'road', dur: duration, space: 'ground',
+      pos: u => [0, horizon - 0.86 * run(u), 0.01],
       size: [u => reach * close(u), run], color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { head: u => progress(u * duration), span: width, bend: turn, grain },
     });
@@ -66,8 +68,9 @@ export default defineEffect({
       const edge = reach * width * (0.075 + 0.925 * depth * depth);
       for (const side of [-1, 1]) {
         fx.sprites({
-          name: 'dust', sprite: 'puff', at, emit: 0.11, count: dust * intensity * 0.5,
+          name: 'dust', sprite: 'puff', space: 'ground', at, emit: 0.11, count: dust * intensity * 0.5,
           from: { shape: 'disc', at: [x + side * edge * 0.85, y], r: r * 0.6 },
+          depthOffset: p => (0.12 + p.u * (calm ? 0.55 : 1.15)) * r * 2.2 + (p.r[3] - 0.5) * 0.4 * r,
           dir: side < 0 ? Math.PI : 0, spread: 0.62, speed: [r, (calm ? 2 : 5) * r], drag: 1.7,
           gravity: -r * (calm ? 1 : 4), life: [0.48, 0.89], size: [r * 0.65, r],
           sizeOver: u => 0.38 + (0.92 + fx.look.edge * 0.85) * ease.out(u), alphaOver: u => 1 - u * u,

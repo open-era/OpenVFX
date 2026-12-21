@@ -14,9 +14,14 @@ interface Reed {
   phase: number;
   row: number;
   side: number;
+  zRoot: number;
+  zOut: number;
 }
 
 const UP = Math.PI / 2;
+/** Depth of the figure and the haze behind the reed bed. */
+const FIGURE_Z = -1.45;
+const BACKLIGHT_Z = -1.85;
 
 const frac = (v: number): number => v - Math.floor(v);
 
@@ -51,7 +56,7 @@ function compose(fx: Fx<P>, calm: boolean): void {
   const glowR = 0.69 * stature * haze;
   fx.shape(reedBacklight, {
     name: 'backlight', dur,
-    pos: [0, 0.56 * stature],
+    pos: [0, 0.56 * stature, BACKLIGHT_Z], facing: 'upright',
     size: [glowR * 1.25, glowR],
     color: 'primary', color2: 'secondary', color3: 'core',
     alpha: show,
@@ -70,7 +75,7 @@ function compose(fx: Fx<P>, calm: boolean): void {
   const tone = own ? 0.72 : fx.look.backdrop === 'light' ? 0.82 : 0.17;
   fx.shape(reedFigure, {
     name: 'silhouette', dur,
-    pos: [0, 0.945 * q],
+    pos: [0, 0.945 * q, FIGURE_Z], facing: 'upright',
     size: [q, q],
     color: 'secondary', color2: 'primary', color3: 'accent',
     alpha: show, glow: 0,
@@ -89,20 +94,31 @@ function compose(fx: Fx<P>, calm: boolean): void {
       const r1 = fx.rand.next();
       const r2 = fx.rand.next();
       const r3 = fx.rand.next();
+      const zBase = 0.85 - 1.6 * row;
       reeds.push({
         root: side * (0.05 + (spread - 0.05) * Math.pow(row, 1.25) + (r0 - 0.5) * 0.05),
         len: height * (0.86 + 0.14 * (1 - 0.6 * row) + (r1 - 0.5) * 0.12),
         theta: side * (0.04 + 0.06 * row + (r2 - 0.5) * 0.08),
         bend: 0.17 + 0.83 * Math.pow(1 - row, 1.5),
         phase: r3, row, side,
+        zRoot: zBase + side * 0.3 + (frac(r3 * 6.1) - 0.5) * 0.4,
+        zOut: zBase >= 0 ? 1 : -1,
       });
     }
   }
-  const point = (r: Reed, s: number, u: number): [number, number] => {
+  const point = (r: Reed, s: number, u: number): [number, number, number] => {
     const t = calm ? 0.5 + 0.5 * u : u;
+    const open = openAt(u);
     const wind = sway * (0.35 + 0.65 * r.row) * Math.sin(TAU * (0.9 * t + r.phase + 0.12 * r.row));
-    const a = r.side * openAt(u) * parting * r.bend + wind;
-    return arc(r.root, r.len * lenScale(u), r.theta, a, s);
+    const a = r.side * open * parting * r.bend + wind;
+    const [x, y] = arc(r.root, r.len * lenScale(u), r.theta, a, s);
+    const gustZ = Math.sin(TAU * (0.9 * t + r.phase + 0.41));
+    const depth = r.len * lenScale(u) * s * s * (
+      0.11 * r.zOut * (0.75 + 0.5 * frac(r.phase * 3.7))
+      + 0.15 * open * parting * r.zOut * r.bend
+      + 0.12 * sway * gustZ
+    );
+    return [x, y, r.zRoot + depth];
   };
   for (const r of reeds) {
     fx.ribbon({
@@ -118,11 +134,15 @@ function compose(fx: Fx<P>, calm: boolean): void {
       fx.ribbon({
         name: 'blades', dur, segments: 7, alpha: endVis,
         path: (s, u) => {
-          const [jx, jy] = point(r, joint, u);
+          const [jx, jy, jz] = point(r, joint, u);
           const t = calm ? 0.5 + 0.5 * u : u;
           const gust = sway * 0.5 * Math.sin(TAU * (0.9 * t + r.phase + 0.25));
           const [ox, oy] = arc(0, r.len * lenScale(u) * reachK, bladeTheta, bladeCurve + gust, s);
-          return [jx + ox, jy + oy];
+          const depthB = r.len * lenScale(u) * reachK * s * (
+            0.18 * r.zOut * (0.75 + 0.5 * frac(r.phase * 5.3 + (dir > 0 ? 0.17 : 0.43)))
+            + 0.11 * gust
+          );
+          return [jx + ox, jy + oy, jz + depthB];
         },
         width: (u) => width * 1.65 * weight * wScale(u),
         taper: (s) => (0.42 + 0.58 * Math.sin(Math.PI * Math.min(1, s * 1.4))) * (1 - 0.75 * s),
@@ -142,6 +162,7 @@ function compose(fx: Fx<P>, calm: boolean): void {
   fx.sprites({
     name: 'wisps', sprite: 'mote', count: wisps * fx.intensity, at: 0.3, emit: 0.85,
     from: { shape: 'disc', at: [0, 0.78], r: 0.62 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.4 * (0.3 + 0.7 * p.u),
     dir: UP, spread: 1.2, speed: [0.12, 0.5],
     gravity: calm ? -0.26 : -0.42, drag: 0.42,
     wobble: { amp: calm ? 0.04 : 0.1, freq: 1.1 },

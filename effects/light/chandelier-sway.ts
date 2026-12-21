@@ -1,8 +1,21 @@
-import { defineEffect, keys, TAU, type Fx, type Vec2 } from '../../core/index.ts';
+import { defineEffect, keys, TAU, type Fx, type Vec2, type Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
-import { taperCup, wickLight } from '../../shapes/light-chandelier-sway.ts';
+import { SPINDLE_PROFILE, taperCup, wickLight } from '../../shapes/light-chandelier-sway.ts';
 
 type Param = 'pairs' | 'span' | 'chain' | 'swing' | 'beats' | 'drop' | 'flame' | 'scroll';
+
+/** The hook's height above the floor the chandelier hangs over, in effect units. */
+const HOOK_Y = 3.45;
+/** The effect's visual centre, which sits below the hook by the old offset. */
+const CENTRE_Y = HOOK_Y - 1.65;
+
+/** Azimuth of each matched arm pair around the vertical axis; its cosine keeps the 2D left-right spread. */
+function pairAzimuth(rank: number, count: number): number {
+  if (count <= 2) return (rank > 0.5 ? 1 : -1) * (Math.PI / 6);
+  if (rank > 0.75) return 0;
+  if (rank > 0.25) return (50 * Math.PI) / 180;
+  return (-65 * Math.PI) / 180;
+}
 
 function chandelier(calm: boolean) {
   return function build(fx: Fx<Param>) {
@@ -14,82 +27,98 @@ function chandelier(calm: boolean) {
     const wave = (u: number) => TAU * pace * u + phase;
     const angle = (u: number) => Math.min(0.34, swing * force) *
       (0.86 * Math.sin(wave(u)) + 0.14 * Math.sin(wave(u) * 2 + 0.72));
-    // All rigid fittings turn around the hook. Depth is measured down from that pivot.
-    const place = (x: number, depth: number, u: number): Vec2 => {
+    // All rigid fittings turn around the hook. Depth is measured down from that pivot, and the swing
+    // turns the fixture about the depth axis, so x and y turn together while z stays put.
+    const plane = (x: number, depth: number, u: number): Vec2 => {
       const a = angle(u);
-      return [x * Math.cos(a) + depth * Math.sin(a), x * Math.sin(a) - depth * Math.cos(a)];
+      return [x * Math.cos(a) + depth * Math.sin(a), HOOK_Y + x * Math.sin(a) - depth * Math.cos(a)];
+    };
+    const place = (x: number, depth: number, z: number, u: number): Vec3 => {
+      const [px, py] = plane(x, depth, u);
+      return [px, py, z];
     };
     const close = { size: keys([0, 1], [0.18, 0.85], [0.42, 0]) };
+    const fade = { alpha: keys([0, 1], [0.18, 1], [0.42, 0]) };
     const wire = { head: 1, tail: 0, taper: () => 1, close: {
       size: keys([0, 1], [0.18, 0.7], [0.52, 0]), alpha: keys([0, 1], [0.4, 1], [0.52, 0]),
     } };
     const hub = chain + 1.43;
     const gauge = fx.look.theme.pixel ? 1.65 : fx.look.solid > 0 ? 1.25 : 1;
-    fx.shape(ring, { name: 'spindle', size: [0.15, 0.18], color: 'primary', color2: 'accent',
+    // The turned metal spindle and hub as one solid lathe, hung from the hook and turning about it as it sways.
+    // The flat 2D look-down draws a solid at cos(30) of its height, so the collars and hub are tall enough to
+    // meet the ribbon arms and garlands in both views.
+    fx.mesh({
+      name: 'spindle', geometry: { kind: 'lathe', profile: SPINDLE_PROFILE, segments: 10 },
+      size: 1, pos: [0, 0, HOOK_Y], tilt: (u: number): number => -angle(u), variation: 0,
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.5, emissive: 0.08,
+      close: fade, fallback: 'none',
+    });
+    fx.shape(ring, { name: 'spindle', pos: [0, HOOK_Y, 0], size: [0.15, 0.18], color: 'primary', color2: 'accent',
       p: { radius: 0.62, width: 0.33, bloom: 0 }, close });
-    fx.ribbon({ ...wire, name: 'spindle', segments: 12, width: 0.132 * gauge,
-      path: (s, u) => place(0, 0.05 + (hub - 0.05) * s, u),
+    fx.ribbon({ ...wire, name: 'spindle', segments: 8, width: 0.132 * gauge,
+      path: (s, u): Vec3 => place(0, 0.05 + (hub - 0.05) * s, 0, u),
       taper: s => 0.65 + 0.51 * s + 1.75 * Math.pow(s, 9), color: ['secondary', 'primary', 'secondary'] });
-    for (const [depth, width, height] of [[chain, 0.27, 0.13], [chain + 0.19, 0.15, 0.23],
-      [hub - 0.18, 0.19, 0.29], [hub, 0.36, 0.17]] as const) {
-      fx.ribbon({ ...wire, name: 'spindle', segments: 14, width: width * 1.78,
-        path: (s, u) => place(0, depth + height * (2 * s - 1), u),
-        taper: s => Math.sqrt(4 * s * (1 - s)), color: ['secondary', 'accent', 'primary', 'secondary'] });
-    }
     // The drops swing a fraction of a beat late and stay closer to plumb than the frame.
-    const jewel = (x: number, depth: number, length: number, width: number) => {
+    const jewel = (x: number, depth: number, z: number, length: number, width: number) => {
       const lag = fx.rand.range(0.45, 0.86);
       const tilt = (u: number) => 0.52 * angle(u) + 0.12 * force * Math.sin(wave(u) - lag);
-      const hang = (s: number, u: number): Vec2 => {
-        const [px, py] = place(x, depth, u);
-        return [px + length * s * Math.sin(tilt(u)), py - length * s * Math.cos(tilt(u))];
+      const hang = (s: number, u: number): Vec3 => {
+        const [px, py] = plane(x, depth, u);
+        return [px + length * s * Math.sin(tilt(u)), py - length * s * Math.cos(tilt(u)), z];
       };
-      fx.ribbon({ ...wire, name: 'crystals', path: hang, width: 0.06 * gauge, segments: 3, color: 'accent' });
+      fx.ribbon({ ...wire, name: 'crystals', path: hang, width: 0.06 * gauge, segments: 2, color: 'accent' });
       const cut = (s: number) => Math.min(s / 0.4, (1 - s) / 0.6);
-      const facet = (s: number, u: number) => hang(1 + (s - 0.5) * 2.84 * width / length, u);
+      const facet = (s: number, u: number): Vec3 => hang(1 + (s - 0.5) * 2.84 * width / length, u);
       fx.ribbon({ ...wire, name: 'crystals', segments: 5, path: facet, width: 1.56 * width,
         taper: cut, color: ['primary', 'accent', 'primary'] });
-      fx.ribbon({ ...wire, name: 'crystals', segments: 5, width: 0.55 * width, taper: cut,
-        color: ['accent', 'core', 'accent'], path(s, u) {
-          const [px, py] = facet(s, u);
-          return [px + 0.4 * width * cut(s) * Math.sin(wave(u) - lag) * force, py];
+      fx.ribbon({ ...wire, name: 'crystals', segments: 4, width: 0.55 * width, taper: cut,
+        color: ['accent', 'core', 'accent'], path(s, u): Vec3 {
+          const [px, py, pz] = facet(s, u);
+          return [px + 0.4 * width * cut(s) * Math.sin(wave(u) - lag) * force, py, pz];
         } });
     };
-    const sockets: Vec2[] = [];
-    jewel(0, hub, drop * 1.54, 0.215);
+    jewel(0, hub, 0, drop * 1.54, 0.215);
+    const sockets: { x: number; depth: number; z: number }[] = [];
     for (const side of [-1, 1]) {
       for (let i = count; i >= 1; i--) {
-        const rank = (i - 1) / (count - 1);
+        const rank = count > 1 ? (i - 1) / (count - 1) : 1;
         const x = side * span * (i - 0.24) / (count - 0.24);
         const depth = hub - 0.13 - rank * 0.42;
+        const slip = Math.tan(pairAzimuth(rank, count));
         const armPoint = (s: number): Vec2 => {
           const t = 1 - s;
           const reach = s * (1.38 * t * t + 3 * t * s + s * s);
           return [x * reach, hub + scroll * (1.1 - 0.52 * rank) * 4 * t * s + (depth - hub) * s * s];
         };
-        const arm = (s: number, u: number) => place(...armPoint(s), u);
+        const arm = (s: number, u: number): Vec3 => {
+          const [xp, dp] = armPoint(s);
+          return place(xp, dp, xp * slip, u);
+        };
         if (i === count) {
-          fx.ribbon({ ...wire, name: 'garlands', segments: 19, width: 0.079 * gauge, color: ['accent', 'primary', 'accent'],
-            path: (s, u) => place(x * s, chain + (depth - chain) * s + 1.95 * s * (1 - s), u) });
+          fx.ribbon({ ...wire, name: 'garlands', segments: 10, width: 0.079 * gauge, color: ['accent', 'primary', 'accent'],
+            path: (s, u): Vec3 => {
+              const xp = x * s;
+              return place(xp, chain + (depth - chain) * s + 1.95 * s * (1 - s), xp * slip, u);
+            } });
         }
-        fx.ribbon({ ...wire, name: 'arms', segments: 20, width: 0.117, taper: s => 0.82 + 0.45 * s ** 6,
+        fx.ribbon({ ...wire, name: 'arms', segments: 10, width: 0.117, taper: s => 0.82 + 0.45 * s ** 6,
           color: ['secondary', 'primary', 'secondary'], path: arm });
         const [jx, jd] = armPoint(0.69);
-        jewel(jx, jd, drop * (1 - rank * 0.23), 0.128);
-        sockets.push([x, depth]);
+        jewel(jx, jd, jx * slip, drop * (1 - rank * 0.23), 0.128);
+        sockets.push({ x, depth, z: x * slip });
       }
     }
-    // Keep the metal and glass in one ribbon batch behind the lights.
+    // Painted candle cups and flames seated at each socket in space.
     const w = Math.min(0.24, 0.44 * span / (count - 0.24));
     const size = flame * (0.8 + 0.2 * Math.sqrt(fx.intensity));
-    for (const [x, depth] of sockets) {
-      fx.shape(taperCup, { name: 'candles', pos: u => place(x, depth - 0.2, u), rot: angle,
+    for (const { x, depth, z } of sockets) {
+      fx.shape(taperCup, { name: 'candles', pos: (u: number): Vec3 => place(x, depth - 0.2, z, u), rot: angle,
         size: [w, 0.32], color: 'primary', color2: 'secondary', color3: 'accent', close });
       const flick = fx.rand.angle();
       const pulse = (u: number) => 0.96 + (calm ? 0.02 : 0.1) * Math.sin(TAU * 7 * u + flick);
-      fx.shape(wickLight, { name: 'flames', size, pos: u => place(x, depth - 0.46 - 0.33 * size, u),
+      fx.shape(wickLight, { name: 'flames', size, pos: (u: number): Vec3 => place(x, depth - 0.46 - 0.33 * size, z, u),
         rot: angle, color: 'core', color2: 'accent', color3: 'primary', glow: 0.72, close,
-        p: { height: pulse, bend: u => force * (0.31 * Math.cos(wave(u)) + 0.1 * Math.sin(5 * TAU * u + flick)) } });
+        p: { height: pulse, bend: (u: number) => force * (0.31 * Math.cos(wave(u)) + 0.1 * Math.sin(5 * TAU * u + flick)) } });
     }
     fx.sound('whoosh', { loop: true, volume: 0.08, pitch: 0.73 });
   };
@@ -104,7 +133,7 @@ export default defineEffect({
   },
   kind: 'glow', objects: ['spindle', 'arms', 'garlands', 'crystals', 'candles'],
   events: ['fire.burn'], timing: 'loop', duration: 5, release: 0.55,
-  center: [0, -1.65], extent: 2.41, extentMax: 3.3,
+  center: [0, CENTRE_Y], extent: 2.41, extentMax: 3.3,
   params: {
     pairs: { default: 2, min: 2, max: 3, about: 'Number of matched pairs of candle arms.' },
     span: { default: 1.57, min: 1.23, max: 1.95, about: 'Half the spread of the outer candles.' },

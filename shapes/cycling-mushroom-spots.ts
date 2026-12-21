@@ -27,8 +27,9 @@ export const lanternStem = defineShape({
 export const lanternCap = defineShape({
   name: 'lantern-cap',
   about: 'Satin bell with a rolled lip and radial gills catching the light of the spots.',
-  params: { lean: 0.1, phase: 0 },
+  params: { lean: 0.1, phase: 0, side: 0 },
   glsl: `vec4 shape(vec2 uv) {
+  if (uv.x * p_side < 0.0) return vec4(0.0);
   float x = uv.x*1.12;
   float y = uv.y*1.1 - p_lean*x;
   float lip = 0.13 - 0.1*x*x + 0.021*sin(8.0*x+0.5);
@@ -50,8 +51,9 @@ export const lanternCap = defineShape({
 export const lanternSpots = defineShape({
   name: 'lantern-spots',
   about: 'A travelling colour cycle across foreshortened luminous spots with individual halos.',
-  params: { lean: 0.1, phase: 0, wave: 0.45, radius: 1, count: 7, light: 1 },
+  params: { lean: 0.1, phase: 0, wave: 0.45, radius: 1, count: 7, light: 1, side: 0 },
   glsl: `vec4 shape(vec2 uv) {
+  if (uv.x * p_side < 0.0) return vec4(0.0);
   vec2 q = vec2(uv.x*1.12, uv.y*1.1-p_lean*uv.x*1.12);
   vec3 col = c0;
   float alpha = 0.0;

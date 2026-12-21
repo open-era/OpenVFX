@@ -47,7 +47,7 @@ vec2 lampOn(vec2 q) {
 export const impastoPaint = defineShape({
   name: 'impasto-paint',
   about: 'A daub of thick brushed paint under a moving lamp: c0 the crests, c1 the troughs, c2 the lamp\'s warm light.',
-  params: { angle: 0.2, ridges: 8, wave: 0.6, relief: 1, shade: 0.65, lx: 0, ly: 0.8, on: 1, reach: 1, gloss: 0.8 },
+  params: { angle: 0.2, ridges: 8, wave: 0.6, relief: 1, shade: 0.65, lx: 0, ly: 0.8, on: 1, reach: 1, gloss: 0.8, level: 0 },
   glsl: `${PAINT}
 vec4 shape(vec2 q) {
   float d = daub(q);
@@ -61,7 +61,9 @@ vec4 shape(vec2 q) {
   col = col * (0.58 + 0.5 * diff) + c2 * (0.85 * diff);
   // The thick edge of the daub catches a little of the lamp's colour too.
   col = mix(col, c2, 0.35 * (1.0 - smoothstep(0.0, 0.07, -d)) * (0.3 + 0.7 * p_on));
-  return vec4(inked(col, d), fillw(d, 0.1));
+  // The first coat fills the whole daub. Higher coats follow only raised pigment.
+  float coat = p_level <= 0.0 ? 1.0 : smoothstep(p_level - 0.06, p_level + 0.06, h) * smoothstep(0.0, 0.025, -d);
+  return vec4(inked(col, d), fillw(d, 0.1) * coat);
 }`,
 });
 

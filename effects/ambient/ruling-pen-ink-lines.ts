@@ -1,6 +1,17 @@
 import { clamp01, defineEffect, ease, fade, fall, keys, lerp, ramp } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { brassThumbscrew, nibTipGlint, rulingPenNibs, steelRuleBlade } from '../../shapes/ambient-ruling-pen-ink-lines.ts';
+import {
+  brassThumbscrew,
+  ferruleSolid,
+  leftNibBladeSolid,
+  makeRuleSolid,
+  nibTipGlint,
+  rightNibBladeSolid,
+  rulingPenNibs,
+  screwShaftSolid,
+  screwWheelSolid,
+  steelRuleBlade,
+} from '../../shapes/ambient-ruling-pen-ink-lines.ts';
 
 type Params =
   | 'nibGap'
@@ -40,11 +51,12 @@ function buildPen(fx: Fx<Params>, calm: boolean): void {
   const ruleW = fx.p.ruleWidth;
   const screwSz = fx.p.screwSize;
 
-  // Vertical layout: bevelled steel drafting rule across the bottom, ruling pen standing directly on its edge.
-  const ruleY = -1.04;
+  // Vertical layout lifted so the bottom of the steel drafting rule sits flush on the floor (y = 0) in 3D.
+  const yLift = 1.16;
+  const ruleY = -1.04 + yLift;
   const ruleHalfH = 0.32;
   const ruleHalfW = (ruleW * 0.5) / 0.78;
-  const bladeEdgeY = ruleY + ruleHalfH * 0.48; // exact top bevel line where nib tips meet the blade (-0.886)
+  const bladeEdgeY = ruleY + ruleHalfH * 0.48; // exact top bevel line where nib tips meet the blade (0.274)
 
   // Pen quad geometry: bold macro ruling pen standing directly on the bevelled steel rule edge (uv.y = -0.76 -> bladeEdgeY).
   const penHalfH = penLen * 0.90;
@@ -70,20 +82,49 @@ function buildPen(fx: Fx<Params>, calm: boolean): void {
     ease.inOut(clamp01((tSec - turnStart) / Math.max(0.18, turnEnd - turnStart)));
 
   const maxGapUv = 0.19 * gapScale;
+  const arcJitter = fx.rand.range(-0.06, 0.06);
   const benchDur = 1.32;
+  const openAt = (tSec: number): number => maxGapUv * openProgress(tSec);
+  const nibAngleAt = (tSec: number): number => Math.atan2(openAt(tSec) * 0.44 + 0.01, 1.1);
+  const ruleSolid = makeRuleSolid(Math.max(1.2, (0.78 * ruleHalfW) / ruleHalfH));
+  const revealScale = (u: number): number => {
+    const r = penReveal(u, flat);
+    return r < 0.03 ? 0 : r;
+  };
+  const nibScale = (u: number): number => {
+    const r = penReveal(u, flat);
+    return r < 0.03 ? 0 : penHalfH * (0.28 + 0.72 * r);
+  };
+  const revealAlpha = flat ? 1 : fade(0.08, 0.18);
 
-  // 1. Bevelled steel drafting rule blade resting across the bottom where the parted nib tips meet.
+  // 1. Bevelled steel drafting rule blade resting flush on the floor where the parted nib tips meet.
+  fx.mesh({
+    name: 'ruleBlade',
+    at: 0,
+    dur: benchDur,
+    pos: [0, 0, bladeEdgeY],
+    size: (u) => ruleHalfH * revealScale(u),
+    geometry: ruleSolid,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    emissive: 0.22,
+    rim: 0.55,
+    alpha: revealAlpha,
+    fallback: 'none',
+  });
   fx.shape(steelRuleBlade, {
     name: 'ruleBlade',
     at: 0,
     dur: benchDur,
-    pos: [0, ruleY],
+    pos: [0, ruleY, 0],
+    facing: 'upright',
     size: [ruleHalfW, ruleHalfH],
     color: 'secondary',
     color2: 'primary',
     color3: 'accent',
     glow: 0.22,
-    alpha: flat ? 1 : fade(0.08, 0.18),
+    alpha: revealAlpha,
     p: {
       reveal: (u) => penReveal(u, flat),
       glint: (u) => {
@@ -97,30 +138,77 @@ function buildPen(fx: Fx<Params>, calm: boolean): void {
   });
 
   // 2. Twin spring-steel ruling pen nib blades and upper ferrule parting smoothly as the screw turns.
+  const nibDur = benchDur - 0.02;
+  const nibAlpha = flat ? 1 : fade(0.08, 0.18);
+  fx.mesh({
+    name: 'nibs',
+    at: 0.01,
+    dur: nibDur,
+    pos: [0, 0, hingeWorldY],
+    size: nibScale,
+    geometry: ferruleSolid,
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    emissive: 0.26,
+    rim: 0.58,
+    alpha: nibAlpha,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'nibs',
+    at: 0.01,
+    dur: nibDur,
+    pos: [0, 0, hingeWorldY],
+    size: nibScale,
+    tilt: (u) => nibAngleAt(0.01 + u * nibDur),
+    geometry: leftNibBladeSolid,
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    emissive: 0.32,
+    rim: 0.65,
+    alpha: nibAlpha,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'nibs',
+    at: 0.01,
+    dur: nibDur,
+    pos: [0, 0, hingeWorldY],
+    size: nibScale,
+    tilt: (u) => -nibAngleAt(0.01 + u * nibDur),
+    geometry: rightNibBladeSolid,
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    emissive: 0.32,
+    rim: 0.65,
+    alpha: nibAlpha,
+    fallback: 'none',
+  });
   fx.shape(rulingPenNibs, {
     name: 'nibs',
     at: 0.01,
-    dur: benchDur - 0.02,
-    pos: [0, penCenterY],
+    dur: nibDur,
+    pos: [0, penCenterY, 0],
+    facing: 'upright',
     size: [penHalfW, penHalfH],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
     glow: 0.36,
-    alpha: flat ? 1 : fade(0.08, 0.18),
+    alpha: nibAlpha,
     p: {
       reveal: (u) => penReveal(u, flat),
-      gap: (u) => {
-        const tSec = 0.01 + u * (benchDur - 0.02);
-        return maxGapUv * openProgress(tSec);
-      },
+      gap: (u) => openAt(0.01 + u * nibDur),
       gleamY: (u) => {
-        const tSec = 0.01 + u * (benchDur - 0.02);
+        const tSec = 0.01 + u * nibDur;
         const s = clamp01((tSec - gleamStart) / Math.max(0.15, gleamArrive - gleamStart));
         return lerp(0.28, -0.78, ease.inOut(s));
       },
       gleamOn: (u) => {
-        const tSec = 0.01 + u * (benchDur - 0.02);
+        const tSec = 0.01 + u * nibDur;
         const up = clamp01((tSec - gleamStart) / 0.08);
         const dn = 1 - clamp01((tSec - (gleamArrive + 0.16)) / 0.22);
         return up * dn;
@@ -131,27 +219,63 @@ function buildPen(fx: Fx<Params>, calm: boolean): void {
   // 3. Prominent knurled brass thumbscrew mounted horizontally across the nibs, visibly rotating as the gap opens.
   const screwHalfW = 0.82 * screwSz;
   const screwHalfH = 0.46 * screwSz;
+  const screwDur = benchDur - 0.04;
+  const screwScale = (u: number): number => {
+    const r = penReveal(u, flat);
+    return r < 0.03 ? 0 : screwHalfH * (0.30 + 0.70 * r);
+  };
+  const screwShift = (u: number): number => 0.38 * screwSz * openAt(0.02 + u * screwDur);
+  fx.mesh({
+    name: 'thumbscrew',
+    at: 0.02,
+    dur: screwDur,
+    pos: [0.06 * screwSz, 0, screwWorldY],
+    radius: screwShift,
+    size: screwScale,
+    geometry: screwShaftSolid,
+    color: 'accent',
+    color2: 'secondary',
+    color3: 'core',
+    emissive: 0.34,
+    rim: 0.58,
+    alpha: nibAlpha,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'thumbscrew',
+    at: 0.02,
+    dur: screwDur,
+    pos: [0.06 * screwSz, 0, screwWorldY],
+    radius: screwShift,
+    size: screwScale,
+    geometry: screwWheelSolid,
+    color: 'accent',
+    color2: 'secondary',
+    color3: 'core',
+    emissive: 0.38,
+    rim: 0.62,
+    alpha: nibAlpha,
+    fallback: 'none',
+  });
   fx.shape(brassThumbscrew, {
     name: 'thumbscrew',
     at: 0.02,
-    dur: benchDur - 0.04,
-    pos: [0.06 * screwSz, screwWorldY],
+    dur: screwDur,
+    pos: [0.06 * screwSz, screwWorldY, 0],
+    facing: 'upright',
     size: [screwHalfW, screwHalfH],
     color: 'accent',
     color2: 'secondary',
     color3: 'core',
     glow: 0.42,
-    alpha: flat ? 1 : fade(0.08, 0.18),
+    alpha: nibAlpha,
     p: {
       reveal: (u) => penReveal(u, flat),
       turn: (u) => {
-        const tSec = 0.02 + u * (benchDur - 0.04);
+        const tSec = 0.02 + u * screwDur;
         return openProgress(tSec) * turnAmt * (calm ? 0.55 : 1.0);
       },
-      open: (u) => {
-        const tSec = 0.02 + u * (benchDur - 0.04);
-        return maxGapUv * openProgress(tSec);
-      },
+      open: (u) => openAt(0.02 + u * screwDur),
     },
   });
 
@@ -165,9 +289,14 @@ function buildPen(fx: Fx<Params>, calm: boolean): void {
     at: turnStart,
     dur: turnDur,
     segments: 20,
-    path: (s) => {
-      const ang = lerp(-0.55 * arcSpan, 0.55 * arcSpan, s);
-      return [arcCenterX + Math.cos(ang) * arcRadiusX, screwWorldY + Math.sin(ang) * arcRadiusY];
+    path: (s, u) => {
+      const ang = lerp(-0.55 * arcSpan, 0.55 * arcSpan, s) + arcJitter;
+      const shift = 0.38 * screwSz * openAt(turnStart + u * turnDur);
+      return [
+        arcCenterX + shift + Math.cos(ang) * arcRadiusX,
+        screwWorldY + Math.sin(ang) * arcRadiusY,
+        Math.cos(ang) * 0.30 * screwSz,
+      ];
     },
     head: ramp(0.1, 1, ease.outCubic),
     tail: ramp(0, 0.96, ease.inCubic),
@@ -190,7 +319,7 @@ function buildPen(fx: Fx<Params>, calm: boolean): void {
     at: gleamStart,
     dur: gleamRibbonDur,
     segments: 22,
-    path: (s) => [0, lerp(gleamTopY, tipWorldY + 0.02, s)],
+    path: (s) => [0, lerp(gleamTopY, tipWorldY + 0.02, s), Math.sin(clamp01(s) * Math.PI) * 0.08],
     head: (u) => {
       const travelShare = gleamTravelDur / Math.max(0.18, gleamRibbonDur);
       return ease.inOut(clamp01(u / Math.max(0.2, travelShare)));
@@ -218,7 +347,8 @@ function buildPen(fx: Fx<Params>, calm: boolean): void {
     name: 'tipGlint',
     at: Math.max(0.1, gleamArrive - 0.04),
     dur: glintDur,
-    pos: [0, tipWorldY + 0.02],
+    pos: [0, tipWorldY + 0.02, 0.12],
+    facing: 'camera',
     size: glintSize,
     rot: calm ? 0 : ramp(-0.08, 0.08, ease.outCubic),
     color: 'core',
@@ -266,6 +396,7 @@ function buildPen(fx: Fx<Params>, calm: boolean): void {
       sizeOver: speckSize,
       color: ['core', 'accent', 'primary'],
       alphaOver: flat ? fade(0, 0) : fall(0.35),
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * p.u,
       glow: 0.9,
     });
 
@@ -287,6 +418,7 @@ function buildPen(fx: Fx<Params>, calm: boolean): void {
       sizeOver: moteSize,
       color: ['accent', 'primary', 'secondary'],
       alphaOver: flat ? fade(0, 0) : fade(0.15, 0.35),
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.4,
       glow: 0.78,
     });
   }
@@ -317,6 +449,7 @@ export default defineEffect({
   id: 'ambient.ruling-pen-ink-lines',
   title: 'Ruling Pen Ink Lines',
   category: 'ambient',
+  kind: 'sweep',
   use: 'A draughtsman turns the brass thumbscrew of a ruling pen so its steel nibs part and a crisp gleam runs down to the steel rule.',
   find: {
     en: ['ruling pen', 'brass thumbscrew', 'drafting nibs', 'steel rule', 'ink lines', 'draughtsman', 'technical drawing'],
@@ -327,6 +460,7 @@ export default defineEffect({
   duration: DURATION,
   extent: 1.95,
   extentMax: 2.95,
+  center: [0, 1.16],
   source: 'ruling-pen-ink-lines/brass-nib-thumbscrew-gap',
   params: {
     nibGap: { default: 1, min: 0.45, max: 1.85, about: 'How wide the twin steel nib blades part when the thumbscrew turns.' },

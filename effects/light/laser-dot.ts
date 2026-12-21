@@ -39,17 +39,28 @@ export default defineEffect({
     const wave = (u: number) => Math.cos(u * Math.PI * 2);
     const focus = (u: number) => r * (1 + 0.32 * pulse * wave(u));
     const close = { size: ramp(1, 0, ease.outCubic) };
+    // 3D placement: the dot is projected onto a fixed upright receiving surface that faces the
+    // viewer at rest, turned a little off axis. The speckle spill sits on that plane (z = 0); the
+    // rim and focused core stand progressively proud of it, parallel to the same plane, so they
+    // separate in parallax as the camera orbits while the whole spot foreshortens as one plane.
+    // The 2D view still projects the same x/y circles.
+    const wall: [number, number, number] = [0.12, 0.045, 0.992];
+    // The focus pulse also lifts the rim and core a little off the surface as they swell.
+    const lift = (u: number) => pulse * wave(u);
     fx.shape(laserScatter, {
       name: 'scatter', dur: 1, size: r * spread, color: 'secondary', color2: 'primary', glow: 0.45,
+      pos: [0, 0, 0], facing: wall,
       p: { grain, power: u => power * (1 + pulse * wave(u)), spread: (1 + rim) / spread },
       close,
     });
     fx.shape(disc, {
       name: 'rim', dur: 1, size: u => focus(u) * (1 + rim) / 0.62, color: 'primary',
+      pos: u => [0, 0, 0.016 + 0.02 * lift(u)], facing: wall,
       p: { radius: 0.62, hole: -0.2 }, glow: 0.15, close,
     });
     fx.shape(disc, {
       name: 'spot', dur: 1, size: u => focus(u) / 0.62, color: fx.recoloured('spot', true) ? 'primary' : 'core',
+      pos: u => [0, 0, 0.034 + 0.04 * lift(u)], facing: wall,
       p: { radius: 0.62, hole: -0.2 }, glow: 0, close,
     });
     fx.sound('hit', {});

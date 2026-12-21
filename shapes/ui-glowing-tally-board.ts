@@ -1,5 +1,31 @@
 import { defineShape } from '../core/define.ts';
 
+/** Rounded rectangle outline in [right, up] units, counter-clockwise. */
+function roundRect(hw: number, hh: number, r: number, n = 4): [number, number][] {
+  const out: [number, number][] = [];
+  const corners: [number, number, number][] = [
+    [hw - r, hh - r, 0],
+    [-(hw - r), hh - r, Math.PI / 2],
+    [-(hw - r), -(hh - r), Math.PI],
+    [hw - r, -(hh - r), 1.5 * Math.PI],
+  ];
+  for (const [cx, cy, a0] of corners) {
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + i * (Math.PI / 2) / n;
+      out.push([+(cx + Math.cos(a) * r).toFixed(5), +(cy + Math.sin(a) * r).toFixed(5)]);
+    }
+  }
+  return out;
+}
+
+/** Solid slab of the tally board in board-local units (right, away, up): rounded outline, beveled edge, 0.22 deep. */
+export const TALLY_SLAB = {
+  kind: 'extrude' as const,
+  outline: roundRect(0.94, 0.59, 0.09),
+  depth: 0.22,
+  bevel: 0.025,
+};
+
 export const tallySlate = defineShape({
   name: 'tally-slate',
   about: 'A recessed writing surface with a chamfered rim and four round fasteners.',

@@ -6,6 +6,12 @@ function smooth(x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** A unit facing normal in effect axes (right, up, toward the viewer). */
+function faceNormal(x: number, y: number, z: number): [number, number, number] {
+  const l = Math.hypot(x, y, z);
+  return [x / l, y / l, z / l];
+}
+
 export default defineEffect({
   id: 'ui.wax-seal-bow', category: 'ui', title: 'Silk bow under a wax seal',
   use: 'Centre on the ribbon knot of a letter or award as its silk pulls tight and a flower is stamped into the wax.',
@@ -47,26 +53,37 @@ export default defineEffect({
     const bow = (u: number) => close(u) * open(u);
     const stamp = (u: number) => smooth((u * duration - tighten) / 0.16);
     const seal = (u: number) => close(u) * radius * stamp(u) * (1 + 0.1 * motion * Math.sin(Math.PI * smooth((u*duration - tighten - 0.09) / 0.24)));
+    const faceY = (u: number) => 0.7 * seal(u) + 0.19 * knot * close(u);
+    // 3D-first: the bow is a diorama standing in space. The two loops, the tails behind them and
+    // the crossing wrap sit on one leaning plane, each its own depth; the stamped wax leans with
+    // them in front of the knot, its face toward the viewer. The 2D view ignores depth and facing
+    // and draws the same authored x, y and size at every frame.
+    const tailFace = faceNormal(-0.22, 0.26, 1);
+    const loopFace = faceNormal(-0.28, 0.07, 1);
+    const knotFace = faceNormal(-0.14, 0.18, 1);
+    const waxFace = faceNormal(-0.16, 0.12, 1);
 
     fx.shape(silkTails, {
       name: 'tails', color: 'primary', color2: 'secondary', color3: 'accent',
-      size: [u => 1.42 * drape(u), reach], pos: u => [0, -0.91 * reach(u)],
+      size: [u => 1.42 * drape(u), reach], pos: u => [0, -0.91 * reach(u), -0.24], facing: tailFace,
       p: { breadth: width, flare: u => flare * (1 + 0.14*settle(u)), bend: 0.054,
         phase: u => phase + motion * (8*u + 0.85*settle(u)) },
     });
     fx.shape(silkLoops, {
       name: 'loops', color: 'primary', color2: 'secondary', color3: 'core',
+      pos: [0, 0, -0.17], facing: loopFace,
       size: [u => span * bow(u) * (1 + 0.09*settle(u)), u => (0.57 + 2.65*width) * bow(u)],
       p: { tilt, arch: u => 0.34 + 0.17*settle(u), sweep: u => 0.4 + motion*(1.45*smooth((u - 0.15)/0.48) - 0.53) },
     });
     fx.shape(silkKnot, {
       name: 'knot', color: 'accent', color2: 'secondary', color3: 'core',
+      pos: [0, 0, -0.1], facing: knotFace,
       size: u => knot * close(u) * smooth(u*duration/0.14) * (1 - 0.12*settle(u)),
       rot: u => roll - 0.19*settle(u), p: { slant: 0.54 + tilt },
     });
     fx.shape(pressedWax, {
       name: 'wax', color: 'accent', color2: 'secondary', color3: 'core', size: seal,
-      pos: u => [0, 0.7 * seal(u) + 0.19 * knot * close(u)],
+      pos: u => [0, faceY(u), 0], facing: waxFace,
       p: { petals: Math.round(petals), turn: roll, press: u => smooth((u*duration - tighten - 0.12) / 0.13) },
     });
     fx.sound('hit', { at: tighten + 0.16, volume: 0.38, pitch: 0.83 });

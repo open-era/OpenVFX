@@ -1,6 +1,13 @@
 import { clamp01, defineEffect, ease, fade, keys } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { apronShadow, nestedTubes, terminalWall } from '../../shapes/tech-jet-bridge-accordion.ts';
+import {
+  apronShadow,
+  buildBogieSolid,
+  buildTerminalSolid,
+  buildTubeSectionSolid,
+  nestedTubes,
+  terminalWall,
+} from '../../shapes/tech-jet-bridge-accordion.ts';
 
 type Params =
   | 'extensionLength'
@@ -29,6 +36,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const k = Math.sqrt(fx.intensity);
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
+  const depthScale = fx.rand.range(0.95, 1.05);
+  const wallDepth = 0.82 * depthScale;
+  const outerHalfD = 0.31 * depthScale;
 
   // Timing phases: terminal wall opens, nested tubes telescope sequentially & clunk home, hold docked, close cleanly.
   const slideStart = 0.13;
@@ -66,7 +76,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return (t - slideStart) / slideDur;
   };
   // Compute world X of the leading nose tip at normalized extension progress p in 0..1.
-  const noseXAt = (p: number): number => {
+  const sectionSpanAt = (p: number, idx: number): [number, number] => {
     const segSpan = 1.54 / nSec;
     let cur = -0.8;
     for (let i = 0; i < nSec; i += 1) {
@@ -75,17 +85,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const localE = clamp01((p - s0) / Math.max(s1 - s0, 1e-4));
       const eased = 1 - (1 - localE) ** 3;
       const xL = cur - (i > 0 ? 0.06 : 0);
-      cur = xL + segSpan * (0.28 + 0.72 * eased);
+      const xR = xL + segSpan * (0.28 + 0.72 * eased);
+      if (i === idx) return [tubeCenterX + xL * tubeQuadW, tubeCenterX + xR * tubeQuadW];
+      cur = xR;
     }
-    return tubeCenterX + cur * tubeQuadW;
+    return [tubeCenterX + cur * tubeQuadW, tubeCenterX + cur * tubeQuadW];
   };
+  const noseXAt = (p: number): number => sectionSpanAt(p, nSec - 1)[1];
 
-  // ---- 1. Stretching cast apron shadow, tarmac guide stripe, and rolling drive-bogie support column
+  // ---- 1. Stretching cast apron shadow, tarmac guide stripe, and solid rolling drive-bogie support column
   fx.shape(apronShadow, {
     name: 'apronShadow',
+    space: 'ground',
     at: 0,
     dur: bodyDur,
-    pos: [tubeCenterX, shadowCenterY],
+    pos: [tubeCenterX, shadowCenterY, 0.015],
     size: [(u) => tubeQuadW * openClose(u), (u) => shadowQuadH * openClose(u)],
     color: 'secondary',
     color2: 'accent',
@@ -99,17 +113,62 @@ function make(fx: Fx<Params>, calm: boolean): void {
       },
       depth: shdDepth,
       solid: flat ? 1 : 0,
+      mode: 1,
     },
   });
+  const leadHH = (0.56 - (nSec - 1) * (0.22 / Math.max(nSec, 2))) * tubeQuadH;
+  const bogieLegH = Math.max(0.24, (tubeCenterY + 0.04 * tubeQuadH - leadHH) - groundY - 0.08);
+  const bogieXAt = (u: number): number => {
+    const p = extProgress(u * bodyDur);
+    const noseUv = (noseXAt(p) - tubeCenterX) / Math.max(tubeQuadW, 0.1);
+    const rch = clamp01((noseUv - -0.46) / (0.76 - -0.46));
+    const xEnd = -0.46 + (0.76 - -0.46) * rch;
+    return tubeCenterX + (xEnd - 0.16) * tubeQuadW;
+  };
+  fx.mesh({
+    name: 'apronShadow',
+    geometry: buildBogieSolid(bogieLegH, outerHalfD * 0.72),
+    at: 0,
+    dur: bodyDur,
+    pos: [0, 0, groundY],
+    rot: 0,
+    variation: 0,
+    radius: bogieXAt,
+    size: openClose,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    rim: 0.38,
+    emissive: 0.08,
+    fallback: 'none',
+  });
 
-  // ---- 2. Glass-and-mullion airport terminal curtain wall & bridge rotunda collar
+  // ---- 2. Solid 3D airport terminal bay with upright glass curtain-wall faces on front and back
+  fx.mesh({
+    name: 'terminalWall',
+    geometry: buildTerminalSolid(wallQuadW, wallQuadH, wallDepth),
+    at: 0,
+    dur: bodyDur,
+    pos: [wallCenterX, 0, wallCenterY],
+    rot: 0,
+    variation: 0,
+    radius: (u) => (tubeCenterX - wallCenterX) * (1 - openClose(u)),
+    size: openClose,
+    color: 'secondary',
+    color2: 'accent',
+    color3: 'core',
+    rim: 0.45,
+    emissive: 0.08,
+    fallback: 'none',
+  });
   fx.shape(terminalWall, {
     name: 'terminalWall',
     at: 0,
     dur: bodyDur,
+    facing: 'upright',
     pos: (u) => {
       const s = openClose(u);
-      return [tubeCenterX + (wallCenterX - tubeCenterX) * s, groundY + (wallCenterY - groundY) * s];
+      return [tubeCenterX + (wallCenterX - tubeCenterX) * s, groundY + (wallCenterY - groundY) * s, wallDepth * 0.5 * s + 0.012];
     },
     size: [(u) => wallQuadW * openClose(u), (u) => wallQuadH * openClose(u)],
     color: 'accent',
@@ -121,12 +180,43 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // ---- 3. Stepped nested telescoping jet bridge tubes sliding out sequentially & clunking home
+  // ---- 3. Stepped 3D solid telescoping jet-bridge sleeves sliding out sequentially with glowing inner window band
+  const tubeY = tubeCenterY + 0.04 * tubeQuadH;
+  const segSpanWorld = (1.54 / nSec) * tubeQuadW;
+  for (let i = 0; i < nSec; i += 1) {
+    const secHalfH = (0.56 - i * (0.22 / Math.max(nSec, 2))) * tubeQuadH;
+    const secHalfD = Math.max(0.14, outerHalfD * (1 - i * (0.36 / Math.max(nSec, 2))));
+    const secLen = segSpanWorld * (i === nSec - 1 ? 0.78 : 0.82);
+    const secHalfLen = secLen * 0.5;
+    fx.mesh({
+      name: 'bridgeTubes',
+      geometry: buildTubeSectionSolid(secLen, secHalfH, secHalfD, i === nSec - 1),
+      at: 0,
+      dur: bodyDur,
+      pos: [0, 0, tubeY],
+      rot: 0,
+      variation: 0,
+      radius: (u) => {
+        const s = openClose(u);
+        const [, xR] = sectionSpanAt(extProgress(u * bodyDur), i);
+        const cx = tubeCenterX + ((xR - secHalfLen) - tubeCenterX) * s;
+        return cx;
+      },
+      size: openClose,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'core',
+      rim: 0.42,
+      emissive: 0.06,
+      fallback: 'none',
+    });
+  }
   fx.shape(nestedTubes, {
     name: 'bridgeTubes',
     at: 0,
     dur: bodyDur,
-    pos: [tubeCenterX, tubeCenterY],
+    facing: 'upright',
+    pos: [tubeCenterX, tubeCenterY, 0],
     size: [(u) => tubeQuadW * openClose(u), (u) => tubeQuadH * openClose(u)],
     color: 'primary',
     color2: 'core',
@@ -173,6 +263,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.03,
         life: [minLife, maxLife],
         from: { shape: 'line', from: [lockX, tubeCenterY - tubeH * 0.35], to: [lockX, tubeCenterY + tubeH * 0.35] },
+        depthOffset: (p) => (p.r[3] - 0.5) * outerHalfD * 2.2,
         dir: UP,
         spread: 1.8,
         speed: calm ? [0.45, 0.9] : [0.95, 1.9],
@@ -203,6 +294,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: dustEmit,
       life: [minLife, maxLife],
       from: { shape: 'line', from: [noseXAt(0.1) - 0.15, wheelY], to: [noseXAt(0.95) - 0.15, wheelY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * outerHalfD * 1.9,
       dir: Math.PI * 0.72,
       spread: 0.65,
       speed: calm ? [0.22, 0.45] : [0.42, 0.88],
@@ -232,6 +324,7 @@ export default defineEffect({
   id: 'tech.jet-bridge-accordion',
   title: 'Jet Bridge Accordion',
   category: 'tech',
+  kind: 'shadow',
   source: 'jet-bridge-accordion/jet-bridge-nested-tube-slide',
   use: 'Nested boarding bridge tube sections telescope out sequentially from a glass airport terminal wall, locking with a soft clunk as the apron shadow stretches beneath.',
   find: {

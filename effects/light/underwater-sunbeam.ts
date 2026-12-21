@@ -1,5 +1,15 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { reefPool, sunShaft, waveLens } from '../../shapes/underwater-sunbeam.ts';
+
+// The beam stands in space: the fan of rays is a fixed upright plane turned slightly into depth, the
+// refracting ripple lens leans back over the water surface behind the top of the shaft, and the caustic
+// pool tilts forward near the seabed in front of its base. A plane's normal in the floor view's
+// (right, up, depth) axes from its yaw about the vertical and its lean back from upright.
+function plane(yaw: number, lean: number): Vec3 {
+  const c = Math.cos(lean);
+  return [Math.sin(yaw) * c, Math.sin(lean), Math.cos(yaw) * c];
+}
 
 function cast(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
   const { sway, span, fan, reach, flecks, ripple, shadow } = fx.p as Record<'sway' | 'span' | 'fan' | 'reach' | 'flecks' | 'ripple' | 'shadow', number>;
@@ -10,22 +20,28 @@ function cast(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
   const drift = (u: number) => -0.15 + motion * sway * Math.sin(phase(u));
   const close = { size: keys([0, 1], [0.2, 0.89], [0.78, 0]) };
   const flat = fx.look.solid > 0;
+  // 2D hosts ignore z and facing, so the flat drawing keeps its exact place, size, colour and release.
   fx.shape(sunShaft, {
     name: 'rays', dur: 6, size, color: 'primary', color2: 'accent', color3: 'secondary',
-    glow: flat ? 0 : 0.56, p: { phase, drift, width: span, fan, motion }, close,
+    glow: flat ? 0 : 0.56, pos: [0, 0, 0] as Vec3, facing: plane(-0.30, 0.16),
+    p: { phase, drift, width: span, fan, motion }, close,
   });
   fx.shape(reefPool, {
     name: 'caustics', dur: 6, size, color: 'primary', color2: 'secondary', color3: 'accent',
-    glow: flat ? 0 : 0.32, p: { phase, drift, width: span, motion, shadow }, close,
+    glow: flat ? 0 : 0.32, pos: [0, 0, 0.06] as Vec3, facing: plane(0.34, 0.30),
+    p: { phase, drift, width: span, motion, shadow }, close,
   });
   fx.shape(waveLens, {
     name: 'ripples', dur: 6, size, color: 'accent', color2: 'core', color3: 'primary',
-    glow: flat ? 0 : 0.68, p: { phase, motion, width: ripple }, close,
+    glow: flat ? 0 : 0.68, pos: [0, 0, 0.26] as Vec3, facing: plane(-0.30, 0.52),
+    p: { phase, motion, width: ripple }, close,
   });
   fx.sprites({
     name: 'plankton', sprite: 'mote', rate: flecks * fx.intensity, life: [1.1, 2],
     gravity: -0.058 * size * motion,
     speed: [0.18 * size * motion, 0.46 * size * motion], drag: 0.42, size: [size * 0.015, size * 0.033],
+    // The motes hang through the depth of the beam, spreading a little wider as each drifts.
+    depthOffset: (p) => (p.r[3] - 0.5) * size * (0.34 + 0.22 * p.u),
     sizeOver: keys([0, 0], [0.18, 0], [0.48, 1], [0.72, 0.76], [1, 0]),
     color: ['secondary', 'accent', 'core'], glow: 0.6, close: { size: keys([0, 1], [0.32, 0]) },
   });

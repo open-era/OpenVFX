@@ -37,7 +37,7 @@ vec4 shape(vec2 uv) {
 export const hookDrape = defineShape({
   name: 'hook-drape',
   about: 'A pleated curtain panel with gathered folds, a stitched header band, hem trim and a travelling sheen.',
-  params: { pleats: 6, depth: 0.65, phase: 0, hem: 0, sheenX: -3, sheen: 0, sway: 0 },
+  params: { pleats: 6, depth: 0.65, phase: 0, hem: 0, sheenX: -3, sheen: 0, sway: 0, level: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float pl = max(p_pleats, 1.0);
   float xf = uv.x - p_sway * 0.085 * (0.55 - 0.45 * uv.y) + 0.010 * sin(uv.y * 6.0 + p_phase);
@@ -68,7 +68,9 @@ export const hookDrape = defineShape({
   float dTop = uv.y - 0.955;
   float dHem = hemY - uv.y;
   float d = max(max(dSide, dTop), dHem);
-  return vec4(inked(cloth, d), fill(d));
+  float raised = smoothstep(p_level - 0.26, p_level - 0.015, ridge);
+  float mask = p_level == 0.0 ? 1.0 : raised * (1.0 - smoothstep(0.65, 0.90, uv.y));
+  return vec4(inked(cloth, d), fill(d) * mask);
 }`,
 });
 
@@ -76,7 +78,7 @@ export const hookDrape = defineShape({
 export const hookRings = defineShape({
   name: 'hook-rings',
   about: 'A row of metal rings around a curtain rail with small clip eyelets, brightening one at a time.',
-  params: { hooks: 7, span: 5.2, outer: 0.57, inner: 0.36, start: 0.05, step: 0.07, flash: 0.15, phase: 0 },
+  params: { hooks: 7, span: 5.2, outer: 0.57, inner: 0.36, start: 0.05, step: 0.07, flash: 0.15, phase: 0, back: 0 },
   glsl: `float sdBox2(vec2 p, vec2 b) {
   vec2 d = abs(p) - b;
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
@@ -106,7 +108,7 @@ vec4 shape(vec2 uv) {
   float neckBot = eyeY + eyeR * 0.55;
   float dNeck = sdBox2(vec2(dx, q.y - 0.5 * (neckTop + neckBot)), vec2(max(0.045, hw * 0.42), max(0.015, 0.5 * (neckTop - neckBot))));
   float dEye = abs(length(vec2(dx, q.y - eyeY)) - eyeR * 0.6) - max(0.04, eyeR * 0.32);
-  float d = min(dRing, min(dNeck, dEye));
+  float d = p_back > 0.5 ? dRing : min(dRing, min(dNeck, dEye));
   float tau = (U - (p_start + idx * p_step)) / max(p_flash, 1e-4);
   float lit = bump(tau);
   float ang = atan(q.y, dx);
@@ -117,6 +119,7 @@ vec4 shape(vec2 uv) {
   metal = mix(metal, c2, 0.16 * rim);
   metal = mix(metal, c2, clamp(lit * (0.45 + 0.55 * rim) + 0.10 * lit, 0.0, 1.0));
   metal = mix(metal, c1, 0.28 * (1.0 - smoothstep(-outer * 0.85, -outer * 0.55, q.y)));
+  metal = mix(metal, c1, 0.72 * p_back);
   return vec4(inked(metal, d), fillw(d, 0.20));
 }`,
 });

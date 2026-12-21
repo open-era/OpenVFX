@@ -34,7 +34,7 @@ export const liftRail = defineShape({
   about:
     'The rail of a steep incline and the posts under it: c0 the steel, c1 a bright line along the top edge. It starts ' +
     'at (x0, y0), climbs at ang for len. post is the gap between posts and ybot where they stand.',
-  params: { ...LAYOUT, railw: 0.04, post: 0.4, ybot: -0.9 },
+  params: { ...LAYOUT, railw: 0.04, post: 0.4, ybot: -0.9, beam: 0 },
   glsl: `vec4 shape(vec2 uv) {
 ${FRAME}
   float dr = max(abs(ac) - p_railw, max(-al, al - p_len));
@@ -46,8 +46,8 @@ ${FRAME}
   float onRail = step(0.0, cell) * step(cell * p_post, p_len * dir.x);
   float dp = max(abs(lx) - p_railw * 0.7, max(p_ybot - uv.y, uv.y - railY));
   dp = mix(1e3, dp, onRail);
-  float d = min(dr, dp);
-  vec3 col = dr <= dp ? mix(c0, c1, smoothstep(p_railw * 0.3, p_railw * 0.9, ac)) : c1 * 0.7;
+  float d = p_beam > 0.5 ? dr : min(dr, dp);
+  vec3 col = p_beam > 0.5 ? c0 * 0.65 : (dr <= dp ? mix(c0, c1, smoothstep(p_railw * 0.3, p_railw * 0.9, ac)) : c1 * 0.7);
   float inkD = d * max(1.0, 0.14 / p_railw);
   return vec4(inked(col, inkD), fillw(d, p_railw));
 }`,
@@ -82,7 +82,7 @@ export const liftCars = defineShape({
     'A train of cars on the incline, riding up and over the crest: c0 the body, c1 the windshield, c2 the light a car ' +
     'takes on as it nears the crest (up to `lit`). cars is how many; cl and ch are a car\'s half-length and half-height; ' +
     'lift is how high its middle rides above the rail.',
-  params: { ...LAYOUT, clicks: 3, cars: 4, cl: 0.17, ch: 0.08, lift: 0.14, lit: 0.8, grow: 1 },
+  params: { ...LAYOUT, clicks: 3, cars: 4, cl: 0.17, ch: 0.08, lift: 0.14, lit: 0.8, grow: 1, shell: 1 },
   glsl: `vec4 shape(vec2 uv) {
 ${FRAME}${TICK}
   float sp = p_len / p_cars;
@@ -102,14 +102,14 @@ ${FRAME}${TICK}
     float d = length(max(w, 0.0)) + min(max(w.x, w.y), 0.0) - chh * 0.6;
     // Wheels under each end.
     vec2 wa = vec2(abs(q.x) - cl * 0.6, q.y + chh);
-    d = min(d, length(wa) - chh * 0.38);
+    if (p_shell > 0.5) d = min(d, length(wa) - chh * 0.38);
     d = mix(1e3, d, step(0.001, scale));
     if (d < best) {
       best = d;
       float lit = p_lit * smoothstep(0.3, 1.0, a / p_len);
       vec3 body = mix(c0, c2, 0.85 * lit);
       float glass = step(abs(q.x - cl * 0.35), cl * 0.3) * step(abs(q.y - chh * 0.25), chh * 0.35);
-      col = mix(body, mix(c1, c2, lit), glass);
+      col = p_shell > 0.5 ? mix(body, mix(c1, c2, lit), glass) : body * 0.62;
     }
   }
   if (best > 100.0) return vec4(0.0);

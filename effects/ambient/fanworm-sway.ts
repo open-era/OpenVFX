@@ -22,11 +22,19 @@ function colony(calm: boolean) {
       const wave = (u: number) => tau * u + phase;
       const lean = (u: number) => bias + current * Math.sin(wave(u));
       const bend = (u: number) => 0.49 * lean(u);
-      const lip = (u: number): [number, number] => [x + w * bend(u), h];
+      // Stand each worm at its own depth along the reef and turn its crown about the upright axis,
+      // so the colony reads in space: the near row hides the far one and the crowns face the current.
+      const z = 0.36 * Math.sin(phase * 1.7 + 0.3);
+      const yaw = 0.44 * Math.sin(phase * 1.3 + 0.9);
+      const sn = Math.sin(yaw);
+      const face = (turn: number, pitch: number): [number, number, number] =>
+        [Math.sin(turn) * Math.cos(pitch), Math.sin(pitch), Math.cos(turn) * Math.cos(pitch)];
+      const lip = (u: number): [number, number, number] => [x + w * bend(u), h, z - 0.05 - w * bend(u) * sn];
+      const ruffle = (u: number): [number, number, number] => [x + w * bend(u), h, z + 0.12 - w * bend(u) * sn];
       const fold = 0.52 + 0.055 * i;
       const close = { size: keys([0, 1], [0.16, 0.94], [fold, 0], [1, 0]) };
       fx.shape(fanwormTube, {
-        name: 'tubes', dur: period, size: [w, h / 1.66], pos: [x, h * 0.52],
+        name: 'tubes', dur: period, size: [w, h / 1.66], pos: [x, h * 0.52, z], facing: face(yaw, 0),
         p: { bend, ribs: Math.round(7 * h), arch: fx.rand.range(-0.19, 0.19), reach: 1 },
         color: 'secondary', color2: 'primary', color3: 'accent',
         close: { p: { reach: keys([0, 1], [fold - 0.07, 1], [0.91, 0], [1, 0]) }, size: keys([0, 1], [0.92, 1], [0.96, 0], [1, 0]) },
@@ -34,12 +42,13 @@ function colony(calm: boolean) {
       // The tube leads the crown, and the flexible ends trail the root on each reversal.
       const curl = (u: number) => -0.46 * current * Math.cos(wave(u));
       fx.shape(fanwormPlumes, {
-        name: 'fans', dur: period, size, pos: lip, close,
+        name: 'fans', dur: period, size, pos: lip, facing: face(yaw, 0.16 + 0.08 * Math.sin(phase * 2.1 + 0.4)), close,
         p: { lean, curl, span: spread, rays: plumes, phase: fx.rand.angle() },
         color: 'primary', color2: 'accent', color3: 'core', glow: 0.12,
       });
       fx.shape(fanwormPlumes, {
-        name: 'ruff', dur: period, size: size * 0.59, pos: lip, close,
+        name: 'ruff', dur: period, size: size * 0.59, pos: ruffle,
+        facing: face(yaw + 0.32 * Math.sin(phase * 0.85 + 2.1), -0.10 + 0.08 * Math.sin(phase * 1.9 + 1.1)), close,
         p: { lean: u => 0.68 * lean(u), curl: u => 0.6 * curl(u), span: spread * 1.22,
           rays: Math.max(3, plumes - 2), phase: fx.rand.angle() },
         color: 'secondary', color2: 'primary', color3: 'accent',

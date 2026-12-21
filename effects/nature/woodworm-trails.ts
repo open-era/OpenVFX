@@ -3,14 +3,63 @@ import { borer, gallery, timber } from '../../shapes/woodworm-trails.ts';
 
 const duration = 3.2;
 
+/** Low-poly bevelled wooden board slab (12 vertices, 20 triangles = 60 vertices) lying flat on the floor. */
+const PLANK_SLAB = {
+  kind: 'custom' as const,
+  positions: [
+    -0.84, -0.60, 0,
+     0.84, -0.60, 0,
+     0.84,  0.60, 0,
+    -0.84,  0.60, 0,
+    -0.84, -0.60, 0.042,
+     0.84, -0.60, 0.042,
+     0.84,  0.60, 0.042,
+    -0.84,  0.60, 0.042,
+    -0.81, -0.57, 0.056,
+     0.81, -0.57, 0.056,
+     0.81,  0.57, 0.056,
+    -0.81,  0.57, 0.056,
+  ],
+  indices: [
+    0, 2, 1,  0, 3, 2,
+    0, 1, 5,  0, 5, 4,
+    1, 2, 6,  1, 6, 5,
+    2, 3, 7,  2, 7, 6,
+    3, 0, 4,  3, 4, 7,
+    4, 5, 9,  4, 9, 8,
+    5, 6, 10, 5, 10, 9,
+    6, 7, 11, 6, 11, 10,
+    7, 4, 8,  7, 8, 11,
+    8, 9, 10, 8, 10, 11,
+  ],
+};
+
 function burrow(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
   const { count, radius, bend, grain, reach, pace, width } = fx.p as Record<'count' | 'radius' | 'bend' | 'grain' | 'reach' | 'pace' | 'width', number>;
   const rows = Math.round(count);
   const scale = Math.sqrt(fx.intensity) * 2.35;
   const envelope = keys([0, 0], [0.07, 1], [0.79, 1], [0.89, 0.81], [0.96, 0]);
   const size = (u: number) => scale * envelope(u);
+  fx.mesh({
+    name: 'wood',
+    dur: duration,
+    geometry: PLANK_SLAB,
+    size,
+    variation: 0,
+    speed: 0,
+    lift: 0,
+    gravity: 0,
+    spin: 0,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    emissive: 0.06,
+    rim: 0.35,
+    fallback: 'none',
+  });
   fx.shape(timber, {
-    name: 'wood', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+    name: 'wood', dur: duration, space: 'ground', pos: (u) => [0, 0, 0.058 * size(u)],
+    size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { grain },
   });
   for (let i = 0; i < rows; ++i) {
@@ -28,11 +77,13 @@ function burrow(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
     const clearance = 0.51 / rows - 1.18 * thickness * width;
     const path = { lane, direction, phase, head, radius: thickness, bend: bend * Math.min(3 / rows, Math.max(0.36, clearance / 0.115)) };
     fx.shape(gallery, {
-      name: 'tunnels', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'tunnels', dur: duration, space: 'ground', pos: (u) => [0, 0, 0.066 * size(u)],
+      size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { ...path, width: width * Math.min(1, 0.36 / (rows * thickness * 1.55)) },
     });
     fx.shape(borer, {
-      name: 'larvae', dur: duration, size, color: fx.recoloured('larvae', true) ? 'primary' : 'core',
+      name: 'larvae', dur: duration, space: 'ground', pos: (u) => [0, 0, 0.08 * size(u)],
+      size, color: fx.recoloured('larvae', true) ? 'primary' : 'core',
       color2: 'accent', color3: 'secondary', glow: 0,
       p: { ...path, pallor: fx.recoloured('larvae') ? 0 : 1, chew: (u) => phase + (calm ? 5 : 78) * u },
     });

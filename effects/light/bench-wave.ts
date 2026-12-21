@@ -1,41 +1,61 @@
 import { defineEffect } from '../../core/index.ts';
-import type { ShapeSpec } from '../../core/types.ts';
-import { benchSlats } from '../../shapes/bench-wave.ts';
+import type { Fx, ShapeSpec, Vec3 } from '../../core/index.ts';
+import { benchSlats, benchSolids } from '../../shapes/bench-wave.ts';
 
-function reflections(rows: number, span: number, gap: number, breadth: number, delay: number,
-  stagger: number, rake: number, intensity: number, phase: number, calm: boolean): ShapeSpec[] {
-  const layers: ShapeSpec[] = [];
-  const n = Math.round(rows);
-  const k = Math.sqrt(intensity);
-  const reveal = (u: number) => calm ? Math.min(1, u * 6, (1 - u) * 5) : u;
+type Control = 'rows' | 'span' | 'gap' | 'breadth' | 'delay' | 'stagger' | 'rake';
+
+/** Both builds share one scene: solid benches standing on the floor and the light wave sweeping their rows. */
+function make(fx: Fx<Control>, calm: boolean): void {
+  const p = fx.p as Record<Control, number>;
+  const n = Math.round(p.rows);
+  const k = Math.sqrt(fx.intensity);
+  const phase = fx.rand.angle();
+  const { span, gap, breadth, delay, stagger, rake } = p;
+  const solids = benchSolids(span, rake);
+  const reveal = (u: number): number => calm ? Math.min(1, u * 6, (1 - u) * 5) : u;
   for (let i = 0; i < n; i++) {
     const depth = i / (n - 1);
     const perspective = 0.82 + 0.18 * depth;
     const shift = (depth - 0.5) * stagger;
     const lag = depth * delay;
-    const row = {
-      dur: 1.96,
-      pos: [shift * k, ((n - 1) / 2 - i) * gap * k] as const,
-      // Leave room for the soft reflection beyond the ends of the boards.
-      size: [1.16 * span * k * perspective, 0.71 * 1.24 * k * perspective] as const,
+    const rowScale = k * perspective;
+    const x = shift * k;
+    const yOff = ((n - 1) / 2 - i) * gap * k;
+    // The rows stand on the floor and recede in depth. A flat host foreshortens depth by half, so the row
+    // whose projected centre lands on yOff stands at twice that distance from the middle of the seating.
+    const away = 2 * yOff;
+    // The row's frame (back board, legs and feet) and its deep seat plank are two solid parts, both standing
+    // on the floor. The frame is the dark timber and the seat carries the bright accent of the painted boards.
+    const frame = {
+      name: 'benches', at: 0, dur: 1.96, pos: [x, away, 0] as Vec3, size: rowScale, variation: 0, rot: 0.12,
+      color: 'secondary' as const, color2: 'primary' as const, color3: 'accent' as const,
+      rim: 0.5, emissive: 0, fallback: 'none' as const,
     };
-    const front = (u: number) => {
+    const seat = {
+      name: 'benches', at: 0, dur: 1.96, pos: [x, away, 0] as Vec3, size: rowScale, variation: 0, rot: 0.12,
+      color: 'accent' as const, color2: 'secondary' as const, color3: 'primary' as const,
+      rim: 0.45, emissive: 0, fallback: 'none' as const,
+    };
+    fx.mesh({ ...frame, geometry: solids.frame });
+    fx.mesh({ ...seat, geometry: solids.seat });
+    // The passing reflection and its wash are laid on the timber: their flat centre registers with the solid's
+    // silhouette (same UP stretch), and in space they stand upright on the row's depth at the bench's middle.
+    const lightPos: Vec3 = [x, yOff + 0.71 * rowScale * solids.base, solids.center * rowScale];
+    const front = (u: number): number => {
       const t = (u - 0.075 - lag) / (0.78 - delay);
       return calm ? 0.15 * Math.sin(3.14 * u + phase) : 2.46 * (t - 0.5) + 0.04 * Math.sin(phase + 5 * t);
     };
-    const power = (u: number) => calm ? Math.sin(Math.PI * u) ** 2 : Math.min(1, u * 6, (1 - u) * 6);
+    const power = (u: number): number => calm ? Math.sin(Math.PI * u) ** 2 : Math.min(1, u * 6, (1 - u) * 6);
     const shutter = { reveal, rake, still: calm ? 1 : 0, lag };
     const band = { ...shutter, front, power, breadth: breadth * (calm ? 1.8 : 1) };
-    layers.push(
-      { ...row, name: 'benches', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-        p: shutter },
-      { ...row, name: 'wash', color: 'primary', color2: 'accent', glow: 0.38,
-        p: { ...band, layer: 1 } },
-      { ...row, name: 'reflections', color: 'core', color2: 'primary', glow: 0.56,
-        p: { ...band, layer: 2 } },
-    );
+    const row: ShapeSpec = {
+      at: 0, dur: 1.96, space: 'ground', facing: 'upright', pos: lightPos,
+      size: [1.16 * span * rowScale, 0.71 * 1.24 * rowScale], color: 'primary',
+    };
+    fx.shape(benchSlats, { ...row, name: 'wash', color: 'primary', color2: 'accent', glow: 0.38, p: { ...band, layer: 1 } });
+    fx.shape(benchSlats, { ...row, name: 'reflections', color: 'core', color2: 'primary', glow: 0.56, p: { ...band, layer: 2 } });
   }
-  return layers;
+  fx.sound('sweep', { at: 0.17, volume: 0.18, pitch: 0.86 });
 }
 
 export default defineEffect({
@@ -65,17 +85,9 @@ export default defineEffect({
     aisle: { about: 'A quick narrow glint cuts diagonally through staggered seats.', speed: 1.35, params: { stagger: -0.84, breadth: 0.23, delay: 0.31, gap: 1.51, rake: -0.22 } },
   },
   build(fx) {
-    const { rows, span, gap, breadth, delay, stagger, rake } = fx.p;
-    for (const layer of reflections(rows, span, gap, breadth, delay, stagger, rake, fx.intensity, fx.rand.angle(), false)) {
-      fx.shape(benchSlats, layer);
-    }
-    fx.sound('sweep', { at: 0.17, volume: 0.18, pitch: 0.86 });
+    make(fx, false);
   },
   reduced(fx) {
-    const { rows, span, gap, breadth, delay, stagger, rake } = fx.p;
-    for (const layer of reflections(rows, span, gap, breadth, delay, stagger, rake, fx.intensity, fx.rand.angle(), true)) {
-      fx.shape(benchSlats, layer);
-    }
-    fx.sound('sweep', { at: 0.17, volume: 0.18, pitch: 0.86 });
+    make(fx, true);
   },
 });

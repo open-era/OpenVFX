@@ -32,13 +32,18 @@ export const brothDrop = defineShape({
 export const soupBowl = defineShape({
   name: 'soup-bowl',
   about: 'A footed ceramic bowl with an elliptical lip, painted stripe and rippling broth.',
-  params: { ripple: 0 },
+  params: { ripple: 0, surfaceOnly: 0 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 q = uv - vec2(0.0, 0.18);
+  vec2 q = uv - vec2(0.0, 0.18 * (1.0 - p_surfaceOnly));
   float wall = max(length(q * vec2(1.0, 1.45)) - 0.86, q.y);
   float foot = max(abs(q.x) - 0.37, abs(q.y + 0.59) - 0.067);
   float rim = length(q * vec2(1.0, 3.5)) - 0.89;
   float d = min(min(wall, foot), rim * 0.35);
+  if (p_surfaceOnly > 0.5) {
+    // The front of the rolled lip turns down over the glaze.
+    float lip = length(vec2(q.x, (q.y + 0.057) * 3.02)) - 0.89;
+    d = min(lip * 0.38, max(wall, abs(q.y + 0.37 - 0.32 * q.x * q.x) - 0.036));
+  }
   vec3 ceramic = mix(c1, c2, fillw(length((q + vec2(0.18, -0.08)) * vec2(1.0, 1.39)) - 0.84, 0.45));
   float stripe = abs(q.y + 0.375 - 0.32 * q.x * q.x) - 0.036;
   ceramic = mix(ceramic, c0, fillw(stripe, 0.08));

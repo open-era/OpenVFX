@@ -1,5 +1,5 @@
 import { defineEffect, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { rustPatch } from '../../shapes/wind-rust-cloth-flutter.ts';
 
 type Controls = 'count' | 'size' | 'spread' | 'length' | 'flutter' | 'curl' | 'fray';
@@ -27,9 +27,20 @@ function flutter(fx: Fx<Controls>, calm: boolean): void {
     const x = reach * Math.cos(angle) * (1 - 0.72 * trail) - (main ? 0 : trail * (0.56 + 1.27 * t));
     const y = reach * Math.sin(angle) * (1 - 0.25 * trail);
     const tilt = main ? 0.11 : bias * 1.46 + 0.23 * Math.sin(angle);
+    // Each patch stands in space on its own yawed and tilted plane, staggered in depth around the
+    // leading strip and fluttering toward and away from the viewer with the gust.
+    const facing: Vec3 = main
+      ? [-0.34, 0.17, 0.93]
+      : [Math.sin(angle * 1.3 + bias * 2.0) * 0.85 + bias * 0.6,
+        0.4 * Math.sin(angle * 1.1 + bias * 3.0) + 0.18 * bias, 1];
+    const lane = main ? 0.32 : (0.34 + 0.42 * t) * Math.sin(angle * 1.17 + bias * 2.4) + 0.14 * Math.cos(2 * angle);
+    const depth = main ? 0.36 : 0.12 + 0.12 * t;
+    const lift = main ? 0.55 : bias * 2.6;
+    const z = (u: number) => k * (lane + depth * Math.sin(wave(u) + lift));
     fx.shape(rustPatch, {
       name, dur: fx.duration,
-      pos: u => [k * (x + 0.14 * sway(u)), k * (y + 0.16 * Math.sin(2 * wave(u)) * drift)],
+      pos: u => [k * (x + 0.14 * sway(u)), k * (y + 0.16 * Math.sin(2 * wave(u)) * drift), z(u)],
+      facing,
       size: [1.28 * width, u => 1.28 * scale * (0.86 + 0.15 * sway(u))],
       rot: u => tilt + (main ? 0.12 : 0.45) * sway(u),
       color: dyed ? 'primary' : 'bad', color2: dyed ? 'secondary' : 'bad', color3: dyed ? 'accent' : 'gold',

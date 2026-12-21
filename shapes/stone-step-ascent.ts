@@ -1,7 +1,152 @@
 import { defineShape } from '../core/index.ts';
+import type { Vec2 } from '../core/types.ts';
 
 // Coordinates are shared across the sky, the masonry and the walkers. The
 // camera can iris in and out without moving a boot relative to its tread.
+
+/** Depth of the extruded stair flight across the scene, in quad units before the layer's size scales it. */
+export const ASCENT_MASONRY_DEPTH = 0.36;
+
+/** Height of the play's origin above the floor for the grounded solid, in effect units: the foot of the flight rests on the floor. */
+export const ASCENT_FLOOR_LIFT = 2.36;
+
+/**
+ * Solid outline of the stair flight for the 3D masonry, in the same quad coordinates as the stone shader's uv: the
+ * stepped profile from the foot of the wall up the treads. `shift` is the vertical offset in quad units that the
+ * cos-30 squash of a solid's cutout adds in flat hosts, so the drawn slabs cover the solid in both views. The
+ * outline stays a little inside the drawn slabs at every point.
+ */
+export function ascentMasonry(rise: number, depth: number, wear: number): { outline: Vec2[]; shift: number } {
+  const run = 0.16;
+  const SQ = Math.sqrt(0.75);
+  const left = -0.86;
+  const right = 0.86;
+  const stepX = (x: number) => (x + 0.88) / run;
+  const stepOf = (x: number) => Math.min(10, Math.max(0, Math.floor(stepX(x) + 1e-6)));
+  const topAt = (x: number) => (stepOf(x) - 5) * rise - 0.15;
+  const baseAt = (x: number) => {
+    const sx = stepX(x);
+    return (sx - 5.5) * rise - 0.15 - depth + 0.092 * Math.max(0, 1 - sx * 0.5);
+  };
+  const xs: number[] = [];
+  for (let x = left; x <= right + 1e-9; x += 0.01) xs.push(x);
+  // Choose the flat-host vertical offset that leaves the solid the thickest band inside the drawn slabs.
+  const sweep = (aa: number) => {
+    let bestG = 0;
+    let bestW = -Infinity;
+    for (let g = -0.16; g <= 0.08; g += 0.001) {
+      let w = Infinity;
+      for (const x of xs) {
+        const L = baseAt(x) + 0.026 * wear + aa;
+        const U = topAt(x) - 0.018 * wear - aa;
+        const lo = Math.max(L, (L - g) / SQ);
+        const hi = Math.min(U, (U - g) / SQ);
+        w = Math.min(w, hi - lo);
+      }
+      if (w > bestW) { bestW = w; bestG = g; }
+    }
+    return { g: bestG, w: bestW };
+  };
+  let aa = 0.03;
+  let fit = sweep(aa);
+  for (let k = 0; k < 5; k += 1) {
+    if (fit.w <= 0.002) { aa *= 0.5; fit = sweep(aa); }
+  }
+  const g = fit.g;
+  const low = (x: number) => baseAt(x) + 0.026 * wear + aa;
+  const high = (x: number) => topAt(x) - 0.018 * wear - aa;
+  const lo = (x: number) => Math.max(low(x), (low(x) - g) / SQ);
+  const hi = (x: number) => Math.min(high(x), (high(x) - g) / SQ);
+  // Shift every riser a hair right of the drawn step edge, so its anti-aliasing falls over the higher
+  // step's drawn face rather than past the lower step's top.
+  const riser = 0.02;
+  const edgeAt = (i: number): number => (i <= 0 ? left : i >= 11 ? right : Math.min(right, -0.88 + run * i + riser));
+  // A small chamfer at each tread's right end: the stone shader's soft edge widens in the pixel columns that
+  // straddle a step change, so the solid stays a little lower right at the riser.
+  const chamfer = (i: number): number => Math.max(edgeAt(i) + 0.01, -0.88 + run * (i + 1) - 0.022);
+  const zTop: number[] = [];
+  const zFloor: number[] = [];
+  for (let i = 0; i < 11; i += 1) {
+    const xa = edgeAt(i);
+    const xb = edgeAt(i + 1);
+    const cols = xs.filter((x) => x >= xa - 1e-9 && x <= xb + 1e-9);
+    cols.push(xa, xb);
+    let lm = -Infinity;
+    let hm = Infinity;
+    for (const x of cols) { lm = Math.max(lm, lo(x)); hm = Math.min(hm, hi(x)); }
+    if (hm - lm < 0.004) {
+      const mid = (hm + lm) / 2;
+      zTop.push(mid + 0.002);
+      zFloor.push(mid - 0.002);
+    } else {
+      zTop.push(hm);
+      zFloor.push(lm);
+    }
+  }
+  const notch: number[] = zTop.map((zt, i) => (i >= 10 ? 0 : Math.min(0.05, 0.8 * (zt - zFloor[i]!))));
+  const dipAt = (i: number): number => zTop[i]! - notch[i]!;
+  const stepTopAt = (x: number): number => {
+    let best = Infinity;
+    for (let i = 0; i < 11; i += 1) {
+      if (x >= edgeAt(i) - 1e-9 && x <= edgeAt(i + 1) + 1e-9) {
+        const t = i < 10 && x >= chamfer(i) - 1e-9 ? dipAt(i) : zTop[i]!;
+        best = Math.min(best, t);
+      }
+    }
+    return best === Infinity ? zTop[10]! : best;
+  };
+  // Sample the bottom edge where it kinks (the base kink, the squash switch and every riser) and keep it
+  // strictly below the stone above it, rising left to right.
+  const bottomX = [left, -0.56, right];
+  const switchAt = g / (1 - SQ);
+  if (low(left) < switchAt && switchAt < low(right)) {
+    let a = left;
+    let b = right;
+    for (let k = 0; k < 40; k += 1) {
+      const m = (a + b) / 2;
+      if (low(m) < switchAt) a = m; else b = m;
+    }
+    bottomX.push((a + b) / 2);
+  }
+  for (let i = 1; i <= 10; i += 1) bottomX.push(edgeAt(i));
+  const sorted = bottomX.sort((a, b) => a - b);
+  const uniq: number[] = [];
+  for (const x of sorted) if (uniq.length === 0 || x - uniq[uniq.length - 1]! > 1e-6) uniq.push(x);
+  let prev = -Infinity;
+  const pts: Vec2[] = uniq.map((x): Vec2 => {
+    const z = Math.min(lo(x), stepTopAt(x) - 0.002);
+    const v = Math.max(z, prev);
+    prev = v;
+    return [x, v];
+  });
+  for (let i = 10; i >= 0; i -= 1) {
+    const xa = edgeAt(i);
+    const xb = edgeAt(i + 1);
+    if (i === 10) {
+      pts.push([xb, zTop[10]!], [xa, zTop[10]!]);
+    } else {
+      const ch = chamfer(i);
+      const dip = dipAt(i);
+      pts.push([xb, dip], [ch, dip], [ch, zTop[i]!], [xa, zTop[i]!]);
+    }
+  }
+  // Drop vertices that sit on a straight stretch (collinear samples would triangulate to zero-area ears).
+  let outline: Vec2[] = pts;
+  for (let pass = 0; pass < 4; pass += 1) {
+    const n = outline.length;
+    const next: Vec2[] = [];
+    for (let i = 0; i < n; i += 1) {
+      const a = outline[(i + n - 1) % n]!;
+      const b = outline[i]!;
+      const c = outline[(i + 1) % n]!;
+      const turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (Math.abs(turn) > 1e-9) next.push(b);
+    }
+    outline = next;
+  }
+  return { outline, shift: g };
+}
+
 export const ascentSky = defineShape({
   name: 'ascent-sky',
   about: 'A low sun with narrow horizontal banks of mist cut through its rim.',

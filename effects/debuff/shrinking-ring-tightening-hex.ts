@@ -44,6 +44,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Normalized time (0.38..0.82) when the third tightening step settles into its snug locked fit.
   const lockU = Math.max(0.38, Math.min(0.82, 0.64 / sqRate));
   const lockAt = DURATION * lockU * 0.88;
+  const lift = rScale * 0.96;
+  const bandHalfDepth = fx.rand.range(0.18, 0.24) * rScale * Math.min(1.25, 0.78 + 0.22 * thick);
 
   const flatThin = (u: number): number => {
     if (!flat) return 1;
@@ -55,34 +57,42 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 1. Six inward-marching hex constriction chevrons (`hexBrackets`) ----
   const hexQuad = rScale * (1.06 + 0.16 * hReach);
-  fx.shape(constrictGlyph, {
-    name: 'hexBrackets', at: 0.02, dur: DURATION * 0.90,
-    size: (u) => hexQuad * flatQuad(u),
-    color: 'accent', color2: 'primary', color3: 'core', glow: soft ? 0.82 : 0,
-    alpha: flat ? 1 : keys([0, 0], [0.12, 0.92], [0.72, 0.82], [0.96, 0], [1, 0]),
-    p: {
-      squeeze: (u) => steppedSqueeze(u, lockU, sqDepth, calm),
-      reach: hReach,
-      thin: flatThin,
-      scale: 1,
-    },
-  });
+  for (const [zf, aMul] of [[-0.55, 0.62], [1.14, 1]] as const) {
+    fx.shape(constrictGlyph, {
+      name: 'hexBrackets', facing: 'upright', at: 0.02, dur: DURATION * 0.90,
+      pos: [0, lift, bandHalfDepth * zf],
+      size: (u) => hexQuad * flatQuad(u),
+      color: 'accent', color2: 'primary', color3: 'core', glow: soft ? 0.82 * aMul : 0,
+      alpha: flat ? 1 : keys([0, 0], [0.12, 0.92 * aMul], [0.72, 0.82 * aMul], [0.96, 0], [1, 0]),
+      p: {
+        squeeze: (u) => steppedSqueeze(u, lockU, sqDepth, calm),
+        reach: hReach,
+        thin: flatThin,
+        scale: 1,
+      },
+    });
+  }
 
   // ---- 2. Heavy fantasy signet band with engraved hex face (`signetBand`) ----
+  // Five spaced upright slices form a thick forged band with a recessed shank core and gleaming front/back bezels.
   const bandQuad = rScale * 1.14;
-  fx.shape(signetHexBand, {
-    name: 'signetBand', dur: DURATION * 0.94,
-    size: (u) => bandQuad * flatQuad(u),
-    color: 'secondary', color2: 'primary', color3: 'accent', glow: soft ? 0.58 : 0,
-    alpha: flat ? 1 : keys([0, 0.48], [0.1, 0.98], [0.74, 0.9], [0.96, 0], [1, 0]),
-    p: {
-      squeeze: (u) => steppedSqueeze(u, lockU, sqDepth, calm),
-      thick,
-      seam: (u) => Math.min(1, ease.out(u / Math.max(lockU * 0.92, 0.25)) * (0.65 + 0.35 * Math.min(seam, 1.4))),
-      thin: flatThin,
-      scale: 1,
-    },
-  });
+  for (const [zf, isOuter] of [[-1, true], [-0.5, false], [0, false], [0.5, false], [1, true]] as const) {
+    const aMul = isOuter ? (zf > 0 ? 1 : 0.82) : 0.36;
+    fx.shape(signetHexBand, {
+      name: 'signetBand', facing: 'upright', dur: DURATION * 0.94,
+      pos: [0, lift, bandHalfDepth * zf],
+      size: (u) => bandQuad * flatQuad(u),
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: soft && isOuter ? 0.48 : 0,
+      alpha: flat ? 1 : keys([0, 0.48 * aMul], [0.1, 0.98 * aMul], [0.74, 0.9 * aMul], [0.96, 0], [1, 0]),
+      p: {
+        squeeze: (u) => steppedSqueeze(u, lockU, sqDepth, calm),
+        thick,
+        seam: (u) => Math.min(1, ease.out(u / Math.max(lockU * 0.92, 0.25)) * (0.65 + 0.35 * Math.min(seam, 1.4))),
+        thin: flatThin,
+        scale: 1,
+      },
+    });
+  }
 
   // ---- 3. Twin light lines racing symmetrically along the tightening band seam (`seamRibbons`) ----
   const ribWBase = Math.max(0.064 * (0.65 + 0.35 * seam) * (flat ? Math.sqrt(chunk) : 1), pix ? 0.095 : 0);
@@ -93,7 +103,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       path: (s) => {
         // Climbs smoothly from the bottom seam (-PI/2) around each flank up to the hexagonal signet bezel (+PI/2).
         const ang = -Math.PI * 0.5 + side * s * Math.PI;
-        return [Math.cos(ang) * midR, (Math.sin(ang) * midR - 0.03 * bandQuad) / 1.08];
+        const z = bandHalfDepth * (0.55 + 0.65 * Math.sin(s * Math.PI));
+        return [Math.cos(ang) * midR, lift + (Math.sin(ang) * midR - 0.03 * bandQuad) / 1.08, z];
       },
       head: (u) => (calm ? 0.9 : ease.outCubic(Math.min(1, u / 0.56))),
       tail: (u) => (calm ? 0.12 : ease.in(Math.max(0, (u - 0.26) / 0.66))),
@@ -110,18 +121,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 4. Constriction lock-snap ring & bezel glint light (`lockPulse`) ----
   const lockedR = (0.60 - 0.27 * sqDepth) * bandQuad;
-  const bezelY = (lockedR - 0.03 * bandQuad) / 1.08;
+  const bezelY = lift + (lockedR - 0.03 * bandQuad) / 1.08;
   const pulseSize = rScale * (0.62 + 0.24 * seam);
   const pulseAt = Math.min(0.66, lockAt * 0.72);
   if (soft) {
     fx.shape(glow, {
-      name: 'lockPulse', at: Math.min(0.52, lockAt * 0.55), dur: DURATION * 0.48, pos: [0, bezelY],
+      name: 'lockPulse', facing: 'upright', at: Math.min(0.52, lockAt * 0.55), dur: DURATION * 0.48, pos: [0, bezelY, bandHalfDepth * 1.05],
       size: pulseSize * 0.85, color: 'primary', color2: 'core', glow: 0.95,
       alpha: (u) => Math.min(0.94, (0.48 + 0.34 * seam) * keys([0, 0], [0.22, 0.92], [1, 0])(u)),
       p: { power: 1.75 },
     });
     fx.shape(ring, {
-      name: 'lockPulse', at: pulseAt, dur: DURATION * 0.38, pos: [0, 0],
+      name: 'lockPulse', facing: 'upright', at: pulseAt, dur: DURATION * 0.38, pos: [0, lift, bandHalfDepth * 1.12],
       size: [bandQuad * 0.92, bandQuad * 0.86], color: 'accent', color2: 'core', glow: 0.9,
       alpha: (u) => Math.min(0.9, (0.52 + 0.3 * seam) * keys([0, 0], [0.18, 0.88], [0.74, 0.28], [1, 0])(u)),
       // Inward-squeezing hex pulse ring that snaps tight onto the locked signet circumference!
@@ -129,7 +140,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   } else {
     fx.shape(solidRing, {
-      name: 'lockPulse', at: pulseAt, dur: DURATION * 0.34, pos: [0, 0],
+      name: 'lockPulse', facing: 'upright', at: pulseAt, dur: DURATION * 0.34, pos: [0, lift, bandHalfDepth * 1.12],
       size: [(u) => bandQuad * 0.92 * (u >= 0.88 ? 0 : 1), (u) => bandQuad * 0.86 * (u >= 0.88 ? 0 : 1)],
       color: 'accent', color2: 'core', glow: 0,
       p: {
@@ -156,7 +167,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'seamGlints', at: 0.08, sprite: 'flare', count: glintTotal,
     emit: Math.min(0.58, Math.max(0.24, lockAt * 0.75)),
     life: [0.24, 0.42],
-    from: { shape: 'ring', r: midR * 0.92 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.15 * rScale * (0.45 + 0.75 * p.u),
+    from: { shape: 'ring', at: [0, lift], r: midR * 0.92 },
     dir: 0, spread: Math.PI * 2,
     speed: calm ? [0.22, 0.48] : [0.42, 1.05], gravity: 1.95, drag: 1.25,
     size: pix ? [0.075, 0.115] : [0.068, 0.115],
@@ -177,6 +189,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'etchFilings', at: 0.1, sprite: 'mote', count: filingCount,
     emit: Math.min(0.54, Math.max(0.24, lockAt * 0.7)),
     life: [0.28, 0.46],
+    depthOffset: (p) => bandHalfDepth * 0.65 + (p.r[3] - 0.5) * 0.95 * rScale * (0.35 + 0.85 * p.u),
     from: { shape: 'line', from: [-rScale * 0.38, bezelY], to: [rScale * 0.38, bezelY] },
     dir: DOWN, spread: calm ? 0.4 : 0.95,
     speed: calm ? [0.16, 0.38] : [0.28, 0.72], gravity: 2.35, drag: 1.1,
@@ -209,6 +222,7 @@ export default defineEffect({
   events: ['player.hurt', 'hit.blocked', 'enemy.alert'],
   timing: 'once',
   duration: DURATION,
+  center: [0, 1.3],
   extent: 1.85,
   // At max ringScale (2.05) and hexReach (1.65), constricting brackets reach ~2.6 units and glints/filings stay inside 3.35 units.
   extentMax: 3.35,

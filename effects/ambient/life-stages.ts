@@ -1,6 +1,9 @@
 import { bump, defineEffect, ease, keys, pulse } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { tickColumn, woodBoard } from '../../shapes/ambient-life-stages.ts';
+
+type Params = 'ticks' | 'spacing' | 'width' | 'tickLength' | 'pencil' | 'grain' | 'age' | 'years' | 'dust';
 
 /** One slow breath. 2 s is a whole number of drawings at 12 and 15 a second, so stepped themes loop exactly. */
 const PERIOD = 2;
@@ -70,9 +73,19 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const N = Math.round(fx.p.ticks);
-    const sp = fx.p.spacing;
-    const hw = 0.75 * fx.p.width;
+    const {
+      ticks: rawTicks,
+      spacing: sp,
+      width,
+      tickLength: len,
+      pencil,
+      grain,
+      age,
+      years: yearT,
+      dust,
+    } = fx.p as Record<Params, number>;
+    const N = Math.round(rawTicks);
+    const hw = 0.75 * width;
     const y0 = 0.4;
     const top = y0 + (N - 1) * sp;
     const H = (top + 0.6) / 2;
@@ -81,39 +94,77 @@ export default defineEffect({
     const pix = fx.look.theme.pixel > 0;
     const breathe = pulse(1);
     const x0 = -hw + 0.12;
-    const len = fx.p.tickLength;
     const lx = x0 + len + 0.1;
     const ls = Math.max(0.06, Math.min(0.17, (hw - 0.1 - lx) / 3.4));
-    const thick = 0.045 * fx.p.pencil * (pix ? 1.2 : 1);
-    const yearT = fx.p.years;
+    const thick = 0.045 * pencil * (pix ? 1.2 : 1);
     // Flat themes draw smaller marks bigger; the years need the room.
     const yearThick = 0.03 * (0.6 + 0.4 * yearT) * (pix ? 1.4 : 1);
 
-    // The quad every board layer shares, so ticks, years and wood line up.
-    const quad = { pos: [0, H] as [number, number], size: [hw + 0.06, H] as [number, number] };
-    const board = { hw, hh: H, grain: fx.p.grain, corner: 0.08, sx: hw + 0.06, sy: H };
+    // Give the doorframe real timber depth standing on y = 0; shift the mesh along away so its 30°-down flat silhouette matches height in 2D.
+    const thickness = 0.36;
+    const corner = 0.08;
+    const pw = hw - 0.01;
+    const ph = H - 0.01;
+    const back = H * (2 - Math.sqrt(3));
+    const frontFaceZ = -back + thickness / 2 + 0.008;
+    const plankSolid = {
+      kind: 'extrude' as const,
+      depth: thickness,
+      bevel: 0.024,
+      outline: [
+        [-pw + corner, -ph], [pw - corner, -ph], [pw, -ph + corner], [pw, ph - corner],
+        [pw - corner, ph], [-pw + corner, ph], [-pw, ph - corner], [-pw, -ph + corner],
+      ] as const,
+    };
+
+    // The quad every board layer shares, so ticks, years and wood line up on the front face of the plank.
+    const quad = { facing: 'upright' as const, pos: [0, H, frontFaceZ] as Vec3, size: [hw + 0.06, H] as [number, number] };
+    const notchQuad = { facing: 'upright' as const, pos: [0, H, frontFaceZ + 0.016] as Vec3, size: [hw + 0.06, H] as [number, number] };
+    const yearQuad = { facing: 'upright' as const, pos: [0, H, frontFaceZ + 0.02] as Vec3, size: [hw + 0.06, H] as [number, number] };
+    const board = { hw, hh: H, grain, corner, sx: hw + 0.06, sy: H };
     const ticks = { n: N, sp, y0, cy: H, sx: hw + 0.06, sy: H, x0, len, thick };
     const rim = (e: number): number => 1 - ease.in(Math.min(1, e / 0.85));
     const erase = (e: number): number => Math.max(0, 1 - e / 0.7);
+    const traceRule = (s: number): Vec3 => [x0, y0 + (top - y0) * s, frontFaceZ + 0.032 + 0.04 * Math.sin(Math.PI * s)];
 
-    // The doorframe: the board pops up, its grain a little paler at first, then standing, darkened by age.
+    // The doorframe: a solid bevelled timber post pops up and stands on the floor behind the wood grain artwork.
+    fx.mesh({
+      name: 'frame', loop: false, dur: GROW, pos: [0, back, H], geometry: plankSolid,
+      size: (u) => ease.outBack(Math.min(1, u * 4)), variation: 0,
+      color: 'secondary', color2: 'accent', color3: 'primary', rim: 0.38, emissive: soft ? 0.08 : 0.02, fallback: 'none',
+    });
+    fx.mesh({
+      name: 'frame', at: GROW, pos: [0, back, H], geometry: plankSolid,
+      size: 1, variation: 0,
+      color: 'secondary', color2: 'accent', color3: 'primary', rim: 0.38, emissive: soft ? 0.08 : 0.02, fallback: 'none',
+      close: { size: rim },
+    });
     fx.shape(woodBoard, {
       name: 'frame', loop: false, dur: GROW, ...quad, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
       size: [(u) => (hw + 0.06) * ease.outBack(Math.min(1, u * 4)), (u) => H * ease.outBack(Math.min(1, u * 4))],
-      p: { ...board, age: (u) => fx.p.age * ease.smooth(u) },
+      p: { ...board, age: (u) => age * ease.smooth(u) },
     });
     fx.shape(woodBoard, {
       name: 'frame', at: GROW, ...quad, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
-      p: { ...board, age: fx.p.age }, close: { size: rim },
+      p: { ...board, age }, close: { size: rim },
     });
 
-    // The pencil ticks climb the board one by one; the newest is the thickest and the brightest.
+    // The pencil ticks climb the board one by one, linked by a 3D rule trace along their left edge.
+    fx.ribbon({
+      name: 'notches', loop: false, dur: GROW, path: traceRule, head: ease.inOut, tail: () => 0,
+      width: Math.max(0.024, thick * 0.55), color: ['primary', 'core'], glow: soft ? 0.45 : 0.08, segments: 16,
+    });
+    fx.ribbon({
+      name: 'notches', at: GROW, path: traceRule, head: () => 1, tail: () => 0,
+      width: Math.max(0.024, thick * 0.55), color: ['primary', 'core'], glow: soft ? 0.45 : 0.08, segments: 16,
+      close: { size: rim, alpha: erase },
+    });
     fx.shape(tickColumn, {
-      name: 'notches', loop: false, dur: GROW, ...quad, color: 'core', color2: 'primary', glow: 0.3,
+      name: 'notches', loop: false, dur: GROW, ...notchQuad, color: 'core', color2: 'primary', glow: 0.3,
       p: { ...ticks, reveal: ease.inOut, mode: 0 },
     });
     fx.shape(tickColumn, {
-      name: 'notches', at: GROW, ...quad, color: 'core', color2: 'primary', glow: 0.3,
+      name: 'notches', at: GROW, ...notchQuad, color: 'core', color2: 'primary', glow: 0.3,
       p: { ...ticks, reveal: 1, mode: 0 }, close: { size: rim, p: { reveal: erase } },
     });
 
@@ -121,11 +172,11 @@ export default defineEffect({
     if (yearT > 0) {
       const yr = { ...ticks, lx, ls, thick: yearThick / 0.55, ysc: Math.max(0.4, yearT), mode: 1 };
       fx.shape(tickColumn, {
-        name: 'years', loop: false, dur: GROW, ...quad, color: 'accent', color2: 'accent', color3: 'accent', glow: 0.2,
+        name: 'years', loop: false, dur: GROW, ...yearQuad, color: 'accent', color2: 'accent', color3: 'accent', glow: 0.2,
         p: { ...yr, reveal: ease.inOut },
       });
       fx.shape(tickColumn, {
-        name: 'years', at: GROW, ...quad, color: 'accent', color2: 'accent', color3: 'accent', glow: 0.2,
+        name: 'years', at: GROW, ...yearQuad, color: 'accent', color2: 'accent', color3: 'accent', glow: 0.2,
         p: { ...yr, reveal: 1 }, close: { size: rim, p: { reveal: erase } },
       });
     }
@@ -133,19 +184,21 @@ export default defineEffect({
     // A warm halo on the newest tick, breathing; flat themes have no soft light, so they go without.
     if (soft) {
       fx.shape(glow, {
-        name: 'glow', at: GROW, pos: [x0 + len / 2, top], size: [len * 0.9 + 0.3, 0.38], color: 'primary', color2: 'core', glow: 1,
+        name: 'glow', at: GROW, facing: 'camera', pos: [x0 + len / 2, top, frontFaceZ + 0.04], size: [len * 0.9 + 0.3, 0.38], color: 'primary', color2: 'core', glow: 1,
         alpha: (u) => 0.2 + 0.22 * breathe(u), p: { power: 1.6 }, close: { size: rim },
       });
       fx.shape(glow, {
-        name: 'glow', loop: false, dur: 0.5, at: GROW - 0.2, pos: [x0 + len / 2, top], size: [len * 0.9 + 0.3, 0.38], color: 'primary', color2: 'core', glow: 1,
+        name: 'glow', loop: false, dur: 0.5, at: GROW - 0.2, facing: 'camera', pos: [x0 + len / 2, top, frontFaceZ + 0.04], size: [len * 0.9 + 0.3, 0.38], color: 'primary', color2: 'core', glow: 1,
         alpha: keys([0, 0], [0.3, 0.5], [1, 0.2]), p: { power: 1.6 },
       });
     }
 
-    // Pencil dust drifting down from the newest tick.
+    // Pencil dust drifting down and out in front of the plank from the newest tick.
     fx.sprites({
-      name: 'dust', sprite: 'mote', at: GROW, rate: fx.p.dust * fx.intensity, life: [0.9, 1.6],
-      from: { shape: 'box', w: len, h: 0.1, at: [x0 + len / 2, top] }, dir: -Math.PI / 2, spread: 1.4, speed: [0.05, 0.25], drag: 1, gravity: 0.7,
+      name: 'dust', sprite: 'mote', at: GROW, rate: dust * fx.intensity, life: [0.9, 1.6],
+      from: { shape: 'box', w: len, h: 0.1, at: [x0 + len / 2, top] },
+      depthOffset: (p) => frontFaceZ + 0.06 + (p.r[3] - 0.1) * 0.65 * p.u,
+      dir: -Math.PI / 2, spread: 1.4, speed: [0.05, 0.25], drag: 1, gravity: 0.7,
       size: [0.03, 0.06], sizeOver: flat ? keys([0, 1], [0.7, 0.8], [1, 0]) : bump(0.3), color: ['core', 'secondary'], glow: 0.6,
       alphaOver: flat ? undefined : keys([0, 0], [0.15, 0.8], [1, 0]), close: { size: keys([0, 1], [0.35, 0]) },
     });

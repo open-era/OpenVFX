@@ -62,19 +62,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- the layered snow section, four strata filling in turn as the pencil lead passes over them
   const bands: readonly {
-    name: string; kind: number; c0: 'core' | 'primary' | 'secondary' | 'accent'; c1: 'core' | 'primary' | 'secondary' | 'accent';
+    name: string; kind: number; z: number; c0: 'core' | 'primary' | 'secondary' | 'accent'; c1: 'core' | 'primary' | 'secondary' | 'accent';
     c2: 'core' | 'primary' | 'secondary' | 'accent';
   }[] = [
-    { name: 'powder', kind: 0, c0: 'core', c1: 'accent', c2: 'primary' },
-    { name: 'slab', kind: 1, c0: 'primary', c1: 'core', c2: 'secondary' },
-    { name: 'crust', kind: 2, c0: 'accent', c1: 'core', c2: 'secondary' },
-    { name: 'hoar', kind: 3, c0: 'secondary', c1: 'accent', c2: 'primary' },
+    { name: 'powder', kind: 0, z: 0.1, c0: 'core', c1: 'accent', c2: 'primary' },
+    { name: 'slab', kind: 1, z: 0, c0: 'primary', c1: 'core', c2: 'secondary' },
+    { name: 'crust', kind: 2, z: 0.06, c0: 'accent', c1: 'core', c2: 'secondary' },
+    { name: 'hoar', kind: 3, z: -0.04, c0: 'secondary', c1: 'accent', c2: 'primary' },
   ];
   for (let i = 0; i < bands.length; i += 1) {
     const band = bands[i]!;
     const dir = i % 2 === 0 ? 1 : -1;
     fx.shape(snowBand, {
-      name: band.name, dur: DURATION, pos: [0, 0], size: [W, H],
+      name: band.name, dur: DURATION, pos: [0, 0, band.z], facing: 'upright', size: [W, H],
       color: band.c0, color2: band.c1, color3: band.c2, glow: 0.15,
       alpha: alive,
       p: {
@@ -97,32 +97,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
     for (let i = 0; i < 3; i += 1) if (r < cum[i + 1]!) return i;
     return 3;
   };
-  const pose = (t: number): { x: number; y: number; ang: number; scale: number } => {
+  const pose = (t: number): { x: number; y: number; z: number; ang: number; lean: number; scale: number } => {
     const r = rAt(t);
     const i = bandAt(r);
     const local = progress(i, t);
     const dir = i % 2 === 0 ? 1 : -1;
     const xn = dir > 0 ? -REVEAL + 2 * REVEAL * local : REVEAL - 2 * REVEAL * local;
     let vn = midV(i, xn);
+    let pz = bands[i]!.z + 0.08;
     if (i > 0 && local < 0.10) {
       const blend = ease.inOut(local / 0.10);
       vn = midV(i - 1, xn) + (vn - midV(i - 1, xn)) * blend;
+      pz = bands[i - 1]!.z + 0.08 + (pz - (bands[i - 1]!.z + 0.08)) * blend;
     }
     let px = W * xn;
     let py = H * vn;
     let scale = t < 0.08 ? ease.outBack(clamp01(t / 0.08)) : 1;
-    if (t > drawEnd) {
-      const q = clamp01((t - drawEnd) / LIFT);
-      px += 0.30 * k * ease.out(q);
-      py += 0.46 * k * ease.out(q);
-      scale = 1 - ease.in(q);
-    }
     const liftQ = clamp01((t - drawEnd) / LIFT);
+    if (t > drawEnd) {
+      px += 0.30 * k * ease.out(liftQ);
+      py += 0.46 * k * ease.out(liftQ);
+      pz += 0.45 * k * ease.out(liftQ);
+      scale = 1 - ease.in(liftQ);
+    }
     const hand = calm ? 0 : 0.075 * Math.sin(t * 12 + phase * TAU) * (1 - 0.6 * liftQ);
-    return { x: px, y: py, ang: 1.14 + hand, scale };
+    return { x: px, y: py, z: pz, ang: 1.14 + hand, lean: 0.48 + hand * 0.5, scale };
   };
   const facet = (color: 'ink' | 'core' | 'primary' | 'secondary' | 'accent',
     s0: number, s1: number, acc: number, wf: number, taper: (s: number) => number): void => {
+    const zLayer = color === 'ink' ? -0.02 : (acc !== 0 ? 0.015 : 0);
     fx.ribbon({
       name: 'pencil', dur: DURATION, segments: 2, color, glow: 0,
       path: (s, u) => {
@@ -131,7 +134,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const across = wB * acc;
         const nx = -Math.sin(p.ang);
         const ny = Math.cos(p.ang);
-        return [p.x + along * Math.cos(p.ang) + across * nx, p.y + along * Math.sin(p.ang) + across * ny];
+        return [
+          p.x + along * Math.cos(p.ang) + across * nx,
+          p.y + along * Math.sin(p.ang) + across * ny,
+          p.z + along * p.lean + zLayer,
+        ];
       },
       width: (u) => wB * wf * pose(u * DURATION).scale,
       alpha: (u) => Math.min(1, pose(u * DURATION).scale),
@@ -172,6 +179,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color: ['core', 'primary'],
     alphaOver: (u) => Math.min(1, u / 0.12) * (1 - clamp01((u - 0.6) / 0.4)),
     glow: 0.8,
+    depthOffset: (p) => bands[0]!.z + (p.r[3] - 0.5) * 0.9 * (0.25 + 0.75 * p.u),
   });
 
   fx.sound('click', { at: 0.02, volume: 0.7 });

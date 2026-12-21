@@ -22,15 +22,23 @@ function build(fx: Fx<Param>) {
   // Measure along the ellipse from the crest. A steep leading face falls into a longer, rippled wake.
   const swell = (d: number) => Math.exp(-((d * (d > 0 ? 7 : 3.4)) ** 2)) * Math.cos(10 * d)
     + 0.22 * Math.exp(-(((d + 0.56) * 6) ** 2));
-  const orbit = (d: number, u: number, offset = 0): [number, number] => {
+  // Lean the flat ellipse into an orbital ring in 3D. The z term keeps the plane's own tilt, so the
+  // projected x and y stay exactly as drawn while the orbit opens up as the camera turns around it.
+  const leanX = 0.45, leanY = -0.7;
+  const orbit = (d: number, u: number, offset = 0): [number, number, number] => {
     const a = phase(u) + d * span;
     const x = Math.cos(a), y = Math.sin(a);
     // Compress the displacement at the two tight turns, where the orbit has least room to bend.
     const normal = Math.hypot(depth * x, y);
-    const lift = (height * swell(d) * (0.42 + 0.58 * normal) + offset) / normal;
+    const swellAt = height * swell(d) * (0.42 + 0.58 * normal);
+    const lift = (swellAt + offset) / normal;
     const px = r * x * (1 + depth * lift), py = r * y * (depth + lift);
-    return [px * c - py * s, px * s + py * c];
+    // The crest also rises out of the ring's plane, so the travelling swell has depth of its own.
+    const rise = 0.8 * r * swellAt;
+    return [px * c - py * s, px * s + py * c, leanX * px + (leanY / depth) * py + rise];
   };
+  // Slopes of the ring's plane in the turned frame, so detail lying on the rim follows its tilt.
+  const slopeX = leanX * c - (leanY / depth) * s, slopeY = leanX * s + (leanY / depth) * c;
   // Put more of the rim samples near the wave and use longer chords on the quiet side.
   const rim = (t: number, u: number) => orbit(((t - 0.5) * TAU + 0.6 * Math.sin(TAU * t)) / span, u);
   const wave = (t: number, u: number) => orbit(1.32 * t - 0.98, u);
@@ -66,9 +74,11 @@ function build(fx: Fx<Param>) {
       fx.ribbon({ ...line, name: 'glints', segments: 4, width: u => size * 0.65 * twinkle(u),
         color: i % 3 === 1 ? 'primary' : 'core', glow: 0.72, taper: t => (1 - Math.abs(2 * t - 1)) ** 1.5,
         path: (t, u) => {
-          const [x, y] = orbit(d, u, offset);
+          const [x, y, z] = orbit(d, u, offset);
           const length = size * (2 * t - 1) * twinkle(u);
-          return vertical ? [x, y + length] : [x + length * 0.74, y];
+          // Keep each arm in the ring's plane so the sparkle turns with the orbit in space.
+          return vertical ? [x, y + length, z + slopeY * length]
+            : [x + length * 0.74, y, z + slopeX * length * 0.74];
         } });
     }
   }

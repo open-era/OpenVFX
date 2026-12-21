@@ -31,6 +31,7 @@ function psi(x: number, y: number, a: number): number {
 export default defineEffect({
   id: 'ambient.discovery',
   title: 'Iron whiskers',
+  kind: 'grains',
   category: 'ambient',
   use: 'Iron filings over two magnets gather into curved whiskers that stretch as the poles move apart: for a science scene or a field puzzle; set the gap live.',
   find: {
@@ -104,19 +105,25 @@ export default defineEffect({
     if (soft) {
       for (const side of [-1, 1] as const) {
         fx.shape(glow, {
-          name: 'halo', pos: (u) => [side * halfGap(fx.input('gap', P.gap), u * DURATION), 0], size: 1.5,
+          name: 'halo', space: 'ground', facing: 'floor',
+          pos: (u) => [side * halfGap(fx.input('gap', P.gap), u * DURATION), 0, 0.01], size: 1.5,
           color: side < 0 ? 'primary' : 'secondary', color2: 'core', glow: 1, alpha: 0.4, p: { power: 1.7 },
         });
       }
     }
 
-    // ---- the magnets under the paper: two bars facing each other, a coloured pole at each inner end.
+    // ---- the magnets under the paper: stacked floor-lying slabs give the rounded bars thickness while sliding live.
+    const magSlices = soft ? [0, 0.04, 0.08, 0.12, 0.16] : [0, 0.16];
+    const magAlpha = soft ? 0.17 : 0.6;
     for (const side of [-1, 1] as const) {
-      fx.shape(barMagnet, {
-        name: 'magnets', pos: (u) => [side * (halfGap(fx.input('gap', P.gap), u * DURATION) + L), 0], size: [L + 0.2, T * 0.5 + 0.2],
-        color: side < 0 ? 'primary' : 'secondary', color2: 'core', color3: 'accent', glow: 0, alpha: 0.6,
-        p: { halfLong: L, halfThick: T * 0.5, tip: 0.3 * L + 0.1, face: -side, round: 0.09 },
-      });
+      for (const z of magSlices) {
+        fx.shape(barMagnet, {
+          name: 'magnets', space: 'ground', facing: 'floor',
+          pos: (u) => [side * (halfGap(fx.input('gap', P.gap), u * DURATION) + L), 0, z], size: [L + 0.2, T * 0.5 + 0.2],
+          color: side < 0 ? 'primary' : 'secondary', color2: 'core', color3: 'accent', glow: 0, alpha: magAlpha,
+          p: { halfLong: L, halfThick: T * 0.5, tip: 0.3 * L + 0.1, face: -side, round: 0.09 },
+        });
+      }
     }
 
     // ---- the grains: a small simulation. Every grain has a whisker (a level line of the flux function) it belongs to; it
@@ -194,12 +201,13 @@ export default defineEffect({
         });
       }
     };
-    fx.sim<State>({ name: 'grains', init, step: (s, dt, t, rng, io) => step(s, dt, t, rng, io), draw });
+    fx.sim<State>({ name: 'grains', space: 'ground', init, step: (s, dt, t, rng, io) => step(s, dt, t, rng, io), draw });
 
     // ---- loose dust shaken off the paper: it falls under the game's gravity and drifts with its wind.
     fx.sprites({
       name: 'dust', sprite: 'mote', rate: P.dust * n, life: [0.5, 1],
-      from: { shape: 'box', w: 2.2 + P.gap, h: 1.8 * P.reach }, dir: 0, spread: Math.PI, speed: [0.1, 0.5], gravity: 0.7, drag: 1.2,
+      from: { shape: 'box', w: 2.2 + P.gap, h: 1.8 * P.reach }, dir: fx.rand.angle(), spread: Math.PI, speed: [0.1, 0.5], gravity: 0.7, drag: 1.2,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.6 * p.u,
       size: [0.03 * Math.sqrt(chunk), 0.055 * Math.sqrt(chunk)], sizeOver: pix ? keys([0, 1], [0.7, 1], [1, 0]) : keys([0, 1], [0.8, 0.8], [1, 0.2]),
       alphaOver: pix ? undefined : fade(0.15, 0.4), color: ['secondary', 'accent', 'primary'], glow: soft ? 1 : 0,
     });

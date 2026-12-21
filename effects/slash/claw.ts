@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 
 type Param = 'claws' | 'length' | 'spacing' | 'width' | 'curve' | 'reach' | 'flecks' | 'hold';
 
@@ -66,6 +66,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const mid = (count - 1) * 0.5;
   const totalFlecks = Math.round(fx.p.flecks);
   const flecksPerClaw = totalFlecks > 0 ? Math.max(1, Math.round((totalFlecks / count) * n)) : 0;
+  // Depth sweep of the rake: from the near side (+z) near the shoulder to the far side (-z) at the lower
+  // tip, its middle bowing away from the viewer so the 3D hook keeps the planar curve's handedness.
+  const zSweep = (clawLen: number, s: number): number =>
+    clawLen * (0.16 - 0.32 * s - 0.13 * Math.sin(Math.PI * s));
 
   for (let i = 0; i < count; i += 1) {
     const rel = i - mid;
@@ -79,12 +83,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const at = i * stagger;
 
     // Curved diagonal claw tear path: s = 0 upper start, s = 0.5 bowed forward toward +x, s = 1 lower sharp tip.
-    const pointAt = (s: number): Vec2 => {
+    // The talons also fan apart in depth as the paw extends toward the tip. The x/y projection is the original curve.
+    const pointAt = (s: number): Vec3 => {
       const a = (s - 0.5) * clawLen + alongShift;
       const bow = clawCurve * Math.sin(Math.PI * s);
       const px = reach + DIR_X * a + NORM_X * (perp + bow);
       const py = DIR_Y * a + NORM_Y * (perp + bow);
-      return [px, py];
+      const pz = zSweep(clawLen, s) - rel * spacing * 0.7 * (0.3 + 0.7 * s);
+      return [px, py, pz];
     };
 
     // ---- 1. Bright outer claw edge (`tears`): sweeps from primary through hot core into the sharp accent tip.
@@ -124,7 +130,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
       fx.sprites({
         name: 'flecks', at: fleckAt, sprite: 'spark',
         count: flecksPerClaw, emit: 0.025, life: [maxFleckLife * 0.62, maxFleckLife],
-        from: { shape: 'point', at: tip },
+        from: { shape: 'point', at: [tip[0], tip[1]] },
+        flight: { from3d: { shape: 'sphere', at: tip, r: 0.055 }, tilt: calm ? 0.2 : 0.4, dragZ: 4.0 },
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.26 * (0.35 + 0.65 * p.u),
         dir: tipDir, spread: 0.72,
         speed: calm ? [1.0, 2.1] : [2.3, 5.0],
         drag: 4.0, gravity: 7.0,
@@ -140,11 +148,17 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // ---- 4. Subtle mist of fine glints shed along the diagonal rake as the claws pass.
   const startMid: Vec2 = [reach - DIR_X * len * 0.36, -DIR_Y * len * 0.36];
   const endMid: Vec2 = [reach + DIR_X * len * 0.36, DIR_Y * len * 0.36];
+  const rakeZ0 = zSweep(len, 0.14);
+  const rakeZ1 = zSweep(len, 0.86);
+  const mid3: Vec3 = [(startMid[0] + endMid[0]) * 0.5, (startMid[1] + endMid[1]) * 0.5, (rakeZ0 + rakeZ1) * 0.5];
+  const rakeRadius = 0.5 * Math.hypot(endMid[0] - startMid[0], endMid[1] - startMid[1], rakeZ1 - rakeZ0);
   fx.sprites({
     name: 'glints', at: 0.03, sprite: 'mote',
     count: Math.max(4, Math.round(count * 2.2 * n)), emit: Math.max(0.05, (count - 1) * stagger),
     life: [0.14, 0.24],
     from: { shape: 'line', from: startMid, to: endMid },
+    flight: { from3d: { shape: 'sphere', at: mid3, r: rakeRadius * 0.78 }, tilt: 0.45, dragZ: 3.2 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.34 * (0.4 + 0.6 * p.u),
     dir: TILT, spread: 1.4,
     speed: calm ? [0.3, 0.9] : [0.75, 2.0],
     drag: 3.2, gravity: 3.8,

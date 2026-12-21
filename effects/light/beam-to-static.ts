@@ -46,7 +46,7 @@ export default defineEffect({
     const r = Math.min(radius * weight, 0.31 * pitch);
     const phase = fx.rand.range(-0.02, 0.02);
 
-    // Each interval pinches onto its own fixed point. The points never inherit particle drift.
+    // Each interval pinches onto its own fixed point in space. The points never inherit particle drift.
     for (let i = 0; i < n; i++) {
       const s = (i + 0.5) / n;
       const x = (s - 0.5) * length;
@@ -55,13 +55,18 @@ export default defineEffect({
       const beamEnd = split - 0.08 + pinch;
       const melt = (u: number) => smooth((u * beamEnd - split + 0.08) / pinch);
       const body = (u: number) => beam * (0.8 + 0.2 * smooth(u * beamEnd / 0.09)) * (1 - melt(u));
-      const band = {
+      const beadZ = fx.rand.range(-0.52, 0.52) * spread;
+      const band = (zOff: number) => ({
         dur: duration * beamEnd, segments: 2, taper: () => 1,
-        path: (v: number, u: number): [number, number] => [x + (v - 0.5) * pitch * (1 - 0.88 * melt(u)), 0],
-      };
-      fx.ribbon({ ...band, name: 'sheath', width: u => body(u) * (1 - 0.65 * melt(u)), color: 'secondary', glow: 0.34 });
-      fx.ribbon({ ...band, name: 'beam', width: u => body(u) * 0.72, color: 'primary', glow: 0.48 });
-      fx.ribbon({ ...band, name: 'filament', width: u => body(u) * (0.32 + 0.44 * melt(u)), color: 'core', glow: 0.58 });
+        path: (v: number, u: number): [number, number, number] => [
+          x + (v - 0.5) * pitch * (1 - 0.88 * melt(u)),
+          0,
+          zOff + (beadZ - zOff) * melt(u),
+        ],
+      });
+      fx.ribbon({ ...band(-beam * 0.36), name: 'sheath', width: u => body(u) * (1 - 0.65 * melt(u)), color: 'secondary', glow: 0.34 });
+      fx.ribbon({ ...band(0), name: 'beam', width: u => body(u) * 0.72, color: 'primary', glow: 0.48 });
+      fx.ribbon({ ...band(beam * 0.22), name: 'filament', width: u => body(u) * (0.32 + 0.44 * melt(u)), color: 'core', glow: 0.58 });
 
       const end = linger + fx.rand.range(-0.08, 0.015);
       const bead = r * fx.rand.range(0.86, 1.2);
@@ -71,15 +76,16 @@ export default defineEffect({
       const dotSize = (u: number) => bead * smooth(u * life / 0.075) * smooth((1 - u) * life / 0.12);
       fx.ribbon({
         name: 'dots', at: duration * start, dur: duration * life, segments: 12,
-        path: (v, u) => [x + (2 * v - 1) * dotSize(u), offset],
+        path: (v, u): [number, number, number] => [x + (2 * v - 1) * dotSize(u), offset, beadZ],
         width: u => 2 * dotSize(u), taper: round,
         color: i % 3 ? ['primary', 'core', 'primary'] : ['accent', 'core', 'accent'], glow: 0.58,
       });
 
-      // Small circular ribbon cross-sections keep the scattered grain pinned even in wind.
+      // Small circular ribbon cross-sections scattered cylindrically round the beam keep the grain pinned in 3D even in wind.
       for (const side of [-1, 1]) {
         const cx = x + pitch * fx.rand.range(-0.44, 0.44);
         const cy = side * spread * fx.rand.range(0.43, 1);
+        const cz = (fx.rand.range(0, 1) > 0.5 ? 1 : -1) * spread * fx.rand.range(0.4, 1.05);
         const onset = split + fx.rand.range(-0.045, 0.045);
         const tail = linger + fx.rand.range(-0.12, 0.01);
         const small = r * fx.rand.range(0.59, 0.92);
@@ -88,7 +94,7 @@ export default defineEffect({
         fx.ribbon({
           name: 'grain', at: duration * onset, dur: duration * grainLife, segments: 6,
           color: (i + side) % 3 === 0 ? 'secondary' : 'accent', glow: 0.46,
-          path: (v, u) => [cx + (2 * v - 1) * size(u), cy],
+          path: (v, u): [number, number, number] => [cx + (2 * v - 1) * size(u), cy, cz],
           width: u => 2 * size(u), taper: round,
         });
       }

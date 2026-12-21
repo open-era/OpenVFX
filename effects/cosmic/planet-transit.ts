@@ -1,6 +1,15 @@
 import { defineEffect, type Fx } from '../../core/index.ts';
 import { transitCorona, transitSun, transitWorld } from '../../shapes/planet-transit.ts';
 
+// A meridian from pole to pole, revolved around the planet's spin axis.
+const globe = {
+  kind: 'lathe' as const, segments: 28,
+  profile: Array.from({ length: 15 }, (_, i): [number, number] => {
+    const a = i * Math.PI / 14;
+    return [i === 0 || i === 14 ? 0 : Math.sin(a), -Math.cos(a)];
+  }),
+};
+
 function smooth(x: number) {
   const t = Math.max(0, Math.min(1, x));
   return t * t * (3 - 2 * t);
@@ -29,17 +38,34 @@ function build(fx: Fx) {
     return smooth((1 + planet - d) / (2 * planet)) * (1 - 0.35 * Math.min(1, d * d));
   };
   const flux = (u: number) => 1 - dimming * obscured(u);
+  const height = 0.9 * R;
+  const body = (u: number) => R * planet * smooth((u - 0.065) / 0.09) * smooth((0.92 - u) / 0.09);
+  // The mesh camera projects up by cos(30°) and away by sin(30°). Resolve
+  // the orbit's depth from the original chord so its flat projection stays exact.
+  const rise = R * (1.12 + planet) * Math.sin(tilt) / Math.max(0.62, travel);
+  const altitude = (u: number) => height + R * impact * Math.cos(tilt) + (2 * u - 1) * rise;
+  const orbit = (u: number) => 2 * (Math.sqrt(0.75) - 1) * altitude(u);
+  const starDepth = -R * (0.56 + planet);
   fx.shape(transitCorona, {
+    pos: [0, height, starDepth - 0.04 * R],
     name: 'corona', dur, size: u => 2 * size(u), color: 'secondary', color2: 'accent', glow: 0.6,
     p: { rays: Math.round(rays), reach, flux, phase: u => phase + (calm ? 0 : 0.14 * u) },
   });
   fx.shape(transitSun, {
+    pos: [0, height, starDepth],
     name: 'star', dur, size: u => size(u) / 0.92, color: 'core', color2: 'primary', color3: 'accent', glow: 0,
     p: { flux: u => 0.24 + 0.76 * flux(u), phase: u => phase + (calm ? 0 : u * 0.14) },
   });
+  fx.mesh({
+    name: 'planet', dur, size: body, geometry: globe,
+    pos: [0, 0, altitude(0)], lift: 2 * rise / dur,
+    radius: u => Math.hypot(R * x(u), orbit(u)), rot: u => Math.atan2(-orbit(u), R * x(u)),
+    color: 'primary', color2: 'accent', color3: 'core', rim: 4 * rim, emissive: 0, fallback: 'none',
+  });
+  // The unlit hemisphere filters the globe's reflected light, leaving the sunward limb visible.
   fx.shape(transitWorld, {
-    name: 'planet', dur, size: u => R * planet / 0.92 * smooth((u - 0.065) / 0.09) * smooth((0.92 - u) / 0.09),
-    pos: u => [R * x(u), R * y(u)], color: 'primary', color2: 'accent', color3: 'core', glow: 0,
+    name: 'planet', dur, size: u => body(u) / 0.92, alpha: 0.9,
+    pos: u => [R * x(u), altitude(u), orbit(u)], color: 'primary', color2: 'accent', color3: 'core', glow: 0,
     p: { sunX: u => -x(u), sunY: u => -y(u), rim, shade: fx.recoloured('planet', true) ? 0.55 : 0.085 },
   });
   fx.sound('whoosh', { at: dur * (0.5 - crossing * 0.25), volume: 0.22, pitch: 0.65 });
@@ -54,6 +80,7 @@ export default defineEffect({
     zh: ['行星凌日', '行星遮挡恒星', '恒星亮度下降', '日偏食', '系外行星剪影'],
   },
   events: ['achievement'], timing: 'once', duration: 3.6, extent: 2.28, extentMax: 3.5,
+  center: [0, 0.99],
   kind: 'glow', objects: ['star', 'planet'], elemental: true,
   params: {
     radius: { default: 1.1, min: 0.78, max: 1.35, about: 'Stellar radius in world units.' },

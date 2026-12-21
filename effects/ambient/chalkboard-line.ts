@@ -1,5 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
-import { chalkDeposit, slateChalk, writingSlate } from '../../shapes/chalkboard-line.ts';
+import { BOARD_DEPTH, boardSlab, chalkDeposit, slateChalk, writingSlate } from '../../shapes/chalkboard-line.ts';
 
 const duration = 1.85;
 const smooth = (x: number) => {
@@ -7,35 +7,88 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+function chalkY(x: number, slope: number, bend: number, phase: number): number {
+  const wave = Math.sin(x * 6.4 + phase * 5.0) + 0.37 * Math.sin(x * 17.0 - phase * 7.0);
+  return -0.054 + slope * x + bend * wave;
+}
+
 function draw(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
   const { reach, slope, bend, width, tooth, drawTime, stick, height, rim } = fx.p as Record<'reach' | 'slope' | 'bend' | 'width' | 'tooth' | 'drawTime' | 'stick' | 'height' | 'rim', number>;
   const end = 0.18 + drawTime;
+  const phase = fx.rand.next();
+  const faceZ = BOARD_DEPTH;
   const size = (u: number) => 2.35 * Math.sqrt(fx.intensity) *
     (calm ? 1 : smooth(u / 0.095)) * (1 - smooth((u - 0.78) / 0.195));
   const progress = (u: number) => smooth((u * duration - 0.18) / drawTime);
   const head = (u: number) => reach * (2 * progress(u) - 1);
-  const path = { head: calm ? reach : head, slope, bend };
+  const headAt = (u: number) => calm ? reach : head(u);
+  const path = { head: headAt, slope, bend, phase };
   const pressure = (u: number) => width * smooth((u * duration - 0.1) / (calm ? drawTime : 0.1));
   const mark = { ...path, reach, tooth, width: pressure };
+  const stickSize = (u: number) => stick * smooth(u / 0.09) * (1 - smooth((u * duration - end) / 0.22));
+  const stickLift = (u: number) => calm ? 0 : 0.1 * smooth((u * duration - end) / 0.2);
 
+  // Solid bevelled slate slab resting on the floor plane for real 3D thickness at every angle.
+  fx.mesh({
+    name: 'board',
+    geometry: boardSlab(height),
+    dur: duration,
+    size,
+    variation: 0,
+    color: 'accent',
+    color2: 'secondary',
+    color3: 'primary',
+    rim: 0.35,
+    emissive: 0,
+    fallback: 'none',
+  });
   fx.shape(writingSlate, {
-    name: 'board', dur: duration, size, color: 'secondary', color2: 'primary', color3: 'accent',
+    name: 'board', space: 'ground', dur: duration, size,
+    pos: (u) => [0, 0, (faceZ + 0.005) * size(u)],
+    color: 'secondary', color2: 'primary', color3: 'accent',
     glow: 0, p: { height, rim, pigment: fx.recoloured('board') ? 0.88 : 0.25 },
   });
   fx.shape(chalkDeposit, {
-    name: 'powder', dur: duration, size, color: 'primary', color2: 'core', glow: 0,
+    name: 'powder', space: 'ground', dur: duration, size,
+    pos: (u) => [0, 0, (faceZ + 0.011) * size(u)],
+    color: 'primary', color2: 'core', glow: 0,
     p: { ...mark, flecks: 1 },
   });
   fx.shape(chalkDeposit, {
-    name: 'line', dur: duration, size, color: 'core', color2: 'primary', glow: 0,
+    name: 'line', space: 'ground', dur: duration, size,
+    pos: (u) => [0, 0, (faceZ + 0.016) * size(u)],
+    color: 'core', color2: 'primary', glow: 0,
     p: { ...mark, flecks: 0 },
   });
+  // Thin 3D chalk bead tracing the exact hand-drawn path slightly proud of the slate surface.
+  fx.ribbon({
+    name: 'line',
+    space: 'ground',
+    dur: duration,
+    segments: 24,
+    width: (u) => (calm ? 1 : smooth((u * duration - 0.18) / 0.06)) * pressure(u) * 0.34 * size(u),
+    taper: (s) => Math.sin(Math.PI * Math.min(1, Math.max(0.05, s))) ** 0.25,
+    color: ['primary', 'core'],
+    alpha: (u) => 0.42 * (calm ? 1 : smooth((u * duration - 0.18) / 0.06)) * (1 - smooth((u - 0.76) / 0.16)),
+    glow: 0,
+    path: (s, u) => {
+      const k = size(u);
+      const x1 = headAt(u);
+      const x = -reach + (x1 + reach) * s;
+      const y = chalkY(x, slope, bend, phase);
+      const arch = 0.006 * Math.sin(Math.PI * s);
+      return [x * k, y * k, (faceZ + 0.02 + arch) * k];
+    },
+  });
+  // Chalk stick angled upward off the slate surface, lifting higher in z once the stroke ends.
   fx.shape(slateChalk, {
-    name: 'stick', dur: duration, size, color: 'core', color2: 'primary', color3: 'accent', glow: 0,
+    name: 'stick', space: 'ground', dur: duration, size, facing: [0, -0.68, 0.73],
+    pos: (u) => [0, 0, (faceZ + 0.055 + stickLift(u) * 0.8) * size(u)],
+    color: 'core', color2: 'primary', color3: 'accent', glow: 0,
     p: {
       ...path,
-      size: (u) => stick * smooth(u / 0.09) * (1 - smooth((u * duration - end) / 0.22)),
-      lift: (u) => calm ? 0 : 0.1 * smooth((u * duration - end) / 0.2),
+      size: stickSize,
+      lift: stickLift,
     },
   });
   fx.sound('click' as Parameters<typeof fx.sound>[0], { at: 0.18, volume: 0.25 });

@@ -27,21 +27,30 @@ function build(calm: boolean) {
     const slope = (u: number) => tilt * (calm ? 0.53 + 0.18 * tip(u) : tip(u) + 0.065 * Math.sin(3.14 * tip(u)));
     const reach = (u: number) => (0.92 - 0.68 * slope(u)) * (0.25 + 0.75 * smooth((u - 0.06) / 0.24));
 
+    // Built in 3D: the plank floor and the projected sun patch lie on the floor, the casement
+    // stands upright on the sill above the far edge of the boards, and the drifting motes fan
+    // out through the depth of the sunbeam. Flat hosts ignore z and facing, so the 2D view is
+    // drawn exactly as before.
     fx.shape(pitchedBoards, {
       name: 'floor', dur, size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      space: 'ground',
       p: { slope, depth, boards: Math.round(boards) },
     });
     fx.shape(leaningSunPatch, {
       name: 'sunlight', dur, size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.26,
+      space: 'ground', pos: [0, 0, 0.03],
       p: { slope, depth, width, slant, reach },
     });
     fx.shape(morningCasement, {
       name: 'window', dur, size, color: 'primary', color2: 'core', color3: 'secondary', glow: 0,
+      pos: [0, 0, -0.06], facing: 'upright',
       p: { width, sun: (u: number) => width * (0.29 + 0.16 * tip(u)) },
     });
     fx.sprites({
       name: 'dust', sprite: 'mote', at: dur * 0.14, count: dust * fx.intensity, emit: dur * 0.46,
       from: { shape: 'line', from: [-0.27 * span, -0.23 * span], to: [0.37 * span, 0.38 * span] },
+      // The motes hang in the sunbeam: near the sill at the top, drifting forward over the floor below.
+      depthOffset: (p) => Math.max(0.05, 0.52 - 0.54 * p.y) + (p.r[3] - 0.5) * 0.22 * (0.4 + 0.6 * p.u),
       life: [0.42, 0.82], speed: calm ? 0.035 : [0.08, 0.36], gravity: calm ? -0.08 : -0.32,
       size: [0.026, 0.059], color: ['accent', 'core', 'primary'], glow: 0.63,
       sizeOver: keys([0, 0], [0.24, 1], [0.65, 0.86], [1, 0]), alphaOver: fade(0.2, 0.36),

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 
 const round = (s: number) => Math.sqrt(Math.max(0, 4 * s * (1 - s)));
 
@@ -47,25 +47,27 @@ export default defineEffect({
       const reach = fx.rand.range(0.91, 1.04);
       spokes.push([reach * Math.cos(angle), reach * 0.86 * Math.sin(angle) - hub]);
     }
-    // The cross threads and both rows of footprints use the same bowed spans.
-    const silk = (index: number, ring: number): Vec2 => {
+    // The cross threads and both rows of footprints use the same bowed 3D funnel spans over the ground.
+    const silk = (index: number, ring: number): Vec3 => {
       const i = Math.floor(index), s = index - i;
       const [ax, ay] = spokes[i % 12]!;
       const [bx, by] = spokes[(i + 1) % 12]!;
-      const d = r * ring * (1 - 4 * slack * s * (1 - s));
-      return [d * (ax + (bx - ax) * s), r * hub + d * (ay + (by - ay) * s)];
+      const sag = 4 * slack * s * (1 - s);
+      const d = r * ring * (1 - sag);
+      const z = r * (0.04 + 0.14 * Math.pow(ring, 1.35) - 0.045 * ring * sag);
+      return [d * (ax + (bx - ax) * s), r * hub + d * (ay + (by - ay) * s), Math.max(0.015, z)];
     };
     const span = 2.48;
     const veil = (u: number) => ease.inOut(clamp01(u * 11)) * ease.inOut(clamp01((1 - u) * 4));
     const retract = (u: number) => fx.reduced ? 1 : ease.inOut(clamp01((1 - u) * 5.5));
     const line = thread * k * (fx.look.theme.pixel > 0 ? 1.32 : 1);
     for (let i = 0; i < 12; i++) {
-      fx.ribbon({ name: 'spokes', dur: span, segments: 2, head: retract, path: s => silk(i, s * 1.055),
+      fx.ribbon({ name: 'spokes', space: 'ground', dur: span, segments: 6, head: retract, path: s => silk(i, s * 1.055),
         width: u => line * veil(u), taper: s => 1 - 0.72 * s ** 5,
         alpha: flat ? 1 : u => 0.82 * veil(u), color: ['secondary', 'primary', 'secondary'], glow: 0.06 });
     }
     for (const ring of [0.21, 0.39, 0.59, 0.81, 0.96]) {
-      fx.ribbon({ name: 'silk', dur: span, segments: ring < 0.5 ? 24 : 36, path: s => silk(s * 12, ring),
+      fx.ribbon({ name: 'silk', space: 'ground', dur: span, segments: ring < 0.5 ? 24 : 36, path: s => silk(s * 12, ring),
         width: u => line * (ring === 0.96 ? 0.58 : 0.84) * veil(u) * (fx.reduced ? 1 : clamp01((retract(u) - ring + 0.18) / 0.22)), taper: () => 1,
         alpha: flat ? 1 : u => 0.74 * veil(u), color: ring === 0.59 || ring === 0.81 ? 'primary' : 'secondary', glow: 0.04 });
     }
@@ -73,8 +75,8 @@ export default defineEffect({
       const pos = silk(fx.rand.range(0, 12), [0.39, 0.96, 0.21, 0.81][i % 4]!);
       const bead = r * fx.rand.range(0.017, 0.037);
       const drop = (u: number) => bead * veil(u) * (fx.reduced ? 1 : retract(u) * (1 + 0.16 * Math.sin(9 * u + i)));
-      fx.ribbon({ name: 'dew', dur: span, segments: 4, color: ['primary', 'core', 'primary'], glow: 0.25,
-        path: (s, u) => [pos[0] + (2 * s - 1) * drop(u), pos[1]], width: u => 2 * drop(u), taper: round });
+      fx.ribbon({ name: 'dew', space: 'ground', dur: span, segments: 4, color: ['primary', 'core', 'primary'], glow: 0.25,
+        path: (s, u) => [pos[0] + (2 * s - 1) * drop(u), pos[1], pos[2] + drop(u) * 0.45], width: u => 2 * drop(u), taper: round });
     }
     const steps = Math.round(count), stride = 5.3 / (steps - 1);
     for (let i = 0; i < steps; i++) {
@@ -95,10 +97,12 @@ export default defineEffect({
         const press = (u: number) => ease.outCubic(clamp01(u * dur / (fx.reduced ? 0.36 : 0.075)));
         const reach = (u: number) => size * press(u) * (flat ? fade(u) : 0.52 + 0.48 * fade(u));
         const dx = Math.cos(rot), dy = Math.sin(rot);
-        const point = (x: number, y: number, u: number): Vec2 => [
-          pos[0] + reach(u) * (x * dx - y * dy), pos[1] + reach(u) * (x * dy + y * dx),
+        const point = (x: number, y: number, u: number): Vec3 => [
+          pos[0] + reach(u) * (x * dx - y * dy),
+          pos[1] + reach(u) * (x * dy + y * dx),
+          Math.max(0.01, pos[2] - 0.012 * press(u) * r),
         ];
-        const contact = { name: outer ? 'outerClaws' : 'innerClaws', at, dur,
+        const contact = { name: outer ? 'outerClaws' : 'innerClaws', space: 'ground' as const, at, dur,
           alpha: flat ? 1 : fade, glow: 0.26, segments: 2 };
         fx.ribbon({ ...contact, segments: 4, path: (s, u) => point(s - 0.85, 0, u),
           width: u => 0.8 * reach(u), taper: round, color: ['accent', 'accent', 'core'] });

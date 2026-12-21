@@ -8,8 +8,11 @@ function build(fx: Fx<Controls>) {
   const calm = fx.reduced;
   const n = Math.round(bounces);
   const side = fx.rand.sign();
+  const zSide = fx.rand.sign();
   const tilt = fx.rand.range(-0.16, 0.16);
+  const zTilt = fx.rand.range(-0.22, 0.22);
   const bow = fx.rand.range(0.18, 0.42) * side;
+  const zBow = fx.rand.range(0.32, 0.58) * zSide;
   const k = Math.sqrt(fx.intensity);
   const weight = width * k * (1 + fx.look.solid * 0.35);
   const envelope = fade(0.06, 0.17);
@@ -24,13 +27,14 @@ function build(fx: Fx<Controls>) {
   }
   const settle = (u: number) => 1 - clamp01((u - 0.065 - travel) / 0.095);
   const beat = (u: number) => Math.pow(Math.abs(Math.cos(Math.PI * clock(u))), 8) * settle(u);
-  function string(s: number, u: number): [number, number] {
+  function string(s: number, u: number): [number, number, number] {
     const live = height(u);
     s = live + (s - live) * show(u);
     const d = s - live;
-    const kick = calm ? 0 : side * Math.cos(Math.PI * clock(u)) * Math.exp(-40 * d * d) * settle(u);
-    const x = length * tilt * (s - 0.5) + bend * Math.sin(Math.PI * s) * (bow + kick);
-    return [x, length * (s - 0.5)];
+    const kick = calm ? 0 : Math.cos(Math.PI * clock(u)) * Math.exp(-40 * d * d) * settle(u);
+    const x = length * tilt * (s - 0.5) + bend * Math.sin(Math.PI * s) * (bow + side * kick);
+    const z = length * zTilt * (s - 0.5) + bend * Math.sin(Math.PI * s) * (zBow + zSide * 0.85 * kick);
+    return [x, length * (s - 0.5), z];
   }
   const pos = (u: number) => string(height(u), u);
   const face = { radius: 0.76, hole: -0.35, bloom: 0.22 };
@@ -38,20 +42,21 @@ function build(fx: Fx<Controls>) {
   fx.ribbon({ ...cord, color: 'secondary', width: u => weight * show(u) });
   fx.ribbon({ ...cord, color: 'primary', width: u => weight * 0.38 * show(u),
     path: (s, u) => {
-      const [x, y] = string(s, u);
-      return [x - weight * 0.2 * show(u), y];
+      const [x, y, z] = string(s, u);
+      return [x - weight * 0.2 * show(u), y, z + weight * 0.22 * show(u)];
     },
   });
   for (let i = 0; i <= n; i++) {
     const knot = (u: number) => string(foot(i), u);
     const catchTime = 0.065 + i * travel / n;
     const knotSize = (u: number) => weight * show(u) * (1.45 + 0.6 * Math.exp(-90 * (clock(u) - i) ** 2));
-    fx.shape(disc, { name: 'knots', pos: knot, size: [knotSize, u => knotSize(u) * 0.72],
+    fx.shape(disc, { name: 'knots', pos: knot, facing: 'camera', size: [knotSize, u => knotSize(u) * 0.72],
       color: 'secondary', color2: 'accent', glow: 0.12, p: face });
     const lifetime = 0.15;
     if (!calm) fx.shape(ring, {
       name: 'echo', at: catchTime * fx.duration, dur: lifetime * fx.duration,
       pos: u => knot(catchTime + u * lifetime),
+      facing: 'floor',
       size: [u => echo * k * 1.28 * (1 - u ** 4), u => echo * k * 0.72 * (1 - u ** 4)],
       color: 'accent', color2: 'primary', glow: 0.45,
       p: { radius: u => 0.22 + 0.40 * (1 - (1 - u) ** 3), width: u => 0.24 - 0.14 * u, bloom: 0.42 },
@@ -63,12 +68,12 @@ function build(fx: Fx<Controls>) {
     path: (s, u) => string(height(u - (1 - s) * 0.42 * travel / n), u),
     color: ['secondary', 'accent', 'primary', 'core'], width: u => radius * k * show(u) * 1.1, glow: 0.63 });
   const r = (u: number) => radius * k * show(u) * (calm ? 0.92 : 0.9 + beat(u) * 0.3);
-  if (fx.look.solid === 0) fx.shape(glow, { name: 'radiance', pos, size: u => 3.1 * r(u),
+  if (fx.look.solid === 0) fx.shape(glow, { name: 'radiance', pos, facing: 'camera', size: u => 3.1 * r(u),
     color: 'secondary', color2: 'primary', alpha: 0.82, glow: 1 });
   const squash = (u: number) => calm ? 1 : 0.9 + 0.44 * beat(u);
-  fx.shape(disc, { name: 'pulse', pos, size: [u => r(u) * squash(u), u => r(u) / squash(u)],
+  fx.shape(disc, { name: 'pulse', pos, facing: 'camera', size: [u => r(u) * squash(u), u => r(u) / squash(u)],
     p: face, color: 'primary', color2: 'core', glow: 0.52 });
-  fx.shape(disc, { name: 'pulse', pos, size: u => 0.52 * r(u), p: face, color: 'accent', color2: 'core', glow: 0.78 });
+  fx.shape(disc, { name: 'pulse', pos, facing: 'camera', size: u => 0.52 * r(u), p: face, color: 'accent', color2: 'core', glow: 0.78 });
 }
 
 export default defineEffect({

@@ -71,7 +71,7 @@ function stage(fx: Fx<Params>, calm: boolean) {
   const H = (troughWorld - botWorld) / 1.52;
   const cyW = troughWorld - 0.66 * H;
   fx.shape(pondWater, {
-    name: 'water', size: [W, H], pos: [cxW, cyW],
+    name: 'water', space: 'ground', size: [W, H], pos: [cxW, cyW],
     color: 'secondary', color2: 'primary', color3: 'core', alpha: SHOW, glow: 0.1,
     p: { wave: 0.11, phase: (u) => phase + u * 0.8, shine: 1 },
   });
@@ -81,7 +81,7 @@ function stage(fx: Fx<Params>, calm: boolean) {
     const at = ringStart(i);
     const wobble = wobbles[i] ?? 0.02;
     fx.shape(snoutRipple, {
-      name: 'ripples', at, dur: RING_LIFE, pos: [0, 0], size: Sring,
+      name: 'ripples', space: 'ground', at, dur: RING_LIFE, pos: [0, 0, 0.018 * K], size: Sring,
       color: 'accent', color2: 'core', alpha: RING_ENV, glow: 0.35,
       p: {
         radius: (u) => ringRadius(i, u) / Sring,
@@ -94,8 +94,8 @@ function stage(fx: Fx<Params>, calm: boolean) {
   // --- the little boat that rides the waves -----------------------------------
   const idle = 0.06 * rock;
   fx.shape(rockingBoat, {
-    name: 'boat', dur, size: B,
-    pos: (u) => [gap, waterY + bob * boatLift(u) + 0.012 * K * calmK * Math.sin(u * dur * 2.3 + seedA)],
+    name: 'boat', dur, size: B, facing: 'upright',
+    pos: (u) => [gap, waterY + bob * boatLift(u) + 0.012 * K * calmK * Math.sin(u * dur * 2.3 + seedA), 0.04 * K],
     rot: (u) => rock * boatSlope(u) + idle * Math.sin(u * dur * 1.9 + seedA),
     color: 'primary', color2: 'secondary', color3: 'accent', alpha: SHOW, glow: 0.12,
     p: { flutter: (u) => phase + u * dur * 5, seam: 0.4 },
@@ -116,8 +116,8 @@ function stage(fx: Fx<Params>, calm: boolean) {
   const snoutY = (u: number): number => K * (snoutYCurve(u) + (u > 0.44 ? 0.02 * Math.sin((u - 0.44) * 14 + seedA) : 0));
   const snoutRot = (u: number): number => snoutRotCurve(u) * (calm ? 0.6 : 1) + (u > 0.44 ? 0.015 * Math.sin((u - 0.44) * 11 + seedA) : 0);
   fx.shape(dogSnout, {
-    name: 'snout', size: S,
-    pos: (u) => [snoutX(u), snoutY(u)],
+    name: 'snout', size: S, facing: 'upright',
+    pos: (u) => [snoutX(u), snoutY(u), 0],
     rot: snoutRot,
     color: 'primary', color2: 'accent', color3: 'core', alpha: SHOW, glow: 0.08,
     p: { blink: blinkCurve },
@@ -130,6 +130,7 @@ function stage(fx: Fx<Params>, calm: boolean) {
       name: 'splash', sprite: 'mote', at: TOUCH, count: Math.round(drops * n), life: [0.36, 0.68],
       from: { shape: 'point', at: [0, waterY] },
       dir: Math.PI / 2, spread: 1.3, speed: [1.9 * K, 4.2 * K], gravity: 13, drag: 0.5,
+      depthOffset: p => (p.r[3] - 0.5) * (0.3 + 0.62 * p.u) * K,
       size: [0.055 * K, 0.115 * K], sizeOver: keys([0, 0.25], [0.35, 1], [1, 0.3]),
       color: ['core', 'accent', 'primary'], alphaOver: fade(0.08, 0.45), glow: 0.8,
     });
@@ -138,6 +139,7 @@ function stage(fx: Fx<Params>, calm: boolean) {
       name: 'splash', sprite: 'mote', at: DRIP_AT, count: Math.max(1, Math.round(drops * 0.4 * n)), life: [0.26, 0.38],
       from: { shape: 'point', at: [snoutX(dripU), snoutY(dripU) - 0.04 * K] },
       dir: -Math.PI / 2, spread: 0.6, speed: [0.05 * K, 0.5 * K], gravity: 10, drag: 0.1,
+      depthOffset: p => (p.r[3] - 0.5) * (0.16 + 0.24 * p.u) * K,
       size: [0.04 * K, 0.075 * K], sizeOver: keys([0, 0.2], [0.3, 1], [1, 0.35]),
       color: ['core', 'primary', 'accent'], alphaOver: fade(0.08, 0.45), glow: 0.7,
     });
@@ -147,9 +149,10 @@ function stage(fx: Fx<Params>, calm: boolean) {
   const glints = Math.round(p.glints);
   if (glints > 0) {
     fx.sprites({
-      name: 'glints', sprite: 'mote', at: 0.16, emit: 1.15, count: Math.round(glints * n), life: [0.28, 0.6],
+      name: 'glints', sprite: 'mote', space: 'ground', flat: true, at: 0.16, emit: 1.15, count: Math.round(glints * n), life: [0.28, 0.6],
       from: { shape: 'box', w: (right - left) * 0.82, h: 0.42 * K, at: [cxW, waterY + 0.06 * K] },
       dir: Math.PI / 2, spread: 6.28, speed: [0.02, 0.12], drag: 0.4,
+      depthOffset: p => (0.03 + 0.035 * p.r[3]) * K,
       size: [0.05 * K, 0.105 * K], sizeOver: keys([0, 0.35], [0.4, 1], [1, 0.4]),
       rot: [0, 6.28], spin: [-1.2, 1.2],
       color: ['core', 'accent', 'primary'], alphaOver: fade(0.25, 0.5), glow: 0.9,

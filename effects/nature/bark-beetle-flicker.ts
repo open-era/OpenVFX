@@ -1,5 +1,16 @@
 import { defineEffect, ease, keys, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { beetleFrame, splitBark, wingCases } from '../../shapes/bark-beetle-flicker.ts';
+
+// The bark slabs and the beetle's wing cases are real planes in space rather than
+// camera-facing cards. The cleft opens toward the viewer between two bark slabs
+// turned apart about the vertical; the beetle climbs in the V, its frame upright
+// at the lips and its twin wing cases domed forward between them.
+const BARK_TURN = 0.34;
+const BARK_LIP_Z = 0.10;
+const ELYTRA_TURN = 0.13;
+const FRAME_Z = 0.13;
+const SHELL_Z = 0.29;
 
 export default defineEffect({
   id: 'nature.bark-beetle-flicker',
@@ -45,23 +56,68 @@ export default defineEffect({
     const pace = (u: number) => TAU * (calm ? 0.5 : 5) * u + phase;
     const gait = (u: number) => (calm ? 0.12 : 1) * Math.sin(pace(u));
     const height = (u: number) => (calm ? 0.13 : 1) * climb * (2 * ease.smooth(u) - 1);
-    const pose = {
-      pos: (u: number): [number, number] => [r * (lean + 0.034 * Math.cos(sweep(u))) * emerge(u), r * height(u) * emerge(u)],
-      size: (u: number) => r * size * emerge(u),
-      rot: (u: number) => lean + 0.12 * gait(u),
-    };
-    fx.shape(splitBark, {
-      name: 'bark', size: u => r * wood(u), color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-      p: { gap, ridges, offset: phase, reflection: u => 0.5 + 0.5 * Math.cos(sweep(u) - 0.3) },
-    });
+    const across = (u: number) => r * (lean + 0.034 * Math.cos(sweep(u))) * emerge(u);
+    const rise = (u: number) => r * height(u) * emerge(u);
+    const squash = (u: number) => r * size * emerge(u);
+    const turn = (u: number) => lean + 0.12 * gait(u);
+
+    // Bark: the two torn strips stand as slabs turned apart around the vertical, their
+    // inner lips forward of the outer edges, so the trunk opens into a V around the
+    // beetle. The split shader is drawn once per slab on its own plane, keeping the
+    // original grain, knot and rim highlight and projecting the same silhouette in 2D.
+    const c = Math.cos(BARK_TURN);
+    const s = Math.sin(BARK_TURN);
+    const cardInner = gap - 0.22;
+    const cardOuter = 0.99;
+    const cardCenter = (cardInner + cardOuter) / 2;
+    const cardHalf = (cardOuter - cardInner) / 2;
+    const barkX = cardCenter * c + gap * (1 - c);
+    const barkZ = BARK_LIP_Z + (gap - cardCenter) * s;
+    for (const side of [1, -1] as const) {
+      fx.shape(splitBark, {
+        name: 'bark',
+        pos: (u: number): Vec3 => [side * r * wood(u) * barkX, 0, r * wood(u) * barkZ],
+        facing: [side * s, 0, c],
+        size: [u => r * wood(u) * cardHalf, u => r * wood(u)],
+        color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+        p: {
+          gap, ridges, offset: phase, reflection: u => 0.5 + 0.5 * Math.cos(sweep(u) - 0.3),
+          side, center: cardCenter, half: cardHalf,
+        },
+      });
+    }
+
+    // Beetle: the drawn frame stands upright at the mouth of the cleft. Its twin wing
+    // cases are two planes hinged forward along the body's seam and turned apart
+    // like a domed shell, so the shell reads in depth against the frame and the bark.
+    const eb = Math.cos(ELYTRA_TURN);
+    const es = Math.sin(ELYTRA_TURN);
+    const panelOff = 0.25;
+    const panelHalf = 0.75;
     fx.shape(beetleFrame, {
-      name: 'beetle', ...pose, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      name: 'beetle', pos: (u: number): Vec3 => [across(u), rise(u), r * FRAME_Z * emerge(u)],
+      facing: 'upright', size: squash, rot: turn,
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { stepPhase: gait },
     });
-    fx.shape(wingCases, {
-      name: 'sheen', ...pose, color: 'primary', color2: 'accent', color3: 'core', glow: 0.16,
-      p: { shine: sweep, band, spots: Math.round(spots) },
-    });
+    for (const side of [1, -1] as const) {
+      fx.shape(wingCases, {
+        name: 'sheen',
+        pos: (u: number): Vec3 => {
+          const off = panelOff * squash(u) * eb;
+          return [
+            across(u) + side * off * Math.cos(turn(u)),
+            rise(u) + side * off * Math.sin(turn(u)),
+            r * SHELL_Z * emerge(u) - panelOff * squash(u) * es,
+          ];
+        },
+        facing: [side * es, 0, eb],
+        size: [u => panelHalf * squash(u), u => squash(u)],
+        rot: turn,
+        color: 'primary', color2: 'accent', color3: 'core', glow: 0.16,
+        p: { shine: sweep, band, spots: Math.round(spots), side },
+      });
+    }
     fx.sound('whoosh', { at: 0.16, volume: 0.1 });
   },
 });

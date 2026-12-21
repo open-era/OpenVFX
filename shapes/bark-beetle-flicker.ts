@@ -3,14 +3,16 @@ import { defineShape } from '../core/define.ts';
 export const splitBark = defineShape({
   name: 'beetle-split-bark',
   about: 'Two torn strips of bark with fluted grain splitting around a knot on each side.',
-  params: { gap: 0.36, ridges: 5, offset: 0.2, reflection: 0 },
+  params: { gap: 0.36, ridges: 5, offset: 0.2, reflection: 0, side: 0, center: 0.64, half: 0.29 },
   glsl: `vec4 shape(vec2 uv) {
-  float side = sign(uv.x);
-  float y = uv.y + side * 0.045;
+  vec2 q = uv;
+  if (p_side != 0.0) q.x = p_side * p_center + uv.x * p_half;
+  float side = sign(q.x);
+  float y = q.y + side * 0.045;
   float seed = p_offset + 3.2 * side;
   float bend = 0.035 * sin(6.0 * y + seed) + 0.018 * sin(13.0 * y - seed);
   float rough = 0.09 * (vnoise(vec2(y * 16.0, seed)) - 0.5);
-  float x = abs(uv.x) + bend + rough;
+  float x = abs(q.x) + bend + rough;
   float a = (x - p_gap) / (0.91 - p_gap);
   float knot = length(vec2((a - 0.47) * 0.62, (y - side * 0.32) * 0.65));
   float grain = (a + 0.065 * sin(5.0 * y + seed) + 0.28 * exp(-64.0 * knot * knot)
@@ -72,12 +74,14 @@ vec4 shape(vec2 uv) {
 export const wingCases = defineShape({
   name: 'bark-beetle-wing-cases',
   about: 'A travelling colour band catches fluted twin wing cases at slightly different times.',
-  params: { shine: 0, band: 0.25, spots: 3 },
+  params: { shine: 0, band: 0.25, spots: 3, side: 0 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 q = vec2(abs(uv.x), uv.y + 0.17);
+  float xx = p_side == 0.0 ? uv.x : p_side * 0.25 + 0.75 * uv.x;
+  if (p_side != 0.0 && xx * p_side < 0.0) return vec4(0.0);
+  vec2 q = vec2(abs(xx), uv.y + 0.17);
   float r = length(vec2(q.x, q.y * 0.77));
   float d = max(max(r - 0.398, q.y - 0.369 + 0.45 * q.x * q.x), max(0.016, PIXEL * 0.31) - q.x);
-  float arc = q.y + 0.82 * q.x * q.x + uv.x * 0.25;
+  float arc = q.y + 0.82 * q.x * q.x + xx * 0.25;
   float wave = 0.5 + 0.5 * cos(4.3 * arc - p_shine);
   float flash = smoothstep(1.0 - p_band, 1.0, wave);
   float flute = 0.5 + 0.5 * sin(70.0 * q.x * (1.0 + 0.66 * q.y * q.y));

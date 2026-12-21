@@ -1,5 +1,17 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { inkStone, ledgeSpill, stoneRuns } from '../../shapes/rock-ink-drip.ts';
+
+/**
+ * Chipped slab silhouette of the drawn stone face, in the artwork's [-1, 1] coordinates, inset a hair so the
+ * face art covers the solid's rim. The solid takes real thickness along depth behind it.
+ */
+const ROCK_SLAB: readonly Vec2[] = [
+  [-0.699, -0.462], [-0.388, -0.721], [0.091, -0.764], [0.644, -0.648], [0.84, -0.51],
+  [0.66, 0.492], [0.331, 0.732], [-0.117, 0.765], [-0.428, 0.693], [-0.808, 0.439],
+];
+const ROCK_DEPTH = 0.4;
+const ROCK_BEVEL = 0.045;
 
 export default defineEffect({
   id: 'ambient.rock-ink-drip',
@@ -40,17 +52,28 @@ export default defineEffect({
     const pull = Math.min(1, Math.abs(fx.look.gravity));
     const tilt = Math.tanh(fx.look.wind / 24) * 0.095;
     const calm = fx.reduced;
+    // Solid rock slab standing at the origin: its front cap faces the viewer, its thickness recedes backward.
+    const front = (u: number): number => size(u) * ROCK_DEPTH * 0.5;
+    fx.mesh({
+      name: 'rock', geometry: { kind: 'extrude', outline: ROCK_SLAB, depth: ROCK_DEPTH, bevel: ROCK_BEVEL },
+      size, color: 'primary', color2: 'secondary', color3: 'accent',
+      rim: 0.4, emissive: 0.015, variation: 0, fallback: 'none',
+    });
+    // The stone face art and the wet ink ride upright on the front of the slab.
     fx.shape(inkStone, {
       name: 'rock', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      facing: 'upright', pos: (u): Vec3 => [0, 0, front(u) + 0.02],
       p: { seed, relief, natural: fx.recoloured('rock') ? 0 : 1, flip },
     });
     fx.shape(stoneRuns, {
       name: 'rivulets', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      facing: 'upright', pos: (u): Vec3 => [0, 0, front(u) + 0.05],
       p: { seed, spread, count: Math.round(count), thickness, reach, pace, shine, flip, pull, tilt,
         natural: fx.recoloured('rivulets') ? 0 : 1, progress: u => calm ? 0.5 + u * 0.08 : u },
     });
     fx.shape(ledgeSpill, {
       name: 'pool', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      facing: 'upright', pos: (u): Vec3 => [0, 0, front(u) + 0.08],
       p: { seed, spread, shine, flip, natural: fx.recoloured('pool') ? 0 : 1,
         load: calm ? 1 : keys([0, 0.22], [0.04, 0.75], [0.1, 1]) },
     });

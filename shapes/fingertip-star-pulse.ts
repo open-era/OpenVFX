@@ -1,4 +1,66 @@
 import { defineShape } from '../core/define.ts';
+import type { MeshSpec, Vec2 } from '../core/types.ts';
+
+type SolidGeometry = Exclude<MeshSpec['geometry'], string>;
+
+/** Shift glove outline coordinates so the fingertip pivots at the local origin (0, 0). */
+const atTip = (pts: readonly Vec2[]): readonly Vec2[] =>
+  pts.map(([x, y]) => [+(x - 0.9).toFixed(4), +(y - 0.2).toFixed(4)] as const);
+
+export const gloveBodySolid: SolidGeometry = {
+  kind: 'extrude',
+  depth: 0.28,
+  bevel: 0.035,
+  outline: atTip([
+    [-0.64, -0.45], [-0.46, -0.50], [-0.14, -0.44], [0.08, -0.35],
+    [0.14, -0.18], [0.16, 0.055], [0.765, 0.065], [0.86, 0.105],
+    [0.90, 0.20], [0.86, 0.295], [0.765, 0.335], [-0.08, 0.325],
+    [-0.04, 0.45], [-0.09, 0.57], [-0.21, 0.59], [-0.32, 0.50],
+    [-0.53, 0.24], [-0.66, 0.16], [-0.70, -0.14],
+  ]),
+};
+
+export const gloveCuffSolid: SolidGeometry = {
+  kind: 'extrude',
+  depth: 0.38,
+  bevel: 0.035,
+  outline: atTip([
+    [-0.79, -0.575], [-0.59, -0.555], [-0.525, -0.47], [-0.59, 0.22],
+    [-0.665, 0.30], [-0.85, 0.28], [-0.925, 0.20], [-0.85, -0.49],
+  ]),
+};
+
+export const gloveFoldsSolid: SolidGeometry = {
+  kind: 'extrude',
+  depth: 0.33,
+  bevel: 0.025,
+  outline: atTip([
+    [-0.22, -0.54], [-0.14, -0.57], [0.05, -0.57], [0.12, -0.51],
+    [0.14, -0.42], [0.22, -0.38], [0.27, -0.29], [0.24, -0.19],
+    [0.31, -0.16], [0.35, -0.07], [0.31, 0.03], [0.22, 0.055],
+    [0.01, 0.055], [-0.08, -0.02], [-0.14, -0.18], [-0.24, -0.38],
+  ]),
+};
+
+export const fingertipSolid: SolidGeometry = {
+  kind: 'lathe',
+  segments: 12,
+  profile: Array.from({ length: 7 }, (_, i): Vec2 => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 6;
+    return [+(Math.max(0, Math.cos(a)) * 0.59).toFixed(4), +(Math.sin(a) * 0.59).toFixed(4)];
+  }),
+};
+
+/** Five-pointed beveled star solid matching receivingStar's outer radius (0.91) and waist notch. */
+export function starSolid(waist: number, depth = 0.36, bevel = 0.05): SolidGeometry {
+  const outline: Vec2[] = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? 0.91 : 0.91 * waist;
+    outline.push([+(Math.sin(a) * r).toFixed(4), +(Math.cos(a) * r).toFixed(4)]);
+  }
+  return { kind: 'extrude', outline, depth, bevel };
+}
 
 /** The fingertip is at (0.9,0.2); the effect pivots the glove about that point. */
 export const pointingGlove = defineShape({

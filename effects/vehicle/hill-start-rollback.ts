@@ -1,7 +1,7 @@
 // Clutch bite pedal travel glow on a hill start: a faint amber line appears across the clutch pedal travel
 // as the foot lifts, brightens to a steady band as the plate catches the bite, then cools away as the engine takes load.
 import { defineEffect, ease, lerp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { clutchPedalPad, clutchTravelTrack } from '../../shapes/vehicle-hill-start-rollback.ts';
@@ -25,14 +25,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pix = fx.look.theme.pixel > 0;
   const onLight = !flat && fx.look.backdrop === 'light' ? 1 : 0;
 
-  const biteHeight = fx.p.biteHeight;
-  const glowWarmth = fx.p.glowWarmth;
-  const pedalScale = fx.p.pedalScale;
-  const bandWidth = fx.p.bandWidth;
-  const liftPace = fx.p.liftPace;
-  const engagePulse = fx.p.engagePulse;
-  const wispCount = Math.round(fx.p.heatWisps * fx.intensity * (calm ? 0.5 : 1));
-  const sparkCount = Math.round(fx.p.sparks * fx.intensity * (calm ? 0.45 : 1));
+  const {
+    biteHeight,
+    glowWarmth,
+    pedalScale,
+    bandWidth,
+    liftPace,
+    engagePulse,
+    heatWisps,
+    sparks,
+  } = fx.p as Record<Params, number>;
+  const wispCount = Math.round(heatWisps * fx.intensity * (calm ? 0.5 : 1));
+  const sparkCount = Math.round(sparks * fx.intensity * (calm ? 0.45 : 1));
+  const depthSpread = fx.rand.range(0.85, 1.2);
 
   // Exact world-space y of the clutch bite-point band so shapes, ribbons, rings, and particles align cleanly.
   const quadSize = pedalScale * 1.10;
@@ -99,17 +104,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // 1. Tactile clutch-bite engagement rings radiating from the exact bite intersection behind the pedal column.
   const ringShape = flat ? solidRing : ring;
   const pulses = [
-    { at: biteT, dur: 0.40, scale: 0.86 },
-    { at: biteT + 0.10, dur: 0.44, scale: 1.10 },
+    { at: biteT, dur: 0.40, scale: 0.86, z: -0.26 },
+    { at: biteT + 0.10, dur: 0.44, scale: 1.10, z: -0.32 },
   ];
   for (const pl of pulses) {
     const ringDur = Math.min(pl.dur, DURATION * (EXIT_U - 0.03) - pl.at);
     if (ringDur > 0.08) {
       fx.shape(ringShape, {
         name: 'bitePulse',
+        facing: 'upright',
         at: pl.at,
         dur: ringDur,
-        pos: [0, biteWorldY],
+        pos: [0, biteWorldY, pl.z] as Vec3,
         size: (u) => {
           if (u >= 0.96) return 0;
           const baseR = pedalScale * 0.36;
@@ -139,8 +145,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // 2. Vertical clutch pedal travel rail, graduated ticks, and integrated horizontal bite line.
+  // Stacked upright backing plates give the machined housing physical thickness from side angles.
+  for (const zBack of [-0.22, -0.11]) {
+    fx.shape(clutchTravelTrack, {
+      name: 'pedalHousing',
+      facing: 'upright',
+      pos: [0, 0, zBack] as Vec3,
+      at: 0,
+      dur: DURATION * EXIT_U,
+      size: quadSize,
+      color: 'secondary',
+      color2: 'secondary',
+      color3: 'secondary',
+      alpha: (u) => (u >= 0.97 ? 0 : flat ? 1 : 0.62),
+      glow: 0,
+      p: {
+        biteHeight,
+        travel: (u) => pedalTravel(u * EXIT_U),
+        bandGlow: 0,
+        warmth: glowWarmth,
+        scale: (u) => bodyScale(u * EXIT_U),
+        solid: flat ? 1 : 0,
+        onLight,
+      },
+    });
+  }
   fx.shape(clutchTravelTrack, {
     name: 'pedalHousing',
+    facing: 'upright',
+    pos: [0, 0, 0] as Vec3,
     at: 0,
     dur: DURATION * EXIT_U,
     size: quadSize,
@@ -160,7 +193,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // 3. Horizontal amber bite-point light band sweeping across the pedal travel at biteWorldY.
+  // 3. Horizontal amber bite-point light band wrapping out across the front of the pedal housing at biteWorldY.
   // Faint delicate hairline during lift -> widens and brightens into a steady band -> cools completely by coolEndU.
   const bandHalfLen = pedalScale * (0.72 + 0.44 * bandWidth);
   const bandPeakW = pedalScale * (0.13 + 0.085 * bandWidth) * clamp(0.75 + 0.25 * glowWarmth, 0.7, 1.38);
@@ -170,14 +203,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     at: liftStartU * DURATION,
     dur: DURATION * (coolEndU - liftStartU),
     segments: 22,
-    path: (s, u) => {
+    path: (s, u): Vec3 => {
       const globalU = lerp(liftStartU, coolEndU, u);
       const lvl = clamp(biteBandLevel(globalU), 0, 1.15);
       // Expands smoothly from a modest hairline width during lift to the full steady band at bite.
       const span = lerp(0.46, 1.0, clamp((lvl - 0.14) / 0.80, 0, 1));
       const x = lerp(-bandHalfLen * span, bandHalfLen * span, s);
       const wave = calm ? 0 : Math.sin(s * Math.PI) * 0.012 * Math.sin(u * Math.PI * 6) * clamp(lvl - 0.4, 0, 1);
-      return [x, biteWorldY + wave];
+      const z = Math.sin(s * Math.PI) * 0.34 - 0.08;
+      return [x, biteWorldY + wave, z];
     },
     tail: 0,
     head: 1,
@@ -217,9 +251,31 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // 4. Ribbed clutch pedal pad, lever arm, and bold alignment wedges rising smoothly into the bite band.
+  // 4. Ribbed clutch pedal pad, lever arm, and bold alignment wedges standing forward off the travel column.
   fx.shape(clutchPedalPad, {
     name: 'clutchPedal',
+    facing: 'upright',
+    pos: [0, 0, 0.10] as Vec3,
+    at: 0,
+    dur: DURATION * EXIT_U,
+    size: quadSize,
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'secondary',
+    alpha: (u) => (u >= 0.97 ? 0 : flat ? 1 : 0.72),
+    glow: 0,
+    p: {
+      travel: (u) => pedalTravel(u * EXIT_U),
+      bite: 0,
+      scale: (u) => bodyScale(u * EXIT_U),
+      solid: flat ? 1 : 0,
+      onLight,
+    },
+  });
+  fx.shape(clutchPedalPad, {
+    name: 'clutchPedal',
+    facing: 'upright',
+    pos: [0, 0, 0.19] as Vec3,
     at: 0,
     dur: DURATION * EXIT_U,
     size: quadSize,
@@ -250,6 +306,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       at: biteT,
       emit: wispEmit,
       count: puffs,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.72 * depthSpread * (0.2 + p.u) + 0.08,
       from: { shape: 'line', from: [-bandHalfLen * 0.62, biteWorldY], to: [bandHalfLen * 0.62, biteWorldY] },
       life: [wispMaxLife * 0.68, wispMaxLife],
       speed: [0.16, 0.44],
@@ -271,6 +328,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         at: biteT,
         emit: wispEmit,
         count: motes,
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.78 * depthSpread * (0.2 + p.u) + 0.12,
         from: { shape: 'line', from: [-bandHalfLen * 0.68, biteWorldY], to: [bandHalfLen * 0.68, biteWorldY] },
         life: [wispMaxLife * 0.62, wispMaxLife * 0.94],
         speed: [0.22, 0.54],
@@ -303,6 +361,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         at: biteT,
         emit: 0.05,
         count: perSide,
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.86 * depthSpread * (0.15 + p.u) + 0.14,
         from: { shape: 'disc', r: pedalScale * 0.12, at: [side.x, biteWorldY] },
         life: [0.20, 0.34],
         speed: [0.8 * pedalScale, 1.65 * pedalScale],
@@ -336,6 +395,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'vehicle.hill-start-rollback',
   title: 'Hill Start Rollback',
+  kind: 'glow',
   category: 'vehicle',
   use: 'A faint amber line marks the clutch bite point across the pedal travel, brightening into a steady band as the plate catches on a hill before cooling away.',
   find: {

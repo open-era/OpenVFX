@@ -130,6 +130,8 @@ export default defineEffect({
       name: 'pickupRings',
       dur: D,
       loop: true,
+      pos: [0, 0, -0.08],
+      facing: 'upright',
       size: ringRadius,
       color: 'secondary',
       color2: 'primary',
@@ -170,7 +172,9 @@ export default defineEffect({
           const ry = arcReach * 0.66;
           const x = Math.sin(ang) * rx;
           const y = Math.cos(ang) * ry - 0.12 * arcReach;
-          return [x, y];
+          // The return loop bows through depth around the capsule, the two sides on opposite sweeps.
+          const z = arcReach * (0.34 * Math.cos(ang) + 0.16 * Math.sin(ang * 2)) * sideSign;
+          return [x, y, z];
         },
         close: {
           size: flat ? arcCloseSize : keys([0, 1], [0.68, 0], [1, 0]),
@@ -185,7 +189,8 @@ export default defineEffect({
       name: 'micCapsule',
       dur: D,
       loop: true,
-      pos: [0, 0.02],
+      pos: [0, 0.02, 0.05],
+      facing: 'upright',
       size: capSize,
       color: 'core',
       color2: 'primary',
@@ -209,6 +214,8 @@ export default defineEffect({
       when: 'stop',
       dur: 0.34,
       loop: false,
+      pos: [0, 0, 0.02],
+      facing: 'upright',
       size: flat ? keys([0, ringRadius * 0.85], [0.78, 0.05], [0.88, 0], [1, 0]) : ramp(ringRadius * 0.88, 0.14, ease.inCubic),
       color: 'core',
       color2: 'accent',
@@ -230,6 +237,8 @@ export default defineEffect({
         loop: true,
         rate: moteRate,
         from: { shape: 'ring', r: 0.62 * p.pickupRadius },
+        flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.62 * p.pickupRadius } },
+        depthOffset: (q) => (q.r[3] - 0.5) * 0.55 * q.u,
         dir: Math.PI * 0.5,
         spread: 1.9,
         speed: [0.22, 0.72],
@@ -260,6 +269,8 @@ export default defineEffect({
         loop: true,
         rate: sparkRate,
         from: { shape: 'ring', r: 0.36 * p.capsuleSize },
+        flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.36 * p.capsuleSize } },
+        depthOffset: (q) => (q.r[3] - 0.5) * 0.42 * q.u,
         dir: 0,
         spread: Math.PI * 2,
         speed: [0.65, 1.55],
@@ -310,6 +321,8 @@ export default defineEffect({
       name: 'pickupRings',
       dur: D,
       loop: true,
+      pos: [0, 0, -0.08],
+      facing: 'upright',
       size: 1.30 * p.pickupRadius,
       color: 'secondary',
       color2: 'primary',
@@ -327,7 +340,8 @@ export default defineEffect({
       name: 'micCapsule',
       dur: D,
       loop: true,
-      pos: [0, 0.02],
+      pos: [0, 0.02, 0.05],
+      facing: 'upright',
       size: 0.68 * p.capsuleSize,
       color: 'core',
       color2: 'primary',

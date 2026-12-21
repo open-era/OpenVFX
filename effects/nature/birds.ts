@@ -111,13 +111,28 @@ export default defineEffect({
     const life = flat
       ? keys([0, 0.78], [0.06, 1.04], [0.12, 1], [leave / DURATION, 1], [(leave + 0.17) / DURATION, 0.35], [(leave + 0.18) / DURATION, 0])
       : keys([0, 0.9], [0.08, 1], [1, 1.04]);
+    // Subtle 3D arch along the feather spine (zero effect in 2D projections).
+    const spineZ = (x: number): number => 0.14 * Math.sin(Math.PI * Math.min(1, Math.max(0, (x + 0.95) / 1.9)));
     fx.shape(featherZip, {
-      name: 'feather', size: (u) => size * life(u), color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.9,
+      name: 'feather', pos: [0, 0, 0], facing: 'upright', size: (u) => size * life(u), color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.9,
       alpha: flat ? 1 : fade(0.05, 0.14),
       p: { hooks, zip: zipCurve, ruffle: fx.p.ruffle, fat, sweep, tilt, asym: 0.22, salt },
     });
+    // Raised 3D rachis/shaft bowing gently out of the upright vane plane.
+    fx.ribbon({
+      name: 'feather', segments: 16,
+      path: (s, u) => {
+        const x = -0.96 + s * 1.88;
+        const [px, py] = place(x * life(u), 0);
+        return [px, py, spineZ(x) * size * life(u)];
+      },
+      width: (u) => 0.08 * size * life(u),
+      taper: (s) => 1 - 0.65 * s,
+      color: ['secondary', 'primary', 'accent'], glow: 0.75,
+      alpha: flat ? 1 : fade(0.05, 0.14),
+    });
 
-    // The seam: a bright chevron along the last barb to catch, climbing to the tip.
+    // The seam: a bright 3D chevron cradling the arched feather as hooks catch from base to tip.
     const apex = (u: number): number => frontAt(ZIP_AT + u * zipLen) - 0.07;
     fx.ribbon({
       name: 'seam', at: ZIP_AT, dur: zipLen, segments: 12,
@@ -127,7 +142,10 @@ export default defineEffect({
         const l0 = envelope(xr, fat) / Math.sin(sweep);
         const len = envelope(xr + l0 * Math.cos(sweep), fat) / Math.sin(sweep);
         const k = (s - 0.5) * 2;
-        return place(xr + Math.abs(k) * len * Math.cos(sweep), k * len * Math.sin(sweep) * (k > 0 ? 1.22 : 0.78));
+        const lx = xr + Math.abs(k) * len * Math.cos(sweep);
+        const ly = k * len * Math.sin(sweep) * (k > 0 ? 1.22 : 0.78);
+        const [px, py] = place(lx, ly);
+        return [px, py, (spineZ(lx) + 0.06 - 0.12 * Math.abs(k)) * size];
       },
       width: keys([0, 0.02], [0.08, 0.15], [0.82, 0.13], [1, 0]),
       taper: (s) => 0.35 + 0.65 * (1 - Math.abs(s - 0.5) * 2),
@@ -135,17 +153,20 @@ export default defineEffect({
       alpha: soft ? keys([0, 0.9], [0.9, 0.9], [1, 0.3]) : 1,
     });
 
-    // Hooks catching: a few bright flecks at the shaft where the front passes, one group after another.
+    // Hooks catching: a few bright flecks bursting in 3D from the shaft where the front passes.
     const groups = Math.max(3, Math.round(hooks / 3));
     const fleck = fx.p.glints;
     const flecks = 2.4 * fleck * fx.intensity * (pixel ? 0.7 : 1);
     for (let g = 0; g < groups; g++) {
       const t = (g + 0.6) / groups;
       const at = ZIP_AT + inverseSmooth(t + 0.08) * zipLen;
-      const [px, py] = place(X0 + t * (X1 - X0), 0);
+      const lx = X0 + t * (X1 - X0);
+      const [px, py] = place(lx, 0);
+      const lz = spineZ(lx) * size;
       const colour: Role[] = ['core', 'accent', 'core', 'primary'];
       fx.sprites({
         name: 'hooks', sprite: 'spark', at, count: flecks, life: [0.22, 0.4], from: { shape: 'disc', r: 0.1, at: [px, py] },
+        depthOffset: (p) => lz + (p.r[3] - 0.5) * 0.65,
         speed: [0.8, 2.2], drag: 4, gravity: -0.4,
         size: [0.05 * Math.max(0.5, fleck), 0.1 * Math.max(0.5, fleck)],
         sizeOver: flat ? keys([0, 1], [0.7, 0.6], [0.71, 0]) : bump(0.2),
@@ -153,22 +174,25 @@ export default defineEffect({
       });
     }
 
-    // Loose down: tiny downy bits that lift off the ruffled barbs and drift away, settling as the feather closes.
+    // Loose down: tiny downy bits drifting off in a 3D volume around the ruffled barbs.
     const [bx, by] = place(X0, 0);
     const [tx, ty] = place(X1, 0);
     fx.sprites({
       name: 'fluff', sprite: 'mote', at: 0.02, emit: ZIP_AT + zipLen * 0.7, count: fx.p.fluff * fx.intensity * (pixel ? 0.7 : 1),
       life: [0.7, 1.25], from: { shape: 'line', from: [bx, by], to: [tx, ty] }, dir: tilt + Math.PI / 2, spread: 3.2,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.15 * (0.4 + 0.6 * p.u),
       speed: [0.25, 0.9], drag: 1.5, gravity: 0.25, wobble: { amp: 0.25, freq: 3 },
       size: [0.04, 0.08], sizeOver: flat ? keys([0, 0.7], [0.3, 1], [0.7, 0.7], [0.701, 0]) : keys([0, 0.6], [0.3, 1], [1, 0.5]),
       color: ['primary', 'accent', 'secondary'], glow: 0.5, alphaOver: flat ? fade(0, 0) : fade(0.1, 0.5),
     });
 
-    // The finish: a flare at the tip when the last hook catches.
+    // The finish: a 3D flare at the tip when the last hook catches.
     const [tipX, tipY] = place(0.8, 0);
+    const tipZ = spineZ(0.8) * size;
     const done = ZIP_AT + zipLen * 0.96;
     fx.sprites({
       name: 'flare', sprite: 'flare', at: done, count: 3 * fx.intensity, life: [0.35, 0.55], from: { shape: 'disc', r: 0.08, at: [tipX, tipY] },
+      depthOffset: (p) => tipZ + (p.r[3] - 0.5) * 0.36,
       speed: [0.2, 0.9], drag: 3, size: [0.18, 0.3], sizeOver: flat ? keys([0, 0.6], [0.2, 1], [0.7, 0.5], [0.71, 0]) : bump(0.25),
       color: ['core', 'accent'], glow: 1, alphaOver: flat ? fade(0, 0) : fade(0.05, 0.6),
     });

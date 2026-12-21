@@ -42,12 +42,15 @@ export default defineEffect({
       p: { gap: keys([0, 1], [0.5, 0.12]), reach: keys([0, 1], [0.62, 0.18]) } };
     const geometry = { phase, turns, slant, spill, pulse: breath,
       gap: (u: number) => gap * open(u), reach: (u: number) => reach * (0.74 + 0.26 * open(u)) };
+    // The silk sac hangs upright in space, turned and leaned a little so the casing reads as a body; the lit torn
+    // edges and the glowing seam stand proud of it at their own depths and push out as the seam breathes open.
+    const facing: readonly [number, number, number] = [-0.21, 0.07, 1];
     fx.shape(silkSac, { name: 'cocoon', size, close, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { ...geometry, layer: 0 } });
+      pos: [0, 0, 0], facing, p: { ...geometry, layer: 0 } });
     fx.shape(silkSac, { name: 'folds', size, close, color: 'accent', color2: 'primary', glow: 0.46,
-      p: { ...geometry, layer: 1 } });
+      pos: (u: number) => [0, 0, 0.09 + 0.03 * open(u)], facing, p: { ...geometry, layer: 1 } });
     fx.shape(silkSac, { name: 'slit', size, close, color: 'core', color2: 'accent', color3: 'primary', glow: 0.86,
-      p: { ...geometry, layer: 2 } });
+      pos: (u: number) => [0, 0, 0.17 + 0.07 * open(u)], facing, p: { ...geometry, layer: 2 } });
     fx.light({ name: 'slit', radius: scale * 0.9, color: 'accent', intensity: u => 0.54 * open(u) });
     fx.sound('sweep', { volume: 0.18, pitch: 0.76 });
   },

@@ -8,6 +8,16 @@ function build(fx: Fx<Controls>, calm = false) {
   const { tilt, stickRadius, poolRadius, thickness, reach, riseTime, lobes, gloss } = fx.p;
   const k = 1.65 * Math.sqrt(fx.intensity);
   const seed = fx.rand.next() * 6.28;
+  // Build in 3D first: the puddle lies flat on the floor, the drawn stick stands as a plate fixed
+  // in space above it (yawed and pitched back from the camera), and the glossy coat sits proud of
+  // the shaft as a second plate in front of it. The origin of the drawings' waterline sits at
+  // y = -0.72 of the quad, so the plates stand forward on the floor where the puddle was drawn.
+  // Flat hosts ignore z and facing, so the 2D projection is drawn exactly as before.
+  const anchor = 0.72 * k;
+  const yaw = 0.80;
+  const pitch = -0.30;
+  const cp = Math.cos(pitch);
+  const face: [number, number, number] = [Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp];
   const size = (u: number) => k * ease.outCubic(clamp01(u / 0.105)) * (1 - ease.smooth(clamp01((u - 0.77) / 0.21)));
   const progress = (u: number) => ease.smooth(clamp01((u - 0.055) / riseTime));
   const front = (u: number) => {
@@ -19,14 +29,17 @@ function build(fx: Fx<Controls>, calm = false) {
 
   fx.shape(climbPool, {
     name: 'pool', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+    space: 'ground', pos: [0, 0, 0.012],
     p: { radius: u => poolRadius * (1 - 0.13*progress(u)), phase, shine: gloss },
   });
   fx.shape(dippingStick, {
     name: 'stick', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+    pos: [0, 0, anchor], facing: face,
     p: { radius: stickRadius, tilt },
   });
   fx.shape(wetSleeve, {
     name: 'coating', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+    pos: [0, 0, anchor + 0.02], facing: face,
     p: { tilt, radius: stickRadius, film: thickness, front, phase, lobes, shine: gloss },
   });
   fx.sound('pop', { at: 0.12, pitch: 0.72, volume: 0.22 });

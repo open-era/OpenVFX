@@ -1,4 +1,5 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { glassFins } from '../../shapes/glass-fins.ts';
 
 export default defineEffect({
@@ -35,18 +36,27 @@ export default defineEffect({
       'span' | 'spread' | 'rays' | 'flex' | 'beats' | 'notch' | 'rim' | 'shine', number>;
     const start = fx.rand.next() * TAU;
     const cycles = fx.reduced ? 1 : Math.round(beats);
+    const phase = (u: number) => start + TAU * cycles * u;
     const surface = {
-      phase: (u: number) => start + TAU * cycles * u,
+      phase,
       spread, rays: Math.round(rays), flex: fx.reduced ? flex * 0.22 : flex, notch,
       strokeSize: rim * Math.sqrt(fx.look.chunk), shine,
     };
-    const shell = { size: span * Math.sqrt(fx.intensity), close: { size: keys([0, 1], [0.18, 0.87], [0.72, 0]) } };
-    fx.shape(glassFins, { ...shell, name: 'membrane', color: 'primary', color2: 'secondary', color3: 'accent',
-      glow: 0.14, p: { ...surface, pass: 0 } });
-    fx.shape(glassFins, { ...shell, name: 'rays', color: 'secondary', color2: 'accent',
-      glow: 0.28, p: { ...surface, pass: 1 } });
-    fx.shape(glassFins, { ...shell, name: 'reflections', color: 'accent', color2: 'core',
-      glow: 0.45, p: { ...surface, pass: 2 } });
+    const size = span * Math.sqrt(fx.intensity);
+    const shell = { size, close: { size: keys([0, 1], [0.18, 0.87], [0.72, 0]) } };
+    for (const side of [-1, 1]) {
+      // Each fin stands on its own swept-back, slightly tilted glass plane; the two shoulders sit
+      // on different depth lanes and every beat sweeps its fin forward and back through space.
+      const facing: Vec3 = side > 0 ? [0.5178, 0.1792, 0.8365] : [-0.2808, 0.1805, 0.9426];
+      const pos = (u: number): Vec3 => [0, 0, size * (-side * 0.09 + 0.14 * Math.sin(phase(u) + side * 0.25))];
+      const fin = { ...shell, pos, facing };
+      fx.shape(glassFins, { ...fin, name: 'membrane', color: 'primary', color2: 'secondary', color3: 'accent',
+        glow: 0.14, p: { ...surface, side, pass: 0 } });
+      fx.shape(glassFins, { ...fin, name: 'rays', color: 'secondary', color2: 'accent',
+        glow: 0.28, p: { ...surface, side, pass: 1 } });
+      fx.shape(glassFins, { ...fin, name: 'reflections', color: 'accent', color2: 'core',
+        glow: 0.45, p: { ...surface, side, pass: 2 } });
+    }
     fx.sound('shield', { volume: 0.22 });
   },
 });

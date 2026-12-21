@@ -32,3 +32,30 @@ export const wickLight = defineShape({
     return vec4(mix(c2, rgb, fillw(d, 0.35)), max(fillw(d, 0.35), aura));
   }`,
 });
+
+/** The turned central spindle and hub as [radius, height] around the vertical axis, from its lower finial to the hook. */
+export const SPINDLE_PROFILE: readonly (readonly [number, number])[] = [
+  [0.000, -2.84],
+  [0.060, -2.80],
+  [0.105, -2.74],
+  [0.075, -2.69],
+  [0.130, -2.63],
+  [0.240, -2.52],
+  [0.300, -2.37],
+  [0.295, -2.21],
+  [0.160, -2.06],
+  [0.085, -1.86],
+  [0.072, -1.58],
+  [0.080, -1.30],
+  [0.095, -1.16],
+  [0.150, -1.06],
+  [0.200, -0.94],
+  [0.215, -0.80],
+  [0.190, -0.66],
+  [0.155, -0.56],
+  [0.095, -0.45],
+  [0.055, -0.34],
+  [0.042, -0.14],
+  [0.052, -0.05],
+  [0.000, 0.00],
+];

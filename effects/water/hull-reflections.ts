@@ -13,21 +13,23 @@ function reflect(fx: Fx<Params>, calm: boolean) {
     const a = Math.max(0, Math.min(1, u * 10, (0.98 - u) * 5));
     return k * a * a * (3 - 2 * a);
   };
-  const panel = (y: number, half: number) => ({
+  // In space: the hull side and its painted reflections stand upright on the waterline plane,
+  // the reflections a hair off the paint; the water lies flat on the water surface below them.
+  const panel = (y: number, half: number, z: number) => ({
     size: [(u: number) => span * scale(u), (u: number) => height * half * scale(u)] as const,
-    pos: (u: number) => [0, height * y * scale(u)] as const,
+    pos: (u: number) => [0, height * y * scale(u), z] as const,
   });
   const wave = { phase, swell: swell * (calm ? 0.4 : 1) };
   fx.shape(skiffSide, {
-    name: 'hull', ...panel(0.36, 0.48), color: 'secondary', color2: 'primary', color3: 'core',
+    name: 'hull', ...panel(0.36, 0.48, -0.015), facing: 'upright', color: 'secondary', color2: 'primary', color3: 'core',
     glow: 0, p: wave,
   });
   fx.shape(hullLight, {
-    name: 'reflections', ...panel(0.18, 0.31), color: 'primary', color2: 'accent', color3: 'core',
+    name: 'reflections', ...panel(0.18, 0.31, 0.035), facing: 'upright', color: 'primary', color2: 'accent', color3: 'core',
     glow: 0.32, p: { ...wave, count, reach, shine },
   });
   fx.shape(skiffWater, {
-    name: 'water', ...panel(-0.38, 0.53), color: 'primary', color2: 'secondary', color3: 'accent',
+    name: 'water', ...panel(-0.38, 0.53, 0.045), space: 'ground', color: 'primary', color2: 'secondary', color3: 'accent',
     glow: 0, p: { ...wave, count, spread, shine },
   });
   fx.sound('rain', { pitch: 0.67, volume: 0.14 });

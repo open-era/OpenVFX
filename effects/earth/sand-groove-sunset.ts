@@ -56,20 +56,23 @@ export default defineEffect({
       return t * t * (3 - 2 * t);
     };
     const field = { rows, bend, rake, gleam, grain, sun, dusk };
+    // The low sun is a world-fixed disc leaning back above the dune; the dune lies on the receiving floor.
+    const sunPos = (u: number): [number, number, number] => [0, 0, -0.34 * size(u)];
     fx.shape(sandGrooveSunset, {
       name: 'sun', dur: 3.6, size, color: 'gold', color2: 'secondary', color3: 'core', glow: 0.16,
-      p: { ...field, pass: 0 },
+      pos: sunPos, facing: [0, 0.42, 0.91], p: { ...field, pass: 0 },
     });
     fx.shape(sandGrooveSunset, {
-      name: 'sand', dur: 3.6, size, color: 'primary', color2: 'secondary', color3: fx.recoloured('sand') ? 'accent' : 'gold', glow: 0,
+      name: 'sand', dur: 3.6, size, space: 'ground',
+      color: 'primary', color2: 'secondary', color3: fx.recoloured('sand') ? 'accent' : 'gold', glow: 0,
       p: { ...field, pass: 1 },
     });
     fx.shape(sandGrooveSunset, {
-      name: 'crests', dur: 3.6, size, color: 'gold', color2: 'accent', color3: 'core', glow: 0.08,
+      name: 'crests', dur: 3.6, size, space: 'ground', color: 'gold', color2: 'accent', color3: 'core', glow: 0.08,
       p: { ...field, pass: 2 },
     });
     fx.shape(sandGrooveSunset, {
-      name: 'grains', dur: 3.6, size, color: 'accent', color2: 'core', glow: 0.35,
+      name: 'grains', dur: 3.6, size, space: 'ground', color: 'accent', color2: 'core', glow: 0.35,
       p: { ...field, pass: 3 },
     });
     fx.sound('wind' as Parameters<typeof fx.sound>[0]);

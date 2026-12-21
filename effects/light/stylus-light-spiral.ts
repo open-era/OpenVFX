@@ -1,5 +1,5 @@
 import { defineEffect, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { burst, glow } from '../../shapes/basic.ts';
 import { mirrorGlass, ornateMirror, stylusPen } from '../../shapes/stylus-spiral.ts';
 
@@ -28,10 +28,10 @@ function paint(fx: Fx<Params>, calm: boolean): void {
 
   // The stylus draws the coil from the centre outward; reduced motion shows the finished coil from the first frame.
   const prog = (u: number): number => (calm ? 1 : Math.max(0, Math.min(1, (u * dur - startAt) / drawDur)));
-  const spiral = (s: number): Vec2 => {
+  const spiral = (s: number): Vec3 => {
     const th = rot0 + dir * TAU * turns * s;
     const r = radius * (inner + (1 - inner) * s);
-    return [Math.cos(th) * r, Math.sin(th) * r * flat];
+    return [Math.cos(th) * r, Math.sin(th) * r * flat, 0.06 + 0.76 * s];
   };
   const heading = (s: number): number => {
     const th = rot0 + dir * TAU * turns * s;
@@ -53,12 +53,12 @@ function paint(fx: Fx<Params>, calm: boolean): void {
   const frameEnv = opaque ? keys([0, 1], [0.84, 1], [0.95, 0], [1, 0]) : ((): number => 1);
   const frameAlpha = opaque ? 1 : keys([0, 1], [0.84, 1], [0.95, 0], [1, 0]);
   fx.shape(mirrorGlass, {
-    name: 'frame', dur, pos: [0, 0], size: (u) => frameSize * k * frameEnv(u) * 0.97,
+    name: 'frame', dur, pos: [0, 0, -0.24], facing: 'upright', size: (u) => frameSize * k * frameEnv(u) * 0.97,
     color: 'secondary', color2: 'accent', color3: 'core', alpha: frameAlpha, glow: 0.2,
     p: { sheen: (u) => (calm ? 0.5 : 0.08 + 0.84 * u) },
   });
   fx.shape(ornateMirror, {
-    name: 'frame', dur, pos: [0, 0], size: (u) => frameSize * k * frameEnv(u),
+    name: 'frame', dur, pos: [0, 0, -0.2], facing: 'upright', size: (u) => frameSize * k * frameEnv(u),
     color: 'primary', color2: 'accent', color3: 'secondary', alpha: frameAlpha, glow: 0.25,
   });
 
@@ -93,6 +93,7 @@ function paint(fx: Fx<Params>, calm: boolean): void {
       name: 'motes', sprite: 'mote', count: nMotes, life: [0.5, 0.9], emit, at: calm ? 0.15 : startAt,
       from: { shape: 'ring', r: radius * 0.52 },
       speed: [0.25, 0.9], drag: 1.3, orbit,
+      depthOffset: (p) => 0.35 + (p.r[3] - 0.5) * 0.9 * (0.3 + 0.7 * p.u),
       size: [0.04 * k, 0.075 * k], sizeOver: (u) => 0.7 + 0.3 * Math.sin(Math.PI * u),
       alphaOver: fade(0.14, 0.5), color: ['core', 'accent', 'primary'], glow: 0.9,
     });
@@ -121,13 +122,13 @@ function paint(fx: Fx<Params>, calm: boolean): void {
   // ---- 5. The visible stylus riding the head of the trace, with its nib light.
   const penEnv = keys([0, 0], [0.06, 1], [0.84, 1], [0.95, 0], [1, 0]);
   const penSize = (u: number): number => stylusSize * k * penEnv(u);
-  const nibAt = (u: number): Vec2 => spiral(prog(u));
-  const penAt = (u: number): Vec2 => {
+  const nibAt = (u: number): Vec3 => spiral(prog(u));
+  const penAt = (u: number): Vec3 => {
     const s = prog(u);
     const p = spiral(s);
     const a = heading(s);
     const sz = penSize(u);
-    return [p[0] - TIP * sz * Math.cos(a), p[1] - TIP * sz * Math.sin(a)];
+    return [p[0] - TIP * sz * Math.cos(a), p[1] - TIP * sz * Math.sin(a), p[2] + 0.04];
   };
   if (soft) {
     fx.shape(glow, {
@@ -137,7 +138,7 @@ function paint(fx: Fx<Params>, calm: boolean): void {
     });
   }
   fx.shape(stylusPen, {
-    name: 'stylus', dur, pos: penAt, size: penSize, rot: (u) => heading(prog(u)),
+    name: 'stylus', dur, pos: penAt, facing: 'upright', size: penSize, rot: (u) => heading(prog(u)),
     color: 'primary', color2: 'accent', color3: 'core', alpha: opaque ? 1 : penEnv, glow: 0.15,
   });
   fx.shape(burst, {

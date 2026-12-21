@@ -1,6 +1,7 @@
 import { TAU, clamp01, defineEffect, ease, keys, lerp } from '../../core/index.ts';
-import type { Pen, RngLike, SimIo } from '../../core/index.ts';
+import type { RngLike, SimIo } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
+import { spiralLeaf } from '../../shapes/wind-spiral-leaf.ts';
 
 type Param = 'spinRate' | 'liftHeight' | 'dropAngle' | 'leafSize' | 'leaves' | 'skitter' | 'spiralWidth' | 'wisps' | 'dust' | 'flutter';
 
@@ -22,7 +23,7 @@ const FALL = 14;
 interface Leaf {
   delay: number; startX: number; axis: number; size: number; dir: number; lift: number; width: number; hops: number; side: number; phase: number;
   x: number; y: number; vx: number; vy: number; ox: number; oy: number; ovx: number; ovy: number;
-  flip: number; rot: number; theta: number; depth: number;
+  flip: number; rot: number; theta: number; depth: number; z: number; vz: number;
   state: 'wait' | 'run' | 'lift' | 'fall' | 'rest'; since: number; landed: number; restRot: number;
 }
 interface State { leaves: Leaf[]; t: number }
@@ -31,6 +32,7 @@ export default defineEffect({
   id: 'wind.wind',
   title: 'Leaf spiral lift',
   category: 'wind',
+  kind: 'vortex',
   objects: [],
   use: 'A gust of wind made visible by a dry leaf: it skitters across the ground, catches an updraft, corkscrews up and tumbles back down. Play it where the leaf is first seen, on the ground.',
   find: {
@@ -42,7 +44,7 @@ export default defineEffect({
   duration: D,
   extent: 2.5,
   center: [0, 1.4],
-  extentMax: 5.2,
+  extentMax: 7.9,
   source: 'wind/leaf-spiral-lift',
   params: {
     spinRate: { default: 1.7, min: 0.8, max: 3, about: 'Turns a second the leaf makes round the column of rising air: 0.8 a lazy curl, 3 a tight whirl.' },
@@ -109,15 +111,12 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const size = fx.p.leafSize;
-    const spin = fx.p.spinRate;
-    const lift = fx.p.liftHeight;
-    const run = fx.p.skitter;
-    const width = fx.p.spiralWidth;
-    const wisps = Math.round(fx.p.wisps);
-    const others = Math.round(fx.p.leaves);
-    const flutter = fx.p.flutter;
-    const dropA = (fx.p.dropAngle * Math.PI) / 180;
+    const { leafSize: size, spinRate: spin, liftHeight: lift, skitter: run, spiralWidth: width,
+      wisps: streaks, leaves: followers, flutter, dropAngle, dust: D0 } = fx.p as Record<Param, number>;
+    const wisps = Math.round(streaks);
+    const others = Math.round(followers);
+    const dropA = (dropAngle * Math.PI) / 180;
+    const drift = fx.rand.range(0.18, 0.32) * width;
     const n = fx.intensity;
     const soft = fx.look.edge > 0.2;
     const flat = fx.look.solid > 0;
@@ -154,7 +153,7 @@ export default defineEffect({
           delay: hero ? 0 : rng.range(0.08, 0.55), startX: -run * (hero ? 1 : rng.range(0.7, 1.15)) - 0.1 * i, axis: hero ? AXIS : AXIS + rng.range(-0.25, 0.25),
           size: hero ? 1 : rng.range(0.6, 0.85), dir: hero ? 1 : rng.sign(), lift: lift * (hero ? 1 : rng.range(0.55, 0.95)), width: hero ? 1 : rng.range(0.7, 1.3),
           hops: hero ? 3 : 2 + rng.int(2), side: hero ? 1 : rng.sign() * rng.range(0.4, 1.3), phase: rng.angle(),
-          x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, ovx: 0, ovy: 0, flip: rng.angle(), rot: 0, theta: Math.PI, depth: 0,
+          x: 0, y: 0, vx: 0, vy: 0, ox: 0, oy: 0, ovx: 0, ovy: 0, flip: rng.angle(), rot: 0, theta: Math.PI, depth: 0, z: 0, vz: 0,
           state: 'wait', since: 0, landed: 0, restRot: rng.range(-0.5, 0.5),
         });
       }
@@ -193,8 +192,12 @@ export default defineEffect({
             lf.flip += 7 * dt;
             lf.rot = 0.5 * Math.sin(TAU * 1.5 * (tau / RUN) + lf.phase) + 0.25 * Math.atan2(lf.vy, 6);
             lf.depth = 0;
+            lf.z = drift * Math.sin(lf.phase + Math.PI * tau / RUN) * (1 - tau / RUN);
           } else {
             const h = helix(climb, lf);
+            const z = radius(clamp01(climb / LIFT), lf.width) * h.depth;
+            lf.vz = (z - lf.z) / dt;
+            lf.z = z;
             lf.flip += spin * TAU * 1.1 * dt;
             lf.theta = h.theta;
             lf.depth = h.depth;
@@ -207,6 +210,7 @@ export default defineEffect({
             const a = dropA * lf.side;
             lf.vx = 3 * Math.sin(a) + 0.25 * lf.vx;
             lf.vy = 0.8 * Math.cos(a) + 0.1 * lf.vy;
+            lf.vz *= 0.25;
             lf.ox = 0;
             lf.oy = 0;
           }
@@ -219,6 +223,8 @@ export default defineEffect({
           lf.vy += ay * dt;
           lf.x += lf.vx * dt;
           lf.y += lf.vy * dt;
+          lf.vz += (flutter * 4 * tip - 2.4 * lf.vz) * dt;
+          lf.z += lf.vz * dt;
           lf.flip += (1.2 + 3 * flutter * Math.abs(sway)) * dt;
           lf.rot = flutter * 0.9 * -tip * 0.9 + 0.35 * Math.atan2(lf.vy, 2 * Math.max(0.5, Math.abs(lf.vx))) * 0;
           lf.depth = 0;
@@ -231,6 +237,8 @@ export default defineEffect({
         } else {
           const k = Math.min(1, lf.since * 9);
           lf.vx *= 1 - Math.min(1, 12 * dt);
+          lf.vz *= 1 - Math.min(1, 12 * dt);
+          lf.z += lf.vz * dt;
           lf.x += lf.vx * dt;
           lf.rot += (lf.restRot - lf.rot) * k * 0.3;
           lf.flip += (Math.round(lf.flip / Math.PI) * Math.PI + 0.3 - lf.flip) * Math.min(1, 6 * dt);
@@ -245,8 +253,13 @@ export default defineEffect({
       const away = 1 - ease.in(clamp01((t - SHRINK) / (GONE - SHRINK)));
       return born * away;
     };
-    const draw = (s: State, pen: Pen, _t: number, io: SimIo): void => {
-      s.leaves.forEach((lf) => {
+    // The sim owns the forces and poses. Draw its current sample with spatial shapes:
+    // raw pen depth is camera-relative and can clip a leaf on a flat host.
+    type Pose = { x: number; y: number; z: number; half: number; w: number; rot: number; color: string; rib: boolean };
+    const poses: (Pose | undefined)[] = [];
+    const draw = (s: State): void => {
+      poses.length = 0;
+      s.leaves.forEach((lf, i) => {
         const k = lf.state === 'wait' ? 0 : grow(lf, s.t);
         if (k <= 0) return;
         const front = lf.state === 'lift' ? 1 + 0.18 * lf.depth : 1;
@@ -258,22 +271,37 @@ export default defineEffect({
         const dark = lf.state === 'lift' && lf.depth < -0.3 && !pix;
         // The face turned to the viewer is the main colour or the deep one; when the leaf is edge-on it flashes pale.
         const color = edge < 0.22 ? 'core' : c > 0 ? (dark ? 'secondary' : 'primary') : 'secondary';
-        const floorLift = io.floor ? 0 : 0;
-        if (soft) pen.mark({ x: lf.x, y: lf.y, size: half * 0.9, sprite: 'glow', color: 'primary', alpha: 0.45, rand: lf.phase });
-        pen.mark({
-          x: lf.x, y: lf.y + floorLift, size: Math.max(w, 0.05), aspect: Math.min(4, half / Math.max(w, 0.05)), rot: lf.rot,
-          sprite: 'petal', color, alpha: 1, glow: soft ? 1 : 0, rand: lf.phase,
-        });
-        // A small mid-rib: the second colour down the leaf's length.
-        if (flat && !pix && edge > 0.5) {
-          pen.mark({
-            x: lf.x, y: lf.y, size: Math.max(w * 0.22, 0.02), aspect: Math.min(9, (half * 0.9) / Math.max(w * 0.22, 0.02)), rot: lf.rot,
-            sprite: 'streak', color: 'accent', alpha: 0.8, glow: 0, rand: lf.phase,
-          });
-        }
+        poses[i] = { x: lf.x, y: lf.y, z: lf.z, half, w, rot: lf.rot, color, rib: edge > 0.5 };
       });
     };
-    fx.sim<State>({ name: 'leaf', init: (rng) => init(rng), step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: (s, pen, t, io) => draw(s, pen, t, io) });
+    fx.sim<State>({ name: 'leaf', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw });
+
+    for (let i = 0; i <= others; i++) {
+      // Only the broad side has a vein. The edge uses the third colour for its flash instead.
+      const veined = flat && !pix;
+      for (const rib of veined ? [true, false] : [false]) {
+        const span = (): number => {
+          const pose = poses[i];
+          if (!pose || (veined && pose.rib !== rib)) return 0;
+          return Math.max(pose.half, 0.05);
+        };
+        fx.shape(spiralLeaf, {
+          name: 'leaf', color: 'primary', color2: 'secondary', color3: rib ? 'accent' : 'core',
+          pos: () => {
+            const pose = poses[i];
+            return pose ? [pose.x, pose.y, pose.z] : [0, 0, 0];
+          },
+          size: () => span() * chunk, rot: () => poses[i]?.rot ?? 0, glow: soft ? 1 : 0,
+          p: {
+            width: () => Math.max(poses[i]?.w ?? 0, 0.05) / Math.max(span(), 0.05),
+            length: () => Math.min(poses[i]?.half ?? 0, Math.max(poses[i]?.w ?? 0, 0.05) * 4) / Math.max(span(), 0.05),
+            back: () => poses[i]?.color === 'secondary' ? 1 : 0,
+            edge: () => poses[i]?.color === 'core' ? 1 : 0,
+            mist: soft ? 1 : 0, vein: rib ? 1 : 0,
+          },
+        });
+      }
+    }
 
     // ---- the column of air: a tall faint glow that comes up with the leaf, and a light for the games that have one.
     if (soft) {
@@ -298,7 +326,8 @@ export default defineEffect({
         path: (sx) => {
           const q = sx;
           const theta = off + dir * TAU * turns * q * 0.8;
-          return [AXIS + Rw * rf * (0.8 + 0.2 * q) * Math.cos(theta), lift * 1.05 * ease.out(q)];
+          const r = Rw * rf * (0.8 + 0.2 * q);
+          return [AXIS + r * Math.cos(theta), lift * 1.05 * ease.out(q), r * Math.sin(theta)];
         },
         head: keys([0, 0.02], [0.4, 0.9], [0.75, 1], [1, 1]),
         tail: keys([0, 0], [0.4, 0], [1, 1]),
@@ -312,12 +341,12 @@ export default defineEffect({
       if (count < 0.5) return;
       fx.sprites({
         name: 'dust', sprite: 'puff', at, count: count * n, emit: 0.12, life: [0.35, 0.7],
+        depthOffset: p => (p.r[3] - 0.5) * spread * (0.5 + p.u),
         from: { shape: 'box', w: spread, h: 0.06, at: [x, 0.05] }, dir: Math.PI / 2, spread: 1.3, speed: [0.4, 1.3 * chunk], gravity: -0.15, drag: 2.2,
         size: [0.13, 0.24], sizeOver: pix || flat ? keys([0, 0.6], [0.2, 1], [0.8, 0.7], [1, 0]) : keys([0, 0.4], [0.3, 1], [1, 0.8]),
         alphaOver: flat ? undefined : keys([0, 0], [0.12, 0.45], [1, 0]), color: ['accent', 'accent', 'core'], glow: soft ? 0.4 : 0,
       });
     };
-    const D0 = fx.p.dust;
     for (let k = 1; k <= 3; k += 1) {
       const s = k / 3;
       puff(RUN * s, lerp(-run, mouth(1), s), D0 * 0.25, 0.3);

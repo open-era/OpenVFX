@@ -31,12 +31,12 @@ function hash(i: number, side: number, seed: number): number {
 }
 
 function make(fx: Fx<Params>, calm: boolean): void {
-  const Z = fx.p.boatSize;
+  const { boatSize: Z, hullWidth, strokeRate, oarCount, oarLength, ragged, wakeWidth, splash, flash } = fx.p as Record<Params, number>;
   const half = HALF * Z;
-  const beam = fx.p.hullWidth * Z;
-  const strokes = Math.max(1, Math.round(fx.p.strokeRate * PERIOD));
-  const oars = Math.max(2, Math.round(fx.p.oarCount));
-  const reach = fx.p.oarLength * Z;
+  const beam = hullWidth * Z;
+  const strokes = Math.max(1, Math.round(strokeRate * PERIOD));
+  const oars = Math.max(2, Math.round(oarCount));
+  const reach = oarLength * Z;
   const seed = fx.rand.next();
   const k = Math.sqrt(fx.intensity);
   const shaft = fx.look.solid > 0 ? 0.032 : 0.05;
@@ -51,14 +51,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const phase = (i: number, side: number, u: number): number => {
     const a = along(i);
     const section = clamp01(1 - Math.abs(a - 0.45) / 0.18);
-    const off = fx.p.ragged * disorder(u) * (0.65 * section + 0.35 * (hash(i, side, seed) * 2 - 1));
+    const off = ragged * disorder(u) * (0.65 * section + 0.35 * (hash(i, side, seed) * 2 - 1));
     return strokes * u + off;
   };
 
-  // ---- The hull: a long pointed boat seen from above, with a stripe down it.
+  // A tapered keel and flared sides under the two original deck ribbons.
+  const deck = 0.62 * beam;
+  const yaw = (u: number): number => (calm ? 0.4 : 1) * 0.035 * Z * Math.sin(TAU * strokes * u);
+  const positions: number[] = [], indices: number[] = [];
+  for (let i = 0; i <= 20; i++) {
+    const s = i / 20;
+    const x = half * (2 * s - 1);
+    const w = beam * Math.max(0.025, hullTaper(s));
+    const top = deck * (0.85 + 0.15 * (2 * s - 1) ** 2);
+    positions.push(x, -0.46 * w, 0, x, 0.46 * w, 0, x, w, top, x, -w, top);
+    for (let j = 0; i < 20 && j < 4; j++) {
+      const a = 4 * i + j, b = 4 * i + (j + 1) % 4;
+      indices.push(a, b, b + 4, a, b + 4, a + 4);
+    }
+  }
+  indices.push(0, 2, 1, 0, 3, 2, 80, 81, 82, 80, 82, 83);
+  fx.mesh({
+    name: 'hull', geometry: { kind: 'custom', positions, indices }, size: 1,
+    rot: u => Math.atan2(yaw(u), half), color: 'secondary', color2: 'accent', color3: 'secondary',
+    rim: 0.3, emissive: 0.18, fallback: 'none', close: shut,
+  });
   const hull = (name: string, width: number, color: 'secondary' | 'accent'): void => {
     fx.ribbon({
-      name, close: shut, path: (s, u) => [-half + 2 * half * s, (calm ? 0.4 : 1) * 0.035 * Z * Math.sin(TAU * strokes * u) * (2 * s - 1)],
+      name, close: shut, space: 'ground',
+      path: (s, u) => [-half + 2 * half * s, yaw(u) * (2 * s - 1), deck * (0.87 + 0.15 * (2 * s - 1) ** 2)],
       width: (u) => width * (1 + 0.06 * Math.cos(TAU * strokes * u)),
       taper: hullTaper, color, glow: 0.2, segments: 24,
     });
@@ -69,15 +90,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- The wake: two arms and a middle trail, running astern from the stern. It opens with every pull and breaks into
   // ripples when the crew falls out of time.
   const stern = -half;
-  const spread = (u: number): number => fx.p.wakeWidth * (0.65 + 0.55 * widen(u) + (calm ? 0 : 0.1 * (0.5 - 0.5 * Math.cos(TAU * strokes * u))));
+  const spread = (u: number): number => wakeWidth * (0.65 + 0.55 * widen(u) + (calm ? 0 : 0.1 * (0.5 - 0.5 * Math.cos(TAU * strokes * u))));
   for (const side of [1, -1, 0]) {
     fx.ribbon({
-      name: 'wake', close: shut,
+      name: 'wake', close: shut, space: 'ground',
       path: (s, u) => {
         const x = stern - WAKE * Z * (1 - s);
         const out = stern - x;
-        const wobble = calm ? 0 : fx.p.ragged * disorder(u) * 0.22 * Z * Math.sin(TAU * (2 * s + u + side * 0.25));
-        return [x, side * (beam * 0.6 + spread(u) * out) + wobble * (side === 0 ? 0.6 : 1) * (1 - s)];
+        const wobble = calm ? 0 : ragged * disorder(u) * 0.22 * Z * Math.sin(TAU * (2 * s + u + side * 0.25));
+        const crest = Z * (0.018 + 0.012 * Math.sin(TAU * (2 * s + strokes * u)));
+        return [x, side * (beam * 0.6 + spread(u) * out) + wobble * (side === 0 ? 0.6 : 1) * (1 - s), crest];
       },
       width: (u) => (side === 0 ? 0.3 : 0.2) * Z * (0.75 + 0.35 * widen(u)),
       alpha: side === 0 ? 0.6 : 0.85,
@@ -96,7 +118,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const loose = 1 - 0.5 * disorder(n / strokes);
     for (const side of [1, -1]) {
       fx.sprites({
-        name: 'splash', at, emit: 0.08, sprite: 'mote', count: fx.p.splash * 0.5 * (oars / 10) * loose * k, life: [0.3, 0.6],
+        name: 'splash', space: 'ground', at, emit: 0.08, sprite: 'mote', count: splash * 0.5 * (oars / 10) * loose * k, life: [0.3, 0.6],
+        depthOffset: p => Z * (0.08 + p.r[3]! * 0.18) * 4 * p.u * Math.max(0, 1 - fx.look.gravity * p.u),
         from: { shape: 'line', ...row(side) }, dir: (side * Math.PI) / 2, spread: 1.3, speed: [0.4, 1.4], drag: 3,
         size: [0.05, 0.1], sizeOver: fall(0.3), alphaOver: fall(0.3), color: ['core', 'accent'], glow: 0.8,
         close: { size: keys([0, 1], [0.3, 0]) },
@@ -114,7 +137,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   const thin = (io: SimIo, i: number, side: number): boolean => hash(i + 31, side, seed) > io.density;
   fx.sim<Record<string, never>>({
-    name: 'oars', init: () => ({}), step: () => undefined,
+    name: 'oars', space: 'ground', init: () => ({}), step: () => undefined,
     draw: (_s, pen: Pen, t, io) => {
       for (const side of [1, -1]) {
         for (let i = 0; i < oars; i += 1) {
@@ -135,7 +158,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
   fx.sim<Record<string, never>>({
-    name: 'flash', init: () => ({}), step: () => undefined,
+    name: 'flash', space: 'ground', init: () => ({}), step: () => undefined,
     draw: (_s, pen: Pen, t, io) => {
       for (const side of [1, -1]) {
         for (let i = 0; i < oars; i += 1) {
@@ -144,7 +167,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
           if (!thin(io, i, side) && f >= 0.02) {
             pen.mark({
               x: o.x0 + o.dx * reach, y: o.y0 + o.dy * reach, size: 0.16 * Z * (0.5 + 0.5 * f), sprite: 'flare', color: 'core',
-              alpha: Math.min(1, f * fx.p.flash), glow: 1, rot: calm ? 0 : o.ph * 0.5,
+              alpha: Math.min(1, f * flash), glow: 1, rot: calm ? 0 : o.ph * 0.5,
             });
           }
         }
@@ -159,6 +182,7 @@ export default defineEffect({
   id: 'ambient.kerala',
   title: 'Oars in unison',
   category: 'ambient',
+  kind: 'wave',
   use: 'A long boat rowed by a whole crew, seen from above: oars lift and dip together, each blade flashing at the top of its stroke, while the wake widens until one crew loses the time. Play it at the boat’s middle, pointing along +x.',
   find: {
     en: ['rowing', 'oars', 'snake boat', 'boat race', 'rowers in unison', 'regatta', 'backwaters', 'canoe paddles', 'crew rowing', 'wake'],

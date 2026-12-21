@@ -32,7 +32,7 @@ interface State { bits: Bit[]; made: boolean }
 const reachAt = (s: number): number => SWING * (1 - (1 - clamp01(s)) ** 0.2);
 
 function make(fx: Fx<Params>, calm: boolean): void {
-  const { reach, sweep, hang, rewind, seamWidth, ghostWidth, weight } = fx.p;
+  const { reach, sweep, hang, rewind, seamWidth, ghostWidth, weight } = fx.p as Record<Params, number>;
   const n = fx.intensity;
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
@@ -41,23 +41,25 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const a0 = sweep / 2;
   const a1 = -a0;
   const k = reach / 1.4;
+  const slashZ = fx.rand.range(0.45, 0.68) * fx.rand.sign() * Math.sqrt(k);
   // The moments that set the whole play: the seam starts back at `back` and is closed at `shut`.
   const back = HUNG + hang;
   const shut = back + rewind;
 
-  /** A point on the arc at place s, pushed out to radius `rr`. */
-  const arcAt = (s: number, rr = reach): [number, number] => {
+  /** A point on the 3D arc at place s, pushed out to radius `rr`. */
+  const arcAt = (s: number, rr = reach): [number, number, number] => {
     const a = lerp(a0, a1, s);
-    return [Math.cos(a) * rr, Math.sin(a) * rr];
+    return [Math.cos(a) * rr, Math.sin(a) * rr, slashZ * Math.cos(s * Math.PI)];
   };
-  const path = (s: number): [number, number] => arcAt(s);
+  const path = (s: number): [number, number, number] => arcAt(s);
   /** How far along the arc the seam reaches at time t: out with the blade, held, then drawn back to the start. */
   const seamHead = (t: number): number => {
     if (t < SWING) return ease.outQuint(t / SWING);
     if (t < back) return 1;
     return 1 - ease.smooth(clamp01((t - back) / rewind));
   };
-  const start = arcAt(0);
+  const start3 = arcAt(0);
+  const start: [number, number] = [start3[0], start3[1]];
 
   // ---- the ghost: a pale, still copy of the blade left in the air, eaten back by the seam as it returns. Sitting
   // slightly behind the cutting edge lets the thin bright seam ride the outer edge and keeps the secondary colour
@@ -66,7 +68,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const gAt = 0.06;
     const gDur = shut - gAt;
     const ghostInset = 0.09 * ghostWidth * Math.sqrt(k);
-    const ghostPath = (s: number): [number, number] => arcAt(s, reach - ghostInset);
+    const ghostPath = (s: number): [number, number, number] => {
+      const [x, y, z] = arcAt(s, reach - ghostInset);
+      return [x, y, z - 0.08 * ghostWidth * Math.sqrt(k)];
+    };
     fx.ribbon({
       name: 'ghost', at: gAt, dur: gDur, path: ghostPath, head: (u) => seamHead(gAt + u * gDur), tail: 0,
       width: (pix ? 1.1 : flat ? 0.8 : 1.1) * ghostWidth * BLADE * Math.sqrt(k), taper: (s) => Math.min(1, 0.18 + s * 3, 0.18 + (1 - s) * 3),
@@ -101,7 +106,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   // The bead: the seam's bright end, riding it back to the start.
   fx.shape(disc, {
-    name: 'seam', at: back, dur: rewind, pos: (u) => arcAt(seamHead(back + u * rewind)),
+    name: 'seam', facing: 'upright', at: back, dur: rewind, pos: (u) => arcAt(seamHead(back + u * rewind)),
     size: (u) => 0.16 * Math.sqrt(seamWidth) * keys([0, 0.5], [0.2, 1], [0.85, 1], [1, 0.55])(u),
     color: 'primary', color2: 'core', glow: flat ? 0 : 1, p: { radius: 0.62, bloom: soft ? 1 : 0 },
   });
@@ -204,23 +209,25 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const rs = 0.6 * fx.p.ringSize * Math.sqrt(k);
   if (flat) {
     fx.shape(solidRing, {
-      name: 'ring', at: shut, dur: 0.24, pos: start, size: rs, color: 'accent', color2: 'core', glow: 0,
+      name: 'ring', facing: 'upright', at: shut, dur: 0.24, pos: start3, size: rs, color: 'accent', color2: 'core', glow: 0,
       p: { radius: ramp(0.25, 0.88, ease.outCubic), width: keys([0, 0.42], [0.55, 0.3], [1, 0]) },
     });
   } else {
     fx.shape(ring, {
-      name: 'ring', at: shut, dur: 0.28, pos: start, size: rs * 1.2, color: 'accent', color2: 'core', glow: 1, alpha: fall(0.25, ease.out),
+      name: 'ring', facing: 'upright', at: shut, dur: 0.28, pos: start3, size: rs * 1.2, color: 'accent', color2: 'core', glow: 1, alpha: fall(0.25, ease.out),
       p: { radius: ramp(0.15, 0.75, ease.outCubic), width: ramp(0.32, 0.02, ease.out) },
     });
     fx.shape(glow, {
-      name: 'ring', at: shut, dur: 0.14, pos: start, size: rs * 1.3, color: 'accent', color2: 'core', glow: 1, alpha: ramp(0.9, 0, ease.out),
+      name: 'ring', facing: 'upright', at: shut, dur: 0.14, pos: start3, size: rs * 1.3, color: 'accent', color2: 'core', glow: 1, alpha: ramp(0.9, 0, ease.out),
     });
   }
   fx.light({ name: 'ring', at: shut, dur: 0.3, pos: start, color: 'accent', intensity: ramp(1.6, 0, ease.out), radius: reach * 2.5 });
 
   fx.sprites({
     name: 'burst', at: shut + 0.04, sprite: 'spark', count: fx.p.sparks * n, emit: 0.03, life: [0.2, 0.36],
-    from: { shape: 'arc', r: reach, a0, a1 }, spread: 0.5, speed: calm ? [0.6 * k, 1.4 * k] : [2.5 * k, 6 * k], drag: 4, gravity: 4,
+    from: { shape: 'arc', r: reach, a0, a1 },
+    depthOffset: (p) => slashZ * Math.cos(p.r[3] * Math.PI) + (p.r[2] - 0.5) * 0.75 * k * p.u,
+    spread: 0.5, speed: calm ? [0.6 * k, 1.4 * k] : [2.5 * k, 6 * k], drag: 4, gravity: 4,
     size: [0.05 * Math.sqrt(k), 0.085 * Math.sqrt(k)], aspect: [2.5, 4.5], sizeOver: fall(0.3), color: ['core', 'primary', 'secondary'], glow: flat ? 0 : 1,
   });
 
@@ -236,6 +243,7 @@ export default defineEffect({
   id: 'signature.time-seam',
   title: 'Time-cutting slash',
   category: 'signature',
+  kind: 'trace',
   use: 'A heavy sword stroke that cuts time: its path hangs as a thin bright seam that holds sparks and motes still, then runs back to where the swing began and bursts. Place it on the attacker, pointed the way they face.',
   find: {
     en: ['time slash', 'time cut', 'frozen slash', 'delayed slash', 'seam slash', 'chrono blade', 'time stop sword', 'lingering cut'],

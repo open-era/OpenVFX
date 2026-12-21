@@ -2,7 +2,7 @@
 // floss, then unzips from the muzzle back to the tail: stitches pop off, loose threads peel free and curl away,
 // snippets of stitch fall and glints of light drift up. Fits a decorative or magical emblem coming undone.
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec2, Vec3 } from '../../core/index.ts';
 import { embroideredHorse } from '../../shapes/embroidered-horse-unravel.ts';
 
 type Param = 'stitchSize' | 'yarn' | 'hold' | 'unravel' | 'threads' | 'reach' | 'curl' | 'snippets' | 'glints';
@@ -12,6 +12,12 @@ const DURATION = 3.0;
 /** Quad half-size of the stitched horse in units: the horse spans about x -1.03..1.02 and y -0.99..0.99. */
 const HORSE_W = 1.32;
 const HORSE_H = 1.24;
+// The embroidered emblem stands upright in space on the origin plane; loose threads peel off it toward the viewer
+// and the snippets and glints scatter through the volume in front of and behind the stitching.
+const HORSE_Z = 0;
+const THREAD_Z = 0.42; // how far a loose thread lifts off the emblem plane at full reach
+const SNIPPET_Z = 1.5; // depth fan of the flying floss snippets, in effect units
+const GLINT_Z = 1.3; // depth fan of the drifting glints
 
 /** Points on the horse contour where loose threads pull free, ordered around the outline, with the pull direction. */
 const ANCHORS: readonly { at: Vec2; out: Vec2 }[] = [
@@ -54,6 +60,8 @@ function build(fx: Fx<Param>): void {
   fx.shape(embroideredHorse, {
     name: 'horse',
     dur: shapeDur,
+    pos: [0, 0, HORSE_Z],
+    facing: 'upright',
     size: [HORSE_W, HORSE_H],
     color: 'primary',
     color2: 'accent',
@@ -94,13 +102,18 @@ function build(fx: Fx<Param>): void {
     const phase2 = fx.rand.next() * Math.PI * 2;
     const len = (0.50 + 0.46 * reach) * ry * k;
     const curlAmp = 0.16 + 0.30 * curl;
+    // Most threads peel off toward the viewer; every third one curls away behind the emblem, so the tangle
+    // wraps around the upright stitching in depth.
+    const zSide = pick % 3 === 0 ? -0.6 : 1;
+    const zLift = zSide * THREAD_Z * (0.55 + 0.45 * ry) * (0.6 + 0.4 * reach) * k;
+    const zCurl = (0.06 + 0.14 * curl) * ry * k;
     const sx = clamp01((ax + 1.10) / 2.20);
     const rel = 0.05 + 0.80 * (1 - sx) + fx.rand.range(-0.04, 0.05);
     const at = hold + Math.max(0, rel) * unravel * 0.90;
     const dur = Math.max(0.35, DURATION - 0.12 - at);
     const thickness = 0.074 * k * (0.82 + 0.30 * ry);
     const gradient = GRADIENTS[i % GRADIENTS.length]!;
-    const route = (s: number, u: number): Vec2 => {
+    const route = (s: number, u: number): Vec3 => {
       const tug = ease.outCubic(clamp01(u / 0.55));
       const ph = phase + u * 2.4;
       const l = len * (0.30 + 0.70 * tug);
@@ -110,9 +123,15 @@ function build(fx: Fx<Param>): void {
       const flutter = Math.sin(ph * 1.3) * 0.06 * curl * s * s;
       const across = (w1 + w2 + flutter) * l;
       const fling = (0.10 + 0.60 * reach) * k * u * u;
+      // Depth: the floss lifts off the emblem plane toward the viewer as it peels free, curling in and out of
+      // the plane like a loose ribbon in the air.
+      const lift = zLift * tug * (0.30 + 0.70 * s) + zLift * 0.35 * u * u;
+      const zWave = Math.sin(s * Math.PI * (1.3 + 0.8 * curl) + phase2 + u * 2.1) * zCurl * s;
+      const z = HORSE_Z + lift + zWave;
       return [
         ax + dx * (along + fling) + px * across,
         ay + dy * (along + fling) + py * across + 0.08 * reach * k * u * u,
+        z,
       ];
     };
     fx.ribbon({
@@ -148,6 +167,7 @@ function build(fx: Fx<Param>): void {
       size: [0.030 * k, 0.052 * k],
       aspect: [3.5, 7.5],
       rot: 'velocity',
+      depthOffset: (particle) => HORSE_Z + (particle.r[3] * 1.35 - 0.35) * SNIPPET_Z * (0.30 + 0.70 * particle.u),
       sizeOver: keys([0, 0.35], [0.12, 1], [0.60, 0.80], [1, 0.10]),
       alphaOver: keys([0, 0], [0.10, 1], [0.62, 0.90], [1, 0]),
       color: ['core', 'secondary', 'primary'],
@@ -172,6 +192,7 @@ function build(fx: Fx<Param>): void {
       wobble: { amp: 0.09, freq: 2.4 },
       life: [0.55, 0.95],
       size: [0.035 * k, 0.065 * k],
+      depthOffset: (particle) => HORSE_Z + (particle.r[3] - 0.40) * GLINT_Z * (0.25 + 0.75 * particle.u),
       sizeOver: keys([0, 0.3], [0.14, 1], [0.68, 0.75], [1, 0]),
       alphaOver: keys([0, 0], [0.12, 1], [0.60, 0.90], [1, 0]),
       color: ['core', 'accent', 'primary'],

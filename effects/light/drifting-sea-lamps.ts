@@ -4,8 +4,17 @@ import { seaGlints, seaLamp, seaSwell, seaWick } from '../../shapes/light-drifti
 
 type Param = 'count' | 'spacing' | 'lampSize' | 'sway' | 'swell' | 'cycles' | 'wick' | 'reflection' | 'umbrella';
 
+/** Revolved 3D lantern (cork raft, curved glass globe, flared brim, vented roof); 144 triangles at 12 segments. */
+const lampLathe = {
+  kind: 'lathe' as const,
+  segments: 12,
+  profile: [
+    [0, 0], [0.56, 0], [0.34, 0.14], [0.4, 0.5], [0.26, 0.84], [0.43, 0.96], [0.14, 1.22], [0, 1.32],
+  ] as const,
+};
+
 function drift(fx: Fx<Param>, calm: boolean) {
-  const { count, spacing, lampSize, sway, swell, cycles, wick, reflection, umbrella } = fx.p;
+  const { count, spacing, lampSize, sway, swell, cycles, wick, reflection, umbrella } = fx.p as Record<Param, number>;
   const n = Math.round(count);
   const k = Math.sqrt(fx.intensity);
   const start = fx.rand.range(0, TAU);
@@ -15,36 +24,54 @@ function drift(fx: Fx<Param>, calm: boolean) {
   const reach = (n - 1) * spacing * 0.5;
   const waterWidth = reach + 1.18 * lampSize;
   fx.shape(seaSwell, {
-    name: 'waves', pos: [0, -0.22 * k], size: [waterWidth * k, 0.63 * k],
+    name: 'waves', space: 'ground', pos: [0, 0, 0.02], size: [waterWidth * k, 1.15 * k],
     color: 'secondary', color2: 'primary', color3: 'accent', close,
     p: { phase, height: 0.04 + 0.71 * swell * motion },
   });
 
-  // The foot of each lamp follows the water; the glass tips around the foot, not its centre.
+  // Each lantern stands on the water plane at a staggered depth; the reflections lie flat on the surface beneath it.
   for (let i = 0; i < n; i++) {
     const x = (i - (n - 1) * 0.5) * spacing;
     const depth = Math.abs(x) / Math.max(reach, 0.01);
+    const lanternY = k * (depth - 0.3) * (n > 1 ? 0.34 : 0);
     const r = lampSize * k * (1 - 0.21 * depth) * (n > 3 ? 0.8 : 1) * (1 - 0.32 * umbrella * Math.min(1,n-1));
     const offset = fx.rand.range(-0.22, 0.22) - x * 10 / waterWidth;
     const roll = (u: number) => phase(u) + offset;
     const angle = (u: number) => sway * motion * (0.88 * Math.cos(roll(u)) + 0.12 * Math.sin(2 * roll(u)));
     const footX = (u: number) => k * (x + 0.48 * motion * swell * Math.cos(roll(u)));
-    const footY = (u: number) => k * (0.13 * depth - motion * swell * Math.sin(roll(u)));
-    const float = (u: number): [number, number] => [footX(u), footY(u)];
+    const footY = (u: number) => k * (0.04 - motion * swell * Math.sin(roll(u)));
+    const float = (u: number): [number, number, number] => [footX(u), footY(u), -lanternY];
     const power = (u: number) => wick * (0.83 + motion * (0.11 * Math.sin(3 * roll(u)) + 0.06 * Math.cos(5 * roll(u))));
     fx.shape(seaGlints, {
-      name: 'reflections', pos: u => [footX(u), footY(u) - 0.5 * reflection * r],
+      name: 'reflections', space: 'ground', pos: u => [footX(u), lanternY - 0.52 * reflection * r, 0.04],
       size: [0.806 * r, reflection * r * 0.684], color: 'accent', color2: 'primary',
       close: { size: u => Math.max(0, 1 - 2.5 * u * u) ** 2 },
       p: { phase: roll, power, swell: 0.33 * swell * motion },
     });
+    // Draw the 3D lathe lantern first (matched tilt sign, tucked size, dark base) so 2D GL2 keeps seaLamp crisp on top.
+    // At count 4, pair the symmetric outer lanterns into one instanced mesh to stay within the 16-draw-item budget.
+    if (n === 4 && i === 0) {
+      fx.mesh({
+        name: 'lanterns', geometry: lampLathe, count: 2, variation: 0, pos: [0, lanternY, 0.08 * r],
+        radius: k * reach, rot: 0, size: 0.78 * r, tilt: 0,
+        color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.62, emissive: 0.16,
+        close, fallback: 'none',
+      });
+    } else if (!(n === 4 && i === 3)) {
+      fx.mesh({
+        name: 'lanterns', geometry: lampLathe, pos: [k * x, lanternY, 0.08 * r],
+        size: 0.78 * r, tilt: (u) => -angle(u),
+        color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.62, emissive: 0.16,
+        close, fallback: 'none',
+      });
+    }
     fx.shape(seaLamp, {
-      name: 'lanterns', pos: float, size: (umbrella > 0 ? 2.24 : 1.52) * r, rot: angle,
-      color: 'primary', color2: 'secondary', color3: 'accent', close,
+      name: 'lanterns', pos: float, facing: 'upright', size: (umbrella > 0 ? 2.24 : 1.52) * r, rot: angle,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.08, close,
       p: { shade: umbrella, wick: power },
     });
     fx.shape(seaWick, {
-      name: 'flames', pos: float, size: 1.18 * r, rot: angle,
+      name: 'flames', pos: u => [footX(u), footY(u), -lanternY + 0.34 * r], facing: 'upright', size: 1.18 * r, rot: angle,
       color: 'accent', color2: 'core', glow: 0.26 * wick, close,
       p: { power, bend: u => -1.6 * angle(u) },
     });

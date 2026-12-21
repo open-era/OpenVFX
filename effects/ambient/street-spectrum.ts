@@ -5,7 +5,7 @@ import { streetSpectrum } from '../../shapes/street-spectrum.ts';
 type Controls = 'width' | 'length' | 'perspective' | 'waves' | 'spread' | 'curl' | 'speed' | 'dashes';
 
 function street(fx: Fx<Controls>, calm: boolean) {
-  const { width, length, perspective, waves, spread, curl, speed, dashes } = fx.p;
+  const { width, length, perspective, waves, spread, curl, speed, dashes } = fx.p as Record<Controls, number>;
   const k = Math.sqrt(fx.intensity);
   const phase = fx.rand.next();
   const p = {
@@ -22,14 +22,23 @@ function street(fx: Fx<Controls>, calm: boolean) {
     name: 'asphalt', space: 'ground', size, close, color: 'secondary', color2: 'primary', glow: 0,
     p: { ...p, pass: 0 },
   });
-  fx.shape(streetSpectrum, {
-    name: 'ripples', space: 'ground', size, close, color: 'primary', color2: 'accent', color3: 'secondary',
-    glow: 0.1, p: { ...p, pass: 1 },
-  });
-  fx.shape(streetSpectrum, {
-    name: 'crests', space: 'ground', size, close, color: 'core', color2: 'primary', color3: 'accent',
-    glow: 0.45, p: { ...p, pass: 2 },
-  });
+  // A low wake stays on the road. Successively narrower slices of the same curved
+  // front rise toward the lip; flat hosts project them back onto the same stripe.
+  const rise = length * k * spread / waves * (calm ? 0.16 : 0.32);
+  for (let level = 0; level < 4; level++) {
+    fx.shape(streetSpectrum, {
+      name: 'ripples', space: 'ground', pos: [0, 0, rise * level / 4], size, close,
+      color: 'primary', color2: 'accent', color3: 'secondary',
+      glow: 0.1, p: { ...p, pass: 1, ridge: level / 4 },
+    });
+  }
+  // The broken glints and leading rim ride the raised lip; the echo trails on the road.
+  for (const lip of [0, 1]) {
+    fx.shape(streetSpectrum, {
+      name: 'crests', space: 'ground', pos: [0, 0, rise * lip], size, close,
+      color: 'core', color2: 'primary', color3: 'accent', glow: 0.45, p: { ...p, pass: 2, ridge: lip },
+    });
+  }
   fx.shape(streetSpectrum, {
     name: 'markings', space: 'ground', size, close, color: 'core', color2: 'secondary', color3: 'primary',
     glow: 0, p: { ...p, pass: 3 },

@@ -1,5 +1,121 @@
 import { defineShape } from '../core/define.ts';
 
+/** Reciprocal of the flat hosts' ground plane foreshortening (cos 30°). */
+export const WAX_LIFT = 1 / Math.sqrt(0.75);
+/** Lowest uv.y of the wax pillar drawing, used to put its foot on the floor. */
+const UV_FOOT = 0.895;
+/** Mid-height of the wax pillar drawing in uv.y. */
+const UV_MID = -0.02;
+/** Frame height the play is centred on, matching the pillar centre in the flat view. */
+export const WAX_CENTER_Y = 1.11;
+/** World height of a uv.y point on the pillar or a rib, in local units before `size`. */
+export const waxZ = (uvY: number, height: number): number => (uvY + UV_FOOT) * height * WAX_LIFT;
+/** World height of the pillar's vertical centre. */
+export const waxCenter = (height: number): number => (UV_MID + UV_FOOT) * height * WAX_LIFT;
+/** World top of the pillar at the middle of its dome. */
+export const waxTop = (height: number): number => waxZ(0.855, height);
+
+type Pt = readonly [number, number];
+
+/** Solid lathe body of the candle, centred on the pillar's mid-height so `size` shrinks it in place. */
+export function waxPillarSolid(radius: number, height: number) {
+  const profile: Pt[] = [];
+  const mid = waxCenter(height);
+  for (const ru of [0, 0.22, 0.44, 0.62, 0.76, 0.84]) {
+    const bow = Math.sqrt(Math.max(0, 1 - (ru / 0.84) ** 2));
+    profile.push([ru * radius, waxZ(-0.76 - 0.135 * bow, height) - mid]);
+  }
+  for (const uy of [-0.4, 0, 0.38, 0.65, 0.75]) profile.push([0.84 * radius, waxZ(uy, height) - mid]);
+  return { kind: 'lathe' as const, profile, segments: 18 };
+}
+
+/** Solid torus forming the melted, rolled lip of wax around the pool, centred with the pillar. */
+export function waxRimSolid(radius: number, height: number) {
+  const major = 0.79 * radius;
+  const minor = 0.085 * radius;
+  const zc = waxZ(0.75, height) - waxCenter(height);
+  const nu = 16;
+  const nv = 6;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  for (let i = 0; i <= nu; i += 1) {
+    const u = (i / nu) * Math.PI * 2;
+    const cu = Math.cos(u);
+    const su = Math.sin(u);
+    for (let j = 0; j <= nv; j += 1) {
+      const v = (j / nv) * Math.PI * 2;
+      const cv = Math.cos(v);
+      const sv = Math.sin(v);
+      positions.push((major + minor * cv) * cu, (major + minor * cv) * su, zc + minor * sv);
+      normals.push(cv * cu, cv * su, sv);
+    }
+  }
+  const indices: number[] = [];
+  const row = nv + 1;
+  for (let i = 0; i < nu; i += 1) {
+    for (let j = 0; j < nv; j += 1) {
+      const a = i * row + j;
+      const b = (i + 1) * row + j;
+      const c = (i + 1) * row + j + 1;
+      const d = i * row + j + 1;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+  return { kind: 'custom' as const, positions, indices, normals };
+}
+
+/** One hanging wax rib, a rounded teardrop lathe mounted at its top point (local z 0 to -length). */
+export function waxRibSolid(thick: number, length: number) {
+  const r = thick;
+  const profile: Pt[] = [
+    [0, -length],
+    [0.72 * r, -0.86 * length],
+    [r, -0.48 * length],
+    [0.9 * r, -0.09 * length],
+    [0.52 * r, 0],
+  ];
+  return { kind: 'lathe' as const, profile, segments: 8 };
+}
+
+/** Radius of the flame drawing at a uv.y point, in its local x units. */
+function flameRadius(uvY: number): number {
+  const h = (uvY + 0.64) / 1.5;
+  const dy = uvY - 0.075;
+  if (Math.abs(dy) >= 0.74) return 0;
+  return Math.sqrt(0.74 * 0.74 - dy * dy) / (0.97 + 1.9 * h * h);
+}
+
+/** Solid lathe flame tongue in pillar-centred coordinates; radius in effect units. */
+export function waxFlameSolid(height: number, flameSize: number) {
+  const posY = height * 0.7 + 0.92 * flameSize;
+  const samples = [-0.68, -0.635, -0.54, -0.4, -0.22, -0.02, 0.18, 0.38, 0.55, 0.68, 0.77, 0.815];
+  const profile: Pt[] = samples.map((uy) => [
+    flameRadius(uy) * 0.54 * flameSize,
+    (posY + uy * flameSize + WAX_CENTER_Y) * WAX_LIFT - waxCenter(height),
+  ]);
+  return { kind: 'lathe' as const, profile, segments: 12 };
+}
+
+/** Thin dark wick rising from the pool, in pillar-centred coordinates. */
+export function waxWickSolid(height: number, flameSize: number) {
+  const posY = height * 0.7 + 0.92 * flameSize;
+  const r = 0.045 * flameSize;
+  const zAt = (uy: number): number => (posY + uy * flameSize + WAX_CENTER_Y) * WAX_LIFT - waxCenter(height);
+  return { kind: 'lathe' as const, profile: [[r, zAt(-0.95)], [r, zAt(-0.37)]] as Pt[], segments: 8 };
+}
+
+/** Soft contact shadow under the candle foot on the floor. */
+export const waxContact = defineShape({
+  name: 'wax-ridge-contact',
+  about: 'A crisp contact shadow under the candle foot.',
+  params: { edge: 0.86 },
+  glsl: `vec4 shape(vec2 uv) {
+    float r = length(uv);
+    float a = 1.0 - smoothstep(p_edge, 0.9, r);
+    return vec4(c0 * 0.65, a);
+  }`,
+});
+
 export const waxPillar = defineShape({
   name: 'wax-ridge-pillar',
   about: 'A cylindrical candle with a sunken elliptical pool and a rolled foot.',

@@ -10,13 +10,20 @@ function makeBuild(calm: boolean) {
     const flat = fx.look.solid;
     const weight = k * (1 + 0.24 * flat);
     const skew = fx.rand.range(-0.32, 0.32);
+    const zSign = fx.rand.sign();
+    const zSpan = span * 0.24 * zSign;
+    const zBow = Math.max(0.55, drop * 0.95) * fx.rand.range(0.85, 1.15) * -zSign;
     const arrive = 0.075 + travel;
     const envelope = fade(0.07, 0.17);
     const show = (u: number) => envelope(clamp01(u / 0.905));
     const lit = (u: number) => show(u) * (1 - clamp01((u - arrive) / 0.13));
     const progress = (u: number) => clamp01((u - 0.075) / travel);
-    // Distance starts at the right socket. Skew shifts the low point, never the contacts.
-    const point = (s: number): [number, number] => [span * (0.5 - s), -4 * drop * s * (1 - s) * (1 + skew * (s - 0.5))];
+    // Distance starts at the right socket. Skew shifts the low point, never the contacts; z arcs the cable through space.
+    const point = (s: number): [number, number, number] => [
+      span * (0.5 - s),
+      -4 * drop * s * (1 - s) * (1 + skew * (s - 0.5)),
+      zSpan * (0.5 - s) + 4 * zBow * s * (1 - s),
+    ];
     const front = (u: number) => calm ? 0.58 : progress(u);
     const center = (u: number) => point(front(u));
     const jacket = (u: number) => gauge * weight * show(u);
@@ -25,22 +32,22 @@ function makeBuild(calm: boolean) {
     fx.ribbon({ name: 'wire', alpha: show, path: point, segments: 48, width: jacket, color: 'secondary', glow: 0, taper: () => 1 });
     fx.ribbon({ name: 'wire', alpha: show, segments: 48, width: u => jacket(u) * 0.28, color: 'primary', glow: 0.15,
       path: (s, u) => {
-        const [x, y] = point(s);
-        return [x, y + jacket(u) * 0.24];
+        const [x, y, z] = point(s);
+        return [x, y + jacket(u) * 0.24, z];
       }, taper: () => 1 });
     for (const end of [0, 1]) {
       const pos = point(end);
-      fx.shape(ring, { name: 'sockets', pos, size: u => 2.6 * jacket(u), color: 'accent', color2: 'secondary',
+      fx.shape(ring, { name: 'sockets', pos, facing: 'upright', size: u => 2.6 * jacket(u), color: 'accent', color2: 'secondary',
         p: { radius: 0.44, width: 0.28, bloom: 0 }, glow: 0.15 });
     }
     // Bands on the insulation catch the return signal in sequence.
     const count = Math.round(bands);
     for (let i = 0; i < count; i++) {
       const s = (i + 1 + fx.rand.range(-0.15, 0.15)) / (count + 1);
-      const [x, y] = point(s);
+      const [x, y, z] = point(s);
       const slope = Math.atan2(point(s - 0.01)[1] - point(s + 0.01)[1], span * 0.02);
       const catchLight = (u: number) => calm ? 0.4 : Math.max(0, 1 - Math.abs(front(u) - s - 0.05) / 0.15);
-      fx.shape(disc, { name: 'bands', pos: [x, y], rot: slope, color: 'accent', color2: 'core', p: bead,
+      fx.shape(disc, { name: 'bands', pos: [x, y, z], facing: 'upright', rot: slope, color: 'accent', color2: 'core', p: bead,
         size: [u => 0.78 * jacket(u), u => (1.8 + 1.6 * catchLight(u)) * jacket(u)], glow: 0.28 });
     }
 
@@ -54,23 +61,30 @@ function makeBuild(calm: boolean) {
     const head = (u: number) => radius * weight * lit(u);
     if (!flat) fx.shape(glow, { name: 'pulse', pos: center, size: u => head(u) * 2.1,
       color: 'primary', color2: 'accent', glow: 1, alpha: 0.85 });
-    fx.shape(disc, { name: 'pulse', pos: center, size: u => 0.76 * head(u), color: 'primary', color2: 'core', p: bead, glow: 0.36 });
+    fx.shape(disc, { name: 'pulse', pos: center, facing: 'upright', size: u => 0.76 * head(u), color: 'primary', color2: 'core', p: bead, glow: 0.36 });
     // Two swept fins make the return direction legible even in a still frame.
     for (const sign of [-1, 1]) {
       fx.ribbon({ name: 'arrow', alpha: lit, segments: 8, glow: 0.7, color: ['accent', 'core', 'core'],
         width: u => 0.48 * head(u), taper: s => 0.22 + 0.78 * s,
         path: (s, u) => {
-          const [x, y] = center(u);
+          const [x, y, z] = center(u);
           const r = head(u);
           const a = front(u);
-          const angle = Math.atan2(point(a - 0.01)[1] - point(a + 0.01)[1], span * 0.02);
+          const p0 = point(a - 0.01);
+          const p1 = point(a + 0.01);
+          const angle = Math.atan2(p0[1] - p1[1], span * 0.02);
+          const dzPerDx = (p1[2] - p0[2]) / Math.max(span * 0.02, 1e-4);
           const dx = r * (0.54 - 1.44 * s);
           const dy = sign * r * (1 - s) * 1.38;
-          return [x + dx * Math.cos(angle) - dy * Math.sin(angle), y + dx * Math.sin(angle) + dy * Math.cos(angle)];
+          return [
+            x + dx * Math.cos(angle) - dy * Math.sin(angle),
+            y + dx * Math.sin(angle) + dy * Math.cos(angle),
+            z - dx * dzPerDx,
+          ];
         } });
     }
     const receive = (u: number) => clamp01((u - arrive + 0.04) / 0.21);
-    fx.shape(ring, { name: 'echo', pos: point(1), color: 'accent', color2: 'primary', glow: 0.5,
+    fx.shape(ring, { name: 'echo', pos: point(1), facing: 'upright', color: 'accent', color2: 'primary', glow: 0.5,
       size: u => radius * weight * (calm ? 1.1 : 2.05) * Math.sin(Math.PI * receive(u)) * show(u),
       p: { radius: 0.66, width: 0.16, bloom: 0.2 } });
     fx.sound('sweep', { volume: 0.22 });

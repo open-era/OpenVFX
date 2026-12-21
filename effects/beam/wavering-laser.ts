@@ -1,5 +1,5 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
 
 type Param = 'range' | 'width' | 'bend' | 'waves' | 'flutter' | 'split' | 'focus';
@@ -21,9 +21,11 @@ function laser(calm: boolean) {
     const quench = { alpha: keys([0, 1], [0.4, 0]), size: keys([0, 1], [0.4, 0]) };
     const full = () => 1;
 
-    // Two travelling waves refract the ray in its local normal direction. The
-    // envelope pins both ends even when a game moves the aim point mid-shot.
-    const ray = (side: number) => (s: number, u: number): Vec2 => {
+    // Two travelling waves refract the ray sideways and a third swings it through
+    // depth, so the beam snakes through space rather than lying in one plane. The
+    // envelope pins both ends even when a game moves the aim point mid-shot, and
+    // x/y stay identical for hosts that draw the planar projection.
+    const ray = (side: number) => (s: number, u: number): Vec3 => {
       const [x, y] = tip();
       const length = Math.max(0.001, Math.hypot(x, y));
       const t = calm ? 0 : TAU * u;
@@ -31,8 +33,12 @@ function laser(calm: boolean) {
       const b = TAU * (waves * 1.81 * s) + ripple - 3 * t;
       const beam = bend * (Math.sin(a + 0.32 * Math.sin(b)) + flutter * Math.sin(b));
       const fringe = side * split * (0.65 + 0.55 * Math.cos(a + side * 0.8));
-      const d = (beam + fringe) * Math.sin(Math.PI * s) * Math.min(1, length / range) * (calm ? 0.55 : 1);
-      return [s * x - d * y / length, s * y + d * x / length];
+      const pin = Math.sin(Math.PI * s) * Math.min(1, length / range) * (calm ? 0.55 : 1);
+      const d = (beam + fringe) * pin;
+      const c = TAU * (waves * 0.62 * s) + phase * 1.7 + ripple * 0.6 - 2.6 * t;
+      const deep = bend * (0.92 * Math.sin(c + 0.35 * Math.sin(b + 1.3)) + 0.5 * flutter * Math.sin(2.1 * c + ripple))
+        + side * split * 0.95 * Math.sin(a + side * 1.2 + 0.35);
+      return [s * x - d * y / length, s * y + d * x / length, deep * pin];
     };
     const path = ray(0);
     const pulse = (u: number) => calm ? 1 : 1 + 0.09 * Math.cos(2 * TAU * u + phase);

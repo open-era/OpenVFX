@@ -3,8 +3,6 @@ import { eggShadow, sparkStar, stripedEgg, sunBurst, sunGlint } from '../../shap
 
 /** World angle of the sunlight, upper right, radians. */
 const SUN = 0.95;
-/** Ground line at radius 1, in units: the egg rests on it and its centre bobs as it turns. */
-const GROUND = -0.96;
 
 function paint(calm: boolean) {
   return function build(fx: Fx) {
@@ -19,7 +17,7 @@ function paint(calm: boolean) {
     const glintPhase = fx.rand.range(0, TAU);
     const glintDir = fx.rand.sign();
     const rockPhase = fx.rand.range(-0.4, 0.4);
-    const groundY = GROUND * R;
+    // The play origin is the point on the floor under the rolling shell.
 
     // Roll angle in the egg's own frame: a whole number of turns per loop (clockwise, rolling right).
     const rot = (u: number): number => (calm ? spin * 0.1 + 0.2 * Math.sin(TAU * u + rockPhase) : spin - TAU * rolls * u);
@@ -29,8 +27,21 @@ function paint(calm: boolean) {
       const cs = Math.cos(rot(u));
       return R * Math.sqrt(0.64 * 0.64 * sn * sn + 0.88 * 0.88 * cs * cs);
     };
-    const eggY = (u: number): number => groundY + reachDown(u);
     const lift = (u: number): number => Math.min(1, Math.max(0, (reachDown(u) / R - 0.64) / 0.24));
+
+    // Carry the solid and its paint together. Lift the whole play by the old centre curve,
+    // then offset the contact patch back to the deck in the local frame.
+    fx.motion(age => [0, reachDown(age / fx.duration)]);
+    const profile = Array.from({ length: 17 }, (_, i): [number, number] => {
+      const a = Math.PI * i / 16, y = -Math.cos(a);
+      return [i === 0 || i === 16 ? 0 : 0.64 * (1 - 0.28 * y) * Math.sin(a), 0.88 * y];
+    });
+    const surface = (u: number, a: number, r: number): [number, number, number] => {
+      const local = a - rot(u), y = Math.sin(local) * r / 0.88;
+      const w = 0.64 * (1 - 0.28 * y);
+      const depth = Math.sqrt(Math.max(0, w * w * (1 - y * y) - (Math.cos(local) * r) ** 2));
+      return [Math.cos(a) * r * R, Math.sin(a) * r * R, depth * R];
+    };
 
     // Sun glint riding the upper shell and sliding across it, flashing as it passes.
     const beta = (u: number): number => 1.05 + glintDir * sweep * 0.5 * Math.sin(TAU * u + glintPhase);
@@ -42,7 +53,7 @@ function paint(calm: boolean) {
     // Sun rays behind the egg, upper right where the light comes from.
     fx.shape(sunBurst, {
       name: 'sunbeams',
-      pos: u => [0.64 * R, eggY(u) + 0.62 * R],
+      pos: [0.64 * R, 0.62 * R, -0.34 * R],
       size: u => R * (0.92 + 0.08 * Math.cos(TAU * u + glintPhase)),
       rot: u => 0.15 * Math.sin(TAU * u + glintPhase),
       color: 'accent', color2: 'core', color3: 'primary', glow: 0.45,
@@ -53,28 +64,32 @@ function paint(calm: boolean) {
     // Ground shadow under the egg; it tightens as the egg rises on its narrow side.
     fx.shape(eggShadow, {
       name: 'egg',
-      pos: () => [0, groundY + 0.04 * R],
+      facing: 'floor', pos: u => [0, 0.04 * R - reachDown(u), 0],
       size: u => R * 0.86 * (1 - 0.12 * lift(u)),
       color: 'secondary', color2: 'primary', glow: 0,
       p: { width: 0.74, height: 0.32, bloom: 0.75 },
       close: { size: u => 1 - u },
     });
 
-    // The striped egg itself. The sun stays fixed in world space, so its lit side turns across the shell.
+    // A turned shell under the enamel. Mesh tilt is clockwise about the away axis.
+    fx.mesh({ name: 'egg', geometry: { kind: 'lathe', profile, segments: 22 },
+      size: R, tilt: u => -rot(u), color: 'primary', color2: 'secondary', color3: 'accent',
+      rim: 0.32, emissive: 0.08, fallback: 'none', close: { size: u => 1 - u } });
+    // The painted bands follow the visible surface, including the far shoulder on oblique views.
     fx.shape(stripedEgg, {
       name: 'egg',
-      pos: u => [0, eggY(u)],
+      pos: [0, 0, 0],
       size: () => R,
       rot,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { stripes: bands, band, phase: stripeShift, sun: u => SUN - rot(u) },
+      p: { stripes: bands, band, phase: stripeShift, sun: u => SUN - rot(u), turn: rot },
       close: { size: u => 1 - u },
     });
 
     // The moving sun glint on the shell.
     fx.shape(sunGlint, {
       name: 'glint',
-      pos: u => [Math.cos(beta(u)) * 0.46 * R, eggY(u) + Math.sin(beta(u)) * 0.46 * R],
+      pos: u => surface(u, beta(u), 0.46),
       size: u => R * glint * 0.72 * (0.8 + 0.5 * flash(u)),
       rot: u => 0.12 * Math.sin(TAU * u + glintPhase),
       color: 'core', color2: 'primary', color3: 'accent', glow: 0.75,
@@ -95,7 +110,7 @@ function paint(calm: boolean) {
       const twinkle = (u: number): number => Math.pow(0.5 + 0.5 * Math.sin(TAU * (u + phase)), 2.5);
       fx.shape(sparkStar, {
         name: 'sparkles',
-        pos: u => [Math.cos(ang) * ring * R, eggY(u) + Math.sin(ang) * ring * R],
+        pos: u => surface(u, ang, ring),
         size: u => R * base * (0.7 + 0.6 * twinkle(u)),
         rot: u => sway * 0.3 + 0.3 * Math.sin(TAU * (u + phase)),
         color: 'accent', color2: 'core', color3: 'primary', glow: 0.75,
@@ -110,7 +125,8 @@ function paint(calm: boolean) {
       sprite: 'puff',
       rate: dust * fx.intensity,
       life: [0.28, 0.5],
-      from: { shape: 'point', at: [-0.18 * R, groundY + 0.05 * R] },
+      from: { shape: 'point', at: [-0.18 * R, -0.71 * R] },
+      depthOffset: p => (p.r[3] - 0.5) * R * (0.18 + 0.52 * p.u),
       dir: 2.4,
       spread: 0.8,
       speed: [0.3 * R, 1.0 * R],
@@ -143,7 +159,7 @@ export default defineEffect({
   timing: 'loop',
   duration: 2,
   release: 0.4,
-  extent: 1.75,
+  center: [0, 0.91], extent: 1.75,
   extentMax: 1.95,
   kind: 'sweep',
   objects: ['egg'],

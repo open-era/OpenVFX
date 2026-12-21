@@ -39,8 +39,15 @@ export default defineEffect({
     const first = 0.35;
     const second = first + interval;
     const retreat = (t: number) => 1 - grow((t - 2.83) / 0.66);
+    // In space the colony is a crown of wreaths on the seabed: the mat lies on the floor, the two rings of
+    // daughter polyps open as tilted cups leaning back over the mat, and the founder stands at their foot.
+    // A normal (right, up, toward the 0 degree viewer) in the floor layer's (right, away, up) axes.
+    const lean = (nx: number, ny: number, nz: number): [number, number, number] => [nx, -nz, ny];
+    const outerFacing = lean(-0.264, 0.78, 0.568);
+    const innerFacing = lean(-0.298, 0.26, 0.918);
+    const founderFacing = lean(-0.305, 0.16, 0.939);
     fx.shape(livingCrust, {
-      name: 'crust', color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'crust', space: 'ground', color: 'secondary', color2: 'primary', color3: 'accent',
       size: u => {
         const t = u * duration;
         return R * (0.25 * grow(t / 0.32) + 0.36 * grow((t - 0.16) / 0.52) + 0.39 * grow((t - second + 0.32) / 0.61)) * retreat(t);
@@ -49,9 +56,13 @@ export default defineEffect({
     });
     const crown = { arms: Math.round(arms), reach, aperture };
     const sway = fx.reduced ? 0 : 1;
+    const founderSize = (u: number) => 0.265 * R * grow(u * 3.48 / 0.36) * grow((1 - u) * 3.48 / 0.42);
     fx.shape(buddingCup, {
-      name: 'founder', dur: 3.48, rot: phase, color: 'primary', color2: 'secondary', color3: 'accent',
-      size: u => 0.265 * R * grow(u * 3.48 / 0.36) * grow((1 - u) * 3.48 / 0.42),
+      name: 'founder', dur: 3.48, rot: phase, space: 'ground', facing: founderFacing,
+      // Its tentacles reach about (reach + 0.1) quad half-sizes out; keep the lowest tips on the mat as it grows.
+      pos: u => [0, 0, (reach + 0.095) * 0.995 * founderSize(u)],
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      size: founderSize,
       p: { ...crown, unfurl: u => grow((u * 3.48 - 0.16) / 0.42) * grow(((1 - u) * 3.48 - 0.15) / 0.38),
         curl: u => sway * 0.12 * Math.sin(17.4 * u + phase) },
     });
@@ -61,9 +72,15 @@ export default defineEffect({
       const birth = row === 1 ? first : second;
       const dur = 3.48 - row * 0.11 - birth;
       const box = 0.42 * row + 0.26;
+      const size = (u: number) => R * box * retreat(birth + u * dur) * grow((1 - u) * dur / 0.29);
+      const facing = row === 1 ? innerFacing : outerFacing;
+      // Lowest tentacle tips of the wreath rest on the mat; the wreath sinks as it closes.
+      const rest = R * (0.403 * row + (reach + 0.11) * spacing * plumpness) * Math.sqrt(1 - facing[2] * facing[2]) + 0.02 * R;
       fx.shape(buddingCup, {
         name: row === 1 ? 'innerBuds' : 'outerBuds', at: birth, dur,
-        size: u => R * box * retreat(birth + u * dur) * grow((1 - u) * dur / 0.29),
+        space: 'ground', facing,
+        pos: u => [0, 0, rest * size(u) / (R * box)],
+        size,
         color: row === 1 ? 'accent' : 'primary', color2: 'secondary', color3: row === 1 ? 'primary' : 'accent',
         p: { ...crown, count: total, orbit: 0.403 * row / box, stagger, sway,
           phase: phase + (row === 2 ? turn / (2 * total) : 0),

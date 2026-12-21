@@ -1,14 +1,13 @@
 import { defineShape } from '../core/define.ts';
 
-/** All three passes share the same comb coordinates, so the catches stay on the hairs. */
-export const bristleHalo = defineShape({
-  name: 'bristle-halo',
-  about: 'A rim of swept, tapered fibres with a light behind their roots and little catches at their tips.',
-  params: { radius: 0.5, reach: 0.36, width: 0.045, count: 88, lean: 0.2,
-    seed: 0, phase: 0, flutter: 0.8, weight: 0.55, pass: 0 },
-  glsl: `vec4 shape(vec2 uv) {
-  float r = length(uv);
-  float a = atan(uv.y, uv.x + 0.000001);
+/**
+ * Shared shading of the backlit bristle halo: one comb of swept, tapered fibres addressed by polar coordinates
+ * (r, a) about the rim centre, its backlight behind the roots and little catches at the tips. `R` is the point in
+ * the ring's own coordinates and `keep` the coverage of the piece being shaded.
+ */
+const haloBody = `
+  float r = length(R);
+  float a = atan(R.y, R.x + 0.000001);
   float t = p_phase;
   float start = 6.2831853 * p_seed;
   float root = p_radius + p_width * (0.12 * sin(7.0*a + start) + 0.09 * cos(13.0*a - start));
@@ -24,7 +23,7 @@ export const bristleHalo = defineShape({
     float aura = EDGE * (0.34 + 0.54 * heat) * halo(d, w * 3.4);
     vec3 col = mix(c0, c1, smoothstep(0.18, 1.1, d/w));
     col = mix(col, c2, heat * (1.0-smoothstep(0.0, 0.6, d/w)));
-    return vec4(col, max(body, aura));
+    return vec4(col, max(body, aura) * keep);
   }
 
   // Unbend first, then sample an integer number of tufts around the closed circle.
@@ -47,12 +46,27 @@ export const bristleHalo = defineShape({
   if (p_pass < 1.5) {
     vec3 col = mix(c0, c1, smoothstep(0.06, 0.58, s));
     col = mix(col, c2, smoothstep(0.4, 0.96, s) * (0.25 + 0.75*lit));
-    return vec4(col, fillw(hair, breadth));
+    return vec4(col, fillw(hair, breadth) * keep);
   }
   float spark = smoothstep(0.46, 0.94, lit) * smoothstep(0.31, 0.85, rand);
   float tip = max(abs(offset) - max(0.46*PIXEL, halfW), max(endD, -endD - 0.28*p_reach*spark));
   float shine = fillw(tip, breadth) * smoothstep(0.02, 0.18, spark);
   float haze = 0.52 * EDGE * spark * halo(max(0.0, tip), 1.25*breadth);
-  return vec4(mix(c0, c1, spark), max(shine, haze));
-}`,
+  return vec4(mix(c0, c1, spark), max(shine, haze) * keep);
+`;
+
+/**
+ * One vertical panel of the halo, addressed to a single facet of the wrap: the shading above in the ring's own
+ * coordinates R = (xc + uv.x * hx, uv.y * sy), kept only inside its own strip of the ring (X between xa and xb)
+ * so the panels can stand around a body turned back in depth while the 2D projection rebuilds the same ring.
+ */
+export const bristleHalo = defineShape({
+  name: 'bristle-halo',
+  about: 'One vertical panel of the backlit bristle halo, carrying its own strip of fibres, backlight and tip catches.',
+  params: { radius: 0.5, reach: 0.36, width: 0.045, count: 88, lean: 0.2,
+    seed: 0, phase: 0, flutter: 0.8, weight: 0.55, pass: 0,
+    xc: 0, hx: 0.4, xa: -0.4, xb: 0.4, sy: 1 },
+  glsl: `vec4 shape(vec2 uv) {
+  vec2 R = vec2(p_xc + uv.x * p_hx, uv.y * p_sy);
+  float keep = step(p_xa, R.x) * (1.0 - step(p_xb, R.x));${haloBody}}`,
 });

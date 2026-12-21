@@ -1,5 +1,5 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { dancingWick } from '../../shapes/dancing-wick.ts';
 
@@ -48,12 +48,15 @@ export default defineEffect({
     const dance = (u: number) => calm ? phase + 0.055 * Math.sin(TAU * u) : phase + TAU * u;
     // Both strands run through the foot of the flame. Sample the same curve backwards in time,
     // so the tip and the crossing agree even when a game seeks straight to a different frame.
-    const trace = (s: number, u: number, strand = 0): Vec2 => {
+    const trace = (s: number, u: number, strand = 0): Vec3 => {
       const a = dance(u) - (1 - s) * TAU * memory;
       const x = span * Math.sin(a);
       const y = height * Math.sin(2 * a) + tilt * x;
       const d = strand * curl * Math.sin(Math.PI * s) * Math.sin(3 * a + phase);
-      return [x + d * Math.sin(2 * a), y + d * Math.cos(a)];
+      // The two visits to the middle pass over and under one another.
+      const z = width * k + height * (0.42 + 0.21 * Math.cos(a) + 0.16 * Math.sin(2 * a))
+        + strand * curl * Math.sin(Math.PI * s) * (0.48 + 0.36 * Math.cos(3 * a + phase));
+      return [x + d * Math.sin(2 * a), y + d * Math.cos(a), z];
     };
     const path = (s: number, u: number) => trace(s, u);
     const taper = (s: number) => Math.sqrt(s) * (0.85 + 0.15 * Math.cos(4 * Math.PI * s));
@@ -79,13 +82,17 @@ export default defineEffect({
     fx.sprites({ name: 'glints', space: 'ground', sprite: 'diamond', count: n, life: fx.duration, drag: 12,
       size: [0.14 * k, 0.25 * k], aspect: 0.55, alphaOver: 1, glow: 0.9, close,
       color: fx.recoloured('glints') ? ['primary', 'accent', 'primary'] : ['gold', 'accent', 'gold'],
+      depthOffset: p => {
+        const s = 0.09 + 0.86 * (p.i + p.r[0]) / p.n;
+        const pulse = phase + 21 * s + TAU * p.u * (calm ? 1 : 4);
+        return trace(s, p.u)[2] + size * (0.12 + 0.82 * p.r[3] + 0.1 * Math.sin(pulse));
+      },
       each(p) {
         const s = 0.09 + 0.86 * (p.i + p.r[0]) / p.n;
         const [x, y] = trace(s, p.u);
         const pulse = phase + 21 * s + TAU * p.u * (calm ? 1 : 4);
         p.x += x + (p.r[1] - 0.5) * 0.32;
         p.y += y + (p.r[2] - 0.5) * 0.68;
-        p.z = size * (0.12 + 0.82 * p.r[3] + 0.1 * Math.sin(pulse));
         p.size *= 0.7 + 0.3 * Math.sin(pulse);
       },
     });
@@ -107,22 +114,22 @@ export default defineEffect({
     fx.sprites({ name: 'flame', space: 'ground', sprite: 'drop', count: 10, life: fx.duration, drag: 12,
       size: size * 0.98, aspect: 0.68, alphaOver: 1, glow: 0.25, close,
       color: flameGold,
+      depthOffset: p => foot(p.u)[2] + size * (0.24 + p.i / p.n * (0.96 + 0.12 * Math.cos(flutter(p.u)))),
       each(p) {
         const h = p.i / p.n;
         const [x, y] = foot(p.u);
         p.x += x + size * h * (h * bend(p.u) + 0.16 * Math.sin(7.5 * h - flutter(p.u)));
         p.y += y + size * h * 0.45;
-        p.z = size * (0.24 + h * (0.96 + 0.12 * Math.cos(flutter(p.u))));
         p.size *= (1 - 0.82 * h) * (1 + 0.17 * Math.sin(5 * h));
       },
     });
     fx.sprites({ name: 'flame', space: 'ground', sprite: 'drop', count: 1, life: fx.duration, drag: 12,
       size: size * 0.84, aspect: 0.49, color: 'core', alphaOver: 1, glow: 0.45, close,
+      depthOffset: p => foot(p.u)[2] + size * 0.36,
       each(p) {
         const [x, y] = foot(p.u);
         p.x += x;
         p.y += y + size * 0.09;
-        p.z = size * 0.36;
         p.rot = -0.4 * bend(p.u);
       },
     });

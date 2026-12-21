@@ -12,19 +12,15 @@ const ROOM = 1.2;
 
 /** Both normal and reduced-motion versions share one builder so they stay in sync. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const len = fx.p.length;
-  const curve = fx.p.curve;
-  const cordW = fx.p.cordWidth;
-  const tipR = fx.p.tipSize;
-  const sparkRate = fx.p.sparkRate;
-  const smokeRate = fx.p.smoke;
-  const popR = fx.p.popSize;
+  const { speed, sparkRate, length: len, curve, cordWidth: cordW, tipSize: tipR, smoke: smokeRate, popSize: popR } = fx.p as Record<Params, number>;
   const k = Math.sqrt(fx.intensity);
 
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
   const phase = fx.rand.angle();
+  const zSign = Math.cos(phase) >= 0 ? 1 : -1;
+  const zAmp = fx.rand.range(0.55, 0.85) * (curve > 0.05 ? 1 : 0.48) * zSign;
 
   // From origin to target when given, otherwise centred along +x for previews.
   const endPt: Vec2 = fx.target ?? [len * 0.5, 0];
@@ -32,15 +28,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const dist = Math.max(0.2, Math.hypot(endPt[0] - startPt[0], endPt[1] - startPt[1]));
   // On long cords compress the whole speed range together to leave time for the pop.
   const longestRun = (DURATION - POP_ROOM) * 2.4;
-  const burnDur = Math.max(0.28, Math.min(longestRun, dist) / fx.p.speed);
+  const burnDur = Math.max(0.28, Math.min(longestRun, dist) / speed);
   const burntDur = burnDur + 0.22;
 
-  // Parametric fuse path: always >= 0 in y when endpoints sit on y >= 0, with an organic upward bow.
+  // Parametric fuse path: always >= 0 in y when endpoints sit on y >= 0, with an organic upward bow
+  // and a matching S-curve in z so the cord, burnt tail, tip, smoke and sparks all travel through 3D space.
   const fuseAt = (s: number): Vec2 => {
     const t = s < 0 ? 0 : s > 1 ? 1 : s;
     const wave = 0.78 + 0.22 * Math.sin(t * Math.PI * 2.5) ** 2;
     const arch = curve * 4 * t * (1 - t) * wave;
     return [lerp(startPt[0], endPt[0], t), lerp(startPt[1], endPt[1], t) + arch];
+  };
+  const fuseZ = (s: number): number => {
+    const t = s < 0 ? 0 : s > 1 ? 1 : s;
+    return zAmp * Math.sin(t * Math.PI * 2);
   };
 
   // The burning tip moves steadily along the fuse until burnDur, then holds at the end for the pop.
@@ -59,7 +60,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     path: (s, u) => {
       const p = fuseAt(s);
       const cur = tipAtAge(u * burnDur);
-      return [p[0] - cur[0], p[1] - cur[1]];
+      return [p[0] - cur[0], p[1] - cur[1], fuseZ(s)];
     },
     tail: (u) => u,
     head: 1,
@@ -80,7 +81,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     path: (s, u) => {
       const p = fuseAt(s);
       const cur = tipAtAge(u * burntDur);
-      return [p[0] - cur[0], p[1] - cur[1]];
+      return [p[0] - cur[0], p[1] - cur[1], fuseZ(s)];
     },
     tail: 0,
     head: (u) => Math.min(1, u / endU),
@@ -92,16 +93,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
     segments: segs,
   });
 
-  // ---- 3. Thin thread of rising smoke drifting behind the spark (drawn behind the bright spark tip)
+  // ---- 3. Thin thread of rising smoke drifting behind the spark along the 3D cord
   // Real buoyant negative gravity so a game's gravity and wind options bend the smoke thread.
-  if (smokeRate > 0) {
+  const smokeTotal = Math.round(smokeRate * burnDur * fx.intensity);
+  if (smokeTotal > 0) {
     fx.sprites({
       name: 'smoke',
       sprite: 'puff',
       dur: burnDur,
-      rate: smokeRate * fx.intensity,
+      count: smokeTotal,
+      emit: burnDur,
       life: [0.28, 0.44],
       from: { shape: 'disc', r: cordW * 0.55 },
+      depthOffset: (p) => fuseZ(p.n > 1 ? p.i / (p.n - 1) : 0) + (p.r[3] - 0.5) * (0.35 + 0.65 * p.u),
       dir: Math.PI * 0.62,
       spread: 0.42,
       speed: [0.55, 1.25],
@@ -118,12 +122,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 4. Bright sputtering spark point riding the burn tip (0 .. burnDur)
+  // ---- 4. Bright sputtering spark point riding the 3D burn tip (0 .. burnDur)
   const tipQuad = tipR * 1.25;
+  const tipPos = (u: number): [number, number, number] => [0, 0, fuseZ(Math.min(1, u))];
   if (soft) {
     fx.shape(glow, {
       name: 'tip',
       dur: burnDur,
+      pos: tipPos,
       size: tipR * 1.55,
       color: 'primary',
       color2: 'core',
@@ -135,6 +141,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(fuseSpark, {
     name: 'tip',
     dur: burnDur,
+    pos: tipPos,
     size: tipQuad,
     color: 'primary',
     color2: 'core',
@@ -152,10 +159,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // ---- 5. Lively sparks spitting in every direction along the burn (world: true, real gravity + wind)
+  // ---- 5. Lively sparks spitting in every direction along the 3D burn (world: true, real gravity + wind)
   if (sparkRate > 0) {
-    const mainRate = sparkRate * 0.55 * fx.intensity;
-    const accentRate = sparkRate * 0.45 * fx.intensity;
+    const mainCount = Math.max(1, Math.round(sparkRate * 0.55 * burnDur * fx.intensity));
+    const accentCount = Math.max(1, Math.round(sparkRate * 0.45 * burnDur * fx.intensity));
     const sparkSizeOver = pix ? keys([0, 0.6], [0.16, 1], [0.7, 0.8], [1, 0]) : keys([0, 0.5], [0.15, 1], [0.74, 0.75], [1, 0]);
     const sparkAlphaOver = pix ? undefined : fade(0.04, 0.3);
 
@@ -163,9 +170,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sparks',
       sprite: 'spark',
       dur: burnDur,
-      rate: mainRate,
+      count: mainCount,
+      emit: burnDur,
       life: [0.18, 0.32],
       from: { shape: 'disc', r: tipR * 0.28 },
+      depthOffset: (p) => fuseZ(p.n > 1 ? p.i / (p.n - 1) : 0) + (p.r[3] - 0.5) * (0.4 + 1.6 * p.u),
       speed: calm ? [1.2, 2.4] : [2.2, 5.4],
       gravity: 6.2,
       drag: 1.6,
@@ -182,9 +191,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sparks',
       sprite: 'spark',
       dur: burnDur,
-      rate: accentRate,
+      count: accentCount,
+      emit: burnDur,
       life: [0.15, 0.28],
       from: { shape: 'disc', r: tipR * 0.24 },
+      depthOffset: (p) => fuseZ(p.n > 1 ? p.i / (p.n - 1) : 0) + (p.r[3] - 0.5) * (0.4 + 1.4 * p.u),
       speed: calm ? [1.0, 2.1] : [1.8, 4.6],
       gravity: 5.0,
       drag: 1.8,
@@ -228,11 +239,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   const ringQuad = popR * 1.15 * ROOM;
+  const popFacing: [number, number, number] = [0.35 * zSign, 0.22, 1];
   if (flat) {
     fx.shape(solidRing, {
       ...popAt,
       name: 'pop',
       dur: 0.22,
+      facing: popFacing,
       size: ringQuad,
       color: 'accent',
       color2: 'core',
@@ -247,6 +260,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       ...popAt,
       name: 'pop',
       dur: 0.24,
+      facing: popFacing,
       size: ringQuad,
       color: 'accent',
       color2: 'core',
@@ -265,6 +279,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: popCount,
       life: [0.14, 0.26],
       from: { shape: 'ring', r: popR * 0.2 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.5 * p.u,
       speed: [2.4 * (popR / 0.88), 5.4 * (popR / 0.88)],
       gravity: 5.5,
       drag: 2.8,

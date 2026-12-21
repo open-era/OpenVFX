@@ -19,6 +19,9 @@ function flightPlan(calm: boolean) {
     const phase = fx.rand.range(-0.23, 0.23);
     const spring = fx.rand.range(0.078, 0.119) * k * (calm ? 0.26 : 1);
     const bird = size * k;
+    // The two perches stand at different depths, so the bird crosses real space between them.
+    const depth = 0.34 * k;
+    const wingGap = 0.24 * bird;
     const out = 0.2;
     const land = out + flight;
     const t = (u: number) => Math.max(0, Math.min(1, (u - out) / flight));
@@ -31,12 +34,14 @@ function flightPlan(calm: boolean) {
     const dip = (u: number) => (calm ? 0.038 : 0.103) * (
       Math.exp(-(((u - out + 0.031) / 0.031) ** 2)) + Math.exp(-(((u - land - 0.025) / 0.038) ** 2)));
     const cycle = (u: number) => Math.PI * 2 * (calm ? 1 : Math.round(beats)) * t(u) + phase;
-    const pos = (u: number): [number, number] => {
+    const pos = (u: number): [number, number, number] => {
       const f = t(u);
       const s = smooth(f);
       const lift = Math.sin(Math.PI * f) * (loft - (calm ? 0 : 0.054 * bird * Math.cos(cycle(u))));
       const y = f === 0 ? left(u) : f === 1 ? right(u) : high * (s - 0.5) + lift;
-      return [half * (2 * s - 1), y + bird * 0.41 * scale(u)];
+      // Depth runs from the left perch (-depth) to the right one (+depth), with a gentle bow toward the viewer.
+      const z = depth * (2 * s - 1) + depth * (calm ? 0.12 : 0.28) * Math.sin(Math.PI * f);
+      return [half * (2 * s - 1), y + bird * 0.41 * scale(u), z];
     };
     const radius = (u: number) => bird * scale(u);
     const nod = (u: number) => 0.23 * spread(u) * (1 - 2 * t(u)) + 0.55 * dip(u);
@@ -49,24 +54,30 @@ function flightPlan(calm: boolean) {
     for (const side of [1, -1]) {
       const curl = fx.rand.range(-0.065, 0.09) - (side < 0 ? 0.24 : 0);
       fx.shape(flitTwig, {
-        name: 'perches', dur: fx.duration, pos: u => [-side * half, side > 0 ? left(u) : right(u)],
+        name: 'perches', dur: fx.duration,
+        pos: u => [-side * half, side > 0 ? left(u) : right(u), side > 0 ? -depth : depth],
+        facing: 'upright',
         size: u => k * scale(u), color: 'secondary', color2: 'primary', color3: 'accent',
         p: { side, leaf: leaves, curl: u => curl + (side > 0 ? 1 : -1) * flex(u - (side > 0 ? out : land)) / k },
       });
     }
     fx.shape(flitWing, {
-      name: 'farWing', dur: fx.duration, pos, size: radius,
+      name: 'farWing', dur: fx.duration,
+      pos: u => { const p = pos(u); return [p[0], p[1], p[2] - wingGap * (0.4 + 0.85 * spread(u))]; },
+      facing: [-0.28, 0, 1], size: radius,
       color: 'secondary', color2: 'primary', color3: 'accent',
       p: { angle: u => sweep(u) + 0.58 * spread(u), spread, reach: wings * 0.88, dip },
     });
     fx.shape(flitBird, {
-      name: 'bird', dur: fx.duration, pos, size: radius,
+      name: 'bird', dur: fx.duration, pos, facing: 'upright', size: radius,
       color: 'primary', color2: 'secondary', color3: 'accent',
       p: { tuck, tail, dip, nod,
         flick: u => (calm ? 0.04 : 0.19) * Math.exp(-(((u - land - 0.088) / 0.036) ** 2)) },
     });
     fx.shape(flitWing, {
-      name: 'nearWing', dur: fx.duration, pos, size: radius,
+      name: 'nearWing', dur: fx.duration,
+      pos: u => { const p = pos(u); return [p[0], p[1], p[2] + wingGap * (0.4 + 0.85 * spread(u))]; },
+      facing: [0.28, 0, 1], size: radius,
       color: 'secondary', color2: 'primary', color3: 'core',
       p: { angle: sweep, spread, reach: wings, dip },
     });

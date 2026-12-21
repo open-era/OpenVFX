@@ -1,8 +1,24 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { mirrorLetter } from '../../shapes/mirror-letter.ts';
 
 const duration = 1.65;
 type Builder = Parameters<typeof defineEffect>[0]['build'];
+
+// 3D-first: the reversed letter is an upright glyph plate standing in space, gently turned and leaned back
+// toward the high camera. Its ghost reflections hang on separate depth planes that fan out in yaw behind and
+// in front of it, and as the blur settles (focus -> 1) they slide through depth onto the sharp letter's plane.
+// Flat 2D hosts project the same layers at z = 0 and skip the facings, so the 2D sheet is the unchanged drawing.
+const BASE_YAW = -0.24;
+const BASE_LEAN = 0.14;
+const ECHO_YAW = 0.3;
+const ECHO_LEAN = 0.1;
+const ECHO_DEPTH = 1.75;
+const IMPRINT_DEPTH = 0.11;
+function plate(yaw: number, lean: number): Vec3 {
+  const c = Math.cos(lean);
+  return [Math.sin(yaw) * c, Math.sin(lean), Math.cos(yaw) * c];
+}
 
 function reveal(fx: Parameters<Builder>[0], calm: boolean) {
   const { size, weight, spread, focusTime, drift, slant, copies } = fx.p as Record<'size' | 'weight' | 'spread' | 'focusTime' | 'drift' | 'slant' | 'copies', number>;
@@ -17,14 +33,26 @@ function reveal(fx: Parameters<Builder>[0], calm: boolean) {
   const sweep = (u: number) => 0.91 - 1.82 * Math.min(1, Math.max(0, (u - focusTime + 0.15) / 0.32));
   const enter = (u: number) => 1 - (1 - Math.min(1, u / 0.14)) ** 3;
   const body = (u: number) => scale * exit(u) * (flat ? enter(u) : 1);
+  const calmK = calm ? 0.3 : 1;
+  const letterFacing = plate(BASE_YAW, BASE_LEAN);
+  const imprintFacing = plate(BASE_YAW + 0.07, BASE_LEAN - 0.035);
+  const imprintPos = (u: number): Vec3 => [0, 0, -IMPRINT_DEPTH * scale * (1 + 0.4 * (1 - focus(u)))];
+  const letterPos = (u: number): Vec3 => [0, 0, 0.06 * scale * (1 - focus(u))];
   const count = Math.round(copies);
   for (let i = count; i >= 1; --i) {
     const side = i % 2 ? -1 : 1;
     const depth = 0.46 + 0.54 * i / count;
     const offset = (u: number) => side * spread * depth * (calm ? 0.26 : 1) * (1 - focus(u));
     const driftX = (u: number) => calm ? 0 : drift * Math.sin(9 * u + phase + i * 1.8);
+    const zSway = (u: number) => calm ? 0 : 0.25 * spread * Math.cos(9 * u + phase + i * 1.8) * (1 - focus(u));
+    const echoPos = (u: number): Vec3 => [
+      0, 0,
+      side * spread * depth * (calm ? 0.26 : 1) * (1 - focus(u)) * ECHO_DEPTH * (1 + 0.4 * driftX(u)) + zSway(u),
+    ];
+    const echoFacing = plate(BASE_YAW + side * ECHO_YAW * depth * calmK, BASE_LEAN + ECHO_LEAN * depth * calmK);
     fx.shape(mirrorLetter, {
       name: side < 0 ? 'leftEcho' : 'rightEcho', dur: duration,
+      pos: echoPos, facing: echoFacing,
       size: u => body(u) * (0.97 + 0.03 * focus(u)),
       color: side < 0 ? 'secondary' : 'accent', color2: side < 0 ? 'accent' : 'primary', color3: 'core',
       glow: flat ? 0 : 0.32,
@@ -38,13 +66,13 @@ function reveal(fx: Parameters<Builder>[0], calm: boolean) {
     });
   }
   fx.shape(mirrorLetter, {
-    name: 'imprint', dur: duration, size: body,
+    name: 'imprint', dur: duration, size: body, pos: imprintPos, facing: imprintFacing,
     color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
     alpha: flat ? 1 : keys([0, 0], [0.12, 0.95], [0.71, 0.95], [0.94, 0], [1, 0]),
     p: { width: weight, slant, shift: 0.024, rise: -0.037, focus, sweep },
   });
   fx.shape(mirrorLetter, {
-    name: 'letter', dur: duration, size: body,
+    name: 'letter', dur: duration, size: body, pos: letterPos, facing: letterFacing,
     color: 'primary', color2: 'accent', color3: 'core', glow: 0.1,
     alpha: flat ? 1 : keys([0, 0], [0.13, 0.46], [focusTime, 1], [0.74, 1], [0.97, 0], [1, 0]),
     p: { width: weight, slant, focus, sweep },

@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { owlBough, owlNight, watchOwl } from '../../shapes/owl-head-turn.ts';
 
 type OwlContext = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
@@ -16,12 +17,21 @@ function perch(fx: OwlContext, calm: boolean) {
   const phase = calm ? 0 : 10;
   const appear = (u: number) => step(0, 0.106, u) * (1 - step(0.827, 0.982, u));
   const frame = (u: number) => scale * appear(u);
+  // Depths as fractions of the drawn quad's half-size: the crescent and stars sit furthest back, the
+  // perch just behind the grip, and each owl stands upright as four slices with its face proudest.
+  const SKY_Z = -0.30;
+  const PERCH_Z = -0.16;
+  const SLICE_Z = [-0.03, 0.05, 0.115, 0.20];
   fx.shape(owlNight, {
-    name: 'night', dur: duration, size: frame, color: 'primary', color2: 'core', color3: 'accent', glow: 0.18,
+    name: 'night', dur: duration, size: frame, facing: 'upright',
+    pos: (u: number): Vec3 => [0, 0, SKY_Z * frame(u)],
+    color: 'primary', color2: 'core', color3: 'accent', glow: 0.18,
     p: { moon, shine: (u) => step(0.035, 0.19, u), drift: (u) => phase * u },
   });
   fx.shape(owlBough, {
-    name: 'branch', dur: duration, size: frame, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+    name: 'branch', dur: duration, size: frame, facing: 'upright',
+    pos: (u: number): Vec3 => [0, 0, PERCH_Z * frame(u)],
+    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { reach: 0.77 + 0.078 * (flock - 1) },
   });
   for (let i = 0; i < flock; i++) {
@@ -32,17 +42,26 @@ function perch(fx: OwlContext, calm: boolean) {
     const dip = (u: number) => step(cue, cue + 0.102, u) - step(cue + 0.132, cue + 0.244, u);
     const swivel = (u: number) => -0.94 + 0.94 * step(0.142, 0.32, u)
       + 1.04 * step(pause, pause + 0.146, u) - 0.1 * step(pause + 0.146, pause + 0.208, u);
-    fx.shape(watchOwl, {
-      name: 'owls', dur: duration, size: frame, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: {
-        offset, span, eyes, tufts,
-        yaw: (u) => swivel(u) * turn * softness,
-        gaze: (u) => swivel(u + 0.048) * softness,
-        nod: (u) => bow * dip(u) * softness,
-        lid: (u) => 1 - 0.94 * Math.max(bow * dip(u), flock > 1 ? 0 : step(0.341, 0.366, u) - step(0.369, 0.395, u)),
-        breath: (u) => 0.018 * Math.sin(phase + i * 2 + u * 14) * softness,
-      },
-    });
+    // Birds sharing a perch fan out a little in depth as well as along the branch.
+    const lane = (i - (flock - 1) / 2) * 0.07;
+    // The head and facial disc lean a little toward the viewer as the head swivels.
+    const lead = (u: number) => 0.035 * Math.abs(swivel(u)) * softness;
+    for (let part = 0; part < SLICE_Z.length; part++) {
+      const z = lane + (SLICE_Z[part] as number);
+      fx.shape(watchOwl, {
+        name: 'owls', dur: duration, size: frame, facing: 'upright',
+        pos: (u: number): Vec3 => [0, 0, (z + (part >= 2 ? lead(u) : 0)) * frame(u)],
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: {
+          offset, span, eyes, tufts, part,
+          yaw: (u) => swivel(u) * turn * softness,
+          gaze: (u) => swivel(u + 0.048) * softness,
+          nod: (u) => bow * dip(u) * softness,
+          lid: (u) => 1 - 0.94 * Math.max(bow * dip(u), flock > 1 ? 0 : step(0.341, 0.366, u) - step(0.369, 0.395, u)),
+          breath: (u) => 0.018 * Math.sin(phase + i * 2 + u * 14) * softness,
+        },
+      });
+    }
   }
   fx.sound('chime' as Parameters<typeof fx.sound>[0], { at: duration * pause, pitch: 0.64 });
 }

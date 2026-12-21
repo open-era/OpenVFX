@@ -80,3 +80,40 @@ export const sealRubber = defineShape({
   return vec4(inked(mix(wall, rubber, face), 3.2 * d), fillw(d, 0.16));
 }`,
 });
+
+/**
+ * One arc block of the moulded rubber ring as a solid: local X points radially outward, Y tangentially,
+ * Z is height. `radius` is the ring's local mid radius, `thick` the radial half-thickness, `height` the wall
+ * height. Blocks are placed around the ring by fx.mesh (count and radius), so each one is a small closed solid.
+ */
+export function sealArcSlice(radius: number, thick: number, height: number, halfArc: number, steps = 2) {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const rings: number[][] = [];
+  const section: readonly (readonly [number, number])[] = [[-thick, 0], [-thick, height], [thick, height], [thick, 0]];
+  for (let k = 0; k <= steps; k += 1) {
+    const phi = -halfArc + (2 * halfArc * k) / steps;
+    const cx = radius * (Math.cos(phi) - 1);
+    const cy = radius * Math.sin(phi);
+    const ring: number[] = [];
+    for (const [dr, z] of section) {
+      ring.push(positions.length / 3);
+      positions.push(cx + dr, cy, z);
+    }
+    rings.push(ring);
+  }
+  const quad = (a: number, b: number, c: number, d: number): void => { indices.push(a, b, c, a, c, d); };
+  for (let k = 0; k < steps; k += 1) {
+    const r0 = rings[k]!;
+    const r1 = rings[k + 1]!;
+    for (let e = 0; e < 4; e += 1) {
+      const e2 = (e + 1) % 4;
+      quad(r0[e]!, r1[e]!, r1[e2]!, r0[e2]!);
+    }
+  }
+  const first = rings[0]!;
+  const last = rings[steps]!;
+  quad(first[0]!, first[1]!, first[2]!, first[3]!);
+  quad(last[0]!, last[3]!, last[2]!, last[1]!);
+  return { kind: 'custom' as const, positions, indices };
+}

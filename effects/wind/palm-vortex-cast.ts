@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { castingPalm } from '../../shapes/wind-palm-vortex-cast.ts';
 
 type Dial = 'reach' | 'radius' | 'depth' | 'turns' | 'width' | 'wake' | 'wisps' | 'handSize';
@@ -22,9 +22,13 @@ function build(fx: Fx<Dial>) {
   const unwind = (u: number) => Math.min(1, Math.max(0, (u - 0.73) / 0.225)) ** 2;
   const weight = keys([0, 0], [0.12, 0.76], [0.23, 1], [0.64, 0.91], [0.81, 0.69], [0.9, 0.49], [0.96, 0]);
   const radiusAt = (u: number) => radius * k * form(u) * (1 + 0.24 * release(u) ** 4);
-  const point = (u: number, a: number, r: number): Vec2 => {
+  // A true 3D ring tilted about the vertical: its 2D x width is `depth` of the radius, so the rest of the
+  // circle reaches along z, opening the ring toward the viewer as the camera turns.
+  const tilt = Math.sqrt(Math.max(0, 1 - depth * depth));
+  const point = (u: number, a: number, r: number): Vec3 => {
     const y = Math.sin(a) * radiusAt(u) * r;
-    return [advance(u) + depth * Math.cos(a) * radiusAt(u) * r + 0.15 * y, y];
+    const across = Math.cos(a) * radiusAt(u) * r;
+    return [advance(u) + depth * across + 0.15 * y, y, -tilt * across];
   };
   const thickness = (u: number) => width * k * weight(u) * (flat ? 1.1 : 1);
 
@@ -32,7 +36,8 @@ function build(fx: Fx<Dial>) {
   fx.shape(castingPalm, {
     name: 'hand', dur: 0.78, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.06,
     size: u => handSize * (0.93 + 0.07 * k) * handEnvelope(u),
-    pos: u => [-0.18 * handSize - (calm ? 0.04 : 0.2) * (1 - Math.min(1, u * 6) + 0.82 * u), -0.035],
+    pos: u => [-0.18 * handSize - (calm ? 0.04 : 0.2) * (1 - Math.min(1, u * 6) + 0.82 * u), -0.035, 0],
+    facing: [0.24, 0, 1],
     rot: u => (calm ? 0 : 0.18 * (1 - Math.min(1, u * 5))) - 0.12,
     p: { open: u => ease.outCubic(Math.min(1, u * 4)) },
   });
@@ -48,8 +53,8 @@ function build(fx: Fx<Dial>) {
       path: (s, u) => {
         const lag = (1 - s) * Math.min(release(u), span);
         const a = angle + 0.13 * Math.sin(roll(u) - 3 * lag);
-        const [x, y] = point(u, a, 0.96 - drift * lag * 0.64);
-        return [x - advance(u) + advance(u - lag), y + lag * 0.28 * Math.sin(roll(u) - 5 * lag)];
+        const [x, y, z] = point(u, a, 0.96 - drift * lag * 0.64);
+        return [x - advance(u) + advance(u - lag), y + lag * 0.28 * Math.sin(roll(u) - 5 * lag), z];
       },
       width: u => thickness(u) * 0.82 * Math.min(1, 6 * release(u)),
       taper: s => Math.sin(Math.PI * s) * (0.36 + 0.96 * s),

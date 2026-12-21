@@ -55,9 +55,9 @@ function pack(fx: Fx<Param>, calm: boolean): void {
   // The box also shrinks away at the very end, so a flat theme leaves nothing behind.
   const leave = (u: number): number => (u > 0.88 ? Math.max(0, 1 - (u - 0.88) / 0.12) : 1);
 
-  // ---- the carton, from open to sealed
+  // ---- the carton, from open to sealed (lies flat on the floor/table in 3D)
   fx.shape(carton, {
-    name: 'box', dur: DURATION, size: [
+    name: 'box', dur: DURATION, pos: [0, 0, 0], facing: 'floor', size: [
       (u) => quad * leave(u) * (1 + 0.04 * pressure * pressed(u)),
       (u) => quad * leave(u) * (1 - 0.07 * pressure * pressed(u)) * (u < 0.04 && !pix ? 0.94 + 1.5 * u : 1),
     ],
@@ -71,13 +71,13 @@ function pack(fx: Fx<Param>, calm: boolean): void {
     return ease.inOut(Math.min(1, Math.max(0, t)));
   };
   fx.ribbon({
-    name: 'tape', at: TAPE_AT, dur: sweep + 0.1, path: (s) => [-reach + 2 * reach * s, 0], head, tail: 0,
+    name: 'tape', space: 'ground', at: TAPE_AT, dur: sweep + 0.1, path: (s) => [-reach + 2 * reach * s, 0, 0.03], head, tail: 0,
     width: (u) => stripe * (0.9 + 0.1 * Math.min(1, u * 8)), taper: () => 1, color: ['accent', 'core', 'accent'], alpha: 1, glow: 0.3,
     segments: 12,
   });
   // The strip keeps its place until the box leaves. This copy is the same band, whole, and goes with the box.
   fx.ribbon({
-    name: 'tape', at: TAPE_AT + sweep, dur: DURATION - seal, path: (s) => [-reach + 2 * reach * s, 0], head: 1, tail: 0,
+    name: 'tape', space: 'ground', at: TAPE_AT + sweep, dur: DURATION - seal, path: (s) => [-reach + 2 * reach * s, 0, 0.03], head: 1, tail: 0,
     width: (u) => stripe * (1 + 0.08 * pressure * bump(0.15)(u * 4)) * (u > 0.6 ? Math.max(0, 1 - (u - 0.6) / 0.28) : 1),
     taper: () => 1, color: ['accent', 'core', 'accent'], alpha: (u) => (u > 0.6 ? Math.max(0, 1 - (u - 0.6) / 0.28) : 1), glow: 0.3, segments: 12,
   });
@@ -91,8 +91,9 @@ function pack(fx: Fx<Param>, calm: boolean): void {
     pos: (u) => {
       const a = gunHead(Math.max(0, (u * (gunLen + 0.06) - 0.06) / gunLen));
       const lift = u > 0.8 ? 0.8 * ease.in((u - 0.8) / 0.2) * gun : 0;
-      return [-reach + 2 * reach * a, 0.7 * gun + lift];
+      return [-reach + 2 * reach * a, 0.7 * gun + lift, 0.04];
     },
+    facing: 'upright',
     size: (u) => gun * (u < 0.1 ? ease.outBack(u / 0.1) : u > 0.82 ? Math.max(0, 1 - (u - 0.82) / 0.18) : 1),
     color: 'secondary', color2: 'accent', color3: 'core', alpha: keys([0, 0], [0.1, 1], [0.84, 1], [1, 0]), glow: 0.2,
     p: { lean: 0 },
@@ -102,19 +103,19 @@ function pack(fx: Fx<Param>, calm: boolean): void {
   const flash = fx.p.shine;
   fx.shape(burst, {
     name: 'glint', at: TAPE_AT, dur: sweep + 0.1,
-    pos: (u) => [-reach + 2 * reach * head(u), 0], size: (0.22 * flash + 0.02) * Math.max(1, Math.sqrt(chunk)),
+    pos: (u) => [-reach + 2 * reach * head(u), 0.05, 0], size: (0.22 * flash + 0.02) * Math.max(1, Math.sqrt(chunk)),
     rot: (u) => u * 4, color: 'core', color2: 'accent', alpha: (u) => Math.min(1, u * 10) * (u > 0.9 ? Math.max(0, (1 - u) / 0.1) : 1) * (0.8 + 0.2 * Math.sin(u * 40)), glow: 1,
     p: { spikes: 4, sharp: 1.8, inner: 0.12, jitter: 0 },
   });
   if (!calm) {
     // The landing: a larger flash at the far edge as the strip is pressed down, and the sheen along the strip.
     fx.shape(burst, {
-      name: 'glint', at: seal, dur: 0.24, pos: [reach * 0.96, 0], size: ramp(0.3 * flash, 0.5 * flash, ease.out) , rot: 0.4,
+      name: 'glint', at: seal, dur: 0.24, pos: [reach * 0.96, 0.05, 0], size: ramp(0.3 * flash, 0.5 * flash, ease.out) , rot: 0.4,
       color: 'core', color2: 'accent', alpha: fall(0.3, ease.out), glow: 1, p: { spikes: 4, sharp: 1.6, inner: 0.15, jitter: 0 },
     });
     if (soft) {
       fx.shape(glow, {
-        name: 'glint', at: seal + 0.04, dur: 0.4, pos: (u) => [-reach + 2 * reach * ease.inOut(u), 0],
+        name: 'glint', space: 'ground', at: seal + 0.04, dur: 0.4, pos: (u) => [-reach + 2 * reach * ease.inOut(u), 0, 0.05],
         size: [0.55 * flash, Math.max(0.12, stripe * 0.9)], color: 'core', color2: 'accent', glow: 1,
         alpha: keys([0, 0], [0.25, 0.7], [0.75, 0.7], [1, 0]), p: { power: 1.4 },
       });
@@ -127,6 +128,7 @@ function pack(fx: Fx<Param>, calm: boolean): void {
       name: 'dust', sprite: 'puff', at: seal, count: fx.p.dust * n * (0.5 + 0.5 * pressure), emit: 0.06, life: [0.35, 0.6],
       from: { shape: 'line', from: [-reach * 0.8, 0], to: [reach * 0.8, 0] }, dir: Math.PI / 2, spread: 1.4, speed: [0.5 * size, 1.5 * size], drag: 2.5,
       gravity: 1.2, size: [0.07 * size + 0.02, 0.13 * size + 0.02], sizeOver: ramp(0.7, 1.3), alpha: 0.7,
+      depthOffset: (p) => (p.r[3]! - 0.5) * 1.15 * size * p.u,
       alphaOver: pix ? undefined : keys([0, 0], [0.15, 1], [1, 0]), color: ['primary', 'core', 'secondary'], glow: 0.1,
     });
   }

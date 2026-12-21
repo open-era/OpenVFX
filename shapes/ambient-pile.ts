@@ -13,7 +13,7 @@ export const pileCloth = defineShape({
   name: 'pile-cloth',
   about: 'A panel of pile loops in rows that a blade shears into lit ridges, once every period.',
   params: {
-    hx: 0.86, hy: 0.66, rows: 9, loops: 13, angle: 0.3, relief: 1, light: 1, fade: 7, drift: 1, sweep: 0.8, period: 3, clock: 0,
+    hx: 0.86, hy: 0.66, rows: 9, loops: 13, angle: 0.3, relief: 1, light: 1, fade: 7, drift: 1, sweep: 0.8, period: 3, clock: 0, cutW: 1,
   },
   glsl: `vec4 shape(vec2 uv) {
   vec2 hs = vec2(p_hx, p_hy);
@@ -27,8 +27,10 @@ export const pileCloth = defineShape({
   float reach = abs(sa) * hs.x + ca * hs.y;
   float sc = (reach - dot(uv, vec2(-sa, ca))) / (2.0 * reach);
   float age = fract(ph - (sc + 0.08) / 1.16 * p_sweep);
-  float ridge = smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(0.3, 0.7, age));
-  float lit = exp(-age * p_fade);
+  float cut = max(p_cutW, 0.05);
+  float ca2 = age / cut;
+  float ridge = smoothstep(0.0, 0.05, ca2) * (1.0 - smoothstep(0.3, 0.7, ca2));
+  float lit = exp(-ca2 * p_fade);
 
   // Rows of loops, every other row half a loop along.
   float rc = (0.5 - uv.y / hs.y * 0.5) * p_rows;

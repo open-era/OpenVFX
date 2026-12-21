@@ -55,12 +55,17 @@ function clockTickWaves(calm: boolean) {
     const handAngle = (u: number) => startAngle + stepAngle * advance(u * dur);
     const hourHand = (u: number) => hourAngle + (stepAngle / 12) * advance(u * dur);
     const dialLit = (u: number) => litAt(u * dur) * (calm ? 0.5 : 1);
+    // The clock stands upright on the floor in space, its bezel resting on the ground while the light rings spread
+    // flat across the floor around it. Ground-space z is height, so the 2D projection keeps the same centre.
+    const rimOuter = 0.86 + 0.068 * weight * 1.16;
+    const stand = (u: number) => rimOuter * dialSize(u);
+    const centreHeight = rimOuter * dialHalf * k;
 
     for (let i = 0; i < n; i += 1) {
       const at = tickAt(i);
       const turn = seedPhase + i * 0.82;
       fx.shape(tickWave, {
-        name: 'waves', at, dur: WAVE_LIFE, size: waveHalf * k,
+        name: 'waves', space: 'ground', at, dur: WAVE_LIFE, size: waveHalf * k,
         color: 'primary', color2: 'secondary', color3: 'core', alpha: waveAlpha, glow: 0.7,
         p: {
           radius: u => (radius + reach * travel(u)) / waveHalf,
@@ -69,7 +74,7 @@ function clockTickWaves(calm: boolean) {
         },
       });
       fx.shape(tickWave, {
-        name: 'echoes', at: at + echoGap, dur: ECHO_LIFE, size: echoHalf * k,
+        name: 'echoes', space: 'ground', at: at + echoGap, dur: ECHO_LIFE, size: echoHalf * k,
         color: 'accent', color2: 'secondary', color3: 'primary', alpha: echoAlpha, glow: 0.45,
         p: {
           radius: u => (radius + echoReach * travel(u)) / echoHalf,
@@ -78,7 +83,7 @@ function clockTickWaves(calm: boolean) {
         },
       });
       fx.shape(tickFlare, {
-        name: 'flash', at, dur: FLASH_LIFE,
+        name: 'flash', space: 'ground', pos: [0, 0, centreHeight] as const, facing: 'upright', at, dur: FLASH_LIFE,
         size: u => radius * k * (calm ? 0.58 : 1) * (0.72 + 0.3 * ease.outCubic(u)),
         color: 'accent', color2: 'primary', color3: 'core', alpha: flashAlpha, glow: 0.85,
         p: { radius: 0.86, spikes: calm ? 6 : 8, inner: 0.2, turn: i * 0.7 + seedPhase },
@@ -86,6 +91,7 @@ function clockTickWaves(calm: boolean) {
       fx.sprites({
         name: 'sparks', at, sprite: 'mote', count: sparkCount,
         from: { shape: 'ring', r: radius * 0.94 * k },
+        flight: { from3d: { shape: 'sphere', at: [0, centreHeight, 0] as const, r: radius * 0.94 * k } },
         speed: [reach * 0.75 * k, reach * 1.7 * k], drag: 1.9, gravity: 0.9 * k,
         life: [0.28, 0.54], size: [radius * 0.06 * k, radius * 0.12 * k],
         sizeOver: u => 1 - 0.65 * u,
@@ -96,12 +102,12 @@ function clockTickWaves(calm: boolean) {
     }
 
     fx.shape(tickDial, {
-      name: 'dial', dur, size: dialSize,
+      name: 'dial', space: 'ground', facing: 'upright', pos: (u: number) => [0, 0, stand(u)] as const, dur, size: dialSize,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.25,
       p: { weight, lit: dialLit },
     });
     fx.shape(tickHand, {
-      name: 'hand', dur, size: dialSize,
+      name: 'hand', space: 'ground', facing: 'upright', pos: (u: number) => [0, 0, stand(u)] as const, dur, size: dialSize,
       color: 'accent', color2: 'primary', color3: 'core', glow: 0.3,
       p: { angle: handAngle, hour: hourHand, weight, beat: dialLit },
     });

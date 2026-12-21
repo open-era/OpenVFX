@@ -2,8 +2,8 @@ import { defineShape } from '../core/define.ts';
 
 export const curledTabby = defineShape({
   name: 'curled-tabby',
-  about: 'A resting tabby with its cheek on its paws, a tucked striped tail and a rising rib cage.',
-  params: { breath: 0.05, ear: 0.2, stripe: 1, tip: 0.02, heat: 0.8 },
+  about: 'A resting tabby with its cheek on its paws, a tucked striped tail and a rising rib cage, split into its painted layers.',
+  params: { breath: 0.05, ear: 0.2, stripe: 1, tip: 0.02, heat: 0.8, part: 0 },
   glsl: `float oval(vec2 q, vec2 r) {
     return (length(q/r)-1.0)*min(r.x,r.y);
   }
@@ -46,12 +46,13 @@ export const curledTabby = defineShape({
     float bands=cos(32.0*(uv.x+0.27*uv.y+0.83*max(uv.y+0.22,0.0)));
     vec3 tuft=mix(c0*0.78,shade,0.87*fillw(bands*0.035+0.011,0.08));
     tuft=mix(tuft,c2*0.94,fillw(uv.x+0.2*uv.y-0.060,0.08));
-    coat=mix(coat,mix(coal,tuft,fillw(tail+0.016,0.08)),fillw(tail,0.12));
+    vec3 tailCoat=mix(coal,tuft,fillw(tail+0.016,0.08));
+
     float paw=min(oval(uv+vec2(0.42,0.294),vec2(0.159,0.085)),oval(uv+vec2(0.152,0.302),vec2(0.14,0.076)));
     float toes=min(abs(uv.x+0.495),abs(uv.x+0.447));
     vec3 socks=mix(c2,c0,0.35+0.23*uv.x);
     socks=mix(socks,coal,fillw(toes-0.007,0.05)*smoothstep(0.32,0.36,-uv.y));
-    coat=mix(coat,mix(coal,socks,fillw(paw+0.013,0.08)),fillw(paw,0.10));
+    vec3 pawCoat=mix(coal,socks,fillw(paw+0.013,0.08));
 
     vec2 h=uv-vec2(-0.24,-0.054+0.16*p_breath);
     h=vec2(0.992*h.x+0.126*h.y,0.992*h.y-0.126*h.x);
@@ -74,12 +75,25 @@ export const curledTabby = defineShape({
     float smile=max(abs(length(a-vec2(0.036,-0.107))-0.036)-0.006,a.y+0.109);
     float marks=min(eyes,min(nose,smile));
     fur=mix(fur,coal,fillw(marks,0.042));
-    coat=mix(coat,mix(coal,fur,fillw(head+0.015,0.08)),fillw(head,0.13));
-    float d=min(min(flank,head),min(paw,tail));
-    coat=mix(coal,coat,fillw(d+0.014,0.08));
+    vec3 headCoat=mix(coal,fur,fillw(head+0.015,0.08));
     float w=min(lineCat(a,vec2(0.185,-0.092),vec2(0.352,-0.063)),lineCat(a,vec2(0.186,-0.117),vec2(0.339,-0.143)));
     float whiskers=stroke(w,0.010);
-    return vec4(mix(inked(coat,d*2.8),c2,whiskers),max(fillw(d,0.14),whiskers));
+
+    // Each painted layer is drawn on its own, so the hearth can stand the tabby's parts at different depths.
+    if (p_part < 0.5) {
+      coat=mix(coal,coat,fillw(flank+0.014,0.08));
+      return vec4(inked(coat,flank*2.8),fillw(flank,0.14));
+    }
+    if (p_part < 1.5) {
+      tailCoat=mix(coal,tailCoat,fillw(tail+0.014,0.08));
+      return vec4(inked(tailCoat,tail*2.8),fillw(tail,0.14));
+    }
+    if (p_part < 2.5) {
+      pawCoat=mix(coal,pawCoat,fillw(paw+0.014,0.08));
+      return vec4(inked(pawCoat,paw*2.8),fillw(paw,0.14));
+    }
+    headCoat=mix(coal,headCoat,fillw(head+0.014,0.08));
+    return vec4(mix(inked(headCoat,head*2.8),c2,whiskers),max(fillw(head,0.14),whiskers));
   }`,
 });
 
@@ -93,7 +107,8 @@ export const hearthTongues = defineShape({
     return length(vec2(p.x,p.y-t*h)) - width*(1.0-t*t)*(1.0+0.18*sin(7.0*t));
   }
   vec4 shape(vec2 uv) {
-    vec2 q=uv-vec2(-0.785,-0.244);
+    // Centred on the tongues so an upright fire volume can fill the same box as the drawn fallback.
+    vec2 q=vec2(0.0,0.25)+uv*vec2(0.32,0.68);
     float h=p_height*(0.38+0.25*p_heat);
     float tongues=lickCat(q,h,0.086,-0.03+p_sway);
     tongues=min(tongues,lickCat(q-vec2(0.067,0.012),h*0.59,0.062,0.036-p_sway));

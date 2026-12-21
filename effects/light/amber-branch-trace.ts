@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Vec2 } from '../../core/types.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { branchGlint } from '../../shapes/amber-branch-trace.ts';
 import { branchPool } from '../../shapes/light-amber-branch-trace-depth.ts';
 
@@ -7,7 +7,7 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (x: number) => x * x * (3 - 2 * x);
 
 type Limb = {
-  path: (s: number) => Vec2;
+  path: (s: number) => Vec3;
   start: number;
   travel: number;
   girth: number;
@@ -49,36 +49,48 @@ export default defineEffect({
     const power = Math.sqrt(fx.intensity);
     const flat = fx.look.solid > 0;
     const lean = fx.rand.range(-0.14, 0.14);
-    const trunk = (s: number): Vec2 => [lean * s + bend * (0.11 * Math.sin(9 * s) - 0.055 * Math.sin(16 * s)), height * s];
+    // The trunk stands in space with a shallow S-curve in depth; x and y stay the 2D silhouette.
+    const trunk = (s: number): Vec3 => [
+      lean * s + bend * (0.11 * Math.sin(9 * s) - 0.055 * Math.sin(16 * s)),
+      height * s,
+      bend * 0.18 * Math.sin(5 * s) * s,
+    ];
     const limbs: Limb[] = [{ path: trunk, start: 0, travel: 1, girth: 0.43, twig: false }];
     // Time on a daughter starts at the exact point of contact on its parent.
     for (let i = 0; i < 6; i++) {
       const side = i % 2 ? 1 : -1;
       const start = 0.26 + 0.102 * i + fx.rand.range(-0.018, 0.018);
-      const [x, y] = trunk(start);
+      const [x, y, z] = trunk(start);
       const dx = side * spread * (1 - 0.116 * i) * fx.rand.range(0.92, 1.04);
+      // Boughs fan both forward and back through the crown, so the crown has real depth.
+      const dz = (i % 2 === 0 ? -1 : 1) * spread * (1 - 0.09 * i) * fx.rand.range(0.32, 0.58);
       const dy = height * (0.31 - 0.027 * i) * fx.rand.range(0.89, 1.09);
       const arch = bend * fx.rand.range(0.09, 0.16);
       const travel = (1 - start) * fx.rand.range(0.73, 0.96);
-      const path = (s: number): Vec2 => [x + dx * (s + arch * Math.sin(3.14 * s)),
-        y + dy * (s - arch * Math.sin(4.7 * s) + 0.045 * Math.sin(10 * s))];
+      const path = (s: number): Vec3 => [x + dx * (s + arch * Math.sin(3.14 * s)),
+        y + dy * (s - arch * Math.sin(4.7 * s) + 0.045 * Math.sin(10 * s)),
+        z + dz * (s + arch * Math.sin(3.14 * s)) + dz * 0.07 * Math.sin(9 * s)];
       limbs.push({ path, start, travel, girth: 0.22 - 0.018 * i, twig: false });
       for (let j = i; j < Math.round(forks); j += 6) {
         const inner = j < 6;
         const joint = (inner ? 0.39 : 0.71) + fx.rand.range(-0.07, 0.07);
-        const [a, b] = path(joint);
+        const [a, b, az] = path(joint);
         const reach = dx * (inner ? fx.rand.range(0.03, 0.22) : 0.39);
+        const reachZ = dz * (inner ? fx.rand.range(0.15, 0.45) : fx.rand.range(-0.3, 0.4));
         const rise = dy * (inner ? fx.rand.range(0.72, 1.05) : 0.13);
-        limbs.push({ path: s => [a + reach * s + side * arch * 0.49 * Math.sin(s * 5), b + rise * s + arch * s * s],
+        limbs.push({ path: s => [a + reach * s + side * arch * 0.49 * Math.sin(s * 5), b + rise * s + arch * s * s,
+          az + reachZ * s + dz * 0.08 * Math.sin(s * 4)],
           start: start + travel * joint, travel: travel * (1 - joint) * 0.88, girth: 0.093, twig: true });
       }
     }
 
     const roots: Limb[] = [];
     for (const side of [-1, 1]) {
-      const [x, y] = trunk(0.12);
+      const [x, y, z] = trunk(0.12);
       const toe = side * spread * fx.rand.range(0.21, 0.32);
-      roots.push({ path: s => [x * (1 - s) + toe * s * s, y * (1 - s) ** 2 - 0.035 * s],
+      const toeZ = side * spread * fx.rand.range(0.14, 0.26);
+      roots.push({ path: s => [x * (1 - s) + toe * s * s, y * (1 - s) ** 2 - 0.035 * s,
+        z * (1 - s) + toeZ * s * s],
         girth: 0.27, start: 0, travel: 0.1, twig: false });
     }
 
@@ -164,7 +176,7 @@ export default defineEffect({
     fx.field({
       name: 'pulse', sprite: 'mote', at: 0.09, emit: emitDur, count: moteCount,
       life: [0.55, 1.15],
-      from3d: { shape: 'box', at: [0, height * 0.46, 0], w: spread * 1.55, h: height * 0.84, d: 1.6 },
+      from3d: { shape: 'box', at: [0, height * 0.46, 0], w: spread * 1.55, h: height * 0.84, d: 2.2 },
       dir: Math.PI / 2, spread: 0.95, speed: [0.06, 0.36], drag: 1.4, dragZ: 1.4, gravity: -0.32,
       flow: { strength: 0.1, scale: 0.65, scroll: 0.9, z: 0.12 },
       size: [0.045 * power, 0.095 * power],

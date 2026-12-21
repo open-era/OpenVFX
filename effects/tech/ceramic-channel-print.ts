@@ -7,7 +7,7 @@ function smooth(t: number) {
   return x*x*(3 - 2*x);
 }
 
-// Four strokes and three half turns. Reflect across the bed's midline on
+// Four strokes and three half turns on the ground build plate. Reflect across the bed's midline on
 // alternate courses so the last point of one is the first of the next.
 function tip(distance: number, span: number, turn: number, direction: number): Vec2 {
   const stride = 2*span + Math.PI*turn;
@@ -16,7 +16,7 @@ function tip(distance: number, span: number, turn: number, direction: number): V
   const theta = Math.max(0, along - 2*span) / turn;
   const x = (row % 2 ? -1 : 1) * (Math.min(span, along-span) + turn*Math.sin(theta));
   const y = direction * turn * (2 - 2*row + Math.cos(theta));
-  return [x + 0.48*y, 0.72*y - 0.13*x];
+  return [x, y];
 }
 
 export default defineEffect({
@@ -54,43 +54,48 @@ export default defineEffect({
     const duration = fx.duration;
     const course = printTime / count;
     const size = (u: number) => Math.sqrt(fx.intensity) * smooth(u*duration/0.27) * smooth((duration*(1-u)-0.12)/0.6);
-    const base = -0.36;
+    const base = 0.04;
     const progress = (u: number) => clamp01((u*duration-start)/printTime);
     const calm = fx.reduced;
     const direction = (i: number) => i % 2 ? -1 : 1;
     const amount = (u: number, i: number) => calm ? smooth(progress(u)) : clamp01((progress(u)*count-i)/0.96);
     fx.shape(channelBed, {
-      name: 'bed', dur: duration, pos: u => [0, base*size(u)], size: u => box*size(u),
-      color: 'primary', color2: 'secondary', color3: 'accent', p: { box, span, turn },
+      name: 'bed', space: 'ground', dur: duration, pos: [0, 0, base], size: u => box*size(u),
+      color: 'primary', color2: 'secondary', color3: 'accent', p: { box, span, turn, flat: 1 },
     });
     fx.shape(channelCoil, {
-      name: 'walls', dur: duration, pos: u => [0, (base-0.018)*size(u)],
+      name: 'walls', space: 'ground', dur: duration, pos: [0, 0, base + 0.02],
       size: u => amount(u,0) > 0 ? box*size(u) : 0,
       color: 'secondary', color2: 'secondary', color3: 'secondary',
-      p: { box, span, turn, bead: bead*1.09, direction: 1, travel: u => length*amount(u,0), grain },
+      p: { box, span, turn, bead: bead*1.09, direction: 1, travel: u => length*amount(u,0), grain, flat: 1 },
     });
     for (let i = 0; i < count; i++) {
       const top = i === count - 1;
-      const rise = base + 0.04 + pitch*i;
+      const riseY = pitch * 0.72 * i;
+      const riseZ = base + 0.045 + pitch * 1.65 * i;
       fx.shape(channelCoil, {
-        name: top ? 'rim' : 'walls', dur: duration, pos: u => [0, rise*size(u)],
+        name: top ? 'rim' : 'walls', space: 'ground', dur: duration, pos: u => [0, riseY*size(u), riseZ*size(u)],
         size: u => amount(u,i) > 0 ? box*size(u) : 0,
         color: top ? 'accent' : 'primary', color2: 'secondary', color3: top ? 'core' : 'accent',
-        p: { box, span, turn, bead, direction: calm ? 1 : direction(i), travel: u => length*amount(u,i), grain: grain+i },
+        p: { box, span, turn, bead, direction: calm ? 1 : direction(i), travel: u => length*amount(u,i), grain: grain+i, flat: 1 },
       });
     }
     const headSize = (u: number) => barrel*size(u)*smooth((start+printTime+0.48-u*duration)/0.32);
-    const head = (u: number): Vec2 => {
+    const head = (u: number): [number, number, number] => {
       const n = progress(u)*count;
       const i = Math.min(count-1,Math.floor(n));
       const [x,y] = tip(length*amount(u,i),span,turn,calm ? 1 : direction(i));
       const step = calm ? count-1 : i + (i<count-1 ? smooth((n-i-0.96)/0.04) : 0);
       const retract = smooth((u*duration-start-printTime)/0.42);
-      return [x*size(u), (base+0.04+y+pitch*step+retract*barrel)*size(u) + 0.9*headSize(u)];
+      return [
+        x*size(u),
+        (y + pitch*0.72*step)*size(u),
+        (base + 0.045 + pitch*1.65*step + retract*barrel)*size(u) + 0.9*headSize(u),
+      ];
     };
     const barrelWidth = fx.rand.range(0.62, 0.72);
     fx.shape(slipNozzle, {
-      name: 'nozzle', dur: duration, pos: head, size: [u => barrelWidth*headSize(u),headSize],
+      name: 'nozzle', space: 'ground', facing: 'upright', dur: duration, pos: head, size: [u => barrelWidth*headSize(u),headSize],
       color: 'primary', color2: 'secondary', color3: 'accent', p: { fillLevel: u => 1-progress(u) },
     });
     for (let i=0; i<count; i++) fx.sound('hit', { at: start+course*i, volume: 0.13, pitch: 0.8+0.11*i });

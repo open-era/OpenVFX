@@ -1,4 +1,4 @@
-import { defineEffect, type Fx } from '../../core/index.ts';
+import { defineEffect, type Fx, type Vec3 } from '../../core/index.ts';
 import { laceBorder, laceCandle } from '../../shapes/candlelit-lace-hem.ts';
 
 type Knob = 'span' | 'count' | 'sag' | 'drop' | 'thread' | 'pool' | 'travel' | 'taper';
@@ -22,21 +22,25 @@ function makePass(calm: boolean) {
     const flicker = (u: number) => (calm ? 0.08 : 1) * (0.64 * Math.sin(34 * u + phase) + 0.36 * Math.sin(53 * u - phase));
     const warmth = (u: number) => smooth((u - 0.065) / 0.095) * smooth((0.91 - u) / 0.14) * (0.95 + 0.05 * flicker(u));
     const design = { count: Math.round(count), sag, drop, thread, phase };
-    fx.shape(laceBorder, { name: 'satin', dur: duration, size, color: 'secondary', color2: 'primary', color3: 'accent',
+    fx.shape(laceBorder, { name: 'satin', dur: duration, facing: 'upright', pos: [0, 0, -0.07 * span], size, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...design, pass: 0 }, glow: 0 });
-    fx.shape(laceBorder, { name: 'lace', dur: duration, size, color: 'primary', color2: 'accent', color3: 'secondary',
+    fx.shape(laceBorder, { name: 'lace', dur: duration, facing: 'upright', pos: [0, 0, 0], size, color: 'primary', color2: 'accent', color3: 'secondary',
       p: { ...design, pass: 1 }, glow: 0 });
-    fx.shape(laceBorder, { name: 'reflection', dur: duration, size, color: 'gold', color2: 'core', color3: 'primary', glow: 0.42,
+    fx.shape(laceBorder, { name: 'reflection', dur: duration, facing: 'upright', pos: [0, 0, 0.025 * span], size, color: 'gold', color2: 'core', color3: 'primary', glow: 0.42,
       p: { ...design, pass: 2, head, warmth, pool: u => pool * (1 + 0.12 * flicker(u)) } });
 
-    // Follow the drape, not the individual loops: the wick glides clear of even the lowest knot.
-    const pos = (u: number) => {
+    // Follow the drape in front of the lace hem so the lit candle arcs cleanly past it in 3D space.
+    const pos = (u: number): Vec3 => {
       const x = head(u);
-      return [x * size(u), (sag * (x*x - 0.23) - drop - 0.115 - taper * 0.79) * size(u)] as const;
+      const sz = size(u);
+      return [x * sz, (sag * (x*x - 0.23) - drop - 0.115 - taper * 0.79) * sz, (0.26 + 0.14 * Math.cos(x * 1.5)) * sz];
     };
     const wax = (u: number) => size(u) * taper * smooth((u - 0.025) / 0.1) * smooth((0.935 - u) / 0.13);
-    fx.shape(laceCandle, { name: 'taper', dur: duration, size: wax, pos, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0 });
-    fx.shape(laceCandle, { name: 'flame', dur: duration, size: u => wax(u) * Math.sqrt(warmth(u)), pos, color: 'gold', color2: 'core', glow: 0.38,
+    fx.shape(laceCandle, { name: 'taper', dur: duration, facing: 'upright', size: wax, pos, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0 });
+    fx.shape(laceCandle, { name: 'taper', dur: duration, facing: [1, 0, 0], size: wax, pos, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0 });
+    fx.shape(laceCandle, { name: 'flame', dur: duration, facing: 'upright', size: u => wax(u) * Math.sqrt(warmth(u)), pos, color: 'gold', color2: 'core', glow: 0.38,
+      p: { fire: 1, lean: u => draft + 0.19 * flicker(u), height: u => 0.82 + 0.13 * flicker(u) } });
+    fx.shape(laceCandle, { name: 'flame', dur: duration, facing: [1, 0, 0], size: u => wax(u) * Math.sqrt(warmth(u)), pos, color: 'gold', color2: 'core', glow: 0.24,
       p: { fire: 1, lean: u => draft + 0.19 * flicker(u), height: u => 0.82 + 0.13 * flicker(u) } });
     fx.sound('whoosh', { at: 0.23, volume: 0.16, pitch: 0.83 });
   };

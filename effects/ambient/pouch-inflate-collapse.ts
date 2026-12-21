@@ -1,5 +1,58 @@
-import { defineEffect } from '../../core/index.ts';
-import { gatheredPouch, pouchTie } from '../../shapes/pouch-inflate-collapse.ts';
+import { defineEffect, type Vec2 } from '../../core/index.ts';
+import { gatheredPouch, pouchInert, pouchTie } from '../../shapes/pouch-inflate-collapse.ts';
+
+// Base turned profile of the inflated pouch (radius and height in half-widths): rounded base, full belly,
+// gathered neck and flared ruffled crown. Height 1.91 keeps the flat projection at the drawn bag's proportions.
+const POUCH_BASE: readonly Vec2[] = [
+  [0, 0], [0.25, 0.029], [0.48, 0.12], [0.66, 0.254], [0.78, 0.41], [0.85, 0.602], [0.86, 0.71],
+  [0.844, 0.852], [0.757, 1.016], [0.593, 1.18], [0.392, 1.344], [0.276, 1.464], [0.244, 1.525],
+  [0.3, 1.6], [0.38, 1.69], [0.445, 1.78], [0.44, 1.83], [0.36, 1.87], [0.2, 1.895], [0, 1.91],
+];
+const SHOULDER_Z0 = 0.95;
+const NECK_Z = 1.525;
+const RUFFLE_Z0 = 1.464;
+const RUFFLE_Z1 = 1.91;
+const SEGMENTS = 18;
+// Low turned heap for the deflated bag, standing on the floor under the collapsing pouch.
+const HEAP_PROFILE: readonly Vec2[] = [
+  [0, 0], [0.34, 0.014], [0.62, 0.05], [0.8, 0.115], [0.86, 0.19], [0.79, 0.25], [0.58, 0.3], [0.27, 0.332], [0, 0.34],
+];
+const HEAP_SOLID = { kind: 'lathe', profile: HEAP_PROFILE, segments: 16 } as const;
+// Keep the mesh item alive (just above the draw threshold) after it has deflated so its 2D fallback shape still draws.
+const KEEP = 0.0035;
+
+/** Linear radius of the base profile at height z. */
+function profileAt(z: number): number {
+  if (z <= POUCH_BASE[0]![1]) return POUCH_BASE[0]![0];
+  for (let i = 1; i < POUCH_BASE.length; i += 1) {
+    const a = POUCH_BASE[i - 1]!, b = POUCH_BASE[i]!;
+    if (z <= b[1]) return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]);
+  }
+  return 0;
+}
+
+/** Turned body and ruffled crown, with gathered ripples whose count follows `folds`. */
+function pouchProfiles(folds: number): { body: readonly Vec2[]; ruffle: readonly Vec2[] } {
+  const k = Math.max(3, Math.min(8, Math.round(folds)));
+  const body: Vec2[] = POUCH_BASE.filter(([, z]) => z <= 0.9).map(([r, z]) => [r, z]);
+  const m = k + 3;
+  for (let i = 0; i < m; i += 1) {
+    const t = i / (m - 1);
+    const z = SHOULDER_Z0 + (NECK_Z - SHOULDER_Z0) * t;
+    const wave = Math.sin(Math.PI * t) * Math.sin(2 * Math.PI * k * t);
+    body.push([profileAt(z) * (1 + 0.045 * wave), z]);
+  }
+  const ruffle: Vec2[] = [];
+  const n = 2 * k + 4;
+  for (let i = 0; i <= n; i += 1) {
+    const t = i / n;
+    const z = RUFFLE_Z0 + (RUFFLE_Z1 - RUFFLE_Z0) * t;
+    const wave = Math.sin(Math.PI * t) * Math.sin(2 * Math.PI * k * t);
+    const r = profileAt(z) * (1 + 0.14 * wave);
+    ruffle.push([i === n ? 0 : Math.max(0.001, r), z]);
+  }
+  return { body, ruffle };
+}
 
 function smooth(u: number, a: number, b: number) {
   const t = Math.max(0, Math.min(1, (u - a) / (b - a)));
@@ -46,18 +99,72 @@ export default defineEffect({
     const w = (u: number) => scale * size(u) * (0.57 + 0.59*pressure(u) + 0.46*drop(u) - 0.07*bounce(u));
     const h = (u: number) => full * size(u) * (0.49 + 0.51*pressure(u) - (0.49-flatness)*drop(u) + 0.06*bounce(u));
     const tilt = (u: number) => lean + (calm ? 0 : 0.075*drop(u));
-    fx.shape(gatheredPouch, {
-      name: 'cloth', size: [w,h], pos: u => [0, 0.88*h(u)], color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { pressure, folds, lean: tilt, mouth: neck, crumple: drop },
+
+    // The pouch is a turned solid standing on the floor at the effect origin, in depth only: the body and its ruffled
+    // crown swell with pressure, the bag shrinks away as it deflates and a low heap takes its place on the floor.
+    // Flat themes erode the leaving solid instead of fading a ghost; smooth themes crossfade the two solids.
+    const flatLook = fx.look.solid > 0;
+    const prof = pouchProfiles(folds);
+    const bodySolid = { kind: 'lathe' as const, profile: prof.body, segments: SEGMENTS };
+    const ruffleSolid = { kind: 'lathe' as const, profile: prof.ruffle, segments: SEGMENTS };
+    const bagSize = (u: number) => w(u) * Math.max(0.04, 1 - 1.05 * drop(u));
+    const bagAlpha = (u: number) => flatLook ? 1 : Math.max(KEEP, 1 - drop(u) ** 3);
+    const bagErode = (u: number) => flatLook ? Math.min(0.999, drop(u) ** 2) : 0;
+    const leanAngle = (u: number) => -tilt(u) / 1.91;
+    // More gathers bunch the ruffled crown a little fuller.
+    const crown = 1 + 0.02 * (folds - 5);
+
+    fx.mesh({
+      name: 'cloth', geometry: HEAP_SOLID, pos: [0, 0, 0], size: w,
+      color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.5, emissive: 0.18,
+      alpha: u => flatLook ? 1 : drop(u), erode: u => flatLook ? 1 - drop(u) : 0,
+      fallback: { shape: pouchInert, spec: { size: 1, color: 'primary' } },
+    });
+    fx.mesh({
+      name: 'cloth', geometry: bodySolid, pos: [0, 0, 0], size: bagSize, tilt: leanAngle,
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.58, emissive: 0.22,
+      alpha: bagAlpha, erode: bagErode,
+      fallback: { shape: gatheredPouch, spec: {
+        size: [w,h], pos: u => [0, 0.88*h(u)], color: 'primary', color2: 'secondary', color3: 'accent',
+        p: { pressure, folds, lean: tilt, mouth: neck, crumple: drop },
+      } },
+    });
+    fx.mesh({
+      name: 'cloth', geometry: ruffleSolid, pos: [0, 0, 0], size: u => bagSize(u) * crown, tilt: leanAngle,
+      color: 'accent', color2: 'secondary', color3: 'core', rim: 0.55, emissive: 0.2,
+      alpha: bagAlpha, erode: bagErode,
+      fallback: { shape: pouchInert, spec: { size: 1, color: 'primary' } },
+    });
+    // Stitched seam across the lower belly, following the turned surface in depth and the drawn seam arc in 2D.
+    fx.ribbon({
+      name: 'cloth', segments: 24,
+      width: u => 0.036 * w(u) * Math.max(0, 1 - drop(u)),
+      alpha: u => drop(u) >= 1 ? 0 : 1,
+      color: ['accent', 'accent', 'accent'], glow: 0.55,
+      taper: s => smooth(1 - Math.abs(2 * s - 1), 0.18, 0.46),
+      path: (s, u): [number, number, number] => {
+        const xuv = 0.95 * (2 * s - 1);
+        const X = xuv * w(u);
+        const Y = h(u) * (0.21 + 0.28 * xuv * xuv);
+        const solidSize = Math.max(w(u) * Math.max(0.04, 1 - 1.05 * drop(u)), 0.02);
+        const rad = profileAt(Math.min(1.9, Math.max(0, Y / solidSize)));
+        const depth = Math.sqrt(Math.max(0, rad * rad * solidSize * solidSize - X * X));
+        return [X, Y, depth + 0.012 * solidSize];
+      },
     });
     const tie = (u: number) => 2.18*neck*w(u);
     fx.shape(pouchTie, {
-      name: 'drawstring', pos: u => [tilt(u)*w(u), 1.37*h(u)], size: [tie, u => tie(u)*(0.94-0.57*drop(u))],
+      name: 'drawstring', pos: u => [tilt(u)*w(u), 1.37*h(u), 0.255*w(u) + 0.02], facing: 'upright',
+      size: [tie, u => tie(u)*(0.94-0.57*drop(u))],
       color: 'accent', color2: 'secondary', color3: 'core', p: { swing: u => 0.12 + (calm ? 0 : 0.32*Math.sin(13*u)*pressure(u)) },
     });
+    const breathY = 1.68 * full;
     fx.sprites({
       name: 'breath', at: release*1.8, sprite: 'spark', count: jets*fx.intensity, life: [0.16,0.31], emit: 0.055,
-      from: { shape: 'box', w: 1.55*neck*w(release), h: 0.06*full, at: [lean*w(release), 1.68*full] }, dir: Math.PI/2, spread: 2.55,
+      from: { shape: 'box', w: 1.55*neck*w(release), h: 0.06*full, at: [lean*w(release), breathY] },
+      flight: { from3d: { shape: 'sphere', at: [lean*w(release), breathY / 0.866, 0], r: 0.2*full }, tilt: 0.22, dragZ: 4 },
+      depthOffset: p => (p.r[3] - 0.5) * 0.36 * full * p.u,
+      dir: Math.PI/2, spread: 2.55,
       speed: [1.5*scale,2.95*scale], gravity: -0.5*scale, drag: 4, size: [0.043*scale,0.07*scale],
       aspect: [1.8,3.4], sizeOver: u => (1-u*u), color: ['core','accent','primary'], glow: 0.3,
     });

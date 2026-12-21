@@ -20,7 +20,7 @@ function weave(radius: number, tube: number, columns: number, rows: number, stro
   let roll = 0, bend = 0, arc = 0, spine = 0, offset = 0, extent = 0;
   let ct = 1, st = 0, cb = 1, sb = 0, spin = 0;
 
-  function project(x: number, y: number, u: number): [number, number] {
+  function project(x: number, y: number, u: number): [number, number, number] {
     if (last !== u) {
       last = u;
       roll = calm ? 1 : smooth((u / join - 0.14) / 0.48);
@@ -44,8 +44,13 @@ function weave(radius: number, tube: number, columns: number, rows: number, stro
     const depth = tube * (Math.cos(v) - 1 + roll);
     const a = arc * x + spin;
     const px = bend === 0 ? 1.44 * x : (spine + radial) * Math.sin(a);
-    const py = ((spine + radial) * Math.cos(a) - offset) * ct - depth * st;
-    return [extent * (px * cb - py * sb), extent * (px * sb + py * cb)];
+    const ry = (spine + radial) * Math.cos(a) - offset;
+    // The sheet rolls into a tube around the depth axis, then the tube's axis bends into a
+    // ring in its own plane. Pitch turns that ring out of the screen plane and bank spins
+    // it around the view axis, so the wire sculpture keeps real depth at every moment.
+    const py = ry * ct - depth * st;
+    const pz = ry * st + depth * ct;
+    return [extent * (px * cb - py * sb), extent * (px * sb + py * cb), extent * pz];
   }
 
   const alpha = (u: number) => 1 - smooth((u - 0.92) / 0.04);

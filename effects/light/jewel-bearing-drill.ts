@@ -1,6 +1,9 @@
 import { bump, clamp01, defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 import {
+  buildChatonSolid,
+  buildLoupeHousingSolid,
+  buildRubyBearingSolid,
   jewelBoreGlint,
   jewelFocusRing,
   jewelLoupeField,
@@ -45,25 +48,60 @@ function focusPull(u: number): number {
 
 /** Shared builder for both normal and reduced-motion plays. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const lensR = fx.p.lensRadius;
-  const depth = fx.p.focusDepth;
-  const rimBlur = fx.p.rimBlur;
-  const jewelR = Math.min(fx.p.jewelSize, lensR * 0.52);
-  const boreRatio = fx.p.boreRatio;
-  const glintGain = fx.p.glintGain;
-  const dustN = Math.round(fx.p.dustCount);
-  const fleckN = Math.round(fx.p.fleckCount);
+  const {
+    lensRadius: lensR,
+    focusDepth: depth,
+    rimBlur,
+    jewelSize,
+    boreRatio,
+    glintGain,
+    dustCount,
+    fleckCount,
+  } = fx.p as Record<Params, number>;
+  const jewelR = Math.min(jewelSize, lensR * 0.52);
+  const dustN = Math.round(dustCount);
+  const fleckN = Math.round(fleckCount);
   const k = Math.sqrt(fx.intensity);
 
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
 
-  // ---- 1. Watchmaker's loupe light circle opening over the brushed brass plate, softening the bench into a dim haze.
-  fx.shape(jewelLoupeField, {
+  // Lift the watchmaker loupe above the floor so its solid housing barrel rests cleanly on y = 0.
+  // Offset meshes along away so the 30°-down flat silhouette aligns with the upright shapes at height.
+  const height = lensR * 0.94;
+  const back = height * (2 - Math.sqrt(3));
+  const blurW = 0.06 + 0.20 * clamp01(rimBlur);
+  const lensUv = Math.max(0.54, Math.min(0.74, 0.76 - blurW * 0.35));
+  const facetSpin = fx.rand.range(-0.12, 0.12);
+  const loupeSize = (u: number) => lensR * irisEnvelope(u, flat);
+  const rubySize = (u: number) => jewelR * irisEnvelope(u, flat);
+  const plateFaceZ = -back;
+  const jewelFrontZ = plateFaceZ + jewelR * 0.36;
+
+  // ---- 1. Machined loupe barrel, recessed watch-plate back, and 3 mounting screw bosses + upright plate artwork.
+  const housingSolid = buildLoupeHousingSolid(lensUv);
+  fx.mesh({
     name: 'loupeHaze',
     dur: DUR,
-    size: (u) => lensR * irisEnvelope(u, flat),
+    pos: [0, back, height],
+    geometry: housingSolid,
+    size: loupeSize,
+    color: 'secondary',
+    color2: 'accent',
+    color3: 'core',
+    rim: 0.42,
+    emissive: soft ? 0.12 : 0.03,
+    fallback: 'none',
+  });
+
+  // Watchmaker's loupe light circle opening over the brushed brass plate; sits in the barrel recess in 3D and draws full detail in 2D.
+  fx.shape(jewelLoupeField, {
+    name: 'loupeHaze',
+    facing: 'upright',
+    pos: [0, height, plateFaceZ - 0.004],
+    dur: DUR,
+    size: loupeSize,
     color: 'accent',
     color2: 'core',
     color3: 'secondary',
@@ -75,11 +113,45 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // ---- 2. Faceted ruby bearing set into the brass plate whose optical focus slides from outer rim to central bore.
-  fx.shape(jewelRubyBearing, {
+  // ---- 2. Stepped brass chaton collar and 8-cut faceted ruby bearing with a hollow drilled central bore.
+  // Emitted after loupeHaze so the protruding bearing walls show in 3D while staying cleanly beneath jewelRubyBearing in 2D.
+  const chatonSolid = buildChatonSolid(facetSpin * 0.5);
+  fx.mesh({
     name: 'rubyBearing',
     dur: DUR,
-    size: (u) => jewelR * irisEnvelope(u, flat),
+    pos: [0, back, height],
+    geometry: chatonSolid,
+    size: rubySize,
+    color: 'accent',
+    color2: 'secondary',
+    color3: 'core',
+    rim: 0.55,
+    emissive: soft ? 0.18 : 0.05,
+    fallback: 'none',
+  });
+
+  const rubySolid = buildRubyBearingSolid(boreRatio, facetSpin);
+  fx.mesh({
+    name: 'rubyBearing',
+    dur: DUR,
+    pos: [0, back, height],
+    geometry: rubySolid,
+    size: rubySize,
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'core',
+    rim: 0.68,
+    emissive: soft ? 0.32 : 0.08,
+    fallback: 'none',
+  });
+
+  // Faceted ruby bearing artwork seated on the raised 3D crown face so the whole bearing stands proud of the brass plate in 3D and keeps full detail in 2D.
+  fx.shape(jewelRubyBearing, {
+    name: 'rubyBearing',
+    facing: 'upright',
+    pos: [0, height, jewelFrontZ - 0.005],
+    dur: DUR,
+    size: rubySize,
     color: 'primary',
     color2: 'secondary',
     color3: 'core',
@@ -97,6 +169,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const innerRingUv = Math.max(0.14, boreRatio * 0.64);
   fx.shape(jewelFocusRing, {
     name: 'focusRing',
+    facing: 'upright',
+    pos: (u) => {
+      const slide = ease.inOut(clamp01((u - 0.12) / 0.52));
+      return [0, height, jewelFrontZ + 0.025 + 0.065 * slide];
+    },
     at: 0.24,
     dur: 1.66,
     size: (u) => {
@@ -126,9 +203,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const glintMaxSize = (0.28 + 0.22 * glintGain) * (0.75 + 0.25 * (jewelR / 0.66));
   fx.shape(jewelBoreGlint, {
     name: 'boreGlint',
+    facing: 'upright',
     at: 0.96,
     dur: 0.92,
-    pos: [-boreRimOffset * 0.62, boreRimOffset * 0.62],
+    pos: [-boreRimOffset * 0.62, height + boreRimOffset * 0.62, jewelFrontZ + 0.095],
     size: (u) => {
       const env = bump(0.28)(u) * (1 - ease.inCubic(clamp01((u - 0.72) / 0.26)));
       return env < (flat ? 0.28 : 0.06) ? 0 : glintMaxSize * env;
@@ -156,7 +234,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(2, Math.round(dustN * k)),
       emit: 0.85,
       life: [0.58, 0.96],
-      from: { shape: 'disc', r: lensR * 0.58 },
+      from: { shape: 'disc', at: [0, height], r: lensR * 0.58 },
+      depthOffset: (p) => plateFaceZ + 0.28 + (p.r[3] - 0.35) * (0.45 + 0.55 * p.u) * lensR * 0.6,
       spread: TAU,
       speed: [0.10, 0.30],
       gravity: calm ? -0.32 : -0.72,
@@ -185,7 +264,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(2, Math.round(fleckN * k)),
       emit: 0.72,
       life: [0.46, 0.82],
-      from: { shape: 'ring', r: jewelR * 0.66 },
+      from: { shape: 'ring', at: [0, height], r: jewelR * 0.66 },
+      depthOffset: (p) => jewelFrontZ + 0.08 + (p.r[3] - 0.2) * (0.35 + 0.45 * p.u) * jewelR * 0.75,
       spread: 1.4,
       speed: [0.16, 0.44],
       gravity: calm ? 0.45 : 1.05,
@@ -201,6 +281,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.light({
     name: 'rubyBearing',
+    pos: [0, height],
     at: 0.08,
     dur: 2.08,
     color: 'primary',
@@ -219,6 +300,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'light.jewel-bearing-drill',
   title: 'Jewel Bearing Drill',
+  kind: 'lightcast',
+  objects: ['rubyBearing'],
   category: 'light',
   source: 'jewel-bearing-drill/jewel-bearing-loupe-focus-pull',
   use: 'A watchmaker loupe opens a sharp circle of light over a ruby bearing in a brass plate, sliding focus from its rim to its polished bore before closing.',
@@ -231,8 +314,9 @@ export default defineEffect({
   duration: DUR,
   attack: 0.26,
   extent: 1.75,
-  // At lensRadius 2.05, jewelSize 0.96, and benchDust/brassFlecks drifting gently inside the loupe, max reach stays under 2.40.
-  extentMax: 2.50,
+  center: [0, 1.41],
+  // At lensRadius 2.05, jewelSize 0.96, and benchDust/brassFlecks drifting gently inside the loupe, max reach stays under 2.85.
+  extentMax: 2.85,
   elemental: true,
   params: {
     lensRadius: { default: 1.50, min: 1.05, max: 2.05, about: 'Radius of the circular watchmaker loupe light aperture in units.' },

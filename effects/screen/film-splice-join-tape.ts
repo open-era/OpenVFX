@@ -48,8 +48,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const d = lerp(-slotSpan, slotSpan, t);
     return [d * sa, d * ca];
   };
+  const liftRand = fx.rand.range(0.85, 1.15);
 
-  // ---- 1. Perforated 35mm film strip laid across the bench, splitting cleanly along the bias cut ----
+  // ---- 1. Perforated 35mm film strip laid flat on the bench, splitting cleanly along the bias cut ----
   const stripQuadW = stripLength * 1.18 * k;
   const stripQuadH = stripHeight * 1.24 * k;
   const ratio = stripQuadW / Math.max(0.2, stripQuadH);
@@ -59,9 +60,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   fx.shape(filmStrip, {
     name: 'filmStrip',
+    space: 'ground',
     at: 0,
     dur: activeDur,
-    pos: [0, 0],
+    pos: [0, 0, 0.02],
     size: [stripQuadW, stripQuadH],
     color: 'secondary',
     color2: 'primary',
@@ -90,16 +92,18 @@ function make(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // ---- 2. Machined metal guide slot clamped diagonally across the film strip ----
+  // ---- 2. Machined metal guide slot lowering down onto the film strip ----
   const guideDur = Math.min(activeDur - 0.06, cutEnd + 0.3);
   const guideQuadH = slotSpan * 1.18 * k;
   const guideQuadW = Math.max(0.65, 0.78 * slotWidth) * k;
+  const guideClamp = keys([0, 0.05], [0.14, 1], [0.76, 1], [0.95, 0], [1, 0]);
 
   fx.shape(spliceGuide, {
     name: 'guide',
+    space: 'ground',
     at: 0,
     dur: guideDur,
-    pos: [0, 0],
+    pos: (u) => [0, 0, 0.14 + 0.36 * (1 - guideClamp(u))],
     size: [guideQuadW, guideQuadH],
     rot: -cutAngle,
     color: 'secondary',
@@ -108,7 +112,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     glow: soft ? 0.55 : 0.08,
     alpha: 1,
     p: {
-      clamp: keys([0, 0.05], [0.14, 1], [0.76, 1], [0.95, 0], [1, 0]),
+      clamp: guideClamp,
       lineGlow: keys([0, 0.2], [0.16, 1], [0.78, 0.9], [0.96, 0], [1, 0]),
     },
   });
@@ -122,9 +126,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   fx.ribbon({
     name: 'blade',
+    space: 'ground',
     at: BLADE_AT,
     dur: bladeTrailDur,
-    path: (s) => cutPt(s),
+    path: (s) => { const [px, py] = cutPt(s); return [px, py, 0.19]; },
     head: bladeHead,
     tail: bladeTail,
     width: keys([0, bladeW], [strokeEndFrac, bladeW * 0.92], [0.94, 0], [1, 0]),
@@ -138,9 +143,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // Razor-sharp inner specular core line
   fx.ribbon({
     name: 'blade',
+    space: 'ground',
     at: BLADE_AT,
     dur: bladeTrailDur * 0.94,
-    path: (s) => cutPt(s),
+    path: (s) => { const [px, py] = cutPt(s); return [px, py, 0.21]; },
     head: bladeHead,
     tail: keys([0, 0], [Math.min(0.62, strokeEndFrac * 0.6), 0], [0.93, 1], [1, 1]),
     width: keys([0, bladeW * 0.42], [strokeEndFrac, bladeW * 0.36], [0.92, 0], [1, 0]),
@@ -152,11 +158,15 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
 
   // Moving blade-tip glint ring tracking the scoring edge
-  const tipPos = (u: number): [number, number] => cutPt(ease.inOut(clamp01(u)));
+  const tipPos = (u: number): [number, number, number] => {
+    const [px, py] = cutPt(ease.inOut(clamp01(u)));
+    return [px, py, 0.23];
+  };
   const tipSize = Math.max(0.28, 0.36 * Math.sqrt(slotWidth)) * k;
   if (flat) {
     fx.shape(solidRing, {
       name: 'blade',
+      space: 'ground',
       at: BLADE_AT,
       dur: bladeDur,
       pos: tipPos,
@@ -172,6 +182,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'blade',
+      space: 'ground',
       at: BLADE_AT,
       dur: bladeDur,
       pos: tipPos,
@@ -188,7 +199,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // ---- 4. Glinting diagonal offcut curl peeling off and dropping away ----
+  // ---- 4. Glinting diagonal offcut curl peeling upward off the bench into a 3D coil ----
   if (curlSize > 0) {
     const curlAt = Math.min(DURATION - 0.36, cutEnd - 0.03);
     const curlDur = Math.max(0.24, DURATION - 0.13 - curlAt);
@@ -196,10 +207,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
     fx.ribbon({
       name: 'curl',
+      space: 'ground',
       at: curlAt,
       dur: curlDur,
       path: (s, u) => {
-        // Peels boldly off the diagonal cut edge and coils into a tight glinting spiral as it falls away
+        // Peels boldly off the diagonal cut edge and coils upward into a tight glinting 3D spiral
         const drop = ease.in(u) * (calm ? 0.52 : 1.18) * curlSize;
         const driftX = ease.out(u) * (calm ? 0.42 : 0.92) * curlSize;
         const coil = (0.5 + 3.8 * ease.outCubic(u)) * s;
@@ -207,7 +219,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
         const base = cutPt(0.5 + 0.38 * (1 - s));
         const x = base[0] + driftX + Math.sin(coil) * r;
         const y = base[1] - drop + (Math.cos(coil) - 1) * r * 0.9;
-        return [x, y];
+        const z = 0.08 + (0.44 * ease.out(u) + 0.2 * (1 - Math.cos(coil))) * curlSize * (0.25 + 0.75 * s);
+        return [x, y, z];
       },
       width: keys([0, curlW * 0.45], [0.14, curlW], [0.7, curlW * 0.85], [0.9, 0], [1, 0]),
       taper: (s) => 0.38 + 0.62 * Math.sin(clamp01(s) * Math.PI * 0.85),
@@ -240,11 +253,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
       const maxLife = Math.max(0.18, Math.min(0.42, gone - p.at - p.emit));
       fx.sprites({
         name: 'shavings',
+        space: 'ground',
         sprite: 'shard',
         at: p.at,
         emit: p.emit,
         count: count * n,
         life: [maxLife * 0.56, maxLife],
+        depthOffset: (pt) => 0.16 + Math.sin(pt.u * Math.PI) * liftRand * (0.32 + 0.42 * pt.r[3]!),
         from: { shape: 'line', from: p.from, to: p.to },
         dir: 0.35,
         spread: 1.8,
@@ -272,11 +287,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
       const maxLife = Math.max(0.18, Math.min(0.44, gone - at - p.emit));
       fx.sprites({
         name: 'glints',
+        space: 'ground',
         sprite: 'flare',
         at,
         emit: p.emit,
         count: count * n,
         life: [maxLife * 0.56, maxLife],
+        depthOffset: (pt) => 0.18 + pt.u * liftRand * (0.42 + 0.58 * pt.r[3]!),
         from: { shape: 'line', from: p.from, to: p.to },
         dir: Math.PI * 0.5,
         spread: 1.5,
@@ -316,6 +333,7 @@ export default defineEffect({
   id: 'screen.film-splice-join-tape',
   title: 'Film Splice Join Tape',
   category: 'screen',
+  kind: 'trace',
   use: 'A metal bias-cut guide slot clamps across a 35mm film strip and a blade scores cleanly along the diagonal light line, splitting the emulsion and releasing a curling offcut. Place centred on the cut or transition point.',
   find: {
     en: ['film splice', 'splice cut', 'film strip', 'cinema edit', 'bias cut', 'tape splice', 'celluloid', 'reel cut', 'cutting bench'],

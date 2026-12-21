@@ -4,8 +4,13 @@ import { defineShape } from '../core/index.ts';
 export const inkStreamer = defineShape({
   name: 'ink-streamer',
   about: 'A swallowtail pennant with soft, irregular brush tracks wicking into its weave.',
-  params: { pass: 0, breadth: 0.21, wave: 0.23, phase: 0, lines: 3, bleed: 0.65, pressure: 1, reach: 1 },
+  params: { pass: 0, breadth: 0.21, wave: 0.23, phase: 0, lines: 3, bleed: 0.65, pressure: 1, reach: 1, hinge: 0 },
   glsl: `vec4 shape(vec2 uv) {
+  // Outer panels turn around their shared seam with the middle panel.
+  uv.x *= ASPECT;
+  float join = p_pass < 0.5 ? 0.009 : 0.001;
+  if (p_hinge == 0.0 ? abs(uv.x) > 0.32 + join : uv.x * sign(p_hinge) <= -join) return vec4(0.0);
+  uv.x += p_hinge;
   float x = uv.x / 1.84 + 0.5;
   float a = 7.4 * x - p_phase + 0.48 * PLAY;
   float bend = sin(a) + 0.19 * sin(2.0 * a + 0.8);

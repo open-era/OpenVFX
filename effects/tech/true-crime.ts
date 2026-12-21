@@ -16,7 +16,7 @@ const HH = 0.4 / QUAD; // half height of the opening, in quad coordinates
 export default defineEffect({
   id: 'tech.true-crime',
   title: 'Fume hood air curtain',
-  category: 'tech',
+  category: 'tech', kind: 'vortex', objects: ['bench', 'vent', 'sash'],
   use: 'A lab bench under a ventilated hood: the glass sash slides down, a pale sheet of air drops across the bench and loose dust spirals up into the vent. Play it at the middle of the bench and stop it when the hood is shut off.',
   find: {
     en: ['fume hood', 'air curtain', 'lab hood', 'ventilated hood', 'forensic lab', 'laboratory', 'extractor', 'dust extraction', 'sash', 'clean air'],
@@ -72,49 +72,52 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const W = fx.p.width;
+    const { width: W, sash: gap, airSpeed: speed, depth, dust, turns, swirl, suction, spin, glass } = fx.p as Record<
+      'width' | 'sash' | 'airSpeed' | 'depth' | 'dust' | 'turns' | 'swirl' | 'suction' | 'spin' | 'glass', number>;
+    const back = -0.055 * W;
+    const face = 0.085 * W;
+    const phase = fx.rand.range(-0.24, 0.24);
     const k = fx.intensity;
     const S = QUAD * W; // quad half-size in units
     const cy = 0.4 * W; // the quad's centre height: the middle of the opening
     const H = 0.8 * W;
-    const gap = fx.p.sash;
     const open = 1 - gap; // share of the opening the pane has come down at rest
     const pix = fx.look.theme.pixel > 0;
     const chunk = fx.look.chunk;
-    const speed = fx.p.airSpeed;
     const sheetSpan = 2 * HH * gap; // height of the sheet of air in quad coordinates
     const gapH = H * gap; // the same in units
     const ventY = cy + (HH - 0.1) * S; // where the exhaust slot is, in units
     const slots = { hw: HW, hh: HH };
-    const turnsPer = Math.round(fx.p.spin);
+    const turnsPer = Math.round(spin);
+    const upright = (z: number) => ({ facing: 'upright' as const, pos: [0, cy, z] as const, size: S });
 
     // ---- the bench and the exhaust slot: standing bars along the opening, with a glint that runs across the bench
     // and into the slot. They close by shrinking, so flat styles leave no ghost.
     const barClose = { size: keys([0, 1], [0.5, 1], [0.9, 0]), alpha: keys([0, 1], [0.6, 1], [0.95, 0]) };
     fx.shape(hoodSlot, {
-      name: 'bench', pos: [0, cy], size: S, color: 'accent', color2: 'core', color3: 'secondary', glow: 0.5,
+      name: 'bench', ...upright(face), color: 'accent', color2: 'core', color3: 'secondary', glow: 0.5,
       p: { y: -HH, len: 0.85, thick: 0.028 * Math.sqrt(chunk), slats: 0, flow: 2 },
       close: barClose,
     });
     fx.shape(hoodSlot, {
-      name: 'vent', pos: [0, cy], size: S, color: 'primary', color2: 'core', color3: 'accent', glow: 0.6,
-      p: { y: HH - 0.1, len: 0.5, thick: 0.045 * Math.sqrt(chunk), slats: 9, flow: -2 * Math.max(1, Math.round(fx.p.suction)) },
+      name: 'vent', ...upright(back), color: 'primary', color2: 'core', color3: 'accent', glow: 0.6,
+      p: { y: HH - 0.1, len: 0.5, thick: 0.045 * Math.sqrt(chunk), slats: 9, flow: -2 * Math.max(1, Math.round(suction)) },
       close: barClose,
     });
 
     // ---- the sheet of air: lanes of bright dashes streaming down from the sash rail to the bench. The opening copy
     // is as tall as the gap the sash leaves under it as it comes down; the standing copy takes over where it ends.
-    const lanes = Math.round(14 * fx.p.depth);
-    const lane = 0.014 * Math.sqrt(chunk) * (0.8 + 0.2 * fx.p.depth);
+    const lanes = Math.round(14 * depth);
+    const lane = 0.014 * Math.sqrt(chunk) * (0.8 + 0.2 * depth);
     const flow = Math.round(speed * 3);
-    const air = { hw: HW, hh: HH, lanes, lane, flow, pitch: 0.5, dash: 0.4, body: fx.p.depth };
+    const air = { hw: HW, hh: HH, lanes, lane, flow, pitch: 0.5, dash: 0.4, body: depth };
     const sashDrop = (u: number): number => 0.04 + (open - 0.04) * ease.outCubic(Math.min(1, u));
     fx.shape(hoodAir, {
-      name: 'curtain', loop: false, dur: OPEN, pos: [0, cy], size: S, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7,
+      name: 'curtain', loop: false, dur: OPEN, ...upright(face * 0.76), color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7,
       p: { ...air, span: (u) => 2 * HH * (1 - sashDrop(u)) },
     });
     fx.shape(hoodAir, {
-      name: 'curtain', at: OPEN, pos: [0, cy], size: S, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7,
+      name: 'curtain', at: OPEN, ...upright(face * 0.76), color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7,
       p: { ...air, span: sheetSpan },
       close: { p: { span: keys([0, 1], [0.55, 0.3], [0.85, 0]) }, alpha: keys([0, 1], [0.7, 1], [0.95, 0]) },
     });
@@ -122,7 +125,8 @@ export default defineEffect({
     // ---- flecks of air: short bright streaks that fall through the sheet. They fall on real gravity, so a game's
     // `gravity` and `wind` reach them.
     fx.sprites({
-      name: 'flecks', sprite: 'spark', rate: 26 * fx.p.depth * k, life: [0.12, 0.26],
+      depthOffset: p => face * 0.76 + (p.r[3] - 0.5) * W * depth * 0.06,
+      name: 'flecks', sprite: 'spark', rate: 26 * depth * k, life: [0.12, 0.26],
       from: { shape: 'box', w: 0.9 * W, h: gapH, at: [0, gapH / 2] }, dir: -Math.PI / 2, spread: 0.12, speed: [0.6 * speed, 1.2 * speed],
       gravity: 4 * speed, size: [0.03, 0.05], aspect: [3, 6], sizeOver: pix ? keys([0, 1], [0.6, 1], [1, 0]) : ramp(1, 0.2),
       alphaOver: pix ? undefined : fade(0.1, 0.4), color: ['core', 'accent'], glow: 1, rot: 'velocity', close: { size: keys([0, 1], [0.4, 0]) },
@@ -130,10 +134,14 @@ export default defineEffect({
 
     // ---- the dust: specks lifted off the bench into a slow spiral, drawn into the vent slot behind the glass. A
     // stream repeats every longest life, so that is one period.
-    const suck = 1.5 / fx.p.suction;
+    const suck = 1.5 / suction;
     const dustSpin = Math.sign(turnsPer || 1);
+    const R = swirl * W;
+    const spiralDepth = Math.min(0.55 * R, face * 0.95);
+    const spiralZ = (s: number, a: number) => back * s + spiralDepth * (1 - s) ** 0.8 * Math.cos(a);
     fx.sprites({
-      name: 'dust', sprite: 'mote', rate: fx.p.dust * k, life: [1.2, PERIOD],
+      name: 'dust', sprite: 'mote', rate: dust * k, life: [1.2, PERIOD],
+      depthOffset: p => spiralZ(p.u ** suck, phase + TAU * (p.r[3] + dustSpin * turns * p.u)),
       from: { shape: 'box', w: 0.5 * W, h: 0.06 * W, at: [0, 0.05 * W] }, speed: 0, orbit: [0.4 * dustSpin, 0.9 * dustSpin],
       pull: { to: [0, ventY], over: (u) => u ** suck }, wobble: { amp: 0.05 * W, freq: 0.9 },
       size: [0.05, 0.1], sizeOver: pix ? keys([0, 0.5], [0.12, 1], [0.8, 0.8], [1, 0]) : keys([0, 0.2], [0.12, 1], [0.85, 0.7], [1, 0.1]),
@@ -142,12 +150,10 @@ export default defineEffect({
 
     // The thread the dust rides: a helix from the bench to the slot, turning slowly. It stays on its path under a
     // game's wind (a ribbon, not particles) and narrows as it nears the vent.
-    const turns = fx.p.turns;
-    const R = fx.p.swirl * W;
     const y0 = 0.06 * W;
-    const thread = (phase: number) => (s: number, u: number): [number, number] => {
-      const a = TAU * (turns * s + turnsPer * u) + phase;
-      return [R * (1 - s) ** 0.8 * Math.sin(a), y0 + (ventY - y0) * s];
+    const thread = (offset: number) => (s: number, u: number): [number, number, number] => {
+      const a = TAU * (turns * s + turnsPer * u) + phase + offset;
+      return [R * (1 - s) ** 0.8 * Math.sin(a), y0 + (ventY - y0) * s, spiralZ(s, a)];
     };
     const strand = {
       head: 1, tail: 0, width: 0.07 * Math.sqrt(chunk), taper: (s: number) => 0.4 + 0.6 * Math.sin(Math.PI * Math.min(1, s * 1.05)) ** 0.6,
@@ -158,15 +164,14 @@ export default defineEffect({
 
     // ---- the sash: the glass pane slides down to its stop and stays there. The opening copy comes down, the standing
     // copy holds, and in the ending the pane lifts out of the way.
-    const glass = fx.p.glass;
     const glints = Math.round(glass);
     const pane = { ...slots, tint: glass, sweep: glints, rail: 0.05 * Math.sqrt(chunk) };
     fx.shape(hoodSash, {
-      name: 'sash', loop: false, dur: OPEN, pos: [0, cy], size: S, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.5,
+      name: 'sash', loop: false, dur: OPEN, ...upright(face), color: 'primary', color2: 'core', color3: 'secondary', glow: 0.5,
       p: { ...pane, drop: sashDrop },
     });
     fx.shape(hoodSash, {
-      name: 'sash', at: OPEN, pos: [0, cy], size: S, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.5,
+      name: 'sash', at: OPEN, ...upright(face), color: 'primary', color2: 'core', color3: 'secondary', glow: 0.5,
       p: { ...pane, drop: open },
       close: { p: { drop: (e) => (e < 0.25 ? 1 : 1 - 0.95 * ease.inOut((e - 0.25) / 0.6)) }, size: keys([0, 1], [0.7, 1], [0.92, 0]), alpha: keys([0, 1], [0.8, 1], [0.97, 0]) },
     });
@@ -176,6 +181,7 @@ export default defineEffect({
     // The ending: a last gust of dust drawn up through the slot as the sash lifts.
     fx.sprites({
       name: 'dust', when: 'stop', sprite: 'mote', count: 10 * k, emit: 0.25, life: [0.3, 0.45],
+      depthOffset: p => spiralZ(p.u ** 1.3, phase + TAU * (p.r[3] + dustSpin * p.u)),
       from: { shape: 'box', w: 0.6 * W, h: 0.4 * W, at: [0, 0.4 * W] }, speed: 0, pull: { to: [0, ventY], over: (u) => u ** 1.3 },
       size: [0.05, 0.09], sizeOver: keys([0, 1], [0.7, 0.9], [1, 0]), color: ['core', 'primary'], glow: 1,
     });

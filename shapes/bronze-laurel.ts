@@ -5,9 +5,11 @@ import { defineShape } from '../core/index.ts';
 export const bronzeLaurel = defineShape({
   name: 'bronze-laurel',
   about: 'Paired lanceolate leaves with a chased central vein and two polished facets.',
-  params: { pairs: 8, span: 0.29, breadth: 0.086, arc: 2.67, front: 0, back: 0, tinted: 0 },
+  params: { pairs: 8, span: 0.29, breadth: 0.086, arc: 2.67, front: 0, back: 0, tinted: 0, side: 0, ox: 0, halfW: 1.5 },
   glsl: `vec4 shape(vec2 uv) {
-    vec2 q = uv * 1.5;
+    vec2 q = vec2(uv.x * p_halfW + p_ox, uv.y * 1.5);
+    float sideMask = p_side == 0.0 ? 1.0 : smoothstep(-0.02, 0.0, q.x * p_side);
+    if (sideMask <= 0.001) return vec4(0.0);
     float a = atan(abs(q.x) + 0.00001, -q.y);
     float h = length(q) - 1.0;
     float side = step(0.0, h);
@@ -41,6 +43,6 @@ export const bronzeLaurel = defineShape({
     metal = mix(metal, c0 * 1.32, vein * (1.0 - f));
     float heat = 1.0 - smoothstep(0.0, 0.22, p_front - written);
     metal = mix(metal, c2, heat);
-    return vec4(inked(metal, d * 4.0), fillw(d / 1.5, 0.055));
+    return vec4(inked(metal, d * 4.0), fillw(d / 1.5, 0.055) * sideMask);
   }`,
 });

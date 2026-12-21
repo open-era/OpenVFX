@@ -1,6 +1,9 @@
 import { defineEffect, TAU, type Fx } from '../../core/index.ts';
 import { rollingSea, seaGlitter, seaSky, shipPort } from '../../shapes/water-ship-horizon-roll.ts';
 
+// Both projections measure the view from the foot of the frame.
+const mount = 2.83;
+
 function build(fx: Fx) {
   const { radius, roll, heave, chop, rows, sun, rim, dwell } = fx.p as Record<
     'radius' | 'roll' | 'heave' | 'chop' | 'rows' | 'sun' | 'rim' | 'dwell', number>;
@@ -16,24 +19,46 @@ function build(fx: Fx) {
   const lift = (u: number) => heave * calm * Math.sin(2 * cycle(u) + 0.65);
   const wave = (u: number) => phase + calm * 1.8 * Math.sin(2 * cycle(u) - 0.3);
   const view = { roll: tilt, heave: lift };
+  const scale = radius * Math.sqrt(fx.intensity);
+  // A flat mesh is projected from 30 degrees above the floor. Set the
+  // setback once so the projected centre agrees with the upright artwork.
+  const setback = 2 * mount * (1 - Math.cos(Math.PI / 6));
   const frame = {
-    size: radius * Math.sqrt(fx.intensity), glow: 0,
+    facing: 'upright' as const, pos: [0, mount, -setback] as const,
+    size: scale, glow: 0,
     close: fx.reduced
       ? { p: { aperture: (u: number) => Math.max(0, 1 - 1.35 * u) },
           size: (u: number) => Math.max(0, Math.min(1, 5 - 5.5 * u)) }
       : { size: (u: number) => Math.max(0, 1 - u * 1.2) ** 2 },
   };
+  // Two semicircular castings leave an open bore for the rocking sea. The
+  // engraved face sits just clear of the bevel, across the join at each lug.
+  const thickness = 1.15 * rim;
+  for (const side of [-1, 1]) {
+    const outline: [number, number][] = [];
+    for (const r of [0.814 + rim, 0.814]) {
+      for (let j = 0; j <= 20; j++) {
+        const a = Math.PI * (r > 0.814 ? j : 20 - j) / 20;
+        outline.push([r * Math.cos(a), side * r * Math.sin(a)]);
+      }
+    }
+    fx.mesh({
+      name: 'porthole', pos: [0, setback, mount], size: scale, close: { size: frame.close.size },
+      geometry: { kind: 'extrude', outline, depth: thickness, bevel: rim * 0.13 },
+      color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.35, fallback: 'none',
+    });
+  }
   fx.shape(seaSky, {
     ...frame, name: 'sky', color: 'accent', color2: 'secondary', color3: 'core',
     p: { ...view, sunX, sun, drift: u => 0.095 * calm * Math.sin(cycle(u) + 0.8) },
   });
-  const scale = frame.size;
   // Let the aperture open before the first glint. Offset the phase as well so
   // subsequent cycles stay in sync without pulsing at their boundaries.
   const delay = fx.reduced ? 0 : 0.01;
   const spatial = {
     sprite: 'disc' as const, at: delay * fx.duration, dur: fx.duration, life: fx.duration, alphaOver: 1,
-    flight: { from3d: { shape: 'sphere' as const, at: [0, 0, 0] as const, r: 0 } },
+    from: { shape: 'point' as const, at: [0, mount] as const },
+    flight: { from3d: { shape: 'sphere' as const, at: [0, mount, -setback] as const, r: 0 } },
     close: { size: (u: number) => Math.max(0, 1 - 10 * u) },
   };
   // Keep the layout stable across loop boundaries, including in the calm build.
@@ -44,6 +69,7 @@ function build(fx: Fx) {
   fx.sprites({
     ...spatial, name: 'sky', color: 'accent', glow: 0, alpha: 0.5,
     count: 4, size: scale * 0.031,
+    depthOffset: p => -scale * (0.32 + 0.1 * (p.i + 0.5) / p.n),
     each(p) {
       const u = p.u + delay;
       const a = tilt(u), c = Math.cos(a), s = Math.sin(a);
@@ -52,7 +78,6 @@ function build(fx: Fx) {
       const y = 0.32 + 0.07 * Math.sin(t * Math.PI);
       p.x += scale * (x * c - y * s);
       p.y += scale * (lift(u) + x * s + y * c);
-      p.z -= scale * (0.32 + 0.1 * t);
       p.rot = a;
       p.aspect = 3 + 3 * t;
     },
@@ -70,6 +95,7 @@ function build(fx: Fx) {
   fx.sprites({
     ...spatial, name: 'reflections', color: 'core', glow: 0.18,
     count: flecks.length, size: scale * 0.014,
+    depthOffset: p => scale * (0.42 * (p.i + 0.5) / p.n - 0.32),
     each(p) {
       const u = p.u + delay;
       const a = tilt(u), c = Math.cos(a), s = Math.sin(a);
@@ -80,14 +106,14 @@ function build(fx: Fx) {
       const x = (p.i % 3 === 0 ? -0.31 : sunX) + fleck.offset + chop * Math.cos(ripple);
       p.x += scale * (x * c + d * s);
       p.y += scale * (lift(u) + x * s - d * c);
-      p.z += scale * (0.42 * t - 0.32);
       p.rot = a;
       p.aspect = fleck.aspect;
       p.size *= (0.6 + t) * (0.7 + 0.3 * Math.sin(ripple));
     },
   });
   fx.shape(shipPort, {
-    ...frame, name: 'porthole', color: 'secondary', color2: 'primary', color3: 'accent', p: { rim },
+    ...frame, pos: [0, mount, -setback + scale * thickness * 0.51],
+    name: 'porthole', color: 'secondary', color2: 'primary', color3: 'accent', p: { rim },
   });
   fx.sound('rain', { loop: true, volume: 0.16, pitch: 0.64 });
 }
@@ -100,7 +126,7 @@ export default defineEffect({
     zh: ['船上海平线缓慢摇晃', '舷窗外的海面', '船舱视角', '海平线起伏'],
   },
   events: ['weather.storm'], timing: 'loop', duration: 6, release: 0.65,
-  extent: 3, extentMax: 4, kind: 'reflect', objects: ['sky', 'porthole'],
+  extent: 3, extentMax: 4, center: [0, mount], kind: 'reflect', objects: ['sky', 'porthole'],
   params: {
     radius: { default: 3, min: 1.8, max: 4, about: 'Outer radius of the shipboard view in units.' },
     roll: { default: 0.24, min: 0.065, max: 0.42, about: 'Maximum port or starboard tilt in radians.' },

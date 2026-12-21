@@ -53,19 +53,23 @@ export default defineEffect({
     const flare = keys([0, 0], [0.17, 0], [0.25, 0.53], [crossing, 1], [0.68, 0.42], [0.79, 0]);
     const size = (u: number) => length * Math.sqrt(fx.intensity) * open(u);
     // A narrow quad leaves room for the crossing rays without spinning empty corners past the tip.
-    const shared = { size: [size, (u: number) => 0.45 * size(u)] as const, rot: angle, dur: fx.duration };
+    const shared = { size: [size, (u: number) => 0.45 * size(u)] as const, rot: angle, dur: fx.duration, facing: 'floor' as const };
     const surface = { gauge, point, travel, span, phase: fx.rand.range(0, Math.PI * 2) };
     fx.shape(needleGlint, {
-      ...shared, name: 'needle', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      ...shared, name: 'needle', pos: [0, 0.04, 0], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { ...surface, pass: 0, silver: fx.recoloured('needle') ? 0 : 0.74 },
     });
     fx.shape(needleGlint, {
-      ...shared, name: 'reflection', color: 'accent', color2: 'primary', color3: 'core', glow: 0.36,
+      ...shared, name: 'reflection', pos: [0, 0.065, 0], color: 'accent', color2: 'primary', color3: 'core', glow: 0.36,
       p: { ...surface, pass: 1 },
     });
     fx.shape(needleGlint, {
-      ...shared, name: 'glint', color: 'primary', color2: 'accent', color3: 'core', glow: 0.76,
+      ...shared, name: 'glint', pos: [0, 0.09, 0], color: 'primary', color2: 'accent', color3: 'core', glow: 0.76,
       p: { ...surface, pass: 2, ray: u => ray * flare(u) * (fx.reduced ? 0.54 : 1) },
+    });
+    fx.light({
+      name: 'glint', space: 'ground', color: 'accent', radius: length * 1.1,
+      intensity: u => 0.9 * flare(u) * Math.min(fx.intensity, 2),
     });
     fx.sound('sparkle', { at: fx.duration * crossing, volume: 0.2, pitch: 1.34 });
   },

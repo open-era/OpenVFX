@@ -1,8 +1,38 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { jacket, seamTip } from '../../shapes/light-jacket-seam-chase.ts';
 
 const unit = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => unit(v) ** 2 * (3 - 2 * unit(v));
+
+// The jacket is cloth, so its own drawing is kept and stood upright in space as four panels:
+// the torso on the body plane, the two sleeves hanging slightly behind it and yawed outward
+// around the chest, and the raised collar in front. All of them still sample the one jacket
+// coordinates, so at 0 degrees the panels line up into the original flat drawing while turning
+// the camera shows their different depths and yaw. These are the panels in jacket coordinates.
+const SLEEVE_YAW = 0.20;
+const SLEEVE_Z = -0.085;
+const SLEEVE_X = 0.59;
+const SLEEVE_Y = -0.05;
+const SLEEVE_HX = 0.33;
+const SLEEVE_HY = 0.63;
+const COLLAR_Z = 0.06;
+const RELIEF = 0.03;
+const sinYaw = Math.sin(SLEEVE_YAW);
+// Tiny breathing in depth: the cloth panels drift toward and away from the viewer a little
+// out of phase with each other. The 2D projection stays exactly where it was.
+const swayT = (u: number) => 0.016 * Math.sin(2.2 * Math.PI * u);
+const swayS = (u: number) => 0.012 * Math.sin(2.2 * Math.PI * u + 0.7);
+const swayC = (u: number) => 0.02 * Math.sin(2.2 * Math.PI * u - 0.5);
+
+// Height of the seam's cloth surface in jacket units in front of the body plane: the chest
+// bulges toward the viewer, then the cloth turns back onto the sleeve panel past the shoulder.
+function surfaceZ(x: number, y: number, span: number, u: number): number {
+  const chest = 0.055 * Math.max(0, 1 - (x / 0.46) ** 2) + 0.012 * Math.sin(6.0 * y + 1.0) + swayT(u);
+  const sleeve = SLEEVE_Z - sinYaw * (x - SLEEVE_X) * span + swayS(u);
+  const w = smooth((x - 0.34) / 0.22);
+  return chest * (1 - w) + sleeve * w;
+}
 
 export default defineEffect({
   id: 'light.jacket-seam-chase', title: 'Jacket seam chase', category: 'light',
@@ -36,16 +66,28 @@ export default defineEffect({
     const n = Math.round(count);
     const fit = (u: number) => smooth(u / 0.105) * smooth((0.98 - u) / 0.19);
     const thread = width * k;
+    const pleats = fx.rand.range(4.2, 6.9);
     const offset = fx.rand.range(-0.032, 0.032);
-    fx.shape(jacket, {
-      name: 'jacket', color: 'secondary', color2: 'primary', color3: 'accent',
-      size: [u => span * fit(u), u => drop * fit(u)], glow: 0,
-      p: { collar, pleats: fx.rand.range(4.2, 6.9) },
+
+    // One cloth panel of the jacket: its piece of the drawing, its own place and facing in space.
+    const panel = (pass: number, px: number, py: number, hx: number, hy: number, z: number,
+      facing: 'upright' | Vec3, zOf: (u: number) => number) => fx.shape(jacket, {
+      name: 'jacket', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      size: [u => hx * span * fit(u), u => hy * drop * fit(u)],
+      pos: (u) => [px * span * fit(u), py * drop * fit(u), (z + zOf(u)) * fit(u)],
+      facing,
+      p: { collar, pleats, pivotX: px, pivotY: py, halfX: hx, halfY: hy, pass },
     });
+    // Torso on the body plane, sleeves hanging behind it and yawed outward, raised collar in front.
+    panel(1, 0, -0.0675, 0.49, 0.7525, 0, 'upright', swayT);
+    panel(2, SLEEVE_X, SLEEVE_Y, SLEEVE_HX, SLEEVE_HY, SLEEVE_Z, [sinYaw, 0, Math.cos(SLEEVE_YAW)], swayS);
+    panel(3, -SLEEVE_X, SLEEVE_Y, SLEEVE_HX, SLEEVE_HY, SLEEVE_Z, [-sinYaw, 0, Math.cos(SLEEVE_YAW)], swayS);
+    panel(4, 0, 0.68, 0.28, 0.28, COLLAR_Z, 'upright', swayC);
 
     for (const side of [-1, 1]) {
-      // Arc-length stops along the panel, around the yoke and along the sleeve.
-      const path = (t: number, u: number): [number, number] => {
+      // Arc-length stops along the panel, around the yoke and along the sleeve. Depth runs along
+      // the same cloth surface: raised piping over the chest, wrapping back onto each sleeve.
+      const path = (t: number, u: number): Vec3 => {
         const a = unit(t) * 2.6;
         const f = fit(u);
         let x, y;
@@ -61,7 +103,8 @@ export default defineEffect({
           y = 0.367 - 0.89 * s;
           x = 0.53 + 0.242 * s + 0.019 * Math.sin(Math.PI * s);
         }
-        return [x * side * span * f, y * drop * f];
+        const z = (RELIEF + surfaceZ(x, y, span, u)) * f;
+        return [x * side * span * f, y * drop * f, z];
       };
       fx.ribbon({ alpha: fit, name: 'piping', path, segments: 64, width: u => thread * 0.39 * fit(u),
         taper: () => 1, color: 'accent', glow: 0.2 });
@@ -74,7 +117,7 @@ export default defineEffect({
           return (t + (pace - 1) * t * (1 - t)) * (1 + length + (n - 1) * 0.275) - lag;
         };
         const strength = (u: number) => fit(u) * size * smooth(tip(u) / 0.08) * smooth((1 + length - tip(u)) / length);
-        const band = (s: number, u: number) => {
+        const band = (s: number, u: number): Vec3 => {
           const h = tip(u), a = unit(h - length), b = unit(h);
           return path(a + (b - a) * s, u);
         };
@@ -82,7 +125,7 @@ export default defineEffect({
           taper: s => 0.1 + 0.9 * Math.sqrt(s), color: ['secondary', 'accent', 'primary'], glow: 0.74 });
         fx.ribbon({ alpha: fit, name: 'filament', path: band, segments: 24, width: u => thread * 0.62 * strength(u),
           taper: s => s, color: light ? ['accent', 'primary', 'primary'] : ['primary', 'accent', 'core'], glow: 0.9 });
-        const pos = (u: number) => path(tip(u), u);
+        const pos = (u: number): Vec3 => path(tip(u), u);
         const radius = (u: number) => Math.sqrt(thread * 0.064) * flare * strength(u) * smooth((1.09 - tip(u)) / 0.09);
         fx.shape(seamTip, { name: 'glints', pos, size: u => 3.6 * radius(u),
           color: 'primary', color2: light ? 'primary' : 'core', glow: 0.9 });

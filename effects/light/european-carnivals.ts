@@ -9,6 +9,10 @@ const PERIOD = 2;
 const DEG = Math.PI / 180;
 // How much of a step the forward bend takes before the plume springs back.
 const RISE = 0.2;
+// How far the outer feathers lean toward the viewer over their length, in units per unit of plume length.
+// The outer feathers sweep forward and the middle ones stay back, so the fan opens as a half-cone in space
+// while its face-on projection keeps the original x and y exactly.
+const WRAP_Z = 0.34;
 
 /** The plume's bend over one step, w from 0 to 1: it leans forward fast, then rings back to upright and settles. */
 function stride(w: number): number {
@@ -42,14 +46,23 @@ function make(fx: Fx<Params>, calm: boolean): void {
    * One feather's centre line at place s (0 at the quill, 1 at the tip) and period time u: it starts at angle `a` from
    * upright, and its tangent turns steadily along its length by the resting curl plus the stride's bend, so the tip
    * leans furthest forward (+x). The integral of the tangent is worked out exactly.
+   * Its depth toward the viewer grows with how far out in the fan it stands squared and with s, so the fan cups
+   * forward around the head: outer feathers come forward, the middle ones stay back. x and y are untouched, so
+   * the 2D view sees the same outline while the plume has real thickness from the side.
    */
-  const feather = (a: number, lag: number) => (s: number, u: number): [number, number] => {
+  const feather = (a: number, lag: number) => (s: number, u: number): [number, number, number] => {
     const b = bendAt(u, lag);
     const lean = 0.3 * b;
     const k = fx.p.curl + 1.25 * b;
     const phi0 = a + lean;
-    if (Math.abs(k) < 1e-3) return [L * s * Math.sin(phi0), L * s * Math.cos(phi0)];
-    return [(L * (Math.cos(phi0) - Math.cos(phi0 + k * s))) / k, (L * (Math.sin(phi0 + k * s) - Math.sin(phi0))) / k];
+    const t = a / (fan / 2);
+    // The cup opens a little wider as the stride bows the plume forward, then settles back with it.
+    const cup = 1 + 0.4 * (b / Math.max(1e-6, arc));
+    const z = L * s * t * t * WRAP_Z * cup;
+    if (Math.abs(k) < 1e-3) {
+      return [L * s * Math.sin(phi0), L * s * Math.cos(phi0), z];
+    }
+    return [(L * (Math.cos(phi0) - Math.cos(phi0 + k * s))) / k, (L * (Math.sin(phi0 + k * s) - Math.sin(phi0))) / k, z];
   };
   const angle = (i: number): number => (n === 1 ? 0 : (i / (n - 1) - 0.5) * fan);
   // A feather is pointed at the quill, widest a third of the way up and pointed again at the tip.
@@ -103,7 +116,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- The tips catch the light as it arrives: a glow (a small disc in flat themes) on the middle feather's tip.
   const mid = feather(angle((n - 1) / 2), ((n - 1) / 2) * 0.018);
-  const tipPlace = (u: number): [number, number] => mid(0.97, u);
+  const tipPlace = (u: number): [number, number, number] => mid(0.97, u);
   const arrive = (u: number): number => bump(0.55)(run(u)) * (calm ? 0.8 : 1);
   if (soft) {
     fx.shape(glow, {
@@ -123,6 +136,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'glitter', sprite: 'flare', rate: fx.p.glitter * fx.intensity * (calm ? 0.5 : 1), life: [0.4, 0.9],
     from: { shape: 'box', w: 1.4 * Math.sin(Math.max(0.2, fan) / 2 + 0.3) * L / 1.6, h: 0.5 * L, at: [0.1 * L, 0.6 * L] }, speed: [0.05, 0.4],
     gravity: 0.6, drag: 1, size: [0.06, 0.13], sizeOver: flat ? keys([0, 0.6], [0.3, 1], [0.8, 0.6], [0.801, 0]) : bump(0.4),
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.7 * L * (0.35 + 0.65 * p.u),
     spin: calm || pixel ? 0 : [-2, 2], color: [hot, 'accent', 'primary', 'secondary'], glow: 1, close: { size: keys([0, 1], [0.4, 0]) },
   });
 

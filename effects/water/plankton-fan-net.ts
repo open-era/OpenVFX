@@ -71,12 +71,16 @@ export default defineEffect({
       const reach = fan === 0 ? 1 : 0.89 + 0.045 * Math.cos(phase + 2 * fan);
       const delay = calm ? 0 : 0.09 + 0.043 * Math.abs(fan) + 0.015 * fan;
       const bow = fan === 0 ? -0.15 : 0.16 - fan * 0.045;
+      // Side fans swing forward and the centre fan sits back: each fan lives in its own
+      // vertical plane turned around the source, so the net wraps through depth.
+      const tilt = Math.tan(fan * 0.36);
       function stem(s: number, u: number): Vec3 {
         const a = axis * (0.58 + 0.42 * s) + wave(u) * s;
-        return [0.29 * r * s * Math.sin(a), 0.29 * r * s * Math.cos(a), r * bow * 0.29 * s * s];
+        const x = 0.29 * r * s * Math.sin(a);
+        return [x, 0.29 * r * s * Math.cos(a), r * bow * 0.29 * s * s + x * tilt];
       }
       if (!flat && fan === 0) fx.shape(glow, {
-        name: 'fans', dur: fanTime, pos: u => xy(stem(0.79, u)), size: u => r * (0.33 + 0.32 * lead(u, delay)),
+        name: 'fans', dur: fanTime, pos: u => stem(0.79, u), size: u => r * (0.33 + 0.32 * lead(u, delay)),
         color: 'secondary', color2: 'primary', alpha: u => 0.49 * weight(u) * (1 - release(u, 0.7)), glow: 0.87,
       });
       strand('fans', stem, 12, stroke * 0.64, ['secondary', 'primary', 'core'], 0.71,
@@ -92,7 +96,9 @@ export default defineEffect({
           const a = axis + spread * side * (0.71 + 0.29 * s) + wave(u) * (1 + s)
             + 0.047 * Math.sin(5 * s + fan + phase) + 0.018 * Math.cos(seed);
           const curl = bow + 0.09 * fan * side + 0.075 * side * side + 0.04 * Math.sin(seed) + wave(u) * s;
-          return [x + r * length * s * Math.sin(a), y + r * length * s * Math.cos(a), z + r * length * s * curl];
+          const rx = r * length * s * Math.sin(a);
+          return [x + rx, y + r * length * s * Math.cos(a),
+            z + rx * tilt + r * length * s * curl + r * length * s * s * side * 0.075];
         };
         branches.push(ray);
         const head = (u: number) => lead(u, start);
@@ -117,6 +123,7 @@ export default defineEffect({
         clouds.push(() => fx.sprites({ name: 'plankton', at: born * fanTime, emit: 0.26, count: flecks * fx.intensity,
           from: { shape: 'disc', at: xy(origin), r: r * 0.087 }, sprite: 'mote',
           flight: { from3d: { shape: 'sphere', at: origin, r: r * 0.087 }, dragZ: 1.2 },
+          depthOffset: p => (p.r[3] - 0.5) * r * 0.26 * p.u,
           speed: calm ? 0.04 : [0.14, 0.52], gravity: calm ? -0.02 : -0.38, drag: 1.7,
           life: [life * 0.56, life], size: [0.33 * bead * k, (flat ? 0.7 : 1.09) * bead * k],
           sizeOver: keys([0, 0], [0.18, 1], [0.45, 0.66], [0.59, 0.81], [1, 0]),
@@ -148,6 +155,7 @@ export default defineEffect({
         clouds.push(() => fx.sprites({ name: 'plankton', sprite: 'mote', at: fanTime * born, emit: 0.12,
           from: { shape: 'disc', at: xy(origin), r: r * 0.058 }, count: 1.4 * flecks * fx.intensity,
           flight: { from3d: { shape: 'sphere', at: origin, r: r * 0.058 }, dragZ: 1.1 },
+          depthOffset: p => (p.r[3] - 0.5) * r * 0.20 * p.u,
           life: [life * 0.6, life], speed: calm ? 0.06 : [0.15, 0.57], gravity: -0.24, drag: 1.6,
           size: [0.26 * bead * k, (flat ? 0.53 : 0.93) * bead * k], sizeOver: keys([0, 0], [0.18, 1], [0.57, 0.72], [1, 0]),
           color: ['core', 'accent', 'secondary'], glow: 0.98 }));

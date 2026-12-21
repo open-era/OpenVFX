@@ -30,25 +30,37 @@ function ferro(fx: Fx<Param>, calm: boolean): void {
   // Standing parts shrink shut over the release, so flat themes leave nothing half-faded behind; the spikes sink first.
   const shut = { size: keys([0, 1], [0.6, 1], [1, 0]) };
 
-  // The flux lines drift outward round the magnet.
+  // The flux lines drift outward round the magnet, lying on the magnet's plane in 3D.
   if (fx.p.field >= 1) {
     fx.shape(ferroField, {
-      name: 'field', pos: () => [shift() * 0.56 * Q, barY + 0.1 * Q], size: [0.8 * Q, 0.5 * Q], color: 'accent', color2: 'secondary', alpha: soft ? 0.8 : 1, glow: 0.6,
+      name: 'field', pos: () => [shift() * 0.56 * Q, barY + 0.1 * Q, 0], facing: 'floor', size: [0.8 * Q, 0.5 * Q], color: 'accent', color2: 'secondary', alpha: soft ? 0.8 : 1, glow: 0.6,
       close: { size: keys([0, 1], [0.5, 0]) },
       p: { lines: Math.round(fx.p.field), amp: () => 0.35 + 0.65 * pull(), width: 0.012, high: 1, drift: calm ? 0 : 1 },
     });
   }
+  // Rear depth slices give the bar magnet real 3D thickness while staying hidden behind the front bar in 2D.
+  for (const dz of [-0.22, -0.15, -0.075] as const) {
+    fx.shape(ferroMagnet, {
+      name: 'magnet', pos: () => [shift() * 0.56 * Q, barY, dz * Q], facing: 'upright', size: [BAR.half * Q, BAR.thick * Q],
+      color: 'primary', color2: 'accent', color3: 'core', glow: 0, close: shut, p: { radius: 0.18, gap: 0.03 },
+    });
+  }
   // The magnet itself, slid in under the dish.
   fx.shape(ferroMagnet, {
-    name: 'magnet', pos: () => [shift() * 0.56 * Q, barY], size: [BAR.half * Q, BAR.thick * Q], color: 'primary', color2: 'accent', color3: 'core',
+    name: 'magnet', pos: () => [shift() * 0.56 * Q, barY, 0], facing: 'upright', size: [BAR.half * Q, BAR.thick * Q], color: 'primary', color2: 'accent', color3: 'core',
     glow: 0.15, close: shut, p: { radius: 0.18, gap: 0.03 },
   });
+  // Slight rear dish wall depth in 3D without altering the front dish or the glowing ferrofluid pool colour.
   fx.shape(ferroDish, {
-    name: 'dish', pos: top, size: Q, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.1, close: shut,
+    name: 'dish', pos: [0, top[1], -0.14 * Q], facing: 'upright', size: Q, color: 'secondary', color2: 'secondary', color3: 'secondary', glow: 0, close: shut,
+    p: { depth, flatten: 0.28, centre: SURFACE },
+  });
+  fx.shape(ferroDish, {
+    name: 'dish', pos: [0, top[1], -0.04 * Q], facing: 'upright', size: Q, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.1, close: shut,
     p: { depth, flatten: 0.28, centre: SURFACE },
   });
   fx.shape(ferroCrown, {
-    name: 'crown', pos: top, size: Q, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.35,
+    name: 'crown', pos: [0, top[1], 0.03 * Q], facing: 'upright', size: Q, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.35,
     close: { size: shut.size, p: { rise: keys([0, 1], [0.5, 0]) } },
     p: {
       spikes: fx.p.spikes, rise: () => pull() ** 0.8, sharp: fx.p.sharp, gloss: fx.p.gloss, shift, tall: 0.95 * fx.p.height,
@@ -56,10 +68,11 @@ function ferro(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // Specks of iron lifted off the fluid by the field, drifting up.
+  // Specks of iron lifted off the fluid by the field, drifting up through space.
   if (fx.p.filings >= 1 && !calm) {
     fx.sprites({
       name: 'filings', sprite: 'mote', rate: fx.p.filings * fx.intensity, life: [0.5, 1], from: { shape: 'line', from: [-0.5 * Q, 0], to: [0.5 * Q, 0] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.85 * Q * (0.25 + 0.75 * p.u),
       dir: Math.PI / 2, spread: 0.7, speed: [0.3, 1], drag: 1.2, size: soft ? [0.04, 0.08] : [0.03, 0.055], sizeOver: keys([0, 0.4], [0.3, 1], [1, 0]),
       alphaOver: keys([0, 0], [0.2, 1], [1, 0]), color: ['core', 'primary', 'accent'], glow: 1, close: { size: keys([0, 1], [0.4, 0]) },
     });

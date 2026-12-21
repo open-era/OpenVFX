@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx, Paint, Vec2 } from '../../core/types.ts';
+import type { Fx, Paint, Vec3 } from '../../core/types.ts';
 
 type Param = 'span' | 'depth' | 'columns' | 'thread' | 'band' | 'sag' | 'flutter' | 'cycles' | 'folds';
 const duration = 1.8;
@@ -11,6 +11,7 @@ function build(fx: Fx<Param>) {
   const echo = fx.rand.range(0.17, 0.32);
   const k = Math.sqrt(fx.intensity);
   const amplitude = flutter * Math.min(1, depth / 1.65) * (fx.reduced ? 0.14 : 1);
+  const calm = fx.reduced ? 0.25 : 1;
   const beats = cycles * (fx.reduced ? 0.24 : 1);
   const draw = keys([0, 0.82], [0.05, 1], [0.78, 1], [0.85, 0.84], [0.94, 0], [1, 0]);
   const close = keys([0, 1], [0.94, 1], [0.95, 0], [1, 0]);
@@ -18,9 +19,11 @@ function build(fx: Fx<Param>) {
   const rows = Math.max(3, Math.round(strands * depth / (2 * span)));
   const cord = thread * (fx.look.theme.pixel > 0 ? 1.45 : 1 + 0.18 * fx.look.solid);
 
-  // One surface for the cloth and the knots. The anchoring cord at the foot
-  // stays still; the top catches a gust and a smaller wave reflected off the post.
-  function surface(s: number, d: number, u: number): Vec2 {
+  // One surface for the cloth and the knots, in space: pinned at both posts
+  // (s = 0 and 1) and billowing toward the viewer in z with a travelling
+  // ripple as deep as the height swell. The anchoring cord at the foot stays
+  // still; the top catches a gust and a smaller wave reflected off the post.
+  function surface(s: number, d: number, u: number): Vec3 {
     const x = s * 2 - 1;
     const free = 1 - x * x;
     const t = tau * beats * u;
@@ -28,17 +31,20 @@ function build(fx: Fx<Param>) {
     const gust = (0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, u * 3))) * (1 - u ** 2);
     const lift = amplitude * free * (1 - d) ** 1.35 * gust;
     const wave = Math.sin(a - t - 1.1 * d) + echo * Math.sin(1.4 * a + 0.74 * t);
-    return [span * x + lift * d * Math.cos(a - t), sag * (x * x + d * free * 0.6) - depth * d + lift * wave];
+    const belly = free * (0.24 + 0.74 * d) * (0.2 + 0.42 * gust * calm);
+    const swell = 0.46 * free * gust * calm * (0.4 + 0.6 * d)
+      * (Math.sin(a - t - 1.05 * d) + 0.55 * echo * Math.sin(1.4 * a + 0.74 * t));
+    return [span * x + lift * d * Math.cos(a - t), sag * (x * x + d * free * 0.6) - depth * d + lift * wave, belly + swell];
   }
 
   function strip(name: string, color: Paint, width: number, segments: number,
-    point: (s: number, u: number) => Vec2) {
+    point: (s: number, u: number) => Vec3) {
     fx.ribbon({ name, color, dur: duration, segments, glow: 0, head: close, tail: 0, taper: () => 1,
       width: u => width * k * draw(u),
       path(s, u) {
-        const [x, y] = point(s, u);
+        const [x, y, z] = point(s, u);
         const size = k * draw(u);
-        return [x * size, y * size];
+        return [x * size, y * size, z * size];
       },
     });
   }
@@ -51,24 +57,25 @@ function build(fx: Fx<Param>) {
       (s, u) => surface(s, i / rows, u));
   }
   for (const side of [-1, 1]) {
-    strip('posts', 'secondary', band * 0.69, 2, s => [side * span, sag + band - s * (depth + 2.3 * band)]);
-    strip('posts', 'primary', band * 0.26, 2, s => [side * (span - band * 0.12), sag + band - s * (depth + 2.2 * band)]);
-    strip('posts', 'accent', band * 0.82, 2, s => [side * span, sag + band * (1.06 - 0.6 * s)]);
+    strip('posts', 'secondary', band * 0.69, 2, s => [side * span, sag + band - s * (depth + 2.3 * band), -0.08]);
+    strip('posts', 'primary', band * 0.26, 2, s => [side * (span - band * 0.12), sag + band - s * (depth + 2.2 * band), 0.08]);
+    strip('posts', 'accent', band * 0.82, 2, s => [side * span, sag + band * (1.06 - 0.6 * s), 0.14 - 0.28 * s]);
   }
 
   // The folded underside rolls into view just behind each crest. Both hems
   // converge on the same fittings at the posts, even when the gust is strongest.
-  function hem(s: number, u: number): Vec2 {
-    const [x, y] = surface(s, 0, u);
+  function hem(s: number, u: number): Vec3 {
+    const [x, y, z] = surface(s, 0, u);
     const roll = Math.cos(tau * (folds * s - beats * u) + phase);
     const twist = Math.sin(Math.PI * s) * (1 - u) * amplitude;
-    return [x, y - band * (0.42 + 0.62 * twist * roll)];
+    return [x, y - band * (0.42 + 0.62 * twist * roll),
+      z + band * Math.sin(Math.PI * s) * (0.35 + 1.6 * twist * roll)];
   }
   strip('binding', 'primary', band * 1.26, 48, (s, u) => surface(s, 0, u));
   strip('binding', 'accent', band * 0.51, 48, hem);
   strip('tape', fx.recoloured('tape', true) ? 'primary' : 'core', band, 48, (s, u) => surface(s, 0, u));
   for (const side of [-1, 1]) {
-    strip('binding', 'accent', band * 0.36, 2, s => [side * span, sag + band * (s - 0.5)]);
+    strip('binding', 'accent', band * 0.36, 2, s => [side * span, sag + band * (s - 0.5), 0.09]);
   }
   fx.sound('whoosh', { pitch: 1.26, volume: 0.18 });
 }

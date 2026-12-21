@@ -4,32 +4,40 @@ import { rimeFlakes, rimeHawser, rimeSearchlight } from '../../shapes/frost-rope
 type Builder = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
 
 function illuminate(fx: Builder, calm: boolean) {
-  const p = fx.p;
-  const turns = Math.round(p.turns!);
+  const { turns: wraps, radius, thickness, twist, flatten, rime, spread, travel, crystalSize } = fx.p as Record<
+    'turns' | 'radius' | 'thickness' | 'twist' | 'flatten' | 'rime' | 'spread' | 'travel' | 'crystalSize', number>;
+  const turns = Math.round(wraps);
   const pitch = (0.69 - 0.15) / turns;
-  const size = p.radius! * Math.sqrt(fx.intensity);
+  const size = radius * Math.sqrt(fx.intensity);
+  const source = fx.rand.range(-0.36, -0.28);
   const power = keys([0, 0], [0.13, 1], [0.69, 1], [0.82, 0]);
   const footprint = keys([0, 0], [0.09, size], [0.76, size], [0.84, size * 0.84], [0.94, 0]);
   const reveal = keys([0, 0.55], [0.1, 1], [0.74, 1], [0.94, 0.56]);
   const scan = (u: number) => {
-    const t = Math.min(1, Math.max(0, (u - 0.08) / p.travel!));
+    const t = Math.min(1, Math.max(0, (u - 0.08) / travel));
     return (calm ? 0.21 : 0.67) * (2 * (t * 0.68 + 0.32 * t * t * (3 - 2 * t)) - 1) - 0.055;
   };
   const dur = 1.6;
-  fx.shape(rimeHawser, {
-    name: 'rope', dur, size: footprint, color: 'primary', color2: 'secondary', color3: 'accent',
-    p: {
-      turns, pitch, flatten: p.flatten!, twist: p.twist!, rime: p.rime!, scan, spread: p.spread!,
-      gauge: u => pitch * p.thickness! * reveal(u),
-    },
-  });
+  const gauge = (u: number) => pitch * thickness * reveal(u);
+  const crest = (u: number) => 0.72 * footprint(u) * gauge(u);
+  const ground = { dur, space: 'ground' as const, size: footprint };
+  const rope = { turns, pitch, flatten, twist, rime, scan, spread, source };
+  for (const level of [0, 0.5, 1]) {
+    fx.shape(rimeHawser, {
+      ...ground, name: 'rope', pos: u => [0, 0, level * crest(u)],
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      p: { ...rope, gauge: u => gauge(u) * (0.65 + level * 0.35), shade: 0.15 + 0.85 * level ** 3 },
+    });
+  }
+  // Tilt the fan around the line where its centre strikes the coil.
   fx.shape(rimeSearchlight, {
-    name: 'beam', dur, size: footprint, color: 'accent', color2: 'primary', color3: 'core', glow: 0.65,
-    p: { scan, spread: p.spread!, power },
+    ...ground, name: 'beam', facing: [0, -0.8, 0.6], pos: u => [0, 0, crest(u) + 0.172 * footprint(u)],
+    color: 'accent', color2: 'primary', color3: 'core', glow: 0.65,
+    p: { scan, spread, power, source },
   });
   fx.shape(rimeFlakes, {
-    name: 'crystals', dur, size: footprint, color: 'accent', color2: 'core', glow: 0.45,
-    p: { scan, pitch, spread: p.spread!, flatten: p.flatten!, scale: u => reveal(u) * p.crystalSize! },
+    ...ground, name: 'crystals', pos: u => [0, 0, 1.14 * crest(u)], color: 'accent', color2: 'core', glow: 0.45,
+    p: { scan, pitch, spread, flatten, source, scale: u => reveal(u) * crystalSize },
   });
   fx.sound('hit', { pitch: 1.6, volume: 0.35 });
 }

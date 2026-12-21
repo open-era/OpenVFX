@@ -27,6 +27,7 @@ export default defineEffect({
   events: ['ui.confirm', 'ui.select', 'achievement'],
   timing: 'once',
   duration: DURATION,
+  center: [0, 1.16],
   extent: 2,
   // At cardSize 1.4 the card reaches 2.1 and its halo a little more; petals at their widest reach 1.5 and a bit more.
   extentMax: 2.9,
@@ -72,24 +73,33 @@ export default defineEffect({
     const mean = 0.9 * life;
     const v = (reach * DRAG) / (1 - Math.exp(-DRAG * mean));
     const sway = fx.p.flutter;
+    const lift = (CARD_H + 0.16) * cs;
+    const waveZ = fx.rand.range(0.18, 0.26) * cs;
 
-    // The card: dim at rest, flashing as the tap lands, then easing away.
+    // The card: dim at rest, flashing as the tap lands, then easing away. Two spaced upright rims give it glass thickness in 3D.
     const lit = keys([0, 0.5], [0.06, 1], [0.5, 0.35], [1, 0]);
     const shown = keys([0, 0], [0.04, 1], [0.7, 1], [1, 0]);
+    const cardRim = Math.max(0.05 * chunk, pix ? 0.1 : 0);
     fx.shape(glowCard, {
-      name: 'card', size: [(CARD_W + 0.5) * cs, (CARD_H + 0.5) * cs], color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.7,
-      alpha: shown, p: { w: CARD_W * cs, h: CARD_H * cs, r: 0.22 * cs, rim: Math.max(0.05 * chunk, pix ? 0.1 : 0), lit },
+      name: 'card', facing: 'upright', pos: [0, lift, -0.1 * cs],
+      size: [(CARD_W + 0.5) * cs, (CARD_H + 0.5) * cs], color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.7,
+      alpha: shown, p: { w: CARD_W * cs, h: CARD_H * cs, r: 0.22 * cs, rim: cardRim, lit },
+    });
+    fx.shape(glowCard, {
+      name: 'card', facing: 'upright', pos: [0, lift, 0.1 * cs],
+      size: [(CARD_W + 0.5) * cs, (CARD_H + 0.5) * cs], color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.45,
+      alpha: (u) => shown(u) * (flat ? 1 : 0.68), p: { w: CARD_W * cs, h: CARD_H * cs, r: 0.22 * cs, rim: cardRim, lit, bloom: 0.35 },
     });
 
     // The ring of light that rides out with the petals.
     if (flat) {
       fx.shape(solidRing, {
-        name: 'wave', dur: 0.7 * life, size: reach * 1.3, color: 'secondary', color2: 'core', glow: 0,
+        name: 'wave', facing: 'upright', pos: [0, lift, waveZ], dur: 0.7 * life, size: reach * 1.3, color: 'secondary', color2: 'core', glow: 0,
         p: { radius: ramp(0.15, 0.9, ease.outCubic), width: ramp(0.07 * chunk, 0) },
       });
     } else {
       fx.shape(ring, {
-        name: 'wave', dur: 0.7 * life, size: reach * 1.3, color: 'secondary', color2: 'core', alpha: keys([0, 0], [0.1, 0.7], [1, 0]), glow: 0.9,
+        name: 'wave', facing: 'upright', pos: [0, lift, waveZ], dur: 0.7 * life, size: reach * 1.3, color: 'secondary', color2: 'core', alpha: keys([0, 0], [0.1, 0.7], [1, 0]), glow: 0.9,
         p: { radius: ramp(0.15, 0.88, ease.outCubic), width: ramp(0.12, 0.025, ease.out) },
       });
     }
@@ -97,8 +107,11 @@ export default defineEffect({
     // The petals: one particle each, set round the ring at equal angles so it opens as a ring and not a spray.
     for (let i = 0; i < n; i += 1) {
       const a = ((i + 0.25) / n) * TAU;
+      const pz = (i % 2 === 0 ? 0.32 : 0.16) * reach;
       fx.sprites({
-        name: 'petals', sprite: 'petal', at: 0.02 * (i % 2), count: 1, life: [0.8 * life, life], from: { shape: 'point' }, dir: a, spread: 0,
+        name: 'petals', sprite: 'petal', at: 0.02 * (i % 2), count: 1, life: [0.8 * life, life],
+        depthOffset: (p) => pz * (0.2 + 0.8 * p.u) + (p.r[3] - 0.5) * 0.38 * reach * p.u,
+        from: { shape: 'point', at: [0, lift] }, dir: a, spread: 0,
         speed: [0.8 * v, 1.1 * v], drag: DRAG, orbit: [0.8 * fx.p.twist, 1.2 * fx.p.twist], size: [0.15 * fx.p.petalSize * (1 + 0.3 * fx.look.edge), 0.2 * fx.p.petalSize * (1 + 0.3 * fx.look.edge)],
         aspect: [1.2, 1.5], spin: [-1.5 * sway, 1.5 * sway], wobble: { amp: 0.06 * sway, freq: 2 },
         sizeOver: pix ? keys([0, 0.4], [0.12, 1], [0.7, 1], [1, 0]) : keys([0, 0.4], [0.12, 1], [0.75, 1], [1, 0.3]),
@@ -109,11 +122,12 @@ export default defineEffect({
     // Glints: little stars that flash where the petals catch the light.
     fx.sprites({
       name: 'glints', sprite: 'flare', at: 0.08, count: fx.p.glints * fx.intensity, emit: 0.4 * life, life: [0.3, 0.55],
-      from: { shape: 'disc', r: reach * 0.85 }, speed: [0.1, 0.5], drag: 2, size: [0.07 * chunk, 0.13 * chunk],
+      depthOffset: (p) => 0.22 * cs + (p.r[3] - 0.5) * 0.9 * reach * (0.3 + 0.7 * p.u),
+      from: { shape: 'disc', at: [0, lift], r: reach * 0.85 }, speed: [0.1, 0.5], drag: 2, size: [0.07 * chunk, 0.13 * chunk],
       sizeOver: bump(0.4), rot: [0, TAU], color: ['core', 'accent', 'core'], glow: 1,
     });
 
-    fx.light({ name: 'card', dur: 0.8, color: 'primary', radius: 3.5 * cs, intensity: keys([0, 0], [0.08, 1.1], [1, 0]) });
+    fx.light({ name: 'card', pos: [0, lift], dur: 0.8, color: 'primary', radius: 3.5 * cs, intensity: keys([0, 0], [0.08, 1.1], [1, 0]) });
     fx.sound('sparkle', { volume: 0.7 });
     fx.sound('pop', { volume: 0.4 });
   },

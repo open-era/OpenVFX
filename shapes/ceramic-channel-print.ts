@@ -10,14 +10,14 @@ vec2 onBed(vec2 q) {
 export const channelBed = defineShape({
   name: 'ceramic-channel-bed',
   about: 'A bevelled build plate with a recessed work surface and edge graduations.',
-  params: { box: 2, span: 1, turn: 0.27 },
+  params: { box: 2, span: 1, turn: 0.27, flat: 0 },
   glsl: `${plane}
 vec4 shape(vec2 uv) {
-  vec2 q = onBed(uv*p_box);
+  vec2 q = mix(onBed(uv*p_box), uv*p_box, step(0.5, p_flat));
   vec2 halfBox = vec2(p_span + p_turn + 0.24, 3.0*p_turn + 0.25);
   vec2 b = abs(q) - halfBox + 0.105;
   float d = length(max(b,vec2(0.0))) + min(max(b.x,b.y),0.0) - 0.105;
-  float foot = max(abs(q.x+0.05) - halfBox.x, abs(q.y+0.105) - halfBox.y);
+  float foot = p_flat > 0.5 ? d : max(abs(q.x+0.05) - halfBox.x, abs(q.y+0.105) - halfBox.y);
   float outer = min(foot,d);
   vec3 col = mix(c1*0.24, c0*0.64, smoothstep(-0.02,0.02,-d));
   col = mix(col, c1*(0.38 + 0.10*q.y), smoothstep(0.07,0.11,-d));
@@ -32,10 +32,10 @@ vec4 shape(vec2 uv) {
 export const channelCoil = defineShape({
   name: 'ceramic-channel-coil',
   about: 'A continuous rounded slip bead folded into four runs with open return bends.',
-  params: { box: 2, span: 1, turn: 0.27, bead: 0.11, travel: 0, direction: 1, grain: 0 },
+  params: { box: 2, span: 1, turn: 0.27, bead: 0.11, travel: 0, direction: 1, grain: 0, flat: 0 },
   glsl: `${plane}
 vec4 shape(vec2 uv) {
-  vec2 q = onBed(uv*p_box);
+  vec2 q = mix(onBed(uv*p_box), uv*p_box, step(0.5, p_flat));
   vec2 v = vec2(q.x,q.y*p_direction);
   float stride = 2.0*p_span + 3.14159265*p_turn;
   float d = 10.0;

@@ -27,8 +27,12 @@ function parade(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     const phase = (u: number) => start + Math.PI*beats*(calm ? 0.24 : 1)*u;
     const bounce = (u: number) => (calm ? 0.022 : 0.098)*Math.sin(phase(u))**2;
     const floor = -0.75*half;
+    // A chorus line stands in echelon: each dancer is a vertical cutout fixed in the scene at her own depth,
+    // with her floor bar in front of it and her streamers trailing back in the same planes.
+    const step = gap*0.62;
     // Stagger arrivals by distance, not beat: the whole line hits the same pose together.
     for (let i=0; i<n; i++) {
+      const z = (i-(n-1)*0.5)*step;
       const x = (u: number) => calm
         ? ((n-1)*0.5-i)*Math.min(gap,1.52*lane/(n-1)) + (u-0.5)*0.36*lane
         : pathLength*u - lane - gap*i;
@@ -40,7 +44,8 @@ function parade(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
       const center = (u: number) => Math.max(-lane, Math.min(lane, x(u)));
       fx.ribbon({
         name: 'footlights', dur: duration, alpha, color: ['secondary','accent','primary'], glow: 0.22,
-        path: (s,u) => [center(u)+(s-0.5)*scale(u)*1.16, floor-scale(u)*0.05],
+        path: (s,u) => [center(u)+(s-0.5)*scale(u)*1.16, floor-scale(u)*0.05,
+          z+scale(u)*(0.13+0.05*Math.sin(Math.PI*s))],
         width: u => scale(u)*(0.12-bounce(u)*0.52), taper: s => Math.sin(Math.PI*s)**0.6,
       });
       fx.ribbon({
@@ -48,13 +53,15 @@ function parade(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
         path: (s,u) => {
           const wave = Math.sin(phase(u)-4.8*(1-s));
           return [center(u)-scale(u)*sash*(1-s),
-            floor+scale(u)*(1.05+bounce(u)+(1-s)*(0.29+wave*(calm ? 0.035 : 0.105)))];
+            floor+scale(u)*(1.05+bounce(u)+(1-s)*(0.29+wave*(calm ? 0.035 : 0.105))),
+            z+scale(u)*(0.04-(1-s)*(0.20+wave*(calm ? 0.04 : 0.10)))];
         },
         width: u => 0.15*scale(u), taper: s => 0.24+0.76*Math.sin(Math.PI*s),
       });
       fx.shape(chorusStep, {
         name: 'dancers', dur: duration, size: [width,half], alpha: u => show(u)>0 ? 1 : 0,
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.02,
+        pos: [0, 0, z], facing: 'upright',
         p: { x: u => center(u)/half, height: u => scale(u)/half, phase,
           lift: lift*(calm ? 0.43 : 1), arms: sweep*(calm ? 0.66 : 1), hem: flare,
           stride: stride*(calm ? 0.54 : 1), bounce },

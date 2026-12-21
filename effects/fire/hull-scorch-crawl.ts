@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, fall, keys, TAU } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec2, Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { burnSlope, burnY, crawlEmber, scorchedHull } from '../../shapes/hull-scorch-crawl.ts';
 
@@ -14,6 +14,46 @@ const BURN_X0 = -0.87;
 const BURN_X1 = 0.87;
 const EMBER_GROUPS = 6;
 const SMOKE_GROUPS = 4;
+const SLAB_DEPTH = 0.14;
+const SLAB_BEVEL = 0.015;
+const SLAB_HALF_D = SLAB_DEPTH * 0.5;
+
+/** Unit-scaled bowed silhouette matching scorchedHull's outline, slightly inset so the textured face hides it in 2D. */
+function makeHullOutline(): Vec2[] {
+  const cx = 0.875;
+  const r = 0.066;
+  const bow = (x: number): number => 0.085 * x * x;
+  const cy = (x: number): number => 0.508 - 0.03 * x;
+  const pts: Vec2[] = [];
+  const push = (x: number, y: number): void => {
+    pts.push([x, y * RATIO]);
+  };
+  // Bottom sheer edge left to right, corners rounded slightly inside the shader plate.
+  for (let i = 0; i <= 6; i += 1) {
+    const x = -cx + (2 * cx * i) / 6;
+    push(x, bow(x) - cy(x) - r);
+  }
+  push(cx + r * 0.71, bow(cx + r * 0.71) - cy(cx) - r * 0.71);
+  push(cx + r, bow(cx + r) - cy(cx));
+  push(cx + r, bow(cx + r) + cy(cx));
+  push(cx + r * 0.71, bow(cx + r * 0.71) + cy(cx) + r * 0.71);
+  for (let i = 6; i >= 0; i -= 1) {
+    const x = -cx + (2 * cx * i) / 6;
+    push(x, bow(x) + cy(x) + r);
+  }
+  push(-cx - r * 0.71, bow(-cx - r * 0.71) + cy(-cx) + r * 0.71);
+  push(-cx - r, bow(-cx - r) + cy(-cx));
+  push(-cx - r, bow(-cx - r) - cy(-cx));
+  push(-cx - r * 0.71, bow(-cx - r * 0.71) - cy(-cx) - r * 0.71);
+  return pts;
+}
+
+const HULL_SLAB = {
+  kind: 'extrude' as const,
+  outline: makeHullOutline(),
+  depth: SLAB_DEPTH,
+  bevel: SLAB_BEVEL,
+};
 
 /** Shared builder for the full play and its calm reduced-motion version. */
 function make(fx: Fx<Params>, calm: boolean): void {
@@ -27,9 +67,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const phase = fx.rand.next();
   const ownSmoke = fx.recoloured('smoke');
 
+  const frontZ = SLAB_HALF_D * halfW;
+  // Grounded mesh effects originate on the floor; lift the plate so its bottom edge rests cleanly on y = 0.
+  const liftY = 0.605 * halfH;
   const burnPoint = (s: number): Vec2 => {
     const xn = BURN_X0 + (BURN_X1 - BURN_X0) * s;
-    return [xn * halfW, burnY(xn) * halfH];
+    return [xn * halfW, liftY + burnY(xn) * halfH];
+  };
+  const burnPoint3 = (s: number, lift = 0): Vec3 => {
+    const xn = BURN_X0 + (BURN_X1 - BURN_X0) * s;
+    return [xn * halfW, liftY + burnY(xn) * halfH, frontZ + 0.032 + 0.045 * Math.sin(Math.PI * s) + lift];
   };
   const burnRot = (s: number): number => {
     const xn = BURN_X0 + (BURN_X1 - BURN_X0) * s;
@@ -42,22 +89,38 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const appear = (u: number): number =>
     calm ? 0.82 + 0.18 * Math.cos(TAU * u) : ease.smooth(clamp01((u - 0.04) / 0.10)) * ease.smooth(clamp01((0.98 - u) / 0.12));
 
-  // ---- 1. The scorched hull plate: a fixed burn scar and split seam, already on the ship before the glow crawls.
+  // ---- 1. The scorched hull plate: an extruded beveled armor slab backing the riveted textured front face.
+  const plateClose = keys([0, 1], [0.12, 1.02], [0.74, 0], [1, 0]);
+  fx.mesh({
+    name: 'hullPlate',
+    geometry: HULL_SLAB,
+    pos: [0, 0, liftY],
+    size: halfW,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    rim: 0.35,
+    emissive: soft ? 0.04 : 0,
+    fallback: 'none',
+    close: { size: plateClose },
+  });
   fx.shape(scorchedHull, {
     name: 'hullPlate',
+    pos: [0, liftY, frontZ + 0.008],
+    facing: 'upright',
     size: [halfW, halfH],
     color: 'secondary',
     color2: 'primary',
     color3: 'accent',
     glow: soft ? 0.16 : 0,
     p: { burn, crack: 1 },
-    close: { size: keys([0, 1], [0.12, 1.02], [0.74, 0], [1, 0]) },
+    close: { size: plateClose },
   });
 
   // ---- 2. A cooling ember wake clinging to the burn line behind the crawling hot spot.
   fx.ribbon({
     name: 'emberTrail',
-    path: (s) => burnPoint(s),
+    path: (s) => burnPoint3(s),
     tail: (u) => clamp01(sAt(u) - (calm ? trail * 0.5 : trail)),
     head: (u) => (calm ? clamp01(sAt(u) + trail * 0.5) : clamp01(sAt(u))),
     width: (u) => trailW * (calm ? 0.82 + 0.18 * appear(u) : appear(u)),
@@ -73,7 +136,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'hotSpot',
-      pos: (u) => burnPoint(sAt(u)),
+      pos: (u) => burnPoint3(sAt(u), 0.01),
+      facing: 'upright',
       size: (u) => spotR * appear(u) * (1.8 + 0.4 * heat),
       color: 'primary',
       color2: 'core',
@@ -85,7 +149,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   fx.shape(crawlEmber, {
     name: 'hotSpot',
-    pos: (u) => burnPoint(sAt(u)),
+    pos: (u) => burnPoint3(sAt(u), 0.024),
+    facing: 'upright',
     rot: (u) => burnRot(sAt(u)),
     size: (u) => spotR * appear(u) * 1.42,
     color: 'core',
@@ -119,6 +184,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.07,
         life: [0.22, 0.44],
         from: { shape: 'disc', at: burnPoint(s), r: 0.05 + spot * 0.06 },
+        depthOffset: (p) => frontZ + 0.065 + (0.28 + p.r[3] * 0.85) * (0.4 + 0.6 * rise) * Math.sqrt(p.u),
         dir: Math.PI / 2 + 0.28,
         spread: 1.65,
         speed: calm ? [0.28, 0.9] : [0.55, 1.9],
@@ -150,6 +216,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.08,
         life: [0.34, 0.5],
         from: { shape: 'disc', at: burnPoint(s), r: 0.05 + spot * 0.045 },
+        depthOffset: (p) => frontZ + 0.08 + (0.24 + p.r[3] * 0.85) * (0.45 + 0.55 * rise) * Math.sqrt(p.u),
         dir: Math.PI / 2 + 0.1,
         spread: 0.62,
         speed: calm ? [0.16, 0.42] : [0.28, 0.72],
@@ -170,6 +237,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 6. Warm light pulsing along the hull plate.
   fx.light({
     name: 'light',
+    pos: [0, liftY],
     color: 'primary',
     intensity: (u) => (calm ? 0.78 : 0.45 + 0.55 * appear(u)) * (0.7 + 0.45 * heat),
     radius: halfW * 1.5 + 0.6,
@@ -205,6 +273,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: ATTACK,
+  center: [0, 0.7],
   extent: 2.55,
   extentMax: 3.25,
   elemental: true,

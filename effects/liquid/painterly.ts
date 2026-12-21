@@ -12,6 +12,7 @@ export default defineEffect({
   id: 'liquid.painterly',
   title: 'Oil paint catching light',
   category: 'liquid',
+  kind: 'sweep',
   objects: ['lamp'],
   use: 'A painterly backdrop, a title card or an item made of thick oil paint: play it on the spot where the paint should sit and stop it when the scene ends.',
   find: {
@@ -77,10 +78,11 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const S = fx.p.panelSize;
+    const { panelSize: S, lightAngle: a, brushAngle, ridgeCount, strokeWave, ridgeHeight, troughShade, lampReach, gloss, flecks } =
+      fx.p as Record<'panelSize' | 'lightAngle' | 'brushAngle' | 'ridgeCount' | 'strokeWave' | 'ridgeHeight' | 'troughShade' | 'lampReach' | 'gloss' | 'flecks', number>;
     const n = fx.intensity;
     const flat = fx.look.solid > 0;
-    const a = fx.p.lightAngle;
+    const height = QUAD * S * ridgeHeight * fx.rand.range(0.055, 0.065);
     // The lamp rides in the paint's own -1..1, from the left edge to the right along its angle, above the middle.
     const sweep = (u: number): number => -1.25 + 2.5 * u;
     const lamp = {
@@ -90,32 +92,35 @@ export default defineEffect({
       on: (u: number): number => Math.sin(Math.PI * u) ** 0.8,
     };
     const paint = {
-      angle: fx.p.brushAngle, ridges: fx.p.ridgeCount, wave: fx.p.strokeWave, relief: fx.p.ridgeHeight, shade: fx.p.troughShade,
-      reach: fx.p.lampReach, gloss: fx.p.gloss, ...lamp,
+      angle: brushAngle, ridges: ridgeCount, wave: strokeWave, relief: ridgeHeight, shade: troughShade,
+      reach: lampReach, gloss, ...lamp,
     };
     const shrink = { size: keys([0, 1], [0.8, 1], [1, 0]) };
 
-    fx.shape(impastoPaint, {
-      name: 'paint', size: QUAD * S, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.2,
-      p: paint, close: shrink,
-    });
+    for (const level of [0, 0.2, 0.4, 0.6, 0.8]) {
+      fx.shape(impastoPaint, {
+        name: 'paint', size: QUAD * S, color: 'primary', color2: 'secondary', color3: 'accent', glow: level === 0 ? 0.2 : 0,
+        facing: 'upright', pos: [0, 0, level * height], p: { ...paint, level }, close: shrink,
+      });
+    }
 
     fx.shape(impastoGloss, {
       name: 'glints', size: QUAD * S, color: 'accent', color2: 'core', color3: 'accent', glow: 0.6,
-      p: paint, close: shrink,
+      facing: 'upright', pos: [0, 0, height * 0.83], p: paint, close: shrink,
     });
 
     // A soft pool of the lamp's warmth that travels with it; flat themes have no soft light, so only the glints show.
     if (!flat) {
       fx.shape(glow, {
-        name: 'lamp', pos: (u) => [1.9 * S * lamp.lx(u), 1.33 * S * Math.max(-0.6, Math.min(0.8, lamp.ly(u)))], size: 0.6 * S * fx.p.lampReach + 0.25, color: 'accent', color2: 'core', glow: 1,
+        name: 'lamp', facing: 'upright', pos: (u) => [1.9 * S * lamp.lx(u), 1.33 * S * Math.max(-0.6, Math.min(0.8, lamp.ly(u))), height], size: 0.6 * S * lampReach + 0.25, color: 'accent', color2: 'core', glow: 1,
         alpha: (u) => 0.45 * lamp.on(u), p: { power: 1.8 }, close: { size: keys([0, 1], [0.6, 0.5], [1, 0]), alpha: fade(0, 0.6) },
       });
     }
 
     // Chips of dry paint shaken loose: they fall, so a game's gravity and wind reach them.
     fx.sprites({
-      name: 'flecks', sprite: 'shard', rate: fx.p.flecks * n, life: [0.8, 1.5],
+      name: 'flecks', sprite: 'shard', rate: flecks * n, life: [0.8, 1.5],
+      depthOffset: p => height + S * p.u * (0.12 + 0.62 * p.r[3]),
       from: { shape: 'box', w: 1.7 * S, h: 1.1 * S }, dir: Math.PI / 2, spread: 2.4, speed: [0.3, 1.1], gravity: 2.4, drag: 0.4,
       size: [0.05, 0.1], sizeOver: keys([0, 0], [0.12, 1], [0.7, 0.9], [1, 0]), alphaOver: flat ? undefined : fade(0.1, 0.3), rot: [-3, 3], spin: [-4, 4],
       color: ['primary', 'secondary', 'accent'], glow: 0.2, close: { size: keys([0, 1], [0.35, 0]) },

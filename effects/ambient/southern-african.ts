@@ -24,10 +24,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const base = { margin, pitch: fx.p.pitch * big };
   const lines = { ...base, wobble, dim: 0.45 };
 
-  // ---- The wall: plaster, mottled in its own colours.
+  const wallPos = [0, 0, -0.06] as const;
+  const chalkPos = [0, 0, 0] as const;
+  const linePos = [0, 0, 0.045] as const;
+  const framePos = [0, 0, 0.095] as const;
+
+  // ---- The wall: plaster, mottled in its own colours, standing upright in space.
   if (fx.p.plaster > 0) {
     fx.shape(plasterWall, {
-      name: 'wall', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'wall', pos: wallPos, facing: 'upright', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       alpha: flat ? 1 : 0.55 * fx.p.plaster, close: leave, p: { grit: 1, round: 0.12 * big },
     });
   }
@@ -36,37 +41,64 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const chalkP = { ...base, weight: Math.max(0.025 * big, 0.02), mode: 2, wobble, keep: 1, dim: 0 };
   if (fx.p.chalk > 0) {
     fx.shape(gridLines, {
-      name: 'chalk', loop: false, dur: G, size, color: 'core', color2: 'core', glow: 0, alpha: Math.min(1, fx.p.chalk),
+      name: 'chalk', pos: chalkPos, facing: 'upright', loop: false, dur: G, size, color: 'core', color2: 'core', glow: 0, alpha: Math.min(1, fx.p.chalk),
       p: { ...chalkP, reveal: (u) => Math.min(1, u * 2.4) },
     });
     fx.shape(gridLines, {
-      name: 'chalk', at: G, size, color: 'core', color2: 'core', glow: 0, alpha: Math.min(1, fx.p.chalk),
+      name: 'chalk', pos: chalkPos, facing: 'upright', at: G, size, color: 'core', color2: 'core', glow: 0, alpha: Math.min(1, fx.p.chalk),
       close: { ...leave, p: { keep: keys([0, 1], [0.55, 0]) } }, p: { ...chalkP, reveal: 1 },
     });
   }
 
   // ---- The thick lines follow it stroke by stroke, then the four border lines close the frame.
   fx.shape(gridLines, {
-    name: 'lines', loop: false, dur: G, size, color: 'secondary', color2: 'core', glow: 0,
+    name: 'lines', pos: linePos, facing: 'upright', loop: false, dur: G, size, color: 'secondary', color2: 'core', glow: 0,
     p: { ...lines, weight, mode: 0, reveal: (u) => ease.inOut(Math.min(1, Math.max(0, (u - 0.12) / 0.62))) },
   });
   fx.shape(gridLines, {
-    name: 'lines', at: G, size, color: 'secondary', color2: 'core', glow: 0,
+    name: 'lines', pos: linePos, facing: 'upright', at: G, size, color: 'secondary', color2: 'core', glow: 0,
     close: { ...leave, p: { reveal: keys([0, 1], [0.6, 0]) } }, p: { ...lines, weight, mode: 0, reveal: 1 },
   });
   fx.shape(gridLines, {
-    name: 'frame', loop: false, dur: G, size, color: 'accent', color2: 'core', glow: 0,
+    name: 'frame', pos: framePos, facing: 'upright', loop: false, dur: G, size, color: 'accent', color2: 'core', glow: 0,
     p: { ...lines, weight: weight * fx.p.frame, mode: 1, reveal: (u) => Math.min(1, Math.max(0, (u - 0.7) / 0.28)) },
   });
   fx.shape(gridLines, {
-    name: 'frame', at: G, size, color: 'accent', color2: 'core', glow: 0,
+    name: 'frame', pos: framePos, facing: 'upright', at: G, size, color: 'accent', color2: 'core', glow: 0,
     close: { ...leave, p: { reveal: keys([0, 1], [0.6, 0]) } }, p: { ...lines, weight: weight * fx.p.frame, mode: 1, reveal: 1 },
+  });
+  const bx = W / 2 - margin;
+  const by = H / 2 - margin;
+  const rimSeed = fx.rand.next() * 6.283;
+  const borderPath = (s: number): [number, number, number] => {
+    const p = Math.min(3.9999, Math.max(0, s * 4));
+    const side = Math.floor(p);
+    const t = p - side;
+    const x = side === 0 ? -bx + 2 * bx * t : side === 1 ? bx : side === 2 ? bx - 2 * bx * t : -bx;
+    const y = side === 0 ? by : side === 1 ? by - 2 * by * t : side === 2 ? -by : -by + 2 * by * t;
+    const jitter = wobble * 0.012 * Math.sin(s * 25.13 + rimSeed);
+    return [x + (side % 2 ? jitter : 0), y + (side % 2 ? 0 : jitter), 0.105];
+  };
+  fx.ribbon({
+    name: 'frame', loop: false, at: G * 0.7, dur: G * 0.28, segments: 32,
+    path: borderPath, head: u => u, tail: () => 0,
+    width: () => weight * fx.p.frame * 0.24, taper: () => 1,
+    color: ['accent', 'core'], alpha: flat ? 0.85 : 0.32, glow: 0.3,
+    close: flat ? { size: keys([0, 1], [0.22, 0]), alpha: keys([0, 1], [0.22, 0]) } : { alpha: keys([0, 1], [0.22, 0]) },
+  });
+  fx.ribbon({
+    name: 'frame', at: G, segments: 32,
+    path: borderPath, head: () => 1, tail: () => 0,
+    width: () => weight * fx.p.frame * 0.24, taper: () => 1,
+    color: ['accent', 'core'], alpha: flat ? 0.85 : 0.32, glow: 0.25,
+    close: flat ? { size: keys([0, 1], [0.22, 0]), alpha: keys([0, 1], [0.22, 0]) } : { alpha: keys([0, 1], [0.22, 0]) },
   });
 
   // ---- Chalk dust hangs over the wall while it is drawn, and a hand brushes it off to the right at the end.
   if (!calm) {
     fx.sprites({
       name: 'dust', at: G * 0.1, sprite: 'mote', rate: fx.p.dust * k, life: [0.8, 1.5], from: { shape: 'box', w: W * 0.9, h: H * 0.9 },
+      depthOffset: p => 0.08 + p.r[3] * 0.45 * (0.3 + 0.7 * p.u),
       speed: [0.03, 0.12], dir: 1.2, spread: 3, size: [0.02 * big, 0.05 * big], sizeOver: keys([0, 0.4], [0.3, 1], [1, 0]),
       alphaOver: keys([0, 0], [0.25, 1], [1, 0]), wobble: { amp: 0.04, freq: 1.5 }, gravity: -0.03,
       color: ['core', 'accent'], glow: 0.5, close: { size: keys([0, 1], [0.35, 0]) },
@@ -74,7 +106,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   fx.sprites({
     name: 'brush', when: 'stop', at: 0.05, emit: 0.45, sprite: 'puff', count: fx.p.brush * k, life: [0.3, 0.6],
-    from: { shape: 'box', w: W * 0.85, h: H * 0.85 }, dir: 0.15, spread: 0.5, speed: [W * 0.8, W * 1.6], drag: 3.5,
+    from: { shape: 'box', w: W * 0.85, h: H * 0.85 },
+    depthOffset: p => 0.1 + p.r[3] * 0.75 * p.u,
+    dir: 0.15, spread: 0.5, speed: [W * 0.8, W * 1.6], drag: 3.5,
     size: [0.04 * big, 0.09 * big], sizeOver: keys([0, 0.6], [0.3, 1], [1, 0]), alphaOver: keys([0, 0.8], [1, 0]),
     gravity: 0.2, color: ['core', 'accent'], glow: 0.3,
   });

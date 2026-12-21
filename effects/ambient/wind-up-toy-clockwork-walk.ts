@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import {
   brassWindingKey,
   clockworkRatchet,
@@ -17,6 +17,63 @@ type Params =
   | 'pawlSnap';
 
 const DURATION = 1.6;
+// Half-height of tinplateMainspring shell is 0.58 * bodyQuad; default bodyQuad = 1.2 * 1.38 = 1.656.
+const BASE_HUB = 0.58 * 1.2 * 1.38;
+
+/** Rounded-rectangle outline in [right, up] matching tinplateMainspring's shell silhouette. */
+function roundedBoxOutline(hw: number, hh: number, r: number): [number, number][] {
+  const pts: [number, number][] = [];
+  const corners: readonly [number, number, number][] = [
+    [hw - r, hh - r, 0],
+    [-hw + r, hh - r, Math.PI * 0.5],
+    [-hw + r, -hh + r, Math.PI],
+    [hw - r, -hh + r, Math.PI * 1.5],
+  ];
+  for (const [cx, cy, a0] of corners) {
+    for (let i = 0; i <= 3; i += 1) {
+      const a = a0 + (i / 3) * (Math.PI * 0.5);
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+  }
+  return pts;
+}
+
+/** Closed cylinder aligned along the X axis for the side keyhole bushing on the tinplate casing. */
+function sideCylinder(
+  xA: number,
+  xB: number,
+  zc: number,
+  r: number,
+  segs = 12,
+): { kind: 'custom'; positions: number[]; indices: number[] } {
+  const x0 = Math.min(xA, xB);
+  const x1 = Math.max(xA, xB);
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i < segs; i += 1) {
+    const t = (i / segs) * TAU;
+    const cy = r * Math.cos(t);
+    const cz = zc + r * Math.sin(t);
+    positions.push(x0, cy, cz, x1, cy, cz);
+  }
+  const c0 = segs * 2;
+  const c1 = c0 + 1;
+  positions.push(x0, 0, zc, x1, 0, zc);
+  for (let i = 0; i < segs; i += 1) {
+    const j = (i + 1) % segs;
+    const a = i * 2;
+    const b = a + 1;
+    const d = j * 2;
+    const c = d + 1;
+    indices.push(a, c, b, a, d, c);
+    indices.push(c0, d, a);
+    indices.push(c1, b, c);
+  }
+  return { kind: 'custom', positions, indices };
+}
+
+const BODY_OUTLINE = roundedBoxOutline(0.60, 0.57, 0.115);
+const KEYHOLE_BUSHING = sideCylinder(0.56, 0.64, 0, 0.105, 12);
 
 /** Stepped mechanical ratchet progress over u in 0..1 across `clicks` crisp teeth. */
 function ratchetProgress(u: number, clicks: number, calm: boolean): number {
@@ -62,10 +119,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const own = (part: string): boolean => fx.recoloured(part, true);
   const hot = (part: string): Role => (own(part) ? 'primary' : 'core');
 
-  // Anchor coordinates: riveted tinplate drum left-of-center, bold brass winding key sliding into its right side.
-  const drumX = -0.36 * bodyR * k;
-  const drumY = 0;
+  // Anchor coordinates: riveted tinplate drum left-of-center standing on z = 0, bold brass winding key sliding into its right wall.
   const bodyQuad = bodyR * 1.38 * k;
+  const drumX = -0.36 * bodyR * k;
+  const drumY = 0.58 * bodyQuad;
+  const boxDepth = 0.34;
+  const boxMidAway = boxDepth * 0.5 * bodyQuad;
   // Compact coaxial ratchet wheel leaves the full coiled mainspring clearly visible around it.
   const ratchetQuad = bodyR * 0.56 * k;
   const keyQuad = 0.84 * keyS * k;
@@ -97,8 +156,26 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
 
   // ---- 1. Vintage riveted tinplate side & internal coiled mainspring
+  fx.mesh({
+    name: 'body', dur: tEnd,
+    pos: [drumX, boxMidAway, drumY],
+    size: boxScale(bodyQuad, 0.12, 0.84),
+    geometry: { kind: 'extrude', outline: BODY_OUTLINE, depth: boxDepth, bevel: 0.036 },
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    rim: 0.38, emissive: 0.22,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'body', dur: tEnd,
+    pos: [drumX, boxMidAway, drumY],
+    size: boxScale(bodyQuad, 0.12, 0.84),
+    geometry: KEYHOLE_BUSHING,
+    color: 'accent', color2: 'primary', color3: 'secondary',
+    rim: 0.35, emissive: 0.28,
+    fallback: 'none',
+  });
   fx.shape(tinplateMainspring, {
-    name: 'body', dur: tEnd, pos: [drumX, drumY],
+    name: 'body', dur: tEnd, facing: 'upright', pos: [drumX, drumY, 0.018 * bodyQuad],
     size: boxScale(bodyQuad, 0.12, 0.84),
     color: 'secondary', color2: 'primary', color3: 'accent',
     glow: soft ? 0.62 : 0.08,
@@ -112,7 +189,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 2. Stepped sawtooth clockwork ratchet wheel & spring-loaded click pawl
   fx.shape(clockworkRatchet, {
-    name: 'ratchet', dur: tEnd, pos: [drumX, drumY],
+    name: 'ratchet', dur: tEnd, facing: 'upright', pos: [drumX, drumY, 0.055 * bodyQuad],
     size: boxScale(ratchetQuad, 0.14, 0.84),
     color: 'primary', color2: 'secondary', color3: 'accent',
     glow: soft ? 0.72 : 0.12,
@@ -128,19 +205,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. Bold brass wing-bow winding key sliding into the tinplate slot and turning in 3D clicks
   const slideEndU = tSlideEnd / tEnd;
   const closeKeyU = 0.84;
-  const keyPos = (u: number): Vec2 => {
+  const keyPos = (u: number): Vec3 => {
     if (u < slideEndU) {
       const f = ease.outCubic(u / Math.max(1e-4, slideEndU));
-      return [keyStartX + (keySeatedX - keyStartX) * f, drumY];
+      return [keyStartX + (keySeatedX - keyStartX) * f, drumY, -boxMidAway];
     }
     if (u > closeKeyU) {
       const f = ease.in((u - closeKeyU) / Math.max(1e-4, 1 - closeKeyU));
-      return [keySeatedX + 0.22 * keyS * k * f, drumY];
+      return [keySeatedX + 0.22 * keyS * k * f, drumY, -boxMidAway];
     }
-    return [keySeatedX, drumY];
+    return [keySeatedX, drumY, -boxMidAway];
   };
   fx.shape(brassWindingKey, {
-    name: 'key', dur: tEnd, pos: keyPos,
+    name: 'key', dur: tEnd, facing: 'upright', pos: keyPos,
     size: boxScale(keyQuad, 0.10, closeKeyU),
     color: 'primary', color2: 'secondary', color3: hot('key'),
     glow: soft ? 0.78 : 0.12,
@@ -166,7 +243,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.ribbon({
     name: 'tensionArc', at: arcAt, dur: arcDur,
-    path: (s, u): Vec2 => {
+    path: (s, u): Vec3 => {
       const prog = u >= arcEndU ? 1 : ratchetProgress(u / Math.max(1e-4, arcEndU), clicks, calm);
       const totalRad = TAU * (1.35 + 0.32 * turns * 0.38);
       const ang = startAngle + s * totalRad - prog * 1.6;
@@ -174,7 +251,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const rOuter = bodyQuad * (0.42 - 0.05 * prog);
       const rInner = bodyQuad * 0.20;
       const rad = rInner + (rOuter - rInner) * s;
-      return [drumX + Math.cos(ang) * rad, drumY + Math.sin(ang) * rad];
+      return [drumX + Math.cos(ang) * rad, drumY + Math.sin(ang) * rad, (0.025 + 0.065 * s) * bodyQuad];
     },
     head: arcHead, tail: arcTail,
     width: arcWidth,
@@ -200,6 +277,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       at: sparkAt, emit: sparkEmit, count: sparkCount * n,
       life: [sparkMinLife, sparkMaxLife],
       from: { shape: 'disc', r: 0.10 * k, at: [pawlCatchX, pawlCatchY] },
+      depthOffset: (p) => 0.07 * bodyQuad + (p.r[3] - 0.5) * 0.55 * p.u * k,
       dir: Math.PI * 0.36, spread: 1.5,
       speed: [1.2, 2.7],
       gravity: 7.2,
@@ -227,6 +305,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     at: glintAt, emit: glintEmit, count: glintCount,
     life: [glintMinLife, glintMaxLife],
     from: { shape: 'line', from: [drumX - bodyQuad * 0.25, drumY + 0.08], to: [keySeatedX + keyQuad * 0.25, drumY + 0.12] },
+    depthOffset: (p) => 0.06 * bodyQuad + (p.r[3] - 0.5) * 0.45 * k,
     dir: Math.PI / 2, spread: 1.5,
     speed: calm ? [0.06, 0.18] : [0.18, 0.55],
     gravity: -0.75,
@@ -277,6 +356,9 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.15,
+  center: [0, BASE_HUB],
+  kind: 'orbit',
+  objects: ['body', 'ratchet', 'key'],
   extentMax: 3.3,
   elemental: true,
   source: 'wind-up-toy-clockwork-walk/tinplate-key-ratchet-clicks',

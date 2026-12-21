@@ -21,13 +21,9 @@ const UP = Math.PI / 2;
 
 /** Both normal and reduced-motion versions share one builder; `calm` steadies ripples and omits camera feel. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const grip = fx.p.gripPressure;
-  const spd = Math.round(fx.p.rollerSpeed);
-  const S = fx.p.feedScale;
-  const sheetL = fx.p.sheetLength;
-  const dens = fx.p.printDensity;
-  const rip = fx.p.rippleWave * (0.55 + 0.45 * grip);
-  const scanW = fx.p.scanWidth;
+  const { gripPressure: grip, rollerSpeed, feedScale: S, sheetLength: sheetL, printDensity: dens, rippleWave, scanWidth: scanW, fluffRate } = fx.p as Record<Params, number>;
+  const spd = Math.round(rollerSpeed);
+  const rip = rippleWave * (0.55 + 0.45 * grip);
   const k = Math.sqrt(fx.intensity);
 
   const soft = fx.look.edge > 0.2;
@@ -36,10 +32,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const chunk = fx.look.chunk;
 
   const phase = fx.rand.next();
+  const mount = 1.25 * S;
+  const gap = S * fx.rand.range(0.18, 0.24);
 
   const chassisSize: readonly [number, number] = [1.26 * S, 0.80 * S];
   const sheetSize: readonly [number, number] = [0.90 * S, 1.32 * sheetL];
   const rollerSize: readonly [number, number] = [1.14 * S, 0.68 * S];
+  const sheetHalfW = 0.60 * sheetSize[0];
+  const sheetHalfH = 0.76 * sheetSize[1];
+  const rollerSep = (0.58 - 0.30 * Math.min(1, Math.max(0, grip * 0.55))) * rollerSize[1];
+  const rollerEdgeX = 0.78 * rollerSize[0];
 
   // Solid closing curves over release: rollers unclamp briefly with a click, then rollers, paper & chassis shrink cleanly to 0.
   const closeChassis = {
@@ -67,6 +69,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'chassis',
+      facing: 'upright',
+      pos: [0, mount, -gap * 2.2],
       at: OPEN * 0.4,
       size: [1.15 * S, 0.82 * S],
       color: 'primary',
@@ -78,9 +82,33 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- Retro fax feed chassis bay.
+  // ---- Retro fax feed chassis bay: bevelled extruded housing block behind the upright recessed bay card.
+  const chassisOutline = Array.from({ length: 20 }, (_, i): [number, number] => {
+    const corner = Math.floor(i / 5);
+    const a = (corner + (i % 5) / 4) * Math.PI * 0.5;
+    return [
+      1.26 * ((corner === 0 || corner === 3 ? 0.76 : -0.76) + 0.14 * Math.cos(a)),
+      0.80 * ((corner < 2 ? 0.56 : -0.56) + 0.14 * Math.sin(a)),
+    ];
+  });
+  fx.mesh({
+    name: 'chassis',
+    at: OPEN * 0.5,
+    pos: [0, gap * 1.45, mount],
+    geometry: { kind: 'extrude', outline: chassisOutline, depth: (gap * 1.9) / S, bevel: Math.min(0.06, (gap * 0.45) / S) },
+    size: S,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    emissive: soft ? 0.08 : 0,
+    rim: 0.24,
+    fallback: 'none',
+    close: { size: keys([0, 1], [0.14, 1], [0.54, 0]) },
+  });
+  const chassisPlane = { facing: 'upright', pos: [0, mount, -gap * 0.45] } as const;
   fx.shape(faxPlatenChassis, {
     name: 'chassis',
+    ...chassisPlane,
     loop: false,
     dur: OPEN,
     size: chassisSize,
@@ -93,6 +121,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(faxPlatenChassis, {
     name: 'chassis',
+    ...chassisPlane,
     at: OPEN,
     size: chassisSize,
     color: 'secondary',
@@ -103,9 +132,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: closeChassis,
   });
 
-  // ---- Advancing sheet of thermal paper passing through the platen slot with stepped ripples & printed scanlines.
+  // ---- Advancing sheet of thermal paper passing through the platen slot with stepped ripples & curling 3D edges.
+  const paperPlane = { facing: 'upright', pos: [0, mount, gap * 0.06] } as const;
   fx.shape(faxThermalSheet, {
     name: 'paper',
+    ...paperPlane,
     loop: false,
     dur: OPEN,
     size: sheetSize,
@@ -118,6 +149,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(faxThermalSheet, {
     name: 'paper',
+    ...paperPlane,
     at: OPEN,
     size: sheetSize,
     color: 'primary',
@@ -127,10 +159,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: { ...sheetBase, open: 1 },
     close: closeSheet,
   });
+  for (const side of [-1, 1] as const) {
+    fx.ribbon({
+      name: 'paper',
+      at: OPEN,
+      segments: 16,
+      path: (s, u) => {
+        const yNorm = 1 - 2 * s;
+        const stepPhase = u * spd * 4;
+        const tick = calm ? 0 : Math.exp(-((stepPhase % 1) * 5.0));
+        const rippleZ = calm ? 0 : Math.sin(s * TAU * 1.5 + phase * TAU) * 0.05 * rip * (0.35 + 0.65 * tick);
+        const curlZ = yNorm > 0 ? -gap * 0.75 * yNorm * yNorm : gap * 1.05 * yNorm * yNorm;
+        return [side * sheetHalfW, mount + yNorm * sheetHalfH, gap * 0.14 + curlZ + rippleZ];
+      },
+      tail: 0,
+      head: 1,
+      width: S * (flat ? 0.04 : 0.048),
+      taper: () => 1,
+      color: ['primary', 'core', 'accent'],
+      alpha: flat ? 1 : 0.78,
+      glow: soft ? 0.58 : 0.1,
+      close: { size: keys([0, 1], [0.22, 0]), alpha: keys([0, 1], [0.22, 0]) },
+    });
+  }
 
-  // ---- Twin rubber platen rollers: visibly close onto the paper during OPEN, step forward in loop, unclamp on stop.
+  // ---- Twin rubber platen rollers standing proud in front of the paper, joined to the housing by side brackets.
+  const rollerPlane = { facing: 'upright', pos: [0, mount, gap * 0.9] } as const;
   fx.shape(faxPlatenRollers, {
     name: 'rollers',
+    ...rollerPlane,
     loop: false,
     dur: OPEN,
     size: rollerSize,
@@ -147,6 +204,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(faxPlatenRollers, {
     name: 'rollers',
+    ...rollerPlane,
     at: OPEN,
     size: rollerSize,
     color: 'secondary',
@@ -156,6 +214,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: { ...rollerBase, open: 1 },
     close: closeRollers,
   });
+  for (const side of [-1, 1] as const) {
+    fx.ribbon({
+      name: 'rollers',
+      at: OPEN,
+      segments: 12,
+      path: (s) => {
+        const zFront = gap * 0.9;
+        const zBack = -gap * 0.6;
+        if (s < 1 / 3) {
+          const t = s * 3;
+          return [side * rollerEdgeX, mount + rollerSep, zBack + (zFront - zBack) * t];
+        }
+        if (s < 2 / 3) {
+          const t = (s - 1 / 3) * 3;
+          return [side * rollerEdgeX, mount + rollerSep * (1 - 2 * t), zFront];
+        }
+        const t = (s - 2 / 3) * 3;
+        return [side * rollerEdgeX, mount - rollerSep, zFront + (zBack - zFront) * t];
+      },
+      tail: 0,
+      head: 1,
+      width: S * (flat ? 0.055 : 0.062),
+      taper: () => 1,
+      color: ['secondary', 'accent', 'secondary'],
+      alpha: flat ? 1 : 0.85,
+      glow: soft ? 0.42 : 0.08,
+      close: { size: keys([0, 1], [0.22, 0]), alpha: keys([0, 1], [0.22, 0]) },
+    });
+  }
 
   // ---- Luminous thermal printhead / grip contact line sweeping across the roller nip.
   // Keep alpha near 1 and close by width -> 0 so toon and pixel never show grey streaks.
@@ -168,7 +255,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const stepPhase = u * spd * 4;
       const tick = calm ? 0 : Math.exp(-((stepPhase % 1) * 5.0));
       const y = calm ? 0 : Math.sin(s * TAU * 1.5 + phase * TAU) * 0.032 * rip * (0.35 + 0.65 * tick);
-      return [x, y];
+      return [x, mount + y, gap * 1.08 + Math.sin(s * Math.PI) * gap * 0.34];
     },
     width: (u) => lineW * (0.78 + 0.22 * pulse(spd * 2)(u)),
     taper: (s) => Math.sin(s * Math.PI) ** 0.5,
@@ -188,9 +275,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'fluff',
     sprite: 'mote',
-    rate: fx.p.fluffRate * (0.65 + 0.18 * spd) * fx.intensity,
+    rate: fluffRate * (0.65 + 0.18 * spd) * fx.intensity,
     life: [0.55, 1.0],
-    from: { shape: 'box', w: 1.32 * S, h: 0.24 * S, at: [0, 0.04 * S] },
+    from: { shape: 'box', w: 1.32 * S, h: 0.24 * S, at: [0, mount + 0.04 * S] },
+    depthOffset: (p) => gap * 0.85 + (p.r[3] - 0.5) * 0.65 * S * (0.35 + 0.65 * p.u),
     dir: UP,
     spread: 1.1,
     speed: [0.22, 0.55],
@@ -206,16 +294,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // Soft mechanical stop-click puff of tiny specks when the rollers halt (finishes cleanly before release ends).
-  if (fx.p.fluffRate > 0) {
+  if (fluffRate > 0) {
     fx.sprites({
       name: 'fluff',
       when: 'stop',
       at: 0.02,
       sprite: 'spark',
-      count: Math.max(4, fx.p.fluffRate * 0.45) * k,
+      count: Math.max(4, fluffRate * 0.45) * k,
       emit: 0.06,
       life: [0.14, 0.22],
-      from: { shape: 'box', w: 1.2 * S, h: 0.22 * S, at: [0, 0] },
+      from: { shape: 'box', w: 1.2 * S, h: 0.22 * S, at: [0, mount] },
+      depthOffset: (p) => gap * 0.9 + (p.r[3] - 0.5) * 0.55 * S * p.u,
       dir: -UP,
       spread: 1.4,
       speed: [0.45, 1.15],
@@ -233,6 +322,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Thermal printhead nip point light.
   fx.light({
     name: 'light',
+    pos: [0, mount],
     at: OPEN * 0.4,
     color: 'primary',
     intensity: (u) => (0.6 + 0.35 * Math.min(1.5, grip)) * (0.8 + 0.2 * pulse(spd * 2)(u)),
@@ -254,6 +344,7 @@ export default defineEffect({
   id: 'tech.fax-thermal-paper-feed',
   title: 'Fax thermal paper feed',
   category: 'tech',
+  kind: 'orbit',
   source: 'fax-thermal-paper-feed/rubber-platen-grip',
   use: 'Two ribbed rubber platen rollers close onto a sheet of thermal fax paper and pull it forward in stepped ticks with gentle grip ripples and dotted scanlines; place on a terminal, printer or retro data feed and stop once the page finishes.',
   find: {
@@ -276,6 +367,7 @@ export default defineEffect({
   release: RELEASE,
   attack: OPEN,
   extent: 1.85,
+  center: [0, 1.25],
   extentMax: 2.85,
   elemental: true,
   params: {

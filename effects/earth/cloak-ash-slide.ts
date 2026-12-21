@@ -1,5 +1,5 @@
-import { defineEffect, keys } from '../../core/index.ts';
-import { ashCloak } from '../../shapes/earth-cloak-ash-slide.ts';
+import { defineEffect, keys, type Curve } from '../../core/index.ts';
+import { ashCloak, ashCloakHem, ashCloakHood, ashCloakYoke } from '../../shapes/earth-cloak-ash-slide.ts';
 
 type Controls = 'count' | 'grain' | 'slideTime' | 'width' | 'flare' | 'swing' | 'trim';
 
@@ -43,10 +43,16 @@ export default defineEffect({
     const { count, grain, slideTime, width, flare, swing, trim } = fx.p as Record<Controls, number>;
     const show = keys([0, 0.88], [0.07, 1], [0.72, 1], [0.8, 0.9], [0.94, 0]);
     const kick = keys([0, 0], [0.12, -0.48], [0.28, 1], [0.49, -0.32], [0.68, 0.08], [0.82, 0]);
-    fx.shape(ashCloak, {
-      name: 'cloak', dur: fx.duration, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      size: [u => width * show(u), u => 1.56 * show(u)], p: { flare, trim, swing: u => swing * kick(u) },
-    });
+    // The cloak stands upright in space: the long drape sits back, the overmantle and hem band stand
+    // forward of it, and the hood is raised furthest toward the viewer with its crown tipping forward.
+    const size: [Curve, Curve] = [u => width * show(u), u => 1.56 * show(u)];
+    const p: Record<string, Curve> = { flare, trim, swing: (u: number) => swing * kick(u) };
+    const paint = { name: 'cloak', dur: fx.duration, color: 'primary' as const, color2: 'secondary' as const,
+      color3: 'accent' as const, glow: 0, size, p };
+    fx.shape(ashCloak, { ...paint, pos: [0, 0, -0.045], facing: [0, 0.04, 1] });
+    fx.shape(ashCloakYoke, { ...paint, pos: [0, 0, 0], facing: [0, 0.1, 1] });
+    fx.shape(ashCloakHem, { ...paint, pos: [0, 0, 0.025], facing: [0, 0.15, 1] });
+    fx.shape(ashCloakHood, { ...paint, pos: [0, 0, 0.075], facing: [0, -0.12, 1] });
 
     // Each short strip of dust starts at rest. Outer strips fan out with the cut of the cloth.
     const unit = grain * (1.08 + 0.23 * fx.look.edge) / Math.sqrt(fx.look.chunk);
@@ -69,6 +75,12 @@ export default defineEffect({
         dir: side > 0 ? 0 : Math.PI, speed: [0.54 * drift, 1.24 * drift], spread: 0.12,
         rot: [-2, 2], spin: [-3, 3], size: [unit * 0.62, unit], aspect: [0.85, 1.48],
         sizeOver: keys([0, 0.34], [0.12, 1], [0.9, 1], [1, 0]),
+        // Each speck starts on the folded cloth's surface and drifts further out in depth as it slides off the hem.
+        depthOffset(q) {
+          const across = q.x / (width * (0.385 + flare * 0.5));
+          const surface = 0.02 + 0.055 * Math.cos(18.85 * across + 0.36 * Math.sin(5.0 * q.y + 2.0 * across));
+          return surface + (q.r[3] - 0.5) * 0.16 + q.u * (0.09 + 0.12 * (0.5 + 0.5 * side));
+        },
         each(p) {
           if (tint) return;
           const grey = Math.max(...p.rgb) * (0.52 + 0.42 * p.r[0]);

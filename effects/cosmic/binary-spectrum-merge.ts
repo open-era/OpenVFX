@@ -1,10 +1,21 @@
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { spectrumComb, spectrumFlash, spectrumWash } from '../../shapes/binary-spectrum.ts';
 
 type Params = 'lines' | 'span' | 'height' | 'lineWidth' | 'split' | 'drift' | 'mergeAt' | 'halo' | 'flash';
 
 const DURATION = 2.4;
+// The spectral display stands upright in space as a light panel reclined toward the raised camera of a lit floor
+// view, so the 0 degree view shows the design face-on and turning the scene shows its depth. The wash boards at
+// the back, the merge flash swells forward from behind, the line combs ride the panel face and the fixed scale
+// rail bows out in front of it. Flat hosts ignore z and facing, so the 2D sheet is unchanged.
+const FACE: Vec3 = [0, 0.47, 1];
+const WASH_Z = -0.9;
+const FLASH_Z = -0.34;
+const RAIL_Z = 0.62;
+const RAIL_BOW = 0.28;
+/** A panel layer at depth z on the display's face, centred on the play origin. */
+const plane = (z: number): Vec3 => [0, 0, z];
 
 /** Both the full play and the reduced-motion play share one builder; `calm` stills the sideways drift and softens the flash. */
 function make(fx: Fx<Params>, calm: boolean): void {
@@ -35,6 +46,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const glowCurve = keys([0, 0], [0.03, 0], [0.07, 0.62], [m - 0.05, 0.64], [m, 0.86], [m + 0.14, 0.58], [0.93, 0], [1, 0]);
   fx.shape(spectrumWash, {
     name: 'glow',
+    facing: FACE,
+    pos: plane(WASH_Z),
     size: [halfW * 0.86 * halo, halfH * 1.05 * halo],
     color: 'secondary',
     alpha: (u) => glowCurve(u) * (calm ? 0.78 : 1),
@@ -47,6 +60,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flashCurve = (u: number): number => clamp01((u - (m - 0.05)) / 0.05) * (1 - ease.inOut(clamp01((u - m) / 0.28)));
   fx.shape(spectrumFlash, {
     name: 'flash',
+    facing: FACE,
+    pos: (u) => plane(FLASH_Z + 0.38 * flashCurve(u)),
     size: [halfW * 0.82, halfH * 0.9],
     color: 'secondary', color2: 'core',
     alpha: (u) => flashPeak * flashCurve(u),
@@ -57,6 +72,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. The two spectral line combs: first set primary, second set accent, overlapping lines blend to core.
   fx.shape(spectrumComb, {
     name: 'spectrum',
+    facing: FACE,
+    pos: (u) => plane(0.2 * flashCurve(u)),
     size: [halfW, halfH],
     color: 'primary', color2: 'accent', color3: 'core',
     alpha: bandAlpha,
@@ -74,7 +91,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const railEnv = keys([0, 0], [0.07, 1], [0.78, 1], [0.92, 0], [1, 0]);
   fx.ribbon({
     name: 'rail',
-    path: (s) => [(s - 0.5) * 2 * halfW * 0.9, -(height * 1.08 + 0.14)],
+    path: (s) => [
+      (s - 0.5) * 2 * halfW * 0.9,
+      -(height * 1.08 + 0.14),
+      RAIL_Z + RAIL_BOW * Math.sin(Math.PI * s),
+    ],
     width: (u) => 0.08 * k * railEnv(u),
     taper: (s) => 0.3 + 0.7 * Math.sin(Math.PI * s),
     color: 'secondary',

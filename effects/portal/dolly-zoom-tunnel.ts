@@ -18,13 +18,8 @@ type Param =
  * inner arches settle gently inward and close smoothly without rapid zoom punch or shake.
  */
 function make(fx: Fx<Param>, calm: boolean): void {
-  const S = fx.p.tunnelSize;
-  const spacing = fx.p.columnSpacing;
-  const lens = fx.p.lensTightness;
-  const glideSpd = fx.p.glideSpeed;
-  const archW = fx.p.archWidth;
-  const vanish = fx.p.vanishGlow;
-  const lineScale = fx.p.depthLines;
+  const { tunnelSize: S, columnSpacing: spacing, lensTightness: lens, glideSpeed: glideSpd,
+    archWidth: archW, vanishGlow: vanish, depthLines: lineScale, motes } = fx.p as Record<Param, number>;
 
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
@@ -45,6 +40,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const quad = S * 1.38 * k;
   const openHalf = 0.46;
   const baseW = 0.11 * archW;
+  const centreY = quad * (0.54 + baseW * 0.22);
+  const dustY = centreY - 0.04 * S;
 
   // Dolly-zoom glide progress (0 -> 1 over the tunnel's lifetime).
   const glideCurve = (u: number): number => {
@@ -65,29 +62,68 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const tunnelAlpha = flat ? 1 : keys([0, 0.35], [0.1, 1], [0.88, 1], [1, 0]);
 
   // ---- 1. Receding marble colonnade & bright vanishing line (behind the anchored foreground arch).
-  fx.shape(dollyColonnade, {
-    name: 'recedingArches',
-    dur: closeAt,
-    size: (u) => quad * archScale(u),
-    color: own('recedingArches') ? 'primary' : 'secondary',
-    color2: own('recedingArches') ? 'secondary' : 'accent',
-    color3: hot('recedingArches'),
-    alpha: tunnelAlpha,
-    glow: soft ? 0.55 : 0,
-    p: {
-      open: openHalf,
-      width: baseW * 0.78,
-      glide: glideCurve,
-      spacing,
-      lens: calm ? lens * 0.55 : lens,
-      shutter: shutterCurve,
-      vanish,
-    },
-  });
+  const focalLens = calm ? lens * 0.55 : lens;
+  const corridor = quad * (0.58 + 0.43 * spacing);
+  const reach = (u: number): number => corridor * (0.82 + 0.18 * glideCurve(u) * focalLens) * (1 - shutterCurve(u));
+  for (let bay = 6; bay >= 1; bay--) {
+    fx.shape(dollyColonnade, {
+      name: 'recedingArches',
+      dur: closeAt,
+      pos: u => [0, centreY, -setback - reach(u) * bay / 6],
+      facing: 'upright',
+      size: (u) => quad * archScale(u),
+      color: own('recedingArches') ? 'primary' : 'secondary',
+      color2: own('recedingArches') ? 'secondary' : 'accent',
+      color3: hot('recedingArches'),
+      alpha: tunnelAlpha,
+      glow: soft ? 0.55 : 0,
+      p: {
+        bay,
+        open: openHalf,
+        width: baseW * 0.78,
+        glide: glideCurve,
+        spacing,
+        lens: focalLens,
+        shutter: shutterCurve,
+        vanish,
+      },
+    });
+  }
 
-  // ---- 2. Anchored foreground fluted marble archway (keeps constant size while the background recedes).
+  // ---- 2. The stone reveal sits behind the fluted face. Its sides withdraw as the shutter closes.
+  const outline: [number, number][] = [];
+  const outer = openHalf + baseW * 0.86;
+  const inner = openHalf + baseW * 0.14;
+  outline.push([outer, -0.54]);
+  for (let i = 0; i <= 24; i++) {
+    const a = Math.PI * i / 24;
+    outline.push([outer * Math.cos(a), 0.14 + baseW * 0.19 + outer * Math.sin(a)]);
+  }
+  outline.push([-outer, -0.54], [-inner, -0.54]);
+  for (let i = 24; i >= 0; i--) {
+    const a = Math.PI * i / 24;
+    outline.push([inner * Math.cos(a), 0.14 + inner * Math.sin(a)]);
+  }
+  outline.push([inner, -0.54]);
+  const thickness = baseW * 1.25;
+  // Set back the reveal so the flat host's elevated projection meets the crown.
+  const setback = quad * 0.235;
+  fx.mesh({
+    name: 'nearArch', dur: closeAt,
+    pos: [0, setback, centreY],
+    geometry: { kind: 'extrude', outline, depth: thickness },
+    size: u => quad * archScale(u) * (1 - 0.88 * shutterCurve(u)),
+    alpha: u => (typeof tunnelAlpha === 'number' ? tunnelAlpha : tunnelAlpha(u)) * (1 - clamp01(shutterCurve(u) * 5)),
+    color: 'primary', color2: 'secondary', color3: hot('nearArch'), rim: 0.35,
+    fallback: { shape: colonnadeArch, spec: {
+      dur: closeAt, pos: [0, centreY], size: u => quad * archScale(u), color: 'primary', color2: 'secondary', color3: hot('nearArch'),
+      p: { open: openHalf, width: baseW, shutter: shutterCurve, bloom: 0 }, alpha: tunnelAlpha,
+    } },
+  });
   fx.shape(colonnadeArch, {
     name: 'nearArch',
+    pos: u => [0, centreY, quad * archScale(u) * thickness * 0.51 - setback],
+    facing: 'upright',
     dur: closeAt,
     size: (u) => quad * archScale(u),
     color: 'primary',
@@ -112,7 +148,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   lineAngles.forEach((ang, idx) => {
     const ca = Math.cos(ang);
     const sa = Math.sin(ang);
-    const yOff = -0.14 * S;
+    const yOff = centreY - 0.14 * S;
     fx.ribbon({
       name: 'depthLines',
       at: 0.04 + idx * 0.025,
@@ -122,7 +158,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
         const rStart = outerR * (1 - 0.22 * pull);
         const rEnd = outerR * (0.14 * (1 - 0.7 * ease.in(u)));
         const r = rStart + (rEnd - rStart) * s;
-        return [ca * r, yOff + sa * r * 0.92];
+        const time = 0.04 + idx * 0.025 + (lineDur - idx * 0.025) * u;
+        return [ca * r, yOff + sa * r * 0.92, -setback - s * reach(clamp01(time / closeAt))];
       },
       head: ramp(0.08, 1, ease.outCubic),
       tail: keys([0, 0], [0.35, 0], [0.92, 1], [1, 1]),
@@ -144,7 +181,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'shutterSlit',
     at: snapAt,
     dur: snapDur,
-    pos: [0, -0.02 * S],
+    pos: [0, centreY - 0.02 * S, 0],
+    facing: 'upright',
     size: snapSize,
     color: own('shutterSlit') ? 'primary' : 'accent',
     color2: hot('shutterSlit'),
@@ -163,7 +201,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'shutterSlit',
       at: snapAt + snapDur * 0.18,
       dur: snapDur * 0.78,
-      pos: [0, -0.02 * S],
+      pos: [0, centreY - 0.02 * S, 0],
+      facing: 'upright',
       size: [0.36 * S * vanish, 0.92 * S * (0.75 + 0.25 * vanish)],
       color: own('shutterSlit') ? 'primary' : 'accent',
       color2: hot('shutterSlit'),
@@ -174,9 +213,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
   }
 
   // ---- 5. Floating marble dust & convergence streaks drifting through the colonnade under real gravity.
-  if (fx.p.motes >= 1) {
-    const moteCount = Math.max(2, Math.round(fx.p.motes * 0.6 * fx.intensity));
-    const streakCount = Math.max(2, Math.round(fx.p.motes * 0.4 * fx.intensity));
+  if (motes >= 1) {
+    const dustReach = corridor * fx.rand.range(0.75, 1);
+    const moteCount = Math.max(2, Math.round(motes * 0.6 * fx.intensity));
+    const streakCount = Math.max(2, Math.round(motes * 0.4 * fx.intensity));
     const moteMaxLife = Math.max(0.32, Math.min(0.62, 1.24 - 0.28));
 
     // Gently falling sunlit marble dust motes drifting across the archway.
@@ -185,15 +225,16 @@ function make(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       at: 0.04,
       count: moteCount,
+      depthOffset: p => dustReach * (0.12 - p.r[3]! * (0.7 + 0.25 * p.u)),
       emit: Math.max(0.22, closeAt * 0.55),
       life: [moteMaxLife * 0.55, moteMaxLife],
-      from: { shape: 'box', w: 1.35 * S, h: 1.45 * S, at: [0, -0.04 * S] },
+      from: { shape: 'box', w: 1.35 * S, h: 1.45 * S, at: [0, dustY] },
       dir: Math.PI / 2,
       spread: 3.1,
       speed: calm ? [0.25, 0.7] : [0.55, 1.4],
       gravity: calm ? 1.5 : 3.2,
       drag: 1.8,
-      pull: { to: [0, -0.04 * S], over: (u) => (calm ? 0.35 : 0.68) * ease.in(u) },
+      pull: { to: [0, dustY], over: (u) => (calm ? 0.35 : 0.68) * ease.in(u) },
       size: [0.055, 0.1],
       sizeOver: keys([0, 0.3], [0.2, 1], [0.76, 0.78], [1, 0]),
       alphaOver: flat ? undefined : fade(0.12, 0.32),
@@ -207,13 +248,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
       sprite: 'spark',
       at: 0.1,
       count: streakCount,
+      depthOffset: p => -corridor * (p.r[3]! * 0.14 + (calm ? 0.45 : 0.86) * ease.inCubic(p.u)),
       emit: Math.max(0.24, closeAt * 0.52),
       life: [moteMaxLife * 0.48, moteMaxLife * 0.85],
-      from: { shape: 'ring', r: 0.82 * S, at: [0, -0.04 * S] },
+      from: { shape: 'ring', r: 0.82 * S, at: [0, dustY] },
       speed: calm ? [0.2, 0.6] : [0.4, 1.2],
       gravity: calm ? 1.2 : 2.6,
       drag: 2.0,
-      pull: { to: [0, -0.04 * S], over: (u) => (calm ? 0.45 : 0.88) * ease.inCubic(u) },
+      pull: { to: [0, dustY], over: (u) => (calm ? 0.45 : 0.88) * ease.inCubic(u) },
       rot: 'velocity',
       size: [0.048, 0.082],
       aspect: pix ? [1.2, 1.7] : [2.2, 3.8],
@@ -228,7 +270,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   fx.light({
     name: 'tunnelLight',
     dur: closeAt + 0.12,
-    pos: [0, -0.04 * S],
+    pos: [0, dustY],
     color: 'primary',
     intensity: keys([0, 0], [0.18, 0.95], [0.82, 1.65], [1, 0]),
     radius: (2.6 + S * 1.8) * k,
@@ -244,6 +286,7 @@ export default defineEffect({
   id: 'portal.dolly-zoom-tunnel',
   title: 'Dolly Zoom Tunnel',
   category: 'portal',
+  kind: 'echo',
   objects: ['recedingArches', 'nearArch'],
   use: 'A dramatic perspective pull along a marble colonnade archway: the nearest arch stays anchored while deeper arches crowd together into a thin bright vanishing line and snap shut like a shutter.',
   find: {
@@ -253,6 +296,7 @@ export default defineEffect({
   events: ['teleport.out', 'teleport.in'],
   timing: 'once',
   duration: 1.3,
+  center: [0, 1.21],
   extent: 2.25,
   extentMax: 3.4,
   elemental: true,

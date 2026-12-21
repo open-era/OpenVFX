@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { glow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 
@@ -93,38 +93,47 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const bead = (s: number): number => 1 + 0.35 * Math.max(0, 1 - (1 - s) * 14);
   const level = (s: number): number => Math.min(1, 0.2 + 12 * s);
 
+  // Dish the crack and vessel into a concave tea-bowl profile: lip forward, foot and base recessed.
+  const bowlZ = (x: number, y: number): number => (-0.32 + 0.68 * Math.min(1, Math.hypot(x, y) / L) ** 2.6) * L;
+  const onBowl = (path: (s: number) => Vec2, lift = 0): ((s: number) => Vec3) => (s) => {
+    const p = path(s);
+    return [p[0], p[1], bowlZ(p[0], p[1]) + lift];
+  };
+
   // The crack grows from one end to the other: the layer runs for the whole play, its head reaches the far end at
   // CREEP (plus the gold's lag) and stays there. A branch starts a little after the point where it leaves the crack.
-  const seam = (name: string, path: (s: number) => Vec2, width: number, color: 'secondary' | 'gold', delay: number, span: number, g: number): void => {
+  const seam = (name: string, path: (s: number) => Vec2, width: number, color: 'secondary' | 'gold', delay: number, span: number, g: number, lift = 0): void => {
     fx.ribbon({
-      name, at: delay, dur: FOREVER, loop: false, path, width, taper: delay === 0 ? bead : level,
+      name, at: delay, dur: FOREVER, loop: false, path: onBowl(path, lift), width, taper: delay === 0 ? bead : level,
       head: (u) => Math.min(1, (u * FOREVER) / span), tail: 0, segments: 36, color, glow: g, close: shrink,
     });
   };
-  seam('lacquer', trunk, wet, 'secondary', 0, CREEP, 0);
-  seam('gold', trunk, gold, 'gold', LAG, CREEP, 0.12);
+  seam('lacquer', trunk, wet, 'secondary', 0, CREEP, 0, 0);
+  seam('gold', trunk, gold, 'gold', LAG, CREEP, 0.12, 0.025);
   branchPaths.forEach((path, b) => {
     const start = (0.22 + 0.5 * ((b + num(spots, b) * 0.8) / MAX_BRANCH)) * CREEP;
-    seam('lacquer', path, wet * 0.7, 'secondary', start, CREEP * 0.45, 0);
-    seam('gold', path, gold * 0.7, 'gold', start + LAG, CREEP * 0.45, 0.12);
+    seam('lacquer', path, wet * 0.7, 'secondary', start, CREEP * 0.45, 0, 0);
+    seam('gold', path, gold * 0.7, 'gold', start + LAG, CREEP * 0.45, 0.12, 0.025);
   });
 
   // The bowl: its lip, and a smaller ring for its foot, so the crack is plainly across a vessel. Flat themes thin a
   // ring away rather than fade it.
   const quad = L * 1.15;
   const lip = 0.025 * chunk;
+  const lipZ = bowlZ(L, 0);
+  const footZ = bowlZ(0.55 * L, 0);
   if (flat) {
     fx.shape(solidRing, {
-      name: 'bowl', size: quad, color: 'accent', color2: 'primary', glow: 0,
+      name: 'bowl', size: quad, pos: [0, 0, lipZ], facing: 'upright', color: 'accent', color2: 'primary', glow: 0,
       p: { radius: 1 / 1.15, width: Math.max(lip * 1.4, pix ? 0.12 / L : 0) }, close: { size: shrink.size },
     });
   } else {
     fx.shape(ring, {
-      name: 'bowl', size: quad, color: 'accent', color2: 'secondary', glow: 0.7, alpha: 0.75,
+      name: 'bowl', size: quad, pos: [0, 0, lipZ], facing: 'upright', color: 'accent', color2: 'secondary', glow: 0.7, alpha: 0.75,
       p: { radius: 1 / 1.15, width: 0.03 }, close: { alpha: keys([0, 1], [0.7, 0]) },
     });
     fx.shape(ring, {
-      name: 'bowl', size: quad, color: 'accent', color2: 'secondary', glow: 0.5, alpha: 0.4,
+      name: 'bowl', size: quad, pos: [0, 0, footZ], facing: 'upright', color: 'accent', color2: 'secondary', glow: 0.5, alpha: 0.4,
       p: { radius: 0.55 / 1.15, width: 0.02 }, close: { alpha: keys([0, 1], [0.7, 0]) },
     });
   }
@@ -135,15 +144,18 @@ function make(fx: Fx<Param>, calm: boolean): void {
   for (let c = 0; c < CHORDS; c++) {
     const a = pt(main, Math.round((c * (MAIN_POINTS - 1)) / CHORDS));
     const b = pt(main, Math.round(((c + 1) * (MAIN_POINTS - 1)) / CHORDS));
+    const midZ = (bowlZ(a[0], a[1]) + bowlZ(b[0], b[1])) * 0.5;
     const start = LAG + (c / CHORDS) * CREEP;
     fx.sprites({
       name: 'powder', at: start, sprite: 'mote', rate: (fx.p.goldDensity / CHORDS) * n, life: [0.6, PERIOD / 2], from: { shape: 'line', from: a, to: b },
       speed: [0, 0.3], gravity: calm ? 0.2 : 0.7, drag: 1.5, size: [0.05 * size, 0.1 * size], sizeOver: flat ? keys([0, 0], [0.1, 1], [0.7, 0.9], [1, 0]) : bump(0.3),
+      depthOffset: (p) => midZ + 0.02 + (calm ? 0 : (p.r[3] - 0.5) * 0.35 * L * p.u),
       alphaOver: pix || flat ? undefined : bump(0.35), color: ['core', 'gold', 'gold'], glow: 1, close: { size: keys([0, 1], [0.3, 0]) },
     });
     fx.sprites({
       name: 'sparkles', at: start + 0.1, sprite: 'flare', rate: ((fx.p.goldDensity * 0.25) / CHORDS) * n, life: [0.4, PERIOD / 2], from: { shape: 'line', from: a, to: b },
       speed: 0, size: [0.1 * size, 0.18 * size], sizeOver: bump(0.4), alphaOver: pix || flat ? undefined : bump(0.4), spin: calm ? 0 : [-2, 2],
+      depthOffset: (p) => bowlZ(p.x, p.y) + 0.045,
       color: ['core', 'accent'], glow: 1, close: { size: keys([0, 1], [0.35, 0]) },
     });
   }
@@ -152,15 +164,19 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // spaced round each period.
   const run = (u: number): number => Math.min(1, u * 1.25);
   const runTail = (u: number): number => Math.max(0, Math.min(1, u * 1.25 - 0.22));
+  const glintPath = onBowl(trunk, 0.045);
   for (let i = 0; i < shimmer; i++) {
     const at = CREEP + LAG + (i * PERIOD) / shimmer;
     fx.ribbon({
-      name: 'glint', at, dur: PERIOD, path: trunk, width: (u) => (u > 0.78 ? 0.9 : 1) * (gold * 1.15), taper: (s) => 0.35 + 0.65 * Math.sin(Math.PI * s),
+      name: 'glint', at, dur: PERIOD, path: glintPath, width: (u) => (u > 0.78 ? 0.9 : 1) * (gold * 1.15), taper: (s) => 0.35 + 0.65 * Math.sin(Math.PI * s),
       head: run, tail: runTail, segments: 36, color: 'core', glow: 1, close: shrink,
     });
     if (soft) {
       fx.shape(glow, {
-        name: 'glint', at, dur: PERIOD, pos: (u) => trunk(run(u)), size: 0.5 * (gold / 0.1) ** 0.5 + 0.1, color: 'core', color2: 'gold', glow: 1,
+        name: 'glint', at, dur: PERIOD, pos: (u) => {
+          const p = trunk(run(u));
+          return [p[0], p[1], bowlZ(p[0], p[1]) + 0.05];
+        }, size: 0.5 * (gold / 0.1) ** 0.5 + 0.1, color: 'core', color2: 'gold', glow: 1,
         alpha: (u) => 0.6 * (u < 0.78 ? 1 : Math.max(0, (1 - u) / 0.22)), p: { power: 1.8 }, close: { alpha: keys([0, 1], [0.5, 0]) },
       });
     }
@@ -168,7 +184,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // At the stop a last glint runs the length of the crack.
   if (!calm) {
     fx.ribbon({
-      name: 'glint', when: 'stop', dur: RELEASE * 0.7, path: trunk, width: gold * 1.3, taper: (s) => 0.35 + 0.65 * Math.sin(Math.PI * s),
+      name: 'glint', when: 'stop', dur: RELEASE * 0.7, path: glintPath, width: gold * 1.3, taper: (s) => 0.35 + 0.65 * Math.sin(Math.PI * s),
       head: ramp(0, 1, ease.outCubic), tail: keys([0, 0], [0.25, 0], [0.8, 1]), segments: 36, color: 'core', glow: 0.6,
     });
   }

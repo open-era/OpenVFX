@@ -20,11 +20,10 @@ const UP = Math.PI / 2;
 /** Shared builder for both normal and reduced-motion plays. */
 function make(fx: Fx<Params>, calm: boolean): void {
   const k = Math.sqrt(fx.intensity);
-  const R = fx.p.bendRadius;
-  const sheen = fx.p.metalSheen;
-  const L = fx.p.frameLength;
-  const W = fx.p.tubeWidth;
-  const joinR = fx.p.joinRing;
+  const { bendRadius: R, metalSheen: sheen, frameLength: L, tubeWidth: W, joinRing: joinR,
+    bendSpeed, sparks, frostMotes } = fx.p as Record<Params, number>;
+  const railHeight = W * k * 0.66;
+  const camber = fx.rand.range(0.12, 0.22) * R * k;
 
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
@@ -34,7 +33,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Bend completes at bendEnd (0.34..0.82 s), leaving ample hold for the seat-rail join gleam and clean exit before 1.55 s.
   const bendStart = 0.04;
-  const bendDur = Math.min(0.76, 0.52 / fx.p.bendSpeed);
+  const bendDur = Math.min(0.76, 0.52 / bendSpeed);
   const bendEnd = bendStart + bendDur;
   const joinX = -L * 0.44;
   const noseCenterX = L * 0.26;
@@ -68,7 +67,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const jigDur = exitEnd;
   const jigHalf = Math.max(L * 0.62, R * 1.65);
   fx.shape(formingJig, {
-    name: 'jig', dur: jigDur, size: (u) => jigHalf * k * (0.25 + 0.75 * envAt(u * jigDur)),
+    name: 'jig', space: 'ground', pos: [0, 0, railHeight * 0.38], dur: jigDur, size: (u) => jigHalf * k * (0.25 + 0.75 * envAt(u * jigDur)),
     color: 'secondary', color2: 'accent', color3: own('jig') ? 'primary' : 'core',
     glow: soft ? 0.68 : 0,
     p: {
@@ -81,7 +80,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 2. Twin aluminium tubing halves bending smoothly tangent around the nose jig and meeting at the rear seat rail.
   const frameDur = exitEnd;
-  const tubePath = (side: -1 | 1) => (s: number, u: number): [number, number] => {
+  const tubePath = (side: -1 | 1) => (s: number, u: number): [number, number, number] => {
     const t = u * frameDur;
     const b = bendAt(t);
     const maxAng = lerp(0.12, Math.PI / 2, b);
@@ -89,7 +88,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Arc section (s in 0..0.38) wraps cleanly around the circular nose forming die of radius R.
     if (s < 0.38) {
       const a = (s / 0.38) * maxAng;
-      return [noseCenterX + Math.cos(a) * rad, side * Math.sin(a) * rad];
+      return [noseCenterX + Math.cos(a) * rad, side * Math.sin(a) * rad,
+        railHeight + camber * b * (1 + Math.cos(Math.PI * s / 0.38))];
     }
     // Straight rail section leaves the exact geometric tangent of the nose curve with zero kink on either side.
     const rNorm = (s - 0.38) / 0.62;
@@ -102,7 +102,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const yRaw = startY + ty * railLen * rNorm;
     // Close both frame halves cleanly together at the rear seat rail once the bend completes.
     const tuck = rNorm > 0.8 ? ease.inOut((rNorm - 0.8) / 0.2) * b : 0;
-    return [x, yRaw * (1 - 0.96 * tuck)];
+    return [x, yRaw * (1 - 0.96 * tuck), railHeight];
   };
 
   const frameWidth = (u: number): number => {
@@ -113,7 +113,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   for (const side of [-1, 1] as const) {
     fx.ribbon({
-      name: 'frame', dur: frameDur,
+      name: 'frame', space: 'ground', dur: frameDur,
       path: tubePath(side),
       width: frameWidth,
       taper: (s) => (s < 0.04 ? 0.75 + 0.25 * (s / 0.04) : 1),
@@ -137,7 +137,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       return lerp(0.66, 0.04, ease.outCubic(after));
     };
     fx.ribbon({
-      name: 'sheen', dur: frameDur,
+      name: 'sheen', space: 'ground', dur: frameDur,
       path: tubePath(side),
       head: sheenHead,
       tail: sheenTail,
@@ -154,13 +154,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ringEdge: Role = own('joinFlash') ? 'primary' : 'core';
   if (flat) {
     fx.shape(solidRing, {
-      name: 'joinFlash', at: bendEnd, dur: ringDur, pos: [joinX, 0], size: joinR * k,
+      name: 'joinFlash', at: bendEnd, dur: ringDur, space: 'ground', pos: [joinX, 0, railHeight], size: joinR * k,
       color: 'accent', color2: ringEdge, glow: 0,
       p: { radius: ramp(0.14, 0.86, ease.outCubic), width: ramp(0.14 * chunk, 0) },
     });
   } else {
     fx.shape(ring, {
-      name: 'joinFlash', at: bendEnd, dur: ringDur, pos: [joinX, 0], size: joinR * k,
+      name: 'joinFlash', at: bendEnd, dur: ringDur, space: 'ground', pos: [joinX, 0, railHeight], size: joinR * k,
       color: 'accent', color2: ringEdge, alpha: fall(0.18, ease.out), glow: 0.9,
       p: { radius: ramp(0.14, 0.84, ease.outCubic), width: ramp(0.14, 0.02, ease.out) },
     });
@@ -173,7 +173,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return Math.max(0, 1 - ease.in((u - 0.72) / 0.25));
   };
   fx.shape(seatRailWeld, {
-    name: 'joinFlash', at: bendEnd, dur: starDur, pos: [joinX, 0],
+    name: 'joinFlash', at: bendEnd, dur: starDur, space: 'ground', pos: [joinX, 0, railHeight + W * 0.1],
     size: Math.min(0.75, 0.42 + 0.18 * sheen) * k,
     rot: calm ? 0 : (u) => (1 - ease.outCubic(clamp01(u / 0.3))) * 0.55,
     color: 'accent', color2: 'primary', color3: ringEdge,
@@ -182,8 +182,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 5. Honing & join sparks fanning off the nose curve and seat-rail joint under real gravity.
-  const totalSparks = fx.p.sparks * fx.intensity;
-  if (fx.p.sparks >= 0.5) {
+  const totalSparks = sparks * fx.intensity;
+  if (sparks >= 0.5) {
     const sparkColor: Role[] = own('sparks')
       ? ['primary', 'accent']
       : soft ? ['core', 'primary', 'accent'] : ['accent', 'primary'];
@@ -202,6 +202,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       speed: calm ? [1.2, 2.2] : [2.2, 4.2], gravity: 5.2, drag: 2.0,
       size: pixel ? [0.075, 0.12] : [0.065, 0.11], aspect: pixel ? 1 : [2.0, 3.6],
       sizeOver: sparkSizeOver, alphaOver: sparkAlpha,
+      space: 'ground', depthOffset: p => railHeight + (0.28 + p.r[3]! * 0.68) * R * Math.sin(Math.PI * p.u),
       color: sparkColor, glow: 0.95,
     });
 
@@ -216,13 +217,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: pixel ? [0.085, 0.135] : [0.09, 0.155],
       rot: pixel ? 0 : [0, 1.5], spin: calm || pixel ? 0 : [-4, 4],
       sizeOver: sparkSizeOver, alphaOver: sparkAlpha,
+      space: 'ground', depthOffset: p => railHeight + (0.28 + p.r[3]! * 0.68) * R * Math.sin(Math.PI * p.u),
       color: sparkColor, glow: 0.95,
     });
   }
 
   // ---- 6. Buoyant frosty metal-polish motes lifting off the gleaming sled frame (negative gravity).
-  const moteTotal = fx.p.frostMotes * fx.intensity;
-  if (fx.p.frostMotes >= 0.5) {
+  const moteTotal = frostMotes * fx.intensity;
+  if (frostMotes >= 0.5) {
     const moteColor: Role[] = own('frostMotes') ? ['primary', 'accent'] : ['primary', 'secondary'];
     const moteSizeOver = flat
       ? keys([0, 0.45], [0.2, 1], [0.74, 0.6], [0.78, 0])
@@ -238,6 +240,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       gravity: -2.0, drag: 1.7, wobble: { amp: calm ? 0.04 : 0.16, freq: 1.8 },
       size: pixel ? [0.075, 0.115] : [0.07, 0.115],
       sizeOver: moteSizeOver, alphaOver: moteAlpha,
+      space: 'ground', depthOffset: p => railHeight + R * (0.5 + p.r[3]!) * p.u * (calm ? 0.45 : 1),
       color: moteColor, glow: soft ? 0.85 : 0,
     });
   }
@@ -254,7 +257,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.feel({ at: bendEnd, shake: 0.12, zoom: 0.03 });
 
-  fx.sound('sweep', { at: bendStart, pitch: 0.88 + 0.15 * fx.p.bendSpeed, volume: 0.65 });
+  fx.sound('sweep', { at: bendStart, pitch: 0.88 + 0.15 * bendSpeed, volume: 0.65 });
   fx.sound('hit', { at: bendEnd, pitch: 1.25, volume: 0.72 });
   fx.sound('sparkle', { at: bendEnd + 0.03, pitch: 1.12, volume: 0.78 });
 }
@@ -272,6 +275,7 @@ export default defineEffect({
     ],
     zh: ['雪橇冰球', '冰刀冲刺', '弯管成型', '雪橇车架', '金属光泽', '冰刃锁定'],
   },
+  kind: 'pathpulse', objects: ['frame', 'jig'],
   events: ['dash', 'ui.ready'],
   timing: 'once',
   duration: DURATION,

@@ -1,4 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { swingingHook } from '../../shapes/swinging-hooks.ts';
 
 type Builder = Parameters<typeof defineEffect>[0]['build'];
@@ -12,6 +13,14 @@ const hang = (fx: Parameters<Builder>[0], calm: boolean) => {
   for (let i = 0; i < n; i++) {
     const lane = i - (n-1)/2;
     const side = lane > 0 ? -1 : 1;
+    // 3D-first: the hooks hang in a receding crane rack. Each hook's plane is turned about the vertical toward
+    // the middle of the rack (the outer pins face inward) and sits at its own depth; its chain hangs just behind
+    // that plane and its glint flash sits just in front of the polished bend. The 2D view is the front
+    // projection of this design: pos z and facing are ignored by 2D hosts, so every hook keeps its exact place,
+    // size, colour and timing.
+    const yaw = -lane * 0.28;
+    const rack = lane * 0.36;
+    const facing: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)];
     const depth = 1 - 0.21*Math.abs(lane);
     const angle = (u: number) => 2*Math.PI*u + phase + lane*stagger;
     const swing = (u: number) => arc * (calm ? 0.12 : 1) * Math.sin(angle(u));
@@ -27,15 +36,15 @@ const hang = (fx: Parameters<Builder>[0], calm: boolean) => {
     };
     fx.shape(swingingHook, {
       name: 'chains', size: frame, dur: 3, color: 'primary', color2: 'secondary', color3: 'accent',
-      glow: 0, p: { ...p, part: 0 }, close,
+      glow: 0, pos: [0, 0, rack - 0.11], facing, p: { ...p, part: 0 }, close,
     });
     fx.shape(swingingHook, {
       name: 'hooks', size: frame, dur: 3, color: 'primary', color2: 'secondary', color3: 'accent',
-      glow: 0, p: { ...p, part: 1 }, close,
+      glow: 0, pos: [0, 0, rack], facing, p: { ...p, part: 1 }, close,
     });
     fx.shape(swingingHook, {
       name: 'flashes', size: frame, dur: 3, color: 'core', color2: 'primary', color3: 'accent',
-      glow: 0.6, p: { ...p, part: 2 }, close,
+      glow: 0.6, pos: [0, 0, rack + 0.10], facing, p: { ...p, part: 2 }, close,
     });
   }
   fx.sound('chime' as Parameters<typeof fx.sound>[0], { pitch: 0.55 });

@@ -58,18 +58,23 @@ export default defineEffect({
     };
     const paint = fx.recoloured('paste');
     const scored = fx.recoloured('furrows');
+    // Follow the same stroke through the deposit, from the compressed troughs up to the wet ridges.
+    const level = (h: number) => (u: number): [number, number, number] => [0, 0, size(u) * h * breadth * 0.094];
+    for (let i = 0; i <= 8; i++) {
+      const layer = i / 8;
+      fx.shape(claySlip, {
+        name: 'paste', space: 'ground', pos: level(layer), dur: 1.6, size, rot: angle, glow: 0,
+        color: paint ? 'primary' : 'bad', color2: paint ? 'accent' : 'gold', color3: 'secondary',
+        p: { ...stroke, pass: 0, layer, tinted: paint ? 1 : 0 },
+      });
+    }
     fx.shape(claySlip, {
-      name: 'paste', dur: 1.6, size, rot: angle, glow: 0,
-      color: paint ? 'primary' : 'bad', color2: paint ? 'accent' : 'gold', color3: 'secondary',
-      p: { ...stroke, pass: 0, tinted: paint ? 1 : 0 },
-    });
-    fx.shape(claySlip, {
-      name: 'furrows', dur: 1.6, size, rot: angle, glow: 0,
+      name: 'furrows', space: 'ground', pos: level(0.48), dur: 1.6, size, rot: angle, glow: 0,
       color: scored ? 'secondary' : 'bad', color2: scored ? 'primary' : 'bad', color3: scored ? 'accent' : 'gold',
       p: { ...stroke, pass: 1 },
     });
     fx.shape(claySlip, {
-      name: 'sheen', dur: 1.6, size, rot: angle, glow: 0.08,
+      name: 'sheen', space: 'ground', pos: level(1.02), dur: 1.6, size, rot: angle, glow: 0.08,
       color: fx.recoloured('sheen') ? 'primary' : 'light', color2: fx.recoloured('sheen') ? 'accent' : 'gold', color3: fx.recoloured('sheen') ? 'secondary' : 'bad',
       p: { ...stroke, pass: 2 },
     });

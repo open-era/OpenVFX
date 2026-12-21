@@ -53,14 +53,19 @@ export default defineEffect({
     const phase = (u: number) => TAU * (u + seed);
     const dust = r * spread;
     const close = { size: keys([0, 1], [0.24, 0.91], [0.76, 0]) };
-    fx.shape(suspendedPowder, {
-      name: 'cloud', dur: period, size: dust * 1.19, close,
+    // The dust bank is a real volume of powder around the halo, with the granular drawing as its ordinary fallback.
+    fx.volume({
+      name: 'cloud', material: 'earth', fallback: suspendedPowder, dur: period, size: dust * 1.19, close,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.12,
+      thickness: 1, turbulence: 1.05, flow: 0.25,
       p: { seed, density, grain, phase: u => calm ? 0.08 * Math.sin(phase(u)) : phase(u) },
     });
     fx.sprites({
       name: 'grit', sprite: 'mote', rate: count * fx.intensity, life: [0.57, 1],
       from: { shape: 'disc', r: dust * 0.76 }, speed: [0.02 * dust, 0.26 * dust],
+      // In the floor view the grit fills the dust bank in three dimensions and drifts out of plane;
+      // the planar disc above stays the flat projection.
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: dust * 0.76 }, tilt: 0.35, dragZ: 1.6, flowZ: 0.05 * dust },
       orbit: calm ? 0.04 : [0.22, 0.83], gravity: 0.24 * dust, drag: 1.6,
       size: [0.018 * dust * grain, 0.055 * dust * grain], sizeOver: keys([0, 0], [0.17, 1], [0.65, 0.9], [1, 0]),
       color: ['secondary', 'accent', 'primary'], glow: 0.36, close: { size: keys([0, 1], [0.34, 0]) },
@@ -76,6 +81,7 @@ export default defineEffect({
       size: keys([0, 1], [0.15, 0.82], [0.46, 0]),
       alpha: keys([0, 1], [0.18, 0.94], [0.46, 0]),
     };
+    const tiltAz = 0.62 + seed * TAU;
     for (let i = 0; i < n; i++) {
       const offset = TAU * fx.rand.next();
       const start = seed * TAU + i * span;
@@ -83,7 +89,7 @@ export default defineEffect({
       const charge = (u: number) => 0.51 + 0.49 * pulse(u) ** 2;
       const teeth = Array.from({ length: steps + 1 }, () => fx.rand.next() * 2 - 1);
       const angle = (s: number, u: number) => start + span * (s * 0.94 + 0.02) + (calm ? 0 : 0.13 * Math.sin(phase(u)));
-      const path = (s: number, u: number): [number, number] => {
+      const path = (s: number, u: number): [number, number, number] => {
         const tooth = s * steps;
         const j = Math.min(steps - 1, Math.floor(tooth));
         const bias = teeth[j]! + (teeth[j + 1]! - teeth[j]!) * (tooth - j);
@@ -91,7 +97,9 @@ export default defineEffect({
         const ripple = calm ? 0 : TAU * Math.round(flicker) * u;
         const bend = 0.64 * Math.sin(2.64 * tooth + offset + ripple) + 0.65 * bias;
         const reach = r * (1 + kink * bend);
-        return [reach * Math.cos(a), reach * Math.sin(a)];
+        // The rim wraps around the dust bank in space: a ring tilted in depth, its teeth crackling out of plane.
+        const z = r * (0.46 * Math.cos(a - tiltAz) + 1.5 * kink * Math.sin(2.64 * tooth + offset + ripple + 1.2));
+        return [reach * Math.cos(a), reach * Math.sin(a), z];
       };
       const taper = (s: number) => Math.min(1, 7 * s, 8 * (1 - s));
       const channel = { name: 'halo', dur: period, path, segments: steps, taper, close: drain };
@@ -103,11 +111,12 @@ export default defineEffect({
       fx.ribbon({
         name: 'forks', dur: period, head: 1, tail: 0, segments: 9, close: drain,
         path: (s, u) => {
-          const [x, y] = path(0.5, u);
+          const [x, y, z] = path(0.5, u);
           const a = angle(0.5, u);
           const drift = s * side * r * (side < 0 ? 0.46 : 0.26);
           const slip = r * (0.25 * s + kink * 0.47 * Math.sin(15 * s));
-          return [x + drift * Math.cos(a) - slip * Math.sin(a), y + drift * Math.sin(a) + slip * Math.cos(a)];
+          const branchZ = r * (0.34 * side * s + 0.65 * kink * Math.sin(15 * s + offset));
+          return [x + drift * Math.cos(a) - slip * Math.sin(a), y + drift * Math.sin(a) + slip * Math.cos(a), z + branchZ];
         },
         width: u => weight * 1.18 * charge(u), taper: s => 1 - s * s,
         color: ['accent', 'core', 'primary'], glow: 0.88,

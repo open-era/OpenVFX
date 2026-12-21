@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { glow, ring } from '../../shapes/basic.ts';
 import { immuneInvader, immuneSentinel, immuneTissue } from '../../shapes/ambient-immune-system.ts';
 import { solidRing } from '../../shapes/solid.ts';
@@ -63,36 +63,63 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const reach = (1.25 * R * fx.p.probeLength) / S;
   const armWidth = (0.095 * R * Math.sqrt(chunk)) / S;
   const closing = { size: shrink };
+  // The tissue stands back in space behind the channel; the sentinel's probing arms sit behind its body, and
+  // the invader and alert ring stand upright at their own depths, so the scene has thickness while the 2D
+  // projection stays the same drawing.
+  const tissueTilt = 0.38;
+  const zTissue = -0.42;
+  const zArms = -0.2 * R;
+  const zInvader = -0.08 * R;
+  const zGlow = -0.62 * R;
+  const zAlert = -0.1 * R;
+  const depthPos = (z: number) => (u: number): Vec3 => {
+    const q = sentinelPos(u);
+    return [q[0], q[1], z];
+  };
 
-  // The crowd of tissue cells either side of the channel.
+  // The crowd of tissue cells either side of the channel, leaning back in depth.
   fx.shape(immuneTissue, {
-    name: 'tissue', size: [HW, HH], color: 'secondary', color2: 'accent', glow: 0.2,
+    name: 'tissue', size: [HW, HH], pos: [0, 0, zTissue], facing: [0, Math.sin(tissueTilt), Math.cos(tissueTilt)],
+    color: 'secondary', color2: 'accent', glow: 0.2,
     p: { hw: HW, hh: HH, cells: fx.p.crowd, gap, bend, width: chunk, drift: calm ? 0 : 1 }, close: closing,
   });
 
   // The foreign shape vanishes early on stop so it never floats outside the shrinking channel.
   const closeEarly = { size: (e: number): number => 1 - ease.in(clamp(e / 0.55)) };
   fx.shape(immuneInvader, {
-    name: 'invader', pos: invader, size: R * 0.8, color: 'accent', color2: 'core', glow: 0.7,
+    name: 'invader', pos: [invader[0], invader[1], zInvader], facing: [0.22, 0, 0.976], size: R * 0.8, color: 'accent', color2: 'core', glow: 0.7,
     p: { radius: 0.8, spikes: 6, sharp: 2.2, width: 1 }, close: closeEarly,
   });
 
   // A soft pool of light under the sentinel, for soft-light themes.
   if (soft) {
     fx.shape(glow, {
-      name: 'sentinel', pos: sentinelPos, size: R * 1.9, color: 'core', color2: 'primary', glow: 1,
+      name: 'sentinel', pos: depthPos(zGlow), facing: 'upright', size: R * 1.9, color: 'core', color2: 'primary', glow: 1,
       alpha: (u) => 0.3 + 0.2 * tight(u), p: { power: 1.6 }, close: closing,
     });
   }
 
-  // The sentinel.
+  // The sentinel: raised arms behind, body and nucleus in front, both standing upright in space.
+  const sentinelP = {
+    body, reach, arms: fx.p.probes, aim, lock: (u: number) => lock(u) * Math.min(1, 0.3 + sense), tight,
+    turn: (u: number) => (calm ? 0.12 : 0.4) * Math.sin(2 * Math.PI * u), width: armWidth, drift: calm ? 0.2 : 1,
+  };
   fx.shape(immuneSentinel, {
-    name: 'sentinel', pos: sentinelPos, size: S, color: 'core', color2: 'primary', color3: 'secondary', glow: 0.5,
-    p: {
-      body, reach, arms: fx.p.probes, aim, lock: (u) => lock(u) * Math.min(1, 0.3 + sense), tight,
-      turn: (u) => (calm ? 0.12 : 0.4) * Math.sin(2 * Math.PI * u), width: armWidth, drift: calm ? 0.2 : 1,
-    },
-    close: closing,
+    name: 'sentinel', pos: depthPos(zArms), facing: [-0.1, 0, 0.995], size: S, color: 'primary', color2: 'primary', color3: 'secondary', glow: 0.5,
+    p: { ...sentinelP, part: 1 }, close: closing,
+  });
+  fx.shape(immuneSentinel, {
+    name: 'sentinel', pos: depthPos(0), facing: [0.16, 0, 0.987], size: S, color: 'core', color2: 'primary', color3: 'secondary', glow: 0.5,
+    p: { ...sentinelP, part: 2 }, close: closing,
+  });
+
+  // Foreign specks drifting through the channel, fanned out through its depth.
+  fx.sprites({
+    name: 'germs', sprite: 'shard', rate: fx.p.germs * n * (calm ? 0 : 1), life: [1, PERIOD / 2],
+    from: { shape: 'box', w: A + R, h: gap * 0.9, at: [0, 0] }, speed: [0.1, 0.4], drag: 0.4,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.8 * R,
+    size: [0.09, 0.16], sizeOver: keys([0, 0.4], [0.2, 1], [0.8, 1], [1, 0]), rot: [0, 6.28], spin: [-1, 1], color: 'accent', glow: 0.6,
+    close: { size: keys([0, 1], [0.4, 0]) },
   });
 
   // The flinch where it touches: a ring that spreads and thins away. Flat themes get the solid ring, which thins out.
@@ -100,24 +127,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ringSize = (u: number): number => (pulse(u) > 0 && pulse(u) < 1 ? R * (1.6 + 1.2 * sense) * ROOM : 0);
   if (soft) {
     fx.shape(ring, {
-      name: 'alert', pos: meet, size: ringSize, color: 'accent', color2: 'core', glow: 1,
+      name: 'alert', pos: [meet[0], meet[1], zAlert], facing: 'upright', size: ringSize, color: 'accent', color2: 'core', glow: 1,
       alpha: (u) => sense * bump(0.15)(pulse(u)) * (calm ? 0.6 : 1),
       p: { radius: (u) => (0.3 + 0.65 * ease.outCubic(pulse(u))) / ROOM, width: (u) => 0.14 * (1 - pulse(u)) / ROOM + 0.02, bloom: 0.85 }, close: closing,
     });
   } else {
     fx.shape(solidRing, {
-      name: 'alert', pos: meet, size: ringSize, color: 'accent', color2: 'core', glow: 0,
+      name: 'alert', pos: [meet[0], meet[1], zAlert], facing: 'upright', size: ringSize, color: 'accent', color2: 'core', glow: 0,
       p: { radius: (u) => 0.3 + 0.65 * ease.outCubic(pulse(u)), width: (u) => 0.09 * chunk * sense * (1 - pulse(u)) }, close: closing,
     });
   }
-
-  // Foreign specks drifting through the channel.
-  fx.sprites({
-    name: 'germs', sprite: 'shard', rate: fx.p.germs * n * (calm ? 0 : 1), life: [1, PERIOD / 2],
-    from: { shape: 'box', w: A + R, h: gap * 0.9, at: [0, 0] }, speed: [0.1, 0.4], drag: 0.4,
-    size: [0.09, 0.16], sizeOver: keys([0, 0.4], [0.2, 1], [0.8, 1], [1, 0]), rot: [0, 6.28], spin: [-1, 1], color: 'accent', glow: 0.6,
-    close: { size: keys([0, 1], [0.4, 0]) },
-  });
 
   fx.light({ name: 'light', pos: [0, 0], color: 'primary', intensity: (u) => 0.4 + 0.4 * tight(u), radius: 2.2 + R });
   fx.sound('rise', { loop: true, volume: 0.25 });

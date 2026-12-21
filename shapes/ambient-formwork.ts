@@ -15,11 +15,21 @@ float topLine(float x) {
 }
 `;
 
-// Where each board ends. Interior joints wander by up to 0.3 of a board times `uneven`, so the boards differ in width.
+// Where each board ends. Interior joints wander by the offsets `j1`..`j7` (made once per play from the effect's own
+// random seed, so the solid board meshes the effect draws line up with the printed joints here).
 const BOARDS = `
+float jointOffset(float j) {
+  if (j < 1.5) return p_j1;
+  if (j < 2.5) return p_j2;
+  if (j < 3.5) return p_j3;
+  if (j < 4.5) return p_j4;
+  if (j < 5.5) return p_j5;
+  if (j < 6.5) return p_j6;
+  return p_j7;
+}
 float jointAt(float j, float n) {
   float inner = step(0.5, j) * step(j + 0.5, n);
-  return j + inner * (hash21(vec2(j + 1.0, 3.7 + PLAY * 17.0)) - 0.5) * 0.6 * p_uneven;
+  return j + inner * jointOffset(j);
 }
 // x is a place along the wall in uv. Returns the board's number, where in the board it is (0 left edge, 1 right edge)
 // and the board's width in board units.
@@ -72,7 +82,7 @@ vec3 woodAt(float idx, float bx, float bwuv, float y) {
 export const formFace = defineShape({
   name: 'form-face',
   about: 'A concrete wall face stamped with timber grain, knots and saw lines, lit by a sweeping raking light.',
-  params: { boards: 5, uneven: 0.5, depth: 1, lines: 4, knots: 1, beam: -2, shine: 1, born: 0, gone: 0 },
+  params: { boards: 5, uneven: 0.5, depth: 1, lines: 4, knots: 1, beam: -2, shine: 1, born: 0, gone: 0, j1: 0, j2: 0, j3: 0, j4: 0, j5: 0, j6: 0, j7: 0 },
   thin: '',
   glsl: `${WALL}${BOARDS}${WOOD}
 float sawAt(float idx, float bx, float bwuv, float y) {
@@ -117,33 +127,34 @@ vec4 shape(vec2 uv) {
 });
 
 /**
- * The timber boards, standing against the face and then lifted away, each at its own moment and carrying its own
- * grain up with it. c0 the timber, c1 its grain and knots, c2 the lit edge and the nails. strip (0 to 1) is how far
- * the stripping has got, stagger how much the boards go one after another.
+ * The timber boards standing against the face, each with its grain, knots and nails. A board is dropped from this
+ * card as its own moment comes (its solid mesh takes over for the lift), so `strip` (0 to 1) is how far the stripping
+ * has got and `stagger` how much the boards go one after another. c0 the timber, c1 its grain and knots, c2 the lit
+ * edge and the nails.
  */
 export const formBoards = defineShape({
   name: 'form-boards',
-  about: 'Vertical timber boards with grain, knots and nails that are hoisted up and away one after another.',
-  params: { boards: 5, uneven: 0.5, lines: 4, knots: 1, strip: 0, stagger: 0.6, born: 0, gone: 0 },
+  about: 'Vertical timber boards with grain, knots and nails standing against the wall, released one after another.',
+  params: { boards: 5, uneven: 0.5, lines: 4, knots: 1, strip: 0, stagger: 0.6, born: 0, gone: 0, j1: 0, j2: 0, j3: 0, j4: 0, j5: 0, j6: 0, j7: 0 },
   thin: '',
   glsl: `${WALL}${BOARDS}${WOOD}
 vec4 shape(vec2 uv) {
   vec3 b = boardOf(uv.x);
   float idx = b.x;
   float bwuv = b.z * 2.0 * WALL / p_boards;
-  float delay = hash21(vec2(idx + 0.3, 8.1 + PLAY * 5.0)) * 0.6 * p_stagger;
-  float t = clamp((p_strip - delay) / (1.0 - 0.6 * p_stagger), 0.0, 1.0);
-  float lift = (0.5 * t * t + 0.5 * t * t * (3.0 - 2.0 * t)) * 2.5;
+  float delay = (idx / max(1.0, p_boards - 1.0)) * 0.6 * p_stagger;
+  float den = max(0.001, 1.0 - 0.6 * p_stagger);
+  float t = clamp((p_strip - delay) / den, 0.0, 1.0);
+  float alive = 1.0 - step(0.0001, t);
   float left = uv.x - b.y * bwuv;
   float right = left + bwuv;
   float gap = 0.008;
   float dx = max(left + gap - uv.x, uv.x - right + gap);
-  float cut = (hash21(vec2(idx + 5.5, 1.9 + PLAY)) - 0.5) * 0.1 + (b.y - 0.5) * 0.04 * (hash21(vec2(idx + 6.6, 2.9 + PLAY)) - 0.5);
-  float bot = -WALL + cut + lift;
-  float top = WALL + 0.4 + lift;
+  float bot = -WALL;
+  float top = WALL + 0.4;
   float dy = max(bot - uv.y, uv.y - top);
   float d = max(max(dx, dy), max(abs(uv.y) - WALL, uv.y - topLine(uv.x)));
-  float yl = uv.y - lift;
+  float yl = uv.y;
   vec3 wd = woodAt(idx, b.y, bwuv, yl);
   vec3 col = c0;
   col = mix(col, c1, stroke(wd.x, 0.008) * 0.8);
@@ -156,7 +167,7 @@ vec4 shape(vec2 uv) {
   float nr = 0.8;
   vec2 nd = vec2((b.y - 0.5) * bwuv, (fract(yl / nr + hash21(vec2(idx, 4.0))) - 0.5) * nr);
   col = mix(col, c2, fillw(length(nd) - 0.02, 0.05));
-  return vec4(inked(col, d), fillw(d, 0.04));
+  return vec4(inked(col, d), fillw(d, 0.04) * alive);
 }`,
 });
 

@@ -2,9 +2,10 @@ import { clamp01, defineEffect, ease } from '../../core/index.ts';
 import { clayCourse, clayRidge } from '../../shapes/clay-roof-scales.ts';
 import { clayRoofGround } from '../../shapes/ambient-clay-roof-scales-depth.ts';
 
-// The roof stands upright with its scalloped eave resting on the floor through the effect origin. The effect's
-// centre rises with it, so the 2D projection of the same design stays where it was.
-const FLOOR = 0.68 * 2.4;
+// Courses slope away from the scalloped eave. The flat projection retains the original tile spacing.
+const RUN = 0.64;
+const RISE = Math.sqrt(1 - RUN * RUN);
+const FLOOR = 0.68 * RISE * 2.4;
 
 type Controls = 'span' | 'rows' | 'tiles' | 'roundness' | 'taper' | 'cap' | 'layTime' | 'shine';
 
@@ -44,8 +45,15 @@ export default defineEffect({
     const calm = fx.reduced === true;
     const size = (u: number) => radius * (1 - ease.inOut(clamp01((u - 0.77) / 0.195)));
     const beam = (u: number) => fx.reduced ? -0.14 : -1.35 + 2.7 * clamp01((u * fx.duration - layTime * 0.68) / 1.28);
-    // Lift the artwork so the hanging tile toes meet the floor, whatever the span and intensity.
-    const lift = 0.68 * radius + 0.01;
+    // Pitch around the eave; each overlapping course sits one tile thickness higher.
+    const lift = 0.68 * RISE * radius + 0.01;
+    const facing = [0, RUN, RISE] as const;
+    const lap = 0.135 / courses;
+    const roof = (row: number, seat: (u: number) => number, offset: number) => ({
+      facing,
+      pos: (u: number) => [0, lift, size(u) * (-0.68 * RUN + row * lap + offset
+        + (calm ? 0 : 0.095 * (1 - seat(u))))] as const,
+    });
     const grow = (u: number) => ease.outCubic(clamp01(u / 0.1)) * ease.smooth(clamp01((0.965 - u) / 0.2));
     // The floor under the eave: a grain-pressed contact shade that follows the tile rhythm, and the sun's pool
     // sliding across the floor with the beam, all in one ground layer.
@@ -57,13 +65,14 @@ export default defineEffect({
       const start = fx.reduced ? 0 : row * layTime * 0.78 / courses;
       const seat = (u: number) => ease.outCubic(clamp01((u * fx.duration - start) / (layTime * 0.29)));
       const p = { row, rows: courses, count, roundness, taper, salt, seat };
-      fx.shape(clayCourse, { name: 'shingles', pos: [0, lift], size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p });
-      fx.shape(clayCourse, { name: 'sunlight', pos: [0, lift], size, color: 'core', color2: 'accent', glow: 0.18 * fx.look.glow,
+      fx.shape(clayCourse, { name: 'shingles', ...roof(row, seat, 0), size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p });
+      fx.shape(clayCourse, { name: 'sunlight', ...roof(row, seat, 0.003), size, color: 'core', color2: 'accent', glow: 0.18 * fx.look.glow,
         p: { ...p, sun: 1, beam, shine } });
     }
-    fx.shape(clayRidge, { name: 'ridge', pos: [0, lift], size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { count: Math.round(count * 0.65), taper, cap: cap * Math.min(1, 5 / courses),
-        laid: u => ease.outCubic(clamp01((u * fx.duration / layTime - (fx.reduced ? 0 : 0.78)) / 0.22)) } });
+    const laid = (u: number) => ease.outCubic(clamp01((u * fx.duration / layTime - (fx.reduced ? 0 : 0.78)) / 0.22));
+    const roll = cap * Math.min(1, 5 / courses);
+    fx.shape(clayRidge, { name: 'ridge', ...roof(courses, laid, roll * 0.3), size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      p: { count: Math.round(count * 0.65), taper, cap: roll, laid } });
     // The sun lights the roof and its floor spill while the beam sweeps and the ridge seats.
     fx.light({
       name: 'sunlight', pos: [0, lift - 0.05 * radius], color: 'accent', radius: radius * 2.4,

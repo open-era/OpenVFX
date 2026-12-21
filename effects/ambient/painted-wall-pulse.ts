@@ -74,10 +74,34 @@ export default defineEffect({
 
     // ---- 2. The three painted coats, unchanged in shape, size, colours and detail, lifted so the wall's foot
     // rests on the floor and stands above its ground mark. ----
-    const at: [number, number] = [0, halfH];
-    fx.shape(paintedWall, { name: 'brickwork', pos: at, size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 0 } });
-    fx.shape(paintedWall, { name: 'brushwork', pos: at, size, close, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.03, p: { ...p, layer: 1 } });
-    fx.shape(paintedWall, { name: 'sunburst', pos: at, size, close, color: 'accent', color2: 'core', color3: 'primary', glow: 0.08, p: { ...p, layer: 2 } });
+    // Carry the mortar joints around the returns of the solid masonry.
+    const outline: [number, number][] = [];
+    const course = 1.24 / p.rows;
+    for (const side of [1, -1]) {
+      outline.push([side * 0.938, -side * 0.614]);
+      for (let j = 1; j < p.rows; j++) {
+        const y = -0.62 + j * course;
+        outline.push([side * 0.938, side * (y - 0.009)], [side * 0.914, side * y], [side * 0.938, side * (y + 0.009)]);
+      }
+      outline.push([side * 0.938, side * 0.614]);
+      if (side === 1) {
+        const pitch = 2.3 * course;
+        const stagger = (p.rows - 1) % 2 * 0.5;
+        for (let j = Math.floor(1.85 / pitch + stagger); j > 0; j--) {
+          const x = (j - stagger) * pitch - 0.95;
+          outline.push([x + 0.01, 0.614], [x, 0.598], [x - 0.01, 0.614]);
+        }
+      }
+    }
+    fx.mesh({
+      name: 'brickwork', size: half, pos: [0, half * 0.137, halfH], close,
+      geometry: { kind: 'extrude', outline, depth: 0.27 },
+      color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.08, fallback: 'none',
+    });
+    const coat = (z: number) => ({ facing: 'upright' as const, pos: [0, halfH, z * half] as const, size, close });
+    fx.shape(paintedWall, { name: 'brickwork', ...coat(0), color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 0 } });
+    fx.shape(paintedWall, { name: 'brushwork', ...coat(0.002), color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.03, p: { ...p, layer: 1 } });
+    fx.shape(paintedWall, { name: 'sunburst', ...coat(0.004), color: 'accent', color2: 'core', color3: 'primary', glow: 0.08, p: { ...p, layer: 2 } });
 
     // ---- 3. Glowing pigment lifts off the paint in real depth: warm motes rise from the sun inside a box in front
     // of the wall, and small flecks drift off the dry brush sweep. Buoyant gravity and curl keep them in the scene

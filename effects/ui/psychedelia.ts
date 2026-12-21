@@ -12,16 +12,16 @@ const DISH = 0.8;
 
 /** Both versions share one builder; `calm` is reduced motion: the blobs hold still at the middle of their lives. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const R = fx.p.radius;
+  const { radius: R, blobs, blobSize, drift, cycles, film, sheen, beads, lampAngle, rim } = fx.p as Record<Params, number>;
   const quad = R / DISH;
   const flat = fx.look.solid > 0;
   const soft = fx.look.edge > 0.2;
   const chunk = fx.look.chunk;
   const phase = fx.rand.next();
   const pool = {
-    radius: DISH, count: Math.round(fx.p.blobs), size: fx.p.blobSize, drift: fx.p.drift, cycles: Math.round(fx.p.cycles),
-    phase, film: fx.p.film, sheen: fx.p.sheen, lamp: fx.p.lampAngle, solid: flat ? 1 : 0, still: calm ? 1 : 0,
-    seam: 0.02 * Math.max(1, chunk * 0.8), rim: 0.04 * fx.p.rim * Math.max(1, chunk * 0.8),
+    radius: DISH, count: Math.round(blobs), size: blobSize, drift, cycles: Math.round(cycles),
+    phase, film, sheen, lamp: lampAngle, solid: flat ? 1 : 0, still: calm ? 1 : 0,
+    seam: 0.02 * Math.max(1, chunk * 0.8), rim: 0.04 * rim * Math.max(1, chunk * 0.8),
   };
   // Over the release the blobs sink back to nothing each where it lies, then the dish closes.
   const drain = {
@@ -34,10 +34,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alpha: flat ? 1 : keys([0, 1], [0.7, 1], [1, 0]),
   };
 
-  // The warm lamp over the dish: a soft pool of light on soft themes, and a light everywhere.
+  // The warm lamp over the dish: a soft pool of light above the surface on soft themes, and a light everywhere.
   if (soft) {
     fx.shape(glow, {
-      name: 'lamp', size: quad * 1.35, color: 'accent', color2: 'core', glow: 1, alpha: 0.32, p: { power: 1.6 },
+      name: 'lamp', space: 'ground', pos: [0, 0, 0.32 * R], size: quad * 1.35, color: 'accent', color2: 'core', glow: 1, alpha: 0.32, p: { power: 1.6 },
       close: { size: keys([0, 1], [1, 0.6]), alpha: ramp(1, 0, ease.out) },
     });
   }
@@ -45,22 +45,33 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'lamp', color: 'accent', intensity: 0.8, radius: R * 3.2, close: { alpha: ramp(1, 0, ease.out) },
   });
 
+  // Ground-stacked glass dish wall (base, mid wall, upper lip) framing the floating oil islands and sheen inside.
+  // Stacked rings keep the 2D GL2 view clean with no horizontal lathe silhouette stripe across the water.
   fx.shape(oilPool, {
-    name: 'dish', size: quad, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.5,
+    name: 'dish', space: 'ground', pos: [0, 0, 0.015 * R], size: quad, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.5,
     p: { ...pool, mode: 2 }, close: shut,
   });
   fx.shape(oilPool, {
-    name: 'islands', size: quad, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.35,
+    name: 'dish', space: 'ground', pos: [0, 0, 0.065 * R], size: quad, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.35,
+    alpha: flat ? 0.7 : 0.42, p: { ...pool, mode: 2 }, close: shut,
+  });
+  fx.shape(oilPool, {
+    name: 'islands', space: 'ground', pos: [0, 0, 0.085 * R], size: quad, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.35,
     p: { ...pool, mode: 0 }, close: drain,
   });
   fx.shape(oilPool, {
-    name: 'sheen', size: quad, color: 'core', color2: 'core', color3: 'core', glow: 0.4,
+    name: 'sheen', space: 'ground', pos: [0, 0, 0.125 * R], size: quad, color: 'core', color2: 'core', color3: 'core', glow: 0.4,
     p: { ...pool, mode: 1 }, close: drain,
   });
+  fx.shape(oilPool, {
+    name: 'dish', space: 'ground', pos: [0, 0, 0.16 * R], size: quad, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.48,
+    alpha: flat ? 0.85 : 0.55, p: { ...pool, mode: 2 }, close: shut,
+  });
 
-  // Small beads of oil that bead up on the surface, swell and sink. Life 2 s, so a stream closes over the period.
+  // Small beads of oil that bead up off the surface, swell and sink. Life 2 s, so a stream closes over the period.
   fx.sprites({
-    name: 'beads', sprite: 'mote', rate: fx.p.beads * fx.intensity, life: [1, 2], from: { shape: 'disc', r: R * 0.85 },
+    name: 'beads', space: 'ground', sprite: 'mote', rate: beads * fx.intensity, life: [1, 2], from: { shape: 'disc', r: R * 0.85 },
+    depthOffset: (p) => 0.12 * R + 0.16 * Math.sin(Math.PI * p.u) + (p.r[3] - 0.5) * 0.1,
     speed: calm ? 0 : [0.05, 0.3], drag: 0.6, size: [0.05, 0.11], sizeOver: bump(0.45),
     alphaOver: flat ? undefined : fade(0.25, 0.4), color: ['accent', 'primary', 'core', 'secondary'], glow: 0.7,
     close: { size: keys([0, 1], [0.4, 0]) },
@@ -74,6 +85,7 @@ export default defineEffect({
   id: 'ui.psychedelia',
   title: 'Overhead oil pool',
   category: 'ui',
+  kind: 'liquid',
   use: 'A slow liquid-light backdrop for a menu, a pause screen, a trippy level or a potion: place it at the middle of the area it should fill, and stop it when the scene ends.',
   find: {
     en: ['oil pool', 'liquid light', 'psychedelic', 'lava lamp', 'oil and water', 'liquid projector', 'colour blobs', 'trippy background', 'drops', 'fluid art'],

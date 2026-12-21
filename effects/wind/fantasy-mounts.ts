@@ -1,15 +1,13 @@
 import { defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
-import type { Role } from '../../core/index.ts';
+import type { Role, Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
-import { girthSheen, girthStitch, girthStrap } from '../../shapes/wind-girth.ts';
+import { girthBucklePlate } from '../../shapes/wind-girth-3d.ts';
 
 /** Seconds. 2 s: the pulls take up to 1.1 s, then the buckle shuts and the saddle settles. */
 const DURATION = 2;
 // The first pull starts here.
 const START = 0.16;
-// Half-width of the quad the strap, its stitching and its sheen are drawn in, in units.
-const QUAD_W = 1.25;
 const ARCH = 1.35;
 
 export default defineEffect({
@@ -107,14 +105,12 @@ export default defineEffect({
     const H = fx.p.length;
     const top = H - 0.2;
     const bottom = -H + 0.1;
-    const w = 0.5 * fx.p.strapWidth;
+    const w0 = 0.5 * fx.p.strapWidth;
     const buckleY = top - 0.17;
     const pitch = 0.28;
-    const strapSize: [number, number] = [QUAD_W, H];
     const sagAt = (t: number): number => fx.p.slack * Math.max(0, 1 - drawn(t) / P);
     const phase = 0.4 + 3 * fx.rand.next();
     const at = (u: number): number => u * DURATION;
-    const strapPos = (u: number): [number, number] => [0, tug(at(u))];
     // Seen at full strength from the start, gone again over the end.
     const strapAlpha = keys([0, 0], [0.04, 1], [0.8, 1], [0.97, 0]);
 
@@ -123,46 +119,129 @@ export default defineEffect({
     const shade: Role = 'secondary';
     const thread: Role = 'core';
 
+    // The girth wraps around the mount's barrel: the near side bows toward the viewer at mid height and draws
+    // back over the back and under the belly, so the whole strap is a curved band in space.
+    const midY = (top + bottom) / 2;
+    const halfH = (top - bottom) / 2;
+    const wrap = 0.42;
+    const wrapZ = (y: number): number => {
+      const q = (y - midY) / halfH;
+      return Math.abs(q) >= 1 ? 0 : wrap * Math.sqrt(1 - q * q);
+    };
+    const widthAt = (t: number): number => w0 * (1 - 0.14 * Math.min(1, drawn(t) / P));
+    // Slack leather waves sideways below the buckle; a taut strap is straight, pinned at the top.
+    const waveX = (y: number, t: number): number => {
+      const q = Math.min(1, Math.max(0, (top - y - 0.05) / 1.15));
+      const sag = sagAt(t);
+      return sag * q * q * (3 - 2 * q) * (0.27 * Math.sin(y * 2.7 + phase) + 0.07 * Math.sin(y * 6.3 + phase * 1.7));
+    };
+    // Rounded ends of the band, as a share of its width.
+    const endR = Math.min(w0 * 0.4, 0.09);
+    const endTaper = (s: number): number => {
+      const y = bottom + (top - bottom) * s;
+      const d = Math.min(y - bottom, top - y);
+      if (d >= endR) return 1;
+      return ((w0 * 0.5 - endR) + Math.sqrt(Math.max(0, endR * endR - (endR - d) * (endR - d)))) / (w0 * 0.5);
+    };
+    // The band's centre line at s along its height (0 bottom, 1 top), in space.
+    const band = (s: number, u: number): Vec3 => {
+      const y0 = bottom + (top - bottom) * s;
+      const t = at(u);
+      const y = y0 + tug(t);
+      return [waveX(y0, t), y, wrapZ(y)];
+    };
+
     // The return side of the girth tucks behind the tooled face. Its loop
     // bows away from the buckle while loose and draws in with every pull.
-    // Launch on the unit depth axis. The flat projection starts at z = 0;
-    // scaling the launch depth keeps the entire profile in its draw plane.
-    const mount = { from3d: { shape: 'sphere' as const, at: [0, 0, 1] as const, r: 0 } };
-    fx.sprites({
-      name: 'strap', sprite: 'disc', count: 64, life: DURATION, flight: mount,
-      size: 0.09, sizeOver: 1, alphaOver: strapAlpha, color: shade, glow: 0.12,
-      each(p) {
-        const s = p.i / Math.max(1, p.n - 1);
-        const t = at(p.u);
-        const y = bottom + 0.09 + (top - bottom - 0.09) * s;
-        const q = Math.min(1, Math.max(0, (top - y - 0.05) / 1.15));
-        const sag = sagAt(t);
-        p.x += sag * q * q * (3 - 2 * q) * (0.27 * Math.sin(y * 2.7 + phase) + 0.07 * Math.sin(y * 6.3 + phase * 1.7));
-        p.y += y + tug(t);
-        p.z *= -0.04 - Math.sin(Math.PI * s) * (0.19 + 0.36 * sag);
-        p.size = 0.09 * Math.sqrt(fx.p.strapWidth);
-        p.aspect = 1.9;
-        p.rot = 0;
+    fx.ribbon({
+      name: 'strap', segments: 24, alpha: strapAlpha, color: shade, glow: 0.12,
+      width: 0.18 * Math.sqrt(fx.p.strapWidth),
+      taper: (s) => Math.min(1, 0.35 + 4 * Math.min(s, 1 - s)),
+      path: (s, u) => {
+        const y0 = bottom + 0.09 + (top - bottom - 0.09) * s;
+        const t = at(u);
+        const y = y0 + tug(t);
+        return [waveX(y0, t), y, -0.04 - Math.sin(Math.PI * s) * (0.19 + 0.36 * sagAt(t))];
       },
     });
 
-    fx.shape(girthStrap, {
-      name: 'strap', size: strapSize, pos: strapPos, color: 'primary', color2: lit, color3: shade, alpha: strapAlpha, glow: 0.25,
-      p: {
-        width: (u) => w * (1 - 0.14 * Math.min(1, drawn(at(u)) / P)),
-        sag: (u) => sagAt(at(u)), phase, top, bottom, pitch, shift: (u) => pitch * drawn(at(u)), hole: 0.065 * Math.sqrt(chunk),
-        holeLow: bottom + 0.25, holeHigh: top - 0.6, ridge: flat ? 0.7 : 1,
+    // The leather face itself: a solid band bowed round the barrel, its lit ridge and shaded edge laid on it.
+    fx.ribbon({
+      name: 'strap', segments: 40, color: 'primary', alpha: strapAlpha, glow: 0.25,
+      width: (u) => widthAt(at(u)), taper: endTaper, path: band,
+    });
+    fx.ribbon({
+      name: 'strap', segments: 24, color: lit, alpha: strapAlpha, glow: 0.2, taper: endTaper,
+      width: (u) => 0.14 * widthAt(at(u)),
+      path: (s, u) => {
+        const p = band(s, u);
+        return [p[0] - 0.26 * widthAt(at(u)) * endTaper(s), p[1], p[2] + 0.012];
+      },
+    });
+    fx.ribbon({
+      name: 'strap', segments: 24, color: shade, alpha: strapAlpha, glow: 0, taper: endTaper,
+      width: (u) => 0.165 * widthAt(at(u)),
+      path: (s, u) => {
+        const p = band(s, u);
+        return [p[0] + 0.3925 * widthAt(at(u)) * endTaper(s), p[1], p[2] + 0.012];
+      },
+    });
+
+    // Launch on the unit depth axis. The flat projection starts at z = 0;
+    // scaling the launch depth keeps the entire profile in its draw plane.
+    const mount = { from3d: { shape: 'sphere' as const, at: [0, 0, 1] as const, r: 0 } };
+
+    // A row of holes on the band, which slide up as the strap is drawn through the buckle. Each hole shrinks
+    // away before it reaches the buckle, and grows as it comes in at the foot.
+    const hole = 0.065 * Math.sqrt(chunk);
+    const holeLow = bottom + 0.25;
+    const holeHigh = top - 0.6;
+    const holeK0 = Math.ceil((holeLow - pitch * P * 1.4) / pitch);
+    const holeK1 = Math.floor(holeHigh / pitch);
+    fx.sprites({
+      name: 'strap', sprite: 'disc', count: Math.max(1, holeK1 - holeK0 + 1), life: DURATION, flight: mount,
+      size: 0.05, sizeOver: 1, alphaOver: strapAlpha, color: shade, glow: 0.05,
+      each(p) {
+        const t = at(p.u);
+        const cy = pitch * drawn(t) + (holeK0 + p.i) * pitch;
+        const grow = Math.max(0, Math.min(1, (holeHigh - cy) / 0.14)) * Math.max(0, Math.min(1, (cy - holeLow) / 0.14));
+        const y = cy + tug(t);
+        p.x += waveX(cy, t);
+        p.y += y;
+        p.z *= wrapZ(y) + 0.024;
+        p.size = hole * grow;
       },
     });
 
     // The stitching is crooked and uneven while the strap hangs slack and runs straight when it is taut.
-    fx.shape(girthStitch, {
-      name: 'stitching', size: strapSize, pos: strapPos, color: thread, alpha: strapAlpha, glow: 0,
-      p: {
-        width: (u) => w * (1 - 0.14 * Math.min(1, drawn(at(u)) / P)),
-        sag: (u) => sagAt(at(u)), phase, top, bottom, pitch: 0.2 * fx.p.stitching * Math.sqrt(chunk), shift: (u) => pitch * drawn(at(u)),
-        inset: 0.075 * Math.sqrt(chunk), dash: 0.05 * fx.p.stitching, thick: 0.03 * chunk,
-        wob: (u) => Math.max(0, 1 - 1.4 * Math.min(1, drawn(at(u)) / P)),
+    const stitchPitch = 0.2 * fx.p.stitching * Math.sqrt(chunk);
+    const stitchLow = bottom + 0.14;
+    const stitchHigh = top - 0.12;
+    const stitchInset = 0.075 * Math.sqrt(chunk);
+    const stitchK0 = Math.floor((stitchLow - pitch * P * 1.4) / stitchPitch - 0.5);
+    const stitchK1 = Math.floor(stitchHigh / stitchPitch - 0.5);
+    const stitchesPerRow = Math.max(1, stitchK1 - stitchK0 + 1);
+    fx.sprites({
+      name: 'stitching', sprite: 'disc', count: 2 * stitchesPerRow, life: DURATION, flight: mount,
+      size: 0.03 * chunk, sizeOver: 1, alphaOver: strapAlpha, color: thread, glow: 0,
+      each(p) {
+        const row = p.i < stitchesPerRow ? -1 : 1;
+        const k = stitchK0 + (p.i % stitchesPerRow);
+        const t = at(p.u);
+        const cy = pitch * drawn(t) + (k + 0.5) * stitchPitch;
+        if (cy < stitchLow || cy > stitchHigh) { p.size = 0; return; }
+        const pulled = Math.min(1, drawn(t) / P);
+        const wNow = w0 * (1 - 0.14 * pulled);
+        const wob = Math.max(0, 1 - 1.4 * pulled);
+        const zig = wob * 0.055 * Math.sin(k * 2.9 + phase * 3 + row * 1.7);
+        const tilt = wob * 0.55 * Math.sin(k * 1.7 + row * 2.1 + phase);
+        const y = cy + tug(t);
+        p.x += waveX(cy, t) + row * (wNow * 0.5 - stitchInset) + zig;
+        p.y += y;
+        p.z *= wrapZ(y) + 0.026;
+        p.size = 0.03 * chunk;
+        p.aspect = (0.05 * fx.p.stitching) / (0.03 * chunk);
+        p.rot = Math.PI / 2 - Math.atan(tilt);
       },
     });
 
@@ -175,37 +254,21 @@ export default defineEffect({
       const x = Math.min(1, (t - click) / 0.08);
       return Math.max(-0.15, 1 - ease.outBack(x));
     };
-    const fitting = { name: 'buckle', sprite: 'disc' as const, life: DURATION, flight: mount,
-      sizeOver: 1, alphaOver: strapAlpha, glow: 0.35 };
-    for (const side of [-1, 1]) {
-      fx.sprites({ ...fitting, count: 24, size: 0.052 * bs, color: 'accent', each(p) {
-        const a = 2 * p.i / Math.max(1, p.n - 1) - 1;
-        const scale = bs * ends(p.u);
-        p.x += 0.29 * a * scale;
-        p.y += buckleY + side * 0.21 * scale;
-        p.z *= (0.065 + 0.055 * (1 - a * a)) * scale;
-        p.size = 0.052 * scale;
-      } });
-      fx.sprites({ ...fitting, count: 18, size: 0.052 * bs, color: 'accent', each(p) {
-        const a = 2 * p.i / Math.max(1, p.n - 1) - 1;
-        const scale = bs * ends(p.u);
-        p.x += side * 0.29 * scale;
-        p.y += buckleY + 0.21 * a * scale;
-        p.z *= 0.065 * scale;
-        p.size = 0.052 * scale;
-      } });
-    }
-    fx.sprites({ ...fitting, count: 17, size: 0.04 * bs, color: 'core', each(p) {
-      const a = p.i / Math.max(1, p.n - 1);
-      const scale = bs * ends(p.u);
-      const angle = openAt(at(p.u)) * 0.78;
-      const lift = 0.4 * a * Math.sin(angle);
-      p.x += (-0.29 + 0.4 * a * Math.cos(angle)) * scale;
-      p.y += buckleY + 0.85 * lift * scale;
-      p.z *= (0.08 + 0.53 * lift) * scale;
-      const glint = Math.max(0, 1 - Math.abs(at(p.u) - click - 0.05) / 0.16);
-      p.size = (0.04 + 0.025 * glint + 0.025 * (1 - a) ** 8) * scale;
-    } });
+    // The buckle plate is laid on the curved leather, facing out along the barrel's normal at the buckle.
+    const buckleZ = wrapZ(buckleY);
+    const ny = (buckleY - midY) / (halfH * halfH);
+    const nz = buckleZ / (wrap * wrap);
+    const nLen = Math.hypot(ny, nz) || 1;
+    const buckleNormal: Vec3 = [0, ny / nLen, nz / nLen];
+    fx.shape(girthBucklePlate, {
+      name: 'buckle', size: [(u) => 0.44 * bs * ends(u), (u) => 0.44 * bs * ends(u)],
+      pos: [0, buckleY, buckleZ + 0.035], facing: buckleNormal,
+      color: 'accent', color2: 'core', alpha: strapAlpha, glow: 0.35,
+      p: {
+        open: (u) => openAt(at(u)), glint: (u) => Math.max(0, 1 - Math.abs(at(u) - click - 0.05) / 0.16),
+        frameW: 0.34 * bs, frameH: 0.26 * bs, bar: 0.07 * bs,
+      },
+    });
 
     // ---- the saddle: an arch over the top of the strap, which sinks and settles after the click
     const settle = fx.p.settle;
@@ -214,52 +277,47 @@ export default defineEffect({
       return settle * (0.11 * Math.sin(r * 10) * Math.exp(-r * 4.5) + 0.04 * (1 - Math.exp(-r * 9)));
     };
     const saddleY = H + 0.02;
-    const saddleZ = (x: number) => -0.38 * (x / ARCH) ** 2;
+    fx.ribbon({
+      name: 'saddle', segments: 32, width: 0.2, alpha: fade(0.06, 0.18), color: ['secondary', 'primary', 'secondary'], glow: 0.2,
+      taper: (s) => Math.min(1, 0.3 + 4 * Math.min(s, 1 - s)),
+      path: (s, u) => {
+        const x = (s - 0.5) * 2 * ARCH;
+        return [x, saddleY + 0.16 * (1 - (x / ARCH) ** 2) - dipAt(at(u)), -0.38 * (x / ARCH) ** 2];
+      },
+    });
     // A folded billet runs down from the arch and around the upper bar.
+    const billetLow = buckleY + 0.26 * bs * buckleNormal[2];
+    const billetZ = buckleZ + 0.035 - 0.26 * bs * buckleNormal[1] + 0.02;
     fx.sprites({
       name: 'saddle', sprite: 'disc', count: 16, life: DURATION, flight: mount,
       size: 0.069, sizeOver: 1, alphaOver: fade(0.06, 0.18), color: shade, glow: 0.1,
       each(p) {
         const s = p.i / Math.max(1, p.n - 1);
         const crown = saddleY + 0.16 - dipAt(at(p.u));
-        p.y += crown + s * (buckleY + 0.21 * bs - crown);
-        p.z *= 0.1 * s - 0.095 * Math.sin(Math.PI * s);
+        p.y += crown + s * (billetLow - crown);
+        p.z *= billetZ * Math.pow(s, 1.7) + 0.06 * Math.sin(Math.PI * s) * (1 - 0.4 * s);
         p.size = 0.069 * ends(p.u);
         p.aspect = 2.2 * bs;
         p.rot = 0;
       },
     });
-    for (const side of [-1, 1]) {
-      fx.sprites({
-        name: 'saddle', sprite: 'disc', count: 45, life: DURATION, flight: mount,
-        size: 0.1, sizeOver: 1, alphaOver: fade(0.06, 0.18), color: 'primary', glow: 0.2,
-        each(p) {
-          const s = p.i / Math.max(1, p.n - 1);
-          p.x += side * ARCH * s;
-          p.y += saddleY + 0.16 - 0.24 * s * s - dipAt(at(p.u));
-          p.z *= saddleZ(side * ARCH * s);
-          p.size = 0.1 * Math.min(1, 0.42 + 2 * (1 - s));
-          const edge = fx.look.rgb.secondary;
-          for (let j = 0; j < 3; j++) p.rgb[j] = p.rgb[j]! * (1 - s) + edge[j]! * s;
-        },
-      });
-    }
 
     // ---- the click: a ring, sparks and a short light at the buckle
+    const clickZ = buckleZ + 0.07;
     if (flat) {
       fx.shape(solidRing, {
-        name: 'click', at: click, dur: 0.26, pos: [0, buckleY], size: 0.55, color: 'core', color2: 'accent', glow: 0,
+        name: 'click', at: click, dur: 0.26, pos: [0, buckleY, clickZ], size: 0.55, color: 'core', color2: 'accent', glow: 0,
         p: { radius: ramp(0.2, 0.9, ease.outCubic), width: ramp(0.2 * chunk, 0) },
       });
     } else {
       fx.shape(ring, {
-        name: 'click', at: click, dur: 0.26, pos: [0, buckleY], size: 0.55, color: 'core', color2: 'accent', alpha: keys([0, 0.9], [1, 0]), glow: 0.9,
+        name: 'click', at: click, dur: 0.26, pos: [0, buckleY, clickZ], size: 0.55, color: 'core', color2: 'accent', alpha: keys([0, 0.9], [1, 0]), glow: 0.9,
         p: { radius: ramp(0.2, 0.9, ease.outCubic), width: ramp(0.2, 0.03, ease.out) },
       });
     }
     fx.sprites({
       name: 'click', at: click, sprite: 'spark', count: fx.p.sparks * n, emit: 0.03, life: [0.16, 0.34], from: { shape: 'disc', r: 0.12, at: [0, buckleY] },
-      flight: { from3d: { shape: 'sphere', r: 0.12, at: [0, buckleY, 0.08 * bs] }, dragZ: 4 },
+      flight: { from3d: { shape: 'sphere', r: 0.12, at: [0, buckleY, clickZ] }, dragZ: 4 },
       speed: [2, 4.6], drag: 5, gravity: 4, size: flat ? [0.035, 0.06] : [0.05, 0.09], aspect: flat ? [1.5, 2.4] : [2.5, 4.5], sizeOver: keys([0, 1], [0.7, 0.6], [1, 0]),
       color: ['core', 'accent', 'primary'], glow: 1,
     });
@@ -267,12 +325,17 @@ export default defineEffect({
 
     // ---- the sheen: a slanted gleam that runs up the wet leather as the saddle settles
     const gleam = 0.14 * fx.p.sheen;
-    fx.shape(girthSheen, {
-      name: 'sheen', at: click + 0.04, dur: 0.62, size: strapSize, pos: [0, 0], color: 'core', color2: lit, glow: 0.5,
+    fx.ribbon({
+      name: 'sheen', at: click + 0.04, dur: 0.62, segments: 16, color: ['accent', 'core', 'accent'], glow: 0.5,
       alpha: keys([0, 0], [0.12, 0.85], [0.8, 0.85], [1, 0]),
-      p: {
-        width: w * 0.86, sag: 0, phase, top, bottom, band: gleam,
-        at: (u) => bottom + 0.1 + (top - 0.62 - bottom) * ease.inOut(u), slant: 0.5,
+      width: 2 * gleam / Math.sqrt(1.25),
+      taper: (s) => Math.sqrt(Math.max(0, 1 - (2 * s - 1) ** 4)),
+      path: (s, u) => {
+        const t = Math.min(DURATION, click + 0.04 + u * 0.62);
+        const yAt = bottom + 0.1 + (top - 0.62 - bottom) * ease.inOut(u);
+        const x = waveX(yAt, t) + (2 * s - 1) * 0.36 * widthAt(t);
+        const y = yAt + 0.5 * (x - waveX(yAt, t)) + tug(t);
+        return [x, y, wrapZ(y) + 0.03];
       },
     });
 

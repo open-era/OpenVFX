@@ -6,6 +6,9 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** Depth of the coin card in front of the knuckle plates (toward the viewer is positive). */
+const COIN_Z = 0.23;
+
 export default defineEffect({
   id: 'ambient.knuckle-coin-roll',
   title: 'Flashing coin roll across fingers',
@@ -64,12 +67,46 @@ export default defineEffect({
       const dip = (calm ? 0.014 : 0.072) * Math.sin(phase(u)) ** 2;
       return [(i - 1.5) * 0.296 * size(u), (reach * crest + radius * 0.84 - dip) * size(u)];
     };
-    fx.shape(knuckleHand, { name: 'hand', dur, size, color: 'secondary', color2: 'primary', color3: 'accent',
-      glow: 0, p: { stepAt, reach, flex: lift } });
+
+    // ---- The gloved fist: an organic subject that keeps its drawing on upright plates in space. The palm and
+    // cuff stand furthest back, each lifting finger steps forward as its knuckle rises, and the thumb sits in
+    // front of them. Flat hosts ignore z and facing and composite the same drawing in the same order as before.
+    const handPaint = { color: 'secondary' as const, color2: 'primary' as const, color3: 'accent' as const, glow: 0 };
+    const handP = { stepAt, reach, flex: lift };
+    const palmFacing: [number, number, number] = [-0.24, 0.13, 1];
+    const thumbFacing: [number, number, number] = [0.48, -0.13, 1];
+    fx.shape(knuckleHand, {
+      name: 'hand', dur, size, ...handPaint, pos: [0, 0, -0.55], facing: palmFacing,
+      p: { ...handP, part: 0 },
+    });
+    for (let j = 0; j < 4; j++) {
+      const facing: [number, number, number] = [(j - 1.5) * 0.13, 0.1, 1];
+      fx.shape(knuckleHand, {
+        name: 'hand', dur, size, ...handPaint, facing,
+        pos: (u: number): [number, number, number] => [0, 0, -0.36 + 1.9 * lift * Math.max(0, 1 - Math.abs(j - stepAt(u)))],
+        p: { ...handP, part: j + 1 },
+      });
+    }
+    fx.shape(knuckleHand, {
+      name: 'hand', dur, size, ...handPaint, pos: [0, 0, -0.16], facing: thumbFacing,
+      p: { ...handP, part: 5 },
+    });
+
+    // ---- The coin stands upright on its own depth plane in front of the knuckles: its turning drawing is the
+    // thin disc seen from the front (the shader turns it edge-on); in space the fixed upright plane foreshortens
+    // as the view moves round, and it sits clear of the hand plates as they lift their fingers forward.
     const shine = fx.look.backdrop === 'light' && !fx.recoloured('coin') ? 'light' : 'core';
-    fx.shape(knuckleCoin, { name: 'coin', dur, pos: center, size: u => size(u) * radius / 0.82,
+    fx.shape(knuckleCoin, {
+      name: 'coin', dur,
+      pos: u => {
+        const [x, y] = center(u);
+        return [x, y, COIN_Z];
+      },
+      facing: 'upright',
+      size: u => size(u) * radius / 0.82,
       color: 'gold', color2: shine, color3: 'accent', glow: 0,
-      p: { phase: calm ? u => 0.24 * stepAt(u) : phase, stamp, tilt, teeth: Math.round(teeth) } });
+      p: { phase: calm ? u => 0.24 * stepAt(u) : phase, stamp, tilt, teeth: Math.round(teeth) },
+    });
     for (let j = 0; j < 4; j++) {
       const at = start + beat * j;
       const span = calm ? 0.32 : 0.23;
@@ -80,7 +117,7 @@ export default defineEffect({
           const age = (at + (u - 0.5) * span) / dur;
           const [x, y] = center(age);
           const rim = radius * size(age) * 0.94;
-          return [x + side * rim * Math.cos(angle), y + rim * Math.sin(angle)];
+          return [x + side * rim * Math.cos(angle), y + rim * Math.sin(angle), COIN_Z + 0.04 + 0.04 * j];
         },
         rot: u => slant + side * (calm ? 0 : 0.55 * (u - 0.5)),
         size: u => glint * Math.sqrt(fx.intensity) * (calm ? 0.92 : 2.2) * Math.sin(Math.PI * u) ** 2,

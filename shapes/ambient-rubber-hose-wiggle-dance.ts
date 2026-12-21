@@ -208,3 +208,44 @@ vec4 shape(vec2 uv) {
   return vec4(mix(haloCol, inked(col, d), cov), a);
 }`,
 });
+
+// Flat hosts foreshorten ground solids vertically by cos 30: geometry heights are stretched by 1 / cos 30
+// so the flat view shows the drawing's own silhouette while the depth view stands on the floor.
+const TALL = 1.1547005383792515;
+
+/**
+ * Solid bowler hat: a turned body around the up axis in the drawing's own coordinates (1 is the shape
+ * quad half-size): rounded dome crown over a swept brim. Profiles are [radius, height], bottom to top.
+ */
+export const hoseHatSolid = {
+  kind: 'lathe',
+  profile: ([
+    [0, -0.27], [0.47, -0.27], [0.59, -0.24], [0.63, -0.19], [0.63, -0.12], [0.52, -0.10],
+    [0.37, -0.07], [0.355, 0.02], [0.335, 0.12], [0.305, 0.25], [0.26, 0.36], [0.20, 0.44],
+    [0.10, 0.495], [0, 0.51],
+  ] as readonly (readonly [number, number])[]).map(([r, z]) => [r, Number((z * TALL).toFixed(4))] as const),
+  segments: 16,
+} as const;
+
+/**
+ * Solid hatstand: a bevelled extrusion of the drawing's own stand outline (round foot, tapered post,
+ * ball finial and two pegs), its height stretched by 1 / cos 30 with the foot at the origin so the
+ * flat view shows the drawing's silhouette and a small tilt sways the post from its foot. Outline is
+ * [right, up] in drawing units; depth is the stand's thickness.
+ */
+export const hoseStandSolid = {
+  kind: 'extrude',
+  outline: ([
+    [-0.34, -0.665], [0.34, -0.665], [0.40, -0.62], [0.425, -0.58], [0.40, -0.54], [0.34, -0.495],
+    [0.09, -0.495], [0.088, -0.30], [0.084, -0.05], [0.080, 0.08], [0.072, 0.124],
+    [0.291, 0.265], [0.310, 0.284], [0.317, 0.31], [0.310, 0.336], [0.291, 0.355], [0.265, 0.362],
+    [0.239, 0.355], [0.077, 0.272], [0.075, 0.38], [0.117, 0.437], [0.117, 0.523], [0.062, 0.588],
+    [0, 0.605], [-0.062, 0.588], [-0.117, 0.523], [-0.117, 0.437], [-0.075, 0.38],
+    [-0.077, 0.272], [-0.239, 0.355], [-0.265, 0.362], [-0.291, 0.355], [-0.310, 0.336],
+    [-0.317, 0.31], [-0.310, 0.284], [-0.291, 0.265], [-0.072, 0.124],
+    [-0.080, 0.08], [-0.084, -0.05], [-0.088, -0.30], [-0.09, -0.495], [-0.34, -0.495],
+    [-0.40, -0.54], [-0.425, -0.58], [-0.40, -0.62],
+  ] as readonly (readonly [number, number])[]).map(([x, y]) => [x, Number(((y + 0.665) * TALL).toFixed(4))] as const),
+  depth: 0.32,
+  bevel: 0.04,
+} as const;

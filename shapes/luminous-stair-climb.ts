@@ -42,9 +42,9 @@ vec4 shape(vec2 uv) {
   vec3 rgb = mix(face, treadCol, tread);
   float lip = fillw((abs(below - 0.018) - 0.024) / unit, 0.06);
   rgb = mix(rgb, mix(c2, c1, 0.3 * (1.0 - li)), lip);
-  // Darker seam at the foot of each riser, so the blocks read as separate stones.
-  float seam = fillw((abs(q.x - cx * run) - 0.014) / unit, 0.05);
-  rgb = mix(rgb, c0 * 0.62, seam * 0.62);
+  // Darker joint between the overlapping step columns, painted into the stone so the union stays opaque.
+  float joint = cx > 0.5 ? fillw((abs(q.x - cx * run - 0.055) - 0.026) / unit, 0.0) : 0.0;
+  rgb = mix(rgb, c0 * 0.62, joint * 0.62);
   // Build-in and dissolve fronts still move from the foot to the top, but each step wipes as a whole block:
   // the front coordinate stays inside the column, so no lower strip of an upper step lingers behind.
   float fx = clamp(q.x / run - cx, 0.0, 1.0);
@@ -65,7 +65,7 @@ vec4 shape(vec2 uv) {
   float glowAmt = clamp(soft * EDGE * (0.5 * li * band + 0.9 * rim), 0.0, 1.0);
   float bloom = glowAmt * halo(max(d, 0.0), 0.12 * unit);
   rgb = mix(rgb, c2, glowAmt * 0.45);
-  float cov = fillw(d / unit, 0.15);
+  float cov = fillw(d / unit, 0.0);
   float a = max(cov, bloom) * vis;
   return vec4(inked(rgb, d * 1.6 / unit), a);
 }`,

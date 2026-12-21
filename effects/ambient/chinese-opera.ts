@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec2, Vec3 } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
 
 type Param = 'lines' | 'drawTime' | 'length' | 'thickness' | 'bend' | 'spacing' | 'tilt' | 'hold' | 'flecks' | 'shine';
@@ -72,6 +72,13 @@ function brush(fx: Fx<Param>, calm: boolean): void {
       const o = off + sag;
       return [c * t + nrm[0] * o, s * t + nrm[1] * o];
     };
+    const path3 = (q: number, along = 0, layerZ = 0): Vec3 => {
+      const [x, y] = path(q, along);
+      // Wrap strokes across a rounded mask profile: bowing forward at mid-cheek and sweeping back toward the ends.
+      const arch = Math.sin(Math.PI * q) - 0.35;
+      const z = len * 0.28 * arch + (i - mid) * 0.14 - Math.abs(off) * 0.06 + layerZ;
+      return [x, y, z];
+    };
     const start = LEAD + i * gap;
     const drawn = start + draw;
     const wipeAt = wipeFrom + i * WIPE_STEP;
@@ -91,18 +98,18 @@ function brush(fx: Fx<Param>, calm: boolean): void {
 
     if (soft) {
       fx.ribbon({
-        name: 'edge', at: start, dur: life, path: (q) => path(q), head: (u) => reach(abs(u)), tail: (u) => wiped(abs(u)),
+        name: 'edge', at: start, dur: life, path: (q) => path3(q, 0, -0.025), head: (u) => reach(abs(u)), tail: (u) => wiped(abs(u)),
         width: (u) => width(u) * 1.7, taper, color: rim, alpha: 0.38, glow: 1, segments: 28,
       });
     }
     fx.ribbon({
-      name: 'stroke', at: start, dur: life, path: (q) => path(q), head: (u) => reach(abs(u)), tail: (u) => wiped(abs(u)),
+      name: 'stroke', at: start, dur: life, path: (q) => path3(q), head: (u) => reach(abs(u)), tail: (u) => wiped(abs(u)),
       width, taper, color: body, alpha: 1, glow: 0.45, segments: 28,
     });
 
     // The wet sheen: a bright line along the upper side of the paint, drying away from the temple end after the brush.
     fx.ribbon({
-      name: 'wet', at: start, dur: draw + GLINT_WAIT + DRY, path: (q) => path(q, 0.2 * th),
+      name: 'wet', at: start, dur: draw + GLINT_WAIT + DRY, path: (q) => path3(q, 0.2 * th, 0.025),
       head: (u) => reach(u * (draw + GLINT_WAIT + DRY)), tail: (u) => dryness(u * (draw + GLINT_WAIT + DRY)),
       width: th * 0.3, taper, color: hot('wet'), alpha: 0.9, glow: 1, segments: 28,
     });
@@ -114,14 +121,14 @@ function brush(fx: Fx<Param>, calm: boolean): void {
     const place = (u: number): number => (calm ? 0.5 : rise(u) * (1 + GLINT_SPAN) - GLINT_SPAN * 0.5);
     const lit = (u: number): number => clamp01(place(u));
     fx.ribbon({
-      name: 'glint', at: sweepAt, dur: GLINT, path: (q) => path(q, 0.16 * th),
+      name: 'glint', at: sweepAt, dur: GLINT, path: (q) => path3(q, 0.16 * th, 0.04),
       head: (u) => (calm ? 0.5 + GLINT_SPAN * 0.5 * keys([0, 0], [0.5, 1], [1, 0])(u) : clamp01(rise(u) * (1 + GLINT_SPAN))),
       tail: (u) => (calm ? 0.5 - GLINT_SPAN * 0.5 * keys([0, 0], [0.5, 1], [1, 0])(u) : clamp01(rise(u) * (1 + GLINT_SPAN) - GLINT_SPAN)),
       width: (u) => th * 0.5 * fx.p.shine * (calm ? 1 : 0.55 + 0.45 * Math.sin(Math.PI * clamp01(u))), color: 'core', alpha: 1, glow: 1, segments: 20,
     });
     if (soft) {
       fx.shape(glow, {
-        name: 'glint', at: sweepAt, dur: GLINT, pos: (u) => path(lit(u), 0.16 * th),
+        name: 'glint', at: sweepAt, dur: GLINT, pos: (u) => path3(lit(u), 0.16 * th, 0.04),
         size: (u) => (0.2 + 0.4 * th) * fx.p.shine * Math.sin(Math.PI * clamp01(u)), color: 'core', color2: lamp, alpha: 0.55, glow: 1, p: { power: 1.8 },
       });
     }
@@ -129,7 +136,7 @@ function brush(fx: Fx<Param>, calm: boolean): void {
     if (!calm) {
       // The brush tip: a hot dot of pigment riding the line, drawn only while it is moving.
       fx.shape(disc, {
-        name: 'brush', at: start, dur: draw, pos: (u) => path(reach(u * draw)),
+        name: 'brush', at: start, dur: draw, pos: (u) => path3(reach(u * draw), 0, 0.05),
         size: (u) => th * 0.42 * (1 + 0.4 * Math.sin(Math.PI * u)) + 0.04, color: hot('brush'), color2: hot('brush'), alpha: 1, glow: 0.8,
         p: { radius: 0.55, bloom: 0.6 },
       });
@@ -141,10 +148,13 @@ function brush(fx: Fx<Param>, calm: boolean): void {
           const q1 = (k + 1) / pieces;
           const a = path(q0);
           const b = path(q1);
+          const zMid = path3(0.5 * (q0 + q1))[2];
           const hit = start + draw * reachAt(q1);
           fx.sprites({
             name: 'flecks', sprite: 'mote', at: Math.min(hit, start + draw), count: (fx.p.flecks * n) / pieces, emit: 0.06, life: [0.3, 0.55],
-            from: { shape: 'line', from: a, to: b }, dir: Math.atan2(nrm[1], nrm[0]), spread: 2.8, speed: [1.1, 3.2], drag: 4, gravity: 3.5,
+            from: { shape: 'line', from: a, to: b },
+            depthOffset: (p) => zMid + (p.r[3] - 0.5) * (0.35 + 0.65 * p.u) * 0.9,
+            dir: Math.atan2(nrm[1], nrm[0]), spread: 2.8, speed: [1.1, 3.2], drag: 4, gravity: 3.5,
             size: [0.05, 0.1], sizeOver: keys([0, 1], [0.7, 0.8], [1, 0]), alphaOver: keys([0, 1], [0.7, 1], [1, 0]), color: spatter, glow: 0.4,
           });
         }

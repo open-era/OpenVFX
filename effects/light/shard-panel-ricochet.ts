@@ -20,23 +20,25 @@ function ricochet(fx: Fx<keyof typeof params>, calm: boolean) {
   const end = last + 0.22;
   const finish = end + 0.22;
   const skew = Math.cos(fx.rand.angle()) * 0.09;
-  const points: [number, number][] = [
-    [-1.58 * spacing, 0.16 * height], [-spacing, -height], [skew, height],
-    [spacing, -height], [1.58 * spacing, 0.16 * height],
+  const zSpan = spacing * 0.52;
+  const points: [number, number, number][] = [
+    [-1.58 * spacing, 0.16 * height, 0.72 * zSpan], [-spacing, -height, -zSpan], [skew, height, zSpan],
+    [spacing, -height, -0.78 * zSpan], [1.58 * spacing, 0.16 * height, 0.72 * zSpan],
   ];
   const times = [0, first, first + beat, last, end];
   const clamp = (n: number) => Math.max(0, Math.min(1, n));
   const envelope = (t: number) => ease.outCubic(clamp(t / 0.15)) * clamp((finish - t) / 0.32);
 
   for (let i = 1; i <= 3; i++) {
-    const [x, y] = points[i]!;
+    const [x, y, z] = points[i]!;
     const sign = i === 2 ? -1 : 1;
     const at = times[i]!;
     const depth = panelSize * 0.27;
     const press = (t: number) => calm ? 0 : Math.sin(Math.PI * clamp((t - at) / 0.19)) * 0.07 * k;
     const pad = (u: number) => envelope(u * finish) * (1 + press(u * finish) * 1.6);
+    const panelFacing: [number, number, number] = i === 1 ? [0.22, 0, 0.975] : i === 3 ? [-0.22, 0, 0.975] : [0, 0, 1];
     fx.shape(reboundPanel, {
-      name: 'panels', dur: finish, pos: u => [x, y - sign * (depth * 0.8 + press(u * finish))],
+      name: 'panels', dur: finish, pos: u => [x, y - sign * (depth * 0.8 + press(u * finish)), z], facing: panelFacing,
       size: [u => panelSize * pad(u), u => depth * pad(u)], rot: sign < 0 ? Math.PI : 0,
       color: 'secondary', color2: 'primary', color3: 'accent',
       p: { hit: u => {
@@ -49,16 +51,17 @@ function ricochet(fx: Fx<keyof typeof params>, calm: boolean) {
 
   // Clip each leg separately so the tail folds exactly at the striking rail, even after a second bounce.
   for (let i = 0; i < 4; i++) {
-    const [x, y] = points[i]!;
+    const [x, y, z] = points[i]!;
     const dx = points[i + 1]![0] - x;
     const dy = points[i + 1]![1] - y;
+    const dz = points[i + 1]![2] - z;
     const start = times[i]!;
     const leg = times[i + 1]! - start;
     const linger = Math.min(tail, i === 3 ? 0.1 : finish - times[i + 1]!);
     const dur = calm ? finish : leg + linger;
     fx.ribbon({
       name: 'wake', at: calm ? 0 : start, dur, segments: 12,
-      path: s => [x + dx * s, y + dy * s],
+      path: s => [x + dx * s, y + dy * s, z + dz * s],
       head: u => calm ? 1 : clamp(u * dur / leg),
       tail: u => calm ? 0 : clamp((u * dur - linger) / leg),
       width: u => shardSize * k * (calm ? 0.31 * envelope(u * finish) : 0.54 * (1 - clamp((u * dur - leg) / linger))),
@@ -69,17 +72,19 @@ function ricochet(fx: Fx<keyof typeof params>, calm: boolean) {
   for (let i = 1; i <= 3; i++) {
     const at = times[i];
     const sign = i === 2 ? -1 : 1;
-    const pos = points[i];
+    const [x, y, z] = points[i]!;
+    const panelFacing: [number, number, number] = i === 1 ? [0.22, 0, 0.975] : i === 3 ? [-0.22, 0, 0.975] : [0, 0, 1];
     const flash = (u: number) => flare * k * (calm ? 0.58 * Math.sin(Math.PI * u) : (1 - u * u) * (1 - 0.55 * u));
     fx.shape(panelGlint, {
-      name: 'flash', at, dur: calm ? 0.34 : 0.26, pos, size: [u => 1.22 * flash(u), u => 0.78 * flash(u)],
+      name: 'flash', at, dur: calm ? 0.34 : 0.26, pos: [x, y, z], facing: panelFacing, size: [u => 1.22 * flash(u), u => 0.78 * flash(u)],
       color: 'primary', color2: 'core', glow: calm ? 0.1 : 0.65,
     });
     if (!calm) {
       fx.sprites({
-        name: 'chips', sprite: 'shard', at, from: { shape: 'point', at: pos }, count: sparks * fx.intensity,
+        name: 'chips', sprite: 'shard', at, from: { shape: 'point', at: [x, y] }, count: sparks * fx.intensity,
         dir: sign * Math.PI / 2, spread: 2.7, speed: [1.4, 4.2], drag: 4, gravity: 3.5,
         life: [0.17, 0.34], size: [0.05, 0.085], aspect: [1.3, 2.4], sizeOver: fall(0.17),
+        depthOffset: p => z + (p.r[3] - 0.5) * 1.1 * p.u,
         color: ['core', 'accent', 'primary'], glow: 0.48,
       });
     }
@@ -91,13 +96,14 @@ function ricochet(fx: Fx<keyof typeof params>, calm: boolean) {
   fx.shape(prismSplinter, {
     name: 'shard', dur: calm ? finish : end,
     pos: u => {
-      if (calm) return [skew, height - shardSize * 0.6];
+      if (calm) return [skew, height - shardSize * 0.6, zSpan];
       const t = u * end;
       const j = segment(t);
       const f = (t - times[j]!) / (times[j + 1]! - times[j]!);
-      const [x, y] = points[j]!;
-      return [x + (points[j + 1]![0] - x) * f, y + (points[j + 1]![1] - y) * f];
+      const [x, y, z] = points[j]!;
+      return [x + (points[j + 1]![0] - x) * f, y + (points[j + 1]![1] - y) * f, z + (points[j + 1]![2] - z) * f];
     },
+    facing: 'upright',
     size: [radius, u => radius(u) * 0.62],
     rot: u => {
       if (calm) return 0.35;

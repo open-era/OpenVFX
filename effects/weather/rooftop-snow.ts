@@ -1,5 +1,5 @@
-import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Role } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, hash, Rng } from '../../core/index.ts';
+import type { MeshSpec, Role, Vec2, Vec3 } from '../../core/index.ts';
 import { roofSnow, slateRoof } from '../../shapes/rooftop-snow.ts';
 
 /** Quad padding shared with both shaders: the roof fills the inner 1/1.4 of the quad, leaving room for piled snow. */
@@ -8,6 +8,33 @@ const PAD = 1.4;
 const RISE = 0.646;
 /** Roof slope in effect units, from RISE and the shader's 0.907 slope. */
 const SLOPE = RISE * 0.907;
+/** Cos of the 30 degree tilt a flat host gives the ground, the factor a solid's vertical size keeps there. */
+const FLAT_SQUASH = Math.sqrt(3) / 2;
+
+/** Inverse of an odd 32-bit constant modulo 2^32 (Newton steps on the low bits). */
+function invOdd(c: number): number {
+  let x = 1;
+  for (let i = 0; i < 6; i += 1) x = Math.imul(x, 2 - Math.imul(c, x)) >>> 0;
+  return x;
+}
+
+/** Undo `x ^ (x >>> s)` over 32 bits, recovering the top bits first. */
+function undoShift(y: number, s: number): number {
+  let x = y >>> 0;
+  for (let i = 0; i < Math.ceil(32 / s) + 1; i += 1) x = (y ^ (x >>> s)) >>> 0;
+  return x;
+}
+
+/** Undo `hash(seed, b)`: the mixer is a chain of odd multiplies and right-shifts, each invertible. */
+function seedOfHash(h: number, b: number): number {
+  let v = undoShift(h, 16);
+  v = undoShift(Math.imul(v, invOdd(0xc2b2ae35)) >>> 0, 15);
+  v = undoShift(Math.imul(v, invOdd(0x85ebca6b)) >>> 0, 16);
+  v = undoShift(Math.imul(v, invOdd(0x297a2d39)) >>> 0, 13);
+  const k = Math.imul(b, 0xc2b2ae35) >>> 0;
+  v = undoShift(Math.imul((v ^ k) >>> 0, invOdd(0x2c1b3c6d)) >>> 0, 15);
+  return Math.imul((v ^ 0x9e3779b9) >>> 0, invOdd(0x85ebca6b)) | 0;
+}
 
 type Flake = {
   x: number; y: number; vx: number; vy: number; phase: number; weight: number;
@@ -67,6 +94,11 @@ export default defineEffect({
     const { span, depth, reach, lump, count, size, sway, fall } = fx.p;
     const D = fx.duration;
     const H = span * RISE;
+    // The builder's own generator starts from hash(playSeed, 0xb11d); reading its first state recovers that
+    // seed, so each flake field can keep the exact seeded stream it had before the solid roof joined the layers.
+    const randState = ((fx.rand as unknown as { s?: number }).s ?? 0) >>> 0;
+    const recovered = seedOfHash(randState, 0xb11d);
+    const playSeed = (hash(recovered, 0xb11d) >>> 0) === randState ? recovered : 0;
     const grain = fx.rand.range(0, 7);
     const phase0 = fx.rand.angle();
     const light = fx.look.backdrop === 'light';
@@ -74,10 +106,46 @@ export default defineEffect({
     const coat = (t: number) => ease.outCubic(clamp01((t - 0.12) / (D * 0.7)));
     const roofTop = (x: number) => H - SLOPE * Math.abs(x);
     const roofHalf = 0.97 * span;
+    // The solid gable prism behind the painted face. Its flat silhouette must stay inside the opaque core of
+    // the painted roof face (the shader's soft edge band is 0.12 * edge of the quad), so the outline is inset
+    // to the flat-squashed opaque core: a flat 2D host draws the solid's front silhouette squashed by cos 30
+    // degrees about the play origin. The chamfer is a safe margin under fwidth antialiasing in tiny cells.
+    const edge = fx.look.edge;
+    const inset = fx.look.theme.pixel > 0 ? 0.1 : Math.max(0.12 * edge + 0.072, 0.15);
+    const c0 = 0.34 * (1 - FLAT_SQUASH);
+    const baseQ = (-0.22 + inset + c0) / FLAT_SQUASH;
+    const apexQ = (0.66 - inset + c0) / FLAT_SQUASH;
+    const baseX = Math.min(0.97 - inset, (0.88 - 2 * inset) / 0.907) * 0.985;
+    const prismDepth = 0.38 * span;
+    const roofSolid: MeshSpec['geometry'] = {
+      kind: 'extrude',
+      outline: [
+        [0, H * (0.34 + apexQ)],
+        [-baseX * span, H * (0.34 + baseQ)],
+        [baseX * span, H * (0.34 + baseQ)],
+      ] as Vec2[],
+      depth: prismDepth,
+      bevel: Math.min(0.05, 0.16 * prismDepth),
+    };
+    // The painted faces stand just in front of the prism's front face, fixed upright in the scene so the
+    // solid's sides and ridge show behind them as the camera turns.
+    const faceZ = prismDepth / 2 + 0.04;
+    const yAt = (t: number) => 0.34 * H * show(t);
 
+    // The solid is held back while the painted roof is still a sub-pixel speck, then grows with it.
+    const solidScale = (t: number) => {
+      const k = show(t);
+      return k * ease.smooth(clamp01((k - 0.18) / 0.14));
+    };
+    fx.mesh({
+      name: 'roof', dur: D, size: u => solidScale(u * D),
+      geometry: roofSolid, variation: 0,
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.45, emissive: 0.08, fallback: 'none',
+    });
     fx.shape(slateRoof, {
       name: 'roof', dur: D,
-      pos: u => [0, 0.34 * H * show(u * D)],
+      pos: (u): Vec3 => [0, yAt(u * D), faceZ * show(u * D)],
+      facing: 'upright',
       size: [u => span * PAD * show(u * D), u => H * PAD * show(u * D)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     });
@@ -88,7 +156,8 @@ export default defineEffect({
     const coatC: Role = tinted ? 'accent' : light ? 'core' : 'secondary';
     fx.shape(roofSnow, {
       name: 'coating', dur: D,
-      pos: u => [0, 0.34 * H * show(u * D)],
+      pos: (u): Vec3 => [0, yAt(u * D), (faceZ + 0.03) * show(u * D)],
+      facing: 'upright',
       size: [u => span * PAD * show(u * D), u => H * PAD * show(u * D)],
       color: coatA, color2: coatB, color3: coatC, glow: 0,
       p: { cover: u => reach * coat(u * D), thick: depth / H, lump, grain },
@@ -104,7 +173,10 @@ export default defineEffect({
       const mainRole: Role = light ? shade : snow;
       fx.sim({
         name,
-        init(rng) {
+        init() {
+          // The two flake fields keep their original slots (2 and 3) in the seeded stream, so the drawing
+          // they made before the roof gained its solid volume stays exactly as it was.
+          const rng = new Rng(hash(playSeed, fine ? 2 : 3, 0x51));
           const grains: Flake[] = Array.from({ length: total }, (_, i) => {
             const x = rng.range(-0.85, 0.85) * span;
             const phase = (i * 0.618034 + rng.range(0, 0.04)) % 1;

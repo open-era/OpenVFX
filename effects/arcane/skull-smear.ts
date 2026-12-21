@@ -1,6 +1,14 @@
 import { defineEffect, ease, keys } from '../../core/index.ts';
 import { skullSmear } from '../../shapes/skull-smear.ts';
 
+// Depth of the two drawn plates in units of the skull's own half-size: the focused face stands forward, and the
+// folded ink imprint sits behind it, peeling further back while the smear is still out of focus.
+const SKULL_DEPTH = 0.08;
+const IMPRINT_DEPTH = 0.10;
+const IMPRINT_FOLD = 0.26;
+// Streak heads arrive just in front of the face plane; their tails trail behind it in depth and reel in over life.
+const STREAK_HEAD = 0.07;
+
 export default defineEffect({
   id: 'arcane.skull-smear',
   title: 'Distorted smear sharpening into a skull',
@@ -49,11 +57,15 @@ export default defineEffect({
       const reach = spread * fx.rand.range(0.76, 1) * (calm ? 0.64 : 1);
       const curl = fx.rand.range(-0.12, 0.12);
       const thick = fx.rand.range(0.033, 0.081);
+      // Tail depth fan: derived from the streak's index and phase so the seeded random stream is unchanged.
+      const zTail = 0.09 - 0.42 * (0.5 + 0.5 * Math.sin(i * 2.3 + phase * 1.7 + side * 0.5));
       fx.ribbon({
         name: 'streaks', dur: fx.duration * focus * fx.rand.range(0.61, 0.76),
         path: (s, u) => {
           const x = 0.13 + 0.33 * u + (reach - 0.13 - 0.33 * u) * (1 - s) * (1 - ease.in(u));
-          return [side * scale * x, scale * (y + curl * x + warp * 0.14 * Math.sin(6 * s + phase + 2 * u))];
+          const settle = (1 - s) * (1 - ease.in(u));
+          const z = STREAK_HEAD + (zTail - STREAK_HEAD) * settle + 0.05 * Math.sin(5 * s + phase + 2 * u) * (1 - s);
+          return [side * scale * x, scale * (y + curl * x + warp * 0.14 * Math.sin(6 * s + phase + 2 * u)), scale * z];
         },
         width: u => scale * thick * Math.sin(Math.PI * u), taper: s => Math.sin(Math.PI * s) ** 0.7,
         color: i % 3 ? ['secondary', 'primary', 'accent'] : ['accent', 'secondary'], glow: 0.26,
@@ -61,11 +73,14 @@ export default defineEffect({
     }
     fx.shape(skullSmear, {
       name: 'imprint', dur: fx.duration, size: u => body(u) * (1.012 + 0.05 * blur(u)),
-      pos: u => [-body(u) * (0.005 + blur(u) * 0.12), -body(u) * 0.038],
-      rot: tilt, color: 'secondary', color2: 'secondary', color3: 'accent', glow: 0.05, alpha, p,
+      pos: u => [-body(u) * (0.005 + blur(u) * 0.12), -body(u) * 0.038,
+        -body(u) * (IMPRINT_DEPTH + IMPRINT_FOLD * blur(u))],
+      facing: [-0.15, 0, 1], rot: tilt, color: 'secondary', color2: 'secondary', color3: 'accent', glow: 0.05, alpha, p,
     });
     fx.shape(skullSmear, {
-      name: 'skull', dur: fx.duration, size: body, rot: tilt, alpha, glow: flat ? 0 : 0.2,
+      name: 'skull', dur: fx.duration, size: body,
+      pos: u => [0, 0, body(u) * SKULL_DEPTH],
+      facing: 'upright', rot: tilt, alpha, glow: flat ? 0 : 0.2,
       color: 'primary', color2: 'secondary', color3: 'accent', p,
     });
     fx.sound('chime', { at: fx.duration * focus, volume: 0.45 });

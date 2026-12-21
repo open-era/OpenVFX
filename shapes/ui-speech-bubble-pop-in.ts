@@ -2,6 +2,107 @@
 // and three sequentially popping round typing dots inside it.
 import { defineShape } from '../core/define.ts';
 
+/** Extruded solid outline: a flat [right, up] outline pushed to a depth, with an optional bevel. */
+type Solid = { kind: 'extrude'; outline: [number, number][]; depth: number; bevel?: number };
+
+/** UV-space layout of the marshmallow cushion and its curved tail, shared by the shader and the solid mesh. */
+interface BubbleLayout {
+  baseQuadW: number;
+  baseQuadH: number;
+  hw: number;
+  hh: number;
+  cornerR: number;
+  bodyY: number;
+  tailBase: readonly [number, number];
+  tailTip: readonly [number, number];
+  tailRadius: (t: number) => number;
+}
+
+function layoutOf(S: number, W: number, tail: number): BubbleLayout {
+  const baseQuadW = S * (0.88 + 0.36 * W);
+  const baseQuadH = S * (1.06 + 0.1 * tail);
+  const hw = Math.min(0.72, Math.max(0.28, 0.44 + 0.18 * W));
+  const hh = 0.5;
+  const bodyY = 0.12;
+  const tl = Math.min(0.48, Math.max(0.08, 0.15 + 0.17 * tail));
+  const r0 = 0.145 * Math.min(hw, hh) * 2.0;
+  return {
+    baseQuadW, baseQuadH, hw, hh, cornerR: Math.min(hw, hh) * 0.78, bodyY,
+    tailBase: [-hw * 0.34, bodyY - hh * 0.58],
+    tailTip: [-hw * 0.56 - tl * 0.32, bodyY - hh - tl * 0.88],
+    tailRadius: (t) => r0 + (0.022 - r0) * Math.pow(t, 0.85),
+  };
+}
+
+/** Rounded cushion outline in local effect units (right, up), matching the shader's rounded rectangle. */
+function cushionOutline(L: BubbleLayout): [number, number][] {
+  const { baseQuadW, baseQuadH, hw, hh, cornerR, bodyY } = L;
+  const hx = hw - cornerR;
+  const hy = hh - cornerR;
+  const pts: [number, number][] = [];
+  const seg = 2;
+  for (let c = 0; c < 4; c += 1) {
+    const cx = c === 0 || c === 3 ? hx : -hx;
+    const cy = c === 0 || c === 1 ? hy : -hy;
+    const a0 = (c * Math.PI) / 2;
+    for (let j = 0; j <= seg; j += 1) {
+      const a = a0 + (j / seg) * (Math.PI / 2);
+      const ux = cx + Math.cos(a) * cornerR;
+      const uy = bodyY + cy + Math.sin(a) * cornerR;
+      pts.push([ux * baseQuadW, uy * baseQuadH]);
+    }
+  }
+  return pts;
+}
+
+/** Curved tapered tail outline in local effect units, following the shader's curved capsule. */
+function tailOutline(L: BubbleLayout): [number, number][] {
+  const { baseQuadW, baseQuadH, tailBase, tailTip, tailRadius } = L;
+  const dx = tailTip[0] - tailBase[0];
+  const dy = tailTip[1] - tailBase[1];
+  const steps = 8;
+  const uv: [number, number][] = [];
+  const point = (t: number): [number, number] => {
+    const w = t * Math.PI;
+    return [tailBase[0] + dx * t - 0.048 * Math.sin(w), tailBase[1] + dy * t];
+  };
+  const side = (t: number, sign: number): [number, number] => {
+    const w = t * Math.PI;
+    const tx = dx - 0.048 * Math.PI * Math.cos(w);
+    const ty = dy;
+    const len = Math.hypot(tx, ty) || 1;
+    const [px, py] = point(t);
+    const r = tailRadius(t);
+    return [px + (sign * -ty * r) / len, py + (sign * tx * r) / len];
+  };
+  for (let i = 0; i <= steps; i += 1) uv.push(side(i / steps, 1));
+  const w1 = Math.PI;
+  const tx = dx - 0.048 * Math.PI * Math.cos(w1);
+  const ty = dy;
+  const len = Math.hypot(tx, ty) || 1;
+  const at = Math.atan2(ty, tx);
+  const [px, py] = point(1);
+  const r1 = tailRadius(1);
+  for (let j = 1; j < 4; j += 1) {
+    const a = at + Math.PI / 2 - (j * Math.PI) / 4;
+    uv.push([px + Math.cos(a) * r1, py + Math.sin(a) * r1]);
+  }
+  for (let i = steps; i >= 0; i -= 1) uv.push(side(i / steps, -1));
+  return uv.map(([x, y]) => [x * baseQuadW, y * baseQuadH]);
+}
+
+/** Solid cushion and curved tail for the 3D marshmallow bubble, in local effect units before `size` scales them. */
+export function speechBubbleSolids(S: number, W: number, tail: number): { body: Solid; tail: Solid; depth: number; tailDepth: number } {
+  const L = layoutOf(S, W, tail);
+  const depth = 0.5 * S;
+  const tailDepth = 0.31 * S;
+  return {
+    depth, tailDepth,
+    body: { kind: 'extrude', outline: cushionOutline(L), depth, bevel: 0.15 * S },
+    tail: { kind: 'extrude', outline: tailOutline(L), depth: tailDepth },
+  };
+}
+
 /**
  * A plump marshmallow speech bubble cushion smoothly joined to a curved lower-left speech tail.
  * During inflation its outer edge wobbles softly like an air-filled marshmallow, then settles plump and still.

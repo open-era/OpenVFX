@@ -4,9 +4,12 @@ import { defineShape } from '../core/define.ts';
 export const glassFins = defineShape({
   name: 'glass-fins',
   about: 'Paired scalloped fins with flexible ribs and sliding reflections.',
-  params: { phase: 0, spread: 1.42, strokeSize: 0.026, rays: 5, flex: 0.24, notch: 0.065, shine: 0.065, pass: 0 },
+  params: { phase: 0, spread: 1.42, strokeSize: 0.026, rays: 5, flex: 0.24, notch: 0.065, shine: 0.065, pass: 0, side: 1 },
   glsl: `vec4 shape(vec2 uv) {
-  float side = sign(uv.x);
+  // Each fin can be drawn on its own quad: the two halves are disjoint, so together they
+  // reproduce the paired picture and apart they can stand on their own planes in space.
+  if (uv.x * p_side < 0.0) return vec4(0.0);
+  float side = p_side;
   vec2 q = vec2(abs(uv.x) - 0.056, uv.y);
   float r = max(length(q), 0.001);
   float beat = p_phase + side * 0.25;

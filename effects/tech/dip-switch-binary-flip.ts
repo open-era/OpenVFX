@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec2 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { dipGlint, dipHousing, dipLamps, dipRockers } from '../../shapes/tech-dip-switch-binary-flip.ts';
@@ -24,14 +24,13 @@ function closeBlock(flat: boolean): (e: number) => number {
 
 /** Shared builder for normal and reduced-motion plays. `calm` holds the lamp sweep still and drops camera feel. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const W = fx.p.blockWidth;
-  const switches = Math.round(fx.p.switches);
-  const gloss = fx.p.rockerGloss;
-  const slotDepth = fx.p.slotDepth;
-  const bevel = fx.p.bevelWidth;
+  const {
+    blockWidth: W, switches: switchesP, rockerGloss: gloss, slotDepth, bevelWidth: bevel,
+    sweepSpeed, lampGlow, sparks: sparksP,
+  } = fx.p as Record<Params, number>;
+  const switches = Math.round(switchesP);
   // Whole sweeps per 2 s period so every looping rocker flip, lamp state, and glint wink wraps seamlessly.
-  const sweep = calm ? 0 : Math.round(fx.p.sweepSpeed);
-  const lampGlow = fx.p.lampGlow;
+  const sweep = calm ? 0 : Math.round(sweepSpeed);
   const k = Math.sqrt(fx.intensity);
   const phase = fx.rand.next();
 
@@ -42,16 +41,66 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   const quadW = W * 1.18;
   const quadH = W * 0.88;
+  // Lift the block so its lower pin legs stand cleanly on the floor plane (y = 0) in 3D hosts.
+  const lift = 0.7 * quadH;
   const openScale = (u: number): number => 0.35 + 0.65 * ease.outBack(clamp01(u));
   const openAlpha = flat ? 1 : fade(0.2, 0);
   const shut = closeBlock(flat);
 
+  // Extruded chamfered plastic body behind the detailed front face gives the switch block real 3D depth.
+  const hx = 0.825 * quadW;
+  const hy = 0.405 * quadH;
+  const cy = -0.14 * quadH;
+  const ch = 0.04 * quadH;
+  const housingOutline: readonly Vec2[] = [
+    [-hx + ch, cy - hy], [hx - ch, cy - hy], [hx, cy - hy + ch], [hx, cy + hy - ch],
+    [hx - ch, cy + hy], [-hx + ch, cy + hy], [-hx, cy + hy - ch], [-hx, cy - hy + ch],
+  ];
+  const housingBody = { kind: 'extrude', outline: housingOutline, depth: 0.22 * W, bevel: 0.022 * W } as const;
+  const meshPos = [0, 0, lift] as const;
+  const facePos = [0, lift, 0.115 * W] as const;
+  const rockerPos = [0, lift, 0.155 * W] as const;
+  const lampPos = [0, lift, 0.12 * W] as const;
+  const glintPos = [0, lift, 0.185 * W] as const;
+  const ringPos = [0, lift, 0.16 * W] as const;
+
   // ---- 1. Moulded plastic DIP switch housing with bevelled rim, recessed slots, and metallic pin header legs.
+  fx.mesh({
+    name: 'housing',
+    geometry: housingBody,
+    pos: meshPos,
+    loop: false,
+    dur: OPEN,
+    size: openScale,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    rim: 0.5,
+    emissive: flat ? 0 : 0.18,
+    alpha: openAlpha,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'housing',
+    geometry: housingBody,
+    pos: meshPos,
+    at: OPEN,
+    size: 1,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    rim: 0.5,
+    emissive: flat ? 0 : 0.18,
+    fallback: 'none',
+    close: { size: shut },
+  });
   const houseP = { switches, bevel, slotDepth, phase, solid: flat ? 1 : 0 };
   fx.shape(dipHousing, {
     name: 'housing',
     loop: false,
     dur: OPEN,
+    pos: facePos,
+    facing: 'upright',
     size: [(u) => quadW * openScale(u), (u) => quadH * openScale(u)],
     color: 'primary',
     color2: 'secondary',
@@ -63,6 +112,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(dipHousing, {
     name: 'housing',
     at: OPEN,
+    pos: facePos,
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'primary',
     color2: 'secondary',
@@ -78,6 +129,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'rockers',
     loop: false,
     dur: OPEN,
+    pos: rockerPos,
+    facing: 'upright',
     size: [(u) => quadW * openScale(u), (u) => quadH * openScale(u)],
     color: 'secondary',
     color2: 'core',
@@ -89,6 +142,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(dipRockers, {
     name: 'rockers',
     at: OPEN,
+    pos: rockerPos,
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'secondary',
     color2: 'core',
@@ -104,6 +159,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'lamps',
     loop: false,
     dur: OPEN,
+    pos: lampPos,
+    facing: 'upright',
     size: [(u) => quadW * openScale(u), (u) => quadH * openScale(u)],
     color: 'accent',
     color2: 'core',
@@ -115,6 +172,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(dipLamps, {
     name: 'lamps',
     at: OPEN,
+    pos: lampPos,
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'accent',
     color2: 'core',
@@ -126,7 +185,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'lamps',
     at: OPEN,
-    pos: [0, quadH * 0.4],
+    pos: [0, lift + quadH * 0.4],
     color: 'accent',
     intensity: (u) => (0.55 + (calm ? 0 : 0.2 * Math.sin(u * Math.PI * 2))) * (0.5 + 0.5 * lampGlow) * k,
     radius: W * (2.2 + 0.6 * lampGlow),
@@ -137,6 +196,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(dipGlint, {
     name: 'glint',
     at: OPEN,
+    pos: glintPos,
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'accent',
     color2: 'core',
@@ -150,6 +211,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'glint',
       when: 'stop',
       dur: 0.3,
+      pos: ringPos,
+      facing: 'upright',
       size: [W * 1.15, W * 0.85],
       color: 'accent',
       color2: 'core',
@@ -162,6 +225,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'glint',
       when: 'stop',
       dur: 0.28,
+      pos: ringPos,
+      facing: 'upright',
       size: [W * 1.1, W * 0.8],
       color: 'accent',
       color2: 'core',
@@ -172,7 +237,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 5. Tiny contact snap sparks and desk-lamp motes arcing off the switch row under real gravity.
   // Max life 1.0 divides PERIOD (2 s) cleanly so the continuous stream loops seamlessly.
-  const sparkRate = fx.p.sparks * fx.intensity;
+  const sparkRate = sparksP * fx.intensity;
   const pScale = Math.sqrt(W / 1.55) * (pix ? 0.78 : 1);
   const sparkSizeOver = pix ? keys([0, 0.4], [0.16, 1], [0.74, 0.8], [1, 0]) : keys([0, 0.25], [0.16, 1], [0.76, 0.75], [1, 0]);
   const sparkAlphaOver = pix ? undefined : fade(0.1, 0.32);
@@ -183,7 +248,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'spark',
     rate: sparkRate * 0.6,
     life: [0.35, 1],
-    from: { shape: 'box', w: W * 1.5, h: W * 0.55, at: [0, -0.1 * W] },
+    from: { shape: 'box', w: W * 1.5, h: W * 0.55, at: [0, lift - 0.1 * W] },
+    depthOffset: (p) => (p.r[3] - 0.5) * W * 0.45 + 0.14 * W,
     dir: Math.PI * 0.5,
     spread: 1.4,
     speed: [0.65 * W, 1.45 * W],
@@ -204,7 +270,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'mote',
     rate: sparkRate * 0.4,
     life: [0.45, 1],
-    from: { shape: 'box', w: W * 1.6, h: W * 0.8, at: [0, 0.1 * W] },
+    from: { shape: 'box', w: W * 1.6, h: W * 0.8, at: [0, lift + 0.1 * W] },
+    depthOffset: (p) => (p.r[3] - 0.5) * W * 0.75 + 0.08 * W,
     speed: [0.15 * W, 0.4 * W],
     gravity: 1.25,
     drag: 1.2,
@@ -222,10 +289,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'sparks',
     when: 'stop',
     sprite: 'spark',
-    count: Math.round(fx.p.sparks * 0.65 * k),
+    count: Math.round(sparksP * 0.65 * k),
     emit: 0.03,
     life: [0.16, 0.28],
-    from: { shape: 'box', w: W * 1.4, h: W * 0.4 },
+    from: { shape: 'box', w: W * 1.4, h: W * 0.4, at: [0, lift] },
+    depthOffset: (p) => (p.r[3] - 0.5) * W * 0.5 + 0.14 * W,
     dir: Math.PI * 0.5,
     spread: 1.6,
     speed: [1.1 * W, 2.2 * W],
@@ -263,10 +331,12 @@ export default defineEffect({
   },
   events: ['ui.target', 'objective'],
   timing: 'sustained',
+  kind: 'lamprow',
   duration: PERIOD,
   release: RELEASE,
   attack: 0.18,
   extent: 2.25,
+  center: [0, 0.95],
   // At blockWidth 2.3: housing quad reaches 2.3 * 1.18 = 2.71 and falling contact sparks reach ~3.1.
   extentMax: 3.4,
   elemental: true,

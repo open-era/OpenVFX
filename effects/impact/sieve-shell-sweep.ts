@@ -1,5 +1,5 @@
 import { defineEffect, ease } from '../../core/index.ts';
-import { beachScallop, beachSieve, sieveGrip } from '../../shapes/sieve-shell-sweep.ts';
+import { beachScallop, beachSieve, sieveGrip, sieveRimSolid, sieveGripSolid, sieveWirePath, WIRE_RADIUS, WIRE_SAG } from '../../shapes/sieve-shell-sweep.ts';
 
 function phase(t: number, start: number, span: number): number {
   return Math.max(0, Math.min(1, (t - start) / span));
@@ -40,14 +40,42 @@ export default defineEffect({
     const center = (u: number) => k * (start + travel * sweep(u));
     const open = (u: number) => ease.outCubic(phase(u, 0, 0.13)) * (1 - ease.smooth(phase(u, 0.69, 0.2)));
     const r = k * radius;
-    fx.shape(sieveGrip, {
-      name: 'sieve', dur: fx.duration, pos: u => [center(u) - 1.38 * r * open(u), 0],
-      size: [u => 0.59 * r * open(u), u => 0.215 * r * open(u)],
-      color: 'secondary', color2: 'primary', color3: 'core',
+    // The sieve pan is a solid prop standing on the sand: a rolled rim mesh around a bowed
+    // screen ribbon, with a solid grip and hang loop beside it; the drawn shapes stay as flat fallbacks.
+    const pan = (u: number) => r * open(u) / 0.914;
+    fx.mesh({
+      name: 'sieve', dur: fx.duration, geometry: sieveRimSolid(),
+      radius: u => center(u), size: pan,
+      color: 'primary', color2: 'secondary', color3: 'core', rim: 0.6, emissive: 0.18,
+      fallback: { shape: beachSieve, spec: {
+        dur: fx.duration, pos: u => [center(u), 0], size: pan,
+        color: 'primary', color2: 'secondary', color3: 'core', p: { cells },
+      } },
     });
-    fx.shape(beachSieve, {
-      name: 'sieve', dur: fx.duration, pos: u => [center(u), 0], size: u => r * open(u) / 0.914,
-      color: 'primary', color2: 'secondary', color3: 'core', p: { cells },
+    fx.mesh({
+      name: 'sieve', dur: fx.duration, geometry: sieveGripSolid(),
+      radius: u => center(u) - 1.38 * r * open(u), size: u => 0.59 * r * open(u),
+      color: 'secondary', color2: 'primary', color3: 'core', rim: 0.5, emissive: 0.18,
+      fallback: { shape: sieveGrip, spec: {
+        dur: fx.duration, pos: u => [center(u) - 1.38 * r * open(u), 0],
+        size: [u => 0.59 * r * open(u), u => 0.215 * r * open(u)],
+        color: 'secondary', color2: 'primary', color3: 'core',
+      } },
+    });
+    const wire = sieveWirePath(cells);
+    const wireLast = Math.max(1, wire.length - 1);
+    fx.ribbon({
+      name: 'sieve', dur: fx.duration, segments: wireLast,
+      path: (s, u) => {
+        const at = Math.min(wireLast, Math.max(0, s * wireLast));
+        const i = Math.floor(at), j = Math.min(wireLast, i + 1), f = at - i;
+        const a = wire[i]!, c = wire[j]!;
+        const x = a.x + (c.x - a.x) * f, y = a.y + (c.y - a.y) * f, rr = a.r + (c.r - a.r) * f;
+        const sc = pan(u);
+        return [center(u) + x * sc, (0.914 + y) * sc, -WIRE_SAG * sc * (1 - (rr / WIRE_RADIUS) ** 2)];
+      },
+      width: u => 0.062 * pan(u), alpha: u => open(u),
+      color: 'secondary', glow: 0.3, taper: () => 1,
     });
 
     // Stagger contact along the advancing semicircle. Each shell starts on the sand,
@@ -69,11 +97,11 @@ export default defineEffect({
       const slide = (u: number) => ease.out(phase(u, contact, stroke * 0.44));
       const leave = 0.71 + 0.095 * lane;
       fx.shape(beachScallop, {
-        name: 'shells', dur: fx.duration,
+        name: 'shells', dur: fx.duration, space: 'ground',
         pos: u => {
           const p = slide(u);
           const coast = (0.1 + lane * 0.36) * extra;
-          return [x + coast * p, side * (y + (reach + extra - y) * p)];
+          return [x + coast * p, side * (y + (reach + extra - y) * p), k * (0.014 + 0.05 * Math.sin(Math.PI * p))];
         },
         rot: u => tilt + side * spin * slide(u),
         size: u => 1.32 * size * ease.outCubic(phase(u, lane * 0.055, 0.1)) * (1 - ease.smooth(phase(u, leave, 0.16))),
@@ -85,10 +113,11 @@ export default defineEffect({
     // Keep all the airborne grains together above the shells in one sprite batch.
     for (const { x, y, side, size, contact } of contacts) {
       fx.sprites({
-        name: 'sand', sprite: 'mote', at: contact * fx.duration, count: grains * fx.intensity,
+        name: 'sand', sprite: 'mote', space: 'ground', at: contact * fx.duration, count: grains * fx.intensity,
         from: { shape: 'disc', r: size * 0.38, at: [x - size * 0.83, side * y] }, life: [0.2, 0.38],
         dir: side * 2.02, spread: 1.85, speed: [2.1 * k, 5.2 * k], drag: 4.5, gravity: 1.1,
         size: [0.05 * k, 0.094 * k], sizeOver: u => 1 - u * u, color: ['core', 'accent', 'secondary'],
+        depthOffset: p => k * (0.025 + 0.2 * Math.sin(Math.PI * Math.min(1, p.u * 1.1))),
       });
     }
     fx.sound('hit', { at: (0.09 + stroke * 0.16) * fx.duration, volume: 0.32 });

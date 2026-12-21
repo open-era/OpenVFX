@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { chordGatePanel, chordGlyphRing, chordPortalAperture } from '../../shapes/portal-chord-keyed-gate.ts';
 
 type Param =
@@ -18,12 +18,11 @@ const DOWN = -Math.PI / 2;
 
 /** Shared builder for normal and reduced-motion plays. `calm` keeps the full chord-keyed slide & sounds without jitter. */
 function make(fx: Fx<Param>, calm: boolean): void {
-  const slideDist = fx.p.slideDistance;
-  const count = Math.round(fx.p.panelCount);
-  const seamG = fx.p.seamGlow;
-  const H = fx.p.gateHeight;
-  const speed = fx.p.slideSpeed;
-  const glyphR = fx.p.glyphRadius;
+  const {
+    slideDistance: slideDist, panelCount, seamGlow: seamG, gateHeight: H,
+    slideSpeed: speed, glyphRadius: glyphR, gritCount, noteMotes,
+  } = fx.p as Record<Param, number>;
+  const count = Math.round(panelCount);
   const k = Math.sqrt(fx.intensity);
   const phase = fx.rand.next();
 
@@ -58,11 +57,12 @@ function make(fx: Fx<Param>, calm: boolean): void {
     return Math.max(0.03, innerPanelBase + slideDist * p - panelW * 1.1 * 0.56);
   };
 
-  // ---- 1. Tall vaulted mountain-gate portal threshold & widening harmonic doorway ----
+  // ---- 1. Tall vaulted mountain-gate portal threshold recessed behind the bronze doors ----
   fx.shape(chordPortalAperture, {
     name: 'portalThreshold',
     dur: DURATION,
-    pos: [0, 0],
+    pos: [0, 0, -0.16 * H],
+    facing: 'upright',
     size: [
       (u) => (panelW * 0.55 + slideDist * 1.25) * gateScale(u),
       (u) => H * 1.12 * gateScale(u),
@@ -99,21 +99,49 @@ function make(fx: Fx<Param>, calm: boolean): void {
       return ease.inOut(local);
     };
 
+    const panelPos = (z: number) => (u: number): Vec3 => {
+      const sc = gateScale(u);
+      const p = panelProg(u);
+      // Subtle tactile stone-grind vibration only while moving in non-reduced mode
+      const grind = !calm && p > 0.04 && p < 0.96 ? Math.sin(u * 95 + i * 2.1) * 0.014 : 0;
+      const x = side * (baseOffset + travel * p) * sc;
+      return [x, grind, z * sc];
+    };
+    const panelSize = [
+      (u: number) => tierW * 1.1 * gateScale(u),
+      (u: number) => tierH * 1.05 * gateScale(u),
+    ] as const;
+    const zFront = tier === 0 ? 0.04 * H : 0.12 * H;
+
+    if (tier === 0) {
+      // Rear face of each inner sliding bronze slab gives the parting doors real thickness at side angles.
+      fx.shape(chordGatePanel, {
+        name: 'gatePanels',
+        dur: DURATION,
+        pos: panelPos(-0.06 * H),
+        facing: 'upright',
+        size: panelSize,
+        color: 'secondary',
+        color2: 'primary',
+        color3: 'accent',
+        glow: flat ? 0.08 : 0.25,
+        alpha: gateAlpha,
+        p: {
+          seamGlow: seamG * 0.45,
+          lockLit: (u) => ease.out(panelProg(u)),
+          side,
+          phase: phase + i * 0.23,
+          px,
+        },
+      });
+    }
+
     fx.shape(chordGatePanel, {
       name: 'gatePanels',
       dur: DURATION,
-      pos: (u): Vec2 => {
-        const sc = gateScale(u);
-        const p = panelProg(u);
-        // Subtle tactile stone-grind vibration only while moving in non-reduced mode
-        const grind = !calm && p > 0.04 && p < 0.96 ? Math.sin(u * 95 + i * 2.1) * 0.014 : 0;
-        const x = side * (baseOffset + travel * p) * sc;
-        return [x, grind];
-      },
-      size: [
-        (u) => tierW * 1.1 * gateScale(u),
-        (u) => tierH * 1.05 * gateScale(u),
-      ],
+      pos: panelPos(zFront),
+      facing: 'upright',
+      size: panelSize,
       color: 'secondary',
       color2: 'primary',
       color3: 'accent',
@@ -129,36 +157,40 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // ---- 3. Thin luminous seam lines following the parting bronze panels along their vertical tracks ----
+  // ---- 3. Thin luminous seam lines bracketing the front and back inner edges of the thick sliding doors ----
   const seamStart = tSlideStart * DURATION * 0.7;
   const seamDur = DURATION * 0.8;
   for (const side of [-1, 1] as const) {
-    fx.ribbon({
-      name: 'seamLines',
-      at: seamStart,
-      dur: seamDur,
-      segments: 20,
-      path: (s, u): Vec2 => {
-        const gU = (seamStart + u * seamDur) / DURATION;
-        const sc = gateScale(gU);
-        const gap = seamEdgeAt(gU);
-        const y = (s * 2 - 1) * H * 0.8 * sc;
-        return [side * gap * sc, y];
-      },
-      head: (u) => ease.out(Math.min(1, u / 0.16)),
-      tail: (u) => (u < 0.82 ? 0 : ease.in(Math.min(1, (u - 0.82) / 0.14))),
-      width: (u) => {
-        const endCut = u < 0.82 ? 1 : Math.max(0, 1 - (u - 0.82) / 0.14);
-        return (0.065 + 0.045 * seamG) * (flat ? 1.25 : 1) * endCut;
-      },
-      taper: (s) => 0.45 + 0.55 * Math.sin(s * Math.PI),
-      color: seamColors,
-      alpha: flat ? keys([0, 1], [0.88, 1], [0.9, 0]) : keys([0, 0.3], [0.14, 0.96], [0.82, 0.88], [0.96, 0]),
-      glow: flat ? 0.18 : 0.95,
-    });
+    for (const [zOff, wMul, aMul] of [[0.045 * H, 1, 1], [-0.065 * H, 0.85, 0.72]] as const) {
+      fx.ribbon({
+        name: 'seamLines',
+        at: seamStart,
+        dur: seamDur,
+        segments: 20,
+        path: (s, u): Vec3 => {
+          const gU = (seamStart + u * seamDur) / DURATION;
+          const sc = gateScale(gU);
+          const gap = seamEdgeAt(gU);
+          const y = (s * 2 - 1) * H * 0.8 * sc;
+          return [side * gap * sc, y, zOff * sc];
+        },
+        head: (u) => ease.out(Math.min(1, u / 0.16)),
+        tail: (u) => (u < 0.82 ? 0 : ease.in(Math.min(1, (u - 0.82) / 0.14))),
+        width: (u) => {
+          const endCut = u < 0.82 ? 1 : Math.max(0, 1 - (u - 0.82) / 0.14);
+          return (0.065 + 0.045 * seamG) * (flat ? 1.25 : 1) * endCut * wMul;
+        },
+        taper: (s) => 0.45 + 0.55 * Math.sin(s * Math.PI),
+        color: seamColors,
+        alpha: flat
+          ? keys([0, 1], [0.88, 1], [0.9, 0])
+          : (u) => aMul * keys([0, 0.3], [0.14, 0.96], [0.82, 0.88], [0.96, 0])(u),
+        glow: flat ? 0.18 : 0.95 * aMul,
+      });
+    }
   }
 
-  // ---- 4. Resonant circular chord-lock glyph ring igniting at the doorway heart ----
+  // ---- 4. Resonant circular chord-lock glyph ring floating out in front of the doorway heart ----
   const ringAt = (tSlideStart + slideDurU * 0.32) * DURATION;
   const ringDur = Math.max(0.42, DURATION * 0.84 - ringAt);
   const effGlyphR = Math.min(glyphR, H * 0.96);
@@ -166,7 +198,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'chordRing',
     at: ringAt,
     dur: ringDur,
-    pos: [0, 0],
+    pos: (u): Vec3 => {
+      const gU = (ringAt + u * ringDur) / DURATION;
+      const sc = gateScale(gU);
+      const pop = u < 0.22 ? 0.55 + 0.45 * ease.outBack(u / 0.22) : 1;
+      return [0, 0, (0.14 + 0.06 * pop) * H * sc];
+    },
+    facing: 'upright',
     size: (u) => {
       const gU = (ringAt + u * ringDur) / DURATION;
       const sc = gateScale(gU);
@@ -192,10 +230,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'stoneGrit',
     sprite: 'mote',
     at: tSlideStart * DURATION,
-    count: fx.p.gritCount * k,
+    count: gritCount * k,
     emit: slideDurU * DURATION * 0.85,
     life: [0.32, 0.56],
     from: { shape: 'box', w: (slideDist + panelW) * 1.4, h: H * 1.35, at: [0, 0.08 * H] },
+    depthOffset: (p) => (p.r[3] - 0.5) * H * 0.4,
     dir: DOWN,
     spread: 1.15,
     speed: [0.35, 1.15],
@@ -214,10 +253,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'chordNotes',
     sprite: 'flare',
     at: tSlideStart * DURATION + 0.04,
-    count: fx.p.noteMotes * k,
+    count: noteMotes * k,
     emit: slideDurU * DURATION * 0.9,
     life: [0.34, 0.58],
     from: { shape: 'box', w: Math.max(0.28, slideDist * 1.25), h: H * 1.1, at: [0, -0.1 * H] },
+    depthOffset: (p) => (p.r[3] - 0.35) * H * 0.55 * p.u - 0.08 * H,
     dir: UP,
     spread: 0.72,
     speed: [0.45, 1.25],
@@ -265,6 +305,7 @@ export default defineEffect({
   },
   events: ['teleport.in', 'chest.open', 'ui.confirm'],
   timing: 'once',
+  kind: 'rings',
   duration: DURATION,
   extent: 2.35,
   extentMax: 3.55,

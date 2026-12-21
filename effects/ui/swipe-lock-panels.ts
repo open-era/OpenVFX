@@ -37,12 +37,16 @@ const weightedSlide = (f: number, weight: number, calm: boolean): number => {
 function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
   const n = fx.intensity;
   const k = Math.sqrt(n);
-  const splitDist = fx.p.splitDistance * k;
-  const weight = fx.p.panelWeight;
-  const panelH = fx.p.panelHeight * k;
-  const panelW = fx.p.panelWidth * k;
-  const trimW = fx.p.trimWidth * k;
-  const seamGlow = fx.p.seamGlow;
+  const { splitDistance, panelWeight: weight, panelHeight, panelWidth, trimWidth, seamGlow, grooveDust, lockSparks } = fx.p as Record<Param, number>;
+  const splitDist = splitDistance * k;
+  const panelH = panelHeight * k;
+  const panelW = panelWidth * k;
+  const trimW = trimWidth * k;
+  const height = panelH / 2 + 0.32 * k;
+  const back = height * (2 - Math.sqrt(3));
+  const thickness = panelW * 0.19;
+  const face = thickness / 2 + 0.006 * k - back;
+  const spray = fx.rand.range(0.4, 0.68) * k;
 
   // Timing inside the 1.5 s window:
   // - 0.00..0.16 s: panels & track appear locked shut while a diagonal swipe races across the centre seam.
@@ -84,7 +88,7 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
   const seamStart = 0.06;
   const seamDur = Math.max(0.6, 1.28 - seamStart);
   fx.shape(seamReveal, {
-    name: 'seamLight',
+    name: 'seamLight', facing: 'upright', pos: [0, height, -back - thickness],
     at: seamStart,
     dur: seamDur,
     size: [quadHW, quadHH],
@@ -118,7 +122,7 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
   // Soft unlock glow pool behind the widening gap in glowing themes only.
   if (fx.look.edge > 0.2) {
     fx.shape(glow, {
-      name: 'seamLight',
+      name: 'seamLight', facing: 'upright', pos: [0, height, -back - thickness * 1.1],
       at: 0.1,
       dur: 1.12,
       size: [Math.max(splitDist * 1.1, 0.9 * k) * (0.75 + 0.25 * seamGlow), panelH * 0.82 * (0.8 + 0.2 * seamGlow)],
@@ -132,7 +136,7 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
 
   // 2. Top & bottom grooved slide rails with far end-stop bumpers.
   fx.shape(grooveTrack, {
-    name: 'track',
+    name: 'track', facing: 'upright', pos: [0, height, -back],
     at: 0,
     dur: bodyDur,
     size: [quadHW, quadHH],
@@ -155,8 +159,27 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 3. The pair of brass-edged lock panels parting left and right along the grooved rails.
+  const hw = panelW / 2, hh = panelH / 2;
+  const corner = Math.min(quadHH * 0.045, hw * 0.35, hh * 0.35);
+  for (const side of [-1, 1] as const) {
+    fx.mesh({
+      name: 'panels', dur: bodyDur, pos: [0, back, height], rot: side < 0 ? Math.PI : 0,
+      geometry: { kind: 'extrude', depth: thickness, bevel: corner * 0.28, outline: [
+        [-hw + corner, -hh], [hw - corner, -hh], [hw, -hh + corner], [hw, hh - corner],
+        [hw - corner, hh], [-hw + corner, hh], [-hw, hh - corner], [-hw, -hh + corner],
+      ] },
+      size: u => mechAppear(u) * (1 - panelTuck(u)),
+      alpha: u => mechAlpha(u) * mechAppear(u) * (1 - panelTuck(u)),
+      radius: u => {
+        const tuck = panelTuck(u);
+        const half = hw * mechAppear(u) * (1 - tuck);
+        return splitDist * splitAtTime(u * bodyDur) + half + (panelW - 2 * half) * tuck;
+      },
+      color: 'secondary', color2: 'primary', color3: 'core', fallback: 'none',
+    });
+  }
   fx.shape(lockPanels, {
-    name: 'panels',
+    name: 'panels', facing: 'upright', pos: [0, height, face],
     at: 0,
     dur: bodyDur,
     size: [quadHW, quadHH],
@@ -190,7 +213,7 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
     path: (s, u) => {
       const t = s - 0.5;
       const arch = calm ? 0 : Math.sin(s * Math.PI) * 0.18 * k * (1 - u * 0.5);
-      return [t * 2 * swipeW + arch, t * 2 * swipeH];
+      return [t * 2 * swipeW + arch, height + t * 2 * swipeH, face + 0.04 * k + arch];
     },
     head: ramp(0.06, 1.0, ease.outCubic),
     tail: keys([0, 0], [0.34, 0.04], [1, 0.99]),
@@ -202,7 +225,7 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 5. Fine groove dust falling downward from BOTH top and bottom rail groove edges under real gravity.
-  const dustCount = fx.p.grooveDust;
+  const dustCount = grooveDust;
   if (dustCount >= 1) {
     const dustSpan = Math.min(splitDist + panelW * 0.88, maxOuterX * 0.92);
     const railY = panelH * 0.5 + 0.06 * k;
@@ -220,7 +243,8 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
         count: Math.max(1, Math.round(dustCount * 0.6 * n)),
         emit: emitWin,
         life: [maxLife * 0.6, maxLife],
-        from: { shape: 'line', from: [-dustSpan * 0.82, signY * railY], to: [dustSpan * 0.82, signY * railY] },
+        from: { shape: 'line', from: [-dustSpan * 0.82, height + signY * railY], to: [dustSpan * 0.82, height + signY * railY] },
+        depthOffset: p => -back + (p.r[3] - 0.5) * (thickness + spray * p.u),
         dir: -Math.PI / 2,
         spread: 1.35,
         speed: calm ? [0.25 * k, 0.65 * k] : [0.45 * k, 1.15 * k],
@@ -247,7 +271,8 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
       count: Math.max(1, Math.round(dustCount * 0.48 * n)),
       emit: puffEmit,
       life: [puffLifeMax * 0.65, puffLifeMax],
-      from: { shape: 'line', from: [-dustSpan * 0.78, -railY], to: [dustSpan * 0.78, -railY] },
+      from: { shape: 'line', from: [-dustSpan * 0.78, height - railY], to: [dustSpan * 0.78, height - railY] },
+      depthOffset: p => -back + (p.r[3] - 0.5) * (thickness + spray * p.u),
       dir: -Math.PI / 2,
       spread: 2.1,
       speed: calm ? [0.3 * k, 0.75 * k] : [0.55 * k, 1.35 * k],
@@ -273,7 +298,7 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
       name: 'stopLocks',
       at: stopAt,
       dur: stopRingDur,
-      pos: [side * stopX, 0],
+      facing: 'upright', pos: [side * stopX, height, face],
       size: (0.48 + 0.18 * seamGlow) * k,
       color: 'accent',
       color2: 'core',
@@ -287,7 +312,7 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  const sparkCount = fx.p.lockSparks;
+  const sparkCount = lockSparks;
   if (sparkCount >= 1) {
     fx.sprites({
       name: 'stopLocks',
@@ -296,7 +321,8 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
       count: Math.max(1, Math.round(sparkCount * 0.45 * n)),
       emit: 0.04,
       life: [0.22, 0.4],
-      from: { shape: 'line', from: [0, -panelH * 0.4], to: [0, panelH * 0.4] },
+      from: { shape: 'line', from: [0, height - panelH * 0.4], to: [0, height + panelH * 0.4] },
+      depthOffset: p => face + spray * p.r[3] * p.u,
       speed: calm ? [0.8 * k, 1.6 * k] : [1.4 * k, 3.0 * k],
       drag: 3.4,
       gravity: calm ? 1.8 * k : 3.6 * k,
@@ -317,7 +343,8 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
         count: Math.max(1, Math.round(sparkCount * 0.35 * n)),
         emit: 0.03,
         life: [stopSparkLifeMax * 0.55, stopSparkLifeMax],
-        from: { shape: 'line', from: [side * stopX, -panelH * 0.42], to: [side * stopX, panelH * 0.42] },
+        from: { shape: 'line', from: [side * stopX, height - panelH * 0.42], to: [side * stopX, height + panelH * 0.42] },
+        depthOffset: p => face + spray * p.r[3] * p.u,
         dir: side > 0 ? 0 : Math.PI,
         spread: 1.8,
         speed: calm ? [0.45 * k, 1.1 * k] : [0.9 * k, 2.2 * k],
@@ -339,7 +366,7 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
     name: 'seamLight',
     at: 0.06,
     dur: 1.2,
-    pos: [0, 0],
+    pos: [0, height],
     color: 'primary',
     radius: (splitDist + panelW) * 1.9,
     intensity: keys([0, 0], [0.14, (calm ? 1.0 : 1.9) * seamGlow], [0.7, 1.0 * seamGlow], [1, 0]),
@@ -362,6 +389,7 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
 export default defineEffect({
   id: 'ui.swipe-lock-panels',
   title: 'Swipe lock panel split',
+  kind: 'debris',
   category: 'ui',
   objects: ['track', 'panels', 'stopLocks'],
   use: 'A pair of brass-edged lock panels on a grooved track part horizontally on a swipe, shedding dust before latching at the far stops. Play it centred on the lock seam.',
@@ -374,7 +402,7 @@ export default defineEffect({
   duration: DUR,
   extent: 3.1,
   extentMax: 4.85,
-  center: [0, 0],
+  center: [0, 1.17],
   elemental: true,
   source: 'swipe-lock-panels/brass-sluice-panel-split',
   params: {

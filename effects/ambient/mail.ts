@@ -23,6 +23,7 @@ export default defineEffect({
   id: 'ambient.mail',
   title: 'Posted letter',
   category: 'ambient',
+  kind: 'peel',
   use: 'A letter is sent: it slides into an envelope, the flap folds shut and its tab tucks in under a wax seal. Play it where the message is posted, or over a mailbox or inbox icon.',
   find: {
     en: ['letter', 'send mail', 'envelope', 'post a letter', 'mail sent', 'message sent', 'seal envelope', 'parcel post', 'send message'],
@@ -90,46 +91,67 @@ export default defineEffect({
     const tuck: Curve = (u) => ease.out(clamp((u * DUR - closeEnd) / (tuckEnd - closeEnd)));
     // An envelope part's quad reaches from the bottom edge to a full pocket height over the open flap's tip.
     const oy = 0.62 * H;
-    const part = (n: number, name: string, extra: Record<string, Curve>): void => {
+    const thick = (0.056 + 0.012 * fx.p.paper) * S;
+    const flapOuter = thick + 0.054 * S;
+    const sealTip = thick + 0.114 * S;
+    const part = (n: number, name: string, z: number, trim: number, extra: Record<string, Curve>): void => {
       fx.shape(mailEnvelope, {
-        name, pos: (u) => turn(0, oy * grow(u)), rot: th, size: [(u) => 1.2 * W * grow(u), (u) => 1.8 * H * grow(u)],
+        name, facing: 'upright',
+        pos: (u) => { const g = grow(u); const [px, py] = turn(0, oy * g); return [px, py, z * g]; },
+        rot: th, size: [(u) => 1.2 * W * grow(u), (u) => 1.8 * H * grow(u)],
         color: 'primary', color2: 'accent', color3: 'secondary', glow: 0,
-        p: { part: n, w: (u) => W * grow(u), h: (u) => H * grow(u), oy: (u) => oy * grow(u), paper: (u) => paper * grow(u), ...extra },
+        p: { part: n, w: (u) => W * grow(u), h: (u) => H * grow(u), oy: (u) => oy * grow(u), paper: (u) => paper * grow(u), trim, ...extra },
       });
     };
 
-    // From the back to the front: the inside of the envelope, the flap standing open, the letter, the pocket, then the
-    // flap lying shut over the pocket.
-    part(0, 'envelope', {});
-    part(2, 'flap', { fold });
+    // From the back to the front: a thick envelope back wall, the open flap hinged behind the slot, the cardstock
+    // letter sliding down inside the hollow cavity, a thick front pocket, and the closed flap lying proud over it.
+    part(0, 'envelope', -thick, 1, {});
+    part(0, 'envelope', -0.5 * thick, 0, {});
+    part(2, 'flap', -0.82 * thick, 1, { fold });
+    part(2, 'flap', -0.48 * thick, 0, { fold });
     // The letter slides down into the pocket from above.
     const y0 = H + 0.15 + LH;
     const y1 = cy - LH + 0.01 * S;
     const slide: Curve = (u) => y0 + (y1 - y0) * ease.inOut(clamp((u * DUR - SLIDE_AT) / SLIDE));
-    fx.shape(mailLetter, {
-      name: 'letter', pos: (u) => turn(0, slide(u) * grow(u)), rot: th, size: [(u) => (LW + 0.08) * grow(u), (u) => (LH + 0.08) * grow(u)],
-      color: 'core', color2: 'accent', color3: 'secondary', glow: 0,
-      p: { w: (u) => LW * grow(u), h: (u) => LH * grow(u), lines: Math.round(fx.p.lines), folds: Math.round(fx.p.folds) },
-    });
-    part(1, 'envelope', {});
-    part(3, 'flap', { fold, tuck });
+    for (const [lz, trim] of [[-0.012 * S, 1], [0.012 * S, 0]] as const) {
+      fx.shape(mailLetter, {
+        name: 'letter', facing: 'upright',
+        pos: (u) => { const g = grow(u); const [px, py] = turn(0, slide(u) * g); return [px, py, lz * g]; },
+        rot: th, size: [(u) => (LW + 0.08) * grow(u), (u) => (LH + 0.08) * grow(u)],
+        color: 'core', color2: 'accent', color3: 'secondary', glow: 0,
+        p: { w: (u) => LW * grow(u), h: (u) => LH * grow(u), lines: Math.round(fx.p.lines), folds: Math.round(fx.p.folds), trim },
+      });
+    }
+    part(1, 'envelope', 0.42 * thick, 1, {});
+    part(1, 'envelope', 0.72 * thick, 1, {});
+    part(1, 'envelope', thick, 0, {});
+    part(3, 'flap', thick + 0.026 * S, 1, { fold, tuck });
+    part(3, 'flap', flapOuter, 0, { fold, tuck });
 
-    // The seal, pressed on once the tab is in.
+    // The wax seal protrudes out in front of the closed flap as a beveled stamped button.
     const sealPos = turn(0, cy);
-    fx.shape(disc, {
-      name: 'seal', pos: (u) => [sealPos[0] * grow(u), sealPos[1] * grow(u)], size: (u) => 0.15 * S * ease.outBack(clamp((u * DUR - sealAt) / 0.22)) * grow(u),
-      color: 'accent', color2: 'core', glow: 0.5, p: { radius: 0.62, bloom: 0.3 },
-    });
+    for (const [sz, sc, glow] of [[thick + 0.082 * S, 0.15, 0], [sealTip, 0.128, 0.5]] as const) {
+      fx.shape(disc, {
+        name: 'seal', facing: 'upright',
+        pos: (u) => { const g = grow(u); return [sealPos[0] * g, sealPos[1] * g, sz * g]; },
+        size: (u) => sc * S * ease.outBack(clamp((u * DUR - sealAt) / 0.22)) * grow(u),
+        color: 'accent', color2: 'core', glow, p: { radius: 0.62, bloom: 0.3 },
+      });
+    }
 
     // Paper dust shaken loose along the top edge as the letter slides, and sparks where the seal lands.
     const top = turn(0, H);
+    const spread = fx.rand.range(0.85, 1.15);
     fx.sprites({
       name: 'dust', sprite: 'mote', at: SLIDE_AT, count: fx.p.rustle * k, emit: SLIDE, life: [0.5, 0.9],
+      depthOffset: (p) => (p.r[3]! - 0.5) * spread * (0.24 + p.u * 0.65),
       from: { shape: 'box', w: 1.5 * W, h: 0.06, at: top }, dir: Math.PI / 2, spread: 1.6, speed: [0.2, 0.8], gravity: 0.8, drag: 0.6,
       size: [0.03, 0.06], sizeOver: keys([0, 0.4], [0.2, 1], [1, 0]), color: ['core', 'accent', 'primary'], glow: 0.6,
     });
     fx.sprites({
       name: 'seal', sprite: 'spark', at: sealAt, count: fx.p.glint * k, emit: 0.04, life: [0.25, 0.5],
+      depthOffset: (p) => sealTip + (p.r[3]! - 0.15) * spread * (0.14 + p.u * 0.8),
       from: { shape: 'point', at: sealPos }, speed: [1.5, 3.5], drag: 5, size: [0.035, 0.07], aspect: [2, 4], rot: 'velocity',
       sizeOver: keys([0, 1], [0.7, 0.8], [1, 0]), color: ['core', 'accent', 'primary'], glow: 1,
     });

@@ -6,9 +6,10 @@ import { defineShape } from '../core/define.ts';
 export const paperCornerDepth = defineShape({
   name: 'paper-corner-peel-depth',
   about: 'A ruled leaf lying on the surface, its cast shadow, a contact shadow about its edges and the rolled reverse of its upper right corner.',
-  params: { layer: 0, span: 0.72, depth: 0.55, slope: 0.9, curl: 0.38, lines: 8, grain: 0.5, lift: 0 },
+  params: { layer: 0, span: 0.72, depth: 0.55, slope: 0.9, curl: 0.38, lines: 8, grain: 0.5, lift: 0, strip: 0, strips: 1, crop: 1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 edge = vec2(p_span, 0.875);
+  if (p_layer > 2.5 && p_strips > 1.0) uv = edge + 0.04 + (uv - 1.0) * p_crop;
   vec2 q = edge - uv;
   vec2 n = normalize(vec2(1.0, p_slope));
   float h = dot(q, n) - p_depth;
@@ -70,6 +71,9 @@ export const paperCornerDepth = defineShape({
   }
   // The curled reverse: ridge highlight along the lip, a shaded underside toward the crease,
   // and a paper-thickness bevel and thin cut line along the free edge.
+  // Each strip is measured perpendicular to the crease, not along the page axes.
+  float band = rise * p_strips - p_strip;
+  if (band < -0.45 || band > 1.45) return vec4(0.0);
   float ridge = exp(-pow(abs((rise - 0.105) / (0.055 + p_curl * 0.15)), 2.0));
   vec3 paper = mix(c1, c0, smoothstep(0.0, 0.32, rise));
   paper = mix(paper, c2, 0.84 * ridge + 0.14 * smoothstep(0.35, 0.8, rise));

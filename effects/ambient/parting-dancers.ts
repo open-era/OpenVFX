@@ -31,27 +31,49 @@ function choreography(calm: boolean): Parameters<typeof defineEffect>[0]['build'
       const size = height * (1.04 - 0.08 * row);
       const x = (u: number) => size * (0.83 + row * 0.12) + opening * (0.68 * (1 - pace) + pace * step(u)) * (1 - row * 0.23);
       const lift = (u: number) => y + size * pace * (0.15 * arc(u) - 0.055 * Math.sin(2 * Math.PI * step(u)));
-      // A short silk wake lags behind the gliding foot, then catches up to it.
+      // The rows stand in space as a shallow arc of upright cards: the lower row nearest the audience and
+      // the upper rows receding in depth, each turned a little about the vertical so the mirrored pair
+      // opens in depth as it steps outward. The card tilts back slightly at the top like a stage board.
+      const yaw = (0.5 - row) * 0.34;
+      const tilt = 0.19;
+      const sy = Math.sin(yaw), cy = Math.cos(yaw);
+      const st = Math.sin(tilt), ct = Math.cos(tilt);
+      const facing: [number, number, number] = [sy * ct, st, cy * ct];
+      // Depth of the row's card plane (toward the viewer positive); the row glides forward in depth as it opens.
+      const rowZ = (u: number) => (0.5 - row) * 2.7 * height * k + height * k * pace * (0.34 * step(u) + 0.28 * arc(u));
+      // Depth of a point on the row's card at local x/y offsets (effect units) from its centre.
+      const planeZ = (u: number, lx: number, ly: number) => rowZ(u) - lx * sy - ly * st;
+      // A short silk wake lags behind the gliding foot, then catches up to it, trailing back in depth.
       for (const sign of [-1, 1]) {
         fx.ribbon({
           name: 'silks', dur: duration, alpha, color: ['secondary', 'primary', 'accent'], glow: 0.24,
           path: (s, u) => {
             const a = show(u);
             const past = u - (1 - s) * 0.23 * a;
-            return [sign * k * (x(past) - (1 - s) * size * 0.58 * a), k * (lift(past) - a * size * (0.31 + 0.37 * Math.sin(Math.PI * s + sway)))];
+            const lx = k * (x(past) - (1 - s) * size * 0.58 * a);
+            const ly = k * lift(past);
+            const z = planeZ(u, sign * lx, ly) + k * size * a * (0.14 - (1 - s) * 0.72 + 0.26 * Math.sin(Math.PI * s));
+            return [sign * lx, k * (lift(past) - a * size * (0.31 + 0.37 * Math.sin(Math.PI * s + sway))), z];
           },
           width: u => k * size * sweep * show(u) * (0.25 + 0.75 * arc(u - 0.09)),
           taper: s => Math.sin(Math.PI * s),
         });
         fx.ribbon({
           name: 'footlights', dur: duration, alpha, color: ['secondary', 'accent', 'secondary'], glow: 0.16,
-          path: (s, u) => [sign * k * (x(u) + show(u) * size * (s * 1.32 - 0.58)), k * (y - show(u) * size * (0.98 - 0.06 * (2 * s - 1) ** 2))],
+          path: (s, u) => {
+            const a = show(u);
+            const lx = k * (x(u) + a * size * (s * 1.32 - 0.58));
+            const ly = k * (y - a * size * (0.98 - 0.06 * (2 * s - 1) ** 2));
+            return [sign * lx, ly, planeZ(u, sign * lx, ly) + 0.10 * k * size * a];
+          },
           width: u => k * size * show(u) * (0.13 + 0.10 * arc(u)), taper: s => Math.sin(Math.PI * s),
         });
       }
       fx.shape(partingDancers, {
         name: 'dancers', dur: duration, alpha, size: box, color: i % 2 ? 'secondary' : 'primary',
         color2: i % 2 ? 'primary' : 'secondary', color3: 'accent', glow: 0.04,
+        pos: (u: number): [number, number, number] => [0, 0, rowZ(u)],
+        facing,
         p: {
           lane: u => k * x(u) / box, row: u => k * lift(u) / box,
           height: u => k * size * show(u) / box, step: pose, reach,

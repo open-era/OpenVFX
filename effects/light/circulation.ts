@@ -16,6 +16,7 @@ export default defineEffect({
   id: 'light.circulation',
   title: 'Heart valve beat',
   category: 'light',
+  kind: 'figure',
   use: 'A beating heart valve for a body, a medical or a biology scene: two flaps swing shut across a dark round opening on every beat and slide open again. Place it on the organ; it runs until stopped.',
   find: {
     en: ['heart valve', 'heartbeat', 'heart beat', 'circulation', 'pulse', 'leaflets', 'valve shutter', 'blood flow', 'cardiac'],
@@ -59,18 +60,19 @@ export default defineEffect({
   },
   build(fx) {
     const n = fx.intensity;
-    const R = fx.p.radius;
-    const beats = Math.round(fx.p.beats);
+    const { radius: R, beats: tempo, hold, swing, leaflet, shimmer, depth, wave: thick, cells } = fx.p as Record<
+      'radius' | 'beats' | 'hold' | 'swing' | 'leaflet' | 'shimmer' | 'depth' | 'wave' | 'cells', number>;
+    const beats = Math.round(tempo);
+    const flow = fx.rand.range(0.85, 1.15);
     const soft = fx.look.edge > 0.2;
     const flat = fx.look.solid > 0;
     const pix = fx.look.theme.pixel > 0;
     const chunk = fx.look.chunk;
     const quad = R / OPEN;
-    const hold = fx.p.hold;
     // Flat themes draw a thicker wall and flaps so they read.
     const valve = {
-      radius: OPEN, wall: Math.max(0.14 * Math.sqrt(chunk), pix ? 0.12 / R : 0), beats, swing: fx.p.swing, leaf: 0.05 * fx.p.leaflet * Math.sqrt(chunk),
-      shimmer: fx.p.shimmer, depth: fx.p.depth, hold,
+      radius: OPEN, wall: Math.max(0.14 * Math.sqrt(chunk), pix ? 0.12 / R : 0), beats, swing, leaf: 0.05 * leaflet * Math.sqrt(chunk),
+      shimmer, depth, hold,
     };
     // Where in a beat (0..1) the valve is shut, as the shape reads it: the rings leave when it has just shut.
     const beatAt = (u: number): number => (u * beats) % 1;
@@ -79,24 +81,30 @@ export default defineEffect({
     // toon and a dot grid in pixel.
     if (soft) {
       fx.shape(glow, {
-        name: 'glow', size: 1.9 * R, color: 'secondary', color2: 'accent', glow: 1,
+        name: 'glow', facing: 'upright', pos: [0, 0, -0.22 * R], size: 1.9 * R, color: 'secondary', color2: 'accent', glow: 1,
         alpha: (u) => 0.16 + 0.2 * Math.max(0, Math.cos((beatAt(u) - 0.12) * Math.PI * 2)) ** 3, p: { power: 1.5 },
         close: { alpha: keys([0, 1], [0.7, 0]) },
       });
     }
 
-    // ---- the valve itself: wall, dark opening and two flaps, all one shape
-    fx.shape(lightValve, {
-      name: 'valve', size: quad, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.6, p: valve,
-      close: { size: keys([0, 1], [0.7, 1], [1, 0]) },
-    });
+    // The dark well sits behind the wall. The leaflet plane tilts about the horizontal hinge line,
+    // so the tips rise towards the viewer when open and meet at the rim when closed.
+    const valveClose = keys([0, 1], [0.7, 1], [1, 0]);
+    for (const layer of [0, 1, 2]) {
+      fx.shape(lightValve, {
+        name: 'valve', size: quad, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.6,
+        facing: layer === 1 ? [0, -0.32, 1] : 'upright',
+        pos: [0, 0, layer === 0 ? -R * (0.06 + 0.1 * depth) : layer === 1 ? 0 : 0.025 * R],
+        p: { ...valve, layer }, close: { size: valveClose },
+      });
+    }
 
     // ---- the pressure ring that leaves the valve after each shut, thinning as it widens
     const ringAt = (u: number): number => Math.max(0, (beatAt(u) - 0.2) / 0.7);
-    const thick = fx.p.wave;
+    const ringPos = (u: number): [number, number, number] => [0, 0, R * (0.04 + 0.64 * ringAt(u))];
     if (flat) {
       fx.shape(solidRing, {
-        name: 'rings', size: R * WAVE, color: 'accent', color2: 'primary', glow: 0,
+        name: 'rings', facing: 'upright', pos: ringPos, size: R * WAVE, color: 'accent', color2: 'primary', glow: 0,
         p: {
           radius: (u) => (0.5 + 0.45 * ease.out(ringAt(u))) / WAVE * 1.3,
           width: (u) => (ringAt(u) > 0 && ringAt(u) < 0.95 ? 0.06 * chunk * thick * (1 - 0.9 * ringAt(u)) : 0),
@@ -105,7 +113,7 @@ export default defineEffect({
       });
     } else {
       fx.shape(ring, {
-        name: 'rings', size: R * WAVE, color: 'accent', color2: 'core', color3: 'primary', glow: 0.8,
+        name: 'rings', facing: 'upright', pos: ringPos, size: R * WAVE, color: 'accent', color2: 'core', color3: 'primary', glow: 0.8,
         alpha: (u) => bump(0.2)(Math.min(1, ringAt(u))) * (ringAt(u) > 0 && ringAt(u) < 1 ? 0.8 : 0),
         p: { radius: (u) => (0.5 + 0.45 * ease.out(ringAt(u))) / WAVE * 1.3, width: (u) => (0.07 - 0.05 * ringAt(u)) * thick / WAVE * 1.3, bloom: 0.7 },
         close: { alpha: keys([0, 1], [0.6, 0]) },
@@ -114,7 +122,8 @@ export default defineEffect({
 
     // ---- cells drifting out of the opening: bright flecks the beat pushes through, hot at the opening and cooling to red
     fx.sprites({
-      name: 'cells', sprite: 'mote', rate: fx.p.cells * n, life: [0.6, 1.5], from: { shape: 'disc', r: 0.5 * R },
+      name: 'cells', sprite: 'mote', rate: cells * n, life: [0.6, 1.5], from: { shape: 'disc', r: 0.5 * R },
+      depthOffset: (p) => R * (0.02 + flow * (0.35 + p.r[3]! * 0.85) * p.u),
       speed: [0.3 * R, 0.9 * R], drag: 0.8, size: [0.05, 0.09], sizeOver: pix ? keys([0, 0.4], [0.2, 1], [0.8, 0.9], [1, 0]) : bump(0.35),
       alphaOver: pix ? undefined : fade(0.12, 0.4), color: ['core', 'accent', 'secondary'], glow: 1, close: { size: keys([0, 1], [0.4, 0]) },
     });

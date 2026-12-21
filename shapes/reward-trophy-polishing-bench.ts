@@ -107,3 +107,45 @@ export const feltPad = defineShape({
   return vec4(inked(col, d), a);
 }`,
 });
+
+/** Stepped pedestal plinth standing flush on z = 0 (16 segments, 224 triangles). */
+export const trophyPlinthGeometry = {
+  kind: 'lathe' as const,
+  profile: [
+    [0.38, 0.0], [0.40, 0.03], [0.40, 0.14], [0.37, 0.16],
+    [0.29, 0.16], [0.30, 0.24], [0.27, 0.27],
+  ] as readonly (readonly [number, number])[],
+  segments: 16,
+};
+
+/** Tapered stem, decorative waist knob, flared chalice bowl and rolled rim lip (16 segments, 384 triangles). */
+export const trophyCupGeometry = {
+  kind: 'lathe' as const,
+  profile: [
+    [0.14, 0.26], [0.11, 0.36], [0.145, 0.44], [0.10, 0.52],
+    [0.22, 0.60], [0.33, 0.74], [0.41, 0.92], [0.46, 1.10],
+    [0.50, 1.22], [0.53, 1.25], [0.53, 1.30], [0.47, 1.315],
+  ] as readonly (readonly [number, number])[],
+  segments: 16,
+};
+
+const handlePts: readonly (readonly [number, number])[] = [
+  [0.31, 0.75], [0.57, 0.74], [0.66, 0.90], [0.66, 1.09], [0.59, 1.25], [0.44, 1.25],
+  [0.44, 1.17], [0.53, 1.17], [0.58, 1.07], [0.58, 0.94], [0.52, 0.83], [0.31, 0.83],
+];
+
+/** Right beveled C-shaped trophy ear handle (extrude outline, exact silhouette in 2D). */
+export const trophyHandleRightGeometry = {
+  kind: 'extrude' as const,
+  outline: handlePts,
+  depth: 0.08,
+  bevel: 0.015,
+};
+
+/** Left beveled C-shaped trophy ear handle (mirrored outline, exact silhouette in 2D). */
+export const trophyHandleLeftGeometry = {
+  kind: 'extrude' as const,
+  outline: handlePts.map(([x, y]) => [-x, y] as const).reverse(),
+  depth: 0.08,
+  bevel: 0.015,
+};

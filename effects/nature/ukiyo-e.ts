@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys, lerp, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 
 type Param = 'length' | 'angle' | 'wave' | 'cutWidth' | 'depth' | 'curls' | 'curlSize' | 'spring' | 'flecks' | 'grain';
 
@@ -102,13 +102,17 @@ export default defineEffect({
     const sn = Math.sin(fx.p.angle);
     const soft = fx.look.edge > 0.2;
 
-    // The line the knife follows: a gentle S across the block, tilted to the grain. Place s runs 0..1.
-    const base = (s: number): Vec2 => {
+    // Depth profile of the curved wood surface along the grain: gives the cut and block relief in 3D without altering the 2D projection.
+    const blockZ = (s: number): number =>
+      (0.24 + 0.14 * fx.p.wave) * Math.sin(s * Math.PI * 1.35 - 0.35) - 0.06 * Math.cos(s * Math.PI);
+
+    // The line the knife follows: a gentle S across the curved block, tilted to the grain. Place s runs 0..1.
+    const base = (s: number): Vec3 => {
       const x = (s - 0.5) * L;
       const y = fx.p.wave * L * 0.16 * Math.sin(s * TAU * 0.9 + 0.5);
-      return [x * cs - y * sn, x * sn + y * cs];
+      return [x * cs - y * sn, x * sn + y * cs, blockZ(s)];
     };
-    /** The line's direction at s, as a unit vector. */
+    /** The line's direction at s in the block plane, as a unit vector. */
     const tangent = (s: number): Vec2 => {
       const a = base(Math.max(0, s - 0.01));
       const b = base(Math.min(1, s + 0.01));
@@ -122,11 +126,11 @@ export default defineEffect({
       const t = tangent(s);
       return t[0] >= 0 ? [-t[1], t[0]] : [t[1], -t[0]];
     };
-    /** The line pushed to its shaved side by `out` units. */
-    const offset = (out: number) => (s: number): Vec2 => {
+    /** The line pushed to its shaved side by `out` units, and raised off the block by `liftZ`. */
+    const offset = (out: number, liftZ = 0) => (s: number): Vec3 => {
       const p = base(s);
       const q = side(s);
-      return [p[0] + q[0] * out, p[1] + q[1] * out];
+      return [p[0] + q[0] * out, p[1] + q[1] * out, p[2] + liftZ];
     };
 
     // How far along the line the knife is, over a layer of `dur` seconds that starts with the knife.
@@ -146,7 +150,8 @@ export default defineEffect({
         path: (s) => {
           const x = (s - 0.5) * (L * 1.15 + 0.6);
           const y = o + bend * Math.sin(s * 6 + phase);
-          return [x * cs - y * sn, x * sn + y * cs];
+          const z = blockZ(x / L + 0.5) - 0.08 - 0.04 * o * o + bend * 0.35 * Math.cos(s * 5 + phase);
+          return [x * cs - y * sn, x * sn + y * cs, z];
         },
         head: (u) => ease.outCubic(clamp01((u * (TOTAL - 0.03 * k)) / 0.35)),
         tail: rubOut(TOTAL - 0.03 * k), width: keys([0, gw], [0.8, gw], [1, gw * 0.6]),
@@ -158,7 +163,7 @@ export default defineEffect({
     // The pale lip of fresh wood along the shaved side of the cut.
     const lipW = 0.05 + 0.07 * depth;
     fx.ribbon({
-      name: 'lip', dur: TOTAL, path: offset(w * 0.5 + lipW * 0.5), head: (u) => Math.max(0, knifeAt(TOTAL)(u) - 0.015),
+      name: 'lip', dur: TOTAL, path: offset(w * 0.5 + lipW * 0.5, 0.07 * depth), head: (u) => Math.max(0, knifeAt(TOTAL)(u) - 0.015),
       tail: rubOut(TOTAL), width: keys([0, lipW], [0.8, lipW], [1, lipW * 0.5]),
       color: ['core', 'accent'], alpha: 0.9, glow: 0.6, segments: 20,
     });
@@ -170,12 +175,18 @@ export default defineEffect({
       color: soft ? ['secondary', 'primary', 'primary'] : 'primary', alpha: 1, glow: 0.8, segments: 24,
     });
 
-    // The knife: a short bright blade riding the head of the line, pointed at its leading end.
+    // The knife: a short bright blade riding the head of the line, angled up out of the cut toward the viewer.
     const KNIFE = RUN + 0.12;
     const kHead = knifeAt(KNIFE);
     const kLen = 0.07;
     fx.ribbon({
-      name: 'knife', dur: KNIFE, path: base, head: kHead,
+      name: 'knife', dur: KNIFE,
+      path: (s, u) => {
+        const p = base(s);
+        const back = clamp01((kHead(u) - s) / kLen);
+        return [p[0], p[1], p[2] + 0.03 + back * (0.28 + 0.08 * depth)];
+      },
+      head: kHead,
       tail: (u) => {
         const done = clamp01((u * KNIFE - RUN) / (KNIFE - RUN));
         return Math.max(0, kHead(u) - kLen) + done * Math.min(kLen, 1 - Math.max(0, kHead(u) - kLen));
@@ -184,7 +195,7 @@ export default defineEffect({
       color: ['accent', 'core'], alpha: 1, glow: 1, segments: 10,
     });
 
-    // The curls of wood: each lifts off at the place the blade has just passed, unrolls into a coil, springs away
+    // The curls of wood: each lifts off at the place the blade has just passed, unrolls into a 3D coil, springs away
     // and thins out.
     for (let i = 0; i < n; i += 1) {
       const s = lerp(0.1, 0.94, (i + fx.rand.range(0.1, 0.9)) / n);
@@ -192,6 +203,10 @@ export default defineEffect({
       const R = 0.3 * fx.p.curlSize * fx.rand.range(0.8, 1.2);
       const turns = fx.rand.range(1.15, 1.7);
       const dir = fx.rand.sign();
+      const zDir = fx.rand.sign();
+      const yaw = fx.rand.range(0.35, 0.75);
+      const zTilt = zDir * fx.rand.range(0.3, 0.65);
+      const pitch = zDir * R * fx.rand.range(0.35, 0.68);
       const lean = fx.rand.range(-0.5, 0.9);
       const P = base(s);
       const T = tangent(s);
@@ -208,9 +223,12 @@ export default defineEffect({
           const rho = R * (1 - 0.72 * q);
           // The coil's centre sits one radius off the cut, so the coil's first end is on it; it then springs away.
           const lift = ease.outBack(e) * fling;
+          const attach = clamp01(q * 3);
           const cx = P[0] + N[0] * (R + lift) + T[0] * lean * lift;
           const cy = P[1] + N[1] * (R + lift) + T[1] * lean * lift;
-          return [cx + rho * Math.cos(phi), cy + rho * Math.sin(phi)];
+          const cz = P[2] + attach * (zDir * yaw * (0.12 + lift * 0.7) + zTilt * rho * Math.cos(phi - phiN))
+            + pitch * q * (0.5 + 0.7 * e);
+          return [cx + rho * Math.cos(phi), cy + rho * Math.sin(phi), cz];
         },
         head: (u) => ease.outCubic(clamp01((u * dur) / 0.26)),
         tail: keys([0, 0], [0.55, 0], [1, 1]),
@@ -224,12 +242,14 @@ export default defineEffect({
     if (per > 0) {
       for (let k = 0; k < SITES; k += 1) {
         const s = lerp(0.12, 0.9, k / (SITES - 1));
+        const P = base(s);
         const N = side(s);
         fx.sprites({
           name: 'flecks', sprite: 'shard', at: RUN * reached(s), count: per, emit: 0.06, life: [0.3, 0.55],
-          from: { shape: 'point', at: base(s) }, dir: Math.atan2(N[1], N[0]), spread: 1.3, speed: [1.6, 4.2],
+          from: { shape: 'point', at: [P[0], P[1]] }, dir: Math.atan2(N[1], N[0]), spread: 1.3, speed: [1.6, 4.2],
           gravity: 7, drag: 1.6, size: [0.055, 0.1], sizeOver: keys([0, 1], [0.7, 0.8], [1, 0]),
           rot: [0, TAU], spin: [-9, 9], color: ['accent', 'core', 'secondary'], glow: 0.4,
+          depthOffset: (p) => P[2] + (p.r[3] - 0.5) * 1.4 * p.u + 0.25 * p.u,
         });
       }
     }

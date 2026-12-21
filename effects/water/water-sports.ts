@@ -14,6 +14,7 @@ export default defineEffect({
   id: 'water.water-sports',
   title: 'Surf barrel',
   category: 'water',
+  kind: 'liquid',
   objects: ['rider', 'wave'],
   use: 'A rider is tucked inside a breaking wave: a glassy tube with sun through its thin lip. Play it behind the rider while the barrel lasts and stop it when the wave closes out.',
   find: {
@@ -81,9 +82,12 @@ export default defineEffect({
   build(fx) {
     const k = Math.sqrt(fx.intensity);
     const n = fx.intensity;
-    const A = fx.p.tubeWidth * k;
-    const H = fx.p.lipHeight * k;
-    const wallU = fx.p.wall * k;
+    const { tubeWidth, lipHeight, wall, flow: flowRate, breath: swell, lightDepth, sun, rider, spray, mist, glints } =
+      fx.p as Record<'tubeWidth' | 'lipHeight' | 'wall' | 'flow' | 'breath' | 'lightDepth' | 'sun' | 'rider' | 'spray' | 'mist' | 'glints', number>;
+    const A = tubeWidth * k;
+    const H = lipHeight * k;
+    const wallU = wall * k;
+    const reach = Math.min(A, wallU) * fx.rand.range(0.72, 0.86);
     const lipU = 0.16 * k;
     const baseU = 0.3 * k;
     const outerW = A + 1.4 * wallU;
@@ -94,8 +98,8 @@ export default defineEffect({
     const cy = (outerH - baseU) / 2;
     const soft = fx.look.edge > 0.2;
     const pix = fx.look.theme.pixel > 0;
-    const flow = Math.round(fx.p.flow);
-    const breath = 0.05 * fx.p.breath;
+    const flow = Math.round(flowRate);
+    const breath = 0.05 * swell;
     // The hot light colour: white-hot core unless the game gave the wave its own colours, then the third one, so a list
     // of colours reaches the lip and the light down the tube.
     const lit: Role = fx.recoloured('wave') ? 'accent' : 'core';
@@ -110,8 +114,8 @@ export default defineEffect({
     const growth = (t: number): number => (t < ATTACK ? 0.12 + 0.88 * ease.outCubic(t / ATTACK) : 1);
     const open = (t: number): number => growth(t) * (1 + breath * Math.sin(phase(t)));
     const wallP = (t: number): Record<string, number> => ({
-      a: A / Q, h: H / Q, fl: -cy / Q, wall: wallU / Q, lip: lipU / Q, base: baseU / Q, open: open(t), light: fx.p.lightDepth,
-      ph: phase(t) * flow, sun: fx.p.sun,
+      a: A / Q, h: H / Q, fl: -cy / Q, wall: wallU / Q, lip: lipU / Q, base: baseU / Q, open: open(t), light: lightDepth,
+      ph: phase(t) * flow, sun,
     });
     // `ph` runs `flow` turns a period and every ripple in the shape turns a whole number of times per `ph` turn.
     const params = (t: (u: number) => number, mode: number): Record<string, (u: number) => number> => {
@@ -120,7 +124,7 @@ export default defineEffect({
       for (const key of ['a', 'h', 'fl', 'wall', 'lip', 'base', 'open', 'light', 'ph', 'sun']) out[key] = f(key);
       out.mode = () => mode;
       out.bloom = () => 1;
-      out.rider = (u) => (0.8 * fx.p.rider * k * Math.min(open(t(u)), 1) ** 1.3) / Q;
+      out.rider = (u) => (0.8 * rider * k * Math.min(open(t(u)), 1) ** 1.3) / Q;
       return out;
     };
     // How the standing parts close over the release (0 at the stop, 1 at the end): the tube narrows, the light goes
@@ -132,16 +136,25 @@ export default defineEffect({
 
     const parts = (t: (u: number) => number, timing: { at?: number; dur?: number; loop?: boolean }, closing: boolean): void => {
       const tail = closing ? { close: closes({ sun: keys([0, 1], [0.5, 0]) }) } : {};
+      const section = (z: number) => (u: number): [number, number, number] => [0, cy, reach * z * open(t(u))];
       fx.shape(barrel, {
-        ...timing, name: 'wave', size: Q, pos: [0, cy], color: 'good', color2: lit, color3: deep, glow: 0.15,
-        p: params(t, 0), ...tail,
+        ...timing, name: 'wave', size: Q, pos: section(-0.72), facing: 'upright', color: 'good', color2: lit, color3: deep, glow: 0.15,
+        p: params(t, -2), ...tail,
       });
       fx.shape(barrel, {
-        ...timing, name: 'rays', size: Q, pos: [0, cy], color: beamStart, color2: beamEnd, glow: 0.9,
+        ...timing, name: 'rays', size: Q, pos: section(-0.38), facing: 'upright', color: beamStart, color2: beamEnd, glow: 0.9,
         p: params(t, 1), ...(closing ? { close: closes({ sun: keys([0, 1], [0.3, 0]) }) } : {}),
       });
       fx.shape(barrel, {
-        ...timing, name: 'rider', size: Q, pos: [0, cy], color: 'secondary', glow: 0,
+        ...timing, name: 'wave', size: Q, pos: section(-0.22), facing: 'upright', color: 'good', color2: lit, color3: deep, glow: 0.15,
+        p: params(t, -3), ...tail,
+      });
+      fx.shape(barrel, {
+        ...timing, name: 'wave', size: Q, pos: section(0.28), facing: 'upright', color: 'good', color2: lit, color3: deep, glow: 0.15,
+        p: params(t, -1), ...tail,
+      });
+      fx.shape(barrel, {
+        ...timing, name: 'rider', size: Q, pos: section(0.08), facing: [0.22, 0, 1], color: 'secondary', glow: 0,
         p: params(t, 2), ...(closing ? { close: closes({ rider: keys([0, 1], [0.35, 0]) }) } : {}),
       });
     };
@@ -155,17 +168,20 @@ export default defineEffect({
     const shrinkOut = { size: keys([0, 1], [0.35, 0]) };
     const lipBox = { shape: 'box', w: 1.3 * A, h: 0.2, at: [0, H * 0.95] } as const;
     fx.sprites({
-      name: 'spray', sprite: 'mote', rate: fx.p.spray * n, life: [0.6, 1], from: lipBox, dir: Math.PI / 2, spread: 1.6, speed: [0.5, 1.6],
+      depthOffset: p => reach * (0.28 + (p.r[3] - 0.5) * (0.25 + 1.5 * p.u)),
+      name: 'spray', sprite: 'mote', rate: spray * n, life: [0.6, 1], from: lipBox, dir: Math.PI / 2, spread: 1.6, speed: [0.5, 1.6],
       gravity: 3.5, drag: 0.3, size: [0.05, 0.1], sizeOver: keys([0, 0.6], [0.2, 1], [0.8, 0.8], [1, 0]), alphaOver: pix ? undefined : fade(0.1, 0.4),
       color: ['core', 'good'], glow: 0.8, close: shrinkOut,
     });
     fx.sprites({
-      name: 'mist', sprite: 'puff', rate: fx.p.mist * n, life: [1, PERIOD], from: { shape: 'box', w: 1.2 * A, h: 0.6 * H, at: [0, 0.45 * H] },
+      depthOffset: p => reach * (p.r[3] - 0.72 + 0.18 * p.u),
+      name: 'mist', sprite: 'puff', rate: mist * n, life: [1, PERIOD], from: { shape: 'box', w: 1.2 * A, h: 0.6 * H, at: [0, 0.45 * H] },
       dir: Math.PI / 2, spread: 3, speed: [0.05, 0.2], gravity: -0.15, size: [0.16, 0.3], sizeOver: bump(0.5),
       alphaOver: pix ? undefined : keys([0, 0], [0.3, 0.3], [1, 0]), color: ['core', 'good'], glow: 0.5, close: shrinkOut,
     });
     fx.sprites({
-      name: 'glints', sprite: 'flare', rate: fx.p.glints * n, life: [0.4, 1], from: { shape: 'box', w: 1.5 * A, h: 0.12, at: [0, H * 0.9] },
+      depthOffset: p => reach * (0.18 + 0.2 * p.r[3]),
+      name: 'glints', sprite: 'flare', rate: glints * n, life: [0.4, 1], from: { shape: 'box', w: 1.5 * A, h: 0.12, at: [0, H * 0.9] },
       speed: 0, size: [0.07, 0.14], sizeOver: bump(0.4), alphaOver: pix ? undefined : bump(0.4), spin: [-2, 2], color: [lit, 'secondary'], glow: 1,
       close: shrinkOut,
     });
@@ -173,11 +189,11 @@ export default defineEffect({
     if (soft) {
       fx.shape(glow, {
         name: 'wave', at: ATTACK, pos: [0, 0.4 * H], size: [1.2 * A + 0.4, 0.8 * H + 0.3], color: 'good', color2: lit, glow: 1,
-        alpha: 0.12 + 0.05 * fx.p.sun, p: { power: 1.8 },
+        alpha: 0.12 + 0.05 * sun, p: { power: 1.8 },
       });
     }
-    fx.light({ name: 'light', at: ATTACK, pos: [0, 0.5 * H], color: 'good', intensity: 0.5 + 0.5 * fx.p.sun, radius: 3 * A + 2 });
-    fx.light({ name: 'light', loop: false, dur: ATTACK, pos: [0, 0.5 * H], color: 'good', intensity: keys([0, 0], [1, 0.5 + 0.5 * fx.p.sun]), radius: 3 * A + 2 });
+    fx.light({ name: 'light', at: ATTACK, pos: [0, 0.5 * H], color: 'good', intensity: 0.5 + 0.5 * sun, radius: 3 * A + 2 });
+    fx.light({ name: 'light', loop: false, dur: ATTACK, pos: [0, 0.5 * H], color: 'good', intensity: keys([0, 0], [1, 0.5 + 0.5 * sun]), radius: 3 * A + 2 });
 
     fx.sound('whoosh', { loop: true, volume: 0.45 });
     fx.sound('sweep', { when: 'stop', volume: 0.6 });

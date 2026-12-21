@@ -23,9 +23,10 @@ export const kilnFace = defineShape({
   float joint = min(side.x, side.y) - p_grain * 0.036 * gritEdge;
   joint -= 0.34 * max(0.0, 0.21 - max(side.x, side.y));
   float edge = length(q * vec2(0.95, 1.25)) + 0.05 * gritEdge;
-  float shapeD = max(abs(q.x) - 0.92, abs(q.y) - 0.69);
-  float rim = length(centre * vec2(0.95, 1.2)) - 0.92 + 0.13 * (clay - 0.5);
-  float boundary = max(shapeD + p_grain * 0.025 * gritEdge, rim);
+  // Convex chamfered masonry field: the solid 3D bricks clip to this same outline, so the
+  // patch silhouette stays convex and the painted face matches the relief in every view.
+  float ax = abs(q.x), ay = abs(q.y);
+  float boundary = max(max(ax - 0.92, 1.3333 * ay - 0.92), 0.6288 * ax + 0.7775 * ay - 0.825);
   float route = length(q) * 0.64 + 0.36 * length(centre) + (clay - 0.5) * 0.105;
   if (p_ash > 0.5) {
     // Two scales of split ash: broad winding furrows and fine tributaries.

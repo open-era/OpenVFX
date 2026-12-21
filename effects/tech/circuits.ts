@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Param = 'pulseSpeed' | 'surge' | 'traceWidth' | 'beadSpacing' | 'beads' | 'neck' | 'poolSize' | 'length' | 'sparks';
 import { disc, ring } from '../../shapes/basic.ts';
@@ -90,39 +90,48 @@ function circuit(fx: Fx<Param>, calm: boolean): void {
     const count = Math.max(1, Math.round(fx.p.beads / (calm ? 2 : 1)));
     const groups = Math.ceil(count / BEAT);
 
-    // The trace: left along the bottom, a bend up, then straight to the pad. Parametrised by length so beads run at
-    // an even pace along it.
-    const pts: Vec2[] = [[-L, -0.6], [-0.35 * L, -0.6], [-0.35 * L + 0.6, 0], [L, 0]];
+    // The trace: left along the board, a bend up, then straight to the pad. All parts stay flush on the ground
+    // plane (z = 0) so the WebGL2 2D ortho clip never drops the simulated beads while three.js lays the board in depth.
+    const padScale = fx.rand.range(0.97, 1.03);
+    const sparkLift = fx.rand.range(0.16, 0.24);
+    const pts: Vec3[] = [
+      [-L, -0.6, 0],
+      [-0.35 * L, -0.6, 0],
+      [-0.35 * L + 0.6, 0, 0],
+      [L, 0, 0],
+    ];
     const cum = [0];
-    for (let i = 1; i < pts.length; i += 1) cum.push(cum[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1]));
+    for (let i = 1; i < pts.length; i += 1) {
+      cum.push(cum[i - 1]! + Math.hypot(pts[i]![0] - pts[i - 1]![0], pts[i]![1] - pts[i - 1]![1], pts[i]![2] - pts[i - 1]![2]));
+    }
     const total = cum[cum.length - 1]!;
-    const along = (s: number): Vec2 => {
+    const along = (s: number): Vec3 => {
       const d = clamp(s) * total;
       let k = 1;
       while (k < cum.length - 1 && cum[k]! < d) k += 1;
       const f = (d - cum[k - 1]!) / Math.max(1e-6, cum[k]! - cum[k - 1]!);
       const a = pts[k - 1]!;
       const b = pts[k]!;
-      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
     };
 
-    // The board under it all.
+    // The board lying flat on the floor beneath the trace.
     const bw = L + 0.7;
     const Sb = Math.max(bw, 0.95) / 0.95;
     fx.shape(circuitBoard, {
-      name: 'board', close: { size: shut }, pos: [0, -0.3], size: Sb, color: 'secondary', color2: 'accent', alpha: 1, glow: 0.4,
+      name: 'board', space: 'ground', close: { size: shut }, pos: [0, -0.3, 0], size: Sb, color: 'secondary', color2: 'accent', alpha: 1, glow: 0.4,
       p: { wide: bw / Sb, tall: 0.95 / Sb, round: 0.12, dots: 0.9 * Sb * 5, edge: 0.07 },
     });
 
     // The copper trace, pinched at the neck.
     const neckW = fx.p.neck;
     fx.ribbon({
-      name: 'trace', close: { size: shut, alpha: shut }, path: (s): Vec2 => along(s), head: 1, tail: 0, width: tw,
+      name: 'trace', space: 'ground', close: { size: shut, alpha: shut }, path: (s): Vec3 => along(s), head: 1, tail: 0, width: tw,
       taper: (s) => 1 - (1 - neckW) * Math.exp(-(((s - NECK) / 0.07) ** 2)), color: ['primary', 'secondary', 'primary'], alpha: 1, glow: 0.5, segments: 60,
     });
     const padAt = along(1);
     fx.shape(ring, {
-      name: 'trace', close: { size: shut }, pos: padAt, size: keys([0, 0.45], [0.8, 0.45], [0.88, 0.6], [1, 0.45]), color: 'primary', color2: 'core',
+      name: 'trace', space: 'ground', close: { size: shut }, pos: padAt, size: (u) => padScale * keys([0, 0.45], [0.8, 0.45], [0.88, 0.6], [1, 0.45])(u), color: 'primary', color2: 'core',
       alpha: 1, glow: 0.5, p: { radius: 0.6, width: 0.16, bloom: 0.4 },
     });
 
@@ -155,7 +164,7 @@ function circuit(fx: Fx<Param>, calm: boolean): void {
     const soft = fx.look.edge > 0.2;
     const pix = fx.look.theme.pixel > 0;
     fx.sim<Record<string, never>>({
-      name: 'beads', init: () => ({}), step: () => undefined,
+      name: 'beads', space: 'ground', init: () => ({}), step: () => undefined,
       draw: (_s, pen, t) => {
         const tt = t % P;
         for (let i = 0; i < count; i += 1) {
@@ -167,13 +176,14 @@ function circuit(fx: Fx<Param>, calm: boolean): void {
           if (size > 0.001 && len > 0.05 && !pix) {
             const back = along(Math.max(0, s - len / total));
             pen.mark({
-              x: (here[0] + back[0]) / 2, y: (here[1] + back[1]) / 2, size: size * 0.55, sprite: 'spark', color: 'accent',
+              x: (here[0] + back[0]) / 2, y: (here[1] + back[1]) / 2, z: (here[2] + back[2]) / 2,
+              size: size * 0.55, sprite: 'spark', color: 'accent',
               rot: Math.atan2(here[1] - back[1], here[0] - back[0]), aspect: Math.max(1, len / (size * 1.1)), glow: 0.9,
             });
           }
           if (size > 0.001) {
-            pen.mark({ x: here[0], y: here[1], size: size * (soft ? 1.9 : 1.45), sprite: soft ? 'glow' : 'mote', color: 'accent', alpha: soft ? 0.55 : 1, glow: 1 });
-            pen.mark({ x: here[0], y: here[1], size, sprite: 'mote', color: 'core', glow: 1 });
+            pen.mark({ x: here[0], y: here[1], z: here[2], size: size * (soft ? 1.9 : 1.45), sprite: soft ? 'glow' : 'mote', color: 'accent', alpha: soft ? 0.55 : 1, glow: 1 });
+            pen.mark({ x: here[0], y: here[1], z: here[2], size, sprite: 'mote', color: 'core', glow: 1 });
           }
         }
       },
@@ -189,7 +199,7 @@ function circuit(fx: Fx<Param>, calm: boolean): void {
       return sum / count;
     };
     fx.shape(disc, {
-      name: 'pool', close: { size: shut }, pos: along(NECK - 0.07), size: (u) => fx.p.poolSize * (0.15 + 0.85 * arrived(u * P)) * (1 - clamp((u * P - DRAIN) / 0.3)) * 2.4,
+      name: 'pool', space: 'ground', close: { size: shut }, pos: along(NECK - 0.07), size: (u) => fx.p.poolSize * (0.15 + 0.85 * arrived(u * P)) * (1 - clamp((u * P - DRAIN) / 0.3)) * 2.4,
       color: 'accent', color2: 'core', alpha: 0.6, glow: 0.9, p: { radius: 0.4, bloom: 0.5 },
     });
 
@@ -197,7 +207,9 @@ function circuit(fx: Fx<Param>, calm: boolean): void {
     if (!calm && fx.p.sparks >= 1) {
       const neckAt = along(NECK);
       fx.sprites({
-        name: 'sparks', close: { size: shut }, sprite: 'spark', at: DRAIN, count: fx.p.sparks * n, emit: 0.25, life: [0.12, 0.22], from: { shape: 'disc', r: 0.1, at: neckAt },
+        name: 'sparks', space: 'ground', close: { size: shut }, sprite: 'spark', at: DRAIN, count: fx.p.sparks * n, emit: 0.25, life: [0.12, 0.22],
+        depthOffset: (p) => sparkLift + (0.15 + 1.1 * p.u) * p.r[3],
+        from: { shape: 'disc', r: 0.1, at: [neckAt[0], neckAt[1]] },
         speed: [1.5, 4], drag: 4, size: [0.04, 0.08], aspect: [1.5, 3], sizeOver: keys([0, 1], [1, 0.2]), color: ['core', 'accent', 'primary'], glow: 1,
       });
     }

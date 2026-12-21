@@ -87,3 +87,93 @@ export const stiffBrush = defineShape({
   return vec4(col, fill(d));
 }`,
 });
+
+
+/** A solid cut from a flat outline, extruded through a thickness (normal of the front face: [0, 0, 1]). */
+export type FossilSolid = { kind: 'extrude'; outline: readonly (readonly [number, number])[]; depth: number; bevel?: number };
+
+type P2 = readonly [number, number];
+/** Vertical stretch so the flat 2D cutout of a chosen thickness solid still fits the painted silhouette. */
+const SOLID_STRETCH = 1.1;
+
+function solidOf(outline: readonly P2[], depth: number, bevel: number, stretch: number): FossilSolid {
+  const pts: P2[] = outline.map(([x, y]) => [x, stretch * y] as const);
+  return { kind: 'extrude', outline: pts, depth, bevel };
+}
+
+/** Rock block: rectangular slab inside the painted rock silhouette, top below the roughest dip. */
+export function fossilMatrixSolid(halfWidth: number, halfHeight: number, topUv: number, rough: number, depth: number): FossilSolid {
+  const x = 0.92 * halfWidth - 0.03;
+  const yb = -0.9 * halfHeight + 0.012;
+  const yt = topUv * halfHeight - rough - 0.012;
+  return solidOf([[-x, yb], [x, yb], [x, yt], [-x, yt]], depth, 0.04, 1);
+}
+
+/** Rib bone: the painted bar's own silhouette, pulled in a hair, as a thick curved solid. */
+export function ribBoneSolid(len: number, thick: number, base: number, bow: number, depth: number): FossilSolid {
+  const L = Math.max(len, 0.1);
+  const e = 0.018;
+  const xm = L - e;
+  const N = 32;
+  const at = (x: number): [number, number] => {
+    const k = Math.min(1, Math.abs(x) / L);
+    const yc = base + bow * (1 - k * k);
+    const ht = thick * (0.5 + 0.5 * Math.sqrt(Math.max(0, 1 - k ** 4)));
+    return [yc, Math.max(ht - e, 0.01)];
+  };
+  const bottom: P2[] = [];
+  const top: P2[] = [];
+  for (let i = 0; i <= N; i += 1) {
+    const x = -xm + (2 * xm * i) / N;
+    const [yc, h] = at(x);
+    bottom.push([x, yc - h]);
+    top.push([x, yc + h]);
+  }
+  top.reverse();
+  return solidOf([...bottom, ...top], depth, 0.025, SOLID_STRETCH);
+}
+
+/**
+ * Brush body in card-local effect units (the painted brush is drawn in the quad's -1..1 scaled by 1.3),
+ * inset so its flat silhouette stays inside the painted brush while it leans and rides the bone.
+ */
+export function stiffBrushSolids(insetY: number, insetX: number): { handle: FossilSolid; ferrule: FossilSolid; tuft: FossilSolid } {
+  const half = 1.3;
+  const smooth = (a: number, b: number, x: number): number => {
+    const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const hwHandle = (dy: number): number => {
+    const uv = dy / half;
+    return Math.max(0.015, (0.15 + (0.09 - 0.15) * smooth(-0.18, 0.82, uv)) * half - insetX);
+  };
+  const hwTuft = (dy: number): number => {
+    const uv = dy / half;
+    return Math.max(0.015, (0.15 + (0.22 - 0.15) * smooth(-0.75, -0.4, uv)) * half - insetX);
+  };
+  const strip = (y0: number, y1: number, halfAt: (dy: number) => number, n: number): P2[] => {
+    const right: P2[] = [];
+    const left: P2[] = [];
+    for (let i = 0; i <= n; i += 1) {
+      const dy = y0 + ((y1 - y0) * i) / n;
+      const w = halfAt(dy);
+      right.push([w, dy]);
+      left.push([-w, dy]);
+    }
+    return [...right, ...left.reverse()];
+  };
+  const rect = (hw: number, y0: number, y1: number): P2[] => [[-hw, y0], [hw, y0], [hw, y1], [-hw, y1]];
+  const handleTop = 1.066 - insetY;
+  const handleBottom = -0.26 + insetY * 0.45;
+  const ferruleHw = 0.25 * half - insetX;
+  const ferrule = rect(ferruleHw, -0.546 + 0.028, -0.234 - 0.022);
+  const tuftBottom = -0.975 + insetY;
+  const tuftTop = -0.50;
+  const tuft = strip(tuftBottom, tuftTop, (dy) => hwTuft(Math.min(-0.52, dy)), 5);
+  const handle = strip(handleBottom, handleTop, hwHandle, 6);
+  return {
+    handle: solidOf(handle, 0.30, 0.015, SOLID_STRETCH),
+    ferrule: solidOf(ferrule, 0.34, 0.012, SOLID_STRETCH),
+    tuft: solidOf(tuft, 0.32, 0.012, SOLID_STRETCH),
+  };
+}

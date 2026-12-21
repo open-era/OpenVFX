@@ -1,4 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { stressPlate } from '../../shapes/glass-stress-fringes.ts';
 
 export default defineEffect({
@@ -43,11 +44,22 @@ export default defineEffect({
     const sweep = (u: number) => (fx.reduced ? -0.42 : 2.4 * smooth((u - 0.08) / 0.76) - 1.2);
     const panel = { size: [width, height] as const, rot: tilt, dur: fx.duration };
     const optics = { aspect, offset, contact, bevel, shift, bias, pressure, sweep };
-    fx.shape(stressPlate, { ...panel, name: 'glass', color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
+    // The glass sample is a real plate standing in space: it leans back toward the lit floor camera and turns a
+    // little to one side, so the pane reads as a solid slab from any angle. Its three existing layers sit at
+    // separate depths through the plate: the glass body at the back, the stress contours inside it and the
+    // travelling surface gleam just proud of the front face. Depth scales with the current half span and 2D
+    // hosts ignore z and facing, so the planar projection is unchanged.
+    const yaw = -0.36;
+    const pitch = 0.32;
+    const facing: Vec3 = [Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw)];
+    const glassZ = (u: number) => -0.032 * width(u);
+    const fringeZ = (u: number) => 0.002 * width(u);
+    const reflectZ = (u: number) => (0.032 + 0.01 * smooth((load(u) - 0.1) / 0.9)) * width(u);
+    fx.shape(stressPlate, { ...panel, pos: u => [0, 0, glassZ(u)], facing, name: 'glass', color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
       p: { ...optics, layer: 0 } });
-    fx.shape(stressPlate, { ...panel, name: 'fringes', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+    fx.shape(stressPlate, { ...panel, pos: u => [0, 0, fringeZ(u)], facing, name: 'fringes', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { ...optics, layer: 1, dispersion: fx.recoloured('fringes') ? 0 : 1 } });
-    fx.shape(stressPlate, { ...panel, name: 'reflection', color: 'core', color2: 'primary', color3: 'accent', glow: 0.18,
+    fx.shape(stressPlate, { ...panel, pos: u => [0, 0, reflectZ(u)], facing, name: 'reflection', color: 'core', color2: 'primary', color3: 'accent', glow: 0.18,
       p: { ...optics, layer: 2 } });
     fx.sound('sweep', { at: 0.09 * fx.duration, volume: 0.17, pitch: 1.22 });
     fx.sound('sparkle', { at: loading * fx.duration, volume: 0.23, pitch: 1.35 });

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, pulse, ramp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec2 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { diodeGateBody, junctionPulse } from '../../shapes/energy-diode-one-way-gate.ts';
 
@@ -32,6 +32,53 @@ function shutSize(flat: boolean): (e: number) => number {
   };
 }
 
+/** Concave CCW outline matching diodeGateBody for a solid 3D extruded housing (right, up). */
+function diodeOutline(gw: number, gh: number, hh: number, sw: number): Vec2[] {
+  const xLead = 0.90 * gw;
+  const xBase = -0.46 * gw;
+  const xTip = 0.40 * gw;
+  const barHalfW = Math.max(sw * 0.68 * gw, 0.032 * gw);
+  const xCath = xTip + Math.max(sw * 0.72 * gw, barHalfW + 0.01 * gw);
+  const barLeft = Math.max(xTip + 0.005 * gw, xCath - barHalfW);
+  const barRight = Math.min(0.62 * gw, xCath + barHalfW);
+  const triH = hh * gh;
+  const barH = hh * 1.04 * gh;
+  const leadH = Math.min(triH * 0.25, Math.max(sw * 0.54 * gh, 0.034 * gh));
+  const neckH = Math.min(triH * 0.30, Math.max(leadH * 1.12, sw * 0.62 * gh));
+  const padW = Math.min(0.11 * gw, Math.max(0.05 * gw, sw * 1.15 * gh));
+  const padH = Math.min(hh * 0.48 * gh, Math.max(leadH * 1.48, sw * 1.05 * gh));
+  return [
+    [-xLead, -padH * 0.6],
+    [-xLead + padW * 0.45, -padH],
+    [-xLead + padW * 1.4, -padH],
+    [-xLead + padW * 1.75, -leadH],
+    [xBase, -leadH],
+    [xBase, -triH],
+    [barLeft, -neckH],
+    [barLeft, -barH],
+    [barRight, -barH],
+    [barRight, -leadH],
+    [xLead - padW * 1.75, -leadH],
+    [xLead - padW * 1.4, -padH],
+    [xLead - padW * 0.45, -padH],
+    [xLead, -padH * 0.6],
+    [xLead, padH * 0.6],
+    [xLead - padW * 0.45, padH],
+    [xLead - padW * 1.4, padH],
+    [xLead - padW * 1.75, leadH],
+    [barRight, leadH],
+    [barRight, barH],
+    [barLeft, barH],
+    [barLeft, neckH],
+    [xBase, triH],
+    [xBase, leadH],
+    [-xLead + padW * 1.75, leadH],
+    [-xLead + padW * 1.4, padH],
+    [-xLead + padW * 0.45, padH],
+    [-xLead, padH * 0.6],
+  ];
+}
+
 /** Shared builder for both normal and reduced-motion (`calm`) plays. */
 function make(fx: Fx<Params>, calm: boolean): void {
   const k = Math.sqrt(fx.intensity);
@@ -61,6 +108,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const gateHalfH = (0.84 * chW + 0.44) * k;
   const shapeHeight = Math.min(0.76, (0.58 * chW + 0.14) / Math.max(gateHalfH / k, 0.2));
   const strokeW = Math.max(0.068 * Math.min(1.22, Math.sqrt(chunk)), pix ? 0.075 : 0);
+  const seedShift = fx.rand.angle();
+  // Stand the cathode barrier bar cleanly on the ground plane (y = 0) because fx.mesh marks the play grounded.
+  const liftY = shapeHeight * 1.04 * gateHalfH + 0.04;
+  const housingDepth = (0.38 + 0.06 * Math.min(1.6, seam)) * Math.max(0.65, Math.min(1.4, G)) * k;
+  const halfDepth = housingDepth * 0.5;
+  const solidGate = {
+    kind: 'extrude' as const,
+    outline: diodeOutline(gateHalfW * 0.98, gateHalfH * 0.98, shapeHeight, strokeW),
+    depth: housingDepth,
+  };
   const gateParams = {
     height: shapeHeight,
     width: strokeW,
@@ -69,12 +126,29 @@ function make(fx: Fx<Params>, calm: boolean): void {
     pulse: calm ? 0.18 : 0.65,
   };
 
-  // ---- 1. Opening latch-in (loop: false, dur: OPEN) — hands off seamlessly to the standing gate at OPEN
+  // ---- 1. Opening latch-in (loop: false, dur: OPEN) — solid 3D housing + schematic front face
   const introOpen = (u: number): number => 0.28 + 0.72 * ease.outBack(u);
+  fx.mesh({
+    name: 'gate',
+    geometry: solidGate,
+    pos: [0, 0, liftY],
+    loop: false,
+    dur: OPEN,
+    size: introOpen,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'core',
+    rim: 0.72,
+    emissive: soft ? 0.36 : 0.12,
+    alpha: (u) => (u < 1 ? (flat ? 1 : fade(0.18, 0)(u)) : 0),
+    fallback: 'none',
+  });
   fx.shape(diodeGateBody, {
     name: 'gate',
     loop: false,
     dur: OPEN,
+    pos: [0, liftY, halfDepth + 0.018],
+    facing: 'upright',
     size: [gateHalfW, gateHalfH],
     color: 'primary',
     color2: 'secondary',
@@ -89,7 +163,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'gate',
       loop: false,
       dur: OPEN * 1.15,
-      pos: [0.06 * G * k, 0],
+      pos: [0.06 * G * k, liftY],
       size: [1.1 * G * k, (0.85 * chW + 0.35) * k],
       color: 'primary',
       color2: 'core',
@@ -99,10 +173,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 2. Standing diode one-way gate (primary rails/triangle, secondary doped body, core PN seam & cathode edge)
+  // ---- 2. Standing diode one-way gate (solid 3D extruded housing + upright schematic face)
+  fx.mesh({
+    name: 'gate',
+    geometry: solidGate,
+    pos: [0, 0, liftY],
+    at: OPEN,
+    size: 1,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'core',
+    rim: 0.72,
+    emissive: soft ? 0.36 : 0.12,
+    alpha: 1,
+    close: { size: shut },
+    fallback: 'none',
+  });
   fx.shape(diodeGateBody, {
     name: 'gate',
     at: OPEN,
+    pos: [0, liftY, halfDepth + 0.018],
+    facing: 'upright',
     size: [gateHalfW, gateHalfH],
     color: 'primary',
     color2: 'secondary',
@@ -117,7 +208,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(glow, {
       name: 'gate',
       at: OPEN,
-      pos: [0.06 * G * k, 0],
+      pos: [0.06 * G * k, liftY],
       size: [1.15 * G * k, (0.85 * chW + 0.38) * k],
       color: 'secondary',
       color2: 'primary',
@@ -139,6 +230,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'chevrons',
     loop: false,
     dur: OPEN,
+    pos: [0, liftY, halfDepth + 0.042],
+    facing: 'upright',
     size: [gateHalfW, gateHalfH],
     color: 'accent',
     color2: 'core',
@@ -150,6 +243,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(junctionPulse, {
     name: 'chevrons',
     at: OPEN,
+    pos: [0, liftY, halfDepth + 0.042],
+    facing: 'upright',
     size: [gateHalfW, gateHalfH],
     color: 'accent',
     color2: 'core',
@@ -159,10 +254,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { size: shut },
   });
 
-  // ---- 4. Twin curved electron-bridge flow ribbons framing the diode from anode to cathode
+  // ---- 4. Twin curved 3D electron-bridge flow ribbons wrapping around the diode from anode to cathode
   const bridgeDur = PERIOD / 2;
   const bridgeW = (0.105 + 0.058 * bridgeAmt) * k * (pix ? 0.95 : Math.min(1.18, Math.sqrt(chunk)));
   const bridgeArch = (0.42 + 0.34 * bridgeAmt) * chW * k;
+  const bridgeDepth = halfDepth + (0.18 + 0.14 * bridgeAmt) * k;
   const xStart = -1.04 * G * k;
   const xEnd = 0.56 * G * k;
   for (const side of [-1, 1] as const) {
@@ -176,9 +272,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const x = xStart + (xEnd - xStart) * s;
         // Arch swells cleanly across the PN junction and pinches into the cathode point at s = 1.
         const swell = Math.sin(s * Math.PI) * (1 - 0.35 * s);
-        const ripple = calm ? 0 : Math.sin(s * Math.PI * 2 - u * Math.PI * 2) * 0.16;
-        const y = side * bridgeArch * (swell + ripple * swell);
-        return [x, y];
+        const ripple = calm ? 0 : Math.sin(s * Math.PI * 2 - u * Math.PI * 2 + seedShift) * 0.16;
+        const y = liftY + side * bridgeArch * (swell + ripple * swell);
+        const z = side * bridgeDepth * Math.sin(s * Math.PI)
+          + (calm ? 0 : Math.cos(s * Math.PI * 2 - u * Math.PI * 2 + seedShift) * 0.08 * side * k);
+        return [x, y, z];
       },
       head: ramp(0.15, 1, ease.outCubic),
       tail: ramp(0, 1, ease.inCubic),
@@ -202,7 +300,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'spark',
     rate: density * n,
     life: [PERIOD / 4, PERIOD / 2],
-    from: { shape: 'box', w: 0.22 * G * k, h: 0.68 * chW * k, at: [-0.82 * G * k, 0] },
+    from: { shape: 'box', w: 0.22 * G * k, h: 0.68 * chW * k, at: [-0.82 * G * k, liftY] },
     dir: 0,
     spread: 0.12,
     speed: calm ? [eSpeed * 0.65, eSpeed * 0.9] : [eSpeed * 0.78, eSpeed * 1.15],
@@ -215,6 +313,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       : keys([0, 0.5], [0.14, 1], [fadeStart, 0.82], [1, 0.12]),
     alphaOver: pix ? undefined : fade(0.08, Math.max(0.18, 1 - fadeStart)),
     wobble: calm ? undefined : { amp: 0.04, freq: 2.2 },
+    depthOffset: (p) => (p.r[3] - 0.5) * (housingDepth + 0.28 * k) * (0.5 + 0.5 * Math.sin(p.u * Math.PI)),
     color: ['core', 'accent', 'primary', 'secondary'],
     glow: 1,
     close: shrinkOut,
@@ -227,7 +326,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'mote',
       rate: sparkRate * 0.75 * n,
       life: [PERIOD / 4, PERIOD / 2],
-      from: { shape: 'box', w: 0.18 * G * k, h: 0.92 * chW * k, at: [0.56 * G * k, 0] },
+      from: { shape: 'box', w: 0.18 * G * k, h: 0.92 * chW * k, at: [0.56 * G * k, liftY] },
       dir: 0,
       spread: 2.15,
       speed: calm ? [0.95 * k, 1.8 * k] : [1.6 * k, 3.2 * k],
@@ -237,6 +336,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.072, 0.122],
       sizeOver: pix ? keys([0, 0.6], [0.16, 1], [0.72, 0.78], [1, 0]) : keys([0, 0.45], [0.16, 1], [1, 0.15]),
       alphaOver: pix ? undefined : fade(0.1, 0.35),
+      depthOffset: (p) => (p.r[3] - 0.5) * (housingDepth + 0.72 * k) * p.u,
       color: ['core', 'accent', 'secondary'],
       glow: 1,
       close: shrinkOut,
@@ -250,7 +350,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(5, Math.round(sparkRate * 0.55 * n)),
       emit: 0.05,
       life: [0.16, 0.28],
-      from: { shape: 'box', w: 0.24 * G * k, h: 0.85 * chW * k, at: [0.54 * G * k, 0] },
+      from: { shape: 'box', w: 0.24 * G * k, h: 0.85 * chW * k, at: [0.54 * G * k, liftY] },
       dir: 0,
       spread: 2.4,
       speed: calm ? [1.4 * k, 2.5 * k] : [2.5 * k, 4.6 * k],
@@ -260,6 +360,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       aspect: [2.4, 4.0],
       sizeOver: keys([0, 0.65], [0.18, 1], [0.74, 0.72], [1, 0]),
       alphaOver: pix ? undefined : fade(0.06, 0.3),
+      depthOffset: (p) => (p.r[3] - 0.5) * (housingDepth + 0.85 * k) * p.u,
       color: ['core', 'accent', 'primary'],
       glow: 1,
     });
@@ -269,7 +370,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'light',
     at: OPEN,
-    pos: [0.08 * G * k, 0],
+    pos: [0.08 * G * k, liftY],
     color: 'primary',
     radius: (2.2 + 1.1 * G) * k,
     intensity: (u) => 0.75 + 0.25 * Math.min(1.5, seam) * Math.cos(u * Math.PI * 2 * cycles),
@@ -279,7 +380,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     loop: false,
     dur: OPEN * 1.2,
-    pos: [0.08 * G * k, 0],
+    pos: [0.08 * G * k, liftY],
     color: 'accent',
     radius: (2.2 + 1.1 * G) * k,
     intensity: keys([0, 0.2], [0.55, 1.2], [1, 0]),
@@ -316,6 +417,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: OPEN,
+  center: [0, 0.62],
   extent: 2.5,
   // At gateSize 2.1 + driftSpeed 1.8 + trailFade 1.8 the forward electron stream and cathode sparks stay inside 3.9 units.
   extentMax: 3.9,

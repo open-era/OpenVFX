@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { brothAura, brothDrop, soupBowl } from '../../shapes/floating-soup-drops.ts';
+import { brothDrop, soupBowl } from '../../shapes/floating-soup-drops.ts';
 import { soupTablePool } from '../../shapes/ambient-floating-soup-drops-depth.ts';
 
 // x, height over the soup, relative diameter. Small satellites fill the outer gaps last.
@@ -7,7 +7,7 @@ const beads = [
   [-0.13, 1.16, 1], [0.66, 0.72, 0.68], [-0.74, 0.64, 0.51],
   [0.46, 1.81, 0.55], [-0.84, 1.55, 0.42], [0.95, 1.26, 0.29],
   [-0.27, 2.03, 0.32], [-0.06, 0.52, 0.26], [-1.03, 1.06, 0.28],
-];
+] as const;
 // Height of the soup surface above the bowl's foot, in bowl half-sizes: the bowl stands on the table through the
 // effect origin and the floating drops hover above the soup surface.
 const FOOT_HEIGHT = 0.657;
@@ -41,7 +41,7 @@ export default defineEffect({
     weightless: { about: 'Loose, luminous broth droplets for a scene with its own tableware.', parts: { bowl: { off: true } }, params: { spread: 1.31, count: 6, bob: 0.18, halo: 2.56 } },
   },
   build(fx) {
-    const { count, radius, spread, height, bob, wobble, halo, bowlSize } = fx.p;
+    const { count, radius, spread, height, bob, wobble, halo, bowlSize } = fx.p as Record<'count' | 'radius' | 'spread' | 'height' | 'bob' | 'wobble' | 'halo' | 'bowlSize', number>;
     const period = Math.PI * 2;
     const close = { size: keys([0, 1], [0.17, 1.04], [0.8, 0]) };
     const n = Math.max(1, Math.min(beads.length, Math.round(count * fx.intensity)));
@@ -58,13 +58,30 @@ export default defineEffect({
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { shadow: bowlOn ? 1 : 0, ripple: u => 0.5 + 0.5 * Math.sin(period * u * 2 + start + 1.1) },
     });
-    fx.shape(soupBowl, {
-      name: 'bowl', size: bowlSize, pos: [0, floor - 0.18 * bowlSize], dur: 3, close,
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { ripple: u => 0.115 * Math.sin(period * u * 2 + start) },
+    const ripple = (u: number) => 0.115 * Math.sin(period * u * 2 + start);
+    const pottery = { name: 'bowl', size: bowlSize, pos: [0, 0, floor], dur: 3, close, emissive: 0, rim: 0.16 } as const;
+    // Shrink every section about the lip so the soup and pottery stay together on release.
+    const turn = (profile: [number, number][]) => ({ kind: 'lathe' as const, segments: 24,
+      profile: profile.map(([r, h]): [number, number] => [r, h - FOOT_HEIGHT]),
     });
-    for (let i = 0; i < n; i++) {
-      const [sx, sy, fraction] = beads[i] as [number, number, number];
+    fx.mesh({ ...pottery, color: 'secondary', color2: 'secondary', color3: 'accent',
+      geometry: turn([[0.35, 0], [0.37, 0.025], [0.37, 0.134]]),
+      fallback: { shape: soupBowl, spec: { name: 'bowl', size: bowlSize, pos: [0, floor - 0.18 * bowlSize], dur: 3, close,
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ripple } } },
+    });
+    fx.mesh({ ...pottery, color: 'accent', color2: 'secondary', color3: 'accent', fallback: 'none',
+      geometry: turn([[0.35, 0.12], [0.54, 0.20], [0.655, 0.27], [0.744, 0.36], [0.792, 0.43]]),
+    });
+    fx.mesh({ ...pottery, color: 'accent', color2: 'secondary', color3: 'primary', fallback: 'none',
+      geometry: turn([[0.792, 0.43], [0.849, 0.56], [0.86, 0.625], [0.89, 0.65], [0.85, 0.683]]),
+    });
+    fx.shape(soupBowl, {
+      name: 'bowl', size: bowlSize, pos: [0, floor, 0], dur: 3, close,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      p: { ripple, surfaceOnly: 1 },
+    });
+    const drops = Array.from({ length: n }, (_, i) => {
+      const [sx, sy, fraction] = beads[i]!;
       const phase = start + i * 2.38;
       const angle = (u: number) => period * u + phase;
       const x = (u: number) => sx * spread + 0.58 * bob * Math.cos(angle(u));
@@ -75,14 +92,24 @@ export default defineEffect({
         bend: (u: number) => 2 * wobble * Math.cos(angle(u)),
         herbs: fraction > 0.48 ? 1 : 0,
       };
-      const pos = (u: number): [number, number] => [x(u), y(u)];
-      if (fraction > 0.4) {
-        fx.shape(brothAura, {
-          name: 'glow', dur: 3, pos, close, size: size * halo, color: 'primary',
-          glow: soft ? 1 : 0, alpha: soft ? 0.67 : 1,
-          p: { pulse: u => 0.055 * Math.cos(2 * angle(u)) },
-        });
-      }
+      const z = (u: number) => spread * (0.27 * Math.sin(2.38 * i + 0.74) - 0.33 * sx) + bob * Math.sin(angle(u) + 0.92);
+      const pos = (u: number): [number, number, number] => [x(u), y(u), z(u)];
+      return { pos, angle, size, p, fraction };
+    });
+    const lit = drops.filter(drop => drop.fraction > 0.4);
+    fx.sprites({
+      name: 'glow', sprite: soft ? 'glow' : 'ring', dur: 3, close, count: lit.length,
+      life: 3, size: 1, color: 'primary', glow: soft ? 1 : 0, alpha: soft ? 0.67 : 1, alphaOver: 1,
+      pull: { to: [0, 0], over: 1 }, depthOffset: p => lit[p.i % lit.length]!.pos(p.u)[2],
+      each: p => {
+        const drop = lit[p.i % lit.length]!;
+        const [x, y] = drop.pos(p.u);
+        p.x += x;
+        p.y += y;
+        p.size *= drop.size * halo * ((soft ? 0.82 : 0.55) + 0.055 * Math.cos(2 * drop.angle(p.u)));
+      },
+    });
+    for (const { pos, size, p } of drops) {
       fx.shape(brothDrop, {
         name: 'broth', dur: 3, pos, close, size, p,
         color: 'primary', color2: 'secondary', color3: 'core', glow: 0,

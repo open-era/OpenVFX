@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, fall, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { andGateCoreGlow, phenolicGatePlate } from '../../shapes/tech-logic-gate-chain-flow.ts';
 
 type Param =
@@ -12,41 +12,45 @@ type Param =
   | 'sparkRate'
   | 'moteCount';
 
-/** Dogleg input wire from left bus into the phenolic plate's upper (+1) or lower (-1) input pin. */
-function inputWirePoint(s: number, side: 1 | -1, plateW: number, wireLen: number, plateH: number): Vec2 {
+/** Dogleg input wire sweeping forward from rear bus depth into the plate's upper (+1) or lower (-1) input pin. */
+function inputWirePoint(s: number, side: 1 | -1, plateW: number, wireLen: number, plateH: number, reach: number, pinZ: number): Vec3 {
   const pinX = -plateW * 0.56;
   const pinY = side * plateH * 0.2;
   const bendX = pinX - wireLen * 0.42;
   const startX = pinX - wireLen;
   const outerY = side * (plateH * 0.2 + wireLen * 0.28);
+  const backZ = -0.26 * reach;
+  const z = backZ + (pinZ - backZ) * Math.min(1, s / 0.72);
   if (s < 0.46) {
     const t = s / 0.46;
-    return [startX + (bendX - startX) * t, outerY];
+    return [startX + (bendX - startX) * t, outerY, z];
   }
   if (s < 0.68) {
     const t = (s - 0.46) / 0.22;
-    return [bendX + (pinX - bendX) * 0.45 * t, outerY + (pinY - outerY) * t];
+    return [bendX + (pinX - bendX) * 0.45 * t, outerY + (pinY - outerY) * t, z];
   }
   const t = (s - 0.68) / 0.32;
   const midX = bendX + (pinX - bendX) * 0.45;
-  return [midX + (pinX - midX) * t, pinY];
+  return [midX + (pinX - midX) * t, pinY, z];
 }
 
-/** Stepped output bus trace running rightward out of the AND gate's output terminal. */
-function outputWirePoint(s: number, plateW: number, wireLen: number, plateH: number): Vec2 {
+/** Stepped output bus trace running rightward out of the AND gate's output terminal back to chassis depth. */
+function outputWirePoint(s: number, plateW: number, wireLen: number, plateH: number, reach: number, pinZ: number): Vec3 {
   const pinX = plateW * 0.56;
   const endX = pinX + wireLen;
   const stepY = plateH * 0.14;
+  const backZ = -0.26 * reach;
+  const z = pinZ + (backZ - pinZ) * Math.max(0, (s - 0.28) / 0.72);
   if (s < 0.36) {
     const t = s / 0.36;
-    return [pinX + (endX - pinX) * 0.36 * t, 0];
+    return [pinX + (endX - pinX) * 0.36 * t, 0, z];
   }
   if (s < 0.52) {
     const t = (s - 0.36) / 0.16;
-    return [pinX + (endX - pinX) * (0.36 + 0.16 * t), stepY * t];
+    return [pinX + (endX - pinX) * (0.36 + 0.16 * t), stepY * t, z];
   }
   const t = (s - 0.52) / 0.48;
-  return [pinX + (endX - pinX) * (0.52 + 0.48 * t), stepY];
+  return [pinX + (endX - pinX) * (0.52 + 0.48 * t), stepY, z];
 }
 
 function buildLogicGate(fx: Fx<Param>, calm: boolean): void {
@@ -64,6 +68,9 @@ function buildLogicGate(fx: Fx<Param>, calm: boolean): void {
   const cycles = Math.max(1, Math.round(fx.p.pulseRate));
   const basePulseW = fx.p.pulseWidth * k * (solid ? Math.min(1.28, chunk * 0.82) : 1);
   const wireW = Math.max(0.088, basePulseW * 0.56);
+  const plateD = 0.14 * s;
+  const pinZ = 0.015 * s;
+  const spreadZ = fx.rand.range(0.85, 1.15);
 
   // Live reactive helpers: games can drive 'gap', 'glow', 'inputA' and 'inputB' via handle.set().
   const liveGap = (): number => clamp01(fx.input('gap', fx.p.bothInputsGap) / 0.55);
@@ -130,7 +137,7 @@ function buildLogicGate(fx: Fx<Param>, calm: boolean): void {
     fx.ribbon({
       name: 'inputTraces',
       segments: 16,
-      path: (t) => inputWirePoint(t, side, plateW, wireLen, plateH),
+      path: (t) => inputWirePoint(t, side, plateW, wireLen, plateH, reach, pinZ),
       head: 1,
       tail: 0,
       width: wireW,
@@ -145,7 +152,7 @@ function buildLogicGate(fx: Fx<Param>, calm: boolean): void {
     fx.ribbon({
       name: 'inputTraces',
       segments: 18,
-      path: (t) => inputWirePoint(t, side, plateW, wireLen, plateH),
+      path: (t) => { const [px, py, pz] = inputWirePoint(t, side, plateW, wireLen, plateH, reach, pinZ); return [px, py, pz + 0.02]; },
       head: (u) => {
         const shift = side === -1 ? liveGap() * 0.26 : 0;
         const ph = beat(u) - shift;
@@ -177,7 +184,7 @@ function buildLogicGate(fx: Fx<Param>, calm: boolean): void {
   fx.ribbon({
     name: 'outputTrace',
     segments: 16,
-    path: (t) => outputWirePoint(t, plateW, wireLen, plateH),
+    path: (t) => outputWirePoint(t, plateW, wireLen, plateH, reach, pinZ),
     head: 1,
     tail: 0,
     width: wireW * 1.1,
@@ -191,7 +198,7 @@ function buildLogicGate(fx: Fx<Param>, calm: boolean): void {
   fx.ribbon({
     name: 'outputTrace',
     segments: 18,
-    path: (t) => outputWirePoint(t, plateW, wireLen, plateH),
+    path: (t) => { const [px, py, pz] = outputWirePoint(t, plateW, wireLen, plateH, reach, pinZ); return [px, py, pz + 0.02]; },
     head: (u) => {
       const ph = beat(u);
       if (ph <= 0.36 || ph >= 0.88) return 0;
@@ -216,27 +223,34 @@ function buildLogicGate(fx: Fx<Param>, calm: boolean): void {
     close: traceClose,
   });
 
-  // 3. The phenolic circuit board plate with brass border, corner rivets, pins and painted AND symbol.
-  fx.shape(phenolicGatePlate, {
-    name: 'gatePlate',
-    size: [plateW, plateH],
-    color: 'secondary',
-    color2: 'accent',
-    color3: 'primary',
-    alpha: solid ? 1 : 0.98,
-    glow: soft ? 0.16 : 0,
-    p: {
-      lit: litCurve,
-      glow: liveGlow,
-      open: 1,
-      bloom: soft ? 0.85 : 0,
-    },
-    close: plateClose,
-  });
+  // 3. Thick phenolic circuit board module with back/mid chassis slabs and front plate carrying the AND symbol.
+  for (const [pz, trim] of [[-plateD, 1], [-0.5 * plateD, 1], [0, 0]] as const) {
+    fx.shape(phenolicGatePlate, {
+      name: 'gatePlate',
+      facing: 'upright',
+      pos: [0, 0, pz],
+      size: [plateW, plateH],
+      color: 'secondary',
+      color2: 'accent',
+      color3: 'primary',
+      alpha: solid ? 1 : 0.98,
+      glow: trim ? 0 : (soft ? 0.16 : 0),
+      p: {
+        lit: litCurve,
+        glow: liveGlow,
+        open: 1,
+        bloom: soft ? 0.85 : 0,
+        trim,
+      },
+      close: plateClose,
+    });
+  }
 
-  // 4. Dedicated luminous coincidence core overlay on the painted AND gate symbol.
+  // 4. Dedicated raised luminous coincidence lamp mounted proud on the front face of the AND gate plate.
   fx.shape(andGateCoreGlow, {
     name: 'gateSymbolGlow',
+    facing: 'upright',
+    pos: [0, 0, 0.068 * s],
     size: [plateW * 0.96, plateH * 0.96],
     color: 'core',
     color2: 'primary',
@@ -261,6 +275,7 @@ function buildLogicGate(fx: Fx<Param>, calm: boolean): void {
       sprite: 'spark',
       rate: fx.p.sparkRate * n,
       life: [0.22, 0.5],
+      depthOffset: (p) => 0.04 * s + (p.r[3]! - 0.35) * spreadZ * (0.28 + p.u * 0.95),
       from: { shape: 'ring', r: 0.68 * s },
       spread: 6.283,
       speed: calm ? [0.6 * k, 1.3 * k] : [1.3 * k, 2.8 * k],
@@ -284,6 +299,7 @@ function buildLogicGate(fx: Fx<Param>, calm: boolean): void {
       sprite: 'spark',
       count: Math.max(6, Math.round(fx.p.sparkRate * 0.8 * n)),
       life: [0.16, 0.34],
+      depthOffset: (p) => 0.04 * s + (p.r[3]! - 0.35) * spreadZ * (0.28 + p.u * 0.95),
       from: { shape: 'ring', r: 0.66 * s },
       spread: 6.283,
       speed: calm ? [0.8 * k, 1.6 * k] : [1.8 * k, 3.6 * k],
@@ -306,6 +322,7 @@ function buildLogicGate(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       rate: fx.p.moteCount * n,
       life: [0.35, 0.5],
+      depthOffset: (p) => 0.02 * s + (p.r[3]! - 0.4) * spreadZ * (0.35 + p.u * 0.85),
       from: { shape: 'box', w: 1.55 * s, h: 1.15 * s },
       dir: Math.PI * 0.5,
       spread: 1.4,
@@ -343,6 +360,7 @@ export default defineEffect({
   id: 'tech.logic-gate-chain-flow',
   title: 'Logic gate chain flow',
   category: 'tech',
+  kind: 'pathpulse',
   use: 'Two input wires feed pulses into a phenolic AND-gate plate whose painted symbol lights brightly when both inputs coincide within the same beat and sends a surge down the output bus. Place it on a puzzle circuit node or control panel.',
   find: {
     en: [

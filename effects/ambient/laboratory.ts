@@ -32,7 +32,13 @@ function closeIn(e: number): number {
 
 /** Both versions share one builder; `calm` is the reduced-motion one: the field does not smear, the focus does not hunt. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const R = fx.p.radius;
+  const params = fx.p as Record<Params, number>;
+  const R = params.radius;
+  const center = R + 0.5 * params.knobSize;
+  const glass = fx.rand.range(0.08, 0.13) * R;
+  const rimPlane = { facing: 'upright', pos: [0, center, 0] } as const;
+  const cellPlane = { facing: 'upright', pos: [0, center, -glass] } as const;
+  const hazePlane = { facing: 'upright', pos: [0, center, glass] } as const;
   const n = Math.max(1, Math.round(fx.p.turns));
   const arc = fx.p.turnArc;
   const layers = Math.round(fx.p.hazeDepth);
@@ -48,7 +54,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const inner = LENS * (1 - fx.p.lensGap);
   const knobR = 0.5 * fx.p.knobSize;
   const kc = (R + 0.55 * knobR) * Math.SQRT1_2;
-  const knobAt: [number, number] = [kc, -kc];
+  const knobAt: [number, number, number] = [kc, center - kc, 0.44 * knobR];
   const knobQuad = knobR / 0.8;
   // Flat styles draw bigger marks: fewer, bolder ridges on the knob, and thicker cell walls.
   const ridges = flat ? Math.max(6, Math.round(fx.p.ridges * 0.6)) : Math.round(fx.p.ridges);
@@ -89,13 +95,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const open = (u: number): number => (loop ? 1 : 0.3 + 0.7 * ease.outBack(u));
     if (flat) {
       fx.shape(solidRing, {
-        name: 'rim', ...timing, size: (u) => quad * ROOM * open(u), color: 'gold', color2: 'secondary', glow: 0,
+        name: 'rim', ...rimPlane, ...timing, size: (u) => quad * ROOM * open(u), color: 'gold', color2: 'secondary', glow: 0,
         p: { radius: LENS / ROOM, width: rimWidth * 1.3 },
         close: { size: closeIn },
       });
     } else {
       fx.shape(ring, {
-        name: 'rim', ...timing, size: (u) => quad * ROOM * open(u), color: 'gold', color2: 'accent', glow: 0.8,
+        name: 'rim', ...rimPlane, ...timing, size: (u) => quad * ROOM * open(u), color: 'gold', color2: 'accent', glow: 0.8,
         p: { radius: LENS / ROOM, width: rimWidth * 0.8, bloom: 0.8 },
         close: { size: closeIn },
       });
@@ -106,31 +112,41 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // The field of cells.
   fx.shape(focusCells, {
-    name: 'cells', loop: false, dur: OPEN, size: (u) => quad * grown(u), color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.5,
+    name: 'cells', ...cellPlane, loop: false, dur: OPEN, size: (u) => quad * grown(u), color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.5,
     p: { ...cellsP, focus: openFocus },
   });
   fx.shape(focusCells, {
-    name: 'cells', at: OPEN, size: quad, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.5,
+    name: 'cells', ...cellPlane, at: OPEN, size: quad, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.5,
     p: { ...cellsP, focus: heldFocus }, close: { size: closeIn },
   });
 
   // The haze over the lens: sheets that peel away, each turn one.
   fx.shape(focusHaze, {
-    name: 'haze', loop: false, dur: OPEN, size: (u) => quad * grown(u), color: 'secondary', color2: 'accent', glow: 0.4,
+    name: 'haze', ...hazePlane, loop: false, dur: OPEN, size: (u) => quad * grown(u), color: 'secondary', color2: 'accent', glow: 0.4,
     p: { ...hazeP, peel: openPeel },
   });
   fx.shape(focusHaze, {
-    name: 'haze', at: OPEN, size: quad, color: 'secondary', color2: 'accent', glow: 0.4,
+    name: 'haze', ...hazePlane, at: OPEN, size: quad, color: 'secondary', color2: 'accent', glow: 0.4,
     p: { ...hazeP, peel: heldPeel }, close: { size: closeIn },
   });
 
+  // The dial sits on the front cap of a bevelled circular housing.
+  const outline = Array.from({ length: 24 }, (_, i): [number, number] =>
+    [0.89 * Math.cos(i * TAU / 24), 0.89 * Math.sin(i * TAU / 24)]);
+  for (const held of [false, true]) {
+    fx.mesh({ name: 'knob', ...(held ? { at: OPEN } : { loop: false, dur: OPEN }),
+      geometry: { kind: 'extrude', outline, depth: 0.44, bevel: 0.055 },
+      pos: [kc, -0.22 * knobR, center - kc],
+      size: u => knobR * (held ? 1 : grown(u)), color: 'gold', color2: 'accent', color3: 'core',
+      fallback: 'none', close: { size: closeIn } });
+  }
   // The knob: it grows in, turns by steps, then rocks to and fro by a half step.
   fx.shape(focusKnob, {
-    name: 'knob', loop: false, dur: OPEN, pos: knobAt, size: (u) => knobQuad * grown(u), rot: 0, color: 'gold', color2: 'core', color3: 'accent', glow: 0.15,
+    name: 'knob', loop: false, dur: OPEN, pos: knobAt, facing: 'upright', size: (u) => knobQuad * grown(u), rot: 0, color: 'gold', color2: 'core', color3: 'accent', glow: 0.15,
     p: { ...knobP, angle: openAngle },
   });
   fx.shape(focusKnob, {
-    name: 'knob', at: OPEN, pos: knobAt, size: knobQuad, color: 'gold', color2: 'core', color3: 'accent', glow: 0.15,
+    name: 'knob', at: OPEN, pos: knobAt, facing: 'upright', size: knobQuad, color: 'gold', color2: 'core', color3: 'accent', glow: 0.15,
     p: { ...knobP, angle: heldAngle },
     close: { size: closeIn, p: { angle: (e) => 1 - 0.4 * ease.out(e) } },
   });
@@ -138,7 +154,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // A soft pool of light under the lens, breathing once a period; flat styles have no see-through paint to draw it with.
   if (soft) {
     fx.shape(glow, {
-      name: 'bloom', at: GROW, size: quad * 1.3, color: 'primary', color2: 'accent', glow: 1,
+      name: 'bloom', ...cellPlane, at: GROW, size: quad * 1.3, color: 'primary', color2: 'accent', glow: 1,
       alpha: (u) => 0.16 + 0.12 * Math.sin(Math.PI * u), p: { power: 1.7 },
       close: { alpha: fall(0, ease.out) },
     });
@@ -147,7 +163,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Haze coming away: wisps leave the lens while the knob turns, a few more each period, and a last handful at the end.
   const wispSize = keys([0, 0.4], [0.3, 1], [1, pix ? 0.1 : 0.3]);
   const wisp = {
-    sprite: 'puff', from: { shape: 'ring', r: R * 0.75 }, size: [0.1, 0.2] as [number, number], sizeOver: wispSize, color: ['core', 'accent'] as const,
+    depthOffset: (p: { r: readonly number[]; u: number }) => glass + R * (p.r[3]! - 0.35) * p.u,
+    sprite: 'puff', from: { shape: 'ring', r: R * 0.75, at: [0, center] }, size: [0.1, 0.2] as [number, number], sizeOver: wispSize, color: ['core', 'accent'] as const,
     glow: 0.5, aspect: [1, 1.6] as [number, number],
   } as const;
   fx.sprites({
@@ -166,15 +183,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Glints on the cells as they snap into focus: at the opening's end, and now and then while it holds.
   fx.sprites({
-    name: 'glints', loop: false, at: OPEN - 0.15, count: 7 * k, emit: 0.15, life: [0.25, 0.4], sprite: 'flare', from: { shape: 'disc', r: R * 0.8 },
+    name: 'glints', loop: false, at: OPEN - 0.15, count: 7 * k, emit: 0.15, life: [0.25, 0.4], sprite: 'flare', from: { shape: 'disc', r: R * 0.8, at: [0, center] }, depthOffset: p => glass * (p.r[3] - 1),
     speed: [0, 0.3], size: [0.07, 0.13], sizeOver: bump(0.3), alphaOver: pix ? undefined : bump(0.3), spin: [-2, 2], color: ['core', 'primary'], glow: 1,
   });
   fx.sprites({
-    name: 'glints', at: OPEN, rate: 1.5 * k, life: [0.3, 0.5], sprite: 'flare', from: { shape: 'disc', r: R * 0.8 }, speed: 0, size: [0.06, 0.11],
+    name: 'glints', at: OPEN, rate: 1.5 * k, life: [0.3, 0.5], sprite: 'flare', from: { shape: 'disc', r: R * 0.8, at: [0, center] }, depthOffset: p => glass * (p.r[3] - 1), speed: 0, size: [0.06, 0.11],
     sizeOver: bump(0.4), alphaOver: pix ? undefined : bump(0.4), spin: [-2, 2], color: ['core', 'secondary'], glow: 1, close: { size: keys([0, 1], [0.4, 0]) },
   });
 
-  fx.light({ name: 'light', at: GROW, color: 'primary', intensity: (u) => 0.35 + 0.25 * Math.sin(Math.PI * u), radius: 2.5 * R + 1 });
+  fx.light({ name: 'light', pos: [0, center], at: GROW, color: 'primary', intensity: (u) => 0.35 + 0.25 * Math.sin(Math.PI * u), radius: 2.5 * R + 1 });
 
   fx.sound('sweep', { volume: 0.5 });
   fx.sound('sparkle', { at: OPEN - 0.1, volume: 0.45 });
@@ -185,7 +202,7 @@ export default defineEffect({
   id: 'ambient.laboratory',
   title: 'Slow focus knob',
   category: 'ambient',
-  objects: ['knob'],
+  kind: 'orbit', objects: ['knob'],
   use: 'A microscope or lab bench scene: a brass focus knob turns step by step while a smear of pale cells sharpens into crisp outlines and a veil of haze peels off. Play it on the lens or the bench and stop it when the player leaves.',
   find: {
     en: ['focus knob', 'microscope', 'laboratory', 'lab bench', 'cells', 'blur to sharp', 'rack focus', 'petri dish', 'slide', 'lens', 'science'],
@@ -198,7 +215,7 @@ export default defineEffect({
   release: RELEASE,
   attack: GROW,
   extent: 1.9,
-  center: [0.2, -0.2],
+  center: [0.2, 1.5],
   extentMax: 3.1,
   params: {
     turns: { default: 4, min: 2, max: 8, about: 'Steps the knob turns to bring the cells into focus; more steps is slower and gentler. Rounded to a whole number.' },

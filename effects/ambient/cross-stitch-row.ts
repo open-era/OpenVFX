@@ -1,5 +1,41 @@
-import { defineEffect } from '../../core/index.ts';
+import { clamp01, defineEffect } from '../../core/index.ts';
+import type { Role, Vec3 } from '../../core/index.ts';
 import { crossStitch } from '../../shapes/cross-stitch.ts';
+
+/** Segments along each floss strand. */
+const SEGMENTS = 20;
+/** Height off the fabric plane: the under strand hugs it, the over strand loops clear above it. */
+const UNDER_LIFT = 0.04;
+const OVER_LIFT = 0.17;
+
+function smoothstep(a: number, b: number, x: number): number {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+}
+
+/** Rounded capsule end along the drawn band, so a growing or retracting strand keeps soft tips. */
+function roundEnds(q: number, cap: number): number {
+  if (q <= 0 || q >= 1) return 0;
+  if (q < cap) {
+    const f = (cap - q) / cap;
+    return Math.sqrt(Math.max(0, 1 - f * f));
+  }
+  if (q > 1 - cap) {
+    const f = (q - (1 - cap)) / cap;
+    return Math.sqrt(Math.max(0, 1 - f * f));
+  }
+  return 1;
+}
+
+/** Twisted floss colour: the strand's main paint, core glints and secondary grooves across its twist. */
+function twistPaint(main: Role, grain: number, twist: number): Role[] {
+  const pattern: Role[] = [main, 'core', main, 'secondary'];
+  const shift = Math.floor(grain * pattern.length);
+  const out: Role[] = [];
+  for (let i = 0; i < twist * pattern.length; i++) out.push(pattern[(i + shift) % pattern.length]!);
+  out.push(out[0]!);
+  return out;
+}
 
 export default defineEffect({
   id: 'ambient.cross-stitch-row',
@@ -44,10 +80,54 @@ export default defineEffect({
       sewn: (u: number) => count * u * dur / sewTime,
       release: (u: number) => (u * dur - 1.8) * count / (dur - 1.8),
     };
-    const size = box * Math.sqrt(fx.intensity);
-    fx.shape(crossStitch, { name: 'eyelets', size, dur, color: 'secondary', color2: 'primary', p: { ...p, pass: 0 } });
-    fx.shape(crossStitch, { name: 'underThread', size, dur, color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, pass: 1 } });
-    fx.shape(crossStitch, { name: 'overThread', size, dur, color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, pass: 2 } });
+    const scale = Math.sqrt(fx.intensity);
+    const size = box * scale;
+    // The fabric holes stay on the fixed upright patch; the cords are real strands in front of it.
+    fx.shape(crossStitch, {
+      name: 'eyelets', size, dur, color: 'secondary', color2: 'primary', facing: 'upright', p: { ...p, pass: 0 },
+    });
+
+    const cycles = Math.max(2, Math.round(twist));
+    const mid = (count - 1) / 2;
+    const halfDiag = span * Math.SQRT2;
+    const slack = 0.48 * span;
+    const cellTime = (u: number, i: number) => count * (u * dur) / sewTime - i;
+    const releaseAt = (u: number) => (u * dur - 1.8) * count / (dur - 1.8);
+
+    for (let i = 0; i < count; i++) {
+      const indexX = i - mid;
+      const delta = indexX / Math.max(mid, 1);
+      const grain = fx.rand.next();
+      const cx = indexX * pitch;
+      const cy = bow * (0.5 - delta * delta) + (grain - 0.5) * span * 0.08;
+      const r = radius * (0.94 + 0.12 * grain);
+      const jitter = r * (grain - 0.5) * 0.3;
+      const done = (u: number) => smoothstep(i, i + 0.85, releaseAt(u));
+      const underPull = (u: number) => clamp01(cellTime(u, i) / 0.52);
+      const overPull = (u: number) => clamp01((cellTime(u, i) - 0.48) / 0.52);
+
+      const strand = (name: string, side: 1 | -1, main: Role, pull: (u: number) => number, lift: number) => {
+        fx.ribbon({
+          name, dur, loop: false, segments: SEGMENTS,
+          color: twistPaint(main, grain, cycles),
+          head: (u: number) => pull(u),
+          tail: (u: number) => done(u),
+          width: (u: number) => 2 * r * (1 - done(u) * done(u)) * scale,
+          taper: (q: number) => roundEnds(q, 0.11) * (0.75 + 0.25 * 4 * q * (1 - q)),
+          path: (s: number, u: number): Vec3 => {
+            const pNow = pull(u);
+            const arch = 4 * s * (1 - s);
+            const along = halfDiag * (2 * s - 1);
+            const perp = -arch * (slack * (1 - pNow) + jitter);
+            const qx = (along - side * perp) / Math.SQRT2;
+            const qy = (side * along + perp) / Math.SQRT2;
+            return [(cx + qx) * scale, (cy + qy) * scale, lift * arch * scale];
+          },
+        });
+      };
+      strand('underThread', 1, 'primary', underPull, UNDER_LIFT);
+      strand('overThread', -1, 'accent', overPull, OVER_LIFT);
+    }
     for (let i = 0; i < count; i++) {
       fx.sound('click' as Parameters<typeof fx.sound>[0], { at: (i + 0.92) * sewTime / count, volume: 0.19, pitch: 0.86 + i * 0.055 });
     }

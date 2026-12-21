@@ -95,6 +95,8 @@ export default defineEffect({
     // Half the total height, so the pair of shorelines sits round the origin.
     const base = -0.5 * (gap + 0.22);
     const coastY = (x: number): number => 0.16 * Math.sin(x * 2.1 + 0.4) + jag * (0.17 * knot(bigK, x) + 0.05 * knot(smallK, x));
+    // The shoreline winds through depth as well as height, a coast standing in space; both copies share it.
+    const coastZ = (x: number): number => 0.26 * Math.sin(x * 1.35 + 0.6) + jag * 0.16 * knot(bigK, x) + 0.05 * knot(smallK, x);
     // The notch: a V cut into the coast at the fork, opening as the notch is inked.
     const notchY = (x: number, t: number): number => -0.32 * smooth((t - NOTCH + 0.1) / 0.25) * Math.max(0, 1 - Math.abs(x - fork) / 0.22);
     const along = (s: number): number => (s - 0.5) * L;
@@ -108,10 +110,11 @@ export default defineEffect({
       return gap * ease.outCubic(sl) * here + 0.2 * Math.max(0, t - SPLIT) * here;
     };
 
-    const pathOf = (lift: boolean) => (s: number, u: number): [number, number] => {
+    const pathOf = (lift: boolean) => (s: number, u: number): [number, number, number] => {
       const x = along(s);
       const t = u * DURATION;
-      return [x, base + coastY(x) + notchY(x, t) + (lift ? peel(x, t) : 0)];
+      const p = peel(x, t);
+      return [x, base + coastY(x) + notchY(x, t) + (lift ? p : 0), coastZ(x) + (lift ? 0.8 * p : 0)];
     };
     const draw = keys([0, 1], [0.9, 1], [1, 0]);
     const wide = (k: number) => (u: number): number => {
@@ -135,11 +138,18 @@ export default defineEffect({
       const wob = 0.12 * (i % 2 === 0 ? 1 : -1);
       const top = base + 0.75 + 0.18 * i;
       const bottom = base + coastY(fork) - 0.1;
+      const topZ = -0.45 + 0.22 * i;
+      const bottomZ = coastZ(fork);
+      const wobZ = 0.1 * (i % 2 === 0 ? -1 : 1);
       fx.ribbon({
         name: 'river', at: 0.05 + 0.04 * i, dur: 1.45,
         path: (s) => {
           const k = s;
-          return [x0 + (fork - x0) * smooth(k) + wob * Math.sin(k * 7.5), top + (bottom - top) * k];
+          return [
+            x0 + (fork - x0) * smooth(k) + wob * Math.sin(k * 7.5),
+            top + (bottom - top) * k,
+            topZ + (bottomZ - topZ) * smooth(k) + wobZ * Math.sin(k * 6.5),
+          ];
         },
         head: ease.outCubic, tail: (u) => ease.inOut(cl((u - 0.55) / 0.45)),
         width: (u) => width * 0.75 * (u < 0.85 ? 1 : cl((1 - u) / 0.15)), color: 'accent', alpha: keys([0, 1], [0.9, 1], [1, 0]), glow: 0.4, segments: 20,
@@ -156,7 +166,8 @@ export default defineEffect({
 
     // The inked notch: a small star where the coast splits, and flecks of ink flung out of it.
     fx.shape(burst, {
-      name: 'notch', at: NOTCH - 0.06, dur: 0.4, size: 0.5, pos: [fork, base + coastY(fork) - 0.05],
+      name: 'notch', at: NOTCH - 0.06, dur: 0.4, size: 0.5,
+      pos: [fork, base + coastY(fork) - 0.05, coastZ(fork)], facing: 'upright',
       color: 'core', color2: 'accent', alpha: fall(0.45), glow: 0.8,
       p: { spikes: 7, sharp: 2, inner: 0.25, radius: (u: number) => 0.3 + 0.6 * ease.outExpo(u), jitter: 0.5 },
     });
@@ -165,6 +176,7 @@ export default defineEffect({
         name: 'ink', sprite: 'mote', at: NOTCH, count: fx.p.ink * fx.intensity, emit: 0.1, life: [0.3, 0.7],
         from: { shape: 'point', at: [fork, base + coastY(fork) - 0.05] }, spread: 6.28, speed: [0.6, 2.4], drag: 3,
         size: [0.05, 0.1], sizeOver: fall(0.2), color: ['accent', 'primary', 'core'], glow: pix ? 0.5 : 1,
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * p.u,
       });
     }
 

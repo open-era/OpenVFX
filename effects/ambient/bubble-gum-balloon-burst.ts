@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx } from '../../core/index.ts';
 import { bubbleGumWad, gumSheenRing } from '../../shapes/ambient-bubble-gum-balloon-burst.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
@@ -27,13 +27,14 @@ function makeGlossArc(
   spanRad: number,
   beats: number,
   squash: number,
-): (s: number, u: number) => Vec2 {
-  return (s: number, u: number): Vec2 => {
+): (s: number, u: number) => [number, number, number] {
+  return (s: number, u: number) => {
     const ph = (u * beats) % 1;
     const bite = Math.max(0, Math.sin(ph * Math.PI)) ** 2;
     const sq = 0.1 * squash * bite;
     const ang = startAng + u * 0.45 + s * spanRad;
-    return [Math.cos(ang) * baseRadius * (1 + sq), Math.sin(ang) * baseRadius / (1 + sq * 1.1)];
+    return [Math.cos(ang) * baseRadius * (1 + sq), Math.sin(ang) * baseRadius / (1 + sq * 1.1),
+      baseRadius * (0.24 * Math.sin(ang) + 0.16 * Math.sin(s * Math.PI)) * (1 + sq)];
   };
 }
 
@@ -51,12 +52,9 @@ function makePopClose(flat: boolean): (e: number) => number {
 
 /** Shared builder for standard and reduced-motion playback. */
 function buildGum(fx: Fx<Param>, calm: boolean): void {
-  const R = fx.p.wadSize;
-  const warmth = fx.p.wadWarmth;
-  const tint = fx.p.glowTint;
-  const beats = calm ? 1 : Math.max(1, Math.round(fx.p.chewTempo));
-  const squash = fx.p.biteSquash * (calm ? 0.35 : 1);
-  const sheenReach = fx.p.sheenReach;
+  const { wadSize: R, wadWarmth: warmth, glowTint: tint, chewTempo, biteSquash, sheenReach, sugarSpecks, glossGlints } = fx.p as Record<Param, number>;
+  const beats = calm ? 1 : Math.max(1, Math.round(chewTempo));
+  const squash = biteSquash * (calm ? 0.35 : 1);
   const n = fx.intensity;
   const k = Math.sqrt(n);
   const flat = fx.look.solid > 0;
@@ -95,21 +93,26 @@ function buildGum(fx: Fx<Param>, calm: boolean): void {
   };
 
   // ---- Opening (0..OPEN): gum wad puffs cleanly open and hands off invisibly to the standing chew loop.
-  fx.shape(bubbleGumWad, {
-    name: 'gumWad',
-    loop: false,
-    dur: OPEN,
-    size: (u: number): number => wadQuad * (0.28 + 0.72 * ease.outBack(u)),
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: flat ? 0 : 0.28,
-    alpha: handoffAlpha,
-    p: { ...wadParams, active: 0 },
-  });
+  const inflate = (u: number) => 0.28 + 0.72 * ease.outBack(u);
+  const cheeks = [-1, 0, 1] as const;
+  for (const cheek of cheeks) {
+    fx.shape(bubbleGumWad, {
+      name: 'gumWad', facing: 'upright',
+      pos: u => [0, 0, cheek * 0.29 * R * inflate(u)],
+      loop: false,
+      dur: OPEN,
+      size: u => wadQuad * inflate(u),
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: flat || cheek !== 0 ? 0 : 0.28,
+      alpha: handoffAlpha,
+      p: { ...wadParams, cheek, active: 0 },
+    });
+  }
 
   fx.shape(gumSheenRing, {
-    name: 'sheenHalo',
+    name: 'sheenHalo', facing: 'upright', pos: [0, 0, 0],
     loop: false,
     dur: OPEN,
     size: (u: number): number => haloQuad * (0.35 + 0.65 * ease.outCubic(u)),
@@ -123,21 +126,24 @@ function buildGum(fx: Fx<Param>, calm: boolean): void {
 
   // ---- Standing loop (from OPEN onward, exact 2 s period)
   // 1. Plump chewed pink gum wad warming and squashing rhythmically on every jaw beat.
-  fx.shape(bubbleGumWad, {
-    name: 'gumWad',
-    at: OPEN,
-    size: wadQuad,
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: flat ? 0 : 0.28,
-    p: { ...wadParams, active: 1 },
-    close: { size: popClose },
-  });
+  for (const cheek of cheeks) {
+    fx.shape(bubbleGumWad, {
+      name: 'gumWad', facing: 'upright',
+      pos: u => [0, 0, cheek * R * (0.29 + 0.055 * squash * Math.sin(u * beats * Math.PI) ** 2)],
+      at: OPEN,
+      size: wadQuad,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: flat || cheek !== 0 ? 0 : 0.28,
+      p: { ...wadParams, cheek, active: 1 },
+      close: { size: popClose },
+    });
+  }
 
   // 2. Breathing glossy warmth halo framing the wad and brightening on each chew beat.
   fx.shape(gumSheenRing, {
-    name: 'sheenHalo',
+    name: 'sheenHalo', facing: 'upright', pos: [0, 0, 0],
     at: OPEN,
     size: haloQuad,
     color: 'accent',
@@ -153,7 +159,8 @@ function buildGum(fx: Fx<Param>, calm: boolean): void {
   const pulseW = (0.048 + 0.025 * sheenReach) * Math.sqrt(chunk);
   if (flat) {
     fx.shape(solidRing, {
-      name: 'chewPulses',
+      name: 'chewPulses', facing: 'upright',
+      pos: u => [0, 0, R * 0.38 * (1 - u * u)],
       at: OPEN,
       dur: PERIOD / 2,
       size: pulseQuad,
@@ -168,7 +175,8 @@ function buildGum(fx: Fx<Param>, calm: boolean): void {
     });
   } else {
     fx.shape(ring, {
-      name: 'chewPulses',
+      name: 'chewPulses', facing: 'upright',
+      pos: u => [0, 0, R * 0.38 * (1 - u * u)],
       at: OPEN,
       dur: PERIOD / 2,
       size: pulseQuad * 1.14,
@@ -208,12 +216,13 @@ function buildGum(fx: Fx<Param>, calm: boolean): void {
   }
 
   // 5. Sweet sugar specks & pink gum flecks shaking loose on each chew beat and falling under real gravity.
-  if (fx.p.sugarSpecks > 0) {
+  if (sugarSpecks > 0) {
     fx.sprites({
       name: 'sugarSpecks',
+      depthOffset: p => (p.r[3]! - 0.5) * R * (0.6 + 1.3 * p.u),
       sprite: 'shard',
       at: 0.14,
-      rate: fx.p.sugarSpecks * n,
+      rate: sugarSpecks * n,
       life: [0.32, 0.5],
       from: { shape: 'ring', r: R * 0.98 },
       dir: UP,
@@ -236,12 +245,13 @@ function buildGum(fx: Fx<Param>, calm: boolean): void {
   }
 
   // 6. Wet glossy lamplight glints twinkling across the warming gum film (0.5 s max life divides 2 s cleanly).
-  if (fx.p.glossGlints > 0) {
+  if (glossGlints > 0) {
     fx.sprites({
       name: 'glossGlints',
+      depthOffset: p => 0.4 * Math.sqrt(Math.max(0, R * R - p.x * p.x - p.y * p.y)),
       sprite: 'flare',
       at: 0.16,
-      rate: fx.p.glossGlints * n,
+      rate: glossGlints * n,
       life: [0.26, 0.5],
       from: { shape: 'disc', r: R * 0.88 },
       dir: UP,
@@ -275,7 +285,8 @@ function buildGum(fx: Fx<Param>, calm: boolean): void {
   const popDur = RELEASE * 0.62;
   if (flat) {
     fx.shape(solidRing, {
-      name: 'chewPulses',
+      name: 'chewPulses', facing: 'upright',
+      pos: u => [0, 0, R * 0.38 * (1 - u * u)],
       when: 'stop',
       at: popAt,
       dur: popDur,
@@ -290,7 +301,8 @@ function buildGum(fx: Fx<Param>, calm: boolean): void {
     });
   } else {
     fx.shape(ring, {
-      name: 'chewPulses',
+      name: 'chewPulses', facing: 'upright',
+      pos: u => [0, 0, R * 0.38 * (1 - u * u)],
       when: 'stop',
       at: popAt,
       dur: popDur,
@@ -307,13 +319,14 @@ function buildGum(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  if (fx.p.sugarSpecks > 0) {
+  if (sugarSpecks > 0) {
     fx.sprites({
       name: 'sugarSpecks',
+      depthOffset: p => (p.r[3]! - 0.5) * R * (0.6 + 1.3 * p.u),
       when: 'stop',
       sprite: 'shard',
       at: popAt,
-      count: Math.max(6, Math.round(fx.p.sugarSpecks * 0.75 * k)),
+      count: Math.max(6, Math.round(sugarSpecks * 0.75 * k)),
       emit: 0.03,
       life: [0.14, 0.24],
       from: { shape: 'ring', r: R * 0.9 },
@@ -340,6 +353,7 @@ export default defineEffect({
   id: 'ambient.bubble-gum-balloon-burst',
   title: 'Bubble gum warmup pop',
   category: 'ambient',
+  kind: 'deform',
   source: 'bubble-gum-balloon-burst/pink-wad-jaw-warmup-glow',
   use: 'A soft pink wad of gum warms from pale to rosy with a glossy sheen that pulses on each jaw beat, then swells and pops when stopped. Play it on a chewing character or playful prop.',
   find: {

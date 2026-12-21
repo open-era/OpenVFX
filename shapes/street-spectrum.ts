@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const streetSpectrum = defineShape({
   name: 'street-spectrum',
   about: 'Perspective street with bowed travelling bands, bright leading edges and dashed lane paint.',
-  params: { pass: 0, perspective: 0.26, waves: 3.2, spread: 0.69, curl: 0.34, travel: 0, sway: 0, dashes: 7, visible: 1 },
+  params: { pass: 0, ridge: 0, perspective: 0.26, waves: 3.2, spread: 0.69, curl: 0.34, travel: 0, sway: 0, dashes: 7, visible: 1 },
   glsl: `vec4 shape(vec2 uv) {
   float t = clamp(0.5 - uv.y / 1.78, 0.0, 1.0);
   float w = 0.84 * mix(p_perspective, 1.0, t);
@@ -32,7 +32,7 @@ export const streetSpectrum = defineShape({
   float bend = p_curl * (x*x + 0.24*sin(5.0*x + p_sway + z*7.0));
   float phase = fract(z*p_waves + bend - p_travel + 0.5) - 0.5;
   float front = p_spread * 0.5;
-  float band = (abs(phase) - front) * w;
+  float band = max(phase - front, p_ridge * p_spread - front - phase) * w;
   float h = clamp(phase/p_spread + 0.5, 0.0, 1.0);
   float clipEdge = max(edge + w*0.14, ends);
   if (p_pass < 1.5) {
@@ -46,7 +46,7 @@ export const streetSpectrum = defineShape({
   float echo = abs(phase+front-0.06) * w - 0.014*w;
   float broken = abs(abs(x) - 0.5 - 0.1*sin(16.0*z+p_sway)) - 0.12;
   float glint = max(abs(phase-front+0.14)*w-0.024*w, broken*w);
-  float d = max(min(crest,min(echo,glint)), clipEdge);
+  float d = max(p_ridge > 0.5 ? min(crest, glint) : echo, clipEdge);
   vec3 light = mix(c0, mix(c1,c2,0.5+0.5*x), step(echo,crest));
   return vec4(light, fillw(d,0.04));
 }`,

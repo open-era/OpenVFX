@@ -1,5 +1,5 @@
 import { defineEffect, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Params = 'count' | 'length' | 'width' | 'curl' | 'flutter' | 'waves' | 'pace' | 'unroll';
 const duration = 2.4;
@@ -15,6 +15,7 @@ function paper(fx: Fx<Params>, calm: boolean): void {
   const size = Math.sqrt(fx.intensity);
   const phase = fx.rand.next() * TAU;
   const bias = (fx.rand.next() - 0.5) * 0.36;
+  const biasZ = (fx.rand.next() - 0.5) * 0.2;
   const open = (u: number) => smooth(u / p.unroll);
   const leave = (u: number) => smooth((u - 0.72) / 0.26);
   const appear = (u: number) => smooth(u / 0.095);
@@ -31,14 +32,20 @@ function paper(fx: Fx<Params>, calm: boolean): void {
     const time = (u: number) => pitch - u * TAU * p.pace * (calm ? 0.2 : 1);
     const run = (u: number) => (calm ? 0.62 : 0.095) + (calm ? 0.38 : 0.905) * open(u);
     const slope = lane * 0.26 + bias;
-    const point = (t: number, u: number): Vec2 => {
+    const slopeZ = lane * 0.05 + biasZ;
+    const swingZ = size * p.flutter * (calm ? 0.45 : 1) * 0.9 / Math.sqrt(count);
+    const point = (t: number, u: number): Vec3 => {
       // Ease the wave flat at the square-cut ends so they don't flick sideways.
       const edge = Math.min(t, 1 - t);
       const eased = edge < 0.18 ? edge * (1 - edge / 0.18) ** 2 : 0;
       const along = t < 0.5 ? t - eased : t + eased;
       const wave = along * turns + time(u);
       const flutter = Math.sin(wave) + 0.18 * Math.sin(2 * wave + pitch);
-      return [reach * t, size * lane * 0.28 + t * (slope * reach + amp * (1.24 - 0.48 * u) * flutter)];
+      // The paper travels in a gentle helix through the air: y and z are in
+      // quadrature, so its 2D projection is unchanged while it turns in depth.
+      const drift = Math.cos(wave) + 0.18 * Math.sin(2 * wave + pitch + 1.1);
+      const z = size * lane * 0.3 + t * (slopeZ * reach + swingZ * (1.24 - 0.48 * u) * drift);
+      return [reach * t, size * lane * 0.28 + t * (slope * reach + amp * (1.24 - 0.48 * u) * flutter), z];
     };
     const breadth = (u: number) => width * appear(u) * (1 - leave(u) ** 3);
     // Keep a visible edge even in the most foreshortened part of a twist.
@@ -56,17 +63,19 @@ function paper(fx: Fx<Params>, calm: boolean): void {
     });
     // Measure the tangent where the paper feeds into the roll. Its outer turn
     // begins exactly on that tangent, even when the free end flicks upward.
-    const coil = (s: number, u: number): Vec2 => {
+    const coil = (s: number, u: number): Vec3 => {
       const tip = run(u);
-      const [x, y] = point(tip, u);
+      const [x, y, z0] = point(tip, u);
       const [px, py] = point(tip - 0.01, u);
       const angle = Math.atan2(y - py, x - px);
       const release = loosen(u);
       const radius = size * p.curl * (calm ? 0.68 : 1) * appear(u) * (1 - release) / Math.sqrt(count);
       const a = angle + s * TAU * (2.25 - 1.87 * release);
       const inner = radius * (1 - 0.84 * s);
+      // The roll turns in space: its turns tilt and advance in depth like a coiled spring.
+      const z = z0 - inner * 0.9 * Math.cos(a) + radius * 0.35 * s;
       return [x + inner * Math.sin(a) - radius * Math.sin(angle),
-        y - inner * Math.cos(a) + radius * Math.cos(angle)];
+        y - inner * Math.cos(a) + radius * Math.cos(angle), z];
     };
     fx.ribbon({
       name: 'coil', at: delay, dur, segments: 64, path: coil,

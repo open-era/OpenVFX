@@ -19,11 +19,8 @@ const DUR = 1.15;
 
 /** Build the pizzicato bridge-pin hop effect (`calm` = reduced motion). */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const W = fx.p.arcWidth;
-  const H = fx.p.hopHeight;
-  const tw = fx.p.trailWidth;
-  const bRatio = fx.p.bounceRatio;
-  const twang = (calm ? 0.35 : 1) * fx.p.stringTwang;
+  const { arcWidth: W, hopHeight: H, trailWidth: tw, bounceRatio: bRatio, stringTwang, sparkCount, glintCount, emberCount } = fx.p as Record<Params, number>;
+  const twang = (calm ? 0.35 : 1) * stringTwang;
   const k = Math.sqrt(fx.intensity);
 
   const soft = fx.look.edge > 0.2;
@@ -31,6 +28,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pix = fx.look.theme.pixel > 0;
   const lightBg = fx.look.backdrop === 'light';
   const chunk = fx.look.chunk;
+  const zSign = fx.rand.next() < 0.5 ? 1 : -1;
+  const zAmp = fx.rand.range(0.58, 0.88) * zSign;
 
   const pinSpan = 0.72;
   const bridgeW = 1.06 * W;
@@ -40,7 +39,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pinY = bridgeY + 0.28 * bridgeH;
   const bounceX = pinX * 0.42;
 
-  // Parabolic two-hop pizzicato trajectory: big leap from left launch pin to mid-board, then short crisp bounce to far pin.
+  // Parabolic two-hop pizzicato trajectory: big leap bows forward in z to mid-board, short bounce bows back to the far pin.
   const HOP1_END = 0.62;
   const HOP2_END = 0.96;
   const hopAt = (t: number): Vec2 => {
@@ -55,6 +54,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const x = bounceX + (pinX - bounceX) * b;
     const y = pinY + 4 * b * (1 - b) * H * bRatio;
     return [x, y];
+  };
+  const hopZ = (t: number): number => {
+    const s = Math.max(0, Math.min(1, t));
+    if (s <= HOP1_END) return zAmp * Math.sin((s / HOP1_END) * Math.PI);
+    const b = Math.min(1, (s - HOP1_END) / (HOP2_END - HOP1_END));
+    return -zAmp * 0.58 * Math.sin(b * Math.PI);
   };
 
   // Normalized timing milestones across the 1.15 s effect (all layers clear cleanly before 1.06 s).
@@ -77,34 +82,38 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const v = 1 - ease.inCubic(c);
     return flat && v < 0.32 ? 0 : v;
   };
-  fx.shape(harpBridge, {
-    name: 'bridge',
-    dur: 1.0,
-    pos: [0, bridgeY],
-    size: [(u) => bridgeW * bridgeClose(u), (u) => bridgeH * bridgeClose(u)],
-    color: 'secondary',
-    color2: 'accent',
-    color3: 'primary',
-    glow: 0.85,
-    alpha: flat ? 1 : (u) => (u < 0.8 ? 1 : Math.max(0, 1 - (u - 0.8) / 0.2)),
-    p: {
-      pinSpan,
-      twang,
-      leftGlow: (u) => Math.max(0, 1.25 * (1 - Math.min(1, u / 0.42))),
-      rightGlow: (u) => {
-        const hit = (u - 0.72) / 0.24;
-        return hit > 0 && hit < 1 ? 1.3 * bump(0.32)(hit) : 0;
-      },
-      bloom: 0.95,
+  const bridgeP = {
+    pinSpan,
+    twang,
+    leftGlow: (u: number) => Math.max(0, 1.25 * (1 - Math.min(1, u / 0.42))),
+    rightGlow: (u: number) => {
+      const hit = (u - 0.72) / 0.24;
+      return hit > 0 && hit < 1 ? 1.3 * bump(0.32)(hit) : 0;
     },
-  });
+    bloom: 0.95,
+  };
+  for (const [z, glow] of [[-0.18, 0.35], [-0.09, 0.55], [0, 0.85]] as const) {
+    fx.shape(harpBridge, {
+      name: 'bridge',
+      dur: 1.0,
+      pos: [0, bridgeY, z],
+      facing: 'upright',
+      size: [(u) => bridgeW * bridgeClose(u), (u) => bridgeH * bridgeClose(u)],
+      color: 'secondary',
+      color2: 'accent',
+      color3: 'primary',
+      glow,
+      alpha: flat ? 1 : (u) => (u < 0.8 ? 1 : Math.max(0, 1 - (u - 0.8) / 0.2)),
+      p: z === 0 ? bridgeP : { ...bridgeP, bloom: 0.25 },
+    });
+  }
 
   // ---- 2. Soft soundboard pluck warmth pool (soft themes only, paired with `bridge`)
   if (soft) {
     fx.shape(glow, {
       name: 'bridge',
       dur: 0.65,
-      pos: [-pinX, pinY],
+      pos: [-pinX, pinY, 0.04],
       size: ramp(0.45 * W, 0.95 * W, ease.out),
       color: 'primary',
       color2: 'secondary',
@@ -116,7 +125,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'bridge',
       at: BOUNCE_AT,
       dur: 0.45,
-      pos: [bounceX, pinY],
+      pos: [bounceX, pinY, 0.04],
       size: ramp(0.32 * W, 0.72 * W, ease.out),
       color: 'accent',
       color2: 'primary',
@@ -126,11 +135,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 3. Luminous double-hop parabolic trail ribbon (`hopArc`)
+  // ---- 3. Luminous double-hop parabolic trail ribbon sweeping in 3D (`hopArc`)
   fx.ribbon({
     name: 'hopArc',
     dur: ARC_DUR + 0.08,
-    path: (s) => hopAt(s),
+    path: (s) => {
+      const [x, y] = hopAt(s);
+      return [x, y, hopZ(s)];
+    },
     segments: 44,
     head: (u) => Math.min(1, u / 0.88),
     tail: (u) => {
@@ -149,12 +161,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alpha: flat ? 1 : (u) => (u > 0.84 ? Math.max(0, 1 - (u - 0.84) / 0.16) : 1),
   });
 
-  // ---- 4. Blazing pizzicato spark bead leaping along the arc (`leadSpark`)
+  // ---- 4. Blazing pizzicato spark bead leaping along the 3D arc (`leadSpark`)
   const orbScale = 0.36 * (0.75 + 0.25 * W);
   fx.shape(sparkOrb, {
     name: 'leadSpark',
     dur: ARC_DUR,
-    pos: (u) => hopAt(u),
+    pos: (u) => {
+      const [x, y] = hopAt(u);
+      return [x, y, hopZ(u)];
+    },
     size: (u) => {
       const pop = u < 0.08 ? 0.55 + 0.45 * ease.outBack(u / 0.08) : 1;
       const pulse = 1 + 0.16 * Math.sin(u * Math.PI * 5);
@@ -193,14 +208,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
     radius: 1.9 * W + 0.6,
   });
 
-  // ---- 5. Crisp musical pluck & bounce shock rings (`pinPings`)
+  // ---- 5. Crisp musical pluck & bounce shock rings tilted in 3D (`pinPings`)
+  const pingFacing: [number, number, number] = [0.35 * zSign, 0.52, 1];
   const addPing = (at: number, pos: Vec2, scale: number, dur: number, col: 'accent' | 'primary'): void => {
     if (flat) {
       fx.shape(solidRing, {
         name: 'pinPings',
         at,
         dur,
-        pos,
+        pos: [pos[0], pos[1], 0],
+        facing: pingFacing,
         size: scale * W,
         color: col,
         color2: 'core',
@@ -215,7 +232,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         name: 'pinPings',
         at,
         dur,
-        pos,
+        pos: [pos[0], pos[1], 0],
+        facing: pingFacing,
         size: scale * W,
         color: col,
         color2: 'core',
@@ -233,11 +251,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   addPing(BOUNCE_AT, [bounceX, pinY], 0.44, 0.26, 'primary');
   addPing(LAND_AT - 0.04, [pinX, pinY], 0.46, 0.22, 'accent');
 
-  // ---- 6. Leaping fire sparks flung from launch pin, bounce & far pin under gravity (`sparks`)
-  if (fx.p.sparkCount > 0) {
-    const launchCount = Math.max(3, Math.round(fx.p.sparkCount * 0.52 * k));
-    const bounceCount = Math.max(2, Math.round(fx.p.sparkCount * 0.28 * k));
-    const landCount = Math.max(2, Math.round(fx.p.sparkCount * 0.2 * k));
+  // ---- 6. Leaping fire sparks flung in depth from launch pin, bounce & far pin under gravity (`sparks`)
+  if (sparkCount > 0) {
+    const launchCount = Math.max(3, Math.round(sparkCount * 0.52 * k));
+    const bounceCount = Math.max(2, Math.round(sparkCount * 0.28 * k));
+    const landCount = Math.max(2, Math.round(sparkCount * 0.2 * k));
 
     fx.sprites({
       name: 'sparks',
@@ -247,6 +265,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.06,
       life: [0.36, 0.66],
       from: { shape: 'point', at: [-pinX, pinY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.4 + 1.4 * p.u),
       dir: UP - 0.34,
       spread: 1.25,
       speed: [1.3 * H, 2.35 * H],
@@ -268,6 +287,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.04,
       life: [0.22, 0.38],
       from: { shape: 'point', at: [bounceX, pinY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.35 + 1.2 * p.u),
       dir: UP - 0.18,
       spread: 1.3,
       speed: [0.9 * H, 1.7 * H],
@@ -289,6 +309,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.03,
       life: [0.14, 0.2],
       from: { shape: 'point', at: [pinX, pinY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.3 + 0.9 * p.u),
       dir: UP + 0.18,
       spread: 1.35,
       speed: [0.65 * H, 1.25 * H],
@@ -304,16 +325,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 7. Floating musical glint flares rising off the hop crests & plucked string (`glints`)
-  if (fx.p.glintCount > 0) {
+  // ---- 7. Floating musical glint flares rising in depth off the hop crests & plucked string (`glints`)
+  if (glintCount > 0) {
     fx.sprites({
       name: 'glints',
       at: 0.05,
       sprite: 'flare',
-      count: Math.max(3, Math.round(fx.p.glintCount * k)),
+      count: Math.max(3, Math.round(glintCount * k)),
       emit: 0.56,
       life: [0.24, 0.38],
       from: { shape: 'box', w: 1.45 * W, h: 0.55 * H, at: [0, pinY + 0.48 * H] },
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.55 + 1.25 * p.u),
       dir: UP,
       spread: 1.2,
       speed: [0.18, 0.52],
@@ -329,16 +351,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 8. Warm glowing embers tumbling downward off the hopping arc under gravity (`embers`)
-  if (fx.p.emberCount > 0) {
+  // ---- 8. Warm glowing embers tumbling downward in depth off the hopping arc under gravity (`embers`)
+  if (emberCount > 0) {
     fx.sprites({
       name: 'embers',
       at: 0.06,
       sprite: 'mote',
-      count: Math.max(3, Math.round(fx.p.emberCount * k)),
+      count: Math.max(3, Math.round(emberCount * k)),
       emit: 0.52,
       life: [0.26, 0.4],
       from: { shape: 'box', w: 1.35 * W, h: 0.52 * H, at: [0, pinY + 0.35 * H] },
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.45 + 1.15 * p.u),
       dir: UP - 0.15,
       spread: 1.45,
       speed: [0.25, 0.72],

@@ -4,7 +4,7 @@ import { defineShape } from '../core/index.ts';
 export const rainPendant = defineShape({
   name: 'rain-pendant',
   about: 'A hanging thread of pear-shaped water lenses with travelling pin lights.',
-  params: { group: 0, strands: 7, spread: 0.69, reach: 1.5, bend: 0, phase: 0, beads: 4, radius: 0.07, gleam: 0, layer: 0, weight: 1 },
+  params: { group: 0, strands: 7, spread: 0.69, reach: 1.5, bend: 0, phase: 0, beads: 4, radius: 0.07, gleam: 0, layer: 0, weight: 1, mask: 15 },
   glsl: `vec4 shape(vec2 uv) {
     float down = 0.83 - uv.y;
     float stepX = 2.0 * p_spread / (p_strands - 1.0);
@@ -13,6 +13,8 @@ export const rainPendant = defineShape({
     // Estimate the unswung x before selecting a strand, so the tips follow the same strand as its cord.
     float guess = uv.x - p_bend * sin(p_phase - 1.95 * uv.x) * clamp(1.3 * down / p_reach, 0.0, 1.0);
     float lane = clamp(floor((guess - first) / (3.0 * stepX) + 0.5), 0.0, last);
+    // A depth plane draws only the lanes whose bit is set, so one strand can stand apart from its neighbours.
+    if (mod(floor(p_mask / pow(2.0, lane) + 0.001), 2.0) < 0.5) return vec4(0.0);
     float anchor = first + lane * 3.0 * stepX;
     float x = anchor / p_spread;
     float bias = 0.12 * hash21(vec2(lane + 1.0, p_group + PLAY));

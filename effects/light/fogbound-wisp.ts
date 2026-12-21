@@ -16,6 +16,8 @@ function drift(fx: Fx<Params>, calm: boolean): void {
   const light = keys([0, 0], [0.11, 1], [0.33, 0.9], [0.46, 1], [0.68, 0.6], [0.83, 0]);
   const size = (u: number) => radius * (0.78 + 0.22 * k) * light(u);
   const banks = Math.round(layers);
+  // The wisp leaves in front of the bank and sinks back into it as it drifts on.
+  const lightZ = (u: number) => depth * (0.44 - 0.94 * u + 0.12 * Math.sin(phase * 0.9 + 4.6 * u));
   function bank(i: number, front: boolean): void {
     const lane = front ? 0 : i / (banks - 1) * 2 - 1;
     const width = front ? 1.57 : 1.78 - Math.abs(lane) * 0.37;
@@ -24,9 +26,14 @@ function drift(fx: Fx<Params>, calm: boolean): void {
     const pass = current * (calm ? 0.12 : 1);
     const center = (u: number) => (front ? 1.14 : 0.43) + offset - pass * (u - 0.4) * (front ? 0.8 : 0.45);
     const rise = (u: number) => front ? y(u) - Math.max(0, 0.62 - u) * 1.55 : lane * depth * 0.66;
+    // Mist folds stack back through depth: the low lane sits level with the wisp, the high lanes recede.
+    const zFold = (u: number) => front
+      ? depth * (0.9 + 0.1 * (u - 0.5) + 0.04 * Math.sin(phase + 2.6 * u))
+      : depth * (-0.58 * (lane + 1) + 0.08 * (u - 0.5) + 0.05 * Math.sin(phase + 1.7 * i + 2.2 * u));
     const veil = keys([0, 0], [0.16 + offset * 0.5, 1], [0.65 + lane * 0.05, 1], [0.94 + lane * 0.03, 0]);
     fx.shape(wispFog, {
-      name: front ? 'veil' : 'mist', pos: u => [center(u), rise(u)],
+      name: front ? 'veil' : 'mist', pos: u => [center(u), rise(u), zFold(u)],
+      facing: front ? undefined : [lane * 0.42, 0.12 * lane * Math.cos(phase + i), 1],
       size: [u => width * (flat ? veil(u) : Math.sqrt(veil(u))), u => height * veil(u)],
       color: front || lane > 0 ? 'accent' : 'secondary', color2: front ? 'secondary' : 'primary', color3: 'core',
       alpha: flat ? 1 : u => veil(u) * (front ? 0.88 : 0.62), glow: 0.06,
@@ -38,12 +45,12 @@ function drift(fx: Fx<Params>, calm: boolean): void {
   }
   for (let i = banks - 1; i >= 0; i--) bank(i, false);
   fx.shape(wispAureole, {
-    name: 'aureole', pos: u => [x(u), y(u)], size: u => size(u) * halo,
+    name: 'aureole', pos: u => [x(u), y(u), lightZ(u)], size: u => size(u) * halo,
     color: 'primary', color2: 'accent', glow: 0.86, alpha: flat ? 1 : light,
     p: { gleam: u => 0.9 + (calm ? 0 : 0.12) * Math.sin(phase + u * 12) },
   });
   fx.shape(disc, {
-    name: 'beacon', pos: u => [x(u), y(u)], size: u => 1.65 * size(u),
+    name: 'beacon', pos: u => [x(u), y(u), lightZ(u)], size: u => 1.65 * size(u),
     color: flat ? 'secondary' : 'primary', color2: 'core', glow: 0.84, p: { radius: 0.49, hole: -0.4, bloom: 1.1 },
   });
   bank(0, true);

@@ -26,6 +26,8 @@ export const bubbleGumWad = defineShape({
     tint: 0.55,
     /** Per-play organic lobe seed 0..1. */
     phase: 0,
+    /** Rear cheek (-1), midsection (0) or the raised glossy face (1). */
+    cheek: 0,
     /** 1 while actively chewing in the loop, 0 during opening handoff. */
     active: 1,
     /** 1 for flat/solid themes (no translucent paint), 0 for soft themes. */
@@ -87,7 +89,14 @@ vec4 shape(vec2 uv) {
   float glossBoost = clamp((0.68 + 0.32 * bite) * clamp(p_warmth * 0.9, 0.45, 1.25), 0.0, 1.0);
   // Bright glossy highlight in c2 boosted slightly for crisp wet shine without leaving theme roles.
   vec3 glossCol = min(c2 * 1.28 + c0 * 0.18, vec3(1.0));
-  col = mix(col, glossCol, clamp(glossMask * glossBoost * 0.96, 0.0, 0.98));
+  // Cut both cheeks from the same animated contour, keeping the same lighting coordinates.
+  if (p_cheek < -0.5) {
+    a = fillw(r - R * 0.82, 0.42);
+    col = mix(col, c1, 0.38);
+  } else if (p_cheek > 0.5) {
+    a = mix(1.0 - smoothstep(0.62 * R, 0.9 * R, r), fillw(r - R * 0.78, 0.42), S);
+  }
+  if (p_cheek > 0.5) col = mix(col, glossCol, clamp(glossMask * glossBoost * 0.96, 0.0, 0.98));
 
   return vec4(inked(col, d), a);
 }

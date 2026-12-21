@@ -41,16 +41,52 @@ export default defineEffect({
     const seed = fx.rand.next();
     const box = radius + length + 0.15;
     const size = box * Math.sqrt(fx.intensity);
-    const close = { size: keys([0, 1], [0.22, 0.9], [0.78, 0], [1, 0]) };
     const cycles = fx.reduced ? 1 : Math.round(cadence);
     const p = {
       seed, radius: radius / box, reach: length / box, width: width / box, lean, weight,
       count: Math.round(count), flutter: fx.reduced ? 0.14 : flutter,
       phase: (u: number) => 2 * Math.PI * (cycles * u + seed),
     };
-    fx.shape(bristleHalo, { name: 'backlight', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.7, p: { ...p, pass: 0 } });
-    fx.shape(bristleHalo, { name: 'bristles', size, close, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0.18, p: { ...p, pass: 1 } });
-    fx.shape(bristleHalo, { name: 'tips', size, close, color: 'accent', color2: 'core', glow: 0.95, p: { ...p, pass: 2 } });
+    // 3D-first: the halo is a faceted cylindrical aura wrapping the creature. A flat centre panel stands in
+    // front of the body and two wings on each side hinge back around vertical fold lines at the body's flanks,
+    // every panel turned about its own vertical axis (facing normal yawed outward) and stepping back in depth,
+    // so the rim of bristles curves around the body's volume and reads as a crown from every side. Each panel
+    // carries one vertical strip of the original ring drawing untouched, so the 2D projection rebuilds the
+    // exact same ring, timing and release.
+    const margin = 0.0004;
+    const pad = 0.1;
+    const hy = 1 + pad;
+    const b0 = 0.4, b1 = 0.8;
+    const yaw1 = (32 * Math.PI) / 180;
+    const c1 = Math.cos(yaw1), s1 = Math.sin(yaw1);
+    const c2 = (b1 * (1 + c1) - 1) / (2 * b1 - 1);
+    const yaw2 = Math.acos(c2), s2 = Math.sin(yaw2);
+    const zcB = -b0 * s1 + (b1 - 0.5) * s2;
+    // [strip low, strip high, quad centre x, signed yaw, quad centre depth] in ring units.
+    const panels: [number, number, number, number, number][] = [
+      [b0, b1, 0.4, yaw1, 0],
+      [b1, 1, 0.5, yaw2, zcB],
+      [-b0, b0, 0, 0, 0],
+      [-b1, -b0, -0.4, -yaw1, 0],
+      [-1, -b1, -0.5, -yaw2, zcB],
+    ];
+    const shrink = keys([0, 1], [0.22, 0.9], [0.78, 0], [1, 0]);
+    const inv = (end: number) => 1 / Math.max(1e-5, shrink(end));
+    const close = {
+      size: 1,
+      alpha: keys([0, 1], [0.74, 1], [0.78, 0]),
+      p: { xc: inv, hx: inv, xa: inv, xb: inv, sy: inv },
+    };
+    for (const [lo, hi, xc, yaw, zc] of panels) {
+      const hx = Math.max(Math.abs(xc - (lo - pad)), Math.abs(hi + pad - xc));
+      const pos: [number, number, number] = [xc * size, 0, zc * size];
+      const facing: [number, number, number] = [Math.sin(yaw), 0, Math.cos(yaw)];
+      const cell = { xc, hx, xa: lo - margin, xb: hi + margin, sy: hy };
+      const plate = { size: [hx * size, hy * size] as [number, number], pos, facing };
+      fx.shape(bristleHalo, { ...plate, close, name: 'backlight', color: 'primary', color2: 'secondary', color3: 'core', glow: 0.7, p: { ...p, pass: 0, ...cell } });
+      fx.shape(bristleHalo, { ...plate, close, name: 'bristles', color: 'secondary', color2: 'accent', color3: 'primary', glow: 0.18, p: { ...p, pass: 1, ...cell } });
+      fx.shape(bristleHalo, { ...plate, close, name: 'tips', color: 'accent', color2: 'core', glow: 0.95, p: { ...p, pass: 2, ...cell } });
+    }
     fx.sound('shield', { volume: 0.22 });
   },
 });

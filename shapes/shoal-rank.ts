@@ -7,7 +7,7 @@ export const shoalRank = defineShape({
   about: 'A rank of banking fish with forked tails and a traveling reflection on their sides.',
   params: {
     lane: 0, count: 5, reach: 0.36, height: 0.2, spacing: 0.27, length: 0.14,
-    lag: 0.39, beat: 0.1, sheen: 0.7, cross: 0, pulse: 0.2, calm: 0,
+    lag: 0.39, beat: 0.1, sheen: 0.7, cross: 0, pulse: 0.2, calm: 0, first: 0, last: 8,
   },
   glsl: `vec4 shape(vec2 uv) {
     float cycle = 6.2831853 * U;
@@ -18,6 +18,9 @@ export const shoalRank = defineShape({
     for (int j = 0; j < 8; j++) {
       float index = float(j);
       float visible = 1.0 - step(p_count, index);
+      // Draw only this rank's share of fish: each slice of a rank sits on its own
+      // depth layer, so one school bends through space.
+      visible *= step(p_first - 0.5, index) * (1.0 - step(p_last + 0.5, index));
       float slot = index - 0.5 * (p_count - 1.0);
       float phase = hash21(vec2(index + 3.0 * lane, PLAY + 0.47)) * 6.2831853;
       float t = cycle + offset - p_lag * (slot + 0.38 * abs(lane)) + 0.04 * sin(phase);

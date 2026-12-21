@@ -1,9 +1,20 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/types.ts';
 import { driveBoot, driveHarness, driveLink } from '../../shapes/tech-exoskeleton-walk.ts';
 
 type Controls = 'stride' | 'clearance' | 'swing' | 'lean' | 'gauge' | 'bearing' | 'pack' | 'vents' | 'stance';
 type Point = (u: number) => Vec2;
+
+/** An upright plate normal in effect axes: right, up, toward the viewer. */
+function face(yaw: number, pitch = 0): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
+
+// The suit stands in space: the far side sits behind the torso and the near side in front of it,
+// and each side's plates turn slightly around the body so the figure has volume off the profile.
+const DEPTH = { leg: 0.21, arm: 0.29 };
+const TURN = { leg: 0.20, arm: 0.27, body: 0.10 };
 
 // One cycle per leg. Through stance the boot tracks backwards at a steady
 // ground speed. The swing runs heel first into the next planted position.
@@ -43,6 +54,10 @@ function walk(fx: Fx<Controls>) {
 
   for (const front of [false, true]) {
     const offset = front ? 0 : 0.5;
+    const sideZ = front ? DEPTH.leg : -DEPTH.leg;
+    const armZ = front ? DEPTH.arm : -DEPTH.arm;
+    const legFace = face(front ? TURN.leg : -TURN.leg);
+    const armFace = face(front ? TURN.arm : -TURN.arm);
     const foot = (u: number) => step(u + offset, stance, reach, lift);
     const ankle: Point = u => [foot(u).x, foot(u).y];
     const knee: Point = u => hinge(hip(u), ankle(u));
@@ -53,14 +68,14 @@ function walk(fx: Fx<Controls>) {
     const size = (front ? 1.12 : 0.90) * gauge;
     const shell = front ? 'primary' : 'secondary';
     const trim = front ? 'accent' : 'primary';
-    const link = (name: string, a: Point, b: Point, width: number, start: number, end: number) => {
+    const link = (name: string, a: Point, b: Point, width: number, start: number, end: number, z: number, facing: Vec3) => {
       const radius = bearing * (front ? 0.92 : 0.83);
       const cap = Math.max(start, end) * radius + 0.055;
       const height = Math.max(width * size * 1.14, cap);
       const half = (u: number) => 0.5 * Math.hypot(b(u)[0] - a(u)[0], b(u)[1] - a(u)[1]);
       fx.shape(driveLink, {
-        name, close, color: 'secondary', color2: shell, color3: trim, glow: 0,
-        pos: u => [(a(u)[0] + b(u)[0]) / 2, (a(u)[1] + b(u)[1]) / 2],
+        name, close, color: 'secondary', color2: shell, color3: trim, glow: 0, facing,
+        pos: u => [(a(u)[0] + b(u)[0]) / 2, (a(u)[1] + b(u)[1]) / 2, z],
         size: [u => half(u) + cap, height],
         rot: u => Math.atan2(b(u)[1] - a(u)[1], b(u)[0] - a(u)[0]),
         p: {
@@ -76,23 +91,24 @@ function walk(fx: Fx<Controls>) {
     fx.ribbon({
       name: 'pressure', close: { size: close.size, alpha: keys([0, 1], [0.46, 0]) },
       segments: 10, color: ['accent', 'core', 'accent'], glow: 0.48 * power,
-      path: (s, u) => [foot(u).x + 0.38 * load(u) - 0.06 + (s - 0.5) * 0.92, 0.012],
+      path: (s, u) => [foot(u).x + 0.38 * load(u) - 0.06 + (s - 0.5) * 0.92, 0.012, sideZ],
       width: u => 0.135 * pressure(u), taper: s => Math.sin(Math.PI * s),
     });
-    link('thighs', hip, knee, 0.258, 0.235, 0.19);
+    link('thighs', hip, knee, 0.258, 0.235, 0.19, sideZ, legFace);
     fx.shape(driveBoot, {
       name: 'boots', close, pos: u => {
         const { x, y, pitch } = foot(u);
-        return [x + 0.16 * Math.cos(pitch) + 0.04 * Math.sin(pitch), y + 0.16 * Math.sin(pitch) - 0.04 * Math.cos(pitch)];
+        return [x + 0.16 * Math.cos(pitch) + 0.04 * Math.sin(pitch), y + 0.16 * Math.sin(pitch) - 0.04 * Math.cos(pitch), sideZ];
       },
-      size: [0.35, 0.20], rot: u => foot(u).pitch, color: 'secondary', color2: shell, color3: trim, glow: 0,
+      facing: face(front ? TURN.leg * 0.85 : -TURN.leg * 0.85), size: [0.35, 0.20], rot: u => foot(u).pitch,
+      color: 'secondary', color2: shell, color3: trim, glow: 0,
     });
-    link('shins', knee, ankle, 0.22, 0.19, 0.126);
-    link('arms', shoulder, elbow, 0.19, 0.221, 0.143);
-    link('arms', elbow, hand, 0.17, 0.143, 0.141);
+    link('shins', knee, ankle, 0.22, 0.19, 0.126, sideZ, legFace);
+    link('arms', shoulder, elbow, 0.19, 0.221, 0.143, armZ, armFace);
+    link('arms', elbow, hand, 0.17, 0.143, 0.141, armZ, armFace);
     if (!front) {
       fx.shape(driveHarness, {
-        name: 'harness', close, pos: u => [0, hip(u)[1] + 0.86], size: 1.04,
+        name: 'harness', close, pos: u => [0, hip(u)[1] + 0.86, 0], facing: face(TURN.body, 0.02), size: 1.04,
         color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
         p: { lean: tilt, pack, slots: Math.round(vents) },
       });

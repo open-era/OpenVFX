@@ -55,7 +55,7 @@ const field = { rows: 6, seed: 1, density: 0.68, phase: 0, linger: 0.17, bead: 0
 export const tileBeads = defineShape({
   name: 'tile-beads',
   about: 'Scattered convex beads with a shadow lip, a refracted crescent and a moving pin of light.',
-  params: field,
+  params: { ...field, cap: 0 },
   glsl: `vec4 shape(vec2 uv) {${lenses}
   float d = length(lens) - 1.0;
   float lip = length(lens - vec2(0.12, -0.17)) - 1.03;
@@ -64,9 +64,11 @@ export const tileBeads = defineShape({
   vec3 water = mix(c0, c1, 0.27 + 0.54 * rim) * (0.68 - 0.19 * lens.y);
   water = mix(water, c2, 0.65 * caustic);
   float pin = length(lens - vec2(-0.31 + 0.13 * shine, 0.41)) - 0.24 - 0.09 * shine;
-  water = mix(water, c2, fillw(pin, 0.16));
-  vec3 body = mix(c1 * 0.23, water, fillw(d, 0.29));
-  return vec4(inked(body, min(d, lip)), live * fillw(min(d, lip), 0.32));
+  // Successive horizontal sections of the same curved lens, from its contact shadow to the pin.
+  float contour = p_cap < 0.01 ? min(d, lip) : d + p_cap * p_cap * (1.0 - 0.46 * b);
+  if (p_cap < 0.01) return vec4(inked(c1 * 0.23, contour), live * fillw(contour, 0.32));
+  if (p_cap > 0.5) water = mix(water, c2, fillw(pin, 0.16));
+  return vec4(inked(water, d), live * fillw(contour, 0.29));
 }`,
 });
 

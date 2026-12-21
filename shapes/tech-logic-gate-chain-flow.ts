@@ -11,7 +11,7 @@ import { defineShape } from '../core/define.ts';
 export const phenolicGatePlate = defineShape({
   name: 'phenolic-gate-plate',
   about: 'A chamfered phenolic circuit plate carrying corner rivets, dual input pins, output pin and a painted D-shaped AND gate symbol.',
-  params: { lit: 0.5, glow: 1, open: 1, bloom: 1 },
+  params: { lit: 0.5, glow: 1, open: 1, bloom: 1, trim: 0 },
   thin: '',
   glsl: `float sdSegGate(vec2 p, vec2 a, vec2 b) {
   vec2 pa = p - a, ba = b - a;
@@ -49,7 +49,7 @@ vec4 shape(vec2 uv) {
   boardCol = mix(boardCol, mix(c0, c2, 0.45), lit * 0.32 * (1.0 - smoothstep(0.0, 0.65 * op, length(uv))));
 
   // Inset brass bevel frame around the phenolic plate.
-  float frameW = max(0.028 * op, PIXEL * 1.15);
+  float frameW = max(0.028 * op, PIXEL * 0.62);
   float dFrame = abs(dBox + 0.055 * op) - frameW * 0.5;
   float frameM = fillw(dFrame, max(frameW * 2.4, 0.06)) * plateFill;
 
@@ -76,7 +76,7 @@ vec4 shape(vec2 uv) {
 
   // Painted D-shaped AND gate symbol in the centre of the plate.
   float dAnd = sdAndGate(uv, op);
-  float symW = max(0.042 * op, PIXEL * 1.35);
+  float symW = max(0.042 * op, PIXEL * 0.72);
   float dSymStroke = abs(dAnd) - symW;
   float symFillM = fillw(dAnd, 0.12) * plateFill;
   float symStrokeM = fillw(dSymStroke, max(symW * 2.2, 0.08)) * plateFill;
@@ -90,8 +90,10 @@ vec4 shape(vec2 uv) {
   col = mix(col, paintCol, max(leadsM * 0.88, symStrokeM * 0.96));
   col = mix(col, mix(c1, c2, lit * 0.4), pinsM * 0.96);
 
-  float a = max(plateFill, softHalo);
-  vec3 finalCol = mix(c2, inked(col, dBox), clamp(plateFill / max(a, 0.0001), 0.0, 1.0));
+  float a = max(plateFill, p_trim > 0.5 ? 0.0 : softHalo);
+  vec3 edgeCol = mix(c0 * 0.56, c1 * 0.45, 0.25);
+  vec3 body = p_trim > 0.5 ? edgeCol : col;
+  vec3 finalCol = mix(c2, inked(body, dBox), clamp(plateFill / max(a, 0.0001), 0.0, 1.0));
   return vec4(finalCol, a);
 }`,
 });
@@ -123,7 +125,7 @@ vec4 shape(vec2 uv) {
   // Inner lit AND symbol scaled subtly with lit strength so flat themes read the pulse cleanly by size!
   float sc = op * (0.76 + 0.24 * level);
   float dAnd = sdAndCore(uv, sc);
-  float lineW = max((0.028 + 0.036 * level * min(g, 1.4)) * op, PIXEL * 1.2);
+  float lineW = max((0.028 + 0.036 * level * min(g, 1.4)) * op, PIXEL * 0.62);
   float dStroke = abs(dAnd) - lineW;
   float strokeA = fillw(dStroke, max(lineW * 2.2, 0.06));
 

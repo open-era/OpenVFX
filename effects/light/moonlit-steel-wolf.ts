@@ -1,4 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
+import { disc } from '../../shapes/basic.ts';
 import { ridgeSnow, steelGlint, steelWolf, winterMoon } from '../../shapes/moonlit-steel-wolf.ts';
 
 export default defineEffect({
@@ -37,18 +38,39 @@ export default defineEffect({
     const front = (u: number) => 1.3 - 2.55 * clamp01((u - start) / crossing);
     const calm = fx.reduced;
     fx.shape(winterMoon, {
-      name: 'moon', dur, pos: u => [offset * scale(u), (.29 + (calm ? 0 : .08 * smooth(u))) * scale(u)],
+      name: 'moon', facing: 'upright', dur, pos: u => [offset * scale(u), (.29 + (calm ? 0 : .08 * smooth(u))) * scale(u), -.9 * scale(u)],
       size: u => scale(u) * moon / .91, color: 'core', color2: 'primary', color3: 'accent', glow: 0,
       p: { tilt, relief: .45 },
     });
+    // Snow shelf: rear and front wind-cut ridge cliffs beneath the far/near paws, bridged by a floor snow deck.
     fx.shape(ridgeSnow, {
-      name: 'snow', dur, size: [u => scale(u) * .92, u => scale(u) * .34], pos: u => [0, -.637 * scale(u)],
+      name: 'snow', facing: 'upright', dur, size: [u => scale(u) * .92, u => scale(u) * .34], pos: u => [0, -.637 * scale(u), -.18 * scale(u)],
       color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
     });
+    fx.shape(disc, {
+      name: 'snow', facing: 'floor', dur, size: [u => scale(u) * .72, u => scale(u) * .11], pos: u => [0, -.66 * scale(u), -.08 * scale(u)],
+      color: 'secondary', color2: 'accent', glow: 0, p: { hole: -.1, radius: .92, bloom: 0 },
+    });
+    fx.shape(ridgeSnow, {
+      name: 'snow', facing: 'upright', dur, size: [u => scale(u) * .92, u => scale(u) * .34], pos: u => [0, -.637 * scale(u), .02 * scale(u)],
+      color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+    });
+    const wolfP = {
+      front, beam: calm ? beam * 1.5 : beam, rim, polish: calm ? .68 : 1,
+      eye: (u: number) => smooth((.79 - front(u)) / .16), shade: fx.recoloured('wolf') ? .68 : .095,
+    };
+    // Far legs behind the main armoured body behind raised near bevel plates.
     fx.shape(steelWolf, {
-      name: 'wolf', dur, size: scale, color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
-      p: { front, beam: calm ? beam * 1.5 : beam, rim, polish: calm ? .68 : 1,
-        eye: u => smooth((.79 - front(u)) / .16), shade: fx.recoloured('wolf') ? .68 : .095 },
+      name: 'wolf', facing: 'upright', pos: u => [0, 0, -.15 * scale(u)], dur, size: scale,
+      color: 'secondary', color2: 'primary', color3: 'core', glow: 0, p: { ...wolfP, layer: 1 },
+    });
+    fx.shape(steelWolf, {
+      name: 'wolf', facing: 'upright', pos: [0, 0, 0], dur, size: scale,
+      color: 'secondary', color2: 'primary', color3: 'core', glow: 0, p: { ...wolfP, layer: 2 },
+    });
+    fx.shape(steelWolf, {
+      name: 'wolf', facing: 'upright', pos: u => [0, 0, .1 * scale(u)], dur, size: scale,
+      color: 'secondary', color2: 'primary', color3: 'core', glow: 0, p: { ...wolfP, layer: 3 },
     });
     const joints = [[.814,.674], [.214,.163], [-.474,.101], [.574,.476], [-.51,-.384], [.342,-.227]] as const;
     for (let i = 0; i < Math.round(glints); i++) {
@@ -57,7 +79,7 @@ export default defineEffect({
       const span = crossing * (calm ? .21 : .125);
       const radius = fx.rand.range(.08,.135) * (calm ? .5 : 1);
       fx.shape(steelGlint, {
-        name: 'glints', dur, pos: u => [x * scale(u), y * scale(u)], rot: fx.rand.range(-.35,.35),
+        name: 'glints', facing: 'camera', dur, pos: u => [x * scale(u), y * scale(u), .15 * scale(u)], rot: fx.rand.range(-.35,.35),
         size: u => scale(u) * radius * smooth(1 - Math.abs(u - peak) / span),
         color: 'core', color2: 'primary', glow: .72,
       });

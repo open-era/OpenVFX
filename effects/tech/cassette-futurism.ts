@@ -102,30 +102,43 @@ export default defineEffect({
     // The halo the phosphor throws on the cabin wall, soft themes only: flat ones cannot draw a soft light.
     if (soft) {
       fx.shape(glow, {
-        name: 'halo', size: [1.15 * S + 0.2 * fx.p.glow, 0.95 * S + 0.2 * fx.p.glow], pos: [0, 0.07 * S], color: phosphor, color2: 'core', glow: 1,
+        name: 'halo', size: [1.15 * S + 0.2 * fx.p.glow, 0.95 * S + 0.2 * fx.p.glow], pos: [0, 0.07 * S, -0.35 * S], facing: 'upright', color: phosphor, color2: 'core', glow: 1,
         alpha: (u) => 0.3 * fx.p.glow * glass(u) * Math.min(1, pop(u) * 4), p: { power: 1.3 },
       });
     }
 
+    // Hollow rear cabinet slices give the CRT real 3D casing depth and keep the glass opening completely clear,
+    // so the phosphor-green screen colour and thin stand bars stay unchanged in both 2D and 3D.
+    for (const [depth, shade] of [[-0.48, 0.2], [-0.36, 0.26], [-0.24, 0.32], [-0.12, 0.38]] as const) {
+      fx.shape(crtCase, {
+        name: 'case', pos: (u) => [0, 0, depth * S * pop(u)], facing: 'upright',
+        size: (u) => S * pop(u), color: 'secondary', color2: 'accent', color3: 'core',
+        glow: 0, p: { led: 0, shade },
+      });
+    }
     // The case, always there once it pops in; its lamp comes on first.
     fx.shape(crtCase, {
-      name: 'case', size: (u) => S * pop(u), color: 'secondary', color2: 'accent', color3: 'core', glow: 0.4, p: { led: ledOn, shade: 0.5 },
+      name: 'case', pos: [0, 0, 0], facing: 'upright',
+      size: (u) => S * pop(u), color: 'secondary', color2: 'accent', color3: 'core', glow: 0.4, p: { led: ledOn, shade: 0.5 },
     });
     // The tube: dark, then a thin grey line, then the raster swells and takes on the phosphor's colour.
     fx.shape(crtGlass, {
-      name: 'glass', size: (u) => S * pop(u), color: phosphor, color2: 'secondary', color3: 'core', glow: 0.3,
+      name: 'glass', pos: (u) => [0, 0, -0.05 * S * pop(u)], facing: 'upright',
+      size: (u) => S * pop(u), color: phosphor, color2: 'secondary', color3: 'core', glow: 0.3,
       p: { swell, glow: fx.p.glow, lines: Math.round(fx.p.lines / (flat ? chunk : 1)), scan: fx.p.scan, hot: (u: number) => clamp01((u * DURATION - OFF) / 0.18) },
     });
     // The text: the first line stands out before the rest of the glass catches up.
     fx.shape(crtText, {
-      name: 'text', size: (u) => S * pop(u), color: 'core', color2: textRest, glow: 0.8,
+      name: 'text', pos: (u) => [0, 0, 0.02 * S * pop(u)], facing: 'upright',
+      size: (u) => S * pop(u), color: 'core', color2: textRest, glow: 0.8,
       p: { swell, first, rest, rows },
     });
 
     // Snow on the tube while the raster swells.
     fx.sprites({
       name: 'snow', at: at(START), dur: W + 0.2, sprite: 'mote', count: fx.p.static * fx.intensity, emit: W, life: [0.08, 0.2],
-      from: { shape: 'box', w: 0.7 * S, h: 0.5 * S, at: [0, 0.07 * S] }, speed: 0, size: [0.02 * S + 0.012, 0.04 * S + 0.02], sizeOver: bump(0.4),
+      from: { shape: 'box', w: 0.7 * S, h: 0.5 * S, at: [0, 0.07 * S] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.08 * S, speed: 0, size: [0.02 * S + 0.012, 0.04 * S + 0.02], sizeOver: bump(0.4),
       color: ['core', phosphor], glow: 1,
     });
 

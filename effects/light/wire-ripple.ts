@@ -1,62 +1,98 @@
-import { clamp01, defineEffect, fade, TAU, type Fx } from '../../core/index.ts';
+import { clamp01, defineEffect, fade, TAU, type Fx, type Vec3 } from '../../core/index.ts';
 import { disc, glow, ring } from '../../shapes/basic.ts';
 
 type Params = 'span' | 'sag' | 'pluck' | 'waves' | 'gauge' | 'streak' | 'travel' | 'flare';
 
+const TERMINAL_LATHE = {
+  kind: 'lathe' as const,
+  segments: 10,
+  profile: [
+    [0, -0.55],
+    [0.82, -0.55],
+    [0.92, -0.32],
+    [0.6, -0.08],
+    [0.6, 0.14],
+    [0.86, 0.34],
+    [0, 0.52],
+  ] as const,
+};
+
 function wire(fx: Fx<Params>, calm: boolean) {
-  const { span, sag, pluck, waves, gauge, streak, travel, flare } = fx.p;
+  const { span, sag, pluck, waves, gauge, streak, travel, flare } = fx.p as Record<Params, number>;
   const k = Math.sqrt(fx.intensity) * (1 + 0.48 * fx.look.solid);
   const envelope = fade(0.08, 0.22);
   const show = (u: number) => envelope(clamp01(u / 0.95));
   const phase = (u: number) => clamp01((u - 0.055) / travel);
   const front = (u: number) => calm ? 0.5 : phase(u);
   const shine = (u: number) => show(u) * (1 - clamp01((u - travel - 0.055) / 0.14));
-  // A short packet of transverse waves travels between two fixed contacts.
-  function path(s: number, u: number): [number, number] {
+  const swayDir = fx.rand.sign();
+  const glintTilt = fx.rand.range(-0.1, 0.1);
+  // Suspend the wire above the floor so its full sag and helical ripple stay visible in 3D.
+  // Offset the terminal meshes along away so their 30°-down flat silhouette matches height in 2D.
+  const height = 1.85;
+  const back = height * (2 - Math.sqrt(3));
+  const midZ = -back;
+  // A short packet of transverse 3D waves travels between two fixed terminal insulators.
+  function path(s: number, u: number): Vec3 {
     const d = s - front(u);
     const settle = 1 - clamp01((u - travel - 0.055) / 0.09);
-    const bend = calm ? 0 : pluck * settle * Math.cos(TAU * waves * d) * Math.exp(-27 * d * d);
-    return [(s - 0.5) * span, 4 * s * (1 - s) * (bend - sag)];
+    const envWave = pluck * settle * Math.exp(-27 * d * d);
+    const bend = calm ? 0 : envWave * Math.cos(TAU * waves * d);
+    const zWave = calm ? 0 : envWave * Math.sin(TAU * waves * d) * 1.15 * swayDir;
+    const zBow = 4 * s * (1 - s) * (0.42 + 0.45 * sag) * swayDir;
+    return [(s - 0.5) * span, height + 4 * s * (1 - s) * (bend - sag), midZ + zBow + zWave];
   }
-  const pos = (u: number) => path(front(u), u);
+  const pos = (u: number): Vec3 => path(front(u), u);
   const cable = { name: 'wire', path, segments: 80, taper: () => 1, alpha: show };
   const lens = { radius: 0.46, hole: -0.2, bloom: 0 };
   fx.ribbon({ ...cable, width: u => gauge * k * show(u), color: 'secondary', glow: 0 });
   fx.ribbon({
-    ...cable, path: (s, u) => {
-      const [x, y] = path(s, u);
-      return [x, y + gauge * k * show(u) * 0.21];
+    ...cable, path: (s, u): Vec3 => {
+      const [x, y, z] = path(s, u);
+      const lift = gauge * k * show(u) * 0.21;
+      return [x, y + lift, z + lift * 0.5];
     },
     width: u => gauge * k * show(u) * 0.35, color: 'accent', glow: 0.15,
   });
-  for (const side of [-1, 1]) {
-    const socket: [number, number] = [side * span * 0.5, 0];
+  for (const side of [-1, 1] as const) {
+    const socket: Vec3 = [side * span * 0.5, height, midZ];
+    fx.mesh({
+      name: 'contacts',
+      pos: [socket[0], back, height],
+      geometry: TERMINAL_LATHE,
+      size: u => 1.55 * gauge * k * show(u),
+      variation: 0,
+      color: 'secondary', color2: 'accent', color3: 'primary',
+      rim: 0.5,
+      emissive: fx.look.solid ? 0.06 : 0.2,
+      fallback: 'none',
+    });
     fx.shape(disc, {
-      name: 'contacts', pos: socket, size: u => 2.4 * gauge * k * show(u), p: lens,
+      name: 'contacts', facing: 'upright', pos: socket, size: u => 2.4 * gauge * k * show(u), p: lens,
       color: 'secondary', color2: 'accent', glow: 0,
     });
     fx.shape(ring, {
-      name: 'contacts', pos: socket, size: u => 1.8 * gauge * k * show(u),
+      name: 'contacts', facing: [side * 0.42, 0.28, 0.86], pos: socket, size: u => 1.8 * gauge * k * show(u),
       color: 'primary', color2: 'accent', p: { radius: 0.46, width: 0.15, bloom: 0.24 },
     });
   }
-  // Place the luminous wake on the very same moving curve as the conductor.
+  // Place the luminous wake on the very same moving 3D curve as the conductor.
   fx.ribbon({
     name: 'wake', segments: 42, alpha: shine, color: ['secondary', 'primary', 'accent', 'core'],
     path: (s, u) => path(clamp01(front(u) + (s - 0.86) * streak + (calm ? streak * 0.36 : 0)), u),
     taper: s => Math.sin(Math.PI * s) * (0.35 + s), width: u => 0.24 * k * shine(u), glow: 0.6,
   });
   if (!fx.look.solid) fx.shape(glow, {
-    name: 'pulse', pos, size: u => flare * k * shine(u) * 2.2,
+    name: 'pulse', facing: 'camera', pos, size: u => flare * k * shine(u) * 2.2,
     color: 'primary', color2: 'accent', glow: 1, alpha: 0.78,
   });
   fx.shape(disc, {
-    name: 'pulse', pos, size: u => flare * k * shine(u) * 0.95, p: lens,
+    name: 'pulse', facing: 'camera', pos, size: u => flare * k * shine(u) * 0.95, p: lens,
     color: 'primary', color2: 'core', glow: 0.45,
   });
-  for (const a of [0.2, 0.2 + Math.PI / 2]) {
+  for (const a of [0.2 + glintTilt, 0.2 + glintTilt + Math.PI / 2]) {
     fx.shape(disc, {
-      name: 'glint', pos, rot: a, p: lens,
+      name: 'glint', facing: 'upright', pos, rot: a, p: lens,
       size: [u => flare * k * shine(u) * 1.74, u => flare * k * shine(u) * 0.26],
       color: 'accent', color2: 'core', glow: 0.85,
     });
@@ -78,6 +114,7 @@ export default defineEffect({
   timing: 'once',
   duration: 1.2,
   extent: 3.8,
+  center: [0, 1.85],
   extentMax: 4.9,
   kind: 'pathpulse',
   objects: ['wire', 'contacts'],

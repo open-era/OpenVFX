@@ -1,7 +1,24 @@
-import { clamp01, defineEffect, ease, type Fx } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, type Fx, type Role, type Vec3 } from '../../core/index.ts';
 import { dawnLandscape } from '../../shapes/shadow-dawn-sweep.ts';
 
 type Control = 'trees' | 'height' | 'length' | 'travel' | 'rise' | 'sunSize' | 'slope' | 'ridge';
+
+const f32 = Math.fround;
+// The shader's tree hash and crest, in float32, so each fir card meets its own drawn root exactly.
+function treeRoot(i: number, count: number, phase: number, slope: number): { root: number; base: number } {
+  const fract32 = (v: number): number => f32(f32(v) - Math.floor(v));
+  const ph = f32(phase);
+  const sp = f32(slope);
+  let px = fract32(f32(f32(i + 1) * f32(123.34)));
+  let py = fract32(f32(ph * f32(456.21)));
+  const d = f32(f32(px * f32(px + f32(45.32))) + f32(py * f32(py + f32(45.32))));
+  px = f32(px + d); py = f32(py + d);
+  const jitter = fract32(f32(px * py));
+  const root = f32(f32(f32(f32(i) / f32(count - 1)) - f32(.5)) * f32(1.13) + f32(f32(.09) * f32(jitter - f32(.5))));
+  const cos = f32(Math.cos(f32(f32(f32(4.9) * root) + f32(ph * f32(2)))));
+  const crest = f32(f32(f32(.22) + f32(root * sp)) + f32(f32(.054) * cos));
+  return { root, base: f32(crest - f32(.054)) };
+}
 
 function sunrise(fx: Fx<Control>, calm: boolean) {
   const { trees, height, length, travel, rise, sunSize, slope, ridge } = fx.p;
@@ -9,17 +26,35 @@ function sunrise(fx: Fx<Control>, calm: boolean) {
   const day = (u: number) => calm ? .43 : ease.smooth(clamp01((u - .065) / rise));
   const size = (u: number) => 2.6 * Math.sqrt(fx.intensity) *
     ease.outCubic(clamp01(u / .16)) * ease.smooth(clamp01((.98 - u) / .19));
-  const parts = ['sun', 'meadow', 'shadows', 'pines'] as const;
-  for (const [layer, name] of parts.entries()) {
-    const sunlight = name === 'sun' || name === 'meadow';
+  const count = Math.round(trees);
+  const land = { phase, trees: count, height, reach: length, travel, day, sunSize, slope, ridge };
+  const paint = (name: 'sun' | 'meadow' | 'shadows' | 'pines', sunlight: boolean) => ({
+    color: (sunlight && !fx.recoloured(name) ? 'gold' : 'primary') as Role,
+    color2: 'secondary' as Role,
+    color3: (name === 'sun' ? 'core' : 'accent') as Role,
+  });
+  // The low sun is an upright card fixed in the sky far behind the meadow.
+  fx.shape(dawnLandscape, {
+    name: 'sun', facing: 'upright', pos: [0, 0, -2.4], size, glow: 0,
+    ...paint('sun', true), p: { layer: 0, ...land },
+  });
+  // The meadow and its sweeping cast shadows lie flat on the ground plane.
+  fx.shape(dawnLandscape, {
+    name: 'meadow', space: 'ground', size, glow: 0,
+    ...paint('meadow', true), p: { layer: 1, ...land },
+  });
+  fx.shape(dawnLandscape, {
+    name: 'shadows', space: 'ground', size, glow: 0,
+    ...paint('shadows', false), p: { layer: 2, ...land },
+  });
+  // Each fir stands upright in space above its own ground root, where its shadow starts.
+  for (let i = 0; i < count; i++) {
+    const { base } = treeRoot(i, count, phase, slope);
     fx.shape(dawnLandscape, {
-      name, size, glow: 0,
-      color: sunlight && !fx.recoloured(name) ? 'gold' : 'primary',
-      color2: 'secondary', color3: name === 'sun' ? 'core' : 'accent',
-      p: {
-        layer, phase, trees: Math.round(trees), height, reach: length, travel,
-        day, sunSize, slope, ridge,
-      },
+      name: 'pines', space: 'ground', facing: 'upright',
+      pos: (u: number): Vec3 => [0, base * size(u), 0],
+      size, glow: 0, ...paint('pines', false),
+      p: { layer: 3, ...land, only: i, offY: -base },
     });
   }
   fx.sound('sweep', { pitch: .68, volume: .23 });

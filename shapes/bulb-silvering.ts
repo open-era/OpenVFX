@@ -1,5 +1,126 @@
 import { defineShape } from '../core/define.ts';
 
+// ---------------------------------------------------------------------------
+// Solid geometry for the 3D bulb. Local axes are [right, away, up] as fx.mesh
+// and SolidSpec expect; sizes multiply these effect-unit coordinates.
+
+export type ProfilePoint = readonly [number, number];
+
+/** Height the bulb's screw-base contact tip stands above the effect origin (effect units before size). */
+export const BULB_BASE = 0.874;
+/** Height the pane's lower edge stands above the effect origin (effect units before size). */
+export const PANE_LIFT = 0.80;
+
+/** Outer silhouette radius of the glass envelope at each height, bottom to top. */
+export const ENVELOPE_PROFILE: readonly ProfilePoint[] = [
+  [0.180, -0.568], [0.245, -0.530], [0.265, -0.450], [0.344, -0.320],
+  [0.442, -0.220], [0.531, -0.100], [0.602, 0.100], [0.610, 0.200],
+  [0.576, 0.400], [0.460, 0.600], [0.264, 0.750], [0.000, 0.810],
+];
+
+/** Lift a profile so its lowest point stands on the floor at the effect origin. */
+function standing(profile: readonly ProfilePoint[], base: number): ProfilePoint[] {
+  return profile.map(([r, y]) => [r, y + base] as const);
+}
+
+/** Glass envelope: a round bulb that tapers into the neck, turned about the up axis. */
+export const glassEnvelope = { kind: 'lathe' as const, profile: standing(ENVELOPE_PROFILE, BULB_BASE), segments: 22 };
+
+/** Screw base: narrower contact tip, flaring into a ridged metal socket. */
+const SCREW_PROFILE: readonly ProfilePoint[] = [
+  [0.076, -0.874], [0.112, -0.864], [0.123, -0.826], [0.123, -0.800], [0.170, -0.788],
+  [0.240, -0.760], [0.252, -0.735], [0.226, -0.712], [0.252, -0.690], [0.226, -0.668],
+  [0.252, -0.646], [0.226, -0.624], [0.252, -0.602], [0.226, -0.580], [0.245, -0.556],
+  [0.235, -0.521],
+];
+export const screwBase = { kind: 'lathe' as const, profile: standing(SCREW_PROFILE, BULB_BASE), segments: 14 };
+
+/** One cap-less lathe shell band around the up axis: smooth normals, no end discs. */
+function shell(profile: readonly ProfilePoint[], segments: number, whole: readonly ProfilePoint[], base: number) {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const m = profile.length;
+  const slopes: ProfilePoint[] = [];
+  for (let j = 1; j < whole.length; j += 1) {
+    const a = whole[j - 1]!;
+    const b = whole[j]!;
+    const dr = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dr, dy) || 1;
+    slopes.push([dy / len, -dr / len]);
+  }
+  for (let j = 0; j < m; j += 1) {
+    const [r, y] = profile[j]!;
+    const idx = Math.max(0, whole.findIndex((p) => p[1] === y));
+    const a = slopes[Math.max(0, idx - 1)]!;
+    const b = slopes[Math.min(whole.length - 2, idx)]!;
+    let nr = a[0] + b[0];
+    let nu = a[1] + b[1];
+    const len = Math.hypot(nr, nu) || 1;
+    nr /= len;
+    nu /= len;
+    for (let i = 0; i < segments; i += 1) {
+      const t = (i * 2 * Math.PI) / segments;
+      const c = Math.cos(t);
+      const s = Math.sin(t);
+      positions.push(r * c, r * s, y + base);
+      normals.push(c * nr, s * nr, nu);
+    }
+  }
+  for (let i = 0; i < segments; i += 1) {
+    const k = (i + 1) % segments;
+    for (let j = 0; j < m - 1; j += 1) {
+      const a = j * segments + i;
+      const b = j * segments + k;
+      const c = (j + 1) * segments + i;
+      const d = (j + 1) * segments + k;
+      if (profile[j]![0] > 0) indices.push(a, b, d);
+      if (profile[j + 1]![0] > 0) indices.push(a, d, c);
+    }
+  }
+  return { kind: 'custom' as const, positions, indices, normals };
+}
+
+/** Envelope points lifted slightly outward, for the silver shell bands. */
+function lifted(profile: readonly ProfilePoint[]): ProfilePoint[] {
+  return profile.map(([r, y]) => [r > 0 ? r + 0.012 : 0, y] as const);
+}
+
+const FILM_TOP = ENVELOPE_PROFILE.slice(8, 12);
+const FILM_MID = ENVELOPE_PROFILE.slice(5, 9);
+const FILM_LOW = ENVELOPE_PROFILE.slice(0, 6);
+
+/**
+ * Three shell bands of the silver deposit (bulb top, middle, neck), each carrying the
+ * envelope profile it covers so its coating flow range follows the slope parameter.
+ */
+export const FILM_BANDS: readonly { profile: readonly ProfilePoint[]; geometry: ReturnType<typeof shell> }[] = [
+  { profile: FILM_TOP, geometry: shell(lifted(FILM_TOP), 18, ENVELOPE_PROFILE, BULB_BASE) },
+  { profile: FILM_MID, geometry: shell(lifted(FILM_MID), 18, ENVELOPE_PROFILE, BULB_BASE) },
+  { profile: FILM_LOW, geometry: shell(lifted(FILM_LOW), 18, ENVELOPE_PROFILE, BULB_BASE) },
+];
+
+/** Rounded rectangle outline [right, up] for the solid glass pane of the imprint variant. */
+function paneOutline(hw: number, hh: number, r: number, steps: number): ProfilePoint[] {
+  const corners: readonly (readonly [number, number, number, number])[] = [
+    [hw - r, -hh + r, -Math.PI / 2, 0],
+    [hw - r, hh - r, 0, Math.PI / 2],
+    [-hw + r, hh - r, Math.PI / 2, Math.PI],
+    [-hw + r, -hh + r, Math.PI, (3 * Math.PI) / 2],
+  ];
+  const out: ProfilePoint[] = [];
+  for (const [cx, cy, a0, a1] of corners) {
+    for (let i = 0; i <= steps; i += 1) {
+      const a = a0 + ((a1 - a0) * i) / steps;
+      out.push([cx + r * Math.cos(a), cy + PANE_LIFT + r * Math.sin(a)]);
+    }
+  }
+  return out;
+}
+
+export const paneSlab = { kind: 'extrude' as const, outline: paneOutline(0.73, 0.80, 0.095, 4), depth: 0.16, bevel: 0.04 };
+
 // All passes share the same glass boundary so the moving meniscus never leaves the glass.
 export const silveredGlass = defineShape({
   name: 'silvered-glass',

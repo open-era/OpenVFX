@@ -36,12 +36,8 @@ function cleanWindow(flat: boolean): (u: number) => number {
 
 /** Shared builder for full and reduced-motion versions. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const speed = fx.p.coinSpeed;
-  const dropH = fx.p.dropHeight;
-  const H = fx.p.housingSize;
-  const coinR = fx.p.coinSize;
-  const swing = fx.p.capSwing;
-  const rattle = fx.p.chuteRattle;
+  const { coinSpeed: speed, dropHeight: dropH, housingSize: H, coinSize: coinR, capSwing: swing,
+    chuteRattle: rattle, rattleSparks, glintCount } = fx.p as Record<Params, number>;
   const k = fx.intensity;
 
   const flat = fx.look.solid > 0;
@@ -58,22 +54,47 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const clickAt = Math.min(0.54, hitAt + 0.11);
 
   // Connected telescope assembly: sturdy pedestal + side coin box on right flank, viewing barrel on upper post!
+  const axisX = -0.104 * H;
+  const axisY = 1.53 * H;
+  const setback = 0.41 * H;
+  const slotZ = 0.18 * H - setback;
+  const coinZ = 0.36 * H - setback;
   const boxX = 0.08 * H;
-  const boxY = -0.46 * H;
+  const boxY = axisY - 0.938 * H;
   const slotX = boxX + 0.3 * H;
   const slotY = boxY + 0.14 * H;
   const lensX = -0.06 * H;
-  const lensY = 0.42 * H;
+  const lensY = axisY - 0.058 * H;
   const lensFrontX = lensX + 0.48 * H;
   const lensFrontY = lensY + 0.1 * H;
 
   // 1. Pedestal post and side-mounted brass coin-slot box at the base of the telescope.
   //    Scale position and size together around the joint so head and pedestal stay bolted as one rigid machine!
   const bodyDur = DURATION * 0.92;
+  const scale = (u: number): number => H * bodyCurve(u);
+  const joint = [axisX, setback, axisY] as const;
+  // Relative to the pitch axis: the mounting arm, coin housing and chute form one continuous casting.
+  fx.mesh({
+    name: 'coinBox', dur: bodyDur, size: scale, pos: joint,
+    geometry: { kind: 'extrude', depth: 0.22, bevel: 0.012, outline: [
+      [-0.09, -1.46], [0.12, -1.46], [0.12, -0.93], [0.33, -0.93],
+      [0.33, -1.33], [0.58, -1.33], [0.58, -1.05], [0.67, -1.05],
+      [0.67, -0.62], [0.24, -0.62], [0.24, -0.76], [0.12, -0.76],
+      [0.12, -0.04], [-0.09, -0.04],
+    ] },
+    color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.28, fallback: 'none',
+  });
+  // Keep the base centred under the post when the housing shrinks back into the joint.
+  fx.mesh({
+    name: 'coinBox', dur: bodyDur, size: scale, pos: joint,
+    geometry: { kind: 'lathe', segments: 16, profile: [[0.29, -1.52], [0.29, -1.43], [0.24, -1.4], [0.1, -1.39]] },
+    color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.24, fallback: 'none',
+  });
   fx.shape(telescopePedestal, {
     name: 'coinBox',
     dur: bodyDur,
-    pos: (u) => [boxX * bodyCurve(u), boxY * bodyCurve(u)],
+    pos: u => [axisX + (boxX - axisX) * bodyCurve(u), axisY + (boxY - axisY) * bodyCurve(u), 0.115 * scale(u) - setback],
+    facing: 'upright',
     size: (u) => H * 0.88 * bodyCurve(u),
     color: 'primary',
     color2: 'secondary',
@@ -98,10 +119,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // 2. Side-profile viewing telescope barrel mounted on the pedestal neck whose hinged front lens cap clicks open.
+  const pitch = UP + 0.14;
+  fx.mesh({
+    name: 'lensCap', dur: bodyDur, size: scale, pos: joint, tilt: pitch,
+    geometry: { kind: 'lathe', segments: 14, profile: [
+      [0.077, -0.5], [0.085, -0.48], [0.085, -0.35], [0.14, -0.33], [0.14, 0.085],
+      [0.17, 0.095], [0.17, 0.125], [0.19, 0.145], [0.19, 0.44], [0.175, 0.47],
+    ] }, color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.35, fallback: 'none',
+  });
+  fx.mesh({
+    name: 'lensCap', dur: bodyDur, size: scale, pos: joint, tilt: pitch,
+    geometry: { kind: 'lathe', segments: 14, profile: [[0.152, 0.47], [0.14, 0.49], [0, 0.51]] },
+    color: 'accent', color2: 'secondary', color3: hot, emissive: 0.5, fallback: 'none',
+  });
   fx.shape(telescopeLensCap, {
     name: 'lensCap',
     dur: bodyDur,
-    pos: (u) => [lensX * bodyCurve(u), lensY * bodyCurve(u)],
+    pos: u => [axisX + (lensX - axisX) * bodyCurve(u), axisY + (lensY - axisY) * bodyCurve(u), 0.195 * scale(u) - setback],
+    facing: 'upright',
     size: (u) => H * 0.96 * bodyCurve(u),
     color: 'primary',
     color2: 'secondary',
@@ -125,10 +160,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // 3. Brass coin dropping cleanly on the right flank straight into the coin slot, flashing once under the deck lamp!
   const startY = slotY + dropH;
+  const coinDepth = (u: number): number => coinZ + (slotZ - coinZ) * ease.in(clamp01(u));
+  const scatter = H * fx.rand.range(0.4, 0.65);
   fx.shape(brassCoin, {
     name: 'coin',
     dur: dropDur,
-    pos: (u) => [slotX, startY + (slotY - startY) * ease.in(u)],
+    pos: (u) => [slotX, startY + (slotY - startY) * ease.in(u), coinDepth(u)],
+    facing: 'upright',
     size: (u) => {
       const slip = u > 0.84 ? 1 - (u - 0.84) / 0.16 : 1;
       return coinR * 1.28 * Math.max(0, slip);
@@ -152,7 +190,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'slotFlash',
       at: hitAt,
       dur: flashDur,
-      pos: [slotX, slotY],
+      pos: [slotX, slotY, slotZ],
+      facing: 'upright',
       size: H * 0.88,
       color: 'accent',
       color2: 'primary',
@@ -167,7 +206,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'slotFlash',
       at: hitAt,
       dur: flashDur,
-      pos: [slotX, slotY],
+      pos: [slotX, slotY, slotZ],
+      facing: 'upright',
       size: H * 0.98,
       color: 'accent',
       color2: hot,
@@ -209,15 +249,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
     path: (s, u) => {
       const y = slotY - s * H * 0.82;
       const bounce = Math.sin(s * TAU * 2.5 + u * 2.0) * zigAmp * (0.4 + 0.6 * s);
-      return [slotX + bounce, y];
+      return [slotX + bounce, y, slotZ + s * (0.06 * H + 0.45 * bounce)];
     },
   });
 
   // 6. Metallic chute rattle sparks cascading downward from the coin chute under real gravity.
-  const sparkTotal = Math.round(fx.p.rattleSparks * k);
+  const sparkTotal = Math.round(rattleSparks * k);
   if (sparkTotal > 0) {
     fx.sprites({
       name: 'rattleSparks',
+      depthOffset: p => slotZ + scatter * (p.r[3]! - 0.35) * p.u,
       at: hitAt,
       sprite: 'spark',
       count: sparkTotal,
@@ -240,7 +281,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // 7. Bold deck-lamp star glints flashing off the falling brass coin and bursting out of the freshly opened glass lens!
-  const glintTotal = Math.round(fx.p.glintCount * k);
+  const glintTotal = Math.round(glintCount * k);
   if (glintTotal > 0) {
     const coinGlints = Math.max(2, Math.round(glintTotal * 0.38));
     const lensGlints = Math.max(2, glintTotal - coinGlints);
@@ -250,6 +291,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       at: dropDur * 0.22,
       sprite: 'star',
       count: coinGlints,
+      depthOffset: p => coinDepth(p.r[2]!) + scatter * (p.r[3]! - 0.5) * p.u,
       emit: dropDur * 0.55,
       life: [0.2, 0.34],
       from: { shape: 'line', from: [slotX, startY - 0.18 * dropH], to: [slotX, slotY + 0.12] },
@@ -272,6 +314,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       at: clickAt,
       sprite: 'star',
       count: lensGlints,
+      depthOffset: p => -setback + scatter * (p.r[3]! - 0.5) * (0.45 + p.u),
       emit: 0.14,
       life: [0.22, 0.38],
       from: { shape: 'disc', r: 0.36 * H, at: [lensFrontX, lensFrontY] },
@@ -301,6 +344,7 @@ export default defineEffect({
   id: 'tech.observation-deck-telescope',
   title: 'Observation Deck Telescope',
   category: 'tech',
+  kind: 'pathpulse',
   source: 'observation-deck-telescope/coin-slot-drop-telescope',
   use: 'A brass coin drops into the side slot of a coin-operated viewing telescope, flashing under the deck lamp and rattling down the metal chute as the hinged front lens cap clicks open; play when a player activates a viewpoint or machine.',
   find: {
@@ -311,7 +355,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.3,
-  center: [0.1, 0.2],
+  center: [0.1, 1.59],
   // At dropHeight 2.3, housingSize 1.75, coinSize 0.56, capSwing 1.6, chuteRattle 1.8.
   extentMax: 3.7,
   elemental: true,

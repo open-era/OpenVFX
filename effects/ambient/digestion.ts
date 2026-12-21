@@ -74,10 +74,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const wander = fx.p.wander;
   const glow = fx.p.glow;
 
-  /** The route: from the mouth down through the torso, bending gently from side to side. */
-  const route = (s: number): [number, number] => [
+  const depthPhase = fx.rand.range(-0.12, 0.12);
+  /** The route: from the mouth down through the torso, bending gently from side to side and in depth. */
+  const route = (s: number): [number, number, number] => [
     0.2 * S * wander * Math.sin(s * 9.4) * Math.sin(Math.min(1, s / 0.25) * (Math.PI / 2)),
     lerp(0.56 * S, -0.68 * S, s),
+    S * (0.2 * Math.cos(s * Math.PI * 1.6 + depthPhase) + 0.18 * wander * Math.sin(s * 9.4 + 1.1) * Math.sin(Math.min(1, s / 0.25) * (Math.PI / 2))),
   ];
   const tailAt = (t: number): number => ease.inOut(clamp01((t - END) / WIPE));
   const head = (u: number): number => headAt(pl, u * DURATION);
@@ -90,6 +92,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(bodyOutline, {
     name: 'outline', size: S, color: 'secondary', color2: 'accent', alpha: (u) => (flat ? 1 : 0.55 + 0.45 * standing(u)) * Math.min(1, standing(u) * 3),
     glow: 0.3,
+    facing: 'upright',
+    pos: [0, 0, 0],
     p: {
       width: 0.035 * (flat ? 1.3 : 1),
       at: (u) => route(head(u))[1] / S,
@@ -116,28 +120,55 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- The stops: a node lit where the light rests, with a ring that opens round it, and a glow that stays
   // while the stop is dwelt on. A node goes out as the route's tail passes it.
-  fx.sim<null>({
-    name: 'stops', init: () => null, step: () => undefined,
-    draw(_s, pen, t) {
-      const tl = tailAt(t);
-      for (let i = 0; i < n; i += 1) {
-        const a = pl.arrive[i] as number;
-        const s = pl.stops[i] as number;
-        const age = t - a;
-        const present = age >= 0 && tl < s ? 1 : 0;
-        const [x, y] = route(s);
-        const near = ease.smooth(clamp01((t - a) / 0.07)) * (1 - ease.smooth(clamp01((t - (pl.leave[i] as number)) / 0.14)));
-        const out = 1 - ease.smooth(clamp01((tl - (s - 0.08)) / 0.08));
-        const vis = present * out;
-        pen.mark({ x, y, size: S * (0.045 + 0.04 * near) * vis * (flat ? 1 : 0.8 + 0.2 * out), sprite: 'disc', color: 'core', glow: 0.9, alpha: flat ? 1 : vis });
-        pen.mark({ x, y, size: S * (0.1 + 0.1 * near) * glow * vis, sprite: 'glow', color: 'gold', glow: 1, alpha: vis * (0.25 + 0.4 * near) });
-        if (!calm && present === 1 && age < 0.5) {
-          const o = age / 0.5;
-          pen.mark({ x, y, size: S * 0.2 * fx.p.pulse * k * Math.sin(Math.PI * clamp01(o)) ** 0.7 * Math.min(1, o * 12), sprite: 'ring', color: 'accent', glow: 0.8, alpha: flat ? 1 : 1 - o });
-        }
-      }
+  // Use sprites with depthOffset so Three.js places them in the same upright 3D basis as the ribbon while
+  // 2D/WebGL2/lite skip z and never clip them against ortho2d.
+  const stopDepth = (p: { readonly i: number }): number => route(pl.stops[Math.min(n - 1, p.i)]!)[2];
+  const stopAt = (i: number, t: number) => {
+    const idx = Math.min(n - 1, i);
+    const a = pl.arrive[idx] as number;
+    const s = pl.stops[idx] as number;
+    const age = t - a;
+    const tl = tailAt(t);
+    const present = age >= 0 && tl < s ? 1 : 0;
+    const [x, y] = route(s);
+    const near = ease.smooth(clamp01((t - a) / 0.07)) * (1 - ease.smooth(clamp01((t - (pl.leave[idx] as number)) / 0.14)));
+    const out = 1 - ease.smooth(clamp01((tl - (s - 0.08)) / 0.08));
+    return { x, y, age, present, near, out, vis: present * out };
+  };
+  fx.sprites({
+    name: 'stops', sprite: 'disc', count: n, emit: 0, dur: DURATION, life: DURATION, speed: 0, size: 1, alphaOver: 1, color: 'core', glow: 0.9,
+    depthOffset: stopDepth,
+    each(p) {
+      const st = stopAt(p.i, p.age);
+      p.x += st.x; p.y += st.y;
+      p.size = S * (0.045 + 0.04 * st.near) * st.vis * (flat ? 1 : 0.8 + 0.2 * st.out);
+      p.alpha = flat ? st.present : clamp01(st.vis);
     },
   });
+  fx.sprites({
+    name: 'stops', sprite: 'glow', count: n, emit: 0, dur: DURATION, life: DURATION, speed: 0, size: 1, alphaOver: 1, color: 'gold', glow: 1,
+    depthOffset: stopDepth,
+    each(p) {
+      const st = stopAt(p.i, p.age);
+      p.x += st.x; p.y += st.y;
+      p.size = S * (0.1 + 0.1 * st.near) * glow * st.vis;
+      p.alpha = clamp01(st.vis * (0.25 + 0.4 * st.near));
+    },
+  });
+  if (!calm) {
+    fx.sprites({
+      name: 'stops', sprite: 'ring', count: n, emit: 0, dur: DURATION, life: DURATION, speed: 0, size: 1, alphaOver: 1, color: 'accent', glow: 0.8,
+      depthOffset: stopDepth,
+      each(p) {
+        const st = stopAt(p.i, p.age);
+        const show = st.present === 1 && st.age < 0.5;
+        const o = show ? st.age / 0.5 : 0;
+        p.x += st.x; p.y += st.y;
+        p.size = show ? S * 0.2 * fx.p.pulse * k * Math.sin(Math.PI * clamp01(o)) ** 0.7 * Math.min(1, o * 12) : 0;
+        p.alpha = show ? (flat ? 1 : clamp01(1 - o)) : 0;
+      },
+    });
+  }
 
   fx.light({
     name: 'light', color: 'primary', radius: 2.6 * S,

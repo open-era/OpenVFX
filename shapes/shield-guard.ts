@@ -25,6 +25,8 @@ export const guardShield = defineShape({
     stress: 0,
     /** Open/fold factor 0..1: 1 is full guard held out in front, 0 folds back toward -x and shrinks shut. */
     fold: 1,
+    /** Horizontal pivot in quad half-size units left of the quad centre that fold scales the shield toward. */
+    pivot: 0.28,
     /** Which layer pass to draw: 0 = translucent body + stress cracks, 1 = bright leading rim, 2 = drifting sheen. */
     pass: 0,
     /** 1 draws opaque flat-theme geometry with clear interior (pass 1 when fx.look.solid > 0). */
@@ -98,8 +100,10 @@ vec4 shape(vec2 uv) {
   float f = clamp(p_fold, 0.0, 1.0);
   float stress = clamp(p_stress, 0.0, 1.0);
 
-  // Fold inward toward -x (toward the character) as fold goes 1 -> 0.
-  float h = p_height * (0.08 + 0.92 * f);
+  // Fold inward toward -x (toward the character) as fold goes 1 -> 0: the whole arc scales about a pivot left of
+  // the quad centre, so the solid body behind it (which scales about the same pivot) stays aligned.
+  float g = 0.08 + 0.92 * f;
+  float h = p_height * g;
   float thick = p_thick * (0.15 + 0.85 * f);
   float rimW = p_rim * (0.2 + 0.8 * f);
   float on = step(max(0.02, 1.2 * px), f) * step(max(0.015, 1.1 * px), h);
@@ -109,7 +113,7 @@ vec4 shape(vec2 uv) {
   float rArc = max(h / max(sin(theta), 0.05), 0.1);
   float bow = rArc * (1.0 - cos(theta));
   // Centre the curved arc horizontally inside the quad at fold = 1, then tuck back toward -x as fold -> 0.
-  vec2 p = uv + vec2(bow * 0.42 + (1.0 - f) * 0.38, 0.0);
+  vec2 p = uv + vec2(bow * 0.42 - g * p_pivot, 0.0);
   float cx = -rArc * cos(theta);
 
   vec2 q = p - vec2(cx, 0.0);
@@ -201,7 +205,7 @@ vec4 shape(vec2 uv) {
     float hotW = max(rw * 0.42, mix(1.35 * px, 0.75 * PIXEL, S));
     float hotLine = max(stroke(dFrontS, hotW), (1.0 - S) * EDGE * 0.55 * halo(dFront, hotW * 1.9)) * on;
     // Upper and lower bevelled tip caps pick up c2 (accent) so a 3-colour palette lights the tips cleanly in every theme.
-    float tipAccent = smoothstep(0.56, 0.86, frac);
+    float tipAccent = smoothstep(0.5, 0.82, frac);
     vec3 baseRimC = mix(c0, c2, tipAccent * mix(0.85, 1.0, S));
     vec3 rimC = mix(baseRimC, c1, clamp(0.18 + 0.48 * hotLine * (1.0 - 0.55 * tipAccent) + 0.36 * stress, 0.0, 1.0));
     float inkD = dShield * max(1.0, 0.14 / max(rw * 2.0, 1e-4));
@@ -226,7 +230,7 @@ vec4 shape(vec2 uv) {
   }
 
   float softSheen = body * (0.28 * band + 0.52 * bandSharp) * min(shAmt, 2.2) * (0.72 + 0.5 * stress);
-  float flatSheen = S * body * step(0.4, bandSharp * min(shAmt, 1.6));
+  float flatSheen = S * body * step(0.3, bandSharp * min(shAmt, 1.6));
   float sA = mix(softSheen, flatSheen, S);
   // Keep sheen clearly tinted in c0 (accent), with only a delicate c1 glint core, so accent colour reads in every theme.
   vec3 sC = mix(c0, c1, clamp(0.28 * bandSharp * (1.0 - 0.45 * S), 0.0, 1.0));

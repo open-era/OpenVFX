@@ -39,7 +39,8 @@ export const duskCurtain = defineShape({
     vec3 velvet = mix(c0 * 0.24, c1 * 0.73, lit);
     velvet = mix(velvet, c2, 0.22 * sheen * (0.9 - 0.42*y));
     velvet *= 0.76 + 0.24 * smoothstep(0.0, 0.55, loose);
-    return vec4(inked(velvet, fabric), fillw(fabric, 0.12));
+    float crest = p_layer > 1.1 ? smoothstep(0.28, 0.88, billow) : 1.0;
+    return vec4(inked(velvet, fabric), crest * fillw(fabric, 0.12));
   }
   if (p_layer < 2.5) {
     float row = h / p_braid;

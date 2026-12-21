@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { inkCard, inkDoodles, inkExhaust, inkFins, inkHull, inkPorthole } from '../../shapes/ink-rocket.ts';
 
 type Params = 'reach' | 'weight' | 'wobble' | 'hatch' | 'flame' | 'tilt' | 'marks' | 'drawTime';
@@ -49,8 +49,14 @@ function make(calm: boolean) {
     const hullOff = calm ? 1.98 : ERASE_AT + 0.06;
     const inkOff = calm ? 1.98 : ERASE_AT;
 
+    // Stand the note card upright in world space and lift each ink layer slightly off the paper in pop-up relief.
+    const layerPos = (depth: number) => (u: number): Vec3 => [0, 0, depth * size(u)];
+    const cardPos: Vec3 = [0, 0, 0];
+
     fx.shape(inkCard, {
       name: 'card',
+      pos: cardPos,
+      facing: 'upright',
       size,
       color: 'primary',
       color2: 'secondary',
@@ -62,6 +68,8 @@ function make(calm: boolean) {
     // The exhaust sits under the nozzle, the fins behind the hull, the porthole on top of it.
     fx.shape(inkExhaust, {
       name: 'exhaust',
+      pos: layerPos(0.02),
+      facing: 'upright',
       size,
       color: dyed('exhaust') ? 'accent' : 'ink',
       glow: 0,
@@ -69,6 +77,8 @@ function make(calm: boolean) {
     });
     fx.shape(inkFins, {
       name: 'fins',
+      pos: layerPos(0.035),
+      facing: 'upright',
       size,
       color: dyed('fins') ? 'accent' : 'ink',
       glow: 0,
@@ -76,6 +86,8 @@ function make(calm: boolean) {
     });
     fx.shape(inkHull, {
       name: 'hull',
+      pos: layerPos(0.06),
+      facing: 'upright',
       size,
       color: dyed('hull') ? 'core' : 'ink',
       glow: 0,
@@ -83,6 +95,8 @@ function make(calm: boolean) {
     });
     fx.shape(inkPorthole, {
       name: 'porthole',
+      pos: layerPos(0.088),
+      facing: 'upright',
       size,
       color: dyed('porthole') ? 'accent' : 'ink',
       glow: 0,
@@ -90,6 +104,8 @@ function make(calm: boolean) {
     });
     fx.shape(inkDoodles, {
       name: 'doodles',
+      pos: layerPos(0.11),
+      facing: 'upright',
       size,
       color: dyed('doodles') ? 'accent' : 'ink',
       glow: 0,

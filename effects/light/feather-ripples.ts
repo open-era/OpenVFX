@@ -1,4 +1,4 @@
-import { defineEffect, keys, type Fx } from '../../core/index.ts';
+import { defineEffect, keys, type Fx, type Vec3 } from '../../core/index.ts';
 import { ripplePlume } from '../../shapes/feather-ripples.ts';
 
 type Params = 'count' | 'length' | 'spread' | 'width' | 'beats' | 'breadth' | 'barbs' | 'lag' | 'echo';
@@ -14,25 +14,32 @@ function plumage(calm: boolean) {
     const phase = (u: number) => calm ? 0.49 + 0.026 * Math.sin(u * Math.PI * 2)
       : 0.64 * (cycles * u + 0.055 * Math.sin(cycles * u * Math.PI * 2));
 
-    // Lay the outer flight feathers down first so their roots tuck under the central quill.
+    // Lay the outer flight feathers down first so their roots tuck under the central quill,
+    // fanning them backward in space like a real concave bird-tail display.
+    const depthScale = radius / 1.38;
     for (let i = 0; i < n; i++) {
       const index = i % 2 === 0 ? i / 2 : n - 1 - (i - 1) / 2;
       const s = 2 * index / (n - 1) - 1;
       const angle = s * spread + tilt + fx.rand.range(-0.025, 0.025);
       const h = radius * (1 - 0.21 * s * s) * fx.rand.range(0.96, 1.03);
+      const fanYaw = s * 0.44;
+      const nx = Math.sin(fanYaw);
+      const nz = Math.cos(fanYaw);
+      const facing: Vec3 = [nx, 0, nz];
       const x = 0.065 * radius * s + h * Math.sin(angle);
       const y = h * Math.cos(angle) - 0.93 * radius;
+      const z = (1 - Math.abs(s)) * 0.28 * depthScale - h * Math.sin(angle) * nx;
       const bend = 0.22 * s + fx.rand.range(-0.07, 0.07);
       const grain = fx.rand.range(0, 4);
-      const common = {
-        size: [h * width, h] as const, pos: [x, y] as const, rot: -angle, close,
-      };
       const vane = { bend, grain, teeth: barbs, delay: lag * Math.abs(s) };
       fx.shape(ripplePlume, {
-        ...common, name: 'feathers', color: 'secondary', color2: 'primary', color3: 'accent', p: vane,
+        size: [h * width, h] as const, pos: [x, y, z] as Vec3, rot: -angle, facing, close,
+        name: 'feathers', color: 'secondary', color2: 'primary', color3: 'accent', p: vane,
       });
+      const lift = 0.032 * depthScale;
       fx.shape(ripplePlume, {
-        ...common, name: Math.abs(s) > 0.6 ? 'outerWave' : 'innerWave',
+        size: [h * width, h] as const, pos: [x + nx * lift, y, z + nz * lift] as Vec3, rot: -angle, facing, close,
+        name: Math.abs(s) > 0.6 ? 'outerWave' : 'innerWave',
         color: 'accent', color2: 'primary', color3: 'core', glow: 0.6,
         p: { ...vane, band: 1, phase, breadth, echo },
       });

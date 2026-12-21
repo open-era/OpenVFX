@@ -21,12 +21,25 @@ function passage(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
   const advance = (u: number) => between(clear - 0.02, 0.805, u);
   const depth = (u: number) => calm ? 0.95 : 0.77 + 0.17 * between(0.07, 0.35, u) + 0.16 * release(u) + 0.06 * advance(u);
 
+  // 3D staging: the doorway stands upright at the scene's depth plane z = 0 (+z runs toward the viewer)
+  // and recoils slightly as the traveller braces against it. The traveller waits at the face of the
+  // opening, then squeezes through and steps out toward the viewer as the panels let it pass, while the
+  // stress marks spring forward from the jamb contact points. The flat view ignores z and facing, so its
+  // straight-on projection keeps every curve and colour.
+  const force = (u: number) => brace(u) * (calm ? 0.8 : 0.94 + 0.23 * push(u));
+  const doorZ = (u: number) => -0.06 * brace(u);
+  const DOOR_POS = (u: number): [number, number, number] => [0, 0, doorZ(u)];
+  const travellerZ = (u: number) => 0.08 + 0.44 * advance(u) + 0.14 * release(u);
+  const pressureZ = (u: number) => 0.11 + 0.09 * force(u);
+
   fx.shape(squeezeDoor, {
     name: 'doorway', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+    facing: 'upright', pos: DOOR_POS,
     p: { gap, jamb, strain: u => pinch(u) * (calm ? 0.5 : 0.8 + 0.45 * push(u)) },
   });
   fx.shape(squeezeWalker, {
     name: 'traveller', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+    facing: 'upright', pos: (u: number): [number, number, number] => [0, 0, travellerZ(u)],
     p: {
       gap: u => gap / depth(u), breadth, depth, brace, pinch,
       step: u => step(u) * (calm ? 0.16 : 1 - 0.59 * brace(u)),
@@ -36,7 +49,8 @@ function passage(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
   });
   fx.shape(squeezeStress, {
     name: 'pressure', dur: duration, size, color: 'core', color2: 'accent', glow: 0.18,
-    p: { gap, reach, rays: Math.round(rays), force: u => brace(u) * (calm ? 0.8 : 0.94 + 0.23 * push(u)) },
+    facing: 'upright', pos: (u: number): [number, number, number] => [0, 0, pressureZ(u)],
+    p: { gap, reach, rays: Math.round(rays), force },
   });
   fx.sound('hit', { at: 0.29 * duration, volume: 0.24 });
   fx.sound('pop', { at: clear * duration, volume: 0.45 });

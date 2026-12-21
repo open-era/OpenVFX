@@ -18,7 +18,8 @@ type Params = 'radius' | 'squeeze' | 'flush' | 'spread' | 'clench' | 'hold' | 'p
 
 /** Shared builder for the normal and reduced-motion (`calm`) plays so the two stay aligned. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const { radius, squeeze, flush, spread, clench, hold, pulse, strain, heat } = fx.p;
+  const { radius, squeeze, flush, spread, clench, hold, pulse, strain, heat } = fx.p as Record<Params, number>;
+  const curl = fx.rand.range(0.085, 0.125);
   const k = Math.sqrt(fx.intensity);
   const R = radius * k;
   // Half-size of the fist quad in units. The hand geometry sits inside uv +-0.72 of it.
@@ -136,7 +137,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Warm halo behind the knuckle row, floating above the floor at the height of the knuckles.
   fx.shape(knuckleHeat, {
     name: 'heat',
-    pos: [0, lift + 0.57 * R],
+    pos: [0, lift + 0.57 * R, -0.18 * S], facing: 'upright',
     size: haloSize,
     color: own('heat', 'accent', 'bad'),
     color2: hot('heat'),
@@ -145,29 +146,28 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: { heat: (u) => clamp01(heatEnv(u)) * Math.min(1.4, 0.4 * flush + 0.6 * heat), spread },
   });
 
-  // The clenched fist itself (the object the effect happens to).
-  fx.shape(knuckleFist, {
-    name: 'hand',
-    pos: [0, lift],
-    size: S,
-    color: 'secondary',
-    color2: 'primary',
-    color3: 'accent',
-    glow: soft ? 0.34 : 0.06,
-    p: { squeeze: sq },
-  });
+  // Behind the curled fingers the palm descends into the stitched wrist wrap.
+  const hand = { name: 'hand', facing: 'upright', color: 'secondary', color2: 'primary',
+    color3: 'accent', glow: soft ? 0.34 : 0.06 } as const;
+  fx.shape(knuckleFist, { ...hand, pos: [0, lift, -0.045 * S], size: S, p: { squeeze: sq, layer: -1 } });
 
-  // Red flush blooms over the four knuckle crests.
-  fx.shape(knuckleFlush, {
-    name: 'flush',
-    pos: [0, lift],
-    size: S,
-    color: 'bad',
-    color2: own('flush', 'accent', 'bad'),
-    color3: hot('flush'),
-    glow: soft ? 0.22 : 0,
-    p: { squeeze: sq, heat: (u) => clamp01(heatEnv(u) * flush), spread },
-  });
+  // Each crest projects out from the palm on its own arc. Paint the flush on that same plane.
+  for (let i = 0; i < 4; i++) {
+    const x = i - 1.5;
+    const z = (u: number) => S * (0.09 - 0.018 * x * x + sq(u) * (curl - 0.012 * Math.abs(x)));
+    const pos = (u: number): [number, number, number] => [0, lift, z(u)];
+    const size = [0.78 * S, 0.79 * S] as const;
+    fx.shape(knuckleFist, { ...hand, pos, size, p: { squeeze: sq, layer: i } });
+    fx.shape(knuckleFlush, {
+      name: 'flush', facing: 'upright', pos, size,
+      color: 'bad', color2: own('flush', 'accent', 'bad'), color3: hot('flush'),
+      glow: soft ? 0.22 : 0,
+      p: { squeeze: sq, heat: u => clamp01(heatEnv(u) * flush), spread, finger: i },
+    });
+  }
+  // The thumb crosses the folded fingertips, pressing in as the grip closes.
+  fx.shape(knuckleFist, { ...hand, pos: u => [0, lift, S * (0.29 - 0.04 * sq(u))],
+    size: S, p: { squeeze: sq, layer: 4 } });
 
   // Little strain sparks that pop off the knuckles as the grip locks.
   const sparkCount = Math.round(strain * k * (calm ? 0.35 : 1));

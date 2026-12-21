@@ -64,7 +64,24 @@ export default defineEffect({
     fx.shape(paperCornerDepth, { ...common, name: 'sheet', color: 'core', color2: 'primary', color3: 'secondary', p: { ...p, layer: 0 } });
     fx.shape(paperCornerDepth, { ...common, name: 'ruling', color: 'secondary', color2: 'accent', p: { ...p, layer: 1 } });
     fx.shape(paperCornerDepth, { ...common, name: 'shadow', color: 'secondary', color2: 'primary', p: { ...p, layer: 2 } });
-    fx.shape(paperCornerDepth, { ...common, name: 'corner', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 3 } });
+    const strips = 12;
+    const reachRatio = Math.hypot(1, angle) / Math.min(1, angle);
+    const crop = (u: number) => 0.04 + 0.5 * p.depth(u) * reachRatio;
+    const c = Math.cos(common.rot), s = Math.sin(common.rot);
+    for (let strip = 0; strip < strips; strip++) {
+      const across = strip / strips;
+      fx.shape(paperCornerDepth, {
+        ...common, name: 'corner', color: 'accent', color2: 'secondary', color3: 'core',
+        size: u => common.size(u) * crop(u),
+        pos: u => {
+          const x = span + 0.04 - crop(u), y = 0.915 - crop(u);
+          const side = common.size(u);
+          const lift = p.depth(u) * (0.4 * p.curl(u) * (1 - Math.exp(-4 * across)) + 0.055 * across * turn(u));
+          return [side * (c * x - s * y), side * (s * x + c * y), side * lift];
+        },
+        p: { ...p, layer: 3, strip, strips, crop },
+      });
+    }
     fx.sound('sweep', { at: duration * pace * 0.42, volume: 0.19 });
   },
 });

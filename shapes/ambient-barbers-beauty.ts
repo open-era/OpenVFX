@@ -24,7 +24,7 @@ export const fadeLadder = defineShape({
     /** 0 draws each band in one flat colour, 1 shades the colour smoothly from nape to crown. */
     soften: 0.35,
     /** Strands across the head. */
-    strands: 18,
+    strands: 18, depth: 0, grain: 0,
   },
   // Its thickness is not a single width: a flat theme shrinks the whole head as it fades.
   thin: '',
@@ -62,7 +62,7 @@ vec4 shape(vec2 uv) {
   // Seams between the bands, and strands of hair that are coarser the longer the hair.
   float seam = (1.0 - smoothstep(0.0, 0.07, fr)) * step(0.5, idx);
   float cells = max(p_strands, 4.0);
-  float strand = hash21(vec2(floor(uv.x * cells + idx * 5.0), idx + 3.0));
+  float strand = hash21(vec2(floor(uv.x * cells + idx * 5.0), idx + 3.0 + p_grain));
   float shade = 0.2 * seam + 0.24 * strand * (0.3 + 0.7 * g);
   col = mix(col, col * 0.55, clamp(shade * p_stub, 0.0, 0.8));
   // A lift of light along the top of each band and along the live cut line.
@@ -71,6 +71,7 @@ vec4 shape(vec2 uv) {
   col = mix(col, c2, 0.35 * fresh);
   float body = fillw(d, 0.3);
   float aura = EDGE > 0.2 ? halo(max(d, 0.0), 0.09) * 0.22 : 0.0;
+  if (p_depth > 0.0) return vec4(col * (1.0 - 0.44*p_depth), body);
   float a = max(body, aura);
   vec3 rgb = mix(c1, inked(col, d), clamp(body * 2.0, 0.0, 1.0));
   return vec4(rgb, a);
@@ -88,7 +89,7 @@ export const hairClipper = defineShape({
     /** Teeth in the comb. Rounded to a whole number. */
     teeth: 7,
     /** Where a streak of light is on the blade, -1 to 1 across it. */
-    shine: 0,
+    shine: 0, back: 0,
   },
   glsl: `
 float clipBox(vec2 p, vec2 b, float r) {
@@ -97,7 +98,7 @@ float clipBox(vec2 p, vec2 b, float r) {
 }
 vec4 shape(vec2 uv) {
   float g = clamp(p_guard, 0.04, 0.48);
-  float bodyW = mix(0.23, 0.29, smoothstep(-0.76, 0.04, uv.y));
+  float bodyW = mix(0.23, 0.29, smoothstep(-0.76, 0.04, uv.y)) - 0.04*p_back*p_back;
   float dBody = clipBox(uv - vec2(0.0, -0.36), vec2(bodyW, 0.4), 0.11);
   float dBlade = clipBox(uv - vec2(0.0, 0.16), vec2(0.38, 0.1), 0.025);
   float teeth = max(floor(p_teeth + 0.5), 2.0);
@@ -106,6 +107,7 @@ vec4 shape(vec2 uv) {
   float dTooth = max(max(abs(lx) - pitch * 0.35, abs(uv.y - (0.26 + g * 0.5)) - g * 0.5), abs(uv.x) - 0.38);
   float dBig = min(dBody, dBlade);
   float d = min(dBig, dTooth);
+  if (p_back > 0.0) return vec4((dBlade < dBody ? c1 : c0) * (0.8 - 0.4*p_back), fillw(dBig,0.25));
   vec3 col = c0;
   // A ridge of light down the body, and a round switch on it.
   col = mix(col, c1, 0.3 * (1.0 - smoothstep(0.0, 0.04, abs(uv.x + 0.13))));

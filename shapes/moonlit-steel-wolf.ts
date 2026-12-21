@@ -17,7 +17,7 @@ export const winterMoon = defineShape({
 
 export const steelWolf = defineShape({
   name: 'moonlit-steel-wolf', about: 'A wolf in profile with interlocking plates and a moving specular edge.',
-  params: { front: 0, beam: 0.3, rim: 0.02, polish: 1, eye: 0, shade: 0.1 },
+  params: { front: 0, beam: 0.3, rim: 0.02, polish: 1, eye: 0, shade: 0.1, layer: 0 },
   glsl: `float flank(vec2 p, vec2 a, vec2 b) {
     vec2 v = normalize(b - a);
     return dot(p - a, vec2(-v.y, v.x));
@@ -85,7 +85,17 @@ export const steelWolf = defineShape({
     vec3 reflection = max(c2, c1 * .88);
     metal = mix(metal,reflection,clamp(lit * max(border,lip*.78) + .47*shine*panels,0.0,1.0));
     float farRim = 1.0 - smoothstep(.0, edge, abs(rear));
-    metal = mix(mix(hull*.65,c1, (.19 + .36*farRim) * bounce),metal,fillw(body,.055));
+    vec3 rearMetal = mix(hull*.65,c1, (.19 + .36*farRim) * bounce);
+    if (p_layer > 0.5 && p_layer < 1.5) return vec4(inked(rearMetal, rear * 6.0), fillw(rear, .06));
+    if (p_layer > 1.5 && p_layer < 2.5) {
+      float eye = tooth(q,vec2(.521,.472),vec2(.617,.505),vec2(.577,.453));
+      metal = mix(metal,c2,fillw(eye,.035)*p_eye);
+      return vec4(inked(metal, body * 6.0), fillw(body, .06));
+    }
+    if (p_layer > 2.5) {
+      return vec4(inked(metal, facet * 6.0), fillw(facet, .075));
+    }
+    metal = mix(rearMetal,metal,fillw(body,.055));
     float eye = tooth(q,vec2(.521,.472),vec2(.617,.505),vec2(.577,.453));
     metal = mix(metal,c2,fillw(eye,.035)*p_eye);
     return vec4(inked(metal,d*6.0),fillw(d,.06));

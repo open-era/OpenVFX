@@ -48,7 +48,8 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const { radius, height, bend, width, spill, pulse, arrows } = fx.p;
+    const { radius, height, bend, width, spill, pulse, arrows } = fx.p as Record<
+      'radius' | 'height' | 'bend' | 'width' | 'spill' | 'pulse' | 'arrows', number>;
     const size = radius / 0.62 * Math.sqrt(fx.intensity);
     const cast = radius * Math.sqrt(fx.intensity);
     const soft = fx.look.edge > 0.2;
@@ -56,7 +57,9 @@ export default defineEffect({
     const halfH = height * cast;
     const lift = halfH + width * size;
     const TAU = Math.PI * 2;
-    const wave = (u: number) => 0.5 * Math.cos(TAU * u) + 0.18 * Math.sin(2 * TAU * u);
+    const glass = width * size;
+    const phase = fx.rand.angle();
+    const wave = (u: number) => 0.5 * Math.cos(TAU * u + phase) + 0.18 * Math.sin(2 * (TAU * u + phase));
     const p = { height: 0.62 * height, bend, width, spill, pulse, arrows: Math.round(arrows) };
     const close = { size: keys([0, 1], [0.2, 0.88], [0.5, 0.3], [0.68, 0]),
       p: { power: keys([0, 1], [0.32, 0.74], [0.7, fx.look.solid * 0.7]) } };
@@ -71,17 +74,24 @@ export default defineEffect({
       p: { radius: 0.94, power: 1.75 },
       close: { size: close.size, ...(soft ? { alpha: keys([0, 1], [0.68, 0]) } : {}) },
     });
+    // The two walls share a centreline with the filament, but sit either side
+    // of it in depth. All three contract together when the current stops.
+    const upright = { facing: 'upright', size, dur: fx.duration, close } as const;
     fx.shape(neonBend, {
-      name: 'spill', pos: [0, lift], size, dur: 2, color: 'primary', color2: 'accent', color3: 'secondary',
-      p: { ...p, pass: 0 }, glow: 0.85, close,
+      ...upright, name: 'spill', pos: [0, lift, -glass], color: 'primary', color2: 'accent', color3: 'secondary',
+      p: { ...p, pass: 0 }, glow: 0.85,
     });
     fx.shape(neonBend, {
-      name: 'tube', pos: [0, lift], size, dur: 2, color: 'primary', color2: 'accent', color3: 'secondary',
-      p: { ...p, pass: 1 }, glow: 0.08, close,
+      ...upright, name: 'tube', pos: [0, lift, -0.48 * glass], color: 'primary', color2: 'accent', color3: 'secondary',
+      p: { ...p, pass: 1 }, glow: 0.08,
     });
     fx.shape(neonBend, {
-      name: 'filament', pos: [0, lift], size, dur: 2, color: 'core', color2: 'primary', color3: 'accent',
-      p: { ...p, pass: 2 }, glow: 0.22, close,
+      ...upright, name: 'filament', pos: [0, lift, 0], color: 'core', color2: 'primary', color3: 'accent',
+      p: { ...p, pass: 2 }, glow: 0.22,
+    });
+    fx.shape(neonBend, {
+      ...upright, name: 'tube', pos: [0, lift, 0.48 * glass], color: 'primary', color2: 'accent', color3: 'secondary',
+      p: { ...p, pass: 1 }, glow: 0.35, alpha: 0.26,
     });
     fx.light({
       name: 'spill', pos: [0, halfH * 0.7], color: 'primary',

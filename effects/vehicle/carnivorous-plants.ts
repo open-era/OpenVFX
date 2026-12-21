@@ -83,15 +83,17 @@ function touch(fx: Fx<Param>, st: State, t: number, io: SimIo): void {
 
 /** Point `s` (0 hinge, 1 tip) along one jaw, and the outward normal there; sgn is -1 for the left jaw, 1 for the right. */
 function jaw(fx: Fx<Param>, io: SimIo, sgn: number, s: number, c: number, wobble: number) {
-  const size = fx.p.trapSize;
-  const phi = (fx.p.openAngle + wobble) * (1 - c) + 0.05 * c;
+  const { trapSize: size, openAngle, lobeWidth } = fx.p as Record<Param, number>;
+  const phi = (openAngle + wobble) * (1 - c) + 0.05 * c;
   const len = 1.15 * size;
   const dx = sgn * Math.sin(phi);
   const dy = Math.cos(phi);
   const nx = sgn * Math.cos(phi);
   const ny = -Math.sin(phi);
   const bow = 0.17 * size * Math.sin(Math.PI * s);
-  return { x: dx * len * s + nx * bow + sgn * 0.05 * size, y: HINGE * size + lift(fx, io) + dy * len * s + ny * bow, nx, ny };
+  // Half-depth of the cupped clamshell lobe along z: pinched at hinge and tip, broad across the belly.
+  const cup = 0.34 * size * lobeWidth * Math.sin(Math.PI * (0.06 + 0.88 * s));
+  return { x: dx * len * s + nx * bow + sgn * 0.05 * size, y: HINGE * size + lift(fx, io) + dy * len * s + ny * bow, nx, ny, cup };
 }
 /** The hinge sits this far below the origin, per unit of trap size. */
 const HINGE = -0.6;
@@ -169,46 +171,97 @@ export default defineEffect({
       });
     };
 
-    // ---- the jaws: two bars of beads that gape open, slam shut and open again, with a bright lining on the inside.
+    // ---- the jaws: two cupped 3D clamshell lobes of beads that gape open, slam shut and open again, with bright rim linings.
     // A bead's size can be gone in a flat theme only through the shrink, so every size carries `live`.
     part('lobes', (st, pen, t, io, v) => {
       const wob = wobbleAt(t, st) * (1 - v.c);
       const segs = io.density < 0.75 ? SEGMENTS / 2 : SEGMENTS;
+      const ribs: readonly number[] = io.density < 0.75 ? [-1, 0, 1] : [-1, -0.5, 0, 0.5, 1];
+      const lobeW = (fx.p as Record<Param, number>).lobeWidth;
       for (const sgn of [-1, 1]) {
         for (let i = 0; i <= segs; i += 1) {
           const s = i / segs;
           const p = jaw(fx, io, sgn, s, v.c, wob);
           const r = radius(fx, soft, s) * v.live;
-          pen.mark({ x: p.x, y: p.y, size: r, sprite: 'mote', color: s > 0.8 ? 'secondary' : 'primary', alpha: 1, glow: soft ? 0.35 : 0, rand: s });
+          const pinch = Math.sin(Math.PI * s);
+          for (const rz of ribs) {
+            // Pull the front and back rims gently inward so each jaw hollows out like a real cupped leaf.
+            const inset = rz * rz * 0.11 * size * lobeW * pinch;
+            const x = p.x - p.nx * inset;
+            const y = p.y - p.ny * inset;
+            const z = rz * p.cup;
+            const rim = Math.abs(rz) > 0.75;
+            const beadR = r * (rim ? 0.78 : 1 - 0.16 * rz * rz);
+            pen.mark({
+              x, y, z, size: beadR, sprite: 'mote',
+              color: s > 0.8 || (rim && s > 0.65) ? 'secondary' : 'primary',
+              alpha: 1, glow: soft ? (rim ? 0.25 : 0.35) : 0, rand: s,
+            });
+            if (rim && i > 0 && i < segs) {
+              pen.mark({
+                x: x - p.nx * beadR * 0.68, y: y - p.ny * beadR * 0.68, z,
+                size: beadR * 0.52, sprite: 'mote', color: 'accent', alpha: 1, glow: soft ? 0.5 : 0, rand: s,
+              });
+            }
+          }
+          // Inner throat lining stays at z = 0 so gl2 2D keeps the full accent rim and 3D gains a glowing inner rib.
           if (i > 0 && i < segs) {
-            pen.mark({ x: p.x - p.nx * r * 0.7, y: p.y - p.ny * r * 0.7, size: r * 0.5, sprite: 'mote', color: 'accent', alpha: 1, glow: soft ? 0.5 : 0, rand: s });
+            pen.mark({
+              x: p.x - p.nx * r * 0.7, y: p.y - p.ny * r * 0.7, z: 0,
+              size: r * 0.52, sprite: 'mote', color: 'accent', alpha: 1, glow: soft ? 0.5 : 0, rand: s,
+            });
           }
         }
       }
-      // The stalk the trap stands on.
+      // The stalk the trap stands on, flared slightly at the base in 3D.
       for (let i = 0; i < 4; i += 1) {
-        pen.mark({ x: 0, y: (HINGE - 0.12 * i) * size - 0.05 + lift(fx, io), size: 0.09 * size * (1 + 0.1 * i) * v.live, sprite: 'mote', color: 'secondary', alpha: 1, glow: 0, rand: i / 4 });
+        pen.mark({ x: 0, y: (HINGE - 0.12 * i) * size - 0.05 + lift(fx, io), z: 0, size: 0.09 * size * (1 + 0.1 * i) * v.live, sprite: 'mote', color: 'secondary', alpha: 1, glow: 0, rand: i / 4 });
+      }
+      const baseY = (HINGE - 0.36) * size - 0.05 + lift(fx, io);
+      for (let k = 0; k < 4; k += 1) {
+        const a = (k + st.r[1]) * (TAU / 4);
+        pen.mark({
+          x: Math.cos(a) * 0.12 * size, y: baseY, z: Math.sin(a) * 0.12 * size,
+          size: 0.075 * size * v.live, sprite: 'mote', color: 'secondary', alpha: 1, glow: 0, rand: k / 4,
+        });
       }
     });
 
-    // ---- the teeth: a row along the inside of each jaw, point to point when shut.
+    // ---- the teeth: a centre row at z = 0 (kept in gl2 2D) plus paired rows along both front and back rims in 3D.
     part('teeth', (st, pen, t, io, v) => {
       const wob = wobbleAt(t, st) * (1 - v.c);
       const count = io.density < 0.75 ? Math.ceil(teeth / 2) : teeth;
+      const lobeW = (fx.p as Record<Param, number>).lobeWidth;
       for (const sgn of [-1, 1]) {
         for (let i = 0; i < count; i += 1) {
           const s = 0.2 + (0.78 * (i + (sgn > 0 ? 0.5 : 0) + 0.3 * (st.r[2] - 0.5))) / count;
           const p = jaw(fx, io, sgn, s, v.c, wob);
           const r = radius(fx, soft, s);
           pen.mark({
-            x: p.x - p.nx * r * 1.15, y: p.y - p.ny * r * 1.15, size: (soft ? 0.06 : 0.045) * size * v.live, aspect: 2.6, sprite: 'shard',
+            x: p.x - p.nx * r * 1.15, y: p.y - p.ny * r * 1.15, z: 0,
+            size: (soft ? 0.056 : 0.042) * size * v.live, aspect: 2.6, sprite: 'shard',
             rot: Math.atan2(-p.ny, -p.nx), color: 'core', alpha: 1, glow: soft ? 0.5 : 0, rand: s,
           });
+        }
+        for (const zSide of [-1, 1]) {
+          for (let i = 0; i < count; i += 1) {
+            const s = 0.2 + (0.78 * (i + (sgn > 0 ? 0.5 : 0) + (zSide > 0 ? 0.25 : 0) + 0.3 * (st.r[2] - 0.5))) / count;
+            if (s <= 0.99) {
+              const p = jaw(fx, io, sgn, s, v.c, wob);
+              const r = radius(fx, soft, s);
+              const inset = 0.11 * size * lobeW * Math.sin(Math.PI * s);
+              pen.mark({
+                x: p.x - p.nx * (inset + r * 0.95), y: p.y - p.ny * (inset + r * 0.95), z: zSide * p.cup,
+                size: (soft ? 0.054 : 0.04) * size * v.live, aspect: 2.5, sprite: 'shard',
+                rot: Math.atan2(-p.ny, -p.nx), color: 'core', alpha: 1, glow: soft ? 0.48 : 0, rand: s,
+              });
+            }
+          }
         }
       }
     });
 
-    // ---- the trigger hair between the jaws: it leans over when touched and is hidden when they shut.
+    // ---- the trigger hair between the jaws: stays at z = 0 so it never clips in gl2 2D.
     part('hair', (st, pen, _t, io, v) => {
       const len = 0.6 * size * fx.p.hairLength;
       const open = 1 - clamp01(v.c * 1.6);
@@ -216,52 +269,62 @@ export default defineEffect({
         const s = i / 5;
         const ang = (st.r[0] < 0.5 ? -1 : 1) * v.bend * 0.75 * s;
         pen.mark({
-          x: Math.sin(ang) * len * s, y: HINGE * size + 0.05 + lift(fx, io) + Math.cos(ang) * len * s, size: (soft ? 0.045 : 0.03) * size * (1.4 - s * 0.6) * open * v.live,
+          x: Math.sin(ang) * len * s, y: HINGE * size + 0.05 + lift(fx, io) + Math.cos(ang) * len * s,
+          z: 0,
+          size: (soft ? 0.045 : 0.03) * size * (1.4 - s * 0.6) * open * v.live,
           sprite: 'mote', color: 'core', alpha: 1, glow: 0, rand: s,
         });
       }
       pen.mark({
-        x: Math.sin((st.r[0] < 0.5 ? -1 : 1) * v.bend * 0.75) * len, y: HINGE * size + 0.05 + lift(fx, io) + Math.cos(v.bend * 0.75) * len, size: 0.07 * size * open * v.live * (1 + 0.5 * v.bend),
+        x: Math.sin((st.r[0] < 0.5 ? -1 : 1) * v.bend * 0.75) * len, y: HINGE * size + 0.05 + lift(fx, io) + Math.cos(v.bend * 0.75) * len,
+        z: 0,
+        size: 0.07 * size * open * v.live * (1 + 0.5 * v.bend),
         sprite: 'mote', color: 'accent', alpha: 1, glow: soft ? 0.9 : 0, rand: 0.5,
       });
     });
 
-    // ---- the clock: a ring of dots over the trap that drains while it waits for the second touch.
+    // ---- the clock: a ring of dots over the trap at z = 0 so gl2 2D keeps every dot unclipped.
     part('clock', (_st, pen, _t, io, v) => {
       const lit = Math.ceil(v.left * CLOCK);
       const colors: readonly Role[] = ['accent', 'core', 'primary'];
       const radiusC = 1.55 * size;
       for (let i = 0; i < CLOCK; i += io.density < 0.75 ? 2 : 1) {
         if (i < lit) {
-          const a = (160 - (140 * i) / (CLOCK - 1)) * (Math.PI / 180);
+          const frac = i / (CLOCK - 1);
+          const a = (160 - 140 * frac) * (Math.PI / 180);
           const last = i === lit - 1 ? 0.5 + 0.5 * (v.left * CLOCK - (lit - 1)) : 1;
           pen.mark({
-            x: Math.cos(a) * radiusC, y: -0.2 * size + lift(fx, io) + Math.sin(a) * radiusC, size: 0.065 * size * v.live * (0.6 + 0.4 * last), sprite: 'mote',
+            x: Math.cos(a) * radiusC, y: -0.2 * size + lift(fx, io) + Math.sin(a) * radiusC,
+            z: 0,
+            size: 0.065 * size * v.live * (0.6 + 0.4 * last), sprite: 'mote',
             color: colors[i % 3]!, alpha: 1, glow: soft ? 0.8 : 0, rand: i / CLOCK,
           });
         }
       }
     });
 
-    // ---- the ripple: a bright pulse runs up each jaw's rim from the hinge to the tip as they meet.
+    // ---- the ripple: a bright pulse runs up the centre throat (z = 0 for 2D) and both outer rims in 3D as they meet.
     part('ripple', (_st, pen, _t, io, v) => {
       const r = v.since < v.closeT ? -1 : (v.since - v.closeT) / 0.45;
       if (r >= 0 && r < 1) {
         for (const sgn of [-1, 1]) {
-          for (let k = 0; k < 4; k += 1) {
-            const s = clamp01(r - 0.07 * k);
-            const p = jaw(fx, io, sgn, s, 1, 0);
-            const q = (1 - r) * (1 - 0.18 * k);
-            pen.mark({
-              x: p.x + p.nx * 0.03, y: p.y + p.ny * 0.03, size: (0.15 - 0.025 * k) * size * Math.max(q, 0.05) * v.live * (flat ? 1 : 1.2),
-              sprite: 'flare', color: k < 2 ? 'core' : 'accent', alpha: 1, glow: soft ? 1 : 0, rand: k / 4,
-            });
+          for (const zSide of [-1, 0, 1]) {
+            for (let k = 0; k < 4; k += 1) {
+              const s = clamp01(r - 0.07 * k);
+              const p = jaw(fx, io, sgn, s, 1, 0);
+              const q = (1 - r) * (1 - 0.18 * k);
+              pen.mark({
+                x: p.x + p.nx * 0.03, y: p.y + p.ny * 0.03, z: zSide * p.cup,
+                size: (zSide === 0 ? 0.15 - 0.025 * k : 0.12 - 0.02 * k) * size * Math.max(q, 0.05) * v.live * (flat ? 1 : 1.2),
+                sprite: 'flare', color: k < 2 ? 'core' : 'accent', alpha: 1, glow: soft ? 1 : 0, rand: k / 4,
+              });
+            }
           }
         }
       }
     });
 
-    // ---- sparks thrown up from the rim at the snap; they arc and fall under the game's gravity and wind.
+    // ---- sparks thrown up from the rim at the snap; half keep z = 0 for 2D while half fan in 3D under gravity and wind.
     part('sparks', (_st, pen, _t, io, v) => {
       const n = Math.round(fx.p.sparks * fx.intensity * Math.max(0.4, io.density));
       const age = v.since - v.closeT;
@@ -273,9 +336,10 @@ export default defineEffect({
           const sp = (1.6 + 1.1 * ((i * 7) % 5) / 4) * size;
           const x = top.x * 0.2 + Math.cos(ang) * sp * age + 0.5 * io.wind * age * age;
           const y = Math.max(io.floor ? io.floor.y : -9, top.y + Math.sin(ang) * sp * age - 0.5 * 5 * io.gravity * age * age);
+          const z = i % 2 === 0 ? 0 : Math.sin(i * 2.3999) * sp * age * 0.55;
           const life = 1 - age / 0.55;
           pen.mark({
-            x, y, size: 0.05 * size * life * v.live, aspect: 2.2, sprite: 'spark', color: i % 3 === 0 ? 'core' : i % 3 === 1 ? 'accent' : 'primary',
+            x, y, z, size: 0.05 * size * life * v.live, aspect: 2.2, sprite: 'spark', color: i % 3 === 0 ? 'core' : i % 3 === 1 ? 'accent' : 'primary',
             alpha: 1, glow: soft ? 1 : 0, rand: f,
           });
         }

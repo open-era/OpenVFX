@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { specimenPaper, sporeScatter, sporeVeins } from '../../shapes/mushroom-spore-print.ts';
 
 export default defineEffect({
@@ -46,16 +47,27 @@ export default defineEffect({
     const pageSize = (u: number) => sheet * smooth(u / 0.12) * smooth((0.94 - u) / 0.21);
     const printSize = (u: number) => radius * pageSize(u);
     const progress = (u: number) => Math.max(0, Math.min(1, (u - 0.1) / settle));
+    // The specimen sheet is a plate standing in space: it leans back toward the lit floor camera and turns
+    // a little to one side, so it reads as a real card from any angle. Its print layers ride across the face
+    // at slightly increasing depth: the gill deposit rests on the paper and the loose powder hovers just above it.
+    const yaw = -0.28;
+    const pitch = 0.40;
+    const facing: Vec3 = [Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw)];
+    const layerPos = (z: number): Vec3 => [0, 0, z];
+    const gillZ = (u: number) => 0.045 * pageSize(u);
+    const powderZ = (u: number) => 0.095 * pageSize(u);
     fx.shape(specimenPaper, {
-      name: 'paper', size: pageSize, rot: angle, color: 'primary', color2: 'accent', color3: 'secondary',
-      p: { fold }, glow: 0,
+      name: 'paper', size: pageSize, rot: angle, pos: () => layerPos(0), facing,
+      color: 'primary', color2: 'accent', color3: 'secondary', p: { fold }, glow: 0,
     });
     fx.shape(sporeVeins, {
-      name: 'gills', size: printSize, rot: angle, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'gills', size: printSize, rot: angle, pos: u => layerPos(gillZ(u)), facing,
+      color: 'primary', color2: 'secondary', color3: 'accent',
       p: { count: Math.round(count), gap: stalk, curl, load, bleed, progress }, glow: 0,
     });
     fx.shape(sporeScatter, {
-      name: 'powder', size: printSize, rot: angle, color: 'accent', color2: 'secondary',
+      name: 'powder', size: printSize, rot: angle, pos: u => layerPos(powderZ(u)), facing,
+      color: 'accent', color2: 'secondary',
       p: { progress: u => smooth((u - 0.17) / (0.85 * settle)), scatter }, glow: 0,
     });
     fx.sound('hit', { at: 0.24, volume: 0.12, pitch: 1.35 });

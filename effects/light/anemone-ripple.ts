@@ -8,21 +8,33 @@ function build(fx: Fx) {
   const calm = fx.reduced ? 1 : 0;
   const k = Math.sqrt(fx.intensity);
   const close = { size: (u: number) => Math.max(0, 1 - u / 0.84) ** 1.5 };
-  // Arrange three taller crowns behind two young ones. Phase is in world space,
+  // Arrange three taller crowns behind two young ones in 3D space. Phase is in world space,
   // so the same ribbon of light can cross arms belonging to different animals.
-  const crowns = [[-1.23, 0.19, 0.89], [1.23, 0.09, 0.92], [0, 0.41, 1.07],
-    [-0.71, -0.63, 0.75], [0.65, -0.57, 0.84]] as const;
-  for (const [x, y, scale] of crowns) {
+  const crowns = [
+    [-1.23, 0.19, 0.89, -0.52, 0.34],
+    [1.23, 0.09, 0.92, -0.44, -0.38],
+    [0, 0.41, 1.07, -0.78, 0.12],
+    [-0.71, -0.63, 0.75, 0.42, 0.28],
+    [0.65, -0.57, 0.84, 0.36, -0.3],
+  ] as const;
+  for (const [x, y, scale, z, yaw] of crowns) {
     const cx = x * spacing;
     const cy = y + fx.rand.range(-0.055, 0.055);
+    const cz = z * spacing;
     const r = scale * fx.rand.range(0.96, 1.04);
     const phase = fx.rand.angle();
     const span = r * travel / 5.6;
     const offset = (cx + 0.31 * cy) * travel / 5.6;
     // Young crowns have not yet grown their second row.
     for (const near of y < 0 ? [0] : [0, 1]) {
+      const fanYaw = yaw + (near ? 0.34 : -0.18);
+      const facing = [Math.sin(fanYaw), 0, Math.cos(fanYaw)] as const;
+      const fanZ = cz * k + (near ? 0.14 : -0.05) * r * k;
+      const basePos = [cx * k, cy * k, fanZ] as const;
+      const litPos = [cx * k, cy * k, fanZ + 0.016] as const;
       const fan = {
-        pos: [cx * k, cy * k] as const,
+        pos: basePos,
+        facing,
         size: [r * k, r * height * k] as const, close,
         p: {
           arms: Math.round(arms), phase, sway: sway * (calm ? 0.12 : 1), girth, bulb, near,
@@ -35,7 +47,7 @@ function build(fx: Fx) {
         color2: near ? 'accent' : 'primary', color3: near ? 'primary' : 'accent', glow: 0.06,
       });
       fx.shape(anemoneFan, {
-        ...fan, name: 'ripple', p: { ...fan.p, lit: 1 },
+        ...fan, pos: litPos, name: 'ripple', p: { ...fan.p, lit: 1 },
         color: 'primary', color2: 'core', glow: 0.86,
       });
     }

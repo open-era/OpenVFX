@@ -19,14 +19,11 @@ const LIT_SHARE = 0.42;
 
 /** Shared builder for full motion and the calm reduced-motion version (`calm`). */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const nDots = Math.max(2, Math.round(fx.p.dots));
-  const length = fx.p.length;
-  const curve = fx.p.curve;
-  const dotSize = fx.p.dotSize;
-  const layDur = calm ? 0.3 : fx.p.layTime;
-  const periodWanted = fx.p.blinkPeriod;
-  const wobble = fx.p.wobble;
-  const splatterPer = Math.round(fx.p.splatter);
+  const { dots, length, curve, dotSize, layTime, blinkPeriod: periodWanted, wobble, splatter } =
+    fx.p as Record<Params, number>;
+  const nDots = Math.max(2, Math.round(dots));
+  const layDur = calm ? 0.3 : layTime;
+  const splatterPer = Math.round(splatter);
 
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
@@ -47,9 +44,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // measurement sees nothing left at the very end in every theme.
   const alphaK = keys([0, 1], [(CLOSE_END + 0.02) / DURATION, 1], [(CLOSE_END + 0.14) / DURATION, 0]);
 
-  // 1. Ink dots: every dot of the trace in one quad, stamping in along the S-curve and blinking in a wave.
+  // 1. Ink dots: every dot of the trace in one quad, stamped flat on the floor along the S-curve and blinking in a wave.
   fx.shape(inkDotTrace, {
     name: 'dots',
+    space: 'ground',
+    pos: [0, 0, 0.006],
     at: 0,
     dur: DURATION,
     size: TRACE_ROOM,
@@ -78,9 +77,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // 2. Ink ripples: every dot's stamp ripple ring in one quad, spreading and thinning to nothing.
+  // 2. Ink ripples: every dot's stamp ripple ring lying just above the dots on the floor.
   fx.shape(inkRippleTrace, {
     name: 'ripples',
+    space: 'ground',
+    pos: [0, 0, 0.014],
     at: 0,
     dur: DURATION,
     size: TRACE_ROOM,
@@ -112,7 +113,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: drops,
       emit: 0.05,
       life: [0.24, 0.44],
-      from: { shape: 'box', w: length * 0.9, h: Math.max(0.05, curve * 0.66) },
+      from: { shape: 'box', w: length * 0.9, h: Math.max(0.05, curve * 0.66), at: [0, 0.08] },
+      depthOffset: (p) => (p.r[3]! - 0.5) * Math.max(0.32, curve * 1.15),
       dir: Math.PI / 2,
       spread: 2.5,
       speed: calm ? [0.35, 0.9] : [0.6, 1.8],

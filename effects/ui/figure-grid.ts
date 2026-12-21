@@ -47,11 +47,11 @@ export default defineEffect({
     const boardSize = [(u: number) => 0.56 * pitch * n * close(u), (u: number) => 0.56 * pitch * m * close(u)] as const;
     const join = (u: number) => smooth((u - 0.15) / (first + stagger - 0.15));
     fx.shape(squadBoard, {
-      name: 'tiles', size: boardSize, color: 'accent', color2: 'secondary', color3: 'primary',
+      name: 'tiles', space: 'ground', size: boardSize, color: 'accent', color2: 'secondary', color3: 'primary',
       p: { side: n, rows: m, wave: u => u - first, delay: stagger, pad: tile },
     });
     fx.shape(squadBoard, {
-      name: 'rails', size: boardSize, color: 'primary', color2: 'accent', glow: 0.24,
+      name: 'rails', space: 'ground', size: boardSize, color: 'primary', color2: 'accent', glow: 0.24,
       p: { side: n, rows: m, rail: 1, weight, join, wave: 0 }, alpha: u => smooth((u - 0.075) / 0.15),
     });
     for (let row = 0; row < m; row++) {
@@ -68,11 +68,16 @@ export default defineEffect({
         const move = (u: number) => smooth((u - start) / (arrival - start));
         const step = (u: number) => calm ? 0 : Math.sin(gait + 34 * u) * (1 - move(u));
         const settle = (u: number) => calm ? 0 : Math.max(0, 1 - Math.abs(u - arrival) / 0.085);
+        const figureSize = (u: number) => pitch * stature * smooth((u - start * 0.35) / 0.1) * (1 - 0.14 * settle(u)) * close(u);
+        const hop = (u: number) => pitch * 0.052 * Math.abs(step(u));
         fx.shape(squadMember, {
-          name: 'figures', color: 'primary', color2: 'secondary', color3: 'core',
-          size: u => pitch * stature * smooth((u - start * 0.35) / 0.1) * (1 - 0.14 * settle(u)) * close(u),
-          pos: u => [x * pitch * close(u) + dx * (1 - move(u)),
-            y * pitch * close(u) + dy * (1 - move(u)) + pitch * 0.052 * Math.abs(step(u))],
+          name: 'figures', space: 'ground', facing: 'upright', color: 'primary', color2: 'secondary', color3: 'core',
+          size: figureSize,
+          // The grid lies on the floor: each cell is a spot in x and depth, and its walker stands upright on it,
+          // feet planted at floor height while the body lifts and settles. The 2D view projects the same x and y.
+          pos: (u): [number, number, number] => [x * pitch * close(u) + dx * (1 - move(u)),
+            y * pitch * close(u) + dy * (1 - move(u)) + hop(u),
+            0.84 * figureSize(u) + hop(u)],
           rot: u => 0.12 * step(u), p: { stepSize: step, lock: u => smooth((u - arrival + 0.1) / 0.12) },
         });
       }

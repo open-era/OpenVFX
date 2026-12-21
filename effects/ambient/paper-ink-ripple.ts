@@ -1,4 +1,5 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { inkRipple } from '../../shapes/paper-ink-ripple.ts';
 
 const smooth = (x: number) => ease.smooth(Math.max(0, Math.min(1, x)));
@@ -58,10 +59,22 @@ export default defineEffect({
       front: (u: number) => (u - 0.045) / travel,
       tap: (u: number) => smooth((u - 0.025) / 0.075) * (1 - 0.27 * smooth((u - 0.1) / 0.18)) * (1 - smooth((u - 0.53) / 0.23)),
     };
-    fx.shape(inkRipple, { ...common, name: 'paper', color: 'primary', color2: 'accent', color3: 'secondary', p: { ...p, pass: 0 } });
-    fx.shape(inkRipple, { ...common, name: 'ripple', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, pass: 1 } });
-    fx.shape(inkRipple, { ...common, name: 'writing', color: 'secondary', color2: 'accent', p: { ...p, pass: 2 } });
-    fx.shape(inkRipple, { ...common, name: 'blot', color: 'secondary', color2: 'accent', color3: 'core', p: { ...p, pass: 3 } });
+    // 3D-first: the note is a real sheet propped in the scene, leaned back toward the raised camera
+    // and turned a little to the right instead of a camera-facing card. Its four layers sit at
+    // their own depths on that sheet (fibres at the back, the raised ripple rings, the ink strokes,
+    // then the wet blot in front), and a tap presses the whole sheet back through depth before it
+    // springs forward again while the ripple and blot lift toward the viewer. Flat 2D hosts project
+    // each layer at z = 0 and ignore the facing, so the 2D sheet keeps its exact drawing.
+    const face: Vec3 = [0.16, 0.34, 1];
+    const sway = fx.reduced ? 0.35 : 1;
+    const press = (u: number) => -0.5 * p.tap(u) * sway;
+    const depth = (above: number, lift: number) => (u: number): Vec3 =>
+      [0, 0, press(u) + above + lift * p.tap(u) * sway];
+    const placed = { ...common, facing: face };
+    fx.shape(inkRipple, { ...placed, name: 'paper', color: 'primary', color2: 'accent', color3: 'secondary', pos: depth(0, 0), p: { ...p, pass: 0 } });
+    fx.shape(inkRipple, { ...placed, name: 'ripple', color: 'accent', color2: 'secondary', color3: 'core', pos: depth(0.08, 0.06), p: { ...p, pass: 1 } });
+    fx.shape(inkRipple, { ...placed, name: 'writing', color: 'secondary', color2: 'accent', pos: depth(0.16, 0.06), p: { ...p, pass: 2 } });
+    fx.shape(inkRipple, { ...placed, name: 'blot', color: 'secondary', color2: 'accent', color3: 'core', pos: depth(0.26, 0.14), p: { ...p, pass: 3 } });
     fx.sound('pop', { at: 0.06, volume: 0.42 });
   },
 });

@@ -20,7 +20,7 @@ function build(fx: Fx) {
     bow: (u: number) => bend * (0.2 + motion * Math.sin(phase + u * Math.PI * breeze)),
     rustle: (u: number) => motion * Math.sin(phase + u * Math.PI * breeze * 2 - 0.65),
   };
-  const layer = { size, dur: fx.duration, glow: 0 };
+  const layer = { size, dur: fx.duration, glow: 0, space: 'ground' as const };
   fx.shape(bambooPan, {
     ...layer, name: 'sunPatch', color: 'primary', color2: 'accent', color3: 'secondary',
     p: { pass: 0, pan: projection.pan },

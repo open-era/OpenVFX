@@ -35,7 +35,7 @@ float segD(vec2 p, vec2 a, vec2 b) {
 export const logTrunk = defineShape({
   name: 'log-trunk',
   about: 'A bark-covered trunk with a face-cut notch: kerf lines as the saw cuts, a pale pocket once the wedge is gone.',
-  params: { apex: 0.0, rise: 0.4, floorY: -0.05, cutU: 0, cutL: 0, pop: 0, bark: 1, kerf: 0.02 },
+  params: { apex: 0.0, rise: 0.4, floorY: -0.05, cutU: 0, cutL: 0, pop: 0, bark: 1, kerf: 0.02, pocketOnly: 0 },
   glsl: `${TRUNK}
 ${TRIANGLE}
 vec4 shape(vec2 uv) {
@@ -64,7 +64,9 @@ vec4 shape(vec2 uv) {
   float inPocket = fill(dN) * pocket;
   col = mix(col, wood, inPocket);
   col = mix(col, c2, (1.0 - smoothstep(0.008, 0.03, abs(dN))) * pocket * step(dT, 0.0));
-  float dBody = dT;
+  // Separate the recessed end grain from the bark at the lip of the opening.
+  float dBody = mix(dT, max(dT, -dN), pocket);
+  if (p_pocketOnly > 0.5) dBody = max(dT, dN);
   col = mix(col, c2, (1.0 - step(0.0, kerf)) * fill(kerf) * (1.0 - pocket));
   return vec4(inked(col, dBody), fill(dBody));
 }`,

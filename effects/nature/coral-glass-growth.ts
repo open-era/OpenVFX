@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Fx } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { reefFan, reefPane } from '../../shapes/coral-glass-growth.ts';
 
 type Controls = 'radius' | 'count' | 'height' | 'width' | 'spread' | 'travel' | 'buds' | 'glint';
@@ -15,21 +15,29 @@ function growth(calm: boolean) {
     const start = (s: number) => 0.035 + front * s;
     const settle = (u: number, s: number) => ease.smooth(clamp01((0.94 - 0.074*s - u)/0.145));
     const y = (s: number) => -0.27 + 0.35*s + 0.067*Math.sin(8.7*s + wave);
-    const path = (s: number): [number, number] => [r*(-0.72 + 1.44*s), r*y(s)];
+    // The encrusting ridge sits just off the glass (z=0) and swells toward the viewer in a shallow arc.
+    const footZ = (s: number) => r*(0.07 + 0.06*Math.sin(5.1*s + wave) + 0.03*s);
+    const path = (s: number): [number, number, number] => [r*(-0.72 + 1.44*s), r*y(s), footZ(s)];
+    const pathGlow = (s: number): [number, number, number] => {
+      const pt = path(s);
+      return [pt[0], pt[1], pt[2] + r*0.014];
+    };
     const head = (u: number) => Math.min(clamp01((u-start(0))/front), ease.smooth(clamp01((0.94-u)/0.094)));
     const pane = (u: number) => Math.min(ease.outCubic(clamp01(u/0.105)), ease.smooth(clamp01((0.962-u)/0.17)));
-    fx.shape(reefPane, { name: 'glass', dur, size: r, color: 'secondary', color2: 'primary', color3: 'core',
+    // The glass is a fixed upright pane in the scene at z=0; the colony stands out in front of it.
+    fx.shape(reefPane, { name: 'glass', dur, size: r, pos: [0, 0, 0], facing: 'upright',
+      color: 'secondary', color2: 'primary', color3: 'core',
       p: { reveal: pane, glint }, alpha: u => pane(u) > 0 ? 1 : 0, glow: 0.1 });
 
     // A single encrusting foot feeds both sides. The forks cannot start until the foot reaches them.
     const foot = (u: number) => r*width*settle(u,0);
     fx.ribbon({ name: 'foot', dur, segments: 46, path, head, width: u => 1.9*foot(u),
       taper: s => 0.92-0.21*s+0.16*Math.sin(42*s+wave), color: ['secondary','primary','secondary'], glow: 0.14 });
-    fx.ribbon({ name: 'foot', dur, segments: 46, path, head, width: u => 0.61*foot(u),
+    fx.ribbon({ name: 'foot', dur, segments: 46, path: pathGlow, head, width: u => 0.61*foot(u),
       taper: s => 1.1-0.63*s, color: ['primary','accent','primary'], glow: 0.45 });
     for (let i = 0; i < n; i++) {
       const s = (i+0.47+fx.rand.range(-0.16,0.16))/n;
-      const [x, base] = path(s);
+      const [x, base, zBase] = path(s);
       const up = i%2 === 0;
       const reach = (up ? 0.61-y(s) : 0.61+y(s)) * height * fx.rand.range(0.71,1);
       const h = r*reach;
@@ -41,8 +49,17 @@ function growth(calm: boolean) {
       const live = (u: number) => grow(u)*settle(u,s);
       const stout = width*(0.86+0.18/reach);
       const room = Math.min(1, (0.83-Math.abs(1.44*s-0.72))/(spread*reach));
+      // Each fan roots in the foot and steps out from the glass: mixed depths plus a yaw that splays the
+      // thicket outward, while the card edge stays in front of the pane.
+      const t = (i * 0.618 + 0.25) % 1;
+      const zc = zBase + r*(0.018 + 0.11*t);
+      const want = (s - 0.5)*1.32 + (up ? 0.15 : -0.15) + 0.16*Math.sin(seed*2.3);
+      const cap = Math.asin(clamp01((zc - 0.04) / Math.max(h*0.65, 0.01)) * 0.88);
+      const yaw = Math.max(-cap, Math.min(cap, want));
+      const pitch = 0.17*Math.sin(seed*2.7 + s*6.0);
+      const facing: Vec3 = [Math.sin(yaw)*Math.cos(pitch), Math.sin(pitch), Math.cos(yaw)*Math.cos(pitch)];
       fx.shape(reefFan, { name: up ? 'fans' : 'sprigs', dur,
-        pos: [x,base+sign*0.49*h], size: [h*0.65,h*0.91], rot: up ? 0 : Math.PI,
+        pos: [x, base+sign*0.49*h, zc], facing, size: [h*0.65,h*0.91], rot: up ? 0 : Math.PI,
         color: 'secondary', color2: up ? 'primary' : 'accent', color3: 'core',
         p: { growth: live, girth: u => stout*ease.out(clamp01(live(u)*3.2)), lean, spread: spread*room, seed, buds,
           crown: u => calm ? 1 : 1+0.38*(1-grow(u)) },

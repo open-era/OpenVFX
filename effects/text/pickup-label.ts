@@ -18,19 +18,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flat = fx.look.solid > 0;
   const pixel = fx.look.theme.pixel > 0;
   const onLight = fx.look.backdrop === 'light';
-  const tier = Math.min(3, Math.max(0, Math.round(fx.p.rarity)));
+  const { rise: rawRise, rarity, stack, textSize: textCap, underlineWidth: lineW, underlineThick: thick, hold: holdFrac, motes: rawMotes } = fx.p as Record<Params, number>;
+  const tier = Math.min(3, Math.max(0, Math.round(rarity)));
   const labelRole: Role = RARITY_ROLES[tier] ?? 'primary';
   // Over a light backdrop every theme deepens core toward dark ink; keep highlights in their own vibrant roles there.
   const hotSecondary: Role = onLight ? 'secondary' : 'core';
   const hotAccent: Role = onLight ? 'accent' : 'core';
 
   // Stacking: consecutive pickups lift cleanly upward by one row height per slot.
-  const stackY = fx.p.stack * 0.56;
-  const rise = fx.p.rise * (calm ? 0.35 : 1);
-  const textCap = fx.p.textSize;
-  const lineW = fx.p.underlineWidth;
-  const thick = fx.p.underlineThick;
-  const holdFrac = fx.p.hold;
+  const stackY = stack * 0.56;
+  const rise = rawRise * (calm ? 0.35 : 1);
+  const crestDepth = 0.16 * Math.min(1.25, 0.78 + 0.25 * textCap);
+  const moteSpreadZ = fx.rand.range(0.62, 0.88);
   // Phase boundaries as fractions of the 1.2 s play: smooth ease-out climb, calm hold at top, clean exit.
   const climbEnd = Math.max(0.24, Math.min(0.56, 0.72 - holdFrac));
   const holdEnd = Math.min(0.84, climbEnd + holdFrac);
@@ -44,13 +43,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return stackY + 0.18 + rise * climb + drift;
   };
 
-  // ---- 1. Origin pickup marker: calm faceted diamond pulse and brief vertical lift stem at the pickup spot.
+  // ---- 1. Origin pickup marker: faceted diamond pulse lying on the ground plus a vertical lift stem in space.
   const markerDur = 0.4;
   const markerSize = (0.44 + 0.05 * tier) * Math.min(1.25, 0.74 + 0.3 * textCap);
+  const stemCurve = calm ? () => 0 : keys([0, 0], [0.18, 0.56], [0.58, 0.38], [0.85, 0], [1, 0]);
   fx.shape(pickupMarker, {
     name: 'marker',
+    space: 'ground',
     dur: markerDur,
-    pos: [0, stackY],
+    pos: [0, 0, stackY],
     size: markerSize,
     color: 'secondary',
     color2: 'accent',
@@ -60,17 +61,33 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: {
       radius: ramp(0.14, 0.68, ease.outCubic),
       width: keys([0, 0.2], [0.22, 0.18], [0.74, 0.1], [0.92, 0], [1, 0]),
-      stem: calm ? 0 : keys([0, 0], [0.18, 0.56], [0.58, 0.38], [0.85, 0], [1, 0]),
+      stem: 0,
     },
   });
+  if (!calm) {
+    fx.ribbon({
+      name: 'marker',
+      dur: markerDur,
+      segments: 8,
+      path: (s, u) => [0, stackY + s * markerSize * stemCurve(u), 0],
+      tail: 0,
+      head: (u) => (u > 0.85 ? 0 : 1),
+      width: (u) => (u > 0.85 ? 0 : markerSize * 0.11 * (1 - 0.55 * u)),
+      taper: (s) => 1 - 0.55 * s,
+      color: ['accent', hotAccent],
+      alpha: flat ? 1 : fade(0.08, 0.3),
+      glow: flat ? 0 : 0.72,
+    });
+  }
 
   // ---- 2. Soft-theme horizontal aura behind the rising label and underline (skipped on flat themes).
   if (soft) {
     fx.shape(glow, {
       name: 'glow',
+      facing: 'upright',
       at: 0.02,
       dur: 1.06,
-      pos: (u) => [0, liftY(u) - 0.06 * textCap],
+      pos: (u) => [0, liftY(u) - 0.06 * textCap, -crestDepth],
       size: [0.68 * lineW + 0.28, 0.46 * textCap + 0.24],
       color: 'secondary',
       color2: hotSecondary,
@@ -80,7 +97,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 3. Growing thin underline beneath the label: expands smoothly outward from centre, holds, then retracts.
+  // ---- 3. Growing thin underline beneath the label: upright SDF bar plus a 3D elliptical halo band encircling it.
   const lineAt = 0.04;
   const lineDur = 1.06;
   const lineGap = 0.38 * textCap + 0.07;
@@ -88,68 +105,126 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const barHalfH = Math.max(0.25, 0.26 * thick);
   const barThickUv = Math.min(0.36, (0.19 + 0.045 * fx.look.chunk) * (0.76 + 0.24 * thick));
   const sheenSign = fx.rand.sign();
+  const haloSpin = sheenSign * fx.rand.range(0.45, 0.75);
+  const lineSpan = (u: number): number => {
+    if (u < 0.28) return 0.86 * ease.outCubic(u / 0.28);
+    if (u < holdEnd) return 0.86;
+    if (flat) {
+      const exit = clamp01((u - holdEnd) / Math.max(0.06, flatExitEnd - holdEnd));
+      return exit >= 0.85 ? 0 : 0.86 * (1 - ease.in(exit));
+    }
+    const exit = clamp01((u - holdEnd) / Math.max(0.08, 0.96 - holdEnd));
+    return 0.86 * (1 - 0.35 * ease.in(exit));
+  };
+  const lineThick = (u: number): number => {
+    if (!flat) return barThickUv;
+    const exit = clamp01((u - holdEnd) / Math.max(0.06, flatExitEnd - holdEnd));
+    return exit >= 0.85 ? 0 : barThickUv * (1 - 0.42 * exit);
+  };
   fx.shape(pickupUnderline, {
     name: 'underline',
+    facing: 'upright',
     at: lineAt,
     dur: lineDur,
-    pos: (u) => [0, liftY((lineAt + u * lineDur) / DURATION) - lineGap],
+    pos: (u) => [0, liftY((lineAt + u * lineDur) / DURATION) - lineGap, -0.02],
     size: [barHalfW, barHalfH],
     color: 'secondary',
     color2: hotSecondary,
     glow: flat ? 0 : 0.72,
     alpha: flat ? 1 : fade(0.08, 0.28),
     p: {
-      span: (u) => {
-        if (u < 0.28) return 0.86 * ease.outCubic(u / 0.28);
-        if (u < holdEnd) return 0.86;
-        if (flat) {
-          const exit = clamp01((u - holdEnd) / Math.max(0.06, flatExitEnd - holdEnd));
-          return exit >= 0.85 ? 0 : 0.86 * (1 - ease.in(exit));
-        }
-        const exit = clamp01((u - holdEnd) / Math.max(0.08, 0.96 - holdEnd));
-        return 0.86 * (1 - 0.35 * ease.in(exit));
-      },
-      thick: (u) => {
-        if (!flat) return barThickUv;
-        const exit = clamp01((u - holdEnd) / Math.max(0.06, flatExitEnd - holdEnd));
-        return exit >= 0.85 ? 0 : barThickUv * (1 - 0.42 * exit);
-      },
+      span: lineSpan,
+      thick: lineThick,
       sheen: (u) => sheenSign * (-1.35 + 2.7 * ease.inOut(clamp01((u - 0.18) / 0.44))),
       sheenAmp: (u) => (calm ? 0 : (0.55 + 0.15 * tier) * fade(0.25, 0.3)(clamp01((u - 0.15) / 0.5))),
     },
   });
+  fx.ribbon({
+    name: 'underline',
+    at: lineAt,
+    dur: lineDur,
+    segments: 24,
+    path: (s, u) => {
+      const k = lineSpan(u) / 0.86;
+      const a = s * Math.PI * 2 + (calm ? 0 : haloSpin * u);
+      const rx = barHalfW * 0.9 * k;
+      const rz = (0.24 + 0.08 * lineW) * k;
+      return [rx * Math.cos(a), liftY((lineAt + u * lineDur) / DURATION) - lineGap, rz * Math.sin(a)];
+    },
+    tail: 0,
+    head: 1,
+    width: (u) => (lineThick(u) > 0.02 ? (0.045 + 0.015 * thick) * (0.45 + 0.55 * (lineSpan(u) / 0.86)) : 0),
+    taper: () => 1,
+    color: ['secondary', hotSecondary, 'secondary'],
+    alpha: (u) => (flat ? 1 : 0.58 * fade(0.1, 0.3)(u)),
+    glow: flat ? 0 : 0.76,
+  });
 
-  // ---- 4. Central rarity crest & flanking diamond pips riding on the underline midpoint.
+  // ---- 4. Central rarity crest & flanking diamond pips: front and rear upright layers joined by a 3D crystal loop.
   const crestAt = 0.06;
   const crestDur = 1.04;
   const crestHalfH = Math.max(0.3, (0.3 + 0.028 * tier) * (0.72 + 0.28 * thick));
   const crestHalfW = Math.min(barHalfW, Math.max(0.64, 0.56 * lineW));
   const crestGemUv = Math.min(0.5, (flat ? 0.44 : 0.36) + 0.032 * tier);
+  const crestGem = (u: number): number => {
+    if (u < 0.22) return crestGemUv * ease.outBack(u / 0.22);
+    if (u < holdEnd) return crestGemUv;
+    if (flat) {
+      const exit = clamp01((u - holdEnd) / Math.max(0.06, flatExitEnd - holdEnd));
+      return exit >= 0.85 ? 0 : crestGemUv * (1 - ease.in(exit));
+    }
+    const exit = clamp01((u - holdEnd) / Math.max(0.08, 0.94 - holdEnd));
+    return crestGemUv * (1 - 0.3 * ease.in(exit));
+  };
+  const crestSpread = (u: number): number => 0.45 + 0.55 * ease.outCubic(clamp01(u / 0.32));
   fx.shape(pickupCrest, {
     name: 'crest',
+    facing: 'upright',
     at: crestAt,
     dur: crestDur,
-    pos: (u) => [0, liftY((crestAt + u * crestDur) / DURATION) - lineGap],
+    pos: (u) => [0, liftY((crestAt + u * crestDur) / DURATION) - lineGap, crestDepth],
     size: [crestHalfW, crestHalfH],
     color: 'accent',
     color2: hotAccent,
     color3: 'accent',
     glow: flat ? 0 : 0.82,
     alpha: flat ? 1 : fade(0.1, 0.28),
-    p: {
-      gem: (u) => {
-        if (u < 0.22) return crestGemUv * ease.outBack(u / 0.22);
-        if (u < holdEnd) return crestGemUv;
-        if (flat) {
-          const exit = clamp01((u - holdEnd) / Math.max(0.06, flatExitEnd - holdEnd));
-          return exit >= 0.85 ? 0 : crestGemUv * (1 - ease.in(exit));
-        }
-        const exit = clamp01((u - holdEnd) / Math.max(0.08, 0.94 - holdEnd));
-        return crestGemUv * (1 - 0.3 * ease.in(exit));
-      },
-      tier,
-      spread: (u) => 0.45 + 0.55 * ease.outCubic(clamp01(u / 0.32)),
+    p: { gem: crestGem, tier, spread: crestSpread },
+  });
+  fx.shape(pickupCrest, {
+    name: 'crest',
+    facing: 'upright',
+    at: crestAt,
+    dur: crestDur,
+    pos: (u) => [0, liftY((crestAt + u * crestDur) / DURATION) - lineGap, -crestDepth],
+    size: [crestHalfW * 0.92, crestHalfH * 0.92],
+    color: 'secondary',
+    color2: 'accent',
+    color3: 'secondary',
+    glow: flat ? 0 : 0.65,
+    alpha: flat ? 1 : (u) => 0.72 * fade(0.1, 0.28)(u),
+    p: { gem: crestGem, tier, spread: crestSpread },
+  });
+  fx.ribbon({
+    name: 'crest',
+    at: crestAt,
+    dur: crestDur,
+    segments: 12,
+    path: (s, u) => {
+      const k = crestGem(u) / Math.max(crestGemUv, 0.01);
+      const a = s * Math.PI * 2;
+      const diamond = Math.abs(Math.cos(a)) + Math.abs(Math.sin(a));
+      const ry = crestHalfH * 0.46 * k / diamond;
+      const rz = crestDepth * k / diamond;
+      return [0, liftY((crestAt + u * crestDur) / DURATION) - lineGap + ry * Math.sin(a), rz * Math.cos(a)];
     },
+    tail: 0,
+    head: 1,
+    width: (u) => (crestGem(u) > 0.04 ? 0.042 * (0.6 + 0.4 * thick) : 0),
+    taper: () => 1,
+    color: ['accent', hotAccent, 'accent'],
+    alpha: flat ? 1 : (u) => 0.72 * fade(0.1, 0.28)(u),
+    glow: flat ? 0 : 0.8,
   });
 
   // ---- 5. Item label text: starts slightly small, rises straight up with ease-out, holds briefly, then exits cleanly.
@@ -181,7 +256,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 6. Calm buoyant glint motes drifting up around the pickup label with real upward buoyancy (negative gravity).
-  const moteCount = calm ? 0 : fx.p.motes * fx.intensity;
+  const moteCount = calm ? 0 : rawMotes * fx.intensity;
   if (moteCount > 0) {
     const moteSizeOver = flat
       ? keys([0, 0.42], [0.16, 1], [0.64, 0.84], [0.8, 0.52], [0.801, 0])
@@ -201,6 +276,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.26,
       life: [0.5, 0.8],
       from: { shape: 'box', w: 0.9 * lineW, h: 0.28, at: [0, stackY + 0.22] },
+      depthOffset: (p) => (p.r[3] - 0.5) * moteSpreadZ * lineW * (0.35 + 0.65 * p.u),
       dir: UP,
       spread: 0.34,
       speed: [0.65 + 0.28 * rise, 1.2 + 0.38 * rise],
@@ -222,6 +298,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.28,
         life: [0.44, 0.72],
         from: { shape: 'box', w: 0.96 * lineW, h: 0.28, at: [0, stackY + 0.32] },
+        depthOffset: (p) => (p.r[3] - 0.5) * moteSpreadZ * lineW * (0.4 + 0.6 * p.u),
         dir: UP,
         spread: 0.3,
         speed: [0.55 + 0.25 * rise, 1.05 + 0.35 * rise],
@@ -256,6 +333,7 @@ export default defineEffect({
   id: 'text.pickup-label',
   title: 'Item name popup',
   category: 'text',
+  kind: 'glow',
   use: 'Names an item just picked up, such as "+1 Iron Ore" or "Silver Key"; play it at the pickup spot with the item name as text, and increment stack for rapid pickups.',
   find: {
     en: ['item name popup', 'pickup label', 'loot text', 'item collected', 'floating label', 'pickup notification', 'rarity text'],

@@ -38,6 +38,8 @@ export default defineEffect({
     const pitch = 2 * span / n;
     const radius = Math.min(size * k, pitch * 0.45);
     const phase = fx.rand.range(-0.08, 0.08);
+    const zSign = fx.rand.next() < 0.5 ? 1 : -1;
+    const zAmp = fx.rand.range(0.58, 0.86) * zSign;
     const close = { size: keys([0, 1], [0.26, 0.64], [0.56, 0]), alpha: keys([0, 1], [0.36, 1], [0.58, 0]) };
     // A positive cosine lobe travels outwards on both halves. Integer beats close the seam.
     const wave = (u: number, distance: number) => {
@@ -45,12 +47,17 @@ export default defineEffect({
       const crest = (0.5 + 0.5 * Math.cos(2 * Math.PI * t)) ** 4;
       return calm ? 0.32 + 0.13 * crest : crest;
     };
-    const line = (s: number): [number, number] => [(2 * s - 1) * span, 0];
+    const lineZ = (x: number, u: number): number =>
+      zAmp * Math.sin((x / span) * Math.PI) * 0.82 + zAmp * 0.45 * (calm ? 0.35 : wave(u, Math.abs(x) / span));
+    const line = (s: number, u: number): [number, number, number] => {
+      const x = (2 * s - 1) * span;
+      return [x, 0, lineZ(x, u)];
+    };
     const pixel = fx.look.theme.pixel > 0;
     const thickness = (u: number) => width * k * ((pixel ? 1.32 : 1) + 0.95 * wave(u, 0));
-    fx.ribbon({ name: 'line', path: line, segments: 12, width: thickness, taper: () => 1,
+    fx.ribbon({ name: 'line', path: line, segments: 24, width: thickness, taper: () => 1,
       color: ['secondary', 'primary', 'secondary'], glow: 0.32, close });
-    fx.ribbon({ name: 'pulse', path: line, segments: 16, width: u => thickness(u) * 0.4,
+    fx.ribbon({ name: 'pulse', path: (s, u) => { const x = (2 * s - 1) * span; return [x, 0, lineZ(x, u) + 0.04]; }, segments: 24, width: u => thickness(u) * 0.4,
       taper: s => Math.sin(s * Math.PI), color: ['accent', 'core', 'accent'], glow: 0.85, close });
 
     const columns = Array.from({ length: n }, (_, i) => {
@@ -61,13 +68,13 @@ export default defineEffect({
       const half = (u: number) => radius * (0.81 + 0.19 * charge(u));
       const offset = (u: number) => gap + half(u) + amplitude * charge(u);
       const stem = (u: number) => offset(u) - 0.83 * half(u);
-      fx.ribbon({ name: 'stems', path: (s, u) => [x, (2 * s - 1) * stem(u)], segments: 4,
+      fx.ribbon({ name: 'stems', path: (s, u) => [x, (2 * s - 1) * stem(u), lineZ(x, u)], segments: 4,
         width: u => width * k * ((pixel ? 0.84 : 0.47) + 0.34 * charge(u)), taper: () => 1,
         color: ['secondary', 'accent', 'secondary'], glow: 0.25, close });
       return { x, half, offset, charge };
     });
     for (const { x, half, offset, charge } of columns) {
-      fx.shape(pulseTile, { name: 'squares', pos: [x, 0],
+      fx.shape(pulseTile, { name: 'squares', pos: (u) => [x, 0, lineZ(x, u)], facing: 'upright',
         size: [u => 1.5 * half(u), u => offset(u) + 1.5 * half(u)],
         color: 'primary', color2: 'accent', color3: 'secondary',
         p: { rim, charge, offset: u => offset(u) / half(u) }, glow: 0.28, close });

@@ -26,23 +26,42 @@ export const riverShade = defineShape({
 export const riverWick = defineShape({
   name: 'river-lantern-wick',
   about: 'A teardrop of candlelight seen through a paper panel.',
-  params: { lean: 0 },
+  params: { lean: 0, flicker: 0.64, fold: 0.22, bank: 0, radius: 1 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 candle = uv * 1.8;
+  float r = max(0.0001, p_radius);
+  uv.y *= (r + abs(p_bank)) / r;
+#ifdef SHADER_TYPE
+  uv.y += p_bank / r;
+#endif
+  vec2 candle = (uv + vec2(0.13, 0.03)) / p_flicker;
   float y = candle.y;
   float x = candle.x - p_lean * (y + 0.34);
   float d = length(vec2(x * (1.58 + 0.77 * clamp(y, -0.65, 0.65)), y)) - 0.52 + 0.12 * y;
   float bloom = halo(max(d, 0.0), 0.23);
   float mask = 1.0 - smoothstep(0.65, 0.95, length(candle));
-  return vec4(mix(c0, c1, smoothstep(-0.32, 0.14, d)), mask * max(fillw(d / 1.8, 0.14), EDGE * 0.5 * bloom));
+  float flame = mask * max(fillw(d / 1.8, 0.14), EDGE * 0.5 * bloom);
+  float seam = abs(uv.x - p_fold);
+  float wallY = uv.y - 0.22 * seam + 0.08 * uv.x;
+  float ribs = min(abs(abs(uv.x) - 0.51 - 0.04 * wallY) - 0.038, seam - 0.029);
+  float edge = max(abs(uv.x) - 0.61, abs(wallY - 0.05) - 0.61);
+  float trim = fillw(max(edge, min(ribs, 0.48 - abs(wallY - 0.05))), 0.08);
+  float side = fillw(max(edge, p_fold - uv.x), 0.12);
+  vec3 light = mix(c0, c1, smoothstep(-0.32, 0.14, d));
+  float frame = max(trim, side);
+  return vec4(mix(light, c2 * (1.0 - 0.25 * trim), frame), max(flame, frame));
 }`,
 });
 
 export const riverGleam = defineShape({
   name: 'river-lantern-gleam',
   about: 'Open bow wave and strips of mirrored light broken up by the current.',
-  params: { tide: 0 },
+  params: { tide: 0, reach: 1, bank: 0 },
   glsl: `vec4 shape(vec2 uv) {
+  float h = max(0.0001, p_reach);
+  uv.y *= (h + abs(p_bank)) / h;
+#ifdef SHADER_TYPE
+  uv.y -= p_bank / h;
+#endif
   vec2 q = vec2(uv.x + 0.12, (uv.y - 0.47) * 2.45);
   float arc = max(abs(length(q) - 0.77) - 0.082, -q.x - 0.65 + 0.12 * q.y);
   float d = 2.0;

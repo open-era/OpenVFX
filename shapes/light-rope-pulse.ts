@@ -22,3 +22,29 @@ export const twistedCord = defineShape({
   return vec4(inked(body, d * 4.0), fillw(d, max(0.001, p_radius)) * step(0.001, p_radius));
 }`,
 });
+
+/** Bevelled sagging rope core outline for extrude (ear-clipped cleanly in 2D, solid in 3D). */
+export function ropeCore(half: number, drop: number, thickness: number, lift: number): {
+  kind: 'extrude'; outline: [number, number][]; depth: number; bevel: number;
+} {
+  const seg = 20;
+  const halfH = thickness * 0.31;
+  const top: [number, number][] = [];
+  const bot: [number, number][] = [];
+  for (let i = 0; i <= seg; i++) {
+    const s = i / seg;
+    const x = 2 * s - 1;
+    const cx = half * x;
+    const cz = drop * (x * x - 0.5) + lift;
+    const tx = half;
+    const tz = 2 * drop * x;
+    const tl = Math.hypot(tx, tz) || 1;
+    const bx = -tz / tl;
+    const bz = tx / tl;
+    const end = i === 0 || i === seg ? 0.72 : 1;
+    top.push([cx + bx * halfH * end, cz + bz * halfH * end]);
+    bot.push([cx - bx * halfH * end, cz - bz * halfH * end]);
+  }
+  const outline: [number, number][] = [...top, ...bot.reverse()];
+  return { kind: 'extrude', outline, depth: thickness * 0.54, bevel: thickness * 0.1 };
+}

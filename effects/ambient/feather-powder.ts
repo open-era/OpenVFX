@@ -39,15 +39,20 @@ export default defineEffect({
       const lag = (side + 1) * 0.023;
       const len = reach * (side === 0 ? 1 : 0.8 + 0.1 * fx.rand.next());
       const turn = (u: number) => tilt + side * fan + shake * (fx.reduced ? 0.15 : 1) * beat(u - lag);
-      // The fan opens slightly in depth: powder is shed from a sphere on each vane instead of one card plane.
-      const zFan = side * 0.16 * reach;
+      // Pitch the outer vanes in opposite directions around their quills. The middle
+      // feather leans forward, with its broad surface turned slightly across the fan.
+      const pitch = side === 0 ? -0.09 : side * 0.22;
+      const yaw = 0.15 - side * 0.13;
+      const normal: Vec3 = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+      const depth = (s: number, u: number) => -open(u) * len * s * (
+        Math.sin(turn(u)) * Math.sin(yaw) + Math.cos(turn(u)) * Math.sin(pitch) * Math.cos(yaw));
       // The same moving shaft locates both the vane and its two lines of shedding dust.
       const shaft = (s: number, u: number): Vec2 => [
         open(u) * (side * 0.063 * reach + len * s * Math.sin(turn(u))),
         open(u) * (len * s * Math.cos(turn(u)) - 0.46 * reach),
       ];
       fx.shape(powderFeather, {
-        name: 'plumage', dur, pos: u => shaft(0.5, u), rot: u => -turn(u),
+        name: 'plumage', dur, facing: normal, pos: u => [...shaft(0.5, u), depth(0.5, u)], rot: u => -turn(u),
         size: [u => len * 0.225 * open(u), u => len * 0.51 * open(u)],
         color: side === 1 ? 'accent' : 'primary', color2: 'secondary', color3: 'core', glow: 0,
         p: { bow: u => 0.2 + side * 0.1 - shake * (fx.reduced ? 0.1 : 0.7) * beat(u - lag - 0.03), split: fx.rand.next() },
@@ -60,7 +65,7 @@ export default defineEffect({
         const mid: Vec3 = [
           (from.from[0] + from.to[0]) * 0.5,
           (from.from[1] + from.to[1]) * 0.5,
-          zFan + (toss > 0 ? 0.03 : -0.03) * reach,
+          depth((0.46 + 0.95) * 0.5, u) + toss * 0.03 * reach,
         ];
         const span = Math.hypot(from.to[0] - from.from[0], from.to[1] - from.from[1]) * 0.5;
         const dir = Math.PI / 2 - 0.6 * turn(u) - toss * 0.78;

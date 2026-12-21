@@ -87,6 +87,8 @@ export const dollyColonnade = defineShape({
   about: 'Six receding marble arches compressing in dolly-zoom perspective toward a bright arched vanishing line. c0 outer receding arches, c1 deeper inner arches and corridor accent, c2 bright vanishing slit.',
   thin: '',
   params: {
+    /** One layer per bay, numbered from the near opening to the vanishing light. */
+    bay: 6,
     /** Outer arch opening half-width matching the anchored foreground frame. */
     open: 0.62,
     /** Base arch thickness as a share of the quad half-size. */
@@ -123,38 +125,18 @@ vec4 shape(vec2 uv) {
   float dolly = 1.0 + g * (1.2 + 1.8 * lens);
   float focal = dolly * (1.0 - 0.32 * g * clamp(lens * 0.65, 0.2, 1.2));
 
-  float archCov = 0.0;
-  float bestDepth = 1.0;
-  float bestDist = 1.0;
-  float innerHW = openBase * 0.2;
-  float innerSH = 0.18;
-
-  // Six receding marble arches marching deeper into the corridor and crowding inward as the lens tightens.
-  for (int i = 0; i < 6; i++) {
-    float fi = float(i + 1);
-    float z = 1.0 + fi * (0.48 * sp) * (1.0 + 0.55 * g * lens);
-    float sc = clamp((focal / max(z + dolly - 1.0, 0.4)) * (1.0 - 0.84 * shut), 0.03, 0.96);
-    float hw = openBase * sc * (1.0 - 0.32 * g * clamp(lens * 0.5, 0.2, 1.0));
-    float sh = 0.34 * sc;
-    float w = max(wBase * sc * (0.85 + 0.25 * flatMode), max(0.016, PIXEL * 0.9));
-
-    if (i == 5) {
-      innerHW = hw;
-      innerSH = sh;
-    }
-
-    float dIn = sdArchOpening(p, hw, sh);
-    float dOut = sdArchOpening(p, hw + w, sh + w * 0.18);
-    float dFloor = (-sh - w * 0.25) - p.y;
-    float dArch = max(max(dOut, -dIn), dFloor);
-    float cov = fillw(dArch, 0.10);
-    float depthT = fi / 6.0;
-    if (cov > archCov) {
-      archCov = cov;
-      bestDepth = depthT;
-      bestDist = dArch;
-    }
-  }
+  // Each bay keeps the original projected profile, but has its own position down the corridor.
+  float bestDepth = p_bay / 6.0;
+  float z = 1.0 + p_bay * (0.48 * sp) * (1.0 + 0.55 * g * lens);
+  float sc = clamp((focal / max(z + dolly - 1.0, 0.4)) * (1.0 - 0.84 * shut), 0.03, 0.96);
+  float innerHW = openBase * sc * (1.0 - 0.32 * g * clamp(lens * 0.5, 0.2, 1.0));
+  float innerSH = 0.34 * sc;
+  float w = max(wBase * sc * (0.85 + 0.25 * flatMode), max(0.016, PIXEL * 0.9));
+  float dIn = sdArchOpening(p, innerHW, innerSH);
+  float dOut = sdArchOpening(p, innerHW + w, innerSH + w * 0.18);
+  float dFloor = (-innerSH - w * 0.25) - p.y;
+  float bestDist = max(max(dOut, -dIn), dFloor);
+  float archCov = fillw(bestDist, 0.10);
 
   // Graceful arched vanishing slit tucked cleanly inside the innermost colonnade arch (never poking above it).
   float slitW = max(min(innerHW * (0.82 + 0.28 * clamp(p_vanish, 0.3, 1.8)), (0.04 + 0.13 * (1.0 - g * 0.72)) * (0.65 + 0.45 * clamp(p_vanish, 0.25, 1.8))) * (1.0 - 0.86 * shut), PIXEL * 0.8);
@@ -164,7 +146,7 @@ vec4 shape(vec2 uv) {
   float slitHalo = EDGE * 0.85 * clamp(p_vanish, 0.25, 1.8) * halo(max(dSlit, 0.0), 0.22 + 0.12 * g);
   float corridorGlow = (1.0 - flatMode) * 0.52 * (1.0 - smoothstep(0.0, openBase * 1.1, abs(p.x))) * (0.55 + 0.45 * g);
 
-  float bgA = max(slitSolid, max(slitHalo, corridorGlow));
+  float bgA = step(5.5, p_bay) * max(slitSolid, max(slitHalo, corridorGlow));
   float a = max(archCov, bgA) * clipMask;
 
   // Keep flat themes crisp without muddy mid-blends: outermost receding arch in c0, inner 5 arches in clean c1 (accent).

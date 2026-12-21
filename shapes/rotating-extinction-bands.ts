@@ -9,7 +9,9 @@ export const rotatingFilm = defineShape({
   about: 'A whole-view birefringent film with flowing interference colour bands that shift as the analyser turns.',
   params: { orders: 3.2, swirl: 1.15, seed: 0.31, phase: 0, angle: 0.4, bright: 1 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 p = uv * vec2(ASPECT, 1.0);
+  vec2 q = uv * SIZE / 1.08;
+  vec2 p = q * vec2(ASPECT, 1.0);
+  float edge = 1.0 - smoothstep(0.9975, 1.0072, max(abs(q.x), abs(q.y)));
   float sd = fract(p_seed);
   vec2 flow = p * (0.88 + 0.30 * p_swirl) + vec2(sd * 7.3 + p_phase * 0.35, sd * 3.1 - p_phase * 0.22);
   float n1 = fbm(flow + 2.3);
@@ -28,7 +30,7 @@ export const rotatingFilm = defineShape({
   vec3 shade = mix(col, c1 * 0.5, 0.10 + 0.10 * (1.0 - n1));
   vec3 outc = mix(col, shade, 0.30) * val * p_bright;
   outc *= 1.0 - 0.15 * smoothstep(0.70, 1.35, r);
-  return vec4(clamp(outc, 0.0, 1.0), 1.0);
+  return vec4(clamp(outc, 0.0, 1.0), edge);
 }`,
 });
 
@@ -40,7 +42,9 @@ export const extinctionSheen = defineShape({
   about: 'Thin luminous interference crests and a turning specular sweep gliding over the birefringent film.',
   params: { orders: 3.2, swirl: 1.15, seed: 0.47, phase: 0, angle: 0.4, gloss: 0.65 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 p = uv * vec2(ASPECT, 1.0);
+  vec2 q = uv * SIZE / 1.08;
+  vec2 p = q * vec2(ASPECT, 1.0);
+  float edge = 1.0 - smoothstep(0.9975, 1.0072, max(abs(q.x), abs(q.y)));
   float sd = fract(p_seed);
   vec2 flow = p * (0.88 + 0.30 * p_swirl) + vec2(sd * 7.3 + p_phase * 0.35, sd * 3.1 - p_phase * 0.22);
   float n1 = fbm(flow + 2.3);
@@ -60,7 +64,7 @@ export const extinctionSheen = defineShape({
   float cover = clamp((glint * 0.62 + sweep * 0.16) * p_gloss, 0.0, 0.72);
   vec3 col = mix(c2, c1, clamp(glint * 1.5 + sweep * 0.4, 0.0, 1.0));
   col = mix(col, c0, clamp(glint * 1.7 + sweep * 0.7 - 0.22, 0.0, 1.0));
-  return vec4(clamp(col, 0.0, 1.0), cover);
+  return vec4(clamp(col, 0.0, 1.0), cover * edge);
 }`,
 });
 
@@ -72,8 +76,11 @@ export const extinctionBrushes = defineShape({
   name: 'rotating-extinction-brushes',
   about: 'Curved dark extinction brushes rotating and sliding with the analyser, with a coloured fringe and an extinction veil.',
   params: { count: 4, width: 0.05, soft: 0.55, swirl: 1.15, seed: 0.63, angle: 0.4, slide: 0, veil: 0, fringe: 0.5 },
+  thin: '',
   glsl: `vec4 shape(vec2 uv) {
-  vec2 p = uv * vec2(ASPECT, 1.0);
+  vec2 q = uv * SIZE / 1.08;
+  vec2 p = q * vec2(ASPECT, 1.0);
+  float edge = 1.0 - smoothstep(0.9975, 1.0072, max(abs(q.x), abs(q.y)));
   float sd = fract(p_seed);
   float cnt = clamp(p_count, 1.0, 7.0);
   float dark = 0.0;
@@ -118,7 +125,7 @@ export const extinctionBrushes = defineShape({
   vec3 darkTint = c0 * 0.004 + c1 * 0.003 + c2 * 0.002;
   vec3 edgeTint = mix(darkTint, c2 * 0.48 + c1 * 0.22, clamp(0.35 + 0.5 * p_fringe, 0.0, 1.0));
   vec3 col = mix(darkTint, edgeTint, clamp(fringe * 1.4, 0.0, 1.0));
-  return vec4(clamp(col, 0.0, 1.0), cover);
+  return vec4(clamp(col, 0.0, 1.0), cover * edge);
 }`,
 });
 
@@ -131,7 +138,9 @@ export const extinctionPolarizer = defineShape({
   about: 'A circular graduated polarizer scale with a bright analyser axis turning inside a fixed top index notch.',
   params: { angle: 0.4, ticks: 1, radius: 0.86 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 p = uv * vec2(ASPECT, 1.0);
+  vec2 q = uv * SIZE / 1.08;
+  vec2 p = q * vec2(ASPECT, 1.0);
+  float edge = 1.0 - smoothstep(0.9975, 1.0072, max(abs(q.x), abs(q.y)));
   float fit = min(1.0, ASPECT);
   float R = p_radius * fit;
   float r = length(p) + 1e-4;
@@ -162,6 +171,6 @@ export const extinctionPolarizer = defineShape({
   col = mix(col, c1, clamp(inner, 0.0, 1.0));
   col = mix(col, c0, clamp(needle + bar * 0.55 + notch, 0.0, 1.0));
   float alpha = clamp(max(max(max(ring, ringGlow), inner), max(max(tick, bar), max(needle, notch))), 0.0, 1.0);
-  return vec4(clamp(col, 0.0, 1.0), alpha);
+  return vec4(clamp(col, 0.0, 1.0), alpha * edge);
 }`,
 });

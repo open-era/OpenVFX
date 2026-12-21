@@ -1,5 +1,15 @@
 import { defineShape } from '../core/index.ts';
 
+/** Draws nothing: the 2D face of a mesh that carries its own artwork in the parent's 2D drawing. */
+export const inkless = defineShape({
+  name: 'inkless',
+  about: 'An empty fallback for a solid detail whose look is already painted by its parent drawing.',
+  params: {},
+  glsl: `vec4 shape(vec2 uv) {
+    return vec4(0.0);
+  }`,
+});
+
 export const hullWake = defineShape({
   name: 'hull-wake',
   about: 'A curled waterline travelling with a piece of the boat.',
@@ -72,3 +82,88 @@ export const floePrism = defineShape({
     return vec4(mix(water, inked(col,d), body), max(body, fillw(0.35 * ring, 0.09)));
   }`,
 });
+
+/* ---- Solid geometry for the wreck props ----
+ * Local axes are right (x), away (y), up (z). The 2D floor hosts foreshorten height by cos 30 deg, so every
+ * solid's up axis is authored H = 1/sqrt(0.75) times the drawing height; the 2D view then keeps its drawn size.
+ */
+type Pt = readonly [number, number];
+const H = 1 / Math.sqrt(0.75);
+const TAU = Math.PI * 2;
+
+/** Broken bow silhouette traced from the 2D drawing: jagged tear, rising prow rail, slanted break and keel. */
+function tearX(y: number): number {
+  const f = (((y * 4.5) % 1) + 1) % 1;
+  return -0.73 + 0.18 * Math.abs(f * 2 - 1);
+}
+function railY(x: number): number {
+  const p = Math.max(0, x + 0.05);
+  return 0.24 + 0.33 * p * p;
+}
+const BOW_OUTLINE: readonly Pt[] = [
+  ...[-0.37, -0.27, -0.17, -0.07, 0.03, 0.13, 0.24].map((y): Pt => [tearX(y), y]),
+  [0.0, railY(0)], [0.2, railY(0.2)], [0.4, railY(0.4)], [0.6, railY(0.6)], [0.8, railY(0.8)],
+  [0.9447, 0.5667], [0.5407, -0.2101],
+  [0.40, -0.2692], [0.25, -0.3322], [0.16, -0.37],
+].map(([x, y]): Pt => [x, y * H]);
+
+/** Sheared hull slab with the drawn bow outline, extruded through the beam. */
+export const BOW_SOLID = { kind: 'extrude' as const, outline: BOW_OUTLINE, depth: 0.46, bevel: 0 };
+
+/** A flat ring outline at a local (right, up) centre: outer arc, hairline slit, then the inner arc back. */
+function circleRing(cx: number, cz: number, outer: number, inner: number, n: number, gap: number): Pt[] {
+  const a0 = -Math.PI / 2 + gap / 2;
+  const sweep = TAU - gap;
+  const pts: Pt[] = [];
+  for (let i = 0; i <= n; i += 1) {
+    const a = a0 + (i / n) * sweep;
+    pts.push([cx + Math.cos(a) * outer, (cz + Math.sin(a) * outer) * H]);
+  }
+  for (let i = n; i >= 0; i -= 1) {
+    const a = a0 + (i / n) * sweep;
+    pts.push([cx + Math.cos(a) * inner, (cz + Math.sin(a) * inner) * H]);
+  }
+  return pts;
+}
+
+/** Porthole rings through the hull beam: thicker than the hull so the eyelet stands proud on both faces. */
+export const BOW_PORT_A = {
+  kind: 'extrude' as const, outline: circleRing(0.22, -0.0084, 0.116, 0.077, 10, 0.014), depth: 0.5, bevel: 0,
+};
+export const BOW_PORT_B = {
+  kind: 'extrude' as const, outline: circleRing(-0.26, -0.0468, 0.116, 0.077, 10, 0.014), depth: 0.5, bevel: 0,
+};
+
+/** Rim ring around the wheel hub. */
+const RIM_OUTLINE = circleRing(0, 0, 0.685, 0.495, 16, 0.008);
+
+/** Radius of the star-shaped wheel outline (hub disk, eight spokes and round handle knobs) at angle d from a spoke. */
+function starRadius(d: number): number {
+  const ad = Math.abs(d);
+  const hub = 0.204;
+  let r = hub;
+  if (ad < 1e-6) return 0.931;
+  const rect = Math.min(0.057 / Math.sin(ad), 0.86 / Math.cos(ad));
+  if (rect >= Math.sqrt(hub * hub - 0.057 * 0.057)) r = Math.max(r, rect);
+  const perp = 0.843 * Math.sin(ad);
+  if (perp <= 0.088) r = Math.max(r, 0.843 * Math.cos(ad) + Math.sqrt(0.088 * 0.088 - perp * perp));
+  return r;
+}
+
+/** Spokes, hub and handle knobs as one simple star-shaped outline around the axle. */
+function starOutline(): Pt[] {
+  const deltas = [-Math.PI / 8, -0.26, -0.17, -0.09, -0.035, 0, 0.035, 0.09, 0.17, 0.26];
+  const pts: Pt[] = [];
+  for (let k = 0; k < 8; k += 1) {
+    const base = (k / 8) * TAU;
+    for (const d of deltas) {
+      const a = base + d;
+      const r = starRadius(d);
+      pts.push([Math.cos(a) * r, Math.sin(a) * r * H]);
+    }
+  }
+  return pts;
+}
+
+export const HELM_RIM = { kind: 'extrude' as const, outline: RIM_OUTLINE, depth: 0.12, bevel: 0 };
+export const HELM_STAR = { kind: 'extrude' as const, outline: starOutline(), depth: 0.09, bevel: 0 };

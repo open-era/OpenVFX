@@ -1,6 +1,17 @@
 import { defineEffect, fade, keys } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { climbingCones, climbingPoolRow } from '../../shapes/climbing-speaker-cones.ts';
+import {
+  buildConesStackExtrude,
+  buildPoolRowExtrude,
+  climbingCones,
+  climbingPoolRow,
+  climbingPulseRing,
+} from '../../shapes/climbing-speaker-cones.ts';
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
 
 /** Three seconds: a whole number of drawings at 15 fps (toon) and 12 fps (pixel), so the loop never stutters. */
 const PERIOD = 3;
@@ -47,6 +58,8 @@ interface Layout {
   poolCy: number;
   poolHalfW: number;
   poolHalfH: number;
+  /** Vertical shift so the bottom of the pool speaker row sits flush on the floor (y = 0 / z = 0). */
+  lift: number;
   /** Distance from the effect origin to the furthest corner of either quad. */
   extent: number;
 }
@@ -79,13 +92,14 @@ function layout(p: Readonly<Record<Params, number>>): Layout {
   const halfW = Math.max(R * 0.94 + reach + band * 0.4 + 0.03, R + band * 1.4 + 0.03);
   const halfH = (top - bottom) / 2 + 0.03;
   const mid = (top + bottom) / 2;
-  const poolHalfW = rowHalf + 0.04;
-  const poolHalfH = bh + 0.04;
+  const poolHalfW = rowHalf + 0.08;
+  const poolHalfH = bh + 0.08;
+  const lift = Math.max(0, -(poolCy - bh));
   const stackExtent = Math.max(halfW, Math.abs(mid) + halfH);
   const poolExtent = Math.max(poolHalfW, Math.abs(poolCy) + poolHalfH);
   return {
     N, M, R, gap, g, band, reach, bh, bw, fr, baseY, topConeY,
-    mid, halfW, halfH, poolCy, poolHalfW, poolHalfH,
+    mid, halfW, halfH, poolCy, poolHalfW, poolHalfH, lift,
     extent: Math.max(stackExtent, poolExtent),
   };
 }
@@ -100,6 +114,17 @@ const widest = {
 };
 const BASE = layout(defaults);
 const WIDE = layout(widest);
+const CENTER_Y = Math.round((BASE.mid + BASE.lift) * 100) / 100;
+const BASE_EXTENT = Math.ceil(Math.max(
+  BASE.halfW, BASE.poolHalfW + BASE.fr * 0.4,
+  Math.abs(BASE.mid + BASE.lift - CENTER_Y) + BASE.halfH,
+  Math.abs(BASE.poolCy + BASE.lift - CENTER_Y) + Math.max(BASE.poolHalfH, BASE.fr * 2.05),
+) * 10) / 10;
+const WIDE_EXTENT = Math.ceil(Math.max(
+  WIDE.halfW, WIDE.poolHalfW + WIDE.fr * 0.4,
+  Math.abs(WIDE.mid + WIDE.lift - CENTER_Y) + WIDE.halfH,
+  Math.abs(WIDE.poolCy + WIDE.lift - CENTER_Y) + Math.max(WIDE.poolHalfH, WIDE.fr * 2.05),
+) * 10) / 10;
 
 /** Shared builder for the normal and reduced-motion versions; calm holds the light on one cone. */
 function draw(calm: boolean): (fx: Fx<Params>) => void {
@@ -130,7 +155,6 @@ function draw(calm: boolean): (fx: Fx<Params>) => void {
       power,
     };
     const stackSize: [number, number] = [L.halfW * k, L.halfH * k];
-    const stackPos: [number, number] = [0, L.mid * k];
 
     const poolParams = {
       count: L.M,
@@ -146,44 +170,119 @@ function draw(calm: boolean): (fx: Fx<Params>) => void {
       power,
     };
     const poolSize: [number, number] = [L.poolHalfW * k, L.poolHalfH * k];
-    const poolPos: [number, number] = [0, L.poolCy * k];
 
-    // The row of pool speakers under the stack (objects).
+    // The row of pool speakers under the stack (objects): extruded 3D cabinets on a floor rail + detailed front faces.
+    const poolMesh = buildPoolRowExtrude(L.M, L.g, L.bw, L.bh);
+    fx.mesh({
+      name: 'pool', geometry: poolMesh, pos: [0, 0, (L.poolCy + L.lift) * k], size: k, dur: PERIOD,
+      color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.42, emissive: 0.1,
+      close,
+      fallback: 'none',
+    });
     fx.shape(climbingPoolRow, {
-      name: 'pool', pos: poolPos, size: poolSize, dur: PERIOD,
+      name: 'pool', pos: [0, (L.poolCy + L.lift) * k, L.bw * 0.57 * k], facing: 'upright', size: poolSize, dur: PERIOD,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.1,
       p: { ...poolParams, layer: 0 }, close,
     });
-    // The stacked speaker cones themselves (objects).
+    // The stacked speaker cones (objects): extruded scalloped 3D tower + detailed grooved front faces.
+    const conesCenterZ = (L.baseY + L.topConeY) / 2;
+    const conesMesh = buildConesStackExtrude(L.N, L.R, L.gap, L.baseY - conesCenterZ, 6);
+    fx.mesh({
+      name: 'cones', geometry: conesMesh, pos: [0, 0, (conesCenterZ + L.lift) * k], size: k, dur: PERIOD,
+      color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.42, emissive: 0.12,
+      close,
+      fallback: 'none',
+    });
     fx.shape(climbingCones, {
-      name: 'cones', pos: stackPos, size: stackSize, dur: PERIOD,
+      name: 'cones', pos: [0, (L.mid + L.lift) * k, L.R * 0.38 * k], facing: 'upright', size: stackSize, dur: PERIOD,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.42,
       p: { ...stackParams, layer: 0 }, close,
     });
-    // Light climbing up the stack.
+    // Light climbing up the stack: glowing face core plus a 3D helical pulse ribbon.
     fx.shape(climbingCones, {
-      name: 'climb', pos: stackPos, size: stackSize, dur: PERIOD,
+      name: 'climb', pos: [0, (L.mid + L.lift) * k, L.R * 0.44 * k], facing: 'upright', size: stackSize, dur: PERIOD,
       color: 'core', color2: 'primary', color3: 'accent', glow: 0.9,
       p: { ...stackParams, layer: 1 }, close,
     });
-    // Pulse rings thrown outward by the lit cone.
-    fx.shape(climbingCones, {
-      name: 'pulse', pos: stackPos, size: stackSize, dur: PERIOD,
-      color: 'primary', color2: 'core', color3: 'secondary', glow: 0.72,
-      p: { ...stackParams, layer: 2 }, close,
+    fx.ribbon({
+      name: 'climb',
+      dur: PERIOD,
+      segments: 24,
+      path: (s) => {
+        const y = (L.baseY + L.lift - L.R * 0.32 + s * (L.topConeY - L.baseY + L.R * 0.64)) * k;
+        const ang = s * Math.PI * 3.2 + phase * Math.PI * 2;
+        const x = Math.sin(ang) * L.R * 1.12 * k;
+        const z = Math.cos(ang) * L.R * 0.72 * k;
+        return [x, y, z];
+      },
+      head: (u) => {
+        if (calm) return 0.62 + 0.08 * Math.sin(u * Math.PI * 2 + phase * Math.PI * 2);
+        const uf = ((u * climbs + phase) % 1 + 1) % 1;
+        return Math.min(1, Math.max(0.05, uf / 0.88));
+      },
+      tail: (u) => {
+        if (calm) return 0.34 + 0.08 * Math.sin(u * Math.PI * 2 + phase * Math.PI * 2);
+        const uf = ((u * climbs + phase) % 1 + 1) % 1;
+        return Math.max(0, Math.min(0.95, uf / 0.88 - 0.34));
+      },
+      width: (u) => {
+        const uf = ((u * climbs + phase) % 1 + 1) % 1;
+        const env = calm ? 1 : smoothstep(0.0, 0.06, uf) * (1 - smoothstep(0.80, 0.96, uf));
+        return L.band * 0.42 * k * (0.45 + 0.55 * env);
+      },
+      color: ['accent', 'primary', 'core'],
+      alpha: (u) => {
+        if (calm) return 0.75;
+        const uf = ((u * climbs + phase) % 1 + 1) % 1;
+        return 0.92 * smoothstep(0.0, 0.05, uf) * (1 - smoothstep(0.80, 0.965, uf));
+      },
+      glow: 0.9,
+      close: { alpha: shut },
     });
-    // Lamps around the pool speaker cones, lighting in a row.
+    // Pulse rings thrown outward by each lit cone (horizontal rings in 3D, ellipses in 2D).
+    const pulseW = L.R * 0.94 + L.reach + L.band * 0.4 + 0.03;
+    const pulseSize: [number, number] = [pulseW * k, pulseW * 0.5 * k];
+    for (let j = 0; j < L.N; j++) {
+      const yj = (L.baseY + L.lift + j * L.gap) * k;
+      fx.shape(climbingPulseRing, {
+        name: 'pulse', pos: [0, yj, 0], facing: 'floor', size: pulseSize, dur: PERIOD,
+        color: 'primary', color2: 'core', color3: 'secondary', glow: 0.72,
+        p: {
+          cone: j, count: L.N, radius: L.R / pulseW, reach: L.reach / pulseW, band: L.band / pulseW,
+          climbs, phase, calm: calm ? 1 : 0,
+        },
+        close,
+      });
+    }
+    // Lamps around the pool speaker cones, lighting in a row on the cabinet front faces (padded so the halo never clips).
+    const lampHalfW = L.poolHalfW + L.fr * 0.4;
+    const lampHalfH = Math.max(L.poolHalfH, L.fr * 2.05);
+    const lampSize: [number, number] = [lampHalfW * k, lampHalfH * k];
+    const lampParams = {
+      count: L.M,
+      gap: L.g / lampHalfW,
+      bw: L.bw / lampHalfW,
+      bh: L.bh / lampHalfW,
+      cy: L.bh / lampHalfW,
+      ratio: lampHalfH / lampHalfW,
+      face: L.fr / lampHalfW,
+      climbs,
+      phase,
+      calm: calm ? 1 : 0,
+      power,
+    };
     fx.shape(climbingPoolRow, {
-      name: 'poolLamps', pos: poolPos, size: poolSize, dur: PERIOD,
+      name: 'poolLamps', pos: [0, (L.poolCy + L.lift) * k, L.bw * 0.61 * k], facing: 'upright', size: lampSize, dur: PERIOD,
       color: 'core', color2: 'primary', color3: 'accent', glow: 0.92,
-      p: { ...poolParams, layer: 1 }, close,
+      p: { ...lampParams, layer: 1 }, close,
     });
-    // Glow motes drifting up off the stack.
+    // Glow motes drifting up off the stack in 3D space.
     const rate = Math.max(1, Math.round(p.motes * fx.intensity));
     const colH = (L.topConeY - L.baseY + L.R * 2) * k;
     fx.sprites({
       name: 'motes', sprite: 'mote', rate, life: [0.75, 1.5], dur: PERIOD,
-      from: { shape: 'box', w: L.R * 1.5 * k, h: colH, at: [0, ((L.baseY + L.topConeY) / 2) * k] },
+      from: { shape: 'box', w: L.R * 1.5 * k, h: colH, at: [0, ((L.baseY + L.topConeY) / 2 + L.lift) * k] },
+      depthOffset: (pt) => (pt.r[3] - 0.5) * L.R * 2.2 * k,
       dir: Math.PI / 2, spread: 0.9, speed: [0.05, 0.18],
       gravity: -0.42 * p.rise * k, drag: 0.35,
       size: [0.05 * k, 0.095 * k],
@@ -207,8 +306,9 @@ export default defineEffect({
   timing: 'loop',
   duration: PERIOD,
   release: RELEASE,
-  extent: Math.ceil(BASE.extent * 10) / 10,
-  extentMax: Math.ceil(WIDE.extent * 10) / 10,
+  center: [0, CENTER_Y],
+  extent: BASE_EXTENT,
+  extentMax: WIDE_EXTENT,
   kind: 'pathpulse',
   objects: ['cones', 'pool'],
   params: {

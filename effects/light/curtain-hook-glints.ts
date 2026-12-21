@@ -82,40 +82,52 @@ export default defineEffect({
     const sheen = (u: number) => Math.sin(Math.PI * clamp01((u - 0.03) / (cascade + flash * 0.9)));
     const step = cascade / Math.max(1, n - 1);
 
-    fx.shape(hookRail, {
-      name: 'rail', dur: fx.duration,
-      pos: (u: number) => [0, RAIL_Y * k * env(u)],
-      size: [(u: number) => (R + 0.14) * k * env(u), (u: number) => 0.21 * k * env(u)],
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { span: (R - 0.105) / (R + 0.14), finial: 0.5, thick: 0.214, gleam: 0.85 },
-    });
-
-    const qh = drop / DRAPE_SPAN;
-    const cy = CURTAIN_TOP - 0.955 * qh;
-    fx.shape(hookDrape, {
-      name: 'curtain', dur: fx.duration,
-      pos: (u: number) => [slideX(u) * k * env(u), cy * k * env(u)],
-      size: [(u: number) => halfW * k * env(u), (u: number) => qh * k * env(u)],
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { pleats: pl, depth: foldDepth, phase, hem: hemPhase, sheenX, sheen, sway },
-    });
-
     const spacing = (2 * 0.88 * halfW) / (n - 1);
     const ringOuter = Math.min(0.185, 0.46 * spacing);
-    fx.shape(hookRings, {
-      name: 'hooks', dur: fx.duration,
-      pos: (u: number) => [slideX(u) * k * env(u), RAIL_Y * k * env(u)],
+    const rings = (back: boolean) => fx.shape(hookRings, {
+      name: 'hooks', dur: fx.duration, facing: 'upright',
+      pos: u => [slideX(u) * k * env(u), RAIL_Y * k * env(u), (back ? -0.36 : 0.36) * ringOuter * k * env(u)],
       size: [(u: number) => (halfW + 0.095) * k * env(u), (u: number) => 0.27 * k * env(u)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: {
         hooks: n, span: (0.88 * halfW) / 0.27, outer: ringOuter / 0.27, inner: (ringOuter * 0.5) / 0.27,
-        start: GLINT_START, step, flash, phase,
+        start: GLINT_START, step, flash, phase, back: back ? 1 : 0,
       },
     });
+    rings(true);
+    // Layer the rounded sections around the pole axis without grounding the hanging cloth.
+    for (const z of [-0.055, 0.055, 0]) {
+      const section = Math.sqrt(1 - (z / 0.105) ** 2);
+      fx.shape(hookRail, {
+        name: 'rail', dur: fx.duration, facing: 'upright',
+        pos: u => [0, RAIL_Y * k * env(u), z * k * env(u)],
+        size: [(u: number) => (R + 0.14) * k * env(u), (u: number) => 0.21 * k * env(u)],
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { span: (R - 0.105) / (R + 0.14), finial: 0.5 * section, thick: 0.214, gleam: 0.85 },
+      });
+    }
+
+    const qh = drop / DRAPE_SPAN;
+    const cy = CURTAIN_TOP - 0.955 * qh;
+    // Use the same fold coordinates on successive cloth layers: only the raised
+    // shoulders and crests cross in front of their neighbours as the view turns.
+    const relief = halfW * foldDepth * 0.64 / pl;
+    for (const level of [0, 0.33, 0.66, 1]) {
+      fx.shape(hookDrape, {
+        name: 'curtain', dur: fx.duration, facing: 'upright',
+        pos: u => [slideX(u) * k * env(u), cy * k * env(u),
+          (-0.045 + (level - 0.65) * relief * (1 + 0.22 * sway(u))) * k * env(u)],
+        size: [(u: number) => halfW * k * env(u), (u: number) => qh * k * env(u)],
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { pleats: pl, depth: foldDepth, phase, hem: hemPhase, sheenX, sheen, sway, level },
+      });
+    }
+
+    rings(false);
 
     fx.shape(hookGlint, {
-      name: 'glints', dur: fx.duration,
-      pos: (u: number) => [slideX(u) * k * env(u), RAIL_Y * k * env(u)],
+      name: 'glints', dur: fx.duration, facing: 'upright',
+      pos: u => [slideX(u) * k * env(u), RAIL_Y * k * env(u), ringOuter * 0.56 * k * env(u)],
       size: [(u: number) => (0.88 * halfW + 1.15 * glintSize) * k * env(u), (u: number) => 1.25 * glintSize * k * env(u)],
       color: 'accent', color2: 'core', color3: 'primary', glow: 0.6,
       p: {

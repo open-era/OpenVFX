@@ -1,11 +1,14 @@
 import { defineEffect, ease, fade, fall, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx } from '../../core/index.ts';
 import { holyArea } from '../../shapes/holy-area.ts';
 
 type Params = 'count' | 'radius' | 'spearLength' | 'spearWidth' | 'slant' | 'ringSize' | 'flashSize' | 'motes';
 
 const DURATION = 1.05;
 const GOLDEN = 2.399963229728653;
+// Floor depth factor: the sites scatter across an elliptical floor area (x across, this share in depth).
+// Kept modest so the 2D projection (plan for ground marks, elevation for upright shafts) still reads aligned.
+const DEPTH = 0.32;
 
 interface SpearDrop {
   gx: number;
@@ -14,6 +17,7 @@ interface SpearDrop {
   ang: number;
   lenScale: number;
   ringScale: number;
+  zlean: number;
 }
 
 /** Scatter spear landing sites across the ground disc with golden-angle stratification and shuffled arrival times. */
@@ -34,7 +38,8 @@ function makeDrops(fx: Fx<Params>, count: number, radius: number, slant: number)
     const theta = baseAng + i * GOLDEN + fx.rand.range(-0.22, 0.22);
     const r = radius * (0.16 + 0.8 * Math.sqrt(frac));
     const gx = Math.cos(theta) * r;
-    const gy = Math.sin(theta) * r * 0.48;
+    // Ground-plan y: screen vertical in the 2D projection, floor depth (world -z) in the 3D floor view.
+    const gy = Math.sin(theta) * r * DEPTH;
     const arriveFrac = count > 1 ? slot / (count - 1) : 0;
     const landAt = 0.09 + arriveFrac * 0.39 + fx.rand.range(-0.012, 0.012);
     drops.push({
@@ -44,6 +49,7 @@ function makeDrops(fx: Fx<Params>, count: number, radius: number, slant: number)
       ang: slant + fx.rand.range(-0.04, 0.04),
       lenScale: fx.rand.range(0.88, 1.12),
       ringScale: fx.rand.range(0.85, 1.15),
+      zlean: fx.rand.range(-0.38, 0.38),
     });
   }
   return drops;
@@ -78,13 +84,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const uDrop = dropDur / spearDur;
   const uStand = (dropDur + standDur) / spearDur;
 
-  // ---- 1. Keep the seal, impacts and shafts in one plane. A separate
-  // floor projection would shift off-centre hits away from the tips.
-  // Kept delicate so the falling light spears, four-point flashes and per-spear landing rings carry the frame.
+  // ---- 1. Consecrated seal laid flat on the floor as the ground frame of the volley.
+  // Contact and area marks lie in the floor plane (space: 'ground'): world plan (x, y) in the 3D floor view,
+  // and the same screen x/y in 2D hosts.
   const areaDur = 0.88;
-  const areaW = pix ? 0.048 : flat ? 0.034 : 0.024;
+  const areaW = pix ? 0.07 : flat ? 0.055 : 0.042;
   fx.shape(holyArea, {
-    name: 'area', space: 'view', at: 0.01, dur: areaDur, size: R * 1.14,
+    name: 'area', space: 'ground', pos: [0, 0, 0.006], at: 0.01, dur: areaDur, size: R * 1.14,
     color: 'secondary', color2: 'primary', color3: 'accent',
     glow: flat ? 0 : 0.55,
     alpha: flat ? 1 : keys([0, 0], [0.08, 0.42], [0.7, 0.34], [1, 0]),
@@ -92,19 +98,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
       radius: 0.86,
       width: keys([0, 0], [0.08, areaW], [0.68, areaW * 0.85], [0.92, 0]),
       ticks: keys([0, 0], [0.09, 0.1], [0.68, 0.08], [0.9, 0]),
-      pool: flat ? 0 : keys([0, 0], [0.12, 0.24], [0.7, 0.16], [1, 0]),
+      pool: flat ? 0 : keys([0, 0], [0.12, 0.13], [0.7, 0.09], [1, 0]),
       bloom: 0.8,
     },
   });
 
-  // ---- 2. Landing rings centred on the same positions as the flashes.
+  // ---- 2. Landing rings lying on the floor under each spear site (same positions in the 2D plan).
   const ringDur = 0.24;
-  const ringW = (flat ? 0.13 : 0.12) * Math.sqrt(fx.look.chunk);
+  const ringW = (flat ? 0.13 : 0.15) * Math.sqrt(fx.look.chunk);
   for (let i = 0; i < count; i += 1) {
     const d = drops[i]!;
     const radMax = ringR * d.ringScale;
     fx.ribbon({
-      name: 'rings', space: 'view', at: d.landAt, dur: ringDur, segments: 20,
+      name: 'rings', space: 'ground', at: d.landAt, dur: ringDur, segments: 20,
       path: (s, u) => {
         const rad = radMax * (0.14 + 0.86 * ease.outCubic(u));
         const a = s * TAU;
@@ -119,8 +125,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 3. Falling, standing, and upward-dissolving slim light spears + crossguards + four-point impact flashes
-  // (all consecutive view ribbons batch into 1 RibbonItem).
+  // ---- 3. Falling, standing, and upward-dissolving slim light spears + crossguards + four-point impact flashes.
+  // The spears are upright shafts standing on the floor at world (gx, 0, -gy), with a real fore/aft lean (zlean)
+  // so they occupy space rather than a single card. All consecutive view ribbons batch into 1 RibbonItem.
   const shaftW = 0.27 * W * (flat ? 1.2 : 1.05);
   const guardW = 0.13 * W * (flat ? 1.15 : 1.05);
   const flashW = 0.15 * flashS * (flat ? 1.12 : 1.05);
@@ -132,22 +139,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const uy = Math.cos(d.ang);
     const rx = uy;
     const ry = -ux;
+    const uz = d.zlean;
     const len = L * d.lenScale;
+    const sz = -d.gy; // world depth of the floor site (= -ground-plan y)
     const startAt = Math.max(0, d.landAt - dropDur);
 
-    const tipAt = (u: number): Vec2 => {
-      if (u >= uDrop) return [d.gx, d.gy];
+    // 3D tip of the spear: on the floor at the site once planted, or raised along its own 3D axis while dropping.
+    const tipAt = (u: number): [number, number, number] => {
+      if (u >= uDrop) return [d.gx, 0, sz];
       const rem = 1 - ease.in(u / uDrop);
-      return [d.gx + ux * dropDist * rem, d.gy + uy * dropDist * rem];
+      return [d.gx + ux * dropDist * rem, uy * dropDist * rem, sz + uz * dropDist * rem];
     };
 
-    // Main slim spear shaft: drops at slight angle, plants and glows, then dissolves upward from the ground.
+    // Main slim spear shaft: drops at slight angle in 3D, plants upright on the floor and glows, then dissolves
+    // upward from the ground. The x/y projection keeps the 2D screen silhouette; z adds floor depth and the 3D lean.
     fx.ribbon({
       name: 'spears', at: startAt, dur: spearDur, segments: 8,
       path: (s, u) => {
         const tip = tipAt(u);
         const stretch = u < uDrop ? 1 + 0.25 * (1 - u / uDrop) : 1;
-        return [tip[0] + ux * len * stretch * s, tip[1] + uy * len * stretch * s];
+        const k3 = len * stretch * s;
+        return [tip[0] + ux * k3, tip[1] + uy * k3, tip[2] + uz * k3];
       },
       tail: (u) => (u <= uStand ? 0 : ease.in(Math.min(1, (u - uStand) / (0.94 - uStand)))),
       width: (u) => {
@@ -165,16 +177,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
       glow: flat ? 0 : 0.9,
     });
 
-    // Radiant accent cross-guard near the spearhead shoulder, glowing while planted and vanishing as it dissolves.
+    // Radiant accent cross-guard near the spearhead shoulder, perpendicular to the shaft in space.
     const guardHalf = (0.25 + 0.08 * W) * d.lenScale;
     fx.ribbon({
       name: 'spears', at: startAt, dur: spearDur, segments: 2,
       path: (s, u) => {
         const tip = tipAt(u);
-        const cx = tip[0] + ux * len * 0.21;
-        const cy = tip[1] + uy * len * 0.21;
+        const kk = len * 0.21;
         const off = (s * 2 - 1) * guardHalf;
-        return [cx + rx * off, cy + ry * off];
+        return [tip[0] + ux * kk + rx * off, tip[1] + uy * kk + ry * off, tip[2] + uz * kk];
       },
       tail: (u) => (u <= uStand ? 0 : Math.min(1, (u - uStand) / 0.12) * 0.5),
       head: (u) => (u <= uStand ? 1 : 1 - Math.min(1, (u - uStand) / 0.12) * 0.5),
@@ -189,13 +200,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
       glow: flat ? 0 : 1,
     });
 
-    // Four-point landing flash: vertical + horizontal sharp cross spikes snapping open at landing.
+    // Four-point landing flash: a floor star (x arm and fore/aft arm lying on the floor, the fore/aft one reading
+    // as the 2D vertical arm) plus an upright spike standing off the floor.
     const flashDur = 0.18;
     const vArm = 0.82 * flashS;
     const hArm = 0.62 * flashS;
     const flashScale = keys([0, 0.3], [0.16, 1], [0.88, 0]);
     fx.ribbon({
-      name: 'flashes', at: d.landAt, dur: flashDur, segments: 2,
+      name: 'flashes', space: 'ground', at: d.landAt, dur: flashDur, segments: 2,
       path: (s, u) => {
         const arm = vArm * (0.45 + 0.55 * ease.outCubic(u));
         return [d.gx, d.gy + (s * 2 - 1) * arm];
@@ -209,7 +221,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       glow: flat ? 0 : 1,
     });
     fx.ribbon({
-      name: 'flashes', at: d.landAt, dur: flashDur, segments: 2,
+      name: 'flashes', space: 'ground', at: d.landAt, dur: flashDur, segments: 2,
       path: (s, u) => {
         const arm = hArm * (0.45 + 0.55 * ease.outCubic(u));
         return [d.gx + (s * 2 - 1) * arm, d.gy];
@@ -222,29 +234,49 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alpha: flat ? 1 : fall(0.25, ease.out),
       glow: flat ? 0 : 1,
     });
+    fx.ribbon({
+      name: 'flashes', at: d.landAt, dur: flashDur, segments: 2,
+      path: (s, u) => {
+        const arm = vArm * (0.45 + 0.55 * ease.outCubic(u));
+        return [d.gx, arm * (s * 2 - 1) + arm, sz];
+      },
+      tail: keys([0, 0], [0.85, 0], [0.95, 0.5]),
+      head: keys([0, 1], [0.85, 1], [0.95, 0.5]),
+      width: (u) => flashW * 0.85 * flashScale(u),
+      taper: (s) => Math.sin(Math.PI * s) ** 0.8,
+      color: ['accent', 'core', 'accent'],
+      alpha: flat ? 1 : fall(0.25, ease.out),
+      glow: flat ? 0 : 1,
+    });
   }
 
-  // ---- 4. Impact flares, rising dissolving motes, and landing sparks (all view sprites batch into 1 MarksItem).
+  // ---- 4. Impact flares, rising dissolving motes, and landing sparks.
+  // 2D hosts keep the planar `from` positions; 3D hosts add `flight.from3d` volumes at the same floor sites.
   for (let i = 0; i < count; i += 1) {
     const d = drops[i]!;
     const ux = Math.sin(d.ang);
     const uy = Math.cos(d.ang);
     const len = L * d.lenScale;
+    const sz = -d.gy;
+    const uz = d.zlean;
 
     // Crisp four-point star flare right at each landing point.
     fx.sprites({
       name: 'flashes', sprite: 'flare', at: d.landAt, count: 1, life: 0.18,
       from: { shape: 'point', at: [d.gx, d.gy] }, speed: 0,
+      flight: { from3d: { shape: 'sphere', at: [d.gx, 0.05, sz], r: 0.05 } },
       size: 0.25 * flashS, sizeOver: keys([0, 0.45], [0.2, 1], [0.85, 0]),
       alphaOver: pix ? 1 : fall(0.3),
       color: 'accent', glow: flat ? 0 : 1,
     });
 
-    // Small crisp impact sparks popping off the landing point under real downward gravity (and floor bounce).
+    // Small crisp impact sparks popping off the landing point in 3D under real downward gravity.
     fx.sprites({
       name: 'sparks', sprite: 'spark', at: d.landAt, count: Math.max(1, Math.round(2 * k)), emit: 0.02,
       life: [0.16, 0.25],
       from: { shape: 'point', at: [d.gx, d.gy] },
+      flight: { from3d: { shape: 'sphere', at: [d.gx, 0.06, sz], r: 0.07 }, tilt: 0.85, dragZ: 2.2 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * p.u,
       dir: Math.PI / 2, spread: 1.7, speed: calm ? [0.6, 1.3] : [1.3, 2.7],
       gravity: 6.5, drag: 2.2,
       size: [0.052, 0.082], aspect: [2.0, 3.2],
@@ -253,13 +285,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
       color: 'accent', glow: flat ? 0 : 1,
     });
 
-    // Dissolving upward motes peeling off along each spear's slanted shaft under real buoyant negative gravity.
+    // Dissolving upward motes peeling off along each spear's slanted shaft in space.
     if (fx.p.motes > 0) {
       const moteAt = d.landAt + standDur * 0.6;
       fx.sprites({
         name: 'motes', sprite: 'mote', at: moteAt, count: Math.round(fx.p.motes * k), emit: 0.14,
         life: [0.2, 0.31],
-        from: { shape: 'line', from: [d.gx, d.gy], to: [d.gx + ux * len * 0.92, d.gy + uy * len * 0.92] },
+        from: { shape: 'line', from: [d.gx, 0.06], to: [d.gx + ux * len * 0.92, 0.06 + uy * len * 0.92] },
+        flight: {
+          from3d: {
+            shape: 'sphere', at: [d.gx + ux * len * 0.46, uy * len * 0.46, sz + uz * len * 0.46], r: 0.24 * len,
+          },
+          tilt: 0.42, dragZ: 0.65,
+        },
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.55 * p.u,
         dir: Math.PI / 2, spread: 0.45, speed: [0.35, 0.9],
         gravity: -2.4, drag: 0.65,
         wobble: { amp: calm ? 0.03 : 0.09, freq: 1.8 },
@@ -273,7 +312,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 5. Radiant lighting, sound cues, and camera feel.
   fx.light({
-    name: 'light', at: 0.08, dur: 0.92, pos: [0, 0.6], color: 'primary',
+    name: 'light', at: 0.08, dur: 0.92, pos: [0, 1.8], color: 'primary',
     intensity: keys([0, 0], [0.1, 1.4], [0.55, 1.15], [1, 0]), radius: R * 2.6 + 1.5,
   });
   fx.sound('whoosh', { at: 0.02, volume: 0.45, pitch: 1.2 });
@@ -290,6 +329,8 @@ export default defineEffect({
   id: 'holy.light-spears',
   title: 'Light spears',
   category: 'holy',
+  kind: 'drops',
+  objects: [],
   use: 'A volley of slim spears of light drops at a slight angle across a ground area, landing with four-point flashes and rings before dissolving upward into motes; play at the centre of the target area.',
   find: {
     en: ['light spears', 'holy spears', 'rain of light', 'divine lances', 'spear rain', 'angelic barrage', 'holy barrage', 'javelin rain'],

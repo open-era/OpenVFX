@@ -24,7 +24,7 @@ export const horizonSun = defineShape({
 
 export const horizonRidges = defineShape({
   name: 'horizon-ridges', about: 'Broken coastal ridges resolving from two smooth banks of haze.',
-  params: { blur: 0.1, rise: 0.27, phase: 0, center: 0 },
+  params: { blur: 0.1, rise: 0.27, phase: 0, center: 0, layer: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x;
   float h = abs(x - p_center);
@@ -40,13 +40,14 @@ export const horizonRidges = defineShape({
   float envelope = 1.0 - smoothstep(0.73, 0.915, abs(x));
   float back = p_rise * envelope * max(0.0, mix(bank, profile + peaks * 0.37 + rock * 0.16, sharp));
   float front = p_rise * envelope * max(0.0, 0.52 - abs(t - 0.63) * 1.29 + sharp * (0.1 * rock - 0.26 * peaks));
-  float d = max(uv.y - max(front, back), max(-uv.y, abs(x) - 0.9));
+  float ridge = p_layer > 1.5 ? front : p_layer > 0.5 ? back : max(front, back);
+  float d = max(uv.y - ridge, max(-uv.y, abs(x) - 0.9));
   float b = p_blur + 0.001;
   float a = fillw(d, 0.12);
   if (EDGE > 0.2) a = mix(a, 1.0 - smoothstep(-b, b, d), smoothstep(0.0, 0.03, b));
-  float face = smoothstep(-b, b, front - uv.y);
+  float face = p_layer > 1.5 ? 1.0 : p_layer > 0.5 ? 0.0 : smoothstep(-b, b, front - uv.y);
   vec3 col = mix(c0, c1, face);
-  float lip = (1.0 - smoothstep(0.0, 0.024, back - uv.y)) * sharp * (1.0 - face);
+  float lip = (1.0 - smoothstep(0.0, 0.024, ridge - uv.y)) * sharp * (1.0 - face);
   return vec4(mix(col, c2, lip * 0.68), a);
 }`,
 });

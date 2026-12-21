@@ -230,3 +230,89 @@ vec4 shape(vec2 uv) {
   return mix(vec4(softRgb, softA), vec4(flatRgb, flatA), S);
 }`,
 });
+
+function pipeMeshes() {
+  const segs = 16;
+  const bevel = (z: number) => 0.46 - z * 0.12;
+  const make = () => ({ positions: [] as number[], normals: [] as number[], indices: [] as number[] });
+  const push = (m: { positions: number[]; normals: number[]; indices: number[] }, x: number, y: number, z: number, nx: number, ny: number, nz: number): number => {
+    const idx = m.positions.length / 3;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    m.positions.push(x, y, z);
+    m.normals.push(nx / len, ny / len, nz / len);
+    return idx;
+  };
+  const quad = (m: { indices: number[] }, a: number, b: number, c: number, d: number, flip = false): void => {
+    if (flip) m.indices.push(a, c, b, a, d, c);
+    else m.indices.push(a, b, c, a, c, d);
+  };
+  const ring = (
+    m: { positions: number[]; normals: number[]; indices: number[] },
+    r0: number, r1: number,
+    x0: (z: number) => number, x1: (z: number) => number,
+    nMode: 'out' | 'in' | 'posX' | 'negX' | 'bevel',
+  ): void => {
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const s0 = Math.sin(a0), c0 = Math.cos(a0);
+      const s1 = Math.sin(a1), c1 = Math.cos(a1);
+      const y00 = r0 * s0, z00 = r0 * c0, y01 = r0 * s1, z01 = r0 * c1;
+      const y10 = r1 * s0, z10 = r1 * c0, y11 = r1 * s1, z11 = r1 * c1;
+      const n0 = nMode === 'out' ? [0, s0, c0] : nMode === 'in' ? [0, -s0, -c0] : nMode === 'posX' ? [1, 0, 0] : nMode === 'negX' ? [-1, 0, 0] : [1, 0, 0.12];
+      const n1 = nMode === 'out' ? [0, s1, c1] : nMode === 'in' ? [0, -s1, -c1] : n0;
+      const i00 = push(m, x0(z00), y00, z00, n0[0]!, n0[1]!, n0[2]!);
+      const i01 = push(m, x0(z01), y01, z01, n1[0]!, n1[1]!, n1[2]!);
+      const i10 = push(m, x1(z10), y10, z10, n0[0]!, n0[1]!, n0[2]!);
+      const i11 = push(m, x1(z11), y11, z11, n1[0]!, n1[1]!, n1[2]!);
+      if (nMode === 'out') quad(m, i00, i10, i11, i01, false);
+      else if (nMode === 'in') quad(m, i00, i10, i11, i01, true);
+      else if (nMode === 'posX' || nMode === 'bevel') quad(m, i00, i01, i11, i10, false);
+      else quad(m, i00, i01, i11, i10, true);
+    }
+  };
+  const disc = (m: { positions: number[]; normals: number[]; indices: number[] }, x: number, r: number, posX: boolean): void => {
+    const nx = posX ? 1 : -1;
+    const c = push(m, x, 0, 0, nx, 0, 0);
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const i0 = push(m, x, r * Math.sin(a0), r * Math.cos(a0), nx, 0, 0);
+      const i1 = push(m, x, r * Math.sin(a1), r * Math.cos(a1), nx, 0, 0);
+      if (posX) m.indices.push(c, i1, i0);
+      else m.indices.push(c, i0, i1);
+    }
+  };
+
+  const flange = make();
+  disc(flange, -0.7, 0.36, false);
+  ring(flange, 0.36, 0.36, () => -0.7, () => -0.56, 'out');
+  disc(flange, -0.56, 0.36, true);
+
+  const barrel = make();
+  disc(barrel, -0.56, 0.29, false);
+  ring(barrel, 0.29, 0.29, () => -0.56, bevel, 'out');
+  ring(barrel, 0.22, 0.29, bevel, bevel, 'bevel');
+  ring(barrel, 0.22, 0.22, () => -0.44, bevel, 'in');
+  disc(barrel, -0.44, 0.22, true);
+
+  const collar = make();
+  ring(collar, 0.318, 0.318, z => bevel(z) - 0.25, z => bevel(z) - 0.04, 'out');
+  ring(collar, 0.29, 0.318, z => bevel(z) - 0.25, z => bevel(z) - 0.25, 'negX');
+  ring(collar, 0.29, 0.318, z => bevel(z) - 0.04, z => bevel(z) - 0.04, 'posX');
+  ring(collar, 0.29, 0.29, z => bevel(z) - 0.25, z => bevel(z) - 0.04, 'in');
+
+  return {
+    flange: { kind: 'custom' as const, positions: flange.positions, normals: flange.normals, indices: flange.indices },
+    barrel: { kind: 'custom' as const, positions: barrel.positions, normals: barrel.normals, indices: barrel.indices },
+    collar: { kind: 'custom' as const, positions: collar.positions, normals: collar.normals, indices: collar.indices },
+  };
+}
+
+const PIPE_MESHES = pipeMeshes();
+/** Flared steel mounting flange on the rear end of the exhaust pipe. */
+export const revPipeFlangeMesh = PIPE_MESHES.flange;
+/** Hollow bevel-cut steel exhaust barrel aligned along +x. */
+export const revPipeBarrelMesh = PIPE_MESHES.barrel;
+/** Raised heat-blued titanium collar ring wrapping around the bevelled outlet lip. */
+export const revPipeCollarMesh = PIPE_MESHES.collar;

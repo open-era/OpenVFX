@@ -46,12 +46,17 @@ export default defineEffect({
       turn: (u: number) => curl * (calm ? 1 : 0.68 + 0.32 * open(u)),
       sweep: (u: number) => calm ? 0.42 : 0.02 + 0.98 * ease.smooth(Math.min(1, u / travel)),
     };
+    // The curl stands upright in space: the blistered strip in the origin plane, its oily ridges a
+    // little in front and the travelling glints proud of both, so the floor view has real thickness
+    // and parallax while 2D hosts still project the same drawing.
+    const facing = 'upright' as const;
+    const layerPos = (gap: number) => (u: number): [number, number, number] => [0, 0, gap * pose.size(u)];
     const coloured = fx.recoloured('onion');
-    fx.shape(onionCurl, { ...pose, name: 'onion', color: coloured ? 'primary' : 'gold',
+    fx.shape(onionCurl, { ...pose, pos: [0, 0, 0], facing, name: 'onion', color: coloured ? 'primary' : 'gold',
       color2: coloured ? 'secondary' : 'gold', color3: coloured ? 'accent' : 'gold', glow: 0, p: { ...p, pass: 0 } });
-    fx.shape(onionCurl, { ...pose, name: 'oilRim', color: fx.recoloured('oilRim') ? 'secondary' : 'gold',
+    fx.shape(onionCurl, { ...pose, pos: layerPos(0.06), facing, name: 'oilRim', color: fx.recoloured('oilRim') ? 'secondary' : 'gold',
       color2: fx.recoloured('oilRim') ? 'accent' : 'gold', glow: 0.12, p: { ...p, pass: 1 } });
-    fx.shape(onionCurl, { ...pose, name: 'glints', color: fx.recoloured('glints') ? 'accent' : 'gold',
+    fx.shape(onionCurl, { ...pose, pos: layerPos(0.125), facing, name: 'glints', color: fx.recoloured('glints') ? 'accent' : 'gold',
       color2: fx.recoloured('glints') ? 'core' : 'gold', glow: 0.38, p: { ...p, pass: 2 } });
     fx.sound('hit', { at: 0.12, pitch: 1.7, volume: 0.13 });
   },

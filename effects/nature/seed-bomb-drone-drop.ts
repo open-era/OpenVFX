@@ -18,23 +18,33 @@ const PERIOD = 2;
 const DRONES = 4;
 const FALL_TIME = 0.86;
 
+const DRONE_HULL: readonly [number, number][] = [
+  [-0.46, 0.05], [-0.46, 0.17], [-0.39, 0.17], [-0.39, 0.12],
+  [-0.21, 0.12], [-0.16, 0.14], [0.16, 0.14], [0.21, 0.12],
+  [0.39, 0.12], [0.39, 0.17], [0.46, 0.17], [0.46, 0.05],
+  [0.21, 0.05], [0.21, -0.10], [0.13, -0.13], [-0.13, -0.13],
+  [-0.21, -0.10], [-0.21, 0.05],
+];
+
 /** Builds both the full effect and the reduced-motion version from one shared definition. */
 function make(fx: Fx<Params>, calm: boolean): void {
   const flat = fx.look.solid > 0;
   const pixel = fx.look.theme.pixel > 0;
   const k = Math.sqrt(fx.intensity);
 
-  const W = fx.p.laneWidth;
-  const H = fx.p.altitude;
-  const droneR = fx.p.droneSize;
+  const { laneWidth: W, dropInterval, pelletCount, altitude: H, droneSize: droneR, pelletSize: pelletR, trailSpeed, dustPuffs } =
+    fx.p as Record<Params, number>;
   const droneQuad = droneR * 1.54;
-  const pelletR = fx.p.pelletSize;
-  const trailSpeed = fx.p.trailSpeed;
   const trailShift = trailSpeed * FALL_TIME;
   const shiftX = trailShift * 0.42;
+  const floorLift = H * 0.48 + 0.36;
+  const randTilt = calm ? 0 : (fx.rand.next() - 0.5) * 0.05;
+  const hullDepth = 0.44;
+  // Align the 3D mesh pivot with the upright shape in the flat projection, which tilts down 30 degrees.
+  const awayOf = (y: number): number => (2 - Math.sqrt(3)) * y;
 
   // Snap drops per 2 s period to an integer so hatch beats, pellet drops and landings loop seamlessly.
-  const drops = Math.max(2, Math.min(8, Math.round(PERIOD / fx.p.dropInterval)));
+  const drops = Math.max(2, Math.min(8, Math.round(PERIOD / dropInterval)));
   const step = PERIOD / drops;
 
   // Real downward acceleration calibrated so pellets reach the slope at FALL_TIME under gravity = 1.
@@ -47,21 +57,23 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const slipLen = 0.5 + trailSpeed * 0.3;
   const laneMinLandX = -1 * (W * 0.41) + shiftX - trailShift;
   const laneMaxLandX = 1 * (W * 0.41) + shiftX - trailShift;
-  const lane0LandY = -H * 0.48 + 0.34;
-  const lane3LandY = -H * 0.48 - 0.34;
+  const lane0LandY = floorLift - H * 0.48 + 0.34;
+  const lane3LandY = floorLift - H * 0.48 - 0.34;
+  const lane0Z = -awayOf(floorLift + H * 0.48 + 0.34);
+  const lane3Z = -awayOf(floorLift + H * 0.48 - 0.34);
 
   // Shared release curves: both size and alpha drop smoothly to 0 well before the 0.5 s release ends.
   const droneClose = flat
-    ? { size: keys([0, 1], [0.18, 1.04], [0.56, 0]), alpha: keys([0, 1], [0.24, 1], [0.56, 0]) }
+    ? { size: keys([0, 1], [0.18, 1.04], [0.56, 0]), alpha: keys([0, 1], [0.559, 1], [0.56, 0]) }
     : { size: keys([0, 1], [0.5, 0.3], [0.7, 0]), alpha: keys([0, 1], [0.3, 0.8], [0.68, 0]) };
   const laneClose = { size: keys([0, 1], [0.46, 0]), alpha: keys([0, 1], [0.46, 0]) };
   const spriteClose = { size: keys([0, 1], [0.36, 0]), alpha: keys([0, 1], [0.36, 0]) };
   const pulseClose = { size: keys([0, 1], [0.32, 0]), alpha: keys([0, 1], [0.32, 0]) };
 
-  const pelletBurst = Math.max(1, Math.round(fx.p.pelletCount * k));
-  const wakeBurst = Math.max(1, Math.round(Math.max(1, fx.p.pelletCount * 0.45) * k));
-  const dustCount = fx.p.dustPuffs > 0 ? Math.max(1, Math.round(2.6 * fx.p.dustPuffs * k)) : 0;
-  const gritCount = fx.p.dustPuffs > 0 ? Math.max(1, Math.round(2.2 * fx.p.dustPuffs * k)) : 0;
+  const pelletBurst = Math.max(1, Math.round(pelletCount * k));
+  const wakeBurst = Math.max(1, Math.round(Math.max(1, pelletCount * 0.45) * k));
+  const dustCount = dustPuffs > 0 ? Math.max(1, Math.round(2.6 * dustPuffs * k)) : 0;
+  const gritCount = dustPuffs > 0 ? Math.max(1, Math.round(2.2 * dustPuffs * k)) : 0;
   const sproutCount = Math.max(1, Math.round(1.8 * k));
 
   // ---- 1. Parallel flight slipstream ribbons & seeded ground lane guides (`lanes`).
@@ -69,23 +81,25 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const f = (d - 1.5) / 1.5;
     const slopeY = -f * 0.34;
     const baseX = f * (W * 0.41) + shiftX;
-    const baseY = H * 0.48 + slopeY;
+    const baseY = floorLift + H * 0.48 + slopeY;
+    const away = awayOf(baseY);
+    const laneZ = -away;
     const landX = baseX - trailShift;
-    const landY = -H * 0.48 + slopeY;
+    const landY = floorLift - H * 0.48 + slopeY;
     const phase = (d + 0.5) / DRONES;
 
-    // Upper flight slipstream ribbon trailing cleanly behind each drone's tail.
+    // Upper flight slipstream ribbon trailing cleanly behind each drone's tail in 3D space.
     fx.ribbon({
       name: 'lanes',
       dur: PERIOD,
-      segments: 12,
-      path: (s, u) => {
+      segments: 10,
+      path: (s, u): [number, number, number] => {
         const bob = calm ? 0 : Math.sin((u + phase) * TAU) * 0.048;
         const wave = calm ? 0 : Math.sin((u * 2 - s * 1.4 + phase) * TAU) * 0.038 * (1 - s);
         const tailX = baseX - droneR * 0.54;
         const x = tailX - (1 - s) * slipLen;
         const y = baseY + 0.04 + bob + wave;
-        return [x, y];
+        return [x, y, laneZ];
       },
       width: (0.095 + 0.025 * (droneR / 0.36)) * (pixel ? 1.25 : 1),
       taper: (s) => Math.sin(Math.PI * s) ** 0.65,
@@ -99,12 +113,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.ribbon({
       name: 'lanes',
       dur: PERIOD,
-      segments: 12,
-      path: (s, u) => {
+      segments: 10,
+      path: (s, u): [number, number, number] => {
         const shimmer = calm ? 0 : Math.sin((u + phase + s) * TAU) * 0.012;
         const x = landX - 0.6 + s * 1.14;
         const y = landY - 0.06 + (0.5 - s) * 0.11 + shimmer;
-        return [x, y];
+        return [x, y, laneZ + (0.5 - s) * 0.28];
       },
       width: (0.115 + 0.03 * (pelletR / 0.125)) * (pixel ? 1.25 : 1),
       taper: (s) => Math.sin(Math.PI * s) ** 0.52,
@@ -115,13 +129,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 2. Four distinct quadrotor drones cruising in a neat terraced row (`drones`).
+  // ---- 2. Four quadrotor drones with beveled extruded hulls behind their upright detailed faces (`drones`).
   for (let d = 0; d < DRONES; d += 1) {
     const f = (d - 1.5) / 1.5;
     const slopeY = -f * 0.34;
     const baseX = f * (W * 0.41) + shiftX;
-    const baseY = H * 0.48 + slopeY;
+    const baseY = floorLift + H * 0.48 + slopeY;
+    const away = awayOf(baseY);
+    const laneZ = -away;
     const phase = (d + 0.5) / DRONES;
+    const tiltCurve = calm ? -0.09 : (u: number) => -0.09 + randTilt + 0.05 * Math.sin((u + phase) * TAU);
 
     // Periodic hatch-open curve synced to this drone's exact drop slots.
     const hatchOpen = (u: number): number => {
@@ -130,13 +147,49 @@ function make(fx: Fx<Params>, calm: boolean): void {
       return bump(0.28)(cyc / 0.44);
     };
 
+    // Scale in cleanly during the 0.24 s attack so flat themes show zero alpha ghosting on fx.mesh.
+    fx.mesh({
+      name: 'drones',
+      loop: false,
+      dur: 0.24,
+      geometry: { kind: 'extrude', outline: DRONE_HULL, depth: hullDepth, bevel: 0.012 },
+      pos: [baseX, away, baseY],
+      size: (u) => droneQuad * ease.outCubic(u),
+      variation: 0,
+      tilt: tiltCurve,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'core',
+      rim: 0.75,
+      emissive: flat ? 0.16 : 0.42,
+      fallback: 'none',
+      close: droneClose,
+    });
+    fx.mesh({
+      name: 'drones',
+      at: 0.24,
+      dur: PERIOD,
+      geometry: { kind: 'extrude', outline: DRONE_HULL, depth: hullDepth, bevel: 0.012 },
+      pos: [baseX, away, baseY],
+      size: droneQuad,
+      variation: 0,
+      tilt: tiltCurve,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'core',
+      rim: 0.75,
+      emissive: flat ? 0.16 : 0.42,
+      fallback: 'none',
+      close: droneClose,
+    });
     fx.shape(seedBombQuadrotor, {
       name: 'drones',
       dur: PERIOD,
+      facing: 'upright',
       pos: (u) => {
         const bobY = calm ? 0 : Math.sin((u + phase) * TAU) * 0.048;
         const weaveX = calm ? 0 : Math.cos((u + phase) * TAU) * 0.05;
-        return [baseX + weaveX, baseY + bobY];
+        return [baseX + weaveX, baseY + bobY, laneZ + hullDepth * 0.52 * droneQuad];
       },
       size: droneQuad,
       color: 'primary',
@@ -161,7 +214,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         name: 'hatchPulse',
         at: droneOff,
         dur: step,
-        pos: [baseX, baseY - droneR * 0.32],
+        facing: 'floor',
+        pos: [baseX, baseY - droneR * 0.32, laneZ],
         size: (u) => (u < 0.28 ? ringQuad : 0),
         color: 'core',
         color2: 'accent',
@@ -177,7 +231,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         name: 'hatchPulse',
         at: droneOff,
         dur: step,
-        pos: [baseX, baseY - droneR * 0.32],
+        facing: 'floor',
+        pos: [baseX, baseY - droneR * 0.32, laneZ],
         size: (u) => (u < 0.32 ? ringQuad : 0),
         color: 'core',
         color2: 'accent',
@@ -196,7 +251,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const dropAt = slot * step + droneOff;
       const landAt = dropAt + FALL_TIME;
       const landX = baseX - trailShift;
-      const landY = -H * 0.48 + slopeY;
+      const landY = floorLift - H * 0.48 + slopeY;
 
       // Clay seed pods spaced along a dotted parabolic arc behind each drone under real gravity.
       fx.sprites({
@@ -208,6 +263,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: pelletBurst > 1 ? Math.min(0.16, step * 0.42) : 0,
         life: [FALL_TIME * 0.96, FALL_TIME * 1.02],
         from: { shape: 'point', at: [baseX, baseY - droneR * 0.34] },
+        depthOffset: (p) => laneZ + (p.r[3]! - 0.5) * 0.26,
         dir: launchDir,
         spread: 0.042,
         speed: [launchSpeed * 0.96, launchSpeed * 1.04],
@@ -230,6 +286,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: wakeBurst > 1 ? 0.06 : 0,
         life: [0.16, 0.25],
         from: { shape: 'point', at: [baseX, baseY - droneR * 0.34] },
+        depthOffset: (p) => laneZ + (p.r[3]! - 0.5) * 0.26,
         dir: launchDir,
         spread: 0.1,
         speed: [launchSpeed * 0.76, launchSpeed * 0.92],
@@ -253,12 +310,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
           count: dustCount,
           life: [0.36, 0.56],
           from: { shape: 'box', w: 0.28, h: 0.08, at: [landX, landY] },
+          depthOffset: (p) => laneZ + (p.r[3]! - 0.5) * 0.56,
           dir: Math.PI / 2,
           spread: 2.3,
           speed: [0.34, 0.85],
           drag: 3.3,
           gravity: -0.65,
-          size: [0.125 + 0.025 * fx.p.dustPuffs, 0.18 + 0.035 * fx.p.dustPuffs],
+          size: [0.125 + 0.025 * dustPuffs, 0.18 + 0.035 * dustPuffs],
           sizeOver: keys([0, 0.45], [0.3, 1.1], [1, flat ? 0 : 1.25]),
           alpha: flat ? 0.95 : 0.8,
           alphaOver: flat ? 1 : fall(0.45),
@@ -274,6 +332,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
           count: gritCount,
           life: [0.24, 0.4],
           from: { shape: 'box', w: 0.18, h: 0.05, at: [landX, landY] },
+          depthOffset: (p) => laneZ + (p.r[3]! - 0.5) * 0.52,
           dir: Math.PI / 2,
           spread: 1.65,
           speed: [0.9, 1.75],
@@ -299,6 +358,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         count: sproutCount,
         life: [0.38, 0.58],
         from: { shape: 'box', w: 0.26, h: 0.06, at: [landX, landY + 0.05] },
+        depthOffset: (p) => laneZ + (p.r[3]! - 0.5) * 0.48,
         dir: Math.PI / 2,
         spread: 0.55,
         speed: [0.3, 0.65],
@@ -319,7 +379,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'drones',
     dur: PERIOD,
-    pos: [shiftX, H * 0.45],
+    pos: [shiftX, floorLift + H * 0.45],
     color: 'primary',
     radius: W * 0.65,
     intensity: (u) => 0.55 + (calm ? 0 : 0.12 * Math.sin(u * drops * TAU)),
@@ -336,6 +396,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: 0.05,
     life: [0.18, 0.28],
     from: { shape: 'line', from: [laneMinLandX, lane0LandY], to: [laneMaxLandX, lane3LandY] },
+    depthOffset: (p) => lane0Z + (lane3Z - lane0Z) * (p.i / Math.max(1, p.n - 1)),
     dir: Math.PI / 2,
     spread: 0.6,
     speed: [0.45, 1.0],
@@ -362,6 +423,7 @@ export default defineEffect({
   id: 'nature.seed-bomb-drone-drop',
   title: 'Seed bomb drone drop',
   category: 'nature',
+  kind: 'drops',
   source: 'seed-bomb-drone-drop/quadrotor-pellet-release-lane',
   use: 'Four small quadrotors cruise in a neat row over a scorched slope, opening their belly hatches on beat to drop clay seed pellets in evenly spaced trails; place centred on the planting lane and stop when the pass finishes.',
   find: {
@@ -373,6 +435,7 @@ export default defineEffect({
   duration: PERIOD,
   attack: 0.24,
   release: 0.5,
+  center: [0, 1.42],
   extent: 3.2,
   extentMax: 4.55,
   params: {

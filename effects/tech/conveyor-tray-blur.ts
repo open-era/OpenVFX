@@ -16,15 +16,25 @@ function build(fx: Fx<Controls>) {
     close: { size: keys([0, 1], [0.18, 0.95], [0.78, 0]) },
   };
   const drive = { pitch, phase, depth };
+  // 3D floor layout: the oblique drawing is the plan of a sorting line lying on the floor, yawed in the ground plane
+  // by `tilt` (the `rot` already on the frame). The three parts stand at their own heights above the floor: the belt
+  // deck sits on the floor, the trays ride just above it, and the trailing afterimage rims trail a little higher still, so the
+  // layers stack in depth and separate as the camera turns. Flat 2D hosts draw the same projection as before.
+  const deckH = 0.004 * reach;
+  const trayH = 0.055 * reach;
+  const echoH = 0.07 * reach;
   fx.shape(conveyorBed, {
-    ...frame, name: 'belt', color: 'secondary', color2: 'primary', color3: 'accent', p: drive,
+    ...frame, name: 'belt', space: 'ground', pos: [0, 0, deckH],
+    color: 'secondary', color2: 'primary', color3: 'accent', p: drive,
   });
   const bins = { ...drive, breadth: width, lip: rim, smear: fx.reduced ? blur * 0.42 : blur };
   fx.shape(conveyorBins, {
-    ...frame, name: 'trays', color: 'primary', color2: 'secondary', color3: 'accent', p: bins,
+    ...frame, name: 'trays', space: 'ground', pos: [0, 0, trayH],
+    color: 'primary', color2: 'secondary', color3: 'accent', p: bins,
   });
   fx.shape(conveyorBins, {
-    ...frame, name: 'afterimages', color: 'accent', color2: 'primary', color3: 'core',
+    ...frame, name: 'afterimages', space: 'ground', pos: [0, 0, echoH],
+    color: 'accent', color2: 'primary', color3: 'core',
     p: { ...bins, echo: 1 }, glow: 0.22,
   });
   fx.sound('hit', { when: 'stop', volume: 0.18, pitch: 0.7 });

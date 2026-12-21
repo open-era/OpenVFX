@@ -46,11 +46,11 @@ export default defineEffect({
       const outer = reach * fx.rand.range(0.86, 1.02);
       const elbow = fx.rand.range(0.28, 0.42);
       const at = 0.12 * i / n;
-      // Each feeder takes one diagonal step before docking on a radial socket.
-      const rail = (s: number, offset: number): [number, number] => {
+      // Each feeder takes one diagonal step on the floor before docking on a radial socket.
+      const rail = (s: number, offset: number, z = 0): [number, number, number] => {
         const r = outer + (0.63 * hub - outer) * s;
         const y = bend * Math.min(1, Math.max(0, (elbow + 0.28 - s) / 0.28)) + offset;
-        return [k * (r * c - y * d), k * (r * d + y * c)];
+        return [k * (r * c - y * d), k * (r * d + y * c), k * z];
       };
       const dur = lock + 0.36 - at;
       const head = (u: number) => Math.min(1, u * dur / (travel * 0.78));
@@ -60,41 +60,42 @@ export default defineEffect({
       };
       const weight = keys([0, 0], [0.13, 1], [0.68, 1], [1, 0]);
       const contactLife = travel + 0.19;
-      fx.ribbon({ name: 'contacts', at, dur: contactLife, segments: 2,
-        path: (s, u) => rail(tail(u * contactLife / dur), (s - 0.5) * width * 1.95 * weight(u)),
+      fx.ribbon({ name: 'contacts', space: 'ground', at, dur: contactLife, segments: 2,
+        path: (s, u) => rail(tail(u * contactLife / dur), (s - 0.5) * width * 1.95 * weight(u), 0.025),
         width: u => width * k * 0.88 * weight(u), taper: () => 1,
         color: ['primary', 'accent', 'primary'], glow: 0.23 });
-      fx.ribbon({ name: 'edges', at, dur, segments: 12, path: s => rail(s, 0.055 * width), head, tail, taper: () => 1,
+      fx.ribbon({ name: 'edges', space: 'ground', at, dur, segments: 12, path: s => rail(s, 0.055 * width, 0.01), head, tail, taper: () => 1,
         width: u => k * width * 1.46 * weight(u), color: ['secondary', 'primary', 'secondary'], glow: 0.18 });
-      fx.ribbon({ name: 'shadows', at, dur, segments: 12, path: s => rail(s, 0), head, tail, taper: () => 1,
+      fx.ribbon({ name: 'shadows', space: 'ground', at, dur, segments: 12, path: s => rail(s, 0, 0.03), head, tail, taper: () => 1,
         width: u => k * width * weight(u), color: fx.recoloured('shadows') ? 'secondary' : 'dark', glow: 0 });
-      fx.ribbon({ name: 'charge', at: at + 0.03, dur: travel, segments: 8, path: s => rail(s, 0.09 * width),
+      fx.ribbon({ name: 'charge', space: 'ground', at: at + 0.03, dur: travel, segments: 8,
+        path: s => rail(s, 0.09 * width, 0.045 + 0.035 * Math.sin(Math.PI * s)),
         head: u => Math.min(1, (1 + packet) * u), tail: u => Math.max(0, (1 + packet) * u - packet),
         width: u => k * width * 0.58 * weight(u), color: ['primary', 'accent', 'core'], glow: 0.65 });
     }
 
-    // The six opposing jaws overshoot their seats, then recoil to a hard stop.
+    // The six opposing jaws overshoot their seats on the floor, then recoil to a hard stop.
     const life = 1.49;
     for (let j = 0; j < 6; j++) {
       const a = phase + j * Math.PI / 3;
       const c = Math.cos(a), d = Math.sin(a);
-      const jaw = (s: number, u: number, inset: number): [number, number] => {
+      const jaw = (s: number, u: number, inset: number, z: number): [number, number, number] => {
         const r = (close(Math.min(1, u * life / lock)) + inset) * radius;
         const y = (s - 0.5) * radius * 0.78;
-        return [r * c - y * d, r * d + y * c];
+        return [r * c - y * d, r * d + y * c, k * z];
       };
-      fx.ribbon({ name: 'jaws', dur: life, segments: 8, path: (s, u) => jaw(s, u, 0),
+      fx.ribbon({ name: 'jaws', space: 'ground', dur: life, segments: 8, path: (s, u) => jaw(s, u, 0, 0.09),
         width: u => 0.53 * radius * clamp(u), taper: s => 1 - 0.4 * Math.pow(2 * s - 1, 6),
         color: ['secondary', 'primary', 'secondary'], glow: 0 });
-      fx.ribbon({ name: 'jaws', dur: life, segments: 8, path: (s, u) => jaw(s, u, -0.12),
+      fx.ribbon({ name: 'jaws', space: 'ground', dur: life, segments: 8, path: (s, u) => jaw(s, u, -0.12, 0.14),
         width: u => 0.11 * radius * clamp(u), color: 'accent', glow: 0.3 });
     }
     const gate = keys([0, 0], [0.18, 1], [0.31, 0.78], [0.59, 0.86], [0.92, 0], [1, 0]);
-    const iris = (s: number, u: number): [number, number] => [radius * (2 * s - 1) * gate(u) * 0.86, 0];
-    fx.ribbon({ name: 'eye', segments: 14, at: lock - 0.14, dur: 1.68 - lock, path: iris, taper: s => Math.sin(Math.PI * s),
+    const iris = (s: number, u: number): [number, number, number] => [radius * (2 * s - 1) * gate(u) * 0.86, 0, 0.16 * k];
+    fx.ribbon({ name: 'eye', space: 'ground', segments: 14, at: lock - 0.14, dur: 1.68 - lock, path: iris, taper: s => Math.sin(Math.PI * s),
       width: u => 1.18 * radius * gate(u), color: ['primary', 'accent', 'primary'], glow: 0.35 });
-    fx.ribbon({ name: 'eye', segments: 14, at: lock - 0.14, dur: 1.68 - lock,
-      path: (s, u) => [0, (s - 0.5) * 0.94 * radius * gate(u)], taper: s => Math.sin(Math.PI * s),
+    fx.ribbon({ name: 'eye', space: 'ground', segments: 14, at: lock - 0.14, dur: 1.68 - lock,
+      path: (s, u) => [0, (s - 0.5) * 0.94 * radius * gate(u), 0.21 * k], taper: s => Math.sin(Math.PI * s),
       width: u => 0.35 * radius * gate(u), color: 'core', glow: 0.75 });
     fx.sound('hit', { at: lock, volume: 0.54, pitch: 0.76 });
     fx.feel({ at: lock, shake: 0.07 });

@@ -6,17 +6,31 @@ import { starPleat, valleyLights } from '../../shapes/folding-starburst.ts';
 type Params = 'radius' | 'points' | 'root' | 'crease' | 'opening' | 'foldTime' | 'heart' | 'flecks';
 
 function foldStar(fx: Fx<Params>, calm: boolean) {
-  const { radius, points, root, crease, opening, foldTime, heart, flecks } = fx.p;
+  const { radius, points, root, crease, opening, foldTime, heart, flecks } = fx.p as Record<Params, number>;
   const size = radius * Math.sqrt(fx.intensity);
   const count = Math.round(points);
   const angle = fx.rand.angle();
   const duration = 0.65;
+  const flat = fx.look.solid > 0;
   const fold = (u: number) => ease.smooth(clamp01(u / foldTime));
   const close = (u: number) => ease.smooth(clamp01((u - 0.38) / 0.62));
   const scale = (u: number) => size * (calm ? 0.75 : 1) * (1 - close(u));
+  const liftZ = (u: number) => size * (calm ? 0.2 : 0.42 * Math.sin(fold(u) * Math.PI)) * (1 - close(u));
+  const crownAt = (s: number, u: number): [number, number, number] => {
+    const idx = s * count * 2;
+    const f = calm ? 0.23 : fold(u);
+    const turn = Math.cos(Math.PI * f);
+    const hingeR = root * (1 - crease) + 0.92 * crease;
+    const tipR = Math.max(0.08, hingeR + (0.92 - hingeR) * turn);
+    const isTip = Math.abs(Math.cos(idx * Math.PI * 0.5));
+    const r = (root + (tipR - root) * isTip) * scale(u);
+    const a = angle + s * Math.PI * 2;
+    const z = (isTip * (0.92 - hingeR) * Math.sin(Math.PI * f) * scale(u)) + liftZ(u) * 0.18 * isTip;
+    return [Math.cos(a) * r, Math.sin(a) * r, z];
+  };
 
   fx.shape(starPleat, {
-    name: 'rays', dur: duration, size: scale,
+    name: 'rays', space: 'ground', pos: u => [0, 0, 0.05 + liftZ(u) * 0.25], dur: duration, size: scale,
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.24,
     p: {
       points: count, root, crease, phase: angle,
@@ -24,19 +38,51 @@ function foldStar(fx: Fx<Params>, calm: boolean) {
       hole: u => root * opening * (1 - 0.44 * fold(u) - 0.46 * close(u)),
     },
   });
+  fx.shape(starPleat, {
+    name: 'rays', space: 'ground', pos: [0, 0, 0.02], dur: duration,
+    size: u => scale(u) * (0.8 + 0.12 * (calm ? 0.23 : fold(u))),
+    color: 'secondary', color2: 'accent', color3: 'primary', glow: flat ? 0 : 0.18,
+    alpha: flat ? 1 : u => 0.72 * (1 - close(u)),
+    p: {
+      points: count, root, crease, phase: angle,
+      fold: u => calm ? 0.23 : fold(u),
+      hole: u => root * opening * (1 - 0.44 * fold(u) - 0.46 * close(u)),
+    },
+  });
+  fx.ribbon({
+    name: 'rays', space: 'ground', dur: duration, segments: Math.max(8, count * 2),
+    path: (s, u) => {
+      const [x, y, z] = crownAt(s, u);
+      return [x, y, z + 0.06];
+    },
+    tail: 0, head: 1,
+    width: u => size * (flat ? 0.055 : 0.065) * (1 - close(u)),
+    taper: () => 1,
+    color: ['secondary', 'accent', 'primary'],
+    alpha: flat ? 1 : u => 0.78 * (1 - close(u)),
+    glow: flat ? 0 : 0.48,
+  });
 
-  // Detached pinlights in the valleys arrive just before the last fold.
+  // Detached pinlights in the valleys arrive just before the last fold, rising gently above the floor star.
   fx.shape(valleyLights, {
-    name: 'flecks', at: 0.025, dur: 0.47,
+    name: 'flecks', space: 'ground', pos: u => [0, 0, 0.06 + size * (calm ? 0.18 : 0.34 * Math.sin(u * Math.PI))],
+    at: 0.025, dur: 0.47,
     size: u => size * (calm ? 0.83 : 1 - ease.in(u)),
     color: 'accent', color2: 'primary', glow: 0.55,
     p: { count, phase: angle, length: u => flecks * keysFleck(u) },
   });
 
-  // The light stored in the folded points contracts to a single glint.
+  // The light stored in the folded points contracts to a crossed 3D glint centered on the star.
   fx.shape(burst, {
-    name: 'heart', dur: 0.76, rot: angle + Math.PI / count,
+    name: 'heart', facing: 'upright', pos: [0, 0, 0],
+    dur: 0.76, rot: angle + Math.PI / count,
     size: u => size * heart * pinch(u), color: 'accent', color2: 'core', glow: 0.6,
+    p: { spikes: 4, inner: 0.45, sharp: 1.45, jitter: 0 },
+  });
+  fx.shape(burst, {
+    name: 'heart', space: 'ground', pos: [0, 0, 0.04],
+    dur: 0.76, rot: angle,
+    size: u => size * heart * 0.92 * pinch(u), color: 'primary', color2: 'core', glow: flat ? 0 : 0.5,
     p: { spikes: 4, inner: 0.45, sharp: 1.45, jitter: 0 },
   });
   fx.sound('sparkle', { at: 0.42, pitch: 1.35, volume: 0.32 });

@@ -1,5 +1,24 @@
 import { defineShape } from '../core/define.ts';
 
+/**
+ * Turned water body inside the bottle, in the drawing's own units: a rounded-bottom drum rising to just
+ * under the wavy waterline. Its flat two-dimensional silhouette lies wholly inside the opaque water painting.
+ */
+export function waterSolid(girth: number): [number, number][] {
+  const R = girth - 0.22;
+  return [
+    [0.42 * R, -0.70],
+    [0.66 * R, -0.67],
+    [0.85 * R, -0.57],
+    [0.96 * R, -0.40],
+    [R, -0.20],
+    [R, 0.06],
+    [0.97 * R, 0.16],
+    [0.86 * R, 0.21],
+    [0.70 * R, 0.22],
+  ];
+}
+
 // All layers share the same bottle coordinates, even while closing.
 export const flaskShell = defineShape({
   name: 'diver-flask-shell',

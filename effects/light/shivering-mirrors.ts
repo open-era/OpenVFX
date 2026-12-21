@@ -1,8 +1,19 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { quiverGlass, quiverPearls, quiverRay } from '../../shapes/light-shivering-mirrors.ts';
 
 type Controls = 'height' | 'gap' | 'tremor' | 'rate' | 'rim' | 'band' | 'count' | 'radius';
+
+// The triptych stands in space: the centre pane sits back, each wing folds forward on its outer edge and turns
+// inward around the vertical axis, and every pane leans back a little. 2D hosts ignore depth and facing, so the
+// flat drawing stays exactly as it was.
+const WING_TURN = 0.48;
+const PANE_LEAN = 0.09;
+const CENTRE_Z = -0.36;
+const WING_Z = 0.12;
+const GLEAM_LEAD = 0.04;
+const MIRROR_LEAD = 0.085;
+const BEADS_Z = 0.62;
 
 function mirrors(calm: boolean) {
   return function build(fx: Fx) {
@@ -27,20 +38,33 @@ function mirrors(calm: boolean) {
         k * (side === 0 ? 0.42 : 0.12) + w * 0.06 * shake(u)];
       const rot = (u: number) => -0.095 * side + 0.082 * shake(u);
       const shift = (u: number) => (calm ? 0.05 : 0.32) * Math.sin(TAU * u + phase + side * 0.87) - 0.24 * shake(u);
-      const pose = { pos, rot, size: [w, w * (height + 0.14)] as const, close };
       const face = { height, rim, shift };
-      fx.shape(quiverGlass, { ...pose, name: 'mirrors', color: 'secondary', color2: 'primary', color3: 'accent',
+      const yaw = side === 0 ? 0 : -side * WING_TURN;
+      const cosLean = Math.cos(PANE_LEAN), sinLean = Math.sin(PANE_LEAN);
+      const facing: Vec3 = [Math.sin(yaw) * cosLean, sinLean, Math.cos(yaw) * cosLean];
+      const zPane = side === 0 ? CENTRE_Z : WING_Z;
+      // Each pass sits a little further in front of the glass face; x and y stay the flat drawing's own.
+      const place = (lead: number) => (u: number): Vec3 => {
+        const [x, y] = pos(u);
+        return [x, y, zPane + lead];
+      };
+      const size = [w, w * (height + 0.14)] as const;
+      fx.shape(quiverGlass, { pos: place(0), rot, size, close, facing, name: 'mirrors',
+        color: 'secondary', color2: 'primary', color3: 'accent',
         p: face, glow: 0 });
-      fx.shape(quiverRay, { ...pose, name: 'gleam', color: 'primary', color2: 'accent',
+      fx.shape(quiverRay, { pos: place(GLEAM_LEAD), rot, size, close, facing, name: 'gleam',
+        color: 'primary', color2: 'accent',
         color3: fx.recoloured('gleam') ? 'core' : 'light',
         p: { ...face, band, shine: u => 0.66 + (calm ? 0.04 : 0.32) * Math.cos(2 * TAU * u + phase + side * 1.7) },
         glow: 0.48 });
-      fx.shape(quiverPearls, { ...pose, name: 'reflections', color: 'accent', color2: 'primary', color3: 'core',
+      fx.shape(quiverPearls, { pos: place(MIRROR_LEAD), rot, size, close, facing, name: 'reflections',
+        color: 'accent', color2: 'primary', color3: 'core',
         p: { ...lamps, mirror: -1, aspect: height + 0.14, rise: u => -0.42 * height + 0.1 * shake(u),
           drift: u => drift(u) - 0.056 * shake(u) }, glow: 0.38 });
     }
     // The larger foreground source stays still when the mounts vibrate. Each virtual copy reverses its taper.
-    fx.shape(quiverPearls, { name: 'beads', size: [1.56 * k, 0.72 * k], pos: [0, -k * (height * 0.84 + 0.33)],
+    fx.shape(quiverPearls, { name: 'beads', size: [1.56 * k, 0.72 * k],
+      pos: [0, -k * (height * 0.84 + 0.33), BEADS_Z], facing: 'upright',
       color: 'accent', color2: 'primary', color3: 'core', p: { ...lamps, aspect: 0.72 / 1.56, drift },
       glow: 0.48, close });
     fx.sound('shield', { volume: 0.23 });

@@ -1,8 +1,14 @@
-import { clamp01, defineEffect, ease, type Fx } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, type Fx, type Vec3 } from '../../core/index.ts';
 import { sniffNose, whiskerPads } from '../../shapes/crumb-whisker-twitch.ts';
 
 type Chip = { x: number; y: number; vx: number; vy: number; turn: number; spin: number; r: number; born: number };
 type Skip = { bite: Chip; crumbs: Chip[]; hops: number };
+
+/** A plate normal in effect axes: right, up, toward the viewer. */
+function plateFace(yaw: number, pitch: number): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
 
 function build(fx: Fx) {
   const { count, length, spread, twitch, tempo, radius, bounce, grains } = fx.p as
@@ -18,8 +24,12 @@ function build(fx: Fx) {
     return twitch * (calm ? 0.18 : 1) * Math.sin(t * tempo) * Math.exp(-4.2 * t);
   };
   const lift = (u: number) => 1.45 + 0.14 * (flick(u, -1) + flick(u, 1));
+  // The snout stands upright in space: the cheek pads sit back, the nose pushes forward, and the whiskers
+  // spring from the pad fronts and fan through depth as the sniff shakes them.
+  const D = { pads: -0.11, hairs: -0.10, nose: 0.15 };
   fx.shape(whiskerPads, {
-    name: 'muzzle', pos: u => [watch(u), lift(u)], size: [u => 0.82 * face(u), u => 0.58 * face(u)],
+    name: 'muzzle', pos: u => [watch(u), lift(u), D.pads], facing: plateFace(0, 0.06),
+    size: [u => 0.82 * face(u), u => 0.58 * face(u)],
     color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
   });
   const n = Math.round(count);
@@ -34,7 +44,8 @@ function build(fx: Fx) {
           const snap = flick(u - 0.023 * s, side);
           const x = 0.51 + span * s * (1 - 0.07 * Math.abs(snap));
           const y = row * (0.115 + spread * s) + curl * 4 * s * (1 - s) + snap * s * (0.56 + 0.14 * row);
-          return [watch(u) + side * x * face(u), lift(u) + y * face(u)];
+          const z = D.hairs + s * (0.32 * row + (curl - 0.145) * 1.1 - 0.04) + 0.12 * s * (1 - s) + 0.12 * snap * s;
+          return [watch(u) + side * x * face(u), lift(u) + y * face(u), z * face(u)];
         },
         width: u => (0.09 + 0.023 * fx.look.edge) * face(u) * k, taper: s => 1 - 0.57 * s,
         color: ['secondary', 'primary', 'primary'], glow: 0,
@@ -42,7 +53,7 @@ function build(fx: Fx) {
     }
   }
   fx.shape(sniffNose, {
-    name: 'nose', pos: u => [watch(u), lift(u) + 0.29 * face(u)],
+    name: 'nose', pos: u => [watch(u), lift(u) + 0.29 * face(u), D.nose], facing: plateFace(0, 0.2),
     size: [u => 0.34 * face(u), u => 0.255 * face(u)], rot: u => 0.13 * (flick(u, 1) - flick(u, -1)),
     color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
   });

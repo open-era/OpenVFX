@@ -1,12 +1,16 @@
 import { defineEffect, ease, keys } from '../../core/index.ts';
-import type { Vec2 } from '../../core/types.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { burst, glow } from '../../shapes/basic.ts';
 
 const unit = (v: number) => Math.min(1, Math.max(0, v));
 const lit = (v: number) => ease.smooth(unit(v));
+const offsetZ = (path: (s: number) => Vec3, dz: number) => (s: number): Vec3 => {
+  const [x, y, z] = path(s);
+  return [x, y, z + dz];
+};
 
 type Rail = {
-  path: (s: number) => Vec2;
+  path: (s: number) => Vec3;
   taper: (s: number) => number;
   start: number;
   span: number;
@@ -54,13 +58,22 @@ export default defineEffect({
     const foot = -1.69;
     for (const side of [-1, 1]) {
       const start = 0.15 + fx.rand.range(0, 0.06);
-      const bow = (t: number): Vec2 => [side * span * (1 - (1 - t) ** bend), foot + rise * t];
-      // The straight stock runs tangent to a scroll wound back towards the center.
-      const path = (s: number): Vec2 => {
+      const bow = (t: number): Vec3 => [
+        side * span * (1 - (1 - t) ** bend),
+        foot + rise * t,
+        0.34 * span * Math.sin(t * Math.PI * 0.78),
+      ];
+      const tipZ = bow(1)[2];
+      // The straight stock runs tangent to a scroll wound back towards the center while arching forward in depth.
+      const path = (s: number): Vec3 => {
         if (s <= join) return bow(s / join);
         const t = (s - join) / (1 - join);
         const r = radius * (1 - 0.82 * t);
-        return [side * (span - radius + r * Math.cos(turn * t)), foot + rise + r * Math.sin(turn * t)];
+        return [
+          side * (span - radius + r * Math.cos(turn * t)),
+          foot + rise + r * Math.sin(turn * t),
+          tipZ + 0.22 * r * Math.sin(turn * t),
+        ];
       };
       const leader = { path, start, span: travel, segments: 40,
         taper: (s: number) => 1.26 - 0.42 * s + 0.68 * lit((s - 0.935) / 0.065) };
@@ -69,18 +82,19 @@ export default defineEffect({
       for (let i = 0; i < n; i++) {
         const rank = i / (n - 1);
         const t = 0.16 + rank * 0.59;
-        const [x, y] = bow(t);
+        const [x, y, wz] = bow(t);
         const angle = Math.atan2(span * bend * (1 - t) ** (bend - 1), rise);
         const dx = Math.sin(angle), dy = Math.cos(angle);
         const length = leaf * (0.92 + 0.15 * Math.sin(rank * Math.PI) - 0.24 * rank);
-        // Both halves of a pair light from the weld out to their chisel points.
+        // Both halves of a pair light from the weld out to their chisel points, fanning forward and back in Z.
         rails.push({ start: start + travel * join * t, span: travel * 0.21, segments: 10, paired: true,
           path: s => {
             const v = 2 * s - 1, a = Math.abs(v);
             const reach = v < 0 ? length * (1 - 0.31 * rank ** 4) : length;
             const across = reach * v * (0.96 - 0.24 * a);
             const along = reach * a * (0.18 + 0.56 * a);
-            return [x + side * (across * dy + along * dx), y - across * dx + along * dy];
+            const dz = 0.28 * length * Math.sin(a * Math.PI * 0.72) * (v < 0 ? -1 : 1);
+            return [x + side * (across * dy + along * dx), y - across * dx + along * dy, wz + dz];
           },
           taper: s => {
             const a = Math.abs(2 * s - 1);
@@ -91,11 +105,11 @@ export default defineEffect({
     }
     // A central spear and two ferrules bind the matched fronds together.
     rails.push({ start: 0.14, span: travel * 0.69, segments: 16,
-      path: s => [0, foot - 0.22 + 3.28 * s],
+      path: s => [0, foot - 0.22 + 3.28 * s, 0.08 * Math.sin(s * Math.PI)],
       taper: s => 0.88 + 1.58 * Math.max(0, 1 - Math.abs(s - 0.875) * 9) - 0.88 * lit((s - 0.9) * 10) });
     for (const y of [foot - 0.06, foot + 0.1]) {
       rails.push({ start: 0.08, span: 0.17, segments: 6, paired: true,
-        path: s => [(s - 0.5) * 0.57, y], taper: s => 0.9 + 0.35 * Math.cos(s * 2 * Math.PI) });
+        path: s => [(s - 0.5) * 0.57, y, 0.14 * Math.cos((s - 0.5) * Math.PI)], taper: s => 0.9 + 0.35 * Math.cos(s * 2 * Math.PI) });
     }
     const fadeEnd = fx.duration * 0.94;
     const metal = keys([0, 0], [0.06, 1], [0.8, 1], [1, 0]);
@@ -107,7 +121,7 @@ export default defineEffect({
     for (const rail of rails) {
       const { path, start, span: sweep, taper, segments, paired } = rail;
       const progress = (u: number) => calm ? 1 : unit((u * fadeEnd - start) / sweep);
-      fx.ribbon({ name: paired ? 'leafLight' : 'tracery', path, segments, taper, dur: fadeEnd,
+      fx.ribbon({ name: paired ? 'leafLight' : 'tracery', path: offsetZ(path, 0.025), segments, taper, dur: fadeEnd,
         head: u => paired ? 0.5 + 0.5 * progress(u) : progress(u),
         tail: u => paired ? 0.5 - 0.5 * progress(u) : 0,
         width: u => gauge * inlay * power * light(u) * (calm ? lit(u * 3) : 1),
@@ -117,12 +131,12 @@ export default defineEffect({
       const dur = travel + 0.32;
       if (!calm) {
         const head = (u: number) => u * dur / travel;
-        fx.ribbon({ name: 'tracery', at: start, dur, path, segments: 10,
+        fx.ribbon({ name: 'tracery', at: start, dur, path: offsetZ(path, 0.035), segments: 10,
           head: u => unit(head(u)), tail: u => unit(head(u) - 0.16),
           width: u => gauge * inlay * power * 1.25 * lit((1 - u) * 6),
           color: 'core', taper: () => 1, glow: 0.82 });
       }
-      const pos = (u: number) => path(calm ? 1 : unit(u * dur / travel));
+      const pos = (u: number) => offsetZ(path, 0.045)(calm ? 1 : unit(u * dur / travel));
       const ray = (u: number) => gleam * power * (calm ? 0.5 : 1) * lit(u * 10) *
         (1 + 0.46 * lit((u * dur - travel + 0.15) / 0.15)) * lit((1 - u) * dur / 0.32);
       if (fx.look.edge > 0.2) fx.shape(glow, { name: 'gleams', at: start, dur, pos,

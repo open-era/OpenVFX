@@ -1,6 +1,36 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { concreteLight } from '../../shapes/concrete-caustics.ts';
 
+/** Low-poly bevelled concrete slab (12 vertices, 20 triangles = 60 vertices) lying flat on the ground. */
+function concreteSlab(height: number) {
+  const w = 0.91;
+  const d = 0.89 * height;
+  const bw = w - 0.03;
+  const bd = Math.max(0.1, d - 0.03);
+  const mid = 0.038;
+  const top = 0.052;
+  return {
+    kind: 'custom' as const,
+    positions: [
+      -w, -d, 0,   w, -d, 0,   w,  d, 0,  -w,  d, 0,
+      -w, -d, mid, w, -d, mid, w,  d, mid,-w,  d, mid,
+      -bw,-bd,top, bw,-bd,top, bw, bd,top,-bw, bd,top,
+    ],
+    indices: [
+      0, 2, 1,  0, 3, 2,
+      0, 1, 5,  0, 5, 4,
+      1, 2, 6,  1, 6, 5,
+      2, 3, 7,  2, 7, 6,
+      3, 0, 4,  3, 4, 7,
+      4, 5, 9,  4, 9, 8,
+      5, 6, 10, 5, 10, 9,
+      6, 7, 11, 6, 11, 10,
+      7, 4, 8,  7, 8, 11,
+      8, 9, 10, 8, 10, 11,
+    ],
+  };
+}
+
 function reflect(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
   const { radius, height, ripples, curl, width, drift, grain, stretch } = fx.p as Record<
     'radius' | 'height' | 'ripples' | 'curl' | 'width' | 'drift' | 'grain' | 'stretch', number
@@ -8,20 +38,38 @@ function reflect(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
   const size = radius * Math.sqrt(fx.intensity);
   const close = { size: keys([0, 1], [0.18, 0.84], [0.42, 0.35], [0.65, 0], [1, 0]) };
   const p = { height, ripples, curl, width, drift: drift * (calm ? 0.09 : 1), grain, stretch };
+  fx.mesh({
+    name: 'concrete',
+    geometry: concreteSlab(height),
+    size,
+    dur: 6,
+    close,
+    variation: 0,
+    speed: 0,
+    lift: 0,
+    gravity: 0,
+    spin: 0,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'core',
+    emissive: 0.06,
+    rim: 0.35,
+    fallback: 'none',
+  });
   fx.shape(concreteLight, {
-    name: 'concrete', size, dur: 6, close, glow: 0,
+    name: 'concrete', space: 'ground', pos: [0, 0, 0.054 * size], size, dur: 6, close, glow: 0,
     color: 'secondary', color2: 'primary', color3: 'core', p: { ...p, band: 0 },
   });
   fx.shape(concreteLight, {
-    name: 'waterlight', size, dur: 6, close, glow: 0.12,
+    name: 'waterlight', space: 'ground', pos: [0, 0, 0.059 * size], size, dur: 6, close, glow: 0.12,
     color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, band: 1 },
   });
   fx.shape(concreteLight, {
-    name: 'caustics', size, dur: 6, close, glow: 0.24,
+    name: 'caustics', space: 'ground', pos: [0, 0, 0.064 * size], size, dur: 6, close, glow: 0.24,
     color: 'accent', color2: 'primary', color3: 'core', p: { ...p, band: 2 },
   });
   fx.shape(concreteLight, {
-    name: 'concrete', size, dur: 6, close, glow: 0,
+    name: 'concrete', space: 'ground', pos: [0, 0, 0.067 * size], size, dur: 6, close, glow: 0,
     color: 'secondary', color2: 'primary', color3: 'core', p: { ...p, band: 3 },
   });
   fx.sound('splash' as Parameters<typeof fx.sound>[0], { loop: true, volume: 0.12 });

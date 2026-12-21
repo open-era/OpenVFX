@@ -15,7 +15,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration: 1.6,
-  extent: 2.12, extentMax: 2.36, center: [0, 0.74],
+  extent: 2.12, extentMax: 2.36, center: [0, 1.46],
   kind: 'sweep', objects: ['shelf', 'glass', 'lid'],
   params: {
     width: { default: 0.81, min: 0.63, max: 0.94, about: 'Half-width of the jar mould in shelf units.' },
@@ -54,29 +54,67 @@ export default defineEffect({
       const t = Math.max(0, u - glide);
       return calm ? 0 : -0.106 * Math.sin(2 * Math.PI * slide(u)) + 0.19 * Math.sin(48 * t) * Math.exp(-12 * t);
     };
+    // The shelf top is the shared shrink pivot. Its depth keeps the 30-degree
+    // flat mesh projection aligned with the painted front of the plank.
+    const top = 0.72;
+    const away = (2 - Math.sqrt(3)) * top;
+    const board = 0.96 * (1.76 + extra);
+    const front = width * 0.87;
+    fx.mesh({ name: 'shelf', dur: span, size: scale, pos: [0, away, top],
+      radius: u => -0.819 * extra * scale(u),
+      geometry: { kind: 'extrude', depth: 2 * front, bevel: lip * 0.14,
+        outline: [[-board, 0], [-board, -1.8 * lip], [board, -1.8 * lip], [board, 0]] },
+      color: 'secondary', color2: 'primary', color3: 'core', rim: 0.1, emissive: 0, fallback: 'none' });
+    fx.mesh({ name: 'shelf', dur: span, size: scale, pos: [0, away, top],
+      radius: u => (1.76 * 0.873 + 0.054 * extra) * scale(u),
+      geometry: { kind: 'extrude', depth: 1.6 * front, bevel: 0.018,
+        outline: [[-0.09, 0], [0.09, 0], [0.09, 1.8 * stop], [-0.09, 1.8 * stop]] },
+      color: 'secondary', color2: 'primary', color3: 'core', rim: 0.1, emissive: 0, fallback: 'none' });
     fx.shape(pantryShelf, {
-      name: 'shelf', dur: span, pos: u => [-0.819 * extra * scale(u), 1.008 * scale(u)],
+      name: 'shelf', dur: span, facing: 'upright',
+      pos: u => [-0.819 * extra * scale(u), top + 1.008 * scale(u), front * scale(u) - away],
       size: [u => (1.76 + extra) * scale(u), u => 1.8 * scale(u)],
       color: 'secondary', color2: 'primary', color3: 'core', p: { lip, stop }, glow: 0,
     });
     fx.shape(disc, {
-      name: 'contact', dur: span, pos: u => [x(u), -0.018 * scale(u)],
+      name: 'contact', dur: span, facing: 'floor', pos: u => [x(u), top + 0.006 * scale(u), -away],
       size: [u => width * 1.02 * scale(u), u => 0.085 * scale(u)], color: 'secondary', color2: 'dark',
       p: { radius: 0.83, hole: -0.1, bloom: 0 }, glow: 0,
     });
+    const vessel = { dur: span, pos: [0, away, top] as const, size: scale, radius: x, emissive: 0, fallback: 'none' as const };
+    const turn = (profile: [number, number][]) => ({ kind: 'lathe' as const, segments: 18,
+      profile: profile.map(([r, h]): [number, number] => [r * width, h * height]) });
+    const inner = 0.825 - wall - 0.038;
+    const level = 0.18 + 1.27 * fill;
+    fx.mesh({ ...vessel, name: 'glass', color: 'accent', color2: 'accent', color3: 'core', rim: 0.13,
+      geometry: turn([[inner - 0.12, 0.165], [inner, 0.235], [inner, level - 0.025], [inner - 0.035, level]]) });
+    // Opaque styles describe clear glass by the rolled foot and neck, leaving the window empty.
+    const opaque = fx.look.solid > 0;
+    if (opaque) {
+      fx.mesh({ ...vessel, name: 'glass', color: 'primary', color2: 'primary', color3: 'core', rim: 0.35,
+        geometry: turn([[0.61, 0], [0.755, 0.052], [0.79, 0.11], [0.72, 0.14]]) });
+      fx.mesh({ ...vessel, name: 'glass', color: 'primary', color2: 'primary', color3: 'core', rim: 0.35,
+        geometry: turn([[0.61, 1.49], [0.592, 1.51], [0.592, 1.65]]) });
+    } else {
+      fx.mesh({ ...vessel, name: 'glass', color: 'primary', color2: 'primary', color3: 'core', alpha: 0.19, rim: 0.65,
+        geometry: turn([[0.61, 0], [0.755, 0.052], [0.825, 0.215], [0.825, 1.275], [0.762, 1.427],
+          [0.61, 1.49], [0.592, 1.51], [0.592, 1.65]]) });
+    }
+    fx.mesh({ ...vessel, name: 'lid', color: 'accent', color2: 'secondary', color3: 'core', rim: 0.36, alpha: opaque ? 1 : 0.72,
+      geometry: turn([[0.59, 1.64], [0.71, 1.67], [0.71, 1.772], [0.66, 1.805]]) });
     fx.shape(preservingJar, {
-      name: 'glass', dur: span, pos: u => [x(u), 0.9 * height * scale(u)],
+      name: 'glass', dur: span, pos: u => [x(u), top + 0.9 * height * scale(u), -away],
       size: [u => width * scale(u), u => height * scale(u)], color: 'primary', color2: 'accent', color3: 'core', glow: 0,
       p: { level: -0.72 + 1.27 * fill, tilt: sway, gleam: u => -0.57 + phase * 0.13 + (calm ? 0 : 0.24 * slide(u)), wall },
     });
     fx.shape(jarLid, {
-      name: 'lid', dur: span, pos: u => [x(u), 1.69 * height * scale(u)],
+      name: 'lid', dur: span, pos: u => [x(u), top + 1.69 * height * scale(u), -away],
       size: [u => width * 0.81 * scale(u), u => height * 0.163 * scale(u)],
       color: 'accent', color2: 'secondary', color3: 'core', p: { ribs: Math.round(ribs) }, glow: 0,
     });
     fx.shape(burst, {
       name: 'gleam', at: dock, dur: span * 0.18,
-      pos: u => [x(glide + 0.18 * u) - 0.68 * width * scale(glide + 0.18 * u), 1.43 * height * scale(glide + 0.18 * u)],
+      pos: u => [x(glide + 0.18 * u) - 0.68 * width * scale(glide + 0.18 * u), top + 1.43 * height * scale(glide + 0.18 * u), -away + width * 0.36 * scale(glide + 0.18 * u)],
       size: u => glint * (calm ? 0.55 : Math.sqrt(fx.intensity)) * Math.sin(Math.PI * u) ** 2,
       rot: 0.2 * (phase - 0.5), color: 'core', color2: 'primary', glow: 0.6,
       p: { spikes: 4, inner: 0.23, sharp: 1.9, radius: 0.95, jitter: 0.035 },

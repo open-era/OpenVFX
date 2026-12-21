@@ -1,5 +1,76 @@
 import { defineShape } from '../core/index.ts';
 
+/** Closed solid geometry for one half of a bent pipe run: a band following the bend, with bulged socket collars. */
+export interface PipeSolid {
+  kind: 'extrude';
+  outline: readonly (readonly [number, number])[];
+  depth: number;
+  bevel: number;
+}
+
+/** Bounds of a pipe run's parameters, in the same units as the pipe-heat shape's uv. */
+export interface PipeRun {
+  span: number;
+  bore: number;
+  bend: number;
+  joint: number;
+  offset: number;
+}
+
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+
+/**
+ * Two solid halves of one bent pipe run, cut from the same silhouette the pipe-heat shape draws: the smooth
+ * step bend from uv.x -0.48..0.48, the round bore, and the two socket collars where the shape widens the pipe
+ * by 38%. The upper and lower halves split along the pipe's centre line so the mesh material can shade the
+ * top warm and the underside dark, as the drawn pipe is. Local coordinates are the shape's uv (the mesh's
+ * size scales them to effect units); depth runs away from the viewer, so the solid has real thickness and
+ * side walls in three.js while the flat hosts draw its outline.
+ */
+/** Height of the pipe run above the floor in the shape's uv units (the solid stands clear of the ground). */
+export const PIPE_LIFT = 0.36;
+
+export function pipeHalves({ span, bore, bend, joint, offset }: PipeRun): { upper: PipeSolid; lower: PipeSolid } {
+  const W = bore;
+  const x0 = -0.85 * offset;
+  const tAt = (x: number): number => clamp01((x - x0) / 0.48 + 0.5);
+  const step = (t: number): number => 2 * t * t * (3 - 2 * t) - 1;
+  const slope = (x: number): number => {
+    const t = tAt(x);
+    return 25 * bend * t * (1 - t);
+  };
+  const curveY = (x: number): number => PIPE_LIFT + offset + bend * step(tAt(x));
+  const smooth = (a: number, b: number, v: number): number => {
+    const k = clamp01((v - a) / (b - a));
+    return k * k * (3 - 2 * k);
+  };
+  const bandAt = (x: number): number => {
+    const d = Math.abs(Math.abs(x - x0) - joint);
+    return 1 - smooth(0.62 * W, 0.85 * W + 0.0001, d);
+  };
+  const halfH = (x: number): number => {
+    const s = slope(x);
+    return W * (1 + 0.38 * bandAt(x)) * Math.sqrt(1 + s * s);
+  };
+  const raw: number[] = [-span, span];
+  for (let k = 0; k < 6; k++) raw.push(x0 - 0.48 + (0.96 * k) / 5);
+  for (const side of [-1, 1]) {
+    const c = x0 + side * joint;
+    for (const d of [-0.85, -0.62, 0.62, 0.85]) raw.push(c + d * W);
+  }
+  const sorted = raw.map((x) => Math.max(-span, Math.min(span, x))).sort((a, b) => a - b);
+  const xs: number[] = [];
+  for (const x of sorted) if (!xs.length || x - xs[xs.length - 1]! > 0.004) xs.push(x);
+  const top = xs.map((x) => [x, curveY(x) + halfH(x)] as const);
+  const mid = xs.map((x) => [x, curveY(x)] as const);
+  const low = xs.map((x) => [x, curveY(x) - halfH(x)] as const);
+  const depth = 2 * W * 1.15;
+  return {
+    upper: { kind: 'extrude', outline: [...top, ...mid.slice().reverse()], depth, bevel: 0 },
+    lower: { kind: 'extrude', outline: [...mid, ...low.slice().reverse()], depth, bevel: 0 },
+  };
+}
+
 // A smooth step joins the straight runs. Correct its vertical distance by
 // the local slope so the bore stays the same width through the bend.
 export const pipeHeat = defineShape({

@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, fall, keys, pulse, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { antennaTipFuzz, rabbitEarRods, tvSetGhostScreen } from '../../shapes/tech-ghosting-double-image-signal.ts';
 
 type Params =
@@ -62,6 +62,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const setH = 1.12 * setS;
   const topOfSetY = setY + 0.54 * setS;
 
+  // The whole TV stands in space on separate depth planes: the cabinet face looks straight out from the
+  // origin, the rabbit ears and their hanging fuzz sit a little in front, the signal arcs bow out between
+  // them and the static snow fans through depth. Flat hosts ignore z, so the 2D picture is unchanged.
+  const zFace = 0;
+  const zRod = 0.1;
+  const zTip = (side: -1 | 1): number => 0.125 + (side > 0 ? 0.045 : 0);
+
   const rodQuad = (1.12 + 0.62 * rodLenParam) * (0.74 + 0.26 * setS);
   const rodLenUv = Math.min(0.76, 0.36 + 0.26 * rodLenParam);
   const nudgeRad = nudge * 0.12;
@@ -80,7 +87,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'setCabinet',
     loop: false,
     dur: OPEN,
-    pos: [0, setY],
+    pos: [0, setY, zFace],
+    facing: 'upright',
     size: [(u) => setW * openPop(u), (u) => setH * openPop(u)],
     color: 'secondary',
     color2: 'accent',
@@ -94,7 +102,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'rabbitEars',
     loop: false,
     dur: OPEN,
-    pos: (u) => [0, openTopY(u)],
+    pos: (u): Vec3 => [0, openTopY(u), zRod],
+    facing: 'upright',
     size: (u) => rodQuad * (0.6 + 0.4 * ease.outCubic(u)),
     color: 'primary',
     color2: 'core',
@@ -109,7 +118,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(tvSetGhostScreen, {
     name: 'setCabinet',
     at: OPEN,
-    pos: [0, setY],
+    pos: [0, setY, zFace],
+    facing: 'upright',
     size: [setW, setH],
     color: 'secondary',
     color2: 'accent',
@@ -124,7 +134,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(rabbitEarRods, {
     name: 'rabbitEars',
     at: OPEN,
-    pos: [0, topOfSetY],
+    pos: [0, topOfSetY, zRod],
+    facing: 'upright',
     size: rodQuad,
     color: 'primary',
     color2: 'core',
@@ -146,9 +157,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'tipFuzz',
       loop: false,
       dur: OPEN,
-      pos: (u) => {
+      pos: (u): Vec3 => {
         const rq = rodQuad * (0.6 + 0.4 * ease.outCubic(u));
-        return rodTipPos(side, openTopY(u), rq, rodLenUv * (0.12 + 0.88 * ease.outCubic(u)), spread, 0, 0);
+        const tip = rodTipPos(side, openTopY(u), rq, rodLenUv * (0.12 + 0.88 * ease.outCubic(u)), spread, 0, 0);
+        return [tip[0], tip[1], zTip(side)];
       },
       size: (u) => fuzzQuad * ease.outCubic(Math.max(0, (u - 0.15) / 0.85)),
       color: 'accent',
@@ -161,7 +173,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(antennaTipFuzz, {
       name: 'tipFuzz',
       at: OPEN,
-      pos: (u) => rodTipPos(side, topOfSetY, rodQuad, rodLenUv, spread, nudgeRad, u),
+      pos: (u): Vec3 => {
+        const tip = rodTipPos(side, topOfSetY, rodQuad, rodLenUv, spread, nudgeRad, u);
+        return [tip[0], tip[1], zTip(side)];
+      },
       size: fuzzQuad,
       color: 'accent',
       color2: 'core',
@@ -182,14 +197,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'signalArcs',
       at: delay,
       dur: PERIOD,
-      path: (s: number, u: number): Vec2 => {
+      path: (s: number, u: number): Vec3 => {
         const pL = rodTipPos(-1, topOfSetY, rodQuad, rodLenUv, spread, nudgeRad, u);
         const pR = rodTipPos(1, topOfSetY, rodQuad, rodLenUv, spread, nudgeRad, u);
         const x = pL[0] + (pR[0] - pL[0]) * s;
         const baseY = pL[1] + (pR[1] - pL[1]) * s;
         const arch = Math.sin(s * Math.PI) * (0.22 + 0.14 * arcSign * Math.sin(u * TAU + i));
         const jitter = calm ? 0 : Math.sin(s * 14.0 - u * TAU * 2) * 0.042 * ghost;
-        return [x, baseY + arch + jitter];
+        // The broadcast arc bows forward in depth between the two rod tips.
+        const bow = Math.sin(s * Math.PI) * (0.16 + 0.06 * arcSign * Math.sin(u * TAU + i));
+        return [x, baseY + arch + jitter, zRod + 0.01 + bow];
       },
       head: (u) => ease.outCubic(Math.min(1, u * 1.4)),
       tail: (u) => ease.in(Math.max(0, (u - 0.18) / 0.82)),
@@ -227,6 +244,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       wobble: calm ? undefined : { amp: 0.12, freq: 2.2 },
       color: ['core', 'accent', 'secondary'],
       glow: 0.75,
+      depthOffset: (p) => 0.12 + ((p.r[3] ?? 0.5) - 0.5) * 0.5 * p.u,
       close: shrinkOut,
     });
   }
@@ -272,6 +290,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       ...(flat ? {} : { alphaOver: fall(0.35) }),
       color: ['core', 'primary', 'accent'],
       glow: 0.9,
+      depthOffset: (p) => 0.12 + ((p.r[3] ?? 0.5) - 0.5) * 0.45,
     });
   }
 

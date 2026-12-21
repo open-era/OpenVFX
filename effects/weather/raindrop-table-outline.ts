@@ -14,6 +14,14 @@ const DISS_END = 2.82;
 // Extra room round the table and the rim inside their quads, so ink outlines, beads and glow never touch a quad edge.
 const PAD_TABLE = 0.14;
 const PAD_OUT = 0.56;
+// The dining table is built in space: its solid top and frame stand on the floor (height 0), and the drawn top
+// surface, the wet outline and the running beads lie flat on the tabletop. Heights are in effect units above 0.
+const TABLE_H = 1.45;
+const SLAB_T = 0.11;
+const APRON_H = 0.16;
+const TOP_LIFT = 0.04;
+const OUTLINE_LIFT = 0.07;
+const BEADS_LIFT = 0.1;
 
 type Params =
   | 'tableWidth' | 'tableDepth' | 'corner' | 'lineWidth'
@@ -95,10 +103,44 @@ function buildLayers(fx: Fx<Params>, calm: boolean): void {
   const layerCurve = (layerAt: number, layerDur: number, fn: (t: number) => number): ((u: number) => number) =>
     (u) => fn(layerAt + u * layerDur);
 
-  // The table: the object the rain traces. It stands from the start and dissolves away at the end (in reduced motion
-  // it holds still to the end of the play, so the calm picture never flashes).
+  // The dining table as a solid prop standing on the floor: a slab top and a frame (apron and two plank legs),
+  // each cut from its side outline and extruded across the table's depth, dissolving in the same wear window.
+  const legHalf = Math.min(0.14, hx * 0.08);
+  const legX = hx * 0.76;
+  const apronHalf = hx * 0.88;
+  const slabBottom = TABLE_H - SLAB_T;
+  const apronBottom = slabBottom - APRON_H;
+  const slabOutline: readonly (readonly [number, number])[] = [
+    [-hx, slabBottom], [hx, slabBottom], [hx, TABLE_H], [-hx, TABLE_H],
+  ];
+  const frameOutline: readonly (readonly [number, number])[] = [
+    [-apronHalf, slabBottom], [apronHalf, slabBottom], [apronHalf, apronBottom],
+    [legX + legHalf, apronBottom], [legX + legHalf, 0], [legX - legHalf, 0], [legX - legHalf, apronBottom],
+    [-legX + legHalf, apronBottom], [-legX + legHalf, 0], [-legX - legHalf, 0], [-legX - legHalf, apronBottom],
+    [-apronHalf, apronBottom],
+  ];
+  const solidDur = calm ? DUR : END;
+  // The solids clear a touch before the drawn top finishes wearing away, so in the flat view the side silhouette
+  // never lingers in the gaps of the dissolving top drawing.
+  const solidWear = calm ? 0 : layerCurve(0, END, (t) => ease.inOut(clamp01((t - (DISS_START - 0.04)) / 0.2)));
+  fx.mesh({
+    name: 'tableTop', geometry: { kind: 'extrude', outline: slabOutline, depth: 2 * hy, bevel: 0.03 },
+    dur: solidDur, size: 1, count: 1, variation: 0, pos: [0, 0, 0],
+    color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.4, emissive: 0.12,
+    erode: solidWear, fallback: 'none',
+  });
+  fx.mesh({
+    name: 'tableLegs', geometry: { kind: 'extrude', outline: frameOutline, depth: 2 * hy * 0.84, bevel: 0.03 },
+    dur: solidDur, size: 1, count: 1, variation: 0, pos: [0, 0, 0],
+    color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.4, emissive: 0.1,
+    erode: solidWear, fallback: 'none',
+  });
+
+  // The table: the object the rain traces. Its drawn top surface lies flat on the slab from the start and
+  // dissolves away at the end (in reduced motion it holds still to the end of the play, so the calm picture never
+  // flashes).
   fx.shape(diningTable, {
-    name: 'table', dur: calm ? DUR : END, size: S_table,
+    name: 'table', space: 'ground', pos: [0, 0, TABLE_H + TOP_LIFT], dur: calm ? DUR : END, size: S_table,
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.05,
     p: {
       hx: hx / S_table, hy: hy / S_table, rad: rad / S_table, seed,
@@ -118,7 +160,8 @@ function buildLayers(fx: Fx<Params>, calm: boolean): void {
     return rise * ease.out(fall);
   };
   fx.shape(wetOutline, {
-    name: 'outline', at: outlineAt, dur: outlineDur, size: S_out,
+    name: 'outline', space: 'ground', pos: [0, 0, TABLE_H + OUTLINE_LIFT],
+    at: outlineAt, dur: outlineDur, size: S_out,
     color: 'accent', color2: 'core', color3: 'secondary', glow: 0.35,
     p: {
       hx: hx / S_out, hy: hy / S_out, rad: rad / S_out,
@@ -137,7 +180,8 @@ function buildLayers(fx: Fx<Params>, calm: boolean): void {
   const beadsAt = calm ? 0 : traceAt;
   const beadsDur = calm ? DUR : traceTime + 0.28;
   fx.shape(rainBeads, {
-    name: 'beads', at: beadsAt, dur: beadsDur, size: S_out,
+    name: 'beads', space: 'ground', pos: [0, 0, TABLE_H + BEADS_LIFT],
+    at: beadsAt, dur: beadsDur, size: S_out,
     color: 'accent', color2: 'core', color3: 'secondary', glow: 0.45,
     p: {
       hx: hx / S_out, hy: hy / S_out, rad: rad / S_out,
@@ -157,6 +201,7 @@ function buildLayers(fx: Fx<Params>, calm: boolean): void {
       name: 'rain', at: 0, count: Math.max(1, Math.round(drops * 0.45 * fx.intensity)),
       sprite: 'mote', life: [DUR + 0.1, DUR + 0.3],
       from: { shape: 'box', w: Math.max(0.6, 2 * (hx - 0.3)), h: Math.max(0.4, 2 * (hy - 0.3)) },
+      flight: { from3d: { shape: 'sphere', at: [0, TABLE_H + 0.06, 0], r: Math.min(hx, hy) * 0.42 } },
       speed: 0, size: [0.04, 0.065],
       color: ['core', 'primary', 'secondary'],
       alphaOver: 1, glow: 0.5,
@@ -165,6 +210,7 @@ function buildLayers(fx: Fx<Params>, calm: boolean): void {
       name: 'splash', at: 0, count: Math.max(1, Math.round(splash * 0.35 * fx.intensity)),
       sprite: 'mote', life: [DUR + 0.1, DUR + 0.3],
       from: { shape: 'box', w: 2 * (hx + 0.04), h: 2 * (hy + 0.04) },
+      flight: { from3d: { shape: 'sphere', at: [0, TABLE_H + 0.06, 0], r: Math.min(hx, hy) * 0.42 } },
       speed: 0, size: [0.035, 0.06],
       color: ['core', 'accent', 'primary'],
       alphaOver: 1, glow: 0.5,
@@ -180,16 +226,19 @@ function buildLayers(fx: Fx<Params>, calm: boolean): void {
       size: [0.04, 0.065], aspect: [3.6, 5.6],
       color: ['core', 'primary', 'secondary'],
       alphaOver: keys([0, 0], [0.12, 1], [0.45, 1], [1, 0]), glow: 0.65,
+      depthOffset: (p) => (p.r[3] - 0.5) * 2 * (hy + 0.1),
     });
     // Splash droplets kicked up where the rain meets the tabletop and the rim.
     fx.sprites({
       name: 'splash', at: 0.1, emit: 1.65, count: Math.max(1, Math.round(splash * fx.intensity)),
       sprite: 'mote', life: [0.2, 0.4],
       from: { shape: 'box', w: 2 * (hx + 0.04), h: 2 * (hy + 0.04) },
+      flight: { from3d: { shape: 'sphere', at: [0, TABLE_H + 0.08, 0], r: 0.85 } },
       spread: 1, speed: [0.35, 1.3], gravity: 5.5, drag: 3.5,
       size: [0.04, 0.075], sizeOver: keys([0, 1], [0.7, 1], [1, 0.2]),
       color: ['core', 'accent', 'primary'],
       alphaOver: keys([0, 0], [0.1, 1], [0.55, 1], [1, 0]), glow: 0.55,
+      depthOffset: (p) => (p.r[3] - 0.5) * 2 * (hy * 0.9),
     });
   }
 

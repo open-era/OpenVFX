@@ -24,7 +24,8 @@ function bubblePos(
   bubS: number,
   cinchPeakU: number,
   calm: boolean,
-): [number, number] {
+  tilt: number,
+): [number, number, number] {
   const baseAng = -Math.PI / 2 + (idx + 0.5) * (TAU / count) + (count === 3 ? 0.52 : 0.28);
   // Drift inward to cinch tight while preserving clear visibility of the central knot, then recoil slightly as it pops!
   const pull = u < cinchPeakU
@@ -35,16 +36,15 @@ function bubblePos(
   const r = spread * (1 - pull) + minR * pull;
   const twist = (calm ? 0.32 : 1.05) * (0.55 + 0.45 * tight) * pull;
   const ang = baseAng + twist;
-  return [Math.cos(ang) * r, Math.sin(ang) * r + 0.1];
+  return [Math.cos(ang) * r, Math.sin(ang) * r + 0.1, -tilt * r * Math.cos(ang - 0.35)];
 }
 
 /** Shared builder for full and reduced-motion versions. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const tight = fx.p.loopTightness;
-  const count = Math.round(fx.p.bubbleCount);
-  const kSpeed = fx.p.knotSpeed;
-  const bubS = fx.p.bubbleSize;
-  const spread = fx.p.tangleSpread;
+  const { loopTightness: tight, bubbleCount, knotSpeed: kSpeed, bubbleSize: bubS, tangleSpread: spread,
+    glyphDust, wispCount, inkFlecks } = fx.p as Record<Params, number>;
+  const count = Math.round(bubbleCount);
+  const tilt = fx.rand.range(0.38, 0.64);
   const k = fx.intensity;
 
   const flat = fx.look.solid > 0;
@@ -63,7 +63,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const knotCenter: [number, number] = [0, 0.04];
 
   // 1. Thin smoky wisps curling gently upward behind the bubbles as the knot loosens (buoyant negative gravity).
-  const wispTotal = Math.round(fx.p.wispCount * k);
+  const wispTotal = Math.round(wispCount * k);
   if (wispTotal > 0) {
     fx.sprites({
       name: 'hexWisps',
@@ -73,6 +73,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.12,
       life: [0.2, 0.32],
       from: { shape: 'disc', r: spread * 0.58, at: [0, 0.08] },
+      depthOffset: (p) => (p.r[3] - 0.5) * spread * (tilt + 0.65 * p.u),
       dir: Math.PI / 2,
       spread: 1.5,
       speed: [0.45, 1.05],
@@ -110,7 +111,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       segments: 20,
       path: (s, u) => {
         const bu = clamp01((u * tailDur + 0.03) / bubDur);
-        const [bx, by] = bubblePos(i, count, bu, spread, tight, bubS, cinchPeakU, calm);
+        const [bx, by, bz] = bubblePos(i, count, bu, spread, tight, bubS, cinchPeakU, calm, tilt);
         const [kx, ky] = knotCenter;
         const toAng = Math.atan2(ky - by, kx - bx);
         const x0 = bx + Math.cos(toAng) * 0.24 * bubS;
@@ -120,7 +121,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         // Curly wet-string loop swelling in the middle and cinching tighter with loopTightness.
         const loopR = (0.14 + 0.16 * tight) * Math.sin(Math.PI * s) * (1 - 0.35 * ease.outCubic(Math.min(1, u / 0.7)));
         const swirl = TAU * (s * (1.1 + 0.45 * tight) - u * (calm ? 0.5 : 1.45)) + i * (TAU / count);
-        return [lx + Math.cos(swirl) * loopR, ly + Math.sin(swirl) * loopR];
+        const z = bz * (1 - s) + loopR * Math.sin(2 * swirl) * 0.7;
+        return [lx + Math.cos(swirl) * loopR, ly + Math.sin(swirl) * loopR, z];
       },
     });
   }
@@ -131,7 +133,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'knotCrest',
     at: 0.08,
     dur: crestDur,
-    pos: knotCenter,
+    pos: [knotCenter[0], knotCenter[1], 0], facing: 'upright',
     size: (0.78 + 0.22 * tight) * bubS,
     color: 'primary',
     color2: 'secondary',
@@ -170,8 +172,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   for (let i = 0; i < count; i++) {
     fx.shape(speechBubbleGlyph, {
       name: 'speechBubbles',
+      facing: [tilt * 0.7, 0.24, 1],
       dur: bubDur,
-      pos: (u) => bubblePos(i, count, u, spread, tight, bubS, cinchPeakU, calm),
+      pos: (u) => bubblePos(i, count, u, spread, tight, bubS, cinchPeakU, calm, tilt),
       size: (u) => {
         const sIn = u < 0.14 ? 0.28 + 0.72 * ease.outBack(u / 0.14) : 1;
         return 0.88 * bubS * sIn;
@@ -183,7 +186,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       p: {
         glyph: i,
         tailAng: (u) => {
-          const [bx, by] = bubblePos(i, count, u, spread, tight, bubS, cinchPeakU, calm);
+          const [bx, by] = bubblePos(i, count, u, spread, tight, bubS, cinchPeakU, calm, tilt);
           return Math.atan2(knotCenter[1] - by, knotCenter[0] - bx);
         },
         tangle: (u) => {
@@ -201,7 +204,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // 5. Sparkling glyph-dust motes bursting upward as the knotted bubbles pop (buoyant negative gravity).
-  const dustTotal = Math.round(fx.p.glyphDust * k);
+  const dustTotal = Math.round(glyphDust * k);
   if (dustTotal > 0) {
     fx.sprites({
       name: 'glyphSparks',
@@ -211,6 +214,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.12,
       life: [0.2, 0.34],
       from: { shape: 'ring', r: spread * 0.56, at: [0, 0.1] },
+      depthOffset: (p) => (p.r[3] - 0.5) * spread * (tilt + 0.65 * p.u),
       dir: Math.PI / 2,
       spread: TAU,
       speed: [0.75, 1.85],
@@ -228,7 +232,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // 6. Broken ink-glyph shards scattering outward and falling under real downward gravity when the bubbles pop!
-  const fleckTotal = Math.round(fx.p.inkFlecks * k);
+  const fleckTotal = Math.round(inkFlecks * k);
   if (fleckTotal > 0) {
     fx.sprites({
       name: 'inkShards',
@@ -238,6 +242,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.11,
       life: [0.2, 0.32],
       from: { shape: 'ring', r: spread * 0.5, at: [0, 0.1] },
+      depthOffset: (p) => (p.r[3] - 0.5) * spread * (tilt + 0.65 * p.u),
       dir: Math.PI / 2,
       spread: TAU,
       speed: [0.85, 1.95],
@@ -266,6 +271,7 @@ export default defineEffect({
   id: 'debuff.scrambled-speech-glyph-hex',
   title: 'Scrambled Speech Glyph Hex',
   category: 'debuff',
+  kind: 'orbit',
   source: 'scrambled-speech-glyph-hex/snarlwhisk-bubble-knot',
   use: 'Round speech bubbles filled with jumbled glyphs drift together as their tails twist into a tight central knot, then pop into sparkling glyph dust and ink flecks; play for silence, confuse or muddled-speech hexes.',
   find: {

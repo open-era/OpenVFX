@@ -65,12 +65,14 @@ export default defineEffect({
       const shift = fx.rand.range(-0.12, 0.12);
       const phase = fx.rand.angle();
       const w = width * weight * fx.rand.range(0.87, 1.13) * (flat ? 1.24 : 1);
-      // Follow the same chipped lip on both sides of the cut.
-      const point = (s: number, lip = 0): [number, number] => {
+      const wallZ = fx.rand.range(-0.02, 0.02) * weight;
+      const depth = w * 1.1;
+      // Follow the same chipped lip on both sides of the cut, recessed along wall depth so the gouges hold real relief.
+      const point = (s: number, lip = 0, zOff = 0): [number, number, number] => {
         const along = (0.5 - s) * run + shift;
         const across = offset * spacing * (1.1 - 0.23 * s) + 0.11 * Math.sin(Math.PI * s)
           + w * (lip + 0.09 * Math.sin(44 * s + phase) + 0.045 * Math.sin(93 * s));
-        return [dx * along + dy * across, dy * along - dx * across];
+        return [dx * along + dy * across, dy * along - dx * across, wallZ + zOff];
       };
       const head = (u: number) => ease.out(Math.min(1, u * dur / reveal));
       const taper = (s: number) => Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.65)
@@ -82,34 +84,36 @@ export default defineEffect({
         for (const s of [0.32, 0.68]) {
           const start = at + reveal * (1 - Math.sqrt(1 - s));
           fx.shape(glow, {
-            name: 'haze', at: start, dur: 2.6 - start, pos: point(s), size: Math.min(0.64, run * 0.28) * weight,
+            name: 'haze', at: start, dur: 2.6 - start, pos: point(s, 0, 0.015), facing: 'upright',
+            size: Math.min(0.64, run * 0.28) * weight,
             color: 'secondary', color2: 'primary', glow: 1,
             alpha: keys([0, 0], [0.08, 0.37], [0.52, 0.17], [1, 0]),
           });
         }
       }
       fx.ribbon({
-        ...band, name: 'groove', path: s => point(s), width: u => 1.65 * w * hold(u),
+        ...band, name: 'groove', path: s => point(s, 0, -depth * Math.sin(Math.PI * s)), width: u => 1.65 * w * hold(u),
         color: ['accent', 'secondary', 'secondary', 'primary'], alpha: u => fade(u) * (flat ? 1 : 0.8), glow: 0,
       });
       fx.ribbon({
-        ...band, name: 'edge', path: s => point(s, 0.36 * taper(s)), width: u => w * hold(u) * 0.77,
+        ...band, name: 'edge', path: s => point(s, 0.36 * taper(s), 0.55 * w * Math.sin(Math.PI * s)), width: u => w * hold(u) * 0.77,
         color: ['secondary', 'primary', 'accent', 'primary'], glow: 0.55,
       });
       fx.ribbon({
-        ...band, name: 'filament', path: s => point(s, 0.13 * taper(s)),
+        ...band, name: 'filament', path: s => point(s, 0.13 * taper(s), -0.35 * depth * Math.sin(Math.PI * s)),
         width: u => w * hold(u) * (0.43 + 0.25 * Math.exp(-9 * u)),
         color: ['primary', 'core', 'accent', 'core', 'secondary'], glow: 0.9,
       });
       for (let j = 0; j < 5; j++) {
         const s = 0.18 + 0.15 * j + fx.rand.range(-0.04, 0.04);
-        const [x, y] = point(s);
+        const [x, y, z] = point(s, 0, -0.3 * depth * Math.sin(Math.PI * s));
         const reach = split * fx.rand.range(0.37, 1.04) * fx.rand.sign();
         const bend = fx.rand.range(-0.13, 0.2);
+        const zTip = wallZ + fx.rand.range(0, 0.045) * weight;
         const start = at + reveal * (1 - Math.sqrt(1 - s));
         fx.ribbon({
           name: 'splinters', at: start, dur: 2.6 - start, segments: 3, alpha: fade,
-          path: t => [x + bend * reach * t * t, y + reach * t], head: u => Math.min(1, 12 * u),
+          path: t => [x + bend * reach * t * t, y + reach * t, z + (zTip - z) * t], head: u => Math.min(1, 12 * u),
           taper: t => 1 - t, width: u => w * 0.57 * hold(u),
           color: ['accent', 'secondary'], glow: 0.15,
         });

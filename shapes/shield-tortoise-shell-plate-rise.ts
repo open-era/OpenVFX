@@ -5,6 +5,33 @@
 // 3. seamSocket: a single pointy-top hexagonal seam ring used for the expanding ward ripple and flat dusk base.
 import { defineShape } from '../core/define.ts';
 
+/** One of the 11 scute slots of the carapace grid, in the same order as the shader's carapaceSlot table. */
+export interface ScuteSlot {
+  gridX: number;
+  gridY: number;
+  rank: number;
+  slotIdx: number;
+  crown: number;
+  slideX: number;
+  slideY: number;
+}
+
+const S3 = 1.7320508;
+/** All 11 slots back to front, matching carapaceSlot() in the shaders below (i = 0 .. 10). */
+export const TORTOISE_SLOTS: readonly ScuteSlot[] = [
+  { gridX: -3, gridY: S3, rank: 3, slotIdx: 7, crown: 0.01, slideX: -0.92, slideY: 0.52 },
+  { gridX: 3, gridY: S3, rank: 3, slotIdx: 8, crown: 0.01, slideX: 0.92, slideY: 0.52 },
+  { gridX: -1, gridY: S3, rank: 2, slotIdx: 3, crown: 0.04, slideX: -0.52, slideY: 0.78 },
+  { gridX: 1, gridY: S3, rank: 2, slotIdx: 4, crown: 0.04, slideX: 0.52, slideY: 0.78 },
+  { gridX: -2, gridY: 0, rank: 1, slotIdx: 1, crown: 0.06, slideX: -0.95, slideY: 0.05 },
+  { gridX: 2, gridY: 0, rank: 1, slotIdx: 2, crown: 0.06, slideX: 0.95, slideY: 0.05 },
+  { gridX: 0, gridY: 0, rank: 0, slotIdx: 0, crown: 0.11, slideX: 0, slideY: 0.14 },
+  { gridX: -3, gridY: -S3, rank: 3, slotIdx: 9, crown: -0.01, slideX: -0.92, slideY: -0.52 },
+  { gridX: 3, gridY: -S3, rank: 3, slotIdx: 10, crown: -0.01, slideX: 0.92, slideY: -0.52 },
+  { gridX: -1, gridY: -S3, rank: 2, slotIdx: 5, crown: 0.02, slideX: -0.54, slideY: -0.78 },
+  { gridX: 1, gridY: -S3, rank: 2, slotIdx: 6, crown: 0.02, slideX: 0.54, slideY: -0.78 },
+];
+
 const CARAPACE_COMMON = `
 float tortoiseHex(vec2 p, float r) {
   vec2 k = vec2(-0.8660254, 0.5);
@@ -91,6 +118,10 @@ export const scuteCarapace = defineShape({
     shiftY: -0.18,
     /** First back-to-front slot index drawn by this batch (0 for slots 0..5, 6 for slots 6..10). */
     startIdx: 0,
+    /** First slotIdx drawn when show > 0 (-1 draws every slot in the batch). */
+    first: 0,
+    /** Number of contiguous slotIdx values drawn from first; 0 draws every slot in the batch. */
+    show: 0,
   },
   glsl:
     CARAPACE_COMMON +
@@ -123,7 +154,8 @@ vec4 shape(vec2 uv) {
     float endU = max(atU + 0.34, 1.0 - rank * p_closeStep);
     float lu = clamp((U - atU) / max(endU - atU, 1e-4), 0.0, 1.0);
     float op = scuteOpenCurve(lu);
-    float on = inRange * step(slotIdx, p_count - 0.5) * step(atU, U) * step(U, endU) * step(0.015, op);
+    float inPick = p_show < 0.5 ? 1.0 : step(p_first - 0.5, slotIdx) * step(slotIdx, p_first + p_show - 0.5);
+    float on = inRange * inPick * step(slotIdx, p_count - 0.5) * step(atU, U) * step(U, endU) * step(0.015, op);
 
     float lift = scuteLiftCurve(lu);
     float slideDist = p_spread * (rank < 0.5 ? 0.2 : 0.7 + 0.24 * rank);
@@ -258,10 +290,11 @@ vec4 shape(vec2 uv) {
   float pxLocal = max(PIXEL, 0.7071 * length(fwidth(uv))) * (p_quad / max(sockScale, 0.1));
   float edgeFade = 1.0 - smoothstep(0.8, 0.96, max(abs(uv.x), abs(uv.y)));
 
-  int baseIdx = int(p_startIdx + 0.5);
   vec4 acc = vec4(0.0);
-  for (int k = 0; k < 6; k++) {
-    int i = baseIdx + k;
+  for (int pass = 0; pass < 2; pass++) {
+    int baseIdx = int(p_startIdx + 0.5) + pass * 6;
+    for (int k = 0; k < 6; k++) {
+      int i = baseIdx + k;
     float inRange = step(float(i), 10.5);
     vec2 gridPos = vec2(0.0);
     float rank = 0.0;
@@ -324,7 +357,8 @@ vec4 shape(vec2 uv) {
       col = mix(col, c1, clamp(coreFil * 0.82 + band * 0.18 * hotGain, 0.0, 1.0));
       sCol = vec4(col, a);
     }
-    acc = scuteOver(sCol, acc);
+      acc = scuteOver(sCol, acc);
+    }
   }
   return vec4(acc.rgb, acc.a * edgeFade);
 }

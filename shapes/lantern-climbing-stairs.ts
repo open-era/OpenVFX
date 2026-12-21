@@ -7,7 +7,7 @@ export const lanternClimb = defineShape({
   about: 'A climbing flight of stone slabs with a lantern, its halo and rising embers travelling up the treads.',
   params: {
     layer: 0, steps: 6, run: 0.6, rise: 0.46, tread: 1.04, thick: 0.26, depth: 0.24, glow: 0.74,
-    lantern: 0.26, linger: 0.55, flicker: 0.16, phase: 0, calm: 0, power: 1, nominal: 3.7,
+    lantern: 0.26, linger: 0.55, flicker: 0.16, phase: 0, calm: 0, power: 1, nominal: 3.7, onlyStep: -1,
   },
   glsl: `float boxSd(vec2 p, vec2 b) {
   vec2 q = abs(p) - b;
@@ -89,7 +89,8 @@ vec4 shape(vec2 uv) {
     vec2 bestQ = vec2(0.0);
     for (int j = 0; j < 3; j++) {
       float k = k0 + float(j - 1);
-      float valid = (k >= -0.25 && k <= N - 0.75) ? 1.0 : 0.0;
+      float matchOnly = p_onlyStep < -0.5 ? 1.0 : step(abs(k - p_onlyStep), 0.25);
+      float valid = (k >= -0.25 && k <= N - 0.75) ? matchOnly : 0.0;
       float kk = clamp(k, 0.0, N - 1.0);
       vec2 q = P - vec2((kk - 0.5 * (N - 1.0)) * run, (kk - 0.5 * (N - 1.0)) * rise);
       float d = valid > 0.5 ? slabSd(q, hw, th, dv) : 100.0;

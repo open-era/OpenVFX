@@ -1,8 +1,17 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { lunarBands, lunarFace } from '../../shapes/ringed-moon.ts';
 
 type Params = 'radius' | 'reach' | 'width' | 'opening' | 'tilt' | 'count' | 'precession' | 'relief';
+
+// The orbit plane lies in space, its normal facing the default view: local right, height and depth axes.
+const ORBIT_PLANE: Vec3 = [0, 0.427, 0.904];
+// Depth of the back (drawn behind the moon) and front (drawn over it) halves of each belt in space.
+const BELT_Z: Record<'outerRing' | 'innerRing' | 'stones', readonly [number, number]> = {
+  outerRing: [-0.009, 0.009],
+  innerRing: [-0.003, 0.003],
+  stones: [-0.006, 0.006],
+};
 
 function draw(fx: Fx<Params>, calm: boolean) {
   const p = fx.p;
@@ -20,6 +29,7 @@ function draw(fx: Fx<Params>, calm: boolean) {
       const opening = (u: number) => p.opening + (calm ? 0 : p.precession * 0.22 * Math.cos(angle(u)));
       fx.shape(lunarBands, {
         name, dur, close, size: size * p.reach * (inner ? 0.74 : 1) / 0.84,
+        pos: [0, 0, BELT_Z[name][side > 0 ? 0 : 1]], facing: ORBIT_PLANE,
         color: stones ? 'accent' : 'primary', color2: stones ? 'core' : 'secondary', color3: 'accent',
         glow: 0,
         p: {

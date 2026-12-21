@@ -44,10 +44,10 @@ export default defineEffect({
     const press = (u: number) => ease.outCubic(clamp01((u * 2.6 - 0.14) / 0.32));
     const angle = tilt + fx.rand.range(-0.11, 0.11);
     fx.shape(clayPiece, {
-      name: 'clay', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { dry, grain },
+      name: 'clay', space: 'ground', pos: [0, 0, 0.02], size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { dry, grain },
     });
     fx.shape(clayPrint, {
-      name: 'fingerprint', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'fingerprint', space: 'ground', pos: [0, 0, 0.045], size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { press, dry, breadth, tilt: angle, ridges, depth, curl },
     });
 
@@ -63,7 +63,7 @@ export default defineEffect({
       const retreat = (u: number) => ease.smooth(clamp01((u - 0.77) / 0.15));
       for (const lip of [true, false]) {
         fx.ribbon({
-          name: 'cracks', segments: 12, glow: 0, color: lip ? 'accent' : 'secondary',
+          name: 'cracks', space: 'ground', segments: 12, glow: 0, color: lip ? 'accent' : 'secondary',
           head: u => open(u) * (1 - retreat(u)), alpha: u => 1 - retreat(u),
           width: u => (lip ? 0.042 : 0.032) * size(u) * open(u), taper: s => 1 - s * s,
           path(s, u) {
@@ -72,7 +72,8 @@ export default defineEffect({
             const along = 0.76 - length * s;
             const bevel = lip ? 0.012 * (1 - s) : 0;
             return [size(u) * (along * Math.cos(a) - cross * Math.sin(a) + bevel),
-              size(u) * ((along * Math.sin(a) + cross * Math.cos(a)) * 0.92 - bevel)];
+              size(u) * ((along * Math.sin(a) + cross * Math.cos(a)) * 0.92 - bevel),
+              lip ? 0.062 : 0.052];
           },
         });
       }

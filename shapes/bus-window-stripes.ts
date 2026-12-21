@@ -31,6 +31,12 @@ vec4 shape(vec2 uv) {
     vec3 body = mix(gasket, glass, fillw(pane, 0.12));
     return vec4(inked(body, 3.5*rim), fillw(rim, 0.15));
   }
+  if (p_layer > 2.5) {
+    vec3 trim = mix(c1,c2,0.32 + 0.19*uv.y);
+    vec3 gasket = mix(c0*0.16, trim, fillw(abs(rim + 0.022) - 0.016, 0.025));
+    float band = fillw(rim, 0.15) * (1.0 - fillw(pane, 0.12));
+    return vec4(inked(gasket, 3.5*rim), band);
+  }
   if (p_layer < 1.5) {
     float pitchY = p_spread / p_count;
     float row = (uv.y + 0.074) / pitchY + 0.5*p_count;

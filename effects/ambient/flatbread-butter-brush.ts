@@ -54,13 +54,20 @@ export default defineEffect({
       };
     });
     const styledBread = fx.recoloured('flatbread');
-    fx.shape(griddleBread, {
-      name: 'flatbread', size, color: styledBread ? 'primary' : 'gold', color2: styledBread ? 'secondary' : 'gold', color3: styledBread ? 'accent' : 'core', glow: 0,
-      p: { depth, grain, toast },
-    });
+    // Stack the uneven crust up from the griddle. The same grain keeps its
+    // blistered outline registered to the surface as the loaf grows.
+    const crust = (u: number) => size(u) * depth * 0.13;
+    for (const level of [0.08, 0.36, 0.68, 1]) {
+      fx.shape(griddleBread, {
+        name: 'flatbread', space: 'ground', pos: u => [0, 0, level * crust(u)],
+        size: u => size(u) * (1 - 0.025 * (1 - level) ** 2),
+        color: styledBread ? 'primary' : 'gold', color2: styledBread ? 'secondary' : 'gold', color3: styledBread ? 'accent' : 'core', glow: 0,
+        p: { depth, grain, toast },
+      });
+    }
     for (const [i, lane] of lanes.entries()) {
       fx.shape(butterSwipe, {
-        name: 'butter', size, pos: u => [0, lane.y * size(u)], glow: 0,
+        name: 'butter', space: 'ground', size, pos: u => [0, lane.y * size(u), crust(u) * 1.04], glow: 0,
         color: fx.recoloured('butter') ? (fx.recoloured('butter', true) ? 'primary' : 'accent') : 'gold',
         color2: fx.recoloured('butter') ? 'primary' : 'accent', color3: fx.recoloured('butter') ? 'core' : 'light',
         p: { progress: u => travel(phase(u) - i), span: lane.span, dir: lane.dir, bend: lane.bend,
@@ -74,7 +81,9 @@ export default defineEffect({
     const press = (u: number) => smooth((u - 0.025) / 0.064) * (1 - smooth((u - 0.09 - brushing + step * 0.17) / 0.092));
     const length = (u: number) => handle * press(u) * size(u);
     const breadth = (u: number) => width * press(u) * size(u);
-    fx.shape(pastryBrush, {
+    const pitch = 0.57;
+    for (const layer of [0, 1]) fx.shape(pastryBrush, {
+      space: 'ground', facing: [0, -Math.sin(pitch), Math.cos(pitch)],
       name: 'brush', color: fx.recoloured('brush') ? 'primary' : 'gold', color2: 'secondary', color3: 'core', glow: 0,
       size: [length, breadth], rot: angle,
       pos: u => {
@@ -88,7 +97,10 @@ export default defineEffect({
         const y = lane.y + lane.bend * (1 - move * move) + (next.y - lane.y) * lift + 0.066 * Math.sin(lift * Math.PI);
         const a = angle(u);
         const dx = length(u) * 0.84, dy = breadth(u) * 0.39;
-        return [x * size(u) + dx * Math.cos(a) - dy * Math.sin(a), y * size(u) + dx * Math.sin(a) + dy * Math.cos(a)];
+        const offset = dx * Math.sin(a) + dy * Math.cos(a);
+        const above = crust(u) * 1.06 + offset * Math.sin(pitch) + size(u) * 0.12 * Math.sin(lift * Math.PI)
+          + layer * breadth(u) * 0.046;
+        return [x * size(u) + dx * Math.cos(a) - dy * Math.sin(a), y * size(u) + offset, above];
       },
       p: { flex: u => calm ? 0 : 0.078 * Math.sin(Math.PI * phase(u)), tufts: Math.round(tufts) },
     });

@@ -35,6 +35,12 @@ interface Shard {
   /** Seconds after the start its rewind begins. */
   back: number;
 }
+/** Per-shard random values, drawn once from the same seeded order the simulation used. */
+interface Seed {
+  hx: number; hy: number; hz: number;
+  vx: number; vy: number; vz: number;
+  rot: number; spin: number; size: number; aspect: number; r: number;
+}
 interface State { rng: Rng; shards: Shard[]; ready: boolean }
 
 /**
@@ -125,13 +131,17 @@ function make(fx: Fx<Param>, calm: boolean): void {
       speed: calm ? [0.6 * fire, 1.6 * fire] : [1.2 * fire, 3 * fire], drag: 6, size: [0.26 * P, 0.42 * P],
       sizeOver: keys([0, 0.52], [uB * 0.5, 1], [uB, 1.05], [uF, 1.05], [uF + (1 - uF) * 0.5, 0.75], [1, 0]),
       rot: [0, 6.28], color: roles, glow: flat ? 0 : 0.85,
+      // Depth: the puffs swell out through a ball, not a disc, and gather back to the centre as the rewind pulls.
+      depthOffset: (p) => {
+        const q = p.u <= uF ? 0 : ease.in((p.u - uF) / (1 - uF));
+        return (p.r[3] - 0.5) * 1.5 * fire * (1 - q);
+      },
       pull: { to: [0, 0], over: (u) => (u <= uF ? 0 : ease.in((u - uF) / (1 - uF))) },
     });
   }
 
-  // ---- the shards: a simulation, so each shard's flight is recorded (under the game's gravity, wind and floor)
-  // and then played back in reverse, every shard retracing its own path home. Two sims run it from the same seed:
-  // one draws the shards, the other the spark each one snaps home with.
+  // ---- the shards: each shard's flight is recorded (under the game's gravity, wind and floor) and then played back
+  // in reverse, every shard retracing its own path home. A sim runs it for the spark each one snaps home with.
   const seed = fx.rand.int(0x7fffffff);
   const init = (): State => ({ rng: new Rng(seed), shards: [], ready: false });
   const setup = (s: State, io: SimIo): void => {
@@ -181,54 +191,178 @@ function make(fx: Fx<Param>, calm: boolean): void {
     }
   };
 
-  /** The shard's own clock at time t: forward while it flies, held while frozen, run backward on its way home. */
-  const clock = (p: Shard, t: number): number | null => {
-    const last = (p.px.length - 1) / RATE;
-    if (p.px.length === 0 || t < p.launch) return null;
-    if (t <= p.back) return Math.min(t - p.launch, last);
-    const u = (t - p.back) / trip;
-    if (u >= 1) return null;
-    return last * (1 - u ** 1.4);
+  // ---- depth: the same seeded flights are replayed through sprites with `each` and `depthOffset`, so the spatial
+  // view gets real per-shard depth while flat hosts land on the exact 2D marks they always drew.
+  const maxShards = Math.max(1, Math.round(fx.p.shards * fx.intensity));
+  const seeds: Seed[] = [];
+  {
+    const rng = new Rng(seed);
+    for (let i = 0; i < maxShards; i += 1) {
+      const a = rng.angle();
+      const v = throwSpeed * rng.range(0.45, 1);
+      const h = 0.12 * fire * Math.sqrt(rng.next());
+      let hy = Math.sin(a) * h;
+      if (fx.look.floor && hy < fx.look.floor.y) hy = fx.look.floor.y;
+      seeds.push({
+        hx: Math.cos(a) * h, hy, hz: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 0,
+        rot: rng.angle(), spin: spinRate * rng.range(6, 14) * rng.sign(), size: rng.range(0.085, 0.13), aspect: rng.range(1.4, 2.1), r: rng.next(),
+      });
+    }
+    // Depth for the spatial view, drawn after the planar values: the blast opens out into a ball around the origin.
+    // The z speed is kept modest so the ball stays inside the host's framed extent.
+    for (const q of seeds) {
+      q.hz = (rng.next() * 2 - 1) * 0.12 * fire;
+      q.vz = Math.hypot(q.vx, q.vy) * rng.range(-0.9, 0.9) * 0.35;
+    }
+  }
+  const SIM = 1 / 60;
+  const K_FREEZE = 24;
+  const firstStep = (launch: number): number => {
+    let k = 0;
+    while (k * SIM < launch) k += 1;
+    return k;
   };
-  const at = (p: Shard, tau: number): readonly [number, number] => {
-    const f = Math.min(p.px.length - 1, Math.max(0, tau * RATE));
-    const i = Math.floor(f);
-    const j = Math.min(p.px.length - 1, i + 1);
-    const w = f - i;
-    return [p.px[i]! + (p.px[j]! - p.px[i]!) * w, p.py[i]! + (p.py[j]! - p.py[i]!) * w];
-  };
-
-  const drawShards = (s: State, pen: Pen, t: number): void => {
-    for (const p of s.shards) {
-      const tau = clock(p, t);
-      if (tau !== null) {
-        const [x, y] = at(p, tau);
-        const frozen = t > BLAST && t <= p.back;
-        const grow = Math.min(1, (t - p.launch) / 0.05);
-        const color: Role = frozen && flat ? 'accent' : p.r < 0.32 ? 'secondary' : p.r < 0.64 ? 'accent' : 'primary';
-        // A short streak from where it was a moment ago, while it moves fast: out with the blast, home with the rewind.
-        const before = clock(p, t - 0.035);
-        if (!frozen && before !== null && !pix) {
-          const [bx, by] = at(p, before);
-          const len = Math.hypot(x - bx, y - by);
-          if (len > 0.08) {
-            const w = soft ? 0.035 : 0.04;
-            pen.mark({
-              x: (x + bx) / 2, y: (y + by) / 2, size: w, aspect: len / 2 / w, rot: Math.atan2(y - by, x - bx),
-              sprite: 'spark', color: soft ? 'core' : color, alpha: soft ? 0.7 : 1, glow: flat ? 0 : 1, rand: p.r,
-            });
-          }
+  /** One shard's recorded path up to its freeze, integrated exactly as the snap simulation integrates it. */
+  const record = (q: Seed, launch: number, len: number): { px: number[]; py: number[]; pz: number[] } | null => {
+    if (len <= 0) return null;
+    const px: number[] = [], py: number[] = [], pz: number[] = [];
+    let vx = q.vx, vy = q.vy, vz = q.vz;
+    // Fixed base gravity and no wind here: the game's own wind, lift and gravity styling reaches these sprites
+    // through the engine's particle place, which each() adds onto.
+    const g = weight;
+    const floor = fx.look.floor ?? null;
+    for (let k = 0; k <= K_FREEZE && px.length < len; k += 1) {
+      const tt = k * SIM;
+      if (tt >= launch) {
+      if (px.length === 0) {
+        px.push(q.hx); py.push(q.hy); pz.push(q.hz);
+      } else if (tt <= BLAST) {
+        vy -= g * SIM;
+        vx *= 1 - 1.2 * SIM;
+        vy *= 1 - 1.2 * SIM;
+        vz *= 1 - 1.2 * SIM;
+        const x = px[px.length - 1]! + vx * SIM;
+        let y = py[py.length - 1]! + vy * SIM;
+        const z = pz[pz.length - 1]! + vz * SIM;
+        if (floor && y < floor.y) {
+          y = floor.y;
+          vx *= 1 - floor.friction;
+          vy = vy < 0 ? -vy * floor.bounce : vy;
         }
-        // Frozen shards shimmer faintly in the highlight colour where the theme has soft light.
-        if (frozen && soft) {
-          pen.mark({ x, y, size: p.size * 2.6, sprite: 'glow', color: 'accent', alpha: 0.45, rand: p.r });
-        }
-        pen.mark({
-          x, y, size: p.size * grow, aspect: p.aspect, rot: p.rot + p.spin * tau, sprite: 'shard', color, alpha: 1, glow: flat ? 0 : 0.75, rand: p.r,
-        });
+        px.push(x); py.push(y); pz.push(z);
+      }
       }
     }
+    return { px, py, pz };
   };
+  const stateAt = (i: number, n: number, t: number) => {
+    const q = seeds[Math.min(i, seeds.length - 1)]!;
+    const order = n === 1 ? 0 : i / (n - 1);
+    const launch = EMIT * order;
+    const back = FREEZE + stagger * (1 - order);
+    const k0 = firstStep(launch);
+    const kmax = Math.min(Math.floor(t / SIM + 1e-6) - 1, K_FREEZE);
+    return { q, launch, back, len: kmax >= k0 ? kmax - k0 + 1 : 0 };
+  };
+  /** Where a shard is at time t on its recorded path, its clock value, or null when it is not on screen. */
+  const at = (st: { q: Seed; launch: number; back: number; len: number }, t: number): { x: number; y: number; z: number; tau: number } | null => {
+    if (st.len <= 0 || t < st.launch) return null;
+    const path = record(st.q, st.launch, st.len);
+    if (!path) return null;
+    const last = (st.len - 1) / RATE;
+    let tau: number;
+    if (t <= st.back) tau = Math.min(t - st.launch, last);
+    else {
+      const u = (t - st.back) / trip;
+      if (u >= 1) return null;
+      tau = last * (1 - u ** 1.4);
+    }
+    const f = Math.min(st.len - 1, Math.max(0, tau * RATE));
+    const i = Math.floor(f);
+    const j = Math.min(st.len - 1, i + 1);
+    const w = f - i;
+    return {
+      x: path.px[i]! + (path.px[j]! - path.px[i]!) * w,
+      y: path.py[i]! + (path.py[j]! - path.py[i]!) * w,
+      z: path.pz[i]! + (path.pz[j]! - path.pz[i]!) * w,
+      tau,
+    };
+  };
+  const flightOf = (p: Readonly<{ i: number; n: number; age: number }>, t: number) => {
+    const st = stateAt(p.i, p.n, t);
+    return { st, cur: at(st, t) };
+  };
+
+  const roleOf = (q: Seed): Role => (q.r < 0.32 ? 'secondary' : q.r < 0.64 ? 'accent' : 'primary');
+  const shardCount = fx.p.shards * fx.intensity;
+  // The shards are drawn from those recorded paths as depth-fanned sprites: streaks, frozen glow, and the shards.
+  // Each role is its own layer, so a game's recolour and a part's own tone reach every one of them.
+  for (const role of ['core', 'secondary', 'accent', 'primary'] as const) {
+    fx.sprites({
+      name: 'shards', sprite: 'spark', count: shardCount, emit: 0, life: [END, END], alpha: 1, alphaOver: () => 1,
+      size: [1, 1], aspect: [1, 1], rot: [0, 0], from: { shape: 'point' }, color: role, glow: flat ? 0 : 1,
+      depthOffset: (p) => {
+        const { st, cur } = flightOf(p, p.age);
+        const before = at(st, p.age - 0.035);
+        return cur && before ? (cur.z + before.z) / 2 : 0;
+      },
+      each: (p) => {
+        const t = p.age;
+        const { st, cur } = flightOf(p, t);
+        const before = at(st, t - 0.035);
+        if (!cur || !before || pix || (t > BLAST && t <= st.back) || (soft ? 'core' : roleOf(st.q)) !== role) { p.alpha = 0; p.size = 0; return; }
+        const len = Math.hypot(cur.x - before.x, cur.y - before.y);
+        if (!(len > 0.08)) { p.alpha = 0; p.size = 0; return; }
+        const w = soft ? 0.035 : 0.04;
+        p.x += (cur.x + before.x) / 2;
+        p.y += (cur.y + before.y) / 2;
+        p.size = w * fx.look.chunk;
+        p.aspect = len / 2 / w;
+        p.rot = Math.atan2(cur.y - before.y, cur.x - before.x);
+        p.alpha = soft ? 0.7 : 1;
+      },
+    });
+  }
+  fx.sprites({
+    name: 'shards', sprite: 'glow', count: shardCount, emit: 0, life: [END, END], alpha: 1, alphaOver: () => 1,
+    size: [1, 1], aspect: [1, 1], rot: [0, 0], from: { shape: 'point' }, color: 'accent',
+    depthOffset: (p) => {
+      const cur = flightOf(p, p.age).cur;
+      return cur ? cur.z : 0;
+    },
+    each: (p) => {
+      const t = p.age;
+      const { st, cur } = flightOf(p, t);
+      if (!cur || !soft || !(t > BLAST && t <= st.back)) { p.alpha = 0; p.size = 0; return; }
+      p.x += cur.x;
+      p.y += cur.y;
+      p.size = st.q.size * 2.6 * fx.look.chunk;
+      p.alpha = 0.45;
+    },
+  });
+  for (const role of ['secondary', 'accent', 'primary'] as const) {
+    fx.sprites({
+      name: 'shards', sprite: 'shard', count: shardCount, emit: 0, life: [END, END], alpha: 1, alphaOver: () => 1,
+      size: [1, 1], aspect: [1, 1], rot: [0, 0], from: { shape: 'point' }, color: role, glow: flat ? 0 : 0.75,
+      depthOffset: (p) => {
+        const cur = flightOf(p, p.age).cur;
+        return cur ? cur.z : 0;
+      },
+      each: (p) => {
+        const t = p.age;
+        const { st, cur } = flightOf(p, t);
+        const frozen = t > BLAST && t <= st.back;
+        const want: Role = frozen && flat ? 'accent' : roleOf(st.q);
+        if (!cur || want !== role) { p.alpha = 0; p.size = 0; return; }
+        p.x += cur.x;
+        p.y += cur.y;
+        p.size = st.q.size * Math.min(1, (t - st.launch) / 0.05) * fx.look.chunk;
+        p.aspect = st.q.aspect;
+        p.rot = st.q.rot + st.q.spin * cur.tau;
+        p.alpha = 1;
+      },
+    });
+  }
 
   // Each shard snaps home with a tiny spark: four short streaks and a hot dot that shrink away in an eighth of a second.
   const drawSnaps = (s: State, pen: Pen, t: number): void => {
@@ -249,7 +383,6 @@ function make(fx: Fx<Param>, calm: boolean): void {
     }
   };
 
-  fx.sim<State>({ name: 'shards', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: (s, pen, t) => drawShards(s, pen, t) });
   fx.sim<State>({ name: 'snaps', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: (s, pen, t) => drawSnaps(s, pen, t) });
 
   fx.light({

@@ -12,14 +12,15 @@ function lights(calm: boolean) {
     const n = Math.round(count);
     const close = { size: (u: number) => Math.max(0, 1 - u * 1.6) ** 2,
       alpha: (u: number) => Math.max(0, 1 - u * 1.5) };
-    const path = (s: number): [number, number] => [span * (s - 0.5), bend * Math.sin(turn * s)];
+    const path = (s: number): [number, number, number] =>
+      [span * (s - 0.5), bend * Math.sin(turn * s), -bend * 0.78 * Math.cos(turn * s)];
 
     // Set the polished edge in from the wall along the local normal, even on steep bends.
-    const rail = (s: number): [number, number] => {
-      const [x, y] = path(s);
+    const rail = (s: number): [number, number, number] => {
+      const [x, y, z] = path(s);
       const slope = turn * bend * Math.cos(turn * s);
       const inset = bore * 0.32 / Math.hypot(span, slope);
-      return [x - slope * inset, y + span * inset];
+      return [x - slope * inset, y + span * inset, z + bore * 0.14];
     };
     const collar = (s: number) => {
       const t = Math.min(s, 1 - s);
@@ -32,11 +33,11 @@ function lights(calm: boolean) {
     fx.ribbon({ ...pipe, name: 'sheen', path: rail, width: u => bore * (0.16 - reflection(u)), taper: () => 1, color: 'accent', glow: 0.2 });
 
     for (const end of [0.025, 0.975]) {
-      const [x, y] = path(end);
+      const [x, y, z] = path(end);
       const slope = turn * bend * Math.cos(turn * end);
       const depth = bore * 0.86 / Math.hypot(span, slope);
-      const flange = (t: number): [number, number] =>
-        [x - (2 * t - 1) * slope * depth, y + (2 * t - 1) * span * depth];
+      const flange = (t: number): [number, number, number] =>
+        [x - (2 * t - 1) * slope * depth, y + (2 * t - 1) * span * depth, z];
       const rim = { ...pipe, path: flange, segments: 4, taper: () => 1 };
       fx.ribbon({ ...rim, width: bore * 0.68, color: 'secondary' });
       fx.ribbon({ ...rim, width: bore * 0.36, color: ['primary', 'accent', 'primary'] });
@@ -57,7 +58,8 @@ function lights(calm: boolean) {
       const distance = length * (0.1 + 0.8 * i / (n - 1));
       while (segment < 80 && lengths[segment]! < distance) segment++;
       const a = lengths[segment - 1]!;
-      const pos = path((segment - 1 + (distance - a) / (lengths[segment]! - a)) / 80);
+      const [bx, by, bz] = path((segment - 1 + (distance - a) / (lengths[segment]! - a)) / 80);
+      const pos: [number, number, number] = [bx, by, bz + bore * 0.12];
       const phase = start + i * 0.382 + (fx.rand.next() - 0.5) * 0.13;
       const cycles = calm ? 1 : Math.round(beats) + (i % 3 === 0 ? 1 : 0);
       const radius = bulb * (0.9 + 0.2 * fx.rand.next()) * Math.min(1.35, k);

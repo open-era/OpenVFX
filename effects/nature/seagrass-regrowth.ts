@@ -41,11 +41,17 @@ export default defineEffect({
     const life = 3.48;
     const finish = (u: number) => 1 - smooth((u - 0.84) / 0.16);
     const tide = fx.rand.angle();
+    // 3D-first: the meadow grows on the seabed in depth. The runner wanders across the floor in z and each of
+    // the three tufts takes root on it, its blades fanning out sideways and in depth, swaying in the current
+    // and arching over in space. The 2D view is the front projection of this planting: the ribbon x/y curves and
+    // the sprite spawn box are unchanged, so every blade keeps its exact place, size, colour and timing in 2D.
+    const rhizomeZ = (along: number) =>
+      -along * spread * 0.56 + 0.14 * (1 - along * along) + 0.06 * Math.sin(along * 3.1 + tide);
     fx.ribbon({
       name: 'runner', dur: life, segments: 24,
       path: s => {
         const along = (s - 0.5) * 2.4;
-        return [along * spread, -0.07 + 0.115 * along * along + 0.025 * Math.sin(along * 8 + tide)];
+        return [along * spread, -0.07 + 0.115 * along * along + 0.025 * Math.sin(along * 8 + tide), rhizomeZ(along)];
       },
       width: u => width * 0.68 * finish(u), taper: s => Math.sin(Math.PI * s) ** 0.45,
       color: ['accent', 'secondary', 'primary', 'secondary', 'accent'],
@@ -53,12 +59,15 @@ export default defineEffect({
     for (const side of [-1, 1, 0]) {
       const root = side * spread;
       const base = side === 0 ? -0.05 : 0.065;
+      const rootZ = rhizomeZ(side);
       for (let i = 0; i < n; i++) {
         const f = i * 2 / (n - 1) - 1;
         const x = root + f * 0.12;
         const reach = height * (side === 0 ? 1 : 0.79) * (1 - 0.35 * Math.abs(f)) * (0.83 + fx.rand.next() * 0.22);
         const lean = f * fan + (fx.rand.next() - 0.5) * 0.17;
         const phase = tide + root * 1.4 + fx.rand.next() * 1.5;
+        // The fan opens in depth as well, so the tuft is a rosette in space rather than a flat brush.
+        const leanZ = (Math.sin(phase * 1.7 + f * 1.1) * 0.82 + f * 0.34) * fan;
         const breadth = width * (0.85 + fx.rand.next() * 0.28) * strength;
         const lag = (side + 1) * 0.033 + 0.038 * fx.rand.next();
         const fade = (u: number) => 1 - smooth((u - 0.05 - lag) / 0.24);
@@ -77,7 +86,13 @@ export default defineEffect({
               const t = s * length * finish(u);
               const wave = current * (Math.sin(phase + u * 9 - t * 6) + 0.45 * Math.sin(u * 11 - root));
               const bend = lean * (1.38 - 0.48 * t) + wave;
-              return [x + t * bend, base + reach * t * (1 - 0.18 * f * f * t)];
+              const swayZ = current * (Math.cos(phase + u * 9 - t * 6) + 0.45 * Math.cos(u * 11 - root));
+              const bendZ = leanZ * (1.38 - 0.48 * t) + swayZ * 0.78 + 0.11 * Math.sin(t * 4.4 - phase) * fan;
+              return [
+                x + t * bend,
+                base + reach * t * (1 - 0.18 * f * f * t),
+                rootZ + f * 0.11 + t * bendZ + 0.05 * Math.sin(phase + t * 3.4),
+              ];
             },
             width: v => breadth * (young ? 1 : 0.83) * Math.sqrt(open(v) * finish(age(v))),
             taper: s => (0.55 + 0.45 * Math.sin(s * Math.PI)) * (1 - smooth((s - 0.83) / 0.17)),
@@ -90,14 +105,22 @@ export default defineEffect({
       for (const tip of [-1, 1]) {
         fx.ribbon({
           name: 'crowns', dur: life, segments: 8,
-          path: (s, u) => [root + tip * fan * 0.35 * s * s, base + height * s * (0.09 + 0.035 * smooth((u - dormancy) / 0.12))],
+          path: (s, u) => [
+            root + tip * fan * 0.35 * s * s,
+            base + height * s * (0.09 + 0.035 * smooth((u - dormancy) / 0.12)),
+            rootZ + tip * fan * 0.38 * s * s + 0.05 * Math.sin(side + s * 3.2),
+          ],
           width: u => width * 0.84 * finish(u), taper: s => Math.sin(Math.PI * s) ** 0.68,
           color: ['secondary', 'good', 'core'],
         });
       }
       fx.ribbon({
         name: 'crowns', dur: life, segments: 10,
-        path: s => [root + (s - 0.5) * fan, base + Math.sin(s * Math.PI) * 0.055],
+        path: s => [
+          root + (s - 0.5) * fan,
+          base + Math.sin(s * Math.PI) * 0.055,
+          rootZ + Math.cos((s - 0.5) * Math.PI) * 0.06 + (s - 0.5) * 0.03,
+        ],
         width: u => width * (0.85 + 0.55 * Math.exp(-180 * (u - dormancy - 0.033 * (side + 1)) ** 2)) * finish(u),
         taper: s => Math.sin(Math.PI * s), color: ['secondary', 'good', 'accent'],
       });
@@ -105,6 +128,7 @@ export default defineEffect({
     fx.sprites({
       name: 'oxygen', sprite: 'mote', count: pearls * fx.intensity, at: dormancy * life, emit: 0.83,
       from: { shape: 'box', w: 2 * spread, h: 0.26, at: [0, 0.32] },
+      depthOffset: p => (p.r[2] - 0.5) * spread * 1.2 + Math.sin(p.r[3] * 6.28 + p.u * 3.1) * 0.11 * p.u,
       life: [0.57, 0.98], gravity: -3.7, drag: 0.8, speed: [0.08, 0.24],
       size: [0.035, 0.065], sizeOver: u => Math.sin(Math.PI * u), color: ['primary', 'core', 'accent'], glow: 0.35,
     });

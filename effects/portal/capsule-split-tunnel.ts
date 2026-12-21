@@ -1,4 +1,4 @@
-import { defineEffect, fade, keys, ramp, type Fx } from '../../core/index.ts';
+import { defineEffect, fade, keys, lerp, ramp, TAU, type Fx } from '../../core/index.ts';
 import { capsuleStream, tunnelBore } from '../../shapes/capsule-tunnel.ts';
 
 type Params = 'radius' | 'capsules' | 'capsuleSize' | 'split' | 'flow' | 'ribs' | 'bore' | 'streaks';
@@ -17,15 +17,71 @@ function build(fx: Fx<Params>, calm: boolean): void {
   const count = Math.max(1, Math.min(8, Math.round(capsules * (0.65 + 0.35 * Math.min(2, fx.intensity)))));
   const ribCount = Math.max(2, Math.round(ribs));
   const close = { size: SHRINK };
+  const ribClose = { size: keys([0, 1], [0.35, 0]), alpha: keys([0, 1], [0.35, 0]) };
+  const zBack = -R * 0.56;
+  const zFront = R * 0.14;
+  const ringR = (zNorm: number): number => R * bore * Math.pow(0.9 / bore, zNorm);
+  const ringTwist = fx.rand.range(0, TAU);
 
+  // Deep recessed tunnel back wall and glowing far exit.
   fx.shape(tunnelBore, {
-    name: 'tunnel', size: R, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.22,
+    name: 'tunnel', pos: [0, 0, zBack], facing: 'upright', size: R, close,
+    color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.22,
     p: { ribs: ribCount, flow: turns, bore },
   });
-  fx.shape(capsuleStream, {
-    name: 'capsules', size: R, close, color: 'core', color2: 'primary', color3: 'accent', glow: 0.7,
-    p: { count, size: capsuleSize, split, flow: turns, bore, calm: calm ? 1 : 0 },
+  // Telescoping 3D rib rings travelling continuously from the deep far exit out to the mouth rim.
+  for (let i = 0; i < ribCount; i++) {
+    const offset = i / ribCount;
+    fx.ribbon({
+      name: 'tunnel',
+      segments: 24,
+      path: (s, u) => {
+        const zNorm = (offset + (turns * u) / ribCount) % 1;
+        const rr = ringR(zNorm);
+        const a = s * TAU + ringTwist;
+        return [Math.cos(a) * rr, Math.sin(a) * rr, lerp(zBack, zFront, zNorm)];
+      },
+      width: (u) => {
+        const zNorm = (offset + (turns * u) / ribCount) % 1;
+        const env = Math.min(1, zNorm / 0.08) * Math.min(1, (1 - zNorm) / 0.08);
+        return R * (0.018 + 0.022 * zNorm) * env;
+      },
+      taper: () => 1,
+      color: ['secondary', 'accent', 'primary'],
+      alpha: 0.78,
+      glow: 0.65,
+      close: ribClose,
+    });
+  }
+  // Crisp glowing mouth bezel ring framing the front end of the 3D tunnel shaft.
+  fx.ribbon({
+    name: 'tunnel',
+    segments: 28,
+    path: (s) => {
+      const a = s * TAU + ringTwist;
+      const rr = R * 0.9;
+      return [Math.cos(a) * rr, Math.sin(a) * rr, zFront];
+    },
+    width: R * 0.024,
+    taper: () => 1,
+    color: ['primary', 'accent', 'primary'],
+    alpha: 0.85,
+    glow: 0.72,
+    close: ribClose,
   });
+
+  // Split capsules placed into four real Z-depth bands rushing from the far exit out through the mouth.
+  const bands = 4;
+  for (let b = 0; b < bands; b++) {
+    const sMin = b / bands;
+    const sMax = (b + 1) / bands;
+    const bz = lerp(zBack + R * 0.06, zFront - R * 0.04, (b + 0.5) / bands);
+    fx.shape(capsuleStream, {
+      name: 'capsules', pos: [0, 0, bz], facing: 'upright', size: R, close,
+      color: 'core', color2: 'primary', color3: 'accent', glow: 0.7,
+      p: { count, size: capsuleSize, split, flow: turns, bore, calm: calm ? 1 : 0, sMin, sMax },
+    });
+  }
   // Motes of light spilling out of the far exit between the capsules. Their longest life (1 s) divides the 2 s period.
   fx.sprites({
     name: 'streaks', sprite: 'spark', rate: streaks * fx.intensity, life: [0.5, 1],
@@ -33,6 +89,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
     speed: calm ? [R * 0.08, R * 0.2] : [R * 0.5, R * 1.1], drag: 1.2,
     size: [R * 0.015, R * 0.032], sizeOver: ramp(0.7, 1.2), aspect: [2.2, 4],
     alphaOver: fade(0.14, 0.5), rot: 'velocity', color: ['core', 'accent', 'primary'], glow: 0.8,
+    depthOffset: (p) => lerp(zBack, zFront + R * 0.28, p.u),
     close: { size: keys([0, 1], [0.35, 0]) },
   });
 

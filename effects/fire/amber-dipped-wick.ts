@@ -16,6 +16,39 @@ const SURFACE_Y = -0.46;
 const WAX_HALF_H = 0.207;
 const VAT_CY = -0.66;
 const VAT_HALF_H = 0.6;
+// The pan is a solid turned around the vertical axis. Radius 1 and height POT_H are its local units; VAT_R,
+// VAT_BASE and VAT_TOP are its size in effect units at intensity 1. The rim stops just under the wax surface, and
+// a shallow wax disc lies on its top so the molten pool has real depth inside the lip.
+const VAT_R = 0.79;
+const VAT_BASE = -1.164;
+const VAT_TOP = -0.486;
+const POT_H = (VAT_TOP - VAT_BASE) / VAT_R;
+const VAT_PROFILE = [
+  [0, 0], [0.6, 0], [0.72, 0.015 * POT_H], [0.79, 0.06 * POT_H], [0.86, 0.18 * POT_H],
+  [0.925, 0.36 * POT_H], [0.955, 0.52 * POT_H], [0.95, 0.63 * POT_H], [0.985, 0.695 * POT_H],
+  [1, 0.728 * POT_H], [0.975, 0.744 * POT_H], [0.885, POT_H], [0.76, POT_H],
+] as const;
+// An accent glaze band round the pan's belly, in the same normalized frame as the pan: a short open ring of
+// outward-facing quads following the wall's slope, so it sits proud without a flat cap showing from above.
+function bandRing(z0: number, r0: number, z1: number, r1: number, segments = 24) {
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  const d = Math.hypot(z1 - z0, r0 - r1);
+  const nr = (z1 - z0) / d, nz = (r0 - r1) / d;
+  for (let i = 0; i < segments; i += 1) {
+    const a = (i / segments) * Math.PI * 2, b = ((i + 1) / segments) * Math.PI * 2;
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+    const base = i * 4;
+    positions.push(r0 * ca, r0 * sa, z0, r0 * cb, r0 * sb, z0, r1 * cb, r1 * sb, z1, r1 * ca, r1 * sa, z1);
+    normals.push(nr * ca, nr * sa, nz, nr * cb, nr * sb, nz, nr * cb, nr * sb, nz, nr * ca, nr * sa, nz);
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  return { kind: 'custom' as const, positions, normals, indices };
+}
+const GLAZE_BAND = bandRing(0.42 * POT_H, 0.942, 0.56 * POT_H, 0.962);
+const WAX_DISK_R = 0.62;
+const WAX_DISK_H = 0.032;
+const WAX_DISK_PROFILE = [[0, 0], [1, 0], [1, WAX_DISK_H], [0, WAX_DISK_H]] as const;
+const WAX_DISK_BASE = -0.483;
 const SPACING = 0.68;
 const ENTER_A = 0.05;
 const ENTER_B = 0.18;
@@ -25,6 +58,8 @@ const DRIP_START = 0.57;
 const DRIP_SPAN = 0.16;
 const FADE_A = 0.86;
 const FADE_B = 0.985;
+// The pan rests on the host's floor: every height is raised by this so effect y = 0 is the foot of the pan.
+const FLOOR = 1.164;
 
 /** Inverse of ease.inOut on 0..1: the fraction of a smooth ramp that has passed at progress t. */
 const invInOut = (t: number): number => (t < 0.5 ? Math.sqrt(t / 2) : 1 - Math.sqrt((1 - t) / 2));
@@ -45,11 +80,11 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
     ease.inOut(clamp01((u - ENTER_A) / (ENTER_B - ENTER_A))) *
     (1 - ease.inOut(clamp01((u - LIFT_A) / (LIFT_B - LIFT_A))));
 
-  const rodY0 = ROD_Y * s;
+  const rodY0 = (ROD_Y + FLOOR) * s;
   const attachOff = ATTACH * s;
   const loopH = LOOP_H * s;
   const margin = BEAD_MARGIN * s;
-  const surfaceY = SURFACE_Y * s;
+  const surfaceY = (SURFACE_Y + FLOOR) * s;
   const L = wickLength * s;
   const total = loopH + L + margin;
   const halfH = total / 2;
@@ -77,9 +112,40 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
   const xs: number[] = [];
   for (let i = 0; i < nW; i++) xs.push((i - (nW - 1) / 2) * SPACING * s + fx.rand.range(-0.02, 0.02) * s);
 
+  // -- The dipping pan: a solid turned basin standing under the wicks, its rolled lip around the molten pool.
+  // Canvas 2D keeps the drawn pan face as its fallback.
+  fx.mesh({
+    name: 'vat',
+    geometry: { kind: 'lathe', profile: VAT_PROFILE, segments: 28 },
+    pos: [0, 0, (VAT_BASE + FLOOR) * s],
+    size: u => VAT_R * s * show(u),
+    color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.55, emissive: 0.08,
+    fallback: { shape: waxPan, spec: {
+      name: 'vat', pos: [0, (VAT_CY + FLOOR) * s],
+      size: [u => 1.12 * vatHalfW * show(u), u => VAT_HALF_H * s * show(u)],
+      color: 'secondary', color2: 'core', color3: 'accent', glow: 0.1,
+    } },
+  });
+  // -- The accent glaze band round the pan's belly: the painted sheen band of the drawn pan, now a ring in space.
+  fx.mesh({
+    name: 'vat',
+    geometry: GLAZE_BAND,
+    pos: [0, 0, (VAT_BASE + FLOOR) * s],
+    size: u => VAT_R * s * show(u),
+    color: 'accent', color2: 'accent', color3: 'core', rim: 0.4, emissive: 0.12, fallback: 'none',
+  });
+  // -- The molten wax pool: a flat amber disc resting on the pan's inner top, just under the drawn surface.
+  fx.mesh({
+    name: 'wax',
+    geometry: { kind: 'lathe', profile: WAX_DISK_PROFILE, segments: 28 },
+    pos: [0, 0, (WAX_DISK_BASE + FLOOR) * s],
+    size: u => WAX_DISK_R * s * show(u),
+    color: amber, color2: amber, color3: 'accent', rim: 0.35, emissive: 0.15, fallback: 'none',
+  });
+
   // -- The wax surface, back half: drawn first so the wick hangs in front of it and sinks behind the front half.
   fx.shape(waxSurface, {
-    name: 'wax', pos: [0, surfaceY],
+    name: 'wax', pos: [0, surfaceY, 0], facing: 'floor',
     size: [u => waxHalfW * show(u), u => WAX_HALF_H * s * show(u)],
     color: amber, color2: 'secondary', color3: 'accent', glow: soft ? 0.4 : 0,
     p: { half: 0 },
@@ -87,7 +153,7 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
 
   // -- The dipping rod both wicks hang from, lowering and lifting with them.
   fx.shape(dippingRod, {
-    name: 'rod', pos: u => [0, rodY(u)],
+    name: 'rod', pos: u => [0, rodY(u), 0], facing: 'upright',
     size: [u => rodHalfLen * show(u), u => 0.085 * s * show(u)],
     color: 'secondary', color2: 'core', color3: 'accent', glow: 0.12,
   });
@@ -95,13 +161,13 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
   // -- Each wick: bare cord, then the glossy amber coat climbing it and its glints.
   for (const x of xs) {
     fx.shape(bareWick, {
-      name: 'wick', pos: u => [x, attachY(u) - halfH],
+      name: 'wick', pos: u => [x, attachY(u) - halfH, 0], facing: 'upright',
       size: [u => halfW * show(u), u => halfH * show(u)],
       color: 'secondary', color2: 'core', color3: 'accent', glow: 0.1,
       p: { loop: loopFrac, tip: tipUv, unit },
     });
     fx.shape(amberCoat, {
-      name: 'coat', pos: u => [x, attachY(u) - halfH],
+      name: 'coat', pos: u => [x, attachY(u) - halfH, 0], facing: 'upright',
       size: [u => halfW * show(u), u => halfH * show(u)],
       color: amber, color2: 'secondary', color3: 'core', glow: soft ? 0.32 : 0,
       p: { loop: loopFrac, tip: tipUv, unit, coat: coatAt, thick: thickAt, warm: warmAt, gloss, bead: beadAt, rise: sweepAt, amount: calm ? 0 : gleamAt },
@@ -110,17 +176,10 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
 
   // -- The front half of the wax surface hides whatever of the wick has gone under the surface line.
   fx.shape(waxSurface, {
-    name: 'wax', pos: [0, surfaceY],
+    name: 'wax', pos: [0, surfaceY, 0], facing: 'floor',
     size: [u => waxHalfW * show(u), u => WAX_HALF_H * s * show(u)],
     color: amber, color2: 'secondary', color3: 'accent', glow: soft ? 0.4 : 0,
     p: { half: 1 },
-  });
-
-  // -- The dipping pan, its opening cut out so the wax and the dipped wick show through.
-  fx.shape(waxPan, {
-    name: 'vat', pos: [0, VAT_CY * s],
-    size: [u => 1.12 * vatHalfW * show(u), u => VAT_HALF_H * s * show(u)],
-    color: 'secondary', color2: 'core', color3: 'accent', glow: 0.1,
   });
 
   // -- Rings on the melted wax around every wick: entry, echo, exit and each drip's landing, in one layer.
@@ -141,7 +200,7 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
   const cx = (i: number) => (xs[i] ?? 0) / Math.max(waxHalfW, 0.001);
   fx.shape(waxRipple, {
     name: 'wax', at: enterS, dur: ringDur,
-    pos: [0, surfaceY],
+    pos: [0, surfaceY, 0], facing: 'floor',
     size: [u => waxHalfW * show((enterS + u * ringDur) / DURATION), u => WAX_HALF_H * s * show((enterS + u * ringDur) / DURATION)],
     color: 'accent', color2: 'core', glow: soft ? 0.45 : 0,
     p: {
@@ -158,6 +217,7 @@ function dipped(fx: Fx<Param>, calm: boolean): void {
       from: { shape: 'point', at: [x, restTip] },
       dir: -Math.PI / 2, spread: 0.18, speed: [0, 0.35],
       gravity: 7, drag: 0.12,
+      depthOffset: p => (p.r[3] - 0.5) * 0.14 * s,
       size: [dropSize * 0.8 * s, dropSize * 1.1 * s],
       aspect: [1.15, 1.45], rot: 'velocity',
       sizeOver: keys([0, 0], [0.14, 1], [0.76, 1], [1, 0]),
@@ -188,7 +248,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 1.25,
-  center: [0, 0.03],
+  center: [0, 0.03 + FLOOR],
   kind: 'drops',
   objects: ['rod', 'wick', 'vat'],
   elemental: true,

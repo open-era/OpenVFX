@@ -1,16 +1,16 @@
 // Shapes for trail.ribbon-knot-unknot:
-// - gossamerLoom: wooden loom frame, taut vertical gossamer warp threads, and continuously scrolling woven silk cloth
+// - gossamerLoom: taut vertical gossamer warp threads and continuously scrolling woven silk cloth panel
 // - weaverShuttle: boat-shaped carved wooden shuttle carrying a glowing wound silk bobbin
 import { defineShape } from '../core/define.ts';
 
 export const gossamerLoom = defineShape({
   name: 'gossamer-loom',
   about:
-    'A wooden hand-loom frame with carved top/bottom roller beams and turned end-pegs (c0), taut vertical gossamer warp threads (c1) and scrolling interlaced silk weave (c1/c2).',
+    'Taut vertical gossamer warp threads strung across the loom opening (c1) and scrolling interlaced silk weave (c1/c2), brightest along the fresh weft crest.',
   params: {
-    /** Outer loom stile half-width in uv units (roller pegs extend +0.06 beyond). */
+    /** Inner loom opening half-width in uv units (the solid frame sits around it). */
     halfW: 0.82,
-    /** Outer loom frame half-height in uv units. */
+    /** Inner loom opening half-height in uv units (the solid frame sits around it). */
     halfH: 0.80,
     /** Number of vertical warp threads strung across the loom (5..16). */
     threads: 10,
@@ -33,25 +33,10 @@ vec4 shape(vec2 uv) {
   float innerW = p_halfW - 0.11;
   float innerH = p_halfH - 0.15;
 
-  // Carved wooden loom frame: sturdy top & bottom roller beams + projecting turned end-pegs + side stiles
-  float beamY = p_halfH - 0.08;
-  float dTopBeam = sdBoxW(uv - vec2(0.0,  beamY), vec2(p_halfW + 0.055, 0.078), 0.034);
-  float dBotBeam = sdBoxW(uv - vec2(0.0, -beamY), vec2(p_halfW + 0.055, 0.078), 0.034);
-  // Subtle rounded spindle caps at the outer ends of the roller beams
-  float dTopCap = sdBoxW(vec2(abs(uv.x) - (p_halfW + 0.055), uv.y - beamY), vec2(0.025, 0.048), 0.02);
-  float dBotCap = sdBoxW(vec2(abs(uv.x) - (p_halfW + 0.055), uv.y + beamY), vec2(0.025, 0.048), 0.02);
-  float dSideL   = sdBoxW(uv - vec2(-p_halfW + 0.055, 0.0), vec2(0.056, p_halfH - 0.055), 0.022);
-  float dSideR   = sdBoxW(uv - vec2( p_halfW - 0.055, 0.0), vec2(0.056, p_halfH - 0.055), 0.022);
-  // Slender upper heddle rod spanning just below the top roller beam
-  float dHeddle  = sdBoxW(uv - vec2(0.0, innerH - 0.11), vec2(innerW + 0.04, 0.024), 0.01);
-  float dBeams   = min(min(dTopBeam, dBotBeam), min(dTopCap, dBotCap));
-  float dFrame   = min(min(dBeams, min(dSideL, dSideR)), dHeddle);
-  float frameA   = fillw(dFrame, 0.09);
-
   // Interior loom opening mask
   float inOpen = step(abs(uv.x), innerW) * step(abs(uv.y), innerH);
 
-  // Taut vertical gossamer silk warp threads strung from top beam to bottom beam
+  // Taut vertical gossamer silk warp threads strung across the loom opening
   float colSpan = (innerW * 2.0) / nThreads;
   float tx = fract((uv.x + innerW) / max(colSpan, 1e-4)) - 0.5;
   float threadW = max(0.022, PIXEL * 0.95);
@@ -59,7 +44,8 @@ vec4 shape(vec2 uv) {
   float warpA = fillw(dWarp, 0.065) * inOpen;
 
   // Woven silk cloth below p_weaveY, scrolling smoothly downward by whole weft rows per period so the loop is seamless
-  float rowH = 0.095;
+  // (row height, crest width and corner radius are scaled for the taller floor-standing panel)
+  float rowH = 0.0774;
   float scrollY = uv.y + U * nPass * rowH * 2.0;
   float rowIdx = floor(scrollY / rowH);
   float colIdx = floor((uv.x + innerW) / max(colSpan, 1e-4));
@@ -71,19 +57,12 @@ vec4 shape(vec2 uv) {
   float dCloth = sdBoxW(
     uv - vec2(0.0, (-innerH + p_weaveY) * 0.5),
     vec2(innerW - 0.008, max(0.05, (p_weaveY + innerH) * 0.5)),
-    0.018
+    0.0147
   );
   float clothA = fillw(dCloth, 0.08) * inOpen;
 
   // Bright newly-beaten weft crest right along the active weave line (p_weaveY)
-  float crestLine = exp(-pow((uv.y - p_weaveY) / 0.072, 2.0)) * inOpen;
-
-  // Wood grain shading on the loom beams in rich c0 (secondary)
-  float grain = 0.78 + 0.22 * sin(uv.x * 16.0 + uv.y * 6.0);
-  vec3 woodCol = c0 * (0.74 + 0.26 * grain);
-  // Subtle primary/accent corner mortise pins where rollers meet stiles
-  float bindMark = step(innerW - 0.025, abs(uv.x)) * step(innerH - 0.02, abs(uv.y));
-  woodCol = mix(woodCol, c1 * 0.95, bindMark * 0.65);
+  float crestLine = exp(-pow((uv.y - p_weaveY) / 0.0586, 2.0)) * inOpen;
 
   // Woven silk colour: luminous interlaced c1 (primary) & c2 (accent), brightest along the fresh weave line
   float g = clamp(p_clothGlow, 0.35, 2.0);
@@ -93,18 +72,16 @@ vec4 shape(vec2 uv) {
 
   vec3 warpCol = mix(c1, c2, 0.35) * (0.82 + 0.24 * g);
 
-  // Composite: warp threads -> woven cloth -> wooden loom frame on top
+  // Composite: warp threads over the woven cloth, with a soft halo around the fresh weave
   float underA = max(warpA * (EDGE > 0.2 ? 0.86 : 1.0), clothA);
   vec3 underCol = mix(warpCol, clothCol, clamp(clothA / max(underA, 1e-4), 0.0, 1.0));
 
-  float solidA = max(frameA, underA);
   float edgeGuard = 1.0 - smoothstep(0.91, 0.995, max(abs(uv.x), abs(uv.y)));
-  float silkHalo = EDGE * 0.36 * g * halo(max(dCloth, 0.0), 0.14) * edgeGuard;
-  float a = clamp(max(solidA, silkHalo), 0.0, 1.0);
+  float silkHalo = EDGE * 0.36 * g * halo(max(dCloth, 0.0), 0.114) * edgeGuard;
+  float a = clamp(max(underA, silkHalo), 0.0, 1.0);
   if (a <= 0.001) return vec4(0.0);
 
-  vec3 framed = mix(underCol, inked(woodCol, dFrame), clamp(frameA / max(solidA, 1e-4), 0.0, 1.0));
-  vec3 col = mix(c2, framed, clamp(solidA / max(a, 1e-4), 0.0, 1.0));
+  vec3 col = mix(c2, underCol, clamp(underA / max(a, 1e-4), 0.0, 1.0));
   return vec4(col, a);
 }`,
 });

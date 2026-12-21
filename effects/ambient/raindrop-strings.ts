@@ -49,25 +49,38 @@ function hang(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
   const phase = fx.rand.range(0, Math.PI * 2);
   const cycle = calm ? 1 : Math.round(p.shimmer!);
   const colors = ['primary', 'secondary', 'accent'] as const;
-  for (let i = 0; i < colors.length; i++) {
-    const common = {
+  const groups = colors.map((body, i) => ({
+    body, rim: colors[(i + 1) % 3]!,
+    common: {
       group: i, strands: count, spread: p.spread!, reach: p.length!, weight: p.weight!,
       radius: Math.min(p.radius!, 0.8 * p.spread! / (count - 1)), beads: p.beads!,
       bend: p.sway! * (calm ? 0.12 : 1),
       phase: (u: number) => 2 * Math.PI * u + phase,
       gleam: (u: number) => phase + cycle * u,
-    };
-    const body = colors[i]!;
-    const rim = colors[(i + 1) % 3]!;
-    fx.shape(rainPendant, {
-      name: 'threads', dur: 4, size: 2.25, color: rim, color2: body, close, p: { ...common, layer: 0 },
-    });
-    fx.shape(rainPendant, {
-      name: 'drops', dur: 4, size: 2.25, color: body, color2: rim, color3: 'core', close, p: { ...common, layer: 1 },
-    });
-    fx.shape(rainPendant, {
-      name: 'glints', dur: 4, size: 2.25, color: body, color2: 'core', close, glow: 0.85, p: { ...common, layer: 2 },
-    });
+    },
+  }));
+  const lanes = (i: number) => Math.floor((count - 1 - i) / 3) + 1;
+  // Each group hangs on a few upright planes at different depths, so the curtain recedes into space.
+  // The mask bits choose which lanes of that group stand on the plane; together they still cover every strand.
+  // Planes run far to near so nearer drops sit over the ones behind them.
+  const planes: readonly (readonly [group: number, mask: number, z: number])[] = [
+    [0, 12, -0.38], [2, 10, -0.253], [1, 15, 0.063], [2, 5, 0.126], [0, 3, 0.19],
+  ];
+  for (const [i, mask, z] of planes) {
+    if ((mask & ((1 << lanes(i)) - 1)) !== 0) {
+      const { body, rim, common } = groups[i]!;
+      const pos: [number, number, number] = [0, 0, z];
+      const p0 = { ...common, mask };
+      fx.shape(rainPendant, {
+        name: 'threads', dur: 4, size: 2.25, color: rim, color2: body, close, pos, facing: 'upright', p: { ...p0, layer: 0 },
+      });
+      fx.shape(rainPendant, {
+        name: 'drops', dur: 4, size: 2.25, color: body, color2: rim, color3: 'core', close, pos, facing: 'upright', p: { ...p0, layer: 1 },
+      });
+      fx.shape(rainPendant, {
+        name: 'glints', dur: 4, size: 2.25, color: body, color2: 'core', close, glow: 0.85, pos, facing: 'upright', p: { ...p0, layer: 2 },
+      });
+    }
   }
   fx.sound('rain', { loop: true, volume: 0.16 });
 }

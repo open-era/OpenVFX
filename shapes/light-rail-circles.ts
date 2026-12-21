@@ -12,7 +12,7 @@ export const railLight = defineShape({
     vec3 edge = mix(c0, c1, hot);
     vec3 hub = mix(c2, c1, 1.0 - smoothstep(0.0, p_hub, r));
     vec3 paint = pin < band ? hub : edge;
-    float light = EDGE * 0.68 * halo(max(d, 0.0), 0.23) * (1.0 - smoothstep(0.72, 0.98, r));
+    float light = EDGE * 0.68 * halo(max(d, 0.0), 0.23) * (1.0 - smoothstep(0.66, 0.92, r));
     return vec4(inked(paint, d * 1.8), max(fillw(d, 0.42), light));
   }`,
 });

@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { coirMatStrip, coirRollDrum } from '../../shapes/earth-slope-drain-coir-matting.ts';
 
 type Params =
@@ -63,8 +63,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
 
   // ---- 1. Woven coir matting strip unrolling flat down the sloped clay bank ----
+  // The woven mat and its clay bed lie on the ground plane in space: the 2D bank layout (x, y) maps onto the
+  // floor as (right, away) and the strip's diagonal slope angle turns it in the ground plane. Flat hosts keep
+  // the original 2D picture.
   fx.shape(coirMatStrip, {
-    name: 'coirStrip', dur: END, pos: [0, 0], rot: -slope,
+    name: 'coirStrip', dur: END, space: 'ground', pos: [0, 0], rot: -slope,
     size: [
       (u) => halfLen * stripScale(u),
       (u) => halfMatH * stripScale(u),
@@ -88,13 +91,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return env;
   };
   fx.ribbon({
-    name: 'breezeEdge', dur: END, segments: 14,
+    name: 'breezeEdge', dur: END, space: 'ground', segments: 14,
     path: (s, u) => {
       const xLip = -0.74 + 1.60 * unrollCurve(u);
       const localX = halfLen * xLip * stripScale(u);
       const wave = (calm ? 0.3 : 0.65 + 0.35 * Math.sin(u * 16.0 + s * 3.2)) * lift * 0.65;
       const localY = (s - 0.5) * matW * 0.92 * stripScale(u) + wave * Math.sin(s * Math.PI);
-      return [localX * cs + localY * sn, -localX * sn + localY * cs];
+      // The loose fringe rests on the mat's leading lip on the ground plane; the breeze lifts its crest off the floor.
+      const height = (0.012 + (0.03 + 1.25 * wave) * Math.sin(s * Math.PI) ** 0.55) * stripScale(u);
+      return [localX * cs + localY * sn, -localX * sn + localY * cs, height];
     },
     width: (u) => edgeW * edgeEnv(u),
     taper: (s) => Math.sin(s * Math.PI) ** 0.55,
@@ -114,15 +119,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return s;
   };
 
+  // The wooden spool and wound coir bale stands upright on the mat in space: its disc is lifted to the bale's
+  // radius above the ground plane, turned a little on the ground and pitched back toward the lit floor camera so
+  // the main prop shows real height and turns with the camera. Flat hosts ignore the height, facing and ground
+  // plane and keep the original 2D picture unchanged.
+  const drumYaw = -0.40;
+  const drumPitch = 0.12;
+  const drumCos = Math.cos(drumPitch);
+  const drumFacing: Vec3 = [Math.sin(drumYaw) * drumCos, -Math.cos(drumYaw) * drumCos, Math.sin(drumPitch)];
+  const drumLift = (u: number): number => 0.95 * drumR * drumScale(u) * drumCos;
   fx.shape(coirRollDrum, {
-    name: 'woodenDrum', dur: END,
+    name: 'woodenDrum', dur: END, space: 'ground', facing: drumFacing,
     pos: (u) => {
       const prog = unrollCurve(u);
       const localX = halfLen * (-0.76 + 1.62 * prog);
       // Drum rests on top of the coir strip, riding slightly lower as its wound bale shrinks.
       const remain = 1 - 0.85 * prog;
       const localY = halfMatH * 0.54 + drumR * (0.34 + 0.44 * remain) * drumScale(u);
-      return [localX * cs + localY * sn, -localX * sn + localY * cs];
+      return [localX * cs + localY * sn, -localX * sn + localY * cs, drumLift(u)];
     },
     size: (u) => drumR * drumScale(u),
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.38,
@@ -145,6 +159,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (fibreTotal > 0) {
     fx.sprites({
       name: 'looseFibres', sprite: 'spark', at: 0.04, emit: Math.min(0.82, rollEnd * END), count: fibreTotal,
+      space: 'ground', depthOffset: (p) => (0.06 + 0.38 * p.r[3]) * (1 - 0.5 * p.u),
       life: [0.30, 0.52],
       from: { shape: 'box', w: bankLen * 0.78 * cs + 0.3, h: bankLen * 0.55 * sn + matW * 0.5, at: [0, 0.06] },
       dir: -slope + 0.45, spread: 1.15, speed: [0.35, 0.95], gravity: 1.85, drag: 1.2,
@@ -160,6 +175,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (dustTotal > 0) {
     fx.sprites({
       name: 'clayDust', sprite: 'puff', at: 0.06, emit: Math.min(0.86, (rollEnd + 0.06) * END), count: dustTotal,
+      space: 'ground', depthOffset: (p) => (0.04 + 0.30 * p.u) * (0.6 + 0.4 * p.r[3]),
       life: [0.36, 0.58],
       from: { shape: 'box', w: bankLen * 0.82 * cs + 0.25, h: bankLen * 0.55 * sn + matW * 0.45, at: [0, -0.06] },
       dir: Math.PI / 2 - slope * 0.5, spread: 0.95, speed: [0.20, 0.52], gravity: 1.35, drag: 0.85,

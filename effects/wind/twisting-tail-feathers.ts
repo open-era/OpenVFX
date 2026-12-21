@@ -11,10 +11,31 @@ function plumage(motion: number) {
     const pairs = Math.round(count);
     const vane = width * (1 - 0.14 * Math.max(0, pairs - 2));
     const envelope = keys([0, 0], [0.05, 0.72], [0.14, 1], [0.8, 1], [0.89, 0.68], [0.96, 0]);
-    const box = (radius: number, height: number) => ({
-      pos: (u: number): [number, number] => [0.465 * radius * envelope(u), 0],
-      size: [(u: number) => 0.49 * radius * envelope(u), (u: number) => height * radius * envelope(u)] as const,
-    });
+    // The plume is a twisted 3D fan: every feather card is rolled around its quill and yawed
+    // around the stream axis by angles that grow with its fan lane, so the quills stay pinned
+    // together at the roots while the vanes sweep through depth, upper lanes toward the viewer
+    // and lower lanes away. The root's depth shift keeps it at z = 0. The 2D view ignores facing
+    // and depth and draws the same authored x, y and size.
+    const fanRoll = Math.min(0.52, Math.max(0.18, twist * 0.085));
+    const rootRoll = Math.min(0.32, Math.max(0.1, twist * 0.045));
+    const yaw = Math.min(0.3, Math.max(0.12, twist * 0.05));
+    const rollOf = (lane: number) => rootRoll + Math.abs(lane) * (fanRoll - rootRoll);
+    const box = (radius: number, height: number, lane: number) => {
+      const roll = rollOf(lane);
+      const turn = lane * yaw;
+      const c = Math.cos(turn);
+      const s = Math.sin(turn);
+      const rollC = Math.cos(roll);
+      const rollS = Math.sin(roll);
+      return {
+        pos: (u: number): [number, number, number] => {
+          const span = 0.465 * radius * envelope(u);
+          return [span, 0, -span * s];
+        },
+        size: [(u: number) => 0.49 * radius * envelope(u), (u: number) => height * radius * envelope(u)] as const,
+        facing: [rollC * s, -rollS, rollC * c] as [number, number, number],
+      };
+    };
     // Outside feathers lie behind the long central train. Each successive pair
     // catches the same travelling bend a little later than its neighbours.
     for (let i = pairs; i >= 0; i--) {
@@ -24,7 +45,7 @@ function plumage(motion: number) {
         const phase = root + lane * 1.48 + fx.rand.range(-0.1, 0.1);
         const height = Math.abs(lane) * spread + bend * strength * 1.42 + vane * 1.3;
         fx.shape(tailPlume, {
-          name: i === 0 ? 'train' : 'fan', ...box(reach / 0.93, height),
+          name: i === 0 ? 'train' : 'fan', ...box(reach / 0.93, height, lane),
           color: i === 0 ? 'accent' : 'primary', color2: 'secondary', color3: i === 0 ? 'core' : 'accent',
           p: { height, fan: lane * spread, bend: bend * strength, roll: twist, phase, motion,
             width: vane * (i === 0 ? 1.18 : 1) * (0.72 + 0.28 * strength), eye },
@@ -34,7 +55,7 @@ function plumage(motion: number) {
     for (let j = -1; j <= 1; j++) {
       const height = Math.abs(j) * spread * 0.82 + bend * strength + width * 2.1;
       fx.shape(tailPlume, {
-        name: 'coverts', ...box(length * mantle * (j === 0 ? 1.11 : 0.88), height),
+        name: 'coverts', ...box(length * mantle * (j === 0 ? 1.11 : 0.88), height, j * 0.82),
         color: 'secondary', color2: 'primary', color3: 'accent',
         p: { height, fan: j * spread * 0.82, bend: bend * 0.6 * strength, roll: twist * 0.43,
           phase: root + j * 0.65, motion, width: width * 1.85, eye: eye * 0.45 },

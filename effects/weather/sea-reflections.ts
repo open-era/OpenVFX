@@ -1,4 +1,4 @@
-import { defineEffect, fade, keys, type Fx } from '../../core/index.ts';
+import { defineEffect, fade, keys, type Fx, type Particle } from '../../core/index.ts';
 import { seaReflections } from '../../shapes/sea-reflections.ts';
 
 type Params = 'span' | 'depth' | 'waves' | 'swell' | 'band' | 'crossing' | 'rain';
@@ -14,22 +14,23 @@ function seascape(fx: Fx<Params>, calm: boolean) {
     alpha: opening,
     size: [radius, radius * depth] as const,
   };
+  const floor = { ...base, space: 'ground' as const };
   const water = {
     waves, band, swell, x, opening,
     clock: (u: number) => u * (calm ? 0.45 : 3.6),
     phase: fx.rand.range(0, 6.28),
   };
   fx.shape(seaReflections, {
-    ...base, name: 'sea', color: 'secondary', color2: 'primary', color3: 'accent',
+    ...floor, name: 'sea', color: 'secondary', color2: 'primary', color3: 'accent',
     p: { ...water, pass: 0 },
   });
   fx.shape(seaReflections, {
-    ...base, name: 'reflections', color: 'accent', color2: 'primary', color3: 'core',
+    ...floor, name: 'reflections', color: 'accent', color2: 'primary', color3: 'core',
     p: { ...water, pass: 1 }, glow: 0.48,
   });
   fx.shape(seaReflections, {
     ...base, name: 'sun', color: 'accent', color2: 'core', color3: 'primary',
-    p: { ...water, pass: 2 }, glow: 0.25,
+    facing: 'upright', p: { ...water, pass: 2 }, glow: 0.25,
   });
   if (rain > 0) {
     // Stagger short overlapping showers along the path of the light.
@@ -41,6 +42,7 @@ function seascape(fx: Fx<Params>, calm: boolean) {
         life: [0.31, 0.39], gravity: radius * (calm ? 3 : 11.8), speed: radius * 0.36, dir: 0, spread: 0,
         sprite: 'spark', size: [radius * 0.012, radius * 0.021], aspect: [6, 9],
         color: ['secondary', 'primary', 'core'], alphaOver: fade(0.17, 0.23), glow: 0.12,
+        depthOffset: (p: Particle) => (p.r[3] - 0.5) * radius * 0.6,
       });
     }
   }

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys, lerp, Rng } from '../../core/index.ts';
-import type { Pen, Role, SimIo, Vec2 } from '../../core/index.ts';
+import type { Pen, Role, SimIo, Vec2, Vec3 } from '../../core/index.ts';
 import { burst, glow } from '../../shapes/basic.ts';
 import { bladeSteel, smithChisel } from '../../shapes/arcane-enchanted-items.ts';
 
@@ -139,7 +139,7 @@ export default defineEffect({
     const bladeOutU = bladeOutTime / D;
     const bladeEndU = Math.min(0.96, bladeOutU + 0.07);
 
-    // ---- the blade, lying flat
+    // ---- the blade, lying flat with an extruded thickness backing slab in 3D
     // Steel is grey unless recoloured: whole-effect recolour uses accent+secondary so 3-colour lists show all 3;
     // a per-part recolour of blade itself uses primary+secondary so it takes the exact colour asked for.
     const bladeC0: Role = fx.recoloured('blade', true) ? 'primary' : fx.recoloured('blade') ? 'accent' : 'dark';
@@ -148,7 +148,14 @@ export default defineEffect({
     const bladeW = HALF + 0.35;
     const bladeH = hh * 1.55 + 0.3;
     fx.shape(bladeSteel, {
-      name: 'blade', dur: D,
+      name: 'blade', dur: D, pos: [0, 0, -0.1], facing: 'upright',
+      size: soft ? [bladeW, bladeH] : [(u) => bladeW * bladeInOut(u), (u) => bladeH * bladeInOut(u)],
+      color: bladeC0, color2: bladeC0, color3: bladeC0,
+      alpha: soft ? bladeInOut : (u) => (bladeInOut(u) > 0.02 ? 1 : 0),
+      p: { len: HALF, hh, belly: BELLY, guard: 1 },
+    });
+    fx.shape(bladeSteel, {
+      name: 'blade', dur: D, pos: [0, 0, 0.02], facing: 'upright',
       size: soft ? [bladeW, bladeH] : [(u) => bladeW * bladeInOut(u), (u) => bladeH * bladeInOut(u)],
       color: bladeC0, color2: bladeC1, color3: 'core',
       alpha: soft ? bladeInOut : (u) => (bladeInOut(u) > 0.02 ? 1 : 0),
@@ -162,13 +169,16 @@ export default defineEffect({
       const dur = Math.max(drawDur + 0.12, grooveEndTime - at);
       const sec = (u: number): number => u * dur;
       const head = (u: number): number => along(k, at + sec(u));
-      const path = (s: number): Vec2 => line(k, s);
+      const path = (z: number) => (s: number): Vec3 => {
+        const p = line(k, s);
+        return [p[0], p[1], z];
+      };
       // The dark cut itself: opens behind the chisel and closes cleanly before the blade withdraws.
       const wCut = 0.085 * depth * chunk ** 0.5;
       const closeStart = Math.max(drawDur / dur, (dur - 0.22) / dur);
       const cutEnv = keys([0, 1], [closeStart, 1], [0.98, 0]);
       fx.ribbon({
-        name: 'groove', at, dur, path, head, tail: 0,
+        name: 'groove', at, dur, path: path(0.045), head, tail: 0,
         width: (u) => wCut * cutEnv(u),
         color: grooveColor, alpha: soft ? cutEnv : (u) => (cutEnv(u) > 0.02 ? 1 : 0), segments: 28,
       });
@@ -180,7 +190,7 @@ export default defineEffect({
       const gone = Math.min(0.97, (drawDur + cool) / glowDur);
       const glowTail = (u: number): number => ease.in(clamp01((u - done) / Math.max(0.01, gone - done)));
       fx.ribbon({
-        name: 'glow', at, dur: glowDur, path,
+        name: 'glow', at, dur: glowDur, path: path(0.058),
         head: (u) => along(k, at + u * glowDur),
         tail: glowTail,
         width: (u) => (0.16 * depth + 0.055) * (0.45 + 0.55 * fall(done, ease.out)(u)) * (1 - glowTail(u) * 0.55) * chunk ** 0.5,
@@ -193,16 +203,19 @@ export default defineEffect({
       const heatEnv = keys([0, 1], [drawDur / heatDur, 1], [1, 0]);
       fx.ribbon({
         name: 'heat', at, dur: heatDur,
-        path: (s, u) => line(k, clamp01(along(k, at + u * heatDur) - 0.24 * (1 - s))),
+        path: (s, u): Vec3 => {
+          const p = line(k, clamp01(along(k, at + u * heatDur) - 0.24 * (1 - s)));
+          return [p[0], p[1], 0.072];
+        },
         head: 1, tail: 0,
         width: (u) => 0.21 * depth * chunk ** 0.5 * heatEnv(u),
         color: ['primary', 'core'], alpha: soft ? heatEnv : (u) => (heatEnv(u) > 0.02 ? 1 : 0), glow: 1, segments: 10,
       });
     }
 
-    // ---- the chisel: comes in, cuts each line in turn, lifts in an arc between them and withdraws
-    const lift = (p: Vec2, h: number): Vec2 => [p[0] - 0.55 * h, p[1] + 0.55 * h];
-    const tip = (t: number): Vec2 => {
+    // ---- the chisel: comes in, cuts each line in turn, lifts in a 3D arc between them and withdraws
+    const lift = (p: Vec2, h: number): Vec3 => [p[0] - 0.55 * h, p[1] + 0.55 * h, 0.09 + 0.85 * h];
+    const tip = (t: number): Vec3 => {
       const p0 = line(0, 0);
       if (t < start(0)) {
         const a = ease.outCubic(clamp01(t / start(0)));
@@ -210,7 +223,10 @@ export default defineEffect({
       }
       for (let k = 0; k < K; k += 1) {
         const s = start(k);
-        if (t <= s + drawDur) return line(k, along(k, t));
+        if (t <= s + drawDur) {
+          const p = line(k, along(k, t));
+          return [p[0], p[1], 0.09];
+        }
         const nextAt = k + 1 < K ? start(k + 1) : D;
         if (t < nextAt) {
           const end = line(k, 1);
@@ -219,7 +235,7 @@ export default defineEffect({
             const to = line(k + 1, 0);
             const m = ease.inOut(clamp01(e));
             const h = Math.sin(Math.PI * clamp01(e)) * 0.65;
-            return [lerp(end[0], to[0], m) - 0.25 * h, lerp(end[1], to[1], m) + h];
+            return [lerp(end[0], to[0], m) - 0.25 * h, lerp(end[1], to[1], m) + h, 0.09 + 0.8 * h];
           }
           return lift(end, ease.in(clamp01(e * 2.2)) * 1.4);
         }
@@ -229,11 +245,22 @@ export default defineEffect({
     const chiselDur = Math.min(D - 0.08, lastEnd + 0.36);
     const chiselEnv = keys([0, 0], [0.09 / chiselDur, 1], [(chiselDur - 0.24) / chiselDur, 1], [1, 0]);
     const chiselOwn = fx.recoloured('chisel', true);
+    const chiselPos = (zOff: number) => (u: number): Vec3 => {
+      const t = tip(u * chiselDur);
+      return [t[0] - CHISEL * Math.cos(LEAN), t[1] - CHISEL * Math.sin(LEAN), t[2] + zOff];
+    };
     fx.shape(smithChisel, {
-      name: 'chisel', dur: chiselDur, pos: (u) => {
-        const t = tip(u * chiselDur);
-        return [t[0] - CHISEL * Math.cos(LEAN), t[1] - CHISEL * Math.sin(LEAN)];
-      },
+      name: 'chisel', dur: chiselDur, pos: chiselPos(-0.04), facing: 'upright',
+      rot: LEAN,
+      size: soft ? [CHISEL + 0.1, 0.3] : [(u) => (CHISEL + 0.1) * chiselEnv(u), (u) => 0.3 * chiselEnv(u)],
+      color: chiselOwn ? 'primary' : 'secondary',
+      color2: chiselOwn ? 'secondary' : 'dark',
+      color3: chiselOwn ? 'core' : 'primary',
+      alpha: soft ? chiselEnv : (u) => (chiselEnv(u) > 0.02 ? 1 : 0),
+      p: { len: CHISEL, wide: 0.11 },
+    });
+    fx.shape(smithChisel, {
+      name: 'chisel', dur: chiselDur, pos: chiselPos(0.01), facing: 'upright',
       rot: LEAN,
       size: soft ? [CHISEL + 0.1, 0.3] : [(u) => (CHISEL + 0.1) * chiselEnv(u), (u) => 0.3 * chiselEnv(u)],
       color: chiselOwn ? 'primary' : 'core',
@@ -245,7 +272,10 @@ export default defineEffect({
 
     // The point of the chisel glows where it bites.
     const biteDur = lastEnd - FIRST + 0.04;
-    const biteAt = (u: number): Vec2 => tip(FIRST + u * biteDur);
+    const biteAt = (u: number): Vec3 => {
+      const t = tip(FIRST + u * biteDur);
+      return [t[0], t[1], t[2] + 0.01];
+    };
     const biting = (t: number): number => {
       let b = 0;
       for (let k = 0; k < K; k += 1) b = Math.max(b, t >= start(k) && t <= start(k) + drawDur ? 1 : 0);

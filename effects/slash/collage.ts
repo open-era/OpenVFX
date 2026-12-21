@@ -18,7 +18,8 @@ const SNAP_AT = PAPER_AT + PAPER_DUR * ARRIVE;
  */
 function collage(fx: Fx<Param>, calm: boolean): void {
   const n = fx.intensity;
-  const { reach, seam, height, bow } = fx.p;
+  const { reach, seam, height, bow } = fx.p as Record<Param, number>;
+  const front = 0.18 * height + seam * 0.35;
   const rise = calm ? fx.p.rise * 0.3 : fx.p.rise;
   const shift = calm ? 0 : fx.p.shift;
   // The quad holds the slabs at full reach, the second slab's whole travel and the slip it makes as it goes.
@@ -30,7 +31,7 @@ function collage(fx: Fx<Param>, calm: boolean): void {
   // The cut: a bright line runs along the jawline, left to right, then closes up behind its head.
   const cutW = Math.max(0.1, 1.6 * seam);
   fx.ribbon({
-    name: 'cut', dur: 0.28, path: (s) => [(s * 2 - 1) * reach, jaw((s * 2 - 1) * reach)],
+    name: 'cut', dur: 0.28, path: (s) => [(s * 2 - 1) * reach, jaw((s * 2 - 1) * reach), front + cutW * Math.sin(Math.PI * s)],
     head: ramp(0, 1, ease.outCubic), tail: keys([0, 0], [0.45, 0.1], [1, 1]), width: keys([0, cutW], [0.6, cutW * 0.8], [1, 0]),
     color: ['accent', 'core', 'primary'], alpha: fall(0.5), glow: 1, segments: 24,
   });
@@ -39,11 +40,12 @@ function collage(fx: Fx<Param>, calm: boolean): void {
   // the pair settle with their torn edges a little out of step and one grey stripe of backing paper between them.
   const slipAt = 0.72;
   const arrive = (t: number): number => clamp01(t / ARRIVE);
-  fx.shape(jawSlabs, {
+  const paper = (sheet: number, depth: (t: number) => number): void => fx.shape(jawSlabs, {
+    facing: 'upright', pos: t => [0, 0, depth(t)],
     name: 'paper', at: PAPER_AT, dur: PAPER_DUR, size: S, color: 'primary', color2: 'secondary', color3: 'accent',
     alpha: keys([0, 0], [0.07, 1], [slipAt, 1], [1, 0]), glow: 0,
     p: {
-      reach: u(reach), top: u(height), seam: u(seam), curve: bow, tone: fx.p.tone,
+      sheet, reach: u(reach), top: u(height), seam: u(seam), curve: bow, tone: fx.p.tone,
       tear: u(0.14 * fx.p.tear), dots: u(0.16 * fx.p.dots),
       // The lower slab starts rise units down and overshoots the seam a little as it lands.
       drop: (t) => u(rise) * (1 - ease.outBack(arrive(t))) + u(0.35 * rise) * ease.in(clamp01((t - slipAt) / (1 - slipAt))),
@@ -53,8 +55,13 @@ function collage(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
+  paper(1, () => -front * 0.4);
+  paper(2, t => front * 0.45 + rise * 0.52 * (1 - ease.outBack(arrive(t))) + rise * 0.24 * ease.in(clamp01((t - slipAt) / (1 - slipAt))));
+  paper(3, t => front + shift * 0.1 * Math.sin(Math.PI * arrive(t)));
+
   // The snap where the second slab lands: a small paper-white star on the seam.
   fx.shape(burst, {
+    pos: [0, 0, front + 0.04], facing: 'upright',
     name: 'snap', at: SNAP_AT - 0.02, dur: 0.12, size: 0.55 * reach * Math.sqrt(n), rot: fx.rand.angle(),
     color: 'primary', color2: 'core', alpha: fall(0.3), glow: 0.8,
     p: { spikes: 12, sharp: 1.8, inner: ramp(0.35, 0.1), jitter: 0.6, radius: ramp(0.5, 0.95, ease.outExpo) },
@@ -64,12 +71,14 @@ function collage(fx: Fx<Param>, calm: boolean): void {
   if (fx.p.chips >= 1 && !calm) {
     const k = Math.sqrt(reach / 1.2);
     fx.sprites({
+      depthOffset: p => front + (p.r[3] - 0.42) * k * p.u,
       name: 'chips', sprite: 'shard', count: fx.p.chips * n, at: 0.03, emit: 0.2, life: [0.25, 0.45],
       from: { shape: 'line', from: [-reach, jaw(-reach)], to: [reach, jaw(reach)] }, dir: Math.PI / 2, spread: 2.4,
       speed: [1.5 * k, 4.5 * k], drag: 2, gravity: 9, size: [0.07, 0.13], sizeOver: fall(0.45), rot: [0, 6.28], spin: [-6, 6],
       color: ['core', 'primary', 'secondary', 'accent'], glow: 0.2,
     });
     fx.sprites({
+      depthOffset: p => front + (p.r[3] - 0.42) * k * p.u,
       name: 'chips', sprite: 'shard', count: 0.4 * fx.p.chips * n, at: SNAP_AT, emit: 0.04, life: [0.2, 0.34],
       from: { shape: 'line', from: [-0.7 * reach, jaw(0)], to: [0.7 * reach, jaw(0)] }, dir: Math.PI / 2, spread: 2.8,
       speed: [1, 3 * k], drag: 2, gravity: 9, size: [0.06, 0.11], sizeOver: fall(0.45), rot: [0, 6.28], spin: [-6, 6],
@@ -80,6 +89,7 @@ function collage(fx: Fx<Param>, calm: boolean): void {
   // Glue squeezed out of the seam as the slabs meet, oozing along it and thinning away.
   if (fx.p.glue >= 1) {
     fx.sprites({
+      depthOffset: p => front + seam * p.r[3] * p.u * fx.p.ooze,
       name: 'glue', sprite: 'mote', count: fx.p.glue * n, at: SNAP_AT - 0.02, emit: 0.08, life: [0.2, 0.32],
       from: { shape: 'line', from: [-0.8 * reach, jaw(0)], to: [0.8 * reach, jaw(0)] }, dir: 0, spread: 6.3,
       speed: [0.3 * fx.p.ooze, 1.4 * fx.p.ooze], drag: 3, size: [0.07, 0.13], sizeOver: keys([0, 0.4], [0.4, 1], [1, 0]),
@@ -96,6 +106,7 @@ export default defineEffect({
   id: 'slash.collage',
   title: 'Collage cut',
   category: 'slash',
+  kind: 'peel',
   use: 'A blade cuts a picture along a seam and a second picture slides up into the gap. Place it on what is being cut or swapped, such as a portrait, a disguise or a mask; it lies along +x.',
   find: {
     en: ['collage cut', 'paper cut', 'cutout', 'photo swap', 'face swap', 'seam', 'torn paper', 'scissors slash', 'jaw swap', 'mixed media'],

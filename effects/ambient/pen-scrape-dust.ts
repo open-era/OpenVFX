@@ -54,11 +54,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const strokeAt = (s: number): Vec2 => [x0 + (x1 - x0) * s, lineY(s)];
   const progress = (t: number): number => clamp01((t - t0) / T);
 
-  // ---- 1. The dry scraped groove: revealed by the nib, erased from the start once it lifts
+  // ---- 1. The dry scraped groove lying flat on the paper/desk: revealed by the nib, erased from the start once it lifts
   fx.shape(paperScrape, {
     name: 'scratch',
+    space: 'ground',
     dur: eraseEnd,
-    pos: [0, 0],
+    pos: [0, 0, 0.02],
+    facing: 'floor',
     size: [L / 1.72, halfH],
     color: 'primary',
     color2: 'accent',
@@ -76,32 +78,36 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // ---- 2. The pen nib: an object that rides the same wobbling line as the groove
+  // ---- 2. The pen nib: stands upright at a natural writing lean and rides the wobbling floor groove
   const S0 = 0.50 * nibSize;
   const lean = -0.24;
-  const nibState = (t: number): { tx: number; ty: number; rot: number; scale: number } => {
+  const nibLen = Math.hypot(0.28, 0.96);
+  const nibN = [0, 0.28 / nibLen, 0.96 / nibLen] as const;
+  const nibState = (t: number): { tx: number; ty: number; tz: number; rot: number; scale: number } => {
     if (t < t0) {
       const q = clamp01(t / t0);
-      return { tx: x0, ty: lineY(0) + 0.30 * (1 - ease.outCubic(q)), rot: lean - 0.10 * (1 - q), scale: 1 };
+      return { tx: x0, ty: 0.02 + 0.30 * (1 - ease.outCubic(q)), tz: -lineY(0), rot: lean - 0.10 * (1 - q), scale: 1 };
     }
     if (t <= strokeEnd) {
       const s = progress(t);
       const rock = calm ? 0 : 0.035 * Math.sin(s * TAU * 2.5 + ph);
-      return { tx: x0 + (x1 - x0) * s, ty: lineY(s), rot: lean + rock, scale: 1 };
+      return { tx: x0 + (x1 - x0) * s, ty: 0.02, tz: -lineY(s), rot: lean + rock, scale: 1 };
     }
     const q = clamp01((t - strokeEnd) / liftDur);
     const out = ease.outCubic(q);
     const shrink = Math.max(0, 1 - ease.in(clamp01((q - 0.40) / 0.60)));
-    return { tx: x1 + 0.20 * out, ty: lineY(1) + 0.36 * out, rot: lean - 0.14 * out, scale: shrink };
+    return { tx: x1 + 0.20 * out, ty: 0.02 + 0.36 * out, tz: -lineY(1) + 0.16 * out, rot: lean - 0.14 * out, scale: shrink };
   };
   fx.shape(penNib, {
     name: 'nib',
     dur: nibDur,
-    pos: (u): Vec2 => {
+    pos: (u) => {
       const n = nibState(u * nibDur);
       const s = S0 * n.scale;
-      return [n.tx - 0.82 * s * Math.sin(n.rot), n.ty + 0.82 * s * Math.cos(n.rot)];
+      const ly = 0.82 * s * Math.cos(n.rot);
+      return [n.tx - 0.82 * s * Math.sin(n.rot), n.ty + ly * nibN[2], n.tz - ly * nibN[1]] as const;
     },
+    facing: nibN,
     size: (u) => S0 * nibState(u * nibDur).scale,
     rot: (u) => nibState(u * nibDur).rot,
     color: 'primary',
@@ -111,11 +117,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: { shine: (u) => 1 + 0.18 * Math.sin(u * TAU * 2) },
   });
 
-  // ---- 3. Scraped paper fibres curling up off the groove at four stations along the stroke
+  // ---- 3. Scraped paper fibres curling up off the groove in 3D at four stations along the stroke
   const fibrePer = Math.max(1, Math.round((fibres * fx.intensity) / 4));
   for (let i = 0; i < 4; i += 1) {
     const s = (i + 0.5) / 4;
     const at = t0 + s * T;
+    const pt0 = strokeAt(s);
     fx.sprites({
       name: 'fibres',
       at,
@@ -123,7 +130,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'spark',
       count: fibrePer,
       life: [0.26, calm ? 0.34 : 0.44],
-      from: { shape: 'point', at: strokeAt(s) },
+      from: { shape: 'point', at: [pt0[0], 0.02] },
       dir: UP,
       spread: calm ? 1.0 : 2.0,
       speed: calm ? [0.36, 0.95] : [0.55, 1.85],
@@ -136,15 +143,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
       spin: calm ? [-1.5, 1.5] : [-6, 6],
       color: ['accent', 'core'],
       alphaOver: fade(0.06, 0.52),
+      depthOffset: (pt) => -pt0[1] + (pt.r[3]! - 0.5) * (calm ? 0.36 : 1.15) * (0.18 + pt.u),
       glow: 0.7,
     });
   }
 
-  // ---- 4. Fine paper dust motes lifting and settling at the same stations
+  // ---- 4. Fine paper dust motes lifting and settling in 3D at the same stations
   const motePer = Math.max(1, Math.round((dust * fx.intensity) / 4));
   for (let i = 0; i < 4; i += 1) {
     const s = (i + 0.5) / 4;
     const at = t0 + s * T;
+    const pt0 = strokeAt(s);
     fx.sprites({
       name: 'dust',
       at,
@@ -152,7 +161,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'mote',
       count: motePer,
       life: [0.34, 0.56],
-      from: { shape: 'point', at: strokeAt(s) },
+      from: { shape: 'point', at: [pt0[0], 0.02] },
       dir: UP,
       spread: calm ? 1.0 : 1.9,
       speed: calm ? [0.28, 0.75] : [0.45, 1.25],
@@ -162,15 +171,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sizeOver: ramp(0.75, 1.25, ease.out),
       color: ['secondary', 'primary'],
       alphaOver: fade(0.06, 0.50),
+      depthOffset: (pt) => -pt0[1] + (pt.r[3]! - 0.5) * (calm ? 0.42 : 1.35) * (0.20 + pt.u),
       glow: 0.8,
     });
   }
 
-  // ---- 5. Soft dust puffs lifting off the scrape
+  // ---- 5. Soft dust puffs lifting off the scrape in 3D
   const puffPer = Math.max(1, Math.round(dust * fx.intensity * 0.04));
   for (let i = 0; i < 4; i += 1) {
     const s = (i + 0.5) / 4;
     const at = t0 + s * T;
+    const pt0 = strokeAt(s);
     fx.sprites({
       name: 'dust',
       at,
@@ -178,7 +189,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'puff',
       count: puffPer,
       life: [0.32, 0.46],
-      from: { shape: 'point', at: strokeAt(s) },
+      from: { shape: 'point', at: [pt0[0], 0.02] },
       dir: UP,
       spread: calm ? 0.7 : 1.3,
       speed: calm ? [0.24, 0.50] : [0.42, 0.90],
@@ -188,6 +199,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sizeOver: ramp(0.75, 1.7, ease.out),
       color: ['accent', 'core'],
       alphaOver: fade(0.22, 0.48),
+      depthOffset: (pt) => -pt0[1] + (pt.r[3]! - 0.5) * (calm ? 0.30 : 0.95) * (0.25 + pt.u),
       glow: 0.45,
     });
   }

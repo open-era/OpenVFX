@@ -13,14 +13,16 @@ function strings(fx: Fx<Params>, calm: boolean) {
   for (let i = 0; i < n; i++) {
     const lane = i / (n - 1);
     const x = p.span * (lane - 0.5);
+    const zBase = (lane - 0.5) * p.span * 0.45 + (i % 2 === 0 ? -0.35 : 0.35) + fx.rand.range(-0.08, 0.08);
     const drop = p.length * (1 - 0.18 * Math.abs(2 * lane - 1) - fx.rand.range(0, 0.09));
     const start = (phase + 0.382 * i + fx.rand.range(-0.05, 0.05)) % 1;
     const r = p.radius * k * fx.rand.range(0.83, 1.08);
     const travel = (u: number) => (start + u + 1) % 1;
     const slide = (u: number) => calm ? 0.16 + start * 0.7 : travel(u) ** p.rush;
-    const point = (s: number, u: number): [number, number] => [
+    const point = (s: number, u: number): [number, number, number] => [
       x + p.sway * s * Math.sin(TAU * (u + lane * 0.3 + phase - 0.13 * s)) * (calm ? 0.07 : 1),
       p.length * 0.48 - drop * s,
+      zBase + 0.06,
     ];
     const pos = (u: number) => point(slide(u), u);
     const bead = (u: number) => r * (calm ? 0.9 + 0.1 * Math.sin(TAU * travel(u))
@@ -30,7 +32,7 @@ function strings(fx: Fx<Params>, calm: boolean) {
     const size = 2.75 * r;
     const y = p.length * 0.48 - drop * 0.5;
     fx.shape(hangingThread, {
-      name: 'strings', dur: 2, pos: [x, y], size: [0.9, drop * 0.5 + 0.52],
+      name: 'strings', dur: 2, facing: 'upright', pos: [x, y, zBase], size: [0.9, drop * 0.5 + 0.52],
       color: 'secondary', color2: 'primary', color3: 'accent',
       p: {
         reach: drop, width: p.thread * k * (flat ? 1.55 : 1.15), tip: r * 0.56,
@@ -40,7 +42,7 @@ function strings(fx: Fx<Params>, calm: boolean) {
       close: { size: close.size, alpha: close.size },
     });
     fx.shape(threadLight, {
-      name: 'trails', dur: 2, pos: [x, y], size: [1, drop * 0.5 + 0.6],
+      name: 'trails', dur: 2, facing: 'upright', pos: [x, y, zBase + 0.03], size: [1, drop * 0.5 + 0.6],
       color: 'secondary', color2: color, color3: 'core',
       p: {
         reach: drop, width: bead, streak: p.tail, along: slide,

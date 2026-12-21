@@ -1,6 +1,102 @@
 // Shapes for tech.x-ray-belt-scanner: roller conveyor belt with X-ray scan beam, bouncing rubber duck in a tray, and squeak bursts.
 import { defineShape } from '../core/define.ts';
 
+type CustomSolid = { readonly kind: 'custom'; readonly positions: readonly number[]; readonly indices: readonly number[] };
+type ExtrudeSolid = { readonly kind: 'extrude'; readonly outline: readonly (readonly [number, number])[]; readonly depth: number; readonly bevel?: number };
+
+/** Adds an extruded box (with optional corner chamfer along X/Z) centered along away in [-halfD, +halfD]. */
+function addDeck(positions: number[], indices: number[], cx: number, cz: number, hw: number, hh: number, ch: number, halfD: number): void {
+  const ring: readonly (readonly [number, number])[] = [
+    [cx - hw + ch, cz - hh], [cx + hw - ch, cz - hh],
+    [cx + hw, cz - hh + ch], [cx + hw, cz + hh - ch],
+    [cx + hw - ch, cz + hh], [cx - hw + ch, cz + hh],
+    [cx - hw, cz + hh - ch], [cx - hw, cz - hh + ch],
+  ];
+  const n = ring.length;
+  const front = positions.length / 3;
+  for (let i = 0; i < n; i++) positions.push(ring[i]![0], -halfD, ring[i]![1]);
+  const back = front + n;
+  for (let i = 0; i < n; i++) positions.push(ring[i]![0], halfD, ring[i]![1]);
+  for (let i = 0; i < n; i++) {
+    const k = (i + 1) % n;
+    indices.push(front + i, back + k, front + k, front + i, back + i, back + k);
+  }
+  const fCenter = positions.length / 3;
+  positions.push(cx, -halfD, cz);
+  const bCenter = fCenter + 1;
+  positions.push(cx, halfD, cz);
+  for (let i = 0; i < n; i++) {
+    const k = (i + 1) % n;
+    indices.push(fCenter, front + i, front + k);
+    indices.push(bCenter, back + k, back + i);
+  }
+}
+
+/** Adds a horizontal steel roller cylinder aligned along away in [-halfD, +halfD]. */
+function addRoller(positions: number[], indices: number[], cx: number, cz: number, r: number, halfD: number, segments = 10): void {
+  const front = positions.length / 3;
+  for (let i = 0; i < segments; i++) {
+    const a = (i * Math.PI * 2) / segments;
+    positions.push(cx + Math.cos(a) * r, -halfD, cz + Math.sin(a) * r);
+  }
+  const back = front + segments;
+  for (let i = 0; i < segments; i++) {
+    const a = (i * Math.PI * 2) / segments;
+    positions.push(cx + Math.cos(a) * r, halfD, cz + Math.sin(a) * r);
+  }
+  for (let i = 0; i < segments; i++) {
+    const k = (i + 1) % segments;
+    indices.push(front + i, back + k, front + k, front + i, back + i, back + k);
+  }
+  const fCenter = positions.length / 3;
+  positions.push(cx, -halfD, cz);
+  const bCenter = fCenter + 1;
+  positions.push(cx, halfD, cz);
+  for (let i = 0; i < segments; i++) {
+    const k = (i + 1) % segments;
+    indices.push(fCenter, front + i, front + k);
+    indices.push(bCenter, back + k, back + i);
+  }
+}
+
+/** Solid 3D conveyor belt deck and six steel rollers aligned with conveyorBelt shape coordinates. */
+export const conveyorBeltSolid: CustomSolid = (() => {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  addDeck(positions, indices, 0, -0.22, 0.77, 0.095, 0.025, 0.32);
+  for (let i = 0; i < 6; i++) {
+    const rx = -0.6 + (1.2 * i) / 5;
+    addRoller(positions, indices, rx, -0.37, 0.066, 0.3, 10);
+  }
+  return { kind: 'custom', positions, indices };
+})();
+
+/** Solid hollow U-shaped bevelled security bin tray aligned with rubberDuckTray. */
+export const securityTraySolid: ExtrudeSolid = {
+  kind: 'extrude',
+  depth: 0.48,
+  bevel: 0.012,
+  outline: [
+    [-0.47, -0.38], [0.47, -0.38], [0.56, -0.195], [0.56, -0.15],
+    [0.46, -0.15], [0.41, -0.27], [-0.41, -0.27], [-0.46, -0.15],
+    [-0.56, -0.15], [-0.56, -0.195],
+  ],
+};
+
+/** Plush rounded 3D rubber duck toy profile aligned with rubberDuckTray. */
+export const rubberDuckSolid: ExtrudeSolid = {
+  kind: 'extrude',
+  depth: 0.28,
+  bevel: 0.028,
+  outline: [
+    [-0.22, -0.22], [0.16, -0.22], [0.27, -0.10], [0.28, 0.06],
+    [0.31, 0.16], [0.46, 0.19], [0.46, 0.26], [0.32, 0.31],
+    [0.25, 0.41], [0.14, 0.44], [0.02, 0.40], [-0.03, 0.29],
+    [-0.08, 0.19], [-0.24, 0.17], [-0.37, 0.16], [-0.38, 0.06],
+    [-0.33, -0.09],
+  ],
+};
+
 /**
  * A horizontal security conveyor belt with moving tread slats, turning steel rollers underneath, and a glowing
  * vertical X-ray scan beam cast downward from a compact sliding emitter head seamlessly over U in 0..1.

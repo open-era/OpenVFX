@@ -1,9 +1,15 @@
 import { defineEffect, ease, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { disc, ring } from '../../shapes/basic.ts';
 import { learnerBoot, learnerCab, learnerStrut } from '../../shapes/clumsy-first-steps.ts';
 
 type Controls = 'stride' | 'lift' | 'wobble' | 'hesitation' | 'boots' | 'height' | 'scuffs';
+
+/** An upright plate normal in effect axes: right, up, toward the viewer. */
+function face(yaw: number, pitch: number): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
 
 function walk(fx: Fx<Controls>, calm: boolean) {
   const { stride, lift, wobble, hesitation, boots, height, scuffs } = fx.p;
@@ -27,7 +33,10 @@ function walk(fx: Fx<Controls>, calm: boolean) {
   const hipX = (u: number) => progression(u) + shake * balance(u);
   const hipY = (u: number) => height + buckle(u) * Math.min(shake, 1.2);
   // Scale the whole pose about its floor contact rather than dissolving the joints separately.
-  const place = (u: number, x: number, y: number): Vec2 => [progression(u) + (x - progression(u)) * scale(u), y * scale(u)];
+  // Depth rides the same pop-in: the legs stand on either side of the pod in space.
+  const place = (u: number, x: number, y: number, z = 0): Vec3 => [
+    progression(u) + (x - progression(u)) * scale(u), y * scale(u), z * scale(u),
+  ];
   const shoe = 0.365 * boots;
   const ankle = (u: number, near: boolean) => {
     const first = Math.max(0, Math.min(1, (u - start) / (steps[0]! - start)));
@@ -48,7 +57,7 @@ function walk(fx: Fx<Controls>, calm: boolean) {
     const weight = [1.2, 0.91, 0.74][i]! * Math.sqrt(boots);
     const spread = weight * (calm ? 0.48 : 0.77) * Math.sqrt(fx.intensity);
     fx.shape(ring, {
-      name: 'footfalls', at, dur: 0.33, pos: [x, 0], size: [spread, spread * 0.24],
+      name: 'footfalls', at, dur: 0.33, pos: [x, 0], space: 'ground', size: [spread, spread * 0.24],
       color: 'accent', color2: 'primary', glow: 0.12, alpha: fall(0.56),
       p: { radius: ramp(0.18, 0.89, ease.outCubic), width: ramp(0.29, 0.025, ease.out), bloom: 0 },
     });
@@ -57,6 +66,7 @@ function walk(fx: Fx<Controls>, calm: boolean) {
       count: Math.round(scuffs * weight * fx.intensity), life: [0.22, 0.36], dir: 2.35, spread: 0.42,
       speed: [1.15, 3.4 * weight], gravity: 5.4, drag: 2.4, size: [0.063, 0.125], sizeOver: fall(0.23),
       color: ['core', 'accent', 'secondary'], glow: 0.1,
+      depthOffset: p => (i === 1 ? -0.28 : 0.28) + (p.r[3] - 0.5) * 0.48 * (0.35 + 0.65 * p.u),
     });
     fx.sound('hit', { at, pitch: 0.86 + 0.23 * i, volume: 0.25 * weight });
   }
@@ -75,12 +85,20 @@ function walk(fx: Fx<Controls>, calm: boolean) {
       return [{ x: hx, y: hy }, { x: kx, y: ky }, foot];
     };
     const shell = near ? 'primary' : 'secondary';
+    // Near and far legs stand on opposite sides of the pod, their joints and boots following their own depth lane.
+    const legZ = near ? 0.28 : -0.28;
+    const legFace = near ? face(0.08, 0.04) : face(0.11, 0.03);
+    const jointZ = near ? 0.32 : -0.32;
+    const jointFace = near ? face(0.05, 0.01) : face(0.07, 0.01);
+    const bootZ = near ? 0.30 : -0.30;
+    const bootFace = near ? face(0.14, -0.02) : face(0.12, -0.03);
     for (const i of [0, 1]) {
       fx.shape(learnerStrut, {
         name: 'legs', dur, color: shell, color2: near ? 'secondary' : 'accent', color3: 'core', glow: 0,
+        facing: legFace,
         pos: u => {
           const p = pose(u);
-          return place(u, (p[i]!.x + p[i + 1]!.x) / 2, (p[i]!.y + p[i + 1]!.y) / 2);
+          return place(u, (p[i]!.x + p[i + 1]!.x) / 2, (p[i]!.y + p[i + 1]!.y) / 2, legZ);
         },
         size: [u => {
           const p = pose(u);
@@ -93,21 +111,23 @@ function walk(fx: Fx<Controls>, calm: boolean) {
       });
     }
     fx.shape(disc, {
-      name: 'legs', dur, pos: u => { const knee = pose(u)[1]!; return place(u, knee.x, knee.y); },
+      name: 'legs', dur, facing: jointFace,
+      pos: u => { const knee = pose(u)[1]!; return place(u, knee.x, knee.y, jointZ); },
       size: u => scale(u) * 0.191, color: 'secondary', color2: near ? 'accent' : 'primary', glow: 0,
       p: { radius: 0.85, hole: -0.12, bloom: 0 },
     });
     fx.shape(learnerBoot, {
       name: 'boots', dur, color: near ? 'accent' : 'primary', color2: 'secondary', color3: near ? 'core' : 'accent', glow: 0,
+      facing: bootFace,
       pos: u => {
         const f = ankle(u, near);
-        return place(u, f.x + 0.39 * shoe * Math.cos(f.angle), f.y + 0.39 * shoe * Math.sin(f.angle) - shoe * 0.07);
+        return place(u, f.x + 0.39 * shoe * Math.cos(f.angle), f.y + 0.39 * shoe * Math.sin(f.angle) - shoe * 0.07, bootZ);
       },
       size: [u => shoe * scale(u), u => 0.64 * shoe * scale(u)], rot: u => ankle(u, near).angle,
     });
   }
   fx.shape(learnerCab, {
-    name: 'pod', dur, pos: u => place(u, hipX(u), hipY(u) + 0.275),
+    name: 'pod', dur, pos: u => place(u, hipX(u), hipY(u) + 0.275, 0), facing: face(0.18, 0.06),
     size: [u => 0.62 * scale(u), u => 0.49 * scale(u)], rot: u => -1.65 * balance(u) * shake,
     color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
     p: { gaze: u => u < 0.58 ? -0.11 : 0.025, blink: keys([0.355, 1], [0.391, 0], [0.425, 1]) },

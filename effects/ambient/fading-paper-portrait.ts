@@ -1,5 +1,10 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { portraitLeaf, portraitPrint } from '../../shapes/fading-paper-portrait.ts';
+
+/** Depth of each ink pass in front of the paper face, as a share of the sheet half-height. */
+const SILHOUETTE_Z = 0.03;
+const FEATURES_Z = 0.06;
 
 export default defineEffect({
   id: 'ambient.fading-paper-portrait',
@@ -36,8 +41,14 @@ export default defineEffect({
       const t = Math.min(1, Math.max(0, (u - 0.81) / 0.17));
       return radius * (1 - t * t * (3 - 2 * t));
     };
+    // The portrait is an upright plate standing in the scene instead of a camera-facing card: the paper sheet
+    // stands on the vertical plane through the origin, and the broad silhouette and the fine engraved features
+    // float just in front of its face as two separate depth slices. Flat hosts ignore z and facing, so the 2D
+    // picture stays exactly where it was.
+    const depth = (share: number): Vec3 => [0, 0, share * radius];
     fx.shape(portraitLeaf, {
       name: 'paper', dur: 3.2, size: sheet, rot, color: 'primary', color2: 'core', color3: 'secondary', glow: 0,
+      pos: depth(0), facing: 'upright',
       p: { span, fold, salt },
     });
     // The broad wash lifts first. The fine strokes around the eyes last a little longer.
@@ -46,6 +57,7 @@ export default defineEffect({
       const end = 0.66 + 0.08 * detail;
       fx.shape(portraitPrint, {
         name: detail ? 'features' : 'silhouette', dur: 3.2 * end, size: radius, rot,
+        pos: depth(detail ? FEATURES_Z : SILHOUETTE_Z), facing: 'upright',
         color: 'secondary', color2: detail ? 'primary' : 'accent', color3: 'core', glow: 0,
         p: { zoom, detail, salt, grain, fade: u => Math.max(0, (u * end - start) / (end - start)) },
       });

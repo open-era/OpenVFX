@@ -4,7 +4,10 @@ import { shelfFrame, shelfLight, shelfReflection } from '../../shapes/shelf-cabi
 function cabinet(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
   const { rows, width, height, rail, span, depth, stagger, duty, bulbs } = fx.p as Record<'rows' | 'width' | 'height' | 'rail' | 'span' | 'depth' | 'stagger' | 'duty' | 'bulbs', number>;
   const k = Math.sqrt(fx.intensity);
+  const rise = 0.946 * height * k;
+  const halfDepth = Math.min(width, height) * 0.075;
   const common = {
+    facing: 'upright' as const,
     size: [width * k, height * k] as [number, number],
     close: { size: keys([0, 1], [0.15, 0.94], [0.62, 0.18], [0.82, 0], [1, 0]) },
   };
@@ -12,16 +15,43 @@ function cabinet(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
     rows: Math.round(rows), span, phase: stagger, duty,
     power: fx.rand.range(0.92, 1.08), calm: calm ? 1 : 0,
   };
+  // The flat view projects height at 30 degrees. Set each board's centre
+  // farther back as it rises, keeping its front edge flush with the trim.
+  const projection = Math.sqrt(0.75);
+  const frameClose = { size: common.close.size, alpha: keys([0, 1], [0.08, 0.78], [0.2, 0], [1, 0]) };
+  const edge = 0.8 + rail;
+  const cap = 0.805 + 0.64 * rail;
+  const opening = 0.77 - 0.43 * rail;
+  const rack = (y: number) => (y + 0.946) * height * (1 - projection) * 2;
+  function board(left: number, right: number, bottom: number, top: number) {
+    const back = rack((bottom + top) * 0.5);
+    const low = bottom * height, high = top * height;
+    const x = left * width, end = right * width;
+    fx.mesh({ name: 'cabinet', size: k, pos: [0, back * k, rise], close: frameClose,
+      geometry: { kind: 'extrude', depth: 2 * (back + halfDepth), outline: [[x, low], [end, low], [end, high], [x, high]] },
+      color: 'secondary', color2: 'accent', color3: 'accent', rim: 0.36, emissive: 0.08,
+      fallback: 'none' });
+  }
+  for (const side of [-1, 1]) {
+    board(side * 0.8, side * edge, -opening, opening);
+    board(side * 0.64, side * 0.84, -0.946, -cap);
+  }
+  board(-edge - 0.045, edge + 0.045, -cap, -opening);
+  board(-edge - 0.045, edge + 0.045, opening, cap);
+  for (let i = 1; i < inputs.rows; i++) {
+    const y = 0.77 - i * 1.54 / inputs.rows;
+    board(-0.8, 0.8, y - 0.43 * rail, y + 0.43 * rail);
+  }
   fx.shape(shelfLight, {
-    ...common, name: 'strips', color: 'primary', color2: 'secondary', color3: 'core', glow: 0.42,
+    ...common, pos: [0, rise, 0.87 * halfDepth * k], name: 'strips', color: 'primary', color2: 'secondary', color3: 'core', glow: 0.42,
     p: { ...inputs, rail, depth, bulbs: Math.round(bulbs), offset: 0.18 },
   });
   fx.shape(shelfReflection, {
-    ...common, name: 'reflections', color: 'accent', color2: 'primary', glow: 0.34,
+    ...common, pos: [0, rise, 0.77 * halfDepth * k], name: 'reflections', color: 'accent', color2: 'primary', glow: 0.34,
     p: { ...inputs, offset: 0.15 },
   });
   fx.shape(shelfFrame, {
-    ...common, name: 'cabinet', color: 'secondary', color2: 'accent', glow: 0,
+    ...common, pos: [0, rise, 1.01 * halfDepth * k], name: 'cabinet', color: 'secondary', color2: 'accent', glow: 0,
     p: { rows: inputs.rows, rail },
   });
   fx.sound('click' as Parameters<typeof fx.sound>[0]);
@@ -31,14 +61,14 @@ export default defineEffect({
   id: 'light.blinking-shelf-cabinet-glow',
   title: 'Blinking shelf cabinet glow',
   category: 'light',
-  use: 'Center on a selected display cabinet for staggered blinking shelf lights and ledge reflections; stop when the selection moves or set a hold for a brief cue.',
+  use: 'Place at the foot of a selected display cabinet for staggered blinking shelf lights and ledge reflections; stop when the selection moves or set a hold for a brief cue.',
   find: {
     en: ['blinking shelf cabinet glow', 'flashing display case lights', 'under shelf LED strip', 'cupboard lighting', 'illuminated shelves'],
     zh: ['闪烁的橱柜灯光', '展示柜灯带', '货架发光', '层板灯'],
   },
   events: ['ui.select'],
   timing: 'loop', duration: 2, release: 0.38,
-  extent: 1.65, extentMax: 2.2,
+  center: [0, 1.56], extent: 1.65, extentMax: 2.65,
   kind: 'glow', objects: ['cabinet'],
   params: {
     rows: { default: 3, min: 1, max: 4, about: 'Number of independently lit shelf bays.' },

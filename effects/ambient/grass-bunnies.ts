@@ -39,8 +39,10 @@ export default defineEffect({
     const drift = fx.rand.next() * tau;
     for (let row = 0; row < 2; row++) {
       const name = row ? 'grass' : 'bank';
+      // The back bank sits deeper in the meadow, the front blades stand in front of the pair.
       fx.shape(grassFold, {
         name, size, close, glow: 0,
+        pos: [0, 0, row ? 0.44 : -0.52], facing: 'upright',
         color: fx.recoloured(name) ? 'primary' : 'good', color2: 'secondary', color3: row ? 'accent' : 'primary',
         p: {
           seed: fx.rand.next(), front: row, count: Math.round(count) - (row ? 0 : 1), height,
@@ -56,8 +58,10 @@ export default defineEffect({
           const t = Math.max(0, Math.min(1, (Math.cos(angle(u) - 2.35) - Math.cos(Math.PI * pause)) / 0.38 + 0.5));
           return t * t * (3 - 2 * t);
         };
+        // Each rabbit stands upright in the hollow at its own depth, the kit a little nearer than its mother.
         fx.shape(grassKit, {
           name: i ? 'kit' : 'rabbit', size, close, glow: 0,
+          pos: [0, 0, i ? 0.10 : -0.16], facing: 'upright',
           color: i ? 'accent' : 'primary', color2: i ? 'primary' : 'accent', color3: 'core',
           p: {
             x: side * (0.273 + fx.rand.next() * 0.015), radius: i ? 0.233 : 0.287, ears, fluff,

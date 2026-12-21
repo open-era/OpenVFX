@@ -39,12 +39,16 @@ function tendrils(calm: boolean) {
       const sector = Math.min(1, 7 / n);
       const clear = (u: number) => smooth((u - 0.72 - delay * 0.24) / 0.21);
       const body = (u: number) => weight * smooth((u - delay) / 0.095) * fade(u);
-      const path = (s: number, u: number): [number, number] => {
+      // Each finger escapes the source plane, sweeping into depth toward or away from the
+      // viewer and curling through space as its wave travels, so the spread has real volume.
+      const depthDir = Math.sin(seed * 1.7 + side * 0.9);
+      const path = (s: number, u: number): [number, number, number] => {
         const wave = seed + 10 * s - motion * 2.4 * u;
         const a = angle + sector * curl * (0.32 * s - 0.16 + side * 0.17 * Math.sin(wave)
           + 0.035 * Math.sin(24 * s + seed + motion * 3 * u));
         const r = span * s;
-        return [r * Math.cos(a), r * Math.sin(a)];
+        const z = span * s * (0.56 * depthDir + 0.2 * Math.sin(seed + 6 * s - motion * 2 * u));
+        return [r * Math.cos(a), r * Math.sin(a), z];
       };
       const taper = (s: number) => (1 - 0.5 * s) * (0.95 + 0.12 * Math.cos(17 * s + seed));
       const band = { path, head, tail: clear, taper, segments: 18 };
@@ -55,11 +59,12 @@ function tendrils(calm: boolean) {
 
       // A finer discharge starts only when the main channel reaches its junction.
       const split = (u: number) => smooth((head(u) - joint) / (1 - joint));
-      const branch = (s: number, u: number): [number, number] => {
-        const [x, y] = path(joint, u);
+      const branch = (s: number, u: number): [number, number, number] => {
+        const [x, y, z0] = path(joint, u);
         const a = angle - side * (0.86 - 0.44 * s) + 0.25 * curl * Math.sin(seed + 7 * s - motion * u * 2);
         const r = fork * span * s;
-        return [x + Math.cos(a) * r, y + Math.sin(a) * r];
+        const z = z0 + fork * span * s * (0.5 * Math.sin(seed * 2.3 + 8 * s - motion * u * 2) - 0.2 * depthDir);
+        return [x + Math.cos(a) * r, y + Math.sin(a) * r, z];
       };
       fx.ribbon({ name: 'forks', path: branch, head: split, segments: 9,
         tail: u => smooth((clear(u) - joint) / (1 - joint)),

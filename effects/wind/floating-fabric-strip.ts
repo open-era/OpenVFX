@@ -27,6 +27,18 @@ function drape(length: number, width: number, turns: number, twist: number, flut
   } as const;
 }
 
+// 3D-first: the cloth is an organic subject, so keep the drawn strip and stand its three woven layers in the scene.
+// Each layer is an upright plane at its own distance: the silk body at the centre, the woven hem just in front of it
+// and the cut fringe furthest forward, all drifting gently in depth as the strip floats. The 2D hosts ignore z and
+// facing and draw the same picture as before, while three.js turns the strip in space with the camera and shows the
+// layers separating with depth.
+const layerDepth = { silk: 0, hem: 0.06, fringe: 0.12 } as const;
+
+function inSpace(part: keyof typeof layerDepth, motion: number) {
+  return (u: number): [number, number, number] =>
+    [0, 0, layerDepth[part] + motion * 0.28 * Math.sin(tau * 1.5 * u)];
+}
+
 export default defineEffect({
   id: 'wind.floating-fabric-strip',
   title: 'Floating spinning fabric strip',
@@ -59,17 +71,17 @@ export default defineEffect({
   build(fx) {
     const { length, width, turns, twist, flutter, bob, hem, fringe } = fx.p;
     const cloth = drape(length, width, turns, twist, flutter, bob, hem, fringe, fx.intensity, false);
-    fx.shape(floatingFabric, cloth.silk);
-    fx.shape(floatingFabric, cloth.hem);
-    fx.shape(floatingFabric, cloth.fringe);
+    for (const part of ['silk', 'hem', 'fringe'] as const) {
+      fx.shape(floatingFabric, { ...cloth[part], pos: inSpace(part, 1), facing: 'upright' });
+    }
     fx.sound('whoosh', { volume: 0.24 });
   },
   reduced(fx) {
     const { length, width, turns, twist, flutter, bob, hem, fringe } = fx.p;
     const cloth = drape(length, width, turns, twist, flutter, bob, hem, fringe, fx.intensity, true);
-    fx.shape(floatingFabric, cloth.silk);
-    fx.shape(floatingFabric, cloth.hem);
-    fx.shape(floatingFabric, cloth.fringe);
+    for (const part of ['silk', 'hem', 'fringe'] as const) {
+      fx.shape(floatingFabric, { ...cloth[part], pos: inSpace(part, 0.075), facing: 'upright' });
+    }
     fx.sound('whoosh', { volume: 0.24 });
   },
 });

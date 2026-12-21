@@ -44,16 +44,18 @@ export default defineEffect({
     const hide = keys([0, 0], [0.09, 1], [0.19, 1], [0.36, -0.25], [0.5, 0.04], [0.57, 0]);
     const blink = keys([0, 0], [0.03, 1], [0.22, 1], [0.27, 0], [0.51, 0], [0.55, 1], [0.61, 0]);
     const flight = (u: number) => clamp01(u * duration / fallTime * Math.sqrt(Math.abs(g)));
+    const spread = width / 1.38;
 
     // Two staggered ridges let the sprout sink behind the front leaves instead of fading on contact.
     for (let row = 0; row < 2; row++) {
       if (row === 1) {
         fx.shape(sproutDiver, {
           name: 'creature', dur: duration, color: 'primary', color2: 'secondary', color3: 'core',
-          pos: u => {
+          facing: 'upright',
+          pos: (u): [number, number, number] => {
             const f = flight(u);
             const y = 0.65 + 0.22 * size + drop * (1 - Math.sign(g) * f*f) - (0.35 + 0.22 * size) * hide(since(u));
-            return [(lean - wind * (1 + f)) * (1 - f), y * close(u)];
+            return [(lean - wind * (1 + f)) * (1 - f), y * close(u), (0.24 * (1 - f) + 0.1 * press(since(u))) * close(u)];
           },
           rot: u => lean * (1 - flight(u)) - 0.13 * calm * press(since(u)),
           size: [u => size * close(u) * (1 + 0.24 * press(since(u))),
@@ -63,6 +65,11 @@ export default defineEffect({
       }
       const back = row === 0;
       const n = back ? 6 : 7;
+      // Back-row blades lean away from the viewer, front-row blades lean toward it, and the
+      // outer ones turn aside: the pile rises as a rounded mound around the diving sprout.
+      const petalLean = back ? 0.5 : -0.34;
+      const ny = Math.sin(petalLean);
+      const hz = Math.cos(petalLean);
       for (let i = 0; i < n; i++) {
         const x = 2 * i / (n - 1) - 1;
         const side = x < 0 ? -1 : 1;
@@ -72,10 +79,17 @@ export default defineEffect({
         const tilt = (back ? 0.72 : 0.28) + fx.rand.range(-0.26, 0.26) - 0.4 * Math.abs(x);
         const bend = fx.rand.range(-0.23, 0.23);
         const kick = (u: number) => calm * press(since(u) - Math.abs(x) * 0.075);
+        const yaw = x * 0.38;
+        const facing = [Math.sin(yaw) * hz, ny, Math.cos(yaw) * hz] as const;
+        const depth = (back ? -1 : 1) * (0.26 + 0.3 * (1 - x*x)) * spread + 0.035 * Math.sin(i * 2.3 + row * 1.3) * spread;
         fx.shape(diveLeaf, {
-          name: 'pile', dur: duration,
+          name: 'pile', dur: duration, facing,
           color: i % 3 === row ? 'accent' : 'primary', color2: 'secondary', color3: i % 2 ? 'accent' : 'core',
-          pos: u => [x * (width + 0.25 * kick(u)) * close(u), (h - 0.14 * (1 - x*x) * kick(u)) * close(u)],
+          pos: (u): [number, number, number] => [
+            x * (width + 0.25 * kick(u)) * close(u),
+            (h - 0.14 * (1 - x*x) * kick(u)) * close(u),
+            depth * (1 + 0.18 * kick(u)) * close(u),
+          ],
           size: [u => r * close(u), u => r * 0.78 * close(u)],
           rot: u => (side < 0 ? Math.PI : 0) + side * (tilt + (Math.abs(x) - 0.5) * kick(u)), p: { bend },
         });
@@ -91,6 +105,7 @@ export default defineEffect({
           speed: [toss * 0.75 * calm, toss * calm], gravity: 7.6 * calm, drag: 1.5,
           size: [blade * 0.18, blade * 0.29], aspect: [1.2, 1.75], rot: [-3.14, 3.14], spin: [-8 * calm, 8 * calm],
           sizeOver: fall(0.54, ease.smooth), color: side < 0 ? ['accent', 'accent', 'secondary'] : ['primary', 'primary', 'secondary'],
+          depthOffset: p => side * 0.18 + (p.r[3] - 0.5) * 0.8 * p.u,
         });
       }
       fx.feel({ at: hit, shake: 0.09 });

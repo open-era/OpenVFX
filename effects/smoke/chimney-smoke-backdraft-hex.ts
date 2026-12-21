@@ -17,15 +17,28 @@ type Params =
 const DURATION = 1.65;
 // Extra quad padding for soft glow rings so halos never touch the quad border.
 const ROOM = 1.32;
+/** Lift the arched flue onto the floor plane in 3D while keeping 2D framed via center. */
+const STAND = 1.05;
+/** tan(15°): keeps 3D solid meshes aligned with 2D upright shapes under the 30° flat host camera. */
+const TAN15 = 0.2679491924311227;
+
+/** Arched masonry wall outline matching flueBrickThroat (flat hearth floor, rounded arch top). */
+function flueArchOutline(flueRatio: number): [number, number][] {
+  const rx = 0.72 * flueRatio * 0.88;
+  const ry = 0.76;
+  const pts: [number, number][] = [[-rx, -0.82 * ry], [rx, -0.82 * ry]];
+  const steps = 12;
+  for (let i = 0; i <= steps; i += 1) {
+    const a = (i * Math.PI) / steps;
+    pts.push([Math.cos(a) * rx, (0.14 + Math.sin(a) * 0.88) * ry]);
+  }
+  return pts;
+}
 
 /** Shared builder for full and reduced-motion versions (`calm` softens smoke turbulence and spark throw). */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const S = fx.p.sigilSize;
-  const speed = fx.p.scratchSpeed;
-  const turns = fx.p.spiralTurns;
-  const tendrilW = fx.p.tendrilWidth;
-  const heat = fx.p.emberHeat;
-  const flueRatio = fx.p.flueScale;
+  const { sigilSize: S, scratchSpeed: speed, emberCount, spiralTurns: turns,
+    smokeAmount, tendrilWidth: tendrilW, emberHeat: heat, flueScale: flueRatio } = fx.p as Record<Params, number>;
   const k = Math.sqrt(fx.intensity);
 
   const soft = fx.look.edge > 0.2;
@@ -73,10 +86,31 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return heat * (1.2 - 0.65 * ease.out(Math.min(1, (t - sealAt) / Math.max(0.15, flueEnd - sealAt))));
   };
 
+  const zBase = -STAND * TAN15;
+  const wallGeo = { kind: 'extrude' as const, outline: flueArchOutline(flueRatio), depth: 0.36, bevel: 0.03 };
+
+  fx.mesh({
+    name: 'brickFlue',
+    at: 0,
+    dur: flueEnd,
+    pos: [0, -zBase, STAND],
+    size: (u) => flueQuad * flueScaleFn(u),
+    geometry: wallGeo,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    rim: soft ? 0.35 : 0.12,
+    emissive: soft ? 0.14 : 0.05,
+    alpha: (u) => (flat ? (u < 0.94 ? 1 : 0) : fade(0.06, 0.22)(u)),
+    fallback: 'none',
+  });
+
   fx.shape(flueBrickThroat, {
     name: 'brickFlue',
     at: 0,
     dur: flueEnd,
+    pos: [0, STAND, zBase + 0.185],
+    facing: 'upright',
     size: [(u) => flueQuad * flueRatio * flueScaleFn(u), (u) => flueQuad * flueScaleFn(u)],
     color: 'primary',
     color2: 'secondary',
@@ -107,6 +141,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'hexSigil',
     at: scratchStart,
     dur: sigilEnd - scratchStart,
+    pos: [0, STAND, zBase + 0.25],
+    facing: 'upright',
     rot: seedRot,
     size: (u) => sigilQuad * sigilScale(u),
     color: 'primary',
@@ -122,7 +158,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // ---- 3. Thin grey hand of smoke curling in from the flue throat and tracing the spiral scratch tip.
+  // ---- 3. Thin grey hand of smoke curling in from the room air to trace the spiral scratch tip.
   const tendrilEnd = Math.min(1.32, sealAt + 0.34);
   const ribbonW = Math.max(0.08, tendrilW * (pix ? 1.28 : flat ? 1.12 : 1.15));
   fx.ribbon({
@@ -136,15 +172,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const tipAng = head * turns * TAU + seedRot;
       const tipR = sigilQuad * 0.56 * head;
       const tipX = Math.cos(tipAng) * tipR;
-      const tipY = Math.sin(tipAng) * tipR;
-      // Curling smoke-hand arm reaching from the lower-left flue rim onto the scratching tip
+      const tipY = STAND + Math.sin(tipAng) * tipR;
+      // Curling smoke-hand arm reaching from forward left into the brick face scratch tip
       const rootX = -S * 0.85;
-      const rootY = -S * 0.55;
+      const rootY = STAND - S * 0.55;
+      const rootZ = zBase + 0.26 + S * 0.72;
       const driftUp = t > sealAt ? (t - sealAt) * 0.65 * s : 0;
       const wisp = (calm ? 0.03 : 0.12) * Math.sin(s * Math.PI) * Math.sin(s * TAU * 1.4 - u * TAU * 2.2);
       const x = rootX + (tipX - rootX) * s + wisp * 0.6;
       const y = rootY + (tipY - rootY) * s + Math.sin(s * Math.PI) * S * 0.22 + wisp + driftUp;
-      return [x, y];
+      const z = rootZ + (zBase + 0.27 - rootZ) * s + wisp * 1.2 + driftUp * 0.55;
+      return [x, y, z];
     },
     width: (u) => {
       if (flat) return u < 0.7 ? ribbonW : u < 0.82 ? ribbonW * (1 - 0.55 * ((u - 0.7) / 0.12)) : 0;
@@ -167,6 +205,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sealRing',
       at: sealAt,
       dur: ringDur,
+      pos: [0, STAND, zBase + 0.31],
+      facing: 'upright',
       size: ringSize,
       color: 'accent',
       color2: 'primary',
@@ -186,6 +226,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sealRing',
       at: sealAt,
       dur: ringDur,
+      pos: [0, STAND, zBase + 0.31],
+      facing: 'upright',
       size: ringSize * ROOM,
       color: 'accent',
       color2: 'primary',
@@ -200,7 +242,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 5. Billowing grey backdraft chimney smoke puffs rolling off the scratched soot (real buoyant lift!).
-  const smokeCount = Math.round(fx.p.smokeAmount * k);
+  const smokeCount = Math.round(smokeAmount * k);
   if (smokeCount > 0) {
     fx.sprites({
       name: 'flueSmoke',
@@ -208,8 +250,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: scratchDur + 0.18,
       sprite: 'puff',
       count: smokeCount,
+      depthOffset: (pt) => zBase + 0.24 + (pt.r[3]! - 0.12) * S * 1.15 * pt.u,
       life: [0.36, 0.56],
-      from: { shape: 'ring', r: S * 0.72 },
+      from: { shape: 'ring', r: S * 0.72, at: [0, STAND] },
       dir: Math.PI * 0.5,
       spread: TAU,
       speed: [0.42, 1.05],
@@ -229,7 +272,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 6. Glowing soot embers & hot scratch cinders showering downward off the brickwork (real downward gravity!).
-  const emberTotal = Math.round(fx.p.emberCount * k);
+  const emberTotal = Math.round(emberCount * k);
   if (emberTotal > 0) {
     fx.sprites({
       name: 'sootEmbers',
@@ -237,8 +280,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: scratchDur + 0.12,
       sprite: 'spark',
       count: emberTotal,
+      depthOffset: (pt) => zBase + 0.28 + (pt.r[3]! - 0.08) * S * 1.25 * pt.u,
       life: [0.32, 0.54],
-      from: { shape: 'ring', r: S * 0.55 },
+      from: { shape: 'ring', r: S * 0.55, at: [0, STAND] },
       dir: Math.PI * 0.5,
       spread: TAU,
       speed: [0.55, 1.55],
@@ -259,6 +303,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     at: scratchStart,
     dur: DURATION - scratchStart - 0.04,
+    pos: [0, STAND],
     color: 'accent',
     intensity: (u) => keys([0, 0.15], [0.45, 0.45 + 0.4 * heat], [0.76, 0.25 + 0.2 * heat], [1, 0])(u),
     radius: S * 2.1 + 1.0,
@@ -275,6 +320,7 @@ export default defineEffect({
   id: 'smoke.chimney-smoke-backdraft-hex',
   title: 'Chimney Smoke Backdraft Hex',
   category: 'smoke',
+  kind: 'trace',
   use: 'A curling grey tendril of chimney smoke scratches a glowing spiral hex sigil across sooty flue brickwork before closing and settling into a dull ember seal.',
   find: {
     en: ['chimney smoke', 'backdraft hex', 'flue sigil', 'soot spiral', 'chimney curse', 'ember scratch', 'soot hex'],
@@ -285,6 +331,7 @@ export default defineEffect({
   duration: DURATION,
   attack: 0.1,
   extent: 2.35,
+  center: [0, STAND],
   // At sigilSize 1.85, flueScale 1.45, smoke puffs and embers reach ~3.5 units.
   extentMax: 4.0,
   elemental: true,

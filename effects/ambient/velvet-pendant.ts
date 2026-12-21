@@ -38,7 +38,9 @@ export default defineEffect({
       'size' | 'folds' | 'radius' | 'cut' | 'spread' | 'count' | 'beats' | 'flare', number>;
     const close = { size: keys([0, 1], [0.2, 0.93], [0.68, 0.11], [0.84, 0]) };
     const lift = PAD_FOOT * size;
-    const frame = { size, close, glow: 0, pos: [0, lift] as const };
+    // Align the mesh pivot with the pad in the flat projection, which looks down at 30 degrees.
+    const away = (2 - Math.sqrt(3)) * lift;
+    const frame = (z: number) => ({ size, close, glow: 0, facing: 'upright' as const, pos: [0, lift, z * size - away] as const });
     const offset = fx.rand.range(-0.13, 0.13);
     const motion = fx.reduced ? 0.18 : 1;
     const strength = Math.min(1.25, Math.sqrt(fx.intensity));
@@ -49,24 +51,35 @@ export default defineEffect({
     // 1. The board rests on the tabletop: a soft contact shadow and a pulsing pool of the pendant's reflected light
     //    lie flat on the ground plane beneath it, the only marks on the floor.
     fx.shape(pendantFloorShadow, {
-      name: 'shadow', space: 'ground', pos: [0, -0.04 * size] as const, close,
+      name: 'shadow', space: 'ground', pos: [0, away * 0.42 - 0.04 * size] as const, close,
       size: [0.95 * size, 0.34 * size] as const, color: 'secondary', color2: 'primary', glow: 0,
       p: { soft: 0.82, dense: 0.9, nap: 0.34 },
     });
     fx.shape(pendantFloorGlow, {
-      name: 'pulse', space: 'ground', pos: [0, -0.2 * size] as const, close,
+      name: 'pulse', space: 'ground', pos: [0, away * 0.42 - 0.2 * size] as const, close,
       size: [0.52 * size, 0.24 * size] as const, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.4,
       p: { shine: (u: number) => Math.max(0, Math.min(1.2, shine(u))), spread: 0.78, core: 0.44 },
     });
 
     // 2. The upright display: velvet pad, bead chain, step-cut stone and its breathing inner light.
-    fx.shape(velvetPad, { ...frame, name: 'velvet', color: 'secondary', color2: 'accent', color3: 'primary',
+    const depth = radius * 0.21;
+    fx.shape(velvetPad, { ...frame(-depth), name: 'velvet', color: 'secondary', color2: 'accent', color3: 'primary',
       p: { folds, radius, shine: u => wave(u, 0.08) * strength } });
-    fx.shape(pearlChain, { ...frame, name: 'necklace', color: 'accent', color2: 'primary', color3: 'core',
+    fx.shape(pearlChain, { ...frame(0), name: 'necklace', color: 'accent', color2: 'primary', color3: 'core',
       p: { radius, count: n, spread, shine } });
-    fx.shape(stepCut, { ...frame, name: 'pendant', color: 'primary', color2: 'secondary', color3: 'accent',
+    const outline = (scale: number) => {
+      const h = radius * scale, w = cut * h;
+      return [[-0.54*w, h], [0.54*w, h], [w, 0.54*h], [w, -0.54*h], [0.54*w, -h], [-0.54*w, -h], [-w, -0.54*h], [-w, 0.54*h]]
+        .map(([x, y]): [number, number] => [x!, y! - 0.16]);
+    };
+    const mount = { name: 'pendant', size, pos: [0, away, lift] as const, close, fallback: 'none' } as const;
+    fx.mesh({ ...mount, color: 'accent', color2: 'secondary', color3: 'core', emissive: 0.08,
+      geometry: { kind: 'extrude', outline: outline(1.11), depth: depth * 1.6, bevel: depth * 0.21 } });
+    fx.mesh({ ...mount, color: 'primary', color2: 'secondary', color3: 'accent', emissive: 0.12,
+      geometry: { kind: 'extrude', outline: outline(0.89), depth: depth * 2, bevel: depth * 0.36 } });
+    fx.shape(stepCut, { ...frame(depth), name: 'pendant', color: 'primary', color2: 'secondary', color3: 'accent',
       p: { radius, widthRatio: cut, shine } });
-    fx.shape(pendantLight, { ...frame, name: 'pulse', color: 'accent', color2: 'secondary', color3: 'core', glow: 0.68,
+    fx.shape(pendantLight, { ...frame(depth * 1.05), name: 'pulse', color: 'accent', color2: 'secondary', color3: 'core', glow: 0.68,
       p: { shine, reach: u => radius * flare * (0.32 + 0.65 * shine(u)) } });
 
     // 3. Snap each reflection to a bead, letting the left and right strands answer in turn; a light at each bead
@@ -77,7 +90,7 @@ export default defineEffect({
       const lag = (side > 0 ? 0.26 : -0.18) + fx.rand.range(-0.04, 0.04);
       const catchLight = (u: number) => wave(u, lag) ** 3;
       const beadY = foot + (0.635 - foot) * s * (0.42 + 0.58 * s);
-      fx.shape(pendantLight, { ...frame, name: 'glints', color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.48,
+      fx.shape(pendantLight, { ...frame(0.006), name: 'glints', color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.48,
         p: { x: side * spread * s, y: beadY,
           shine: catchLight, reach: u => flare * (0.045 + 0.15 * strength * catchLight(u)) } });
       fx.light({ name: 'glints', color: 'accent', pos: [side * spread * s * size, lift + beadY * size],
@@ -95,7 +108,7 @@ export default defineEffect({
       name: 'motes', sprite: 'mote',
       rate: Math.max(1.5, 7.4 * fx.intensity * (calm ? 0.4 : 1)),
       life: [0.8, 1.45], close: { size: (u: number) => Math.max(0, 1 - u * 2.4) },
-      from3d: { shape: 'box', at: [0, lift + 0.12 * size, 0.02 * size], w: 1.3 * size, h: 0.62 * size, d: 0.44 * size },
+      from3d: { shape: 'box', at: [0, lift + 0.12 * size, 0.02 * size - away], w: 1.3 * size, h: 0.62 * size, d: 0.44 * size },
       dir: 0, spread: TAU,
       speed: [0.03 * size, 0.16 * size], drag: 1.25, dragZ: 1.2, gravity: -0.13 * size,
       flow: { strength: 0.04 * size, scale: 0.5, scroll: 0.9, z: 0.05 * size },

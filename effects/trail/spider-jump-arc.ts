@@ -12,9 +12,11 @@ function jump(fx: Fx, calm: boolean) {
   const land = start + airtime;
   const end = land + 0.34;
   const size = spiderSize * (0.8 + 0.2 * k);
-  const point = (s: number): [number, number] => [distance * s, size * 0.59 + height * 4 * s * (1 - s)];
+  const bow = fx.rand.range(0.55, 0.85) * fx.rand.sign();
+  const point = (s: number): [number, number, number] => [distance * s, size * 0.59 + height * 4 * s * (1 - s), bow * 4 * s * (1 - s)];
   const flight = (u: number) => calm ? 0.5 : clamp((u * end - start) / airtime);
   const n = Math.round(dots);
+  const flat = fx.look.solid > 0;
 
   // Bunch the samples horizontally on the steep stretches to keep the gaps even along the path.
   for (let i = 1; i <= n; i++) {
@@ -27,12 +29,12 @@ function jump(fx: Fx, calm: boolean) {
       return enter * clamp((land + 0.19 * s - time) / 0.24);
     };
     fx.shape(disc, {
-      name: 'dots', dur: end, pos: point(s),
+      name: 'dots', facing: 'upright', dur: end, pos: point(s),
       size: u => {
         const pulse = calm ? 0 : clamp(1 - Math.abs(flight(u) - s) * 6);
-        return 1.7 * radius * (1 + pulse * 0.56) * (fx.look.solid > 0 ? envelope(u) : 0.7 + 0.3 * envelope(u));
+        return 1.7 * radius * (1 + pulse * 0.56) * (flat ? envelope(u) : 0.7 + 0.3 * envelope(u));
       },
-      alpha: fx.look.solid > 0 ? 1 : envelope,
+      alpha: flat ? 1 : envelope,
       color: i % 3 === 0 ? 'secondary' : 'accent', color2: i % 3 === 0 ? 'primary' : 'core',
       glow: 0.4, p: { radius: 0.5, hole: -0.1, bloom: 0.65 },
     });
@@ -42,8 +44,8 @@ function jump(fx: Fx, calm: boolean) {
   const pixel = fx.look.theme.pixel > 0;
   const ringBox = splash * 1.5;
   fx.shape(ring, {
-    name: 'landing', dur: end, pos: [distance, 0],
-    size: [ringBox, ringBox * (pixel ? 0.5 : 0.38)], color: 'secondary', color2: 'accent',
+    name: 'landing', space: 'ground', dur: end, pos: [distance, 0],
+    size: ringBox, color: 'secondary', color2: 'accent',
     p: {
       bloom: 0.35,
       radius: u => (0.52 + 0.33 * ease.outCubic(clamp((u * end - land) / 0.27))) / 1.5,
@@ -53,24 +55,24 @@ function jump(fx: Fx, calm: boolean) {
   const visible = (u: number) => size * ease.outCubic(clamp(u * end / 0.1)) * clamp((end - u * end) / 0.19);
   const squat = (u: number) => calm ? 0 : Math.max(clamp(1 - Math.abs(u * end - 0.13) * 10), clamp(1 - Math.abs(u * end - land) * 9));
   fx.shape(jumper, {
-    name: 'spider', dur: end, pos: u => {
-      const [x, y] = point(flight(u));
-      return [x, y - (size - visible(u)) * 0.59 - visible(u) * 0.16 * squat(u)];
+    name: 'spider', facing: 'upright', dur: end, pos: u => {
+      const [x, y, z] = point(flight(u));
+      return [x, y - (size - visible(u)) * 0.59 - visible(u) * 0.16 * squat(u), z];
     },
     size: [u => visible(u) * (1 + 0.09 * squat(u)), u => visible(u) * (1 - 0.28 * squat(u))],
     rot: u => calm ? 0 : 0.32 * Math.sin(2 * Math.PI * flight(u)),
     color: 'primary', color2: 'secondary', color3: 'core',
     p: { reach: 1, tuck: u => Math.sin(Math.PI * flight(u)) },
   });
-  for (const side of [-1, 1]) {
-    fx.sprites({
-      name: 'flecks', at: land, from: { shape: 'point', at: [distance, 0] }, count: 5 * fx.intensity,
-      sprite: 'spark', life: [0.16, 0.31], dir: side === 1 ? 0.64 : Math.PI - 0.64,
-      spread: 0.47, gravity: 13, speed: [splash * 3.4, splash * 5.2], drag: 3,
-      size: [0.055, 0.084], sizeOver: fall(0.18), aspect: [1.3, 2.6],
-      color: ['core', 'accent', 'primary'], glow: 0.5,
-    });
-  }
+  fx.sprites({
+    name: 'flecks', at: land, from: { shape: 'point', at: [distance, 0] },
+    depthOffset: p => (p.r[3] - 0.5) * 1.15 * splash * p.u,
+    count: 10 * fx.intensity,
+    sprite: 'spark', life: [0.16, 0.31], dir: Math.PI * 0.5,
+    spread: 1.9, gravity: 13, speed: [splash * 3.4, splash * 5.2], drag: 3,
+    size: [0.055, 0.084], sizeOver: fall(0.18), aspect: [1.3, 2.6],
+    color: ['core', 'accent', 'primary'], glow: 0.5,
+  });
   fx.signal('land', land);
   fx.sound('whoosh', { at: start });
   fx.sound('pop', { at: land });

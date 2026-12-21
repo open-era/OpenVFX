@@ -76,3 +76,77 @@ export const burnishedTrack = defineShape({
   return vec4(gloss, fillw(d, 0.062));
 }`,
 });
+
+function pulleyMeshes() {
+  const make = () => ({ positions: [] as number[], normals: [] as number[], indices: [] as number[] });
+  const push = (m: { positions: number[]; normals: number[]; indices: number[] }, x: number, y: number, z: number, nx: number, ny: number, nz: number): number => {
+    const idx = m.positions.length / 3;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    m.positions.push(x, y, z);
+    m.normals.push(nx / len, ny / len, nz / len);
+    return idx;
+  };
+  const ring = (
+    m: { positions: number[]; normals: number[]; indices: number[] },
+    segs: number, r0: number, y0: number, r1: number, y1: number,
+  ): void => {
+    const dy = y1 - y0;
+    const dr = r1 - r0;
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0);
+      const c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const i00 = push(m, r0 * c0, y0, r0 * s0, dy * c0, -dr, dy * s0);
+      const i01 = push(m, r0 * c1, y0, r0 * s1, dy * c1, -dr, dy * s1);
+      const i10 = push(m, r1 * c0, y1, r1 * s0, dy * c0, -dr, dy * s0);
+      const i11 = push(m, r1 * c1, y1, r1 * s1, dy * c1, -dr, dy * s1);
+      m.indices.push(i00, i10, i11, i00, i11, i01);
+    }
+  };
+  const disc = (
+    m: { positions: number[]; normals: number[]; indices: number[] },
+    segs: number, r: number, y: number, back: boolean,
+  ): void => {
+    const ny = back ? 1 : -1;
+    const c = push(m, 0, y, 0, 0, ny, 0);
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const i0 = push(m, r * Math.cos(a0), y, r * Math.sin(a0), 0, ny, 0);
+      const i1 = push(m, r * Math.cos(a1), y, r * Math.sin(a1), 0, ny, 0);
+      if (back) m.indices.push(c, i1, i0);
+      else m.indices.push(c, i0, i1);
+    }
+  };
+
+  // Hollow grooved outer rim (r = 0.51..0.692) so the three finger holes stay open in 3D.
+  const body = make();
+  const bs = 20;
+  ring(body, bs, 0.51, -0.135, 0.692, -0.135);
+  ring(body, bs, 0.692, -0.135, 0.692, -0.09);
+  ring(body, bs, 0.692, -0.09, 0.612, -0.045);
+  ring(body, bs, 0.612, -0.045, 0.612, 0.045);
+  ring(body, bs, 0.612, 0.045, 0.692, 0.09);
+  ring(body, bs, 0.692, 0.09, 0.692, 0.135);
+  ring(body, bs, 0.692, 0.135, 0.51, 0.135);
+  ring(body, bs, 0.51, 0.135, 0.51, -0.135);
+
+  // Raised keyed axle boss protruding cleanly through both faces of the wheel.
+  const boss = make();
+  const hs = 14;
+  disc(boss, hs, 1, -1.25, false);
+  ring(boss, hs, 1, -1.25, 1, 1.25);
+  disc(boss, hs, 1, 1.25, true);
+
+  return {
+    body: { kind: 'custom' as const, positions: body.positions, normals: body.normals, indices: body.indices },
+    boss: { kind: 'custom' as const, positions: boss.positions, normals: boss.normals, indices: boss.indices },
+  };
+}
+
+const PULLEY_MESHES = pulleyMeshes();
+/** Grooved 3D wooden pulley sheave aligned with its axle along the away axis. */
+export const pulleyBodyMesh = PULLEY_MESHES.body;
+/** Protruding 3D axle boss cylinder scaled by hub radius. */
+export const pulleyHubMesh = PULLEY_MESHES.boss;

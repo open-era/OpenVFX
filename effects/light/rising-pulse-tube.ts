@@ -1,4 +1,5 @@
-import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, keys, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { glow, ring } from '../../shapes/basic.ts';
 import { tubeDischarge, tubeSleeve } from '../../shapes/rising-pulse-tube.ts';
 
@@ -59,39 +60,59 @@ export default defineEffect({
     const waveY = (u: number) => y(u) + 0.8 * height(u) * crest(u);
     const wave = (u: number) => width(u) * ease.smooth(clamp01((1 - Math.abs(crest(u))) / 0.37));
     const glint = fx.rand.range(-0.77, -0.52);
+    const flat = fx.look.solid > 0;
+    const pulseSpin = fx.rand.range(0, TAU);
+    const planes: readonly Vec3[] = [[0, 0, 1], [1, 0, 0]];
 
     if (fx.look.edge > 0.2) {
       fx.shape(glow, {
-        name: 'radiance', pos: u => [0, y(u)], size: [u => width(u) * (3.4 + 1.8 * heat(u)), u => 1.32 * height(u)],
+        name: 'radiance', pos: u => [0, y(u), 0], size: [u => width(u) * (3.4 + 1.8 * heat(u)), u => 1.32 * height(u)],
         color: 'secondary', color2: 'primary', glow: 1, alpha: u => 0.36 + 0.51 * heat(u), p: { power: 1.45 },
       });
     }
-    for (let i = 0; i < Math.round(trails * k); i++) {
-      const side = i % 2 === 0 ? 1 : -1;
-      const x = side * r * fx.rand.range(1.52, 3.75);
-      const delay = fx.rand.range(0.02, 0.47);
-      const life = fx.rand.range(0.29, 0.49);
-      const span = h * fx.rand.range(0.22, 0.64);
-      const foot = fx.rand.range(-0.79, -0.41) * h;
-      const thick = r * fx.rand.range(0.26, 0.43);
-      fx.ribbon({
-        name: 'streaks', at: delay * fx.duration, dur: life * fx.duration, segments: 6,
-        path: (s, u) => [x, y(delay + u * life) + foot + 1.12 * h * u + span * s],
-        width: u => thick * Math.sin(Math.PI * u), taper: s => 0.24 + 0.76 * s,
-        color: ['secondary', 'accent', 'core'], glow: 0.68,
+    const perSide = Math.max(1, Math.round(trails * 0.5 * k));
+    for (const side of [-1, 1] as const) {
+      fx.sprites({
+        name: 'streaks', at: 0.03 * fx.duration, sprite: 'spark', count: perSide,
+        emit: 0.44 * fx.duration, life: [0.29 * fx.duration, 0.49 * fx.duration],
+        from: { shape: 'box', w: r * 1.9, h: 0.45 * h, at: [side * r * 2.6, -0.35 * h] },
+        depthOffset: p => (p.r[3]! - 0.5) * r * 5.2,
+        dir: Math.PI / 2, spread: 0.04, speed: [1.35 * h, 1.95 * h], drag: 0.25, gravity: -0.35 * h,
+        size: [r * 0.16, r * 0.26], aspect: [5.5, 9],
+        sizeOver: keys([0, 0], [0.25, 1], [0.75, 1], [1, 0]),
+        alphaOver: flat ? undefined : keys([0, 0], [0.25, 1], [0.75, 0.9], [1, 0]),
+        color: ['secondary', 'accent', 'core'], glow: flat ? 0.2 : 0.72,
       });
     }
-    fx.shape(tubeSleeve, {
-      name: 'sleeve', pos: u => [0, y(u)], size: [u => 1.1 * width(u), height],
-      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.08,
-      p: { bevel: Math.min(0.105, 0.34 * radius / h), glint },
-    });
-    fx.shape(tubeDischarge, {
-      name: 'filament', pos: u => [0, y(u)], size: [u => 0.88 * width(u), u => 0.8 * height(u)],
-      color: 'primary', color2: 'core', color3: 'accent', glow: 0.48, p: { crest, heat, spread },
-    });
+    for (const facing of planes) {
+      fx.shape(tubeSleeve, {
+        name: 'sleeve', pos: u => [0, y(u), 0], facing, size: [u => 1.1 * width(u), height],
+        color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.08,
+        p: { bevel: Math.min(0.105, 0.34 * radius / h), glint },
+      });
+    }
+    for (const end of [-1, 1] as const) {
+      fx.ribbon({
+        name: 'sleeve', segments: 20, taper: () => 1,
+        path: (s, u) => {
+          const a = s * TAU + pulseSpin;
+          const rad = 1.0 * width(u);
+          return [rad * Math.cos(a), y(u) + end * 0.85 * height(u), rad * Math.sin(a)];
+        },
+        width: u => Math.min(0.15, 0.16 * height(u)),
+        alpha: u => (flat ? (envelope(u) > 0.02 ? 1 : 0) : Math.min(1, envelope(u) * 2)),
+        color: ['secondary', 'primary', 'accent', 'primary', 'secondary'],
+        glow: flat ? 0.12 : 0.45,
+      });
+    }
+    for (let i = 0; i < planes.length; i++) {
+      fx.shape(tubeDischarge, {
+        name: 'filament', pos: u => [0, y(u), 0], facing: planes[i]!, size: [u => 0.88 * width(u), u => 0.8 * height(u)],
+        color: 'primary', color2: 'core', color3: 'accent', alpha: i === 0 || flat ? 1 : 0.85, glow: 0.48, p: { crest, heat, spread },
+      });
+    }
     fx.shape(ring, {
-      name: 'pulse', pos: u => [0, waveY(u)], size: [u => reach * wave(u) * 1.94, u => 0.72 * reach * wave(u)],
+      name: 'pulse', pos: u => [0, waveY(u), 0], facing: 'floor', size: [u => reach * wave(u) * 1.94, u => 0.72 * reach * wave(u)],
       color: 'accent', color2: 'core', glow: 0.66, p: { radius: 0.5, width: u => 0.07 + 0.077 * heat(u), bloom: 0.65 },
     });
     fx.sound('rise', { pitch: 0.92, volume: 0.38 });
@@ -101,20 +122,42 @@ export default defineEffect({
   },
   reduced(fx) {
     const { length, radius, rise, pulses, spread, reach } = fx.p as Record<'length' | 'radius' | 'rise' | 'pulses' | 'spread' | 'reach', number>;
+    const flat = fx.look.solid > 0;
     const w = (u: number) => radius * Math.sqrt(fx.intensity * envelope(u));
     const h = (u: number) => length * envelope(u) / 1.84;
     const y = (u: number) => rise * (0.41 + 0.18 * ease.smooth(u));
     const heat = (u: number) => 0.48 + 0.27 * Math.sin(u * Math.PI);
-    fx.shape(tubeSleeve, {
-      name: 'sleeve', pos: u => [0, y(u)], size: [u => 1.1 * w(u), h], color: 'secondary', color2: 'primary', color3: 'accent',
-      p: { glint: fx.rand.range(-0.77, -0.52) },
-    });
-    fx.shape(tubeDischarge, {
-      name: 'filament', pos: u => [0, y(u)], size: [u => 0.88 * w(u), u => 0.8 * h(u)],
-      color: 'primary', color2: 'core', color3: 'accent', glow: 0.38, p: { heat, spread, crest: u => 0.6 * u - 0.3 },
-    });
+    const glint = fx.rand.range(-0.77, -0.52);
+    const pulseSpin = fx.rand.range(0, TAU);
+    const planes: readonly Vec3[] = [[0, 0, 1], [1, 0, 0]];
+    for (const facing of planes) {
+      fx.shape(tubeSleeve, {
+        name: 'sleeve', pos: u => [0, y(u), 0], facing, size: [u => 1.1 * w(u), h], color: 'secondary', color2: 'primary', color3: 'accent',
+        p: { glint },
+      });
+    }
+    for (const end of [-1, 1] as const) {
+      fx.ribbon({
+        name: 'sleeve', segments: 20, taper: () => 1,
+        path: (s, u) => {
+          const a = s * TAU + pulseSpin;
+          const rad = 1.0 * w(u);
+          return [rad * Math.cos(a), y(u) + end * 0.85 * h(u), rad * Math.sin(a)];
+        },
+        width: u => Math.min(0.15, 0.16 * h(u)),
+        alpha: u => (flat ? (envelope(u) > 0.02 ? 1 : 0) : Math.min(1, envelope(u) * 2)),
+        color: ['secondary', 'primary', 'accent', 'primary', 'secondary'],
+        glow: flat ? 0.12 : 0.45,
+      });
+    }
+    for (let i = 0; i < planes.length; i++) {
+      fx.shape(tubeDischarge, {
+        name: 'filament', pos: u => [0, y(u), 0], facing: planes[i]!, size: [u => 0.88 * w(u), u => 0.8 * h(u)],
+        color: 'primary', color2: 'core', color3: 'accent', alpha: i === 0 || flat ? 1 : 0.85, glow: 0.38, p: { heat, spread, crest: u => 0.6 * u - 0.3 },
+      });
+    }
     fx.shape(ring, {
-      name: 'pulse', pos: u => [0, y(u) + 0.8 * h(u) * (0.6 * u - 0.3)], size: [u => 1.56 * reach * w(u), u => 0.59 * reach * w(u)],
+      name: 'pulse', pos: u => [0, y(u) + 0.8 * h(u) * (0.6 * u - 0.3), 0], facing: 'floor', size: [u => 1.56 * reach * w(u), u => 0.59 * reach * w(u)],
       color: 'accent', color2: 'core', glow: 0.44, p: { radius: 0.5, width: 0.096, bloom: 0.65 },
     });
     fx.sound('rise', { pitch: 0.92, volume: 0.38 });

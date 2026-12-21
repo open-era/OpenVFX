@@ -5,7 +5,7 @@ import { defineShape } from '../core/define.ts';
 export const asteroidBasin = defineShape({
   name: 'asteroid-basin',
   about: 'A fractured stone with a raised lip, a luminous basin and radiating seams.',
-  params: { layer: 0, salt: 1, pit: 0.39, rough: 1, heat: 0.5, veins: 8, reach: 0.7, dip: 0.65 },
+  params: { layer: 0, salt: 1, pit: 0.39, rough: 1, heat: 0.5, veins: 8, reach: 0.7, dip: 0.65, shelf: 0 },
   glsl: `float dent(vec2 p, float r) {
   float d = length(p) - r + 0.09 * r * sin(atan(p.y, p.x + 0.00001) * 5.0);
   float slope = smoothstep(-r, r, p.y - 0.56 * p.x);
@@ -31,6 +31,14 @@ vec4 shape(vec2 uv) {
   float slab = hash21(vec2(floor(split + p_veins) - p_veins * floor((split + p_veins) / p_veins), p_salt));
   float nearLip = wall - uv.y * 0.19 + 0.059 + 0.037 * (slab - 0.5) + 0.038 * lump;
   float mask = fillw(edge, 0.22);
+  // Eroded shelves rise from the apron to a broken rim and drop into the vent.
+  float shelf = smoothstep(-0.085,0.018,nearLip) * (1.0-smoothstep(0.025,0.38,wall));
+  shelf *= (0.71 + 0.21*slab + 0.12*facet) * smoothstep(0.0,0.11,-edge);
+  if (p_layer > 1.5) {
+    if (abs(min(3.0,floor(4.0*shelf))-p_shelf) > 0.5) return vec4(0.0);
+  } else if (p_shelf > 0.5) {
+    mask *= smoothstep(p_shelf-0.25,p_shelf+0.25,4.0*shelf);
+  }
   if (p_layer < 0.5) {
     float sun = clamp(0.52 + 0.58 * (st.y - st.x) + 0.46 * lump, 0.0, 1.0);
     float plane = 0.17 + 0.50 * sun + 0.30 * facet + 0.08 * grain;
@@ -48,7 +56,8 @@ vec4 shape(vec2 uv) {
     vec3 ledge = mix(c0, c2, 0.35 + 0.55 * slab) * shine;
     vec3 shaft = c0 * (0.1 + 0.21 * slab) + c2 * (0.08 + 0.51 * p_heat) * (0.25 + 0.75 * slab);
     vec3 lip = mix(shaft, ledge, cut);
-    lip += c1 * stroke(nearLip, 0.022) * (0.18 + 0.27 * p_heat);
+    float exposed = 1.0 - smoothstep(p_shelf + 0.6, p_shelf + 1.0, 4.0*shelf);
+    lip += c1 * stroke(nearLip, 0.022) * (0.18 + 0.27 * p_heat) * exposed;
     lip *= 1.0 - 0.55 * stroke(seam, 0.016);
     stone = mix(stone, lip, ridge);
     stone *= 1.0 - 0.8 * fillw(nearLip + 0.075, 0.15);

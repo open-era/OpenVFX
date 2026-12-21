@@ -1,6 +1,7 @@
 import { clamp01, defineEffect, ease, fade, keys } from '../../core/index.ts';
 import type { Fx, Role } from '../../core/types.ts';
-import { clockHandDial } from '../../shapes/clock-hand-bounce.ts';
+import { ring } from '../../shapes/basic.ts';
+import { clockBlade, clockHandDial, clockPivot, clockStrike } from '../../shapes/clock-hand-bounce.ts';
 
 type Controls = 'radius' | 'rim' | 'length' | 'width' | 'drop' | 'bounce' | 'spread' | 'delay' | 'specks' | 'grain';
 const duration = 2.35;
@@ -12,8 +13,16 @@ function clock(fx: Fx<Controls>, quiet: boolean) {
   const end = fixed ? 2.2 : 0.86 + p.delay;
   const close = (t: number) => ease.smooth(clamp01((end - t) / (fixed ? 0.37 : 0.53)));
   const open = (t: number) => 0.78 + 0.22 * ease.outCubic(clamp01(t / 0.16));
+  const dialSize = (u: number) => r * open(u * end) * close(u * end);
+  // This suspended case is centred on the spindle, not on a ground mesh's foot.
+  // Stack the back lip and two recessed metal bands behind the engraved plate.
+  for (const z of [-0.08, -0.03, 0.02]) {
+    fx.shape(ring, { name: 'dial', dur: end, size: dialSize, facing: 'upright',
+      pos: u => [0, 0, z * dialSize(u)], color: z < -0.04 ? 'primary' : 'secondary', color2: 'secondary',
+      p: { radius: 0.95 - p.rim / 2, width: p.rim * 0.92, bloom: 0 }, glow: 0 });
+  }
   fx.shape(clockHandDial, {
-    name: 'dial', dur: end, size: u => r * open(u * end) * close(u * end),
+    name: 'dial', dur: end, size: dialSize, pos: u => [0, 0, 0.072 * dialSize(u)], facing: 'upright',
     color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.08,
     p: { rim: p.rim, baton: 0.125 },
   });
@@ -30,11 +39,16 @@ function clock(fx: Fx<Controls>, quiet: boolean) {
     const depth = p.drop * (quiet ? 0.69 : 1);
     const turn = (quiet ? 1.4 : 4.9) * fx.rand.range(0.95, 1.05);
     const run = p.spread * (quiet ? 0.62 : 1) * fx.rand.range(0.95, 1.05);
+    // These layers read the pose sampled by the sim immediately before them, including on seeks.
+    const pose = { x: 0, y: 0, z: 0, rot: 0, k: 0 };
+    const impact = { x: 0, y: 0, z: 0, u: 1, n: 0 };
+    const spindle = r * (long ? 0.15 : 0.095);
     fx.sim({
       name,
       init() {
         return { x: side * 0.32 * length * Math.cos(tilt), y: 0.32 * length * Math.sin(tilt),
-          vx: side * run, vy: 0, a: tilt, hits: 0, strike: -1, contact: 0, base: 0 };
+          z: spindle, vz: run * (long ? 0.92 : 0.45),
+          vx: side * run, vy: 0, a: tilt, hits: 0, strike: -1, contact: 0, contactZ: 0, base: 0 };
       },
       step(s, dt, t, rng, io) {
         if (fixed || t < release) return;
@@ -43,6 +57,7 @@ function clock(fx: Fx<Controls>, quiet: boolean) {
         s.vx += io.wind * dt;
         s.x += s.vx * dt;
         s.y += s.vy * dt;
+        s.z += s.vz * dt;
         if (!s.hits) s.a -= turn * dt;
         else {
           const rest = s.a < -Math.PI / 2 ? -Math.PI : 0;
@@ -58,48 +73,60 @@ function clock(fx: Fx<Controls>, quiet: boolean) {
           if (s.vy < -1) {
             s.strike = t;
             s.contact = s.x + side * length * (tip > heel ? 0.68 : -0.51) * Math.cos(s.a);
+            s.contactZ = s.z;
             s.base = floor;
           }
           s.hits++;
           s.vy = s.vy > -0.42 ? 0 : -s.vy * (io.floor?.bounce ?? (quiet ? 0.19 : p.bounce));
           s.vx *= 1 - (io.floor?.friction ?? 0.6);
+          s.vz *= 1 - (io.floor?.friction ?? 0.6);
         }
       },
       draw(s, pen, t, io) {
         const k = open(t) * (fixed ? close(t) : ease.smooth(clamp01((2.23 - t) / 0.43)));
+        pose.k = k;
         if (k <= 0) return;
-        const dx = side * Math.cos(s.a), dy = Math.sin(s.a);
-        const rot = Math.atan2(dy, dx);
-        const x = s.x * (fixed || t < release ? k : 1);
-        const y = s.y * (fixed || t < release ? k : 1);
-        function detail(at: number, size: number, aspect: number, sprite: 'square' | 'diamond' | 'disc' | 'ring', color: Role) {
-          const d = (at - 0.32) * length * k;
-          pen.mark({ x: x + dx * d, y: y + dy * d, size: size * k, aspect, rot, sprite, color, glow: 0 });
-        }
-        detail(0.31, width, 0.49 * length / width, 'square', 'secondary');
-        detail(0.33, width * 0.63, 0.70 * length / width, 'square', blade);
-        detail(0.74, width * 1.67, 0.156 * length / width, 'diamond', blade);
-        detail(0.73, width * 0.63, 0.23 * length / width, 'diamond', 'core');
-        detail(-0.18, width, 1, 'disc', blade);
-        detail(0, width * 1.87, 1, 'disc', 'secondary');
-        detail(0, width * 1.46, 1, 'ring', blade);
-        detail(0, width * 0.65, 1, 'disc', 'core');
-        const u = (t - s.strike) / 0.26;
-        if (!quiet && u >= 0 && u < 1 && k > 0.3 && io.density > 0) {
-          pen.mark({ x: s.contact, y: s.base, sprite: 'diamond', color: 'accent',
-            size: 0.047 * r * (1 - u) * k, aspect: 3.8 + 3 * u, rot: 0 });
-          const n = Math.round(5 * io.density * Math.sqrt(io.intensity));
-          for (let j = 0; j < n; j++) {
-            const a = (j + 0.5) * Math.PI / n;
-            const d = (0.09 + 0.22 * ease.out(u)) * r;
-            pen.mark({ x: s.contact + d * Math.cos(a), y: s.base + d * Math.sin(a),
-              sprite: 'spark', size: width * 0.8 * (1 - u) * k, aspect: 2.4, rot: a, color: blade });
-          }
-        }
+        const scale = fixed || t < release ? k : 1;
+        pose.rot = Math.atan2(Math.sin(s.a), side * Math.cos(s.a));
+        pose.x = s.x * scale;
+        pose.y = s.y * scale;
+        pose.z = s.z * scale;
+        impact.u = (t - s.strike) / 0.26;
+        impact.x = s.contact;
+        impact.y = s.base;
+        impact.z = s.contactZ;
+        impact.n = io.density > 0 ? Math.round(5 * io.density * Math.sqrt(io.intensity)) : -1;
       },
+    });
+    if (!quiet && !fixed) {
+      const reach = 0.42 * r;
+      fx.shape(clockStrike, {
+        name, pos: () => [impact.x, impact.y, impact.z], facing: 'upright',
+        size: reach, color: 'accent', color2: blade,
+        alpha: () => impact.u >= 0 && impact.u < 1 && pose.k > 0.3 && impact.n >= 0 ? 1 : 0,
+        p: { rays: () => impact.n, reach: () => (0.09 + 0.22 * ease.out(clamp01(impact.u))) * r / reach,
+          grain: () => width * 0.8 * (1 - clamp01(impact.u)) * pose.k / reach,
+          flash: () => 0.047 * r * (1 - clamp01(impact.u)) * pose.k / reach,
+          aspect: () => 3.8 + 3 * clamp01(impact.u) },
+      });
+    }
+    for (const enamel of [0, 1]) {
+      fx.shape(clockBlade, {
+        name, facing: 'upright', rot: () => pose.rot,
+        pos: () => [pose.x, pose.y, pose.z + enamel * width * 0.32 * pose.k],
+        size: () => 0.8 * length * pose.k, p: { width: width / length, enamel },
+        color: 'secondary', color2: blade, color3: 'core', glow: 0,
+      });
+    }
+    fx.shape(clockPivot, {
+      name, facing: 'upright', size: () => 2.2 * width * pose.k,
+      pos: () => [pose.x - 0.32 * length * pose.k * Math.cos(pose.rot),
+        pose.y - 0.32 * length * pose.k * Math.sin(pose.rot), pose.z + width * 0.55 * pose.k],
+      color: 'secondary', color2: blade, color3: 'core', glow: 0,
     });
   }
   fx.sprites({
+    depthOffset: p => (p.r[3] - 0.35) * r * (0.42 + 0.31 * p.u),
     name: 'specks', sprite: 'disc', count: p.specks * fx.intensity, emit: 1.06, life: [0.78, 1.08],
     from: { shape: 'line', from: [-0.94 * r, r], to: [0.94 * r, r] },
     gravity: (quiet ? 2.1 : 4.15) * r, speed: [0, 0.15], dir: 0, spread: 6.28,

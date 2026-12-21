@@ -3,6 +3,55 @@
 import { defineShape } from '../core/define.ts';
 
 /**
+ * Solid extruded concave crescent outline matching `crescentBlade` at `scale = 0.86`.
+ * Uses `extrude` (not `custom`) so flat WebGL2 hosts draw the true concave crescent
+ * silhouette instead of a convex hull. Local axes are [right, away, up].
+ */
+export function crescentBladeExtrude(
+  thick: number,
+  sweep = 0.05,
+  opts?: { edgeOnly?: boolean; depthScale?: number },
+): { kind: 'extrude'; outline: [number, number][]; depth: number; bevel: number } {
+  const s = 0.86;
+  const edgeOnly = opts?.edgeOnly === true;
+  const clampedThick = Math.max(0.06, Math.min(0.56, thick));
+  const clampedSweep = Math.max(0.02, Math.min(0.25, sweep));
+  const bodyThick = edgeOnly ? Math.max(0.05, clampedThick * 0.44) : clampedThick;
+  const thickS = bodyThick * s;
+
+  const r1 = 0.78 * s * (edgeOnly ? 1.018 : 1);
+  const cx1 = -0.36 * s;
+  const r2 = r1 * (1 + clampedSweep);
+  const cx2 = cx1 + r1 - thickS - r2;
+
+  const dc = Math.max(cx1 - cx2, 1e-4);
+  const dxH = (r1 * r1 - r2 * r2 + dc * dc) / (-2 * dc);
+  const xH = cx1 + dxH;
+  const yH = Math.sqrt(Math.max(r1 * r1 - dxH * dxH, 0.01));
+
+  const a1 = Math.atan2(yH, xH - cx1);
+  const a2 = Math.atan2(yH, xH - cx2);
+
+  const steps = edgeOnly ? 14 : 16;
+  const outline: [number, number][] = [[xH, -yH]];
+  for (let i = 1; i < steps; i++) {
+    const u = (i / steps) * 2 - 1;
+    const ang1 = u * a1;
+    outline.push([cx1 + r1 * Math.cos(ang1), r1 * Math.sin(ang1)]);
+  }
+  outline.push([xH, yH]);
+  for (let i = steps - 1; i >= 1; i--) {
+    const u = (i / steps) * 2 - 1;
+    const ang2 = u * a2;
+    outline.push([cx2 + r2 * Math.cos(ang2), r2 * Math.sin(ang2)]);
+  }
+
+  const baseDepth = (0.24 + 0.62 * clampedThick) * s;
+  const depth = Math.max(0.08, baseDepth * (opts?.depthScale ?? (edgeOnly ? 1.38 : 1)));
+  return { kind: 'extrude', outline, depth, bevel: 0 };
+}
+
+/**
  * A crescent blade bowed toward +x: c0 main blade body, c1 trailing bevel and horn aura, c2 hot leading edge.
  * On flat themes (bloom 0) it stays solid with banded cel/pixel shading and closes by shrinking `scale` or `thick` to 0.
  */

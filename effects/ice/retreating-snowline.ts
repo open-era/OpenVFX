@@ -2,6 +2,74 @@ import { defineEffect, keys } from '../../core/index.ts';
 import { snowSlope } from '../../shapes/snow-slope.ts';
 
 type Context = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
+type Solid = { kind: 'custom'; positions: number[]; indices: number[] };
+
+// The solid mountain range stands behind the painted face. Margins in the shader's y units keep each solid
+// inside the opaque part of the painted silhouette (past the crag spread and the soft painted edge), so at a
+// straight-on view the painted face covers it and the 2D projection looks exactly as it did.
+const SKY_MARGIN = 0.155;
+const BASE_MARGIN = 0.13;
+const SIDE_LIMIT = 0.885;
+const SEGMENTS = 12;
+const FRONT_GAP = 0.006;
+
+function tent(x: number, peak: number): number {
+  return peak === 0 ? 0.74 - Math.abs(x + 0.09) * 1.52
+    : peak === 1 ? 0.37 - Math.abs(x - 0.44) * 1.77
+    : 0.19 - Math.abs(x + 0.54) * 1.91;
+}
+
+function foothill(x: number): number {
+  return -0.66 + 0.22 * x * x;
+}
+
+/** One solid peak ridge cut from the painted skyline: a convex front outline tapering back and inward. */
+function ridge(peak: number, relief: number, depth: number, taper: number): Solid | null {
+  const top = (x: number) => tent(x, peak) - SKY_MARGIN;
+  const bottom = (x: number) => foothill(x) + BASE_MARGIN;
+  const span = (x: number) => top(x) - bottom(x);
+  let left = NaN;
+  let right = NaN;
+  const steps = 240;
+  for (let i = 0; i <= steps; i++) {
+    const x = -SIDE_LIMIT + (2 * SIDE_LIMIT * i) / steps;
+    if (span(x) > 0) {
+      if (Number.isNaN(left)) left = x;
+      right = x;
+    }
+  }
+  if (!Number.isFinite(left) || right - left < 1e-4) return null;
+  const inset = (right - left) * 0.004;
+  const l = left + inset;
+  const r = right - inset;
+  const xs: number[] = [];
+  for (let i = 0; i <= SEGMENTS; i++) xs.push(l + ((r - l) * i) / SEGMENTS);
+  // Bottom edge left to right, then top edge right to left: counterclockwise seen from the front.
+  const outline: [number, number][] = [];
+  for (const x of xs) outline.push([x, bottom(x) * relief]);
+  for (let i = SEGMENTS; i >= 0; i--) {
+    const x = xs[i]!;
+    outline.push([x, top(x) * relief]);
+  }
+  const n = outline.length;
+  const apexX = peak === 0 ? -0.09 : peak === 1 ? 0.44 : -0.54;
+  const floorZ = (foothill(0) + BASE_MARGIN) * relief;
+  const positions: number[] = [];
+  for (const [x, z] of outline) positions.push(x, FRONT_GAP, z);
+  for (const [x, z] of outline) {
+    positions.push(apexX + (x - apexX) * taper, depth + FRONT_GAP, floorZ + (z - floorZ) * taper);
+  }
+  const indices: number[] = [];
+  for (let i = 1; i < n - 1; i++) {
+    indices.push(0, i, i + 1);
+    indices.push(n, n + i + 1, n + i);
+  }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    indices.push(i, n + i, j, j, n + i, n + j);
+  }
+  return { kind: 'custom', positions, indices };
+}
 
 function thaw(fx: Context, calm: boolean) {
   const p = fx.p;
@@ -20,21 +88,40 @@ function thaw(fx: Context, calm: boolean) {
     relief: p.relief!, slope: p.slope!, roughness: p.roughness!, level,
     count: Math.round(p.count!), radius: p.glintSize!, clock: (u: number) => u * (calm ? 0.42 : 2.7),
   };
+  // The mountain body: three solid peak ridges staggered in depth behind the painted face, farthest first so the
+  // nearer ridges cover them where a turned camera sees them overlap.
+  const ridges = [
+    { peak: 0, depth: 0.62, taper: 0.36, rim: 0.5 },
+    { peak: 1, depth: 0.42, taper: 0.4, rim: 0.42 },
+    { peak: 2, depth: 0.26, taper: 0.44, rim: 0.38 },
+  ];
+  for (const part of ridges) {
+    const geometry = ridge(part.peak, p.relief!, part.depth, part.taper);
+    if (geometry) {
+      fx.mesh({
+        name: 'mountain', dur: 3, geometry, size, variation: 0,
+        color: 'secondary', color2: 'accent', color3: 'primary',
+        rim: part.rim, emissive: 0, fallback: 'none',
+      });
+    }
+  }
+  // The painted mountain, snow cover, meltwater lip and glints stay on the front as one upright face fixed in the
+  // scene, so the straight-on drawing is unchanged and the solid range shows its depth as the camera turns.
   fx.shape(snowSlope, {
     name: 'mountain', dur: 3, size, color: 'secondary', color2: 'accent', color3: 'primary',
-    glow: 0, p: { ...profile, pass: 0 },
+    glow: 0, facing: 'upright', p: { ...profile, pass: 0 },
   });
   fx.shape(snowSlope, {
     name: 'snow', dur: 3, size, color: 'core', color2: 'primary', color3: 'secondary',
-    glow: 0, p: { ...profile, pass: 1 },
+    glow: 0, facing: 'upright', p: { ...profile, pass: 1 },
   });
   fx.shape(snowSlope, {
     name: 'meltwater', dur: 3, size, color: 'primary', color2: 'accent',
-    glow: 0.08, p: { ...profile, pass: 2 },
+    glow: 0.08, facing: 'upright', p: { ...profile, pass: 2 },
   });
   fx.shape(snowSlope, {
     name: 'glints', dur: 3, size, color: 'core', color2: 'primary',
-    glow: 0.28, p: { ...profile, pass: 3, focus: p.focus! },
+    glow: 0.28, facing: 'upright', p: { ...profile, pass: 3, focus: p.focus! },
   });
   fx.sound('chime' as Parameters<typeof fx.sound>[0], { at: 0.31 });
 }

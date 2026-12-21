@@ -70,19 +70,32 @@ export default defineEffect({
     const lean = slant + fx.rand.range(-0.035, 0.035);
     const tilt = fx.rand.range(-0.025, 0.042);
     const place = ([x, y]: Point): Point => [(x * span + y * lean) * k, (y + tilt * x) * k];
+    // Graceful S-curve in depth shared across strokes so joined letters meet cleanly in 3D space.
+    const depthAt = (x: number, y: number, bow = 0): number =>
+      (Math.sin(x * 0.65) * 0.62 + Math.cos(y * 1.15) * 0.16) * k + bow;
+    const place3 = (p: Point, bow = 0): [number, number, number] => {
+      const [px, py] = place(p);
+      return [px, py, depthAt(px, py, bow)];
+    };
     const quiet = fx.reduced;
     const dry = (t: number) => 1 - ease.out(clamp01((t - 2.85) / 0.22));
     const fall = 0.48;
     const dot = [0.78, 0.58] as Point;
     const strokes: Stroke[] = [...writing, [1.36, 0.18, dot]];
     for (const [offset, length, start, ...bends] of strokes) {
-      const [x, y] = place(start);
+      const isDot = !bends.length;
+      const [x, y, z] = place3(start, isDot ? 0.18 * k : 0);
       const land = fall + offset * cadence;
       const flight = fall * Math.min(1, cadence) * fx.rand.range(0.81, 1);
       const distance = k * height * fx.look.gravity * fx.rand.range(0.8, 1) * (quiet ? 0.13 : 1);
       const drift = (quiet ? 0.05 : 1) * (fx.look.wind * flight ** 2 * 0.5 + k * fx.rand.range(-0.13, 0.13));
+      const zDrift = (quiet ? 0.05 : 1) * k * fx.rand.range(-0.42, 0.42);
       const radius = bead * k * fx.rand.range(0.84, 1.14);
-      const reach = (u: number): Point => [x - drift * (1 - u * u), y + distance * (1 - u * u)];
+      const reach = (u: number): [number, number, number] => [
+        x - drift * (1 - u * u),
+        y + distance * (1 - u * u),
+        z - zDrift * (1 - u * u),
+      ];
       const swell = (u: number) => radius * ease.out(clamp01(5 * u));
       // The hanging thread feeds the rounded head, then contracts into it at contact.
       fx.ribbon({ name: 'rain', at: land - flight, dur: flight, segments: 9,
@@ -90,19 +103,26 @@ export default defineEffect({
         width: u => 1.84 * swell(u), taper: s => s ** 1.1, color: ['secondary', 'primary', 'accent'], glow: 0.22 });
       fx.shape(disc, { name: 'rain', at: land - flight, dur: flight, pos: reach, size: u => 1.65 * swell(u),
         color: 'primary', color2: 'core', p: { radius: 0.59, hole: -0.1, bloom: 0 }, glow: 0.22 });
-      const isDot = !bends.length;
       const linger = isDot ? 3.12 - land : 0.25 * cadence;
-      fx.shape(disc, { name: isDot ? 'dot' : 'pools', at: land, dur: linger, pos: [x, y],
+      fx.shape(disc, { name: isDot ? 'dot' : 'pools', at: land, dur: linger, pos: [x, y, z],
         size: u => radius * (isDot ? 1.86 * dry(land + u * linger + (quiet ? 0 : 0.17)) : (1.72 + 0.6 * Math.sin(5 * u)) * (1 - u)),
         color: 'accent', color2: 'core', p: { radius: 0.59, hole: -0.1, bloom: 0 }, glow: 0.22 });
       fx.sprites({ name: 'spray', at: land, count: spray * fx.intensity, from: { shape: 'point', at: [x, y] },
         sprite: 'mote', dir: Math.PI / 2, spread: 2.65, life: [0.17, 0.34], gravity: 8 * k,
         speed: [0.85 * k, 2.05 * k], size: [radius * 0.28, radius * 0.53], sizeOver: u => 1 - u * u,
-        color: ['core', 'accent', 'primary'], glow: 0.35 });
+        color: ['core', 'accent', 'primary'], glow: 0.35,
+        depthOffset: p => z + (p.r[3] - 0.5) * 0.9 * (0.25 + 0.75 * p.u) });
       if (!isDot) {
         const flourish = offset === 1.23;
         const dur = 3.12 - land;
-        const path = (s: number) => place(point(start, bends, s));
+        const path = (s: number): [number, number, number] => {
+          const bow = flourish ? Math.sin(s * Math.PI) * 0.46 * k : 0;
+          return place3(point(start, bends, s), bow);
+        };
+        const sheenPath = (s: number): [number, number, number] => {
+          const [px, py, pz] = path(s);
+          return [px, py, pz + 0.045];
+        };
         const head = (u: number) => clamp01(u * dur / (length * cadence));
         const breadth = nib * k * (flourish ? 0.76 : 1) * fx.rand.range(0.94, 1.06);
         const contrast = fx.look.theme.pixel > 0 ? 0.14 : 0.24;
@@ -117,7 +137,7 @@ export default defineEffect({
         const band = { at: land, dur, path, head, tail, segments: bends.length * 12, taper: pressure };
         fx.ribbon({ ...band, name, width: u => breadth * dry(land + dur * u),
           color: ['primary', 'secondary', 'primary'], glow: 0.14 });
-        fx.ribbon({ ...band, name: 'sheen', width: u => breadth * 0.4 * dry(land + dur * u),
+        fx.ribbon({ ...band, path: sheenPath, name: 'sheen', width: u => breadth * 0.4 * dry(land + dur * u),
           color: ['accent', 'primary', 'accent'], glow: 0.32 });
       }
     }

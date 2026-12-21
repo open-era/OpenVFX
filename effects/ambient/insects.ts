@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { disc, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 
@@ -15,6 +15,12 @@ const LEAN = 0.12;
 const BODY = 0.5;
 /** How far a ring drifts away from where it was shed, in units, at drift 1. */
 const AWAY = 0.8;
+/** Slope of the wing's stroke plane in depth: leans the arc toward the viewer, hinged at the joint. */
+const STROKE = 0.62;
+/** Sideways turn of the stroke plane about the hinge's upright, so the looped rings open up from a quarter view too. */
+const STROKE_SIDE = 0.22;
+/** Normal of that stroke plane: faces the viewer (+z), tips back over the top of the arc and turns slightly sideways. */
+const STROKE_FACING: Vec3 = [STROKE_SIDE, -STROKE, 1];
 
 const dirOf = (angle: number): Vec2 => [Math.cos(angle), Math.sin(angle)];
 
@@ -32,6 +38,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const d = dirOf(LEAN + swing(u));
     return [r * d[0], r * d[1]];
   };
+  // Lift a point of the flat stroke into space: the plane stays the hinge's x axis and tilts in depth, so the 2D
+  // view sees the same x and y while the sweeping wing, its pale trail and the rings shed at its tip all read in 3D.
+  const lift = (p: Vec2): Vec3 => [p[0], p[1], STROKE * p[1] - STROKE_SIDE * p[0]];
 
   // Flat themes (toon, pixel, anything mixed or made from them) have no see-through paint: what fades by alpha is a
   // grey ghost or a checker there, so their rings and trails leave by thinning and shrinking, solid.
@@ -53,7 +62,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- the swept arc: the tip's last few moments, drawn as a pale band that follows the wing round its stroke. It is
   // what the eye keeps of a wing too quick to follow, so it reaches back by `blur` of one sweep.
   const lag = fx.p.blur * (PERIOD / strokes);
-  const reach = (r: number) => (s: number, u: number): Vec2 => tipAt(r, u - lag * (1 - s));
+  const reach = (r: number) => (s: number, u: number): Vec3 => lift(tipAt(r, u - lag * (1 - s)));
   fx.ribbon({
     name: 'sweep', path: reach(L), segments: 28, width: 0.17 * wide * chunk * L ** 0.3,
     taper: (s) => 0.15 + 0.85 * s, color: ['accent', 'secondary', 'primary'], alpha: calm ? 0.95 : 0.9, glow: 0.7, close: shutBand,
@@ -65,7 +74,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- the wing: a narrow blade from the hinge to the tip, bright at the tip
   fx.ribbon({
-    name: 'wing', path: (s, u) => tipAt(s * L, u), segments: 4, width: 0.17 * wide * Math.sqrt(chunk) * L ** 0.3,
+    name: 'wing', path: (s, u) => lift(tipAt(s * L, u)), segments: 4, width: 0.17 * wide * Math.sqrt(chunk) * L ** 0.3,
     taper: (s) => Math.sin(Math.PI * (0.1 + 0.8 * s)) ** 0.7, color: ['secondary', 'primary', 'core'], alpha: 1, glow: 0.9, close: shutBand,
   });
 
@@ -82,10 +91,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const away = dirOf(out);
     const tip = tipAt(L, born);
     const age = (u: number): number => (((u - born) % 1) + 1) % 1;
-    const pos = (u: number): Vec2 => {
+    const pos = (u: number): Vec3 => {
       const a = age(u);
       const d = fx.p.drift * AWAY * ease.out(a);
-      return [tip[0] + away[0] * d, tip[1] + away[1] * d];
+      return lift([tip[0] + away[0] * d, tip[1] + away[1] * d]);
     };
     // Grows in over the first twelfth, swells a third more, and shuts in the last quarter.
     const grow = (a: number): number => Math.min(1, a / 0.1) * (1 + 0.35 * ease.out(a)) * (1 - ease.in(Math.max(0, (a - 0.7) / 0.3)));
@@ -93,12 +102,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const paint = side > 0 ? 'primary' : 'accent';
     if (flat) {
       fx.shape(solidRing, {
-        name: 'vortex', pos, size: [(u) => 0.62 * reach2(u), reach2], rot: out, color: paint, color2: 'secondary', color3: 'core', glow: 0,
+        name: 'vortex', pos, facing: STROKE_FACING, size: [(u) => 0.62 * reach2(u), reach2], rot: out, color: paint, color2: 'secondary', color3: 'core', glow: 0,
         p: { radius: BODY, width: (u) => Math.min(0.3, band * chunk * 1.6 * (1 - 0.55 * age(u)) * 2.2) }, close: shut,
       });
     } else {
       fx.shape(ring, {
-        name: 'vortex', pos, size: [(u) => 0.62 * reach2(u), reach2], rot: out, color: paint, color2: 'secondary', color3: 'core', glow: 0.9,
+        name: 'vortex', pos, facing: STROKE_FACING, size: [(u) => 0.62 * reach2(u), reach2], rot: out, color: paint, color2: 'secondary', color3: 'core', glow: 0.9,
         alpha: (u) => keys([0, 1], [0.5, 0.8], [1, 0])(age(u)),
         p: { radius: BODY, width: (u) => Math.min(0.16, band * 1.6 * (1 - 0.5 * age(u))), bloom: 0.6 }, close: shut,
       });
@@ -112,6 +121,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'puffs', sprite: 'mote', rate: fx.p.puffs * strokes * n, life: [0.5, 1],
       from: { shape: 'arc', r: L, a0: LEAN - half, a1: LEAN + half }, speed: [0.25, 0.7], drag: 0.6,
+      depthOffset: (p) => STROKE * p.y - STROKE_SIDE * p.x + (p.r[3] - 0.5) * 0.24 * p.u,
       size: [0.05, 0.1], sizeOver: pix ? keys([0, 1], [0.7, 0.8], [1, 0]) : keys([0, 0.6], [0.2, 1], [1, 0.3]),
       alphaOver: pix ? undefined : fade(0.12, 0.5), color: ['secondary', 'accent'], glow: 0.9, close: { size: keys([0, 1], [0.4, 0]) },
     });

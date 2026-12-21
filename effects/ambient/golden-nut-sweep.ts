@@ -20,16 +20,31 @@ function sweep(calm: boolean) {
     const wide = k * (0.93 + radius * 0.48);
     const high = k * (0.41 + radius * 2.66) * blade;
     const paddleSize = (u: number) => opening(u) * (1 - smooth((u - 0.68) / 0.22));
+    const pivot = (u: number) => front(u) - wide * 0.81 * paddleSize(u) - k * 0.27 * movement * smooth((u - 0.62) / 0.21);
+    // Slide the blade and cutting edge together. The top artwork carries the pins, socket and angled grip.
+    const paddle = { name: 'paddle', dur: duration, size: paddleSize, radius: pivot, fallback: 'none' } as const;
+    const lip = k * radius * 1.19;
+    fx.mesh({ ...paddle, color: 'secondary', color2: 'secondary', color3: 'accent', emissive: 0,
+      geometry: { kind: 'extrude', depth: high * 1.70, bevel: 0.028 * wide, outline: [
+        [0.42 * wide, 0], [0.81 * wide, 0], [0.76 * wide, lip], [0.47 * wide, lip],
+      ] },
+    });
+    fx.mesh({ ...paddle, color: 'accent', color2: 'secondary', color3: 'core', emissive: 0,
+      geometry: { kind: 'extrude', depth: high * 1.68, outline: [
+        [0.76 * wide, 0], [0.815 * wide, 0], [0.782 * wide, lip], [0.73 * wide, lip],
+      ] },
+    });
     fx.shape(sweepPaddle, {
       name: 'paddle', dur: duration, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
       size: [u => wide * paddleSize(u), u => high * paddleSize(u)],
-      pos: u => [front(u) - wide * 0.81 * paddleSize(u) - k * 0.27 * movement * smooth((u - 0.62) / 0.21), 0],
+      space: 'ground', pos: u => [pivot(u), 0, lip * paddleSize(u)],
       p: { depth: 0.39 },
     });
 
     // Three staggered lanes. The outside shells peel away as the blade brakes.
     const n = Math.round(count);
     const shells: Array<() => void> = [];
+    const tracks: Array<{ pos: (u: number) => [number, number]; size: (u: number) => number; r: number }> = [];
     for (let i = 0; i < n; i++) {
       const row = Math.floor(i / 3);
       const lane = ((i + 1) % 3) - 1;
@@ -48,23 +63,30 @@ function sweep(calm: boolean) {
         y0 + k * drift * fan * (calm ? 0.4 : roll(u)) + 0.065 * r * Math.sin(seed + push(u) * movement * 12),
       ];
       const turn = (u: number) => seed - movement * (travel * k * push(u) + reach * roll(u)) / r;
-      const trackEnd = 0.8;
-      fx.ribbon({
-        name: 'tracks', dur: duration * trackEnd, color: ['secondary', 'accent', 'core'], glow: 0.14,
-        path: (s, t) => {
-          const u = t * trackEnd;
-          const [x, y] = pos(u);
-          return [x - (0.25 + (1 - s) * streak * movement) * r, y - 0.69 * size(u)];
-        },
-        width: t => size(t * trackEnd) * 0.23 * smooth((t - 0.14) / 0.22) * (1 - smooth((t - 0.71) / 0.29)),
-        tail: t => smooth((t - 0.7) / 0.3),
-        taper: s => 4 * s * (1 - s),
-      });
+      tracks.push({ pos, size, r });
       shells.push(() => fx.shape(sweepNut, {
-        name: 'nuts', dur: duration, pos, size: u => size(u) * 1.2, glow: 0,
+        name: 'nuts', dur: duration, space: 'ground', facing: 'camera', pos: u => [...pos(u), size(u) * 0.92], size: u => size(u) * 1.2, glow: 0,
         color: fx.recoloured('nuts') ? 'primary' : 'gold', color2: fx.recoloured('nuts') ? 'secondary' : 'gold', color3: 'core',
         p: { turn, grain: seed },
       }));
+    }
+    const trackEnd = 0.8;
+    // Pinch the strip to zero between two separate skids so eight nuts still fit in four ribbons.
+    for (let i = 0; i < n; i += 2) {
+      const a = tracks[i]!, b = tracks[i + 1];
+      const local = (s: number) => b ? clamp01((s > 0.5 ? s - 0.5625 : s) / 0.4375) : s;
+      fx.ribbon({
+        name: 'tracks', dur: duration * trackEnd, space: 'ground', segments: 32,
+        color: b ? ['secondary', 'accent', 'core', 'secondary', 'accent', 'core'] : ['secondary', 'accent', 'core'], glow: 0.14,
+        path: (s, t) => {
+          const u = t * trackEnd, track = b && s > 0.5 ? b : a;
+          const [x, y] = track.pos(u);
+          const remaining = (1 - local(s)) * (1 - smooth((t - 0.7) / 0.3));
+          return [x - (0.25 + remaining * streak * movement) * track.r, y - 0.69 * track.size(u), k * 0.006];
+        },
+        width: t => a.size(t * trackEnd) * 0.23 * smooth((t - 0.14) / 0.22) * (1 - smooth((t - 0.71) / 0.29)),
+        taper: s => 4 * local(s) * (1 - local(s)) * (b && s > 0.5 ? b.r / a.r : 1),
+      });
     }
     for (const draw of shells) draw();
     fx.sound('hit', { at: 0.17, pitch: 1.46, volume: 0.25 });

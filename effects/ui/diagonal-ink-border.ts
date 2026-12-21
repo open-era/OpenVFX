@@ -50,9 +50,12 @@ export default defineEffect({
       const pressure = (s: number) => (0.46 + 0.54 * ease.out(clamp01(s * 9))) * (1 - s ** 3.8)
         * (0.95 + 0.13 * Math.sin(17 * s + phase) + 0.09 * Math.sin(63 * s + phase));
       // Each pass starts with a flat heel, bends under pressure and splits beyond the crossing.
-      const point = (t: number, lateral: number): [number, number] => {
+      const point = (t: number, lateral: number): [number, number, number] => {
         const offset = w * (lateral + bow * Math.sin(Math.PI * t) + 0.034 * Math.sin(t * 13 + phase));
-        return [r * (ax + (bx - ax) * t) + nx * offset, r * (ay + (by - ay) * t) + ny * offset];
+        // Depth wave around the loop plus a twist across the brush width, four-fold symmetric about the view axis
+        // so the 2D projection stays a clean diamond while the frame carves through space.
+        const z = r * (0.2 * Math.sin(Math.PI * t) + 0.05 * Math.sin(2 * Math.PI * t)) + w * lateral * 0.6;
+        return [r * (ax + (bx - ax) * t) + nx * offset, r * (ay + (by - ay) * t) + ny * offset, z];
       };
       for (let j = -2; j < hairs; j++) {
         const main = j === -2, outer = j === -1;

@@ -1,4 +1,5 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { echoCoupe } from '../../shapes/echo-coupe.ts';
 
 type Controls = 'count' | 'reach' | 'size' | 'bend' | 'fade' | 'roof' | 'streak' | 'pace';
@@ -41,13 +42,18 @@ export default defineEffect({
     const spin = (u: number) => TAU * (phase + (calm ? 0 : 3 * u));
 
     // Tail-light filaments trace the same bend as the exposures, with a staggered free end.
+    // In space each filament sweeps back in depth behind the car, the two sides slightly apart.
     for (const side of [-1, 1]) {
       const span = fx.rand.range(0.56, 0.82);
       fx.ribbon({
         name: 'lightTrails', segments: 24, close: { ...close, alpha: close.size },
-        path(s, u) {
+        path(s, u): Vec3 {
           const t = (1 - s) * (span + (calm ? 0 : 0.065 * Math.cos(TAU * (u + phase + side * 0.17))));
-          return [-0.78 * length - travel * t, pathY(t) + length * (0.085 + side * (0.03 + 0.26 * t))];
+          return [
+            -0.78 * length - travel * t,
+            pathY(t) + length * (0.085 + side * (0.03 + 0.26 * t)),
+            length * (side * 0.07 - 0.14 - 0.9 * t),
+          ];
         },
         taper: s => Math.sin(s * 1.86), width: streak * weight * (side < 0 ? 1.3 : 0.75),
         color: side < 0 ? ['secondary', 'accent', 'primary'] : ['primary', 'accent', 'core'],
@@ -56,22 +62,30 @@ export default defineEffect({
     }
 
     // Each exposure starts behind the opaque body and is gone before its clock wraps.
+    // The copies stand upright in space and each older one recedes a step further back in depth,
+    // so the wake opens into a spatial fan while the 2D view reads the same x/y trail as before.
     for (let i = n - 1; i >= 0; i--) {
       const start = (i + phase) / n;
       const age = (u: number) => calm ? start : (start + u) % 1;
       const dist = (u: number) => 0.075 + 0.925 * age(u) ** (0.58 + 0.32 * pace);
       const strength = (u: number) => ease.smooth(clamp01(age(u) * 6.5)) * ease.smooth(clamp01((1 - age(u)) * 4.1));
       const radius = (u: number) => length * (1 - (0.24 + 0.036 * (n - 3)) * age(u)) * (flat ? 0.78 + 0.27 * fade : 1) * strength(u);
+      // Each earlier heading is left slightly yawed in space, so the wake turns as it recedes.
+      const yaw = (start - 0.5) * 0.8;
       fx.shape(echoCoupe, {
-        name: 'echoes', close,
-        pos: u => [-travel * dist(u), pathY(dist(u))], size: [radius, u => 0.48 * radius(u)],
+        name: 'echoes', close, facing: [Math.sin(yaw), 0, Math.cos(yaw)],
+        pos: (u): Vec3 => [-travel * dist(u), pathY(dist(u)), -length * (0.16 + 1.0 * age(u))],
+        size: [radius, u => 0.48 * radius(u)],
         color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.23,
         alpha: flat ? 1 : u => fade * (1 - 0.78 * age(u)) * strength(u),
         p: { spin, roof, hollow: 1, trim: u => (flat ? 0.074 + 0.12 * fade : 0.055 + 0.095 * fade) * (1 - 0.58 * age(u)) },
       });
     }
+    // The car itself stands upright in the scene plane facing the viewer, not turned to the camera,
+    // so the 45 degree view sees its side elevation foreshorten while the wake behind it fans in depth.
     fx.shape(echoCoupe, {
       name: 'car', size: [length, 0.48 * length], color: 'primary', color2: 'secondary', color3: 'accent',
+      facing: 'upright', pos: [0, 0, 0],
       p: { roof, spin }, close: { size: v => 1 - ease.smooth(clamp01((v - 0.12) * 1.37)) },
     });
     fx.sound('whoosh', { volume: 0.36, pitch: 0.8 });

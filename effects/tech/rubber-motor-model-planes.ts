@@ -35,13 +35,11 @@ function shutScale(endAt: number): (e: number) => number {
 }
 
 function make(fx: Fx<Params>, calm: boolean): void {
-  const S = fx.p.size * 1.15;
-  const clicks = Math.round(fx.p.clickRate);
-  const teeth = Math.round(fx.p.gearTeeth);
-  const turns = Math.round(fx.p.turnCount);
-  const glint = fx.p.gearGlint;
-  const swing = fx.p.pawlSwing;
-  const tension = fx.p.strandTension;
+  const { size, clickRate, gearTeeth, turnCount, gearGlint: glint, pawlSwing: swing, strandTension: tension, sparks } = fx.p as Record<Params, number>;
+  const S = size * 1.15;
+  const clicks = Math.round(clickRate);
+  const teeth = Math.round(gearTeeth);
+  const turns = Math.round(turnCount);
   const k = Math.sqrt(fx.intensity);
 
   const flat = fx.look.solid > 0;
@@ -57,9 +55,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const introGrow = (u: number): number => 0.2 + 0.8 * ease.outBack(u);
   const anchorX = -0.10 * S;
   const anchorY = 0.02 * S;
-  const growPos = (pos: readonly [number, number]): ((u: number) => readonly [number, number]) => (u) => {
+  const base = 0.85 * S;
+  const hub = base + 0.06 * S;
+  const away = (2 - Math.sqrt(3)) * hub;
+  const growPos = (pos: readonly [number, number, number]) => (u: number): [number, number, number] => {
     const g = introGrow(u);
-    return [anchorX + (pos[0] - anchorX) * g, anchorY + (pos[1] - anchorY) * g];
+    return [anchorX + (pos[0] - anchorX) * g, base + anchorY + (pos[1] - base - anchorY) * g, pos[2] * g];
   };
   const introAlpha = flat ? 1 : fade(0.14, 0);
   const closeBody = flat
@@ -70,12 +71,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
     : { size: shutScale(0.42), alpha: keys([0, 1], [0.25, 1], [0.44, 0]) };
 
   // ---- 1. Wooden hand-winder housing & bench plinth (`housing`)
-  const housingPos = [-0.10 * S, -0.22 * S] as const;
+  const housingPos = [-0.10 * S, base - 0.22 * S, -away - 0.11 * S] as const;
+  fx.mesh({ name: 'housing', at: OPEN, size: S, pos: [-0.1 * S, away + 0.29 * S, base - 0.22 * S],
+    geometry: { kind: 'extrude', depth: 0.36, bevel: 0.022, outline: [
+      [-0.7, -0.52], [0.76, -0.52], [0.76, -0.37], [0.76, -0.06], [0.72, -0.03],
+      [0.32, -0.03], [0.28, 0.15], [0.17, 0.15], [0.06, 0.31], [-0.14, 0.4], [-0.34, 0.31],
+      [-0.44, 0.15], [-0.58, 0.15], [-0.66, 0.05], [-0.7, -0.37],
+    ] }, color: 'secondary', color2: 'primary', color3: 'accent', fallback: 'none', close: closeBody });
+  for (const main of [true, false]) {
+    const n = main ? teeth : 8;
+    const outline = Array.from({ length: 4 * n }, (_, i): [number, number] => {
+      const tooth = i % 4;
+      const a = TAU * (Math.floor(i / 4) + (main ? [0.04, 0.48, 0.68, 0.86] : [0.08, 0.36, 0.56, 0.84])[tooth]!) / n;
+      const r = tooth === 1 || tooth === 2 ? (main ? 0.62 : 0.3) : (main ? 0.45 : 0.18);
+      return [r * Math.cos(a), r * Math.sin(a)];
+    });
+    fx.mesh({ name: 'gears', at: OPEN, size: S, pos: [(main ? -0.24 : 0.54) * S, away, hub],
+      geometry: { kind: 'extrude', depth: 0.2, outline }, color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.12, emissive: 0,
+      tilt: u => {
+        const tick = calm ? 0 : u * clicks;
+        const f = tick - Math.floor(tick);
+        const angle = (tick + 0.28 * (f - f ** 2.4) - phase) * TAU / n;
+        return main ? angle : -angle - 0.39;
+      }, fallback: 'none', close: closeDetail });
+  }
   const housingW = 1.24 * S;
   const housingH = 0.76 * S;
   const housingP = { clicks, jolt: calm ? 0 : 1, phase: grainPhase, solid };
 
-  fx.shape(winderHousing, {
+  fx.shape(winderHousing, { facing: 'upright',
     name: 'housing',
     loop: false,
     dur: OPEN,
@@ -89,7 +113,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: { ...housingP, jolt: 0 },
     close: closeBody,
   });
-  fx.shape(winderHousing, {
+  fx.shape(winderHousing, { facing: 'upright',
     name: 'housing',
     at: OPEN,
     pos: housingPos,
@@ -103,12 +127,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 2. Turn-count index arc curving over the upper gear rim (`turnDial`)
-  const dialPos = [-0.24 * S, 0.52 * S] as const;
+  const dialPos = [-0.24 * S, base + 0.52 * S, -away] as const;
   const dialW = 0.98 * S;
   const dialH = 0.62 * S;
   const dialP = { turns, clicks, calm: calmFlag, solid };
 
-  fx.shape(winderDial, {
+  fx.shape(winderDial, { facing: 'upright',
     name: 'turnDial',
     loop: false,
     dur: OPEN,
@@ -122,7 +146,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: { ...dialP, calm: 1 },
     close: closeDetail,
   });
-  fx.shape(winderDial, {
+  fx.shape(winderDial, { facing: 'upright',
     name: 'turnDial',
     at: OPEN,
     pos: dialPos,
@@ -152,11 +176,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       path: (s, u) => {
         const x = strandStart + s * strandLen;
         const env = Math.sin(s * Math.PI);
-        const wave = calm
-          ? Math.sin(s * strandCoils * TAU + sign * 1.1)
-          : Math.sin(s * strandCoils * TAU - u * clicks * TAU + sign * 1.1);
-        const y = 0.06 * S + sign * strandAmp * env * wave;
-        return [x, y];
+        const a = s * strandCoils * TAU - (calm ? 0 : u * clicks * TAU) + sign * 1.1;
+        return [x, hub + sign * strandAmp * env * Math.sin(a), -away + 0.104 * S + sign * strandAmp * env * Math.cos(a)];
       },
       width: (0.068 + 0.026 * tension) * S * (flat ? 1.2 : 1.0),
       taper: (s) => 0.45 + 0.55 * Math.sin(s * Math.PI),
@@ -169,12 +190,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 4. Meshed brass gear train, hook shaft & revolving hand crank (`gears`)
-  const gearsPos = [0.06 * S, 0.06 * S] as const;
+  const gearsPos = [0.06 * S, hub, -away + 0.104 * S] as const;
   const gearsW = 1.04 * S;
   const gearsH = 0.90 * S;
   const gearsP = { teeth, clicks, crankTurns, glint, phase, calm: calmFlag, solid };
 
-  fx.shape(winderGearTrain, {
+  fx.shape(winderGearTrain, { facing: 'upright',
     name: 'gears',
     loop: false,
     dur: OPEN,
@@ -188,7 +209,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: { ...gearsP, calm: 1 },
     close: closeBody,
   });
-  fx.shape(winderGearTrain, {
+  fx.shape(winderGearTrain, { facing: 'upright',
     name: 'gears',
     at: OPEN,
     pos: gearsPos,
@@ -202,11 +223,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 5. Side-mounted brass ratchet pawl & tension leaf spring (`pawl`)
-  const pawlPos = [-0.88 * S, 0.24 * S] as const;
+  const pawlPos = [-0.88 * S, base + 0.24 * S, -away + 0.16 * S] as const;
   const pawlS = 0.48 * S;
   const pawlP = { clicks, swing, glint, calm: calmFlag, solid };
 
-  fx.shape(winderPawl, {
+  fx.shape(winderPawl, { facing: 'upright',
     name: 'pawl',
     loop: false,
     dur: OPEN,
@@ -220,7 +241,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: { ...pawlP, calm: 1 },
     close: closeDetail,
   });
-  fx.shape(winderPawl, {
+  fx.shape(winderPawl, { facing: 'upright',
     name: 'pawl',
     at: OPEN,
     pos: pawlPos,
@@ -236,7 +257,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 6. Faint flash of light jumping across the pawl on every click (`clickFlash`)
   // When the game recolours clickFlash alone, let primary carry the single colour strongly rather than washing to white.
   const flashCore: Role = fx.recoloured('clickFlash', true) ? 'primary' : 'core';
-  const flashPos = [-0.74 * S, 0.38 * S] as const;
+  const flashPos = [-0.74 * S, base + 0.38 * S, -away + 0.19 * S] as const;
   const flashW = 0.62 * S;
   const flashH = 0.56 * S;
   const flashP = { clicks, glint, swing, calm: calmFlag, solid };
@@ -286,7 +307,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.light({
     name: 'clickFlash',
     at: OPEN,
-    pos: [-0.62 * S, 0.46 * S],
+    pos: [-0.62 * S, base + 0.46 * S],
     color: 'accent',
     intensity: (u) => {
       if (calm) return 0.45 * glint;
@@ -299,20 +320,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 7. Fine brass click sparks flicking off the pawl with real gravity (`sparks`)
   // Max life 0.5 s divides PERIOD = 2 s cleanly so the sustained stream loops without jump.
-  const sparkRate = fx.p.sparks * fx.intensity;
-  const sparkOrigin = { shape: 'disc' as const, r: 0.08 * S, at: [-0.62 * S, 0.46 * S] as const };
+  const sparkRate = sparks * fx.intensity;
+  const sparkOrigin = { shape: 'disc' as const, r: 0.08 * S, at: [-0.62 * S, base + 0.46 * S] as const };
   const sparkClose = { size: keys([0, 1], [0.35, 0]) };
   const sparkSizeOver = pix ? keys([0, 0.4], [0.15, 1], [0.7, 0.75], [1, 0]) : fall(0.35);
   const sparkAlphaOver = pix ? undefined : fade(0.06, 0.35);
 
-  if (fx.p.sparks > 0) {
+  if (sparks > 0) {
     fx.sprites({
       name: 'sparks',
       at: OPEN * 0.6,
       sprite: 'spark',
       rate: calm ? sparkRate * 0.45 : sparkRate,
       life: [0.24, 0.5],
-      from: sparkOrigin,
+      from: sparkOrigin, depthOffset: p => -away + S * (0.19 + (p.r[3] - 0.5) * p.u * 0.7),
       dir: 2.15,
       spread: calm ? 0.65 : 1.15,
       speed: calm ? [0.65 * S, 1.3 * S] : [1.35 * S, 2.75 * S],
@@ -333,9 +354,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       loop: false,
       at: 0.1,
       sprite: 'mote',
-      count: Math.max(3, Math.round(fx.p.sparks * 0.4 * k)),
+      count: Math.max(3, Math.round(sparks * 0.4 * k)),
       life: [0.22, 0.4],
-      from: sparkOrigin,
+      from: sparkOrigin, depthOffset: p => -away + S * (0.19 + (p.r[3] - 0.5) * p.u * 0.7),
       dir: 2.0,
       spread: 1.3,
       speed: calm ? [0.6 * S, 1.1 * S] : [1.2 * S, 2.4 * S],
@@ -354,9 +375,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       when: 'stop',
       at: 0.03,
       sprite: 'spark',
-      count: Math.max(4, Math.round(fx.p.sparks * 0.55 * k)),
+      count: Math.max(4, Math.round(sparks * 0.55 * k)),
       life: [0.18, 0.34],
-      from: sparkOrigin,
+      from: sparkOrigin, depthOffset: p => -away + S * (0.19 + (p.r[3] - 0.5) * p.u * 0.7),
       dir: 2.1,
       spread: 1.4,
       speed: calm ? [0.7 * S, 1.3 * S] : [1.6 * S, 3.1 * S],
@@ -403,12 +424,13 @@ export default defineEffect({
     zh: ['橡皮筋航模', '手摇绕线器', '棘轮棘爪', '齿轮组', '绕圈计数', '机械发条'],
   },
   events: ['charge.gather'],
+  kind: 'orbit', objects: ['housing', 'turnDial', 'strand', 'gears', 'pawl'],
   timing: 'sustained',
   duration: PERIOD,
   release: RELEASE,
   attack: 0.22,
   extent: 2.35,
-  center: [0.1, 0.06],
+  center: [0.1, 1.0375],
   // At size 1.55 (S = 1.7825) and strandTension 1.8, strand extends to ~4.12 units right (4.02 from center [0.1, 0.06]).
   extentMax: 4.3,
   params: {

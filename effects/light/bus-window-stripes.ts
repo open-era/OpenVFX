@@ -44,9 +44,14 @@ export default defineEffect({
       phase: (u: number) => start + (fx.reduced ? 0.065 * Math.sin(2 * Math.PI * u) : u * Math.round(cycles)),
       drift: (u: number) => drift + (fx.reduced ? 0 : 0.1 * Math.sin(2 * Math.PI * (u + start))),
     };
-    fx.shape(busWindow, { ...pane, name: 'window', color: 'secondary', color2: 'primary', color3: 'core', glow: 0, p: { ...film, layer: 0 } });
-    fx.shape(busWindow, { ...pane, name: 'stripes', color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.08, p: { ...film, layer: 1 } });
-    fx.shape(busWindow, { ...pane, name: 'reflections', color: 'core', color2: 'primary', color3: 'accent', glow: 0.12, p: { ...film, layer: 2 } });
+    // Back housing, recessed glass pane, stacked hollow rubber-gasket frame, outer tinted stripes, and specular reflections.
+    fx.shape(busWindow, { ...pane, name: 'window', facing: [0, 0, -1], pos: [0, 0, -0.055 * size], color: 'secondary', color2: 'primary', color3: 'core', glow: 0, p: { ...film, layer: 0 } });
+    fx.shape(busWindow, { ...pane, name: 'window', facing: 'upright', pos: [0, 0, -0.042 * size], color: 'secondary', color2: 'primary', color3: 'core', glow: 0, p: { ...film, layer: 0 } });
+    for (const zf of [-0.022, -0.002, 0.018, 0.038]) {
+      fx.shape(busWindow, { ...pane, name: 'window', facing: 'upright', pos: [0, 0, zf * size], color: 'secondary', color2: 'primary', color3: 'core', glow: 0, p: { ...film, layer: 3 } });
+    }
+    fx.shape(busWindow, { ...pane, name: 'stripes', facing: 'upright', pos: [0, 0, 0.056 * size], color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.08, p: { ...film, layer: 1 } });
+    fx.shape(busWindow, { ...pane, name: 'reflections', facing: 'upright', pos: [0, 0, 0.088 * size], color: 'core', color2: 'primary', color3: 'accent', glow: 0.12, p: { ...film, layer: 2 } });
     fx.sound('sweep', { volume: 0.16, pitch: 0.88 });
   },
 });

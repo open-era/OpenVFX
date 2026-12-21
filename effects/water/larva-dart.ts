@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { dropRipple, larva, splashSpray } from '../../shapes/larva-dart.ts';
 
 type Params = 'larvae' | 'impacts' | 'scatter' | 'rippleSize' | 'rippleWidth' | 'splashSize' | 'larvaSize' | 'flee' | 'startle' | 'wiggle';
@@ -180,9 +180,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- the larvae themselves: one wriggling shape each, head along its motion
   for (const spot of spots) {
     const sizeScale = fx.rand.range(0.84, 1.14) * (calm ? 1.06 : 1);
-    const pos = (u: number): Vec2 => {
+    // Each larva rides the pond surface at its own height in the surface film; the slow bob closes with the loop
+    // and a startled dart lifts it a touch. Each body leans a little off the surface toward the viewer so its back
+    // reads clearly in the spatial view.
+    const swim = 0.05 + 0.19 * (((spot.phase * 0.6180339887 + spot.curlPhase * 0.37) % 1 + 1) % 1);
+    const lean = 0.22 + 0.30 * (((spot.curlPhase * 0.6180339887 + spot.phase * 0.53) % 1 + 1) % 1);
+    const face: Vec3 = [0, -lean, 1];
+    const pos = (u: number): Vec3 => {
       const p = placeAt(spot, u);
-      return [p.x, p.y];
+      return [p.x, p.y, swim + 0.016 * Math.sin(TAU * u + spot.phase * TAU) + 0.06 * p.drive * (calm ? 0.5 : 1)];
     };
     const rot = (u: number): number => {
       const a = placeAt(spot, u);
@@ -194,6 +200,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       dur: PERIOD,
       size: larvaSize * sizeScale,
       pos,
+      space: 'ground',
+      facing: face,
       rot,
       color: 'primary',
       color2: 'accent',
@@ -219,6 +227,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       dur: RIPPLE_LIFE,
       size: rippleSize * d.strong,
       pos: [d.x, d.y],
+      space: 'ground',
       color: 'primary',
       color2: 'accent',
       color3: 'secondary',
@@ -238,7 +247,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
       at: d.t,
       dur: SPLASH_LIFE,
       size: splashSize * d.strong * (calm ? 0.85 : 1),
-      pos: [d.x, d.y],
+      // The droplets arc up off the pond and fall back to the surface as the crown fades.
+      pos: (u: number): Vec3 => {
+        const arc = Math.max(0, Math.min(1, u / 0.72));
+        return [d.x, d.y, 0.04 + 1.04 * arc * (1 - arc)];
+      },
+      space: 'ground',
+      facing: [0, -0.28, 1],
       color: 'accent',
       color2: 'core',
       color3: 'secondary',

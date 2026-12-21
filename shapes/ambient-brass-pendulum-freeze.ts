@@ -1,5 +1,25 @@
 import { defineShape } from '../core/define.ts';
 
+// All graduations occupy one fixed plane behind the moving mechanism.
+export const regulatorTicks = defineShape({
+  name: 'regulator-ticks',
+  about: 'Engraved minor ticks and three longer brass stops on a pendulum scale.',
+  params: { divisions: 7, arc: 0.9, reach: 3.2, radius: 0.57, mid: 2.7, band: 0.8, reveal: 1 },
+  glsl: `vec4 shape(vec2 uv) {
+  vec2 q = vec2(uv.x * ASPECT, uv.y) * p_band - vec2(0.0, p_mid);
+  float stepA = p_arc / p_divisions;
+  float i = clamp(floor(atan(q.x, -q.y + 0.00001) / stepA + 0.5), -p_divisions, p_divisions);
+  float a = i * stepA;
+  vec2 axis = vec2(sin(a), -cos(a));
+  float longMark = max(1.0 - step(0.5, abs(i)), step(p_divisions - 0.5, abs(i)));
+  float span = p_radius * mix(0.28, 0.48, longMark);
+  float t = dot(q, axis) - p_reach;
+  float w = mix(0.0375, 0.0575, longMark) * p_reveal;
+  float d = max(abs(dot(q, vec2(axis.y, -axis.x))) - w * mix(0.48, 1.0, clamp(t / span, 0.0, 1.0)), max(-t, t - span));
+  return vec4(inked(mix(c0, c1, longMark), d / p_band), fillw(d / p_band, 0.18));
+}`,
+});
+
 /** Turned brass with a rolled edge, radial brushing and a recessed centre. */
 export const regulatorWeight = defineShape({
   name: 'regulator-weight',

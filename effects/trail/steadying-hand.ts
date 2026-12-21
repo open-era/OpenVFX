@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { steadyingHand } from '../../shapes/steadying-hand.ts';
 
 function smooth(t: number) {
@@ -9,6 +10,13 @@ function smooth(t: number) {
 function presence(u: number) {
   return (0.74 + 0.26 * smooth(u / 0.095)) * (1 - smooth((u - 0.77) / 0.21));
 }
+
+// Build in space: the palm stands upright as a fixed vertical card on the hand plane, its opposite shutter
+// echoes trail forward and back in depth (converging on that plane as the wrist steadies), and the wavering
+// motion marks float just in front of the palm. The 2D view is the projection of the same drawing.
+const ECHO_DEPTH = 2.6;
+const SHIVER_Z = 0.05;
+const HAND_POS: Vec3 = [0, 0, 0];
 
 export default defineEffect({
   id: 'trail.steadying-hand',
@@ -48,19 +56,23 @@ export default defineEffect({
     const shift = (u: number) => tremor * damping(u) * (0.79 * Math.sin(phase(u)) + 0.21 * Math.sin(phase(u) * 1.71));
     const turn = (u: number) => 0.068 + tremor * damping(u) * Math.sin(phase(u) - 0.87);
     const pose = { shift, turn, fan, breadth };
+    const echoZ = (u: number, side: number, depth: number): Vec3 => [0, 0, -side * depth * exposure * ECHO_DEPTH * damping(u)];
     // Opposite shutter edges converge on the same pose as the wrist comes to rest.
     for (const side of [-1, 1]) {
       for (const depth of (fx.look.solid > 0 ? [0.84] : [1, 0.52])) {
         fx.shape(steadyingHand, {
           name: 'blur', size: u => u < settle ? size(u) : 0, color: side < 0 ? 'secondary' : 'accent', color2: side < 0 ? 'accent' : 'primary',
+          pos: u => echoZ(u, side, depth), facing: 'upright',
           p: { ...pose, pass: 1, drift: u => side * depth * exposure * damping(u),
             strength: u => damping(u) * (fx.look.solid > 0 ? 1 : 0.66 - 0.34 * depth) },
         });
       }
     }
     fx.shape(steadyingHand, { name: 'shivers', size: u => u < settle ? size(u) : 0, color: 'accent', color2: 'primary',
+      pos: (): Vec3 => [0, 0, SHIVER_Z], facing: 'upright',
       p: { ...pose, pass: 2, strength: u => Math.sqrt(damping(u)) } });
-    fx.shape(steadyingHand, { name: 'hand', size, color: 'primary', color2: 'secondary', color3: 'accent', p: pose });
+    fx.shape(steadyingHand, { name: 'hand', size, color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: HAND_POS, facing: 'upright', p: pose });
     fx.sound('whoosh', { volume: 0.18, pitch: 0.85 });
   },
   reduced(fx) {
@@ -68,13 +80,17 @@ export default defineEffect({
     const size = (u: number) => radius * Math.sqrt(fx.intensity) * presence(u);
     const calm = (u: number) => 1 - smooth(u / settle);
     const pose = { turn: 0.068, fan, breadth };
+    const echoZ = (u: number, side: number): Vec3 => [0, 0, -side * exposure * 0.6 * ECHO_DEPTH * calm(u)];
     for (const side of [-1, 1]) {
       fx.shape(steadyingHand, { name: 'blur', size: u => u < settle ? size(u) : 0, color: 'secondary', color2: 'accent',
+        pos: u => echoZ(u, side), facing: 'upright',
         p: { ...pose, pass: 1, drift: u => side * exposure * 0.6 * calm(u), strength: u => 0.55 * calm(u) } });
     }
     fx.shape(steadyingHand, { name: 'shivers', size: u => u < settle ? size(u) : 0, color: 'accent', color2: 'primary',
+      pos: (): Vec3 => [0, 0, SHIVER_Z], facing: 'upright',
       p: { ...pose, pass: 2, strength: u => 0.72 * calm(u) } });
-    fx.shape(steadyingHand, { name: 'hand', size, color: 'primary', color2: 'secondary', color3: 'accent', p: pose });
+    fx.shape(steadyingHand, { name: 'hand', size, color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: HAND_POS, facing: 'upright', p: pose });
     fx.sound('whoosh', { volume: 0.18, pitch: 0.85 });
   },
 });

@@ -37,6 +37,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   const hot: Role = 'core';
 
+  // ---- 3D layout: a shoulder seam faces the viewer, the forewing pair sweeps forward toward the viewer and the
+  // hindwing pair sweeps back behind it, so the four gauze wings stand at distinct depths and angles in space.
+  const FORE_YAW = 0.46;
+  const HIND_YAW = -0.48;
+  const FORE_Z = 0.08;
+  const HIND_Z = -0.09;
+
   // Wing quad dimensions: wing root sits at -0.76 of quad width, so placing center at side * quadW * 0.74 pins root at the seam!
   const foreW = span * 0.68 * (flat ? Math.sqrt(chunk) : 1);
   const foreH = span * 0.40 * (flat ? Math.sqrt(chunk) : 1);
@@ -52,7 +59,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'shoulderSeam',
     at: 0,
     dur: DURATION * 0.9,
-    pos: [0, 0.04],
+    pos: [0, 0.04, 0.02],
+    facing: [0, 0, 1],
     size: [0.48 + 0.12 * gGlow, 1.24 + 0.22 * spread],
     color: 'primary',
     color2: hot,
@@ -73,7 +81,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'shoulderSeam',
       at: 0,
       dur: DURATION * 0.92,
-      pos: [0, 0.04],
+      pos: [0, 0.04, 0.0],
+      facing: [0, 0, 1],
       size: [span * 0.65 + 0.35, span * 0.55 + 0.35],
       color: 'accent',
       color2: hot,
@@ -98,6 +107,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const dist = quadW * 0.74;
     return [rootX + side * Math.cos(angle) * dist, rootY + Math.sin(angle) * dist];
   };
+  // Center in space for a wing yawed by `yaw` about the vertical axis (tips toward the viewer when yaw > 0):
+  // the planar x/y stay the 2D projection, and z carries the wing plane through the same root hinge.
+  const wingCenter3 = (rootX: number, rootY: number, rootZ: number, side: number, quadW: number, angle: number,
+    yaw: number): [number, number, number] => {
+    const dist = quadW * 0.74;
+    return [rootX + side * Math.cos(angle) * dist, rootY + Math.sin(angle) * dist,
+      rootZ + Math.sin(yaw) * Math.cos(angle) * dist];
+  };
+  const wingFacing = (side: number, yaw: number): [number, number, number] =>
+    [-side * Math.sin(yaw), 0, Math.cos(yaw)];
 
   // ---- 2. Upper Forewings (`forewings`): first pair slides out of the seam, trembles briefly, then steadies in dusk light.
   const wingEnd = DURATION - 0.06;
@@ -121,7 +140,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'forewings',
       at: foreAt,
       dur: foreDur,
-      pos: (u) => wingCenter(rootX, rootY, side, foreW, angAt(u)),
+      pos: (u) => wingCenter3(rootX, rootY, FORE_Z, side, foreW, angAt(u), FORE_YAW),
+      facing: wingFacing(side, FORE_YAW),
       size: [foreW, foreH],
       rot: (u) => side * angAt(u),
       color: 'primary',
@@ -164,7 +184,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'hindwings',
       at: hindAt,
       dur: hindDur,
-      pos: (u) => wingCenter(rootX, rootY, side, hindW, angAt(u)),
+      pos: (u) => wingCenter3(rootX, rootY, HIND_Z, side, hindW, angAt(u), HIND_YAW),
+      facing: wingFacing(side, HIND_YAW),
       size: [hindW, hindH],
       rot: (u) => side * angAt(u),
       color: 'secondary',
@@ -191,10 +212,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 4. Silk-Draw Unfold Trails (`silkTrails`): pale silk ribbons streaming out of the shoulder seam along each wing's arc.
   const silkW = (0.065 + 0.03 * gGlow) * k * (flat ? Math.sqrt(chunk) : 1);
   const trailSpecs = [
-    { side: -1, y0: 0.12, ang: 0.16 + spread * 0.72, len: span * 0.96, at: 0.05 },
-    { side: 1, y0: 0.12, ang: 0.16 + spread * 0.72, len: span * 0.96, at: 0.05 },
-    { side: -1, y0: -0.06, ang: -(0.12 + spread * 0.78), len: span * 0.84, at: hindAt },
-    { side: 1, y0: -0.06, ang: -(0.12 + spread * 0.78), len: span * 0.84, at: hindAt },
+    { side: -1, y0: 0.12, ang: 0.16 + spread * 0.72, len: span * 0.96, at: 0.05, yaw: FORE_YAW, z0: FORE_Z },
+    { side: 1, y0: 0.12, ang: 0.16 + spread * 0.72, len: span * 0.96, at: 0.05, yaw: FORE_YAW, z0: FORE_Z },
+    { side: -1, y0: -0.06, ang: -(0.12 + spread * 0.78), len: span * 0.84, at: hindAt, yaw: HIND_YAW, z0: HIND_Z },
+    { side: 1, y0: -0.06, ang: -(0.12 + spread * 0.78), len: span * 0.84, at: hindAt, yaw: HIND_YAW, z0: HIND_Z },
   ];
   const silkDur = Math.max(0.45, Math.min(0.95, 0.72 / Math.sqrt(unfoldSpd)));
 
@@ -209,7 +230,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const arc = Math.sin(s * Math.PI) * 0.12 * (tr.y0 >= 0 ? 1 : -1);
         const x = tr.side * (0.05 + Math.cos(tr.ang) * reach * s);
         const y = tr.y0 + Math.sin(tr.ang) * reach * s + arc;
-        return [x, y];
+        const z = tr.z0 + Math.tan(tr.yaw) * Math.cos(tr.ang) * reach * s
+          + Math.sin(s * Math.PI) * 0.08 * (tr.y0 >= 0 ? 1 : -1);
+        return [x, y, z];
       },
       head: (u) => ease.out(Math.min(1, u * 2.1)),
       tail: (u) => ease.in(Math.max(0, (u - 0.35) / 0.65)),
@@ -235,6 +258,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: glintCount,
       life: [0.35, 0.72],
       from: { shape: 'box', w: span * 1.45, h: span * 0.62, at: [0, 0.02] },
+      flight: { from3d: { shape: 'sphere', at: [0, 0.04, 0.08], r: span * 0.52 }, dragZ: 1.1, flowZ: 0.1 },
+      depthOffset: (p) => (p.r[3] - 0.5) * span * 0.3 * p.u,
       dir: Math.PI / 2,
       spread: Math.PI * 1.3,
       speed: calm ? [0.45, 0.95] : [0.75, 1.65],
@@ -261,6 +286,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: moteCount,
       life: [0.45, 0.85],
       from: { shape: 'box', w: span * 1.5, h: span * 0.72, at: [0, 0.0] },
+      flight: { from3d: { shape: 'sphere', at: [0, 0.06, 0.02], r: span * 0.55 }, dragZ: 1.8 },
+      depthOffset: (p) => (p.r[3] - 0.5) * span * 0.28 * p.u,
       dir: Math.PI / 2,
       spread: 1.2,
       speed: calm ? [0.22, 0.5] : [0.35, 0.82],
@@ -294,6 +321,7 @@ export default defineEffect({
   id: 'nature.dragonfly-wing-flicker',
   title: 'Dragonfly Wing Flicker',
   category: 'nature',
+  kind: 'strips',
   objects: ['forewings', 'hindwings'],
   use: 'A pale seam of light splits between the shoulders and four veined dragonfly gauze wings slide out, flutter briefly and catch the dusk.',
   find: {

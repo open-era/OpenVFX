@@ -1,7 +1,7 @@
 import { clamp01, defineEffect, ease, fall, keys, ramp } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
-import { handPoints, limbCircuit, limbHand } from '../../shapes/ambient-cyborg.ts';
+import { forearmOutline, handOutline, handPoints, limbCircuit, limbHand } from '../../shapes/ambient-cyborg.ts';
 
 type Param = 'rate' | 'fingers' | 'gap' | 'arm' | 'fingerLen' | 'spread' | 'line' | 'rungs' | 'sparks' | 'palm';
 
@@ -15,6 +15,12 @@ const FINGER = 0.2;
 const CLICK = 0.12;
 /** The last seconds, over which everything shrinks away. */
 const FADE = 0.35;
+/** Depth of the solid forearm and hand plates in effect units (3D hosts). */
+const ARM_DEPTH = 0.28;
+const HAND_DEPTH = 0.16;
+/** Front faces of the two plates, where the drawn line art sits just proud of the solid. */
+const ARM_FRONT = ARM_DEPTH / 2 + 0.014;
+const HAND_FRONT = HAND_DEPTH / 2 + 0.014;
 
 /**
  * A dead forearm waking. The elbow stirs, one line of current races to the wrist, each finger lights in turn and the
@@ -66,19 +72,34 @@ function wake(fx: Fx<Param>, calm: boolean): void {
     flash: (u: number) => flash(u * D),
     fade: (u: number) => fade(u * D),
   };
+  // The limb as solid plates in space: the forearm bar and the hand (palm plus fingers), cut from their drawn
+  // outlines and extruded in depth, then dissolving as the drawing thins away.
+  const solidGone = (u: number): number => clamp01(1 - fade(u * D));
+  fx.mesh({
+    name: 'forearm', geometry: { kind: 'extrude', outline: forearmOutline(arm), depth: ARM_DEPTH, bevel: 0.02 },
+    size: 1, count: 1, variation: 0, pos: [0, 0, 0],
+    color: 'secondary', color2: 'primary', color3: 'core', rim: 0.7, emissive: 0.12,
+    alpha: (u) => live(u * D), erode: solidGone, fallback: 'none',
+  });
+  fx.mesh({
+    name: 'handSolid', geometry: { kind: 'extrude', outline: handOutline(fx.p.fingers, palm, flen, spread, 0.04 * k), depth: HAND_DEPTH, bevel: 0.008 },
+    size: 1, count: 1, variation: 0, pos: [0, 0, 0],
+    color: 'secondary', color2: 'primary', color3: 'core', rim: 0.7, emissive: 0.14,
+    alpha: (u) => live(u * D), erode: solidGone, fallback: 'none',
+  });
   // The forearm: the conductor, its rails and rungs, and the sockets at each end.
   fx.shape(limbCircuit, {
-    name: 'circuit', dur: D, pos: [cx, 0], size: [hw, hh], color: 'core', color2: 'primary', color3: 'secondary', glow: 0.9,
+    name: 'circuit', dur: D, pos: [cx, 0, ARM_FRONT], facing: [0, 0, 1], size: [hw, hh], color: 'core', color2: 'primary', color3: 'secondary', glow: 0.9,
     alpha: (u) => live(u * D), p: { ...shared, part: 0 },
   });
   // The palm channels and fingers, lit one after another.
   fx.shape(limbCircuit, {
-    name: 'fingers', dur: D, pos: [cx, 0], size: [hw, hh], color: 'core', color2: 'accent', color3: 'primary', glow: 0.9,
+    name: 'fingers', dur: D, pos: [cx, 0, HAND_FRONT], facing: [0, 0, 1], size: [hw, hh], color: 'core', color2: 'accent', color3: 'primary', glow: 0.9,
     alpha: (u) => live(u * D), p: { ...shared, part: 1 },
   });
 
   fx.shape(limbHand, {
-    name: 'hand', at: tClick, dur: holdLen, pos: [cx, 0], size: [hw, hh], color: 'accent', color2: 'core', color3: 'secondary', glow: 0.9,
+    name: 'hand', at: tClick, dur: holdLen, pos: [cx, 0, HAND_FRONT], facing: [0, 0, 1], size: [hw, hh], color: 'accent', color2: 'core', color3: 'secondary', glow: 0.9,
     alpha: (u) => live(tClick + u * holdLen),
     p: {
       cx, palm, flen, spread, nf, fw: 0.04 * k, cw: width * 0.75, nr,
@@ -87,15 +108,25 @@ function wake(fx: Fx<Param>, calm: boolean): void {
       fade: (u) => fade(tClick + u * holdLen),
     },
   });
+  // The current racing from the elbow to the wrist as a band in space: it runs along the forearm's front face
+  // and bows out toward the viewer in the middle, leading with a hot core.
+  const bowZ = 0.12 * k;
+  fx.ribbon({
+    name: 'current', dur: D,
+    head: (u) => shared.reach(u), tail: 0,
+    path: (s) => [-arm + arm * s, 0, ARM_FRONT + 0.012 + bowZ * Math.sin(Math.PI * s)],
+    width: (u) => 0.16 * fx.p.line * k * fade(u * D),
+    alpha: (u) => live(u * D), color: ['secondary', 'primary', 'core'], glow: 0.85, segments: 20,
+  });
 
   if (!calm) {
     // The single breath at the elbow as the current wakes, and the click in the palm as the hand snaps shut.
     fx.shape(ring, {
-      name: 'pulse', dur: 0.4, pos: [-arm, 0], size: 0.55 * k, color: 'primary', color2: 'core', alpha: fall(0.2, ease.out), glow: 0.8,
+      name: 'pulse', dur: 0.4, pos: [-arm, 0, ARM_FRONT + 0.005], facing: [0, 0, 1], size: 0.55 * k, color: 'primary', color2: 'core', alpha: fall(0.2, ease.out), glow: 0.8,
       p: { radius: ramp(0.2, 0.92, ease.outCubic), width: ramp(0.16, 0.02, ease.out) },
     });
     fx.shape(ring, {
-      name: 'click', at: tClick, dur: 0.3, pos: [palm * 0.55, 0], size: (0.5 + 0.6 * flen) * k, color: 'accent', color2: 'core',
+      name: 'click', at: tClick, dur: 0.3, pos: [palm * 0.55, 0, HAND_FRONT + 0.005], facing: [0, 0, 1], size: (0.5 + 0.6 * flen) * k, color: 'accent', color2: 'core',
       alpha: fall(0.2, ease.out), glow: 0.8, p: { radius: ramp(0.15, 0.95, ease.outCubic), width: ramp(0.18, 0.02, ease.out) },
     });
     // A few sparks at each fingertip as it lights, and a spray from the palm as it clicks.
@@ -103,12 +134,16 @@ function wake(fx: Fx<Param>, calm: boolean): void {
       fx.sprites({
         name: 'sparks', sprite: 'spark', at: tFingers + i * gap + FINGER, count: fx.p.sparks * n, emit: 0.03, life: [0.15, 0.35],
         from: { shape: 'point', at: [f.tip[0], f.tip[1]] }, dir: f.angle, spread: 1.1, speed: [1.5, 3.5], drag: 4, gravity: 4,
+        flight: { from3d: { shape: 'sphere', at: [f.tip[0], f.tip[1], HAND_FRONT + 0.03], r: 0.035 }, tilt: 0.35, dragZ: 4 },
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.55 * p.u,
         size: [0.05, 0.08], aspect: [2.5, 4.5], sizeOver: fall(0.3), color: ['core', 'primary', 'accent'], glow: 1,
       });
     });
     fx.sprites({
       name: 'sparks', sprite: 'mote', at: tClick, count: fx.p.sparks * 1.5 * n, emit: 0.04, life: [0.25, 0.5],
       from: { shape: 'disc', r: 0.25, at: [palm * 0.55, 0] }, speed: [0.6, 2], drag: 2.5, gravity: -1,
+      flight: { from3d: { shape: 'sphere', at: [palm * 0.55, 0, HAND_FRONT + 0.03], r: 0.13 }, tilt: 0.4, dragZ: 2.5 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.75 * p.u,
       size: [0.07, 0.12], sizeOver: keys([0, 0.4], [0.2, 1], [1, 0]), color: ['core', 'accent', 'primary'], glow: 1,
     });
   }
@@ -140,6 +175,8 @@ export default defineEffect({
   extent: 2.1,
   extentMax: 2.7,
   center: [-0.25, 0],
+  kind: 'pathpulse',
+  objects: ['hand', 'fingers'],
   params: {
     rate: { default: 1.2, min: 0.7, max: 2.5, about: 'How fast the current races from the elbow to the wrist: 0.7 a slow crawl, 2.5 nearly at once.' },
     fingers: { default: 5, min: 1, max: 5, about: 'How many fingers (channels) light. Rounded to a whole number.' },

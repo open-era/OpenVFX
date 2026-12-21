@@ -15,6 +15,12 @@ function drape(fx: Builder, calm: boolean) {
   };
   const open = (u: number) => smooth(u / 0.17) * smooth((0.95 - u) / 0.28);
   const pull = (u: number) => smooth((u - 0.13) / 0.41);
+  // 3D depth: the drape hangs upright in space. Its four passes lie on vertical planes at
+  // slightly different depths and yaw, so the body, woven hem, sheen and glint separate in
+  // parallax, and the highlight drifts toward the viewer as it crosses the folds. The cloth
+  // sways in depth with the billow; the 2D view still reads the same x/y projection.
+  const sway = (u: number) => (calm ? 0.28 : 1) * 0.045 * Math.sin(2.2 * Math.PI * u + 0.55);
+  const lift = (u: number) => smooth((u - 0.1) / crossing);
   const common = {
     dur: 1.6,
     size: (u: number) => k * open(u),
@@ -29,18 +35,22 @@ function drape(fx: Builder, calm: boolean) {
   };
   fx.shape(pleatedSilk, {
     ...common, name: 'cloth', color: 'secondary', color2: 'primary', color3: 'accent',
+    pos: (u) => [0, 0, -0.10 + sway(u)], facing: [-0.07, 0, 0.9975],
     p: { ...surface, pass: 0 },
   });
   fx.shape(pleatedSilk, {
     ...common, name: 'selvedge', color: 'accent', color2: 'secondary', color3: 'primary',
+    pos: (u) => [0, 0, -0.05 + sway(u)], facing: [-0.065, 0, 0.9979],
     p: { ...surface, pass: 1 },
   });
   fx.shape(pleatedSilk, {
     ...common, name: 'sheen', color: 'primary', color2: 'core', color3: 'accent',
+    pos: (u) => [0, 0, 0.015 + sway(u) + 0.02 * lift(u)], facing: [0.025, 0, 0.9997],
     p: { ...surface, pass: 2 },
   });
   fx.shape(pleatedSilk, {
     ...common, name: 'glint', color: 'core', color2: 'primary', color3: 'accent',
+    pos: (u) => [0, 0, 0.05 + sway(u) + 0.03 * lift(u)], facing: [0.06, 0, 0.9982],
     p: { ...surface, pass: 3 },
   });
   fx.sound('whoosh', { at: 0.12, volume: 0.18, pitch: 1.3 });

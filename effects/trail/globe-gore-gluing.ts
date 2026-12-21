@@ -63,6 +63,31 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   const ry = goreLength / quadH;
   const rimUv = Math.max(0.032, (pencilWeight * 0.62) / quadH);
 
+  // Spatial layout on the upright drafting board (right, height, depth toward the viewer).
+  // The printed paper lies at z = 0, the solid brass stencil floats just in front of it, and the pencil rides its face.
+  // The board stands above the floor plane y = 0: raised clear of the tallest gore top (goreLength max 2.1).
+  const baseY = 2.25;
+  const PLATE_D = 0.105;
+  const PLATE_Z = 0.058;
+  const zPlateFront = PLATE_Z + PLATE_D * 0.5;
+  const zFace = zPlateFront + 0.006;
+  const zPetal = 0.002;
+  const zLineFront = zFace + 0.008;
+  const zLinePaper = zPetal + 0.010;
+  const zDust = zLineFront + 0.004;
+  const liftDur = Math.max(0.01, tLiftEnd - tLift0);
+  const liftDrag = 5;
+  // Exponential ease-out shared by the solid plate and its drawn face so both stay locked in space.
+  const liftFrac = (lu: number): number => {
+    const k = clamp01(lu);
+    return (1 - Math.exp(-liftDrag * k * liftDur)) / Math.max(1e-4, 1 - Math.exp(-liftDrag * liftDur));
+  };
+  const zAt = (t: number): number => {
+    if (t <= tLift0) return zLineFront;
+    const k = ease.inOut(clamp01((t - tLift0) / Math.max(0.01, liftDur * 0.9)));
+    return lerp(zLineFront, zLinePaper, k);
+  };
+
   // 1. Revealed tapered paper gore petal (sits beneath the template; uncovered cleanly as the brass stencil lifts away).
   const petalStart = Math.max(tTrace0 + 0.12, tClose - 0.04);
   const petalDur = Math.max(0.32, endAt - petalStart);
@@ -74,6 +99,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'petalReveal',
     at: petalStart,
     dur: petalDur,
+    pos: [0, baseY, zPetal],
+    facing: 'upright',
     size: [(u) => quadW * petalScale(u), (u) => quadH * petalScale(u)],
     color: 'primary',
     color2: 'accent',
@@ -99,21 +126,18 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     radius: Math.max(goreLength, goreWidth) * 1.8,
   });
 
-  // 2. Brass globe-gore stencil plate: settles onto the printed sheet, holds steady while traced, then lifts off to reveal the petal.
+  // 2. Brass globe-gore stencil plate: a solid extruded brass gore stood in front of the sheet, settles onto it,
+  // holds steady while traced, then lifts off in space (and shrinks and fades) to reveal the petal behind.
   const uSettle = clamp01(0.14 / tLiftEnd);
   const uLift0 = clamp01(tLift0 / tLiftEnd);
-  const templateLiftX = (u: number): number => {
+  const liftDistX = 0.42 * stencilLift;
+  const liftDistY = stencilLift;
+  const templateLiftProgress = (u: number): number => {
     if (calm || u <= uLift0) return 0;
-    const lu = clamp01((u - uLift0) / Math.max(0.01, 1 - uLift0));
-    return stencilLift * 0.42 * ease.outCubic(lu);
+    return liftFrac((u - uLift0) / Math.max(0.01, 1 - uLift0));
   };
-  const templateLiftY = (u: number): number => {
-    if (calm) return 0;
-    if (u < uSettle) return 0.24 * (1 - ease.outCubic(u / Math.max(0.01, uSettle)));
-    if (u <= uLift0) return 0;
-    const lu = clamp01((u - uLift0) / Math.max(0.01, 1 - uLift0));
-    return stencilLift * ease.outCubic(lu);
-  };
+  const templateLiftX = (u: number): number => liftDistX * templateLiftProgress(u);
+  const templateLiftY = (u: number): number => liftDistY * templateLiftProgress(u);
   const templateScale = (u: number): number => {
     if (u < uSettle) return calm ? 1 : lerp(1.06, 1, ease.outCubic(u / Math.max(0.01, uSettle)));
     if (u <= uLift0) return 1;
@@ -132,24 +156,79 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     const lu = clamp01((u - uLift0) / Math.max(0.01, 1 - uLift0));
     return clamp01(1 - ease.in(lu));
   };
-  const templateRot = (u: number): number => {
-    if (calm || u <= uLift0) return 0;
-    const lu = clamp01((u - uLift0) / Math.max(0.01, 1 - uLift0));
-    return -0.14 * ease.out(lu);
-  };
   const templateSheen = (u: number): number => {
     if (u < uSettle) return lerp(-1.2, 1.1, u / Math.max(0.01, uSettle));
     if (u <= uLift0) return lerp(-1.4, -1.2, (u - uSettle) / Math.max(0.01, uLift0 - uSettle));
     const lu = clamp01((u - uLift0) / Math.max(0.01, 1 - uLift0));
     return lerp(-1.1, 1.35, lu);
   };
+
+  // Solid stencil halves: a real extruded brass gore with an eyelet bore that matches the face cutout exactly.
+  const eyeR = Math.min(goreWidth * 0.24, goreLength * 0.12) * 0.98;
+  const halfOutline = (): Vec2[] => {
+    const pts: Vec2[] = [];
+    const edgeSteps = 22;
+    for (let i = 0; i <= edgeSteps; i += 1) {
+      const s = 0.25 * (1 - Math.cos((Math.PI * i) / edgeSteps));
+      pts.push(gorePoint(s));
+    }
+    const arcSteps = 8;
+    for (let j = 0; j <= arcSteps; j += 1) {
+      if (j === 0) pts.push([0, -eyeR]);
+      else if (j === arcSteps) pts.push([0, eyeR]);
+      else {
+        const a = -HALF_PI + (Math.PI * j) / arcSteps;
+        pts.push([Math.cos(a) * eyeR, Math.sin(a) * eyeR]);
+      }
+    }
+    return pts;
+  };
+  const goreHalf = halfOutline();
+  const goreHalfMirror: Vec2[] = goreHalf.map(([x, y]): Vec2 => [-x, y]);
+  const travelDur = Math.max(1e-4, (1 - Math.exp(-liftDrag * liftDur)) / liftDrag);
+  const plateSpeed = liftDistX / travelDur;
+  const plateLift = liftDistY / travelDur;
+
+  const platePhase = (outline: readonly Vec2[], liftPhase: boolean): void => {
+    fx.mesh({
+      name: 'template',
+      at: liftPhase ? tLift0 : 0,
+      dur: liftPhase ? liftDur : tLift0,
+      geometry: { kind: 'extrude', outline, depth: PLATE_D },
+      pos: [0, -PLATE_Z, baseY],
+      size: liftPhase
+        ? (u: number): number => templateScale(uLift0 + u * (1 - uLift0))
+        : (u: number): number => templateScale(u * uLift0),
+      count: 1,
+      variation: 0,
+      rot: 0,
+      speed: liftPhase && !calm ? plateSpeed : 0,
+      lift: liftPhase && !calm ? plateLift : 0,
+      drag: liftPhase ? liftDrag : 0,
+      gravity: 0,
+      color: 'primary',
+      color2: 'secondary',
+      color3: hot('template'),
+      rim: 0.55,
+      emissive: flat ? 0.06 : 0.22,
+      alpha: liftPhase
+        ? (u: number): number => templateAlpha(uLift0 + u * (1 - uLift0))
+        : (u: number): number => (u >= 0.999 ? 0 : templateAlpha(u * uLift0)),
+      fallback: 'none',
+    });
+  };
+  platePhase(goreHalf, false);
+  platePhase(goreHalfMirror, false);
+  platePhase(goreHalf, true);
+  platePhase(goreHalfMirror, true);
+
   fx.shape(goreTemplate, {
     name: 'template',
     at: 0,
     dur: tLiftEnd,
-    pos: (u) => [templateLiftX(u), templateLiftY(u)],
+    pos: (u) => [templateLiftX(u), baseY + templateLiftY(u), zFace],
+    facing: 'upright',
     size: [(u) => quadW * templateScale(u), (u) => quadH * templateScale(u)],
-    rot: templateRot,
     color: 'primary',
     color2: 'secondary',
     color3: hot('template'),
@@ -180,7 +259,10 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'traceLine',
     at: tTrace0,
     dur: lineDur,
-    path: (s) => gorePoint(s, edgePad),
+    path: (s, u) => {
+      const p = gorePoint(s, edgePad);
+      return [p[0], baseY + p[1], zAt(tTrace0 + u * lineDur)];
+    },
     head: traceHead,
     tail: 0,
     width: lineWidthCurve,
@@ -200,7 +282,10 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'traceLine',
     at: tTrace0,
     dur: leadDur,
-    path: (s) => gorePoint(s, edgePad),
+    path: (s, u) => {
+      const p = gorePoint(s, edgePad);
+      return [p[0], baseY + p[1], zAt(tTrace0 + u * leadDur)];
+    },
     head: leadHead,
     tail: leadTail,
     width: keys([0, lineW * 0.92], [0.8, lineW * 0.92], [0.96, 0], [1, 0]),
@@ -223,7 +308,11 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'pencilTip',
     at: tTrace0,
     dur: nibDur,
-    pos: (u) => gorePoint(leadHead(u), edgePad),
+    pos: (u) => {
+      const p = gorePoint(leadHead(u), edgePad);
+      return [p[0], baseY + p[1], zAt(tTrace0 + u * nibDur) + 0.012];
+    },
+    facing: 'upright',
     rot: (u) => nibAngle(leadHead(u)),
     size: nibScale,
     color: hot('pencilTip'),
@@ -254,8 +343,10 @@ function compose(fx: Fx<Params>, calm: boolean): void {
         const pieceAt = tTrace0 + s0 * traceDur;
         const pieceEmit = Math.max(0.02, (s1 - s0) * traceDur);
         const maxLife = Math.max(0.14, endAt - pieceAt - pieceEmit);
-        const p0 = gorePoint(s0, edgePad);
-        const p1 = gorePoint(s1, edgePad);
+        const p0r = gorePoint(s0, edgePad);
+        const p1r = gorePoint(s1, edgePad);
+        const p0: Vec2 = [p0r[0], baseY + p0r[1]];
+        const p1: Vec2 = [p1r[0], baseY + p1r[1]];
         const outDir = nibAngle((s0 + s1) * 0.5);
 
         fx.sprites({
@@ -271,6 +362,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
           speed: calm ? [0.2, 0.5] : [0.45, 1.3],
           gravity: calm ? 1.8 : 4.2,
           drag: 1.5,
+          depthOffset: (p) => zDust + (p.r[3] - 0.5) * 0.26 * p.u,
           size: pixel ? [0.065, 0.095] : [0.07, 0.12],
           sizeOver: dustSizeCurve,
           rot: pixel ? 0 : [0, TAU],
@@ -285,13 +377,14 @@ function compose(fx: Fx<Params>, calm: boolean): void {
 
   // 6. Crisp closure seal glint & star burst right at the north pole where the pencil line closes the loop.
   const closeDur = Math.min(0.36, Math.max(0.22, endAt - tClose));
-  const polePos: Vec2 = [0, goreLength + edgePad * 0.65];
+  const polePos: Vec2 = [0, baseY + goreLength + edgePad * 0.65];
+  const zGlint = zAt(tClose) + 0.02;
   const glintSize = 0.38 + pencilWeight * 1.4;
   fx.shape(burst, {
     name: 'closureGlint',
     at: tClose - 0.015,
     dur: closeDur,
-    pos: polePos,
+    pos: [polePos[0], polePos[1], zGlint],
     size: flat
       ? keys([0, glintSize * 0.25], [0.22, glintSize], [0.7, glintSize * 0.5], [0.72, 0])
       : ramp(glintSize * 0.2, glintSize * 1.05, ease.outCubic),
@@ -306,7 +399,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'closureGlint',
     at: tClose,
     dur: closeDur * 0.85,
-    pos: polePos,
+    pos: [polePos[0], polePos[1], zGlint],
     size: glintSize * 1.25,
     color: 'accent',
     color2: hot('closureGlint'),
@@ -345,6 +438,7 @@ export default defineEffect({
   timing: 'once',
   duration: 1.6,
   extent: 2.25,
+  center: [0, 2.25],
   extentMax: 3.7,
   elemental: true,
   params: {

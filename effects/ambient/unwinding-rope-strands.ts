@@ -18,23 +18,31 @@ function unwind(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
   const axis = (s: number) => 0.18 * (s - 0.5) - 0.075 * Math.sin(Math.PI * s);
   const names = ['upperPly', 'middlePly', 'lowerPly'] as const;
   const colors = ['primary', 'secondary', 'accent'] as const;
+  const drift = fx.rand.range(-0.14, 0.14);
+  const sag = (s: number) => k * drift * Math.sin(Math.PI * s);
 
   for (let i = 0; i < 3; i++) {
     const side = 1 - i;
     const offset = i * turn / 3;
     // Ahead of the split the helix is locked. Behind it the last turn relaxes
     // into a much longer wave, with the three free ends under different tension.
-    function point(s: number, u: number, seam = 0): [number, number] {
+    function point(s: number, u: number, seam = 0): [number, number, number] {
       const free = Math.max(0, s - front(u));
       const loose = smooth(free / 0.28);
       const pitch = s - free * loose * 0.76;
-      const braid = Math.sin(turn * turns * pitch + offset);
-      const wave = Math.sin(free * 8 + offset + (calm ? 0 : u * 3));
-      const rise = side * fan * Math.sin(Math.min(1, free * 1.12) * 1.57);
+      const helix = turn * turns * pitch + offset;
+      const ripple = free * 8 + offset + (calm ? 0 : u * 3);
+      const braid = Math.sin(helix);
+      const wave = Math.sin(ripple);
+      const opening = Math.sin(Math.min(1, free * 1.12) * 1.57);
+      const rise = side * fan * opening;
       const x = span * (s - 0.5) - k * loose * (side * side * 0.19 + 0.055 * wave);
       const y = k * (axis(s) + loose * (rise + curl * wave))
         + radius * (braid * (1 - 0.86 * loose) * 0.61 + seam * weight(u));
-      return [x, y];
+      const spread = (i === 1 ? 0.27 : -0.135) * fan * opening;
+      const z = sag(s) + radius * Math.cos(helix) * (1 - 0.86 * loose) * 0.61
+        + k * loose * (spread + curl * Math.cos(ripple) * opening);
+      return [x, y, z];
     }
     const taper = (s: number) => (0.58 + 0.42 * smooth(s * 22)) * (1 - 0.82 * smooth((s - 0.89) / 0.11));
     const name = names[i];
@@ -46,18 +54,19 @@ function unwind(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
       name, dur: duration, alpha: close, path: (s, u) => point(s, u, 0.23), segments: 56,
       width: u => radius * 0.16 * weight(u), taper, color: [colors[i]!, 'core', colors[i]!, 'core'], glow: 0.08,
     });
-    for (const fork of [-1, 1]) {
-      fx.ribbon({
-        name: 'fray', dur: duration, alpha: close, segments: 10,
-        path: (s, u) => {
-          const [x, y] = point(0.86 + 0.14 * s, u);
-          const bend = smooth(s) * (0.12 + 0.88 * smooth((u - 0.04) / (0.5 * release)));
-          return [x + k * bend * (0.09 + 0.06 * fork), y + fork * bend * radius * (1.18 + 0.4 * Math.sin(4 * s + offset))];
-        },
-        width: u => radius * weight(u) * 0.44, taper: s => 1 - 0.78 * s,
-        color: [colors[i]!, colors[(i + 1) % 3]!], glow: 0,
-      });
-    }
+    // Trace both tips through their shared root in one strip.
+    fx.ribbon({
+      name: 'fray', dur: duration, alpha: close, segments: 20,
+      path: (q, u) => {
+        const s = Math.abs(2 * q - 1), fork = q < 0.5 ? -1 : 1;
+        const [x, y, z] = point(0.86 + 0.14 * s, u);
+        const bend = smooth(s) * (0.12 + 0.88 * smooth((u - 0.04) / (0.5 * release)));
+        return [x + k * bend * (0.09 + 0.06 * fork), y + fork * bend * radius * (1.18 + 0.4 * Math.sin(4 * s + offset)),
+          z + fork * bend * radius * Math.cos(4 * s + offset)];
+      },
+      width: u => radius * weight(u) * 0.44, taper: q => 1 - 0.78 * Math.abs(2 * q - 1),
+      color: [colors[i]!, colors[(i + 1) % 3]!], glow: 0,
+    });
   }
   // Successive small releases follow the moving fork, not the free tips.
   for (let j = 0; j < 7; j++) {
@@ -66,6 +75,7 @@ function unwind(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
     fx.sprites({
       name: 'fibres', at: u * duration, sprite: 'mote', count: Math.round(flecks * fx.intensity / 7),
       from: { shape: 'point', at: [span * (s - 0.5), k * axis(s)] }, life: [0.24, 0.48],
+      depthOffset: p => sag(s) + (p.r[3] - 0.5) * (radius + (calm ? 0.22 : 0.85) * k * p.u),
       speed: [0.55 * k, (calm ? 0.78 : 2.25) * k], spread: turn, dir: 0, drag: 1.5,
       gravity: (calm ? 1.4 : 6.2) * k, size: [grain * k * 0.55, grain * k],
       sizeOver: fall(1, ease.in), color: ['core', 'accent', 'secondary'], glow: 0.1,

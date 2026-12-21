@@ -38,6 +38,19 @@ export default defineEffect({
     const bend = fx.rand.range(-0.16, 0.16);
     const phase = (s: number) => TAU * s + offset;
     const position = (s: number): [number, number] => [k * run * (s - 0.5), k * (rise * (s - 0.5) + bend * Math.sin(Math.PI * s))];
+    // Build in space: the shell knifes right and away as it climbs. The rowers stand upright on vertical
+    // cards facing the start, each fading exposure sits at its own depth along the sprint, and the hull band
+    // follows the receding heading. The 2D view ignores z and facing, so it projects as before.
+    const depthRun = run * 0.26;
+    const tanHeading = -depthRun / run;
+    const fan = (s: number): [number, number, number] => {
+      const yaw = -0.12 * (1 - s);
+      return [Math.sin(yaw), 0, Math.cos(yaw)];
+    };
+    const place = (s: number): [number, number, number] => {
+      const [x, y] = position(s);
+      return [x, y, -k * depthRun * (s - 0.5)];
+    };
     // Each ghost keeps the exact seat, arm and blade positions of the moment it was left behind.
     for (let i = 0; i < n; i++) {
       const s = (i / n) ** 1.18;
@@ -46,7 +59,7 @@ export default defineEffect({
       const spacing = Math.min(1, 0.61 + 0.31 * Math.hypot(run, rise) / (n * size));
       const radius = (u: number) => k * size * spacing * (flat ? 0.95 * fade(u) : 1 - 0.09 * u);
       fx.shape(scullPair, {
-        name: 'echoes', at, dur: linger, pos: position(s), size: [radius, u => 0.62 * radius(u)],
+        name: 'echoes', at, dur: linger, pos: place(s), facing: fan(s), size: [radius, u => 0.62 * radius(u)],
         color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.24,
         alpha: flat ? 1 : u => 0.84 * fade(u) ** 1.28,
         p: { drive: -Math.cos(phase(s)), lift: -Math.sin(phase(s)), lean, reach, blade, weight: u => 1.18 - 0.22 * u },
@@ -60,14 +73,20 @@ export default defineEffect({
     fx.ribbon({
       name: 'shell', dur, segments: 28, color: ['secondary', 'primary', 'accent'], alpha, glow: 0.12,
       path(s, u) {
-        const [x, y] = position(progress(u));
+        const p = progress(u);
+        const [x, y] = position(p);
         const t = 2 * s - 1;
-        return [x + radius(u) * t, y + radius(u) * (0.076 * t ** 4 - 0.053)];
+        const rr = radius(u);
+        return [
+          x + rr * t,
+          y + rr * (0.076 * t ** 4 - 0.053),
+          -k * depthRun * (p - 0.5) + rr * (t * tanHeading + 0.12 * (t * t - 0.4)),
+        ];
       },
       width: u => radius(u) * 0.136, taper: s => Math.sin(Math.PI * s) ** 0.52,
     });
     fx.shape(scullPair, {
-      name: 'crew', dur, pos: u => position(progress(u)), size: [radius, u => 0.62 * radius(u)],
+      name: 'crew', dur, pos: u => place(progress(u)), facing: 'upright', size: [radius, u => 0.62 * radius(u)],
       color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.15, alpha,
       p: { drive: u => -Math.cos(phase(progress(u))), lift: u => -Math.sin(phase(progress(u))), lean, reach, blade, weight: 1 },
     });

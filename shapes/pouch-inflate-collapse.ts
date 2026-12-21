@@ -36,6 +36,15 @@ export const gatheredPouch = defineShape({
 }`,
 });
 
+export const pouchInert = defineShape({
+  name: 'pouch-inert-fallback',
+  about: 'Draws nothing: a placeholder fallback for the collapsed heap solid so it adds no Canvas shape.',
+  params: {},
+  glsl: `vec4 shape(vec2 uv) {
+  return vec4(0.0);
+}`,
+});
+
 export const pouchTie = defineShape({
   name: 'pouch-drawcord',
   about: 'A wrapped cord tied in a little side bow with two hanging ends.',

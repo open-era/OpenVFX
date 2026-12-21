@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { glassCorolla, glassHeart, glassSprig } from '../../shapes/glass-flower-parade.ts';
 
 const turn = 2 * Math.PI;
@@ -21,10 +21,20 @@ function build(fx: Fx) {
     // Grow out of a point at the left and fold to a point before wrapping.
     const progress = (u: number) => calm ? start : (start + u) % 1;
     const stride = (u: number) => Math.sin(turn * 3 * u + phase);
-    const pos = (u: number): Vec2 => {
+    // The parade sweeps through space as it crosses the span: every bloom stands upright
+    // in the scene on its own depth along the route, its pendant stem hanging behind the
+    // petals and its pearl set in front of the bowl, each with its own slight facing.
+    const fan = n > 1 ? (i - (n - 1) / 2) / ((n - 1) / 2) : 0;
+    const yaw = 0.1 * fan + 0.06 * Math.sin(angle);
+    const lean = 0.1 + 0.04 * Math.cos(angle);
+    const orient = (pitch: number): Vec3 => [
+      Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch),
+    ];
+    const pos = (u: number, layerZ: number): Vec3 => {
       const t = progress(u);
       return [span * (2 * t - 1), 0.28 + arch * (Math.sin(Math.PI * t) - 0.56)
-        + size * 0.29 * step + bob * (calm ? 0.07 : 1) * stride(u)];
+        + size * 0.29 * step + bob * (calm ? 0.07 : 1) * stride(u),
+        0.9 * (1 - 2 * t) + (calm ? 0 : 0.16 * bob * stride(u)) + layerZ * scale];
     };
     const bloom = (u: number) => {
       const t = progress(u);
@@ -35,7 +45,7 @@ function build(fx: Fx) {
     const rot = (u: number) => angle + (calm ? 0 : 0.19 * stride(u));
     const padded = (u: number) => 1.28 * bloom(u);
     fx.shape(glassSprig, {
-      name: 'stems', pos, close, size: [padded, u => padded(u) * stem],
+      name: 'stems', pos: u => pos(u, -0.32), facing: orient(-0.14), close, size: [padded, u => padded(u) * stem],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.3,
       p: { bend: u => 0.22 + (calm ? 0 : 0.12 * stride(u)), spread: fx.rand.range(0.53, 0.66) },
     });
@@ -43,13 +53,13 @@ function build(fx: Fx) {
     // glass inside grows; the first facets need room for antialiasing.
     const face = (u: number) => Math.max(0.55 * scale, bloom(u));
     fx.shape(glassCorolla, {
-      name: 'petals', pos, close, size: u => 1.28 * face(u), rot,
+      name: 'petals', pos: u => pos(u, 0), facing: orient(lean), close, size: u => 1.28 * face(u), rot,
       color: step > 0 ? 'primary' : 'accent', color2: 'secondary', color3: 'core', glow: 0.44,
       p: { petals: Math.round(petals), depth: 0.55, unfold: u => bloom(u) / face(u),
         sheen: u => calm ? 0.26 + 0.15 * pulse(u) : 0.96 * Math.sin(turn * 2 * u + phase) },
     });
     fx.shape(glassHeart, {
-      name: 'hearts', pos, close, rot, size: u => bloom(u) * pearl * (0.84 + 0.28 * pulse(u)),
+      name: 'hearts', pos: u => pos(u, 0.22), facing: orient(lean), close, rot, size: u => bloom(u) * pearl * (0.84 + 0.28 * pulse(u)),
       color: step > 0 ? 'accent' : 'primary', color2: 'core', color3: 'core', glow: 0.82,
       p: { petals: Math.round(petals), power: u => 0.45 + 0.55 * pulse(u) },
     });

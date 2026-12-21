@@ -60,12 +60,20 @@ export default defineEffect({
         const scale = enter * exit;
         return fx.look.theme.pixel > 0 && scale < 0.11 ? 0 : scale;
       };
-      const pos = (u: number): [number, number] => [x + 0.04 * pull(u), y + lift * pull(u)];
-      const frame = { dur, pos, size, glow: 0 };
-      fx.shape(puppetRig, { ...frame, name: 'rigging', color: 'secondary', color2: 'accent', color3: 'primary', p: { pull, tilt } });
-      fx.shape(puppetRobe, { ...frame, name: 'robes', color: 'primary', color2: 'secondary', color3: 'accent',
+      // Stand each marionette upright in space on its own depth lane across the stage, turned
+      // slightly toward the middle; the rigging hangs behind the silk, the mask rides in front,
+      // and the gust lifts the puppet and fills the robe toward the viewer.
+      const zBase = (0.5 - rank) * 0.42;
+      const yaw = (0.5 - rank) * 0.36;
+      const facing: [number, number, number] = [Math.sin(yaw), 0, Math.cos(yaw)];
+      const placed = (z: (u: number) => number) => (u: number): [number, number, number] =>
+        [x + 0.04 * pull(u), y + lift * pull(u), zBase + z(u)];
+      const frame = { dur, size, glow: 0, facing };
+      const sway = (u: number) => 0.1 * swell(u) + 0.05 * pull(u);
+      fx.shape(puppetRig, { ...frame, pos: placed(u => -0.05 + sway(u)), name: 'rigging', color: 'secondary', color2: 'accent', color3: 'primary', p: { pull, tilt } });
+      fx.shape(puppetRobe, { ...frame, pos: placed(u => sway(u) + 0.02 * curl(u)), name: 'robes', color: 'primary', color2: 'secondary', color3: 'accent',
         p: { pull, swell, curl, breadth, length, folds: Math.round(folds) } });
-      fx.shape(puppetMask, { ...frame, name: 'masks', color: 'core', color2: 'secondary', color3: 'accent',
+      fx.shape(puppetMask, { ...frame, pos: placed(u => 0.055 + 0.02 * swell(u) + sway(u)), name: 'masks', color: 'core', color2: 'secondary', color3: 'accent',
         p: { nod: u => tilt - 0.22 * pull(u) } });
       fx.sound('hit', { at: start, pitch: 1.35 + 0.42 * rank, volume: 0.095 });
     }

@@ -14,6 +14,18 @@ type Params =
 const DURATION = 1.6;
 const UP = Math.PI / 2;
 
+// Chamfered rectangular conveyor deck outline normalized to dock half-width (`size: beltReveal * beltHalfW`).
+const DOCK_OUTLINE: [number, number][] = [
+  [-0.75, -0.036],
+  [0.75, -0.036],
+  [0.78, -0.018],
+  [0.78, 0.042],
+  [0.75, 0.058],
+  [-0.75, 0.058],
+  [-0.78, 0.042],
+  [-0.78, -0.018],
+];
+
 /** Shared builder for normal and reduced-motion plays. `calm` removes wobble, bounce tilt and screen feel while keeping the clear stack-to-line conveyor motion. */
 function make(fx: Fx<Params>, calm: boolean): void {
   const force = fx.p.nudgeForce;
@@ -29,14 +41,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
 
-  // Dock geometry: stack starts seated directly on the left loading dock, nudged rightward onto the slatted belt.
+  // Dock geometry: lifted so the solid dock deck sits on the scene floor (y = 0) in 3D, with rafts stacked cleanly on top.
+  const lift = 0.52 * k;
   const stackX = -0.96 * k;
-  const beltY = -0.34 * k;
+  const beltY = -0.34 * k + lift;
   const raftHalfW = 0.54 * rScale * k;
   const raftHalfH = 0.4 * rScale * k;
   // Visible raft thickness is ~0.36*rScale; stacking at 0.33*stackH*rScale seats them snugly one on another with no air gap.
   const tierStep = 0.33 * stackH * rScale * k;
-  const baseRaftY = 0.02 * k;
+  const baseRaftY = 0.02 * k + lift;
 
   // Total rightward travel of the leading bottom raft, scaled by nudgeForce and beltSpeed so all 3 rafts separate cleanly.
   const leadTravel = (1.72 + 0.48 * force) * (0.78 + 0.22 * bSpeed) * k;
@@ -51,18 +64,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return 1 - ease.in((u - 0.78) / 0.11);
   };
 
-  // 1. Wet loading dock and scrolling slatted conveyor belt.
+  // 1. Wet loading dock and scrolling slatted conveyor belt (extruded 3D deck + front animated slat/water face).
+  const dockAlpha = flat ? 1 : keys([0, 0.2], [0.08, 1], [0.78, 0.95], [0.9, 0]);
+  fx.mesh({
+    name: 'conveyorDock',
+    at: 0,
+    dur: 1.46,
+    pos: [beltCenterX, 0, beltY],
+    size: (u) => beltHalfW * beltReveal(u),
+    geometry: { kind: 'extrude', outline: DOCK_OUTLINE, depth: 0.24, bevel: 0.014 },
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    rim: 0.45,
+    emissive: soft ? 0.3 : 0,
+    alpha: dockAlpha,
+    fallback: 'none',
+  });
   fx.shape(dockBelt, {
     name: 'conveyorDock',
     at: 0,
     dur: 1.46,
-    pos: [beltCenterX, beltY],
+    facing: 'upright',
+    pos: (u) => [beltCenterX, beltY, 0.13 * beltHalfW * beltReveal(u)],
     size: [beltHalfW, 0.44 * k],
     color: 'primary',
     color2: 'core',
     color3: 'secondary',
     glow: 0.38,
-    alpha: flat ? 1 : keys([0, 0.2], [0.08, 1], [0.78, 0.95], [0.9, 0]),
+    alpha: dockAlpha,
     p: {
       scroll: calm ? ramp(0, 1.5 * bSpeed) : ramp(0, 3.8 * bSpeed),
       reveal: beltReveal,
@@ -85,22 +115,26 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return 1 - ease.in((u - 0.78) / 0.15);
   };
 
-  fx.shape(pusherArm, {
-    name: 'brassPusher',
-    at: 0.02,
-    dur: 0.86,
-    pos: (u) => [pushX(u), baseRaftY - 0.02 * k],
-    size: [0.54 * rScale * k, 0.32 * rScale * k],
-    color: 'accent',
-    color2: 'core',
-    color3: 'secondary',
-    glow: 0.45,
-    alpha: flat ? 1 : keys([0, 0], [0.1, 1], [0.78, 0.95], [0.94, 0]),
-    p: {
-      reveal: pushReveal,
-      bloom: soft ? 0.8 : 0,
-    },
-  });
+  const pushAlpha = flat ? 1 : keys([0, 0], [0.1, 1], [0.78, 0.95], [0.94, 0]);
+  for (const slice of [-1, 1] as const) {
+    fx.shape(pusherArm, {
+      name: 'brassPusher',
+      at: 0.02,
+      dur: 0.86,
+      facing: 'upright',
+      pos: (u) => [pushX(u), baseRaftY - 0.02 * k, slice * 0.045 * rScale * k],
+      size: [0.54 * rScale * k, 0.32 * rScale * k],
+      color: slice < 0 ? 'secondary' : 'accent',
+      color2: 'core',
+      color3: slice < 0 ? 'accent' : 'secondary',
+      glow: slice < 0 ? 0 : 0.45,
+      alpha: pushAlpha,
+      p: {
+        reveal: pushReveal,
+        bloom: slice > 0 && soft ? 0.8 : 0,
+      },
+    });
+  }
 
   // 3. Three stacked rubber rafts that slip apart into a clearly spaced single line and roll along the belt.
   const raftDur = 1.48;
@@ -113,7 +147,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     lineOffset: number;
   }[] = [
     { tier: 0, nudgeAt: 0.18, dropAt: 0.18, color: 'primary', color3: 'secondary', lineOffset: 0 },
-    { tier: 1, nudgeAt: 0.28, dropAt: 0.26, color: 'accent', color3: 'secondary', lineOffset: spacing * k },
+    { tier: 1, nudgeAt: 0.28, dropAt: 0.26, color: 'accent', color3: 'primary', lineOffset: spacing * k },
     { tier: 2, nudgeAt: 0.38, dropAt: 0.35, color: 'accent', color3: 'primary', lineOffset: spacing * 2 * k },
   ];
 
@@ -188,25 +222,31 @@ function make(fx: Fx<Params>, calm: boolean): void {
       return 1 - ease.in((u - 0.8) / 0.12);
     };
 
-    fx.shape(rubberRaft, {
-      name: 'rafts',
-      at: 0,
-      dur: raftDur,
-      pos: (u) => [raftX(u), raftY(u)],
-      rot: raftRot,
-      size: [raftHalfW, raftHalfH],
-      color: cfg.color,
-      color2: 'core',
-      color3: cfg.color3,
-      glow: 0.42,
-      alpha: flat ? 1 : keys([0, 0.2], [0.08, 1], [0.8, 0.96], [0.93, 0]),
-      p: {
-        scale: raftScale,
-        squish: raftSquish,
-        sheen: 0.9 + 0.25 * force,
-        bloom: soft ? 0.78 : 0,
-      },
-    });
+    const jitterZ = fx.rand.range(-0.02, 0.02) * rScale * k;
+    const raftAlpha = flat ? 1 : keys([0, 0.2], [0.08, 1], [0.8, 0.96], [0.93, 0]);
+    for (const slice of [-1, 0, 1] as const) {
+      const zOff = jitterZ + slice * 0.08 * rScale * k;
+      fx.shape(rubberRaft, {
+        name: 'rafts',
+        at: 0,
+        dur: raftDur,
+        facing: 'upright',
+        pos: (u) => [raftX(u), raftY(u), zOff],
+        rot: raftRot,
+        size: [raftHalfW, raftHalfH],
+        color: slice < 0 ? cfg.color3 : cfg.color,
+        color2: 'core',
+        color3: slice < 0 ? cfg.color : cfg.color3,
+        glow: slice > 0 ? 0.42 : 0,
+        alpha: raftAlpha,
+        p: {
+          scale: raftScale,
+          squish: raftSquish,
+          sheen: 0.9 + 0.25 * force,
+          bloom: slice > 0 && soft ? 0.78 : 0,
+        },
+      });
+    }
   }
 
   // 4. Gleaming wet-dock water-sheet wake ribbon trailing behind the nudged single-file rafts.
@@ -226,46 +266,39 @@ function make(fx: Fx<Params>, calm: boolean): void {
     path: (s, u) => {
       const x = stackX + leadTravel * s;
       const ripple = calm ? 0 : 0.03 * Math.sin(s * 14 - u * 12);
-      return [x, beltY + 0.2 * k + ripple];
+      return [x, beltY + 0.2 * k + ripple, 0.24 * rScale * k + 0.06 * k * Math.sin(s * Math.PI)];
     },
   });
 
   // 5. Crisp water droplets kicked up from the wet slats on the nudge and each raft landing, falling under real gravity.
   if (splashN > 0) {
     const totalDrops = Math.max(1, Math.round(splashN * fx.intensity));
-    const dropBursts = [
-      { at: 0.26, x: stackX + 0.24 * k, share: 0.42 },
-      { at: 0.48, x: stackX + 0.5 * k, share: 0.3 },
-      { at: 0.64, x: stackX + 0.8 * k, share: 0.28 },
-    ];
     const dropSizeOver = pix
       ? keys([0, 0.5], [0.16, 1], [0.68, 0.8], [1, 0])
       : keys([0, 0.35], [0.18, 1], [0.72, 0.82], [1, 0.12]);
 
-    for (const b of dropBursts) {
-      const cnt = Math.max(1, Math.round(totalDrops * b.share));
-      fx.sprites({
-        name: 'splashDrops',
-        at: b.at,
-        emit: 0.08,
-        sprite: 'drop',
-        count: cnt,
-        life: [0.34, 0.56],
-        from: { shape: 'box', w: 0.58 * rScale * k, h: 0.14 * k, at: [b.x, beltY + 0.24 * k] },
-        dir: UP - 0.28,
-        spread: calm ? 0.85 : 1.55,
-        speed: [1.55 * (0.75 + 0.25 * force), 3.15 * (0.75 + 0.25 * force)],
-        drag: 1.45,
-        gravity: 6.5,
-        size: [0.062 * k, 0.11 * k],
-        aspect: [1.1, 1.8],
-        sizeOver: dropSizeOver,
-        alphaOver: pix ? undefined : fade(0.06, 0.38),
-        rot: 'velocity',
-        color: ['accent', 'primary', 'core'],
-        glow: 0.72,
-      });
-    }
+    fx.sprites({
+      name: 'splashDrops',
+      at: 0.26,
+      emit: 0.42,
+      sprite: 'drop',
+      count: totalDrops,
+      life: [0.34, 0.56],
+      from: { shape: 'line', from: [stackX + 0.16 * k, beltY + 0.24 * k], to: [stackX + 0.86 * k, beltY + 0.26 * k] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.85 * rScale * k * (0.4 + p.u),
+      dir: UP - 0.28,
+      spread: calm ? 0.85 : 1.55,
+      speed: [1.55 * (0.75 + 0.25 * force), 3.15 * (0.75 + 0.25 * force)],
+      drag: 1.45,
+      gravity: 6.5,
+      size: [0.062 * k, 0.11 * k],
+      aspect: [1.1, 1.8],
+      sizeOver: dropSizeOver,
+      alphaOver: pix ? undefined : fade(0.06, 0.38),
+      rot: 'velocity',
+      color: ['accent', 'primary', 'core'],
+      glow: 0.72,
+    });
   }
 
   // 6. Wet conveyor spray mist curling off the rolling slatted belt under gentle gravity.
@@ -282,6 +315,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(1, Math.round(mistN * fx.intensity)),
       life: [0.38, 0.6],
       from: { shape: 'line', from: [stackX, beltY + 0.2 * k], to: [stackX + leadTravel * 0.85, beltY + 0.2 * k] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * rScale * k * (0.3 + p.u),
       dir: UP - 0.2,
       spread: 1.4,
       speed: [0.6 * bSpeed, 1.35 * bSpeed],
@@ -301,7 +335,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'dockLamp',
     at: 0,
     dur: 1.46,
-    pos: [stackX * 0.35 + beltCenterX * 0.65, 0.78 * k],
+    pos: [stackX * 0.35 + beltCenterX * 0.65, 0.78 * k + lift],
     color: 'accent',
     intensity: keys([0, 0.3], [0.16, 1.05], [0.78, 0.9], [0.94, 0]),
     radius: (2.6 + 1.1 * force) * k,
@@ -320,6 +354,7 @@ export default defineEffect({
   id: 'water.water-park-raft-conveyor',
   title: 'Water Park Raft Conveyor',
   category: 'water',
+  kind: 'debris',
   use: 'A brass dock pusher nudges a three-raft rubber stack so the tubes slip apart into a single line rolling onto a wet slatted conveyor belt; place at the loading dock.',
   find: {
     en: [

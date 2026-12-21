@@ -67,22 +67,40 @@ export default defineEffect({
       const h = reach * fx.rand.range(0.72, 1.15);
       const side = i % 2 === 0 ? 1 : -1;
       const base = (0.46 - 0.23*x*x)*depth;
+      // Each curl of hot air rises in its own depth lane and corkscrews as it climbs.
+      const zOff = 0.30 * ((i % 3) - 1) + 0.10*Math.sin(offset);
       fx.ribbon({
         name: 'heat', head, segments: 12, color: ['secondary', 'primary', 'accent'], glow: 0.32,
         path: (s,u) => {
           const t = air(u) + offset;
           return [r*(x + bend*0.042*Math.sin(7*s - t) + 0.055*s),
-            r*(side*base + h*(s - 0.5 + side*0.44) + 0.047*motion*Math.sin(t*0.56))];
+            r*(side*base + h*(s - 0.5 + side*0.44) + 0.047*motion*Math.sin(t*0.56)),
+            r*(0.27*x + zOff + 0.095*Math.sin(5.5*s - t) + 0.045*side*(s - 0.5))];
         },
         width: u => weight(u) * (0.91 + 0.25*Math.cos(air(u)+offset)), taper: arch,
       });
     }
+    // The fish lives in space: its body sweeps in a lazy arc in depth, its near side bulges
+    // toward the viewer, and its fins fan out in front of and behind that arc.
+    const bodyZ = (x: number, u: number) => {
+      const t = air(u);
+      return r * (0.27*x + 0.06*Math.sin(4.2*x) + 0.05*motion*Math.sin(0.42*t + 1.1*x));
+    };
+    // A slight roll turns the back toward the viewer, so the rim and the near-side details
+    // sit on different depths instead of one plane.
+    const ridgeZ = (x: number, y: number, u: number) => bodyZ(x, u) + r * 0.07 * (y / 0.35);
+    const thick = (x: number) => 0.18 * Math.max(0, 1 - ((x - 0.06) / 0.95) ** 2);
+    const nearZ = (x: number, y: number, u: number) =>
+      ridgeZ(x, y, u) + r * thick(x) * Math.sqrt(Math.max(0, 1 - (y / 0.44) ** 2));
     for (const side of [1, -1]) {
       const rim: Point[] = [[-0.77,0], [-0.84,0.19], [-0.98,0.35], [-0.75,0.32], [-0.48,0.065],
         [-0.34,0.075], [-0.1,0.235], [0.16,0.39], [0.49,0.304], [0.82,0.22], [0.96,0]];
-      const edge = (s: number, u: number): Point => {
+      const edge = (s: number, u: number): [number, number, number] => {
         const [x,y] = trace(rim, s);
-        return warp(x, side*y, u);
+        const [px,py] = warp(x, side*y, u);
+        // The tail fork twists apart in depth, top lobe toward the viewer and bottom lobe away.
+        const tail = Math.max(0, (-x - 0.58) / 0.4);
+        return [px, py, ridgeZ(x, side*y, u) + r * side * 0.12 * tail * (y / 0.35)];
       };
       fx.ribbon({ name: 'outline', path: edge, head, segments: 50, width: u => weight(u)*1.65,
         taper: () => 1, color: 'secondary', glow: 0.08 });
@@ -91,24 +109,32 @@ export default defineEffect({
       // A narrow second image rolls away from the contour in the hottest bands.
       fx.ribbon({ name: 'refraction', head, segments: 26, color: ['primary', 'accent', 'secondary'], glow: 0.26,
         path: (s,u) => {
-          const [x,y] = edge(0.39 + s*0.57,u);
-          return [x, y + side*r*bend*(0.09 + 0.035*Math.sin(12*s - air(u)))];
+          const [x,y,z] = edge(0.39 + s*0.57,u);
+          return [x, y + side*r*bend*(0.09 + 0.035*Math.sin(12*s - air(u))),
+            z + r*bend*0.08*(0.6 + 0.4*Math.sin(11*s - air(u) + 1.1))];
         },
         width: u => weight(u)*0.59, taper: s => arch(s)*(0.6 + 0.4*Math.sin(14*s)),
       });
     }
-    const detail = (name: 'fins' | 'face', points: Point[], line: number) => {
+    const detail = (name: 'fins' | 'face', points: Point[], line: number,
+      base: (x: number, y: number, u: number) => number, fan: number) => {
       fx.ribbon({ name, head, segments: 16, path: (s,u) => {
         const [x,y] = trace(points,s);
-        return warp(x,y,u);
+        const [px,py] = warp(x,y,u);
+        return [px, py, base(x,y,u) + r*fan*arch(s)];
       }, width: u => weight(u)*line*1.26, taper: s => 0.52 + 0.48*arch(s),
       color: ['secondary','accent','primary'], glow: 0.23 });
     };
-    detail('fins', [[-0.1,0.235],[-0.1,0.37],[-0.22,0.5],[0.06,0.48],[0.31,0.326]], 0.9);
-    detail('fins', [[-0.14,-0.21],[-0.16,-0.34],[-0.24,-0.42],[-0.03,-0.41],[0.14,-0.31]], 0.83);
-    detail('fins', [[0.39,0],[0.17,-0.02],[0.03,-0.16],[0.23,-0.18],[0.36,-0.09]], 0.8);
-    detail('face', [[0.52,0.216],[0.36,-0.035],[0.56,-0.249]], 0.93);
-    fx.shape(disc, { name: 'face', pos: u => warp(0.69,0.069,u), size: u => weight(u)*2.5*head(u),
+    detail('fins', [[-0.1,0.235],[-0.1,0.37],[-0.22,0.5],[0.06,0.48],[0.31,0.326]], 0.9,
+      ridgeZ, -0.18);
+    detail('fins', [[-0.14,-0.21],[-0.16,-0.34],[-0.24,-0.42],[-0.03,-0.41],[0.14,-0.31]], 0.83,
+      ridgeZ, 0.15);
+    detail('fins', [[0.39,0],[0.17,-0.02],[0.03,-0.16],[0.23,-0.18],[0.36,-0.09]], 0.8, nearZ, 0.28);
+    detail('face', [[0.52,0.216],[0.36,-0.035],[0.56,-0.249]], 0.93, nearZ, 0);
+    fx.shape(disc, { name: 'face', pos: u => {
+      const [x, y] = warp(0.69, 0.069, u);
+      return [x, y, nearZ(0.69, 0.069, u) + r * 0.02];
+    }, size: u => weight(u)*2.5*head(u),
       color: 'accent', color2: 'core', p: { radius: 0.5, hole: -0.3, bloom: 0 }, glow: 0.35 });
     fx.sound('hit', { at: 0.19, pitch: 0.74, volume: 0.07 });
   },

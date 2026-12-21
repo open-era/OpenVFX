@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys } from '../../core/index.ts';
-import type { Origin, Vec2 } from '../../core/index.ts';
+import type { Origin, Vec2, Vec3 } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
 
 type Params = 'heartSize' | 'drawTime' | 'strokeWidth' | 'beads' | 'beadSize' | 'slide' | 'fadeSpeed' | 'mist';
@@ -105,6 +105,15 @@ export default defineEffect({
     const S = fx.p.heartSize;
     const r = 0.42 * S;
     const heart = outline(r);
+    const bow = 0.2 * S * fx.rand.range(0.88, 1.12);
+    const slant = 0.22;
+    const spanX = r * SQ2 * 1.1;
+    // The pane arches smoothly in depth and leans slightly back so the traced line, tip and beads share one 3D surface.
+    const glassZ = (x: number, y: number): number => {
+      const u = Math.min(1, Math.abs(x) / spanX);
+      return bow * (0.45 - u * u) - slant * y;
+    };
+    const onGlass = (p: Vec2): Vec3 => [p[0], p[1], glassZ(p[0], p[1])];
     const beadSize = fx.p.beadSize;
     const beads = Math.max(1, Math.round(fx.p.beads));
     const drawn = Math.min(0.9 * DURATION, fx.p.drawTime) / DURATION;
@@ -116,16 +125,16 @@ export default defineEffect({
     const thin = keys([0, 1], [fadeFrom, 1], [fadeTo, 0], [1, 0]);
 
     // The fingertip: a bright dot at the head of the line while it is drawn, wiped off the glass at the end.
-    const tipAt = (u: number): Vec2 => heart.at(ease.inOut(Math.min(1, u / drawn)));
+    const tipAt = (u: number): Vec3 => onGlass(heart.at(ease.inOut(Math.min(1, u / drawn))));
     fx.shape(disc, {
-      name: 'fingertip', dur: drawn * DURATION + 0.18, pos: (u) => tipAt(u * ((drawn * DURATION + 0.18) / DURATION)),
+      name: 'fingertip', dur: drawn * DURATION + 0.18, pos: (u) => tipAt(u * ((drawn * DURATION + 0.18) / DURATION)), facing: 'upright',
       size: (u) => 0.16 * Math.sqrt(chunk) * (u < 0.85 ? 1 : (1 - u) / 0.15), color: 'core', color2: 'accent', glow: 0.7,
       p: { radius: 0.7, bloom: 0.9 },
     });
 
     // The line wiped through the fog: drawn from the tip round the heart as the fingertip goes, then thinned away.
     fx.ribbon({
-      name: 'outline', dur: DURATION, path: (s) => heart.at(s), segments: 64, head: (u) => ease.inOut(Math.min(1, u / drawn)), tail: 0,
+      name: 'outline', dur: DURATION, path: (s) => onGlass(heart.at(s)), segments: 64, head: (u) => ease.inOut(Math.min(1, u / drawn)), tail: 0,
       width: (u) => 0.11 * fx.p.strokeWidth * wide * Math.sqrt(chunk) * thin(u), taper: () => 1, color: ['accent', 'core', 'accent'],
       alpha: soft ? (u) => 0.95 * Math.sqrt(thin(u)) : 1, glow: 0.6,
     });
@@ -138,6 +147,7 @@ export default defineEffect({
       fx.sprites({
         name: 'beads', sprite: 'drop', count, emit: Math.max(0.2, drawn * DURATION * piece.share + 0.5), at: 0.25 + 0.8 * drawn * piece.from + 0.02 * i, life: [1.2, 2.1], from: origin,
         speed: 0, gravity: 1.1 * fx.p.slide, drag: 0.1,
+        depthOffset: (p) => glassZ(p.x, p.y) + (p.r[2] - 0.5) * 0.08 * beadSize,
         size: [0.07 * beadSize, 0.11 * beadSize], aspect: [1.2, 1.7], rot: [Math.PI / 2 - 0.1, Math.PI / 2 + 0.1], color: ['primary', 'secondary', 'core'], glow: soft ? 0.8 : 0,
         sizeOver: keys([0, 0], [0.22, 1], [0.8, 1], [1, 0]), alphaOver: pix || flat ? undefined : fade(0.1, 0.25),
       });
@@ -149,6 +159,7 @@ export default defineEffect({
       fx.sprites({
         name: 'mist', sprite: flat ? 'mote' : 'puff', count: Math.round(fx.p.mist * n), emit: 0.3, life: [1.6, 2.4], from: { shape: 'ring', r: 1.1 * S },
         speed: [0.05, 0.2], drag: 0.5, size: flat ? [0.07 * S, 0.12 * S] : [0.28 * S, 0.45 * S], sizeOver: keys([0, 0.5], [0.3, 1], [0.7, 1], [1, 0]),
+        depthOffset: (p) => glassZ(p.x, p.y) * 0.4 + (p.r[3] - 0.5) * 1.35 * S * (0.45 + 0.55 * p.u),
         alpha: flat ? 1 : 0.32, alphaOver: pix || flat ? undefined : fade(0.25, 0.4), color: ['secondary', 'primary'], glow: 0.4,
       });
     }

@@ -28,7 +28,7 @@ const shrinkOut = { size: keys([0, 1], [0.32, 0]) };
 
 /** Shared builder; `calm` is the reduced-motion version: gentle steady curve, slower flow, softer pulses. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const { width, pullRate, twist, reach, ragged, coreWidth, targetRing, pulseSize } = fx.p;
+  const { width, pullRate, twist, reach, ragged, coreWidth, targetRing, pulseSize } = fx.p as Record<Params, number>;
   const k = Math.sqrt(fx.intensity);
   const n = fx.intensity;
   const soft = fx.look.edge > 0.2;
@@ -81,28 +81,43 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const targetQuad = targetRing * 1.5;
   const ringW = 0.175 * Math.sqrt(chunk);
   fx.shape(drainRibbon, {
-    name: 'ribbon', pos: ribbonPos, size: ribbonSize, rot: ribbonRot,
+    name: 'ribbon', pos: ribbonPos, space: 'ground', size: ribbonSize, rot: ribbonRot,
     color: 'bad', color2: 'secondary', color3: 'dark', glow: 0.16,
     p: { ...baseRibbon, openTime: OPEN, flow, reach: 1, keep: 1, mode: 0 },
     close: ribbonClose,
   });
   fx.shape(drainRibbon, {
-    name: 'core', pos: ribbonPos, size: ribbonSize, rot: ribbonRot,
+    name: 'core', pos: ribbonPos, space: 'ground', size: ribbonSize, rot: ribbonRot,
     color: fx.recoloured('core') ? 'accent' : hot, color2: fx.recoloured('core') ? 'secondary' : 'bad', glow: 0.95,
     p: { ...baseRibbon, openTime: OPEN, flow, reach: 1, keep: 1, mode: 1 },
     close: ribbonClose,
   });
 
+  // A raised strand twists over the drain; the packets run along its base on the same route.
+  const depthAt = (s: number, offset: number) =>
+    0.52 * (1.34 * amp * Math.sin(Math.PI * s) ** 0.78 + twistAt(s, offset + 0.25));
+  fx.ribbon({
+    name: 'core', space: 'ground', at: OPEN, dur: PERIOD, segments: 64,
+    path: (s, u) => {
+      const sp = span(), offset = phase + (u + OPEN / PERIOD) * flow;
+      const lat = twistAt(s, offset);
+      return [sp.tx * s + sp.nx * lat, sp.ty * s + sp.ny * lat, depthAt(s, offset)];
+    },
+    width: width * coreWidth * 0.14, taper: s => Math.sin(Math.PI * s) ** 0.5,
+    color: [fx.recoloured('core') ? 'accent' : hot, 'bad', hot], glow: 0.56,
+    close: { ...shrinkOut, alpha: shrinkOut.size },
+  });
+
   // ---- Target's end: a broken, ragged ring of wisps being plucked away toward the caster.
   fx.shape(drainRing, {
-    name: 'wisps', at: OPEN * 0.3, pos: goal, rot: ribbonRot, size: targetQuad,
+    name: 'wisps', at: OPEN * 0.3, pos: goal, space: 'ground', rot: ribbonRot, size: targetQuad,
     color: fx.recoloured('wisps') ? 'secondary' : 'bad', color2: 'bad', color3: hot, glow: 0.35,
     p: { openTime: OPEN * 0.7, radius: 0.6, width: ringW, spin: calm ? 0 : 1, ragged, phase },
     close: { size: keys([0, 1], [0.15, 1.1], [0.52, 0]), p: { width: keys([0, 1], [0.48, 0]) } },
   });
   if (soft) {
     fx.shape(glow, {
-      name: 'wisps', at: OPEN, pos: goal, size: targetRing * 1.05, color: fx.recoloured('wisps') ? 'secondary' : 'bad', color2: 'secondary', glow: 0.75,
+      name: 'wisps', at: OPEN, pos: goal, space: 'ground', size: targetRing * 1.05, color: fx.recoloured('wisps') ? 'secondary' : 'bad', color2: 'secondary', glow: 0.75,
       alpha: (u) => 0.22 + 0.12 * pulse(3)(u), p: { power: 1.9 },
       close: { alpha: keys([0, 1], [0.45, 0]), size: keys([0, 1], [0.48, 0]) },
     });
@@ -128,7 +143,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const interval = packet ? BEAT : PERIOD;
     const drag = loose ? 1.2 : shed ? 4.2 : end ? 3.4 : 0;
     fx.sim<null>({
-      name: part,
+      name: part, space: 'ground',
       init: () => null,
       step() {},
       draw(_state, pen, t, io) {
@@ -266,6 +281,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'pulse', at: pulseStart, dur: pulseDur, loop: true, sprite: 'flare',
     count: Math.max(3, Math.round(5 * k)), emit: 0.05, life: [0.14, 0.24],
+    depthOffset: p => (p.r[3]! - 0.5) * pulseSize * p.u,
     from: { shape: 'disc', r: pulseSize * 0.22 }, speed: [0.4 * pulseSize, 1.05 * pulseSize], drag: 4.5,
     size: [0.065 * pulseSize * 1.65, 0.11 * pulseSize * 1.65], sizeOver: bump(0.22),
     alphaOver: fade(0.08, 0.32), spin: calm ? 0 : [-4, 4], color: [hot, 'bad'], glow: 1, close: shrinkOut,
@@ -297,6 +313,7 @@ export default defineEffect({
   id: 'beam.drain',
   title: 'Life drain',
   category: 'beam',
+  kind: 'pathpulse',
   use: 'A caster siphons life or energy from a target: place at the caster and pass target (or rotate toward it along +x); stop when the drain ends.',
   find: {
     en: ['life drain', 'drain beam', 'siphon', 'leech', 'soul drain', 'vampiric tether', 'energy drain', 'absorb beam', 'life steal'],

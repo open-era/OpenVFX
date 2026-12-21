@@ -21,22 +21,50 @@ function draw(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
       const left = Math.max(0, Math.min(1, (1 - u) * life / 0.4));
       return left * left * (3 - 2 * left);
     };
+    const posX = (seed - 0.5) * length * 0.12 * k;
+    const posY = offset * spacing * k;
+    const posZ = -offset * spacing * 0.52 * k + (seed - 0.5) * 0.12 * k;
+    const rowBend = bend * (i % 2 ? -0.65 : 1);
+    const slant = 0.15 + (seed - 0.5) * 0.35;
+    const phase = seed * 6.28;
+    const bowZ = (0.24 + 0.08 * (seed - 0.5)) * k * (i % 2 ? -1 : 1);
     const sweep = (u: number) => {
       const t = Math.min(1, u * life / (beat * 0.86));
       return t * (1.5 - 0.5 * t);
     };
+    const head = calm ? 1 : sweep;
     fx.shape(brushPass, {
       name: part, at: start, dur: life,
-      pos: [(seed - 0.5) * length * 0.12 * k, offset * spacing * k],
+      pos: [posX, posY, posZ],
+      facing: 'upright',
       size: [reach * 0.55, weight],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       alpha: settle,
       p: {
-        head: calm ? 1 : sweep,
+        head,
         pressure: u => settle(u) * (calm ? sweep(u) : 1),
-        seed, bend: bend * (i % 2 ? -0.65 : 1), grain,
-        slant: 0.15 + (seed - 0.5) * 0.35,
+        seed, bend: rowBend, grain,
+        slant,
         pigment: fx.recoloured(part) ? 1 : 0,
+      },
+    });
+    // Matching 3D wet-ink trace curving off the upright stroke plane as the brush sweeps.
+    fx.ribbon({
+      name: part, at: start, dur: life, segments: 24,
+      head, tail: 0,
+      width: u => weight * 0.15 * settle(u) * (calm ? sweep(u) : 1),
+      taper: s => Math.sin(Math.PI * s) ** 0.5 * (1 - 0.45 * s * s),
+      color: ['secondary', 'primary', 'accent'],
+      alpha: u => 0.42 * settle(u),
+      glow: 0,
+      path: s => {
+        const t = 0.03 + 0.96 * s;
+        const bow = rowBend * Math.sin(t * Math.PI) + 0.04 * Math.sin(t * 10 + phase);
+        return [
+          posX + (t - 0.5) * reach,
+          posY + (bow + slant * (t - 0.5)) * weight,
+          posZ + bowZ * Math.sin(Math.PI * t),
+        ];
       },
     });
     fx.sound('whoosh', { at: start, volume: 0.19, pitch: 1.15 + seed * 0.35 });

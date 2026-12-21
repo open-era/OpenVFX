@@ -23,15 +23,27 @@ function build(fx: Fx<Controls>) {
   const bob = (u: number) => drift * k * 0.38 * pose(u);
   const size = (u: number) => k * radius * smooth(u / 0.105) * smooth((0.975 - u) / 0.145);
 
-  // Fixed points in the distance make the slow, weightless roll legible.
-  const count = Math.max(3, Math.round(stars * fx.intensity * (calm ? 0.6 : 1)));
-  fx.shape(starField, {
-    name: 'starlight', at: 0.08, dur: duration - 0.31, size: 1.17 * k * radius,
-    color: 'accent', color2: 'core', glow: 0.38,
-    p: { count, phase, shimmer: calm ? 0 : 1 },
-  });
+  // The rendered card faces the raised camera of the lit floor view at azimuth 0; turning the scene to 45°
+  // turns the whole figure in space instead of showing the same billboard.
+  const face: [number, number, number] = [0, 0.47, 1];
+  const yawFace = (yaw: number): [number, number, number] => [Math.sin(yaw), 0.47, Math.cos(yaw)];
 
-  // Two tapering arcs follow the helmet and boots only while the suit is turning.
+  // Fixed points in the distance make the slow, weightless roll legible. Three depth planes place them around
+  // the figure like a shallow star shell rather than one flat backdrop.
+  const count = Math.max(3, Math.round(stars * fx.intensity * (calm ? 0.6 : 1)));
+  const starSize = 1.17 * k * radius;
+  const starDepths = [-0.09, -0.17, -0.26];
+  for (let i = 0; i < starDepths.length; i += 1) {
+    fx.shape(starField, {
+      name: 'starlight', at: 0.08, dur: duration - 0.31, size: starSize,
+      color: 'accent', color2: 'core', glow: 0.38,
+      pos: [0, 0, (starDepths[i] as number) * starSize],
+      p: { count, phase, shimmer: calm ? 0 : 1, layers: starDepths.length, layer: i },
+    });
+  }
+
+  // Two tapering arcs follow the helmet and boots only while the suit is turning. Each arc trails behind the
+  // turning figure in depth, its tail furthest back and the two sides on slightly different planes.
   const age = (t: number) => (0.32 + t * turnTime) / duration;
   for (const sign of [-1, 1]) {
     fx.ribbon({
@@ -40,7 +52,8 @@ function build(fx: Fx<Controls>) {
         const u = age(t);
         const a = rotation(u) + Math.PI / 2 + (1 - s) * (calm ? 0.24 : 1.18);
         const r = sign * (0.91 + 0.065 * (1 - s)) * size(u);
-        return [float(u) + Math.cos(a) * r, bob(u) + Math.sin(a) * r];
+        const z = (-0.05 - 0.26 * (1 - s) + 0.035 * sign) * size(u);
+        return [float(u) + Math.cos(a) * r, bob(u) + Math.sin(a) * r, z];
       },
       width: t => size(age(t)) * wake * Math.sin(Math.PI * smooth(t)) * (calm ? 0.38 : 1),
       taper: s => Math.sin(Math.PI * s) * (0.26 + s),
@@ -48,13 +61,26 @@ function build(fx: Fx<Controls>) {
     });
   }
 
-  const body = { dur: duration, size, rot: rotation, pos: (u: number) => [float(u), bob(u)] as const, glow: 0 };
-  fx.shape(flightSuit, {
-    ...body, name: 'suit', color: 'primary', color2: 'secondary', color3: 'core',
-    p: { reach, bend: u => tuck * (0.54 + 0.46 * Math.sin(Math.PI * turn(u))), rock: pose },
+  // The suited figure stands in space as five depth slices of the same drawing: the backpack sits furthest
+  // back, each pair of limbs turns slightly outward at its own depth, the torso holds the middle and the
+  // helmet with its radio leads at the front. Flat hosts ignore z and facing, so the 2D view is unchanged.
+  const bend = (u: number) => tuck * (0.54 + 0.46 * Math.sin(Math.PI * turn(u)));
+  const slice = (part: number, z: (u: number) => number, facing: [number, number, number]) => ({
+    dur: duration, size, rot: rotation,
+    pos: (u: number): [number, number, number] => [float(u), bob(u), z(u) * size(u)],
+    facing, glow: 0,
+    name: 'suit', color: 'primary' as const, color2: 'secondary' as const, color3: 'core' as const,
+    p: { reach, bend, rock: pose, part },
   });
+  fx.shape(flightSuit, slice(0, u => -0.055 - 0.016 * turn(u), face));
+  fx.shape(flightSuit, slice(1, () => -0.026, yawFace(-0.22)));
+  fx.shape(flightSuit, slice(2, () => 0, face));
+  fx.shape(flightSuit, slice(3, () => 0.026, yawFace(0.22)));
+  fx.shape(flightSuit, slice(4, u => 0.05 + 0.014 * turn(u), face));
   fx.shape(sunVisor, {
-    ...body, name: 'visor', color: 'accent', color2: 'secondary', color3: 'core',
+    dur: duration, size, rot: rotation, facing: face, glow: 0,
+    pos: (u: number): [number, number, number] => [float(u), bob(u), (0.082 + 0.026 * turn(u)) * size(u)],
+    name: 'visor', color: 'accent', color2: 'secondary', color3: 'core',
     p: { lens, sweep: u => 2 * turn(u) - 1 },
   });
   fx.sound('sparkle', { at: 0.15, volume: 0.23, pitch: 0.72 });

@@ -1,8 +1,23 @@
 import { defineEffect, type Fx } from '../../core/index.ts';
-import { needleStar, pennant } from '../../shapes/flag-stitch-glint.ts';
+import { needleStar } from '../../shapes/flag-stitch-glint.ts';
 
 type Control = 'count' | 'wave' | 'depth' | 'notch' | 'gauge' | 'reach' | 'travel';
 const duration = 2.2;
+const POLE_X = -0.79;
+const BASE_Y = 0.825;
+const FLAG_X0 = -0.765;
+const FLAG_X1 = 0.82;
+const FLAG_SPAN = FLAG_X1 - FLAG_X0;
+const poleProfile: readonly [number, number][] = [
+  [0, 0],
+  [0.042, 0],
+  [0.035, 0.05],
+  [0.035, 1.42],
+  [0.052, 1.435],
+  [0.036, 1.45],
+  [0.079, 1.54],
+  [0, 1.65],
+];
 
 function smooth(t: number) {
   const a = Math.min(1, Math.max(0, t));
@@ -19,34 +34,130 @@ function reflect(calm: boolean) {
     const phase = (u: number) => start + (calm ? 0.16 : 3.4)*u;
     const amplitude = wave*(calm ? 0.43 : 1);
     const size = (u: number) => radius*smooth(u/0.13)*smooth((0.96-u)/0.18);
-    // Slow over the crown of each stitch and cross the dark gap quickly, without snapping.
+    const live = (u: number) => (size(u) > 0.002 ? 1 : 0);
+    const halfH = (x: number) => {
+      const s = Math.min(1, Math.max(0, (x - FLAG_X0)/FLAG_SPAN));
+      return depth*(1 - 0.13*s);
+    };
+    const clothPoint = (x: number, y: number, u: number, zBias = 0): [number, number, number] => {
+      const s = Math.min(1, Math.max(0, (x - FLAG_X0)/FLAG_SPAN));
+      const phi = 7.7*s - phase(u);
+      const wave = amplitude*s*(Math.sin(phi) + 0.22*Math.sin(2*phi + 0.6));
+      const liftZ = amplitude*1.05*s*(Math.sin(phi) + 0.22*Math.sin(2*phi + 0.6));
+      const sc = size(u);
+      return [POLE_X*radius + (x - POLE_X)*sc, (y + BASE_Y + wave)*sc, (liftZ + zBias)*sc];
+    };
+    const xNotch = FLAG_X1 - notch;
+    const xTip = FLAG_X1 - 0.03;
+    const xBodyEnd = Math.min(xTip, xNotch + 0.02);
+    const xTailStart = Math.max(FLAG_X0 + 0.1, xNotch - 0.18);
+    const tailLen = xTip - xTailStart;
+    const xHemTrimEnd = Math.min(xTip, xNotch + Math.max(0, notch - 0.03)*(1 - Math.min(0.95, 0.163/Math.max(0.18, halfH(xTip)))));
     const head = (u: number) => {
-      const t = Math.min(1, Math.max(0, (u-0.12)/travel));
-      const cursor = (n-1)*(calm ? 0.46 + 0.08*smooth(t) : t);
+      const t = Math.min(1, Math.max(0, (u - 0.12)/travel));
+      const cursor = (n - 1)*(calm ? 0.46 + 0.08*smooth(t) : t);
       return cursor - (calm ? 0 : 0.09)*Math.sin(cursor*2*Math.PI);
     };
-    const shine = (u: number) => smooth((u-0.06)/0.09)*smooth((0.25+travel-u)/0.15);
-    const surface = { wave: amplitude, phase, depth, notch, count: n, gauge, head, shine };
-    fx.shape(pennant, { name: 'flag', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { ...surface, pass: 0 } });
-    fx.shape(pennant, { name: 'stitches', dur: duration, size, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0,
-      p: { ...surface, pass: 1 } });
-    fx.shape(pennant, { name: 'litThread', dur: duration, size, color: 'accent', color2: 'core', glow: 0.55,
-      p: { ...surface, pass: 2 } });
-    // Use the same cloth coordinates as the hem, including the slant of the yarn.
-    const position = (u: number) => {
-      const at = head(u);
-      const pitch = 1.36/n;
-      const x = -0.7 + (at+0.5)*pitch;
-      const s = (x+0.76)/1.58;
-      const phi = 7.7*s-phase(u);
-      const lift = amplitude*s*(Math.sin(phi)+0.22*Math.sin(2*phi+0.6));
-      const y = depth*(1-0.13*s) - 0.095 + lift + 0.036*Math.sin(at*2*Math.PI)*pitch;
-      return [x*size(u), y*size(u)] as const;
+    const shine = (u: number) => smooth((u - 0.06)/0.09)*smooth((0.25 + travel - u)/0.15);
+    const seamStart = -0.7;
+    const seamLen = 1.36;
+    const seamPoint = (q: number, u: number, zBias = 0.028): [number, number, number] => {
+      const x = seamStart + q*seamLen;
+      const at = q*n - 0.5;
+      return clothPoint(x, halfH(x) - 0.095 + 0.036*Math.sin(at*2*Math.PI)*(seamLen/n), u, zBias);
     };
+    const stitchGap = (q: number) => {
+      const local = (q*n)%1;
+      const dist = Math.abs(local - 0.5);
+      return dist < 0.23 ? 1 : 0;
+    };
+    // Turned flagpole and diamond finial stand on the floor pivot so cloth and shaft scale together.
+    fx.mesh({ name: 'pole', size, pos: [POLE_X*radius, 0, 0], color: 'secondary', color2: 'accent', color3: 'primary',
+      rim: 0.65, emissive: 0.22, fallback: 'none',
+      geometry: { kind: 'lathe', profile: poleProfile, segments: 12 } });
+    // Waving cloth body, swallowtail tips, folded top hem and border trim all ride the same 3D wave surface.
+    fx.ribbon({ name: 'flag', dur: duration, glow: 0, alpha: live, segments: 24,
+      color: ['primary', 'secondary', 'primary', 'secondary'],
+      width: u => 1.96*depth*size(u),
+      taper: q => halfH(FLAG_X0 + q*(xBodyEnd - FLAG_X0))/depth,
+      path: (q, u) => clothPoint(FLAG_X0 + q*(xBodyEnd - FLAG_X0), 0, u, 0) });
+    fx.ribbon({ name: 'flag', dur: duration, glow: 0, alpha: live, segments: 10, color: ['secondary', 'secondary', 'primary'],
+      width: u => 0.96*halfH(xTailStart)*size(u),
+      taper: q => {
+        const x = xTailStart + q*tailLen;
+        return x <= xNotch ? 1 : Math.max(0.02, 1 - (x - xNotch)/Math.max(0.02, xTip - xNotch));
+      },
+      path: (q, u) => {
+        const x = xTailStart + q*tailLen;
+        const h = halfH(x);
+        const f = x <= xNotch ? 0 : (x - xNotch)/Math.max(0.02, xTip - xNotch);
+        return clothPoint(x, h*(0.52 + 0.43*f), u, -0.004);
+      } });
+    fx.ribbon({ name: 'flag', dur: duration, glow: 0, alpha: live, segments: 10, color: ['secondary', 'secondary', 'primary'],
+      width: u => 0.96*halfH(xTailStart)*size(u),
+      taper: q => {
+        const x = xTailStart + q*tailLen;
+        return x <= xNotch ? 1 : Math.max(0.02, 1 - (x - xNotch)/Math.max(0.02, xTip - xNotch));
+      },
+      path: (q, u) => {
+        const x = xTailStart + q*tailLen;
+        const h = halfH(x);
+        const f = x <= xNotch ? 0 : (x - xNotch)/Math.max(0.02, xTip - xNotch);
+        return clothPoint(x, -h*(0.52 + 0.43*f), u, -0.004);
+      } });
+    fx.ribbon({ name: 'flag', dur: duration, glow: 0, alpha: live, segments: 20, color: 'secondary',
+      width: u => 0.172*size(u),
+      taper: q => {
+        const x = FLAG_X0 + q*(xTip - FLAG_X0);
+        return x <= xHemTrimEnd ? 1 : Math.max(0.05, 1 - (x - xHemTrimEnd)/Math.max(0.02, xTip - xHemTrimEnd));
+      },
+      path: (q, u) => {
+        const x = FLAG_X0 + q*(xTip - FLAG_X0);
+        return clothPoint(x, halfH(x) - 0.083, u, 0.008);
+      } });
+    fx.ribbon({ name: 'flag', dur: duration, glow: 0, alpha: live, segments: 18, color: 'accent',
+      width: u => 0.036*size(u),
+      taper: () => 1,
+      path: (q, u) => {
+        const x = FLAG_X0 + q*(xHemTrimEnd - FLAG_X0);
+        return clothPoint(x, halfH(x) - 0.163, u, 0.015);
+      } });
+    fx.ribbon({ name: 'flag', dur: duration, glow: 0, alpha: live, segments: 18, color: 'accent',
+      width: u => 0.054*size(u),
+      taper: () => 1,
+      path: (q, u) => {
+        const x = FLAG_X0 + q*(xTip - FLAG_X0);
+        return clothPoint(x, -halfH(x) + 0.055, u, 0.015);
+      } });
+    fx.ribbon({ name: 'flag', dur: duration, glow: 0, alpha: live, segments: 6, color: 'accent',
+      width: u => 0.05*size(u),
+      taper: () => 1,
+      path: (q, u) => {
+        const x = xNotch + q*(xTip - xNotch);
+        return clothPoint(x, q*(-halfH(xTip) + 0.055), u, 0.015);
+      } });
+    fx.ribbon({ name: 'flag', dur: duration, glow: 0, alpha: live, segments: 6, color: 'accent',
+      width: u => 0.05*size(u),
+      taper: () => 1,
+      path: (q, u) => {
+        const x = xNotch + q*(xTip - xNotch);
+        return clothPoint(x, q*(halfH(xTip) - 0.055), u, 0.015);
+      } });
+    // Raised embroidery dashes and the travelling highlight pulse share the 3D seam path.
+    fx.ribbon({ name: 'stitches', dur: duration, glow: 0, alpha: live, segments: n*6, color: 'accent',
+      width: u => Math.max(0.024, gauge*2.6)*size(u),
+      taper: stitchGap,
+      path: (q, u) => seamPoint(q, u, 0.024) });
+    fx.ribbon({ name: 'litThread', dur: duration, glow: 0.55, alpha: u => live(u)*(shine(u) > 0.002 ? 1 : 0), segments: 24, color: ['accent', 'core'],
+      head: u => Math.min(1, Math.max(0.01, (head(u) + 0.7)/n)),
+      tail: u => Math.max(0, Math.min(1, (head(u) - 2.3)/n)),
+      width: u => Math.max(0.026, gauge*2.7)*size(u)*shine(u),
+      taper: q => smooth(q/0.2)*smooth((1 - q)/0.2),
+      path: (q, u) => seamPoint(q, u, 0.034) });
+    const position = (u: number) => seamPoint((head(u) + 0.5)/n, u, 0.048);
     fx.shape(needleStar, { name: 'glint', dur: duration, pos: position,
-      size: u => size(u)*reach*shine(u)*(calm ? 0.72 : 0.91+0.09*Math.cos(2*Math.PI*head(u))),
-      rot: u => turn + (calm ? 0 : 0.54*(u-0.5)), color: 'accent', color2: 'core',
+      size: u => size(u)*reach*shine(u)*(calm ? 0.72 : 0.91 + 0.09*Math.cos(2*Math.PI*head(u))),
+      rot: u => turn + (calm ? 0 : 0.54*(u - 0.5)), color: 'accent', color2: 'core',
       color3: fx.recoloured('glint', true) ? 'primary' : 'light', glow: fx.look.backdrop === 'light' ? 0 : 0.68,
       p: { luster: fx.look.backdrop === 'light' ? 2.5 : 1 } });
     fx.sound('sparkle', { at: 0.12*duration, pitch: 1.22, volume: 0.22 });
@@ -60,7 +171,7 @@ export default defineEffect({
     en: ['glint travels along flag stitching', 'light runs stitch by stitch', 'banner seam sparkle', 'embroidered pennant glimmer', 'shine along a flag hem'],
     zh: ['旗帜缝线上掠过的闪光', '旗边逐针闪亮', '燕尾旗滚边反光', '沿绣线移动的星光'],
   },
-  events: ['checkpoint', 'victory'], timing: 'once', duration, extent: 2.05, extentMax: 2.28,
+  events: ['checkpoint', 'victory'], timing: 'once', duration, extent: 2.05, extentMax: 2.28, center: [0, 1.73],
   kind: 'pathpulse', objects: ['flag', 'stitches'],
   params: {
     count: { default: 12, min: 7, max: 17, about: 'Number of stitches along the top hem.' },

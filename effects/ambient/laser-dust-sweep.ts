@@ -7,6 +7,8 @@ type Params = 'sweepAngle' | 'reach' | 'beamWidth' | 'cloud' | 'count' | 'grain'
 
 const PERIOD = 3;
 const RELEASE = 0.6;
+/** How far the sweeping ray swings through depth at its tip, as a fraction of reach. */
+const SWEEP_DEPTH = 0.5;
 
 interface Grain {
   a0: number;
@@ -149,7 +151,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const breathe = (u: number) => 1 + (calm ? 0.02 : 0.06) * Math.sin(TAU * 3 * u + phase);
   const ray = (s: number, u: number) => {
     const a = half * Math.cos(TAU * u);
-    return [s * reach * Math.cos(a), s * reach * Math.sin(a)] as const;
+    return [
+      s * reach * Math.cos(a),
+      s * reach * Math.sin(a),
+      s * reach * SWEEP_DEPTH * Math.sin(TAU * u),
+    ] as const;
   };
   const tip = (s: number) => Math.min(1, (1 - s) * 12) * (0.62 + 0.48 * Math.min(1, s * 9));
   const pinch = keys([0, 1], [0.16, 0.78], [0.52, 0]);
@@ -170,9 +176,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'beam',
     pos: (u) => {
       const a = half * Math.cos(TAU * u);
-      return [0.5 * reach * Math.cos(a), 0.5 * reach * Math.sin(a)];
+      return [
+        0.5 * reach * Math.cos(a),
+        0.5 * reach * Math.sin(a),
+        0.5 * reach * SWEEP_DEPTH * Math.sin(TAU * u),
+      ];
     },
     rot: (u) => half * Math.cos(TAU * u),
+    facing: 'upright',
     size: [reach * 0.5, hazeHalf],
     color: 'primary', color2: 'secondary', color3: 'accent',
     p: { haze: haze, spread: 1 },

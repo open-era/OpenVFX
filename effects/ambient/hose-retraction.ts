@@ -44,7 +44,7 @@ export default defineEffect({
     const dock = windTime + 0.04;
     const plate = (u: number) => socket * (1 - smooth((u - dock - 0.025) / (0.955 - dock)));
     fx.shape(hoseGuide, {
-      name: 'wallPlate', dur: fx.duration, size: [plate, u => plate(u) * 1.38],
+      name: 'wallPlate', dur: fx.duration, facing: 'upright', pos: [0, 0, 0], size: [plate, u => plate(u) * 1.38],
       color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
       p: { shutter: u => smooth((u - dock) / 0.075) },
     });
@@ -55,12 +55,14 @@ export default defineEffect({
       const t = Math.max(0, Math.min(1, (u - 0.04) / windTime));
       return t * (0.28 + 0.72 * t * (2 - t));
     };
-    const point = (m: number, pulled: number, lift: number): [number, number] => {
+    const point = (m: number, pulled: number, lift: number): [number, number, number] => {
       const z = Math.max(0, m - pulled);
       const free = smooth(z / 0.36);
       const r = curl * smooth((z - 0.065) / 0.36) * smooth((0.91 - m) / 0.22);
       const angle = m * turns * 2 * Math.PI + phase;
-      return [-reach * z - r * Math.sin(angle), -drop * (0.68 * free + 0.32 * z) - r * (1 - Math.cos(angle)) + lift];
+      const bow = curl * (0.75 * free + 0.52 * z) + r * 0.64 * Math.sin(angle + 0.55);
+      const approach = smooth(z / 0.13);
+      return [-reach * z - r * Math.sin(angle), -drop * (0.68 * free + 0.32 * z) - r * (1 - Math.cos(angle)) + lift, bow * approach];
     };
     const tube = (name: string, color: 'primary' | 'secondary' | 'accent' | 'core',
       diameter: number, lift: number, start = 0, end = 1, segments = 100) => {
@@ -78,10 +80,26 @@ export default defineEffect({
     tube('hose', 'primary', 0.76, 0.09);
     tube('sheen', 'core', 0.15, 0.29);
     const count = Math.round(bands);
-    for (let i = 0; i < count; i++) {
-      const m = (i + 0.52) * 0.89 / count;
-      tube('bands', 'accent', 1.04, 0, m, m + 0.019, 5);
-    }
+    // Five segments per ferrule, with a collapsed edge at either end so
+    // the sections between bands have zero area, even on a tight bend.
+    const steps = count * 8 - 1;
+    const bandStart = (i: number) => (i + 0.52) * 0.89 / count;
+    const last = bandStart(count - 1) + 0.019;
+    fx.ribbon({
+      name: 'bands', color: 'accent', dur: dock * fx.duration, segments: steps, glow: 0,
+      width: u => 1.04 * width * smooth((last - fed(u * dock)) / 0.035),
+      taper: s => {
+        const j = Math.round(s * steps) % 8;
+        return j === 0 || j === 7 ? 0 : 1;
+      },
+      path: (s, u) => {
+        const j = Math.round(s * steps);
+        const start = bandStart(Math.floor(j / 8));
+        const m = start + 0.019 * Math.max(0, Math.min(1, (j % 8 - 1) / 5));
+        const pulled = fed(u * dock);
+        return point(Math.max(m, pulled), pulled, 0);
+      },
+    });
     tube('coupling', 'secondary', 1.82, 0, 0.886, 1, 16);
     tube('coupling', 'accent', 1.52, 0.04, 0.897, 0.989, 14);
     tube('coupling', 'core', 0.31, 0.4, 0.897, 0.989, 14);

@@ -1,5 +1,5 @@
 import { defineEffect, fade } from '../../core/index.ts';
-import type { Vec2 } from '../../core/types.ts';
+import type { Vec2, Vec3 } from '../../core/types.ts';
 
 // Control points in pen order. A stroke can carry on through several cubics.
 const strokes: { begin: number; span: number; weight: number; knots: Vec2[] }[] = [
@@ -73,14 +73,19 @@ export default defineEffect({
       const w = pressure * weight;
       const head = (u: number) => unit(u * dur / time);
       const dissolve = (u: number) => unit(1 - (1 - u) * dur / .86);
-      const track = (s: number, u: number, ridge: number): Vec2 => {
+      const track = (s: number, u: number, ridge: number): Vec3 => {
         const [x, y] = pen(knots, s);
         const age = unit((u * dur - time * s) / dur);
         const roll = phase + s * fraction * 94 + age * (calm ? .3 : 3);
         const drift = flow * (.1 + .22 * age + 1.35 * dissolve(u) ** 2);
         const offset = ridge * w * (1 - dissolve(u) ** 1.5);
+        // The smoke is written in space: each stroke undulates toward and away from the viewer,
+        // and the three ridges wind around its centreline like a twisting rope of vapour.
+        const depthWave = .30 * Math.sin(s * fraction * 38 + phase * 1.7) + .10 * Math.sin(phase * 2.3);
+        const z = depthWave + drift * .75 * Math.sin(roll * .69 + 1.4) + offset * .58 * Math.sin(roll + .3);
         return [span * x + lean * y + drift * Math.cos(roll * .69) + offset * .13 * Math.cos(roll),
-          y + drift * Math.sin(roll) + offset * (.19 + .1 * Math.sin(roll * 1.8))];
+          y + drift * Math.sin(roll) + offset * (.19 + .1 * Math.sin(roll * 1.8)),
+          z];
       };
       // Low shadow, rolling body and a thin edge of sunlit vapour.
       for (const ridge of [-1, 0, 1]) {
@@ -111,12 +116,15 @@ export default defineEffect({
         const s = (i + fx.rand.range(.1, .9)) / tufts;
         const at = start + time * s + (i % 3 === 1 ? .56 * (dur - time * s) : 0);
         const life = Math.min(1.38, 3.08 - at);
+        const [bx, by, bz] = track(s, (at - start) / dur, 0);
         fx.sprites({
-          name: 'wisps', at, from: { shape: 'point', at: track(s, (at - start) / dur, 0) },
+          name: 'wisps', at, from: { shape: 'point', at: [bx, by] },
           count: 2 * fx.intensity, sprite: 'puff', life: [.65 * life, life], speed: [.05, .42], drag: 1.6,
           gravity: -buoyancy * (calm ? .2 : 1), spin: [-1.4, 1.4],
           size: [w * .7, w * (flat ? 1.14 : 1.96) * Math.min(1, .25 / width)],
           sizeOver: u => .6 + 1.22 * u, alpha: flat ? .34 : .68, alphaOver: fade(.16, .72),
+          depthOffset: p => bz + (p.r[3] - .5) * w * (1.2 + 2.6 * p.u)
+            + flow * 1.5 * p.u * Math.sin(p.r[0] * 6.283 + p.u * 2.4),
           color: ['secondary', 'primary', 'accent'], material: 'smoke', glow: 0,
         });
       }

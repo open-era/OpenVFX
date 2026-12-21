@@ -40,12 +40,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   /** Taper profile shared by the crescent body, smear and outer edge so all three stay welded together tip-to-tip. */
   const bladeTaper = (s: number): number => Math.sin(Math.PI * s) ** 0.48 * (0.3 + 0.7 * s);
 
+  /** Depth of the swing plane: the heavy blade winds up out over the attacker's shoulder side (+z) behind the
+   *  head and crosses back to the centre line as it slams into the floor, so the cleave is a curve in 3D space. */
+  const arcDepth = (s: number): number => R * 0.44 * Math.max(0, 1 - s) ** 1.3;
+
   /** Point along the falling vertical crescent, pushed radially outward by `out(s, u)` units. */
-  const arcPath = (out: (s: number, u: number) => number) => (s: number, u: number): [number, number] => {
+  const arcPath = (out: (s: number, u: number) => number) => (s: number, u: number): [number, number, number] => {
     const a = lerp(ARC_START, ARC_END, s);
     // Slightly fuller extension at the bottom as the heavy weapon drops into the floor.
     const r = arcR * (0.93 + 0.07 * s) + out(s, u);
-    return [Math.cos(a) * r, pivotY + Math.sin(a) * r];
+    return [Math.cos(a) * r, pivotY + Math.sin(a) * r, arcDepth(s)];
   };
 
   // ---- 1. Wide, heavy vertical crescent sweeping from behind the head to the floor in 0.15 s, with a smeared tail.
@@ -124,7 +128,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'flash',
       at: IMPACT - 0.008,
       dur: calm ? 0.16 : 0.13,
-      pos: [hitX, hitY + 0.05],
+      pos: [hitX, hitY + 0.05, 0],
       size: [
         ramp(0.55 * fSize * flashR, 1.25 * fSize * flashR, ease.outExpo),
         ramp(0.26 * fSize * flashR, 0.56 * fSize * flashR, ease.outExpo),
@@ -141,7 +145,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'flash',
       at: IMPACT - 0.005,
       dur: 0.11,
-      pos: [hitX, hitY + 0.08],
+      pos: [hitX, hitY + 0.08, 0],
       size: flat
         ? [
             keys([0, 0.55 * fSize * flashR], [0.35, 0.98 * fSize * flashR], [0.82, 0.12], [1, 0]),
@@ -160,16 +164,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // Foreshortened horizontal shockwave ring hugging the floor plane (stays flat in 2D and side-view alike).
+  // Horizontal shockwave ring lying on the floor plane: a true ground circle in 3D, squashed by the view in 2D.
   const ringW = 1.14 * fSize * flashR;
-  const ringH = ringW * 0.27;
   if (flat) {
     fx.shape(solidRing, {
       name: 'flash',
+      space: 'ground',
       at: IMPACT,
       dur: 0.13,
-      pos: [hitX, hitY + 0.02],
-      size: [ringW, ringH],
+      pos: [hitX, hitY + 0.02, 0.02],
+      size: ringW,
       color: 'primary',
       color2: 'core',
       glow: 0,
@@ -181,10 +185,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'flash',
+      space: 'ground',
       at: IMPACT,
       dur: 0.14,
-      pos: [hitX, hitY + 0.02],
-      size: [ringW, ringH],
+      pos: [hitX, hitY + 0.02, 0.02],
+      size: ringW,
       color: 'primary',
       color2: 'core',
       glow: calm ? 0.5 : 0.92,
@@ -215,6 +220,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.025,
         life: [0.19, 0.29],
         from: { shape: 'box', w: 0.3 * scaleR, h: 0.06, at: [hitX, hitY + 0.06] },
+        flight: { from3d: { shape: 'sphere', at: [hitX, hitY + 0.06, 0], r: 0.18 * scaleR } },
         dir: jet.dir,
         spread: 0.24,
         speed: calm
@@ -246,6 +252,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.02,
       life: [0.22, 0.3],
       from: { shape: 'box', w: 0.42 * scaleR, h: 0.06, at: [hitX, hitY + 0.06] },
+      flight: { from3d: { shape: 'sphere', at: [hitX, hitY + 0.06, 0], r: 0.2 * scaleR } },
       dir: UP,
       spread: 1.08,
       speed: calm ? [2.6 * hop, 4.2 * hop] : [4.2 * hop, 6.8 * hop],
@@ -272,6 +279,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.06,
       life: [0.12, 0.2],
       from: { shape: 'arc', r: arcR * 1.03, a0: ARC_START - 0.1, a1: 1.05, at: [0, pivotY] },
+      depthOffset: p => R * (0.2 + (p.r[3] - 0.5) * 0.4),
       spread: 0.7,
       speed: calm ? [1.2 * scaleR, 2.2 * scaleR] : [2.2 * scaleR, 4.2 * scaleR],
       gravity: 5.5,
@@ -291,6 +299,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.02,
       life: [0.16, 0.28],
       from: { shape: 'box', w: 0.28 * scaleR, h: 0.06, at: [hitX, hitY + 0.06] },
+      flight: { from3d: { shape: 'sphere', at: [hitX, hitY + 0.06, 0], r: 0.12 * scaleR } },
       dir: UP,
       spread: 1.9,
       speed: calm ? [1.8 * hop, 3.4 * hop] : [3.2 * hop, 6.2 * hop],
@@ -328,6 +337,8 @@ export default defineEffect({
   id: 'slash.overhead',
   title: 'Overhead smash',
   category: 'slash',
+  kind: 'trail',
+  objects: ['blade'],
   use: 'A heavy weapon sweeps vertically from behind the attacker head down into the floor in front (+x), slamming up dust and hopping rocks. Place it at the attacker feet facing +x.',
   find: {
     en: ['overhead smash', 'overhead slash', 'heavy slam', 'cleave', 'vertical slash', 'axe slam', 'hammer smash', 'downward slash', 'heavy attack'],

@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
 import type { Fx, Vec2, Vec3 } from '../../core/types.ts';
-import { runoffValve } from '../../shapes/water-shell-runoff.ts';
+import { runoffValve, scallopFan } from '../../shapes/water-shell-runoff.ts';
 
 type Control = 'count' | 'span' | 'ribs' | 'radius' | 'slide' | 'trail' | 'fall' | 'bend';
 const smooth = (x: number) => ease.smooth(clamp01(x));
@@ -9,12 +9,33 @@ function runoff(calm: boolean) {
   return function build(fx: Fx<Control>) {
     const { count, span, ribs, radius, slide, trail, fall, bend } = fx.p as Record<Control, number>;
     const k = span * Math.sqrt(fx.intensity);
-    const height = 0.23 * k;
+    const height = 1.58 * k;
     const open = (u: number) => k * smooth(u / 0.095) * smooth((0.97 - u) / 0.22);
+    // Leave room for the falling lens below the hinge. Set the shell back so
+    // the ground projection puts the fan centre at the same height as its glaze.
+    const recess = 2 * height * (1 - Math.sqrt(0.75));
+    const phase = fx.rand.range(-0.12, 0.12);
+    const { positions, face, enamel } = scallopFan(Math.round(ribs), phase);
+    const shell = {
+      name: 'shell', pos: [0, recess, height] as Vec3, size: open,
+      color: 'accent', color2: 'secondary', color3: 'primary', emissive: 0, variation: 0,
+      fallback: 'none',
+    } as const;
+    fx.mesh({ ...shell, geometry: { kind: 'custom', positions, indices: face } });
+    fx.mesh({ ...shell, geometry: { kind: 'custom', positions, indices: enamel },
+      color: 'primary', color2: 'accent' });
+    fx.mesh({ ...shell,
+      geometry: { kind: 'extrude', depth: 0.13, bevel: 0.012, outline: [
+        [-0.365, -0.58], [-0.17, -0.605], [-0.135, -0.684], [-0.07, -0.71], [0, -0.72],
+        [0.07, -0.71], [0.135, -0.684], [0.17, -0.605], [0.365, -0.58], [0.365, -0.54],
+        [0, -0.41], [-0.365, -0.54],
+      ] },
+    });
     fx.shape(runoffValve, {
-      name: 'shell', pos: [0, height], size: [u => 1.5 * open(u), open], glow: 0,
+      name: 'shell', facing: 'upright', pos: [0, height, -recess + 0.05 * k],
+      size: [u => 1.5 * open(u), open], glow: 0, alpha: 0.84,
       color: 'accent', color2: 'secondary', color3: 'primary',
-      p: { ribs: Math.round(ribs), phase: fx.rand.range(-0.12, 0.12) },
+      p: { ribs: Math.round(ribs), phase },
     });
 
     const n = Math.max(1, Math.min(6, Math.round(count * Math.sqrt(fx.intensity))));
@@ -46,7 +67,7 @@ function runoff(calm: boolean) {
       // The face bows out between the rim and hinge, less so at the outer flutes.
       const relief = (s: number) => k * (0.05 + (0.27 - 0.18 * start * start) * Math.sin(s * Math.PI) + 0.09 * s);
       const origin = path(0);
-      const birth: Vec3 = [origin[0], origin[1], relief(0)];
+      const birth: Vec3 = [origin[0], origin[1], relief(0) - recess];
       const drag = 9;
       const launch = {
         from: { shape: 'point' as const, at: origin },
@@ -57,6 +78,10 @@ function runoff(calm: boolean) {
       fx.sprites({
         ...launch, name: 'slick', at: delay, life: wetTime, count: 36, sprite: 'disc',
         size: trail * r, glow: 0.06, color: ['primary', 'core', 'primary'],
+        depthOffset: p => {
+          const head = progress(p.age), tail = progress(p.age - time * 0.42);
+          return relief(tail + (head - tail) * p.i / Math.max(1, p.n - 1)) - relief(0);
+        },
         each(p) {
           const t = p.age;
           const head = progress(t), tail = progress(t - time * 0.42);
@@ -65,17 +90,20 @@ function runoff(calm: boolean) {
           const [x, y] = path(s);
           p.x += x - origin[0];
           p.y += y - origin[1];
-          // A flat host starts at z = 0; keep its entire track in the drawing plane.
-          p.z *= relief(s) / birth[2];
           p.size = trail * r * (0.22 + 0.54 * f) * smooth(p.u / 0.31) * smooth((1 - p.u) / 0.29);
         },
       });
       // Surface drag ends at release. Carry its accumulated drift into the free fall.
       const drift = (time - (1 - Math.exp(-drag * time)) / drag) / drag;
       const hinge: Vec2 = [endX + fx.look.wind * drift, lip - hang(time) + fx.look.lift * drift];
+      // End forward travel at first contact; the sprite engine handles vertical bounce.
+      const floor = fx.look.floor;
+      const down = gravity * fx.look.gravity - fx.look.lift;
+      const freeTime = floor && hinge[1] >= floor.y && down > 0
+        ? Math.sqrt(2 * (hinge[1] - floor.y) / down) : life;
       const loose = {
         from: { shape: 'point' as const, at: hinge },
-        flight: { from3d: { shape: 'sphere' as const, at: [hinge[0], hinge[1], relief(1)] as Vec3, r: 0 } },
+        flight: { from3d: { shape: 'sphere' as const, at: [hinge[0], hinge[1], relief(1) - recess] as Vec3, r: 0 } },
         alphaOver: 1, rot: Math.PI / 2, gravity,
       };
       // Keep the lens, lower caustic and reflections locked to the same rolling centre.
@@ -89,6 +117,10 @@ function runoff(calm: boolean) {
         for (const falling of [false, true]) fx.sprites({
           ...(falling ? loose : launch), name: 'water', at: falling ? release : delay,
           life: falling ? life : time, count: 1, sprite, size: r, color, glow: 0.04,
+          depthOffset: p => {
+            const t = falling ? time + p.age : p.age;
+            return relief(progress(t)) - relief(falling ? 1 : 0) + 0.65 * swell(t) + k * 0.19 * Math.min(freeTime, Math.max(0, t - time));
+          },
           each(p) {
             const t = falling ? time + p.age : p.age, a = stretch(t), radiusNow = swell(t);
             const w = radiusNow * (1 - 0.22 * a), h = radiusNow * (1 + 0.5 * a);
@@ -99,7 +131,6 @@ function runoff(calm: boolean) {
             }
             p.x += w * (dx + (dy > 0.3 ? 0.14 * Math.sin(6 * t / length) : 0));
             p.y += h * dy;
-            p.z *= (relief(progress(t)) + 0.65 * radiusNow + k * 0.19 * Math.max(0, t - time)) / (falling ? relief(1) : birth[2]);
             p.size = 1.42 * width * w;
             p.rgb[0] *= shade; p.rgb[1] *= shade; p.rgb[2] *= shade;
             p.aspect = aspect * (1 + 0.5 * a) / (1 - 0.22 * a);
@@ -119,7 +150,7 @@ export default defineEffect({
     zh: ['水滴从贝壳滑落', '扇贝壳上的水珠', '贝壳滴水'],
   },
   events: ['water.splash'], kind: 'drops', objects: ['shell'],
-  timing: 'once', duration: 2.4, extent: 1.52, extentMax: 2.15,
+  timing: 'once', duration: 2.4, center: [0, 1.35], extent: 1.52, extentMax: 2.15,
   params: {
     count: { default: 1, min: 1, max: 5, about: 'Number of drops sliding along separate grooves.' },
     span: { default: 1, min: 0.72, max: 1.2, about: 'Scale of the shell and the water on it.' },

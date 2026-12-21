@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { disc, ring } from '../../shapes/basic.ts';
 
 type Params = 'beats' | 'wave' | 'fade' | 'depth' | 'spread' | 'size' | 'curl' | 'thickness';
@@ -16,9 +16,9 @@ const STEPS = 14;
 /** Half-size, in units, that the tracery is scaled to fit, at `size` 1. */
 const FIT = 2.1;
 
-/** One vessel: a short curved run of points, and where along the route from the heart it starts. */
+/** One vessel: a short curved run of points in space, and where along the route from the heart it starts. */
 interface Vessel {
-  pts: readonly Vec2[];
+  pts: readonly Vec3[];
   cum: readonly number[];
   len: number;
   /** Distance from the heart to the start of this vessel, along the vessels. */
@@ -27,68 +27,99 @@ interface Vessel {
 }
 
 /** The point a share `s` (0..1) of the way along a vessel, by length. */
-function along(v: Vessel, s: number): Vec2 {
+function along(v: Vessel, s: number): Vec3 {
   const target = clamp01(s) * v.len;
   let i = 1;
   while (i < v.cum.length - 1 && (v.cum[i] ?? 0) < target) i += 1;
-  const a = v.pts[i - 1] ?? [0, 0];
+  const a = v.pts[i - 1] ?? [0, 0, 0];
   const b = v.pts[i] ?? a;
   const c0 = v.cum[i - 1] ?? 0;
   const c1 = v.cum[i] ?? c0;
   const t = c1 > c0 ? (target - c0) / (c1 - c0) : 0;
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
 /** Grows the tracery from the heart at the top: a trunk, and at each level a vessel that carries on and a side vessel. */
-function grow(fx: Fx<Params>): { vessels: readonly Vessel[]; heart: Vec2; reach: number } {
+function grow(fx: Fx<Params>): { vessels: readonly Vessel[]; heart: Vec3; reach: number } {
   const depth = Math.round(fx.p.depth);
   const spread = fx.p.spread;
   const curl = fx.p.curl;
-  const raw: { pts: Vec2[]; level: number; d0: number }[] = [];
-  const make = (from: Vec2, ang: number, len: number, level: number, d0: number): void => {
+  const raw: { pts: Vec3[]; level: number; parent: number; atStep: number }[] = [];
+  const make = (from: Vec3, ang: number, len: number, level: number, parent: number, atStep: number, zPitch: number): void => {
     const wob = curl * len * 0.16 * fx.rand.sign();
     const freq = fx.rand.range(0.9, 1.7);
-    const pts: Vec2[] = [];
+    const zWob = (0.1 + curl * 0.22) * len * fx.rand.sign();
+    const zFreq = fx.rand.range(0.75, 1.45);
+    const pts: Vec3[] = [];
     for (let i = 0; i <= STEPS; i += 1) {
       const t = i / STEPS;
       // Sideways swing that is nil at the start (so a branch leaves its parent cleanly) and grows toward the tip.
-      const side = wob * Math.sin(t * freq * Math.PI * 2) * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1)) * t;
+      const env = Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.1)) * t;
+      const side = wob * Math.sin(t * freq * Math.PI * 2) * env;
+      const zSide = zWob * Math.sin(t * zFreq * Math.PI * 2) * env;
       pts.push([
         from[0] + Math.cos(ang) * len * t - Math.sin(ang) * side,
         from[1] + Math.sin(ang) * len * t + Math.cos(ang) * side,
+        from[2] + zPitch * len * t + zSide,
       ]);
     }
-    raw.push({ pts, level, d0 });
+    const idx = raw.length;
+    raw.push({ pts, level, parent, atStep });
     if (level >= depth) return;
     const end = pts[STEPS] ?? from;
-    let run = 0;
-    for (let i = 1; i <= STEPS; i += 1) run += Math.hypot((pts[i]?.[0] ?? 0) - (pts[i - 1]?.[0] ?? 0), (pts[i]?.[1] ?? 0) - (pts[i - 1]?.[1] ?? 0));
     const turn = fx.rand.sign();
+    const zTurn = fx.rand.sign();
     // The vessel that carries on, bending a little the other way, and a side vessel springing from part way along.
-    make(end, ang - turn * spread * fx.rand.range(0.2, 0.5), len * fx.rand.range(0.8, 0.92), level + 1, d0 + run);
+    make(
+      end,
+      ang - turn * spread * fx.rand.range(0.2, 0.5),
+      len * fx.rand.range(0.8, 0.92),
+      level + 1,
+      idx,
+      STEPS,
+      Math.max(-0.9, Math.min(0.9, zPitch - zTurn * spread * fx.rand.range(0.32, 0.62))),
+    );
     const f = fx.rand.range(0.4, 0.68);
     const k = Math.min(STEPS, Math.max(1, Math.round(f * STEPS)));
-    let upTo = 0;
-    for (let i = 1; i <= k; i += 1) upTo += Math.hypot((pts[i]?.[0] ?? 0) - (pts[i - 1]?.[0] ?? 0), (pts[i]?.[1] ?? 0) - (pts[i - 1]?.[1] ?? 0));
-    make(pts[k] ?? end, ang + turn * spread * fx.rand.range(0.75, 1.15), len * fx.rand.range(0.68, 0.85), level + 1, d0 + upTo);
+    make(
+      pts[k] ?? end,
+      ang + turn * spread * fx.rand.range(0.75, 1.15),
+      len * fx.rand.range(0.68, 0.85),
+      level + 1,
+      idx,
+      k,
+      Math.max(-0.9, Math.min(0.9, zPitch + zTurn * spread * fx.rand.range(0.55, 0.95))),
+    );
   };
-  make([0, 0], -Math.PI / 2 + fx.rand.range(-0.12, 0.12), 1.0, 0, 0);
+  make([0, 0, 0], -Math.PI / 2 + fx.rand.range(-0.12, 0.12), 1.0, 0, -1, 0, fx.rand.range(-0.28, 0.28));
 
   // Fit the whole tracery in a square of half-size FIT x size, centred, whatever the depth, spread and curl.
-  let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity;
-  for (const b of raw) for (const p of b.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity; let maxZ = 0;
+  for (const b of raw) for (const p of b.pts) {
+    x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]);
+    y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]);
+    maxZ = Math.max(maxZ, Math.abs(p[2]));
+  }
   const k = (FIT * fx.p.size) / Math.max(1e-3, (x1 - x0) / 2, (y1 - y0) / 2);
+  const zk = Math.min(k, (FIT * fx.p.size * 0.72) / Math.max(1e-3, maxZ));
   const cx = (x0 + x1) / 2; const cy = (y0 + y1) / 2;
   let reach = 0;
-  const vessels = raw.map((b): Vessel => {
-    const pts = b.pts.map((p): Vec2 => [(p[0] - cx) * k, (p[1] - cy) * k]);
+  const vessels: Vessel[] = [];
+  for (const b of raw) {
+    const pts = b.pts.map((p): Vec3 => [(p[0] - cx) * k, (p[1] - cy) * k, p[2] * zk]);
     const cum = [0];
-    for (let i = 1; i < pts.length; i += 1) cum.push((cum[i - 1] ?? 0) + Math.hypot((pts[i]?.[0] ?? 0) - (pts[i - 1]?.[0] ?? 0), (pts[i]?.[1] ?? 0) - (pts[i - 1]?.[1] ?? 0)));
+    for (let i = 1; i < pts.length; i += 1) {
+      const a = pts[i - 1] ?? [0, 0, 0];
+      const q = pts[i] ?? a;
+      cum.push((cum[i - 1] ?? 0) + Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]));
+    }
     const len = cum[STEPS] ?? 0;
-    reach = Math.max(reach, b.d0 * k + len);
-    return { pts, cum, len, d0: b.d0 * k, level: b.level };
-  });
-  const first = vessels[0]?.pts[0] ?? [0, 0];
+    const parent = b.parent >= 0 ? vessels[b.parent] : undefined;
+    const d0 = parent ? parent.d0 + (parent.cum[b.atStep] ?? 0) : 0;
+    reach = Math.max(reach, d0 + len);
+    vessels.push({ pts, cum, len, d0, level: b.level });
+  }
+  const first = vessels[0]?.pts[0] ?? [0, 0, 0];
   return { vessels, heart: first, reach };
 }
 
@@ -167,7 +198,8 @@ function body(fx: Fx<Params>, calm: boolean): void {
       const end = b.pts[STEPS] ?? heart;
       if (t < P * 0.97) fx.sprites({
         name: 'flares', sprite: 'mote', at: t, dur: P - t, count: Math.max(1, Math.round(2 * n)), emit: 0.04, life: [0.28, 0.4],
-        from: { shape: 'disc', r: 0.04 + 0.04 * (3 - Math.min(3, b.level)), at: end }, speed: [0.05, 0.3],
+        from: { shape: 'disc', r: 0.04 + 0.04 * (3 - Math.min(3, b.level)), at: [end[0], end[1]] }, speed: [0.05, 0.3],
+        depthOffset: (p) => end[2] + (p.r[3] - 0.5) * 0.2 * p.u,
         size: [0.09 / fx.look.chunk, 0.14 / fx.look.chunk], sizeOver: ramp(1, 0.2, ease.out), color: ['core', 'accent'], alpha: 0.9, alphaOver: fall(0.3), glow: 1,
         close: closing,
       });

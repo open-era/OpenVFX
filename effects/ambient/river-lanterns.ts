@@ -6,7 +6,7 @@ type Param = 'count' | 'size' | 'travel' | 'spread' | 'release' | 'bend' | 'refl
 function build(fx: Fx<Param>) {
   const { count, size, travel, spread, release, bend, reflection } = fx.p as Record<Param, number>;
   const calm = fx.reduced;
-  const n = Math.max(3, Math.round(count * Math.sqrt(fx.intensity)));
+  const n = Math.min(5, Math.max(3, Math.round(count * Math.sqrt(fx.intensity))));
   const flow = calm ? 0.42 : 1;
   const turn = fx.rand.sign();
   const clock = fx.duration;
@@ -41,32 +41,67 @@ function build(fx: Fx<Param>) {
       const x = start * (1 + 0.5 * p) + current * flow * p;
       const y = lane * (packed + (spread - packed) * split) + turn * bend * flow * Math.sin(p * 4.8)
         + flow * (0.046 * Math.sin(wave(u)) + offset * split);
-      return [x, y];
+      // Project the lane spacing from the water plane to the flat host.
+      return [x, y * 0.72];
     };
+    // Mesh batches use polar motion. A distant upstream pivot keeps each front
+    // panel almost parallel to its upright painting as the river bends.
+    const pivot = -travel * 12;
+    const drift = {
+      dur: clock, size: scale, variation: 0,
+      pos: [pivot, 0, 0] as const,
+      radius: (u: number) => {
+        const [x, y] = center(u);
+        return Math.hypot(x - pivot, 2 * y);
+      },
+      rot: (u: number) => {
+        const [x, y] = center(u);
+        return Math.atan2(2 * y, x - pivot);
+      },
+    };
+    // The flat mesh projection halves the away axis. Pad the bow wave so its
+    // centre can follow the waterline in the full-depth view as well.
+    const wakeHeight = (u: number) => reflection * scale(u) + Math.abs(center(u)[1]);
     fx.shape(riverGleam, {
-      name: 'ripples', dur: clock,
+      name: 'ripples', dur: clock, space: 'ground',
       pos: u => {
         const [x, y] = center(u);
-        return [x, y - scale(u) * (0.54 + 0.47 * reflection)];
+        return [x, y - scale(u) * 0.47 * reflection];
       },
-      size: [u => (1.55 + 0.48 * smooth(progress(u) * 4)) * scale(u), u => reflection * scale(u)],
+      size: [u => (1.55 + 0.48 * smooth(progress(u) * 4)) * scale(u), wakeHeight],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.26,
-      p: { tide: wave },
+      p: { tide: wave, reach: u => reflection * scale(u), bank: u => center(u)[1] },
     });
-    fx.shape(riverShade, {
-      name: 'lanterns', dur: clock, pos: center, size: scale,
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.1,
-      p: { fold: u => 0.22 + 0.095 * flow * Math.sin(wave(u) * 0.6) },
+    fx.mesh({
+      ...drift, name: 'lanterns', color: 'primary', color2: 'secondary', color3: 'accent', emissive: 0.12,
+      geometry: { kind: 'extrude', depth: 0.78, bevel: 0.022, outline: [
+        [-0.56, 0], [0.56, 0], [0.76, 0.23], [0.53, 0.23],
+        [0.57, 1.22], [0.62, 1.22], [0.62, 1.35], [0.22, 1.32],
+        [-0.62, 1.54], [-0.62, 1.41], [-0.57, 1.4], [-0.53, 0.23], [-0.76, 0.23],
+      ] },
+      fallback: { shape: riverShade, spec: {
+        name: 'lanterns', dur: clock, pos: u => {
+          const [x, y] = center(u);
+          return [x, y + 0.61 * scale(u)];
+        }, size: scale,
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.1,
+        p: { fold: u => 0.22 + 0.095 * flow * Math.sin(wave(u) * 0.6) },
+      } },
     });
     fx.shape(riverWick, {
-      name: 'candlelight', dur: clock,
+      name: 'candlelight', dur: clock, facing: 'upright',
       pos: u => {
         const [x, y] = center(u);
-        return [x - 0.13 * scale(u), y - 0.03 * scale(u)];
+        return [x, y + 0.6 * scale(u), 0.46 * scale(u) - 2 * y];
       },
-      size: u => 1.8 * scale(u) * (0.64 + flow * 0.055 * Math.sin(1.7 * wave(u))),
-      color: 'core', color2: 'accent', glow: 0.78,
-      p: { lean: u => flow * 0.17 * Math.sin(wave(u)) },
+      size: [scale, u => scale(u) + Math.abs(center(u)[1])],
+      color: 'core', color2: 'accent', color3: 'secondary', glow: 0.33,
+      p: {
+        lean: u => flow * 0.17 * Math.sin(wave(u)),
+        flicker: u => 0.64 + flow * 0.055 * Math.sin(1.7 * wave(u)),
+        fold: u => 0.22 + 0.095 * flow * Math.sin(wave(u) * 0.6),
+        bank: u => center(u)[1], radius: scale,
+      },
     });
   }
   fx.sound('sparkle', { at: 0.12, volume: 0.23, pitch: 0.83 });
@@ -81,7 +116,7 @@ export default defineEffect({
     zh: ['河灯顺流散开', '放河灯', '水面漂浮的灯笼渐渐分开', '祈愿灯随水流漂远'],
   },
   events: ['spawn', 'checkpoint'], timing: 'once', duration: 4.2,
-  center: [1.8, 0], extent: 3.25, extentMax: 4.4, kind: 'glow', objects: ['lanterns'],
+  center: [1.8, 0], extent: 3.65, extentMax: 6, kind: 'glow', objects: ['lanterns'],
   params: {
     count: { default: 5, min: 3, max: 5, about: 'Number of lanterns released together.' },
     size: { default: 0.57, min: 0.39, max: 0.69, about: 'Half-size of each paper lantern at launch.' },

@@ -86,8 +86,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const e = Math.min(1, (t - OPEN - hold) / FADE);
     return peak * (1 - ease.inOut(e));
   };
+  // The ray wheel stands upright in space and surges forward in depth as it opens, then sinks back as it fades.
+  const rayDepth = (u: number): number => {
+    const t = u * totalDur;
+    if (t < OPEN) return -0.14 + 0.24 * ease.outCubic(t / OPEN);
+    if (t <= OPEN + hold) return 0.10;
+    return 0.10 * (1 - ease.in(Math.min(1, (t - OPEN - hold) / FADE)));
+  };
   fx.shape(victoryRays, {
     name: 'rays', dur: totalDur, size: raySize, color: mainFor('rays'), color2: secFor('rays'), glow: soft ? 0.5 : 0, alpha: rayAlpha,
+    pos: (u) => [0, 0, rayDepth(u)], facing: 'upright',
     p: {
       reach: rayReach, rays: rayCount, width: rayBeam, angle: rayAngle,
       hub: 0.24, alt: 0.18, shimmer: calm ? 0 : 0.6,
@@ -98,6 +106,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'glow', dur: totalDur, size: R * 0.88, color: secFor('glow'), color2: accFor('glow'), glow: 0.55,
+      pos: [0, 0, -0.45], facing: 'upright',
       alpha: (u) => {
         const t = u * totalDur;
         if (t < OPEN) return 0.36 * ease.out(t / OPEN);
@@ -114,11 +123,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'ring', at: 0.04, dur: 0.64, size: ringR, color: accFor('ring'), color2: hotFor('ring'), glow: 0,
+      pos: [0, 0, 0.32], facing: 'upright',
       p: { radius: ramp(0.14, 0.9, ease.outCubic), width: ramp(0.21, 0, ease.out) },
     });
   } else {
     fx.shape(ring, {
       name: 'ring', at: 0.04, dur: calm ? 0.65 : 0.58, size: ringR * ROOM, color: accFor('ring'), color2: hotFor('ring'), glow: calm ? 0.5 : 0.8,
+      pos: [0, 0, 0.32], facing: 'upright',
       alpha: keys([0, 0], [0.14, calm ? 0.55 : 0.82], [0.55, calm ? 0.4 : 0.62], [1, 0]),
       p: { radius: ramp(0.14 / ROOM, 0.86 / ROOM, ease.outCubic), width: ramp(0.14 / ROOM, 0.025 / ROOM, ease.out), bloom: 0.65 },
     });
@@ -162,6 +173,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   fx.shape(burst, {
     name: 'star', at: starAt, dur: starDur, size: starSize,
+    pos: [0, 0, 0.42], facing: 'upright',
     rot: (u) => {
       const t = u * starDur;
       return starRot0 + (calm ? 0 : 0.45 * ease.outCubic(Math.min(1, t / 0.7)) - omega * 0.25 * t);
@@ -183,8 +195,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (popSparkles >= 1) {
     fx.sprites({
       name: 'sparkles', sprite: 'flare', at: 0.05, count: popSparkles, emit: 0.24, life: [0.55, 0.92],
-      from: { shape: 'ring', r: R * 0.28 }, speed: calm ? [0.55 * R, 1.15 * R] : [1.05 * R, 2.25 * R],
+      from: { shape: 'ring', r: R * 0.28 },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: R * 0.3 } },
+      speed: calm ? [0.55 * R, 1.15 * R] : [1.05 * R, 2.25 * R],
       drag: 3.0, gravity: -0.6,
+      depthOffset: (p) => (p.r[1] - 0.5) * 0.7 * p.u,
       size: [0.18 * spScale, 0.32 * spScale], sizeOver: twinkle, rot: [0, 1.57], spin: calm ? 0 : [-2.0, 2.0],
       color: [hotFor('sparkles'), accFor('sparkles')], glow: 0.9, alphaOver: fade(0.08, 0.3),
     });
@@ -192,8 +207,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (holdSparkles >= 1) {
     fx.sprites({
       name: 'sparkles', sprite: 'flare', at: 0.22, count: holdSparkles, emit: emitSpan, life: [0.55, 0.9],
-      from: { shape: 'disc', r: R * 0.9 }, speed: [0.12, 0.4], drag: 1.8, gravity: -0.5,
+      from: { shape: 'disc', r: R * 0.9 },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: R * 0.55 } },
+      speed: [0.12, 0.4], drag: 1.8, gravity: -0.5,
       orbit: calm ? 0 : [omega * 0.35, omega * 0.7],
+      depthOffset: (p) => (p.r[1] - 0.5) * 0.6 * (0.25 + 0.75 * p.u),
       size: [0.17 * spScale, 0.3 * spScale], sizeOver: twinkle, rot: [0, 1.57], spin: calm ? 0 : [-1.5, 1.5],
       color: [hotFor('sparkles'), accFor('sparkles')], glow: 0.9, alphaOver: fade(0.08, 0.3),
     });
@@ -204,8 +222,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (moteCount >= 1) {
     fx.sprites({
       name: 'motes', sprite: 'mote', at: 0.14, count: moteCount, emit: emitSpan, life: [0.55, 0.88],
-      from: { shape: 'disc', r: R * 0.74 }, dir: Math.PI / 2, spread: 1.4, speed: [0.35, 0.95],
+      from: { shape: 'disc', r: R * 0.74 },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: R * 0.5 } },
+      dir: Math.PI / 2, spread: 1.4, speed: [0.35, 0.95],
       drag: 1.6, gravity: -0.85, wobble: { amp: 0.07, freq: 1.5 },
+      depthOffset: (p) => (p.r[1] - 0.5) * 0.6 * (0.2 + 0.8 * p.u),
       size: [0.065 * spScale, 0.115 * spScale], sizeOver: bump(0.3),
       color: [hotFor('motes'), accFor('motes')], glow: 0.9, alphaOver: fade(0.12, 0.35),
     });
@@ -234,6 +255,7 @@ export default defineEffect({
   id: 'celebration.victory-rays',
   title: 'Victory burst',
   category: 'celebration',
+  kind: 'lightcast',
   objects: [],
   use: 'A triumphant sunburst of turning light rays behind a trophy, character or banner when the player wins or claims a big reward.',
   find: {

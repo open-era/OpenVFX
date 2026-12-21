@@ -178,3 +178,169 @@ export const blockContactStar = defineShape({
   return vec4(inked(col, inkD), alpha);
 }`,
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// 3D solids for the depth-reworked guard: the hexagonal honeycomb barrier and crossed forearm bars are real
+// upright solids in space (local right, away, up; counterclockwise triangles from outside).
+
+/** A `custom` solid descriptor for fx.mesh. */
+export interface ShieldSolid {
+  kind: 'custom';
+  positions: number[];
+  indices: number[];
+}
+
+/** An `extrude` solid descriptor for fx.mesh. */
+export interface ShieldExtrude {
+  kind: 'extrude';
+  outline: [number, number][];
+  depth: number;
+  bevel: number;
+}
+
+/** Push one triangle of a solid, ordered counterclockwise as seen from its outward normal. */
+function emitFace(verts: number[][], indices: number[], a: number, b: number, c: number, nx: number, ny: number, nz: number): void {
+  const pa = verts[a]!;
+  const pb = verts[b]!;
+  const pc = verts[c]!;
+  const ux = pb[0]! - pa[0]!, uy = pb[1]! - pa[1]!, uz = pb[2]! - pa[2]!;
+  const vx = pc[0]! - pa[0]!, vy = pc[1]! - pa[1]!, vz = pc[2]! - pa[2]!;
+  const cx = uy * vz - uz * vy;
+  const cy = uz * vx - ux * vz;
+  const cz = ux * vy - uy * vx;
+  if (cx * nx + cy * ny + cz * nz < 0) indices.push(a, c, b);
+  else indices.push(a, b, c);
+}
+
+/** A rectangular bar centered at (cx, cz) in the upright x/z plane, its long axis along (ux, uz), thick in y. */
+function addBar(verts: number[][], indices: number[], cx: number, cz: number, ux: number, uz: number,
+  halfLen: number, halfW: number, halfY: number): void {
+  const vx = -uz;
+  const vz = ux;
+  const base = verts.length;
+  const corners: [number, number][] = [
+    [cx - ux * halfLen - vx * halfW, cz - uz * halfLen - vz * halfW],
+    [cx + ux * halfLen - vx * halfW, cz + uz * halfLen - vz * halfW],
+    [cx + ux * halfLen + vx * halfW, cz + uz * halfLen + vz * halfW],
+    [cx - ux * halfLen + vx * halfW, cz - uz * halfLen + vz * halfW],
+  ];
+  for (const y of [-halfY, halfY]) for (const [x, z] of corners) verts.push([x, y, z]);
+  const quad = (a: number, b: number, c: number, d: number, nx: number, ny: number, nz: number): void => {
+    emitFace(verts, indices, base + a, base + b, base + c, nx, ny, nz);
+    emitFace(verts, indices, base + a, base + c, base + d, nx, ny, nz);
+  };
+  quad(0, 1, 2, 3, 0, -1, 0);
+  quad(4, 5, 6, 7, 0, 1, 0);
+  quad(0, 1, 5, 4, -vx, 0, -vz);
+  quad(1, 2, 6, 5, ux, 0, uz);
+  quad(2, 3, 7, 6, vx, 0, vz);
+  quad(3, 0, 4, 7, -ux, 0, -uz);
+}
+
+/**
+ * The honeycomb cells of the guard barrier as a solid 3D lattice: pointy-top honeycomb cell bars filling the
+ * barrier inside the rim. Local units match the shader's quad uv, so `size` scales the lattice exactly as the
+ * drawn shape did. Density is capped so the whole effect stays inside the vertex budget.
+ */
+export function hexLatticeSolid(cells: number): ShieldSolid {
+  const verts: number[][] = [];
+  const indices: number[] = [];
+  // Honeycomb cells: pointy-top hex tiling with cell edge 0.577 * spacing, clipped inside the rim.
+  const cell = Math.min(4.5, Math.max(1.8, cells));
+  const spacing = 1 / cell;
+  const barW = 0.026 * Math.sqrt(3.6 / cell);
+  const rowH = spacing * 0.8660254;
+  const inRim = (x: number, z: number): boolean => Math.max(Math.abs(x) * 0.5 + Math.abs(z) * 0.8660254, Math.abs(x)) < 0.69;
+  const seen = new Set<string>();
+  const jMax = Math.ceil(1.05 / rowH) + 1;
+  const iMax = Math.ceil(1.05 / spacing) + 2;
+  for (let j = -jMax; j <= jMax; j += 1) {
+    const cz = j * rowH;
+    for (let i = -iMax; i <= iMax; i += 1) {
+      const cx = (i + (Math.abs(j) % 2) * 0.5) * spacing;
+      if (inRim(cx, cz)) {
+        const next: [number, number][] = [
+          [cx + spacing, cz],
+          [cx + spacing * 0.5, cz + rowH],
+          [cx - spacing * 0.5, cz + rowH],
+        ];
+        for (const [nx, nz] of next) {
+          const mx = (cx + nx) / 2;
+          const mz = (cz + nz) / 2;
+          if (inRim(mx, mz)) {
+            const key = Math.round(mx * 400) + ',' + Math.round(mz * 400);
+            if (!seen.has(key)) {
+              seen.add(key);
+              const ux = -((nz - cz) / spacing);
+              const uz = (nx - cx) / spacing;
+              addBar(verts, indices, mx, mz, ux, uz, spacing * 0.288675, barW, 0.05);
+            }
+          }
+        }
+      }
+    }
+  }
+  const positions: number[] = [];
+  for (const v of verts) positions.push(v[0]!, v[1]!, v[2]!);
+  return { kind: 'custom', positions, indices };
+}
+
+/**
+ * One side of the hexagonal outer rim as a beveled solid bar. `k` indexes the side from corner `k` to corner
+ * `k + 1` (vertices at 30 + 60k degrees, circumradius 0.72 / cos 30). Its centre is placed in local coordinates
+ * so the whole rim turns about the barrier centre with the mesh layer's tilt.
+ */
+export function hexRimBarSolid(k: number): ShieldExtrude {
+  const circum = 0.72 / Math.cos(Math.PI / 6);
+  const corner = (n: number): [number, number] => {
+    const a = (30 + 60 * n) * Math.PI / 180;
+    return [Math.cos(a) * circum, Math.sin(a) * circum];
+  };
+  const [x0, z0] = corner(k);
+  const [x1, z1] = corner(k + 1);
+  const dx = x1 - x0;
+  const dz = z1 - z0;
+  const len = Math.hypot(dx, dz);
+  const ux = dx / len;
+  const uz = dz / len;
+  const mx = (x0 + x1) / 2;
+  const mz = (z0 + z1) / 2;
+  const hl = len / 2 + 0.056;
+  const hw = 0.056;
+  const vx = -uz;
+  const vz = ux;
+  const outline: [number, number][] = [
+    [mx - ux * hl - vx * hw, mz - uz * hl - vz * hw],
+    [mx + ux * hl - vx * hw, mz + uz * hl - vz * hw],
+    [mx + ux * hl + vx * hw, mz + uz * hl + vz * hw],
+    [mx - ux * hl + vx * hw, mz - uz * hl + vz * hw],
+  ];
+  return { kind: 'extrude', outline, depth: 0.156, bevel: 0.018 };
+}
+
+/**
+ * One upright forearm guard bar as a beveled solid plate: tapered toward both ends, local half-length 0.72
+ * matching the shader's reach in uv. The mesh layer's tilt crosses the two forearms at `crossAngle`.
+ */
+export function guardBraceSolid(): ShieldExtrude {
+  const L = 0.72;
+  const Wc = 0.072;
+  const We = 0.045;
+  const M = 0.36;
+  const outline: [number, number][] = [[-We, -L], [-Wc, -M], [-Wc, M], [-We, L], [We, L], [Wc, M], [Wc, -M], [We, -L]];
+  return { kind: 'extrude', outline, depth: 0.16, bevel: 0.024 };
+}
+
+/**
+ * The six-pointed contact flare as a beveled solid star. Outer rays reach 0.72 in local units (the shader's uv
+ * length) and the inner notches 0.2.
+ */
+export function contactStarSolid(): ShieldExtrude {
+  const outline: [number, number][] = [];
+  for (let k = 0; k < 12; k += 1) {
+    const a = k * (Math.PI / 6);
+    const r = k % 2 === 0 ? 0.72 : 0.2;
+    outline.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  return { kind: 'extrude', outline, depth: 0.14, bevel: 0.012 };
+}

@@ -41,6 +41,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   let minTipX = 1e6;
   let maxTipX = -1e6;
   const centerTipX = bend * 0.52 * rise;
+  let tipZ = 0;
 
   for (let i = 0; i < count; i += 1) {
     // Arrange multiple sprouts symmetrically around the hero centre shoot.
@@ -59,6 +60,17 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const iconSize = 0.74 * bloomSize * scale;
     // End sprout and stem cleanly right at the pop moment so bloom layers never stack draw-item budget on top.
     const sproutDur = Math.max(0.22, myPop - delay);
+    // Depth: fan the shoots in a shallow arc around the vertical axis so each upright shoot owns its own z,
+    // and let it lean slightly toward the viewer as it climbs toward the light.
+    const fanZ = slot * 0.44;
+    const yaw = slot * 0.5;
+    // Upright plates tipped up toward the floor view's camera elevation, so the 0 degree view reads like
+    // the flat drawing and the 45 degree view shows the shoot turned in space.
+    const pitch = 0.38;
+    const facing: [number, number, number] = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+    const depthGain = myBend * 0.55 * myRise;
+    const zSwayAt = (time: number): number => (calm ? 0 : Math.sin(time * 9 + i * 2.3) * 0.07);
+    tipZ += fanZ + depthGain + (calm ? 0 : Math.sin(9 + i * 2.3) * 0.07);
 
     // ---- 1. Stems: curving tulip shoot ribbon pushing up from the crown right into the twin base leaves.
     const stemTop = Math.max(0.25, myRise - iconSize * 0.64);
@@ -74,7 +86,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
         const sway = calm ? 0 : Math.sin(u * 10 + i * 1.7) * 0.04 * s;
         const y = s * stemTop * climb;
         const lean = (tipX - crownX) * s * s * (0.28 + 0.72 * leanProgress) * climb;
-        return [crownX + lean + sway, y];
+        const z = fanZ + depthGain * s * s * (0.28 + 0.72 * leanProgress) * climb + zSwayAt(u) * s;
+        return [crownX + lean + sway, y, z];
       },
       head: (u) => ease.outCubic(Math.min(1, u / 0.40)),
       tail: keys([0, 0], [0.68, 0], [0.95, 1]),
@@ -91,13 +104,16 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'sprouts',
       at: delay,
       dur: sproutDur,
+      facing,
       pos: (u) => {
         const climb = ease.outBack(Math.min(1, u / 0.55));
         const leanProgress = ease.inOut(Math.min(1, Math.max(0, (u - 0.15) / 0.65)));
         const bob = calm ? 0 : Math.sin(u * 11 + i * 2.1) * 0.035;
         const x = crownX + (tipX - crownX) * (0.25 + 0.75 * leanProgress) * Math.min(1.05, climb);
         const y = 0.22 + (myRise - 0.22) * Math.min(1.05, climb) + bob;
-        return [x, y];
+        const zClimb = ease.outCubic(Math.min(1, u / 0.52));
+        const z = fanZ + depthGain * (0.28 + 0.72 * leanProgress) * zClimb + zSwayAt(u);
+        return [x, y, z];
       },
       size: (u) => {
         const swell = u > 0.78 ? 1 + 0.22 * ease.out((u - 0.78) / 0.13) : 1;
@@ -123,6 +139,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // ---- 3. Bloom: scalloped petal-pop ring erupting cleanly when the question mark pops!
   // Quad has generous room (radius <= 0.64 with 0.15 scallop stays well inside uv <= 0.82) so halo never clips quad borders.
   const popCenter: readonly [number, number] = [centerTipX, rise + 0.06];
+  const popZ = count > 0 ? tipZ / count : 0;
   const bloomDur = Math.min(0.36, DURATION - popBase - 0.06);
   const bouquetGain = 1 + (count - 1) * 0.06;
   const ringSize = 1.36 * bloomSize * bouquetGain;
@@ -131,7 +148,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'bloom',
     at: popBase,
     dur: bloomDur,
-    pos: popCenter,
+    pos: [popCenter[0], popCenter[1], popZ],
+    facing: 'floor',
     size: [ringSize * (1 + (count - 1) * 0.05), ringSize],
     color: own('bloom') ? 'primary' : 'secondary',
     color2: hot('bloom'),
@@ -151,7 +169,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'bloom',
       at: popBase,
       dur: bloomDur * 0.88,
-      pos: popCenter,
+      pos: [popCenter[0], popCenter[1], popZ],
       size: [ringSize * 0.92 * (1 + (count - 1) * 0.05), ringSize * 0.92],
       color: own('bloom') ? 'primary' : 'secondary',
       color2: hot('bloom'),
@@ -183,6 +201,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       count: Math.max(2, Math.round(dotCount * fx.intensity)),
       life: [dotLifeMin, dotLifeMax],
       from: popOrigin,
+      depthOffset: (p) => popZ + ((p.x - centerTipX) * 0.6 + (p.r[3] - 0.5) * 0.55) * p.u,
       spread: TAU,
       speed: [dotSpeed * 0.58, dotSpeed * 1.25],
       drag: 2.1,
@@ -210,6 +229,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       count: Math.max(2, Math.round(petalCount * fx.intensity)),
       life: [petalLifeMin, petalLifeMax],
       from: count === 1 ? { shape: 'disc', r: 0.22 * bloomSize, at: popCenter } : { shape: 'line', from: spanFrom, to: spanTo },
+      depthOffset: (p) => popZ + (p.x - centerTipX) * 0.45 + (p.r[3] - 0.5) * 0.6 * p.u,
       dir: Math.PI / 2 - bend * 0.35,
       spread: 2.7,
       speed: [petalSpeed * 0.56, petalSpeed * 1.22],
@@ -241,6 +261,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
         count === 1
           ? { shape: 'ring', r: 0.52 * bloomSize, at: [centerTipX, rise * 0.95] }
           : { shape: 'box', w: Math.max(0.8, maxTipX - minTipX + 0.6), h: 0.65 * bloomSize, at: [centerTipX, rise * 0.95] },
+      depthOffset: (p) => popZ * 0.85 + (p.x - centerTipX) * 0.3 + (p.r[3] - 0.5) * 0.6,
       spread: TAU,
       speed: calm ? [0.25, 0.65] : [0.55, 1.35],
       drag: 2.6,

@@ -19,18 +19,22 @@ function stands(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
   };
   const drop = (u: number) => 1 - smooth((u - sit) / 0.145);
   const open = (u: number) => smooth(u / 0.095) * (1 - smooth((u - 0.79) / 0.16));
+  const seatWidth = 2 * span / (Math.round(seats) + 0.4);
+  const tierDepth = seatWidth * spacing * fx.rand.range(0.76, 0.92);
   for (const row of [1, 0]) {
+    const z = (0.5 - row) * tierDepth;
     const p = {
       seats: Math.round(seats), row, front, reach, widthBand, lift: lift * Math.min(1.2, Math.sqrt(fx.intensity)),
       drop, spacing, lamps, calm: calm ? 0.39 : 1, open,
     };
     fx.shape(crowdSection, {
-      name: row ? 'backRow' : 'frontRow', dur: duration, size: span,
+      name: row ? 'backRow' : 'frontRow', dur: duration, size: span, facing: 'upright', pos: [0, 0, z],
       color: row ? 'secondary' : 'primary', color2: row ? 'primary' : 'secondary', color3: 'accent',
       p, alpha: u => u >= 0.95 ? 0 : 1, glow: 0,
     });
     fx.shape(crowdSection, {
       name: 'cheers', dur: duration, size: span, color: 'core', color2: 'accent',
+      facing: 'upright', pos: [0, 0, z + 0.04 * seatWidth],
       p: { ...p, marks: 1 }, alpha: u => u >= sit + 0.145 ? 0 : 1, glow: 0.6,
     });
   }

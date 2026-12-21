@@ -43,16 +43,15 @@ export default defineEffect({
       colors: ['#ac58ff', '#502d99', '#69ede1', '#eedfff'], params: { eyes: 0.55, radius: 1.08, slope: -0.12, roughness: 0.04 } },
   },
   build(fx) {
-    const { radius, breadth, brush, eyes, slope, roughness, drain } = fx.p;
+    const { radius, breadth, brush, eyes, slope, roughness, drain } = fx.p as Record<'radius' | 'breadth' | 'brush' | 'eyes' | 'slope' | 'roughness' | 'drain', number>;
     const calm = fx.reduced === true;
     const r = radius * Math.sqrt(fx.intensity);
     const height = keys([0, r*0.74], [0.07, r], [0.76, r], [0.82, r*0.91], [0.9, r*0.24], [0.94, 0]);
     const front = keys([0.1, 1.42], [0.1 + drain*0.56, 0.26], [0.1 + drain, -1.42]);
     const grief = keys([0.12, 0], [0.12 + drain*0.55, 0.24], [0.12 + drain*0.86, 1]);
-    const shared = { front, grief, tilt: slope, width: breadth, band: brush, rough: roughness, eyes };
-    // The upright portrait rises from its foot on the floor and sinks back into it: its quad's centre is lifted by
-    // the height of its chin above the floor contact at y = 0.
-    const lift = (u: number): [number, number] => [0, FOOT * height(u)];
+    const shared = { front, grief, tilt: slope, width: breadth, band: brush, rough: roughness, eyes, grain: fx.rand.range(-1, 1) };
+    // Keep the chin planted and contract the whole profile, including its depth, as the colour drains.
+    const lift = (depth: number) => (u: number): [number, number, number] => [0, FOOT * height(u), depth * height(u)];
     // The floor contact mark grows and shrinks with the portrait: spilled pigment and the mask's cast shadow below it.
     const poolW = keys([0, r*0.42], [0.07, r*0.92], [0.76, r*0.92], [0.82, r*0.84], [0.9, r*0.22], [0.94, 0]);
     const poolH = keys([0, r*0.16], [0.07, r*0.34], [0.76, r*0.34], [0.82, r*0.31], [0.9, r*0.08], [0.94, 0]);
@@ -61,16 +60,23 @@ export default defineEffect({
       color: 'secondary', color2: 'primary', color3: 'accent',
       p: { front, tilt: slope, rough: roughness, band: brush },
     });
+    // The temples roll back from the painted face; the recessed sections carry no duplicate features.
+    for (let i = 8; i >= 0; i--) {
+      const back = i / 8;
+      const span = Math.sqrt(1 - 0.7 * back * back);
+      fx.shape(facePaintDepth, {
+        name: 'portrait', facing: 'upright', pos: lift(0.08 - back * 0.48), dur: 2.4,
+        size: [u => height(u) * span, u => height(u) * (1 - 0.24 * back * back)],
+        color: 'core', color2: 'primary', color3: 'secondary', glow: 0,
+        p: { ...shared, pass: 0, back },
+      });
+    }
     fx.shape(facePaintDepth, {
-      name: 'portrait', pos: lift, dur: 2.4, size: height, color: 'core', color2: 'primary', color3: 'secondary', glow: 0,
-      p: { ...shared, pass: 0 },
-    });
-    fx.shape(facePaintDepth, {
-      name: 'pigment', pos: lift, dur: 2.4, size: height, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      name: 'pigment', facing: 'upright', pos: lift(0.089), dur: 2.4, size: height, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { ...shared, pass: 1 },
     });
     fx.shape(facePaintDepth, {
-      name: 'features', pos: lift, dur: 2.4, size: height, color: 'secondary', color2: 'core', color3: 'accent', glow: 0,
+      name: 'features', facing: 'upright', pos: lift(0.106), dur: 2.4, size: height, color: 'secondary', color2: 'core', color3: 'accent', glow: 0,
       p: { ...shared, pass: 2 },
     });
     // Drained pigment flecks lift off the mask and drift down through the air around it: born across the thickness of

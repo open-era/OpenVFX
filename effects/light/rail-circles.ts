@@ -1,4 +1,4 @@
-import { defineEffect, ease, fade, keys, TAU, type Fx, type Vec2 } from '../../core/index.ts';
+import { defineEffect, ease, fade, keys, TAU, type Fx, type Vec3 } from '../../core/index.ts';
 import { guideRail, railLight } from '../../shapes/light-rail-circles.ts';
 
 type Param = 'span' | 'gap' | 'bend' | 'gauge' | 'count' | 'radius' | 'rim' | 'wake' | 'pace' | 'hub';
@@ -16,13 +16,18 @@ function build(fx: Fx<Param>) {
   const r = Math.min(radius * power, 0.39 * span / n, 0.43 * gap);
   const box = span / 2 + 0.52;
   const height = bend + 0.54;
-
-  // A half turn reverses travel without changing the profile of the odd sine curve.
+  // Separate the two opposing tracks deeply in z so they read cleanly in parallax while keeping 2D exact.
   for (const side of [1, -1]) {
     const center = side * gap / 2;
-    const track = { pos: [0, center] as const, size: [box, height] as const, rot: side > 0 ? 0 : Math.PI };
+    const railZ = side * 0.56 * gap;
+    const facing: Vec3 = [0, 0, 1];
+    const track = { pos: [0, center, railZ] as Vec3, facing, size: [box, height] as const, rot: side > 0 ? 0 : Math.PI };
     const profile = { span: span / (2 * box), height: height / box, bend: bend / box };
-    const along = (s: number): Vec2 => [side * span * (s - 0.5), center + side * bend * Math.sin(TAU * (s - 0.5))];
+    const along = (s: number): Vec3 => {
+      const lx = side * span * (s - 0.5);
+      const ly = center + side * bend * Math.sin(TAU * (s - 0.5));
+      return [lx, ly, railZ];
+    };
     const time = (i: number, u: number) => calm
       ? (i + 0.48 + 0.09 * Math.sin(TAU * (u + phase))) / n
       : (u + (i + phase + (side < 0 ? 0.36 : 0)) / n) % 1;
@@ -30,6 +35,20 @@ function build(fx: Fx<Param>) {
       const v = time(i, u);
       return v - pace * Math.sin(TAU * v) / TAU;
     };
+    fx.ribbon({
+      name: 'rails',
+      path: (s) => {
+        const p = along(s);
+        return [p[0], p[1], p[2] - side * 0.08 - side * 0.14 * bend * Math.cos(TAU * (s - 0.5))];
+      },
+      width: 0.42 * weight,
+      taper: () => 1,
+      segments: 28,
+      color: ['secondary', 'primary', 'accent'],
+      alpha: 1,
+      glow: 0.04,
+      close: { size: retract, alpha: retract },
+    });
     fx.shape(guideRail, {
       ...track, name: 'rails', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.08,
       p: { ...profile, gauge: weight / box }, close: { p: { amount: retract }, alpha: retract },
@@ -45,7 +64,7 @@ function build(fx: Fx<Param>) {
     for (let i = 0; i < n; i++) {
       const size = 1.78 * r * (0.94 + 0.1 * fx.rand.next());
       fx.shape(railLight, {
-        name: 'circles', pos: u => along(progress(i, u)), size: u => size * ease.smooth(enter(time(i, u))),
+        name: 'circles', pos: u => along(progress(i, u)), facing, size: u => size * ease.smooth(enter(time(i, u))),
         color: 'primary', color2: 'core', color3: 'accent', glow: 0.78, close: { size: shut },
         p: { rim: rim * (0.68 + 0.26 * fx.look.solid), hub },
       });

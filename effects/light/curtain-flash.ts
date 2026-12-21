@@ -1,5 +1,12 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { flashDrapery } from '../../shapes/curtain-flash.ts';
+
+/** Unit facing normal in effect axes: right, up, toward the viewer. */
+function facing(yaw: number, pitch: number): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
 
 export default defineEffect({
   id: 'light.curtain-flash',
@@ -52,12 +59,21 @@ export default defineEffect({
     };
     const p = { pleats, opening, figure, rim, spill, phase, offset, power };
     const box = [(u: number) => span * size(u), (u: number) => height * size(u)] as const;
+    // The drapery hangs upright in space as a stage curtain: the pleated cloth stands nearest,
+    // the hidden figure's rim sits just behind it and the backlight glow deepest, each on its
+    // own upright plane turned a little differently so the layers parallax as the camera
+    // orbits, with a gentle depth billow when the flashes strike. Flat hosts ignore z and
+    // facing, so the 2D view keeps the exact original place, size, colour and timing.
+    const billow = (u: number) => (calm ? 0.35 : 1) * 0.055 * Math.sin(2.1 * Math.PI * u);
     fx.shape(flashDrapery, { name: 'curtain', dur: fx.duration, size: box, alpha,
-      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 0 } });
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      pos: (u: number) => [0, 0, 0.05 + billow(u)], facing: facing(-0.12, 0.025), p: { ...p, layer: 0 } });
     fx.shape(flashDrapery, { name: 'backlight', dur: fx.duration, size: box, alpha,
-      color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.62, p: { ...p, layer: 1 } });
+      color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.62,
+      pos: (u: number) => [0, 0, -0.20 + 0.25 * billow(u)], facing: facing(0.11, 0.06), p: { ...p, layer: 1 } });
     fx.shape(flashDrapery, { name: 'outline', dur: fx.duration, size: box, alpha,
-      color: 'core', color2: 'accent', color3: 'primary', glow: 0.34, p: { ...p, layer: 2 } });
+      color: 'core', color2: 'accent', color3: 'primary', glow: 0.34,
+      pos: (u: number) => [0, 0, -0.04 + 0.8 * billow(u)], facing: facing(-0.06, 0.015), p: { ...p, layer: 2 } });
     fx.sound('hit', { at: 0.18, pitch: 0.7, volume: 0.4 });
     fx.sound('hit', { at: 0.18 + interval, pitch: 0.85, volume: 0.22 });
   },

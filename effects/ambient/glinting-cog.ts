@@ -14,16 +14,24 @@ function wheel(fx: Fx<Params>, calm: boolean) {
     turn, count: 6 * Math.round(p.teeth / 6), root: p.root, spoke: p.spoke,
     bore: p.bore, shine: p.shine,
   };
+  // The cog stands upright in space, built as layers at distinct depths: a dark back edge, the painted metal
+  // face, the bearing boss proud of it and the two glints catching light just in front. Fixed in space, they
+  // foreshorten and slide past each other as the camera turns, so the wheel reads as a solid turning assembly.
+  const facing: [number, number, number] = [0, 0, 1];
+  const depth = size * 0.055;
   fx.shape(cogWheel, {
-    name: 'edge', size, close, color: 'secondary', color2: 'accent',
+    name: 'edge', size, close, pos: [0, 0, -depth * 0.8], facing,
+    color: 'secondary', color2: 'accent',
     p: { ...cuts, pass: 0 },
   });
   fx.shape(cogWheel, {
-    name: 'wheel', size, close, color: 'primary', color2: 'secondary', color3: 'core',
+    name: 'wheel', size, close, pos: [0, 0, 0], facing,
+    color: 'primary', color2: 'secondary', color3: 'core',
     p: { ...cuts, pass: 1 },
   });
   fx.shape(cogWheel, {
-    name: 'bearing', size, close, color: 'accent', color2: 'secondary', color3: 'core',
+    name: 'bearing', size, close, pos: [0, 0, depth], facing,
+    color: 'accent', color2: 'secondary', color3: 'core',
     p: { ...cuts, pass: 2 },
   });
   const beam = Math.min(1.2, Math.sqrt(fx.intensity));
@@ -31,6 +39,7 @@ function wheel(fx: Fx<Params>, calm: boolean) {
     const phase = (u: number) => (calm ? 0 : u * TAU) + (opposite ? 2.7 : 0);
     fx.shape(cogFlare, {
       name: opposite ? 'fleck' : 'glint', size: size * 1.17, close, glow: 0.45,
+      pos: [0, 0, depth * (opposite ? 1.35 : 1.15)], facing,
       color: fx.recoloured(opposite ? 'fleck' : 'glint', true) ? 'primary' : 'core', color2: 'secondary',
       p: {
         offset: (p.root - 0.07) * p.orbit / 1.17,

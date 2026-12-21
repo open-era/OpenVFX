@@ -4,7 +4,7 @@ import { defineShape } from '../core/define.ts';
 export const quiltFocus = defineShape({
   name: 'quilt-focus',
   about: 'Padded diamonds with a moving depth of field, inset embroidery and running stitch.',
-  params: { folds: 2.4, loft: 0.88, patches: 4.2, stitches: 6, phase: 0, focus: 0, aperture: 0.34, tilt: 0.3, part: 0, framing: 0.96 },
+  params: { folds: 2.4, loft: 0.88, patches: 4.2, stitches: 6, phase: 0, focus: 0, aperture: 0.34, tilt: 0.3, part: 0, framing: 0.96, stratum: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 point = uv / max(p_framing,0.001);
   float wave = (point.x + 0.13*point.y + 0.062*sin(4.3*point.y+p_phase))*3.14159*p_folds + p_phase;
@@ -25,6 +25,13 @@ export const quiltFocus = defineShape({
   float aa = max(0.008, PIXEL*p_patches*0.23);
   float lightness = 0.78 + p_loft*(0.17*cos(wave-0.35) + 0.11*ridge - 0.08*cos(2.0*wave));
   float puff = smoothstep(0.0,0.25,seam);
+  // Nest the batting under each crest. Thread belongs only to the uppermost
+  // surface at its cloth coordinate so the pattern stays single in projection.
+  float relief = (0.38 + 0.36*ridge + 0.26*puff) * smoothstep(0.045,0.18,-outline);
+  float level = min(3.0,floor(4.0*relief));
+  if (p_part < 0.5) {
+    if (p_stratum > 0.5) cover *= smoothstep(p_stratum-0.35,p_stratum+0.35,4.0*relief);
+  } else if (abs(level-p_stratum) > 0.5) return vec4(0.0);
   float shade = lightness * (1.0 - (0.42-0.33*blur)*(1.0-puff));
   if (p_part < 0.5) {
     // Filter each axis of the pieced fabric separately as the lens falls out of focus.

@@ -1,5 +1,55 @@
 import { defineShape } from '../core/define.ts';
 
+type CustomSolid = { readonly kind: 'custom'; readonly positions: readonly number[]; readonly indices: readonly number[] };
+
+/** Builds a turned hollow 3D porcelain saucer resting on z = 0, matching teaSaucer's oval projection and cup well. */
+export function buildSaucerSolid(well: number, depth: number, segments = 24): CustomSolid {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const yScale = depth * 0.82;
+  const yShift = 0.12 * depth;
+  const wellR = Math.max(0.28, Math.min(0.62, well));
+  const profile: readonly (readonly [number, number])[] = [
+    [0.42, 0.0],
+    [0.44, 0.055],
+    [0.7, 0.12],
+    [0.91, 0.24],
+    [0.88, 0.265],
+    [0.62, 0.19],
+    [wellR * 0.94, 0.115],
+  ];
+  const m = profile.length;
+  for (let i = 0; i < segments; i++) {
+    const a = (i * Math.PI * 2) / segments;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    for (let j = 0; j < m; j++) {
+      const [r, z] = profile[j]!;
+      positions.push(r * c, yShift + r * s * yScale, z);
+    }
+  }
+  for (let i = 0; i < segments; i++) {
+    const k = (i + 1) % segments;
+    for (let j = 0; j < m - 1; j++) {
+      const a0 = i * m + j;
+      const a1 = k * m + j;
+      const b1 = k * m + j + 1;
+      const b0 = i * m + j + 1;
+      indices.push(a0, a1, b1, a0, b1, b0);
+    }
+  }
+  const botCenter = positions.length / 3;
+  positions.push(0, yShift, 0);
+  const topCenter = botCenter + 1;
+  positions.push(0, yShift, 0.115);
+  for (let i = 0; i < segments; i++) {
+    const k = (i + 1) % segments;
+    indices.push(botCenter, k * m, i * m);
+    indices.push(topCenter, i * m + (m - 1), k * m + (m - 1));
+  }
+  return { kind: 'custom', positions, indices };
+}
+
 // The height offset between the lip, cup well and foot gives the china its shallow profile.
 export const teaSaucer = defineShape({
   name: 'tea-saucer',

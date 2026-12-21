@@ -67,23 +67,31 @@ export default defineEffect({
     const swell = (u: number) => open(u) * (0.42 + 1.6 * pulse(u));
     const crest = (s: number, u: number) => wave * Math.sin(Math.PI * s) *
       (1.38 + Math.sin(tau * (3.5 * s - (calm ? 0 : 2 * u) + phase)));
-    // The lip lights up from within; the pulse never displaces the bank itself.
+    // The lip lights up from within on the ground; the pulse never displaces the bank itself.
     fx.shape(powderBank, {
-      name: 'snowbank', size: [1.12 * span, u => 1.18 * depth * open(u)],
+      name: 'snowbank', space: 'ground', pos: [0, 0, 0.04], size: [1.12 * span, u => 1.18 * depth * open(u)],
       color: 'core', color2: 'primary', color3: 'secondary',
       p: { phase, roughness, thaw, front, light: pulse },
     });
     const ribbonTime = 0.94;
     const taper = (s: number) => Math.sin(Math.PI * s) ** 0.38;
     for (const side of [-1, 1]) {
-      fx.ribbon({ name: 'radiance', segments: 48, dur: ribbonTime * fx.duration,
-        path: (s, u) => [(s * 2 - 1) * span, crest(s, u * ribbonTime) + side * depth * (0.27 + 0.83 * pulse(u * ribbonTime)) * taper(s)],
+      fx.ribbon({ name: 'radiance', space: 'ground', segments: 48, dur: ribbonTime * fx.duration,
+        path: (s, u) => [
+          (s * 2 - 1) * span,
+          crest(s, u * ribbonTime) + side * depth * (0.27 + 0.83 * pulse(u * ribbonTime)) * taper(s),
+          0.08 + 0.16 * pulse(u * ribbonTime) * taper(s),
+        ],
         width: u => width * k * open(u * ribbonTime) * (0.23 + 0.6 * pulse(u * ribbonTime)), taper,
         color: ['secondary', 'accent', 'primary', 'accent', 'secondary'], glow: 0.6,
       });
       const echo = side < 0;
-      fx.ribbon({ name: echo ? 'echo' : 'seam', segments: 80, dur: ribbonTime * fx.duration,
-        path: (s, u) => [(s * 2 - 1) * span, side * crest(s, u * ribbonTime) + (echo ? 2.65 * wave : 0)],
+      fx.ribbon({ name: echo ? 'echo' : 'seam', space: 'ground', segments: 80, dur: ribbonTime * fx.duration,
+        path: (s, u) => [
+          (s * 2 - 1) * span,
+          side * crest(s, u * ribbonTime) + (echo ? 2.65 * wave : 0),
+          echo ? 0.10 + 0.14 * Math.sin(Math.PI * s) : 0.12 + 0.09 * pulse(u * ribbonTime) * taper(s),
+        ],
         tail: u => thaw * Math.max(0, Math.min(1, (front(u * ribbonTime) + 0.88) / 2)),
         head: u => 1 - thaw * Math.max(0, (0.91 - front(u * ribbonTime)) / 2),
         width: u => width * k * (echo ? 1.95 : 1) * swell(u * ribbonTime), taper,
@@ -95,17 +103,19 @@ export default defineEffect({
     for (let i = 0; i < count; i++) {
       const x = 2 * ((i + fx.rand.range(0.35, 0.65)) / count) - 1;
       const y = (depth * 0.6 + radius * fx.rand.range(1.18, 2.1)) * (i % 3 === 1 ? -1 : 1);
+      const z = fx.rand.range(0.18, 0.42);
       const r = radius * k * fx.rand.range(0.85, 1.18);
       const a = fx.rand.range(-0.45, 0.45);
-      fx.shape(iceRosette, { name: 'crystals', pos: [x * span, y], rot: a,
+      fx.shape(iceRosette, { name: 'crystals', space: 'ground', facing: 'upright', pos: [x * span, y, z], rot: a,
         size: u => r * open(u) * (0.65 + 0.58 * pulse(u - 0.07 * Math.abs(x))) *
           (1 - thaw * Math.min(1, Math.max(0, (front(u) - x) * 4))),
         color: 'core', color2: 'accent', glow: 0.34,
       });
     }
-    fx.sprites({ name: 'powder', sprite: 'mote', count: count * 7 * fx.intensity,
+    fx.sprites({ name: 'powder', space: 'ground', sprite: 'mote', count: count * 7 * fx.intensity,
       at: 0.07, emit: 1.46, life: [0.35, 0.66],
       from: { shape: 'line', from: [-0.88 * span, depth * 0.48], to: [0.88 * span, depth * 0.48] },
+      depthOffset: (p) => 0.06 + (0.65 + 0.85 * p.r[3]) * Math.sin(Math.PI * Math.min(1, p.u)) * (calm ? 0.45 : 0.95),
       dir: Math.PI / 2, spread: 1.1, speed: calm ? 0.5 : [0.9, 2.7], gravity: 5.5,
       size: [radius * 0.18, radius * 0.35], sizeOver: keys([0, 0], [0.22, 1], [1, 0]),
       color: ['core', 'primary', 'accent'], glow: 0.48,

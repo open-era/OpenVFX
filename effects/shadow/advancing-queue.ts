@@ -63,16 +63,20 @@ export default defineEffect({
       return { pos, scale, reach, pose, brightCoat: i % 2 === 1 };
     });
     for (const { pos, scale, reach, pose } of line) {
-      fx.shape(queueWalker, { name: 'shadows', pos: u => {
+      fx.shape(queueWalker, { name: 'shadows', space: 'ground', pos: u => {
+        const [x, away] = pos(u);
         const mid = 0.5 * scale(u) * reach(u);
-        return [pos(u)[0] - lean * mid, -mid];
+        return [x - lean * mid, away - mid];
       }, size: u => scale(u) * 0.58 * Math.max(1, reach(u)),
         color: 'secondary', color2: 'primary', glow: 0, p: { ...pose, mode: 1, reach, lean } });
     }
     for (const { pos, scale, pose, brightCoat } of line) {
-      fx.shape(queueWalker, { name: 'contact', pos, size: u => scale(u) * 0.285,
+      fx.shape(queueWalker, { name: 'contact', space: 'ground', pos, size: u => scale(u) * 0.285,
         color: 'secondary', glow: 0, p: { mode: 2 } });
-      fx.shape(queueWalker, { name: 'walkers', pos: u => [pos(u)[0], 0.5 * scale(u)], size: u => scale(u) * 0.58,
+      fx.shape(queueWalker, { name: 'walkers', facing: 'upright', pos: u => {
+        const [x, away] = pos(u);
+        return [x, 0.5 * scale(u), -away];
+      }, size: u => scale(u) * 0.58,
         color: brightCoat ? 'accent' : 'primary', color2: 'secondary', color3: brightCoat ? 'primary' : 'accent', glow: 0, p: pose });
     }
     for (const at of [0.7, 1.12, 1.87, 2.28]) fx.sound('hit', { at, volume: 0.08, pitch: 0.72 });

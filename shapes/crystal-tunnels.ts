@@ -3,6 +3,50 @@
 // gated by EDGE so flat themes (toon, pixel) draw crisp opaque facets, tubes and ink outlines instead.
 import { defineShape } from '../core/define.ts';
 
+type CustomSolid = { readonly kind: 'custom'; readonly positions: readonly number[]; readonly indices: readonly number[] };
+
+/** Exact double-terminated faceted hexagonal crystal body matching GEM_GLSL (radius 0.96, slightly inset so 2D stays crisp). */
+export const crystalGemSolid: CustomSolid = (() => {
+  const s = 0.94;
+  const depth = 0.24;
+  // CCW looking from the front (-away): top, upper-left, lower-left, bottom, lower-right, upper-right.
+  const girdle: readonly (readonly [number, number])[] = [
+    [0, 0.96 * s],
+    [-0.56 * s, 0.42 * s],
+    [-0.48 * s, -0.44 * s],
+    [0, -0.96 * s],
+    [0.48 * s, -0.44 * s],
+    [0.56 * s, 0.42 * s],
+  ];
+  const table: readonly (readonly [number, number])[] = [
+    [0, 0.5 * s],
+    [-0.32 * s, 0.24 * s],
+    [-0.265 * s, -0.243 * s],
+    [0, -0.5 * s],
+    [0.265 * s, -0.243 * s],
+    [0.32 * s, 0.24 * s],
+  ];
+  const positions: number[] = [];
+  const indices: number[] = [];
+  // 0..5 girdle (away = 0), 6..11 front table (away = -depth), 12..17 back table (away = +depth).
+  for (let i = 0; i < 6; i++) positions.push(girdle[i]![0], 0, girdle[i]![1]);
+  for (let i = 0; i < 6; i++) positions.push(table[i]![0], -depth, table[i]![1]);
+  for (let i = 0; i < 6; i++) positions.push(table[i]![0], depth, table[i]![1]);
+  for (let i = 0; i < 6; i++) {
+    const k = (i + 1) % 6;
+    // Front crown facets facing outward and toward the viewer (-away).
+    indices.push(i, k, 6 + k, i, 6 + k, 6 + i);
+    // Back crown facets facing outward and away (+away).
+    indices.push(k, i, 12 + i, k, 12 + i, 12 + k);
+  }
+  for (let i = 1; i < 5; i++) {
+    // Front table cap (-away) and back table cap (+away).
+    indices.push(6, 6 + i, 6 + i + 1);
+    indices.push(12, 12 + i + 1, 12 + i);
+  }
+  return { kind: 'custom', positions, indices };
+})();
+
 // Shared signed distances in the crystal's own quad space (uv -1..1, a tall pointed hexagonal gem). `gemDist` is
 // negative inside the silhouette; `tableDist` is negative inside the elongated hexagonal table facet.
 const GEM_GLSL = `

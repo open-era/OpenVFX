@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { coilBrush, woundWire } from '../../shapes/coil-brush-clean.ts';
 
 const duration = 3.2;
@@ -51,11 +52,28 @@ export default defineEffect({
     const angle = (t: number) => start + tau * turns * sweep(t);
     const reach = (t: number) => r * (0.86 - 0.72 * sweep(t));
     fx.shape(woundWire, {
-      name: 'coil', size, dur: duration, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'coil', space: 'ground', pos: [0, 0, 0.02], size, dur: duration, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { ...wire, gleam: u => calm ? -2 : -1.28 + 2.56 * smooth((u * duration - finish) / 0.44) },
     });
+    // Raised gleaming highlight ribbon traces the freshly scrubbed spiral just above the coil floor plane.
+    fx.ribbon({
+      name: 'coil', space: 'ground', dur: duration, segments: 72,
+      path: (s, u): Vec3 => {
+        const sc = size(u) / Math.max(0.001, r);
+        const a = start + tau * turns * s;
+        const rad = r * (0.86 - 0.72 * s) * sc;
+        return [rad * Math.cos(a), rad * Math.sin(a), 0.065 * r * sc];
+      },
+      head: u => Math.max(0, Math.min(1, sweep((u * duration - contact) / pass))),
+      tail: 0,
+      width: u => 0.75 * wire.gauge * size(u),
+      taper: s => 0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, Math.max(0, s))) ** 0.4,
+      color: ['primary', 'core', 'primary'],
+      alpha: u => smooth((u * duration - contact) / 0.12) * smooth((3.12 - u * duration) / 0.35),
+      glow: 0.35,
+    });
     fx.shape(woundWire, {
-      name: 'scale', size, dur: duration, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0,
+      name: 'scale', space: 'ground', pos: [0, 0, 0.045], size, dur: duration, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0,
       p: { ...wire, crust: 1, grit, clean: u => sweep((u * duration - contact) / pass) },
     });
 
@@ -65,17 +83,18 @@ export default defineEffect({
     const time = (u: number) => (u * (toolPass + 0.26) - 0.10) / pass;
     const point = (u: number) => Math.max(0, Math.min(toolPass / pass, time(u)));
     fx.shape(coilBrush, {
-      name: 'brush', at: contact - 0.10, dur: toolPass + 0.26, size: u => 1.25 * grip(time(u)),
-      pos: u => {
+      name: 'brush', space: 'ground', at: contact - 0.10, dur: toolPass + 0.26, size: u => 1.25 * grip(time(u)),
+      pos: (u): Vec3 => {
         const t = point(u);
         const offset = 0.82 * grip(time(u));
         return [reach(t) * Math.cos(angle(t)) + offset * Math.cos(tilt(t)),
-          reach(t) * Math.sin(angle(t)) + offset * Math.sin(tilt(t))];
+          reach(t) * Math.sin(angle(t)) + offset * Math.sin(tilt(t)),
+          0.11 * r];
       },
       rot: u => tilt(point(u)), color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
       p: { bend: u => calm ? 0 : -0.11 * Math.cos(angle(point(u)) - tilt(point(u))), fan: 0.29 + gauge * 0.26 },
     });
-    // Short bursts originate on the centreline at their actual emission times.
+    // Short bursts originate on the centreline at their actual emission times and arc up off the coil.
     const sprays = Math.ceil(turns * 10);
     const speed = r * flick * (calm ? 0.32 : 1);
     for (let i = 0; i < sprays; i++) {
@@ -84,8 +103,9 @@ export default defineEffect({
       const x = reach(t) * Math.cos(a);
       const y = reach(t) * Math.sin(a);
       fx.sprites({
-        name: 'chips', at: contact + t * pass, count: chips * fx.intensity / sprays,
+        name: 'chips', space: 'ground', at: contact + t * pass, count: chips * fx.intensity / sprays,
         from: { shape: 'disc', at: [x, y], r: 0.043 * r }, sprite: 'shard',
+        depthOffset: p => (0.07 + p.r[3]! * 0.18 + Math.sin(p.u * Math.PI) * 0.42) * r,
         dir: a + 0.46, spread: 1.38, speed: [0.85 * speed, 1.36 * speed], gravity: 3.8 * r, drag: 2.55,
         life: [0.17, 0.285], size: [0.031 * r, 0.057 * r], aspect: [1.1, 1.85],
         sizeOver: u => 1 - smooth(u), color: ['accent', 'primary', 'secondary'], glow: 0,

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys, lerp, TAU } from '../../core/index.ts';
-import type { Role, Vec2 } from '../../core/index.ts';
+import type { Role, Vec2, Vec3 } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
 
 /** One drawing of the pear, in seconds: three seconds is a whole number of drawings in the stepped themes. */
@@ -108,10 +108,12 @@ export default defineEffect({
     // neck, goes down the left side, round the base, up the right side and then climbs the stem to its tip.
     const px: number[] = [];
     const py: number[] = [];
+    const pz: number[] = [];
     const raw: number[] = [];
     for (let i = 0; i <= BODY + STEM; i += 1) {
       let x: number;
       let y: number;
+      let z: number;
       let r: number;
       if (i <= BODY) {
         const a = (TAU * i) / BODY;
@@ -120,6 +122,8 @@ export default defineEffect({
         const w = W * (0.16 + 0.84 * (k * k * (3 - 2 * k)) ** 0.9);
         x = -Math.sin(a) * w;
         y = H * Math.cos(a);
+        // Sculpt the stroke in depth: left cheek swings forward, right back, heavy base bows outward.
+        z = 0.38 * w * Math.sin(a) + 0.16 * size * c;
         const h = Math.sin(a / 2);
         // The pen builds pressure down the left side, is heaviest at the base and lets go on the way up.
         r = a <= Math.PI ? 0.3 + 0.7 * h ** 1.5 : 0.2 + 0.8 * h ** 2.5;
@@ -127,10 +131,12 @@ export default defineEffect({
         const t = (i - BODY) / STEM;
         x = 0.5 * L * t * t;
         y = H + L * t;
+        z = 0.24 * L * t * t;
         r = 0.2 * (1 - t) ** 1.5;
       }
       px.push(x);
       py.push(y);
+      pz.push(z);
       raw.push(r);
     }
     // A hand's tremble, along each point's normal.
@@ -176,6 +182,11 @@ export default defineEffect({
       const [i, f] = find(s);
       const j = Math.min(n - 1, i + 1);
       return [lerp(px[i]!, px[j]!, f), lerp(py[i]!, py[j]!, f)];
+    };
+    const at3 = (s: number, dz = 0): Vec3 => {
+      const [i, f] = find(s);
+      const j = Math.min(n - 1, i + 1);
+      return [lerp(px[i]!, px[j]!, f), lerp(py[i]!, py[j]!, f), lerp(pz[i]!, pz[j]!, f) + dz];
     };
     const heading = (s: number): number => {
       const [i, f] = find(s);
@@ -230,9 +241,9 @@ export default defineEffect({
 
     // ---- the shade: the same line printed a little off the register in the contrast colour, behind the ink.
     const nudge = 0.07 * size;
-    const shift = (s: number): Vec2 => {
-      const [x, y] = at(s);
-      return [x + nudge, y - nudge];
+    const shift = (s: number): Vec3 => {
+      const [x, y, z] = at3(s, -0.12 * size);
+      return [x + nudge, y - nudge, z];
     };
     const lag = 0.04;
     fx.ribbon({
@@ -243,18 +254,18 @@ export default defineEffect({
 
     // ---- the ink: the line itself, in the main colour with the deep colour toward the end.
     fx.ribbon({
-      name: 'line', path: (s) => at(s), head, tail, width: widthOf(1), taper: wide,
+      name: 'line', path: (s) => at3(s), head, tail, width: widthOf(1), taper: wide,
       color: ['primary', 'primary', 'secondary', 'secondary'], alpha: 1, glow: 0.5, segments: SEGMENTS,
       close: { size: keys([0, 1], [0.7, 0]), alpha: keys([0, 1], [0.7, 0]) },
     });
 
     // ---- the sheen: a pale thread of light along the heavy stretches of the line, a little to one side.
     const lit = (s: number): number => Math.max(0, weight(s) - 0.4) / 0.6;
-    const glint = (s: number): Vec2 => {
-      const [x, y] = at(s);
+    const glint = (s: number): Vec3 => {
+      const [x, y, z] = at3(s, 0.055 * size);
       const a = heading(s) + Math.PI / 2;
       const off = 0.2 * tipWidth * press() * weight(s);
-      return [x + Math.cos(a) * off, y + Math.sin(a) * off];
+      return [x + Math.cos(a) * off, y + Math.sin(a) * off, z];
     };
     fx.ribbon({
       name: 'sheen', path: glint, head: (u) => draw(u - 0.02), tail: (u) => tail(u + 0.02), width: widthOf(0.22), taper: (s) => lit(s),
@@ -265,25 +276,27 @@ export default defineEffect({
     // ---- the nib: a bright point riding the head of the line while the pen is down. When the pen lifts it glides back to
     // where it began and hovers small there, so the loop joins up with nothing jumping at the seam.
     fx.shape(disc, {
-      name: 'nib', pos: (u) => { const [x, y] = at(head(u)); const [x0, y0] = at(0); const k = ease.inOut(clamp01((u - d) / (1 - d))); return [lerp(x, x0, k), lerp(y, y0, k)]; }, size: (u) => keys([0, 0.35], [0.03, 1], [d, 1], [d + 0.06, 0.35], [1, 0.35])(u) * 1.0 * Math.max(0.16, tipWidth * press() * weight(head(u)) * 1.4 + 0.07 * chunk),
+      name: 'nib', pos: (u) => { const [x, y, z] = at3(head(u), 0.08 * size); const [x0, y0, z0] = at3(0, 0.08 * size); const k = ease.inOut(clamp01((u - d) / (1 - d))); return [lerp(x, x0, k), lerp(y, y0, k), lerp(z, z0, k)]; }, size: (u) => keys([0, 0.35], [0.03, 1], [d, 1], [d + 0.06, 0.35], [1, 0.35])(u) * 1.0 * Math.max(0.16, tipWidth * press() * weight(head(u)) * 1.4 + 0.07 * chunk),
       color: hot('nib'), color2: 'primary', glow: 1, alpha: 1, p: { radius: 0.35, hole: 0, bloom: 0.9 },
       close: { size: 0 },
     });
 
     // ---- drops flicked off where the pen is heaviest and where it lifts from the stem.
-    const [bx, by] = at(sBase);
-    const [tx, ty] = at(sTip);
+    const [bx, by, bz] = at3(sBase);
+    const [tx, ty, tz] = at3(sTip);
     const drops = Math.round(splatter);
     if (drops > 0) {
       fx.sprites({
         name: 'drops', sprite: 'mote', at: whenBase, count: drops * fx.intensity, emit: 0.1, life: [0.3, 0.5],
-        from: { shape: 'disc', r: 0.1 * size, at: [bx, by] }, dir: Math.PI / 2, spread: 2.4, speed: [1.2, 2.4], gravity: 6, drag: 0.8,
+        from: { shape: 'disc', r: 0.1 * size, at: [bx, by] }, depthOffset: (p) => bz + (p.r[3] - 0.5) * 0.9 * size * p.u,
+        dir: Math.PI / 2, spread: 2.4, speed: [1.2, 2.4], gravity: 6, drag: 0.8,
         size: [0.04, 0.075], sizeOver: fall(0.5), color: ['accent', 'primary', 'secondary'], glow: 0.4,
         close: { size: keys([0, 1], [0.4, 0]) },
       });
       fx.sprites({
         name: 'drops', sprite: 'mote', at: whenTip, count: Math.max(1, Math.round(drops * 0.4)) * fx.intensity, emit: 0.08, life: [0.35, 0.6],
-        from: { shape: 'point', at: [tx, ty] }, dir: Math.PI / 2, spread: 2, speed: [0.8, 1.6], gravity: 5, drag: 0.8,
+        from: { shape: 'point', at: [tx, ty] }, depthOffset: (p) => tz + (p.r[3] - 0.5) * 0.7 * size * p.u,
+        dir: Math.PI / 2, spread: 2, speed: [0.8, 1.6], gravity: 5, drag: 0.8,
         size: [0.04, 0.07], sizeOver: fall(0.5), color: ['primary', 'accent'], glow: 0.4,
         close: { size: keys([0, 1], [0.4, 0]) },
       });
@@ -296,7 +309,8 @@ export default defineEffect({
       const [cx, cy] = at(sBase + 0.07);
       fx.sprites({
         name: 'grain', sprite: 'mote', at: Math.max(0, whenBase - 0.15), count: specks * fx.intensity, emit: 0.3, life: [0.5, 0.9],
-        from: { shape: 'line', from: [ax, ay], to: [cx, cy] }, dir: 0, spread: TAU, speed: [0.2, 0.7], gravity: 0.6, drag: 1.5,
+        from: { shape: 'line', from: [ax, ay], to: [cx, cy] }, depthOffset: (p) => bz + (p.r[3] - 0.5) * 0.6 * size * p.u,
+        dir: 0, spread: TAU, speed: [0.2, 0.7], gravity: 0.6, drag: 1.5,
         size: [0.04, 0.07], sizeOver: fall(0.3), color: ['secondary', 'accent', 'secondary'], glow: 0.3,
         close: { size: keys([0, 1], [0.4, 0]) },
       });

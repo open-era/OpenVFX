@@ -5,8 +5,13 @@ import { defineShape } from '../core/index.ts';
 export const ripplingRug = defineShape({
   name: 'rippling-rug',
   about: 'A woven runner in oblique view, with rolling folds, knotted ends and passing gusts.',
-  params: { layer: 0, depth: 0.34, lift: 0.12, waves: 1.6, phase: 0, trim: 0.11, knots: 11, fringe: 0.1, breeze: 1 },
+  params: { layer: 0, depth: 0.34, lift: 0.12, waves: 1.6, phase: 0, trim: 0.11, knots: 11, fringe: 0.1, breeze: 1,
+    x0: -1, x1: 1, cut0: -2, cut1: 2 },
   glsl: `vec4 shape(vec2 uv) {
+  // A panel of a folding curtain: gx is the slice of the whole drawing this panel carries, and cut0..cut1
+  // keeps only its own slice, so panels tile the drawing seamlessly in 2D and fold in depth in 3D.
+  float gx = mix(p_x0, p_x1, 0.5 * (uv.x + 1.0));
+  if (step(p_cut0, gx) * (1.0 - step(p_cut1, gx)) < 0.5) return vec4(0.0);
   float t = p_phase + 6.2831853*PLAY;
   if (p_layer > 2.5) {
     float d = 2.0;
@@ -23,7 +28,7 @@ export const ripplingRug = defineShape({
     }
     return vec4(mix(c0,c1,0.5+0.45*uv.x), fillw(d,0.022));
   }
-  float x = (uv.x - uv.y*0.2)/0.69;
+  float x = (gx - uv.y*0.2)/0.69;
   float beyond = max(0.0,abs(x)-1.0)*0.69;
   float anchor = clamp(x,-1.0,1.0);
   float angle = 3.141593*p_waves*anchor - t + 0.14*sin(t + anchor);

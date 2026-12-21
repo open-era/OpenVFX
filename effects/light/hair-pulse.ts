@@ -19,16 +19,18 @@ function paint(fx: Paint, calm: boolean) {
     const lock = Math.sin(lane * 5.4);
     const reach = floor ? 1 : 1 - 0.12 * grain - 0.055 * lane * lane;
     const width = weight * (floor ? 1 : 0.72 + 0.53 * grain);
-    const path = (s: number, u: number): [number, number] => {
+    const path = (s: number, u: number): [number, number, number] => {
       const t = s * reach;
       const x = length * (t - 0.46);
-      if (floor) return [x, lane * spread];
+      if (floor) return [x, lane * spread, 0.04];
       // The roots share a comb line. Each lock opens, folds over its neighbour and curls free at the tip.
       const drift = calm ? 0 : 0.12 * s * Math.sin(6.28 * (u - s) + lane);
       const fold = Math.sin(6.28 * t - 0.35 + lane * 0.4);
       const fan = lane * spread * (0.38 + 0.57 * s + 0.28 * Math.sin(3.14 * s));
       const flyaway = s * (0.16 * lock + 0.25 * (grain - 0.5)) * Math.sin(8 * s + lane);
-      return [x, fan + curl * (0.63 - 1.21 * t + 0.38 * fold + flyaway + drift)];
+      const zRoot = lane * spread * 0.48 + (grain - 0.5) * 0.32;
+      const zWave = curl * s * (0.64 * Math.sin(4.7 * t + lane * 1.1) + 0.32 * lock + 0.2 * (grain - 0.5)) + drift * 0.8;
+      return [x, fan + curl * (0.63 - 1.21 * t + 0.38 * fold + flyaway + drift), zRoot * (0.45 + 0.55 * s) + zWave];
     };
     const front = (u: number) => {
       const phase = (u * 2) % 1;

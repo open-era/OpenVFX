@@ -83,18 +83,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // The field: mown stripes, yard lines and a centre circle under the ranks.
   fx.shape(bandField, {
-    name: 'field', size: [(u) => wf * seen(u), (u) => hf * seen(u)], color: 'secondary', color2: 'accent', glow: 0.2,
+    name: 'field', space: 'ground', size: [(u) => wf * seen(u), (u) => hf * seen(u)], color: 'secondary', color2: 'accent', glow: 0.2,
     alpha: flat ? 1 : keys([0, 0], [0.06, 1], [0.93, 1], [1, 0]),
     p: { margin: 0.4, lines: fx.p.lines, border: 0.07, circle: R * 0.5, solid: flat ? 1 : 0 },
   });
 
+  // The marchers stand on the turf: the field, the ranks and the gap pulse all lie in the ground plane, so the
+  // ranks fold and turn across the field in the floor view as well as from above.
   const mark = (pen: Pen, x: number, y: number, k: number, role: Role, big: number, sprite: 'mote' | 'flare'): void => {
     if (k <= 0.08) return;
     pen.mark({ x, y, size: unit * big * k, sprite, color: role, alpha: 1, glow: sprite === 'flare' ? 1 : 0.8 });
   };
   const players = plan.players;
   fx.sim<Record<string, never>>({
-    name: 'ranks',
+    name: 'ranks', space: 'ground',
     init: () => ({}),
     step: () => undefined,
     draw: (_s, pen, t, io) => {
@@ -109,7 +111,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   // Two leaders walk the ends of the middle rank, so the gap is marked by two bright marks as it closes and sets.
   fx.sim<Record<string, never>>({
-    name: 'leaders',
+    name: 'leaders', space: 'ground',
     init: () => ({}),
     step: () => undefined,
     draw: (_s, pen, t) => {
@@ -126,12 +128,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const dur = DURATION - 0.1 - at;
   if (soft) {
     fx.shape(glow, {
-      name: 'flare', at, dur, pos: [0, R], size: R * 0.55, color: 'core', color2: 'accent', glow: 1,
+      name: 'flare', space: 'ground', at, dur, pos: [0, R], size: R * 0.55, color: 'core', color2: 'accent', glow: 1,
       alpha: keys([0, 0], [0.25, 0.8], [1, 0]),
     });
   } else {
     fx.shape(solidRing, {
-      name: 'flare', at, dur, pos: [0, R], size: R * 0.3, color: 'core', color2: 'accent', glow: 0,
+      name: 'flare', space: 'ground', at, dur, pos: [0, R], size: R * 0.3, color: 'core', color2: 'accent', glow: 0,
       p: { radius: (u) => 0.25 + 0.6 * ease.outCubic(u), width: fall(0, ease.in) },
     });
   }

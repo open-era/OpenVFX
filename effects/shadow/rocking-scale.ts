@@ -1,4 +1,4 @@
-import { defineEffect, ease, TAU, type Fx } from '../../core/index.ts';
+import { defineEffect, ease, TAU, type Fx, type Vec3 } from '../../core/index.ts';
 import { scaleProjection } from '../../shapes/rocking-scale.ts';
 
 type Control = 'radius' | 'span' | 'drop' | 'pan' | 'rock' | 'sway' | 'softness' | 'slant';
@@ -12,14 +12,47 @@ function projection(still: boolean) {
     const angle = (u: number) => rock * Math.sin(cycle(u)) * (still ? 0.25 : 1);
     // The cords lag the beam; their ends move in an arc, not on a vertical track.
     const lag = (u: number) => still ? 0 : sway * Math.sin(2 * cycle(u) - 0.83);
+    // The hanging dishes also swing towards and away from the viewer in depth, in step with their cords.
+    const swing = (u: number) => still ? 0 : Math.sin(2 * cycle(u) - 0.83);
     const size = radius * Math.sqrt(fx.intensity);
     const close = { size: (u: number) => 1 - ease.smooth(Math.min(1, u * 1.45)) };
-    for (const [layer, name] of (['lamplight', 'penumbra', 'silhouette'] as const).entries()) {
-      fx.shape(scaleProjection, {
-        name, size, close, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent',
-        p: { layer, span, drop, pan, slant, angle, lag, softness, grain },
-      });
-    }
+    const paint = { size, close, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent' } as const;
+    const shared = { span, drop, pan, slant, angle, lag, softness, grain };
+    // 3D-first: the lamplight pool lies on the wall plane behind everything and the soft penumbra
+    // floats just in front of it. The balance itself stands in space as separate upright parts, each
+    // on its own depth lane: the stepped stand, flared column and pierced finial ride the wall, the
+    // rocking beam reaches forward with its hanging pointer, the pivot ring sits between them, and
+    // the two hanging dishes stand forward on turned planes, swinging through depth as the beam
+    // tips. Flat 2D hosts ignore z and facing, and every part is still projected whole, so the 2D
+    // sheet keeps the same position, size, colour and timing.
+    fx.shape(scaleProjection, {
+      ...paint, name: 'lamplight', pos: [0, 0, -0.55], facing: 'upright',
+      p: { layer: 0, ...shared, part: 0 },
+    });
+    fx.shape(scaleProjection, {
+      ...paint, name: 'penumbra', pos: [0, 0, -0.22], facing: [0.06, 0, 1],
+      p: { layer: 1, ...shared, part: 0 },
+    });
+    fx.shape(scaleProjection, {
+      ...paint, name: 'silhouette', pos: [0, 0, -0.04], facing: 'upright',
+      p: { layer: 2, ...shared, part: 1 },
+    });
+    fx.shape(scaleProjection, {
+      ...paint, name: 'pivot', pos: [0, 0, 0.12], facing: [0.04, 0, 1],
+      p: { layer: 2, ...shared, part: 3 },
+    });
+    fx.shape(scaleProjection, {
+      ...paint, name: 'beam', pos: (u): Vec3 => [0, 0, 0.14 + 0.06 * Math.sin(cycle(u))], facing: [0.2, 0, 1],
+      p: { layer: 2, ...shared, part: 2 },
+    });
+    fx.shape(scaleProjection, {
+      ...paint, name: 'panLeft', pos: (u): Vec3 => [0, 0, 0.26 + 0.16 * swing(u)], facing: [-0.26, 0, 1],
+      p: { layer: 2, ...shared, part: 4 },
+    });
+    fx.shape(scaleProjection, {
+      ...paint, name: 'panRight', pos: (u): Vec3 => [0, 0, 0.14 - 0.16 * swing(u)], facing: [0.26, 0, 1],
+      p: { layer: 2, ...shared, part: 5 },
+    });
     fx.sound('sweep', { volume: 0.08, pitch: 0.65 });
   };
 }

@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { burst, glow } from '../../shapes/basic.ts';
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -25,14 +25,15 @@ function build(fx: Fx) {
   // A ripple travels down the winding rather than rotating the entire drawing back and forth.
   for (let i = 0; i < n; i++) {
     const start = angle + TAU * i / n;
-    const path = (s: number, u: number): Vec2 => {
+    const path = (s: number, u: number): Vec3 => {
       const wave = 0.84 * Math.sin(phase + 8 * TAU * s - buzz(u) + i)
         + 0.26 * Math.sin(13 * TAU * s + buzz(u) - i);
       const offset = calm ? 0 : vibration * wave * (0.28 + 0.72 * s);
       const rim = calm ? radius : radius * appear(Math.min(u, 0.6));
       const r = k * (rim + reach * s + offset);
       const a = start + TAU * (turns * s - (calm ? 0 : 0.39 * u));
-      return [r * Math.cos(a), r * Math.sin(a)];
+      const zCoil = k * (0.42 * reach * s * Math.sin(a + i * TAU / Math.max(1, n)) + 1.8 * offset);
+      return [r * Math.cos(a), r * Math.sin(a), zCoil];
     };
     const strand = { name: 'coils', dur, head, tail, path, segments: 48,
       taper: (s: number) => 0.52 + 0.54 * Math.sin(Math.PI * s) };
@@ -54,10 +55,11 @@ function build(fx: Fx) {
 
   // The split hoop and key bows share the same pivot. Only the blades swing beyond the joint.
   const wire = radius * (soft ? 0.28 : 0.31);
-  const hoop = (s: number, u: number): Vec2 => {
+  const hoop = (s: number, u: number): Vec3 => {
     const a = TAU * (s * 1.21 + 0.22);
     const r = size(u) * radius * (1 - 0.21 * clamp((s - 0.78) * 5));
-    return [Math.cos(a) * r, Math.sin(a) * r];
+    const z = size(u) * radius * 0.28 * (s - 0.5);
+    return [Math.cos(a) * r, Math.sin(a) * r, z];
   };
   const hoopLine = { name: 'keyring', dur, path: hoop, segments: 30, taper: () => 1 };
   fx.ribbon({ ...hoopLine, width: u => wire * 1.35 * size(u), color: 'secondary', glow: 0 });
@@ -67,15 +69,18 @@ function build(fx: Fx) {
     const small = side < 0;
     const blade = length * (small ? 0.67 : 1);
     const bow = radius * (small ? 0.35 : 0.42);
-    const point = (x: number, y: number, u: number): Vec2 => {
+    const point = (x: number, y: number, u: number): Vec3 => {
       const sway = calm ? 0 : swing * (0.18 * Math.sin(buzz(u) + side) + Math.sin(phase + 14 * u)) * (1 - u);
       const a = side * 0.49 + sway;
       const d = y + bow * 0.72;
+      const yaw = side * 0.34 + sway * 0.75;
+      const z = size(u) * (side * radius * 0.18 + x * Math.sin(yaw) + d * 0.24 * side);
       return [size(u) * (side * 0.39 * radius + x * Math.cos(a) + d * Math.sin(a)),
-        size(u) * (-radius * 0.92 + x * Math.sin(a) - d * Math.cos(a))];
+        size(u) * (-radius * 0.92 + x * Math.sin(a) - d * Math.cos(a)),
+        z];
     };
     const eye = (s: number, u: number) => point(bow * Math.cos(TAU * s), bow * Math.sin(TAU * s), u);
-    const metal = (path: (s: number, u: number) => Vec2, thickness: number, segments: number) => {
+    const metal = (path: (s: number, u: number) => Vec3, thickness: number, segments: number) => {
       const edge = { name: 'keys', dur, path, segments, taper: () => 1 };
       fx.ribbon({ ...edge, width: u => size(u) * thickness * 1.35, color: 'secondary', glow: 0 });
       fx.ribbon({ ...edge, width: u => size(u) * thickness, color: small ? ['primary', 'core', 'primary'] : ['accent', 'core', 'accent'], glow: 0 });

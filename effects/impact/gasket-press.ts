@@ -1,5 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
-import { sealFoot, sealPane, sealRubber } from '../../shapes/gasket-press.ts';
+import { sealArcSlice, sealFoot, sealPane, sealRubber } from '../../shapes/gasket-press.ts';
 
 function smooth(t: number): number {
   const x = Math.max(0, Math.min(1, t));
@@ -56,16 +56,78 @@ export default defineEffect({
     };
     const radius = (u: number) => 0.465 + 0.047 * load(u);
     const spread = (u: number) => gauge * (1 + 0.78 * load(u));
+
+    // ---- 3D staging: the rubber gasket is a real solid ring lying on the glass, built as radial arc blocks
+    // placed around the ring by fx.mesh. The painted glass, contact imprint and rubber drawing stay exactly as
+    // before and lie on the ground plane as the printed faces of the scene; flat 2D hosts draw a solid's cutout,
+    // so the blocks and the ballistic descent are solved to stay inside the painted rubber band every frame
+    // (the see-through glass and the bore stay untouched).
+    const COPIES = 16;
+    const HALF_ARC = Math.PI / COPIES + 0.04;
+    const COS_ARC = Math.cos(HALF_ARC);
+    const radiusMax = 0.465 + 0.047 * squeeze;
+    // Flat hosts always squash a ground ring's depth by 0.5 while the painted ellipse uses `depth`: solve the
+    // radial band that stays inside the painted ring's body for any `depth` param and variant.
+    const minK = Math.min(1, 0.5 / depth);
+    const maxK = Math.max(1, 0.5 / depth);
+    const margin = 0.012 / depth;
+    const aLo = (0.465 - gauge + margin) / (0.465 * minK);
+    const aHi = (0.465 + gauge - margin) / (0.465 * maxK);
+    const ringMid = 0.5 * (aLo + aHi);
+    const ringThick = Math.max(0.02, 0.5 * (aHi - aLo) - 0.012);
+    const ringRadius = ringMid - COS_ARC + 1;
+    // Tallest solid wall that stays inside the painted band at full compression (below the bore lens at the
+    // near rim, under the capsule top at the far rim), with a small safety share.
+    const spreadMax = gauge * (1 + 0.78 * squeeze);
+    const heightMin = height * (1 - squeeze);
+    const inner = radiusMax * (ringMid - ringThick);
+    const outer = radiusMax * (ringMid + ringThick);
+    const hNear = (heightMin - depth * (radiusMax - spreadMax) - margin + 0.5 * inner) / (0.866 * radiusMax);
+    const hFar = (heightMin + depth * (radiusMax + spreadMax) - margin - 0.5 * outer) / (0.866 * radiusMax);
+    const ringHeight = Math.max(0.05, 0.9 * Math.min(hNear, hFar));
+    const ringSlice = sealArcSlice(1, ringThick, ringHeight, HALF_ARC, 2);
+    // The painted rubber face's descent is the root-mean-square of two smooth steps; each ballistic mesh layer
+    // is a quadratic in effect time, so the descent is split into three consecutive layers that match the
+    // painted gap to under 0.01 of the shape's half-size. Constants are (a, b, c) of a + b*T + c*T^2 in T.
+    const descent: readonly (readonly [number, number, number, number, number])[] = [
+      [0, 0.10, -0.026, 1.3682, 9.6187],
+      [0.10, 0.11, -0.3904, 8.6557, -26.81895],
+      [0.21, 0.15, 1.0607, -5.1641, 6.0855],
+    ];
+    const calmK = calm ? 0.2 : 1;
+    const reachK = reach / 1.6;
+    const shell: 'ink' = 'ink';
+    const shellAlpha = fx.look.backdrop === 'light' ? 0.04 : 1;
+    const ringAt = (at: number, dur: number, a: number, b: number, c: number, alpha?: (u: number) => number) => {
+      fx.mesh({
+        name: 'rubber', at, dur, geometry: ringSlice, count: COPIES, variation: 0,
+        size: (u: number) => radius((at + u * dur) / fx.duration) * span((at + u * dur) / fx.duration),
+        radius: (u: number) => ringRadius * radius((at + u * dur) / fx.duration) * span((at + u * dur) / fx.duration),
+        pos: [0, 0, calmK * reachK * (a + b * at + c * at * at)],
+        lift: calmK * reachK * (b + 2 * c * at),
+        gravity: calmK * reachK * (-2 * c),
+        drag: 0, rot: 0, tilt: 0, spin: 0, speed: 0,
+        color: shell, color2: shell, color3: 'primary',
+        rim: 0.85, emissive: 0.04, alpha: alpha ?? 1, fallback: 'none',
+      });
+    };
+    for (const [at, dur, a, b, c] of descent) {
+      ringAt(at, dur, a, b, c, at === 0 ? (u: number) => Math.max(0, Math.min(1, (u - 0.28) / 0.14)) : undefined);
+    }
+    ringAt(touch, fx.duration - touch, 0, 0, 0);
     fx.shape(sealPane, {
-      name: 'glass', size: span, dur: fx.duration, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'glass', space: 'ground', size: span, dur: fx.duration, pos: [0, 0, 0.001],
+      color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
       p: { depth, bevel, shine, slide: u => (calm ? 0 : 0.12) * load(u) },
     });
     fx.shape(sealFoot, {
-      name: 'contact', size: span, dur: fx.duration, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+      name: 'contact', space: 'ground', size: span, dur: fx.duration, pos: [0, 0, 0.002],
+      color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
       p: { depth, radius, load: u => load(u) / squeeze, spread: contactWidth },
     });
     fx.shape(sealRubber, {
-      name: 'rubber', size: span, dur: fx.duration, pos: u => [0, gap(u) * span(u)],
+      name: 'rubber', space: 'ground', size: span, dur: fx.duration,
+      pos: (u: number): [number, number, number] => [0, gap(u) * span(u), -0.03],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { depth, radius, spread, load, shine, height: u => height * (1 - load(u)) },
     });

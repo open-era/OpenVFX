@@ -61,18 +61,21 @@ export default defineEffect({
     const size = (u: number) => span * release(Math.min(1, u / 0.95));
     const drape = { phase, folds, sag, depth, threads, fringe, slope };
     const warm = !fx.recoloured('heat') && !fx.look.element;
+    // The cloth stands upright in space as a vertical panel, turned and leaned a little so its sheet reads as a
+    // plate; the heat sheen and the running stitch sit proud of it at their own depths and separate with parallax.
+    const facing: readonly [number, number, number] = [-0.18, 0.08, 1];
     fx.shape(thermalWeave, {
       name: 'cloth', size, dur: fx.duration, color: 'secondary', color2: 'primary', color3: 'accent',
-      glow: 0, p: { ...drape, layer: 0 },
+      glow: 0, pos: [0, 0, 0], facing, p: { ...drape, layer: 0 },
     });
     fx.shape(thermalWeave, {
       name: 'heat', size, dur: fx.duration, color: warm ? 'bad' : 'secondary', color2: warm ? 'gold' : 'primary',
-      color3: warm ? 'core' : 'accent', glow: 0.24,
+      color3: warm ? 'core' : 'accent', glow: 0.24, pos: [0, 0, 0.06], facing,
       p: { ...drape, layer: 1, heat: u => Math.max(0, 1 - u / cooling) },
     });
     fx.shape(thermalWeave, {
       name: 'stitches', size, dur: fx.duration, color: 'primary', color2: 'core', color3: 'accent',
-      glow: 0, p: { ...drape, layer: 2 },
+      glow: 0, pos: [0, 0, 0.10], facing, p: { ...drape, layer: 2 },
     });
     fx.sound('hit', { pitch: 0.71, volume: 0.12 });
   },

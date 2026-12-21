@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { flightFold } from '../../shapes/origami-takeoff.ts';
 
 const duration = 2.6;
@@ -32,19 +32,39 @@ function build(fx: Fx) {
       const bob = calm ? 0 : 0.095 * (1 - beat(u)) * (1 - f);
       return [x + side * reach * run, y + height * (0.6 * f + 0.4 * f * f) * (calm ? 0.32 : 1) + bob - 0.1 * Math.sin(open(u) * Math.PI)];
     };
+    // 3D-first: the paper flock is a wedge in space. The leader flies ahead, the flanking birds fan out toward
+    // their own side in depth as they climb, and each folded-paper plate faces out along its line of flight.
+    // The 2D view keeps the exact x/y and rot it always drew; only world z and the facing differ per bird.
+    const fanZ = lead ? 0.14 : side * (row === 1 ? 0.42 : 0.5);
+    const driftZ = (lead ? 0.28 : side * 0.26) * (calm ? 0.3 : 1);
+    const swayZ = calm ? 0 : 0.08 * radius;
+    const depth = (u: number): number => {
+      const f = flight(u);
+      return fanZ + driftZ * f * f + swayZ * (1 - beat(u)) * Math.sin(open(u) * Math.PI) * (1 - 0.6 * f);
+    };
+    const yaw = lead ? 0 : side * (row === 1 ? 0.42 : 0.32);
+    const lean = lead ? 0.28 : 0.2 + 0.03 * row;
+    const facing: Vec3 = [Math.sin(yaw) * Math.cos(lean), Math.sin(lean), Math.cos(yaw) * Math.cos(lean)];
     const appear = (u: number) => ease.outCubic(clamp01(u / 0.105));
     const depart = (u: number) => ease.smooth(clamp01((1 - u) / 0.31));
     fx.ribbon({
       name: 'slipstream', at, dur, segments: 16,
       path: (s, u) => {
-        const [px, py] = position(Math.max(launch, u - (1 - s) * 0.31));
-        return [px - side * radius * (1 - s) * 0.76, py - radius * (1 - s) * 0.38];
+        const su = Math.max(launch, u - (1 - s) * 0.31);
+        const [px, py] = position(su);
+        const tail = 1 - s;
+        return [px - side * radius * tail * 0.76, py - radius * tail * 0.38, depth(su) + side * radius * tail * 0.42];
       },
       width: u => wake * radius * Math.sin(Math.PI * flight(u)) * depart(u) * (calm ? 0.42 : 1),
       taper: s => s * (2 - s), color: ['secondary', 'primary', 'core'], glow: 0.28,
     });
     fx.shape(flightFold, {
-      name: lead ? 'leader' : 'flock', at, dur, pos: position,
+      name: lead ? 'leader' : 'flock', at, dur,
+      pos: (u: number): [number, number, number] => {
+        const [px, py] = position(u);
+        return [px, py, depth(u)];
+      },
+      facing,
       size: u => radius * appear(u) * depart(u) * (1 - 0.2 * flight(u)),
       rot: u => side * (0.05 + 0.34 * open(u) - 0.18 * flight(u) + (calm ? 0 : 0.05 * beat(u))),
       color: lead ? 'core' : 'primary', color2: 'secondary', color3: lead ? 'primary' : 'accent',
@@ -52,6 +72,7 @@ function build(fx: Fx) {
     });
     fx.sprites({
       name: 'snippets', at: at + launch * dur, from: { shape: 'disc', at: [x, y], r: radius * 0.3 },
+      flight: { from3d: { shape: 'sphere', at: [x, y, depth(launch)], r: radius * 0.3 } },
       sprite: 'shard', count: 5 * fx.intensity, speed: [0.4, 1.35], gravity: 2.4, drag: 1.2,
       life: [0.4, 0.84], size: [radius * 0.045, radius * 0.095], spin: [-5, 5],
       sizeOver: u => (1 - u * u) * (1 - u * u), color: ['core', 'accent', 'secondary'],

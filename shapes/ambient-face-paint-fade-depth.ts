@@ -6,7 +6,7 @@ import { defineShape } from '../core/define.ts';
 export const facePaintDepth = defineShape({
   name: 'face-paint-depth',
   about: 'A tapered portrait with brush-painted wings and a tide line that bleaches the pigment.',
-  params: { pass: 0, front: 1.5, tilt: 0.3, width: 1, band: 1, rough: 0.1, eyes: 1, grief: 0 },
+  params: { pass: 0, front: 1.5, tilt: 0.3, width: 1, band: 1, rough: 0.1, eyes: 1, grief: 0, grain: 0, back: 0 },
   glsl: `float paintLuma(vec3 pigment) {
   return 0.299*pigment.r + 0.587*pigment.g + 0.114*pigment.b;
 }
@@ -23,7 +23,7 @@ vec4 shape(vec2 uv) {
   vec2 q = vec2(abs(pos.x), pos.y);
   float jaw = 0.69 - 0.21 * smoothstep(0.0, 0.89, -q.y);
   float face = oval(q, vec2(jaw, 0.895));
-  float tooth = vnoise(pos * vec2(13.0, 6.0) + PLAY * 8.0) - 0.5;
+  float tooth = vnoise(pos * vec2(13.0, 6.0) + PLAY * 8.0 + p_grain) - 0.5;
   float grain = vnoise(pos * vec2(72.0, 29.0) + PLAY * 6.0) - 0.5;
   float tide = pos.y + pos.x*p_tilt + p_rough*(tooth*1.8 + 0.5*grain + 0.5*sin(13.0*pos.x)) - p_front;
   float dry = smoothstep(-0.095, 0.095, tide);
@@ -49,7 +49,8 @@ vec4 shape(vec2 uv) {
     float ground = paintLuma(col);
     col *= 1.0 + 1.12*(1.0-smoothstep(0.16,0.57,ground));
     col *= 1.0 - 0.36*shadow + 0.06*grain;
-    col *= 0.42 + 0.58*smoothstep(-0.04,-0.018, -0.06-face);
+    if (p_back < 0.001) col *= 0.42 + 0.58*smoothstep(-0.04,-0.018, -0.06-face);
+    else col *= 0.92 - 0.16*p_back;
   } else if (p_pass < 1.5) {
     // Loaded brush at the nose, split into dry bristles towards the temples.
     float bristle = 0.028*grain + 0.019*tooth;
@@ -86,6 +87,7 @@ vec4 shape(vec2 uv) {
   float value = paintLuma(col);
   float chalk = p_pass < 0.5 ? 1.03 : 0.72;
   col = mix(col,vec3(value*chalk),dry);
+  if (p_back > 0.0) return vec4(col * (1.0 - 0.38*p_back), fillw(d,0.26));
   if (p_pass < 0.5) return vec4(inked(col,d),fillw(d,0.26));
   return vec4(col,fillw(d,0.09));
 }`,

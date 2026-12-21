@@ -44,10 +44,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alpha: keys([0, 1], [0.8, 1], [1, 0]),
     p: { tone: keys([0, 1], [0.1, 1], [0.55, 0]), rim: keys([0, 1], [0.35, 0]) },
   };
+  const drift = fx.rand.range(0.86, 1.14);
   const plate = (
     mode: number, name: string, color: ShapeSpec['color'], extra: Partial<ShapeSpec>, p: Record<string, Curve>,
   ): void => {
-    fx.shape(popWall, { name, size, color, color2: 'secondary', color3: 'core', close: away, ...extra, p: { mode, ...p } });
+    const depth = mode === PANEL ? 0 : mode === PLATE ? 0.027 : mode === DOTS ? 0.089 : 0.102;
+    const relief = (u: number) => depth * cell * (extra.loop === false ? ease.outBack(u) : 1 + breathe * Math.sin(TAU * u));
+    fx.shape(popWall, { name, size, facing: 'upright', pos: u => [0, 0, relief(u)],
+      color, color2: 'secondary', color3: 'core', close: away, ...extra, p: { mode, ...p } });
   };
   // The three printed parts, once as they swell open and once as they stand. They start from the same numbers, so
   // the standing wall takes up exactly where the swelling one stops.
@@ -78,11 +82,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const reach = W * 0.8;
   fx.sprites({
     name: 'flecks', loop: false, at: 0.15, emit: OPEN * 0.8, sprite: 'mote', count: fx.p.flecks * k, life: [0.5, 0.9],
+    depthOffset: p => cell * (0.1 + drift * (0.22 + 0.76 * p.r[3]) * p.u),
     from: { shape: 'box', w: reach, h: reach * SHAPE }, speed: [0.2, 0.9], drag: 2, gravity: 1.2,
     size: [0.05 * Math.sqrt(W), 0.1 * Math.sqrt(W)], sizeOver: fall(0.3), color: ['accent', 'primary', 'core'], glow: 0.6,
   });
   fx.sprites({
     name: 'flecks', at: OPEN, sprite: 'mote', rate: fx.p.flecks * 0.25 * fx.intensity, life: [0.75, 1.5],
+    depthOffset: p => cell * (0.1 + drift * (0.22 + 0.76 * p.r[3]) * p.u),
     from: { shape: 'box', w: reach, h: reach * SHAPE }, speed: [0.05, 0.25], drag: 1, gravity: 0.3,
     size: [0.04 * Math.sqrt(W), 0.08 * Math.sqrt(W)], sizeOver: fall(0.3), color: ['accent', 'core', 'primary'], glow: 0.5,
     close: { size: keys([0, 1], [0.4, 0]) },
@@ -97,6 +103,7 @@ export default defineEffect({
   id: 'ambient.pop-art',
   title: 'Pop art wall',
   category: 'ambient',
+  kind: 'deform',
   use: 'A wall, backdrop or panel turns into printed comic art: rows of ink dots swell until each is huge, light grazes their rims, and when stopped the whole wall flattens back to one tone. Play it centred on the wall.',
   find: {
     en: ['pop art', 'halftone', 'comic dots', 'ben-day dots', 'dot wall', 'printed wall', 'comic book background', 'giant dots', 'dotted backdrop'],

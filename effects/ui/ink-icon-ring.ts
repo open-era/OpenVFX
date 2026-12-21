@@ -20,6 +20,15 @@ const brush = (calm: boolean): Builder => function build(fx) {
     const distance = r * (1 + grain * wobble + 0.25 * smooth((s - 0.78) / 0.22)) + w * offset;
     return [distance * Math.cos(a), distance * Math.sin(a) * 0.965];
   };
+  // The loop stands upright in the scene facing the viewer. Its depth is authored in world space:
+  // the stroke wanders in and out of the plane, the brush belly bows forward at its middle, and
+  // each strand rides its own depth so the brush reads as a bundle of hairs rather than a flat card.
+  const ringZ = (s: number, offset: number): number => {
+    const a = turn(s);
+    const radial = w * offset;
+    return r * (0.12 * Math.sin(2 * a + phase) + 0.07 * Math.sin(a - 0.7) + 0.03 * Math.cos(3 * a + phase))
+      - 0.9 * radial * radial;
+  };
   const draw = (u: number) => {
     const t = clamp(u * duration / drawTime);
     return t + 0.22 * t * (1 - t) - 0.026 * Math.sin(t * 2 * Math.PI);
@@ -28,43 +37,55 @@ const brush = (calm: boolean): Builder => function build(fx) {
   const press = (u: number) => (calm ? smooth(u / 0.18) : 1) * (1 - lift(u));
 
   // The heel stays on the paper while the outer hairs fan out and overshoot the join.
-  const strand = (name: string, color: 'primary' | 'secondary' | 'accent', offset: number, width: number, lag: number) => {
+  const strand = (name: string, color: 'primary' | 'secondary' | 'accent', offset: number, width: number, lag: number, zOff: number) => {
     fx.ribbon({ name, color, dur: duration, glow: 0,
-      path: s => track(s, offset * (0.6 + 0.4 * nib(s)) + grain * 0.039 * Math.sin(39 * s + 7 * offset)),
+      path: (s): [number, number, number] => {
+        const o = offset * (0.6 + 0.4 * nib(s)) + grain * 0.039 * Math.sin(39 * s + 7 * offset);
+        const [x, y] = track(s, o);
+        return [x, y, ringZ(s, o) + zOff];
+      },
       head: u => calm ? 1 : clamp(draw(u) * (1 + lag) - lag),
       tail: u => calm ? 0 : lift(u),
       width: u => w * width * press(u),
       taper: s => nib(s) * (1 + grain * (0.11 * Math.sin(51 * s + phase + offset) + 0.06 * Math.cos(93 * s))),
     });
   };
-  strand('stroke', 'secondary', 0, 1.08, 0);
-  strand('wash', 'primary', -0.1, 0.68, 0.012);
-  strand('bristles', 'accent', 0.33, 0.18, 0.026);
-  strand('bristles', 'primary', 0.77, 0.17, 0.042);
-  strand('bristles', 'secondary', -0.72, 0.13, 0.022);
+  strand('stroke', 'secondary', 0, 1.08, 0, -0.07);
+  strand('wash', 'primary', -0.1, 0.68, 0.012, 0.04);
+  strand('bristles', 'accent', 0.33, 0.18, 0.026, 0.13);
+  strand('bristles', 'primary', 0.77, 0.17, 0.042, 0);
+  strand('bristles', 'secondary', -0.72, 0.13, 0.022, -0.12);
 
-  // Drops are marks on the paper, not airborne particles. They land just behind the brush.
+  // Ink drops hang in space around the loop at varied depths, each streak tilted into the scene.
   for (let i = 0; i < Math.round(flecks); i++) {
     const s = (i % 3 === 0 ? 0.06 : i % 3 === 1 ? 0.48 : 0.84) + fx.rand.range(0, 1) * 0.105;
     const [x, y] = track(s, 0.75 + 0.77 * fx.rand.range(0, 1) - 0.48 * smooth((s - 0.78) / 0.22));
     const a = turn(s) - 0.94 + fx.rand.range(0, 1) * 0.48;
     const drop = w * fx.rand.range(0.16, 0.42);
     const length = drop * (1.1 + fx.rand.range(0, 1) * 1.3);
+    const z = ringZ(s, 0.2) + w * 1.1 * Math.sin(1.7 + i * 2.13 + phase);
+    const tilt = 1.15 * Math.cos(0.9 + i * 1.37 + phase);
     const at = calm ? 0.08 : s * drawTime;
     const size = (u: number) => smooth(u / 0.14) * (1 - smooth((u - 0.57) / 0.4));
     fx.ribbon({ name: 'flecks', color: i % 3 === 0 ? 'accent' : 'secondary', at, dur: duration * 0.92 - at, glow: 0,
-      path: (t, u) => [x + (t - 0.5) * length * Math.cos(a) * size(u), y + (t - 0.5) * length * Math.sin(a) * size(u)],
+      path: (t, u): [number, number, number] => [x + (t - 0.5) * length * Math.cos(a) * size(u), y + (t - 0.5) * length * Math.sin(a) * size(u),
+        z + (t - 0.5) * length * tilt * size(u)],
       width: u => drop * size(u), taper: t => 2 * Math.sqrt(t * (1 - t)) * (0.55 + t),
     });
   }
 
-  // A four-point selection glyph. Its inset follows the same silhouette as the outer facets.
+  // A four-point selection glyph standing in front of the loop, its core proud of the outer facet
+  // and its top leaning back into the scene.
   const icon = (u: number) => r * iconSize * (0.82 + 0.18 * smooth(u / 0.12)
     + (calm ? 0 : 0.12 * Math.exp(-(((u * duration - drawTime) / 0.075) ** 2)))) * (1 - smooth((u - 0.65) / 0.28));
   for (const inset of [false, true]) {
     const span = inset ? 0.51 : 1;
     fx.ribbon({ name: 'icon', dur: duration, color: inset ? 'core' : ['secondary', 'accent', 'primary'], glow: 0,
-      path: (s, u) => [0, (2 * s - 1) * icon(u) * span], width: u => 1.74 * icon(u) * span,
+      path: (s, u): [number, number, number] => {
+        const q = 2 * s - 1;
+        return [0, q * icon(u) * span, (inset ? 0.15 : 0.04) + 0.06 * (1 - q * q) - 0.1 * q];
+      },
+      width: u => 1.74 * icon(u) * span,
       taper: s => (1 - Math.abs(2 * s - 1) ** 0.62) ** 1.55,
     });
   }

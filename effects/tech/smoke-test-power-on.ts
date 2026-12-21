@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fade, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec2 } from '../../core/index.ts';
 import { burst, glow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { breadboardRails, toggleLever } from '../../shapes/tech-smoke-test-power-on.ts';
@@ -19,19 +19,19 @@ const DURATION = 0.9;
 
 /** Shared builder for both normal and reduced-motion versions. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const reach = fx.p.ringRadius;
-  const flash = fx.p.flashStrength;
-  const boardW = fx.p.boardWidth;
-  const rails = Math.round(fx.p.railCount);
-  const ringW = fx.p.ringWidth;
-  const sw = fx.p.switchSize;
+  const {
+    ringRadius: reach, flashStrength: flash, boardWidth: boardW,
+    railCount, ringWidth: ringW, switchSize: sw, sparks: sparksP, smokePuffs,
+  } = fx.p as Record<Params, number>;
+  const rails = Math.round(railCount);
   const k = Math.sqrt(fx.intensity);
   const chunk = fx.look.chunk;
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
+  const flashAngle = fx.rand.angle();
 
-  // ---- 1. Copper breadboard bus rails with travelling power wake (`breadboard`) ----
+  // ---- 1. Copper breadboard bus rails with travelling power wake lying on the floor (`breadboard`) ----
   const railLineW = Math.max(0.078 * Math.sqrt(chunk), pix ? 0.1 : 0);
   const boardExit = (u: number): number => {
     if (!flat) return 1;
@@ -40,7 +40,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return 1 - ease.in((u - 0.68) / 0.17);
   };
   fx.shape(breadboardRails, {
-    name: 'breadboard', dur: DURATION * 0.9,
+    name: 'breadboard', space: 'ground', pos: [0, 0, 0], dur: DURATION * 0.9,
     size: [(u) => boardW * 1.12 * boardExit(u), (u) => boardW * 0.62 * boardExit(u)],
     color: 'secondary', color2: 'primary', color3: 'accent', glow: soft ? 0.65 : 0,
     alpha: flat ? 1 : keys([0, 0.35], [0.08, 0.96], [0.68, 0.82], [0.95, 0], [1, 0]),
@@ -53,8 +53,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // ---- 2. Snapping mini toggle switch lever & power status LED (`toggleSwitch`) ----
+  // ---- 2. Snapping mini toggle switch lever & power status LED standing upright on the board (`toggleSwitch`) ----
   const swQuad = 0.72 * sw;
+  const swLift = 0.52 * swQuad;
   const swScale = (u: number): number => {
     if (flat) {
       if (u >= 0.84) return 0;
@@ -63,8 +64,32 @@ function make(fx: Fx<Params>, calm: boolean): void {
     }
     return 0.76 + 0.24 * ease.outCubic(Math.min(1, u / 0.14));
   };
+  // Extruded chamfered mounting block resting on the copper rails behind the detailed switch face.
+  const hx = 0.52 * swQuad;
+  const hy = 0.31 * swQuad;
+  const cy = -0.18 * swQuad;
+  const ch = 0.08 * swQuad;
+  const switchOutline: readonly Vec2[] = [
+    [-hx + ch, cy - hy], [hx - ch, cy - hy], [hx, cy - hy + ch], [hx, cy + hy - ch],
+    [hx - ch, cy + hy], [-hx + ch, cy + hy], [-hx, cy + hy - ch], [-hx, cy - hy + ch],
+  ];
+  fx.mesh({
+    name: 'toggleSwitch',
+    geometry: { kind: 'extrude', outline: switchOutline, depth: 0.28 * swQuad, bevel: 0.025 * swQuad },
+    dur: DURATION * 0.92,
+    pos: [0, 0, swLift],
+    size: swScale,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'core',
+    rim: 0.48,
+    emissive: flat ? 0 : 0.16,
+    alpha: flat ? 1 : keys([0, 0.5], [0.07, 1], [0.7, 0.95], [0.95, 0], [1, 0]),
+    fallback: 'none',
+  });
   fx.shape(toggleLever, {
     name: 'toggleSwitch', dur: DURATION * 0.92,
+    pos: [0, swLift, 0.145 * swQuad], facing: 'upright',
     size: (u) => swQuad * swScale(u),
     color: 'primary', color2: 'secondary', color3: 'core', glow: soft ? 0.78 : 0,
     alpha: flat ? 1 : keys([0, 0.5], [0.07, 1], [0.7, 0.95], [0.95, 0], [1, 0]),
@@ -76,13 +101,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // ---- 3. Crisp expanding click ring spreading across the copper rails (`clickRing`) ----
+  // ---- 3. Crisp expanding click ring spreading across the copper rails on the floor (`clickRing`) ----
   // Spreads swiftly from the toggle lever at click closure (at: 0.06 s) and fades cleanly across the rails.
   const ringQuad = reach * 1.1;
   const ringWBase = Math.max(0.092 * ringW * (flat ? Math.sqrt(chunk) : 1), pix ? 0.13 : 0);
   if (flat) {
     fx.shape(solidRing, {
-      name: 'clickRing', at: 0.06, dur: 0.34,
+      name: 'clickRing', space: 'ground', pos: [0, 0, 0.03], at: 0.06, dur: 0.34,
       size: (u) => ringQuad * (u >= 0.88 ? 0 : 1),
       color: 'core', color2: 'primary', glow: 0,
       p: {
@@ -92,7 +117,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       },
     });
     fx.shape(solidRing, {
-      name: 'clickRing', at: 0.12, dur: 0.32,
+      name: 'clickRing', space: 'ground', pos: [0, 0, 0.05], at: 0.12, dur: 0.32,
       size: (u) => ringQuad * 0.92 * (u >= 0.86 ? 0 : 1),
       color: 'accent', color2: 'primary', glow: 0,
       p: {
@@ -102,7 +127,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   } else {
     fx.shape(ring, {
-      name: 'clickRing', at: 0.06, dur: 0.36, size: ringQuad,
+      name: 'clickRing', space: 'ground', pos: [0, 0, 0.03], at: 0.06, dur: 0.36, size: ringQuad,
       color: 'core', color2: 'primary', glow: 0.95,
       alpha: keys([0, 0.95], [0.22, 0.88], [0.78, 0.25], [1, 0]),
       p: {
@@ -112,7 +137,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       },
     });
     fx.shape(ring, {
-      name: 'clickRing', at: 0.12, dur: 0.34, size: ringQuad * 0.94,
+      name: 'clickRing', space: 'ground', pos: [0, 0, 0.05], at: 0.12, dur: 0.34, size: ringQuad * 0.94,
       color: 'accent', color2: 'core', glow: 0.85,
       alpha: keys([0, 0.72], [0.25, 0.6], [1, 0]),
       p: {
@@ -128,6 +153,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'flash', at: 0.05, dur: 0.28, size: flashQuad * 1.55,
+      pos: [0, swLift, 0.17 * swQuad], facing: 'upright',
       color: 'accent', color2: 'core', glow: 1,
       alpha: (u) => Math.min(1, 0.78 * flash * keys([0, 0.95], [0.28, 0.65], [1, 0])(u)),
       p: { power: 1.6 },
@@ -135,25 +161,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   fx.shape(burst, {
     name: 'flash', at: 0.05, dur: 0.24,
+    pos: [0, swLift, 0.18 * swQuad], facing: 'upright',
     size: (u) => flashQuad * (flat ? (u >= 0.88 ? 0 : keys([0, 0.5], [0.25, 1], [0.88, 0.3])(u)) : keys([0, 0.4], [0.25, 1.05], [1, 0.35])(u)),
-    rot: (u) => (calm ? 0.25 : 0.25 + u * 0.9),
+    rot: (u) => (calm ? flashAngle : flashAngle + u * 0.9),
     color: 'accent', color2: 'core', glow: soft ? 1 : 0,
     alpha: flat ? 1 : keys([0, 0.95], [0.35, 0.75], [1, 0]),
     p: { radius: 0.86, spikes: 6, sharp: 2.2, inner: 0.24, jitter: 0.25 },
   });
   fx.light({
-    name: 'flash', at: 0.05, dur: 0.55, color: 'primary', radius: reach * 2.2,
+    name: 'flash', space: 'ground', pos: [0, 0], at: 0.05, dur: 0.55, color: 'primary', radius: reach * 2.2,
     intensity: (u) => 1.3 * flash * keys([0, 1], [0.25, 0.7], [1, 0])(u),
   });
 
   // ---- 5. Crisp electrical contact sparks snapping off the switch (`sparks`) ----
   // Real downward gravity lets gravity: 0 and wind options steer them naturally.
-  const sparkCount = Math.round(fx.p.sparks * k);
+  const sparkCount = Math.round(sparksP * k);
   const sparkSizeOver = pix ? keys([0, 0.8], [0.15, 1], [0.74, 0.75], [1, 0]) : fall(0.35);
   const sparkAlpha = pix ? undefined : fade(0.05, 0.45);
   fx.sprites({
     name: 'sparks', at: 0.06, sprite: 'spark', count: sparkCount, emit: 0.04,
-    life: [0.18, 0.38], from: { shape: 'disc', r: 0.16 * sw },
+    life: [0.18, 0.38], from: { shape: 'disc', r: 0.16 * sw, at: [0, swLift] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * sw * p.u + 0.14 * swQuad,
     dir: UP, spread: calm ? 0.8 : 2.1,
     speed: calm ? [0.7, 1.5] : [1.4, 3.2], gravity: 2.8, drag: 3.0,
     size: pix ? [0.055, 0.09] : [0.055, 0.095], aspect: pix ? [1.2, 1.8] : [2.4, 4.0],
@@ -163,7 +191,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 6. Harmless comic warm-up "smoke test" wisp puffs (`smokePuff`) ----
   // Buoyant negative gravity curls the puffs clearly ABOVE the snapped toggle lever and clears before the board exits.
-  const puffCount = Math.round(fx.p.smokePuffs * k);
+  const puffCount = Math.round(smokePuffs * k);
   const puffSizeOver = pix
     ? keys([0, 0.55], [0.22, 1], [0.72, 0.82], [0.8, 0], [1, 0])
     : flat
@@ -172,7 +200,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const puffAlpha = pix ? undefined : flat ? undefined : fade(0.14, 0.4);
   fx.sprites({
     name: 'smokePuff', at: 0.12, sprite: 'puff', count: puffCount, emit: 0.12,
-    life: [0.28, 0.44], from: { shape: 'line', from: [-boardW * 0.42, 0.22], to: [boardW * 0.42, 0.22] },
+    life: [0.28, 0.44], from: { shape: 'line', from: [-boardW * 0.42, 0.22 + swLift * 0.5], to: [boardW * 0.42, 0.22 + swLift * 0.5] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.85 * boardW * p.u,
     dir: UP, spread: calm ? 0.25 : 0.65,
     speed: calm ? [0.4, 0.75] : [0.7, 1.3], gravity: -2.2, drag: 0.85,
     size: flat ? [0.09, 0.14] : [0.16, 0.26], rot: pix ? 0 : [0, 6.283], spin: calm || pix ? 0 : [-1.8, 1.8],
@@ -202,6 +231,7 @@ export default defineEffect({
   },
   events: ['ui.confirm', 'ui.ready', 'ui.select'],
   timing: 'once',
+  kind: 'pathpulse',
   duration: DURATION,
   extent: 1.9,
   // At max ringRadius (2.6), clickRing quad reaches 2.6 * 1.1 = 2.86 units.

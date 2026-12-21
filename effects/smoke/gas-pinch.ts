@@ -43,34 +43,53 @@ export default defineEffect({
     const cloudX = (t: number) => head(t) + coast * detach(t);
     const cloudY = (t: number) => 0.34 * coast * detach(t) * detach(t);
 
+    const bend = curl * (fx.reduced ? 0.45 : 1);
+    const flow = (u: number) => u * feed * (fx.reduced ? 1 : 6.5);
+    const thickness = keys([0, 0.12], [0.13, 1], [pinch / feed, 1], [0.91, 0.45], [1, 0]);
+
     if (pole > 0) {
-      fx.shape(gasCollector, { name: 'fittings', dur: 1.68, pos: [k * (reach + radius * 0.44), 0],
+      fx.shape(gasCollector, { name: 'fittings', dur: 1.68, facing: 'upright', pos: [k * (reach + radius * 0.44), 0, 0],
         size: [0.18 * k, pole * 1.43 * k], color: 'primary', color2: 'secondary', color3: 'core',
         alpha: fade(0.09, 0.22), p: { charge: keys([0, 0], [pinch * 0.32, 0], [pinch * 0.44, 1], [0.8, 0.7], [1, 0]) } });
     }
-    fx.shape(gasCollector, { name: 'fittings', dur: feed + 0.1, pos: [-0.09 * k, 0], rot: Math.PI * 0.5,
+    fx.shape(gasCollector, { name: 'fittings', dur: feed + 0.1, facing: 'upright', pos: [-0.09 * k, 0, 0], rot: Math.PI * 0.5,
       size: [width * 0.62 * k, 0.22 * k], color: 'primary', color2: 'secondary', color3: 'accent',
       alpha: fade(0.07, 0.22), p: { charge: fade(0.16, 0.45) } });
     fx.shape(gasThroat, {
-      name: 'stream', dur: feed, pos: u => [head(u * feed) * 0.5, 0],
-      size: [u => head(u * feed) * 0.56, width * k], material: 'steam',
+      name: 'stream', dur: feed, facing: 'upright', pos: u => [head(u * feed) * 0.5, 0, 0],
+      size: [u => head(u * feed) * 0.64, width * k * 1.25], material: 'steam',
       color: 'core', color2: 'accent', color3: 'secondary', glow: 0.1,
       alpha: flat ? 1 : fade(0.08, 0.3),
       p: {
-        phase, curl: curl * (fx.reduced ? 0.45 : 1), flow: u => u * feed * (fx.reduced ? 1 : 6.5),
+        phase, curl: bend, flow, thickness,
         seal: u => ease.smooth(Math.max(0, Math.min(1, (u * feed / pinch - 0.5) * 2))),
         retreat: u => ease.out(Math.max(0, Math.min(1, (u * feed - pinch) / 0.23))),
-        thickness: keys([0, 0.12], [0.13, 1], [pinch / feed, 1], [0.91, 0.45], [1, 0]),
       },
     });
+    // A pair of rolling filaments wrap the throat until the waist breaks.
+    const opening = fade(0.14, 0.39);
+    for (const side of [-1, 1]) {
+      fx.ribbon({ name: 'stream', dur: pinch, material: 'steam', segments: 40,
+        path: (s, u) => {
+          const t = u * pinch;
+          const a = 9 * s - flow(t / feed) + phase;
+          const envelope = Math.sin(Math.PI * s) * width * k;
+          const y = bend * (0.72 * Math.sin(a) + 0.28 * Math.sin(a * 1.94));
+          const orbit = side * (0.12 + 0.21 * s) * thickness(t / feed);
+          return [head(t) * s, envelope * (y + 0.44 * orbit * Math.sin(a)), envelope * (0.46 * bend + orbit) * Math.cos(a)];
+        }, width: u => width * k * 0.32 * thickness(u * pinch / feed),
+        color: side > 0 ? 'core' : 'accent', alpha: u => 0.36 * opening(u), glow: 0.1 });
+    }
     fx.sprites({ name: 'eddies', sprite: 'puff', at: pinch - 0.06, emit: 0.17, count: count * fx.intensity,
+      depthOffset: p => (p.r[3] - 0.5) * (radius * k + coast * p.u),
       from: { shape: 'disc', at: [reach * k, 0], r: 0.57 * radius * k }, life: [0.32, 0.61],
       dir: 0, spread: 2.5, speed: [0.38 * coast, 1.82 * coast + 0.23 * k], gravity: -0.9 * k,
       size: [0.12 * radius * k, 0.29 * radius * k], sizeOver: keys([0, 0.35], [0.44, 1], [1, 0]),
       color: ['primary', 'accent', 'core'], material: 'steam', alpha: flat ? 0.72 : 0.52, alphaOver: fade(0.24, 0.5), glow: 0.07 });
-    fx.shape(gasBud, {
-      name: 'puff', dur: 1.73, pos: u => [cloudX(u * 1.73), cloudY(u * 1.73)],
-      size: u => radius * k * (0.06 + 0.94 * ease.out(Math.min(1, 1.73 * u / pinch))) * (1 + 0.33 * detach(u * 1.73)),
+    fx.volume({
+      name: 'puff', dur: 1.73, fallback: gasBud, thickness: 0.94, density: 1.35, turbulence: 1.1, flow: roll,
+      pos: u => [cloudX(u * 1.73), cloudY(u * 1.73), 0.32 * coast * detach(u * 1.73) * Math.sin(phase)],
+      size: u => 1.14 * radius * k * (0.06 + 0.94 * ease.out(Math.min(1, 1.73 * u / pinch))) * (1 + 0.33 * detach(u * 1.73)),
       color: 'core', color2: 'primary', color3: 'secondary', material: 'steam', alpha: fade(0.09, 0.36), glow: 0.08,
       p: { phase, roll: u => roll * u, fray: u => ease.in(Math.max(0, (u - 0.59) / 0.41)) },
     });

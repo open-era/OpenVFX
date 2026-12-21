@@ -81,6 +81,8 @@ export const immuneSentinel = defineShape({
     width: 0.035,
     /** 1 normal arm motion, 0.25 calm motion. */
     drift: 1,
+    /** 0 whole cell, 1 probing arms, 2 body with nucleus. */
+    part: 0,
   },
   glsl: `vec4 shape(vec2 uv) {
   float bs = p_body / 0.4;
@@ -113,12 +115,16 @@ export const immuneSentinel = defineShape({
   float d = min(dB, dA);
   float ow = (0.036 + 0.055 * p_tight) * bs;
   vec3 cyto = mix(c0, c1, 0.45 * smoothstep(0.3 * rB, rB, length(uv)));
-  vec3 body = mix(c1, cyto, fillw(dB + ow, 0.2));
+  vec3 base = mix(c1, cyto, fillw(dB + ow, 0.2));
   float dN = length(uv - vec2(0.07, 0.04) * rB / 0.4) - rB * 0.42;
-  body = mix(body, c2, 0.85 * fillw(dN, 0.15) * fillw(dB + ow * 1.5, 0.2));
+  vec3 body = mix(base, c2, 0.85 * fillw(dN, 0.15) * fillw(dB + ow * 1.5, 0.2));
   float inBody = step(dB, dA);
-  vec3 col = mix(c1, body, inBody);
+  // The two parts split the original pixels exactly: the body where inBody is 1, the arms where it is 0,
+  // each with the original colour, ink and coverage, so they can sit at different depths.
   float inkD = d * mix(3.0, 1.0, inBody);
+  if (p_part > 1.5) return vec4(inked(body, inkD), fillw(d, 0.15) * inBody);
+  if (p_part > 0.5) return vec4(inked(c1, inkD), fillw(d, 0.15) * (1.0 - inBody));
+  vec3 col = mix(c1, body, inBody);
   return vec4(inked(col, inkD), fillw(d, 0.15));
 }`,
 });

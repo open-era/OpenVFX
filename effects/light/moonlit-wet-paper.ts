@@ -10,7 +10,7 @@ function reflect(fx: Fx<Controls>, calm: boolean) {
   const reveal = keys([0, 0], [0.08, 0.76], [0.19, 1], [0.69, 1], [0.83, 0.72], [0.96, 0]);
   const sweep = keys([0, -0.52], [crossing, 0], [0.94, 0.54]);
   const wet = keys([0, 0.36], [0.25, 0.92], [0.48, 1], [0.85, 0.84], [1, 0.62]);
-  const shared = { dur: fx.duration, size: (u: number) => reach * reveal(u), rot: tilt };
+  const shared = { dur: fx.duration, size: (u: number) => reach * reveal(u), rot: tilt, space: 'ground' as const };
   const material = {
     grain: fx.rand.range(1, 19), rounding, ripples, moon,
     water: (u: number) => wetness * wet(u),
@@ -18,15 +18,15 @@ function reflect(fx: Fx<Controls>, calm: boolean) {
     shimmer: calm ? 0.15 : 1,
   };
   fx.shape(dampSurface, {
-    ...shared, name: 'sheet', color: 'primary', color2: 'secondary', color3: 'core',
+    ...shared, pos: [0, 0, 0.008], name: 'sheet', color: 'primary', color2: 'secondary', color3: 'core',
     p: { ...material, layer: 0 }, glow: 0,
   });
   fx.shape(dampSurface, {
-    ...shared, name: 'water', color: 'secondary', color2: 'primary', color3: 'accent',
+    ...shared, pos: [0, 0, 0.028], name: 'water', color: 'secondary', color2: 'primary', color3: 'accent',
     p: { ...material, layer: 1 }, glow: 0,
   });
   fx.shape(dampSurface, {
-    ...shared, name: 'reflection', color: 'primary', color2: 'accent', color3: 'core',
+    ...shared, pos: [0, 0, 0.052], name: 'reflection', color: 'primary', color2: 'accent', color3: 'core',
     p: { ...material, layer: 2 }, glow: 0.18,
   });
   fx.sound('sparkle', { at: crossing * fx.duration, pitch: 0.82, volume: 0.22 });

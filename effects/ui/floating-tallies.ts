@@ -1,4 +1,4 @@
-import { clamp01, defineEffect, ease, fall, type Fx, type Vec2 } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, fall, type Fx, type Vec3 } from '../../core/index.ts';
 
 type Param = 'spacing' | 'height' | 'weight' | 'rise' | 'slide' | 'cadence' | 'vanish' | 'glints';
 
@@ -8,6 +8,7 @@ function writeRow(fx: Fx<Param>, calm: boolean) {
   const motion = calm ? 0.15 : 1;
   const power = Math.sqrt(fx.intensity);
   const drift = (t: number) => motion * p.rise * ease.out(t / fx.duration);
+  const zSlope = -0.52;
 
   for (let i = 0; i < 5; i++) {
     const crossing = i === 4;
@@ -22,12 +23,16 @@ function writeRow(fx: Fx<Param>, calm: boolean) {
     const dx = crossing ? p.spacing * 2.13 : fx.rand.range(-0.1, -0.035);
     const dy = p.height * (crossing ? 0.34 : fx.rand.range(-0.54, -0.46));
     const bow = fx.rand.range(-0.045, 0.045);
-    const path = (s: number, u: number): Vec2 => {
+    const zBase = crossing ? 0.22 : x * zSlope;
+    const dz = crossing ? dx * zSlope : fx.rand.range(-0.14, 0.14) * p.height * 0.5;
+    const zBow = crossing ? 0.18 : fx.rand.range(0.09, 0.2);
+    const path = (s: number, u: number): Vec3 => {
       const along = (2 * s - 1) * (soft ? 1 : end(u));
       const slide = p.slide * motion * (1 - ease.outCubic(clamp01(u * dur / 0.55)));
       return [
         x + along * dx + bow * (1 - along * along) - slide,
         drift(at + u * dur) + along * dy,
+        zBase + along * dz + zBow * (1 - along * along),
       ];
     };
     const width = (u: number) => p.weight * (0.7 + 0.3 * power) * (crossing ? 1.12 : 1) *
@@ -45,9 +50,11 @@ function writeRow(fx: Fx<Param>, calm: boolean) {
     });
 
     // The pen lifts at each tip, leaving a short spray of loose gold flecks.
+    const tip = path(1, drawTime / dur);
     fx.sprites({
       name: 'flecks', at: at + drawTime, sprite: 'spark',
-      from: { shape: 'point', at: path(1, drawTime / dur) },
+      from: { shape: 'point', at: [tip[0], tip[1]] },
+      depthOffset: (pt) => tip[2] + (pt.r[3] - 0.5) * 0.26 * pt.u,
       count: Math.round(p.glints * fx.intensity * (crossing ? 2 : 1)),
       life: [0.16, 0.35], speed: [0.6 * motion, 2.3 * motion], drag: 3,
       size: [0.045, 0.084], sizeOver: fall(0), aspect: [1.1, 2.1],

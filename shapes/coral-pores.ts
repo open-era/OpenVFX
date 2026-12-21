@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const coralPores = defineShape({
   name: 'coral-pores',
   about: 'A colony of fluted coral cups with recessed, independently luminous mouths.',
-  params: { layer: 0, seed: 0, count: 6, height: 0.7, mouth: 0.22, ridges: 12, spread: 0.95, bloom: 0.85, clock: 0, depth: 1 },
+  params: { layer: 0, band: -1, seed: 0, count: 6, height: 0.7, mouth: 0.22, ridges: 12, spread: 0.95, bloom: 0.85, clock: 0, depth: 1 },
   glsl: `vec4 shape(vec2 uv) {
   // Curve the rows over the crown. The compressed edges carry smaller cups.
   vec2 q = vec2(uv.x, uv.y / p_height);
@@ -32,6 +32,9 @@ export const coralPores = defineShape({
       rim = length(cell/scale) - 0.76 - 0.06*sin(cell.x*3.7 + p_seed);
     }
   }
+  // Assign a whole rosette, including its luminous well, to one terrace.
+  float terrace = clamp(floor(4.0 - length((grid-local)/scale)*5.0), 0.0, 3.0);
+  if (p_band >= 0.0 && abs(terrace-p_band) > 0.5) return vec4(0.0);
   float a = atan(local.y,local.x+0.00001);
   float flute = 0.5 + 0.5*cos(p_ridges*a + id*5.0 + 1.9*best);
   float r = best * (1.0 + 0.057*sin(5.0*a+id*6.0) + 0.034*flute);

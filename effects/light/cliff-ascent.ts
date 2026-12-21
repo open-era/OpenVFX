@@ -13,16 +13,29 @@ function climb(fx: Parameters<Builder>[0], calm: boolean) {
     ? 0.04 * Math.sin(2 * Math.PI * u)
     : 1.95 * (u + pace * Math.sin(2 * Math.PI * u) / (2 * Math.PI));
   const surface = { count: bands, breadth, relief, phase, shift, bloom };
+  const slope: readonly [number, number, number] = [0, 0.4, 1];
+  // Stack tight receding rock slices behind the front escarpment face so the cliff reads as a solid sloping mass in 3D.
+  const backSlices: readonly number[] = [-0.36, -0.32, -0.28, -0.24, -0.2, -0.16, -0.12, -0.08, -0.04];
+  for (const dz of backSlices) {
+    fx.shape(cliffAscent, {
+      name: 'cliff', pos: [0, 0, dz * scale], facing: slope, size,
+      color: 'secondary', color2: 'secondary', glow: 0,
+      p: { ...surface, part: 0 }, dur: 3,
+    });
+  }
   fx.shape(cliffAscent, {
-    name: 'cliff', size, color: 'secondary', color2: 'accent', glow: 0,
+    name: 'cliff', pos: [0, 0, 0], facing: slope, size,
+    color: 'secondary', color2: 'accent', glow: 0,
     p: { ...surface, part: 0 }, dur: 3,
   });
   fx.shape(cliffAscent, {
-    name: 'bands', size, color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.54,
+    name: 'bands', pos: [0, 0, 0.018 * scale], facing: slope, size,
+    color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.54,
     p: { ...surface, part: 1 }, dur: 3,
   });
   fx.shape(cliffAscent, {
-    name: 'crests', size, color: 'primary', color2: 'core', glow: 0.86,
+    name: 'crests', pos: [0, 0, 0.034 * scale], facing: slope, size,
+    color: 'primary', color2: 'core', glow: 0.86,
     p: { ...surface, part: 2 }, dur: 3,
   });
   fx.sound('hit');

@@ -76,6 +76,146 @@ vec4 shape(vec2 uv) {
 }`,
 });
 
+// ---- solid cradle and machine parts, built at width 1.1 (the default `width`; `size` scales them with the parameter)
+
+/** An extruded solid: a [right, up] outline swept through `depth` along the away axis. */
+interface ExtrudeSolid {
+  kind: 'extrude';
+  outline: [number, number][];
+  depth: number;
+  bevel: number;
+}
+
+interface Outline {
+  pts: [number, number][];
+  to(x: number, y: number): Outline;
+  arc(cx: number, cy: number, r: number, a0: number, a1: number, steps?: number): Outline;
+}
+
+/** A counterclockwise [right, up] outline traced point by point. */
+function outline(x: number, y: number): Outline {
+  const pts: [number, number][] = [[x, y]];
+  const out: Outline = {
+    pts,
+    to(nx, ny) {
+      const last = pts[pts.length - 1]!;
+      if (Math.hypot(nx - last[0], ny - last[1]) > 1e-6) pts.push([nx, ny]);
+      return out;
+    },
+    arc(cx, cy, r, a0, a1, steps = 2) {
+      for (let i = 1; i <= steps; i += 1) {
+        const a = a0 + ((a1 - a0) * i) / steps;
+        pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+      }
+      return out;
+    },
+  };
+  return out;
+}
+
+/** A rounded rectangle [right, up] outline, counterclockwise, with the closing point left off. */
+function roundRect(cx: number, cy: number, hx: number, hy: number, r: number, steps = 2): [number, number][] {
+  const x0 = cx - hx, x1 = cx + hx, y0 = cy - hy, y1 = cy + hy;
+  return outline(x0 + r, y0)
+    .to(x1 - r, y0)
+    .arc(x1 - r, y0 + r, r, -Math.PI / 2, 0, steps)
+    .to(x1, y1 - r)
+    .arc(x1 - r, y1 - r, r, 0, Math.PI / 2, steps)
+    .to(x0 + r, y1)
+    .arc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, steps)
+    .to(x0, y0 + r)
+    .arc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, steps)
+    .pts.slice(0, -1);
+}
+
+/** The bed: the wide plate slab with its under-frame hanging below, one simple outline. */
+function bedOutline(): [number, number][] {
+  const x0 = -1.1, x1 = 1.1, y0 = -0.11, y1 = 0.11, r = 0.05;
+  const ux = 0.55, uy = -0.25, ur = 0.03;
+  return outline(x0 + r, y0)
+    .to(-ux, y0)
+    .to(-ux, uy + ur)
+    .arc(-ux + ur, uy + ur, ur, Math.PI, Math.PI * 1.5, 2)
+    .to(ux - ur, uy)
+    .arc(ux - ur, uy + ur, ur, Math.PI * 1.5, Math.PI * 2, 2)
+    .to(ux, y0)
+    .to(x1 - r, y0)
+    .arc(x1 - r, y0 + r, r, -Math.PI / 2, 0, 2)
+    .to(x1, y1 - r)
+    .arc(x1 - r, y1 - r, r, 0, Math.PI / 2, 2)
+    .to(x0 + r, y1)
+    .arc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, 2)
+    .to(x0, y0 + r)
+    .arc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, 2)
+    .pts.slice(0, -1);
+}
+
+/** The machine body: long torso, shoulder block on the left, leg block on the right, one simple outline. */
+function bodyOutline(): [number, number][] {
+  const tx = 0.72, ty0 = 0.13, ty1 = 0.53, tr = 0.05;
+  const sx0 = -0.67, sx1 = -0.33, sy1 = 0.73, sr = 0.04;
+  const lx1 = 1.28, ly0 = 0.21, ly1 = 0.33, lr = 0.035;
+  return outline(-tx + tr, ty0)
+    .to(tx - tr, ty0)
+    .arc(tx - tr, ty0 + tr, tr, -Math.PI / 2, 0, 2)
+    .to(tx, ly0)
+    .to(lx1 - lr, ly0)
+    .arc(lx1 - lr, ly0 + lr, lr, -Math.PI / 2, 0, 2)
+    .to(lx1, ly1 - lr)
+    .arc(lx1 - lr, ly1 - lr, lr, 0, Math.PI / 2, 2)
+    .to(tx, ly1)
+    .to(tx, ty1 - tr)
+    .arc(tx - tr, ty1 - tr, tr, 0, Math.PI / 2, 2)
+    .to(sx1, ty1)
+    .to(sx1, sy1 - sr)
+    .arc(sx1 - sr, sy1 - sr, sr, 0, Math.PI / 2, 2)
+    .to(sx0 + sr, sy1)
+    .arc(sx0 + sr, sy1 - sr, sr, Math.PI / 2, Math.PI, 2)
+    .to(sx0, ty1)
+    .arc(sx0, ty1 - tr, tr, Math.PI / 2, Math.PI, 2)
+    .to(-tx, ty0 + tr)
+    .arc(-tx + tr, ty0 + tr, tr, Math.PI, Math.PI * 1.5, 2)
+    .pts.slice(0, -1);
+}
+
+/** One clamp standing on the plate top (pivot at its base): a post with a hook reaching over the machine. */
+function clampOutline(side: number): [number, number][] {
+  const ax0 = -0.035, ax1 = 0.035, ay1 = 0.2, ar = 0.015;
+  const hx0 = -0.02, hx1 = 0.13, hy0 = 0.16, hy1 = 0.22, hr = 0.012;
+  const pts = outline(ax0 + ar, 0)
+    .to(ax1 - ar, 0)
+    .arc(ax1 - ar, ar, ar, -Math.PI / 2, 0, 2)
+    .to(ax1, hy0)
+    .to(hx1 - hr, hy0)
+    .arc(hx1 - hr, hy0 + hr, hr, -Math.PI / 2, 0, 2)
+    .to(hx1, hy1 - hr)
+    .arc(hx1 - hr, hy1 - hr, hr, 0, Math.PI / 2, 2)
+    .to(hx0 + hr, hy1)
+    .arc(hx0 + hr, hy1 - hr, hr, Math.PI / 2, Math.PI, 2)
+    .to(hx0, ay1)
+    .arc(ax0 + ar, ay1 - ar, ar, Math.PI / 2, Math.PI, 2)
+    .to(ax0, ar)
+    .arc(ax0 + ar, ar, ar, Math.PI, Math.PI * 1.5, 2)
+    .pts.slice(0, -1);
+  if (side > 0) return pts;
+  return pts.map(([x, y]): [number, number] => [-x, y]).reverse();
+}
+
+/** The cradle plate with its under-frame, a deep slab: origin at the plate's middle. */
+export const mechaBed: ExtrudeSolid = { kind: 'extrude', outline: bedOutline(), depth: 1.0, bevel: 0.02 };
+/** The machine body (torso, shoulders, legs): a thick solid lying on the plate. */
+export const mechaBody: ExtrudeSolid = { kind: 'extrude', outline: bodyOutline(), depth: 0.56, bevel: 0.02 };
+/** The machine's head block at the left end. */
+export const mechaHead: ExtrudeSolid = { kind: 'extrude', outline: roundRect(-0.92, 0.4, 0.15, 0.15, 0.06, 2), depth: 0.34, bevel: 0.02 };
+/** The back gun rail on top of the torso. */
+export const mechaGun: ExtrudeSolid = { kind: 'extrude', outline: roundRect(0.22, 0.7, 0.24, 0.07, 0.03, 2), depth: 0.2, bevel: 0.015 };
+/** The eye: a short bar wrapping the head's front and back. */
+export const mechaEye: ExtrudeSolid = { kind: 'extrude', outline: roundRect(-0.95, 0.41, 0.08, 0.03, 0.012, 2), depth: 0.4, bevel: 0.006 };
+/** A left clamp bracket (post and hook reaching right), pivoted at its foot; spans the plate's depth. */
+export const mechaClampL: ExtrudeSolid = { kind: 'extrude', outline: clampOutline(1), depth: 1.02, bevel: 0 };
+/** A right clamp bracket (post and hook reaching left), pivoted at its foot; spans the plate's depth. */
+export const mechaClampR: ExtrudeSolid = { kind: 'extrude', outline: clampOutline(-1), depth: 1.02, bevel: 0 };
+
 /**
  * Two floor doors that slide apart from the middle (`open` 0 shut, 1 fully apart) over a dark slot with a lit lip.
  * c0 is the steel, c1 the lit edge and the slot's lip, c2 the chevrons on the doors' inner ends. The doors' top is at

@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { silkGlint } from '../../shapes/silk-glint.ts';
 
 type Param = 'radius' | 'spokes' | 'rings' | 'sag' | 'silk' | 'count' | 'laps' | 'starSize' | 'tail';
@@ -19,36 +19,37 @@ function weave(fx: Fx<Param>, calm: boolean): void {
   const bends = Array.from({ length: n }, () => fx.rand.range(-0.08, 0.08));
   const reach = Array.from({ length: n }, () => fx.rand.range(1.03, 1.16));
 
-  // At each knot the cross-thread and its spoke use the same seeded radius.
-  // Between knots the silk bows towards the hub; zero sag gives a true circle.
-  function point(t: number, radius: number): Vec2 {
+  // At each knot the cross-thread and its spoke use the same seeded radius and height.
+  // Between knots the silk bows inward and dips into a gentle funnel off the floor.
+  function point(t: number, radius: number): Vec3 {
     const x = (t - Math.floor(t)) * n;
     const i = Math.floor(x) % n;
     const f = x - Math.floor(x);
     const offset = bends[i]! * (1 - f) + bends[(i + 1) % n]! * f;
     const r = radius * p.radius * (1 + p.sag * (offset - 0.76 * f * (1 - f)));
     const a = seed + turn * t;
-    return [r * Math.cos(a), r * Math.sin(a)];
+    const z = 0.08 + p.radius * (0.28 * radius * radius + 0.08 * p.sag * (0.25 - f * (1 - f)));
+    return [r * Math.cos(a), r * Math.sin(a), z];
   }
   for (let i = 0; i < n; i++) {
     fx.ribbon({
-      name: 'spokes', path: s => point(i / n, s * reach[i]!), segments: 2,
+      name: 'spokes', space: 'ground', path: s => point(i / n, s * reach[i]!), segments: 6,
       taper: s => 0.52 + 0.62 * Math.sin(Math.PI * s), width: u => width * tension(u, i / n), color: ['secondary', 'accent', 'secondary'],
       glow: 0.18, close,
     });
   }
   const lane = (i: number): number => 0.2 + 0.8 * i / (rings - 1);
   for (let i = 0; i < rings; i++) {
-    const path = (s: number): Vec2 => point(s, lane(i));
+    const path = (s: number): Vec3 => point(s, lane(i));
     const color = i % 2 ? 'primary' : 'secondary';
     if (!flat && !dim) {
       fx.ribbon({
-        name: 'threads', path, segments: n * 3, taper: () => 1,
+        name: 'threads', space: 'ground', path, segments: n * 3, taper: () => 1,
         width: u => width * 2.8 * tension(u, i / rings), color, glow: 1, alpha: 0.12, close,
       });
     }
     fx.ribbon({
-      name: 'threads', path, segments: n * 4, taper: () => 1,
+      name: 'threads', space: 'ground', path, segments: n * 4, taper: () => 1,
       width: u => width * (0.82 + i * 0.1) * tension(u, i / rings), color,
       glow: dim ? 0.06 : 0.46, close,
     });
@@ -69,7 +70,7 @@ function weave(fx: Fx<Param>, calm: boolean): void {
     const gleam = (u: number): number => calm ? 0.84 + 0.06 * Math.cos(turn * (phase + u))
       : 0.72 + 0.28 * Math.cos(turn * n * head(u));
     fx.ribbon({
-      name: 'trails', path: (s, u) => point(head(u) - behind * (1 - s), r), segments: 8,
+      name: 'trails', space: 'ground', path: (s, u) => point(head(u) - behind * (1 - s), r), segments: 8,
       width: u => weight * (0.34 + 0.14 * gleam(u)), taper: s => s ** 1.1,
       color: ['accent', fx.recoloured('trails') ? 'primary' : 'bad'], glow: 0.38, close: end,
     });
@@ -77,7 +78,7 @@ function weave(fx: Fx<Param>, calm: boolean): void {
   });
   for (const { head, r, weight, gleam, phase } of stars) {
     fx.shape(silkGlint, {
-      name: 'stars', pos: u => point(head(u), r), size: u => weight * (0.62 + 0.6 * gleam(u)),
+      name: 'stars', space: 'ground', facing: 'camera', pos: u => point(head(u), r), size: u => weight * (0.62 + 0.6 * gleam(u)),
       rot: u => calm ? 0 : 0.32 * Math.sin(turn * (phase + u * 2)),
       color: fx.recoloured('stars') ? 'primary' : 'bad', color2: 'core',
       glow: dim ? 0 : 0.26, p: { haze: flat ? 0 : 0.72 }, close: end,

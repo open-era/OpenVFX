@@ -41,14 +41,23 @@ export default defineEffect({
     const tint = (u: number) => smooth(0.5 + (u - shift) / transition);
     const shine = (u: number) => Math.sin(Math.PI * tint(u));
     const size = (u: number) => r * smooth(u / 0.115) * smooth((0.98 - u) / 0.18) * (1 + 0.055 * calm * shine(u));
-    const pos = (u: number): [number, number] => [0, r * hover * calm * Math.sin(phase + u * 9.4)];
+    const bob = (u: number) => r * hover * calm * Math.sin(phase + u * 9.4);
+    // Depth layers of the hovering spirit in effect units: halo behind, wings hinged at the body's
+    // midline and swept back, body in front. The 2D hosts project x/y only, so its picture is unchanged.
+    const at = (z: number) => (u: number): [number, number, number] => [0, bob(u), z * r];
     const rot = (u: number) => 0.065 * calm * Math.sin(phase + u * 6.28);
     const spread = (u: number) => span * (0.91 - 0.085 * calm * Math.cos(phase + u * flutter * 2 * Math.PI));
-    const common = { dur: fx.duration, size, pos, rot, color: 'primary', color2: 'secondary' } as const;
+    const common = { dur: fx.duration, size, rot, color: 'primary', color2: 'secondary' } as const;
+    const hinge = 0.24;
+    const sweep = Math.sin(hinge), face = Math.cos(hinge);
     fx.shape(hueSprite, { ...common, name: 'aura', color3: 'accent', glow: 0.55,
-      p: { pass: 0, tint, shine } });
-    fx.shape(hueSprite, { ...common, name: 'wings', color3: 'accent', p: { pass: 1, tint, spread, shine } });
-    fx.shape(hueSprite, { ...common, name: 'sprite', color3: 'core', p: { pass: 2, tint, eyes, crest, shine } });
+      pos: at(-0.36), facing: 'upright', p: { pass: 0, tint, shine } });
+    fx.shape(hueSprite, { ...common, name: 'wings', color3: 'accent',
+      pos: at(-0.04), facing: [sweep, 0, face], p: { pass: 1, tint, spread, shine, side: 1 } });
+    fx.shape(hueSprite, { ...common, name: 'wingsLeft', color3: 'accent',
+      pos: at(-0.04), facing: [-sweep, 0, face], p: { pass: 1, tint, spread, shine, side: -1 } });
+    fx.shape(hueSprite, { ...common, name: 'sprite', color3: 'core',
+      pos: at(0.1), facing: 'upright', p: { pass: 2, tint, eyes, crest, shine } });
     fx.sound('shield', { at: (shift - transition * 0.5) * fx.duration, volume: 0.28, pitch: 1.35 });
     fx.signal('shifted', (shift + transition * 0.5) * fx.duration);
   },

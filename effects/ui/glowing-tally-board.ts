@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall, keys, type Fx } from '../../core/index.ts';
-import { tallySlate, tallyStroke } from '../../shapes/ui-glowing-tally-board.ts';
+import { TALLY_SLAB, tallySlate, tallyStroke } from '../../shapes/ui-glowing-tally-board.ts';
 
 type Params = 'count' | 'spacing' | 'height' | 'thickness' | 'pace' | 'rim' | 'sparks' | 'glint';
 
@@ -9,8 +9,18 @@ function tally(fx: Fx<Params>, calm: boolean) {
   const k = Math.sqrt(fx.intensity);
   const size = 1.6 * k;
   const board = keys([0, 0], [0.055, 0.96], [0.09, 1], [0.79, 1], [0.85, 0.85], [0.93, 0]);
+  const boardSize = (u: number) => board(u) * size * (0.86 + 0.14 * spacing);
+  // Local half-thickness of the slab, scaled with the board: the writing plane sits on its front face.
+  const SLAB_HALF = 0.11;
+  const faceZ = (u: number) => SLAB_HALF * boardSize(u) + 0.004;
+  const writingZ = (u: number) => faceZ(u) + 0.008;
+  fx.mesh({
+    name: 'board', dur: fx.duration, size: boardSize, geometry: TALLY_SLAB,
+    color: 'primary', color2: 'accent', color3: 'accent', emissive: 0.18, rim: 0.5, fallback: 'none',
+  });
   fx.shape(tallySlate, {
-    name: 'board', dur: fx.duration, size: u => board(u) * size * (0.86 + 0.14 * spacing),
+    name: 'board', dur: fx.duration, size: boardSize,
+    pos: (u: number): [number, number, number] => [0, 0, faceZ(u)], facing: 'upright',
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { rim },
   });
 
@@ -26,7 +36,8 @@ function tally(fx: Fx<Params>, calm: boolean) {
     const dur = fx.duration - start;
     const scale = (u: number) => size * board((start + u * dur) / fx.duration);
     fx.shape(tallyStroke, {
-      name: 'ticks', at: start, dur, pos: u => [x * scale(u), 0],
+      name: 'ticks', at: start, dur, pos: (u: number): [number, number, number] => [x * scale(u), 0, writingZ(u)],
+      facing: 'upright',
       size: u => scale(u) * (slash ? 1 : 0.64) * (calm ? Math.min(1, u * dur / 0.09) : 1),
       color: slash ? 'accent' : 'primary', color2: 'core', color3: slash ? 'accent' : 'primary', glow: 0.42,
       p: {
@@ -43,6 +54,7 @@ function tally(fx: Fx<Params>, calm: boolean) {
         count: sparks * fx.intensity, life: [0.16, 0.32], speed: [0.55 * k, 2.1 * k],
         drag: 3, size: [glint * size * 0.3, glint * size * 0.58], sizeOver: fall(0.22),
         color: ['core', 'accent', 'primary'], glow: 0.8,
+        depthOffset: SLAB_HALF * size * (0.86 + 0.14 * spacing) + 0.03,
       });
     }
     fx.sound(slash ? 'sparkle' : 'pop', { at: start, pitch: 0.85 + i * 0.12, volume: 0.35 });

@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, fade, keys, pulse, ramp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import {
   wingTapeGrid,
   wingUpperSkin,
@@ -20,6 +20,21 @@ const PERIOD = 2;
 const ATTACK = 0.25;
 const LIFT_DUR = 0.85;
 const RELEASE = 0.55;
+
+/**
+ * 3D staging. The test wing stands in space as a panel whose face leans back to meet the default floor
+ * viewer: upper skin, masking-tape tabs and yarn tufts sit as layers at increasing depth, the airflow
+ * ribbons arc over the cambered skin with real [x, y, z] paths and the tracer streaks fan through depth
+ * above it. The 0° view looks straight onto the upper skin; the 45° view sees the panel turned and layered.
+ */
+const WING_FACE: Vec3 = [0, 0.43, 0.9];
+const TAPE_Z = 0.04;
+const TUFT_Z = 0.065;
+/** Depth the taped yarn tufts lift off the upper skin as the airflow builds, then flutter in gusts. */
+const TUFT_LIFT_Z = 0.03;
+/** Depth drop of the leaning wing panel per unit of height, so streams hover parallel to the skin. */
+const WING_SLOPE = 0.43 / 0.9;
+const STREAM_Z = 0.1;
 
 /** Closing curve reaching 0 cleanly well before RELEASE ends, avoiding ghost specks in flat themes. */
 function closeWing(e: number, flat: boolean): number {
@@ -55,6 +70,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(wingUpperSkin, {
       name: 'wingSkin',
+      pos: [0, 0, 0],
+      facing: WING_FACE,
       loop: false,
       dur: ATTACK,
       size: [growW, growH],
@@ -68,6 +85,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   }
   fx.shape(wingUpperSkin, {
     name: 'wingSkin',
+    pos: [0, 0, 0],
+    facing: WING_FACE,
     at: flat ? ATTACK : 0,
     dur: PERIOD,
     size: [halfW, halfH],
@@ -93,6 +112,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(wingTapeGrid, {
       name: 'tapeGrid',
+      pos: [0, 0, TAPE_Z],
+      facing: WING_FACE,
       loop: false,
       dur: ATTACK,
       size: [growW, growH],
@@ -106,6 +127,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   }
   fx.shape(wingTapeGrid, {
     name: 'tapeGrid',
+    pos: [0, 0, TAPE_Z],
+    facing: WING_FACE,
     at: flat ? ATTACK : 0,
     dur: PERIOD,
     size: [halfW, halfH],
@@ -128,6 +151,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(wingYarnTufts, {
       name: 'yarnTufts',
+      pos: [0, 0, TUFT_Z],
+      facing: WING_FACE,
       loop: false,
       dur: ATTACK,
       size: [growW, growH],
@@ -143,6 +168,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   const liftStart = flat ? ATTACK : 0;
   fx.shape(wingYarnTufts, {
     name: 'yarnTufts',
+    pos: (u) => [0, 0, TUFT_Z + TUFT_LIFT_Z * ease.outCubic(clamp01(u))],
+    facing: WING_FACE,
     loop: false,
     at: liftStart,
     dur: LIFT_DUR,
@@ -158,6 +185,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   // Sustained laminar & gusting stream phase.
   fx.shape(wingYarnTufts, {
     name: 'yarnTufts',
+    pos: (u) => [0, 0, TUFT_Z + TUFT_LIFT_Z + (calm ? 0 : 0.012 * gust * Math.sin(u * 6.2831853))],
+    facing: WING_FACE,
     at: liftStart + LIFT_DUR,
     dur: PERIOD,
     size: [halfW, halfH],
@@ -185,7 +214,12 @@ function compose(fx: Fx<Params>, calm: boolean): void {
         const x = chordStart + s * chordSpan;
         const sweep = (s - 0.5) * -0.09;
         const ripple = (calm ? 0.01 : 0.065 * gust) * Math.sin(s * 7.5 - u * 4.5 + phaseOff) * (0.3 + 0.7 * s);
-        return [x, laneY + sweep + ripple];
+        const y = laneY + sweep + ripple;
+        // Arc just above the leaning upper skin in space, each streamline at its own depth, weaving in z.
+        const depthWave = (calm ? 0.012 : 0.05 * gust) * Math.sin(s * 7.5 - u * 4.5 + phaseOff + 1.9) * (0.3 + 0.7 * s);
+        const arch = 0.06 * Math.sin(Math.PI * s) * (0.65 + 0.18 * i);
+        const z = -WING_SLOPE * y + STREAM_Z + (i - 1) * 0.07 + arch + depthWave;
+        return [x, y, z];
       },
       head: (u) => ease.outCubic(clamp01(u * 1.15)),
       tail: (u) => ease.in(clamp01((u - 0.14) / 0.86)),
@@ -230,6 +264,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
       glow: soft ? 0.82 : 0.12,
       alphaOver: flat ? fade(0, 0) : fade(0.08, 0.4),
       close: shrinkParticles,
+      // Streamlines fan through depth above the leaning wing skin, following its slope as they fall.
+      depthOffset: (p) => -WING_SLOPE * p.y + STREAM_Z + 0.04 + (p.r[3] - 0.5) * 0.32 * (0.35 + 0.65 * p.u),
     });
 
     // Quiet final wind-down puff on stop, ending cleanly inside RELEASE.
@@ -252,6 +288,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
       color: ['core', 'accent'],
       glow: soft ? 0.75 : 0.12,
       alphaOver: flat ? fade(0, 0) : fade(0.05, 0.35),
+      depthOffset: (p) => -WING_SLOPE * p.y + STREAM_Z + 0.06 + (p.r[3] - 0.5) * 0.22 * (0.4 + 0.6 * p.u),
     });
   }
 

@@ -1,10 +1,13 @@
 import { defineShape } from '../core/define.ts';
 
 // The four curled fingers are seen end on. Their crests share the coin's travel coordinate.
+// `part` -1 draws the whole fist in one layer (the original drawing); 0 draws the palm and cuff; 1..4 each
+// finger; 5 the thumb. The split parts carry the same colours and the same union ink outline, so they composite
+// back into the single drawing on flat hosts while standing on separate depth planes in space.
 export const knuckleHand = defineShape({
   name: 'knuckle-hand',
   about: 'A gloved fist with four independently lifting knuckles, a folded thumb and a striped cuff.',
-  params: { stepAt: 0, flex: 0.09, reach: 1 },
+  params: { stepAt: 0, flex: 0.09, reach: 1, part: -1 },
   glsl: `float boxRound(vec2 q, vec2 h, float r) {
   vec2 b = abs(q) - h + r;
   return length(max(b, 0.0)) + min(max(b.x, b.y), 0.0) - r;
@@ -20,6 +23,9 @@ vec4 shape(vec2 uv) {
     col = mix(c0*0.8,c1,fillw(abs(v.y+0.605)-0.021,0.07));
     col *= 0.68 + 0.32 * smoothstep(-0.46,0.28,-v.x);
   }
+  vec3 baseCol = col;
+  float fingerD = 1.0;
+  vec3 fingerCol = vec3(0.0);
   for (int j=0; j<4; j++) {
     float i = float(j);
     float offset = i-1.5;
@@ -37,7 +43,9 @@ vec4 shape(vec2 uv) {
     leather = mix(leather,c2,0.76*fillw(knucklePad,0.13));
     float seam = abs(v.y - base - 0.135 + q.x*q.x*2.1) - 0.009;
     leather *= 1.0-0.52*fillw(max(seam,abs(q.x)-w*0.65),0.045);
-    col = mix(col,mix(c0*0.27,leather,rim),fillw(d,0.10));
+    vec3 fcol = mix(c0*0.27,leather,rim);
+    if (p_part > 0.5 && abs(i-(p_part-1.0)) < 0.5) { fingerD = d; fingerCol = fcol; }
+    col = mix(col,fcol,fillw(d,0.10));
     edge = min(edge,d);
   }
   vec2 thumb = v - vec2(-0.546,-0.274);
@@ -45,9 +53,14 @@ vec4 shape(vec2 uv) {
   float td = boxRound(thumb,vec2(0.166,0.29),0.145);
   vec3 hide = mix(c0*0.68,c1,smoothstep(-0.25,0.21,thumb.y));
   hide = mix(hide,c2,0.72*fillw(boxRound(thumb-vec2(-0.007,0.14),vec2(0.097,0.085),0.055),0.11));
-  col = mix(col,mix(c0*0.32,hide,fillw(td+0.023,0.10)),fillw(td,0.12));
+  vec3 thumbCol = mix(c0*0.32,hide,fillw(td+0.023,0.10));
+  col = mix(col,thumbCol,fillw(td,0.12));
   edge = min(edge,td);
-  return vec4(inked(col,edge*2.1),fillw(edge,0.18));
+  if (p_part < -0.5) return vec4(inked(col,edge*2.1),fillw(edge,0.18));
+  // Split layers keep the union outline for the ink so no seam is inked; each layer fills only its own shape.
+  if (p_part < 0.5) return vec4(inked(baseCol,edge*2.1),fillw(min(palm,cuff),0.18));
+  if (p_part < 4.5) return vec4(inked(fingerCol,edge*2.1),fillw(fingerD,0.18));
+  return vec4(inked(thumbCol,edge*2.1),fillw(td,0.18));
 }`,
 });
 

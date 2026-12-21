@@ -1,11 +1,11 @@
 import { defineShape } from '../core/define.ts';
 
-/** Rear view. The shoulders gather under a folded hood and spread into six gores. */
-export const ashCloak = defineShape({
-  name: 'ash-cloak',
-  about: 'A hooded travelling cloak with a weighted, scalloped braid at the hem.',
-  params: { swing: 0, flare: 0.36, trim: 0.052 },
-  glsl: `vec4 shape(vec2 uv) {
+/**
+ * Rear view of the hooded travelling cloak: six gores under a short overmantle and a padded hood.
+ * The drawing is one finished colour; each part of the cloak returns that same colour inside its own
+ * region so the cloth can stand in several planes in space and still project to one identical picture.
+ */
+const CLOAK = (tail: string) => `vec4 shape(vec2 uv) {
   float drop = clamp((0.32 - uv.y) / 1.05, 0.0, 1.0);
   float x = uv.x - p_swing * drop * drop;
   float span = 0.385 + p_flare * drop * (0.54 + 0.46 * drop);
@@ -44,6 +44,52 @@ export const ashCloak = defineShape({
   cloth = mix(cloth, c1 * 0.13, fillw(hood - 0.035, 0.12));
   cloth = mix(cloth, cowl, fillw(hood, 0.10));
   float d = min(cape, hood);
-  return vec4(inked(cloth, d * 1.8), fillw(d, 0.09));
-}`,
+  vec3 col = inked(cloth, d * 1.8);
+  float cover = fillw(d, 0.09);
+  // Regions of the cloak that sit forward of the long drape: hood, overmantle and hem band. Each region has
+  // a margin inside the silhouette and a narrower opening in the drape behind it, so the forward pieces
+  // always overlap the opening when the camera turns.
+  float inset = fillw(d + 0.075, 0.05);
+  float hole = fillw(d + 0.12, 0.04);
+  float mHood = smoothstep(0.04, 0.11, -hood) * inset;
+  float mYoke = smoothstep(-0.01, 0.06, yoke) * inset;
+  float mHem = smoothstep(0.02, 0.09, bottom) * (1.0 - smoothstep(0.25, 0.32, bottom)) * inset;
+  ${tail}
+}`;
+
+const PARAMS = { swing: 0, flare: 0.36, trim: 0.052 };
+
+/** Long drape of the cloak, with holes where the forward pieces stand on their own planes. */
+export const ashCloak = defineShape({
+  name: 'ash-cloak',
+  about: 'A hooded travelling cloak with a weighted, scalloped braid at the hem.',
+  params: PARAMS,
+  glsl: CLOAK(`float cut = max(smoothstep(0.16, 0.19, -hood),
+                  max(smoothstep(0.11, 0.14, yoke),
+                      smoothstep(0.15, 0.18, bottom) * (1.0 - smoothstep(0.20, 0.23, bottom)))) * hole;
+  return vec4(col, cover * (1.0 - cut));`),
+});
+
+/** Short overmantle carried across the shoulders in front of the long folds. */
+export const ashCloakYoke = defineShape({
+  name: 'ash-cloak-yoke',
+  about: 'The cloak’s short overmantle and shoulder braid, a layer laid over the long folds.',
+  params: PARAMS,
+  glsl: CLOAK('return vec4(col, cover * mYoke);'),
+});
+
+/** Hem band with its woven braid and piping, flaring out from the drape. */
+export const ashCloakHem = defineShape({
+  name: 'ash-cloak-hem',
+  about: 'The cloak’s braided hem band and piping, a layer that flares off the lower folds.',
+  params: PARAMS,
+  glsl: CLOAK('return vec4(col, cover * mHem);'),
+});
+
+/** Padded hood with crown, point and turned-back lip. */
+export const ashCloakHood = defineShape({
+  name: 'ash-cloak-hood',
+  about: 'The cloak’s padded hood with its turned-back lip, a layer raised in front of the shoulders.',
+  params: PARAMS,
+  glsl: CLOAK('return vec4(col, cover * mHood);'),
 });

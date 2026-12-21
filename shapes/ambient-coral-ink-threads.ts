@@ -70,9 +70,9 @@ vec4 shape(vec2 uv) {
   float bh = 0.5;
   float bsc = 1.0;
   for (int i = 0; i < 6; i += 1) {
-    float fi = float(i);
-    if (fi < p_count) {
-      vec2 pos = nodeAt(fi);
+    if (float(i) < p_count) {
+      float fi = p_count < 1.5 ? p_x1 : float(i);
+      vec2 pos = p_count < 1.5 ? vec2(p_x0, p_y0) : nodeAt(fi);
       float h = hash21(vec2(fi + 0.5, floor(PLAY * 61.0) + 1.0));
       float sc = p_csize * (0.82 + 0.36 * h);
       vec2 q = (p - pos) / max(sc, 1e-4);
@@ -121,9 +121,9 @@ vec4 shape(vec2 uv) {
   vec2 bq = vec2(0.0);
   float br = 1.0;
   for (int i = 0; i < 6; i += 1) {
-    float fi = float(i);
-    if (fi < p_count) {
-      vec2 pos = nodeAt(fi);
+    if (float(i) < p_count) {
+      float fi = p_count < 1.5 ? p_x1 : float(i);
+      vec2 pos = p_count < 1.5 ? vec2(p_x0, p_y0) : nodeAt(fi);
       float h = hash21(vec2(fi + 0.5, floor(PLAY * 61.0) + 1.0));
       float r0 = p_nsize * (0.85 + 0.3 * h) * grow;
       float pul = 1.0 + p_pulse * 0.26 * sin(6.2831853 * (2.0 * U + h));

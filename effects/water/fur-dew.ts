@@ -49,6 +49,7 @@ export default defineEffect({
       dir: -0.28, spread: 0.65, speed: [drift, 1.62 * drift], gravity: 0.69 * k * calm, drag: 0.65,
       life: [0.45, 0.86], size: [0.028 * k, (soft ? 0.094 : 0.052) * k],
       sizeOver: keys([0, 0], [0.22, 1], [0.64, 0.74], [1, 0]), color: ['accent', 'core', 'primary'], glow: 0.38,
+      depthOffset: p => (p.r[3] - 0.5) * 0.9 * k * (0.25 + 0.75 * p.u),
     });
 
     const lenses: Array<() => void> = [];
@@ -65,21 +66,35 @@ export default defineEffect({
       const arrival = 0.16 + f * crossing + 0.16 * rand();
       const radius = k * bead * (0.65 + 0.49 * rand());
       const load = (u: number) => wet(life * u - arrival) * (1 - ease.smooth(clamp01((u - 0.73) / 0.19)));
-      const hair = (s: number, u: number): [number, number] => {
+      // Depth of this lock in the coat: no new rand() draws so the 2D projection is untouched.
+      const seed = (a: number) => {
+        const v = Math.sin(i * 12.9898 + a * 78.233) * 43758.5453;
+        return v - Math.floor(v);
+      };
+      const zRoot = k * ((seed(1) - 0.5) * 0.86 + 0.14 * (1 - x * x));
+      const sweepZ = k * (seed(2) - 0.5) * (0.7 + 0.6 * bend);
+      const hair = (s: number, u: number): [number, number, number] => {
         const curl = 0.062 * calm * Math.sin(phase + 7 * u) + 0.09 * load(u);
-        return [k * (root + s * s * (sweep + curl)), k * (base + reach * s - 0.13 * s * s * load(u))];
+        const curlZ = 0.16 * calm * Math.sin(phase * 1.3 + 5.6 * u) + 0.4 * load(u) * (seed(3) - 0.5);
+        return [
+          k * (root + s * s * (sweep + curl)),
+          k * (base + reach * s - 0.13 * s * s * load(u)),
+          zRoot + s * s * (sweepZ + k * curlZ),
+        ];
       };
       for (let j = 0; j < 4; j++) {
         const side = j === 0 ? 0 : (j - 2.2) * step;
         const height = j === 0 ? 1 : 0.54 + 0.39 * rand();
         const width = step * k * (j === 0 ? 0.51 : 0.66 + 0.53 * rand());
         const furEnd = 0.972;
+        const zFan = j === 0 ? 0 : k * side * (0.7 + 1.1 * seed(4 + j));
         fx.ribbon({
           name: 'fur', dur: life * furEnd, segments: 4, tail: 0,
           head: u => 1 - ease.smooth(clamp01((u * furEnd - 0.85 - 0.024 * x) / 0.12)),
           path: (s, u) => {
-            const [px, py] = hair(s * height, u * furEnd);
-            return [px + k * side * (0.28 + 0.63 * s * s), py - k * (1 - height) * 0.32 * (1 - s)];
+            const [px, py, pz] = hair(s * height, u * furEnd);
+            return [px + k * side * (0.28 + 0.63 * s * s), py - k * (1 - height) * 0.32 * (1 - s),
+              pz + zFan * (0.3 + 0.7 * s * s)];
           },
           width: u => width * coat(u * furEnd), taper: s => (0.37 + 0.75 * Math.sin(Math.PI * s)) * (1 - s * s),
           color: j % 2 ? ['secondary', 'secondary', 'primary'] : ['secondary', 'accent', 'primary'], glow: 0,
@@ -101,8 +116,9 @@ export default defineEffect({
           fx.ribbon({
             name: 'beads', dur: life * end, segments: 5, head: 1, tail: 0,
             path: (s, u) => {
-              const [px, py] = centre(u * end);
-              return [px, py + size(u * end) * 0.79 * (2 * s - 1)];
+              const [px, py, pz] = centre(u * end);
+              const r = size(u * end);
+              return [px, py + r * 0.79 * (2 * s - 1), pz + r * 0.58 * Math.sin(Math.PI * s)];
             },
             width: u => 1.52 * size(u * end), taper: s => 2 * Math.sqrt(Math.max(0, s * (1 - s))),
             color: ['primary', 'secondary', 'core', 'primary'], glow: 0,

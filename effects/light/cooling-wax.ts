@@ -42,16 +42,19 @@ export default defineEffect({
     const close = keys([0, 1], [0.72, 1], [0.8, 0.91], [0.91, 0.13], [0.935, 0]);
     const size = (u: number) => R * (0.67 + 0.33 * press(u)) * close(u);
     fx.shape(waxHeat, {
-      name: 'heat', dur: duration * cooling, size: u => size(u * cooling) * bloom * (1 - 0.32 * u),
+      name: 'heat', dur: duration * cooling, space: 'ground', pos: [0, 0, 0.01],
+      size: u => size(u * cooling) * bloom * (1 - 0.32 * u),
       color: 'primary', color2: 'accent', glow: 0.86, alpha: u => 0.66 * (1 - u) ** 1.4,
       p: { spill, radius: u => 0.58 - 0.26 * u },
     });
     fx.shape(waxPool, {
-      name: 'wax', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'wax', dur: duration, space: 'ground', pos: [0, 0, 0.04],
+      size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { spill, bed: die, heat, press },
     });
     fx.shape(waxFlower, {
-      name: 'imprint', dur: duration, size: u => size(u) * die * (0.74 + 0.26 * press(u)),
+      name: 'imprint', dur: duration, space: 'ground', pos: [0, 0, 0.09],
+      size: u => size(u) * die * (0.74 + 0.26 * press(u)),
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0.12,
       p: { petals: Math.round(petals), cut, heat, turn: Math.PI / 2 },
     });

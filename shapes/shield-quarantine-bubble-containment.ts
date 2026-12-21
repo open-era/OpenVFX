@@ -22,10 +22,11 @@ vec4 shape(vec2 uv) {
   float open = max(p_open, 0.0);
   if (open < mix(0.02, 0.14, hard)) return vec4(0.0);
 
-  // Foreshortened perspective pad comfortably inside 0.72 of quad so soft glow never clips the border.
+  // Round octagonal pad comfortably inside 0.72 of the quad so soft glow never clips the border; the host's
+  // ground plane lays it flat in space while the flat view shows it from above.
   float sc = open * 0.72;
-  vec2 e = uv / vec2(sc, sc * 0.48);
-  float dOct = octSdf(e, 1.0) * sc * 0.48;
+  vec2 e = uv / sc;
+  float dOct = octSdf(e, 1.0) * sc;
   float bodyA = fillw(dOct, 0.36);
   float softHalo = EDGE * 0.32 * halo(max(dOct, 0.0), 0.09 * open);
   float a = max(bodyA, softHalo);

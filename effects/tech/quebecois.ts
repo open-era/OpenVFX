@@ -1,4 +1,5 @@
 import { defineEffect, ease, fall, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { sapBead, sapPail, sapSpout } from '../../shapes/tech-sap.ts';
 
@@ -24,6 +25,13 @@ const BEAD = 0.55;
 /** Width of the neck at the top of a bead, as a share of its quad. */
 const NECK = 0.05;
 
+/**
+ * Lift of the drawn design in 2D, putting the default pail's foot on the three.js floor. Every drawn part and the
+ * declared centre carry the same lift, so the 2D picture stays exactly where it was.
+ */
+const LIFT = 0.658;
+const CENTER: [number, number] = [0, 0.86 + LIFT];
+
 type Params = 'rate' | 'fill' | 'creep' | 'bead' | 'height' | 'pail' | 'splash' | 'ripple';
 
 export default defineEffect({
@@ -42,7 +50,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   extent: 1.6,
-  center: [0, 0.86],
+  center: CENTER,
   // Tallest and widest: a big pail, a long drop. The effect stands on the pail and reaches up to the spout.
   extentMax: 2.7,
   params: {
@@ -101,6 +109,10 @@ export default defineEffect({
     const tipY = rimY + fx.p.height;
     const spoutY = tipY - NOZZLE.y * SPOUT;
     const spoutX = -NOZZLE.x * SPOUT;
+    // Depth of the drawn planes in space: the spout stands behind, the pail in front, and the bead falls from
+    // the nozzle's plane to the pail's sap plane. Flat hosts ignore z, so the 2D picture is unchanged.
+    const Z_SPOUT = -0.09;
+    const Z_PAIL = 0.07;
     // The sap line in the pail's own units, and in the world. It breathes by `creep` over the cycle, slowly up and
     // slowly down, so the loop joins up.
     const base = FLOOR + WALL + (RIM - 0.14 - (FLOOR + WALL)) * fx.p.fill;
@@ -136,19 +148,23 @@ export default defineEffect({
       return { r1: 0.3 - 0.04 * t, h, y: startY - dropDist * t * t };
     };
 
-    // ---- the tree and the spout (standing part).
+    // ---- the tree and the spout (standing part): the drawn spout stands upright in space, set back behind the pail
+    // and the falling bead, so its cards turn with the camera and separate in depth.
     fx.shape(sapSpout, {
-      name: 'spout', pos: [spoutX, spoutY], size: SPOUT, color: 'accent', color2: 'core', color3: 'secondary',
+      name: 'spout', pos: [spoutX, spoutY + LIFT, Z_SPOUT] as Vec3, facing: 'upright', size: SPOUT,
+      color: 'accent', color2: 'core', color3: 'secondary',
       close: { size: fall(0) },
     });
 
-    // ---- the pail with its sap line (standing part): the surface rocks after every landing.
+    // ---- the pail with its sap line (standing part): upright in space just in front of the spout, the surface
+    // rocking after every landing.
     const rock = (u: number): number => {
       const f = (u * n) % 1;
       return fx.p.ripple * Math.exp(-4.5 * f);
     };
     fx.shape(sapPail, {
-      name: 'pail', pos: [0, 0], size: P, color: 'core', color2: 'primary', color3: 'core', glow: 0.35,
+      name: 'pail', pos: [0, LIFT, Z_PAIL] as Vec3, facing: 'upright', size: P,
+      color: 'core', color2: 'primary', color3: 'core', glow: 0.35,
       p: { level: sapAt, wave: rock, phase: (u) => u * 8 * n * 2 * Math.PI },
       close: { size: fall(0) },
     });
@@ -157,7 +173,7 @@ export default defineEffect({
     if (fx.p.ripple > 0) {
       const reach = across * (0.45 + 0.4 * Math.min(1, fx.p.ripple / 1.5));
       fx.shape(ring, {
-        name: 'ripples', dur, pos: [0, surfaceY],
+        name: 'ripples', dur, pos: [0, surfaceY + LIFT, Z_PAIL] as Vec3, facing: 'floor',
         size: [(u) => (reach / 0.6) * 0.8 * (0.15 + 0.85 * ease.outCubic(u)), (u) => 0.2 * P * (0.15 + 0.85 * ease.outCubic(u))],
         color: 'core', color2: 'primary', alpha: soft ? keys([0, 0], [0.04, 0.9], [0.7, 0.35], [1, 0]) : keys([0, 0], [0.04, 1], [0.8, 1], [1, 0]),
         glow: 0.5, p: { radius: 0.6, width: flat ? keys([0, 0.3], [1, 0.12]) : keys([0, 0.3], [1, 0.08]), bloom: 0.6 },
@@ -165,21 +181,28 @@ export default defineEffect({
       });
     }
 
-    // ---- the bead itself, one per drip.
+    // ---- the bead itself, one per drip: hung in space between the spout and the pail, in front of the spout.
     const shrink = keys([0, 0.3], [0.1, 1], [0.93, 1], [1, 0]);
     fx.shape(sapBead, {
-      name: 'bead', dur, pos: (u) => [0, beadShape(u).y], size: (u) => bead * shrink(u),
+      name: 'bead', dur,
+      pos: (u): Vec3 => {
+        const fall = phase(u).t;
+        return [0, beadShape(u).y + LIFT, Z_SPOUT + (Z_PAIL - Z_SPOUT) * fall * fall];
+      },
+      size: (u) => bead * shrink(u),
       color: 'primary', color2: 'core', alpha: keys([0, 0], [0.04, 1], [0.97, 1], [1, 0]), glow: 0.7,
       p: { r1: (u) => beadShape(u).r1, h: (u) => beadShape(u).h, r2: r2 },
       close: { size: keys([0, 1], [0.4, 0]) },
     });
 
-    // ---- the splash: droplets thrown up where each bead lands. A burst at the start of every drip.
+    // ---- the splash: droplets thrown up where each bead lands. A burst at the start of every drip, fanned through
+    // depth around the pail's mouth with depthOffset (a flat host projects it flat, as before).
     if (fx.p.splash > 0) {
       fx.sprites({
         name: 'splash', sprite: 'mote', dur, count: 4 * fx.p.splash * fx.intensity, emit: 0.02, life: [0.2, 0.25],
-        from: { shape: 'line', from: [-0.08 * bead, surfaceY], to: [0.08 * bead, surfaceY] }, dir: Math.PI / 2, spread: 1.3, speed: [1.4, 2.7],
-        gravity: 11, size: [0.04 * fx.p.bead, 0.065 * fx.p.bead], sizeOver: fall(0.5), color: ['core', 'primary', 'primary'],
+        from: { shape: 'line', from: [-0.08 * bead, surfaceY + LIFT], to: [0.08 * bead, surfaceY + LIFT] }, dir: Math.PI / 2, spread: 1.3, speed: [1.4, 2.7],
+        gravity: 11, depthOffset: (p) => Z_PAIL + ((p.r[3] ?? 0.5) - 0.5) * 0.22,
+        size: [0.04 * fx.p.bead, 0.065 * fx.p.bead], sizeOver: fall(0.5), color: ['core', 'primary', 'primary'],
         alpha: 0.9, alphaOver: fall(0.5), glow: 0.8, close: { size: keys([0, 1], [0.3, 0]) },
       });
     }

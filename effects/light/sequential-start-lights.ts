@@ -1,6 +1,8 @@
 import { defineEffect, ease, ramp } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
-import { startLens, startSocket } from '../../shapes/sequential-start-lights.ts';
+import {
+  startLampRow, startSocketRow, startSocketSolid, START_ROW_PAD_X, START_ROW_PAD_Y, START_SOCKET_DEPTH,
+} from '../../shapes/sequential-start-lights.ts';
 
 export default defineEffect({
   id: 'light.sequential-start-lights',
@@ -36,27 +38,49 @@ export default defineEffect({
     const first = 0.38;
     const dur = fx.duration;
     const tilt = fx.rand.range(0.1, 0.64);
+    const gleams = Array.from({ length: 7 }, () => fx.rand.range(-0.31, 0.12));
     const body = (u: number) => {
       const close = Math.min(1, Math.max(0, (u - 0.84) / 0.12));
       return r * ease.outCubic(Math.min(1, u / 0.08)) * (1 - close * close * (3 - 2 * close));
     };
+    // Front face of the solid bezel, in effect units along depth toward the viewer.
+    const faceZ = (scale: number) => (START_SOCKET_DEPTH / 2) * scale + 0.004;
+    // Half the row's width including the end lamps, and the row's half height.
+    const span = 0.5 * (n - 1) * r * spacing;
+    const rowSize = [span + START_ROW_PAD_X * r, START_ROW_PAD_Y * r] as const;
+    const keep = (u: number) => (body(u) > 0 ? 1 : 0);
+    // ---- 1. Solid lamp bezels: one extruded metal housing per lamp, seated on its seat ring in space.
+    for (let i = 0; i < n; ++i) {
+      const x = (i - (n - 1) / 2) * r * spacing;
+      fx.mesh({
+        name: 'sockets', dur, pos: [x, 0, 0], size: body,
+        geometry: startSocketSolid,
+        color: 'secondary', color2: 'accent', color3: 'primary',
+        rim: 0.55, emissive: 0.1, fallback: 'none',
+      });
+    }
+    // ---- 2. The painted bezel faces on the front of the housings, fixed upright in space.
+    fx.shape(startSocketRow, {
+      name: 'sockets', dur, pos: (u: number): [number, number, number] => [0, 0, faceZ(body(u))], facing: [0, 0, 1],
+      size: rowSize, color: 'secondary', color2: 'accent', color3: 'primary', alpha: keep,
+      p: { count: n, body, seat: lens * 0.85, tilt, r },
+    });
+    // ---- 3. The signal lenses on the bezel faces, turning stop bar to check in sequence.
+    fx.shape(startLampRow, {
+      name: 'lamps', dur, pos: (u: number): [number, number, number] => [0, 0, faceZ(body(u)) + 0.004], facing: [0, 0, 1],
+      size: rowSize, color: 'bad', color2: 'good', color3: 'core', glow: 0.32, alpha: keep,
+      p: {
+        count: n, dur, body, first, sweep, calm: fx.reduced ? 1 : 0, lens, weight, r,
+        g0: gleams[0]!, g1: gleams[1]!, g2: gleams[2]!, g3: gleams[3]!, g4: gleams[4]!, g5: gleams[5]!, g6: gleams[6]!,
+      },
+    });
+    // ---- 4. Confirmation rings in front of each lamp, and the beep of each change.
     for (let i = 0; i < n; ++i) {
       const x = (i - (n - 1) / 2) * r * spacing;
       const at = first + sweep * i / (n - 1);
-      const ready = (u: number) => u * dur >= at ? 1 : 0;
-      const surge = (u: number) => fx.reduced ? 0 : Math.max(0, 1 - Math.abs(u * dur - at) / 0.16) ** 2;
-      const glass = (u: number) => body(u) * lens * (1 + 0.07 * surge(u));
-      fx.shape(startSocket, {
-        name: 'sockets', dur, pos: [x, 0], size: body, color: 'secondary', color2: 'accent', color3: 'primary',
-        p: { seat: lens * 0.85, tilt },
-      });
-      fx.shape(startLens, {
-        name: 'lamps', dur, pos: [x, 0], size: glass, color: 'bad', color2: 'good', color3: 'core', glow: 0.32,
-        p: { ready, surge, weight, gleam: fx.rand.range(-0.31, 0.12) },
-      });
       if (!fx.reduced) {
         fx.shape(ring, {
-          name: 'pulse', at, dur: 0.24, pos: [x, 0], size: r * pulse, color: 'good', color2: 'core', glow: 0.65,
+          name: 'pulse', at, dur: 0.24, pos: [x, 0, faceZ(r) + 0.02], facing: [0, 0, 1], size: r * pulse, color: 'good', color2: 'core', glow: 0.65,
           p: { radius: ramp(lens / pulse, 0.94, ease.outCubic), width: ramp(0.13, 0, ease.out) },
           alpha: u => 1 - u * u,
         });

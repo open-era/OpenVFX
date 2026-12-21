@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { disc, glow, ring } from '../../shapes/basic.ts';
 import { ledge } from '../../shapes/energy-ledge.ts';
 import { solidRing } from '../../shapes/solid.ts';
@@ -42,14 +42,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const wide = 0.07 * fx.p.ringWidth;
   const thin = 0.022 * fx.p.ringWidth;
 
+  // Depth lanes in space: the echoes trail the main wavefront back into the scene (z is toward the viewer at 0°),
+  // turned a little either side of the upright main hoop so the three wavefronts stand in intersecting planes.
+  const ECHO_Z = -1.2;
+  const ECHO_YAW = 0.4;
+
   // A ring leaving the mouth `delay` seconds after the call, at `level` of its strength and `body` of its width.
-  const ping = (name: string, delay: number, level: number, body: number, colors: readonly [Role, Role]): void => {
+  const ping = (name: string, delay: number, level: number, body: number, colors: readonly [Role, Role], depth: number, facing: 'upright' | Vec3): void => {
     const tt = (u: number): number => (u * P) / Lr;
     const radius = (u: number): number => spread(tt(u)) / S;
     // A ring opens from nothing over its first 0.05 s, so the loop has no seam where a new ping starts.
     const open = (u: number): number => clamp01((u * P) / 0.05);
     // A flat ring is painted all in its first colour: its two halves would be a pixel each in pixel art.
-    const common = { name, at: delay, dur: P, size: S, color: colors[0], color2: flat && delay > 0 ? colors[0] : colors[1] };
+    // The wavefront stands upright in the world, fixed in the scene, on its own depth lane.
+    const common = { name, at: delay, dur: P, size: S, pos: [0, 0, depth] as Vec3, facing,
+      color: colors[0], color2: flat && delay > 0 ? colors[0] : colors[1] };
     if (flat) {
       // Flat themes have no see-through paint: the ring thins away to nothing instead of fading.
       // Wide enough that a pixel theme still draws it (a line under about two art pixels is dropped), then it closes
@@ -78,15 +85,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   // Flat themes have no see-through paint: there the call is a solid dot that swells and settles, not a fading glow.
   fx.shape(flat ? disc : glow, {
-    name: 'call', dur: P, size: (u) => (flat ? 0.2 + 0.5 * call(u) : 0.3 + 0.4 * call(u)) * (0.7 + 0.3 * fx.p.ringWidth),
+    name: 'call', dur: P, pos: [0, 0, 0.25] as Vec3, size: (u) => (flat ? 0.2 + 0.5 * call(u) : 0.3 + 0.4 * call(u)) * (0.7 + 0.3 * fx.p.ringWidth),
     color: 'accent', color2: 'core', glow: 1, alpha: flat ? 1 : call, p: flat ? { radius: 0.9, bloom: 0 } : { power: 1.2 },
   });
 
   // ---- The ring itself, and the fainter rings that trail it as the wall sends the sound back.
-  ping('ring', 0, 1, 1, ['primary', 'core']);
+  ping('ring', 0, 1, 1, ['primary', 'core'], 0, 'upright');
   if (echo > 0) {
-    ping('echo', fx.p.echoGap, decay, 0.9, ['secondary', 'primary']);
-    ping('echo', fx.p.echoGap * 2, decay * decay, 0.75, ['secondary', 'primary']);
+    ping('echo', fx.p.echoGap, decay, 0.9, ['secondary', 'primary'], ECHO_Z, [ECHO_YAW, 0, 1]);
+    ping('echo', fx.p.echoGap * 2, decay * decay, 0.75, ['secondary', 'primary'], ECHO_Z * 2, [-ECHO_YAW, 0, 1]);
   }
 
   // ---- The ledges: each flares where the ring reaches it, then fades over the echo's life.
@@ -104,17 +111,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const d = R * (0.45 + 0.5 * frac(i * 0.618034 + phase));
     const x = Math.cos(angle) * d;
     const y = Math.sin(angle) * d;
+    // The damp ledge sits on a shell behind the caller: inner ledges lie deeper, outer ones nearer the wavefront plane.
+    const z = -0.55 * Math.sqrt(Math.max(0, R * R - d * d));
     const half = (0.32 + 0.22 * frac(i * 0.37 + phase * 3)) * Math.max(0.6, Math.min(1.3, R / 3.2));
     const at = arrive(d);
     // The damp ledge itself: a short bar that lights up and blooms as the ring arrives.
     fx.shape(ledge, {
-      name: 'ledges', at, dur: P, pos: [x, y], size: half * 3, color: 'accent', color2: 'core', glow: 1,
+      name: 'ledges', at, dur: P, pos: [x, y, z] as Vec3, facing: 'upright' as const, size: half * 3, color: 'accent', color2: 'core', glow: 1,
       alpha: flare, p: { len: 0.3, thick: (u) => (flat ? 0.26 : 0.07) * (0.5 + 0.5 * flare(u)) * (0.6 + 0.4 * fx.p.ringWidth) },
     });
-    // Glints thrown up from the ledge.
+    // Glints thrown up from the ledge in space: born in a small 3D cluster at the ledge and fanned out in depth.
     fx.sprites({
       name: 'glints', at, sprite: 'mote', count: fx.p.glints * k, life: [0.2, Math.min(0.5, life)],
       from: { shape: 'box', w: half * 2, h: 0.06, at: [x, y] }, dir: Math.PI / 2, spread: 1.3, speed: [0.3, 1.1], drag: 2.5,
+      flight: { from3d: { shape: 'sphere', at: [x, y, z] as Vec3, r: Math.max(0.06, half * 0.5) }, tilt: 0.25 },
       size: [0.05, 0.1], sizeOver: (u) => 1 - u, color: ['accent', 'core', 'accent'], glow: 1,
     });
     // Water drips off the damp ledge and falls under the game's gravity.
@@ -122,6 +132,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       fx.sprites({
         name: 'drips', at: at + 0.1, sprite: 'mote', count: fx.p.drips * k, life: [0.3, 0.5],
         from: { shape: 'box', w: half * 1.6, h: 0.04, at: [x, y - 0.05] }, dir: -Math.PI / 2, spread: 0.5, speed: [0.05, 0.4],
+        flight: { from3d: { shape: 'sphere', at: [x, y - 0.05, z] as Vec3, r: Math.max(0.04, half * 0.35) }, tilt: 0.12 },
         gravity: 7, size: [0.04, 0.075], color: ['secondary', 'primary'], alpha: 0.9, glow: 0.7,
       });
     }

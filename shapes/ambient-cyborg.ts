@@ -4,6 +4,7 @@
 // parameter so the shader can put the wrist back at the origin. Fingers are numbered from the lowest, evenly spread,
 // longest in the middle; `handPoints` below gives the same positions to the effect (for sparks at the fingertips).
 import { defineShape } from '../core/define.ts';
+import type { Vec2 } from '../core/types.ts';
 
 export interface FingerPoint {
   /** Where the finger leaves the palm, in effect units from the wrist. */
@@ -25,6 +26,191 @@ export function handPoints(fingers: number, palm: number, length: number, spread
     const kx = palm;
     const ky = (f - 0.5) * palm * 1.6;
     out.push({ knuckle: [kx, ky], tip: [kx + Math.cos(a) * l, ky + Math.sin(a) * l], angle: a });
+  }
+  return out;
+}
+
+/** Signed distance to a capsule from a to b of radius r. */
+function capSd(x: number, y: number, ax: number, ay: number, bx: number, by: number, r: number): number {
+  const dx = bx - ax, dy = by - ay;
+  const l2 = dx * dx + dy * dy;
+  const t = l2 > 1e-12 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+  return Math.hypot(x - ax - dx * t, y - ay - dy * t) - r;
+}
+
+/** True when no two non-adjacent edges of the closed polygon touch or cross. */
+function simpleRing(p: Vec2[]): boolean {
+  const n = p.length;
+  const cross = (a: Vec2, b: Vec2, c: Vec2): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 0; i < n; i += 1) {
+    const a = p[i]!, b = p[(i + 1) % n]!;
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6) return false;
+    for (let j = i + 2; j < n; j += 1) {
+      const c = p[j]!, d = p[(j + 1) % n]!;
+      const adjacent = i === 0 && j === n - 1;
+      const apart = cross(a, b, c) * cross(a, b, d) > 0 || cross(c, d, a) * cross(c, d, b) > 0
+        || ([0, 1] as const).some((k) => Math.max(a[k], b[k]) < Math.min(c[k], d[k]) || Math.max(c[k], d[k]) < Math.min(a[k], b[k]));
+      if (!adjacent && !apart) return false;
+    }
+  }
+  return true;
+}
+
+/** Douglas-Peucker over an open polyline. */
+function dpLine(pts: Vec2[], tol: number): Vec2[] {
+  if (pts.length < 3) return pts.slice();
+  const keep = new Uint8Array(pts.length);
+  keep[0] = 1; keep[pts.length - 1] = 1;
+  const stack: [number, number][] = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [i, j] = stack.pop()!;
+    const a = pts[i]!, b = pts[j]!;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const l = Math.hypot(dx, dy);
+    let far = -1, md = tol;
+    for (let k = i + 1; k < j; k += 1) {
+      const q = pts[k]!;
+      const d = l > 1e-9 ? Math.abs((q[0] - a[0]) * dy - (q[1] - a[1]) * dx) / l : Math.hypot(q[0] - a[0], q[1] - a[1]);
+      if (d > md) { md = d; far = k; }
+    }
+    if (far >= 0) { keep[far] = 1; stack.push([i, far], [far, j]); }
+  }
+  return pts.filter((_, k) => keep[k] === 1);
+}
+
+/**
+ * Solid outline of the forearm for the extruded mesh: a bar from a rounded elbow cap to a flat wrist end, in effect
+ * units with the elbow at -x and the wrist edge at x = 0 (where the palm plate meets it).
+ */
+export function forearmOutline(arm: number): Vec2[] {
+  const rE = 0.21, rW = 0.15;
+  const out: Vec2[] = [[0, rW], [0, -rW]];
+  const steps = 10;
+  for (let j = 0; j <= steps; j += 1) {
+    const a = -Math.PI / 2 - (j * Math.PI) / steps;
+    out.push([-arm + Math.cos(a) * rE, Math.sin(a) * rE]);
+  }
+  return out;
+}
+
+/**
+ * Solid outline of the hand for the extruded mesh: the palm stadium and one capsule per finger, traced around the
+ * union boundary, in the same effect units as `handPoints` (wrist at the origin, fingers along +x). Every solid
+ * finger reaches back into the palm so the plate is one piece.
+ */
+export function handOutline(fingers: number, palm: number, length: number, spread: number, fw: number): Vec2[] {
+  const pts = handPoints(fingers, palm, length, spread);
+  const fr = Math.max(fw * 1.05, 0.045);
+  const caps: [number, number, number, number, number][] = [[palm * 0.5, -palm * 0.45, palm * 0.5, palm * 0.45, palm * 0.5]];
+  for (const f of pts) {
+    const dx = Math.cos(f.angle), dy = Math.sin(f.angle);
+    const back = palm * 0.45;
+    caps.push([f.knuckle[0] - dx * back, f.knuckle[1] - dy * back, f.tip[0], f.tip[1], fr]);
+  }
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [ax, ay, bx, by, r] of caps) {
+    minX = Math.min(minX, ax - r, bx - r); maxX = Math.max(maxX, ax + r, bx + r);
+    minY = Math.min(minY, ay - r, by - r); maxY = Math.max(maxY, ay + r, by + r);
+  }
+  const pad = 0.05;
+  minX -= pad; maxX += pad; minY -= pad; maxY += pad;
+  const cell = Math.max(0.014, Math.max(maxX - minX, maxY - minY) / 108);
+  const nx = Math.max(8, Math.ceil((maxX - minX) / cell));
+  const ny = Math.max(8, Math.ceil((maxY - minY) / cell));
+  const field = (x: number, y: number): number => {
+    let d = Infinity;
+    for (const [ax, ay, bx, by, r] of caps) d = Math.min(d, capSd(x, y, ax, ay, bx, by, r));
+    return d;
+  };
+  const val = new Float64Array((nx + 1) * (ny + 1));
+  for (let j = 0; j <= ny; j += 1) {
+    for (let i = 0; i <= nx; i += 1) val[j * (nx + 1) + i] = field(minX + i * cell, minY + j * cell);
+  }
+  const inside = (i: number, j: number): boolean => val[j * (nx + 1) + i]! < 0;
+  const pointOf = new Map<string, Vec2>();
+  const at = (key: string): Vec2 => {
+    let p = pointOf.get(key);
+    if (!p) {
+      const [kind, si, sj] = key.split(',');
+      const i = Number(si), j = Number(sj);
+      const a = val[j * (nx + 1) + i]!;
+      const b = kind === 'h' ? val[j * (nx + 1) + i + 1]! : val[(j + 1) * (nx + 1) + i]!;
+      const t = a / (a - b);
+      p = kind === 'h' ? [minX + (i + t) * cell, minY + j * cell] : [minX + i * cell, minY + (j + t) * cell];
+      pointOf.set(key, p);
+    }
+    return p;
+  };
+  // Marching squares: directed pairs of crossed cell edges (loops chain at shared edge keys).
+  const segs: [string, string][] = [];
+  for (let j = 0; j < ny; j += 1) {
+    for (let i = 0; i < nx; i += 1) {
+      const b0 = inside(i, j), b1 = inside(i + 1, j), b2 = inside(i + 1, j + 1), b3 = inside(i, j + 1);
+      if (!(b0 === b1 && b1 === b2 && b2 === b3)) {
+        const edges = ['h,' + i + ',' + j, 'v,' + (i + 1) + ',' + j, 'h,' + i + ',' + (j + 1), 'v,' + i + ',' + j] as const;
+        const crossed = [b0 !== b1, b1 !== b2, b3 !== b2, b0 !== b3];
+        const hit = edges.filter((_, k) => crossed[k]);
+        if (hit.length === 2) segs.push([hit[0]!, hit[1]!]);
+        else if (hit.length === 4) {
+          const centreIn = field(minX + (i + 0.5) * cell, minY + (j + 0.5) * cell) < 0;
+          const around: readonly (readonly [boolean, string, string])[] = [
+            [b0, edges[3], edges[0]], [b1, edges[0], edges[1]], [b2, edges[1], edges[2]], [b3, edges[2], edges[3]],
+          ];
+          for (const [bin, a, b] of around) if (centreIn ? !bin : bin) segs.push([a, b]);
+        }
+      }
+    }
+  }
+  const adj = new Map<string, number[]>();
+  segs.forEach(([a, b], idx) => {
+    for (const key of [a, b]) {
+      const list = adj.get(key);
+      if (list) list.push(idx); else adj.set(key, [idx]);
+    }
+  });
+  const used = new Array<boolean>(segs.length).fill(false);
+  let best: Vec2[] = [];
+  let bestArea = 0;
+  for (let s = 0; s < segs.length; s += 1) {
+    if (!used[s]) {
+      used[s] = true;
+      const startKey = segs[s]![0]!;
+      const keys: string[] = [startKey];
+      let exit = segs[s]![1]!;
+      let guard = segs.length + 2;
+      let next = exit === startKey ? undefined : (adj.get(exit) ?? []).find((k) => !used[k]);
+      while (exit !== startKey && next !== undefined && guard > 0) {
+        guard -= 1;
+        keys.push(exit);
+        used[next] = true;
+        const [a, b] = segs[next]!;
+        exit = a === exit ? b : a;
+        next = exit === startKey ? undefined : (adj.get(exit) ?? []).find((k) => !used[k]);
+      }
+      if (exit === startKey && keys.length >= 4) {
+        const poly = keys.map(at);
+        let area = 0;
+        for (let i = 0; i < poly.length; i += 1) {
+          const q = poly[i]!, r = poly[(i + 1) % poly.length]!;
+          area += q[0] * r[1] - r[0] * q[1];
+        }
+        if (Math.abs(area) > Math.abs(bestArea)) { bestArea = area; best = poly; }
+      }
+    }
+  }
+  if (best.length < 3) return [[0, 0], [palm, 0], [palm, palm]];
+  // Start at the leftmost point, then thin the dense contour until it is compact and still a simple polygon.
+  let si = 0;
+  for (let i = 1; i < best.length; i += 1) {
+    if (best[i]![0] < best[si]![0] || (best[i]![0] === best[si]![0] && best[i]![1] < best[si]![1])) si = i;
+  }
+  const ring = best.slice(si).concat(best.slice(0, si));
+  const closed = ring.concat([ring[0]!]);
+  let tol = 0.006;
+  let out = dpLine(closed, tol).slice(0, -1);
+  while ((out.length > 150 || !simpleRing(out)) && tol < 0.25) {
+    tol *= 1.4;
+    out = dpLine(closed, tol).slice(0, -1);
   }
   return out;
 }

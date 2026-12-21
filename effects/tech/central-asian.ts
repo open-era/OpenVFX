@@ -20,6 +20,7 @@ export default defineEffect({
   id: 'tech.central-asian',
   title: 'Central Asian Traditions',
   category: 'tech',
+  kind: 'orbit',
   source: 'central-asian/medallion-unfold',
   use: 'A craft item, a unlocked collectible, a cultural reward or a card reveal is shown. Play it on the spot where the sunflower medallion should open; it holds for a moment, then draws in.',
   find: {
@@ -63,16 +64,16 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const n = Math.max(3, Math.round(fx.p.petals));
-    const U = fx.p.unfold;
-    const Q = fx.p.radius / RIM;
+    const { petals, unfold, radius, rimGlow, twirl, stitches, heart, petalLength, petalWidth, dust } = fx.p as Record<'petals' | 'unfold' | 'radius' | 'rimGlow' | 'twirl' | 'stitches' | 'heart' | 'petalLength' | 'petalWidth' | 'dust', number>;
+    const n = Math.max(3, Math.round(petals));
+    const U = unfold;
+    const Q = radius / RIM;
     const soft = fx.look.edge > 0.2;
     const flat = fx.look.solid > 0;
     const pix = fx.look.theme.pixel > 0;
     const chunk = fx.look.chunk;
-    const glowK = fx.p.rimGlow;
-    const twirl = fx.p.twirl;
-    const dash = Math.round(fx.p.stitches) / (REACH - 0.1);
+    const glowK = rimGlow;
+    const dash = Math.round(stitches) / (REACH - 0.1);
 
     // Colours. Unrecoloured, it is the traditional look: red silk thread on gold petals. Given colours of its own, the
     // roles carry them: petals primary, threads, stitch and heart accent, the rim core and primary.
@@ -84,10 +85,11 @@ export default defineEffect({
 
     // ---- one red stitch on the bare ground: pulled across the centre, then drawn into the heart
     const slant = 0.62;
-    const half = 0.34 * Math.sqrt(fx.p.heart);
+    const half = 0.34 * Math.sqrt(heart);
+    const bow = half * fx.rand.range(0.45, 0.7);
     fx.ribbon({
       name: 'stitch', dur: 0.46,
-      path: (s, u) => [(s - 0.5) * 2 * half * Math.cos(slant), (s - 0.5) * 2 * half * Math.sin(slant) + 0.05 * Math.sin(Math.PI * s) * (1 - u)],
+      path: (s, u) => [(s - 0.5) * 2 * half * Math.cos(slant), (s - 0.5) * 2 * half * Math.sin(slant) + 0.05 * Math.sin(Math.PI * s) * (1 - u), bow * Math.sin(Math.PI * s) * (1 - u)],
       head: ramp(0, 1, ease.outExpo), tail: keys([0, 0], [0.62, 0], [1, 1]),
       width: keys([0, 0.1 * chunk], [0.7, 0.1 * chunk], [1, 0.02]), color: [stitchPaint, stitchPaint, 'core'], alpha: keys([0, 1], [0.8, 1], [1, 0]),
       glow: 0.7, segments: 12,
@@ -104,14 +106,21 @@ export default defineEffect({
     const stag = 0.45;
 
     // The petal widths never touch their neighbours: the room between two petals at the widest point.
-    const room = (Math.PI * (REACH - 0.34 * fx.p.petalLength) * 1.0) / n;
-    const wid = Math.min(0.1 * fx.p.petalWidth, room * 1.08);
-    const len = 0.34 * fx.p.petalLength;
+    const room = (Math.PI * (REACH - 0.34 * petalLength) * 1.0) / n;
+    const wid = Math.min(0.1 * petalWidth, room * 1.08);
+    const len = 0.34 * petalLength;
+    const layer = (z: number, at = T0, lift = 0) => ({
+      facing: 'upright' as const,
+      pos: (u: number): [number, number, number] => {
+        const t = at + u * (DURATION - at);
+        return [0, 0, Q * shut(t) * (z + lift * Math.sin(Math.PI * slide(t - (at - T0))))];
+      },
+    });
 
     // A faint pool of light behind the panel, in afternoon colour: only where light can be soft.
     if (soft && glowK > 0) {
       fx.shape(glow, {
-        name: 'glow', at: T0, dur: body, size: Q * 1.05, color: 'primary', color2: 'core', glow: 1,
+        ...layer(-0.06), name: 'glow', at: T0, dur: body, size: Q * 1.05, color: 'primary', color2: 'core', glow: 1,
         alpha: (u) => 0.28 * Math.min(1, glowK) * bump(0.5)(cl(((T0 + u * body) - T0 - 0.2 * U) / (body - 0.2 * U))) * last(u) * glowK ** 0.5,
         p: { power: 1.7 },
       });
@@ -119,19 +128,19 @@ export default defineEffect({
 
     // The threads: running stitches set out from the centre one after another, a bead of light at each tip.
     fx.shape(medallionThreads, {
-      name: 'threads', at: T0, dur: body, size: (u) => Q * shut(T0 + u * body), rot: turn,
+      ...layer(0), name: 'threads', at: T0, dur: body, size: (u) => Q * shut(T0 + u * body), rot: turn,
       color: silk, color2: 'core', glow: 0.5, alpha: last,
       p: { n, thr: m(T0, body, thread), from: 0.1, reach: REACH, dash, duty: 0.6, w: 0.016 * Math.sqrt(chunk), stag },
     });
 
     // The petals, outer row then a smaller row set between them; each slides out along its thread and grows as it goes.
     fx.shape(medallionPetals, {
-      name: 'petals', at: T0, dur: body, size: (u) => Q * shut(T0 + u * body), rot: turn,
+      ...layer(0.036, T0, 0.035), name: 'petals', at: T0, dur: body, size: (u) => Q * shut(T0 + u * body), rot: turn,
       color: petalPaint, color2: fx.recoloured('petals') ? 'secondary' : 'primary', color3: fx.recoloured('petals') ? 'accent' : 'bad', glow: 0.25, alpha: last,
       p: { n, slide: m(T0, body, slide), reach: REACH, len, wid, stag },
     });
     fx.shape(medallionPetals, {
-      name: 'petals', at: T0 + 0.12 * U, dur: body - 0.12 * U, size: (u) => Q * shut(T0 + 0.12 * U + u * (body - 0.12 * U)), rot: (u) => -0.5 * turn(0.12 * U / body + u),
+      ...layer(0.074, T0 + 0.12 * U, 0.031), name: 'petals', at: T0 + 0.12 * U, dur: body - 0.12 * U, size: (u) => Q * shut(T0 + 0.12 * U + u * (body - 0.12 * U)), rot: (u) => -0.5 * turn(0.12 * U / body + u),
       color: fx.recoloured('petals') ? 'accent' : 'primary', color2: fx.recoloured('petals') ? 'secondary' : 'bad', color3: fx.recoloured('petals') ? 'primary' : 'accent', glow: 0.25,
       alpha: (u) => last((0.12 * U + u * (body - 0.12 * U)) / body),
       p: {
@@ -141,9 +150,9 @@ export default defineEffect({
 
     // The seeded heart: opens out of the stitch.
     fx.shape(medallionHeart, {
-      name: 'heart', at: T0 + 0.1, dur: body - 0.1, size: (u) => Q * shut(T0 + 0.1 + u * (body - 0.1)) * ease.outBack(cl(u * (body - 0.1) / (0.5 * U))),
+      ...layer(0.111, T0 + 0.1), name: 'heart', at: T0 + 0.1, dur: body - 0.1, size: (u) => Q * shut(T0 + 0.1 + u * (body - 0.1)) * ease.outBack(cl(u * (body - 0.1) / (0.5 * U))),
       color: heartPaint, color2: fx.recoloured('heart') ? 'secondary' : 'core', glow: 0.5, alpha: (u) => last((0.1 + u * (body - 0.1)) / body),
-      p: { radius: 0.3 * fx.p.heart, seeds: 10 },
+      p: { radius: 0.3 * heart, seeds: 10 },
     });
 
     // The rim closes the panel once the petals are home, drawn as a solid band that thins away at the end.
@@ -151,7 +160,7 @@ export default defineEffect({
     const rimDur = DURATION - rimAt;
     const rimRise = (t: number): number => ease.outCubic(cl((t - rimAt) / (0.35 * U)));
     fx.shape(ring, {
-      name: 'rim', at: rimAt, dur: rimDur, size: (u) => Q * ROOM * shut(rimAt + u * rimDur), color: 'core', color2: fx.recoloured('rim') ? 'accent' : 'primary', glow: 0.8 * Math.min(1, 0.4 + glowK),
+      ...layer(0.024, rimAt), name: 'rim', at: rimAt, dur: rimDur, size: (u) => Q * ROOM * shut(rimAt + u * rimDur), color: 'core', color2: fx.recoloured('rim') ? 'accent' : 'primary', glow: 0.8 * Math.min(1, 0.4 + glowK),
       alpha: (u) => (u < 0.93 ? 1 : cl((1 - u) / 0.07)),
       p: {
         radius: (u) => (RIM / ROOM) * (0.6 + 0.4 * rimRise(rimAt + u * rimDur)), width: (u) => ((0.035 + 0.02 * Math.min(2, glowK)) / ROOM) * (0.3 + 0.7 * rimRise(rimAt + u * rimDur)) * Math.sqrt(chunk),
@@ -160,13 +169,14 @@ export default defineEffect({
     });
 
     // Afternoon light: a few motes lift off the finished panel and drift up.
-    if (fx.p.dust >= 1) {
+    if (dust >= 1) {
       const at = T0 + 0.8 * U;
       const emit = 0.35;
       const life = Math.max(0.2, DURATION - at - emit - 0.15);
       fx.sprites({
-        name: 'dust', sprite: 'mote', at, count: fx.p.dust * fx.intensity, emit, life: [0.5 * life, life],
-        from: { shape: 'disc', r: 0.8 * fx.p.radius }, dir: Math.PI / 2, spread: 1.2, speed: [0.2, 0.7], gravity: -0.5, drag: 0.5,
+        name: 'dust', sprite: 'mote', at, count: dust * fx.intensity, emit, life: [0.5 * life, life],
+        depthOffset: p => radius * (0.06 + (p.r[3]! - 0.35) * 0.55 * p.u),
+        from: { shape: 'disc', r: 0.8 * radius }, dir: Math.PI / 2, spread: 1.2, speed: [0.2, 0.7], gravity: -0.5, drag: 0.5,
         size: [0.05, 0.09], sizeOver: keys([0, 0.3], [0.2, 1], [0.7, 0.9], [1, 0]), alphaOver: pix ? undefined : fade(0.15, 0.4),
         color: ['core', 'primary', 'secondary'], glow: 1,
       });

@@ -1,8 +1,16 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { emberCurrent } from '../../shapes/ember-current.ts';
 
 type Param = 'density' | 'size' | 'speed' | 'curl' | 'stretch' | 'wave' | 'glint';
+
+// The 2D preview frames the effect in a square of `extent` plus the 8% room every sheet gives it.
+// The three ember sheets cover that square exactly and their quads reach a little past it, so the
+// procedural field can fade out before the quad edge and the 2D view stays the same picture.
+const EXTENT = 4;
+const VISIBLE_HALF = EXTENT * 1.08;
+const QUAD_HALF = 4.6;
+const SPAN = QUAD_HALF / VISIBLE_HALF;
 
 function current(fx: Fx<Param>, calm: boolean): void {
   const { density, size, speed, curl, stretch, wave, glint } = fx.p;
@@ -12,24 +20,30 @@ function current(fx: Fx<Param>, calm: boolean): void {
   const rise = (0.27 * fx.look.gravity + fx.look.lift * 0.03) * motion;
   // Gold and the warning red supply the heat only in a plain theme. An element or
   // a palette, including one given to just one plane, takes over the entire coal.
-  function plane(name: string, depth: number, cells: number, weight: number, tint: number): void {
+  function plane(name: string, depth: number, cells: number, weight: number, tint: number, z: number, yaw: number): void {
     const palette = fx.recoloured(name) || fx.look.element !== null;
-    fx.post(emberCurrent, {
+    const facing: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)];
+    fx.shape(emberCurrent, {
       name, color: palette ? 'primary' : 'gold', color2: palette ? 'secondary' : 'bad',
       alpha: keys([0, 0], [0.1, 1], [0.8, 1], [0.96, 0], [1, 0]),
       color3: palette ? 'accent' : 'core',
+      // Each sheet of embers stands upright in space on its own depth plane: the fine far flecks
+      // behind, the cinders in the middle, the brightest glints nearest the camera, the outer two
+      // turned a little so they fan apart as the camera moves. In 2D all three project onto the
+      // same square as before.
+      pos: [0, 0, z], facing, size: QUAD_HALF, glow: 0,
       p: {
         cells: cells * field, radius: weight * size * (1 + 0.22 * fx.look.solid),
         travel: (speed * depth + drift) * motion, rise: rise * depth,
         curl: curl * depth * motion, band: calm ? 0 : wave, tail: stretch,
         phase: fx.rand.next(), glint: glint * (calm ? 0.25 : 1), heat: depth,
-        calm: calm ? 1 : 0, tint,
+        calm: calm ? 1 : 0, tint, span: SPAN,
       },
     });
   }
-  plane('flecks', 0.46, 6.1, 0.077, 0.02);
-  plane('cinders', 0.85, 4.2, 0.101, 0.06);
-  plane('glints', 1.24, 2.75, 0.112, 0.17);
+  plane('flecks', 0.46, 6.1, 0.077, 0.02, -0.8, -0.22);
+  plane('cinders', 0.85, 4.2, 0.101, 0.06, 0, 0);
+  plane('glints', 1.24, 2.75, 0.112, 0.17, 0.8, 0.22);
   fx.sound('whoosh', { volume: 0.15, pitch: 0.77 });
   fx.sound('sparkle', { at: 0.32, volume: 0.09, pitch: 1.31 });
 }
@@ -44,7 +58,7 @@ export default defineEffect({
     zh: ['满屏细小火星闪烁', '余烬随风飘过屏幕', '飞舞的火屑', '火星前景'],
   },
   events: ['explode.large', 'barrel.explode'],
-  timing: 'once', duration: 2.4, extent: 4,
+  timing: 'once', duration: 2.4, extent: EXTENT,
   kind: 'glints', objects: [], elemental: true,
   params: {
     density: { default: 1, min: 0.4, max: 1.8, about: 'How many flecks cross the view together.' },

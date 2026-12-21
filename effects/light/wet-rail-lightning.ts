@@ -34,6 +34,16 @@ export default defineEffect({
     const { span, height, slope, posts, gauge, beads, glare, linger } = fx.p as Record<Control, number>;
     const k = Math.sqrt(fx.intensity);
     const w = span * k, g = gauge * k, n = Math.round(posts);
+    // Build in 3D first: the railing is a free-standing rack that recedes to the right in depth. The drawing
+    // already foreshortens its right end (depth(x) below: 21% smaller per unit), so the same perspective is
+    // built into space: the left end sits closer to the viewer and the right end further back, its bars and posts
+    // standing along that diagonal. ZD is chosen so the real camera at 0 degrees matches that drawn scale change
+    // (ratio 1.21 / 0.79 across the span). Every x/y coordinate stays exactly as drawn; only z carries the depth,
+    // and the cylindrical highlights, glints and beads are pushed proud of the tube toward the viewer.
+    const ZD = 0.38;
+    const railNormal = Math.hypot(ZD, 1);
+    const railPlane: [number, number, number] = [ZD / railNormal, 0, 1 / railNormal];
+    const zAt = (x: number) => -ZD * x * w;
     const flat = fx.look.solid > 0;
     const flash = fx.reduced
       ? keys([0, 0.22], [0.23, 0.78], [0.44, 0.68], [0.94, 0])
@@ -53,10 +63,11 @@ export default defineEffect({
       const top = rail(x, 0), foot = rail(x, 1) - 0.65 * k * depth(x);
       const thick = g * depth(x) * (i === 0 || i === n - 1 ? 0.92 : 0.68);
       const side = x < focus ? 1 : -1;
-      fx.ribbon({ name: 'railing', dur: linger, segments: 2, path: s => [x * w, foot + (top - foot) * s],
+      const z = zAt(x);
+      fx.ribbon({ name: 'railing', dur: linger, segments: 2, path: s => [x * w, foot + (top - foot) * s, z],
         width: u => thick * shell(u), taper: s => 0.8 + 0.2 * s, alpha: fade, color: ['secondary', 'primary', 'secondary'], glow: 0 });
       fx.ribbon({ name: 'postGlints', dur: linger, segments: 4,
-        path: (s, u) => [x * w + side * thick * 0.29 * shell(u), foot + (top - foot) * s],
+        path: (s, u) => [x * w + side * thick * 0.29 * shell(u), foot + (top - foot) * s, z + thick * 0.34 * shell(u)],
         width: u => 0.34 * thick * glare * flash(u), taper: s => Math.sqrt(s),
         color: ['primary', 'accent', 'core'], glow: 0.48 });
     }
@@ -67,32 +78,35 @@ export default defineEffect({
       const hotspot = focus + row * 0.17;
       const mass = (s: number) => depth(2 * s - 1) * edge(s);
       const line = (s: number) => rail(2 * s - 1, row);
-      fx.ribbon({ name: 'railing', dur: linger, segments: 8, path: s => [(2 * s - 1) * w, line(s)],
+      const zLine = (s: number) => zAt(2 * s - 1);
+      fx.ribbon({ name: 'railing', dur: linger, segments: 8, path: s => [(2 * s - 1) * w, line(s), zLine(s)],
         width: u => tube * shell(u), taper: mass, color: ['secondary', 'primary', 'secondary'], alpha: fade, glow: 0 });
       fx.ribbon({ name: 'railing', dur: linger, segments: 8,
-        path: (s, u) => [(2 * s - 1) * w, line(s) - tube * 0.17 * mass(s) * shell(u)],
+        path: (s, u) => [(2 * s - 1) * w, line(s) - tube * 0.17 * mass(s) * shell(u), zLine(s) + tube * 0.30 * mass(s) * shell(u)],
         width: u => tube * 0.42 * shell(u), taper: mass, color: ['secondary', 'accent', 'secondary', 'accent', 'secondary'], alpha: fade, glow: 0 });
 
       // A flattened image of the same jagged channel in both cylindrical surfaces.
       const crest = (s: number, u: number) => line(s) + tube * mass(s) * shell(u) * (0.39 + ridge[Math.round(32 * s)]!);
+      const crestZ = (s: number, u: number) => zLine(s) + tube * 0.34 * mass(s) * shell(u);
       fx.ribbon({ name: 'reflection', dur: linger, segments: 32, alpha: reflected,
-        path: (s, u) => [(2 * s - 1) * w, crest(s, u)],
+        path: (s, u) => [(2 * s - 1) * w, crest(s, u), crestZ(s, u)],
         width: u => tube * glare * 0.48 * flash(u), taper: mass,
         color: ['accent', 'primary', 'core', 'primary', 'accent'], glow: 0.54 });
       fx.ribbon({ name: 'reflection', dur: linger, segments: 32, alpha: reflected,
-        path: (s, u) => [(2 * s - 1) * w, crest(s, u)],
+        path: (s, u) => [(2 * s - 1) * w, crest(s, u), crestZ(s, u) + 0.01],
         width: u => tube * glare * 0.27 * flash(u), taper: s => mass(s) * (1.2 - Math.abs(2 * s - 1 - hotspot) * 0.8),
         color: 'core', glow: 0.82 });
 
       for (const x of [hotspot, row ? -0.66 : 0.64]) {
         const r = k * glare * (x === hotspot ? 0.81 : 0.42) * (row ? 0.78 : 1);
         const y = (u: number) => rail(x, row) + tube * depth(x) * 0.39 * shell(u);
-        if (!flat) fx.shape(glow, { name: 'glints', dur: linger, pos: u => [x * w, y(u)], size: [r * 1.5, r],
-          color: 'primary', color2: 'accent', alpha: u => 0.58 * flash(u), glow: 0.82 });
+        const zglint = (u: number) => zAt(x) + tube * depth(x) * 0.39 * shell(u) + 0.02;
+        if (!flat) fx.shape(glow, { name: 'glints', dur: linger, pos: (u: number) => [x * w, y(u), zglint(u)], size: [r * 1.5, r],
+          facing: railPlane, color: 'primary', color2: 'accent', alpha: u => 0.58 * flash(u), glow: 0.82 });
         for (const a of [Math.atan((slope + row * height * 0.21) / span), 1.36]) {
           const reach = r * (a > 1 ? 0.72 : 1);
           fx.ribbon({ name: 'glints', dur: linger, segments: 10,
-            path: (s, u) => [x * w + Math.cos(a) * reach * (2 * s - 1) * flash(u), y(u) + Math.sin(a) * reach * (2 * s - 1) * flash(u)],
+            path: (s, u) => [x * w + Math.cos(a) * reach * (2 * s - 1) * flash(u), y(u) + Math.sin(a) * reach * (2 * s - 1) * flash(u), zglint(u) + 0.01],
             width: u => r * (flat ? 0.4 : 0.29) * flash(u), taper: lens, color: ['accent', 'core', 'accent'], glow: 0.92 });
         }
       }
@@ -108,8 +122,10 @@ export default defineEffect({
       const h = (under ? 1.48 : 0.76) * r;
       const offset = (under ? -0.52 : 0.42) * g * depth(x) * (row ? 0.68 : 1);
       const wet = (u: number) => 0.45 * shell(u) + 0.55 * flash(u);
+      const z = zAt(x);
+      const bulge = g * 0.38 * depth(x) * (row ? 0.68 : 1);
       fx.ribbon({ name: 'beads', dur: linger, segments: 6,
-        path: (s, u) => [w * x, rail(x, row) + offset * shell(u) + (2 * s - 1) * h * wet(u)],
+        path: (s, u) => [w * x, rail(x, row) + offset * shell(u) + (2 * s - 1) * h * wet(u), z + bulge * shell(u)],
         width: u => 1.82 * r * wet(u),
         taper: s => Math.sqrt(4 * s * (1 - s)) * (under ? 1.24 - 0.7 * s : 1),
         color: ['accent', 'core', 'primary', 'accent'], glow: 0.38, alpha: fade });

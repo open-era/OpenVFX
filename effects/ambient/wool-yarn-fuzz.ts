@@ -1,5 +1,14 @@
 import { defineEffect, fall, ease } from '../../core/index.ts';
-import { woolPile } from '../../shapes/wool-pile.ts';
+import type { Role } from '../../core/types.ts';
+import { woolCentre, woolFiber, woolHash, woolPly, woolReach, WOOL_HALF, type WoolStrand } from '../../shapes/wool-strand.ts';
+
+/** Round the ribbon ends like the cord's caps, narrowing the width past the straight span. */
+function capTaper(half: number, cap: number): (s: number) => number {
+  return (s: number) => {
+    const d = Math.abs((s * 2 - 1) * half) - WOOL_HALF;
+    return d <= 0 ? 1 : Math.sqrt(Math.max(0, 1 - (d / cap) ** 2));
+  };
+}
 
 export default defineEffect({
   id: 'ambient.wool-yarn-fuzz',
@@ -41,15 +50,84 @@ export default defineEffect({
   },
   build(fx) {
     const { span, radius, bend, turns, count, length, sway } = fx.p;
-    const motion = (fx as typeof fx & { reduced?: boolean }).reduced ? 0.1 : 1;
-    const p = {
-      radius, bend, turns, count: count * Math.sqrt(fx.intensity), length,
-      sway: sway * motion, phase: (u: number) => 2 * Math.PI * u,
+    const motion = fx.reduced ? 0.1 : 1;
+    const w: WoolStrand = {
+      span, radius, bend, turns, length,
+      sway: sway * motion,
+      phase: fx.rand.next(),
+      r: 0.92 * radius * span,
     };
-    const close = { size: fall(0, ease.outCubic) };
-    fx.shape(woolPile, { name: 'yarn', size: span, color: 'primary', color2: 'secondary', color3: 'accent', close, p: { ...p, layer: 0 } });
-    fx.shape(woolPile, { name: 'nap', size: span, color: 'primary', color2: 'secondary', color3: 'accent', close, p: { ...p, layer: 1 } });
-    fx.shape(woolPile, { name: 'flyaways', size: span, color: 'accent', color2: 'primary', color3: 'core', close, p: { ...p, layer: 2 } });
+    const close = { size: fall(0, ease.outCubic), alpha: fall(0, ease.outCubic) };
+    // The strand runs in space: its centre line sweeps up, sways and winds through depth, and the
+    // two plies braid around it on a helix that wraps upward and toward the viewer.
+    const cap = 0.92 * radius;
+    const half = WOOL_HALF + cap;
+    const taper = capTaper(half, cap);
+    const xu = (s: number): number => (s * 2 - 1) * half;
+    const segs = Math.max(48, Math.round(turns * 2 * half * 5));
+    // A deep base band carries the silhouette between the two twisted plies.
+    fx.ribbon({
+      name: 'yarn', path: (s, u) => woolCentre(xu(s), u, w),
+      width: 1.78 * w.r, taper, color: 'secondary', glow: 0.14, close, segments: 48,
+    });
+    // The two plies cross over and under each other, upper or lower on screen and front or back in depth.
+    fx.ribbon({
+      name: 'yarn', path: (s, u) => woolPly(xu(s), u, 0, w),
+      width: 0.94 * w.r, taper, color: 'primary', glow: 0.22, close, segments: segs,
+    });
+    fx.ribbon({
+      name: 'yarn', path: (s, u) => woolPly(xu(s), u, 1, w),
+      width: 0.94 * w.r, taper, color: 'accent', glow: 0.18, close, segments: segs,
+    });
+    // A thin bright thread rides the crown of the cord, the lit ridge of the spun yarn.
+    fx.ribbon({
+      name: 'yarn',
+      path: (s, u) => {
+        const p = woolCentre(xu(s), u, w);
+        return [p[0], p[1], p[2] + 0.3 * w.r];
+      },
+      width: 0.22 * w.r, taper, color: 'primary', glow: 0.16, close, segments: 64,
+    });
+    // The nap and the guard hairs are rooted around the cord's surface, fanning out in space and flexing with it.
+    const hairLayer = (name: string, longHair: boolean, color: Role): void => {
+      const freq = Math.max(5, count * (longHair ? 0.52 : 1.25));
+      const reach = woolReach(w, longHair);
+      const cells = Math.max(1, Math.round(2 * reach * freq));
+      const n = 2 * cells;
+      const width = (longHair ? 0.011 : 0.016) * span * 1.6;
+      const size = width / 1.72;
+      const at = (i: number, u: number) => {
+        const side = (i & 1) === 0 ? 1 : -1;
+        const k = i >> 1;
+        const r: [number, number, number, number] = [
+          woolHash(i, 0, w.phase), woolHash(i, 1, w.phase), woolHash(i, 2, w.phase), woolHash(i, 3, w.phase),
+        ];
+        const x = -reach + (2 * reach) * (k + r[0]) / cells;
+        const f = woolFiber(x, u, side, r, longHair, freq, w);
+        const dx = f.tip[0] - f.root[0], dy = f.tip[1] - f.root[1], dz = f.tip[2] - f.root[2];
+        const full = Math.hypot(dx, dy, dz);
+        return {
+          x: (f.root[0] + f.tip[0]) / 2,
+          y: (f.root[1] + f.tip[1]) / 2,
+          z: (f.root[2] + f.tip[2]) / 2,
+          rot: Math.atan2(f.root[1] - f.tip[1], f.root[0] - f.tip[0]),
+          aspect: full / (1.86 * size),
+        };
+      };
+      fx.sprites({
+        name, sprite: 'streak', count: n, life: fx.duration, emit: 0, from: { shape: 'point' },
+        speed: 0, size, aspect: 1, rot: 0, color, alphaOver: () => 1, glow: 0.36, close,
+        each(p) {
+          const h = at(p.i, p.u);
+          p.x += h.x; p.y += h.y;
+          p.rot += h.rot;
+          p.aspect = h.aspect;
+        },
+        depthOffset: (p) => at(p.i, p.u).z,
+      });
+    };
+    hairLayer('nap', false, 'secondary');
+    hairLayer('flyaways', true, 'core');
     fx.sound('whoosh', { volume: 0.09, pitch: 0.72 });
   },
 });

@@ -3,7 +3,7 @@ import { defineShape } from '../core/index.ts';
 export const watchOwl = defineShape({
   name: 'watch-owl',
   about: 'A tufted owl with a turning facial disc, folded wings and gripping toes.',
-  params: { offset: 0, span: 1, yaw: 0, nod: 0, lid: 1, gaze: 0, eyes: 1, tufts: 1, breath: 0 },
+  params: { offset: 0, span: 1, yaw: 0, nod: 0, lid: 1, gaze: 0, eyes: 1, tufts: 1, breath: 0, part: -1 },
   glsl: `float owlOval(vec2 q, vec2 r) {
   return (length(q / r) - 1.0) * min(r.x, r.y);
 }
@@ -59,6 +59,7 @@ vec4 shape(vec2 uv) {
   head = mix(head, c2, fillw(max(rim, 0.14 - ear.y), 0.06));
   float turn = abs(yaw);
   vec2 face = h - vec2(0.247 * yaw, -0.013 - 0.088 * nod);
+  float faceD = 10.0;
   for (int j = 0; j < 2; j++) {
     float s = float(j) * 2.0 - 1.0;
     float farSide = max(0.0, yaw * s);
@@ -67,6 +68,7 @@ vec4 shape(vec2 uv) {
     vec2 e = face - vec2(s * (0.177 - 0.054 * turn), 0.012 + 0.024 * yaw * s);
     e.x /= squash;
     float cheek = owlOval(e + vec2(0.0, 0.036), vec2(0.209, 0.248));
+    faceD = min(faceD, cheek);
     head = mix(head, mix(c0, c2, 0.66), visible * fillw(cheek, 0.2));
     e /= p_eyes;
     e.y += (1.0 - p_lid) * (0.028 - 1.65 * e.x * e.x);
@@ -85,11 +87,17 @@ vec4 shape(vec2 uv) {
   bill.x += yaw * bill.y * 0.72;
   float beak = max(abs(bill.x) - 0.052 - 0.48 * bill.y, abs(bill.y) - 0.105);
   float edge = max(beak, length(bill - vec2(0.0, -0.027)) - 0.123);
+  faceD = min(faceD, edge);
   head = mix(head, c1 * 0.26, fillw(edge - 0.017, 0.085));
   head = mix(head, c2, fillw(edge, 0.08));
   hood = min(hood, edge);
   plume = mix(plume, head, fillw(hood, 0.34));
   shell = min(shell, hood);
+  // Four depth slices of one drawing: body, tail and gripping toes form the middle, the folded wings
+  // wrap just in front of the flanks, then the head with its ear tufts, and the facial disc with eyes
+  // and beak proudest at the front.
+  float owner = faceD < 0.0 ? 3.0 : hood < 0.0 ? 2.0 : (wing < 0.0 && claw >= 0.0) ? 1.0 : 0.0;
+  if (p_part > -0.5 && abs(owner - p_part) > 0.5) return vec4(0.0);
   float d = shell * p_span;
   return vec4(inked(plume, d * 2.2), fillw(d, 0.18 * p_span));
 }`,

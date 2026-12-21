@@ -1,4 +1,5 @@
 import { defineEffect, ease, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { disc, ring } from '../../shapes/basic.ts';
 import { dotRoute } from '../../shapes/ambient-dotroute.ts';
 import { solidRing } from '../../shapes/solid.ts';
@@ -69,23 +70,22 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const L = fx.p.route;
-    const A = fx.p.swell;
-    const waves = fx.p.waves;
-    const W = fx.p.wakeLength;
-    const spacing = fx.p.spacing;
-    const F = fx.p.ferrySize;
+    const { route: L, swell: A, waves, wakeLength: W, spacing, ferrySize: F, bold, pings } = fx.p as Record<
+      'route' | 'swell' | 'waves' | 'wakeLength' | 'spacing' | 'ferrySize' | 'bold' | 'pings',
+      number
+    >;
     const flat = fx.look.solid > 0;
     const soft = fx.look.edge > 0.2;
     const chunk = fx.look.chunk;
     const pix = fx.look.theme.pixel > 0;
+    const wakeLift = fx.rand.range(0.035, 0.055);
     // A flat ring thinner than about two art pixels is not drawn, so in pixel themes the rings are broader.
     const ringW = pix ? 0.28 : 0.1 * chunk;
-    const nPings = Math.round(fx.p.pings);
+    const nPings = Math.round(pings);
     // A square quad with room past the ports, so no dot or ring is cut off.
     const Q = L + 0.6;
     const dots = {
-      len: L / Q, amp: A / Q, waves, spacing: spacing / Q, dot: Math.min(0.38 * fx.p.bold * (1 + 0.15 * fx.look.edge), 0.45) * spacing / Q, wake: W / Q,
+      len: L / Q, amp: A / Q, waves, spacing: spacing / Q, dot: Math.min(0.38 * bold * (1 + 0.15 * fx.look.edge), 0.45) * spacing / Q, wake: W / Q,
     };
     // The ferry's x over a crossing: from the first port to the second, then on past it while the wake shrinks away. At
     // the join between periods the ferry is hidden and the wake empty, so the loop closes.
@@ -94,38 +94,65 @@ export default defineEffect({
     // How much of the ferry shows: it grows out of the first port, and shrinks into the second.
     const shown = (u: number): number => Math.min(1, u / 0.06) * Math.max(0, Math.min(1, (L - headAt(u)) / 0.35));
 
-    // ---- the course still to sail, small dots between the ports, and the wake behind the ferry
+    // ---- the course still to sail and the wake behind the ferry, laid flat on the chart floor
 
     fx.shape(dotRoute, {
-      name: 'route', size: Q, color: 'accent', color2: 'core', color3: 'secondary', glow: 0.3, close: { size: closeIn },
+      name: 'route', space: 'ground', pos: [0, 0, 0.01] as Vec3, size: Q, color: 'accent', color2: 'core', color3: 'secondary', glow: 0.3, close: { size: closeIn },
       p: { ...dots, mode: 1, head: (u) => headAt(u) / Q },
     });
     fx.shape(dotRoute, {
-      name: 'wake', size: Q, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7, close: { size: closeIn },
+      name: 'wake', space: 'ground', pos: [0, 0, 0.02] as Vec3, size: Q, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7, close: { size: closeIn },
       p: { ...dots, mode: 0, head: (u) => headAt(u) / Q },
+    });
+    fx.ribbon({
+      name: 'wake', space: 'ground', segments: 24,
+      path: (s, u): Vec3 => {
+        const end = Math.min(L, headAt(u));
+        const start = Math.max(-L, headAt(u) - W);
+        const x = start + (end - start) * s;
+        const [, y] = route(x);
+        return [x, y, wakeLift * (0.4 + 0.6 * Math.sin(Math.PI * s))];
+      },
+      width: (u) => {
+        const span = Math.min(L, headAt(u)) - Math.max(-L, headAt(u) - W);
+        return span > 0.06 ? (pix ? 0.08 : 0.055 * chunk) : 0;
+      },
+      taper: (s) => Math.sin(Math.PI * s) ** 0.75,
+      color: ['secondary', 'primary', 'core'],
+      alpha: (u) => {
+        const span = Math.min(L, headAt(u)) - Math.max(-L, headAt(u) - W);
+        if (span <= 0.06) return 0;
+        return flat ? 1 : 0.56 * Math.min(1, span / 0.45);
+      },
+      glow: flat ? 0 : 0.55,
     });
 
     // ---- the ports at both ends
 
     for (const side of [-1, 1]) {
       const at = route(side * L);
+      const portAt: Vec3 = [at[0], at[1], 0.025];
       if (flat) {
         fx.shape(solidRing, {
-          name: 'ports', pos: at, size: 0.7 * F, color: 'secondary', color2: 'accent', glow: 0, close: { size: closeIn },
+          name: 'ports', space: 'ground', pos: portAt, size: 0.7 * F, color: 'secondary', color2: 'accent', glow: 0, close: { size: closeIn },
           p: { radius: 0.7, width: ringW / (0.7 * F) },
         });
       } else {
         fx.shape(ring, {
-          name: 'ports', pos: at, size: 0.7 * F, color: 'secondary', color2: 'accent', glow: 0.5, close: { size: closeIn },
+          name: 'ports', space: 'ground', pos: portAt, size: 0.7 * F, color: 'secondary', color2: 'accent', glow: 0.5, close: { size: closeIn },
           p: { radius: 0.7, width: 0.12, bloom: 0.6 },
         });
       }
     }
 
-    // ---- the ferry, riding the course as a shape so nothing pushes it off it, with rings that ping out from it
+    // ---- the ferry, riding slightly above the chart floor, with rings pinging across the water
 
+    const ferryPos = (z: number) => (u: number): Vec3 => {
+      const [x, y] = route(Math.min(headAt(u), L));
+      return [x, y, z];
+    };
     fx.shape(disc, {
-      name: 'ferry', pos: (u) => route(Math.min(headAt(u), L)), size: (u) => 0.42 * F * shown(u), color: 'core', color2: 'primary', glow: 0.9,
+      name: 'ferry', space: 'ground', pos: ferryPos(0.085), size: (u) => 0.42 * F * shown(u), color: 'core', color2: 'primary', glow: 0.9,
       close: { size: closeIn }, p: { radius: 0.55, hole: 0 },
     });
     if (nPings > 0) {
@@ -133,12 +160,12 @@ export default defineEffect({
       const ping = (u: number): number => ease.outCubic(phase(u));
       if (flat) {
         fx.shape(solidRing, {
-          name: 'ping', pos: (u) => route(Math.min(headAt(u), L)), size: (u) => 0.8 * F * shown(u), color: 'accent', color2: 'core', glow: 0,
+          name: 'ping', space: 'ground', pos: ferryPos(0.035), size: (u) => 0.8 * F * shown(u), color: 'accent', color2: 'core', glow: 0,
           close: { size: closeIn }, p: { radius: (u) => 0.2 + 0.7 * ping(u), width: (u) => (1.6 * ringW / (0.8 * F)) * (1 - phase(u)) },
         });
       } else {
         fx.shape(ring, {
-          name: 'ping', pos: (u) => route(Math.min(headAt(u), L)), size: (u) => 0.8 * F * shown(u), color: 'accent', color2: 'core', glow: soft ? 0.8 : 0.3,
+          name: 'ping', space: 'ground', pos: ferryPos(0.035), size: (u) => 0.8 * F * shown(u), color: 'accent', color2: 'core', glow: soft ? 0.8 : 0.3,
           alpha: (u) => 1 - phase(u), close: { size: closeIn }, p: { radius: (u) => 0.2 + 0.7 * ping(u), width: keys([0, 0.1], [1, 0.03]), bloom: 0.6 },
         });
       }

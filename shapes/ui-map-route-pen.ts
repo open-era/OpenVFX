@@ -1,4 +1,18 @@
 import { defineShape } from '../core/define.ts';
+import type { Vec2 } from '../core/types.ts';
+
+type ExtrudeSpec = { kind: 'extrude'; outline: Vec2[]; depth: number };
+
+/** Solid CCW accordion-folded backing slab matching foldedChart's exact zig-zag silhouette. */
+export function buildFoldedChartExtrude(fold: number, halfW = 2.35, halfH = 1.65, depth = 0.14): ExtrudeSpec {
+  const xs = [-0.93, -0.31, 0.31, 0.93];
+  const shifts = [-fold, fold, -fold, fold];
+  const outline: Vec2[] = [];
+  // Bottom edge left-to-right, then top edge right-to-left (CCW).
+  for (let i = 0; i < 4; i++) outline.push([xs[i]! * halfW, (-0.75 + shifts[i]!) * halfH]);
+  for (let i = 3; i >= 0; i--) outline.push([xs[i]! * halfW, (0.75 + shifts[i]!) * halfH]);
+  return { kind: 'extrude', outline, depth };
+}
 
 export const foldedChart = defineShape({
   name: 'folded-route-chart',

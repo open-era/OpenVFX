@@ -23,6 +23,11 @@ function streams(calm: boolean) {
       const jitter = fx.rand.int(1000) / 1000 - 0.5;
       const x = 7.6 * ((i + 0.5 + jitter * 0.65) / count - 0.5);
       const depth = 0.82 + fx.rand.int(400) / 1000;
+      // Depth: stagger the cords across the scene and fan each cord's strands into a narrow
+      // band, so the squall is a deep volume of ropes rather than one camera-facing card.
+      const zRope = (((i * 0.61803398875) % 1) - 0.5) * 2.6 + (depth - 1.02) * 1.6;
+      const cord = (spread: number) => (p: import('../../core/index.ts').Particle) =>
+        zRope + ((p.r[3] - 0.5) + (p.r[2] - 0.5) * 0.4) * spread + (p.r[1] - 0.5) * spread * 0.35 * p.u;
       const travel = 7.2 * pace * (0.95 + depth * 0.05);
       const distance = travel * Math.min(1, pull);
       const speed = travel / life;
@@ -43,16 +48,16 @@ function streams(calm: boolean) {
       fx.sprites({ ...motion, name: 'ropes', sprite: coarse ? 'streak' : 'disc', rate: 6 * density,
         from: origin(0, 0.42), size: [strand * 0.054, strand * 0.076],
         aspect: [7 * length, 11 * length], color: ['secondary', 'primary', 'primary', 'secondary'],
-        glow: 0.24, alpha: 0.9, each: trim,
+        glow: 0.24, alpha: 0.9, each: trim, depthOffset: cord(0.42),
       });
       fx.sprites({ ...motion, name: 'filaments', sprite: coarse ? 'streak' : 'diamond', rate: 8 * density,
         from: origin((i % 2 ? -1 : 1) * scatter * 0.46, 0.6),
         size: [strand * 0.039, strand * 0.06], aspect: [7 * length, 13 * length],
-        color: ['primary', 'accent', 'core', 'accent'], glow: 0.35, each: trim,
+        color: ['primary', 'accent', 'core', 'accent'], glow: 0.35, each: trim, depthOffset: cord(0.62),
       });
       fx.sprites({ ...motion, name: 'ice', sprite: 'diamond', rate: pellets * density,
         from: origin(0, 2.3), size: [strand * 0.058, strand * 0.103], aspect: [1, 1.55],
-        color: ['accent', 'core', 'primary'], glow: 0.18, each: trim,
+        color: ['accent', 'core', 'primary'], glow: 0.18, each: trim, depthOffset: cord(0.9),
       });
     }
     const drift = 7.2 * pace;
@@ -63,6 +68,7 @@ function streams(calm: boolean) {
       gravity: [2 * slant * drift * up / farLife, -2 * drift / farLife], rot: 'velocity',
       size: [0.035 * width, 0.066 * width], aspect: [3 * length, 6 * length],
       color: 'secondary', alpha: 0.55 + 0.23 * flat, glow: 0.1, close, each: trim,
+      depthOffset: p => (p.r[3] - 0.5) * 3.2 + (p.r[1] - 0.5) * 0.8 * p.u,
     });
     fx.sound('rain', { loop: true, volume: 0.18 + count * 0.035 });
   };

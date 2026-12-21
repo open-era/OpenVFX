@@ -27,13 +27,14 @@ const paint = (calm: boolean) => (fx: Fx<Controls>): void => {
     const lean = (side < 0 ? 0.085 : -0.12) + fx.rand.range(-0.04, 0.04);
     const bow = (side < 0 ? 1 : -1) * fx.rand.range(0.15, 0.37);
     const phase = (u: number) => start + u * turns - lag;
-    return { x, r, stalk, y, foot, lean, bow, phase, big: side < 0 };
+    const z = -foot;
+    return { x, r, stalk, y, z, foot, lean, bow, phase, big: side < 0 };
   });
 
   // 1. Floor marks: the cycling pool of light spilled by each spotted cap, and a contact shadow at each stalk's foot.
   for (const m of pair) {
     fx.shape(mushroomPool, {
-      name: 'spots', space: 'ground', pos: [m.x, 0], close: groundClose,
+      name: 'spots', space: 'ground', pos: [m.x, -m.z], close: groundClose,
       size: [(flat ? 0.82 : 1.22) * m.r, (flat ? 0.4 : 0.58) * m.r], glow: soft ? 0.72 : 0,
       color: 'primary', color2: 'accent', color3: 'secondary',
       p: {
@@ -42,7 +43,7 @@ const paint = (calm: boolean) => (fx: Fx<Controls>): void => {
       },
     });
     fx.shape(mushroomStemShadow, {
-      name: 'stalks', space: 'ground', pos: [m.x, 0], close: groundClose,
+      name: 'stalks', space: 'ground', pos: [m.x, -m.z], close: groundClose,
       size: [((flat ? 0.46 : 0.52) + (flat ? 0.5 : 0.55) * girth) * m.r, (flat ? 0.3 : 0.34) * m.r],
       glow: soft ? 0.15 : 0,
       color: 'primary', color2: 'secondary',
@@ -52,21 +53,24 @@ const paint = (calm: boolean) => (fx: Fx<Controls>): void => {
 
   // 2. Upright artwork standing above those marks, with real light thrown by the glowing spots.
   for (const m of pair) {
-    // All three layers shrink toward the same point at the lip on release.
-    const cap = {
-      pos: [m.x, m.y] as const, size: [1.12 * m.r, 1.1 * m.r * dome] as const, close,
-    };
     fx.shape(lanternStem, {
-      name: 'stalks', pos: [m.x, m.y], size: [0.45 * m.r, 1.06 * m.stalk], close,
+      name: 'stalks', pos: [m.x, m.y, m.z], facing: 'upright', size: [0.45 * m.r, 1.06 * m.stalk], close,
       color: 'primary', color2: 'secondary', color3: 'core', p: { bow: m.bow, girth },
     });
-    fx.shape(lanternCap, {
-      ...cap, name: 'caps', color: 'primary', color2: 'secondary', color3: 'accent', p: { lean: m.lean, phase: m.phase },
-    });
-    fx.shape(lanternSpots, {
-      ...cap, name: 'spots', color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.12,
-      p: { lean: m.lean, phase: m.phase, wave, radius: spotScale, count: spots, light: power },
-    });
+    // Fold the two wings around a shared lip; their spots follow the very same planes.
+    for (const side of [-1, 1]) {
+      const cap = {
+        pos: [m.x, m.y, m.z + 0.12 * m.r] as const, facing: [side * 0.28, 0, 1] as const,
+        size: [1.12 * m.r, 1.1 * m.r * dome] as const, close,
+      };
+      fx.shape(lanternCap, {
+        ...cap, name: 'caps', color: 'primary', color2: 'secondary', color3: 'accent', p: { side, lean: m.lean, phase: m.phase },
+      });
+      fx.shape(lanternSpots, {
+        ...cap, name: 'spots', color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.12,
+        p: { side, lean: m.lean, phase: m.phase, wave, radius: spotScale, count: spots, light: power },
+      });
+    }
     fx.light({
       name: 'spots', pos: [m.x, m.y + 0.18 * m.r * dome], color: m.big ? 'accent' : 'primary',
       radius: 2.1 * m.r + 0.7,
@@ -85,7 +89,7 @@ const paint = (calm: boolean) => (fx: Fx<Controls>): void => {
     const drift = (calm ? 0.45 : 1) * power;
     fx.field({
       name: 'spots', sprite: 'mote', rate, life: [0.9, 1.4],
-      from3d: { shape: 'sphere', at: [m.x, m.y + 0.14 * m.r * dome, 0], r: m.r * 0.48 },
+      from3d: { shape: 'sphere', at: [m.x, m.y + 0.14 * m.r * dome, m.z], r: m.r * 0.48 },
       dir: Math.PI / 2, spread: 1.2, tilt: 0.78,
       speed: [0.05 * drift, 0.18 * drift],
       gravity: -0.14, drag: 1.9,

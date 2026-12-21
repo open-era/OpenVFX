@@ -3,6 +3,174 @@
 // beneath the bar. All distances are computed in effect units (uv * SIZE) and converted to uv heights with SIZE.y
 // so ink outlines stay clean on the wide quads. No fixed colours: only c0, c1 and c2.
 import { defineShape } from '../core/define.ts';
+import type { Vec2 } from '../core/types.ts';
+
+/** Custom solid geometry passed to fx.mesh: [right, away, up] positions, zero-based triangle indices and normals. */
+type SolidGeometry = { kind: 'custom'; positions: number[]; indices: number[]; normals: number[] };
+
+/**
+ * Height of the play's origin above the packed snow when the snow is at intensity 1, in effect units: the play is
+ * grounded so its origin sits on the floor, and every layer is lifted by this amount while `center` is lifted with it
+ * so the flat 2D projection keeps its exact place.
+ */
+export const RACE_FLOOR_LIFT = 0.62;
+/** Depth across the scene of the extruded solid steel gantry slab, in effect units at intensity 1. */
+export const GANTRY_DEPTH = 0.4;
+/** How far each solid round lens stands proud of the gantry's front face, in effect units at intensity 1. */
+export const LENS_PROUD = 0.08;
+
+/**
+ * In flat hosts a solid's cutout is squashed by cos 30 and its `away` approach drops it vertically; placing the solid
+ * this far back in depth puts the squashed cutout back on the drawn card while keeping its true 3D height.
+ */
+export function gantryAway(height: number): number {
+  return 2 * (1 - Math.sqrt(0.75)) * height;
+}
+
+/** Rounded rectangle outline in [right, up], counterclockwise, `segs` steps per corner. */
+function roundedRect(hw: number, hh: number, r: number, segs = 3): Vec2[] {
+  const rad = Math.max(0.001, Math.min(r, hw * 0.95, hh * 0.95));
+  const pts: Vec2[] = [];
+  const corners: readonly (readonly [number, number, number])[] = [
+    [hw - rad, hh - rad, 0],
+    [-hw + rad, hh - rad, Math.PI / 2],
+    [-hw + rad, -hh + rad, Math.PI],
+    [hw - rad, -hh + rad, Math.PI * 1.5],
+  ];
+  for (const [cx, cy, a0] of corners) {
+    for (let i = 0; i <= segs; i += 1) {
+      const a = a0 + (i / segs) * (Math.PI / 2);
+      pts.push([cx + Math.cos(a) * rad, cy + Math.sin(a) * rad]);
+    }
+  }
+  return pts;
+}
+
+/**
+ * Solid steel gantry for 3D in one custom mesh (one draw item): the rounded gantry silhouette with its end brackets
+ * as an extruded slab, plus a short solid lens cylinder per lamp standing proud of its front face. Coordinates are
+ * [right, away, up] in effect units, with `away` negative toward the viewer. The slab sits a hair inside the drawn
+ * gantry frame so its flat 2D cutout stays hidden behind the drawn card while the 3D slab matches the outline and
+ * proportions of the drawing. Returns the geometry and the slab's depth in effect units.
+ */
+export function gantrySolid(o: { hsx: number; hsy: number; k: number; count: number; span: number; radius: number }): { geometry: SolidGeometry; depth: number } {
+  const { k, count, span, radius } = o;
+  const margin = 0.022 * k;
+  const hw = Math.max(0.02, o.hsx * 0.98 - margin);
+  const hh = Math.max(0.02, o.hsy * 0.90 - margin);
+  const r = Math.max(0.012 * k, Math.min(o.hsy * 0.18 - margin * 0.5, hh * 0.9));
+  const depth = GANTRY_DEPTH * k;
+  const outline = roundedRect(hw, hh, r, 3);
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+
+  // ---- extruded steel slab: smooth-shaded rounded sides and flat front and back caps.
+  const n = outline.length;
+  const slabF = -depth * 0.5;
+  const slabB = depth * 0.5;
+  const sideNormal: [number, number][] = [];
+  for (let i = 0; i < n; i += 1) {
+    const a = outline[(i + n - 1) % n]!;
+    const b = outline[i]!;
+    const c = outline[(i + 1) % n]!;
+    const e1x = b[0] - a[0], e1z = b[1] - a[1];
+    const e2x = c[0] - b[0], e2z = c[1] - b[1];
+    const l1 = Math.hypot(e1x, e1z) || 1, l2 = Math.hypot(e2x, e2z) || 1;
+    const nx0 = e1z / l1 + e2z / l2;
+    const nz0 = -e1x / l1 - e2x / l2;
+    const ln = Math.hypot(nx0, nz0) || 1;
+    sideNormal.push([nx0 / ln, nz0 / ln]);
+  }
+  const sideF = positions.length / 3;
+  for (let i = 0; i < n; i += 1) {
+    const [x, z] = outline[i]!, [nx, nz] = sideNormal[i]!;
+    positions.push(x, slabF, z);
+    normals.push(nx, 0, nz);
+  }
+  const sideB = positions.length / 3;
+  for (let i = 0; i < n; i += 1) {
+    const [x, z] = outline[i]!, [nx, nz] = sideNormal[i]!;
+    positions.push(x, slabB, z);
+    normals.push(nx, 0, nz);
+  }
+  for (let i = 0; i < n; i += 1) {
+    const j = (i + 1) % n;
+    indices.push(sideF + i, sideB + i, sideB + j);
+    indices.push(sideF + i, sideB + j, sideF + j);
+  }
+  const capF = positions.length / 3;
+  positions.push(0, slabF, 0);
+  normals.push(0, -1, 0);
+  for (let i = 0; i < n; i += 1) {
+    const [x, z] = outline[i]!;
+    positions.push(x, slabF, z);
+    normals.push(0, -1, 0);
+  }
+  const capB = positions.length / 3;
+  positions.push(0, slabB, 0);
+  normals.push(0, 1, 0);
+  for (let i = 0; i < n; i += 1) {
+    const [x, z] = outline[i]!;
+    positions.push(x, slabB, z);
+    normals.push(0, 1, 0);
+  }
+  for (let i = 0; i < n; i += 1) {
+    const j = (i + 1) % n;
+    indices.push(capF, capF + 1 + i, capF + 1 + j);
+    indices.push(capB, capB + 1 + j, capB + 1 + i);
+  }
+
+  // ---- solid round lenses standing proud of the slab's front face.
+  const yF = -(depth * 0.5 + LENS_PROUD * k);
+  const yB = -(depth * 0.5 - 0.03 * k);
+  const R = radius * 1.05;
+  const N = 12;
+  for (let i = 0; i < count; i += 1) {
+    const frac = count === 1 ? 0.5 : i / (count - 1);
+    const cx = -span + 2 * span * frac;
+    const base = positions.length / 3;
+    // Side walls: front ring then back ring, radial normals for smooth round sides.
+    for (let ring = 0; ring < 2; ring += 1) {
+      const y = ring === 0 ? yF : yB;
+      for (let j = 0; j < N; j += 1) {
+        const a = (j / N) * Math.PI * 2;
+        const c = Math.cos(a), s = Math.sin(a);
+        positions.push(cx + c * R, y, s * R);
+        normals.push(c, 0, s);
+      }
+    }
+    const frontSide = base;
+    const backSide = base + N;
+    // Front cap (toward the viewer, local -away) and back cap (+away), flat normals.
+    const frontCap = positions.length / 3;
+    positions.push(cx, yF, 0);
+    normals.push(0, -1, 0);
+    for (let j = 0; j < N; j += 1) {
+      const a = (j / N) * Math.PI * 2;
+      positions.push(cx + Math.cos(a) * R, yF, Math.sin(a) * R);
+      normals.push(0, -1, 0);
+    }
+    const backCap = positions.length / 3;
+    positions.push(cx, yB, 0);
+    normals.push(0, 1, 0);
+    for (let j = 0; j < N; j += 1) {
+      const a = (j / N) * Math.PI * 2;
+      positions.push(cx + Math.cos(a) * R, yB, Math.sin(a) * R);
+      normals.push(0, 1, 0);
+    }
+    for (let j = 0; j < N; j += 1) {
+      const jn = (j + 1) % N;
+      // Side quad, wound outward from the light of the cylinder.
+      indices.push(frontSide + j, backSide + j, backSide + jn);
+      indices.push(frontSide + j, backSide + jn, frontSide + jn);
+      // Front cap (normal -away) and back cap (normal +away).
+      indices.push(frontCap, frontCap + 1 + j, frontCap + 1 + jn);
+      indices.push(backCap, backCap + 1 + jn, backCap + 1 + j);
+    }
+  }
+  return { geometry: { kind: 'custom', positions, indices, normals }, depth };
+}
 
 const ROUND_BOX = `float sdRoundBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + vec2(r);

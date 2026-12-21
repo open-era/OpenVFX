@@ -46,13 +46,21 @@ export default defineEffect({
     const height = (u: number) => size(u) * (1 - smooth(0.71, 0.925, u));
     const alpha = (u: number) => smooth(0, 0.09, u) * (1 - smooth(0.79, 0.95, u));
     const view = { dur: 2, size: [size, height] as const, alpha, glow: 0 };
-    fx.shape(horizonSun, { ...view, name: 'sun', color: 'accent', color2: 'core', color3: 'primary',
+    // Layered seascape diorama: sun far back, two headland planes receding behind the waterline, reflection on the water plane.
+    fx.shape(horizonSun, { ...view, name: 'sun', pos: [0, 0, -1.05], facing: 'upright',
+      color: 'accent', color2: 'core', color3: 'primary',
       p: { center, sun, blur: defocus } });
-    fx.shape(horizonRidges, { ...view, name: 'headlands', color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { center, phase, rise, blur: defocus } });
-    fx.shape(seaGlitter, { ...view, name: 'reflection', color: 'accent', color2: 'primary', color3: 'secondary',
+    fx.shape(horizonRidges, { ...view, name: 'headlands', pos: [0, 0, -0.62], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      p: { center, phase, rise, blur: defocus, layer: 1 } });
+    fx.shape(horizonRidges, { ...view, name: 'headlands', pos: [0, 0, -0.24], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      p: { center, phase, rise, blur: defocus, layer: 2 } });
+    fx.shape(seaGlitter, { ...view, name: 'reflection', space: 'ground', pos: [0, 0, 0.02],
+      color: 'accent', color2: 'primary', color3: 'secondary',
       p: { center, phase, rows: Math.round(rows), depth, blur: u => defocus(u * 0.92) } });
-    fx.shape(focusSeam, { ...view, name: 'horizon', size: [size, size], color: 'primary', color2: 'core', color3: 'secondary',
+    fx.shape(focusSeam, { ...view, name: 'horizon', space: 'ground', pos: [0, 0, 0.03], size: [size, size],
+      color: 'primary', color2: 'core', color3: 'secondary',
       p: { center, weight: u => weight * (1 + 0.58 * gleam(u)), gleam, blur: defocus } });
     fx.sound('whoosh', { at: 0.06, volume: 0.14, pitch: 0.76 });
     fx.sound('sparkle', { at: 2 * lock, volume: 0.22, pitch: 1.18 });

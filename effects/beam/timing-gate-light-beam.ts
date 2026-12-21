@@ -15,6 +15,80 @@ type Params =
 // Two-second period: whole frames in both 12 fps and 15 fps themes, and every particle max life (0.5 s) divides it evenly.
 const PERIOD = 2;
 const RELEASE = 0.65;
+// Post snow collar bottom is at local uv.y = -0.74; lift default gate so posts stand flush on z = 0 in 3D.
+const BASE_LIFT = 0.74 * 1.25 * 0.92;
+
+const POST_PROFILE: readonly [number, number][] = [
+  [0, 0],
+  [0.34, 0],
+  [0.30, 0.08],
+  [0.19, 0.16],
+  [0.106, 0.21],
+  [0.106, 1.30],
+  [0.060, 1.31],
+  [0.080, 1.35],
+  [0.058, 1.39],
+  [0, 1.405],
+];
+
+const BAND1_PROFILE: readonly [number, number][] = [
+  [0.110, 0.55],
+  [0.110, 0.69],
+];
+
+const BAND2_PROFILE: readonly [number, number][] = [
+  [0.110, 0.34],
+  [0.110, 0.46],
+];
+
+function headOutline(dir: 1 | -1): [number, number][] {
+  const pts: [number, number][] = [
+    [-0.14 * dir, 0.82],
+    [0.21 * dir, 0.82],
+    [0.21 * dir, 1.12],
+    [0.30 * dir, 1.12],
+    [0.30 * dir, 1.20],
+    [-0.14 * dir, 1.20],
+  ];
+  return dir < 0 ? pts.reverse() : pts;
+}
+
+/** Closed cylinder aligned along the X axis so emitter/receiver lenses scale with the post origin on close. */
+function sideCylinder(
+  xA: number,
+  xB: number,
+  zc: number,
+  r: number,
+  segs = 12,
+): { kind: 'custom'; positions: number[]; indices: number[] } {
+  const x0 = Math.min(xA, xB);
+  const x1 = Math.max(xA, xB);
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i < segs; i += 1) {
+    const t = (i / segs) * Math.PI * 2;
+    const cy = r * Math.cos(t);
+    const cz = zc + r * Math.sin(t);
+    positions.push(x0, cy, cz, x1, cy, cz);
+  }
+  const c0 = segs * 2;
+  const c1 = c0 + 1;
+  positions.push(x0, 0, zc, x1, 0, zc);
+  for (let i = 0; i < segs; i += 1) {
+    const j = (i + 1) % segs;
+    const a = i * 2;
+    const b = a + 1;
+    const d = j * 2;
+    const c = d + 1;
+    indices.push(a, c, b, a, d, c);
+    indices.push(c0, d, a);
+    indices.push(c1, b, c);
+  }
+  return { kind: 'custom', positions, indices };
+}
+
+const EMITTER_HEAD = headOutline(1);
+const RECEIVER_HEAD = headOutline(-1);
 
 /** Staged power-down close: optical beam & halo extinguish first (0..0.52), then the posts retract cleanly (0.28..0.84). */
 const beamShut = (e: number): number => (e >= 0.52 ? 0 : 1 - ease.in(e / 0.52));
@@ -38,8 +112,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   const halfSpan = span * 0.5;
   const postQuad = postH * 0.92;
-  // Optical lens local offset inside photocellPost is (dir * 0.135, +0.25).
-  const lensY = postQuad * 0.25;
+  const postLift = 0.74 * postQuad;
+  // Optical lens sits at z = 0.97 in 3D (projected ~0.84 in flat mesh silhouette); 0.905 stays inside the lens in both views.
+  const lensY = postQuad * 0.905;
   const emitterX = -halfSpan;
   const receiverX = halfSpan;
   const emitterLensX = emitterX + postQuad * 0.135;
@@ -65,7 +140,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(timingBeam, {
     name: 'lightBeam',
     dur: PERIOD,
-    pos: [0, lensY],
+    facing: 'upright',
+    pos: [0, lensY, 0],
     size: [beamHalfW, beamHalfH],
     color: 'primary',
     color2: hot('lightBeam'),
@@ -85,47 +161,191 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // 2. Left slim emitter photocell post standing in a snow collar, lens facing right (+x).
-  fx.shape(photocellPost, {
+  fx.mesh({
     name: 'emitterPost',
     dur: PERIOD,
-    pos: [emitterX, 0],
+    pos: [emitterX, 0, 0],
     size: postQuad,
-    color: 'primary',
-    color2: own('emitterPost') ? 'primary' : 'secondary',
+    geometry: { kind: 'lathe', profile: POST_PROFILE, segments: 12 },
+    color: own('emitterPost') ? 'primary' : 'secondary',
+    color2: 'primary',
     color3: own('emitterPost') ? 'primary' : 'accent',
-    glow: soft ? 0.25 : 0,
-    p: {
-      side: -1,
-      pulse: emitterPulse,
-      glow: glowStr,
-      lens,
+    rim: 0.34,
+    emissive: 0.22,
+    close: { size: postShut, alpha: postShutAlpha },
+    fallback: {
+      shape: photocellPost,
+      spec: {
+        name: 'emitterPost',
+        dur: PERIOD,
+        pos: [emitterX, postLift],
+        size: postQuad,
+        color: 'primary',
+        color2: own('emitterPost') ? 'primary' : 'secondary',
+        color3: own('emitterPost') ? 'primary' : 'accent',
+        glow: soft ? 0.25 : 0,
+        p: {
+          side: -1,
+          pulse: emitterPulse,
+          glow: glowStr,
+          lens,
+        },
+        close: {
+          size: postShut,
+          alpha: postShutAlpha,
+        },
+      },
     },
-    close: {
-      size: postShut,
-      alpha: postShutAlpha,
-    },
+  });
+  fx.mesh({
+    name: 'emitterPost',
+    dur: PERIOD,
+    pos: [emitterX, 0, 0],
+    size: postQuad,
+    geometry: { kind: 'extrude', outline: EMITTER_HEAD, depth: 0.28, bevel: 0.025 },
+    color: own('emitterPost') ? 'primary' : 'secondary',
+    color2: 'primary',
+    color3: own('emitterPost') ? 'primary' : 'accent',
+    rim: 0.32,
+    emissive: 0.20,
+    close: { size: postShut, alpha: postShutAlpha },
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'emitterPost',
+    dur: PERIOD,
+    pos: [emitterX, 0, 0],
+    size: postQuad,
+    geometry: { kind: 'lathe', profile: BAND1_PROFILE, segments: 12 },
+    color: 'primary',
+    color2: hot('emitterPost'),
+    color3: own('emitterPost') ? 'primary' : 'accent',
+    rim: 0.35,
+    emissive: 0.30,
+    close: { size: postShut, alpha: postShutAlpha },
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'emitterPost',
+    dur: PERIOD,
+    pos: [emitterX, 0, 0],
+    size: postQuad,
+    geometry: { kind: 'lathe', profile: BAND2_PROFILE, segments: 12 },
+    color: own('emitterPost') ? 'primary' : 'accent',
+    color2: 'primary',
+    color3: hot('emitterPost'),
+    rim: 0.35,
+    emissive: 0.28,
+    close: { size: postShut, alpha: postShutAlpha },
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'emitterPost',
+    dur: PERIOD,
+    pos: [emitterX, 0, 0],
+    size: postQuad,
+    geometry: sideCylinder(0.18, 0.25, 0.97, 0.108 * lens, 12),
+    color: 'primary',
+    color2: hot('emitterPost'),
+    color3: own('emitterPost') ? 'primary' : 'accent',
+    rim: 0.55,
+    emissive: 0.90,
+    close: { size: postShut, alpha: postShutAlpha },
+    fallback: 'none',
   });
 
   // 3. Right slim receiver photocell post across the piste, lens facing left (-x) and catching each pulse.
-  fx.shape(photocellPost, {
+  fx.mesh({
     name: 'receiverPost',
     dur: PERIOD,
-    pos: [receiverX, 0],
+    pos: [receiverX, 0, 0],
     size: postQuad,
-    color: 'primary',
-    color2: own('receiverPost') ? 'primary' : 'secondary',
+    geometry: { kind: 'lathe', profile: POST_PROFILE, segments: 12 },
+    color: own('receiverPost') ? 'primary' : 'secondary',
+    color2: 'primary',
     color3: own('receiverPost') ? 'primary' : 'accent',
-    glow: soft ? 0.25 : 0,
-    p: {
-      side: 1,
-      pulse: receiverPulse,
-      glow: glowStr * 0.88,
-      lens,
+    rim: 0.34,
+    emissive: 0.22,
+    close: { size: postShut, alpha: postShutAlpha },
+    fallback: {
+      shape: photocellPost,
+      spec: {
+        name: 'receiverPost',
+        dur: PERIOD,
+        pos: [receiverX, postLift],
+        size: postQuad,
+        color: 'primary',
+        color2: own('receiverPost') ? 'primary' : 'secondary',
+        color3: own('receiverPost') ? 'primary' : 'accent',
+        glow: soft ? 0.25 : 0,
+        p: {
+          side: 1,
+          pulse: receiverPulse,
+          glow: glowStr * 0.88,
+          lens,
+        },
+        close: {
+          size: postShut,
+          alpha: postShutAlpha,
+        },
+      },
     },
-    close: {
-      size: postShut,
-      alpha: postShutAlpha,
-    },
+  });
+  fx.mesh({
+    name: 'receiverPost',
+    dur: PERIOD,
+    pos: [receiverX, 0, 0],
+    size: postQuad,
+    geometry: { kind: 'extrude', outline: RECEIVER_HEAD, depth: 0.28, bevel: 0.025 },
+    color: own('receiverPost') ? 'primary' : 'secondary',
+    color2: 'primary',
+    color3: own('receiverPost') ? 'primary' : 'accent',
+    rim: 0.32,
+    emissive: 0.20,
+    close: { size: postShut, alpha: postShutAlpha },
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'receiverPost',
+    dur: PERIOD,
+    pos: [receiverX, 0, 0],
+    size: postQuad,
+    geometry: { kind: 'lathe', profile: BAND1_PROFILE, segments: 12 },
+    color: 'primary',
+    color2: hot('receiverPost'),
+    color3: own('receiverPost') ? 'primary' : 'accent',
+    rim: 0.35,
+    emissive: 0.30,
+    close: { size: postShut, alpha: postShutAlpha },
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'receiverPost',
+    dur: PERIOD,
+    pos: [receiverX, 0, 0],
+    size: postQuad,
+    geometry: { kind: 'lathe', profile: BAND2_PROFILE, segments: 12 },
+    color: own('receiverPost') ? 'primary' : 'accent',
+    color2: 'primary',
+    color3: hot('receiverPost'),
+    rim: 0.35,
+    emissive: 0.28,
+    close: { size: postShut, alpha: postShutAlpha },
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'receiverPost',
+    dur: PERIOD,
+    pos: [receiverX, 0, 0],
+    size: postQuad,
+    geometry: sideCylinder(-0.25, -0.18, 0.97, 0.108 * lens, 12),
+    color: 'primary',
+    color2: hot('receiverPost'),
+    color3: own('receiverPost') ? 'primary' : 'accent',
+    rim: 0.55,
+    emissive: 0.90,
+    close: { size: postShut, alpha: postShutAlpha },
+    fallback: 'none',
   });
 
   // 4. Emitter lens standby-to-pulse optical halo centered right over the left emitter lens + dynamic lamp light.
@@ -133,7 +353,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(lensHalo, {
     name: 'lensHalo',
     dur: PERIOD,
-    pos: [emitterLensX, lensY],
+    facing: 'upright',
+    pos: [emitterLensX, lensY, 0.03],
     size: haloSize,
     color: 'primary',
     color2: hot('lensHalo'),
@@ -176,6 +397,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         from: [emitterLensX + 0.08, lensY + 0.46 * postH],
         to: [receiverLensX - 0.08, lensY + 0.46 * postH],
       },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.1,
       dir: -Math.PI / 2,
       spread: 0.45,
       speed: calm ? [0.35, 0.7] : [0.65, 1.25],
@@ -200,6 +422,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: sparkRate,
       life: [0.24, 0.5],
       from: { shape: 'ring', r: 0.08 * lens, at: [emitterLensX, lensY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.42 * p.u,
       dir: 0,
       spread: 0.52,
       speed: calm ? [0.9, 1.8] : [1.8, 3.4],
@@ -237,9 +460,12 @@ export default defineEffect({
   timing: 'loop',
   duration: PERIOD,
   release: RELEASE,
-  attack: 0.16,
+  attack: 0,
   extent: 2.0,
+  center: [0, BASE_LIFT],
   extentMax: 3.3,
+  kind: 'lightcast',
+  objects: ['emitterPost', 'receiverPost'],
   elemental: true,
   params: {
     pulseRate: {

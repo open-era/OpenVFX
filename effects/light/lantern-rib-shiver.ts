@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import { disc } from '../../shapes/basic.ts';
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => clamp(v) ** 2 * (3 - 2 * clamp(v));
@@ -62,27 +63,42 @@ export default defineEffect({
     const duration = calm ? 0.61 : travel;
     const arrival = (i: number) => 0.11 + 0.072 * Math.abs(2 * i / (n - 1) - 1) + 0.012 * Math.sin(phase + i * 2.3);
     const end = arrival(Math.floor(n / 2)) + duration;
+    const flat = fx.look.solid > 0;
+    const paperAlpha = (u: number) => drawing.alpha(u) * (flat ? 1 : 0.72);
 
     fx.ribbon({ ...drawing, name: 'loop', path: (s, u) => [size(u) * collar * 0.52 * Math.cos(Math.PI * s),
-      size(u) * (height + 0.1 + 0.36 * Math.sin(Math.PI * s))],
+      size(u) * (height + 0.1 + 0.36 * Math.sin(Math.PI * s)), 0],
       segments: 16, taper: full, width: line(0.056 * frame), color: ['secondary', 'accent', 'secondary'] });
-    // The paper is a single solid cutout. Its sides follow the same curve as the two outside ribs.
-    fx.ribbon({ ...drawing, name: 'paper', path: (s, u) => [0, (1 - 2 * s) * height * size(u)],
-      segments: 20, taper: bow, width: line(2 * radius), color: ['secondary', 'primary', 'secondary'], glow: 0.04 });
+    // Crossed upright and side glowing discs form a translucent 3D lantern core inside the curved ribs
+    // while keeping the exact collar-to-collar gradient silhouette in 2D hosts.
+    for (const facing of ['upright', [1, 0, 0]] as const) {
+      fx.shape(disc, {
+        name: 'paper', dur: fx.duration * 0.94, pos: [0, 0, 0], facing,
+        size: [(u) => radius * 1.01 * size(u), (u) => height * 1.05 * size(u)],
+        color: 'secondary', color2: 'primary', glow: 0.08, alpha: paperAlpha,
+        p: { radius: 0.96, hole: -1, bloom: 0 },
+      });
+    }
 
     for (let i = 0; i < n; i++) {
       const lane = 2 * i / (n - 1) - 1;
+      const frontZ = Math.sqrt(Math.max(0, 1 - lane * lane));
       const delay = arrival(i);
       const front = (u: number) => (u - delay) / duration;
-      const rib = (s: number, u: number): [number, number] => {
+      const rib = (s: number, u: number): [number, number, number] => {
         const d = front(u) - s;
         const bend = calm ? 0 : flex * Math.sin(phase + i * 0.74 + 32 * d)
           * Math.exp(-32 * (d - 0.08) ** 2) * Math.sin(Math.PI * s);
-        return [size(u) * (lane * radius * bow(s) + bend), size(u) * height * (1 - 2 * s)];
+        const rBow = radius * 1.045 * bow(s);
+        return [
+          size(u) * (lane * rBow + bend * frontZ),
+          size(u) * height * (1 - 2 * s),
+          size(u) * (frontZ * rBow - bend * lane),
+        ];
       };
       fx.ribbon({ ...drawing, name: 'ribs', path: rib, width: line(weight * frame), taper: full, segments: 20,
         color: ['accent', 'secondary', 'accent'], glow: 0.08 });
-      // A bright short crest rides a longer wake, both sampled on the exact flexed rib.
+      // A bright short crest rides a longer wake, both sampled on the exact flexed 3D rib.
       const pulse = (length: number, thickness: number, crest: boolean) => {
         const span = (u: number) => clamp(front(u)) - clamp(front(u) - length);
         fx.ribbon({ ...drawing, name: crest ? 'crest' : 'wake', segments: crest ? 5 : 8,
@@ -97,18 +113,24 @@ export default defineEffect({
     }
 
     for (const sign of [-1, 1]) {
-      fx.ribbon({ ...drawing, name: 'collars', segments: 10, path: (s, u) => [(2 * s - 1) * collar * size(u),
-        (sign * (height + 0.035) - 0.035 * Math.sin(Math.PI * s)) * size(u)],
-        width: line(0.16), taper: full, color: ['secondary', 'accent', 'secondary'] });
-      fx.ribbon({ ...drawing, name: 'collars', segments: 4, path: (s, u) => [(2 * s - 1) * collar * size(u),
-        sign * (height + 0.11) * size(u)], width: line(0.038), taper: full, color: 'accent' });
+      const collarR = collar * 1.04;
+      fx.ribbon({ ...drawing, name: 'collars', segments: 15, path: (s, u) => {
+        const a = Math.PI * 2 * s;
+        return [collarR * Math.cos(a) * size(u), sign * (height + 0.035) * size(u), collarR * Math.sin(a) * size(u)];
+      }, width: line(0.16), taper: full, color: ['secondary', 'accent', 'secondary'] });
+      fx.ribbon({ ...drawing, name: 'collars', segments: 13, path: (s, u) => {
+        const a = Math.PI * 2 * s;
+        return [collarR * Math.cos(a) * size(u), sign * (height + 0.11) * size(u), collarR * Math.sin(a) * size(u)];
+      }, width: line(0.038), taper: full, color: 'accent' });
     }
     for (let i = -1; i <= 1; i++) {
       fx.ribbon({ ...drawing, name: 'tassel', segments: 9, taper: s => 0.6 + s,
         path: (s, u) => {
           const t = Math.max(0, u - end);
           const kick = calm ? 0 : tremor * 2.4 * Math.sin(t * 31) * Math.exp(-9 * t);
-          return [size(u) * s * (i * 0.079 + kick * s), -size(u) * (height + 0.1 + fringe * s * (1 - Math.abs(i) * 0.15))];
+          return [size(u) * s * (i * 0.079 + kick * s),
+            -size(u) * (height + 0.1 + fringe * s * (1 - Math.abs(i) * 0.15)),
+            size(u) * s * (i === 0 ? 0.045 : -0.028)];
         }, width: line(0.058), color: ['accent', 'primary', 'accent'] });
     }
     fx.sound('hit', { at: 0.16, volume: 0.21, pitch: 1.4 });

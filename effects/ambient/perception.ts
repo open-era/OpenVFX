@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { disc, glow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 
@@ -19,6 +19,24 @@ const ARC = 1;
 
 /** A value that goes 0 to 1 between two moments (seconds), eased. */
 const step = (t: number, a: number, b: number, e: (x: number) => number = ease.smooth): number => (t <= a ? 0 : t >= b ? 1 : e((t - a) / (b - a)));
+
+/**
+ * The face the marks ride on: a convex front surface of a head in space. x is right, y is up and z is toward the
+ * viewer (effect units), so every mark keeps its 2D position and wraps around the head in depth: the middle of the
+ * face comes forward, the cheeks and jaw fall back, and each mark's facing follows the surface normal.
+ */
+const FACE_KX = 0.42;
+const FACE_KY = 0.32;
+const FACE_CY = 0.12;
+/** Depth toward the viewer of the face surface at (x, y). */
+const faceZ = (x: number, y: number): number => -(FACE_KX * x * x + FACE_KY * (y - FACE_CY) ** 2);
+/** Outward normal of the face surface at (x, y), in right, up and toward-viewer axes. */
+const faceFacing = (x: number, y: number): Vec3 => {
+  const nx = 2 * FACE_KX * x;
+  const ny = 2 * FACE_KY * (y - FACE_CY);
+  const len = Math.hypot(nx, ny, 1);
+  return [nx / len, ny / len, 1 / len];
+};
 
 /**
  * The face-less version of a suppressed laugh, drawn as marks: a mouth line that is pressed shut, a cheek bracket on one
@@ -47,13 +65,16 @@ function gesture(fx: Fx<Param>): void {
   const half = (t: number): number => W * (1 - 0.12 * lp * press(t) + 0.08 * burst(t));
   const smile = (t: number): number => (0.9 + 0.7 * burst(t)) * (1 - 0.92 * press(t));
   // A dimple bracket: the arc of a circle opening toward the mouth, beside one corner, lifted by the cheek.
-  const bracket = (side: -1 | 1, t: number, size: number, lift: number): ((s: number) => Vec2) => {
+  const bracket = (side: -1 | 1, t: number, size: number, lift: number): ((s: number) => Vec3) => {
     const r = R * size;
     const cx = side * (half(t) + 0.14 + 0.1 * R);
     const y0 = 0.1 + 0.28 * rise * lift + smile(t) * 0.07;
     return (s) => {
       const a = (s - 0.5) * 2 * ARC;
-      return [cx - side * (r - r * Math.cos(a)), y0 + r * Math.sin(a)];
+      const x = cx - side * (r - r * Math.cos(a));
+      const y = y0 + r * Math.sin(a);
+      // The bracket sits on the cheek, a hair in front of the face surface, along the cheek's depth.
+      return [x, y, faceZ(x, y) + 0.02];
     };
   };
   const drawOut = (t: number, at: number, len: number): number => step(t, at, at + len, ease.outCubic);
@@ -69,7 +90,9 @@ function gesture(fx: Fx<Param>): void {
         const t = T(u);
         const x = (s - 0.5) * 2 * half(t);
         const q = (2 * s - 1) * (2 * s - 1);
-        return [x, 0.15 * smile(t) * q];
+        const y = 0.15 * smile(t) * q;
+        // The mouth wraps around the front of the face: its middle is forward, its corners fall back.
+        return [x, y, faceZ(x, y)];
       },
       head: (u) => drawOut(T(u), 0, 0.14),
       tail: (u) => closeUp(T(u), dur),
@@ -131,7 +154,10 @@ function gesture(fx: Fx<Param>): void {
         const env = Math.sin(Math.PI * Math.min(1, t / (dur * 0.9))) * Math.exp(-1.2 * t);
         const q = Math.sin(2 * Math.PI * hz * t);
         const arc = Math.sin(Math.PI * s);
-        return [(s - 0.5) * 0.7 + 0.05 * fx.p.wobble * env * q * arc, -0.56 - 0.07 * arc + 0.05 * fx.p.wobble * env * Math.cos(2 * Math.PI * hz * t) * arc];
+        const x = (s - 0.5) * 0.7 + 0.05 * fx.p.wobble * env * q * arc;
+        const y = -0.56 - 0.07 * arc + 0.05 * fx.p.wobble * env * Math.cos(2 * Math.PI * hz * t) * arc;
+        // The chin rides the lower face, deeper than the mouth as the jaw turns away.
+        return [x, y, faceZ(x, y)];
       },
       head: (u) => drawOut(T(u), 0, 0.1),
       tail: (u) => closeUp(T(u), dur),
@@ -145,21 +171,25 @@ function gesture(fx: Fx<Param>): void {
   const cheek = (side: -1 | 1, at: number, grow: number): void => {
     const dur = END - at;
     const T = (u: number): number => at + u * dur;
-    const pos = (u: number): Vec2 => {
+    const pos = (u: number): Vec3 => {
       const t = T(u);
-      return [side * (half(t) + 0.3), 0.1 + 0.2 * rise * (side < 0 ? step(t, FIRST, PRESS + 0.1) : 1)];
+      const x = side * (half(t) + 0.3);
+      const y = 0.1 + 0.2 * rise * (side < 0 ? step(t, FIRST, PRESS + 0.1) : 1);
+      // Each cheek patch lies just in the face surface, so it tilts with the cheek in space.
+      return [x, y, faceZ(x, y) - 0.02];
     };
+    const facing = faceFacing(side * (W + 0.3), 0.1 + 0.2 * rise);
     const size = (u: number): number => {
       const t = T(u);
       return (soft ? 0.5 : 0.13 * Math.sqrt(chunk)) * fx.p.blush * (1 - closeUp(t, END) * (soft ? 0.3 : 1)) * step(t, at, at + grow, ease.outCubic);
     };
     if (soft) {
       fx.shape(glow, {
-        name: 'cheeks', at, dur, pos, size, color: 'secondary', color2: 'primary', glow: 1,
+        name: 'cheeks', at, dur, pos, size, facing, color: 'secondary', color2: 'primary', glow: 1,
         alpha: (u) => 0.5 * (1 - closeUp(T(u), END)), p: { power: 1.7 },
       });
     } else {
-      fx.shape(disc, { name: 'cheeks', at, dur, pos, size, color: 'secondary', color2: 'primary', glow: 0, p: { radius: 0.8, bloom: 0 } });
+      fx.shape(disc, { name: 'cheeks', at, dur, pos, size, facing, color: 'secondary', color2: 'primary', glow: 0, p: { radius: 0.8, bloom: 0 } });
     }
   };
   cheek(-1, FIRST + 0.05, 0.3);
@@ -169,6 +199,7 @@ function gesture(fx: Fx<Param>): void {
   fx.sprites({
     name: 'squeeze', sprite: 'mote', at: PRESS, count: 8 * n, emit: SHUT - PRESS, life: [0.2, 0.3],
     from: { shape: 'box', w: 2 * W + 0.8, h: 0.5, at: [0, 0.1] }, speed: [0.2, 0.6], drag: 2,
+    depthOffset: (p) => faceZ(p.x, p.y) + (p.r[3] - 0.5) * 0.18 * p.u,
     size: [0.05, 0.08], sizeOver: keys([0, 0.4], [0.3, 1], [1, 0]),
     alphaOver: pix ? undefined : fade(0.1, 0.4), color: ['accent', 'secondary', 'core'], glow: 1,
     pull: { to: [0, 0.05], over: (u) => ease.in(u) },
@@ -177,28 +208,34 @@ function gesture(fx: Fx<Param>): void {
   // ---- the release: a ring and a burst of laughing sparks from the second dimple, rising a little as they go
   const at2: Vec2 = [W + 0.3 + 0.1 * R, 0.1 + 0.28 * rise + 0.5];
   const ringAt: Vec2 = [at2[0] - 0.05, at2[1] - 0.4];
+  const ringPos: Vec3 = [ringAt[0], ringAt[1], faceZ(ringAt[0], ringAt[1]) + 0.1];
+  const ringFacing = faceFacing(ringAt[0], ringAt[1]);
   if (flat) {
     fx.shape(solidRing, {
-      name: 'release', at: t2, dur: 0.4, pos: ringAt, size: 0.7, color: 'primary', color2: 'core', color3: 'accent', glow: 0,
+      name: 'release', at: t2, dur: 0.4, pos: ringPos, facing: ringFacing, size: 0.7, color: 'primary', color2: 'core', color3: 'accent', glow: 0,
       p: { radius: (u) => 0.2 + 0.7 * ease.outCubic(u), width: (u) => (0.14 * chunk) * (1 - ease.out(u)) },
     });
   } else {
     fx.shape(ring, {
-      name: 'release', at: t2, dur: 0.4, pos: ringAt, size: 0.7, color: 'primary', color2: 'core', color3: 'accent', glow: 0.8,
+      name: 'release', at: t2, dur: 0.4, pos: ringPos, facing: ringFacing, size: 0.7, color: 'primary', color2: 'core', color3: 'accent', glow: 0.8,
       alpha: keys([0, 0], [0.1, 0.8], [1, 0]),
       p: { radius: (u) => 0.2 + 0.7 * ease.outCubic(u), width: (u) => 0.16 * (1 - 0.8 * ease.out(u)), bloom: 0.6 },
     });
   }
+  // The laugh leaves the second dimple from the cheek surface and fans forward as it rises.
+  const burstZ = faceZ(at2[0], at2[1]) + 0.06;
   if (fx.p.giggles >= 1) {
     fx.sprites({
       name: 'giggle', sprite: 'spark', at: t2 + 0.03, count: fx.p.giggles * n, emit: 0.1, life: [0.25, 0.4],
       from: { shape: 'point', at: at2 }, dir: UP, spread: 2.4, speed: [2.2, 5], drag: 1.6, gravity: -1.5,
+      depthOffset: (p) => burstZ + (p.r[3] - 0.5) * 0.5 * p.u,
       size: [0.06, 0.1], aspect: [1.5, 3], rot: 'velocity', sizeOver: keys([0, 0.5], [0.2, 1], [0.7, 0.9], [1, 0]),
       alphaOver: pix ? undefined : fade(0.05, 0.4), color: ['core', 'primary', 'accent', 'secondary'], glow: 1,
     });
     fx.sprites({
       name: 'giggle', sprite: 'mote', at: t2 + 0.05, count: Math.ceil(fx.p.giggles * 0.4) * n, emit: 0.12, life: [0.3, 0.4],
       from: { shape: 'point', at: at2 }, dir: UP, spread: 1.6, speed: [1.4, 3], drag: 1.4, gravity: -2,
+      depthOffset: (p) => burstZ + (p.r[3] - 0.5) * 0.35 * p.u,
       size: [0.07, 0.11], sizeOver: keys([0, 0.4], [0.25, 1], [0.7, 0.9], [1, 0]), alphaOver: pix ? undefined : fade(0.05, 0.4),
       color: ['secondary', 'accent', 'primary'], glow: 1,
     });

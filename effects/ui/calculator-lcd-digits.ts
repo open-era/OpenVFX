@@ -28,12 +28,11 @@ function domeCurve(u: number): number {
 
 /** Both normal and reduced-motion versions share one builder; `calm` softens squash travel and omits camera feel. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const bright = fx.p.keyFlashBright;
-  const depth = fx.p.domeSquashDepth * (calm ? 0.45 : 1);
-  const S = fx.p.keyScale;
-  const reach = fx.p.ringReach;
-  const digit = Math.round(fx.p.digitFace);
-  const rW = fx.p.ringWidth;
+  const { keyFlashBright: bright, domeSquashDepth, keyScale: S, ringReach: reach, digitFace, ringWidth: rW, sparkCount } = fx.p as Record<Params, number>;
+  const depth = domeSquashDepth * (calm ? 0.45 : 1);
+  const digit = Math.round(digitFace);
+  const lift = 1.03 * S;
+  const flareDepth = fx.rand.range(0.28, 0.36) * S;
   const k = Math.sqrt(fx.intensity);
 
   const soft = fx.look.edge > 0.2;
@@ -52,14 +51,30 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
 
   // ---- Recessed calculator key socket & sliding dome drop-shadow cradle.
+  // Bevelled socket housing sits behind the painted socket well; the protruding keycap sits seated inside it.
+  const socketShell = { kind: 'extrude', depth: 0.24, bevel: 0.05, outline: [
+    [-0.79, -0.90], [0.79, -0.90], [0.95, -0.74], [0.95, 0.74],
+    [0.79, 0.90], [-0.79, 0.90], [-0.95, 0.74], [-0.95, -0.74],
+  ] } as const;
+  const keyShell = { kind: 'extrude', depth: 0.34, bevel: 0.052, outline: [
+    [-0.53, -0.63], [0.53, -0.63], [0.67, -0.49], [0.67, 0.49],
+    [0.53, 0.63], [-0.53, 0.63], [-0.67, 0.49], [-0.67, -0.49],
+  ] } as const;
+  const keyPress = (u: number): number => 1 - 0.06 * Math.min(1.4, depth) * domeCurve(u);
+  const socketFrontZ = (u: number): number => (-0.12 + 0.12 * openEnv(u)) * S;
+  const keyFrontZ = (u: number): number => (0.05 + 0.17 * openEnv(u) * keyPress(u)) * S;
+  fx.mesh({ name: 'socket', geometry: socketShell, dur: bodyDur, pos: [0, 0.12 * S, lift - 0.02 * S],
+    size: u => S * openEnv(u), color: 'secondary', color2: 'accent', color3: 'accent', rim: 0.72, fallback: 'none' });
+  fx.mesh({ name: 'keycap', geometry: keyShell, dur: bodyDur, pos: [0, -0.05 * S, lift + 0.02 * S],
+    size: u => S * openEnv(u) * keyPress(u), color: 'primary', color2: 'accent', color3: 'accent', rim: 0.65, fallback: 'none' });
   fx.shape(calcKeySocket, {
-    name: 'socket',
+    name: 'socket', facing: 'upright',
     dur: bodyDur,
-    pos: [0, -0.02 * S],
+    pos: (u) => [0, lift - 0.02 * S, socketFrontZ(u) + 0.014 * S],
     size: 1.16 * S,
     color: 'secondary',
     color2: 'accent',
-    color3: 'primary',
+    color3: 'accent',
     glow: soft ? 0.35 : 0.06,
     p: {
       squash: (u) => domeCurve(u) * depth,
@@ -72,9 +87,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Soft-theme backing key flash glow right at dome bottom-out.
   if (soft) {
     fx.shape(glow, {
-      name: 'ring',
+      name: 'ring', facing: 'upright',
       at: 0.07,
       dur: 0.38,
+      pos: [0, lift, 0.04 * S],
       size: 1.12 * S * (0.85 + 0.25 * bright),
       color: 'primary',
       color2: 'core',
@@ -86,9 +102,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- Sculpted rubber dome keycap with 7-segment LCD digit: elevated above dome shadow, sinks on press, springs back.
   fx.shape(calcRubberKey, {
-    name: 'keycap',
+    name: 'keycap', facing: 'upright',
     dur: bodyDur,
-    pos: (u) => [0, (0.14 - 0.26 * depth * domeCurve(u)) * S],
+    pos: (u) => [0, lift + (0.14 - 0.26 * depth * domeCurve(u)) * S, keyFrontZ(u) + 0.014 * S],
     size: 0.96 * S,
     color: 'primary',
     color2: 'core',
@@ -108,10 +124,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const startRad = Math.min(0.74, (0.58 * S) / ringQuad);
   const peakWidth = Math.min(0.32, ((0.18 * rW * (0.72 + 0.28 * bright)) / reach) * (flat ? Math.max(1.12, chunk * 0.85) : 1));
   fx.shape(calcPressRing, {
-    name: 'ring',
+    name: 'ring', facing: 'upright',
     at: 0.10,
     dur: 0.44,
-    pos: [0, 0.04 * S],
+    pos: (u) => [0, lift + 0.04 * S, flareDepth * (0.45 + 0.55 * u)],
     size: ringQuad,
     color: 'core',
     color2: 'primary',
@@ -130,7 +146,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const traceW = 0.072 * rW * (flat ? Math.max(1.12, chunk * 0.85) : 1);
   const traceSpecs = [
     { ySign: 1, dir: 1, colors: ['accent', 'core', 'primary'] as const },
-    { ySign: -1, dir: -1, colors: ['primary', 'core', 'accent'] as const },
+    { ySign: -1, dir: -1, colors: ['accent', 'core', 'primary'] as const },
   ];
   for (const ts of traceSpecs) {
     fx.ribbon({
@@ -139,8 +155,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       dur: 0.40,
       path: (s) => {
         const x = (s - 0.5) * 1.56 * S * ts.dir;
-        const y = ts.ySign * 0.72 * S;
-        return [x, y];
+        const y = lift + ts.ySign * 0.72 * S;
+        const z = 0.08 * S + flareDepth * 0.48 * Math.sin(s * Math.PI);
+        return [x, y, z];
       },
       head: ramp(0, 1, ease.outCubic),
       tail: ramp(0, 1, ease.inCubic),
@@ -154,15 +171,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- Tactile click sparks popping outward from the rubber dome seam on press with real downward gravity.
-  if (fx.p.sparkCount > 0) {
+  if (sparkCount > 0) {
     fx.sprites({
       name: 'sparks',
       at: 0.08,
       sprite: 'spark',
-      count: fx.p.sparkCount * k,
+      count: sparkCount * k,
       emit: 0.05,
       life: [0.22, 0.42],
-      from: { shape: 'ring', r: 0.76 * S },
+      depthOffset: (p) => 0.16 * S + (p.r[3] - 0.5) * 0.9 * S * (0.45 + 0.85 * p.u),
+      from: { shape: 'ring', at: [0, lift], r: 0.76 * S },
       speed: [1.7 * S, 2.9 * S],
       gravity: 3.8,
       drag: 4.0,
@@ -177,10 +195,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sparks',
       at: 0.10,
       sprite: 'mote',
-      count: Math.max(3, fx.p.sparkCount * 0.45) * k,
+      count: Math.max(3, sparkCount * 0.45) * k,
       emit: 0.06,
       life: [0.20, 0.36],
-      from: { shape: 'box', w: 1.1 * S, h: 0.8 * S },
+      depthOffset: (p) => 0.2 * S + (p.r[3] - 0.5) * 0.8 * S * (0.4 + 0.8 * p.u),
+      from: { shape: 'box', at: [0, lift], w: 1.1 * S, h: 0.8 * S },
       dir: UP,
       spread: 1.5,
       speed: [0.45 * S, 1.15 * S],
@@ -189,7 +208,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.05, 0.085],
       sizeOver: pix ? keys([0, 0.5], [0.2, 1], [0.8, 0.6], [1, 0]) : fall(0.35),
       alphaOver: pix ? undefined : fade(0.08, 0.4),
-      color: ['core', 'primary'],
+      color: ['core', 'accent', 'primary'],
       glow: soft ? 0.9 : 0.15,
     });
   }
@@ -199,6 +218,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     at: 0.07,
     dur: 0.44,
+    pos: [0, lift],
     color: 'primary',
     intensity: (u) => 1.1 * bright * keys([0, 0], [0.16, 1], [1, 0])(u),
     radius: 2.6 * S,
@@ -235,6 +255,7 @@ export default defineEffect({
   events: ['ui.confirm', 'ui.select', 'ui.ready'],
   timing: 'once',
   duration: DURATION,
+  center: [0, 1.03],
   extent: 1.65,
   extentMax: 3.1,
   elemental: true,

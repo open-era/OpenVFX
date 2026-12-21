@@ -1,5 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
-import { tubeOptics } from '../../shapes/glass-tube-refraction.ts';
+import { tubeOptics, tubeWall } from '../../shapes/glass-tube-refraction.ts';
 
 export default defineEffect({
   id: 'light.glass-tube-refraction', category: 'light', title: 'Light bending through glass tubes',
@@ -44,14 +44,55 @@ export default defineEffect({
       Record<'count' | 'reach' | 'height' | 'thickness' | 'bend' | 'spread' | 'width' | 'travel' | 'fin', number>;
     const phase = fx.rand.angle();
     const calm = fx.reduced ? 1 : 0;
-    const p = { count: Math.round(count), height, thickness, bend, spread, width, travel, fin, phase, calm };
+    const n = Math.round(count);
+    const p = { count: n, height, thickness, bend, spread, width, travel, fin, phase, calm };
     const radius = reach * Math.sqrt(fx.intensity);
-    const size = (u: number) => radius * Math.min(1, u / 0.1, Math.max(0, (0.96 - u) / 0.13));
+    const env = (u: number) => Math.min(1, u / 0.1, Math.max(0, (0.96 - u) / 0.13));
+    const size = (u: number) => radius * env(u);
     const lens = { dur: 2, size };
-    fx.shape(tubeOptics, { ...lens, name: 'tubes', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p });
-    fx.shape(tubeOptics, { ...lens, name: 'spectrum', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.32, p: { ...p, pass: 1 } });
-    fx.shape(tubeOptics, { ...lens, name: 'ray', color: 'core', color2: 'primary', color3: 'accent', glow: 0.65, p: { ...p, pass: 2 } });
-    fx.shape(tubeOptics, { ...lens, name: 'caustics', color: 'core', color2: 'accent', color3: 'primary', glow: 0.55, p: { ...p, pass: 3 } });
+    // 3D-first: the hollow glass tubes are the main subject, so each lens is designed in space as its own
+    // upright plate: the row bows in depth (outer tubes step toward the viewer) and every tube turns a little
+    // toward the focal point in front, while the incident ray, its spectral fan and the wall flares share the
+    // centre plane. Each cell keeps the original drawing untouched, so the 2D projection stays exactly the same.
+    const pitch = 1.06 / n;
+    const k = radius / 1.18;
+    const mid = (n - 1) / 2;
+    const depth = 0.13 * radius;
+    const turn = 0.28;
+    const lightZ = 0.05 * radius;
+    const tube = (i: number) => {
+      const cx = -0.59 + (i + 0.5) * pitch;
+      const rise = 0.055 * Math.sin(4.8 * cx + phase);
+      const left = i === 0 ? -1.18 : -0.59 + i * pitch;
+      const right = i === n - 1 ? 1.18 : -0.59 + (i + 1) * pitch;
+      const xc = (left + right) / 2;
+      const hw = (right - left) / 2;
+      const t = n > 1 ? (i - mid) / mid : 0;
+      const z = depth * t * t;
+      const yaw = -turn * t;
+      const facing: [number, number, number] = [Math.sin(yaw), 0, Math.cos(yaw)];
+      const cell = { ...p, index: i, xc, hw };
+      const plate = {
+        dur: 2, facing,
+        pos: (u: number): [number, number, number] => {
+          const e = env(u);
+          return [xc * k * e, rise * k * e, z * e];
+        },
+        size: [(u: number) => hw * k * env(u), (u: number) => radius * env(u)] as [(u: number) => number, (u: number) => number],
+      };
+      return { cell, plate };
+    };
+    for (let i = 0; i < n; i += 1) {
+      const m = tube(i);
+      fx.shape(tubeWall, { ...m.plate, name: 'tubes', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...m.cell, pass: 0 } });
+    }
+    const plane = { dur: 2, facing: 'upright' as const, pos: (u: number): [number, number, number] => [0, 0, lightZ * env(u)] };
+    fx.shape(tubeOptics, { ...lens, ...plane, name: 'spectrum', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.32, p: { ...p, pass: 1 } });
+    fx.shape(tubeOptics, { ...lens, ...plane, name: 'ray', color: 'core', color2: 'primary', color3: 'accent', glow: 0.65, p: { ...p, pass: 2 } });
+    for (let i = 0; i < n; i += 1) {
+      const m = tube(i);
+      fx.shape(tubeWall, { ...m.plate, name: 'caustics', color: 'core', color2: 'accent', color3: 'primary', glow: 0.55, p: { ...m.cell, pass: 3 } });
+    }
     fx.sound('sweep', { at: 0.15, volume: 0.27, pitch: 1.18 });
     fx.sound('sparkle', { at: 0.15 + travel, volume: 0.32, pitch: 1.28 });
   },

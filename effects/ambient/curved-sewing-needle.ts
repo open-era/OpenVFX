@@ -1,5 +1,5 @@
 import { defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { sewingHemShadow, sewingNeedleShadow, sewingThreadShadow, sewingStitchShadow }
   from '../../shapes/ambient-curved-sewing-needle-depth.ts';
 
@@ -138,28 +138,32 @@ function build(fx: Fx<Controls>) {
 
   // ---- The subject, upright above its floor shadow, on the same curves as before (lifted by LIFT).
 
-  // A loop pays out from the last stitch. Its crown lags the rocking eye.
-  const loop = (s: number, u: number): Vec2 => {
+  // The needle rocks in a tilted plane through the fold. Its point comes out
+  // ahead of the cloth, while the loop pays out behind the open eye.
+  const depth = (x: number, y: number) => 0.18 * x - 0.26 * y;
+  const hemDepth = (x: number, u: number) => 0.07 * Math.sin(x * 2.1 + wave) + 0.12 * show(u);
+  const loop = (s: number, u: number): Vec3 => {
     const [x, y] = arc(eye(u));
     const t = 1 - s;
     const bow = slack * (1 - 0.48 * push(u - 0.075)) * (calm ? 0.7 : 1);
     return [anchor * t ** 3 + 3 * t * t * s * (anchor - 0.86 * bow)
       + 3 * t * s * s * (x - 0.74 * bow) + x * s ** 3,
     LIFT + cloth(anchor, u) * t ** 3 + 3 * t * t * s * (0.85 + bend + bow)
-      + 3 * t * s * s * (y + 0.6 * bow) + y * s ** 3];
+      + 3 * t * s * s * (y + 0.6 * bow) + y * s ** 3,
+    hemDepth(anchor, u) * t + depth(x, y) * s - 2.1 * bow * s * t];
   };
   fx.ribbon({ alpha: release, name: 'thread', path: loop, segments: 38, width: width(threadWidth),
     taper: () => 1, color: ['accent', 'primary', 'accent'], glow: 0 });
   fx.ribbon({ alpha: release, name: 'thread', path: (s, u) => {
-    const [x, y] = loop(s, u);
+    const [x, y, z] = loop(s, u);
     const offset = stitchWidth * show(u);
-    return [x - 0.23 * offset, y + 0.18 * offset];
+    return [x - 0.23 * offset, y + 0.18 * offset, z + 0.12 * offset];
   }, width: width(threadWidth * 0.29), taper: s => Math.sin(s * Math.PI), segments: 32,
     color: ['primary', 'core', 'accent'], glow: 0 });
 
-  const steel = (s: number, u: number, dr = 0): Vec2 => {
+  const steel = (s: number, u: number, dr = 0): Vec3 => {
     const [x, y] = arc(eye(u) + 0.14 + s * (sweep - 0.14), dr);
-    return [x, LIFT + y];
+    return [x, LIFT + y, depth(x, y) - dr];
   };
   const taper = (s: number) => 1 - 0.99 * smooth((s - 0.72) / 0.28);
   fx.ribbon({ alpha: release, name: 'needle', path: (s, u) => steel(s, u), width: width(gauge), taper, segments: 56,
@@ -173,31 +177,42 @@ function build(fx: Fx<Controls>) {
       const [x, y] = arc(a);
       const along = 0.17 * radius * Math.cos(TAU * s);
       const across = 0.82 * gauge * Math.sin(TAU * s);
-      return [x + along * Math.cos(a) + across * Math.sin(a), LIFT + y + along * Math.sin(a) - across * Math.cos(a)];
+      const lipX = x + along * Math.cos(a) + across * Math.sin(a);
+      const lipY = y + along * Math.sin(a) - across * Math.cos(a);
+      return [lipX, LIFT + lipY, depth(lipX, lipY) + 0.32 * across];
     }, color: ['primary', 'core', 'primary', 'core', 'primary'], glow: 0 });
   fx.ribbon({ alpha: release, name: 'thread', segments: 10, width: width(threadWidth), taper: s => 1 - s * s,
     path: (s, u) => {
       const [x, y] = arc(eye(u));
-      return [x + 0.28 * s, LIFT + y - 0.23 * s + bend * s * s];
+      return [x + 0.28 * s, LIFT + y - 0.23 * s + bend * s * s, depth(x, y) + 0.29 * s];
     }, color: 'accent', glow: 0 });
 
   // The front fold masks the shaft but leaves its underside visible below the hem.
-  const fold = (s: number, u: number, dy: number): Vec2 => {
+  const fold = (s: number, u: number, dy: number): Vec3 => {
     const x = (2 * s - 1) * span;
-    return [x, LIFT + cloth(x, u) + dy * show(u)];
+    return [x, LIFT + cloth(x, u) + dy * show(u), hemDepth(x, u) - 0.45 * dy * show(u)];
   };
   const ends = (s: number) => smooth(s * 10) * smooth((1 - s) * 10);
   fx.ribbon({ alpha: release, name: 'fabric', path: (s, u) => fold(s, u, -0.09), segments: 48,
     width: u => 0.29 * show(u), taper: ends, color: ['primary', 'secondary', 'secondary', 'primary'], glow: 0 });
   fx.ribbon({ alpha: release, name: 'fabric', path: (s, u) => fold(s, u, 0.038 * ends(s)), segments: 48,
     width: u => 0.065 * show(u), taper: ends, color: ['secondary', 'primary', 'secondary', 'primary'], glow: 0 });
-  for (let i = 0; i < count; i++) {
-    const left = anchor + pitch * i;
-    fx.ribbon({ alpha: release, name: 'stitches', segments: 8, width: width(threadWidth * 1.13),
+  // Three stitches per ribbon. Two pinched samples separate adjacent bars.
+  for (let i = 0; i < count; i += 3) {
+    const bars = Math.min(3, count - i);
+    const segments = bars * 12 - 1;
+    const sample = (s: number) => Math.round(s * segments);
+    const local = (s: number) => sample(s) % 12;
+    const fraction = (s: number) => Math.max(0, Math.min(1, (local(s) - 1) / 9));
+    fx.ribbon({ alpha: release, name: 'stitches', segments, width: width(threadWidth * 1.13),
       path: (s, u) => {
-        const x = left + pitch * 0.6 * s;
-        return [x, LIFT + cloth(x, u) + (-0.12 + 0.075 * s + 0.026 * Math.sin(s * Math.PI)) * show(u)];
-      }, taper: s => 0.68 + 0.32 * Math.sin(Math.PI * s), color: ['accent', 'accent', 'core'], glow: 0 });
+        const t = fraction(s);
+        const x = anchor + pitch * (i + Math.floor(sample(s) / 12) + 0.6 * t);
+        const crown = Math.sin(t * Math.PI);
+        return [x, LIFT + cloth(x, u) + (-0.12 + 0.075 * t + 0.026 * crown) * show(u),
+          hemDepth(x, u) + (0.04 + 0.08 * crown) * show(u)];
+      }, taper: s => local(s) < 0.5 || local(s) > 10.5 ? 0 : 0.68 + 0.32 * Math.sin(Math.PI * fraction(s)),
+      color: Array.from({ length: bars }, () => ['accent', 'accent', 'core'] as const).flat(), glow: 0 });
   }
   fx.sound('hit', { at: duration * (0.12 + press * 0.53), volume: 0.09, pitch: 1.55 });
 }

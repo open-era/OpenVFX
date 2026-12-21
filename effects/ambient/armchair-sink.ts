@@ -53,8 +53,13 @@ export default defineEffect({
         return weight * (smooth(t / 0.82) + 0.085 * smooth((t - 0.64) / 0.18) - 0.115 * smooth((t - 0.82) / 0.22) + 0.03 * smooth((t - 1.04) / 0.2));
       };
       const lean = (u: number) => recline * (calm ? 0.53 + 0.47 * smooth(progress(u)) : 1.26 * smooth((progress(u) - 0.08) / 0.9) - 0.26);
+      // 3D-first: every drawing stands upright in space on its own depth plane, so the chair body sits at the
+      // seat's centre, the sitter inside the frame, the near armrest and sleeve proud in front and the pressed
+      // seat creases on the near side of the cushion. Flat 2D hosts project the same layers at z = 0 and skip
+      // their facing, so the 2D sheet stays the unchanged drawing.
+      const plane = (z: number) => (u: number): [number, number, number] => [x * envelope(u), 0, z * scale * envelope(u)];
       const layer = {
-        pos: (u: number): [number, number] => [x * envelope(u), 0],
+        pos: plane(0.08), facing: 'upright' as const,
         size: (u: number) => scale * envelope(u), dur: fx.duration, glow: 0,
       };
       const person = { ...layer, name: 'sitters', color: 'accent', color2: 'core', color3: 'secondary' } as const;
@@ -62,13 +67,13 @@ export default defineEffect({
       const contact = start + settle * 0.68;
       fx.shape(seatCreases, {
         name: 'pressure', at: (contact - 0.12) * fx.duration, dur: 0.25 * fx.duration,
-        pos: [x, 0], size: scale, color: 'primary', color2: 'accent', glow: 0.12,
+        pos: [x, 0, 0.02 * scale], facing: 'upright', size: scale, color: 'primary', color2: 'accent', glow: 0.12,
         p: { side, phase: u => calm ? 0.46 : u }, alpha: u => smooth(Math.min(u, 1 - u) * 3.3),
       });
-      fx.shape(upholsteredSeat, { ...layer, name: 'chairs', color: 'secondary', color2: 'primary', p: { side, load, back } });
+      fx.shape(upholsteredSeat, { ...layer, pos: plane(0), name: 'chairs', color: 'secondary', color2: 'primary', p: { side, load, back } });
       fx.shape(restingProfile, { ...person, p: pose });
-      fx.shape(rolledArm, { ...layer, name: 'armrests', color: 'secondary', color2: 'primary', p: { side, load } });
-      fx.shape(restingProfile, { ...person, p: { ...pose, sleeve: 1 } });
+      fx.shape(rolledArm, { ...layer, pos: plane(0.28), name: 'armrests', color: 'secondary', color2: 'primary', p: { side, load } });
+      fx.shape(restingProfile, { ...person, pos: plane(0.30), p: { ...pose, sleeve: 1 } });
       fx.sound('hit', { at: contact * fx.duration, pitch: 0.65 * height, volume: 0.17 });
     }
   },

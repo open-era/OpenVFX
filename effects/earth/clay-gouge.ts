@@ -65,24 +65,42 @@ export default defineEffect({
       const y = arc * (1 - Math.cos(a)) - 0.21;
       return [(x - y * 0.2) / Math.sqrt(1.04), (y + x * 0.2) / Math.sqrt(1.04)];
     };
+    // Back ply sits behind the clay tablet face so the slab has visible thickness from side angles.
     fx.shape(clayPad, {
-      name: 'clay', dur: duration, size: growth, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'clay', dur: duration, pos: [0, 0, -0.22], facing: 'upright', size: growth,
+      color: 'secondary', color2: 'secondary', color3: 'primary', glow: 0,
+      p: { thickness, grain: 0.43 },
+    });
+    fx.shape(clayPad, {
+      name: 'clay', dur: duration, pos: [0, 0, -0.06], facing: 'upright', size: growth,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { thickness, grain: 0.43 },
     });
     fx.shape(clayHollow, {
-      name: 'hollow', dur: duration, size: growth, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'hollow', dur: duration, pos: [0, 0, -0.02], facing: 'upright', size: growth,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { cut: progress, bend, span, depth, width },
     });
     const toolScale = (u: number) => smooth((u * duration - 0.09) / 0.14) * (1 - smooth((u * duration - start - strokeTime) / 0.18));
+    // Keep the gouge quad tight around its cutting tip so moving pos stays within extent and tilts around the blade.
+    const toolQuad = 0.66;
     fx.shape(clayGouge, {
-      name: 'gouge', dur: duration, size: growth, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'gouge', dur: duration, size: u => growth(u) * toolQuad, facing: [0.14, -0.38, 1],
+      pos: u => {
+        const [px, py] = point(progress(u));
+        const g = growth(u);
+        return [px * g, (py + 0.09 * (1 - toolScale(u))) * g, 0.01 + 0.12 * (1 - toolScale(u)) * g];
+      },
+      color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
       p: {
-        x: u => point(progress(u))[0], y: u => point(progress(u))[1] + 0.09 * (1 - toolScale(u)),
-        reach: u => 0.57 * toolScale(u), breadth: u => (0.05 + 0.42 * width) * toolScale(u), lean: u => 0.24 + progress(u) * 0.55,
+        x: 0, y: 0,
+        reach: u => (0.57 / toolQuad) * toolScale(u),
+        breadth: u => ((0.05 + 0.42 * width) / toolQuad) * toolScale(u),
+        lean: u => 0.24 + progress(u) * 0.55,
       },
       alpha: u => toolScale(u) > 0.025 ? 1 : 0,
     });
-    // Spiral from the cutting edge into the centre of the rolling strip.
+    // Spiral forward off the cutting edge into a 3D coil of shaved clay.
     const roll = (u: number) => smooth(progress(u) / 0.32) * (1 - smooth((u * duration - start - strokeTime - 0.03) / 0.2));
     for (const edge of [true, false]) {
       fx.ribbon({
@@ -94,14 +112,16 @@ export default defineEffect({
         path(s, u) {
           const cut = progress(u);
           const [x, y] = point(cut);
+          const g = growth(u);
           const a = s * (3.9 + cut * 5.4);
           const r = curl * roll(u);
           const coil = r * (1 - s * 0.81);
-          return [(x + Math.sin(a) * coil + r * 0.58 * smooth(s * 4)) * growth(u), (y + r - Math.cos(a) * coil) * growth(u)];
+          const z = 0.01 + r * 1.15 * smooth(s * 2.5) + s * r * 1.65 + Math.sin(a) * coil * 0.65 + (edge ? -0.012 : 0.012);
+          return [(x + Math.sin(a) * coil + r * 0.58 * smooth(s * 4)) * g, (y + r - Math.cos(a) * coil) * g, z * g];
         },
       });
     }
-    // Interrupted beads of displaced clay stay pressed to the outside lip.
+    // Interrupted beads of displaced clay stand slightly raised along the outside lips.
     for (const side of [-1, 1]) {
       const n = Math.max(2, Math.round(count * fx.intensity / 2));
       const phase = side * 0.23;
@@ -114,9 +134,11 @@ export default defineEffect({
         taper: s => smooth((Math.sin((s * n + phase) * Math.PI * 2) - 0.03) * 1.3) * Math.sin(Math.PI * s),
         path(s, u) {
           const [x, y] = point(s);
+          const g = growth(u);
           const a = (2 * s - 1) * bend + Math.atan(0.2);
           const offset = side * width * (0.64 + 0.36 * Math.sin(2.82 * s)) * 1.28;
-          return [(x - Math.sin(a) * offset) * growth(u), (y + Math.cos(a) * offset) * growth(u)];
+          const z = 0.02 + 0.025 * Math.sin(Math.PI * s);
+          return [(x - Math.sin(a) * offset) * g, (y + Math.cos(a) * offset) * g, z * g];
         },
       });
     }

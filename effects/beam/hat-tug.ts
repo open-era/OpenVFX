@@ -1,4 +1,5 @@
 import { defineEffect, ease, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { burst, disc, ring } from '../../shapes/basic.ts';
 import { tugHat } from '../../shapes/tug-hat.ts';
 
@@ -45,9 +46,16 @@ export default defineEffect({
     const sway = (u: number) => TAU * (u - 0.1) * (calm ? 0.95 : speed) / 0.76;
     const pull = (u: number) => first * Math.sin(sway(u)) * grip(u);
     const rock = (u: number) => tilt * (calm ? 0.16 : 1) * first * Math.sin(sway(u) - 0.48) * grip(u);
-    const pos = (u: number): [number, number] => [
+    // Build in space: the two emitter heads sit at opposite depths, ±0.42 span on either side of the hat,
+    // so the beams are real 3D shafts crossing at the hat. The hat itself stands upright as a fixed vertical
+    // card in space (facing the front camera at 0°) and is drawn toward the winning beam in depth as it is
+    // tugged, while every x/y coordinate stays the exact 2D projection.
+    const spread = 0.45 * span;
+    const hatZ = (u: number): number => 0.34 * (calm ? 0.35 : 1) * Math.tanh(1.5 * pull(u));
+    const pos = (u: number): [number, number, number] => [
       travel * (calm ? 0.18 : 1) * Math.tanh(1.5 * pull(u)),
       (calm ? 0.04 : 0.17) * grip(u) * (0.8 - Math.cos(2 * sway(u) + 0.4)),
+      hatZ(u),
     ];
 
     for (const dir of [-1, 1]) {
@@ -56,14 +64,14 @@ export default defineEffect({
       const force = (u: number) => 1 + 0.26 * dir * pull(u);
       const thick = (u: number) => width * power * (1.14 + 0.24 * fx.look.solid) * force(u) * grip(u);
       // Rotate both contact points with the cloth, then measure the beams outwards from them.
-      const ray = (s: number, u: number): [number, number] => {
-        const [x, y] = pos(u);
+      const ray = (s: number, u: number): [number, number, number] => {
+        const [x, y, z] = pos(u);
         const a = rock(u);
         const dx = dir * 0.82;
         const dy = curl * dx * dx - 0.30;
         const bx = x + cloth(u) * (dx * Math.cos(a) - dy * Math.sin(a));
         const by = y + cloth(u) * (dx * Math.sin(a) + dy * Math.cos(a));
-        return [bx + (dir * span - bx) * s, by + (height - by) * s];
+        return [bx + (dir * span - bx) * s, by + (height - by) * s, z + (dir * spread - z) * s];
       };
       const angle = (u: number) => {
         const [x, y] = ray(0, u);
@@ -84,19 +92,22 @@ export default defineEffect({
           return Math.min(hoop(u) * 0.49, spacing * 0.44 * reach(u));
         };
         fx.shape(ring, { name: 'hoops', dur, pos: u => ray(1 - reach(u) * (1 - progress(u)), u), rot: angle,
+          facing: 'upright',
           size: [u => 1.27 * axial(u), u => 1.27 * hoop(u)], color: hue, color2: 'core', glow: 0.55,
           p: { radius: 0.59, width: 0.225, bloom: 0.25 } });
       }
       const source = (u: number) => (0.24 + width * 0.55) * power * force(u) * smooth(u / 0.08) * smooth((0.93 - u) / 0.13);
-      fx.shape(disc, { name: 'sources', dur, pos: [dir * span, height], size: source, color: hue,
+      const emitter: Vec3 = [dir * span, height, dir * spread];
+      fx.shape(disc, { name: 'sources', dur, pos: emitter, size: source, color: hue,
         color2: 'core', glow: 0.66, p: { radius: 0.7, hole: -0.1 } });
-      fx.shape(ring, { name: 'sources', dur, pos: [dir * span, height], size: u => 1.32 * source(u),
+      fx.shape(ring, { name: 'sources', dur, pos: emitter, size: u => 1.32 * source(u),
         color: 'secondary', color2: hue, glow: 0.42, p: { radius: 0.71, width: 0.18, bloom: 0.2 } });
       fx.shape(burst, { name: 'grips', dur, pos: u => ray(0, u), size: u => thick(u) * 1.57,
         rot: u => phase + dir * (calm ? 0.2 : 3) * u, color: 'core', color2: hue, glow: 0.7,
         p: { radius: 0.94, inner: 0.32, spikes: 7, sharp: 1.5 } });
     }
-    fx.shape(tugHat, { name: 'hat', dur, pos, size: cloth, rot: rock, color: 'bad', color2: 'secondary', color3: 'core', p: { curl } });
+    fx.shape(tugHat, { name: 'hat', dur, pos, size: cloth, rot: rock, facing: 'upright',
+      color: 'bad', color2: 'secondary', color3: 'core', p: { curl } });
     fx.sound('whoosh', { volume: 0.44, pitch: 0.87 });
     fx.sound('charge', { at: 0.23, volume: 0.3, pitch: 1.16 });
     fx.sound('sweep', { at: 1.92, volume: 0.36, pitch: 0.86 });

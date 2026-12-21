@@ -1,25 +1,25 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import { cutJewel, jewelSpark } from '../../shapes/gem-spark-crawl.ts';
+import { cutJewel, jewelGeometry, jewelSpark } from '../../shapes/gem-spark-crawl.ts';
 
-type Point = readonly [number, number];
+type Point = readonly [number, number, number];
 
 // A closed route, measured along the stone rather than by vertex index. This keeps the
 // small crown facets from taking as long to cross as the whole face of the stone.
 function route(points: Point[]) {
   const ends = [0];
   for (let i = 0; i < points.length; i++) {
-    const [x, y] = points[i]!;
-    const [a, b] = points[(i + 1) % points.length]!;
-    ends.push(ends[i]! + Math.hypot(x - a, y - b));
+    const [x, y, z] = points[i]!;
+    const [a, b, c] = points[(i + 1) % points.length]!;
+    ends.push(ends[i]! + Math.hypot(x - a, y - b, z - c));
   }
   return (turn: number, scale: number): Point => {
     const distance = (turn - Math.floor(turn)) * ends[points.length]!;
     let i = 0;
     while (i + 1 < points.length && distance > ends[i + 1]!) i++;
     const f = (distance - ends[i]!) / (ends[i + 1]! - ends[i]!);
-    const [x, y] = points[i]!;
-    const [a, b] = points[(i + 1) % points.length]!;
-    return [(x + (a - x) * f) * scale, (y + (b - y) * f) * scale];
+    const [x, y, z] = points[i]!;
+    const [a, b, c] = points[(i + 1) % points.length]!;
+    return [(x + (a - x) * f) * scale, (y + (b - y) * f) * scale, (z + (c - z) * f) * scale];
   };
 }
 
@@ -33,7 +33,7 @@ export default defineEffect({
     zh: ['彩色火花沿宝石表面游走', '钻石切面闪光', '宝石流光', '宝石闪烁'],
   },
   events: ['pickup.gem', 'reward.big'],
-  timing: 'once', duration: 3, extent: 1.53, extentMax: 2.28,
+  timing: 'once', duration: 3, extent: 1.58, extentMax: 2.42, center: [0, 1],
   kind: 'pathpulse', objects: ['gem'], elemental: true,
   params: {
     radius: { default: 1.25, min: 0.85, max: 1.65, about: 'Half-size of the cut and its spark routes in units.' },
@@ -57,13 +57,30 @@ export default defineEffect({
     const calm = !!fx.reduced;
     const open = keys([0, 0], [0.045, 0.78], [0.10, 1], [0.84, 1], [0.89, 0.9], [0.965, 0]);
     const size = (u: number) => radius * open(u);
-    const left: Point = [-0.90, 0.20], right: Point = [0.90, 0.20], tip: Point = [0, -0.87];
-    const a: Point = [-table, 0.64], b: Point = [table, 0.64], top: Point = [0, 0.64];
-    const l: Point = [-seam, 0.20], r: Point = [seam, 0.20];
-    const tracks = [route([left, l, r, right, b, a]), route([top, r, tip, l]), route([right, tip, left, a, l, r, b])];
-    fx.shape(cutJewel, {
-      name: 'gem', size, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { table, seam, light: u => calm ? -0.4 : -1.4 + 2.8 * u },
+    const geo = jewelGeometry(table, seam);
+    const { left, right, tip, a, b, top, l, r, ba, bl, br, bb } = geo;
+    const tracks = [route([left, l, r, right, b, top, a]), route([top, r, tip, l]), route([right, tip, left, ba, bl, br, bb])];
+    fx.mesh({
+      name: 'gem', geometry: geo.crown, size, variation: 0,
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 1.05, emissive: 0.10,
+      fallback: {
+        shape: cutJewel,
+        spec: {
+          size, pos: u => [0, geo.lift * size(u)],
+          color: 'primary', color2: 'secondary', color3: 'accent',
+          p: { table, seam, light: u => calm ? -0.4 : -1.4 + 2.8 * u },
+        },
+      },
+    });
+    fx.mesh({
+      name: 'gem', geometry: geo.pavilionLeft, size, variation: 0,
+      color: 'secondary', color2: 'primary', color3: 'accent', rim: 1.15, emissive: 0.08,
+      fallback: 'none',
+    });
+    fx.mesh({
+      name: 'gem', geometry: geo.pavilionRight, size, variation: 0,
+      color: 'accent', color2: 'secondary', color3: 'primary', rim: 1.15, emissive: 0.08,
+      fallback: 'none',
     });
 
     const n = Math.min(8, Math.max(1, Math.round(count * Math.sqrt(fx.intensity))));
@@ -80,8 +97,8 @@ export default defineEffect({
       const wave = (u: number) => 0.5 + 0.5 * Math.sin(TAU * (start + u * (calm ? 1 : 4 + i % 3)));
       const weight = flare * (0.8 + 0.4 * fx.rand.next()) / Math.sqrt(Math.max(1, n / 6));
       const shine = (u: number) => size(u) * weight * (0.85 + 0.63 * wave(u) ** 2);
-      // Extra sparks are small satellites; leave gaps between the six main tails.
-      if (i < 6) fx.ribbon({
+      // Extra sparks are small satellites; leave gaps between the five main tails.
+      if (i < 5) fx.ribbon({
         name: 'trails', segments: 18,
         tail: keys([0, 1], [0.09, 0], [0.82, 0], [0.93, 1]),
         alpha: keys([0, 0], [0.07, 1], [0.85, 1], [0.93, 0]),

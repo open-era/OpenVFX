@@ -32,12 +32,12 @@ export const vacuumCase = defineShape({
       col = mix(c1,c0,0.19+0.58*rib-0.12*tube/p_hose);
       if (wand < 0.0 && pipe > 0.0) col = mix(c0,c2,step(abs(leg+0.012),0.01));
       if (min(head,socket)<0.0) col = mix(c1,c0,step(-0.717,y)*0.74);
-    } else if (p_plane < 1.5) {
+    } else if (p_plane < 1.5 || p_plane > 3.5) {
       float bowl = casingBox(uv+vec2(0.0,0.04),vec2(w,0.56),0.106);
       float cone = casingBox(vec2(x,y-0.48+p_filter*0.5),vec2(0.156+0.24*(y-0.48),p_filter*0.5),0.026);
-      d = bowl;
+      d = p_plane > 3.5 ? cone : bowl;
       col = c1*(0.28+0.32*pow(ax/w,3.0)+0.11*(y+0.5));
-      if (cone < 0.0) {
+      if (p_plane > 3.5) {
         float pleat = smoothstep(0.1,0.6,cos(x*148.0));
         col = mix(c0,c2,pleat*0.56)*(0.86-1.8*ax);
         if (y < 0.53-p_filter) col = c1;

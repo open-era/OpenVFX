@@ -37,19 +37,28 @@ export default defineEffect({
     const close = { size: (u: number) => Math.max(0, 1 - u * 1.14) ** 2 };
     fx.shape(pastureSun, {
       name: 'sunlight', size, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.28,
+      pos: [0, 0, -0.88], facing: 'upright',
       p: { x: sunX, y: 0.482, radius, rays: Math.round(rays),
         reach: u => reach * (0.92 + 0.08 * Math.sin(tau * 2 * u + phase)),
         spin: u => 0.145 * Math.sin(tau * u + phase) },
     });
     fx.shape(hillside, {
       name: 'ledge', size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      // The rock shelves lean back a little in space, so the flock rests on a shelf and not a plate.
+      pos: [0, 0, -0.40], facing: [0, 0.16, 0.987],
       p: { span: 0.91, depth, stepUp: height, split: fx.rand.range(-0.09, 0.12) },
     });
     for (const side of [1, -1]) {
       const left = side === 1;
       const beat = (u: number) => Math.sin(tau * Math.round(breaths) * u + phase + side * 1.14);
+      // The back lamb rests on the upper shelf, the front lamb on the lower shelf nearer the viewer.
+      const z = left ? -0.22 : 0.22;
+      // Each lamb card turns a little toward the middle of the flock, so the pair stands in space.
+      const turn = left ? 0.22 : -0.22;
+      const face = [Math.sin(turn), 0, Math.cos(turn)] as const;
       fx.shape(pastureLamb, {
         name: 'lambs', size, close, color: 'core', color2: 'secondary', color3: 'accent', glow: 0,
+        pos: (u: number): [number, number, number] => [0, 0, z + 0.03 * beat(u)], facing: [face[0], face[1], face[2]],
         p: { x: left ? -0.445 : 0.428, y: -0.175 + (left ? height : 0), span: lambSize * (left ? 1 : 0.93), facing: side,
           rise: u => 0.048 * beat(u), nod: u => 0.037 * beat(u) - 0.023,
           ear: u => 0.32 * Math.pow(0.5 + 0.5 * Math.sin(tau * u + phase + side), 14) },

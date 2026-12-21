@@ -1,4 +1,198 @@
 import { defineShape } from '../core/define.ts';
+import type { MeshSpec, Vec2 } from '../core/types.ts';
+
+type SolidSpec = Exclude<MeshSpec['geometry'], string>;
+
+/**
+ * Watertight 3D pressed-snow slab half with chamfered vertical corners, horizontal compaction
+ * ridges on its outer faces controlled by `grain`, and a crisp flat face along the freshly sawn
+ * seam (`cutSide`: `'right'` keeps +x flat, `'left'` keeps -x flat).
+ */
+export function snowSlabGeometry(
+  x0: number,
+  x1: number,
+  halfDepth: number,
+  height: number,
+  grain: number,
+  cutSide: 'left' | 'right',
+): SolidSpec {
+  const ch = Math.min(0.055, halfDepth * 0.22, (x1 - x0) * 0.16);
+  const layers = 6;
+  const amp = Math.min(0.028, 0.008 + 0.01 * grain);
+  const baseRing = (dx: number, dy: number): Vec2[] => {
+    const lx = cutSide === 'left' ? x0 : x0 - dx;
+    const rx = cutSide === 'right' ? x1 : x1 + dx;
+    const fy = -halfDepth - dy;
+    const by = halfDepth + dy;
+    const cl = cutSide === 'left' ? ch * 0.25 : ch;
+    const cr = cutSide === 'right' ? ch * 0.25 : ch;
+    return [
+      [lx + cl, fy],
+      [rx - cr, fy],
+      [rx, fy + cr],
+      [rx, by - cr],
+      [rx - cr, by],
+      [lx + cl, by],
+      [lx, by - cl],
+      [lx, fy + cl],
+    ];
+  };
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const ringN = 8;
+  const addV = (x: number, y: number, z: number): number => {
+    const id = positions.length / 3;
+    positions.push(x, y, z);
+    return id;
+  };
+  const rings: number[][] = [];
+  for (let j = 0; j <= layers; j++) {
+    const t = j / layers;
+    const z = t * height;
+    const isEnd = j === 0 || j === layers;
+    const rib = isEnd ? (j === layers ? -amp * 0.8 : 0) : (j % 2 === 1 ? amp : -amp * 0.55);
+    const pts = baseRing(rib, rib);
+    const ids: number[] = [];
+    for (const [px, py] of pts) ids.push(addV(px, py, z));
+    rings.push(ids);
+  }
+  for (let j = 0; j < layers; j++) {
+    const a = rings[j]!;
+    const b = rings[j + 1]!;
+    for (let i = 0; i < ringN; i++) {
+      const k = (i + 1) % ringN;
+      indices.push(a[i]!, a[k]!, b[k]!, a[i]!, b[k]!, b[i]!);
+    }
+  }
+  const cx = (x0 + x1) * 0.5;
+  const botCenter = addV(cx, 0, 0);
+  const topCenter = addV(cx, 0, height);
+  const botRing = rings[0]!;
+  const topRing = rings[layers]!;
+  for (let i = 0; i < ringN; i++) {
+    const k = (i + 1) % ringN;
+    indices.push(botCenter, botRing[k]!, botRing[i]!);
+    indices.push(topCenter, topRing[i]!, topRing[k]!);
+  }
+  return { kind: 'custom', positions, indices };
+}
+
+/**
+ * 3D extruded toothed steel blade and thick bevelled carpenter handle for the snow saw.
+ * Both share the exact local pivot `(0, 0, 0)` so they translate and pitch as one tool.
+ */
+export function snowSawGeometries(quadW: number, quadH: number): { blade: SolidSpec; handle: SolidSpec } {
+  const xMin = -0.64 * quadW;
+  const xMax = 0.30 * quadW;
+  const halfH = (x: number): number => {
+    const t = Math.max(0, Math.min(1, (x / quadW + 0.64) / 0.94));
+    return (0.11 + (0.20 - 0.11) * t) * quadH;
+  };
+  const bladeOutline: Vec2[] = [
+    [xMin, halfH(xMin)],
+    [xMax, halfH(xMax)],
+    [xMax, -halfH(xMax)],
+  ];
+  const teeth = 7;
+  const tStart = 0.24 * quadW;
+  const tEnd = -0.60 * quadW;
+  const step = (tStart - tEnd) / teeth;
+  const toothD = 0.055 * quadH;
+  for (let i = 0; i < teeth; i++) {
+    const xR = tStart - i * step;
+    const xM = xR - step * 0.52;
+    const xL = xR - step;
+    bladeOutline.push([xR, -halfH(xR)], [xM, -halfH(xM) - toothD]);
+    if (i === teeth - 1) bladeOutline.push([xL, -halfH(xL)]);
+  }
+  bladeOutline.push([xMin, -halfH(xMin)]);
+
+  const ch = 0.06;
+  const hx0 = 0.27 * quadW;
+  const hx1 = 0.66 * quadW;
+  const hy0 = -0.22 * quadH;
+  const hy1 = 0.28 * quadH;
+  const cw = Math.min(ch * quadW, (hx1 - hx0) * 0.24);
+  const cy = Math.min(ch * quadH * 1.4, (hy1 - hy0) * 0.24);
+  const handleOutline: Vec2[] = [
+    [hx0 + cw, hy0],
+    [hx1 - cw, hy0],
+    [hx1, hy0 + cy],
+    [hx1, hy1 - cy],
+    [hx1 - cw, hy1],
+    [hx0 + cw, hy1],
+    [hx0, hy1 - cy],
+    [hx0, hy0 + cy],
+  ];
+  return {
+    blade: { kind: 'extrude', outline: bladeOutline, depth: 0.048, bevel: 0 },
+    handle: { kind: 'extrude', outline: handleOutline, depth: 0.16, bevel: 0.028 },
+  };
+}
+
+/**
+ * E-comb 3D extrusion of horizontal pressed-snow compaction strata wrapping the outer side,
+ * front, and back of a slab half (`cutSide`: `'right'` connects along left outer edge `x0`,
+ * `'left'` connects along right outer edge `x1`). Simple polygon with zero holes so both 3D
+ * extrusions and 2D flat silhouettes render all three distinct horizontal bands, scaling with
+ * `grain`.
+ */
+export function snowStrataGeometry(
+  x0: number,
+  x1: number,
+  halfDepth: number,
+  height: number,
+  grain: number,
+  cutSide: 'left' | 'right',
+): SolidSpec {
+  const gNorm = Math.max(0.2, Math.min(2.0, grain));
+  const bandCount = Math.max(2, Math.min(5, Math.round(1.6 + gNorm * 1.4)));
+  const pitch = height / (bandCount + 0.45);
+  const bandH = Math.min(pitch * 0.68, (0.28 + 0.22 * gNorm) * pitch);
+  const half = bandH * 0.5;
+  const centers: number[] = [];
+  for (let i = 0; i < bandCount; i++) {
+    centers.push(height * (i + 0.725) / (bandCount + 0.45));
+  }
+  const spineW = Math.min(0.06, (x1 - x0) * 0.12);
+  const out = 0.022;
+  const outline: Vec2[] = [];
+  if (cutSide === 'right') {
+    const xL = x0 - out;
+    const xIn = x0 + spineW;
+    outline.push([xL, centers[0]! - half]);
+    for (let i = 0; i < centers.length; i++) {
+      const c = centers[i]!;
+      outline.push([x1, c - half], [x1, c + half]);
+      if (i < centers.length - 1) outline.push([xIn, c + half], [xIn, centers[i + 1]! - half]);
+    }
+    outline.push([xL, centers[centers.length - 1]! + half]);
+  } else {
+    const xR = x1 + out;
+    const xIn = x1 - spineW;
+    outline.push([xR, centers[centers.length - 1]! + half]);
+    for (let i = centers.length - 1; i >= 0; i--) {
+      const c = centers[i]!;
+      outline.push([x0, c + half], [x0, c - half]);
+      if (i > 0) outline.push([xIn, c - half], [xIn, centers[i - 1]! + half]);
+    }
+    outline.push([xR, centers[0]! - half]);
+  }
+  return { kind: 'extrude', outline, depth: (halfDepth + 0.026) * 2, bevel: 0 };
+}
+
+/** Smooth mound of carved snow crystals growing on the bench floor below the kerf. */
+export const snowCrystalHeapGeometry: SolidSpec = {
+  kind: 'lathe',
+  profile: [
+    [0.4, 0],
+    [0.34, 0.08],
+    [0.24, 0.15],
+    [0.11, 0.21],
+    [0, 0.24],
+  ] as readonly Vec2[],
+  segments: 12,
+};
 
 /**
  * 3/4-perspective pressed block of packed drift snow resting on a winter workshop bench.

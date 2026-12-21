@@ -20,6 +20,7 @@ export default defineEffect({
   id: 'arcane.spell-duels',
   title: 'Beam standoff',
   category: 'arcane',
+  kind: 'pathpulse',
   use: 'Two casters hold beams against each other and neither gives way. Play it centred on the point where the beams meet, with the casters half the reach to either side, and stop it when one yields.',
   find: {
     en: ['beam clash', 'beam lock', 'standoff', 'spell duel', 'twin beams', 'struggle', 'power struggle', 'wizard duel', 'beam struggle', 'clash'],
@@ -81,13 +82,15 @@ export default defineEffect({
     const hot: Role = 'core';
 
     // A beam from a caster's palm (s = 0) to the meeting point (s = 1). `dir` is -1 for the left caster, +1 for the right.
-    // The beams bow opposite ways, so together they make an S at the meeting point. The shiver is a few whole turns
-    // per period, so the loop joins up.
-    const beamPath = (dir: number, bowBy: number) => (s: number, u: number): [number, number] => {
+    // The beams bow opposite ways in both y and z, coiling in space before pinning to both palms and the clash point.
+    const zPhase = fx.rand.range(0, 1);
+    const beamPath = (dir: number, bowBy: number) => (s: number, u: number): [number, number, number] => {
       const shake = 1 + 0.18 * shiver * Math.sin(TAU * (2 * u + 1.3 * s * dir));
       const x = dir * H * (1 - s);
       const y = -dir * bowBy * Math.sin(Math.PI * s) * shake + 0.02 * shiver * Math.sin(TAU * (3 * u + 2 * s));
-      return [x, y];
+      const z = dir * bowBy * 0.9 * Math.sin(Math.PI * s) * Math.cos(TAU * (u + s * 0.35 + zPhase))
+        + 0.04 * shiver * Math.cos(TAU * (3 * u + 1.7 * s));
+      return [x, y, z];
     };
     // Wider toward the meeting point, where the strain piles up.
     const taper = (s: number): number => 0.4 + 0.6 * s ** 0.7;
@@ -130,13 +133,13 @@ export default defineEffect({
     const R2 = ball * 3.2;
     if (flat) {
       fx.shape(solidRing, {
-        name: 'strain', dur: PERIOD / 2, size: R2, color: 'primary', color2: 'secondary', glow: 0,
+        name: 'strain', dur: PERIOD / 2, pos: [0, 0, 0], facing: [1, 0, 0], size: R2, color: 'primary', color2: 'secondary', glow: 0,
         p: { radius: ramp(0.22, 0.95, ease.outCubic), width: (u) => Math.max(0, 0.12 * chunk * (0.5 + 0.5 * strain) * Math.min(1, u * 8) * (1 - u)) },
         close: { size: keys([0, 1], [0.1, 0]) },
       });
     } else {
       fx.shape(ring, {
-        name: 'strain', dur: PERIOD / 2, size: R2, color: 'primary', color2: hot, glow: 1, alpha: keys([0, 0], [0.12, 1], [1, 0]),
+        name: 'strain', dur: PERIOD / 2, pos: [0, 0, 0], facing: [1, 0, 0], size: R2, color: 'primary', color2: hot, glow: 1, alpha: keys([0, 0], [0.12, 1], [1, 0]),
         p: { radius: ramp(0.2, 0.9, ease.outCubic), width: ramp(0.14, 0.03, ease.out), bloom: 0.8 },
       });
       fx.shape(glow, {
@@ -150,7 +153,7 @@ export default defineEffect({
     for (const dir of [-1, 1]) {
       const c: Role = dir < 0 ? 'primary' : 'secondary';
       fx.shape(disc, {
-        name: 'palms', pos: [dir * H, 0], size: (0.42 + 0.06 * W / 0.4) * (0.9 + 0.1 * Math.sin(TAU * 3 * 1)) , color: c, color2: hot, glow: 1,
+        name: 'palms', pos: [dir * H, 0, 0], size: (0.42 + 0.06 * W / 0.4) * (0.9 + 0.1 * Math.sin(TAU * 3 * 1)) , color: c, color2: hot, glow: 1,
         alpha: 1, p: { radius: BALL * 0.7, hole: 0, bloom: 0.6 }, close: { size: keys([0, 1], [0.15, 1.3], [0.5, 0]) },
       });
     }
@@ -158,11 +161,13 @@ export default defineEffect({
     // ---- sparks thrown from the meeting point, falling: a game's gravity and wind reach them
     fx.sprites({
       name: 'sparks', sprite: 'spark', rate: fx.p.sparks * k, life: [0.25, 0.5], from: { shape: 'disc', r: ball * 0.6 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.45 * Math.max(0.4, ball) * (0.35 + p.u),
       speed: [2.2, 5.5], gravity: 5, drag: 2, size: [0.05, 0.1], aspect: [2, 4], sizeOver: fall(0.3), color: [hot, 'accent', 'primary', 'secondary'],
       glow: 1, close: { size: keys([0, 1], [0.35, 0]) },
     });
     fx.sprites({
       name: 'sparks', sprite: 'mote', rate: fx.p.sparks * 0.4 * k, life: [0.3, 0.5], from: { shape: 'disc', r: ball * 0.5 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.3 * Math.max(0.4, ball) * (0.3 + p.u),
       speed: [0.6, 2], gravity: -1.5, drag: 1.5, size: [0.07, 0.14], sizeOver: keys([0, 0.5], [0.3, 1], [1, 0]), color: ['accent', 'secondary'], glow: 1,
       alpha: 1, close: { size: keys([0, 1], [0.35, 0]) },
     });
@@ -177,7 +182,7 @@ export default defineEffect({
       name: 'beams', when: 'stop', dur: SHOVE, loop: false, path: (s, u) => {
         const reach = lerp(0, -H * 0.8, ease.outCubic(Math.min(1, u * 2.2)));
         const x = lerp(H, reach, s);
-        return [x, -bow * 0.5 * Math.sin(Math.PI * s) * (1 - u)];
+        return [x, -bow * 0.5 * Math.sin(Math.PI * s) * (1 - u), bow * 0.55 * Math.sin(Math.PI * s) * (1 - u)];
       },
       head: 1, tail: 0, width: keys([0, 1.1 * W], [0.4, 1.3 * W], [1, 0]), taper: (s) => 0.4 + 0.6 * s ** 0.7, color: ['accent', 'secondary', 'secondary', edgeLine],
       glow: 1, alpha: keys([0, 1], [0.8, 1], [1, 0]), segments: 28,
@@ -185,29 +190,31 @@ export default defineEffect({
     // A burst of light and sparks where the yielding beam meets its caster's palm.
     if (soft) {
       fx.shape(glow, {
-        name: 'palms', when: 'stop', dur: 0.35, loop: false, pos: [-H, 0], size: 1.2, color: 'primary', color2: hot, glow: 1, alpha: keys([0, 0], [0.2, 0.9], [1, 0]), p: { power: 1.6 },
+        name: 'palms', when: 'stop', dur: 0.35, loop: false, pos: [-H, 0, 0], size: 1.2, color: 'primary', color2: hot, glow: 1, alpha: keys([0, 0], [0.2, 0.9], [1, 0]), p: { power: 1.6 },
       });
     }
     fx.shape(disc, {
-      name: 'palms', when: 'stop', dur: 0.3, loop: false, pos: [-H, 0], size: keys([0, 0.2], [0.35, 0.8], [1, 0]), color: 'primary', color2: hot, glow: 1,
+      name: 'palms', when: 'stop', dur: 0.3, loop: false, pos: [-H, 0, 0], size: keys([0, 0.2], [0.35, 0.8], [1, 0]), color: 'primary', color2: hot, glow: 1,
       p: { radius: BALL, hole: 0, bloom: 0.8 },
     });
     fx.sprites({
       name: 'sparks', when: 'stop', sprite: 'spark', count: 18 * k, emit: 0.06, life: [0.2, 0.4], from: { shape: 'disc', r: 0.15, at: [-H, 0] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * (0.3 + p.u),
       speed: [2, 6], gravity: 5, drag: 2, size: [0.06, 0.11], aspect: [2, 4], sizeOver: fall(0.3), color: [hot, 'primary', 'accent'], glow: 1,
     });
     fx.sprites({
       name: 'sparks', when: 'stop', sprite: 'spark', at: 0.05, count: 26 * k, emit: 0.1, life: [0.25, 0.5], from: { shape: 'disc', r: ball * 0.6 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.6 * Math.max(0.4, ball) * (0.3 + p.u),
       speed: [3, 8], gravity: 5, drag: 2, size: [0.06, 0.11], aspect: [2, 4], sizeOver: fall(0.3), color: [hot, 'secondary', 'accent'], glow: 1,
     });
     if (flat) {
       fx.shape(solidRing, {
-        name: 'strain', when: 'stop', dur: 0.4, loop: false, size: ball * 4, color: 'accent', color2: hot, glow: 0,
+        name: 'strain', when: 'stop', dur: 0.4, loop: false, pos: [0, 0, 0], facing: [1, 0, 0], size: ball * 4, color: 'accent', color2: hot, glow: 0,
         p: { radius: ramp(0.15, 0.95, ease.outCubic), width: (u) => Math.max(0, 0.14 * chunk * (1 - u)) },
       });
     } else {
       fx.shape(ring, {
-        name: 'strain', when: 'stop', dur: 0.4, loop: false, size: ball * 4, color: 'accent', color2: hot, glow: 1, alpha: fall(0.2, ease.out),
+        name: 'strain', when: 'stop', dur: 0.4, loop: false, pos: [0, 0, 0], facing: [1, 0, 0], size: ball * 4, color: 'accent', color2: hot, glow: 1, alpha: fall(0.2, ease.out),
         p: { radius: ramp(0.15, 0.9, ease.outCubic), width: ramp(0.18, 0.03, ease.out) },
       });
     }

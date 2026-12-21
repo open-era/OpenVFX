@@ -34,11 +34,12 @@ function draw(calm: boolean) {
         const start = distance / perimeter;
         distance += length;
         const rail = (inset ? 0.37 : 1) * edge;
+        const railZ = (inset ? 0.095 : 0.025) * scale;
         fx.ribbon({
-          name: inset ? 'bevel' : 'slate', dur: duration, segments: 1,
+          name: inset ? 'bevel' : 'slate', space: 'ground', dur: duration, segments: 1,
           path: s => {
             const p = s + (s - 0.5) * 0.32 * rail / length;
-            return [ax + p * (bx - ax), ay + p * (by - ay)];
+            return [ax + p * (bx - ax), ay + p * (by - ay), railZ];
           },
           head: u => calm ? 1 : unit((ease.outCubic(unit((duration * u - inset * 0.085) / 0.44)) - start) * perimeter / length),
           tail: u => calm ? 0 : unit((ease.inOut(unit((duration * u - 1.54) / 0.35)) - start) * perimeter / length),
@@ -68,14 +69,20 @@ function draw(calm: boolean) {
         const weight = stroke * fx.rand.range(0.86, 1.14) * (pass ? 0.88 : 1);
         const reverse = i % 2 === 1;
         const head = (u: number) => unit((duration * u - at) / span);
-        const path = (s: number): [number, number] => {
+        const baseZ = (pass ? 0.058 : 0.034) * scale;
+        const path = (s: number): [number, number, number] => {
           const f = reverse ? 1 - s : s;
           const x = left + (right - left) * f;
           const drag = grain * stroke * 0.32 * Math.sin(Math.PI * f) * Math.sin(phase + 13 * f);
-          return [x, (pass ? -1 : 1) * (m * x + b + drag)];
+          const lift = 0.02 * scale * Math.sin(Math.PI * f);
+          return [x, (pass ? -1 : 1) * (m * x + b + drag), baseZ + lift];
+        };
+        const tipPath = (s: number): [number, number, number] => {
+          const [tx, ty, tz] = path(s);
+          return [tx, ty, tz + 0.018 * scale];
         };
         fx.ribbon({
-          name: pass ? 'crossing' : 'hatching', dur: duration, path,
+          name: pass ? 'crossing' : 'hatching', space: 'ground', dur: duration, path,
           segments: Math.min(11, 4 + Math.ceil(2.5 * (right - left) * Math.hypot(1, m) / scale)),
           head: calm ? 1 : head,
           tail: u => calm ? 0 : ease.inOut(unit((duration * u - 1.39 - 0.21 * fraction) / 0.18)),
@@ -84,7 +91,7 @@ function draw(calm: boolean) {
           color: pass ? 'accent' : 'primary', glow: 0.17,
         });
         if (!calm) fx.ribbon({
-          name: 'chalkTips', dur: duration, segments: 2, path, head,
+          name: 'chalkTips', space: 'ground', dur: duration, segments: 2, path: tipPath, head,
           tail: u => unit((duration * u - at) / span - 0.14),
           width: u => weight * 1.5 * Math.sin(Math.PI * head(u)),
           taper: s => 0.5 + 0.5 * s, color: 'core', glow: 0.42,

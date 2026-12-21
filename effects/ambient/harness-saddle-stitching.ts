@@ -67,12 +67,13 @@ function harnessPricking(fx: Fx<Param>, calm: boolean): void {
 
   const strapOpen = keys([0, 0], [tToU(0.08), 1], [tToU(1.36), 1], [1, 0]);
 
-  // 1. Vegetable-tanned leather strap with bevelled accent edge trim, scribed line and growing row of diamond holes.
+  // 1. Vegetable-tanned leather strap upright in space with bevelled edge trim, scribed line and diamond holes.
   fx.shape(leatherStrap, {
     name: 'strap',
     at: 0,
     dur: strapDur,
-    pos: [0, strapY],
+    pos: [0, strapY, 0],
+    facing: 'upright',
     size: [quadHW, quadHH],
     color: 'secondary',
     color2: 'primary',
@@ -99,7 +100,8 @@ function harnessPricking(fx: Fx<Param>, calm: boolean): void {
       name: 'strap',
       at: 0.04,
       dur: 1.48,
-      pos: [0, strapY + 0.05 * k],
+      pos: [0, strapY + 0.05 * k, -0.18],
+      facing: 'upright',
       size: [rowLen * 0.72, strapW * 1.15],
       color: 'accent',
       color2: 'primary',
@@ -116,7 +118,7 @@ function harnessPricking(fx: Fx<Param>, calm: boolean): void {
     at: 0.05,
     dur: traceDur,
     segments: 20,
-    path: (s) => [-rowHalfWorld + s * 2 * rowHalfWorld, strapY],
+    path: (s) => [-rowHalfWorld + s * 2 * rowHalfWorld, strapY, 0.06],
     head: ramp(0.06, 1.0, ease.outCubic),
     tail: keys([0, 0], [0.74, 0], [1, 0.99]),
     width: (u) => (0.055 + holeSize * 0.32) * keys([0, 0.3], [0.1, 1], [0.8, 0.78], [1, 0])(u),
@@ -139,17 +141,18 @@ function harnessPricking(fx: Fx<Param>, calm: boolean): void {
     name: 'awl',
     at: 0.04,
     dur: awlDur,
+    facing: 'upright',
     pos: (u) => {
       const t = 0.04 + u * awlDur;
       if (t <= startPrick) {
         const f = clamp01((t - 0.04) / Math.max(startPrick - 0.04, 0.02));
         const lift = (1 - ease.outCubic(f)) * 0.42 * awlScale;
-        return [holeX(0) - tipOffX, strapY + lift + tipOffY];
+        return [holeX(0) - tipOffX, strapY + lift + tipOffY, 0.1];
       }
       if (t >= endPrick) {
         const f = clamp01((t - endPrick) / Math.max(awlDur - (endPrick - 0.04), 0.05));
         const lift = ease.in(f) * 0.52 * awlScale;
-        return [holeX(holeCount - 1) - tipOffX, strapY + lift + tipOffY];
+        return [holeX(holeCount - 1) - tipOffX, strapY + lift + tipOffY, 0.1];
       }
       const raw = ((t - startPrick) / Math.max(clampedWork, 0.05)) * holeCount;
       const idx = Math.min(holeCount - 1, Math.floor(raw));
@@ -158,13 +161,13 @@ function harnessPricking(fx: Fx<Param>, calm: boolean): void {
       const nextX = holeX(Math.min(holeCount - 1, idx + 1));
       if (calm) {
         const glideX = -rowHalfWorld + clamp01(raw / Math.max(holeCount - 1, 1)) * 2 * rowHalfWorld;
-        return [glideX - tipOffX, strapY + 0.05 * awlScale + tipOffY];
+        return [glideX - tipOffX, strapY + 0.05 * awlScale + tipOffY, 0.1];
       }
       const hopT = clamp01((frac - 0.52) / 0.48);
       const x = curX + (nextX - curX) * ease.inOut(hopT);
       const pushDepth = frac < 0.52 ? -Math.sin((frac / 0.52) * Math.PI) * 0.08 * awlScale : 0;
       const hopLift = hopT > 0 ? Math.sin(hopT * Math.PI) * 0.34 * awlScale : 0;
-      return [x - tipOffX, strapY + pushDepth + hopLift + tipOffY];
+      return [x - tipOffX, strapY + pushDepth + hopLift + tipOffY, 0.1];
     },
     size: [awlHW, awlHH],
     rot: awlRot,
@@ -205,6 +208,7 @@ function harnessPricking(fx: Fx<Param>, calm: boolean): void {
         emit: 0.04,
         life: [lifeMax * 0.62, lifeMax],
         from: { shape: 'disc', r: holeSize * 0.5, at: [hx, strapY + 0.03 * k] },
+        depthOffset: (p) => 0.06 + (p.r[3] - 0.5) * 0.9 * k * Math.min(1, p.u * 2),
         dir: Math.PI / 2,
         spread: 2.3,
         speed: calm ? [0.22 * k, 0.52 * k] : [0.44 * k, 0.98 * k],
@@ -233,6 +237,7 @@ function harnessPricking(fx: Fx<Param>, calm: boolean): void {
         emit: 0.03,
         life: [cLifeMax * 0.58, cLifeMax],
         from: { shape: 'point', at: [hx, strapY] },
+        depthOffset: (p) => 0.06 + (p.r[3] - 0.5) * 1.1 * k * Math.min(1, p.u * 1.8),
         dir: Math.PI / 2,
         spread: 2.6,
         speed: calm ? [0.42 * k, 0.88 * k] : [0.78 * k, 1.8 * k],
@@ -258,6 +263,7 @@ function harnessPricking(fx: Fx<Param>, calm: boolean): void {
       count: Math.max(1, Math.round(1.6 * n)),
       life: [gLifeMax * 0.65, gLifeMax],
       from: { shape: 'point', at: [hx, strapY + 0.02 * k] },
+      depthOffset: (p) => 0.12 + (p.r[3] - 0.5) * 0.35 * k,
       speed: [0.08 * k, 0.28 * k],
       drag: 3.0,
       gravity: -0.35 * k,

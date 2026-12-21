@@ -54,19 +54,20 @@ export default defineEffect({
     const finish = (u: number) => Math.min(1, end(u) * 3);
     const perspective = (s: number) => 1 + depth * (0.68 - 1.4 * s);
     const taper = (s: number) => perspective(s) * Math.max(0, 1 - (2 * s - 1) ** 4) ** 0.85;
-    const point = (s: number, u: number, offset = 0): [number, number] => {
+    const point = (s: number, u: number, offset = 0, zLayer = 0): [number, number, number] => {
       const height = level + rise * ease.out(u);
       const reach = Math.min(span * (0.72 + 0.28 * end(u)), (3.65 - Math.abs(height)) / Math.max(0.1, dy));
       const along = (2 * s - 1) * reach;
       const across = offset * width * perspective(s) * (0.35 + 0.65 * heat(u));
-      return [k * (dx * along - dy * across), k * (height + dy * along + dx * across)];
+      const z = k * ((0.5 - s) * (0.85 + 1.45 * depth) + offset * 0.24 * (1 + 0.7 * depth) + zLayer);
+      return [k * (dx * along - dy * across), k * (height + dy * along + dx * across), z];
     };
     const path = (s: number, u: number) => point(s, u);
     const tail = (u: number) => depth * ease.out(u) * 0.8;
     const tint = (name: string, role: 'primary' | 'secondary' | 'accent') =>
       fx.recoloured(name) ? role : 'gold';
     fx.ribbon({
-      name: 'spill', dur: 1.5, path, taper, tail, head: 1,
+      name: 'spill', dur: 1.5, path: (s, u) => point(s, u, 0, -0.16), taper, tail, head: 1,
       width: u => k * width * spill * (flat ? heat(u) : Math.sqrt(heat(u))),
       color: tint('spill', 'secondary'), glow: 0.8,
       alpha: flat ? finish : u => 0.48 * heat(u),
@@ -78,7 +79,7 @@ export default defineEffect({
       alpha: flat ? finish : u => 0.87 * heat(u) ** 0.7, glow: 0.45,
     });
     fx.ribbon({
-      name: 'filament', dur: 1.5, path: (s, u) => point(0.11 + 0.78 * s, u, -0.07), taper, tail, head: 1,
+      name: 'filament', dur: 1.5, path: (s, u) => point(0.11 + 0.78 * s, u, -0.07, 0.12), taper, tail, head: 1,
       width: u => k * width * 0.4 * end(u) ** (1 + decay * 0.45),
       color: [tint('filament', 'accent'), 'core', tint('filament', 'accent')],
       alpha: flat ? finish : u => 0.94 * end(u), glow: 0.65,
@@ -88,9 +89,10 @@ export default defineEffect({
       const length = fx.rand.range(0.1, 0.23);
       const offset = (i % 2 ? 1 : -1) * fx.rand.range(0.48 * spill, 0.48 * spill + 0.61);
       const life = fx.rand.range(0.45, 0.91);
+      const zSliver = (i % 2 ? 0.22 : -0.22) + fx.rand.range(-0.14, 0.14);
       fx.ribbon({
         name: 'slivers', dur: 1.5, head: 1, tail: 0,
-        path: (s, u) => point(tail(u) + (1 - tail(u)) * (start + length * s + 0.1 * u), u, offset),
+        path: (s, u) => point(tail(u) + (1 - tail(u)) * (start + length * s + 0.1 * u), u, offset, zSliver),
         taper: s => Math.sin(Math.PI * s) ** 0.5,
         width: u => k * width * 0.16 * Math.max(0, 1 - u / life),
         color: [tint('slivers', 'accent'), 'core', tint('slivers', 'primary')], glow: 0.55,

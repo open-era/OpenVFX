@@ -65,13 +65,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const hot = (part: string): Role => (own(part) ? 'primary' : 'core');
 
   const gateX = trackL * 0.61;
+  const crest = chargeR * 0.18;
+  const railPhase = fx.rand.angle();
 
   // 1. Rhythm dash track corridor, guardrails, scrolling stripe rungs & downbeat shutter bar
   fx.shape(rhythmStripeTrack, {
     name: 'stripeTrack',
     loop: true,
     dur: PERIOD,
-    pos: [-0.14 * trackL, 0],
+    space: 'ground',
+    pos: [-0.14 * trackL, 0, 0.012 * trackW],
     size: [trackL, trackW],
     color: 'secondary',
     color2: hot('stripeTrack'),
@@ -92,7 +95,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const mainRibCols: readonly Role[] = own('speedRibbons') ? ['primary', 'secondary'] : ['primary', hot('speedRibbons')];
   for (const side of [-1, 1] as const) {
     fx.ribbon({
-      name: 'speedRibbons',
+      name: 'speedRibbons', space: 'ground',
       loop: true,
       dur: PERIOD,
       segments: calm ? 12 : 22,
@@ -111,7 +114,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const yRail = side * trackW * 0.68;
         const pinch = 1 - 0.34 * Math.pow(s, 2.4);
         const wave = calm ? 0 : Math.sin(s * Math.PI * 3 - u * TAU * BEATS) * 0.055 * trackW * (1 - s * 0.5);
-        return [x, yRail * pinch + wave];
+        const ripple = side * Math.sin(railPhase + TAU * (s - (calm ? 0 : u * BEATS)));
+        const lift = crest * (1 + 0.6 * beatEnvelope(u, hold, calm));
+        return [x, yRail * pinch + wave, lift * (0.4 + 0.6 * s + 0.36 * ripple * Math.sin(Math.PI * s))];
       },
     });
   }
@@ -121,9 +126,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'chargeCore',
     loop: true,
     dur: PERIOD,
+    space: 'ground',
     pos: (u) => {
       const surge = calm ? 0 : beatEnvelope(u, hold, calm) * 0.12;
-      return [gateX + surge, 0];
+      return [gateX + surge, 0, crest * (1 + 0.6 * beatEnvelope(u, hold, calm))];
     },
     size: chargeR,
     color: 'primary',
@@ -143,7 +149,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (sparkRate > 0) {
     const sparkCols: readonly Role[] = own('beatSparks') ? ['primary', 'secondary'] : ['core', 'accent', 'primary'];
     fx.sprites({
-      name: 'beatSparks',
+      name: 'beatSparks', space: 'ground',
+      depthOffset: p => crest + chargeR * (0.15 + 0.65 * p.r[3]) * Math.sin(Math.PI * p.u),
       loop: true,
       dur: PERIOD,
       sprite: 'spark',
@@ -167,7 +174,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     // Final dash-release spark burst when stop() is called
     fx.sprites({
-      name: 'beatSparks',
+      name: 'beatSparks', space: 'ground',
+      depthOffset: p => crest + chargeR * (0.15 + 0.65 * p.r[3]) * Math.sin(Math.PI * p.u),
       when: 'stop',
       at: 0,
       sprite: 'spark',
@@ -194,7 +202,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (lineRate > 0) {
     const streakCols: readonly Role[] = own('speedLines') ? ['primary', 'secondary'] : ['primary', 'secondary'];
     fx.sprites({
-      name: 'speedLines',
+      name: 'speedLines', space: 'ground',
+      depthOffset: p => crest * (0.4 + p.r[3] * (0.8 + p.u)),
       loop: true,
       dur: PERIOD,
       sprite: 'streak',
@@ -218,7 +227,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     const moteCols: readonly Role[] = own('speedLines') ? ['primary', 'secondary'] : ['accent', 'core'];
     fx.sprites({
-      name: 'speedLines',
+      name: 'speedLines', space: 'ground',
+      depthOffset: p => crest * (0.4 + p.r[3] * (0.8 + p.u)),
       loop: true,
       dur: PERIOD,
       sprite: 'mote',
@@ -265,6 +275,7 @@ export default defineEffect({
   id: 'dash.rhythm-dash-stripe-charge',
   title: 'Rhythm Dash Stripe Charge',
   category: 'dash',
+  kind: 'sweep',
   source: 'rhythm-dash-stripe-charge/downbeat-stripe-shutter',
   use: 'Play along a dash lane while charging on the beat, calling stop() when the runner launches into the dash.',
   find: {

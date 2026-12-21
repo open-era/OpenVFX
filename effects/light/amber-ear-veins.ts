@@ -44,27 +44,34 @@ export default defineEffect({
     const phase = (u: number) => (u - 0.5) / travel + 0.5;
     const surgeNow = fx.reduced ? 0.22 * surge : surge;
     const p = { spacing, lean, gauge, forks: Math.round(forks), roll, seed, phase, surge: surgeNow };
-    const common = { size, close, dur: 2 };
-    // The ears keep their upright artwork and detail, standing above the floor mark.
-    const lifted = { ...common, pos: [0, LIFT * size] as [number, number] };
+    const common = { size: [size * 0.5, size] as const, close, dur: 2 };
+    // Split the pair into two splayed upright ears with stacked cartilage, veins and rolled rim layers in space.
+    const earAt = (side: -1 | 1, layerZ: number) => ({
+      ...common,
+      pos: [side * (0.5 * size + layerZ * 0.42 * size), LIFT * size, layerZ * 0.908 * size] as [number, number, number],
+      facing: [side * 0.42, 0, 0.908] as [number, number, number],
+    });
     // Beat envelope of the pulse at the lobes, driving the ground pool, the light and the motes.
     const beat = (u: number): number => {
       const ph = phase(u);
       const damp = Math.min(1, Math.max(0, u / 0.1)) * Math.min(1, Math.max(0, (1 - u) / 0.1));
       return Math.exp(-ph * ph * 11) * damp;
     };
-    fx.shape(auricle, {
-      ...lifted, name: 'ears', color: fx.recoloured('ears') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
-      p: { ...p, layer: 0 },
-    });
-    fx.shape(auricle, {
-      ...lifted, name: 'helix', color: 'secondary', color2: fx.recoloured('helix') ? 'accent' : 'gold',
-      p: { ...p, layer: 1 }, glow: 0.14,
-    });
-    fx.shape(auricle, {
-      ...lifted, name: 'veins', color: fx.recoloured('veins') ? 'primary' : 'gold', color2: 'core', color3: fx.recoloured('veins') ? 'accent' : 'gold',
-      p: { ...p, layer: 2 }, glow: 0.56,
-    });
+    for (const side of [-1, 1] as const) {
+      const half = { ...p, side, center: side * 0.5 };
+      fx.shape(auricle, {
+        ...earAt(side, -0.05), name: 'ears', color: fx.recoloured('ears') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
+        p: { ...half, layer: 0 },
+      });
+      fx.shape(auricle, {
+        ...earAt(side, 0.055), name: 'helix', color: 'secondary', color2: fx.recoloured('helix') ? 'accent' : 'gold',
+        p: { ...half, layer: 1 }, glow: 0.14,
+      });
+      fx.shape(auricle, {
+        ...earAt(side, 0), name: 'veins', color: fx.recoloured('veins') ? 'primary' : 'gold', color2: 'core', color3: fx.recoloured('veins') ? 'accent' : 'gold',
+        p: { ...half, layer: 2 }, glow: 0.56,
+      });
+    }
     // Ground pool of the warm light the glowing vessels cast beneath the ears, pulsing outward with the beat.
     fx.shape(earPool, {
       name: 'veins', space: 'ground', dur: 2,

@@ -1,5 +1,5 @@
 import { defineEffect, fall } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { ring } from '../../shapes/basic.ts';
 import { lanternBeetle } from '../../shapes/lantern-beetle.ts';
 
@@ -23,18 +23,49 @@ function build(fx: Fx) {
     const v = Math.max(0, (t - contact) / (1 - contact));
     return (1 - (1 - Math.min(1, v * 3.8)) ** 3) * (1 - v * v * (3 - 2 * v));
   };
-  const position = (side: number, t: number): Vec2 => {
+  const position = (side: number, t: number): Vec3 => {
     const a = Math.PI * t + phase + side * 1.3;
     const bob = hover * (calm ? 0.18 : 1);
     const recoil = repel * kick(t - Math.floor(t)) * (calm ? 0.23 : 1);
     const x = side * (spacing * (ward ? 0.52 : 1) + recoil) + 0.34 * bob * Math.sin(2 * a);
-    return [k * x, k * (side * tilt + bob * Math.sin(a) + side * recoil * 0.34)];
+    const y = side * tilt + bob * Math.sin(a) + side * recoil * 0.34;
+    const z = side * 0.44 + 0.26 * bob * Math.cos(a);
+    return [k * x, k * y, k * z];
   };
 
   for (let turn = 0; turn < 2; turn++) {
     const side = turn === 0 ? -1 : 1;
     const color = turn === 0 ? 'primary' : 'accent';
     const delay = (0.96 - flight) / count;
+    const arcPoint = (s: number, t: number): Vec3 => {
+      const [ax, ay, az] = position(side, t);
+      const [bx, by, bz] = position(-side, t);
+      return [
+        ax + (bx - ax) * s,
+        ay + (by - ay) * s - side * k * arch * Math.sin(Math.PI * s),
+        az + (bz - az) * s + side * k * 0.42 * Math.sin(Math.PI * s),
+      ];
+    };
+    const leadProgress = (u: number) => Math.min(1, Math.max(0, (2 * u - turn) / flight));
+    if (!ward) {
+      fx.ribbon({
+        name: 'signal', dur: fx.duration, segments: 24,
+        path: (s, u) => {
+          const easeS = calm ? 0.5 + (s - 0.5) * 0.26 : s * s * (3 - 2 * s);
+          return arcPoint(easeS, turn + Math.min(1, Math.max(0, (2 * u - turn) / flight)) * flight);
+        },
+        head: leadProgress,
+        tail: u => Math.max(0, leadProgress(u) - 0.36),
+        width: () => k * width * 0.34 * (1 + fx.look.solid * 0.35),
+        taper: s => Math.sin(Math.PI * s) ** 0.7,
+        color: [color, 'core', 'secondary'],
+        alpha: u => {
+          const p = leadProgress(u);
+          return p > 0 && p < 1 ? 0.55 * Math.min(1, p * 8, (1 - p) * 5) : 0;
+        },
+        glow: 0.72,
+      });
+    }
     for (let i = count; i >= 0; i--) {
       const offset = i * delay;
       const ratio = 1 / (1 + i * 0.58);
@@ -43,16 +74,18 @@ function build(fx: Fx) {
       const rim = width * (1 + fx.look.solid * (0.24 + 0.22 * i)) / padding;
       // Each layer loops on its own duration. Keep both throws on the pair's clock.
       const progress = (u: number) => Math.min(1, Math.max(0, (2 * u - turn - offset) / flight));
-      const path = (u: number): Vec2 => {
-        if (ward) return [0, 0];
+      const path = (u: number): Vec3 => {
+        if (ward) {
+          const center: [number, number] = [0, 0];
+          return [center[0], center[1], 0];
+        }
         const t = turn + offset + u * flight;
-        const [ax, ay] = position(side, t);
-        const [bx, by] = position(-side, t);
         const s = calm ? 0.5 + (u - 0.5) * 0.26 : u * u * (3 - 2 * u);
-        return [ax + (bx - ax) * s, ay + (by - ay) * s - side * k * arch * Math.sin(Math.PI * s)];
+        return arcPoint(s, t);
       };
       fx.shape(ring, {
         name: i === 0 ? 'signal' : 'echoes', dur: fx.duration,
+        facing: ward ? 'floor' : ([-side * 0.52, 0, 0.854] as Vec3),
         pos: u => path(progress(u)), close, color: i === 0 ? color : 'secondary', color2: i === 0 ? 'core' : color,
         size: age => {
           const u = progress(age);
@@ -73,7 +106,7 @@ function build(fx: Fx) {
   for (const side of [-1, 1]) {
     const wingPhase = fx.rand.angle();
     fx.shape(lanternBeetle, {
-      name: 'fireflies', dur: fx.duration, close, pos: u => position(side, 2 * u),
+      name: 'fireflies', dur: fx.duration, close, facing: 'upright', pos: u => position(side, 2 * u),
       size: k * insectSize, rot: u => ((side < 0) !== ward ? 0 : Math.PI) + tilt / spacing
         + (calm ? 0.04 : 0.22) * Math.cos(tau * u + phase + side * 1.3),
       color: side < 0 ? 'primary' : 'accent', color2: 'secondary', color3: 'core', glow: 0.16,

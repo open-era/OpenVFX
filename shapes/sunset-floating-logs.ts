@@ -4,11 +4,11 @@ import { defineShape } from '../core/index.ts';
 export const sunsetTimber = defineShape({
   name: 'sunset-timber',
   about: 'Half-submerged timber with a knotted bark profile, end grain and a separately lit upper lip.',
-  params: { row: 0, span: 1, radius: 1, bob: 1, drift: 1, tilt: 1, spacing: 1, rim: 1, pass: 0, calm: 1 },
+  params: { row: 0, span: 1, radius: 1, bob: 1, drift: 1, tilt: 1, spacing: 1, rim: 1, pass: 0, calm: 1, phase: 0 },
   glsl: `vec4 shape(vec2 uv) {
     float i = p_row;
     float dir = i == 1.0 ? -1.0 : 1.0;
-    float phase = 6.2831853 * (U + PLAY) + i * 2.25;
+    float phase = 6.2831853 * U + p_phase + i * 2.25;
     float roll = p_calm * sin(phase);
     float depth = i == 0.0 ? 0.76 : (i == 1.0 ? 1.0 : 0.88);
     float r = 0.125 * depth * p_radius;
@@ -21,7 +21,7 @@ export const sunsetTimber = defineShape({
     float y = (q.y - slope*x)/r;
     float a = (x + len)/r;
     float b = (x - len)/r;
-    float grain = a + 7.0*i + PLAY*5.0;
+    float grain = a + 7.0*i + p_phase*5.0;
     float rough = 0.036*sin(grain*4.0) + 0.022*sin(grain*9.2) + 0.05*sin(grain*1.5);
     float top = 0.88 + rough - 0.09*x/len;
     float water = -0.62 + 0.046*sin(x*36.0 + phase*2.0) + 0.08*roll;

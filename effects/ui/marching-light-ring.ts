@@ -8,6 +8,10 @@ function march(fx: Parameters<Builder>[0], calm: boolean) {
   const n = Math.round(count);
   const travel = calm ? 0 : Math.round(turns) * n;
   const common = {
+    // The ring is a floor marker around the selected target: its plane lies flat on the ground,
+    // and the three light layers stand proud of the floor at slightly different heights so they
+    // read as a shallow stack of light rather than one camera-facing card.
+    space: 'ground' as const,
     size: radius / 0.74 * Math.sqrt(fx.intensity),
     close: { size: keys([0, 1], [0.16, 1.025], [0.74, 0], [1, 0]) },
   };
@@ -17,14 +21,17 @@ function march(fx: Parameters<Builder>[0], calm: boolean) {
   };
   fx.shape(lights, {
     ...common, name: 'sockets', color: 'secondary', color2: 'accent', glow: 0.12,
+    pos: [0, 0, 0],
     p: { ...p, layer: 0 },
   });
   fx.shape(lights, {
     ...common, name: 'lights', color: 'primary', color2: 'accent', glow: 0.32,
+    pos: [0, 0, 0.02],
     p: { ...p, layer: 1 },
   });
   fx.shape(lights, {
     ...common, name: 'filaments', color: 'core', color2: 'core', glow: 0.64,
+    pos: [0, 0, 0.04],
     p: { ...p, layer: 2 },
   });
   fx.sound('tick' as Parameters<typeof fx.sound>[0], { volume: 0.24 });

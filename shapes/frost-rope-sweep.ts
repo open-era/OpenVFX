@@ -5,7 +5,7 @@ import { defineShape } from '../core/index.ts';
 export const rimeHawser = defineShape({
   name: 'rime-hawser',
   about: 'Coiled three-strand hawser with a loose end and frost catching a passing light.',
-  params: { turns: 3, pitch: 0.18, gauge: 0.07, twist: 8, flatten: 0.7, scan: 0, spread: 0.15, rime: 1 },
+  params: { source: -0.32, shade: 1, turns: 3, pitch: 0.18, gauge: 0.07, twist: 8, flatten: 0.7, scan: 0, spread: 0.15, rime: 1 },
   glsl: `vec4 shape(vec2 uv) {
     vec2 q = vec2(uv.x + 0.055, (uv.y + 0.215) / p_flatten);
     float tau = 6.2831853;
@@ -40,23 +40,23 @@ export const rimeHawser = defineShape({
     float ice = hash21(vec2(floor(along * 28.0), floor(side * 3.0)) + PLAY);
     float dust = smoothstep(0.52, 0.94, ice) * p_rime;
     float edge = dist - p_gauge * (0.89 + 0.11 * ridge + 0.14 * dust);
-    float lit = 1.0 - smoothstep(0.0, p_spread, abs(uv.x - p_scan - (uv.y + 0.215) * (-0.32 - p_scan) / 1.025));
+    float lit = 1.0 - smoothstep(0.0, p_spread, abs(uv.x - p_scan - (uv.y + 0.215) * (p_source - p_scan) / 1.025));
     float roundness = sqrt(max(0.0, 1.0 - side * side));
     float crest = roundness * (0.22 + 0.64 * ridge + 0.07 * fibre);
     vec3 rope = mix(c1, c0, clamp(crest + 0.28 * lit, 0.0, 1.0));
     float frost = smoothstep(0.58, 0.94, crest + 0.26 * dust + 0.28 * lit);
     rope = mix(rope, c2, clamp(frost * (0.36 + 0.4 * p_rime) + 0.12 * lit, 0.0, 1.0));
-    return vec4(inked(rope, edge * 3.4), fillw(edge, 0.055));
+    return vec4(inked(rope * p_shade, edge * 3.4), fillw(edge, 0.055));
   }`,
 });
 
 export const rimeSearchlight = defineShape({
   name: 'rime-searchlight',
   about: 'A widening fan of light split into a bright central ray and finer shafts.',
-  params: { scan: 0, spread: 0.15, power: 1 },
+  params: { source: -0.32, scan: 0, spread: 0.15, power: 1 },
   glsl: `vec4 shape(vec2 uv) {
     float depth = (0.81 - uv.y) / 1.025;
-    float center = mix(-0.32, p_scan, depth);
+    float center = mix(p_source, p_scan, depth);
     float w = p_spread * (0.07 + max(0.0, depth)) * p_power;
     float dx = uv.x - center;
     float x = dx / max(0.001, w);
@@ -79,7 +79,7 @@ export const rimeSearchlight = defineShape({
 export const rimeFlakes = defineShape({
   name: 'rime-flakes',
   about: 'Scattered six-point ice crystals that light in sequence under the beam.',
-  params: { scan: 0, spread: 0.15, scale: 1, pitch: 0.18, flatten: 0.7 },
+  params: { source: -0.32, scan: 0, spread: 0.15, scale: 1, pitch: 0.18, flatten: 0.7 },
   glsl: `vec4 shape(vec2 uv) {
     float d = 2.0;
     float gleam = 0.0;
@@ -89,7 +89,7 @@ export const rimeFlakes = defineShape({
       float a = -1.26 - turn * 6.2831853;
       float r = 0.69 - p_pitch * turn;
       vec2 pos = vec2(cos(a), p_flatten * sin(a)) * r - vec2(0.055, 0.215);
-      float target = p_scan + (pos.y + 0.215) * (-0.32 - p_scan) / 1.025;
+      float target = p_scan + (pos.y + 0.215) * (p_source - p_scan) / 1.025;
       float shine = 1.0 - smoothstep(0.0, p_spread + 0.22, abs(pos.x - target));
       float len = p_scale * (0.045 + 0.078 * shine) * (0.8 + 0.35 * fract(f * 0.31 + PLAY));
       vec2 z = uv - pos;

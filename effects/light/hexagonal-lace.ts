@@ -1,4 +1,4 @@
-import { clamp01, defineEffect, ease, TAU, type Vec2 } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, TAU, type Vec3 } from '../../core/index.ts';
 import { burst } from '../../shapes/basic.ts';
 
 type Control = 'radius' | 'thread' | 'spacing' | 'loops' | 'scallop' | 'weave' | 'shuttle';
@@ -51,7 +51,7 @@ export default defineEffect({
       const head = (u: number) => calm ? 1 : progress(u);
       const tail = (u: number) => calm ? 0 : smooth((u - release) / (0.995 - release));
       // Edge-local coordinates keep the cord and the loops pinned to the same six vertices.
-      const point = (s: number, lane: number): Vec2 => {
+      const point = (s: number, lane: number): Vec3 => {
         const edge = Math.min(sides - 1, Math.floor(s)), t = s - edge;
         const a = origin + sixth * (edge + 0.5);
         const turn = TAU * t * count;
@@ -61,7 +61,16 @@ export default defineEffect({
           along -= 0.105 * Math.sin(turn) / count;
           out += (centre ? -1 : 1) * scallop * (1 - Math.cos(turn)) * 0.5;
         }
-        return [r * (cx + out * Math.cos(a) - along * Math.sin(a)), r * (cy + out * Math.sin(a) + along * Math.cos(a))];
+        const px = cx + out * Math.cos(a) - along * Math.sin(a);
+        const py = cy + out * Math.sin(a) + along * Math.cos(a);
+        // Depth: the rosette is a shallow woven bowl in space, its crown toward the viewer and its
+        // scalloped rim swept back. The braid arches over the dome between corners while the loops
+        // curl toward the viewer, so every thread carries its own relief out of the plane.
+        const q = Math.hypot(px, py);
+        let depth = 0.85 - 0.13 * q * q;
+        if (lane === 1) depth += 0.04 + 0.16 * Math.sin(Math.PI * t);
+        if (lane === 2) depth += 0.08 + 0.2 * (1 - Math.cos(turn)) * 0.5;
+        return [r * px, r * py, r * depth];
       };
       // Clamp samples to the moving ends so the corners stay on exact vertices
       // even when only part of a side has been stitched.
@@ -75,7 +84,10 @@ export default defineEffect({
       fx.ribbon({ ...cord, name: 'scallops', segments: border * (count === 1 ? 8 : 12),
         path: (s, u) => point(Math.max(onBorder(tail(u)), Math.min(s, onBorder(head(u - 0.046)))) * border + (centre ? 0 : 1), 2),
         color: 'accent', width: u => width(u) * 0.73 });
-      fx.shape(burst, { name: 'shuttles', dur, pos: u => point(head(u) * sides, 0),
+      fx.shape(burst, { name: 'shuttles', dur, pos: u => {
+        const tip = point(head(u) * sides, 0);
+        return [tip[0], tip[1], tip[2] + r * 0.12];
+      },
         size: u => r * shuttle * smooth(progress(u) / 0.09) * smooth((start + span + 0.043 - u) / 0.072) * end(u) * (calm ? 0.45 : 1),
         color: 'accent', color2: 'core', glow: 0.76, p: { spikes: 4, inner: 0.34, sharp: 1.65, jitter: 0 } });
     }

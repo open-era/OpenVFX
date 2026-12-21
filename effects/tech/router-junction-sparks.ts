@@ -1,10 +1,12 @@
 import { defineEffect, ease, fade, keys } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 import {
+  cabinetBack,
+  cabinetBody,
   crossbarCabinet,
   crossbarClackRings,
-  crossbarLevers,
   crossbarRouteTrace,
+  leverGeometry,
 } from '../../shapes/tech-router-junction-sparks.ts';
 
 type Params =
@@ -23,6 +25,26 @@ const FIRST_FLIP = 0.13;
 const SNAP_DUR = 0.11;
 const CAB_RX = 0.86;
 const CAB_RY = 0.48;
+/** Local z (toward the viewer) of the drawn faceplate, route trace and clack rings on the solid cabinet. */
+const CARD_Z = -0.054;
+const ROUTE_Z = -0.047;
+const RING_Z = 0.045;
+/** Depth (toward the viewer) where junction sparks and glints leave the contact pin. */
+const SPARK_Z = 0.085;
+
+/** In-plane swing of lever i: down (pi) when idle, up (0) when latched, with weight-driven overshoot. */
+function leverAngle(u: number, i: number, delay: number, weight: number, calmMode: boolean): number {
+  const t = u * DUR;
+  const local = Math.min(1, Math.max(0, (t - (FIRST_FLIP + i * delay)) / Math.max(SNAP_DUR, 0.02)));
+  const inv = 1 - local;
+  const prog = 1 - inv * inv * inv;
+  let bounce = 0;
+  if (!calmMode) {
+    const dt = t - (FIRST_FLIP + i * delay + SNAP_DUR * 0.78);
+    if (dt >= 0 && dt <= 0.26) bounce = Math.sin(dt * 42) * Math.exp(-dt * 18) * 0.11 * weight;
+  }
+  return Math.PI * (1 - prog) - bounce;
+}
 
 /** Smooth entrance & solid exit envelope for the switching cabinet (0 by u = 0.90 so zero pop/ghost before DUR). */
 function cabinetScale(quad: number, flat: boolean): (u: number) => number {
@@ -91,12 +113,45 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
   const shiverPos = frameShiver(count, delay, fx.p.shiverAmp * (0.55 + 0.45 * weight), calmMode);
   const vib = shiverActivity(count, delay, calmMode);
   const tNow = (u: number): number => u * DUR;
+  const leverSolid = leverGeometry(weight, count);
+  /** Place a card on the cabinet face, riding the cabinet's entrance/exit scale and frame shiver. */
+  const facePos = (zLocal: number) => (u: number): [number, number, number] => {
+    const sp = shiverPos(u);
+    return [sp[0], sp[1], zLocal * scale(u)];
+  };
+
+  // ---- 0. Solid cabinet chassis and stepped rear service box standing in space behind the drawn faceplate.
+  fx.mesh({
+    name: 'cabinet',
+    geometry: cabinetBody,
+    dur: DUR,
+    size: scale,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'core',
+    rim: 0.1,
+    emissive: 0,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'cabinet',
+    geometry: cabinetBack,
+    dur: DUR,
+    size: scale,
+    color: 'secondary',
+    color2: 'core',
+    color3: 'core',
+    rim: 0.08,
+    emissive: 0,
+    fallback: 'none',
+  });
 
   // ---- 1. Switching cabinet frame with recessed lever slots, bus rails, corner rivets & shiver ticks.
   fx.shape(crossbarCabinet, {
     name: 'cabinet',
     dur: DUR,
-    pos: shiverPos,
+    pos: facePos(CARD_Z),
+    facing: 'upright',
     size: scale,
     color: 'primary',
     color2: 'secondary',
@@ -109,7 +164,8 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
   fx.shape(crossbarRouteTrace, {
     name: 'routeTrace',
     dur: DUR,
-    pos: shiverPos,
+    pos: facePos(ROUTE_Z),
+    facing: 'upright',
     size: scale,
     color: 'accent',
     color2: 'core',
@@ -128,34 +184,32 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
     },
   });
 
-  // ---- 3. Row of pinned brass crossbar levers snapping left-to-right from down to up.
-  fx.shape(crossbarLevers, {
-    name: 'levers',
-    dur: DUR,
-    pos: shiverPos,
-    size: scale,
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'core',
-    glow: 0.24,
-    p: {
-      rx: CAB_RX,
-      ry: CAB_RY,
-      count,
-      tNow,
-      t0: FIRST_FLIP,
-      delay,
-      snapDur: SNAP_DUR,
-      weight,
-      bouncy: calmMode ? 0 : 1,
-    },
-  });
+  // ---- 3. Row of solid pinned brass crossbar levers hinged in their slots, snapping left-to-right from down to up.
+  for (let i = 0; i < count; i += 1) {
+    const frac = count <= 1 ? 0 : (i / (count - 1)) * 2 - 1;
+    fx.mesh({
+      name: 'levers',
+      geometry: leverSolid,
+      dur: DUR,
+      size: scale,
+      rot: frac < 0 ? Math.PI : 0,
+      radius: (u: number) => Math.abs(frac) * CAB_RX * 0.74 * scale(u),
+      tilt: (u: number) => leverAngle(u, i, delay, weight, calmMode),
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'core',
+      rim: 0.3,
+      emissive: 0.07,
+      fallback: 'none',
+    });
+  }
 
   // ---- 4. Crisp acoustic/electrical clack shock-rings expanding from each contact pin (scaled by `clickVolume`).
   fx.shape(crossbarClackRings, {
     name: 'clackRings',
     dur: DUR,
-    pos: shiverPos,
+    pos: facePos(RING_Z),
+    facing: 'upright',
     size: scale,
     color: 'accent',
     color2: 'core',
@@ -205,6 +259,7 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
         aspect: [2.4, 4.0],
         sizeOver: keys([0, 0.85], [0.15, 1], [0.76, 0.72], [1, 0]),
         alphaOver: pix ? undefined : fade(0.05, 0.36),
+        depthOffset: (p) => SPARK_Z + (0.15 + 0.7 * p.r[3]) * 0.42 * p.u,
         color: ['core', 'accent', 'primary'],
         glow: 1,
       });
@@ -228,6 +283,7 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
       size: [0.085, 0.14],
       sizeOver: keys([0, 0.25], [0.22, 1], [0.7, 0.8], [1, 0]),
       alphaOver: pix ? undefined : fade(0.08, 0.35),
+      depthOffset: (p) => SPARK_Z + (p.r[3] - 0.5) * 0.1,
       color: ['core', 'accent'],
       glow: 0.9,
     });
@@ -269,6 +325,7 @@ export default defineEffect({
   id: 'tech.router-junction-sparks',
   title: 'Router Junction Sparks',
   category: 'tech',
+  kind: 'wave',
   use: 'A row of pinned brass crossbar levers in a switching cabinet snaps over left to right with metallic clacks, frame shiver, route traces and contact sparks; play when a circuit, relay or route locks in.',
   find: {
     en: [

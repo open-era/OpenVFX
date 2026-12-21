@@ -27,14 +27,8 @@ function closeIn(e: number): number {
 }
 
 function make(fx: Fx<Params>, calm: boolean): void {
-  const rate = fx.p.trillRate;
-  const gap = fx.p.tintGap;
-  const shimmerW = fx.p.shimmerWidth;
-  const throatS = fx.p.throatScale;
-  const luteS = fx.p.luteScale;
-  const amp = fx.p.waveAmp;
-  const motes = fx.p.hallMotes;
-  const sparks = fx.p.stringSparks;
+  const { trillRate: rate, tintGap: gap, shimmerWidth: shimmerW, throatScale: throatS,
+    luteScale: luteS, waveAmp: amp, hallMotes: motes, stringSparks: sparks } = fx.p as Record<Params, number>;
   const k = Math.sqrt(fx.intensity);
 
   const soft = fx.look.edge > 0.2;
@@ -50,6 +44,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const halfGap = gap * 0.5;
   const throatX = -halfGap;
   const luteX = halfGap;
+  // The resonator sits farther into the hall than the voice. The bridge follows that slope.
+  const slope = 0.32;
+  const bridgeNormal = [slope, 0, 1] as const;
+  const stringZ = -luteX * slope;
 
   // Shared phase: throat mixes c0->c1 while luteResonator mixes c1->c0, so the two tints always trade places in counter-phase!
   const trillPhase = (u: number): number => 0.5 - 0.5 * Math.cos(u * effCycles * TWO_PI);
@@ -68,7 +66,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(glow, {
       name: 'shimmerBridge',
       dur: PERIOD,
-      pos: [0, 0],
+      pos: [0, 0, -0.15 * shimmerW], facing: bridgeNormal,
       size: [bandW * 1.06, bandH * 1.16],
       color: 'primary',
       color2: 'secondary',
@@ -83,7 +81,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(trillWaveBand, {
     name: 'shimmerBridge',
     dur: PERIOD,
-    pos: [0, 0],
+    pos: [0, 0, 0], facing: bridgeNormal,
     size: [bandW, bandH],
     color: 'primary',
     color2: 'secondary',
@@ -106,7 +104,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(throatResonance, {
     name: 'throatSwell',
     dur: PERIOD,
-    pos: (u) => [throatX, calm ? 0 : 0.045 * Math.sin(u * TWO_PI)],
+    facing: 'upright',
+    pos: (u) => [throatX, calm ? 0 : 0.045 * Math.sin(u * TWO_PI), -slope * throatX],
     size: throatQuad,
     color: 'primary',
     color2: 'secondary',
@@ -125,26 +124,30 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 4. Hollow pear-body lute rosette soundhole & three plucked vibrating strings trading tints (right side)
-  fx.shape(luteResonator, {
-    name: 'luteStrings',
-    dur: PERIOD,
-    pos: (u) => [luteX, calm ? 0 : -0.045 * Math.sin(u * TWO_PI)],
-    size: luteQuad,
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: soft ? 0.62 : 0.14,
-    alpha: 1,
-    p: {
-      trill: trillPhase,
-      pluck: calm ? 0.25 : (u) => (u * effCycles * 2) % 1,
-      close: 0,
-    },
-    close: {
-      size: closeIn,
-      alpha: closeAlpha,
-    },
-  });
+  for (const strings of [0, 1]) {
+    fx.shape(luteResonator, {
+      name: 'luteStrings',
+      dur: PERIOD,
+      facing: 'upright',
+      pos: (u) => [luteX, calm ? 0 : -0.045 * Math.sin(u * TWO_PI), stringZ - (1 - strings) * luteQuad * 0.08],
+      size: luteQuad,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: strings ? 0 : soft ? 0.62 : 0.14,
+      alpha: 1,
+      p: {
+        strings,
+        trill: trillPhase,
+        pluck: calm ? 0.25 : (u) => (u * effCycles * 2) % 1,
+        close: 0,
+      },
+      close: {
+        size: closeIn,
+        alpha: closeAlpha,
+      },
+    });
+  }
 
   // ---- 5. Twin outer harmonic melody arches framing above and below the shimmer curtain
   const ribW = Math.min(0.14, Math.max(0.05, shimmerW * 0.095)) * Math.min(chunk, 1.25);
@@ -152,6 +155,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ribCloseAlpha = flat ? keys([0, 1], [0.72, 1], [0.78, 0]) : keys([0, 1], [0.68, 0.35], [0.8, 0]);
   const ribAmp = calm ? amp * 0.65 : amp * 1.25;
   const ribTaper = (s: number): number => Math.sin(s * Math.PI);
+  const twist = fx.rand.next() * TWO_PI;
+  const braid = (s: number, u: number) => Math.sin(s * Math.PI) *
+    (0.26 * shimmerW + 0.45 * ribAmp * Math.cos((s - u * effCycles) * TWO_PI + twist));
 
   fx.ribbon({
     name: 'trillArcs',
@@ -160,7 +166,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const x = (s * 2 - 1) * halfGap * 0.96;
       const arch = Math.sin(s * Math.PI);
       const y = arch * (shimmerW * 0.46 + ribAmp * (0.45 + 0.55 * Math.sin(s * Math.PI * 2 - u * effCycles * TWO_PI)));
-      return [x, y];
+      return [x, y, -slope * x + braid(s, u)];
     },
     width: ribW,
     segments: 22,
@@ -179,7 +185,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const x = (1 - s * 2) * halfGap * 0.96;
         const arch = Math.sin(s * Math.PI);
         const y = -arch * (shimmerW * 0.46 + ribAmp * (0.45 + 0.55 * Math.sin(s * Math.PI * 2 - u * effCycles * TWO_PI + 1.2)));
-        return [x, y];
+        return [x, y, -slope * x - braid(s, u)];
       },
       width: ribW * 0.92,
       segments: 22,
@@ -200,6 +206,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'mote',
       dur: PERIOD,
       rate: moteRate,
+      depthOffset: p => -slope * p.x + (p.r[3]! - 0.5) * shimmerW * (0.3 + p.u),
       life: [0.24, 0.42],
       from: { shape: 'box', w: gap * 1.15, h: shimmerW * 0.32, at: [0, shimmerW * 0.34] },
       dir: UP,
@@ -223,6 +230,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'spark',
       dur: PERIOD,
       rate: sparkRate,
+      depthOffset: p => stringZ + (p.r[3]! - 0.5) * luteS * p.u,
       life: [0.22, 0.4],
       from: { shape: 'disc', r: luteS * 0.32, at: [luteX, -luteS * 0.18] },
       dir: -UP,
@@ -258,6 +266,7 @@ export default defineEffect({
   id: 'ambient.trill-colour-flicker',
   title: 'Trill Colour Flicker',
   category: 'ambient',
+  kind: 'cord',
   objects: ['luteStrings'],
   source: 'trill-colour-flicker/hollow-lute-trill-throat',
   use: 'A bard vocal swell and a plucked hollow lute rosette trade two shimmering tints across a braided acoustic bridge while a note is held; stop to soften cleanly into the hall.',

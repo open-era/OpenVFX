@@ -14,10 +14,55 @@ function weave(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
     lift: p.lift * (calm ? 0.23 : 1), breeze: calm ? 0.55 : 1,
     phase: (u: number) => Math.PI * 2 * (calm ? u : 2*u + p.surge*Math.sin(2*Math.PI*u)),
   };
-  fx.shape(ripplingRug, { ...cloth, name: 'fringe', color: 'core', color2: 'accent', p: { ...fold, layer: 2 } });
-  fx.shape(ripplingRug, { ...cloth, name: 'weave', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...fold, layer: 0 } });
-  fx.shape(ripplingRug, { ...cloth, name: 'diamonds', color: 'accent', color2: 'secondary', color3: 'core', p: { ...fold, layer: 1 } });
-  fx.shape(ripplingRug, { ...cloth, name: 'gusts', color: 'secondary', color2: 'primary', p: { ...fold, layer: 3 } });
+  // Stand the rug in space as a billowing curtain of upright panels. Each panel carries the
+  // same woven drawing cut to its own slice of the weave (so the 2D projection is unchanged),
+  // and its plane turns in depth along a polyline of gust folds, meeting its neighbours exactly.
+  const S = cloth.size;
+  const slices = 5;
+  // Uneven slice edges keep the seams off every preview's pixel grid.
+  const edges = [-1, -0.5718, -0.1984, 0.2182, 0.6040, 1];
+  // Every panel turns by the same yaw angle, positive or negative along the fold wave, so the
+  // pleats keep one curvature and the curtain stays centered and watertight in space.
+  const yawAmp = 0.58 * (calm ? 0.72 : 1) * (0.85 + 0.15 * (p.lift - 0.055) / (0.18 - 0.055));
+  const cs = Math.cos(yawAmp), sn = Math.sin(yawAmp);
+  const spin = fx.rand.angle();
+  const signs: number[] = [];
+  for (let k = 0; k < slices; k += 1) {
+    const gx = (edges[k]! + edges[k + 1]!) / 2;
+    const anchor = Math.max(-1, Math.min(1, gx / 0.69));
+    signs.push(Math.cos(Math.PI * p.waves * anchor + spin) >= 0 ? 1 : -1);
+  }
+  const pts: [number, number][] = [[-S * cs, 0]];
+  for (let k = 0; k < slices; k += 1) {
+    const last = pts[pts.length - 1]!;
+    const w = edges[k + 1]! - edges[k]!;
+    pts.push([last[0] + S * w * cs, last[1] + S * w * sn * signs[k]!]);
+  }
+  const zMid = (Math.min(...pts.map(q => q[1])) + Math.max(...pts.map(q => q[1]))) / 2;
+  for (const q of pts) q[1] -= zMid;
+  const panels = [] as { pos: [number, number, number]; facing: [number, number, number]; size: [number, number]; x0: number; x1: number; cut0: number; cut1: number }[];
+  for (let k = 0; k < slices; k += 1) {
+    const a = edges[k]!, b = edges[k + 1]!;
+    const s = signs[k]!;
+    const pz = pts[k]![1];
+    // The slice's picture coordinate gx maps to world X = S*cs*gx; the quad is centered on the
+    // picture origin so its 2D mapping is gx = x/S exactly, as the whole drawing was.
+    const hg = Math.max(Math.abs(a), Math.abs(b)) / 0.9;
+    const posZ = pz - S * sn * s * a;
+    panels.push({ pos: [0, 0, posZ], facing: [-sn * s, 0, cs], size: [S * hg, S], x0: -hg, x1: hg, cut0: a, cut1: b });
+  }
+  const cut = (name: string, color: 'core' | 'secondary' | 'accent', color2: 'accent' | 'primary' | 'secondary', color3: 'accent' | 'core', layer: number) => {
+    for (const f of panels) {
+      fx.shape(ripplingRug, {
+        ...cloth, name, color, color2, color3, pos: f.pos, facing: f.facing, size: f.size,
+        p: { ...fold, layer, x0: f.x0, x1: f.x1, cut0: f.cut0, cut1: f.cut1 },
+      });
+    }
+  };
+  cut('fringe', 'core', 'accent', 'accent', 2);
+  cut('weave', 'secondary', 'primary', 'accent', 0);
+  cut('diamonds', 'accent', 'secondary', 'core', 1);
+  fx.shape(ripplingRug, { ...cloth, name: 'gusts', color: 'secondary', color2: 'primary', color3: 'primary', pos: [0, 0, 0.3 * (S / 2.2)], facing: [0, 0, 1], p: { ...fold, layer: 3 } });
   fx.sound('wind' as Parameters<typeof fx.sound>[0], { loop: true });
 }
 

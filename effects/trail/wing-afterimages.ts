@@ -37,12 +37,29 @@ export default defineEffect({
     const n = calm ? 2 : Math.round(copies);
     const phase = fx.rand.range(-0.55, 0.55);
     const bow = fx.rand.range(-0.19, 0.19);
-    const position = (s: number): [number, number] => [
+    const position = (s: number): [number, number, number] => [
       k * (drift * (s - 0.5) + bow * Math.sin(Math.PI * s)), k * climb * (s - 0.5),
+      // The jump arcs forward through depth as it climbs, so each impression hangs at its own distance.
+      k * (0.95 * (s - 0.5) + 0.22 * Math.sin(Math.PI * s)),
     ];
     const flex = (s: number) => beat * (calm ? 0.24 : Math.cos(phase + 4 * Math.PI * s));
     const spread = (s: number) => 1.16 * k * span * (0.76 + 0.24 * s);
     const height = 0.76;
+    // Each wingbeat banks the panels in space: they turn about the vertical and tip with the stroke.
+    // Only the 3D scene reads this; flat views keep the planar drawing.
+    const turn = drift / 1.8;
+    const bank = (s: number, side: number): [number, number, number] => {
+      const wave = phase + 4 * Math.PI * s;
+      const yaw = 0.1 - 0.15 * turn + side * (0.28 + 0.1 * Math.cos(wave));
+      const pitch = -0.08 + side * (0.14 + 0.08 * Math.sin(wave));
+      const cp = Math.cos(pitch);
+      return [Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp];
+    };
+    const leadYaw = -0.1 - 0.15 * turn;
+    const leadTilt = 0.16;
+    const leadFacing: [number, number, number] = [
+      Math.sin(leadYaw) * Math.cos(leadTilt), Math.sin(leadTilt), Math.cos(leadYaw) * Math.cos(leadTilt),
+    ];
     // Expose at equal distances rather than equal times as the last stroke eases to rest.
     for (let i = 0; i < n; i++) {
       const s = i / n;
@@ -50,7 +67,8 @@ export default defineEffect({
       const dur = linger * (1 - 0.12 * s);
       const size = (u: number) => spread(s) * (flat ? 0.84 * (1 - u ** 1.6) : 0.92 - 0.16 * u);
       fx.shape(wingPrint, {
-        name: i % 2 ? 'echoes' : 'traces', at, dur, pos: position(s), size: [size, u => height * size(u)],
+        name: i % 2 ? 'echoes' : 'traces', at, dur, pos: position(s), facing: bank(s, i % 2 ? 1 : -1),
+        size: [size, u => height * size(u)],
         color: i % 2 ? 'primary' : 'accent', color2: 'secondary', color3: 'accent', glow: 0.24,
         alpha: flat ? 1 : u => 0.83 * Math.min(1, 16 * u) * (1 - u) ** 1.12,
         p: { beat: flex(s), plume, weight: u => flat ? 1.04 - 0.12 * u : 1 - 0.21 * u },
@@ -61,7 +79,7 @@ export default defineEffect({
     const fade = (u: number) => 1 - Math.max(0, (u * dur - travel) / (dur - travel)) ** 1.4;
     const size = (u: number) => spread(progress(u)) * (flat ? fade(u) : 0.83 + 0.17 * fade(u)) * ease.outCubic(Math.min(1, 13 * u));
     fx.shape(wingPrint, {
-      name: 'wings', dur, pos: u => position(progress(u)), size: [size, u => height * size(u)],
+      name: 'wings', dur, pos: u => position(progress(u)), facing: leadFacing, size: [size, u => height * size(u)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.33,
       alpha: flat ? 1 : u => fade(u) ** 1.6,
       p: { beat: u => flex(progress(u)) * fade(u), plume, weight: u => 0.68 + 0.44 * fade(u) },

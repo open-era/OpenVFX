@@ -4,6 +4,13 @@ import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { modemDeskBox, quartzToneLadder } from '../../shapes/tech-dial-up-handshake-waves.ts';
 
+// Depth planes of the 3D scene: the ladder plate stands behind, the carrier waves coil around its front,
+// the modem faceplate sits forward of it and the lock ring and flare motes ride furthest forward.
+const LADDER_Z = -0.10;
+const WAVE_Z = LADDER_Z + 0.16;
+const RING_Z = LADDER_Z + 0.26;
+const MODEM_Z = 0.12;
+
 type Params =
   | 'ladderRungs'
   | 'rungSpacing'
@@ -48,7 +55,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(modemDeskBox, {
     name: 'modemBox',
     dur: 1.40,
-    pos: [0, modemY],
+    pos: [0, modemY, MODEM_Z],
+    facing: 'upright',
     size: [(u) => modemW * modemEnv(u), (u) => modemH * modemEnv(u)],
     color: 'secondary',
     color2: 'accent',
@@ -73,7 +81,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'toneLadder',
     at: 0.03,
     dur: 1.32,
-    pos: [0, ladderCenterY],
+    pos: [0, ladderCenterY, LADDER_Z],
+    facing: 'upright',
     size: [(u) => halfW * ladderEnv(u), (u) => ladderH * ladderEnv(u)],
     color: 'primary',
     color2: 'accent',
@@ -113,8 +122,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const x = wd.dir * (-waveHalfSpan + 2 * waveHalfSpan * s);
           const phaseShift = calm ? idx * 0.5 : u * TAU * (2.5 + 1.5 * pitch) * wd.dir;
           const envS = Math.sin(s * Math.PI);
-          const yOff = Math.sin(s * TAU * cycles - phaseShift) * maxAmp * envS * (0.2 + 0.8 * settle);
-          return [x, smoothY + yOff];
+          const wave = s * TAU * cycles - phaseShift;
+          const depth = maxAmp * 1.15 * envS * (0.2 + 0.8 * settle);
+          const yOff = Math.sin(wave) * maxAmp * envS * (0.2 + 0.8 * settle);
+          const zOff = WAVE_Z + Math.cos(wave) * depth;
+          return [x, smoothY + yOff, zOff];
         },
         head: ramp(0.08, 1, ease.outCubic),
         tail: keys([0, 0], [0.78, 0], [0.95, 1], [1, 1]),
@@ -138,7 +150,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         name: 'syncLock',
         at: 0.94,
         dur: 0.38,
-        pos: [0, topRungY],
+        pos: [0, topRungY, RING_Z],
+        facing: 'upright',
         size: pulseR,
         color: 'accent',
         color2: 'core',
@@ -153,7 +166,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         name: 'syncLock',
         at: 0.94,
         dur: 0.38,
-        pos: [0, topRungY],
+        pos: [0, topRungY, RING_Z],
+        facing: 'upright',
         size: pulseR,
         color: 'accent',
         color2: 'core',
@@ -200,6 +214,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alpha: flat ? 1 : 0.92,
       alphaOver: fall(0.45),
       glow: flat ? 0 : 0.9,
+      depthOffset: (p) => 0.02 + (p.r[3] - 0.5) * 0.9 * p.u,
     });
     // Handshake lock flare motes popping from the top agreed rung
     fx.sprites({
@@ -222,6 +237,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alpha: flat ? 1 : 0.95,
       alphaOver: fall(0.45),
       glow: flat ? 0 : 0.95,
+      depthOffset: (p) => RING_Z + (p.r[3] - 0.5) * 0.5 * p.u,
     });
   }
 

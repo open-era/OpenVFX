@@ -16,10 +16,33 @@ function wheel(motion: number) {
       angle: (u: number) => phase + TAU * turns * motion * (1 - (1 - u) ** 1.35),
       front: (u: number) => -band + (0.86 + 2 * band) * progress(u),
     };
-    fx.shape(clayPass, { name: 'clay', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 0 } });
-    fx.shape(clayPass, { name: 'grooves', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 1 } });
-    fx.shape(clayPass, { name: 'slipBand', size, color: 'accent', color2: 'primary', color3: 'secondary', glow: 0, p: { ...p, layer: 2 } });
-    fx.shape(clayPass, { name: 'wetEdge', size, color: 'core', color2: 'accent', color3: 'primary', glow: 0, p: { ...p, layer: 3 } });
+    const rise = 0.3 * (1.15 - depth);
+    const surface = (offset: number) => ({ space: 'ground', pos: (u: number) => [0, 0, size(u) * (rise + offset)] as const } as const);
+    // Match the footprint to the projected face, including the lower-angle wheel settings.
+    const positions: number[] = [], indices: number[] = [];
+    const steps = 40;
+    for (const [r, h] of [[0.77, 0], [0.835, 0.21], [0.844, 0.78], [0.816, 1]] as const) {
+      for (let i = 0; i < steps; i++) {
+        const a = TAU * i / steps;
+        positions.push(r * Math.cos(a), r * depth * Math.sin(a), h * rise);
+      }
+    }
+    for (let i = 0; i < steps; i++) {
+      const j = (i + 1) % steps;
+      for (let row = 0; row < 3; row++) {
+        const a = row * steps + i, b = row * steps + j;
+        indices.push(a, b, b + steps, a, b + steps, a + steps);
+      }
+      const top = 3 * steps;
+      if (i > 0 && j > 0) indices.push(0, j, i, top, top + i, top + j);
+    }
+    fx.mesh({ name: 'clay', size, color: 'secondary', color2: 'primary', color3: 'accent',
+      geometry: { kind: 'custom', positions, indices },
+      fallback: 'none', rim: 0.23, emissive: 0.06 });
+    fx.shape(clayPass, { ...surface(0.001), name: 'clay', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 0 } });
+    fx.shape(clayPass, { ...surface(0.006 * pressure), name: 'grooves', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 1 } });
+    fx.shape(clayPass, { ...surface(0.012), name: 'slipBand', size, color: 'accent', color2: 'primary', color3: 'secondary', glow: 0, p: { ...p, layer: 2 } });
+    fx.shape(clayPass, { ...surface(0.014), name: 'wetEdge', size, color: 'core', color2: 'accent', color3: 'primary', glow: 0, p: { ...p, layer: 3 } });
     fx.sound('sweep', { at: 0.1 * fx.duration, pitch: 0.64, volume: 0.19 });
   };
 }

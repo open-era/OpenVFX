@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { conduitCable, conduitNode, conduitPackets } from '../../shapes/conduit.ts';
 
@@ -34,9 +34,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const [ex, ey] = endPt();
     return [ex * 0.5, ey * 0.5];
   };
-  const halfSpan = (): number => {
+  const cablePath = (s: number): Vec3 => {
     const [ex, ey] = endPt();
-    return Math.max(0.2, Math.hypot(ex, ey) * 0.5);
+    return [ex * s, ey * s, 0];
   };
   const linkAngle = (): number => {
     const [ex, ey] = endPt();
@@ -59,8 +59,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Cable and packets thin vertically to 0 in place (staying anchored to both terminals!) before cutting alpha to 0,
   // so flat themes never see a detached floating bar or a translucent ghost.
+  const halfSpan = (): number => {
+    const [ex, ey] = endPt();
+    return Math.max(0.2, Math.hypot(ex, ey) * 0.5);
+  };
   const closeLine = {
-    p: { width: keys([0, 1], [0.4, 0]) },
+    size: keys([0, 1], [0.4, 0]),
     alpha: (e: number): number => (e < 0.42 ? 1 : 0),
   };
   const closePacket = {
@@ -71,13 +75,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const closeFast = { size: keys([0, 1], [0.3, 0]) };
 
   const cableWidth = lineW * (1 + 0.16 * (chunk - 1));
+  const ribbonWidth = cableWidth * (flat ? 2.35 : 1.15);
   const packetThickness = dashW * (1 + 0.2 * (chunk - 1));
   const nodeQuad = nodeR / 0.68;
 
   // ---- Opening (0..OPEN): source terminal snaps on, cable zips across to target, target socket clicks on.
   fx.shape(conduitCable, {
-    name: 'cable', loop: false, dur: OPEN,
-    pos: () => midPt(),
+    name: 'cable', loop: false, dur: OPEN, facing: 'upright',
+    pos: (): Vec3 => {
+      const [mx, my] = midPt();
+      return [mx, my, 0];
+    },
     size: [() => halfSpan() + endMargin, bandH],
     rot: () => linkAngle(),
     color: 'primary', color2: 'secondary', color3: 'core',
@@ -91,43 +99,43 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
   fx.shape(conduitNode, {
-    name: 'nodes', loop: false, dur: OPEN, pos: [0, 0],
+    name: 'nodes', loop: false, dur: OPEN, facing: 'upright', pos: [0, 0, 0.02],
     size: (u) => nodeQuad * (0.4 + 0.6 * ease.outBack(u)),
     color: 'primary', color2: 'core', color3: 'secondary', glow: 0.75,
     p: { radius: 0.68, pulse: ramp(0.8, 0, ease.out), flat: flat ? 1 : 0 },
   });
   fx.shape(conduitNode, {
-    name: 'nodes', loop: false, at: OPEN * 0.45, dur: OPEN * 0.55, pos: () => endPt(),
+    name: 'nodes', loop: false, at: OPEN * 0.45, dur: OPEN * 0.55, facing: 'upright',
+    pos: (): Vec3 => {
+      const [ex, ey] = endPt();
+      return [ex, ey, 0.02];
+    },
     size: (u) => nodeQuad * (0.25 + 0.75 * ease.outBack(u)),
     color: 'primary', color2: 'core', color3: 'secondary', glow: 0.75,
     p: { radius: 0.68, pulse: ramp(0.7, 0, ease.out), flat: flat ? 1 : 0 },
   });
 
   // ---- Standing faintly glowing conduit carrier line between origin and target.
-  fx.shape(conduitCable, {
+  fx.ribbon({
     name: 'cable', at: OPEN,
-    pos: () => midPt(),
-    size: [() => halfSpan() + endMargin, bandH],
-    rot: () => linkAngle(),
-    color: 'primary', color2: 'secondary', color3: 'core',
-    glow: 0.45,
-    p: {
-      halfSpan: () => halfSpan(),
-      width: cableWidth,
-      reach: 1,
-      dir,
-      pulses,
-      phase,
-      calm: calm ? 1 : 0,
-      flat: flat ? 1 : 0,
-    },
+    path: cablePath,
+    head: 1,
+    tail: 0,
+    width: (u) => ribbonWidth * (0.94 + 0.14 * (calm ? 0.5 + 0.5 * Math.cos(u * TAU) : 0.5 + 0.5 * Math.cos((u * pulses - phase) * TAU))),
+    color: ['secondary', 'primary', 'secondary'],
+    alpha: flat ? 1 : 0.85,
+    glow: soft ? 0.45 : 0,
+    segments: 20,
     close: closeLine,
   });
 
   // ---- Bright travelling energy packets: short hot dashes with tapering trails gliding along the cable.
   fx.shape(conduitPackets, {
-    name: 'packets', at: OPEN,
-    pos: () => midPt(),
+    name: 'packets', at: OPEN, facing: 'upright',
+    pos: (): Vec3 => {
+      const [mx, my] = midPt();
+      return [mx, my, 0.015];
+    },
     size: [() => halfSpan() + endMargin, bandH],
     rot: () => linkAngle(),
     color: 'core', color2: 'primary', color3: 'secondary',
@@ -147,13 +155,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- Terminal sockets at both origin and target that pulse subtly as packets depart and arrive.
   fx.shape(conduitNode, {
-    name: 'nodes', at: OPEN, pos: [0, 0], size: nodeQuad,
+    name: 'nodes', at: OPEN, facing: 'upright', pos: [0, 0, 0.02], size: nodeQuad,
     color: 'primary', color2: 'core', color3: 'secondary', glow: 0.75,
     p: { radius: 0.68, pulse: nodePulse(false), flat: flat ? 1 : 0 },
     close: closeNode,
   });
   fx.shape(conduitNode, {
-    name: 'nodes', at: OPEN, pos: () => endPt(), size: nodeQuad,
+    name: 'nodes', at: OPEN, facing: 'upright',
+    pos: (): Vec3 => {
+      const [ex, ey] = endPt();
+      return [ex, ey, 0.02];
+    },
+    size: nodeQuad,
     color: 'primary', color2: 'core', color3: 'secondary', glow: 0.75,
     p: { radius: 0.68, pulse: nodePulse(true), flat: flat ? 1 : 0 },
     close: closeNode,
@@ -162,13 +175,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Soft ambient terminal halos on glowing themes only.
   if (soft) {
     fx.shape(glow, {
-      name: 'light', pos: [0, 0], size: nodeR * 2.1,
+      name: 'light', facing: 'upright', pos: [0, 0, -0.02], size: nodeR * 2.1,
       color: 'primary', color2: 'core', glow: 0.9,
       alpha: (u) => 0.18 + 0.22 * nodePulse(false)(u), p: { power: 1.9 },
       close: { alpha: keys([0, 1], [0.46, 0]) },
     });
     fx.shape(glow, {
-      name: 'light', at: OPEN * 0.5, pos: () => endPt(), size: nodeR * 2.1,
+      name: 'light', at: OPEN * 0.5, facing: 'upright',
+      pos: (): Vec3 => {
+        const [ex, ey] = endPt();
+        return [ex, ey, -0.02];
+      },
+      size: nodeR * 2.1,
       color: 'primary', color2: 'core', glow: 0.9,
       alpha: (u) => 0.18 + 0.22 * nodePulse(true)(u), p: { power: 1.9 },
       close: { alpha: keys([0, 1], [0.46, 0]) },
@@ -182,6 +200,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'sparks', at: OPEN, sprite: 'spark', rate: endRate, life: [0.22, 0.5],
       from: { shape: 'ring', r: nodeR * 0.55 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.65 * p.u,
       speed: calm ? [0.7, 1.3] : [1.6, 3.2], drag: 3.2, gravity: 6.2,
       size: [0.044, 0.068], aspect: [2.4, 3.8], sizeOver: fall(0.3), alphaOver: fade(0.05, 0.35),
       color: ['core', 'primary', 'secondary'], glow: 0.95, close: closeFast,
@@ -190,6 +209,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'sparks', at: OPEN, sprite: 'spark', rate: endRate, life: [0.22, 0.5],
       from: { shape: 'ring', r: nodeR * 0.55 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.65 * p.u,
       speed: calm ? [0.7, 1.3] : [1.6, 3.2], drag: 3.2, gravity: 6.2,
       size: [0.044, 0.068], aspect: [2.4, 3.8], sizeOver: fall(0.3), alphaOver: fade(0.05, 0.35),
       color: ['core', 'primary', 'secondary'], glow: 0.95, close: closeFast,
@@ -206,6 +226,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'motes', at: OPEN, sprite: 'mote', rate: (3 + pulses * 1.4) * fx.intensity, life: [0.28, 0.5],
     from: { shape: 'point' },
+    depthOffset: (p) => (p.r[3] - 0.5) * Math.max(dashW * 1.6, 0.28),
     speed: [0.08, 0.3], drag: 2.2, gravity: -0.9,
     size: [0.038, 0.064], sizeOver: bump(0.35), alphaOver: fade(0.1, 0.3),
     color: ['core', 'primary'], glow: 0.85, close: closeFast,
@@ -227,6 +248,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'sparks', when: 'stop', sprite: 'spark', count: Math.max(3, sparkCount * 0.3) * k, emit: 0.04,
       life: [0.14, 0.24], from: { shape: 'ring', r: nodeR * 0.58 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * p.u,
       speed: calm ? [0.7, 1.3] : [1.5, 2.8], drag: 3.8, gravity: 5.5,
       size: [0.044, 0.068], aspect: [2.4, 3.8], sizeOver: stopShrink, alphaOver: fade(0.04, 0),
       color: ['core', 'primary'], glow: 0.9,
@@ -234,6 +256,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'sparks', when: 'stop', sprite: 'spark', count: Math.max(3, sparkCount * 0.3) * k, emit: 0.04,
       life: [0.14, 0.24], from: { shape: 'ring', r: nodeR * 0.58 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * p.u,
       speed: calm ? [0.7, 1.3] : [1.5, 2.8], drag: 3.8, gravity: 5.5,
       size: [0.044, 0.068], aspect: [2.4, 3.8], sizeOver: stopShrink, alphaOver: fade(0.04, 0),
       color: ['core', 'primary'], glow: 0.9,

@@ -1,13 +1,46 @@
-import { bump, defineEffect, ease, fade, keys, pulse } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import { bump, clamp01, defineEffect, fade, keys, pulse, TAU } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
-import { eerieDoor, spiralStair } from '../../shapes/cosmic-cosmic-horror.ts';
+import { eerieDoor } from '../../shapes/cosmic-cosmic-horror.ts';
 
 type Param = 'stepCount' | 'twist' | 'returnSpeed' | 'radius' | 'height' | 'doorSize' | 'tread' | 'dust';
 
 /** One round of the stair, in seconds: a whole number of drawings at every stepped frame rate. */
 const PERIOD = 2;
 const RELEASE = 0.6;
+const smooth = (a: number, b: number, x: number): number => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+// Turned central newel post with flared foot, collar ring and finial sphere (scaled by 0.68 * height).
+const NEWEL_PROFILE: readonly Vec2[] = [
+  [0, -0.8],
+  [0.095, -0.8],
+  [0.078, -0.72],
+  [0.042, -0.67],
+  [0.042, 0.68],
+  [0.07, 0.71],
+  [0.046, 0.74],
+  [0.088, 0.79],
+  [0.094, 0.83],
+  [0.068, 0.88],
+  [0, 0.91],
+];
+const NEWEL_GEOMETRY = { kind: 'lathe' as const, profile: NEWEL_PROFILE, segments: 12 };
+// Arched doorway outline matching eerieDoor (scaled by doorSize).
+const DOOR_OUTLINE: readonly Vec2[] = [
+  [-0.3, -0.469],
+  [0.3, -0.469],
+  [0.3, 0.11],
+  [0.277, 0.237],
+  [0.212, 0.344],
+  [0.115, 0.416],
+  [0, 0.441],
+  [-0.115, 0.416],
+  [-0.212, 0.344],
+  [-0.277, 0.237],
+  [-0.3, 0.11],
+];
 
 /** The stair that climbs twice. `calm` is the reduced-motion one: it climbs one slow step a round and drops the dust. */
 function stair(fx: Fx<Param>, calm: boolean): void {
@@ -20,50 +53,106 @@ function stair(fx: Fx<Param>, calm: boolean): void {
   const soft = fx.look.edge > 0.2;
   const chunk = fx.look.chunk;
   const D = fx.p.doorSize;
-  const size: [number, number] = [1.3 * R, 0.68 * H];
-  const shrink = { size: keys([0, 1], [1, 0]) };
-  // The wrong-way copy behind the stair, going the other way round and taller, so the climb never has one end.
   const twist = fx.p.twist;
+  const phase = -0.55 + fx.rand.range(-0.35, 0.35);
+  const stairH = 0.68 * H;
+  // Lift the stair so the newel post base rests cleanly on the floor (z = 0 in three.js).
+  const baseY = 0.55 * H;
+  const shrink = { size: keys([0, 1], [1, 0]) };
+  const ribbonClose = { size: keys([0, 1], [0.85, 0], [1, 0]), alpha: keys([0, 1], [0.7, 1], [0.93, 0], [1, 0]) };
+  const doorY = baseY + 0.3 * H;
+  const doorBackZ = -0.32 * R;
 
   if (soft) {
     fx.shape(glow, {
-      name: 'void', size: [1.5 * R + 0.5, 0.75 * H + 0.4], color: 'secondary', color2: 'primary', glow: 1,
+      name: 'void', facing: 'upright', pos: [0, baseY, -0.58 * R],
+      size: [1.5 * R + 0.5, 0.75 * H + 0.4], color: 'secondary', color2: 'primary', glow: 1,
       alpha: (u) => 0.2 + 0.12 * pulse(1)(u), p: { power: 1.5 }, close: { size: keys([0, 1], [1, 0.6]), alpha: keys([0, 1], [1, 0]) },
     });
   }
 
-  // The door the stair keeps arriving at: shut for most of the round, thrown open onto light as the round ends.
+  // The door the stair keeps arriving at: extruded arched frame behind the steps with the swinging door leaf flush on front.
+  fx.mesh({
+    name: 'door', pos: [0, -doorBackZ, doorY], variation: 0, rot: 0, size: D,
+    geometry: { kind: 'extrude', outline: DOOR_OUTLINE, depth: 0.2 * D, bevel: 0.02 * D },
+    color: 'secondary', color2: 'accent', color3: 'core',
+    alpha: fade(0.1, 0.1), rim: 0.72, emissive: soft ? 0.22 : 0.08,
+    close: shrink, fallback: 'none',
+  });
   fx.shape(eerieDoor, {
-    name: 'door', pos: [0, 0.3 * H], size: [0.725 * D, 0.8 * D], color: 'accent', color2: 'core', color3: 'secondary', glow: 0.7,
+    name: 'door', facing: 'upright', pos: [0, doorY, doorBackZ + 0.105 * D],
+    size: [0.725 * D, 0.8 * D], color: 'accent', color2: 'core', color3: 'secondary', glow: 0.7,
     alpha: fade(0.1, 0.1), p: { open: keys([0, 0], [0.6, 0], [0.8, 1], [0.94, 1], [1, 0]), frame: 0.12, bloom: 1 }, close: shrink,
   });
 
-  fx.shape(spiralStair, {
-    name: 'echo', size: [1.1 * size[0], 1.1 * size[1]], pos: [0, 0], rot: 0, color: 'accent', color2: 'core', color3: 'secondary',
-    glow: 0.4, alpha: soft ? 0.3 : 1,
-    p: { count: Math.max(3, count - 1), shift: (u) => 8 - climb * u, twist: -0.9 * twist, radius: 0.75, tread: 0.9 * Math.sqrt(chunk), post: 0.03, flash: 0, phase: 2.1 },
-    close: shrink,
+  // The wrong-way counter-helix behind and around the stair, wrapping opposite to the climbing treads.
+  fx.ribbon({
+    name: 'echo', segments: 40,
+    path: (q, u): Vec3 => {
+      const s = q * Math.max(3, count - 1);
+      const a = -(s + (1 - climb * u)) * 0.9 * twist + phase + 2.1;
+      const rad = 1.04 * R;
+      const y = baseY + (-0.56 + 1.12 * q) * (stairH * 1.08);
+      return [rad * Math.cos(a), y, rad * Math.sin(a)];
+    },
+    head: 1, tail: 0,
+    width: (u) => 0.145 * fx.p.tread * Math.sqrt(chunk) * (0.85 + 0.15 * pulse(1)(u)),
+    taper: (q) => Math.sin(Math.PI * q) ** 0.5,
+    color: ['accent', 'secondary', 'core'],
+    glow: 0.4, alpha: soft ? 0.56 : 0.92,
+    close: ribbonClose,
   });
 
-  fx.shape(spiralStair, {
-    name: 'stairs', size, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7,
-    p: {
-      count, shift: (u) => climb * u, twist, radius: 0.75, tread: fx.p.tread * Math.sqrt(chunk), post: 0.035,
-      flash: keys([0, 0], [0.74, 0], [0.88, 1], [1, 0]), phase: 0.6,
-    },
-    close: shrink,
+  // Central turned newel post with finial sphere.
+  fx.mesh({
+    name: 'stairs', pos: [0, 0, baseY], variation: 0, rot: 0, size: stairH,
+    geometry: NEWEL_GEOMETRY,
+    color: 'secondary', color2: 'core', color3: 'primary',
+    rim: 0.75, emissive: soft ? 0.34 : 0.12,
+    close: shrink, fallback: 'none',
   });
+
+  // Eight looping wedge treads turning around the central post in full 3D space.
+  const stepS = (i: number, u: number): number => (((i - climb * u) % 8) + 8) % 8;
+  const stepVis = (s: number): number => smooth(0, 0.8, s) * (1 - smooth(count - 1, count, s));
+  for (let i = 0; i < 8; i += 1) {
+    fx.ribbon({
+      name: 'stairs', segments: 4,
+      path: (q, u): Vec3 => {
+        const s = stepS(i, u);
+        const a = s * twist + phase;
+        const y = baseY + (-0.62 + (1.24 * Math.min(s, count)) / count) * stairH;
+        const reach = q * R * 0.98;
+        // Subtle vertical dip keeps the 2D tangent nonzero when a step points straight toward or away from the viewer.
+        return [reach * Math.cos(a), y - 0.08 * reach * Math.sin(a), reach * Math.sin(a)];
+      },
+      head: 1, tail: 0,
+      width: (u) => {
+        const s = stepS(i, u);
+        const vis = stepVis(s);
+        const dep = 0.5 + 0.5 * Math.sin(s * twist + phase);
+        return vis > 0.01 ? 0.2 * fx.p.tread * Math.sqrt(chunk) * vis * (0.72 + 0.28 * dep) : 0;
+      },
+      taper: (q) => 0.45 + 0.85 * q,
+      color: ['secondary', 'primary', 'accent'],
+      glow: 0.65,
+      close: ribbonClose,
+    });
+  }
 
   if (!calm && fx.p.dust >= 1) {
     fx.sprites({
-      name: 'dust', sprite: 'mote', rate: fx.p.dust * n, life: [1, PERIOD], from: { shape: 'ring', r: 1.0 * R },
-      speed: [0.05, 0.3], orbit: [0.4, 0.9], gravity: -0.2, size: [0.04, 0.09], sizeOver: bump(0.3),
+      name: 'dust', sprite: 'mote', rate: fx.p.dust * n, life: [1, PERIOD],
+      from: { shape: 'ring', r: 0.95 * R, at: [0, baseY] },
+      depthOffset: (p) => Math.sin(p.age * 1.4 + p.r[3] * TAU) * R * 0.9,
+      speed: [0.05, 0.25], drag: 0.4, gravity: -0.15, wobble: { amp: 0.14 * R, freq: 1.2 },
+      size: [0.04, 0.09], sizeOver: bump(0.3),
       alphaOver: fade(0.25, 0.35), color: ['accent', 'primary', 'core'], glow: 1, close: shrink,
     });
   }
 
   fx.light({
-    name: 'light', pos: [0, 0.3 * H], color: 'accent', radius: 3 * R + 1,
+    name: 'light', pos: [0, doorY], color: 'accent', radius: 3 * R + 1,
     intensity: keys([0, 0.2], [0.6, 0.2], [0.82, 1.4], [0.95, 1], [1, 0.2]),
   });
   fx.sound('portal', { loop: true, volume: 0.3 });
@@ -73,6 +162,7 @@ export default defineEffect({
   id: 'cosmic.cosmic-horror',
   title: 'Endless staircase',
   category: 'cosmic',
+  kind: 'orbit',
   use: 'An impossible place: a spiral stair that climbs and climbs, and always comes back to the same door. Play it behind a haunted or cosmic scene and stop it when the place lets go.',
   find: {
     en: ['endless staircase', 'cosmic horror', 'spiral stairs', 'impossible stairs', 'liminal', 'haunted house', 'non-euclidean', 'stairs loop', 'eldritch', 'creepy door'],
@@ -84,6 +174,7 @@ export default defineEffect({
   release: RELEASE,
   source: 'cosmic-horror/stair-that-climbs-twice',
   extent: 1.8,
+  center: [0, 0.95],
   extentMax: 3.2,
   params: {
     stepCount: { default: 6, min: 3, max: 8, about: 'How many steps are in sight at once. Rounded to a whole number.' },

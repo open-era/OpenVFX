@@ -1,8 +1,8 @@
 import { bump, clamp01, defineEffect, ease, fade, fall, keys, lerp, ramp } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec2, Vec3 } from '../../core/index.ts';
 import { glow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
-import { cloudBank, malletHead } from '../../shapes/weather-cloud-cracking-mallets.ts';
+import { cloudBank, cloudLowerSolid, cloudUpperSolid, malletHead, malletSolids } from '../../shapes/weather-cloud-cracking-mallets.ts';
 
 type Params = 'reach' | 'swingSpeed' | 'wakeLength' | 'wakeWidth' | 'cloudSize' | 'droplets' | 'sparks' | 'vapour';
 
@@ -87,18 +87,39 @@ function make(fx: Fx<Params>, calm: boolean): void {
     if (u < 0.68) return cloudQuad * (1 + 0.08 * seamCurve(u));
     return cloudQuad * Math.max(0, 1 - ease.inCubic((u - 0.68) / 0.28));
   };
-  fx.shape(cloudBank, {
-    name: 'cloud', dur: cloudDur, pos: cloudPos, size: cloudScale,
+  const cloudAlpha = flat ? 1 : keys([0, 0.25], [0.1, 1], [0.78, 0.96], [0.96, 0]);
+  // Solid 3D cloud bank: one half of puffy lobes in space, instanced twice about the vertical cleave plane.
+  // The halves sit together before impact, then separate in depth and tip apart while the bank swells and fades.
+  // Canvas 2D falls back to the original puffy shader; WebGL2 and three draw the solid (silhouette at lite).
+  const CLEAVE_YAW = 0.62;
+  const cloudPos3: Vec3 = [cloudPos[0], 0, cloudPos[1]];
+  const cloudRadius = (u: number): number => 0.27 * splitCurve(u) * cloudScale(u);
+  const cloudTilt = (u: number): number => 0.22 * splitCurve(u);
+  // Sunlit crown lobes, built solid in space (this layer also gives Canvas 2D the original puffy shader).
+  fx.mesh({
+    name: 'cloud', geometry: cloudUpperSolid, count: 2, variation: 0, dur: cloudDur,
+    pos: cloudPos3, size: cloudScale, rot: CLEAVE_YAW, radius: cloudRadius, tilt: cloudTilt,
     color: 'primary', color2: 'secondary', color3: hot('cloud'),
-    alpha: flat ? 1 : keys([0, 0.25], [0.1, 1], [0.78, 0.96], [0.96, 0]),
-    glow: soft ? 0.35 : 0,
-    p: {
-      puff: 1.0,
-      split: calm ? (u) => 0.7 * splitCurve(u) : splitCurve,
-      angle: splitCutAngle,
-      seamGlow: calm ? (u) => 0.5 * seamCurve(u) : seamCurve,
-      bloom: soft ? 0.72 : 0,
-    },
+    alpha: cloudAlpha, rim: 0.7, emissive: soft ? 0.14 : 0.04,
+    fallback: { shape: cloudBank, spec: {
+      name: 'cloud', dur: cloudDur, pos: cloudPos, size: cloudScale,
+      color: 'primary', color2: 'secondary', color3: hot('cloud'),
+      alpha: cloudAlpha, glow: soft ? 0.35 : 0,
+      p: {
+        puff: 1.0,
+        split: calm ? (u) => 0.7 * splitCurve(u) : splitCurve,
+        angle: splitCutAngle,
+        seamGlow: calm ? (u) => 0.5 * seamCurve(u) : seamCurve,
+        bloom: soft ? 0.72 : 0,
+      },
+    } },
+  });
+  // Deeper shaded underside lobes riding the exact same cleave motion.
+  fx.mesh({
+    name: 'cloud', geometry: cloudLowerSolid, count: 2, variation: 0, dur: cloudDur,
+    pos: cloudPos3, size: cloudScale, rot: CLEAVE_YAW, radius: cloudRadius, tilt: cloudTilt,
+    color: 'secondary', color2: 'primary', color3: hot('cloud'),
+    alpha: cloudAlpha, rim: 0.55, emissive: soft ? 0.1 : 0.03, fallback: 'none',
   });
 
   // ---- 2. Crisp wind ribbon wake trailing behind the mallet head, plus a bright outer slipstream crest.
@@ -112,9 +133,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return ease.inOut(delayed);
   };
   const wakeWidthCurve = keys([0, w * 0.85], [0.22, w], [0.58, w * 0.8], [0.9, 0]);
-  const wakePath = (s: number, u: number): Vec2 => {
+  const wakeDepth = (s: number, u: number): number =>
+    0.36 * reach * (s - 0.42) * (0.55 + 0.45 * ease.out(u));
+  const wakePath = (s: number, u: number): Vec3 => {
     const drift = (calm ? 0.04 : 0.14) * reach * ease.out(u) * (0.25 + 0.75 * s);
-    return arcPos(s, drift);
+    const p = arcPos(s, drift);
+    return [p[0], p[1], wakeDepth(s, u)];
   };
 
   fx.ribbon({
@@ -125,9 +149,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alpha: flat ? 1 : fall(0.68), glow: 0.75, segments: 28,
   });
 
-  const crestPath = (s: number, u: number): Vec2 => {
+  const crestPath = (s: number, u: number): Vec3 => {
     const drift = (calm ? 0.04 : 0.14) * reach * ease.out(u) * (0.25 + 0.75 * s) + 0.3 * wakeWidthCurve(u);
-    return arcPos(s, drift);
+    const p = arcPos(s, drift);
+    return [p[0], p[1], wakeDepth(s, u) + 0.10 * reach * Math.sin(s * Math.PI)];
   };
   const crestWidth = (extra: number) => keys([0, w * 0.28 + extra], [0.48, w * 0.25 + extra], [0.86, 0]);
   if (!soft && !inked && !onDark) {
@@ -151,23 +176,46 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const exit = u > 0.74 ? Math.max(0, 1 - ease.inCubic((u - 0.74) / 0.26)) : 1;
     return malletBase * grow * hitPop * exit;
   };
-  fx.shape(malletHead, {
-    name: 'mallet', dur: swingDur * 1.08,
-    pos: (u) => arcPos(swingProgress(Math.min(1, u / 0.96)), 0),
-    rot: (u) => arcRot(swingProgress(Math.min(1, u / 0.96))),
-    size: malletSize,
-    color: own('mallet') ? 'primary' : 'accent',
-    color2: 'secondary',
-    color3: hot('mallet'),
-    alpha: flat ? 1 : keys([0, 0.35], [0.08, 1], [0.8, 1], [1, 0]),
-    glow: soft ? 0.48 : 0,
-    p: {
-      headW: 0.54,
-      headH: 0.32,
-      handle: 0.72,
-      flash: (u) => bump(0.3)(clamp01((u - IMPACT_U + 0.04) / 0.24)),
-      bloom: soft ? 0.55 : 0,
-    },
+  const malletDur = swingDur * 1.08;
+  const malletSwing = (u: number): number => swingProgress(Math.min(1, u / 0.96));
+  const malletR = reach * (0.94 + 0.08 * Math.sin(CLEAVE_S * Math.PI) + 0.08 * CLEAVE_S * CLEAVE_S);
+  const solids = malletSolids(malletR, malletBase);
+  const malletPos: Vec3 = [pivotX, 0, pivotY];
+  // The solid swings about the fixed pivot: tilt turns its local z (barrel strike axis) to the arc tangent
+  // and its local x back along the handle toward the pivot, so the barrel rides the exact arc head.
+  const malletTilt = (u: number): number => Math.PI - lerp(a0, a1, malletSwing(u));
+  const malletCol = own('mallet') ? 'primary' : 'accent';
+  const malletFade = keys([0, 0.35], [0.08, 1], [0.8, 1], [1, 0]);
+  const malletAlpha = (u: number): number => (flat ? 1 : malletFade(u));
+  const malletFlash = (u: number): number => bump(0.3)(clamp01((u - IMPACT_U + 0.04) / 0.24));
+  // Real 3D mallet: revolved wooden barrel head, extruded tapered handle and bright strike-face plate.
+  fx.mesh({
+    name: 'mallet', geometry: solids.barrel, size: 1, pos: malletPos, variation: 0, dur: malletDur,
+    tilt: malletTilt, rot: 0,
+    color: malletCol, color2: 'secondary', color3: hot('mallet'),
+    alpha: malletAlpha, rim: 0.75, emissive: soft ? 0.2 : 0.06,
+    fallback: { shape: malletHead, spec: {
+      name: 'mallet', dur: malletDur,
+      pos: (u: number) => arcPos(malletSwing(u), 0),
+      rot: (u: number) => arcRot(malletSwing(u)),
+      size: malletSize,
+      color: malletCol, color2: 'secondary', color3: hot('mallet'),
+      alpha: malletAlpha, glow: soft ? 0.48 : 0,
+      p: { headW: 0.54, headH: 0.32, handle: 0.72, flash: malletFlash, bloom: soft ? 0.55 : 0 },
+    } },
+  });
+  fx.mesh({
+    name: 'mallet', geometry: solids.handle, size: 1, pos: malletPos, variation: 0, dur: malletDur,
+    tilt: malletTilt, rot: 0,
+    color: 'secondary', color2: 'secondary', color3: hot('mallet'),
+    alpha: malletAlpha, rim: 0.45, emissive: soft ? 0.1 : 0.03, fallback: 'none',
+  });
+  fx.mesh({
+    name: 'mallet', geometry: solids.glint, size: 1, pos: malletPos, variation: 0, dur: malletDur,
+    tilt: malletTilt, rot: 0,
+    color: hot('mallet'), color2: hot('mallet'), color3: hot('mallet'),
+    alpha: (u: number) => (flat ? 1 : malletAlpha(u) * (0.35 + 0.65 * malletFlash(u))),
+    rim: 0.25, emissive: 0.8, fallback: 'none',
   });
 
   // ---- 4. Impact air-ripple shock ring at the cloud cleave point (plus brief soft glow on soft themes).
@@ -207,6 +255,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     count: dropCount,
     life: [dropMaxLife * 0.62, dropMaxLife],
     from: { shape: 'disc', r: cloudSize * 0.36, at: cloudPos },
+    depthOffset: (p) => (p.r[3] - 0.5) * cloudSize * 0.9 * (0.3 + 0.7 * p.u),
     dir: cleaveAngle + 0.5,
     spread: calm ? 2.2 : 3.4,
     speed: [2.2 * dropSpeed, 5.2 * dropSpeed],
@@ -234,6 +283,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: sparkCount,
       life: [0.16, 0.33],
       from: { shape: 'disc', r: cloudSize * 0.26, at: cloudPos },
+      depthOffset: (p) => (p.r[3] - 0.5) * cloudSize * 0.7 * (0.3 + 0.7 * p.u),
       dir: cleaveAngle,
       spread: calm ? 2.4 : 4.8,
       speed: [3.2 * sparkSpeed, 7.2 * sparkSpeed],
@@ -264,6 +314,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: vapourCount,
       life: [vapMaxLife * 0.6, vapMaxLife],
       from: { shape: 'arc', r: reach * 1.04, a0: lerp(a0, a1, 0.18), a1: lerp(a0, a1, 0.86), at: [pivotX, pivotY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * reach * 0.8 * (0.35 + 0.65 * p.u),
       spread: 2.6,
       speed: [0.65 * (calm ? 0.5 : 1), 1.85 * (calm ? 0.5 : 1)],
       gravity: -2.6,
@@ -306,6 +357,8 @@ export default defineEffect({
   // At max reach (2.3), cloudSize (1.45), wakeLength (1.65), and droplets falling under gravity, everything stays within 4.1 units.
   extentMax: 4.1,
   elemental: true,
+  kind: 'spray',
+  objects: ['cloud', 'mallet'],
   params: {
     reach: { default: 1.45, min: 0.8, max: 2.3, about: 'Radius of the mallet swing arc in units; the wake, cloud placement and spray scale with it.' },
     swingSpeed: { default: 1, min: 0.72, max: 1.6, about: 'How briskly the mallet sweeps through the cloud: 0.72 is a heavy slow swing, 1.6 a snappy crack.' },

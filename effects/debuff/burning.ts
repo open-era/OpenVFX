@@ -23,6 +23,7 @@ const BODY_BANDS = [0.92, 0.24, 0.74, 0.98, 0.42] as const;
 interface Spot {
   x: number;
   y: number;
+  z: number;
   lean: number;
   scale: number;
 }
@@ -47,7 +48,10 @@ function bodySpots(fx: Fx<Params>, count: number): Spot[] {
     // Outer spots lean slightly outward away from the body as they lick upward.
     const lean = (x / Math.max(0.25, W)) * 0.24;
     const scale = 0.86 + fx.rand.next() * 0.28;
-    spots.push({ x, y, lean, scale });
+    // Wrap pairs of spots around opposite faces of the torso, with less depth at the sides.
+    const front = (k + phase) % 4 < 2 ? 1 : -1;
+    const z = front * 0.35 * W * contour * Math.sqrt(1 - band * band);
+    spots.push({ x, y, z, lean, scale });
   }
   return spots;
 }
@@ -98,11 +102,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     if (origin.shape === 'line') return;
     const total = spec.rate ?? spec.count ?? 0;
     const groups = Math.min(count, Math.max(0, Math.ceil(total)));
+    const drift = (spec.name === 'flames' ? 0.24 * fSize : 0.68 * rise) * (calm ? 0.5 : 1);
     for (let i = 0; i < groups; i += 1) {
       const s = spots[Math.floor(i * count / groups)]!;
       const at: Vec2 = [s.x + (origin.at?.[0] ?? 0), s.y + (origin.at?.[1] ?? 0)];
       fx.sprites({
         ...spec, from: { ...origin, at },
+        depthOffset: p => s.z + (p.r[3] - 0.5) * (0.08 * fSize + drift * p.u),
         rate: spec.rate === undefined ? undefined : total / groups,
         count: spec.count === undefined ? undefined : total / groups,
         each: tiltFlame ? (p: Particle) => {
@@ -283,11 +289,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(flameTongue, {
     name: 'ticks',
-    pos: (u): Vec2 => {
+    facing: 'upright',
+    pos: u => {
       const t = activeTick(u);
-      if (!t) return [0, 0];
-      const s = tickSpots[t.index]!;
-      return [s.x, s.y + 0.34 * flareH * (0.35 + 0.65 * ease.out(t.v))];
+      const s = tickSpots[t?.index ?? 0]!;
+      if (!t) return [s.x, s.y, s.z];
+      return [s.x, s.y + 0.34 * flareH * (0.35 + 0.65 * ease.out(t.v)), s.z];
     },
     size: [
       (u) => {
@@ -333,6 +340,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.07,
       life: [0.18, 0.3],
       from: { shape: 'point', at: [s.x, s.y + 0.24 * fSize] },
+      depthOffset: p => s.z + (p.r[3] - 0.5) * rise * (calm ? 0.3 : 0.8) * p.u,
       dir: UP,
       spread: calm ? 0.45 : 0.95,
       speed: calm ? [0.8 * rise, 1.4 * rise] : [1.3 * rise, 2.5 * rise],
@@ -456,6 +464,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'debuff.burning',
   title: 'Burning',
+  kind: 'flame',
   category: 'debuff',
   use: 'A character is on fire: tongues of flame cling to spots across the body, flare on each 0.66 s burn tick and trail behind as they move. Play it at the character centre and stop it when the burn ends.',
   find: {

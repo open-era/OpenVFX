@@ -1,5 +1,5 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { inkBrush, inkSpatter } from '../../shapes/inklight-ring.ts';
 
 type Params = 'radius' | 'width' | 'tooth' | 'rim' | 'turns' | 'drops' | 'spread' | 'bead';
@@ -14,21 +14,32 @@ function build(fx: Fx<Params>): void {
   const size = radius / 0.655;
   const weight = Math.sqrt(fx.intensity);
   const close = { size: keys([0, 1], [0.15, 0.95], [0.57, 0.21], [0.76, 0]) };
+  // 3D-first: the halo is three inked rings standing in intersecting planes around the target
+  // and breathing through depth as they spin: the luminous rim ring faces the front, the dark
+  // wash ring leans out to the three-quarter side (so the 45 degree view looks through it) and
+  // the droplet ring tilts over the top, letting its beads orbit in depth. Flat 2D hosts
+  // project every ring at z = 0 and ignore facing, so the 2D sheet keeps the exact drawing.
+  const sway = fx.reduced ? 0.35 : 1;
+  const tilt = (z: number, amp: number, shift: number) => (u: number): Vec3 =>
+    [0, 0, z + amp * sway * Math.sin(TAU * u + phase + shift)];
   const stroke = { turn, flow, width: width * (0.76 + 0.24 * weight), tooth,
     lip: rim * (0.83 + 0.17 * weight) * (fx.look.theme.pixel > 0 ? 1.18 : 1) };
 
   fx.shape(inkBrush, {
     name: 'wash', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     p: { ...stroke, depth: fx.recoloured('wash') ? 1 : 0.095 }, close,
+    pos: tilt(-0.28, 0.10, 0), facing: [0.86, 0.08, 0.50],
   });
   fx.shape(inkBrush, {
     name: 'rim', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.66,
     p: { ...stroke, edgePass: 1 }, close,
+    pos: tilt(0.05, 0.12, 2.1), facing: 'upright',
   });
   fx.shape(inkSpatter, {
     name: 'droplets', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.18,
     p: { turn, flow, count: Math.max(2, Math.round(drops * fx.intensity)), spread, bead },
     close: { ...close, p: { bead: keys([0, 1], [0.31, 0]) } },
+    pos: tilt(0.30, 0.10, 4.2), facing: [0.12, 0.86, 0.50],
   });
   fx.sound('portal', { loop: true, volume: 0.24, pitch: 0.76 });
   fx.sound('whoosh', { when: 'stop', volume: 0.28, pitch: 0.86 });

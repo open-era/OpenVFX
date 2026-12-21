@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { airBeetle } from '../../shapes/air-beetle.ts';
 
 type Knob = 'slope' | 'distance' | 'radius' | 'steps' | 'dome' | 'spots' | 'streamWidth' | 'curl';
@@ -23,10 +23,18 @@ function build(fx: Fx<Knob>) {
   const gait = (u: number) => progress(u) * (calm ? 2 : cycles);
   const bob = (u: number) => 0.49 + (calm ? 0.008 : 0.035) * Math.sin(2 * TAU * gait(u));
   const track = -0.32 * radius;
-  const local = (u: number, x: number, y: number) => point(along(u) + size(u) * x, track + size(u) * y);
+  // The gust rolls through depth: behind at its tail, level under the climb, in front at its head.
+  const span = distance * 0.5 + 0.94 * radius;
+  const streamZ = (s: number, u: number) => k * (0.21 * Math.sin(Math.PI * (2 * s - 1))
+    + 0.05 * Math.sin(phase + s * 7 - u * (calm ? 1.2 : 5)));
+  const sAt = (u: number) => 0.5 + along(u) / (2 * span);
+  // Ramp-local point in space: x along the slope, y up from the gust, z riding the gust's depth.
+  const local = (u: number, x: number, y: number, z = 0): Vec3 => {
+    const [px, py] = point(along(u) + size(u) * x, track + size(u) * y);
+    return [px, py, streamZ(sAt(u), u) + k * size(u) * z];
+  };
 
   // The leading edge of the gust rolls under the slope, leaving open air between the strokes.
-  const span = distance * 0.5 + 0.94 * radius;
   fx.ribbon({
     name: 'current', dur: fx.duration, alpha: release, color: ['secondary', 'primary', 'accent', 'primary'],
     width: u => k * streamWidth * smooth(u / 0.13) * smooth((0.96 - u) / 0.13),
@@ -35,7 +43,8 @@ function build(fx: Fx<Knob>) {
     path(s, u) {
       const x = span * (2 * s - 1);
       const wind = Math.sin(phase + s * 12 - u * (calm ? 2 : 9));
-      return point(x, track - streamWidth * 0.45 + wind * 0.034 * Math.min(1, Math.abs(x - along(u))));
+      const [px, py] = point(x, track - streamWidth * 0.45 + wind * 0.034 * Math.min(1, Math.abs(x - along(u))));
+      return [px, py, streamZ(s, u)];
     },
   });
   for (let i = 0; i < 3; i++) {
@@ -50,10 +59,15 @@ function build(fx: Fx<Knob>) {
         const drift = (calm ? 0.065 : 0.25) * Math.sin(phase + 2.1 * i + u * 5);
         const tip = (i - 0.54) * span * 0.49 + drift + offset;
         const h = track - streamWidth - 0.06 - (i % 2) * 2.4 * roll;
-        if (s < 0.55) return point(tip - (0.55 - s) * span * 0.93, h);
+        const depth = streamZ(0.5 + tip / (2 * span), u) + k * ((i - 1) * 0.17 + 0.06 * Math.sin(phase + 1.7 * i));
+        if (s < 0.55) {
+          const [px, py] = point(tip - (0.55 - s) * span * 0.93, h);
+          return [px, py, depth - k * 0.05 * (0.55 - s)];
+        }
         const t = (s - 0.55) / 0.45, angle = t * 1.06 * TAU;
         const r = roll * (1 - t * t * 0.77);
-        return point(tip + r * Math.sin(angle), h - roll + r * Math.cos(angle));
+        const [px, py] = point(tip + r * Math.sin(angle), h - roll + r * Math.cos(angle));
+        return [px, py, depth + k * 0.09 * t * Math.sin(angle)];
       },
     });
   }
@@ -72,9 +86,15 @@ function build(fx: Fx<Knob>) {
           const hip = leg * 0.32 - 0.02, knee = leg * 0.48 + swing * 0.52 + (side ? 0.09 : -0.09);
           const toe = leg * 0.59 + swing + (side ? 0.072 : -0.072);
           const h = bob(u) - 0.15, bend = 0.265 + 0.55 * lift;
-          if (s < 1 / 3) return local(u, hip + (knee - hip) * s * 3, h + (bend - h) * s * 3);
-          if (s < 5 / 6) return local(u, knee + (toe - knee) * (s - 1 / 3) * 2, bend + (lift - bend) * (s - 1 / 3) * 2);
-          return local(u, toe + 0.11 * (s * 6 - 5), lift);
+          // The far tripod plants behind the body, the near one in front, each bowing out at the knee.
+          const flank = side ? 1 : -1;
+          const hipZ = 0.045 * flank, kneeZ = 0.185 * flank, toeZ = 0.13 * flank;
+          if (s < 1 / 3) return local(u, hip + (knee - hip) * s * 3, h + (bend - h) * s * 3, hipZ + (kneeZ - hipZ) * s * 3);
+          if (s < 5 / 6) {
+            const f = (s - 1 / 3) * 2;
+            return local(u, knee + (toe - knee) * f, bend + (lift - bend) * f, kneeZ + (toeZ - kneeZ) * f);
+          }
+          return local(u, toe + 0.11 * (s * 6 - 5), lift, toeZ);
         },
       });
     }
@@ -85,12 +105,13 @@ function build(fx: Fx<Knob>) {
       width: u => k * size(u) * 0.082, taper: s => 0.87 + 1.12 * smooth((s - 0.79) * 5),
       path(s, u) {
         const probe = (calm ? 0.024 : 0.084) * Math.sin(phase + side + 2.5 * TAU * u);
-        return local(u, 0.635 + s * (0.48 - side * 0.075), bob(u) + 0.064 + s * (0.73 + side * 0.137 + probe - 0.42 * s));
+        const z = side * (0.055 + s * 0.085) + 0.03 * s * Math.sin(phase + side + 2.5 * TAU * u + 1.2);
+        return local(u, 0.635 + s * (0.48 - side * 0.075), bob(u) + 0.064 + s * (0.73 + side * 0.137 + probe - 0.42 * s), z);
       },
     });
   }
   fx.shape(airBeetle, {
-    name: 'beetle', dur: fx.duration, pos: u => local(u, 0, bob(u)), rot: tilt, size: u => k * size(u),
+    name: 'beetle', dur: fx.duration, pos: u => local(u, 0, bob(u), 0), rot: tilt, size: u => k * size(u), facing: 'upright',
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { dome, spot: spots, gleam: u => 0.11 * Math.sin(phase + u * 5) },
   });

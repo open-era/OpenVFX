@@ -5,6 +5,84 @@ import { inkRoller, paperPage, pressBed, typeInk } from '../../shapes/ambient-pr
 
 type Param = 'rollTime' | 'thick' | 'size' | 'rows' | 'lift' | 'drops' | 'swing' | 'press';
 
+// The bed slab's footprint as a share of the type quad's half-size: the plate drawn in press-bed is 0.94 wide and
+// 0.92 tall, so the solid slab matches the drawn plate and sits under it in three.js.
+const BED_HW = 0.94;
+const BED_HH = 0.92 * (1.15 / 1.7);
+const BED_THICK = 0.06;
+// The roller body and its axle pins, in the roller quad's own units (the quad's half-size is Q). The axis runs away
+// across the bed, so the cylinder rolls left to right across the type.
+const ROLLER_R = 0.24;
+const ROLLER_HALF = 0.62;
+
+type Solid = { kind: 'custom'; positions: number[]; indices: number[]; normals?: number[] };
+
+/** A closed box in mesh-local axes [right, away, up], flat faces. */
+function boxSolid(hx: number, hy: number, z0: number, z1: number): Solid {
+  const positions = [
+    -hx, -hy, z0, hx, -hy, z0, hx, hy, z0, -hx, hy, z0,
+    -hx, -hy, z1, hx, -hy, z1, hx, hy, z1, -hx, hy, z1,
+  ];
+  const indices = [
+    4, 5, 6, 4, 6, 7, // top (+up)
+    0, 2, 1, 0, 3, 2, // bottom (-up)
+    0, 5, 4, 0, 1, 5, // front (-away)
+    3, 6, 2, 3, 7, 6, // back (+away)
+    1, 6, 5, 1, 2, 6, // right (+right)
+    0, 4, 7, 0, 7, 3, // left (-right)
+  ];
+  return { kind: 'custom', positions, indices };
+}
+
+/** One closed cylinder along the away axis, smooth sides and flat end caps. */
+function cylinderAlongAway(r: number, y0: number, y1: number, n: number): Solid {
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  for (const y of [y0, y1]) {
+    for (let i = 0; i < n; i += 1) {
+      const a = (i / n) * Math.PI * 2;
+      positions.push(r * Math.cos(a), y, r * Math.sin(a));
+      normals.push(Math.cos(a), 0, Math.sin(a));
+    }
+  }
+  const c0 = 2 * n, r0 = 2 * n + 1, c1 = 3 * n + 1, r1 = 3 * n + 2;
+  positions.push(0, y0, 0); normals.push(0, -1, 0);
+  for (let i = 0; i < n; i += 1) {
+    const a = (i / n) * Math.PI * 2;
+    positions.push(r * Math.cos(a), y0, r * Math.sin(a)); normals.push(0, -1, 0);
+  }
+  positions.push(0, y1, 0); normals.push(0, 1, 0);
+  for (let i = 0; i < n; i += 1) {
+    const a = (i / n) * Math.PI * 2;
+    positions.push(r * Math.cos(a), y1, r * Math.sin(a)); normals.push(0, 1, 0);
+  }
+  for (let i = 0; i < n; i += 1) {
+    const j = (i + 1) % n;
+    indices.push(i, n + i, n + j, i, n + j, j);
+    indices.push(c0, r0 + i, r0 + j);
+    indices.push(c1, r1 + j, r1 + i);
+  }
+  return { kind: 'custom', positions, indices, normals };
+}
+
+function mergeSolids(parts: readonly Solid[]): Solid {
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  let offset = 0;
+  for (const p of parts) {
+    for (const v of p.positions) positions.push(v);
+    if (p.normals) for (const v of p.normals) normals.push(v);
+    for (const i of p.indices) indices.push(i + offset);
+    offset += p.positions.length / 3;
+  }
+  return normals.length === positions.length ? { kind: 'custom', positions, indices, normals } : { kind: 'custom', positions, indices };
+}
+
+const BED_SOLID = boxSolid(BED_HW, BED_HH, 0, BED_THICK);
+const ROLLER_SOLID = mergeSolids([
+  cylinderAlongAway(ROLLER_R, -ROLLER_HALF, ROLLER_HALF, 16),
+  cylinderAlongAway(0.05, 0.6, 0.76, 8),
+  cylinderAlongAway(0.05, -0.76, -0.6, 8),
+]);
+
 // The roller comes on at this second.
 const ROLL_AT = 0.3;
 // The roller's quiet entry and exit, in seconds, either side of its sweep.
@@ -35,6 +113,16 @@ function press(fx: Fx<Param>, calm: boolean): void {
   const X = 1.5 * S;
   const Q = 1.53 * S;
   const swing = calm ? 0.3 * fx.p.swing : fx.p.swing;
+  // Heights above the floor: the solid brass slab lies on the floor, the type and its ink on its top face, the sheet
+  // rests on the ink and the roller's axis stands one roller radius above the type. The roller turns about the away
+  // axis and sweeps across x.
+  const zBed = 0.125 * S;
+  const zInk = zBed + 0.012 * S;
+  const zPage = zInk + 0.016 * S;
+  const rRoll = ROLLER_R * Q;
+  const zRoll = zBed + rRoll;
+  const rollDur = ENTER + sweep + EXIT;
+  const rollScale = (t: number): number => (t < ENTER ? ease.outBack(t / ENTER) : t > rollDur - EXIT ? Math.max(0, 1 - (t - (rollDur - EXIT)) / EXIT) : 1);
 
   const rollEnd = ROLL_AT + ENTER + sweep;
   const pageAt = rollEnd + EXIT + WAIT;
@@ -59,32 +147,48 @@ function press(fx: Fx<Param>, calm: boolean): void {
   // The inked edge on the type, a uv x from -1 to 1; the roller's own x until it has crossed, then all of it.
   const inkEdge = (t: number): number => (t < ROLL_AT + ENTER ? -1 : t > rollEnd ? 1.05 : Math.max(-0.99, rollerX(t) / W));
 
-  // ---- the brass bed with its backward type
+  // ---- the brass bed: a solid slab lying on the floor, with its backward type drawn on its top face
+  fx.mesh({
+    name: 'bed', dur: DURATION, geometry: BED_SOLID, pos: [0, 0, 0], variation: 0,
+    size: (u) => {
+      const t = u * DURATION;
+      const p = pressed(t);
+      // The rigid slab stays centred on the squashed type: the geometric mean of its wide and narrow squash.
+      return W * shrinkOf(t) * Math.sqrt((1 + 0.5 * p) * (1 - p));
+    },
+    alpha: (u) => alphaOf(u * DURATION),
+    color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.45, emissive: 0.1, fallback: 'none',
+  });
   fx.shape(pressBed, {
-    name: 'bed', dur: DURATION, size: [(t) => W * shrinkOf(t * DURATION) * (1 + 0.5 * pressed(t * DURATION)), (t) => H * shrinkOf(t * DURATION) * (1 - pressed(t * DURATION))],
+    name: 'bed', dur: DURATION, space: 'ground', pos: [0, 0, zBed],
+    size: [(t) => W * shrinkOf(t * DURATION) * (1 + 0.5 * pressed(t * DURATION)), (t) => H * shrinkOf(t * DURATION) * (1 - pressed(t * DURATION))],
     color: 'primary', color2: 'secondary', color3: 'accent', alpha: (u) => alphaOf(u * DURATION), glow: 0.1, p: { cols: 8, rows },
   });
 
   // ---- the ink on the type, laid on behind the roller
   fx.shape(typeInk, {
-    name: 'ink', dur: DURATION, size: [(t) => W * shrinkOf(t * DURATION) * (1 + 0.5 * pressed(t * DURATION)), (t) => H * shrinkOf(t * DURATION) * (1 - pressed(t * DURATION))],
+    name: 'ink', dur: DURATION, space: 'ground', pos: [0, 0, zInk],
+    size: [(t) => W * shrinkOf(t * DURATION) * (1 + 0.5 * pressed(t * DURATION)), (t) => H * shrinkOf(t * DURATION) * (1 - pressed(t * DURATION))],
     color: 'primary', color2: 'secondary', color3: 'core', alpha: (u) => alphaOf(u * DURATION), glow: 0,
     p: { cols: 8, rows, ink: (u) => inkEdge(u * DURATION), thick: fx.p.thick },
   });
 
-  // ---- the roller: swings in, crosses the type loading and laying ink, swings out
-  const rollDur = ENTER + sweep + EXIT;
+  // ---- the roller: a solid cylinder rolling across the bed, its inked leather surface drawn on top
+  fx.mesh({
+    name: 'roller', at: ROLL_AT, dur: rollDur, geometry: ROLLER_SOLID, pos: [0, 0.1 * S, zRoll], variation: 0,
+    radius: (u) => rollerX(ROLL_AT + u * rollDur),
+    size: (u) => Q * rollScale(u * rollDur),
+    alpha: keys([0, 0], [0.05, 1], [0.9, 1], [1, 0]),
+    color: 'accent', color2: 'secondary', color3: 'core', rim: 0.5, emissive: 0.1, fallback: 'none',
+  });
   fx.shape(inkRoller, {
-    name: 'roller', at: ROLL_AT, dur: rollDur,
+    name: 'roller', at: ROLL_AT, dur: rollDur, space: 'ground',
     pos: (u) => {
       const t = ROLL_AT + u * rollDur;
       const a = across(t);
-      return [rollerX(t), -0.12 * S * swing * Math.sin(Math.PI * a) + 0.1 * S];
+      return [rollerX(t), -0.12 * S * swing * Math.sin(Math.PI * a) + 0.1 * S, zRoll + rRoll * rollScale(u * rollDur) + 0.012 * S];
     },
-    size: (u) => {
-      const t = u * rollDur;
-      return Q * (t < ENTER ? ease.outBack(t / ENTER) : t > rollDur - EXIT ? Math.max(0, 1 - (t - (rollDur - EXIT)) / EXIT) : 1);
-    },
+    size: (u) => Q * rollScale(u * rollDur),
     rot: (u) => 0.22 * swing * Math.sin(Math.PI * across(ROLL_AT + u * rollDur)) - 0.1 * swing,
     color: 'accent', color2: 'secondary', color3: 'core', alpha: keys([0, 0], [0.05, 1], [0.9, 1], [1, 0]), glow: 0.1,
     p: { load: (u) => clamp01(((u * rollDur) - ENTER) / (0.3 * sweep + 0.001)) },
@@ -97,6 +201,8 @@ function press(fx: Fx<Param>, calm: boolean): void {
       fx.sprites({
         name: 'flecks', sprite: 'mote', at: tt, count: (fx.p.drops / 3) * n, emit: 0.05, life: [0.35, 0.6],
         from: { shape: 'line', from: [rollerX(tt), -0.6 * S], to: [rollerX(tt), 0.7 * S] },
+        flight: { from3d: { shape: 'sphere', at: [rollerX(tt), zRoll, 0], r: 0.5 * S }, tilt: 0.7, dragZ: 1.6, flowZ: 0.25 * S },
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * S * p.u,
         dir: Math.PI / 2, spread: 2.2, speed: [0.5 * S, 1.8 * S], drag: 1.2, gravity: 5 * S,
         size: [0.06, 0.11], sizeOver: keys([0, 1], [0.7, 0.8], [1, 0.1]),
         alphaOver: pix ? undefined : keys([0, 1], [0.8, 0.9], [1, 0]), color: ['secondary', 'secondary', 'accent'], glow: 0.1,
@@ -108,12 +214,15 @@ function press(fx: Fx<Param>, calm: boolean): void {
   const lift = fx.p.lift;
   const pageT = (t: number): number => t;
   fx.shape(paperPage, {
-    name: 'page', dur: DURATION,
+    name: 'page', dur: DURATION, space: 'ground',
     pos: (u) => {
       const t = pageT(u * DURATION);
-      if (t < pressAt) return [0, 0.8 * S * (1 - ease.outCubic(clamp01((t - pageAt) / LOWER)))];
+      if (t < pressAt) {
+        const d = ease.outCubic(clamp01((t - pageAt) / LOWER));
+        return [0, 0.8 * S * (1 - d), zPage + 0.55 * S * (1 - d)];
+      }
       const l = ease.inOut(clamp01((t - liftAt) / LIFT));
-      return [0.2 * S * lift * l, 1.1 * S * lift * l];
+      return [0.2 * S * lift * l, 1.1 * S * lift * l, zPage + 0.85 * S * lift * l];
     },
     size: [
       (u) => {
@@ -140,7 +249,7 @@ function press(fx: Fx<Param>, calm: boolean): void {
   // ---- a gleam off the brass at the corner as the page is pressed on
   if (!calm) {
     fx.shape(burst, {
-      name: 'gleam', at: pressAt - 0.02, dur: 0.3, pos: [-0.85 * W, 0.8 * H], size: (u) => 0.4 * S * (u < 0.3 ? u / 0.3 : Math.max(0, 1 - (u - 0.3) / 0.7)),
+      name: 'gleam', at: pressAt - 0.02, dur: 0.3, space: 'ground', pos: [-0.85 * W, 0.8 * H, zPage + 0.014 * S], size: (u) => 0.4 * S * (u < 0.3 ? u / 0.3 : Math.max(0, 1 - (u - 0.3) / 0.7)),
       rot: 0.2, color: 'core', color2: 'primary', alpha: (u) => (u < 0.3 ? 1 : Math.max(0, 1 - (u - 0.3) / 0.7)), glow: 1,
       p: { spikes: 4, sharp: 1.8, inner: 0.12, jitter: 0 },
     });
@@ -156,6 +265,8 @@ export default defineEffect({
   id: 'ambient.age-of-revolutions',
   title: 'Age of revolutions',
   category: 'ambient',
+  objects: ['bed', 'roller', 'page'],
+  kind: 'sweep',
   use: 'A page is printed on a hand press: a roller inks backward type and a sheet is pressed on and lifted with crisp words. Play it on a workshop, a pamphlet, a revolution cutscene or a newspaper unlock.',
   find: {
     en: ['printing press', 'ink roller', 'letterpress', 'pamphlet', 'newspaper', 'print page', 'revolution', 'type set', 'ink'],

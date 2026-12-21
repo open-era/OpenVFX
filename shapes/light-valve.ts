@@ -27,6 +27,8 @@ export const lightValve = defineShape({
     depth: 0.75,
     /** Share of the beat the valve is shut for. */
     hold: 1,
+    /** Draw the recessed opening (0), hinged leaflets and glint (1), or front wall (2). */
+    layer: 0,
   },
   glsl: `
 float valveSeg(vec2 p, vec2 a, vec2 b) {
@@ -64,8 +66,13 @@ vec4 shape(vec2 uv) {
   float dLeaf = max(min(dL, dR), dHole + 0.005);
 
   float body = fill(dHole);
-  float leaves = fillw(dLeaf, 0.12);
+  if (p_layer < 0.5) return vec4(inked(hole, dHole), body);
   float wallA = fill(dWall);
+  if (p_layer > 1.5) {
+    float bloom = EDGE * 0.5 * halo(max(dWall, 0.0), p_wall * 2.0 + 0.04) * (1.0 - smoothstep(0.88, 1.0, r));
+    return vec4(inked(c2, dHole), max(wallA, max(0.0, bloom - body)));
+  }
+  float leaves = fillw(dLeaf, 0.12);
 
   // The shimmer: a bright line along the seam where the edges meet, brightest while shut, with a glint running along it.
   float seam = smoothstep(0.72, 0.98, shut) * p_shimmer;
@@ -77,14 +84,10 @@ vec4 shape(vec2 uv) {
   float shine = seam * max(line, glint);
   float glow = seam * EDGE * 0.7 * halo(abs(uv.y), R * 0.3) * (1.0 - smoothstep(R * 0.8, R * 1.0, abs(uv.x)));
 
-  vec3 col = hole;
-  col = mix(col, mix(c0, c1, 0.25), leaves);
-  col = mix(col, c2, wallA);
-  col = mix(col, mix(c1, c0, 0.35), clamp(shine, 0.0, 1.0) * max(body, 0.0));
-  float bloom = EDGE * 0.5 * halo(max(dWall, 0.0), p_wall * 2.0 + 0.04) * (1.0 - smoothstep(0.88, 1.0, r));
-  float a2 = max(max(body, wallA), max(bloom, glow * body));
-  vec3 rgb = mix(c2, col, clamp(max(body, wallA) / max(a2, 0.0001), 0.0, 1.0));
-  rgb = mix(rgb, c1, clamp(glow, 0.0, 1.0) * body * 0.6);
-  return vec4(inked(rgb, dHole * 1.0), a2);
+  vec3 col = mix(c0, c1, 0.25);
+  col = mix(col, mix(c1, c0, 0.35), clamp(shine, 0.0, 1.0));
+  float opacity = max(leaves, max(shine, glow * 0.85)) * body;
+  vec3 rgb = mix(col, c1, clamp(glow, 0.0, 1.0) * body * 0.6);
+  return vec4(inked(rgb, dHole), opacity * (1.0 - wallA));
 }`,
 });

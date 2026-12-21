@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, keys } from '../../core/index.ts';
-import { lampDome, lampMount, lampRays } from '../../shapes/lamp-shift.ts';
+import { buildLampDomeSolid, buildLampMountSolid, lampDome, lampMount, lampRays } from '../../shapes/lamp-shift.ts';
 
 const duration = 2;
 
@@ -71,17 +71,34 @@ export default defineEffect({
       color2: fx.recoloured(part) ? 'secondary' : 'gold',
       color3: fx.recoloured(part) ? 'accent' : 'secondary',
     } as const);
+    const glassPal = palette('glass');
+    const domeSolid = buildLampDomeSolid();
+    const mountSolid = buildLampMountSolid(stem);
     fx.shape(lampRays, {
-      name: 'rays', dur: duration, size: u => size(u) * reach,
+      name: 'rays', dur: duration, facing: 'upright', size: u => size(u) * reach,
       ...palette('rays'), glow: 0.55,
       p: { count: Math.round(rays), phase: fx.rand.range(-0.18, 0.18), shift: change, pulse },
     });
+    fx.mesh({
+      name: 'mount', dur: duration, geometry: mountSolid, size, rot: 0, variation: 0,
+      color: 'accent', color2: 'secondary', color3: 'primary', rim: 0.65, emissive: 0, fallback: 'none',
+    });
     fx.shape(lampMount, {
-      name: 'mount', dur: duration, size: [size, u => size(u) * 2],
+      name: 'mount', dur: duration, facing: 'upright', size: [size, u => size(u) * 2],
       color: 'secondary', color2: 'primary', color3: 'accent', p: { stem },
     });
+    fx.mesh({
+      name: 'glass', dur: duration, geometry: domeSolid, size, rot: 0, variation: 0,
+      color: glassPal.color, color2: glassPal.color3, color3: glassPal.color,
+      alpha: u => 1 - change(u), rim: 0.65, emissive: 0, fallback: 'none',
+    });
+    fx.mesh({
+      name: 'glass', dur: duration, geometry: domeSolid, size, rot: 0, variation: 0,
+      color: glassPal.color2, color2: glassPal.color3, color3: glassPal.color,
+      alpha: change, rim: 0.65, emissive: 0, fallback: 'none',
+    });
     fx.shape(lampDome, {
-      name: 'glass', dur: duration, size, ...palette('glass'),
+      name: 'glass', dur: duration, facing: 'upright', size, ...glassPal,
       p: { shift: change, pulse },
     });
     fx.sound('sparkle', { at: duration * shift, volume: 0.32, pitch: 1.35 });

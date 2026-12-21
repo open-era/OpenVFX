@@ -98,6 +98,19 @@ export const barrel = defineShape({
   tube = mix(tube, mix(c0, c1, 0.45), floorLine * (0.35 + 0.35 * fr));
 
   float inside = fill(dAp);
+  // The recessed water extends under the lip, so an oblique view sees the inner wall.
+  // Mode zero remains the complete projection for callers using a single layer.
+  if (p_mode < -2.5) {
+    // A wet return along the inside of the curling wall. It stops short of the outer foam.
+    float lining = fill(dOut + p_lip * 0.35) * (1.0 - fill(dAp)) * smoothstep(0.0, 0.15, open);
+    return vec4(mix(tube, wall, 0.42), lining);
+  }
+  if (p_mode < -1.5) {
+    float recess = min(p_wall * side * 0.82, a * 0.55);
+    float back = max((length(vec2(q.x / max(a + recess, 0.001), e.y)) - 1.0) * min(a, h), -yb - p_base * 0.84);
+    return vec4(tube, fill(back - p_lip * 0.32) * cover * smoothstep(0.0, 0.12, open));
+  }
+  if (p_mode < -0.5) cover *= 1.0 - fill(dAp + 0.006);
   vec3 col = mix(wall, tube, inside);
   // A dark line where the wall meets the tunnel, so the lip reads against the light.
   col = mix(col, c2 * 0.35, stroke(dAp, 0.008) * 0.8);

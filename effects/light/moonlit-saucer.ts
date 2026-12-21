@@ -1,5 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
-import { chinaGlints, lunarPool, teaSaucer } from '../../shapes/moonlit-saucer.ts';
+import { buildSaucerSolid, chinaGlints, lunarPool, teaSaucer } from '../../shapes/moonlit-saucer.ts';
 
 function smooth(t: number) {
   const x = Math.max(0, Math.min(1, t));
@@ -42,21 +42,37 @@ export default defineEffect({
     const span = radius * Math.sqrt(fx.intensity);
     const show = (u: number) => smooth(u / 0.11) * smooth((0.98 - u) / 0.21);
     const size = [(u: number) => span * show(u), (u: number) => span * depth * show(u)] as const;
+    const saucerSolid = buildSaucerSolid(well, depth, 24);
+    const rimZ = span * 0.265;
     const reach = (u: number) => {
       const f = smooth((u - 0.06) / opening);
       const start = calm ? 0.58 : 0.09;
       return spread * (start + (1 - start) * f);
     };
+    fx.mesh({
+      name: 'saucer',
+      dur: fx.duration,
+      pos: [0, 0, 0],
+      geometry: saucerSolid,
+      size: (u) => span * show(u),
+      variation: 0,
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      rim: 0.52, emissive: fx.look.solid ? 0.04 : 0.16,
+      fallback: 'none',
+    });
     fx.shape(teaSaucer, {
-      name: 'saucer', size, dur: fx.duration, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'saucer', space: 'ground', pos: (u) => [0, 0, rimZ * show(u) * 0.94], size, dur: fx.duration,
+      color: 'secondary', color2: 'primary', color3: 'accent',
       p: { well, petals: Math.round(petals) }, glow: 0,
     });
     fx.shape(lunarPool, {
-      name: 'moonlight', size, dur: fx.duration, color: 'core', color2: 'primary', color3: 'accent',
+      name: 'moonlight', space: 'ground', pos: (u) => [0, 0, rimZ * show(u) * 0.99], size, dur: fx.duration,
+      color: 'core', color2: 'primary', color3: 'accent',
       p: { reach, well, slant, offset, softness: 0.13 }, glow: 0.22,
     });
     fx.shape(chinaGlints, {
-      name: 'reflection', size, dur: fx.duration, color: 'secondary', color2: 'core',
+      name: 'reflection', space: 'ground', pos: (u) => [0, 0, rimZ * show(u) * 1.06], size, dur: fx.duration,
+      color: 'secondary', color2: 'core',
       p: { reach, offset, slant, gleam: u => gleam * smooth((u - 0.12) / 0.26),
         phase: u => calm ? 0 : Math.sin(phase + u * 12) }, glow: 0.07,
     });

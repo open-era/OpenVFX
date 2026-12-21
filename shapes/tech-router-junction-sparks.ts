@@ -129,99 +129,82 @@ vec4 shape(vec2 uv) {
 });
 
 /**
- * Row of 3..7 hinged brass crossbar levers pinned to their slots, snapping one by one from left to right
- * from their lower resting stop up to the energized upper contact bar, with weight-driven heft and bounce.
+ * Solid switching cabinet body and lever geometry (3D build): the cabinet is a chamfered brass box with real
+ * depth behind the drawn faceplate (local away is the depth axis, positive away from the viewer). Each lever is
+ * an extruded brass T-paddle with a round hinge pin, pivoting in the cabinet plane from down to up.
  */
-export const crossbarLevers = defineShape({
-  name: 'crossbar-levers',
-  about:
-    'A row of 3 to 7 pinned brass crossbar levers of c0 and c1 snapping left to right into energized c2 contact latches.',
-  thin: '',
-  params: {
-    rx: 0.86,
-    ry: 0.5,
-    /** Number of levers (3..7). */
-    count: 5,
-    /** Current effect time in seconds. */
-    tNow: 0,
-    /** Time of first lever flip in seconds. */
-    t0: 0.12,
-    /** Stagger delay between levers in seconds. */
-    delay: 0.1,
-    /** Duration of each mechanical snap in seconds. */
-    snapDur: 0.11,
-    /** Visual paddle heft & overshoot weight (0.55..1.65). */
-    weight: 1.0,
-    /** 1 for crisp bounce overshoot, 0 for calm reduced-motion slide. */
-    bouncy: 1,
-  },
-  glsl: `${CROSSBAR_GLSL}
-vec4 shape(vec2 uv) {
-  float n = clamp(floor(p_count + 0.5), 3.0, 7.0);
-  float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
+export type Pt = readonly [number, number];
 
-  // Scale lever width smoothly with barCount and barWeight so bars never collide at n=7, weight=1.65.
-  float slotStep = (p_rx * 1.48) / max(n - 1.0, 1.0);
-  float padW = min(slotStep * 0.35, max((0.048 + 0.034 * p_weight) * (5.0 / max(n, 3.5)), 1.4 * px));
-  float stemW = max(padW * 0.42, 0.9 * px);
-  float travel = p_ry * 0.4;
+/** A chamfered rectangle outline of [right, up] points, counterclockwise. */
+function chamferRect(hw: number, hh: number, c: number): Pt[] {
+  return [
+    [hw - c, -hh], [hw, -hh + c], [hw, hh - c], [hw - c, hh],
+    [-hw + c, hh], [-hw, hh - c], [-hw, -hh + c], [-hw + c, -hh],
+  ];
+}
 
-  vec4 outCol = vec4(0.0);
-
-  for (int i = 0; i < 7; i++) {
-    float fi = float(i);
-    if (fi < n) {
-      float sx = rjsSlotX(fi, n, p_rx);
-      float prog = rjsFlipProgress(fi, p_tNow, p_t0, p_delay, p_snapDur);
-      float bounce = p_bouncy > 0.5 ? rjsFlipOvershoot(fi, p_tNow, p_t0, p_delay, p_snapDur, p_weight) : 0.0;
-
-      // Lever swings from -travel (down/idle) to +travel (up/latched) with mechanical overshoot.
-      float yHead = mix(-travel, travel, prog) + bounce * travel * 0.65;
-      vec2 q = uv - vec2(sx, 0.0);
-
-      // Central brass hinge pivot pin.
-      float dPivot = length(q) - max(stemW * 1.15, 0.024);
-
-      // Lever arm connecting pivot (0) to handle head (yHead).
-      float yMid = yHead * 0.5;
-      float halfLen = max(abs(yHead) * 0.5, 0.02);
-      float dStem = rjsBox(q - vec2(0.0, yMid), vec2(stemW, halfLen));
-
-      // Heavy chamfered brass crossbar T-paddle at yHead.
-      float padH = 0.048 + 0.028 * p_weight;
-      float dHead = rjsBox(q - vec2(0.0, yHead), vec2(padW, padH)) - 0.012;
-
-      float d = min(min(dPivot, dStem), dHead);
-      float inkD = d * max(1.0, 0.13 / max(padW, 1e-4));
-      float bodyA = fillw(d, 0.09);
-
-      // Crisp contact freshness flash right when this lever snaps home (restrained so flying sparks read cleanly).
-      float sinceSnap = p_tNow - (p_t0 + fi * p_delay + p_snapDur * 0.72);
-      float hitFlash = (sinceSnap >= 0.0 && sinceSnap < 0.2) ? (1.0 - sinceSnap / 0.2) : 0.0;
-      float latched = smoothstep(0.75, 0.98, prog);
-
-      vec3 idleCol = mix(c1, c0, 0.44);
-      vec3 activeCol = mix(c0, c2, 0.28 + 0.42 * hitFlash);
-      vec3 levCol = mix(idleCol, activeCol, latched);
-
-      // Crisp metallic specular highlight bar across the brass paddle face.
-      float glintMask = fillw(rjsBox(q - vec2(0.0, yHead + padH * 0.28), vec2(padW * 0.72, max(padH * 0.24, 0.01))), 0.06);
-      levCol = mix(levCol, c2, glintMask * (0.42 + 0.45 * latched));
-
-      // Pivot rivet centre accent.
-      float pinMask = fillw(length(q) - stemW * 0.6, 0.06);
-      levCol = mix(levCol, mix(c1, c2, latched * 0.7), pinMask);
-
-      float headGlow = EDGE * (0.2 * latched + 0.45 * hitFlash) * halo(max(dHead, 0.0), 0.08 + 0.04 * hitFlash);
-      float a = clamp(max(bodyA, headGlow), 0.0, 1.0);
-      vec3 finalCol = mix(c2, inked(levCol, inkD), bodyA);
-
-      outCol = rjsOver(vec4(finalCol, a), outCol);
-    }
+/** A closed convex prism: outline in the right/up plane, extruded from awayFront to awayBack (awayBack > awayFront). */
+function prism(outline: readonly Pt[], awayFront: number, awayBack: number): {
+  kind: 'custom'; positions: number[]; indices: number[];
+} {
+  const n = outline.length;
+  const positions: number[] = [];
+  for (const [x, z] of outline) positions.push(x, awayFront, z);
+  for (const [x, z] of outline) positions.push(x, awayBack, z);
+  const indices: number[] = [];
+  for (let i = 1; i < n - 1; i += 1) {
+    indices.push(0, i, i + 1);
+    indices.push(n, n + i + 1, n + i);
   }
-  return outCol;
-}`,
-});
+  for (let i = 0; i < n; i += 1) {
+    const j = (i + 1) % n;
+    indices.push(i, n + i, n + j);
+    indices.push(i, n + j, j);
+  }
+  return { kind: 'custom', positions, indices };
+}
+
+/** Chamfered brass cabinet chassis whose faceplate card lies on its front plane. */
+export const cabinetBody = prism(chamferRect(0.86, 0.48, 0.14), 0.06, 0.34);
+/** Narrower rear service box stepped behind the chassis. */
+export const cabinetBack = prism(chamferRect(0.73, 0.4, 0.11), 0.34, 0.44);
+
+/**
+ * A solid brass crossbar lever: hinge pin at the origin, narrow stem and heavy chamfered T-paddle reaching up by
+ * `travel`, at the cabinet's hinge plane so `tilt` swings it from down (idle) to up (latched).
+ */
+export function leverGeometry(weight: number, barCount: number): {
+  kind: 'extrude'; outline: Pt[]; depth: number; bevel: number;
+} {
+  const n = Math.max(3, Math.min(7, Math.round(barCount)));
+  const slotStep = (0.86 * 1.48) / Math.max(n - 1, 1);
+  const padW = Math.min(slotStep * 0.35, Math.max((0.048 + 0.034 * weight) * (5 / Math.max(n, 3.5)), 0.026));
+  const stemW = padW * 0.42;
+  const padH = 0.048 + 0.028 * weight;
+  const travel = 0.48 * 0.4;
+  const rP = Math.max(stemW * 1.15, 0.024);
+  const yTop = Math.sqrt(Math.max(1e-6, rP * rP - stemW * stemW));
+  const ch = Math.min(0.014, padW * 0.25);
+  const yBase = travel - padH;
+  const yTopPad = travel + padH;
+  const outline: Pt[] = [
+    [stemW, yTop],
+    [stemW, yBase], [padW - ch, yBase], [padW, yBase + ch],
+    [padW, yTopPad - ch], [padW - ch, yTopPad],
+    [-padW + ch, yTopPad], [-padW, yTopPad - ch],
+    [-padW, yBase + ch], [-padW + ch, yBase],
+    [-stemW, yBase], [-stemW, yTop],
+  ];
+  // Round hinge pin under the stem, walked counterclockwise from the left attachment round to the right one.
+  const aR = Math.atan2(yTop, stemW);
+  const aL = Math.PI - aR;
+  const arc = 6;
+  for (let k = 1; k < arc; k += 1) {
+    const a = aL + ((2 * Math.PI + aR - aL) * k) / arc;
+    outline.push([Math.cos(a) * rP, Math.sin(a) * rP]);
+  }
+  return { kind: 'extrude', outline, depth: 0.075, bevel: 0.008 };
+}
 
 /**
  * Energized upper route trace, bold directional routing chevrons, post-latch surge wave, and per-slot

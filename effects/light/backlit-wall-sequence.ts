@@ -1,6 +1,9 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { backlitWallSequence } from '../../shapes/backlit-wall-sequence.ts';
 import { wallFloorWash } from '../../shapes/light-backlit-wall-sequence-depth.ts';
+import {
+  PLAQUE_FACE, WALL_AWAY, WALL_DEPTH, plaqueSolid, wallSolid,
+} from '../../shapes/backlit-wall-sequence-solid.ts';
 
 type WallBuilder = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
 type WallParams = Readonly<Record<'span' | 'radius' | 'spread' | 'rim' | 'arch' | 'linger', number>>;
@@ -41,13 +44,43 @@ function illuminate(fx: WallBuilder, calm: number) {
   const halfW = 0.4875 * spacing;
   const halfH = TILE_HALF_H * 0.5 * spacing;
   const liftFor = (lane: number) => (mid > 0.5 ? arch * (1 - 2 * Math.pow(Math.abs(lane / mid), 2)) : 0);
-  // The wall stands upright with its foot just above the floor at the origin.
+  // The wall stands upright with its foot just above the floor at the origin. In 3D it is a real solid wall slab
+  // set slightly back from the depth origin so the tile lights sit in front of its face and light it as the wave
+  // passes; the drawn backlight and plates stand upright in the same wall plane.
   const pos: [number, number] = [0, (TILE_HALF_H + Math.abs(arch)) * 0.5 * spacing + FLOOR_GAP];
-  const surface = { dur: duration, pos, size: (u: number) => width * size(u) };
-  fx.shape(backlitWallSequence, { ...surface, name: 'tiles', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...common, layer: 0 } });
-  fx.shape(backlitWallSequence, { ...surface, name: 'spill', color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.75, p: { ...common, layer: 1 } });
-  fx.shape(backlitWallSequence, { ...surface, name: 'rims', color: 'primary', color2: 'secondary', color3: 'core', glow: 0.35, p: { ...common, layer: 2 } });
-  fx.shape(backlitWallSequence, { ...surface, name: 'plaques', color: 'accent', color2: 'secondary', color3: 'primary', glow: 0, p: { ...common, layer: 3 } });
+  const wallPos: [number, number, number] = [0, WALL_AWAY * spacing, pos[1]];
+  const faceZ = (u: number): number => (-WALL_AWAY + (WALL_DEPTH * 0.5 + 0.004) * size(u)) * spacing;
+  const overlay = {
+    dur: duration, facing: 'upright' as const,
+    pos: (u: number): [number, number, number] => [0, pos[1], faceZ(u)],
+    size: (u: number) => width * size(u),
+  };
+
+  // The tile wall: one carved solid slab whose chamfered tiles are joined by thin webs at mid-height, with real
+  // thickness and stepped depth across its face. Positions and size are in spacing units so it grows and fades
+  // exactly as the drawn wall did. Flat hosts keep the original drawn tiles through the fallback.
+  fx.mesh({
+    name: 'tiles', dur: duration, geometry: wallSolid(count, arch), size: (u: number) => spacing * size(u),
+    pos: wallPos, variation: 0,
+    color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.5, emissive: 0.04,
+    fallback: 'none',
+  });
+  // The carved wall face keeps its drawn stone detail: the tile drawing lies upright on the slab's front face.
+  fx.shape(backlitWallSequence, { ...overlay, name: 'tiles', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...common, layer: 0 } });
+  // The backlight halo and bright lip stand upright in the wall face just proud of the tiles, behind the plaques.
+  fx.shape(backlitWallSequence, { ...overlay, name: 'spill', color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.75, p: { ...common, layer: 1 } });
+  fx.shape(backlitWallSequence, { ...overlay, name: 'rims', color: 'primary', color2: 'secondary', color3: 'core', glow: 0.35, p: { ...common, layer: 2 } });
+
+  // Each raised geometric plaque is a solid beveled plate proud of the wall face, placed at its lane's height and
+  // catch the light of that tile as the wave passes.
+  for (let i = 0; i < count; ++i) {
+    fx.mesh({
+      name: 'plaques', dur: duration, geometry: plaqueSolid(i, count, offset, radius, arch),
+      size: (u: number) => spacing * size(u), pos: wallPos, variation: 0,
+      color: 'secondary', color2: 'accent', color3: 'primary', rim: 0.6, emissive: 0.06,
+      fallback: 'none',
+    });
+  }
 
   // The backlight spills onto the floor in front of the wall: one soft pool and the projected silhouette of the
   // raised plaque per tile, lying flat on the ground and chasing the same wave as the wall (glow still upright
@@ -77,7 +110,10 @@ function illuminate(fx: WallBuilder, calm: number) {
     fx.field({
       name: 'spill', sprite: 'mote', at: Math.max(0, at), emit: emitFor, count: tileCount,
       life: calm > 0 ? [0.46, 0.78] : [0.4, 0.6],
-      from3d: { shape: 'box', at: [x, y, 0.12], w: halfW * 1.3, h: halfH * 1.05, d: 0.26 },
+      from3d: {
+        shape: 'box', at: [x, y, (PLAQUE_FACE + 0.12) * spacing],
+        w: halfW * 1.3, h: halfH * 1.05, d: 0.26 * spacing,
+      },
       dir: Math.PI / 2, spread: 2.2, tilt: 0.5,
       speed: [0.1 * sizeK * calmK, 0.38 * sizeK * calmK],
       drag: 1.4, dragZ: 1.2, gravity: -5.5 * calmK, gravityZ: 0.4 * calmK,

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, fade, keys, ramp, TAU } from '../../core/index.ts';
-import type { Curve, Fx, Vec2 } from '../../core/index.ts';
+import type { Curve, Fx, Vec3 } from '../../core/index.ts';
 import { coralHeads, inkPools } from '../../shapes/ambient-coral-ink-threads.ts';
 
 type Params =
@@ -25,33 +25,25 @@ const EXTENT = 2.5;
 const EXTENT_MAX = 3.2;
 const MAX_CORAL = 6;
 
-/** Coral head and ink pool anchors: a ring of heads, seeded in turn, spacing and lean. */
-function reefLayout(fx: Fx<Params>): Vec2[] {
-  const n = Math.max(3, Math.min(MAX_CORAL, Math.round(fx.p.coralCount)));
-  const radius = fx.p.ringRadius;
+/** Coral head and ink pool anchors arranged on a tilted 3D reef ring, seeded in turn, spacing and depth. */
+function reefLayout(fx: Fx<Params>): { spots: Vec3[]; angles: number[] } {
+  const { coralCount, ringRadius } = fx.p as Record<Params, number>;
+  const n = Math.max(3, Math.min(MAX_CORAL, Math.round(coralCount)));
   const turn = fx.rand.range(0, TAU);
-  const out: Vec2[] = [];
+  const spots: Vec3[] = [];
+  const angles: number[] = [];
   for (let i = 0; i < MAX_CORAL; i += 1) {
     if (i < n) {
       const a = turn + (i / n) * TAU + fx.rand.range(-0.2, 0.2);
-      const r = radius * (0.84 + 0.22 * fx.rand.next());
-      out.push([Math.cos(a) * r, Math.sin(a) * r * 0.88]);
+      const r = ringRadius * (0.84 + 0.22 * fx.rand.next());
+      spots.push([Math.cos(a) * r, Math.sin(a) * r * 0.82, Math.sin(a - 1.05) * r * 0.68]);
+      angles.push(a);
     } else {
-      out.push([0, 0]);
+      spots.push([0, 0, 0]);
+      angles.push(0);
     }
   }
-  return out;
-}
-
-/** The node positions as the shape parameters x0..x5 and y0..y5. */
-function posParams(spots: Vec2[]): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (let i = 0; i < MAX_CORAL; i += 1) {
-    const p = spots[i] ?? [0, 0];
-    out[`x${i}`] = p[0];
-    out[`y${i}`] = p[1];
-  }
-  return out;
+  return { spots, angles };
 }
 
 /** Pair of coral heads the k-th thread stitches between: the ring in order, then inner chords. */
@@ -63,50 +55,53 @@ function pairOf(k: number, n: number): [number, number] {
 
 /** Shared builder for the full-motion and calm reduced-motion versions. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const { coralCount, coralSize, ringRadius, threads, threadWidth, bow, curl, linger, drops, motes } = fx.p;
+  const { coralCount, coralSize, ringRadius, threads, threadWidth, bow, curl, linger, drops, motes } = fx.p as Record<Params, number>;
   const n = Math.max(3, Math.min(MAX_CORAL, Math.round(coralCount)));
   const m = Math.max(3, Math.min(9, Math.round(threads)));
-  const spots = reefLayout(fx);
-  const pos = posParams(spots);
+  const { spots, angles } = reefLayout(fx);
   const nodeSize = 0.24 + 0.2 * coralSize;
+  const coralQuad = coralSize * 1.35;
+  const poolQuad = nodeSize * 3.0;
 
-  // 1. Coral heads. The opening layer grows them out of their bases; the held layer takes over once they are full
-  //    and sways gently, then retracts them on stop. The shader's sway and pulse run on whole cycles of U, so the
-  //    opening's last frame and the held layer's first frame meet exactly.
-  if (!calm) {
+  // 1. Coral heads stand in 3D space around the reef ring, gently turned toward the centre so 0° and 45° reveal real parallax and orientation.
+  for (let i = 0; i < n; i += 1) {
+    const spot = spots[i]!;
+    const yaw = Math.max(-0.35, Math.min(0.35, Math.cos(angles[i]!) * 0.35));
+    const facing: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)];
+    const poolPos: Vec3 = [spot[0] + facing[0] * 0.06, spot[1], spot[2] + facing[2] * 0.06];
+    if (!calm) {
+      fx.shape(coralHeads, {
+        name: 'coral', loop: false, dur: OPEN - 0.002, pos: spot, facing, size: coralQuad,
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.22,
+        p: { x0: 0, y0: 0, x1: i, count: 1, grow: ramp(0, 1, ease.outCubic), sway: 1, csize: coralSize },
+        close: { size: keys([0, 1], [0.4, 0], [1, 0]), p: { grow: keys([0, 1], [0.4, 0], [1, 0]) } },
+      });
+    }
     fx.shape(coralHeads, {
-      name: 'coral', loop: false, dur: OPEN, size: EXTENT_MAX,
+      name: 'coral', at: calm ? 0 : OPEN, dur: PERIOD, loop: true, pos: spot, facing, size: coralQuad,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.22,
-      p: { ...pos, count: n, grow: ramp(0, 1, ease.outCubic), sway: 1, csize: coralSize },
+      p: { x0: 0, y0: 0, x1: i, count: 1, grow: 1, sway: calm ? 0.25 : 1, csize: coralSize },
       close: { size: keys([0, 1], [0.4, 0], [1, 0]), p: { grow: keys([0, 1], [0.4, 0], [1, 0]) } },
     });
-  }
-  fx.shape(coralHeads, {
-    name: 'coral', at: calm ? 0 : OPEN, dur: PERIOD, loop: true, size: EXTENT_MAX,
-    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.22,
-    p: { ...pos, count: n, grow: 1, sway: calm ? 0.25 : 1, csize: coralSize },
-    close: { size: keys([0, 1], [0.4, 0], [1, 0]), p: { grow: keys([0, 1], [0.4, 0], [1, 0]) } },
-  });
 
-  // 2. Ink pools at the nodes, swelling with the coral and pulsing gently with each thread arriving.
-  if (!calm) {
+    // 2. Ink pools sit flush in front of each coral head at its own 3D depth and facing.
+    if (!calm) {
+      fx.shape(inkPools, {
+        name: 'inkNodes', loop: false, dur: OPEN - 0.002, pos: poolPos, facing, size: poolQuad,
+        color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.45,
+        p: { x0: 0, y0: 0, x1: i, count: 1, grow: ramp(0, 1, ease.outCubic), pulse: 1, nsize: nodeSize },
+        close: { size: keys([0, 1], [0.35, 0], [1, 0]), p: { grow: keys([0, 1], [0.35, 0], [1, 0]) } },
+      });
+    }
     fx.shape(inkPools, {
-      name: 'inkNodes', loop: false, dur: OPEN, size: EXTENT_MAX,
+      name: 'inkNodes', at: calm ? 0 : OPEN, dur: PERIOD, loop: true, pos: poolPos, facing, size: poolQuad,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.45,
-      p: { ...pos, count: n, grow: ramp(0, 1, ease.outCubic), pulse: 1, nsize: nodeSize },
+      p: { x0: 0, y0: 0, x1: i, count: 1, grow: 1, pulse: calm ? 0.15 : 1, nsize: nodeSize },
       close: { size: keys([0, 1], [0.35, 0], [1, 0]), p: { grow: keys([0, 1], [0.35, 0], [1, 0]) } },
     });
   }
-  fx.shape(inkPools, {
-    name: 'inkNodes', at: calm ? 0 : OPEN, dur: PERIOD, loop: true, size: EXTENT_MAX,
-    color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.45,
-    p: { ...pos, count: n, grow: 1, pulse: calm ? 0.15 : 1, nsize: nodeSize },
-    close: { size: keys([0, 1], [0.35, 0], [1, 0]), p: { grow: keys([0, 1], [0.35, 0], [1, 0]) } },
-  });
 
-  // 3. Ink threads. Each thread stitches from one coral head to another along a bowed, rippling curve: it grows in,
-  //    lingers, then drains back into the far head. Threads are staggered through the cycle so the web is always
-  //    building somewhere. On stop they retract to zero width.
+  // 3. Ink threads stitch between the 3D coral heads along bowed, rippling [x, y, z] curves through space.
   const growA = 0.05;
   const growB = 0.46;
   const retA = growB + linger * 0.42;
@@ -118,8 +113,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   for (let k = 0; k < m; k += 1) {
     const [ia, ib] = pairOf(k, n);
-    const A = spots[ia] ?? [0, 0];
-    const B = spots[ib] ?? [0, 0];
+    const A = spots[ia]!;
+    const B = spots[ib]!;
     const dx = B[0] - A[0];
     const dy = B[1] - A[1];
     const len = Math.hypot(dx, dy) || 1;
@@ -127,17 +122,22 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const ny = dx / len;
     const mx = (A[0] + B[0]) / 2;
     const my = (A[1] + B[1]) / 2;
+    const mz = (A[2] + B[2]) / 2;
     const side = fx.rand.sign() * fx.rand.range(0.6, 1.1);
+    const sideZ = fx.rand.sign() * fx.rand.range(0.5, 1.0);
     const wob = fx.rand.range(0, TAU);
     const ctrlX = mx + nx * (bow * 2 * side);
     const ctrlY = my + ny * (bow * 2 * side);
-    const path = (s: number, u: number): Vec2 => {
+    const ctrlZ = mz + bow * 1.6 * sideZ;
+    const path = (s: number, u: number): Vec3 => {
       const iq = 1 - s;
       const x = iq * iq * A[0] + 2 * iq * s * ctrlX + s * s * B[0];
       const y = iq * iq * A[1] + 2 * iq * s * ctrlY + s * s * B[1];
-      if (calm) return [x, y];
+      const z = iq * iq * A[2] + 2 * iq * s * ctrlZ + s * s * B[2];
+      if (calm) return [x, y, z];
       const w = curl * Math.sin(Math.PI * s) * Math.sin(TAU * (2 * u + s) + wob);
-      return [x + nx * w, y + ny * w];
+      const wz = curl * 0.75 * Math.sin(Math.PI * s) * Math.sin(TAU * (2 * u + s) + wob + 1.1);
+      return [x + nx * w, y + ny * w, z + wz];
     };
     const head: Curve = calm ? 1 : (u: number) => ease.inOut(clamp01((u - growA) / (growB - growA)));
     const tail: Curve = calm ? 0 : (u: number) => ease.inOut(clamp01((u - retA) / Math.max(0.08, retB - retA)));
@@ -159,7 +159,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // 4. Ink droplets bead on the ring and fall with real gravity, stretching along their short drop.
+  // 4. Ink droplets bead on the ring and fall with real gravity, fanning in depth across the reef.
   fx.sprites({
     name: 'inkDrops',
     sprite: 'mote',
@@ -169,6 +169,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rate: drops * fx.intensity,
     life: [0.5, 0.75],
     from: { shape: 'ring', r: ringRadius * 0.94 },
+    depthOffset: p => (p.r[3] - 0.5) * ringRadius * 1.6,
     dir: -Math.PI / 2,
     spread: 0.6,
     speed: [0.12, 0.45],
@@ -184,7 +185,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { size: fall(0), alpha: keys([0, 1], [0.22, 1], [0.45, 0], [1, 0]) },
   });
 
-  // 5. Tiny buoyant motes drifting about the reef.
+  // 5. Tiny buoyant motes drifting through the 3D volume around the reef.
   fx.sprites({
     name: 'motes',
     sprite: 'mote',
@@ -194,6 +195,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rate: motes * fx.intensity,
     life: [0.75, 1.0],
     from: { shape: 'disc', r: ringRadius * 0.8 },
+    depthOffset: p => (p.r[3] - 0.5) * ringRadius * 1.9,
     speed: [0.05, 0.22],
     gravity: -0.16,
     drag: 0.5,

@@ -33,10 +33,11 @@ function openRoad(fx: Fx<Param>, calm: boolean) {
   const dissolve = (u: number) => ease.smooth(clamp01((u - DISSOLVE_FROM) / (DISSOLVE_TO - DISSOLVE_FROM)));
   const endAlpha = (u: number) => 1 - ease.smooth(clamp01((u - 0.94) / 0.03));
 
-  // The road itself: a pale strip that widens behind the passing line, then breaks apart.
+  // The road itself: a pale strip lying on the ground that widens behind the passing line, then breaks apart.
   fx.shape(paleRoad, {
     name: 'road',
-    pos: [cx, 0],
+    space: 'ground',
+    pos: [cx, 0, 0.015],
     size: [halfL / ROAD_X, width / SPAN],
     color: 'primary',
     color2: 'secondary',
@@ -57,6 +58,7 @@ function openRoad(fx: Fx<Param>, calm: boolean) {
   });
   fx.light({
     name: 'road',
+    space: 'ground',
     color: 'core',
     radius: width * 1.6 * k,
     pos: [cx, 0],
@@ -64,10 +66,11 @@ function openRoad(fx: Fx<Param>, calm: boolean) {
       fx.intensity * 1.8 * ease.smooth(clamp01(u / 0.12)) * (1 - ease.smooth(clamp01((u - 0.64) / 0.28))),
   });
 
-  // The pale light line that races along the lane from the near end to the far end.
-  const linePath = (s: number): readonly [number, number] => [s * length, bow * Math.sin(Math.PI * s)];
+  // The pale light line that races along the lane on the ground from the near end to the far end.
+  const linePath = (s: number): readonly [number, number, number] => [s * length, bow * Math.sin(Math.PI * s), 0.035];
   fx.ribbon({
     name: 'line',
+    space: 'ground',
     path: (s) => linePath(s),
     head: headAt,
     tail: 0,
@@ -80,6 +83,7 @@ function openRoad(fx: Fx<Param>, calm: boolean) {
   });
   fx.ribbon({
     name: 'line',
+    space: 'ground',
     path: (s) => linePath(s),
     head: headAt,
     tail: 0,
@@ -91,14 +95,16 @@ function openRoad(fx: Fx<Param>, calm: boolean) {
     segments: 40,
   });
 
-  // Two bright rims that split apart behind the travelling line as the road opens.
+  // Two bright rims on the ground that split apart behind the travelling line as the road opens.
   for (const side of [-1, 1]) {
-    const rim = (s: number, u: number): readonly [number, number] => [
+    const rim = (s: number, u: number): readonly [number, number, number] => [
       s * length,
       side * width * opened(s, u) * 0.93 + bow * Math.sin(Math.PI * s),
+      0.045,
     ];
     fx.ribbon({
       name: 'edges',
+      space: 'ground',
       path: rim,
       head: headAt,
       tail: 0,
@@ -111,6 +117,7 @@ function openRoad(fx: Fx<Param>, calm: boolean) {
     });
     fx.ribbon({
       name: 'edges',
+      space: 'ground',
       path: rim,
       head: headAt,
       tail: 0,
@@ -128,6 +135,7 @@ function openRoad(fx: Fx<Param>, calm: boolean) {
   for (const side of [-1, 1]) {
     fx.sprites({
       name: 'motes',
+      space: 'ground',
       sprite: 'mote',
       count: perSide,
       emit: Math.max(0.05, uHead * fx.duration),
@@ -141,15 +149,17 @@ function openRoad(fx: Fx<Param>, calm: boolean) {
       drag: 1.2,
       size: [0.03, 0.062],
       sizeOver: u => 0.6 + 0.4 * Math.sin(Math.PI * Math.min(1, u)),
+      depthOffset: p => 0.06 + (0.28 + 0.55 * rise * p.r[3]) * p.u,
       color: ['core', 'primary', 'secondary'],
       alphaOver: fade(0.12, 0.55),
       glow: 0.7,
     });
   }
 
-  // A quick spray of pale sparks flies ahead as the line launches.
+  // A quick spray of pale sparks flies ahead along the ground as the line launches.
   fx.sprites({
     name: 'sparks',
+    space: 'ground',
     sprite: 'spark',
     count: Math.max(1, Math.round(sparks * fx.intensity * (calm ? 0.5 : 1))),
     emit: 0.03,
@@ -162,6 +172,7 @@ function openRoad(fx: Fx<Param>, calm: boolean) {
     size: [0.035, 0.07],
     aspect: [2.2, 4.2],
     rot: 'velocity',
+    depthOffset: p => 0.08 + p.r[3] * 0.55 * Math.sin(Math.min(1, p.u) * Math.PI * 0.85),
     color: ['core', 'primary', 'secondary'],
     alphaOver: fade(0.05, 0.6),
     glow: 0.9,

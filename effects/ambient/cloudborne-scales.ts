@@ -11,7 +11,7 @@ export default defineEffect({
     zh: ['云中龙鳞闪光', '龙鳞穿云', '云间游龙', '鳞片反光'],
   },
   events: ['spawn'],
-  timing: 'once', duration: 3.2, extent: 3.75, extentMax: 4.95,
+  timing: 'once', duration: 3.2, center: [0, 2.067], extent: 3.75, extentMax: 4.95,
   elemental: true, kind: 'fog', objects: ['scales'],
   params: {
     radius: { default: 2.65, min: 1.85, max: 3.15, about: 'Half span of the glimpse, in world units.' },
@@ -39,6 +39,10 @@ export default defineEffect({
     const back = (x: number, u: number) => 0.32 * x + bend * Math.sin(4.5 * x + turn(u));
     const open = keys([0, 0], [0.1, 0.73], [0.21, 1], [0.74, 1], [0.9, 0.61], [0.97, 0]);
     const body = (u: number) => span * open(u);
+    const height = span * 0.78;
+    const slope = 1.25 * girth;
+    const sweep = slope / Math.hypot(1, slope);
+    const crest = (u: number) => body(u) * (girth + bend * Math.sin(turn(u)));
     const bank = keys([0, 0], [0.08, 0.8], [0.18, 1], [0.8, 1], [0.93, 0.47], [0.98, 0]);
 
     // The far wisps sit behind the arc; the nearer cloud lips occlude its ends. The far wisps keep their flat
@@ -48,14 +52,18 @@ export default defineEffect({
       const x = 0.42 * side;
       fx.shape(highCloud, {
         name: 'wisps', size: [u => span * clouds * bank(u), u => span * clouds * 0.48 * bank(u)],
-        pos: u => [body(u) * (x + 0.12 * (0.5 - u) * motion), body(u) * (back(x, u) - 0.29 * side)],
+        pos: u => [body(u) * (x + 0.12 * (0.5 - u) * motion), height + body(u) * (back(x, u) - 0.29 * side), -body(u) * clouds * 0.27],
         color: 'primary', color2: 'secondary', color3: 'accent', p: { side, curl: u => offset + 4 * motion * u },
       });
     }
-    fx.shape(cloudScales, {
-      name: 'scales', size: body, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.12,
-      p: { bend, girth, count, turn, shine, slide: u => offset + speed * u * motion, phase: u => (u - 0.5) * 8 * motion - 0.8 },
-    });
+    // Both halves share the crest and the same unwrapped lattice, but recede on opposite sides.
+    for (const side of [-1, 1]) {
+      fx.shape(cloudScales, {
+        name: 'scales', size: body, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.12,
+        facing: [side * slope, 0, 1], pos: u => [0, height, crest(u)],
+        p: { side, bend, girth, count, turn, shine, slide: u => offset + speed * u * motion, phase: u => (u - 0.5) * 8 * motion - 0.8 },
+      });
+    }
     const n = Math.round(glints);
     for (let j = 0; j < n; j++) {
       const x = ((j + 0.5) / n - 0.5) * 1.12;
@@ -67,7 +75,7 @@ export default defineEffect({
         name: 'glints', color: 'core', color2: 'accent', glow: 0.95,
         pos: u => {
           const at = x + (u - peak) * speed * motion / (0.56 * count);
-          return [body(u) * at, body(u) * (back(at, u) + y)];
+          return [body(u) * at, height + body(u) * (back(at, u) + y), crest(u) - body(u) * (sweep * Math.abs(at) - 0.018)];
         },
         size: u => body(u) * reach * Math.max(0, 1 - ((u - peak) / pulse) ** 2) ** 2,
         rot: u => 0.15 + motion * (u - peak) * 2,
@@ -78,7 +86,7 @@ export default defineEffect({
       fx.volume({
         name: 'clouds', material: 'water', fallback: highCloud,
         size: [u => span * clouds * bank(u), u => span * clouds * 0.91 * bank(u)],
-        pos: u => [body(u) * (x + 0.055 * Math.sin(5 * u + side) * motion), body(u) * back(x, u)],
+        pos: u => [body(u) * (x + 0.055 * Math.sin(5 * u + side) * motion), height + body(u) * back(x, u), body(u) * clouds * 0.31],
         color: 'accent', color2: 'secondary', color3: 'core', glow: 0.5,
         thickness: u => 0.42 * (0.86 + 0.3 * bank(u)) + 0.07 * motion * u,
         density: u => 1.22 + 0.6 * bank(u),

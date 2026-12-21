@@ -83,6 +83,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const baseQuadY = (paneHalfD * 1.35) / 0.34;
   fx.shape(callStackBase, {
     name: 'basePedestal',
+    space: 'ground',
     loop: false,
     dur: OPEN,
     pos: [0, 0.0],
@@ -100,6 +101,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(callStackBase, {
     name: 'basePedestal',
+    space: 'ground',
     at: OPEN,
     dur: PERIOD,
     pos: [0, 0.0],
@@ -124,39 +126,58 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 2. Translucent stacked glass call-frame panes (part: 'glassPanes')
-  fx.shape(stackGlassPanes, {
-    name: 'glassPanes',
-    loop: false,
-    dur: OPEN,
-    pos: [0, stackCenterY],
-    size: [stackQuadX, stackQuadY],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'core',
-    glow: flat ? 0 : 0.45,
-    alpha: (u) => (u < 1 ? 1 : 0),
-    p: { ...paneParams, progress: ramp(0.12, 1, ease.outCubic) },
-    close: {
-      size: (e) => (e >= 0.52 ? 0 : 1),
-      p: { progress: closePanesProgress },
-    },
-  });
-  fx.shape(stackGlassPanes, {
-    name: 'glassPanes',
-    at: OPEN,
-    dur: PERIOD,
-    pos: [0, stackCenterY],
-    size: [stackQuadX, stackQuadY],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'core',
-    glow: flat ? 0 : 0.45,
-    p: { ...paneParams, progress: 1 },
-    close: {
-      size: (e) => (e >= 0.52 ? 0 : 1),
-      p: { progress: closePanesProgress },
-    },
-  });
+  // 3D-first: the drawing is a stack of horizontal glass plates, so each pane is its own plate card lying
+  // flat in space at its height (facing: 'floor'), rotating with the camera while the 2D view stacks them as before.
+  const bobAmpUv = calm ? 0.006 : 0.022;
+  const yStartUv = -0.80 + uvRy;
+  const progOpen = ramp(0.12, 1, ease.outCubic);
+  const paneHeight = (i: number, u: number, prog: number): [number, number, number] => {
+    const reveal = Math.min(1, Math.max(0, prog * frames - i));
+    const bob = Math.sin(u * TAU + i * 0.85 + phase * TAU) * bobAmpUv;
+    const slide = (1 - reveal) * 0.14;
+    return [0, stackCenterY + (yStartUv + i * uvSpacing + bob + slide) * stackQuadY, 0];
+  };
+  const paneClose = {
+    size: (e: number) => (e >= 0.52 ? 0 : 1),
+    p: { progress: closePanesProgress },
+  };
+  // Each pane card is tight around its drawn diamond (the shape fills 0.80 across and 0.50 down) so the
+  // invisible padding does not inflate the layer's bounds.
+  const paneSizeX = halfW / 0.80;
+  const paneSizeY = paneHalfD / 0.50;
+  for (let i = 0; i < frames; i += 1) {
+    fx.shape(stackGlassPanes, {
+      name: 'glassPanes',
+      loop: false,
+      dur: OPEN,
+      pos: (u) => paneHeight(i, u, progOpen(u)),
+      facing: 'floor',
+      size: [paneSizeX, paneSizeY],
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'core',
+      glow: flat ? 0 : 0.45,
+      alpha: (u) => (u < 1 ? 1 : 0),
+      p: { ...paneParams, progress: progOpen, only: i },
+      close: paneClose,
+    });
+  }
+  for (let i = 0; i < frames; i += 1) {
+    fx.shape(stackGlassPanes, {
+      name: 'glassPanes',
+      at: OPEN,
+      dur: PERIOD,
+      pos: (u) => paneHeight(i, u, 1),
+      facing: 'floor',
+      size: [paneSizeX, paneSizeY],
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'core',
+      glow: flat ? 0 : 0.45,
+      p: { ...paneParams, progress: 1, only: i },
+      close: paneClose,
+    });
+  }
 
   // ---- 3. Active top-frame highlight rim & call-pointer brackets (part: 'activeRim')
   const topScale = 0.91;
@@ -167,10 +188,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(activeFrameRim, {
     name: 'activeRim',
+    facing: 'floor',
     loop: false,
     at: OPEN * 0.45,
     dur: OPEN * 0.55,
-    pos: (u) => [0, firstPaneY + towerSpan * ease.outCubic(u)],
+    pos: (u) => [0, firstPaneY + towerSpan * ease.outCubic(u), 0],
     size: [
       (u) => rimQuadX * (0.45 + 0.55 * ease.outBack(u)),
       (u) => rimQuadY * (0.45 + 0.55 * ease.outBack(u)),
@@ -185,9 +207,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(activeFrameRim, {
     name: 'activeRim',
+    facing: 'floor',
     at: OPEN,
     dur: PERIOD,
-    pos: (u) => [0, topPaneY + Math.sin(u * TAU + topPhaseOff) * bobAmpWorld],
+    pos: (u) => [0, topPaneY + Math.sin(u * TAU + topPhaseOff) * bobAmpWorld, 0],
     size: [rimQuadX, rimQuadY],
     color: 'accent',
     color2: 'core',
@@ -210,8 +233,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
         path: (s, u) => {
           const y = 0.08 + (topPaneY - 0.04) * s;
           const taperX = halfW * (1.03 - 0.09 * s);
-          const wave = calm ? 0 : Math.sin(s * Math.PI * 2 - u * pulses * TAU + phase * TAU) * 0.032 * spine;
-          return [side * (taperX + 0.16 + wave), y];
+          const swing = Math.sin(s * Math.PI * 2 - u * pulses * TAU + phase * TAU);
+          const wave = calm ? 0 : swing * 0.032 * spine;
+          const bowZ = calm ? 0 : Math.sin(s * Math.PI * 2 - u * pulses * TAU + phase * TAU + 1.1) * 0.16 * spine;
+          return [side * (taperX + 0.16 + wave), y, side * 0.24 + bowZ];
         },
         width: ribW,
         taper: (s) => 0.18 + 0.82 * Math.sin(s * Math.PI),
@@ -247,6 +272,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.055, 0.092],
       sizeOver: moteSizeOver,
       alphaOver: moteAlphaOver,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.15,
       wobble: { amp: 0.06, freq: 1.2 },
       color: ['core', 'accent'],
       glow: flat ? 0 : 0.85,
@@ -270,6 +296,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       aspect: pix ? [1, 1.4] : [1.8, 3.0],
       sizeOver: keys([0, 0.6], [0.2, 1], [0.76, 0.72], [1, 0]),
       alphaOver: pix ? undefined : fade(0.08, 0.32),
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.0,
       color: ['core', 'primary', 'secondary'],
       glow: flat ? 0 : 0.88,
       close: shrinkParticle,
@@ -293,6 +320,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       aspect: pix ? [1, 1.4] : [1.8, 2.8],
       sizeOver: keys([0, 0.7], [0.2, 1], [0.75, 0.6], [1, 0]),
       alphaOver: pix ? undefined : fade(0.05, 0.4),
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.1,
       color: ['core', 'accent', 'primary'],
       glow: flat ? 0 : 0.88,
     });
@@ -331,6 +359,7 @@ export default defineEffect({
     zh: ['调用栈', '栈塔', '玻璃层叠', '堆栈帧', '递归', '程序调用', '全息堆叠'],
   },
   events: ['charge.gather', 'ui.target'],
+  kind: 'growth',
   timing: 'sustained',
   duration: PERIOD,
   release: RELEASE,

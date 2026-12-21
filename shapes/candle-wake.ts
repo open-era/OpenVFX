@@ -1,5 +1,29 @@
 import { defineShape } from '../core/define.ts';
 
+export const wakeLights = defineShape({
+  name: 'wake-lights',
+  about: 'Pools of light under the wicks or soft halos centred on the flame tongues.',
+  params: { count: 3, spread: 1, body: 0, size: 1, heat0: 0, heat1: 0, heat2: 0, y0: 0, y1: 0, y2: 0 },
+  glsl: `vec4 shape(vec2 uv) {
+    vec2 q = vec2(uv.x * ASPECT, uv.y) * p_spread;
+    vec3 light = vec3(0.0);
+    float alpha = 0.0;
+    for (int i = 0; i < 3; i++) {
+      if (float(i) < p_count) {
+        float heat = i == 0 ? p_heat0 : (i == 1 ? p_heat1 : p_heat2);
+        float y = i == 0 ? p_y0 : (i == 1 ? p_y1 : p_y2);
+        vec2 delta = q - vec2((float(i) - 0.5 * (p_count - 1.0)) * 1.46, y);
+        vec2 radius = p_body > 0.5 ? vec2(max(0.001, heat * p_size)) : vec2(0.95, 0.42);
+        float x = max(0.0, 1.0 - length(delta / radius));
+        float a = heat * (p_body > 0.5 ? 0.5 * pow(x, 1.9) : 0.55 * pow(x, 1.7));
+        light += a * mix(c0, c1, x * x);
+        alpha += a;
+      }
+    }
+    return vec4(light / max(alpha, 0.0001), alpha);
+  }`,
+});
+
 export const snuffer = defineShape({
   name: 'wake-snuffer',
   about: 'A spun metal cone with a rolled lip, reflected light under the rim and a ball finial.',

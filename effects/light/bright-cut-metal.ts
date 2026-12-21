@@ -1,5 +1,57 @@
 import { defineEffect, ease, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { brightCutMetal } from '../../shapes/bright-cut-metal.ts';
+
+/** Fit a unit-circumradius octagon to the shader's octagonal rim (apothem 0.872 of the quad half-size). */
+const OCT_FIT = 0.872 / Math.cos(Math.PI / 8);
+/** Thickness of the solid plate in local units (before size scales the circumradius). */
+const PLATE_H = 0.085;
+const PLATE_BEVEL = 0.02;
+/** Plate radius in local units, kept just inside the engraved face's opaque core so the flat view stays clean. */
+const PLATE_R = 0.94;
+/** Height of the drawn bright-cut faces above the plate's bottom, in the same local units. */
+const PLATE_FACE = PLATE_H + 0.006;
+/** The octagon's own rim slope, tan(22.5°): the wall leans in at the same angle so the flat view's silhouette stays inside the rim. */
+const PLATE_TAPER = Math.tan(Math.PI / 8);
+
+type Solid = { kind: 'custom'; positions: number[]; indices: number[] };
+
+/**
+ * A solid octagonal metal plate lying flat on the ground: right, away, up; bottom at z=0, top face at PLATE_H
+ * with a chamfered, slightly tapered rim. Wound counterclockwise from outside.
+ */
+function plateSolid(): Solid {
+  const wallTop = PLATE_H - PLATE_BEVEL;
+  const shoulderR = PLATE_R - PLATE_TAPER * wallTop;
+  const inner = shoulderR - PLATE_BEVEL;
+  const points: number[] = [];
+  const ring = (r: number, z: number): number => {
+    const start = points.length / 3;
+    for (let i = 0; i < 8; i += 1) {
+      const a = i * Math.PI / 4;
+      points.push(Math.cos(a) * r, Math.sin(a) * r, z);
+    }
+    return start;
+  };
+  const bottom = ring(PLATE_R, 0);
+  const shoulder = ring(shoulderR, wallTop);
+  const face = ring(inner, PLATE_H);
+  const low = points.length / 3;
+  points.push(0, 0, 0);
+  const high = points.length / 3;
+  points.push(0, 0, PLATE_H);
+  const indices: number[] = [];
+  for (let i = 0; i < 8; i += 1) {
+    const j = (i + 1) % 8;
+    indices.push(high, face + i, face + j);
+    indices.push(low, bottom + j, bottom + i);
+    indices.push(bottom + i, bottom + j, shoulder + j, bottom + i, shoulder + j, shoulder + i);
+    indices.push(shoulder + i, shoulder + j, face + j, shoulder + i, face + j, face + i);
+  }
+  return { kind: 'custom', positions: points, indices };
+}
+
+const PLATE_SOLID = plateSolid();
 
 export default defineEffect({
   id: 'light.bright-cut-metal',
@@ -46,21 +98,38 @@ export default defineEffect({
     const scale = radius * Math.sqrt(fx.intensity);
     const open = keys([0, 0], [0.08, 0.86], [0.16, 1], [0.72, 1], [0.83, 0.64], [0.95, 0]);
     const size = (u: number) => scale * open(u);
+    // A point on the plate's top face, `lift` local units above the engraved surface, at time u.
+    const onPlate = (lift: number) => (u: number): Vec3 => [0, 0, (PLATE_FACE + lift) * OCT_FIT * size(u)];
     const travel = keys([0.1, -1.12], [crossing, 0], [0.8, 1.1]);
     const sweep = (u: number) => travel(u) * (fx.reduced ? 0.18 : 1);
     const reveal = (u: number) => 0.76 * ease.outCubic(Math.max(0, Math.min(1, (u - 0.04) / 0.29)));
     const surface = { points: Math.round(points), waist, turn: turn + fx.rand.range(-0.06, 0.06),
       sweep, reveal, band, grain: fx.rand.range(1, 6), flare: flare * (fx.reduced ? 0.5 : 1) };
+
+    // 1. The engraved item itself: a solid octagonal metal plate resting on the floor, with a chamfered rim.
+    fx.mesh({
+      name: 'plate',
+      geometry: PLATE_SOLID,
+      size: (u: number) => OCT_FIT * size(u),
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      rim: 0.65, emissive: 0.06,
+      fallback: 'none',
+    });
+
+    // 2. Bright-cut faces laid on the plate's top, each layer a hair above the last so they never z-fight.
     fx.shape(brightCutMetal, {
-      name: 'plate', size, dur: fx.duration, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'plate', space: 'ground', pos: onPlate(0.004),
+      size, dur: fx.duration, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...surface, pass: 0 },
     });
     fx.shape(brightCutMetal, {
-      name: 'facets', size, dur: fx.duration, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'facets', space: 'ground', pos: onPlate(0.009),
+      size, dur: fx.duration, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...surface, pass: 1 },
     });
     fx.shape(brightCutMetal, {
-      name: 'glints', size, dur: fx.duration, glow: 0.5, color: 'secondary', color2: 'accent', color3: 'core',
+      name: 'glints', space: 'ground', pos: onPlate(0.014),
+      size, dur: fx.duration, glow: 0.5, color: 'secondary', color2: 'accent', color3: 'core',
       p: { ...surface, pass: 2 },
     });
     fx.sound('sparkle', { at: fx.duration * crossing, volume: 0.35 });

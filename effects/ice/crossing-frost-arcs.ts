@@ -49,12 +49,13 @@ export default defineEffect({
     for (const side of [-1, 1]) {
       const tilt = angle + fx.rand.range(-0.045, 0.045);
       const c = Math.cos(tilt), h = Math.sin(tilt);
-      // Displace a chord along its normal, keeping both midpoints at the hit.
-      const point = (s: number, offset: number): [number, number] => {
+      // Displace a chord along its normal and swing it through depth, keeping both midpoints at the hit.
+      const point = (s: number, offset: number, lift = 0): [number, number, number] => {
         const q = 2 * s - 1;
         const along = reach * k * q;
         const normal = offset - along * bend * q;
-        return [side * (c * along + h * normal), -h * along + c * normal];
+        const z = side * 0.44 * along - 0.12 * reach * k * q * q + lift;
+        return [side * (c * along + h * normal), -h * along + c * normal, z];
       };
       for (let i = 0; i < count; i++) {
         const s = 0.085 + 0.83 * (i + fx.rand.range(0.12, 0.88)) / count;
@@ -65,30 +66,33 @@ export default defineEffect({
         const retreat = 0.58 + 0.42 * Math.sqrt(2 * Math.min(s, 1 - s));
         const dur = life * retreat - at;
         const grow = (u: number) => ease.outCubic(Math.min(1, u * 4)) * (1 - Math.max(0, (u - 0.56) / 0.44) ** 2);
-        fx.ribbon({ name: 'rime', segments: 6, at, dur, path: (v, u) => point(s - lean * v * grow(u), -length * v * grow(u)),
+        fx.ribbon({ name: 'rime', segments: 6, at, dur, path: (v, u) => point(s - lean * v * grow(u), -length * v * grow(u), side * 0.09 * length * v * grow(u)),
           width: u => (0.52 * width * k + 0.2 * length) * grow(u), taper: v => Math.min(0.78 + 0.95 * v, 1.32 * (1 - v)),
           color: ['secondary', 'primary', 'accent'], glow: 0.18 });
       }
       const cut = { dur: life, head: edge, tail, taper, path: (s: number) => point(s, 0) };
       fx.ribbon({ ...cut, name: 'blades', width: thick, color: ['primary', 'secondary', 'primary'], glow: 0.1 });
       fx.ribbon({ ...cut, name: 'facets', width: u => 0.66 * thick(u),
-        path: (s, u) => point(s, 0.11 * thick(u) * taper(s)), color: ['secondary', 'primary', 'accent', 'primary'], glow: 0.28 });
+        path: (s, u) => point(s, 0.11 * thick(u) * taper(s), 0.05 * thick(u) * taper(s)), color: ['secondary', 'primary', 'accent', 'primary'], glow: 0.28 });
       fx.ribbon({ ...cut, name: 'edge', width: u => 0.21 * thick(u),
-        path: (s, u) => point(s, 0.29 * thick(u) * taper(s)), color: ['accent', 'core', 'accent'], glow: 0.84 });
+        path: (s, u) => point(s, 0.29 * thick(u) * taper(s), 0.1 * thick(u) * taper(s)), color: ['accent', 'core', 'accent'], glow: 0.84 });
     }
-    // A six-point ice crystal opens at the instant the two tips meet.
+    // A six-point ice crystal opens in space at the instant the two tips meet.
     for (let i = 0; i < 6; i++) {
       const a = i * Math.PI / 3 + Math.PI / 2;
       const r = k * (width + barb) * (i % 3 === 0 ? 1.22 : 0.75);
+      const zDir = i % 2 === 0 ? 0.4 : -0.4;
       fx.ribbon({ name: 'crystal', segments: 3, at: impact, dur: 0.34,
         path: (s, u) => {
           const d = s * r * ease.outCubic(Math.min(1, u * 3)) * (1 - u ** 2);
-          return [d * Math.cos(a), d * Math.sin(a)];
+          return [d * Math.cos(a), d * Math.sin(a), d * zDir];
         }, width: u => width * k * 0.65 * (1 - u), taper: s => 1 - s,
         color: ['core', 'accent', 'primary'], glow: 0.65 });
     }
     fx.sprites({ name: 'chips', at: impact, count: chips * fx.intensity, emit: 0.055, sprite: 'shard',
-      from: { shape: 'ring', r: 0.08 * k }, life: [0.32, 0.59], speed: [2.9 * k, 6.4 * k], drag: 3.8, gravity: 3.2,
+      from: { shape: 'ring', r: 0.08 * k },
+      depthOffset: p => (p.r[3] - 0.5) * 2.2 * k * ease.out(Math.min(1, p.u * 1.4)),
+      life: [0.32, 0.59], speed: [2.9 * k, 6.4 * k], drag: 3.8, gravity: 3.2,
       size: [0.046, 0.098], aspect: [1.3, 2.5], sizeOver: fall(0.22), color: ['core', 'accent', 'primary', 'secondary'], glow: 0.45 });
     fx.feel({ at: impact, shake: 0.1 });
     fx.sound('hit', { at: impact, pitch: 1.42 });

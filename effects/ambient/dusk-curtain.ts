@@ -52,8 +52,16 @@ export default defineEffect({
     const panel = {
       dur: fx.duration, glow: 0,
       size: [(u: number) => span * k * (1 - close(u) ** 3), (u: number) => height * k * (1 - close(u))] as const,
-      pos: (u: number): [number, number] => [0, lift - height * k * 0.72 * close(u)],
+      facing: 'upright' as const,
+      pos: (u: number) => [0, lift - height * k * 0.72 * close(u), 0] as const,
     };
+    // The shade hangs off the pane and leans out into the room. Billow follows
+    // the same gust as the hem; the stitched edge stays on the raised folds.
+    const drape = (offset: number) => ({
+      ...panel,
+      facing: [0, 0.085, 1] as const,
+      pos: (u: number) => [0, panel.pos(u)[1], panel.size[1](u) * (0.12 + gust(u) + offset)] as const,
+    });
     const p = { phase, travel, gust, sun, radius, aspect: span / height, depth, folds: Math.round(folds), sag, braid };
     fx.shape(duskCurtain, { ...panel, name: 'horizon', color: 'secondary', color2: 'accent', color3: 'core', p });
     // The sunset spilled onto the floor through the open pane under the shade: a ground-space mark of the horizon
@@ -74,9 +82,11 @@ export default defineEffect({
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { travel, close, depth, sag, folds: Math.round(folds), phase, gust },
     });
-    fx.shape(duskCurtain, { ...panel, name: 'velvet', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, layer: 1 } });
-    fx.shape(duskCurtain, { ...panel, name: 'braid', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 2 } });
-    fx.shape(duskCurtain, { ...panel, name: 'drops', color: 'accent', color2: 'core', p: { ...p, layer: 3 } });
+    const velvet = { name: 'velvet', color: 'secondary', color2: 'primary', color3: 'accent' } as const;
+    fx.shape(duskCurtain, { ...drape(0), ...velvet, p: { ...p, layer: 1 } });
+    fx.shape(duskCurtain, { ...drape(0.045), ...velvet, p: { ...p, layer: 1.25 } });
+    fx.shape(duskCurtain, { ...drape(0.05), name: 'braid', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 2 } });
+    fx.shape(duskCurtain, { ...drape(0.055), name: 'drops', color: 'accent', color2: 'core', p: { ...p, layer: 3 } });
     // Last-light motes drifting through the air in front of the glass: 3D births across the window's thickness,
     // falling with the game's gravity and drifting with its wind.
     const moteFade = fade(0.16, calm ? 0.3 : 0.45);

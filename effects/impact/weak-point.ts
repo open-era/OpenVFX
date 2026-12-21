@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Rgb, Role } from '../../core/index.ts';
+import type { Fx, Rgb, Role, Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { weakPointFlash, weakPointMark, weakPointRing } from '../../shapes/weak-point.ts';
 
@@ -47,6 +47,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
       emit: 0.07,
       life: [0.22, 0.4],
       from: { shape: 'ring', r: 0.24 * R },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.24 * R }, tilt: 0.3 },
+      depthOffset: p => (p.r[3] - 0.5) * 0.6 * (0.3 + 0.7 * p.u),
       spread: 0.45,
       speed: calm ? [1.8 * sp, 3.8 * sp] : [3.8 * sp, 8.6 * sp],
       drag: 4.8,
@@ -72,6 +74,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
       emit: 0.085,
       life: [0.22, 0.42],
       from: { shape: 'ring', r: 0.34 * R },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.34 * R }, tilt: 0.35 },
+      depthOffset: p => (p.r[3] - 0.5) * 0.7 * (0.3 + 0.7 * p.u),
       spread: 0.6,
       speed: calm ? [0.9 * sp, 2.0 * sp] : [1.8 * sp, 4.2 * sp],
       drag: 4.2,
@@ -93,6 +97,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'mark',
     at: 0.1,
     dur: 0.48,
+    pos: (u: number): Vec3 => [0, 0, 0.26 - 0.10 * ease.outCubic(u)],
+    facing: [0, 0.43, 0.9],
     size: markQuad,
     color: 'bad',
     color2: hot,
@@ -115,10 +121,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
 
   // ---- 3. Three concentric target rings in the bad role snapping inward one after another onto the point.
-  const ringDefs: readonly { at: number; dur: number; scale: number; r0: number; r1: number; rot: number; tick: number; c3: 'secondary' | 'accent'; useAlt: boolean }[] = [
-    { at: 0.0, dur: 0.24, scale: 1.18, r0: 0.9, r1: 0.22, rot: 0, tick: 0.15, c3: 'secondary', useAlt: false },
-    { at: 0.048, dur: 0.24, scale: 0.96, r0: 0.86, r1: 0.18, rot: Math.PI / 4, tick: 0.12, c3: 'secondary', useAlt: true },
-    { at: 0.096, dur: 0.24, scale: 0.76, r0: 0.82, r1: 0.12, rot: 0, tick: 0.09, c3: 'accent', useAlt: true },
+  const ringDefs: readonly { at: number; dur: number; scale: number; r0: number; r1: number; rot: number; tick: number; c3: 'secondary' | 'accent'; useAlt: boolean; z0: number; z1: number; face: Vec3 }[] = [
+    { at: 0.0, dur: 0.24, scale: 1.18, r0: 0.9, r1: 0.22, rot: 0, tick: 0.15, c3: 'secondary', useAlt: false, z0: -0.32, z1: -0.08, face: [-0.44, 0.38, 0.81] },
+    { at: 0.048, dur: 0.24, scale: 0.96, r0: 0.86, r1: 0.18, rot: Math.PI / 4, tick: 0.12, c3: 'secondary', useAlt: true, z0: -0.06, z1: 0.04, face: [0, 0.43, 0.9] },
+    { at: 0.096, dur: 0.24, scale: 0.76, r0: 0.82, r1: 0.12, rot: 0, tick: 0.09, c3: 'accent', useAlt: true, z0: 0.24, z1: 0.12, face: [0.32, 0.52, 0.79] },
   ];
   for (let i = 0; i < ringDefs.length; i += 1) {
     const rd = ringDefs[i]!;
@@ -128,6 +134,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'rings',
       at: rd.at,
       dur: calm ? rd.dur + 0.04 : rd.dur,
+      pos: (u: number): Vec3 => [0, 0, rd.z0 + (rd.z1 - rd.z0) * ease.outCubic(u)],
+      facing: rd.face,
       size: R * rd.scale,
       rot: rd.rot,
       color: 'bad',
@@ -155,6 +163,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'flash',
       at: 0,
       dur: 0.13,
+      pos: [0, 0, 0.04],
       size: 0.7 * R,
       color: 'bad',
       color2: hot,
@@ -167,6 +176,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'flash',
     at: 0,
     dur: flashDur,
+    pos: (u: number): Vec3 => [0, 0, 0.18 - 0.07 * ease.outCubic(u)],
+    facing: [0, 0.43, 0.9],
     size: flashQuad,
     color: 'gold',
     color2: hot,

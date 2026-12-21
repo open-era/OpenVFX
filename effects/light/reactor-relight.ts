@@ -1,6 +1,19 @@
-import { defineEffect } from '../../core/index.ts';
+import { defineEffect, TAU } from '../../core/index.ts';
 import { disc, ring } from '../../shapes/basic.ts';
 import { fluxFront, ignitionRail, poleShoes } from '../../shapes/reactor-relight.ts';
+
+/** Turned steel containment drum beneath the pole shoes (24 segments, 144 triangles = 432 vertices). */
+const REACTOR_BASE = {
+  kind: 'lathe' as const,
+  segments: 24,
+  profile: [
+    [0, 0],
+    [0.86, 0],
+    [0.86, 0.11],
+    [0.81, 0.16],
+    [0, 0.16],
+  ] as readonly (readonly [number, number])[],
+};
 
 function smooth(t: number) {
   const u = Math.max(0, Math.min(1, t));
@@ -43,31 +56,57 @@ export default defineEffect({
     // Every layer uses the same clock for the shared contraction after the restart.
     const envelope = (t: number) => R * (1 - smooth((t - 1.23) / (end - 1.23)));
     const charge = (t: number) => -0.055 + 1.13 * smooth((t - start) / sweep);
+    const housingSize = (u: number) => envelope(u * end) * (0.84 + 0.16 * smooth(u * end / start));
+    const rimSize = (u: number) => envelope(start + u * (end - start));
+    const plasmaSize = (u: number) => envelope(inward + u * (end - inward));
+    const emitEnv = (u: number) => envelope(ignition + u * (end - ignition));
+    fx.mesh({
+      name: 'housing', dur: end, rot, geometry: REACTOR_BASE, size: housingSize,
+      variation: 0, speed: 0, lift: 0, gravity: 0, spin: 0,
+      color: 'secondary', color2: 'primary', color3: 'accent', emissive: 0.08, rim: 0.45,
+      fallback: 'none',
+    });
     fx.shape(poleShoes, {
-      name: 'housing', dur: end, rot, size: u => envelope(u * end) * (0.84 + 0.16 * smooth(u * end / start)),
+      name: 'housing', dur: end, space: 'ground', pos: u => [0, 0, 0.164 * housingSize(u)], rot, size: housingSize,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { poles: count, sweep: u => charge(u * end), power: u => smooth((u * end - inward) / travel) },
     });
     fx.shape(ignitionRail, {
-      name: 'rim', at: start, dur: end - start, rot, size: u => envelope(start + u * (end - start)),
+      name: 'rim', at: start, dur: end - start, space: 'ground', pos: u => [0, 0, 0.178 * rimSize(u)], rot, size: rimSize,
       color: 'primary', color2: 'accent', color3: 'core', glow: 0.56,
       p: { sweep: u => charge(start + u * (end - start)), band },
     });
     fx.shape(fluxFront, {
-      name: 'plasma', at: inward, dur: end - inward, rot, size: u => envelope(inward + u * (end - inward)),
+      name: 'plasma', at: inward, dur: end - inward, space: 'ground', pos: u => [0, 0, 0.192 * plasmaSize(u)], rot, size: plasmaSize,
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0.22,
       p: { poles: count, twist, progress: u => smooth(u * (end - inward) / travel),
         heat: u => smooth((inward + u * (end - inward) - ignition + 0.035) / 0.13) },
     });
     fx.shape(disc, {
-      name: 'emitter', at: ignition, dur: end - ignition,
-      size: u => envelope(ignition + u * (end - ignition)) * smooth(u * (end - ignition) / 0.08) * (0.17 + 0.055 * (1 - u) ** 3),
+      name: 'emitter', at: ignition, dur: end - ignition, space: 'ground', pos: u => [0, 0, 0.215 * emitEnv(u)],
+      size: u => emitEnv(u) * smooth(u * (end - ignition) / 0.08) * (0.17 + 0.055 * (1 - u) ** 3),
       color: 'primary', color2: 'primary', glow: 0.43, p: { radius: 0.8, hole: -0.1 },
     });
     fx.shape(ring, {
-      name: 'pulse', at: ignition, dur: 0.34, size: R * reach, color: 'primary', glow: 0.72,
+      name: 'pulse', at: ignition, dur: 0.34, space: 'ground', pos: [0, 0, 0.23 * R], size: R * reach, color: 'primary', glow: 0.72,
       p: { radius: u => 0.12 + 0.8 * (1 - (1 - u) ** 3), width: u => 0.105 * (1 - u) ** 2 },
       alpha: u => 1 - u * u,
+    });
+    // Rising 3D magnetic shockwave crown lifting off the reactor deck as the pulse expands.
+    fx.ribbon({
+      name: 'pulse', at: ignition, dur: 0.34, space: 'ground',
+      path: (s, u) => {
+        const ang = s * TAU;
+        const rad = R * reach * (0.12 + 0.8 * (1 - (1 - u) ** 3));
+        const lift = R * (0.23 + 0.48 * (1 - (1 - u) ** 2));
+        return [Math.cos(ang) * rad, Math.sin(ang) * rad, lift];
+      },
+      width: u => R * 0.095 * (1 - u) ** 1.6,
+      taper: () => 1,
+      color: ['primary', 'core', 'accent'],
+      alpha: u => 0.85 * (1 - u * u),
+      glow: 0.82,
+      segments: 24,
     });
     fx.light({ name: 'plasma', at: ignition, dur: 0.32, color: 'accent', radius: R * 1.6, intensity: u => (1 - u) ** 2 });
     fx.sound('hit', { at: ignition, volume: 0.55 });

@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease, keys, TAU } from '../../core/index.ts';
 import type { Role, Vec2 } from '../../core/index.ts';
-import { pitCar, pitSignal, pitWheels } from '../../shapes/vehicle-pit.ts';
+import { pitCar, pitCarFlatMesh, pitSignal, pitWheels } from '../../shapes/vehicle-pit.ts';
 
 const DURATION = 2.4;
 /** Half-size of the car's square, in units: the car is about 1.7 units wide with its wheels and 3.5 long. */
@@ -23,6 +23,7 @@ export default defineEffect({
   id: 'vehicle.motorsport',
   title: 'Five second change',
   category: 'vehicle',
+  kind: 'orbit',
   use: 'A race car is serviced in the pits: wheel guns whine, the old wheels spin off in a blur and four fresh ones snap on before the signal turns green. Play it on the car, seen from above with its nose up.',
   find: {
     en: ['pit stop', 'tyre change', 'tire change', 'wheel change', 'motorsport', 'race car', 'pit lane', 'wheel gun', 'racing', 'formula', 'garage'],
@@ -65,14 +66,18 @@ export default defineEffect({
   },
   source: 'motorsport/five-second-change',
   build(fx) {
-    const { gunSpeed, lugSpacing, flyOff, stagger, lift } = fx.p;
-    const count = Math.max(2, Math.min(4, Math.round(fx.p.wheelCount)));
-    const rw = RW * fx.p.wheelSize;
+    const { gunSpeed, lugSpacing, flyOff, stagger, lift, wheelCount, wheelSize, blur: blurAmt, sparks: sparkAmt, signalSize } = fx.p as Record<
+      'gunSpeed' | 'lugSpacing' | 'flyOff' | 'stagger' | 'lift' | 'wheelCount' | 'wheelSize' | 'blur' | 'sparks' | 'signalSize',
+      number
+    >;
+    const count = Math.max(2, Math.min(4, Math.round(wheelCount)));
+    const rw = RW * wheelSize;
     const wheelsQuad = CAR + flyOff;
     const uv = (units: number): number => units / wheelsQuad;
     const flat = fx.look.solid > 0;
     const light: Role = fx.look.backdrop === 'light' ? 'primary' : 'core';
     const own = (part: string, plain: Role, given: Role): Role => (fx.recoloured(part) ? given : plain);
+    const sparkLift = fx.rand.range(0.55, 0.95);
 
     // ---- the timeline, in seconds
     const unbolt = (k: number): number => UNBOLT + k * stagger;
@@ -84,65 +89,112 @@ export default defineEffect({
     const up = (u: number): number => ease.outCubic(clamp01((T(u) - 0.05) / 0.25)) * (1 - ease.in(clamp01((T(u) - (lastOn + 0.35)) / 0.2)));
     // Flat styles shrink away at the very end instead of fading (a fade is a grey ghost in toon and a checker in pixel).
     const shrink = (u: number): number => (flat ? 1 - ease.in(clamp01((T(u) - 2.05) / 0.24)) : 1);
-    const gone = flat ? keys([0, 1], [0.99, 1], [1, 0]) : keys([0, 1], [0.86, 1], [1, 0]);
     const carSize = (u: number): number => CAR * (1 + lift * up(u)) * shrink(u);
     const wheelsSize = (u: number): number => wheelsQuad * (1 + lift * up(u)) * shrink(u);
+    const gone = flat ? keys([0, 1], [0.99, 1], [1, 0]) : keys([0, 1], [0.86, 1], [1, 0]);
 
-    // ---- the car
-    fx.shape(pitCar, { name: 'car', size: carSize, color: own('car', 'primary', 'primary'), color2: own('car', 'accent', 'accent'), color3: 'secondary', glow: 0.15, alpha: gone, p: {} });
+    // ---- the car: sculpted 3D fuselage resting on the pit lane floor + layered ground livery and wings
+    // Mesh goes first so the 2D GL2 painter keeps the crisp livery stripe and cockpit on top.
+    fx.mesh({
+      name: 'car',
+      geometry: pitCarFlatMesh,
+      pos: [0, 0.04 * CAR, 0],
+      size: (u) => carSize(u) * 1.44,
+      color: own('car', 'primary', 'primary'),
+      color2: 'secondary',
+      color3: own('car', 'accent', 'accent'),
+      rim: 0.45,
+      emissive: 0.16,
+      alpha: gone,
+      fallback: 'none',
+    });
+    fx.shape(pitCar, {
+      name: 'car',
+      space: 'ground',
+      pos: [0, 0, 0.02],
+      size: carSize,
+      color: own('car', 'primary', 'primary'),
+      color2: own('car', 'accent', 'accent'),
+      color3: 'secondary',
+      glow: 0.15,
+      alpha: gone,
+      p: {},
+    });
+    fx.shape(pitCar, {
+      name: 'car',
+      space: 'ground',
+      pos: [0, 0, 0.12],
+      size: carSize,
+      color: own('car', 'primary', 'primary'),
+      color2: own('car', 'accent', 'accent'),
+      color3: 'secondary',
+      glow: 0.12,
+      alpha: gone,
+      p: {},
+    });
 
-    // ---- the old wheels: the guns spin them off one corner after the next, in a smear, and they fly off the hubs
+    // ---- the old wheels: tightly stacked ground wheel layers giving chunky tyre thickness on the hubs and in flight
     const spin = (t: number, from: number, dur: number, revs: number): number => TAU * revs * ease.out(clamp01((t - from) / dur));
     const off = (k: number) => (u: number): number => ease.in(clamp01((T(u) - unbolt(k) - 0.12) / (FLIGHT - 0.12)));
     const common = { count, hx: uv(HX), hy: uv(HY), lug: lugSpacing, far: uv(flyOff) };
     const shrinkOld = (u: number): number => uv(rw) * (1 - ease.in(clamp01((T(u) - lastOff + 0.18) / 0.18)));
-    fx.shape(pitWheels, {
-      name: 'oldWheels', size: wheelsSize, color: 'secondary', color2: light, color3: 'accent', glow: 0.5, alpha: gone,
-      p: {
-        ...common, rw: shrinkOld, o0: off(0), o1: off(1), o2: off(2), o3: off(3),
-        rot: (u) => spin(T(u), UNBOLT, 0.7, 6 * gunSpeed), trail: 0.7,
-        blur: (u) => fx.p.blur * ease.out(clamp01((T(u) - UNBOLT) / 0.2)),
-      },
-    });
+    const oldP = {
+      ...common, rw: shrinkOld, o0: off(0), o1: off(1), o2: off(2), o3: off(3),
+      rot: (u: number) => spin(T(u), UNBOLT, 0.7, 6 * gunSpeed), trail: 0.7,
+      blur: (u: number) => blurAmt * ease.out(clamp01((T(u) - UNBOLT) / 0.2)),
+    };
+    for (const [z, glow] of [[0.03, 0.22], [0.11, 0.34], [0.19, 0.5]] as const) {
+      fx.shape(pitWheels, { name: 'oldWheels', space: 'ground', pos: [0, 0, z], size: wheelsSize, color: 'secondary', color2: light, color3: 'accent', glow, alpha: gone, p: oldP });
+    }
 
-    // ---- the fresh wheels: each hovers by its corner, then slams onto its hub, the gun spins its nuts tight and the blur drops away
+    // ---- the fresh wheels: tightly stacked ground wheel layers hovering in, slamming onto the hubs and tightening
     const far = flyOff * 0.9;
     const arrive = (k: number) => (u: number): number => {
       const t = T(u);
       if (t < slam(k)) return 1;
       return 1 - clamp01((t - slam(k)) / SLAM) ** 2.2;
     };
-    fx.shape(pitWheels, {
-      name: 'freshWheels', size: wheelsSize, color: 'secondary', color2: light, color3: 'accent', glow: 0.5, alpha: gone,
-      p: {
-        ...common, far: uv(far), rw: (u) => uv(rw) * ease.out(clamp01((T(u) - FRESH + 0.2) / 0.12)), o0: arrive(0), o1: arrive(1), o2: arrive(2), o3: arrive(3),
-        rot: (u) => spin(T(u), FRESH, lastOn - FRESH + 0.45, 3 * gunSpeed),
-        blur: (u) => fx.p.blur * (1 - ease.out(clamp01((T(u) - lastOn + 0.1) / 0.4))),
-        trail: (u) => (T(u) < FRESH ? 0 : 0.6 * (1 - clamp01((T(u) - lastOn + 0.1) / 0.1))),
-      },
-    });
+    const freshP = {
+      ...common, far: uv(far), rw: (u: number) => uv(rw) * ease.out(clamp01((T(u) - FRESH + 0.2) / 0.12)), o0: arrive(0), o1: arrive(1), o2: arrive(2), o3: arrive(3),
+      rot: (u: number) => spin(T(u), FRESH, lastOn - FRESH + 0.45, 3 * gunSpeed),
+      blur: (u: number) => blurAmt * (1 - ease.out(clamp01((T(u) - lastOn + 0.1) / 0.4))),
+      trail: (u: number) => (T(u) < FRESH ? 0 : 0.6 * (1 - clamp01((T(u) - lastOn + 0.1) / 0.1))),
+    };
+    for (const [z, glow] of [[0.03, 0.22], [0.11, 0.34], [0.19, 0.5]] as const) {
+      fx.shape(pitWheels, { name: 'freshWheels', space: 'ground', pos: [0, 0, z], size: wheelsSize, color: 'secondary', color2: light, color3: 'accent', glow, alpha: gone, p: freshP });
+    }
 
-    // ---- the guns: a spray of sparks from every hub when the nuts come off and again when they go on
+    // ---- the guns: sparks arcing up off the pit floor from the wheel hubs when nuts loosen and tighten
     const pix = fx.look.theme.pixel > 0;
-    for (let k = 0; k < count; k += 1) {
-      const c = CORNERS[k] ?? [1, 1];
-      const hub: Vec2 = [c[0] * HX, c[1] * HY];
-      const dir = Math.atan2(c[1] * 0.7, c[0]);
-      for (const [at, emit] of [[unbolt(k) - 0.02, 0.22], [slam(k) + SLAM - 0.04, 0.2]] as const) {
+    const gunSpan = Math.max(0.22, (count - 1) * stagger + 0.22);
+    const sparkTotal = Math.round(sparkAmt * fx.intensity) * count;
+    if (sparkTotal > 0) {
+      for (const at of [unbolt(0) - 0.02, slam(0) + SLAM - 0.04]) {
         fx.sprites({
-          name: 'sparks', at, dur: DURATION, loop: false, sprite: 'spark', count: Math.round(fx.p.sparks * fx.intensity), emit, life: [0.15, 0.4],
-          from: { shape: 'disc', r: 0.18, at: hub }, dir, spread: 1.5, speed: [2.2, 6], drag: 3, size: [0.05, 0.09], aspect: [2, 4],
+          name: 'sparks', space: 'ground', at, dur: DURATION, loop: false, sprite: 'spark', count: sparkTotal, emit: gunSpan, life: [0.15, 0.4],
+          from: { shape: 'ring', r: 0.18, at: [0, 0] }, spread: TAU, speed: [2.2, 6], drag: 3, size: [0.05, 0.09], aspect: [2, 4],
+          depthOffset: (p) => Math.max(0.06, 0.18 + sparkLift * Math.sin(Math.PI * p.u) + (p.r[3] - 0.5) * 0.4 * p.u),
+          each: (p) => {
+            const c = CORNERS[Math.floor(p.r[0] * count) % count]!;
+            p.x += c[0] * HX;
+            p.y += c[1] * HY;
+          },
           sizeOver: pix ? keys([0, 1], [0.8, 1], [1, 0]) : keys([0, 1], [1, 0.2]), alphaOver: pix ? undefined : keys([0, 1], [0.6, 0.8], [1, 0]),
           color: ['core', own('sparks', 'gold', 'primary'), 'accent'], glow: 1,
         });
       }
     }
 
-    // ---- the signal over the car: red while the work goes on, amber as the last nut goes tight, then green
+    // ---- the signal hovering over the car's nose: unlit backing box beneath the glowing red/amber/green lamps
     const lamp = (from: number, to: number) => (u: number): number => (T(u) >= from && T(u) < to ? 1 : 0);
     const greenAt = lastOn + 0.5;
     fx.shape(pitSignal, {
-      name: 'signal', pos: [0, 2.75], size: (u) => 0.85 * fx.p.signalSize * shrink(u),
+      name: 'signal', space: 'ground', pos: [0, 2.75, 0.62], size: (u) => 0.85 * signalSize * shrink(u),
+      color: own('signal', 'bad', 'secondary'), color2: own('signal', 'gold', 'accent'), color3: own('signal', 'good', 'primary'), glow: 0.2, alpha: gone,
+      p: { l0: 0, l1: 0, l2: 0 },
+    });
+    fx.shape(pitSignal, {
+      name: 'signal', space: 'ground', pos: [0, 2.75, 0.74], size: (u) => 0.85 * signalSize * shrink(u),
       color: own('signal', 'bad', 'secondary'), color2: own('signal', 'gold', 'accent'), color3: own('signal', 'good', 'primary'), glow: 0.8, alpha: gone,
       p: { l0: lamp(0.1, lastOn + 0.1), l1: lamp(lastOn - 0.05, greenAt - 0.1), l2: lamp(greenAt, 2.3) },
     });

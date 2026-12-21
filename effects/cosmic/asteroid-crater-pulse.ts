@@ -46,19 +46,22 @@ export default defineEffect({
     };
     const pulse = (u: number, lag: number) => strength * beat(u, lag);
     const lip = pit * size;
-    // The crater lies in the asteroid's rock surface: the crust, the molten pool and its glowing seams
-    // are ground layers of the same relief map, so the artwork stays identical in 2D and lies on the
-    // floor in three.js instead of standing as a camera card.
-    fx.shape(asteroidBasin, {
-      name: 'asteroid', space: 'ground', size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-      p: { ...relief, layer: 0, heat: u => pulse(u, 0.075) },
+    // The fracture mask follows the highest exposed ledge at each point.
+    const ledges = [0, 1, 2, 3].map(shelf => ({
+      shelf, space: 'ground' as const, facing: 'floor' as const,
+      height: lip * (0.012 + 0.092 * shelf * (0.65 + 0.35 * roughness)),
+    }));
+    for (const { shelf, height, space, facing } of ledges) fx.shape(asteroidBasin, {
+      name: 'asteroid', space, facing, pos: [0, 0, height], size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      p: { ...relief, shelf, layer: 0, heat: u => pulse(u, 0.075) },
+    });
+    for (const { shelf, height, space, facing } of ledges) fx.shape(asteroidBasin, {
+      name: 'faults', space, facing, pos: [0, 0, height + 0.006 * lip], size, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.62,
+      p: { ...relief, shelf, layer: 2, heat: u => pulse(u, 0.12) },
     });
     fx.shape(asteroidBasin, {
-      name: 'faults', space: 'ground', size, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.62,
-      p: { ...relief, layer: 2, heat: u => pulse(u, 0.12) },
-    });
-    fx.shape(asteroidBasin, {
-      name: 'pool', space: 'ground', size, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.35,
+      name: 'pool', space: 'ground', facing: 'floor', pos: u => [0, 0, lip * (0.035 + 0.12 * pulse(u, 0))],
+      size, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.35,
       p: { ...relief, layer: 1, heat: u => pulse(u, 0) },
     });
     // Faceted rock boulders stand half-buried in a ring on the rock shoulder around the crater, so

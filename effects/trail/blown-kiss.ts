@@ -38,9 +38,13 @@ export default defineEffect({
     const k = Math.sqrt(fx.intensity);
     const dur = flight + 0.22;
     const bend = arc * fx.rand.range(0.9, 1.08) * (calm ? 0.55 : 1);
+    const sway = (fx.rand.range(0, 1) < 0.5 ? 1 : -1) * (0.42 + 0.58 * arc) * fx.rand.range(0.85, 1.12) * (calm ? 0.5 : 1);
     const tilt = fx.rand.range(-0.24, -0.09);
-    const point = (t: number, offset = 0): [number, number] =>
-      [reach * t, 0.22 * t + bend * Math.sin(Math.PI * t) * (1.27 - 0.54 * t) + offset];
+    const point = (t: number, offset = 0, zOffset = 0): [number, number, number] => [
+      reach * t,
+      0.22 * t + bend * Math.sin(Math.PI * t) * (1.27 - 0.54 * t) + offset,
+      sway * Math.sin(Math.PI * t) * (1.2 - 0.5 * t) + zOffset,
+    ];
     const front = (u: number) => {
       const t = unit(u * dur / flight);
       return calm ? 0.63 + 0.09 * smooth(t) : t + 0.48 * t * (1 - t);
@@ -51,7 +55,8 @@ export default defineEffect({
       const end = front(u);
       const t = end - Math.min(end, length) * (1 - s) * (1 - close(u));
       const gap = width * k * strand * Math.sin(Math.PI * s) * (1 - close(u));
-      return point(t, gap * (1.12 - 0.36 * Math.cos(5 * s)));
+      const zGap = strand === 0 ? 0 : gap * 1.45 * Math.sin(5 * s + (strand > 0 ? 0.5 : -0.5));
+      return point(t, gap * (1.12 - 0.36 * Math.cos(5 * s)), zGap);
     };
     const weight = (u: number) => width * k * breath(u) * (1 - close(u));
     const taper = (s: number) => s ** 0.67;
@@ -70,7 +75,12 @@ export default defineEffect({
       const t = (i + fx.rand.range(0.21, 0.76)) / n;
       const s = calm ? 0.13 + 0.49 * t : t + 0.48 * t * (1 - t);
       const side = i % 2 === 0 ? 1 : -1;
-      const pos = point(s, side * fx.rand.range(0.23, 0.41) * k * (1 + width));
+      const sideZ = i % 3 === 0 ? -1 : 1;
+      const pos = point(
+        s,
+        side * fx.rand.range(0.23, 0.41) * k * (1 + width),
+        sideZ * fx.rand.range(0.26, 0.5) * k * (1 + width),
+      );
       const size = k * fx.rand.range(0.18, 0.32);
       const at = calm ? 0.08 : flight * t + 0.04;
       fx.shape(burst, { name: 'twinkles', pos, at, dur: calm ? dur - 0.1 : Math.min(0.34, dur - at),
@@ -79,8 +89,8 @@ export default defineEffect({
         p: { spikes: 4, sharp: 1.95, inner: 0.23, jitter: 0 } });
     }
     const beat = (u: number) => 1 + (calm ? 0.03 : 0.17) * Math.exp(-(((u * dur - flight) / 0.084) ** 2));
-    fx.shape(kissHeart, { name: 'heart', dur, pos: u => point(front(u)),
-      size: u => radius * k * breath(u) * beat(u), rot: u => tilt + (calm ? 0 : 0.19 * Math.sin(6.28 * u)),
+    fx.shape(kissHeart, { name: 'heart', dur, pos: u => point(front(u)), facing: 'upright',
+      size: u => 1.16 * radius * k * breath(u) * beat(u), rot: u => tilt + (calm ? 0 : 0.19 * Math.sin(6.28 * u)),
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0.1,
       p: { shine: u => 0.72 + 0.28 * beat(u) / 1.17 } });
     fx.sound('whoosh', { volume: 0.28 });

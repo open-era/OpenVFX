@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { foldedSlip, glazedDish } from '../../shapes/plate-paper-spiral.ts';
+import { foldedSlip, glazedDish, stackGlaze } from '../../shapes/plate-paper-spiral.ts';
 
 export default defineEffect({
   id: 'ambient.plate-paper-spiral',
@@ -45,15 +45,35 @@ export default defineEffect({
     const k = Math.sqrt(fx.intensity);
     const calm = fx.reduced;
     const stack = keys([0, 0.85], [0.055, 1], [0.64, 1], [0.75, 0.87], [0.85, 0.4], [0.93, 0]);
-    for (let i = 2; i >= 0; i--) {
-      const offset = fx.rand.range(-0.043, 0.043);
-      const width = (u: number) => k * radius * stack(u);
-      fx.shape(glazedDish, {
-        name: 'plates', dur: 2.32, size: [width, u => 0.41 * width(u)],
-        pos: u => [offset * width(u), -(i * 0.136 + 0.06) * width(u)],
+    const width = (u: number) => k * radius * stack(u);
+    // The lip of each course flares out from the foot of the next dish.
+    const offsets = [fx.rand.range(-0.043, 0.043), fx.rand.range(-0.043, 0.043), fx.rand.range(-0.043, 0.043)];
+    const dish = (i: number) => {
+      const offset = offsets[2 - i]!;
+      return { shape: glazedDish, spec: {
+        name: 'plates', dur: 2.32, size: [width, (u: number) => 0.41 * width(u)] as const,
+        pos: (u: number) => [offset * width(u), (0.30 - i * 0.136) * width(u)] as const,
         color: 'core', color2: i === 1 ? 'accent' : 'primary', color3: 'secondary', glow: 0, p: { trim: 18 },
-      });
-    }
+      } } as const;
+    };
+    fx.mesh({
+      name: 'plates', dur: 2.32, size: width, fallback: dish(2),
+      geometry: { kind: 'lathe', segments: 18, profile: [
+        [0.63, 0], [0.67, 0.025], [0.83, 0.092], [0.86, 0.12], [0.82, 0.135],
+        [0.67, 0.137], [0.67, 0.255], [0.85, 0.32], [0.88, 0.354], [0.87, 0.364],
+      ] },
+      color: 'core', color2: 'primary', color3: 'secondary', rim: 0.65, emissive: 0,
+    });
+    fx.mesh({
+      name: 'plates', dur: 2.32, size: width, fallback: dish(1),
+      geometry: { kind: 'lathe', segments: 18, profile: [[0.66, 0.135], [0.85, 0.214], [0.84, 0.25]] },
+      color: 'accent', color2: 'secondary', color3: 'core', emissive: 0,
+    });
+    fx.shape(stackGlaze, {
+      name: 'plates', dur: 2.32, size: width, facing: 'floor', pos: u => [0, 0.368 * width(u), 0],
+      color: 'core', color2: 'primary', color3: 'secondary', glow: 0,
+      p: { trim: 18, bottom: offsets[0]!, middle: offsets[1]!, top: offsets[2]! },
+    });
 
     const n = Math.max(3, Math.min(10, Math.round(count * k)));
     const start = fx.rand.range(-1.2, 1.2);
@@ -69,9 +89,11 @@ export default defineEffect({
       const angle = (u: number) => phase + 2 * Math.PI * turns * motion * u * (1.21 - 0.21 * u);
       const reach = (u: number) => k * (radius * 0.19 * (1 - u) + orbit * (1 - (1 - u) ** 2));
       const depth = (u: number) => reach(u) * Math.sin(angle(u));
-      const track = (u: number): [number, number] => {
+      const launch = fx.partOff('plates') ? 0 : 0.36 * width(at / 2.32);
+      const track = (u: number): [number, number, number] => {
         const climb = height * u * (1.1 - 0.1 * u) * (calm ? 0.64 : 1);
-        return [reach(u) * Math.cos(angle(u)), k * (0.07 + climb) + 0.115 * depth(u)];
+        const y = launch * (1 - u) + k * (0.07 + climb) + 0.115 * depth(u);
+        return [reach(u) * Math.cos(angle(u)), y, depth(u)];
       };
       const flap = (u: number) => bend + motion * 13 * u;
       const paperSize = (u: number) => half * open(u) * (1 - 0.14 * Math.sin(angle(u)));
@@ -104,6 +126,7 @@ export default defineEffect({
       }
       fx.shape(foldedSlip, {
         name: 'paper', at, dur, pos: track,
+        facing: [0.55 * Math.sin(bend), 0.36 + 0.35 * Math.cos(bend), 1],
         size: [paperSize, u => paperSize(u) * (0.92 - 0.46 * flutter * Math.cos(flap(u)))],
         rot: u => 0.23 + flutter * 0.84 * Math.sin(flap(u)) + 0.27 * Math.cos(angle(u)),
         color: i % 2 === 1 ? 'accent' : 'core', color2: i % 2 === 1 ? 'primary' : 'accent', color3: 'secondary',

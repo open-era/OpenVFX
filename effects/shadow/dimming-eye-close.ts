@@ -48,11 +48,19 @@ export default defineEffect({
     const p = { opening, height: height * (fx.reduced ? 0.72 : 1), iris, pupil, weight, power,
       gaze: (u: number) => glance * (fx.reduced ? 1 : 1 - 0.66 * settle(u / shut)) };
     const common = { dur: duration, size };
+    // Stand the three passes of the eye upright in space as a recessed stack: the light spill
+    // recedes behind the eye turned away from the side, the iris sits recessed at the centre
+    // and the lids hang in front and swing forward as they close. Each plane faces a different
+    // way, so the 45 degree view sees the eye turn and its layers slide past one another. The
+    // 2D view ignores z and facing, so its projection reads exactly as before.
     fx.shape(dimmingEye, { ...common, name: 'spill', color: 'secondary', color2: 'accent',
+      pos: (u) => [0, 0, -0.5 - 0.12 * settle(u)], facing: [-0.44, 0.08, 0.895],
       glow: 0.6, p: { ...p, layer: 0 } });
     fx.shape(dimmingEye, { ...common, name: 'iris', color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: [0, 0, -0.02], facing: [-0.24, 0.02, 0.97],
       glow: 0.04, p: { ...p, layer: 1 } });
     fx.shape(dimmingEye, { ...common, name: 'lids', color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: (u) => [0, 0, 0.2 + 0.12 * settle(u / shut)], facing: [0.12, -0.05, 0.99],
       glow: 0.08, p: { ...p, layer: 2 } });
     fx.signal('closed', duration * shut);
     fx.sound('hit', { at: duration * shut, pitch: 0.58, volume: 0.09 });

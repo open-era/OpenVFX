@@ -1,5 +1,12 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { knifePaperCurl } from '../../shapes/knife-paper-curl.ts';
+
+/** Unit facing normal in effect axes: right, height, toward the viewer. */
+function normal(x: number, y: number, z: number): Vec3 {
+  const n = Math.hypot(x, y, z);
+  return [x / n, y / n, z / n];
+}
 
 function smooth(t: number) {
   const x = Math.min(1, Math.max(0, t));
@@ -50,16 +57,30 @@ export default defineEffect({
     const layer = { dur: 1.9, rot, glow: 0,
       size: (u: number) => size * smooth(u/0.1) * (1-smooth((u-0.79)/0.19)) };
     const p = { start, end, tip };
+    // Depth rework: the sheet reclines on the table, its cut line rides just in front of it, the
+    // lifted strip curls forward on its own leaning plane and the craft knife stands nearest the
+    // viewer on a turned plane. Flat hosts ignore z and facing, so the 2D sheet is unchanged.
+    const sheetFace = normal(0.12, 0.48, 0.869);
+    const sheetZ = -0.14;
+    const cutZ = -0.122;
+    const stripFace = normal(0.52, 0.16, 0.84);
+    const stripZ = 0.11;
+    const knifeFace = normal(0.16, 0.20, 0.967);
+    const knifeZ = 0.25;
     fx.shape(knifePaperCurl, { ...layer, name: 'sheet', color: 'primary', color2: 'secondary', color3: 'core',
+      pos: [0, 0, sheetZ], facing: sheetFace,
       p: { ...p, pass: 0, ruling: Math.round(ruling) } });
     fx.shape(knifePaperCurl, { ...layer, name: 'cut', color: 'secondary', color2: 'accent',
+      pos: [0, 0, cutZ], facing: sheetFace,
       p: { ...p, pass: 1 } });
     fx.shape(knifePaperCurl, { ...layer, name: 'strip', color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: [0, 0, stripZ], facing: stripFace,
       p: { ...p, pass: 2, breadth,
         lead: u => length*cut(u)*0.46,
         radius: u => radius*spring*(0.14+0.86*smooth(cut(u)*1.42)),
         angle: u => turns*2*Math.PI*cut(u) } });
     fx.shape(knifePaperCurl, { ...layer, name: 'knife', color: 'accent', color2: 'secondary', color3: 'core',
+      pos: [0, 0, knifeZ], facing: knifeFace,
       p: { ...p, pass: 3, tool, lean: u => lean + (fx.reduced ? 0 : 0.15*smooth((u-0.71)/0.12)),
         bevel: u => 0.07+0.25*cut(u) } });
     fx.sound('hit', { at: 0.16, volume: 0.12, pitch: 1.65 });

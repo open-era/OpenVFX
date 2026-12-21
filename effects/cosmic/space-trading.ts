@@ -1,7 +1,7 @@
 import { clamp01, defineEffect, fade, keys, TAU } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
-import { dockCorridor, driftHull } from '../../shapes/cosmic-space-trading.ts';
+import { dockCorridor, dockRails, dockRib, driftHull } from '../../shapes/cosmic-space-trading.ts';
 
 type Param = 'spacing' | 'taper' | 'approach' | 'drift' | 'width' | 'streaks' | 'beats' | 'lampSize';
 
@@ -10,6 +10,13 @@ const PERIOD = 4;
 const RELEASE = 0.6;
 /** The lamps' share of a quad half-width at their furthest drift; the shape draws the same walls. */
 const LEAN = 0.15;
+/** Depth toward the viewer, in effect units, of the nearest rib, the rails, the port mouth and the ship's hull. */
+const Z_NEAR = 0.85;
+const Z_RAIL = -0.2;
+const Z_MOUTH = -1.25;
+const Z_HULL = 1.15;
+
+const fract = (x: number): number => x - Math.floor(x);
 
 function corridor(fx: Fx<Param>, calm: boolean): void {
   const W = fx.p.width;
@@ -30,31 +37,56 @@ function corridor(fx: Fx<Param>, calm: boolean): void {
     count: lamps, far, shift: (u: number) => approach * u, lean, alert, beat: (u: number) => beats * u,
     lampSize: fx.p.lampSize * (1 + 0.15 * (chunk - 1)), line: Math.sqrt(chunk),
   };
+  // The rib layer carries the four lamps too, so its shader combines the two original layers' pictures with their
+  // exact additive shares, computed the way the layer builder works them out.
+  const addOf = (share: number): number => fx.look.blend === undefined ? clamp01(share) * fx.look.glow : fx.look.blend === 'add' ? 1 : 0;
+  const addRib = addOf(0.5);
+  const addLamp = addOf(1);
+  const core = fx.look.rgb.core;
+  const zOf = (kk: number): number => Z_MOUTH + (Z_NEAR - Z_MOUTH) * kk;
 
   if (soft) {
     fx.shape(glow, {
-      name: 'mouth', size: [0.9 * W, 0.7 * W], color: 'secondary', color2: 'core', glow: 1,
+      name: 'mouth', pos: [0, 0, Z_MOUTH - 0.02], facing: 'upright',
+      size: [0.9 * W, 0.7 * W], color: 'secondary', color2: 'core', glow: 1,
       alpha: (u) => 0.12 + 0.1 * (1 - Math.abs(lean(u))) * (fx.p.drift > 0 ? 1 : 0.6), p: { power: 2 },
       close: { size: keys([0, 1], [1, 0.5]), alpha: keys([0, 1], [1, 0]) },
     });
   }
 
-  fx.shape(dockCorridor, {
-    name: 'ribs', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.5,
-    p: { ...base, lamps: 0, ribs: 1, mouth: 0 }, close: shrink,
+  // The four corridor rails, one upright card standing in the middle of the tunnel.
+  fx.shape(dockRails, {
+    name: 'ribs', pos: [0, 0, Z_RAIL], facing: 'upright', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.5,
+    p: { far, lean, line: base.line }, close: shrink,
   });
+  // The lit port mouth at the far end of the corridor.
   fx.shape(dockCorridor, {
-    name: 'mouth', size, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.9,
+    name: 'mouth', pos: [0, 0, Z_MOUTH], facing: 'upright', size, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.9,
     p: { ...base, lamps: 0, ribs: 0, mouth: 1 }, close: shrink,
   });
-  fx.shape(dockCorridor, {
-    name: 'lamps', size, color: 'primary', color2: 'core', color3: 'accent', glow: 1,
-    p: { ...base, lamps: 1, ribs: 0, mouth: 0 }, close: shrink,
-  });
+  // One upright rib frame with its four lamps per depth: the nearer it is (kk toward 1), the closer to the viewer.
+  // The first rib is drawn before the hull and the rest after the streaks, so the streak layer keeps the seed index
+  // it had when the whole corridor was three shape layers.
+  const rib = (i: number): void => {
+    const kk = (u: number): number => fract((i + approach * u) / lamps);
+    fx.shape(dockRib, {
+      name: 'lamps',
+      pos: (u: number): [number, number, number] => [0, 0, zOf(kk(u))],
+      facing: 'upright', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      p: {
+        count: lamps, shift: base.shift, far, fi: i, line: base.line, lampSize: base.lampSize,
+        lean, alert, beat: base.beat, addRib, addLamp,
+        coreR: core[0], coreG: core[1], coreB: core[2],
+      },
+      close: shrink,
+    });
+  };
+  rib(0);
 
-  // The ship's own hull, drifting across the bottom of the picture with the view.
+  // The ship's own hull, drifting across the bottom of the picture in front of the corridor.
   fx.shape(driftHull, {
-    name: 'hull', pos: (u) => [lean(u) * LEAN * 0.9 * W, -0.45 * W], size: 0.13 * W, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.6,
+    name: 'hull', pos: (u: number): [number, number, number] => [lean(u) * LEAN * 0.9 * W, -0.45 * W, Z_HULL],
+    facing: 'upright', size: 0.13 * W, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.6,
     p: { alert }, close: shrink,
   });
 
@@ -63,8 +95,11 @@ function corridor(fx: Fx<Param>, calm: boolean): void {
       name: 'streaks', sprite: 'spark', rate: fx.p.streaks * n, life: [0.5, 1], from: { shape: 'ring', r: far * 0.7 * W },
       speed: [0.5 * W, 1 * W], size: [0.05, 0.08], aspect: [3, 5], sizeOver: keys([0, 0.5], [1, 1.2]),
       alphaOver: pix ? undefined : fade(0.25, 0.3), color: ['core', 'primary', 'accent'], glow: 1, close: shrink,
+      // Add depth to each streak without touching its planar motion: sparks flow out of the port toward the viewer.
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * p.u + 0.5 * p.u,
     });
   }
+  for (let i = 1; i < lamps; i += 1) rib(i);
 
   fx.light({ name: 'light', color: 'primary', radius: 2.5 * W, intensity: (u) => 0.6 + 0.8 * alert(u) });
   fx.sound('portal', { loop: true, volume: 0.25 });

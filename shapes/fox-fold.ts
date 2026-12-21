@@ -5,7 +5,7 @@ import { defineShape } from '../core/index.ts';
 export const foxFold = defineShape({
   name: 'fox-fold',
   about: 'An origami fox mask opening along its centre crease into a snowy mountain range.',
-  params: { fold: 0, ears: 0.75, summit: 0.72, span: 0.93, bow: 0, detail: 0 },
+  params: { fold: 0, ears: 0.75, summit: 0.72, span: 0.93, bow: 0, detail: 0, part: 0 },
   glsl: `
 float sideOf(vec2 p, vec2 a, vec2 b) {
   vec2 v = b-a;
@@ -17,7 +17,7 @@ float panel(vec2 p, vec2 a, vec2 b, vec2 c) {
   float dir = sign(area);
   return max(max(sideOf(p,a,b)*-dir,sideOf(p,b,c)*-dir),sideOf(p,c,a)*-dir);
 }
-vec4 shape(vec2 uv) {
+vec4 foxFoldShape(vec2 uv) {
   float f = p_fold;
   float side = sign(uv.x);
   vec2 p = vec2(abs(uv.x),uv.y);
@@ -83,5 +83,13 @@ vec4 shape(vec2 uv) {
   col = mix(col,c1*0.62,fillw(inset,0.07)*(1.0-f));
   col *= mix(1.0,side>0.0 ? 0.78 : 1.0,f);
   return vec4(inked(col,d*4.5),fillw(d,0.022));
+}
+// part: 0 draws the whole sheet; -1 and 1 draw only the left and right half of the
+// same fold, so the two halves can stand as folded 3D panels and still tile the 2D sheet.
+vec4 shape(vec2 uv) {
+  vec4 c = foxFoldShape(uv);
+  float keep = p_part < -0.5 ? (uv.x < 0.0 ? 1.0 : 0.0)
+    : p_part > 0.5 ? (uv.x < 0.0 ? 0.0 : 1.0) : 1.0;
+  return vec4(c.rgb, c.a * keep);
 }`,
 });

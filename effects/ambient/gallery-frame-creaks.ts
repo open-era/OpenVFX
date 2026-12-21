@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { exhibition, strainedWire } from '../../shapes/gallery-frame-creaks.ts';
 
 const duration = 2.8;
@@ -61,14 +62,20 @@ export default defineEffect({
       const arc = sign * tilt * force * (fx.reduced ? 0.12 : 1);
       const rot = (u: number) => arc * strain(u * duration - at);
       const size = (u: number) => scale * smooth(u * duration / 0.21) * smooth((duration * (1-u) - 0.05) / 0.36);
+      // The prints hang in space along a wall that recedes in depth: each picture stands on its own plane, the
+      // wire sits just behind the moulding and the creak marks float just in front of the nail. Flat hosts
+      // ignore z, so the 2D picture stays exactly where it was.
+      const z = (i - (n - 1) / 2) * spacing * 0.28;
       // Rotate the whole assembly about the nail, not the centre of the canvas.
-      const pos = (u: number): [number, number] => [x + 0.86 * size(u) * Math.sin(rot(u)), height + 0.86 * size(u) * (1 - Math.cos(rot(u)))];
-      const art = { pos, size, rot, dur: duration, glow: 0 };
-      fx.shape(exhibition, { ...art, name: 'wires', color: 'primary', color2: 'secondary', color3: 'core', p: { pass: 0, span } });
-      fx.shape(exhibition, { ...art, name: 'prints', color: 'primary', color2: 'secondary', color3: 'accent', p: { pass: 2, rail, span, moon, tree, shift } });
-      fx.shape(exhibition, { ...art, name: 'frames', color: 'accent', color2: 'secondary', color3: 'core', p: { pass: 1, rail, span } });
+      const art = (depth: number) => ({
+        pos: (u: number): Vec3 => [x + 0.86 * size(u) * Math.sin(rot(u)), height + 0.86 * size(u) * (1 - Math.cos(rot(u))), depth],
+        size, rot, dur: duration, glow: 0, facing: 'upright' as const,
+      });
+      fx.shape(exhibition, { ...art(z - 0.05), name: 'wires', color: 'primary', color2: 'secondary', color3: 'core', p: { pass: 0, span } });
+      fx.shape(exhibition, { ...art(z), name: 'prints', color: 'primary', color2: 'secondary', color3: 'accent', p: { pass: 2, rail, span, moon, tree, shift } });
+      fx.shape(exhibition, { ...art(z), name: 'frames', color: 'accent', color2: 'secondary', color3: 'core', p: { pass: 1, rail, span } });
       for (const slip of [0, 0.16]) {
-        fx.shape(strainedWire, { name: 'creaks', pos: [x, height + 0.86 * scale], at: at + slip, dur: 0.32,
+        fx.shape(strainedWire, { name: 'creaks', pos: [x, height + 0.86 * scale, z + 0.06] as Vec3, facing: 'upright', at: at + slip, dur: 0.32,
           size: u => vibration * (slip ? 1 : 0.72) * smooth(u * 4) * smooth((1-u) * 1.7),
           color: 'accent', color2: 'core', glow: 0.2, p: { spread: u => u * 0.21 } });
         fx.sound('hit', { at: at + slip, pitch: (slip ? 0.77 : 0.58) + i * 0.055, volume: slip ? 0.12 : 0.19 });

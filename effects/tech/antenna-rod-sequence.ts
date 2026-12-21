@@ -63,19 +63,31 @@ export default defineEffect({
     const rail = { name: 'rail', dur: duration };
     const masts = { name: 'masts', dur: duration };
     const reach = span + 1.85 * w;
-    fx.ribbon({ ...rail, segments: 6, path: s => [(2 * s - 1) * reach, 0],
+    // The rail runs on a diagonal in depth, so every mast base sits at its own distance from the viewer.
+    const depth = 0.50 * k;
+    const slope = span > 0 ? depth / span : 0;
+    const zAt = (x: number): number => x * slope;
+    fx.ribbon({ ...rail, segments: 6, path: s => {
+      const x = (2 * s - 1) * reach;
+      return [x, 0, zAt(x)];
+    },
       width: u => 1.86 * w * stand(u), taper: () => 1, color: ['secondary', 'primary', 'secondary'] });
-    fx.ribbon({ ...rail, segments: 4, path: s => [(2 * s - 1) * reach, 0.51 * w],
+    fx.ribbon({ ...rail, segments: 4, path: s => {
+      const x = (2 * s - 1) * reach;
+      return [x, 0.51 * w, zAt(x)];
+    },
       width: u => 0.42 * w * stand(u), color: 'accent' });
 
-    const tips: { tip: [number, number]; flare: number; arrival: number; time: number }[] = [];
+    const tips: { tip: [number, number, number]; flare: number; arrival: number; time: number }[] = [];
     for (let i = 0; i < n; i++) {
       const side = 2 * i / (n - 1) - 1;
       const x = span * side;
       const lean = side * fan * k;
+      const baseZ = side * depth;
+      const leanZ = side * fan * k * 0.67;
       const h = height * k * (1 - 0.26 * Math.abs(side) + fx.rand.range(-0.032, 0.032));
-      const tip: [number, number] = [x + lean, h];
-      const rod = (s: number): [number, number] => [x + lean * s, h * s];
+      const tip: [number, number, number] = [x + lean, h, baseZ + leanZ];
+      const rod = (s: number): [number, number, number] => [x + lean * s, h * s, baseZ + leanZ * s];
       const at = 0.095 + sweep * i / (n - 1);
       const flare = radius * k * fx.rand.range(0.92, 1.04);
       fx.ribbon({ ...masts, path: (s, u) => rod(s * extend(u)), segments: 4, width: u => w * stand(u),
@@ -109,7 +121,7 @@ export default defineEffect({
       fx.shape(aerialBeacon, { name: 'beacons', at: arrival, dur: time, pos: tip,
         size: u => flare * pulse(u), p: { bulb: 0.16 + 1.04 * w / flare },
         color: 'accent', color2: 'primary', color3: 'core', glow: 0.6 });
-      fx.shape(ring, { name: 'signal', at: arrival, dur: time, pos: tip,
+      fx.shape(ring, { name: 'signal', at: arrival, dur: time, pos: tip, facing: 'upright',
         size: u => flare * (calm ? 0.63 : 1) * (soft ? 1 : Math.min(1, 2.6 * (1 - u))),
         color: 'primary', color2: 'accent',
         p: { radius: u => calm ? 0.74 : 0.24 + 0.62 * ease.outCubic(u),

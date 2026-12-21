@@ -1,7 +1,7 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { disc, ring } from '../../shapes/basic.ts';
-import { regulatorWeight } from '../../shapes/ambient-brass-pendulum-freeze.ts';
+import { regulatorTicks, regulatorWeight } from '../../shapes/ambient-brass-pendulum-freeze.ts';
 import { pendulumShadow } from '../../shapes/ambient-brass-pendulum-freeze-depth.ts';
 
 const duration = 2.4;
@@ -70,33 +70,36 @@ export default defineEffect({
     // How high the bob rides on its arc above the floor, 0 at the bottom and 1 at the pivot height.
     const aloft = (u: number) => clamp01(bob(u)[1] / lift);
 
+    const plane = (xy: Vec2, z: number): Vec3 => [xy[0], xy[1], z];
+    const back = -0.45 * radius;
+    const scale = outer + radius * 0.54;
+    const upper = outer * Math.cos(arc) - 0.12;
+    const mid = (scale + upper) / 2;
+    const band = (scale - upper) / 2;
     // A fixed graduated arc gives a reference for both the passage and the sudden stop.
     fx.ribbon({ name: 'scaleMarks', dur: duration, alpha: ribbonEnd, segments: 40,
-      path: s => point((2 * s - 1) * arc, outer), width: u => 0.07 * visible(u),
+      path: s => plane(point((2 * s - 1) * arc, outer), back), width: u => 0.07 * visible(u),
       color: ['secondary', 'gold', 'secondary'], glow: 0 });
-    for (let i = -ticks; i <= ticks; i++) {
-      const major = i === 0 || Math.abs(i) === ticks;
-      const a = arc * i / ticks;
-      fx.ribbon({ name: 'scaleMarks', dur: duration, alpha: ribbonEnd, segments: 2,
-        path: s => point(a, outer + s * radius * (major ? 0.48 : 0.28)),
-        width: u => (major ? 0.115 : 0.075) * visible(u), color: major ? 'gold' : 'accent', glow: 0 });
-    }
+    fx.shape(regulatorTicks, { name: 'scaleMarks', dur: duration, alpha: ribbonEnd,
+      facing: 'upright', pos: [0, lift - mid, back], size: [scale * Math.sin(arc) + 0.09, band], color: 'accent', color2: 'gold', glow: 0,
+      p: { divisions: ticks, arc, reach: outer, radius, mid, band, reveal: visible } });
 
     // Both edges of the wake trace the actual recent arc, not a straight chord.
     for (const edge of [-1, 1]) {
       fx.ribbon({ name: 'sweep', dur: duration, alpha: ribbonEnd, segments: 25,
-        path: (s, u) => point(angle(u * duration - (1 - s) * freezeAt * 0.16), length + radius * edge * 0.63),
+        path: (s, u) => plane(point(angle(u * duration - (1 - s) * freezeAt * 0.16), length + radius * edge * 0.63),
+          -radius * (0.26 - 0.18 * s)),
         width: u => radius * (calm ? 0.09 : 0.18) * visible(u) * weight * clamp01((freezeAt + 0.15 - u * duration) / 0.15),
         taper: s => s, color: ['secondary', 'accent', 'core'], glow: 0.36 });
     }
     for (const [offset, width, color] of [[0, 1, 'secondary'], [0, 0.72, 'gold'], [-0.2, 0.18, 'core']] as const) {
       fx.ribbon({ name: 'shaft', dur: duration, alpha: ribbonEnd, segments: 3,
-        path: (s, u) => point(angle(u * duration), s * length, gauge * offset),
+        path: (s, u) => plane(point(angle(u * duration), s * length, gauge * offset), gauge * (0.44 - width * 0.5)),
         width: u => gauge * width * visible(u), color, glow: 0 });
     }
-    fx.shape(disc, { name: 'pivot', pos: [0, lift], dur: duration, size: u => (0.18 + gauge) * visible(u),
+    fx.shape(disc, { name: 'pivot', facing: 'upright', pos: [0, lift, gauge * 0.55], dur: duration, size: u => (0.18 + gauge) * visible(u),
       color: 'gold', color2: 'secondary', p: { radius: 0.92, hole: -0.1, bloom: 0 }, glow: 0 });
-    fx.shape(disc, { name: 'pivot', pos: [0, lift], dur: duration, size: u => (0.09 + gauge * 0.35) * visible(u),
+    fx.shape(disc, { name: 'pivot', facing: 'upright', pos: [0, lift, gauge * 0.8], dur: duration, size: u => (0.09 + gauge * 0.35) * visible(u),
       color: 'secondary', color2: 'core', p: { radius: 0.88, hole: -0.1, bloom: 0 }, glow: 0 });
     // A turned mounting boss behind the pivot disc gives the bearing real thickness in space while the flat disc
     // carries its art in every host.
@@ -105,7 +108,18 @@ export default defineEffect({
       rot: Math.PI / 2, tilt: Math.PI / 2, size: u => (0.18 + gauge) * 0.88 * visible(u),
       color: 'gold', color2: 'gold', color3: 'accent', emissive: 0.24, rim: 0.75, fallback: 'none',
     });
-    fx.shape(regulatorWeight, { name: 'weight', dur: duration, pos: bob, size: u => radius * visible(u),
+    const reach = (u: number) => radius * visible(u);
+    fx.shape(disc, { name: 'weight', dur: duration, facing: 'upright',
+      pos: u => plane(bob(u), -0.21 * reach(u)), size: reach, color: metal, color2: 'secondary',
+      p: { radius: 0.89, hole: -0.1, bloom: 0 }, glow: 0 });
+    // The rolled edge follows the same arc as the two faces, including the lock and exit.
+    fx.ribbon({ name: 'weight', dur: duration, alpha: ribbonEnd, segments: 48,
+      path: (s, u) => {
+        const [x, y] = bob(u), a = 2 * Math.PI * s, r = reach(u) * 0.8;
+        return [x + r * Math.cos(a), y + r * Math.sin(a), 0];
+      }, width: u => 0.26 * reach(u), taper: () => 1, color: ['secondary', metal, 'secondary'], glow: 0 });
+    fx.shape(regulatorWeight, { name: 'weight', dur: duration, facing: 'upright',
+      pos: u => plane(bob(u), 0.21 * reach(u)), size: reach,
       color: metal, color2: 'accent', color3: 'secondary', glow: 0,
       p: { tilt: u => brush + angle(u * duration), facets: ticks * 3,
         lock: u => clamp01((u * duration - freezeAt) / 0.04) } });
@@ -124,7 +138,7 @@ export default defineEffect({
     });
 
     const catchPos = point(stop, length);
-    fx.shape(ring, { name: 'catchRing', at: freezeAt, dur: 0.36, pos: catchPos,
+    fx.shape(ring, { name: 'catchRing', at: freezeAt, dur: 0.36, facing: 'upright', pos: plane(catchPos, 0.23 * radius),
       size: radius * (calm ? 1.34 : 1.92), color: 'accent', color2: 'core', glow: 0.32,
       p: { radius: u => (calm ? 0.74 : 0.5) + (calm ? 0.17 : 0.42) * ease.outCubic(u),
         width: u => 0.12 * (1 - u) * weight, bloom: 0.45 }, alpha: u => 1 - u * u });

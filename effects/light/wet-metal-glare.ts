@@ -11,25 +11,32 @@ function shine(fx: Fx<Params>, calm: boolean) {
   const path = keys([0, -1], [crossing, 0], [0.93, 1.05]);
   const x = (u: number) => calm ? 0.12 * path(u) : path(u);
   const shared: ShapeSpec = {
-    dur: fx.duration, color: 'primary', glow: 0, rot: angle,
+    dur: fx.duration, color: 'primary', glow: 0, rot: angle, space: 'ground',
     size: u => radius * open(u),
   };
+  // The wet metal plate and its reflection lie on the receiving floor: authored (x, y) is the 2D picture,
+  // while the 3D floor view maps y to depth on the ground and z lifts each layer clear of the floor and each
+  // other so the stacked passes never z-fight.
   const surface = { band, rows, bead, x, grain: fx.rand.range(1, 18) };
   fx.shape(wetMetalGlare, {
     ...shared, name: 'metal', color: 'secondary', color2: 'primary', color3: 'accent',
+    pos: [0, 0, 0.01],
     p: { ...surface, pass: 0 },
   });
   fx.shape(wetMetalGlare, {
     ...shared, name: 'sheen', color2: 'accent', color3: 'core',
+    pos: [0, 0, 0.018],
     p: { ...surface, pass: 1 }, glow: 0.35,
   });
   fx.shape(wetMetalGlare, {
     ...shared, name: 'droplets', color: 'secondary', color2: 'accent', color3: 'core',
+    pos: [0, 0, 0.026],
     p: { ...surface, pass: 2 },
   });
   const peak = keys([0, 0], [crossing - 0.19, 0.1], [crossing, 1], [crossing + 0.14, 0.38], [0.89, 0]);
   fx.shape(wetMetalGlare, {
     ...shared, name: 'flare', color2: 'accent', color3: 'core',
+    pos: [0, 0, 0.034],
     p: { pass: 3, x, rays: u => rays * peak(u) * (calm ? 0.55 : 1) }, glow: 0.8,
   });
   fx.sound('sparkle', { at: crossing * fx.duration, volume: 0.32 });

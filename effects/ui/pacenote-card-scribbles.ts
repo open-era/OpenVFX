@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec2, Vec3 } from '../../core/index.ts';
 import { pacenoteArrowDot, pacenoteCard, pacenotePenNib } from '../../shapes/ui-pacenote-card-scribbles.ts';
 
 type Param =
@@ -14,6 +14,10 @@ type Param =
 
 const DURATION = 1.25;
 const UP = Math.PI / 2;
+// The ruled card plate stands a little behind the ink on the co-driver board, so the hairpin stroke curls forward off it.
+const CARD_Z = -0.08;
+// Peak depth the wet ink peels toward the viewer at the hairpin crest, before it settles back onto the card face.
+const INK_ARCH = 0.42;
 
 /**
  * Evaluates a point along the rally hairpin arrow loop that curls back on itself across the pacenote card.
@@ -96,6 +100,12 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const prevPt = hairpinPoint(0.96, S, tight, tilt);
   const endAng = Math.atan2(endPt[1] - prevPt[1], endPt[0] - prevPt[0]);
   const apexPt = hairpinPoint(0.52, S, tight, tilt);
+  // Depth in space: the sealed ink dot sits on the card face, while the loose stroke bows toward the viewer.
+  const cardZ = CARD_Z * S;
+  const faceZ = cardZ + 0.015 * S;
+  const archAmp = INK_ARCH * (0.72 + 0.28 * Math.min(1.7, tight));
+  const arch = (s: number): number => archAmp * Math.pow(Math.sin(Math.PI * s), 1.25);
+  const inkZ = (s: number, sc = 1): number => (cardZ + 0.03 * S + arch(s) * S) * sc;
 
   // Card enter & clean exit scale (snaps cleanly to 0 in flat themes before the final stepped frame)
   const cardScale = (u: number): number => {
@@ -110,6 +120,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
   fx.shape(pacenoteCard, {
     name: 'card',
     dur: DURATION,
+    pos: (u) => [0, 0, cardZ * cardScale(u)] as Vec3,
+    facing: 'upright',
     size: (u) => (S / 0.76) * cardScale(u),
     rot: tilt,
     color: 'secondary',
@@ -132,7 +144,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     path: (s, u) => {
       const sc = cardScale(tStart + u * 0.78);
       const pt = hairpinPoint(s, S * sc, tight, tilt);
-      return pt;
+      return [pt[0], pt[1], inkZ(s, sc)] as Vec3;
     },
     head: (u) => ease.inOut(Math.min(1, u / Math.max(drawEndU, 0.05))),
     tail: (u) => {
@@ -161,8 +173,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
     pos: (u) => {
       const gU = (endSec - 0.02 + u * dotDur) / DURATION;
       const sc = cardScale(gU);
-      return [endPt[0] * sc, endPt[1] * sc];
+      return [endPt[0] * sc, endPt[1] * sc, cardZ * sc + 0.022 * S * sc] as Vec3;
     },
+    facing: 'upright',
     size: (u) => {
       const gU = (endSec - 0.02 + u * dotDur) / DURATION;
       const pop = u < 0.16 ? 0.45 + 0.55 * ease.outBack(u / 0.16) : 1;
@@ -193,8 +206,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
       const pt = hairpinPoint(p, S, tight, tilt);
       // Slight lift upward-right after placing the closing dot
       const lift = u > drawU ? ease.out((u - drawU) / Math.max(1 - drawU, 0.05)) * 0.26 * S : 0;
-      return [pt[0] + lift * 0.72, pt[1] + lift];
+      return [pt[0] + lift * 0.72, pt[1] + lift, inkZ(p) + 0.05 * S + lift * 0.8] as Vec3;
     },
+    facing: 'upright',
     size: 0.54 * S,
     color: 'accent',
     color2: hotRole,
@@ -217,11 +231,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
     emit: 0.05,
     life: [0.18, 0.32],
     from: { shape: 'ring', r: 0.14 * S, at: endPt },
+    flight: { from3d: { shape: 'sphere', at: [endPt[0], endPt[1], faceZ + 0.008 * S], r: 0.14 * S }, tilt: 0.5, dragZ: 2.4 },
     dir: endAng,
     spread: 2.1,
     speed: [0.85 * S, 2.0 * S],
     gravity: 2.8,
     drag: 2.4,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.36 * S * p.u,
     size: [0.045, 0.08],
     sizeOver: speckSize,
     alphaOver: pix ? undefined : fade(0.06, 0.34),
@@ -240,6 +256,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     emit: 0.08,
     life: [0.2, 0.32],
     from: { shape: 'ring', r: 0.24 * S, at: apexPt },
+    depthOffset: (p) => inkZ(0.52) + (p.r[3] - 0.5) * 0.32 * S * p.u,
     dir: UP,
     spread: 2.4,
     speed: [0.14, 0.42],
@@ -261,6 +278,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     emit: 0.08,
     life: [0.2, 0.32],
     from: { shape: 'ring', r: 0.24 * S, at: endPt },
+    depthOffset: (p) => faceZ + 0.01 * S + (p.r[3] - 0.5) * 0.26 * S * p.u,
     dir: UP,
     spread: 2.4,
     speed: [0.14, 0.42],
@@ -309,6 +327,7 @@ export default defineEffect({
   extent: 2.3,
   extentMax: 3.6,
   elemental: true,
+  kind: 'trace',
   source: 'pacenote-card-scribbles/pacenote-hairpin-arrow-loop',
   params: {
     arrowStrokeWidth: {

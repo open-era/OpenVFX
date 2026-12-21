@@ -1,7 +1,7 @@
 import { defineEffect, ease, fade, fall, keys, lerp, ramp } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 import { burst, glow } from '../../shapes/basic.ts';
-import { crescentBlade } from '../../shapes/crescent-blade.ts';
+import { crescentBlade, crescentBladeExtrude } from '../../shapes/crescent-blade.ts';
 
 type Params = 'speed' | 'size' | 'range' | 'thickness' | 'growth' | 'wake' | 'dust' | 'sparks';
 
@@ -24,11 +24,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const layerGlow = flat ? 0 : 1;
   const softLift = 1 + 0.42 * fx.look.edge;
 
-  // With a target the wave flies from the attacker's origin to the target; without one it crosses its own centre along +x.
+  // With a target the wave flies from the attacker's origin to the target; without one it clears the floor along +x.
+  const endSize = size * (1 + growth);
+  const yBase = fx.target ? 0 : endSize * 0.86;
   const startX = fx.target ? 0 : -range / 2;
-  const goal = fx.target ?? ([range / 2, 0] as const);
+  const goal = fx.target ?? ([range / 2, yBase] as const);
   const dx = goal[0] - startX;
-  const dy = goal[1];
+  const dy = goal[1] - yBase;
   const dist = Math.hypot(dx, dy);
   const heading = Math.atan2(dy, dx);
   const cosH = Math.cos(heading);
@@ -38,20 +40,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flight = Math.min(DURATION - 0.3, Math.max(0.16, Math.max(dist, 0.5) / speed));
   const shatterDur = Math.min(0.28, DURATION - flight - 0.06);
 
-  // Self-moving projectile path: crisp initial snap, then steady slicing velocity along +x (y >= 0).
+  // Self-moving projectile path: crisp initial snap, then steady slicing velocity along +x (above the floor).
   const motionAt = (age: number): readonly [number, number] => {
     const t = Math.min(1, age / flight);
     const k = 0.18 * ease.out(t) + 0.82 * t;
-    return [lerp(startX, goal[0], k), Math.max(0, lerp(0, goal[1], k))];
+    return [lerp(startX, goal[0], k), Math.max(0, lerp(yBase, goal[1], k))];
   };
   fx.motion(motionAt);
-
-  const endSize = size * (1 + growth);
   const sparkAlpha = flat ? 1 : fade(0.05, 0.36);
   const sparkSizeOver = pix ? keys([0, 0.65], [0.14, 1], [0.74, 0.84], [1, 0]) : keys([0, 0.45], [0.14, 1], [0.74, 0.8], [1, 0]);
   const dustAlpha = flat ? 1 : fade(0.08, 0.36);
   const dustSizeOver = pix ? keys([0, 0.55], [0.2, 1], [0.72, 0.82], [1, 0]) : keys([0, 0.4], [0.22, 1], [0.74, 0.78], [1, 0]);
 
+  const wakePhase = fx.rand.angle();
+  const bladeDur = flight + 0.05;
+  const flyShare = flight / bladeDur;
   // ---- 1. Thin trailing wake and kicked-up floor dust (drawn behind the blade so the crescent cuts cleanly in front).
   const wakeDur = flight + Math.min(0.16, shatterDur * 0.6);
   const wakeFly = flight / wakeDur;
@@ -62,10 +65,37 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alpha: flat ? 1 : keys([0, 0.82], [wakeFly, 0.86], [1, 0]),
     glow: flat ? 0 : 0.75, segments: 24,
   });
+  // Twin spatial slipstream ribbons peeling off the upper and lower crescent bevel flanks into +/-z.
+  const ribLen = Math.min(size * 1.15, Math.max(0.28, speed * fx.p.wake * 0.22));
+  for (const side of [-1, 1] as const) {
+    fx.ribbon({
+      name: 'wake', at: 0, dur: bladeDur,
+      segments: calm ? 10 : 14,
+      color: ['secondary', 'primary', 'accent'],
+      glow: flat ? 0 : 0.68,
+      alpha: flat ? 1 : keys([0, 0.45], [0.14, 0.72], [flyShare, 0.68], [1, 0]),
+      width: (u) => {
+        const w = size * (0.08 + 0.12 * thick);
+        return u <= flyShare ? w : w * Math.max(0, 1 - (u - flyShare) / (1 - flyShare));
+      },
+      taper: (s) => Math.sin(Math.min(1, s) * Math.PI * 0.88 + 0.12) * Math.pow(s, 0.45),
+      path: (s, u) => {
+        const trail = (1 - s) * ribLen * (0.4 + 0.6 * Math.min(1, u / Math.max(0.05, flyShare)));
+        const lx = -0.18 * size - trail;
+        const ly = side * size * (0.56 - 0.12 * (1 - s));
+        const rx = lx * cosH - ly * sinH;
+        const ry = lx * sinH + ly * cosH;
+        const wave = calm ? 0 : Math.sin(wakePhase + s * 4.5 - u * 8) * size * 0.08 * (1 - s);
+        const lz = side * (0.14 * size + (1 - s) * size * 0.58) + wave;
+        return [rx, ry, lz];
+      },
+    });
+  }
   // Thin stream of energy flecks peeled off the crescent's upright edge and horns, left behind in world space.
   const wakeRate = Math.max(16, Math.round((18 + 20 * fx.p.wake / 0.16) * n));
   fx.sprites({
     name: 'wake', at: 0.01, dur: Math.max(0.1, flight - 0.01), sprite: 'spark', rate: wakeRate,
+    depthOffset: (p) => (p.r[3] - 0.5) * size * 1.1 * (0.3 + 0.7 * p.u),
     life: [0.13, 0.25],
     from: {
       shape: 'line',
@@ -82,6 +112,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (dustRate > 0) {
     fx.sprites({
       name: 'dust', at: 0.02, dur: Math.max(0.1, flight - 0.01), sprite: 'puff', rate: dustRate,
+      depthOffset: (p) => (p.r[3] - 0.5) * size * 1.25 * (0.35 + 0.65 * p.u),
       life: [0.2, Math.min(0.36, DURATION - flight - 0.06)],
       from: { shape: 'box', w: size * 0.55, h: 0.14, at: [-size * 0.12 * cosH, -size * 0.84] },
       dir: heading + Math.PI * 0.74, spread: 0.56, speed: calm ? [0.7, 1.4] : [1.2, 2.6],
@@ -97,7 +128,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'launch', at: 0, dur: launchDur,
     pos: (u) => {
       const m = motionAt(u * launchDur);
-      return [startX - m[0], -m[1]];
+      return [startX - m[0], yBase - m[1], -0.04];
     },
     rot: heading,
     size: [size * 0.95, size * 1.18], color: 'accent', color2: 'secondary', color3: 'core',
@@ -112,6 +143,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.sprites({
     name: 'launch', at: 0, sprite: 'spark', count: Math.max(4, Math.round(7 * n)), emit: 0.03,
+    depthOffset: (p) => (p.r[3] - 0.5) * size * 0.9 * p.u,
     life: [0.12, 0.22], from: { shape: 'line', from: [0, -size * 0.65], to: [0, size * 0.65] },
     dir: heading, spread: 1.0, speed: [2.4, 5.4], drag: 4.5, gravity: 2.5,
     size: [0.05, 0.082], aspect: [2.4, 4.0], sizeOver: sparkSizeOver, alphaOver: sparkAlpha,
@@ -119,40 +151,70 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 3. The upright flying crescent of blade light, growing as it travels and snapping into sparks on arrival.
-  const bladeDur = flight + 0.05;
-  const flyShare = flight / bladeDur;
   const bladeQuad = (u: number): number => {
     const t = Math.min(1, u / flyShare);
     return size * (0.86 + (growth + 0.14) * ease.out(t)) * BLADE_QUAD_SCALE;
   };
+  const bladeScale = (u: number): number => {
+    if (u < 0.08) return 0.55 + 0.31 * ease.out(u / 0.08);
+    if (u <= flyShare) return 0.86;
+    return 0.86 * Math.max(0, 1 - (u - flyShare) / (1 - flyShare));
+  };
+  const bladeThick = (u: number): number => {
+    const baseT = Math.min(0.52, thick * (1 + 0.14 * (chunk - 1)));
+    if (u <= flyShare) return baseT;
+    return baseT * Math.max(0, 1 - (u - flyShare) / (1 - flyShare));
+  };
+  const baseThick = Math.min(0.52, thick * (1 + 0.14 * (chunk - 1)));
+  const bladeBodySpec = crescentBladeExtrude(baseThick, 0.05, { depthScale: 0.95 });
+  const bladeEdgeSpec = crescentBladeExtrude(baseThick, 0.05, { edgeOnly: true, depthScale: 1.42 });
   if (soft) {
     fx.shape(glow, {
-      name: 'blade', at: 0, dur: bladeDur, size: [(u) => bladeQuad(u) * 0.62, (u) => bladeQuad(u) * 0.92], rot: heading,
+      name: 'blade', at: 0, dur: bladeDur, pos: [0, 0, -0.06],
+      size: [(u) => bladeQuad(u) * 0.62, (u) => bladeQuad(u) * 0.92], rot: heading,
       color: 'secondary', color2: 'primary', glow: 0.88,
       alpha: keys([0, 0.32], [0.12, 0.58], [flyShare, 0.64], [1, 0]),
       p: { radius: 0.96, power: 1.9 },
     });
   }
-  fx.shape(crescentBlade, {
-    name: 'blade', at: 0, dur: bladeDur, size: bladeQuad, rot: heading,
-    color: 'primary', color2: 'accent', color3: 'core',
-    glow: flat ? 0 : 0.9,
+  fx.mesh({
+    name: 'blade', at: 0, dur: bladeDur,
+    geometry: bladeBodySpec,
+    variation: 0,
+    tilt: -heading,
+    size: (u) => bladeQuad(u) * (bladeScale(u) / 0.86),
+    color: 'primary', color2: 'secondary', color3: 'accent',
+    rim: 0.85,
+    emissive: flat ? 0 : 0.68,
     alpha: flat ? 1 : keys([0, 0.72], [0.08, 1], [flyShare, 1], [1, 0]),
-    p: {
-      scale: (u) => {
-        if (u < 0.08) return 0.55 + 0.31 * ease.out(u / 0.08);
-        if (u <= flyShare) return 0.86;
-        return 0.86 * Math.max(0, 1 - (u - flyShare) / (1 - flyShare));
+    fallback: {
+      shape: crescentBlade,
+      spec: {
+        name: 'blade', at: 0, dur: bladeDur, size: bladeQuad, rot: heading,
+        color: 'primary', color2: 'accent', color3: 'core',
+        glow: flat ? 0 : 0.9,
+        alpha: flat ? 1 : keys([0, 0.72], [0.08, 1], [flyShare, 1], [1, 0]),
+        p: {
+          scale: bladeScale,
+          thick: bladeThick,
+          sweep: 0.05,
+          bloom: soft ? 1 : 0,
+          flare: (u) => (u > flyShare * 0.84 ? ease.out((u - flyShare * 0.84) / (1 - flyShare * 0.84)) * 0.75 : 0),
+        },
       },
-      thick: (u) => {
-        const baseT = Math.min(0.52, thick * (1 + 0.14 * (chunk - 1)));
-        if (u <= flyShare) return baseT;
-        return baseT * Math.max(0, 1 - (u - flyShare) / (1 - flyShare));
-      },
-      sweep: 0.05,
-      bloom: soft ? 1 : 0,
-      flare: (u) => (u > flyShare * 0.84 ? ease.out((u - flyShare * 0.84) / (1 - flyShare * 0.84)) * 0.75 : 0),
     },
+  });
+  fx.mesh({
+    name: 'blade', at: 0, dur: bladeDur,
+    geometry: bladeEdgeSpec,
+    variation: 0,
+    tilt: -heading,
+    size: (u) => bladeQuad(u) * (bladeScale(u) / 0.86),
+    color: 'accent', color2: 'core', color3: 'primary',
+    rim: 0.95,
+    emissive: flat ? 0 : 0.92,
+    alpha: flat ? 1 : keys([0, 0.8], [0.08, 1], [flyShare, 1], [1, 0]),
+    fallback: 'none',
   });
 
   // ---- 4. Arrival / end-of-range shatter: vertical slash flare + forward fan of sparks and tumbling blade shards.
@@ -170,6 +232,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const sparkCount = fx.p.sparks * n;
   fx.sprites({
     ...land, name: 'shatter', sprite: 'spark', count: sparkCount, emit: 0.02,
+    depthOffset: (p) => (p.r[3] - 0.5) * endSize * 1.45 * p.u,
     life: [shatterDur * 0.55, shatterDur * 0.96],
     from: { shape: 'line', from: [0, -endSize * 0.78], to: [0, endSize * 0.78] },
     dir: heading, spread: 1.35, speed: calm ? [2.2, 4.8] : [3.2, 7.6],
@@ -179,6 +242,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.sprites({
     ...land, name: 'shatter', sprite: 'shard', count: Math.max(5, sparkCount * 0.55), emit: 0.02,
+    depthOffset: (p) => (p.r[3] - 0.5) * endSize * 1.65 * p.u,
     life: [shatterDur * 0.6, shatterDur * 0.98],
     from: { shape: 'line', from: [0, -endSize * 0.7], to: [0, endSize * 0.7] },
     dir: heading, spread: 1.65, speed: calm ? [1.4, 3.2] : [2.0, 5.0],
@@ -189,6 +253,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Brief glint motes hanging where the crescent shattered.
   fx.sprites({
     ...land, name: 'shatter', sprite: 'mote', count: Math.max(4, sparkCount * 0.4), emit: 0.03,
+    depthOffset: (p) => (p.r[3] - 0.5) * endSize * 1.35 * p.u,
     life: [shatterDur * 0.5, shatterDur * 0.92],
     from: { shape: 'line', from: [0, -endSize * 0.72], to: [0, endSize * 0.72] },
     dir: heading, spread: 1.8, speed: [0.8, 2.4], drag: 3.0, gravity: 2.2,
@@ -219,6 +284,7 @@ export default defineEffect({
   id: 'slash.crescent-wave',
   title: 'Sword wave',
   category: 'slash',
+  kind: 'trail',
   use: 'A sword swing throws its crescent edge forward as a projectile. Play it on the attacker pointing along +x (or pass a target); it emits a "hit" signal when the wave breaks.',
   find: {
     en: ['sword wave', 'crescent wave', 'blade projectile', 'energy slash', 'flying slash', 'moonbeam slash', 'sonic blade', 'air slash'],

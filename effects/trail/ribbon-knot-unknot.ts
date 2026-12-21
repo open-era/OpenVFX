@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { gossamerLoom, weaverShuttle } from '../../shapes/trail-ribbon-knot-unknot.ts';
@@ -21,6 +21,35 @@ const RELEASE = 0.55;
 const GONE = 0.78;
 const ROOM = 1.2;
 const UP = Math.PI / 2;
+/** Flat 2D hosts draw solid meshes from a 30-degree look-down; stretch mesh height by 1/cos(30) so both views show the same loom. */
+const KL = 2 / Math.sqrt(3);
+
+type Outline = readonly (readonly [number, number])[];
+type ExtrudeGeo = { kind: 'extrude'; outline: Outline; depth: number; bevel: number };
+
+/** Closed rounded-rectangle [right, up] outline for an extruded solid. */
+function roundedRect(hw: number, hh: number, r: number, seg = 3): Outline {
+  const rr = Math.max(0, Math.min(r, hw, hh));
+  const out: (readonly [number, number])[] = [];
+  const corners: readonly (readonly [number, number, number])[] = [
+    [hw - rr, hh - rr, 0],
+    [-hw + rr, hh - rr, Math.PI / 2],
+    [-hw + rr, -hh + rr, Math.PI],
+    [hw - rr, -hh + rr, Math.PI * 1.5],
+  ];
+  for (const [cx, cy, a0] of corners) {
+    for (let i = 0; i <= seg; i += 1) {
+      const a = a0 + (i / seg) * (Math.PI / 2);
+      out.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]);
+    }
+  }
+  return out;
+}
+
+/** Translate an outline by [dx, dy]. */
+function shifted(outline: Outline, dx: number, dy: number): Outline {
+  return outline.map(([x, y]) => [x + dx, y + dy] as const);
+}
 
 /** Clean unknot close over the release: holds briefly while silk & shuttle snap away, then shrinks to 0 before GONE. */
 function closeLoom(flat: boolean): (e: number) => number {
@@ -62,16 +91,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Shuttle travels cleanly between left and right selvedge edges
   const spanX = W * 0.41;
   const weaveUvY = -0.04;
-  const weaveY = weaveUvY * loomHH;
+  // Solid meshes make the effect stand on the floor: the whole loom layout is lifted by baseY above the origin.
+  // The woven silk panel spans floor to top of frame so it fills the solid frame in 3D; the frame is KL tall there.
+  const baseY = 0.798 * loomHH;
+  const panelH = baseY / 0.65;
+  const weaveY = baseY + weaveUvY * panelH;
+  const zAmp = 0.13 * (H / 1.65);
 
   const shut = closeLoom(flat);
   const shutSilk = closeSilk(flat);
   const shrinkOut = { size: keys([0, 1], [0.35, 0]) };
   const introAlpha = flat ? 1 : fade(0.1, 0);
   const introGrow = (u: number): number => 0.38 + 0.62 * ease.outBack(u);
+  const introA = (u: number): number => (u < 1 ? (typeof introAlpha === 'number' ? introAlpha : introAlpha(u)) : 0);
 
   const shuttleX = (u: number): number => -spanX * Math.cos(u * TAU * passes);
   const shuttleY = (u: number): number => weaveY + (calm ? 0.03 : 0.1 * Math.abs(Math.sin(u * TAU * passes))) * (H / 1.65);
+  // Over-under weave in depth: the shuttle swings toward the viewer on one pass and behind the cloth plane on the next.
+  const shuttleZ = (u: number): number => zAmp * Math.sin(u * TAU * passes);
 
   const particleSize = pix
     ? keys([0, 0.45], [0.18, 1], [0.72, 0.85], [1, 0])
@@ -79,22 +116,72 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const particleAlpha = pix ? undefined : fade(0.1, 0.35);
 
   // ====================================================================
-  // 1. LOOM FRAME: carved wooden loom, warp silk threads & woven cloth
+  // 1. LOOM: upright woven warp & weft panel wrapped by a solid carved wooden frame
   // ====================================================================
   fx.shape(gossamerLoom, {
-    name: 'loomFrame', loop: false, dur: OPEN,
-    size: [(u) => loomHW * introGrow(u), (u) => loomHH * introGrow(u)],
+    name: 'loomFrame', loop: false, dur: OPEN, pos: [0, baseY], facing: 'upright',
+    size: [(u) => loomHW * introGrow(u), (u) => panelH * introGrow(u)],
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.28,
-    alpha: (u) => (u < 1 ? (typeof introAlpha === 'number' ? introAlpha : introAlpha(u)) : 0),
+    alpha: introA,
     p: { halfW: 0.82, halfH: 0.8, threads, passes: 1, clothGlow: clothGlow * 0.7, weaveY: weaveUvY },
   });
   fx.shape(gossamerLoom, {
-    name: 'loomFrame', at: OPEN,
-    size: [loomHW, loomHH],
+    name: 'loomFrame', at: OPEN, pos: [0, baseY], facing: 'upright',
+    size: [loomHW, panelH],
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.28,
     p: { halfW: 0.82, halfH: 0.8, threads, passes, clothGlow, weaveY: weaveUvY },
     close: { size: shut },
   });
+  // Solid carved wooden frame around the panel: two rolled roller beams, two side stiles and the heddle rod.
+  // Part offsets live in the outlines so the intro scales the whole frame about the loom centre; the mesh
+  // stands at height KL * baseY so the flat 2D projection (30-degree look-down) lands on the same layout.
+  const framePos: Vec3 = [0, 0, KL * baseY];
+  const beamY = KL * 0.72 * loomHH;
+  const stileX = 0.765 * loomHW;
+  const heddleY = KL * 0.60 * loomHH;
+  const beamGeo = (side: number): ExtrudeGeo => {
+    const hh = KL * 0.078 * loomHH;
+    const r = 0.44 * hh;
+    return {
+      kind: 'extrude', outline: shifted(roundedRect(0.90 * loomHW, hh, r, 3), 0, side * beamY),
+      depth: 0.15 * loomHW, bevel: 0.32 * r,
+    };
+  };
+  const stileGeo = (side: number): ExtrudeGeo => {
+    const hw = 0.056 * loomHW;
+    const r = 0.39 * hw;
+    return {
+      kind: 'extrude', outline: shifted(roundedRect(hw, KL * 0.745 * loomHH, r, 3), side * stileX, 0),
+      depth: 0.11 * loomHW, bevel: 0.32 * r,
+    };
+  };
+  const heddleGeo: ExtrudeGeo = (() => {
+    const hh = KL * 0.024 * loomHH;
+    const r = 0.42 * hh;
+    return {
+      kind: 'extrude', outline: shifted(roundedRect(0.75 * loomHW, hh, r, 2), 0, heddleY),
+      depth: 0.035 * loomHW, bevel: 0.30 * r,
+    };
+  })();
+  const frameMesh = (geometry: ExtrudeGeo, intro: boolean): void => {
+    if (intro) {
+      fx.mesh({
+        name: 'loomFrame', loop: false, dur: OPEN, geometry, size: (u) => introGrow(u), pos: framePos, variation: 0,
+        color: 'secondary', color2: 'secondary', color3: 'accent', emissive: 0.06, rim: 0.4,
+        alpha: introA,
+        fallback: 'none',
+      });
+    } else {
+      fx.mesh({
+        name: 'loomFrame', at: OPEN, geometry, size: 1, pos: framePos, variation: 0,
+        color: 'secondary', color2: 'secondary', color3: 'accent', emissive: 0.06, rim: 0.4,
+        close: { size: shut },
+        fallback: 'none',
+      });
+    }
+  };
+  const frameParts: ExtrudeGeo[] = [beamGeo(1), beamGeo(-1), stileGeo(1), stileGeo(-1), heddleGeo];
+  for (const intro of [true, false]) for (const geometry of frameParts) frameMesh(geometry, intro);
 
   // ====================================================================
   // 2. SILK BAND: active glowing gossamer weft ribbon laid by shuttle
@@ -105,8 +192,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'silkBand', at: OPEN,
     path: (s, u) => {
       const x = -spanX + 2 * spanX * s;
-      const settle = calm ? 0 : 0.028 * Math.sin(s * Math.PI * 3 + u * TAU * passes);
-      return [x, weaveY - 0.04 * (H / 1.65) + settle];
+      const wave = s * Math.PI * 3 + u * TAU * passes;
+      const settle = calm ? 0 : 0.028 * Math.sin(wave);
+      // The settled weft ripples through the warp plane in depth like a woven over-under row
+      return [x, weaveY - 0.04 * (H / 1.65) + settle, zAmp * 0.6 * Math.sin(wave)];
     },
     width: (u) => ribbonBaseW * (0.74 + 0.26 * Math.abs(Math.sin(u * TAU * passes))),
     taper: (s) => 0.55 + 0.45 * Math.sin(s * Math.PI),
@@ -132,7 +221,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const spanRatio = Math.abs(headX - anchorX) / Math.max(2 * spanX, 1e-4);
       const settleFlat = Math.sin(Math.min(1, spanRatio) * Math.PI);
       const bow = flutterAmp * settleFlat * Math.sin(s * Math.PI) * (goingRight ? 1 : -1);
-      return [x, baseY + bow];
+      // The flying thread follows the shuttle's depth and bows out ahead of it across the warp
+      const weaveZ = shuttleZ(u) * s + zAmp * 0.55 * Math.sin(s * Math.PI) * (goingRight ? 1 : -1) * settleFlat;
+      return [x, baseY + bow, weaveZ];
     },
     width: (u) => {
       const passFrac = (u * passes * 2) % 1;
@@ -148,23 +239,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ====================================================================
-  // 3. SHUTTLE: carved wooden boat-shuttle darting across the warp
+  // 3. SHUTTLE: carved wooden boat-shuttle darting across the warp in depth, carrying a glowing silk bobbin
   // ====================================================================
   const shuttleHW = 0.36 * Math.sqrt(W / 2.2);
   const shuttleHH = 0.19 * Math.sqrt(W / 2.2);
+  const shuttleRock = (u: number): number => (calm ? 0 : 0.15 * Math.sin(u * TAU * passes * 2));
   fx.shape(weaverShuttle, {
-    name: 'shuttle', loop: false, dur: OPEN,
-    pos: (u) => [-spanX * introGrow(u), weaveY],
+    name: 'shuttle', loop: false, dur: OPEN, facing: 'upright',
+    pos: (u) => [-spanX * introGrow(u), weaveY, 0],
     size: [(u) => shuttleHW * introGrow(u), (u) => shuttleHH * introGrow(u)],
     color: 'secondary', color2: 'accent', color3: 'core', glow: 0.62,
     alpha: (u) => (u < 1 ? 1 : 0),
     p: { len: 0.82, thick: 0.36, glow: clothGlow },
   });
   fx.shape(weaverShuttle, {
-    name: 'shuttle', at: OPEN,
-    pos: (u) => [shuttleX(u), shuttleY(u)],
+    name: 'shuttle', at: OPEN, facing: 'upright',
+    pos: (u) => [shuttleX(u), shuttleY(u), shuttleZ(u)],
     size: [shuttleHW, shuttleHH],
-    rot: (u) => (calm ? 0 : 0.15 * Math.sin(u * TAU * passes * 2)),
+    rot: shuttleRock,
     color: 'secondary', color2: 'accent', color3: 'core', glow: 0.62,
     p: { len: 0.82, thick: 0.36, glow: clothGlow },
     close: { size: shutSilk },
@@ -184,27 +276,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'selvedgeRing', loop: false, dur: 0.3,
-      pos: [0, weaveY],
+      pos: (u) => [0, weaveY, 0.12 * ease.outCubic(u)], facing: 'upright',
       size: ringQuad, color: 'primary', color2: 'core', glow: 0,
       p: { radius: ramp(0.24, 0.92, ease.outCubic), width: ramp(0.11 * Math.sqrt(chunk), 0) },
     });
     fx.shape(solidRing, {
       name: 'selvedgeRing', when: 'stop', dur: 0.3,
-      pos: [0, weaveY],
+      pos: (u) => [0, weaveY, 0.12 * (1 - ease.outCubic(u))], facing: 'upright',
       size: ringQuad, color: 'accent', color2: 'core', glow: 0,
       p: { radius: ramp(0.88, 0.28, ease.outCubic), width: ramp(0.11 * Math.sqrt(chunk), 0) },
     });
   } else {
     fx.shape(ring, {
       name: 'selvedgeRing', loop: false, dur: 0.32,
-      pos: [0, weaveY],
+      pos: (u) => [0, weaveY, 0.12 * ease.outCubic(u)], facing: 'upright',
       size: ringQuad * ROOM, color: 'primary', color2: 'core', glow: 0.85,
       alpha: fall(0.2, ease.out),
       p: { radius: ramp(0.24 / ROOM, 0.92 / ROOM, ease.outCubic), width: ramp(0.1 / ROOM, 0.03 / ROOM, ease.out) },
     });
     fx.shape(ring, {
       name: 'selvedgeRing', when: 'stop', dur: 0.32,
-      pos: [0, weaveY],
+      pos: (u) => [0, weaveY, 0.12 * (1 - ease.outCubic(u))], facing: 'upright',
       size: ringQuad * ROOM, color: 'accent', color2: 'core', glow: 0.85,
       alpha: keys([0, 0.15], [0.22, 0.8], [1, 0]),
       p: { radius: ramp(0.88 / ROOM, 0.28 / ROOM, ease.outCubic), width: ramp(0.1 / ROOM, 0.03 / ROOM, ease.out) },
@@ -221,6 +313,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: fx.p.silkSparks * n,
       life: [0.3, 0.5],
       from: { shape: 'box', w: W * 0.78, h: 0.14, at: [0, weaveY + 0.05] },
+      flight: { from3d: { shape: 'sphere', at: [0, weaveY + 0.05, 0], r: W * 0.2 } },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * (0.35 + 0.65 * p.u),
       dir: UP, spread: 2.1, speed: [1.0 * speedBoost, 2.2 * speedBoost],
       // Fine silk tension sparks fall cleanly under real gravity (scaled by io.gravity)
       gravity: 4.4, drag: 1.5,
@@ -235,6 +329,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(4, fx.p.silkSparks * 0.7) * k, emit: 0.06,
       life: [0.18, 0.28],
       from: { shape: 'box', w: W * 0.75, h: 0.16, at: [0, weaveY] },
+      flight: { from3d: { shape: 'sphere', at: [0, weaveY, 0], r: W * 0.2 } },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * (0.35 + 0.65 * p.u),
       dir: UP, spread: 2.3, speed: [1.3 * speedBoost, 2.6 * speedBoost],
       gravity: 4.8, drag: 1.6,
       size: [0.055, 0.085], aspect: [2.2, 3.8],
@@ -253,6 +349,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: fx.p.gossamerMotes * 0.55 * n,
       life: [0.65, 1.0],
       from: { shape: 'box', w: W * 0.82, h: H * 0.52, at: [0, weaveY + 0.06] },
+      flight: { from3d: { shape: 'sphere', at: [0, weaveY + H * 0.16, 0], r: W * 0.26 } },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.8 * (0.25 + 0.75 * p.u),
       dir: UP, spread: 0.8, speed: [0.25, 0.65],
       // Buoyant gossamer silk fibres rise gently (scaled by io.gravity)
       gravity: -1.0, drag: 0.7,
@@ -269,6 +367,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: fx.p.gossamerMotes * 0.45 * n,
       life: [0.65, 1.0],
       from: { shape: 'box', w: W * 0.85, h: H * 0.48, at: [0, weaveY] },
+      flight: { from3d: { shape: 'sphere', at: [0, weaveY + H * 0.14, 0], r: W * 0.3 } },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.8 * (0.25 + 0.75 * p.u),
       dir: UP, spread: 1.0, speed: [0.2, 0.6],
       gravity: -0.9, drag: 0.8,
       wobble: calm ? undefined : { amp: 0.08, freq: 1.1 },
@@ -296,6 +396,8 @@ export default defineEffect({
   id: 'trail.ribbon-knot-unknot',
   title: 'Ribbon Knot Unknot',
   category: 'trail',
+  kind: 'trace',
+  objects: ['loomFrame', 'shuttle'],
   source: 'ribbon-knot-unknot/shuttle-thread-gossamer-loom',
   use: 'A carved wooden shuttle darts back and forth across a gossamer silk loom, laying luminous weft bands that settle flat row by row; place over a weaver craft station, enchantment loom or binding ritual.',
   find: {
@@ -310,6 +412,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: OPEN,
+  center: [0, 0.85],
   extent: 1.9,
   // At loomWidth 3.2, loomHeight 2.4, bandWidth 1.9, loom frame + shuttle + rising motes stay inside 3.2.
   extentMax: 3.2,

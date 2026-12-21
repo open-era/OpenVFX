@@ -14,8 +14,10 @@ interface DustParticle {
   life: number;
   x: number;
   y: number;
+  z: number;
   vx: number;
   vy: number;
+  vz: number;
   size: number;
   rot: number;
   spin: number;
@@ -68,7 +70,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const p = progressAt(tSec);
     const x = -lineHalfX + 2 * lineHalfX * p;
     const wave = (0.026 * Math.sin(p * 9.5 + seed * TAU) + 0.012 * Math.cos(p * 21)) * stepHalfH;
-    return [x, lineBaseY + wave];
+    return [x, wave];
   };
   const sealAt = (u: number): number => {
     if (u < drawEndU) return 0;
@@ -85,9 +87,50 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   const gritPaint = fx.look.backdrop === 'light' ? 'accent' : (['core', 'accent', 'accent'] as const);
 
-  // ---- Weathered stone doorstep flanked by left and right doorway jambs.
+  // ---- Standing 3D carved doorway jamb plinths flanking the stone doorstep on both sides.
+  const jambHalfW = (0.12 * stepHalfW) / stepHalfH;
+  const jambH = 0.94;
+  const jambDepth = 0.72;
+  const jambBevel = Math.min(0.045, jambHalfW * 0.32, jambDepth * 0.25);
+  const jambGeo = {
+    kind: 'extrude' as const,
+    outline: [
+      [-jambHalfW, 0] as const,
+      [jambHalfW, 0] as const,
+      [jambHalfW, jambH] as const,
+      [-jambHalfW, jambH] as const,
+    ],
+    depth: jambDepth,
+    bevel: jambBevel,
+  };
+  const jambExitScale = (u: number): number => {
+    if (u <= 0.71) return 1;
+    const s = 1 - ease.in(clamp01((u - 0.71) / 0.1));
+    return flat && s < 0.3 ? 0 : Math.max(0, s);
+  };
+  const jambAlpha = (u: number): number => {
+    if (flat) return 1;
+    if (u < 0.06) return 0.55 + 0.45 * ease.out(u / 0.06);
+    if (u <= 0.71) return 1;
+    return 1 - ease.in(clamp01((u - 0.71) / 0.1));
+  };
+  for (const side of [-1, 1] as const) {
+    fx.mesh({
+      name: 'doorstep', dur: DUR,
+      pos: [side * 0.77 * stepHalfW, 0, 0],
+      geometry: jambGeo,
+      size: (u) => stepHalfH * jambExitScale(u),
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      alpha: jambAlpha,
+      emissive: soft ? 0.22 : 0.04,
+      rim: 0.45,
+      fallback: 'none',
+    });
+  }
+
+  // ---- Weathered stone doorstep flanked by left and right doorway jambs, lying flush on the floor.
   fx.shape(stoneDoorstep, {
-    name: 'doorstep', dur: DUR,
+    name: 'doorstep', space: 'ground', dur: DUR, pos: [0, -lineBaseY, 0.02],
     size: [
       (u) => stepHalfW * stepClose(u, flat),
       (u) => stepHalfH * stepClose(u, flat),
@@ -97,9 +140,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
     p: { seal: sealAt, seed },
   });
 
-  // ---- Hand-drawn crumbly chalk line and occult ward notches sweeping left-to-right across the sill.
+  // ---- Hand-drawn crumbly chalk line and occult ward notches sweeping left-to-right across the floor sill.
   fx.shape(chalkHexStroke, {
-    name: 'chalkMark', dur: DUR,
+    name: 'chalkMark', space: 'ground', dur: DUR, pos: [0, -lineBaseY, 0.05],
     size: [
       (u) => stepHalfW * stepClose(u, flat),
       (u) => stepHalfH * stepClose(u, flat),
@@ -121,7 +164,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const sealDur = Math.max(0.28, DUR - drawEnd - 0.14);
   if (flat) {
     fx.shape(solidRing, {
-      name: 'hexHalo', at: drawEnd, dur: sealDur, pos: [0, lineBaseY], size: [sealRx, sealRy],
+      name: 'hexHalo', space: 'ground', at: drawEnd, dur: sealDur, pos: [0, 0, 0.07], size: [sealRx, sealRy],
       color: 'accent', color2: 'primary', glow: 0,
       p: {
         radius: ramp(0.25, 0.94, ease.outCubic),
@@ -133,7 +176,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   } else {
     fx.shape(ring, {
-      name: 'hexHalo', at: drawEnd, dur: sealDur, pos: [0, lineBaseY], size: [sealRx * 1.15, sealRy * 1.15],
+      name: 'hexHalo', space: 'ground', at: drawEnd, dur: sealDur, pos: [0, 0, 0.07], size: [sealRx * 1.15, sealRy * 1.15],
       color: 'accent', color2: 'core', glow: 0.85,
       alpha: keys([0, 0], [0.14, 0.92 * clamp01(0.55 + 0.35 * sGlow)], [0.6, 0.5], [0.92, 0]),
       p: {
@@ -149,9 +192,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'chalkTip', at: drawStart, dur: drawSpan + 0.06,
     pos: (u) => {
       const tSec = drawStart + u * (drawSpan + 0.06);
-      const [tx, ty] = tipPosAt(Math.min(tSec, drawEnd));
+      const [tx, wave] = tipPosAt(Math.min(tSec, drawEnd));
       const lift = u > 0.86 ? ease.in((u - 0.86) / 0.14) * 0.25 : 0;
-      return [tx, ty + nibSize * 0.5 + lift];
+      return [tx, 0.05 + nibSize * 0.5 + lift, -wave];
     },
     size: (u) => {
       if (u < 0.08) return nibSize * (0.45 + 0.55 * ease.out(u / 0.08));
@@ -180,15 +223,17 @@ function make(fx: Fx<Param>, calm: boolean): void {
           for (let i = 0; i < total; i += 1) {
             const frac = (i + rng.next() * 0.7) / total;
             const born = drawStart + frac * drawSpan;
-            const [tx, ty] = tipPosAt(born);
+            const [tx, wave] = tipPosAt(born);
             const life = Math.min(0.42 + rng.next() * 0.24, Math.max(0.18, DUR - born - 0.12));
             state.items.push({
               born,
               life,
               x: tx + (rng.next() - 0.5) * 0.1,
-              y: ty + 0.14 + rng.next() * 0.1,
+              y: 0.14 + rng.next() * 0.1,
+              z: -wave + (rng.next() - 0.5) * 0.22,
               vx: -0.35 + (rng.next() - 0.5) * 0.65,
               vy: 0.52 + rng.next() * 0.62,
+              vz: (rng.next() - 0.5) * 0.52,
               size: dustSizeBase * (0.75 + rng.next() * 0.55),
               rot: rng.next() * TAU,
               spin: calm ? 0 : (rng.next() - 0.5) * 2.2,
@@ -202,8 +247,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
             // Buoyant dust lift scaled by io.gravity plus lateral io.wind push; clamp to game floor if set.
             p.vx = (p.vx + io.wind * dt) * dragMul;
             p.vy = (p.vy + 1.35 * io.gravity * dt) * dragMul;
+            p.vz *= dragMul;
             p.x += p.vx * dt;
             p.y += p.vy * dt;
+            p.z += p.vz * dt;
             if (io.floor && p.y < io.floor.y) {
               p.y = io.floor.y;
               p.vy = Math.abs(p.vy) * io.floor.bounce;
@@ -226,6 +273,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
                 sprite: 'puff',
                 x: p.x,
                 y: p.y,
+                z: p.z,
                 size: p.size * sc,
                 rot: p.rot,
                 color: p.role,
@@ -243,7 +291,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
   if (gritCount > 0) {
     fx.sprites({
       name: 'chalkGrit', at: drawStart + 0.02, sprite: 'shard', count: gritCount, emit: drawSpan,
-      life: [0.3, 0.54], from: { shape: 'box', w: lineHalfX * 1.85, h: 0.14, at: [0, lineBaseY + 0.04] },
+      life: [0.3, 0.54], from: { shape: 'box', w: lineHalfX * 1.85, h: 0.14, at: [0, 0.08] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.55 * (0.3 + 0.7 * p.u),
       dir: UP, spread: 1.9, speed: [0.75, 1.85], gravity: 6.8, drag: 1.3,
       size: [0.042, 0.078], aspect: pix ? [1, 1.3] : [1.2, 2.0], rot: pix ? 0 : [0, TAU],
       spin: calm || pix ? 0 : [-9, 9],
@@ -256,7 +305,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // ---- Threshold light that rises steadily as the line draws and flares when the hex seals.
   fx.light({
     name: 'light', dur: DUR,
-    pos: [0, lineBaseY + 0.08],
+    pos: [0, 0.14],
     color: 'primary',
     radius: 2.2 * stepW + 0.7,
     intensity: (u) => {
@@ -279,6 +328,7 @@ export default defineEffect({
   id: 'debuff.chalk-threshold-mark-hex',
   title: 'Chalk Threshold Mark Hex',
   category: 'debuff',
+  kind: 'trace',
   use: 'An unseen hand draws a crumbly chalk hex line and ward notches across a worn stone doorstep from jamb to jamb, lifting chalk dust and tumbling grit before sealing the doorway with an eerie halo.',
   find: {
     en: ['chalk line', 'threshold hex', 'doorstep curse', 'chalk ward', 'folk magic', 'cursed doorway', 'chalk dust', 'ward mark', 'doorway seal'],

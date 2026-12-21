@@ -58,15 +58,15 @@ export default defineEffect({
       p: { dot: keys([0, 1], [0.27, 0.84], [0.8, 0], [1, 0]) },
     };
     fx.shape(dotOutline, {
-      name: 'rims', dur: 2, size, color: 'secondary', alpha: soft ? 0.64 : 1, glow: 0.1,
+      name: 'rims', space: 'ground', dur: 2, size, color: 'secondary', alpha: soft ? 0.64 : 1, glow: 0.1,
       p: { ...p, weight: 1, softness: soft ? 0.55 : 0 }, close,
     });
     fx.shape(dotOutline, {
-      name: 'dots', dur: 2, size, color: 'primary', alpha: soft ? 0.76 : 1, glow: 0.12,
+      name: 'dots', space: 'ground', dur: 2, size, color: 'primary', alpha: soft ? 0.76 : 1, glow: 0.12,
       p: { ...p, weight: face }, close,
     });
     fx.shape(dotOutline, {
-      name: 'gleams', dur: 2, size, color: 'accent', alpha: soft ? 0.83 : 1, glow: 0.16,
+      name: 'gleams', space: 'ground', dur: 2, size, color: 'accent', alpha: soft ? 0.83 : 1, glow: 0.16,
       p: { ...p, weight: face * gleam, offset: face * (1 - gleam) * 0.67 }, close,
     });
     fx.sound('tick' as Parameters<typeof fx.sound>[0]);

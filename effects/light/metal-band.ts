@@ -1,7 +1,32 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { MeshSpec } from '../../core/index.ts';
 import { metalBand } from '../../shapes/metal-band.ts';
 
 type Painter = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
+
+/** Thickness of the solid blade in local units, before the layer size scales it. */
+const BLADE_DEPTH = 0.18;
+/** Clearance between the solid's front face and the surface passes, in local units. */
+const SURFACE_GAP = 0.006;
+
+/**
+ * Outline of the blade in the normalised plane of the original drawing:
+ * quarter-units across its half-length and `depth`-scaled units across its
+ * half-height, with the chiselled point and the slightly clipped heel.
+ */
+function bladeOutline(depth: number, tip: number): [number, number][] {
+  const up = (v: number): number => depth * v;
+  const heel = -0.92 + 0.24 * (1 - 0.68);
+  return [
+    [heel, up(-1)],
+    [0.92 - tip, up(-1)],
+    [0.92, up(0)],
+    [0.92 - tip, up(1)],
+    [heel, up(1)],
+    [-0.92, up(0.68)],
+    [-0.92, up(-0.68)],
+  ];
+}
 
 function sweep(fx: Painter, calm: boolean) {
   const { length, depth, tip, lean, width, lip, crossing, polish } = fx.p as Record<'length' | 'depth' | 'tip' | 'lean' | 'width' | 'lip' | 'crossing' | 'polish', number>;
@@ -14,21 +39,33 @@ function sweep(fx: Painter, calm: boolean) {
     const shift = 0.55 * depth * lean;
     return progress * (0.94 + width + Math.abs(shift) + lip) - shift;
   };
+  const sizeAt = (u: number): number => k * open(u);
+  const blade: MeshSpec['geometry'] = {
+    kind: 'extrude', outline: bladeOutline(depth, tip), depth: BLADE_DEPTH, bevel: 0.018,
+  };
+  const faceZ = (u: number, lift: number): [number, number, number] =>
+    [0, 0, (BLADE_DEPTH / 2 + SURFACE_GAP + lift) * sizeAt(u)];
   const surface = {
-    dur: 1, size: (u: number) => k * open(u), rot: 0.22, glow: 0,
+    dur: 1, size: sizeAt, rot: 0.22, glow: 0, facing: [0, 0, 1] as [number, number, number],
   };
   const facet = { depth, tip, lean, halfBand: width, center, lip };
+  // The blade itself is a solid extrusion with real thickness; the tilt matches the 2D roll.
+  fx.mesh({
+    name: 'blade', geometry: blade, size: sizeAt, tilt: -0.22, dur: 1,
+    color: 'primary', color2: 'secondary', color3: 'accent',
+    rim: 0.5, emissive: 0.1, fallback: 'none',
+  });
   fx.shape(metalBand, {
     ...surface, name: 'blade', color: 'primary', color2: 'secondary', color3: 'accent',
-    p: { ...facet, pass: 0 },
+    pos: (u: number) => faceZ(u, 0), p: { ...facet, pass: 0 },
   });
   fx.shape(metalBand, {
     ...surface, name: 'band', color: 'secondary', color2: 'primary',
-    p: { ...facet, pass: 1, tone: fx.recoloured('band') ? 1 : polish },
+    pos: (u: number) => faceZ(u, 0.006), p: { ...facet, pass: 1, tone: fx.recoloured('band') ? 1 : polish },
   });
   fx.shape(metalBand, {
     ...surface, name: 'rim', color: 'accent', color2: 'core',
-    p: { ...facet, pass: 2 },
+    pos: (u: number) => faceZ(u, 0.012), p: { ...facet, pass: 2 },
   });
   fx.sound('whoosh', { volume: 0.32, pitch: 1.35 });
 }

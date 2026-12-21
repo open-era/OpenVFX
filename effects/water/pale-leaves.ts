@@ -1,5 +1,5 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { paleLeaf } from '../../shapes/water-pale-leaves.ts';
 
 type Params = 'length' | 'breadth' | 'spread' | 'sway' | 'flare' | 'bubbles' | 'rise';
@@ -9,8 +9,12 @@ function garden(fx: Fx<Params>, calm: boolean) {
   const phase = fx.rand.next();
   const close = { size: keys([0, 1], [0.7, 0]) };
   const root = -0.47 * p.length;
-  const blades: [number, number][] = [[0.06, 1], [-0.51, 0.83], [0.42, 0.89], [-1, 0.69], [0.94, 0.64]];
-  const poses = blades.map(([lean, length], i) => {
+  // lean, length, turn of each blade's upright plane around the plant's axis, and its root depth.
+  const blades: [number, number, number, number][] = [
+    [0.06, 1, 0, 0], [-0.51, 0.83, -0.24, -0.16], [0.42, 0.89, 0.24, 0.16],
+    [-1, 0.69, -0.36, -0.24], [0.94, 0.64, 0.36, 0.24],
+  ];
+  const poses = blades.map(([lean, length, turn, baseZ], i) => {
     const seed = phase + i * 0.36;
     const t = (u: number) => TAU * (u + seed);
     const sway = p.sway * (calm ? 0.12 : 1);
@@ -19,10 +23,15 @@ function garden(fx: Fx<Params>, calm: boolean) {
     const pose = {
       size: radius,
       rot: angle,
-      pos: (u: number): Vec2 => [
-        -Math.sin(angle(u)) * 0.83 * radius - 0.18 * lean,
-        root + Math.cos(angle(u)) * 0.83 * radius,
-      ],
+      pos: (u: number): Vec3 => {
+        const a = angle(u);
+        return [
+          -Math.sin(a) * 0.83 * radius - 0.18 * lean,
+          root + Math.cos(a) * 0.83 * radius,
+          baseZ + Math.sin(a) * Math.sin(turn) * 0.83 * radius,
+        ];
+      },
+      facing: [Math.sin(turn), 0, Math.cos(turn)] as Vec3,
       close,
     };
     const form = {
@@ -48,6 +57,7 @@ function garden(fx: Fx<Params>, calm: boolean) {
     name: 'bubbles', sprite: 'ring', rate: p.bubbles * fx.intensity,
     from: { shape: 'line', from: [-1.45, -0.32], to: [1.45, -0.32] },
     life: [1.45, 2], speed: [0.05, 0.2], gravity: -p.rise * (calm ? 0.5 : 1),
+    depthOffset: b => (b.r[3] - 0.5) * 1.5 + (b.u - 0.5) * 0.3,
     wobble: { amp: 0.09, freq: 1.3 }, size: [0.095, 0.19],
     sizeOver: keys([0, 0], [0.22, 0.85], [0.76, 1], [1, 0]),
     color: ['primary', 'core', 'accent'], glow: 0.6, close: { size: keys([0, 1], [0.32, 0]) },

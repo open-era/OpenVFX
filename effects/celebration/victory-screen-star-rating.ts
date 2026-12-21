@@ -54,7 +54,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'slots',
       at: 0,
       dur: panelEnd,
-      pos: [s.x, s.y],
+      pos: [s.x, s.y, -0.18 * starR],
+      facing: 'upright',
       size: (u) => {
         const intro = u < 0.05 ? 0.65 + 0.35 * ease.outBack(u / 0.05) : 1;
         const outro = u > 0.85 ? clamp01((0.97 - u) / 0.12) : 1;
@@ -78,6 +79,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const starOrder = [...slots].sort((a, b) => Math.abs(a.frac) - Math.abs(b.frac));
   const starHot = hot('stars', 'gold');
 
+  const medalDepth = 0.16;
   for (const s of starOrder) {
     const starDur = Math.max(0.32, panelEnd - s.startAt);
     const landU = dropDur / starDur;
@@ -88,16 +90,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'stars',
       at: s.startAt,
       dur: starDur,
+      facing: 'upright',
       pos: (u) => {
         if (u < landU) {
           const td = u / landU;
-          // Accelerating heavy drop straight into the slot.
-          return [s.x, s.y + slamH * (1 - ease.in(td))];
+          // Accelerating heavy drop straight into the slot, approaching from slightly forward in 3D.
+          const zDrop = lerp(0.45 * starR, medalDepth * starR, ease.in(td));
+          return [s.x, s.y + slamH * (1 - ease.in(td)), zDrop];
         }
         // Subtle vertical hop right after the flat thud, scaled by settleBounce.
         const ts = clamp01((u - landU) / 0.24);
         const hop = Math.sin(ts * Math.PI * 2) * Math.exp(-ts * 3.8) * 0.08 * bounce;
-        return [s.x, s.y + Math.max(0, hop)];
+        const zHop = medalDepth * starR + Math.max(0, hop) * 0.8;
+        return [s.x, s.y + Math.max(0, hop), zHop];
       },
       size: (u) => {
         if (u < landU) {
@@ -152,7 +157,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'rings',
       at: s.landAt,
       dur: 0.26,
-      pos: [s.x, s.y],
+      pos: [s.x, s.y, 0.28 * starR],
+      facing: 'upright',
       size: starR * 2.25,
       color: 'accent',
       color2: 'gold',
@@ -182,6 +188,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         count: perStarDust,
         life: [0.22, 0.35],
         from: { shape: 'ring', r: starR * 0.64, at: [s.x, s.y - 0.04] },
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * (0.3 + 0.7 * p.u),
         speed: calm ? [1.0, 2.0] : [2.0, 4.2],
         gravity: 4.6,
         drag: 3.4,
@@ -215,6 +222,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         count: flares,
         life: [0.22, 0.35],
         from: { shape: 'ring', r: starR * 0.44, at: [s.x, s.y] },
+        depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * (0.25 + 0.75 * p.u),
         speed: calm ? [1.0, 2.0] : [2.0, 4.4],
         gravity: 3.2,
         drag: 3.2,
@@ -234,6 +242,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         count: streaks,
         life: [0.18, 0.29],
         from: { shape: 'ring', r: starR * 0.5, at: [s.x, s.y] },
+        depthOffset: (p) => (p.r[3] - 0.5) * 1.2 * (0.25 + 0.75 * p.u),
         speed: calm ? [1.2, 2.2] : [2.8, 5.2],
         gravity: 4.8,
         drag: 3.8,

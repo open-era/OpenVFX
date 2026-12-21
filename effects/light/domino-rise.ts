@@ -63,7 +63,7 @@ export default defineEffect({
     const duration = fx.duration;
     const lift = h * clearance * (calm ? 0.35 : 1);
     fx.shape(dominoBeacon, {
-      name: 'beams', dur: duration, pos: [0, h * 0.58],
+      name: 'beams', dur: duration, pos: [0, h * 0.58, -h * 0.36], facing: 'upright',
       size: [h * spacing * 0.5 * ((n - 1) / 2 + 0.85), h * 0.85],
       color: 'primary', color2: 'accent', glow: 0.85,
       p: { count: n, gap: spacing * 0.5, lift: clearance * (calm ? 0.35 : 1), sweep, unfold, calm: calm ? 1 : 0 },
@@ -80,14 +80,20 @@ export default defineEffect({
       const pitch = (u: number) => calm ? 0.88 + 0.12 * rise(u) : 0.18 + 0.82 * smooth(t(u) * 1.24);
       const base = (u: number) => lift * (calm ? 0.7 + 0.3 * rise(u) : rise(u)) * open(u);
       const half = (u: number) => 0.5 * h * pitch(u) * open(u);
+      // Stand each tile upright on a row that recedes in depth and fans outward, so the 2D projection
+      // stays exact while the three.js floor view shows a fan of plates turning in space.
+      const rowZ = h * (0.34 * (phase - 0.5) + 0.16 * Math.sin(Math.PI * phase));
+      const yaw = (phase - 0.5) * 0.66;
+      const facing: readonly [number, number, number] = [Math.sin(yaw), 0, Math.cos(yaw)];
+      const depth = (u: number) => rowZ + h * 0.12 * rise(u);
       fx.shape(risingDomino, {
-        name: 'dominoes', dur: duration, pos: u => [x, base(u) + 0.95 * half(u)],
-        size: [u => 1.75 * 0.25 * h * open(u), u => 1.75 * half(u)], color: 'secondary', color2: i % 2 ? 'accent' : 'primary', color3: 'core', glow: 0.12,
+        name: 'dominoes', dur: duration, pos: (u: number): [number, number, number] => [x, base(u) + 0.95 * half(u), depth(u)],
+        facing, size: [u => 1.75 * 0.25 * h * open(u), u => 1.75 * half(u)], color: 'secondary', color2: i % 2 ? 'accent' : 'primary', color3: 'core', glow: 0.12,
         p: { top: 1 + (first + i) % 6, bottom: 1 + fx.rand.int(6), pip: pipSize, pitch, charge: rise, pulse },
       });
       const offset = fx.rand.range(-0.12, 0.12) * h;
       fx.shape(burst, {
-        name: 'glints', at: start + unfold * 0.78, dur: 0.28, pos: [x + offset, lift + 0.97 * h],
+        name: 'glints', at: start + unfold * 0.78, dur: 0.28, pos: [x + offset, lift + 0.97 * h, rowZ + h * 0.24],
         size: u => h * flare * (calm ? 0.5 : 1) * smooth(u * 4) * (1 - smooth((u - 0.25) / 0.75)),
         rot: fx.rand.range(-0.15, 0.15), color: 'accent', color2: 'core', glow: 0.95,
         p: { spikes: 4, sharp: 2.4, inner: 0.19, jitter: 0 },

@@ -1,6 +1,5 @@
 import { defineEffect, fade, keys, ramp, TAU } from '../../core/index.ts';
-import { ring } from '../../shapes/basic.ts';
-import { spoon } from '../../shapes/ambient-spoon.ts';
+import { glow as softGlow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 
 /** One second of playing. A whole number of clacks fits in it, so the loop closes exactly in every theme. */
@@ -9,10 +8,68 @@ const RELEASE = 0.4;
 // The spoons just touch when the wrist angle is this, in radians: the bowls are about this wide at that reach.
 const SHUT = 0.25;
 
+type Outline = [number, number][];
+
+/** An oval outline centred at cz, half-width rx and half-height rz, in the spoon's local [right, up] units. */
+function ovalOutline(rx: number, rz: number, cz: number, n: number): Outline {
+  const pts: Outline = [];
+  for (let i = 0; i < n; i += 1) {
+    const a = (i / n) * TAU;
+    pts.push([Math.cos(a) * rx, cz + Math.sin(a) * rz]);
+  }
+  return pts;
+}
+
+/** The tapered handle of a spoon: its foot at the origin, rounded, opening up into the bowl. */
+function handleOutline(handle: number): Outline {
+  const hw = (z: number): number => handle * (0.8 + 0.5 * Math.min(1, Math.max(0, z / 1.2)));
+  const r = hw(0);
+  const pts: Outline = [];
+  for (let i = 0; i <= 5; i += 1) {
+    const a = Math.PI + (i / 5) * Math.PI;
+    pts.push([Math.cos(a) * r, r + Math.sin(a) * r]);
+  }
+  pts.push([hw(1.2), 1.2], [hw(1.34), 1.34]);
+  pts.push([-hw(1.34), 1.34]);
+  pts.push([-hw(1.2), 1.2]);
+  return pts;
+}
+
+/** The shaded side of the handle: a slim strip along its right edge, standing proud of the wood. */
+function shadeOutline(handle: number): Outline {
+  const hw = (z: number): number => handle * (0.8 + 0.5 * Math.min(1, Math.max(0, z / 1.2)));
+  const inner = (z: number): number => hw(z) * 0.42;
+  return [[hw(0.07), 0.07], [hw(1.15), 1.15], [inner(1.15), 1.15], [inner(0.07), 0.07]];
+}
+
+/** The shaded crescent along the upper inner rim of the bowl: the hollow's oval minus a lower one. */
+function crescentOutline(rel: number): Outline {
+  const rx = 0.36 * 0.74;
+  const rz = 0.36 * 1.16 * 0.74;
+  const c1 = 1.47 / rel;
+  const c2 = 1.4 / rel;
+  const s = (c1 - c2) / 2 / rz;
+  const tOuter = -Math.asin(s);
+  const tInner = Math.asin(s);
+  const n = 7;
+  const pts: Outline = [];
+  for (let i = 0; i <= n; i += 1) {
+    const a = tOuter + ((Math.PI - 2 * tOuter) * i) / n;
+    pts.push([Math.cos(a) * rx, c1 + Math.sin(a) * rz]);
+  }
+  for (let i = 1; i < n; i += 1) {
+    const a = Math.PI - tInner - ((Math.PI - 2 * tInner) * i) / n;
+    pts.push([Math.cos(a) * rx, c2 + Math.sin(a) * rz]);
+  }
+  return pts;
+}
+
 export default defineEffect({
   id: 'ambient.irish',
   title: 'Playing the spoons',
   category: 'ambient',
+  kind: 'orbit',
+  objects: ['spoons'],
   use: 'A player or a band member keeps time on a pair of spoons. Play it at the hands while the music or the scene lasts and stop it when they put the spoons down.',
   find: {
     en: ['spoons', 'playing the spoons', 'irish music', 'folk music', 'clatter', 'percussion', 'keeping time', 'session', 'busker'],
@@ -22,7 +79,7 @@ export default defineEffect({
   timing: 'loop',
   duration: PERIOD,
   release: RELEASE,
-  attack: 0.15,
+  attack: 0,
   extent: 1.8,
   // A big pair of spoons swung wide, rolled hard, throws its bowls further out.
   extentMax: 3.2,
@@ -64,28 +121,63 @@ export default defineEffect({
     const B = Math.max(1, Math.round(fx.p.beats));
     const cell = PERIOD / B;
     const size = fx.p.size;
-    // Each spoon is a quad of half-size S turned about the hand, the foot of its handle (0.93 of S below its middle).
+    // Each spoon stands on the hand at the foot of its handle, at (0, hand), swung about it by the wrist angle.
     const S = 0.85 * size;
     const hand = -0.55 * size;
     // How far the wrist has opened the pair at a moment of the beat (0 to 1 over one clack), and how far it has rocked.
     const open = (tau: number): number => SHUT + fx.p.spread * (0.5 - 0.5 * Math.cos(TAU * tau));
     const rock = (tau: number): number => fx.p.roll * Math.sin(TAU * tau);
-    const place = (side: number) => (u: number): [number, number] => {
-      const phi = Math.PI / 2 + side * open(u * B) + rock(u * B);
-      return [0.93 * S * Math.cos(phi), hand + 0.93 * S * Math.sin(phi)];
-    };
     const turned = (side: number) => (u: number): number => side * open(u * B) + rock(u * B);
     // Where the bowls meet when they clack, with the wrist upright.
     const reach = 1.5 * S;
     const clack: [number, number] = [0, hand + reach];
+    // In space the two spoons are held one slightly behind the other and fanned about the hand, so both bowls lean a
+    // little toward the viewer and still meet where they clack.
+    const yaw = 0.28;
+    const apart = 0.04 * size;
+    // Depth toward the viewer of the bowls where they meet at the clack: the ring, sparks and motes meet them there.
+    const contactZ = reach * Math.sin(yaw) * Math.sin(SHUT);
 
-    // ---- the spoons
+    // ---- the spoons: each a turned wooden handle and an oval bowl with its lit hollow, solid in three dimensions
     const bowl = 0.36 * fx.p.bowl * Math.sqrt(chunk);
     const handle = 0.09 * Math.sqrt(chunk);
+    // The bowl and its parts are built in bowl-relative units and scaled by S * rel, so `bowl` sizes them in space
+    // and their centres stay where the bowl sits on the handle.
+    const rel = fx.p.bowl * Math.sqrt(chunk);
+    const handleGeom = { kind: 'extrude', outline: handleOutline(handle), depth: 0.075, bevel: 0.016 } as const;
+    const shadeGeom = { kind: 'extrude', outline: shadeOutline(handle), depth: 0.084, bevel: 0.012 } as const;
+    const bowlGeom = { kind: 'extrude', outline: ovalOutline(0.36, 0.36 * 1.16, 1.49 / rel, 16), depth: 0.16, bevel: 0.035 } as const;
+    const hollowGeom = { kind: 'extrude', outline: ovalOutline(0.36 * 0.74, 0.36 * 1.16 * 0.74, 1.47 / rel, 12), depth: 0.18, bevel: 0.025 } as const;
+    const crescentGeom = { kind: 'extrude', outline: crescentOutline(rel), depth: 0.19 } as const;
+    const bowlSize = S * rel;
     for (const side of [1, -1]) {
-      fx.shape(spoon, {
-        name: 'spoons', size: S, pos: place(side), rot: turned(side), color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.25,
-        p: { bowl, handle }, close: { size: keys([0, 1], [0.85, 0]) },
+      const tilt = (u: number): number => -turned(side)(u);
+      const pos: [number, number, number] = [0, side * apart, hand];
+      const spin = side * yaw;
+      fx.mesh({
+        name: 'spoons', geometry: handleGeom, size: S, pos, rot: spin, tilt, variation: 0, count: 1, fallback: 'none',
+        color: 'primary', color2: 'secondary', color3: 'secondary', rim: 0.3, emissive: 0.22,
+        close: { size: keys([0, 1], [0.85, 0]) },
+      });
+      fx.mesh({
+        name: 'spoons', geometry: shadeGeom, size: S, pos, rot: spin, tilt, variation: 0, count: 1, fallback: 'none',
+        color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.35, emissive: 0.2,
+        close: { size: keys([0, 1], [0.85, 0]) },
+      });
+      fx.mesh({
+        name: 'spoons', geometry: bowlGeom, size: bowlSize, pos, rot: spin, tilt, variation: 0, count: 1, fallback: 'none',
+        color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.6, emissive: 0.22,
+        close: { size: keys([0, 1], [0.85, 0]) },
+      });
+      fx.mesh({
+        name: 'spoons', geometry: hollowGeom, size: bowlSize, pos, rot: spin, tilt, variation: 0, count: 1, fallback: 'none',
+        color: 'accent', color2: 'secondary', color3: 'core', rim: 0.45, emissive: 0.32,
+        close: { size: keys([0, 1], [0.85, 0]) },
+      });
+      fx.mesh({
+        name: 'spoons', geometry: crescentGeom, size: bowlSize, pos, rot: spin, tilt, variation: 0, count: 1, fallback: 'none',
+        color: 'secondary', color2: 'accent', color3: 'core', rim: 0.45, emissive: 0.26,
+        close: { size: keys([0, 1], [0.85, 0]) },
       });
     }
 
@@ -97,36 +189,49 @@ export default defineEffect({
         width: (u) => 0.4 * S * Math.abs(Math.sin(TAU * u)) ** 0.8,
         path: (s, u) => {
           const tau = u - (1 - s) * fx.p.trail;
-          const phi = Math.PI / 2 + side * open(tau) + rock(tau);
-          return [R * Math.cos(phi), hand + R * Math.sin(phi)];
+          const turn = side * open(tau) + rock(tau);
+          const phi = Math.PI / 2 + turn;
+          return [R * Math.cos(phi), hand + R * Math.sin(phi), -side * apart + R * Math.sin(side * yaw) * Math.sin(turn)];
         },
         close: { alpha: keys([0, 1], [0.75, 0]), size: keys([0, 1], [0.75, 0]) },
       });
     }
 
     // ---- the clack: a ring, a few sparks and a flash of light where the bowls meet, once a beat
+    const clackPos: [number, number, number] = [clack[0], clack[1], contactZ];
+    if (!flat) {
+      // The flash of light that goes with the light below: a soft halo where the bowls meet.
+      fx.shape(softGlow, {
+        name: 'clack', dur: cell, pos: clackPos, size: 1.35 * size, color: 'accent', color2: 'core', glow: 0.8,
+        alpha: keys([0, 1], [0.34, 0]), p: { radius: 1, power: 2.4 }, close: { size: ramp(1, 0), alpha: ramp(1, 0) },
+      });
+    }
     if (flat) {
       fx.shape(solidRing, {
-        name: 'clack', dur: cell, pos: clack, size: 0.7 * size, color: 'core', color2: 'accent', glow: 0,
+        name: 'clack', dur: cell, pos: clackPos, size: 0.7 * size, color: 'core', color2: 'accent', glow: 0,
         p: { radius: (u) => 0.15 + 0.7 * Math.min(1, u / 0.5), width: (u) => (u < 0.5 ? 0.2 * chunk * (1 - u / 0.5) : 0) }, close: { size: ramp(1, 0) },
       });
     } else {
       fx.shape(ring, {
-        name: 'clack', dur: cell, pos: clack, size: 0.7 * size, color: 'core', color2: 'accent', glow: 0.8, alpha: keys([0, 0.9], [0.5, 0]),
+        name: 'clack', dur: cell, pos: clackPos, size: 0.7 * size, color: 'core', color2: 'accent', glow: 0.8, alpha: keys([0, 0.9], [0.5, 0]),
         p: { radius: (u) => 0.15 + 0.7 * Math.min(1, u / 0.5), width: ramp(0.2, 0.03) }, close: { size: ramp(1, 0) },
       });
     }
+    const sparkFan = 0.5 * size;
     fx.sprites({
       name: 'clack', sprite: 'spark', dur: cell, count: fx.p.sparks * n, emit: 0.01, life: [0.5 * cell, cell], from: { shape: 'disc', r: 0.1 * S, at: clack },
       dir: Math.PI / 2, spread: 2.6, speed: [1.6, 3.6], drag: 5, gravity: 3, size: flat ? [0.035, 0.06] : [0.04, 0.075], aspect: flat ? [1.4, 2.2] : [2, 3.5],
+      depthOffset: (p) => contactZ + (p.r[3] - 0.5) * sparkFan * p.u,
       sizeOver: keys([0, 1], [0.7, 0.6], [1, 0]), color: ['core', 'accent', 'primary'], glow: 1, close: { size: keys([0, 1], [0.35, 0]) },
     });
     fx.light({ name: 'clack', dur: cell, pos: clack, color: 'accent', intensity: keys([0, 0.9], [0.4, 0]), radius: 2.2 * size, close: { alpha: ramp(1, 0) } });
 
     // ---- motes of sound that rise from the hands and drift off, a second to cross the picture
+    const moteFan = 0.9 * size;
     fx.sprites({
       name: 'notes', sprite: 'mote', rate: fx.p.notes * n, life: [0.6, PERIOD], from: { shape: 'disc', r: 0.35 * size, at: clack }, dir: Math.PI / 2, spread: 0.9,
       speed: [0.3, 0.8], gravity: -0.5, drag: 0.6, wobble: { amp: 0.1, freq: 1.5 }, size: [0.06, 0.11],
+      depthOffset: (p) => contactZ + (p.r[3] - 0.5) * moteFan * p.u,
       sizeOver: pix ? keys([0, 0.4], [0.15, 1], [1, 0]) : keys([0, 0.2], [0.15, 1], [1, 0.3]), alphaOver: pix ? undefined : fade(0.1, 0.4),
       color: ['primary', 'secondary', 'accent'], glow: 0.9, close: { size: keys([0, 1], [0.35, 0]) },
     });

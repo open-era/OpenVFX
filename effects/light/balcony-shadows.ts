@@ -14,24 +14,39 @@ function illuminate(fx: Fx<Param>, calm: boolean) {
     phase: fx.rand.range(0, TAU), pace: calm ? 0 : 1,
     sway: sway * (calm ? 0.1 : 1), pulse: pulse * (calm ? 0.16 : 1),
   };
+  // 3D-first: the scene is a diorama standing in space. The light fans and the railing's cast shadows lie on the
+  // receiving wall behind; the railing stands on its own plane in front of the wall; the audience stands upright in
+  // front of the rail; the raised lights are nearest the viewer. Every layer is an upright plate fixed in the scene
+  // at its own depth, so the 2D view stays the exact projection it was while the 0 and 45 degree views show real
+  // parallax and depth between the wall, the railing, the crowd and the lights.
+  const zWall = -0.06 * size;
+  const zShadows = -0.053 * size;
+  const zBalcony = 0.03 * size;
+  const zCrowd = 0.08 * size;
+  const zLights = 0.105 * size;
   fx.shape(balconyCast, {
-    name: 'beams', size, close, color: 'primary', color2: 'secondary', color3: 'accent',
+    name: 'beams', size, close, pos: [0, 0, zWall], facing: [0, 0, 1],
+    color: 'primary', color2: 'secondary', color3: 'accent',
     p: { ...shared, pass: 0 },
   });
   fx.shape(balconyCast, {
-    name: 'shadows', size, close, color: fx.recoloured('shadows', true) ? 'primary' : 'dark', color2: 'secondary',
+    name: 'shadows', size, close, pos: [0, 0, zShadows], facing: [0, 0, 1],
+    color: fx.recoloured('shadows', true) ? 'primary' : 'dark', color2: 'secondary',
     p: { ...shared, pass: 1 },
   });
   fx.shape(balconyCast, {
-    name: 'balcony', size, close, color: 'primary', color2: 'secondary', color3: 'core',
+    name: 'balcony', size, close, pos: [0, 0, zBalcony], facing: [0, 0, 1],
+    color: 'primary', color2: 'secondary', color3: 'core',
     p: { ...shared, pass: 2 },
   });
   fx.shape(balconyCast, {
-    name: 'crowd', size, close, color: 'secondary', color2: 'primary', color3: 'accent',
+    name: 'crowd', size, close, pos: [0, 0, zCrowd], facing: [0, 0, 1],
+    color: 'secondary', color2: 'primary', color3: 'accent',
     p: { ...shared, pass: 3 },
   });
   fx.shape(balconyCast, {
-    name: 'lights', size, close, color: 'primary', color2: 'accent', color3: fx.recoloured('lights', true) ? 'primary' : 'core',
+    name: 'lights', size, close, pos: [0, 0, zLights], facing: [0, 0, 1],
+    color: 'primary', color2: 'accent', color3: fx.recoloured('lights', true) ? 'primary' : 'core',
     glow: calm ? 0 : 0.35, p: { ...shared, pass: 4 },
   });
   fx.sound('whoosh', { loop: true, pitch: 0.46, volume: 0.085 });

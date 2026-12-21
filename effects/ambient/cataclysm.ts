@@ -17,10 +17,9 @@ const SHELL_ROOM = 0.72;
  */
 function collapse(fx: Fx<Param>, calm: boolean): void {
   const n = fx.intensity;
-  const C = fx.p.coreMass;
-  const F = fx.p.flashRadius;
+  const { coreMass: C, flashRadius: F, shellSpeed, shellWidth: width, ragged, dust, filaments, nebula } = fx.p as Record<Param, number>;
   // How far the shell's front reaches, in units, and the half-size of the quad that holds it.
-  const reach = 2.8 * fx.p.shellSpeed;
+  const reach = 2.8 * shellSpeed;
   const Q = reach / SHELL_ROOM;
   const pix = fx.look.theme.pixel > 0;
   const flat = fx.look.solid > 0;
@@ -34,14 +33,16 @@ function collapse(fx: Fx<Param>, calm: boolean): void {
   // A shell of the star's outer layers, caving in on the core: it thickens and brightens as it shrinks.
   fx.shape(ring, {
     name: 'shell', dur: COLLAPSE, size: 2.6 * C, color: 'accent', color2: 'primary',
+    pos: [0, 0, 0], facing: [0, 0.35, 1],
     alpha: keys([0, 0], [0.25, 0.7], [0.9, 1], [1, 0]), glow: 0.8,
     p: { radius: ramp(0.95, 0.08, ease.in), width: ramp(0.04, 0.2, ease.in), bloom: 0.8 },
   });
 
   // Dust and gas drawn in from all round, swirling a little as the pull tightens.
-  if (fx.p.dust >= 1) {
+  if (dust >= 1) {
     fx.sprites({
-      name: 'dust', sprite: 'mote', count: fx.p.dust * n, emit: COLLAPSE * 0.45, life: [0.5, 0.62],
+      name: 'dust', sprite: 'mote', count: dust * n, emit: COLLAPSE * 0.45, life: [0.5, 0.62],
+      depthOffset: p => (p.r[3] - 0.5) * 1.25 * Math.hypot(p.x, p.y) - 0.35 * p.y,
       from: { shape: 'ring', r: 2.6 * C }, speed: 0, orbit: [0.6, 1.4], pull: { to: [0, 0], over: ease.in },
       size: [0.07, 0.13], sizeOver: ramp(1, 0.2, ease.in), alphaOver: pix ? undefined : fade(0.15, 0.2),
       color: ['secondary', 'accent', 'primary', 'core'], glow: 0.9,
@@ -75,27 +76,31 @@ function collapse(fx: Fx<Param>, calm: boolean): void {
   }
 
   // The shell: a ragged front racing out, hot on its inner edge, with a wake of lit dust behind it in soft light.
-  const width = fx.p.shellWidth;
+  // The two fronts split along the tilted star axis as the ejecta expand.
+  const advance = (u: number) => reach * ease.outCubic(u);
   const thin = Math.max(0.03 * width, pix ? 0.1 / (SHELL_ROOM * reach) : 0);
   fx.shape(dustShell, {
     name: 'shell', at: COLLAPSE, dur: shellTime, size: Q, color: 'core', color2: 'primary', color3: 'secondary',
+    pos: u => [0, 0, 0.14 * advance(u)], facing: [0, 0.35, 1],
     alpha: calm ? keys([0, 0], [0.12, 1], [1, 0]) : keys([0, 1], [0.55, 0.9], [1, 0]), glow: 1,
     p: {
       radius: ramp(0.08, SHELL_ROOM, ease.outCubic), width: ramp((flat ? 0.17 : 0.1) * width * Math.sqrt(fx.look.chunk), flat ? 1.8 * thin : thin, ease.out), wake: 1.4,
-      fray: fx.p.ragged, lobes: 4,
+      fray: ragged, lobes: 4,
     },
   });
   // A second, broader front that trails the first: the cooler gas the bounce shoves along.
   fx.shape(ring, {
     name: 'shell', at: COLLAPSE + 0.05, dur: shellTime, size: Q, color: 'secondary', color2: 'accent',
+    pos: u => [0, 0, -0.32 * advance(u)], facing: [0, -0.16, 1],
     alpha: calm ? keys([0, 0], [0.2, 0.6], [1, 0]) : fall(0.2, ease.out), glow: 0.6,
     p: { radius: ramp(0.04, SHELL_ROOM * 0.9, ease.outCubic), width: ramp(0.16 * width * Math.sqrt(fx.look.chunk), 0.04, ease.out), bloom: 0.6 },
   });
 
   // Filaments of dust in the shell's path, each streaking outward as the front reaches it and fading behind it.
-  if (!calm && fx.p.filaments >= 1) {
+  if (!calm && filaments >= 1) {
     fx.sprites({
-      name: 'filaments', sprite: 'spark', at: COLLAPSE + 0.03, count: fx.p.filaments * n, emit: 0.06, life: [0.7, 1],
+      name: 'filaments', sprite: 'spark', at: COLLAPSE + 0.03, count: filaments * n, emit: 0.06, life: [0.7, 1],
+      depthOffset: p => (p.r[3] - 0.5) * 1.3 * Math.hypot(p.x, p.y) - 0.35 * p.y,
       from: { shape: 'disc', r: 0.15 }, speed: [1.2 * reach, 2.4 * reach], drag: 2.2, rot: 'radial',
       size: [0.04, 0.08], aspect: [5, 11], sizeOver: keys([0, 0.4], [0.2, 1], [0.7, 0.8], [1, 0]),
       alphaOver: pix ? undefined : keys([0, 0.3], [0.25, 1], [0.7, 0.7], [1, 0]),
@@ -110,9 +115,10 @@ function collapse(fx: Fx<Param>, calm: boolean): void {
   });
 
   // The nebula: puffs of gas the blast heated, drifting out behind the front and cooling away.
-  if (fx.p.nebula >= 1) {
+  if (nebula >= 1) {
     fx.sprites({
-      name: 'nebula', sprite: 'puff', at: COLLAPSE + 0.1, count: fx.p.nebula * n, emit: 0.25, life: [0.7, 1],
+      name: 'nebula', sprite: 'puff', at: COLLAPSE + 0.1, count: nebula * n, emit: 0.25, life: [0.7, 1],
+      depthOffset: p => (p.r[3] - 0.5) * reach * (0.3 + 0.85 * ease.out(p.u)),
       from: { shape: 'disc', r: 0.15 * reach }, speed: [0.45 * reach, 0.95 * reach], drag: 1.6,
       size: [0.14 * reach * K, 0.24 * reach * K], sizeOver: ramp(0.6, 1.4), rot: [0, 6.28], spin: [-0.5, 0.5],
       alpha: 0.7, alphaOver: bump(0.3), color: ['secondary', 'accent', 'primary', 'secondary'], glow: flat ? 0.3 : 0.5,
@@ -134,6 +140,7 @@ function collapse(fx: Fx<Param>, calm: boolean): void {
 export default defineEffect({
   id: 'ambient.cataclysm',
   title: 'Core collapse',
+  kind: 'rings',
   category: 'ambient',
   objects: [],
   use: 'A star dies or a world is torn open: a boss with a sun for a heart, a cutscene supernova, a last-wave super weapon. Play it at the centre of the thing that gives way.',

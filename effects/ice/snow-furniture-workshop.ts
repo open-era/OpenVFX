@@ -2,7 +2,12 @@ import { bump, defineEffect, ease, fade, keys, ramp } from '../../core/index.ts'
 import type { Fx } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
-import { pressedSnowBlock, snowSawBlade } from '../../shapes/ice-snow-furniture-workshop.ts';
+import {
+  snowCrystalHeapGeometry,
+  snowSawGeometries,
+  snowSlabGeometry,
+  snowStrataGeometry,
+} from '../../shapes/ice-snow-furniture-workshop.ts';
 
 type Params =
   | 'cutDepth'
@@ -24,24 +29,32 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flat = fx.look.solid > 0;
   const soft = fx.look.edge > 0.2;
   const pix = fx.look.theme.pixel > 0;
-  const solidFlag = flat ? 1 : 0;
   const lightBg = fx.look.backdrop === 'light';
 
-  const depth = fx.p.cutDepth;
-  const grain = fx.p.blockGrain;
-  const bW = fx.p.blockWidth;
-  const bH = fx.p.blockHeight;
-  const speed = fx.p.sawSpeed;
-  const part = fx.p.partGap;
+  const {
+    cutDepth: depth,
+    blockGrain: grain,
+    blockWidth: bW,
+    blockHeight: bH,
+    sawSpeed: speed,
+    partGap: part,
+    crystalCount,
+    seamGlints,
+  } = fx.p as Record<Params, number>;
 
-  // Block quad sizing: pressed snow block occupies [-0.52, +0.52] x [-0.28, +0.46] inside quad (generous margin).
+  // Seeded workshop variation so every play feels freshly carved.
+  const heapShift = fx.rand.range(-0.04, 0.04);
+  const seamBow = fx.rand.range(-0.025, 0.025);
+
+  // Block quad sizing: pressed snow block occupies [-0.52, +0.52] x [-0.28, +0.46] inside quad.
+  // Seat the block bottom right on y = 0 (the lit floor/bench plane) in both 2D and 3D.
   const blockQuadW = bW / 1.04;
   const blockQuadH = bH / 0.74;
-  const blockY = -0.18;
+  const halfDepth = Math.min(0.46, Math.max(0.28, bW * 0.28));
 
   // World-space cut seam coordinates aligned exactly with cutX = 0.08 in pressedSnowBlock.
   const cutWorldX = 0.08 * blockQuadW;
-  const seamTopWorldY = blockY + 0.46 * blockQuadH;
+  const seamTopWorldY = bH;
   const seamLenWorld = (0.74 * (0.28 + 0.68 * depth)) * blockQuadH;
   const seamBotWorldY = seamTopWorldY - seamLenWorld;
 
@@ -49,6 +62,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const cutStart = 0.1;
   const cutDur = Math.min(0.88, Math.max(0.38, 0.68 / speed));
   const cutEnd = cutStart + cutDur;
+  const splitTime = cutStart + cutDur * 0.65;
+  const postSplitDur = Math.max(0.1, ACTIVE_DUR - splitTime);
+  const splitDist = part * 0.52 * blockQuadW;
 
   const cutProgress = (u: number): number => {
     const t = u * ACTIVE_DUR;
@@ -67,31 +83,190 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return 1;
   };
   const softAlpha = keys([0, 0.3], [0.07, 1], [EXIT_U, 1], [1, 0]);
-  const layerAlpha = flat ? 1 : softAlpha;
+  const layerAlpha = (u: number): number => (flat ? 1 : softAlpha(u));
 
-  // ---- 1. Pressed drift-snow block with compaction grain, fresh cut seam, parting slab, and growing bench crystal heap
-  fx.shape(pressedSnowBlock, {
+  // ---- 1. Pressed drift-snow block: 3D left & right slabs + compaction strata bands + growing crystal heap
+  const kerfHalf = 0.014;
+  const leftX0 = -0.52 * blockQuadW;
+  const leftX1 = cutWorldX - kerfHalf;
+  const rightX0 = cutWorldX + kerfHalf;
+  const rightX1 = 0.52 * blockQuadW;
+  const leftSlab = snowSlabGeometry(leftX0, leftX1, halfDepth, bH, grain, 'right');
+  const rightSlab = snowSlabGeometry(rightX0, rightX1, halfDepth, bH, grain, 'left');
+  const leftStrata = snowStrataGeometry(leftX0, leftX1, halfDepth, bH, grain, 'right');
+  const rightStrata = snowStrataGeometry(rightX0, rightX1, halfDepth, bH, grain, 'left');
+  const grainT = Math.max(0, Math.min(1, (grain - 0.2) / 1.8));
+  const strataRim = soft ? 0.34 + 0.42 * grainT : 0.22 + 0.32 * grainT;
+  const strataEmissive = soft ? 0.08 + 0.16 * grainT : 0.03 + 0.08 * grainT;
+  fx.mesh({
     name: 'snowBlock',
     at: 0,
     dur: ACTIVE_DUR,
-    pos: (u) => [0, blockY * exitScale(u)],
-    size: [(u) => blockQuadW * exitScale(u), (u) => blockQuadH * exitScale(u)],
+    geometry: leftSlab,
+    pos: [0, 0, 0],
+    size: exitScale,
+    variation: 0,
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
-    glow: soft ? 0.62 : 0,
+    rim: soft ? 0.68 : 0.45,
+    emissive: soft ? 0.24 : 0.08,
     alpha: layerAlpha,
-    p: {
-      cut: cutProgress,
-      depth,
-      grain,
-      part: part * 0.52,
-      heap: (u) => ease.out(cutProgress(u)),
-      solid: solidFlag,
-    },
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'snowBlock',
+    at: 0,
+    dur: ACTIVE_DUR,
+    geometry: leftStrata,
+    pos: [0, 0, 0],
+    size: exitScale,
+    variation: 0,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    rim: strataRim,
+    emissive: strataEmissive,
+    alpha: layerAlpha,
+    fallback: 'none',
   });
 
-  // ---- 2. Luminous pale ice-seam ribbon tracing along the freshly sliced cut line
+  if (splitDist > 0.002) {
+    const splitDrag = 5;
+    const splitTravel = (1 - Math.exp(-splitDrag * postSplitDur)) / splitDrag;
+    const splitSpeed = splitDist / splitTravel;
+    const preSize = (u: number): number => exitScale((u * splitTime) / ACTIVE_DUR);
+    const preAlpha = (u: number): number => layerAlpha((u * splitTime) / ACTIVE_DUR);
+    const postSize = (u: number): number => exitScale((splitTime + u * postSplitDur) / ACTIVE_DUR);
+    const postAlpha = (u: number): number => layerAlpha((splitTime + u * postSplitDur) / ACTIVE_DUR);
+    fx.mesh({
+      name: 'snowBlock',
+      at: 0,
+      dur: splitTime,
+      geometry: rightSlab,
+      pos: [0, 0, 0],
+      size: preSize,
+      variation: 0,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      rim: soft ? 0.68 : 0.45,
+      emissive: soft ? 0.24 : 0.08,
+      alpha: preAlpha,
+      fallback: 'none',
+    });
+    fx.mesh({
+      name: 'snowBlock',
+      at: 0,
+      dur: splitTime,
+      geometry: rightStrata,
+      pos: [0, 0, 0],
+      size: preSize,
+      variation: 0,
+      color: 'secondary',
+      color2: 'primary',
+      color3: 'accent',
+      rim: strataRim,
+      emissive: strataEmissive,
+      alpha: preAlpha,
+      fallback: 'none',
+    });
+    fx.mesh({
+      name: 'snowBlock',
+      at: splitTime,
+      dur: postSplitDur,
+      geometry: rightSlab,
+      pos: [0, 0, 0],
+      rot: 0,
+      speed: splitSpeed,
+      drag: splitDrag,
+      gravity: 0,
+      size: postSize,
+      variation: 0,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      rim: soft ? 0.68 : 0.45,
+      emissive: soft ? 0.24 : 0.08,
+      alpha: postAlpha,
+      fallback: 'none',
+    });
+    fx.mesh({
+      name: 'snowBlock',
+      at: splitTime,
+      dur: postSplitDur,
+      geometry: rightStrata,
+      pos: [0, 0, 0],
+      rot: 0,
+      speed: splitSpeed,
+      drag: splitDrag,
+      gravity: 0,
+      size: postSize,
+      variation: 0,
+      color: 'secondary',
+      color2: 'primary',
+      color3: 'accent',
+      rim: strataRim,
+      emissive: strataEmissive,
+      alpha: postAlpha,
+      fallback: 'none',
+    });
+  } else {
+    fx.mesh({
+      name: 'snowBlock',
+      at: 0,
+      dur: ACTIVE_DUR,
+      geometry: rightSlab,
+      pos: [0, 0, 0],
+      size: exitScale,
+      variation: 0,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      rim: soft ? 0.68 : 0.45,
+      emissive: soft ? 0.24 : 0.08,
+      alpha: layerAlpha,
+      fallback: 'none',
+    });
+    fx.mesh({
+      name: 'snowBlock',
+      at: 0,
+      dur: ACTIVE_DUR,
+      geometry: rightStrata,
+      pos: [0, 0, 0],
+      size: exitScale,
+      variation: 0,
+      color: 'secondary',
+      color2: 'primary',
+      color3: 'accent',
+      rim: strataRim,
+      emissive: strataEmissive,
+      alpha: layerAlpha,
+      fallback: 'none',
+    });
+  }
+
+  fx.mesh({
+    name: 'snowBlock',
+    at: 0,
+    dur: ACTIVE_DUR,
+    geometry: snowCrystalHeapGeometry,
+    pos: [cutWorldX + 0.02 + heapShift, -halfDepth * 0.68, 0],
+    size: (u) => {
+      const h = ease.out(cutProgress(u)) * exitScale(u) * (0.76 + 0.44 * (bW / 1.65));
+      return h < 0.03 ? 0 : h;
+    },
+    variation: 0,
+    color: 'accent',
+    color2: 'core',
+    color3: 'primary',
+    rim: soft ? 0.6 : 0.35,
+    emissive: soft ? 0.3 : 0.08,
+    alpha: layerAlpha,
+    fallback: 'none',
+  });
+
+  // ---- 2. Luminous pale ice-seam ribbon tracing across the top face and down the front cut line
   const seamRibbonDur = Math.max(0.55, ACTIVE_DUR - cutStart - 0.16);
   const seamRibbonW = (u: number): number => {
     const base = pix ? 0.095 : 0.068;
@@ -105,13 +280,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'cutSeamArc',
     at: cutStart,
     dur: seamRibbonDur,
-    segments: 16,
+    segments: 24,
     path: (s, u) => {
       const t = cutStart + u * seamRibbonDur;
       const p = t >= cutEnd ? 1 : ease.inOut(Math.max(0, (t - cutStart) / cutDur));
-      const y = seamTopWorldY - seamLenWorld * p * s;
       const xShift = part * 0.25 * Math.max(0, (p - 0.68) / 0.32) * blockQuadW;
-      return [cutWorldX + xShift, y];
+      const frontZ = halfDepth + 0.035;
+      if (s < 0.28) {
+        const kTop = s / 0.28;
+        const z = -halfDepth * 0.92 + (frontZ + halfDepth * 0.92) * kTop;
+        return [cutWorldX + xShift, seamTopWorldY + 0.025, z];
+      }
+      const kFront = (s - 0.28) / 0.72;
+      const y = seamTopWorldY + 0.025 - (seamLenWorld + 0.025) * p * kFront;
+      const z = frontZ + Math.sin(kFront * Math.PI) * (0.025 + Math.abs(seamBow));
+      return [cutWorldX + xShift + seamBow * Math.sin(kFront * Math.PI), y, z];
     },
     width: seamRibbonW,
     taper: (s) => Math.sin(s * Math.PI),
@@ -120,7 +303,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     glow: soft ? 0.9 : 0,
   });
 
-  // ---- 3. Long toothed snow saw slipping back-and-forth down the cut seam, then retracting cleanly
+  // ---- 3. Long toothed snow saw: 3D extruded blade & bevelled handle slicing down the front kerf
   const sawDur = Math.min(ACTIVE_DUR - 0.12, cutEnd + 0.18);
   const sawQuadW = Math.max(0.95, bW * 0.58);
   const sawQuadH = Math.max(0.46, bH * 0.38);
@@ -132,48 +315,72 @@ function make(fx: Fx<Params>, calm: boolean): void {
     }
     return 1;
   };
-  fx.shape(snowSawBlade, {
+  const { blade: sawBladeMesh, handle: sawHandleMesh } = snowSawGeometries(sawQuadW, sawQuadH);
+  const sawStartZ = seamTopWorldY + 0.18;
+  const sawEndZ = Math.max(0.28, seamBotWorldY + 0.2);
+  const sawLift = -Math.max(0.15, sawStartZ - sawEndZ) / sawDur;
+  const sawPitch = (u: number): number => {
+    const t = 0.04 + u * sawDur;
+    const p = t <= cutStart ? 0 : t >= cutEnd ? 1 : ease.inOut((t - cutStart) / cutDur);
+    return 0.22 - (calm ? 0 : Math.sin(p * Math.PI * 5) * 0.045);
+  };
+  const sawAlpha = flat ? 1 : keys([0, 0.2], [0.1, 1], [0.8, 1], [1, 0]);
+  const sawPos: [number, number, number] = [cutWorldX + 0.24 * sawQuadW, -(halfDepth + 0.08), sawStartZ];
+
+  fx.mesh({
     name: 'sawBlade',
     at: 0.04,
     dur: sawDur,
-    pos: (u) => {
-      const t = 0.04 + u * sawDur;
-      const p = t <= cutStart ? 0 : t >= cutEnd ? 1 : ease.inOut((t - cutStart) / cutDur);
-      // Gentle sawing draw strokes back and forth along the blade axis as it sinks down the seam.
-      const stroke = calm ? 0 : Math.sin(p * Math.PI * 5) * 0.14 * (1 - Math.max(0, (t - cutEnd) / 0.16));
-      const liftOut = t > cutEnd ? ease.inOut(Math.min(1, (t - cutEnd) / 0.18)) * 0.36 : 0;
-      const sx = cutWorldX + 0.24 * sawQuadW + stroke + liftOut * 0.55;
-      const sy = seamTopWorldY - seamLenWorld * p + 0.12 + liftOut * 0.32;
-      return [sx, sy];
-    },
-    size: [(u) => sawQuadW * sawScale(u), (u) => sawQuadH * sawScale(u)],
-    rot: (u) => {
-      const t = 0.04 + u * sawDur;
-      const p = t <= cutStart ? 0 : t >= cutEnd ? 1 : ease.inOut((t - cutStart) / cutDur);
-      return -0.22 + (calm ? 0 : Math.sin(p * Math.PI * 5) * 0.04);
-    },
+    geometry: sawBladeMesh,
+    pos: sawPos,
+    lift: sawLift,
+    gravity: 0,
+    drag: 0,
+    rot: 0,
+    tilt: sawPitch,
+    size: sawScale,
+    variation: 0,
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
-    glow: soft ? 0.45 : 0,
-    alpha: flat ? 1 : keys([0, 0.2], [0.1, 1], [0.8, 1], [1, 0]),
-    p: {
-      bite: (u) => {
-        const t = 0.04 + u * sawDur;
-        return t >= cutStart && t <= cutEnd ? 1 : 0.25;
-      },
-      solid: solidFlag,
-    },
+    rim: soft ? 0.72 : 0.45,
+    emissive: soft ? 0.34 : 0.1,
+    alpha: sawAlpha,
+    fallback: 'none',
   });
 
-  // ---- 4. Crisp icy completion ring popping right as the saw finishes slicing the pressed snow block
+  fx.mesh({
+    name: 'sawBlade',
+    at: 0.04,
+    dur: sawDur,
+    geometry: sawHandleMesh,
+    pos: sawPos,
+    lift: sawLift,
+    gravity: 0,
+    drag: 0,
+    rot: 0,
+    tilt: sawPitch,
+    size: sawScale,
+    variation: 0,
+    color: 'accent',
+    color2: 'secondary',
+    color3: 'core',
+    rim: soft ? 0.58 : 0.35,
+    emissive: soft ? 0.22 : 0.08,
+    alpha: sawAlpha,
+    fallback: 'none',
+  });
+
+  // ---- 4. Crisp icy completion ring popping right on the front face as the saw finishes slicing
   const flashDur = Math.min(0.32, Math.max(0.22, DURATION - cutEnd - 0.16));
+  const flashPos: [number, number, number] = [cutWorldX, seamBotWorldY + seamLenWorld * 0.2, halfDepth + 0.07];
   if (flat) {
     fx.shape(solidRing, {
       name: 'cutFlash',
       at: cutEnd,
       dur: flashDur,
-      pos: [cutWorldX, seamBotWorldY + seamLenWorld * 0.2],
+      pos: flashPos,
+      facing: 'upright',
       size: Math.max(0.55, bH * 0.65),
       color: 'accent',
       color2: 'core',
@@ -189,7 +396,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'cutFlash',
       at: cutEnd,
       dur: flashDur,
-      pos: [cutWorldX, seamBotWorldY + seamLenWorld * 0.2],
+      pos: flashPos,
+      facing: 'upright',
       size: Math.max(0.62, bH * 0.72),
       color: 'accent',
       color2: 'core',
@@ -205,7 +413,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 5. Thin fan of fine carved snow crystals sprayed from the kerf and dropping to the bench under real gravity
-  const crystalTotal = fx.p.crystalCount * k * (calm ? 0.45 : 1) * (pix ? 0.72 : 1);
+  const crystalTotal = crystalCount * k * (calm ? 0.45 : 1) * (pix ? 0.72 : 1);
   const crystalSizeOver = flat
     ? keys([0, 0.35], [0.16, 1], [0.74, 0.82], [0.88, 0.42], [0.881, 0])
     : keys([0, 0.3], [0.18, 1], [0.76, 0.85], [1, 0.2]);
@@ -230,10 +438,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color: lightBg ? ['accent', 'primary', 'secondary'] : ['core', 'accent', 'primary'],
     alphaOver: flat ? undefined : fade(0.06, 0.32),
     glow: soft ? 0.65 : 0,
+    depthOffset: (p) => halfDepth + 0.04 + (p.r[3] - 0.5) * (halfDepth * 1.9 + 0.45) * (0.35 + 0.65 * p.u),
   });
 
   // ---- 6. Cold lamplight frost glints sparkling along the fresh-cut pale seam
-  const glintTotal = fx.p.seamGlints * k * (calm ? 0.45 : 1) * (pix ? 0.72 : 1);
+  const glintTotal = seamGlints * k * (calm ? 0.45 : 1) * (pix ? 0.72 : 1);
   const glintSizeOver = flat
     ? keys([0, 0.25], [0.28, 1], [0.7, 0.55], [0.701, 0])
     : bump(0.32);
@@ -257,6 +466,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color: lightBg ? ['accent', 'primary', 'secondary'] : ['core', 'accent', 'primary'],
     alphaOver: flat ? undefined : fade(0.08, 0.34),
     glow: soft ? 0.92 : 0,
+    depthOffset: (p) => halfDepth + 0.08 + (p.r[3] - 0.5) * (halfDepth * 1.6 + 0.28),
   });
 
   // ---- 7. Winter workshop lamplight brightening across the fresh snow seam as the block parts
@@ -264,7 +474,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     at: 0,
     dur: ACTIVE_DUR,
-    pos: [cutWorldX, blockY + 0.08],
+    pos: [cutWorldX, bH * 0.52],
     color: 'accent',
     intensity: keys([0, 0.3], [cutEnd / ACTIVE_DUR, 1.35], [EXIT_U, 0.82], [1, 0]),
     radius: Math.max(2.2, bW * 1.35 + 0.8),
@@ -283,6 +493,7 @@ export default defineEffect({
   id: 'ice.snow-furniture-workshop',
   title: 'Snow Furniture Workshop',
   category: 'ice',
+  kind: 'trace',
   use: 'A long snow saw slips through a pressed drift-snow block on a winter workshop bench, leaving a clean pale seam and showering fine ice crystals into a soft heap below.',
   find: {
     en: [
@@ -301,8 +512,8 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.25,
-  // At blockWidth 2.3, blockHeight 1.65, crystalCount 56: saw sweep & crystal fan reach ~2.6..3.0 -> extentMax 3.5 stays tight and safe.
-  extentMax: 3.5,
+  // Largest reach at max blockWidth, blockHeight and crystalCount is ~1.82 -> extentMax 2.4 stays tight and safe.
+  extentMax: 2.4,
   source: 'snow-furniture-workshop/pressed-snow-block-cut-line',
   params: {
     cutDepth: {

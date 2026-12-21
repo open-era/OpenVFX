@@ -4,18 +4,23 @@ import { defineShape } from '../core/index.ts';
 export const skylineSwitch = defineShape({
   name: 'skyline-switch',
   about: 'Stepped office towers with lit panes, mast lights and broken reflections on the water.',
-  params: { pass: 0, towers: 9, height: 1, panes: 0.6, decks: 9, key: 1, surge: 0, depth: 0.34 },
-  glsl: `vec4 shape(vec2 uv) {
+  params: { pass: 0, towers: 9, height: 1, panes: 0.6, decks: 9, key: 1, surge: 0, depth: 0.34, shift: 0.41 },
+  glsl: `float skylineHash(float a, float b, float c) {
+  uint x = uint(int(a) + 1009) * 2654435761u + uint(int(b) + 1009) * 2246822519u + uint(int(c) + 1009) * 3266489917u;
+  x ^= x >> 15; x *= 2246822519u; x ^= x >> 13; x *= 374761393u; x ^= x >> 16;
+  return float(x >> 8) / 16777216.0;
+}
+vec4 shape(vec2 uv) {
     float pitch = 1.76 / p_towers;
     float slot = (uv.x + 0.88) / pitch;
     float i = clamp(floor(slot), 0.0, p_towers - 1.0);
     float x = (slot - i - 0.5) * pitch;
-    float seed = hash21(vec2(i, p_key));
-    float style = hash21(vec2(p_key, i + 4.1));
+    float seed = skylineHash(i, p_key, 0.0);
+    float style = skylineHash(i, p_key, 7.0);
     float center = abs((i + 0.5) / p_towers - 0.5) * 2.0;
     float h = min(1.06, (0.32 + 0.44 * seed + 0.37 * (1.0 - center) + 0.12 * mod(i, 2.0)) * p_height);
     float w = pitch * (0.39 + 0.085 * style);
-    float y = uv.y + 0.41;
+    float y = uv.y + p_shift;
     float spire = step(0.55, style);
     float top = h + 0.035 + 0.145 * spire;
     float dx = abs(x);

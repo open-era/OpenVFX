@@ -40,21 +40,25 @@ export default defineEffect({
     const wet = (u: number) => Math.sqrt(clamp01((u * life - 0.26) / soakTime));
     const body = (u: number) => size * exit(u);
     fx.shape(printPaper, {
-      name: 'paper', dur: life, size: u => body(u) * ease.outCubic(clamp01(u * 14)),
+      name: 'paper', space: 'ground', pos: [0, 0, 0], dur: life,
+      size: u => body(u) * ease.outCubic(clamp01(u * 14)),
       rot: fx.rand.range(-0.065, 0.065), color: fx.recoloured('paper', true) ? 'primary' : 'core',
       color2: 'secondary', color3: 'accent', glow: 0, p: { grain },
     });
     const stamp = { petals: count, breadth, notch, press, wet, bleed };
     fx.shape(petalPrint, {
-      name: 'bleed', dur: life, size: body, rot, color: 'accent', color2: 'primary', color3: 'secondary',
+      name: 'bleed', space: 'ground', pos: [0, 0, 0.005], dur: life, size: body, rot,
+      color: 'accent', color2: 'primary', color3: 'secondary',
       glow: 0, p: { ...stamp, fringe: 1 },
     });
     fx.shape(petalPrint, {
-      name: 'petals', dur: life, size: body, rot, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'petals', space: 'ground', pos: [0, 0, 0.01], dur: life, size: body, rot,
+      color: 'primary', color2: 'secondary', color3: 'accent',
       glow: 0, p: { ...stamp, fringe: 0 },
     });
     fx.shape(printHeart, {
-      name: 'pollen', dur: life, size: u => body(u) * heart * ease.outCubic(clamp01((u * life - 0.12) / 0.26)),
+      name: 'pollen', space: 'ground', pos: [0, 0, 0.015], dur: life,
+      size: u => body(u) * heart * ease.outCubic(clamp01((u * life - 0.12) / 0.26)),
       rot: rot + Math.PI / (2 * count), color: 'accent', color2: 'primary', color3: 'secondary',
       glow: 0, p: { rays: 2 * count },
     });

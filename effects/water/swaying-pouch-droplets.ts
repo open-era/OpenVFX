@@ -23,14 +23,39 @@ function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0]) {
     dur: 3, size: 1.65, glow: 0,
     close: { size: keys([0, 1], [0.14, 0.97], [0.52, 0.34], [0.76, 0], [1, 0]) },
   };
-  fx.shape(pouchDew, {
-    ...layer, name: 'cloth', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...shared, layer: 0 },
+  // The side wall narrows at the tie and unfolds to a shallow fabric panel.
+  // Keep the stitched front and braid on the near face, pivoting with the wall.
+  const belly = fullness * (1 - flatness);
+  const depth = 0.036 + 0.59 * belly;
+  const height = layer.size * 0.81;
+  const back = (2 - Math.sqrt(3)) * height;
+  const front = depth * layer.size / 2 - back;
+  const side = [
+    [0.29, 0.37, 0.88, 0.58], [0.31, 0.32, 0.96, 0.55], [0.34, 0.26, 0.98, 0.50],
+    [0.41, 0.18, 0.98, 0.32], [0.60, 0.04, 0.98, 0.10], [0.83, -0.10, 0.98, -0.09],
+    [0.96, -0.22, 0.98, -0.26], [0.96, -0.43, 0.98, -0.46], [0.91, -0.54, 0.98, -0.61],
+    [0.81, -0.63, 0.95, -0.67], [0.63, -0.69, 0.88, -0.70], [0.41, -0.71, 0.70, -0.70],
+  ].map(([x, y, px, py]): [number, number] => [
+    fullness * x! * (1 - flatness) + (fullness + 0.146) * px! * flatness,
+    y! * (1 - flatness) + py! * flatness,
+  ]);
+  const outline = [...side, ...side.slice().reverse().map(([x, y]): [number, number] => [-x, y])];
+  fx.mesh({
+    ...layer, name: 'cloth', geometry: { kind: 'extrude', outline, depth, bevel: Math.min(0.028, depth * 0.35) },
+    close: { ...layer.close, alpha: keys([0, 1], [0.14, 0.82], [0.32, 0], [1, 0]) },
+    pos: [0, back, height], tilt: u => -shared.angle(u),
+    radius: u => layer.size * (0.81 * Math.sin(shared.angle(u)) + 0.58 * shared.ripple(u)),
+    color: 'secondary', color2: 'primary', color3: 'accent', emissive: 0, rim: 0.16, fallback: 'none',
   });
   fx.shape(pouchDew, {
-    ...layer, name: 'drawstring', color: 'accent', color2: 'core', color3: 'accent', p: { ...shared, layer: 1 },
+    ...layer, name: 'cloth', pos: [0, height, front + 0.005], facing: 'upright',
+    color: 'secondary', color2: 'primary', color3: 'accent', p: { ...shared, layer: 0 },
+  });
+  fx.shape(pouchDew, {
+    ...layer, name: 'drawstring', pos: [0, height, front + cordSize], facing: 'upright',
+    color: 'accent', color2: 'core', color3: 'accent', p: { ...shared, layer: 1 },
   });
   // The lens, reflected hem and pin light ride one surface point, not separate sprays.
-  const belly = fullness * (1 - flatness);
   for (const [color, scale, aspect, dx, dy, value, opacity] of [
     ['primary', 1.51, 1.14, 0, 0, 0.52, 1],
     ['accent', 1.33, 1.11, 0, 0.05, 0.41, 0.8],
@@ -43,7 +68,8 @@ function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0]) {
   ] as const) {
     fx.sprites({
       name: 'droplets', sprite: 'disc', color, count, life: layer.dur, dur: layer.dur,
-      from: { shape: 'point' }, flight: { from3d: { shape: 'sphere', at: [0, 0, 0.04 + 0.36 * belly], r: 0 } },
+      from: { shape: 'point', at: [0, height] }, flight: { from3d: { shape: 'sphere', at: [0, height, front], r: 0 } },
+      depthOffset: p => beadSize * (beads[p.i]?.[2] ?? 1) * 0.42 + 0.014,
       size: beadSize * layer.size, alpha: opacity, alphaOver: 1, glow: 0, close: { size: keys([0, 1], [0.15, 0.7], [0.32, 0]) },
       each(p) {
         if (p.i >= beads.length) { p.alpha = 0; return; }
@@ -59,8 +85,6 @@ function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0]) {
         const by = y - 0.81 + radius * dy;
         p.x += layer.size * (c * bx - s * by);
         p.y += layer.size * (s * bx + c * by + 0.81);
-        // Only a spatial launch has a depth offset. Keep the flat projection coplanar.
-        if (p.z !== 0) p.z += belly * (0.21 - 0.56 * across * across - 1.8 * (y + 0.28) ** 2) + radius * 0.42;
         p.rot = angle + Math.PI / 2;
         p.aspect = aspect;
         p.size = layer.size * radius * scale;
@@ -82,7 +106,7 @@ export default defineEffect({
   },
   events: ['pickup.item'],
   timing: 'loop', duration: 3, release: 0.45,
-  extent: 1.65, extentMax: 1.65,
+  extent: 1.65, extentMax: 1.65, center: [0, 1.3365],
   kind: 'drops', objects: ['cloth', 'drawstring'],
   params: {
     sway: { default: 0.21, min: 0, max: 0.26, about: 'Swing angle in radians, with 0 for a stationary surface.' },

@@ -5,11 +5,11 @@ import { firelightPool } from '../../shapes/firelight-pool.ts';
 type Param = 'radius' | 'flicker' | 'sway' | 'softness' | 'focus' | 'grain' | 'relief' | 'weave';
 
 function illuminate(fx: Fx<Param>, calm: boolean) {
-  const p = fx.p;
-  const size = p.radius * Math.sqrt(fx.intensity);
+  const { radius, flicker, sway, softness, focus, grain, relief, weave } = fx.p as Record<Param, number>;
+  const size = radius * Math.sqrt(fx.intensity);
   const a = TAU * fx.rand.next(), b = TAU * fx.rand.next();
-  const strength = calm ? 0.1 : p.flicker;
-  const drift = calm ? 0.008 : p.sway;
+  const strength = calm ? 0.1 : flicker;
+  const drift = calm ? 0.008 : sway;
   // Integer harmonics keep the two wandering lobes continuous at the loop seam.
   const flare = (u: number) => strength * (0.50 * Math.sin(TAU * 3 * u + a) + 0.31 * Math.sin(TAU * 7 * u + b)
     + 0.19 * Math.cos(TAU * 11 * u + a + b));
@@ -17,26 +17,31 @@ function illuminate(fx: Fx<Param>, calm: boolean) {
   const lift = (u: number) => drift * (0.54 * Math.cos(TAU * 3 * u + a) + 0.25 * Math.sin(TAU * 7 * u + b));
   // One projected centre: height on the plaster, distance along the floor for the spill.
   // The woven rug receives the entire pattern in the same ground plane.
-  const rug = p.weave > 0.5;
+  const rug = weave > 0.5;
+  const height = rug ? 0 : size * 0.18;
+  // The wall meets the floor just behind the pool. Keep the surface
+  // relief fixed to that wall as the light moves over it, not to the viewer.
+  const receiver = (raised: number) => rug
+    ? { space: 'ground' as const, pos: [0, 0, raised] as const }
+    : { facing: 'upright' as const, pos: [0, height, -size * 0.23 + raised] as const };
   const common = {
-    dur: fx.duration, size, pos: [0, rug ? 0 : size * 0.18] as [number, number],
-    space: rug ? 'ground' as const : 'view' as const,
+    dur: fx.duration, size,
     close: { size: keys([0, 1], [0.24, 0.91], [0.72, 0.18], [0.89, 0]), alpha: keys([0, 1], [0.79, 0]) },
   };
-  const surface = { flare, lean, lift, feather: p.softness, focus: p.focus, grain: p.grain, relief: p.relief,
-    weave: p.weave, flat: fx.look.solid > 0 ? 1 : 0 };
+  const surface = { flare, lean, lift, feather: softness, focus, grain, relief,
+    weave, flat: fx.look.solid > 0 ? 1 : 0 };
   const warm = (name: string) => !fx.look.element && !fx.recoloured(name);
   fx.shape(firelightPool, {
-    ...common, space: 'ground', name: 'spill', color: warm('spill') ? 'gold' : 'secondary', color2: warm('spill') ? 'gold' : 'accent',
+    ...common, space: 'ground', pos: [0, height, 0], name: 'spill', color: warm('spill') ? 'gold' : 'secondary', color2: warm('spill') ? 'gold' : 'accent',
     glow: 0.27, p: { ...surface, layer: 0 },
   });
   fx.shape(firelightPool, {
-    ...common, name: 'hotspot', color: warm('hotspot') ? 'gold' : 'primary',
+    ...common, ...receiver(0.002 * size), name: 'hotspot', color: warm('hotspot') ? 'gold' : 'primary',
     color2: warm('hotspot') && fx.look.backdrop === 'light' ? 'gold' : 'core',
     glow: 0.48, p: { ...surface, layer: 1 },
   });
   fx.shape(firelightPool, {
-    ...common, name: 'surface', color: warm('surface') ? 'gold' : 'secondary',
+    ...common, ...receiver(0.012 * size * relief), name: 'surface', color: warm('surface') ? 'gold' : 'secondary',
     color2: warm('surface') ? 'gold' : 'accent', color3: 'core', glow: 0, p: { ...surface, layer: 2 },
   });
   fx.light({ name: 'spill', dur: fx.duration, color: warm('spill') ? 'gold' : 'secondary', radius: size * 0.75,

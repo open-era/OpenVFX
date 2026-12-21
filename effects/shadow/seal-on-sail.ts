@@ -42,11 +42,16 @@ export default defineEffect({
     const common = { billow: billow * motion, panels: Math.round(panels), hem,
       phase: (u: number) => offset + TAU * 1.5 * u * motion };
     const base = { size, alpha, dur: fx.duration, glow: 0 };
+    // The sail is a cloth plane standing upright in the scene. Its rigging sits off the cloth toward the viewer
+    // and the projected seal lies just above the canvas, so the three layers hold real depth apart from each other.
     fx.shape(sailCast, { ...base, name: 'sail', color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: [0, 0, 0], facing: 'upright',
       p: { ...common, layer: 0 } });
     fx.shape(sailCast, { ...base, name: 'rigging', color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: [0, 0, 0.07 * span], facing: 'upright',
       p: { ...common, layer: 1 } });
     fx.shape(sailCast, { ...base, name: 'shadow', color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: [0, 0, 0.008 * span + 0.06 * billow * span], facing: 'upright',
       p: { ...common, layer: 2, magnitude, tone: fx.recoloured('shadow', true) ? 0.95 : 0.115,
         shift: u => motion * (0.98 + 0.66 * magnitude) * travel(u) ** 3,
         lift: u => level + motion * (0.068 * Math.sin(beat(u)) + 0.14 * travel(u)),

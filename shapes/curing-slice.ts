@@ -5,8 +5,20 @@ import { defineShape } from '../core/index.ts';
 export const curingSlice = defineShape({
   name: 'curing-slice',
   about: 'A rippling slice of gel that stiffens into polished facets behind a travelling line.',
-  params: { front: 0, depth: 0.23, ripple: 0.05, facets: 6, phase: 0 },
+  params: { front: 0, depth: 0.23, ripple: 0.05, facets: 6, phase: 0, scale: 1, end: 0 },
   glsl: `vec4 shape(vec2 uv) {
+    if (abs(p_end) > 0.5) uv.x *= 0.28;
+    else if (p_scale > 1.0) uv.y *= 0.55;
+    float slice = uv.x / p_scale;
+#ifdef SHADER_TYPE
+    if (abs(p_end) > 0.5) uv.x = p_end * 0.7 + slice * 0.62;
+#else
+    if (abs(p_end) > 0.5) {
+      slice = uv.x / 0.62;
+      uv.x += p_end * 0.7;
+    } else uv.y *= p_scale;
+#endif
+    uv.y += p_depth * 0.5;
     if (abs(uv.x) > 0.86 || abs(uv.y) > 0.23 + p_depth * 0.5 + 1.38 * p_ripple) return vec4(0.0);
     float fluid = smoothstep(p_front - 0.06, p_front + 0.06, uv.x);
     float wave = p_ripple * fluid * (sin(uv.x * 10.0 + p_phase) + 0.38 * sin(uv.x * 19.0 - p_phase));
@@ -23,6 +35,18 @@ export const curingSlice = defineShape({
     float body = min(max(q.x,q.y),0.0) + length(max(q,0.0)) - bevel;
     vec2 r = abs(top) - vec2(0.70, 0.19) + bevel;
     float lid = min(max(r.x,r.y),0.0) + length(max(r,0.0)) - bevel;
+    if (abs(p_end) > 0.5) {
+      float endFace = max(abs(slice) - 0.2, max(slice - y - p_depth, y - slice - 0.075));
+#ifdef SHADER_TYPE
+      body = endFace;
+#else
+      body = max(body, endFace);
+#endif
+      z = clamp(y - slice, -p_depth, 0.0);
+    } else if (p_scale > 1.0) body = max(body, lid);
+#ifdef SHADER_TYPE
+    else body = max(body, max(y + 0.085, uv.x - 0.59));
+#endif
     float column = (uv.x + 0.82) * p_facets / 1.64;
     float band = fract(column);
     float level = clamp(1.0 + z / p_depth, 0.0, 1.0);
@@ -47,8 +71,13 @@ export const curingSlice = defineShape({
 export const curingGlints = defineShape({
   name: 'curing-glints',
   about: 'Tiny four-point reflections form in the set material just behind the scan.',
-  params: { count: 14, depth: 0.25, radius: 0.06 },
+  params: { count: 14, depth: 0.25, radius: 0.06, scale: 1 },
   glsl: `vec4 shape(vec2 uv) {
+    uv.y *= 0.55;
+#ifndef SHADER_TYPE
+    uv.y *= p_scale;
+#endif
+    uv.y += p_depth * 0.5;
     float tick = U * p_count;
     float column = (uv.x + 0.7) * p_count / 1.4;
     if (abs(uv.y - p_depth * 0.5) > 0.16 + 1.7 * p_radius || abs(column - tick + 2.0) > 2.0 + p_count * p_radius * 1.25) return vec4(0.0);

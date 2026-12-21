@@ -52,6 +52,8 @@ export const cellChromosomes = defineShape({
     cond: 0,
     /** Rods, 1 to 8. Rounded. */
     count: 6,
+    /** Index in the shared scatter, one rod per spatial layer. */
+    rod: 0,
     /** Coil bands along each arm. */
     coil: 5,
     /** Half the angle between the two arms of a rod, in radians. */
@@ -72,9 +74,8 @@ export const cellChromosomes = defineShape({
   float bestD = 1.0;
   vec3 bestCol = c0;
   float bestW = 0.05;
-  for (int i = 0; i < 8; i++) {
-    float fi = float(i);
-    float on = step(fi + 0.5, cnt);
+  {
+    float fi = p_rod;
     float h1 = hash21(vec2(fi, 3.0 + PLAY * 17.0));
     float h2 = hash21(vec2(fi, 9.0 + PLAY * 17.0));
     float h3 = hash21(vec2(fi, 14.0 + PLAY * 17.0));
@@ -100,7 +101,7 @@ export const cellChromosomes = defineShape({
       // The waist: the arms pinch where they cross.
       float rr = w * (0.45 + 0.55 * smoothstep(0.0, 0.5 * L, abs(sc)));
       float d = length(vec2(s - sc, n)) - rr;
-      if (on > 0.5 && d < bestD) {
+      if (d < bestD) {
         bestD = d;
         bestW = rr;
         float band = 0.5 + 0.5 * cos(sc / L * 3.1415927 * p_coil);

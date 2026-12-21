@@ -4,8 +4,9 @@ import { defineShape } from '../core/index.ts';
 export const shirtPoints = defineShape({
   name: 'silk-shirt-points',
   about: 'Two turned-down shirt collar points with a folded rim and a pressed seam.',
-  params: { spread: 1 },
+  params: { spread: 1, panel: 0 },
   glsl: `vec4 shape(vec2 uv) {
+    if (uv.x * p_panel < 0.0) return vec4(0.0);
     vec2 q = vec2(abs(uv.x) / p_spread, uv.y);
     float top = q.y - (0.92 - 0.35 * q.x);
     float inside = 0.015 + (0.91 - q.y) * 0.57 - q.x;
@@ -26,7 +27,7 @@ export const shirtPoints = defineShape({
 export const silkBlade = defineShape({
   name: 'silk-tie-blade',
   about: 'A bias-striped silk necktie with a pinched knot and a travelling satin reflection.',
-  params: { bend: 0.4, lift: 0, breadth: 1, bands: 4, phase: 0, gleam: 0, lengthScale: 1 },
+  params: { bend: 0.4, lift: 0, breadth: 1, bands: 4, phase: 0, gleam: 0, lengthScale: 1, panel: 0 },
   glsl: `vec4 shape(vec2 uv) {
     float y = 0.49 + p_lift - uv.y;
     float t = y / (1.28 * p_lengthScale);
@@ -56,6 +57,8 @@ export const silkBlade = defineShape({
     vec3 pleat = mix(c1, c0, 0.75 - 0.55 * smoothstep(0.06, 0.17, abs(kx)));
     pleat = mix(pleat, c2, 0.62 * exp(-180.0 * pow(abs(ky - 0.56 * kx + 0.038), 2.0)));
     pleat *= 1.0 - 0.38 * smoothstep(0.025, 0.13, ky) * exp(-900.0 * kx * kx);
+    if (p_panel < -0.5) return vec4(inked(silk, d), fillw(d, 0.12));
+    if (p_panel > 0.5) return vec4(inked(pleat, knot), fillw(knot, 0.12));
     vec3 dye = mix(silk, inked(pleat, knot), fillw(knot, 0.1));
     float border = min(knot, d);
     return vec4(inked(dye, border), fillw(border, 0.12));

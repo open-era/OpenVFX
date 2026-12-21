@@ -47,14 +47,22 @@ export default defineEffect({
     const stitchCount = fx.look.theme.pixel > 0 ? 2 + (stitches - 3) * 0.45 : stitches;
     const p = { framing, phase, folds, loft, patches, stitches: Math.round(stitchCount), focus, tilt,
       aperture: aperture * (fx.reduced ? 1.45 : 1) };
-    // The quilt is cloth laid across the bed under this close-up: its surface, embroidery and stitches all lie flat
-    // on the ground plane in world space, so the folds, panels and focus strip recede in perspective as the view turns.
-    // Soft hem shadow the padded cloth throws on the surface beneath it, deepening where the loft lifts the folds.
+    // The contact shadow stays below the raised folds as the batting expands.
     fx.shape(quiltContact, { name: 'quilt', space: 'ground', size, color: fx.recoloured('quilt') ? 'secondary' : 'dark', glow: 0,
       p: { folds, loft, phase, framing, spread: 1 } });
-    fx.shape(quiltFocus, { name: 'quilt', space: 'ground', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, part: 0 } });
-    fx.shape(quiltFocus, { name: 'embroidery', space: 'ground', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, part: 1 } });
-    fx.shape(quiltFocus, { name: 'stitches', space: 'ground', size, color: 'core', color2: 'secondary', color3: 'primary', glow: 0, p: { ...p, part: 2 } });
+    const layers = [0, 1, 2, 3].map(stratum => ({
+      stratum,
+      surface: (offset: number) => ({
+        space: 'ground' as const, facing: 'floor' as const, size, glow: 0,
+        pos: (u: number) => [0, 0, (0.012 + loft * stratum * 0.024 + offset) * size(u) * framing(u)] as const,
+      }),
+    }));
+    for (const { stratum, surface } of layers) fx.shape(quiltFocus, { name: 'quilt', ...surface(0),
+      color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, stratum, part: 0 } });
+    for (const { stratum, surface } of layers) fx.shape(quiltFocus, { name: 'embroidery', ...surface(0.002),
+      color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, stratum, part: 1 } });
+    for (const { stratum, surface } of layers) fx.shape(quiltFocus, { name: 'stitches', ...surface(0.004),
+      color: 'core', color2: 'secondary', color3: 'primary', p: { ...p, stratum, part: 2 } });
     // Loose lint motes lifting through the air above the cloth: emitted through a box volume over the quilt so they
     // sit at different heights and drift against the fabric as the view turns.
     const lint = fx.look.theme.pixel > 0 ? 14 : 26;

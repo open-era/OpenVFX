@@ -1,6 +1,41 @@
 import { defineEffect, ease } from '../../core/index.ts';
 import { stairSpill } from '../../shapes/stair-spill.ts';
 
+const SQRT3_2 = Math.sqrt(3) / 2;
+const MARGIN = 0.07;
+const TOP = 0.47;
+const BASE = 0;
+
+/**
+ * Side profile of the staircase in the shape's drawing coordinates, lifted upright.
+ * Its flat projection sits inside the opaque top half of the painted stair art, so the
+ * 2D host never sees the solid, while the floor view stands it on the ground.
+ */
+function stairOutline(count: number, run: number, tread: number): [number, number][] {
+  const depthOf = (b: number): number => {
+    const row = Math.min(count - 1e-6, Math.max(0, ((0.54 - b) / 1.26) * count));
+    const k = Math.floor(row);
+    return (k + Math.min(1, (row - k) / tread)) / count;
+  };
+  const halfOf = (b: number) => 0.4 + 0.14 * depthOf(b);
+  const centerOf = (b: number) => run * (depthOf(b) - 0.5);
+  const leftOf = (b: number) => centerOf(b) - halfOf(b);
+  const rightOf = (b: number) => centerOf(b) + halfOf(b);
+  const a0 = leftOf(BASE) + MARGIN;
+  const n = Math.max(2, Math.round(count));
+  const stepH = (TOP - BASE) / n;
+  let stepW = (rightOf(BASE) - MARGIN - a0) / n;
+  for (let i = 0; i < n; i++) stepW = Math.min(stepW, (rightOf(TOP - i * stepH) - MARGIN - a0) / (i + 1));
+  stepW *= 0.92;
+  const points: [number, number][] = [[a0, BASE], [a0, TOP]];
+  for (let i = 0; i < n; i++) {
+    const x = a0 + (i + 1) * stepW;
+    const b = TOP - i * stepH;
+    points.push([x, b], [x, b - stepH]);
+  }
+  return points.map(([x, b]) => [x, b / SQRT3_2] as [number, number]);
+}
+
 export default defineEffect({
   id: 'light.stair-spill', title: 'Light spilling down stairs', category: 'light',
   use: 'Place at the middle of a stairway when a door opens above it and light pours down to the landing.',
@@ -35,11 +70,33 @@ export default defineEffect({
       reach: (u: number) => fx.reduced ? 1.15 : 0.035 + 1.17 * smooth((u - 0.05) / travel),
       opening: (u: number) => smooth(Math.min(u / 0.21, (0.9 - u) / 0.26)),
     };
-    fx.shape(stairSpill, { name: 'stairs', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, part: 0 } });
-    fx.shape(stairSpill, { name: 'spill', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.34, p: { ...p, part: 1 } });
-    fx.shape(stairSpill, { name: 'bounce', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.22, p: { ...p, part: 1.75 } });
-    fx.shape(stairSpill, { name: 'reflections', size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.64, p: { ...p, part: 2 } });
-    fx.shape(stairSpill, { name: 'doorlight', size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.58, p: { ...p, part: 3 } });
+    // The solid flight stands on the floor in space; the 2D host draws its silhouette under the opaque stair art, so
+    // it is projected inside the painted top steps and never seen there.
+    fx.mesh({
+      name: 'steps', size, color: 'dark', color2: 'secondary', color3: 'accent',
+      rim: 0.4, emissive: 0.08, fallback: 'none',
+      geometry: { kind: 'extrude', outline: stairOutline(Math.round(count), run, tread), depth: 1.15 },
+    });
+    // The painted layers keep their exact 2D placement. In the floor view the stone painting is hidden under the
+    // floor and the glowing doorway floats in front of the solid, while the lights wash the real steps.
+    const hidden = { space: 'ground' as const, pos: [0, 0, -4] as const };
+    fx.shape(stairSpill, { ...hidden, name: 'stairs', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, part: 0 } });
+    fx.shape(stairSpill, { ...hidden, name: 'spill', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.34, p: { ...p, part: 1 } });
+    fx.shape(stairSpill, { ...hidden, name: 'bounce', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.22, p: { ...p, part: 1.75 } });
+    fx.shape(stairSpill, { ...hidden, name: 'reflections', size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.64, p: { ...p, part: 2 } });
+    fx.shape(stairSpill, {
+      name: 'doorlight', size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.58,
+      facing: 'upright', pos: [0, 0, 1.3], p: { ...p, part: 3 },
+    });
+    fx.light({ name: 'doorGlow', color: 'primary', intensity: (u: number) => 3.5 * p.opening(u), radius: 3.6, pos: [-1, 2] });
+    fx.light({
+      name: 'midGlow', color: 'accent', radius: 3, pos: [-0.35, 2.25],
+      intensity: (u: number) => 2.4 * p.opening(u) * smooth((u - 0.06) / Math.max(0.06, travel * 0.7)),
+    });
+    fx.light({
+      name: 'landingGlow', color: 'core', radius: 3.2, pos: [0.35, 2.15],
+      intensity: (u: number) => 3.5 * p.opening(u) * smooth((u - 0.08) / Math.max(0.06, travel)),
+    });
     fx.sound('chime', { at: 0.12, pitch: 0.8, volume: 0.22 });
   },
 });

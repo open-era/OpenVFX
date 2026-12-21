@@ -42,9 +42,9 @@ export default defineEffect({
     const star = glint * k * (flat ? 1 : 1.65);
     const pale = fx.look.backdrop === 'light' ? 'gold' : 'core';
 
-    // The rim races through the launch circle, then disappears into the flour.
+    // The rim lies flat as a golden halo around the pastry, races out through the launch circle, then disappears into the flour.
     fx.shape(ring, {
-      name: 'rim', dur: 0.4, size: 1.2 * r, glow: 0.52,
+      name: 'rim', dur: 0.4, size: 1.2 * r, glow: 0.52, pos: [0, 0, 0], facing: 'floor',
       color: 'gold', color2: fx.recoloured('rim') ? 'accent' : pale,
       p: { radius: ramp(0.39, 0.84, ease.outExpo), width: ramp(width, 0, ease.out), bloom: 0.18 },
       alpha: fall(0.44),
@@ -53,6 +53,7 @@ export default defineEffect({
       name: 'flour', sprite: 'puff', at: 0.035, emit: 0.1, count: flour * fx.intensity,
       from: { shape: 'ring', r: 0.73 * r }, spread: 0.6, speed: [1.1 * r, 2.8 * r], drag: 5.6, gravity: 1.8,
       life: [0.4, 0.73], size: [cloud * 0.56, cloud], spin: [-2.4, 2.4],
+      depthOffset: p => (p.r[3] - 0.5) * 1.55 * k * (0.35 + 0.65 * p.u) + Math.sin(Math.atan2(p.y, p.x) + turn) * 0.42 * r * k,
       sizeOver: keys([0, 0.22], [0.26, 1], [0.55, 0.92], [1, 0]), alphaOver: fade(0.08, 0.68),
       color: fx.recoloured('flour') ? ['core', 'secondary', 'secondary'] : [pale, pale, 'gold'],
       alpha: flat ? 0.82 : 0.92, glow: 0,
@@ -61,12 +62,14 @@ export default defineEffect({
       name: 'grains', sprite: 'mote', at: 0.065, emit: 0.15, count: grains * fx.intensity,
       from: { shape: 'ring', r: 0.78 * r }, speed: [0.55 * r, 4.2 * r], spread: 1.35, drag: 4, gravity: 2.5,
       life: [0.28, 0.68], size: [0.018 * k, 0.052 * k], sizeOver: fall(0.46), alphaOver: fade(0.08, 0.47),
+      depthOffset: p => (p.r[3] - 0.5) * 2.3 * k * p.u + Math.sin(Math.atan2(p.y, p.x) + turn) * 0.5 * r * k,
       color: fx.recoloured('grains') ? ['secondary', 'accent'] : [pale, 'gold'], glow: 0.12,
     });
     fx.sprites({
       name: 'sparks', sprite: 'spark', at: 0.02, count: sparks * fx.intensity, emit: 0.085,
       from: { shape: 'ring', r: 0.78 * r }, speed: [speed * 0.6 * k, speed * k], drag: 5, gravity: 2.8,
       life: [0.24, 0.46], size: [0.048 * k, 0.09 * k], aspect: [2.5, 4.8], sizeOver: fall(0.19),
+      depthOffset: p => (p.r[3] - 0.5) * 2.2 * k * (0.3 + 0.7 * p.u) + Math.sin(Math.atan2(p.y, p.x) + turn) * 0.36 * r * k,
       color: fx.recoloured('sparks') ? ['core', 'accent', 'primary'] : [pale, 'gold', 'gold'], glow: 0.84,
     });
     // Short arcs keep the late twinkles spaced apart even in a sparse burst.
@@ -76,6 +79,7 @@ export default defineEffect({
         name: 'glints', sprite: 'flare', at: 0.14 + i * 0.063, count: fx.intensity, life: 0.34,
         from: { shape: 'arc', r: 1.14 * r, a0: a, a1: a + 0.38 }, speed: [0.4, 1.15], drag: 2, gravity: 1.4,
         size: [star * 0.8, star], sizeOver: keys([0, 0], [0.22, 1], [0.55, 0.73], [1, 0]),
+        depthOffset: p => Math.sin(a) * 0.4 * r * k + (i - 2) * 0.07 * r * k + (p.r[3] - 0.5) * 0.14 * r * k * p.u,
         color: fx.recoloured('glints') ? ['accent', 'primary'] : ['gold', pale, 'gold'], glow: 0.78,
       });
     }

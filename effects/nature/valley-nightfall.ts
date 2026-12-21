@@ -1,4 +1,4 @@
-import { defineEffect, keys } from '../../core/index.ts';
+import { defineEffect, keys, type Vec3 } from '../../core/index.ts';
 import { valleyNightfall } from '../../shapes/valley-nightfall.ts';
 
 export default defineEffect({
@@ -39,20 +39,29 @@ export default defineEffect({
     const size = (u: number) => spread * open(u);
     const phase = (u: number) => 1 - Math.pow(1 - Math.min(1, u / 0.89), pace);
     const common = { relief, pines: Math.round(pines), sun, channel, phase, tilt, depth };
+    // 3D-first: the valley is a deep stage in space. The sunset sky leans far back behind the peaks, the ridge
+    // terrain stands just in front of it as the main subject, the advancing dusk shade sweeps in front of the
+    // slopes, and the river lies nearest, tilted back like the water surface of the basin. Depth lives in z and
+    // facing only, so flat 2D hosts keep the exactly same drawing, placement and timing.
+    const at = (z: number) => (u: number): Vec3 => [0, 0, z * size(u)];
     fx.shape(valleyNightfall, {
       name: 'sunset', dur: 5, size, color: 'accent', color2: 'primary', color3: 'core', glow: 0,
+      pos: at(-0.04), facing: [0, 0.13, 0.9915],
       p: { ...common, pass: 0 },
     });
     fx.shape(valleyNightfall, {
       name: 'ridges', dur: 5, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      pos: at(-0.02), facing: [0, 0.07, 0.9975],
       p: { ...common, pass: 1 },
     });
     fx.shape(valleyNightfall, {
       name: 'shade', dur: 5, size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      pos: at(0.005), facing: [0, 0.075, 0.9972],
       p: { ...common, pass: 3 },
     });
     fx.shape(valleyNightfall, {
       name: 'river', dur: 5, size, color: 'core', color2: 'accent', color3: 'primary', glow: 0,
+      pos: at(0.03), facing: [0, 0.10, 0.995],
       p: { ...common, pass: 2 },
     });
     fx.sound('wind' as Parameters<typeof fx.sound>[0]);

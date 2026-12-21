@@ -13,6 +13,7 @@ export default defineEffect({
   events: ['scene.change'],
   timing: 'once',
   duration: 1.6,
+  center: [0, 1.18],
   extent: 2.25,
   extentMax: 3,
   kind: 'sweep',
@@ -45,6 +46,8 @@ export default defineEffect({
     const rot = slant + fx.rand.range(-0.04, 0.04);
     const drag = fx.rand.sign();
     const travel = fx.reduced ? 0 : 1;
+    // Keep the wipe upright on its receiving surface, including the ghost ink beneath the felt ridges.
+    const height = k * (pad + reach * Math.abs(Math.sin(slant)) + 0.07);
     fx.sound('hit', { at: 0, volume: 0.12, pitch: 0.76 });
     for (const [name, layer, color, life] of [
       ['smear', 1, 'primary', 0.88],
@@ -52,6 +55,7 @@ export default defineEffect({
       ['grooves', 2, 'accent', 1],
     ] as const) {
       fx.shape(dryErase, {
+        facing: 'upright', pos: [0, height, layer * 0.008 * pad * k],
         name, color, color2: 'secondary', size: [reach*k, pad*k], rot, dur: 1.6*linger*life, glow: 0,
         alpha: fx.look.solid > 0 ? 1 : u => 1 - ease.smooth(Math.max(0, (u - 0.7) / 0.3)),
         p: { layer, grain, bow, tracks, ink, drag, travel, age: u => 0.32*u + 0.96*u*u*u },

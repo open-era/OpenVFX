@@ -143,6 +143,7 @@ export const pantographArms = defineShape({
     sheen: 1,
     solid: 0,
     fold: 0,
+    part: 0,
   },
   thin: 'barW',
   glsl: `${KINEMATICS}
@@ -178,16 +179,21 @@ vec4 shape(vec2 uv) {
   float outerW = p_barW;
   float innerW = p_barW * 0.86;
 
-  // Inner parallel linkage bars (D-E and E-F) painted primarily in c1 (secondary) for clear depth & role share.
-  vec4 b3 = pantoBar(uv, q.d, q.e, innerW, c1, c0, c2, p_sheen, S, px);
-  vec4 b4 = pantoBar(uv, q.e, q.f, innerW, c1, c0, c2, p_sheen, S, px);
-  vec4 col = pantoOver(b4, b3);
-
-  // Outer main brass arms (A-B and B-C) painted primarily in c0 (primary) with c1 grooves and c2 rim catchlight.
-  vec4 b1 = pantoBar(uv, q.a, q.b, outerW, c0, c1, c2, p_sheen, S, px);
-  vec4 b2 = pantoBar(uv, q.b, q.c, outerW, c0, c1, c2, p_sheen, S, px);
-  col = pantoOver(b1, col);
-  col = pantoOver(b2, col);
+  float part = floor(p_part + 0.5);
+  vec4 col = vec4(0.0);
+  if (part < 0.5 || part == 1.0) {
+    // Inner parallel linkage bars (D-E and E-F) painted primarily in c1 (secondary) for clear depth & role share.
+    vec4 b3 = pantoBar(uv, q.d, q.e, innerW, c1, c0, c2, p_sheen, S, px);
+    vec4 b4 = pantoBar(uv, q.e, q.f, innerW, c1, c0, c2, p_sheen, S, px);
+    col = pantoOver(b4, b3);
+  }
+  if (part < 0.5 || part == 2.0) {
+    // Outer main brass arms (A-B and B-C) painted primarily in c0 (primary) with c1 grooves and c2 rim catchlight.
+    vec4 b1 = pantoBar(uv, q.a, q.b, outerW, c0, c1, c2, p_sheen, S, px);
+    vec4 b2 = pantoBar(uv, q.b, q.c, outerW, c0, c1, c2, p_sheen, S, px);
+    col = pantoOver(b1, col);
+    col = pantoOver(b2, col);
+  }
   return col;
 }`,
 });
@@ -206,6 +212,7 @@ export const pantographSheen = defineShape({
     sweepOn: 1,
     solid: 0,
     fold: 0,
+    part: 0,
   },
   thin: 'barW',
   glsl: `${KINEMATICS}
@@ -250,14 +257,19 @@ vec4 shape(vec2 uv) {
   PantoPose q = pantoPose(p_swing, p_span, p_play, p_fold);
   float w = p_barW;
 
-  vec4 s3 = pantoLine(uv, q.d, q.e, 0.28, 0.72, w * 0.86, p_wave, p_sweepOn, p_sheen, S, px);
-  vec4 s4 = pantoLine(uv, q.e, q.f, 0.45, 0.86, w * 0.86, p_wave, p_sweepOn, p_sheen, S, px);
-  vec4 s1 = pantoLine(uv, q.a, q.b, 0.00, 0.55, w, p_wave, p_sweepOn, p_sheen, S, px);
-  vec4 s2 = pantoLine(uv, q.b, q.c, 0.45, 1.00, w, p_wave, p_sweepOn, p_sheen, S, px);
-
-  vec4 col = pantoOver(s4, s3);
-  col = pantoOver(s1, col);
-  col = pantoOver(s2, col);
+  float part = floor(p_part + 0.5);
+  vec4 col = vec4(0.0);
+  if (part < 0.5 || part == 1.0) {
+    vec4 s3 = pantoLine(uv, q.d, q.e, 0.28, 0.72, w * 0.86, p_wave, p_sweepOn, p_sheen, S, px);
+    vec4 s4 = pantoLine(uv, q.e, q.f, 0.45, 0.86, w * 0.86, p_wave, p_sweepOn, p_sheen, S, px);
+    col = pantoOver(s4, s3);
+  }
+  if (part < 0.5 || part == 2.0) {
+    vec4 s1 = pantoLine(uv, q.a, q.b, 0.00, 0.55, w, p_wave, p_sweepOn, p_sheen, S, px);
+    vec4 s2 = pantoLine(uv, q.b, q.c, 0.45, 1.00, w, p_wave, p_sweepOn, p_sheen, S, px);
+    col = pantoOver(s1, col);
+    col = pantoOver(s2, col);
+  }
   return col;
 }`,
 });

@@ -21,10 +21,11 @@ const waterParams = { seed: 0, front: 0, ripple: 1, streams: 12, bleed: 0.25 };
 
 export const chartPaper = defineShape({
   name: 'chart-paper', about: 'Deckled chart with a thin ruled margin, fold shadows and a fibrous edge.',
-  params: { fold: 0.12 },
+  params: { fold: 0.12, underside: 0 },
   glsl: chart + `
 vec4 shape(vec2 uv) {
   float d = deckle(uv);
+  if (p_underside > 0.0) return vec4(mix(c1, c2, 0.34 + 0.5*p_underside), fillw(d,0.10));
   float fibre = vnoise(uv * vec2(65.0, 103.0) + PLAY * 5.0);
   float patina = vnoise(uv * 4.8 + PLAY * 3.0);
   float edge = 1.0 - smoothstep(0.0, 0.15, -d);
@@ -85,7 +86,7 @@ vec4 shape(vec2 uv) {
 
 export const chartWater = defineShape({
   name: 'chart-water', about: 'Scalloped advancing wash with streaks of lifted pigment and a broken specular lip.',
-  params: waterParams,
+  params: { ...waterParams, crest: 0 },
   glsl: rinse + `
 vec4 shape(vec2 uv) {
   float wet = wetEdge(uv);
@@ -94,8 +95,9 @@ vec4 shape(vec2 uv) {
   float band = max(-wet, wet - p_bleed * (0.78*thread + 0.24));
   float gleam = max(abs(wet-0.024)-0.017, (0.28-thread)*0.1);
   vec3 water = mix(c0, c1*0.46, smoothstep(0.24,0.91,thread));
-  water = mix(water, c2, fillw(gleam,0.024));
-  float edge = max(deckle(uv),band);
+  water = mix(water, c2, p_crest * p_crest * fillw(gleam,0.024));
+  float ridge = abs(wet-0.024) - (0.017 + (1.0-p_crest)*p_bleed*0.22);
+  float edge = max(deckle(uv),p_crest > 0.0 ? max(band,ridge) : band);
   float wash = EDGE > 0.2 ? 1.0 - 0.85*smoothstep(0.0,1.15,depth) : 1.0;
   return vec4(water, fillw(edge,0.045)*wash);
 }`,

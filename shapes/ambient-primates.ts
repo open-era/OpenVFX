@@ -57,11 +57,14 @@ vec4 shape(vec2 uv) {
  * A long-armed ape drawn upright and facing +x: a head with a pale face, a slim body and two trailing legs. The arms
  * are drawn separately (ribbons) from the shoulder, which is at 0.34 of the half-size above the centre.
  * kick tucks the legs back (1) or lets them hang (0).
+ * part -1 draws the whole ape in one layer (the original drawing); 0 draws the torso, 1 the trailing legs, 2 the
+ * head and 3 the pale face patch. The split parts composite back to the single drawing, so the figure can stand in
+ * space with its torso, legs and head on layers of their own.
  */
 export const primateBody = defineShape({
   name: 'primate-body',
   about: 'A slim long-armed ape seen from the side, upright, facing +x: c0 body and head, c1 legs, c2 face. kick trails the legs backward.',
-  params: { kick: 0.5 },
+  params: { kick: 0.5, part: -1 },
   glsl: `float primCap(vec2 p, vec2 a, vec2 b, float r) {
   vec2 pa = p - a;
   vec2 ba = b - a;
@@ -81,6 +84,16 @@ vec4 shape(vec2 uv) {
   vec3 col = c0;
   col = mix(col, c1, (1.0 - fill(dBody)) * fill(dLegs));
   col = mix(col, c2, fill(dF) * fill(dH));
-  return vec4(inked(col, dAll), fill(dAll));
+  if (p_part < -0.5) return vec4(inked(col, dAll), fill(dAll));
+  // Split layers hard-owned by region so their union is the original drawing: the face patch sits on the head,
+  // the head and torso share c0, and the legs show only where they reach out past the body. Every part keeps the
+  // union outline in inked(dAll), so no seam is drawn inside the figure.
+  float owner = 0.0;
+  if (dF < 0.0 && dH < 0.0) owner = 3.0;
+  else if (dBody < 0.0) owner = dH < dT ? 2.0 : 0.0;
+  else if (dLegs < 0.0) owner = 1.0;
+  if (abs(owner - p_part) > 0.5) return vec4(0.0);
+  vec3 partCol = owner < 0.5 ? c0 : owner < 1.5 ? c1 : owner < 2.5 ? c0 : c2;
+  return vec4(inked(partCol, dAll), fill(dAll));
 }`,
 });

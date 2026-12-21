@@ -1,6 +1,85 @@
 import { defineEffect } from '../../core/index.ts';
 import { coachWindows } from '../../shapes/bus-window-passengers.ts';
 
+// 3D-first: the night bus is a solid body standing in space. Its painted side panel is a vertical card in the
+// scene, and behind it a lofted rounded body gives the coach real thickness, a crowned roof and a rounded end
+// face; the cabin, riders and glass glare sit at small depths behind/proud of the exterior so the layers read
+// at different distances. The 2D view is the front projection of the same design: the solid's flat silhouette is
+// inset inside the painted hull so it stays hidden in 2D, and the whole row is raised to the host's floor anchor
+// with a matching centre so the sheet keeps its exact framing.
+
+/** Height in effect units that stands the row above the host's floor anchor. */
+const LIFT = 1.6;
+
+/** Painted hull read from the coach shape: half extents and corner radii in shape units. */
+const HULL_W = 0.88036;
+const HULL_H = 0.83525;
+const CORNER_W = 0.21429;
+const CORNER_H = 0.17283;
+
+/**
+ * Solid bus body lofted along depth [right, away, up]. The cross-section follows the painted hull's rounded
+ * rectangle inset by a margin, lofted from the panel plane back with a slight crown and taper; all faces are
+ * wound outward.
+ */
+function busBody(W: number, H: number, bays: number, lift: number) {
+  const A = W * HULL_W;
+  const B = H * HULL_H;
+  const rx = CORNER_W * W / bays;
+  const ry = CORNER_H * H;
+  const m = 0.1;
+  const ha0 = A - m;
+  const r1 = Math.max(0.015, rx - m), r2 = Math.max(0.015, ry - m);
+  // A flat 2D host draws a solid's silhouette squashed to cos(30 degrees) about the effect origin, so the body's
+  // bottom is lifted enough that its 2D projection stays inside the painted hull at every parameter value.
+  const bot = Math.max(lift - B + m, (lift - B + 0.095) / Math.sqrt(0.75), 0.02);
+  const ht0 = B - m, hb0 = Math.max(0.05, lift - bot);
+  const depth = 0.36 * W;
+  const k = 5;
+  const section = (wx: number, wt: number, wb: number): [number, number][] => {
+    const ha = ha0 * wx, ht = ht0 * wt, hb = -hb0 * wb;
+    const cr1 = Math.min(r1, ha * 0.95), cr2 = Math.min(r2, (ht - hb) * 0.45);
+    const sa = (cx: number, cz: number, a0: number, a1: number): [number, number][] => {
+      const pts: [number, number][] = [];
+      for (let j = 0; j <= k; j += 1) {
+        const ang = a0 + (a1 - a0) * j / k;
+        pts.push([cx + cr1 * Math.cos(ang), cz + cr2 * Math.sin(ang)]);
+      }
+      return pts;
+    };
+    return [
+      ...sa(ha - cr1, ht - cr2, 0, Math.PI / 2),
+      ...sa(-ha + cr1, ht - cr2, Math.PI / 2, Math.PI),
+      ...sa(-ha + cr1, hb + cr2, Math.PI, Math.PI * 1.5),
+      ...sa(ha - cr1, hb + cr2, Math.PI * 1.5, Math.PI * 2),
+    ];
+  };
+  const stations = [0, 0.16, 0.38, 0.62, 0.84, 1];
+  const rings = stations.map((t): [number, number, number][] => {
+    const bulge = Math.sin(Math.PI * t);
+    const wx = 0.985 + 0.015 * bulge - 0.04 * t * t;
+    const wt = 0.985 + 0.015 * bulge - 0.045 * t * t;
+    const wb = 0.99 + 0.01 * bulge - 0.02 * t * t;
+    const y = depth * t;
+    return section(wx, wt, wb).map(([x, z]) => [x, y, z] as [number, number, number]);
+  });
+  const K = rings[0]?.length ?? 0;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const ring of rings) for (const p of ring) positions.push(p[0], p[1], p[2]);
+  const at = (r: number, j: number): number => r * K + ((j % K) + K) % K;
+  for (let r = 0; r < rings.length - 1; r += 1) {
+    for (let j = 0; j < K; j += 1) {
+      indices.push(at(r, j), at(r + 1, j), at(r + 1, j + 1));
+      indices.push(at(r, j), at(r + 1, j + 1), at(r, j + 1));
+    }
+  }
+  for (let j = 1; j < K - 1; j += 1) indices.push(at(0, 0), at(0, j), at(0, j + 1));
+  const lastR = rings.length - 1;
+  for (let j = 1; j < K - 1; j += 1) indices.push(at(lastR, 0), at(lastR, j + 1), at(lastR, j));
+  return { kind: 'custom' as const, positions, indices };
+}
+
 export default defineEffect({
   id: 'vehicle.bus-window-passengers',
   title: 'Riders in flickering bus windows',
@@ -13,6 +92,7 @@ export default defineEffect({
   events: ['objective'],
   timing: 'loop', duration: 4, release: 0.45,
   extent: 3.6, extentMax: 4.6,
+  center: [0, LIFT],
   kind: 'lamprow', objects: ['bodywork'],
   params: {
     span: { default: 3.6, min: 2.6, max: 4.6, about: 'Half length of the row of windows in world units.' },
@@ -36,8 +116,9 @@ export default defineEffect({
     const radius = 1.12 * span * Math.sqrt(fx.intensity);
     const phase = fx.rand.range(0, 1);
     const calm = fx.reduced;
+    const halfH = radius * height * 1.24 / bays;
     const frame = {
-      size: [radius, radius * height * 1.24 / bays] as const, dur: fx.duration, glow: 0,
+      size: [radius, halfH] as const, dur: fx.duration, glow: 0,
       close: { size: (u: number) => Math.max(0, 1 - 1.22 * u) ** 2 },
     };
     const p = {
@@ -46,11 +127,19 @@ export default defineEffect({
       travel: (u: number) => phase + (calm ? 0.04 * Math.sin(2 * Math.PI * u) : Math.round(passes) * u),
       roll: (u: number) => 2 * Math.PI * (phase + u * (calm ? 1 : 2)),
     };
-    fx.shape(coachWindows, { ...frame, name: 'bodywork', color: 'secondary', color2: 'accent', color3: 'primary', p: { ...p, layer: 0 } });
-    fx.shape(coachWindows, { ...frame, name: 'cabin', color: 'primary', color2: 'accent', color3: 'core', p: { ...p, layer: 1 } });
-    fx.shape(coachWindows, { ...frame, name: 'passengers', color: 'secondary', color2: 'primary', color3: 'accent',
+    // Solid bus body behind the painted side panel; its flat silhouette sits inside the painted hull.
+    fx.mesh({
+      name: 'bodywork', dur: fx.duration, size: 1, pos: [0, 0, LIFT],
+      close: { size: (u: number) => Math.max(0, 1 - 2.7 * u) ** 2 },
+      color: 'secondary', color2: 'accent', color3: 'primary', variation: 0, rim: 0.42, emissive: 0.1,
+      geometry: busBody(radius, halfH, bays, LIFT), fallback: 'none',
+    });
+
+    fx.shape(coachWindows, { ...frame, name: 'bodywork', facing: 'upright', pos: [0, LIFT, 0], color: 'secondary', color2: 'accent', color3: 'primary', p: { ...p, layer: 0 } });
+    fx.shape(coachWindows, { ...frame, name: 'cabin', facing: 'upright', pos: [0, LIFT, -0.03], color: 'primary', color2: 'accent', color3: 'core', p: { ...p, layer: 1 } });
+    fx.shape(coachWindows, { ...frame, name: 'passengers', facing: 'upright', pos: [0, LIFT, -0.015], color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...p, layer: 2, tone: fx.recoloured('passengers', true) ? 0.8 : 0.09 } });
-    fx.shape(coachWindows, { ...frame, name: 'reflections', color: 'core', color2: 'primary', color3: 'accent', glow: 0.08, p: { ...p, layer: 3 } });
+    fx.shape(coachWindows, { ...frame, name: 'reflections', facing: 'upright', pos: [0, LIFT, 0.02], color: 'core', color2: 'primary', color3: 'accent', glow: 0.08, p: { ...p, layer: 3 } });
     fx.sound('sweep', { volume: 0.12, pitch: 0.68 });
   },
 });

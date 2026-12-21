@@ -1,6 +1,6 @@
-import { clamp01, defineEffect, ease, fade, fall, ramp, type Fx, type Vec2 } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, fade, fall, ramp, type Fx, type Vec3 } from '../../core/index.ts';
 import { burst, disc, glow, ring } from '../../shapes/basic.ts';
-import { twistedCord } from '../../shapes/light-rope-pulse.ts';
+import { ropeCore, twistedCord } from '../../shapes/light-rope-pulse.ts';
 
 type Params = 'span' | 'sag' | 'thickness' | 'turns' | 'travel' | 'tail' | 'flare';
 const duration = 1.6;
@@ -10,6 +10,7 @@ function send(fx: Fx<Params>, calm: boolean) {
   const k = Math.sqrt(fx.intensity);
   const half = span / 2;
   const box = half + 0.45;
+  const lift = 0.5 * sag + thickness * 0.55;
   const life = fade(0.1, 0.15);
   const land = duration * (0.1 + travel);
   const shine = fade(0.11, 0.15);
@@ -20,28 +21,95 @@ function send(fx: Fx<Params>, calm: boolean) {
     const s = 0.6 * t + 0.4 * ease.smooth(t);
     return calm ? 0.44 + 0.12 * s : s;
   };
-  const onRope = (s: number): Vec2 => {
+  const ropeFrame = (s: number) => {
     const x = 2 * s - 1;
-    return [k * half * x, k * sag * (x * x - 0.5)];
+    const cx = k * half * x;
+    const cy = k * (sag * (x * x - 0.5) + lift);
+    const tx = half;
+    const ty = 2 * sag * x;
+    const tl = Math.hypot(tx, ty) || 1;
+    return { x, cx, cy, ux: tx / tl, uy: ty / tl, bx: -ty / tl, by: tx / tl };
+  };
+  const onRope = (s: number): Vec3 => {
+    const { cx, cy } = ropeFrame(s);
+    return [cx, cy, k * thickness * 0.48];
   };
   const pos = (u: number) => onRope(front(u));
   const phase = fx.rand.next() * 6.28;
-  fx.shape(twistedCord, {
-    name: 'rope', dur: duration * 0.96, size: box * k,
-    alpha: fx.look.solid ? 1 : life,
-    color: 'primary', color2: 'secondary', color3: 'accent',
-    p: {
-      span: half / box, drop: sag / box, turns, phase,
-      radius: u => thickness * life(u) / (2 * box),
+  const ropeAlpha = fx.look.solid ? 1 : life;
+  const cordW = k * thickness;
+
+  // Solid bevelled core stays above the floor in 3D (concave extrude silhouette in WebGL2, twistedCord in Canvas2D/lite)
+  // while helical plies and end wraps braid around it in space.
+  fx.mesh({
+    name: 'rope', dur: duration * 0.96, size: k, count: 1, variation: 0,
+    geometry: ropeCore(half, sag, thickness, lift),
+    alpha: ropeAlpha,
+    erode: fx.look.solid ? u => 1 - life(u) : 0,
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    rim: 0.55, emissive: 0.2,
+    fallback: {
+      shape: twistedCord,
+      spec: {
+        dur: duration * 0.96, pos: [0, lift * k], size: box * k,
+        alpha: ropeAlpha,
+        color: 'primary', color2: 'secondary', color3: 'accent',
+        p: {
+          span: half / box, drop: sag / box, turns, phase,
+          radius: u => thickness * life(u) / (2 * box),
+        },
+      },
     },
   });
+  for (const [ply, color] of [[0, 'primary'], [1, 'accent']] as const) {
+    const offset = ply * Math.PI;
+    const orbit = cordW * 0.34;
+    fx.ribbon({
+      name: 'rope', dur: duration * 0.96, segments: 60, alpha: ropeAlpha,
+      path: s => {
+        const { x, cx, cy, bx, by } = ropeFrame(s);
+        const angle = Math.PI * x * turns + phase + offset;
+        const r = orbit * (0.92 + 0.08 * Math.sin(Math.PI * s));
+        return [cx + r * Math.sin(angle) * bx, cy + r * Math.sin(angle) * by, r * Math.cos(angle)];
+      },
+      width: u => cordW * 0.42 * life(u),
+      taper: s => {
+        const edge = Math.min(s, 1 - s) * 24;
+        return edge < 1 ? 0.55 + 0.45 * Math.sqrt(Math.max(0, edge)) : 1;
+      },
+      color: ply ? ['accent', 'primary'] : [color, 'accent'], glow: 0.14,
+    });
+  }
+  for (const endS of [0.032, 0.968]) {
+    const wrapR = cordW * 0.4;
+    const spanS = Math.min(0.025, (thickness * 0.28) / Math.max(0.5, span));
+    fx.ribbon({
+      name: 'rope', dur: duration * 0.96, segments: 12, alpha: ropeAlpha,
+      path: s => {
+        const a = s * Math.PI * 2;
+        const { cx, cy, bx, by, ux, uy } = ropeFrame(endS + (s - 0.5) * spanS);
+        const shift = (s - 0.5) * cordW * 0.24;
+        return [
+          cx + shift * ux + wrapR * Math.sin(a) * bx,
+          cy + shift * uy + wrapR * Math.sin(a) * by,
+          wrapR * Math.cos(a),
+        ];
+      },
+      width: u => cordW * 0.24 * life(u),
+      taper: s => 0.72 + 0.28 * Math.sin(Math.PI * s),
+      color: ['accent', 'secondary'], glow: 0.12,
+    });
+  }
 
   // Measure both filaments back from the moving bead so their tips never outrun it.
   for (const inner of [false, true]) {
     const reach = tail * (inner ? 0.62 : 1);
     fx.ribbon({
       name: 'wake', dur: duration, segments: 28, alpha: charge,
-      path: (s, u) => onRope(front(u) - (1 - s) * Math.min(front(u), reach)),
+      path: (s, u) => {
+        const pt = onRope(front(u) - (1 - s) * Math.min(front(u), reach));
+        return [pt[0], pt[1], pt[2] + (inner ? 0.08 : -0.04) * k * thickness];
+      },
       width: u => k * thickness * (inner ? 0.54 : 1.45) * charge(u),
       taper: s => Math.sqrt(s), color: inner ? ['primary', 'core'] : ['secondary', 'accent'],
       glow: 0.85,

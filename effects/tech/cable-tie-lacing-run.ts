@@ -1,8 +1,8 @@
 import { clamp01, defineEffect, ease, fade, keys, lerp, ramp } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { glow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
-import { tieHead, tipSpark } from '../../shapes/tech-cable-tie-lacing-run.ts';
+import { tieHead, tieHeadGeometry, tieSlot, tipSpark } from '../../shapes/tech-cable-tie-lacing-run.ts';
 
 type Params =
   | 'strapSpeed'
@@ -23,7 +23,7 @@ const ROOM = 1.32;
  *   0.50..0.66 : straight horizontal glide directly through the head slot
  *   0.66..1.00 : emerging tail popping out past the far right wall of the head with a gentle spring flick
  */
-function strapPoint(s: number, tailLen: number, headX: number, headHalfW: number, curve: number, cinch: number): Vec2 {
+function strapPoint(s: number, tailLen: number, headX: number, headHalfW: number, curve: number, cinch: number, zSign: number): Vec3 {
   const entryX = headX - headHalfW * 0.92;
   const exitX = headX + headHalfW * 0.92;
   const tailReach = tailLen * 0.48;
@@ -32,7 +32,7 @@ function strapPoint(s: number, tailLen: number, headX: number, headHalfW: number
   if (s <= 0.5) {
     const t = s / 0.5;
     // When loopCurve is near 0, feed nearly straight in from the left; at higher loopCurve, sweep a closed C-loop
-    // rooted directly into the underside of the locking head, looping around to the left and feeding into the slot.
+    // rooted directly into the underside of the locking head, looping around to the left and up into the slot.
     const loopDrop = curve * (1 - 0.18 * cinch);
     const loopLeft = entryX - tailLen * (0.46 - 0.07 * cinch);
     const rootX = headX + headHalfW * 0.05;
@@ -49,22 +49,24 @@ function strapPoint(s: number, tailLen: number, headX: number, headHalfW: number
     const mt = 1 - t;
     const x = mt * mt * mt * p0x + 3 * mt * mt * t * p1x + 3 * mt * t * t * p2x + t * t * t * p3x;
     const y = mt * mt * mt * p0y + 3 * mt * mt * t * p1y + 3 * mt * t * t * p2y + t * t * t * p3y;
-    return [x, y];
+    const z = zSign * curve * 0.78 * Math.sin(Math.PI * t);
+    return [x, y, z];
   }
   if (s <= 0.66) {
     const t = (s - 0.5) / 0.16;
-    return [lerp(entryX, exitX, t), 0];
+    return [lerp(entryX, exitX, t), 0, 0];
   }
   const t = (s - 0.66) / 0.34;
   const x = lerp(exitX, endX, t);
   const y = curve * 0.16 * t * t;
-  return [x, y];
+  const z = -zSign * curve * 0.42 * t * t;
+  return [x, y, z];
 }
 
 /** Forward tangent angle along the strap path at s so the tip glint points cleanly along travel. */
-function strapAngle(s: number, tailLen: number, headX: number, headHalfW: number, curve: number, cinch: number): number {
-  const a = strapPoint(Math.max(0, s - 0.015), tailLen, headX, headHalfW, curve, cinch);
-  const b = strapPoint(Math.min(1, s + 0.015), tailLen, headX, headHalfW, curve, cinch);
+function strapAngle(s: number, tailLen: number, headX: number, headHalfW: number, curve: number, cinch: number, zSign: number): number {
+  const a = strapPoint(Math.max(0, s - 0.015), tailLen, headX, headHalfW, curve, cinch, zSign);
+  const b = strapPoint(Math.min(1, s + 0.015), tailLen, headX, headHalfW, curve, cinch, zSign);
   return Math.atan2(b[1] - a[1], b[0] - a[0]);
 }
 
@@ -85,10 +87,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const onDark = fx.look.backdrop !== 'light';
   const chunk = fx.look.chunk;
 
-  // Tiny seeded vertical offset so seeds differ organically while remaining centered.
-  const seedShiftY = (fx.rand.next() - 0.5) * 0.08 + curve * 0.24;
+  // Seeded vertical offset plus ground clearance so the curved collar loop never dips below the floor in 3D.
   const headX = tailLen * 0.06;
   const headHalfW = headSz * 0.62;
+  const baseLift = Math.max(headSz * 0.56, curve * 0.68 + headHalfW * 0.2 + strapW * 0.55);
+  const seedShiftY = (fx.rand.next() - 0.5) * 0.08 + curve * 0.24 + baseLift;
+  const zSign = fx.rand.sign();
   const exitX = headX + headHalfW * 0.92;
 
   // Timing milestones (normalised u in 0..1 across DURATION, shifted earlier by strapSpeed):
@@ -161,9 +165,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
       ? ['core', 'accent', 'secondary']
       : ['accent', 'secondary', 'primary'];
 
-  const path = (s: number, u: number): Vec2 => {
-    const p = strapPoint(s, tailLen, headX, headHalfW, curve, cinchOf(u));
-    return [p[0], p[1] + seedShiftY];
+  const path = (s: number, u: number): Vec3 => {
+    const p = strapPoint(s, tailLen, headX, headHalfW, curve, cinchOf(u), zSign);
+    return [p[0], p[1] + seedShiftY, p[2]];
   };
 
   // ---- 1. Main nylon cable-tie strap band curving around the bundle loop, through the head slot and out the far wall.
@@ -188,9 +192,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.ribbon({
     name: 'threadTrail',
     dur: DURATION,
-    path: (s, u) => {
+    path: (s, u): Vec3 => {
       const p = path(s, u);
-      return [p[0], p[1] + strapW * 0.34];
+      return [p[0], p[1] + strapW * 0.34, p[2] + strapW * 0.14];
     },
     head: tipS,
     tail: trailTail,
@@ -207,7 +211,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(glow, {
       name: 'tieHead',
       dur: DURATION,
-      pos: [headX, seedShiftY],
+      pos: [headX, seedShiftY, -0.06],
       size: (u) => headSz * (1.15 + 0.32 * glowAmt) * headLife(u) * (1 + 0.1 * pawlPulse(u)),
       color: 'secondary',
       color2: 'accent',
@@ -216,21 +220,55 @@ function make(fx: Fx<Params>, calm: boolean): void {
       p: { power: 2.0 },
     });
   }
-  fx.shape(tieHead, {
+  fx.mesh({
     name: 'tieHead',
     dur: DURATION,
-    pos: [headX, seedShiftY],
+    geometry: tieHeadGeometry,
+    pos: [headX, 0, seedShiftY],
+    size: (u) => 1.24 * headSz * headLife(u) * (1 + 0.06 * pawlPulse(u)),
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    rim: 0.65,
+    emissive: soft ? 0.32 : 0.08,
+    alpha: headAlpha,
+    fallback: {
+      shape: tieHead,
+      spec: {
+        dur: DURATION,
+        pos: [headX, seedShiftY],
+        size: (u) => headSz * (pix ? 1.18 : 1.08) * headLife(u) * (1 + 0.06 * pawlPulse(u)),
+        color: 'secondary',
+        color2: 'primary',
+        color3: 'accent',
+        // Keep low additive glow on the mechanical housing so its beveled slot & pawl stay razor-sharp in neon!
+        glow: soft ? 0.22 : 0,
+        alpha: headAlpha,
+        p: {
+          w: 0.62,
+          h: 0.48,
+          corner: 0.11,
+          slotH: Math.min(0.24, Math.max(0.12, (strapW / Math.max(0.35, headSz)) * 0.36)),
+          glowSlot: (u) => Math.min(1.4, glowAmt * (0.45 + 0.75 * pawlPulse(u) + (u >= uPop ? 0.35 : 0))),
+          pawlPulse,
+        },
+      },
+    },
+  });
+  fx.shape(tieSlot, {
+    name: 'tieHead',
+    dur: DURATION,
+    pos: [headX, seedShiftY, -0.04],
+    facing: 'upright',
     size: (u) => headSz * (pix ? 1.18 : 1.08) * headLife(u) * (1 + 0.06 * pawlPulse(u)),
     color: 'secondary',
     color2: 'primary',
     color3: 'accent',
-    // Keep low additive glow on the mechanical housing so its beveled slot & pawl stay razor-sharp in neon!
-    glow: soft ? 0.22 : 0,
+    glow: soft ? 0.35 : 0,
     alpha: headAlpha,
     p: {
       w: 0.62,
       h: 0.48,
-      corner: 0.11,
       slotH: Math.min(0.24, Math.max(0.12, (strapW / Math.max(0.35, headSz)) * 0.36)),
       glowSlot: (u) => Math.min(1.4, glowAmt * (0.45 + 0.75 * pawlPulse(u) + (u >= uPop ? 0.35 : 0))),
       pawlPulse,
@@ -244,7 +282,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const dist = Math.abs(u - uPop);
     return 1 + 0.42 * Math.max(0, 1 - dist / 0.1);
   };
-  const tipPos = (u: number): Vec2 => path(tipS(u), u);
+  const tipPos = (u: number): Vec3 => {
+    const p = path(tipS(u), u);
+    return [p[0], p[1], p[2] + strapW * 0.06];
+  };
   // Subtle glow that dims slightly while inside the head slot so the housing stays crisp, then flares at exit pop!
   const insideHead = (u: number): number => (!calm && u > uIn && u < uPop ? 0.55 : 1);
   if (soft) {
@@ -265,7 +306,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     dur: DURATION,
     pos: tipPos,
     size: (u) => tipSize * bandLife(u) * tipBurst(u),
-    rot: (u) => strapAngle(tipS(u), tailLen, headX, headHalfW, curve, cinchOf(u)),
+    rot: (u) => strapAngle(tipS(u), tailLen, headX, headHalfW, curve, cinchOf(u), zSign),
     color: 'accent',
     color2: own('tipGlint') ? 'primary' : 'core',
     color3: 'primary',
@@ -284,7 +325,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'exitRing',
       at: ringAt,
       dur: ringDur,
-      pos: [exitX, seedShiftY],
+      pos: [exitX, seedShiftY, 0.04],
+      facing: 'upright',
       size: ringSize,
       color: 'accent',
       color2: 'secondary',
@@ -304,7 +346,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'exitRing',
       at: ringAt,
       dur: ringDur,
-      pos: [exitX, seedShiftY],
+      pos: [exitX, seedShiftY, 0.04],
+      facing: 'upright',
       size: ringSize * ROOM,
       color: 'accent',
       color2: 'core',
@@ -346,6 +389,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: pix ? [0.06, 0.09] : [0.055, 0.092],
       sizeOver: keys([0, 0.5], [0.18, 1], [0.75, 0.8], [1, 0]),
       alphaOver: pix ? undefined : fade(0.05, 0.32),
+      depthOffset: p => (p.r[2] - 0.5) * 2 * (0.28 + 0.52 * p.r[3]) * p.u,
       color: sparkColors,
       glow: soft ? 0.9 : 0.1,
     });
@@ -369,6 +413,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       aspect: pix ? 1 : flat ? [1.25, 1.8] : [2.2, 3.6],
       sizeOver: keys([0, 0.6], [0.15, 1], [0.72, 0.8], [1, 0]),
       alphaOver: pix ? undefined : fade(0.04, 0.32),
+      depthOffset: p => (p.r[2] - 0.5) * 2 * (0.55 + 0.95 * p.r[3]) * p.u,
       color: sparkColors,
       glow: soft ? 1 : 0.15,
     });

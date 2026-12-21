@@ -51,7 +51,7 @@ export default defineEffect({
     fx.ribbon({
       name: 'strings', dur: release * fx.duration, taper: () => 1, segments: 4, color: ['accent', 'primary', 'accent'],
       width: u => span * 0.044 * tension(u),
-      path: (s, u) => [(s - 0.5) * cordRadius(u) * 0.87, cordRadius(u) * 0.96],
+      path: (s, u) => [(s - 0.5) * cordRadius(u) * 0.87, cordRadius(u) * 0.96, (s - 0.5) * cordRadius(u) * 0.36],
     });
     for (const side of [-1, 1]) {
       fx.ribbon({
@@ -61,17 +61,27 @@ export default defineEffect({
           const angle = arm(u * release);
           const x = side * (0.343 + 0.26 * Math.cos(angle));
           const y = 0.152 + side * (0.045 + 0.26 * Math.sin(angle));
-          return [cordRadius(u) * (x + (side * 0.38 - x) * s), cordRadius(u) * (y + (0.96 - y) * s)];
+          const z0 = side * 0.06, z1 = side * 0.157;
+          return [cordRadius(u) * (x + (side * 0.38 - x) * s), cordRadius(u) * (y + (0.96 - y) * s), cordRadius(u) * (z0 + (z1 - z0) * s)];
         },
       });
     }
     const rig = { build, stance, bend: arm, gauge, rows, level };
-    fx.shape(puppet, { name: 'wireframe', size: radius, color: 'primary', color2: 'secondary', color3: 'accent',
+    fx.shape(puppet, { name: 'wireframe', pos: [0, 0, -0.06], facing: 'upright', size: radius, color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...rig, skin: 0 }, glow: 0.3 });
-    fx.shape(puppet, { name: 'shell', size: radius, color: 'primary', color2: 'secondary', color3: 'accent',
+    fx.shape(puppet, { name: 'shell', pos: [0, 0, 0.02], facing: 'upright', size: radius, color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...rig, skin: 1 }, glow: 0 });
     const widen = keys([0, 0], [0.1, 0], [0.17, 1], [end - 0.01, 1], [end + 0.06, 0]);
-    fx.shape(puppetBeam, { name: 'scan', size: [u => span * widen(u), u => 0.16 * span * widen(u)], pos: u => [0, radius(u) * level(u)],
+    fx.ribbon({
+      name: 'scan', segments: 32, taper: () => 1, color: ['accent', 'core', 'primary', 'accent'], glow: 0.65,
+      width: u => span * beam * 2.1 * widen(u), alpha: widen,
+      path: (s, u) => {
+        const a = s * Math.PI * 2;
+        const rx = span * 0.812 * widen(u);
+        return [Math.cos(a) * rx, radius(u) * level(u), Math.sin(a) * rx * 0.56];
+      },
+    });
+    fx.shape(puppetBeam, { name: 'scan', size: [u => span * widen(u), u => 0.16 * span * widen(u)], pos: u => [0, radius(u) * level(u), 0], facing: 'upright',
       p: { weight: beam }, color: 'accent', color2: 'primary', color3: 'core', glow: 0.65 });
     fx.sound('shield', { at: 0.16 * fx.duration, volume: 0.55 });
     fx.sound('pop', { at: end * fx.duration, volume: 0.36 });

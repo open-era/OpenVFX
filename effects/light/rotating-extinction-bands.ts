@@ -61,9 +61,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const slide = (u: number): number => (calm ? 0 : drift * (turn(u) - 0.5));
   const phase = (u: number): number => phase0 + (calm ? 0.45 * u : 2.1 * ease.smooth(u));
 
-  // 1. Bright birefringent nematic film filling the frame.
-  fx.post(rotatingFilm, {
+  // The sheet is one spatial film lying on the floor: the film, its interference crests, the dark extinction
+  // brushes and the polarizer scale share a 1.15-unit ground tile whose inner 1.08 units fill the old frame.
+  // 1. Bright birefringent nematic film covering the tile.
+  fx.shape(rotatingFilm, {
     name: 'film',
+    space: 'ground',
+    size: 1.15,
+    glow: 0,
     dur: DURATION,
     color: 'primary',
     color2: 'secondary',
@@ -73,8 +78,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 2. Luminous interference crests and turning specular sweep.
-  fx.post(extinctionSheen, {
+  fx.shape(extinctionSheen, {
     name: 'sheen',
+    space: 'ground',
+    size: 1.15,
+    glow: 0,
     dur: DURATION,
     color: 'core',
     color2: 'accent',
@@ -84,8 +92,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 3. Rotating dark extinction brushes sliding across the film, with the brief extinction veil.
-  fx.post(extinctionBrushes, {
+  fx.shape(extinctionBrushes, {
     name: 'brushes',
+    space: 'ground',
+    size: 1.15,
+    glow: 0,
     dur: DURATION,
     color: 'secondary',
     color2: 'primary',
@@ -105,8 +116,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 4. Graduated polarizer scale and turning analyser axis framing the sheet.
-  fx.post(extinctionPolarizer, {
+  fx.shape(extinctionPolarizer, {
     name: 'polarizer',
+    space: 'ground',
+    size: 1.15,
+    glow: 0,
     dur: DURATION,
     color: 'core',
     color2: 'accent',

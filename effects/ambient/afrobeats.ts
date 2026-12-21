@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Role, Vec2 } from '../../core/index.ts';
-import { brassSection } from '../../shapes/ambient-brass.ts';
+import type { Role, Vec3 } from '../../core/index.ts';
+import { brassHornLeftMesh, brassHornRightMesh, brassSection } from '../../shapes/ambient-brass.ts';
 
 /** One phrase and its answer. 2 s is a whole number of drawings at 12 fps (pixel) and 15 fps (toon), so stepped themes loop exactly. */
 const PERIOD = 2;
@@ -18,6 +18,9 @@ const ATTACK = 0.025;
 const DECAY = 0.13;
 const STABS = 3;
 const MAX_HORNS = 4;
+const STAGE_HEIGHT = 1.8;
+const STAGE_INSET = STAGE_HEIGHT * (2 - Math.sqrt(3));
+const insetAt = (y: number): number => (STAGE_HEIGHT + y) * (2 - Math.sqrt(3));
 
 /** How lit a horn is `t` seconds after its stab: 0 before, up in a flash, then dying away. */
 function stab(t: number): number {
@@ -37,7 +40,7 @@ function plays(k: number, i: number, n: number): boolean {
  * heading along the path, so the curl joins the leg without a corner, and stored by distance walked, so the ribbon
  * runs at an even pace whatever its length.
  */
-function route(from: Vec2, heading: number, span: number, turn: number, curl: number, radius: number): (s: number) => Vec2 {
+function route(from: Vec3, heading: number, span: number, turn: number, curl: number, radius: number, swingZ: number): (s: number) => Vec3 {
   const xs: number[] = [from[0]];
   const ys: number[] = [from[1]];
   const along: number[] = [0];
@@ -64,8 +67,10 @@ function route(from: Vec2, heading: number, span: number, turn: number, curl: nu
     const c = (i + 0.5) / curlSteps;
     walk(last - turn * sweep * c, radius * (1 - 0.55 * c) * (sweep / curlSteps));
   }
+  const z0 = from[2];
   return (s) => {
-    const target = clamp01(s) * total;
+    const q = clamp01(s);
+    const target = q * total;
     let lo = 0;
     let hi = along.length - 1;
     while (hi - lo > 1) {
@@ -76,7 +81,8 @@ function route(from: Vec2, heading: number, span: number, turn: number, curl: nu
     const a = along[lo] ?? 0;
     const b = along[hi] ?? a;
     const f = b > a ? (target - a) / (b - a) : 0;
-    return [(xs[lo] ?? 0) + ((xs[hi] ?? 0) - (xs[lo] ?? 0)) * f, (ys[lo] ?? 0) + ((ys[hi] ?? 0) - (ys[lo] ?? 0)) * f];
+    const z = z0 + swingZ * Math.sin(q * Math.PI * 1.15) + 0.25 * swingZ * Math.sin(q * Math.PI * 2.5);
+    return [(xs[lo] ?? 0) + ((xs[hi] ?? 0) - (xs[lo] ?? 0)) * f, (ys[lo] ?? 0) + ((ys[hi] ?? 0) - (ys[lo] ?? 0)) * f, z];
   };
 }
 
@@ -84,6 +90,7 @@ export default defineEffect({
   id: 'ambient.afrobeats',
   title: 'Call and answer brass',
   category: 'ambient',
+  kind: 'lamprow',
   objects: ['callers', 'answerers'],
   use: 'A dark room where two brass sections trade a short phrase. Play it in the middle of the room, under the music; set handle.set("energy", n) live to follow how hard the band is playing.',
   find: {
@@ -96,6 +103,7 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.3,
   extent: 5.2,
+  center: [0, STAGE_HEIGHT],
   extentMax: 6,
   params: {
     hornSpacing: { default: 0.75, min: 0.5, max: 0.9, about: 'Distance between the horns of a section, in units: close together is one tight bank of bells, far apart a row.' },
@@ -141,12 +149,14 @@ export default defineEffect({
   },
   source: 'afrobeats/call-and-answer-brass',
   build(fx) {
-    const { hornSpacing, answerDelay, distance, stabGap, reach, curl, curlSize, ribbonWidth, flare } = fx.p;
-    const n = Math.max(2, Math.min(MAX_HORNS, Math.round(fx.p.hornCount)));
-    const tilt = (fx.p.bellAngle * Math.PI) / 180;
+    const { hornSpacing, answerDelay, distance, stabGap, reach, curl, curlSize, ribbonWidth, flare, hornCount, bellAngle, sparks: sparkParam } = fx.p as Record<'hornSpacing' | 'answerDelay' | 'bellAngle' | 'hornCount' | 'distance' | 'stabGap' | 'reach' | 'curl' | 'curlSize' | 'ribbonWidth' | 'sparks' | 'flare', number>;
+    const n = Math.max(2, Math.min(MAX_HORNS, Math.round(hornCount)));
+    const tilt = (bellAngle * Math.PI) / 180;
     const chunk = fx.look.chunk;
+    const flat = fx.look.solid > 0;
     const pix = fx.look.theme.pixel > 0;
     const hornY = (i: number): number => (i - (n - 1) / 2) * hornSpacing;
+    const phaseZ = (fx.rand.next() - 0.5) * 0.25;
 
     // The stabs of the call, and of the answer: the same line, a reply later.
     const call: number[] = [];
@@ -167,12 +177,39 @@ export default defineEffect({
       for (let i = 0; i < n; i += 1) v = Math.max(v, lit(times, i)(u));
       return v;
     };
-    const shut = { alpha: keys([0, 1], [0.8, 0]), p: { shrink: keys([0, 1], [0.7, 0]) } };
+    const shut = flat
+      ? { p: { shrink: keys([0, 1], [0.6, 0]) }, alpha: keys([0, 1], [0.6, 1], [0.64, 0]) }
+      : { alpha: keys([0, 1], [0.8, 0]), p: { shrink: keys([0, 1], [0.7, 0]) } };
 
-    // ---- the two sections: the callers on the left, the answerers on the right
+    // ---- the two sections: solid 3D hollow flared brass horns with glowing cones and bell lips on the centre plane
     const section = (name: string, side: 1 | -1, times: readonly number[], paint: Role): void => {
+      const mouthX = -side * distance + side * MOUTH;
+      const geometry = side > 0 ? brassHornRightMesh : brassHornLeftMesh;
+      for (let i = 0; i < n; i += 1) {
+        const y = hornY(i);
+        const hLit = lit(times, i);
+        fx.mesh({
+          name,
+          pos: [mouthX, insetAt(y), STAGE_HEIGHT + y],
+          rot: 0,
+          tilt: side > 0 ? -tilt : tilt,
+          variation: 0,
+          size: (u) => 1 + 0.08 * hLit(u),
+          color: paint,
+          color2: 'secondary',
+          color3: 'core',
+          alpha: flat ? 1 : (u) => 0.78 + 0.22 * hLit(u),
+          rim: 0.72,
+          emissive: flat ? 0.14 : 0.28,
+          geometry,
+          fallback: 'none',
+          close: flat
+            ? { size: keys([0, 1], [0.6, 0]) }
+            : { size: keys([0, 1], [0.7, 0]), alpha: keys([0, 1], [0.8, 0]) },
+        });
+      }
       fx.shape(brassSection, {
-        name, pos: [-side * distance, 0], size: ROOM, color: paint, color2: 'core', color3: 'secondary', glow: 0.7, close: shut,
+        name, pos: [-side * distance, STAGE_HEIGHT, -STAGE_INSET], facing: 'upright', size: ROOM, color: paint, color2: 'core', color3: 'secondary', glow: 0.7, close: shut,
         p: {
           face: side, tilt, count: n, spacing: hornSpacing, bell: 0.3, reach: flare,
           l0: lit(times, 0), l1: lit(times, 1), l2: lit(times, 2), l3: lit(times, 3),
@@ -182,35 +219,34 @@ export default defineEffect({
     section('callers', 1, call, 'primary');
     section('answerers', -1, answer, 'accent');
 
-    // ---- sparks thrown from the bells of the section that plays each stab
+    // ---- sparks thrown from the bells of both sections with 3D depthOffset (safe in 2D WebGL2 and fanned in 3D)
     const burst = (name: string, side: 1 | -1, times: readonly number[], paint: Role): void => {
       const mouthX = -side * distance + side * MOUTH;
-      for (let k = 0; k < STABS; k += 1) {
-        const lo = k === 1 ? n - 1 : 0;
-        const hi = k === 0 ? 0 : n - 1;
-        const count = Math.round(fx.p.sparks * (k === STABS - 1 ? 1.7 : 1) * fx.intensity);
-        fx.sprites({
-          name, at: times[k] ?? 0, dur: PERIOD, sprite: 'spark', count, emit: 0.04, life: [0.22, 0.5],
-          from: { shape: 'line', from: [mouthX, hornY(lo)], to: [mouthX, hornY(hi)] },
-          dir: side > 0 ? tilt : Math.PI - tilt, spread: 0.7, speed: [2.6, 7.5], drag: 3.2, gravity: 2.2,
-          size: [0.07, 0.13], aspect: [2, 4], sizeOver: pix ? keys([0, 1], [0.8, 1], [1, 0]) : keys([0, 1], [1, 0.2]),
-          alphaOver: pix ? undefined : keys([0, 1], [0.6, 0.8], [1, 0]), color: ['core', paint, paint], glow: 1, close: { size: keys([0, 1], [0.3, 0]) },
-        });
-      }
+      const emit = Math.max(0.04, 2 * stabGap + 0.04);
+      const count = Math.round(sparkParam * 3.7 * fx.intensity);
+      fx.sprites({
+        name, at: times[0] ?? 0, dur: PERIOD, sprite: 'spark', count, emit, life: [0.22, 0.5],
+        from: { shape: 'line', from: [mouthX, STAGE_HEIGHT + hornY(0)], to: [mouthX, STAGE_HEIGHT + hornY(n - 1)] },
+        depthOffset: (p) => -STAGE_INSET + (p.r[3]! - 0.5) * 1.6 * (0.15 + p.u),
+        dir: side > 0 ? tilt : Math.PI - tilt, spread: 0.7, speed: [2.6, 7.5], drag: 3.2, gravity: 2.2,
+        size: [0.07, 0.13], aspect: [2, 4], sizeOver: flat || pix ? keys([0, 1], [0.8, 1], [1, 0]) : keys([0, 1], [1, 0.2]),
+        alphaOver: flat || pix ? undefined : keys([0, 1], [0.6, 0.8], [1, 0]), color: ['core', paint, paint], glow: 1, close: { size: keys([0, 1], [0.3, 0]) },
+      });
     };
     burst('sparks', 1, call, 'primary');
     burst('sparks', -1, answer, 'accent');
 
-    // ---- the answers: each one a ribbon that leaves a bell, crosses the room and curls back toward the section
-    // that played it. The three stabs take turns at curling up and curling down.
+    // ---- the answers: each one a 3D ribbon that leaves a bell, swings in depth across the room and curls back
+    // toward the section that played it. The three stabs take turns at curling up/down and forward/back.
     for (let k = 0; k < STABS; k += 1) {
       const at = answer[k] ?? 0;
       const y = k === 0 ? hornY(0) : k === 1 ? hornY(n - 1) : 0;
       const turn = k === 1 ? -1 : 1;
       const big = k === STABS - 1 ? 1.35 : 1;
       const span = reach * (2 * distance - 2 * MOUTH);
-      const start: Vec2 = [distance - MOUTH, y];
-      const path = route(start, Math.PI - tilt, span, turn, curl, curlSize * big);
+      const start: Vec3 = [distance - MOUTH, STAGE_HEIGHT + y, -insetAt(y)];
+      const swingZ = (k === 0 ? 1.35 : k === 1 ? -1.35 : 1.05) * reach + phaseZ;
+      const path = route(start, Math.PI - tilt, span, turn, curl, curlSize * big, swingZ);
       const width = 0.3 * ribbonWidth * big * chunk ** 0.5;
       fx.ribbon({
         name: 'ribbon', at, dur: PERIOD, segments: 48,
@@ -220,13 +256,16 @@ export default defineEffect({
         tail: (u) => ease.inOut(clamp01((u * PERIOD - 0.1) / (FURL - 0.1))),
         width: (u) => width * keys([0, 0], [0.05, 1], [FURL / PERIOD, 1], [(FURL + 0.04) / PERIOD, 0], [1, 0])(u) * (0.75 + 0.25 * energy()),
         alpha: keys([0, 1], [FURL / PERIOD, 1], [(FURL + 0.04) / PERIOD, 0], [1, 0]),
-        color: ['core', 'accent', 'secondary'], glow: 1, close: { size: keys([0, 1], [0.6, 0]), alpha: keys([0, 1], [0.7, 0]) },
+        color: ['core', 'accent', 'secondary'], glow: 1,
+        close: flat
+          ? { size: keys([0, 1], [0.6, 0]), alpha: keys([0, 1], [0.58, 1], [0.62, 0]) }
+          : { size: keys([0, 1], [0.6, 0]), alpha: keys([0, 1], [0.7, 0]) },
       });
     }
 
     // ---- the light each section throws on the room, flaring with its stabs
-    fx.light({ name: 'light', pos: [-distance, 0], color: 'primary', intensity: (u) => 1.6 * wholeSection(call)(u), radius: 3.2, close: { alpha: keys([0, 1], [0.8, 0]) } });
-    fx.light({ name: 'light', pos: [distance, 0], color: 'accent', intensity: (u) => 1.6 * wholeSection(answer)(u), radius: 3.2, close: { alpha: keys([0, 1], [0.8, 0]) } });
+    fx.light({ name: 'light', pos: [-distance, STAGE_HEIGHT], color: 'primary', intensity: (u) => 1.6 * wholeSection(call)(u), radius: 3.2, close: { alpha: keys([0, 1], [0.8, 0]) } });
+    fx.light({ name: 'light', pos: [distance, STAGE_HEIGHT], color: 'accent', intensity: (u) => 1.6 * wholeSection(answer)(u), radius: 3.2, close: { alpha: keys([0, 1], [0.8, 0]) } });
 
     fx.sound('sweep', { volume: 0.4 });
   },

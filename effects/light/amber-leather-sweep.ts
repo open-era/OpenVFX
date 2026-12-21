@@ -14,21 +14,27 @@ function paint(fx: Brush, calm: boolean) {
     return (calm ? 0.17 : 1.14) * (2 * t - 1) * (1.24 - 0.24 * Math.pow(2 * t - 1, 2));
   };
   const warmth = (u: number) => 1 - cooling * (1 - Math.min(1, Math.max(0, (u - 0.24) / 0.34)));
-  const common = { dur: 1.6, size, alpha, rot: 0.11 };
+  const common = { dur: 1.6, size, alpha, space: 'ground' as const, rot: 0.11 + fx.rand.range(-0.03, 0.03) };
   const surface = { height, stitches, grain, width, slope, center, warmth };
+  const dyed = fx.recoloured('leather') ? 1 : 0;
+  // Two stacked hide layers give the curved leather strip real slab thickness on the ground.
   fx.shape(saddleSheen, {
-    ...common, name: 'leather', color: 'secondary', color2: 'accent', color3: 'gold', glow: 0,
-    p: { ...surface, pass: 0, dyed: fx.recoloured('leather') ? 1 : 0 },
+    ...common, name: 'leather', pos: [0, 0, 0], color: 'secondary', color2: 'accent', color3: 'gold', glow: 0,
+    p: { ...surface, pass: 0, dyed },
   });
   fx.shape(saddleSheen, {
-    ...common, name: 'stitches', color: 'gold', color2: 'core', glow: 0, p: { ...surface, pass: 1 },
+    ...common, name: 'leather', pos: [0, 0, 0.045 * radius], color: 'secondary', color2: 'accent', color3: 'gold', glow: 0,
+    p: { ...surface, pass: 0, dyed },
   });
   fx.shape(saddleSheen, {
-    ...common, name: 'band', color: 'primary', color2: 'gold', color3: 'core', glow: 0.72,
+    ...common, name: 'stitches', pos: [0, 0, 0.065 * radius], color: 'gold', color2: 'core', glow: 0, p: { ...surface, pass: 1 },
+  });
+  fx.shape(saddleSheen, {
+    ...common, name: 'band', pos: [0, 0, 0.08 * radius], color: 'primary', color2: 'gold', color3: 'core', glow: 0.72,
     p: { ...surface, pass: 2 },
   });
   fx.shape(saddleSheen, {
-    ...common, name: 'glint', color: 'primary', color2: 'gold', color3: 'core', glow: 0.45,
+    ...common, name: 'glint', pos: [0, 0, 0.095 * radius], color: 'primary', color2: 'gold', color3: 'core', glow: 0.45,
     p: { ...surface, pass: 3 },
   });
   fx.sound('chime' as Parameters<typeof fx.sound>[0], { at: 0.5 * crossing, volume: 0.26 });

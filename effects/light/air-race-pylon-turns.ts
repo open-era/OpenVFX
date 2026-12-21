@@ -1,12 +1,15 @@
 import { clamp01, defineEffect, ease, fade, keys, lerp } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { pylonPad, pylonRings, racePylon, tipBeacon } from '../../shapes/light-air-race-pylon-turns.ts';
 
 /** 2 s loop divides cleanly into exact frames at both 12 fps (pixel) and 15 fps (toon). */
 const PERIOD = 2;
 const RELEASE = 0.55;
 const ATTACK = 0.2;
-const BASE_Y = -1.1;
+/** The course pylon stands on the floor: the tarmac pad lies at y = 0 and the column base meets it there. */
+const BASE_Y = 0;
+/** Framing centre after moving the base from -1.1 to the floor: the 2D sheet stays where it was. */
+const CENTRE_Y = 1.18;
 
 type Params =
   | 'ringRadius'
@@ -85,6 +88,53 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
   const closeRibbonAlpha = (e: number): number =>
     flat ? (e > 0.5 ? 0 : 1 - ease.in(clamp01(e / 0.5))) : Math.max(0, 1 - ease.out(clamp01(e / 0.78)));
 
+  // ---- The pylon is a solid tapered block standing in space. Its front face is flush behind the painted card
+  // and its depth tapers from a broad base to a slim top. Flat hosts draw the front silhouette squashed by
+  // sqrt(0.75); keeping that silhouette inside the card's fully opaque core hides the solid in 2D, while at 45
+  // degrees the block's deep sides emerge clearly behind the foreshortened painted face. The 0-degree camera
+  // looks down ~25 degrees, so the back of the solid projects upward onto the card: its radius is also clamped
+  // to the card's opaque body at that shifted height, so it never peeks into the soft glow halo at 0 degrees.
+  const dBase = baseW * 0.9;
+  const dTop = baseW * 0.4;
+  const yFront = -dBase * 0.5;
+  const zFront = dBase * 0.5 + 0.004;
+  const topW = baseW * 0.34;
+  // Inset from the card's painted SDF edge, clear of its soft edge so the solid never tints the face in flat hosts.
+  const MESH_INSET = 0.085;
+  // Lowest local height whose projected 2D silhouette (squashed by sqrt(0.75)) clears the card's soft foot edge.
+  const MESH_BASE = 0.095;
+  const cardWidth = (y: number): number => baseW + (topW - baseW) * Math.pow(clamp01(y / height), 0.88);
+  const depthAt = (h: number): number => dBase + (dTop - dBase) * Math.pow(clamp01(h / height), 0.88);
+  // tan(elevation) for the 0-degree sheet camera (2.15 up over 4.55 out): how far up the screen one unit of
+  // depth behind the card shifts a point.
+  const VIEW_SLOPE = 2.15 / 4.55;
+  const solidRadius = (h: number): number => Math.max(
+    0.025, Math.min(cardWidth(h * Math.sqrt(0.75)), cardWidth(h + VIEW_SLOPE * (0.004 + depthAt(h)))) - MESH_INSET,
+  );
+  let topZ = height - 0.1;
+  for (let i = 0; i < 24; i += 1) topZ = Math.max(MESH_BASE + 0.1, height - 0.085 - VIEW_SLOPE * (0.004 + depthAt(topZ)));
+  const RINGS = 8;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= RINGS; i += 1) {
+    const h = MESH_BASE + (topZ - MESH_BASE) * (i / RINGS);
+    const rx = solidRadius(h);
+    const yb = yFront + depthAt(h);
+    // FL, FR, BR, BL at each ring, local axes [right, away, up].
+    positions.push(-rx, yFront, h, rx, yFront, h, rx, yb, h, -rx, yb, h);
+  }
+  for (let i = 0; i < RINGS; i += 1) {
+    const a = i * 4, b = a + 4;
+    // Front face (outward -away), back face (+away), right (+right), left (-right).
+    indices.push(a, a + 1, b + 1, a, b + 1, b);
+    indices.push(a + 2, a + 3, b + 3, a + 2, b + 3, b + 2);
+    indices.push(a + 1, a + 2, b + 2, a + 1, b + 2, b + 1);
+    indices.push(a + 3, a, b, a + 3, b, b + 3);
+  }
+  const top = RINGS * 4;
+  indices.push(top, top + 1, top + 2, top, top + 2, top + 3);
+  indices.push(0, 3, 2, 0, 2, 1);
+
   // 1. Airfield tarmac marker pad anchored at the base of the pylon.
   const padR = Math.max(0.82, ringR * 1.15);
   const padHw = padR + 0.25;
@@ -92,7 +142,8 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
   fx.shape(pylonPad, {
     name: 'basePad',
     dur: PERIOD,
-    pos: [0, BASE_Y],
+    space: 'ground',
+    pos: [0, BASE_Y, 0.02],
     size: [padHw, padHh],
     color: 'secondary',
     color2: 'accent',
@@ -108,19 +159,40 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
+  fx.mesh({
+    name: 'pylon',
+    dur: PERIOD,
+    // Start once the card is opaque (after its attack fade) and drop out at stop: a solid behind a fading
+    // translucent card would tint it in flat hosts, so it only exists while the painted face is fully opaque.
+    at: ATTACK,
+    close: { size: closeSize, alpha: (e: number): number => (e > 0 ? 0 : 1) },
+    geometry: { kind: 'custom', positions, indices },
+    size: 1,
+    pos: [0, 0, 0],
+    color: 'secondary',
+    color2: 'primary',
+    color3: own('pylon') ? 'primary' : 'core',
+    rim: 0.55,
+    emissive: 0.08,
+    fallback: 'none',
+  });
+
   // 2. Tall tapered course pylon: tight quad centred at centerY, telescoping straight down into basePad via close.p.open!
   const pylonHw = baseW + (soft ? 0.34 : 0.22);
   const pylonHh = halfH + 0.26;
   fx.shape(racePylon, {
     name: 'pylon',
     dur: PERIOD,
-    pos: [0, centerY],
+    pos: [0, centerY, zFront],
+    facing: 'upright',
     size: [pylonHw, pylonHh],
     color: 'primary',
     color2: 'secondary',
     color3: own('pylon') ? 'primary' : 'core',
     alpha: 1,
-    glow: soft ? 0.58 * Math.min(1.4, glow) : 0.08,
+    // Opaque painted face: the solid block sits right behind it, so an additive share would pick up the block
+    // instead of the scene and change this layer's colour. The ring glow lives in the shape's own paint and p.glow.
+    glow: 0,
     close: { size: closeTelescopeSize, p: { open: closeSize }, alpha: closeAlpha },
     p: {
       hw: pylonHw,
@@ -135,24 +207,14 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // Course marker light sharing the pylon part name for lit 2D/3D hosts.
-  fx.light({
-    name: 'pylon',
-    dur: PERIOD,
-    pos: [0, centerY + 0.1],
-    color: 'primary',
-    radius: ringR * 3.1,
-    intensity: (u) => (0.42 + 0.48 * climbCurve(u) + 0.85 * flashCurve(u)) * glow,
-    close: { alpha: closeAlpha },
-  });
-
   // 3. Projected luminous halo rings encircling the pylon, telescoping cleanly down into basePad together with the column.
   const ringsHw = ringR * 1.24 + 0.22;
   const ringsHh = halfH + 0.32;
   fx.shape(pylonRings, {
     name: 'haloRings',
     dur: PERIOD,
-    pos: [0, centerY],
+    pos: [0, centerY, zFront + 0.01],
+    facing: 'upright',
     size: [ringsHw, ringsHh],
     color: 'accent',
     color2: 'primary',
@@ -193,13 +255,15 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
         return arcW * active * (w === 0 ? 1 : 0.75) * (calm ? 0.65 : 1);
       },
       taper: (s) => Math.sin(clamp01(s) * Math.PI) ** 1.05,
-      path: (s) => {
+      path: (s): Vec3 => {
         // Tight banked turn sweeping in front of the pylon from left (-2.55 rad) round to right (+0.55 rad).
         const ang = lerp(-2.55, 0.55, s);
         const rx = ringR * 1.15 * radScale;
         const ry = rx * 0.28;
         const bankTilt = (s - 0.5) * 0.42;
-        return [Math.cos(ang) * rx, centerY + yOff + Math.sin(ang) * ry + bankTilt];
+        // The wake bows out around the pylon in real depth: front-left of the turn swings toward the viewer,
+        // right end passes behind the column.
+        return [Math.cos(ang) * rx, centerY + yOff + Math.sin(ang) * ry + bankTilt, -Math.sin(ang) * rx];
       },
       color: arcColor,
       alpha: flat ? 1 : 0.94,
@@ -213,7 +277,8 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
   fx.shape(tipBeacon, {
     name: 'beacon',
     dur: PERIOD,
-    pos: [0, topY + 0.02],
+    pos: [0, topY + 0.02, zFront + 0.02],
+    facing: 'upright',
     size: 0.24 + 0.08 * Math.min(1.5, glow),
     color: 'accent',
     color2: own('beacon') ? 'primary' : 'core',
@@ -247,6 +312,7 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
     drag: 1.8,
     gravity: calm ? -0.5 : -1.15,
     wobble: { amp: calm ? 0.08 : 0.2, freq: 2.8 },
+    depthOffset: (p) => (p.r[3] - 0.5) * ringR * 1.25 * p.u,
     size: pixel ? [0.048, 0.078] : [0.052, 0.09],
     sizeOver: moteSizeOver,
     color: own('slipstream') ? ['primary', 'secondary'] : soft ? ['core', 'primary', 'accent'] : ['primary', 'accent'],
@@ -268,6 +334,7 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
     speed: [0.2, 0.62],
     drag: 2.0,
     gravity: calm ? -0.4 : -0.95,
+    depthOffset: (p) => (p.r[3] - 0.5) * ringR * 1.25 * p.u,
     size: pixel ? [0.052, 0.085] : [0.062, 0.112],
     sizeOver: flat ? keys([0, 0.3], [0.28, 1], [0.7, 0.54], [0.72, 0]) : keys([0, 0.2], [0.3, 1], [0.72, 0.75], [1, 0]),
     rot: pixel ? 0 : [0, 1.5],
@@ -277,6 +344,18 @@ function buildPylon(fx: Fx<Params>, calm: boolean): void {
     alphaOver: moteAlphaOver,
     glow: soft ? 0.85 : 0.14,
     close: moteClose,
+  });
+
+  // Light layer moved after the sprites so every pre-existing layer keeps its original index (and particle seed).
+  // Course marker light sharing the pylon part name for lit 2D/3D hosts.
+  fx.light({
+    name: 'pylon',
+    dur: PERIOD,
+    pos: [0, centerY + 0.1],
+    color: 'primary',
+    radius: ringR * 3.1,
+    intensity: (u) => (0.42 + 0.48 * climbCurve(u) + 0.85 * flashCurve(u)) * glow,
+    close: { alpha: closeAlpha },
   });
 
   // Course pylon marker hum + release whoosh + subtle pass-by feel.
@@ -303,7 +382,7 @@ export default defineEffect({
   release: RELEASE,
   attack: ATTACK,
   extent: 2.05,
-  center: [0, 0.08],
+  center: [0, CENTRE_Y],
   // At pylonHeight 2.95, ringRadius 1.32, pylonWidth 0.58, glowStrength 1.8, flashBoost 1.85.
   extentMax: 3.05,
   elemental: true,

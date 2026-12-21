@@ -33,6 +33,8 @@ export const jawSlabs = defineShape({
     dots: 0.06,
     /** How far the lower slab's skin is c1 rather than c0. */
     tone: 0.8,
+    /** 0 composites the print; 1, 2 and 3 isolate the backing, lower and upper sheets. */
+    sheet: 0,
   },
   glsl: `
 float jawSeam(float x) {
@@ -88,8 +90,11 @@ vec4 shape(vec2 uv) {
   vec3 stripe = mix(mix(c1, c2, 0.3), vec3((c1.r + c1.g + c1.b) / 3.0), 0.75);
 
   vec4 r = vec4(inked(stripe, dS), fillw(dS, 0.1));
-  r = jawOver(vec4(inked(cl, dL), fillw(dL, 0.12)), r);
-  r = jawOver(vec4(inked(cu, dU), fillw(dU, 0.12)), r);
-  return r;
+  vec4 lower = vec4(inked(cl, dL), fillw(dL, 0.12));
+  vec4 upper = vec4(inked(cu, dU), fillw(dU, 0.12));
+  if (p_sheet > 2.5) return upper;
+  if (p_sheet > 1.5) return lower;
+  if (p_sheet > 0.5) return r;
+  return jawOver(upper, jawOver(lower, r));
 }`,
 });

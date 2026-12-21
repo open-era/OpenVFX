@@ -1,8 +1,20 @@
 import { defineEffect, ease } from '../../core/index.ts';
-import type { Fx } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { abacusBeads, abacusClick, abacusFrame } from '../../shapes/abacus-rise.ts';
 
 const closing = (u: number) => 1 - ease.smooth(Math.min(1, Math.max(0, (u - 0.86) / 0.115)));
+
+/**
+ * Upright plate normal in effect axes: right, height, toward the viewer. The counting frame stands in
+ * space as a real upright object: the wooden frame is the rear plate, the beads ride on their rods in
+ * front of it and the seating click rings flare in front of the beads. Each plate carries its own
+ * depth, and a small mounted lean and turn give the abacus a real angle as the camera orbits. Flat
+ * hosts ignore z and facing, so the 2D picture keeps its exact place, size, colour and timing.
+ */
+const facing = (yaw: number, pitch: number): Vec3 => {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+};
 
 function build(fx: Fx) {
   const { columns, beads, beadSize, spacing, rise, slide, cadence, click } = fx.p as Record<
@@ -33,20 +45,26 @@ function build(fx: Fx) {
   const flashT = 0.10 * D;
   const flip = fx.rand.next() < 0.5 ? 1 : 0;
   const gloss = fx.rand.range(0, 1);
+  // Depth stages of the counting frame in bead-radius units: the wooden frame sits at the back, the
+  // beads ride on the rods a little in front of it and the click rings flare just in front of the beads.
+  const frameZ = -0.42 * r;
+  const beadZ = 0.09 * r;
+  const clickZ = 0.50 * r;
+  const plane = facing(0.10, 0.17);
 
   fx.shape(abacusFrame, {
-    name: 'frame', dur: D, pos: [0, 0], size: [outerX, outerY], alpha: closing,
+    name: 'frame', dur: D, pos: [0, 0, frameZ], facing: plane, size: [outerX, outerY], alpha: closing,
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { cols, spread, rod: 0.14 * r, beam, gloss },
   });
   fx.shape(abacusBeads, {
-    name: 'beads', dur: D, pos: [0, 0], size: [beadX, beadY], alpha: closing,
+    name: 'beads', dur: D, pos: [0, 0, beadZ], facing: plane, size: [beadX, beadY], alpha: closing,
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { cols, rows, spread, pitch, r, gap, t0, step: stepT, slide: slideT, flip, gloss },
   });
   for (let row = 0; row < rows; row++) {
     fx.shape(abacusClick, {
-      name: 'clicks', dur: D, pos: [0, 0], size: [clickX, clickY], alpha: closing,
+      name: 'clicks', dur: D, pos: [0, 0, clickZ], facing: plane, size: [clickX, clickY], alpha: closing,
       color: 'core', color2: 'accent', glow: 0.6,
       p: { cols, rows, spread, pitch, r, gap, t0, step: stepT, slide: slideT, row, flip, click, flash: flashT },
     });

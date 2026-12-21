@@ -1,8 +1,18 @@
-import { defineEffect, type Fx } from '../../core/index.ts';
+import { defineEffect, type Fx, type Vec3 } from '../../core/index.ts';
 import { pendantCage, pendantGlass, pendantPool, pendantShaft } from '../../shapes/swinging-red-lights.ts';
 
 const turn = 2 * Math.PI;
 const close = { size: (u: number) => Math.max(0, 1 - u * 1.45) ** 2 };
+// Default reach (the floor line sits this far below the effect origin in 2D). Shifting the whole rig up by
+// FLOOR and declaring the same centre keeps the 2D framing pixel-identical, while in three.js the grounded
+// origin puts the floor at world height zero so the light pools lie on it and nothing dips below it.
+const FLOOR = 1.15;
+
+/** Normal in effect axes [right, up, toward the viewer] for an upright plate turned by yaw and pitch. */
+function facing(yaw: number, pitch: number): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
 
 function hang(fx: Fx, calm: boolean) {
   const p = fx.p;
@@ -12,17 +22,31 @@ function hang(fx: Fx, calm: boolean) {
   const warning = (part: string) => fx.recoloured(part) ? 'primary' : 'bad';
   const r = p.radius! * k;
   const arc = p.swing! * (calm ? 0.12 : 1);
+  const yAnchor = 1.55 * k;
+  const y = yAnchor + FLOOR;
   for (let i = 0; i < count; i++) {
     const x = (i - (count - 1) / 2) * p.spacing! * k;
-    const y = 1.55 * k;
+    // 3D-first: the pendants hang in a receding row, each on its own upright plane turned about the vertical
+    // (outer lamps face inward) and staggered a little in depth. Within a lamp the cage stands in front, the
+    // glass lens sits just behind it and the light shaft falls a little further back; the pool is a floor
+    // contact mark laid on the ground. 2D hosts ignore z, facing and ground height, so their projection keeps
+    // every position, size, colour and timing it had.
+    const lane = i - (count - 1) / 2;
+    const yaw = -lane * 0.34;
+    const plane = facing(yaw, 0);
+    const rack = lane * 0.18;
     const drop = (p.cable! + 0.23 * (i % 2)) * k;
     const offset = phase + i * 0.81;
     const fault = fx.rand.range(0, turn);
     const angle = (u: number) => arc * Math.sin(turn * u + offset);
     const along = (u: number, length: number): [number, number] =>
       [x + length * Math.sin(angle(u)), y - length * Math.cos(angle(u))];
-    const bulb = (u: number) => along(u, drop + 0.23 * r);
-    const reach = (u: number) => (y + p.reach! * k) / Math.cos(angle(u));
+    const at = (u: number, length: number, depth: number): [number, number, number] => {
+      const [px, py] = along(u, length);
+      return [px, py, rack + depth];
+    };
+    const bulb = (u: number) => at(u, drop + 0.23 * r, -0.05);
+    const reach = (u: number) => (yAnchor + p.reach! * k) / Math.cos(angle(u));
     const aim = (u: number) => along(u, reach(u));
     const start = drop + 0.38 * r;
     const width = p.spread! * k;
@@ -36,23 +60,23 @@ function hang(fx: Fx, calm: boolean) {
     const sweep = (u: number) => 0.67 * Math.sin(turn * u + offset + 0.75);
     const foot = (u: number) => width * (0.38 + 0.62 * power(u));
     fx.shape(pendantPool, {
-      name: 'pool', pos: aim, color: warning('pool'), color2: 'secondary', color3: 'dark', glow: 0.25,
+      name: 'pool', space: 'ground', pos: aim, color: warning('pool'), color2: 'secondary', color3: 'dark', glow: 0.25,
       size: [u => 1.4 * foot(u), u => 0.29 * foot(u)], close,
       p: { shade: p.shadow!, sweep },
     });
     fx.shape(pendantShaft, {
-      name: 'beam', pos: u => along(u, (reach(u) + start) / 2), rot: angle,
+      name: 'beam', pos: u => at(u, (reach(u) + start) / 2, -0.12), rot: angle, facing: plane,
       size: [width, u => (reach(u) - start) / 1.8], color: warning('beam'),
       color2: fx.recoloured('beam') ? 'secondary' : 'bad', color3: 'core', glow: 0.18, close,
       p: { spread: 0.84, power, shade: p.shadow!, sweep },
     });
     fx.shape(pendantGlass, {
-      name: 'bulbs', pos: bulb, size: r * 2.35, rot: angle, color: warning('bulbs'),
+      name: 'bulbs', pos: bulb, size: r * 2.35, rot: angle, facing: plane, color: warning('bulbs'),
       color2: fx.recoloured('bulbs') ? 'accent' : 'bad', color3: 'core', glow: 0.21, close,
       p: { power },
     });
     fx.shape(pendantCage, {
-      name: 'shades', pos: u => along(u, (drop + 0.85 * r) / 2), rot: angle,
+      name: 'shades', pos: u => at(u, (drop + 0.85 * r) / 2, 0), rot: angle, facing: plane,
       size: [r, (drop + 1.15 * r) / 2], color: 'secondary', color2: 'accent',
       color3: warning('shades'), glow: 0, close, p: { length: drop / r },
     });
@@ -71,6 +95,7 @@ export default defineEffect({
   },
   events: ['enemy.alert'],
   timing: 'loop', duration: 3, release: 0.36,
+  center: [0, FLOOR],
   extent: 2.84, extentMax: 4.35,
   kind: 'lightcast', objects: ['shades'],
   params: {

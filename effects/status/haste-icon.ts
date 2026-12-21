@@ -29,27 +29,98 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const uvSlide = Math.min(0.46, slideUnits / Math.max(chevQuadW, 0.01));
   const uvThick = Math.min(0.17, (0.1 + (flat ? 0.025 : 0)) * fx.p.chevronWeight);
 
-  // ---- 1. Tiny stylized wing flapping at the back edge of the chevrons (3 brisk flaps per second).
+  const wingZ = 0.22 * S * fx.rand.range(0.92, 1.08);
+  const flapAmp = (calm ? 0.06 : 0.34 * fx.p.flap) * fx.rand.range(0.95, 1.05);
+  const relayScale = (ph: number): number => {
+    if (ph >= 0.68) return 0;
+    const rise = Math.min(1, ph / 0.08);
+    const drop = 1 - Math.max(0, Math.min(1, (ph - 0.56) / 0.11));
+    return ease.inOut(rise) * ease.inOut(drop);
+  };
+  const relayOffset = (ph: number): number => {
+    const t = Math.max(0, Math.min(1, ph / 0.67));
+    const e = 1 - Math.pow(1 - t, 1.35);
+    return (e * 2 - 1) * slideUnits;
+  };
+  // Bowed 3D chevron path: nose juts forward (+z) and upper/lower arms sweep back (-z) so the icon is a true wedge in space.
+  const chevDepth = 0.28 * S;
+  const chevArmY = 0.39 * chevQuadH;
+  const chevHalfX = 0.28 * chevQuadW;
+  const chevRibbonW = (0.11 + (flat ? 0.025 : 0)) * chevQuadH * fx.p.chevronWeight;
+  const chevPath = (s: number, cx: number, sc: number, zOff: number): [number, number, number] => {
+    const v = s * 2 - 1; // -1 bottom arm -> 0 nose -> +1 top arm
+    const av = Math.abs(v);
+    const x = cx + (0.55 - av) * chevHalfX * sc;
+    const y = H + v * chevArmY * sc;
+    const z = zOff + (0.6 - av * 1.35) * chevDepth * sc;
+    return [x, y, z];
+  };
+
+  // ---- 1. Tiny stylized wing flapping at the back edge, paired with swept 3D feather wing ribbons flanking ±z.
   const wingQuad = S * 0.56 * fx.p.wingSize * k;
   const wingX = -slideUnits * 0.56 - S * 0.38;
   const wingY = H + S * 0.08;
+  const wingClose = { size: keys([0, 1], [0.3, 0]), alpha: keys([0, 1], [0.3, 0]) };
   fx.shape(hasteWing, {
-    name: 'wing', pos: [wingX, wingY], size: wingQuad,
+    name: 'wing', pos: [wingX, wingY, 0], facing: 'upright', size: wingQuad,
     color: 'good', color2: hot, color3: 'accent',
     glow: soft ? 0.72 : 0.1, alpha: 1,
     p: { flap: calm ? 0.06 : 0.34 * fx.p.flap, beats: BEATS, bloom: 0.9 },
-    close: { size: keys([0, 1], [0.3, 0]) },
+    close: wingClose,
   });
+  for (const side of [-1, 1] as const) {
+    fx.ribbon({
+      name: 'wing',
+      segments: 10,
+      path: (s, u) => {
+        const ang = Math.sin(u * TAU * BEATS) * flapAmp * (side > 0 ? 1 : 0.92);
+        const lx = -0.82 * wingQuad * s;
+        const ly = (0.04 + 0.5 * s) * wingQuad;
+        const rx = lx * Math.cos(ang) - ly * Math.sin(ang);
+        const ry = lx * Math.sin(ang) + ly * Math.cos(ang);
+        return [wingX + wingQuad * 0.34 + rx, wingY - wingQuad * 0.18 + ry, side * (wingZ * (0.25 + 0.95 * s))];
+      },
+      width: 0.16 * wingQuad,
+      taper: (s) => Math.sin(Math.max(0, Math.min(1, s)) * Math.PI * 0.85) * 0.85 + 0.15 * (1 - s),
+      color: ['accent', 'good', hot],
+      alpha: 0.95,
+      glow: soft ? 0.75 : 0.1,
+      close: wingClose,
+    });
+  }
 
-  // ---- 2. Two stacked forward-pointing chevrons zipping from left to right every 0.33 s.
+  // ---- 2. Two stacked forward-pointing chevrons zipping from left to right every 0.33 s, reinforced with bowed 3D wedge ribbons.
   // Closes immediately on stop so the launching `when: 'stop'` chevron takes over cleanly with no triple-chevron clash.
+  const chevClose = { size: keys([0, 1], [0.06, 0]), alpha: keys([0, 1], [0.06, 0]) };
   fx.shape(hasteChevrons, {
-    name: 'chevrons', pos: [0, H], size: [chevQuadW, chevQuadH],
+    name: 'chevrons', pos: [0, H, 0], facing: 'upright', size: [chevQuadW, chevQuadH],
     color: 'good', color2: hot, color3: 'secondary',
     glow: soft ? 0.85 : 0.15, alpha: 1,
     p: { thick: uvThick, slide: uvSlide, beats: BEATS, single: 0, scale: 1, bloom: 1 },
-    close: { size: keys([0, 1], [0.06, 0]) },
+    close: chevClose,
   });
+  for (let i = 0; i < 3; i++) {
+    const slot = i / 3 + 0.08;
+    fx.ribbon({
+      name: 'chevrons',
+      segments: 8,
+      path: (s, u) => {
+        const ph = (u + slot) % 1;
+        const sc = relayScale(ph);
+        return chevPath(s, relayOffset(ph), sc, 0.14 * S * (ph - 0.34));
+      },
+      width: (u) => {
+        const ph = (u + slot) % 1;
+        const sc = relayScale(ph);
+        return sc > 0.05 ? chevRibbonW * sc : 0;
+      },
+      taper: (s) => 0.42 + 0.58 * Math.sin(Math.max(0, Math.min(1, s)) * Math.PI),
+      color: ['secondary', 'good', hot],
+      alpha: 0.92,
+      glow: soft ? 0.85 : 0.12,
+      close: chevClose,
+    });
+  }
 
   // ---- 3. Speed-line tail streaks zipping forward along +x behind the chevrons (max life 1/3 s divides 1 s cleanly).
   const streakRate = fx.p.streaks * n;
@@ -63,6 +134,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sizeOver: keys([0, 0.55], [0.18, 1], [0.76, 0.65], [1, 0]),
       alphaOver: fade(0.08, 0.36),
       color: [hot, 'accent', 'good'], glow: soft ? 0.95 : 0.15,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * S,
       close: shrinkFast,
     });
   }
@@ -79,6 +151,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sizeOver: keys([0, 0.35], [0.2, 1], [0.75, 0.7], [1, 0]),
       alphaOver: fade(0.08, 0.34),
       color: [hot, 'accent'], glow: soft ? 0.9 : 0.1,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.0 * S,
       close: shrinkFast,
     });
   }
@@ -88,9 +161,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const shootStart = slideUnits * 0.25;
   const shootDist = S * 1.15 + slideUnits * 0.85;
   const shootQuad = S * 0.65 * k;
+  const shootScale = keys([0, 0.9], [0.16, 1.15], [0.58, 0.88], [0.88, 0], [1, 0]);
   fx.shape(hasteChevrons, {
     name: 'chevrons', when: 'stop', dur: RELEASE * 0.72,
-    pos: (u) => [shootStart + shootDist * ease.outCubic(u), H],
+    pos: (u) => [shootStart + shootDist * ease.outCubic(u), H, 0],
+    facing: 'upright',
     size: [shootQuad * 1.15, shootQuad],
     color: 'good', color2: hot, color3: 'primary',
     glow: soft ? 0.95 : 0.15, alpha: 1,
@@ -99,9 +174,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
       slide: 0,
       beats: 1,
       single: 1,
-      scale: keys([0, 0.9], [0.16, 1.15], [0.58, 0.88], [0.88, 0], [1, 0]),
+      scale: shootScale,
       bloom: 1,
     },
+  });
+  fx.ribbon({
+    name: 'chevrons', when: 'stop', dur: RELEASE * 0.72,
+    segments: 8,
+    path: (s, u) => {
+      const sc = shootScale(u);
+      const cx = shootStart + shootDist * ease.outCubic(u);
+      return [
+        cx + (0.55 - Math.abs(s * 2 - 1)) * 0.28 * shootQuad * 1.15 * sc,
+        H + (s * 2 - 1) * 0.39 * shootQuad * sc,
+        (0.6 - Math.abs(s * 2 - 1) * 1.35) * chevDepth * sc,
+      ];
+    },
+    width: (u) => Math.max(0, chevRibbonW * 0.9 * shootScale(u)),
+    taper: (s) => 0.42 + 0.58 * Math.sin(Math.max(0, Math.min(1, s)) * Math.PI),
+    color: ['primary', 'good', hot],
+    alpha: keys([0, 0.95], [0.58, 0.95], [0.88, 0], [1, 0]),
+    glow: soft ? 0.95 : 0.15,
   });
   if (streakRate > 0) {
     fx.sprites({
@@ -112,6 +205,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.044 * S, 0.072 * S], aspect: [3.6, 6.0],
       sizeOver: keys([0, 0.7], [0.2, 1], [1, 0]), alphaOver: fade(0.05, 0.32),
       color: [hot, 'good'], glow: soft ? 1 : 0.15,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * S,
     });
   }
 
@@ -132,6 +226,7 @@ export default defineEffect({
   id: 'status.haste-icon',
   title: 'Haste icon',
   category: 'status',
+  kind: 'trail',
   use: 'A small sign over a character\'s head showing they are hasted; place it at their origin and stop it when haste ends so the last chevron shoots off forward.',
   find: {
     en: ['haste', 'haste icon', 'speed buff', 'speed up', 'status icon', 'overhead icon', 'chevrons', 'swift', 'quick'],

@@ -52,7 +52,8 @@ export default defineEffect({
       size: keys([0, 1], [0.75, 1], [0.92, 0]),
     };
     fx.shape(footlights, {
-      name: 'stage', size: [width * 1.16 * k, 1.84 * k], color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'stage', pos: [0, 0, -0.66 * k], size: [width * 1.16 * k, 1.84 * k],
+      color: 'primary', color2: 'secondary', color3: 'accent',
       p: { focus: lights, height: 0.86 + 0.22 * lights, sweep: u => 0.087 * motion * Math.sin(beat(u) - 0.32) },
       close,
     });
@@ -62,14 +63,25 @@ export default defineEffect({
       const spacing = width * 1.46 / (n - 0.3);
       const height = rear ? 1.74 : 1.58;
       const span = Math.min(1.08, spacing / (height * 0.5));
+      // Rows stand on curved arcs in depth: centre near the viewer, outer fans
+      // falling back towards the stage, each card turned along the arc normal.
+      const arcX = width * 0.66;
+      const depthBase = rear ? 0.10 : 0.84;
+      const depthArc = rear ? 0.45 : 0.54;
       for (let i = 0; i < n; ++i) {
         const x = (i - (n - 1) * 0.5 + fx.rand.range(-0.06, 0.06)) * spacing;
         const lag = fx.rand.range(-0.43, 0.43);
         const pitch = fx.rand.angle();
         const level = (rear ? -0.27 : -0.36) + fx.rand.range(-0.07, 0.05);
         const lift = reach * (rear ? 0.82 : 1) * fx.rand.range(0.91, 1.02);
+        const t = x / arcX;
+        const z = depthBase - depthArc * t * t + (((i * 7 + (rear ? 3 : 0)) % 5) - 2) * 0.05;
+        const nx = 0.24 * t + (((i * 2 + (rear ? 1 : 0)) % 3) - 1) * 0.04;
+        const nl = Math.hypot(nx, 1);
         fx.shape(concertGoer, {
-          name, pos: [x * k, (height - 1.84) * 0.84 * k], size: [height * 1.36 * k, height * 1.14 * k],
+          name, pos: [x * k, (height - 1.84) * 0.84 * k, z * k],
+          facing: [nx / nl, 0, 1 / nl],
+          size: [height * 1.36 * k, height * 1.14 * k],
           color: rear ? 'secondary' : 'primary', color2: 'secondary', color3: 'accent', glow: 0, close,
           p: {
             span, pose: fx.rand.range(0, 1), hair: fx.rand.range(0, 1), reach: lift,

@@ -1,5 +1,53 @@
 import { defineShape } from '../core/define.ts';
 
+// Build from the hinge outwards, alternating flute valleys with high points.
+// The rolled rim and the growth lines share vertices with the face so the
+// grooves remain continuous as the number of ribs changes.
+export function scallopFan(ribs: number, phase: number) {
+  const positions: number[] = [0, -0.10, -0.6, 0, 0.09, -0.6];
+  const face: number[] = [], enamel: number[] = [];
+  const steps = ribs * 2;
+  const rows = [0.19, 0.22, 0.40, 0.43, 0.61, 0.64, 0.81, 0.84, 0.91, 1];
+  const index = (row: number, col: number) => 2 + row * (steps + 1) + col;
+  for (let row = 0; row < rows.length; row++) {
+    const line = row < 8;
+    const t = rows[row]! - (line ? phase * 0.48 : 0);
+    for (let j = 0; j <= steps; j++) {
+      const a = 2.24 * (j / steps - 0.5);
+      const edge = Math.max(0, (Math.abs(a) - 0.75) / 0.37);
+      const rib = j % 2;
+      const lip = 1.37 + 0.072 * rib - 0.22 * edge * edge * (3 - 2 * edge);
+      const r = t * lip;
+      const bow = Math.sin(Math.PI * t) * (1 - 0.62 * (a / 1.12) ** 2);
+      const z = 0.10 - 0.15 * t + 0.20 * bow + rib * t * 0.08 - (line && row % 2 === 0 ? 0.018 : 0);
+      positions.push(r * Math.sin(a), -z, r * Math.cos(a) - 0.6);
+      if (j > 0) {
+        const b = index(row, j);
+        if (!row) face.push(0, b, b - 1);
+        else {
+          const a0 = index(row - 1, j - 1);
+          const band = row === rows.length - 1 ? enamel : face;
+          band.push(a0, a0 + 1, b, a0, b, b - 1);
+        }
+      }
+    }
+    const left = index(row, 0), right = index(row, steps);
+    face.push(1, row ? index(row - 1, 0) : 0, left, 1, right, row ? index(row - 1, steps) : 0);
+  }
+  // Turn the scalloped lip back into a shallow, closed underside.
+  for (let j = 0; j <= steps; j++) {
+    const front = index(rows.length - 1, j), back = positions.length / 3;
+    positions.push(positions[front * 3]!, 0.095, positions[front * 3 + 2]!);
+    if (j) {
+      enamel.push(front - 1, front, back, front - 1, back, back - 1);
+      face.push(1, back - 1, back);
+    }
+    if (j === 0) face.push(1, front, back);
+    if (j === steps) face.push(1, back, front);
+  }
+  return { positions, face, enamel };
+}
+
 export const runoffValve = defineShape({
   name: 'runoff-valve',
   about: 'A scallop valve with a fluted lip, curved growth bands and a pair of hinge ears.',

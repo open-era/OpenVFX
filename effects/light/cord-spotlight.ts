@@ -57,13 +57,19 @@ function sweep(range: number) {
     const open = (u: number) => flat ? 1 : envelope(u);
     const on = (u: number) => open(Math.min(1, u * 1.06));
     const warm = fx.recoloured('pool') ? 'primary' : 'gold';
-    fx.shape(cordShaft, { name: 'shaft', size, color: fx.recoloured('shaft') ? 'accent' : 'gold', color2: 'core',
+    const scale = radius * Math.sqrt(fx.intensity);
+    // Separate the backdrop pool, angled overhead shaft, hanging cords and front highlights in space.
+    fx.shape(cordShaft, { name: 'shaft', pos: [0, 0, -0.06 * scale], facing: [0, -0.22, 1], size,
+      color: fx.recoloured('shaft') ? 'accent' : 'gold', color2: 'core',
       alpha: u => (flat ? 1 : 0.49) * on(u), p: { ...lamp, opening }, glow: 0.42 });
-    fx.shape(cordLamp, { name: 'pool', size, color: warm, color2: 'accent', color3: 'core',
+    fx.shape(cordLamp, { name: 'pool', pos: [0, 0, -0.30 * scale], facing: 'upright', size,
+      color: warm, color2: 'accent', color3: 'core',
       alpha: u => (flat ? 1 : 0.79) * on(u), p: lamp, glow: 0.58 });
-    fx.shape(braidedCords, { name: 'cords', size, color: 'primary', color2: 'secondary', color3: 'accent',
+    fx.shape(braidedCords, { name: 'cords', pos: [0, 0, 0.14 * scale], facing: 'upright', size,
+      color: 'primary', color2: 'secondary', color3: 'accent',
       alpha: open, p: cord, glow: 0 });
-    fx.shape(cordCatch, { name: 'reflections', size, color: fx.recoloured('reflections') ? 'primary' : 'gold', color2: 'accent', color3: 'core',
+    fx.shape(cordCatch, { name: 'reflections', pos: [0, 0, 0.175 * scale], facing: 'upright', size,
+      color: fx.recoloured('reflections') ? 'primary' : 'gold', color2: 'accent', color3: 'core',
       alpha: on, p: cord, glow: 0.74 });
     fx.sound('rise', { volume: 0.24 });
     fx.sound('sparkle', { at: 1.16, volume: 0.17 });

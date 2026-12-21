@@ -1,4 +1,5 @@
 import { clamp01, defineEffect } from '../../core/index.ts';
+import { mastHailShaft } from '../../shapes/mast-hail.ts';
 
 type Stone = {
   x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number; born: number;
@@ -37,29 +38,42 @@ export default defineEffect({
     const calm = fx.reduced;
     const phase = fx.rand.angle();
     const rig = (u: number) => clamp01(Math.min(u * 14, (1 - u) * 5.5));
-    const rigTime = { dur: 2.21, alpha: (u: number) => clamp01((1 - u) * 12) };
+    const rigTime = { dur: 2.21 };
     const foot = (i: number) => (i - 0.5) * spacing;
     const peak = (i: number) => height * (i === 0 ? 1 : 0.79);
     for (let i = 0; i < 2; i++) {
-      const x = foot(i), h = peak(i);
+      // Both centre lines coincide with the collision plane of the incoming stones.
+      const x = foot(i), h = peak(i), z = 0;
       for (const side of [-1, 1]) {
         const reach = side * spacing * 0.39;
-        fx.ribbon({ ...rigTime, name: 'rigging', path: s => [x + reach * (1 - s) * (1 - 0.18 * s), h * 0.77 * s],
+        fx.ribbon({ ...rigTime, name: 'rigging', path: s => [x + reach * (1 - s) * (1 - 0.18 * s),
+          h * 0.77 * s, z - side * spacing * 0.18 * (1 - s)],
           width: u => rig(u) * thickness * 0.37, taper: () => 1, color: 'secondary', segments: 9 });
       }
-      fx.ribbon({ ...rigTime, name: 'rigging', path: s => [x + (s - 0.5) * spacing * 0.61, h * (0.746 + s * 0.047)],
+      fx.ribbon({ ...rigTime, name: 'rigging', path: s => [x + (s - 0.5) * spacing * 0.61,
+        h * (0.746 + s * 0.047), z - (s - 0.5) * spacing * 0.19],
         width: u => rig(u) * thickness * 0.59, taper: s => 1 - 0.45 * Math.abs(2 * s - 1), color: 'primary', segments: 4 });
-      fx.ribbon({ ...rigTime, name: 'masts', path: s => [x, h * s], color: 'secondary',
-        width: u => thickness * rig(u), taper: s => 1.2 - 0.45 * s, segments: 3 });
-      fx.ribbon({ ...rigTime, name: 'masts', path: s => [x - thickness * (0.3 - 0.12 * s), h * s], color: 'primary',
+      fx.mesh({ ...rigTime, name: 'masts', geometry: { kind: 'lathe', segments: 12,
+        profile: [[thickness * 0.6, 0], [thickness * 0.375, h]] },
+        pos: [x, -z, 0], size: 1, color: 'secondary', color2: 'secondary', color3: 'primary',
+        erode: u => 1 - rig(u), emissive: 0.28, rim: 0.36,
+        fallback: { shape: mastHailShaft, spec: { ...rigTime, pos: [x, h / 2],
+          size: [u => thickness * 0.75 * rig(u), h / 2], color: 'secondary' } } });
+      fx.ribbon({ ...rigTime, name: 'masts', path: s => [x - thickness * (0.3 - 0.12 * s), h * s,
+        z + thickness * (0.52 - 0.195 * s)], color: 'primary',
         width: u => thickness * 0.37 * rig(u), taper: s => 1.15 - 0.4 * s, segments: 3 });
-      for (const level of [0.035, 0.77, 0.98]) {
-        fx.ribbon({ ...rigTime, name: 'masts', path: s => [x + (s - 0.5) * thickness * 1.58, h * level],
-          color: 'accent', width: u => thickness * 0.61 * rig(u), taper: () => 1, segments: 2 });
-      }
-      fx.ribbon({ ...rigTime, name: 'pennants', path: (s, u) => [x + pennant * s,
-        h * 0.936 + s * (0.055 * Math.sin(6 * s - u * (calm ? 3 : 19) + phase + i) - 0.045)],
-        width: u => rig(u) * h * 0.093, taper: s => 1 - s, color: ['accent', 'primary'], segments: 12 });
+      // One strip follows the three brass collars; zero-width runs join them along the shaft.
+      fx.ribbon({ ...rigTime, name: 'masts', path: s => {
+        const a = s * 32, band = Math.min(2, Math.floor(a / 11)), t = Math.min(1, (a - band * 11) / 10);
+        const level = [0.035, 0.77, 0.98][band]!;
+        return [x - Math.cos(t * Math.PI) * thickness * 0.79, h * level, z + Math.sin(t * Math.PI) * thickness * 0.79];
+      }, color: 'accent', width: u => thickness * 0.61 * rig(u),
+      taper: s => Math.round(s * 32) % 11 === 0 || Math.round(s * 32) % 11 === 10 ? 0 : 1, segments: 32 });
+      fx.ribbon({ ...rigTime, name: 'pennants', path: (s, u) => {
+        const wave = 6 * s - u * (calm ? 3 : 19) + phase + i;
+        return [x + pennant * s, h * 0.936 + s * (0.055 * Math.sin(wave) - 0.045),
+          z + pennant * s * (0.25 + 0.14 * Math.cos(wave))];
+      }, width: u => rig(u) * h * 0.093, taper: s => 1 - s, color: ['accent', 'primary'], segments: 12 });
     }
 
     // Aim trajectories at different heights, then resolve the actual crossing after wind and gravity.

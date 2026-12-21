@@ -51,11 +51,27 @@ export default defineEffect({
     for (let i = 0; i < count + 4; i++) {
       const front = i >= count;
       if (i === count) {
+        // The animal is an organic subject, so it keeps its drawing on layered planes in space: the gill rosette
+        // sits back behind the body, the paired feelers stand just behind it, and the spotted mantle is in front.
+        // Each layer turns a little differently so the creature reads in depth as the camera orbits.
+        const sx = (u: number) => calm * drift * Math.sin(tide(u));
+        const sy = (u: number) => 0.04 + calm * bob * Math.sin(2*tide(u) + 0.7);
+        const rot = (u: number) => calm * 0.15 * Math.cos(2*tide(u) + 0.25);
+        const p = { phase: (u: number) => -2*tide(u), flex: flex*calm, plume, horns, spots };
         fx.shape(seaSlug, {
           name: 'slug', size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-          pos: u => [calm * drift * Math.sin(tide(u)), 0.04 + calm * bob * Math.sin(2*tide(u) + 0.7)],
-          rot: u => calm * 0.15 * Math.cos(2*tide(u) + 0.25),
-          p: { phase: u => -2*tide(u), flex: flex*calm, plume, horns, spots },
+          pos: u => [sx(u), sy(u), -0.26 + 0.07*Math.sin(tide(u) + 0.4)], facing: [-0.32, 0.20, 1], rot,
+          p: { ...p, part: 1 },
+        });
+        fx.shape(seaSlug, {
+          name: 'slug', size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+          pos: u => [sx(u), sy(u), -0.04 + 0.06*Math.cos(tide(u) + 0.2)], facing: [0.38, 0.08, 1], rot,
+          p: { ...p, part: 2 },
+        });
+        fx.shape(seaSlug, {
+          name: 'slug', size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+          pos: u => [sx(u), sy(u), 0.12 + 0.08*Math.sin(2*tide(u) + 0.7)], facing: [0.08, 0.06, 1], rot,
+          p: { ...p, part: 0 },
         });
       }
       const j = front ? i - count : i;
@@ -66,10 +82,15 @@ export default defineEffect({
       const length = height * (front ? 0.18 + 0.088*rank : 0.62 + 0.32*rank + 0.09*fx.rand.next());
       const phase = fx.rand.next()*TAU;
       const breadth = width * (0.78 + 0.38*fx.rand.next());
-      const path = (s: number, u: number): [number, number] => {
+      // The stands frame the animal in depth too: tall kelp root behind it, short fronds in front, and each blade
+      // sways a little in z along its length. The 2D projection reads the x and y terms only.
+      const bank = front ? 0.30 + 0.20*rank : -0.16 - 0.46*rank;
+      const splay = front ? 0.12 : 0.22;
+      const path = (s: number, u: number): [number, number, number] => {
         const wave = sway * calm * Math.sin(tide(u) - 4*s + 0.6*side);
         const curl = 0.14 * Math.sin(8*s + phase + calm*Math.sin(2*tide(u)));
-        return [root + lean*s + s*(wave + curl), -1.67 + length*s - 0.16*s*s*Math.abs(wave)];
+        const z = bank + s*(side*splay + 0.34*calm*Math.sin(tide(u) - 3.3*s + 0.9*side + phase));
+        return [root + lean*s + s*(wave + curl), -1.67 + length*s - 0.16*s*s*Math.abs(wave), z];
       };
       const name = front ? 'fronds' : 'kelp';
       const taper = (s: number) => Math.pow(Math.sin(Math.PI*s), 0.63) * (0.91 + 0.09*Math.sin(23*s + phase));
@@ -81,6 +102,7 @@ export default defineEffect({
     }
     fx.sprites({ name: 'plankton', sprite: 'mote', rate: motes*fx.intensity, life: [1.25, 2],
       from: { shape: 'box', w: 3.65, h: 2.3, at: [0,-0.42] }, gravity: -0.42*calm,
+      depthOffset: p => (p.r[3] - 0.5) * 1.5 * (0.4 + 0.6*p.u),
       size: [0.026, 0.062], sizeOver: keys([0, 0], [0.28, 1], [0.65, 0.85], [1, 0]),
       color: ['primary','core','accent'], glow: 0.32, close: { size: keys([0, 1], [0.32, 0]) } });
     fx.sound('rain', { loop: true, volume: 0.07, pitch: 0.58 });

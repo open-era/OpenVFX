@@ -9,7 +9,7 @@ import { defineShape } from '../core/define.ts';
 export const revolvingDrum = defineShape({
   name: 'revolving-drum',
   about: 'Two curved walls of a revolving door seen from above, with an opening at the top (lobby) and bottom (street).',
-  params: { radius: 0.83, width: 0.07, open: 0.7 },
+  params: { radius: 0.83, width: 0.07, open: 0.7, cutA: -2, cutB: 2 },
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
   float ang = atan(uv.y, uv.x);
@@ -18,7 +18,8 @@ export const revolvingDrum = defineShape({
   float d = max(ringD, gap);
   float lobby = 0.5 + 0.5 * sin(ang);
   vec3 col = mix(c1, c0, lobby);
-  return vec4(inked(col, d), fillw(d, p_width * 1.5));
+  float mask = step(p_cutA, uv.x) * step(uv.x, p_cutB);
+  return vec4(inked(col, d), fillw(d, p_width * 1.5) * mask);
 }`,
 });
 
@@ -31,7 +32,7 @@ export const revolvingDrum = defineShape({
 export const revolvingWings = defineShape({
   name: 'revolving-wings',
   about: 'Glass wings turning about an axle seen from above: bright on the lobby side, a dim mirror on the street side.',
-  params: { wings: 4, steps: 3, length: 0.74, width: 0.05, tint: 0.8, axle: 0.1 },
+  params: { wings: 4, steps: 3, length: 0.74, width: 0.05, tint: 0.8, axle: 0.1, cutA: -2, cutB: 2 },
   thin: '',
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
@@ -51,6 +52,7 @@ export const revolvingWings = defineShape({
   vec3 col = mix(c1, c0, lit);
   col = mix(col, c2, line * 0.8);
   col = mix(col, c2, step(dAxle, 0.0));
-  return vec4(inked(col, d), max(fillw(dWing, p_width * 1.5), fill(dAxle)));
+  float mask = step(p_cutA, uv.x) * step(uv.x, p_cutB);
+  return vec4(inked(col, d), max(fillw(dWing, p_width * 1.5), fill(dAxle)) * mask);
 }`,
 });

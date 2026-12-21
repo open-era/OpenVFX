@@ -4,7 +4,7 @@ import { defineShape } from '../core/define.ts';
 export const riverWax = defineShape({
   name: 'river-wax',
   about: 'A squat floating wax pillar with a scalloped lip, running wax and a bent wick.',
-  params: { height: 0.62, width: 0.41 },
+  params: { height: 0.62, width: 0.41, glaze: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x / p_width;
   float y = uv.y;
@@ -21,7 +21,9 @@ export const riverWax = defineShape({
   float wick = max(abs(uv.x+0.018*sin(15.0*(y-p_height)))-max(0.033,PIXEL*0.55),abs(y-p_height-0.069)-0.109);
   vec3 rgb = mix(wax,c1,fillw(wick,0.05));
   d = min(d,wick);
-  return vec4(inked(rgb,d*1.65),fillw(d,0.23));
+  float glaze = max(smoothstep(-0.16,p_height-0.11,y),0.66*exp(-59.0*(x+0.68)*(x+0.68)));
+  glaze = max(glaze,0.48 + 0.36*smoothstep(0.0,0.95,x));
+  return vec4(inked(rgb,d*1.65),fillw(d,0.23)*mix(1.0,glaze,p_glaze));
 }`,
 });
 

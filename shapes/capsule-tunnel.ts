@@ -48,7 +48,7 @@ export const tunnelBore = defineShape({
 export const capsuleStream = defineShape({
   name: 'capsule-tunnel-capsules',
   about: 'Glowing pill capsules flying outward down a tunnel, each splitting across its middle into two rounded halves around a hot core.',
-  params: { count: 4, size: 1, split: 0.8, flow: 1, bore: 0.17, calm: 0 },
+  params: { count: 4, size: 1, split: 0.8, flow: 1, bore: 0.17, calm: 0, sMin: 0, sMax: 1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = rot2((PLAY - 0.5) * 0.8) * uv;
   float r = length(q);
@@ -67,7 +67,8 @@ export const capsuleStream = defineShape({
     float h2 = hash21(vec2(fi * 2.71 + 5.3, PLAY * 47.0 + 3.0));
     float on = step(fi + 0.5, n);
     float s = p_calm > 0.5 ? 0.42 + 0.34 * h2 : fract(U * p_flow + h2);
-    float env = smoothstep(0.0, 0.07, s) * (1.0 - smoothstep(0.86, 1.0, s));
+    float inBand = step(p_sMin, s) * (p_sMax >= 0.999 ? 1.0 : step(s, p_sMax));
+    float env = smoothstep(0.0, 0.07, s) * (1.0 - smoothstep(0.86, 1.0, s)) * inBand;
     float rc = rFar * pow(rNear / rFar, s);
     float ang = 6.2831853 * (fi + 0.18 + 0.64 * h1) / n;
     float ca = cos(ang);
@@ -103,7 +104,7 @@ export const capsuleStream = defineShape({
     vec3 inkedShell = inked(shell, dHalf * inkK);
     float solidA = clamp(max(cov, core), 0.0, 1.0);
     float halo = softK * 0.34 * halo(max(dHalf, 0.0), w * 1.9 + 0.02) * on * smoothstep(0.004, 0.02, w);
-    float aHere = clamp(max(solidA, halo), 0.0, 1.0);
+    float aHere = clamp(max(solidA, halo), 0.0, 1.0) * inBand;
     vec3 coreCol = mix(c2, c0, clamp(-dCore / max(rcore, 0.001), 0.0, 1.0) * 0.55);
     vec3 paintCol = mix(mix(c1, c0, 0.35), inkedShell, cov);
     paintCol = mix(paintCol, coreCol, clamp(core * (1.0 - cov), 0.0, 1.0));

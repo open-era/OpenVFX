@@ -6,7 +6,8 @@ export const gasThroat = defineShape({
   about: 'A rippling jet with a collapsing waist and a rounded retreating lip.',
   params: { seal: 0, retreat: 0, phase: 0, curl: 0.25, flow: 0, thickness: 1 },
   glsl: `vec4 shape(vec2 uv) {
-  float x = uv.x * 0.56 + 0.5;
+  uv.y *= 1.25;
+  float x = uv.x * 0.64 + 0.5;
   float z = clamp(x, 0.0, 1.0);
   float a = 9.0 * z - p_flow + p_phase;
   float bend = sin(3.14159 * z) * p_curl * (0.72 * sin(a) + 0.28 * sin(a * 1.94));
@@ -35,6 +36,7 @@ export const gasBud = defineShape({
   about: 'A billowing packet of gas with a curled bright crest and a thinning wake.',
   params: { phase: 0, roll: 0, fray: 0 },
   glsl: `vec4 shape(vec2 uv) {
+  uv *= 1.14;
   vec2 q = rot2(p_roll) * uv;
   float a = atan(q.y, q.x + 0.0001);
   float r = length(q);

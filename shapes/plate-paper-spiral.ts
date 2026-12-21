@@ -27,6 +27,30 @@ export const glazedDish = defineShape({
 }`,
 });
 
+const dishPaint = glazedDish.glsl;
+export const stackGlaze = defineShape({
+  name: 'paper-spiral-glaze',
+  about: 'Circular painted glaze on the upper rim, with the three overlapping dishes in flat projection.',
+  params: { trim: 16, bottom: 0, middle: 0, top: 0 },
+  glsl: `
+#define shape paintDish
+${dishPaint}
+#undef shape
+vec4 shape(vec2 uv) {
+#ifdef SHADER_TYPE
+  vec4 glaze = paintDish(vec2(uv.x, uv.y / 1.35 + 0.17));
+  glaze.a = fillw(length(uv) - 0.92, 0.35);
+  return glaze;
+#else
+  vec4 base = paintDish(vec2(uv.x - p_bottom, (uv.y + 0.34) / 0.41));
+  vec4 mid = paintDish(vec2(uv.x - p_middle, (uv.y + 0.204) / 0.41));
+  vec4 lid = paintDish(vec2(uv.x - p_top, (uv.y + 0.068) / 0.41));
+  vec3 paint = mix(mix(base.rgb, mid.rgb, mid.a), lid.rgb, lid.a);
+  return vec4(paint, max(base.a, max(mid.a, lid.a)));
+#endif
+}`,
+});
+
 export const foldedSlip = defineShape({
   name: 'paper-spiral-slip',
   about: 'A flexible scrap of ruled paper with a turned corner and a rippling long edge.',

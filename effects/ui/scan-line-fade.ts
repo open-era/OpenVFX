@@ -60,6 +60,19 @@ function draw(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
   const pulse = (u: number) => smooth(u * scanTime / 0.07) * smooth((1 - u) * scanTime / 0.16);
   const edge = (s: number) => 0.3 + 0.7 * smooth(Math.min(s, 1 - s) * 8);
 
+  // 3D-first: the raster lies on a gently bowed phosphor screen standing in space.
+  // Each row bows toward the viewer at its centre and recedes at its ends, and the
+  // whole sheet leans back toward the top, so the highlight sweeps down through
+  // depth as it crosses the display. Only z is added: 2D hosts read x and y only,
+  // so the projection stays identical.
+  const bow = 0.34;
+  const lean = 0.56;
+  const onScreen = (x: number, yy: number): [number, number, number] => {
+    const nx = x / (span * k);
+    const ny = yy / (height * k);
+    return [x, yy, k * (bow * (1 - nx * nx) - lean * ny)];
+  };
+
   // Each row decays from the instant the reader crosses it, not from a shared fade clock.
   for (let i = 0; i < n; ++i) {
     const f = i / (n - 1);
@@ -72,7 +85,10 @@ function draw(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
     const tone = i % 3 === 1 ? 'secondary' : i % 3 === 2 ? 'accent' : 'primary';
     fx.ribbon({
       name: 'rows', dur: 1.2 * end,
-      path: (s, u) => [(2 * s - 1) * reach * (flat ? smooth(fade(u) / 0.48) : 0.85 + 0.15 * fade(u)), height * (1 - 2 * f) * k],
+      path: (s, u) => onScreen(
+        (2 * s - 1) * reach * (flat ? smooth(fade(u) / 0.48) : 0.85 + 0.15 * fade(u)),
+        height * (1 - 2 * f) * k,
+      ),
       width: u => Math.min(pitch, 0.27) * weight * k * (flat ? Math.cbrt(fade(u)) * (strength(u) + 0.4) : fade(u)),
       taper: edge, color: fx.recoloured('rows') ? tone : 'good',
       alpha: u => flat ? 1 : strength(u) * fade(u), glow: 0.65,
@@ -82,20 +98,20 @@ function draw(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
   // A broader penumbra follows the same path as the hot filament and its two short end marks.
   fx.ribbon({
     name: 'halo', dur: 1.2 * scanTime,
-    path: (s, u) => [(2 * s - 1) * span * k * pulse(u), y(u)],
+    path: (s, u) => onScreen((2 * s - 1) * span * k * pulse(u), y(u)),
     width: u => beam * k * (flat ? 1.65 : 3.6) * pulse(u), taper: edge,
     color: fx.recoloured('halo') ? 'secondary' : 'good', alpha: flat ? 1 : 0.23, glow: 1,
   });
   fx.ribbon({
     name: 'highlight', dur: 1.2 * scanTime,
-    path: (s, u) => [(2 * s - 1) * span * k * pulse(u), y(u)],
+    path: (s, u) => onScreen((2 * s - 1) * span * k * pulse(u), y(u)),
     width: u => beam * k * pulse(u), taper: edge,
     color: fx.recoloured('highlight') ? ['primary', 'accent', 'primary'] : ['good', 'core', 'good'], glow: 0.9,
   });
   for (const side of [-1, 1]) {
     fx.ribbon({
       name: 'tips', dur: 1.2 * scanTime,
-      path: (s, u) => [side * (span + beam * (0.35 + s * 1.15)) * k * pulse(u), y(u)],
+      path: (s, u) => onScreen(side * (span + beam * (0.35 + s * 1.15)) * k * pulse(u), y(u)),
       width: u => beam * 1.5 * k * pulse(u), color: fx.recoloured('tips') ? 'accent' : 'good', glow: 0.7,
     });
   }

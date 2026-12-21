@@ -4,7 +4,7 @@ import { defineShape } from '../core/define.ts';
 export const clayWire = defineShape({
   name: 'clay-wire-glint',
   about: 'Thumb-pressed clay parting along a twisted armature, with a travelling reflection.',
-  params: { pass: 0, pressure: 0, reach: 0, gap: 0.18, gauge: 0.035, turns: 4, bend: 0.08, grain: 0.5, phase: 0, shine: 0.18 },
+  params: { slice: 0, pass: 0, pressure: 0, reach: 0, gap: 0.18, gauge: 0.035, turns: 4, bend: 0.08, grain: 0.5, phase: 0, shine: 0.18 },
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x;
   float h = p_bend * sin(5.6*x + p_phase);
@@ -41,6 +41,15 @@ export const clayWire = defineShape({
     body = mix(body,c2,ridgeLight);
     body *= 0.48 + 0.49*clamp(light+0.4,0.0,1.0);
     body = mix(body,c1*0.23,depth*(0.42+0.58*p_pressure));
+    // Rounded shoulders recede on both sides of the widest cross section.
+    // Only the front skin opens, leaving dark clay behind the armature.
+    outline += 0.095*p_slice*p_slice;
+    if (p_slice > 0.0) {
+      float inner = -bank + p_pressure*0.038*p_slice;
+      body = mix(body, c1*0.23, (1.0-smoothstep(0.45,1.0,p_slice))*smoothstep(-0.18,-0.035,inner));
+      outline = max(outline, inner);
+    }
+    body *= 0.79 + 0.21*smoothstep(-0.6,0.5,p_slice);
     return vec4(inked(body,outline*1.9),fillw(outline,0.18));
   }
   if (p_pass < 1.5) {

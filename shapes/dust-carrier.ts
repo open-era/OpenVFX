@@ -3,7 +3,7 @@ import { defineShape } from '../core/index.ts';
 export const dustCarrier = defineShape({
   name: 'dust-carrier',
   about: 'Turned-up trouser hems with a fly and slash pockets, or a curled paw with three hooked talons.',
-  params: { claws: 0, flick: 0 },
+  params: { claws: 0, flick: 0, half: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = uv;
   q.x -= p_flick * (0.85 - q.y);
@@ -48,6 +48,9 @@ export const dustCarrier = defineShape({
       d = min(d, min(pad, nail));
     }
   }
-  return vec4(inked(col, d), fillw(d, 0.16));
+  float a = fillw(d, 0.16);
+  if (p_half < 0.0) a *= step(0.0, -uv.x);
+  else if (p_half > 0.0) a *= step(1e-6, uv.x);
+  return vec4(inked(col, d), a);
 }`,
 });

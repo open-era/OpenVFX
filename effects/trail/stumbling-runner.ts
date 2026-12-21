@@ -37,13 +37,16 @@ export default defineEffect({
     const flat = fx.look.solid > 0;
     const lean = pitch * fx.rand.range(0.96, 1.04);
     const x = (phase: number) => distance * (phase - 0.5);
+    // Exposures share the runner's ground line. The sprint runs away through depth:
+    // each earlier exposure stays where the runner was in x and z, as an upright sheet fixed in space.
+    const z = (phase: number) => 1.1 * (0.5 - phase);
     // Exposures share the runner's ground line. Flat paint loses thickness instead of turning translucent.
     for (let i = 0; i < count; i++) {
       const phase = i / count;
       const at = travel * phase;
       const dur = Math.min(persistence * (1 - 0.55 * at), 1.1 - at);
       fx.shape(stumblePose, {
-        name: 'echoes', at, dur, pos: [x(phase), 0.69], size: u => Math.min(1, 8 * (1 - u)),
+        name: 'echoes', at, dur, pos: [x(phase), 0.69, z(phase)], facing: 'upright', size: u => Math.min(1, 8 * (1 - u)),
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.26,
         alpha: flat ? 1 : u => Math.min(1, 18 * u) * 0.76 * (1 - u),
         p: { phase, pitch: lean, reach, weight: u => weight * (flat ? 0.92 - 0.43 * u : 1 - 0.14 * u), fade: u => u ** 3 },
@@ -52,6 +55,8 @@ export default defineEffect({
     const snag = travel * 0.31;
     fx.sprites({
       name: 'scuff', at: snag, from: { shape: 'point', at: [x(0.31) + 0.43, 0.045] },
+      flight: { from3d: { shape: 'sphere', at: [x(0.31) + 0.43, 0.045, z(0.31)], r: 0.045 }, tilt: 0.32, dragZ: 3, flowZ: 0.12 },
+      depthOffset: p => (p.r[3] - 0.5) * 0.22,
       sprite: 'spark', count: grit * fx.intensity, life: [0.18, 0.34], dir: 2.62, spread: 0.74,
       speed: [1.3, 3.6], drag: 3, gravity: 7, size: [0.037, 0.069], aspect: [1.4, 3.1],
       sizeOver: u => (1 - u) ** 0.8, color: ['accent', 'primary', 'secondary'], glow: 0.48,
@@ -59,7 +64,8 @@ export default defineEffect({
     const phaseAt = (u: number) => Math.min(1, u * duration / travel);
     const dissolve = (u: number) => Math.max(0, (u * duration - travel) / (duration - travel - 0.08));
     fx.shape(stumblePose, {
-      name: 'runner', dur: duration, size: u => Math.max(0, Math.min(1, 5 * (1 - dissolve(u)))), pos: u => [x(phaseAt(u)), 0.69],
+      name: 'runner', dur: duration, size: u => Math.max(0, Math.min(1, 5 * (1 - dissolve(u)))),
+      pos: u => [x(phaseAt(u)), 0.69, z(phaseAt(u))], facing: 'upright',
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.16,
       alpha: flat ? 1 : u => Math.max(0, 1 - dissolve(u) ** 1.4),
       p: { phase: phaseAt, pitch: lean, reach, weight: u => weight * (1 - 0.32 * dissolve(u)), fade: u => dissolve(u) ** 1.65 },
@@ -70,9 +76,11 @@ export default defineEffect({
   reduced(fx) {
     const { pitch, reach, weight, distance, travel } = fx.p as Record<'pitch' | 'reach' | 'weight' | 'distance' | 'travel', number>;
     const lean = pitch * fx.rand.range(0.96, 1.04);
+    const z = (phase: number) => 1.1 * (0.5 - phase);
     for (const phase of [0, 0.5, 1]) {
       fx.shape(stumblePose, {
-        name: phase === 1 ? 'runner' : 'echoes', size: u => Math.min(1, 6 * (1 - u)), pos: [distance * (phase - 0.5), 0.69],
+        name: phase === 1 ? 'runner' : 'echoes', size: u => Math.min(1, 6 * (1 - u)),
+        pos: [distance * (phase - 0.5), 0.69, z(phase)], facing: 'upright',
         dur: 0.74 + phase * 0.43, color: 'primary', color2: 'secondary', color3: 'accent',
         alpha: fx.look.solid > 0 ? 1 : u => (0.42 + 0.58 * phase) * (1 - u * u),
         p: { phase, pitch: lean, reach, weight: weight * (0.75 + 0.25 * phase), fade: u => u ** 3 },

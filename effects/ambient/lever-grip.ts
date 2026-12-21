@@ -48,11 +48,13 @@ function grip(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     const squeeze = (u: number) => resting + (1 - resting) * smooth((u - 0.21) / (closeTime - 0.16));
     const curl = (u: number) => (1 + 3 * lag) * (resting + (1 - resting) * smooth((u - 0.14) / (closeTime - 0.14)));
     const pressure = (u: number) => smooth((u - closeTime + 0.05) / 0.09) * smooth((closeTime + 0.23 - u) / 0.14);
-    fx.shape(gloveBack, { name: 'glove', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { lean, squeeze, cuff } });
-    fx.shape(lever, { name: 'lever', size, color: 'secondary', color2: 'accent', color3: 'core', glow: 0, p: { lean, radius } });
-    fx.shape(gloveCurl, { name: 'fingers', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { lean, curl, spread, radius, lag } });
-    fx.shape(gloveThumb, { name: 'thumb', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { lean, squeeze, reach: radius + 0.12 } });
-    fx.shape(strain, { name: 'pressure', size: u => pressure(u) > 0 ? size(u) : 0, color: 'accent', color2: 'core', glow: 0.35, p: { lean, pressure, count: Math.round(count), reach } });
+    // Upright layers stacked in depth: palm behind the handle, handle in the palm, fingers wrapping the front,
+    // thumb over the fingertips and strain ticks closest. The 2D view mirrors the front projection.
+    fx.shape(gloveBack, { name: 'glove', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, pos: [0, 0, -0.2], facing: 'upright', p: { lean, squeeze, cuff } });
+    fx.shape(lever, { name: 'lever', size, color: 'secondary', color2: 'accent', color3: 'core', glow: 0, pos: [0, 0, -0.06], facing: 'upright', p: { lean, radius } });
+    fx.shape(gloveCurl, { name: 'fingers', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, pos: [0, 0, 0.07], facing: 'upright', p: { lean, curl, spread, radius, lag } });
+    fx.shape(gloveThumb, { name: 'thumb', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, pos: [0, 0, 0.15], facing: 'upright', p: { lean, squeeze, reach: radius + 0.12 } });
+    fx.shape(strain, { name: 'pressure', size: u => pressure(u) > 0 ? size(u) : 0, color: 'accent', color2: 'core', glow: 0.35, pos: [0, 0, 0.23], facing: 'upright', p: { lean, pressure, count: Math.round(count), reach } });
     fx.sound('hit', { at: closeTime * 1.4, volume: 0.42, pitch: 0.8 });
   };
 }

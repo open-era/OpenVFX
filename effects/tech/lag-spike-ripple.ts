@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { hallwayShearWall, hallwayShearWarp, lagShearBands } from '../../shapes/tech-lag-spike-ripple.ts';
 
 type Param =
@@ -14,6 +14,22 @@ type Param =
 
 const OPEN = 0.20;
 
+// Stepped hallway wall silhouette (crown cornice, recessed plaster body, floor baseboard plinth) normalized to wallSize.
+const WALL_OUTLINE: [number, number][] = [
+  [-0.8, -0.565],
+  [0.8, -0.565],
+  [0.8, -0.424],
+  [0.77, -0.424],
+  [0.77, 0.431],
+  [0.8, 0.431],
+  [0.8, 0.557],
+  [-0.8, 0.557],
+  [-0.8, 0.431],
+  [-0.77, 0.431],
+  [-0.77, -0.424],
+  [-0.8, -0.424],
+];
+
 /**
  * Jitter shear on a hallway wall: horizontal slices of a framed plaster wall slide sideways whenever a burst of
  * late data arrives, jutting echo bars and horizontal signal ripples across the frame before easing straight over
@@ -27,6 +43,10 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
   const pixel = fx.look.theme.pixel > 0;
 
   const wallR = fx.p.wallSize * k;
+  const wallY = 0.565 * wallR;
+  const wallRecess = wallY * (2 - Math.sqrt(3));
+  const wallFrontZ = 0.18 * wallR - wallRecess;
+  const bandZ = (0.23 + fx.rand.range(-0.015, 0.015)) * wallR - wallRecess;
   const shear = fx.p.shearAmount * (calm ? 0.5 : 1);
   const settle = Math.round(fx.p.settleFrames);
   const bands = Math.round(fx.p.bandCount);
@@ -99,11 +119,30 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
     pulse: (u: number) => burstEnv(u),
   };
 
+  // Solid extruded plaster wall slab behind the shearing face (cornice, body, baseboard plinth standing on y = 0).
+  fx.mesh({
+    name: 'hallWall',
+    at: flat ? OPEN : 0,
+    pos: [0, wallRecess, wallY],
+    size: wallR,
+    geometry: { kind: 'extrude', outline: WALL_OUTLINE, depth: 0.34, bevel: 0.025 },
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    rim: 0.48,
+    emissive: soft ? 0.26 : 0,
+    alpha: flat ? 1 : 0.96,
+    close: { size: wallClose.size, alpha: wallClose.alpha },
+    fallback: 'none',
+  });
+
   if (flat) {
     fx.shape(hallwayShearWall, {
       name: 'hallWall',
       loop: false,
       dur: OPEN,
+      facing: 'upright',
+      pos: [0, wallY, wallFrontZ],
       size: [wallQuadW, wallQuadH],
       color: 'primary',
       color2: 'secondary',
@@ -116,6 +155,8 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
   fx.shape(hallwayShearWall, {
     name: 'hallWall',
     at: flat ? OPEN : 0,
+    facing: 'upright',
+    pos: [0, wallY, wallFrontZ],
     size: [wallQuadW, wallQuadH],
     color: 'primary',
     color2: 'secondary',
@@ -143,6 +184,8 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
         name: 'shearBands',
         loop: false,
         dur: OPEN,
+        facing: 'upright',
+        pos: [0, wallY, bandZ],
         size: [echoW, echoH],
         color: 'accent',
         color2: 'core',
@@ -155,6 +198,8 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
     fx.shape(lagShearBands, {
       name: 'shearBands',
       at: flat ? OPEN : 0,
+      facing: 'upright',
+      pos: [0, wallY, bandZ],
       size: [echoW, echoH],
       color: 'accent',
       color2: 'core',
@@ -171,11 +216,11 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
     const baseW = (flat ? 0.072 : 0.058) * k;
     for (let i = 0; i < ripples; i += 1) {
       const frac = ripples === 1 ? 0 : (i / (ripples - 1)) * 2 - 1;
-      const yBase = frac * wallR * 0.44;
+      const yBase = wallY + frac * wallR * 0.44;
       const dirSign = i % 2 === 0 ? 1 : -1;
       const phaseShift = (i * 0.23) % 1;
 
-      const wavePath = (s: number, u: number): Vec2 => {
+      const wavePath = (s: number, u: number): Vec3 => {
         const env = burstEnv(u);
         const sAmp = liveShear();
         const x = (s * 2 - 1) * halfSpan + dirSign * env * sAmp * 0.16 * wallR;
@@ -183,7 +228,8 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
         const rawStep = Math.sin((s * 2.0 + phaseShift) * TAU);
         const steppedJog = Math.tanh(rawStep * 3.5) * env * sAmp * (calm ? 0.018 : 0.036) * wallR;
         const drift = Math.sin((u * cycles + phaseShift) * TAU) * 0.015 * wallR;
-        return [x, yBase + steppedJog + drift];
+        const z = wallFrontZ + (0.09 + 0.08 * Math.sin(s * Math.PI * 2 + phaseShift * TAU) * env) * wallR;
+        return [x, yBase + steppedJog + drift, z];
       };
 
       fx.ribbon({
@@ -223,7 +269,8 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
       sprite: 'spark',
       rate: shardRate * 0.58,
       life: [0.22, 0.5],
-      from: { shape: 'box', w: flankX * 1.8, h: flankH },
+      from: { shape: 'box', w: flankX * 1.8, h: flankH, at: [0, wallY] },
+      depthOffset: (p) => wallFrontZ + (p.r[3] - 0.5) * 0.75 * wallR * (0.25 + p.u),
       dir: 0,
       spread: 0.45,
       speed: [0.9 * shear, 2.2 * shear],
@@ -245,7 +292,8 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       rate: shardRate * 0.42,
       life: [0.28, 0.5],
-      from: { shape: 'box', w: flankX * 1.5, h: flankH * 0.85 },
+      from: { shape: 'box', w: flankX * 1.5, h: flankH * 0.85, at: [0, wallY] },
+      depthOffset: (p) => wallFrontZ + (p.r[3] - 0.5) * 0.65 * wallR * (0.2 + p.u),
       dir: -Math.PI / 2,
       spread: 0.85,
       speed: [0.25, 0.95],
@@ -267,7 +315,8 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       count: Math.max(4, Math.round(shardRate * 0.45)),
       life: [0.12, 0.24],
-      from: { shape: 'box', w: flankX * 1.6, h: flankH * 0.9 },
+      from: { shape: 'box', w: flankX * 1.6, h: flankH * 0.9, at: [0, wallY] },
+      depthOffset: (p) => wallFrontZ + (p.r[3] - 0.5) * 0.7 * wallR * (0.3 + p.u),
       spread: TAU,
       speed: [0.5, 1.5],
       drag: 4.2,
@@ -283,6 +332,7 @@ function buildLagShear(fx: Fx<Param>, calm: boolean): void {
   // Soft reactive light pulsing on each data-burst jolt, dimming cleanly over release.
   fx.light({
     name: 'hallWall',
+    pos: [0, wallY],
     color: 'accent',
     intensity: (u) => 0.45 + 0.95 * burstEnv(u),
     radius: wallR * 2.4,
@@ -302,6 +352,7 @@ export default defineEffect({
   id: 'tech.lag-spike-ripple',
   title: 'Lag spike shear',
   category: 'tech',
+  kind: 'deform',
   objects: ['hallWall'],
   use: 'A scene wall or hallway jitters sideways in horizontal bands when a burst of late data arrives, easing straight over several stepped frames. Drive live strength with handle.set("lag", n) and call stop() when the connection settles.',
   find: {

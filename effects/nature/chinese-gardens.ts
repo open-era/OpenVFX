@@ -21,7 +21,8 @@ export default defineEffect({
   timing: 'sustained',
   duration: PERIOD,
   release: RELEASE,
-  extent: 1.7,
+  kind: 'shadow', objects: ['wall', 'grove'],
+  center: [0, 1.53], extent: 1.7,
   params: {
     frameRadius: { default: 0.5, min: 0.35, max: 0.62, about: 'Radius of the round opening, as a share of half the wall height.' },
     wallThickness: { default: 1, min: 0.4, max: 2.2, about: 'How thick the wall is: the width of its inner face seen at an angle.' },
@@ -58,15 +59,19 @@ export default defineEffect({
     const chunk = fx.look.chunk;
     const k = fx.intensity;
     const S = 1.7;
-    const R = fx.p.frameRadius;
-    const amp = 0.2 * fx.p.viewShift;
+    const { frameRadius: R, viewShift, wallThickness, rim: rimScale, stalkWidth, bamboo, sway, shade, leaves, motes } = fx.p as Record<
+      'frameRadius' | 'viewShift' | 'wallThickness' | 'rim' | 'stalkWidth' | 'bamboo' | 'sway' | 'shade' | 'leaves' | 'motes', number>;
+    const lift = S * 0.9;
+    const recess = S * 0.09 * wallThickness;
+    const plane = (z: number) => ({ facing: 'upright', pos: [0, lift, z] } as const);
+    const amp = 0.2 * viewShift;
     const lean = (u: number): number => Math.sin(TAU * u);
     const dx = (u: number): number => amp * lean(u);
-    const sh = (u: number): number => dx(u) * fx.p.wallThickness * 1.1 + 0.04 * fx.p.wallThickness * Math.sign(lean(u) || 1) * Math.min(1, Math.abs(lean(u)) * 8);
-    const rim = Math.max(0.07 * fx.p.rim * (flat ? Math.sqrt(chunk) : 1), pix ? 0.16 / S : 0);
+    const sh = (u: number): number => dx(u) * wallThickness * 1.1 + 0.04 * wallThickness * Math.sign(lean(u) || 1) * Math.min(1, Math.abs(lean(u)) * 8);
+    const rim = Math.max(0.07 * rimScale * (flat ? Math.sqrt(chunk) : 1), pix ? 0.16 / S : 0);
     // The grove: stalks as thick as asked, no thinner than the theme can draw.
-    const thick = 0.045 * fx.p.stalkWidth * (flat ? Math.sqrt(chunk) : 1);
-    const spacing = 0.2 / fx.p.bamboo;
+    const thick = 0.045 * stalkWidth * (flat ? Math.sqrt(chunk) : 1);
+    const spacing = 0.2 / bamboo;
     // Unrecoloured the stalks are green, as bamboo is; given colours they take the main one.
     const green: Role = 'good';
     const close = { size: (e: number) => 1 - ease.in(e) };
@@ -74,34 +79,36 @@ export default defineEffect({
     const geo = { r: R, dx, sh };
 
     fx.shape(moonGrove, {
-      name: 'grove', size, color: green, color2: 'secondary', color3: 'accent', glow: 0.35, close,
-      p: { ...geo, lean, spacing, thick, sway: 0.02 * fx.p.sway, drift: 0.12 },
+      name: 'grove', ...plane(-recess), size, color: green, color2: 'secondary', color3: 'accent', glow: 0.35, close,
+      p: { ...geo, lean, spacing, thick, sway: 0.02 * sway, drift: fx.rand.range(0.1, 0.14) },
     });
     fx.shape(moonWall, {
-      name: 'wall', size, color: 'secondary', glow: 0.3, close,
-      p: { ...geo, lean, shade: fx.p.shade },
+      name: 'wall', ...plane(0), size, color: 'secondary', glow: 0.3, close,
+      p: { ...geo, lean, shade },
     });
     fx.shape(moonFrame, {
-      name: 'frame', size, color: 'secondary', color2: 'accent', glow: 0.5, close,
+      name: 'frame', ...plane(0.24 * rim * S), size, color: 'secondary', color2: 'accent', glow: 0.5, close,
       p: { r: R, dx, rim },
     });
 
     // Bamboo leaves drifting down past the gate, in front of the wall.
     fx.sprites({
-      name: 'leaves', sprite: 'shard', rate: 2.2 * fx.p.leaves * k, life: [1.5, 2],
-      from: { shape: 'box', w: 1.1 * S, h: 0.1 * S, at: [0, 0.85 * S] }, dir: -UP, spread: 0.5, speed: [0.1, 0.3], gravity: 0.5, drag: 0.6,
+      name: 'leaves', sprite: 'shard', rate: 2.2 * leaves * k, life: [1.5, 2],
+      depthOffset: p => S * (0.05 + p.r[3] * 0.22 + p.u * 0.13),
+      from: { shape: 'box', w: 1.1 * S, h: 0.1 * S, at: [0, lift + 0.85 * S] }, dir: -UP, spread: 0.5, speed: [0.1, 0.3], gravity: 0.5, drag: 0.6,
       size: [0.035, 0.06], aspect: [1.8, 2.6], rot: [-1.2, 1.2], spin: [-1.5, 1.5], sizeOver: keys([0, 0], [0.15, 1], [0.8, 1], [1, 0]),
       wobble: { amp: 0.15, freq: 1.2 }, color: [green, green, 'primary'], alphaOver: flat ? undefined : fall(0.8),
       close: { size: keys([0, 1], [0.5, 0]) },
     });
     // Specks of light hanging in the opening.
     fx.sprites({
-      name: 'motes', sprite: 'mote', rate: 3 * fx.p.motes * k, life: [2, 3],
-      from: { shape: 'disc', r: 0.8 * R * S, at: [0, 0] }, dir: UP, spread: 3, speed: [0.02, 0.1], gravity: -0.05, drag: 0.5,
+      name: 'motes', sprite: 'mote', rate: 3 * motes * k, life: [2, 3],
+      depthOffset: p => recess * (2 * p.r[3] - 0.9),
+      from: { shape: 'disc', r: 0.8 * R * S, at: [0, lift] }, dir: UP, spread: 3, speed: [0.02, 0.1], gravity: -0.05, drag: 0.5,
       size: [0.04, 0.07], sizeOver: keys([0, 0], [0.3, 1], [0.7, 1], [1, 0]), color: ['core', 'core', 'accent'], glow: 1,
       close: { size: keys([0, 1], [0.5, 0]) },
     });
-    fx.light({ name: 'light', pos: [0, 0], color: 'core', intensity: (u) => 0.3 + 0.12 * Math.sin(TAU * 2 * u), radius: 2.4 });
+    fx.light({ name: 'light', pos: [0, lift], color: 'core', intensity: (u) => 0.3 + 0.12 * Math.sin(TAU * 2 * u), radius: 2.4 });
 
     fx.sound('rise', { volume: 0.12 });
     fx.sound('sweep', { when: 'stop', volume: 0.25 });

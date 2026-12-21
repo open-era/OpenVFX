@@ -47,6 +47,7 @@ export default defineEffect({
     const flat = fx.look.solid > 0;
     const tilt = fx.rand.range(0.77, 1.02);
     const swing = fx.rand.range(0.23, 0.38) * (fx.reduced ? 0.12 : 1);
+    const depthPhase = fx.rand.range(0, Math.PI * 2);
     const copies = fx.reduced ? 1 : Math.round(count);
     const distance = travel * (fx.reduced ? 0.24 : 1);
     const progress = (t: number) => 1 - (1 - clamp(t / 0.79)) ** 1.65;
@@ -63,16 +64,32 @@ export default defineEffect({
       const fade = (u: number) => smooth((1 - u) / (lead ? 0.45 : 0.7));
       const strength = (u: number) => open(u) * fade(u);
       const edge = (s: number) => Math.sin(Math.PI * s) * (0.64 - 0.32 * s) * breadth;
-      const point = (s: number, across: number, u: number): [number, number] => {
+      // The trailing echoes fall back in depth and each keeps its own curl, so the wake opens in space.
+      const back = lead ? 0 : -(copies - i) * 0.19 * k * (flat ? 0.35 : 1);
+      const echoPhase = depthPhase + (lead ? 0 : 1.6 * i);
+      const point = (s: number, across: number, u: number): [number, number, number] => {
         const p = lead ? progress(u * dur) : stamp;
         const a = tilt + swing * Math.sin(5.2 * p + 0.65);
         const l = size * (0.85 + 0.15 * open(u)) * (flat ? 0.42 + 0.58 * fade(u) : 1);
         const x = (s - 0.5) * l;
         const y = (bend * Math.sin(Math.PI * s) + across) * l;
         const drift = lead ? 0 : distance * k * (0.12 + 0.18 * stamp + 0.16 * u);
+        // Across the blade the leaf is creased along the midrib and cupped toward the viewer;
+        // along it the blade arches and pitches in depth, twisting gently as it travels.
+        const cs = clamp(s);
+        const along = Math.sin(Math.PI * cs);
+        const q = across / (breadth * 0.64);
+        const pitch = (lead ? 0.15 : 0.1) * Math.sin(2.4 * p + echoPhase);
+        const fold = 0.1 * Math.abs(q) * along;
+        const roll = 0.14 * q * along * Math.sin(1.8 * p + echoPhase * 1.4);
+        const cup = 0.06 * q * q * along;
+        const arch = (0.11 + 0.03 * Math.sin(2.1 * p + echoPhase)) * along;
+        const twist = 0.06 * q * Math.sin(2.2 * cs + echoPhase * 1.3 + 2.6 * p);
+        const z = back + l * (pitch * (s - 0.5) + fold + roll + cup + arch + twist);
         return [
           (p - 0.5) * distance * k - drift + x * Math.cos(a) - y * Math.sin(a),
           (p - 0.5) * distance * k * 0.23 + swing * k * Math.sin(5.4 * p) - drift * 0.35 + x * Math.sin(a) + y * Math.cos(a),
+          z,
         ];
       };
       const tail = (u: number) => lead

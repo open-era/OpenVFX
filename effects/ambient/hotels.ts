@@ -23,35 +23,60 @@ function door(fx: Fx<Params>, calm: boolean): void {
   const n = fx.intensity;
   const lobbyAngle = Math.PI / 2;
 
+  // The door drawing is stood in space as an upright folding bay of two panels hinged along the axle line: the
+  // left half turns back toward the left in depth and the right half back toward the right, so the drum walls and
+  // the turning glass wings read as a curved enclosure, with the wings layer standing in front of the drum walls.
+  // Each panel carries only its half of the drawing, cut along the centre line, so the two halves tile the
+  // original picture exactly and the 2D projection is unchanged.
+  const fold = 0.36;
+  const sinFold = Math.sin(fold);
+  const cosFold = Math.cos(fold);
+  const cut = 0.0037;
+  const panels = [
+    { a: -2, b: cut, nx: -sinFold, nz: cosFold },
+    { a: cut, b: 2, nx: sinFold, nz: cosFold },
+  ];
+  const drumBase = -0.14 * R;
+  const wingsBase = 0.18 * R;
+
   // The warm lobby light spilling out of the top opening, only where a theme has soft light to draw it with.
   if (soft && fx.p.lobbyLight > 0) {
     fx.shape(glow, {
-      name: 'lobbyLight', pos: [0, 0.8 * R], size: [0.9 * R, 0.7 * R], color: 'accent', color2: 'core', glow: 1,
+      name: 'lobbyLight', pos: [0, 0.8 * R, 0.3 * R], size: [0.9 * R, 0.7 * R], color: 'accent', color2: 'core', glow: 1,
       alpha: 0.28 * fx.p.lobbyLight, p: { power: 1.6 }, close: { alpha: keys([0, 1], [1, 0]) },
     });
   }
 
-  // The drum: two walls with the lobby opening above and the street opening below.
-  fx.shape(revolvingDrum, {
-    name: 'drum', size: quad, color: 'primary', color2: 'secondary',
-    p: { radius: 1 / 1.2, width: Math.max(0.075 * chunk, 0.1 / quad), open: fx.p.opening },
-    close: SHUT,
-  });
+  // The drum: two walls with the lobby opening above and the street opening below, folded back either side.
+  const drumP = { radius: 1 / 1.2, width: Math.max(0.075 * chunk, 0.1 / quad), open: fx.p.opening };
+  for (const side of panels) {
+    fx.shape(revolvingDrum, {
+      name: 'drum', size: quad, color: 'primary', color2: 'secondary',
+      pos: [0, 0, drumBase], facing: [side.nx, 0, side.nz],
+      p: { ...drumP, cutA: side.a, cutB: side.b },
+      close: SHUT,
+    });
+  }
 
-  // The glass wings, turning about the axle: bright on the lobby side, a dim mirror on the street side.
-  fx.shape(revolvingWings, {
-    name: 'wings', size: quad, color: 'core', color2: 'secondary', color3: 'accent',
-    p: { wings, steps, length: 0.82 / 1.2, width: Math.max(0.045 * fx.p.wingWidth * chunk ** 0.5, 0.06 / quad), tint: fx.p.tint, axle: 0.14 },
-    close: SHUT,
-  });
-
-  // Flashes where the lit wings sweep past the lobby opening.
+  // Flashes where the lit wings sweep past the lobby opening, fanned out in front of the door in depth.
   if (fx.p.flashes > 0 && !calm) {
     fx.sprites({
       name: 'flashes', sprite: 'spark', rate: fx.p.flashes * n, life: [0.25, 0.5],
       from: { shape: 'arc', r: 0.85 * R, a0: lobbyAngle - fx.p.opening * 0.8, a1: lobbyAngle + fx.p.opening * 0.8 },
       dir: lobbyAngle, spread: 1.2, speed: [0.3, 1], size: [0.05, 0.09], sizeOver: keys([0, 0.4], [0.2, 1], [1, 0]),
       alphaOver: fade(0.1, 0.5), color: ['core', 'primary', 'accent'], glow: 1, close: { size: keys([0, 1], [0.3, 0]) },
+      depthOffset: (p) => 0.14 * R + (p.r[3] - 0.5) * 0.6 * R,
+    });
+  }
+
+  // The glass wings, turning about the axle: bright on the lobby side, a dim mirror on the street side.
+  const wingsP = { wings, steps, length: 0.82 / 1.2, width: Math.max(0.045 * fx.p.wingWidth * chunk ** 0.5, 0.06 / quad), tint: fx.p.tint, axle: 0.14 };
+  for (const side of panels) {
+    fx.shape(revolvingWings, {
+      name: 'wings', size: quad, color: 'core', color2: 'secondary', color3: 'accent',
+      pos: [0, 0, wingsBase], facing: [side.nx, 0, side.nz],
+      p: { ...wingsP, cutA: side.a, cutB: side.b },
+      close: SHUT,
     });
   }
 

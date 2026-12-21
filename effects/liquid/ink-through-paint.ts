@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys, ramp, TAU } from '../../core/index.ts';
-import type { Role } from '../../core/index.ts';
+import type { Role, Vec3 } from '../../core/index.ts';
 import { dampSlick, inkBeads, paintedWall, seepingStain } from '../../shapes/wall-ink-seep.ts';
 
 type Params =
@@ -19,6 +19,14 @@ const T0 = 0.16;
 const FADE_START = 2.5;
 const FADE_END = 2.94;
 const SHEEN = 0.55;
+// The painted swatch is a fixed upright wall in the effect's own xy plane: z = 0 is the wall face and +z runs
+// out of the wall toward the viewer. Each layer of the seep sits at the depth of the paint film it darkens, and
+// the veins and runs leave the wall surface in depth, so the whole seep reads as relief on a real wall in 3D.
+const DAMP_Z = 0.03;
+const STAIN_Z = 0.06;
+const BEAD_Z = 0.1;
+const VEIN_Z = 0.045;
+const RUN_Z = 0.04;
 
 export default defineEffect({
   id: 'liquid.ink-through-paint',
@@ -151,6 +159,8 @@ export default defineEffect({
       color2: 'primary',
       color3: 'secondary',
       alpha: fadeKeys(0, DURATION),
+      facing: 'upright',
+      pos: [0, 0, 0],
       p: { grain, sheen: SHEEN, crack: 1, salt },
     });
 
@@ -168,6 +178,8 @@ export default defineEffect({
       color2: 'core',
       color3: 'secondary',
       alpha: fadeKeys(0.1, dampDur),
+      facing: 'upright',
+      pos: [0, 0, DAMP_Z],
       p: {
         salt,
         feather,
@@ -197,6 +209,8 @@ export default defineEffect({
       color2: 'secondary',
       color3: 'accent',
       alpha: fadeKeys(T0, stainDur),
+      facing: 'upright',
+      pos: [0, 0, STAIN_Z],
       p: {
         salt, feather, grain, sheen: SHEEN, soak: 0.5 + 0.3 * damp, grow: stainGrow,
         dry: dryAt(T0, stainDur),
@@ -217,6 +231,8 @@ export default defineEffect({
         color2: 'secondary',
         color3: 'accent',
         alpha: fadeKeys(T0 - 0.02, beadDur),
+        facing: 'upright',
+        pos: [0, 0, BEAD_Z],
         p: {
           salt,
           feather,
@@ -247,7 +263,10 @@ export default defineEffect({
           const rr = startR + (endR - startR) * s;
           const kink = bend1 * Math.sin(s * 4.4) + bend2 * s * s * 0.6;
           const a = ang0 + kink * (0.35 + 0.5 * feather);
-          return [Math.cos(a) * rr, Math.sin(a) * rr];
+          // The crack wicks out of the blot just above the wall face and lifts toward its tip as the ink pushes
+          // the paint film up; the slight ripple gives the hairline relief in depth.
+          const z = VEIN_Z + 0.11 * s + 0.022 * Math.sin(s * 5.2 + i * 1.7) * s;
+          return [Math.cos(a) * rr, Math.sin(a) * rr, z];
         },
         head: (u) => ease.outCubic(clamp01((u * dur) / Math.max(0.35, G * 0.88))),
         tail: keys([0, 0], [0.86, 0], [0.97, 0.95], [1, 1]),
@@ -285,11 +304,15 @@ export default defineEffect({
         at: delay,
         dur,
         segments: 14,
-        path: (s, u) => {
+        path: (s, u): Vec3 => {
           const grow = ease.smooth(clamp01((u * dur) / Math.max(0.4, G * 0.85)));
           const y = y0 - len * grow * s;
           const x = x0 + drift * s * s + wob * Math.sin(s * 5 + i * 2.1 + u * 1.5) * Math.sin(s * Math.PI);
-          return [x, y];
+          // Each run is a raised rivulet: it leaves the blot at the paint film's depth, swells toward the hanging
+          // tip as it creeps down, and undulates a little out of the wall so it catches light along its length.
+          const z = RUN_Z + grow * (0.04 + 0.21 * s * s)
+            + 0.035 * Math.sin(s * 6 + i * 2.1 + u * 1.5) * Math.sin(s * Math.PI);
+          return [x, y, z];
         },
         head: (u) => ease.outCubic(clamp01((u * dur) / Math.max(0.35, G * 0.84))),
         tail: keys([0, 0], [0.86, 0], [0.97, 0.95], [1, 1]),

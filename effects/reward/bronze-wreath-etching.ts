@@ -43,19 +43,35 @@ export default defineEffect({
     const end = arc - 0.13;
     const angleAt = (s: number) => start + (end - start) * s;
     const gilded = fx.recoloured('leaves');
-    fx.shape(bronzeLaurel, {
-      name: 'leaves', size: 1.5 * r, dur: 2.4,
-      color: gilded ? 'primary' : 'gold', color2: gilded ? 'secondary' : 'gold', color3: gilded ? 'accent' : 'core',
-      p: { pairs: Math.round(pairs), span, breadth, arc, tinted: gilded ? 1 : 0,
-        front: u => angleAt(cut(u)) + 0.48 * smooth((u * 2.4 - etchTime) / 0.19),
-        back: u => angleAt(erase(u)) + 0.25 * smooth((u - 0.76) / 0.08) },
-      alpha: u => 1 - smooth((u - 0.9) / 0.065),
-    });
-    for (const side of [-1, 1]) {
-      const path = (s: number): [number, number] => {
+    // Cup both laurel branches backward around the award so the wreath reads in 3D while meeting at x = 0.
+    const yaw = 0.36;
+    const cy = Math.cos(yaw);
+    const sy = Math.sin(yaw);
+    const ox = 0.56;
+    const halfW = 0.94;
+    const twinkle = (fx.rand.next() - 0.5) * 0.08;
+    for (const side of [-1, 1] as const) {
+      const zLayer = side * 0.015 * r;
+      fx.shape(bronzeLaurel, {
+        name: 'leaves', size: [halfW * r, 1.5 * r], dur: 2.4,
+        pos: [side * ox * r * cy, 0, -ox * r * sy + zLayer],
+        facing: [side * sy, 0, cy],
+        color: gilded ? 'primary' : 'gold', color2: gilded ? 'secondary' : 'gold', color3: gilded ? 'accent' : 'core',
+        p: { pairs: Math.round(pairs), span, breadth, arc, tinted: gilded ? 1 : 0,
+          side, ox: side * ox, halfW,
+          front: u => angleAt(cut(u)) + 0.48 * smooth((u * 2.4 - etchTime) / 0.19),
+          back: u => angleAt(erase(u)) + 0.25 * smooth((u - 0.76) / 0.08) },
+        alpha: u => 1 - smooth((u - 0.9) / 0.065),
+      });
+    }
+    for (const side of [-1, 1] as const) {
+      const zLayer = side * 0.015 * r;
+      const path = (s: number): [number, number, number] => {
         const a = angleAt(s);
         const foot = 0.16 * (1 - smooth((a + 0.2) / 0.36));
-        return [side * r * Math.sin(a), -r * (Math.cos(a) + foot)];
+        const x = side * r * Math.sin(a);
+        const y = -r * (Math.cos(a) + foot);
+        return [x * cy, y, -side * x * sy + zLayer];
       };
       const finish = (u: number) => 1 - smooth((u - 0.87) / 0.075);
       const width = (u: number) => stroke * r * finish(u);
@@ -75,11 +91,12 @@ export default defineEffect({
         width: u => hot(u) * 1.14, color: 'core', glow: 0.85 });
       for (const tilt of [0, Math.PI / 2]) {
         fx.ribbon({ name: 'tips', dur: burn, head: 1, tail: 0,
-          path: (s, u) => {
-            const [x, y] = path(head(u));
+          path: (s, u): [number, number, number] => {
+            const [x, y, z] = path(head(u));
             const ray = (s * 2 - 1) * hot(u) * (tilt ? 2.25 : 3.3);
-            const angle = tilt + side * 0.24;
-            return [x + ray * Math.cos(angle), y + ray * Math.sin(angle)];
+            const angle = tilt + side * 0.24 + twinkle;
+            const dx = ray * Math.cos(angle);
+            return [x + dx * cy, y + ray * Math.sin(angle), z - side * dx * sy];
           }, width: u => hot(u) * 1.25, taper: s => (1 - Math.abs(2 * s - 1)) ** 2,
           color: ['accent', 'core', 'accent'], glow: 0.78 });
       }

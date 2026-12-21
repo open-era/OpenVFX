@@ -1,4 +1,151 @@
 import { defineShape } from '../core/define.ts';
+import type { Vec2 } from '../core/types.ts';
+
+type ExtrudeSpec = { kind: 'extrude'; outline: Vec2[]; depth: number };
+
+/** Scalloped CCW outline of N stacked round speaker cones joined by a central column when separated. */
+export function buildConesStackExtrude(count: number, radius: number, gap: number, baseZ: number, arcSegs = 6): ExtrudeSpec {
+  const poleW = radius * 0.36;
+  const halfGap = gap / 2;
+  const touches = halfGap < radius && Math.sqrt(Math.max(0, radius * radius - halfGap * halfGap)) > poleW;
+  const joinAng = touches ? Math.asin(Math.min(1, halfGap / radius)) : -Math.acos(Math.min(1, poleW / radius));
+  const rightPts: Vec2[] = [];
+
+  for (let c = 0; c < count; c++) {
+    const zc = baseZ + c * gap;
+    const startAng = c === 0 ? -Math.PI / 2 : (touches ? -joinAng : joinAng);
+    const endAng = c === count - 1 ? Math.PI / 2 : (touches ? joinAng : -joinAng);
+    for (let i = 0; i <= arcSegs; i++) {
+      // Avoid duplicating seam points between consecutive circles or the vertical center pole.
+      if (!(i === 0 && c > 0 && touches)) {
+        const a = startAng + ((endAng - startAng) * i) / arcSegs;
+        const x = Math.max(0, Math.cos(a) * radius);
+        const z = zc + Math.sin(a) * radius;
+        const prev = rightPts[rightPts.length - 1];
+        if (!prev || Math.hypot(x - prev[0], z - prev[1]) >= 1e-4) {
+          rightPts.push([x, z]);
+        }
+      }
+    }
+  }
+
+  const outline: Vec2[] = [...rightPts];
+  // Mirror back down the left side, omitting the top and bottom poles so no vertex repeats.
+  for (let i = rightPts.length - 2; i >= 1; i--) {
+    const p = rightPts[i]!;
+    if (p[0] > 1e-4) outline.push([-p[0], p[1]]);
+  }
+  return { kind: 'extrude', outline, depth: radius * 0.72 };
+}
+
+/** Single connected CCW outline of M rounded-box pool speaker cabinets resting on a thin bottom stage rail. */
+export function buildPoolRowExtrude(count: number, gap: number, bw: number, bh: number): ExtrudeSpec {
+  const cr = bh * 0.34;
+  const railH = bh * 0.14;
+  const railZ = -bh + railH;
+  const cornerSegs = 2;
+  const outline: Vec2[] = [];
+  const pushPt = (x: number, z: number): void => {
+    const prev = outline[outline.length - 1];
+    if (prev && Math.hypot(x - prev[0], z - prev[1]) < 1e-4) return;
+    outline.push([x, z]);
+  };
+  const arc = (cx: number, cz: number, a0: number, a1: number): void => {
+    for (let i = 0; i <= cornerSegs; i++) {
+      const a = a0 + ((a1 - a0) * i) / cornerSegs;
+      pushPt(cx + Math.cos(a) * cr, cz + Math.sin(a) * cr);
+    }
+  };
+  const xOf = (j: number): number => (j - 0.5 * (count - 1)) * gap;
+
+  // Flat bottom edge resting on z = -bh (placed flush on the floor z = 0).
+  const xFirst = xOf(0);
+  const xLast = xOf(count - 1);
+  pushPt(xFirst - bw + cr, -bh);
+  pushPt(xLast + bw - cr, -bh);
+  // Right outer corner up onto the top of the rightmost cabinet.
+  arc(xLast + bw - cr, -bh + cr, -Math.PI / 2, 0);
+  for (let j = count - 1; j >= 0; j--) {
+    const xc = xOf(j);
+    arc(xc + bw - cr, bh - cr, 0, Math.PI / 2);
+    arc(xc - bw + cr, bh - cr, Math.PI / 2, Math.PI);
+    if (j > 0) {
+      pushPt(xc - bw, railZ);
+      pushPt(xOf(j - 1) + bw, railZ);
+    }
+  }
+  // Left outer side down to the bottom-left rounded corner.
+  arc(xFirst - bw + cr, -bh + cr, Math.PI, Math.PI * 1.5);
+  return { kind: 'extrude', outline, depth: bw * 1.1 };
+}
+
+/** Three expanding echo rings around one speaker cone (circular in 3D via facing: 'floor', elliptical in 2D via size). */
+export const climbingPulseRing = defineShape({
+  name: 'climbing-pulse-ring',
+  about: 'Three expanding pulse echoes leaving one lit speaker cone.',
+  params: {
+    cone: 0, count: 4, radius: 0.334, reach: 0.6, band: 0.177, climbs: 1, phase: 0, calm: 0,
+  },
+  glsl: `vec4 shape(vec2 uv) {
+  float N = max(2.0, floor(p_count + 0.5));
+  float soft = step(0.2, EDGE);
+  float pxW = PIXEL * 0.5;
+  float climbs = max(1.0, floor(p_climbs + 0.5));
+  float u = fract(U * climbs + p_phase);
+  float uAct = clamp(u / 0.9, 0.0, 1.0);
+  float sClimb = -0.5 + uAct * (N + 2.3);
+  float envClimb = smoothstep(0.0, 0.05, u) * (1.0 - smoothstep(0.80, 0.965, u));
+  float sHold = (N - 1.0) * 0.58 + 0.09 * sin(U * 6.2831853 + PLAY * 6.2831853);
+  float s = mix(sClimb, sHold, p_calm);
+  float env = mix(envClimb, 1.0, p_calm);
+  float k = p_cone;
+  float dk = s - k;
+  if (p_calm > 0.5) {
+    float kC = clamp(floor(sHold + 0.5), 0.0, N - 1.0);
+    dk = abs(k - kC) < 0.5 ? fract(U + PLAY) * 1.95 : -1.0;
+  }
+  float R = max(p_radius, 0.01);
+  float r = length(uv);
+  float cov = 0.0;
+  vec3 col = c0;
+  for (int m = 0; m < 3; m++) {
+    float tt;
+    if (p_calm > 0.5) {
+      float phaseM = fract(U + PLAY + float(m) * 0.33);
+      tt = clamp((phaseM * 1.95) / 1.9, 0.0, 1.0);
+    } else {
+      float dj = dk - float(m) * 0.42;
+      tt = clamp(dj / 1.9, 0.0, 1.0);
+      if (dj < 0.0) tt = 0.0;
+    }
+    float gate = p_calm > 0.5 ? 1.0 : step(0.0, dk - float(m) * 0.42);
+    float live = smoothstep(0.0, 0.10, tt) * (1.0 - tt) * gate * mix(env, 1.0, p_calm);
+    if (live > 0.004) {
+      float rx = R * 0.94 + p_reach * (1.0 - (1.0 - tt) * (1.0 - tt));
+      float dist = r - rx;
+      float wWorld = p_band * (0.24 + 0.12 * float(m)) * (0.6 + 0.4 * live);
+      float halfW = wWorld * 0.5;
+      if (soft > 0.5) {
+        float d = abs(dist) - halfW;
+        float coreC = fillw(d, clamp(wWorld * 2.5, 0.05, 0.5));
+        float glowA = EDGE * 0.55 * halo(max(d, 0.0), halfW * 2.6 + 0.012);
+        float a = max(coreC, glowA) * live;
+        vec3 rcol = mix(mix(c0, c1, 0.78 * (1.0 - tt)), c2, tt * 0.75);
+        if (m > 0) rcol = mix(rcol, c2, 0.25 * float(m));
+        if (a > cov) { cov = a; col = rcol; }
+      } else {
+        float wF = max(wWorld, pxW * 2.1);
+        float d = abs(dist) - wF * 0.5;
+        float a = fillw(d, clamp(wF * 2.2, 0.06, 0.5)) * step(0.22, live * (m == 0 ? 1.0 : 0.86));
+        vec3 rcol = mix(mix(c0, c1, 0.7 * (1.0 - tt)), c2, tt * 0.75);
+        if (m > 0) rcol = mix(rcol, c2, 0.25 * float(m));
+        if (a > cov) { cov = a; col = rcol; }
+      }
+    }
+  }
+  return vec4(col, cov);
+}`,
+});
 
 // Two shaders draw the whole climbing-cone light show.
 //

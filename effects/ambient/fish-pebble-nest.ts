@@ -44,13 +44,17 @@ function build(fx: Fx) {
     const contact = place - (calm ? 0.025 : approach)/turn;
     const push = (u: number) => smooth((pass(u)-contact+0.016)/0.098);
     const delay = fx.rand.range(0,0.033);
+    // Each stone rests on the bed at its own relief height; the shove rolls it just off the
+    // floor and back down, so the rim has real thickness in space as well as a readable top view.
+    const seat = width*(0.12+0.20*Math.abs(twist)/0.48);
+    const hop = width*(0.18+0.12*Math.abs(roll)/1.55);
     fx.shape(nestStone, {
-      name: 'pebbles', dur: duration,
+      name: 'pebbles', space: 'ground', dur: duration,
       pos: u => {
         const t = push(u);
         const b = a - (calm ? 0.025 : approach)*(1-t);
         const d = from+(reach-from)*(t+0.14*Math.sin(Math.PI*t*2)*t);
-        return [d*Math.cos(b),d*Math.sin(b)];
+        return [d*Math.cos(b),d*Math.sin(b),seat+hop*Math.sin(Math.PI*t)];
       },
       size: u => width*smooth((u-delay)/0.06)*smooth((0.99-u-delay)/0.095),
       rot: u => a+Math.PI/2+twist-(1-push(u))*roll*(calm ? 0.15 : 1),
@@ -64,21 +68,25 @@ function build(fx: Fx) {
   const wakeEnd = 0.075 + 1.17*sweep;
   for (const side of [-1,1]) {
     fx.ribbon({
-      name: 'wake', dur: duration*wakeEnd, segments: 24,
+      name: 'wake', space: 'ground', dur: duration*wakeEnd, segments: 24,
       path: (s,t) => {
         const u = t*wakeEnd;
         const b = angle(u)+(s-0.46)*size*1.94/orbit;
         const d = lane(u)+side*size*(0.28+0.45*(1-s)+0.047*beat(u));
-        return [d*Math.cos(b),d*Math.sin(b)];
+        // The bow wave is a crest lifted off the bed between the stones and the fish.
+        const h = k*(0.16+0.10*Math.sin(Math.PI*s)+0.04*beat(u));
+        return [d*Math.cos(b),d*Math.sin(b),h];
       },
       width: t => wake*k*show(t*wakeEnd)*(1-tuck(t*wakeEnd))*(calm ? 0.52 : 1),
       taper: s => Math.sin(Math.PI*s)**0.7,
       color: ['secondary','primary','core'], glow: 0.32,
     });
   }
+  // The fish swims in the bed's water plane, hovering a hand's width above the stones,
+  // with a gentle heave on each tail beat and a shallow dip as it tucks in.
   fx.shape(nestFish, {
-    name: 'fish', dur: duration,
-    pos: u => [lane(u)*Math.cos(angle(u)),lane(u)*Math.sin(angle(u))],
+    name: 'fish', space: 'ground', dur: duration,
+    pos: u => [lane(u)*Math.cos(angle(u)),lane(u)*Math.sin(angle(u)),k*(0.46+0.07*beat(u)-0.08*tuck(u))],
     rot: u => angle(u)+Math.PI/2-0.12+(calm ? 0.06 : 0.68)*tuck(u),
     size: u => size*show(u), color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
     p: { beat: u => wag*beat(u)*(calm ? 0.2 : 1), curl: Math.min(0.39,0.5*size/orbit), paddle: u => 0.23*beat(u) },

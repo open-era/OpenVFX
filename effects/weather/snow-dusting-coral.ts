@@ -87,6 +87,9 @@ export default defineEffect({
     const step = 0.012;
     const shelves = Array.from({ length: Math.ceil(2 * half / step) + 1 }, () => [] as number[]);
     const surface = new Float32Array(shelves.length);
+    // Each arm is a branch in the water column too: it forks from its parent's
+    // depth and bows out of the fan, so the colony has front and back faces.
+    const sampled: { x: Float32Array; y: Float32Array; z: Float32Array }[] = [];
     for (const [x0, y0, x1, y1, x2, y2, x3, y3, diameter] of arms) {
       surface.fill(-1);
       const bend = fx.rand.range(-0.08, 0.08);
@@ -94,20 +97,38 @@ export default defineEffect({
       const x = (s: number) => cubic(x0, x1, x2 + bend, x3, s) * spread + sway * y(s);
       const w = diameter * thickness;
       const taper = (s: number) => (1 - 0.42 * s + 0.06 * Math.sin(13 * s)) * Math.sqrt(clamp01((1 - s) * 11));
+      const sx = new Float32Array(49), sy = new Float32Array(49);
+      for (let i = 0; i <= 48; i++) { sx[i] = x(i / 48); sy[i] = y(i / 48); }
+      let rootZ = 0, nearest = Infinity;
+      for (const prev of sampled) {
+        for (let i = 0; i < prev.x.length; i++) {
+          const d = (prev.x[i]! - sx[0]!) ** 2 + (prev.y[i]! - sy[0]!) ** 2;
+          if (d < nearest) { nearest = d; rootZ = prev.z[i]!; }
+        }
+      }
+      const lean = Math.atan2(sx[48]!, Math.max(0.35, sy[48]!));
+      const index = sampled.length;
+      const swing = (-0.32 * Math.sin(lean * 1.85) + 0.14 * Math.sin(index * 2.31 + 0.6)) * spread;
+      const bow = 0.11 * Math.cos(index * 1.73 + 0.4) * spread;
+      const z = (s: number) => rootZ + swing * s ** 1.35 + bow * Math.sin(Math.PI * s);
+      const sz = new Float32Array(49);
       for (let i = 0; i <= 48; i++) {
         const s = i / 48;
-        const cx = x(s) + half;
-        const cy = y(s);
+        const cx = sx[i]! + half;
+        const cy = sy[i]!;
         const r = w * taper(s) * 0.46;
+        const zs = z(s);
+        sz[i] = zs;
         for (let j = Math.max(0, Math.ceil((cx - r) / step)); j <= (cx + r) / step && j < surface.length; j++) {
           const dx = j * step - cx;
           surface[j] = Math.max(surface[j]!, cy + Math.sqrt(Math.max(0, r * r - dx * dx)));
         }
       }
       surface.forEach((level, j) => { if (level >= 0) shelves[j]!.push(level); });
-      fx.ribbon({ name: 'coral', path: (s, u) => [x(s) * retreat(u), y(s) * retreat(u)], segments: diameter > 0.24 ? 12 : 8, alpha: retreat,
+      sampled.push({ x: sx, y: sy, z: sz });
+      fx.ribbon({ name: 'coral', path: (s, u) => [x(s) * retreat(u), y(s) * retreat(u), z(s) * retreat(u)], segments: diameter > 0.24 ? 12 : 8, alpha: retreat,
         width: u => w * widthAt(u), taper, color: ['secondary', 'secondary', 'primary', 'primary'], glow: 0 });
-      fx.ribbon({ name: 'ridges', path: (s, u) => [x(s) * retreat(u) - w * taper(s) * 0.12 * widthAt(u), y(s) * retreat(u)], segments: diameter > 0.24 ? 12 : 8, alpha: retreat,
+      fx.ribbon({ name: 'ridges', path: (s, u) => [x(s) * retreat(u) - w * taper(s) * 0.12 * widthAt(u), y(s) * retreat(u), z(s) * retreat(u)], segments: diameter > 0.24 ? 12 : 8, alpha: retreat,
         width: u => w * 0.55 * widthAt(u), taper: s => taper(s) * smooth(s * 5),
         color: ['primary', 'accent', 'accent'], glow: 0.05 });
     }

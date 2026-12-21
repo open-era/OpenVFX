@@ -53,24 +53,33 @@ export default defineEffect({
       const t = unit(u / 0.82);
       return start + laps * (0.18 * t + 0.82 * t ** ramp);
     };
+    // 3D-first: the marquee stands upright in space as layered plates — the cabinet face at the
+    // back, the three reel sevens proud over the reel window, the lamp track over that and the
+    // payout glints floating furthest off the corners. Flat 2D hosts project every plate at z = 0
+    // and skip facing, so the 2D sheet keeps the exact drawing, layout, colour and timing.
+    const plane = (z: number) => (u: number): [number, number, number] => [0, 0, z * size(u)];
     fx.shape(prizeCase, { name: 'cabinet', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'core',
+      pos: plane(0), facing: 'upright',
       p: { height, rim, shine } });
     for (let i = -1; i <= 1; i++) {
       const lock = 0.34 + 0.18 * i;
       const charge = (u: number) => ease.smooth(unit((u - lock) / 0.09));
       const h = Math.min(prize, height - rim - 0.005, (0.79 - rim) / 2.45);
       fx.shape(prizeSeven, { name: 'sevens', dur: duration,
-        pos: u => [0.47 * i * size(u), 0], size: u => h * size(u) * (calm ? 1 : 0.78 + 0.22 * charge(u)),
+        pos: (u) => [0.47 * i * size(u), 0, 0.07 * size(u)],
+        facing: 'upright', size: u => h * size(u) * (calm ? 1 : 0.78 + 0.22 * charge(u)),
         color: 'primary', color2: 'accent', color3: 'secondary', p: { charge, shine: u => shine(u) * 3.4 - i * 1.7 } });
     }
     fx.shape(prizeLights, { name: 'bulbs', dur: duration, size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.48,
+      pos: plane(0.10), facing: 'upright',
       p: { height, across, down, radius, phase, tail, win, calm: calm ? u => 0.2 + 0.5 * u : 0 } });
     const twist = fx.rand.range(-0.24, 0.24);
     for (let i = 0; i < 4; i++) {
       const x = i % 2 ? 0.82 : -0.82;
       const y = i < 2 ? height : -height;
       const at = 0.745 + 0.013 * i;
-      fx.shape(burst, { name: 'glints', dur: duration, pos: u => [x * size(u), y * size(u)],
+      fx.shape(burst, { name: 'glints', dur: duration,
+        pos: (u) => [x * size(u), y * size(u), 0.15 * size(u)],
         size: u => size(u) * flare * (calm ? 0.48 : 1) * Math.sin(Math.PI * unit((u - at) / 0.145)),
         rot: u => twist + (calm ? 0 : (u-at) * 2.4), color: 'core', color2: 'accent', glow: 0.85,
         p: { spikes: 4, inner: 0.16, sharp: 2, jitter: 0, radius: 0.94 } });

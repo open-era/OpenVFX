@@ -16,7 +16,7 @@ import { defineShape } from '../core/define.ts';
 export const skiBuckleClasp = defineShape({
   name: 'ambient-ski-buckle-clasp',
   about: 'A stylized ski-boot cuff shell, toothed ratchet rack, and hinged plastic buckle lever that snaps down into the notch.',
-  params: { angle: 0.85, locked: 0, sheen: 0, teeth: 4, shrink: 1, px: 0 },
+  params: { angle: 0.85, locked: 0, sheen: 0, teeth: 4, shrink: 1, px: 0, layer: 0 },
   thin: 'shrink',
   glsl: `float sdRoundBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + vec2(r);
@@ -118,7 +118,7 @@ vec4 shape(vec2 uv) {
   float fFrost = mix(fillw(dFrost / sc, 0.12), step(dFrost, 0.0), hard) * fShell * frostStay;
 
   // Composite silhouette & rich role-balanced colours (primary lever, secondary shell, accent ratchet/bail/sheen).
-  float dAll = min(min(dShell, dRack), min(dHinge, min(dBail, dLever)));
+  float dAll = p_layer < 0.5 ? min(dShell, dRack) : (p_layer < 1.5 ? min(dBail, dLever) : dHinge);
   vec3 shellCol = mix(c1 * 0.82, c1 * 1.12, shellHi);
   shellCol = mix(shellCol, c1 * 0.65, fSeam * 0.6);
   shellCol = mix(shellCol, mix(c2, c0, 0.35), fFrost * 0.65);
@@ -133,18 +133,15 @@ vec4 shape(vec2 uv) {
   vec3 bailCol = mix(c2 * 0.92, c2 * 1.18, smoothstep(0.0, 0.09, lp.y));
   vec3 hingeCol = mix(c1 * 0.9, c2, 0.55);
 
-  vec3 col = shellCol;
-  float a = fShell;
-  col = mix(col, rackCol, fRack);
-  a = max(a, fRack);
-  col = mix(col, bailCol, fBail);
-  a = max(a, fBail);
-  col = mix(col, leverCol, fLever);
-  a = max(a, fLever);
-  col = mix(col, hingeCol, fHinge);
-  a = max(a, fHinge);
-  col = mix(col, c0 * 0.72, fRivet * 0.85);
-  a = max(a, fRivet);
+  vec3 col = mix(shellCol, rackCol, fRack);
+  float a = max(fShell, fRack);
+  if (p_layer > 1.5) {
+    col = mix(hingeCol, c0 * 0.72, fRivet * 0.85);
+    a = max(fHinge, fRivet);
+  } else if (p_layer > 0.5) {
+    col = mix(bailCol, leverCol, fLever);
+    a = max(fBail, fLever);
+  }
 
   // Crisp bright metallic snap highlight sweep across the locked buckle.
   col = mix(col, mix(c2, c0, 0.2) * 1.28, sheenMask * 0.88);

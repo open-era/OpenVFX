@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall, keys, lerp, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { tyreCompoundRing, tyreWheel } from '../../shapes/vehicle-tyre-compound-stripes.ts';
 
 type Param =
@@ -15,6 +15,88 @@ type Param =
 const DURATION = 1.25;
 // All layers close cleanly before this share so stepped themes (12 fps pixel, 15 fps toon) end spotless with no pop.
 const END_SHARE = 0.86;
+const TYRE_SEGS = 24;
+const TYRE_FRONT_Z = 0.258;
+// Closed cross-section [radius, away] around the viewer axle: front inner lip -> tread -> back inner lip -> barrel.
+const TYRE_PROFILE: readonly (readonly [number, number])[] = [
+  [0.41, -0.22],
+  [0.45, -0.245],
+  [0.6, -TYRE_FRONT_Z],
+  [0.735, -0.242],
+  [0.785, -0.185],
+  [0.785, 0.185],
+  [0.735, 0.242],
+  [0.6, TYRE_FRONT_Z],
+  [0.45, 0.245],
+  [0.41, 0.22],
+];
+
+/** Revolve the racing slick cross-section around the away axis and close the recessed hub cavity with a brake disc. */
+function makeTyreSolid() {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const m = TYRE_PROFILE.length;
+  const pNorm: (readonly [number, number])[] = TYRE_PROFILE.map((_, j) => {
+    const prev = TYRE_PROFILE[(j + m - 1) % m]!;
+    const curr = TYRE_PROFILE[j]!;
+    const next = TYRE_PROFILE[(j + 1) % m]!;
+    const dr = next[0] - prev[0];
+    const dy = next[1] - prev[1];
+    const len = Math.hypot(dr, dy) || 1;
+    // Outward profile normal for [r, away] moving front -> tread -> back -> inner barrel.
+    return [dy / len, -dr / len] as const;
+  });
+
+  for (let i = 0; i < TYRE_SEGS; i += 1) {
+    const t = (i / TYRE_SEGS) * TAU;
+    const ct = Math.cos(t);
+    const st = Math.sin(t);
+    for (let j = 0; j < m; j += 1) {
+      const [r, y] = TYRE_PROFILE[j]!;
+      const [nr, ny] = pNorm[j]!;
+      positions.push(r * ct, y, r * st);
+      normals.push(nr * ct, ny, nr * st);
+    }
+  }
+  for (let i = 0; i < TYRE_SEGS; i += 1) {
+    const nextI = (i + 1) % TYRE_SEGS;
+    for (let j = 0; j < m; j += 1) {
+      const nextJ = (j + 1) % m;
+      const a = i * m + j;
+      const b = i * m + nextJ;
+      const c = nextI * m + nextJ;
+      const d = nextI * m + j;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+
+  // Recessed dark inner brake disc inside the alloy barrel so the rim reads solid from 45 degrees.
+  const discR = 0.415;
+  for (const [y, ny] of [
+    [0.08, -1],
+    [0.14, 1],
+  ] as const) {
+    const center = positions.length / 3;
+    positions.push(0, y, 0);
+    normals.push(0, ny, 0);
+    for (let i = 0; i < TYRE_SEGS; i += 1) {
+      const t = (i / TYRE_SEGS) * TAU;
+      positions.push(discR * Math.cos(t), y, discR * Math.sin(t));
+      normals.push(0, ny, 0);
+    }
+    for (let i = 0; i < TYRE_SEGS; i += 1) {
+      const a = center + 1 + i;
+      const b = center + 1 + ((i + 1) % TYRE_SEGS);
+      if (ny < 0) indices.push(center, a, b);
+      else indices.push(center, b, a);
+    }
+  }
+
+  return { kind: 'custom' as const, positions, indices, normals };
+}
+
+const TYRE_SOLID = makeTyreSolid();
 
 /** Shared builder for normal and reduced-motion (`calm`) plays. */
 function buildStripes(fx: Fx<Param>, calm: boolean): void {
@@ -32,6 +114,9 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
 
   const endTime = DURATION * END_SHARE;
   const scale = wheelSize * (0.88 + 0.12 * k);
+  // Grounded mesh effects originate on the floor; lift the wheel so the slick tread rests on y = 0.
+  const liftY = 0.81 * scale;
+  const frontZ = TYRE_FRONT_Z * scale;
   const startAngle = 0.45 + fx.rand.range(-0.18, 0.18);
   const totalSpin = calm ? 0.35 : spinSpeed * TAU;
   const closeU = 0.8;
@@ -44,9 +129,25 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
     return flat && s < 0.36 ? 0 : Math.max(0, s);
   };
 
-  // 1. Rotating slick racing tyre and multi-spoke alloy rim spinning fast on its stand and decelerating smoothly.
+  // 1. Solid 3D slick tyre carcass behind the rotating alloy rim and ribbed front sidewall face.
+  fx.mesh({
+    name: 'wheel',
+    geometry: TYRE_SOLID,
+    pos: [0, 0, liftY],
+    dur: endTime,
+    size: (u) => scale * wheelShrink(u),
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    rim: 0.42,
+    emissive: 0,
+    alpha: flat ? 1 : keys([0, 0.75], [0.08, 1], [closeU, 1], [0.96, 0]),
+    fallback: 'none',
+  });
   fx.shape(tyreWheel, {
     name: 'wheel',
+    pos: [0, liftY, frontZ + 0.012],
+    facing: 'upright',
     dur: endTime,
     size: scale,
     color: 'secondary',
@@ -68,6 +169,8 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
   const sweepEndU = Math.max(0.32, Math.min(0.62, 0.68 / Math.sqrt(Math.max(0.6, spinSpeed))));
   fx.shape(tyreCompoundRing, {
     name: 'stripe',
+    pos: [0, liftY, frontZ + 0.026],
+    facing: 'upright',
     at: 0.04,
     dur: endTime - 0.04,
     size: scale,
@@ -93,18 +196,20 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // 3. Orbital rotational speed arcs hugging just outside the spinning tread while the wheel is turning fast.
+  // 3. Orbital rotational speed arcs hugging the spinning 3D tread depth while the wheel is turning fast.
   const arcDur = Math.max(0.36, endTime * 0.7);
   const arcW = Math.min(0.2, 0.125 * (scale / 1.55));
   for (const offset of [0, Math.PI]) {
+    const zSign = offset === 0 ? 1 : -1;
     fx.ribbon({
       name: 'spinArcs',
       at: 0.02,
       dur: arcDur,
-      path: (s, u) => {
+      path: (s, u): Vec3 => {
         const spinA = offset + (calm ? 0 : totalSpin * 0.55 * ease.outCubic(u)) + lerp(-0.88, 0.88, s);
         const r = scale * 0.94;
-        return [Math.cos(spinA) * r, Math.sin(spinA) * r];
+        const z = zSign * frontZ * 0.8 * Math.sin(s * Math.PI) + zSign * frontZ * 0.25 * (s - 0.5);
+        return [Math.cos(spinA) * r, liftY + Math.sin(spinA) * r, z];
       },
       head: calm ? 0.85 : ramp(0.15, 1, ease.outCubic),
       tail: calm ? 0.15 : keys([0, 0], [0.42, 0], [0.9, 1]),
@@ -121,7 +226,7 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
   if (fx.p.droplets >= 1) {
     const contactR = scale * ringRadius;
     const brushX = Math.cos(startAngle) * contactR;
-    const brushY = Math.sin(startAngle) * contactR;
+    const brushY = liftY + Math.sin(startAngle) * contactR;
     const tangentDir = startAngle + Math.PI * 0.5;
     fx.sprites({
       name: 'droplets',
@@ -131,6 +236,7 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
       emit: Math.max(0.18, endTime * sweepEndU * 0.72),
       life: [0.22, 0.42],
       from: { shape: 'disc', r: 0.14, at: [brushX, brushY] },
+      depthOffset: (p) => frontZ + 0.035 + (p.r[3] - 0.25) * 0.9 * scale * p.u,
       dir: tangentDir,
       spread: 1.05,
       speed: [2.4 * k, 5.2 * k],
@@ -155,7 +261,8 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.glints * n,
       emit: 0.24,
       life: [0.18, 0.34],
-      from: { shape: 'ring', r: scale * ringRadius },
+      from: { shape: 'ring', r: scale * ringRadius, at: [0, liftY] },
+      depthOffset: (p) => frontZ + 0.05 + p.r[3] * 0.14 * scale,
       spread: 6.28,
       speed: [0.25 * k, 0.8 * k],
       drag: 2.8,
@@ -171,6 +278,7 @@ function buildStripes(fx: Fx<Param>, calm: boolean): void {
   // 6. Pit-stand overhead work lamp highlighting the glossy compound stripe.
   fx.light({
     name: 'light',
+    pos: [0, liftY],
     dur: endTime - 0.04,
     color: 'primary',
     intensity: keys([0, 0.6 * k], [sweepEndU, 1.8 * k], [closeU, 1.2 * k], [1, 0]),
@@ -197,9 +305,11 @@ export default defineEffect({
   events: ['ui.ready', 'ui.confirm', 'dash'],
   timing: 'once',
   duration: DURATION,
+  center: [0, 1.25],
   extent: 2.1,
   extentMax: 3.1,
   elemental: true,
+  kind: 'trace',
   params: {
     ringWidth: {
       default: 0.11,

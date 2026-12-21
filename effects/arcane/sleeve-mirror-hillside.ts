@@ -12,10 +12,16 @@ const QUAD = 1.40;
 const MIRROR_DUR = DURATION * 0.9;
 // Centre of the glass oval as a share of the quad half-size.
 const GLASS_Y = 0.24;
+const BASE = 0.965;
+const oval = Array.from({ length: 36 }, (_, i) => {
+  const a = i * Math.PI / 18;
+  // Inset the lower edge inside the beaded rim in the foreshortened flat projection.
+  return [0.526 * Math.cos(a), BASE + GLASS_Y + 0.015 + 0.645 * Math.sin(a)] as const;
+});
 
 /** Shared builder for the full and reduced-motion plays (`calm` stills the glint and slows the motes). */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const { radius, crest, sun, sheen, folds, trim, motes, glints, spread } = fx.p;
+  const { radius, crest, sun, sheen, folds, trim, motes, glints, spread } = fx.p as Record<Params, number>;
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
@@ -33,8 +39,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const reveal = keys([0, 0], [0.14, 0], [0.58, 1], [0.93, 1], [1, 1]);
   const sweep = (u: number): number => -1.05 + 2.15 * ease.inOut(Math.min(1, Math.max(0, (u - 0.40) / 0.45)));
 
+  // The silver and the gilding sit just proud of the bevel. All surfaces
+  // grow about the bottom hem so the handle stays planted during the reveal.
+  const face = (z: number) => ({
+    facing: 'upright' as const,
+    pos: (u: number) => [0, BASE * size(u), z * size(u)] as const,
+  });
+  const mounting = { name: 'frame', dur: MIRROR_DUR, size, color: 'accent', color2: 'secondary',
+    color3: 'core', emissive: 0, fallback: 'none' } as const;
+  fx.mesh({ ...mounting, geometry: { kind: 'extrude', outline: oval, depth: 0.16, bevel: 0.028 } });
+  fx.mesh({ ...mounting, geometry: { kind: 'lathe', segments: 16, profile: [
+    [0.11, 0.045], [0.11, 0.14], [0.038, 0.49], [0.055, 0.505], [0.055, 0.536], [0.04, 0.68],
+  ] } });
+  fx.mesh({ ...mounting, geometry: { kind: 'extrude', depth: 0.095, bevel: 0.012,
+    outline: [[0, 1.84], [0.06, 1.90], [0, 1.96], [-0.06, 1.90]] } });
+
   // 1. The mirror glass: silver clearing from the top into sky and a rising sun.
   fx.shape(mirrorSky, {
+    ...face(0.082),
     name: 'hillside',
     dur: MIRROR_DUR,
     size,
@@ -47,6 +69,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // 2. The miniature hills and the tarn holding the sky, rising from the bottom of the glass.
   fx.shape(mirrorLand, {
+    ...face(0.087),
     name: 'hillside',
     dur: MIRROR_DUR,
     size,
@@ -59,6 +82,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // 3. A band of sheen crossing the glass once the hillside stands.
   fx.shape(mirrorGleam, {
+    ...face(0.092),
     name: 'gleam',
     dur: MIRROR_DUR,
     size,
@@ -70,9 +94,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // 4. The gilt frame, finial and grip of the hand mirror.
   fx.shape(mirrorFrame, {
+    ...face(0.10),
     name: 'frame',
     dur: MIRROR_DUR,
-    size,
+    // Leave room to antialias the tip of the diamond without moving the rim.
+    size: u => 1.08 * size(u),
     color: 'accent',
     color2: 'secondary',
     color3: 'core',
@@ -81,7 +107,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // 5. The draped sleeve cuff wrapped around the grip.
+  fx.mesh({ ...mounting, name: 'sleeve', color: 'primary', color3: 'accent',
+    geometry: { kind: 'extrude', depth: 0.22, bevel: 0.025, outline: [
+      [-0.575, 0.10], [-0.485, 0.38], [-0.27, 0.455], [0, 0.49], [0.27, 0.455], [0.485, 0.38],
+      [0.575, 0.10], [0.32, 0.045], [0, 0], [-0.32, 0.045],
+    ] },
+  });
   fx.shape(sleeveWrap, {
+    ...face(0.115),
     name: 'sleeve',
     dur: MIRROR_DUR,
     size,
@@ -100,7 +133,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: MIRROR_DUR * 0.36,
     count: Math.max(1, Math.round(motes * fx.intensity)),
     life: [0.5, 0.85],
-    from: { shape: 'disc', r: 0.30 * quad, at: [0, 0.26 * quad] },
+    from: { shape: 'disc', r: 0.30 * quad, at: [0, (BASE + 0.26) * quad] },
+    depthOffset: p => quad * (0.10 + (0.12 + 0.35 * p.r[3]) * p.u),
     dir: UP,
     spread,
     speed: calm ? [0.25 * reach, 0.55 * reach] : [0.42 * reach, 0.92 * reach],
@@ -122,7 +156,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: MIRROR_DUR * 0.42,
     count: Math.max(1, Math.round(glints * fx.intensity)),
     life: [0.18, 0.32],
-    from: { shape: 'box', w: 0.84 * quad, h: 1.12 * quad, at: [0, GLASS_Y * quad] },
+    from: { shape: 'box', w: 0.84 * quad, h: 1.12 * quad, at: [0, (BASE + GLASS_Y) * quad] },
+    depthOffset: p => quad * (0.11 + 0.035 * p.r[2]),
     speed: [0.05, 0.30],
     drag: 2.4,
     rot: [0, Math.PI],
@@ -161,9 +196,10 @@ export default defineEffect({
   events: ['spell.cast', 'spawn', 'ui.ready'],
   timing: 'once',
   duration: DURATION,
+  center: [0, 1.45],
   extent: 2.3,
-  // At the largest radius the mirror fills ±2.1 units and the highest rising motes reach about 2.3 units.
-  extentMax: 2.6,
+  // Allow for the largest mirror opening above the planted cuff and the rising motes.
+  extentMax: 3.25,
   elemental: true,
   kind: 'reflect',
   objects: ['frame', 'sleeve'],

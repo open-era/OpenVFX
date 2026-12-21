@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { shaving } from '../../shapes/wood-shaving-ripple.ts';
 
 type Controls = 'size' | 'breadth' | 'curl' | 'ridges' | 'depth' | 'speed' | 'grain';
@@ -11,10 +11,21 @@ function pass(motion: number) {
     const envelope = keys([0, 0], [0.08, 0.72], [0.2, 1], [0.72, 1], [0.85, 0.78], [0.97, 0]);
     const reach = size * Math.sqrt(fx.intensity);
     const travel = (u: number) => motion * speed * (1 - (1 - u) ** 2);
+    const span = (u: number) => reach * envelope(u);
+    // The curled shaving is a strip standing in space: the whole drawing turns a little to one side and
+    // leans back toward the lit floor camera, so the curl has a real profile from any angle. Its three
+    // layers ride at separate depths with the cut edge proud of the ridges and the ridges proud of the
+    // wooden body. Depth scales with the current half span so a shrinking shaving keeps its layers
+    // together; 2D hosts ignore z and facing, so the planar projection is unchanged.
+    const yaw = 0.26;
+    const pitch = 0.30;
+    const facing: Vec3 = [Math.cos(pitch) * Math.sin(yaw), Math.sin(pitch), Math.cos(pitch) * Math.cos(yaw)];
+    const layerZ = (cut: number, u: number) => (cut - 1) * 0.018 * span(u);
     for (const [cut, name] of ['shaving', 'ridges', 'cutEdge'].entries()) {
       const dyed = fx.recoloured(name);
       fx.shape(shaving, {
-        name, size: u => reach * envelope(u), glow: 0,
+        name, size: span, glow: 0, facing,
+        pos: (u): [number, number, number] => [0, 0, layerZ(cut, u)],
         color: dyed ? (cut === 1 ? 'accent' : 'primary') : 'gold',
         color2: dyed ? 'secondary' : 'gold', color3: 'core',
         p: { breadth, curl, ridges, depth, travel, seed, cut, grain },

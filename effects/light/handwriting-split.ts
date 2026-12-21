@@ -53,26 +53,32 @@ function write(fx: Fx) {
       const dx = cx * .29 + fx.rand.range(-.29, .29);
       const dy = row === 2 ? fx.rand.range(-1.12, -.73)
         : side * fx.rand.range(.43, 1.12) + (row === 0 ? .49 : -.39);
+      const dz = side * fx.rand.range(.55, 1.35) * (row === 2 ? .72 : 1) + fx.rand.range(-.32, .32);
       const twist = fx.rand.range(.32, 1.28) * side * (row === 2 ? .51 : 1);
+      const rowZ = row === 0 ? .22 : row === 1 ? -.06 : .34;
       const fracture = breakAt + fx.rand.range(-.038, .038);
       const end = spread === 0 ? .94 : fx.rand.range(.88, .985);
       const split = (u: number) => ease.outCubic(unit((u - fracture) / (.998 - fracture))) * spread * (calm ? .21 : 1);
       const head = (u: number) => unit((u - start) * count / span - i);
       const tail = (u: number) => spread === 0 ? 0 : unit((u - end + .14) / .14) ** 2;
-      const path = (s: number, u: number): Vec2 => {
+      const path = (s: number, u: number, zLayer = 0): [number, number, number] => {
         const t = (i + s) * knots;
         const [x, y] = point(line, t);
         const gap = split(u), angle = twist * gap;
         const c = Math.cos(angle), h = Math.sin(angle);
         const shake = calm ? 0 : tremor * (.28 + .72 * unit((u - .18) / .36)) * (1 - unit(gap)) / (1 + 4 * tremor);
         const wave = phase + row * 3 + u * 142;
+        const archZ = rowZ - .14 * x * x + .12 * Math.sin(t * .42 + row) + .08 * (y - .4);
+        const z = archZ + dz * gap + Math.sin(angle * .85) * (x - cx) * .72
+          + shake * (Math.sin(wave * 1.13 + t * .68) + .4 * Math.cos(t * 2.4 + wave)) + zLayer;
         return [cx + (x - cx) * c - (y - cy) * h + dx * gap + tilt * (y - .3)
           + shake * (Math.sin(wave + t * .31) + .39 * Math.sin(t * 3 + wave * 1.7)),
           base + cy + (x - cx) * h + (y - cy) * c + dy * gap + x * .064
-          + shake * (Math.cos(wave * 1.28 + t * .44) + .53 * Math.cos(t * 2.1 - wave))];
+          + shake * (Math.cos(wave * 1.28 + t * .44) + .53 * Math.cos(t * 2.1 - wave)),
+          z];
       };
       const band = {
-        path, head, tail, dur: fx.duration, segments: Math.ceil(knots * 2.2),
+        head, tail, dur: fx.duration, segments: Math.ceil(knots * 2.2),
         taper: (s: number) => {
           const j = i + s;
           return (.83 - .23 * Math.cos(j * knots * 1.12)) * (.22 + .78 * unit(Math.min(j, count - j) * 6));
@@ -81,11 +87,11 @@ function write(fx: Fx) {
       const weight = (u: number) => pressure * (row === 2 ? .8 : 1)
         * (spread === 0 ? unit((end - u) / .17) : 1 - tail(u))
         * (1 + .35 * (1 - unit(Math.abs(u - fracture) * 15)) * spread);
-      fx.ribbon({ ...band, name: 'aura', width: u => weight(u) * (flat ? 1.52 : 2.85),
+      fx.ribbon({ ...band, path: (s, u) => path(s, u, -.025), name: 'aura', width: u => weight(u) * (flat ? 1.52 : 2.85),
         color: ['secondary', 'primary', 'secondary'], alpha: flat ? 1 : .42, glow: flat ? 0 : .68 });
-      fx.ribbon({ ...band, name: 'ink', width: u => weight(u) * .81,
+      fx.ribbon({ ...band, path: (s, u) => path(s, u, 0), name: 'ink', width: u => weight(u) * .81,
         color: ['primary', 'accent', 'core', 'accent', 'primary'], glow: .71 });
-      fx.ribbon({ ...band, name: 'nib', width: u => weight(u) * 1.38, segments: 6,
+      fx.ribbon({ ...band, path: (s, u) => path(s, u, .025), name: 'nib', width: u => weight(u) * 1.38, segments: 6,
         tail: u => head(u - .022), color: ['primary', 'core', 'core'], glow: 1 });
     }
   }

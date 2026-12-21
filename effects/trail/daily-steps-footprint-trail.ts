@@ -68,7 +68,8 @@ function buildTrail(fx: Fx<Params>, calm: boolean): void {
     name: 'sunriseWash',
     at: 0.02,
     dur: rayDur,
-    pos: [0, 0.46],
+    pos: [0, 0.46, -1.55],
+    facing: 'upright',
     size: [rayHalfW, rayHalfH],
     color: 'accent',
     color2: 'primary',
@@ -88,6 +89,7 @@ function buildTrail(fx: Fx<Params>, calm: boolean): void {
   // 2. Morning dew-covered meadow grass field beneath the walking trail.
   fx.shape(dewMeadowField, {
     name: 'dewField',
+    space: 'ground',
     at: 0,
     dur: fieldDur,
     pos: [0, -0.10],
@@ -110,12 +112,15 @@ function buildTrail(fx: Fx<Params>, calm: boolean): void {
   const wakeW = (0.075 + 0.036 * sparkleScale) * (pixel ? 1.15 : 1);
   fx.ribbon({
     name: 'stepTrail',
+    space: 'ground',
     at: firstStepAt,
     dur: wakeDur,
     segments: 28,
     path: (s) => {
       const x = lerp(-halfSpan - 0.08, halfSpan + 0.08, s);
-      return [x, pathCenterY(x) - 0.10];
+      // Dew thread hovers just above the meadow floor: z is height in ground space.
+      const lift = 0.05 + 0.075 * Math.sin(clamp01(s) * Math.PI);
+      return [x, pathCenterY(x) - 0.10, lift];
     },
     head: ramp(0.06, 1, ease.out),
     tail: ramp(0, 0.96, ease.inOut),
@@ -151,6 +156,7 @@ function buildTrail(fx: Fx<Params>, calm: boolean): void {
 
     fx.shape(dewFootprint, {
       name: 'footprints',
+      space: 'ground',
       at: stepAt,
       dur: printDur,
       pos: [px, py],
@@ -186,9 +192,11 @@ function buildTrail(fx: Fx<Params>, calm: boolean): void {
 
     fx.shape(dewSparkleStar, {
       name: 'dewSparkles',
+      space: 'ground',
+      facing: 'camera',
       at: stepAt + 0.02,
       dur: sparkDur,
-      pos: [px + rimOffX, py + rimOffY],
+      pos: [px + rimOffX, py + rimOffY, 0.09],
       size: sparkSize,
       rot: calm ? 0 : ramp(rotJitter - 0.22, rotJitter + (isLast ? 0.65 : 0.28), ease.outCubic),
       color: 'core',
@@ -235,6 +243,7 @@ function buildTrail(fx: Fx<Params>, calm: boolean): void {
       count: dropletCount,
       life: [0.28, 0.48],
       from: { shape: 'line', from: [-halfSpan, pathCenterY(-halfSpan)], to: [halfSpan, pathCenterY(halfSpan)] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.8 * p.u,
       dir: Math.PI * 0.45,
       spread: 1.4,
       speed: [0.75, 1.85],
@@ -257,6 +266,7 @@ function buildTrail(fx: Fx<Params>, calm: boolean): void {
       count: mistCount,
       life: [0.34, 0.54],
       from: { shape: 'box', w: halfSpan * 1.9, h: 0.55, at: [0, 0.06] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.0 * p.u,
       dir: Math.PI * 0.5,
       spread: 1.8,
       speed: [0.22, 0.72],

@@ -20,13 +20,16 @@ function spill(fx: Fx<SpillParam>, calm: boolean) {
     const spread = (u: number) => radius * depth * height * swell(u);
     // Solid pools shrink on release, so keep their bright patch seated in the wash.
     const lift = flat ? 0.12 : 0.38;
+    const layerZ = bloom ? 0 : side === 0 ? 0 : side < 0 ? 0.015 : 0.03;
     fx.shape(ambientSpill, {
       name, color, color2,
       space: bloom ? undefined : 'ground',
+      ...(bloom ? { facing: 'floor' as const } : {}),
       size: [(u) => radius * width * swell(u), spread],
       pos: (u) => [
         radius * side * (separation + breath * 0.4 * wave(u)),
         bloom ? spread(u) * lift : radius * depth * side * (tilt + breath * wave(u + 0.25)),
+        layerZ,
       ],
       rot: tilt + side * 0.21,
       glow: flat ? 0 : 0.48,
@@ -40,6 +43,11 @@ function spill(fx: Fx<SpillParam>, calm: boolean) {
   pool('reflection', 'primary', 'secondary', -1, 0.68, 0.7, -0.38, 0.68);
   pool('bounce', 'accent', 'primary', 1, 0.68, 0.78, 0.3, bounce);
   pool('hotspot', 'primary', 'core', 0, focus, focus * 0.84, 0.18, 0.8);
+  fx.light({
+    name: 'wash', color: 'primary', radius: radius * 1.4, space: 'ground',
+    intensity: (u) => (0.65 + 0.18 * wave(u)) * Math.min(fx.intensity, 2),
+    close: { alpha: fade },
+  });
   fx.sound('rise', { volume: 0.12, pitch: 0.76 });
 }
 

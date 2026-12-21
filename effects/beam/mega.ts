@@ -14,18 +14,15 @@ const TOTAL_DUR = 2.55;
  * while ripples and shock rings glide gently with no camera shake, zoom punch, screen flash or violent starburst.
  */
 function buildMega(fx: Fx<Param>, calm: boolean): void {
-  const W = fx.p.width;
-  const L = fx.p.length;
+  const { width: W, length: L, windup, duration: fireDur, ripple, rings, dust: dustCount, motes: moteCount } = fx.p as Record<Param, number>;
   const halfW = W * 0.5;
-  const windup = fx.p.windup;
-  const fireDur = fx.p.duration;
   const fireEnd = windup + fireDur;
   const n = fx.intensity;
   const k = Math.sqrt(fx.intensity);
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
-  const ringCount = Math.round(fx.p.rings);
+  const ringCount = Math.round(rings);
 
   // Quad framing for the beam and its marching rings: generous padding on all four sides so neither
   // the muzzle cap, the tapered tip, peak ripples nor the neon outer halo ever touch the quad border.
@@ -69,6 +66,7 @@ function buildMega(fx: Fx<Param>, calm: boolean): void {
     name: 'charge', sprite: 'spark', count: streakCount, emit: streakEmit, life: [streakLife * 0.72, streakLife * 0.98],
     from: { shape: 'ring', r: halfW * 1.4 }, speed: 0,
     pull: { to: [0, 0], over: ease.in },
+    depthOffset: (p) => (p.r[3] - 0.5) * W * (1 - ease.in(p.u)),
     rot: 'radial',
     size: [0.075 * k, 0.12 * k], aspect: [3.4, 5.8],
     sizeOver: pix ? keys([0, 0.4], [0.2, 1], [0.82, 0.85], [1, 0]) : keys([0, 0.2], [0.2, 1], [0.85, 0.75], [1, 0]),
@@ -104,7 +102,7 @@ function buildMega(fx: Fx<Param>, calm: boolean): void {
   };
 
   fx.shape(megaBeam, {
-    name: 'beam', at: windup, dur: fireDur, pos: [beamCx, 0], size: [beamHw, beamHh],
+    name: 'beam', at: windup, dur: fireDur, pos: [beamCx, 0, 0], facing: 'upright', size: [beamHw, beamHh],
     color: 'primary', color2: 'secondary', color3: 'core', glow: calm ? 0.45 : 0.88,
     alpha: calm && soft ? keys([0, 0.62], [thinStart, 0.62], [0.98, 0]) : 1,
     p: {
@@ -113,9 +111,23 @@ function buildMega(fx: Fx<Param>, calm: boolean): void {
       left: padLeft,
       reach: beamReach,
       thick: beamThick,
-      ripple: calm ? fx.p.ripple * 0.12 : fx.p.ripple,
+      ripple: calm ? ripple * 0.12 : ripple,
       speed: calm ? 0 : 4.5,
       core: calm ? 0.2 : 0.36,
+    },
+  });
+
+  // A hot filament ripples through the upper core, meeting the axis at both caps.
+  const phase = fx.rand.angle();
+  fx.ribbon({
+    name: 'beam', at: windup, dur: fireDur, color: 'core', glow: calm ? 0.45 : 0.88,
+    width: (u) => W * (calm ? 0.08 : 0.13) * beamThick(u),
+    taper: (s) => Math.sin(Math.PI * s) * (1 - 0.24 * s),
+    path: (s, u) => {
+      const x = L * beamReach(u) * s;
+      const angle = phase + x * 2.3 / halfW - (calm ? 0 : u * fireDur * 5);
+      const r = halfW * beamThick(u) * Math.sin(Math.PI * s);
+      return [x, r * (0.25 + 0.04 * Math.sin(angle)), r * 0.27 * Math.cos(angle)];
     },
   });
 
@@ -124,7 +136,7 @@ function buildMega(fx: Fx<Param>, calm: boolean): void {
   if (ringCount > 0) {
     const ringSpeed = calm ? 0 : (L / Math.max(ringCount, 1)) * 1.45;
     fx.shape(megaRings, {
-      name: 'rings', at: windup, dur: fireDur, pos: [beamCx, 0], size: [beamHw, ringHh],
+      name: 'rings', at: windup, dur: fireDur, pos: [beamCx, 0, 0], facing: 'upright', size: [beamHw, ringHh],
       color: 'accent', color2: 'core', color3: 'secondary', glow: calm ? 0.45 : 0.88,
       alpha: calm && soft ? keys([0, 0.6], [thinStart, 0.6], [0.98, 0]) : 1,
       p: {
@@ -183,7 +195,6 @@ function buildMega(fx: Fx<Param>, calm: boolean): void {
   }
 
   // ---- 5. Torn-up floor dust & debris chunks churning along the ground beneath the beam.
-  const dustCount = fx.p.dust;
   if (dustCount >= 1) {
     const dustAt = windup + 0.04;
     const dustEmit = Math.max(0.14, Math.min(fireDur * 0.78, TOTAL_DUR - 0.54 - dustAt));
@@ -196,6 +207,7 @@ function buildMega(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'dust', sprite: 'puff', at: dustAt, count: Math.round(dustCount * 0.65 * n), emit: dustEmit,
       life: [0.28, 0.44], from: { shape: 'line', from: dustLineFrom, to: dustLineTo },
+      depthOffset: (p) => (p.r[3] - 0.5) * W * (0.45 + p.u),
       dir: -0.08, spread: 0.42, speed: [2.2, 4.8], drag: 2.6, gravity: -1.8,
       size: [0.46 * puffScale, 0.8 * puffScale],
       sizeOver: pix ? keys([0, 0.4], [0.22, 1], [0.76, 0.9], [1, 0]) : keys([0, 0.35], [0.24, 1.1], [0.74, 0.95], [1, 0]),
@@ -208,6 +220,7 @@ function buildMega(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'dust', sprite: 'shard', at: dustAt, count: Math.round(dustCount * 0.38 * n), emit: dustEmit,
       life: [0.26, 0.42], from: { shape: 'line', from: dustLineFrom, to: dustLineTo },
+      depthOffset: (p) => (p.r[3] - 0.5) * W * (0.45 + p.u),
       dir: 0.65, spread: 0.65, speed: [3.0, 6.2], drag: 1.4, gravity: 9.5,
       size: [0.13 * k, 0.22 * k], aspect: [1.4, 2.3],
       sizeOver: pix ? keys([0, 0.6], [0.2, 1], [0.78, 0.85], [1, 0]) : fall(0.4),
@@ -217,7 +230,6 @@ function buildMega(fx: Fx<Param>, calm: boolean): void {
   }
 
   // ---- 6. High-energy sparks shedding along the beam & prominent drifting afterglow motes left behind.
-  const moteCount = fx.p.motes;
   if (moteCount >= 1) {
     // Fast crackling sparks streaming outward off the beam edges while firing.
     const sparkAt = windup + 0.06;
@@ -225,6 +237,7 @@ function buildMega(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'motes', sprite: 'spark', at: sparkAt, count: Math.round(moteCount * 0.48 * n), emit: sparkEmit,
       life: [0.2, 0.36], from: { shape: 'box', w: L * 0.88, h: W * 0.78, at: [L * 0.46, 0] },
+      depthOffset: (p) => (p.r[3] - 0.5) * W * (0.78 + 0.7 * p.u),
       dir: 0, spread: 0.75, speed: calm ? [1.2, 2.8] : [3.2, 6.8], drag: 2.6, gravity: 3.0,
       size: [0.085 * k, 0.14 * k], aspect: [2.6, 4.6],
       sizeOver: pix ? keys([0, 0.5], [0.2, 1], [0.78, 0.75], [1, 0]) : fall(0.35),
@@ -241,6 +254,7 @@ function buildMega(fx: Fx<Param>, calm: boolean): void {
       life: [maxLife * 0.65, maxLife],
       from: { shape: 'box', w: L * 0.94, h: W * 0.72, at: [L * 0.48, 0] },
       dir: 0, spread: 1.5, speed: [0.3, 1.1], drag: 1.4, gravity: -1.8,
+      depthOffset: (p) => (p.r[3] - 0.5) * W * (0.72 + 0.4 * p.u),
       wobble: { amp: 0.16, freq: 2.2 },
       size: [0.14 * k, 0.24 * k],
       sizeOver: pix ? keys([0, 0.45], [0.18, 1], [0.75, 0.85], [1, 0]) : keys([0, 0.25], [0.18, 1], [0.72, 0.85], [1, 0]),
@@ -289,6 +303,7 @@ export default defineEffect({
   id: 'beam.mega',
   title: 'Giant beam',
   category: 'beam',
+  kind: 'lightcast',
   objects: [],
   use: 'An ultimate energy beam fires along +x after a wind-up, tearing up dust below before thinning away; place it on the caster and point it toward the target.',
   find: {

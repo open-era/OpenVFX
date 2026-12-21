@@ -1,11 +1,29 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Fx, MeshSpec, ShapeSpec, Vec2, Vec3 } from '../../core/index.ts';
 import { cartNocturne } from '../../shapes/under-cart-flicker.ts';
 
 const period = 4;
 const close = { size: (u: number) => Math.pow(Math.max(0, 1 - u * 1.2), 2) };
 
+// 3D-first: the handcart's painted side stands upright in space on the floor while the lamplight pool and the
+// scurrying shadows lie flat on the floor around it. The cart's bed and top rail are solid extruded parts just
+// behind the painted plate, giving the main subject real width so it turns and shows thickness at 45 degrees.
+// Flat hosts keep the painted plate face-on at z = 0 and project the solids' cutouts; those cutouts sit well
+// inside the opaque painted wood, so the 2D sheet is unchanged. The stage rises by LIFT so the drawn floor line
+// (uv y = -0.32 at the default half span) touches the host floor at y = 0, and the declared centre rises with it
+// so flat previews keep the picture exactly where it was.
+const UV_FLOOR = -0.32;
+const BASE_SPAN = 2.2;
+const LIFT = -UV_FLOOR * BASE_SPAN;
+const SOLID_DEPTH = 0.1715; // cart width across the axle, in drawing uv units
+const SOLID_BEHIND = 0.004; // gap between the painted plate and the near face of the solids
+
+function point(x: number, y: number): Vec2 {
+  return [Number(x.toFixed(5)), Number(y.toFixed(5))];
+}
+
 function layers(size: number, count: number, reach: number, depth: number, wheel: number, height: number,
-  flutter: number, beats: number, runs: number, shade: number) {
+  flutter: number, beats: number, runs: number, shade: number): ShapeSpec[] {
   const common = {
     dur: period, size, close, glow: 0,
     p: {
@@ -14,11 +32,62 @@ function layers(size: number, count: number, reach: number, depth: number, wheel
       step: (u: number) => u * Math.PI * 2 * Math.round(runs),
     },
   };
+  // Ground layers use ground-local [right, away, height]; away = LIFT lands the drawing's pool and shadows on the
+  // floor around the cart's plane, and keeps their flat 2D screen offset at LIFT to cancel the centre rise.
+  const flatPos: Vec3 = [0, LIFT, 0];
+  const cartPos: Vec3 = [0, LIFT, 0];
   return [
-    { ...common, name: 'lamplight', color: 'primary', color2: 'accent', color3: 'core', p: { ...common.p, layer: 0 } },
-    { ...common, name: 'shadows', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...common.p, layer: 1 } },
-    { ...common, name: 'cart', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...common.p, layer: 2 } },
-  ] as const;
+    { ...common, name: 'lamplight', color: 'primary', color2: 'accent', color3: 'core', space: 'ground',
+      pos: flatPos, p: { ...common.p, layer: 0 } },
+    { ...common, name: 'shadows', color: 'secondary', color2: 'primary', color3: 'accent', space: 'ground',
+      pos: flatPos, p: { ...common.p, layer: 1 } },
+    { ...common, name: 'cart', color: 'primary', color2: 'secondary', color3: 'accent', facing: 'upright',
+      pos: cartPos, p: { ...common.p, layer: 2 } },
+  ];
+}
+
+/** The solid cart parts behind the painted side: bed slab and top rail, both one cart width deep. */
+function cartSolids(p: Record<string, number>, span: number): MeshSpec[] {
+  const wheel = p.wheel!;
+  const height = p.height!;
+  const sill = UV_FLOOR + wheel * 1.94;
+  // Bed: a trapezoid inside the painted bed plank, inset from its soft edge.
+  const z0 = sill + 0.085;
+  const z1 = sill + height - 0.045;
+  const bedHalf = (z: number): number =>
+    0.56 + 0.11 * Math.max(0, Math.min(1, (z - sill) / height)) - 0.1;
+  const bed: Vec2[] = [
+    point(-bedHalf(z0), z0), point(bedHalf(z0), z0), point(bedHalf(z1), z1), point(-bedHalf(z1), z1),
+  ];
+  // Top rail: a plank inside the painted lip band, narrower than the bed's top so its flat cutout stays hidden.
+  const top = sill + height;
+  const lipHalf = 0.58;
+  const lipHalfY = 0.018;
+  const lip: Vec2[] = [
+    point(-lipHalf, top - lipHalfY), point(lipHalf, top - lipHalfY),
+    point(lipHalf, top + lipHalfY), point(-lipHalf, top + lipHalfY),
+  ];
+  const away = span * SOLID_DEPTH / 2 + SOLID_BEHIND;
+  const solid = (outline: Vec2[], bevel: number): MeshSpec => ({
+    name: 'cart', dur: period, close, size: span,
+    geometry: { kind: 'extrude', outline, depth: SOLID_DEPTH, bevel },
+    pos: [0, away, LIFT],
+    variation: 0, color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.45, emissive: 0, fallback: 'none',
+  });
+  return [solid(bed, 0.018), solid(lip, 0.006)];
+}
+
+function make(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean): void {
+  const p = fx.p as Record<string, number>;
+  const span = p.size! * Math.sqrt(fx.intensity);
+  const shade = fx.recoloured('shadows', true) ? 0.65 : 0.085;
+  const list = layers(span, p.count!, p.reach!, p.depth!, p.wheel!, p.height!,
+    calm ? p.flutter! * 0.12 : p.flutter!, calm ? 1 : p.beats!, calm ? 1 : p.runs!, shade);
+  fx.shape(cartNocturne, list[0]!);
+  fx.shape(cartNocturne, list[1]!);
+  for (const solid of cartSolids(p, span)) fx.mesh(solid);
+  fx.shape(cartNocturne, list[2]!);
+  fx.sound('hit', { volume: 0.08, pitch: 1.35 });
 }
 
 export default defineEffect({
@@ -32,7 +101,7 @@ export default defineEffect({
   },
   events: ['ambient.fireflies'],
   timing: 'loop', duration: period, release: 0.48,
-  extent: 2.2, extentMax: 2.55,
+  center: [0, LIFT], extent: 2.2, extentMax: 2.55,
   kind: 'shadow', objects: ['cart'],
   params: {
     size: { default: 2.2, min: 1.65, max: 2.55, about: 'Half span of the handcart and its patch of light.' },
@@ -51,15 +120,9 @@ export default defineEffect({
     moonlit: { about: 'A pair of shadows moves through a thin strip of cool moonlight between tall wheels.', colors: ['#83c8f7', '#383862', '#c4ebfd'], params: { count: 2, wheel: 0.25, depth: 0.225, beats: 3, reach: 0.73 } },
   },
   build(fx) {
-    const p = fx.p;
-    for (const layer of layers(p.size * Math.sqrt(fx.intensity), p.count, p.reach, p.depth, p.wheel, p.height,
-      p.flutter, p.beats, p.runs, fx.recoloured('shadows', true) ? 0.65 : 0.085)) fx.shape(cartNocturne, layer);
-    fx.sound('hit', { volume: 0.08, pitch: 1.35 });
+    make(fx as Fx, false);
   },
   reduced(fx) {
-    const p = fx.p;
-    for (const layer of layers(p.size * Math.sqrt(fx.intensity), p.count, p.reach, p.depth, p.wheel, p.height,
-      p.flutter * 0.12, 1, 1, fx.recoloured('shadows', true) ? 0.65 : 0.085)) fx.shape(cartNocturne, layer);
-    fx.sound('hit', { volume: 0.08, pitch: 1.35 });
+    make(fx as Fx, true);
   },
 });

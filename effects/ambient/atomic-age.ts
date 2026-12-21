@@ -22,6 +22,7 @@ export default defineEffect({
   id: 'ambient.atomic-age',
   title: 'Electron ring draw',
   category: 'ambient',
+  kind: 'trace',
   use: 'A retro atom emblem that draws itself: a pen traces tilted ellipses round a nucleus and an electron snaps onto each. Play it behind a title, on a loading screen or on a science-themed menu.',
   find: {
     en: ['atom', 'atomic', 'electron', 'orbit', 'nucleus', 'retro future', 'science logo', 'draw on', 'emblem', 'orbits'],
@@ -86,11 +87,17 @@ export default defineEffect({
     const away = (t: number): number => 1 - ease.in(clamp01((t - HOLD) / (GONE - HOLD)));
 
     // A point of ring i at angle a (turns of the ring, 0 at the start of the line).
-    const at = (i: number, a: number): [number, number] => {
+    // Each ring is a true 3D circle of radius R whose 2D projection keeps the authored ellipse squash.
+    const zScale = Math.sqrt(Math.max(0.25, 1 - sq * sq));
+    const phase = fx.rand.range(0, 1);
+    const at = (i: number, a: number): [number, number, number] => {
       const rot = turn + (i * Math.PI) / n;
-      const x = R * Math.cos(a * TAU);
-      const y = R * sq * Math.sin(a * TAU);
-      return [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot)];
+      const theta = (a + phase) * TAU;
+      const x = R * Math.cos(theta);
+      const s = Math.sin(theta);
+      const y = R * sq * s;
+      const z = R * zScale * s * (i % 2 === 0 ? 1 : -1);
+      return [x * Math.cos(rot) - y * Math.sin(rot), x * Math.sin(rot) + y * Math.cos(rot), z];
     };
     // Ring i is coloured as its place in the roles: so a list of three colours gives three rings.
     const roleOf = (i: number): Role => ROLES[i % 3] ?? 'primary';
@@ -108,8 +115,8 @@ export default defineEffect({
     // ---- the nucleus: a solid dot that is there from the start and settles with a little overshoot.
     const nr = 0.24 * dot;
     fx.shape(disc, {
-      name: 'nucleus', size: (u) => (nr / 0.8) * away(u * D) * ease.outBack(clamp01(u * D / 0.25)), color: 'primary', color2: 'core', glow: 0.9,
-      p: { radius: 0.8, bloom: 0.8 },
+      name: 'nucleus', pos: [0, 0, 0], size: (u) => (nr / 0.45) * away(u * D) * ease.outBack(clamp01(u * D / 0.25)), color: 'primary', color2: 'core', glow: 0.9,
+      p: { radius: 0.45, hole: -0.1, bloom: 0.8 },
     });
     fx.light({
       name: 'nucleus', pos: [0, 0], color: 'primary', radius: 2 * R + 0.5,
@@ -136,15 +143,15 @@ export default defineEffect({
       fx.shape(disc, {
         name: 'pen', at: t0, dur: penEnd,
         pos: (u) => at(i, ease.inOut(clamp01((u * penEnd) / draw))),
-        size: (u) => (0.1 * dot / 0.4) * (u > 0.8 ? 1 - 0.5 * ((u - 0.8) / 0.2) : 1), color: first, color2: 'core', glow: 1, p: { radius: 0.4, bloom: 1 },
+        size: (u) => (0.1 * dot / 0.3) * (u > 0.8 ? 1 - 0.5 * ((u - 0.8) / 0.2) : 1), color: first, color2: 'core', glow: 1, p: { radius: 0.3, hole: -0.1, bloom: 1 },
       });
       // The electron: snaps onto the ring where the pen finishes, with a small overshoot, then runs round its ring.
       const ts = snapOf(i);
       const e0 = D - ts;
       fx.shape(disc, {
         name: 'electrons', at: ts, pos: (u) => at(i, spin * (u * e0)),
-        size: (u) => (0.11 * dot / 0.4) * ease.outBack(clamp01((u * e0) / SNAP)) * away(ts + u * e0),
-        color: thirdOf(i), color2: 'core', glow: 1, p: { radius: 0.4, bloom: 1 },
+        size: (u) => (0.11 * dot / 0.3) * ease.outBack(clamp01((u * e0) / SNAP)) * away(ts + u * e0),
+        color: thirdOf(i), color2: 'core', glow: 1, p: { radius: 0.3, hole: -0.1, bloom: 1 },
       });
       // A tiny ring of light where it lands.
       if (soft) {

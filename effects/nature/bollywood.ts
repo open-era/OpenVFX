@@ -44,14 +44,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const size: [number, number] = [WIDTH * H, H];
   const cutting = { ang: (fx.p.sliceAngle * Math.PI) / 180, cut, was, now, rise: fx.p.rise };
 
-  fx.shape(rooftopSky, { name: 'frame', size, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.3, p: cutting, close: shut });
-  fx.shape(rooftopLine, { name: 'roofs', size, color: 'secondary', color2: 'accent', glow: 0, p: cutting, close: shut });
+  const depth = fx.rand.range(0.32, 0.46) * R;
+  const panel = (z: number) => ({ facing: 'upright' as const, pos: [0, 0, z * H] as const });
+  fx.shape(rooftopSky, { ...panel(-0.18), name: 'frame', size, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.3, p: cutting, close: shut });
+  fx.shape(rooftopLine, { ...panel(-0.14), name: 'roofs', size, color: 'secondary', color2: 'accent', glow: 0, p: cutting, close: shut });
   fx.shape(rooftopSlice, {
+    ...panel(-0.12),
     name: 'slice', size, color: 'core', color2: 'accent', glow: 1, p: { ...cutting, width: 0.035 * (flat ? chunk : 1), tail: 0.3 }, close: shut,
   });
 
   fx.shape(lehengaFlower, {
-    name: 'skirt', pos: centre, size: (u) => R * ROOM * swell(u), color: 'primary', color2: 'accent', color3: 'core', glow: 0.6,
+    name: 'skirt', facing: 'upright', pos: [centre[0], centre[1], depth], size: (u) => R * ROOM * swell(u), color: 'primary', color2: 'accent', color3: 'core', glow: 0.6,
     p: { radius: 0.8, petals, turn, flare: 0.3, hub: 0.18, bloom: 1 }, close: shut,
   });
   // The dupatta: two scarves trailing from the skirt's rim as it spins, curling out behind the turn.
@@ -62,7 +65,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const along = 1 - s;
         const a = turn(u) + half * Math.PI - dir * 2.6 * along;
         const r = R * (1.02 + 0.95 * along);
-        return [centre[0] + r * Math.cos(a), centre[1] + r * Math.sin(a)];
+        return [centre[0] + r * Math.cos(a), centre[1] + r * Math.sin(a),
+          depth * (1 + along * Math.sin(a + 3.6 * along))];
       },
       segments: 24, head: 1, tail: 0, close: { size: keys([0, 1], [0.5, 0.7], [0.85, 0]), alpha: keys([0, 1], [0.6, 0.8], [0.9, 0]) },
     });
@@ -70,6 +74,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Petals thrown up on every beat: the layer repeats every beat, so it lands exactly on each cut.
   fx.sprites({
     name: 'confetti', sprite: 'mote', dur: beat, count: fx.p.confetti * fx.intensity, emit: 0.08, life: [0.5, 0.85],
+    depthOffset: p => depth + R * (p.r[3] - 0.5) * p.u,
     from: { shape: 'ring', r: R * 0.9, at: centre }, speed: [1 * Math.sqrt(R / 0.6), 2.3 * Math.sqrt(R / 0.6)], gravity: 3.5, drag: 0.8,
     size: [0.05, 0.1], sizeOver: keys([0, 1], [0.7, 1], [1, 0.2]), rot: [0, TAU], spin: [-6, 6],
     color: ['primary', 'accent', 'core'], glow: 0.8, close: { size: keys([0, 1], [0.4, 0]) },
@@ -89,6 +94,7 @@ export default defineEffect({
     zh: ['宝莱坞', '舞蹈', '屋顶', '天际线', '节拍剪辑', '旋转裙摆', '庆祝'],
   },
   events: ['buff.luck', 'objective'],
+  kind: 'orbit',
   timing: 'reactive',
   duration: PERIOD,
   release: 0.8,

@@ -1,5 +1,5 @@
 import { defineEffect, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Particle } from '../../core/index.ts';
 
 type Params = 'rate' | 'minSize' | 'maxSize' | 'rise' | 'wobble' | 'spread' | 'wake' | 'travel';
 
@@ -40,6 +40,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Flat outlined styles (such as toon) outline both sides of a hollow ring; giving medium bubbles a filled disc
   // and keeping large rings bold preserves vivid colour fill alongside crisp comic outlines.
   const outlinedFlat = flat && fx.look.outline > 0;
+
+  // Depth of the turbulent release plume in effect units. Bubbles are born in a ball of water around the release
+  // point (flight.from3d) and fan farther through depth as they rise, so the trail fills a volume behind the mover.
+  const depth = 1.5 * spread * (calm ? 0.78 : 1);
+  const fan = (scale: number, sway = 0): ((p: Readonly<Particle>) => number) =>
+    (p) => (p.r[1] - 0.5) * depth * scale * (0.42 + 0.58 * p.u) +
+      sway * wobble * Math.sin(p.age * 1.9 + p.r[0] * TAU) * p.u;
 
   // Move along a smooth underwater figure when played standalone so previews show a trailing wake.
   if (travel > 0) {
@@ -82,6 +89,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'foam',
     sprite: 'mote',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.14 * spread }, flowZ: 0.1 },
+    depthOffset: fan(0.85, 0.07),
     rate: rate * 0.58 * k,
     life: [0.55, 1],
     from: { shape: 'disc', r: 0.14 * spread },
@@ -108,6 +117,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'bubbles',
     sprite: outlinedFlat ? 'disc' : 'ring',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.14 * spread }, flowZ: 0.12 },
+    depthOffset: fan(1, 0.06),
     rate: rate * 0.44 * k,
     life: [0.7, 1],
     from: { shape: 'disc', r: 0.14 * spread },
@@ -129,6 +140,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'bubbles',
     sprite: outlinedFlat ? 'disc' : 'ring',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.16 * spread }, flowZ: 0.1 },
+    depthOffset: fan(0.9, 0.05),
     rate: rate * 0.44 * k,
     life: [0.65, 1],
     from: { shape: 'disc', r: 0.16 * spread },
@@ -152,6 +165,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'spirals',
     sprite: outlinedFlat ? 'disc' : 'ring',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.12 * spread }, flowZ: 0.22 },
+    depthOffset: fan(0.95, 0.16),
     rate: rate * 0.36 * k,
     life: [0.75, 1],
     from: { shape: 'ring', r: 0.12 * spread },
@@ -173,6 +188,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'spirals',
     sprite: 'mote',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.1 * spread }, flowZ: 0.2 },
+    depthOffset: fan(0.85, 0.14),
     rate: rate * 0.28 * k,
     life: [0.7, 1],
     from: { shape: 'ring', r: 0.1 * spread },
@@ -196,6 +213,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'pops',
     sprite: 'flare',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0.48 * rise, 0], r: 0.2 * spread }, flowZ: 0.08 },
+    depthOffset: fan(0.9, 0.06),
     rate: rate * 0.34 * k,
     life: [0.32, 0.5],
     from: { shape: 'box', w: 0.45 * spread, h: 0.25 * spread, at: [0, 0.48 * rise] },
@@ -216,6 +235,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'pops',
     sprite: 'spark',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0.56 * rise, 0], r: 0.17 * spread }, flowZ: 0.08 },
+    depthOffset: fan(0.85, 0.05),
     rate: rate * 0.24 * k,
     life: [0.28, 0.5],
     from: { shape: 'box', w: 0.38 * spread, h: 0.22 * spread, at: [0, 0.56 * rise] },
@@ -239,6 +260,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     loop: false,
     sprite: outlinedFlat ? 'disc' : 'ring',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.24 * spread }, flowZ: 0.12 },
+    depthOffset: fan(0.95, 0.05),
     count: Math.round(9 * Math.sqrt(k)),
     emit: 0.01,
     life: [0.45, 0.75],
@@ -260,6 +283,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     loop: false,
     sprite: 'mote',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.2 * spread }, flowZ: 0.1 },
+    depthOffset: fan(0.85, 0.04),
     count: Math.round(7 * Math.sqrt(k)),
     emit: 0.01,
     life: [0.35, 0.6],
@@ -282,6 +307,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     when: 'stop',
     sprite: outlinedFlat ? 'disc' : 'ring',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0.18, 0], r: 0.28 * spread }, flowZ: 0.08 },
+    depthOffset: fan(0.9),
     count: Math.round(7 * Math.sqrt(k)),
     emit: 0.05,
     life: [0.18, 0.28],
@@ -302,6 +329,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     when: 'stop',
     sprite: 'flare',
     world: true,
+    flight: { from3d: { shape: 'sphere', at: [0, 0.42 * rise, 0], r: 0.28 * spread }, flowZ: 0.08 },
+    depthOffset: fan(0.85),
     at: 0.04,
     count: Math.round(6 * Math.sqrt(k)),
     emit: 0.06,

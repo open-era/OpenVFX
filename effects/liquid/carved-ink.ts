@@ -64,9 +64,12 @@ export default defineEffect({
         glint: (u: number) => 1 - 0.62 * clamp01((u - 0.43) / 0.35),
       },
     };
-    fx.shape(carvedInk, { ...field, name: 'stain', color: 'primary', color2: 'secondary', color3: 'accent' });
+    // The wet blot and its carved groove lie on the receiving floor; the 2D view is its top-down projection.
     fx.shape(carvedInk, {
-      ...field, name: 'cutEdge', color: 'primary', color2: 'core', p: { ...field.p, lip: 1 },
+      ...field, space: 'ground', name: 'stain', color: 'primary', color2: 'secondary', color3: 'accent',
+    });
+    fx.shape(carvedInk, {
+      ...field, space: 'ground', name: 'cutEdge', color: 'primary', color2: 'core', p: { ...field.p, lip: 1 },
     });
 
     const count = Math.max(1, Math.round(p.beads * fx.intensity));
@@ -78,9 +81,13 @@ export default defineEffect({
       const r = radius * p.beadSize * fx.rand.range(0.79, 1);
       const at = fx.rand.range(0.04, 0.19);
       const travel = (u: number) => reach * (0.62 + 0.38 * ease.outCubic(clamp01(u / 0.21)));
+      // Beads hop up off the spill and settle back onto it: floor-plane position with height in ground z.
+      const lift = radius * fx.rand.range(0.07, 0.22);
+      const peak = fx.rand.range(0.24, 0.42);
+      const height = (u: number) => lift * Math.sin(Math.PI * clamp01(u / (peak * 2.2))) ** 0.8;
       fx.shape(inkPearl, {
-        name: 'beads', at, dur: fx.rand.range(0.85, 1.36),
-        pos: u => [Math.cos(theta) * travel(u), Math.sin(theta) * travel(u) * 0.88],
+        name: 'beads', at, dur: fx.rand.range(0.85, 1.36), space: 'ground', facing: 'camera',
+        pos: u => [Math.cos(theta) * travel(u), Math.sin(theta) * travel(u) * 0.88, height(u)],
         size: u => 3 * r * ease.outCubic(clamp01(u / 0.13)) * (1 - clamp01((u - 0.46) / 0.5)),
         rot: theta - 0.78,
         p: { count: Math.min(3, count - 3 * i), radius: 1 / 3, spread: fx.rand.range(0.88, 1.2) },

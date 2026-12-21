@@ -1,4 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { geckoGrip } from '../../shapes/gecko-grip.ts';
 
 export default defineEffect({
@@ -50,20 +51,32 @@ export default defineEffect({
     const close = keys([0, 1], [0.91, 1], [0.97, 0], [1, 0]);
     const base = { size: (u: number) => radius * Math.sqrt(fx.intensity) * close(u), rot: twist, dur: 1.12 };
     const p = { spread, pad, thickness, ridges: Math.round(ridges), bloom, stagger, hold, curl };
+    // The print stands on a vertical glass pane, fixed in space rather than turning to face the camera.
+    // The bloom sits just inside the glass, the bowed contact ridges and the pane sheen flush on its front
+    // face, and the foot skin behind the pane: it presses toward the glass to grip, rests behind it, then
+    // sinks farther back as the toes peel, leaving the glowing prints on the pane.
+    const pane = radius / 1.48;
+    const onPane = (z: number): (() => Vec3) => () => [0, 0, pane * z];
+    const behindGlass = keys([0, 0.34], [0.14, 0.15], [0.32, 0.13], [hold, 0.11], [0.9, 0.34], [1, 0.38]);
+    const footPos = (u: number): Vec3 => [0, 0, -pane * behindGlass(u)];
     fx.shape(geckoGrip, {
       ...base, name: 'spill', color: 'accent', color2: 'primary', glow: flat ? 0 : 0.76,
+      pos: onPane(-0.05), facing: 'upright',
       p: { ...p, layer: 0 },
     });
     fx.shape(geckoGrip, {
       ...base, name: 'foot', color: 'secondary', color2: 'primary', color3: 'accent',
+      pos: footPos, facing: 'upright',
       p: { ...p, layer: 1 },
     });
     fx.shape(geckoGrip, {
       ...base, name: 'pads', color: 'primary', color2: 'accent', color3: 'core', glow: flat ? 0 : 0.23,
+      pos: onPane(0.018), facing: 'upright',
       p: { ...p, layer: 2 },
     });
     fx.shape(geckoGrip, {
       ...base, name: 'reflection', color: 'core', color2: 'primary', glow: flat ? 0 : 0.62,
+      pos: onPane(0.028), facing: 'upright',
       p: { ...p, layer: 3 },
     });
     fx.sound('hit', { at: 0.04, volume: 0.18, pitch: 1.55 });

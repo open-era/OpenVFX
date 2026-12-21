@@ -33,6 +33,13 @@ function rain(fx: Fx<Param>, calm: boolean): void {
   const top = (bedHalf - ABOVE) / bedHalf;
   const bedPos: [number, number] = [0, ABOVE - bedHalf];
   const wave = 0.1 / bedHalf;
+  // In space the bed lies across the valley floor and the water is a slab over it: as deep as the bed quad,
+  // centred over the bed. Each grain and puff keeps a depth across the slab and sways gently in depth as it
+  // sinks (the lateral wander the 2D view shows comes in depth too); the waterline bows in depth.
+  const columnZ = 2 * bedHalf;
+  const columnMid = -bedPos[1];
+  const driftZ = (p: Particle): number => (p.r[3] - 0.5) * columnZ + columnMid
+    + (calm ? 0 : 0.22 * sway * columnZ * Math.sin(p.u * TAU + p.r[2] * TAU));
   // The surface wave turns whole times a period (the opening turns once, so it hands over where the standing one starts).
   const turn = calm ? 0 : TAU;
 
@@ -45,6 +52,7 @@ function rain(fx: Fx<Param>, calm: boolean): void {
     alphaOver: flat ? undefined : bump(0.4), color: ['core', 'primary', 'primary', 'secondary'] as ('core' | 'primary' | 'secondary')[], glow: 0.25,
     gravity: 1.2 * driftSpeed, drag: 2.5, rot: [0, TAU] as [number, number], spin: calm ? 0 : [-0.4, 0.4] as [number, number],
     wobble: calm ? undefined : { amp: 0.15 * sway, freq: 0.8 },
+    depthOffset: driftZ,
     close: { size: keys([0, 1], [0.4, 0]) },
   };
   if (puff > 0) {
@@ -54,7 +62,10 @@ function rain(fx: Fx<Param>, calm: boolean): void {
 
   // The water's top line: a thin wavy ribbon.
   fx.ribbon({
-    name: 'waterline', path: (s, u) => [(s - 0.5) * 2 * W, waterDepth + (calm ? 0 : 0.06) * Math.sin(s * TAU * 3 + u * TAU)],
+    name: 'waterline', path: (s, u) => {
+      const z = columnMid + (calm ? 0 : 0.3 * columnZ * Math.sin(s * TAU * 2 + u * TAU));
+      return [(s - 0.5) * 2 * W, waterDepth + (calm ? 0 : 0.06) * Math.sin(s * TAU * 3 + u * TAU), z];
+    },
     width: 0.07 * chunk, color: ['primary', 'accent'], alpha: 1, glow: 0.7, segments: 48,
     close: { size: keys([0, 1], [0.5, 0]), alpha: keys([0, 1], [0.5, 0]) },
   });
@@ -62,11 +73,11 @@ function rain(fx: Fx<Param>, calm: boolean): void {
   // The bed: bands of sediment that thicken as silt lands, in the opening, then stand.
   const bedP = (h: number) => ({ top, bands, wave, h });
   fx.shape(siltBed, {
-    name: 'bed', loop: false, dur: OPEN, size: [W / 0.92, bedHalf], pos: bedPos, color: 'primary', color2: 'secondary', color3: 'accent',
+    name: 'bed', space: 'ground', loop: false, dur: OPEN, size: [W / 0.92, bedHalf], pos: bedPos, color: 'primary', color2: 'secondary', color3: 'accent',
     p: { ...bedP(1), h: ramp(0.55, 1, ease.outCubic), phase: (u) => turn * u },
   });
   fx.shape(siltBed, {
-    name: 'bed', at: OPEN, size: [W / 0.92, bedHalf], pos: bedPos, color: 'primary', color2: 'secondary', color3: 'accent',
+    name: 'bed', space: 'ground', at: OPEN, size: [W / 0.92, bedHalf], pos: bedPos, color: 'primary', color2: 'secondary', color3: 'accent',
     p: { ...bedP(1), phase: (u) => turn * u },
     close: { size: keys([0, 1], [0.85, 1], [1, 0]), p: { h: keys([0, 1], [0.8, 0.2]) } },
   });
@@ -74,7 +85,7 @@ function rain(fx: Fx<Param>, calm: boolean): void {
   // Where the grains land: thin rings on the surface, a few at a time.
   if (!calm && ripples >= 1) {
     fx.shape(siltRipples, {
-      name: 'ripples', at: 0.4, size: [W, 0.45], pos: [0, 0.3], color: 'primary', color3: 'accent', color2: 'secondary',
+      name: 'ripples', space: 'ground', at: 0.4, size: [W, 0.45], pos: [0, 0.3, 0.05], color: 'primary', color3: 'accent', color2: 'secondary',
       alpha: flat ? 1 : 0.9, p: { n: ripples, turns: 2, reach: 0.8 + 0.15 * grainSize, width: 0.08 * chunk, y0: -0.667 },
       close: { size: keys([0, 1], [0.35, 0]) },
     });
@@ -89,6 +100,7 @@ function rain(fx: Fx<Param>, calm: boolean): void {
   fx.sprites({
     name: 'silt', sprite: 'mote', rate: 40 * density * area * k, life: [1.2, 2], from: { shape: 'box', w: 2 * W, h: waterDepth, at: [0, waterDepth / 2] },
     gravity: 2 * driftSpeed, drag: 2.5, wobble: calm ? undefined : { amp: 0.25 * sway, freq: 1.1 },
+    depthOffset: driftZ,
     size: [0.06, 0.12].map((x) => x * grainSize * (flat ? 0.6 : 1.3)) as [number, number], sizeOver: pixel ? undefined : fall(0.3),
     alphaOver: flat ? undefined : bump(0.35), color: ['core', 'core', 'primary', 'accent'], glow: 0.8, each: sink,
     close: { size: keys([0, 1], [0.5, 0]) },

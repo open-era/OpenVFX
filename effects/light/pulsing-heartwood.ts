@@ -10,17 +10,26 @@ function draw(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
     return calm ? 0.6 + 0.15 * wave : 1 - p.depth! * (1 - wave * wave);
   };
   const grain = { rings: p.rings!, rough: p.bark!, reach: p.spread!, air: p.halo! };
+  const woodColor = fx.recoloured('wood') ? 'secondary' : 'gold';
+  // Lay the cut bough flat on the floor with stacked bark slices for stump thickness and glowing top rings.
+  for (const z of [0.02, 0.08, 0.14, 0.2, 0.26]) {
+    fx.shape(heartwood, {
+      name: 'wood', space: 'ground', pos: [0, 0, z], dur: 2, size, close, glow: 0,
+      color: 'secondary', color2: 'secondary', color3: 'accent',
+      p: { ...grain, layer: 0 },
+    });
+  }
   fx.shape(heartwood, {
-    name: 'wood', dur: 2, size, close, glow: 0,
-    color: fx.recoloured('wood') ? 'secondary' : 'gold', color2: 'secondary', color3: 'accent',
+    name: 'wood', space: 'ground', pos: [0, 0, 0.32], dur: 2, size, close, glow: 0,
+    color: woodColor, color2: 'secondary', color3: 'accent',
     p: { ...grain, layer: 0 },
   });
   fx.shape(heartwood, {
-    name: 'veins', dur: 2, size, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.65,
+    name: 'veins', space: 'ground', pos: [0, 0, 0.34], dur: 2, size, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.65,
     p: { ...grain, layer: 1, width: p.split!, heat: beat(0) },
   });
   fx.shape(heartwood, {
-    name: 'rim', dur: 2, size, close, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.72,
+    name: 'rim', space: 'ground', pos: [0, 0, 0.355], dur: 2, size, close, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.72,
     p: { ...grain, layer: 2, width: p.rim!, heat: beat(0.095) },
   });
   fx.sound('sparkle', { volume: 0.22 });

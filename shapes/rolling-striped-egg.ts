@@ -4,8 +4,45 @@ import { defineShape } from '../core/define.ts';
 export const stripedEgg = defineShape({
   name: 'striped-egg',
   about: 'An upright egg with painted bands around its shell, lit from one side; roll it by rotating the quad.',
-  params: { stripes: 5, band: 0.46, phase: 0, sun: 0.95 },
-  glsl: `vec4 shape(vec2 uv) {
+  params: { stripes: 5, band: 0.46, phase: 0, sun: 0.95, turn: 0 },
+  glsl: `
+#ifdef SHADER_TYPE
+float shellDistance(vec3 p) {
+  float y = p.y / 0.88;
+  float w = 0.64 * (1.0 - 0.28 * y);
+  return dot(p.xz, p.xz) - w * w * (1.0 - y * y);
+}
+#endif
+vec4 shape(vec2 uv) {
+#ifdef SHADER_TYPE
+  // Undo the quad rotation, then project the view ray into the rotating lathe's frame.
+  float turn = p_turn;
+  mat3 toWorld = transpose(mat3(viewMatrix));
+  vec3 origin = toWorld * vec3(rot2(-turn) * uv, 0.0);
+  vec3 ray = toWorld[2];
+  origin.xy = rot2(turn) * origin.xy;
+  ray.xy = rot2(turn) * ray.xy;
+  // The shell is convex. Find its closest approach, then bisect the near intersection.
+  float lo = -0.93, hi = 0.93;
+  for (int i = 0; i < 8; ++i) {
+    float a = mix(lo, hi, 0.333333), b = mix(lo, hi, 0.666667);
+    if (shellDistance(origin + a * ray) < shellDistance(origin + b * ray)) hi = b;
+    else lo = a;
+  }
+  lo = (lo + hi) * 0.5;
+  float silhouette = shellDistance(origin + lo * ray);
+  hi = 0.93;
+  for (int i = 0; i < 8; ++i) {
+    float mid = (lo + hi) * 0.5;
+    if (shellDistance(origin + mid * ray) < 0.0) lo = mid;
+    else hi = mid;
+  }
+  float inside = shellDistance(origin + lo * ray);
+  float outside = shellDistance(origin + hi * ray);
+  float hit = mix(lo, hi, clamp(-inside / max(0.000001, outside - inside), 0.0, 1.0));
+  vec3 surface = origin + hit * ray;
+  uv = surface.xy;
+#endif
   // Egg profile: blunt at the bottom, narrow at the top. y runs -0.88..0.88; the widest half-width is 0.64.
   float y = uv.y / 0.88;
   float widen = 0.64 * (1.0 - 0.28 * y);
@@ -25,6 +62,10 @@ export const stripedEgg = defineShape({
   col = mix(col, c2, clamp(trim * 0.85, 0.0, 1.0));
   // Rounded shell shading: normal on the egg, lit from p_sun measured in the shell's own turning frame.
   float z = sqrt(max(0.0, 1.0 - qx * qx - qy * qy));
+#ifdef SHADER_TYPE
+  d = silhouette * 0.78;
+  z = surface.z / max(widen, 0.01);
+#endif
   vec3 n = normalize(vec3(qx, qy, z + 0.02));
   vec3 L = normalize(vec3(cos(p_sun) * 0.86, sin(p_sun) * 0.86, 0.78));
   float diff = clamp(dot(n, L), 0.0, 1.0);
@@ -33,7 +74,11 @@ export const stripedEgg = defineShape({
   col *= 0.62 + 0.38 * limb;
   float rim = pow(1.0 - z, 2.4) * clamp(dot(n, L) + 0.25, 0.0, 1.0);
   col = mix(col, c2, clamp(rim * 0.5, 0.0, 0.75));
+#ifdef SHADER_TYPE
+  return vec4(inked(col, d), fillw(d, 0.3) * max(stripe, trim));
+#else
   return vec4(inked(col, d), fillw(d, 0.3));
+#endif
 }`,
 });
 
@@ -43,6 +88,9 @@ export const eggShadow = defineShape({
   about: 'A soft oval ground shadow, feathered in soft themes and crisp in flat ones.',
   params: { width: 0.74, height: 0.32, bloom: 0.75 },
   glsl: `vec4 shape(vec2 uv) {
+#ifdef SHADER_TYPE
+  uv.y *= 0.46;
+#endif
   float r = length(uv / vec2(p_width, p_height));
   float d = (r - 1.0) * p_height;
   float px = fwidth(length(uv));

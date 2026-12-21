@@ -28,8 +28,11 @@ export default defineEffect({
     moonlit: { about: 'A short silver cut on blue glass for a quiet night scene.', colors: ['#9ccbf3', '#385b99', '#defaff'], params: { length: 2.5, crystals: 3.2, chips: 12 }, speed: 0.8 },
   },
   build(fx) {
-    const { length, width, depth, ridge, crystals, sweep, chips } = fx.p;
+    const { length, width, depth, ridge, crystals, sweep, chips } = fx.p as Record<
+      'length' | 'width' | 'depth' | 'ridge' | 'crystals' | 'sweep' | 'chips', number>;
     const size = length / 1.58 * Math.sqrt(fx.intensity);
+    const soft = fx.look.edge > 0.2;
+    const seed = fx.rand.angle();
     const smooth = (v: number) => {
       const t = Math.min(1, Math.max(0, v));
       return t * t * (3 - 2 * t);
@@ -38,17 +41,37 @@ export default defineEffect({
     const front = (u: number) => travel(Math.max(0, Math.min(1, (u * 1.55 - 0.14) / sweep)));
     const cover = (u: number) => smooth(u / 0.1) * (1 - Math.max(0, Math.min(1, (u - 0.64) / 0.34)));
     const alpha = (u: number) => 1 - smooth((u - 0.77) / 0.15);
+    const bermOn = (u: number) => (front(u) > -0.76 && alpha(u) > 0.12 ? 1 : 0);
     const p = { front, cover, depth, gap: width, bank: ridge, grain: crystals };
     fx.shape(scrapedRime, {
-      name: 'frost', size, alpha, dur: 1.55, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p,
+      name: 'frost', space: 'ground', facing: 'floor', pos: [0, 0, 0.01], size, alpha, dur: 1.55,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p,
     });
     fx.shape(scrapedRime, {
-      name: 'ridge', size, alpha, dur: 1.55, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
-      p: { ...p, lip: 1 },
+      name: 'ridge', space: 'ground', facing: 'floor', pos: [0, 0, 0.055], size, alpha, dur: 1.55,
+      color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, lip: 1 },
     });
+    // Raised shaving berms pushed up along both sides of the scraped floor track.
+    for (const sgn of [-1, 1] as const) {
+      fx.ribbon({
+        name: 'ridge', space: 'ground', dur: 1.55,
+        path: (s, u) => {
+          const x = (-0.79 + (Math.max(-0.78, front(u)) + 0.79) * s) * size;
+          const y = sgn * (width + ridge * 0.5) * size;
+          const mound = 0.05 + ridge * size * 0.65 * (0.72 + 0.28 * Math.sin(s * 14 + seed + sgn));
+          return [x, y, mound * Math.sin(Math.PI * s) ** 0.3];
+        },
+        width: (u) => ridge * size * 1.1 * alpha(u) * bermOn(u),
+        taper: (s) => 0.45 + 0.55 * Math.sin(Math.PI * s) ** 0.5,
+        color: ['secondary', 'accent', 'core'],
+        alpha: (u) => (soft ? alpha(u) * bermOn(u) : bermOn(u)),
+        glow: 0,
+        segments: 20,
+      });
+    }
     fx.shape(scrapedRime, {
-      name: 'flakes', size, alpha, dur: 1.55, color: 'core', color2: 'secondary', glow: 0,
-      p: { ...p, lip: 2, chips },
+      name: 'flakes', space: 'ground', facing: 'floor', pos: [0, 0, 0.11], size, alpha, dur: 1.55,
+      color: 'core', color2: 'secondary', glow: 0, p: { ...p, lip: 2, chips },
     });
     fx.sound('hit', { at: 0.14 });
   },

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { joiningDot } from '../../shapes/joining-dot.ts';
 
 type Param = 'count' | 'length' | 'radius' | 'spread' | 'width' | 'joinTime' | 'halo';
@@ -15,10 +15,11 @@ function join(fx: Fx<Param>, calm: boolean) {
   const finish = (u: number) => ease.smooth(clamp01((0.92 - u) / 0.16));
   const start = 0.26;
 
-  // The stroke reaches each dot just as it arrives on the centre line.
+  // The stroke curves smoothly through depth and reaches each dot just as it arrives on the line.
+  const lineZ = (s: number): number => 0.22 * p.length * (Math.sin(Math.PI * s) - 0.5);
   const stroke = {
     dur: duration * 0.92, segments: 16, taper: () => 1,
-    path: (s: number): Vec2 => [(s - 0.5) * p.length, 0],
+    path: (s: number): Vec3 => [(s - 0.5) * p.length, 0, lineZ(s)],
     head: (u: number) => calm ? 1 : clamp01((u * 0.92 - start) / p.joinTime),
   };
   const width = (u: number) => Math.min(p.width * weight, radius * 0.94) * finish(u * 0.92) *
@@ -37,10 +38,16 @@ function join(fx: Fx<Param>, calm: boolean) {
     const x = (s - 0.5) * p.length;
     const y = side * (i % 2 ? -1 : 1) * p.spread * fx.rand.range(0.33, 1);
     const bend = fx.rand.range(-0.24, 0.24) * p.spread * Math.sin(Math.PI * s);
+    const z = side * (i % 3 === 0 ? 1 : -1) * p.spread * fx.rand.range(0.28, 0.72);
+    const bendZ = fx.rand.range(-0.24, 0.24) * p.spread * Math.sin(Math.PI * s);
     const arrival = start + p.joinTime * s;
-    const pos = (u: number): Vec2 => {
+    const pos = (u: number): Vec3 => {
       const t = calm ? 0 : ease.smooth(clamp01((arrival - u) / 0.23));
-      return [x + bend * Math.sin(Math.PI * t), y * t];
+      return [
+        x + bend * Math.sin(Math.PI * t),
+        y * t,
+        lineZ(s) + z * t + bendZ * Math.sin(Math.PI * t),
+      ];
     };
     const size = (u: number) => {
       const swell = calm ? 0 : ease.smooth(clamp01(1 - Math.abs(u - arrival) / 0.1));

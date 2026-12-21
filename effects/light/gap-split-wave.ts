@@ -41,47 +41,48 @@ export default defineEffect({
     for (const side of [-1, 1]) {
       const height = span * (1 + side * skew);
       const edge = (t: number) => side * gap * split(t);
+      const arcZ = (t: number, wing = 0) => 0.08 + 0.36 * split(t) * (1 - 0.28 * wing) + 0.18 * Math.sin(Math.PI * t) * Math.sqrt(Math.max(0, wing));
       for (let j = 0; j < 3; j++) {
         const offset = j === 0 ? 0 : (j * 0.18 + fx.rand.range(-0.04, 0.04)) * height;
         const length = wake * (1 - j * 0.23);
         const end = (u: number) => travel(u, 0);
-        fx.ribbon({ name: j === 0 ? 'paths' : 'filaments', dur: flight, segments: j === 0 ? 28 : 18,
-          path: (s, u) => {
+        fx.ribbon({ name: j === 0 ? 'paths' : 'filaments', space: 'ground', dur: flight, segments: j === 0 ? 28 : 18,
+          path: (s, u): [number, number, number] => {
             const t = end(u) - (1 - s) * Math.min(end(u), length);
-            return [x(t) - bow * (offset / height) ** 2, edge(t) + side * offset * (1 - 0.38 * split(t))];
+            return [x(t) - bow * (offset / height) ** 2, edge(t) + side * offset * (1 - 0.38 * split(t)), arcZ(t, offset / height) + 0.04 * j * (1 - s)];
           },
           width: u => beam * (j === 0 ? 0.94 : 0.43) * bright(u),
           taper: s => Math.sin(Math.PI * s * 0.75) * (0.34 + s),
           color: j === 0 ? ['secondary', 'primary', 'accent', 'core'] : ['secondary', 'secondary', 'accent'], glow: 0.62 });
       }
       for (let i = n - 1; i >= 0; i--) {
-        const front = (s: number, u: number): [number, number] => {
+        const front = (s: number, u: number): [number, number, number] => {
           const t = travel(u, i);
           const wing = s * (1 - 0.135 * i);
           const sweep = bow * wing * wing * Math.sin(Math.PI * t);
-          return [x(t) - sweep, edge(t) + side * height * wing * (1 - 0.38 * split(t))];
+          return [x(t) - sweep, edge(t) + side * height * wing * (1 - 0.38 * split(t)), arcZ(t, wing)];
         };
         const crest = (s: number) => Math.sqrt(1 - s ** 2) * (1 + 0.3 * Math.sin(2 * Math.PI * s));
-        fx.ribbon({ name: i === 0 ? 'crest' : 'echoes', at: i * spacing, dur: flight, segments: 14,
+        fx.ribbon({ name: i === 0 ? 'crest' : 'echoes', space: 'ground', at: i * spacing, dur: flight, segments: 14,
           path: front, width: u => beam * bright(u) / (1 + 0.53 * i), taper: crest,
           color: i === 0 ? ['accent', 'primary', 'primary', 'secondary'] : ['primary', 'secondary', 'accent'], glow: 0.47 });
         if (i > 0) {
           // Each echo keeps its own short trace after the leading ray has cleared the gap.
-          fx.ribbon({ name: 'echoes', at: i * spacing, dur: flight, segments: 16,
-            path: (s, u) => {
+          fx.ribbon({ name: 'echoes', space: 'ground', at: i * spacing, dur: flight, segments: 16,
+            path: (s, u): [number, number, number] => {
               const tip = travel(u, i);
               const t = tip - (1 - s) * Math.min(tip, wake * 0.37);
-              return [x(t), edge(t)];
+              return [x(t), edge(t), Math.max(0.04, arcZ(t) - 0.03 * i)];
             },
             width: u => beam * 0.52 * bright(u), taper: s => s ** 0.7,
             color: ['secondary', 'primary', 'accent'], glow: 0.4 });
         }
         if (i === 0) {
           if (fx.look.edge > 0.2) {
-            fx.shape(glow, { name: 'crest', dur: flight, pos: u => front(0.1, u),
+            fx.shape(glow, { name: 'crest', space: 'ground', facing: 'camera', dur: flight, pos: u => front(0.1, u),
               size: u => beam * 2.45 * bright(u), alpha: u => 0.62 * bright(u), color: 'primary', glow: 0.9 });
           }
-          fx.ribbon({ name: 'crest', dur: flight, segments: 14, path: front,
+          fx.ribbon({ name: 'crest', space: 'ground', dur: flight, segments: 14, path: front,
             width: u => beam * 0.43 * bright(u), taper: s => (1 - s ** 2) * crest(s),
             color: ['core', 'core', 'accent'], glow: 0.85 });
         }

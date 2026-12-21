@@ -63,3 +63,51 @@ export const woodPetal = defineShape({
   return vec4(mix(c0, c1, 0.23), mask * (EDGE < 0.2 ? step(0.28, glint) : glint));
 }`,
 });
+
+export interface ExtrudeSolid {
+  readonly kind: 'extrude';
+  readonly outline: readonly (readonly [number, number])[];
+  readonly depth: number;
+  readonly bevel?: number;
+}
+
+/** Extruded carved rosette silhouette matching count, fullness, cut and button (in normalized radius units). */
+export function buildPetalSolid(count: number, fullness: number, cut: number, button: number): ExtrudeSolid {
+  const n = Math.round(count);
+  const sector = (2 * Math.PI) / n;
+  const rRoot = Math.max(0.11, button * 0.68);
+  const along0 = Math.max(0.05, Math.min(0.4, (rRoot - 0.08) / 0.86));
+  const samples = [along0, 0.38, 0.68, 0.9, 1];
+  const outline: [number, number][] = [];
+  for (let i = 0; i < n; i += 1) {
+    const a0 = cut + i * sector;
+    for (let k = 0; k < samples.length - 1; k += 1) {
+      const along = samples[k]!;
+      const r = 0.08 + 0.86 * along;
+      const span = 0.49 * sector * fullness * Math.sqrt(Math.max(0, 4 * along * (1 - along)));
+      const a = a0 - span;
+      outline.push([Math.cos(a) * r, Math.sin(a) * r]);
+    }
+    outline.push([Math.cos(a0) * 0.915, Math.sin(a0) * 0.915]);
+    for (let k = samples.length - 2; k >= 0; k -= 1) {
+      const along = samples[k]!;
+      const r = 0.08 + 0.86 * along;
+      const span = 0.49 * sector * fullness * Math.sqrt(Math.max(0, 4 * along * (1 - along)));
+      const a = a0 + span;
+      outline.push([Math.cos(a) * r, Math.sin(a) * r]);
+    }
+  }
+  return { kind: 'extrude', outline, depth: 0.14 };
+}
+
+/** Extruded turned center boss knob standing proud from the carved flower. */
+export function buildBossSolid(button: number): ExtrudeSolid {
+  const r = button * 0.96;
+  const segs = 16;
+  const outline: [number, number][] = [];
+  for (let i = 0; i < segs; i += 1) {
+    const a = (i / segs) * 2 * Math.PI;
+    outline.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  return { kind: 'extrude', outline, depth: 0.12, bevel: 0.022 };
+}

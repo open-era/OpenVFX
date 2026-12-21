@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { mistPrint } from '../../shapes/mist-print.ts';
 
 export default defineEffect({
@@ -47,25 +48,37 @@ export default defineEffect({
     const { count, size, tilt, spread, mist, linger, grain } = fx.p;
     const pair = count >= 1.5;
     const radius = size * Math.sqrt(fx.intensity);
+    // The pane stands upright in space: a slab of condensation mist with real thickness behind the
+    // glass, the dry handprint pressed on the glass face, and the condensation beads standing proud
+    // of it toward the viewer. The two hands sit at slightly different depths, and each layer keeps
+    // its own distance so the pair turns and separates as the camera orbits. Flat hosts ignore z
+    // and facing, so the 2D projection keeps the exact place, size, colour and timing.
+    const zLift = { mist: -0.07, print: 0, beads: 0.12 } as const;
     for (let i = 0; i < (pair ? 2 : 1); i++) {
       const side = i ? 1 : -1;
+      const x = pair ? side * radius * 0.65 : 0;
+      const y = pair ? -side * radius * 0.092 : 0;
+      const z = pair ? side * 0.05 : 0;
       const stamp = {
-        pos: [pair ? side * radius * 0.65 : 0, pair ? -side * radius * 0.092 : 0] as const,
         rot: -side * tilt + (fx.rand.next() - 0.5) * 0.12,
         size: radius,
       };
       const at = i * 0.23;
       const p = { side, spread, mist, linger, grain, salt: fx.rand.next() };
-      fx.shape(mistPrint, {
-        ...stamp, name: 'mist', at, dur: 3.06, color: 'secondary', color2: 'primary',
+      fx.volume({
+        ...stamp, pos: [x, y, z + zLift.mist] as Vec3, name: 'mist', at, dur: 3.06,
+        material: 'steam', fallback: mistPrint, thickness: 0.26, density: 1, turbulence: 1.75, flow: 0.36,
+        color: 'secondary', color2: 'primary', color3: 'primary',
         glow: 0.35, p: { ...p, pass: 0 },
       });
       fx.shape(mistPrint, {
-        ...stamp, name: 'print', at: at + 0.07, dur: 3.23, color: 'primary', color2: 'accent', color3: 'core',
+        ...stamp, pos: [x, y, z + zLift.print] as Vec3, facing: 'upright',
+        name: 'print', at: at + 0.07, dur: 3.23, color: 'primary', color2: 'accent', color3: 'core',
         glow: 0.45, p: { ...p, pass: 1 },
       });
       fx.shape(mistPrint, {
-        ...stamp, name: 'beads', at: at + 0.21, dur: 3.12, color: 'accent', color2: 'core',
+        ...stamp, pos: [x, y, z + zLift.beads] as Vec3, facing: 'upright',
+        name: 'beads', at: at + 0.21, dur: 3.12, color: 'accent', color2: 'core',
         glow: 0.16, p: { ...p, pass: 2 },
       });
       fx.sound('whoosh', { at, volume: 0.17, pitch: 0.69 + 0.14 * i });

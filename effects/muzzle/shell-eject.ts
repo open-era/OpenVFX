@@ -1,11 +1,30 @@
 import { clamp01, defineEffect, ease, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx, RngLike, SimIo } from '../../core/index.ts';
+import type { Fx, RngLike, SimIo, Vec2 } from '../../core/index.ts';
+import { disc } from '../../shapes/basic.ts';
 
 type Params = 'count' | 'throwHeight' | 'backSpeed' | 'drop' | 'bounce' | 'casingSize' | 'smoke' | 'dust';
 
 const DURATION = 1.0;
 const GRAVITY = 38;
 const ASPECT = 2.35;
+const SIM_STEP = 1 / 60;
+// The effect is built in space: the old 2D frame is shifted up by SHIFT so the default bounce floor sits on the
+// 3D ground (height 0) and the resting solid casing lies on it. The 2D picture is unchanged because center moves too.
+const SHIFT = 0.903;
+// Square sprite marks fill this share of their quad (core/glsl.ts sdMark); solids match that rendered size.
+const SQUARE_FILL = 0.7224;
+// Far ground-origin for the polar radius/rot mesh placement, so one mesh curve can carry any (x, away) path.
+const FAR = 50;
+// Flat hosts draw ground-mesh height foreshortened by cos(30 deg); the size is scaled so its projected area matches.
+const FLOOR_K = Math.sqrt(0.75);
+const RAD_K = 1 / Math.sqrt(FLOOR_K);
+// The solid casing rides slightly higher than the flat marks so its centre stays above the floor and near the smoke.
+const H_K = 1.05;
+// A turned brass casing centred on its own middle: rear base at -ASPECT, tapered mouth at +ASPECT, maximum radius 1.
+const BODY_PROFILE: readonly Vec2[] = [
+  [0.86, -2.35], [0.96, -2.28], [1.0, -1.9], [1.0, 0.5], [0.96, 1.4], [0.9, 2.1], [0.86, 2.35],
+];
+const BODY_SOLID = { kind: 'lathe' as const, profile: BODY_PROFILE, segments: 12 };
 
 interface Launch {
   delay: number;
@@ -106,6 +125,149 @@ function stepCasings(
   return floorY;
 }
 
+interface CasingOpts {
+  launch: Launch;
+  drop: number;
+  bounce: number;
+  gravity: number;
+  wind: number;
+  floor: { y: number; bounce: number; friction: number } | null;
+}
+
+interface CasingStep {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  rot: number;
+  spin: number;
+  bounces: number;
+  resting: boolean;
+}
+
+/** One fixed-step advance identical to stepCasings, for a single casing (the 3D solid replay). */
+function advanceCasing(c: CasingStep, o: CasingOpts, tk: number, dt: number, floorY: number, bounceK: number, fric: number): boolean {
+  if (tk < o.launch.delay) return false;
+  if (!c.resting) {
+    c.vx += o.wind * dt;
+    c.vy -= GRAVITY * o.gravity * dt;
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    c.rot += c.spin * dt;
+    if (c.y <= floorY && c.vy < 0) {
+      const impact = Math.abs(c.vy);
+      c.y = floorY;
+      c.bounces += 1;
+      if (c.bounces <= 2 && impact * bounceK > 0.7) {
+        c.vy = impact * bounceK;
+        c.vx *= fric;
+        c.spin *= -0.56;
+      } else {
+        c.vy = 0;
+        c.vx *= 0.25;
+        c.resting = true;
+      }
+      return true;
+    }
+  } else {
+    c.vx *= Math.max(0, 1 - 12 * dt);
+    c.x += c.vx * dt;
+    c.y = floorY;
+    const flatRot = Math.round(c.rot / Math.PI) * Math.PI;
+    c.rot += (flatRot - c.rot) * Math.min(1, 18 * dt);
+  }
+  return false;
+}
+
+function casingFloor(o: CasingOpts): number {
+  return o.floor ? Math.max(-o.drop, o.floor.y) : -o.drop;
+}
+
+interface Replay {
+  x: number;
+  y: number;
+  rot: number;
+  floorY: number;
+}
+
+/** The exact casing state the simulation holds at time t (replayed from launch, fixed steps). */
+function replayCasing(o: CasingOpts, t: number): Replay {
+  const floorY = casingFloor(o);
+  const bounceK = o.floor ? Math.min(0.85, Math.max(0.1, o.floor.bounce)) : o.bounce;
+  const fric = o.floor ? Math.min(0.95, Math.max(0.3, 1 - o.floor.friction * 0.4)) : 0.72;
+  const c: CasingStep = { x: 0, y: 0, vx: o.launch.vx, vy: o.launch.vy, rot: o.launch.rot, spin: o.launch.spin, bounces: 0, resting: false };
+  const n = Math.floor(t / SIM_STEP + 1e-6);
+  for (let k = 0; k < n; k += 1) advanceCasing(c, o, k * SIM_STEP, SIM_STEP, floorY, bounceK, fric);
+  return { x: c.x, y: c.y, rot: c.rot, floorY };
+}
+
+/** One visible arc of a casing as a mesh: hold at the port, a flight segment, or the rest on the floor. */
+interface Phase {
+  t0: number;
+  t1: number;
+  oz: number;
+  lift: number;
+  gravity: number;
+}
+
+/** Split the replay into phases whose height is one quadratic in layer age (hold, each flight arc, rest). */
+function planPhases(o: CasingOpts): Phase[] {
+  const dt = SIM_STEP;
+  const D = 0.94;
+  const floorY = casingFloor(o);
+  const bounceK = o.floor ? Math.min(0.85, Math.max(0.1, o.floor.bounce)) : o.bounce;
+  const fric = o.floor ? Math.min(0.95, Math.max(0.3, 1 - o.floor.friction * 0.4)) : 0.72;
+  const g = GRAVITY * o.gravity;
+  const phases: Phase[] = [];
+  const N = Math.ceil(D / dt) + 2;
+  let kLaunch = 0;
+  while (kLaunch < N && kLaunch * dt < o.launch.delay - 1e-12) kLaunch += 1;
+  const tMove = (kLaunch + 1) * dt;
+  const holdT1 = Math.min(tMove, D);
+  if (holdT1 > o.launch.delay + 1e-6) {
+    phases.push({ t0: o.launch.delay, t1: holdT1, oz: H_K * SHIFT, lift: 0, gravity: 0 });
+  }
+  const addFlight = (t0: number, t1: number, origin: number, y0: number, vy0: number): void => {
+    if (!(t1 > t0 + 1e-5)) return;
+    const c = t0 - origin;
+    const veff = vy0 - 0.5 * g * dt;
+    phases.push({
+      t0,
+      t1: Math.min(t1, D),
+      oz: H_K * (SHIFT + y0 + veff * c - 0.5 * g * c * c),
+      lift: H_K * (veff - g * c),
+      gravity: H_K * GRAVITY,
+    });
+  };
+  const c: CasingStep = { x: 0, y: 0, vx: o.launch.vx, vy: o.launch.vy, rot: o.launch.rot, spin: o.launch.spin, bounces: 0, resting: false };
+  let flightT0 = tMove;
+  let flightOrigin = kLaunch * dt;
+  let flightY0 = 0;
+  let flightVy0 = o.launch.vy;
+  let done = false;
+  for (let k = 0; k < N && !done; k += 1) {
+    const contact = advanceCasing(c, o, k * dt, dt, floorY, bounceK, fric);
+    if (contact) {
+      const tc = (k + 1) * dt;
+      addFlight(flightT0, tc, flightOrigin, flightY0, flightVy0);
+      if (tc >= D) {
+        done = true;
+      } else if (c.resting) {
+        const t1 = Math.min(D, 0.94);
+        if (t1 > tc + 1e-5) phases.push({ t0: tc, t1, oz: H_K * (SHIFT + floorY), lift: 0, gravity: 0 });
+        done = true;
+      } else {
+        flightT0 = tc;
+        flightOrigin = tc;
+        flightY0 = c.y;
+        flightVy0 = c.vy;
+      }
+    }
+  }
+  if (!done) addFlight(flightT0, D, flightOrigin, flightY0, flightVy0);
+  return phases;
+}
+
 /** Both normal and reduced-motion versions share one builder. */
 function make(fx: Fx<Params>, calm: boolean): void {
   const wanted = Math.max(1, Math.round(fx.p.count));
@@ -201,7 +363,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               const a = isFlat ? 1 : 0.62 * (1 - ease.in(u));
               pen.mark({
                 x: p.x,
-                y: Math.max(floorY, p.y),
+                y: Math.max(floorY, p.y) + SHIFT,
                 size: sz,
                 aspect: 1,
                 rot: p.rot,
@@ -298,7 +460,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               if (sz > 0.008) {
                 pen.mark({
                   x: p.x,
-                  y: Math.max(floorY, p.y),
+                  y: Math.max(floorY, p.y) + SHIFT,
                   size: sz,
                   aspect: 2.2,
                   rot: p.rot,
@@ -314,7 +476,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               if (sz > 0.008) {
                 pen.mark({
                   x: p.x,
-                  y: Math.max(floorY, p.y),
+                  y: Math.max(floorY, p.y) + SHIFT,
                   size: sz,
                   aspect: 1,
                   rot: p.rot,
@@ -335,14 +497,107 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. Crisp breech ejection sparks popping up and back from (0, 0)
   fx.sprites({
     name: 'eject', sprite: 'spark', count: Math.round(9 * Math.sqrt(fx.intensity)), emit: 0.03, life: [0.12, 0.22],
-    from: { shape: 'point', at: [0, 0] }, dir: 2.35, spread: 0.65, speed: [1.5, 3.4], drag: 3.5, gravity: 16,
+    from: { shape: 'point', at: [0, SHIFT] }, dir: 2.35, spread: 0.65, speed: [1.5, 3.4], drag: 3.5, gravity: 16,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.3,
     size: [0.06, 0.095], aspect: [1.8, 3.2], rot: 'velocity',
     sizeOver: keys([0, 0.8], [0.22, 1], [0.72, 0.55], [1, 0]),
     alphaOver: isFlat ? 1 : fall(0.35),
     color: ['core', 'accent', 'accent'], glow: lit(1),
   });
 
-  // ---- 4. Brass shell casings (gold body + secondary copper extractor rim, drawn on top of smoke & dust)
+  // ---- 4. Brass shell casings: solid turned brass bodies in space, with the copper rim marks on top
+  const lookGravity = fx.look.gravity;
+  const lookWind = fx.look.wind;
+  const lookFloor = fx.look.floor ?? null;
+  const outAt = (t: number): number => (t < 0.83 ? 1 : clamp01(1 - (t - 0.83) / 0.11));
+  let shadowCasing: CasingOpts | null = null;
+  for (let i = 0; i < wanted; i += 1) {
+    const launch = launches[i];
+    if (launch) {
+      const o: CasingOpts = { launch, drop, bounce, gravity: lookGravity, wind: lookWind, floor: lookFloor };
+      if (i === 0) shadowCasing = o;
+      const size = baseSize * launch.sizeMul;
+      const phases = planPhases(o);
+      let memoKey = NaN;
+      let memoVal: Replay | null = null;
+      const stateAt = (t: number): Replay => {
+        if (memoVal && memoKey === t) return memoVal;
+        memoKey = t;
+        memoVal = replayCasing(o, t);
+        return memoVal;
+      };
+      for (const ph of phases) {
+        const dur = ph.t1 - ph.t0;
+        if (dur > 1e-4) {
+          const signedG = -ph.gravity * lookGravity;
+          const mWind = ph.lift || signedG ? lookWind : 0;
+          const at = (u: number) => {
+            const t = ph.t0 + u * dur;
+            const age = t - ph.t0;
+            const st = stateAt(t);
+            const yOld = Math.max(st.floorY, st.y);
+            const height = ph.oz + ph.lift * age - 0.5 * ph.gravity * lookGravity * age * age;
+            const y2 = yOld + SHIFT;
+            const away = 2 * (y2 - FLOOR_K * height);
+            const targetX = st.x - mWind * 0.5 * age * age;
+            return { t, age, away, targetX, st };
+          };
+          fx.mesh({
+            name: 'casings',
+            geometry: BODY_SOLID,
+            at: ph.t0,
+            dur,
+            pos: [-FAR, 0, ph.oz],
+            count: 1,
+            variation: 0,
+            lift: ph.lift,
+            gravity: ph.gravity,
+            drag: 0,
+            spin: 0,
+            radius: (u: number) => { const f = at(u); return Math.hypot(f.targetX + FAR, f.away); },
+            rot: (u: number) => { const f = at(u); return Math.atan2(f.away, f.targetX + FAR); },
+            tilt: (u: number) => { const r = stateAt(ph.t0 + u * dur).rot; return Math.atan2(FLOOR_K * Math.cos(r), Math.sin(r)); },
+            size: (u: number) => { const t = ph.t0 + u * dur; return size * SQUARE_FILL * RAD_K * (isFlat ? ease.out(outAt(t)) : 1); },
+            alpha: (u: number) => { const t = ph.t0 + u * dur; return isFlat ? 1 : ease.out(outAt(t)); },
+            color: 'gold', color2: 'gold', color3: 'accent', rim: 0.5,
+            emissive: isFlat ? 0 : 0.7,
+            fallback: 'none',
+          });
+        }
+      }
+    }
+  }
+  // Soft contact shadow on the floor under the first casing: stays on the floor when the casing rises.
+  if (shadowCasing) {
+    const shadowOpts: CasingOpts = shadowCasing;
+    const shadowDur = 0.94;
+    let shadowT = NaN;
+    let shadowR: Replay | null = null;
+    const shadowState = (t: number): Replay => {
+      if (shadowR && shadowT === t) return shadowR;
+      shadowT = t;
+      shadowR = replayCasing(shadowOpts, t);
+      return shadowR;
+    };
+    fx.shape(disc, {
+      name: 'casings',
+      space: 'ground',
+      dur: shadowDur,
+      pos: (u: number) => {
+        const st = shadowState(u * shadowDur);
+        return [st.x, 0, 0.012];
+      },
+      size: (u: number) => {
+        const st = shadowState(u * shadowDur);
+        const above = clamp01((st.y - st.floorY) / 1.4);
+        return 0.4 * (1 - 0.08 * above);
+      },
+      alpha: (u: number) => 0.1 * (u * shadowDur < 0.83 ? 1 : clamp01(1 - (u * shadowDur - 0.83) / 0.11)),
+      color: 'dark', color2: 'dark', glow: 0,
+      p: { radius: 0.75, hole: -0.1, bloom: 0.2 },
+    });
+  }
+
   fx.sim({
     name: 'casings',
     init() {
@@ -367,24 +622,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
           if (sz > 0.005) {
             const cosR = Math.cos(c.rot);
             const sinR = Math.sin(c.rot);
-            // Main brass cylinder body in the gold role.
-            pen.mark({
-              x: c.x,
-              y: cy,
-              size: sz,
-              aspect: ASPECT,
-              rot: c.rot,
-              sprite: 'square',
-              color: 'gold',
-              alpha: alphaK,
-              glow: lit(0.7),
-              rand: (i + 0.25) / (wanted + 1),
-            });
             // Extractor base rim & darker copper band flush on the rear end of the cylinder.
             const rimOffset = sz * chunk * (ASPECT * 0.48);
             pen.mark({
               x: c.x - cosR * rimOffset,
-              y: Math.max(floorY, cy - sinR * rimOffset),
+              y: Math.max(floorY, cy - sinR * rimOffset) + SHIFT,
               size: sz * 1.08,
               aspect: 0.72,
               rot: c.rot,
@@ -425,7 +667,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
           if (flash >= (isFlat ? (pix ? 0.22 : 0.14) : 0.08) && glintSz > 0.01) {
             const flank = c.size * chunk * 0.45;
             const gx = c.x - Math.sin(c.rot) * flank;
-            const gy = Math.max(floorY, c.y + Math.cos(c.rot) * flank);
+            const gy = Math.max(floorY, c.y + Math.cos(c.rot) * flank) + SHIFT;
             pen.mark({
               x: gx,
               y: gy,
@@ -460,7 +702,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 6. Brief glint light at the ejection port
   fx.light({
-    name: 'light', dur: 0.22, color: 'gold', intensity: ramp(0.95, 0, ease.out), radius: 1.9,
+    name: 'light', dur: 0.22, color: 'gold', intensity: ramp(0.95, 0, ease.out), radius: 1.9, pos: [0, SHIFT],
   });
 
   // ---- Audio and subtle breech kick
@@ -492,9 +734,9 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 1.28,
-  center: [-0.75, -0.05],
-  // At max throwHeight (1.35), backSpeed (3.6) and drop (1.4), casings and bounce dust stay inside 2.3 units of center.
-  extentMax: 2.3,
+  center: [-0.75, 0.853],
+  // With every parameter at its top, the solid casings and their contact shadow stay inside 2.5 units of center.
+  extentMax: 2.5,
   source: 'weapon-impacts/brass-casing-arc',
   params: {
     count: { default: 1, min: 1, max: 6, about: 'Number of spent casings ejected; rounded to a whole number.' },

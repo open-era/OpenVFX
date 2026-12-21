@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys } from '../../core/index.ts';
-import { rustingSlot } from '../../shapes/rusting-slot.ts';
+import { rustingSlot, SLOT_DEPTH, slotSolid } from '../../shapes/rusting-slot.ts';
 
 export default defineEffect({
   id: 'ui.inventory-slot-rust',
@@ -36,9 +36,22 @@ export default defineEffect({
     const envelope = keys([0, 0.82], [0.06, 1], [0.76, 1], [0.84, 0.9], [0.96, 0]);
     const body = { dur: 1.8, size: (u: number) => size * envelope(u), glow: 0 };
     const metal = { salt, rim, split, spread, gap, depth };
-    fx.shape(rustingSlot, { ...body, name: 'slot', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...metal, pass: 0 } });
-    fx.shape(rustingSlot, { ...body, name: 'rust', color: 'bad', color2: 'gold', color3: 'accent', p: { ...metal, pass: 1 } });
-    fx.shape(rustingSlot, { ...body, name: 'cracks', color: 'secondary', color2: 'accent', color3: 'core', p: { ...metal, pass: 2 } });
+    const sec = fx.look.rgb.secondary, pri = fx.look.rgb.primary;
+    // The slot is a solid stepped metal socket set in the floor, the painted face laid just over its top. The solid
+    // is drawn before the painted face, so a flat host hides it behind the face while its rim notches stay open.
+    const face = (u: number): [number, number, number] => [0, 0, SLOT_DEPTH * size * envelope(u) + 0.006];
+    fx.mesh({
+      name: 'slot', dur: 1.8, size: body.size, color: 'secondary', color2: 'primary', color3: 'accent',
+      rim: 0.55, emissive: 0, fallback: 'none', geometry: slotSolid(),
+    });
+    const lying = { space: 'ground' as const, facing: 'floor' as const, pos: face };
+    // The metal face and the oxide share one painted layer (pass 3), so the painted layers keep the three layers
+    // the flakes' particle streams were seeded from.
+    fx.shape(rustingSlot, {
+      ...body, ...lying, name: 'rust', color: 'bad', color2: 'gold', color3: 'accent',
+      p: { ...metal, pass: 3, sr: sec[0], sg: sec[1], sb: sec[2], pr: pri[0], pg: pri[1], pb: pri[2] },
+    });
+    fx.shape(rustingSlot, { ...body, ...lying, name: 'cracks', color: 'secondary', color2: 'accent', color3: 'core', p: { ...metal, pass: 2 } });
 
     for (let side = 0; side < 4; side++) {
       const sign = side % 2 ? 1 : -1;
@@ -46,12 +59,14 @@ export default defineEffect({
       const x = sign * radius * 0.97;
       const y = sign * size * 0.36 * Math.sin(salt + side * 2.4);
       fx.sprites({
-        name: 'flakes', at, emit: 0.1, count: flakes * fx.intensity, sprite: 'shard',
+        name: 'flakes', at, emit: 0.1, count: flakes * fx.intensity, sprite: 'shard', space: 'ground',
         from: { shape: 'point', at: side < 2 ? [y, x] : [x, -y] },
         dir: side < 2 ? sign * Math.PI / 2 : sign < 0 ? Math.PI : 0, spread: 1.9,
         life: [0.23, 0.42], speed: [0.35 * radius, 0.92 * radius], gravity: 3.1 * radius, drag: 2.8,
         spin: [-10, 10], size: [0.044 * radius, 0.079 * radius], aspect: [1, 1.75],
         sizeOver: keys([0, 0.55], [0.15, 1], [0.55, 0.85], [1, 0]), color: ['accent', 'gold', 'bad'], glow: 0,
+        // Scrape off the rim top and settle onto the floor in a shallow arc.
+        depthOffset: (p) => SLOT_DEPTH * size * (1 - p.u) * (1 - p.u) + 0.05 * (p.r[3] - 0.5) * Math.sin(Math.PI * p.u),
       });
     }
     fx.sound('hit', { at: onset, volume: 0.46, pitch: 0.76 });

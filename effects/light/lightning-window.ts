@@ -1,9 +1,19 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { stormProjection } from '../../shapes/lightning-window.ts';
 
 type Controls = 'span' | 'lean' | 'rows' | 'bars' | 'forkWidth' | 'echo' | 'linger';
 const duration = 1.05;
+
+// 3D-first: the storm light is a window standing in space, not a card. The cast mullion shadow sits on the
+// wall plane a little behind the lit glass, the glowing panes hold the wall plane facing the default viewer,
+// and the reflected fork floats on its own lane in front, turned toward the room. The wall normal is tilted
+// back to face the room's viewer at the same elevation the floor view looks from.
+const WALL: Vec3 = [0, 0.43, 0.9];
+const REFLECTION: Vec3 = [0.14, 0.5, 0.86];
+const SHADOW_Z = -0.08;
+const PANES_Z = 0;
+const LIGHTNING_Z = 0.34;
 
 function project(fx: Fx<Controls>, calm: boolean) {
   const { span, lean, rows, bars, forkWidth, echo, linger } = fx.p;
@@ -17,15 +27,16 @@ function project(fx: Fx<Controls>, calm: boolean) {
   const alpha = (u: number) => fx.look.solid > 0 ? (fade(u) > 0 ? 1 : 0) : (0.45 + 0.55 * peak(u)) * fade(u);
   const p = { lean, rows: Math.round(rows), bars, strike, width: forkWidth, power: peak, close };
   fx.shape(stormProjection, {
-    name: 'shadow', dur: duration, size, color: 'dark', alpha, glow: 0, p: { ...p, layer: 0 },
+    name: 'shadow', dur: duration, size, color: 'dark', alpha, glow: 0,
+    pos: [0, 0, SHADOW_Z], facing: WALL, p: { ...p, layer: 0 },
   });
   fx.shape(stormProjection, {
     name: 'panes', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
-    alpha, glow: 0.16, p: { ...p, layer: 1 },
+    alpha, glow: 0.16, pos: [0, 0, PANES_Z], facing: WALL, p: { ...p, layer: 1 },
   });
   fx.shape(stormProjection, {
     name: 'lightning', dur: duration, size, color: 'core', color2: 'secondary',
-    alpha, glow: 0.12, p: { ...p, layer: 2 },
+    alpha, glow: 0.12, pos: [0, 0, LIGHTNING_Z], facing: REFLECTION, p: { ...p, layer: 2 },
   });
   fx.sound('thunder', { at: echo * duration, volume: 0.52, pitch: fx.rand.range(0.82, 1.08) });
 }

@@ -47,6 +47,14 @@ export default defineEffect({
     const cell = (u: number) => k * radius * (0.68 + 0.32 * step(u, 0, 0.1)) * (1 - step(u, 0.73, 0.97));
     const wide = (u: number) => cell(u) * (1 - 0.23 * tuck(u) + 0.21 * stretch(u));
     const tall = (u: number) => cell(u) * (1 + 0.16 * tuck(u) - 0.15 * stretch(u));
+    // The cell is an organic subject, so it keeps its drawing: the membrane body, the vesicles and glint inside it,
+    // the nucleus and its highlight stand upright in space on separate layers at increasing depths. As it recoils
+    // from the light it also swims back into the scene, so its parts part ways in depth as the camera turns.
+    const zCell = (u: number) => -0.26 * x(u);
+    const zInner = (u: number) => zCell(u) + wide(u) * 0.14;
+    const zNucleus = (u: number) => zCell(u) + wide(u) * 0.28;
+    const zCore = (u: number) => zCell(u) + wide(u) * 0.40;
+    const cellP = { pinch: tuck, phase: (u: number) => phase + (calm ? 0.3 : 1.2) * u + 0.6 * stretch(u), shine: beam, grain };
 
     // The light stays put. Each ray opens from the same point, then retracts as the cell escapes.
     const light = (u: number) => k * flare * beam(u) * (calm ? 0.7 : 1);
@@ -58,10 +66,11 @@ export default defineEffect({
     for (let i = 0; i < count; i++) {
       const slope = i / (count - 1) - 0.5;
       const length = (1.6 - 0.65 * Math.abs(slope)) * k;
+      const spread = 0.55 * Math.sin(2.6 * i + 0.9);
       fx.ribbon({ name: 'rays', dur: pulseEnd * fx.duration, color: ['core', 'accent', 'primary'], glow: 0.56,
-        path: (s, u) => {
+        path: (s, u): [number, number, number] => {
           const reach = s * beam(u * pulseEnd);
-          return [lamp + reach * length, reach * slope * 1.05 * radius * k];
+          return [lamp + reach * length, reach * slope * 1.05 * radius * k, reach * spread * 1.05 * radius * k];
         },
         width: u => light(u * pulseEnd) * 0.15, taper: s => Math.sin(Math.PI * s) ** 0.6,
       });
@@ -70,16 +79,22 @@ export default defineEffect({
       p: { spikes: 8, inner: 0.36, jitter: 0.18, sharp: 2.4 } });
     fx.shape(disc, { name: 'source', pos: [lamp, 0], size: u => light(u) * 0.54, color: 'primary', color2: 'core', glow: 0.8, p: { radius: 0.58, hole: -0.1, bloom: 0.3 } });
 
-    fx.shape(recoilCell, { name: 'membrane', pos: u => [x(u), y(u)], size: [wide, tall],
+    fx.shape(recoilCell, { name: 'membrane', pos: u => [x(u), y(u), zCell(u)], facing: [-0.14, 0.03, 1],
+      size: [wide, tall],
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0.08,
-      p: { pinch: tuck, phase: u => phase + (calm ? 0.3 : 1.2) * u + 0.6 * stretch(u), shine: beam, grain } });
+      p: { ...cellP, part: 0 } });
+    fx.shape(recoilCell, { name: 'membrane', pos: u => [x(u), y(u), zInner(u)], facing: [0.22, 0.06, 1],
+      size: [wide, tall],
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0.08,
+      p: { ...cellP, part: 1 } });
     // The nucleus drifts into the trailing wall, then catches up as the membrane rounds out.
     const lag = 0.2 - 0.8 * Math.max(0, nucleus - 0.28);
     const nx = (u: number) => x(u) + wide(u) * (0.075 + 0.055 * tuck(u) - lag * stretch(u));
     const ny = (u: number) => y(u) + tall(u) * 0.075 * Math.cos(phase + u * 2.5);
-    fx.shape(disc, { name: 'nucleus', pos: u => [nx(u), ny(u)], size: [u => wide(u) * nucleus * 1.28, u => tall(u) * nucleus * 1.28],
+    fx.shape(disc, { name: 'nucleus', pos: u => [nx(u), ny(u), zNucleus(u)], facing: [0.38, 0.10, 1],
+      size: [u => wide(u) * nucleus * 1.28, u => tall(u) * nucleus * 1.28],
       color: 'secondary', color2: 'accent', p: { radius: 0.72, hole: -0.1, bloom: 0.2 } });
-    fx.shape(disc, { name: 'nucleus', pos: u => [nx(u) - wide(u) * nucleus * 0.31, ny(u) + tall(u) * nucleus * 0.23],
+    fx.shape(disc, { name: 'nucleus', pos: u => [nx(u) - wide(u) * nucleus * 0.31, ny(u) + tall(u) * nucleus * 0.23, zCore(u)], facing: [0.52, 0.14, 1],
       size: u => cell(u) * nucleus * 0.5, color: 'accent', color2: 'core', p: { radius: 0.55, hole: -0.1, bloom: 0.2 } });
     fx.sound('hit', { at: response * fx.duration, volume: 0.22 });
   },

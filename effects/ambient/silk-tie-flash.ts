@@ -1,10 +1,24 @@
-import { defineEffect } from '../../core/index.ts';
+import { defineEffect, type Fx } from '../../core/index.ts';
 import { exposure } from '../../shapes/lens.ts';
 import { shirtPoints, silkBlade, studioFlash } from '../../shapes/silk-tie-flash.ts';
 
 function smooth(t: number) {
   const x = Math.max(0, Math.min(1, t));
   return x * x * (3 - 2 * x);
+}
+
+const chest = 1.62;
+function cloth(fx: Fx, size: (u: number) => number, spread: number, p: Record<string, number | ((u: number) => number)>) {
+  for (const panel of [-1, 1]) {
+    fx.shape(shirtPoints, { name: 'collar', size, pos: [0, chest, 0], facing: [panel * 0.34, 0, 1],
+      color: 'core', color2: 'accent', color3: 'secondary', glow: 0, p: { spread, panel } });
+  }
+  // The blade hangs forward from the underside of the raised knot.
+  for (const panel of [-1, 1]) {
+    fx.shape(silkBlade, { name: 'tie', size, pos: u => [0, chest, (panel < 0 ? 0.128 : 0.065) * size(u)],
+      facing: panel < 0 ? [0, 0.18, 1] : 'upright',
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, panel } });
+  }
 }
 
 export default defineEffect({
@@ -18,6 +32,7 @@ export default defineEffect({
   },
   events: ['ui.confirm'],
   timing: 'once', duration: 1.6, extent: 1.75, extentMax: 1.85,
+  center: [0, chest],
   kind: 'sweep', objects: ['collar', 'tie'],
   params: {
     angle: { default: 0.53, min: 0.22, max: 0.69, about: 'How far the loose tip swings out before the tug.' },
@@ -37,10 +52,8 @@ export default defineEffect({
     const { breadth, lengthScale, bands, spread, angle, flare } = fx.p as Record<'breadth' | 'lengthScale' | 'bands' | 'spread' | 'angle' | 'flare', number>;
     const phase = fx.rand.range(0, 1);
     const size = (u: number) => 1.72 * smooth(u / 0.2) * (1 - smooth((u - 0.7) / 0.27));
-    fx.shape(shirtPoints, { name: 'collar', size, color: 'core', color2: 'accent', color3: 'secondary', glow: 0, p: { spread } });
-    fx.shape(silkBlade, { name: 'tie', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { breadth, lengthScale, bands, phase, bend: u => 0.2 * angle * (1 - smooth(u / 0.58)), gleam: 0.27 } });
-    fx.shape(studioFlash, { name: 'flash', at: 0.87, dur: 0.48, pos: [0.16, 0.87],
+    cloth(fx, size, spread, { breadth, lengthScale, bands, phase, bend: u => 0.2 * angle * (1 - smooth(u / 0.58)), gleam: 0.27 });
+    fx.shape(studioFlash, { name: 'flash', at: 0.87, dur: 0.48, pos: [0.16, chest + 0.87, 0.22],
       size: u => 0.34 * flare * Math.sin(u * Math.PI), color: 'core', color2: 'accent', glow: 0 });
     fx.sound('hit', { at: 1.09, volume: 0.27 });
   },
@@ -51,18 +64,14 @@ export default defineEffect({
     const size = (u: number) => 1.72 * smooth(u / 0.105) * (1 - smooth((u - 0.77) / 0.205));
     const pull = (u: number) => smooth((u - 0.13) / (tug - 0.065));
     const settle = (u: number) => Math.sin(Math.PI * smooth((u - tug) / 0.135));
-    fx.shape(shirtPoints, { name: 'collar', size, color: 'core', color2: 'accent', color3: 'secondary', glow: 0, p: { spread } });
-    fx.shape(silkBlade, {
-      name: 'tie', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { breadth, lengthScale, bands, phase,
-        bend: u => swing * (1 - pull(u) - 0.115 * settle(u)),
-        lift: u => -0.045 * (1 - pull(u)) + 0.018 * settle(u),
-        gleam: u => -0.28 + 1.6 * smooth((u - 0.2) / 0.54),
-      },
+    cloth(fx, size, spread, { breadth, lengthScale, bands, phase,
+      bend: u => swing * (1 - pull(u) - 0.115 * settle(u)),
+      lift: u => -0.045 * (1 - pull(u)) + 0.018 * settle(u),
+      gleam: u => -0.28 + 1.6 * smooth((u - 0.2) / 0.54),
     });
     const shutter = 1.09;
     fx.shape(studioFlash, {
-      name: 'flash', at: shutter, dur: 0.29, pos: [0.16, 0.87], rot: 0.08 + 0.17 * phase,
+      name: 'flash', at: shutter, dur: 0.29, pos: [0.16, chest + 0.87, 0.22], rot: 0.08 + 0.17 * phase,
       size: u => flare * smooth(u / 0.18) * (1 - smooth((u - 0.18) / 0.8)),
       color: 'core', color2: 'accent', glow: 0.85, p: { rays: 0.95 },
     });

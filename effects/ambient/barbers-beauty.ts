@@ -127,15 +127,22 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- the head: bands of cut hair, one more on every pass, lifting away together at the end of the round.
   const teeth = pix ? 5 : flat ? 5 : 7;
-  fx.shape(fadeLadder, {
-    name: 'bands', pos: [0, base], size: [quadW, quadH], color: 'secondary', color2: 'primary', color3: pale, glow: 0.3,
-    p: {
-      rows, cut: (u) => pose(u * PERIOD).cut, clear: (u) => clearUv(u * PERIOD), taper: fx.p.taper, stub: fx.p.stubble,
-      soften: fx.p.soften, strands: pix ? 10 : 18,
-    },
-    // Stopped, the cut draws back down to the nape within the first third of the release.
-    close: { size: closeCurve, p: { cut: (e) => 1 - clamp01(e / CLOSE_CUT) } },
-  });
+  const grain = fx.rand.range(0, 10);
+  const round = Wu * 0.54;
+  // Taper successive sections behind the cut surface, preserving the arch and wipe on each one.
+  for (const depth of [1, 0.8, 0.6, 0.4, 0.2, 0]) {
+    fx.shape(fadeLadder, {
+      name: 'bands', facing: 'upright', pos: [0, base, -depth * round],
+      size: [quadW * Math.sqrt(1 - 0.62 * depth * depth), quadH * (1 - 0.09 * depth * depth)],
+      color: 'secondary', color2: 'primary', color3: pale, glow: depth ? 0 : 0.3,
+      p: {
+        rows, cut: (u) => pose(u * PERIOD).cut, clear: (u) => clearUv(u * PERIOD), taper: fx.p.taper, stub: fx.p.stubble,
+        soften: fx.p.soften, strands: pix ? 10 : 18, depth, grain,
+      },
+      // Stopped, the cut draws back down to the nape within the first third of the release.
+      close: { size: closeCurve, p: { cut: (e) => 1 - clamp01(e / CLOSE_CUT) } },
+    });
+  }
 
   // ---- the head's cast shadow on the floor under its nape: the ground mark the upright head stands above.
   fx.shape(disc, {
@@ -148,28 +155,31 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- the line of light the blade leaves along the front of the cut (a soft glow, so soft styles only)
   if (soft) {
     fx.shape(glow, {
-      name: 'edge', pos: (u) => [0, yOf(pose(u * PERIOD).cut)], size: [Wu * 1.05, 0.34], color: 'primary', color2: 'core', glow: 1,
+      name: 'edge', facing: 'upright', pos: (u) => [0, yOf(pose(u * PERIOD).cut), S * 0.018], size: [Wu * 1.05, 0.34], color: 'primary', color2: 'core', glow: 1,
       alpha: (u) => 0.6 * pose(u * PERIOD).live, p: { power: 1.3 },
       close: { alpha: (e) => 1 - clamp01(e / CLOSE_CUT) },
     });
   }
 
   // ---- the clipper: rises up the head, swings away round the side and comes back to the nape for the next pass.
-  fx.shape(hairClipper, {
-    name: 'clipper', pos: (u) => {
-      const q = pose(u * PERIOD);
-      return [q.x, yOf(q.tip) - S * (TIP + guardH)];
-    },
-    size: (u) => S * pose(u * PERIOD).grow, rot: (u) => pose(u * PERIOD).lean,
-    color: lightBg ? 'core' : 'accent', color2: lightBg ? 'accent' : 'core', color3: 'primary', glow: 0.35,
-    p: { guard: guardH, teeth, shine: (u) => 2 * ((u * PERIOD - START) / dp - Math.floor((u * PERIOD - START) / dp)) - 1 },
-    close: { size: closeCurve },
-  });
+  const liftOff = (q: Pose) => S * (0.035 + 0.38 * Math.abs(q.lean)) * q.grow;
+  for (const depth of [0, 0.09, 0.18]) {
+    fx.shape(hairClipper, {
+      name: 'clipper', facing: 'upright', pos: (u) => {
+        const q = pose(u * PERIOD);
+        return [q.x, yOf(q.tip) - S * (TIP + guardH), liftOff(q) + depth * S * q.grow];
+      },
+      size: (u) => S * pose(u * PERIOD).grow, rot: (u) => pose(u * PERIOD).lean,
+      color: lightBg ? 'core' : 'accent', color2: lightBg ? 'accent' : 'core', color3: 'primary', glow: depth === 0.18 ? 0.35 : 0,
+      p: { guard: guardH, teeth, back: depth === 0.18 ? 0 : 1 - depth * 5, shine: (u) => 2 * ((u * PERIOD - START) / dp - Math.floor((u * PERIOD - START) / dp)) - 1 },
+      close: { size: closeCurve },
+    });
+  }
 
   // ---- the clipper's cast shadow on the floor, swinging under it with the same sway and growing away with it.
   fx.shape(disc, {
     name: 'clipper', space: 'ground',
-    pos: (u) => { const q = pose(u * PERIOD); return [q.x, -CLIP_SHADE_FWD * S * q.grow]; },
+    pos: (u) => { const q = pose(u * PERIOD); return [q.x, -CLIP_SHADE_FWD * S * q.grow - liftOff(q)]; },
     size: [(u) => { const q = pose(u * PERIOD); return CLIP_SHADE_W * S * q.grow; }, (u) => { const q = pose(u * PERIOD); return CLIP_SHADE_D * S * q.grow; }],
     color: clipShade, color2: clipShade2, alpha: 0.34, glow: 0, p: { radius: 0.92, hole: -0.2, bloom: 0.5 },
     close: { size: closeCurve },
@@ -197,7 +207,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             s.carry -= 1;
             const hair = Math.min(2, Math.floor(q.cut * 3));
             s.list.push({
-              x: q.x + rng.range(-1, 1) * BLADE * S * 0.9, y: yOf(q.tip) + rng.range(-0.05, 0.1), z: rng.range(-0.1, 0.16) * S,
+              x: q.x + rng.range(-1, 1) * BLADE * S * 0.9, y: yOf(q.tip) + rng.range(-0.05, 0.1), z: liftOff(q) + (0.18 + rng.range(-0.1, 0.16)) * S,
               vx: rng.range(-0.9, 0.9) - q.lean * 1.5, vy: rng.range(0.2, 1.8), vz: rng.range(-0.55, 1.5),
               born: t, life: rng.range(0.45, 0.7), rot: rng.angle(), spin: rng.range(-9, 9), role: 2 - hair, rank: rng.next(), size: rng.range(0.05, 0.09),
             });

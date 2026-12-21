@@ -3,7 +3,7 @@ import type { Fx } from '../../core/index.ts';
 import { pearFlower, pearPad } from '../../shapes/cactus-breeze.ts';
 
 type Controls = 'bend' | 'lag' | 'spread' | 'plumpness' | 'needles' | 'bloom' | 'streaks' | 'curl';
-type Point = [number, number];
+type Point3 = [number, number, number];
 const turn = 2 * Math.PI;
 
 function build(fx: Fx<Controls>) {
@@ -29,44 +29,56 @@ function build(fx: Fx<Controls>) {
       taper: s => Math.sin(Math.PI * s) ** 0.62,
       path: (s, u) => {
         const x = lane * 1.19 + (age(u) - 0.5) * (fx.reduced ? 0.2 : 1.44) + (s - 0.5) * 1.12;
-        return [sign * x, level + curl * Math.sin(3.4 * x + wave) + 0.14 * s * s];
+        const y = level + curl * Math.sin(3.4 * x + wave) + 0.14 * s * s;
+        const z = -0.82 - 0.3 * offset - 0.1 * lane + 0.14 * Math.sin(2.3 * x + wave);
+        return [sign * x, y, z];
       },
     });
   }
 
   // The angle belongs to the pad, not its parent. Only the hinge position is inherited.
   // A delayed second harmonic lets the crown catch up after the foot has started back.
-  function pad(base: (u: number) => Point, length: number, lean: number, depth: number, width: number) {
+  function pad(base: (u: number) => Point3, length: number, lean: number, depth: number, width: number,
+    dz: number, yaw: number, pitch = 0) {
     const bias = lean + fx.rand.range(-0.047, 0.047);
     const delay = lag * depth + fx.rand.range(-0.08, 0.08);
     const angle = (u: number) => {
       const t = turn * u + phase - delay;
       return bias + (0.25 + 0.36 * depth) * (0.19 * push + swing * (0.26 + 0.74 * Math.sin(t) + 0.25 * Math.sin(2 * t - 0.65)));
     };
-    const along = (at: number, across = 0) => (u: number): Point => {
-      const [x, y] = base(u);
+    const along = (at: number, across = 0) => (u: number): Point3 => {
+      const [x, y, z] = base(u);
       const a = angle(u);
-      return [x + length * at * Math.sin(a) + across * Math.cos(a), y + length * at * Math.cos(a) - across * Math.sin(a)];
+      const t = turn * u + phase - delay;
+      return [x + length * at * Math.sin(a) + across * Math.cos(a),
+        y + length * at * Math.cos(a) - across * Math.sin(a),
+        z + dz + 0.075 * depth * Math.sin(t)];
     };
     // On release cut each paddle back towards its hinge, tips first.
     const start = 0.08 + 0.26 * (2 - Math.round(depth));
     const trim = (u: number) => Math.min(1, Math.max(0, 1 - (u - start) / 0.26));
-    fx.shape(pearPad, { name: 'pads', pos: along(0.5), size: [width * plumpness, length / 1.76],
+    const facing: Point3 = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
+    fx.shape(pearPad, { name: 'pads', pos: along(0.5), facing, size: [width * plumpness, length / 1.76],
       rot: u => -angle(u), color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { needles, trim: 1 }, close: { p: { trim }, size: u => Math.max(0, Math.min(1, (start + 0.31 - u) * 20)) },
     });
     return { along, angle };
   }
-  const foot = pad(() => [0, 0], 1.26, -0.055, 0, 0.52);
-  const left = pad(foot.along(0.72, -0.18 * plumpness), 1.02, -1.04 * spread, 1.1, 0.42);
-  const ear = pad(left.along(0.91), 0.8, -0.34 * spread, 2.1, 0.33);
-  const right = pad(foot.along(0.83, 0.16 * plumpness), 1.18, 0.92 * spread, 1, 0.47);
-  const bud = pad(right.along(0.92), 0.97, 0.18 * spread, 2, 0.38);
-  const stem = pad(foot.along(0.94), 1.23, -0.14, 0.95, 0.49);
-  const crown = pad(stem.along(0.93), 1.02, 0.27, 2.2, 0.43);
+  const origin: Point3 = [0, 0, 0];
+  const foot = pad(() => origin, 1.26, -0.055, 0, 0.52, 0, 0.03, -0.02);
+  const left = pad(foot.along(0.72, -0.18 * plumpness), 1.02, -1.04 * spread, 1.1, 0.42, -0.4, -0.28, 0.05);
+  const ear = pad(left.along(0.91), 0.8, -0.34 * spread, 2.1, 0.33, -0.28, -0.44, 0.08);
+  const right = pad(foot.along(0.83, 0.16 * plumpness), 1.18, 0.92 * spread, 1, 0.47, 0.4, 0.26, -0.03);
+  const bud = pad(right.along(0.92), 0.97, 0.18 * spread, 2, 0.38, 0.28, 0.42, 0.05);
+  const stem = pad(foot.along(0.94), 1.23, -0.14, 0.95, 0.49, -0.12, -0.05, 0.03);
+  const crown = pad(stem.along(0.93), 1.02, 0.27, 2.2, 0.43, 0.34, 0.1, -0.06);
 
-  for (const [tip, scale, tilt] of [[crown, 1, -0.12], [ear, 0.72, 0.3], [bud, 0.84, -0.38]] as const) {
-    fx.shape(pearFlower, { name: 'blossoms', pos: tip.along(0.987 + bloom * scale * 0.18), size: bloom * scale,
+  for (const [tip, scale, tilt, yaw] of [[crown, 1, -0.12, -0.08], [ear, 0.72, 0.3, -0.34], [bud, 0.84, -0.38, 0.32]] as const) {
+    const at = tip.along(0.987 + bloom * scale * 0.18);
+    fx.shape(pearFlower, { name: 'blossoms', pos: (u: number): Point3 => {
+        const [x, y, z] = at(u);
+        return [x, y, z + 0.13];
+      }, facing: [Math.sin(yaw), 0.12, Math.cos(yaw)], size: bloom * scale,
       rot: u => tilt - tip.angle(u) + 0.1 * calm * Math.sin(turn * 3 * u + phase),
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0.1,
       close: { size: u => Math.max(0, 1 - u * 5) },

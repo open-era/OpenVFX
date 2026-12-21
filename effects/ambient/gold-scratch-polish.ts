@@ -16,14 +16,36 @@ function polish(calm: boolean) {
     };
     const finish = (u: number) => clamp01((u - 0.11 - stroke * 0.9) / 0.22);
     const rub = (u: number) => calm ? 0 : 0.086 * Math.sin(17 * travel(u) + grain);
-    const layers = [[0, 'bullion'], [4, 'satin'], [1, 'scratches'], [2, 'cloth'], [3, 'glints']] as const;
-    for (const [pass, name] of layers) {
+    // In the painted pass the wall is centred at -0.02 and the working face at +0.035.
+    // Raise both from the same lower edge as the clipped-corner casting opens.
+    const scale = (u: number) => k * open(u);
+    const foot = 0.74 * height;
+    const casting = (x: number, y: number, cy: number) => {
+      const dx = (x - 0.14) * length, dy = (y - 0.14) * height;
+      const mid = foot + cy * height;
+      const w = x * length, h = y * height;
+      return [[-dx, mid - h], [dx, mid - h], [w, mid - dy], [w, mid + dy],
+        [dx, mid + h], [-dx, mid + h], [-w, mid + dy], [-w, mid - dy]] as const;
+    };
+    // Keep the gouges tight against the satin while the fold rides above it.
+    const layers = [[0, 'bullion', 0.204], [4, 'satin', 0.207], [1, 'scratches', 0.21],
+      [2, 'cloth', 0.25], [3, 'glints', 0.28]] as const;
+    for (const [pass, name, z] of layers) {
       const tinted = fx.recoloured(name);
       const body = tinted ? 'primary' : 'gold';
       const shadow = tinted ? 'secondary' : 'gold';
       const highlight = tinted ? 'accent' : 'core';
+      if (pass === 0) {
+        const ingot = { name, dur: fx.duration, size: scale, color: body, color2: shadow,
+          color3: highlight, fallback: 'none', emissive: 0 } as const;
+        fx.mesh({ ...ingot, geometry: { kind: 'extrude', outline: casting(0.92, 0.72, -0.02),
+          depth: height * 0.38, bevel: height * 0.021 } });
+        fx.mesh({ ...ingot, geometry: { kind: 'extrude', outline: casting(0.895, 0.645, 0.035),
+          depth: height * 0.4, bevel: height * 0.016 } });
+      }
       fx.shape(goldBuff, {
-        name, dur: fx.duration,
+        name, dur: fx.duration, facing: 'upright',
+        pos: u => [0, foot * scale(u), height * z * scale(u)],
         size: [u => length * k * open(u), u => height * k * open(u)],
         color: pass === 0 ? body : pass === 2 ? 'secondary' : pass === 3 ? highlight : shadow,
         color2: pass === 2 ? 'primary' : pass === 4 ? body : shadow,
@@ -42,7 +64,7 @@ export default defineEffect({
     en: ['polishing scratches out of gold', 'buffing scratches off bullion', 'gold bar scratch removal', 'polishing cloth on metal', 'restore scratched gold to a mirror shine'],
     zh: ['抛光去除黄金划痕', '擦亮金条', '金属划痕修复', '抛光布擦拭黄金', '黄金镜面抛光'],
   },
-  events: ['ui.confirm'], timing: 'once', duration: 2.6, extent: 2.5, extentMax: 3.1,
+  events: ['ui.confirm'], timing: 'once', duration: 2.6, center: [0, 1.35], extent: 2.5, extentMax: 3.1,
   kind: 'sweep', objects: ['bullion', 'satin', 'cloth'],
   params: {
     length: { default: 2.38, min: 1.85, max: 3, about: 'Half length of the work area along the buffing pass.' },

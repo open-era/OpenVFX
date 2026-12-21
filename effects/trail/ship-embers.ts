@@ -22,6 +22,8 @@ function emit(fx: Fx<Params>, calm: boolean): void {
     // The larger coals tumble slowly and keep drifting after the jets disperse.
     fx.sprites({
       name: 'coals', sprite: 'mote', world: true, from, dir,
+      flight: { from3d: { shape: 'sphere', at: [0, side * spacing * 0.5, 0], r: size * 0.58 }, dragZ: 1.4, flowZ: 0.16 },
+      depthOffset: p => (p.r[3] - 0.5) * 0.65 * p.u,
       rate: flux, life: [0.72, 1], speed: [0.65 * velocity, velocity],
       spread: cone, drag: 0.62, gravity: rise, rot: [0, TAU], spin: calm ? 0 : [-4, 4],
       size: [0.67 * radius, 1.34 * radius], aspect: [1, 1.4], sizeOver: cool,
@@ -34,6 +36,8 @@ function emit(fx: Fx<Params>, calm: boolean): void {
     // Hot streaks point down the exhaust and contract to sparks as they cool.
     fx.sprites({
       name: 'jets', sprite: 'spark', world: true, from, dir,
+      flight: { from3d: { shape: 'sphere', at: [0, side * spacing * 0.5, 0], r: size * 0.58 }, dragZ: 2.2, flowZ: 0.05 },
+      depthOffset: p => (p.r[3] - 0.5) * 0.3 * p.u,
       rate: flux * 0.72, life: [0.31, 0.5], speed: [velocity, 1.42 * velocity],
       spread: cone * 0.42, drag: 1, gravity: rise * 0.28,
       size: [radius * 0.46, radius * 0.83], aspect: [streak * 0.7, streak],
@@ -45,6 +49,8 @@ function emit(fx: Fx<Params>, calm: boolean): void {
 
     fx.sprites({
       name: 'cinders', sprite: 'shard', world: true, from, dir,
+      flight: { from3d: { shape: 'sphere', at: [0, side * spacing * 0.5, 0], r: size * 0.58 }, dragZ: 1.6, flowZ: 0.1 },
+      depthOffset: p => (p.r[3] - 0.5) * 0.55 * p.u,
       rate: flux * 0.87, life: [0.68, 1], speed: [0.55 * velocity, velocity * 1.06],
       spread: cone * 1.32, gravity: rise * 1.35, drag: 0.68,
       wobble: calm ? undefined : { amp: cone * 0.16, freq: 1.3 },

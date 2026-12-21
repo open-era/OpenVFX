@@ -8,20 +8,32 @@ function makeBoard(steady: boolean): Parameters<typeof defineEffect>[0]['build']
     const flash = (u: number) => steady ? 0.91 : Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (u - 0.23)), duty);
     const common = { dur: 1, size, close: { size: keys([0, 1], [0.18, 1.035], [0.7, 0.08], [0.84, 0]) } };
     const plate = { height, weight, count: Math.round(lamps), arrow };
+    // Stack rear housing plates behind the lit face so the lightbox has real thickness without dropping to the floor.
+    for (const z of [-0.24, -0.19, -0.14, -0.09, -0.04]) {
+      fx.shape(gateBoard, {
+        ...common, name: 'board', pos: [0, 0, z], facing: 'upright',
+        color: 'secondary', color2: 'secondary', color3: 'secondary', glow: 0,
+        p: { ...plate, layer: 0 },
+      });
+    }
     fx.shape(gateBoard, {
-      ...common, name: 'board', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      ...common, name: 'board', pos: [0, 0, 0], facing: 'upright',
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { ...plate, layer: 0 },
     });
     fx.shape(gateBoard, {
-      ...common, name: 'letters', color: 'primary', color2: 'secondary', color3: 'primary', glow: 0.12,
+      ...common, name: 'letters', pos: [0, 0, 0.04], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'primary', glow: 0.12,
       p: { ...plate, layer: 1, power: fx.recoloured('letters') ? 0 : 1, beam: (u) => 0.12 + 0.88 * flash(u) },
     });
     fx.shape(gateBoard, {
-      ...common, name: 'arrows', color: 'accent', color2: 'primary', glow: 0.08,
+      ...common, name: 'arrows', pos: [0, 0, 0.05], facing: 'upright',
+      color: 'accent', color2: 'primary', glow: 0.08,
       p: { ...plate, layer: 2, beam: (u) => flash(u + 0.09) },
     });
     fx.shape(gateBoard, {
-      ...common, name: 'lamps', color: fx.recoloured('lamps', true) ? 'primary' : 'core', color2: 'accent', glow: 0.16,
+      ...common, name: 'lamps', pos: [0, 0, 0.065], facing: 'upright',
+      color: fx.recoloured('lamps', true) ? 'primary' : 'core', color2: 'accent', glow: 0.16,
       p: { ...plate, layer: 3, power: fx.recoloured('lamps') ? 0 : 1, beam: flash, chase: steady ? 0 : 1 },
     });
     fx.sound('click' as Parameters<typeof fx.sound>[0]);

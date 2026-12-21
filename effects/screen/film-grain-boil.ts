@@ -81,6 +81,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // high-contrast diagonal hatched knots as the exposure light sweeps across.
   fx.shape(halidePlate, {
     name: 'emulsionPlate',
+    facing: 'upright', pos: [0, 0, -0.04 * W],
     dur: plateDur,
     size: [quadW, quadH],
     color: 'primary',
@@ -114,7 +115,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     segments: 14,
     path: (s, u) => {
       const sw = sweepAtTime(sweepStart + u * sweepSpan);
-      return clippedSweepPoint(sw, s, plateInnerW, plateInnerH);
+      const [x, y] = clippedSweepPoint(sw, s, plateInnerW, plateInnerH);
+      return [x, y, 0.016 * W];
     },
     width: keys([0, 0], [0.12, ribbonW], [0.84, ribbonW * 0.92], [0.98, 0], [1, 0]),
     taper: (s) => 0.12 + 0.88 * Math.sin(s * Math.PI),
@@ -130,6 +132,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'exposurePulse',
+      facing: 'upright', pos: u => [0, 0, W * (0.025 + 0.17 * u)],
       at: midAt,
       dur: pulseDur,
       size: pulseSize,
@@ -144,6 +147,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'exposurePulse',
+      facing: 'upright', pos: u => [0, 0, W * (0.025 + 0.17 * u)],
       at: midAt,
       dur: pulseDur,
       size: pulseSize * 1.15,
@@ -174,6 +178,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const strokeLifeMax = Math.min(0.7, DURATION - sweepStart - strokeEmit - 0.08);
     fx.sprites({
       name: 'hatchStrokes',
+      depthOffset: p => W * (0.01 + 0.13 * p.r[3] * Math.sin(Math.PI * p.u)),
       sprite: 'spark',
       at: sweepStart + 0.04,
       count: fx.p.hatchStrokes * n,
@@ -202,6 +207,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const crysLifeMax = Math.min(0.82, DURATION - crysEmit - 0.1);
   fx.sprites({
     name: 'silverCrystals',
+    depthOffset: p => W * (0.04 + (0.08 + 0.35 * p.r[3]) * Math.sin(Math.PI * p.u)),
     sprite: 'shard',
     at: 0.03,
     count: fx.p.crystalCount * n,
@@ -229,6 +235,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const moteLifeMax = Math.min(0.84, DURATION - moteEmit - 0.1);
     fx.sprites({
       name: 'emulsionMotes',
+      depthOffset: p => W * (0.04 + 0.28 * p.r[3] * p.u),
       sprite: 'mote',
       at: 0.05,
       count: fx.p.emulsionMotes * n,
@@ -262,6 +269,7 @@ export default defineEffect({
   id: 'screen.film-grain-boil',
   title: 'Film Grain Boil',
   category: 'screen',
+  kind: 'sweep',
   objects: [],
   use: 'A magnified silver-halide emulsion plate boils with loose grains while a diagonal light sweep crosses it, clumping neighbouring crystals into tight hatched knots. Play it on a darkroom reveal, memory flash or cinema snapshot.',
   find: {

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, fall, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { loomBeam, shuttle, warpThreads, wovenCloth } from '../../shapes/ambient-weave.ts';
 
 type Params = 'shuttleSpeed' | 'rowHeight' | 'width' | 'length' | 'columns' | 'warps' | 'tension' | 'shuttleSize' | 'fibres' | 'sparks';
@@ -21,6 +21,16 @@ const ROLL = 0.16;
 const BEAT = 0.18;
 // The cloth and the warp fill this share of their quad's width; the rest is margin, so no edge is cut by the quad.
 const SPAN = 0.9;
+// Depth in space, in effect units toward the viewer: the cloth hangs upright at the front of the loom, the warp
+// threads stand behind it, the cloth beam sits in front of the top edge and the warp beam behind the threads.
+const CLOTH_Z = 0;
+const WARP_Z = -0.3;
+const TOP_BEAM_Z = 0.08;
+const BEAM_Z = -0.2;
+// The shuttle throws in front of the fell on a line that bows toward the viewer at the middle of the cloth; the
+// weft thread it trails lies on the same bowed line.
+const THROW_Z = 0.16;
+const THROW_BOW = 0.12;
 
 /** The shuttle's place over one period: which pass it is on and how far across it has come (0 while the beat lifts the cloth). */
 function pass(u: number, passes: number): { n: number; prog: number; f: number } {
@@ -45,37 +55,68 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // A standing part draws itself in and out by shrinking, solid: a fade is a ghost in toon and a checker in pixel.
   const shut = { size: (e: number): number => 1 - ease.in(e) };
   const chunk = fx.look.chunk;
+  // The line the shuttle weaves along, at the middle of the row being laid.
+  const lane = FELL - row / 2;
+  // Depth of the fell line across the cloth, shared by the shuttle, its weft ribbon and the loose fibres and sparks.
+  const fellZ = (x: number): number => THROW_Z + THROW_BOW * Math.sin(Math.PI * clamp01((x + half) / (2 * half)));
 
   // The warp: upright threads from the warp beam to the cloth beam. They show below the fell and through the gaps of
   // the cloth, and shimmer in turn as the tension works.
   fx.shape(warpThreads, {
-    name: 'warp', size: [half / SPAN, HALF], color: 'core', color2: 'secondary', glow: 0.5, close: shut,
+    name: 'warp', pos: [0, 0, WARP_Z], facing: 'upright', size: [half / SPAN, HALF], color: 'core', color2: 'secondary', glow: 0.5, close: shut,
     p: { ends: Math.max(4, Math.round(fx.p.warps)), width: (0.008 + 0.012 * fx.p.tension) * (pix ? 1.4 : 1), top: top / HALF, bottom: BEAM / HALF, span: SPAN },
   });
 
   // The cloth, row by row, and the beam it winds on.
   fx.shape(wovenCloth, {
-    name: 'cloth', size: [half / SPAN, HALF], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.35, close: shut,
+    name: 'cloth', pos: [0, 0, CLOTH_Z], facing: 'upright', size: [half / SPAN, HALF], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.35, close: shut,
     p: { passes, beat: BEAT, row: row / HALF, fell: FELL / HALF, top: top / HALF, cols, span: SPAN, gap: Math.max(0, 1.6 - 0.9 * fx.p.tension) },
   });
   fx.shape(loomBeam, {
-    name: 'beams', pos: [0, top], size: [half + 0.14, ROLL], color: 'accent', color2: 'secondary', color3: 'core', glow: 0.3, close: shut,
+    name: 'beams', pos: [0, top, TOP_BEAM_Z], facing: 'upright', size: [half + 0.14, ROLL], color: 'accent', color2: 'secondary', color3: 'core', glow: 0.3, close: shut,
     p: { turn: rounds },
   });
   fx.shape(loomBeam, {
-    name: 'beams', pos: [0, BEAM], size: [half + 0.14, ROLL], color: 'accent', color2: 'secondary', color3: 'core', glow: 0.3, close: shut,
+    name: 'beams', pos: [0, BEAM, BEAM_Z], facing: 'upright', size: [half + 0.14, ROLL], color: 'accent', color2: 'secondary', color3: 'core', glow: 0.3, close: shut,
     p: { turn: rounds },
+  });
+
+  // The weft thread the shuttle trails: a thin band on the same bowed 3D line across the fell. While the shuttle
+  // crosses, the thread runs from the selvedge it left to the shuttle; while the cloth is beaten home, the whole
+  // laid row shows and thins away as it joins the cloth.
+  fx.ribbon({
+    name: 'cloth', segments: 24,
+    width: (u) => {
+      const p0 = pass(u, passes);
+      return 0.06 * (p0.f < BEAT ? 1 - clamp01(p0.f / BEAT) : clamp01(p0.prog * 6));
+    },
+    taper: (s) => 0.45 + 0.55 * s,
+    color: ['accent', 'core', 'core'], glow: 0.6,
+    close: { size: shut.size, alpha: (e: number): number => 1 - ease.in(e) },
+    path: (s, u) => {
+      const p0 = pass(u, passes);
+      const dir = p0.n % 2 === 0 ? 1 : -1;
+      if (p0.f < BEAT) {
+        // The row just laid by the last pass lies across the whole fell while the beat lifts it home.
+        const x = dir * half * (1 - 2 * s);
+        return [x, lane, fellZ(x)] as Vec3;
+      }
+      const startX = -dir * half;
+      const shuttleX = dir * (-1 + 2 * p0.prog) * half;
+      const x = startX + (shuttleX - startX) * s;
+      return [x, lane + 0.04 * Math.sin(p0.prog * Math.PI) * s, fellZ(x)] as Vec3;
+    },
   });
 
   // The shuttle, thrown across the row being laid, always at the front of the weft. It turns about while the beat lifts the cloth.
   const sz = fx.p.shuttleSize;
-  const lane = FELL - row / 2;
   fx.shape(shuttle, {
-    name: 'shuttle', size: [0.5 * sz, 0.17 * sz], color: 'core', color2: 'accent', color3: 'primary', glow: 0.5, close: shut,
+    name: 'shuttle', facing: 'upright', size: [0.5 * sz, 0.17 * sz], color: 'core', color2: 'accent', color3: 'primary', glow: 0.5, close: shut,
     pos: (u) => {
       const s = pass(u, passes);
       const dir = s.n % 2 === 0 ? 1 : -1;
-      return [dir * (-1 + 2 * s.prog) * half, lane + 0.04 * Math.sin(s.prog * Math.PI)];
+      const x = dir * (-1 + 2 * s.prog) * half;
+      return [x, lane + 0.04 * Math.sin(s.prog * Math.PI), fellZ(x)] as Vec3;
     },
     // It turns end for end while the beat lifts the cloth, ready to go back the other way.
     rot: (u) => {
@@ -91,6 +132,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'fibres', sprite: 'mote', rate: fx.p.fibres * n, life: [0.8, 1],
       from: { shape: 'line', from: [-half, FELL], to: [half, FELL] }, dir: Math.PI / 2, spread: 0.7, speed: [0.1, 0.4], gravity: -0.5, drag: 0.4,
+      depthOffset: (p) => fellZ(p.x) + 0.06 + (p.r[3] - 0.5) * 0.4 * p.u,
       size: [0.03, 0.06], sizeOver: pix ? fall(0.5) : keys([0, 0.4], [0.2, 1], [1, 0.2]), alphaOver: pix ? undefined : fade(0.15, 0.4),
       wobble: { amp: 0.06, freq: 1.2 }, color: ['core', 'accent', 'primary'], glow: 1, close: { size: keys([0, 1], [0.4, 0]) },
     });
@@ -98,6 +140,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'sparks', sprite: 'spark', count: fx.p.sparks * n, emit: 0.05, dur: passTime, life: [0.18, 0.34],
       from: { shape: 'line', from: [-half, FELL], to: [half, FELL] }, dir: Math.PI / 2, spread: 0.9, speed: [0.9, 2.4], gravity: 2, drag: 2,
+      depthOffset: (p) => fellZ(p.x) + 0.05 + (p.r[3] - 0.5) * 0.34 * p.u,
       size: [0.04 * chunk ** 0.5, 0.075 * chunk ** 0.5], aspect: [1.6, 3], sizeOver: fall(0.35), color: ['core', 'accent', 'primary'], glow: 1,
       close: { size: keys([0, 1], [0.35, 0]) },
     });

@@ -1,4 +1,5 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { birdEyeSqueeze } from '../../shapes/bird-eye-squeeze.ts';
 
 const duration = 3.4;
@@ -47,11 +48,16 @@ export default defineEffect({
     const p = { eye, pupil, pinch, bill, crest, close, press,
       gaze: (u: number) => glance * (1 - calm * smooth(u / shut)),
       nod: (u: number) => calm * (0.058 * close(u) + 0.033 * press(u)) };
-    fx.shape(birdEyeSqueeze, { ...common, name: 'plumage', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 0 } });
-    fx.shape(birdEyeSqueeze, { ...common, name: 'cheeks', color: 'primary', color2: 'core', color3: 'secondary', p: { ...p, layer: 1 } });
-    fx.shape(birdEyeSqueeze, { ...common, name: 'eyes', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 2 } });
-    fx.shape(birdEyeSqueeze, { ...common, name: 'lids', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, layer: 3 } });
-    fx.shape(birdEyeSqueeze, { ...common, name: 'beak', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 4 } });
+    // The owl face is an organic subject: it keeps its drawing, stood upright in space as depth-stepped
+    // planes. The plumage sits furthest back, the cheeks and eyes forward of it, the lids just in front
+    // of the irises, and the hooked beak proudest. Depth is applied in z only, so the 2D view is unchanged.
+    const at = (z: number) => (u: number): Vec3 => [0, 0, z * size(u)];
+    const upright = 'upright' as const;
+    fx.shape(birdEyeSqueeze, { ...common, name: 'plumage', facing: upright, pos: at(-0.072), color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 0 } });
+    fx.shape(birdEyeSqueeze, { ...common, name: 'cheeks', facing: upright, pos: at(-0.016), color: 'primary', color2: 'core', color3: 'secondary', p: { ...p, layer: 1 } });
+    fx.shape(birdEyeSqueeze, { ...common, name: 'eyes', facing: upright, pos: at(0.032), color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 2 } });
+    fx.shape(birdEyeSqueeze, { ...common, name: 'lids', facing: upright, pos: at(0.058), color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, layer: 3 } });
+    fx.shape(birdEyeSqueeze, { ...common, name: 'beak', facing: upright, pos: at(0.16), color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 4 } });
     fx.signal('closed', duration * shut);
     fx.sound('hit', { at: duration * shut, pitch: 0.66, volume: 0.07 });
   },

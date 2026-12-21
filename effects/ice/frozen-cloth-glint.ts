@@ -14,16 +14,26 @@ function hem(calm: number): Parameters<typeof defineEffect>[0]['build'] {
   };
   const common = { folds, depth, sag, crystals, frost, needle, star, travel, open: reveal };
   const size = (u: number) => scale * Math.min(1, Math.max(0, (0.97 - u) * 5.2));
+  // Stand the hem upright in space: the fabric sits at the back, the fern rime is raised
+  // off its frozen seam, and the glint skims in front of both, following the pleat contour.
+  const creaseAt = (x: number) => {
+    const a = (x + 0.8) * 3.927 * folds;
+    return Math.sin(a + 0.38 * Math.sin(a));
+  };
+  const glintZ = (u: number) => 0.24 + 0.07 * creaseAt(travel(u));
   fx.shape(frozenHem, {
     name: 'cloth', dur: duration, size, color: 'secondary', color2: 'primary', color3: 'accent',
+    pos: [0, 0, 0], facing: 'upright',
     p: { ...common, pass: 0 },
   });
   fx.shape(frozenHem, {
     name: 'rime', dur: duration, size, color: 'accent', color2: 'primary', color3: 'core',
+    pos: [0, 0, 0.12], facing: 'upright',
     p: { ...common, pass: 1, frost: u => frost * Math.min(1, 0.16 + 3.6*u) },
   });
   fx.shape(frozenHem, {
     name: 'glint', dur: duration, size, color: 'core', color2: 'accent', color3: 'core', glow: 0.8,
+    pos: u => [0, 0, glintZ(u)], facing: 'upright',
     p: { ...common, pass: 2, star: u => star * Math.sin(Math.PI * Math.min(1, u / (sweep + 0.18))),
       needle: u => needle * Math.max(0.001, Math.min(1, (u - 0.07) * 8, (sweep + 0.2 - u) * 7)) },
   });

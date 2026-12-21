@@ -1,4 +1,5 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { jellyRosette, splitBark } from '../../shapes/jelly-fungus.ts';
 
 const smooth = (t: number) => ease.inOut(Math.max(0, Math.min(1, t)));
@@ -42,8 +43,30 @@ export default defineEffect({
     const tilt = fx.rand.range(0.32, 0.52);
     const phase = fx.rand.range(0, 6.28);
     const grainSize = (u: number) => smooth(u / 0.094) * smooth((0.973 - u) / 0.14);
+
+    // 3D staging: the bark strip is a slab leaning back about 25 degrees from upright so it faces the
+    // front floor view like the top of a fallen branch, set a little behind the growth. Each colony
+    // grows out from that surface on its own depth plane: the big cups stand off the bark toward the
+    // viewer, the buds hug it, and every rosette turns outward with its place along the branch, so the
+    // cluster fans in depth and swings around as the camera turns. The flat view ignores z and facing,
+    // so its straight-on projection keeps every position, size, colour and timing.
+    const lean = 0.44;
+    const sn = Math.sin(lean), cs = Math.cos(lean), tn = Math.tan(lean);
+    const barkZ = -0.36;
+    const barkNormal: Vec3 = [0, sn, cs];
+    const surfaceZ = (y: number) => barkZ - tn * y;
+    const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
+    const facingOf = (px: number, py: number, bud: boolean, turn: number): Vec3 => {
+      const fan = bud ? 0.74 : 1;
+      const nx = clamp1(px / span) * 0.18 * fan + turn * 0.06;
+      const ny = 0.13 + clamp1(py / breadth) * 0.20 * fan;
+      const len = Math.hypot(nx, ny, 1) || 1;
+      return [nx / len, ny / len, 1 / len];
+    };
+
     fx.shape(splitBark, {
       name: 'bark', rot: tilt, dur: duration,
+      pos: [0, 0, barkZ] as Vec3, facing: barkNormal,
       size: [u => span * grainSize(u), u => breadth * grainSize(u)],
       color: 'secondary', color2: fx.recoloured('bark') ? 'accent' : 'gold', color3: 'primary', glow: 0,
       p: { grain, phase, knot: fx.rand.range(0.21, 0.53) },
@@ -67,8 +90,13 @@ export default defineEffect({
         const open = (u: number) => smooth(u * dur / (bud ? 0.32 : 0.56));
         const r = scale * (bud ? 0.41 : 1);
         const turn = fx.rand.range(-0.45, 0.45);
+        const px = dx * Math.cos(tilt) - dy * Math.sin(tilt);
+        const py = dx * Math.sin(tilt) + dy * Math.cos(tilt);
+        const lift = (bud ? 0.08 + 0.16 * scale : 0.16 + 0.42 * scale)
+          + 0.04 * Math.sin(i * 1.9 + phase + (bud ? 0.8 : 0));
+        const z = surfaceZ(py) + lift + (i - (n - 1) / 2) * 0.01;
         fx.shape(jellyRosette, {
-          name, at, dur, pos: [dx * Math.cos(tilt) - dy * Math.sin(tilt), dx * Math.sin(tilt) + dy * Math.cos(tilt)],
+          name, at, dur, pos: [px, py, z] as Vec3, facing: facingOf(px, py, bud, turn),
           size: u => r * open(u) * smooth((1 - u) * dur / 0.48), rot: turn,
           color: fx.recoloured(name) ? (bud || i % 2 ? 'accent' : 'primary') : 'gold',
           color2: fx.recoloured(name) ? 'secondary' : 'bad', color3: 'core', glow: 0,

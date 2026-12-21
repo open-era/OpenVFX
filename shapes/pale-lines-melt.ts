@@ -22,6 +22,7 @@ export const iceLineMelt = defineShape({
     bead: 1.2,
     band: 0.22,
     pass: 0,
+    group: -1,
   },
   glsl: `${BEND}
 
@@ -35,7 +36,7 @@ vec4 shape(vec2 uv) {
   float alpha = 0.0;
   for (int i = 0; i < 8; i++) {
     float fi = float(i);
-    float on = step(fi, n - 0.5);
+    float on = step(fi, n - 0.5) * (p_group < -0.5 ? 1.0 : step(abs(mod(fi, 4.0) - floor(p_group + 0.5)), 0.1));
     float h1 = hash21(vec2(fi * 1.7 + 3.1, seed + 5.0));
     float h2 = hash21(vec2(fi * 2.3 + 9.4, seed + 17.0));
     float h3 = hash21(vec2(fi * 3.1 + 1.2, seed + 31.0));

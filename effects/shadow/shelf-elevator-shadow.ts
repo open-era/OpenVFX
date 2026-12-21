@@ -1,4 +1,4 @@
-import { clamp01, defineEffect, ease, type Fx } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, type Fx, type Vec3 } from '../../core/index.ts';
 import { shelfCast, shaftWall } from '../../shapes/shelf-elevator-shadow.ts';
 
 type Param = 'width' | 'height' | 'travel' | 'shelves' | 'board' | 'frame' | 'soft' | 'sway' | 'lean' | 'dust';
@@ -44,8 +44,15 @@ function scene(fx: Fx<Param>, calm: boolean): void {
   const shadowHalf = w + leanAbs * h + 1.3 * sf + sw;
   const wallW = Math.max(shadowHalf + 0.42 * k, railX + railW + 0.25 * k);
   const wallH = tr * 0.5 + h + 1.3 * sf + 0.28 * k;
+  // The hoistway wall is a fixed upright plate standing back and turned a little in space; the
+  // cast shadow and its penumbra ride just proud of its face and slide down it, so the whole
+  // subject turns in 3D: at 0 degrees the left edge falls back, at 45 it is seen at an angle.
+  const facing: Vec3 = [-0.18, 0, 1];
+  const wallZ = -0.6 * k;
+  const penumbraZ = -0.57 * k;
+  const shadowZ = -0.54 * k;
   fx.shape(shaftWall, {
-    name: 'shaft', dur, size: [wallW, wallH], alpha: open, glow: 0,
+    name: 'shaft', dur, pos: [0, 0, wallZ], facing, size: [wallW, wallH], alpha: open, glow: 0,
     color: 'primary', color2: 'secondary', color3: 'accent',
     p: {
       railX, railW,
@@ -60,8 +67,10 @@ function scene(fx: Fx<Param>, calm: boolean): void {
   const qH = h + 1.3 * sf + 0.06 * k;
   const cast = { w, h, shelves: n, board, frame, soft: sf, lean };
   for (const [name, mode] of [['penumbra', 0], ['shadow', 1]] as const) {
+    const z = mode === 0 ? penumbraZ : shadowZ;
     fx.shape(shelfCast, {
-      name, dur, pos: (u) => [xAt(u), yAt(u)], size: [qW, qH], alpha: open, glow: 0,
+      name, dur, pos: (u): [number, number, number] => [xAt(u), yAt(u), z], facing,
+      size: [qW, qH], alpha: open, glow: 0,
       color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...cast, mode },
     });
@@ -73,6 +82,7 @@ function scene(fx: Fx<Param>, calm: boolean): void {
     at: dur * 0.1, emit: dur * 0.58,
     from: { shape: 'line', from: [-w * 0.55, tr * 0.5], to: [w * 0.55, -tr * 0.5 + 0.2 * k] },
     dir: -Math.PI / 2, spread: 2.2, speed: [0.15 * k, 0.75 * k], gravity: 2.6, drag: 0.7,
+    depthOffset: (p) => (0.12 + (p.r[3] - 0.5) * 0.9 * (0.35 + 0.65 * p.u)) * k,
     life: [0.26, 0.46], size: [0.055 * k, 0.105 * k], sizeOver: (v) => 1 - 0.35 * v,
     alphaOver: (v) => Math.min(1, v * 9) * (1 - v), color: ['core', 'primary', 'accent'], glow: 0.5,
   });

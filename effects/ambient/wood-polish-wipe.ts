@@ -14,11 +14,29 @@ function stroke(quiet: boolean) {
       const t = Math.min(1, Math.max(0, (u - 0.085) / travel));
       return quiet ? 0.32 + 0.38 * t : -1.21 + 2.94 * t * t * (2.8 - 1.8 * t);
     };
+    const thickness = height * 0.13;
+    const scale = (u: number) => k * open(u);
+    // A low plank with a chamfer following the rounded grain artwork.
+    const outline = [[-0.89, -0.866], [0.89, -0.866], [0.947, -0.81], [0.947, 0.81],
+      [0.89, 0.866], [-0.89, 0.866], [-0.947, 0.81], [-0.947, -0.81]] as const;
+    const positions: number[] = [], indices: number[] = [];
+    for (const [inset, rise] of [[0.98, 0], [1, 0.17], [1, 0.83], [0.98, 1]] as const) {
+      const base = positions.length / 3;
+      for (const [x, y] of outline) positions.push(x * length * inset, y * height * inset, thickness * rise);
+      if (base > 0) for (let i = 0; i < 8; i++) {
+        const a = base + i, b = base + (i + 1) % 8;
+        indices.push(a - 8, b - 8, b, a - 8, b, a);
+      }
+    }
+    for (let i = 1; i < 7; i++) indices.push(0, i + 1, i, 24, 24 + i, 25 + i);
+    fx.mesh({ name: 'timber', geometry: { kind: 'custom', positions, indices }, size: scale,
+      color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.08, fallback: 'none' });
     for (const [pass, name] of ['timber', 'polish', 'sheen', 'cloth'].entries()) {
       const highlight = fx.recoloured(name, true) ? 'primary' : 'core';
       fx.shape(woodPolish, {
-        name, dur: fx.duration,
-        size: [u => length * k * open(u), u => height * k * open(u)],
+        name, dur: fx.duration, space: 'ground',
+        pos: u => [0, 0, thickness * scale(u) * (pass === 3 ? 1.14 : 1.01 + pass * 0.015)],
+        size: [u => length * scale(u), u => height * scale(u)],
         color: pass < 2 ? 'secondary' : pass === 2 ? 'accent' : highlight,
         color2: pass < 2 ? 'primary' : pass === 2 ? highlight : 'secondary', color3: 'accent',
         glow: pass === 2 ? 0.24 : 0,

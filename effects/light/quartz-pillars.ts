@@ -9,7 +9,7 @@ function pillars(calm: boolean) {
     const { count, height, width, spread, cut, rise, breadth, glint } = fx.p as Record<Param, number>;
     const n = Math.round(count);
     const k = Math.sqrt(fx.intensity);
-    const tipBatches: Record<string, Curve>[] = [];
+    const tipBatches: { zSum: number; slots: number; p: Record<string, Curve> }[] = [];
     const reach = Math.max(spread * Math.floor(n / 2) + width * 0.7, height * 1.035 + 0.17 - 1.45, 1.45) + glint * k;
     const travel = calm ? 1.18 : rise;
     const open = calm ? 0.36 : 0.23;
@@ -29,6 +29,8 @@ function pillars(calm: boolean) {
       const side = Math.sign(distance);
       const x = layout(distance);
       const foot = 0.055 * (Math.ceil((n - 1) / 2) - row);
+      const z = -0.3 + Math.min(row, 2) * 0.3 + (row > 2 ? 0.1 : 0);
+      const facing = 'upright' as const;
       const h = height * (1 - row * 0.175 + side * 0.045) * (0.965 + fx.rand.next() * 0.07);
       const w = width * (1 - row * 0.075) * (0.94 + fx.rand.next() * 0.12);
       const lean = side * (0.28 + 0.15 * row);
@@ -37,33 +39,40 @@ function pillars(calm: boolean) {
       const crest = start + travel;
       const front = (u: number) => (u * fx.duration - start) / travel;
       const point = {
-        pos: (u: number): [number, number] => [x * envelope(u), (foot + h * 0.5) * envelope(u)],
+        pos: (u: number): [number, number, number] => [x * envelope(u), (foot + h * 0.5) * envelope(u), z * envelope(u)],
+        facing,
         size: [(u: number) => w * envelope(u) / 0.68, (u: number) => h * envelope(u) / 1.84] as const,
         p: { lean, axis, cut, front, breadth: calm ? 0.32 : breadth },
       };
       fx.shape(quartzPoint, { ...point, name: 'quartz', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.05 });
       fx.shape(quartzPoint, {
-        ...point, name: 'updraft', color: 'primary', color2: 'accent', color3: 'core',
+        ...point, name: 'updraft',
+        pos: (u: number): [number, number, number] => [x * envelope(u), (foot + h * 0.5) * envelope(u), (z + 0.03) * envelope(u)],
+        color: 'primary', color2: 'accent', color3: 'core',
         size: [u => w * envelope(u) * 1.55 / 0.68, u => h * envelope(u) * 1.5 / 1.84],
         p: { ...point.p, band: 1 }, glow: 0.85,
       });
       const tipX = x + w * (lean * 0.5 / 0.68 + axis * 0.55);
       const radius = glint * k * (1 - row * 0.13) * (calm ? 0.65 : 1);
-      const j = i % 4;
-      const batch = tipBatches[Math.floor(i / 4)] ??= {};
+      const zGroup = n >= 7 ? (row < 1.5 ? 0 : 1) : (row < 1 ? 0 : 1);
+      const batch = tipBatches[zGroup] ??= { zSum: 0, slots: 0, p: {} };
+      batch.zSum += z;
+      const j = batch.slots++;
       const rays = keys([0, 0], [0.26, radius], [0.49, radius * 0.58], [1, 0]);
       const t = (u: number) => travel - 0.01 + 0.65 * u;
       const tipScale = (u: number) => envelope(t(u) / fx.duration);
       const phase = (u: number) => (t(u) - crest + 0.13) / 0.49;
-      batch[`x${j}`] = u => phase(u) <= 0 || phase(u) >= 1 ? 3 : tipX * tipScale(u) / reach;
-      batch[`y${j}`] = u => ((foot + h) * tipScale(u) - 1.45) / reach;
-      batch[`r${j}`] = u => rays(Math.max(0, Math.min(1, phase(u)))) * tipScale(u) / reach;
+      batch.p[`x${j}`] = u => phase(u) <= 0 || phase(u) >= 1 ? 3 : tipX * tipScale(u) / reach;
+      batch.p[`y${j}`] = u => ((foot + h) * tipScale(u) - 1.45) / reach;
+      batch.p[`r${j}`] = u => rays(Math.max(0, Math.min(1, phase(u)))) * tipScale(u) / reach;
     }
-    for (const p of tipBatches) {
-      fx.shape(quartzGlint, {
-        name: 'tips', at: travel - 0.01, dur: 0.65, pos: [0, 1.45], size: reach,
-        color: 'core', color2: 'accent', glow: 0.91, p,
-      });
+    for (const batch of tipBatches) {
+      if (batch) {
+        fx.shape(quartzGlint, {
+          name: 'tips', at: travel - 0.01, dur: 0.65, pos: [0, 1.45, batch.zSum / batch.slots], facing: 'upright', size: reach,
+          color: 'core', color2: 'accent', glow: 0.91, p: batch.p,
+        });
+      }
     }
     fx.sound('hit', { at: 0.12 + travel, pitch: 1.8, volume: 0.22 });
   };

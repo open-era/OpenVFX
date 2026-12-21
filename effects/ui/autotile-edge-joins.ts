@@ -88,30 +88,47 @@ function buildAutotileJoin(fx: Fx<Param>, calm: boolean): void {
   const own = (part: string): boolean => fx.recoloured(part, true);
   const hot = (part: string): Role => (own(part) ? 'primary' : 'core');
 
-  // 1. Adjacent wall tiles morphing into one unified autotile border shape.
+  // 1. Adjacent wall tiles morphing into one unified autotile border shape (base slab + raised face on the floor).
+  const bodyP = {
+    zip: zipAt,
+    merge: mergeAt,
+    snap: snapAt,
+    bevel: bevelRadius,
+    borderW: seamWidth,
+    vis: visAt,
+    solid: flat ? 1 : 0,
+    line: chunk,
+  };
   fx.shape(autotileWallPair, {
     name: 'tileBodies',
+    space: 'ground',
+    pos: [0, 0, 0.01],
+    dur: bodyDur,
+    size: [quadHalfW, quadHalfH],
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'primary',
+    glow: 0,
+    p: bodyP,
+  });
+  fx.shape(autotileWallPair, {
+    name: 'tileBodies',
+    space: 'ground',
+    pos: [0, 0, 0.09],
     dur: bodyDur,
     size: [quadHalfW, quadHalfH],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
     glow: soft ? 0.16 : 0,
-    p: {
-      zip: zipAt,
-      merge: mergeAt,
-      snap: snapAt,
-      bevel: bevelRadius,
-      borderW: seamWidth,
-      vis: visAt,
-      solid: flat ? 1 : 0,
-      line: chunk,
-    },
+    p: bodyP,
   });
 
-  // 2. Editor corner cap brackets and top/bottom seam junction nodes.
+  // 2. Editor corner cap brackets and top/bottom seam junction nodes raised above the tile surface.
   fx.shape(autotileCornerCaps, {
     name: 'cornerCaps',
+    space: 'ground',
+    pos: [0, 0, 0.12],
     dur: bodyDur,
     size: [quadHalfW, quadHalfH],
     color: 'accent',
@@ -139,6 +156,8 @@ function buildAutotileJoin(fx: Fx<Param>, calm: boolean): void {
   // 3. Shared-edge stitch line and cross-stitch weld rungs swelling briefly before settling into the border.
   fx.shape(autotileStitchSeam, {
     name: 'stitchSeam',
+    space: 'ground',
+    pos: [0, 0, 0.14],
     dur: bodyDur,
     size: [quadHalfW, quadHalfH],
     color: 'primary',
@@ -167,19 +186,22 @@ function buildAutotileJoin(fx: Fx<Param>, calm: boolean): void {
     radius: (1.5 + 0.65 * tileSize) * (0.75 + 0.25 * stitchGlow),
   });
 
-  // 4. Kinetic stitch needle ribbon zipping from the top corner down to the bottom corner along x = 0.
+  // 4. Kinetic stitch needle ribbon zipping from the far corner to the near corner, arching above the seam.
   const needleWidth = (0.045 + 0.045 * seamWidth) * (0.75 + 0.25 * stitchGlow) * (flat ? chunk : 1);
   const needleDur = zipDur + 0.12;
   const waveAmp = calm ? 0 : (0.025 + 0.022 * seamWidth) * tileSize;
   const cycles = Math.max(2, Math.round(stitchCount));
+  const phaseJitter = (fx.rand.next() - 0.5) * 0.25;
   fx.ribbon({
     name: 'stitchNeedle',
+    space: 'ground',
     at: zipStart,
     dur: needleDur,
     path: (s, u) => {
       const y = lerp(edgeHalfH, -edgeHalfH, s);
-      const zig = Math.sin(s * Math.PI * cycles) * waveAmp * (1 - 0.65 * u);
-      return [zig, y];
+      const zig = Math.sin(s * Math.PI * cycles + phaseJitter) * waveAmp * (1 - 0.65 * u);
+      const lift = 0.16 + 0.1 * Math.sin(s * Math.PI);
+      return [zig, y, lift];
     },
     head: (u) => {
       const f = clamp01((u * needleDur) / Math.max(zipDur, 0.05));
@@ -223,6 +245,7 @@ function buildAutotileJoin(fx: Fx<Param>, calm: boolean): void {
         const y1 = lerp(edgeHalfH, -edgeHalfH, s1);
         fx.sprites({
           name: 'weldSparks',
+          space: 'ground',
           sprite: 'spark',
           count: count * n,
           at,
@@ -234,6 +257,7 @@ function buildAutotileJoin(fx: Fx<Param>, calm: boolean): void {
           speed: calm ? [0.45, 1.0] : [1.3, 2.7],
           drag: 1.8,
           gravity: calm ? 3.5 : 8.2,
+          depthOffset: (pt) => 0.14 + (0.28 + 0.55 * pt.r[3]) * Math.sin(Math.PI * pt.u),
           size: pix ? [0.055, 0.085] : [0.055, 0.095],
           aspect: pix ? [1, 1.2] : [1.4, 2.4],
           sizeOver: keys([0, 0.5], [0.18, 1], [0.75, 0.75], [1, 0]),
@@ -257,6 +281,7 @@ function buildAutotileJoin(fx: Fx<Param>, calm: boolean): void {
     const topLife = Math.max(0.16, Math.min(0.32, bodyDur - topAt - 0.08));
     fx.sprites({
       name: 'snapGlints',
+      space: 'ground',
       sprite: 'flare',
       count: topCount * n,
       at: topAt,
@@ -266,6 +291,7 @@ function buildAutotileJoin(fx: Fx<Param>, calm: boolean): void {
       speed: [0.15, 0.45],
       drag: 2.8,
       gravity: -1.4,
+      depthOffset: (pt) => 0.15 + (0.25 + 0.35 * pt.r[3]) * pt.u,
       size: [0.06 * gs, 0.105 * gs],
       sizeOver: keys([0, 0.25], [0.28, 1], [0.72, 0.75], [1, 0]),
       color: own('snapGlints') ? ['primary', 'secondary'] : [hot('snapGlints'), 'accent'],
@@ -277,6 +303,7 @@ function buildAutotileJoin(fx: Fx<Param>, calm: boolean): void {
     const botLife = Math.max(0.16, Math.min(0.30, bodyDur - botAt - 0.06));
     fx.sprites({
       name: 'snapGlints',
+      space: 'ground',
       sprite: 'flare',
       count: botCount * n,
       at: botAt,
@@ -286,6 +313,7 @@ function buildAutotileJoin(fx: Fx<Param>, calm: boolean): void {
       speed: [0.15, 0.45],
       drag: 2.8,
       gravity: -1.4,
+      depthOffset: (pt) => 0.15 + (0.25 + 0.35 * pt.r[3]) * pt.u,
       size: [0.06 * gs, 0.105 * gs],
       sizeOver: keys([0, 0.25], [0.28, 1], [0.72, 0.75], [1, 0]),
       color: own('snapGlints') ? ['primary', 'secondary'] : [hot('snapGlints'), 'accent'],

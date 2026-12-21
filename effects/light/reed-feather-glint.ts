@@ -46,11 +46,13 @@ export default defineEffect({
     const calm = fx.reduced;
     const k = Math.sqrt(fx.intensity);
     const phase = fx.rand.range(-0.49, 0.49);
+    const driftZ = fx.rand.range(0.5, 0.78) * fx.rand.sign();
     const travel = reach * (calm ? 0.32 : 1);
     const lift = bob * (calm ? 0.25 : 1);
     const ride = (u: number) => Math.sin(2.45 * Math.PI * u + phase);
     const x = (u: number) => travel * (2*u - 1 + 0.05 * Math.sin(Math.PI*2*u));
     const y = (u: number) => 0.34 + lift * ride(u) + 0.22*(0.5-u);
+    const z = (u: number) => driftZ * Math.sin(1.8 * Math.PI * u + phase) * (calm ? 0.45 : 1);
     const turn = (u: number) => 0.26 + (calm ? 0.06 : 0.34) * Math.cos(2.45*Math.PI*u + phase);
     const flight = 1.43;
     const show = fade(0.15, 0.22);
@@ -58,13 +60,14 @@ export default defineEffect({
     for (let i = 0; i < stalks; i++) {
       const s = 2*i/(stalks-1) - 1;
       const root = s * (0.62 + reach*0.54) + fx.rand.range(-0.075, 0.075);
+      const rz = fx.rand.range(-0.62, 0.62);
       const h = height * fx.rand.range(0.66, 1.07);
       const lean = s*0.17 + fx.rand.range(-0.14, 0.14);
       const bow = fx.rand.range(-0.21, 0.21);
       const grow = fade(0.16, 0.28);
       fx.shape(marshRush, {
-        name: 'reeds', at: 0.055 * (1+s), dur: 1.4,
-        pos: u => [root + lean*grow(u), -1.03 + 0.5*h*grow(u)],
+        name: 'reeds', facing: 'upright', at: 0.055 * (1+s), dur: 1.4,
+        pos: u => [root + lean*grow(u), -1.03 + 0.5*h*grow(u), rz],
         size: [u => 0.31*grow(u), u => 0.54*h*grow(u)],
         rot: u => -lean + (calm ? 0 : 0.054*ride(u - s*0.08)),
         color: 'secondary', color2: i%2 ? 'accent' : 'primary', color3: 'primary',
@@ -73,15 +76,15 @@ export default defineEffect({
     }
     const span = (u: number) => length * show(u) * Math.sqrt(k);
     fx.shape(driftingQuill, {
-      name: 'feather', dur: flight, pos: u => [x(u), y(u)], rot: turn,
+      name: 'feather', facing: 'upright', dur: flight, pos: u => [x(u), y(u), z(u)], rot: turn,
       size: [span, u => span(u)*(0.42 + 0.08*ride(u))],
       color: 'core', color2: 'primary', color3: 'accent',
       p: { curl: u => 0.19 + 0.13*ride(u), sweep: u => 2.4*u - 1.12 },
     });
     const sweep = (u: number) => 2.4*u - 1.12;
     fx.shape(reedGleam, {
-      name: 'shine', dur: flight,
-      pos: u => [x(u) + Math.cos(turn(u))*span(u)*sweep(u), y(u) + Math.sin(turn(u))*span(u)*sweep(u) + 0.16*show(u)],
+      name: 'shine', facing: 'upright', dur: flight,
+      pos: u => [x(u) + Math.cos(turn(u))*span(u)*sweep(u), y(u) + Math.sin(turn(u))*span(u)*sweep(u) + 0.16*show(u), z(u) + 0.05],
       size: u => radius*k * (calm ? 1.25 : 2.08) * Math.pow(Math.sin(Math.PI*u), 4),
       rot: u => turn(u)*0.58, color: 'core', color2: 'primary', glow: 0.65, p: { waist: 0.26 },
     });
@@ -91,11 +94,12 @@ export default defineEffect({
       const age = 0.07 + t*0.65;
       const px = x(age) + fx.rand.range(-0.11, 0.11);
       const py = y(age) + fx.rand.range(-0.46, 0.13);
+      const pz = z(age) + fx.rand.range(-0.18, 0.18);
       const r = radius * k * fx.rand.range(0.49, 1.04);
       const angle = fx.rand.range(-0.37, 0.37);
       fx.shape(reedGleam, {
-        name: 'glints', at: age*flight, dur: linger * fx.rand.range(0.79, 1),
-        pos: [px, py], rot: angle, size: u => r * (1 + 0.75*sheen) * Math.sin(Math.PI*Math.pow(u, 0.83)) ** 1.3,
+        name: 'glints', facing: 'upright', at: age*flight, dur: linger * fx.rand.range(0.79, 1),
+        pos: [px, py, pz], rot: angle, size: u => r * (1 + 0.75*sheen) * Math.sin(Math.PI*Math.pow(u, 0.83)) ** 1.3,
         color: 'core', color2: 'accent', color3: 'secondary', glow: 0.55*(1-sheen), p: { waist: 0.24, sheen },
       });
     }

@@ -1,16 +1,16 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { burst } from '../../shapes/basic.ts';
 
-type Point = [number, number];
+type Point = [number, number, number];
 
 // Walk by stitch length so a long skirt panel catches as many glints per inch as a cuff.
 function seam(points: Point[], scale: number) {
   const lengths = [0];
   let length = 0;
   for (let i = 1; i < points.length; i++) {
-    const [x, y] = points[i]!;
-    const [a, b] = points[i - 1]!;
-    length += Math.hypot(x - a, y - b);
+    const [x, y, z] = points[i]!;
+    const [a, b, c] = points[i - 1]!;
+    length += Math.hypot(x - a, y - b, z - c);
     lengths.push(length);
   }
   return (s: number): Point => {
@@ -18,9 +18,9 @@ function seam(points: Point[], scale: number) {
     let i = 1;
     while (i < points.length - 1 && lengths[i]! < d) i++;
     const f = (d - lengths[i - 1]!) / (lengths[i]! - lengths[i - 1]!);
-    const [a, b] = points[i - 1]!;
-    const [x, y] = points[i]!;
-    return [(a + (x - a) * f) * scale, (b + (y - b) * f) * scale];
+    const [a, b, c] = points[i - 1]!;
+    const [x, y, z] = points[i]!;
+    return [(a + (x - a) * f) * scale, (b + (y - b) * f) * scale, (c + (z - c) * f) * scale];
   };
 }
 
@@ -76,20 +76,21 @@ export default defineEffect({
     const { height, flare, sleeve, width, count, starSize, travel } = fx.p as Record<'height' | 'flare' | 'sleeve' | 'width' | 'count' | 'starSize' | 'travel', number>;
     const k = height * Math.sqrt(fx.intensity);
     const w = width * k;
+    // Smooth bell-skirt depth contour gives the neckline, puff sleeves, waist sash and hem real 3D gown curvature.
     const edge = seam([
-      [0, 0.76], [0.11, 0.84], [0.18, 1], [0.39, 0.95], [sleeve - 0.05, 0.83],
-      [sleeve, 0.66], [sleeve - 0.04, 0.56], [0.41, 0.48], [0.34, 0.58], [0.27, 0.15],
-      [0.35, 0.03], [flare * 0.76, -0.39], [flare, -0.88], [flare * 0.75, -0.95],
-      [flare * 0.48, -0.92], [flare * 0.24, -0.99], [0, -1],
+      [0, 0.76, 0.24], [0.11, 0.84, 0.14], [0.18, 1, -0.02], [0.39, 0.95, -0.06], [sleeve - 0.05, 0.83, 0.14],
+      [sleeve, 0.66, 0.24], [sleeve - 0.04, 0.56, 0.12], [0.41, 0.48, -0.06], [0.34, 0.58, 0.06], [0.27, 0.15, 0.10],
+      [0.35, 0.03, 0.16], [flare * 0.76, -0.39, 0.18], [flare, -0.88, 0.04], [flare * 0.75, -0.95, 0.22],
+      [flare * 0.48, -0.92, 0.3], [flare * 0.24, -0.99, 0.36], [0, -1, 0.38],
     ], k);
-    const sash = seam([[-0.29, 0.21], [0, 0.125], [0.29, 0.21]], k);
+    const sash = seam([[-0.29, 0.21, 0.06], [0, 0.125, 0.28], [0.29, 0.21, 0.06]], k);
     const body = keys([0, 0], [0.095, 1], [0.64, 1], [0.79, 0.85], [0.92, 0]);
     const finish = keys([0, 1], [0.71, 1], [0.925, 0]);
     const front = (u: number) => Math.min(1, u / travel);
     for (const side of [-1, 1]) {
       const path = (s: number): Point => {
-        const [x, y] = edge(s);
-        return [side * x, y];
+        const [x, y, z] = edge(s);
+        return [side * x, y, z];
       };
       fx.ribbon({
         name: 'outline', path, segments: 100, taper: () => 1, width: u => w * 1.65 * body(u),
@@ -111,14 +112,14 @@ export default defineEffect({
     const n = Math.max(4, Math.round(count * Math.sqrt(fx.intensity)));
     for (let i = 0; i < n; i++) {
       const t = (i + 0.12 + fx.rand.next() * 0.76) / n;
-      const [x, y] = edge(t);
+      const [x, y, z] = edge(t);
       const radius = k * starSize * (i % 4 < 2 ? 0.84 + fx.rand.next() * 0.29 : 0.43 + fx.rand.next() * 0.23);
       const peak = 0.06 + t * travel + fx.rand.next() * 0.07;
       const echo = 0.42 + t * 0.2 + fx.rand.next() * 0.19;
       const angle = (fx.rand.next() - 0.5) * 0.6;
       const pulse = (d: number) => Math.max(0, 1 - d * d) ** 3;
       fx.shape(burst, {
-        name: 'sequins', pos: [i % 2 ? x : -x, y], rot: u => angle + 0.42 * (u - peak),
+        name: 'sequins', pos: [i % 2 ? x : -x, y, z], facing: 'camera', rot: u => angle + 0.42 * (u - peak),
         size: u => radius * 1.24 * Math.max(pulse((u - peak) / 0.14), 0.88 * pulse((u - echo) / 0.125)) * body(u),
         color: i % 3 === 0 ? 'accent' : 'core', glow: 0.83,
         p: { spikes: 4, inner: 0.29, sharp: 1.65, jitter: 0, radius: 0.76 },

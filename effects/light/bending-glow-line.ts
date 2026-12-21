@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, lerp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Param = 'length' | 'width' | 'bend' | 'turns' | 'drawTime' | 'drift' | 'bloom';
 
@@ -14,12 +14,13 @@ function trace(fx: Fx<Param>, calm: boolean) {
     ease.out(clamp01(u / 0.15)) * ease.smooth(clamp01((0.94 - u) / 0.28));
 
   // Send one bend through the stroke as it writes, then let the tail follow it around.
-  const path = (s: number, u: number): Vec2 => {
+  // The stroke curls through space as a helix: y and z are in quadrature around the x axis.
+  const path = (s: number, u: number): Vec3 => {
     const t = calm ? s : lerp(chase(u), grow(u), s);
     const wave = (t - 0.5) * TAU * p.turns + phase +
       p.drift * (calm ? 0.04 : 0.5 - ease.smooth(u));
     const bow = p.bend * (0.65 + 0.35 * (calm ? 1 : grow(u)));
-    return [(t - 0.5) * p.length, bow * Math.sin(wave)];
+    return [(t - 0.5) * p.length, bow * Math.sin(wave), bow * 0.82 * Math.cos(wave)];
   };
   const taper = (s: number) => Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.42);
   const line = { path, taper, segments: 56, dur: 1.17 };

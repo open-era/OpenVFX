@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { rollingGlass } from '../../shapes/glass-cylinder-roll.ts';
+import { rollerShell, rollingGlass } from '../../shapes/glass-cylinder-roll.ts';
 
 export default defineEffect({
   id: 'ambient.glass-cylinder-roll', category: 'ambient', title: 'Glass cylinder rolling over cloth',
@@ -34,10 +34,20 @@ export default defineEffect({
     const span = keys([0, 0], [0.055, 0.8], [0.13, 1], [0.81, 1], [0.89, 0.66], [0.945, 0.16], [0.97, 0]);
     const size = (u: number) => 2.1 * Math.sqrt(fx.intensity) * span(u);
     const p = { radius, halfLen: length * 0.5, shift: roll, folds, loft, focus, phase };
-    fx.shape(rollingGlass, { name: 'cloth', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p });
-    fx.shape(rollingGlass, { name: 'caustic', size, color: 'accent', color2: 'core', color3: 'primary', glow: 0.42, p: { ...p, pass: 1 } });
-    fx.shape(rollingGlass, { name: 'cylinder', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, pass: 2 } });
-    fx.shape(rollingGlass, { name: 'reflections', size, color: 'core', color2: 'accent', color3: 'primary', glow: 0.26, p: { ...p, pass: 3 } });
+    const surface = { facing: 'floor', size } as const;
+    const turn = Math.atan2(-0.436, 0.90);
+    // Split the swatch's vertical offset along and across the roller's axle.
+    const travelAt = (u: number) => (roll(u) + 0.065 * 0.436) * size(u);
+    fx.shape(rollingGlass, { name: 'cloth', ...surface, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p });
+    fx.shape(rollingGlass, { name: 'caustic', ...surface, color: 'accent', color2: 'core', color3: 'primary', glow: 0.42, p: { ...p, pass: 1 } });
+    fx.mesh({ name: 'cylinder', geometry: rollerShell(radius, length), size,
+      radius: travelAt, rot: turn,
+      color: 'accent', color2: 'secondary', color3: 'primary', rim: 0.7, emissive: 0.12, alpha: 0.61,
+      fallback: 'none',
+    });
+    const lens = { ...surface, pos: (u: number): [number, number, number] => [0, radius * size(u), 0] } as const;
+    fx.shape(rollingGlass, { name: 'cylinder', ...lens, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, pass: 2 } });
+    fx.shape(rollingGlass, { name: 'reflections', ...lens, color: 'core', color2: 'accent', color3: 'primary', glow: 0.26, p: { ...p, pass: 3 } });
     fx.sound('sweep', { at: 0.2, volume: 0.19, pitch: 0.77 });
     fx.sound('sparkle', { at: settle * fx.duration, volume: 0.12, pitch: 1.25 });
   },

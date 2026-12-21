@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/types.ts';
 import { hoverflyBody, hoverflyEyes, hoverflyWings } from '../../shapes/hoverfly-settle.ts';
 
 const duration = 2.8;
@@ -25,33 +25,44 @@ function build(fx: Fx) {
   const damping = (u: number) => side * (1-smooth(balance(u))) * (calm ? 0.16 : 1);
   const turn = (u: number) => phase + TAU * cycles * balance(u) * (calm ? 0.55 : 1);
   const bank = (u: number) => tilt * damping(u) * Math.cos(turn(u));
-  const pos = (u: number): Vec2 => {
+  const planar = (u: number): Vec2 => {
     const angle = turn(u);
     return [radius * sway * damping(u) * Math.cos(angle-0.58),
       radius * sway * 0.34 * Math.abs(damping(u)) * Math.sin(2*angle-0.9)];
   };
+  // 3D staging: the hoverfly stands upright in the scene and its rocking traces a shallow ellipse
+  // in x and depth, so the balance correction happens in space rather than on a card. The wings sit
+  // behind the thorax, the body on the centre plane and the eyes in front, and the wingbeat trails
+  // bow through depth around them. The flat view ignores z and facing, so the 2D projection keeps
+  // every position, size, colour and timing.
+  const lean = (u: number) => radius * sway * 0.62 * damping(u) * Math.sin(turn(u) - 0.58);
+  const place = (offset: number) => (u: number): Vec3 => {
+    const [x, y] = planar(u);
+    return [x, y, lean(u) + radius * offset * envelope(u)];
+  };
   const flap = (u: number) => Math.sin(stroke + TAU * u * duration * beat * (calm ? 0.28 : 1));
   const sweep = (u: number) => 0.36 + (calm ? 0.046 : 0.305) * flap(u);
-  const common = { dur: duration, size: scale, pos, rot: bank };
+  const common = { dur: duration, size: scale, rot: bank, facing: 'upright' as const };
 
   for (const sign of [-1, 1]) {
     fx.ribbon({ name: 'air', dur: duration, segments: 14, color: ['secondary', 'primary', 'accent'],
       path: (s, u) => {
         const a = sign * (sweep(u) - 0.49 + 0.63*s) + bank(u);
         const r = scale(u) * (span + 0.155 + 0.018*Math.sin(Math.PI*s));
-        const [x, y] = pos(u);
-        return [x + sign*r*Math.cos(a), y + sign*r*Math.sin(a)];
+        const [x, y] = planar(u);
+        const z = lean(u) + radius * envelope(u) * (-0.06 + 0.13 * Math.sin(a - 0.35));
+        return [x + sign*r*Math.cos(a), y + sign*r*Math.sin(a), z];
       },
       taper: s => Math.sin(Math.PI*s), glow: 0.22,
       alpha: u => smooth(u/0.085) * smooth((0.94-u)/0.105),
       width: u => scale(u) * (calm ? 0.021 : 0.042) * (1 + 0.6*Math.abs(damping(u))),
     });
   }
-  fx.shape(hoverflyWings, { ...common, name: 'wings', color: 'accent', color2: 'secondary', color3: 'core',
+  fx.shape(hoverflyWings, { ...common, name: 'wings', pos: place(-0.065), facing: [0, 0.32, 1] as Vec3, color: 'accent', color2: 'secondary', color3: 'core',
     p: { span, sweep, chord: u => chord * (1 + (calm ? 0.025 : 0.16)*flap(u)) } });
-  fx.shape(hoverflyBody, { ...common, name: 'body', color: 'primary', color2: 'secondary', color3: 'core',
+  fx.shape(hoverflyBody, { ...common, name: 'body', pos: place(0), color: 'primary', color2: 'secondary', color3: 'core',
     p: { length, feeler, stripes: Math.round(stripes) } });
-  fx.shape(hoverflyEyes, { ...common, name: 'eyes', color: 'accent', color2: 'secondary', color3: 'core' });
+  fx.shape(hoverflyEyes, { ...common, name: 'eyes', pos: place(0.075), color: 'accent', color2: 'secondary', color3: 'core' });
   fx.sound('whoosh', { at: 0.04, volume: 0.18, pitch: 1.86 });
 }
 

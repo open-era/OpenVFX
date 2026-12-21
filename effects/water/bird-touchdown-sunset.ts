@@ -1,4 +1,5 @@
 import { clamp01, defineEffect, ease, keys, lerp, TAU, type Fx } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { duskBird, duskSun, splashCrown, sunPath, sunsetWater, touchdownRipples } from '../../shapes/bird-touchdown-sunset.ts';
 
 type Controls = 'sun' | 'reach' | 'distort' | 'crests' | 'tilt' | 'swoop' | 'span' | 'drops';
@@ -8,6 +9,21 @@ const DURATION = 3;
 const HIT_U = 0.24;
 const HIT_T = HIT_U * DURATION;
 const HORIZON = 0.24 * E;
+/**
+ * The scene stands in space. The water sheet, the reflected sun path, the mirrored bird and the ripple crests all
+ * lie flat on the water plane at the floor, stacked a hair apart in height so they never fight for depth. The sun
+ * is an upright card standing behind the far horizon, the bird glides in from the viewer's side and lands upright
+ * above the touch-down point, and the splash crown rises upright there. In 2D all of these keep their exact planar
+ * place: the flat hosts use the x/y of each pos and ignore z, facing and the ground axes (which are the view's
+ * axes in the top-down 2D view).
+ */
+const WATER_LIFT = { reflection: 0.012, mirror: 0.02, ripples: 0.028 };
+/** Depth of the sun card behind the far horizon of the water sheet. */
+const SUN_DEPTH = 0.72;
+/** Depth the bird starts its glide from in front of the touch-down point. */
+const BIRD_DEPTH = 1.05;
+/** Depth of the splash crown just in front of the bird's plane. */
+const SPLASH_DEPTH = 0.06;
 
 function scene(fx: Fx<Controls>, calm: boolean) {
   const { sun, reach, distort, crests, tilt, swoop: swoopIn, span, drops } = fx.p;
@@ -46,36 +62,40 @@ function scene(fx: Fx<Controls>, calm: boolean) {
   const water = { front, reach: reachN, crests: nCrests, tilt };
   fx.shape(duskSun, {
     name: 'sun', glow: 0,
-    pos: (u: number) => [0, (HORIZON + 0.22 * sun) * zoom(u)],
+    pos: (u: number): Vec3 => [0, (HORIZON + 0.22 * sun) * zoom(u), -SUN_DEPTH * zoom(u)],
+    facing: 'upright',
     size: (u: number) => 1.92 * sun * zoom(u),
     color: 'core', color2: 'primary', color3: 'accent',
     p: { halo: 0.55 },
   });
   fx.shape(sunsetWater, {
-    name: 'water', glow: 0, pos: [0, 0], size: (u: number) => E * zoom(u),
+    name: 'water', glow: 0, space: 'ground', pos: [0, 0, 0], size: (u: number) => E * zoom(u),
     color: 'primary', color2: 'secondary', color3: 'accent', p: water,
   });
   fx.shape(sunPath, {
-    name: 'reflection', glow: 0, pos: [0, 0], size: (u: number) => E * zoom(u),
+    name: 'reflection', glow: 0, space: 'ground', pos: [0, 0, WATER_LIFT.reflection], size: (u: number) => E * zoom(u),
     color: 'core', color2: 'accent', color3: 'primary',
     p: { ...water, bend: bendN, sunR: sunRN, rows: 9 },
   });
   const show = keys([0, 0], [HIT_U, 0], [HIT_U + 0.05, 1], [1, 1]);
   fx.shape(duskBird, {
     name: 'bird', glow: 0, alpha: show,
-    pos: [0, 0],
+    space: 'ground', pos: [0, 0, WATER_LIFT.mirror],
     size: (u: number) => E * zoom(u),
     color: 'secondary', color2: 'primary', color3: 'accent',
     p: { spread, mirror: 1, foot, tilt, ratio: ratioN, front, reach: reachN, crests: nCrests, bend: bendN },
   });
   fx.shape(touchdownRipples, {
-    name: 'ripples', glow: 0, pos: [0, 0], size: (u: number) => E * zoom(u),
+    name: 'ripples', glow: 0, space: 'ground', pos: [0, 0, WATER_LIFT.ripples], size: (u: number) => E * zoom(u),
     color: 'accent', color2: 'core', color3: 'primary',
     p: { ...water, width: 0.022 },
   });
   fx.shape(duskBird, {
     name: 'bird', glow: 0,
-    pos: (u: number) => [bx(u) * zoom(u), by(u) * zoom(u)],
+    pos: (u: number): Vec3 => [
+      bx(u) * zoom(u), by(u) * zoom(u), BIRD_DEPTH * (1 - ease.smooth(flight(u))) * zoom(u),
+    ],
+    facing: 'upright',
     size: (u: number) => span * zoom(u),
     color: 'secondary', color2: 'primary', color3: 'accent',
     p: { spread, mirror: 0, foot, tilt, ratio: ratioN, front, reach: reachN, crests: nCrests, bend: bendN },
@@ -83,7 +103,7 @@ function scene(fx: Fx<Controls>, calm: boolean) {
   const crown = 0.95 * k;
   fx.shape(splashCrown, {
     name: 'splash', glow: 0, at: HIT_T, dur: 0.62,
-    pos: [0, 0.52 * crown], size: crown,
+    pos: [0, 0.52 * crown, SPLASH_DEPTH * k], facing: 'upright', size: crown,
     color: 'core', color2: 'accent', color3: 'primary',
     p: { age: (u: number) => u, spread: 1 },
   });
@@ -91,6 +111,8 @@ function scene(fx: Fx<Controls>, calm: boolean) {
     name: 'splash', sprite: 'drop', at: HIT_T + 0.02, count: Math.round(drops * fx.intensity),
     life: [0.36, 0.58], from: { shape: 'box', at: [0, 0.06 * k], w: 0.46 * k, h: 0.08 * k },
     dir: Math.PI / 2, spread: 1.5, speed: [2.6 * k, 4.8 * k], gravity: 12 * k, drag: 0.5,
+    // The spray fans through the water's depth: a random slot across the touch-down point, widening as it flies.
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * k * (0.4 + 0.6 * p.u),
     size: [0.05 * k, 0.095 * k], sizeOver: (u: number) => (u <= 0.35 ? 1 : 1 - ease.out((u - 0.35) / 0.65)),
     rot: 'velocity', aspect: [1.1, 1.7], color: ['core', 'accent', 'primary'], glow: 0.25,
   });

@@ -37,14 +37,16 @@ export const weldPlate = defineShape({
 });
 
 /**
- * A welding arm on a pedestal: a turret, two long links, a wrist and a torch, with the torch's tip at (tx, ty). The
- * links are placed by two-link reach: the elbow bends out to the left. The wrist stands a torch length back from the
- * tip, so the torch always points down and a little to the left.
+ * One rigid piece of the welding arm (base, lower link, upper link or torch) on its own upright card in space. Every
+ * card draws the arm in its own arm coordinates w = uv * q + c, exactly as the single arm drawing did, and keeps only
+ * its own piece's pixels, so the four cards together reproduce the arm drawing exactly while each stands at its own
+ * depth and facing. The torch's tip is at (tx, ty); the links are placed by two-link reach: the elbow bends out to the
+ * left. The wrist stands a torch length back from the tip, so the torch always points down and a little to the left.
  */
 export const weldArm = defineShape({
-  name: 'weld-arm',
-  about: 'A six-jointed welding arm whose torch tip is put at (tx, ty), reaching from a pedestal.',
-  params: { qx: 2.3, qy: 2.8, cx: 0, cy: -0.35, tx: 0, ty: 0, base: -1.9, link: 1.92 },
+  name: 'weld-arm-part',
+  about: 'One rigid piece of a six-jointed welding arm whose torch tip is put at (tx, ty), reaching from a pedestal.',
+  params: { qx: 2.3, qy: 2.8, cx: 0, cy: -0.35, tx: 0, ty: 0, base: -1.9, link: 1.92, part: 0 },
   glsl: `float armSeg(vec2 p, vec2 a, vec2 b) {
   vec2 pa = p - a;
   vec2 ba = b - a;
@@ -76,6 +78,32 @@ vec4 shape(vec2 uv) {
     min(length(w - W) - 0.16, length(w - mix(W, tp, 0.45)) - 0.1)
   );
   float d = min(dBody, dJoints) / p_qy;
+
+  // Keep each piece to its own pixels: joints go to the piece they sit on, then the link capsules, then the base box.
+  float rS = length(w - S);
+  float rE = length(w - E);
+  float rW = length(w - W);
+  float rM = length(w - mix(W, tp, 0.45));
+  bool inS = rS <= 0.28;
+  bool inE = rE <= 0.22;
+  bool inW = rW <= 0.16;
+  bool inM = rM <= 0.1;
+  bool inBase = dBase <= 0.0;
+  bool inL1 = armSeg(w, S, E) <= 0.19;
+  bool inL2 = armSeg(w, E, W) <= 0.15;
+  bool inL3 = armSeg(w, W, tp) <= 0.075;
+  bool own = false;
+  if (p_part < 0.5) {
+    own = inS || (inBase && !inL1 && !inL2 && !inL3 && !inE && !inW && !inM);
+  } else if (p_part < 1.5) {
+    own = !inS && (inE || (inL1 && !inL2 && !inL3 && !inW && !inM));
+  } else if (p_part < 2.5) {
+    own = !inS && !inE && (inW || (inL2 && !inL3 && !inM));
+  } else {
+    own = !inS && !inE && !inW && (inM || inL3);
+  }
+  if (!own) return vec4(0.0);
+
   // Subtle cylindrical shading along the arm body and base.
   float shade = 0.85 + 0.25 * smoothstep(-0.6, 0.8, (w.x - w.y) * 0.5);
   vec3 col = c0 * shade;

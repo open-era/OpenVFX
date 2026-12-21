@@ -1,10 +1,6 @@
-import { defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
-import {
-  coilCrestHighlight,
-  springTableBase,
-  tinCoilSpring,
-} from '../../shapes/ambient-coiled-spring-toy-stair-walk.ts';
+import { clamp01, defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
+import { springTableBase } from '../../shapes/ambient-coiled-spring-toy-stair-walk.ts';
 
 type Params =
   | 'turnCount'
@@ -46,54 +42,127 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
   const shut = closeCoil(flat);
   const shrinkOut = { size: keys([0, 1], [0.34, 0]) };
 
-  // Frame the sprung coil comfortably inside an isotropic square quad with generous margin around top & base!
+  // Frame the sprung coil above a plinth seated flush on the 3D floor (y = 0).
   const quad = Math.max(coilH * 0.96, coilR * 1.95);
-  const hSpan = Math.min(1.22, coilH / quad);
   const baseRx = Math.min(0.42, (coilR * 0.72) / quad);
-  const quadPos: readonly [number, number] = [0, 0.2];
-  const tableY = quadPos[1] - 0.62 * quad;
-  const midY = quadPos[1] + (-0.58 + hSpan * 0.5) * quad;
+  const springR = baseRx * quad;
+  const padR = Math.min(0.62, Math.max(0.48, baseRx * 1.48)) * quad;
+  const plinthTop = 0.14 * quad;
+  const midY = plinthTop + coilH * 0.5;
+  const closeRibbon = keys([0, 1], [0.14, 1.04], [0.55, 0]);
+  const closeRibbonAlpha = flat ? keys([0, 1], [0.55, 1], [0.56, 0]) : closeRibbon;
+  const tableLathe = {
+    kind: 'lathe' as const,
+    segments: 18,
+    profile: [
+      [0, 0],
+      [padR * 0.94, 0],
+      [padR, 0.03 * quad],
+      [padR, 0.11 * quad],
+      [padR * 0.95, plinthTop],
+      [0, plinthTop],
+    ] as const,
+  };
+  const smooth01 = (t: number): number => {
+    const c = clamp01(t);
+    return c * c * (3 - 2 * c);
+  };
+  const wavePhase = (u: number): number => TAU * (cycles * u + phase);
+  const crestH = (u: number): number => (cycles > 0 ? 0.5 + 0.5 * Math.cos(wavePhase(u)) : 0.62);
+  const coilPoint = (s: number, u: number): Vec3 => {
+    const wp = wavePhase(u);
+    const ch = crestH(u);
+    const dist = s - ch;
+    const crest = Math.exp(-dist * dist * 13);
+    const pin = smooth01(s / 0.14);
+    const xSway = Math.sin(wp + s * Math.PI) * 0.13 * quad * waveDepth * crest * pin;
+    const zSway = Math.cos(wp + s * Math.PI) * 0.09 * quad * waveDepth * crest * pin;
+    const yFlex = -dist * 0.14 * quad * waveDepth * crest * pin;
+    const r = springR * (1 + 0.2 * waveDepth * crest * pin);
+    const theta = s * turns * TAU + phase * TAU;
+    return [xSway + Math.cos(theta) * r, plinthTop * 0.92 + s * coilH + yFlex, zSway + Math.sin(theta) * r];
+  };
 
-  // ---- 1. Flat tabletop plinth with rebound ring (`table`).
-  fx.shape(springTableBase, {
+  // ---- 1. Solid bevelled tabletop plinth seated on the floor (z = 0) with a spatial rebound ring on top.
+  fx.mesh({
     name: 'table',
-    pos: quadPos,
-    size: quad,
-    color: 'primary',
-    color2: 'secondary',
+    geometry: tableLathe,
+    pos: [0, 0, 0],
+    size: 1,
+    variation: 0,
+    color: 'secondary',
+    color2: 'primary',
     color3: 'accent',
-    glow: 0.14,
-    p: { baseRx, cycles, waveDepth, phase },
+    rim: 0.58,
+    emissive: flat ? 0 : 0.16,
     close: { size: shut },
+    fallback: {
+      shape: springTableBase,
+      spec: {
+        name: 'table',
+        pos: [0, 0.62 * quad],
+        size: quad,
+        color: 'primary',
+        color2: 'secondary',
+        color3: 'accent',
+        glow: 0.14,
+        p: { baseRx, cycles, waveDepth, phase },
+        close: { size: shut },
+      },
+    },
+  });
+  const hitTable = (u: number): number => {
+    const ch = crestH(u);
+    return Math.exp(-ch * ch * 14) * clamp01(0.45 + 0.55 * waveDepth);
+  };
+  fx.ribbon({
+    name: 'table',
+    segments: 24,
+    path: (s, u): Vec3 => {
+      const hit = hitTable(u);
+      const r = springR * (1.06 + 0.52 * (1 - hit));
+      const a = s * TAU;
+      return [Math.cos(a) * r, plinthTop + 0.025, Math.sin(a) * r];
+    },
+    width: (u) => (0.04 + 0.05 * hitTable(u)) * (flat ? 1.2 : 1),
+    taper: () => 1,
+    color: ['accent', 'core', 'accent'],
+    alpha: (u) => (flat ? (hitTable(u) > 0.25 ? 1 : 0) : 0.12 + 0.85 * hitTable(u)),
+    glow: flat ? 0 : 0.85,
+    close: { size: closeRibbon, alpha: closeRibbonAlpha },
   });
 
-  // ---- 2. Tall sprung tin wire coil with bending turns (`coil`).
-  fx.shape(tinCoilSpring, {
+  // ---- 2. True 3D continuous helical tin wire coil bending and flexing as the crest passes (`coil`).
+  fx.ribbon({
     name: 'coil',
-    pos: quadPos,
-    size: quad,
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: 0.24,
-    p: { turns, hSpan, baseRx, gauge, waveDepth, cycles, phase },
-    close: { size: shut },
+    segments: Math.round(turns * 18),
+    path: (s, u): Vec3 => coilPoint(s, u),
+    width: (0.075 + 0.048 * gauge) * (flat ? 1.15 : 1),
+    taper: () => 1,
+    color: ['secondary', 'primary', 'accent', 'primary', 'secondary'],
+    alpha: 1,
+    glow: flat ? 0 : 0.32,
+    close: { size: closeRibbon, alpha: closeRibbonAlpha },
   });
 
-  // ---- 3. Luminous traveling crest highlight overlay riding the bending loops (`crest`).
-  fx.shape(coilCrestHighlight, {
+  // ---- 3. Luminous traveling wave crest ribbon riding the exact same 3D helix (`crest`).
+  fx.ribbon({
     name: 'crest',
-    pos: quadPos,
-    size: quad,
-    color: 'core',
-    color2: 'accent',
-    color3: 'primary',
-    glow: 0.9,
-    p: { turns, hSpan, baseRx, gauge, waveDepth, cycles, phase },
-    close: { size: shut },
+    segments: 32,
+    path: (q, u): Vec3 => {
+      const ch = crestH(u);
+      const s = clamp01(ch + (q - 0.5) * 0.3);
+      return coilPoint(s, u);
+    },
+    width: (0.105 + 0.062 * gauge) * (flat ? 1.15 : 1),
+    taper: (q) => Math.sin(Math.PI * q),
+    color: ['accent', 'core', 'core', 'accent'],
+    alpha: 1,
+    glow: flat ? 0 : 0.92,
+    close: { size: closeRibbon, alpha: closeRibbonAlpha },
   });
 
-  // ---- 4. Crisp metallic rim glints flashing off the bending turns (`glints`, buoyant drift).
+  // ---- 4. Crisp metallic rim glints flashing off the bending turns in 3D (`glints`, buoyant drift).
   // Longest life (0.5 s) divides PERIOD = 2 s cleanly so the loop closes seamlessly.
   const glintRate = fx.p.glintRate * n;
   if (glintRate > 0) {
@@ -103,12 +172,13 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
       sprite: 'flare',
       rate: glintRate,
       life: [0.28, 0.5],
-      from: { shape: 'box', w: baseRx * quad * 2.5, h: hSpan * quad * 0.98, at: [0, midY] },
+      from: { shape: 'box', w: springR * 2.5, h: coilH * 0.98, at: [0, midY] },
       dir: UP,
       spread: 1.8,
       speed: calmMode ? [0.08, 0.18] : [0.2, 0.48],
       gravity: calmMode ? -0.22 : -0.55,
       drag: 1.7,
+      depthOffset: (p) => (p.r[3]! - 0.5) * springR * 2.1,
       rot: [-0.45, 0.45],
       size: [0.1, 0.165],
       sizeOver: keys([0, 0.2], [0.26, 1], [0.72, 0.8], [1, 0]),
@@ -119,7 +189,7 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
     });
   }
 
-  // ---- 5. Sunlit tabletop dust specks disturbed around the base of the coil (`motes`, real downward gravity!).
+  // ---- 5. Sunlit tabletop dust specks disturbed around the base of the coil in 3D (`motes`, real downward gravity!).
   // Longest life (1.0 s) divides PERIOD = 2 s cleanly.
   const dustRate = fx.p.dustRate * n;
   if (dustRate > 0) {
@@ -129,13 +199,14 @@ function make(fx: Fx<Params>, calmMode: boolean): void {
       sprite: 'mote',
       rate: dustRate,
       life: [0.55, 1.0],
-      from: { shape: 'box', w: Math.min(quad * 1.45, baseRx * quad * 3.2), h: 0.26, at: [0, tableY + 0.2] },
+      from: { shape: 'box', w: Math.min(quad * 1.45, padR * 1.9), h: 0.26, at: [0, plinthTop + 0.16] },
       dir: UP,
       spread: 1.9,
       speed: calmMode ? [0.16, 0.34] : [0.4, 0.86],
       gravity: calmMode ? 0.6 : 1.5,
       drag: 1.1,
       wobble: calmMode ? undefined : { amp: 0.05, freq: 1.6 },
+      depthOffset: (p) => (p.r[3]! - 0.5) * padR * 1.6,
       size: [0.065, 0.105],
       sizeOver: pix
         ? keys([0, 0.35], [0.18, 1], [0.76, 0.8], [1, 0])
@@ -189,7 +260,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: ATTACK,
-  center: [0, 0.2],
+  center: [0, 0.92],
   extent: 2.05,
   extentMax: 3.15,
   elemental: true,

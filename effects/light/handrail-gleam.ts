@@ -18,32 +18,35 @@ const draw = (quiet: boolean): Parameters<typeof defineEffect>[0]['build'] => fx
     return quiet ? 0.52 + 0.1 * smooth(t) : 0.025 + 0.95 * (0.56 * t + 0.44 * smooth(t));
   };
   // The landing flattens at either end; all reflections use the same surface normal.
-  function rail(s: number, offset = 0): [number, number] {
+  // Sweep smoothly in depth (z) while keeping both landings anchored at z = 0.
+  function rail(s: number, offset = 0, out = 0): [number, number, number] {
     const a = Math.PI * 2 * s;
     const slope = rise * (1 - bend * Math.cos(a)) / span;
     const dy = offset / Math.hypot(1, slope);
+    const curveZ = span * 0.16 * bend * Math.sin(a);
     return [k * (span * (s - 0.5) - slope * dy),
-      k * (height * 0.43 + rise * (s - 0.5 - bend * Math.sin(a) / (2 * Math.PI)) + dy)];
+      k * (height * 0.43 + rise * (s - 0.5 - bend * Math.sin(a) / (2 * Math.PI)) + dy),
+      k * (curveZ + out)];
   }
   const width = (w: number) => (u: number) => k * gauge * w * show(u);
   const n = Math.round(posts);
   for (let i = 0; i < n; i++) {
     const t = 0.055 + 0.89 * i / (n - 1);
-    const [x, y] = rail(t);
+    const [x, y, z] = rail(t);
     const weight = (i === 0 || i === n - 1 ? 0.92 : 0.65) * (flat ? 1.28 : 1);
     const leg = (u: number) => height * k * Math.sqrt(show(u));
     fx.ribbon({ name: 'posts', dur: duration, segments: 8, alpha: show, width: width(weight), color: 'secondary', glow: 0,
-      path: (s, u) => [x, y - leg(u) * s], taper: s => 1 + 0.65 * smooth((s - 0.88) / 0.1) });
+      path: (s, u) => [x, y - leg(u) * s, z], taper: s => 1 + 0.65 * smooth((s - 0.88) / 0.1) });
     fx.ribbon({ name: 'posts', dur: duration, segments: 8, alpha: show, width: width(weight * 0.35), color: 'accent', glow: 0,
-      path: (s, u) => [x - width(weight * 0.19)(u), y - leg(u) * s * 0.92] });
+      path: (s, u) => [x - width(weight * 0.14)(u), y - leg(u) * s * 0.92, z + width(weight * 0.08)(u)] });
     fx.ribbon({ name: 'posts', dur: duration, segments: 8, alpha: show, width: width(0.36), color: 'primary', glow: 0,
-      path: (s, u) => [x + (s - 0.5) * width(2.5 * weight)(u), y - leg(u)] });
+      path: (s, u) => [x + (s - 0.5) * width(2.5 * weight)(u), y - leg(u), z] });
   }
   fx.ribbon({ name: 'rail', dur: duration, alpha: show, width: width(1.12), path: s => rail(s),
     color: 'secondary', glow: 0 });
-  fx.ribbon({ name: 'rail', dur: duration, alpha: show, width: width(0.68), path: (s, u) => rail(s, gauge * 0.13 * show(u)),
+  fx.ribbon({ name: 'rail', dur: duration, alpha: show, width: width(0.68), path: (s, u) => rail(s, gauge * 0.13 * show(u), gauge * 0.16 * show(u)),
     color: ['primary', 'accent', 'primary'], glow: 0 });
-  fx.ribbon({ name: 'rail', dur: duration, alpha: show, width: width(0.17), path: (s, u) => rail(s, gauge * 0.33 * show(u)),
+  fx.ribbon({ name: 'rail', dur: duration, alpha: show, width: width(0.17), path: (s, u) => rail(s, gauge * 0.33 * show(u), gauge * 0.3 * show(u)),
     color: ['accent', 'primary', 'accent'], glow: 0 });
 
   // Parameterise the illuminated section locally so its taper travels with the glint.
@@ -53,7 +56,7 @@ const draw = (quiet: boolean): Parameters<typeof defineEffect>[0]['build'] => fx
         const tip = front(u);
         const start = Math.max(0, tip - streak * length * 0.78);
         const end = Math.min(1, tip + streak * length * 0.22);
-        return rail(start + s * (end - start), gauge * offset);
+        return rail(start + s * (end - start), gauge * offset, gauge * (hot ? 0.36 : 0.24));
       },
       width: u => k * gauge * thickness * exposure(u), taper: s => 4 * s * (1 - s),
       glow: hot ? 0.95 : 0.55, alpha: u => exposure(u) * (hot || flat ? 1 : 0.55) });
@@ -62,21 +65,21 @@ const draw = (quiet: boolean): Parameters<typeof defineEffect>[0]['build'] => fx
   sweep(0.8, 0.66, 0.18, true);
 
   const tilt = fx.rand.range(-0.18, 0.18);
-  function ray(angle: number, radius: number, breadth: number, hot: boolean) {
+  function ray(angle: number, radius: number, breadth: number, hot: boolean, depthTilt = 0) {
     fx.ribbon({ name: 'glint', dur: duration, segments: 16, alpha: exposure, color: hot ? 'core' : 'accent', glow: hot ? 1 : 0.5,
       path: (s, u) => {
-        const [x, y] = rail(front(u), gauge * 0.2);
+        const [x, y, z] = rail(front(u), gauge * 0.2, gauge * 0.42);
         const a = angle + tilt + (quiet ? 0 : phase(u) * 0.26);
         const size = quiet ? 0.68 : 0.8 + 0.2 * Math.cos(phase(u) * Math.PI * 4);
         const d = (2 * s - 1) * radius * k * flare * size * exposure(u);
-        return [x + d * Math.cos(a), y + d * Math.sin(a)];
+        return [x + d * Math.cos(a), y + d * Math.sin(a), z + d * depthTilt];
       },
       width: u => k * flare * breadth * exposure(u), taper: s => Math.pow(1 - Math.abs(2 * s - 1), 1.65) });
   }
   ray(0, 0.82, 0.57, false);
   ray(Math.PI / 2, 1, 0.57, false);
-  ray(Math.PI / 4, 0.52, 0.27, true);
-  ray(-Math.PI / 4, 0.52, 0.27, true);
+  ray(Math.PI / 4, 0.52, 0.27, true, 0.45);
+  ray(-Math.PI / 4, 0.52, 0.27, true, -0.45);
   ray(0, 0.77, 0.34, true);
   ray(Math.PI / 2, 0.92, 0.34, true);
   fx.sound('chime' as Parameters<typeof fx.sound>[0]);

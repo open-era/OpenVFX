@@ -3,11 +3,12 @@ import { defineShape } from '../core/index.ts';
 export const sandbagCourses = defineShape({
   name: 'sandbag-courses',
   about: 'Alternating courses of pinched, stitched sacks with a slumped middle and gathered ends.',
-  params: { bags: 4, height: 1 },
+  params: { bags: 4, height: 1, course: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = vec2(uv.x, uv.y / p_height);
   if (abs(q.y + 0.07) > 0.43 || abs(q.x) > 0.91) return vec4(0.0);
   float row = clamp(floor((q.y + 0.4175) / 0.235),0.0,2.0);
+  if (abs(row - p_course) > 0.5) return vec4(0.0);
   float count = p_bags - mod(row, 2.0);
   float pitch = (1.76 - 0.14 * row) / count;
   float cell = clamp(floor(q.x / pitch + count * 0.5), 0.0, count - 1.0);
@@ -32,7 +33,7 @@ export const sandbagCourses = defineShape({
 export const sandbagSheet = defineShape({
   name: 'sandbag-sheet',
   about: 'A pleated sheet drawn out over a crown of sacks, with a turned hem and punched eyelets.',
-  params: { reach: 1, height: 1, folds: 5, gust: 0.08, drop: 0.34, phase: 0, hem: 0.067 },
+  params: { reach: 1, height: 1, folds: 5, gust: 0.08, drop: 0.34, phase: 0, hem: 0.067, crown: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float t = p_reach;
   float x = uv.x;
@@ -43,6 +44,16 @@ export const sandbagSheet = defineShape({
   float wave = p_phase + PLAY * 6.283;
   float flutter = p_gust * sin(9.0*x - wave) * (0.2 + 0.8*f);
   float ridge = 0.36 + 0.026*cos(13.0*x + 0.7) - 0.18*x*x*x*x + flutter * 0.45;
+  if (p_crown > 0.5) {
+    // The back fold spans the depth of the stack and follows the same leading edge.
+    float back = smoothstep(-0.16,0.14,y);
+    float end = max(-0.743-x, x+0.967-1.72*t-0.037*sin(wave));
+    float edge = max(end + 0.025*back, max(-0.16-y, y-ridge+0.285));
+    float crease = (x + 0.025*sin(wave+4.0*x) + 0.018*back) * p_folds * 3.14;
+    vec3 fabric = mix(c1,c0,0.62 + 0.3*sin(crease));
+    fabric = mix(fabric,c2,0.16+0.2*back);
+    return vec4(inked(fabric,edge*3.5),fillw(edge,0.075));
+  }
   float v = (ridge - y) / p_drop;
   if (v < -0.06 || v > 1.65) return vec4(0.0);
   float pleat = (x + 0.08*v*sin(x*4.0 + wave*0.24) + 0.025*sin(wave + 4.0*x)) * p_folds * 3.14;

@@ -47,7 +47,10 @@ export default defineEffect({
     const reach = (u: number) => travel * (calm ? 0.28 : 1) * (2 * ease.smooth(clamp01((u - 0.17) / 0.61)) - 1);
     const p = { gap, gauge, turns, bend, grain, phase, pressure, reach, shine: (u: number) =>
       shine * (calm ? 0.55 : 0.34 + 0.66 * ease.smooth(clamp01(1 - Math.abs(u - 0.48) / 0.19))) };
-    const lift: [number, number] = [0, FLOOR];
+    const section = (slice: number) => ({
+      facing: 'upright' as const, size, rot,
+      pos: (u: number): [number, number, number] => [0, FLOOR, size(u) * slice * (0.135 + 0.018 * pressure(u))],
+    });
     const grow = (u: number) => ease.outCubic(clamp01(u / 0.16)) * ease.smooth(clamp01((0.97 - u) / 0.2));
     // The upright joint stands over a floor contact mark: a soft clay shade under it, pressed with its grain, with the
     // gleam's light pooled and sliding across the floor as the opening travels.
@@ -56,9 +59,14 @@ export default defineEffect({
       rot: 0, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.36,
       p: { shift: reach, pressure, gap, grain, phase },
     });
-    fx.shape(clayWire, { name: 'clay', pos: lift, size, rot, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, pass: 0 } });
-    fx.shape(clayWire, { name: 'wire', pos: lift, size, rot, color: 'accent', color2: fx.recoloured('wire') ? 'primary' : 'light', color3: 'core', glow: 0, p: { ...p, pass: 1 } });
-    fx.shape(clayWire, { name: 'gleam', pos: lift, size, rot, color: 'accent', color2: fx.recoloured('gleam') ? 'primary' : 'light', color3: 'core', glow: 0.42, p: { ...p, pass: 2 } });
+    const bank = (slice: number) => fx.shape(clayWire, {
+      ...section(slice), name: 'clay', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      p: { ...p, pass: 0, slice },
+    });
+    for (const slice of [-1, -0.7, -0.4, 0]) bank(slice);
+    fx.shape(clayWire, { ...section(0.14), name: 'wire', color: 'accent', color2: fx.recoloured('wire') ? 'primary' : 'light', color3: 'core', glow: 0, p: { ...p, pass: 1 } });
+    for (const slice of [0.25, 0.5, 0.75, 1]) bank(slice);
+    fx.shape(clayWire, { ...section(0.19), name: 'gleam', color: 'accent', color2: fx.recoloured('gleam') ? 'primary' : 'light', color3: 'core', glow: 0.42, p: { ...p, pass: 2 } });
     // Clay crumbs peel off the parting banks through the thickness of the joint: 3D births across a box, falling
     // with the game's gravity and drifting with its wind.
     fx.field({

@@ -89,6 +89,7 @@ interface Launch {
 interface TrackPt {
   x: number;
   y: number;
+  z: number;
   rot: number;
 }
 
@@ -218,7 +219,7 @@ function simulate(l: Launch, env: Env): LoopPath {
   let rot = l.rot0;
   let spin = l.spin0;
   let rest = -1;
-  const pts: TrackPt[] = [{ x, y, rot }];
+  const pts: TrackPt[] = [{ x, y, z, rot }];
   const hits: Hit[] = [];
   const total = DURATION - l.born;
   const steps = Math.max(1, Math.ceil(total / STEP));
@@ -295,22 +296,21 @@ function simulate(l: Launch, env: Env): LoopPath {
       }
     }
     if (rest < 0 && x >= l.stopX - 0.03 && Math.abs(vx) < 0.2 && Math.abs(vy) < 0.32) rest = tl;
-    pts.push({ x, y, rot });
+    pts.push({ x, y, z, rot });
   }
   return { born: l.born, r: l.r, tone: l.tone, rand: l.rand, pts, hits, rest };
 }
 
-function samplePos(path: LoopPath, u: number): [number, number] {
+function samplePos(path: LoopPath, u: number): [number, number, number] {
   const n = path.pts.length;
-  const first = path.pts[0];
-  if (!first) return [0, 0];
-  if (n <= 1) return [first.x, first.y];
+  const first = path.pts[0]!; // simulate always records the launch before stepping.
+  if (n <= 1) return [first.x, first.y, first.z];
   const f = clamp01(u) * (n - 1);
   const i0 = Math.floor(f);
   const a = path.pts[i0] ?? first;
   const b = path.pts[Math.min(n - 1, i0 + 1)] ?? a;
   const t = f - i0;
-  return [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t];
+  return [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t];
 }
 
 function sampleRot(path: LoopPath, u: number): number {
@@ -369,31 +369,47 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const sparkBase = fx.p.sparks * k * (calm ? 0.35 : 1);
   const dustBase = fx.p.landingDust * (calm ? 0.6 : 1);
 
+  const fade = keys([0, 1], [0.84, 1], [1, 0]);
+  const scale = (u: number) => flat ? fade(u) : 1;
+  const opacity = flat ? 1 : fade;
   // ---- 1. The chute's cast shadow pooled on the floor (`space: 'ground'`), so the prop stands on the ground.
   fx.shape(chuteShadow, {
     name: 'chute',
     space: 'ground',
     pos: [CENTRE_X + 0.04, 0],
-    size: [1.26, 0.5],
+    size: [u => 1.26 * scale(u), u => 0.5 * scale(u)],
     color: 'primary',
     color2: 'secondary',
-    alpha: keys([0, 1], [0.84, 1], [1, 0]),
+    alpha: opacity,
     glow: 0,
     p: { soft: 0.6, foot: 0.55 },
   });
 
   // ---- 2. The chute (the object): slanted steel channel with raised stops, fading out before the end.
   const halfW = (X_R - X_L) * 0.5 * Math.hypot(1, geo.s);
+  const centreY = geo.s * CENTRE_X + lift;
+  const angle = Math.atan(geo.s);
+  const panel = {
+    name: 'chute', rot: angle, size: [(u: number) => halfW * scale(u), (u: number) => CHUTE_H * scale(u)] as const,
+    color: 'primary', color2: 'secondary', color3: 'accent', alpha: opacity, glow: 0.15,
+  } as const;
   fx.shape(metalChute, {
-    name: 'chute',
-    pos: [CENTRE_X, geo.s * CENTRE_X + lift],
-    rot: Math.atan(geo.s),
-    size: [halfW, CHUTE_H],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    alpha: keys([0, 1], [0.84, 1], [1, 0]),
-    glow: 0.15,
+    ...panel, facing: 'upright', pos: u => [CENTRE_X, centreY, -TROUGH_HALF * scale(u)], p: { section: -1 },
+  });
+  const end = CHUTE_SPAN * halfW;
+  const stop = end - 0.14 * halfW;
+  const top = 0.9 * CHUTE_H;
+  const bottom = -CHUTE_DROP * CHUTE_H;
+  fx.mesh({
+    name: 'chute', pos: [CENTRE_X, 0, centreY], tilt: -angle, size: scale,
+    geometry: { kind: 'extrude', depth: 2 * TROUGH_HALF, bevel: 0.014,
+      outline: [[-end, bottom], [end, bottom], [end, top], [stop, top], [stop, 0],
+        [-stop, 0], [-stop, top], [-end, top]] },
+    color: 'secondary', color2: 'primary', color3: 'accent', alpha: opacity, rim: 0.38,
+    fallback: { shape: metalChute, spec: { ...panel, pos: [CENTRE_X, centreY], p: { section: 2 } } },
+  });
+  fx.shape(metalChute, {
+    ...panel, facing: 'upright', pos: u => [CENTRE_X, centreY, (TROUGH_HALF + 0.003) * scale(u)], p: { section: 1, stopW: 0.07 },
   });
 
   // ---- 3. The metal loops: one shape per loop riding its recorded bounce path down the chute.
@@ -401,6 +417,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(metalLoop, {
       name: 'loops',
       at: path.born,
+      facing: [0.06 + path.rand * 0.22, 0, 1],
       pos: (u: number) => samplePos(path, u),
       rot: (u: number) => sampleRot(path, u),
       size: [(u: number) => loopSize(path, u) * oval, (u: number) => loopSize(path, u)],

@@ -1,4 +1,5 @@
 import { defineShape } from '../core/define.ts';
+import type { Vec2 } from '../core/types.ts';
 
 // Floor pool for ambient.horse-carving: the light the carving throws on the ground and the contact shadow of its
 // socle, with ripples running outward as the beat decays. It lies in space: 'ground' under the plinth only, never
@@ -56,3 +57,64 @@ export const horseFloorPool = defineShape({
   return vec4(col, a);
 }`,
 });
+
+// Simple silhouettes in the carving's own centred coordinates (matching horseRelief and horsePlinth uv).
+// Slightly inset from the carved relief edges so the 2D flat silhouette never peeks outside the ink rim.
+export const HORSE_OUTLINE: readonly Vec2[] = [
+  [0.290, -0.640],
+  [0.215, -0.559],
+  [0.140, -0.469],
+  [0.070, -0.369],
+  [0.025, -0.269],
+  [0.005, -0.159],
+  [0.012, -0.059],
+  [0.055, 0.036],
+  [0.175, 0.086],
+  [0.255, 0.076],
+  [0.360, 0.036],
+  [0.480, -0.024],
+  [0.600, -0.095],
+  [0.705, -0.095],
+  [0.765, -0.034],
+  [0.770, 0.061],
+  [0.735, 0.146],
+  [0.665, 0.221],
+  [0.565, 0.316],
+  [0.465, 0.416],
+  [0.370, 0.511],
+  [0.285, 0.596],
+  [0.235, 0.641],
+  [0.192, 0.790],
+  [0.125, 0.716],
+  [0.080, 0.671],
+  [0.000, 0.651],
+  [-0.060, 0.701],
+  [-0.115, 0.765],
+  [-0.158, 0.571],
+  [-0.248, 0.516],
+  [-0.362, 0.436],
+  [-0.452, 0.341],
+  [-0.512, 0.241],
+  [-0.556, 0.126],
+  [-0.586, 0.006],
+  [-0.604, -0.124],
+  [-0.614, -0.264],
+  [-0.616, -0.409],
+  [-0.614, -0.554],
+  [-0.580, -0.640],
+];
+
+export const PLINTH_OUTLINE: readonly Vec2[] = [
+  [-0.710, -0.849],
+  [0.480, -0.849],
+  [0.480, -0.794],
+  [0.394, -0.787],
+  [0.356, -0.681],
+  [0.416, -0.675],
+  [0.416, -0.621],
+  [-0.646, -0.621],
+  [-0.646, -0.675],
+  [-0.586, -0.681],
+  [-0.624, -0.787],
+  [-0.710, -0.794],
+];

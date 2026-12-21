@@ -17,6 +17,7 @@ type Params =
 const DURATION = 1.45;
 const ACTIVE_DUR = 1.34;
 const EXIT_U = 0.76;
+const BOARD_CENTER = 1.02;
 
 /** Shared builder for both normal and reduced-motion (`calm`) plays so the two cannot drift apart. */
 function make(fx: Fx<Params>, calm: boolean): void {
@@ -54,6 +55,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const padX = braidShiftX - padDist * cosA;
   const padY = braidShiftY - padDist * sinA;
   const padQuad = 0.94 * blobScale;
+  // Keep the lower edge above the work surface even for an oversized joint.
+  const lift = Math.max(BOARD_CENTER, padQuad * 0.64 - padY + 0.025);
+  const contactY = padY + lift;
 
   // Timing milestones driven by wickSpeed: brief iron melt-in, smooth step-by-step capillary climb, gleaming hold, exit.
   const meltT = 0.14;
@@ -87,15 +91,50 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const startDist = -halfLen + 0.08;
     const endDist = halfLen * 0.64;
     const d = startDist + (endDist - startDist) * p;
-    return [(braidShiftX + d * cosA) * scale, (braidShiftY + d * sinA) * scale];
+    return [(braidShiftX + d * cosA) * scale, (lift + braidShiftY + d * sinA) * scale];
   };
 
+  // Round the board and woven strip to match the two surface masks. Baking their
+  // offsets into the contours keeps both attached through the shared exit scale.
+  const plate = (cx: number, cy: number, w: number, h: number, r: number, a: number): [number, number][] => {
+    const outline: [number, number][] = [];
+    for (let corner = 0; corner < 4; corner++) {
+      const x = (corner === 0 || corner === 3 ? 1 : -1) * (w - r);
+      const y = (corner < 2 ? 1 : -1) * (h - r);
+      for (let j = 0; j <= 3; j++) {
+        const t = (corner + j / 3) * Math.PI / 2;
+        const px = x + r * Math.cos(t), py = y + r * Math.sin(t);
+        outline.push([cx + px * Math.cos(a) - py * Math.sin(a), cy + px * Math.sin(a) + py * Math.cos(a)]);
+      }
+    }
+    return outline;
+  };
+  const boardR = padQuad * 0.7;
+  const boardDepth = boardR * 0.24;
+  const stripDepth = braidThickUv * braidQuadH * 0.42;
+  const stripZ = boardDepth * 0.5 + stripDepth * 0.5;
+  const stripFace = (u: number): number => stripZ + stripDepth * 0.5 * exitScale(u) + 0.006;
+  const drift = fx.rand.range(-0.16, 0.16);
+
   // ---- 1. PCB solder joint pad & shrinking dome of molten silver solder
+  fx.mesh({
+    name: 'pad', dur: ACTIVE_DUR, size: exitScale, alpha: layerAlpha,
+    fallback: { shape: solderPad, spec: {
+      name: 'pad', dur: ACTIVE_DUR, pos: u => [padX * exitScale(u), contactY * exitScale(u)],
+      size: u => padQuad * exitScale(u), color: 'primary', color2: 'secondary', color3: 'accent',
+      alpha: u => 0.24 * (flat ? 1 : softAlpha(u)),
+      p: { radius: 0.69, blob: 0, sheen, solid: solidFlag },
+    } },
+    geometry: { kind: 'extrude', outline: plate(padX, contactY, boardR * 0.95, boardR * 0.89, boardR * 0.26, 0),
+      depth: boardDepth, bevel: boardDepth * 0.16 },
+    color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.28,
+  });
   fx.shape(solderPad, {
     name: 'pad',
     at: 0,
     dur: ACTIVE_DUR,
-    pos: (u) => [padX * exitScale(u), padY * exitScale(u)],
+    facing: 'upright',
+    pos: (u) => [padX * exitScale(u), contactY * exitScale(u), boardDepth * 0.5 * exitScale(u) + 0.003],
     size: (u) => padQuad * exitScale(u),
     color: 'primary',
     color2: 'secondary',
@@ -111,12 +150,28 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 2. Flat woven copper desoldering braid with advancing capillary silver front
+  fx.mesh({
+    name: 'braid', dur: ACTIVE_DUR, pos: [0, -stripZ, 0], size: exitScale, alpha: layerAlpha,
+    fallback: { shape: copperBraid, spec: {
+      name: 'braid', dur: ACTIVE_DUR, rot: angle,
+      pos: u => [braidShiftX * exitScale(u), (lift + braidShiftY) * exitScale(u)],
+      size: [u => braidQuadW * exitScale(u), u => braidQuadH * exitScale(u)],
+      color: 'primary', color2: 'secondary', color3: 'accent', alpha: u => 0.24 * (flat ? 1 : softAlpha(u)),
+      p: { thick: braidThickUv, frontX: u => startFrontIso + (endFrontIso - startFrontIso) * climbProg(u * ACTIVE_DUR),
+        weave, sheen, heat: 0.22, solid: solidFlag },
+    } },
+    geometry: { kind: 'extrude', outline: plate(braidShiftX, lift + braidShiftY, braidHalfIso * braidQuadH,
+      braidThickUv * braidQuadH, Math.min(0.10, braidThickUv * 0.36) * braidQuadH, angle),
+      depth: stripDepth, bevel: stripDepth * 0.14 },
+    color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.38,
+  });
   fx.shape(copperBraid, {
     name: 'braid',
     at: 0,
     dur: ACTIVE_DUR,
     rot: angle,
-    pos: (u) => [braidShiftX * exitScale(u), braidShiftY * exitScale(u)],
+    facing: 'upright',
+    pos: (u) => [braidShiftX * exitScale(u), (lift + braidShiftY) * exitScale(u), stripFace(u)],
     size: [(u) => braidQuadW * exitScale(u), (u) => braidQuadH * exitScale(u)],
     color: 'primary',
     color2: 'secondary',
@@ -145,9 +200,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     at: menStart,
     dur: menDur,
     rot: angle,
+    facing: 'upright',
     pos: (u) => {
       const t = menStart + u * menDur;
-      return alongBraid(climbProg(t), 1);
+      return [...alongBraid(climbProg(t), 1), stripFace(t / ACTIVE_DUR) + 0.01];
     },
     size: (u) => {
       const env = flat ? keys([0, 0.4], [0.15, 1], [0.76, 0.9], [0.92, 0.38], [0.921, 0])(u) : bump(0.32)(u);
@@ -171,7 +227,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'heatRing',
       at: meltT,
       dur: 0.28,
-      pos: [padX, padY],
+      facing: 'upright',
+      pos: [padX, contactY, boardDepth * 0.5 + 0.012],
       size: Math.max(0.82, padQuad * 1.28),
       color: 'accent',
       color2: 'core',
@@ -187,7 +244,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'heatRing',
       at: meltT,
       dur: 0.3,
-      pos: [padX, padY],
+      facing: 'upright',
+      pos: [padX, contactY, boardDepth * 0.5 + 0.012],
       size: Math.max(0.88, padQuad * 1.36),
       color: 'accent',
       color2: 'core',
@@ -209,12 +267,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     : keys([0, 0.3], [0.25, 1], [0.8, 1.18], [1, 0.3]);
   fx.sprites({
     name: 'fluxSmoke',
+    depthOffset: p => stripFace(0.5) + (drift + (p.r[3] - 0.5) * braidW * 1.6) * p.u,
     at: meltT,
     sprite: 'puff',
     count: fluxCount,
     emit: Math.min(0.48, climbDur * 0.8),
     life: [0.46, 0.74],
-    from: { shape: 'line', from: [padX, padY], to: alongBraid(0.45) },
+    from: { shape: 'line', from: [padX, contactY], to: alongBraid(0.45) },
     dir: Math.PI * 0.5,
     spread: calm ? 0.45 : 0.78,
     speed: calm ? [0.4, 0.85] : [0.8, 1.55],
@@ -238,6 +297,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     : bump(0.28);
   fx.sprites({
     name: 'glints',
+    depthOffset: p => stripFace(0.5) + (p.r[3] - 0.35) * braidW * p.u,
     at: meltT + 0.04,
     sprite: 'flare',
     count: glintCount * 0.6,
@@ -261,12 +321,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Tiny falling solder flecks shedding off the pad under real downward gravity (sharing name 'glints').
   fx.sprites({
     name: 'glints',
+    depthOffset: p => stripFace(0.5) + (p.r[3] - 0.35) * braidW * p.u,
     at: meltT + 0.03,
     sprite: 'shard',
     count: glintCount * 0.4,
     emit: Math.min(0.28, climbDur * 0.5),
     life: [0.36, 0.56],
-    from: { shape: 'disc', r: padQuad * 0.42, at: [padX, padY] },
+    from: { shape: 'disc', r: padQuad * 0.42, at: [padX, contactY] },
     dir: Math.PI * 0.38,
     spread: 1.4,
     speed: calm ? [0.5, 1.0] : [1.0, 2.1],
@@ -289,7 +350,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     at: 0,
     dur: ACTIVE_DUR,
-    pos: [padX * 0.45, padY * 0.45],
+    pos: [padX * 0.45, lift + padY * 0.45],
     color: 'accent',
     intensity: keys([0, 0.2], [meltT / ACTIVE_DUR, 1.25], [climbEndT / ACTIVE_DUR, 1.4], [EXIT_U, 0.75], [1, 0]),
     radius: braidLen * 1.5,
@@ -308,6 +369,7 @@ export default defineEffect({
   id: 'tech.desolder-braid-wick',
   title: 'Desoldering Braid Wick',
   category: 'tech',
+  kind: 'creep',
   use: 'A solder joint is cleaned on a circuit board or crafting bench: molten silver solder climbs up a flat woven copper braid by capillary action, leaving a clean pad and rising rosin flux wisps.',
   find: {
     en: [
@@ -326,6 +388,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.45,
+  center: [0, BOARD_CENTER],
   // At braidLength 3.2, braidWidth 0.86, blobSize 1.55, fluxWisps 34, the inclined pad reaches x ~-2.8
   // and buoyant flux wisps rise to ~3.5 units.
   extentMax: 4.3,

@@ -1,5 +1,5 @@
 import { defineEffect, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { laneBarrier, pedestrian, routeArrow } from '../../shapes/crowd-bottleneck.ts';
 
 type Params = 'count' | 'size' | 'spread' | 'gap' | 'stride' | 'fan' | 'reach' | 'railLength';
@@ -16,16 +16,29 @@ function procession(fx: Fx<Params>, calm: boolean) {
   const phase = fx.rand.next();
   const envelope = fade(0.063, 0.071);
   const halfGap = gap / 2;
+  // 3D staging: the top-down procession lives in a shallow depth tableau. The incoming queue waits
+  // behind on the left, crosses the gate at z = 0 and fans out toward the viewer on the right, so every
+  // trio travels through depth as it walks, and its card stays upright with a slight turn. The rails
+  // flank the gate at staggered depths, and the route arrows sit outbound at the stream's own depth.
+  // Flat hosts ignore z and facing, so the 2D view keeps every position, size, colour and timing.
+  const DEPTH = 1.5;
+  const yaw = 0.12;
+  const streamFacing: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)];
+  const streamZ = (x: number) => DEPTH * (x / reach);
   for (const side of [-1, 1]) {
+    const railYaw = 0.06 - side * 0.1;
     fx.shape(laneBarrier, {
       name: 'rails', dur: period, size: [0.23, railLength / 2],
-      pos: [0, side * (halfGap + railLength / 2)], color: 'secondary', color2: 'primary', color3: 'core',
+      pos: [0, side * (halfGap + railLength / 2), side * 0.22],
+      facing: [Math.sin(railYaw), 0, Math.cos(railYaw)],
+      color: 'secondary', color2: 'primary', color3: 'core',
       close, glow: 0,
     });
     for (let j = 0; j < 2; j++) {
+      const arrowX = 0.53 + 0.32 * j;
       fx.shape(routeArrow, {
-        name: 'arrows', dur: period, pos: [0.53 + 0.32 * j, side * (halfGap + 0.42)],
-        color: j ? 'accent' : 'primary', glow: 0.1, close,
+        name: 'arrows', dur: period, pos: [arrowX, side * (halfGap + 0.42), streamZ(arrowX) + side * 0.12],
+        facing: streamFacing, color: j ? 'accent' : 'primary', glow: 0.1, close,
         size: u => 0.29 * (calm ? 1 : 1 + 0.17 * Math.cos(TAU * (u * 7 - j * 0.23))),
       });
     }
@@ -68,7 +81,8 @@ function procession(fx: Fx<Params>, calm: boolean) {
       const x = (left + right) / 2;
       const radius = Math.max((right - left) / 2, Math.abs(p.y), Math.abs(q.y), Math.abs(r.y))
         + Math.max(p.size, q.size, r.size);
-      return { x, radius };
+      const z = streamZ(x) + 0.05 * (p.step + q.step + r.step);
+      return { x, radius, z };
     }
     const inputs = (key: string, pose: typeof a) => ({
       [key + 'x']: (u: number) => pose(u).x - group(u).x,
@@ -80,7 +94,8 @@ function procession(fx: Fx<Params>, calm: boolean) {
     fx.shape(pedestrian, {
       name: 'walkers', dur: period, close, glow: 0,
       color: i % 6 ? 'accent' : 'primary', color2: 'secondary', color3: 'core',
-      pos: u => [group(u).x, 0], size: u => group(u).radius,
+      pos: (u): [number, number, number] => [group(u).x, 0, group(u).z], facing: streamFacing,
+      size: u => group(u).radius,
       p: { radius: u => group(u).radius, ...inputs('a', a), ...inputs('b', b), ...inputs('c', c) },
     });
   }

@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { runnerCopy } from '../../shapes/buff-afterimage.ts';
 
 type Params = 'copies' | 'spacing' | 'fadeSteps' | 'stretch' | 'hold' | 'size' | 'stride' | 'gait' | 'streaks' | 'dust';
@@ -22,6 +22,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // The figure's feet, in units below the origin.
   const feet = 0.7 * S;
   const soft = fx.look.solid === 0;
+  // Build in space: the afterimages are upright vertical cards along a wake that slants through depth (older copies
+  // nearer the viewer), each turned a little so the trail reads as separate planes; the speed lines and dust fan out
+  // through the same depth as they stream back.
+  const SLANT = 0.36;
+  const yawOf = (i: number): number => (n > 1 ? i / (n - 1) - 0.5 : 0) * 0.5;
 
   // How far through its wipe a copy is, 0 while it holds its pose, 1 when it is gone.
   const cutOf = (v: number): number => {
@@ -40,7 +45,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const phase = (((-i * gait) / n) % 1 + 1) % 1;
     fx.shape(runnerCopy, {
       name: 'copies',
-      pos: (u) => [calm ? -(i + 1) * fx.p.spacing : -reach * life(u), 0],
+      pos: (u): Vec3 => {
+        const x = calm ? -(i + 1) * fx.p.spacing : -reach * life(u);
+        return [x, 0, -SLANT * x];
+      },
+      facing: [Math.sin(yawOf(i)), 0, Math.cos(yawOf(i))],
       // The box shrinks to nothing as a copy is born and as it is gone (it is wiped bare by then), so a copy never jumps
       // from the end of the track back to the runner while its box still counts.
       size: (u) => {
@@ -77,6 +86,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     from: { shape: 'box', w: 1.2, h: 1.8 * S, at: [0.2, 0] },
     dir: Math.PI, spread: 0.04, speed: calm ? [1, 2] : [4, 8], drag: 1.2,
     size: [0.05, 0.09], aspect: [5, 9], rot: 0, sizeOver: fall(0.6),
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * S * p.u,
     color: ['core', 'primary', 'accent'], glow: 1, close: { size: fall(0, ease.in) },
   });
 
@@ -86,6 +96,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     from: { shape: 'line', from: [0, -feet], to: [-reach, -feet] },
     dir: Math.PI, spread: 1.2, speed: [0.3, 1.2], drag: 1.5, gravity: -0.8,
     size: [0.05, 0.1], sizeOver: fall(0.2), color: ['secondary', 'accent', 'core'], glow: 0.8,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * S * p.u,
     close: { size: fall(0, ease.in) },
   });
 

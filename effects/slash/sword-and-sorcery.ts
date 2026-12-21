@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec2, Vec3 } from '../../core/index.ts';
 import { panelBlock, panelDots } from '../../shapes/slash-panel.ts';
 
 type Param = 'size' | 'weight' | 'wipeTime' | 'depth' | 'density' | 'blocks' | 'tilt' | 'squash' | 'wobble' | 'hold';
@@ -51,16 +51,19 @@ function cover(fx: Fx<Param>, calm: boolean): void {
   const run: Vec2 = [start[0] - (toward[0] / tl) * 1.3 * R, start[1] - (toward[1] / tl) * 1.3 * R];
   const c = Math.cos(tilt);
   const sn = Math.sin(tilt);
-  const path = (s: number): Vec2 => {
+  const path = (s: number): Vec3 => {
     let p: Vec2;
+    let z: number;
     if (s < RUN) {
       const k = ease.out(s / RUN);
       p = [run[0] + (start[0] - run[0]) * k, run[1] + (start[1] - run[1]) * k];
+      z = -0.38 * R + 0.56 * R * k;
     } else {
       const f = (s - RUN) / (1 - RUN);
       p = ellipse(a0 + TAU * 1.04 * f, 1);
+      z = 0.18 * R + 0.28 * R * Math.sin(TAU * 1.04 * f);
     }
-    return [c * p[0] - sn * p[1], sn * p[0] + c * p[1]];
+    return [c * p[0] - sn * p[1], sn * p[0] + c * p[1], z];
   };
 
   const reach = (t: number): number => ease.outCubic(clamp01(t / wipe));
@@ -77,7 +80,7 @@ function cover(fx: Fx<Param>, calm: boolean): void {
   const sizeOfDots = Math.max(3, fx.p.density * 2 * S);
 
   fx.shape(panelDots, {
-    name: 'dots', at: dotsStart, dur: dotLife, size: S, rot: tilt, color: 'core', alpha: 1, glow: 0.4,
+    name: 'dots', at: dotsStart, dur: dotLife, pos: [0, 0, -0.24 * R], facing: 'upright', size: S, rot: tilt, color: 'core', alpha: 1, glow: 0.4,
     p: {
       rx, ry, cells: sizeOfDots, depth: fx.p.depth, angle: 0.785,
       grow: (u) => {
@@ -94,8 +97,9 @@ function cover(fx: Fx<Param>, calm: boolean): void {
     const born = LEAD + wipe * 0.55 + i * 0.07;
     const span = Math.min(TOTAL, exitAt + EXIT) - born;
     const role = roles[i % roles.length] ?? 'primary';
+    const layerZ = (i - (nb - 1) * 0.5) * 0.16 * R;
     fx.shape(panelBlock, {
-      name: 'blocks', at: born, dur: span, size: S, rot: tilt, color: role, alpha: 1, glow: 0.3,
+      name: 'blocks', at: born, dur: span, pos: [0, 0, layerZ], facing: 'upright', size: S, rot: tilt, color: role, alpha: 1, glow: 0.3,
       p: {
         rx, ry, inset: 0.8, cy, hh, skew: 0.3,
         off: (u) => (calm ? 0 : (1 - ease.outBack(clamp01((u * span) / 0.3))) * 1.6),

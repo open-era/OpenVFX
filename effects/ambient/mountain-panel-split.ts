@@ -14,6 +14,11 @@ function panorama(fx: Fx) {
   const drift = fx.rand.range(-0.079, 0.079);
   const calm = fx.reduced;
   const w = span / n;
+  // Build in space: the prints stand as a shallow concave arc facing the viewer, each leaf turned about the
+  // vertical axis by its side and set back at the edges. The mountain layer stands proud of its sky card at
+  // its own depth, so the 0° and 45° views see real relief. As the ridge parts, the leaves travel outward
+  // and slightly forward. The 2D view ignores z and facing and projects as before.
+  const arc = 0.4;
   for (let i = 0; i < n; i++) {
     const lane = 2 * i + 1 - n;
     const side = lane / (n - 1);
@@ -28,20 +33,26 @@ function panorama(fx: Fx) {
     const x = (u: number) => k * (lane * w + side * gap * spread(u));
     const width = (u: number) => 1.32 * w * k * fold(u) * (1 - close(u));
     const tall = (u: number) => 1.16 * k * height * (1 - close(u)) * (1 + 0.35 * close(u));
-    const pos = (u: number): [number, number] => [x(u), y(u)];
+    const yaw = -0.34 * side;
+    const facing: [number, number, number] = [Math.sin(yaw), 0, Math.cos(yaw)];
+    const baseZ = (u: number) => k * (-arc * side * side + 0.3 * spread(u) * (1 - 0.35 * distance));
+    const skyPos = (u: number): [number, number, number] => [x(u), y(u), baseZ(u) - k * (0.07 + 0.04 * spread(u))];
+    const peakPos = (u: number): [number, number, number] => [x(u), y(u), baseZ(u) + k * (0.09 + 0.05 * spread(u))];
     const size = [width, tall] as const;
     const p = { lane, count: n, drift, snow, open };
-    fx.shape(alpineLeaf, { name: 'panels', dur: fx.duration, pos, size, glow: 0,
+    fx.shape(alpineLeaf, { name: 'panels', dur: fx.duration, pos: skyPos, facing, size, glow: 0,
       color: 'accent', color2: 'secondary', color3: 'primary', p: { ...p, layer: 2 } });
-    fx.shape(alpineLeaf, { name: 'peaks', dur: fx.duration, pos, size, glow: 0,
+    fx.shape(alpineLeaf, { name: 'peaks', dur: fx.duration, pos: peakPos, facing, size, glow: 0,
       color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, layer: 1 } });
   }
   // Each knife-line traces the future edge before its two leaves part.
   for (let i = 1; i < n; i++) {
     const seam = (2 * i - n) / n;
+    const sideCut = (2 * i - n) / (n - 1);
     const start = pause - 0.085 + 0.055 * (1 - Math.abs(seam));
     fx.ribbon({ name: 'cuts', at: fx.duration * start, dur: fx.duration * 0.18,
-      path: s => [seam * span * k, (0.72 - 1.42 * s) * height * k],
+      path: s => [seam * span * k, (0.72 - 1.42 * s) * height * k,
+        k * (-arc * sideCut * sideCut + 0.18 + 0.05 * Math.sin(Math.PI * s))],
       head: u => phase(u, 0, 0.61), tail: u => phase(u, 0.35, 0.65),
       width: u => span * k * (calm ? 0.024 : 0.047) * Math.sin(Math.PI * u),
       color: ['accent', 'core', 'primary'], glow: 0.32 });

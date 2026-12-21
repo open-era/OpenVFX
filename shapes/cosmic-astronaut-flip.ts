@@ -4,11 +4,12 @@ import { defineShape } from '../core/define.ts';
 export const starField = defineShape({
   name: 'astronaut-star-field',
   about: 'Sparse four-point stars twinkling at different depths around a spacewalker.',
-  params: { count: 9, phase: 0, shimmer: 1 },
+  params: { count: 9, phase: 0, shimmer: 1, layers: 1, layer: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float sector = 6.2831853 / p_count;
   float index = floor((atan(uv.y,uv.x) - p_phase) / sector + 0.5);
   float key = mod(index,p_count);
+  if (abs(mod(key,p_layers) - p_layer) > 0.5) return vec4(0.0);
   float seed = hash21(vec2(key,PLAY*24.0));
   float angle = p_phase + sector*(index + 0.32*(seed-0.5));
   float radius = 0.69 + 0.205*hash21(vec2(1.7,key+PLAY));
@@ -24,7 +25,7 @@ export const starField = defineShape({
 export const flightSuit = defineShape({
   name: 'astronaut-flight-suit',
   about: 'Jointed pressure suit, backpack, ribbed cuffs, mittens and helmet shell.',
-  params: { reach: 0.6, bend: 0.5, rock: 0 },
+  params: { reach: 0.6, bend: 0.5, rock: 0, part: -1 },
   glsl: `float panel(vec2 q, vec2 b, float r) {
   vec2 v = abs(q) - b + r;
   return length(max(v, 0.0)) + min(max(v.x, v.y), 0.0) - r;
@@ -78,6 +79,11 @@ vec4 shape(vec2 uv) {
     paint = mix(cloth,c0,smoothstep(0.08,0.44,uv.x-uv.y+0.48));
     if (head > -0.021) paint = seam;
   }
+  // The suit is drawn as five depth slices of the same picture: backpack at the back, each pair of limbs
+  // turned outward from the body, torso in the middle and helmet with its radio in front.
+  float owner = head < 0.0 || radio < 0.0 ? 4.0 : torso < 0.0 ? 2.0
+    : pack < 0.0 && arm > -0.012 ? 0.0 : side < 0.0 ? 1.0 : 3.0;
+  if (p_part > -0.5 && abs(owner - p_part) > 0.5) return vec4(0.0);
   return vec4(inked(paint,body*2.2),fillw(body,0.13));
 }`,
 });

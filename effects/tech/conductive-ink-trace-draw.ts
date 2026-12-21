@@ -19,6 +19,34 @@ const DURATION = 1.48;
 // Margin on soft ring quads so lamp pulse halo never clips into square borders.
 const ROOM = 1.25;
 
+// Turned 3D circuit hardware solids: a low-profile start contact post and a flanged terminal LED lamp dome.
+const START_PAD_LATHE = {
+  kind: 'lathe' as const,
+  segments: 14,
+  profile: [
+    [0.64, 0],
+    [0.64, 0.1],
+    [0.52, 0.17],
+    [0.36, 0.2],
+    [0.24, 0.36],
+    [0, 0.42],
+  ] as const,
+};
+const LAMP_LED_LATHE = {
+  kind: 'lathe' as const,
+  segments: 14,
+  profile: [
+    [0.64, 0],
+    [0.64, 0.12],
+    [0.5, 0.16],
+    [0.46, 0.44],
+    [0.41, 0.62],
+    [0.28, 0.78],
+    [0.12, 0.87],
+    [0, 0.9],
+  ] as const,
+};
+
 /** Non-uniform feed progress: slows gently at start, mid-jog and terminal dwell, matching the thicker ink beads. */
 function feedCurve(t: number): number {
   const c = clamp01(t);
@@ -49,6 +77,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const startPt = tracePoint(0);
   const midPt = tracePoint(0.5);
   const endPt = tracePoint(1);
+  // Seeded pulse arc height and trace-space depth helper so 3D parts sit flush on the floor S-jog.
+  const pulseArc = 0.16 + 0.06 * (fx.rand.next() - 0.5);
+  const tracePoint3 = (s: number, z: number): [number, number, number] => {
+    const pt = tracePoint(s);
+    return [pt[0], pt[1], z];
+  };
+  const sOfX = (x: number): number => clamp01(x / Math.max(L, 0.001));
 
   // Draw timing governed by feedRate: slower feed spends longer laying thick beads; faster feed lights the lamp sooner.
   const drawStart = 0.05;
@@ -76,9 +111,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   fx.shape(inkPad, {
     name: 'pads',
+    space: 'ground',
     at: 0,
     dur: traceDur,
-    pos: startPt,
+    pos: [startPt[0], startPt[1], 0.012],
     size: padSize,
     color: 'accent',
     color2: 'secondary',
@@ -86,6 +122,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
     glow: 0.7,
     alpha: shapeAlpha,
     p: { radius: startPadRad, lit: keys([0, 0.25], [0.12, 0.5], [0.7, 0.85], [0.92, 0]) },
+  });
+  fx.mesh({
+    name: 'pads',
+    at: 0,
+    dur: traceDur,
+    pos: [startPt[0], startPt[1], 0],
+    geometry: START_PAD_LATHE,
+    size: (u) => padSize * startPadRad(u) * 1.15,
+    color: 'accent',
+    color2: 'secondary',
+    color3: 'core',
+    rim: 0.65,
+    emissive: 0.25,
+    alpha: shapeAlpha,
+    fallback: 'none',
   });
 
   // Far terminal pad / LED lamp that ignites once the ink bead chain reaches it.
@@ -99,9 +150,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   fx.shape(inkPad, {
     name: 'pads',
+    space: 'ground',
     at: 0,
     dur: traceDur,
-    pos: endPt,
+    pos: [endPt[0], endPt[1], 0.012],
     size: endPadSize,
     color: 'accent',
     color2: 'secondary',
@@ -118,14 +170,30 @@ function make(fx: Fx<Params>, calm: boolean): void {
       },
     },
   });
+  fx.mesh({
+    name: 'lamp',
+    at: 0,
+    dur: traceDur,
+    pos: [endPt[0], endPt[1], 0],
+    geometry: LAMP_LED_LATHE,
+    size: (u) => endPadSize * endPadRad(u) * (0.95 + 0.18 * lamp),
+    color: 'accent',
+    color2: 'secondary',
+    color3: 'core',
+    rim: 0.85,
+    emissive: 0.45,
+    alpha: shapeAlpha,
+    fallback: 'none',
+  });
 
   // ---- Continuous beaded conductive ink trace laid behind the sliding syringe nozzle.
   const lineWidthUv = lineW / traceHalf;
   fx.shape(conductiveTrace, {
     name: 'trace',
+    space: 'ground',
     at: 0,
     dur: traceDur,
-    pos: traceCenter,
+    pos: [traceCenter[0], traceCenter[1], 0.018],
     size: traceHalf,
     color: 'primary',
     color2: 'secondary',
@@ -155,9 +223,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Energized conductive current pulse ribbon sweeping cleanly along the completed bead chain.
   fx.ribbon({
     name: 'pulse',
+    space: 'ground',
     at: pulseStart,
     dur: pulseDur,
-    path: (s) => tracePoint(s),
+    path: (s) => tracePoint3(s, 0.055 + pulseArc * Math.sin(s * Math.PI)),
     head: ramp(0, 1, ease.outCubic),
     tail: (u) => ease.in(clamp01((u - 0.2) / 0.8)),
     width: (u) => lineW * (1.55 + 0.35 * lamp) * bump(0.35)(u),
@@ -174,9 +243,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'lamp',
+      space: 'ground',
       at: lampStart,
       dur: Math.min(0.4, lampDur),
-      pos: endPt,
+      pos: [endPt[0], endPt[1], 0.025],
       size: lampRingQuad,
       color: 'accent',
       color2: 'core',
@@ -189,9 +259,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'lamp',
+      space: 'ground',
       at: lampStart,
       dur: Math.min(0.4, lampDur),
-      pos: endPt,
+      pos: [endPt[0], endPt[1], 0.025],
       size: lampRingQuad,
       color: 'accent',
       color2: 'core',
@@ -210,21 +281,23 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const nozzleSize = Math.max(0.88, Math.min(1.38, 0.88 + lineW * 1.45));
   fx.shape(inkNozzle, {
     name: 'nozzle',
+    space: 'ground',
+    facing: 'upright',
     at: 0,
     dur: nozzleDur,
     pos: (u) => {
       const t = u * nozzleDur;
       if (t <= drawStart) {
         const drop = 1 - ease.outCubic(t / drawStart);
-        return [startPt[0], startPt[1] + (calm ? 0.05 : 0.28) * drop];
+        return [startPt[0], startPt[1] + (calm ? 0.04 : 0.12) * drop, 0.025 + (calm ? 0.08 : 0.36) * drop];
       }
       if (t <= drawEnd) {
         const p = (t - drawStart) / drawDur;
         const s = calm ? clamp01(p) : feedCurve(p);
-        return tracePoint(s);
+        return tracePoint3(s, 0.025);
       }
       const lift = ease.in(clamp01((t - drawEnd) / Math.max(nozzleDur - drawEnd, 0.08)));
-      return [endPt[0] + 0.15 * lift, endPt[1] + (calm ? 0.12 : 0.42) * lift];
+      return [endPt[0] + 0.15 * lift, endPt[1] + (calm ? 0.08 : 0.16) * lift, 0.025 + (calm ? 0.18 : 0.62) * lift];
     },
     size: nozzleSize,
     color: 'accent',
@@ -265,6 +338,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     size: [0.052, 0.095],
     sizeOver: pix ? keys([0, 0.5], [0.2, 1], [0.78, 0.75], [1, 0]) : bump(0.25),
     alphaOver: pix ? undefined : fade(0.08, 0.3),
+    depthOffset: (p) => -tracePoint(sOfX(p.x))[1] + (p.r[3] - 0.5) * 0.45 * p.u,
     color: ['core', 'primary', 'accent'],
     glow: 0.95,
   });
@@ -284,6 +358,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     size: [0.052, 0.095],
     sizeOver: pix ? keys([0, 0.5], [0.2, 1], [0.78, 0.75], [1, 0]) : bump(0.25),
     alphaOver: pix ? undefined : fade(0.08, 0.3),
+    depthOffset: (p) => -tracePoint(sOfX(p.x))[1] + (p.r[3] - 0.5) * 0.45 * p.u,
     color: ['core', 'primary', 'accent'],
     glow: 0.95,
   });
@@ -304,6 +379,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     aspect: [2.3, 4.0],
     sizeOver: fall(0.32),
     alphaOver: pix ? undefined : fall(0.45),
+    depthOffset: (p) => -endPt[1] + (p.r[3] - 0.5) * 0.9 * (0.25 + 0.75 * p.u),
     color: ['core', 'accent', 'primary'],
     glow: 1,
   });
@@ -339,6 +415,7 @@ export default defineEffect({
     zh: ['导电墨水', '电路绘制', '银浆走线', '针筒点胶', '电路连通', '纸电路', '点胶连珠'],
   },
   events: ['ui.confirm'],
+  kind: 'trace',
   timing: 'once',
   duration: DURATION,
   extent: 2.1,

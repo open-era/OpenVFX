@@ -39,6 +39,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const thumbCurve = Math.sin(Math.PI * s) ** 1.18 * (0.44 * arch * S) + Math.sin(Math.PI * 2 * s) * (0.045 * S);
     return rotPt(x, baseSlope + thumbCurve);
   };
+  const gussetPt3 = (s: number, z: number): [number, number, number] => {
+    const [x, y] = gussetPt(s);
+    return [x, y, z];
+  };
 
   // Timing phases inside DUR (1.5 s): pattern arrives -> cutter draws gusset -> chalk lifts -> clean fade out by 1.34 s.
   const drawStart = 0.06;
@@ -51,6 +55,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const patternQuad = S * 1.26;
   fx.shape(glovePatternSheet, {
     name: 'pattern',
+    space: 'ground',
+    pos: [0, 0, 0.01],
     dur: DUR * 0.92,
     size: patternQuad,
     rot: tilt,
@@ -86,9 +92,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Primary bold chalk body painted strongly in accent so 3-colour lists show vivid contrast in every theme.
   fx.ribbon({
     name: 'chalkLine',
+    space: 'ground',
     dur: DUR,
     segments: 28,
-    path: (s) => gussetPt(s),
+    path: (s) => gussetPt3(s, 0.03),
     head: strokeHead,
     tail: 0,
     width: strokeWidth,
@@ -101,9 +108,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Crisp inner chalk-dust ridge running down the centre of the stroke.
   fx.ribbon({
     name: 'chalkLine',
+    space: 'ground',
     dur: DUR,
     segments: 24,
-    path: (s) => gussetPt(s),
+    path: (s) => gussetPt3(s, 0.045),
     head: strokeHead,
     tail: 0,
     width: (u) => strokeWidth(u) * 0.34,
@@ -119,14 +127,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const chalkQuad = fx.p.chalkSize * 1.34;
   fx.shape(tailorChalkWedge, {
     name: 'chalkTip',
+    space: 'ground',
     at: drawStart * DUR,
     dur: Math.max(0.18, chalkDur - drawStart * DUR),
     pos: (u) => {
       const localLift = Math.max(0.05, chalkLiftFrac - drawStart * (DUR / chalkDur));
       const s = u <= localLift ? ease.inOut(u / localLift) : 1;
       const base = gussetPt(s);
-      const liftY = u > localLift ? ease.outCubic((u - localLift) / Math.max(0.05, 1 - localLift)) * 0.32 : 0;
-      return [base[0], base[1] + liftY];
+      const liftZ = u > localLift ? ease.outCubic((u - localLift) / Math.max(0.05, 1 - localLift)) * 0.42 : 0;
+      return [base[0], base[1], 0.065 + liftZ];
     },
     size: (u) => {
       const localLift = Math.max(0.05, chalkLiftFrac - drawStart * (DUR / chalkDur));
@@ -159,9 +168,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'liftGlint',
+      space: 'ground',
       at: liftAt,
       dur: 0.26,
-      pos: liftPos,
+      pos: [liftPos[0], liftPos[1], 0.05],
       size: liftQuad,
       color: 'accent',
       color2: 'core',
@@ -174,9 +184,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'liftGlint',
+      space: 'ground',
       at: liftAt,
       dur: 0.3,
-      pos: liftPos,
+      pos: [liftPos[0], liftPos[1], 0.05],
       size: liftQuad,
       color: 'core',
       color2: 'accent',
@@ -214,11 +225,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
       // Fine buoyant chalk dust puffs lifting gently off the stroke into the workshop air.
       fx.sprites({
         name: 'chalkDust',
+        space: 'ground',
         at: emitAt,
         sprite: 'puff',
         count: puffPer,
         emit: 0.04,
         life: [maxLife * 0.68, maxLife],
+        depthOffset: p => 0.05 + p.u * 0.42 + (p.r[3] - 0.5) * 0.14,
         from: { shape: 'disc', r: 0.09 + lineW * 0.4, at: pt },
         dir: Math.PI / 2,
         spread: 1.75,
@@ -236,11 +249,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
       // Heavier chalk powder grains settling back down onto the leather hide under real gravity.
       fx.sprites({
         name: 'chalkDust',
+        space: 'ground',
         at: emitAt + 0.02,
         sprite: 'mote',
         count: grainPer,
         emit: 0.05,
         life: [maxLife * 0.62, maxLife * 0.95],
+        depthOffset: p => 0.04 + 4 * p.u * (1 - p.u) * 0.24 + (p.r[3] - 0.5) * 0.08,
         from: { shape: 'disc', r: 0.08 + lineW * 0.35, at: pt },
         dir: Math.PI / 2,
         spread: 2.2,

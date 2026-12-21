@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Vec2 } from '../../core/types.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { rootGrate } from '../../shapes/roots-under-steel.ts';
 
 export default defineEffect({
@@ -46,20 +46,28 @@ export default defineEffect({
       const girth = width * k * fx.rand.range(0.86, 1.12);
       const angle = fx.rand.range(0, 6.28), origin = plate * 0.42 * lane;
       const crown = 0.135 * plate;
-      const spine = (s: number): Vec2 => {
+      // 3D-first: each taproot stays close to the grate plane while it passes through a vent, then fans
+      // toward or away from the viewer once it clears the lower lip. The seeded angle picks a smooth
+      // depth direction and a small start offset, so the 2D projection keeps its exact x/y and timing.
+      const zReach = -0.36 * lane + 0.28 * Math.sin(angle * 1.7 + i * 1.3) * Math.cos(angle * 0.9 - i);
+      const zStart = 0.04 * Math.cos(angle * 2.1 + i * 0.7);
+      const spine = (s: number): Vec3 => {
         const wave = Math.sin(11 * s + angle) + 0.33 * Math.sin(22 * s - angle);
         const drift = curl * Math.sin(Math.PI * s) * wave;
-        return [k * (origin + (x - origin) * (s + 0.17 * Math.sin(Math.PI * s)) + drift),
-          k * (crown - (deep + crown) * s + drift * lane * 0.64)];
+        const rx = k * (origin + (x - origin) * (s + 0.17 * Math.sin(Math.PI * s)) + drift);
+        const ry = k * (crown - (deep + crown) * s + drift * lane * 0.64);
+        const spread = ease.smooth(clamp01((-ry - 0.3 * metal) / (0.55 * metal)));
+        const rz = k * (zStart + zReach * spread + 0.09 * Math.sin(11 * s + angle) * spread);
+        return [rx, ry, rz];
       };
       // Both forks and their parent use the same growing coordinate, so a fork
       // never floats ahead of the point where it joins the main root.
       const front = (u: number) => ease.out(clamp01((u * rootLife - start) / span));
       const close = (u: number) => ease.smooth(clamp01((0.99 - u - 0.032 * Math.abs(lane)) / 0.24));
       const body = (u: number) => girth * ease.out(clamp01((rootLife * u - start) / 0.21)) * close(u);
-      const locate = (p: Vec2, u: number): Vec2 => {
+      const locate = (p: Vec3, u: number): Vec3 => {
         const f = calm ? 1 : close(u);
-        return [p[0] * f, p[1] * f];
+        return [p[0] * f, p[1] * f, p[2] * f];
       };
       const root = { dur: rootLife, head: 1, tail: 0, segments: 15,
         path: (s: number, u: number) => locate(spine(s * (calm ? 1 : front(u))), u),
@@ -71,22 +79,26 @@ export default defineEffect({
 
       for (let j = 0; j < 3; j++) {
         const joint = 0.32 + j * 0.2 + fx.rand.range(-0.034, 0.034);
-        const [ax, ay] = spine(joint);
+        const [ax, ay, az] = spine(joint);
         const side = (i + j) % 2 ? -1 : 1;
         const dx = side * k * spread * fx.rand.range(0.14, 0.25) * (1 - 0.16 * j) * (1 - 0.24 * Math.abs(lane));
         const dy = k * depth * fx.rand.range(0.18, 0.3) * (1 - 0.14 * j) * (1 + 0.22 * Math.abs(lane));
+        const dz = k * (zReach * 0.62 + side * 0.14 + 0.12 * Math.sin(angle * 2.1 + j * 1.9 + i));
         const fork = (u: number) => clamp01((front(u) - joint) / (0.42 - j * 0.086));
         fx.ribbon({ name: 'rootlets', head: 1, tail: 0, segments: 6, dur: rootLife,
           path: (s, u) => {
             const f = s * (calm ? 1 : fork(u));
             const twist = curl * k * Math.sin(8 * f + angle) * f * 0.6;
-            return locate([ax + dx * ease.out(f) + twist, ay - dy * f + 0.42 * twist], u);
+            const spreadOut = ease.out(f);
+            return locate([ax + dx * spreadOut + twist, ay - dy * f + 0.42 * twist,
+              az + dz * spreadOut + 0.22 * twist * side], u);
           },
           taper: s => (1 - s) ** 0.63, width: u => body(u) * (0.63 - 0.085 * j) * fork(u),
           color: fx.recoloured('rootlets') ? ['primary', 'accent', 'core'] : ['good', 'good', 'accent'], glow: 0.26 });
       }
     }
-    fx.shape(rootGrate, { name: 'grate', dur: 2.2, size: [u => metal * open(u), u => 0.31 * metal * open(u)],
+    fx.shape(rootGrate, { name: 'grate', dur: 2.2, pos: [0, 0, 0.06], facing: 'upright',
+      size: [u => metal * open(u), u => 0.31 * metal * open(u)],
       color: 'primary', color2: fx.recoloured('grate') ? 'secondary' : 'primary', color3: fx.recoloured('grate') ? 'accent' : 'core', glow: 0,
       p: { slot, phase, tint: fx.recoloured('grate') ? 1 : 0, glint: u => calm ? 0.3 : 2.8 * ease.out(u) - 1.25 } });
     fx.sound('hit', { at: 0.08, pitch: 0.67, volume: 0.35 });

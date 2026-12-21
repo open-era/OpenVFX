@@ -17,18 +17,20 @@ const smoothStep = (edge0: number, edge1: number, x: number): number => {
 };
 
 function make(fx: Fx<Params>, calm: boolean): void {
-  const W = fx.p.nozzleWidth;
-  const L = fx.p.maxLength;
-  const diamondCount = Math.round(fx.p.diamonds);
-  const diamondSize = fx.p.diamondSize;
-  const flow = calm ? 0 : Math.round(fx.p.flow);
-  const shimmerAmt = fx.p.shimmer;
+  const {
+    nozzleWidth: W, maxLength: L, diamonds: dRaw, throttle,
+    diamondSize, flow: flowRaw, sparks: sparksP, shimmer: shimmerAmt,
+  } = fx.p as Record<Params, number>;
+  const diamondCount = Math.round(dRaw);
+  const flow = calm ? 0 : Math.round(flowRaw);
   const k = Math.sqrt(fx.intensity);
   const soft = fx.look.edge > 0.2;
   const solid = fx.look.solid > 0 ? 1 : 0;
+  // Seeded phase offset keeps the 1-second loop seamless while varying the diamond pulse across plays.
+  const wavePhase = fx.rand.next();
 
   // Live 'thrust' input from 0..1; falls back to the standing throttle parameter when not driven by handle.set().
-  const thrust = (): number => clamp01(fx.input('thrust', fx.p.throttle));
+  const thrust = (): number => clamp01(fx.input('thrust', throttle));
 
   // Shared quad framing for plume and shock diamonds: nozzle x = 0 sits at uv.x = -0.82, max tip x = L at uv.x = +0.82.
   const quadHalfX = L / 1.64;
@@ -36,8 +38,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const quadHalfY = Math.max(W * 1.16, 0.45);
   const baseWUv = (W * 0.5) / quadHalfY;
 
-  // Seamless phase hand-off from the opening ignition shoot-out (ending at phase 0) into the standing loop (at U = 0).
-  const introPhase = (u: number): number => (u - 1) * flow * (OPEN / PERIOD);
+  // Crossed orthogonal planes along +x give the axisymmetric plume, diamonds and throat depth from every angle.
+  const planes = ['upright', [0, 1, 0]] as const;
+  const plumePos = [quadCenterX, 0, 0] as const;
+  const nozzlePos = [W * 0.04, 0, 0] as const;
+  const plumeAlpha = soft ? 0.66 : 1;
+  const diamondAlpha = soft ? 0.68 : 1;
+  const nozzleAlpha = soft ? 0.68 : 1;
+
+  // Seamless phase hand-off from the opening ignition shoot-out (ending at wavePhase) into the standing loop.
+  const introPhase = (u: number): number => wavePhase + (u - 1) * flow * (OPEN / PERIOD);
   const introRetract = ramp(0.18, 1, ease.outCubic);
 
   // Retracts the plume, diamonds and shimmer cleanly back into the nozzle at x = 0 before the last stepped frame.
@@ -48,44 +58,52 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const shrinkParticles = { size: keys([0, 1], [0.35, 0]) };
 
   // ---- Opening ignition: solid shoot-out from the nozzle, handing off cleanly to the standing loop at OPEN.
-  fx.shape(thrusterPlume, {
-    name: 'plume',
-    loop: false,
-    dur: OPEN,
-    pos: [quadCenterX, 0],
-    size: [quadHalfX, quadHalfY],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: soft ? 0.9 : 0.7,
-    p: { thrust, retract: introRetract, baseW: baseWUv, diamonds: Math.max(1, diamondCount), flow: 0, phase: introPhase, solid },
-  });
-  if (diamondCount >= 1) {
-    fx.shape(thrusterDiamonds, {
-      name: 'diamonds',
+  for (const facing of planes) {
+    fx.shape(thrusterPlume, {
+      name: 'plume',
       loop: false,
       dur: OPEN,
-      pos: [quadCenterX, 0],
+      pos: plumePos,
+      facing,
       size: [quadHalfX, quadHalfY],
-      color: 'accent',
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      alpha: plumeAlpha,
+      glow: soft ? 0.64 : 0.7,
+      p: { thrust, retract: introRetract, baseW: baseWUv, diamonds: Math.max(1, diamondCount), flow: 0, phase: introPhase, solid },
+    });
+    if (diamondCount >= 1) {
+      fx.shape(thrusterDiamonds, {
+        name: 'diamonds',
+        loop: false,
+        dur: OPEN,
+        pos: plumePos,
+        facing,
+        size: [quadHalfX, quadHalfY],
+        color: 'accent',
+        color2: 'core',
+        color3: 'primary',
+        alpha: diamondAlpha,
+        glow: soft ? 0.78 : 0.7,
+        p: { thrust, retract: introRetract, baseW: baseWUv, diamonds: diamondCount, diamondSize, flow: 0, phase: introPhase, solid },
+      });
+    }
+    fx.shape(thrusterNozzle, {
+      name: 'nozzle',
+      loop: false,
+      dur: OPEN,
+      pos: nozzlePos,
+      facing,
+      size: [W * 0.54 * k, W * 0.56 * k],
+      color: 'primary',
       color2: 'core',
-      color3: 'primary',
-      glow: soft ? 1 : 0.7,
-      p: { thrust, retract: introRetract, baseW: baseWUv, diamonds: diamondCount, diamondSize, flow: 0, phase: introPhase, solid },
+      color3: 'accent',
+      alpha: nozzleAlpha,
+      glow: soft ? 0.72 : 0.7,
+      p: { thrust, retract: ramp(0.35, 1, ease.outCubic), flow: 0, phase: introPhase, solid },
     });
   }
-  fx.shape(thrusterNozzle, {
-    name: 'nozzle',
-    loop: false,
-    dur: OPEN,
-    pos: [W * 0.04, 0],
-    size: [W * 0.54 * k, W * 0.56 * k],
-    color: 'primary',
-    color2: 'core',
-    color3: 'accent',
-    glow: soft ? 0.95 : 0.7,
-    p: { thrust, retract: ramp(0.35, 1, ease.outCubic), flow: 0, phase: introPhase, solid },
-  });
 
   // ---- 1. Directional heat-shimmer warp behind the tip at high thrust (shares part 'plume').
   if (shimmerAmt > 0.01) {
@@ -107,51 +125,63 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 2. Standing outer tapered exhaust plume pointing along +x.
-  fx.shape(thrusterPlume, {
-    name: 'plume',
-    at: OPEN,
-    pos: [quadCenterX, 0],
-    size: [quadHalfX, quadHalfY],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: soft ? 0.9 : 0.7,
-    p: { thrust, retract: 1, baseW: baseWUv, diamonds: Math.max(1, diamondCount), flow, phase: 0, solid },
-    close: { size: quadShut, p: { retract: retractPlume } },
-  });
-
-  // ---- 3. Standing row of glowing Mach shock diamonds flowing down the plume axis.
-  if (diamondCount >= 1) {
-    fx.shape(thrusterDiamonds, {
-      name: 'diamonds',
+  for (const facing of planes) {
+    fx.shape(thrusterPlume, {
+      name: 'plume',
       at: OPEN,
-      pos: [quadCenterX, 0],
+      pos: plumePos,
+      facing,
       size: [quadHalfX, quadHalfY],
-      color: 'accent',
-      color2: 'core',
-      color3: 'primary',
-      glow: soft ? 1 : 0.7,
-      p: { thrust, retract: 1, baseW: baseWUv, diamonds: diamondCount, diamondSize, flow, phase: 0, solid },
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      alpha: plumeAlpha,
+      glow: soft ? 0.64 : 0.7,
+      p: { thrust, retract: 1, baseW: baseWUv, diamonds: Math.max(1, diamondCount), flow, phase: wavePhase, solid },
       close: { size: quadShut, p: { retract: retractPlume } },
     });
   }
 
+  // ---- 3. Standing row of glowing Mach shock diamonds flowing down the plume axis.
+  if (diamondCount >= 1) {
+    for (const facing of planes) {
+      fx.shape(thrusterDiamonds, {
+        name: 'diamonds',
+        at: OPEN,
+        pos: plumePos,
+        facing,
+        size: [quadHalfX, quadHalfY],
+        color: 'accent',
+        color2: 'core',
+        color3: 'primary',
+        alpha: diamondAlpha,
+        glow: soft ? 0.78 : 0.7,
+        p: { thrust, retract: 1, baseW: baseWUv, diamonds: diamondCount, diamondSize, flow, phase: wavePhase, solid },
+        close: { size: quadShut, p: { retract: retractPlume } },
+      });
+    }
+  }
+
   // ---- 4. Standing flush nozzle throat glow at (0, 0): stays softly lit as a pilot glow even at thrust = 0.
-  fx.shape(thrusterNozzle, {
-    name: 'nozzle',
-    at: OPEN,
-    pos: [W * 0.04, 0],
-    size: [W * 0.54 * k, W * 0.56 * k],
-    color: 'primary',
-    color2: 'core',
-    color3: 'accent',
-    glow: soft ? 0.95 : 0.7,
-    p: { thrust, retract: 1, flow, phase: 0, solid },
-    close: { size: retractNozzle, p: { retract: retractNozzle } },
-  });
+  for (const facing of planes) {
+    fx.shape(thrusterNozzle, {
+      name: 'nozzle',
+      at: OPEN,
+      pos: nozzlePos,
+      facing,
+      size: [W * 0.54 * k, W * 0.56 * k],
+      color: 'primary',
+      color2: 'core',
+      color3: 'accent',
+      alpha: nozzleAlpha,
+      glow: soft ? 0.72 : 0.7,
+      p: { thrust, retract: 1, flow, phase: wavePhase, solid },
+      close: { size: retractNozzle, p: { retract: retractNozzle } },
+    });
+  }
 
   // ---- 5. Hot sparks shedding from the plume tip along +x at high thrust (max life 0.5 divides PERIOD = 1).
-  const sparkRate = fx.p.sparks * fx.intensity * (calm ? 0.35 : 1);
+  const sparkRate = sparksP * fx.intensity * (calm ? 0.35 : 1);
   if (sparkRate >= 1) {
     fx.sprites({
       name: 'sparks',
@@ -160,6 +190,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: sparkRate,
       life: [0.22, 0.5],
       from: { shape: 'line', from: [L * 0.55, 0], to: [L * 0.92, 0] },
+      depthOffset: (p) => (p.r[3] - 0.5) * W * 1.45 * p.u,
       dir: 0,
       spread: calm ? 0.22 : 0.42,
       speed: [1.8, 3.6],
@@ -191,6 +222,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: wakeRate,
       life: [0.24, 0.5],
       from: { shape: 'box', w: L * 0.45, h: W * 0.36, at: [L * 0.78, 0] },
+      depthOffset: (p) => (p.r[3] - 0.5) * (W * 1.1 + L * 0.35 * p.u),
       dir: 0,
       spread: calm ? 0.25 : 0.55,
       speed: [1.2, 2.5],
@@ -243,6 +275,7 @@ export default defineEffect({
   },
   events: ['buff.speed'],
   timing: 'reactive',
+  kind: 'flame',
   duration: PERIOD,
   release: RELEASE,
   attack: 0,

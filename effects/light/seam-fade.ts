@@ -47,7 +47,7 @@ export default defineEffect({
     const k = Math.sqrt(fx.intensity);
     const flat = fx.look.solid > 0;
     const w = width * k;
-    const paths: Array<(s: number, u: number) => [number, number]> = [];
+    const paths: Array<(s: number, u: number) => [number, number, number]> = [];
     const keys = Array.from({ length: rows }, (_, i) => (i % 2 ? 1 : -1) * fx.rand.range(0.16, 0.34));
     // Leave room for the two facing shoulders even on a closely spaced, broad weld.
     const shoulder = width * bloom * (flat ? 0.72 : 0.55);
@@ -55,35 +55,46 @@ export default defineEffect({
     const y = (i: number, x: number, u: number) => k * (
       spacing * ((rows - 1) / 2 - i) + (i % 2 ? -1 : 1) * depth * slope(x, keys[i]!) * settle(u, hold * 0.42, hold + 0.35)
     );
+    // Raised bevel height above the panel floor, sinking flush to zero as the joint settles.
+    const z = (i: number, x: number, u: number) => {
+      const s = settle(u, hold * 0.42, hold + 0.35);
+      return 0.02 + k * (0.14 + 0.16 * (0.5 + 0.5 * (i % 2 ? -1 : 1) * slope(x, keys[i]!))) * s;
+    };
     for (let i = 0; i < rows; i++) {
       const inset = Math.abs(i - (rows - 1) / 2) * 0.115;
       paths.push((s, u) => {
         const x = (2 * s - 1) * (1 - inset);
-        return [x * span * k, y(i, x, u)];
+        return [x * span * k, y(i, x, u), z(i, x, u)];
       });
       if (i + 1 < rows) {
         const x = (i % 2 ? -1 : 1) * fx.rand.range(0.48, 0.62);
-        paths.push((s, u) => [x * span * k, y(i, x, u) * (1 - s) + y(i + 1, x, u) * s]);
+        paths.push((s, u) => [
+          x * span * k,
+          y(i, x, u) * (1 - s) + y(i + 1, x, u) * s,
+          z(i, x, u) * (1 - s) + z(i + 1, x, u) * s,
+        ]);
       }
     }
-    // Paint each pass across the whole network so the junctions share one continuous core.
+    // Paint each pass across the whole network on the floor so junctions share one continuous raised core.
     const bands = paths.map((path, i) => {
       const cross = i % 2 === 1;
       const delay = i * 0.15 / (paths.length - 1);
       const end = cross ? 0.54 : 0.83;
       const cool = (u: number) => settle(u, hold + delay, end + delay);
       const taper = (s: number) => cross ? 0.78 : 0.48 + 0.52 * Math.min(1, Math.min(s, 1 - s) * 16);
-      return { band: { path, taper, dur: 0.9, head: 1, tail: 0 }, cool, end, delay, cross };
+      return { band: { space: 'ground' as const, path, taper, dur: 0.9, head: 1, tail: 0 }, cool, end, delay, cross };
     });
     for (const { band, cool } of bands) {
-      fx.ribbon({ ...band, name: 'spill', color: 'secondary', glow: 0.45,
+      fx.ribbon({ ...band, path: (s, u) => { const [px, py] = band.path(s, u); return [px, py, 0.015]; },
+        name: 'spill', color: 'secondary', glow: 0.45,
         width: u => w * bloom * (flat ? 0.72 : 1) * cool(u), alpha: flat ? 1 : u => 0.52 * cool(u) });
     }
     for (const { band, cool, end, delay, cross } of bands) {
       fx.ribbon({ ...band, name: 'seams', color: cross ? ['primary', 'core', 'primary'] : ['accent', 'primary', 'primary', 'accent'], glow: 0.55,
         width: u => w * cool(u), alpha: flat ? 1 : cool });
       if (!cross) {
-        fx.ribbon({ ...band, name: 'filament', color: ['primary', 'core', 'core', 'primary'], glow: 0.9,
+        fx.ribbon({ ...band, path: (s, u) => { const [px, py, pz] = band.path(s, u); return [px, py, pz + 0.025]; },
+          name: 'filament', color: ['primary', 'core', 'core', 'primary'], glow: 0.9,
           width: u => w * 0.43 * settle(u, hold * 0.6 + delay, end * 0.72 + delay) });
       }
     }

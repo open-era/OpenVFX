@@ -1,54 +1,118 @@
-import { clamp01, defineEffect, ease, type Fx } from '../../core/index.ts';
-import { waxEgg, waxGlints, waxRibbon } from '../../shapes/wax-trail-eggshell.ts';
+import { clamp01, defineEffect, ease, type Fx, type Vec3 } from '../../core/index.ts';
+import { burst, disc } from '../../shapes/basic.ts';
+import { waxEgg } from '../../shapes/wax-trail-eggshell.ts';
 
 type Controls =
   | 'shellWidth' | 'shellHeight' | 'taper' | 'width' | 'tilt' | 'loopHeight'
   | 'drawTime' | 'gloss' | 'bead' | 'wobble' | 'sparkles';
+
+const TAU = Math.PI * 2;
+
+function eggProfile(ew: number, eh: number, taper: number): readonly [number, number][] {
+  const steps = 14;
+  return Array.from({ length: steps + 1 }, (_, i): [number, number] => {
+    const ny = -1 + (2 * i) / steps;
+    const r = i === 0 || i === steps ? 0 : Math.max(0.02, ew * (1 - taper * ny) * Math.sqrt(Math.max(0, 1 - ny * ny)));
+    return [r, ny * eh];
+  });
+}
 
 function build(fx: Fx<Controls>): void {
   const { shellWidth, shellHeight, taper, width, tilt, loopHeight, drawTime, gloss, bead, wobble, sparkles } =
     fx.p as Record<Controls, number>;
   const calm = fx.reduced === true;
   const k = Math.sqrt(fx.intensity);
-  const boxW = shellWidth * k * 1.12;
-  const boxH = shellHeight * k * 1.08;
-  const start = fx.rand.range(0, Math.PI * 2);
-  const phase = fx.rand.range(0, Math.PI * 2);
+  const ew = shellWidth * k;
+  const eh = shellHeight * k;
+  const lift = eh;
+  const start = fx.rand.range(0, TAU);
+  const phase = fx.rand.range(0, TAU);
   const open = (u: number) => ease.outCubic(clamp01(u / 0.075));
-  const close = (u: number) => ease.smooth(clamp01((1 - u) / 0.155));
+  const close = (u: number) => ease.smooth(clamp01((0.97 - u) / 0.14));
   const scale = (u: number) => open(u) * close(u);
-  const size = [(u: number) => boxW * scale(u), (u: number) => boxH * scale(u)] as const;
+  const ribAlpha = (base: number) => (u: number) => base * ease.smooth(clamp01((0.95 - u) / 0.12));
   // The head sweeps round the loop; reduced motion shows the whole line calmly instead of a travelling head.
   const drawAt = (u: number) => (calm ? ease.smooth(clamp01(u / 0.14)) : ease.inOut(clamp01(u / drawTime)));
-  const glintAt = (u: number) => {
-    if (calm) return 0.5;
-    if (u < drawTime) return drawAt(u);
-    return clamp01((u - drawTime) / Math.max(0.05, 0.84 - drawTime));
-  };
   const settle = (u: number) => ease.smooth(clamp01((u - drawTime) / 0.12));
   const beadAt = (u: number) => bead * (calm ? 1 - 0.2 * settle(u) : 1 - 0.24 * settle(u));
   const count = Math.round(sparkles);
+  const flat = fx.look.solid > 0;
+  const soft = fx.look.edge > 0.2;
 
+  // Solid turned eggshell standing on the floor; shaded upright face sits inside it in 3D and carries shell shading in 2D.
+  const shellGeo = { kind: 'lathe' as const, profile: eggProfile(ew, eh, taper), segments: 24 };
+  fx.mesh({
+    name: 'shell', geometry: shellGeo, variation: 0,
+    pos: [0, 0, lift], size: (u) => scale(u) * 0.99,
+    color: 'primary', color2: 'secondary', color3: 'core',
+    rim: 0.48 + 0.18 * gloss, emissive: soft ? 0.14 : 0, fallback: 'none',
+  });
   fx.shape(waxEgg, {
-    name: 'shell', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.1,
+    name: 'shell', facing: 'upright', pos: [0, lift, 0],
+    size: [(u) => ew * 1.12 * scale(u), (u) => eh * 1.08 * scale(u)],
+    color: 'primary', color2: 'secondary', color3: 'core', glow: 0.1,
     p: { taper, gloss },
   });
-  const ribbon = {
-    taper, width, tilt, opening: loopHeight, wobble, phase, start,
-    draw: drawAt, gloss, bead: beadAt, glint: glintAt,
+
+  // 3D curve wrapping completely around the turned eggshell surface.
+  const waxPt = (th: number, pad: number, sc: number): Vec3 => {
+    const wv = wobble * (Math.sin(3 * th + phase) + 0.45 * Math.sin(5 * th - 1.6 * phase));
+    const ny = Math.max(-0.9, Math.min(0.9,
+      Math.sin(th) * Math.max(loopHeight, 0.05) * 1.12 + wv * 0.45 + Math.cos(th) * Math.sin(tilt) * 0.95
+    ));
+    const rEgg = ew * (1 - taper * ny) * Math.sqrt(Math.max(0.03, 1 - ny * ny));
+    const rad = rEgg * pad * (1 + wv * 0.22) * sc;
+    return [rad * Math.cos(th), lift + ny * eh * sc, rad * Math.sin(th)];
   };
-  fx.shape(waxRibbon, {
-    name: 'wax', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.3,
-    p: { ...ribbon, cut: 0 },
+
+  const ribW = width * eh * 1.14;
+  fx.ribbon({
+    name: 'wax', dur: fx.duration * 0.96, segments: 48,
+    path: (s, u) => waxPt(start + s * TAU, 1.035, scale(u)),
+    head: drawAt, tail: 0,
+    width: (u) => ribW * scale(u),
+    taper: () => 1,
+    color: ['accent', 'secondary', 'accent'],
+    alpha: ribAlpha(flat ? 1 : 0.98), glow: soft ? 0.35 : 0,
   });
-  fx.shape(waxRibbon, {
-    name: 'gloss', size, color: 'core', color2: 'accent', color3: 'primary', glow: 0.75,
-    p: { ...ribbon, cut: 1 },
+  fx.shape(disc, {
+    name: 'wax', facing: 'camera',
+    pos: (u) => waxPt(start + drawAt(u) * TAU, 1.045, scale(u)),
+    size: (u) => ribW * 0.66 * beadAt(u) * scale(u),
+    color: 'accent', color2: 'core', glow: soft ? 0.42 : 0,
+    p: { radius: 0.72, hole: -0.1, bloom: 0.2 },
   });
-  fx.shape(waxGlints, {
-    name: 'glints', size, color: 'core', color2: 'accent', color3: 'primary', glow: 0.85,
-    p: { taper, width, tilt, opening: loopHeight, wobble, phase, start, draw: drawAt, gloss, count },
+  fx.ribbon({
+    name: 'gloss', dur: fx.duration * 0.96, segments: 48,
+    path: (s, u) => waxPt(start + s * TAU, 1.06, scale(u)),
+    head: drawAt, tail: 0,
+    width: (u) => ribW * (0.22 + 0.12 * gloss) * scale(u),
+    taper: () => 1,
+    color: ['core', 'accent', 'primary'],
+    alpha: ribAlpha(flat ? 0.95 : 0.88), glow: soft ? 0.78 : 0,
   });
+
+  // Four-point star glints placed along the same 3D loop, twinkling after the drawing head passes them.
+  for (let i = 0; i < count; i += 1) {
+    const hsel = ((Math.sin((i + 3.1) * 12.9898 + start * 2.7) * 43758.5453) % 1 + 1) % 1;
+    const frac = (i + 0.45 + 0.3 * hsel) / Math.max(count, 1);
+    const ang = start + frac * TAU;
+    const rot0 = 0.34 * i + 0.2 * phase;
+    fx.shape(burst, {
+      name: 'glints', facing: 'camera',
+      pos: (u) => waxPt(ang, 1.1, scale(u)),
+      rot: (u) => rot0 + 0.55 * Math.sin(u * fx.duration * 0.7 + i),
+      size: (u) => {
+        const passed = clamp01((drawAt(u) - frac) / 0.1);
+        const beat = Math.sin(u * fx.duration * (2.4 + 0.55 * i) + i * 1.9 + phase * 2 + hsel * 4);
+        const tw = 0.3 + 0.7 * Math.max(beat, 0) ** 2;
+        return ribW * (1.05 + 0.65 * gloss) * passed * tw * scale(u) * (flat ? 1.25 : 1);
+      },
+      color: 'core', color2: 'accent', glow: soft ? 0.85 : 0,
+      p: { spikes: 4, sharp: 2.0, inner: 0.25, jitter: 0 },
+    });
+  }
+
   fx.sound('drip', { at: 0.03, volume: 0.15, pitch: 1.08 });
   fx.sound('sweep', { at: calm ? 0.04 : 0.12, volume: 0.09, pitch: 1.18 });
   fx.sound('sparkle', { at: calm ? 0.36 : drawTime * fx.duration, volume: 0.12, pitch: 1.22 });
@@ -66,8 +130,9 @@ export default defineEffect({
   events: ['item.drop', 'pickup.item'],
   timing: 'once',
   duration: 2.8,
-  extent: 1.35,
-  extentMax: 1.55,
+  center: [0, 1.24],
+  extent: 1.45,
+  extentMax: 2.55,
   kind: 'trace',
   objects: ['shell'],
   params: {

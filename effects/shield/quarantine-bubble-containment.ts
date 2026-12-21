@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import {
   quarantineDomeShell,
   quarantineGridFloor,
@@ -17,6 +17,14 @@ type Param =
   | 'sparkRate';
 
 const OPEN = 0.20;
+
+// Lathed solid shell for the containment bubble: a sphere of radius 1 centred at height 0.62, sealed flat at its
+// base so it stands on the floor. [radius, height] runs bottom to top. Reused unchanged so its buffers stay cached.
+const SHELL_PROFILE: readonly Vec2[] = [
+  [0.7846, 0], [0.8938, 0.1714], [0.966, 0.3614], [0.9983, 0.5621], [0.9894, 0.7651], [0.9396, 0.9622],
+  [0.851, 1.1451], [0.7273, 1.3063], [0.5735, 1.4392], [0.396, 1.5382], [0.2022, 1.5993], [0, 1.62],
+];
+const SHELL_GEOMETRY = { kind: 'lathe', profile: SHELL_PROFILE, segments: 24 } as const;
 
 /**
  * Quarantine bubble containment: a translucent cyberspace bubble sealed onto an octagonal coordinate grid pad,
@@ -38,13 +46,18 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
   const probe = fx.p.probeStrength;
   const sparkRate = fx.p.sparkRate * (calm ? 0.45 : 1) * n;
 
-  // Dome sits slightly above centre so its flattened base seals right onto the cyberspace grid floor.
-  const domeY = 0.08 * k;
-  const floorY = domeY - radius * 0.62;
-  // Dome shader uses rad = 0.74 of quad half-size, so quad = radius / 0.74 lands rim cleanly at `radius`.
+  // The containment bubble stands on the floor at effect y=0: its sphere centres at `cy`, sealed flat at the base.
+  const cy = 0.62 * radius;
+  const floorY = 0;
+  // Dome fallback uses rad = 0.74 of quad half-size, so quad = radius / 0.74 lands rim cleanly at `radius`.
   const domeQuad = radius / 0.74;
-  // Grid shader uses sc = 0.72 of quad half-size.
+  // Grid shader uses sc = 0.72 of quad half-size; the ground layer keeps its octagon round with a shallow footprint.
   const gridQuad = gridR / 0.72;
+  const effCycles = calm ? 1 : cycles;
+  const startAng = Math.asin(-0.62); // Base seal contact angle (~ -0.67 rad)
+  const endAng = Math.PI / 2; // Top crown (+1.57 rad)
+  // One seamless upward warning wave per loop cycle, 0..1.
+  const wave = (u: number): number => Math.sin(Math.PI * ((u * effCycles) % 1));
 
   // Clean release close curves: shrink p.open to 0 while solid in flat themes, then drop size & alpha to 0 for no-pop-at-end.
   const shapeClose = {
@@ -64,6 +77,7 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
   if (flat) {
     fx.shape(quarantineGridFloor, {
       name: 'cyberGrid',
+      space: 'ground',
       loop: false,
       dur: OPEN,
       pos: [0, floorY],
@@ -78,6 +92,7 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
   }
   fx.shape(quarantineGridFloor, {
     name: 'cyberGrid',
+    space: 'ground',
     at: flat ? OPEN : 0,
     pos: [0, floorY],
     size: [gridQuad, gridQuad * 0.60],
@@ -89,7 +104,8 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
     p: gridParams,
   });
 
-  // 2. Translucent quarantine containment dome with cyberspace wireframe and upward-pulsing warning seam.
+  // 2. Translucent quarantine containment shell: a solid 3D sphere sealed flat onto the grid pad. Its surface is a
+  //    glowing cyberspace web that breathes with the upward warning pulse and carries a bright rim.
   const domeParams = {
     open: 1,
     seam: seamW,
@@ -98,45 +114,135 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
     density,
     probe: calm ? probe * 0.5 : probe,
   };
+  const openRamp = ramp(0.24, 1, ease.outCubic);
+  const shellAlpha = (u: number): number => (flat ? 1 : 0.26 + 0.08 * wave(u));
+  const shellErode = (u: number): number => (flat ? 0.6 + 0.05 * wave(u) : 0.2 + 0.05 * wave(u));
+  const shellRim = soft ? 1 : 0.66;
+  const shellEmissive = soft ? 0.46 : 0.14;
   if (flat) {
-    fx.shape(quarantineDomeShell, {
+    fx.mesh({
       name: 'containmentDome',
+      geometry: SHELL_GEOMETRY,
       loop: false,
       dur: OPEN,
-      pos: [0, domeY],
-      size: domeQuad,
+      pos: [0, 0, 0],
+      size: (u: number): number => radius * openRamp(u),
       color: 'primary',
       color2: 'secondary',
       color3: 'accent',
-      glow: 0,
+      rim: shellRim,
+      emissive: shellEmissive,
+      erode: shellErode,
+      alpha: (u: number): number => 0.96 + 0.04 * wave(u),
       close: shapeClose,
-      p: { ...domeParams, open: ramp(0.24, 1, ease.outCubic) },
+      fallback: {
+        shape: quarantineDomeShell,
+        spec: {
+          name: 'containmentDome', loop: false, dur: OPEN, pos: [0, cy], size: domeQuad,
+          color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+          close: shapeClose, p: { ...domeParams, open: openRamp },
+        },
+      },
     });
   }
-  fx.shape(quarantineDomeShell, {
+  fx.mesh({
     name: 'containmentDome',
+    geometry: SHELL_GEOMETRY,
     at: flat ? OPEN : 0,
-    pos: [0, domeY],
-    size: domeQuad,
+    pos: [0, 0, 0],
+    size: radius,
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
-    glow: soft ? 0.62 : 0,
+    rim: shellRim,
+    emissive: shellEmissive,
+    erode: shellErode,
+    alpha: shellAlpha,
     close: shapeClose,
-    p: domeParams,
+    fallback: {
+      shape: quarantineDomeShell,
+      spec: {
+        name: 'containmentDome', at: flat ? OPEN : 0, pos: [0, cy], size: domeQuad,
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: soft ? 0.62 : 0,
+        close: shapeClose, p: domeParams,
+      },
+    },
   });
 
-  // 3. Two symmetric upward-climbing meridian seam ribbons hugging the left & right perimeter edges of the bubble.
-  const effCycles = calm ? 1 : cycles;
-  const seamBaseW = (flat ? 0.068 : 0.056) * seamW * k;
-  const startAng = Math.asin(-0.62); // Base seal contact angle (~ -0.67 rad)
-  const endAng = Math.PI / 2; // Top crown (+1.57 rad)
+  // 3. Cyberspace wireframe meridian ribs and latitude arcs curving around the 3D shell, plus the two symmetric
+  //    upward-climbing meridian seam ribbons hugging the left & right front edges of the bubble.
+  const wireR = radius * 1.004;
+  const wireW = (flat ? 0.042 : 0.036) * seamW * k;
+  const wireClose = {
+    size: keys([0, 1], [0.38, 1], [0.46, 0], [1, 0]),
+    alpha: keys([0, 1], [0.38, 0], [1, 0]),
+  };
+  for (const az of [-0.62, 0.62]) {
+    fx.ribbon({
+      name: 'containmentDome',
+      at: flat ? OPEN : 0,
+      path: (s: number, _u: number): Vec3 => {
+        const ang = startAng + s * (endAng - startAng);
+        const rad = wireR * Math.cos(ang);
+        return [rad * Math.sin(az), cy + wireR * Math.sin(ang), rad * Math.cos(az)];
+      },
+      width: wireW,
+      taper: (s) => 0.45 + 0.55 * Math.sin(Math.PI * s) ** 0.5,
+      color: ['primary', 'primary', 'core', 'primary'],
+      alpha: soft ? 0.78 : 0.98,
+      glow: soft ? 0.8 : 0,
+      segments: 18,
+      close: wireClose,
+    });
+  }
+  for (const dy of [-0.56, 0, 0.56, 0.92]) {
+    const latY = dy * wireR;
+    const latR = Math.sqrt(Math.max(0.0001, wireR * wireR - latY * latY));
+    fx.ribbon({
+      name: 'containmentDome',
+      at: flat ? OPEN : 0,
+      path: (s: number, _u: number): Vec3 => {
+        const th = -Math.PI / 2 + Math.PI * s;
+        return [latR * Math.sin(th), cy + latY, latR * Math.cos(th)];
+      },
+      width: wireW * 0.92,
+      taper: (s) => Math.sin(Math.PI * s) ** 0.5,
+      color: ['primary', 'primary', 'core', 'primary'],
+      alpha: soft ? 0.72 : 0.98,
+      glow: soft ? 0.75 : 0,
+      segments: 24,
+      close: wireClose,
+    });
+  }
+  // Bright perimeter warning seam: a great-circle arc over the bubble's crown from base seal to base seal,
+  // hugging the rim at 0 degrees and always curving in 3D around the shell as the camera turns.
+  const rimR = radius * 1.012;
+  const rimA0 = startAng;
+  const rimA1 = Math.PI - startAng;
+  fx.ribbon({
+    name: 'containmentDome',
+    at: flat ? OPEN : 0,
+    path: (s: number, _u: number): Vec3 => {
+      const th = rimA0 + s * (rimA1 - rimA0);
+      return [Math.cos(th) * rimR, cy + Math.sin(th) * rimR, 0];
+    },
+    width: (flat ? 0.082 : 0.062) * seamW * k,
+    taper: (s) => 0.45 + 0.55 * Math.sin(Math.PI * s) ** 0.5,
+    color: ['secondary', 'primary', 'core', 'primary', 'secondary'],
+    alpha: soft ? 0.82 : 1,
+    glow: soft ? 0.9 : 0,
+    segments: 36,
+    close: wireClose,
+  });
+  const seamBaseW = (flat ? 0.085 : 0.072) * seamW * k;
+  const seamAz = 0.24;
+  const seamR = radius * 1.015;
 
   for (const side of [-1, 1] as const) {
-    const seamPath = (s: number, _u: number): Vec2 => {
+    const seamPath = (s: number, _u: number): Vec3 => {
       const ang = startAng + s * (endAng - startAng);
-      const r = radius * 1.015;
-      return [side * Math.cos(ang) * r, domeY + Math.sin(ang) * r];
+      const rad = seamR * Math.cos(ang);
+      return [side * rad * Math.cos(seamAz), cy + seamR * Math.sin(ang), rad * Math.sin(seamAz)];
     };
 
     const headCurve = (u: number): number => {
@@ -163,8 +269,8 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
       width: widthCurve,
       taper: (s) => 0.35 + 0.65 * Math.sin(s * Math.PI) ** 0.5,
       color: ['secondary', 'primary', 'accent', 'core'],
-      alpha: flat ? 1 : 0.92,
-      glow: soft ? 0.9 : 0,
+      alpha: flat ? 1 : 1,
+      glow: soft ? 1 : 0,
       segments: 18,
       close: {
         size: keys([0, 1], [0.42, 0], [1, 0]),
@@ -186,7 +292,8 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
     const probeSize = (0.28 + 0.18 * probe) * k;
     for (const ps of probeSpecs) {
       const px = Math.cos(ps.ang) * radius * 0.98;
-      const py = domeY + Math.sin(ps.ang) * radius * 0.98;
+      const py = cy + Math.sin(ps.ang) * radius * 0.98;
+      const pz = radius * 0.199; // On the front shoulder of the shell, just inside the seam.
       const pulseCurve = (u: number): number => {
         const ph = (u * effCycles + ps.offset) % 1;
         const b = Math.max(0, Math.sin(ph * Math.PI)) ** 2.6;
@@ -195,7 +302,8 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
       fx.shape(quarantineProbeFlare, {
         name: 'boundaryProbes',
         at: flat ? OPEN : 0,
-        pos: [px, py],
+        pos: [px, py, pz],
+        facing: 'upright',
         size: probeSize,
         color: 'accent',
         color2: 'core',
@@ -219,11 +327,12 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
       sprite: 'spark',
       rate: sparkRate * 0.55,
       life: [0.22, 0.5],
-      from: { shape: 'arc', r: radius * 1.02, a0: -0.35, a1: Math.PI + 0.35, at: [0, domeY] },
+      from: { shape: 'arc', r: radius * 1.02, a0: -0.35, a1: Math.PI + 0.35, at: [0, cy] },
       spread: 0.65,
       speed: [0.65, 1.75],
       drag: 3.6,
       gravity: 3.2,
+      depthOffset: (p) => (p.r[3] - 0.5) * radius * 1.25,
       size: [0.05 * k * dropChunk, 0.088 * k * dropChunk],
       aspect: pixel ? [1.25, 1.7] : [1.8, 3.2],
       rot: 'velocity',
@@ -246,6 +355,7 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
       speed: [0.45, 1.15],
       drag: 1.5,
       gravity: -1.4,
+      depthOffset: (p) => (p.r[3] - 0.5) * gridR * 1.4,
       size: [0.052 * k * dropChunk, 0.09 * k * dropChunk],
       sizeOver: flat ? keys([0, 0.55], [0.2, 1], [0.74, 0.5], [0.86, 0], [1, 0]) : bump(0.3),
       alphaOver: flat ? fade(0, 0) : fade(0.12, 0.4),
@@ -258,7 +368,7 @@ function buildQuarantine(fx: Fx<Param>, calm: boolean): void {
   // Steady pulsing containment light climbing with the warning seam.
   fx.light({
     name: 'containmentDome',
-    pos: [0, domeY],
+    pos: [0, cy],
     color: 'primary',
     intensity: (u) => (0.55 + 0.85 * Math.sin(((u * effCycles) % 1) * Math.PI)) * (0.65 + 0.35 * depth),
     radius: radius * 2.8,
@@ -288,8 +398,10 @@ export default defineEffect({
   release: 0.5,
   attack: 0.2,
   extent: 2.05,
+  center: [0, 0.6],
   // At bubbleRadius 1.7 and gridSpan 1.9 the grid floor quad and boundary probes stay within 3.1 units.
   extentMax: 3.15,
+  kind: 'rim',
   elemental: true,
   source: 'quarantine-bubble-containment/quarantine-amber-seam-pulse',
   params: {

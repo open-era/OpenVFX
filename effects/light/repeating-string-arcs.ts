@@ -27,22 +27,28 @@ function strings(calm: boolean) {
       const tension = fx.rand.range(0.88, 1.12);
       const phase = (u: number) => (u + delay + 2) % 1;
       // Each pluck passes to the next string. The fixed ends are nodes of both harmonics.
-      const path = (s: number, u: number): [number, number] => {
+      const zRow = (0.5 - row) * spacing * 0.85;
+      const zBow = (0.38 + 0.34 * Math.sin(row * Math.PI)) * bend * 0.52;
+      const path = (s: number, u: number): [number, number, number] => {
         const x = 2 * s - 1;
         const arch = 1 - x * x;
         const t = tau * phase(u);
         const wave = amplitude * tension * (calm ? 0.12 : 1) *
           (0.74 * Math.sin(t) + 0.26 * Math.sin(2 * t - tau * s));
-        return [half * x + lean * arch, offset + bend * (arch * (0.85 + 0.15 * row) - 0.45) + wave * arch];
+        return [
+          half * x + lean * arch,
+          offset + bend * (arch * (0.85 + 0.15 * row) - 0.45) + wave * arch,
+          zRow + (zBow + wave * 0.6) * arch,
+        ];
       };
       const body = (u: number) => weight * (1 + (calm ? 0.035 : 0.16) * Math.sin(tau * phase(u)));
       const line = { path, dur: period, close, segments: 18, taper: (s: number) => 0.7 + 0.3 * Math.sin(Math.PI * s) };
       for (const side of [-1, 1]) {
-        const [x, y] = path(side < 0 ? 0 : 1, 0);
+        const [x, y, z] = path(side < 0 ? 0 : 1, 0);
         const radius = (u: number) => weight * (1.15 + 0.25 * row) *
           (1 + (calm ? 0.05 : 0.28) * Math.cos(tau * (phase(u) - (side > 0 ? sweep : 0))));
         fx.ribbon({ name: 'pins', dur: period, close, segments: 2,
-          path: (s, u): [number, number] => [x, y + (2 * s - 1) * radius(u)],
+          path: (s, u): [number, number, number] => [x, y + (2 * s - 1) * radius(u), z],
           width: u => radius(u) * 1.6, taper: s => 1 - Math.abs(2 * s - 1),
           color: ['secondary', 'accent', 'core'], glow: 0.68 });
       }

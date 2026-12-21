@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 
 const duration = 2.16;
@@ -40,7 +40,10 @@ export default defineEffect({
     const bias = (fx.rand.next() - 0.5) * 0.48;
     const count = calm ? 2 : Math.max(1, Math.min(8, Math.round(echoes * k)));
     const wait = calm ? lag * 0.6 : lag;
-    const path = (s: number): Vec2 => [span * s, height * (Math.sin(2 * Math.PI * s) + bias * Math.sin(Math.PI * s))];
+    // The route bows through depth as well as height, so the track and every echo stand in space.
+    const depth = span * 0.26 * (calm ? 0.5 : 1) * (0.88 + 0.24 * fx.rand.next());
+    const routeZ = (s: number) => -depth * Math.sin(2 * Math.PI * s);
+    const path = (s: number): Vec3 => [span * s, height * (Math.sin(2 * Math.PI * s) + bias * Math.sin(Math.PI * s)), routeZ(s)];
     // The turn changes the clock, never the route. Every copy samples this same curve.
     const progress = (t: number) => {
       const q = join(t < turn ? t / turn : (1 - t) / (1 - turn));
@@ -62,7 +65,7 @@ export default defineEffect({
 
     for (const end of [1, 0]) {
       const at = end ? turn * trip : trip;
-      fx.shape(ring, { name: 'beacons', pos: path(end), at: at - 0.08, dur: 0.48,
+      fx.shape(ring, { name: 'beacons', pos: path(end), facing: 'upright', at: at - 0.08, dur: 0.48,
         size: u => pulse * 1.32 * k * (calm ? 0.56 : 1) * (1 - 0.74 * (1 - u) ** 3) * (flat ? join((0.85 - u) / 0.34) : 1),
         color: end ? 'accent' : 'primary', color2: 'core', glow: 0.42,
         alpha: flat ? 1 : u => 1 - u * u,
@@ -73,14 +76,15 @@ export default defineEffect({
       const delay = wait * age;
       const size = arrow * k * (calm ? 1.24 : 1) * (i ? 0.94 - age * 0.28 : 1.1);
       const envelope = keys([0, 0], [0.05, 1], [turn - 0.035, 1], [turn, 0.42], [turn + 0.035, 1], [0.92, 1], [1, 0]);
-      const chevron = (s: number, u: number): Vec2 => {
+      const chevron = (s: number, u: number): Vec3 => {
         const t = progress(u);
         const [x, y] = path(t);
         const slope = height * Math.PI * (2 * Math.cos(2 * Math.PI * t) + bias * Math.cos(Math.PI * t)) / span;
+        const dzdx = -depth * 2 * Math.PI * Math.cos(2 * Math.PI * t) / span;
         const unit = size * envelope(u) / Math.hypot(1, slope);
         const side = 2 * s - 1;
         const along = (u < turn ? 1 : -1) * (0.62 - Math.abs(side));
-        return [x + unit * (along - side * slope), y + unit * (side + along * slope)];
+        return [x + unit * (along - side * slope), y + unit * (side + along * slope), routeZ(t) + dzdx * unit * along];
       };
       fx.ribbon({ name: i ? 'echoes' : 'leader', at: delay, dur: trip, segments: 8, path: chevron,
         width: u => size * (i ? 0.65 : 0.78) * envelope(u), taper: s => 1 - 0.38 * Math.abs(2 * s - 1),

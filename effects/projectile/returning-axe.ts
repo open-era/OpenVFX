@@ -2,7 +2,7 @@ import { bump, defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../cor
 import type { Fx, Vec2 } from '../../core/index.ts';
 import { burst, glow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
-import { returningAxe } from '../../shapes/returning-axe.ts';
+import { axeSolid, returningAxe } from '../../shapes/returning-axe.ts';
 
 type Param = 'reach' | 'arc' | 'time' | 'size' | 'spin' | 'ghosts' | 'wake' | 'trail' | 'sparks' | 'catchBurst';
 
@@ -87,12 +87,16 @@ function make(fx: Fx<Param>, calm: boolean): void {
     if (life > 0.08) {
       const anchor = pathAt(tHit);
       const frozenRot = spinAngle(tHit);
+      // Each ghost is an upright plate fixed in space (not turned to face the camera), hung further back in depth
+      // along the return leg, so the echo fans out in space as the camera turns.
+      const ghostZ = -0.12 - 0.9 * s;
       fx.shape(returningAxe, {
         name: 'ghosts', at: tHit, dur: life,
-        pos: (u) => {
+        pos: (u): [number, number, number] => {
           const now = pathAt(tHit + u * life);
-          return [anchor[0] - now[0], anchor[1] - now[1]];
+          return [anchor[0] - now[0], anchor[1] - now[1], ghostZ];
         },
+        facing: 'upright',
         rot: frozenRot,
         size: (u) => ghostBase * fall(0.06, ease.in)(u),
         color: 'secondary', color2: 'accent', color3: 'core',
@@ -102,7 +106,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     }
   }
 
-  // ---- The axe itself: spins on its way out, arcs back and is caught in a shrinking glint at the origin.
+  // ---- The axe itself: a solid beveled slab cut from its own outline, spinning in the flight plane and catching
+  // the floor lights on its thickness. Flat hosts draw the original painted face through the fallback shape.
   const axeDur = flight + 0.13;
   const glintAt = (age: number): number => {
     if (age >= flight) return 0;
@@ -111,18 +116,31 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const tri = Math.max(0, 1 - d * 4.6);
     return tri * tri;
   };
-  fx.shape(returningAxe, {
-    name: 'axe', at: 0, dur: axeDur,
-    size: (u) => {
-      const age = u * axeDur;
-      const grow = ease.out(clamp01(age / 0.06));
-      const catchShrink = 1 - ease.in(clamp01((age - flight + 0.012) / 0.12));
-      return axeSize * grow * Math.max(0, catchShrink);
-    },
-    rot: (u) => spinAngle(u * axeDur),
+  const axeSizeAt = (u: number): number => {
+    const age = u * axeDur;
+    const grow = ease.out(clamp01(age / 0.06));
+    const catchShrink = 1 - ease.in(clamp01((age - flight + 0.012) / 0.12));
+    return axeSize * grow * Math.max(0, catchShrink);
+  };
+  const axeRot = (u: number): number => spinAngle(u * axeDur);
+  fx.mesh({
+    name: 'axe', at: 0, dur: axeDur, geometry: axeSolid,
+    size: axeSizeAt,
+    // Tilt turns the slab in its own cut plane (the flight plane), matching the painted shape's rotation.
+    tilt: (u) => -axeRot(u),
+    variation: 0,
     color: 'primary', color2: 'secondary', color3: 'accent',
-    glow: flat ? 0 : 0.6, alpha: 1,
-    p: { glint: (u) => glintAt(u * axeDur) },
+    rim: 0.8, emissive: flat ? 0 : 0.3,
+    alpha: 1,
+    fallback: {
+      shape: returningAxe,
+      spec: {
+        dur: axeDur, size: axeSizeAt, rot: axeRot,
+        color: 'primary', color2: 'secondary', color3: 'accent',
+        glow: flat ? 0 : 0.6, alpha: 1,
+        p: { glint: (u) => glintAt(u * axeDur) },
+      },
+    },
   });
 
   // ---- Wind sparks off the spinning blade, and drifting spectral motes shaken loose on the return leg.
@@ -136,6 +154,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       sizeOver: flat ? keys([0, 0.45], [0.25, 1], [0.75, 0.65], [1, 0]) : fall(0.25),
       alphaOver: flat ? undefined : fade(0.08, 0.45),
       color: ['core', 'accent', 'secondary'], glow: flat ? 0 : 0.9, world: true,
+      depthOffset: (p) => (p.r[3] - 0.5) * axeSize * (0.8 + 1.2 * p.u),
     });
     fx.sprites({
       name: 'sparks', sprite: 'mote', at: flight * 0.5, dur: Math.max(0.1, flight * 0.42),
@@ -145,6 +164,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       sizeOver: flat ? keys([0, 0.5], [0.25, 1], [0.75, 0.65], [1, 0]) : bump(0.15),
       alphaOver: flat ? undefined : fade(0.1, 0.5),
       color: ['accent', 'primary', 'secondary'], glow: flat ? 0 : 0.85, world: true,
+      depthOffset: (p) => (p.r[3] - 0.5) * axeSize * (1.0 + 1.4 * p.u),
     });
   }
 
@@ -191,6 +211,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       alphaOver: flat ? undefined : fade(0.08, 0.45),
       rot: [0, 1.5], spin: calm ? [-1, 1] : [-4, 4],
       color: ['core', 'accent', 'primary'], glow: flat ? 0 : 0.95, world: true,
+      depthOffset: (p) => (p.r[3] - 0.5) * axeSize * 1.6 * p.u,
     });
   }
 

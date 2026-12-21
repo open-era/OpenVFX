@@ -1,5 +1,6 @@
 import { defineEffect, ease, fall, keys, lerp, ramp } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
+import type { Curve, Fx, Role, ShapeSpec } from '../../core/index.ts';
+import { glow } from '../../shapes/basic.ts';
 import { brassConeNozzle, pipingRoofSill } from '../../shapes/ice-snow-piping-roofs.ts';
 
 type Param =
@@ -15,6 +16,79 @@ type Param =
 const DURATION = 1.45;
 // All layers close cleanly before this share so stepped themes (12 fps pixel, 15 fps toon) end spotless.
 const END_SHARE = 0.86;
+
+type Pt = readonly [number, number];
+/** Height scale of the drawn sill and snow art when width scale is 1 (hScale / wScale). */
+const YS = 0.86;
+const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
+const step01 = (a: number, b: number, x: number): number => {
+  const t = clamp01((x - a) / Math.max(1e-6, b - a));
+  return t * t * (3 - 2 * t);
+};
+
+/** Right profile of a rounded box revolved around the up axis: radius w, half-height h, centre height cy. */
+function roundProfile(w: number, h: number, cy: number, ys: number): Pt[] {
+  const r = 0.85 * Math.min(w, h);
+  const pts: Pt[] = [];
+  for (let i = 0; i <= 2; i += 1) {
+    const a = -Math.PI / 2 + (Math.PI / 4) * i;
+    pts.push([w - r + Math.cos(a) * r, (cy - h + r + Math.sin(a) * r) * ys]);
+  }
+  for (let i = 0; i <= 2; i += 1) {
+    const a = (Math.PI / 4) * i;
+    pts.push([w - r + Math.cos(a) * r, (cy + h - r + Math.sin(a) * r) * ys]);
+  }
+  return pts;
+}
+
+/** Carved rooftop sill elevation: upper snow plank over a narrower base, chamfered corners (uv x, up). */
+function sillOutline(): Pt[] {
+  const uv: Pt[] = [
+    [-0.72, -0.492], [-0.692, -0.52], [0.692, -0.52], [0.72, -0.492],
+    [0.72, -0.415], [0.768, -0.415], [0.80, -0.383], [0.80, -0.297],
+    [0.768, -0.265], [-0.768, -0.265], [-0.80, -0.297], [-0.80, -0.383],
+    [-0.768, -0.415], [-0.72, -0.415],
+  ];
+  return uv.map(([x, y]) => [x, y * YS] as Pt);
+}
+
+/** Scalloped piped snow-lace trim resting along the front top edge of the sill. */
+function laceOutline(tipW: number): Pt[] {
+  const rl = 0.048 + 0.018 * tipW;
+  const uv: Pt[] = [[-0.64 - rl, -0.315], [0.64 + rl, -0.315], [0.64 + rl, -0.255]];
+  for (let j = 5; j >= 0; j -= 1) {
+    const cx = -0.64 + 0.256 * j;
+    if (j < 5) uv.push([cx + rl, -0.255]);
+    uv.push([cx, -0.265 + rl]);
+    uv.push([cx - rl, -0.255]);
+  }
+  return uv.map(([x, y]) => [x, y * YS] as Pt);
+}
+
+/** Fluted brass piping cone from its open star-tip mouth up into the rolled coupler collar. */
+function coneProfile(tipW: number): Pt[] {
+  const lip = (0.055 + 0.055 * tipW) * 1.06;
+  return [[lip, 0], [lip, 0.035], [0.25, 0.54], [0.275, 0.558], [0.275, 0.602], [0.25, 0.622]];
+}
+
+/** Plump upright ellipsoid of snow icing showing at the nozzle mouth. */
+function dropProfile(R: number): Pt[] {
+  const zc = -0.45 * R;
+  return [
+    [0, zc - R], [0.62 * R, zc - 0.78 * R], [0.95 * R, zc - 0.31 * R], [R, zc],
+    [0.95 * R, zc + 0.31 * R], [0.62 * R, zc + 0.78 * R], [0, zc + R],
+  ];
+}
+
+/** Rounded frost curl crowning the piped snow rosette. */
+function peakProfile(R: number): Pt[] {
+  const pts: Pt[] = [[0, -R * YS]];
+  for (const [sx, sy] of [[0.5, -0.866], [0.866, -0.5], [1, 0], [0.866, 0.5], [0.5, 0.866]] as const) {
+    pts.push([sx * R, sy * R * YS]);
+  }
+  pts.push([0, R * YS]);
+  return pts;
+}
 
 /** Shared builder for normal and reduced-motion (`calm`) plays. */
 function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
@@ -33,6 +107,9 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
   const endTime = DURATION * END_SHARE;
   const wScale = sillWidth * (0.9 + 0.1 * k);
   const hScale = sillWidth * 0.86 * (0.9 + 0.1 * k);
+  // Solid meshes stand on the host floor through the effect origin: lift the whole composition so the sill's
+  // underside rests on y = 0, while the declared center keeps the 2D framing unchanged.
+  const liftY = 0.6 * hScale;
   const closeU = 0.7;
 
   // Higher squeezePressure completes the snow coil faster and gives a crisper lift-off & frost set.
@@ -61,29 +138,107 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
     return t >= 1 ? 0 : ease.outCubic(t);
   };
 
-  // 1. Wooden rooftop sill, scalloped snow-lace trim, and tiered coiled snow rosette bead.
-  fx.shape(pipingRoofSill, {
-    name: 'roofSill',
+  // 1. Carved wooden rooftop eave sill: a solid extruded beam with real thickness, its scalloped snow-lace trim,
+  //    the stacked lathe-turned tiers of the piped snow rosette and the rounded curl crowning it.
+  const tipW = Math.max(0.55, Math.min(1.6, nozzleTipWidth));
+  const roofAlpha = flat ? 1 : keys([0, 0.72], [0.09, 1], [closeU, 1], [0.95, 0]);
+  const shadowScale = keys([0, 0], [0.09, 1], [closeU, 1], [0.95, 0]);
+  const roofSpec = (coil: Curve, set: Curve): ShapeSpec => ({
     dur: endTime,
-    pos: [0, -hScale * 0.08],
+    pos: [0, liftY - hScale * 0.08],
     size: [wScale, hScale],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
     glow: soft ? 0.54 : 0.08,
-    alpha: flat ? 1 : keys([0, 0.72], [0.09, 1], [closeU, 1], [0.95, 0]),
-    p: {
-      coil: coilGrow,
-      set: setSheen,
-      turns: coilTurns,
-      height: beadHeight,
-      tip: nozzleTipWidth,
-      shrink: shrinkCurve,
-      px,
-    },
+    alpha: roofAlpha,
+    p: { coil, set, turns: coilTurns, height: beadHeight, tip: nozzleTipWidth, shrink: shrinkCurve, px },
+  });
+  fx.shape(glow, {
+    name: 'roofSill',
+    dur: endTime,
+    space: 'ground',
+    pos: [0, 0, 0.01],
+    size: [
+      (u: number) => 0.98 * wScale * shadowScale(u),
+      (u: number) => 0.62 * wScale * shadowScale(u),
+    ],
+    color: 'secondary',
+    color2: 'secondary',
+    alpha: flat ? 0 : 0.42,
+    glow: 0,
+    p: { radius: 0.86, power: 1.8 },
+  });
+  fx.mesh({
+    name: 'roofSill',
+    dur: endTime,
+    geometry: { kind: 'extrude', outline: sillOutline(), depth: 0.95, bevel: 0.012 },
+    size: (u: number) => wScale * shrinkCurve(u),
+    pos: [0, 0, liftY - hScale * 0.08],
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'primary',
+    rim: 0.22,
+    emissive: flat ? 0.1 : soft ? 0.12 : 0.02,
+    alpha: roofAlpha,
+    fallback: { shape: pipingRoofSill, spec: roofSpec(0, 0) },
+  });
+  fx.mesh({
+    name: 'roofSill',
+    dur: endTime,
+    geometry: { kind: 'extrude', outline: laceOutline(tipW), depth: 0.14, bevel: 0.01 },
+    size: (u: number) => wScale * step01(0.32, 0.92, coilGrow(u)) * shrinkCurve(u),
+    pos: [0, -0.4 * wScale, liftY - hScale * 0.08],
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    rim: 0.4,
+    emissive: flat ? 0.1 : soft ? 0.2 : 0.04,
+    alpha: roofAlpha,
+    fallback: 'none',
+  });
+  const cnt = Math.max(2, Math.min(5, coilTurns));
+  let topY = -0.25;
+  for (let fi = 0; fi < cnt; fi += 1) {
+    const uu = cnt > 1.5 ? fi / (cnt - 1) : 0;
+    const w = lerp(0.40, 0.14, uu) * (0.85 + 0.15 * tipW);
+    const h = (0.088 + 0.022 * beadHeight) * (0.95 - 0.18 * uu);
+    const ty = -0.23 + uu * (0.34 * beadHeight);
+    const tx = (fi % 2 === 0 ? -0.02 : 0.02) * (1 - uu);
+    const tierStart = (fi / cnt) * 0.78;
+    topY = Math.max(topY, ty + h);
+    fx.mesh({
+      name: 'roofSill',
+      dur: endTime,
+      geometry: { kind: 'lathe', profile: roundProfile(w, h, 0, YS), segments: 14 },
+      size: (u: number) => wScale * step01(tierStart, tierStart + 0.28, coilGrow(u)) * shrinkCurve(u),
+      pos: [tx * wScale, 0, (ty - 0.08) * hScale + liftY],
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      rim: 0.42,
+      emissive: flat ? 0.1 : soft ? 0.24 : 0.04,
+      alpha: roofAlpha,
+      fallback: 'none',
+    });
+  }
+  const peakR = 0.088 * (0.82 + 0.18 * tipW);
+  fx.mesh({
+    name: 'roofSill',
+    dur: endTime,
+    geometry: { kind: 'lathe', profile: peakProfile(peakR), segments: 12 },
+    size: (u: number) => wScale * step01(0.65, 0.98, coilGrow(u)) * shrinkCurve(u),
+    pos: [0.015 * wScale, 0, (topY - 0.012 - 0.08) * hScale + liftY],
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    rim: 0.45,
+    emissive: flat ? 0.1 : soft ? 0.26 : 0.04,
+    alpha: roofAlpha,
+    fallback: { shape: pipingRoofSill, spec: roofSpec(coilGrow, setSheen) },
   });
 
-  // 2. Spiraling first thread of white snow extruded downward from the nozzle tip into a neat helical coil on the sill.
+  // 2. Spiraling first thread of white snow extruded downward from the nozzle tip into a neat 3D helical coil on the sill.
   const threadDur = Math.max(0.36, endTime * (pipeEndU + 0.06));
   const threadW = (0.065 + 0.055 * nozzleTipWidth) * (sillWidth / 1.8) * (0.9 + 0.1 * k);
   fx.ribbon({
@@ -93,10 +248,11 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
     path: (s) => {
       // Spiral narrows upward from the wide base on the sill toward the lifted brass nozzle tip.
       const theta = s * Math.PI * 2 * coilTurns;
-      const rad = lerp(0.36, 0.05, s) * wScale * (0.85 + 0.15 * nozzleTipWidth);
+      const rad = lerp(0.43, 0.05, s) * wScale * (0.85 + 0.15 * nozzleTipWidth);
       const x = Math.cos(theta) * rad;
-      const y = lerp(-0.28, 0.16 * beadHeight, s) * hScale + Math.sin(theta) * 0.05 * hScale;
-      return [x, y];
+      const y = liftY + lerp(-0.28, 0.16 * beadHeight, s) * hScale + Math.sin(theta) * 0.05 * hScale;
+      const z = Math.sin(theta) * rad;
+      return [x, y, z];
     },
     head: calm ? 0.92 : ramp(0.06, 1, ease.outCubic),
     tail: calm ? 0.08 : keys([0, 0], [0.58, 0], [0.94, 1]),
@@ -110,10 +266,13 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
 
   // 3. Conical fluted brass piping nozzle hovering, circling gently while squeezing, then lifting gracefully away.
   const nozzleSize = wScale * 0.58;
+  const tiltAng = Math.max(0.1, Math.min(0.8, nozzleTilt));
+  const tOf = (u: number): number => (calm ? 0 : Math.min(1, Math.max(0, (u - 0.06) / Math.max(0.1, pipeEndU - 0.06))));
+  const liftOf = (u: number): number => (calm || u <= pipeEndU ? 0 : ease.outCubic(Math.min(1, (u - pipeEndU) / 0.22)));
   const nozzlePos = (u: number): [number, number] => {
     if (calm) return [0.06 * wScale, (0.34 + 0.12 * beadHeight) * hScale];
-    const t = Math.min(1, Math.max(0, (u - 0.06) / Math.max(0.1, pipeEndU - 0.06)));
-    const lift = u <= pipeEndU ? 0 : ease.outCubic(Math.min(1, (u - pipeEndU) / 0.22));
+    const t = tOf(u);
+    const lift = liftOf(u);
     const swirlR = lerp(0.18, 0.02, t) * wScale * (1 - lift);
     const ang = t * Math.PI * 2 * coilTurns;
     const x = Math.cos(ang) * swirlR + 0.12 * wScale * Math.sin(nozzleTilt);
@@ -126,22 +285,91 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
     if (u > pipeEndU) return Math.max(0, 1 - (u - pipeEndU) / 0.12) * 0.6;
     return (0.45 + 0.55 * Math.min(1, squeezePressure / 1.4)) * (0.85 + 0.15 * Math.sin(u * Math.PI * 6));
   };
-  fx.shape(brassConeNozzle, {
+  const nozzleAlphaCurve = keys([0, 0.72], [0.09, 1], [closeU, 1], [0.94, 0]);
+  const nozzleAlpha = (u: number): number => (flat ? 1 : nozzleAlphaCurve(u));
+  const nozzleShapePos = (u: number): [number, number] => {
+    const [x, y] = nozzlePos(u);
+    return [x, y + liftY];
+  };
+  // The solid nozzle assembly orbits the rosette in three dimensions: its tip starts at the squeezed thread head,
+  // swings around the mound in depth, and rises clear as the squeeze ends.
+  const nozzleX = calm ? 0.06 * wScale : 0.12 * wScale * Math.sin(nozzleTilt);
+  const nozzleY = (calm ? (0.34 + 0.12 * beadHeight) * hScale : 0.08 * hScale) - 0.34 * nozzleSize + liftY;
+  const nozzleRad = (u: number): number => (calm ? 0 : lerp(0.18, 0.02, tOf(u)) * wScale * (1 - liftOf(u)));
+  const nozzleRot = (u: number): number => (calm ? 0 : -tOf(u) * Math.PI * 2 * coilTurns);
+  const nozzleLift = calm ? 0 : ((0.42 + 0.12 * beadHeight) * hScale) / (0.88 * endTime);
+  const sqBake = calm ? 0.55 : (0.45 + 0.55 * Math.min(1, squeezePressure / 1.4)) * 0.925;
+  const sackW = 0.31 - 0.055 * sqBake;
+  const dropR = (0.055 + 0.055 * tipW) * (0.65 + 0.45 * sqBake);
+  const nozzleSizeOf = (u: number): number => nozzleSize * shrinkCurve(u);
+  fx.mesh({
     name: 'nozzle',
     dur: endTime,
-    pos: nozzlePos,
-    size: [nozzleSize, nozzleSize],
+    geometry: { kind: 'lathe', profile: roundProfile(sackW, 0.15, 0.76, 1), segments: 14 },
+    size: (u: number) => nozzleSizeOf(u) * Math.max(0.4, (0.31 - 0.055 * nozzleSqueeze(u)) / sackW),
+    pos: [nozzleX, 0, nozzleY],
+    radius: nozzleRad,
+    rot: nozzleRot,
+    tilt: tiltAng,
+    lift: nozzleLift,
+    variation: 0,
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'primary',
+    rim: 0.22,
+    emissive: flat ? 0.1 : soft ? 0.2 : 0.04,
+    alpha: nozzleAlpha,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'nozzle',
+    dur: endTime,
+    geometry: { kind: 'lathe', profile: dropProfile(dropR), segments: 10 },
+    size: (u: number) => nozzleSizeOf(u) * Math.max(0.001, (0.65 + 0.45 * nozzleSqueeze(u)) / (0.65 + 0.45 * sqBake)),
+    pos: [nozzleX, 0, nozzleY],
+    radius: nozzleRad,
+    rot: nozzleRot,
+    tilt: tiltAng,
+    lift: nozzleLift,
+    variation: 0,
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    rim: 0.4,
+    emissive: flat ? 0.12 : soft ? 0.28 : 0.05,
+    alpha: (u: number) => (nozzleSqueeze(u) > 0.05 ? nozzleAlpha(u) : 0),
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'nozzle',
+    dur: endTime,
+    geometry: { kind: 'lathe', profile: coneProfile(tipW), segments: 14 },
+    size: nozzleSizeOf,
+    pos: [nozzleX, 0, nozzleY],
+    radius: nozzleRad,
+    rot: nozzleRot,
+    tilt: tiltAng,
+    lift: nozzleLift,
+    variation: 0,
     color: 'accent',
     color2: 'secondary',
     color3: 'primary',
-    glow: soft ? 0.56 : 0.08,
-    alpha: flat ? 1 : keys([0, 0.72], [0.09, 1], [closeU, 1], [0.94, 0]),
-    p: {
-      tip: nozzleTipWidth,
-      squeeze: nozzleSqueeze,
-      tilt: nozzleTilt,
-      shrink: shrinkCurve,
-      px,
+    rim: 0.5,
+    emissive: flat ? 0.12 : soft ? 0.26 : 0.04,
+    alpha: nozzleAlpha,
+    fallback: {
+      shape: brassConeNozzle,
+      spec: {
+        dur: endTime,
+        pos: nozzleShapePos,
+        size: [nozzleSize, nozzleSize],
+        color: 'accent',
+        color2: 'secondary',
+        color3: 'primary',
+        glow: soft ? 0.56 : 0.08,
+        alpha: nozzleAlpha,
+        p: { tip: nozzleTipWidth, squeeze: nozzleSqueeze, tilt: nozzleTilt, shrink: shrinkCurve, px },
+      },
     },
   });
 
@@ -154,7 +382,9 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.snowDust * n,
       emit: Math.max(0.24, endTime * pipeEndU * 0.8),
       life: [0.24, 0.44],
-      from: { shape: 'line', from: [-0.46 * wScale, 0.04 * hScale], to: [0.46 * wScale, 0.04 * hScale] },
+      from: { shape: 'line', from: [-0.46 * wScale, liftY + 0.04 * hScale], to: [0.46 * wScale, liftY + 0.04 * hScale] },
+      flight: { from3d: { shape: 'sphere', at: [0, liftY + 0.04 * hScale, 0], r: 0.5 * wScale } },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * wScale * (0.3 + 0.7 * p.u),
       dir: -Math.PI / 2,
       spread: 1.9,
       speed: [0.85 * squeezePressure * k, 1.85 * squeezePressure * k],
@@ -178,7 +408,9 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.frostGlints * n,
       emit: Math.max(0.2, endTime * 0.32),
       life: [0.18, 0.34],
-      from: { shape: 'box', w: wScale * 0.95, h: hScale * 0.52 * beadHeight, at: [0, -0.06 * hScale] },
+      from: { shape: 'box', w: wScale * 0.95, h: hScale * 0.52 * beadHeight, at: [0, liftY - 0.06 * hScale] },
+      flight: { from3d: { shape: 'sphere', at: [0, liftY - 0.06 * hScale, 0], r: 0.36 * wScale } },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.35 * wScale * (0.3 + 0.7 * p.u),
       spread: 6.28,
       speed: [0.18 * k, 0.62 * k],
       drag: 2.5,
@@ -195,7 +427,7 @@ function buildSnowPiping(fx: Fx<Param>, calm: boolean): void {
   fx.light({
     name: 'light',
     dur: endTime - 0.04,
-    pos: [0, 0.04 * hScale],
+    pos: [0, liftY + 0.04 * hScale],
     color: 'accent',
     intensity: keys([0, 0.45 * k], [pipeEndU, 1.55 * k], [closeU, 1.15 * k], [1, 0]),
     radius: Math.max(3.4, wScale * 2.3),
@@ -209,6 +441,7 @@ export default defineEffect({
   id: 'ice.snow-piping-roofs',
   title: 'Snow Piping on Roofs',
   category: 'ice',
+  kind: 'growth',
   objects: ['roofSill', 'nozzle'],
   use: 'Decorate a winter sill, festive roof eave, or crafting beat: a conical brass nozzle squeezes out a coiled thread of white snow that mounds into a neat fluted bead of frost.',
   find: {
@@ -219,7 +452,8 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.35,
-  extentMax: 3.6,
+  extentMax: 2.4,
+  center: [0, 0.93],
   elemental: true,
   params: {
     squeezePressure: {

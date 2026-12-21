@@ -1,5 +1,7 @@
 import { defineShape } from '../core/define.ts';
 
+type Outline = readonly (readonly [number, number])[];
+
 export const studioTruss = defineShape({
   name: 'studio-truss',
   about: 'Twin lighting rails with diagonal braces and a highlight along the upper tube.',
@@ -96,3 +98,91 @@ export const studioPool = defineShape({
   return vec4(inked(pool, d), a);
 }`,
 });
+
+
+/** The whole row of spotlight fans in one quad, each switching off in turn like the heads above them. */
+export const studioBeams = defineShape({
+  name: 'studio-beams',
+  about: 'A row of widening fan beams with feathered edges and narrow shafts in the haze.',
+  params: {
+    count: 1, elapsed: 0, sweep: 1.54, fade: 0.12, reverse: 0,
+    pitch: 1, radius: 0.5, aim: 0, head: 0.5, l0: 0, l1: 0, l2: 0, l3: 0, l4: 0, l5: 0,
+  },
+  glsl: `float studioLamp(int i) {
+  if (i == 0) return p_l0;
+  if (i == 1) return p_l1;
+  if (i == 2) return p_l2;
+  if (i == 3) return p_l3;
+  if (i == 4) return p_l4;
+  return p_l5;
+}
+vec4 shape(vec2 uv) {
+  vec3 premul = vec3(0.0);
+  float seen = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    if (fi < p_count - 0.5) {
+      float enc = studioLamp(i);
+      float jit = (floor(enc) * 0.01 - 0.5) * 0.08;
+      float phase = fract(enc) * 6.2831853;
+      float rank = mix(fi, p_count - 1.0 - fi, step(0.5, p_reverse));
+      float cutRel = p_sweep * rank / max(1.0, p_count - 1.0);
+      float raw = clamp((p_elapsed - cutRel) / max(0.0001, p_fade), 0.0, 1.0);
+      float power = 1.0 - raw * raw * (3.0 - 2.0 * raw);
+      float litOn = p_elapsed < cutRel + p_fade ? 1.0 : 0.0;
+      float xi = (fi - (p_count - 1.0) * 0.5) * p_pitch;
+      float offset = -xi * p_aim + p_pitch * jit;
+      float box = (p_radius + abs(offset)) * 1.08;
+      float ux = (uv.x * SIZE.x - xi) / max(box, 0.0001);
+      float uy = uv.y;
+      float t = clamp((0.94 - uy) / 1.81, 0.0, 1.0);
+      float throat = 0.34 * p_head / max(box, 0.0001);
+      float beamAim = offset / max(box, 0.0001);
+      float fan = p_radius / max(box, 0.0001);
+      float x = ux - beamAim * t;
+      float w = mix(throat, fan, t) * max(0.001, power);
+      float side = abs(x) - w;
+      float s = x / max(w, 0.001);
+      float foot = -0.87 - uy - 0.083 * sqrt(max(0.0, 1.0 - s*s));
+      float d = max(side, max(uy - 0.94, foot));
+      float stripe = 0.5 + 0.5 * sin(17.0 * s + phase);
+      float band = abs(s + 0.29) - 0.11;
+      vec4 cell;
+      if (EDGE < 0.2) {
+        vec3 flatBeam = mix(c1, c0, step(abs(s), 0.73));
+        flatBeam = mix(flatBeam, c2, step(band, 0.0));
+        cell = vec4(inked(flatBeam, d * 2.2), fillw(d, 0.36) * litOn);
+      } else {
+        float rim = 1.0 - smoothstep(0.58, 1.04, abs(s));
+        float rays = 0.68 + 0.18 * stripe + 0.14 * halo(max(band, 0.0), 0.13);
+        float light = (0.94 - 0.63 * sqrt(t)) * (0.48 + 0.52 * rim) * rays;
+        vec3 shaft = mix(c2, mix(c1, c0, rim), smoothstep(0.0, 0.49, t));
+        cell = vec4(shaft, fillw(d, 0.34) * light * power * litOn);
+      }
+      premul = cell.rgb * cell.a + premul * (1.0 - cell.a * (1.0 - uQ.x));
+      seen = cell.a + seen * (1.0 - cell.a);
+    }
+  }
+  return vec4(premul / max(seen, 0.00001), seen);
+}`,
+});
+
+/** The studio head silhouette traced to an outline, extruded across its depth as a solid hanging can. */
+export const studioFixtureSolid = {
+  kind: 'extrude' as const,
+  outline: [
+[-0.9000, -1.8694], [-0.9045, -1.8562], [-0.6197, -1.1543], [-0.6857, -1.1470], [-0.7321, -1.1238], [-0.7687, -1.0780], [-0.7855, -1.0170], [-0.7732, -0.9407], [-0.7190, -0.8644], [-0.7170, -0.2693], [-0.1143, -0.2641], [-0.1098, 0.0817], [-0.1000, 0.0924], [0.1000, 0.0924], [0.1098, 0.0817], [0.1143, -0.2641], [0.7170, -0.2693], [0.7190, -0.8644], [0.7732, -0.9407], [0.7855, -1.0170], [0.7687, -1.0780], [0.7321, -1.1238], [0.6857, -1.1470], [0.6197, -1.1543], [0.9045, -1.8562], [0.9000, -1.8694], [0.6143, -1.8704], [0.5143, -1.6504], [0.4277, -1.7341], [0.3000, -1.8073], [0.1571, -1.8512], [0.0000, -1.8667], [-0.1571, -1.8512], [-0.3000, -1.8073], [-0.4277, -1.7341], [-0.5143, -1.6504], [-0.6143, -1.8704]
+  ] as Outline,
+  depth: 0.7,
+};
+
+/** A solid overhead truss bar spanning the rig, with its thickness in depth. */
+export function studioTrussSolid(span: number, head: number): { kind: 'extrude'; outline: Outline; depth: number } {
+  const w = 0.88 * span * 0.56;
+  const h = 0.4486 * 0.407 * head / 0.8660254;
+  return {
+    kind: 'extrude',
+    outline: [[-w, -h], [w, -h], [w, h], [-w, h]],
+    depth: 0.36,
+  };
+}

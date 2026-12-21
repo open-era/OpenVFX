@@ -20,12 +20,8 @@ function snapZero(v: number, flat: boolean): number {
 }
 
 function make(fx: Fx<Params>, calm: boolean): void {
-  const L = fx.p.curlLength;
-  const spd = fx.p.planeSpeed;
-  const slatLen = fx.p.slatLength;
-  const ribW = fx.p.ribbonWidth;
-  const P = fx.p.planeScale;
-  const sheen = fx.p.sheenStrength;
+  const { curlLength: L, planeSpeed: spd, slatLength: slatLen, ribbonWidth: ribW,
+    planeScale: P, sheenStrength: sheen, shavingCount, dustCount } = fx.p as Record<Params, number>;
   const k = Math.sqrt(fx.intensity);
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
@@ -38,7 +34,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const slatDur = Math.min(1.82, Math.max(1.66, strokeEnd + 0.58));
 
   // Bench geometry in effect units (fuller slat face & bold hero hand plane silhouette; slat quad leaves halo room).
-  const slatY = -0.52;
+  const slatY = 0.29;
+  const away = (2 - Math.sqrt(3)) * slatY;
+  const boardDepth = 0.38;
   const slatHalfH = 0.48;
   const slatQuadW = slatLen * (0.92 / 0.76);
   const slatQuadH = slatHalfH * (0.58 / 0.48);
@@ -64,11 +62,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
     if (u > 0.8) return snapZero(1 - ease.in((u - 0.8) / 0.14), flat);
     return 1;
   };
+  const w = slatLen * 0.91, h = slatQuadH * 0.46;
+  fx.mesh({
+    name: 'cedarSlat', dur: slatDur, pos: [0, away, slatY], size: slatScale,
+    geometry: { kind: 'extrude', outline: [[-w, -h], [w, -h], [w, h], [-w, h]], depth: boardDepth, bevel: 0.03 },
+    color: 'secondary', color2: 'primary', color3: 'core', fallback: 'none',
+  });
+  const boardFace = (u: number) => boardDepth * 0.51 * slatScale(u) - away;
   fx.shape(cedarSlat, {
-    name: 'cedarSlat',
+    name: 'cedarSlat', facing: 'upright',
     at: 0,
     dur: slatDur,
-    pos: [0, slatY],
+    pos: u => [0, slatY, boardFace(u)],
     size: [(u) => slatQuadW * slatScale(u), (u) => slatQuadH * slatScale(u)],
     color: 'secondary',
     color2: 'primary',
@@ -96,11 +101,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     if (t > strokeEnd) return snapZero(1 - ease.in((t - strokeEnd) / planeExit), flat);
     return 1;
   };
-  fx.shape(handPlane, {
-    name: 'handPlane',
-    at: 0,
-    dur: planeDur,
-    pos: (u): Vec2 => {
+  const planePosition = (u: number): Vec2 => {
       const t = u * planeDur;
       if (t <= strokeStart) {
         const s = planeSize(u);
@@ -116,14 +117,36 @@ function make(fx: Fx<Params>, calm: boolean): void {
       }
       const q = (t - strokeEnd) / planeExit;
       return [xEnd + 0.22 * P * ease.out(q), planeBaseY + 0.16 * P * ease.out(q)];
-    },
+  };
+  const planeTilt = (u: number) => {
+    const t = u * planeDur;
+    if (t <= strokeStart) return -0.06 * (1 - t / strokeStart);
+    if (t > strokeEnd) return 0.16 * ease.out((t - strokeEnd) / planeExit);
+    return 0;
+  };
+  const planeDepth = 0.26 * P;
+  // As the tool shrinks, its sole rises toward the departing face rather than staying on the board.
+  const pivotLift = 0.16 * P;
+  const tool = (profile: Vec2[], thickness: number, color: 'accent' | 'core' | 'secondary') => {
+    const outline = profile.map(([x, y]): Vec2 => [x * planeHalfW, y * planeHalfH - pivotLift]);
+    fx.mesh({
+      name: 'handPlane', dur: planeDur, pos: [0, away, planeBaseY + pivotLift],
+      radius: u => planePosition(u)[0], tilt: planeTilt, size: planeSize,
+      alpha: u => ease.in(clamp01(u * planeDur / (strokeStart * 0.4))),
+      geometry: { kind: 'extrude', outline, depth: planeDepth * thickness, bevel: 0.012 * P },
+      color, color2: 'secondary', color3: 'core', fallback: 'none',
+    });
+  };
+  tool([[-0.83,-0.62],[0.83,-0.62],[0.83,-0.28],[0.69,-0.12],[-0.66,-0.12],[-0.83,-0.28]], 1, 'secondary');
+  tool([[-0.05,-0.35],[0.18,-0.35],[-0.16,0.56],[-0.34,0.52]], 0.8, 'core');
+  tool([[-0.65,-0.22],[-0.48,-0.22],[-0.63,0.25],[-0.46,0.46],[-0.57,0.56],[-0.83,0.31]], 0.48, 'accent');
+  tool([[0.49,-0.23],[0.63,-0.23],[0.63,0.04],[0.72,0.16],[0.66,0.31],[0.46,0.31],[0.40,0.16],[0.49,0.04]], 0.62, 'accent');
+  const throatZ = planeDepth * 0.52 - away;
+  fx.shape(handPlane, {
+    name: 'handPlane', facing: 'upright', at: 0, dur: planeDur,
+    pos: u => [...planePosition(u), planeDepth * 0.52 * planeSize(u) - away],
     size: [(u) => planeHalfW * planeSize(u), (u) => planeHalfH * planeSize(u)],
-    rot: (u) => {
-      const t = u * planeDur;
-      if (t <= strokeStart) return -0.06 * (1 - t / strokeStart);
-      if (t > strokeEnd) return 0.16 * ease.out((t - strokeEnd) / planeExit);
-      return 0;
-    },
+    rot: planeTilt,
     color: 'accent',
     color2: 'core',
     color3: 'secondary',
@@ -147,7 +170,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const r0Base = (0.34 + 0.24 * L) * Math.sqrt(P);
   const a0 = -Math.PI * 0.36;
 
-  const spiralPoint = (s: number, u: number, phaseOff: number, radScale: number): Vec2 => {
+  const spiralPoint = (s: number, u: number, phaseOff: number, radScale: number): [number, number, number] => {
     const active = u <= detachU;
     const p = active ? u / detachU : 1;
     const q = active ? 0 : (u - detachU) / Math.max(1 - detachU, 1e-4);
@@ -168,7 +191,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const rad = r0 * (1 - 0.62 * s);
     const x = cx + rad * Math.cos(theta) - 0.12 * s * r0 * (1 - 0.5 * q);
     const y = cy + rad * Math.sin(theta) + 0.22 * s * r0 * (1 - 0.4 * q);
-    return [x, y];
+    const z = throatZ + r0 * (0.55 * s + 0.23 * q) + 0.25 * (x - baseX);
+    return [x, y, z];
   };
 
   // Close the ribbon by thinning its width cleanly to 0 while keeping alpha solid so toon & pixel leave zero ghosts.
@@ -210,9 +234,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 4. Curled wood shavings sprayed from the plane throat under real downward gravity
-  if (fx.p.shavingCount > 0) {
+  if (shavingCount > 0) {
     const bursts = 4;
-    const perBurst = (fx.p.shavingCount * k) / bursts;
+    const perBurst = (shavingCount * k) / bursts;
     const shrinkOut = pix ? keys([0, 0.5], [0.15, 1], [0.76, 0.8], [1, 0]) : keys([0, 0.5], [0.15, 1], [0.76, 0.85], [1, 0.1]);
     for (let i = 0; i < bursts; i += 1) {
       const frac = 0.16 + 0.24 * i;
@@ -222,6 +246,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       fx.sprites({
         name: 'shavings',
         at: bAt,
+        depthOffset: p => throatZ + (p.r[3]! - 0.5) * P * p.u,
         sprite: 'shard',
         count: perBurst,
         emit: Math.min(0.12, strokeDur * 0.22),
@@ -245,7 +270,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 5. Fragrant golden cedar dust motes lifting gently in the workshop light
-  if (fx.p.dustCount > 0) {
+  if (dustCount > 0) {
     const dustAt = strokeStart + 0.06;
     const dustEmit = Math.min(0.75, strokeDur * 0.88);
     const dustMaxLife = Math.max(0.32, Math.min(0.78, 1.82 - dustAt - dustEmit));
@@ -253,8 +278,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'cedarDust',
       at: dustAt,
+      depthOffset: p => (p.r[3]! - 0.5) * (boardDepth + p.u * P * 0.68) - away,
       sprite: 'mote',
-      count: fx.p.dustCount * k,
+      count: dustCount * k,
       emit: dustEmit,
       life: [dustMinLife, dustMaxLife],
       from: { shape: 'line', from: [xStart, slatTopY + 0.05], to: [xEnd, slatTopY + 0.05] },
@@ -279,7 +305,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'slatSheen',
     at: sheenAt,
     dur: sheenDur,
-    pos: [0, slatY],
+    facing: 'upright',
+    pos: u => [0, slatY, boardFace((sheenAt + u * sheenDur) / slatDur) + 0.005],
     size: [slatQuadW, slatQuadH],
     color: 'core',
     color2: 'primary',
@@ -327,7 +354,8 @@ export default defineEffect({
   duration: DUR,
   extent: 2.35,
   extentMax: 3.7,
-  center: [0.12, 0.04],
+  kind: 'trace',
+  center: [0.12, 0.85],
   elemental: true,
   params: {
     curlLength: {

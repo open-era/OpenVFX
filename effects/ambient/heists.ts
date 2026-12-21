@@ -9,10 +9,19 @@ const PERIOD = 3;
 const RELEASE = 0.6;
 const DOWN = -Math.PI / 2;
 
+/**
+ * Depth fan of the beams in space: across the fan (k from left to right) the wall end leans toward the viewer
+ * (+z) on the left and away (-z) on the right. The 2D view keeps the authored [x, y] projection of the same
+ * fan, while in space the beams sweep a 3D wedge through the corridor.
+ */
+const ZFAN = 0.45;
+
 export default defineEffect({
   id: 'ambient.heists',
   title: 'Laser beam fan',
   category: 'ambient',
+  kind: 'lightcast',
+  objects: ['housing'],
   use: 'A security system guards a corridor or a vault. Play it at the ceiling housing; the beams fan down and swing until you stop it.',
   find: {
     en: ['laser beams', 'laser fan', 'security beams', 'laser sweep', 'alarm lasers', 'vault security', 'laser corridor', 'heist'],
@@ -76,9 +85,12 @@ export default defineEffect({
       const spread = n > 1 ? (k / (n - 1) - 0.5) * fx.p.fan : 0;
       return DOWN + spread + fx.p.sweep * Math.sin(TAU * swings * u);
     };
-    const at = (k: number, u: number, d: number): [number, number] => {
+    const at = (k: number, u: number, d: number): [number, number, number] => {
       const a = aim(k, u);
-      return [Math.cos(a) * d, Math.sin(a) * d];
+      const t = n > 1 ? k / (n - 1) : 0.5;
+      // The fan spreads through depth as it leaves the housing: left beams toward the viewer, right beams away.
+      const z = -ZFAN * (2 * t - 1) * d;
+      return [Math.cos(a) * d, Math.sin(a) * d, z];
     };
     // Every layer stands solid and shuts like an iris: its width shrinks over the release, the beams last.
     const shut = { size: keys([0, 1], [0.7, 0]) };
@@ -121,6 +133,8 @@ export default defineEffect({
       fx.sprites({
         name: 'dust', sprite: 'mote', rate: fx.p.dust * fx.intensity, life: [1.5, PERIOD], from: { shape: 'box', w: Math.max(1, width), h: L, at: [0, -L / 2] },
         speed: [0.05, 0.25], size: [0.04, 0.08], sizeOver: bump(0.5), alphaOver: fade(0.25, 0.4), wobble: { amp: 0.06, freq: 0.7 },
+        // The motes hang through the depth of the wedge the beams sweep, sharing the fan's spread from the housing.
+        depthOffset: (p) => (p.r[3] * 2 - 1) * ZFAN * Math.hypot(p.x, p.y) * 0.95,
         color: ['accent', 'core', 'accent'], glow: 1, close: { size: keys([0, 1], [0.4, 0]) },
       });
     }

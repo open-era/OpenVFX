@@ -1,7 +1,7 @@
 import { bump, defineEffect, ease, fade, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
-import { satchelFlap, satchelRim, satchelShaft } from '../../shapes/ambient-satchel.ts';
+import { satchelBagSolid, satchelFlap, satchelFlapSolid, satchelRim, satchelRingSolid, satchelShaft, SATCHEL_BAG_H } from '../../shapes/ambient-satchel.ts';
 
 type Params =
   | 'mouth' | 'tilt' | 'levels' | 'rooms' | 'descent' | 'sway' | 'lit' | 'farLight' | 'lean' | 'rim' | 'motes' | 'dust';
@@ -37,6 +37,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const far = 0.2 * fx.p.farLight;
   const rimWidth = 0.075 * fx.p.rim * Math.max(1, fx.look.chunk * 0.8);
 
+  // The satchel stands on the floor at the origin. Its mouth centre is at height mouthY and depth mouthZ, in the
+  // mouth plane whose normal n = [0, sb, cb] leans toward the viewer and up: cb is the mouth's openness toward
+  // the viewer (the tilt parameter). The bag pouch hangs below and behind the mouth, the flap hinges above and
+  // behind it.
+  const cb = tilt;
+  const sb = Math.sqrt(Math.max(0, 1 - tilt * tilt));
+  const mouthY = SATCHEL_BAG_H * R * sb;
+  const mouthZ = SATCHEL_BAG_H * R * cb;
+  // The portal card lies in the mouth plane: its facing normal is the mouth normal n.
+  const faceNormal: Vec3 = [0, sb, cb];
+  const mouthPos: Vec3 = [0, mouthY + 0.004 * sb, mouthZ + 0.004 * cb];
+  const lightPos: Vec3 = [0, mouthY + 0.018 * sb, mouthZ + 0.018 * cb];
+
   // The shaft and the rim share a quad; the flap has its own, taller one, centred where the whole flap's reach is.
   const theta = fx.p.lean;
   const hinge = H + rimWidth * quad * 0.35;
@@ -48,6 +61,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flap = {
     hinge: (hinge - cy) / S, length: flapLen / S, span: R * 1.03 / S, round: 0.12 * R / S, org: -cy / S,
   };
+  // The 3D flap hangs from the back edge of the mouth; its hinge sits the same distance along the mouth plane
+  // that the 2D drawing places it above the mouth's centre. Mesh local axes: x right, y away, z up.
+  const hingeY = mouthY + hinge;
+  const hingeZ = mouthZ - (hinge / Math.max(cb, 0.05)) * sb;
+
   const dropDown = (e: number): number => 1 - ease.inOut(Math.min(1, e / 0.5)) * 0.97;
   const flapShrink = (e: number): number => Math.max(0.001, shrink(e));
 
@@ -56,67 +74,122 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   const lip = { radius: MOUTH, tilt, width: rimWidth, stitches: 30 };
   const introSize = (u: number): number => quad * (0.1 + 0.9 * ease.outBack(u));
+  const introK = (u: number): number => 0.1 + 0.9 * ease.outBack(u);
   // The opening copy's clock ends exactly at the loop's start (0), moving at the loop's pace.
   const introClock = (u: number): number => (u - 1) * (OPEN / PERIOD) - u;
   const gone = (e: number): number => (e < 0.9 ? 1 : 1 - (e - 0.9) / 0.1);
 
+  // ---- The 2D fallback of the bag body: a leather backing disc behind the mouth when the host cannot draw solids.
+  // 2D hosts project solids 0.866 high; this disc matches that projection of the 3D pouch.
+  const bagYMin = mouthY - SATCHEL_BAG_H * sb * R;
+  const bagYMax = mouthY + 0.98 * cb * R;
+  const bagCY = 0.866 * 0.5 * (bagYMin + bagYMax);
+  const bagHW = (1.06 * R) / 0.8;
+  const bagHH = Math.max(0.12, (0.866 * 0.5 * (bagYMax - bagYMin)) / 0.8);
+  const bagFace = {
+    name: 'bag', color: 'secondary' as const, color2: 'primary' as const, color3: 'core' as const,
+    glow: 0.12, p: { radius: 0.8, hole: -0.1, bloom: 0.3 },
+  };
+  const lipSize = R + rimWidth * quad;
+  // The 3D bag: a turned leather pouch hanging behind and below the mouth, built in effect units.
+  const bagSolid = {
+    name: 'bag', geometry: satchelBagSolid(R, tilt, mouthY, mouthZ), variation: 0,
+    color: 'secondary' as const, color2: 'primary' as const, color3: 'core' as const, rim: 0.55, emissive: 0.14,
+  };
+  // The lip: a rolled leather band around the mouth in the same plane.
+  const lipRing = {
+    name: 'rim', geometry: satchelRingSolid(tilt), pos: [0, -mouthZ, mouthY] as Vec3, variation: 0,
+    color: 'secondary' as const, color2: 'primary' as const, color3: 'core' as const, rim: 0.6, emissive: 0.16,
+  };
+  // The 3D flap: a solid leather plate hinged at the back of the mouth, already leaning back at its open angle.
+  const flapSolid = {
+    name: 'flap', geometry: satchelFlapSolid(theta), pos: [0, -hingeZ, hingeY] as Vec3, variation: 0,
+    color: 'secondary' as const, color2: 'primary' as const, color3: 'core' as const, rim: 0.55, emissive: 0.12,
+  };
+  const flapScale = flapLen * Math.max(0.2, Math.sin(theta));
+
   // ---- Opening: the mouth swells open and the flap swings up and back.
+  fx.mesh({
+    ...bagSolid, loop: false, dur: OPEN, size: (u: number) => introK(u),
+    fallback: { shape: disc, spec: { ...bagFace, loop: false, dur: OPEN, pos: [0, bagCY], size: [(u: number): number => bagHW * introK(u), (u: number): number => bagHH * introK(u)] } },
+  });
+  fx.mesh({
+    ...lipRing, loop: false, dur: OPEN, size: (u: number) => lipSize * introK(u),
+    fallback: { shape: satchelRim, spec: { name: 'rim', loop: false, dur: OPEN, pos: [0, mouthY], size: introSize, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.2, p: lip } },
+  });
   fx.shape(satchelShaft, {
-    name: 'shaft', loop: false, dur: OPEN, size: introSize, color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.15,
+    name: 'shaft', loop: false, dur: OPEN, pos: mouthPos, facing: faceNormal, size: introSize,
+    color: 'accent', color2: 'primary', color3: 'accent', glow: 0.15,
     p: { ...body, t0: introClock },
   });
-  fx.shape(satchelRim, {
-    name: 'rim', loop: false, dur: OPEN, size: introSize, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.2, p: lip,
-  });
-  fx.shape(satchelFlap, {
-    name: 'flap', loop: false, dur: OPEN, pos: [0, cy], size: S, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.2,
-    p: { ...flap, theta: (u) => theta * ease.out(Math.min(1, u * 1.15)), k: (u) => 0.12 + 0.88 * ease.out(Math.min(1, u * 1.3)) },
+  fx.mesh({
+    ...flapSolid, loop: false, dur: OPEN,
+    size: (u: number) => flapScale * (0.12 + 0.88 * ease.out(Math.min(1, u * 1.3))),
+    fallback: { shape: satchelFlap, spec: {
+      name: 'flap', loop: false, dur: OPEN, pos: [0, cy + mouthY], size: S, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.2,
+      p: { ...flap, theta: (u) => theta * ease.out(Math.min(1, u * 1.15)), k: (u) => 0.12 + 0.88 * ease.out(Math.min(1, u * 1.3)) },
+    } },
   });
   fx.sprites({
-    name: 'dust', loop: false, sprite: 'mote', count: 12 * k, emit: 0.3, life: [0.5, 0.9], from: { shape: 'box', w: 1.2 * R, h: 0.3 * H, at: [0, 0] },
+    name: 'dust', loop: false, sprite: 'mote', count: 12 * k, emit: 0.3, life: [0.5, 0.9],
+    from: { shape: 'box', w: 1.2 * R, h: 0.3 * H, at: [0, mouthY] },
     dir: Math.PI / 2, spread: 0.7, speed: [1.2, 2.4], drag: 2, size: [0.05, 0.09], sizeOver: bump(0.25),
     alphaOver: pix ? undefined : fade(0.1, 0.4), color: ['core', 'accent'], glow: 1,
+    depthOffset: (p) => mouthZ + (p.r[3] - 0.5) * R * (0.5 + 0.8 * p.u),
   });
 
-  // ---- Standing: the shaft descending, the rim, the far light, the flap leaning back, motes falling in and dust rising out.
-  fx.shape(satchelShaft, {
-    name: 'shaft', at: OPEN, size: quad, color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.15, p: body,
-    close: { size: shrink, alpha: gone },
+  // ---- Standing: the bag resting on the floor, the shaft descending, the lip, the far light, the flap leaning back,
+  // motes falling in and dust rising out.
+  fx.mesh({
+    ...bagSolid, at: OPEN, size: 1, close: { size: shrink, alpha: gone },
+    fallback: { shape: disc, spec: { ...bagFace, at: OPEN, pos: [0, bagCY], size: [bagHW, bagHH], close: { size: shrink, alpha: gone } } },
   });
-  fx.shape(satchelRim, {
-    name: 'rim', at: OPEN, size: quad, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.2, p: lip,
+  fx.mesh({
+    ...lipRing, at: OPEN, size: lipSize, close: { size: shrink, alpha: gone },
+    fallback: { shape: satchelRim, spec: { name: 'rim', at: OPEN, pos: [0, mouthY], size: quad, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.2, p: lip, close: { size: shrink, alpha: gone } } },
+  });
+  fx.shape(satchelShaft, {
+    name: 'shaft', at: OPEN, pos: mouthPos, facing: faceNormal, size: quad,
+    color: 'accent', color2: 'primary', color3: 'accent', glow: 0.15, p: body,
     close: { size: shrink, alpha: gone },
   });
   const lightR = far * quad * 0.9;
   if (soft) {
     fx.shape(glow, {
-      name: 'farLight', at: OPEN, size: lightR * 2.6, color: 'core', color2: 'accent', glow: 1,
+      name: 'farLight', at: OPEN, pos: lightPos, facing: faceNormal, size: lightR * 2.6, color: 'core', color2: 'accent', glow: 1,
       alpha: (u) => 0.4 + 0.08 * Math.sin(u * TAU), p: { power: 1.8 }, close: { size: shrink, alpha: gone },
     });
   }
   fx.shape(disc, {
-    name: 'farLight', at: OPEN, size: lightR, color: 'core', color2: 'accent', glow: 0.8, p: { radius: 0.8, hole: -1, bloom: 0.5 },
-    close: { size: shrink, alpha: gone },
+    name: 'farLight', at: OPEN, pos: lightPos, facing: faceNormal, size: lightR, color: 'core', color2: 'accent', glow: 0.8,
+    p: { radius: 0.8, hole: -1, bloom: 0.5 }, close: { size: shrink, alpha: gone },
   });
-  fx.shape(satchelFlap, {
-    name: 'flap', at: OPEN, pos: [0, cy], size: S, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.2,
-    p: { ...flap, theta }, close: { alpha: gone, p: { theta: dropDown, k: flapShrink } },
+  fx.mesh({
+    ...flapSolid, at: OPEN, size: flapScale, close: { size: shrink, alpha: gone },
+    fallback: { shape: satchelFlap, spec: {
+      name: 'flap', at: OPEN, pos: [0, cy + mouthY], size: S, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.2,
+      p: { ...flap, theta }, close: { alpha: gone, p: { theta: dropDown, k: flapShrink } },
+    } },
   });
 
   // Motes tumble in from above the mouth and shrink as they fall into it.
   fx.sprites({
     name: 'motes', sprite: 'mote', rate: fx.p.motes * fx.intensity, life: [0.8, 1.5],
-    from: { shape: 'box', w: 1.6 * R, h: 0.5 * H, at: [0, 1.5 * H + 0.2] }, speed: 0, gravity: 0.8, pull: { to: [0, -0.1 * H], over: (u) => u ** 1.3 },
+    from: { shape: 'box', w: 1.6 * R, h: 0.5 * H, at: [0, mouthY + 1.5 * H + 0.2] }, speed: 0, gravity: 0.8,
+    pull: { to: [0, mouthY - 0.1 * H], over: (u) => u ** 1.3 },
     size: [0.05, 0.1], sizeOver: pix ? keys([0, 0.5], [0.15, 1], [0.7, 0.8], [1, 0]) : keys([0, 0.2], [0.15, 1], [1, 0]),
     alphaOver: pix ? undefined : fade(0.1, 0.2), color: ['core', 'accent', 'primary'], glow: 1, close: { size: keys([0, 1], [0.35, 0]) },
+    depthOffset: (p) => mouthZ + (p.r[3] - 0.5) * R * 1.2 * (1 - 0.75 * p.u),
   });
   // Dust rises slowly out of the mouth, lit from below.
   fx.sprites({
     name: 'dust', sprite: 'mote', rate: fx.p.dust * fx.intensity, life: [1.5, PERIOD],
-    from: { shape: 'box', w: 1.2 * R, h: 0.4 * H, at: [0, 0] }, dir: Math.PI / 2, spread: 0.5, speed: [0.3, 0.7], gravity: -0.5, drag: 0.3,
+    from: { shape: 'box', w: 1.2 * R, h: 0.4 * H, at: [0, mouthY] }, dir: Math.PI / 2, spread: 0.5, speed: [0.3, 0.7],
+    gravity: -0.5, drag: 0.3,
     size: [0.04, 0.08], sizeOver: pix ? keys([0, 0.4], [0.15, 1], [0.8, 0.8], [1, 0]) : keys([0, 0.3], [0.15, 1], [1, 0.3]),
     alphaOver: pix ? undefined : fade(0.12, 0.4), wobble: { amp: 0.1, freq: 0.9 }, color: ['core', 'accent'], glow: 1,
     close: { size: keys([0, 1], [0.35, 0]) },
+    depthOffset: (p) => mouthZ + (p.r[3] - 0.5) * R * 0.8 + p.u * R * 0.5,
   });
   fx.light({
     name: 'light', at: OPEN, color: 'accent', intensity: (u) => 0.7 + 0.15 * Math.sin(u * TAU), radius: 3 * R + 0.5,
@@ -144,8 +217,10 @@ export default defineEffect({
   release: RELEASE,
   attack: OPEN,
   extent: 2,
-  center: [0, 0.4],
+  center: [0, 1.35],
   extentMax: 4.2,
+  kind: 'glow',
+  objects: ['bag', 'rim', 'flap'],
   params: {
     mouth: { default: 0.9, min: 0.5, max: 1.4, about: 'Half-width of the satchel mouth in units; 0.9 is a bag a character carries.' },
     tilt: { default: 0.72, min: 0.5, max: 0.95, about: 'How open the mouth faces you: 0.5 is a slanted slit, 0.95 looks almost straight down.' },

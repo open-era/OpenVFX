@@ -49,22 +49,84 @@ export default defineEffect({
     const load = (u: number) => ease.smooth(Math.min(1, u / 0.135)) * ease.smooth(Math.max(0, Math.min(1, (1.14 - (u - 0.092) / transit) / 0.19)));
     const pressure = (u: number) => loft * load(u) * (quiet ? 0.72 : 1);
     const profile = { centre, girth, loft: pressure, breadth, sag, phase, stitches: Math.round(stitches) };
+    // Cylindrical 3D path matching the sleeve's sag and travelling bulge so ribbons, cotton and hems wrap in depth.
+    const sleeveY = (xn: number): number => sag * (1.5 * xn * xn - 0.5) + 0.025 * Math.sin(7 * xn + phase);
+    const bulgeR = (xn: number, u: number): number => {
+      const z = (xn - centre(u)) / breadth;
+      return girth + pressure(u) * Math.exp(-1.32 * z * z);
+    };
+    const tubePath = (yScale: number, zScale: number) => (s: number, u: number): [number, number, number] => {
+      const xn = (s * 2 - 1) * 0.78;
+      const w = width(u);
+      const h = height(u);
+      const r = bulgeR(xn, u) * h;
+      return [xn * w, h * sleeveY(xn) + r * yScale, r * zScale];
+    };
+    const cottonPos = (zOff: number) => (u: number): [number, number, number] => {
+      const x = centre(u);
+      return [x * width(u), height(u) * sleeveY(x), zOff * height(u)];
+    };
+    const cottonSize: [(u: number) => number, (u: number) => number] = [
+      (u) => width(u) * breadth * load(u),
+      (u) => k * (girth + loft * (quiet ? 0.72 : 1)) * 0.96 * load(u),
+    ];
+    const scaledCotton = (factor: number): [(u: number) => number, (u: number) => number] => [
+      (u) => cottonSize[0](u) * factor,
+      (u) => cottonSize[1](u) * factor,
+    ];
+    const bandW = (base: number) => (u: number): number => base * k * open(u);
+    const seamW = (u: number): number => 0.095 * k * open(u);
+    const ribbonAlpha = (u: number): number => (u < 0.9 ? 1 : Math.max(0, (0.975 - u) / 0.075));
+
     fx.shape(cottonSleeve, {
-      name: 'sleeve', size: [width, height], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'sleeve', pos: [0, 0, -0.32 * k], facing: 'upright', size: [width, height], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: profile,
     });
+    // Rear cloth wall and upper/lower back arches curving behind the travelling bulge.
+    fx.ribbon({
+      name: 'sleeve', path: tubePath(0, -1.05), width: bandW(0.28), taper: () => 1, segments: 24,
+      color: ['secondary', 'primary', 'secondary'], alpha: ribbonAlpha, glow: 0,
+    });
+    fx.ribbon({
+      name: 'sleeve', path: tubePath(0.76, -0.64), width: bandW(0.14), taper: () => 1, segments: 24,
+      color: ['secondary', 'primary', 'secondary'], alpha: ribbonAlpha, glow: 0,
+    });
+    fx.ribbon({
+      name: 'sleeve', path: tubePath(-0.76, -0.64), width: bandW(0.14), taper: () => 1, segments: 24,
+      color: ['secondary', 'primary', 'secondary'], alpha: ribbonAlpha, glow: 0,
+    });
+    // Layered and crossed tufts give the moving batting real volume from every camera angle.
     fx.shape(cottonTuft, {
-      name: 'cotton',
-      pos: u => {
-        const x = centre(u);
-        return [x * width(u), height(u) * (sag * (1.5*x*x - 0.5) + 0.025*Math.sin(7*x + phase))];
-      },
-      size: [u => width(u) * breadth * load(u), u => k * (girth + loft * (quiet ? 0.72 : 1)) * 0.96 * load(u)],
+      name: 'cotton', pos: cottonPos(-0.18), facing: 'upright', size: scaledCotton(0.86),
+      color: 'primary', color2: 'secondary', color3: 'secondary', glow: 0,
+      p: { phase: phase + 0.4, roll: u => (quiet ? 0.15 : 1.65) * progress(u) - 0.3, fuzz: 0.095 },
+    });
+    fx.shape(cottonTuft, {
+      name: 'cotton', pos: cottonPos(0), facing: [0.65, 0, 0.76], size: scaledCotton(0.86),
+      color: 'core', color2: 'primary', color3: 'secondary', glow: 0,
+      p: { phase: phase + 1.1, roll: u => (quiet ? 0.15 : 1.65) * progress(u) + 0.5, fuzz: 0.095 },
+    });
+    fx.shape(cottonTuft, {
+      name: 'cotton', pos: cottonPos(0), facing: [-0.65, 0, 0.76], size: scaledCotton(0.86),
+      color: 'core', color2: 'primary', color3: 'secondary', glow: 0,
+      p: { phase: phase + 2.2, roll: u => (quiet ? 0.15 : 1.65) * progress(u) - 0.6, fuzz: 0.095 },
+    });
+    fx.shape(cottonTuft, {
+      name: 'cotton', pos: cottonPos(0), facing: 'upright', size: cottonSize,
       color: 'core', color2: 'primary', color3: 'secondary', glow: 0,
       p: { phase, roll: u => (quiet ? 0.15 : 1.65) * progress(u), fuzz: 0.095 },
     });
+    // Front stitched selvages and 3D hem bands bowing forward around the cotton plug.
+    fx.ribbon({
+      name: 'hems', path: tubePath(0.66, 0.74), width: seamW, taper: () => 1, segments: 24,
+      color: ['accent', 'primary', 'accent'], alpha: ribbonAlpha, glow: 0,
+    });
+    fx.ribbon({
+      name: 'hems', path: tubePath(-0.66, 0.74), width: seamW, taper: () => 1, segments: 24,
+      color: ['accent', 'primary', 'accent'], alpha: ribbonAlpha, glow: 0,
+    });
     fx.shape(cottonSleeve, {
-      name: 'hems', size: [width, height], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'hems', pos: [0, 0, 0.34 * k], facing: 'upright', size: [width, height], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { ...profile, front: 1 },
     });
     fx.sound('hit', { at: fx.duration * (0.092 + transit * 0.94), pitch: 0.76, volume: 0.22 });

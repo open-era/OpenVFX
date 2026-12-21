@@ -56,20 +56,34 @@ export default defineEffect({
     const calm = fx.reduced;
     const rail = -1.04 * k * travel;
     const x = (s: number) => (span * (2 * s - 1) - 0.22) * k;
+    // Built in 3D: the timeline is a track that arcs through depth, nearest the viewer at the sapling
+    // and receding toward the mature tree. The four trees stand upright in space along that curve,
+    // each at its own depth and turned a little about the vertical like a grove receding around the
+    // bend; the playhead slice rides the same curve, and the ticks lean out into depth as pegs on
+    // the rail. Flat hosts ignore z and facing and project the original drawing.
+    const ARC = 0.92;
+    const depth = (s: number) => ARC * Math.cos(Math.PI * Math.min(1, Math.max(0, s))) * k;
+    // Track parameter of an x position along the rail.
+    const along = (xp: number) => (xp / k + span + 0.22) / (2 * span);
     const close = (u: number) => 1 - smooth((u - 0.83) / 0.15);
     const show = (u: number) => smooth(u / 0.09) * close(u);
     const age = (u: number) => smooth((u - 0.08) / slide);
     const cursor = (u: number) => travel * x(calm ? 0.76 : age(u));
     const ticks = 3 * Math.round(divisions);
-    fx.ribbon({ alpha: show, name: 'rail', segments: 4, taper: () => 1, path: s => [x(s), rail],
+    fx.ribbon({ alpha: show, name: 'rail', segments: 14, taper: () => 1, path: s => [x(s), rail, depth(s)],
       width: u => 0.134 * k * show(u), color: 'secondary' });
     for (let i = 0; i <= ticks; i++) {
       const major = i % (ticks / 3) === 0;
       const h = (major ? 0.34 : 0.205) * k;
-      fx.ribbon({ alpha: show, name: 'years', segments: 3, taper: () => 1, path: (s, u) => [x(i / ticks), rail + (0.12 - s) * h * show(u)],
+      const zt = depth(i / ticks);
+      fx.ribbon({ alpha: show, name: 'years', segments: 3, taper: () => 1,
+        path: (s, u) => [x(i / ticks), rail + (0.12 - s) * h * show(u), zt + (s - 0.12) * h * 0.6 * show(u)],
         width: u => (major ? 0.104 : 0.074) * k * show(u), color: major ? 'accent' : 'primary' });
     }
-    fx.ribbon({ alpha: show, name: 'progress', segments: 5, path: (s, u) => [x(0) + s * (cursor(u) - x(0)), rail],
+    fx.ribbon({ alpha: show, name: 'progress', segments: 10, path: (s, u) => {
+        const xp = x(0) + s * (cursor(u) - x(0));
+        return [xp, rail, depth(along(xp))];
+      },
       width: u => 0.102 * k * show(u), color: ['primary', 'accent', 'core'], glow: 0.45 });
 
     for (let i = 0; i < 4; i++) {
@@ -80,14 +94,19 @@ export default defineEffect({
       // Keep every root planted. The next tree opens just ahead of the marker.
       const grow = (u: number) => calm ? 0.94 : 0.46 + 0.54 * smooth((age(u) - stage + 0.21) / 0.21);
       const size = (u: number) => smooth((u - 0.017 * i) / 0.1) * close(u) * grow(u);
-      fx.shape(ageTree, { name: 'trees', pos: u => [x(stage), rail + (0.115 * k + 0.89 * high) * size(u)],
+      const zTree = depth(stage);
+      const yaw = 0.18 + (stage - 0.5) * 0.34;
+      const face = [Math.sin(yaw), 0, Math.cos(yaw)] as [number, number, number];
+      fx.shape(ageTree, { name: 'trees', pos: u => [x(stage), rail + (0.115 * k + 0.89 * high) * size(u), zTree],
+        facing: face,
         size: [u => wide * size(u), u => high * size(u)],
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.08,
         p: { age: stage, branch: trunk, spread, lean, bud: u => 0.65 + 0.35 * grow(u) } });
-      fx.shape(disc, { name: 'years', pos: [x(stage), rail], size: u => 0.188 * k * show(u),
+      fx.shape(disc, { name: 'years', pos: [x(stage), rail, zTree], facing: face, size: u => 0.188 * k * show(u),
         color: 'accent', p: { radius: 0.61, hole: -0.1 } });
     }
-    fx.shape(yearSlice, { name: 'woodSlice', pos: u => [cursor(u), rail],
+    fx.shape(yearSlice, { name: 'woodSlice', pos: u => { const xp = cursor(u); return [xp, rail, depth(along(xp))]; },
+      facing: 'upright',
       size: u => marker * k * show(u), color: 'primary', color2: 'secondary', color3: 'core', glow: 0.42,
       p: { count: Math.round(rings), phase: fx.rand.next() * 6.28, years: age, light: calm ? 0.35 : 1 } });
     fx.sound('hit', { at: 0.08 * fx.duration, pitch: 1.4, volume: 0.16 });

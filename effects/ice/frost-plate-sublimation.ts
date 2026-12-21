@@ -36,6 +36,11 @@ export default defineEffect({
     const r = radius * k;
     const phase = fx.rand.range(-2.8, 2.8);
     const shrink = (u: number) => 1 - ease.smooth(u);
+    // The face is centred half an edge above the prism centre in the artwork.
+    // Offset it along the tilted surface so the fern stays over the origin.
+    const slope = 0.84;
+    const inset = 0.77 * slope;
+    const plateZ = (size: number) => size * inset * thickness * 0.5;
     // Each pair of vents starts on the receding shoulders of the prism.
     for (let i = 0; i < 5; i++) {
       const t = 0.035 + i * 0.18;
@@ -47,9 +52,11 @@ export default defineEffect({
         const drift = fx.rand.range(-0.22, 0.1) * side * k;
         const lift = height * k * fx.look.gravity * (fx.reduced ? 0.36 : fx.rand.range(0.68, 0.98));
         const width = mistWidth * k * fx.rand.range(0.96, 1.31);
+        const rim = Math.min(0.49 * reach, 0.97 * (0.94 * reach - Math.abs(x)));
+        const z = (i % 2 ? side : -side) * inset * rim;
         fx.volume({
           name: 'mist', material: 'steam', fallback: billow, at, dur,
-          pos: u => [x + drift * u + fx.look.wind * 0.5 * (dur * u) ** 2, reach * 0.09 + lift * u],
+          pos: u => [x + drift * u + fx.look.wind * 0.5 * (dur * u) ** 2, reach * 0.09 + lift * u, z],
           size: u => width * ease.outCubic(u) * (1.5 - 0.5 * u) * (1 - u ** 5),
           thickness: 0.86, density: 1, turbulence: 1.0, flow: 0.5,
           color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.06,
@@ -72,6 +79,7 @@ export default defineEffect({
     });
     fx.shape(frostPlate, {
       name: 'plate', dur: shrinkTime, size: [u => r * shrink(u), u => r * 0.77 * shrink(u)],
+      facing: [0, slope, Math.sqrt(1 - slope * slope)], pos: u => [0, 0, plateZ(r * shrink(u))],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { phase, thickness, fern, wear: u => 0.012 + 0.22 * u * u },
     });

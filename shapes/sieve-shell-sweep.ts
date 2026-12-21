@@ -59,3 +59,152 @@ export const beachScallop = defineShape({
     return vec4(inked(shell, d), fillw(d, 0.56));
   }`,
 });
+
+// Solid geometry in the same local units as the drawn shapes above (right x, depth y, height z),
+// standing upright and facing the viewer: a solid rolled rim, a bowed wire screen and the solid grip.
+type Solid = { kind: 'custom'; positions: number[]; indices: number[] };
+
+/** Radius of the bowed wire screen in the drawing's uv plane. */
+export const WIRE_RADIUS = 0.765;
+/** How far the wire screen bows away from the rim plane at its middle, in uv units. */
+export const WIRE_SAG = 0.055;
+const WIRE_WARP = 0.84;
+const WIRE_CURVE = 0.24;
+const RIM_MAJOR = 0.815;
+const RIM_RADIAL = 0.099;
+const RIM_DEPTH = 0.075;
+
+function builder() {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const point = (x: number, y: number, z: number): number => {
+    positions.push(x, y, z);
+    return positions.length / 3 - 1;
+  };
+  const tri = (a: number, b: number, c: number): void => { indices.push(a, b, c); };
+  const quad = (a: number, b: number, c: number, d: number): void => { tri(a, b, c); tri(a, c, d); };
+  return { positions, indices, point, tri, quad };
+}
+type Kit = ReturnType<typeof builder>;
+
+/** A torus ring standing upright in the x-z plane, its elliptical tube spreading in depth y. */
+function addRing(b: Kit, cx: number, cz: number, major: number, radial: number, depth: number,
+  segments: number, tube: number): void {
+  const ring: number[][] = [];
+  for (let i = 0; i < segments; i++) {
+    const phi = (i * 2 * Math.PI) / segments;
+    const c = Math.cos(phi), s = Math.sin(phi);
+    const row: number[] = [];
+    for (let j = 0; j < tube; j++) {
+      const th = (j * 2 * Math.PI) / tube;
+      const r = major + radial * Math.cos(th);
+      row.push(b.point(cx + c * r, depth * Math.sin(th), cz + s * r));
+    }
+    ring.push(row);
+  }
+  for (let i = 0; i < segments; i++) {
+    const a = ring[i]!, n = ring[(i + 1) % segments]!;
+    for (let j = 0; j < tube; j++) {
+      const k = (j + 1) % tube;
+      b.quad(a[j]!, n[j]!, n[k]!, a[k]!);
+    }
+  }
+}
+
+/** Points along one bowed sieve wire, from the rolled lip at one side to the other. */
+function wirePoints(verticalLine: boolean, c: number): WirePoint[] {
+  const qmax = WIRE_RADIUS * (WIRE_WARP + WIRE_CURVE * WIRE_RADIUS * WIRE_RADIUS);
+  const span = Math.sqrt(Math.max(0, qmax * qmax - c * c));
+  const out: WirePoint[] = [];
+  for (let i = 0; i < 5; i++) {
+    const t = span * (i / 2 - 1);
+    const qx = verticalLine ? t : c;
+    const qy = verticalLine ? c : t;
+    let r = Math.hypot(qx, qy);
+    for (let n = 0; n < 6; n++) r = Math.hypot(qx, qy) / (WIRE_WARP + WIRE_CURVE * r * r);
+    const w = WIRE_WARP + WIRE_CURVE * r * r;
+    const ax = qx / w, ay = qy / w;
+    out.push({ x: (ax + ay) * Math.SQRT1_2, y: (ay - ax) * Math.SQRT1_2, r });
+  }
+  return out;
+}
+
+export type WirePoint = { x: number; y: number; r: number };
+
+/** One continuous path through every wire of both families, joined by short arcs along the inner rim. */
+export function sieveWirePath(cells: number): WirePoint[] {
+  const qmax = WIRE_RADIUS * (WIRE_WARP + WIRE_CURVE * WIRE_RADIUS * WIRE_RADIUS);
+  const reach = Math.ceil(qmax * cells);
+  const path: WirePoint[] = [];
+  const join = (pts: WirePoint[], reverse: boolean): void => {
+    const list = reverse ? [...pts].reverse() : pts;
+    const last = path[path.length - 1];
+    if (last) {
+      const a0 = Math.atan2(last.y, last.x), a1 = Math.atan2(list[0]!.y, list[0]!.x);
+      let da = a1 - a0;
+      while (da > Math.PI) da -= 2 * Math.PI;
+      while (da < -Math.PI) da += 2 * Math.PI;
+      for (let i = 1; i <= 3; i++) {
+        const a = a0 + da * (i / 4);
+        path.push({ x: Math.cos(a) * WIRE_RADIUS, y: Math.sin(a) * WIRE_RADIUS, r: WIRE_RADIUS });
+      }
+    }
+    for (const p of list) path.push(p);
+  };
+  let flip = false;
+  for (const vertical of [false, true]) {
+    for (let k = -reach; k <= reach; k++) {
+      const c = k / cells;
+      if (Math.abs(c) < qmax) {
+        join(wirePoints(vertical, c), flip);
+        flip = !flip;
+      }
+    }
+  }
+  return path;
+}
+
+/** The rolled metal lip of the sieve as a solid upright ring around the wire screen. */
+export function sieveRimSolid(): Solid {
+  const b = builder();
+  addRing(b, 0, 0.914, RIM_MAJOR, RIM_RADIAL, RIM_DEPTH, 24, 6);
+  return { kind: 'custom', positions: b.positions, indices: b.indices };
+}
+
+const GRIP_SIDES = 8;
+
+/** A rounded bar along x, its elliptical section sized by vertical half h and depth half d. */
+function addBar(b: Kit, x0: number, x1: number, h0: number, d0: number, h1: number, d1: number, cz: number): void {
+  const ring = (x: number, h: number, d: number): number[] => {
+    const pts: number[] = [];
+    for (let i = 0; i < GRIP_SIDES; i++) {
+      const a = (i * 2 * Math.PI) / GRIP_SIDES;
+      pts.push(b.point(x, d * Math.sin(a), cz + h * Math.cos(a)));
+    }
+    return pts;
+  };
+  const a = ring(x0, h0, d0), c = ring(x1, h1, d1);
+  for (let i = 0; i < GRIP_SIDES; i++) {
+    const j = (i + 1) % GRIP_SIDES;
+    b.quad(a[i]!, c[i]!, c[j]!, a[j]!);
+  }
+  const cap = (pts: number[], x: number, cz: number, outward: boolean): void => {
+    const mid = b.point(x, 0, cz);
+    for (let i = 0; i < GRIP_SIDES; i++) {
+      const j = (i + 1) % GRIP_SIDES;
+      if (outward) b.tri(mid, pts[i]!, pts[j]!);
+      else b.tri(mid, pts[j]!, pts[i]!);
+    }
+  };
+  cap(a, x0, cz, false);
+  cap(c, x1, cz, true);
+}
+
+/** The solid handle upright beside the rim: rounded bar, bound neck and the hang loop. */
+export function sieveGripSolid(): Solid {
+  const b = builder();
+  addBar(b, -0.52, 0.91, 0.205, 0.082, 0.168, 0.072, 1.695);
+  addBar(b, 0.44, 0.6, 0.218, 0.092, 0.208, 0.086, 1.695);
+  addRing(b, -0.65, 1.695, 0.156, 0.056, 0.055, 12, 5);
+  return { kind: 'custom', positions: b.positions, indices: b.indices };
+}

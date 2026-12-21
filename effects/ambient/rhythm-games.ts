@@ -18,13 +18,15 @@ const BELOW = 0.5;
  * `calm` is the reduced-motion version: the notes crawl at half the pace and nothing is flung off the line.
  */
 function highway(fx: Fx<Param>, calm: boolean): void {
-  const n = Math.round(fx.p.laneCount);
-  const cells = calm ? Math.max(2, Math.round(fx.p.noteSpeed / 2)) : Math.round(fx.p.noteSpeed);
-  const fill = Math.round(fx.p.notes);
-  const L = fx.p.length;
-  const hw = fx.p.laneWidth / 2;
-  const pitch = fx.p.laneWidth + fx.p.laneGap;
-  const width = n * pitch - fx.p.laneGap;
+  const {
+    laneCount, noteSpeed, laneGap, laneWidth, notes, length: L, noteSize, hitFlash: hot, guide,
+  } = fx.p as Record<Param, number>;
+  const n = Math.round(laneCount);
+  const cells = calm ? Math.max(2, Math.round(noteSpeed / 2)) : Math.round(noteSpeed);
+  const fill = Math.round(notes);
+  const hw = laneWidth / 2;
+  const pitch = laneWidth + laneGap;
+  const width = n * pitch - laneGap;
   const shift = fx.rand.int(7);
   const hh = (L + BELOW) / 2;
   const yc = (L - BELOW) / 2;
@@ -32,29 +34,28 @@ function highway(fx: Fx<Param>, calm: boolean): void {
   // The same pattern the shape draws: a note sits in cell c of lane i when this is true.
   const has = (i: number, c: number): boolean => ((((c % cells) + cells) % cells) * 5 + i * 3 + shift) % 7 < fill;
   const closeIn = { size: (e: number): number => 1 - ease.in(e) };
-  const hot = fx.p.hitFlash;
 
-  // The rails between the lanes, from just under the line to the far end.
+  // The rails between the lanes, lying on the floor just above the lane surface to avoid z-fighting.
   for (let j = 0; j <= n; j += 1) {
     const rx = (j - n / 2) * pitch;
     fx.shape(laneBar, {
-      name: 'rails', pos: [rx, yc], size: [0.15, hh], color: 'primary', color2: 'secondary', glow: 0,
+      name: 'rails', space: 'ground', pos: [rx, yc, 0.03], size: [0.15, hh], color: 'primary', color2: 'secondary', glow: 0,
       p: { core: 0.3, round: 1 }, close: closeIn,
     });
   }
 
-  // The judgment line.
+  // The judgment line raised slightly above the rails at the front edge of the highway.
   fx.shape(laneBar, {
-    name: 'line', pos: [0, 0], size: [width / 2 + 0.2 + 0.2, 0.23], color: 'primary', color2: 'core', glow: 0,
+    name: 'line', space: 'ground', pos: [0, 0, 0.06], size: [width / 2 + 0.2 + 0.2, 0.23], color: 'primary', color2: 'core', glow: 0,
     alpha: (u) => 0.85 + 0.15 * pulse(cells)(u), p: { core: 0.5, round: 1 }, close: closeIn,
   });
 
-  // The lanes: notes, guide and receptor, one shape each.
+  // The lanes: notes, guide and receptor, stretched out along the floor away from the judgment line.
   for (let i = 0; i < n; i += 1) {
     fx.shape(laneNotes, {
-      name: 'lanes', pos: [x(i), yc], size: [hw + 0.1, hh], color: 'secondary', color2: 'accent', color3: 'core', glow: 0.7,
+      name: 'lanes', space: 'ground', pos: [x(i), yc, 0], size: [hw + 0.1, hh], color: 'secondary', color2: 'accent', color3: 'core', glow: 0.7,
       p: {
-        lane: i, cells, shift, fill, qw: hw + 0.1, qh: hh, line: -yc, view: L, hw, noteW: hw * 0.8, noteH: 0.26 * fx.p.noteSize, guide: fx.p.guide, hit: Math.min(1, 0.3 + hot),
+        lane: i, cells, shift, fill, qw: hw + 0.1, qh: hh, line: -yc, view: L, hw, noteW: hw * 0.8, noteH: 0.26 * noteSize, guide, hit: Math.min(1, 0.3 + hot),
       },
       close: closeIn,
     });
@@ -69,7 +70,9 @@ function highway(fx: Fx<Param>, calm: boolean): void {
         if (has(i, c)) {
           fx.sprites({
             name: 'sparks', sprite: 'spark', at: (PERIOD * c) / cells, count: sparks * fx.intensity, emit: 0.03, life: [0.2, 0.42],
-            from: { shape: 'box', w: hw * 1.2, h: 0.04, at: [x(i), 0.05] }, dir: Math.PI / 2, spread: 1.3, speed: [1.6, 3.6], gravity: 7,
+            from: { shape: 'box', w: hw * 1.2, h: 0.04, at: [x(i), 0.05] },
+            depthOffset: (p) => (p.r[3] - 0.5) * hw * 1.4,
+            dir: Math.PI / 2, spread: 1.3, speed: [1.6, 3.6], gravity: 7,
             drag: 0.6, size: [0.05, 0.09], aspect: [2, 3.2], sizeOver: flat ? keys([0, 1], [0.6, 1], [1, 0]) : ramp(1, 0.2),
             alphaOver: flat ? undefined : (u) => 1 - u * u, color: ['core', 'accent', 'primary'], glow: 1,
           });
@@ -80,7 +83,7 @@ function highway(fx: Fx<Param>, calm: boolean): void {
 
   // The line's light, a little brighter on every beat of the pattern.
   fx.light({
-    name: 'light', pos: [0, 0.2], color: 'primary', radius: width * 0.55 + 1, intensity: (u) => 0.5 + 0.3 * hot * pulse(cells)(u),
+    name: 'light', space: 'ground', pos: [0, 0.2], color: 'primary', radius: width * 0.55 + 1, intensity: (u) => 0.5 + 0.3 * hot * pulse(cells)(u),
   });
   fx.sound('sweep', { loop: true, volume: 0.3 });
 }
@@ -90,6 +93,7 @@ export default defineEffect({
   title: 'Rhythm lanes',
   category: 'ambient',
   objects: ['rails'],
+  kind: 'pathpulse',
   use: 'The backdrop of a rhythm game: lanes of notes stream toward a glowing judgment line. Play it at the middle of the line and stop it when the song ends.',
   find: {
     en: ['rhythm game', 'note highway', 'lanes', 'falling notes', 'music game', 'beat lanes', 'judgment line', 'lane rush', 'dance game'],

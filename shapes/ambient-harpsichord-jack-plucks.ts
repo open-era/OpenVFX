@@ -308,3 +308,165 @@ vec4 shape(vec2 uv) {
   return vec4(col, clamp(a, 0.0, 1.0));
 }`,
 });
+
+// ---- Solid 3D geometry for the wooden jack and hopper rail (built in space, 2D views use the drawn faces).
+
+export interface ExtrudeSolid {
+  kind: 'extrude';
+  outline: readonly (readonly [number, number])[];
+  depth: number;
+  bevel: number;
+}
+
+const solidCache = new Map<string, ExtrudeSolid | { solid: ExtrudeSolid; bottom: number }[]>();
+const r4 = (v: number): number => Math.round(v * 1e4) / 1e4;
+
+/** Rounded rail outline with a central slot notch cut down from the top edge. Local [right, up], origin at its centre. */
+export function harpsichordHopperSolid(args: {
+  halfW: number; halfH: number; slotHalf: number; notchDepth: number; corner: number; depth: number;
+}): ExtrudeSolid {
+  const key = 'h:' + r4(args.halfW) + ':' + r4(args.halfH) + ':' + r4(args.slotHalf) + ':' + r4(args.notchDepth) + ':' + r4(args.corner) + ':' + r4(args.depth);
+  const hit = solidCache.get(key);
+  if (hit && !Array.isArray(hit)) return hit;
+  const hw = args.halfW;
+  const hh = args.halfH;
+  const r = Math.max(0.001, Math.min(args.corner, hw * 0.35, hh * 0.42));
+  const sw = Math.max(0.002, Math.min(args.slotHalf, hw - r - 0.005));
+  const ny = Math.max(-hh + r + 0.002, hh - Math.max(0.001, args.notchDepth));
+  const pts: [number, number][] = [];
+  const push = (x: number, y: number): void => {
+    const r = [r4(x), r4(y)] as [number, number];
+    const last = pts[pts.length - 1];
+    if (!last || last[0] !== r[0] || last[1] !== r[1]) pts.push(r);
+  };
+  const arc = (cx: number, cy: number, a0: number, a1: number): void => {
+    for (let i = 0; i <= 2; i += 1) {
+      const a = a0 + ((a1 - a0) * i) / 2;
+      push(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+  };
+  // Walk counterclockwise: bottom edge, right side, top with the slot notch, left side.
+  arc(hw - r, -hh + r, -Math.PI / 2, 0);
+  arc(hw - r, hh - r, 0, Math.PI / 2);
+  push(sw, hh);
+  push(sw, ny);
+  push(-sw, ny);
+  push(-sw, hh);
+  arc(-hw + r, hh - r, Math.PI / 2, Math.PI);
+  arc(-hw + r, -hh + r, Math.PI, Math.PI * 1.5);
+  const bevel = Math.min(args.depth * 0.22, r * 0.45, hh * 0.18);
+  const solid: ExtrudeSolid = { kind: 'extrude', outline: pts, depth: args.depth, bevel: Math.max(0, bevel) };
+  solidCache.set(key, solid);
+  return solid;
+}
+
+/** Corners where the angled plectrum quill protrudes past the jack's right edge, from its lower to upper crossing. */
+function plectrumPath(hw: number): [number, number][] {
+  const a = 0.26;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const cx = 1.45 * hw;
+  const cy = -1.15 * hw;
+  const rx = 0.95 * hw;
+  const ry = 0.24 * hw;
+  const corner = (su: number, sv: number): [number, number] => [
+    cx + su * rx * c - sv * ry * s,
+    cy + su * rx * s + sv * ry * c,
+  ];
+  const poly: [number, number][] = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+  // Clip the quill rectangle to the part right of the shaft edge x = hw.
+  const out: [number, number][] = [];
+  for (let i = 0; i < poly.length; i += 1) {
+    const A = poly[i]!;
+    const B = poly[(i + 1) % poly.length]!;
+    const ina = A[0] >= hw;
+    const inb = B[0] >= hw;
+    if (ina) out.push(A);
+    if (ina !== inb) {
+      const t = (hw - A[0]) / (B[0] - A[0]);
+      out.push([hw, A[1] + t * (B[1] - A[1])]);
+    }
+  }
+  const onEdge = out.filter((p) => Math.abs(p[0] - hw) <= 1e-9).sort((p, q) => p[1] - q[1]);
+  if (onEdge.length < 2) return [];
+  const lower = onEdge[0]!;
+  const upper = onEdge[onEdge.length - 1]!;
+  const start = out.indexOf(lower);
+  if (start < 0) return [];
+  const path: [number, number][] = [];
+  let stop = false;
+  for (let n = 1; n < out.length && !stop; n += 1) {
+    const p = out[(start + n) % out.length]!;
+    if (Math.abs(p[0] - hw) <= 1e-9 && Math.abs(p[1] - upper[1]) <= 1e-9) stop = true;
+    else if (p[0] > hw + 1e-9) path.push(p);
+  }
+  return path;
+}
+
+/**
+ * Solid pieces of the wooden jack, each in the tip frame (origin at the tip centre, up 0 at the tip, down negative):
+ * a crown with the angled plectrum quill and felt damper flag, then rectangular shaft sections below it. Each piece
+ * records `bottom`, how far below the tip its lower end reaches, so a piece only draws once its foot is above the floor.
+ */
+export function harpsichordJackSolids(args: {
+  halfW: number; crownLen: number; segLen: number; segCount: number; depth: number;
+}): readonly { solid: ExtrudeSolid; bottom: number }[] {
+  const hw = args.halfW;
+  const L = args.crownLen;
+  const depth = args.depth;
+  const key = 'j:' + r4(hw) + ':' + r4(L) + ':' + r4(args.segLen) + ':' + args.segCount + ':' + r4(depth);
+  const hit = solidCache.get(key);
+  if (hit && Array.isArray(hit)) return hit;
+  const r = Math.min(0.18 * hw, L * 0.3);
+  const crownBevel = 0;
+  const pts: [number, number][] = [];
+  const push = (x: number, y: number): void => {
+    const q = [r4(x), r4(y)] as [number, number];
+    const last = pts[pts.length - 1];
+    if (!last || last[0] !== q[0] || last[1] !== q[1]) pts.push(q);
+  };
+  const arc = (cx: number, cy: number, a0: number, a1: number): void => {
+    for (let i = 0; i <= 2; i += 1) {
+      const a = a0 + ((a1 - a0) * i) / 2;
+      push(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+  };
+  // Bottom edge, right edge up to the plectrum quill, then around the quill.
+  push(-hw, -L);
+  push(hw, -L);
+  const quill = plectrumPath(hw);
+  for (const [x, y] of quill) push(x, y);
+  // Right edge up to the rounded crown, across the top, down the left side past the damper flag.
+  push(hw, -r);
+  arc(hw - r, -r, 0, Math.PI / 2);
+  push(-hw + r, 0);
+  arc(-hw + r, -r, Math.PI / 2, Math.PI);
+  const damTop = -0.33 * hw;
+  const damBot = -1.57 * hw;
+  const damX = -1.54 * hw;
+  if (damBot > -L + 0.002) {
+    push(-hw, damTop);
+    push(damX, damTop);
+    push(damX, damBot);
+    push(-hw, damBot);
+  }
+  push(-hw, -L);
+  const crown: ExtrudeSolid = { kind: 'extrude', outline: pts, depth, bevel: Math.max(0, crownBevel) };
+  const out: { solid: ExtrudeSolid; bottom: number }[] = [{ solid: crown, bottom: L }];
+  const segDepth = Math.max(0.001, args.segLen);
+  // Overlap neighbouring pieces so no internal cap is exposed at a joint.
+  const overlap = segDepth * 0.16;
+  for (let i = 0; i < args.segCount; i += 1) {
+    const top = L + i * segDepth - overlap;
+    const bot = L + (i + 1) * segDepth + overlap;
+    const seg: ExtrudeSolid = {
+      kind: 'extrude',
+      outline: [[-hw, -bot], [hw, -bot], [hw, -top], [-hw, -top]].map(([x, y]) => [r4(x!), r4(y!)] as [number, number]),
+      depth,
+      bevel: 0,
+    };
+    out.push({ solid: seg, bottom: bot });
+  }
+  solidCache.set(key, out);
+  return out;
+}

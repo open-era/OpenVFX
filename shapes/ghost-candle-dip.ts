@@ -1,5 +1,52 @@
 import { defineShape } from '../core/define.ts';
 
+/** Turn the pillar, its two wax runs and the bent wick as one batch per candle.
+ * Each ring is [centre x, centre away, height, radius, lip ripple, normal lift]. */
+export function vigilWax(w: number, h: number, run: number) {
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  type Ring = [number, number, number, number, number, number];
+  function turn(sides: number, rings: Ring[]) {
+    const start = positions.length / 3;
+    for (const [row, [x, y, z, radius, ripple, lift]] of rings.entries()) {
+      const base = start + row * sides;
+      for (let i = 0; i < sides; i++) {
+        const angle = 2 * Math.PI * i / sides;
+        const c = Math.cos(angle), s = Math.sin(angle);
+        positions.push((x + c * radius) * w, (y + s * radius) * w,
+          (z + ripple * Math.sin(4.37 * c + run * 8)) * h);
+        normals.push(c, s, lift);
+        if (row) {
+          const a = base + i, b = base + (i + 1) % sides;
+          indices.push(a - sides, b - sides, a, a, b - sides, b);
+        }
+      }
+    }
+    // The pool and underside are flat, not continuations of the rounded wall.
+    for (const end of [0, rings.length - 1]) {
+      const cap = positions.length / 3;
+      const base = 3 * (start + end * sides);
+      positions.push(...positions.slice(base, base + 3 * sides));
+      for (let i = 0; i < sides; i++) normals.push(0, 0, end ? 1 : -1);
+      for (let i = 1; i < sides - 1; i++) {
+        if (end) indices.push(cap, cap + i, cap + i + 1);
+        else indices.push(cap, cap + i + 1, cap + i);
+      }
+    }
+  }
+  turn(14, [[0, 0, 0, 0.81, 0, 0], [0, 0, 0.912, 0.81, 0.018, 0.12],
+    [0, 0, 0.865, 0.46, 0, 5]]);
+  function drip(x: number, length: number, radius: number) {
+    const y = -Math.sqrt(0.81 ** 2 - x ** 2);
+    const tip = 0.812 - 0.57 * length;
+    turn(5, [[x, y, tip - 0.33 * radius, radius * 0.45, 0, -1],
+      [x, y, tip, radius, 0, 0], [x, y, 0.897 + 0.018 * Math.sin(5.4 * x + run * 8), radius, 0, 1]]);
+  }
+  drip(-0.37, run, 0.145);
+  drip(0.49, 0.19, 0.104);
+  turn(4, [[0, 0, 0.85, 0.07, 0, 0], [-0.07, 0, 0.94, 0.07, 0, 0], [-0.117, 0, 1.014, 0.06, 0, 0.5]]);
+  return { kind: 'custom' as const, positions, normals, indices };
+}
+
 /** A rolled pillar, with a pool of wax cut into the top and two runs down the side. */
 export const vigilPillar = defineShape({
   name: 'vigil-pillar',

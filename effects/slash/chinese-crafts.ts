@@ -68,7 +68,15 @@ export default defineEffect({
       const flick = Math.max(0, (s - 0.8) / 0.2);
       return [lerp(-half, half, s), bow * Math.sin(Math.PI * s) + L * 0.08 * arc * flick * flick];
     };
-    const path = (s: number): [number, number] => point(s);
+    const bowZ = L * (0.22 + 0.08 * Math.abs(arc));
+    const zTilt = fx.rand.range(-0.08, 0.08) * L;
+    const point3 = (s: number): [number, number, number] => {
+      const [x, y] = point(s);
+      const flick = Math.max(0, (s - 0.8) / 0.2);
+      const z = bowZ * (Math.sin(Math.PI * s) - 0.35) + zTilt * (s - 0.5) - L * 0.06 * arc * flick * flick;
+      return [x, y, z];
+    };
+    const path = (s: number): [number, number, number] => point3(s);
     // The brush: eased, quick off the mark and slowing as it lifts.
     const drawn = (u: number): number => ease.outCubic(clamp01(u / pace));
     const drawnLate = (u: number): number => ease.outCubic(clamp01((u - 0.06) / pace));
@@ -80,7 +88,7 @@ export default defineEffect({
     // The bloom: the pigment sinking into the glaze either side of the line, a wider band that spreads after the
     // brush has passed and soaks away with it.
     fx.ribbon({
-      name: 'bleed', path: (s) => path(s), head: drawnLate, tail: wipe,
+      name: 'bleed', path: (s) => { const [x, y, z] = path(s); return [x, y, z - 0.04 * load]; }, head: drawnLate, tail: wipe,
       width: (u) => w * (flat ? 1.25 + bleed * 0.55 * ease.out(clamp01(u / (pace + 0.25))) : 1.6 + bleed * 2.2 * ease.out(clamp01(u / (pace + 0.25)))) * thin(u),
       taper: (s) => Math.min(1, s * 12) * (1 - 0.35 * s * taper), color: 'secondary', alpha: soft ? 0.38 : 1, glow: 0.6, segments: 32,
     });
@@ -92,12 +100,12 @@ export default defineEffect({
     });
     // A thin bright line on the wet pigment.
     fx.ribbon({
-      name: 'stroke', path: (s) => { const [x, y] = point(s); return [x, y + w * 0.18]; }, head: drawn, tail: wipe, width: (u) => w * 0.22 * thin(u),
+      name: 'stroke', path: (s) => { const [x, y, z] = point3(s); return [x, y + w * 0.18, z + w * 0.28]; }, head: drawn, tail: wipe, width: (u) => w * 0.22 * thin(u),
       taper: (s) => Math.min(1, s * 10) * Math.max(0.1, 1 - 0.9 * taper * s ** 1.3), color: 'core', alpha: soft ? 0.8 : 1, glow: 0.8, segments: 32,
     });
 
     // The bead of pigment on the tip of the brush, riding the line's leading end, and gone as the brush lifts.
-    const beadAt = (u: number): [number, number] => point(drawn(u));
+    const beadAt = (u: number): [number, number, number] => point3(drawn(u));
     const bead = keys([0, 0.6], [0.05, 1], [pace, 0.85], [Math.min(0.95, pace + 0.12), 0]);
     fx.shape(disc, {
       name: 'bead', pos: beadAt, size: (u) => (0.2 * load * chunk * bead(u)) / DISC, color: 'primary', color2: 'core', glow: 0.7,
@@ -106,11 +114,12 @@ export default defineEffect({
 
     // Pigment flicked off the tip as the brush lifts: real drops that fall.
     if (drops > 0) {
-      const [ex, ey] = point(1);
+      const [ex, ey, ez] = point3(1);
       fx.sprites({
         name: 'drops', sprite: 'drop', count: drops * k, at: pace * DURATION * 0.92, emit: 0.06, life: [0.3, 0.55],
         from: { shape: 'disc', r: 0.08, at: [ex, ey] }, dir: Math.PI * (0.3 + 0.1 * Math.sign(arc || 1)), spread: 1.3, speed: [1.6, 4.2], drag: 1.2, gravity: 7,
         size: [0.04 * load * chunk, 0.09 * load * chunk], sizeOver: fall(0.3), color: ['primary', 'accent'], glow: 0.7,
+        depthOffset: (p) => ez + (p.r[3] - 0.5) * 0.85 * (0.25 + 0.75 * p.u),
       });
     }
     // Specks settle in the glaze beside the line, a piece at a time once the brush has passed.
@@ -118,12 +127,14 @@ export default defineEffect({
       for (let i = 0; i < PIECES; i++) {
         const s0 = i / PIECES;
         const s1 = (i + 1) / PIECES;
+        const sz = point3((s0 + s1) / 2)[2];
         const n = Math.round((specks * (i + 1)) / PIECES) - Math.round((specks * i) / PIECES);
         const at = pace * DURATION * (1 - (1 - s1) ** (1 / 3)) + 0.04;
         fx.sprites({
           name: 'specks', sprite: 'mote', count: n * k, at, emit: 0.08, life: [0.25, 0.45],
           from: { shape: 'line', from: point(s0), to: point(s1) }, dir: Math.PI / 2, spread: Math.PI * 2, speed: [0.15, 0.5 * (0.5 + bleed)], drag: 3,
           size: [0.03 * chunk, 0.06 * chunk], sizeOver: keys([0, 0.4], [0.25, 1], [0.8, 0.8], [1, 0]), color: ['accent', 'primary', 'secondary'], glow: 0.6,
+          depthOffset: (p) => sz + (p.r[3] - 0.5) * 0.4 * (0.2 + 0.8 * p.u),
         });
       }
     }

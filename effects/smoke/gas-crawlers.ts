@@ -1,9 +1,29 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { gasFold } from '../../shapes/gas-crawlers.ts';
+
+/** A sheet's normal in effect axes (right, height, toward the viewer), turned by yaw and pitch. */
+const sheet = (yaw: number, pitch: number): Vec3 => {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+};
 
 function cloud(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
   const { radius, count, grain, swell, crawl, curl } = fx.p as Record<'radius' | 'count' | 'grain' | 'swell' | 'crawl' | 'curl', number>;
   const size = radius * Math.sqrt(fx.intensity);
+  // The bank rolls in space: the main body billows to the back, the curling front wisp and the
+  // low lane of lights lean out toward the viewer, and the upper lane curls back over the top.
+  // Each sheet sits on its own depth plane and turns to its own facing, so the bank has real
+  // thickness and its layers separate as the camera orbits. Flat hosts ignore z and facing and
+  // keep the exact place, size, colour and timing of the original 2D drawing.
+  const basePitch = 0.42; // the floor view's downward look at 0 degrees
+  const stage: readonly { z: number; yaw: number; pitch: number }[] = [
+    { z: -0.06, yaw: -0.03, pitch: -0.02 }, // gas body
+    { z: 0.12, yaw: 0.07, pitch: -0.06 },   // wisp: curling front edge
+    { z: 0.13, yaw: 0.055, pitch: -0.05 },  // specks: low lane, at the front
+    { z: 0.04, yaw: 0.02, pitch: 0.00 },    // specks: middle lane
+    { z: -0.11, yaw: -0.075, pitch: 0.05 }, // specks: upper lane, curled back over the top
+  ];
   const cells = Math.max(3, Math.round(count * Math.sqrt(fx.intensity)));
   const turn = 2 * Math.PI;
   const phase = (u: number) => calm ? 0.12 * Math.sin(turn * u) : turn * u;
@@ -15,15 +35,19 @@ function cloud(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
   const close = { size: keys([0, 1], [0.22, 0.93], [0.58, 0.36], [0.85, 0]) };
   fx.shape(gasFold, {
     name: 'gas', size, color: 'secondary', color2: 'primary', color3: 'accent',
+    pos: [0, 0, stage[0]!.z * size], facing: sheet(stage[0]!.yaw, basePitch + stage[0]!.pitch),
     p: { ...p, layer: 0 }, close,
   });
   fx.shape(gasFold, {
     name: 'wisp', size, color: 'primary', color2: 'accent',
+    pos: [0, 0, stage[1]!.z * size], facing: sheet(stage[1]!.yaw, basePitch + stage[1]!.pitch),
     p: { ...p, layer: 1 }, close,
   });
   for (const layer of [2, 3, 4]) {
+    const st = stage[layer - 1]!;
     fx.shape(gasFold, {
       name: 'specks', size, color: layer === 3 ? 'primary' : 'accent', color2: 'core', glow: 0.76,
+      pos: [0, 0, st.z * size], facing: sheet(st.yaw, basePitch + st.pitch),
       p: { ...p, layer }, close,
     });
   }

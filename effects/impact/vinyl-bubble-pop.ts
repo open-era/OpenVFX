@@ -1,6 +1,6 @@
 import { defineEffect, ease, keys, ramp } from '../../core/index.ts';
 import { disc, ring } from '../../shapes/basic.ts';
-import { vinylBacking, vinylPocket } from '../../shapes/vinyl-bubble-pop.ts';
+import { vinylBacking, vinylPocket, vinylPocketSolid } from '../../shapes/vinyl-bubble-pop.ts';
 
 export default defineEffect({
   id: 'impact.vinyl-bubble-pop',
@@ -69,7 +69,7 @@ export default defineEffect({
       });
       const inflation = (u: number) => 0.84*Math.sqrt(spread(u)*height*crown(u));
       fx.mesh({
-        name: 'bubble', geometry: 'dome', dur: life, pos: [x, y, 0],
+        name: 'bubble', geometry: vinylPocketSolid, dur: life, pos: [x, y, 0],
         size: u => r*inflation(u),
         color: 'primary', color2: 'secondary', color3: 'core', rim: 0.54, emissive: 0.04,
         fallback: { shape: vinylPocket, spec: {
@@ -82,13 +82,20 @@ export default defineEffect({
       fx.sprites({
         name: 'bubble', sprite: 'disc', life, count: 7, size: 0.062*r, color: 'core', glow: 0.12,
         from: { shape: 'point', at: [x, y+0.54*r] },
-        flight: { from3d: { shape: 'sphere', at: [x, y-0.54*r, 0.84*r], r: 0 } },
+        flight: { from3d: { shape: 'sphere', at: [x, y, 0.55*r], r: 0 } },
         each(p) {
           const scale = inflation(p.u), s = p.i / Math.max(1, p.n-1);
           const a = 0.16 + 0.66*s + lean - 0.18*p.u;
-          p.x -= 0.84*r*scale*Math.sin(a);
-          p.y += 0.54*r*(p.z ? 1-scale : scale*Math.cos(a)-1);
-          if (p.z) p.z += 0.84*r*(scale*Math.cos(a)-1);
+          if (p.z) {
+            // Spatial view: the glints ride the upper front of the leaning pocket.
+            const R3 = 1.12*r*scale, H3 = 0.95*r*scale;
+            p.x = x - 0.56*R3*Math.sin(a);
+            p.y = 0.10*r*scale + H3*(0.38 + 0.25*Math.cos(a));
+            p.z = 0.35*r*scale + 0.22*R3*Math.cos(a);
+          } else {
+            p.x -= 0.84*r*scale*Math.sin(a);
+            p.y += 0.54*r*(scale*Math.cos(a)-1);
+          }
           p.size *= scale*(0.65 + 0.55*Math.sin(Math.PI*s));
         },
       });
@@ -113,7 +120,7 @@ export default defineEffect({
         fx.sprites({
           name: 'snap', at: pop, life: tick, count: 1, sprite: 'spark',
           from: { shape: 'point', at: [x + dx*length*0.28, y + 0.36*r*height + dy*length*0.28] },
-          flight: { from3d: { shape: 'sphere', at: [x + dx*length*0.24, y + dy*length*0.24, 0.48*r*height], r: 0.06*r }, tilt: 0.52 },
+          flight: { from3d: { shape: 'sphere', at: [x + dx*length*0.26, 0.30*r*height + dy*length*0.26*0.55, 0.42*r*height], r: 0.06*r }, tilt: 0.52 },
           dir: angle, spread: 0, speed: 1.46*length/tick, drag: 10, rot: 'velocity',
           size: 0.064*r + 0.019*k, aspect: 3.6, sizeOver: u => 1-u*u,
           color: ['primary','core','accent'], glow: 0.35,

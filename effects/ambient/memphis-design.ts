@@ -27,7 +27,7 @@ interface Hop {
 export default defineEffect({
   id: 'ambient.memphis-design',
   title: 'Bouncing squiggle',
-  category: 'ambient',
+  category: 'ambient', kind: 'cord', objects: [],
   use: 'A bold pop-pattern flourish for a menu, title card or pause: a thick squiggle drops onto a flat panel, bounces three times and throws loops along its length at each landing.',
   find: {
     en: ['squiggle', 'bouncing squiggle', 'pop pattern', 'memphis', 'wavy line', 'retro pattern', 'playful background', 'loopy line', 'title card', 'menu decoration'],
@@ -76,12 +76,9 @@ export default defineEffect({
   },
   build(fx) {
     const k = fx.intensity;
-    const L = fx.p.length;
-    const amp = fx.p.amplitude;
-    const waves = fx.p.waves;
-    const top = fx.p.drop;
-    const bounce = fx.p.bounce;
-    const curl = fx.p.curl;
+    const { length: L, amplitude: amp, waves, drop: top, bounce, curl, thickness, confetti } = fx.p as Record<
+      'length' | 'amplitude' | 'waves' | 'drop' | 'bounce' | 'curl' | 'thickness' | 'confetti', number>;
+    const phase = fx.rand.range(-0.35, 0.35);
     const pix = fx.look.theme.pixel > 0;
     const chunk = fx.look.chunk;
 
@@ -124,16 +121,18 @@ export default defineEffect({
     };
 
     // The squiggle: a wave along x that rides the height, with loops thrown out of its crests by the packets.
-    const path = (lag: number, drop: number) => (s: number, u: number): [number, number] => {
+    const path = (lag: number, drop: number) => (s: number, u: number): [number, number, number] => {
       const t = (((u * PERIOD - lag) % PERIOD) + PERIOD) % PERIOD;
       const g = packet(s, t) * curl;
       const th = TAU * waves * s + 0.6;
       const a = amp * (1 + 0.45 * g);
       const loop = g * (L / (TAU * waves)) * 2.4;
-      return [L * (s - 0.5) + loop * Math.cos(th), FLOOR + height(t) + a * Math.sin(th) - drop];
+      const lift = height(t);
+      const z = (0.25 + 0.13 * lift + 0.42 * a * Math.cos(th + phase) + 0.33 * loop) * (lag ? 0.65 : 1);
+      return [L * (s - 0.5) + loop * Math.cos(th), FLOOR + lift + a * Math.sin(th) - drop, z - 0.4];
     };
     const edge = keys([0, 0], [0.05, 1], [0.94, 1], [1, 0]);
-    const wide = fx.p.thickness * Math.sqrt(chunk);
+    const wide = thickness * Math.sqrt(chunk);
     const close = { size: keys([0, 1], [0.5, 1], [0.9, 0]), alpha: keys([0, 1], [0.6, 1], [0.95, 0]) };
 
     // ---- the panel: a flat ground of colour with a grid of dots that swell a little at each landing.
@@ -146,7 +145,7 @@ export default defineEffect({
       return 0.21 * (1 + 0.4 * Math.min(b, 1));
     };
     fx.shape(memphisField, {
-      name: 'field', pos: [0, 0], size: PANEL / 0.92 * 0.92, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+      name: 'field', facing: 'upright', pos: [0, 0, -0.4], size: PANEL, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
       p: { half: 0.92, dots: 7, dot: swell, border: 0.03 * Math.sqrt(chunk) },
       close: { size: keys([0, 1], [0.7, 1], [0.95, 0]), alpha: keys([0, 1], [0.8, 1], [0.97, 0]) },
     });
@@ -154,7 +153,7 @@ export default defineEffect({
     // ---- the shadow on the floor: it shrinks and darkens as the squiggle rises and spreads as it lands.
     const shadow = (u: number): number => 0.35 + 0.65 * Math.max(0, 1 - height(u * PERIOD) / (top * 0.9));
     fx.shape(disc, {
-      name: 'shadow', pos: [0, FLOOR - 0.2], size: [(u) => 0.6 * L * 0.5 * shadow(u), (u) => 0.14 * shadow(u)], color: 'dark', color2: 'dark', glow: 0,
+      name: 'shadow', facing: 'upright', pos: [0, FLOOR - 0.2, -0.39], size: [(u) => 0.6 * L * 0.5 * shadow(u), (u) => 0.14 * shadow(u)], color: 'dark', color2: 'dark', glow: 0,
       alpha: (u) => edge(u), p: { radius: 0.8, hole: -1, bloom: 0 },
       close,
     });
@@ -162,7 +161,8 @@ export default defineEffect({
     // ---- confetti: pieces thrown up from the floor at each of the first three landings. They fall on real gravity.
     for (const h of hops.slice(0, 3)) {
       fx.sprites({
-        name: 'confetti', sprite: 'shard', at: h.land, dur: 0.9, count: fx.p.confetti * h.force * k, emit: 0.05, life: [0.5, 0.85],
+        name: 'confetti', sprite: 'shard', at: h.land, dur: 0.9, count: confetti * h.force * k, emit: 0.05, life: [0.5, 0.85],
+        depthOffset: p => -0.15 + (p.r[3] - 0.5) * amp + p.r[2] * h.force * p.u * 0.55,
         from: { shape: 'box', w: 0.85 * L, h: 0.05, at: [0, FLOOR + 0.05] }, dir: Math.PI / 2, spread: 0.9, speed: [2.0, 4.0],
         gravity: 7, drag: 0.6, size: [0.07, 0.13], sizeOver: pix ? keys([0, 1], [0.7, 1], [1, 0]) : keys([0, 1], [0.6, 1], [1, 0.1]),
         spin: [-6, 6], color: ['accent', 'core', 'primary'], glow: 0, close: { size: keys([0, 1], [0.4, 0]) },

@@ -6,43 +6,48 @@ type Knob = 'radius' | 'pulses' | 'depth' | 'texture' | 'flare' | 'count' | 'min
 const turn = 2 * Math.PI;
 
 function draw(fx: Fx<Knob>, calm: boolean) {
-  const p = fx.p;
-  const radius = p.radius * Math.sqrt(fx.intensity);
-  const beats = calm ? 1 : Math.round(p.pulses);
+  const { radius: radiusP, pulses, depth, texture, flare, count: countP, mint, fleckSize, tint } = fx.p as Record<Knob, number>;
+  const radius = radiusP * Math.sqrt(fx.intensity);
+  const beats = calm ? 1 : Math.round(pulses);
   const phase = fx.rand.next() * turn;
   const swell = (u: number, lag: number) => {
     const wave = 0.5 - 0.5 * Math.cos(turn * (u * beats - lag));
-    return 0.5 + (wave * wave - 0.5) * p.depth * (calm ? 0.22 : 1);
+    return 0.5 + (wave * wave - 0.5) * depth * (calm ? 0.22 : 1);
   };
   const close = { size: keys([0, 1], [0.18, 0.88], [0.78, 0], [1, 0]) };
-  const silver = (part: string) => fx.recoloured() || fx.recoloured(part) ? 0 : 0.94 * (1 - p.tint);
+  const silver = (part: string) => fx.recoloured() || fx.recoloured(part) ? 0 : 0.94 * (1 - tint);
+  // Keep the mist recessed behind the upright beating star while flecks orbit around it in crossed 3D rings.
   fx.shape(pulseMist, {
-    name: 'wash', size: radius, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-    p: { beat: u => swell(u, 0.12), silver: silver('wash'), grain: p.texture, drift: calm ? 0.02 : 0.36 },
+    name: 'wash', pos: [0, 0, -0.18 * radius], facing: 'upright',
+    size: radius, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+    p: { beat: u => swell(u, 0.12), silver: silver('wash'), grain: texture, drift: calm ? 0.02 : 0.36 },
     close,
   });
   fx.shape(pulseFlame, {
-    name: 'light', size: radius * 0.81, rot: u => 0.08 * Math.sin(phase + turn * u) * (calm ? 0 : 1),
+    name: 'light', pos: [0, 0, 0], facing: 'upright',
+    size: radius * 0.81, rot: u => 0.08 * Math.sin(phase + turn * u) * (calm ? 0 : 1),
     color: 'primary', color2: 'accent', color3: fx.recoloured('light', true) ? 'primary' : 'core',
-    glow: 0.5, p: { beat: u => swell(u, 0), reach: p.flare, silver: silver('light') }, close,
+    glow: 0.5, p: { beat: u => swell(u, 0), reach: flare, silver: silver('light') }, close,
   });
-  const n = Math.max(1, Math.round(p.count * fx.intensity));
+  const n = Math.max(1, Math.round(countP * fx.intensity));
   for (let i = 0; i < n; i++) {
     const a = phase + turn * (i + fx.rand.next() * 0.32) / n;
     const spread = 0.44 + 0.24 * fx.rand.next();
-    const scale = radius * p.fleckSize * (0.73 + 0.27 * fx.rand.next());
+    const scale = radius * fleckSize * (0.73 + 0.27 * fx.rand.next());
     const spin = (u: number) => a + (calm ? 0 : turn * u);
+    const orbitSign = i % 2 === 0 ? 1 : -1;
     fx.shape(pulseFleck, {
       name: 'flecks',
+      facing: 'upright',
       pos: u => {
         const r = radius * (spread + 0.08 * swell(u, 0.2));
         const theta = a + (calm ? 0 : 0.13 * Math.sin(spin(u)));
-        return [r * Math.cos(theta), 0.81 * r * Math.sin(theta)];
+        return [r * Math.cos(theta), 0.81 * r * Math.sin(theta), orbitSign * 0.78 * r * Math.sin(theta)];
       },
       rot: u => 0.32 * Math.sin(spin(u)),
       size: u => scale * (0.61 + 0.39 * swell(u, i / n)),
       color: 'secondary', color2: 'primary', color3: fx.recoloured('flecks', true) ? 'primary' : 'core',
-      glow: 0, p: { mint: p.mint, face: u => 0.76 + 0.24 * Math.cos(spin(u)), shine: u => Math.sin(spin(u)) },
+      glow: 0, p: { mint, face: u => 0.76 + 0.24 * Math.cos(spin(u)), shine: u => Math.sin(spin(u)) },
       close: { size: keys([0, 1], [0.44, 0], [1, 0]) },
     });
   }

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import { snowBoulder } from '../../shapes/snow-boulder.ts';
+import { SNOW_BOULDER_FOOT, snowBoulder, snowBoulderCrest, snowBoulderDepth, snowBoulderSolid } from '../../shapes/snow-boulder.ts';
 
 // Height in the rock's local coordinates; the outer planes form its two steep shoulders.
 function profile(x: number): number {
@@ -44,11 +44,28 @@ export default defineEffect({
     const { radius, height, count, size, sway, fall, spread, depth } = fx.p as Record<Controls, number>;
     const duration = fx.duration;
     const grain = fx.rand.range(0, 7);
-    const foot = height * 0.86;
+    const foot = height * SNOW_BOULDER_FOOT;
     const scale = (t: number) => ease.outCubic(clamp01(t / 0.26)) * ease.smooth(clamp01((duration - 0.12 - t) / 0.57));
+    const rockSize = (u: number): number => scale(u * duration);
+    // The boulder is a real solid rock in space: a front mass whose crown is the snow surface and a
+    // rear crag of the same crown standing behind it. Both are extruded through real depth with
+    // chamfered rims, so they hold up from every side; flat hosts draw their silhouettes.
+    fx.mesh({
+      name: 'boulder', dur: duration, geometry: snowBoulderCrest(radius, height), size: rockSize,
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.45, emissive: 0.06, fallback: 'none',
+    });
+    fx.mesh({
+      name: 'boulder', dur: duration, geometry: snowBoulderSolid(radius, height), size: rockSize,
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.45, emissive: 0.06, fallback: 'none',
+    });
+    // The original faceted drawing stays the boulder's face, stood upright on the front plane of
+    // the solid so its detail and colour carry into the 3D view, and flat hosts draw it exactly as
+    // before (the silhouettes behind it never show through its opaque face).
+    const faceZ = (u: number): number => (snowBoulderDepth(radius) / 2 + 0.004) * scale(u * duration);
     fx.shape(snowBoulder, {
-      name: 'boulder', dur: duration, pos: u => [0, foot * scale(u * duration)],
-      size: [u => radius * scale(u * duration), u => height * scale(u * duration)],
+      name: 'boulder', dur: duration, facing: 'upright',
+      pos: (u: number): [number, number, number] => [0, foot * scale(u * duration), faceZ(u)],
+      size: [(u: number): number => radius * scale(u * duration), (u: number): number => height * scale(u * duration)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { grain, tint: fx.recoloured('boulder') ? 1 : 0.36 },
     });

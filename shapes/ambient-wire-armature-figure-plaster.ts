@@ -54,6 +54,8 @@ export const wireArmature = defineShape({
     shimAmp: 0.8,
     /** Spread width of the shimmer band (0.35..1.8). */
     shimSpread: 1,
+    /** Zero for the axial frame, signed side for arms, twice that for legs. */
+    limb: 0,
   },
   glsl: `${ARMATURE_GLSL}
 vec4 shape(vec2 uv) {
@@ -91,10 +93,9 @@ vec4 shape(vec2 uv) {
   vec2 handL = elbL + vec2(0.05, -0.20);
   vec2 elbR = shR + vec2(0.09 + 0.03 * b, -0.20);
   vec2 handR = elbR + vec2(0.06, -0.17);
-  float dArms = min(
-    min(armSeg(uv, shL, elbL), armSeg(uv, elbL, handL)),
-    min(armSeg(uv, shR, elbR), armSeg(uv, elbR, handR))
-  ) - w * 0.90;
+  bool left = p_limb < 0.0;
+  float dArms = (left ? min(armSeg(uv, shL, elbL), armSeg(uv, elbL, handL))
+                      : min(armSeg(uv, shR, elbR), armSeg(uv, elbR, handR))) - w * 0.90;
 
   // Pelvis wire loop tilted in contrapposto opposite the shoulders.
   float hipTilt = -shTilt * 0.75;
@@ -108,28 +109,23 @@ vec4 shape(vec2 uv) {
   vec2 hipR = hipC + vec2(0.125, -0.05);
   vec2 kneeR = vec2(0.16 + 0.04 * b, -0.44);
   vec2 footR = vec2(0.14, -0.73);
-  float dLegs = min(
-    min(armSeg(uv, hipL, kneeL), armSeg(uv, kneeL, footL)),
-    min(armSeg(uv, hipR, kneeR), armSeg(uv, kneeR, footR))
-  ) - w * 0.98;
+  float dLegs = (left ? min(armSeg(uv, hipL, kneeL), armSeg(uv, kneeL, footL))
+                      : min(armSeg(uv, hipR, kneeR), armSeg(uv, kneeR, footR))) - w * 0.98;
 
-  // Short foot loops anchored to the plinth.
-  float dFeet = min(
-    armSeg(uv, footL, footL + vec2(-0.08, -0.02)),
-    armSeg(uv, footR, footR + vec2(0.08, -0.02))
-  ) - w * 0.90;
-
-  float dWire = min(min(dSpine, dHead), min(min(dShoulders, dArms), min(dPelvis, min(dLegs, dFeet))));
-
-  // Twisted wire binding coils at neck, waist, shoulders, and ankles painted in c1.
+  // Each ankle binding travels with its own foot; shoulder coils stay on the crossbar.
+  vec2 foot = left ? footL : footR;
+  float dFeet = armSeg(uv, foot, foot + vec2(left ? -0.08 : 0.08, -0.02)) - w * 0.90;
+  float dWire = min(min(dSpine, dHead), min(dShoulders, dPelvis));
   float coilR = w * 1.65;
-  float dCoil = min(
-    min(length(uv - n4) - coilR, length(uv - n2) - coilR * 1.15),
-    min(
-      min(length(uv - shL) - coilR * 0.95, length(uv - shR) - coilR * 0.95),
-      min(length(uv - footL) - coilR * 0.95, length(uv - footR) - coilR * 0.95)
-    )
-  );
+  float dCoil = min(min(length(uv - n4) - coilR, length(uv - n2) - coilR * 1.15),
+                    min(length(uv - shL), length(uv - shR)) - coilR * 0.95);
+  if (abs(p_limb) > 1.5) {
+    dWire = min(dLegs, dFeet);
+    dCoil = length(uv - foot) - coilR * 0.95;
+  } else if (abs(p_limb) > 0.5) {
+    dWire = dArms;
+    dCoil = 2.0;
+  }
 
   float dAll = min(dWire, dCoil);
   // Detail-scaled fillw keeps thin wire rods razor-crisp and fully opaque even on soft-glow neon themes.

@@ -46,6 +46,7 @@ export default defineEffect({
   id: 'tech.cyberspace',
   title: 'Frozen motion vector',
   category: 'tech',
+  kind: 'echo',
   use: 'A datamosh glitch over a screen, a monitor or a corrupted feed: blocks drift off along one vector, smear, then snap home.',
   find: {
     en: ['datamosh', 'glitch', 'frozen motion vector', 'corrupted video', 'macroblock glitch', 'video artifact', 'data corruption', 'pixel smear', 'signal loss'],
@@ -96,15 +97,14 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const s = fx.p.blockSize;
+    const { blockSize: s, blocks, angle, chaos, hold: pause, grain, drift, smear, bits, bars } = fx.p as Record<
+      'blockSize' | 'blocks' | 'angle' | 'chaos' | 'hold' | 'grain' | 'drift' | 'smear' | 'bits' | 'bars', number>;
     const step = s / 6;
-    const N = Math.round(fx.p.blocks);
-    const th0 = (fx.p.angle * Math.PI) / 180;
-    const chaos = fx.p.chaos;
-    const hold = 0.06 + 0.3 * fx.p.hold;
-    const grain = fx.p.grain;
+    const N = Math.round(blocks);
+    const th0 = (angle * Math.PI) / 180;
+    const hold = 0.06 + 0.3 * pause;
     // The quad every layer covers: the whole patch and the longest carry, in units.
-    const R = 1.08 * ((COLS / 2) * s * 1.05 + fx.p.drift + 0.1);
+    const R = 1.08 * ((COLS / 2) * s * 1.05 + drift + 0.1);
     const cellOf = Array.from({ length: COLS * ROWS }, (_, i) => i);
     // Which cells are lifted out: a shuffle, so any count picks a spread of cells rather than a corner.
     for (let i = cellOf.length - 1; i > 0; i--) {
@@ -124,13 +124,15 @@ export default defineEffect({
         else mb += 2 ** (c - 12);
       }
       const th = th0 + chaos * ((r[0] ?? 0) - 0.5) * 1.1;
-      const far = fx.p.drift * (1 - 0.35 * chaos * (r[1] ?? 0));
+      const far = drift * (1 - 0.35 * chaos * (r[1] ?? 0));
       const lag = 0.3 * chaos * (r[2] ?? 0);
       const at = (u: number): { d: number; sz: number } => {
         const st = stage((u - lag + 1) % 1, hold);
         return { d: Math.round((far * st.e) / step) * step, sz: st.sz };
       };
-      return { ma, mb, cos: Math.cos(th), sin: Math.sin(th), at, k: 1 + L * 3.7 };
+      // A frozen frame carries one vector in space; chaos fans the three lanes apart.
+      const depth = (u: number) => at(u).d * (0.38 + (L - 1) * 0.62 * chaos);
+      return { ma, mb, cos: Math.cos(th), sin: Math.sin(th), at, depth, k: 1 + L * 3.7 };
     }).filter((l) => l.ma + l.mb > 0);
     const size = [R, R] as const;
     const shrink = { size: keys([0, 1], [0.8, 0]) };
@@ -139,7 +141,7 @@ export default defineEffect({
     // The empty cells the blocks left: a thin outline, there while a block is away.
     for (const l of lanes) {
       fx.shape(moshBlock, {
-        name: 'cells', size, color: 'secondary',
+        name: 'cells', size, color: 'secondary', facing: 'upright', pos: [0, 0, 0],
         p: { ...base, ma: l.ma, mb: l.mb, hollow: 1, line: 0.05, sz: (u) => (l.at(u).d > 0 ? 1 : 0) }, close: shrink,
       });
     }
@@ -148,9 +150,11 @@ export default defineEffect({
     for (const l of lanes) {
       fx.shape(moshSmear, {
         name: 'smear', size, color: 'secondary', color2: 'accent', color3: 'primary',
+        // Later stamps keep more rows, so bias the plane toward the carried block.
+        facing: 'upright', pos: u => [0, 0, l.depth(u) * (1 - 0.33 * smear)],
         p: {
           ...base, ma: l.ma, mb: l.mb, dx: (u) => l.cos * l.at(u).d, dy: (u) => l.sin * l.at(u).d, sz: (u) => l.at(u).sz,
-          reach: fx.p.smear, k: l.k, rows: 3 + Math.round(2 * grain),
+          reach: smear, k: l.k, rows: 3 + Math.round(2 * grain),
         },
         close: shrink,
       });
@@ -160,6 +164,7 @@ export default defineEffect({
     for (const l of lanes) {
       fx.shape(moshBlock, {
         name: 'blocks', size, color: 'primary', color2: 'core', color3: 'accent', glow: 0.2,
+        facing: 'upright', pos: u => [0, 0, l.depth(u)],
         p: { ...base, ma: l.ma, mb: l.mb, dx: (u) => l.cos * l.at(u).d, dy: (u) => l.sin * l.at(u).d, sz: (u) => l.at(u).sz, grain, k: l.k },
         close: shrink,
       });
@@ -167,17 +172,19 @@ export default defineEffect({
 
     // Loose pixels shed along the vector while the blocks are away.
     fx.sprites({
-      name: 'bits', sprite: 'shard', count: fx.p.bits * 2 * fx.intensity, emit: 1.2, at: 0.4, life: [0.4, 1],
-      from: { shape: 'box', w: COLS * s, h: ROWS * s }, dir: th0, spread: 0.3, speed: [0.5 * fx.p.drift, 1.6 * fx.p.drift], drag: 1.2,
+      name: 'bits', sprite: 'shard', count: bits * 2 * fx.intensity, emit: 1.2, at: 0.4, life: [0.4, 1],
+      depthOffset: p => drift * p.u * (0.38 + (p.r[3]! - 0.5) * 1.24 * chaos),
+      from: { shape: 'box', w: COLS * s, h: ROWS * s }, dir: th0, spread: 0.3, speed: [0.5 * drift, 1.6 * drift], drag: 1.2,
       size: [0.05, 0.1], sizeOver: keys([0, 1], [0.6, 1], [1, 0]), rot: 0, color: ['primary', 'accent', 'secondary', 'core'], glow: 0.8,
       close: { size: keys([0, 1], [0.35, 0]) },
     });
 
     // Torn scan bars that flicker on for a moment each, across the patch.
-    if (Math.round(fx.p.bars) > 0) {
+    if (Math.round(bars) > 0) {
       fx.shape(moshBars, {
+        facing: 'upright', pos: [0, 0, 0],
         name: 'bars', size: [(COLS / 2) * s * 1.05, (ROWS / 2) * s * 1.05], color: 'primary', color2: 'core', color3: 'accent', glow: 0.2,
-        p: { n: Math.round(fx.p.bars), thick: 0.05 / ((ROWS / 2) * s * 1.05) / 1, k: 3 }, close: shrink,
+        p: { n: Math.round(bars), thick: 0.05 / ((ROWS / 2) * s * 1.05) / 1, k: 3 }, close: shrink,
       });
     }
 

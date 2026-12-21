@@ -1,6 +1,13 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { oiledArm, oilFilm, oilRuns } from '../../shapes/arm-oil-trickle.ts';
 
+// The forearm is an organic subject: keep the drawn arm and stand it upright in space as a fixed vertical card
+// in the effect's xy plane. The wet film lies just off the skin and the raised rivulets sit proud of it, each
+// at its own depth in front of the arm, so orbiting the camera shows the limb and its oil layers in parallax.
+const ARM_Z = 0;
+const FILM_Z = 0.04;
+const RUN_Z = 0.095;
+
 export default defineEffect({
   id: 'liquid.arm-oil-trickle', category: 'liquid', title: 'Glistening oil trickling down an arm',
   use: 'Centre on a forearm as oil runs from elbow to wrist, or hide the arm to coat a character sprite.',
@@ -41,11 +48,18 @@ export default defineEffect({
     const pull = Math.min(1.6, Math.sqrt(Math.abs(fx.look.gravity)));
     const reverse = fx.look.gravity < 0 ? -1 : 1;
     const drift = 0.045 * Math.tanh(fx.look.wind / 20);
-    fx.shape(oiledArm, { ...common, name: 'arm', color: fx.recoloured('arm') ? 'primary' : 'gold',
+    fx.shape(oiledArm, { ...common, name: 'arm', pos: [0, 0, ARM_Z], facing: 'upright',
+      color: fx.recoloured('arm') ? 'primary' : 'gold',
       color2: 'secondary', color3: 'accent', p: { phase } });
-    fx.shape(oilFilm, { ...common, name: 'sheen', color: 'primary', color2: 'accent', color3: 'core',
+    fx.shape(oilFilm, { ...common, name: 'sheen',
+      pos: (u: number): [number, number, number] => [0, 0, FILM_Z + 0.012 * Math.sin(Math.PI * u)],
+      facing: 'upright',
+      color: 'primary', color2: 'accent', color3: 'core',
       p: { phase, time, gloss, spread, reach, pull, reverse, flow } });
-    fx.shape(oilRuns, { ...common, name: 'rivulets', color: 'primary', color2: 'secondary', color3: 'core',
+    fx.shape(oilRuns, { ...common, name: 'rivulets',
+      pos: (u: number): [number, number, number] => [0, 0, RUN_Z + 0.02 * Math.sin(Math.PI * u)],
+      facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'core',
       p: { phase, time, gloss, spread, reach, pull, reverse, flow, drift, bend, width, count: Math.round(count) } });
     fx.sound('pop', { at: 0.23 / flow, volume: 0.12, pitch: 0.76 });
   },

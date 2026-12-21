@@ -182,3 +182,175 @@ vec4 shape(vec2 uv) {
   return vec4(outCol, a);
 }`,
 });
+
+// ---- 3D solid meshes (right, away, height; CCW outward winding; flat face normals computed by core/mesh-solids).
+function buildMesh() {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const v = (x: number, y: number, z: number): number => {
+    const i = positions.length / 3;
+    positions.push(x, y, z);
+    return i;
+  };
+  const tri = (a: number, b: number, c: number): void => {
+    indices.push(a, b, c);
+  };
+  const quad = (a: number, b: number, c: number, d: number): void => {
+    indices.push(a, b, c, a, c, d);
+  };
+  const prismZ = (rings: ReadonlyArray<{ z: number; pts: ReadonlyArray<readonly [number, number]> }>): void => {
+    const idx = rings.map((r) => r.pts.map(([x, y]) => v(x, y, r.z)));
+    const n = rings[0]!.pts.length;
+    for (let j = 0; j < idx.length - 1; j++) {
+      const a = idx[j]!;
+      const b = idx[j + 1]!;
+      for (let i = 0; i < n; i++) {
+        const k = (i + 1) % n;
+        quad(a[i]!, a[k]!, b[k]!, b[i]!);
+      }
+    }
+    const bot = rings[0]!;
+    const botC = v(
+      bot.pts.reduce((s, p) => s + p[0], 0) / n,
+      bot.pts.reduce((s, p) => s + p[1], 0) / n,
+      bot.z,
+    );
+    const botR = idx[0]!;
+    for (let i = 0; i < n; i++) tri(botC, botR[(i + 1) % n]!, botR[i]!);
+    const top = rings[rings.length - 1]!;
+    const topC = v(
+      top.pts.reduce((s, p) => s + p[0], 0) / n,
+      top.pts.reduce((s, p) => s + p[1], 0) / n,
+      top.z,
+    );
+    const topR = idx[idx.length - 1]!;
+    for (let i = 0; i < n; i++) tri(topC, topR[i]!, topR[(i + 1) % n]!);
+  };
+  const box = (cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, ang = 0): void => {
+    const c = Math.cos(ang);
+    const s = Math.sin(ang);
+    const rot = (x: number, y: number): [number, number] => [cx + x * c - y * s, cy + x * s + y * c];
+    const pts: [number, number][] = [rot(-hx, -hy), rot(hx, -hy), rot(hx, hy), rot(-hx, hy)];
+    prismZ([
+      { z: cz - hz, pts },
+      { z: cz + hz, pts },
+    ]);
+  };
+  const circle = (r: number, n: number, cx = 0, cy = 0): [number, number][] =>
+    Array.from({ length: n }, (_, i) => {
+      const a = (i / n) * Math.PI * 2;
+      return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    });
+  const cylY = (cx: number, cy: number, cz: number, r: number, hy: number, n: number): void => {
+    const a: number[] = [];
+    const b: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * Math.PI * 2;
+      const x = cx + Math.cos(t) * r;
+      const z = cz + Math.sin(t) * r;
+      a.push(v(x, cy - hy, z));
+      b.push(v(x, cy + hy, z));
+    }
+    const ca = v(cx, cy - hy, cz);
+    const cb = v(cx, cy + hy, cz);
+    for (let i = 0; i < n; i++) {
+      const k = (i + 1) % n;
+      quad(a[i]!, b[i]!, b[k]!, a[k]!);
+      tri(ca, a[i]!, a[k]!);
+      tri(cb, b[k]!, b[i]!);
+    }
+  };
+  const roundedRect = (hx: number, hy: number, r: number): [number, number][] => {
+    const pts: [number, number][] = [];
+    const corners: readonly [number, number, number][] = [
+      [hx - r, -hy + r, -Math.PI / 2],
+      [hx - r, hy - r, 0],
+      [-hx + r, hy - r, Math.PI / 2],
+      [-hx + r, -hy + r, Math.PI],
+    ];
+    for (const [cx, cy, a0] of corners) {
+      for (let i = 0; i < 3; i++) {
+        const a = a0 + (i / 2) * (Math.PI / 2);
+        pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+      }
+    }
+    return pts;
+  };
+  return { positions, indices, prismZ, box, circle, cylY, roundedRect };
+}
+
+/** Brushed-steel turntable platter (unit radius, z = 0..0.214) with bevelled skirt and raised centre hub. */
+export const turntablePlatter = {
+  kind: 'lathe' as const,
+  segments: 14,
+  profile: [
+    [0.95, 0],
+    [1.0, 0.035],
+    [1.0, 0.165],
+    [0.94, 0.2],
+    [0.62, 0.2],
+    [0.59, 0.214],
+    [0, 0.214],
+  ] as const,
+};
+
+/** Radial traction lug sitting around the outer rim of the turntable platter. */
+export const turntableLug = {
+  kind: 'extrude' as const,
+  depth: 0.09,
+  bevel: 0.008,
+  outline: [
+    [-0.085, 0],
+    [0.085, 0],
+    [0.085, 0.044],
+    [-0.085, 0.044],
+  ] as const,
+};
+
+/** Hard-shell suitcase body (halfW 0.44, halfD 0.20, z = 0.09..1.09) with vertical moulded ribs; base at z = 0. */
+export const suitcaseBody = (() => {
+  const m = buildMesh();
+  const bodyFull = m.roundedRect(0.44, 0.2, 0.065);
+  const bodyBevel = m.roundedRect(0.405, 0.175, 0.055);
+  m.prismZ([
+    { z: 0.09, pts: bodyBevel },
+    { z: 0.135, pts: bodyFull },
+    { z: 1.045, pts: bodyFull },
+    { z: 1.09, pts: bodyBevel },
+  ]);
+  for (const x of [-0.22, 0, 0.22]) {
+    m.box(x, -0.206, 0.59, 0.036, 0.014, 0.42);
+    m.box(x, 0.206, 0.59, 0.036, 0.014, 0.42);
+  }
+  return { kind: 'custom' as const, positions: m.positions, indices: m.indices };
+})();
+
+/** Retractable carry handle arch seated on top of the suitcase body (open centre preserved in 2D silhouette). */
+export const suitcaseHandle = {
+  kind: 'extrude' as const,
+  depth: 0.068,
+  bevel: 0.008,
+  outline: [
+    [-0.205, 1.07],
+    [-0.145, 1.07],
+    [-0.145, 1.2],
+    [0.145, 1.2],
+    [0.145, 1.07],
+    [0.205, 1.07],
+    [0.205, 1.25],
+    [0.175, 1.28],
+    [-0.175, 1.28],
+    [-0.205, 1.25],
+  ] as const,
+};
+
+/** Pair of wide corner caster wheels tucked beneath the suitcase (bottom touching z = 0). */
+export const suitcaseWheel = {
+  kind: 'extrude' as const,
+  depth: 0.24,
+  bevel: 0.012,
+  outline: Array.from({ length: 8 }, (_, i): [number, number] => {
+    const a = (i / 8) * Math.PI * 2;
+    return [Math.cos(a) * 0.052, 0.052 + Math.sin(a) * 0.052];
+  }),
+};

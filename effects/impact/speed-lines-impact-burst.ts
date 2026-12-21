@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import {
   boContactStar,
   boRadialSpeedFan,
@@ -21,12 +21,10 @@ const DURATION = 0.72;
 
 /** Shared builder for full and reduced-motion versions (`calm` softens recoil shudder and omits camera shake/zoom). */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const rays = Math.max(4, Math.round(fx.p.rayCount));
-  const rayLen = fx.p.rayLength;
-  const fadeSpd = fx.p.fadeSpeed;
-  const spread = fx.p.fanSpread;
-  const thick = fx.p.rayThickness;
-  const recoil = fx.p.padRecoil;
+  const { rayCount, rayLength: rayLen, fadeSpeed: fadeSpd, fanSpread: spread, rayThickness: thick, padRecoil: recoil, sparkCount, dustCount } = fx.p as Record<Params, number>;
+  const rays = Math.max(4, Math.round(rayCount));
+  const height = 1.36;
+  const inset = height * (2 - Math.sqrt(3));
   const k = Math.sqrt(fx.intensity);
 
   const flat = fx.look.solid > 0;
@@ -41,13 +39,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const shapeAlphaEnv = keys([0, 1], [0.79, 1], [0.86, 0]);
 
   // ---- 1. Curved padded sparring shield absorbing the dead-stop strike (`paddedShield`)
-  const shieldPosAt = (u: number): Vec2 => {
+  const shieldPosAt = (u: number): Vec3 => {
     const push = 0.12 * recoil * keys([0, 0], [0.08, 1], [0.35, 0.82], [1, 0.48])(u);
     const vib = calm ? 0 : (u > 0.04 && u < 0.28 ? Math.sin(u * 90) * 0.018 * recoil : 0);
-    return [0.28 + push + vib, 0];
+    return [0.28 + push + vib, height, 0.14 * padScale(u) - inset];
   };
+  const padScale = (u: number) => (0.24 + 0.76 * sceneOpen(u)) * shapeSizeEnv(u);
   const shieldDent = keys([0, 0.15], [0.07, 1], [0.32, 0.72], [0.82, 0.2], [1, 0]);
+  fx.mesh({
+    name: 'paddedShield', dur: DURATION, color: 'secondary', fallback: 'none',
+    pos: [0, inset, height], radius: u => shieldPosAt(u)[0]!, rot: 0, variation: 0,
+    size: padScale, alpha: u => shapeAlphaEnv(u) * sceneOpen(u),
+    geometry: { kind: 'extrude', depth: 0.27, bevel: 0.035, outline: [
+      [-0.19, -0.52], [-0.12, -0.64], [0.15, -0.64], [0.24, -0.54], [0.3, -0.23], [0.32, 0],
+      [0.3, 0.23], [0.24, 0.54], [0.15, 0.64], [-0.12, 0.64], [-0.19, 0.52], [-0.1, 0],
+    ] },
+  });
   fx.shape(boShieldPad, {
+    facing: 'upright',
     name: 'paddedShield',
     dur: DURATION,
     pos: shieldPosAt,
@@ -68,13 +77,22 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 2. Bo staff tip snapping in from -x and stopping dead at [0, 0] (`boStaff`)
-  const staffPosAt = (u: number): Vec2 => {
+  const staffPosAt = (u: number): Vec3 => {
     // Thrusts sharply forward to contact right against the shield face at u = 0.06, stops dead, then withdraws.
     const thrust = keys([0, -0.32], [0.06, 0], [0.64, -0.02], [0.86, -0.22], [1, -0.26])(u);
     const jar = calm ? 0 : (u > 0.06 && u < 0.24 ? Math.sin(u * 105) * 0.015 : 0);
-    return [-0.62 + thrust, jar];
+    return [-0.62 + thrust, height + jar, 0.05 * staffScale(u) - inset];
   };
+  const staffScale = (u: number) => (0.22 + 0.78 * sceneOpen(u)) * shapeSizeEnv(u);
+  fx.mesh({
+    name: 'boStaff', dur: DURATION, color: 'primary', fallback: 'none',
+    pos: [-1, inset, height], radius: u => 1 + staffPosAt(u)[0]!, rot: 0, variation: 0,
+    size: staffScale, alpha: u => shapeAlphaEnv(u) * sceneOpen(u),
+    geometry: { kind: 'extrude', depth: 0.09, bevel: 0.018,
+      outline: [[-0.69, -0.06], [0.63, -0.038], [0.63, 0.038], [-0.69, 0.06]] },
+  });
   fx.shape(boStaffTip, {
+    facing: 'upright',
     name: 'boStaff',
     dur: DURATION,
     pos: staffPosAt,
@@ -98,12 +116,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const arcDur = Math.min(0.56, rayDur * 0.95);
   const arcWidthEnv = keys([0, 0.2], [0.10, 1], [0.62, 0.65], [0.90, 0], [1, 0]);
   const arcAlphaEnv = keys([0, 1], [0.88, 1], [0.96, 0]);
-  const makeArcPath = (xOff: number, spanY: number, bowAmt: number) => (s: number, u: number): Vec2 => {
+  const makeArcPath = (xOff: number, spanY: number, bowAmt: number) => (s: number, u: number): Vec3 => {
     const t = s * 2 - 1; // -1..+1 vertically
     const exp = ease.outCubic(u);
     const x = xOff + (0.08 + 0.18 * recoil) * exp + bowAmt * (1 - t * t);
     const y = t * spanY * (0.62 + 0.44 * exp);
-    return [x, y];
+    return [x, height + y, 0.16 + bowAmt * (1 - t * t) * exp - inset];
   };
   fx.ribbon({
     name: 'shockArc',
@@ -139,27 +157,30 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const fanThin = keys([0, 0.25], [0.10, 1], [0.42, 0.85], [0.88, 0], [1, 0]);
   const fanSizeEnv = keys([0, 1], [0.86, 1], [0.95, 0]);
   const fanAlphaEnv = keys([0, 1], [0.88, 1], [0.95, 0]);
-  fx.shape(boRadialSpeedFan, {
-    name: 'radialRays',
-    at: 0.02,
-    dur: rayDur,
-    pos: [0, 0],
-    size: (u) => fanQuad * fanSizeEnv(u),
-    color: 'core',
-    color2: 'primary',
-    color3: 'accent',
-    alpha: fanAlphaEnv,
-    glow: flat ? 0.15 : 0.95,
-    p: {
-      rays,
-      spread: Math.min(2.65, 1.85 * spread),
-      reach: ramp(0.12, 1.0, ease.outExpo),
-      thin: fanThin,
-      thick,
-      phase,
-      solid: flat ? 1 : 0,
-    },
-  });
+  for (const group of [0, 1, 2]) {
+    const turn = (group - 1) * 0.29 * spread;
+    fx.shape(boRadialSpeedFan, {
+      name: 'radialRays',
+      at: 0.02,
+      dur: rayDur,
+      pos: [0, height, 0.07 - inset], facing: [turn, -turn * 0.6, 1],
+      size: (u) => fanQuad * fanSizeEnv(u),
+      color: 'core',
+      color2: 'primary',
+      color3: 'accent',
+      alpha: fanAlphaEnv,
+      glow: flat ? 0.15 : 0.95,
+      p: {
+        rays, group,
+        spread: Math.min(2.65, 1.85 * spread),
+        reach: ramp(0.12, 1.0, ease.outExpo),
+        thin: fanThin,
+        thick,
+        phase,
+        solid: flat ? 1 : 0,
+      },
+    });
+  }
 
   // ---- 5. Crisp contact starburst flash & light at [0, 0] (`impactFlash`)
   const flashDur = Math.max(0.18, Math.min(0.32, 0.25 / fadeSpd));
@@ -167,7 +188,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'impactFlash',
     at: 0.01,
     dur: flashDur,
-    pos: [0.02, 0],
+    pos: [0.02, height, 0.15 - inset], facing: 'upright',
     size: (u) => (0.56 + 0.18 * rayLen) * keys([0, 1], [0.82, 1], [0.95, 0])(u),
     color: 'core',
     color2: 'primary',
@@ -184,24 +205,25 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'impactFlash',
     at: 0.01,
     dur: Math.min(0.45, rayDur),
-    pos: [0, 0],
+    pos: [0, height],
     color: 'core',
     intensity: (u) => 1.35 * keys([0, 0.4], [0.12, 1], [1, 0])(u) * fx.intensity,
     radius: 2.2 * rayLen,
   });
 
   // ---- 6. Sharp kinetic sparks snapping out along the fan rays (`hitSparks`)
-  if (fx.p.sparkCount > 0) {
+  if (sparkCount > 0) {
     const sparkLifeMax = Math.max(0.22, Math.min(0.56, 0.44 / fadeSpd));
     const sparkSizeOver = keys([0, 1], [0.65, 0.75], [1, 0]);
     fx.sprites({
       name: 'hitSparks',
       at: 0.02,
       sprite: 'spark',
-      count: Math.max(2, Math.round(fx.p.sparkCount * 0.6 * k)),
+      count: Math.max(2, Math.round(sparkCount * 0.6 * k)),
       emit: 0.03,
       life: [sparkLifeMax * 0.55, sparkLifeMax],
-      from: { shape: 'point', at: [0, 0] },
+      from: { shape: 'point', at: [0, height] },
+      depthOffset: p => 0.07 - inset + (p.r[3]! - 0.5) * rayLen * ease.outCubic(p.u),
       dir: Math.PI,
       spread: Math.min(4.8, 3.2 * spread),
       speed: [2.2 * rayLen, 4.4 * rayLen],
@@ -218,10 +240,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'hitSparks',
       at: 0.02,
       sprite: 'spark',
-      count: Math.max(2, Math.round(fx.p.sparkCount * 0.4 * k)),
+      count: Math.max(2, Math.round(sparkCount * 0.4 * k)),
       emit: 0.03,
       life: [sparkLifeMax * 0.5, sparkLifeMax * 0.92],
-      from: { shape: 'point', at: [0, 0] },
+      from: { shape: 'point', at: [0, height] },
+      depthOffset: p => 0.07 - inset + (p.r[3]! - 0.5) * rayLen * ease.outCubic(p.u),
       dir: Math.PI,
       spread: Math.min(4.8, 3.0 * spread),
       speed: [1.8 * rayLen, 3.8 * rayLen],
@@ -237,17 +260,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 7. Chalk & padding dust motes knocked off the shield face (`padMotes`)
-  if (fx.p.dustCount > 0) {
+  if (dustCount > 0) {
     const dustLifeMax = Math.max(0.24, Math.min(0.54, 0.44 / fadeSpd));
     const dustSizeOver = keys([0, 0.4], [0.22, 1], [0.75, 0.78], [1, 0]);
     fx.sprites({
       name: 'padMotes',
       at: 0.06,
       sprite: 'puff',
-      count: Math.max(2, Math.round(fx.p.dustCount * 0.55 * k)),
+      count: Math.max(2, Math.round(dustCount * 0.55 * k)),
       emit: 0.05,
       life: [dustLifeMax * 0.55, dustLifeMax],
-      from: { shape: 'line', from: [0.10, -0.40], to: [0.10, 0.40] },
+      from: { shape: 'line', from: [0.10, height - 0.40], to: [0.10, height + 0.40] },
+      depthOffset: p => 0.14 - inset + (p.r[3]! - 0.5) * recoil * 0.4 * p.u,
       dir: Math.PI,
       spread: 2.0,
       speed: [0.95 * recoil, 1.85 * recoil],
@@ -263,10 +287,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'padMotes',
       at: 0.05,
       sprite: 'mote',
-      count: Math.max(2, Math.round(fx.p.dustCount * 0.45 * k)),
+      count: Math.max(2, Math.round(dustCount * 0.45 * k)),
       emit: 0.06,
       life: [dustLifeMax * 0.5, dustLifeMax * 0.9],
-      from: { shape: 'disc', r: 0.24, at: [0.08, 0] },
+      from: { shape: 'disc', r: 0.24, at: [0.08, height] },
+      depthOffset: p => 0.1 - inset + (p.r[3]! - 0.5) * recoil * 0.52 * p.u,
       dir: Math.PI,
       spread: 2.6,
       speed: [1.0 * recoil, 2.1 * recoil],
@@ -293,6 +318,8 @@ export default defineEffect({
   id: 'impact.speed-lines-impact-burst',
   title: 'Speed Lines Impact Burst',
   category: 'impact',
+  kind: 'spray',
+  center: [0, 1.36],
   objects: ['paddedShield', 'boStaff'],
   source: 'speed-lines-impact-burst/bo-staff-tip-radial-rays',
   use: 'A bo staff tip stops dead against a padded shield and snaps out a stepped fan of thin radial speed rays that rapidly thin away; play for blocked strikes, counters, or crisp comic hits.',

@@ -3,17 +3,24 @@ import { defineShape } from '../core/index.ts';
 export const checkedShinFolds = defineShape({
   name: 'checked-shin-folds',
   about: 'Checks follow the fabric around a shin as transverse folds stack above a moving hem.',
-  params: { part: 0, load: 0, lag: 0, folds: 3, checks: 4, depth: 1, lift: 0.42, stance: 0.36, panel: 0, phase: 0 },
+  params: { part: 0, side: 0, trim: 1, load: 0, lag: 0, folds: 3, checks: 4, depth: 1, lift: 0.42, stance: 0.36, panel: 0, phase: 0 },
   glsl: `float clothBox(vec2 q, vec2 halfSize, float r) {
   vec2 d = abs(q) - halfSize + r;
   return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
 }
 vec4 shape(vec2 uv) {
-  float side = sign(uv.x);
-  float pull = mix(p_load, p_lag, step(0.0, uv.x) * (1.0 - p_panel));
-  float y = uv.y;
+  // side +-1 draws one leg on its own card centred at the leg's stance; side 0 keeps both legs on one card.
+  // trim is the card's half-width as a share of the full square, so a single-leg card can be cropped around its leg.
+  float split = step(0.5, abs(p_side));
+  float sg = p_side < 0.0 ? -1.0 : 1.0;
+  vec2 q = uv;
+  if (split > 0.5) q.x = sg * p_stance + p_trim * uv.x;
+  float clip = mix(1.0, step(0.0, q.x * sg), split);
+  float side = sign(q.x);
+  float pull = mix(p_load, p_lag, step(0.0, q.x) * (1.0 - p_panel));
+  float y = q.y;
   float centre = p_stance - 0.046*y;
-  float x = abs(uv.x) - centre;
+  float x = abs(q.x) - centre;
   if (p_part < 0.5) {
     float leg = clothBox(vec2(x, y + 0.15), vec2(0.141 + 0.034*smoothstep(-0.58, 0.1, y), 0.61), 0.085);
     float cuff = y + 0.49 - 0.61*x*x;
@@ -30,9 +37,9 @@ vec4 shape(vec2 uv) {
     leather = mix(leather, c0, fillw(clothBox(vec2(x - 0.214, y + 0.745), vec2(0.076, 0.018), 0.016), 0.075));
     col = mix(col, leather, fillw(boot, 0.18));
     col = mix(col, c1*0.3, fillw(sole, 0.08));
-    return vec4(inked(col, d*1.7), fillw(d, 0.29));
+    return vec4(inked(col, d*1.7), fillw(d, 0.29) * clip);
   }
-  x = mix(x, uv.x, p_panel);
+  x = mix(x, q.x, p_panel);
   float span = mix(0.236, 0.67, p_panel);
   float s = x / span;
   float hip = 0.854 - 0.038*s*s;
@@ -52,7 +59,7 @@ vec4 shape(vec2 uv) {
     vec3 band = mix(c0*0.64, c1, fillw(abs(h - 0.066)-0.019, 0.09));
     float dash = abs(fract(local*5.0)-0.5) - 0.31;
     band = mix(band, c2, fillw(max(abs(h-0.025)-0.009, dash*0.06), 0.04));
-    return vec4(inked(band, hem*2.6), fillw(hem, 0.11));
+    return vec4(inked(band, hem*2.6), fillw(hem, 0.11) * clip);
   }
   // A change in projected row spacing preserves the number of checks on the cloth.
   float warp = local + 0.1*local*local*local + 0.052*pinch*bend;
@@ -66,6 +73,6 @@ vec4 shape(vec2 uv) {
   float shade = smoothstep(-0.95, 0.48, ridge - 0.5*cos(a));
   col *= light * mix(1.0, 0.36 + 0.86*shade, min(1.0, pinch));
   col = mix(col, c1*0.3, 0.7*fillw(abs(local-0.79)*span-0.009, 0.04));
-  return vec4(inked(col, d*1.9), fillw(d, 0.27));
+  return vec4(inked(col, d*1.9), fillw(d, 0.27) * clip);
 }`,
 });

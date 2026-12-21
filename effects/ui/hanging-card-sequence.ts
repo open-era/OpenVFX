@@ -11,6 +11,8 @@ const EXIT_START = 0.85;
 const EXIT_END = 0.945;
 const CARD_ASPECT = 0.66;
 const FIRST_AT = 0.14;
+/** Depth toward the viewer gained per unit of x across the row, so the rail and cards stand in space. */
+const DEPTH_SLOPE = 0.16;
 
 /** How lit a card is at q 0..1 through its flash: a quick rise, a short hold and a soft fall. */
 function litCurve(q: number): number {
@@ -33,6 +35,7 @@ function envelope(u: number): number {
 type Card = {
   i: number;
   x: number;
+  z: number;
   yBase: number;
   cord: number;
   at: number;
@@ -63,10 +66,11 @@ function sequence(fx: Fx<Knob>, calm: boolean): void {
   const cards: Card[] = [];
   for (let i = 0; i < n; i += 1) {
     const x = (i - (n - 1) / 2) * pitch + fx.rand.range(-0.035, 0.035) * W;
+    const z = DEPTH_SLOPE * x;
     const yBase = (i % 2 === 0 ? 1 : -1) * stagger * H + fx.rand.range(-0.02, 0.02) * H;
     const cord = railY - (yBase + H);
     cards.push({
-      i, x, yBase, cord, at: atOf(i),
+      i, x, z, yBase, cord, at: atOf(i),
       phase: fx.rand.range(0, TAU),
       suit: fx.rand.int(3),
       side: fx.rand.next() < 0.5 ? -1 : 1,
@@ -91,7 +95,10 @@ function sequence(fx: Fx<Knob>, calm: boolean): void {
   fx.ribbon({
     name: 'cords', dur: DURATION, segments: 2, taper: () => 1, color: 'primary', glow: 0.2,
     width: railW, alpha: (u) => envelope(u),
-    path: (s) => [-railHalf + 2 * railHalf * s, railY],
+    path: (s) => {
+      const x = -railHalf + 2 * railHalf * s;
+      return [x, railY, DEPTH_SLOPE * x];
+    },
   });
   for (const c of cards) {
     fx.ribbon({
@@ -102,7 +109,7 @@ function sequence(fx: Fx<Knob>, calm: boolean): void {
         const a = angle(c, t);
         const tx = c.x + Math.sin(a) * c.cord;
         const ty = railY - Math.cos(a) * c.cord;
-        return [c.x + (tx - c.x) * s, railY + (ty - railY) * s];
+        return [c.x + (tx - c.x) * s, railY + (ty - railY) * s, c.z];
       },
     });
   }
@@ -111,7 +118,11 @@ function sequence(fx: Fx<Knob>, calm: boolean): void {
   for (const c of cards) {
     fx.shape(cardHalo, {
       name: 'glow', dur: DURATION, color: 'accent', color2: 'core', glow: 0.75,
-      pos: (u) => [pose(c, u * DURATION).cx, pose(c, u * DURATION).cy],
+      pos: (u) => {
+        const p = pose(c, u * DURATION);
+        return [p.cx, p.cy, c.z - 0.022];
+      },
+      facing: 'upright',
       rot: (u) => pose(c, u * DURATION).rot,
       size: [(u) => W * halo * envelope(u), (u) => H * halo * envelope(u)],
       alpha: (u) => litCurve((u * DURATION - c.at) / hold),
@@ -124,8 +135,9 @@ function sequence(fx: Fx<Knob>, calm: boolean): void {
       name: 'cards', dur: DURATION, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.25,
       pos: (u) => {
         const p = pose(c, u * DURATION);
-        return [p.cx, p.cy];
+        return [p.cx, p.cy, c.z];
       },
+      facing: 'upright',
       rot: (u) => pose(c, u * DURATION).rot,
       size: [(u) => W * envelope(u), (u) => H * envelope(u)],
       p: {
@@ -149,8 +161,9 @@ function sequence(fx: Fx<Knob>, calm: boolean): void {
       name: 'pulse', at: start, dur: hold, color: 'accent', color2: 'core', glow: 0.55,
       pos: (u) => {
         const p = pose(c, start + u * hold);
-        return [p.cx, p.cy];
+        return [p.cx, p.cy, c.z + 0.018];
       },
+      facing: 'upright',
       rot: (u) => pose(c, start + u * hold).rot,
       size: [
         (u) => (W * (1.05 + pulseReach * ease.outCubic(u)) * envelope(u)) / 0.72,
@@ -170,7 +183,7 @@ function sequence(fx: Fx<Knob>, calm: boolean): void {
         const p = pose(c, glintAt + u * hold);
         const cs = Math.cos(p.rot);
         const sn = Math.sin(p.rot);
-        return [p.cx + gx * cs - gy * sn, p.cy + gx * sn + gy * cs];
+        return [p.cx + gx * cs - gy * sn, p.cy + gx * sn + gy * cs, c.z + 0.032];
       },
       rot: c.glintRot + 0.25 * c.i,
       size: (u) => glintSize * glintLife(u) * envelope(u),
@@ -182,6 +195,7 @@ function sequence(fx: Fx<Knob>, calm: boolean): void {
       count: Math.max(1, Math.round(motes * fx.intensity)), emit: 0.09,
       life: [0.26, 0.48], drag: 3.2, gravity: 2.6,
       from: { shape: 'box', w: 2 * W * 0.72, h: 2 * H * 0.72, at: [flash.cx, flash.cy] },
+      depthOffset: (p) => c.z + (p.r[3] - 0.5) * 0.72 * unit,
       speed: [0.55 * unit, 1.25 * unit],
       size: [0.04 * unit, 0.085 * unit],
       sizeOver: fall(0.25, ease.in), alphaOver: fall(0.35, ease.in),

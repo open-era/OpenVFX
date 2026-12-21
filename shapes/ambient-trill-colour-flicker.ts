@@ -106,6 +106,8 @@ export const luteResonator = defineShape({
   params: {
     /** 0..1 smooth counter-phase trill tint crossfade. */
     trill: 0.8,
+    /** Isolate the bridge and strings from the recessed soundboard. */
+    strings: 0,
     /** 0..1 string vibration displacement phase. */
     pluck: 0.5,
     /** 0..1 clean geometric close/retract on release. */
@@ -183,12 +185,12 @@ vec4 shape(vec2 uv) {
   col = mix(col, neckCol, neckA);
   col = mix(col, carveCol, carveA);
   col = mix(col, collarCol, collarA);
-  col = mix(col, mix(c2, luteTint, 0.35), bridgeA);
-  col = mix(col, strCol, strA);
-
-  float inkD = strA > max(collarA, neckA) ? dStrings * 2.1 : dSolid;
-  vec3 outCol = mix(luteTint, inked(col, inkD), bodyA);
-  return vec4(outCol, a);
+  if (p_strings > 0.5) {
+    vec3 raised = mix(mix(c2, luteTint, 0.35), strCol, strA);
+    return vec4(inked(raised, min(dStrings * 2.1, dBridge)), max(strA, bridgeA));
+  }
+  vec3 outCol = mix(luteTint, inked(col, dBody), bodyShellA);
+  return vec4(outCol, max(bodyShellA, glowA));
 }`,
 });
 

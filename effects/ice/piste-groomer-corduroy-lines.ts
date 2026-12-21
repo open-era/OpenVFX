@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys, pulse, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import {
   duskLampCone,
   groomerCombBar,
@@ -89,8 +89,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 1. Alpine snow slope & carved parallel corduroy ridges (`corduroySlope`) ----
   fx.shape(pisteCorduroySwath, {
     name: 'corduroySlope',
+    space: 'ground',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, 0.015],
     size: [introW, introH],
     color: 'primary',
     color2: 'secondary',
@@ -101,7 +103,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(pisteCorduroySwath, {
     name: 'corduroySlope',
+    space: 'ground',
     at: OPEN,
+    pos: [0, 0, 0.015],
     size: [halfW, halfH],
     color: 'primary',
     color2: 'secondary',
@@ -114,8 +118,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 2. Sweeping twin-beam dusk groomer headlamp fan ahead of the comb (`headlampWash`) ----
   fx.shape(duskLampCone, {
     name: 'headlampWash',
+    space: 'ground',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, 0.025],
     size: [introW, introH],
     color: 'accent',
     color2: 'core',
@@ -126,7 +132,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(duskLampCone, {
     name: 'headlampWash',
+    space: 'ground',
     at: OPEN,
+    pos: [0, 0, 0.025],
     size: [halfW, halfH],
     color: 'accent',
     color2: 'core',
@@ -148,8 +156,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. Comb-shaped snow-groomer finishing drag bar (`combDrag`) ----
   fx.shape(groomerCombBar, {
     name: 'combDrag',
+    space: 'ground',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, 0.055],
     size: [introW, introH],
     color: 'accent',
     color2: 'core',
@@ -160,7 +170,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(groomerCombBar, {
     name: 'combDrag',
+    space: 'ground',
     at: OPEN,
+    pos: [0, 0, 0.055],
     size: [halfW, halfH],
     color: 'accent',
     color2: 'core',
@@ -195,12 +207,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     fx.ribbon({
       name: 'crestRibbons',
+      space: 'ground',
       loop: false,
       dur: OPEN,
-      path: (s, u) => {
+      path: (s, u): Vec3 => {
         const pt = crestPath(s, 0);
         const sc = introReach(u);
-        return [pt[0] * sc, pt[1] * sc];
+        return [pt[0] * sc, pt[1] * sc, 0.045 + 0.02 * depth * Math.sin(s * Math.PI)];
       },
       width: (u) => (u < 1 ? ribbonW * crestSpan(0).vis * ease.outCubic(u) : 0),
       taper: (s) => Math.sin(s * Math.PI * 0.9) ** 0.65,
@@ -211,8 +224,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
     fx.ribbon({
       name: 'crestRibbons',
+      space: 'ground',
       at: OPEN,
-      path: (s, u) => crestPath(s, u),
+      path: (s, u): Vec3 => {
+        const pt = crestPath(s, u);
+        return [pt[0], pt[1], 0.045 + 0.02 * depth * Math.sin(s * Math.PI)];
+      },
       width: (u) => ribbonW * crestSpan(u).vis,
       taper: (s) => Math.sin(s * Math.PI * 0.9) ** 0.65,
       color: ribbonColor,
@@ -232,15 +249,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
     : keys([0, 0.26], [0.18, 1], [0.78, 0.8], [1, 0.12]);
   const plumeAlphaOver = pix ? undefined : fade(0.12, 0.34);
 
+  const plumeLift = (p: { r: readonly number[]; u: number }): number =>
+    0.08 + p.r[3]! * 0.28 + Math.sin(p.u * Math.PI) * 0.44;
   if (plumeRate > 0) {
     fx.sprites({
       name: 'snowPlume',
+      space: 'ground',
       loop: false,
       sprite: 'puff',
       count: Math.max(4, 0.4 * plumeRate),
       emit: 0.18,
       life: [0.45, 0.75],
       from: { shape: 'box', w: halfW * 1.15, h: halfH * 0.62 },
+      depthOffset: plumeLift,
       dir: Math.PI * 0.75,
       spread: 1.5,
       speed: [0.45, 1.15],
@@ -256,10 +277,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Standing stream: max life 1.0 s divides PERIOD (2 s) cleanly.
     fx.sprites({
       name: 'snowPlume',
+      space: 'ground',
       sprite: 'puff',
       rate: plumeRate * 0.68,
       life: [0.6, 1.0],
       from: { shape: 'box', w: halfW * 1.18, h: halfH * 0.64 },
+      depthOffset: plumeLift,
       dir: Math.PI * 0.78,
       spread: 1.45,
       speed: [0.4, 1.05],
@@ -275,10 +298,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
     fx.sprites({
       name: 'snowPlume',
+      space: 'ground',
       sprite: 'mote',
       rate: plumeRate * 0.32,
       life: [0.5, 1.0],
       from: { shape: 'box', w: halfW * 1.16, h: halfH * 0.62 },
+      depthOffset: plumeLift,
       dir: Math.PI * 0.8,
       spread: 1.6,
       speed: [0.45, 1.1],
@@ -293,12 +318,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
     fx.sprites({
       name: 'snowPlume',
+      space: 'ground',
       when: 'stop',
       sprite: 'puff',
       count: Math.max(4, 0.42 * plumeRate),
       emit: 0.12,
       life: [0.22, 0.34],
       from: { shape: 'box', w: halfW * 1.05, h: halfH * 0.55 },
+      depthOffset: plumeLift,
       dir: Math.PI * 0.78,
       spread: 1.8,
       speed: [0.5, 1.2],
@@ -319,16 +346,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
     ? keys([0, 0.44], [0.18, 1], [0.74, 0.84], [1, 0])
     : keys([0, 0.28], [0.2, 1], [0.76, 0.72], [1, 0.1]);
   const glintAlphaOver = pix ? undefined : fade(0.12, 0.34);
+  const glintLift = (p: { r: readonly number[]; u: number }): number => 0.1 + p.r[3]! * 0.24 + p.u * 0.48;
 
   if (glintRate > 0) {
     fx.sprites({
       name: 'frostGlints',
+      space: 'ground',
       loop: false,
       sprite: 'flare',
       count: Math.max(4, 0.42 * glintRate),
       emit: 0.18,
       life: [0.24, 0.42],
       from: { shape: 'box', w: halfW * 1.12, h: halfH * 0.58 },
+      depthOffset: glintLift,
       dir: Math.PI / 2,
       spread: 2.0,
       speed: [0.25, 0.75],
@@ -343,10 +373,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Standing stream: max life 0.5 s divides PERIOD (2 s) cleanly.
     fx.sprites({
       name: 'frostGlints',
+      space: 'ground',
       sprite: 'flare',
       rate: glintRate,
       life: [0.3, 0.5],
       from: { shape: 'box', w: halfW * 1.16, h: halfH * 0.62 },
+      depthOffset: glintLift,
       dir: Math.PI / 2,
       spread: 1.9,
       speed: [0.22, 0.65],
@@ -361,12 +393,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
     fx.sprites({
       name: 'frostGlints',
+      space: 'ground',
       when: 'stop',
       sprite: 'flare',
       count: Math.max(5, 0.5 * glintRate),
       emit: 0.12,
       life: [0.18, 0.28],
       from: { shape: 'box', w: halfW * 1.0, h: halfH * 0.54 },
+      depthOffset: glintLift,
       dir: Math.PI / 2,
       spread: 2.2,
       speed: [0.35, 0.95],
@@ -391,6 +425,7 @@ export default defineEffect({
   id: 'ice.piste-groomer-corduroy-lines',
   title: 'Piste Groomer Corduroy Lines',
   category: 'ice',
+  kind: 'trace',
   source: 'piste-groomer-corduroy-lines/corduroy-comb-stripes',
   use: 'A broad snow slope turns into crisp parallel corduroy ridges as a comb-shaped groomer drag rolls across it, catching low alpine light along every crest and casting shadows in each furrow until settled on stop.',
   find: {

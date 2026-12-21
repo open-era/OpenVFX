@@ -1,5 +1,5 @@
 import { defineEffect, ease } from '../../core/index.ts';
-import { woodPetal } from '../../shapes/carved-wood-petals.ts';
+import { buildBossSolid, buildPetalSolid, woodPetal } from '../../shapes/carved-wood-petals.ts';
 
 export default defineEffect({
   id: 'light.carved-wood-petals',
@@ -39,15 +39,26 @@ export default defineEffect({
     const pass = (u: number) => fx.reduced ? 0.12 : Math.max(-1, Math.min(1, (u - 0.48) * 2 / travel)) * (1.06 + beam);
     const p = { count: Math.round(count), fullness, grain, bevel, beam, button, cut, slope, pass,
       strength: (u: number) => fx.reduced ? 0.38 + 0.3 * Math.sin(Math.PI * u) : 1 };
-    const common = { size, dur: 2.4 };
+    const common = { size, dur: 2.4, facing: 'upright' as const };
     const wood = fx.recoloured('petals') ? 'primary' : 'gold';
-    fx.shape(woodPetal, { ...common, name: 'petals', color: wood,
+    const bossColor = fx.recoloured('boss') ? 'primary' : 'gold';
+    fx.mesh({
+      name: 'petals', dur: 2.4, size, rot: 0, variation: 0,
+      geometry: buildPetalSolid(count, fullness, cut, button),
+      color: wood, color2: 'secondary', color3: 'accent', rim: 0.35, emissive: 0.04, fallback: 'none',
+    });
+    fx.shape(woodPetal, { ...common, name: 'petals', pos: (u) => [0, 0, 0.078 * size(u)], color: wood,
       color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 0, stained: fx.recoloured('petals') ? 1 : 0 } });
-    fx.shape(woodPetal, { ...common, name: 'boss', color: fx.recoloured('boss') ? 'primary' : 'gold',
+    fx.mesh({
+      name: 'boss', dur: 2.4, size, pos: [0, -0.055 * base, 0], rot: 0, variation: 0,
+      geometry: buildBossSolid(button),
+      color: bossColor, color2: 'secondary', color3: 'accent', rim: 0.4, emissive: 0.05, fallback: 'none',
+    });
+    fx.shape(woodPetal, { ...common, name: 'boss', pos: (u) => [0, 0, 0.125 * size(u)], color: bossColor,
       color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 1 } });
-    fx.shape(woodPetal, { ...common, name: 'sunlight', color: fx.recoloured('sunlight') ? 'secondary' : 'gold',
+    fx.shape(woodPetal, { ...common, name: 'sunlight', pos: (u) => [0, 0, 0.09 * size(u)], color: fx.recoloured('sunlight') ? 'secondary' : 'gold',
       color2: 'primary', color3: 'core', glow: 0.45, p: { ...p, layer: 2 } });
-    fx.shape(woodPetal, { ...common, name: 'glints', color: fx.recoloured('glints') ? 'accent' : 'light', color2: 'core', color3: 'primary',
+    fx.shape(woodPetal, { ...common, name: 'glints', pos: (u) => [0, 0, 0.1 * size(u)], color: fx.recoloured('glints') ? 'accent' : 'light', color2: 'core', color3: 'primary',
       glow: 0.85, p: { ...p, layer: 3 } });
     fx.sound('sparkle', { at: 2.4 * (0.48 - travel * 0.26), pitch: 0.8, volume: 0.28 });
   },

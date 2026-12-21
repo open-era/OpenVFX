@@ -18,7 +18,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const fix = 1 / fx.look.chunk;
 
   // 1. Pale ice lines whose tops recede downward, each melt front ending in a bright bead.
-  //    Body and melting cap share the part name `lines`; the cap layer sits just under the bead.
+  //    Body and melting cap share the part name `lines`; lines are split across four upright depth planes.
   const lineParams = {
     count,
     span,
@@ -29,29 +29,36 @@ function make(fx: Fx<Params>, calm: boolean): void {
     bead: 1.2,
     band: 0.22,
   };
-  fx.shape(iceLineMelt, {
-    name: 'lines',
-    dur: DURATION,
-    size: [HALF_W, HALF_H],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'core',
-    glow: 0.5,
-    // The lines finish receding before alpha fades out; the fade only marks the empty tail.
-    alpha: keys([0, 1], [0.93, 1], [0.96, 0], [1, 0]),
-    p: { ...lineParams, pass: 0 },
-  });
-  fx.shape(iceLineMelt, {
-    name: 'lines',
-    dur: DURATION,
-    size: [HALF_W, HALF_H],
-    color: 'accent',
-    color2: 'primary',
-    color3: 'core',
-    glow: 0.35,
-    alpha: keys([0, 1], [0.93, 1], [0.96, 0], [1, 0]),
-    p: { ...lineParams, pass: 1 },
-  });
+  const planes: readonly [number, number][] = [[0, -0.5], [2, -0.18], [3, 0.22], [1, 0.5]];
+  for (const [group, z] of planes) {
+    fx.shape(iceLineMelt, {
+      name: 'lines',
+      dur: DURATION,
+      pos: [0, 0, z],
+      facing: 'upright',
+      size: [HALF_W, HALF_H],
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'core',
+      glow: 0.5,
+      // The lines finish receding before alpha fades out; the fade only marks the empty tail.
+      alpha: keys([0, 1], [0.93, 1], [0.96, 0], [1, 0]),
+      p: { ...lineParams, pass: 0, group },
+    });
+    fx.shape(iceLineMelt, {
+      name: 'lines',
+      dur: DURATION,
+      pos: [0, 0, z + 0.015],
+      facing: 'upright',
+      size: [HALF_W, HALF_H],
+      color: 'accent',
+      color2: 'primary',
+      color3: 'core',
+      glow: 0.35,
+      alpha: keys([0, 1], [0.93, 1], [0.96, 0], [1, 0]),
+      p: { ...lineParams, pass: 1, group },
+    });
+  }
 
   // 2. Meltwater droplets shed along the melting lines and falling under gravity.
   const drops = Math.round(drips * k * calmK);
@@ -63,6 +70,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 1.0,
       life: [0.42, 0.64],
       from: { shape: 'box', w: 2.2, h: 1.1, at: [0, 0.8] },
+      depthOffset: p => (p.r[3] - 0.5) * 1.05,
       dir: -Math.PI / 2,
       spread: 0.32,
       speed: [0.15, 0.55],
@@ -87,6 +95,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 1.1,
       life: [0.36, 0.6],
       from: { shape: 'box', w: 2.1, h: 2.5, at: [0, 0.15] },
+      depthOffset: p => (p.r[3] - 0.5) * 1.05,
       speed: 0,
       size: [0.048 * fix, 0.078 * fix],
       aspect: 1.1,
@@ -107,6 +116,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.9,
       life: [0.5, 0.85],
       from: { shape: 'box', w: 2.0, h: 1.6, at: [0, 0.35] },
+      depthOffset: p => (p.r[3] - 0.5) * 1.15,
       speed: [0.1, 0.35],
       spread: 2.2,
       gravity: -0.9,

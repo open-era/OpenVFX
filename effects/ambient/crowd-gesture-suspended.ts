@@ -28,6 +28,13 @@ function crowd(fx: Fx<Controls>, calm: boolean) {
       const y = pitch * ((back ? 0.5 : -0.5) * tiers - 0.2 + (variation - 0.5) * 0.13);
       const lead = fx.rand.next() < 0.5 ? -1 : 1;
       const lag = 0.055 * fx.rand.next();
+      // Stand each spectator upright in space on its own depth lane: the upper tier sits
+      // behind, the front tier in front, seats stagger a little, and every figure turns
+      // slightly toward the centre of the section as the cheer lifts it off its seat.
+      const arc = center / Math.max(1, n * 0.5);
+      const z = (back ? -0.5 : 0.5) + (variation - 0.5) * 0.36 + (i % 2 ? 0.09 : -0.09) - 0.24 * arc * arc;
+      const yaw = Math.max(-0.4, Math.min(0.4, -center * 0.09 + lead * (0.04 + 0.05 * variation)));
+      const facing: [number, number, number] = [Math.sin(yaw), 0, Math.cos(yaw)];
       const arm = (side: number) => {
         const delay = lag + (side === lead ? 0 : 0.055 + 0.115 * fx.rand.next());
         const top = lift * (0.9 + 0.1 * fx.rand.next());
@@ -41,8 +48,9 @@ function crowd(fx: Fx<Controls>, calm: boolean) {
       };
       const spring = (u: number) => Math.sin(Math.PI * unit((clock(u) - lag) / 0.55));
       fx.shape(heldSpectator, {
-        name: back ? 'upperTier' : 'frontTier', dur: duration,
-        pos: u => [x, y + scale * spring(u) * (calm ? 0.035 : 0.17) * strength],
+        name: back ? 'upperTier' : 'frontTier', dur: duration, facing,
+        pos: (u): [number, number, number] => [x, y + scale * spring(u) * (calm ? 0.035 : 0.17) * strength,
+          z + scale * spring(u) * (calm ? 0.02 : 0.07) * strength],
         size: scale, alpha: u => reveal(u) > 0 ? 1 : 0, glow: 0,
         color: back ? 'secondary' : i % 3 === 1 ? 'accent' : 'primary',
         color2: back ? 'primary' : 'secondary', color3: back ? 'primary' : 'accent',
@@ -54,8 +62,9 @@ function crowd(fx: Fx<Controls>, calm: boolean) {
     }
   }
   const lock = (u: number) => step((u - freeze + 0.04) / 0.068) * (1 - step((u - resume) / 0.067));
+  const markPos: [number, number, number] = [0, pitch * (tiers * 0.5 + 0.94), 0.78];
   fx.shape(suspendedBeat, {
-    name: 'pauseMark', dur: duration, pos: [0, pitch * (tiers * 0.5 + 0.94)],
+    name: 'pauseMark', dur: duration, pos: markPos, facing: 'upright',
     size: u => badge * pitch * lock(u), color: 'primary', color2: 'accent', glow: 0.18,
     p: { lock },
   });

@@ -1,5 +1,29 @@
 import { defineShape } from '../core/define.ts';
 
+// The flagstone's solid body for the 3D floor view: an octagonal prism (right, away, up) matching
+// the chipped slab above it. Local stone half-size is 1, so the mesh size scales with the drawing;
+// the ring sits just inside the drawn chip outline and the side walls drop from the top face to the floor.
+const SLAB_RING: readonly (readonly [number, number])[] = [
+  [0.745, 0.640], [-0.745, 0.640], [-0.855, 0.530], [-0.855, -0.560],
+  [-0.745, -0.670], [0.745, -0.670], [0.855, -0.560], [0.855, 0.530],
+];
+export const flagstoneSlabTop = 0.19;
+function slabSolid(): { kind: 'custom'; positions: number[]; indices: number[] } {
+  const ring = SLAB_RING, n = ring.length;
+  const positions: number[] = [];
+  for (const [x, y] of ring) positions.push(x, y, flagstoneSlabTop);
+  for (const [x, y] of ring) positions.push(x, y, 0);
+  const indices: number[] = [];
+  for (let i = 1; i < n - 1; i++) indices.push(0, i, i + 1);
+  for (let i = 1; i < n - 1; i++) indices.push(n, n + i + 1, n + i);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    indices.push(i, n + i, n + j, i, n + j, j);
+  }
+  return { kind: 'custom', positions, indices };
+}
+export const flagstoneSlab = slabSolid();
+
 export const rubbingStone = defineShape({
   name: 'rubbing-stone',
   about: 'Chipped flagstone with a bevel, mineral flecks and split seams.',

@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease, keys, TAU } from '../../core/index.ts';
 import { beatCrown, horsePlinth, horseRelief } from '../../shapes/horse-carving.ts';
-import { horseFloorPool } from '../../shapes/ambient-horse-carving-depth.ts';
+import { HORSE_OUTLINE, horseFloorPool, PLINTH_OUTLINE } from '../../shapes/ambient-horse-carving-depth.ts';
 
 type Param = 'size' | 'beats' | 'decay' | 'swell' | 'locks' | 'bevel' | 'bars' | 'travel';
 // The plinth's foot sits 0.859 carving radii below the shape centre. The carving now stands on the floor through
@@ -56,7 +56,11 @@ export default defineEffect({
     const close = { size: (u: number) => 1 - ease.smooth(clamp01(u / 0.83)) };
     // The carving stands on the floor mark and swells upward from its foot instead of growing down through the floor.
     const lift = (u: number) => base + FOOT * radius * swell * pulse(u);
-    const carving = { size: (u: number) => radius * (1 + swell * pulse(u)), pos: (u: number): [number, number] => [0, lift(u)], glow: 0, close };
+    const scale = (u: number) => radius * (1 + swell * pulse(u));
+    const carvingDepth = 0.28;
+    const plinthDepth = 0.38;
+    const carving = { size: scale, pos: (u: number): [number, number, number] => [0, lift(u), (carvingDepth * 0.5 + 0.006) * scale(u)], facing: 'upright' as const, glow: 0, close };
+    const plinthFace = { size: scale, pos: (u: number): [number, number, number] => [0, lift(u), (plinthDepth * 0.5 + 0.006) * scale(u)], facing: 'upright' as const, glow: 0, close };
 
     // The floor under the plinth: a pool of warm light, the socle's contact shadow and ripples travelling outward on
     // each beat, lying flat on the ground (space: 'ground'). The carving itself stays upright above it.
@@ -68,11 +72,24 @@ export default defineEffect({
       close: { size: (u: number) => 1 - ease.smooth(clamp01(u / 0.55)) },
       p: { beat: pulse, seed: grain, foot: fx.partOff('plinth') ? 0 : 1 },
     });
-    fx.shape(beatCrown, { name: 'soundBars', pos: [0, base], size: radius * 1.54, color: 'secondary', color2: 'accent', color3: 'core',
+    fx.shape(beatCrown, { name: 'soundBars', pos: [0, base, -0.06 * radius], facing: 'upright', size: radius * 1.54, color: 'secondary', color2: 'accent', color3: 'core',
       glow: 0.32, close, p: { bars: Math.round(bars), beat: pulse, travel, seed: grain } });
+    // Solid extruded horse carving and plinth stand upright on the floor in 3D behind the detailed relief faces.
+    // Slightly inset silhouettes keep the 2D flat view identical beneath the opaque carved relief shapes.
+    const meshClose = { size: (u: number) => 1 - ease.smooth(clamp01(u / 0.48)) };
+    fx.mesh({
+      name: 'horse', size: scale, pos: [0, 0, base], close: meshClose,
+      geometry: { kind: 'extrude', outline: HORSE_OUTLINE, depth: carvingDepth, bevel: 0.025 },
+      color: 'secondary', color2: 'primary', color3: 'accent', emissive: 0.14, rim: 0.55, fallback: 'none',
+    });
+    fx.mesh({
+      name: 'plinth', size: scale, pos: [0, 0, base], close: meshClose,
+      geometry: { kind: 'extrude', outline: PLINTH_OUTLINE, depth: plinthDepth, bevel: 0.02 },
+      color: 'secondary', color2: 'primary', color3: 'accent', emissive: 0.1, rim: 0.45, fallback: 'none',
+    });
     fx.shape(horseRelief, { ...carving, name: 'horse', color: 'primary', color2: 'secondary', color3: 'accent',
       p: { beat: pulse, grain, locks: Math.round(locks), depth: bevel } });
-    fx.shape(horsePlinth, { ...carving, name: 'plinth', color: 'secondary', color2: 'primary', color3: 'accent',
+    fx.shape(horsePlinth, { ...plinthFace, name: 'plinth', color: 'secondary', color2: 'primary', color3: 'accent',
       p: { beat: pulse, cuts: Math.round(bars / 5) } });
 
     // Gilded motes lift off the arch and carving through a real depth volume around them; they rise, swirl and

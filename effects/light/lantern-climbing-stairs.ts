@@ -1,4 +1,4 @@
-import { defineEffect } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, keys, TAU } from '../../core/index.ts';
 import { lanternClimb } from '../../shapes/lantern-climbing-stairs.ts';
 
 const DURATION = 3;
@@ -19,25 +19,94 @@ function draw(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
       glow: p.glow, lantern: p.lantern, linger: p.linger, flicker: p.flicker,
       phase, calm: calm ? 1 : 0, power: 0.75 + 0.25 * Math.sqrt(fx.intensity), nominal: EXTENT,
     };
-    fx.shape(lanternClimb, {
-      name: 'stairs', dur: DURATION, size, close: closing(),
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { ...base, layer: 0 },
+    const closingAll = () => ({ size: keys([0, 1], [0.85, 0]), alpha: (u: number) => Math.max(0, 1 - u) ** 1.8 });
+    const dvx = Math.max(p.depth, 0.02);
+    const dvy = dvx * 0.82;
+    const hw = 0.5 * p.tread;
+    const th = Math.max(p.thick, 0.02);
+    const xStairs = 0.5 * (steps - 1) * p.run + hw + dvx;
+    const xLamp = 0.5 * (steps - 1) * p.run + dvx * 0.5 + Math.max(p.glow * 0.95, 0.62) + 0.1;
+    const yTopStairs = 0.5 * (steps - 1) * p.rise + dvy;
+    const yBotStairs = 0.5 * (steps - 1) * p.rise + th;
+    const yTopLamp = 0.5 * (steps - 1) * p.rise + dvy * 0.5 + 1.05 * p.lantern + Math.max(p.glow * 0.95, Math.max(1.51 * p.lantern, 0.88));
+    const yBotLamp = 0.5 * (steps - 1) * p.rise + th + Math.max(0, p.glow * 0.95 - dvy * 0.5 - 1.05 * p.lantern) + 0.05;
+    const reach = Math.max(xStairs, xLamp, yTopStairs, yTopLamp, yBotStairs, yBotLamp);
+    const fit = Math.min(1, (EXTENT * 0.94) / Math.max(reach, 0.1));
+    const scaleRatio = size / EXTENT;
+    const stepZ = (k: number): number => -(k - (steps - 1) * 0.5) * Math.max(p.depth, 0.18) * 1.45;
+    const sAt = (u: number): number => {
+      if (calm) return Math.floor((steps - 1) * 0.5) + 0.16 * Math.sin(u * TAU);
+      const u2 = (u + phase) % 1;
+      return -0.35 + u2 * ((steps - 1) + 0.7);
+    };
+    const envAt = (u: number): number => {
+      if (calm) return 1;
+      const u2 = (u + phase) % 1;
+      return ease.smooth(clamp01(u2 / 0.09)) * (1 - ease.smooth(clamp01((u2 - 0.91) / 0.09)));
+    };
+    const lampAt = (u: number): [number, number, number] => {
+      const s = sAt(u);
+      const kf = Math.floor(s);
+      const fr = s - kf;
+      const lift = ease.smooth(clamp01((fr - 0.5) / 0.46));
+      const lx = (s - 0.5 * (steps - 1)) * p.run + dvx * 0.5;
+      const ly = (kf - 0.5 * (steps - 1)) * p.rise + lift * p.rise + dvy * 0.5 + p.lantern * 1.05;
+      return [lx * fit * scaleRatio, ly * fit * scaleRatio, stepZ(s)];
+    };
+    // Back-to-front stone slabs stepped cleanly into Z depth so the flight recedes diagonally in 3D.
+    for (let k = steps - 1; k >= 0; k--) {
+      fx.shape(lanternClimb, {
+        name: 'stairs', dur: DURATION, pos: [0, 0, stepZ(k)], facing: 'upright', size, close: closing(),
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { ...base, layer: 0, onlyStep: k },
+      });
+    }
+    // 3D glowing trail ribbon linking the lantern's ascent path through the stepped depth planes.
+    fx.ribbon({
+      name: 'halo', dur: DURATION, segments: 24,
+      path: (q, u) => {
+        const back = calm ? u : (u - 0.09 * (1 - q) + 1) % 1;
+        return lampAt(back);
+      },
+      width: (u) => 0.14 * p.lantern * Math.sqrt(fx.intensity) * envAt(u),
+      taper: (q) => Math.sin(Math.PI * clamp01(q)) * (0.35 + 0.65 * q),
+      color: ['secondary', 'primary', 'core'],
+      alpha: 0.72, glow: 0.85,
+      close: closingAll(),
     });
     fx.shape(lanternClimb, {
-      name: 'halo', dur: DURATION, size, close: closing(),
+      name: 'halo', dur: DURATION, pos: (u) => [0, 0, stepZ(sAt(u))], facing: 'upright', size, close: closing(),
       color: 'primary', color2: 'core', color3: 'accent', glow: 0.85,
       p: { ...base, layer: 1 },
     });
     fx.shape(lanternClimb, {
-      name: 'lantern', dur: DURATION, size, close: closing(),
+      name: 'lantern', dur: DURATION, pos: (u) => [0, 0, stepZ(sAt(u)) + 0.05], facing: 'upright', size, close: closing(),
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0.12,
       p: { ...base, layer: 2 },
     });
     fx.shape(lanternClimb, {
-      name: 'embers', dur: DURATION, size, close: closing(),
+      name: 'embers', dur: DURATION, pos: (u) => [0, 0, stepZ(sAt(u)) + 0.08], facing: 'upright', size, close: closing(),
       color: 'core', color2: 'primary', color3: 'accent', glow: 0.9,
       p: { ...base, layer: 3 },
+    });
+    // Rising embers scattered along the climbing 3D staircase depth.
+    fx.sprites({
+      name: 'embers', sprite: 'mote', dur: DURATION, rate: calm ? 4 : 9, life: [0.3, 0.5],
+      from: { shape: 'box', w: 0.4 * scaleRatio, h: 0.4 * scaleRatio, at: [0, 0] },
+      dir: Math.PI * 0.5, spread: 0.9, speed: [0.35, 0.85], drag: 1.4, gravity: -0.35,
+      size: [0.032 * scaleRatio, 0.068 * scaleRatio],
+      sizeOver: keys([0, 0.5], [0.25, 1], [1, 0]),
+      color: ['core', 'accent', 'primary'], glow: 0.85,
+      depthOffset: (pt) => {
+        const k = pt.r[0] * (steps - 1);
+        return stepZ(k) + (pt.r[3] - 0.5) * 0.55;
+      },
+      each: (pt) => {
+        const k = pt.r[0] * (steps - 1);
+        pt.x += (k - 0.5 * (steps - 1)) * p.run * fit * scaleRatio;
+        pt.y += (k - 0.5 * (steps - 1)) * p.rise * fit * scaleRatio;
+      },
+      close: closingAll(),
     });
     fx.sound('fire', { loop: true, volume: calm ? 0.14 : 0.22 });
   };

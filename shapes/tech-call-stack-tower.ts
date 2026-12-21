@@ -126,6 +126,8 @@ export const stackGlassPanes = defineShape({
     calm: 0,
     /** 1 for flat-theme crisp opaque glass frames (no translucent dither), 0 for soft translucent glass. */
     solid: 0,
+    /** Single-pane mode: draw only this pane index at the quad centre (-1 draws the whole stack). */
+    only: -1,
   },
   glsl:
     ISO_DIAMOND_GLSL +
@@ -136,6 +138,7 @@ vec4 shape(vec2 uv) {
   float N = clamp(floor(p_frames + 0.5), 3.0, 8.0);
   float prog = clamp(p_progress, 0.0, 1.0);
   if (prog <= 0.02) return vec4(0.0);
+  float solo = step(-0.5, p_only);
 
   float rx = clamp(p_rx, 0.28, 0.74);
   float ry = clamp(p_ry, 0.08, 0.28);
@@ -143,7 +146,10 @@ vec4 shape(vec2 uv) {
   float hl = clamp(p_hairline, 0.3, 2.2);
   float pulses = max(1.0, floor(p_pulses + 0.5));
   float calm = clamp(p_calm, 0.0, 1.0);
-  float px = max(PIXEL, 0.7071 * length(fwidth(uv)));
+  // Single-pane mode draws into a tight card: the virtual pane coordinates are mapped so the diamond fills
+  // 0.80 of the half-width and 0.50 of the half-height, while each virtual unit keeps the stack card's world scale.
+  vec2 quv = mix(uv, vec2(uv.x * (rx / 0.80), uv.y * (ry / 0.50)), solo);
+  float px = max(PIXEL * mix(1.0, ry / 0.50, solo), 0.7071 * length(fwidth(quv)));
 
   // Bottom pane sits near uv.y = -0.78 + ry so the whole tower sits comfortably inside [-0.84, +0.84].
   float yStart = -0.80 + ry;
@@ -157,7 +163,8 @@ vec4 shape(vec2 uv) {
     float fi = float(i);
     // Sequential push-in / top-down unwind reveal per pane, gated branchlessly.
     float reveal = clamp(prog * N - fi, 0.0, 1.0);
-    float paneOn = step(fi, N - 0.5) * step(0.02, reveal);
+    float keep = mix(1.0, 1.0 - step(0.5, abs(fi - p_only)), solo);
+    float paneOn = step(fi, N - 0.5) * step(0.02, reveal) * keep;
 
     float hFrac = clamp(fi / max(N - 1.0, 1.0), 0.0, 1.0);
     // Gentle floating breath synced cleanly to U (zero discontinuity across periods).
@@ -171,7 +178,7 @@ vec4 shape(vec2 uv) {
     float prx = rx * scale;
     float pry = ry * scale;
 
-    vec2 p = uv - vec2(0.0, cy);
+    vec2 p = quv - vec2(0.0, mix(cy, 0.0, solo));
     // Thin physical glass slab thickness (front bevel lip slightly below top face).
     float dTop = sdIsoDiamond(p, prx, pry, 0.016);
     float dSlab = sdIsoDiamond(p + vec2(0.0, 0.028), prx, pry, 0.016);

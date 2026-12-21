@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, fall, keys, lerp, pulse } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { saduBeater, saduCloth, saduFrame } from '../../shapes/ambient-sadu.ts';
 
@@ -57,51 +57,103 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return b + smooth((x - b - 0.6) / 0.35);
   };
 
-  // The loose glow of the lamp the weaver works by.
+  // The loose glow of the lamp the weaver works by, set just behind the loom frame.
+  const lampZ = -0.32;
   if (soft) {
     fx.shape(glow, {
-      name: 'glow', size: [(hw + 0.6) * 1.5, (top - bottom) * 0.5], pos: loomPos, color: 'primary', color2: 'core', glow: 1,
+      name: 'glow', size: [(hw + 0.6) * 1.5, (top - bottom) * 0.5], pos: [0, cy, lampZ], facing: 'upright', color: 'primary', color2: 'core', glow: 1,
       alpha: (u) => clamp01(0.06 + 0.08 * fx.p.lamp * (0.7 + 0.3 * pulse(n)(u))), p: { power: 1.6 }, close: { alpha: (e) => 1 - e },
     });
   }
   fx.light({ name: 'light', pos: [0, FELL], color: 'primary', radius: 2.5 + hw, intensity: (u) => fx.p.lamp * (0.3 + 0.15 * pulse(n)(u)) });
 
-  // The frame, with the loose warp threads, then the band under the fell.
+  // The frame: front and rear upright planes for thickness, plus 3D rear A-frame braces, floor skids and stretcher.
+  const over = 0.35;
+  const px = hw + over * 0.6;
+  const postW = 0.05 * thick;
+  const footY = bottom + postW * 0.9;
+  const braceY = lerp(bottom, top, 0.72);
+  const rearZ = -0.62;
+  const frontZ = 0.24;
+  const threadCount = Math.round(fx.p.threads * (fx.look.theme.pixel > 0 ? 0.4 : 1));
+  const frameP = {
+    halfw: hw * rel, fell: at(FELL), top: at(top), bottom: at(bottom), threads: threadCount,
+    beam: 0.07 * thick * rel, post: postW * rel, thread: 0.014 * thick * rel, over: over * rel,
+  };
+  const beamClose = { size: shut.size, alpha: keys([0, 1], [0.5, 0]) };
   fx.shape(saduFrame, {
-    name: 'frame', size: [HW, HH], pos: loomPos, color: 'primary', color2: 'core', color3: 'accent', glow: 0.2, close: shut,
-    p: {
-      halfw: hw * rel, fell: at(FELL), top: at(top), bottom: at(bottom), threads: Math.round(fx.p.threads * (fx.look.theme.pixel > 0 ? 0.4 : 1)),
-      beam: 0.07 * thick * rel, post: 0.05 * thick * rel, thread: 0.014 * thick * rel, over: 0.35 * rel,
-    },
+    name: 'frame', size: [HW, HH], pos: [0, cy, -0.045], facing: 'upright', color: 'secondary', color2: 'accent', color3: 'primary',
+    glow: 0.12, close: shut, p: frameP,
   });
-  fx.shape(saduCloth, {
-    name: 'cloth', size: [HW, HH], pos: loomPos, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.2, close: shut,
-    p: {
-      halfw: hw * rel, fell: at(FELL), band: band * rel, row: rowH * rel, scroll: slid, cycle: n, motif: fx.p.motif, cell: rowH * rel,
-    },
+  fx.shape(saduFrame, {
+    name: 'frame', size: [HW, HH], pos: [0, cy, 0.045], facing: 'upright', color: 'primary', color2: 'core', color3: 'accent',
+    glow: 0.2, close: shut, p: frameP,
+  });
+  for (const side of [-1, 1] as const) {
+    const sx = side * px;
+    fx.ribbon({
+      name: 'frame', segments: 2, head: 1, tail: 0, width: postW * 1.7, taper: () => 1,
+      path: (s): Vec3 => [sx, lerp(footY, braceY, s), lerp(rearZ, -0.045, s)],
+      color: ['secondary', 'primary'], glow: 0.15, close: beamClose,
+    });
+    fx.ribbon({
+      name: 'frame', segments: 2, head: 1, tail: 0, width: postW * 2, taper: () => 1,
+      path: (s): Vec3 => [sx, footY, lerp(rearZ - 0.06, frontZ, s)],
+      color: ['secondary', 'primary'], glow: 0.15, close: beamClose,
+    });
+  }
+  fx.ribbon({
+    name: 'frame', segments: 2, head: 1, tail: 0, width: postW * 1.7, taper: () => 1,
+    path: (s): Vec3 => [lerp(-px, px, s), footY, rearZ],
+    color: ['secondary', 'accent'], glow: 0.15, close: beamClose,
   });
 
-  // The weft: a thread is shot across the warp, lies slack, is drawn tight, and is beaten into the cloth.
+  // The woven band: patterned front and back upright faces giving the hanging cloth real depth.
+  const clothP = { halfw: hw * rel, fell: at(FELL), band: band * rel, row: rowH * rel, scroll: slid, cycle: n, motif: fx.p.motif, cell: rowH * rel };
+  fx.shape(saduCloth, {
+    name: 'cloth', size: [HW, HH], pos: [0, cy, -0.036], facing: 'upright',
+    color: 'secondary', color2: 'accent', color3: 'primary', glow: 0.1, close: shut, p: clothP,
+  });
+  fx.shape(saduCloth, {
+    name: 'cloth', size: [HW, HH], pos: [0, cy, 0.036], facing: 'upright',
+    color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.2, close: shut, p: clothP,
+  });
+
+  // The weft: a thread is shot across the warp in 3D, bowing forward through the shed before being beaten flat.
+  const weftJitter = (fx.rand.next() - 0.5) * 0.015;
   fx.ribbon({
-    name: 'weft', dur: Tb, path: (s, u) => [lerp(-hw - 0.1, hw + 0.1, s), FELL + 0.07 + 0.09 * (1 - smooth((u - 0.3) / 0.2)) * Math.sin(Math.PI * s)],
+    name: 'weft', dur: Tb,
+    path: (s, u): Vec3 => {
+      const slack = 1 - smooth((u - 0.3) / 0.2);
+      const bow = Math.sin(Math.PI * s);
+      return [lerp(-hw - 0.1, hw + 0.1, s), FELL + 0.07 + 0.09 * slack * bow, 0.055 + (0.09 + weftJitter) * slack * bow];
+    },
     head: (u) => smooth((u - 0.05) / 0.3), tail: (u) => smooth((u - 0.5) / 0.12), width: 0.06 * thick, taper: () => 1, color: ['core', 'accent'],
     close: { size: shut.size, alpha: keys([0, 1], [0.5, 0]) },
   });
 
-  // The beater swings down onto the new row once a beat, and the cloth takes the blow.
+  // The beater swings down onto the new row once a beat, built from stacked upright slats for real thickness.
   const HB = (BAR + REACH) * 1.1;
   const relB = 1 / HB;
-  fx.shape(saduBeater, {
-    name: 'beater', dur: Tb, size: [(hw + 0.3) * ROOM, HB], color: 'accent', color2: 'core', glow: 0.2, close: shut,
-    pos: (u): Vec2 => [0, FELL + BAR + REACH + tap * lift(u)],
-    p: { halfw: (hw + 0.3) * relB, bar: BAR * relB, teeth: Math.round(fx.p.weftWidth * 6), tooth: 0.025 * thick * relB, reach: REACH * relB },
-  });
+  const beaterP = { halfw: (hw + 0.3) * relB, bar: BAR * relB, teeth: Math.round(fx.p.weftWidth * 6), tooth: 0.025 * thick * relB, reach: REACH * relB };
+  const beaterZs = [-0.065, 0, 0.065];
+  for (let i = 0; i < beaterZs.length; i += 1) {
+    const zOff = beaterZs[i]!;
+    const frontFace = i === beaterZs.length - 1;
+    fx.shape(saduBeater, {
+      name: 'beater', dur: Tb, size: [(hw + 0.3) * ROOM, HB],
+      color: frontFace ? 'accent' : 'primary', color2: frontFace ? 'core' : 'accent', glow: frontFace ? 0.2 : 0.1, close: shut,
+      pos: (u): Vec3 => [0, FELL + BAR + REACH + tap * lift(u), zOff],
+      facing: 'upright', p: beaterP,
+    });
+  }
 
-  // Fibre and dust shaken off at each tap.
+  // Fibre and dust shaken off at each tap, fanning forward and back through space.
   fx.sprites({
     name: 'fluff', at: 0.5 * Tb, dur: Tb, sprite: 'mote', count: fx.p.fluff * k, emit: 0.06 * Tb, life: [0.2, Math.min(0.5, 0.9 * Tb)],
     from: { shape: 'line', from: [-hw, FELL + 0.05], to: [hw, FELL + 0.05] }, dir: Math.PI / 2, spread: 1.6, speed: [0.3, 1], drag: 2,
     gravity: -0.4, size: [0.035, 0.07], sizeOver: fall(0.4), ...(flat ? {} : { alphaOver: fade(0.1, 0.6) }), color: ['core', 'accent'], glow: 0.4,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.7 * (0.25 + 0.75 * p.u),
     close: { size: keys([0, 1], [0.4, 0]) },
   });
 

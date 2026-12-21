@@ -1,15 +1,16 @@
 import { clamp01, defineEffect, ease, lerp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { burst } from '../../shapes/basic.ts';
 
 type Param = 'reach' | 'arch' | 'slack' | 'knot' | 'width' | 'pullTime' | 'glints';
 const duration = 1.8;
 const smooth = (n: number) => ease.smooth(clamp01(n));
 
-// An open trefoil. Cut through the crown and turn the two cut ends out into long tails.
-function loop(t: number, r: number): Vec2 {
+// An open trefoil in 3D. Cut through the crown and turn the two cut ends out into long tails.
+function loop(t: number, r: number): Vec3 {
   return [r * (2 * Math.sin(2 * t) - Math.sin(t)) / 3,
-    r * ((2 * Math.cos(2 * t) + Math.cos(t)) / 3 + 0.16)];
+    r * ((2 * Math.cos(2 * t) + Math.cos(t)) / 3 + 0.16),
+    -r * 0.62 * Math.sin(3 * t)];
 }
 
 function build(fx: Fx<Param>) {
@@ -17,6 +18,7 @@ function build(fx: Fx<Param>) {
   const calm = fx.reduced;
   const lean = fx.rand.range(-0.16, 0.16);
   const skew = fx.rand.range(-0.13, 0.13);
+  const zGain = fx.rand.range(0.85, 1.18);
   const soft = fx.look.edge > 0.2;
   const weight = width * Math.sqrt(fx.intensity);
   const lock = 0.42 + pullTime;
@@ -26,24 +28,26 @@ function build(fx: Fx<Param>) {
   const strength = (u: number) => smooth(u / 0.095) * (1 - end(u));
   const gauge = (u: number) => weight * (soft ? strength(u) : smooth(u / 0.095) * (1 - end(u) ** 3))
     * (1 + 0.18 * pull(u));
-  const point = (s: number, u: number): Vec2 => {
+  const point = (s: number, u: number): Vec3 => {
     const tension = pull(u);
     const r = lerp(calm ? knot * 1.22 : slack, knot, tension);
     const side = s < 0.5 ? -1 : 1;
     const distance = Math.abs(s - 0.5);
     const tail = clamp01((distance - 0.3) / 0.2);
     const a = (Math.PI - 0.64) * Math.min(1, distance / 0.3);
-    const [bx, by] = loop(Math.PI - side * a, r);
+    const [bx, by, bz] = loop(Math.PI - side * a, r);
     const span = reach * (calm ? 0.94 : 0.81 + 0.19 * tension);
     const bow = arch * (1 - tension) * (calm ? 0.04 : 0.28);
     const bend = 1 - (1 - tail) ** 6;
     const x = lerp(bx, side * span, lerp(tail * tail, tail * bend, tension));
     const y = by + tension * r * 0.24 * bend + bow * Math.sin(Math.PI * tail) - (1 - tension) * 0.54 * r * tail * tail;
+    const z = lerp(bz, side * r * 0.38 * Math.sin(Math.PI * tail), tail) * zGain;
     const q = s * 2 - 1;
     const px = lerp(q * reach, x, tied(u));
     const py = lerp(arch * (0.78 - 1.16 * q * q), y, tied(u));
+    const pz = lerp(0.55 * arch * q * zGain, z, tied(u));
     const shrink = 1 - 0.76 * end(u);
-    return [(px + skew * py) * shrink, (py + lean * px) * shrink];
+    return [(px + skew * py) * shrink, (py + lean * px) * shrink, pz * shrink];
   };
 
   const head = (u: number) => calm ? 1 : ease.out(clamp01(u / 0.23));
@@ -60,8 +64,14 @@ function build(fx: Fx<Param>) {
     const crossing = Math.acos(0.25) + i * TAU / 3;
     const breadth = 0.084;
     const start = 0.5 + (Math.PI - crossing) * 0.3 / (Math.PI - 0.64) - breadth / 2;
-    const front = { dur: duration, segments: 12, alpha: fade, path: (s: number, u: number) => point(start + s * breadth, u),
-      taper: (s: number) => smooth(Math.min(s, 1 - s) * 6) };
+    const front = {
+      dur: duration, segments: 12, alpha: fade,
+      path: (s: number, u: number): Vec3 => {
+        const [x, y, z] = point(start + s * breadth, u);
+        return [x, y, z + 0.03];
+      },
+      taper: (s: number) => smooth(Math.min(s, 1 - s) * 6),
+    };
     const lift = (u: number) => gauge(u) * smooth((tied(u) - 0.55) / 0.45);
     fx.ribbon({ ...front, name: 'cord', width: u => 1.52 * lift(u), color: 'secondary', glow: 0 });
     fx.ribbon({ ...front, name: 'silk', width: u => 0.88 * lift(u), color: ['primary', 'accent', 'primary'], glow: 0.12 });

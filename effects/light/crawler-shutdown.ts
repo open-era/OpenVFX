@@ -53,22 +53,40 @@ export default defineEffect({
     const power = (u: number) => 1 - ease.smooth(unit((duration * u - settle * 0.83) / dim));
     const exit = (u: number) => 1 - ease.smooth(unit((u - 0.79) / (flat ? 0.156 : 0.19)));
     const chassisScale = (u: number) => k * (flat ? exit(u) : 1);
+    // Build a 3D tracked chassis volume behind the detailed front face; in 2D all slices align pixel-for-pixel.
+    for (let i = 8; i >= 1; i--) {
+      const z = -0.09 * i * k;
+      fx.shape(crawler, {
+        name: 'machine', dur: duration, size: u => 1.8 * chassisScale(u),
+        pos: u => [0, 1.56 * chassisScale(u), z * (flat ? exit(u) : 1)], facing: 'upright',
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        alpha: flat ? 1 : u => exit(u) * exit(u), p: { travel: height, trim, body: 1 },
+      });
+    }
     fx.shape(crawler, {
-      name: 'machine', dur: duration, size: u => 1.8 * chassisScale(u), pos: u => [0, 1.56 * chassisScale(u)],
+      name: 'machine', dur: duration, size: u => 1.8 * chassisScale(u),
+      pos: u => [0, 1.56 * chassisScale(u), 0], facing: 'upright',
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      alpha: flat ? 1 : exit, p: { travel: height, trim },
+      alpha: flat ? 1 : exit, p: { travel: height, trim, body: 0 },
     });
+    // Vertical floodlight fans at the front bezels plus matching ground-space footprint pools on the floor.
     fx.shape(workLights, {
-      name: 'beams', dur: duration, pos: [0, 1.1 * k], size: [3.2 * k, 1.45 * k],
+      name: 'beams', dur: duration, pos: [0, 1.1 * k, 0.02 * k], facing: 'upright', size: [3.2 * k, 1.45 * k],
       color: 'core', color2: 'primary', color3: 'accent', glow: flat ? 0 : 0.64,
       alpha: u => power(u) > 0 ? 1 : 0,
-      p: { height: lampY, reach: throwDistance, spread, power },
+      p: { height: lampY, reach: throwDistance, spread, power, part: 1 },
+    });
+    fx.shape(workLights, {
+      name: 'beams', space: 'ground', dur: duration, pos: [0, 0, 0.03 * k], size: [3.2 * k, 0.65 * k],
+      color: 'core', color2: 'primary', color3: 'accent', glow: flat ? 0 : 0.64,
+      alpha: u => power(u) > 0 ? 1 : 0,
+      p: { height: lampY, reach: throwDistance, spread, power, part: 2 },
     });
     for (const side of [-1, 1]) {
       const x = side * 1.018 * k;
       const lens = fx.rand.range(0.96, 1.04);
       fx.shape(disc, {
-        name: 'lamps', dur: duration, pos: u => [x, lampY(u) * k],
+        name: 'lamps', dur: duration, pos: u => [x, lampY(u) * k, 0.04 * k], facing: 'upright',
         size: u => k * lens * (0.23 + 0.17 * power(u)) * Math.sqrt(power(u)),
         p: { radius: 0.51, hole: -0.1, bloom: 1.1 },
         color: 'accent', color2: 'core', glow: 0.85, alpha: power,
@@ -76,6 +94,7 @@ export default defineEffect({
       fx.sprites({
         name: 'dust', at: settle, sprite: 'puff', count: count * fx.intensity, emit: 0.15,
         from: { shape: 'point', at: [side * 1.12 * k, 0.08 * k] },
+        depthOffset: p => -0.36 * k + (p.r[3] - 0.5) * 0.9 * k,
         dir: side > 0 ? 0.33 : Math.PI - 0.33, spread: 0.55,
         gravity: 0.74 * k, drag: 1.45, speed: [0.48 * drift * k, 1.48 * drift * k],
         life: [0.54, 1.08], size: [0.075 * k, 0.23 * k], spin: [-1.9, 1.9],

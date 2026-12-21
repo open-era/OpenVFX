@@ -10,6 +10,12 @@ type Params = 'dotSize' | 'ringCount' | 'hold' | 'ringReach' | 'ringWidth' | 'gl
 const DURATION = 1.75;
 const POP_DUR = 0.18;
 const EXIT_DUR = 0.28;
+/**
+ * Height of the notification badge's centre above the floor, in effect units. In space the breathing glow pool and
+ * the ripple rings lie on the floor while the badge stands upright above them; the play is declared centred at the
+ * same height so flat 2D hosts cancel the lift exactly and keep the 2D sheet where it was.
+ */
+const FLOOR_LIFT = 0.32;
 
 /** Shared builder; `calm` is the reduced-motion version: softer pop, gentler pulse, no sparkle spin. */
 function make(fx: Fx<Params>, calm: boolean): void {
@@ -38,6 +44,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Flat themes have no see-through glow: six crisp breathing shine ticks that shrink cleanly to zero at exit.
     fx.shape(pingAura, {
       name: 'glow',
+      space: 'ground',
+      pos: [0, FLOOR_LIFT],
       at: glowAt,
       dur: glowDur,
       size: Math.max(dotR * 1.9, glowR * 0.96) * k,
@@ -71,6 +79,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     fx.shape(pingAura, {
       name: 'glow',
+      space: 'ground',
+      pos: [0, FLOOR_LIFT],
       at: glowAt,
       dur: glowDur,
       size: (u) => {
@@ -112,6 +122,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const minW = 0.085;
         fx.shape(solidRing, {
           name: 'rings',
+          space: 'ground',
+          pos: [0, FLOOR_LIFT],
           at,
           dur,
           size: reach,
@@ -131,6 +143,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const startW = Math.min(0.16, 0.088 * ringWeight);
         fx.shape(ring, {
           name: 'rings',
+          space: 'ground',
+          pos: [0, FLOOR_LIFT],
           at,
           dur,
           size: reach,
@@ -155,6 +169,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     : keys([0, 0.3], [0.46, 1.28], [0.74, 0.95], [1, 1]);
   fx.shape(pingBadge, {
     name: 'dot',
+    // Upright plate standing at the centre of the floor rings, fixed in the scene and leaning slightly back.
+    pos: [0, FLOOR_LIFT, -FLOOR_LIFT],
+    facing: [0, 0.22, 0.975],
     at: 0,
     dur: totalDur,
     size: (u) => {
@@ -195,7 +212,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: glintCount * fx.intensity,
       emit: Math.min(0.45, holdDur * 0.45),
       life: [0.34, Math.min(0.62, totalDur * 0.45)],
-      from: { shape: 'ring', r: glintSpread },
+      from: { shape: 'ring', r: glintSpread, at: [0, FLOOR_LIFT] },
+      // Spatial cloud around the upright badge: the sphere matches the 2D ring radius and fans out in depth.
+      flight: { from3d: { shape: 'sphere', at: [0, FLOOR_LIFT, -FLOOR_LIFT], r: glintSpread }, tilt: 0.55 },
+      depthOffset: (p) => (p.r[0] - 0.5) * 0.62 * (0.35 + 0.65 * p.u),
       speed: [0.45 * k, 1.15 * k],
       drag: 3.4,
       gravity: -0.65,
@@ -233,7 +253,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     pos: (u) => {
       const slide = ease.outCubic(clamp01(u / labelIn));
       const driftOut = u > labelExitStart ? 0.14 * ease.in(clamp01((u - labelExitStart) / (1 - labelExitStart))) : 0;
-      return [startX + (restX - startX) * slide + driftOut, 0];
+      return [startX + (restX - startX) * slide + driftOut, FLOOR_LIFT];
     },
     alpha: flat
       ? fade(0.05, 0)
@@ -247,6 +267,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 6. Subtle UI light & polite chime ----
   fx.light({
     name: 'glow',
+    pos: [0, FLOOR_LIFT],
     dur: totalDur,
     color: 'primary',
     radius: Math.max(1.4, ringReach * 1.35),
@@ -275,7 +296,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 1.75,
-  center: [0.25, 0],
+  center: [0.25, FLOOR_LIFT],
   // At ringReach 2.0, dotSize 0.48 and labelSize 0.72, rings reach 2.25 left of center [0.25, 0] and label reaches ~2.2 right.
   extentMax: 2.5,
   needs: ['text'],

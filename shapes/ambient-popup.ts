@@ -14,7 +14,7 @@ import { defineShape } from '../core/define.ts';
 export const popup = defineShape({
   name: 'ambient-popup',
   about: 'Pop-up book parts: pages that open, and paper houses that swing up from the gutter and click into place.',
-  params: { mode: 0, spread: 1, pw: 2.5, ph: 1.6, houses: 6, size: 1, fold: 1.5708, reveal: 1, leave: 0, order: 0.5 },
+  params: { mode: 0, spread: 1, pw: 2.5, ph: 1.6, houses: 6, size: 1, fold: 1.5708, reveal: 1, leave: 0, order: 0.5, tier: 0 },
   thin: '',
   glsl: `float puBox(vec2 q, vec2 c, vec2 h) {
   vec2 a = abs(q - c) - h;
@@ -58,7 +58,8 @@ vec4 shape(vec2 uv) {
     float gone = clamp((p_leave - st) / span, 0.0, 1.0);
     float e = 1.0 + 2.70158 * pow(inn - 1.0, 3.0) + 1.70158 * pow(inn - 1.0, 2.0);
     float hf = max(sin(p_fold * e), 0.0) * (1.0 - smoothstep(0.0, 1.0, gone)) * smoothstep(0.55, 0.95, p_spread);
-    float alive = on * step(0.03, hf) * step(0.02, p_spread);
+    float tierOk = p_tier < 0.5 ? 1.0 : (p_tier < 1.5 ? back : 1.0 - back);
+    float alive = on * tierOk * step(0.03, hf) * step(0.02, p_spread);
     vec2 q = p - vec2(bx, by);
     q.x += (1.0 - hf) * 0.35 * q.y;
     float h = hash21(vec2(fi, pl));

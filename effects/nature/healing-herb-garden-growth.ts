@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { thymeSeedCoat, thymeSoilBed, thymeSunShaft } from '../../shapes/nature-healing-herb-garden-growth.ts';
 
 type Params =
@@ -13,6 +13,20 @@ type Params =
   | 'moteCount';
 
 const DURATION = 2.0;
+
+// 3D build: the garden patch stands in space. The soil mound tilts back toward the ground, the seed plate stands
+// upright in front of it, the sun shaft slants behind, the pale root bows forward over the soil face, and crumbs,
+// dew and motes fan through depth. Flat hosts ignore z, facing, flight and depthOffset, so the 2D drawing stays
+// exactly as it was.
+const SOIL_Z = -0.14; // soil plate depth (times S), behind the seed
+const SEED_Z = 0.16; // seed plate depth (times S), in front of the mound
+const BEAM_Z = -0.42; // sun shaft plane depth (times S), behind the mound
+const ROOT_Z = 0.16; // root start depth (times S), just in front of the seed face
+const CRUMB_Z = 0.14; // crumbs and dew shed (times S), in front of the seed coat
+const MOTE_Z = 0.16; // motes and glints (times S), lifting off the fresh split edge
+const SOIL_FACING: Vec3 = [0.06, 0.62, 0.95]; // mound face leaning up and back toward the overhead light
+const SEED_FACING: Vec3 = [0.12, 0.06, 1]; // upright seed plate, turned a touch toward the light
+const BEAM_FACING: Vec3 = [-0.12, 0.46, 1]; // slanted shaft plane, top leaning back toward its source
 
 /** Shared builder for full and reduced-motion versions (`calm` softens tremor and skips camera feel). */
 function make(fx: Fx<Params>, calm: boolean): void {
@@ -42,6 +56,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Warm overhead sunbeam slanting diagonally from upper-left down-right onto the fresh split edge.
   const beamPos: Vec2 = [-0.34 * S, 0.60 * S];
+  const beamAt: Vec3 = [beamPos[0], beamPos[1], BEAM_Z * S];
+  const soilAt: Vec3 = [soilPos[0], soilPos[1], SOIL_Z * S];
   const beamScale = 0.64 + 0.36 * warmth;
   const beamSize: readonly [number, number] = [0.92 * beamScale * Math.sqrt(S), 0.92 * S];
 
@@ -69,7 +85,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(thymeSunShaft, {
     name: 'sunBeam',
     dur: DURATION,
-    pos: beamPos,
+    pos: beamAt,
+    facing: BEAM_FACING,
     size: [
       (u) => beamSize[0] * shapeSizeEnv(u),
       (u) => beamSize[1] * shapeSizeEnv(u),
@@ -99,7 +116,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(thymeSoilBed, {
     name: 'soilBed',
     dur: DURATION,
-    pos: soilPos,
+    pos: soilAt,
+    facing: SOIL_FACING,
     size: [
       (u) => soilSize[0] * shapeSizeEnv(u),
       (u) => soilSize[1] * shapeSizeEnv(u),
@@ -118,18 +136,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 3. Swelling and splitting thyme seed (`thymeSeed`)
   // Stays nestled into the soil furrow as it grows/settles; gentle shiver right as the coat cracks (omitted in calm).
-  const seedPosAt = (u: number): Vec2 => {
+  const seedPosAt = (u: number): Vec3 => {
     const t = u * DURATION;
     const settle = -0.16 * S * (1 - seedOpen(u));
     const swellLift = 0.04 * S * swellCurve(u) + settle;
-    if (calm) return [seedPos[0], seedPos[1] + swellLift];
+    if (calm) return [seedPos[0], seedPos[1] + swellLift, SEED_Z * S];
     const crackPulse = t > splitAt && t < splitAt + 0.16 ? Math.sin(((t - splitAt) / 0.16) * Math.PI * 3) * 0.025 * S : 0;
-    return [seedPos[0] + crackPulse, seedPos[1] + swellLift];
+    return [seedPos[0] + crackPulse, seedPos[1] + swellLift, SEED_Z * S];
   };
   fx.shape(thymeSeedCoat, {
     name: 'thymeSeed',
     dur: DURATION,
     pos: seedPosAt,
+    facing: SEED_FACING,
     size: (u) => seedHalf * shapeSizeEnv(u),
     color: 'primary',
     color2: 'core',
@@ -151,12 +170,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const rootDrop = (0.38 + 0.66 * rootLen) * S;
   const rootCurveSide = (fx.rand.next() > 0.5 ? 1 : -1) * 0.18 * S;
 
-  const rootPath = (s: number, u: number): Vec2 => {
+  const rootPath = (s: number, u: number): Vec3 => {
     // Subtle living tip wiggle as the pale radicle feels its way downward (held steady in calm mode).
     const wiggle = calm ? 0 : Math.sin(u * 9 + s * 4) * 0.022 * S * s;
     const x = 0.05 * S + rootCurveSide * Math.sin(s * Math.PI * 0.85) + wiggle;
     const y = rootStartY - rootDrop * s;
-    return [x, y];
+    // The radicle bows out toward the viewer over the soil face, sinking back as its tip settles.
+    const z = (ROOT_Z + 0.2 * Math.sin(Math.PI * Math.min(1, s * 1.1)) + 0.08 * s) * S;
+    return [x, y, z];
   };
   const rootHead = keys([0, 0], [0.42, 1], [0.84, 1], [1, 1]);
   const rootWidthEnv = keys([0, 0.25], [0.14, 1], [0.76, 1], [0.92, 0], [1, 0]);
@@ -197,11 +218,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Delicate secondary fine rootlet branching off mid-way down
   const branchAt = rootAt + 0.18;
   const branchDur = Math.max(0.3, 1.78 - branchAt);
-  const branchPath = (s: number): Vec2 => {
+  const branchPath = (s: number): Vec3 => {
     const startX = 0.05 * S + rootCurveSide * Math.sin(0.45 * Math.PI * 0.85);
     const startY = rootStartY - rootDrop * 0.45;
     const dirSign = rootCurveSide > 0 ? -1 : 1;
-    return [startX + dirSign * 0.30 * rootLen * S * s, startY - 0.30 * rootLen * S * s * s];
+    return [
+      startX + dirSign * 0.30 * rootLen * S * s,
+      startY - 0.30 * rootLen * S * s * s,
+      (ROOT_Z + 0.1 + 0.14 * Math.sin(Math.PI * s) + 0.05 * s) * S,
+    ];
   };
   fx.ribbon({
     name: 'paleRoot',
@@ -229,6 +254,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'crumbSpecks',
       at: splitAt,
       sprite: 'shard',
+      flight: { from3d: { shape: 'sphere', at: [0, 0.06 * S, CRUMB_Z * S], r: 0.22 * S }, tilt: 0.55, dragZ: 2.0 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.42 * S * (0.35 + 0.65 * p.u),
       count: Math.max(2, Math.round(fx.p.crumbCount * 0.65 * k)),
       emit: 0.12,
       life: [0.35, 0.72],
@@ -253,6 +280,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'crumbSpecks',
       at: Math.max(0.08, splitAt - 0.10),
       sprite: 'drop',
+      flight: { from3d: { shape: 'sphere', at: [0, 0.06 * S, CRUMB_Z * S], r: 0.28 * S }, tilt: 0.5, dragZ: 1.2 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.38 * S * (0.35 + 0.65 * p.u),
       count: Math.max(2, Math.round(fx.p.crumbCount * 0.35 * k)),
       emit: 0.22,
       life: [0.32, 0.62],
@@ -280,6 +309,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'edgeGlints',
       at: splitAt + 0.02,
       sprite: 'mote',
+      flight: { from3d: { shape: 'sphere', at: [-0.04 * S, 0.24 * S, MOTE_Z * S], r: 0.3 * S }, tilt: 0.42, dragZ: 1.1, flowZ: 0.06 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.36 * S * (0.35 + 0.65 * p.u),
       count: Math.max(2, Math.round(fx.p.moteCount * 0.65 * k)),
       emit: 0.36,
       life: [0.55, 0.88],
@@ -302,6 +333,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'edgeGlints',
       at: splitAt + 0.03,
       sprite: 'flare',
+      flight: { from3d: { shape: 'sphere', at: [0.03 * S, 0.08 * S, MOTE_Z * S], r: 0.18 * S }, tilt: 0.4, dragZ: 2.0 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.3 * S * (0.35 + 0.65 * p.u),
       count: Math.max(2, Math.round(fx.p.moteCount * 0.35 * k)),
       emit: 0.24,
       life: [0.42, 0.72],

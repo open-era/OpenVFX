@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
 import { lanternBug, tabArch, tabLine } from '../../shapes/tab-fireflies.ts';
 
@@ -18,20 +18,27 @@ function build(fx: Fx<Param>) {
   const half = Math.min(width, distance * 0.5);
 
   // Empty shoulders leave both labels to the host. The travelling stroke is independent of them.
+  // The label frames stand a little behind the stroke's plane, so the tab bar reads as a small stage.
   for (const left of [true, false]) {
     fx.shape(tabArch, {
-      name: 'tabs', pos: u => [left ? -distance : 0, 0.31 * half * show(u)], size: u => half * show(u),
+      name: 'tabs', facing: 'upright',
+      pos: u => [left ? -distance : 0, 0.31 * half * show(u), -0.1 * half * show(u)],
+      size: u => half * show(u),
       color: 'secondary', color2: left ? 'secondary' : 'primary', glow: 0.12,
       p: { weight: u => weight * (0.32 + 0.24 * (left ? 1 - travel(u) : travel(u))) },
     });
   }
+  // The stroke bows toward the viewer through its slide, and the beacon stays a touch in front of it.
+  const bow = (u: number) => 0.16 * stretch(u) * show(u);
   fx.shape(tabLine, {
-    name: 'underline', pos: u => [x(u), 0], color: 'primary', color2: 'accent', glow: 0.45,
+    name: 'underline', facing: 'upright', pos: u => [x(u), 0, bow(u)],
+    color: 'primary', color2: 'accent', glow: 0.45,
     size: u => 1.3 * half * show(u) * (1 + 0.29 * stretch(u)), p: { thickness: u => weight / (1 + 0.68 * stretch(u)) },
   });
   // A dot races along the leading edge, then nests under the selected label.
   fx.shape(disc, {
-    name: 'beacon', pos: u => [x(u) + half * 0.72 * stretch(u), 0],
+    name: 'beacon', facing: 'upright',
+    pos: u => [x(u) + half * 0.72 * stretch(u), 0, bow(u) + 0.06 * show(u)],
     size: u => show(u) * half * weight * (1.95 + 0.52 * stretch(u)),
     color: 'accent', color2: 'core', glow: 0.75, p: { hole: -0.15 },
   });
@@ -44,19 +51,33 @@ function build(fx: Fx<Param>) {
     const radius = size * fx.rand.range(0.88, 1.14) * Math.sqrt(k) * (1 + 0.15 * fx.look.solid);
     const lane = fx.rand.range(0.55, 1.1) * (i % 2 ? 1 : -1);
     const beat = fx.rand.range(0.84, 1.13) * blinks;
+    // Each lantern flies on its own side of the stroke's plane: nearer the viewer on one side of
+    // the flock, further back on the other, swinging out in depth over its arc and bobbing with
+    // every beat. Its card banks a little toward its lane and its height, so the swarm is really
+    // spread through space rather than lying on one sheet.
+    const depth = fx.rand.range(0.42, 0.95) * (i % 2 ? 1 : -1) * spread;
+    const yaw = lane * 0.14 + 0.05 * Math.sin(phase);
+    const pitch = 0.1 * Math.cos(phase);
+    const facing: Vec3 = [Math.sin(yaw), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
     const blink = (u: number) => calm ? 0.72 : (0.5 + 0.5 * Math.cos(phase + TAU * beat * u)) ** 2;
     const catchUp = (u: number) => travel(u - delay);
     const scale = (u: number) => ease.outCubic(clamp01((u - delay * 0.52) / 0.13)) *
       ease.inOut(clamp01((0.77 + 0.17 * order - u) / 0.22));
     fx.shape(lanternBug, {
       name: 'fireflies', color: i % 3 === 1 ? 'primary' : 'accent', color2: 'secondary', color3: 'core', glow: 0.52,
+      facing,
       pos: u => {
         const t = catchUp(u);
         const arc = Math.sin(Math.PI * t);
         const flutter = calm ? 0 : Math.sin(phase + 10 * u);
         const along = distance * (t - 1) + half * (0.5 - order) * (1.4 - 0.96 * arc);
         const lift = spread * (0.42 + 0.81 * arc + 0.19 * flutter);
-        return [along + 0.09 * flutter, lane < 0 ? lane * lift - 0.17 - radius * 0.64 : 0.16 + lane * lift + 0.56 * half * (1 - arc)];
+        const wobble = calm ? 0 : Math.sin(phase + 7 * u);
+        return [
+          along + 0.09 * flutter,
+          lane < 0 ? lane * lift - 0.17 - radius * 0.64 : 0.16 + lane * lift + 0.56 * half * (1 - arc),
+          depth * (0.42 + 0.82 * arc) + 0.1 * spread * wobble,
+        ];
       },
       size: u => 1.45 * radius * scale(u) * (0.78 + 0.28 * blink(u)),
       rot: u => calm ? 0 : -0.52 * Math.sin(Math.PI * catchUp(u)) + 0.25 * Math.sin(phase + 11 * u),

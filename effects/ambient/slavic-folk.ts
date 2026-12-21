@@ -9,8 +9,18 @@ const UP = Math.PI / 2;
 const END = 0.25;
 // Where the work starts, in seconds: the egg is there first.
 const START = 0.1;
-// A disc of radius 0.55 inside its quad keeps its glow clear of the quad's edge: a size is scaled by this to draw the radius wanted.
-const K = 0.8 / 0.55;
+// A disc of radius 0.42 inside its quad keeps its bloom clear of the quad's edge: a size is scaled by this to draw the radius wanted.
+const K = 0.8 / 0.42;
+// Egg proportions shared by the 2D outline and the turned 3D shell (stands on y = 0).
+const EGG_W = 0.95;
+const EGG_H = 1.25;
+const EGG_TAPER = 0.16;
+const EGG_PROFILE: readonly (readonly [number, number])[] = Array.from({ length: 13 }, (_, i) => {
+  const t = -Math.cos((i / 12) * Math.PI);
+  const r = i === 0 || i === 12 ? 0 : Math.sqrt(Math.max(0, 1 - t * t)) * EGG_W * (1 - EGG_TAPER * t);
+  return [r, (t + 1) * EGG_H] as const;
+});
+const EGG_SOLID = { kind: 'lathe', profile: EGG_PROFILE, segments: 24 } as const;
 
 export default defineEffect({
   id: 'ambient.slavic-folk',
@@ -25,7 +35,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 1.9,
-  center: [0, 0.2],
+  center: [0, 1.45],
   extentMax: 3,
   params: {
     span: { default: 0.85, min: 0.4, max: 1, about: 'How far the line reaches across the egg, as a share of its width.' },
@@ -64,8 +74,8 @@ export default defineEffect({
     const pix = fx.look.theme.pixel > 0;
     const chunk = fx.look.chunk;
     const egg = fx.p.egg;
-    const halfw = 0.95 * egg;
-    const halfh = 1.25 * egg;
+    const halfw = EGG_W * egg;
+    const halfh = EGG_H * egg;
     const waves = Math.round(fx.p.waves);
     const nBeads = Math.round(fx.p.beads);
     const draw = fx.p.draw;
@@ -73,29 +83,75 @@ export default defineEffect({
     const lineW = Math.max(fx.p.width * Math.sqrt(chunk), pix ? 0.13 : 0);
     const room = 0.3;
     const LIVE = DURATION - START - 0.05;
-    // The wax line's path across the egg at s from 0 to 1, in units.
-    const path = (s: number): [number, number] => [
+    // The wax line's path across the front curve of the standing egg at s from 0 to 1, in units.
+    const pathRel = (s: number): [number, number] => [
       (s - 0.5) * 2 * fx.p.span * halfw * 0.92,
       -0.05 * halfh + fx.p.wave * halfh * Math.sin(waves * Math.PI * 2 * s),
     ];
+    const path = (s: number): [number, number] => {
+      const [x, yRel] = pathRel(s);
+      return [x, halfh + yRel];
+    };
+    const zOnEgg = (x: number, yRel: number, lift: number): number => {
+      const sx = Math.max(halfw * (1 - EGG_TAPER * yRel / halfh), 0.05);
+      const ey = yRel / halfh;
+      const surfR = sx * Math.sqrt(Math.max(0, 1 - ey * ey));
+      return Math.sqrt(Math.max(0, surfR * surfR - x * x)) + lift;
+    };
+    const path3 = (s: number, lift = 0.045): [number, number, number] => {
+      const [x, yRel] = pathRel(s);
+      return [x, halfh + yRel, zOnEgg(x, yRel, lift)];
+    };
+    const zOf = (s: number, lift: number): number => {
+      const [x, yRel] = pathRel(s);
+      return zOnEgg(x, yRel, lift);
+    };
     // Where the pen is after t seconds of drawing: it moves at an even pace.
     const at = (t: number): number => Math.min(1, Math.max(0, t / draw));
-    const penPos = (u: number): [number, number] => path(at(u * draw));
+    const penPos = (u: number, lift: number): [number, number, number] => path3(at(u * draw), lift);
     // The line holds, then thins away at the end so nothing is left over.
     const ending = (u: number): number => {
       const t = u * LIVE;
       return t > LIVE - END ? Math.max(0, 1 - (t - (LIVE - END)) / END) : 1;
     };
-    // The egg: a plain outline in the second colour, there before the pen touches it.
-    fx.shape(eggShell, {
-      name: 'shell', size: [halfw + room, halfh + room], color: 'secondary', color2: 'accent', glow: 1,
-      alpha: keys([0, 0], [0.04, 1], [0.9, 1], [0.975, 0]),
-      p: { halfw, halfh, width: Math.max(0.06 * Math.sqrt(chunk) * (soft ? 2.4 : 1), pix ? 0.11 : 0), taper: 0.16 },
+    // The egg: a turned solid in 3D standing on the floor, with the original outline kept for flat views.
+    const shellGrow = keys([0, 0], [0.04, 1], [0.9, 1], [0.975, 0]);
+    fx.mesh({
+      name: 'shell', geometry: EGG_SOLID, size: flat ? (u) => egg * shellGrow(u) : egg, pos: [0, 0, 0],
+      color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.9, emissive: 0.28,
+      alpha: flat ? 1 : keys([0, 0], [0.04, 0.45], [0.9, 0.45], [0.975, 0]),
+      fallback: {
+        shape: eggShell,
+        spec: {
+          name: 'shell', pos: [0, halfh], size: [halfw + room, halfh + room], color: 'secondary', color2: 'accent', glow: 1,
+          alpha: keys([0, 0], [0.04, 1], [0.9, 1], [0.975, 0]),
+          p: { halfw, halfh, width: Math.max(0.06 * Math.sqrt(chunk) * (soft ? 2.4 : 1), pix ? 0.11 : 0), taper: EGG_TAPER },
+        },
+      },
     });
+    // Two closed accent rim bands wrapping around the egg to frame the wax stroke.
+    const bandPath = (yFrac: number) => {
+      const yRel = yFrac * halfh;
+      const sx = Math.max(halfw * (1 - EGG_TAPER * yFrac), 0.05);
+      const r = sx * Math.sqrt(Math.max(0, 1 - yFrac * yFrac)) + 0.035;
+      return (s: number, u: number): [number, number, number] => {
+        const k = flat ? shellGrow(u) : 1;
+        const ang = s * Math.PI * 2;
+        return [r * k * Math.sin(ang), (halfh + yRel) * k, r * k * Math.cos(ang)];
+      };
+    };
+    const bandW = Math.max(0.15 * egg * Math.sqrt(chunk), pix ? 0.15 : 0);
+    for (const yFrac of [0.5, -0.58]) {
+      fx.ribbon({
+        name: 'shell', dur: DURATION, path: bandPath(yFrac), segments: 32,
+        width: (u) => bandW * shellGrow(u), taper: () => 1,
+        color: 'accent', alpha: flat ? 1 : keys([0, 0], [0.04, 0.85], [0.9, 0.85], [0.975, 0]), glow: 0.7,
+      });
+    }
 
     // The wax line, hot and bright where the pen is and cooling to its settled colour behind.
     fx.ribbon({
-      name: 'line', at: START, dur: LIVE, path: (s) => path(s), head: (u) => at(u * LIVE), tail: 0, segments: 48,
+      name: 'line', at: START, dur: LIVE, path: (s) => path3(s, 0.045), head: (u) => at(u * LIVE), tail: 0, segments: 48,
       width: (u) => lineW * ending(u), taper: (s) => Math.min(1, 0.45 + 2.2 * s),
       color: ['secondary', 'primary', 'core'], glow: 0.8,
     });
@@ -103,7 +159,7 @@ export default defineEffect({
     // The glow just behind the nib: the stretch of wax that has not yet cooled. Hotter pens leave a longer one.
     const hotLen = 0.1 * heat;
     fx.ribbon({
-      name: 'heat', at: START, dur: draw + 0.2, path: (s) => path(s), head: (u) => at(u * (draw + 0.2)),
+      name: 'heat', at: START, dur: draw + 0.2, path: (s) => path3(s, 0.06), head: (u) => at(u * (draw + 0.2)),
       tail: (u) => Math.max(0, at(u * (draw + 0.2)) - hotLen * (1 - Math.max(0, (u * (draw + 0.2) - draw) / 0.2))), segments: 24,
       width: (u) => lineW * (1.5 + 0.4 * heat) * (1 - ease.in(Math.max(0, (u * (draw + 0.2) - draw) / 0.2))),
       taper: (s) => 0.3 + 0.7 * s, color: ['accent', 'core'], glow: 1,
@@ -112,27 +168,28 @@ export default defineEffect({
     // The nib: a soft glow where soft light is drawn, always a small bright head.
     if (soft) {
       fx.shape(glow, {
-        name: 'nib', at: START, dur: draw, pos: penPos, size: 0.32 + 0.18 * heat, color: 'accent', color2: 'core', glow: 1,
+        name: 'nib', at: START, dur: draw, pos: (u) => penPos(u, 0.075), size: 0.32 + 0.18 * heat, color: 'accent', color2: 'core', glow: 1,
         alpha: keys([0, 0.8], [0.9, 0.8], [1, 0]), p: { power: 1.6 },
       });
     }
     fx.shape(disc, {
-      name: 'nib', at: START, dur: draw, pos: penPos, size: keys([0, 0.1 * K], [0.85, 0.1 * K], [1, 0]), color: 'core', color2: 'accent', glow: 0.8, p: { radius: 0.55, bloom: 0.6 },
+      name: 'nib', at: START, dur: draw, pos: (u) => penPos(u, 0.085), size: keys([0, 0.1 * K], [0.85, 0.1 * K], [1, 0]), color: 'core', color2: 'accent', glow: 0.8, p: { radius: 0.42, hole: -0.1, bloom: 0.5 },
     });
 
     // Beads of hardened wax left behind the pen, and a larger one where the line ends.
     const bead = (s: number, size: number, tag: number): void => {
       const born = START + s * draw + 0.04;
       const dur = DURATION - 0.05 - born;
+      const jitter = fx.rand.range(0.94, 1.06);
       fx.shape(disc, {
-        name: 'beads', at: born, dur, pos: path(s), size: (u) => {
+        name: 'beads', at: born, dur, pos: path3(s, 0.07), size: (u) => {
           const t = u * dur;
           const pop = t < 0.15 ? 1 + 0.5 * Math.sin((t / 0.15) * Math.PI) * heat * 0.6 : 1;
           const left = (dur - t) / END;
           const out = left < 1 ? (left < 0.3 ? 0 : (left - 0.3) / 0.7) : 1;
-          return K * size * (t < 0.04 ? t / 0.04 : pop) * out + tag * 0;
+          return K * size * jitter * (t < 0.04 ? t / 0.04 : pop) * out + tag * 0;
         },
-        color: 'primary', color2: 'core', glow: 0.6, p: { radius: 0.55, bloom: 0.5 },
+        color: 'primary', color2: 'core', glow: 0.6, p: { radius: 0.42, hole: -0.1, bloom: 0.45 },
       });
     };
     for (let i = 0; i < nBeads; i++) bead((i + 1) / (nBeads + 1), (0.07 + 0.01 * (i % 2)) * Math.max(1, lineW / 0.11) * Math.sqrt(chunk), i);
@@ -143,9 +200,11 @@ export default defineEffect({
     const wispRole: Role | readonly Role[] = ['core', 'primary'];
     for (let i = 0; i < WISP_AT; i++) {
       const s = (i + 0.5) / WISP_AT;
+      const baseZ = zOf(s, 0.06);
       fx.sprites({
         name: 'wisps', sprite: 'puff', at: START + s * draw, count: (fx.p.wisps * n) / WISP_AT, emit: 0.12, life: [0.5, 0.9],
-        from: { shape: 'disc', r: 0.06, at: path(s) }, dir: UP, spread: 0.5, speed: [0.3, 0.7], gravity: -0.7, drag: 0.8,
+        from: { shape: 'disc', r: 0.06, at: path(s) }, depthOffset: (p) => baseZ + (p.r[3] - 0.5) * 0.35 * p.u,
+        dir: UP, spread: 0.5, speed: [0.3, 0.7], gravity: -0.7, drag: 0.8,
         wobble: { amp: 0.08, freq: 1.4 }, size: flat ? [0.06, 0.1] : [0.07, 0.14],
         sizeOver: flat ? keys([0, 0.5], [0.3, 1], [0.75, 0.8], [0.9, 0]) : ramp(0.5, 1.4, ease.out),
         alpha: 0.55, alphaOver: flat ? undefined : fade(0.2, 0.5), color: wispRole, glow: 0.6,
@@ -153,13 +212,15 @@ export default defineEffect({
     }
 
     // A last glint where the wax sets at the end of the line.
+    const endZ = zOf(1, 0.07);
     fx.sprites({
       name: 'glints', sprite: 'flare', at: START + draw, count: 4 * n, emit: 0.05, life: [0.3, 0.5],
-      from: { shape: 'disc', r: 0.1, at: path(1) }, speed: [0.5, 1.4], drag: 3, size: [0.08, 0.14] , sizeOver: flat ? keys([0, 0.6], [0.3, 1], [0.8, 0.5], [0.81, 0]) : bump(0.25),
+      from: { shape: 'disc', r: 0.1, at: path(1) }, depthOffset: (p) => endZ + (p.r[3] - 0.5) * 0.5 * p.u,
+      speed: [0.5, 1.4], drag: 3, size: [0.08, 0.14], sizeOver: flat ? keys([0, 0.6], [0.3, 1], [0.8, 0.5], [0.81, 0]) : bump(0.25),
       color: ['core', 'accent'], glow: 1,
     });
 
-    fx.light({ name: 'light', at: START, dur: draw + 0.4, pos: [0, 0], color: 'accent', intensity: bump(0.4), radius: 2.5 + egg });
+    fx.light({ name: 'light', at: START, dur: draw + 0.4, pos: [0, halfh], color: 'accent', intensity: bump(0.4), radius: 2.5 + egg });
     fx.sound('sparkle', { at: START, pitch: 1.3, volume: 0.3 });
     fx.sound('pop', { at: START + draw, pitch: 1.5, volume: 0.35 });
   },

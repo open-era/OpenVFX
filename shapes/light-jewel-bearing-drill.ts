@@ -2,6 +2,167 @@
 // set in a brushed brass plate, sliding optical focus from the jewel rim to its polished bore before closing.
 import { defineShape } from '../core/define.ts';
 
+type CustomSolid = { readonly kind: 'custom'; readonly positions: readonly number[]; readonly indices: readonly number[] };
+
+/**
+ * Revolves a closed (radius, away) profile around the away axis so local coordinates are [right, away, up].
+ * Profile points run inner-back -> inner-front -> outer-front -> outer-back (solid on the left) for outward CCW normals.
+ */
+function addRevolved(
+  positions: number[],
+  indices: number[],
+  profile: readonly (readonly [number, number])[],
+  segments: number,
+  spin = 0,
+): void {
+  const base = positions.length / 3;
+  const m = profile.length;
+  for (let i = 0; i < segments; i++) {
+    const a = spin + (i * Math.PI * 2) / segments;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    for (let j = 0; j < m; j++) {
+      const [r, y] = profile[j]!;
+      positions.push(r * c, y, r * s);
+    }
+  }
+  for (let i = 0; i < segments; i++) {
+    const k = (i + 1) % segments;
+    for (let j = 0; j < m; j++) {
+      const n = (j + 1) % m;
+      const a0 = base + i * m + j;
+      const b0 = base + i * m + n;
+      const b1 = base + k * m + n;
+      const a1 = base + k * m + j;
+      indices.push(a0, b0, b1, a0, b1, a1);
+    }
+  }
+}
+
+/** Adds a flat cap facing toward the viewer (front = true, -away) or backward (front = false, +away). */
+function addDiskCap(
+  positions: number[],
+  indices: number[],
+  cx: number,
+  cz: number,
+  radius: number,
+  y: number,
+  segments: number,
+  front: boolean,
+  spin = 0,
+): void {
+  const center = positions.length / 3;
+  positions.push(cx, y, cz);
+  const ring = center + 1;
+  for (let i = 0; i < segments; i++) {
+    const a = spin + (i * Math.PI * 2) / segments;
+    positions.push(cx + Math.cos(a) * radius, y, cz + Math.sin(a) * radius);
+  }
+  for (let i = 0; i < segments; i++) {
+    const r0 = ring + i;
+    const r1 = ring + ((i + 1) % segments);
+    if (front) indices.push(center, r0, r1);
+    else indices.push(center, r1, r0);
+  }
+}
+
+/** Adds a raised cylindrical boss facing toward the viewer from yBack out to yFront. */
+function addBoss(
+  positions: number[],
+  indices: number[],
+  cx: number,
+  cz: number,
+  radius: number,
+  yBack: number,
+  yFront: number,
+  segments: number,
+  spin = 0,
+): void {
+  const backRing = positions.length / 3;
+  for (let i = 0; i < segments; i++) {
+    const a = spin + (i * Math.PI * 2) / segments;
+    positions.push(cx + Math.cos(a) * radius, yBack, cz + Math.sin(a) * radius);
+  }
+  const frontRing = backRing + segments;
+  for (let i = 0; i < segments; i++) {
+    const a = spin + (i * Math.PI * 2) / segments;
+    positions.push(cx + Math.cos(a) * radius, yFront, cz + Math.sin(a) * radius);
+  }
+  for (let i = 0; i < segments; i++) {
+    const k = (i + 1) % segments;
+    indices.push(backRing + i, frontRing + k, frontRing + i, backRing + i, backRing + k, frontRing + k);
+  }
+  addDiskCap(positions, indices, cx, cz, radius, yFront, segments, true, spin);
+}
+
+/** Builds the machined watchmaker loupe housing bezel, recessed backing plate, and 3 mounting screw heads. */
+export function buildLoupeHousingSolid(lensUv: number, spin = 0): CustomSolid {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const inner = Math.max(0.32, lensUv - 0.045);
+  const outer = lensUv + 0.032;
+  // Hollow bezel barrel rising forward in front of the recessed brass plate.
+  addRevolved(positions, indices, [
+    [inner, 0.14],
+    [inner, -0.14],
+    [inner + 0.024, -0.175],
+    [outer - 0.018, -0.175],
+    [outer, -0.135],
+    [outer, 0.14],
+  ], 18, spin);
+  // Solid recessed backing plate closing the housing behind the shader surface (away = 0.025..0.14).
+  addDiskCap(positions, indices, 0, 0, inner + 0.008, 0.025, 18, true, spin);
+  addDiskCap(positions, indices, 0, 0, outer, 0.14, 18, false, spin);
+  // Three mounting screw heads aligned with the shader's screw angles.
+  for (let s = 0; s < 3; s++) {
+    const ang = s * 2.0943951 - 2.0943951 + 0.45;
+    addBoss(
+      positions,
+      indices,
+      Math.cos(ang) * lensUv * 0.78,
+      Math.sin(ang) * lensUv * 0.78,
+      0.062,
+      0.018,
+      -0.036,
+      6,
+      ang,
+    );
+  }
+  return { kind: 'custom', positions, indices };
+}
+
+/** Builds the stepped brass chaton setting collar around the ruby jewel (normalized to jewelRadius). */
+export function buildChatonSolid(spin = 0): CustomSolid {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  addRevolved(positions, indices, [
+    [0.72, 0.02],
+    [0.72, -0.22],
+    [0.75, -0.27],
+    [0.84, -0.27],
+    [0.87, -0.19],
+    [0.87, 0.02],
+  ], 16, spin);
+  return { kind: 'custom', positions, indices };
+}
+
+/** Builds the 8-cut faceted ruby bearing ring with a hollow drilled central pivot bore. */
+export function buildRubyBearingSolid(boreRatio: number, spin = 0): CustomSolid {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const jewelR = 0.74;
+  const boreR = Math.max(0.16, Math.min(0.52, boreRatio)) * jewelR;
+  addRevolved(positions, indices, [
+    [boreR, 0.02],
+    [boreR, -0.29],
+    [boreR + 0.045, -0.35],
+    [0.56, -0.35],
+    [jewelR, -0.14],
+    [jewelR, 0.02],
+  ], 16, spin);
+  return { kind: 'custom', positions, indices };
+}
+
 /** Watchmaker's circular loupe aperture: brushed brass movement plate inside sharp light, dim hazy bench outside. */
 export const jewelLoupeField = defineShape({
   name: 'jewel-loupe-field',

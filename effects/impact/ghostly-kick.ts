@@ -43,21 +43,31 @@ export default defineEffect({
       -motion * reach * k * windup(u),
       radius * (0.15 - motion * 0.42 * windup(u)),
     ] as const;
+    // The kick is thrown through space: the foot winds up behind the play plane and snaps
+    // forward toward the viewer. The luminous rim rides ahead of the translucent body.
+    const depth = (u: number) => motion * 0.5 * reach * k * (1 - 2 * windup(u));
+    const placedAt = (u: number, shift: number): readonly [number, number, number] => {
+      const [x, y] = pos(u);
+      return [x, y, depth(u) + shift];
+    };
     // The cut crosses the heel at hold and the tip just before the last wisps die.
     const front = (u: number) => u < hold
       ? -1.5 + 0.69 * (u / hold) ** 3
       : -0.81 + 2.16 * (u - hold) / (1 - hold);
     const body = {
-      pos, rot, dur: 0.86, size: (u: number) => radius * (1 - 0.37 * windup(u)),
+      rot, dur: 0.86, facing: 'upright' as const,
+      size: (u: number) => radius * (1 - 0.37 * windup(u)),
       alpha: (u: number) => Math.min(1, u * 14, (1 - u) * 12),
     };
     const profile = { front, phase, edge: rim, fray };
     fx.shape(ghostFoot, {
-      ...body, name: 'foot', color: 'primary', color2: 'secondary', color3: 'accent',
+      ...body, pos: (u: number) => placedAt(u, -0.07),
+      name: 'foot', color: 'primary', color2: 'secondary', color3: 'accent',
       p: profile, glow: 0.23,
     });
     fx.shape(ghostFoot, {
-      ...body, name: 'spiritRim', color: 'accent', color2: 'core',
+      ...body, pos: (u: number) => placedAt(u, 0.04 + 0.17 * u),
+      name: 'spiritRim', color: 'accent', color2: 'core',
       p: { ...profile, outline: 1 }, glow: 0.83,
     });
     // Sample the eroding profile in foot space, then release each tuft to the wind.
@@ -69,9 +79,13 @@ export default defineEffect({
       const [px, py] = pos(u);
       const c = radius * Math.cos(rot(u));
       const s = radius * Math.sin(rot(u));
+      // Emit from the depth the foot has reached at that point of the wipe, then let each
+      // tuft peel back through space on its own lane.
+      const zEmit = depth(u);
       fx.sprites({
         name: 'wisps', sprite: 'spark', at: 0.86 * u, emit: 0.034,
         from: { shape: 'disc', at: [px + x * c - y * s, py + x * s + y * c], r: radius * (0.12 - 0.075 * t) },
+        depthOffset: p => zEmit - 0.48 * p.u + (p.r[3] - 0.5) * 0.34,
         count: count * fx.intensity / 8, life: [0.085, 0.16], dir: Math.PI + angle, spread: 1.35,
         speed: [0.5 * drift * motion, 1.4 * drift * motion], gravity: -3.7, drag: 3,
         size: [0.033 * radius, 0.064 * radius], aspect: [1.2, 2.6], sizeOver: fall(0.18),

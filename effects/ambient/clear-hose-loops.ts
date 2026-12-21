@@ -1,39 +1,200 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
-import { hoseTurn } from '../../shapes/hose-turn.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 
 type Params = 'turns' | 'spacing' | 'width' | 'bend' | 'bulge' | 'pulseLength' | 'beats' | 'breath';
+
+interface CoilGeom {
+  turns: number;
+  pitch: number;
+  halfPitch: number;
+  end: number;
+  bend: number;
+  radius: number;
+  base: number;
+  yShift: number;
+  top: number;
+  arc: number;
+  total: number;
+  scale: number;
+  depth: number;
+}
+
+// Evaluate one point and in-plane outward normal along the helical coil.
+// Parameter t spans [-0.04, turns + 0.04]; negative/overflow t extends into the end fittings.
+function sampleCoil(g: CoilGeom, t: number, offset: number): Vec3 {
+  const { turns, pitch, halfPitch, end, bend, radius, base, yShift, top, arc, total, scale, depth } = g;
+  let x: number, y: number, z = 0, nx = 0, ny = 1;
+  if (t < 0) {
+    x = -end + t * 2.0;
+    y = base;
+    nx = 0;
+    ny = 1;
+  } else if (t > turns) {
+    x = end + (t - turns) * 2.0;
+    y = base;
+    nx = 0;
+    ny = 1;
+  } else {
+    const cell = Math.min(turns - 1, Math.floor(t));
+    const localT = t - cell;
+    const along = localT * total;
+    const cx = (cell + 0.5) * pitch - end;
+    if (along < arc) {
+      const a = along / radius;
+      const sa = Math.sin(a), ca = Math.cos(a);
+      x = cx - halfPitch + radius * sa;
+      y = base + radius - radius * ca;
+      nx = sa;
+      ny = -ca;
+    } else if (along <= arc + 2 * top) {
+      const ang = along - arc - top;
+      const sa = Math.sin(ang), ca = Math.cos(ang);
+      x = cx - sa;
+      y = ca;
+      nx = -sa;
+      ny = ca;
+    } else {
+      const a = (total - along) / radius;
+      const sa = Math.sin(a), ca = Math.cos(a);
+      x = cx + halfPitch - radius * sa;
+      y = base + radius - radius * ca;
+      nx = -sa;
+      ny = -ca;
+    }
+    // Outgoing leg passes in front of incoming leg with smooth C1 return to z = 0 between turns.
+    z = -depth * Math.sin(TAU * localT) * Math.sin(Math.PI * localT);
+  }
+  return [(x + nx * offset) * scale, (y + yShift + ny * offset) * scale, z * scale];
+}
+
+function couplingGeometry(w: number) {
+  const body = 1.16 * w;
+  const rib = 1.45 * w;
+  const profile: Vec2[] = [
+    [0, -0.23],
+    [rib, -0.23],
+    [rib, -0.14],
+    [body, -0.135],
+    [body, -0.06],
+    [rib, -0.055],
+    [rib, -0.015],
+    [body, -0.01],
+    [body, 0.135],
+    [rib, 0.14],
+    [rib, 0.23],
+    [0, 0.23],
+  ];
+  return { kind: 'lathe' as const, profile, segments: 10 };
+}
 
 function coil(fx: Fx<Params>, calm: boolean): void {
   const p = fx.p;
   const turns = Math.round(p.turns);
   const beats = Math.round(p.beats);
   const offset = fx.rand.next();
-  // Leave room around the end flanges and the widest pressure crest for edge filtering.
-  const span = turns * p.spacing * 0.5 + 0.98;
-  const height = 1.86 + 0.25 * p.spacing * Math.tan(p.bend / 2);
+  const pitch = p.spacing;
+  const halfPitch = 0.5 * pitch;
+  const end = halfPitch * turns;
+  const bend = p.bend;
+  const radius = 1 + halfPitch / Math.sin(bend);
+  const base = (radius - 1) * Math.cos(bend) - radius;
+  const top = Math.PI - bend;
+  const arc = radius * bend;
+  const total = 2 * (top + arc);
   const scale = 0.54 * Math.sqrt(fx.intensity);
-  const pulse = (u: number): number => Math.sin(TAU * (u * (calm ? 1 : beats) + offset));
-  const common = {
-    turns, pitch: p.spacing, bend: p.bend, span, height,
-    bore: (u: number) => p.width * (1 + p.breath * pulse(u) * (calm ? 0.18 : 1)),
-    phase: (u: number) => offset + (calm ? 0 : beats * u),
-    surge: p.bulge * (calm ? 0.45 : 1), length: p.pulseLength,
+  const g: CoilGeom = {
+    turns, pitch, halfPitch, end, bend, radius, base,
+    // Rest the outer flange of both couplings flush on y = 0 (fx.mesh grounds the effect in 3D).
+    yShift: -base + 1.45 * p.width, top, arc, total, scale, depth: 0.88,
   };
-  const spec = {
-    dur: 4, size: [span * scale, height * scale] as const, glow: 0,
-    close: { size: keys([0, 1], [0.12, 0.96], [0.48, 0.29], [0.7, 0], [1, 0]) },
+  const pulseWave = (u: number): number => Math.sin(TAU * (u * (calm ? 1 : beats) + offset));
+  const bore = (u: number): number => p.width * (1 + p.breath * pulseWave(u) * (calm ? 0.18 : 1));
+  const phaseAt = (u: number): number => offset + (calm ? 0 : beats * u);
+  const surge = p.bulge * (calm ? 0.45 : 1);
+  const closeSize = keys([0, 1], [0.12, 0.96], [0.48, 0.29], [0.7, 0], [1, 0]);
+  const closeSpec = { size: closeSize, alpha: closeSize };
+  const hoseSegs = Math.min(72, turns * 18);
+  const tStart = -0.04;
+  const tEnd = turns + 0.04;
+  const tOf = (s: number): number => tStart + s * (tEnd - tStart);
+  const glassAlpha = fx.look.solid > 0 ? 0.58 : 0.3;
+  const taperFlat = (): number => 1;
+
+  // Translucent glass body drawn first so liquid slugs appear inside the clear tubing.
+  fx.ribbon({
+    name: 'hose', dur: 4, segments: hoseSegs, color: 'secondary', glow: 0,
+    alpha: glassAlpha, width: u => 2.04 * bore(u) * scale, taper: taperFlat,
+    path: s => sampleCoil(g, tOf(s), 0),
+    close: closeSpec,
+  });
+
+  // Up to four fluid slugs travel through the helical path simultaneously.
+  const slugCap = 4;
+  const slugSpan = (k: number, u: number): [number, number] => {
+    const ph = phaseAt(u);
+    const lo = (k + ph - p.pulseLength) / 0.75;
+    const hi = (k + ph + p.pulseLength) / 0.75;
+    const t0 = Math.max(-0.02, Math.min(turns + 0.02, lo));
+    const t1 = Math.max(-0.02, Math.min(turns + 0.02, hi));
+    return [t0, t1];
   };
-  fx.shape(hoseTurn, {
-    ...spec, name: 'hose', color: 'primary', color2: 'secondary', color3: 'core', p: { ...common, layer: 0 },
+  for (let slot = 0; slot < slugCap; slot++) {
+    fx.ribbon({
+      name: 'pulse', dur: 4, segments: 14, glow: 0.16,
+      color: ['primary', 'accent', 'core', 'accent', 'primary'],
+      taper: s => Math.sqrt(Math.max(0, 4 * s * (1 - s))),
+      width: u => {
+        const k = Math.floor(-phaseAt(u) - p.pulseLength) + 1 + slot;
+        const [t0, t1] = slugSpan(k, u);
+        if (t1 - t0 < 0.005) return 0;
+        const mid = 0.5 * (t0 + t1);
+        const swell = 1 + surge * Math.max(0, 1 - Math.abs(mid * 0.75 - phaseAt(u) - k) / p.pulseLength);
+        return 1.18 * bore(u) * swell * scale;
+      },
+      path: (s, u) => {
+        const k = Math.floor(-phaseAt(u) - p.pulseLength) + 1 + slot;
+        const [t0, t1] = slugSpan(k, u);
+        if (t1 - t0 < 0.005) return sampleCoil(g, 0, 0);
+        return sampleCoil(g, t0 + s * (t1 - t0), 0);
+      },
+      close: closeSpec,
+    });
+  }
+
+  // Outer wall, inner wall and glossy highlight rails wrap over the fluid slugs.
+  fx.ribbon({
+    name: 'hose', dur: 4, segments: hoseSegs, color: 'primary', glow: 0,
+    alpha: 0.96, width: u => 0.42 * bore(u) * scale, taper: taperFlat,
+    path: (s, u) => sampleCoil(g, tOf(s), 0.84 * bore(u)),
+    close: closeSpec,
   });
-  fx.shape(hoseTurn, {
-    ...spec, name: 'pulse', color: 'accent', color2: 'primary', color3: 'core',
-    glow: 0.16, p: { ...common, layer: 1 },
+  fx.ribbon({
+    name: 'hose', dur: 4, segments: hoseSegs, color: 'primary', glow: 0,
+    alpha: 0.96, width: u => 0.42 * bore(u) * scale, taper: taperFlat,
+    path: (s, u) => sampleCoil(g, tOf(s), -0.84 * bore(u)),
+    close: closeSpec,
   });
-  fx.shape(hoseTurn, {
-    ...spec, name: 'couplings', color: 'primary', color2: 'secondary', color3: 'core', p: { ...common, layer: 2 },
+  fx.ribbon({
+    name: 'hose', dur: 4, segments: hoseSegs, color: 'core', glow: 0.06,
+    alpha: 0.9, width: u => 0.24 * bore(u) * scale, taper: taperFlat,
+    path: (s, u) => sampleCoil(g, tOf(s), 0.56 * bore(u)),
+    close: closeSpec,
   });
+
+  // Left and right cylindrical ferrules with two flanges and a centre crimp rib.
+  const ferrule = couplingGeometry(p.width);
+  const fitY = (base + g.yShift) * scale;
+  const fitX = (end + 0.28) * scale;
+  for (const side of [-1, 1] as const) {
+    fx.mesh({
+      name: 'couplings', dur: 4, geometry: ferrule, variation: 0,
+      pos: [side * fitX, 0, fitY], tilt: side * Math.PI / 2,
+      size: u => scale * (1 + p.breath * pulseWave(u) * (calm ? 0.18 : 1)),
+      color: 'primary', color2: 'secondary', color3: 'core',
+      rim: 0.55, emissive: 0.05, fallback: 'none',
+      close: closeSpec,
+    });
+  }
   fx.sound('rain', { loop: true, volume: 0.09, pitch: 0.72 });
 }
 

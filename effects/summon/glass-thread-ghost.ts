@@ -65,15 +65,21 @@ export default defineEffect({
     const bob = (u: number) => motion * 0.075 * Math.sin(phase + 5.8*u);
     const reach = (u: number, delay: number) => smooth((u - delay) / weave) * smooth((0.97 - u - delay) / 0.26);
     const strength = (u: number) => smooth(u / 0.085) * smooth((0.97 - u) / 0.14);
-    function point(side: number, s: number, u: number, strand: number): [number, number] {
+    function point(side: number, s: number, u: number, strand: number): [number, number, number] {
       const [x, y] = contour(s);
       const wave = phase + 7*u + y*3.6;
       const skirt = smooth((0.4 - y) * 0.8);
       const join = smooth(Math.min(s, 1 - s) / 0.095);
       const split = strand * spacing * (0.68 + 0.55 * join * Math.cos(16*s + 5*u*motion));
       const lean = drift * motion * skirt * Math.sin(wave);
+      // Gently recessed hood, forward-reaching sleeves, billowing skirt pleats, and braided companion threads in depth.
+      const hood = -0.18 * smooth(x / 0.58) * smooth((y + 0.1) / 0.72);
+      const sleeve = 0.34 * smooth((x - 0.68) / 0.36) * smooth((0.36 - Math.abs(y + 0.08)) / 0.36);
+      const billow = skirt * (0.22 * join * Math.sin(s * 10) + drift * 1.15 * motion * Math.cos(wave));
+      const braid = strand * spacing * 1.4 * join * Math.sin(16*s + 5*u*motion);
       return [k * (side * x * breadth * (1 + split) + lean),
-        k * (y * (1 + split) + bob(u) + side*x*skirt*motion*0.09*Math.cos(wave))];
+        k * (y * (1 + split) + bob(u) + side*x*skirt*motion*0.09*Math.cos(wave)),
+        k * (hood + sleeve + billow + braid)];
     }
 
     for (const side of [-1, 1]) {
@@ -96,10 +102,10 @@ export default defineEffect({
         color: ['core', 'primary', 'core', 'accent', 'core'], glow: 0.85 });
 
       const open = (u: number) => gaze * k * smooth((u - 0.42*weave) / 0.12) * smooth((0.84 - u) / 0.14);
-      const pos = (u: number): [number, number] => [side * breadth * k * 0.225, k * (0.47 + bob(u))];
-      fx.shape(disc, { name: 'eyes', dur, pos, size: [u => 0.17*open(u), u => 0.29*open(u)],
+      const pos = (u: number): [number, number, number] => [side * breadth * k * 0.225, k * (0.47 + bob(u)), 0.22 * k];
+      fx.shape(disc, { name: 'eyes', facing: 'upright', dur, pos, size: [u => 0.17*open(u), u => 0.29*open(u)],
         rot: -side * 0.11, color: 'accent', color2: 'primary', p: { hole: -0.1, radius: 0.59, bloom: 0 }, glow: 0.46 });
-      fx.shape(disc, { name: 'eyes', dur, pos, size: [u => 0.078*open(u), u => 0.19*open(u)],
+      fx.shape(disc, { name: 'eyes', facing: 'upright', dur, pos, size: [u => 0.078*open(u), u => 0.19*open(u)],
         rot: -side * 0.11, color: 'core', color2: 'primary', p: { hole: -0.1, radius: 0.56, bloom: 0 }, glow: 0.88 });
     }
 
@@ -117,9 +123,9 @@ export default defineEffect({
       const pos = (t: number) => point(side, along(t), age(t), 0);
       const size = (t: number) => k * glint * smooth((reach(age(t), 0) - along(t)) / 0.08) *
         1.16 * Math.sin(Math.PI * t) ** (fx.reduced ? 1 : 1.6);
-      if (flat) fx.shape(burst, { name: 'glints', ...timing, pos, size: [u => 1.07*size(u), u => 1.54*size(u)], rot: angle,
+      if (flat) fx.shape(burst, { name: 'glints', facing: 'camera', ...timing, pos, size: [u => 1.07*size(u), u => 1.54*size(u)], rot: angle,
         color: 'secondary', color2: 'accent', p: { spikes: 4, inner: 0.29, sharp: 2.4, jitter: 0, radius: 0.8 } });
-      fx.shape(burst, { name: 'glints', ...timing, pos, size: [u => 0.92*size(u), u => 1.34*size(u)], rot: angle,
+      fx.shape(burst, { name: 'glints', facing: 'camera', ...timing, pos, size: [u => 0.92*size(u), u => 1.34*size(u)], rot: angle,
         color: 'core', color2: 'accent', glow: 0.86, p: { spikes: 4, inner: 0.25, sharp: 2.4, jitter: 0, radius: 0.8 } });
     }
     fx.sound('sparkle', { at: 0.08, volume: 0.36, pitch: 1.26 });

@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { stoneEffigy } from '../../shapes/stone-effigy.ts';
 
 function smooth(t: number) {
@@ -17,15 +18,24 @@ function portrait(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     const common = { dur: 3.6, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent' } as const;
     const cuts = { base: p.plinthWidth!, wear: p.wear!, span: p.eyeWidth! };
     const field = Math.max(1, .24 * p.plinthWidth! + p.shadeLength! + .04);
+    // Built in 3D: the carved guardian is a stack of upright stone strata standing in space along the statue's
+    // axis. The shadow sheet lies low behind the base, the stepped plinth stands proud toward the viewer, the
+    // mantle sits at mid depth, and the carved head is set back with the eyes just proud of its face. Each
+    // stratum turns a little differently about the vertical, so the camera sees real depth and relief as it
+    // orbits between 0 and 45 degrees. Flat hosts ignore z and facing and project the original drawing.
+    const at = (depth: number) => (): Vec3 => [0, 0, depth * scale];
+    const FACE = { shadow: [0.06, 0.12, 1], plinth: [0.035, 0, 1], mantle: [0.06, 0.01, 1], stone: [0.14, -0.035, 1] } as const;
+    const plinthDepth = 0.035, headDepth = -0.04, eyeDepth = headDepth + 0.018;
     fx.shape(stoneEffigy, {
-      ...common, name: 'shadow', size: u => field * size(u), color: 'secondary', color2: 'primary',
+      ...common, name: 'shadow', pos: at(-0.16), facing: FACE.shadow, size: u => field * size(u),
+      color: 'secondary', color2: 'primary',
       p: { ...cuts, field, layer: 0, reach: u => .12 + (p.shadeLength! - .12) * (calm ? .5 : smooth((u - .1) / .74)) },
     });
-    fx.shape(stoneEffigy, { ...common, name: 'plinth', size, p: { ...cuts, layer: 1 } });
-    fx.shape(stoneEffigy, { ...common, name: 'mantle', size, p: { ...cuts, layer: 2 } });
-    fx.shape(stoneEffigy, { ...common, name: 'stone', size, p: { ...cuts, layer: 3 } });
+    fx.shape(stoneEffigy, { ...common, name: 'plinth', pos: at(plinthDepth), facing: FACE.plinth, size, p: { ...cuts, layer: 1 } });
+    fx.shape(stoneEffigy, { ...common, name: 'mantle', pos: at(0), facing: FACE.mantle, size, p: { ...cuts, layer: 2 } });
+    fx.shape(stoneEffigy, { ...common, name: 'stone', pos: at(headDepth), facing: FACE.stone, size, p: { ...cuts, layer: 3 } });
     fx.shape(stoneEffigy, {
-      ...common, name: 'eyes', size, color: 'core',
+      ...common, name: 'eyes', pos: at(eyeDepth), facing: FACE.stone, size, color: 'core',
       p: { ...cuts, layer: 4, open, gaze: u => calm ? 0 : p.gaze! * smooth((u - lift) / .19) },
     });
     fx.sound('hit', { at: 3.6 * shut, volume: .18 });

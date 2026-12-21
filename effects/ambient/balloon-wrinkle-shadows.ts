@@ -1,6 +1,6 @@
 import { defineEffect, TAU } from '../../core/index.ts';
 import type { Curve, Fx } from '../../core/index.ts';
-import { balloonWrinkle } from '../../shapes/balloon-wrinkle.ts';
+import { balloonKnotSolid, balloonShadeSolid, balloonWrinkle, balloonWrinkleSolid } from '../../shapes/balloon-wrinkle.ts';
 
 const duration = 4;
 const release = 0.5;
@@ -24,9 +24,30 @@ function balloon(fx: Fx<Params>, calm: boolean): void {
   // The balloon deflates to nothing over the release in every theme, so no ghost is left.
   const close = { size: (e: number): number => Math.max(0, 1 - e / 0.88) ** 2 };
   const base = { dur: duration, size: span, glow: 0, close, p };
-  // The object: the latex skin of the balloon.
-  fx.shape(balloonWrinkle, {
-    ...base, name: 'balloon', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, pass: 0 },
+  // The balloon body is a closed solid in space: a creased bulb and its tied knot sitting in the drawing's own
+  // place (the 2D view draws their flat outline), so the lit three.js view sees a real wrinkled body. The crease,
+  // glint and sheen passes below paint their moving shade over it in both views; Canvas 2D keeps the skin drawing
+  // as the bulb mesh's fallback.
+  const bulb = balloonWrinkleSolid({ folds: Math.round(folds), crinkles: Math.round(crinkles), depth, bend, salt });
+  fx.mesh({
+    name: 'balloon', geometry: bulb, size: span, dur: duration, close, variation: 0, alpha: 1, fallback: {
+      shape: balloonWrinkle,
+      spec: {
+        name: 'balloon', dur: duration, size: span, glow: 0, close, p: { ...p, pass: 0 },
+        color: 'primary', color2: 'secondary', color3: 'accent',
+      },
+    },
+    color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.55, emissive: 0.12,
+  });
+  // The lower bulb carries the deeper secondary tint, matching the shade that gathers low on the skin.
+  fx.mesh({
+    name: 'balloon', geometry: balloonShadeSolid({ folds: Math.round(folds), crinkles: Math.round(crinkles), depth, bend, salt }),
+    size: span, dur: duration, close, variation: 0, alpha: 0.85, fallback: 'none',
+    color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.4, emissive: 0.08,
+  });
+  fx.mesh({
+    name: 'balloon', geometry: balloonKnotSolid, size: span, dur: duration, close, variation: 0, fallback: 'none',
+    color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.5, emissive: 0.1,
   });
   // The glossy sheen and ridge glints lie on the skin.
   fx.shape(balloonWrinkle, {

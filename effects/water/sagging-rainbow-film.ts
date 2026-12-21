@@ -1,9 +1,17 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { filmBead, hangingFilm } from '../../shapes/sagging-rainbow-film.ts';
 
 type Controls = 'span' | 'sag' | 'bow' | 'bands' | 'drain' | 'rim' | 'beads' | 'beadSize' | 'pool' | 'clarity';
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (v: number) => clamp(v) ** 2 * (3 - 2 * clamp(v));
+
+// The membrane hangs in space as a sheet pinned along its upper edge at the supports (y = 0, z = 0) and swinging
+// its sagging belly forward toward the viewer. 2D hosts ignore z and facing, so the flat drawing stays identical.
+const LEAN = 0.32;
+const RIM_LEAD = 0.012;
+const SHEEN_LEAD = 0.024;
+const BEAD_LEAD = 0.03;
 
 function sheet(motion: number): Parameters<typeof defineEffect>[0]['build'] {
   return function build(fx) {
@@ -20,15 +28,23 @@ function sheet(motion: number): Parameters<typeof defineEffect>[0]['build'] {
       const bottom = 1 - belly(u) * (1 - Math.exp(-13 * x * x)) + 0.25 * x * x;
       return [reach(u) * x, -depth(u) * (1 - x * x) * (bow + (bottom - bow) * along)];
     };
+    // Height of the membrane's face at a given y: the leaning plane through the pinned top edge.
+    const face = (y: number, lead = 0): number => -LEAN * y + lead;
+    const faceNormal: Vec3 = [0, LEAN, 1];
     fx.shape(hangingFilm, {
-      name: 'film', dur: life, pos: u => [0, -0.5 * depth(u)], size: [u => reach(u) / 0.9, u => depth(u) * 0.62],
+      name: 'film', dur: life, pos: u => [0, -0.5 * depth(u), face(-0.5 * depth(u))],
+      facing: faceNormal, size: [u => reach(u) / 0.9, u => depth(u) * 0.62],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.12,
       p: { bow, pool: belly, bands, phase, drift: u => motion * u * 4.4 + phase,
         spectrum: fx.recoloured('film') ? 0 : 1, opacity: clarity },
     });
     for (const edge of [0, 1]) {
       fx.ribbon({
-        name: 'meniscus', dur: life, segments: 64, path: (s, u) => point(2 * s - 1, u, edge),
+        name: 'meniscus', dur: life, segments: 64,
+        path: (s, u): Vec3 => {
+          const [x, y] = point(2 * s - 1, u, edge);
+          return [x, y, face(y, RIM_LEAD)];
+        },
         width: u => rim * k * open(u) * (edge ? 1.2 : 0.7), taper: s => 0.54 + 0.55 * Math.sin(Math.PI * s),
         color: edge ? ['primary', 'secondary', 'accent', 'primary', 'secondary'] : ['accent', 'primary', 'core', 'primary'], glow: 0.24,
       });
@@ -38,7 +54,10 @@ function sheet(motion: number): Parameters<typeof defineEffect>[0]['build'] {
       [0.23, 0.86, 0.91, 0.86], [-0.6, 0.33, 0.084, 0.7]] as const) {
       fx.ribbon({
         name: 'reflections', dur: life, segments: 24,
-        path: (s, u) => point(start + s * (end - start) + 0.065 * motion * Math.sin(7 * u + phase + start), u, level),
+        path: (s, u): Vec3 => {
+          const [x, y] = point(start + s * (end - start) + 0.065 * motion * Math.sin(7 * u + phase + start), u, level);
+          return [x, y, face(y, SHEEN_LEAD + 0.065 * Math.sin(Math.PI * s) * open(u))];
+        },
         width: u => rim * weight * k * open(u), taper: s => Math.sin(Math.PI * s),
         color: ['primary', 'core', 'core', 'accent'], glow: 0.56,
       });
@@ -52,8 +71,13 @@ function sheet(motion: number): Parameters<typeof defineEffect>[0]['build'] {
       const radius = (u: number) => r * open(u) * smooth((u - t) / 0.22);
       const travel = 0.64 - 0.24 * (count - 1) / (count + 2);
       const base = (u: number) => point(source * (1 - travel * motion * smooth((u - t) / 0.68)), u, 1);
+      const place = (u: number): Vec3 => {
+        const [bx, by] = base(u);
+        const y = by - radius(u) * 0.22;
+        return [bx, y, face(y, BEAD_LEAD + radius(u) * 0.35)];
+      };
       fx.shape(filmBead, {
-        name: 'beads', dur: life, pos: u => [base(u)[0], base(u)[1] - radius(u) * 0.22],
+        name: 'beads', dur: life, pos: place,
         size: [u => 1.25 * radius(u), u => radius(u) * (i === 0 ? 1.7 : 1.25)],
         color: 'primary', color2: 'secondary', color3: 'core', glow: 0.18,
       });

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys, ramp } from '../../core/index.ts';
-import type { Role, Vec2 } from '../../core/index.ts';
+import type { Role, Vec2, Vec3 } from '../../core/index.ts';
 import { burst, glow, ring } from '../../shapes/basic.ts';
 
 /** Length of the whole play in seconds: the slowest pulse still has its retreat inside it. */
@@ -175,13 +175,15 @@ export default defineEffect({
     const bend = [fx.rand.sign(), fx.rand.sign(), fx.rand.sign()];
     const lenK = [fx.rand.range(0.88, 1), fx.rand.range(0.92, 1.04), fx.rand.range(0.9, 1.02)];
     const dirOf = (a: number): Vec2 => [Math.cos(a), Math.sin(a)];
-    /** The knot: a three-lobed loop, s from 0 to 1 once round, starting at the first lobe. */
-    const knotAt = (s: number): Vec2 => {
+    /** The knot: a three-lobed 3D trefoil loop, s from 0 to 1 once round, starting at the first lobe. */
+    const knotAt = (s: number): Vec3 => {
       const t = Math.PI / 3 + 2 * Math.PI * s;
       const x = (knot / 3) * (Math.sin(t) + 2 * Math.sin(2 * t));
       const y = (knot / 3) * (Math.cos(t) - 2 * Math.cos(2 * t));
-      return [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)];
+      const z = -knot * 0.52 * Math.sin(3 * t);
+      return [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn), z];
     };
+    const zTilt = [0.46, -0.48, 0.36] as const;
     const lobeAngle = (k: number): number => (LOBE[k] ?? 0) + turn;
     // Spread 1 sends each end out of its own lobe; less swings all three toward one direction.
     const tipAngle = (k: number): number => {
@@ -190,7 +192,7 @@ export default defineEffect({
       return UP + turn + d * spread;
     };
     /** Where end k is at place s along it (0 in the knot, 1 at its tip) at time t. */
-    const strandAt = (k: number, s: number, t: number): Vec2 => {
+    const strandAt = (k: number, s: number, t: number): Vec3 => {
       const a = lobeAngle(k);
       const p0: Vec2 = [Math.cos(a) * knot, Math.sin(a) * knot];
       const out = reach * (lenK[k] ?? 1);
@@ -205,7 +207,9 @@ export default defineEffect({
       const dy = p2[1] - p0[1];
       const dl = Math.hypot(dx, dy) || 1;
       const sway = wave * 0.2 * reach * (bend[k] ?? 1) * Math.sin(s * 5.2 + (phase[k] ?? 0) + 2.4 * t) * s * (1 - 0.35 * s);
-      return [x - (dy / dl) * sway, y + (dx / dl) * sway];
+      const zSway = wave * 0.14 * reach * (bend[k] ?? 1) * Math.cos(s * 4.4 + (phase[k] ?? 0) + 2.4 * t) * s * (1 - 0.3 * s);
+      const z = (zTilt[k] ?? 0) * out * s * (0.72 + 0.28 * Math.sin(s * Math.PI * 0.85)) + zSway;
+      return [x - (dy / dl) * sway, y + (dx / dl) * sway, z];
     };
 
     // The colours: unrecoloured, the pulse is the hot core; given colours of its own it takes its first colour.
@@ -217,7 +221,7 @@ export default defineEffect({
     const lensQuad = lensR * 1.2;
     const lensW = line(0.05) / lensQuad;
     fx.shape(ring, {
-      name: 'lens', dur: DUR, size: lensQuad, color: 'secondary', color2: 'primary', glow: 0.3,
+      name: 'lens', facing: 'upright', dur: DUR, size: lensQuad, color: 'secondary', color2: 'primary', glow: 0.3,
       alpha: soft ? keys([0, 0], [0.08, 0.4], [0.85, 0.4], [1, 0]) : 1,
       p: {
         radius: ramp(0.8 / 1.2, 1 / 1.2, ease.outCubic),
@@ -244,7 +248,7 @@ export default defineEffect({
       path: (s, u) => {
         const t = needleT(u);
         const d = dist(t) + nLen * come(t) * (1 - go(t)) * (1 - s);
-        return [nDir[0] * d, nDir[1] * d];
+        return [nDir[0] * d, nDir[1] * d, 0.14 + 0.62 * come(t) * (1 - go(t)) * (1 - s)];
       },
       head: 1, tail: 0, width: line(fiber * 0.9 + 0.04), taper: (s) => 1 - 0.8 * s ** 1.5,
       color: ['secondary', 'accent'], alpha: 1, glow: 0.6, segments: 6,
@@ -290,19 +294,19 @@ export default defineEffect({
     const size = fx.p.tipSize;
     for (let k = 0; k < 3; k++) {
       const t = clock(tipAt, flash);
-      const pos = (u: number): Vec2 => strandAt(k, 1, t(u));
+      const pos = (u: number): Vec3 => strandAt(k, 1, t(u));
       if (soft) {
         fx.shape(glow, {
-          name: 'tips', at: tipAt, dur: flash, pos, size: ramp(0.3 * size, 0.85 * size, ease.outCubic), color: 'primary', color2: 'accent',
+          name: 'tips', facing: 'upright', at: tipAt, dur: flash, pos, size: ramp(0.3 * size, 0.85 * size, ease.outCubic), color: 'primary', color2: 'accent',
           alpha: keys([0, 0], [0.12, 0.9], [1, 0]), glow: 1, p: { power: 1.5 },
         });
       }
       fx.shape(burst, {
-        name: 'tips', at: tipAt, dur: flash * 0.8, pos, size: ramp(0.3 * size, 0.7 * size, ease.outCubic), rot: (phase[k] ?? 0), color: 'accent', color2: hot('tips'),
+        name: 'tips', facing: 'upright', at: tipAt, dur: flash * 0.8, pos, size: ramp(0.3 * size, 0.7 * size, ease.outCubic), rot: (phase[k] ?? 0), color: 'accent', color2: hot('tips'),
         alpha: fall(0.4, ease.out), glow: 0.8, p: { spikes: 6, sharp: 1.4, inner: ramp(0.35, 0.12), jitter: 0.3 },
       });
       fx.shape(ring, {
-        name: 'tips', at: tipAt, dur: flash, pos, size: ramp(0.35 * size, 1 * size, ease.outCubic), color: 'primary', color2: hot('tips'), glow: 0.7,
+        name: 'tips', facing: 'upright', at: tipAt, dur: flash, pos, size: ramp(0.35 * size, 1 * size, ease.outCubic), color: 'primary', color2: hot('tips'), glow: 0.7,
         alpha: fall(0.2, ease.out), p: { radius: 0.8, width: ramp(0.2, 0.03, ease.out), bloom: 0.6 },
       });
     }
@@ -315,7 +319,8 @@ export default defineEffect({
         const tip = strandAt(k, 1, tipAt);
         const ta = tipAngle(k);
         fx.sprites({
-          name: 'fibres', sprite: 'spark', at: tipAt, count: per * n, emit: 0.1, life: [0.3, 0.55], from: { shape: 'point', at: tip },
+          name: 'fibres', sprite: 'spark', at: tipAt, count: per * n, emit: 0.1, life: [0.3, 0.55], from: { shape: 'point', at: [tip[0], tip[1]] },
+          depthOffset: (p) => tip[2] + (p.r[3] - 0.5) * 1.1 * p.u,
           dir: ta, spread: 1.7, speed: [0.8, 2.6], drag: 3.5, size: [0.05, 0.09], aspect: [1.8, 3.2], sizeOver: fall(0.3), alphaOver: fall(0.4),
           color: ['core', 'accent', 'primary'], glow: 1,
         });

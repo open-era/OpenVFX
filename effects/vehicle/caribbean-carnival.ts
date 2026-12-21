@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, fade, fall, keys, lerp, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec2, Vec3 } from '../../core/index.ts';
 import { burst, disc, ring } from '../../shapes/basic.ts';
 import { PEGS, templatePegs } from '../../shapes/vehicle-caribbean-carnival.ts';
 
@@ -33,8 +33,8 @@ const RIB_TARGETS: readonly number[] = [2, 4, 5, 1, 3, 6];
 /** Peg indices where hot bending sparks fly off as the wire wraps round them. */
 const SPARK_PEGS: readonly number[] = [1, 2, 3, 4, 5, 6];
 
-/** Evaluate a point on the right-hand wing loop at normalised arc position s in [0, 1]. */
-function evalWingNorm(s: number, bend: number): Vec2 {
+/** Evaluate a point on the right-hand wing loop at normalised arc position s in [0, 1], with its segment and t. */
+function evalWingNorm(s: number, bend: number): readonly [number, number, number, number] {
   const sc = clamp01(s);
   let seg = N_PTS - 1;
   for (let i = N_PTS - 1; i >= 0; i--) {
@@ -71,7 +71,7 @@ function evalWingNorm(s: number, bend: number): Vec2 {
   if (p1[0] === 0 && p2[0] === 0) cx = 0;
   else if (cx < 0) cx = 0;
 
-  return [lerp(lx, cx, bend), lerp(ly, cy, bend)];
+  return [lerp(lx, cx, bend), lerp(ly, cy, bend), seg, t];
 }
 
 /** Shared builder for normal and reduced-motion plays. */
@@ -89,9 +89,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const pix = fx.look.theme.pixel > 0;
   const lockSpin = fx.rand.angle();
 
-  const wingPoint = (s: number, side: number): Vec2 => {
-    const [nx, ny] = evalWingNorm(s, bend);
-    return [side * nx * span, (ny - 0.5) * height];
+  // The peg template stands upright in the wing plane at z = 0. The bent wire, ribs and glitter live in space
+  // around it: the wire bows back in depth between every pair of pegs and the ribs arch back from the spine, so
+  // the frame is a shallow 3D shell that reaches the pegs on the template plane and projects onto the 2D wing.
+  const shellZ = (nx: number, ny: number): number =>
+    -span * 0.36 * Math.pow(clamp01(nx), 1.3) * (0.78 + 0.22 * Math.sin(clamp01(ny) * Math.PI));
+  const wingPoint = (s: number, side: number): Vec3 => {
+    const [nx, ny, seg, t] = evalWingNorm(s, bend);
+    return [side * nx * span, (ny - 0.5) * height, shellZ(nx, ny) * Math.sin(Math.PI * t)];
   };
 
   // ---- 1. Wooden template pegs (object part): pop in sequentially, hold while wire bends, shrink cleanly away.
@@ -102,6 +107,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'pegs',
     at: 0,
     dur: 1.94,
+    pos: [0, 0, 0],
+    facing: 'upright',
     size: [
       (u: number): number => (u > 0.95 ? 0 : hx),
       (u: number): number => (u > 0.95 ? 0 : hy),
@@ -143,15 +150,15 @@ function make(fx: Fx<Param>, calm: boolean): void {
       color: ['secondary', 'primary', 'accent', 'core'],
       alpha: 1,
       glow: 0.72,
-      path: (s: number, u: number): Vec2 => {
-        const [x, y] = wingPoint(s, side);
-        if (calm || u >= 0.7) return [x, y];
+      path: (s: number, u: number): Vec3 => {
+        const [x, y, z] = wingPoint(s, side);
+        if (calm || u >= 0.7) return [x, y, z];
         // Slight springy twang behind the bending head as wire snaps taut round each peg.
         const h = wireHead(u);
         const behind = clamp01(1 - Math.abs(h - s) * 7);
         const fadeOut = clamp01(1 - Math.max(0, u - drawEndU) / 0.18);
         const twang = 0.045 * span * behind * fadeOut * Math.sin(u * 38 + s * 16);
-        return [x + side * twang, y + twang * 0.5];
+        return [x + side * twang, y + twang * 0.5, z + twang * 1.6];
       },
     });
   }
@@ -167,15 +174,17 @@ function make(fx: Fx<Param>, calm: boolean): void {
       const pegIdx = RIB_TARGETS[i] ?? 2;
       const target = PEGS[pegIdx]!;
       const spineY = clamp01(target[1] * 0.72 + 0.12);
-      const startPt: Vec2 = [0, (spineY - 0.5) * height];
+      const startPt: Vec3 = [0, (spineY - 0.5) * height, 0];
       const ribAt = 0.58 + i * 0.055;
       const ribDur = Math.max(0.75, 1.92 - ribAt);
       const ribW = wireW * 0.7;
       const col = ribColors[i % ribColors.length]!;
       for (const side of [-1, 1]) {
-        const endPt: Vec2 = [side * target[0] * span, (target[1] - 0.5) * height];
+        const endPt: Vec3 = [side * target[0] * span, (target[1] - 0.5) * height, 0];
         const midX = side * target[0] * span * 0.52;
         const midY = lerp(startPt[1], endPt[1], 0.5) + (0.08 * bend) * height * (target[1] > 0.45 ? 1 : -0.6);
+        const midZ = shellZ(target[0] * 0.52, midY / height + 0.5);
+        const ctrlZ = 2 * midZ - 0.5 * (startPt[2] + endPt[2]);
         fx.ribbon({
           name: 'ribs',
           at: ribAt,
@@ -188,11 +197,12 @@ function make(fx: Fx<Param>, calm: boolean): void {
           color: col,
           alpha: 1,
           glow: 0.62,
-          path: (s: number): Vec2 => {
+          path: (s: number): Vec3 => {
             const inv = 1 - s;
             const x = inv * inv * startPt[0] + 2 * inv * s * midX + s * s * endPt[0];
             const y = inv * inv * startPt[1] + 2 * inv * s * midY + s * s * endPt[1];
-            return [x, y];
+            const z = inv * inv * startPt[2] + 2 * inv * s * ctrlZ + s * s * endPt[2];
+            return [x, y, z];
           },
         });
       }
@@ -206,13 +216,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'weld',
       at: wireStart,
       dur: tipDur,
-      pos: (u: number): Vec2 => wingPoint(ease.inOut(u), side),
-      size: keys([0, 0], [0.06, wireW * 1.5], [0.88, wireW * 1.5], [1, 0]),
+      pos: (u: number): Vec3 => wingPoint(ease.inOut(u), side),
+      size: keys([0, 0], [0.06, wireW * 1.8], [0.88, wireW * 1.8], [1, 0]),
       color: 'accent',
       color2: 'core',
       alpha: 1,
       glow: 1,
-      p: { radius: 0.8, hole: -0.1, bloom: 1 },
+      p: { radius: 0.68, hole: -0.08, bloom: 0.85 },
     });
   }
   const lockAt = wireStart + tipDur - 0.02;
@@ -232,7 +242,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
         color: ['primary', 'accent', 'core'],
         alpha: 1,
         glow: 0.7,
-        path: (s: number): Vec2 => wingPoint(s, side),
+        path: (s: number): Vec3 => wingPoint(s, side),
       });
     }
   }
@@ -284,6 +294,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
           emit: 0.04,
           life: [0.22, 0.42],
           from: { shape: 'point', at: [px, py] },
+          flight: { from3d: { shape: 'sphere', at: [px, py, 0], r: 0.025 }, dragZ: 2.8 },
+          depthOffset: (p) => (p.r[0] - 0.5) * 0.22 * p.u,
           dir: outDir,
           spread: 1.2,
           speed: calm ? [0.9, 1.9] : [1.6, 3.6],
@@ -304,6 +316,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   if (sequinTotal > 0) {
     const halfSeq = Math.max(1, (sequinTotal * 0.55) * n * (calm ? 0.55 : 1));
     const petalSeq = Math.max(1, (sequinTotal * 0.45) * n * (calm ? 0.5 : 1));
+    const wingDepth = (p: Readonly<{ x: number; y: number }>): number => shellZ(Math.abs(p.x) / span, p.y / height + 0.5);
     fx.sprites({
       name: 'sequins',
       sprite: 'flare',
@@ -312,6 +325,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       emit: 0.44,
       life: [0.24, 0.44],
       from: { shape: 'box', w: span * 1.85, h: height * 0.88, at: [0, 0] },
+      depthOffset: (p) => wingDepth(p) + (p.r[0] - 0.5) * 0.12 * span,
       speed: [0.15, 0.45],
       drag: 1.8,
       gravity: 1.4,
@@ -331,6 +345,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       emit: 0.4,
       life: [0.28, 0.48],
       from: { shape: 'box', w: span * 1.9, h: height * 0.88, at: [0, 0] },
+      depthOffset: (p) => wingDepth(p) + (p.r[0] - 0.5) * 0.2 * span,
       dir: Math.PI / 2,
       spread: 2.2,
       speed: [0.45, 1.2],

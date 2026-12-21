@@ -12,6 +12,18 @@ function weave(fx: Fx<Params>, calm: boolean) {
   const drift = (u: number) => u * p.drift * (calm ? 0.08 : 1);
   const clear = keys([0, 0], [0.65, 0], [0.83, 0.55], [0.96, 1.3]);
   const size = keys([0, radius], [0.68, radius], [0.85, 0.95 * radius], [0.9, 0.8 * radius], [0.96, 0]);
+  // Build the veil in open air: the soft mist hangs behind, the bright threads stand upright in the middle and
+  // the dew beads condense closest to the viewer. Each sheet is fixed upright in the scene and yawed a little,
+  // so the three passes separate in depth and fan out as the camera turns. The fan opens as the web spreads.
+  const sheet = (yaw: number, depth: (u: number) => number):
+    { pos: (u: number) => [number, number, number]; facing: [number, number, number] } => ({
+    pos: (u) => [0, 0, depth(u) * radius],
+    facing: [Math.sin(yaw), 0, Math.cos(yaw)],
+  });
+  // Keep the three sheets nearly parallel so junctions stay together when the camera turns.
+  const MIST_YAW = -0.13, DEW_YAW = 0.12;
+  const MIST_DEPTH = (u: number) => -(0.08 + 0.14 * u);
+  const DEW_DEPTH = (u: number) => 0.06 + 0.16 * u;
   // A small lead of loose mist condenses into threads and finally into dew.
   function field(layer: number) {
     const spread = (u: number) => {
@@ -26,14 +38,17 @@ function weave(fx: Fx<Params>, calm: boolean) {
   fx.shape(cloudWeb, {
     name: 'mist', size, dur: duration, glow: 0.15, p: field(0),
     color: 'secondary', color2: 'accent',
+    ...sheet(MIST_YAW, MIST_DEPTH),
   });
   fx.shape(cloudWeb, {
     name: 'threads', size, dur: duration, glow: 0.23, p: field(1),
     color: 'primary', color2: 'accent', color3: 'core',
+    ...sheet(0, () => 0),
   });
   fx.shape(cloudWeb, {
     name: 'dew', size, dur: duration, glow: 0.38, p: field(2),
     color: 'core', color2: 'primary',
+    ...sheet(DEW_YAW, DEW_DEPTH),
   });
   fx.sound('whoosh', { pitch: 0.62, volume: 0.19 });
 }

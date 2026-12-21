@@ -39,18 +39,28 @@ export default defineEffect({
     const size = (u: number) => scale * open(u);
     const start = 0.5 - travel * 0.5;
     const sweep = (u: number) => calm ? 0.12 * Math.cos(grain) : 2.2 * (u * fx.duration - start) / travel - 1.1;
-    fx.shape(bellRails, {
-      name: 'rails', dur: fx.duration, size, p: { length, taper, tilt },
-      color: 'secondary', color2: 'accent', glow: 0,
-    });
+    // Rear mounting rails behind the lower natural bars and raised sharp bars.
+    for (const rz of [-0.12, -0.065]) {
+      fx.shape(bellRails, {
+        name: 'rails', facing: 'upright', pos: u => [0, 0, rz * size(u)],
+        dur: fx.duration, size, p: { length, taper, tilt },
+        color: 'secondary', color2: 'accent', glow: 0,
+      });
+    }
     for (const rank of [0, 1]) {
       const p = { rank, count: n, length, taper, tilt, grain };
+      const barZs = rank ? [0.055, 0.095, 0.135] : [-0.04, 0, 0.04];
+      const faceZ = rank ? 0.147 : 0.052;
+      for (const bz of barZs) {
+        fx.shape(bellKeys, {
+          name: rank ? 'sharps' : 'naturals', facing: 'upright', pos: u => [0, 0, bz * size(u)],
+          dur: fx.duration, size, p,
+          color: rank ? 'secondary' : 'primary', color2: rank ? 'primary' : 'secondary', color3: 'accent', glow: 0,
+        });
+      }
       fx.shape(bellKeys, {
-        name: rank ? 'sharps' : 'naturals', dur: fx.duration, size, p,
-        color: rank ? 'secondary' : 'primary', color2: rank ? 'primary' : 'secondary', color3: 'accent', glow: 0,
-      });
-      fx.shape(bellKeys, {
-        name: 'sunlight', dur: fx.duration, size, p: { ...p, shine: 1, band, sweep },
+        name: 'sunlight', facing: 'upright', pos: u => [0, 0, faceZ * size(u)],
+        dur: fx.duration, size, p: { ...p, shine: 1, band, sweep },
         color: 'core', color2: 'accent', glow: 0.48,
       });
     }
@@ -65,13 +75,14 @@ export default defineEffect({
       const x = 1.66 * ((i + 0.5 + 0.5 * rank) / n - 0.5);
       const y = tilt * x - 0.065 + (2 * rank - 1) * (0.018 + length * (1 - taper * t) *
         (1 - 0.22 * rank) * (0.48 + 0.17 * Math.sin(fx.rand.angle())));
+      const starZ = rank ? 0.17 : 0.075;
       const peak = calm ? 0.52 : start + travel * (0.5 + (x - 0.33 * y) / 2.2);
       const dur = calm ? 0.55 : 0.285 + 0.035 * Math.cos(grain + j);
       const at = peak - 0.42 * dur;
       const radius = flare * (calm ? 0.48 : 1) * (0.9 + 0.21 * Math.sin(grain + j * 2));
       const rack = (u: number) => size((at + u * dur) / fx.duration);
       fx.shape(bellStar, {
-        name: 'glints', at, dur, pos: u => [x * rack(u), y * rack(u)],
+        name: 'glints', at, dur, pos: u => [x * rack(u), y * rack(u), starZ * rack(u)],
         size: u => rack(u) * radius * swell(u), rot: u => 0.26 + (calm ? 0 : 0.45 * (u - 0.42)),
         color: 'core', color2: fx.recoloured('glints') ? 'primary' : 'light', color3: 'secondary', glow: 0.14,
       });

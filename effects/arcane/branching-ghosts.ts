@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { forkWisp } from '../../shapes/arcane-branching-ghosts.ts';
 
@@ -46,15 +46,20 @@ export default defineEffect({
     const height = 1.08;
     const weight = width * Math.sqrt(fx.intensity);
     const flat = fx.look.solid > 0;
-    const stem = (s: number): Vec2 => [0.09 * Math.sin(Math.PI * s) * Math.cos(phase), height * s];
+    const depth = spread * 0.42;
+    const stem = (s: number): Vec3 => [
+      0.09 * Math.sin(Math.PI * s) * Math.cos(phase),
+      height * s,
+      0.11 * Math.sin(Math.PI * s) * Math.sin(phase),
+    ];
     const arrive = (u: number) => calm ? 1 : ease.out(clamp01(u / forkTime));
     const vanish = (u: number) => 1 - smooth((u - 0.64) / 0.27);
     fx.ribbon({ name: 'trunk', path: stem, head: arrive, tail: u => smooth((u - 0.47) / 0.27),
       width: u => weight * 1.65 * vanish(u), color: ['secondary', 'primary', 'accent'], segments: 16, glow: 0.45 });
-    fx.shape(ring, { name: 'junction', pos: [0, height], at: split * 0.72, dur: duration * 0.53,
+    fx.shape(ring, { name: 'junction', pos: [0, height, 0], facing: 'upright', at: split * 0.72, dur: duration * 0.53,
       size: u => size * (calm ? 0.58 : 0.32 + 0.6 * ease.out(u)) * smooth(u * 6) * (1 - smooth((u - 0.48) / 0.48)),
       color: 'accent', color2: 'core', glow: 0.45, p: { radius: 0.59, width: 0.13 } });
-    fx.shape(forkWisp, { name: 'spirit', pos: u => stem(arrive(u)),
+    fx.shape(forkWisp, { name: 'spirit', pos: u => stem(arrive(u)), facing: 'upright',
       size: u => size * smooth(u / 0.085) * (1 - smooth((u - forkTime) / 0.13)),
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0.23,
       p: { wave: u => phase + (calm ? 0 : u * TAU * flutter), reach: u => 0.08 + 0.18 * arrive(u) } });
@@ -67,9 +72,10 @@ export default defineEffect({
       const finish = 0.68 + 0.12 * drift;
       const reach = spread * lane;
       const climb = rise * (1 - 0.46 * lane * lane + 0.08 * drift);
-      const path = (s: number): Vec2 => [
+      const path = (s: number): Vec3 => [
         reach * (s + bend * s * (1 - s)) + drift * 0.4 * Math.sin(Math.PI * s),
         height + climb * s - bend * Math.abs(lane) * Math.sin(Math.PI * s) * 0.29,
+        depth * lane * s * s + 0.34 * drift * Math.sin(Math.PI * s),
       ];
       const head = (u: number) => calm ? 0.91 : ease.out(clamp01(u / finish));
       const tip = (u: number) => Math.max(0, head(u) - 0.22 * copySize * smooth(u / 0.13) / Math.hypot(reach, climb));
@@ -81,7 +87,9 @@ export default defineEffect({
       fx.ribbon({ ...track, name: 'threads', width: u => band(u) * 0.26, color: ['primary', 'core'], glow: 0.6 });
       const wave = (u: number) => phase + lane + (calm ? 0 : TAU * flutter * u);
       const close = (u: number) => 1 - smooth((u - 0.68 - drift * 0.09) / 0.26);
+      const yaw = lane * 0.22;
       fx.shape(forkWisp, { name: 'copies', at: start, dur: length, pos: u => path(head(u)),
+        facing: [Math.sin(yaw), 0, Math.cos(yaw)],
         size: u => copySize * smooth(u / 0.13) * close(u),
         rot: u => -lane * (calm ? 0.13 : 0.37 - 0.29 * head(u)),
         color: lane < -0.1 ? 'primary' : channel, color2: lane < -0.1 ? 'accent' : 'secondary', color3: 'core',

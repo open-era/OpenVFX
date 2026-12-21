@@ -4,9 +4,10 @@ import { defineShape } from '../core/define.ts';
 export const cloudScales = defineShape({
   name: 'cloud-scales',
   about: 'Scalloped metallic plates rolling along a sinuous back.',
-  params: { bend: 0.19, girth: 0.22, count: 12, slide: 0, turn: 0, shine: 0.5, phase: 0 },
+  params: { bend: 0.19, girth: 0.22, count: 12, slide: 0, turn: 0, shine: 0.5, phase: 0, side: 1 },
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x;
+  if (x*p_side < 0.0) return vec4(0.0);
   float wave = 4.5*x + p_turn;
   float slope = 0.32 + 4.5*p_bend*cos(wave);
   float off = (uv.y-0.32*x-p_bend*sin(wave))/sqrt(1.0+slope*slope);

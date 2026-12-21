@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, lerp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { cadencePlinth, cadenceRing, cadenceShards } from '../../shapes/arcane-cadence-bloom-resolve.ts';
 
 type Params =
@@ -13,6 +13,43 @@ type Params =
   | 'chimes';
 
 const DUR = 1.9;
+
+// Solid plinth profiles [radius, height], normalized so the stone stands 1 unit tall on the floor.
+const PLINTH_PROFILE: readonly (readonly [number, number])[] = [
+  [0, 0], [1.6, 0], [1.79, 0.05], [1.7, 0.14], [1.42, 0.34], [1.34, 0.5],
+  [1.36, 0.64], [1.58, 0.74], [1.72, 0.82], [1.66, 0.94], [1.46, 1], [0, 1],
+];
+const PLINTH_BAND: readonly (readonly [number, number])[] = [
+  [1.36, 0.42], [1.43, 0.44], [1.43, 0.56], [1.36, 0.58],
+];
+const PLINTH_DISH: readonly (readonly [number, number])[] = [
+  [0, 0.99], [0.9, 0.99], [1.02, 1.02], [0.98, 1.06], [0.7, 1.09], [0.36, 1.11], [0, 1.12],
+];
+// Solid tone shard (jagged crystal wedge) and its settled smooth rounded bead, in local units around the origin.
+const SHARD_SOLID = {
+  kind: 'custom',
+  positions: [0.03, -0.03, 0.74, -0.03, 0.04, -0.52, 0.51, 0.103, 0.04, 0.06, 0.395, 0.13,
+    -0.416, 0.239, -0.03, -0.312, -0.296, 0.09, 0.18, -0.467, 0],
+  indices: [0, 2, 3, 1, 3, 2, 0, 3, 4, 1, 4, 3, 0, 4, 5, 1, 5, 4, 0, 5, 6, 1, 6, 5, 0, 6, 2, 1, 2, 6],
+} as const;
+const BEAD_SOLID = {
+  kind: 'custom',
+  positions: [0, 0, -0.5, 0, 0, 0.5, 0.347, 0, -0.36, 0.3, 0.173, -0.36, 0.173, 0.3, -0.36, 0, 0.347, -0.36,
+    -0.173, 0.3, -0.36, -0.3, 0.173, -0.36, -0.347, 0, -0.36, -0.3, -0.173, -0.36, -0.173, -0.3, -0.36,
+    0, -0.347, -0.36, 0.173, -0.3, -0.36, 0.3, -0.173, -0.36, 0.5, 0, 0, 0.433, 0.25, 0, 0.25, 0.433, 0,
+    0, 0.5, 0, -0.25, 0.433, 0, -0.433, 0.25, 0, -0.5, 0, 0, -0.433, -0.25, 0, -0.25, -0.433, 0, 0, -0.5,
+    0, 0.25, -0.433, 0, 0.433, -0.25, 0, 0.347, 0, 0.36, 0.3, 0.173, 0.36, 0.173, 0.3, 0.36, 0, 0.347,
+    0.36, -0.173, 0.3, 0.36, -0.3, 0.173, 0.36, -0.347, 0, 0.36, -0.3, -0.173, 0.36, -0.173, -0.3, 0.36,
+    0, -0.347, 0.36, 0.173, -0.3, 0.36, 0.3, -0.173, 0.36],
+  indices: [0, 3, 2, 2, 3, 14, 3, 15, 14, 14, 15, 26, 15, 27, 26, 1, 26, 27, 0, 4, 3, 3, 4, 15, 4, 16, 15, 15,
+    16, 27, 16, 28, 27, 1, 27, 28, 0, 5, 4, 4, 5, 16, 5, 17, 16, 16, 17, 28, 17, 29, 28, 1, 28, 29, 0, 6,
+    5, 5, 6, 17, 6, 18, 17, 17, 18, 29, 18, 30, 29, 1, 29, 30, 0, 7, 6, 6, 7, 18, 7, 19, 18, 18, 19, 30,
+    19, 31, 30, 1, 30, 31, 0, 8, 7, 7, 8, 19, 8, 20, 19, 19, 20, 31, 20, 32, 31, 1, 31, 32, 0, 9, 8, 8,
+    9, 20, 9, 21, 20, 20, 21, 32, 21, 33, 32, 1, 32, 33, 0, 10, 9, 9, 10, 21, 10, 22, 21, 21, 22, 33, 22,
+    34, 33, 1, 33, 34, 0, 11, 10, 10, 11, 22, 11, 23, 22, 22, 23, 34, 23, 35, 34, 1, 34, 35, 0, 12, 11,
+    11, 12, 23, 12, 24, 23, 23, 24, 35, 24, 36, 35, 1, 35, 36, 0, 13, 12, 12, 13, 24, 13, 25, 24, 24, 25,
+    36, 25, 37, 36, 1, 36, 37, 0, 2, 13, 13, 2, 25, 2, 14, 25, 25, 14, 37, 14, 26, 37, 1, 37, 26],
+} as const;
 
 /** Shared builder for normal and reduced-motion plays. `calm` removes orbital spin, wobble and camera feel. */
 function make(fx: Fx<Params>, calm: boolean): void {
@@ -34,6 +71,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   const clusterPos: Vec2 = [0, 0.62 * R];
   const plinthPos: Vec2 = [0, -0.52 * R];
+  // 3D layout: the solid plinth rests on the floor, the solid shard constellation hovers above it.
+  const stoneH = 0.34 * R * plinthScale;
+  const clusterHover = clusterPos[1] / Math.sqrt(0.75);
+  const spd = Math.max(0.35, Math.min(2.2, roundSpeed));
+  const softMax = Math.max(0.12, Math.min(1, softness));
+  const extraPlump = Math.max(0, softness - 1);
+  const roundAt = (u: number): number =>
+    ease.smooth(clamp01((u - 0.06) / (Math.min(0.84, Math.max(0.22, 0.66 / Math.sqrt(spd))) - 0.06))) * softMax;
+  const lifeAt = (u: number): number => {
+    const v = ease.smooth(clamp01(u / 0.14)) * (1 - ease.smooth(clamp01((u - 0.74) / 0.19)));
+    return flat && v < 0.05 ? 0 : v;
+  };
+  const swellAt = (u: number): number => lerp(0.84, 1.18 + 0.22 * extraPlump, roundAt(u));
+  const crystalW = (u: number): number => 1 - ease.smooth(clamp01((roundAt(u) - 0.35) / 0.5));
+  const beadW = (u: number): number => ease.smooth(clamp01((roundAt(u) - 0.15) / 0.5));
+  // Flat themes swap solid models cleanly without semi-transparent ghosts.
+  const solidAlpha = (w: number): number => (flat ? (w > 0.02 ? 1 : 0) : w);
+  const countFrac = clamp01((count - 3) / 5);
+  const shardR = (0.18 - 0.048 * countFrac) * 1.12 * R;
+  const orbit = (u: number): number => 0.46 * R * (0.9 + 0.24 * roundAt(u));
+  const orbitTurn = (u: number): number => (calm ? 0.12 : 0.5) * u;
 
   // Clean open-hold-collapse scale curve so flat themes shrink to zero cleanly before DUR with no ghosts.
   const bodyScale = (u: number): number => {
@@ -48,18 +106,43 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (plinthScale > 0) {
     const pw = 0.86 * R * plinthScale;
     const ph = 0.56 * R * plinthScale;
-    fx.shape(cadencePlinth, {
-      name: 'plinth',
-      at: 0,
-      dur: 1.76,
-      pos: plinthPos,
-      size: [(u) => pw * bodyScale(u), (u) => ph * bodyScale(u)],
-      color: 'secondary',
-      color2: 'accent',
-      color3: 'core',
-      glow: soft ? 0.42 : 0.05,
-      alpha: flat ? 1 : fade(0.08, 0.24),
-      p: { round: softness, speed: roundSpeed, solid: flat ? 1 : 0 },
+    const plinthAlpha = flat ? 1 : fade(0.08, 0.24);
+    const plinthSize = (u: number): number => stoneH * bodyScale(u);
+    // Solid turned pedestal: carved stone body, glowing rune band and top harmonic dish, standing on the floor.
+    fx.mesh({
+      name: 'plinth', at: 0, dur: 1.76,
+      geometry: { kind: 'lathe', profile: PLINTH_PROFILE, segments: 8 },
+      pos: [0, 0, 0], size: plinthSize,
+      color: 'secondary', color2: 'accent', color3: 'core',
+      rim: 0.38, emissive: soft ? 0.14 : 0.04, variation: 0, alpha: plinthAlpha,
+      fallback: {
+        shape: cadencePlinth,
+        spec: {
+          name: 'plinth', at: 0, dur: 1.76,
+          pos: plinthPos,
+          size: [(u: number): number => pw * bodyScale(u), (u: number): number => ph * bodyScale(u)],
+          color: 'secondary', color2: 'accent', color3: 'core',
+          glow: soft ? 0.42 : 0.05,
+          alpha: flat ? 1 : fade(0.08, 0.24),
+          p: { round: softness, speed: roundSpeed, solid: flat ? 1 : 0 },
+        },
+      },
+    });
+    fx.mesh({
+      name: 'plinth', at: 0, dur: 1.76,
+      geometry: { kind: 'lathe', profile: PLINTH_BAND, segments: 8 },
+      pos: [0, 0, 0], size: plinthSize,
+      color: 'accent', color2: 'core', color3: 'secondary',
+      rim: 0.5, emissive: soft ? 0.32 : 0.1, variation: 0, alpha: plinthAlpha,
+      fallback: 'none',
+    });
+    fx.mesh({
+      name: 'plinth', at: 0, dur: 1.76,
+      geometry: { kind: 'lathe', profile: PLINTH_DISH, segments: 10 },
+      pos: [0, 0, 0], size: plinthSize,
+      color: 'core', color2: 'accent', color3: 'secondary',
+      rim: 0.45, emissive: soft ? 0.24 : 0.07, variation: 0, alpha: plinthAlpha,
+      fallback: 'none',
     });
   }
 
@@ -84,24 +167,38 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. Constellation of jagged sound-shards softening and swelling outward into smooth rounded beads.
   const clusterW = 1.08 * R;
   const clusterH = 0.98 * R;
-  fx.shape(cadenceShards, {
-    name: 'shards',
-    at: 0,
-    dur: 1.82,
-    pos: clusterPos,
-    size: [clusterW, clusterH],
-    color: 'primary',
-    color2: 'accent',
-    color3: 'core',
-    glow: soft ? 0.62 : 0.06,
-    alpha: flat ? 1 : fade(0.06, 0.2),
-    p: {
-      count,
-      softness,
-      speed: roundSpeed,
-      seed,
-      calm: calm ? 1 : 0,
-      solid: flat ? 1 : 0,
+  // Solid crystal shards tumbling in a crown over the plinth, rounding off into smooth placed beads.
+  fx.mesh({
+    name: 'shards', at: 0, dur: 1.82,
+    geometry: SHARD_SOLID, count,
+    pos: [0, 0, clusterHover], radius: orbit, rot: orbitTurn, tilt: 0.34,
+    spin: calm ? 1.0 : 4.1, variation: 0.12,
+    size: (u: number): number => (shardR / 0.52) * lifeAt(u) * swellAt(u) * (0.72 + 0.28 * crystalW(u)),
+    color: 'accent', color2: 'primary', color3: 'core',
+    rim: 0.62, emissive: soft ? 0.58 : 0.06,
+    alpha: (u: number): number => solidAlpha(crystalW(u)),
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'shards', at: 0, dur: 1.82,
+    geometry: BEAD_SOLID, count,
+    pos: [0, 0, clusterHover], radius: orbit, rot: orbitTurn,
+    spin: calm ? 0.3 : 1.1, variation: 0.12,
+    size: (u: number): number => (shardR / 0.5) * lifeAt(u) * swellAt(u) * (0.5 + 0.5 * beadW(u)),
+    color: 'primary', color2: 'accent', color3: 'core',
+    rim: 0.52, emissive: soft ? 0.5 : 0.05,
+    alpha: (u: number): number => solidAlpha(beadW(u)),
+    fallback: {
+      shape: cadenceShards,
+      spec: {
+        name: 'shards', at: 0, dur: 1.82,
+        pos: clusterPos,
+        size: [clusterW, clusterH],
+        color: 'primary', color2: 'accent', color3: 'core',
+        glow: soft ? 0.62 : 0.06,
+        alpha: flat ? 1 : fade(0.06, 0.2),
+        p: { count, softness, speed: roundSpeed, seed, calm: calm ? 1 : 0, solid: flat ? 1 : 0 },
+      },
     },
   });
 
@@ -123,13 +220,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const dir = i === 0 ? 1 : -1;
       const startAng = seed * Math.PI * 2 + i * Math.PI + 0.35;
       const rad = R * (0.64 + 0.14 * i);
-      const path = (s: number, u: number): Vec2 => {
+      const path = (s: number, u: number): Vec3 => {
         const roundT = ease.inOut(clamp01((u * Math.sqrt(roundSpeed)) / 0.72)) * softAmt;
         const sweep = startAng + dir * (s * Math.PI * 1.65 + (calm ? 0.15 : 0.85 * u));
         // Early sharp zigzag chord oscillation eases cleanly into a smooth oval arc.
         const jag = (1 - roundT) * 0.14 * R * Math.sin(s * 18 + i * 2.1);
         const rHere = rad * lerp(0.86, 1.08, roundT) + jag;
-        return [clusterPos[0] + Math.cos(sweep) * rHere * 1.06, clusterPos[1] + Math.sin(sweep) * rHere * 0.82];
+        // The arc loops in a plane tilted into depth: its 2D projection stays the same oval sweep.
+        return [
+          clusterPos[0] + Math.cos(sweep) * rHere * 1.06,
+          clusterPos[1] + Math.sin(sweep) * rHere * 0.82,
+          Math.cos(sweep) * rHere * 0.52,
+        ];
       };
       fx.ribbon({
         name: 'arcs',
@@ -168,12 +270,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.65,
       life: [0.65, 1.05],
       from: { shape: 'ring', r: 0.62 * R, at: clusterPos },
+      flight: { from3d: { shape: 'sphere', at: [0, clusterHover, 0], r: 0.52 * R }, tilt: 0.72, dragZ: 1.4, flowZ: 0.07 },
       dir: Math.PI * 0.5,
       spread: 1.5,
       speed: [0.25 * R, 0.65 * R],
       gravity: -1.6,
       drag: 1.4,
       wobble: calm ? undefined : { amp: 0.07, freq: 2.1 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.28 * R * p.u,
       size: [0.08 * pScale, 0.145 * pScale],
       sizeOver: sizeCurve,
       alphaOver: alphaCurve,
@@ -189,12 +293,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.38,
       life: [0.5, 0.95],
       from: { shape: 'disc', r: 0.52 * R, at: clusterPos },
+      flight: { from3d: { shape: 'sphere', at: [0, clusterHover, 0], r: 0.42 * R }, tilt: 0.78, dragZ: 1.6 },
       dir: Math.PI * 0.5,
       spread: Math.PI * 2,
       speed: [0.45 * R, 1.05 * R],
       gravity: 2.6,
       drag: 1.6,
       rot: 'velocity',
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.34 * R * p.u,
       size: [0.055 * pScale, 0.095 * pScale],
       aspect: [1.8, 3.2],
       sizeOver: sizeCurve,
@@ -216,6 +322,8 @@ export default defineEffect({
   id: 'arcane.cadence-bloom-resolve',
   title: 'Cadence Bloom Resolve',
   category: 'arcane',
+  kind: 'rings',
+  objects: ['plinth'],
   source: 'cadence-bloom-resolve/ilvarre-shard-rounding',
   use: 'Jagged sound-magic shards hang above an etched stone plinth after a struck chord, softening and swelling into smooth rounded beads as a harmonic bloom resolves.',
   find: {

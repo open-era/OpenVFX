@@ -109,11 +109,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const closeOpen = keys([0, 1], [0.45, 0], [1, 0]);
   const closeSoftAlpha = flat ? undefined : keys([0, 1], [0.3, 0.85], [0.52, 0], [1, 0]);
 
+  const scaleF = L / 1.1;
+  const spreadZ = fx.rand.range(0.85, 1.15);
+  const zSheet = -0.22 * scaleF;
+  const zCopyC = -0.1 * scaleF;
+  const zCopyE = -0.06 * scaleF;
+  const zInner = 0.02 * scaleF;
+  const zOuter = 0.08 * scaleF;
+  const zInnerSheen = 0.036 * scaleF;
+  const zOuterSheen = 0.096 * scaleF;
+  const zJoints = 0.13 * scaleF;
+
   // ---- 1. Window light & drafting-sheet scale marks (behind the pantograph)
   fx.shape(pantographWindowLight, {
     name: 'windowLight',
     loop: false,
     dur: OPEN,
+    facing: 'upright',
+    pos: [0, 0, zSheet],
     size: quad * 1.02,
     color: 'secondary',
     color2: 'accent',
@@ -126,6 +139,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(pantographWindowLight, {
     name: 'windowLight',
     at: OPEN,
+    facing: 'upright',
+    pos: [0, 0, zSheet],
     size: quad * 1.02,
     color: 'secondary',
     color2: 'accent',
@@ -137,7 +152,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 2. Scaled copy line traced by the copying nib C and tracer pivot E
   if (fx.p.traceWidth > 0) {
-    const ribbonW = 0.076 * fx.p.traceWidth * (L / 1.1) * (flat ? 1.25 : 1);
+    const ribbonW = 0.076 * fx.p.traceWidth * scaleF * (flat ? 1.25 : 1);
     const traceHead = calm ? 1 : keys([0, 0.06], [0.06, 0.12], [0.58, 1], [0.84, 1], [1, 1]);
     const traceTail = calm ? 0 : keys([0, 0], [0.64, 0], [0.86, 0.96], [0.92, 1], [1, 1]);
     const traceWidthCurve = calm
@@ -148,7 +163,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.ribbon({
       name: 'copyLine',
       at: OPEN,
-      path: (s) => poseAt(s, span, play, 0, quad).c,
+      path: (s) => { const [px, py] = poseAt(s, span, play, 0, quad).c; return [px, py, zCopyC]; },
       head: traceHead,
       tail: traceTail,
       width: traceWidthCurve,
@@ -164,7 +179,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.ribbon({
       name: 'copyLine',
       at: OPEN,
-      path: (s) => poseAt(s, span, play, 0, quad).e,
+      path: (s) => { const [px, py] = poseAt(s, span, play, 0, quad).e; return [px, py, zCopyE]; },
       head: traceHead,
       tail: traceTail,
       width: (u) => traceWidthCurve(u) * 0.7,
@@ -177,7 +192,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 3. Four articulated brass bars (unfold on opening, swing & settle on standing cycle)
+  // ---- 3. Four articulated brass bars (unfold on opening, layered inner & outer planes on standing cycle)
   const introSize = (u: number): number => quad * (0.28 + 0.72 * ease.outBack(u));
   const introFold = ramp(1, 0, ease.outCubic);
   const shapeClose = {
@@ -190,48 +205,82 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'arms',
     loop: false,
     dur: OPEN,
+    facing: 'upright',
+    pos: [0, 0, zOuter],
     size: introSize,
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
     glow: flat ? 0 : 0.25,
-    p: { swing: 0, span, play, barW, sheen, solid, fold: introFold },
+    p: { swing: 0, span, play, barW, sheen, solid, fold: introFold, part: 0 },
     close: shapeClose,
   });
   fx.shape(pantographArms, {
     name: 'arms',
     at: OPEN,
+    facing: 'upright',
+    pos: [0, 0, zInner],
+    size: quad,
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    glow: flat ? 0 : 0.18,
+    p: { swing, span, play, barW, sheen, solid, fold: 0, part: 1 },
+    close: shapeClose,
+  });
+  fx.shape(pantographArms, {
+    name: 'arms',
+    at: OPEN,
+    facing: 'upright',
+    pos: [0, 0, zOuter],
     size: quad,
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
     glow: flat ? 0 : 0.25,
-    p: { swing, span, play, barW, sheen, solid, fold: 0 },
+    p: { swing, span, play, barW, sheen, solid, fold: 0, part: 2 },
     close: shapeClose,
   });
 
-  // ---- 4. Running bright sheen line along the arm's length, settling back to a dull gleam
+  // ---- 4. Running bright sheen line along each bar plane, settling back to a dull gleam
   fx.shape(pantographSheen, {
     name: 'sheen',
     loop: false,
     dur: OPEN,
+    facing: 'upright',
+    pos: [0, 0, zOuterSheen],
     size: introSize,
     color: sheenMain,
     color2: 'accent',
     color3: 'primary',
     glow: flat ? 0.1 : 0.9,
-    p: { swing: 0, span, play, barW, sheen, wave: ramp(0, 0.35), sweepOn: ramp(0, 0.5), solid, fold: introFold },
+    p: { swing: 0, span, play, barW, sheen, wave: ramp(0, 0.35), sweepOn: ramp(0, 0.5), solid, fold: introFold, part: 0 },
     close: shapeClose,
   });
   fx.shape(pantographSheen, {
     name: 'sheen',
     at: OPEN,
+    facing: 'upright',
+    pos: [0, 0, zInnerSheen],
+    size: quad,
+    color: sheenMain,
+    color2: 'accent',
+    color3: 'primary',
+    glow: flat ? 0.1 : 0.72,
+    p: { swing, span, play, barW, sheen, wave: sheenWave, sweepOn, solid, fold: 0, part: 1 },
+    close: shapeClose,
+  });
+  fx.shape(pantographSheen, {
+    name: 'sheen',
+    at: OPEN,
+    facing: 'upright',
+    pos: [0, 0, zOuterSheen],
     size: quad,
     color: sheenMain,
     color2: 'accent',
     color3: 'primary',
     glow: flat ? 0.1 : 0.9,
-    p: { swing, span, play, barW, sheen, wave: sheenWave, sweepOn, solid, fold: 0 },
+    p: { swing, span, play, barW, sheen, wave: sheenWave, sweepOn, solid, fold: 0, part: 2 },
     close: shapeClose,
   });
   fx.light({
@@ -250,6 +299,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'joints',
     loop: false,
     dur: OPEN,
+    facing: 'upright',
+    pos: [0, 0, zJoints],
     size: introSize,
     color: jointMain,
     color2: 'core',
@@ -261,6 +312,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(pantographJoints, {
     name: 'joints',
     at: OPEN,
+    facing: 'upright',
+    pos: [0, 0, zJoints],
     size: quad,
     color: jointMain,
     color2: 'core',
@@ -273,7 +326,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 6. Warm light flecks & brass dust falling from the glinting linkage (real gravity & wind)
   if (fx.p.flecks > 0) {
     const midPose = poseAt(0.5, span, play, 0, quad);
-    const scaleF = L / 1.1;
     // Longest life 0.5 s divides PERIOD (2 s) cleanly for exact seamless loops.
     fx.sprites({
       name: 'glints',
@@ -281,6 +333,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'flare',
       rate: fx.p.flecks * fx.intensity * (calm ? 0.45 : 1),
       life: [0.28, 0.5],
+      depthOffset: (p) => zJoints + (p.r[3]! - 0.35) * spreadZ * (0.28 + p.u * 0.9),
       from: { shape: 'line', from: midPose.a, to: midPose.c },
       dir: Math.PI * 0.28,
       spread: Math.PI * 0.85,
@@ -304,6 +357,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'spark',
       count: Math.max(3, Math.round(fx.p.flecks * 0.9 * k)),
       life: [0.14, 0.25],
+      depthOffset: (p) => zJoints + (p.r[3]! - 0.35) * spreadZ * (0.28 + p.u * 0.9),
       from: { shape: 'line', from: midPose.a, to: midPose.c },
       dir: Math.PI * 0.4,
       spread: Math.PI * 1.1,
@@ -333,6 +387,7 @@ export default defineEffect({
   id: 'tech.map-pantograph-copier',
   title: 'Map Pantograph Copier',
   category: 'tech',
+  kind: 'glints',
   objects: ['arms', 'joints'],
   use: 'An active drafting or map-copying mechanism: four brass pantograph bars unfold, swing rightward catching window light with sequential joint glints and a running sheen line, then fold away when stopped.',
   find: {

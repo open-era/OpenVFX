@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { disc, glow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 
@@ -34,6 +34,8 @@ export default defineEffect({
   extent: 3.1,
   // The tendrils are as long as the length parameter, from the centre outward.
   extentMax: 5.4,
+  kind: 'trace',
+  objects: [],
   elemental: true,
   params: {
     tendrils: { default: 4, min: 1, max: MOST, about: 'How many tendrils grow from the centre, spread evenly round it; an even number mirrors each pair. Rounded to a whole number.' },
@@ -89,9 +91,10 @@ export default defineEffect({
     // The path of the tendril: its heading turns as the square of the distance along it (an Euler spiral), so the
     // curl tightens toward the tip into a scroll, and as the curl opens the whole thing straightens into a line.
     // The coil's strength is set by the number of turns the whole length makes.
-    const tendril = (a: number, dir: number) => (s: number, u: number): Vec2 => {
+    const tendril = (a: number, dir: number, idx: number) => (s: number, u: number): Vec3 => {
       const t = s * L;
-      const k = (dir * (TAU * coils) / (CURL * L * CURL * L)) * (sweep + (1 - sweep) * (1 - open(u)));
+      const o = open(u);
+      const k = (dir * (TAU * coils) / (CURL * L * CURL * L)) * (sweep + (1 - sweep) * (1 - o));
       const steps = Math.max(2, Math.ceil(STEPS * s));
       const h = t / steps;
       let x = 0;
@@ -103,7 +106,11 @@ export default defineEffect({
         x += Math.cos(phi) * h;
         y += Math.sin(phi) * h;
       }
-      return [x, y];
+      // Arch alternating tendrils forward and back in depth as they uncoil, keeping the spiral scroll twisted in 3D.
+      const sign = idx % 2 === 0 ? 1 : -1;
+      const z = Math.sin(s * Math.PI * 0.65) * 0.30 * L * (0.45 + 0.55 * o) * sign
+        + Math.sin(s * Math.PI * 1.6) * 0.12 * L * (1 - o) * dir;
+      return [x, y, z];
     };
     // Where each tendril points when it is straight: evenly round the centre, the first one up. Pairs curl opposite
     // ways, so an even number is mirrored; an odd number all curl the same way and turn round the centre together.
@@ -119,7 +126,7 @@ export default defineEffect({
     // A soft light behind the flourish, in soft themes only (flat ones have no soft light).
     if (soft) {
       fx.shape(glow, {
-        name: 'halo', size: L * 0.9 + 0.6, color: 'primary', color2: 'accent', glow: 1, alpha: keys([0, 0], [0.2, 0.3], [0.6, 0.22], [0.97, 0]), p: { power: 1.8 },
+        name: 'halo', facing: 'upright', pos: [0, 0, -0.02], size: L * 0.9 + 0.6, color: 'primary', color2: 'accent', glow: 1, alpha: keys([0, 0], [0.2, 0.3], [0.6, 0.22], [0.97, 0]), p: { power: 1.8 },
       });
     }
     fx.light({ name: 'halo', color: 'primary', intensity: keys([0, 0], [0.2, 0.9], [0.7, 0.6], [1, 0]), radius: L + 1.5 });
@@ -128,16 +135,16 @@ export default defineEffect({
     const mount = keys([0, 0.2], [0.1, 1], [0.8, 1], [GONE, 0]);
     if (flat) {
       fx.shape(solidRing, {
-        name: 'base', size: (u) => 0.55 * mount(u), color: 'accent', color2: 'core', glow: 0.6, p: { radius: 0.62, width: Math.max(0.2, pixel ? 0.3 : 0) },
+        name: 'base', facing: 'upright', pos: [0, 0, 0], size: (u) => 0.55 * mount(u), color: 'accent', color2: 'core', glow: 0.6, p: { radius: 0.62, width: Math.max(0.2, pixel ? 0.3 : 0) },
       });
     } else {
       fx.shape(ring, {
-        name: 'base', size: (u) => 0.55 * mount(u), color: 'accent', color2: 'core', glow: 0.9, p: { radius: 0.62, width: 0.22 },
+        name: 'base', facing: 'upright', pos: [0, 0, 0], size: (u) => 0.55 * mount(u), color: 'accent', color2: 'core', glow: 0.9, p: { radius: 0.62, width: 0.22 },
       });
     }
 
     // Ribbons are drawn in one run each (all the metal, then all the glints), then the beads, so they batch.
-    const paths = Array.from({ length: n }, (_, i) => tendril(aim(i), way(i)));
+    const paths = Array.from({ length: n }, (_, i) => tendril(aim(i), way(i), i));
     // A tendril and a glint are each a strip of 12 vertices a segment; the segments shrink as tendrils are added so the
     // whole flourish stays within the vertex budget at any number of them.
     const segs = Math.max(24, Math.min(72, Math.floor(5600 / (12 * 2 * n)) - 4));
@@ -166,7 +173,7 @@ export default defineEffect({
     // Motes of light drifting up round the flourish while it unwinds. Buoyant: the game's gravity scales how they rise.
     fx.sprites({
       name: 'motes', sprite: 'mote', count: fx.p.motes * fx.intensity, emit: unwind, at: GROW * 0.5, life: [0.5, 0.9],
-      from: { shape: 'disc', r: L * 0.7 }, speed: [0.1, 0.5], gravity: -0.5, drag: 0.8, size: [0.05, 0.1], sizeOver: keys([0, 0.3], [0.2, 1], [1, 0]),
+      from: { shape: 'disc', r: L * 0.7 }, depthOffset: (p) => (p.r[3] - 0.5) * L * 1.1, speed: [0.1, 0.5], gravity: -0.5, drag: 0.8, size: [0.05, 0.1], sizeOver: keys([0, 0.3], [0.2, 1], [1, 0]),
       color: ['core', 'accent', 'primary'], glow: 1,
     });
 

@@ -1,7 +1,7 @@
 import { clamp01, defineEffect, ease, keys, TAU } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
-import { snuffer, waxColumn } from '../../shapes/candle-wake.ts';
+import { snuffer, waxColumn, wakeLights } from '../../shapes/candle-wake.ts';
 import { wakeFlame } from '../../shapes/fire-candle-wake-depth.ts';
 
 type Param = 'count' | 'height' | 'width' | 'wax' | 'hood' | 'wake' | 'flutter' | 'bend';
@@ -20,8 +20,8 @@ function tongueSpan(bend: number, sway: number, width: number): number {
 }
 
 function light(fx: Fx<Param>, calm: boolean): void {
-  const { height, width, wax, hood, wake, flutter, bend } = fx.p;
-  const count = Math.round(fx.p.count);
+  const { height, width, wax, hood, wake, flutter, bend, count: candles } = fx.p as Record<Param, number>;
+  const count = Math.round(candles);
   const scale = Math.sqrt(fx.intensity) * (count === 1 ? 1 : 0.8);
   const smooth = (v: number) => ease.smooth(clamp01(v));
   const present = (u: number) => smooth(u / 0.09) * smooth((0.96 - u) / 0.18);
@@ -32,6 +32,9 @@ function light(fx: Fx<Param>, calm: boolean): void {
   // composition is the same picture, framed from the floor; in 3D the base meets the floor and its light lies on it.
   const foot = 1.75 * wax;
   const lift = (u: number) => foot * size(u);
+  const grouped = count === 3 && !flat;
+  const heats: ((u: number) => number)[] = [];
+  const centers: ((u: number) => number)[] = [];
   for (let i = 0; i < count; i++) {
     const side = i - (count - 1) * 0.5;
     const offset = side * 1.46;
@@ -55,6 +58,23 @@ function light(fx: Fx<Param>, calm: boolean): void {
         size: [u => 0.9 * size(u) * heat(u), u => 0.4 * size(u) * heat(u)],
         color: 'primary', color2: 'accent', alpha: 1, glow: 0, p: { radius: 0.86, hole: 0, bloom: 0 },
       });
+    } else if (grouped) {
+      heats.push(heat);
+      centers.push(u => 0.32 * height * heat(u) * (1 + 0.095 * breathe(u)));
+      if (i === 0) {
+        const shared = { count, heat0: (u: number) => heats[0]!(u), heat1: (u: number) => heats[1]!(u), heat2: (u: number) => heats[2]!(u) };
+        fx.shape(wakeLights, {
+          name: 'flame', space: 'ground', pos: u => [0, 0.27 * size(u)],
+          size: [u => 2.41 * size(u), u => 0.42 * size(u)], color: 'primary', color2: 'accent', glow: 1,
+          p: { ...shared, spread: 0.42 },
+        });
+        fx.shape(wakeLights, {
+          name: 'flame', pos: u => [0, lift(u), 0], facing: 'upright', color: 'primary', color2: 'secondary', glow: 1,
+          size: [u => (2.1 + width) * size(u), u => (width + 1.15) * size(u)],
+          p: { ...shared, spread: width + 1.15, body: 1, size: width + 0.64,
+            y0: u => centers[0]!(u), y1: u => centers[1]!(u), y2: u => centers[2]!(u) },
+        });
+      }
     } else {
       fx.shape(glow, {
         name: 'flame', space: 'ground', pos: u => [x(u), 0.27 * size(u)],
@@ -64,18 +84,23 @@ function light(fx: Fx<Param>, calm: boolean): void {
     }
 
     // 2. The soft halo around the flame stays a camera-facing glow, as light should.
-    if (fx.look.solid === 0) {
+    if (fx.look.solid === 0 && !grouped) {
       fx.shape(glow, {
         name: 'flame', color: 'primary', color2: 'secondary', glow: 1,
-        pos: u => [x(u), 0.32 * length(u) + lift(u)], size: u => size(u) * (width + 0.64) * heat(u),
+        pos: u => [x(u), 0.32 * length(u) + lift(u), 0], size: u => size(u) * (width + 0.64) * heat(u),
         alpha: u => 0.5 * heat(u), p: { power: 1.9 },
       });
     }
 
-    // 3. The wax pillar stands on the floor at y = 0.
+    // 3. A turned wax core sits inside the decorated face. Its radius follows
+    // the same contraction as the spacing between the wicks.
+    fx.mesh({ name: 'candle', size, radius: x, variation: 0, fallback: 'none',
+      geometry: { kind: 'lathe', segments: 12, profile: [
+        [0.30, 0], [0.36, 0.08 * wax], [0.36, 1.34 * wax], [0.34, 1.43 * wax], [0.23, 1.45 * wax],
+      ] }, color: 'accent', color2: 'secondary', color3: 'core', rim: 0.27, emissive: 0.04 });
     fx.shape(waxColumn, {
-      name: 'candle', color: 'secondary', color2: 'accent', color3: 'core',
-      pos: u => [x(u), 0.9 * wax * size(u)], size: [u => 0.46 * size(u), u => wax * size(u)],
+      name: 'candle', color: 'secondary', color2: 'accent', color3: 'core', facing: 'upright',
+      pos: u => [x(u), 0.9 * wax * size(u), 0.16 * size(u)], size: [u => 0.46 * size(u), u => wax * size(u)],
       p: { heat },
     });
 
@@ -99,9 +124,9 @@ function light(fx: Fx<Param>, calm: boolean): void {
 
     // The rim moves first, leaving room for the wick to bloom underneath it.
     fx.shape(snuffer, {
-      name: 'cone', color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'cone', color: 'secondary', color2: 'primary', color3: 'accent', facing: 'upright',
       size: [u => hood * size(u), u => hood * 0.82 * size(u)],
-      pos: u => [x(u), (0.58 * hood + 0.04 + (height + 0.13) * (calm ? 0.72 + 0.28 * open(u) : open(u))) * size(u) + lift(u)],
+      pos: u => [x(u), (0.58 * hood + 0.04 + (height + 0.13) * (calm ? 0.72 + 0.28 * open(u) : open(u))) * size(u) + lift(u), 0.08 * hood * size(u)],
       p: { heat },
     });
   }

@@ -2,7 +2,7 @@ import { bump, clamp01, defineEffect, ease, fade, fall, keys, ramp } from '../..
 import type { Fx } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
-import { speechBubble, speechDots } from '../../shapes/ui-speech-bubble-pop-in.ts';
+import { speechBubble, speechBubbleSolids, speechDots } from '../../shapes/ui-speech-bubble-pop-in.ts';
 
 type Params = 'puffSize' | 'wobbleSpeed' | 'squashAmount' | 'tailLength' | 'bubbleWidth' | 'dotBounce' | 'puffs' | 'sparkles';
 
@@ -78,12 +78,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pix = fx.look.theme.pixel > 0;
   const chunk = fx.look.chunk;
 
-  // The bubble rises gently from just above the speaker [0, 0.16 * S] to [0, 0.68 * S].
-  const riseY = (u: number): number => {
-    const lift = ease.outCubic(clamp01(u / 0.25));
-    const exitDrop = u > 0.74 ? ease.in(clamp01((u - 0.74) / 0.18)) * 0.2 : 0;
-    return S * (0.14 + 0.54 * lift - exitDrop);
-  };
+  // The bubble rises gently from just above the speaker [0, 0.14 * S] toward [0, 0.68 * S]. The solid meshes
+  // follow the same ease with lift and drag, so the face card and its 3D cushion stay locked together.
+  const RISE_K = 14;
+  const RISE = 0.54 * S;
+  const riseY = (u: number): number => S * 0.14 + RISE * (1 - Math.exp(-RISE_K * clamp01(u) * DURATION));
 
   // Plump cushion quad geometry.
   const baseQuadW = S * (0.88 + 0.36 * W);
@@ -91,6 +90,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const halfW = Math.min(0.72, 0.44 + 0.18 * W);
   const halfH = 0.50;
   const tailUv = 0.15 + 0.17 * tail;
+
+  // Solid 3D marshmallow cushion and curved tail behind the painted face, in effect units at full scale.
+  const solids = speechBubbleSolids(S, W, tail);
+  const meshScale = (u: number): number => {
+    const sc = bubbleScale(u, calm);
+    if (sc <= 0.001) return 0;
+    const sq = bubbleSquash(u, squash, calm);
+    return sc * (sq > 0 ? Math.max(0.45, 1 - sq * 0.85) : 1 + sq);
+  };
+  const cardZ = (u: number): number => 0.5 * solids.depth * meshScale(u) + 0.025;
+  const dotsZ = (u: number): number => cardZ(u) + 0.04;
+  const bubbleAlpha = flat ? (u: number) => (u < 0.94 ? 1 : 0) : keys([0, 0.4], [0.06, 1], [0.88, 1], [0.94, 0]);
 
   const sizeW = (u: number): number => {
     const sc = bubbleScale(u, calm);
@@ -107,15 +118,48 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 1. Plump Marshmallow Speech Bubble & Curved Tail
   const gloss = soft && fx.look.backdrop === 'light' ? 0 : 1;
+  fx.mesh({
+    name: 'bubble',
+    geometry: solids.body,
+    pos: [0, 0, 0.14 * S],
+    lift: RISE * RISE_K,
+    drag: RISE_K,
+    size: meshScale,
+    alpha: bubbleAlpha,
+    variation: 0,
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'core',
+    rim: 0.55,
+    emissive: soft ? 0.45 : 0.12,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'bubble',
+    geometry: solids.tail,
+    pos: [0, 0, 0.14 * S],
+    lift: RISE * RISE_K,
+    drag: RISE_K,
+    size: meshScale,
+    alpha: bubbleAlpha,
+    variation: 0,
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'core',
+    rim: 0.45,
+    emissive: soft ? 0.4 : 0.1,
+    fallback: 'none',
+  });
   fx.shape(speechBubble, {
     name: 'bubble',
-    pos: (u) => [0, riseY(u)],
+    pos: (u) => [0, riseY(u), cardZ(u)],
+    facing: 'upright',
     size: [sizeW, sizeH],
     color: 'primary',
     color2: 'core',
     color3: 'secondary',
     glow: soft ? 0.55 : 0.12,
-    alpha: flat ? (u) => (u < 0.94 ? 1 : 0) : keys([0, 0.4], [0.06, 1], [0.88, 1], [0.94, 0]),
+    alpha: bubbleAlpha,
     p: {
       halfW,
       halfH,
@@ -146,7 +190,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     fx.shape(speechDots, {
       name: 'dots',
-      pos: (u) => [0, riseY(u) + sizeH(u) * 0.12],
+      pos: (u) => [0, riseY(u) + sizeH(u) * 0.12, dotsZ(u)],
+      facing: 'upright',
       size: [
         (u) => dotQuadW * (bubbleScale(u, calm) > 0.01 ? 1 + bubbleSquash(u, squash, calm) * 0.6 : 0),
         (u) => dotQuadH * (bubbleScale(u, calm) > 0.01 ? Math.max(0.5, 1 - bubbleSquash(u, squash, calm) * 0.5) : 0),
@@ -179,7 +224,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'popRing',
       at: 0.04,
       dur: 0.36,
-      pos: [0, 0.68 * S],
+      pos: [0, 0.68 * S, 0.04],
+      facing: 'upright',
       size: ringSize,
       color: 'accent',
       color2: 'accent',
@@ -192,7 +238,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'popRing',
       at: 0.04,
       dur: 0.38,
-      pos: [0, 0.68 * S],
+      pos: [0, 0.68 * S, 0.04],
+      facing: 'upright',
       size: ringSize,
       color: 'accent',
       color2: 'accent',
@@ -232,6 +279,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       wobble: calm ? { amp: 0.02, freq: 0.7 } : { amp: 0.08, freq: 1.3 },
       color: ['accent', 'secondary', 'primary'],
       glow: soft ? 0.5 : 0.05,
+      depthOffset: (p) => (p.r[3] - 0.45) * S * (0.55 + 0.9 * p.u),
     });
     fx.sprites({
       name: 'puffs',
@@ -252,6 +300,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       wobble: calm ? { amp: 0.015, freq: 0.6 } : { amp: 0.07, freq: 1.2 },
       color: ['accent', 'primary'],
       glow: soft ? 0.78 : 0.15,
+      depthOffset: (p) => (p.r[3] - 0.45) * S * (0.5 + 0.85 * p.u),
     });
   }
 
@@ -278,6 +327,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       spin: calm ? 0 : [-3, 3],
       color: ['accent', 'accent', 'core'],
       glow: soft ? 0.95 : 0.2,
+      depthOffset: (p) => (p.r[3] - 0.45) * S * (0.5 + 1.1 * p.u),
     });
     fx.sprites({
       name: 'sparkles',
@@ -296,6 +346,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: sparkAlphaOver,
       color: ['accent', 'core'],
       glow: soft ? 1 : 0.2,
+      depthOffset: (p) => (p.r[3] - 0.45) * S * (0.45 + 1.0 * p.u),
     });
   }
 
@@ -323,6 +374,8 @@ export default defineEffect({
   extent: 2.0,
   center: [0, 0.8],
   extentMax: 3.4,
+  kind: 'deform',
+  objects: ['bubble', 'dots'],
   elemental: true,
   source: 'speech-bubble-pop-in/marshmallow-puff-inflate',
   params: {

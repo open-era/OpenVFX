@@ -1,6 +1,6 @@
-import { clamp01, defineEffect, ease, type Fx, type Vec2 } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, type Fx } from '../../core/index.ts';
 import { disc, glow, ring } from '../../shapes/basic.ts';
-import { bambooCane } from '../../shapes/bamboo-ascent.ts';
+import { bambooCane, makeBambooGroveSolid } from '../../shapes/bamboo-ascent.ts';
 
 type Param = 'joints' | 'girth' | 'reach' | 'climb' | 'radius' | 'stalks' | 'mist';
 
@@ -12,16 +12,31 @@ function draw(fx: Fx<Param>, calm: boolean) {
   const veil = (u: number) => ease.smooth(clamp01(u * 8)) * ease.smooth(clamp01((0.94-u)*3.6));
   const progress = (u: number) => clamp01((u*2 - 0.12)/climb);
   const front = (u: number) => calm ? 0.5 : 0.06 + 0.88*progress(u);
-  const pos = (u: number): Vec2 => [0, 3.4*front(u)];
   const pulse = (u: number) => veil(u) * (calm ? 0.7 : 1 - ease.smooth(clamp01((2*u-climb-0.14)/0.36)));
 
-  for (let i = Math.round(fx.p.stalks)-1; i >= 0; --i) {
+  const stalkCount = Math.round(fx.p.stalks);
+  const canes: { x: number; z: number; girth: number; height: number }[] = [];
+  for (let i = stalkCount - 1; i >= 0; --i) {
     const x = Math.ceil(i/2) * (i%2 ? -0.65 : 0.65);
+    const z = i ? (i % 4 < 2 ? -0.34 : 0.34) * Math.ceil(i / 2) : 0;
     const height = i ? fx.rand.range(2.55,3.36) : 3.4;
+    canes.push({ x, z, girth: girth * (i ? 0.7 : 1), height });
+  }
+  fx.mesh({
+    name: 'stalk', pos: [0, 0, 0], size: u => veil(u) > 0.04 ? 1 : 0,
+    geometry: makeBambooGroveSolid(canes, joints),
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    emissive: 0.22, rim: 0.55,
+    alpha: u => flat ? clamp01(veil(u)*4) : veil(u)*veil(u),
+    fallback: 'none',
+  });
+  for (let idx = 0; idx < canes.length; ++idx) {
+    const cane = canes[idx]!;
+    const main = idx === canes.length - 1;
     fx.shape(bambooCane, {
-      name: 'stalk', pos: [x, height/2], size: [girth*(i ? 0.7 : 1), height/2],
+      name: 'stalk', pos: [cane.x, cane.height/2, cane.z], facing: 'upright', size: [cane.girth, cane.height/2],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-      p: { joints, front, shine: i ? 0 : 0.95, width: u => 0.68*veil(u) },
+      p: { joints, front, shine: main ? 0.95 : 0, width: u => 0.68*veil(u) },
       alpha: u => flat ? clamp01(veil(u)*4) : veil(u),
     });
   }
@@ -29,19 +44,30 @@ function draw(fx: Fx<Param>, calm: boolean) {
   for (let j = 1; j < joints; ++j) {
     const y = 3.4*(j-0.035)/joints;
     const side = j%2 ? 1 : -1;
+    const zSign = j%4 < 2 ? 1 : -1;
+    const yaw = zSign * (0.48 + fx.rand.range(-0.14, 0.18));
+    const cx = side * Math.cos(yaw);
+    const cz = Math.sin(yaw);
     const len = reach*fx.rand.range(0.73,1);
     const tilt = fx.rand.range(0.2,0.38);
     fx.ribbon({
-      name: 'leaves', dur: 1.88, path: s => [s*side*len*0.7,y+tilt*s*(1.5-0.5*s)],
+      name: 'leaves', dur: 1.88, path: s => {
+        const r = s * len * 0.7;
+        return [r * cx, y + tilt * s * (1.5 - 0.5 * s), r * cz];
+      },
       taper: s => 1.2-s, width: u => 0.057*veil(u)**1.5, color: 'secondary', segments: 8,
     });
     for (let b = 0; b < 4; ++b) {
       const t = 0.25 + b*0.22;
       const lift = b%2 ? 0.26 : -0.24;
       const span = len*fx.rand.range(0.42,0.78);
+      const fanZ = (b - 1.5) * 0.16;
       fx.ribbon({
         name: 'leaves', dur: 1.88, segments: 12,
-        path: s => [side*(len*t*0.7 + span*s), y + tilt*t*(1.5-0.5*t) + lift*s + 0.4*s*(1-s)],
+        path: s => {
+          const r = len * t * 0.7 + span * s;
+          return [r * cx - cz * fanZ * s, y + tilt * t * (1.5 - 0.5 * t) + lift * s + 0.4 * s * (1 - s), r * cz + cx * fanZ * s];
+        },
         width: u => 0.213*veil(u)**1.5*Math.sqrt(reach),
         taper: s => Math.sin(Math.PI*Math.pow(s,0.76)),
         color: ['secondary', b%2 ? 'accent' : 'primary', 'secondary'],
@@ -50,29 +76,41 @@ function draw(fx: Fx<Param>, calm: boolean) {
   }
   for (let i = 0; i < 5; ++i) {
     const offset = (i%2 ? -1 : 1)*fx.rand.range(0.21,0.57);
+    const fogZ = (i%2 ? -1 : 1) * (0.28 + 0.14 * (i%3));
     fx.shape(flat ? disc : glow, {
-      name: 'fog', pos: u => [offset + (calm ? 0 : 0.22*(u-0.5)),0.48+i*0.57],
+      name: 'fog', pos: u => [offset + (calm ? 0 : 0.22*(u-0.5)), 0.48+i*0.57, fogZ], facing: 'upright',
       size: flat ? [u => 1.36*veil(u)*Math.sqrt(mist), u => 0.13*mist*veil(u)] : [1.65,0.65],
       color: 'core', color2: 'core',
       alpha: flat ? 1 : u => 0.58*mist*veil(u), glow: 0, p: flat ? { hole: -0.1 } : { power: 0.84 },
     });
   }
+  const helixR = girth * 0.92;
+  const helixPos = (u: number): [number, number, number] => {
+    const f = front(u);
+    const ang = 7 + f * 12;
+    return [helixR * Math.sin(ang), 3.4 * f, helixR * Math.cos(ang)];
+  };
   fx.shape(flat ? disc : glow, {
-    name: 'aura', pos, size: u => radius*(flat ? 1.15 : 2.6)*pulse(u), color: 'primary', color2: 'accent',
+    name: 'aura', pos: u => [0, 3.4 * front(u), 0], size: u => radius*(flat ? 1.15 : 2.6)*pulse(u), color: 'primary', color2: 'accent',
     alpha: flat ? 1 : pulse, glow: 1, p: flat ? { hole: -0.1 } : {},
   });
   fx.ribbon({
     name: 'trail', dur: 1.88, segments: 40,
-    path: (s,u) => [girth*0.71*Math.sin(s*7+front(u*0.94)*12),3.4*front(u*0.94)-Math.min(3.4*front(u*0.94),0.85)*(1-s)],
+    path: (s,u) => {
+      const f = front(u * 0.94);
+      const top = 3.4 * f;
+      const ang = s * 7 + f * 12;
+      return [helixR * Math.sin(ang), top - Math.min(top, 0.85) * (1 - s), helixR * Math.cos(ang)];
+    },
     width: u => 0.125*weight*pulse(u*0.94), taper: s => s,
     color: ['secondary','accent','core'], glow: 0.8,
   });
   fx.shape(ring, {
-    name: 'halo', pos, size: [u => radius*2.15*pulse(u),u => radius*0.74*pulse(u)],
+    name: 'halo', pos: u => [0, 3.4 * front(u), 0], facing: 'floor', size: [u => radius*2.15*pulse(u), u => radius*0.74*pulse(u)],
     color: 'accent', color2: 'core', glow: 0.8, p: { radius: 0.59, width: 0.125, bloom: 0 },
   });
   fx.shape(disc, {
-    name: 'light', pos, size: u => radius*0.65*weight*pulse(u),
+    name: 'light', pos: helixPos, size: u => radius*0.65*weight*pulse(u),
     color: 'accent', color2: 'core', glow: 1, p: { hole: -0.1, radius: 0.65, bloom: 0 },
   });
   fx.sound('rise');

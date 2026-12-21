@@ -75,25 +75,36 @@ export default defineEffect({
     const gNd = fx.recoloured('needle');
     const lightBg = fx.look.backdrop === 'light';
 
+    const zHem = -0.05;
+    const zStitch = 0.04;
+    const zEcho = -0.26;
+    const zGlint = 0.12;
+    const zNeedle = 0.11;
+    const swayZ = (x: number) => zNeedle + 0.04 * Math.sin(folds * x + phase);
+
     fx.shape(hemEmbroidery, {
       name: 'hem', dur: DURATION, size: box, alpha: fade,
+      pos: [0, 0, zHem], facing: 'upright',
       color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...common, pass: 0 }, glow: 0,
     });
     fx.shape(hemEmbroidery, {
       name: 'stitches', dur: DURATION, size: box, alpha: fade,
+      pos: [0, 0, zStitch], facing: 'upright',
       color: gSt ? 'primary' : 'gold', color2: gSt ? 'secondary' : 'gold',
       color3: gSt ? 'accent' : (lightBg ? 'gold' : 'core'),
       p: { ...common, pass: 1 }, glow: 0.36,
     });
     fx.shape(hemEmbroidery, {
       name: 'afterimage', dur: DURATION, size: box, alpha: fade,
+      pos: [0, 0, zEcho], facing: 'upright',
       color: gAf ? 'accent' : 'gold', color2: gAf ? (lightBg ? 'accent' : 'core') : (lightBg ? 'gold' : 'core'),
       color3: gAf ? 'secondary' : 'gold',
       p: { ...common, pass: 2 }, glow: 0.72,
     });
     fx.shape(hemEmbroidery, {
       name: 'glints', dur: DURATION, size: box, alpha: fade,
+      pos: [0, 0, zGlint], facing: 'upright',
       color: gGl ? 'accent' : 'gold', color2: gGl ? (lightBg ? 'accent' : 'core') : (lightBg ? 'gold' : 'core'),
       color3: gGl ? 'secondary' : 'gold',
       p: { ...common, pass: 3 }, glow: 0.85,
@@ -102,11 +113,11 @@ export default defineEffect({
     const needleLife = (u: number) => smooth((u * DURATION - SEW_START + 0.05) / 0.16)
       * (1 - smooth((u * DURATION - sewDone) / 0.12));
     fx.shape(hemGlint, {
-      name: 'needle', dur: DURATION,
+      name: 'needle', dur: DURATION, facing: 'upright',
       pos: (u: number) => {
         const t = sew(u);
         const x = -SPAN_UV + 2 * SPAN_UV * t;
-        return [x * box, (centerLocal(x) + 0.06 * dropL) * box] as const;
+        return [x * box, (centerLocal(x) + 0.06 * dropL) * box, swayZ(x)] as const;
       },
       size: (u: number) => reach * needleLife(u),
       rot: (u: number) => turn + 0.16 * Math.sin(u * DURATION * folds * 1.4),

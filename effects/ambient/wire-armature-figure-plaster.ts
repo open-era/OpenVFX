@@ -47,12 +47,9 @@ function figureScale(u: number, flat: boolean): number {
 }
 
 function make(fx: Fx<Params>, calm: boolean): void {
-  const bendAngle = fx.p.bendAngle;
-  const gauge = fx.p.wireGauge;
-  const spring = fx.p.springBack;
-  const H = fx.p.figureHeight;
-  const mass = fx.p.plasterMass;
-  const shimSpread = fx.p.shimmerSpread;
+  const { bendAngle, wireGauge: gauge, springBack: spring, figureHeight: H,
+    plasterMass: mass, shimmerSpread: shimSpread, glints, flecks } = fx.p as Record<Params, number>;
+  const reach = fx.rand.range(0.32, 0.43);
   const k = Math.sqrt(fx.intensity);
 
   const soft = fx.look.edge > 0.2;
@@ -60,53 +57,68 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pix = fx.look.theme.pixel > 0;
   const hot: Role = fx.look.backdrop === 'light' ? 'accent' : 'core';
 
-  const centerY = 0.08 * H;
-  const plinthY = centerY - 0.74 * H;
+  const plinthY = 0.052 * H;
+  const centerY = plinthY + 0.74 * H;
   const shapeAlpha = flat ? 1 : fade(0.06, 0.22);
-  const plantedPos = (u: number): [number, number] => [
+  const plantedPos = (u: number, depth = 0): [number, number, number] => [
     0,
     plinthY + (centerY - plinthY) * figureScale(u, flat),
+    depth * H * figureScale(u, flat),
   ];
 
-  // ---- 1. Perspective sculptor turntable pedestal anchoring the wire feet (name: 'plinth')
+  // Turn the bevelled plinth around its upright axis; keep the painted projection for flat hosts.
+  const baseSize = (u: number) => H * 0.56 * figureScale(u, flat);
+  fx.mesh({
+    name: 'plinth', dur: DURATION, pos: [0, 0, plinthY], size: baseSize,
+    geometry: { kind: 'lathe', segments: 32, profile: [
+      [0.72, -0.09], [0.78, -0.06], [0.78, 0.012], [0.74, 0.04], [0.19, 0.04], [0.17, 0.065],
+    ] },
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    alpha: shapeAlpha, emissive: soft ? 0.4 : 0.04,
+    fallback: 'none',
+  });
   fx.shape(armaturePlinth, {
-    name: 'plinth',
-    dur: DURATION,
-    pos: [0, plinthY],
-    size: (u: number) => H * 0.56 * figureScale(u, flat),
-    color: 'secondary',
-    color2: 'primary',
-    color3: 'accent',
-    glow: soft ? 0.24 : 0.04,
-    alpha: shapeAlpha,
-    p: { radius: 0.78 },
+    name: 'plinth', dur: DURATION, size: baseSize, facing: 'floor',
+    pos: (u: number) => [0, plinthY + 0.068 * baseSize(u), 0],
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    glow: soft ? 0.24 : 0.04, alpha: shapeAlpha, p: { radius: 0.78 },
   });
 
-  // ---- 2. Articulated galvanized wire armature figure bending into a standing spine (name: 'armature')
-  fx.shape(wireArmature, {
-    name: 'armature',
-    dur: DURATION,
-    pos: plantedPos,
-    size: (u: number) => H * figureScale(u, flat),
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: soft ? 0.58 : 0.08,
-    alpha: shapeAlpha,
-    p: {
-      bend: (u: number) => bendAt(u, bendAngle, spring, calm),
-      gauge,
-      // Metallic bend-strain shimmer sweeps from base up through the flexed spine as the wire locks into line.
-      shimPos: (u: number) => (calm ? 0.12 : -0.78 + 1.65 * ease.outCubic(Math.min(1, u / 0.62))),
-      shimAmp: (u: number) => {
-        if (calm) return 0.55;
-        const rise = ease.outCubic(Math.min(1, u / 0.16));
-        const settle = 1 - ease.in(Math.max(0, Math.min(1, (u - 0.34) / 0.42)));
-        return (0.28 + 0.92 * rise * settle) * (0.7 + 0.35 * spring);
+  // Tilt opposite limbs about the animated shoulder and hip lines, not the quad centre.
+  for (const limb of [-2, 2, -1, 1, 0]) {
+    const arm = Math.abs(limb) === 1;
+    const lean = Math.sign(limb) * (arm ? reach : -0.19);
+    fx.shape(wireArmature, {
+      name: 'armature',
+      dur: DURATION,
+      facing: limb === 0 ? 'upright' : [0, Math.sin(lean), Math.cos(lean)],
+      pos: (u: number) => {
+        const b = bendAt(u, bendAngle, spring, calm);
+        const slope = (spineXJS(0.39, b) - spineXJS(0.33, b)) / 0.06;
+        const pivot = arm ? 0.36 + limb * 0.27 * Math.sin(Math.max(-0.32, Math.min(0.32, -slope * 0.38))) : -0.19;
+        return plantedPos(u, pivot * Math.sin(lean));
       },
-      shimSpread,
-    },
-  });
+      size: (u: number) => H * figureScale(u, flat),
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: soft ? 0.58 : 0.08,
+      alpha: shapeAlpha,
+      p: {
+        bend: (u: number) => bendAt(u, bendAngle, spring, calm),
+        limb, gauge,
+        // Metallic bend-strain shimmer sweeps from base up through the flexed spine as the wire locks into line.
+        shimPos: (u: number) => (calm ? 0.12 : -0.78 + 1.65 * ease.outCubic(Math.min(1, u / 0.62))),
+        shimAmp: (u: number) => {
+          if (calm) return 0.55;
+          const rise = ease.outCubic(Math.min(1, u / 0.16));
+          const settle = 1 - ease.in(Math.max(0, Math.min(1, (u - 0.34) / 0.42)));
+          return (0.28 + 0.92 * rise * settle) * (0.7 + 0.35 * spring);
+        },
+        shimSpread,
+      },
+    });
+  }
 
   // ---- 3. Wet plaster gauze strips wrapping around the bent wire spine & turning matte (name: 'plaster')
   const plasterStart = 0.16;
@@ -115,9 +127,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'plaster',
     at: plasterStart,
     dur: plasterDur,
+    facing: 'upright',
     pos: (u: number) => {
       const globalU = (plasterStart + u * plasterDur) / DURATION;
-      return plantedPos(globalU);
+      return plantedPos(globalU, (0.045 + 0.04 * mass) * ease.outCubic(Math.min(1, u / 0.52)));
     },
     size: (u: number) => {
       const globalU = (plasterStart + u * plasterDur) / DURATION;
@@ -145,7 +158,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const arcStart = 0.06;
   const arcDur = 0.72;
   const arcWidth = (0.036 + 0.024 * shimSpread) * (0.76 + 0.24 * gauge);
-  const makeArcPath = (side: 1 | -1) => (s: number, u: number): [number, number] => {
+  const makeArcPath = (side: 1 | -1) => (s: number, u: number): [number, number, number] => {
     const globalU = (arcStart + u * arcDur) / DURATION;
     const b = bendAt(globalU, bendAngle, spring, calm);
     const yNorm = -0.58 + 1.18 * s;
@@ -153,7 +166,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const env = Math.sin(Math.PI * s);
     const swing = calm ? 0.04 : Math.sin(u * Math.PI * 2.2) * 0.055 * spring;
     const lateral = side * (0.14 + 0.14 * shimSpread + swing) * env;
-    return [(spX + lateral) * H, centerY + yNorm * H];
+    return [(spX + lateral) * H, centerY + yNorm * H, lateral * H * 0.72 * Math.cos(Math.PI * s)];
   };
   const arcWidthCurve = (scale: number) => (u: number): number => {
     const w = arcWidth * scale * fade(0.12, 0.36)(u);
@@ -188,7 +201,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 5. Metallic bend-catch glints flashing along the wire spine & twists (name: 'glints')
-  const glintCount = Math.round(fx.p.glints * k);
+  const glintCount = Math.round(glints * k);
   const partSizeOver = pix ? keys([0, 1], [0.72, 1], [1, 0]) : fall(0.28);
   const partAlphaOver = flat ? 1 : fall(0.32);
 
@@ -198,6 +211,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       at: 0.08,
       emit: 0.44,
       sprite: 'star',
+      depthOffset: p => (p.r[3] - 0.5) * H * (0.08 + 0.48 * p.u),
       count: calm ? Math.max(2, Math.round(glintCount * 0.5)) : glintCount,
       from: {
         shape: 'line',
@@ -220,13 +234,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 6. Wet plaster flecks & galvanized wire dust dropping onto the bench (name: 'flecks')
-  const fleckCount = Math.round(fx.p.flecks * k);
+  const fleckCount = Math.round(flecks * k);
   if (fleckCount > 0) {
     fx.sprites({
       name: 'flecks',
       at: 0.2,
       emit: 0.42,
       sprite: 'shard',
+      depthOffset: p => (p.r[3] - 0.5) * H * (0.22 * mass + 0.62 * p.u),
       count: calm ? Math.max(3, Math.round(fleckCount * 0.5)) : fleckCount,
       from: {
         shape: 'box',
@@ -255,6 +270,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     at: 0.22,
     emit: 0.4,
     sprite: 'mote',
+    depthOffset: p => (p.r[3] - 0.5) * H * (0.3 + 0.28 * p.u),
     count: Math.max(4, Math.round((calm ? 6 : 12) * k)),
     from: {
       shape: 'box',
@@ -299,6 +315,7 @@ export default defineEffect({
   id: 'ambient.wire-armature-figure-plaster',
   title: 'Wire Armature Figure Plaster',
   category: 'ambient',
+  kind: 'figure',
   source: 'wire-armature-figure-plaster/wire-armature-spine-bend',
   use:
     'A stiff galvanized wire figure armature bends with metallic shimmer and spring-back into a standing spine while ' +
@@ -324,7 +341,7 @@ export default defineEffect({
   attack: 0.14,
   elemental: true,
   extent: 2.2,
-  center: [0, 0.08],
+  center: [0, 1.18],
   extentMax: 3.4,
   params: {
     bendAngle: {

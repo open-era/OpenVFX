@@ -24,33 +24,43 @@ function build(fx: Fx) {
   const full = () => 1;
   const arm = height - gauge * 0.64;
   const bend = tip - height;
+  // Lean the horseshoe gently forward and slightly open to the 45-degree view while keeping poles near level at 0 degrees.
+  const zAt = (x: number, y: number) => 0.18 * (tip - y) - 0.12 * x;
   // The two straight limbs meet a semicircular yoke tangentially. Offset paths make the bevel.
-  const yoke = (offset: number, s: number, u: number): [number, number] => {
+  const yoke = (offset: number, s: number, u: number, zOff = 0): [number, number, number] => {
     const r = gap + offset;
     const k = size(u);
-    if (s < 0.25) return [-r * k, (bend + arm * (1 - 4 * s)) * k];
-    if (s > 0.75) return [r * k, (bend + arm * (4 * s - 3)) * k];
-    const a = (s - 0.25) * 2 * Math.PI;
-    return [-r * Math.cos(a) * k, (bend - r * Math.sin(a)) * k];
+    let x: number, y: number;
+    if (s < 0.25) { x = -r; y = bend + arm * (1 - 4 * s); }
+    else if (s > 0.75) { x = r; y = bend + arm * (4 * s - 3); }
+    else {
+      const a = (s - 0.25) * 2 * Math.PI;
+      x = -r * Math.cos(a); y = bend - r * Math.sin(a);
+    }
+    return [x * k, y * k, (zAt(x, y) + zOff) * k];
   };
-  fx.ribbon({ alpha: release, name: 'magnet', segments: 48, path: (s, u) => yoke(0, s, u),
+  fx.ribbon({ alpha: release, name: 'magnet', segments: 48, path: (s, u) => yoke(0, s, u, 0),
     width: u => gauge * size(u), taper: full, color: ['primary', 'secondary', 'primary'] });
-  fx.ribbon({ alpha: release, name: 'magnet', segments: 48, path: (s, u) => yoke(0.31 * gauge, s, u),
+  fx.ribbon({ alpha: release, name: 'magnet', segments: 48, path: (s, u) => yoke(0.31 * gauge, s, u, 0.04 * gauge),
     width: u => gauge * 0.23 * size(u), taper: full, color: 'accent' });
-  fx.ribbon({ alpha: release, name: 'magnet', segments: 48, path: (s, u) => yoke(-0.39 * gauge, s, u),
+  fx.ribbon({ alpha: release, name: 'magnet', segments: 48, path: (s, u) => yoke(-0.39 * gauge, s, u, 0.06 * gauge),
     width: u => gauge * 0.09 * size(u), taper: full, color: 'core' });
 
   for (const side of [-1, 1]) {
     const x = side * gap;
-    const cap = (base: number, length: number, s: number, u: number): [number, number] =>
-      [x * size(u), (tip + gauge * (base + s * length)) * size(u)];
-    fx.ribbon({ alpha: release, name: 'magnet', segments: 2, path: (s, u) => cap(-0.66, 0.66, s, u),
+    const cap = (base: number, length: number, s: number, u: number, zOff = 0): [number, number, number] => {
+      const y = tip + gauge * (base + s * length);
+      const k = size(u);
+      return [x * k, y * k, (zAt(x, y) + zOff) * k];
+    };
+    fx.ribbon({ alpha: release, name: 'magnet', segments: 2, path: (s, u) => cap(-0.66, 0.66, s, u, 0.01 * gauge),
       width: u => gauge * size(u), taper: full, color: ['secondary', 'core'] });
-    fx.ribbon({ alpha: release, name: 'tips', segments: 2, path: (s, u) => cap(-0.57 * power(u), 0.61 * power(u), s, u),
+    fx.ribbon({ alpha: release, name: 'tips', segments: 2, path: (s, u) => cap(-0.57 * power(u), 0.61 * power(u), s, u, 0.04 * gauge),
       width: u => gauge * 1.04 * size(u) * smooth(power(u) * 6), taper: full, color: 'bad', glow: 0.18 });
-    fx.ribbon({ alpha: release, name: 'tips', segments: 2, path: (s, u) => cap(-0.09, 0.08, s, u),
+    fx.ribbon({ alpha: release, name: 'tips', segments: 2, path: (s, u) => cap(-0.09, 0.08, s, u, 0.06 * gauge),
       width: u => gauge * 0.76 * size(u) * power(u), taper: full, color: 'core', glow: 0.45 });
-    fx.shape(glow, { name: 'tips', pos: u => [x * size(u), (tip - 0.2 * gauge) * size(u)],
+    fx.shape(glow, { name: 'tips',
+      pos: u => [x * size(u), (tip - 0.2 * gauge) * size(u), (zAt(x, tip - 0.2 * gauge) + 0.05 * gauge) * size(u)],
       size: u => gauge * 1.7 * power(u) * size(u), color: 'bad', glow: 0.75,
       alpha: fx.look.solid > 0 ? 0.22 : 0.85, p: { power: 2.4 } });
 
@@ -59,20 +69,26 @@ function build(fx: Fx) {
       const angle = 0.17 + 1.43 * i / (count - 1) + fx.rand.range(-0.06, 0.06);
       const length = fx.rand.range(0.52, 1) * reach;
       const dx = side * Math.sin(angle), dy = Math.cos(angle);
+      const dz = (i % 2 === 0 ? 1 : -1) * 0.68 * Math.sin(angle);
+      const y0 = tip - 0.2 * gauge;
       fx.ribbon({ alpha: release, name: 'rays', segments: 4, color: 'bad', glow: 0.32,
         path: (s, u) => {
           const d = 0.64 * gauge + length * (0.3 + 0.7 * power(u)) * s;
-          return [(x + dx * d) * size(u), (tip - 0.2 * gauge + dy * d) * size(u)];
+          const k = size(u);
+          return [(x + dx * d) * k, (y0 + dy * d) * k, (zAt(x, y0) + dz * d) * k];
         }, width: u => 0.25 * gauge * size(u) * power(u), taper: s => 1 - 0.78 * s });
     }
   }
   for (let i = 0; i < 3; i++) {
     const rise = reach * (0.41 + 0.38 * i + fx.rand.range(-0.055, 0.055));
+    const fanZ = (i - 1) * reach * 0.92;
     fx.ribbon({ alpha: release, name: 'field', segments: 24, color: ['accent', 'core', 'primary'], glow: 0.35,
       path: (s, u) => {
         const a = Math.PI * s;
-        return [-gap * (0.78 + 0.11 * i) * Math.cos(a) * size(u),
-          (tip + 0.13 * gauge + rise * (0.85 + 0.15 * power(u)) * Math.sin(a)) * size(u)];
+        const k = size(u);
+        const fx0 = -gap * (0.78 + 0.11 * i) * Math.cos(a);
+        const fy0 = tip + 0.13 * gauge + rise * (0.85 + 0.15 * power(u)) * Math.sin(a);
+        return [fx0 * k, fy0 * k, (zAt(fx0, fy0) + fanZ * Math.sin(a)) * k];
       }, width: u => gauge * (0.09 + 0.075 * power(u)) * size(u),
       taper: s => 0.4 + 0.6 * Math.sin(Math.PI * s) });
   }

@@ -4,6 +4,143 @@
 // lie on the same surface.
 import { defineShape } from '../core/define.ts';
 
+const TAU = Math.PI * 2;
+const smooth = (a: number, b: number, x: number): number => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * The tied neck and collar below the bulb: a closed lathe profile [radius, height], turned with its height scaled
+ * by 1/0.866 so the flat 2D projection lands back on the drawn knot outline.
+ */
+const KNOT_RAW: readonly (readonly [number, number])[] = [
+  [0, -0.938], [0.040, -0.927], [0.060, -0.908], [0.070, -0.884], [0.072, -0.850],
+  [0.072, -0.735], [0.078, -0.725], [0.088, -0.716], [0.095, -0.706], [0.097, -0.698],
+  [0.094, -0.688], [0.084, -0.679], [0.072, -0.672], [0.064, -0.665], [0.045, -0.650],
+  [0.025, -0.636], [0, -0.626],
+];
+export const balloonKnotSolid = {
+  kind: 'lathe' as const,
+  segments: 8,
+  profile: KNOT_RAW.map(([r, z]): [number, number] => [r, z / Math.sqrt(0.75)]),
+};
+
+/**
+ * The latex bulb as a closed folded solid plus a lower shade shell: coordinates are right, depth and up in the
+ * drawing's own units, scaled in height about the bulb centre so the flat 2D projection (0.866) still matches the
+ * drawn ellipse. The crease field follows the shader's families: long folds fan from the tied neck, cross crinkles
+ * ring the lower bulb, a soft wave rides above.
+ */
+function wrinkleField(p: { folds: number; crinkles: number; depth: number; bend: number; salt: number }) {
+  const DEPTH = 1.25, RIDE = 0.995, AMP = 0.11, VERT = 1.15;
+  const folds = Math.max(1, p.folds), crinkles = Math.max(1, p.crinkles);
+  const ridges = Math.max(3, Math.min(9, Math.round(folds * 1.2)));
+  const bands = Math.max(2, Math.min(4, Math.round(crinkles * 0.6)));
+  const gain = 0.55 + 0.45 * p.depth;
+  const surface = (t: number, th: number): [number, number, number] => {
+    const z = 0.09 - VERT * 0.84 * Math.cos(Math.PI * t);
+    const base = 0.81 * Math.sin(Math.PI * t) * RIDE;
+    if (base <= 0) return [0, 0, z];
+    // Fold ridges fan out from the neck; they fade near the top of the bulb.
+    const ph1 = ridges * (th + 0.24 * p.bend * Math.sin(2.6 * Math.PI * t + p.salt) + 0.05 * Math.sin(3 * th + p.salt));
+    const v1 = Math.abs(Math.sin(ph1 * 0.5));
+    const e1 = smooth(0, 0.24, t) * (1 - 0.68 * smooth(0.64, 1, t));
+    // Cross crinkles bunch around the lower bulb.
+    const ph2 = Math.PI * bands * (0.7 + 1.4 * t) + 0.6 * p.bend * Math.sin(3 * th + p.salt) + p.salt * 0.9;
+    const v2 = Math.abs(Math.sin(ph2));
+    const e2 = smooth(0, 0.14, t) * (1 - smooth(0.16, 0.58, t));
+    // Broad soft undulation over the upper bulb.
+    const ph3 = (th * 0.5 + t) * folds * 1.6 + 0.8 * p.bend * Math.sin(2.5 * Math.PI * t - p.salt);
+    const v3 = Math.abs(Math.sin(ph3 * 0.5));
+    const e3 = 0.22 + 0.55 * smooth(0.3, 0.9, t);
+    const w = Math.min(1, (0.62 * e1 * Math.pow(v1, 0.76) + 0.34 * e2 * v2 + 0.18 * e3 * v3) * gain * 1.35);
+    const r = base * (1 - AMP + AMP * w);
+    return [r * Math.cos(th), r * DEPTH * Math.sin(th), z];
+  };
+  const normalAt = (t: number, th: number): [number, number, number] => {
+    const [x, y, z] = surface(t, th);
+    const q = 1e-4;
+    const [xt, yt, zt] = surface(Math.min(1, t + q), th);
+    const [xb, yb, zb] = surface(Math.max(0, t - q), th);
+    const [xa, ya, za] = surface(t, th + q);
+    const [xc, yc, zc] = surface(t, th - q);
+    const dtx = xt - xb, dty = yt - yb, dtz = zt - zb;
+    const dax = xa - xc, day = ya - yc, daz = za - zc;
+    let nx = dty * daz - dtz * day, ny = dtz * dax - dtx * daz, nz = dtx * day - dty * dax;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+    if (nx * x + ny * y < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    return [nx, ny, nz];
+  };
+  return { surface, normalAt };
+}
+
+export function balloonWrinkleSolid(p: { folds: number; crinkles: number; depth: number; bend: number; salt: number }) {
+  const { surface, normalAt } = wrinkleField(p);
+  const N = 40, M = 13;
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  const push = (x: number, y: number, z: number, n: readonly [number, number, number]): number => {
+    const i = positions.length / 3;
+    positions.push(x, y, z); normals.push(n[0], n[1], n[2]);
+    return i;
+  };
+  // Bottom and top poles on the axis, in the same height scale as the rings.
+  const z0 = 0.09 - 1.15 * 0.84, z1 = 0.09 + 1.15 * 0.84;
+  const bottom = push(0, 0, z0, [0, 0, -1]);
+  const top = push(0, 0, z1, [0, 0, 1]);
+  const rings: number[][] = [];
+  for (let i = 1; i < M; i++) {
+    const t = i / M, ring: number[] = [];
+    for (let j = 0; j < N; j++) {
+      const th = TAU * j / N;
+      const [x, y, z] = surface(t, th);
+      ring.push(push(x, y, z, normalAt(t, th)));
+    }
+    rings.push(ring);
+  }
+  for (let j = 0; j < N; j++) {
+    const k = (j + 1) % N;
+    indices.push(bottom, rings[0]![k]!, rings[0]![j]!);
+    indices.push(top, rings[rings.length - 1]![j]!, rings[rings.length - 1]![k]!);
+    for (let i = 0; i < rings.length - 1; i++) {
+      const a = rings[i]!, b = rings[i + 1]!;
+      indices.push(a[j]!, a[k]!, b[k]!);
+      indices.push(a[j]!, b[k]!, b[j]!);
+    }
+  }
+  return { kind: 'custom' as const, positions, indices, normals };
+}
+
+/** The lower shade shell of the bulb: the same folded surface from the neck up to the waist, open at the top. */
+export function balloonShadeSolid(p: { folds: number; crinkles: number; depth: number; bend: number; salt: number }) {
+  const { surface, normalAt } = wrinkleField(p);
+  const N = 40, M = 8, T0 = 0.02, T1 = 0.62;
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  const rings: number[][] = [];
+  for (let i = 0; i < M; i++) {
+    const t = T0 + (T1 - T0) * i / (M - 1), ring: number[] = [];
+    for (let j = 0; j < N; j++) {
+      const th = TAU * j / N;
+      const [x, y, z] = surface(t, th);
+      const n = normalAt(t, th);
+      const k = positions.length / 3;
+      positions.push(x, y, z); normals.push(n[0], n[1], n[2]);
+      ring.push(k);
+    }
+    rings.push(ring);
+  }
+  for (let i = 0; i < M - 1; i++) {
+    const a = rings[i]!, b = rings[i + 1]!;
+    for (let j = 0; j < N; j++) {
+      const k = (j + 1) % N;
+      indices.push(a[j]!, a[k]!, b[k]!);
+      indices.push(a[j]!, b[k]!, b[j]!);
+    }
+  }
+  return { kind: 'custom' as const, positions, indices, normals };
+}
+
 export const balloonWrinkle = defineShape({
   name: 'balloon-wrinkle',
   about: 'A wrinkled balloon skin with crease shade that slides inside each fold, ridge glints and a glossy sheen.',

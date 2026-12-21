@@ -11,13 +11,16 @@ function chase(fx: Builder, calm: boolean) {
   const clamp = (t: number) => Math.min(1, Math.max(0, t));
   const envelope = (u: number) => clamp(u * 8) * clamp((1 - u) * 6);
 
-  // Use the normal of the ellipse so the smaller streaks follow the bend at a constant distance.
-  const point = (t: number, shift: number): [number, number] => {
-    const a = (clamp(t) - 0.5) * 2.56;
+  // Use the normal of the ellipse so the smaller streaks follow the bend at a constant distance,
+  // while the crown bows forward in depth so the arch reads as a 3D trajectory from oblique views.
+  const point = (t: number, shift: number, zShift = 0): [number, number, number] => {
+    const tt = clamp(t);
+    const a = (tt - 0.5) * 2.56;
     const x = Math.sin(a), y = Math.cos(a);
     const r = span / 1.916, h = rise / 0.713;
     const d = shift / Math.hypot(h * x, r * y);
-    return [r * x + d * h * x, h * (y - 0.6435) + d * r * y];
+    const bow = rise * 0.65 * Math.sin(Math.PI * tt);
+    return [r * x + d * h * x, h * (y - 0.6435) + d * r * y, bow + zShift];
   };
   const travel = (u: number) => u + (pace - 1) * u * (1 - u);
   const front = (u: number) => 2.2 * travel(u);
@@ -35,10 +38,10 @@ function chase(fx: Builder, calm: boolean) {
     // Group short and long strokes in threes so a stepped frame never just trades one for its neighbour.
     const lag = (i + (i % 3 === 1 ? 0.18 : 0) + (lead ? 0 : fx.rand.range(-0.035, 0.035))) * step;
     const tip = (u: number) => calm ? (n - i - 0.22) / n + 0.025 * (u - 0.5) : front(u) - lag;
-    const band = (from: number, to: number, shift: number) => (s: number, u: number) => {
+    const band = (from: number, to: number, shift: number, zShift = 0) => (s: number, u: number) => {
       const end = tip(u);
       const a = clamp(end - reach * from), b = clamp(end - reach * to);
-      return point(a + (b - a) * s, shift);
+      return point(a + (b - a) * s, shift, zShift);
     };
     const power = (u: number, delay = 0) => {
       const t = tip(u) - delay * reach;
@@ -50,12 +53,12 @@ function chase(fx: Builder, calm: boolean) {
       color: ['secondary', 'primary', 'primary'], glow: 0.65,
     });
     fx.ribbon({
-      name: 'tips', dur: duration, segments: 10, path: band(0.71, 0, 0),
+      name: 'tips', dur: duration, segments: 10, path: band(0.71, 0, 0, width * 0.25),
       width: u => weight * 0.53 * power(u), taper: s => 0.28 + 0.72 * s,
       color: ['accent', 'core', 'core'], glow: 1,
     });
     fx.ribbon({
-      name: 'echoes', dur: duration, segments: 10, path: band(1.26, 0.38, offset),
+      name: 'echoes', dur: duration, segments: 10, path: band(1.26, 0.38, offset, -offset * 1.6),
       width: u => weight * 0.48 * power(u, 0.32), taper: s => 0.35 + 0.65 * Math.sin(s * 2.7),
       color: ['secondary', 'accent', 'accent'], glow: 0.8,
     });

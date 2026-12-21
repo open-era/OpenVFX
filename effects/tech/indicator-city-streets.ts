@@ -48,26 +48,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   const size = (u: number): number => E * exitScale(u);
 
-  // The indicator housing is the prop the lights sit in; everything else is the effect itself.
+  // The indicator housing rests on the floor; streets, traffic, indicators and lamps layer just above it.
   fx.shape(indicatorPanel, {
-    name: 'panel', dur: DUR, size, color: 'secondary', color2: 'accent', color3: 'primary', p: layout, glow: 0.25,
+    name: 'panel', space: 'ground', pos: (u) => [0, 0, 0.01 * exitScale(u)], dur: DUR, size, color: 'secondary', color2: 'accent', color3: 'primary', p: layout, glow: 0.25,
   });
   fx.shape(indicatorLights, {
-    name: 'indicators', dur: DUR, size, color: 'primary', color2: 'secondary', color3: 'core', p: layout, glow: 0.6,
+    name: 'indicators', space: 'ground', pos: (u) => [0, 0, 0.08 * exitScale(u)], dur: DUR, size, color: 'primary', color2: 'secondary', color3: 'core', p: layout, glow: 0.6,
   });
   fx.shape(streetGrid, {
-    name: 'streets', dur: DUR, size, color: 'primary', color2: 'accent', color3: 'secondary', p: layout, glow: 0.5,
+    name: 'streets', space: 'ground', pos: (u) => [0, 0, 0.03 * exitScale(u)], dur: DUR, size, color: 'primary', color2: 'accent', color3: 'secondary', p: layout, glow: 0.5,
   });
   fx.shape(streetLamps, {
-    name: 'lamps', dur: DUR, size, color: 'core', color2: 'primary', color3: 'accent', p: layout, glow: 0.7,
+    name: 'lamps', space: 'ground', pos: (u) => [0, 0, 0.12 * exitScale(u)], dur: DUR, size, color: 'core', color2: 'primary', color3: 'accent', p: layout, glow: 0.7,
   });
   fx.shape(trafficFlow, {
-    name: 'traffic', dur: DUR, size, color: 'core', color2: 'accent', p: layout, glow: 0.7,
+    name: 'traffic', space: 'ground', pos: (u) => [0, 0, 0.06 * exitScale(u)], dur: DUR, size, color: 'core', color2: 'accent', p: layout, glow: 0.7,
   });
 
   // A soft pool of light for hosts that have lighting, coming up with the streets and going out at the end.
   fx.light({
     name: 'lamps',
+    space: 'ground',
     color: 'primary',
     radius: Math.max(1.4, E * 0.9),
     intensity: (u) => {

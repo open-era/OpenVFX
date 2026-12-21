@@ -47,10 +47,25 @@ function deal(fx: DealContext, calm: boolean) {
       name: 'blur', dur: duration, size: box, alpha, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       space: 'ground', p: { x, y, height: u => height(u) * 0.95, reach, flat: fx.look.solid > 0 ? 1 : 0 },
     });
+    // Place the artwork over its lane in world space, not in the camera's image plane.
+    // Lane separation belongs along the table; only the turning corner determines elevation.
+    const elevation = (u: number) => lift(u) * box(u);
+    const laneAt = (u: number) => tableOffset + (y(u) - tableOffset / size) * box(u);
+    // Bound each quad to the turning paper's diagonal plus the offset contact shadow.
+    const cardBox = (u: number) => 1.42 * height(u) * box(u);
+    const face = {
+      height: 1 / 1.42, turn, pip: p.pipSize,
+      shine: (u: number) => calm ? -2 : (u - start - p.slideTime) * 11 + 0.65,
+    };
     fx.shape(dealtAce, {
-      name: 'cards', dur: duration, size: box, alpha, color: 'core', color2: 'accent', color3: 'secondary', glow: 0,
-      p: { x, y, height, turn, pip: p.pipSize,
-        shine: u => calm ? -2 : (u - start - p.slideTime) * 11 + 0.65 },
+      name: 'cards', dur: duration, size: cardBox, alpha, color: 'secondary', color2: 'secondary', color3: 'secondary', glow: 0,
+      space: 'ground', facing: 'upright', pos: u => [x(u) * box(u), laneAt(u) + 0.038 * height(u) * box(u), elevation(u)],
+      p: face,
+    });
+    fx.shape(dealtAce, {
+      name: 'cards', dur: duration, size: cardBox, alpha, color: 'core', color2: 'accent', color3: 'secondary', glow: 0,
+      space: 'ground', facing: 'upright', pos: u => [x(u) * box(u), laneAt(u), elevation(u)],
+      p: face,
     });
     fx.sound('hit', { at: (start + p.slideTime) * duration, volume: 0.2, pitch: 1.5 + 0.1 * i });
   }

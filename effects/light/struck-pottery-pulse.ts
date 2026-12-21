@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease, fade, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
-import { struckPulse, struckShiver, struckTap, struckVessel } from '../../shapes/struck-pottery.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
+import { struckShiver, struckTap, struckVessel } from '../../shapes/struck-pottery.ts';
 
 type Params = 'pulseTravel' | 'bandWidth' | 'vibration' | 'afterglow' | 'belly' | 'neck' | 'potHeight' | 'ripples' | 'chips' | 'tapPower';
 
@@ -10,9 +10,25 @@ const FADE_AT = 1.56;
 const FADE_END = 1.9;
 const SHAPE_HALF = 0.86;
 
+const smoothstep = (e0: number, e1: number, x: number): number => {
+  const t = clamp01((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+};
+
+// Matches the profile curve of shapes/struck-pottery.ts so the 3D vessel, pulse rings and tremor marks align.
+const potRadiusAt = (h: number, belly: number, neck: number): number => {
+  const bellyR = 0.34 + 0.28 * belly;
+  const neckR = 0.26 + 0.22 * neck;
+  const footR = 0.26;
+  const up = smoothstep(0, 0.4, h);
+  const down = smoothstep(0.48, 0.84, h);
+  const lip = smoothstep(0.88, 1, h);
+  return footR + (bellyR - footR) * up - (bellyR - neckR) * down + 0.1 * lip;
+};
+
 /** Shared builder so the reduced-motion version keeps the same idea with a calmer tremor. */
 function scene(fx: Fx<Params>, calm: boolean): void {
-  const { pulseTravel, bandWidth, vibration, afterglow, belly, neck, potHeight, ripples, chips, tapPower } = fx.p;
+  const { pulseTravel, bandWidth, vibration, afterglow, belly, neck, potHeight, ripples, chips, tapPower } = fx.p as Record<Params, number>;
   const k = Math.sqrt(fx.intensity);
   const travel = pulseTravel;
   const pulseEnd = PULSE_AT + travel;
@@ -22,6 +38,7 @@ function scene(fx: Fx<Params>, calm: boolean): void {
   const posY = 0.88 * hs;
   const phaseOff = fx.rand.range(0, TAU);
   const seedSpin = fx.rand.range(-0.5, 0.5);
+  const fleckSpread = fx.rand.range(0.85, 1.2);
   const vib = vibration * (calm ? 0.28 : 1);
 
   // The tap lands on the front-left of the rolled lip.
@@ -29,6 +46,7 @@ function scene(fx: Fx<Params>, calm: boolean): void {
   const rimR = neckR + 0.1;
   const lipT = 0.7;
   const strikeX = -lipT * rimR * ws + fx.rand.range(-0.04, 0.04);
+  const strikeZ = Math.sqrt(Math.max(0, 1 - lipT * lipT)) * rimR * ws;
   const strikeY = posY + (0.84 + 0.115 * Math.sqrt(Math.max(0, 1 - lipT * lipT))) * hs;
 
   const fadeOut = (t: number): number => 1 - ease.smooth(clamp01((t - FADE_AT) / (FADE_END - FADE_AT)));
@@ -46,52 +64,161 @@ function scene(fx: Fx<Params>, calm: boolean): void {
     return on * off * fadeOut(t);
   };
 
-  // ---- The pot body: rings from the tap and warms as the light runs down it.
-  fx.shape(struckVessel, {
+  // ---- The pot body: a turned ceramic lathe vessel standing at y = 0 with a dark recessed mouth,
+  // a deep secondary-glazed foot and an accent-glazed rim collar, trembling from the tap.
+  // Flat themes shrink cleanly instead of fading by alpha.
+  const flat = fx.look.solid > 0;
+  const norm = 1.72 * potHeight;
+  const rNorm = (h: number): number => potRadiusAt(h, belly, neck) / norm;
+  const rimNorm = rimR / norm;
+  const vesselHeights = [0, 0.08, 0.2, 0.34, 0.46, 0.58, 0.72, 0.84, 0.94];
+  const outerProfile: [number, number][] = [
+    [0, 0],
+    ...vesselHeights.map((h): [number, number] => [rNorm(h), h]),
+    [rimNorm + 0.02, 1.0],
+    [rimNorm, 1.045],
+    [0, 1.045],
+  ];
+  const footHeights = [0, 0.1, 0.22, 0.34];
+  const footProfile: [number, number][] = [
+    [0, 0],
+    ...footHeights.map((h): [number, number] => [rNorm(h) * 1.018, h]),
+    [0, 0.34],
+  ];
+  const collarHeights = [0.76, 0.86, 0.94];
+  const collarProfile: [number, number][] = [
+    [0, 0.76],
+    ...collarHeights.map((h): [number, number] => [rNorm(h) * 1.022, h]),
+    [(rimNorm + 0.02) * 1.015, 1.0],
+    [rimNorm * 1.012, 1.048],
+    [0, 1.048],
+  ];
+  const mouthProfile: [number, number][] = [
+    [0, 1.049],
+    [rimNorm * 0.78, 1.049],
+    [rimNorm * 0.78, 1.055],
+    [0, 1.055],
+  ];
+  const vesselTilt = (u: number): number => 0.045 * shiverAt(u * DURATION) * Math.sin(phaseAt(u * DURATION));
+  const vesselSize = (u: number): number => 1.72 * hs * (flat ? fadeOut(u * DURATION) : 1);
+  const vesselAlpha = (u: number): number => (flat ? (fadeOut(u * DURATION) > 0.05 ? 1 : 0) : fadeOut(u * DURATION));
+  fx.mesh({
     name: 'vessel',
-    pos: [0, posY],
-    size: [ws, hs],
+    geometry: { kind: 'lathe', profile: outerProfile, segments: 12 },
+    pos: [0, 0, 0] as Vec3,
+    size: vesselSize,
+    tilt: vesselTilt,
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
-    alpha: (u) => fadeOut(u * DURATION),
-    glow: 0,
-    p: {
-      pos: (u) => posAt(u * DURATION),
-      lit: (u) => litAt(u * DURATION),
-      trail: afterglow,
-      shiver: (u) => shiverAt(u * DURATION),
-      phase: (u) => phaseAt(u * DURATION),
-      belly,
-      neck,
+    alpha: vesselAlpha,
+    rim: 0.52,
+    emissive: 0.24,
+    fallback: {
+      shape: struckVessel,
+      spec: {
+        name: 'vessel',
+        pos: [0, posY],
+        size: [ws, hs],
+        color: 'primary',
+        color2: 'secondary',
+        color3: 'accent',
+        alpha: vesselAlpha,
+        glow: 0,
+        p: {
+          pos: (u) => posAt(u * DURATION),
+          lit: (u) => litAt(u * DURATION),
+          trail: afterglow,
+          shiver: (u) => shiverAt(u * DURATION),
+          phase: (u) => phaseAt(u * DURATION),
+          belly,
+          neck,
+        },
+      },
     },
+  });
+  fx.mesh({
+    name: 'vessel',
+    geometry: { kind: 'lathe', profile: footProfile, segments: 12 },
+    pos: [0, 0, 0] as Vec3,
+    size: vesselSize,
+    tilt: vesselTilt,
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'primary',
+    alpha: vesselAlpha,
+    rim: 0.28,
+    emissive: 0.06,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'vessel',
+    geometry: { kind: 'lathe', profile: collarProfile, segments: 12 },
+    pos: [0, 0, 0] as Vec3,
+    size: vesselSize,
+    tilt: vesselTilt,
+    color: 'accent',
+    color2: 'primary',
+    color3: 'core',
+    alpha: vesselAlpha,
+    rim: 0.45,
+    emissive: 0.22,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'vessel',
+    geometry: { kind: 'lathe', profile: mouthProfile, segments: 12 },
+    pos: [0, 0, 0] as Vec3,
+    size: vesselSize,
+    tilt: vesselTilt,
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'secondary',
+    alpha: vesselAlpha,
+    rim: 0.15,
+    emissive: 0,
+    fallback: 'none',
   });
 
-  // ---- The pulse of light itself, running from the rim down the woven front of the body.
-  fx.shape(struckPulse, {
-    name: 'pulse',
-    at: PULSE_AT,
-    dur: pulseDur,
-    pos: [0, posY],
-    size: [ws, hs],
-    color: 'core',
-    color2: 'accent',
-    color3: 'primary',
-    glow: 0.55,
-    p: {
-      pos: (u) => ease.inOut(clamp01((u * pulseDur) / travel)),
-      power: (u) => {
-        const t = u * pulseDur;
-        return clamp01(t / 0.04) * ease.out(clamp01((pulseDur - t) / 0.2));
+  // ---- The pulse of light itself: 3D circular bands hugging the pot profile from rim down to foot.
+  const pulsePower = (u: number): number => {
+    const t = u * pulseDur;
+    return clamp01(t / 0.04) * ease.out(clamp01((pulseDur - t) / 0.2));
+  };
+  const ringAt = (hOff: number, widthScale: number, colors: ['core', 'accent', 'core'] | ['accent', 'primary', 'accent'], glowAmt: number, alphaScale: number): void => {
+    fx.ribbon({
+      name: 'pulse',
+      at: PULSE_AT,
+      dur: pulseDur,
+      segments: 28,
+      path: (s, u): Vec3 => {
+        const t = PULSE_AT + u * pulseDur;
+        const hcBase = 1 - ease.inOut(clamp01((u * pulseDur) / travel));
+        const hc = clamp01(hcBase + hOff);
+        const a = s * TAU;
+        const shiv = shiverAt(t);
+        const ph = phaseAt(t);
+        const sway = 0.05 * shiv * Math.sin(ph) * ws;
+        const rr = potRadiusAt(hc, belly, neck) * ws + 0.025 + 0.024 * shiv * Math.sin(a * 4 + ph);
+        const y = hc * 1.72 * hs;
+        return [sway + Math.sin(a) * rr, y, Math.cos(a) * rr];
       },
-      band: bandWidth,
-      trail: afterglow,
-      shiver: (u) => shiverAt(PULSE_AT + u * pulseDur),
-      phase: (u) => phaseAt(PULSE_AT + u * pulseDur),
-      belly,
-      neck,
-    },
-  });
+      head: 1,
+      tail: 0,
+      width: (u) => widthScale * bandWidth * k * pulsePower(u),
+      taper: () => 1,
+      color: colors,
+      alpha: (u) => {
+        const hc = 1 - ease.inOut(clamp01((u * pulseDur) / travel)) + hOff;
+        if (hc > 1.02) return 0;
+        const p = pulsePower(u);
+        return flat ? (p < 0.08 ? 0 : 1) : alphaScale * p;
+      },
+      glow: flat ? 0 : glowAmt,
+    });
+  };
+  ringAt(0, 0.135, ['core', 'accent', 'core'], 0.85, 0.96);
+  ringAt(afterglow * 0.26, Math.min(0.24, 0.08 + 0.34 * afterglow), ['accent', 'primary', 'accent'], 0.55, 0.55);
 
   fx.light({
     name: 'pulse',
@@ -103,33 +230,36 @@ function scene(fx: Fx<Params>, calm: boolean): void {
     intensity: (u) => 1.4 * litAt(PULSE_AT + u * pulseDur),
   });
 
-  // ---- Tremor marks quivering beside both walls of the pot around the pulse.
-  fx.shape(struckShiver, {
-    name: 'shimmer',
-    pos: [0, posY],
-    size: [ws, hs],
-    color: 'accent',
-    color2: 'primary',
-    color3: 'core',
-    glow: 0.4,
-    alpha: (u) => fadeOut(u * DURATION),
-    p: {
-      pos: (u) => posAt(u * DURATION),
-      power: (u) => shimmerAt(u * DURATION),
-      count: ripples,
-      shiver: (u) => shiverAt(u * DURATION),
-      phase: (u) => phaseAt(u * DURATION),
-      belly,
-      neck,
-    },
-  });
+  // ---- Tremor marks quivering around the pot in crossed upright planes around the travelling pulse.
+  for (const facing of ['upright', [1, 0, 0] as Vec3] as const) {
+    fx.shape(struckShiver, {
+      name: 'shimmer',
+      facing,
+      pos: [0, posY, 0] as Vec3,
+      size: [ws, hs],
+      color: 'accent',
+      color2: 'primary',
+      color3: 'core',
+      glow: flat ? 0 : 0.4,
+      alpha: (u) => (flat ? (fadeOut(u * DURATION) > 0.05 ? 1 : 0) : fadeOut(u * DURATION) * (facing === 'upright' ? 1 : 0.72)),
+      p: {
+        pos: (u) => posAt(u * DURATION),
+        power: (u) => shimmerAt(u * DURATION),
+        count: ripples,
+        shiver: (u) => shiverAt(u * DURATION),
+        phase: (u) => phaseAt(u * DURATION),
+        belly,
+        neck,
+      },
+    });
+  }
 
-  // ---- The glint where the pot is struck.
+  // ---- The glint where the pot is struck on the front-left of the rolled rim.
   fx.shape(struckTap, {
     name: 'tap',
     at: 0,
     dur: 0.42,
-    pos: [strikeX, strikeY],
+    pos: [strikeX, strikeY, strikeZ] as Vec3,
     size: [0.44 * tapPower * k, 0.44 * tapPower * k],
     color: 'core',
     color2: 'accent',
@@ -141,13 +271,14 @@ function scene(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // ---- Ceramic flecks knocked loose by the tap, ballistic under real gravity.
+  // ---- Ceramic flecks knocked loose by the tap, ballistic under real gravity and fanned in depth.
   fx.sprites({
     name: 'flecks',
     sprite: 'shard',
     count: Math.max(1, Math.round(chips * fx.intensity)),
     at: 0.01,
     life: [0.42, 0.74],
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.88 * fleckSpread * (0.2 + p.u) + strikeZ * 0.65,
     from: { shape: 'point', at: [strikeX, strikeY] },
     dir: Math.PI * 0.5 + 0.1,
     spread: 1.9,

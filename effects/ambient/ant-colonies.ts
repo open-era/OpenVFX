@@ -128,7 +128,7 @@ export default defineEffect({
 
     // ---- the road being laid, and the foragers coming back to it one by one
     fx.shape(scentRoad, {
-      name: 'road', loop: false, dur: BUILD, size, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7,
+      name: 'road', space: 'ground', pos: [0, 0, 0.015], loop: false, dur: BUILD, size, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7,
       p: {
         ...common, thread: 1, dots: 0, t0: 0,
         reveal: (u) => Math.min(1.1, (u * BUILD) / LAY * 1.1), count: (u) => n * built(u * BUILD),
@@ -136,48 +136,49 @@ export default defineEffect({
       },
     });
     fx.shape(scentRoad, {
-      name: 'foragers', loop: false, dur: BUILD, size, color: antRim, color2: 'core', color3: 'secondary', glow: 0.8,
+      name: 'foragers', space: 'ground', pos: [0, 0, 0.035], loop: false, dur: BUILD, size, color: antRim, color2: 'core', color3: 'secondary', glow: 0.8,
       p: { ...common, thread: 0, dots: 1, t0: 0, lead: 1, reveal: (u) => Math.min(1.1, (u * BUILD) / LAY * 1.1), count: (u) => n * built(u * BUILD), base: 0 },
     });
     // ---- the busy road, steady, following the live traffic number
     fx.shape(scentRoad, {
-      name: 'road', at: BUILD, size, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7,
+      name: 'road', space: 'ground', pos: [0, 0, 0.015], at: BUILD, size, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.7,
       close: rub,
       p: { ...common, thread: 1, dots: 0, t0: BUILD, reveal: 1.1, count: traffic, base: () => Math.min(1, bright(traffic())) },
     });
     fx.shape(scentRoad, {
-      name: 'foragers', at: BUILD, size, color: antRim, color2: 'core', color3: 'secondary', glow: 0.8,
+      name: 'foragers', space: 'ground', pos: [0, 0, 0.035], at: BUILD, size, color: antRim, color2: 'core', color3: 'secondary', glow: 0.8,
       close: rub,
       p: { ...common, thread: 0, dots: 1, t0: BUILD, reveal: 1.1, count: traffic, base: 0 },
     });
 
     // ---- the nest at the road's left end, warming as the road fills
-    const nestAt: [number, number] = [-W, roadY(-W)];
+    const nestAt: [number, number, number] = [-W, roadY(-W), 0.025];
     const nestBright = (t: number): number => 0.25 + 0.75 * built(t);
     if (soft) {
       fx.shape(glow, {
-        name: 'nest', loop: false, dur: BUILD, pos: nestAt, size: 0.55 + 0.3 * Math.sqrt(chunk), color: 'secondary', color2: 'primary', glow: 1,
+        name: 'nest', space: 'ground', loop: false, dur: BUILD, pos: nestAt, size: 0.55 + 0.3 * Math.sqrt(chunk), color: 'secondary', color2: 'primary', glow: 1,
         alpha: (u) => 0.6 * nestBright(u * BUILD), p: { power: 1.4 },
       });
       fx.shape(glow, {
-        name: 'nest', at: BUILD, pos: nestAt, size: 0.85, color: 'secondary', color2: 'primary', glow: 1, alpha: 0.6,
+        name: 'nest', space: 'ground', at: BUILD, pos: nestAt, size: 0.85, color: 'secondary', color2: 'primary', glow: 1, alpha: 0.6,
         close: { size: wipe, alpha: wipe }, p: { power: 1.4 },
       });
     } else {
       fx.shape(disc, {
-        name: 'nest', loop: false, dur: BUILD, pos: nestAt, size: (u) => 0.14 + 0.1 * nestBright(u * BUILD), color: 'secondary', color2: 'primary', glow: 0,
+        name: 'nest', space: 'ground', loop: false, dur: BUILD, pos: nestAt, size: (u) => 0.14 + 0.1 * nestBright(u * BUILD), color: 'secondary', color2: 'primary', glow: 0,
         p: { radius: 0.8, hole: -1, bloom: 0 },
       });
       fx.shape(disc, {
-        name: 'nest', at: BUILD, pos: nestAt, size: 0.24, color: 'secondary', color2: 'primary', glow: 0, close: { size: wipe },
+        name: 'nest', space: 'ground', at: BUILD, pos: nestAt, size: 0.24, color: 'secondary', color2: 'primary', glow: 0, close: { size: wipe },
         p: { radius: 0.8, hole: -1, bloom: 0 },
       });
     }
 
-    // ---- specks of scent lifting off the busy road
+    // ---- specks of scent lifting off the busy road along its winding curve on the floor
     fx.sprites({
       name: 'motes', sprite: 'mote', rate: fx.p.motes * (n / 5) * fx.intensity, at: LAY + 0.4, life: [0.6, 1],
-      from: { shape: 'box', w: W, h: 0.15 + 0.3 * amp, at: [0, 0.05] }, dir: UP, spread: 0.7, speed: [0.15, 0.5], gravity: -0.4, drag: 0.6,
+      depthOffset: (p) => -roadY(p.x) + (p.r[3]! - 0.5) * 0.22,
+      from: { shape: 'box', w: 2 * W, h: 0.08, at: [0, 0.08] }, dir: UP, spread: 0.7, speed: [0.15, 0.5], gravity: -0.4, drag: 0.6,
       size: [0.05, 0.1], sizeOver: pix ? (u) => 1 - u : (u) => Math.sin(Math.PI * Math.min(1, u)), alphaOver: pix ? undefined : (u) => Math.min(1, u * 6) * Math.min(1, (1 - u) * 2.5),
       color: ['primary', 'accent', 'core'], glow: 1, close: { size: (e) => Math.max(0, 1 - e * 3) },
     });

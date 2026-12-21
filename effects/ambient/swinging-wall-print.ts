@@ -1,5 +1,14 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { wallPrint } from '../../shapes/swinging-wall-print.ts';
+
+// The print hangs on a wall in space: its cast shadow lies on the wall behind it, the nail and wire sit
+// just behind the moulding, the frame face stands upright at the reference plane, and the landscape print
+// and its glass stand just in front of it. Every part is the same drawn card stood upright on its own depth
+// plane, so the camera sees it turn and the layers separate in depth; flat hosts ignore z and facing, so the
+// 2D picture keeps its exact place, size, colour and timing.
+const DEPTH = { shadow: -0.22, hanger: -0.1, frame: 0, landscape: 0.03, glass: 0.07 } as const;
+const facing = 'upright' as const;
 
 function picture(swing: number, drop: number, span: number, rail: number, sun: number, reflection: number,
   size: number, phase: number, sky: number, intensity: number) {
@@ -9,11 +18,11 @@ function picture(swing: number, drop: number, span: number, rail: number, sun: n
   const close = { size: (u: number) => Math.max(0, 1 - u * 1.22) ** 2 };
   const p = { angle, drop, span, rail, sun, sky, shine };
   return [
-    { name: 'shadow', size, close, p: { ...p, pass: 0 }, color: 'dark', glow: 0 },
-    { name: 'hanger', size, close, p: { ...p, pass: 1 }, color: 'primary', color2: 'secondary', color3: 'core', glow: 0 },
-    { name: 'frame', size, close, p: { ...p, pass: 2 }, color: 'accent', color2: 'secondary', color3: 'core', glow: 0 },
-    { name: 'landscape', size, close, p: { ...p, pass: 3 }, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0 },
-    { name: 'glass', size, close, p: { ...p, pass: 4 }, color: 'core', glow: 0 },
+    { name: 'shadow', size, close, pos: [0, 0, DEPTH.shadow] as Vec3, facing, p: { ...p, pass: 0 }, color: 'dark', glow: 0 },
+    { name: 'hanger', size, close, pos: [0, 0, DEPTH.hanger] as Vec3, facing, p: { ...p, pass: 1 }, color: 'primary', color2: 'secondary', color3: 'core', glow: 0 },
+    { name: 'frame', size, close, pos: [0, 0, DEPTH.frame] as Vec3, facing, p: { ...p, pass: 2 }, color: 'accent', color2: 'secondary', color3: 'core', glow: 0 },
+    { name: 'landscape', size, close, pos: [0, 0, DEPTH.landscape] as Vec3, facing, p: { ...p, pass: 3 }, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0 },
+    { name: 'glass', size, close, pos: [0, 0, DEPTH.glass] as Vec3, facing, p: { ...p, pass: 4 }, color: 'core', glow: 0 },
   ] as const;
 }
 

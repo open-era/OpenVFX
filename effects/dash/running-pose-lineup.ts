@@ -42,6 +42,8 @@ export default defineEffect({
       const phase = i % 4;
       const x = (i - (n - 1) / 2) * spacing * h;
       const y = [0, -0.046, 0.045, 0.108][phase]! * h;
+      // Successive exposures stand at distinct depths: the lineup recedes along the run in space.
+      const z = (i - (n - 1) / 2) * 0.42 * h;
       const at = i * interval;
       const dur = 1.33 + 0.22 * i / (n - 1) - at;
       const print = (u: number) => {
@@ -52,7 +54,7 @@ export default defineEffect({
       };
       fx.ribbon({
         name: 'track', at, dur, color: 'secondary', glow: 0.12,
-        path: s => [x + (2*s-1)*track*h, -0.84*h], width: u => 0.086*h*print(u),
+        path: s => [x + (2*s-1)*track*h, -0.84*h, z - 0.02*h], width: u => 0.086*h*print(u),
         taper: s => 0.35 + 0.65*Math.sin(Math.PI*s),
       });
       for (let j = 0; j < 2; j++) {
@@ -60,12 +62,12 @@ export default defineEffect({
         const top = y + (0.38 - 0.17*j + fx.rand.range(0, 1)*0.06)*h;
         fx.ribbon({
           name: 'streaks', at, dur: 0.33, color: j ? 'accent' : 'primary', glow: 0.45,
-          path: (s,u) => [x - (0.12 + 0.21*u)*h - (1-s)*length, top],
+          path: (s,u) => [x - (0.12 + 0.21*u)*h - (1-s)*length, top, z - (0.05 + 0.06*j)*h - (1-s)*0.18*h],
           width: u => 0.054*h*Math.sin(Math.PI*u), taper: s => s,
         });
       }
       fx.shape(stridePrint, {
-        name: 'runners', at, dur, pos: [x,y], size: u => h*print(u),
+        name: 'runners', at, dur, pos: [x,y,z], facing: 'upright', size: u => h*print(u),
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.12,
         p: { phase: i, stride, weight, lean: pitch },
       });

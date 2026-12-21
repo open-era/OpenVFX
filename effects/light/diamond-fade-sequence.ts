@@ -46,9 +46,9 @@ export default defineEffect({
       leaving: close,
     };
     const alpha = (u: number) => fx.look.solid > 0 ? 1 : 1 - smooth((u - 0.84) / 0.11);
-    fx.shape(diamondQuilt, { name: 'rims', size, alpha, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, layer: 0 } });
-    fx.shape(diamondQuilt, { name: 'facets', size, alpha, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 1 } });
-    fx.shape(diamondQuilt, { name: 'hearts', size, alpha, color: 'core', color2: 'accent', glow: 0.68, p: { ...p, layer: 2 } });
+    fx.shape(diamondQuilt, { name: 'rims', space: 'ground', pos: (u) => [0, 0, 0.02 * (1 - close(u) ** 2)], size, alpha, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, layer: 0 } });
+    fx.shape(diamondQuilt, { name: 'facets', space: 'ground', pos: (u) => [0, 0, 0.075 * (1 - close(u) ** 2)], size, alpha, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 1 } });
+    fx.shape(diamondQuilt, { name: 'hearts', space: 'ground', pos: (u) => [0, 0, 0.13 * (1 - close(u) ** 2)], size, alpha, color: 'core', color2: 'accent', glow: 0.68, p: { ...p, layer: 2 } });
     fx.sound('hit', { at: 0.775 * fx.duration, volume: 0.19, pitch: 0.74 });
   },
 });

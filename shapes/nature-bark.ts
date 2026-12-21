@@ -26,6 +26,8 @@ export const barkPanel = defineShape({
     phase: 0,
     /** Sway of the fissures along the ridges, 0 straight to 1 very wavy. */
     sway: 0.5,
+    /** Signed side of the trunk, or zero for a whole panel. */
+    flank: 0,
   },
   thin: 'span',
   glsl: `
@@ -58,6 +60,7 @@ vec4 shape(vec2 uv) {
   vec3 ridge = mix(c0 * vary, c1, clamp(shade * 1.6 + 0.12 * (1.0 - vary) * 4.0, 0.0, 0.75));
   vec3 base = mix(c1 * 0.7, ridge, h);
   vec3 col = mix(base, c2, clamp(lit * 0.9 + glowIn * 1.5, 0.0, 1.0));
-  return vec4(inked(col, d), fill(d));
+  float halfMask = p_flank < 0.0 ? 1.0 - step(0.0, uv.x) : (p_flank > 0.0 ? step(0.0, uv.x) : 1.0);
+  return vec4(inked(col, d), fill(d) * halfMask);
 }`,
 });

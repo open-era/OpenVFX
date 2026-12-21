@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall, keys } from '../../core/index.ts';
-import { latchGlint, latchHardware } from '../../shapes/metal-latch-flash.ts';
+import { latchBolt, latchGlint, latchGrip, latchHardware, latchMainPlate, latchRightPlate } from '../../shapes/metal-latch-flash.ts';
 
 export default defineEffect({
   id: 'ambient.metal-latch-flash',
@@ -56,36 +56,65 @@ export default defineEffect({
     const contact = 0.115;
     const flash = keys([0, 0], [contact / 0.8, 1], [(contact + p.decay * 0.4) / 0.8, 0.37], [(contact + p.decay) / 0.8, 0], [1, 0]);
     const exit = (u: number) => Math.max(0, (u - 0.64) / 0.36);
-    fx.shape(latchHardware, {
-      name: 'latch', dur: 0.8, size: u => span * (1 - exit(u) ** 2),
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      alpha: fx.look.solid > 0 ? 1 : fall(0.58),
-      p: {
-        height: p.plate, radius: p.barrel, grip: p.grip, band: p.band,
-        slide: u => 0.25 * (1 - Math.min(1, u * 0.8 / contact) ** 2),
-        shine: flash, sweep: u => -0.87 + 1.97 * ease.outCubic(Math.min(1, u * 0.8 / (contact + p.decay * 0.31))),
+    const size = (u: number) => span * (1 - exit(u) ** 2);
+    const slide = (u: number) => 0.25 * (1 - Math.min(1, u * 0.8 / contact) ** 2);
+    const sweep = (u: number) => -0.87 + 1.97 * ease.outCubic(Math.min(1, u * 0.8 / (contact + p.decay * 0.31)));
+    const fade = fx.look.solid > 0 ? 1 : fall(0.58);
+    // The hardware is a solid prop standing in space: mounting plates behind, the sliding bolt and its rolled
+    // straps in front, and the hanging grip below. Flat hosts read the front silhouette of the solids, and the
+    // original drawn hardware is kept as the Canvas 2D fallback so that view is unchanged.
+    // The solids sit slightly deeper and lower along the flat view's 30-degree ray so their 2D silhouette keeps the
+    // drawn hardware's exact place while the glint and sparks remain in front of them in space.
+    const back = [0, 0.26, -0.26 / Math.sqrt(3)] as const;
+    const plateMetal = {
+      name: 'latch', dur: 0.8, alpha: fade, color: 'secondary' as const, color2: 'primary' as const, color3: 'accent' as const,
+      emissive: 0, rim: 0.65, variation: 0,
+    };
+    const slidingBolt = { ...plateMetal, color: 'accent' as const, color2: 'primary' as const, color3: 'core' as const };
+    const steel = { ...plateMetal, color: 'primary' as const, color2: 'secondary' as const };
+    // Each solid is authored in its reference unit and its parameter is carried as the layer's uniform scale.
+    const plates = { ...plateMetal, size: (u: number) => size(u) * (p.plate / 0.34) };
+    const bolt = { ...slidingBolt, size: (u: number) => size(u) * (p.barrel / 0.095) };
+    const grip = { ...steel, size: (u: number) => size(u) * (p.grip / 0.45) };
+    fx.mesh({
+      ...plates, geometry: latchMainPlate(p.plate), pos: back,
+      fallback: {
+        shape: latchHardware,
+        spec: {
+          name: 'latch', dur: 0.8, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, alpha: fade,
+          p: { height: p.plate, radius: p.barrel, grip: p.grip, band: p.band, slide, shine: flash, sweep },
+        },
       },
     });
+    fx.mesh({ ...plates, geometry: latchRightPlate(p.plate), pos: back, fallback: 'none' });
+    fx.mesh({ ...bolt, geometry: latchBolt(p.barrel), pos: back, radius: (u: number) => -slide(u) * size(u), fallback: 'none' });
+    fx.mesh({ ...grip, geometry: latchGrip(p.grip), pos: back, radius: (u: number) => (-0.08 - slide(u)) * size(u), fallback: 'none' });
     const peak = keys([0, 0], [0.16, 1], [0.47, 0.47], [1, 0]);
     const frame = 0.8 + p.radius;
+    // Tight quads around the drawn glints: the same pixels as the wide quads, without a large empty margin.
+    const flashSize = 1.35 * p.radius * span;
     fx.shape(latchGlint, {
       name: 'flash', at: contact * 0.5, dur: p.decay + contact * 0.5,
-      size: frame * span, color: 'primary', color2: 'core', glow: 0.78,
-      p: { centerX: 0.74 / frame, centerY: 0.11 / frame, reach: u => p.radius * peak(u) / frame,
-        breadth: 0.24, tilt: u => 0.06 + 0.28 * u },
+      size: flashSize, color: 'primary', color2: 'core', glow: 0.78,
+      pos: [0.74 * span, 0.11 * span],
+      p: { centerX: 0, centerY: 0, reach: (u: number) => peak(u) / 1.35,
+        breadth: p.band, tilt: (u: number) => 0.06 + 0.28 * u,
+        wiggle: 0.15 * (frame * span) / flashSize },
     });
     const count = Math.round(p.flecks * fx.intensity);
+    const sparkSize = 0.26 * span;
     for (let i = 0; i < count; i++) {
       const angle = 0.65 + (i + 0.5) * 2.38 / count;
       const reach = i % 2 ? 0.31 : 0.54;
       const travel = (u: number) => reach * ease.outCubic(u);
       fx.shape(latchGlint, {
         name: 'sparks', at: contact + 0.012 * (i % 4), dur: 0.18 + 0.043 * (i % 4),
-        size: span * 1.42, color: 'accent', color2: 'core', glow: 0.65,
+        size: sparkSize, color: 'accent', color2: 'core', glow: 0.65,
+        pos: (u: number): [number, number] => [(0.74 + Math.cos(angle) * travel(u)) * span, (0.11 + Math.sin(angle) * travel(u)) * span],
         p: {
-          centerX: u => (0.74 + Math.cos(angle) * travel(u)) / 1.42,
-          centerY: u => (0.11 + Math.sin(angle) * travel(u)) / 1.42,
-          reach: u => 0.092 * (1 - u * u), breadth: 0.36, tilt: angle * 0.16,
+          centerX: 0, centerY: 0,
+          reach: (u: number) => 0.092 * (1 - u * u) * 1.42 / 0.26, breadth: 0.36, tilt: angle * 0.16,
+          wiggle: 0.15 * 1.42 / 0.26,
         },
       });
     }

@@ -4,15 +4,20 @@ import { defineShape } from '../core/define.ts';
 // nearer half can hide the reverse of the paper, especially at a fold.
 export const paperCoil = defineShape({
   name: 'wind-paper-coil',
-  about: 'A cut paper spiral with a printed border, a darker reverse and a free tip.',
-  params: { top: 0.48, drop: 1.24, radius: 0.46, turns: 2.3, band: 0.34, phase: 0, lean: 0 },
+  about: 'One vertical panel of a cut paper spiral with a printed border, a darker reverse and a free tip.',
+  params: { top: 0.48, drop: 1.24, radius: 0.46, turns: 2.3, band: 0.34, phase: 0, lean: 0,
+    xc: 0, hx: 1, xa: -2, xb: 2, sy: 1 },
   glsl: `vec4 shape(vec2 uv) {
-    float h = p_top - uv.y;
+    // Each panel of the folded wrap addresses the spiral in the full quad's own coordinates: one vertical strip
+    // [xa, xb] across x, so the panels can stand at yawed depths while the 2D projection rebuilds the whole card.
+    vec2 q = vec2(p_xc + uv.x * p_hx, uv.y * p_sy);
+    float keep = step(p_xa, q.x) * (1.0 - step(p_xb, q.x));
+    float h = p_top - q.y;
     float t = clamp(h / p_drop, 0.0, 1.0);
     float pitch = p_drop / p_turns;
     float halfBand = pitch * p_band * 0.5;
     float rad = p_radius * (0.036 + 0.964 * smoothstep(0.0, 0.28, t)) * (1.0 - 0.14*t);
-    float x = uv.x - p_lean * (0.92 - uv.y);
+    float x = q.x - p_lean * (0.92 - q.y);
     float side = clamp(x / rad, -1.0, 1.0);
     float angle = acos(side);
     float arc = sqrt(max(0.0, 1.0 - side*side));
@@ -41,7 +46,7 @@ export const paperCoil = defineShape({
     float join = fillw(tab, 0.045);
     paper.rgb = mix(paper.rgb, c0, join * (1.0 - paper.a));
     paper.a = max(paper.a, join);
-    return paper;
+    return vec4(paper.rgb, paper.a * keep);
   }`,
 });
 

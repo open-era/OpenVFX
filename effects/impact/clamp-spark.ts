@@ -38,45 +38,51 @@ export default defineEffect({
     const hold = 0.46;
     const grip = (u: number) => clampSize * k * (1 - Math.max(0, (u - 0.54) / 0.46) ** 2) ** 2;
     const gap = (u: number) => calm ? 0 : gape * Math.max(0, 1 - u * hold / contact) ** 1.5;
-    // Both levers turn about the same rivet. The teeth meet at the play position.
+    // Both levers turn about the same rivet in staggered depth planes. The teeth meet at the play position.
     for (const side of [-1, 1]) {
       const bar = (x: number, y: number, endX: number, endY: number, width: number,
-        color: 'primary' | 'secondary' | 'accent' | 'core') => {
+        color: 'primary' | 'secondary' | 'accent' | 'core', depth = 0) => {
         fx.ribbon({ name: 'clamp', dur: hold, color, segments: 3, taper: () => 1,
           width: u => width * grip(u),
           path(s, u) {
             const px = x + (endX - x) * s;
             const py = y + (endY - y) * s + gap(u) * (px + 0.74) / 0.74;
-            return [px * grip(u), side * py * grip(u)];
+            const pz = (side * 0.045 + depth) * grip(u);
+            return [px * grip(u), side * py * grip(u), pz];
           },
         });
       };
-      bar(-1.58, 0.39, -0.68, -0.03, 0.16, 'primary');
-      bar(-1.6, 0.4, -0.94, 0.09, 0.25, 'secondary');
-      bar(-1.56, 0.45, -0.98, 0.18, 0.045, 'accent');
-      bar(-0.79, -0.03, -0.49, 0.2, 0.15, 'primary');
-      bar(-0.54, 0.18, -0.05, 0.13, 0.14, 'primary');
-      bar(-0.52, 0.22, -0.075, 0.174, 0.042, 'accent');
-      bar(-0.085, 0.15, -0.045, 0.012, 0.12, 'accent');
+      bar(-1.58, 0.39, -0.68, -0.03, 0.16, 'primary', 0);
+      bar(-1.6, 0.4, -0.94, 0.09, 0.25, 'secondary', -0.025 * side);
+      bar(-1.56, 0.45, -0.98, 0.18, 0.045, 'accent', 0.03 * side);
+      bar(-0.79, -0.03, -0.49, 0.2, 0.15, 'primary', 0);
+      bar(-0.54, 0.18, -0.05, 0.13, 0.14, 'primary', 0);
+      bar(-0.52, 0.22, -0.075, 0.174, 0.042, 'accent', 0.025 * side);
+      bar(-0.085, 0.15, -0.045, 0.012, 0.12, 'accent', 0);
       for (let i = 0; i < 3; i++) {
         const x = -0.19 - i * 0.1;
-        bar(x, 0.115 + i * 0.012, x + 0.022, 0.054 + i * 0.012, 0.055, 'primary');
+        bar(x, 0.115 + i * 0.012, x + 0.022, 0.054 + i * 0.012, 0.055, 'primary', 0);
       }
     }
     for (const pin of [0.416, 0.2]) {
-      fx.shape(disc, { name: 'clamp', dur: hold, size: u => pin * grip(u), pos: u => [-0.74 * grip(u), 0],
+      fx.shape(disc, { name: 'clamp', dur: hold, size: u => pin * grip(u),
+        pos: u => [-0.74 * grip(u), 0, (pin > 0.3 ? -0.09 : 0.09) * grip(u)], facing: 'upright',
         color: pin > 0.3 ? 'secondary' : 'accent', color2: pin > 0.3 ? 'primary' : 'core', p: { radius: 0.5, hole: -0.3, bloom: 0 } });
     }
 
-    // One moving point and its afterimage sample the very same seeded channel.
+    // One moving point and its afterimage sample the very same seeded 3D channel.
     const span = k * (calm ? 0.4 : 1);
     const n = Math.round(kinks) + 1;
     const crest = height * (1 + 0.12 * Math.sin(turn));
     const bend = (i: number) => i === 0 || i === n ? 0 : (i % 2 ? 1 : -1) * (0.08 + 0.035 * Math.sin(i * 3.7 + turn));
-    const point = (t: number): [number, number] => {
+    const bendZ = (i: number) => i === 0 || i === n ? 0 : (i % 2 ? -1 : 1) * (0.28 + 0.16 * Math.cos(i * 2.9 + turn));
+    const point = (t: number): [number, number, number] => {
       const i = Math.min(n - 1, Math.floor(t * n));
-      const zig = bend(i) + (bend(i + 1) - bend(i)) * (t * n - i);
-      return [span * reach * t, span * (crest * t * (2.9 - 2.1 * t) + zig)];
+      const f = t * n - i;
+      const zig = bend(i) + (bend(i + 1) - bend(i)) * f;
+      const zigZ = bendZ(i) + (bendZ(i + 1) - bendZ(i)) * f;
+      const arcZ = 0.55 * Math.sin(t * Math.PI) * Math.cos(turn);
+      return [span * reach * t, span * (crest * t * (2.9 - 2.1 * t) + zig), span * (arcZ + zigZ)];
     };
     const travel = (u: number) => 1 - (1 - u) ** 1.85;
     const heat = (u: number) => (1 - u ** 3) ** 2;

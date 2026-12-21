@@ -114,12 +114,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     : { size: liftOut, alpha: keys([0, 1], [0.12, 0.85], [0.22, 0]) };
   const shrinkParticles = { size: keys([0, 1], [0.35, 0]) };
 
-  // ---- 1. Rough hornbeam block: settles into place at start, holds during carving, turns over cleanly on stop.
+  // ---- 1. Rough hornbeam block lying flat on the workbench/floor with real 3D slab thickness.
+  const topZ = 0.09 * S;
   const openGrow = (u: number): number => 0.55 + 0.45 * ease.outBack(u);
   fx.shape(hornbeamBlock, {
     name: 'block',
+    space: 'ground',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, topZ],
     size: [(u) => quadW * openGrow(u), (u) => quadH * openGrow(u)],
     rot: (u) => -0.05 * (1 - ease.outCubic(u)),
     color: 'secondary',
@@ -130,23 +133,31 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: { grain, solid: flat ? 1 : 0, phase, tone: ramp(0.45, 1), turn: 1 },
     close: blockClose,
   });
-  fx.shape(hornbeamBlock, {
-    name: 'block',
-    at: OPEN,
-    size: [quadW, quadH],
-    color: 'secondary',
-    color2: 'primary',
-    color3: 'accent',
-    glow: 0.1,
-    p: { grain, solid: flat ? 1 : 0, phase, tone: 1, turn: 1 },
-    close: blockClose,
-  });
+  for (const slice of [0, 0.03 * S, 0.06 * S, topZ] as const) {
+    const isTop = slice === topZ;
+    fx.shape(hornbeamBlock, {
+      name: 'block',
+      space: 'ground',
+      at: OPEN,
+      pos: [0, 0, slice],
+      size: [quadW, quadH],
+      color: 'secondary',
+      color2: isTop ? 'primary' : 'secondary',
+      color3: isTop ? 'accent' : 'primary',
+      glow: isTop ? 0.1 : 0,
+      p: { grain, solid: flat ? 1 : 0, phase, tone: 1, turn: 1 },
+      close: blockClose,
+    });
+  }
 
-  // ---- 2. Stepped foot-last outline & concentric carved ridges deepening around the hornbeam block.
+  // ---- 2. Stepped foot-last outline & concentric carved ridges lying on top of the timber block.
+  const ridgeZ = topZ + 0.02 * S;
   fx.shape(hornbeamRidges, {
     name: 'ridges',
+    space: 'ground',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, ridgeZ],
     size: [(u) => quadW * openGrow(u), (u) => quadH * openGrow(u)],
     rot: (u) => -0.05 * (1 - ease.outCubic(u)),
     color: 'primary',
@@ -169,7 +180,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(hornbeamRidges, {
     name: 'ridges',
+    space: 'ground',
     at: OPEN,
+    pos: [0, 0, ridgeZ],
     size: [quadW, quadH],
     color: 'primary',
     color2: 'core',
@@ -189,16 +202,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: blockClose,
   });
 
-  // ---- 3. Active thin pale scribe line trailing freshly behind the marking gauge along the exact foot contour.
+  // ---- 3. Active thin pale scribe line trailing freshly behind the marking gauge along the exact 3D ground contour.
   const arcSpan = calm ? 0.34 : 0.42;
   const lineWidth = (0.045 + 0.036 * depth) * big * (pix ? 1.35 : 1);
+  const lineZ = topZ + 0.035 * S;
   fx.ribbon({
     name: 'scribeLine',
+    space: 'ground',
     at: OPEN,
     segments: 30,
     path: (s, u) => {
       const head = calm ? 0.62 : (u * laps) % 1;
-      return footPoint(head - (1 - s) * arcSpan, S);
+      const [px, py] = footPoint(head - (1 - s) * arcSpan, S);
+      return [px, py, lineZ];
     },
     width: lineWidth,
     taper: (s) => 0.25 + 0.75 * ease.out(s),
@@ -208,16 +224,22 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { size: keys([0, 1], [0.22, 0]), alpha: keys([0, 1], [0.22, 0]) },
   });
 
-  // ---- 4. Carver's marking gauge riding along the exact foot outline, perpendicular to the carved edge.
+  // ---- 4. Carver's marking gauge riding along the exact foot outline on top of the carved block.
+  const gaugeZ = topZ + 0.055 * S;
   const gaugeHalf = 0.36 * gSize * big * (pix ? 1.15 : 1);
-  const gaugePos = (u: number): Vec2 => footPoint(calm ? 0.62 : (u * laps) % 1, S);
+  const [g0x, g0y] = footPoint(0, S);
+  const gaugePos = (u: number): [number, number, number] => {
+    const [gx, gy] = footPoint(calm ? 0.62 : (u * laps) % 1, S);
+    return [gx, gy, gaugeZ];
+  };
   const gaugeRot = (u: number): number => footNormalAngle(calm ? 0.62 : (u * laps) % 1);
 
   fx.shape(markingGauge, {
     name: 'gauge',
+    space: 'ground',
     loop: false,
     dur: OPEN,
-    pos: footPoint(0, S),
+    pos: [g0x, g0y, gaugeZ],
     size: (u) => gaugeHalf * (0.35 + 0.65 * ease.outBack(u)),
     rot: footNormalAngle(0),
     color: 'accent',
@@ -230,6 +252,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(markingGauge, {
     name: 'gauge',
+    space: 'ground',
     at: OPEN,
     pos: gaugePos,
     size: calm ? (u) => gaugeHalf * (0.96 + 0.06 * pulse(1)(u)) : gaugeHalf,
@@ -242,7 +265,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: gaugeClose,
   });
 
-  // ---- 5. Fine hornbeam wood shavings & carving dust falling under real gravity (respects gravity, wind, floor).
+  // ---- 5. Fine hornbeam wood shavings & carving dust falling in 3D space under real gravity (respects gravity, wind, floor).
   // Max life 0.5 s divides PERIOD (2 s) four times cleanly so the sustained stream loops seamlessly.
   if (shavRate > 0) {
     const shavSize = by(0.065, 0.115, big * (pix ? 0.88 : 1) * (0.75 + 0.25 * depth));
@@ -252,7 +275,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'shard',
       rate: shavRate * 0.65 * fx.intensity,
       life: [0.3, 0.5],
-      from: { shape: 'box', w: S * 1.32, h: S * 0.58 },
+      from: { shape: 'box', w: S * 1.32, h: S * 0.28, at: [0, topZ + 0.08 * S] },
+      depthOffset: (p) => (p.r[3] - 0.5) * S * 1.15,
       dir: Math.PI * 0.5,
       spread: 1.7,
       speed: by(calm ? 0.25 : 0.48, calm ? 0.6 : 1.1, big),
@@ -274,7 +298,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'mote',
       rate: shavRate * 0.35 * fx.intensity,
       life: [0.28, 0.5],
-      from: { shape: 'box', w: S * 1.38, h: S * 0.62 },
+      from: { shape: 'box', w: S * 1.38, h: S * 0.3, at: [0, topZ + 0.09 * S] },
+      depthOffset: (p) => (p.r[3] - 0.5) * S * 1.2,
       dir: Math.PI * 0.5,
       spread: 2.1,
       speed: by(calm ? 0.2 : 0.35, calm ? 0.5 : 0.85, big),
@@ -296,7 +321,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'shard',
       count: Math.max(4, Math.round(shavRate * 0.65 * k)),
       life: flat ? [0.22, 0.36] : [0.26, 0.44],
-      from: { shape: 'box', w: S * 1.45, h: S * 0.7 },
+      from: { shape: 'box', w: S * 1.45, h: S * 0.34, at: [0, topZ + 0.1 * S] },
+      depthOffset: (p) => (p.r[3] - 0.5) * S * 1.25,
       dir: Math.PI * 0.55,
       spread: 2.2,
       speed: by(calm ? 0.45 : 0.9, calm ? 1.0 : 1.9, big),
@@ -325,8 +351,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'lamp',
+      space: 'ground',
       at: OPEN,
-      pos: gaugePos,
+      pos: (u) => {
+        const [gx, gy] = footPoint(calm ? 0.62 : (u * laps) % 1, S);
+        return [gx, gy, gaugeZ + 0.03 * S];
+      },
       size: 0.52 * gSize * big,
       color: 'accent',
       color2: 'core',

@@ -4,7 +4,7 @@ import { defineShape } from '../core/define.ts';
 export const hueSprite = defineShape({
   name: 'hue-sprite',
   about: 'A hovering moth spirit with folded petal wings, a tufted hood and a pair of eye lights.',
-  params: { pass: 0, tint: 0, spread: 1, eyes: 1, crest: 1, shine: 0 },
+  params: { pass: 0, tint: 0, spread: 1, eyes: 1, crest: 1, shine: 0, side: 0 },
   glsl: `float pod(vec2 q, vec2 r) {
   return (length(q / r) - 1.0) * min(r.x, r.y);
 }
@@ -32,7 +32,9 @@ vec4 shape(vec2 uv) {
     vec3 wing = dye * (0.56 + 0.38 * smoothstep(0.0, 0.72, w.x));
     vec3 trim = c2 * 0.82 + dye * (0.44 + 0.24 * p_shine);
     wing = mix(wing, trim, marking);
-    return vec4(inked(wing, d), fillw(d, 0.32));
+    // side splits the pair into hinged halves (positive right, negative left) without touching the shape.
+    float sideMask = abs(p_side) > 0.5 ? smoothstep(-0.012, 0.012, p_side * uv.x) : 1.0;
+    return vec4(inked(wing, d), fillw(d, 0.32) * sideMask);
   }
   vec2 hood = q - vec2(0.0, 0.055);
   float head = pod(hood, vec2(0.395, 0.387));

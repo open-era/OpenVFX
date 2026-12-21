@@ -1,10 +1,13 @@
 import { bump, clamp01, defineEffect, ease, keys, ramp } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { bit, rock, spoil, strata } from '../../shapes/earth-underground.ts';
 
 const UP = Math.PI / 2;
+// Lift the rock block so its base sits on the 3D floor (y = 0) while preserving the 2D layout around its middle.
+const LIFT = 1.826;
 // The block of rock, in units: its surface, the middle and half-height of its picture, and the half-height of the bit.
-const SURFACE = 1.1;
-const MID = -0.05;
+const SURFACE = 1.1 + LIFT;
+const MID = -0.05 + LIFT;
 const HALF = 1.85;
 const BIT_HALF = 0.64;
 // How far a full-depth hole goes down from the surface, in units.
@@ -25,6 +28,7 @@ export default defineEffect({
   id: 'earth.underground',
   title: 'Core sample',
   category: 'earth',
+  kind: 'deform',
   objects: ['strata', 'spoil', 'core', 'bit'],
   use: 'A mine, a survey or a dig reveals what lies under the ground: play it on a mining, geology or digging action, centred over the spot where the drill goes in.',
   find: {
@@ -35,7 +39,7 @@ export default defineEffect({
   timing: 'once',
   duration: TOTAL,
   extent: 2.2,
-  center: [0, 0.25],
+  center: [0, 2.08],
   // A block 1.35 times as wide has half-width 2.3; the bit stands about 2.5 above the surface at its highest.
   extentMax: 2.3,
   elemental: true,
@@ -132,46 +136,60 @@ export default defineEffect({
       (u) => HALF * scaleAt(u * TOTAL),
     ];
 
-    // The block of rock, in bands, with the hole cut down through it.
+    // The solid block of rock standing behind the upright banded cutaway face (front face at away = 0, extending 0.72 back).
+    const blockHalfW = slabW * 0.96;
+    const blockBot = -HALF * 0.96;
+    const blockTop = TOP * HALF;
+    fx.mesh({
+      name: 'strata', dur: TOTAL,
+      geometry: {
+        kind: 'extrude', depth: 0.72, bevel: 0.04,
+        outline: [[-blockHalfW, blockBot], [blockHalfW, blockBot], [blockHalfW, blockTop], [-blockHalfW, blockTop]],
+      },
+      pos: [0, 0.36, MID], size: (u) => scaleAt(u * TOTAL), variation: 0,
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.38, emissive: 0, fallback: 'none',
+    });
+    // The upright block face, in bands, with the hole cut down through it.
     fx.shape(strata, {
-      name: 'strata', dur: TOTAL, pos: [0, MID], size: sized(slabW), color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'strata', dur: TOTAL, facing: 'upright', pos: [0, MID, 0.015], size: sized(slabW), color: 'primary', color2: 'secondary', color3: 'accent',
       p: { top: TOP, bands, grain: fx.p.grain, bore: (u) => bore * scaleAt(u * TOTAL), cut: (u) => cutAt(u * TOTAL) },
     });
-    // Loose rock heaping up beside the hole as it deepens.
+    // Loose rock heaping up beside the hole as it deepens, set slightly ahead of the strata face.
     fx.shape(spoil, {
-      name: 'spoil', dur: TOTAL, pos: [0, MID], size: sized(slabW), color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'spoil', dur: TOTAL, facing: 'upright', pos: [0, MID, 0.06], size: sized(slabW), color: 'primary', color2: 'secondary', color3: 'accent',
       p: { top: TOP, bore: (u) => bore * scaleAt(u * TOTAL), pile: (u) => scaleAt(u * TOTAL) * 0.3 * fx.p.pile * clamp01((SURFACE - tipAt(Math.max(0, u * TOTAL - GROW))) / Math.max(0.2, SURFACE - depthY)) },
     });
-    // The cylinder the bit leaves standing, drawn bright over the dark kerf, each band a clean stripe.
+    // The cylinder the bit leaves standing, standing proud in front of the dark kerf, each band a clean stripe.
     fx.shape(rock, {
-      name: 'core', dur: TOTAL, pos: [0, MID], size: sized(hw / 0.94), color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'core', dur: TOTAL, facing: 'upright', pos: [0, MID, 0.14], size: sized(hw / 0.94), color: 'primary', color2: 'secondary', color3: 'accent',
       p: {
         top: TOP, bands, grain: fx.p.grain, low: (u) => cutAt(u * TOTAL) + (u * TOTAL < t0 ? 0.08 : 0),
         shine: (u) => shineAt(u * TOTAL)[0], amt: (u) => shineAt(u * TOTAL)[1],
       },
     });
 
-    // The bit: it drops on, spins down through the rock, then rises clear and shrinks away.
+    // The bit: it drops on, spins down through the rock in front of the core, then rises clear and shrinks away.
     const bitScale = keys([0, 0.1], [0.08, 1], [(APPROACH + drillT + RETRACT * 0.45) / bitDur, 1], [(APPROACH + drillT + RETRACT * 0.9) / bitDur, 0]);
     fx.shape(bit, {
-      name: 'bit', at: GROW, dur: bitDur,
-      pos: (u) => [0, tipAt(u * bitDur) + 0.9 * BIT_HALF],
+      name: 'bit', at: GROW, dur: bitDur, facing: 'upright',
+      pos: (u): Vec3 => [0, tipAt(u * bitDur) + 0.9 * BIT_HALF, 0.26],
       size: [(u) => (bore + 0.16) * bitScale(u), (u) => BIT_HALF * bitScale(u)],
       color: 'core', color2: 'secondary', color3: 'accent', glow: 0.3,
       p: { inner: (u) => inner * bitScale(u), wall: (u) => wall * bitScale(u), barrel: 0.33, shaft: (u) => 0.11 * bitScale(u), phase: (u) => u * bitDur * 3 * (0.8 + 0.2 * fx.p.speed), flutes: fx.p.flutes },
     });
 
-    // Dust puffing from the mouth of the hole while it bores.
+    // Dust puffing in space from the mouth of the hole while it bores.
     if (fx.p.dust > 0) {
       fx.sprites({
         name: 'dust', sprite: 'puff', at: t0, dur: drillT, rate: fx.p.dust * n, life: [0.45, 0.75],
         from: { shape: 'box', w: 2 * bore, h: 0.1, at: [0, SURFACE + 0.05] }, dir: UP, spread: 1, speed: [0.5, 1.3], drag: 1.2, gravity: -0.5,
+        depthOffset: (p) => 0.16 + (p.r[3]! - 0.5) * (bore * 1.1) * (0.3 + 0.7 * p.u),
         size: [0.12, 0.2], sizeOver: ramp(0.6, 1.5), alpha: 0.75, alphaOver: bump(0.25), rot: [0, 6.28],
         color: ['secondary', 'primary', 'accent'], glow: 0.1,
       });
     }
 
-    // Chips of rock flung up from the tip at eight depths on the way down.
+    // Chips of rock flung up and outward in space from the tip at eight depths on the way down.
     const chips = Math.round(fx.p.chips);
     if (chips >= 1) {
       for (let i = 0; i < 8; i += 1) {
@@ -179,6 +197,7 @@ export default defineEffect({
         fx.sprites({
           name: 'chips', sprite: 'shard', at: GROW + ti, count: chips * n, emit: 0.04, life: [0.3, 0.5],
           from: { shape: 'box', w: 2 * bore, h: 0.1, at: [0, tipAt(ti)] }, dir: UP, spread: 2.4, speed: [1.5, 3.5], gravity: 7, drag: 1.5,
+          depthOffset: (p) => 0.22 + (p.r[3]! - 0.2) * (bore * 1.4 + 0.35) * (0.25 + 0.85 * p.u),
           size: [0.05, 0.1], sizeOver: ramp(1, 0.2), color: ['primary', 'core', 'secondary', 'accent'], glow: 0.2,
         });
       }

@@ -20,19 +20,24 @@ function build(fx: Fx<Knob>) {
   const halos: Array<() => void> = [];
   for (let i = 0; i < n; i++) {
     const side = 2 * i / (n - 1) - 1;
+    const depthSide = (i % 2 ? -1 : 1) * Math.sqrt(Math.max(0, 1 - side * side));
     const reach = length * (0.93 - 0.23 * side ** 2 + 0.11 * fx.rand.next());
     const phase = tide + 2.1 * side + 0.72 * fx.rand.next();
     const turns = 1.1 + 0.62 * fx.rand.next();
     const lag = 0.055 * side ** 2 + fx.rand.next() * 0.018;
     const thick = width * weight * (i % 2 ? 0.76 : 1);
-    // All channels use the same material coordinate, even as the bell contracts.
-    const strand = (s: number, u: number): [number, number] => {
+    // Place the fringe round the bell's circular rim in 3D; all channels share the same spatial curve.
+    const strand = (s: number, u: number): [number, number, number] => {
       const drift = calm ? 0 : TAU * u;
       const wave = Math.sin(phase + TAU * turns * s - drift);
+      const swayZ = Math.cos(phase + TAU * turns * s - drift);
       const sweep = Math.sin(tide + 4 * s - drift);
-      const root = side * span(u) * 0.84;
+      const rimR = span(u) * 0.84;
+      const root = side * rimR;
+      const rootZ = depthSide * rimR;
       return [root * (1 + spread * s) + open(u) * curl * s * (wave + 0.78 * sweep),
-        lift(u) + open(u) * (0.08 + side * side * 0.07 - reach * s)];
+        lift(u) + open(u) * (0.08 + side * side * 0.07 - reach * s),
+        rootZ * (1 + spread * s) + open(u) * curl * s * 0.72 * swayZ];
     };
     fx.ribbon({ name: 'tentacles', path: strand, segments: 24, alpha: open,
       width: u => thick * 1.22 * open(u), taper: s => (1 - s ** 9) * (1 - 0.24 * s),

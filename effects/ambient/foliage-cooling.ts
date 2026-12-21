@@ -46,7 +46,8 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const { pairs, length, breadth, spread, lean, crossing, curl } = fx.p;
+    const { pairs, length, breadth, spread, lean, crossing, curl } = fx.p as Record<
+      'pairs' | 'length' | 'breadth' | 'spread' | 'lean' | 'crossing' | 'curl', number>;
     const count = Math.round(pairs);
     const k = Math.sqrt(fx.intensity);
     const scale = (u: number) => k * ease.smooth(clamp01(u / 0.14))
@@ -60,8 +61,8 @@ export default defineEffect({
     const footX = root * Math.cos(axis);
     const footY = root * Math.sin(axis);
     let lowX = Infinity, highX = -Infinity, lowY = Infinity, highY = -Infinity;
-    function blade(name: string, node: number, angle: number, span: number, arch: number, order: number) {
-      const x = node * Math.cos(axis) + 0.5 * span * Math.cos(angle) - footX;
+    function blade(name: string, node: number, angle: number, span: number, arch: number, order: number, yaw = 0) {
+      const x = node * Math.cos(axis) + 0.5 * span * Math.cos(angle) * Math.cos(yaw) - footX;
       const y = node * Math.sin(axis) + 0.5 * span * Math.sin(angle) - footY;
       // The blade's box, for the volume the drained colour leaves through.
       const halfLen = 0.5 * span, halfWide = 0.5 * breadth * span;
@@ -69,8 +70,11 @@ export default defineEffect({
       const ey = Math.abs(Math.sin(angle)) * halfLen + Math.abs(Math.cos(angle)) * halfWide;
       lowX = Math.min(lowX, x - ex); highX = Math.max(highX, x + ex);
       lowY = Math.min(lowY, y - ey); highY = Math.max(highY, y + ey);
+      // The base sits half a projected blade behind its centre along the midrib.
+      const z = -halfLen * Math.cos(angle) * Math.sin(yaw);
       fx.shape(coolingLeaf, {
-        name, dur: fx.duration, pos: u => [x * scale(u), y * scale(u)],
+        name, dur: fx.duration, facing: [Math.sin(yaw), 0, Math.cos(yaw)],
+        pos: u => [x * scale(u), y * scale(u), z * scale(u)],
         size: u => span * scale(u) / 1.84, rot: angle,
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         p: { breadth, arch, order, wave, stalk: name === 'stem' ? 1 : 0,
@@ -94,7 +98,8 @@ export default defineEffect({
         const node = root + 0.5 + 2.05 * t + side * 0.065;
         const angle = axis + side * (spread - 0.52 * t + fx.rand.range(-0.06, 0.06));
         blade(i === 0 ? 'lowerLeaves' : 'leaves', node, angle,
-          length * (1 - 0.26 * t) * fx.rand.range(0.95, 1.04), side * curl, 0.51 * (1 - t) + side * 0.055);
+          length * (1 - 0.26 * t) * fx.rand.range(0.95, 1.04), side * curl, 0.51 * (1 - t) + side * 0.055,
+          (i % 2 ? -0.18 : 0.23) + side * 0.045);
       }
     }
     blade('leaves', root + stem, axis, 0.73 * length, curl * 0.5, 0);

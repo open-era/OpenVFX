@@ -1,5 +1,7 @@
 import { defineEffect, ease } from '../../core/index.ts';
-import { waxPillar, waxRunnels, waxWick } from '../../shapes/liquid-melting-candle-wax-ridges.ts';
+import {
+  waxCenter, waxContact, waxFlameSolid, waxPillarSolid, waxRibSolid, waxRimSolid, waxWickSolid, waxZ, WAX_LIFT,
+} from '../../shapes/liquid-melting-candle-wax-ridges.ts';
 
 type Knob = 'radius' | 'height' | 'count' | 'reach' | 'thickness' | 'meltTime' | 'flameSize';
 
@@ -19,6 +21,7 @@ export default defineEffect({
   duration: 3.6,
   extent: 1.65,
   extentMax: 2.1,
+  center: [0, 1.11],
   params: {
     radius: { default: 0.93, min: 0.62, max: 1.18, about: 'Half-width of the wax column and its rolled lip.' },
     height: { default: 1.24, min: 0.91, max: 1.52, about: 'Half-height of the column below the flame.' },
@@ -50,26 +53,79 @@ export default defineEffect({
     const { radius, height, count, reach, thickness, meltTime, flameSize } = fx.p as Record<Knob, number>;
     const phase = fx.rand.next() * Math.PI * 2;
     const k = Math.sqrt(fx.intensity);
-    const scale = (u: number) => k * ease.outCubic(Math.min(1, u / 0.095))
+    const env = (u: number) => ease.outCubic(Math.min(1, u / 0.095))
       * ease.smooth(Math.min(1, Math.max(0, (0.97 - u) / 0.18)));
-    const width = (u: number) => radius * scale(u);
-    const tall = (u: number) => height * scale(u);
     const melt = (u: number) => Math.min(1, u / meltTime);
     const breathe = (u: number) => Math.sin(phase + 16 * u) * 0.64 + Math.sin(phase + 27 * u) * 0.36;
-    fx.shape(waxPillar, {
-      name: 'pillar', size: [width, tall], color: 'primary', color2: 'secondary', color3: 'core',
-      p: { heat: u => 0.48 + 0.32 * melt(u) + 0.15 * breathe(u) },
+    const shrink = (u: number): number => k * env(u);
+    const retract = (u: number): number => Math.min(1, Math.max(0, (env(u) - 0.4) / 0.3));
+    const centerZ = waxCenter(height) * k;
+    const flick = (u: number): number => 1 + 0.07 * breathe(u);
+
+    // 0. Soft contact shadow on the floor under the candle foot.
+    fx.shape(waxContact, {
+      name: 'pillar', space: 'ground', color: 'secondary', color2: 'secondary', color3: 'secondary',
+      size: [(u: number) => 1.12 * radius * k * env(u) * retract(u), (u: number) => 0.4 * radius * k * env(u) * retract(u)],
+      p: { edge: 0.86 },
     });
-    fx.shape(waxRunnels, {
-      name: 'ridges', size: [width, tall], color: 'accent', color2: 'secondary', color3: 'core',
-      p: { count: Math.round(count), reach, thickness, melt, phase },
+
+    // 1. The candle body: a lathe-turned solid standing on the floor, with a domed foot and a flat
+    //    pool surface at the top. It is authored around its own mid-height and shrinks in place.
+    fx.mesh({
+      name: 'pillar', geometry: waxPillarSolid(radius, height), size: shrink, pos: [0, 0, centerZ],
+      color: 'primary', color2: 'secondary', color3: 'secondary', rim: 0.42, emissive: 0.14, fallback: 'none',
     });
-    const fire = (u: number) => flameSize * (1 + 0.07 * breathe(u));
-    fx.shape(waxWick, {
-      name: 'flame', size: [u => 0.54 * fire(u) * scale(u), u => fire(u) * scale(u)],
-      pos: u => [0, (height * 0.7 + 0.92 * fire(u)) * scale(u)],
-      color: 'accent', color2: 'primary', color3: 'core', glow: 0.35,
-      p: { bend: u => 0.31 * breathe(u) },
+
+    // 2. The melted rim: a solid wrapped lip around the pool, belonging to the ridges part.
+    fx.mesh({
+      name: 'ridges', geometry: waxRimSolid(radius, height), size: shrink, pos: [0, 0, centerZ],
+      color: 'accent', color2: 'secondary', color3: 'core', rim: 0.62, emissive: 0.18, fallback: 'none',
+    });
+
+    // 3. Wax ribs spaced across the front arc of the pillar. Each is a solid teardrop hanging from
+    //    the rim and growing downward as the wax melts, at its own angle around the cylinder.
+    const n = Math.max(1, Math.round(count));
+    const spacing = 1.65 / n;
+    const R_cyl = 0.84 * radius;
+    const mountZ = waxZ(0.7, height) * k;
+    for (let i = 0; i < n; i += 1) {
+      const a = i * 2.47 + phase;
+      const lane = (i + 0.5) * spacing - 0.825 + 0.085 * spacing * Math.sin(a * 1.4);
+      const thickBase = spacing * (0.31 + 0.046 * Math.cos(a));
+      const thickUv = thickBase * thickness;
+      const coef = 0.64 + 0.37 * Math.sin(a) + 0.1 * Math.cos(4.7 * i);
+      const cap = 1.39 - 1.3 * thickUv;
+      const runFinal = Math.min(0.12 + reach * coef, cap);
+      if (runFinal > 0.02) {
+        const t0 = 0.02 + 0.23 * (0.5 + 0.5 * Math.cos(a));
+        const t1 = 0.83 + 0.16 * Math.sin(a);
+        const rate = (u: number): number => {
+          const q = Math.min(1, Math.max(0, (melt(u) - t0) / (t1 - t0)));
+          return q * q * (3 - 2 * q);
+        };
+        const runAt = (u: number): number => Math.min(0.12 + reach * coef * (0.15 + 0.85 * rate(u)), cap);
+        const grow = (u: number): number => Math.max(0, runAt(u) / runFinal);
+        const phi = Math.asin(Math.max(-0.98, Math.min(0.98, lane / 0.84)));
+        fx.mesh({
+          name: 'ridges', geometry: waxRibSolid(thickBase * radius, runFinal * height * WAX_LIFT / thickness),
+          size: (u: number) => k * grow(u) * env(u) * thickness * retract(u),
+          rot: phi - Math.PI / 2, radius: (u: number) => R_cyl * k * env(u), pos: [0, 0, mountZ],
+          color: 'accent', color2: 'secondary', color3: 'secondary', rim: 0.62, emissive: 0.16, fallback: 'none',
+        });
+      }
+    }
+
+    // 4. The flame: a solid lathe tongue standing above the pool, breathing and swaying with the
+    //    same flicks as the drawn wick, and the thin dark wick rising from the pool.
+    fx.mesh({
+      name: 'flame', geometry: waxFlameSolid(height, flameSize), size: (u: number) => k * env(u) * flick(u),
+      pos: [0, 0, centerZ], tilt: (u: number) => 0.028 * breathe(u),
+      color: 'accent', color2: 'primary', color3: 'core', rim: 0.5, emissive: 0.82, fallback: 'none',
+    });
+    fx.mesh({
+      name: 'flame', geometry: waxWickSolid(height, flameSize), size: shrink,
+      pos: [-0.0243 * flameSize * k, 0, centerZ],
+      color: 'secondary', color2: 'secondary', color3: 'secondary', rim: 0.12, emissive: 0.02, fallback: 'none',
     });
     fx.sound('whoosh', { at: 0.05, volume: 0.11 });
   },

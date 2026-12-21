@@ -49,16 +49,21 @@ export default defineEffect({
     const band = { dur: fx.duration, head: 1, tail: 0, taper: () => 1, glow: 0, close };
     const clock = (u: number) => tau * u + phase;
     // Tilt a circular winding into depth, then swing it about its socket. The
-    // free end trails the mount. Ribbon paths accept xy, so project after both
-    // rotations and use the depth for perspective and the crossing order.
-    function project(d: number, x: number, z: number, u: number): [number, number] {
+    // free end trails the mount. The winding is a real helix in space: x, y
+    // and depth travel together so the cord opens up as the camera turns, and
+    // the xy projection stays the same for flat views.
+    function project(d: number, x: number, z: number, u: number): [number, number, number] {
       const t = clock(u);
       const pitch = viewingAngle + motion * 0.065 * Math.sin(t * 2 + glintPhase);
       const depth = z * Math.cos(pitch) - d * Math.sin(pitch);
       const down = d * Math.cos(pitch) + z * Math.sin(pitch);
       const a = motion * swing * Math.cos(t - lag * d / span);
       const zoom = 1 / (1 - 0.046 * depth);
-      return [zoom * (down * Math.sin(a) + x * Math.cos(a)), zoom * (x * Math.sin(a) - down * Math.cos(a))];
+      return [
+        zoom * (down * Math.sin(a) + x * Math.cos(a)),
+        zoom * (x * Math.sin(a) - down * Math.cos(a)),
+        zoom * depth,
+      ];
     }
     const coil = (j: number, a: number, u: number) => project(lead + length * (j + a / tau) / n,
       radius * Math.cos(a), radius * Math.sin(a), u);
@@ -87,9 +92,9 @@ export default defineEffect({
         const reach = (u: number) => wire * shine * (0.22 + (fx.reduced ? 0.32 : 1.54) * catchLight(u));
         fx.ribbon({ ...band, name: 'glints', color: 'core', glow: 0.8, segments: 6,
           path: (s, u) => {
-            const [x, y] = coil(j, center(u), u);
+            const [x, y, z] = coil(j, center(u), u);
             const r = (2 * s - 1) * reach(u);
-            return [x + r * Math.cos(slope), y + r * Math.sin(slope)];
+            return [x + r * Math.cos(slope), y + r * Math.sin(slope), z];
           }, width: u => 0.41 * reach(u), taper: s => (1 - Math.abs(2 * s - 1)) ** 2 });
       }
     }

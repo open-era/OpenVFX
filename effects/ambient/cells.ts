@@ -15,8 +15,9 @@ const smooth = (x: number): number => clamp(x) * clamp(x) * (3 - 2 * clamp(x));
 /** Both versions share one builder; `calm` is the reduced-motion one: the strands hold still, nothing is shed. */
 function make(fx: Fx<Params>, calm: boolean): void {
   const n = fx.intensity;
-  const quad = fx.p.radius / WALL;
-  const rate = fx.p.condense;
+  const { radius, threads, condense, coil, rodSize, armSpread, looseness, granules } = fx.p as Record<Params, number>;
+  const quad = radius / WALL;
+  const rate = condense;
   const soft = fx.look.edge > 0.2;
   const pix = fx.look.theme.pixel > 0;
   const chunk = fx.look.chunk;
@@ -41,19 +42,26 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p: { radius: WALL, width: 0.07 * Math.sqrt(chunk), dissolve, dashes: 13, turn: (u) => 0.05 * u },
   });
 
-  fx.shape(cellChromosomes, {
-    name: 'chromosomes', size: (u) => quad * life(u), color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.6,
-    alpha: keys([0, 1], [0.86, 1], [1, 0]),
-    p: {
-      cond, count: fx.p.threads, coil: fx.p.coil, spread: fx.p.armSpread, fat: fx.p.rodSize * Math.sqrt(chunk), loose: fx.p.looseness,
-      wob: calm ? 0 : 1, width: 1,
-    },
-  });
+  // Keep each pair of arms together as the loose strands draw in from different depths.
+  const count = Math.round(threads);
+  for (let rod = 0; rod < count; rod++) {
+    const depth = (rod % 3 === 0 ? -1 : 1) * fx.rand.range(0.22, 0.5) * radius;
+    fx.shape(cellChromosomes, {
+      name: 'chromosomes', size: (u) => quad * life(u), color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.6,
+      pos: (u) => [0, 0, depth * life(u) * (1 - 0.32 * cond(u))], facing: 'upright',
+      alpha: keys([0, 1], [0.86, 1], [1, 0]),
+      p: {
+        cond, count, rod, coil, spread: armSpread, fat: rodSize * Math.sqrt(chunk), loose: looseness,
+        wob: calm ? 0 : 1, width: 1,
+      },
+    });
+  }
 
   // Chromatin dust shed as the wall breaks, drifting out and away.
   fx.sprites({
-    name: 'granules', sprite: 'mote', at: 0.1 * DURATION, count: fx.p.granules * n * (calm ? 0 : 1), emit: 0.4 * DURATION, life: [0.7, 1.3],
-    from: { shape: 'ring', r: fx.p.radius * 0.85 }, speed: [0.25, 0.7], drag: 0.8,
+    name: 'granules', sprite: 'mote', at: 0.1 * DURATION, count: granules * n * (calm ? 0 : 1), emit: 0.4 * DURATION, life: [0.7, 1.3],
+    from: { shape: 'ring', r: radius * 0.85 }, speed: [0.25, 0.7], drag: 0.8,
+    depthOffset: (p) => (p.r[3] - 0.5) * (radius + 0.8 * p.u),
     size: [0.05, 0.1], sizeOver: bump(0.3), alphaOver: pix ? undefined : keys([0, 0], [0.2, 1], [0.7, 0.8], [1, 0]),
     color: ['core', 'accent', 'secondary', 'primary'], glow: 1,
   });
@@ -66,6 +74,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'ambient.cells',
   title: 'Chromosome condensing',
+  kind: 'cord',
   category: 'ambient',
   use: 'A cell begins to divide: its nucleus wall breaks down as loose strands of chromatin wind up into X-shaped rods. Play it centred on a cell or a nucleus for a biology scene, a life-science transition or a spawning microbe.',
   find: {

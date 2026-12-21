@@ -1,5 +1,30 @@
 import { defineShape } from '../core/define.ts';
 
+/** Revolve a hollow wall about the cloth's lengthwise axis. The batch travels across it. */
+export function rollerShell(r: number, length: number) {
+  const positions: number[] = [], indices: number[] = [], normals: number[] = [];
+  const sides = 28, h = length / 2;
+  // Radius, distance along the axle, radial and axial normal components.
+  const profile = [
+    [1, -h + 0.06 * r, 1, -0.08], [1, h - 0.06 * r, 1, 0.08],
+    [0.94, h, 0.4, 1], [0.74, h, -0.35, 1], [0.69, h - 0.05 * r, -1, 0],
+    [0.69, -h + 0.05 * r, -1, 0], [0.74, -h, -0.35, -1],
+    [0.81, -h, -0.1, -1], [0.85, -h - 0.045 * r, -1, -0.2],
+    [0.90, -h - 0.045 * r, 1, -0.2], [0.94, -h, 0.4, -1],
+  ] as const;
+  for (const [j, [radius, along, radial, axial]] of profile.entries()) {
+    for (let i = 0; i < sides; i++) {
+      const angle = 2 * Math.PI * i / sides, x = Math.cos(angle), z = Math.sin(angle);
+      positions.push(r * radius * x, along - 0.065 * 0.90, r * (1 + radius * z));
+      normals.push(x * radial, axial, z * radial);
+      const next = (j + 1) % profile.length, k = (i + 1) % sides;
+      const a = j * sides + i, b = next * sides + i, c = next * sides + k, d = j * sides + k;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+  return { kind: 'custom' as const, positions, normals, indices };
+}
+
 export const rollingGlass = defineShape({
   name: 'rolling-glass',
   about: 'A pressed swatch, a moving focal line and a round glass roller with an elliptical end seen in perspective.',
@@ -39,8 +64,8 @@ export const rollingGlass = defineShape({
       vec3 col = mix(c0,c1,stroke(focal,width*0.54));
       return vec4(mix(col,c2,smoothstep(h*0.55,h,abs(y))),fillw(max(d,beam),0.09));
     }
-    // The lens lifts from its contact line. The near face is a foreshortened circle.
-    vec2 q = vec2(x - 0.33*r, y - 0.69*r);
+    // The lens is centred on the raised axle, not on its contact shadow.
+    vec2 q = vec2(x, y);
     float k = q.x/r;
     float body = length(vec2(q.x, max(0.0,abs(q.y)-h)/0.62))-r;
     vec2 face = vec2(q.x,(q.y+h)/0.62);

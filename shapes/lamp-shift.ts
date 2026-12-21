@@ -63,3 +63,46 @@ export const lampRays = defineShape({
   return vec4(col, max(ray, glow));
 }`,
 });
+
+export interface LatheSolid {
+  readonly kind: 'lathe';
+  readonly profile: readonly (readonly [number, number])[];
+  readonly segments: number;
+}
+
+/** Turned glass dome matching lampDome (cylindrical skirt from -0.31 to 0.04, then 0.63-radius hemisphere). */
+export function buildLampDomeSolid(): LatheSolid {
+  const profile: [number, number][] = [[0, -0.31], [0.63, -0.31], [0.63, 0.04]];
+  const steps = 6;
+  for (let i = 1; i <= steps; i += 1) {
+    const a = (i / steps) * (Math.PI / 2);
+    profile.push([Math.max(0, 0.63 * Math.cos(a)), 0.04 + 0.63 * Math.sin(a)]);
+  }
+  return { kind: 'lathe', profile, segments: 18 };
+}
+
+/** Turned metal mounting collar, post and tapered foot matching lampMount for a given stem length. */
+export function buildLampMountSolid(stem: number): LatheSolid {
+  const s = Math.max(0.18, stem);
+  const t = Math.max(0, Math.min(1, (s - 0.6) / 0.5));
+  const taper = t * t * (3 - 2 * t);
+  const footR = 0.52 + (0.16 - 0.52) * taper;
+  const footBottom = -s - 0.61;
+  const footTop = -s - 0.41;
+  const collarBottom = -0.55;
+  const collarTop = -0.27;
+  return {
+    kind: 'lathe',
+    profile: [
+      [0, footBottom],
+      [footR, footBottom],
+      [footR, footTop],
+      [0.17, footTop],
+      [0.17, collarBottom],
+      [0.74, collarBottom],
+      [0.74, collarTop],
+      [0, collarTop],
+    ],
+    segments: 14,
+  };
+}

@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys, ramp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { distantBolt, stormRidge, thunderSky } from '../../shapes/thunder-sky.ts';
 
 type Param = 'brightness' | 'bolt' | 'rumbleDelay' | 'falloff' | 'clouds' | 'boltJag' | 'boltHeight' | 'pulseGap';
@@ -70,22 +70,58 @@ function thunderFlash(fx: Fx<Param>, calm: boolean): void {
     const boltW = (0.044 + 0.026 * boltAmt) * (soft ? 1 : Math.max(1.25, fx.look.chunk * 0.85)) * (0.75 + 0.25 * bright);
     const forks = fx.p.boltJag < 0.24 ? 0 : fx.p.boltJag < 0.5 ? 1 : 2;
 
+    // The main stroke follows six kinks. The channel recedes behind the bank;
+    // each side branch starts at its own joint and peels away in depth.
+    const { boltJag } = fx.p as Record<'boltJag', number>;
+    const channel: Vec3[] = Array.from({ length: 7 }, (_, i) => {
+      const t = i / 6;
+      const sway = Math.sin(Math.PI * t) * boltJag * bHalfW;
+      const kink = fx.rand.range(-0.38, 0.38) + (i % 2 ? -0.18 : 0.18);
+      return [boltX + boltLean * (t - 0.5) * 0.44 * bHalfW + kink * sway,
+        bCenterY + (t - 0.5) * 1.56 * bHalfH,
+        -0.16 - 0.42 * t * bHalfH + fx.rand.range(-0.6, 0.6) * sway];
+    });
+    const along = (points: Vec3[]) => (s: number): Vec3 => {
+      const f = s * (points.length - 1);
+      const i = Math.min(points.length - 2, Math.floor(f));
+      const a = points[i]!, b = points[i + 1]!;
+      return [a[0] + (b[0] - a[0]) * (f - i), a[1] + (b[1] - a[1]) * (f - i), a[2] + (b[2] - a[2]) * (f - i)];
+    };
+    const path = along(channel);
+    const side = fx.rand.range(0, 1) < 0.5 ? 1 : -1;
+    const branches = Array.from({ length: forks }, (_, i) => {
+      const root = channel[4 - i]!;
+      const dx = (i === 0 ? side : -side) * bHalfW;
+      const a = fx.rand.range(0, 1), b = fx.rand.range(0, 1);
+      const dz = -0.23 * dx;
+      const mid: Vec3 = [root[0] + dx * (0.16 + 0.18 * boltJag * a), root[1] - bHalfH * (0.18 + 0.09 * b), root[2] + dz * 0.36];
+      const tip: Vec3 = [mid[0] + dx * (0.13 + 0.16 * boltJag * b), mid[1] - bHalfH * (0.20 + 0.1 * a), root[2] + dz];
+      return along([root, mid, tip]);
+    });
+    const stroke = (at: number, dur: number, alpha: (u: number) => number, width: (u: number) => number,
+      reach: (u: number) => number, count: number, glow: number, corona: number): void => {
+      const common = { name: 'bolt', at, dur, alpha, glow };
+      const trunk = { ...common, path, segments: 36, tail: (u: number) => 1 - reach(u), head: 1,
+        taper: (s: number) => 0.72 + 0.48 * Math.min(1, s * 10, (1 - s) * 8) };
+      const w = (u: number): number => width(u) * bHalfW * (soft ? 1.28 : 1);
+      if (soft) fx.ribbon({ ...trunk, width: u => w(u) * 6.5, color: 'accent', alpha: u => alpha(u) * corona * 0.62 });
+      for (let i = 0; i < count; i++) {
+        fx.ribbon({ ...common, path: branches[i]!, segments: 12, color: ['primary', 'accent'],
+          width: u => w(u) * (soft ? 2.4 : 1.44) * Math.min(1, Math.max(0, (reach(u) - (2 + i) / 6) * 8)),
+          taper: s => 1 - 0.5 * Math.max(0, (s - 0.55) / 0.45) });
+      }
+      fx.ribbon({ ...trunk, width: u => w(u) * 2.24, color: 'primary' });
+      fx.ribbon({ ...trunk, width: u => w(u) * 1.04, color: 'core' });
+    };
     if (calm) {
-      fx.shape(distantBolt, {
-        name: 'bolt', at: 0.05, dur: 0.5, pos: [boltX, bCenterY], size: [bHalfW, bHalfH],
-        color: 'core', color2: 'primary', color3: 'accent',
-        alpha: soft ? keys([0, 0], [0.2, 0.9 * boltAmt * bright], [0.7, 0.78 * boltAmt * bright], [1, 0]) : keys([0, 1], [0.92, 1], [1, 0]),
-        glow: soft ? 0.9 : 0.25,
-        p: {
-          jag: fx.p.boltJag,
-          width: keys([0, 0], [0.18, boltW * 0.88], [0.72, boltW * 0.78], [0.95, 0], [1, 0]),
-          forks, reach: 1, glowAmt: soft ? 0.75 * bright : 0, lean: boltLean,
-        },
-      });
+      stroke(0.05, 0.5,
+        soft ? keys([0, 0], [0.2, 0.9 * boltAmt * bright], [0.7, 0.78 * boltAmt * bright], [1, 0]) : keys([0, 1], [0.92, 1], [1, 0]),
+        keys([0, 0], [0.18, boltW * 0.88], [0.72, boltW * 0.78], [0.95, 0], [1, 0]),
+        () => 1, forks, soft ? 0.9 : 0.25, 0.75 * bright);
     } else {
       // Brief distant silhouette during pulse 1, then a sharper, forked horizon bolt during the longer pulse 2.
       fx.shape(distantBolt, {
-        name: 'bolt', at: 0, dur: PULSE1, pos: [boltX, bCenterY], size: [bHalfW, bHalfH],
+        name: 'bolt', at: 0, dur: PULSE1, pos: [boltX, bCenterY, -0.16 - 0.21 * bHalfH], facing: 'upright', size: [bHalfW, bHalfH],
         color: 'core', color2: 'primary', color3: 'accent',
         alpha: soft ? keys([0, 0.5], [0.22, 0.88 * boltAmt * bright], [0.78, 0.7 * boltAmt * bright], [1, 0]) : keys([0, 1], [0.9, 1], [1, 0]),
         glow: soft ? 0.95 : 0.25,
@@ -96,17 +132,10 @@ function thunderFlash(fx: Fx<Param>, calm: boolean): void {
         },
       });
       const bolt2Dur = Math.min(0.24, p2Dur * 0.62);
-      fx.shape(distantBolt, {
-        name: 'bolt', at: p2At, dur: bolt2Dur, pos: [boltX, bCenterY], size: [bHalfW, bHalfH],
-        color: 'core', color2: 'primary', color3: 'accent',
-        alpha: soft ? keys([0, 0.65], [0.14, Math.min(1, 1.08 * boltAmt * bright)], [0.68, 0.88 * boltAmt * bright], [1, 0]) : keys([0, 1], [0.92, 1], [1, 0]),
-        glow: soft ? 1 : 0.25,
-        p: {
-          jag: fx.p.boltJag,
-          width: keys([0, boltW * 0.7], [0.14, boltW], [0.68, boltW * 0.84], [0.94, 0], [1, 0]),
-          forks, reach: keys([0, 0.68], [0.14, 1], [1, 1]), glowAmt: soft ? bright : 0, lean: boltLean,
-        },
-      });
+      stroke(p2At, bolt2Dur,
+        soft ? keys([0, 0.65], [0.14, Math.min(1, 1.08 * boltAmt * bright)], [0.68, 0.88 * boltAmt * bright], [1, 0]) : keys([0, 1], [0.92, 1], [1, 0]),
+        keys([0, boltW * 0.7], [0.14, boltW], [0.68, boltW * 0.84], [0.94, 0], [1, 0]),
+        keys([0, 0.68], [0.14, 1], [1, 1]), forks, soft ? 1 : 0.25, bright);
     }
   }
 
@@ -158,7 +187,7 @@ function thunderFlash(fx: Fx<Param>, calm: boolean): void {
     : keys([0, 1], [0.95, 1], [1, 0]);
 
   fx.shape(stormRidge, {
-    name: 'clouds', at: 0, dur: cloudDur, pos: [0, cloudPosY], size: [cloudW, cloudH],
+    name: 'clouds', at: 0, dur: cloudDur, pos: [0, cloudPosY, 0.08], facing: 'upright', size: [cloudW, cloudH],
     color: 'secondary', color2: 'primary', color3: 'accent', alpha: ridgeAlpha, glow: soft ? 0.5 : 0.12,
     p: { reveal: ridgeReveal, rim: ridgeRim, focusX: ridgeFocusUv, billow: fx.p.clouds, soft: soft ? 1 : 0 },
   });
@@ -174,17 +203,20 @@ function thunderFlash(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'glints', at: 0.08, sprite: 'mote', count: Math.max(3, Math.round(glintCount * 0.5)), emit: 0.14,
       life: [0.22, 0.32], from: glintOrigin, dir: Math.PI / 2, spread: 0.9, speed: [0.12, 0.38], gravity: 1.5, drag: 2.4,
+      depthOffset: p => 0.08 + (p.r[3] - 0.5) * cloudH * (0.36 + 0.32 * p.u),
       size: glintSize, sizeOver: glintShrink, alphaOver: glintAlpha, color: ['accent', 'primary', 'secondary'], glow: 0.85,
     });
   } else {
     fx.sprites({
       name: 'glints', at: 0, sprite: 'mote', count: Math.max(2, Math.round(glintCount * 0.4)), emit: 0.02,
       life: [0.06, 0.085], from: glintOrigin, dir: Math.PI / 2, spread: 1.0, speed: [0.18, 0.5], gravity: 2.0, drag: 2.4,
+      depthOffset: p => 0.08 + (p.r[3] - 0.5) * cloudH * (0.36 + 0.32 * p.u),
       size: glintSize, sizeOver: glintShrink, alphaOver: glintAlpha, color: ['core', 'accent', 'primary'], glow: 0.9,
     });
     fx.sprites({
       name: 'glints', at: p2At, sprite: 'mote', count: glintCount, emit: 0.1,
       life: [0.18, 0.28], from: glintOrigin, dir: Math.PI / 2, spread: 1.1, speed: [0.22, 0.65], gravity: 2.2, drag: 2.2,
+      depthOffset: p => 0.08 + (p.r[3] - 0.5) * cloudH * (0.36 + 0.32 * p.u),
       size: glintSize, sizeOver: glintShrink, alphaOver: glintAlpha, color: ['core', 'accent', 'primary', 'secondary'], glow: 0.95,
     });
   }
@@ -222,6 +254,7 @@ export default defineEffect({
   id: 'weather.thunder-flash',
   title: 'Thunder flash',
   category: 'weather',
+  kind: 'branch',
   use: 'Distant lightning lights up the whole sky over the horizon before a delayed low thunder rumble arrives. Play it centred on the view during a storm or ominous moment.',
   find: {
     en: ['thunder flash', 'distant lightning', 'sheet lightning', 'sky flash', 'storm flash', 'thunder', 'weather lightning', 'horizon lightning'],

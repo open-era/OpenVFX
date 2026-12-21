@@ -59,14 +59,14 @@ export default defineEffect({
     const bob = (u: number) => (calm ? 0.025 : 0.086) * Math.sin(Math.PI * steps * pace(u)) ** 2;
     const height = (u: number) => 0.57 + bob(u) - 0.09 * smooth(0.36, 0.42, u) * (1 - smooth(0.42, lift, u));
     const phase = (u: number) => TAU * frequency * flight(u);
-    const pos = (u: number): [number, number] => [x(u), scale * height(u) +
-      (calm ? 0.55 : 1) * (rise * (0.72 * flight(u) + 0.28 * ease.out(flight(u))) - 0.066 * Math.sin(phase(u)))];
-    const bird = { pos, dur: fx.duration, size: (u: number) => scale * vanish(u), glow: 0 };
+    const pos = (u: number, z: number): [number, number, number] => [x(u), scale * height(u) +
+      (calm ? 0.55 : 1) * (rise * (0.72 * flight(u) + 0.28 * ease.out(flight(u))) - 0.066 * Math.sin(phase(u))), z];
+    const bird = { dur: fx.duration, size: (u: number) => scale * vanish(u), glow: 0 };
     const tuck = (u: number) => smooth(lift, 0.61, u);
     const spread = (u: number) => smooth(0.24, lift, u);
     const shadowEnd = 0.79;
     const shadow = (u: number) => 1 - smooth(lift, shadowEnd, u * shadowEnd);
-    fx.ribbon({ name: 'shadow', dur: fx.duration * shadowEnd, segments: 16, color: 'secondary', glow: 0,
+    fx.ribbon({ name: 'shadow', space: 'ground', dur: fx.duration * shadowEnd, segments: 16, color: 'secondary', glow: 0,
       path: (s, u) => [x(u * shadowEnd) + (s - 0.5) * scale * 1.35 * shadow(u), 0],
       width: u => 0.082 * scale * shadow(u) * (1 - 3 * bob(u * shadowEnd)), taper: s => Math.sin(Math.PI * s) });
 
@@ -78,7 +78,8 @@ export default defineEffect({
       fx.sprites({ name: 'dust', at, sprite: 'puff', count: grit * fx.intensity * (last ? 1.8 : 1),
         from: { shape: 'point', at: [footprint, 0.035] }, dir: 2.55, spread: 0.68,
         speed: last ? [1.5, 3.1] : [0.9, 1.8], gravity: 3.8, drag: 1.5, life: last ? [0.28, 0.52] : [0.16, 0.32],
-        size: [0.043, last ? 0.125 : 0.084], sizeOver: u => 1 - u * u, color: ['accent', 'primary', 'secondary'], glow: 0.08 });
+        size: [0.043, last ? 0.125 : 0.084], sizeOver: u => 1 - u * u, color: ['accent', 'primary', 'secondary'], glow: 0.08,
+        depthOffset: p => (p.r[3] - 0.5) * 0.62 * scale * (0.3 + 0.7 * p.u) });
       fx.sound('hit', { at, volume: last ? 0.19 : 0.08, pitch: 1.3 + 0.07 * i });
     }
     fx.signal('takeoff', lift * fx.duration);
@@ -88,10 +89,12 @@ export default defineEffect({
         const glide = smooth(0.71, 0.94, u);
         return (calm ? 0.55 : 1) * ((0.02 + 0.92 * down) * (1 - glide) + 0.46 * glide);
       } });
-    fx.shape(flightFan, { ...bird, name: 'wings', color: 'secondary', color2: 'primary', color3: 'accent', p: wing(1) });
+    fx.shape(flightFan, { ...bird, name: 'wings', pos: u => pos(u, -0.15 * scale * vanish(u)), facing: [-0.11, 0, 0.994],
+      color: 'secondary', color2: 'primary', color3: 'accent', p: wing(1) });
     for (const side of [0, 1]) {
       const cycle = (u: number) => (steps * pace(u) + side) % 2;
-      fx.shape(runningLeg, { ...bird, name: 'legs', color: side ? 'accent' : 'secondary', color2: 'accent',
+      fx.shape(runningLeg, { ...bird, name: 'legs', pos: u => pos(u, (side ? 0.06 : -0.06) * scale * vanish(u)), facing: 'upright',
+        color: side ? 'accent' : 'secondary', color2: 'accent',
         p: { side, tuck,
           footX: u => {
             const t = cycle(u);
@@ -105,8 +108,10 @@ export default defineEffect({
           },
         } });
     }
-    fx.shape(runner, { ...bird, name: 'body', color: 'primary', color2: 'core', color3: 'accent',
+    fx.shape(runner, { ...bird, name: 'body', pos: u => pos(u, 0), facing: 'upright',
+      color: 'primary', color2: 'core', color3: 'accent',
       p: { reach: u => 0.18 + 0.65 * tuck(u) + 1.5 * bob(u), tilt: u => -0.08 + 0.31 * spread(u) - 0.1 * tuck(u) } });
-    fx.shape(flightFan, { ...bird, name: 'wings', color: 'secondary', color2: 'core', color3: 'primary', p: wing(0) });
+    fx.shape(flightFan, { ...bird, name: 'wings', pos: u => pos(u, 0.15 * scale * vanish(u)), facing: [0.11, 0, 0.994],
+      color: 'secondary', color2: 'core', color3: 'primary', p: wing(0) });
   },
 });

@@ -3,7 +3,7 @@ import type { Fx, Role, Vec2 } from '../../core/index.ts';
 import { hangarDoorPanel, hangarSunriseSlot, hangarTrackRail } from '../../shapes/ambient-hangar-door-sunrise-slide.ts';
 
 const HALF_PI = Math.PI * 0.5;
-const SLIDE_SLICES = 6;
+const SLIDE_SLICES = 5;
 
 type Params =
   | 'rollerSpeed'
@@ -16,7 +16,10 @@ type Params =
   | 'gritChips';
 
 function compose(fx: Fx<Params>, calm: boolean): void {
-  const { rollerSpeed, gritPuffCount, panelWidth, panelHeight, slideSpan, rollerCount, dawnGlow, gritChips } = fx.p;
+  const { rollerSpeed, gritPuffCount, panelWidth, panelHeight, slideSpan, rollerCount, dawnGlow, gritChips } = fx.p as Record<Params, number>;
+  const leafDepth = Math.min(panelWidth, panelHeight) * 0.15;
+  const trackDepth = leafDepth * 1.35;
+  const gritSpread = fx.rand.range(0.32, 0.52);
   const flat = fx.look.solid > 0;
   const soft = fx.look.edge > 0.2;
   const pixel = fx.look.theme.pixel > 0;
@@ -41,7 +44,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
 
   const xPanel0 = -trackHalfW + panelWidth * 0.5 + 0.1;
   const xPanel1 = xPanel0 + slideSpan;
-  const railY = -trackHalfH;
+  const railY = trackQuadH * 0.085;
+  const centerY = trackHalfH + railY;
 
   // Heavy inertial acceleration curve: starts with a low rumble and gathers speed cleanly along the track.
   const uMove0 = clamp01(tStart / endAt);
@@ -65,6 +69,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   const slotRightUv = (u: number): number => (panelCenterX(u) - panelWidth * 0.5 + 0.04) / trackQuadW;
   fx.shape(hangarSunriseSlot, {
     name: 'sunriseWedge',
+    facing: 'upright',
+    pos: (u) => [0, centerY, -trackDepth * 0.52 * frameScale(u)],
     at: 0,
     dur: endAt,
     size: [(u) => trackQuadW * frameScale(u), (u) => trackQuadH * frameScale(u)],
@@ -84,29 +90,33 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'sunriseWedge',
     at: tStart,
     dur: Math.max(0.35, endAt - tStart),
-    pos: [-trackHalfW * 0.45, 0.05],
+    pos: [-trackHalfW * 0.45, centerY + 0.05],
     color: 'accent',
     intensity: keys([0, 0], [0.35, 1.0 * fx.intensity * (0.65 + 0.35 * dawnGlow)], [0.78, 0.65 * fx.intensity], [1, 0]),
     radius: trackHalfW * 1.45,
   });
 
   // 2. Heavy steel floor roller track, overhead rafter guide rail and end-stop bumper.
-  fx.shape(hangarTrackRail, {
-    name: 'trackRail',
-    at: 0,
-    dur: endAt,
-    size: [(u) => trackQuadW * frameScale(u), (u) => trackQuadH * frameScale(u)],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    alpha: frameAlpha,
-    glow: soft ? 0.32 : 0,
-    p: {
-      hx: trackHxUv,
-      hy: trackHyUv,
-      sheenX: (u) => panelCenterX(u) / trackQuadW,
-    },
+  const w = trackHalfW, h = trackHalfH;
+  const beam = trackQuadH * 0.065;
+  const railOutline: Vec2[] = [
+    [-w, -h - beam], [w, -h - beam], [w, -h + beam], [-w + trackQuadH * 0.09, -h + beam],
+    [-w + trackQuadH * 0.09, h], [-w, h],
+  ];
+  const trackFace = {
+    name: 'trackRail', dur: endAt,
+    pos: (u: number) => [0, centerY, trackDepth * 0.51 * frameScale(u)] as const,
+    size: [(u: number) => trackQuadW * frameScale(u), (u: number) => trackQuadH * frameScale(u)] as const,
+    color: 'primary', color2: 'secondary', color3: 'accent',
+    p: { hx: trackHxUv, hy: trackHyUv, sheenX: (u: number) => panelCenterX(u) / trackQuadW },
+  } as const;
+  fx.mesh({
+    name: 'trackRail', dur: endAt, pos: [0, 0, centerY], size: frameScale, alpha: frameAlpha,
+    geometry: { kind: 'extrude', outline: railOutline, depth: trackDepth, bevel: 0.012 },
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    fallback: { shape: hangarTrackRail, spec: { ...trackFace, alpha: (u) => frameAlpha(u) * 0.25, glow: 0 } },
   });
+  fx.shape(hangarTrackRail, { ...trackFace, facing: 'upright', alpha: frameAlpha, glow: soft ? 0.32 : 0 });
 
   // 3. Sliding rail friction gleam ribbon trailing cleanly along the polished steel floor track behind the rollers.
   const wakeDur = Math.max(0.4, endAt - tStart);
@@ -124,7 +134,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'railGlint',
     at: tStart,
     dur: wakeDur,
-    path: (s) => [lerp(xPanel0 - panelWidth * 0.35, xPanel1 - panelWidth * 0.15, s), railY + 0.05],
+    path: (s) => [lerp(xPanel0 - panelWidth * 0.35, xPanel1 - panelWidth * 0.15, s), railY + 0.05, trackDepth * 0.53],
     head: wakeHead,
     tail: wakeTail,
     width: wakeWidthCurve,
@@ -142,24 +152,33 @@ function compose(fx: Fx<Params>, calm: boolean): void {
   const nRollers = Math.max(2, Math.min(4, Math.round(rollerCount)));
   const wheelRadius = Math.min(0.115 * panelQuadH, panelWidth * 0.11);
 
-  fx.shape(hangarDoorPanel, {
-    name: 'doorPanel',
-    at: 0,
-    dur: endAt,
-    pos: (u) => [panelCenterX(u) * frameScale(u), 0],
-    size: [(u) => panelQuadW * frameScale(u), (u) => panelQuadH * frameScale(u)],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    alpha: frameAlpha,
-    glow: soft ? 0.34 : 0,
+  // A single unrotated instance travels along local X by its signed radius.
+  const halfLeaf = panelWidth * 0.5;
+  const sill = -panelHeight * 0.5 + 0.2 * panelQuadH;
+  const lintel = panelHeight * 0.5;
+  const leafX = (u: number): number => panelCenterX(u) * frameScale(u);
+  const doorFace = {
+    name: 'doorPanel', dur: endAt,
+    pos: (u: number) => [leafX(u), centerY, leafDepth * 0.52 * frameScale(u)] as const,
+    size: [(u: number) => panelQuadW * frameScale(u), (u: number) => panelQuadH * frameScale(u)] as const,
+    color: 'primary', color2: 'secondary', color3: 'accent',
     p: {
       hx: panelHxUv,
       hy: panelHyUv,
       rollers: nRollers,
-      roll: (u) => (calm ? 0 : -(slideProgress(u) * slideSpan) / Math.max(0.08, wheelRadius)),
+      roll: (u: number) => (calm ? 0 : -(slideProgress(u) * slideSpan) / Math.max(0.08, wheelRadius)),
     },
+  } as const;
+  fx.mesh({
+    name: 'doorPanel', dur: endAt, pos: [0, 0, centerY], size: frameScale, alpha: frameAlpha, radius: leafX, variation: 0,
+    geometry: {
+      kind: 'extrude', depth: leafDepth, bevel: 0.026,
+      outline: [[-halfLeaf, sill], [halfLeaf, sill], [halfLeaf, lintel], [-halfLeaf, lintel]],
+    },
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    fallback: { shape: hangarDoorPanel, spec: { ...doorFace, alpha: (u) => frameAlpha(u) * 0.25, glow: 0 } },
   });
+  fx.shape(hangarDoorPanel, { ...doorFace, facing: 'upright', alpha: frameAlpha, glow: soft ? 0.34 : 0 });
 
   // 5. Thin puffs of grit lifting from EACH turning roller as it rolls, drifting upward toward the rafters!
   const totalPuffs = Math.round(gritPuffCount * fx.intensity * (calm ? 0.45 : 1));
@@ -186,6 +205,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
         fx.sprites({
           name: 'gritPuffs',
           sprite: 'puff',
+          depthOffset: (p) => leafDepth * 0.5 + (p.r[3] - 0.35) * gritSpread * p.u,
           count: n,
           at: pieceAt,
           emit: pieceEmit,
@@ -236,6 +256,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
         fx.sprites({
           name: 'trackSparks',
           sprite: 'shard',
+          depthOffset: (p) => trackDepth * 0.5 + (p.r[3] - 0.4) * gritSpread * 0.7 * p.u,
           count: n,
           at: pieceAt,
           emit: pieceEmit,
@@ -274,6 +295,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'ambient.hangar-door-sunrise-slide',
   title: 'Hangar Door Sunrise Slide',
+  kind: 'peel',
   category: 'ambient',
   use: 'A heavy corrugated hangar door panel rolls sideways along its steel track at sunrise, lifting thin puffs of roller grit toward the rafters while uncovering the dawn opening.',
   find: {
@@ -283,6 +305,7 @@ export default defineEffect({
   events: ['level.start', 'chest.open', 'ui.confirm'],
   timing: 'once',
   duration: 1.75,
+  center: [0, 0.95],
   extent: 2.25,
   extentMax: 3.35,
   elemental: true,

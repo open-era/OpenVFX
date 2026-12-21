@@ -30,9 +30,9 @@ vec4 shape(vec2 uv) {
   float dSlab = sdBoxS(uv - vec2(0.0, -0.10), vec2(0.74, 0.36)) - 0.028;
   // Front vertical step riser lip along the lower edge for grounded 3/4 architectural depth.
   float dRiser = sdBoxS(uv - vec2(0.0, -0.54), vec2(0.76, 0.10)) - 0.018;
-  // Left & right taller carved stone doorway jamb plinths framing the threshold at x = +/- 0.77.
-  float dJambL = sdBoxS(uv - vec2(-0.77, 0.14), vec2(0.12, 0.62)) - 0.022;
-  float dJambR = sdBoxS(uv - vec2(0.77, 0.14), vec2(0.12, 0.62)) - 0.022;
+  // Left & right carved stone doorway jamb footings framing the threshold slab at x = +/- 0.77.
+  float dJambL = sdBoxS(uv - vec2(-0.77, -0.10), vec2(0.12, 0.36)) - 0.022;
+  float dJambR = sdBoxS(uv - vec2(0.77, -0.10), vec2(0.12, 0.36)) - 0.022;
   float dJambs = min(dJambL, dJambR);
   float dAll = min(min(dSlab, dRiser), dJambs);
 

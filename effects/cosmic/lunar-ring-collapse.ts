@@ -112,12 +112,51 @@ export default defineEffect({
       name: 'moonlight', space: 'ground', dur: 1.94, size: u => moonRadius(u) * 1.3,
       color: 'primary', color2: 'core', alpha: 0.48, glow: 0.35,
     });
-    fx.shape(lunarHighlands, {
-      name: 'moon', space: 'view', dur: 1.94, size: u => moonRadius(u) / 0.86,
-      pos: u => [0, moonRadius(u) * 1.16],
-      color: 'primary', color2: 'secondary', color3: fx.recoloured('moon', true) ? 'primary' : 'core',
-      glow: 0, p: { shadow, relief: 0.95 },
-    });
+    // The moon is a solid sphere made of two hemispheres over the floor, so it reads as a lit orb in space.
+    // The flat 30-degree view places a solid at screen y = 0.5 * away + 0.866 * height: the fixed height and the
+    // radial track keep its centre on the original drawn y, and the radius keeps its drawn size.
+    const moonR0 = r * moonSize;
+    const FLAT = Math.sqrt(0.75);
+    const moonH = 1.16 * moonR0 / FLAT;
+    const moonReach = (u: number) => 2 * (FLAT * moonH - moonRadius(u) * 1.16);
+    const moonColor3 = fx.recoloured('moon', true) ? 'primary' as const : 'core' as const;
+    const moonShadow = shadow > 0.45 ? 'dark' as const : 'secondary' as const;
+    const moonRim = 0.45 + 0.7 * shadow;
+    const moonEmissive = 0.03 + 0.22 * (1 - shadow);
+    for (const lower of [false, true]) {
+      fx.mesh({
+        name: 'moon', dur: 1.94, count: 1, variation: 0,
+        geometry: 'dome', size: (u: number) => moonRadius(u),
+        pos: [0, 0, moonH], radius: moonReach, rot: -Math.PI / 2,
+        tilt: lower ? Math.PI : 0, speed: 0, lift: 0, gravity: 0, drag: 0, spin: 0,
+        color: 'primary', color2: moonShadow, color3: moonColor3,
+        rim: moonRim, emissive: moonEmissive, alpha: 1,
+        fallback: lower ? 'none' : {
+          shape: lunarHighlands,
+          spec: {
+            name: 'moon', space: 'view', dur: 1.94, size: (u: number) => moonRadius(u) / 0.86,
+            pos: (u: number) => [0, moonRadius(u) * 1.16] as [number, number],
+            color: 'primary', color2: 'secondary', color3: moonColor3,
+            glow: 0, p: { shadow, relief: 0.95 },
+          },
+        },
+      });
+    }
+    // Dark maria: low solid caps just under the front of the sphere, following its radius and centre.
+    for (const [mx, my, cap] of [[0.78, -0.63, 0.30], [0.10, -0.995, 0.21], [-0.82, -0.57, 0.25]] as const) {
+      const mxAt = (u: number) => moonRadius(u) * mx * 0.93;
+      const myAt = (u: number) => 2 * (moonRadius(u) * 1.16 - FLAT * moonH) + moonRadius(u) * my * 0.93;
+      fx.mesh({
+        name: 'moon', dur: 1.94, count: 1, variation: 0,
+        geometry: 'dome', size: (u: number) => moonRadius(u) * cap,
+        pos: [0, 0, moonH],
+        radius: (u: number) => Math.hypot(mxAt(u), myAt(u)),
+        rot: (u: number) => Math.atan2(myAt(u), mxAt(u)),
+        tilt: Math.PI / 2, speed: 0, lift: 0, gravity: 0, drag: 0, spin: 0,
+        color: 'secondary', color2: 'dark', color3: 'secondary',
+        rim: 0.18, emissive: 0.02, alpha: 1, fallback: 'none',
+      });
+    }
     fx.sound('portal', { pitch: 0.82, volume: 0.23 });
     fx.sound('hit', { at: dur * 0.83, pitch: 1.4, volume: 0.13 });
   },

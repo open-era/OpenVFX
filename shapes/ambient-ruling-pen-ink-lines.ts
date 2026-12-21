@@ -2,6 +2,227 @@
 // bevelled steel drafting rule blade, and tip-junction glint star. All GLSL converts cleanly to WGSL.
 import { defineShape } from '../core/define.ts';
 
+type V3 = [number, number, number];
+type CustomSolid = { kind: 'custom'; positions: number[]; indices: number[] };
+type LatheSolid = { kind: 'lathe'; segments: number; profile: readonly (readonly [number, number])[] };
+
+function pushTri(pos: number[], idx: number[], a: number, b: number, c: number): void {
+  idx.push(a, b, c);
+  void pos;
+}
+
+function addClosedTubeX(
+  pos: number[],
+  idx: number[],
+  xs: readonly number[],
+  radii: readonly number[],
+  segs: number,
+  toothAmp = 0,
+): void {
+  const rings: number[][] = [];
+  for (let r = 0; r < xs.length; r++) {
+    const x = xs[r]!;
+    const baseR = radii[r]!;
+    const ring: number[] = [];
+    for (let i = 0; i < segs; i++) {
+      const ang = (i * Math.PI * 2) / segs;
+      const rad = baseR + (toothAmp !== 0 ? (i % 2 === 0 ? toothAmp : -toothAmp) : 0);
+      ring.push(pos.length / 3);
+      pos.push(x, Math.cos(ang) * rad, Math.sin(ang) * rad);
+    }
+    rings.push(ring);
+  }
+  for (let r = 0; r < xs.length - 1; r++) {
+    const L = rings[r]!;
+    const R = rings[r + 1]!;
+    for (let i = 0; i < segs; i++) {
+      const k = (i + 1) % segs;
+      pushTri(pos, idx, L[i]!, L[k]!, R[k]!);
+      pushTri(pos, idx, L[i]!, R[k]!, R[i]!);
+    }
+  }
+  const cL = pos.length / 3;
+  pos.push(xs[0]!, 0, 0);
+  const first = rings[0]!;
+  for (let i = 0; i < segs; i++) {
+    pushTri(pos, idx, cL, first[(i + 1) % segs]!, first[i]!);
+  }
+  const cR = pos.length / 3;
+  pos.push(xs[xs.length - 1]!, 0, 0);
+  const last = rings[rings.length - 1]!;
+  for (let i = 0; i < segs; i++) {
+    pushTri(pos, idx, cR, last[i]!, last[(i + 1) % segs]!);
+  }
+}
+
+/** Chamfered steel drafting rule blade (origin at the top bevel edge z = 0) with raised millimeter tick ribs. */
+export function makeRuleSolid(halfW: number): CustomSolid {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  // Cross-section in (away, height), CCW looking from +X toward -X.
+  const sec: readonly [number, number][] = [
+    [-0.08, 0.0],
+    [0.34, -0.18],
+    [0.38, -0.84],
+    [-0.38, -0.84],
+    [-0.34, -0.34],
+    [-0.14, -0.06],
+  ];
+  const n = sec.length;
+  const L: number[] = [];
+  const R: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const [y, z] = sec[i]!;
+    L.push(pos.length / 3);
+    pos.push(-halfW, y, z);
+  }
+  for (let i = 0; i < n; i++) {
+    const [y, z] = sec[i]!;
+    R.push(pos.length / 3);
+    pos.push(halfW, y, z);
+  }
+  for (let i = 0; i < n; i++) {
+    const k = (i + 1) % n;
+    pushTri(pos, idx, L[i]!, R[i]!, R[k]!);
+    pushTri(pos, idx, L[i]!, R[k]!, L[k]!);
+  }
+  // End caps around the section centroid.
+  const cy = 0;
+  const cz = -0.45;
+  const cL = pos.length / 3;
+  pos.push(-halfW, cy, cz);
+  const cR = pos.length / 3;
+  pos.push(halfW, cy, cz);
+  for (let i = 0; i < n; i++) {
+    const k = (i + 1) % n;
+    pushTri(pos, idx, cR, R[i]!, R[k]!);
+    pushTri(pos, idx, cL, L[k]!, L[i]!);
+  }
+
+  // Raised millimeter tick ribs along the front face so light glints across the scale as the camera turns.
+  const tickCount = 11;
+  const usableW = Math.max(0.4, halfW - 0.14);
+  for (let t = 0; t < tickCount; t++) {
+    const f = t / (tickCount - 1);
+    const tx = -usableW + f * usableW * 2;
+    const major = t % 2 === 0;
+    const tw = major ? 0.045 : 0.028;
+    const zTop = -0.34;
+    const zBot = major ? -0.78 : -0.58;
+    const yBack = -0.34;
+    const yPeak = major ? -0.44 : -0.40;
+    // Closed triangular ridge facing forward (-Y).
+    const b = pos.length / 3;
+    const pts: readonly V3[] = [
+      [tx - tw, yBack, zBot],
+      [tx + tw, yBack, zBot],
+      [tx, yPeak, zBot],
+      [tx - tw, yBack, zTop],
+      [tx + tw, yBack, zTop],
+      [tx, yPeak, zTop],
+    ];
+    for (const p of pts) pos.push(p[0], p[1], p[2]);
+    // Outward sides & caps.
+    pushTri(pos, idx, b + 0, b + 2, b + 5);
+    pushTri(pos, idx, b + 0, b + 5, b + 3);
+    pushTri(pos, idx, b + 2, b + 1, b + 4);
+    pushTri(pos, idx, b + 2, b + 4, b + 5);
+    pushTri(pos, idx, b + 0, b + 1, b + 2);
+    pushTri(pos, idx, b + 3, b + 5, b + 4);
+  }
+  return { kind: 'custom', positions: pos, indices: idx };
+}
+
+/** Tapered handle ferrule with twin turned collar rings revolving around the vertical pen axis (z = 0 at hinge). */
+export const ferruleSolid: LatheSolid = {
+  kind: 'lathe',
+  segments: 10,
+  profile: [
+    [0, -0.06],
+    [0.145, -0.06],
+    [0.185, -0.042],
+    [0.185, 0.008],
+    [0.150, 0.020],
+    [0.202, 0.032],
+    [0.202, 0.088],
+    [0.165, 0.100],
+    [0.128, 0.440],
+    [0.102, 0.458],
+    [0, 0.458],
+  ],
+};
+
+/** One curved hollow-ground spring-steel lancet nib blade, hinged at z = 0 down to z = -1.10. */
+function makeNibBlade(side: -1 | 1): CustomSolid {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const slices = 6;
+  const rings: number[][] = [];
+  for (let i = 0; i <= slices; i++) {
+    const t = i / slices;
+    const z = -1.1 * t;
+    const innerX = 0.006;
+    const bow = Math.sin(Math.min(t * 1.12, 1) * Math.PI);
+    const rawThick = (0.15 + 0.05 * bow) * (1 - 0.72 * Math.pow(t, 1.55));
+    const bladeThick = Math.max(0.048, rawThick);
+    const outerX = innerX + bladeThick;
+    const midX = 0.5 * (innerX + outerX);
+    const halfDepth = 0.145 + (0.036 - 0.145) * Math.pow(t, 1.05);
+    const ring: number[] = [];
+    const pts: readonly V3[] = [
+      [side * innerX, 0, z],
+      [side * midX, -halfDepth, z],
+      [side * outerX, 0, z],
+      [side * midX, halfDepth, z],
+    ];
+    for (const p of pts) {
+      ring.push(pos.length / 3);
+      pos.push(p[0], p[1], p[2]);
+    }
+    rings.push(ring);
+  }
+  const emit = (a: number, b: number, c: number): void => {
+    if (side < 0) pushTri(pos, idx, a, b, c);
+    else pushTri(pos, idx, a, c, b);
+  };
+  for (let i = 0; i < slices; i++) {
+    const top = rings[i]!;
+    const bot = rings[i + 1]!;
+    for (let j = 0; j < 4; j++) {
+      const k = (j + 1) % 4;
+      emit(top[j]!, top[k]!, bot[k]!);
+      emit(top[j]!, bot[k]!, bot[j]!);
+    }
+  }
+  const top = rings[0]!;
+  emit(top[0]!, top[3]!, top[2]!);
+  emit(top[0]!, top[2]!, top[1]!);
+  const bot = rings[slices]!;
+  emit(bot[0]!, bot[1]!, bot[2]!);
+  emit(bot[0]!, bot[2]!, bot[3]!);
+  return { kind: 'custom', positions: pos, indices: idx };
+}
+export const leftNibBladeSolid: CustomSolid = makeNibBlade(-1);
+export const rightNibBladeSolid: CustomSolid = makeNibBlade(1);
+
+/** Horizontal brass keeper nut and threaded stud shaft with collars along X (separate from wheel to keep 2D hull tight). */
+export const screwShaftSolid: CustomSolid = (() => {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  addClosedTubeX(pos, idx, [-0.54, -0.34], [0.18, 0.18], 8);
+  addClosedTubeX(pos, idx, [-0.35, -0.14, -0.11, 0.08, 0.11, 0.33], [0.09, 0.09, 0.12, 0.12, 0.09, 0.09], 8);
+  return { kind: 'custom', positions: pos, indices: idx };
+})();
+
+/** Serrated knurled cylindrical brass thumbscrew wheel (12 real radial teeth) and outer end-cap boss along X. */
+export const screwWheelSolid: CustomSolid = (() => {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  addClosedTubeX(pos, idx, [0.31, 0.69], [0.415, 0.415], 24, 0.032);
+  addClosedTubeX(pos, idx, [0.68, 0.755], [0.225, 0.195], 8);
+  return { kind: 'custom', positions: pos, indices: idx };
+})();
+
 /** Twin lancet-tapered spring-steel nib blades of a brass ruling pen that start closed and part smoothly around their hinge. */
 export const rulingPenNibs = defineShape({
   name: 'ruling-pen-nibs',

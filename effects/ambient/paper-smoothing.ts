@@ -21,13 +21,26 @@ function press(calm: boolean) {
       size: (u: number) => span * (0.91 + 0.09 * ease.outCubic(clamp01(u / 0.17)))
         * (1 - ease.smooth(clamp01((u - 0.76) / 0.22))),
     };
-    fx.shape(pressedLeaf, { ...sheet, name: 'paper', color: fx.recoloured('paper', true) ? 'primary' : 'core',
+    // The page stands in space as a fixed upright surface, reclined just enough to face the raised camera of a
+    // lit floor view; turning the scene shows the same sheet from the side instead of a billboard. Its drawing is
+    // the sheet face, with the printed rules, the turned corner and the wrinkle highlights sitting at increasing
+    // depths in front of the stock. The wrinkle layer bows proud of the page while the ridges are high and lays
+    // back onto it as the press runs them out. Flat hosts ignore z and facing, so the 2D view is unchanged.
+    const k = span / 2;
+    const face: [number, number, number] = [0, 0.47, 1];
+    const depth = (z: (u: number) => number) => (u: number): [number, number, number] => [0, 0, z(u)];
+    const relax = (u: number) => 1 - ease.smooth(clamp01((u - 0.03) / settle));
+    const stockZ = () => 0;
+    const rippleZ = (u: number) => (0.020 + 0.045 * relax(u)) * k;
+    const ruleZ = () => 0.072 * k;
+    const cornerZ = (u: number) => (0.088 + 0.040 * relax(u)) * k;
+    fx.shape(pressedLeaf, { ...sheet, facing: face, pos: depth(stockZ), name: 'paper', color: fx.recoloured('paper', true) ? 'primary' : 'core',
       color2: 'primary', color3: 'secondary', p: { ...p, layer: 0 } });
-    fx.shape(pressedLeaf, { ...sheet, name: 'ripples', color: 'secondary', color2: 'primary',
+    fx.shape(pressedLeaf, { ...sheet, facing: face, pos: depth(rippleZ), name: 'ripples', color: 'secondary', color2: 'primary',
       color3: 'core', p: { ...p, layer: 1 } });
-    fx.shape(pressedLeaf, { ...sheet, name: 'ruling', color: 'secondary', color2: 'accent',
+    fx.shape(pressedLeaf, { ...sheet, facing: face, pos: depth(ruleZ), name: 'ruling', color: 'secondary', color2: 'accent',
       p: { ...p, layer: 2 } });
-    fx.shape(pressedLeaf, { ...sheet, name: 'corner', color: 'accent', color2: 'primary',
+    fx.shape(pressedLeaf, { ...sheet, facing: face, pos: depth(cornerZ), name: 'corner', color: 'accent', color2: 'primary',
       p: { ...p, layer: 3 } });
     fx.sound('whoosh', { volume: 0.16, pitch: 1.32, at: 0.045 * fx.duration });
   };

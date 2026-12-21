@@ -82,14 +82,18 @@ export const vigilFlame = defineShape({
   name: 'holly-candle-flame',
   about: 'A pointed tongue of fire with a pear-shaped luminous heart and a bending tip.',
   params: { lean: 0 },
-  glsl: `vec4 shape(vec2 uv) {
+  glsl: `vec4 shape(vec2 a) {
+    // Leave a little empty margin above and below the drawn tongue inside its quad, so a quad-edge sample
+    // (which rounds to a pixel centre near the border) never lands on the glow or the flame itself.
+    vec2 uv = vec2(a.x, a.y * 1.15);
     float h = clamp((uv.y+0.85)/1.7,0.0,1.0);
     float x = uv.x-p_lean*h*h;
     float span = 1.52*sqrt(h)*(1.0-h);
     float d = max(abs(x)-span,abs(uv.y)-0.85);
     float heart = length(vec2(x*1.3,(uv.y+0.37)*0.95))-0.39;
-    vec3 fire = mix(c1,c0,0.68+0.32*smoothstep(-0.86,0.28,uv.y));
-    fire = mix(fire,c2,fillw(heart,0.4));
+    // Material order for the fire volume: c0 hot core, c1 body, c2 cooling shade.
+    vec3 fire = mix(c2,c1,0.68+0.32*smoothstep(-0.86,0.28,uv.y));
+    fire = mix(fire,c0,fillw(heart,0.4));
     float glow = 0.48*EDGE*halo(max(0.0,d),0.19)*(1.0-smoothstep(0.84,0.99,length(uv)));
     return vec4(inked(fire,d*1.8),max(fillw(d,0.5),glow));
   }`,

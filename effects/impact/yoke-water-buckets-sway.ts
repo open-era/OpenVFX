@@ -13,11 +13,48 @@ type Param =
   | 'strikeForce'
   | 'splinterCount';
 
+/** Solid D-shaped half-cylinder ash billet (`right, away, up`): flat front & split seam, rounded bark back. */
+function makeLogHalfMesh(side: -1 | 1) {
+  const ring: readonly [number, number][] = [
+    [0, 0],
+    [0.56, 0],
+    [0.68, 0.14],
+    [0.69, 0.3],
+    [0.58, 0.45],
+    [0.38, 0.56],
+    [0.16, 0.61],
+    [0, 0.62],
+  ];
+  const n = ring.length;
+  const positions: number[] = [];
+  for (const [x, y] of ring) positions.push(side * x * 1.07, y, -0.88);
+  for (const [x, y] of ring) positions.push(side * x * 0.96, y, 0.88);
+  const indices: number[] = [];
+  const tri = (a: number, b: number, c: number): void => {
+    if (side === 1) indices.push(a, b, c);
+    else indices.push(a, c, b);
+  };
+  for (let i = 1; i < n - 1; i++) {
+    tri(0, i + 1, i);
+    tri(n, n + i, n + i + 1);
+  }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    tri(i, j, n + j);
+    tri(i, n + j, n + i);
+  }
+  return { kind: 'custom' as const, positions, indices };
+}
+
+const LOG_HALF_RIGHT = makeLogHalfMesh(1);
+const LOG_HALF_LEFT = makeLogHalfMesh(-1);
+
 function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
-  const { grainDepth, splitSpeed, logScale, openAngle, sapSheen, crackWidth, strikeForce, splinterCount } = fx.p;
+  const { grainDepth, splitSpeed, logScale, openAngle, sapSheen, crackWidth, strikeForce, splinterCount } = fx.p as Record<Param, number>;
   const soft = fx.look.edge > 0.2;
   const lightBg = fx.look.backdrop === 'light';
   const own = (part: string): boolean => fx.recoloured(part, true);
+  const lift = 0.9 * logScale;
 
   const TOTAL_DUR = 1.18;
   const HIT_U = 0.12;
@@ -44,23 +81,47 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
   const halfQuadW = 1.24 * logScale;
   const halfQuadH = 1.38 * logScale;
   const pivotOffY = -0.62 * logScale;
+  const halfTilt = (u: number): number => openAngle * (calm ? 0.65 : 1) * splitAt(u);
+  const halfX = (side: -1 | 1, u: number): number => {
+    const sp = splitAt(u);
+    const ang = side * halfTilt(u);
+    const spreadX = side * (0.01 + sp * (0.28 + openAngle * 0.38)) * logScale;
+    const pivX = -Math.sin(ang) * pivotOffY * 0.46;
+    return spreadX + pivX;
+  };
 
   // 1. Two straight-grained ash log halves falling open into rough yoke blanks with fresh sap sheen along each cut.
   for (const side of [-1, 1] as const) {
+    fx.mesh({
+      name: 'ashLogHalves',
+      geometry: side === 1 ? LOG_HALF_RIGHT : LOG_HALF_LEFT,
+      dur: TOTAL_DUR,
+      variation: 0,
+      pos: [0, 0.02 * logScale, lift - 0.08 * logScale],
+      rot: 0,
+      radius: (u) => halfX(side, u),
+      tilt: (u) => side * halfTilt(u),
+      size: (u) => logScale * openScale(u),
+      color: 'primary',
+      color2: 'secondary',
+      color3: own('ashLogHalves') ? 'primary' : 'accent',
+      alpha: keys([0, 0.2], [0.04, 1], [0.84, 1], [0.94, 0]),
+      rim: 0.48,
+      emissive: soft && !lightBg ? clamp01(0.14 + sapSheen * 0.14) : 0,
+      fallback: 'none',
+    });
     fx.shape(ashLogHalf, {
       name: 'ashLogHalves',
+      facing: 'upright',
       at: 0,
       dur: TOTAL_DUR,
       pos: (u) => {
         const sp = splitAt(u);
-        const ang = side * openAngle * (calm ? 0.65 : 1) * sp;
-        const spreadX = side * (0.01 + sp * (0.28 + openAngle * 0.38)) * logScale;
         const dropY = -sp * (0.14 + openAngle * 0.12) * logScale;
-        const pivX = -Math.sin(ang) * pivotOffY * 0.46;
-        return [spreadX + pivX, dropY];
+        return [halfX(side, u), lift + dropY, 0.02 * logScale];
       },
       size: [halfQuadW, halfQuadH],
-      rot: (u) => -side * openAngle * (calm ? 0.65 : 1) * splitAt(u),
+      rot: (u) => -side * halfTilt(u),
       color: 'primary',
       color2: own('ashLogHalves') ? 'primary' : 'accent',
       color3: 'secondary',
@@ -87,16 +148,17 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
   };
   fx.shape(ironSplitWedge, {
     name: 'ironWedge',
+    facing: 'upright',
     at: 0,
     dur: wedgeDur,
     pos: (u) => {
       const hitW = HIT_TIME / wedgeDur;
       if (u < hitW) {
         const pre = ease.in(u / Math.max(0.05, hitW));
-        return [0, lerp(1.16, 0.86, pre) * logScale];
+        return [0, lift + lerp(1.16, 0.86, pre) * logScale, 0.08 * logScale];
       }
       const drive = ease.outCubic(clamp01((u - hitW) / Math.max(0.15, 0.72 - hitW)));
-      return [0, lerp(0.86, -0.18, drive) * logScale];
+      return [0, lift + lerp(0.86, -0.18, drive) * logScale, 0.06 * logScale];
     },
     size: [wedgeW, wedgeH],
     color: 'primary',
@@ -119,9 +181,10 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
     at: HIT_TIME,
     dur: crackDur,
     path: (s) => {
-      const y = lerp(0.72, -0.78, s) * logScale;
+      const y = lift + lerp(0.72, -0.78, s) * logScale;
       const zig = Math.sin(s * 17.0 + zigSeed) * 0.055 * Math.sin(s * Math.PI) * logScale;
-      return [zig, y];
+      const z = (0.08 + 0.18 * Math.sin(s * Math.PI)) * logScale;
+      return [zig, y, z];
     },
     head: (u) => ease.outCubic(clamp01(u / 0.56)),
     tail: (u) => ease.inOut(clamp01((u - 0.34) / 0.56)),
@@ -134,13 +197,14 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 4. Overhead mallet strike flash burst & shockwave ring on the wedge poll.
-  const strikeY = 0.86 * logScale;
+  const strikeY = lift + 0.86 * logScale;
   const strikeR = (0.72 + 0.32 * strikeForce) * logScale;
   fx.shape(ring, {
     name: 'malletStrike',
+    facing: 'floor',
     at: HIT_TIME,
     dur: calm ? 0.34 : 0.28,
-    pos: [0, strikeY],
+    pos: [0, strikeY, 0],
     size: strikeR * 1.15,
     color: 'accent',
     color2: 'primary',
@@ -155,9 +219,10 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
   if (!calm) {
     fx.shape(burst, {
       name: 'malletStrike',
+      facing: 'upright',
       at: HIT_TIME,
       dur: 0.16,
-      pos: [0, strikeY],
+      pos: [0, strikeY, 0.08 * logScale],
       size: strikeR * 0.78,
       rot: fx.rand.angle(),
       color: 'accent',
@@ -172,7 +237,7 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
     name: 'malletStrike',
     at: HIT_TIME,
     dur: 0.55,
-    pos: [0, 0.35 * logScale],
+    pos: [0, lift + 0.35 * logScale],
     color: 'accent',
     radius: 2.2 * logScale,
     intensity: keys([0, 1.4 * strikeForce * fx.intensity], [0.28, 0.8 * fx.intensity], [1, 0]),
@@ -192,7 +257,8 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
       emit: calm ? 0.08 : 0.05,
       count: chipN,
       life: [0.38, 0.62],
-      from: { shape: 'line', from: [0, 0.62 * logScale], to: [0, -0.25 * logScale] },
+      depthOffset: (p) => -0.14 * logScale + (p.r[3] - 0.5) * 1.4 * logScale * (0.4 + 0.8 * p.u),
+      from: { shape: 'line', from: [0, lift + 0.62 * logScale], to: [0, lift - 0.25 * logScale] },
       dir: Math.PI * 0.5,
       spread: Math.PI * 1.25,
       speed: calm ? [0.7, 1.4] : [1.45, 3.2],
@@ -216,7 +282,8 @@ function buildLogSplit(fx: Fx<Param>, calm: boolean): void {
       emit: 0.14,
       count: dustN,
       life: [0.3, 0.52],
-      from: { shape: 'line', from: [0, 0.5 * logScale], to: [0, -0.5 * logScale] },
+      depthOffset: (p) => -0.12 * logScale + (p.r[3] - 0.5) * 1.2 * logScale * (0.4 + 0.8 * p.u),
+      from: { shape: 'line', from: [0, lift + 0.5 * logScale], to: [0, lift - 0.5 * logScale] },
       dir: Math.PI * 0.5,
       spread: Math.PI * 1.4,
       speed: calm ? [0.4, 0.9] : [0.85, 2.0],
@@ -250,6 +317,7 @@ export default defineEffect({
   events: ['break.wood', 'hit.heavy'],
   timing: 'once',
   duration: 1.28,
+  center: [0, 0.9],
   extent: 2.4,
   extentMax: 3.7,
   elemental: false,

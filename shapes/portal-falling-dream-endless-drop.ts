@@ -86,7 +86,7 @@ export const transomFrames = defineShape({
   about:
     'Architectural doorframes, cornice caps, lintel bars and transom mullions rising in a vertical column. ' +
     'Body in c0, lit architectural trim in c1, warm sill highlight in c2.',
-  params: { ...SHARED_PARAMS },
+  params: { ...SHARED_PARAMS, trim: 0 },
   thin: '',
   glsl: `${COLUMN_GLSL}
 vec4 shape(vec2 uv) {
@@ -121,8 +121,7 @@ vec4 shape(vec2 uv) {
   float dMullion = max(abs(tp.x - mulX) - mulT * 0.5, dGlass);
 
   float dRing = max(dOuter, -dGlass);
-  float dArch = min(min(dRing, dCornice), min(dLintel, dJamb));
-  float dAll = min(dArch, dMullion);
+  float dAll = p_trim > 0.5 ? min(dCornice, dLintel) : min(min(dRing, dJamb), dMullion);
   float dSil = min(min(dOuter, dCornice), min(dLintel, dJamb));
 
   float uvScale = max(min(SIZE.x, SIZE.y), 0.001);
@@ -142,7 +141,7 @@ vec4 shape(vec2 uv) {
 
   // Subtle recessed doorway threshold shadow just beneath the lintel on soft themes.
   float dVoid = tdBox(vec2(c.p.x, c.p.y - (c.cy - c.th - c.lintelH - c.jambH * 0.38)), vec2(max(c.hw - jambW, 0.01), c.jambH * 0.42));
-  float voidCov = EDGE > 0.2 ? fillw(dVoid / uvScale, 0.45) * 0.28 * jambFade : 0.0;
+  float voidCov = EDGE > 0.2 && p_trim < 0.5 ? fillw(dVoid / uvScale, 0.45) * 0.28 * jambFade : 0.0;
 
   // Dim upper/lower frame slightly relative to the actively passing lit doorway so the warm pass pops.
   float frameMood = 0.72 + 0.28 * c.warmth;

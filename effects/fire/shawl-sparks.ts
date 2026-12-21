@@ -40,6 +40,13 @@ const HALF_W = 1.5;
 const HALF_H = 1.04;
 const FLIGHT_MAX = 3.4;
 const BOUND = { xMin: -1.85, xMax: 1.8, yMin: -1.5, yMax: 1.85 };
+// Built in space: the shawl hangs upright in the scene plane, the campfire burns in front of it toward the viewer
+// with its coal bed lying flat at its own depth and the flame tongues standing upright a little nearer and further
+// back. Flat hosts ignore z and facing, so the 2D view keeps the exact same projection.
+const SHAWL_Z = 0;
+const FIRE_Z = 0.64;
+// The shawl turns its face a touch toward the fire on its left and leans back slightly, so the drape stands in space.
+const SHAWL_FACING: readonly [number, number, number] = [-0.1, 0.025, 1];
 
 function make(fx: Fx<Params>, calm: boolean): void {
   const { count, arc, spread, emberLife, emberSize, shawlWidth, drape, folds, fireGlow } = fx.p;
@@ -61,7 +68,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const swayPhase = fx.rand.next() * TAU;
   fx.shape(drapedShawl, {
     name: 'shawl',
-    pos: [shawlX, shawlY],
+    pos: [shawlX, shawlY, SHAWL_Z],
+    facing: SHAWL_FACING,
     size: [halfW, halfH],
     color: 'primary',
     color2: 'secondary',
@@ -77,7 +85,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'campfire',
-      pos: [fireX + 0.02, -0.82],
+      pos: [fireX + 0.02, -0.82, FIRE_Z - 0.02],
       size: [0.47 * fireGlow, 0.44 * fireGlow],
       color: 'bad',
       color2: 'gold',
@@ -94,9 +102,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const cy = -1.0 + fx.rand.range(-0.028, 0.028) - 0.045 * Math.abs(along);
     const cw = fx.rand.range(0.17, 0.23) * fireGlow;
     const ch = fx.rand.range(0.085, 0.115) * fireGlow;
+    // The coals lie flat on the fire bed in front of the cloth, staggered across its depth.
+    const coalZ = FIRE_Z + Math.sin((i + 0.5) * 2.1) * 0.15 * fireGlow;
     fx.shape(disc, {
       name: 'campfire',
-      pos: [cx, cy],
+      pos: [cx, cy, coalZ],
+      facing: 'floor',
       rot: along * 0.55,
       size: [cw, ch],
       color: 'bad',
@@ -110,7 +121,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flameSway = calm ? 0.3 : 1;
   fx.shape(shawlFlame, {
     name: 'campfire',
-    pos: [fireX + 0.03, -0.62],
+    pos: [fireX + 0.03, -0.62, FIRE_Z + 0.05],
+    facing: 'upright',
     size: [0.22 * fireGlow, 0.34 * fireGlow],
     rot: 0.08,
     color: 'bad',
@@ -122,7 +134,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(shawlFlame, {
     name: 'campfire',
-    pos: [fireX - 0.08, -0.67],
+    pos: [fireX - 0.08, -0.67, FIRE_Z - 0.04],
+    facing: 'upright',
     size: [0.16 * fireGlow, 0.26 * fireGlow],
     rot: -0.13,
     color: 'bad',

@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fade, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec2 } from '../../core/index.ts';
 import { glow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { brassCasing, coinCrest, odometerReels } from '../../shapes/ui-currency-coin-counter-roll.ts';
@@ -19,26 +19,57 @@ const LOCK_AT = 0.62 * DUR;
 const ROOM = 1.22;
 const UP = Math.PI / 2;
 
+/** Builds a rounded-rectangle casing outline matching brassCasing's corner ellipse. */
+function casingOutline(hw: number, hh: number, rx: number, ry: number): Vec2[] {
+  const pts: Vec2[] = [];
+  const corners: readonly (readonly [number, number, number])[] = [
+    [hw - rx, hh - ry, 0],
+    [-(hw - rx), hh - ry, Math.PI * 0.5],
+    [-(hw - rx), -(hh - ry), Math.PI],
+    [hw - rx, -(hh - ry), Math.PI * 1.5],
+  ];
+  for (const [cx, cy, a0] of corners) {
+    for (let i = 0; i < 4; i++) {
+      const a = a0 + (i / 3) * (Math.PI * 0.5);
+      pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+    }
+  }
+  return pts;
+}
+
 function make(fx: Fx<Params>, calm: boolean): void {
-  const S = fx.p.counterSize * Math.sqrt(fx.intensity);
+  const {
+    digitSpacing: spacing,
+    rollSpeed: rawRoll,
+    settleBounce: rawBounce,
+    digits: rawDigits,
+    counterSize,
+    coinFlips: rawFlips,
+    sparks,
+    glints,
+  } = fx.p as Record<Params, number>;
+  const S = counterSize * Math.sqrt(fx.intensity);
   const n = fx.intensity;
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
   const chunk = fx.look.chunk;
 
-  const digits = Math.round(fx.p.digits);
-  const spacing = fx.p.digitSpacing;
-  const bounce = calm ? 0.25 * fx.p.settleBounce : fx.p.settleBounce;
-  const rollSpeed = calm ? 0.35 * fx.p.rollSpeed : fx.p.rollSpeed;
-  const flips = calm ? 0 : Math.round(fx.p.coinFlips);
+  const digits = Math.round(rawDigits);
+  const bounce = calm ? 0.25 * rawBounce : rawBounce;
+  const rollSpeed = calm ? 0.35 * rawRoll : rawRoll;
+  const flips = calm ? 0 : Math.round(rawFlips);
 
   // Housing quad scales naturally with digit count and spacing so reels never crowd or clip
   const quadW = S * (0.76 + 0.26 * digits * (0.72 + 0.28 * spacing));
   const quadH = 1.16 * S;
-  const drumY = -0.14 * S;
-  const badgeY = 0.94 * S;
+  const lift = 0.85 * S;
+  const drumY = lift - 0.14 * S;
+  const badgeY = lift + 0.94 * S;
   const badgeQuad = 0.52 * S;
+  const casingDepth = 0.52 * S;
+  const casingHalfD = casingDepth * 0.5;
+  const depthSpread = fx.rand.range(0.75, 1.05) * S;
 
   // Pop-in, hold through rolling and lock-in celebration, then shrink cleanly to 0 before DUR
   const drumDur = DUR * 0.9;
@@ -67,7 +98,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft && !calm) {
     fx.shape(glow, {
       name: 'lockRing', at: LOCK_AT, dur: 0.22,
-      pos: [0, drumY + 0.15 * S],
+      pos: [0, drumY + 0.15 * S, -casingHalfD - 0.12 * S], facing: 'upright',
       size: [quadW * 1.12, quadH * 1.35],
       color: 'accent', color2: 'core', glow: 0.9,
       alpha: keys([0, 0.35], [0.25, 0.48], [1, 0]),
@@ -77,31 +108,41 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'lockRing', at: LOCK_AT, dur: lockRingDur,
-      pos: [0, drumY + 0.15 * S],
+      pos: [0, drumY + 0.15 * S, -casingHalfD - 0.08 * S], facing: 'upright',
       size: ringReach, color: 'accent', color2: 'core', glow: 0,
       p: { radius: ramp(0.36, 0.94, ease.outCubic), width: ramp(0.16 * Math.sqrt(chunk), 0) },
     });
   } else {
     fx.shape(ring, {
       name: 'lockRing', at: LOCK_AT, dur: lockRingDur,
-      pos: [0, drumY + 0.15 * S],
+      pos: [0, drumY + 0.15 * S, -casingHalfD - 0.08 * S], facing: 'upright',
       size: ringReach * ROOM, color: 'accent', color2: 'core', glow: 1,
       alpha: fall(0.2, ease.out),
       p: { radius: ramp(0.34 / ROOM, 0.94 / ROOM, ease.outCubic), width: ramp(0.13 / ROOM, 0.04 / ROOM, ease.out) },
     });
   }
   fx.light({
-    name: 'lockRing', at: LOCK_AT, dur: 0.36, pos: [0, drumY + 0.2 * S],
+    name: 'lockRing', at: LOCK_AT, dur: 0.36, pos: [0, 0],
     color: 'accent', radius: 3.4 * S,
     intensity: keys([0, 1.4], [0.25, 0.9], [1, 0]),
   });
 
   // ====================================================================
-  // 2. HOUSING: bevelled Tarvan brass odometer frame & rivets
+  // 2. HOUSING: solid extruded brass odometer body behind the bevelled face
   // ====================================================================
+  fx.mesh({
+    name: 'housing', dur: drumDur,
+    pos: [0, 0, drumY], size: popScale, fallback: 'none',
+    geometry: {
+      kind: 'extrude',
+      outline: casingOutline(quadW * 0.86, quadH * 0.58, quadW * 0.12, quadH * 0.12),
+      depth: casingDepth,
+    },
+    color: 'secondary', color2: 'primary', color3: 'accent', emissive: 0.18,
+  });
   fx.shape(brassCasing, {
     name: 'housing', dur: drumDur,
-    pos: [0, drumY],
+    pos: [0, drumY, casingHalfD + 0.015 * S], facing: 'upright',
     size: [(u) => quadW * popScale(u), (u) => quadH * popScale(u)],
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.12,
     p: { halfW: 0.86, halfH: 0.58, sheen: sheenSweep, recoil },
@@ -112,7 +153,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ====================================================================
   fx.shape(odometerReels, {
     name: 'reels', dur: drumDur,
-    pos: [0, drumY],
+    pos: [0, drumY, casingHalfD + 0.032 * S], facing: 'upright',
     size: [(u) => quadW * popScale(u), (u) => quadH * popScale(u)],
     color: 'accent', color2: 'primary', color3: 'core', glow: 0.28,
     p: {
@@ -127,38 +168,46 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ====================================================================
-  // 4. COIN BADGE: spinning stamped currency crest above the odometer
+  // 4. COIN BADGE: stacked stamped currency crest discs spinning in depth
   // ====================================================================
-  const badgePos = (u: number): [number, number] => {
+  const badgePos = (zOff: number) => (u: number): [number, number, number] => {
     const hop = u < 0.64 ? 0.14 * bounce * Math.sin(u * Math.PI * 2.5) : 0.12 * bounce * Math.exp(-12 * (u - 0.64)) * Math.sin((u - 0.64) * 28);
-    return [0, badgeY + hop * S];
+    return [0, badgeY + hop * S, zOff];
   };
   const badgeTurn = (u: number): number => {
     if (flips === 0) return 0;
     if (u >= 0.64) return flips;
     return flips * ease.outCubic(u / 0.64);
   };
-  fx.shape(coinCrest, {
-    name: 'coinBadge', dur: drumDur,
-    pos: badgePos,
-    size: (u) => badgeQuad * popScale(u),
-    color: 'primary', color2: 'accent', color3: 'core', glow: 0.45,
-    p: {
-      radius: 0.74,
-      turn: badgeTurn,
-      sheen: sheenSweep,
-    },
-  });
+  const coinSlices: readonly (readonly [number, 'primary' | 'secondary', 'primary' | 'accent', 'accent' | 'core'])[] = [
+    [-0.036 * S, 'secondary', 'primary', 'accent'],
+    [0, 'secondary', 'accent', 'core'],
+    [0.036 * S, 'primary', 'accent', 'core'],
+  ];
+  for (const [zOff, c1, c2, c3] of coinSlices) {
+    fx.shape(coinCrest, {
+      name: 'coinBadge', dur: drumDur,
+      pos: badgePos(zOff), facing: 'upright',
+      size: (u) => badgeQuad * popScale(u),
+      color: c1, color2: c2, color3: c3, glow: zOff > 0 ? 0.45 : 0.15,
+      p: {
+        radius: 0.74,
+        turn: badgeTurn,
+        sheen: sheenSweep,
+      },
+    });
+  }
 
   // ====================================================================
   // 5. SPARKS: metallic brass click-sparks kicking off the locking reels
   // ====================================================================
-  if (fx.p.sparks > 0) {
+  if (sparks > 0) {
     // Rolling tick sparks during the staggered digit locks
     fx.sprites({
       name: 'sparks', at: 0.22 * DUR, sprite: 'spark',
-      count: Math.max(3, fx.p.sparks * 0.45) * n, emit: 0.36 * DUR,
+      count: Math.max(3, sparks * 0.45) * n, emit: 0.36 * DUR,
       life: [0.22, 0.38],
+      depthOffset: p => (p.r[3] - 0.5) * depthSpread + casingHalfD + 0.04 * S,
       from: { shape: 'box', w: quadW * 1.3, h: 0.12 * S, at: [0, drumY + quadH * 0.44] },
       dir: UP, spread: 1.8, speed: [1.4 * S, 2.8 * S],
       gravity: 5.4 * S, drag: 1.4,
@@ -170,8 +219,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Celebratory lock-in click burst right as the final digit settles
     fx.sprites({
       name: 'sparks', at: LOCK_AT, sprite: 'spark',
-      count: Math.max(4, fx.p.sparks * 0.55) * n, emit: 0.06,
+      count: Math.max(4, sparks * 0.55) * n, emit: 0.06,
       life: [0.2, 0.34],
+      depthOffset: p => (p.r[3] - 0.5) * depthSpread + casingHalfD + 0.06 * S,
       from: { shape: 'box', w: quadW * 1.35, h: 0.2 * S, at: [0, drumY + quadH * 0.35] },
       dir: UP, spread: 2.3, speed: [1.9 * S, 3.6 * S],
       gravity: 5.6 * S, drag: 1.6,
@@ -185,11 +235,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ====================================================================
   // 6. GLINTS: buoyant currency star glints lifting off the locked drum
   // ====================================================================
-  if (fx.p.glints > 0) {
+  if (glints > 0) {
     fx.sprites({
       name: 'glints', at: LOCK_AT - 0.04, sprite: 'flare',
-      count: fx.p.glints * 0.6 * n, emit: 0.1,
+      count: glints * 0.6 * n, emit: 0.1,
       life: [0.22, 0.34],
+      depthOffset: p => (p.r[3] - 0.5) * depthSpread * 1.1 + 0.14 * S,
       from: { shape: 'box', w: quadW * 1.45, h: quadH * 0.85, at: [0, drumY + 0.25 * S] },
       dir: UP, spread: 0.9, speed: [0.6 * S, 1.5 * S],
       gravity: -1.3 * S, drag: 0.8,
@@ -201,8 +252,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
     fx.sprites({
       name: 'glints', at: LOCK_AT, sprite: 'mote',
-      count: fx.p.glints * 0.4 * n, emit: 0.08,
+      count: glints * 0.4 * n, emit: 0.08,
       life: [0.2, 0.32],
+      depthOffset: p => (p.r[3] - 0.5) * depthSpread + 0.08 * S,
       from: { shape: 'box', w: quadW * 1.35, h: 0.3 * S, at: [0, badgeY] },
       dir: UP, spread: 1.2, speed: [0.8 * S, 1.8 * S],
       gravity: -1.1 * S, drag: 1.0,
@@ -242,7 +294,7 @@ export default defineEffect({
   timing: 'once',
   duration: DUR,
   extent: 2.2,
-  center: [0, 0.2],
+  center: [0, 1.05],
   // At counterSize 1.6, digits 6, digitSpacing 1.75, housing width (~3.97) + lockRing + rising glints stay inside 5.0.
   extentMax: 5.0,
   elemental: true,

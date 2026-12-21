@@ -1,6 +1,7 @@
 import { defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
 import type { Fx, Role } from '../../core/index.ts';
-import { glitchGhosts, glitchSlices, glitchWarp } from '../../shapes/glitch.ts';
+import { glitchSlices, glitchWarp } from '../../shapes/glitch.ts';
+import { glitchGhostPlane } from '../../shapes/tech-glitch.ts';
 
 type Params = 'area' | 'strength' | 'bursts' | 'strips' | 'split' | 'blocks' | 'blockSize' | 'bars';
 
@@ -48,6 +49,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const quadW = area * 1.18;
   const quadH = area * 1.05;
   const blockScale = 1 / Math.sqrt(chunk);
+  const depthFlip = fx.rand.sign();
+  const zSplit = fx.rand.range(0.28, 0.36) * area * depthFlip;
+  const zSlice = fx.rand.range(0.04, 0.08) * area * -depthFlip;
 
   for (let b = 0; b < windows.length; b += 1) {
     const win = windows[b];
@@ -62,6 +66,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       // ---- 1. Scene-image horizontal strip warp with displaced slice fallback when no scene image is present.
       const fallbackSpec = {
         name: 'slices', at: win.at, dur: win.dur,
+        pos: [0, 0, zSlice] as const,
+        facing: 'upright' as const,
         size: [quadW, quadH] as const,
         color: 'primary' as Role, color2: hot, color3: 'secondary' as Role,
         glow: soft ? 0.65 : 0.1,
@@ -80,16 +86,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
         });
       }
 
-      // ---- 2. Chromatic ghost copies split horizontally in primary and accent roles.
+      // ---- 2. Chromatic ghost copies split horizontally and across depth in primary and accent roles.
       const sep = Math.min(0.3, (calm ? 0.09 : 0.14) * split * (0.65 + 0.35 * Math.min(pow, 1.5)));
-      fx.shape(glitchGhosts, {
+      const ghostAlpha = flat ? 1 : (u: number): number => (lightBg ? 0.92 : 0.88) * softAlpha(u);
+      const ghostBase = {
         name: 'ghosts', at: win.at, dur: win.dur,
-        size: [quadW * 1.05, quadH],
-        color: 'primary', color2: 'accent', color3: hot,
+        facing: 'upright' as const,
+        size: [quadW * 1.05, quadH] as const,
+        color: 'primary' as Role, color2: 'accent' as Role, color3: hot,
         glow: soft ? 0.82 : 0.14,
-        alpha: flat ? 1 : (u) => (lightBg ? 0.92 : 0.88) * softAlpha(u),
-        p: { strips, split: sep, strength: calm ? pow * 0.4 : pow, steps, burst: burstIndex, fill: fillCurve, bloom },
-      });
+        alpha: ghostAlpha,
+      };
+      const ghostParams = { strips, split: sep, strength: calm ? pow * 0.4 : pow, steps, burst: burstIndex, fill: fillCurve, bloom };
+      fx.shape(glitchGhostPlane, { ...ghostBase, pos: [0, 0, -zSplit], p: { ...ghostParams, side: -1 } });
+      fx.shape(glitchGhostPlane, { ...ghostBase, pos: [0, 0, zSplit], p: { ...ghostParams, side: 1 } });
 
       // ---- 3. Blocky digital noise squares flickering across the fault area.
       if (blockCount > 0) {
@@ -105,6 +115,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
           name: 'blocks', at: win.at, sprite: 'square',
           count: nBlocks, emit: emitWin, life: [lifeMin, lifeMax],
           from: { shape: 'box', w: boxW, h: boxH },
+          depthOffset: (p) => (p.r[3] - 0.5) * area * 1.45,
           speed: calm ? 0 : [0.25 * pow, 0.9 * pow], dir: 0, spread: TAU, drag: 6,
           size: [0.09 * blockSz * blockScale, 0.21 * blockSz * blockScale],
           aspect: [0.85, 2.1],
@@ -126,6 +137,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
           name: 'streaks', at: win.at, sprite: 'square',
           count: nBars, emit: emitWin, life: [lifeMin, lifeMax],
           from: { shape: 'box', w: area * 1.4, h: area * 1.6 },
+          depthOffset: (p) => (p.r[3] - 0.5) * area * 1.3,
           dir: 0, spread: 0.05, speed: calm ? 0 : [-1.8 * pow, 1.8 * pow], drag: 4,
           size: [0.032 * blockScale, 0.06 * blockScale],
           aspect: [4.5, 9.5],
@@ -158,6 +170,7 @@ export default defineEffect({
   id: 'tech.glitch',
   title: 'Glitch',
   category: 'tech',
+  kind: 'echo',
   objects: [],
   use: 'A digital fault tears a hacked console, unstable machine or corrupted enemy with sideways strip jumps, chromatic ghosts and noise blocks.',
   find: {

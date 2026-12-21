@@ -20,7 +20,7 @@ const GROUND = 0.3;
 
 /** Both versions share one builder; `calm` is the reduced-motion one: no dust and no camera shake. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const p = fx.p;
+  const p = fx.p as Record<Params, number>;
   const k = fx.intensity;
   const nw = Math.round(p.walls);
   const cols = Math.round(p.panels);
@@ -33,7 +33,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pitch = wallW + gap;
   const totalW = nw * wallW + (nw - 1) * gap;
   const halfLot = totalW / 2 + p.shadow + 0.5;
-  const yGround = -wallH / 2 + 0.1;
+  const yGround = 0;
+  const depth = gs * 0.72;
+  const dustSpread = fx.rand.range(0.8, 1.2) * gs;
 
   // Every wall rises over `rise` seconds, one after another; the later ones overlap the earlier so the whole job fits.
   const rise = 1 / p.riseSpeed;
@@ -44,7 +46,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- the bare lot: a strip of ground with a mark at every grid step.
   fx.shape(lot, {
-    name: 'lot', pos: [0, yGround - GROUND / 2], size: [halfLot, GROUND / 2 + 0.2],
+    name: 'lot', space: 'ground', pos: [0, yGround - GROUND / 2, 0.008], size: [halfLot, GROUND / 2 + 0.2],
     color: own('lot', 'good', 'secondary'), color2: own('lot', 'core', 'core'), glow: 0, alpha: clear,
     p: { step: gs, ground: GROUND },
   });
@@ -64,12 +66,31 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const halfH = wallH / 2 + 0.1;
 
     // ---- the wall: its plan appears over the lot, and its panels rise out of the ground into the plan.
+    const progress = (u: number): number => clamp01((eff(u) - t0) / rise);
+    // Each course fills behind the moving faces as its last panel rises into place.
+    const split = Math.ceil(rows / 2);
+    const wide = wallW / 2 - gs * 0.025;
+    for (const [bottom, top] of [[0, split], [split, rows]] as const) {
+      const low = bottom * ph + ph * 0.025;
+      const high = top * ph - ph * 0.025;
+      const last = (top * cols - 1) / (rows * cols - 1);
+      fx.mesh({
+        name: 'wall', pos: [x, 0, yGround], size: 1,
+        geometry: {
+          kind: 'extrude', depth, bevel: gs * 0.045,
+          outline: [[-wide, low], [wide, low], [wide, high], [-wide, high]],
+        },
+        alpha: (u) => ease.smooth(clamp01((progress(u) * 1.7 - last * 0.7 - 0.08) / 0.48)) * clear(u),
+        color: own('wall', 'dark', 'secondary'), color2: own('wall', 'bad', 'primary'),
+        color3: own('wall', 'gold', 'accent'), emissive: 0, rim: 0.12, fallback: 'none',
+      });
+    }
     fx.shape(wallPlan, {
-      name: 'wall', pos: [x, yc], size: [halfW, halfH], color: own('wall', 'bad', 'primary'), color2: own('wall', 'core', 'core'),
+      name: 'wall', facing: 'upright', pos: [x, yc, depth * 0.51], size: [halfW, halfH], color: own('wall', 'bad', 'primary'), color2: own('wall', 'core', 'core'),
       color3: own('wall', 'gold', 'accent'), glow: 0, alpha: clear,
       p: {
         cols, rows, pw: gs, ph,
-        rise: (u) => clamp01((eff(u) - t0) / rise),
+        rise: progress,
         lock: lockAt, ghost: (u) => p.ghost * plan(u),
       },
     });
@@ -77,16 +98,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // ---- its soft cast shadow on the ground, laid when the wall locks, thrown to the side the light comes from.
     const shadowLen = p.shadow;
     fx.shape(disc, {
-      name: 'shadow', pos: [x + shadowLen / 2, yGround - 0.03], size: [wallW / 2 + shadowLen / 2, 0.14],
+      name: 'shadow', space: 'ground', pos: [x + shadowLen / 2, yGround - depth / 2, 0.014],
+      size: [(wallW + shadowLen) * 0.625, 0.175],
       color: own('shadow', 'dark', 'secondary'), color2: own('shadow', 'dark', 'secondary'), glow: 0,
       alpha: (u) => 0.8 * ease.out(clamp01((eff(u) - t1 + 0.1) / 0.3)) * clear(u) * (eff(u) >= t1 - 0.1 ? 1 : 0),
-      p: { radius: 0.92, hole: -1 },
+      p: { radius: 0.736, hole: -1, bloom: 0 },
     });
 
     // ---- a puff of dust where the wall's last panel settles, and a click as it locks.
     if (!calm) {
       fx.sprites({
         name: 'dust', at: t1 - 0.06, sprite: 'puff', count: p.dust * k, life: [0.3, 0.55],
+        depthOffset: (particle) => depth / 2 + particle.r[3] * dustSpread * particle.u,
         from: { shape: 'line', from: [x - wallW / 2, yGround + 0.04], to: [x + wallW / 2, yGround + 0.04] },
         dir: Math.PI / 2, spread: 1.6, speed: [0.3, 0.9], drag: 2.5, size: [0.1, 0.2], sizeOver: keys([0, 0.5], [0.4, 1], [1, 0]),
         color: ['secondary', 'primary'], alpha: 0.55, alphaOver: keys([0, 0], [0.15, 1], [1, 0]), glow: 0.1,
@@ -101,6 +124,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'tech.life-sims',
   title: 'Wall build-up',
+  kind: 'growth',
+  center: [0, 0.575],
   category: 'tech',
   use: 'A life or building game raises walls on a bare lot: ghost plans appear, panels rise out of the ground one by one and each finished wall locks in with a soft shadow. Play it centred on the plot when the player places a build.',
   find: {

@@ -16,6 +16,17 @@ const HALF = 3.6;
 /** Downward pull on a flying droplet, units per second squared, and the direction the fan is centred on (a little backward of straight up, away from the way the bead runs). */
 const GRAVITY = 9;
 const FAN = 1.75;
+/**
+ * The workbench layout lies in ground space: authored (x, y) stays the 2D picture, while the 3D floor view maps
+ * screen y to depth on the bench and lifts each layer by its own small height. The layers are kept just above the
+ * bench and each other so they never z-fight, and small enough that flat 2D hosts keep drawing every mark.
+ */
+const CLOTH_H = 0.002;
+const PLATE_H = 0.006;
+const SEAM_H = 0.010;
+const TRAIL_H = 0.014;
+const GLOW_H = 0.017;
+const DROP_H = 0.020;
 
 interface Drop { x: number; y: number; vx: number; vy: number; age: number; size: number; fy: number; landed: boolean; rot: number; spin: number }
 interface State { rng: Rng; drops: Drop[]; owed: number }
@@ -38,44 +49,54 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flicker = (u: number): number => (calm ? 0 : 0.5 * Math.sin(TAU * 37 * u) + 0.5 * Math.sin(TAU * 61 * u + 2));
 
   // ---- the work: a steel plate, the weld laid behind the bead, and the canvas blanket on the floor below.
+  // Plate, seam and bead trail lie across the bench in ground space: (x, y) is the picture, z their height.
   fx.ribbon({
-    name: 'plate', path: (s) => [(s * 2 - 1) * (half + 0.4), PLATE_Y - 0.1], width: (u) => 0.22 * leave(u * TOTAL),
+    name: 'plate', space: 'ground',
+    path: (s): [number, number, number] => [(s * 2 - 1) * (half + 0.4), PLATE_Y - 0.1, PLATE_H],
+    width: (u) => 0.22 * leave(u * TOTAL),
     alpha: (u) => (leave(u * TOTAL) > 0.05 ? 1 : 0), taper: () => 1, color: 'secondary', glow: 0,
   });
   fx.ribbon({
-    name: 'seam', path: (s) => [-half + s * 2 * half, PLATE_Y + 0.02], head: (u) => progress(u * TOTAL), tail: 0,
+    name: 'seam', space: 'ground',
+    path: (s): [number, number, number] => [-half + s * 2 * half, PLATE_Y + 0.02, SEAM_H],
+    head: (u) => progress(u * TOTAL), tail: 0,
     width: (u) => 0.09 * leave(u * TOTAL), alpha: (u) => (leave(u * TOTAL) > 0.05 ? 1 : 0), taper: () => 1, color: 'accent', glow: 0.3,
   });
   fx.shape(canvasBlanket, {
-    name: 'blanket', size: [(u) => (HALF + 0.15) * leave(u * TOTAL), (u) => (BLANKET_HALF + 0.15) * leave(u * TOTAL)], pos: (u) => [0, BLANKET_TOP - BLANKET_HALF * leave(u * TOTAL)],
+    name: 'blanket', space: 'ground',
+    size: [(u) => (HALF + 0.15) * leave(u * TOTAL), (u) => (BLANKET_HALF + 0.15) * leave(u * TOTAL)],
+    pos: (u): [number, number, number] => [0, BLANKET_TOP - BLANKET_HALF * leave(u * TOTAL), CLOTH_H],
     color: 'accent', color2: 'secondary', color3: 'secondary', glow: 0, p: { cell: 0.2 * fx.p.weave, fold: 1 },
   });
 
   // ---- the bead: a hot trail laid behind it, the bead itself, and the arc's own star, all riding the plate.
   const trail = 0.9;
   fx.ribbon({
-    name: 'bead',
+    name: 'bead', space: 'ground',
     path: (s, u) => {
       const t = u * TOTAL;
       const behind = Math.min(trail, beadX(t) + half) * (t > run ? Math.max(0, 1 - (t - run) / 0.35) : 1);
-      return [beadX(t) - behind * (1 - s), PLATE_Y + 0.08];
+      return [beadX(t) - behind * (1 - s), PLATE_Y + 0.08, TRAIL_H];
     },
     width: (u) => 0.3 * beadSize * appear(u * TOTAL) * leave(u * TOTAL), alpha: (u) => (leave(u * TOTAL) > 0.05 ? 1 : 0), color: ['secondary', 'primary', 'core'], glow: 0.9,
   });
   const lit = (u: number): number => beadSize * appear(u * TOTAL) * leave(u * TOTAL) * (t(u) < run + 0.35 ? 1 : Math.max(0, 1 - (t(u) - run - 0.35) / 0.2));
   const t = (u: number): number => u * TOTAL;
   fx.shape(disc, {
-    name: 'bead', size: (u) => 0.33 * lit(u) * (1 + 0.18 * flicker(u)), pos: (u) => [beadX(t(u)), beadY],
+    name: 'bead', space: 'ground', size: (u) => 0.33 * lit(u) * (1 + 0.18 * flicker(u)),
+    pos: (u): [number, number, number] => [beadX(t(u)), beadY, GLOW_H],
     color: 'primary', color2: 'core', glow: 1, p: { radius: 0.62, bloom: 1 },
   });
   if (!flat) {
     fx.shape(glow, {
-      name: 'arc', size: (u) => 1.2 * lit(u) * (1 + 0.1 * flicker(u)), pos: (u) => [beadX(t(u)), beadY], color: 'primary', color2: 'core',
+      name: 'arc', space: 'ground', size: (u) => 1.2 * lit(u) * (1 + 0.1 * flicker(u)),
+      pos: (u): [number, number, number] => [beadX(t(u)), beadY, GLOW_H], color: 'primary', color2: 'core',
       glow: 1, alpha: 0.7, p: { power: 1.5, radius: 0.85 },
     });
   }
   fx.shape(burst, {
-    name: 'arc', size: (u) => 0.7 * lit(u) * (0.8 + 0.3 * flicker(u)), pos: (u) => [beadX(t(u)), beadY],
+    name: 'arc', space: 'ground', size: (u) => 0.7 * lit(u) * (0.8 + 0.3 * flicker(u)),
+    pos: (u): [number, number, number] => [beadX(t(u)), beadY, GLOW_H],
     rot: (u) => (calm ? 0 : (((Math.sin(Math.floor(u * TOTAL * 24) * 12.9898) * 43758.5453) % 1) + 1) * TAU),
     color: 'core', color2: 'primary', glow: 1, p: { radius: 0.9, spikes: 6, sharp: 2.2, inner: 0.12, jitter: 0.5 },
   });
@@ -137,20 +158,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const heat = Math.max(0, 1 - d.age / cool);
       if (landed) {
         pen.mark({
-          x: d.x, y: d.y, size: d.size * (0.8 + 0.3 * heat) * shrink, sprite: 'mote', color: roleOf(heat), rot: d.rot,
+          x: d.x, y: d.y, z: DROP_H,
+          size: d.size * (0.8 + 0.3 * heat) * shrink, sprite: 'mote', color: roleOf(heat), rot: d.rot,
           glow: heat > 0.12 ? heat : 0, rand: d.size * 10,
         });
       } else {
         const speed = Math.hypot(d.vx, d.vy);
         pen.mark({
-          x: d.x, y: d.y, size: d.size * shrink, sprite: 'spark', color: roleOf(Math.max(heat, 0.4)), rot: Math.atan2(d.vy, d.vx),
+          x: d.x, y: d.y, z: DROP_H, size: d.size * shrink, sprite: 'spark', color: roleOf(Math.max(heat, 0.4)), rot: Math.atan2(d.vy, d.vx),
           aspect: 1 + Math.min(2, speed * 0.3), glow: 1,
         });
       }
     }
   };
-  fx.sim<State>({ name: 'spatter', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: draw(false) });
-  fx.sim<State>({ name: 'specks', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: draw(true) });
+  fx.sim<State>({ name: 'spatter', space: 'ground', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: draw(false) });
+  fx.sim<State>({ name: 'specks', space: 'ground', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: draw(true) });
 
   fx.sound('zap', { volume: 0.5 });
   fx.sound('sparkle', { at: 0.15, volume: 0.35 });

@@ -1,6 +1,42 @@
 import { clamp01, defineEffect, ease, fade, fall, keys, lerp, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec2, Vec3 } from '../../core/index.ts';
 import { doodleStar, feltMarker, plasterBandage } from '../../shapes/ambient-cast-signing-doodles.ts';
+
+// Turned 3D plaster cast cylinder with ribbed gauze seams and padded cuffs (centered on Z, tilted horizontally).
+const CAST_BODY_LATHE = {
+  kind: 'lathe' as const,
+  segments: 16,
+  profile: [
+    [0.195, -0.54],
+    [0.2, -0.36],
+    [0.188, -0.22],
+    [0.193, -0.06],
+    [0.18, 0.08],
+    [0.183, 0.24],
+    [0.17, 0.38],
+    [0.166, 0.54],
+  ] as const,
+};
+const CAST_CUFF_L_LATHE = {
+  kind: 'lathe' as const,
+  segments: 16,
+  profile: [
+    [0.182, -0.6],
+    [0.214, -0.585],
+    [0.218, -0.525],
+    [0.194, -0.505],
+  ] as const,
+};
+const CAST_CUFF_R_LATHE = {
+  kind: 'lathe' as const,
+  segments: 16,
+  profile: [
+    [0.165, 0.505],
+    [0.19, 0.525],
+    [0.186, 0.585],
+    [0.156, 0.6],
+  ] as const,
+};
 
 type Param =
   | 'loopWidth'
@@ -41,7 +77,9 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
 
   const cosT = Math.cos(castTilt);
   const sinT = Math.sin(castTilt);
-  const castMidY = -0.18;
+  // Aligns 2D elevated mesh silhouette (0.5*y + sqrt(0.75)*z) with ground-space ribbon/shape y exactly.
+  const castAxisZ = 0.195 * castLen;
+  const castMidY = castAxisZ * Math.sqrt(3);
 
   // Convert local cast coordinates (lx along cast, ly across cast) into world units.
   const toWorld = (lx: number, ly: number): Vec2 => [
@@ -51,7 +89,7 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
 
   // Cursive looping path tucked cleanly inside the plaster cast between both cotton cuffs.
   const spanHalf = castLen * 0.38;
-  const loopPath = (sPos: number): Vec2 => {
+  const loopLocal = (sPos: number): Vec2 => {
     const t = clamp01(sPos);
     // Progressively neater: early loops have loose amplitude wobble; final loop closes cleanly & symmetrically.
     const neat = ease.out(t);
@@ -64,7 +102,24 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
     // Cursive e-loop motion: loops backward at top crest, crosses neatly at baseline.
     const lx = baseLx - Math.sin(phase) * loopRadX * dirSign;
     const ly = -0.04 + (0.5 - 0.5 * Math.cos(phase)) * loopRadY * 1.50 - 0.24 * maxLoopH + looseWobble;
+    return [lx, ly];
+  };
+  const loopPath = (sPos: number): Vec2 => {
+    const [lx, ly] = loopLocal(sPos);
     return toWorld(lx, ly);
+  };
+  // Surface height over the curved top crown of the horizontal plaster cast cylinder resting on the floor.
+  const castRadiusAt = (lx: number): number =>
+    lerp(0.198, 0.17, clamp01((lx / Math.max(castLen * 0.54, 0.01) + 1) * 0.5)) * castLen;
+  const surfZAt = (lx: number, ly: number, lift = 0.065): number => {
+    const r = castRadiusAt(lx);
+    const f = Math.max(-0.92, Math.min(0.92, ly / Math.max(r, 0.05)));
+    return castAxisZ + Math.sqrt(Math.max(0.06, 1 - f * f)) * r + lift;
+  };
+  const loopPath3 = (sPos: number, lift = 0.065, dyOff = 0): Vec3 => {
+    const [lx, ly] = loopLocal(sPos);
+    const [wx, wy] = toWorld(lx, ly);
+    return [wx, wy + dyOff, surfZAt(lx, ly, lift)];
   };
 
   // Drawing timeline: marker glides across 0.10s -> 0.96s, ink & star finish cleanly before cast closes.
@@ -77,22 +132,75 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
   const castReveal = flat
     ? keys([0, 0.38], [0.08, 1], [0.84, 1], [0.90, 0.44], [0.91, 0], [1, 0])
     : keys([0, 0.24], [0.08, 1], [0.85, 1], [0.97, 0], [1, 0]);
-  fx.shape(plasterBandage, {
+  const castAlpha = flat ? 1 : keys([0, 0.55], [0.08, 1], [0.84, 1], [0.97, 0], [1, 0]);
+  fx.mesh({
     name: 'plasterCast',
     at: 0,
     dur: castDur,
-    pos: [0, castMidY],
-    size: [castLen * 0.80, castLen * 0.64],
+    pos: [0, castMidY, castAxisZ],
+    tilt: Math.PI / 2,
+    rot: castTilt,
+    geometry: CAST_BODY_LATHE,
+    size: (u) => castLen * castReveal(u),
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
-    alpha: flat ? 1 : keys([0, 0.55], [0.08, 1], [0.84, 1], [0.97, 0], [1, 0]),
-    glow: soft ? 0.22 : 0,
-    p: {
-      reveal: castReveal,
-      tilt: castTilt,
-      sheen: (u) => ease.inOut(clamp01((u * castDur - 0.82) / 0.50)),
+    alpha: castAlpha,
+    rim: 0.55,
+    emissive: soft ? 0.14 : 0,
+    fallback: {
+      shape: plasterBandage,
+      spec: {
+        at: 0,
+        dur: castDur,
+        pos: [0, castMidY],
+        size: [castLen * 0.80, castLen * 0.64],
+        color: 'primary',
+        color2: 'secondary',
+        color3: 'accent',
+        alpha: castAlpha,
+        glow: soft ? 0.22 : 0,
+        p: {
+          reveal: castReveal,
+          tilt: castTilt,
+          sheen: (u) => ease.inOut(clamp01((u * castDur - 0.82) / 0.50)),
+        },
+      },
     },
+  });
+  fx.mesh({
+    name: 'plasterCast',
+    at: 0,
+    dur: castDur,
+    pos: [0, castMidY, castAxisZ],
+    tilt: Math.PI / 2,
+    rot: castTilt,
+    geometry: CAST_CUFF_L_LATHE,
+    size: (u) => castLen * castReveal(u),
+    color: 'accent',
+    color2: 'primary',
+    color3: 'secondary',
+    alpha: castAlpha,
+    rim: 0.65,
+    emissive: soft ? 0.2 : 0,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'plasterCast',
+    at: 0,
+    dur: castDur,
+    pos: [0, castMidY, castAxisZ],
+    tilt: Math.PI / 2,
+    rot: castTilt,
+    geometry: CAST_CUFF_R_LATHE,
+    size: (u) => castLen * castReveal(u),
+    color: 'accent',
+    color2: 'primary',
+    color3: 'secondary',
+    alpha: castAlpha,
+    rim: 0.65,
+    emissive: soft ? 0.2 : 0,
+    fallback: 'none',
   });
 
   // 2. Main felt-tip marker looping ink trail (bold contrasting secondary ink settling to a crisp matte line).
@@ -108,9 +216,10 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
 
   fx.ribbon({
     name: 'inkLoop',
+    space: 'ground',
     at: drawStart,
     dur: inkDur,
-    path: (sPos) => loopPath(sPos),
+    path: (sPos) => loopPath3(sPos, 0.065),
     head: inkHead,
     tail: inkTail,
     width: flat
@@ -141,12 +250,10 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
 
   fx.ribbon({
     name: 'wetSheen',
+    space: 'ground',
     at: drawStart,
     dur: wetDur,
-    path: (sPos) => {
-      const [px, py] = loopPath(sPos);
-      return [px, py + inkW * 0.12];
-    },
+    path: (sPos) => loopPath3(sPos, 0.09, inkW * 0.12),
     head: wetHead,
     tail: wetTail,
     width: flat
@@ -169,17 +276,19 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
 
   fx.shape(feltMarker, {
     name: 'markerPen',
+    space: 'ground',
+    facing: [0, -0.6, 0.8],
     at: 0.04,
     dur: penDur,
     pos: (u) => {
       const t = 0.04 + u * penDur;
       const p = penProgress(t);
-      const [nx, ny] = loopPath(p);
+      const [nx, ny, nz] = loopPath3(p, 0.06);
       const touchDown = 1 - ease.outCubic(clamp01(t / 0.10));
       const liftOff = ease.inCubic(clamp01((t - 1.00) / 0.20));
       const liftY = (touchDown * 0.26 + liftOff * 0.56) * penSz;
       const liftX = liftOff * 0.20 * dirSign * penSz;
-      return [nx + nibOffX + liftX, ny + nibOffY + liftY];
+      return [nx + nibOffX + liftX, ny + nibOffY * 0.8 + liftY * 0.4, nz + nibOffY * 0.6 + liftY * 0.8];
     },
     size: penQuad,
     rot: (u) => {
@@ -201,13 +310,15 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
   });
 
   // 5. Cheerful marker doodle star popping neatly above the final closed loop before the cast closes.
-  const [endX, endY] = loopPath(1);
+  const [endX, endY, endZ] = loopPath3(1, 0.10);
   const starSize = 0.46 * Math.sqrt(castLen / 2.75) * (0.76 + 0.24 * strokeMul);
   fx.shape(doodleStar, {
     name: 'doodlePop',
+    space: 'ground',
+    facing: 'upright',
     at: 0.88,
     dur: 0.46,
-    pos: [endX - 0.14 * dirSign, endY + 0.36],
+    pos: [endX - 0.14 * dirSign, endY + 0.36, endZ + 0.28],
     size: starSize,
     color: own('doodlePop') ? 'primary' : 'accent',
     color2: own('doodlePop') ? 'secondary' : 'core',
@@ -251,6 +362,7 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
         size: pixel ? [0.055, 0.085] : [0.055, 0.095],
         aspect: pixel ? 1 : [1.4, 2.4],
         sizeOver: speckSizeOver,
+        depthOffset: (p) => -sy + (p.r[3] - 0.5) * 0.55 * p.u,
         color: speckColor,
         alphaOver: flat ? fade(0, 0) : fall(0.45),
         glow: soft ? 0.65 : 0,
@@ -282,6 +394,7 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
     gravity: -1.4,
     size: pixel ? [0.065, 0.095] : [0.065, 0.115],
     sizeOver: moteSizeOver,
+    depthOffset: (p) => -castMidY + (p.r[3] - 0.5) * 1.1,
     color: own('plasterMotes') ? ['primary', 'secondary'] : ['primary', 'accent', 'secondary'],
     alphaOver: flat ? fade(0, 0) : fade(0.14, 0.42),
     glow: soft ? 0.5 : 0,
@@ -292,7 +405,7 @@ function buildCastDoodle(fx: Fx<Param>, calm: boolean): void {
     name: 'plasterCast',
     at: 0.04,
     dur: 1.54,
-    pos: [0, 0.10],
+    pos: [0, castMidY + 0.1],
     color: 'primary',
     intensity: keys([0, 0.25], [s(0.25), 0.75], [s(0.98), 1.05], [s(1.36), 0.65], [1, 0]),
     radius: 3.4,
@@ -322,10 +435,11 @@ export default defineEffect({
     zh: ['石膏涂鸦签名', '石膏绷带', '马克笔涂鸦', '水彩笔圆环', '签名线条', '祝早日康复'],
   },
   events: ['ui.confirm', 'checkpoint', 'debuff.clear'],
+  kind: 'trace',
   timing: 'once',
   duration: DURATION,
-  extent: 2.55,
-  extentMax: 3.75,
+  extent: 2.75,
+  extentMax: 4.0,
   center: [0, 0.20],
   source: 'cast-signing-doodles/doodle-loop-plaster-trail',
   params: {

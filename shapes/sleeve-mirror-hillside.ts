@@ -127,6 +127,7 @@ export const mirrorFrame = defineShape({
   params: { glint: 0.25 },
   glsl: `${OVAL}
 vec4 shape(vec2 uv) {
+  uv *= 1.08; // Match the padded frame quad, keeping all glass coordinates unchanged.
   vec2 centre = vec2(0.0, 0.24);
   float dIn = ovalD(uv, centre, vec2(0.41, 0.53));
   float dOut = ovalD(uv, centre, vec2(0.545, 0.67));

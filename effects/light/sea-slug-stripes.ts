@@ -40,47 +40,53 @@ export default defineEffect({
     const veil = (u: number) => soft ? 1 - smooth((u - 0.44) / 0.53) : 1;
     const profile = (s: number) => Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.48)
       * (0.21 + 0.79 * smooth(s / 0.58) + 0.33 * smooth((s - 0.73) / 0.24));
-    const point = (s: number, u: number, dy: number, dx = 0): [number, number] => {
+    const point = (s: number, u: number, dy: number, dx = 0, dz = 0): [number, number, number] => {
       const k = scale(u);
       const y = curl * Math.sin(5.6 * s + 2.8 + 0.09 * Math.sin(phase + 4 * u)) + 0.28 * (s - 0.5);
-      return [k * (length * (s - 0.5) + dx), k * (y + dy)];
+      const z = curl * 0.95 * Math.sin(4.4 * s + 1.1 + 0.09 * Math.sin(phase + 4 * u)) + 0.26 * (s - 0.5);
+      return [k * (length * (s - 0.5) + dx), k * (y + dy), k * (z + dz)];
     };
 
     // The frilled skirt extends beyond the smooth back; the thin end is the tail.
     fx.ribbon({ name: 'mantle', head: 1, tail: 0, segments: 40, color: ['secondary', 'accent', 'primary'],
-      path: (s, u) => point(s, u, 0), width: u => 1.07 * girth * scale(u), alpha: veil,
+      path: (s, u) => point(s, u, 0, 0, -0.05 * girth), width: u => 1.07 * girth * scale(u), alpha: veil,
       taper: s => profile(s) * (1 + 0.055 * Math.sin(54 * s + phase)) });
     fx.ribbon({ name: 'mantle', head: 1, tail: 0, segments: 40, color: ['secondary', 'primary', 'secondary'], glow: 0,
-      path: (s, u) => point(s, u, 0), width: u => 0.91 * girth * scale(u), taper: profile, alpha: veil });
+      path: (s, u) => point(s, u, 0, 0, 0), width: u => 0.91 * girth * scale(u), taper: profile, alpha: veil });
 
     for (let i = -2; i <= 2; i++) {
       const lean = i * 0.31 + fx.rand.range(-0.07, 0.07);
       fx.ribbon({ name: 'gills', head: 1, tail: 0, segments: 8, color: ['secondary', 'primary', 'accent'], alpha: veil,
-        path: (s, u) => point(0.36, u, 0.19 * girth + fan * s * Math.cos(lean), fan * s * (Math.sin(lean) - 0.38 * s)),
+        path: (s, u) => point(0.36, u, 0.19 * girth + fan * s * Math.cos(lean),
+          fan * s * (Math.sin(lean) - 0.38 * s),
+          0.16 * girth * profile(0.36) + fan * s * 0.58 * Math.sin(lean * 2.2)),
         width: u => fan * 0.24 * scale(u), taper: s => 0.18 + 0.82 * Math.sin(Math.PI * s) });
     }
     for (const side of [-1, 1]) {
       fx.ribbon({ name: 'feelers', head: 1, tail: 0, segments: 18, color: ['secondary', 'primary', 'accent', 'core'], alpha: veil,
         path: (s, u) => point(0.86 + side * 0.046, u, 0.18 * girth + horns * s * (1 - side * 0.13),
-          horns * s * (0.39 + side * 0.3 + 0.14 * Math.sin(3 * s + u * 2))),
+          horns * s * (0.39 + side * 0.3 + 0.14 * Math.sin(3 * s + u * 2)),
+          0.14 * girth * profile(0.86) + horns * s * side * 0.62),
         width: u => 0.128 * scale(u) * girth, taper: s => (0.54 + 0.55 * smooth((s - 0.34) / 0.4)) * (1 - smooth((s - 0.8) / 0.2)) });
     }
 
-    // Each stripe occupies its own track. The outer tracks cool first, not all at once.
+    // Each stripe occupies its own track across the domed back. The outer tracks cool first, not all at once.
     for (let i = 0; i < count; i++) {
       const lane = (i + 0.5) / count - 0.5;
       const span = 0.78 * girth / count;
       const end = linger * (1 - 0.35 * Math.abs(lane));
       const dim = (u: number) => 1 - smooth((u / end) ** (soft ? 1 : 1.45));
-      const path = (t: number, u: number): [number, number] => {
+      const arch = Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(lane) * 1.9) ** 2));
+      const path = (t: number, u: number, zOff = 0): [number, number, number] => {
         const s = 0.07 + 0.85 * t + 0.08 * Math.abs(lane) * (1 - 2 * t);
-        return point(s, u, profile(s) * (lane * 0.78 * girth + 0.014 * Math.sin(13 * s + phase)));
+        return point(s, u, profile(s) * (lane * 0.78 * girth + 0.014 * Math.sin(13 * s + phase)),
+          0, profile(s) * (0.08 + 0.32 * arch) * girth + zOff);
       };
       const taper = (t: number) => profile(0.07 + 0.85 * t) * smooth(t * 9) * smooth((1 - t) * 7);
-      fx.ribbon({ name: 'stripes', path, taper, head: 1, tail: 0, segments: 22,
+      fx.ribbon({ name: 'stripes', path: (t, u) => path(t, u, 0), taper, head: 1, tail: 0, segments: 22,
         color: i % 2 ? 'accent' : 'primary', glow: 0.45,
         width: u => span * width * scale(u) * (soft ? 1 : dim(u)), alpha: soft ? dim : 1 });
-      fx.ribbon({ name: 'filaments', path, taper, head: 1, tail: 0, segments: 22,
+      fx.ribbon({ name: 'filaments', path: (t, u) => path(t, u, 0.03), taper, head: 1, tail: 0, segments: 22,
         color: ['accent', 'core', 'core', 'accent'], glow: 0.88,
         width: u => span * width * 0.67 * scale(u) * (soft ? 1 : Math.sqrt(dim(u))), alpha: soft ? dim : 1 });
     }

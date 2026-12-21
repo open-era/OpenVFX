@@ -41,20 +41,26 @@ export default defineEffect({
     };
     const wash = { seed, streams, front, bleed: quiet ? bleed * 0.65 : bleed, ripple: quiet ? ripple * 0.3 : ripple };
     const bright = fx.look.backdrop === 'light';
-    // The soaked chart lies flat on the receiving surface (the floor of the scene), so the paper, the wash and
-    // the ink are laid in ground space: the 3D host sees the wet map in perspective on the world floor, while the
-    // 2D projection (squash 1) keeps the exact chart it had. The lifted water and ink below travel through the
-    // volume above the paper.
-    fx.shape(chartPaper, {
-      name: 'parchment', space: 'ground', size, color: bright ? 'primary' : 'core', color2: 'accent', color3: 'secondary', glow: 0,
-      p: { fold },
-    });
-    fx.shape(chartWater, {
-      name: 'wash', space: 'ground', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-      p: wash,
-    });
+    // Keep the deckle registered through the paper thickness. A tracing without paper rests directly on the floor.
+    const sheet = fx.partOff('parchment') ? 0 : 0.009 + fold * 0.046;
+    const level = (z: number) => (u: number): [number, number, number] => [0, 0, size(u) * z];
+    for (const ply of [0, 0.5, 1]) {
+      fx.shape(chartPaper, {
+        name: 'parchment', space: 'ground', pos: level(ply * sheet), size,
+        color: bright ? 'primary' : 'core', color2: 'accent', color3: 'secondary', glow: 0,
+        p: { fold, underside: 1 - ply },
+      });
+    }
+    const ridgeHeight = 0.004 + wash.bleed * 0.15;
+    for (const crest of [0, 0.33, 0.66, 1]) {
+      fx.shape(chartWater, {
+        name: 'wash', space: 'ground', pos: level(sheet + 0.004 + crest * (ridgeHeight - 0.004)), size,
+        color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+        p: { ...wash, crest },
+      });
+    }
     fx.shape(chartInk, {
-      name: 'ink', space: 'ground', size, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
+      name: 'ink', space: 'ground', pos: level(sheet + 0.002), size, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
       p: { ...wash, nib },
     });
 
@@ -79,7 +85,7 @@ export default defineEffect({
         name: 'wash', space: 'ground', sprite: 'mote',
         at: Math.max(0, u * span - 0.05), emit: 0.16,
         count: Math.max(2, Math.round(30 * fx.intensity)),
-        from3d: { shape: 'box', at: [0, yUv * radius, 0.03], w: 1.1 * radius, h: 0.5, d: 0.05 },
+        from3d: { shape: 'box', at: [0, yUv * radius, (sheet + ridgeHeight) * radius + 0.03], w: 1.1 * radius, h: 0.5, d: 0.05 },
         dir: -Math.PI / 2, spread: 1.2, tilt: 0.92,
         speed: [0.42 * radius * live, 0.98 * radius * live],
         drag: 1.3, dragZ: 0.9, gravityZ: -1.75 * radius,
@@ -98,7 +104,7 @@ export default defineEffect({
         name: 'ink', space: 'ground', sprite: 'mote',
         at: Math.max(0, u * span - 0.04), emit: 0.14,
         count: Math.max(2, Math.round(18 * fx.intensity)),
-        from3d: { shape: 'box', at: [0, yUv * radius, 0.025], w: 1.05 * radius, h: 0.5, d: 0.04 },
+        from3d: { shape: 'box', at: [0, yUv * radius, (sheet + 0.002) * radius + 0.025], w: 1.05 * radius, h: 0.5, d: 0.04 },
         dir: -Math.PI / 2, spread: 1.1, tilt: 0.78,
         speed: [0.34 * radius * live, 0.92 * radius * live],
         drag: 1.35, dragZ: 0.95, gravityZ: -1.9 * radius,

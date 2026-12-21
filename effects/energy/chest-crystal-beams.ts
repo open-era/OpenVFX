@@ -29,28 +29,34 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const phase = fx.rand.next();
   const tilt = (fx.rand.next() - 0.5) * 0.14;
 
-  // Two curved arm paths: from the crystal at the origin out over the shoulders and down into the arms.
+  // Two curved 3D arm paths: from the crystal at the origin back around the shoulders and forward down into the arms.
   const cosS = Math.cos(splay);
   const sinS = Math.sin(splay);
   const P2x = R * cosS;
   const P2y = -R * sinS;
+  const P2z = (0.40 + 0.45 * bow) * R;
   const P1x = 0.45 * R * cosS + bow * R * sinS;
   const P1y = -0.45 * R * sinS + bow * R * cosS;
+  const P1z = -0.18 * R;
 
   // Energy shimmer along each beam; zero in reduced motion.
   const wave = calm ? 0 : 0.045 * R;
-  const armPath = (side: number, waveU: number): ((s: number, u: number) => [number, number]) => (s, u) => {
+  const armPath = (side: number, waveU: number): ((s: number, u: number) => [number, number, number]) => (s, u) => {
     const m = 1 - s;
     const bx = 2 * m * s * P1x + s * s * P2x;
     const by = 2 * m * s * P1y + s * s * P2y;
-    const w = wave * Math.sin(Math.PI * s) * Math.sin(TAU * (1.4 * s - 2 * waveU * u));
-    return [side * (bx + sinS * w), by + cosS * w];
+    const bz = 2 * m * s * P1z + s * s * P2z;
+    const env = wave * Math.sin(Math.PI * s);
+    const arg = TAU * (1.4 * s - 2 * waveU * u);
+    const w = env * Math.sin(arg);
+    const wz = env * 0.55 * Math.cos(arg);
+    return [side * (bx + sinS * w), by + cosS * w, bz + wz];
   };
 
   // Static point along a beam, without the shimmer (s = 0 at the crystal, 1 at the hand).
-  const onBeam = (side: number, s: number): [number, number] => {
+  const onBeam = (side: number, s: number): [number, number, number] => {
     const m = 1 - s;
-    return [side * (2 * m * s * P1x + s * s * P2x), 2 * m * s * P1y + s * s * P2y];
+    return [side * (2 * m * s * P1x + s * s * P2x), 2 * m * s * P1y + s * s * P2y, 2 * m * s * P1z + s * s * P2z];
   };
 
   // Pulse packet: a bright head racing from the crystal to the hand, its tail draining into the hand as it arrives.
@@ -84,7 +90,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // ---- 1. Halo behind the crystal: a soft light in soft styles, a breathing ring of light in flat ones.
   if (soft) {
     fx.shape(glow, {
-      name: 'halo', size: (u) => haloSize * (0.92 + 0.12 * beat(u)),
+      name: 'halo', pos: [0, 0, -0.22 * S], facing: 'upright',
+      size: (u) => haloSize * (0.92 + 0.12 * beat(u)),
       color: 'primary', color2: 'core', glow: 0.8,
       alpha: (u) => 0.3 + 0.32 * beat(u),
       p: { radius: 0.94, power: 2 },
@@ -92,7 +99,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   } else {
     fx.shape(ring, {
-      name: 'halo', size: haloSize,
+      name: 'halo', pos: [0, 0, -0.22 * S], facing: 'upright',
+      size: haloSize,
       color: 'accent', color2: 'core', glow: 0.5,
       alpha: (u) => 0.6 + 0.4 * beat(u),
       p: { radius: (u) => 0.42 + 0.1 * beat(u), width: 0.14, bloom: 0.5 },
@@ -102,7 +110,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // Opening flare: one ring of light bursting out from the crystal when the effect starts.
   fx.shape(ring, {
-    name: 'halo', loop: false, dur: 0.5, size: haloSize * 1.05,
+    name: 'halo', loop: false, dur: 0.5, pos: [0, 0, -0.14 * S], facing: 'upright', size: haloSize * 1.05,
     color: 'accent', color2: 'core', glow: 0.85,
     alpha: fall(0.15, ease.out),
     p: { radius: ramp(0.18, 0.9, ease.outCubic), width: ramp(0.15, 0.02, ease.out), bloom: 0.9 },
@@ -147,10 +155,18 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // ---- 4. Sparks shed off the beams and drifting motes around the crystal.
   const sparkDir = (side: number): number => (side > 0 ? Math.PI / 2 - splay : Math.PI / 2 + splay);
   for (const side of [1, -1] as const) {
+    const b0 = onBeam(side, 0.1);
+    const b1 = onBeam(side, 0.82);
+    const spanX = Math.max(0.1, Math.abs(b1[0] - b0[0]));
     fx.sprites({
       name: 'sparks', sprite: 'spark', rate: sparks * fx.intensity * 0.5,
       life: [0.3, 0.5],
-      from: { shape: 'line', from: onBeam(side, 0.1), to: onBeam(side, 0.82) },
+      from: { shape: 'line', from: [b0[0], b0[1]], to: [b1[0], b1[1]] },
+      depthOffset: (p) => {
+        const s = 0.1 + 0.72 * clamp01(Math.abs(p.x - b0[0]) / spanX);
+        const bz = 2 * (1 - s) * s * P1z + s * s * P2z;
+        return bz + (p.r[3] - 0.5) * 0.45 * R * p.u;
+      },
       dir: sparkDir(side), spread: calm ? 0.3 : 0.65,
       speed: calm ? [0.4, 1.0] : [0.9 * k, 2.1 * k],
       gravity: 1.6, drag: 2.4,
@@ -163,6 +179,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'motes', sprite: 'mote', rate: motes * fx.intensity,
     life: [0.5, 1],
     from: { shape: 'disc', r: S * 0.75 },
+    depthOffset: (p) => (p.r[3] - 0.5) * S * 1.4 + (p.r[2] - 0.5) * 0.5 * S * p.u,
     speed: [0.15 * k, 0.55 * k],
     gravity: -0.5, drag: 1.6,
     wobble: calm ? undefined : { amp: 0.12, freq: 2.2 },
@@ -173,9 +190,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
     color: ['secondary', 'primary', 'core'], glow: 0.9, close: spriteClose,
   });
 
-  // ---- 5. The chest crystal itself, with a hot core in soft styles.
+  // ---- 5. The chest crystal itself, standing upright in space with parallax from its halo behind and hot core in front.
+  // Kept as an upright shape (not fx.mesh) because fx.mesh marks the effect ground-anchored, burying the downward beams.
   fx.shape(chestCrystal, {
-    name: 'crystal', size: S,
+    name: 'crystal', pos: [0, 0, 0], facing: 'upright', size: S,
     rot: (u) => tilt + (calm ? 0 : 0.035 * Math.sin(TAU * (n * u + phase))),
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.35,
     p: { gleam: (u) => 0.12 + 0.66 * beat(u) },
@@ -183,7 +201,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
   if (soft) {
     fx.shape(glow, {
-      name: 'crystal', size: S * 0.86,
+      name: 'crystal', pos: [0, 0, 0.1 * S], facing: 'upright', size: S * 0.86,
       color: 'core', color2: 'accent', glow: 0.85,
       alpha: (u) => 0.42 + 0.36 * beat(u),
       p: { radius: 0.9, power: 2.2 },
@@ -191,7 +209,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   } else {
     fx.shape(disc, {
-      name: 'crystal', size: S * 0.38,
+      name: 'crystal', pos: [0, 0, 0.1 * S], facing: 'upright', size: S * 0.38,
       color: 'core', color2: 'accent', glow: 0.55,
       alpha: (u) => 0.5 + 0.35 * beat(u),
       p: { radius: 0.8, hole: -0.1, bloom: 0.6 },
@@ -202,7 +220,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // ---- 6. Hand flares: a starburst at each hand as the pulse arrives.
   for (const side of [1, -1] as const) {
     fx.shape(burst, {
-      name: 'tips', pos: [side * P2x, P2y],
+      name: 'tips', pos: [side * P2x, P2y, P2z],
       size: (u) => tipSize * (0.6 + 0.75 * flare(u)),
       rot: side * 0.22 + tilt,
       color: 'accent', color2: 'core', color3: 'primary', glow: 0.9,

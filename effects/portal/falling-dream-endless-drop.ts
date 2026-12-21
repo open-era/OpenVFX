@@ -23,16 +23,12 @@ const UP = Math.PI / 2;
 
 /** Shared builder for full motion and reduced motion (`calm`). */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const spacing = fx.p.doorSpacing;
-  const glowAmt = fx.p.transomGlow;
+  const { doorSpacing: spacing, transomGlow: glowAmt, fallSpeed, columnHeight: colH, doorWidth: doorW,
+    panes: paneCount, beamReach, airDensity } = fx.p as Record<Params, number>;
   // Whole doorway cycles per 2 s period so the rising column wraps without a jump at U = 1.
-  const cycles = calm ? 0 : Math.round(fx.p.fallSpeed);
-  const speedNorm = fx.p.fallSpeed / 2;
-  const colH = fx.p.columnHeight;
-  const doorW = fx.p.doorWidth;
-  const panes = Math.round(fx.p.panes);
-  const beamReach = fx.p.beamReach;
-  const airDensity = fx.p.airDensity;
+  const cycles = calm ? 0 : Math.round(fallSpeed);
+  const speedNorm = fallSpeed / 2;
+  const panes = Math.round(paneCount);
   const k = Math.sqrt(fx.intensity);
 
   const soft = fx.look.edge > 0.2;
@@ -77,7 +73,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'beams',
       loop: false,
       dur: OPEN,
-      pos: [beamX, 0],
+      pos: [beamX, 0, beamHalfW * 0.72 * Math.sin(0.26)],
+      facing: [Math.sin(0.26), 0, Math.cos(0.26)],
       size: [beamHalfW, colH],
       color: 'accent',
       color2: 'core',
@@ -88,7 +85,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(transomBeams, {
       name: 'beams',
       at: OPEN,
-      pos: [beamX, 0],
+      pos: [beamX, 0, beamHalfW * 0.72 * Math.sin(0.26)],
+      facing: [Math.sin(0.26), 0, Math.cos(0.26)],
       size: [beamHalfW, colH],
       color: 'accent',
       color2: 'core',
@@ -100,37 +98,29 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 2. Architectural doorframes (`frames`): lintels, cornice headers, jamb legs and window mullions.
-  fx.shape(transomFrames, {
-    name: 'frames',
-    loop: false,
-    dur: OPEN,
-    pos: [colX, 0],
-    size: [colHalfW, colH],
-    color: 'secondary',
-    color2: 'accent',
-    color3: 'primary',
-    glow: 0.14,
-    p: introP,
-  });
-  fx.shape(transomFrames, {
-    name: 'frames',
-    at: OPEN,
-    pos: [colX, 0],
-    size: [colHalfW, colH],
-    color: 'secondary',
-    color2: 'accent',
-    color3: 'primary',
-    glow: 0.14,
-    p: shared,
-    close: closeCol,
-  });
+  // Jambs and mullions sit behind the projecting cornices and lintels.
+  for (const trim of [0, 1]) {
+    const z = trim * doorW * 0.045;
+    fx.shape(transomFrames, {
+      name: 'frames', loop: false, dur: OPEN,
+      pos: [colX, 0, z], facing: 'upright', size: [colHalfW, colH],
+      color: 'secondary', color2: 'accent', color3: 'primary', glow: 0.14,
+      p: { ...introP, trim },
+    });
+    fx.shape(transomFrames, {
+      name: 'frames', at: OPEN,
+      pos: [colX, 0, z], facing: 'upright', size: [colHalfW, colH],
+      color: 'secondary', color2: 'accent', color3: 'primary', glow: 0.14,
+      p: { ...shared, trim }, close: closeCol,
+    });
+  }
 
   // ---- 3. Glowing transom window panes (`transoms`): warm beside the falling figure, dimmed above and below.
   fx.shape(transomPanes, {
     name: 'transoms',
     loop: false,
     dur: OPEN,
-    pos: [colX, 0],
+    pos: [colX, 0, -0.035 * doorW], facing: 'upright',
     size: [colHalfW, colH],
     color: 'primary',
     color2: 'core',
@@ -141,7 +131,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(transomPanes, {
     name: 'transoms',
     at: OPEN,
-    pos: [colX, 0],
+    pos: [colX, 0, -0.035 * doorW], facing: 'upright',
     size: [colHalfW, colH],
     color: 'primary',
     color2: 'core',
@@ -169,13 +159,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 4. Vertical air-rush ribbons (`airStreams`): sleek wind bands sweeping upward along the fall line.
   const streamSpread = Math.max(0.6, beamReach * 0.52);
   const streamX = [-streamSpread * 1.02, -streamSpread * 0.28, colX + 0.74 * doorW];
-  const streamDur = PERIOD / Math.max(1, Math.min(2, Math.round(fx.p.fallSpeed * 0.65)));
+  const streamDur = PERIOD / Math.max(1, Math.min(2, Math.round(fallSpeed * 0.65)));
   const streamW = (flat ? 0.08 : 0.075) * (0.85 + 0.15 * speedNorm);
   // Shrink ribbon width to 0 first (solid close for flat themes), then zero alpha so no idle vertices remain at release end.
   const streamClose = { size: keys([0, 1], [0.35, 0]), alpha: keys([0, 1], [0.36, 1], [0.44, 0]) };
 
   for (let i = 0; i < streamX.length; i += 1) {
-    const xBase = streamX[i] ?? 0;
+    const xBase = streamX[i]!;
+    const zBase = (1 - i) * doorW * 0.52;
     const sway = (i === 1 ? -1 : 1) * 0.08;
     const delay = (i / streamX.length) * streamDur;
     const ySpan = colH * 0.86;
@@ -186,7 +177,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         name: 'airStreams',
         at: OPEN * 0.4,
         dur: PERIOD,
-        path: (s) => [xBase + Math.sin(s * Math.PI) * sway * 0.55, (s * 2 - 1) * ySpan * 0.66],
+        path: (s) => [xBase + Math.sin(s * Math.PI) * sway * 0.55, (s * 2 - 1) * ySpan * 0.66, zBase + sway * Math.cos(s * Math.PI)],
         head: 1,
         tail: 0,
         width: (u) => streamW * (0.48 + 0.52 * pulse(1)(u)),
@@ -205,6 +196,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         path: (s, u) => [
           xBase + Math.sin((s + u) * Math.PI * 1.5) * sway,
           -ySpan + s * (2 * ySpan),
+          zBase + sway * Math.cos((s + u) * Math.PI * 1.5),
         ],
         head: (u) => ease.out(clamp01(u * 1.36)),
         tail: (u) => ease.in(clamp01((u - 0.24) / 0.76)),
@@ -224,7 +216,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Longest life is 1 s (divides the 2 s period exactly so the loop closes seamlessly).
   if (airDensity > 0) {
     const heightScale = Math.min(1.15, colH / 2.2);
-    const liftGrav = -(calm ? 0.55 : (1.35 + 0.95 * fx.p.fallSpeed) * heightScale);
+    const liftGrav = -(calm ? 0.55 : (1.35 + 0.95 * fallSpeed) * heightScale);
     const launchSpeed = calm ? ([0.15, 0.35] as const) : ([0.25 * heightScale, 0.65 * heightScale] as const);
     const boxW = Math.max(0.9, doorW * 0.85 + beamReach * 0.82);
     const boxCenterX = colX - 0.22 * doorW - beamReach * 0.32;
@@ -260,6 +252,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       color: ['core', 'accent', 'primary'],
       glow: soft ? 0.9 : 0.35,
       each: clipBounds,
+      depthOffset: (p) => (p.r[3] - 0.5) * doorW * (1 + 0.5 * p.u),
       close: { size: keys([0, 1], [0.3, 0]) },
     });
 
@@ -283,6 +276,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       color: ['core', 'primary', 'accent'],
       glow: soft ? 0.9 : 0.35,
       each: clipBounds,
+      depthOffset: (p) => (p.r[3] - 0.5) * doorW * (1 + 0.5 * p.u),
     });
   }
 
@@ -310,6 +304,7 @@ export default defineEffect({
   id: 'portal.falling-dream-endless-drop',
   title: 'Falling Dream Endless Drop',
   category: 'portal',
+  kind: 'lamprow',
   source: 'falling-dream-endless-drop/transom-glow-along-the-fall-line',
   use: 'A surreal endless fall beside a rising column of glowing transom windows; play centred on the falling character and stop when they wake or land.',
   find: {

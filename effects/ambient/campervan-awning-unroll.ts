@@ -44,7 +44,9 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
   const teeth = Math.round(11 - 5 * gn);
   const startAngle = 0.45;
   const housingSizeQ = housingSize * 1.06;
-  const hubY = -0.1 * housingSizeQ;
+  const lift = 1.02 * housingSize;
+  const zStep = fx.rand.range(0.18, 0.22) * housingSizeQ;
+  const hubY = lift - 0.1 * housingSizeQ;
   const ratchetQ = housingSize * 0.98;
   const armReach = Math.max(0.46, Math.min(0.68, 0.42 + 0.22 * crankLength));
   const armQuad = housingSize * (0.98 + 0.34 * crankLength);
@@ -66,12 +68,40 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
     return 0.34 + 0.66 * Math.pow(1 - phase, 2.4);
   };
 
+  // Solid bevelled cassette bar and cylindrical gearbox casing behind the upright painted faceplate.
+  const cassetteGeo = {
+    kind: 'extrude' as const, depth: 0.34, bevel: 0.04,
+    outline: [
+      [-0.76, 0.47], [0.76, 0.47], [0.82, 0.53], [0.82, 0.78],
+      [0.76, 0.84], [-0.76, 0.84], [-0.82, 0.78], [-0.82, 0.53],
+    ],
+  } as const;
+  const gearboxGeo = {
+    kind: 'extrude' as const, depth: 0.26, bevel: 0.04,
+    outline: Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * TAU;
+      return [Math.cos(a) * 0.62, -0.1 + Math.sin(a) * 0.62] as const;
+    }),
+  };
+
   // ---- 1) Cast-metal campervan awning crank housing & striped roller cassette bar
+  fx.mesh({
+    name: 'housing', geometry: cassetteGeo, at: GROW, variation: 0,
+    pos: [0, 0.17 * housingSizeQ, lift], size: housingSizeQ,
+    color: 'primary', color2: 'secondary', color3: hiRole('housing'),
+    rim: 0.55, fallback: 'none', close: solidClose,
+  });
+  fx.mesh({
+    name: 'housing', geometry: gearboxGeo, at: GROW, variation: 0,
+    pos: [0, 0.13 * housingSizeQ, lift], size: housingSizeQ,
+    color: 'secondary', color2: 'primary', color3: hiRole('housing'),
+    rim: 0.5, fallback: 'none', close: solidClose,
+  });
   fx.shape(awningCrankHousing, {
-    name: 'housing',
+    name: 'housing', facing: 'upright',
     loop: false,
     dur: GROW,
-    pos: [0, 0],
+    pos: [0, lift, 0.015 * housingSizeQ],
     size: housingSizeQ,
     color: 'primary',
     color2: 'secondary',
@@ -85,9 +115,9 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
     },
   });
   fx.shape(awningCrankHousing, {
-    name: 'housing',
+    name: 'housing', facing: 'upright',
     at: GROW,
-    pos: [0, 0],
+    pos: [0, lift, 0.015 * housingSizeQ],
     size: housingSizeQ,
     color: 'primary',
     color2: 'secondary',
@@ -104,10 +134,10 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 2) Exposed sawtooth ratchet wheel and spring-loaded pawl snapping into each ratchetGap valley
   fx.shape(ratchetGearPawl, {
-    name: 'ratchet',
+    name: 'ratchet', facing: 'upright',
     loop: false,
     dur: GROW,
-    pos: [0, hubY],
+    pos: [0, hubY, zStep * 0.85],
     size: ratchetQ,
     color: 'primary',
     color2: 'secondary',
@@ -122,9 +152,27 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
     },
   });
   fx.shape(ratchetGearPawl, {
-    name: 'ratchet',
+    name: 'ratchet', facing: 'upright',
     at: GROW,
-    pos: [0, hubY],
+    pos: [0, hubY, zStep * 0.42],
+    size: ratchetQ,
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'primary',
+    glow: 0.15,
+    alpha: flat ? 1 : 0.72,
+    p: {
+      scale: 1,
+      angle: crankAngle,
+      gap: ratchetGap,
+      px,
+    },
+    close: solidClose,
+  });
+  fx.shape(ratchetGearPawl, {
+    name: 'ratchet', facing: 'upright',
+    at: GROW,
+    pos: [0, hubY, zStep * 0.92],
     size: ratchetQ,
     color: 'primary',
     color2: 'secondary',
@@ -154,7 +202,7 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
       const head = crankAngle(u);
       const span = calm ? 0.55 : 0.72 + 0.14 * revs;
       const a = head + (1 - s) * span;
-      return [Math.cos(a) * knobR, hubY + Math.sin(a) * knobR];
+      return [Math.cos(a) * knobR, hubY + Math.sin(a) * knobR, zStep * (1.35 + 0.35 * s)];
     },
     width: arcW,
     taper: (s) => 0.15 + 0.85 * s,
@@ -169,10 +217,10 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 4) Short steel crank arm & ergonomic handle knob turning steadily around the shaft
   fx.shape(campervanCrankArm, {
-    name: 'crankArm',
+    name: 'crankArm', facing: 'upright',
     loop: false,
     dur: GROW,
-    pos: [0, hubY],
+    pos: [0, hubY, zStep * 1.85],
     size: armQuad,
     color: 'secondary',
     color2: 'primary',
@@ -187,9 +235,27 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
     },
   });
   fx.shape(campervanCrankArm, {
-    name: 'crankArm',
+    name: 'crankArm', facing: 'upright',
     at: GROW,
-    pos: [0, hubY],
+    pos: [0, hubY, zStep * 1.38],
+    size: armQuad,
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'primary',
+    glow: 0.15,
+    alpha: flat ? 1 : 0.65,
+    p: {
+      scale: 1,
+      angle: crankAngle,
+      reach: crankLength,
+      px,
+    },
+    close: solidClose,
+  });
+  fx.shape(campervanCrankArm, {
+    name: 'crankArm', facing: 'upright',
+    at: GROW,
+    pos: [0, hubY, zStep * 1.85],
     size: armQuad,
     color: 'secondary',
     color2: 'primary',
@@ -209,9 +275,9 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
   if (clickBurst > 0) {
     const burstSize = (0.34 + 0.16 * housingSize) * (0.55 + 0.45 * clickBurst);
     fx.shape(ratchetClickSpark, {
-      name: 'clickFlash',
+      name: 'clickFlash', facing: 'upright',
       at: GROW,
-      pos: pawlPos,
+      pos: [pawlPos[0], pawlPos[1], zStep * 1.15],
       size: burstSize,
       color: hiRole('clickFlash'),
       color2: 'primary',
@@ -228,10 +294,10 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
     });
     // Final locking click spark right at stop() while the pawl is still full size before the housing shrinks away.
     fx.shape(ratchetClickSpark, {
-      name: 'clickFlash',
+      name: 'clickFlash', facing: 'upright',
       when: 'stop',
       dur: 0.16,
-      pos: pawlPos,
+      pos: [pawlPos[0], pawlPos[1], zStep * 1.15],
       size: burstSize * 1.15,
       color: hiRole('clickFlash'),
       color2: 'primary',
@@ -264,6 +330,7 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       count: Math.max(4, Math.round(rate * 0.35)),
       life: [0.45, 0.85],
+      depthOffset: (p) => zStep + (p.r[3] - 0.5) * 1.1 * housingSizeQ * (0.4 + 0.7 * p.u),
       from: { shape: 'ring', r: 0.74 * housingSize, at: [0, hubY - 0.06 * housingSize] },
       dir: UP,
       spread: 2.5,
@@ -283,6 +350,7 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       rate,
       life: [0.45, 1.0],
+      depthOffset: (p) => zStep + (p.r[3] - 0.5) * 1.2 * housingSizeQ * (0.4 + 0.8 * p.u),
       from: { shape: 'ring', r: 0.76 * housingSize, at: [0, hubY - 0.06 * housingSize] },
       dir: UP,
       spread: 2.5,
@@ -305,6 +373,7 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       count: Math.max(4, Math.round(rate * 0.35)),
       life: [0.2, 0.34],
+      depthOffset: (p) => zStep + (p.r[3] - 0.5) * 1.1 * housingSizeQ * (0.4 + 0.7 * p.u),
       from: { shape: 'ring', r: 0.72 * housingSize, at: [0, hubY - 0.06 * housingSize] },
       dir: UP,
       spread: 2.5,
@@ -323,7 +392,7 @@ function buildAwning(fx: Fx<Param>, calm: boolean): void {
   fx.light({
     name: 'light',
     at: GROW,
-    pos: [0.1 * housingSize, 0.1 * housingSize],
+    pos: [0.1 * housingSize, lift + 0.1 * housingSize],
     color: 'primary',
     radius: housingSize * 2.4,
     intensity: (u) => 0.45 + 0.35 * clickPulse(u),
@@ -355,7 +424,7 @@ export default defineEffect({
   attack: GROW,
   release: RELEASE,
   extent: 2.35,
-  center: [0, -0.25],
+  center: [0, 1.05],
   // At housingSize 1.65, crankLength 1.45, dustFall 1.8: crankArm quad reaches 2.43 from hub (-0.17) and falling dust reaches y ≈ -3.65 (3.40 below center).
   extentMax: 4.05,
   elemental: true,

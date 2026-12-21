@@ -51,6 +51,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
     calm: calm ? 1 : 0,
   };
 
+  // 3D staging: z runs toward the viewer and the row stands upright in space on the play plane z = 0,
+  // turned a little across the room so its ends recede. The light spill gilds the back wall behind the
+  // row, the rail and cords hang behind the screen faces, the screen bodies hang at the play plane, and
+  // the flicker bars ride just in front of the glass. The 2D view ignores z and facing, so its
+  // straight-on projection keeps every curve, colour and timing.
+  const YAW = 0.12;
+  const FACE: [number, number, number] = [Math.sin(YAW), 0, Math.cos(YAW)];
+  const WALL_Z = -0.5;
+  const RAIL_Z = -0.2;
+  const SCREEN_Z = 0;
+  const GLASS_Z = 0.06;
+
   // ---- 1. Light spill behind each screen, the first thing on the wall as the room darkens.
   fx.shape(hangingScreens, {
     name: 'spill',
@@ -58,6 +70,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color: 'primary',
     color2: 'secondary',
     glow: soft ? 0.7 : 0,
+    facing: FACE,
+    pos: [0, 0, WALL_Z],
     p: { ...common, mode: 2 },
     close,
   });
@@ -70,6 +84,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color2: 'accent',
     color3: 'primary',
     glow: 0,
+    facing: FACE,
+    pos: [0, 0, RAIL_Z],
     p: {
       extX: halfW,
       extY: halfH,
@@ -91,6 +107,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color2: 'secondary',
     color3: 'accent',
     glow: 0,
+    facing: FACE,
+    pos: [0, 0, SCREEN_Z],
     p: { ...common, mode: 0 },
     close,
   });
@@ -103,6 +121,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color2: 'accent',
     color3: 'primary',
     glow: soft ? 0.75 : 0,
+    facing: FACE,
+    pos: [0, 0, GLASS_Z],
     p: { ...common, mode: 1 },
     close,
   });
@@ -116,6 +136,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rate: 7 * n * fx.intensity,
     life: [0.5, 0.75],
     from: { shape: 'box', at: [0, -0.06], w: boxW, h: boxH },
+    // Shed flecks come loose at staggered depths around the glass, drifting out toward the viewer.
+    depthOffset: p => 0.02 + (p.r[3] - 0.5) * 0.5 * (0.4 + 0.6 * p.u),
     dir: -Math.PI / 2,
     spread: 1.5,
     speed: [0.12, 0.55],

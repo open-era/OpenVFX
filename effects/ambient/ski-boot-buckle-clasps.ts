@@ -18,7 +18,7 @@ const END_SHARE = 0.86;
 
 /** Shared builder for normal and reduced-motion (`calm`) plays. */
 function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
-  const { snapForce, glintSize, springBounce, buckleSize, openAngle } = fx.p;
+  const { snapForce, glintSize, springBounce, buckleSize, openAngle } = fx.p as Record<Param, number>;
   const toothCount = Math.round(fx.p.toothCount);
   const k = Math.sqrt(fx.intensity);
   const n = fx.intensity;
@@ -70,17 +70,26 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
   };
 
   // 1. Stylized ski-boot cuff shell, toothed ratchet rack, hinge, wire bail, and swinging contoured plastic buckle.
-  fx.shape(skiBuckleClasp, {
-    name: 'buckle',
+  const height = 0.72;
+  const recess = height * (2 - Math.sqrt(3));
+  const face = (u: number) => 0.16 * wScale * shrinkCurve(u) - recess;
+  const fade = flat ? 1 : keys([0, 0.72], [0.07, 1], [closeU, 1], [0.95, 0]);
+  fx.mesh({ name: 'buckle', dur: endTime, pos: [0, recess, height], size: u => wScale * shrinkCurve(u),
+    geometry: { kind: 'extrude', depth: 0.30, bevel: 0.045, outline: [
+      [-0.74, -0.33], [-0.68, -0.38], [0, -0.34], [0.68, -0.38], [0.74, -0.33],
+      [0.74, -0.16], [0.67, -0.10], [0, -0.06], [-0.67, -0.10], [-0.74, -0.16],
+    ] }, alpha: fade, color: 'secondary', color2: 'secondary', color3: 'accent', rim: 0.45, fallback: 'none' });
+  for (const layer of [0, 1, 2]) fx.shape(skiBuckleClasp, {
+    name: 'buckle', facing: 'upright', pos: u => [0, height, face(u) + layer * 0.062 * wScale * shrinkCurve(u)],
     dur: endTime,
     size: [wScale, hScale],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
     glow: soft ? 0.56 : 0.08,
-    alpha: flat ? 1 : keys([0, 0.72], [0.07, 1], [closeU, 1], [0.95, 0]),
+    alpha: fade,
     p: {
-      angle: leverAngle,
+      layer, angle: leverAngle,
       locked: (u: number) => (u >= snapU ? 1 : 0),
       sheen: sheenCurve,
       teeth: toothCount,
@@ -91,7 +100,7 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
 
   // 2. Curved motion-arc swoop tracing the outer tip of the buckle wire bail as it swings swiftly down into the notch.
   const pivotX = -0.48 * wScale;
-  const pivotY = -0.04 * hScale;
+  const pivotY = height - 0.04 * hScale;
   const leverRadX = 0.86 * wScale;
   const leverRadY = 0.86 * hScale;
   const arcDur = Math.max(0.22, snapTime + 0.02);
@@ -101,7 +110,8 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
     dur: arcDur,
     path: (s) => {
       const a = lerp(openAngle, 0.05, s);
-      return [pivotX + Math.cos(a) * leverRadX, pivotY + Math.sin(a) * leverRadY];
+      return [pivotX + Math.cos(a) * leverRadX, pivotY + Math.sin(a) * leverRadY,
+        wScale * (0.222 + 0.044 * Math.sin(a)) - recess];
     },
     head: calm ? 0.85 : ramp(0.08, 1, ease.outCubic),
     tail: calm ? 0.15 : keys([0, 0], [0.42, 0], [0.92, 1]),
@@ -115,7 +125,8 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
 
   // 3. Sharp specular white/accent snap glint and crisp expanding click-lock ring right on the catch notch.
   const notchX = 0.36 * wScale;
-  const notchY = 0.02 * hScale;
+  const notchY = height + 0.02 * hScale;
+  const notchZ = 0.23 * wScale - recess;
   const glintDur = Math.max(0.32, endTime - snapTime - 0.04);
   const glintScale = buckleSize * (0.46 + 0.24 * glintSize) * (0.9 + 0.1 * k);
   const glintShrink = (u: number): number => {
@@ -126,7 +137,7 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
     name: 'snapGlint',
     at: snapTime,
     dur: glintDur,
-    pos: [notchX, notchY],
+    facing: 'upright', pos: [notchX, notchY, notchZ],
     size: [glintScale, glintScale],
     color: 'accent',
     color2: own('snapGlint') ? 'accent' : 'core',
@@ -153,6 +164,7 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
       emit: 0.04,
       life: [chipLifeMax * 0.58, chipLifeMax * 0.94],
       from: { shape: 'line', from: [notchX - 0.24 * wScale, notchY - 0.06 * hScale], to: [notchX + 0.18 * wScale, notchY + 0.05 * hScale] },
+      depthOffset: p => notchZ + (p.r[3] - 0.5) * p.u * wScale * snapForce,
       dir: 1.15 + fx.rand.range(-0.35, 0.35),
       spread: 1.7,
       speed: [1.75 * snapForce * k, 3.25 * snapForce * k],
@@ -177,7 +189,8 @@ function buildBuckleClasp(fx: Fx<Param>, calm: boolean): void {
       count: fx.p.snowDust * n,
       emit: 0.08,
       life: [dustLifeMax * 0.5, dustLifeMax * 0.88],
-      from: { shape: 'line', from: [-0.42 * wScale, -0.14 * hScale], to: [0.54 * wScale, -0.12 * hScale] },
+      from: { shape: 'line', from: [-0.42 * wScale, height - 0.14 * hScale], to: [0.54 * wScale, height - 0.12 * hScale] },
+      depthOffset: p => 0.16 * wScale - recess + (p.r[3] - 0.5) * p.u * 0.42 * wScale,
       dir: 1.55,
       spread: 2.2,
       speed: [0.55 * snapForce * k, 1.55 * snapForce * k],
@@ -214,7 +227,7 @@ export default defineEffect({
   id: 'ambient.ski-boot-buckle-clasps',
   title: 'Ski Boot Buckle Clasps',
   category: 'ambient',
-  objects: ['buckle'],
+  kind: 'orbit', objects: ['buckle'],
   use: 'Confirm gear equip, winter loadout lock-in, or crisp mechanical catch: a plastic ski-boot buckle swings over its toothed tongue, clicks into the notch with a bright highlight glint, and shakes tiny frost chips down onto the snow.',
   find: {
     en: ['ski boot buckle', 'buckle clasp', 'ratchet click', 'winter gear lock', 'frost chips', 'snap shut'],

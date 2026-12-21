@@ -24,20 +24,21 @@ function build(fx: Fx) {
       tail: (u: number) => front(u - wake),
       bow: (u: number) => bow * (1 + (calm ? 0.02 : 0.16) * Math.sin(beat(u))),
     };
+    const tierZ = (row - 1) * 0.92 * (span / 3.2);
     fx.shape(relayTier, {
-      name: 'crowd', size: radius, close, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'crowd', pos: [0, 0, tierZ - 0.06], facing: 'upright', size: radius, close, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...shared, pass: 0 },
     });
     fx.shape(relayTier, {
-      name: 'links', size: radius, close, color: 'primary', color2: 'accent', glow: 0.42,
+      name: 'links', pos: [0, 0, tierZ], facing: 'upright', size: radius, close, color: 'primary', color2: 'accent', glow: 0.42,
       p: { ...shared, pass: 1 },
     });
     fx.shape(relayTier, {
-      name: 'wristbands', size: radius, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.34,
+      name: 'wristbands', pos: [0, 0, tierZ + 0.05], facing: 'upright', size: radius, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.34,
       p: { ...shared, pass: 2 },
     });
     fx.shape(relayTier, {
-      name: 'chase', size: radius, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.86,
+      name: 'chase', pos: [0, 0, tierZ + 0.08], facing: 'upright', size: radius, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.86,
       p: { ...shared, pass: 3 },
     });
   }

@@ -56,13 +56,21 @@ export default defineEffect({
       p: { seed, count, ridges: Math.round(ridges), spread, bloom, clock: p.clock, depth: p.depth },
     });
 
-    // 2. The fluted colony stands upright above its floor mark.
-    fx.shape(coralPores, { name: 'reef', size, close, pos: [0, root], color: 'secondary', color2: 'primary', color3: 'accent', p });
-    fx.shape(coralPores, { name: 'cups', size, close, pos: [0, root], color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 1 } });
-    fx.shape(coralPores, {
-      name: 'pores', size, close, pos: [0, root], color: styled ? 'primary' : 'gold', color2: styled ? 'accent' : 'bad', color3: 'core',
-      glow: 0.22, p: { ...p, layer: 2 },
-    });
+    // 2. A continuous stone backing supports four terraces of fluted cups.
+    const facing = [0, 0.32, 1] as const;
+    fx.shape(coralPores, { name: 'reef', size, close, facing, pos: [0, root, 0], color: 'secondary', color2: 'primary', color3: 'accent', p });
+    for (let band = 0; band < 4; band++) {
+      const front = size * (0.02 + 0.072 * band);
+      fx.shape(coralPores, {
+        name: 'cups', size, close, facing, pos: [0, root, front],
+        color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, band, layer: 1 },
+      });
+      fx.shape(coralPores, {
+        name: 'pores', size, close, facing, pos: [0, root, front],
+        color: styled ? 'primary' : 'gold', color2: styled ? 'accent' : 'bad', color3: 'core',
+        glow: 0.22, p: { ...p, band, layer: 2 },
+      });
+    }
 
     // 3. A light at the colony sends the pore glow onto the surrounding scene, breathing with the wave that
     //    crosses the colony.

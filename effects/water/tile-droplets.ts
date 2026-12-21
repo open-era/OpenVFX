@@ -46,25 +46,33 @@ export default defineEffect({
 });
 
 function wetPatch(fx: Fx, calm: boolean) {
-  const p = fx.p;
-  const r = p.radius! * Math.sqrt(fx.intensity);
+  const { radius, density, bead, tiles, knit, flare, linger } = fx.p as Record<'radius' | 'density' | 'bead' | 'tiles' | 'knit' | 'flare' | 'linger', number>;
+  const r = radius * Math.sqrt(fx.intensity);
   const size = [r, r * 0.75] as const;
   const close = { size: keys([0, 1], [0.28, 0.86], [0.7, 0.18], [0.86, 0]) };
   const seed = fx.rand.next() * 17;
   const field = {
-    seed, rows: 4.9, density: Math.min(1, p.density! * Math.sqrt(fx.intensity)), bead: p.bead!,
-    phase: (u: number) => u * (calm ? 1 : 2) + seed, linger: p.linger!,
+    seed, rows: 4.9, density: Math.min(1, density * Math.sqrt(fx.intensity)), bead,
+    phase: (u: number) => u * (calm ? 1 : 2) + seed, linger,
   };
+  // The crown is shallower than the largest bead radius so even fine mist stays seated.
+  const height = r * 1.5 * bead / field.rows * 0.78;
   fx.shape(dropletSurface, {
+    space: 'ground', pos: [0, 0, 0],
     name: 'surface', size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-    p: { tiles: p.tiles!, knit: p.knit!, drift: (u) => (calm ? 0 : 0.13) * Math.sin(u * Math.PI * 2) },
+    p: { tiles, knit, drift: (u) => (calm ? 0 : 0.13) * Math.sin(u * Math.PI * 2) },
   });
-  fx.shape(tileBeads, {
-    name: 'beads', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: field,
-  });
+  for (const cap of [0, 0.18, 0.38, 0.56]) {
+    fx.shape(tileBeads, {
+      space: 'ground', pos: [0, 0, height * cap],
+      name: 'beads', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+      p: { ...field, cap },
+    });
+  }
   fx.shape(tileGleams, {
+    space: 'ground', pos: [0, 0, height * 0.59],
     name: 'sparkles', size, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.38,
-    p: { ...field, flare: p.flare! * (calm ? 0.65 : 1) },
+    p: { ...field, flare: flare * (calm ? 0.65 : 1) },
   });
   fx.sound('sparkle', { at: 0.12, pitch: 1.18, volume: 0.16 });
 }

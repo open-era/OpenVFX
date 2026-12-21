@@ -4,6 +4,60 @@
 import { defineShape } from '../core/define.ts';
 
 /**
+ * Low-poly bevelled rounded-square cushion backing for the quilt in 3D space (right, away, height).
+ * Spans [-1, 1] horizontally and [0, 0.11] in height; scaled by quilt half-width at draw time.
+ */
+export const quiltCushion: { readonly kind: 'custom'; readonly positions: readonly number[]; readonly indices: readonly number[] } = (() => {
+  const cr = 0.04 / 0.72;
+  const cornerSegs = 2;
+  const ring2d: [number, number][] = [];
+  const corners: [number, number, number][] = [
+    [1 - cr, -(1 - cr), -Math.PI / 2],
+    [1 - cr, 1 - cr, 0],
+    [-(1 - cr), 1 - cr, Math.PI / 2],
+    [-(1 - cr), -(1 - cr), Math.PI],
+  ];
+  for (const [cx, cy, a0] of corners) {
+    for (let j = 0; j <= cornerSegs; j++) {
+      const a = a0 + (j / cornerSegs) * (Math.PI / 2);
+      ring2d.push([cx + Math.cos(a) * cr, cy + Math.sin(a) * cr]);
+    }
+  }
+  const n = ring2d.length;
+  const levels: [number, number][] = [
+    [0.945, 0],
+    [0.985, 0.036],
+    [0.985, 0.078],
+    [0.96, 0.11],
+  ];
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const [scale, z] of levels) {
+    for (const [x, y] of ring2d) {
+      positions.push(x * scale, y * scale, z);
+    }
+  }
+  const botCenter = levels.length * n;
+  const topCenter = botCenter + 1;
+  positions.push(0, 0, 0, 0, 0, 0.11);
+  for (let lv = 0; lv < levels.length - 1; lv++) {
+    const a0 = lv * n;
+    const b0 = (lv + 1) * n;
+    for (let i = 0; i < n; i++) {
+      const k = (i + 1) % n;
+      indices.push(a0 + i, a0 + k, b0 + k, a0 + i, b0 + k, b0 + i);
+    }
+  }
+  const top0 = (levels.length - 1) * n;
+  for (let i = 0; i < n; i++) {
+    const k = (i + 1) % n;
+    indices.push(botCenter, k, i);
+    indices.push(topCenter, top0 + i, top0 + k);
+  }
+  return { kind: 'custom', positions, indices };
+})();
+
+/**
  * A patchwork quilt seen from above: puffed fabric squares in the three layer colours, seam grooves between
  * them and a stitched binding border around the rounded square, with a faint soft halo in soft themes.
  * c0 and c1 and c2 are the three patch and binding cloth colours.
@@ -81,7 +135,7 @@ export const quiltPatchwork = defineShape({
 export const quiltStitchRun = defineShape({
   name: 'quilt-stitch-run',
   about: 'Running stitches around a quilt border, lit in a travelling wave with a soft glow.',
-  params: { stitches: 6, length: 0.55, width: 0.05, fronts: 1, trail: 0.24, inset: 0.048, calm: 0 },
+  params: { stitches: 6, length: 0.55, width: 0.05, fronts: 1, trail: 0.24, inset: 0.048, calm: 0, phase: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float soft = step(0.2001, EDGE);
   float L = 0.72;
@@ -127,7 +181,7 @@ export const quiltStitchRun = defineShape({
   float q = (side + along) * 0.25;
   float nf = clamp(floor(p_fronts + 0.5), 1.0, 4.0);
   float calm = step(0.5, p_calm);
-  float behind = fract((U + PLAY - q) * nf);
+  float behind = fract((U + p_phase - q) * nf);
   float litRun = exp(-behind / max(p_trail * nf, 0.02));
   float litCalm = 0.78 + 0.22 * sin(U * 12.56637);
   float lit = mix(litRun, litCalm, calm);
@@ -157,7 +211,7 @@ export const quiltStitchRun = defineShape({
 export const quiltNeedles = defineShape({
   name: 'quilt-needles',
   about: 'Four-point needle glints leading the glowing stitch wave around a quilt border.',
-  params: { fronts: 1, calm: 0, needle: 0.094, inset: 0.048 },
+  params: { fronts: 1, calm: 0, needle: 0.094, inset: 0.048, phase: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float soft = step(0.2001, EDGE);
   float L = 0.72;
@@ -171,7 +225,7 @@ export const quiltNeedles = defineShape({
   for (int k = 0; k < 4; k++) {
     float fk = float(k);
     float am = mix(step(fk, nf - 0.5), 1.0, calm);
-    float qF = mix(fract(U + PLAY - fk / nf), 0.125 + fk * 0.25, calm);
+    float qF = mix(fract(U + p_phase - fk / nf), 0.125 + fk * 0.25, calm);
     float s = qF * 4.0;
     float sd = floor(s);
     float t = fract(s);

@@ -43,14 +43,14 @@ export default defineEffect({
     const firstSlit = 1 - inlet / start;
     const bow = (s: number) => Math.sin(Math.PI * s);
 
-    // A single unbroken ray strikes the first slit. The path levels off
-    // through the folds before the separate wavelengths rise out of it.
+    // A single unbroken ray enters diagonally through 3D water and threads the gill windows.
     for (const rim of [false, true]) {
       fx.ribbon({
         name: 'sunbeam', dur: 1.14, segments: 14,
-        path: s => {
+        path: (s): [number, number, number] => {
           const x = start * (1 - s);
-          return [x, Math.max(0, inlet - x) * (0.54 + tilt)];
+          const z = x < inlet ? (inlet - x) * -0.34 : (rim ? 0.04 : 0);
+          return [x, Math.max(0, inlet - x) * (0.54 + tilt), z];
         },
         head: u => u < 0.1 ? firstSlit * (calm ? 1 : ease.out(u / 0.1))
           : firstSlit + (1 - firstSlit) * ease.smooth(Math.min(1, (u - 0.1) / 0.14)),
@@ -66,34 +66,44 @@ export default defineEffect({
       const x = inlet + i * spacing;
       const aperture = (u: number) => calm ? 1 : 0.75 + 0.25 * Math.sin(Math.PI * u);
       const arch = (s: number, u: number) => x + 0.39 * h * (bow(s) - 1) * aperture(u) + (s - 0.5) * 0.16;
+      // Each gill fold curves back around the flank so both 0° and 45° show deep curved arches.
+      const archZ = (s: number, u: number) => (0.85 - bow(s)) * (0.26 - 0.05 * f) * (0.85 + 0.15 * aperture(u)) + (0.06 - 0.1 * f);
       const at = 0.035 + 0.15 * f;
       const dur = 1.37 - at;
       const width = spacing * 0.68 * Math.pow(fx.intensity, 0.2);
       for (const lip of [false, true]) {
         fx.ribbon({
           name: 'gills', at, dur, segments: 16,
-          path: (s, u) => [arch(s, u) + (lip ? width * 0.33 * bow(s) : 0), h * (2 * s - 1)],
+          path: (s, u): [number, number, number] => [
+            arch(s, u) + (lip ? width * 0.33 * bow(s) : 0),
+            h * (2 * s - 1),
+            archZ(s, u) + (lip ? 0.055 * bow(s) : 0),
+          ],
           width: u => width * (lip ? 0.28 : 1) * ease.smooth(envelope(u)),
           taper: s => Math.pow(Math.max(0, bow(s)), 0.72),
           color: lip ? ['primary', 'core', 'accent'] : ['secondary', 'accent', 'secondary'], glow: lip ? 0.35 : 0,
         });
       }
-      // Short combs grow from the outer edge, leaving a clear window at
-      // the centre of each fold for the incoming shaft.
+      // Short combs flare back in depth from the outer edge, leaving a clear window for the incoming shaft.
       for (const side of [-1, 1]) {
         for (let j = 0; j < 4; j++) {
           const s = 0.5 + side * (0.11 + 0.077 * j);
           const length = spacing * (0.76 - j * 0.1);
           fx.ribbon({
             name: 'gills', at, dur, segments: 2,
-            path: (v, u) => [arch(s, u) - v * length, h * (2 * s - 1) + side * length * v * (0.96 - 0.42 * v)],
+            path: (v, u): [number, number, number] => [
+              arch(s, u) - v * length,
+              h * (2 * s - 1) + side * length * v * (0.96 - 0.42 * v),
+              archZ(s, u) - v * length * 0.75,
+            ],
             width: u => width * 0.42 * ease.smooth(envelope(u)), taper: v => 1 - v * v,
             color: ['accent', 'secondary', 'primary'], glow: 0.12,
           });
         }
       }
       fx.shape(burst, {
-        name: 'glints', at: 0.17 + f * 0.15, dur: calm ? 0.78 : 0.55 + f * 0.28, pos: [x, 0],
+        name: 'glints', at: 0.17 + f * 0.15, dur: calm ? 0.78 : 0.55 + f * 0.28,
+        facing: 'upright', pos: [x, 0, archZ(0.5, 0.5) + 0.04],
         size: u => k * (0.21 + f * 0.23) * glitter(u),
         color: 'accent', color2: 'core', rot: tilt, glow: 0.65,
         p: { spikes: 4, sharp: 3, inner: 0.19, jitter: 0 },
@@ -102,7 +112,7 @@ export default defineEffect({
 
     const fan = reach / 1.88;
     fx.shape(gillSpectrum, {
-      name: 'spectrum', at: 0.26, dur: 1.17, pos: [reach / 2, 0], size: [1.22 * fan, 1.22 * 1.63 * Math.pow(fx.intensity, 0.17)],
+      name: 'spectrum', at: 0.26, dur: 1.17, facing: 'upright', pos: [reach / 2, 0, 0], size: [1.22 * fan, 1.22 * 1.63 * Math.pow(fx.intensity, 0.17)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: flat ? 0 : 0.22,
       p: {
         bend, spread, dispersion: fx.recoloured('spectrum') ? 0 : 1,

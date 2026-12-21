@@ -1,7 +1,7 @@
 import { defineEffect, ease, fade, keys, pulse, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { burst, glow, ring } from '../../shapes/basic.ts';
-import { feltPad, trophyCup } from '../../shapes/reward-trophy-polishing-bench.ts';
+import { feltPad, trophyCup, trophyCupGeometry, trophyHandleLeftGeometry, trophyHandleRightGeometry, trophyPlinthGeometry } from '../../shapes/reward-trophy-polishing-bench.ts';
 import { solidRing } from '../../shapes/solid.ts';
 
 type Param =
@@ -51,52 +51,68 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const hot = (part: string): Role => (own(part) || fx.look.backdrop === 'light' ? 'primary' : 'core');
 
   const phase0 = fx.rand.angle();
-  // Centre of the gilt cup's curved bowl in world units.
-  const bowlY = 0.22 * cupR;
   const cupQuad = cupR * CUP_ROOM * k;
+  // Lift so the pedestal plinth stands flush on the floor (z = 0 in ground coordinates).
+  const liftY = 0.74 * cupQuad;
+  // Centre of the gilt cup's curved bowl in world units.
+  const bowlY = liftY + 0.22 * cupR;
   const padSize = Math.max(0.29 * cupR, 0.26) * k;
   const breathe = pulse(1);
+  // Convex front shell outside the 3D cup bowl so the felt pad and swirls sweep over it without clipping.
+  const shellR = Math.max(0.76 * cupR, orbitR * 1.3);
+  const frontZ = (x: number): number =>
+    Math.sqrt(Math.max((0.32 * cupR) ** 2, shellR * shellR - Math.min((shellR * 0.92) ** 2, x * x)));
 
-  const padPosAt = (ang: number): Vec2 => [
-    Math.cos(ang) * orbitR,
-    bowlY + Math.sin(ang) * orbitR * 0.68,
-  ];
+  const padPosAt = (ang: number): Vec3 => {
+    const x = Math.cos(ang) * orbitR;
+    return [x, bowlY + Math.sin(ang) * orbitR * 0.68, frontZ(x)];
+  };
   // Opening angle arrives cleanly at phase0 with matching velocity so the hand-off at OPEN is invisible.
   const introAng = (u: number): number => phase0 + turns * TAU * (OPEN / PERIOD) * (u - 1);
   const loopAng = (u: number): number => phase0 + turns * TAU * u;
 
   // ---- 1. Gilt race cup trophy bowl (opening + standing + proud settling close)
-  fx.shape(trophyCup, {
-    name: 'cup',
-    loop: false,
-    dur: OPEN,
-    size: (u) => cupQuad * (0.25 + 0.75 * ease.outBack(u)),
-    color: 'primary',
-    color2: 'secondary',
-    color3: own('cup') ? 'primary' : 'accent',
-    alpha: flat ? 1 : fade(0.18, 0),
-    glow: 0.45,
-    p: { sheen: sheen * 0.85, sweep: introAng, even: 0, bloom: 0.85 },
-  });
-  fx.shape(trophyCup, {
-    name: 'cup',
-    at: OPEN,
-    size: cupQuad,
-    color: 'primary',
-    color2: 'secondary',
-    color3: own('cup') ? 'primary' : 'accent',
-    glow: 0.5,
-    p: {
-      sheen: (u) => sheen * (0.9 + 0.22 * breathe(u)),
-      sweep: loopAng,
-      even: 0.15,
-      bloom: 0.85,
-    },
-    close: {
-      size: flat ? (e) => (closeCup(e) < 0.26 ? 0 : closeCup(e)) : closeCup,
-      p: { sheen: ramp(1, 1.55), even: ramp(1, 5.5) },
-    },
-  });
+  const cupCloseSize = flat ? (e: number) => (closeCup(e) < 0.26 ? 0 : closeCup(e)) : closeCup;
+  const cupColor3 = own('cup') ? 'primary' : 'accent';
+  const emitCup = (opening: boolean): void => {
+    const timing = opening ? { loop: false as const, dur: OPEN } : { at: OPEN };
+    const alpha = opening && !flat ? fade(0.18, 0) : undefined;
+    const size = opening ? (u: number) => cupQuad * (0.25 + 0.75 * ease.outBack(u)) : cupQuad;
+    const close = opening ? undefined : { size: cupCloseSize };
+    fx.mesh({
+      name: 'cup', ...timing, geometry: trophyPlinthGeometry, size,
+      color: 'secondary', color2: 'secondary', color3: 'primary', alpha, rim: 0.35, emissive: 0.14, close, fallback: 'none',
+    });
+    fx.mesh({
+      name: 'cup', ...timing, geometry: trophyHandleLeftGeometry, size,
+      color: cupColor3, color2: 'secondary', color3: 'primary', alpha, rim: 0.55, emissive: 0.22, close, fallback: 'none',
+    });
+    fx.mesh({
+      name: 'cup', ...timing, geometry: trophyHandleRightGeometry, size,
+      color: cupColor3, color2: 'secondary', color3: 'primary', alpha, rim: 0.55, emissive: 0.22, close, fallback: 'none',
+    });
+    fx.mesh({
+      name: 'cup', ...timing, geometry: trophyCupGeometry, size,
+      color: 'primary', color2: 'secondary', color3: cupColor3, alpha, rim: 0.65, emissive: 0.26, close,
+      fallback: {
+        shape: trophyCup,
+        spec: opening
+          ? {
+              name: 'cup', loop: false, dur: OPEN, pos: [0, liftY], size,
+              color: 'primary', color2: 'secondary', color3: cupColor3, alpha: flat ? 1 : fade(0.18, 0), glow: 0.45,
+              p: { sheen: sheen * 0.85, sweep: introAng, even: 0, bloom: 0.85 },
+            }
+          : {
+              name: 'cup', at: OPEN, pos: [0, liftY], size: cupQuad,
+              color: 'primary', color2: 'secondary', color3: cupColor3, glow: 0.5,
+              p: { sheen: (u) => sheen * (0.9 + 0.22 * breathe(u)), sweep: loopAng, even: 0.15, bloom: 0.85 },
+              close: { size: cupCloseSize, p: { sheen: ramp(1, 1.55), even: ramp(1, 5.5) } },
+            },
+      },
+    });
+  };
+  emitCup(true);
+  emitCup(false);
 
   // ---- 2. Polished sheen halo behind the buffing swirls & pad (keeps pad and swirls crisp in neon)
   const sheenQuad = cupR * (0.94 + 0.18 * Math.min(1.6, sheen)) * RING_ROOM * k;
@@ -105,7 +121,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     fx.shape(glow, {
       name: 'sheen',
       at: OPEN,
-      pos: [0, bowlY],
+      pos: [0, bowlY, 0.66 * cupR],
       size: cupR * (0.88 + 0.24 * sheen) * k,
       color: own('sheen') ? 'primary' : 'accent',
       color2: hot('sheen'),
@@ -118,7 +134,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     fx.shape(solidRing, {
       name: 'sheen',
       at: OPEN,
-      pos: [0, bowlY],
+      pos: [0, bowlY, 0.72 * cupR],
       size: sheenQuad,
       color: own('sheen') ? 'primary' : 'accent',
       color2: 'primary',
@@ -153,12 +169,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
     fx.ribbon({
       name: 'swirl',
       at: OPEN,
-      path: (s, u): Vec2 => {
+      path: (s, u): Vec3 => {
         const headAng = loopAng(u) + offsetAng;
         const a = headAng - (1 - s) * arcSpan;
         // Widens gently along the pass as the pad buffs outward.
         const r = orbitR * radialScale * (0.78 + 0.38 * s + 0.08 * breathe(u));
-        return [Math.cos(a) * r, bowlY + Math.sin(a) * r * 0.68];
+        const x = Math.cos(a) * r;
+        return [x, bowlY + Math.sin(a) * r * 0.68, frontZ(x) - 0.03 * cupR + 0.06 * cupR * s];
       },
       head: 1,
       tail: 0,
@@ -206,7 +223,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'sheen',
       when: 'stop',
       dur: RELEASE * 0.68,
-      pos: [0, bowlY],
+      pos: [0, bowlY, 0.76 * cupR],
       size: sheenQuad * 1.05,
       color: own('sheen') ? 'primary' : 'accent',
       color2: 'primary',
@@ -221,7 +238,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'sheen',
       when: 'stop',
       dur: RELEASE * 0.72,
-      pos: [0, bowlY],
+      pos: [0, bowlY, 0.76 * cupR],
       size: sheenQuad * 1.05,
       color: own('sheen') ? 'primary' : 'accent',
       color2: hot('sheen'),
@@ -239,7 +256,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     when: 'stop',
     at: 0.04,
     dur: RELEASE * 0.52,
-    pos: [-0.2 * cupR, bowlY + 0.16 * cupR],
+    pos: [-0.2 * cupR, bowlY + 0.16 * cupR, 0.8 * cupR],
     size: (u) => (0.35 + 0.22 * sheen) * k * keys([0, 0.2], [0.25, 1], [0.75, 0.85], [1, 0])(u),
     rot: 0.35,
     color: own('sheen') ? 'primary' : 'accent',
@@ -263,6 +280,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     rate: fx.p.sparkles * n,
     life: [0.5, 1],
     from: { shape: 'ring', r: Math.max(0.25, orbitR * 1.05), at: [0, bowlY] },
+    depthOffset: p => (p.r[3] - 0.5) * cupR * 1.6,
     dir: UP,
     spread: 1.5,
     speed: [0.35, 1.05],
@@ -288,6 +306,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     emit: 0.1,
     life: [0.22, 0.36],
     from: { shape: 'ring', r: cupR * 0.45, at: [0, bowlY] },
+    depthOffset: p => (p.r[3] - 0.5) * cupR * 1.5,
     dir: UP,
     spread: 2.2,
     speed: [0.8, 2.2],
@@ -313,6 +332,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       rate: fx.p.lint * n,
       life: [0.5, 1],
       from: { shape: 'disc', r: cupR * 0.62, at: [0, bowlY] },
+      depthOffset: p => (p.r[3] - 0.5) * cupR * 1.6,
       dir: UP,
       spread: 2.2,
       speed: [0.25, 0.85],
@@ -367,9 +387,9 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: OPEN,
-  extent: 2.1,
-  center: [0, 0.25],
-  extentMax: 3.8,
+  extent: 2.35,
+  center: [0, 1.45],
+  extentMax: 4.15,
   elemental: true,
   source: 'trophy-polishing-bench/felt-pad-circle-gilt-cup',
   params: {

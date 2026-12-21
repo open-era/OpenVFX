@@ -5,7 +5,7 @@ import { defineShape } from '../core/define.ts';
 export const knuckleFist = defineShape({
   name: 'knuckle-fist',
   about: 'A bare clenched fist seen from the knuckle side, its four knuckles lifting and tightening on a squeeze.',
-  params: { squeeze: 0 },
+  params: { squeeze: 0, layer: -1 },
   glsl: `
 float rbox(vec2 p, vec2 b, float r) {
   vec2 d = abs(p) - b + r;
@@ -19,6 +19,8 @@ float capsule(vec2 p, vec2 a, vec2 b, float r) {
 }
 vec4 shape(vec2 uv) {
   float sq = clamp(p_squeeze, 0.0, 1.0);
+  bool digit = p_layer >= 0.0 && p_layer < 4.0;
+  if (digit) uv *= vec2(0.78, 0.79);
   float narrow = 1.0 - 0.055 * sq;
   vec2 q = vec2(uv.x / narrow, uv.y);
   float dF = 1.0e3;
@@ -26,8 +28,8 @@ vec4 shape(vec2 uv) {
   float shade = 0.0;
   float gloss = 0.0;
   float edgeDark = 0.0;
-  for (int i = 0; i < 4; i++) {
-    float fi = float(i);
+  if (digit) {
+    float fi = p_layer;
     float x = fi - 1.5;
     float ax = abs(x);
     float cx = x * 0.34;
@@ -58,8 +60,8 @@ vec4 shape(vec2 uv) {
   vec2 tb = vec2(0.235, -0.155 + 0.025 * sq);
   float dThumb = capsule(q, ta, tb, 0.148);
   float dBody = min(min(dF, dPalm), dWrist);
-  float d = min(min(dBody, dWrap), dThumb);
-  float inThumb = step(dThumb, 0.0);
+  float d = digit ? dF : (p_layer > 3.5 ? dThumb : min(dBody, dWrap));
+  float inThumb = step(3.5, p_layer);
   float inWrap = step(dWrap, 0.0) * step(dWrap, dBody) * (1.0 - inThumb);
   float light = clamp(0.46 + 0.46 * q.y + 0.16 * q.x, 0.0, 1.0);
   vec3 col = mix(c0 * 0.82, c0, smoothstep(0.15, 0.75, light));
@@ -91,10 +93,11 @@ vec4 shape(vec2 uv) {
 export const knuckleFlush = defineShape({
   name: 'knuckle-flush',
   about: 'Four red flush blooms over the knuckle crests that spread and warm to a hot centre with each squeeze.',
-  params: { squeeze: 0, heat: 0, spread: 1 },
+  params: { squeeze: 0, heat: 0, spread: 1, finger: 0 },
   glsl: `
 vec4 shape(vec2 uv) {
   float sq = clamp(p_squeeze, 0.0, 1.0);
+  uv *= vec2(0.78, 0.79);
   float narrow = 1.0 - 0.05 * sq;
   vec2 q = vec2(uv.x / narrow, uv.y);
   float hr = max(p_heat, 0.0);
@@ -104,8 +107,8 @@ vec4 shape(vec2 uv) {
   float best = 1.0e3;
   float cov = 0.0;
   vec3 col = c0;
-  for (int i = 0; i < 4; i++) {
-    float fi = float(i);
+  {
+    float fi = p_finger;
     float x = fi - 1.5;
     float ax = abs(x);
     float cx = x * 0.34;

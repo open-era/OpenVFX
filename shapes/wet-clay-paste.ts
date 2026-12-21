@@ -5,7 +5,7 @@ import { defineShape } from '../core/index.ts';
 export const claySlip = defineShape({
   name: 'wet-clay-slip',
   about: 'A trowelled swatch of wet slip with a rolled edge and broken specular bands.',
-  params: { pass: 0, advance: 1, ridges: 5, bend: 0.15, grit: 0.04, gleam: 0.2, gloss: 1, breadth: 1, tinted: 0 },
+  params: { pass: 0, advance: 1, ridges: 5, bend: 0.15, grit: 0.04, gleam: 0.2, gloss: 1, breadth: 1, tinted: 0, layer: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = vec2(uv.x, uv.y / p_breadth);
   q.y -= p_bend * (0.42 - 1.55*q.x*q.x) + 0.034*sin(6.0*q.x + PLAY*5.0);
@@ -32,6 +32,13 @@ export const claySlip = defineShape({
       float shoulder = smoothstep(0.16,0.64,face + 0.28*h);
       float trough = 1.0-smoothstep(-0.67,-0.13,face + 0.17*h);
       body = mix(mix(c0,c1,shoulder),c2,trough);
+    }
+    if (p_layer > 0.0) {
+      float ridge = 0.66 + 0.36*cos(phase - 0.54) + 0.05*lumps;
+      float roll = 1.03 - 9.0*abs(dist + 0.062);
+      float profile = max(roll, ridge * press);
+      float section = max(dist + 0.052*p_layer*p_layer, (p_layer - profile)*0.13);
+      return vec4(body*value,fillw(section,0.05));
     }
     return vec4(inked(body*value,dist),fillw(dist,0.19));
   }

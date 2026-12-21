@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, fall, keys, pulse, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx } from '../../core/index.ts';
 import { stereogramDepthFloat, stereogramDotPoster } from '../../shapes/ambient-hidden-depth-dot-stereogram.ts';
 
 type Params =
@@ -25,14 +25,10 @@ function closePoster(e: number): number {
 
 /** Both normal and reduced-motion versions share one builder; `calm` removes parallax sway and gloss sweeps. */
 function make(fx: Fx<Params>, calm: boolean): void {
-  const density = fx.p.dotDensity;
-  const jitter = fx.p.cellJitter;
-  const tint = fx.p.tintSpread;
-  const relief = fx.p.depthRelief;
-  const scale = fx.p.posterScale;
-  const sway = calm ? 0 : fx.p.gazeSway;
-  const sheen = calm ? 0 : Math.round(fx.p.sheenCycles);
-  const specks = fx.p.specks;
+  const { dotDensity: density, cellJitter: jitter, tintSpread: tint, depthRelief: relief,
+    posterScale: scale, gazeSway, sheenCycles, specks } = fx.p as Record<Params, number>;
+  const sway = calm ? 0 : gazeSway;
+  const sheen = calm ? 0 : Math.round(sheenCycles);
   const k = Math.sqrt(fx.intensity);
 
   const flat = fx.look.solid > 0;
@@ -48,6 +44,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   const posterParams = { density, jitter, tint, relief, sway, sheen, phase };
   const reliefParams = { relief, sway, width: reliefW, phase };
+  // Follow the shader's binocular lock: the crystal peaks halfway through the cycle.
+  const lift = (u: number) => {
+    const lock = calm ? 0.5 : 0.5 - 0.5 * Math.cos(TAU * u);
+    return scale * (0.05 + (0.16 + relief * 0.25) * lock);
+  };
+  const moteDepth = (u: number, r: number) => scale * (0.02 + (0.18 + 0.54 * r) * u);
 
   // ---- Opening: poster sheet unrolls cleanly from a tight horizontal card, handing off seamlessly at OPEN.
   const openStep = (u: number): number => (u < 1 ? 1 : 0);
@@ -56,6 +58,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(stereogramDotPoster, {
     name: 'dotCarpet',
+    facing: 'upright',
+    pos: [0, 0, 0],
     loop: false,
     dur: OPEN,
     size: [openX, openY],
@@ -69,6 +73,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(stereogramDepthFloat, {
     name: 'hiddenRelief',
+    facing: 'upright',
+    pos: (u) => [0, 0, lift(u)],
     loop: false,
     dur: OPEN,
     size: (u) => reliefQuad * ease.outCubic(u),
@@ -84,6 +90,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // twin converging optical gaze-guide ribbons, and buoyant coloured stereogram dot specks.
   fx.shape(stereogramDotPoster, {
     name: 'dotCarpet',
+    facing: 'upright',
+    pos: [0, 0, 0],
     at: OPEN,
     size: [pw, ph],
     color: 'primary',
@@ -96,6 +104,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(stereogramDepthFloat, {
     name: 'hiddenRelief',
+    facing: 'upright',
+    pos: (u) => [0, 0, lift(u)],
     at: OPEN,
     size: reliefQuad,
     color: 'primary',
@@ -119,13 +129,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'gazeGuides',
       at: delay,
       dur: PERIOD,
-      path: (s: number, u: number): Vec2 => {
+      path: (s: number, u: number): [number, number, number] => {
         const startX = side * 0.4 * scale;
         const startY = 0.76 * scale;
         const driftX = Math.sin(u * TAU + phase * TAU) * 0.1 * sway;
         const x = startX * (1 - s) + driftX * s + side * Math.sin(s * Math.PI) * 0.36 * scale;
         const y = startY * (1 - s) + (-0.06 * scale) * s + Math.sin(s * Math.PI) * 0.24 * scale;
-        return [x, y];
+        const z = s * lift(u + i * 0.5) + Math.sin(s * Math.PI) * 0.13 * scale;
+        return [x, y, z];
       },
       head: (u) => ease.outCubic(Math.min(1, u * 1.4)),
       tail: (u) => ease.in(Math.max(0, (u - 0.18) / 0.82)),
@@ -144,6 +155,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (specks > 0) {
     fx.sprites({
       name: 'depthSpecks',
+      depthOffset: (p) => moteDepth(p.u, p.r[3]!),
       sprite: 'mote',
       rate: specks * fx.intensity,
       life: [0.55, 1],
@@ -188,6 +200,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (specks > 0) {
     fx.sprites({
       name: 'depthSpecks',
+      depthOffset: (p) => moteDepth(p.u, p.r[3]!),
       when: 'stop',
       sprite: 'flare',
       count: Math.max(4, specks * 0.4 * k),
@@ -220,6 +233,7 @@ export default defineEffect({
   id: 'ambient.hidden-depth-dot-stereogram',
   title: 'Hidden depth dot stereogram',
   category: 'ambient',
+  kind: 'peel',
   use: 'A 1990s hidden-picture stereogram poster shimmers on screen: fine multi-tint repeating dots fill the framed sheet while a floating 3D crystal relief emerges as the gaze relaxes.',
   find: {
     en: [

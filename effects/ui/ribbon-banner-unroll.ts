@@ -29,17 +29,69 @@ function unfurl(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
     ripple: (u: number) => p.wave! * (calm ? 0.08 : 1 - 0.65 * spread(u)) / reach,
     trim: p.trim!,
   };
-  fx.shape(ribbonBanner, {
-    ...common, name: 'tails', color: 'accent', color2: 'secondary', color3: 'core', p: { ...cloth, layer: 0 },
+  // 3D-first: the cloth's body is a curved ribbon sweeping through depth behind the painted face, while the four
+  // painted layers stand upright in space on their own depth planes as the decorated front face. In flat 2D hosts
+  // the ribbon is drawn first and stays inside the opaque painted cloth, so the 2D sheet keeps every pixel it had.
+  const env = (u: number) => common.size(u) / (reach * k);
+  const spanPx = (u: number) => (0.23 + (p.span! - 0.23) * spread(u)) * k * env(u);
+  const heightPx = (u: number) => p.height! * k * env(u);
+  const wavePx = (u: number) => p.wave! * (calm ? 0.08 : 1 - 0.65 * spread(u)) * k * env(u);
+  const archAmp = (u: number) => (p.arch! * spread(u) + (calm ? 0 : 0.06 * Math.sin(18 * u + phase))) * k * env(u);
+  const bandHalf = (u: number) => {
+    const span = spanPx(u);
+    if (span < 1e-4) return 0;
+    const slope = (2 * Math.abs(archAmp(u))) / span;
+    return (Math.max(0, heightPx(u) - wavePx(u)) * 0.82) / Math.sqrt(1 + slope * slope);
+  };
+  // Curved cloth body woven through depth: it follows the arch's centreline in x/y and sweeps back behind the
+  // painted face toward the rolled ends, breathing gently as the banner opens. Its ends narrow so the depth
+  // sweep never rises past the painted top hem in the lit front view.
+  fx.ribbon({
+    name: 'banner', dur: duration, segments: 28, glow: 0,
+    width: (u: number) => 2 * bandHalf(u),
+    alpha: (u: number) => env(u),
+    taper: (s: number) => 0.70 + 0.30 * Math.sin(Math.PI * s),
+    color: ['secondary', 'primary', 'secondary'],
+    path: (s: number, u: number) => {
+      const tt = 0.9 * (2 * s - 1);
+      return [
+        spanPx(u) * tt,
+        archAmp(u) * (0.45 - tt * tt),
+        -0.06 - 0.36 * tt * tt - 0.03 * (1 + Math.sin(2.5 * tt + 4 * u)) * 0.5,
+      ];
+    },
+  });
+  // A deeper inner fold behind the cloth body gives the sash visible thickness as it curls away from the face.
+  fx.ribbon({
+    name: 'banner', dur: duration, segments: 22, glow: 0,
+    width: (u: number) => 2 * bandHalf(u) * 0.62,
+    alpha: (u: number) => env(u),
+    taper: (s: number) => 0.72 + 0.28 * Math.sin(Math.PI * s),
+    color: ['secondary', 'accent', 'secondary'],
+    path: (s: number, u: number) => {
+      const tt = 0.9 * (2 * s - 1);
+      return [
+        spanPx(u) * tt,
+        archAmp(u) * (0.45 - tt * tt) - 0.02,
+        -0.14 - 0.40 * tt * tt - 0.03 * (1 + Math.sin(2.5 * tt + 4 * u)) * 0.5,
+      ];
+    },
   });
   fx.shape(ribbonBanner, {
-    ...common, name: 'banner', color: 'primary', color2: 'secondary', color3: 'core', p: { ...cloth, layer: 1 },
+    ...common, name: 'tails', pos: [0, 0, -0.12], facing: 'upright',
+    color: 'accent', color2: 'secondary', color3: 'core', p: { ...cloth, layer: 0 },
   });
   fx.shape(ribbonBanner, {
-    ...common, name: 'embroidery', color: 'accent', color2: 'core', p: { ...cloth, layer: 2 },
+    ...common, name: 'banner', pos: [0, 0, 0], facing: 'upright',
+    color: 'primary', color2: 'secondary', color3: 'core', p: { ...cloth, layer: 1 },
   });
   fx.shape(ribbonBanner, {
-    ...common, name: 'rolls', color: 'secondary', color2: 'accent', color3: 'core', p: { ...cloth, layer: 3 },
+    ...common, name: 'embroidery', pos: [0, 0, 0.015], facing: 'upright',
+    color: 'accent', color2: 'core', p: { ...cloth, layer: 2 },
+  });
+  fx.shape(ribbonBanner, {
+    ...common, name: 'rolls', pos: [0, 0, 0.03], facing: 'upright',
+    color: 'secondary', color2: 'accent', color3: 'core', p: { ...cloth, layer: 3 },
   });
   fx.sound('whoosh', { at: 0.05 });
   fx.signal('revealed', p.unroll! + 0.04);

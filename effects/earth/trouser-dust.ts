@@ -1,5 +1,28 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { dustCarrier } from '../../shapes/dust-carrier.ts';
+
+// The trousers hang upright in space, turned about a third of the way toward the viewer's right and leaning
+// back a touch. The two legs are separate upright cards folded along the crotch seam: the left hem swings
+// forward and the right hem back, so the hems sit on separate depth lanes. Each cuff sheds its powder from
+// its own place in space and the grains fan forward and back through depth as they fall.
+const CARD_YAW = 0.58;
+const CARD_PITCH = 0.1;
+const FOLD = 0.3;
+const CARD_Z = 0.04;
+
+/** Upright card normal for a yaw and lean, in effect axes: right, up, toward the viewer. */
+function normal(yaw: number, pitch = CARD_PITCH): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
+
+/** Where point (x, y) of an upright card centred on the seam (0, 0, cz) sits in space. */
+function onCard(yaw: number, cz: number, x: number, y: number, pitch = CARD_PITCH): Vec3 {
+  const sp = Math.sin(pitch), cp = Math.cos(pitch);
+  const sy = Math.sin(yaw), cy = Math.cos(yaw);
+  return [x * cy - y * sp * sy, y * cp, cz - x * sy - y * sp * cy];
+}
 
 export default defineEffect({
   id: 'earth.trouser-dust',
@@ -42,31 +65,49 @@ export default defineEffect({
     const amount = fx.intensity / outlets.length;
     const shake = keys([0, 0], [0.15, 0.096], [0.37, -0.09], [0.64, 0.053], [1, 0]);
     const hold = release + 0.48;
-    fx.shape(dustCarrier, {
-      name: 'source', dur: hold, size: width, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      alpha: keys([0, 0.78], [0.08, 1], [release / hold, 1], [1, 0]),
-      p: { claws, flick: u => shake(Math.min(1, u * hold / release)) },
-    });
+    const kick = (u: number) => shake(Math.min(1, u * hold / release));
+    // Pair of legs (trousers) or one paw: each leg card splits the drawing along the crotch seam.
+    const legs = toes
+      ? [{ yaw: CARD_YAW, half: 0 }]
+      : [{ yaw: CARD_YAW + FOLD, half: -1 }, { yaw: CARD_YAW - FOLD, half: 1 }];
+    for (const leg of legs) {
+      fx.shape(dustCarrier, {
+        name: 'source', dur: hold, size: width, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        alpha: keys([0, 0.78], [0.08, 1], [release / hold, 1], [1, 0]),
+        pos: u => [0, 0, CARD_Z + 0.6 * kick(u)],
+        facing: normal(leg.yaw),
+        p: { claws, flick: kick, half: leg.half },
+      });
+    }
     for (const outlet of outlets) {
       const x = outlet * width;
       const y = width * (toes ? (Math.abs(outlet) < 0.1 ? -0.76 : -0.64) : -0.84);
       const span = width * (toes ? 0.06 : 0.19);
       const from = { shape: 'line' as const, from: [x - span, y] as [number, number], to: [x + span, y] as [number, number] };
+      // The cuff's own place on its leg's card: the two hems then fall on separate depth lanes.
+      const yaw = toes ? CARD_YAW : x < 0 ? CARD_YAW + FOLD : CARD_YAW - FOLD;
+      const cuff = onCard(yaw, CARD_Z, x, y);
       fx.sprites({
         name: 'powder', sprite: 'puff', from, count: 15 * amount, emit: release, life: [0.38, 0.71],
         speed: [0.12 * scatter, scatter], gravity: weight * 0.68, size: [cloud * 0.5, cloud],
         sizeOver: keys([0, 0.23], [0.35, 1], [0.65, 1.24], [1, 0]), alpha: flat ? 0.5 : 0.66,
         color: ['core', 'accent', 'accent'], glow: 0,
+        flight: { from3d: { shape: 'sphere', at: cuff, r: span * 1.3 }, dragZ: 1.25, flowZ: 0.22 * scatter },
+        depthOffset: p => (p.r[0] - 0.5) * 0.5 * p.u,
       });
       fx.sprites({
         name: 'grains', sprite: 'mote', from, count: count * amount, emit: release, life: [0.53, 0.86],
         speed: [0.08, scatter], gravity: weight, size: [grain * 0.65, grain * (flat ? 1.28 : 1.72)],
         sizeOver: keys([0, 0.5], [0.16, 1], [0.61, 0.9], [1, 0]), color: ['core', 'core', 'accent'], glow: 0,
+        flight: { from3d: { shape: 'sphere', at: cuff, r: span * 1.35 }, dragZ: 0.35, flowZ: 0.14 * scatter },
+        depthOffset: p => (p.r[0] - 0.5) * 0.42 * p.u,
       });
       fx.sprites({
         name: 'crumbs', sprite: 'shard', from, count: 12 * amount, emit: release * 0.72, life: [0.48, 0.75],
         speed: [0.22, scatter * 1.12], gravity: weight * 1.24, size: [grain, grain * 1.55],
         sizeOver: keys([0, 0.83], [0.37, 1], [1, 0]), color: ['accent', 'core', 'primary'], glow: 0,
+        flight: { from3d: { shape: 'sphere', at: cuff, r: span * 1.0 }, dragZ: 0.7, flowZ: 0.14 * scatter },
+        depthOffset: p => (p.r[0] - 0.5) * 0.44 * p.u,
       });
     }
     fx.sound('whoosh', { volume: 0.2 });

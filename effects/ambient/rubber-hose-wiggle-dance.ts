@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease, fade, keys, lerp, TAU } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
-import { hoseGlove, hoseHat, hoseSleeve, hoseStand } from '../../shapes/ambient-rubber-hose-wiggle-dance.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
+import { hoseGlove, hoseHatSolid, hoseSleeve, hoseStandSolid } from '../../shapes/ambient-rubber-hose-wiggle-dance.ts';
 
 type Params =
   | 'armStretch'
@@ -13,6 +13,19 @@ type Params =
   | 'popCount';
 
 const DURATION = 0.92;
+
+// Default propSize and the height of the hatstand's foot below the effect origin at that size. The
+// scene is lifted by FLOOR in 3D so the solid stand stands on the floor plane; `center` carries the
+// same lift so the flat 2D projection keeps every part exactly where it was.
+const DEFAULT_PROP = 0.74;
+const FOOT = 0.44 + 0.665 * 0.92;
+const FLOOR = DEFAULT_PROP * FOOT;
+
+/** Upright plate normal in effect axes: right, up, toward the viewer. */
+function face(yaw: number, pitch = 0): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
 
 /** Shared builder for full and reduced-motion versions so they stay in sync. */
 function make(fx: Fx<Params>, calm: boolean): void {
@@ -68,8 +81,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return 0;
   };
 
-  /** Rubber-hose bend displacement (x, y) along arm parameter s in 0..1. */
-  const hosePoint = (s: number, u: number, yShift = 0): readonly [number, number] => {
+  /** Rubber-hose point (x, y, z) along arm parameter s in 0..1; z coils out of plane as the arm extends. */
+  const hosePoint = (s: number, u: number, yShift = 0): readonly [number, number, number] => {
     const ext = extCurve(u);
     const tipX = lerp(xSleeve + 0.12, xHat - prop * 0.28, ext);
     const tipY = lerp(0, yHatRest - 0.06 * prop, ext);
@@ -79,15 +92,23 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const env = Math.sin(s * Math.PI) * (0.12 + 0.88 * Math.pow(ext, 1.35));
     // Reaching phase: loose elbow S-folds travelling down the stretching hose.
     const reachFade = u < holdEnd ? 1 : clamp01(1 - (u - holdEnd) / Math.max(0.08, snapEnd - holdEnd));
-    const travel = Math.sin(s * Math.PI * waves - u * TAU * (calm ? 0.65 : 1.75)) * bend * env * reachFade;
+    const phase = s * Math.PI * waves - u * TAU * (calm ? 0.65 : 1.75);
+    const travel = Math.sin(phase) * bend * env * reachFade;
+    // The depth coil runs a quarter turn out of phase, so the noodle folds through space, not just sideways.
+    const coil = Math.cos(phase) * bend * env * reachFade * 0.85;
     // Snap-back phase: lively damped spring wobble as the arm whips back into shape.
     let snapWob = 0;
+    let snapZ = 0;
     if (u >= holdEnd && u < snapEnd + 0.05) {
       const tw = (u - holdEnd) / Math.max(0.08, snapEnd - holdEnd);
       const decay = Math.exp(-tw * 2.2);
-      snapWob = Math.sin(tw * TAU * (2.2 + 0.8 * snapSpeed) + s * Math.PI * 1.6) * wobbleAmp * decay * env * 1.25;
+      const swing = tw * TAU * (2.2 + 0.8 * snapSpeed) + s * Math.PI * 1.6;
+      snapWob = Math.sin(swing) * wobbleAmp * decay * env * 1.25;
+      snapZ = Math.cos(swing) * wobbleAmp * decay * env * 0.9;
     }
-    return [x, baseLineY + travel + snapWob + yShift];
+    // The hose leans out toward the viewer a little as it reaches for the hat.
+    const z = coil + snapZ + 0.12 * ext * s;
+    return [x, baseLineY + travel + snapWob + yShift + FLOOR, z];
   };
 
   // Hose closes cleanly to 0 width right at snapEnd so no scraps linger.
@@ -103,73 +124,97 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return thick * stretchThin * startPop * endCut;
   };
 
-  // ---- 1. Vintage hatstand post beneath the hat (sways slightly when the hat is tapped!).
+  // ---- 1. Vintage hatstand beneath the hat: a solid turned post with round foot, ball finial and two pegs.
   const propDur = DURATION * 0.86;
-  fx.shape(hoseStand, {
+  // Pop-in and fade-out size/alpha shared by the props.
+  const popCurve = (u: number): number => (u < 0.06 ? 0.65 + 0.35 * ease.outBack(u / 0.06) : u > 0.84 ? clamp01((0.95 - u) / 0.11) : 1);
+  const standAlpha = keys([0, 0.55], [0.05, 0.96], [0.82, 0.94], [0.95, 0], [1, 0]);
+  const hatAlpha = keys([0, 0.55], [0.05, 0.98], [0.82, 0.95], [0.95, 0], [1, 0]);
+  // Flat hosts foreshorten a ground solid's height by cos 30: the solid heights in the shape file are
+  // stretched by 1 / cos 30 and the mesh centres sit at height / cos 30, so the flat 2D silhouette
+  // matches the drawing's own position and size while the depth view stands on the floor.
+  const FLAT = 0.8660254;
+  const standSway = (u: number): number => {
+    const gu = (u * propDur) / DURATION;
+    if (gu < reachEnd - 0.02) return 0;
+    const ts = clamp01((gu - (reachEnd - 0.02)) / 0.36);
+    return (calm ? 0.2 : 0.65) * Math.sin(ts * Math.PI * 2.4) * Math.exp(-ts * 2.4);
+  };
+  fx.mesh({
     name: 'stand',
     at: 0,
     dur: propDur,
-    pos: [xHat, -0.44 * prop],
-    size: (u) => {
-      const pop = u < 0.06 ? 0.65 + 0.35 * ease.outBack(u / 0.06) : u > 0.84 ? clamp01((0.95 - u) / 0.11) : 1;
-      return prop * 0.92 * pop;
-    },
+    geometry: hoseStandSolid,
+    pos: [xHat, 0, (FLOOR - FOOT * prop) / FLAT],
+    size: (u) => prop * 0.92 * popCurve(u),
+    tilt: (u) => 0.25 * standSway(u),
     color: 'secondary',
     color2: 'primary',
     color3: 'accent',
-    alpha: flat ? 1 : keys([0, 0.55], [0.05, 0.96], [0.82, 0.94], [0.95, 0], [1, 0]),
-    glow: lightBg ? 0.08 : 0.34,
-    p: {
-      sway: (u) => {
-        const gu = (u * propDur) / DURATION;
-        if (gu < reachEnd - 0.02) return 0;
-        const ts = clamp01((gu - (reachEnd - 0.02)) / 0.36);
-        return (calm ? 0.2 : 0.65) * Math.sin(ts * Math.PI * 2.4) * Math.exp(-ts * 2.4);
-      },
-      bloom: soft && !lightBg ? 1 : 0,
-    },
+    rim: 0.5,
+    emissive: lightBg ? 0.06 : 0.16,
+    alpha: flat ? 1 : standAlpha,
+    fallback: 'none',
   });
 
-  // ---- 2. Target bowler hat perched on the hatstand: hops playfully off the finial when tapped!
-  // Put the bowler hat right after the stand so the hat renders cleanly on top of the finial.
-  fx.shape(hoseHat, {
+  // ---- 2. Target bowler hat perched on the hatstand: a solid turned bowler that hops playfully off
+  // the finial when tapped!
+  const hatSize = (u: number): number => prop * 0.98 * popCurve(u);
+  const hatRot = (u: number): number => {
+    const gu = (u * propDur) / DURATION;
+    if (gu < reachEnd - 0.02) return calm ? 0 : 0.04 * Math.sin(gu * TAU * 1.5);
+    const th = clamp01((gu - (reachEnd - 0.02)) / 0.38);
+    return (calm ? 0.18 : 0.46) * Math.sin(th * Math.PI * 1.8) * Math.exp(-th * 1.6);
+  };
+  const hopStart = reachEnd - 0.02;
+  const hopSpan = 0.32;
+  const hopAt = DURATION * hopStart;
+  const hopDur = DURATION * hopSpan;
+  const hopU = (gu: number): number => (gu * DURATION) / propDur;
+  const inHop = (u: number): boolean => {
+    const gu = (u * propDur) / DURATION;
+    return gu > hopStart && gu < hopStart + hopSpan;
+  };
+  const hatRest = yHatRest + FLOOR;
+  const hatH = hatRest / FLAT;
+  // A ballistic arc close to the drawn sine hop; 1 / cos 30 keeps the flat hop peak where it was.
+  const hopA = ((0.56 + 0.24 * wobbleAmp) * (calm ? 0.45 : 1)) / FLAT;
+  const hatHopLift = (4 * hopA) / hopDur;
+  const hatHopGravity = (8 * hopA) / (hopDur * hopDur);
+  fx.mesh({
     name: 'hat',
     at: 0,
     dur: propDur,
-    pos: (u) => {
-      const gu = (u * propDur) / DURATION;
-      let hopY = 0;
-      let hopX = 0;
-      if (gu > reachEnd - 0.02) {
-        const th = clamp01((gu - (reachEnd - 0.02)) / 0.32);
-        hopY = Math.sin(th * Math.PI) * (0.56 + 0.24 * wobbleAmp) * (calm ? 0.45 : 1);
-        hopX = Math.sin(th * Math.PI) * 0.16 * (calm ? 0.35 : 1);
-      }
-      return [xHat + hopX, yHatRest + hopY];
-    },
-    size: (u) => {
-      const pop = u < 0.06 ? 0.65 + 0.35 * ease.outBack(u / 0.06) : u > 0.84 ? clamp01((0.95 - u) / 0.11) : 1;
-      return prop * 0.98 * pop;
-    },
-    rot: (u) => {
-      const gu = (u * propDur) / DURATION;
-      if (gu < reachEnd - 0.02) return calm ? 0 : 0.04 * Math.sin(gu * TAU * 1.5);
-      const th = clamp01((gu - (reachEnd - 0.02)) / 0.38);
-      return (calm ? 0.18 : 0.46) * Math.sin(th * Math.PI * 1.8) * Math.exp(-th * 1.6);
-    },
+    geometry: hoseHatSolid,
+    pos: [xHat, 0, hatH],
+    size: hatSize,
+    tilt: (u) => -hatRot(u),
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
-    alpha: flat ? 1 : keys([0, 0.55], [0.05, 0.98], [0.82, 0.95], [0.95, 0], [1, 0]),
-    glow: lightBg ? 0.1 : 0.44,
-    p: {
-      squash: (u) => {
-        const gu = (u * propDur) / DURATION;
-        const dist = Math.abs(gu - reachEnd);
-        return dist < 0.08 ? 0.85 * Math.cos((dist / 0.08) * Math.PI * 0.5) : 0;
-      },
-      bloom: soft && !lightBg ? 1 : 0,
-    },
+    rim: 0.55,
+    emissive: lightBg ? 0.08 : 0.3,
+    alpha: (u) => (inHop(u) ? 0 : flat ? 1 : hatAlpha(u)),
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'hat',
+    at: hopAt,
+    dur: hopDur,
+    geometry: hoseHatSolid,
+    pos: [xHat, 0, hatH],
+    size: (um) => hatSize(hopU(hopStart + hopSpan * um)),
+    radius: (um) => Math.sin(um * Math.PI) * 0.16 * (calm ? 0.35 : 1),
+    lift: hatHopLift,
+    gravity: hatHopGravity,
+    tilt: (um) => -hatRot(hopU(hopStart + hopSpan * um)),
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    rim: 0.55,
+    emissive: lightBg ? 0.08 : 0.3,
+    alpha: (um) => (um <= 0 || um >= 1 ? 0 : flat ? 1 : hatAlpha(hopU(hopStart + hopSpan * um))),
+    fallback: 'none',
   });
 
   // ---- 3. Rubber-hose noodle arm: main glossy tube + upper specular highlight band.
@@ -204,6 +249,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 4. Flared cartoon sleeve cuff anchored on the left (-x) that kicks when the hose snaps home.
+  const sleeveFace = face(0.32, 0.02);
   fx.shape(hoseSleeve, {
     name: 'sleeve',
     at: 0,
@@ -215,8 +261,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const tk = (gu - (snapEnd - 0.08)) / 0.2;
         kick = -0.2 * wobbleAmp * Math.sin(tk * Math.PI * 2.5) * Math.exp(-tk * 2.2);
       }
-      return [xSleeve + kick, 0];
+      return [xSleeve + kick, FLOOR, 0.05];
     },
+    facing: sleeveFace,
     size: (u) => {
       const pop = u < 0.06 ? 0.65 + 0.35 * ease.outBack(u / 0.06) : u > 0.84 ? clamp01((0.95 - u) / 0.11) : 1;
       return prop * 0.95 * pop;
@@ -237,11 +284,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 5. Puffy cartoon glove riding the exact tip of the rubber-hose arm.
+  const gloveFace = face(0.46, 0.05);
   fx.shape(hoseGlove, {
     name: 'glove',
     at: 0,
     dur: hoseDur,
     pos: (u) => hosePoint(1, hoseU(u), 0),
+    facing: gloveFace,
     size: (u) => {
       const gu = hoseU(u);
       const ext = extCurve(gu);
@@ -282,8 +331,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
       dur: DURATION * durFrac,
       path: (s, u) => {
         const x = lerp(startX - arcSpan * 0.5, startX + arcSpan * 0.5, s);
-        const y = arcLift + Math.sin(s * Math.PI) * (0.22 + 0.18 * wobbleAmp) * ySign * (0.6 + 0.4 * ease.out(u));
-        return [x, y];
+        const bow = Math.sin(s * Math.PI) * (0.6 + 0.4 * ease.out(u));
+        const y = arcLift + Math.sin(s * Math.PI) * (0.22 + 0.18 * wobbleAmp) * ySign * (0.6 + 0.4 * ease.out(u)) + FLOOR;
+        // Each arc bows out of the plane toward the viewer above, away below.
+        const z = ySign * (0.16 + 0.26 * bow);
+        return [x, y, z];
       },
       head: keys([0, 0], [0.32, 1], [1, 1]),
       tail: keys([0, 0], [0.36, 0], [1, 1]),
@@ -295,7 +347,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
       segments: 18,
     });
   };
-  makeWiggleArc(1, 0.14, 0.28, 0.38);
   makeWiggleArc(-1, 0.24, 0.26, 0.64);
   makeWiggleArc(1, holdEnd + 0.01, Math.min(0.24, snapDur * 0.8), 0.34);
 
@@ -316,7 +367,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.035,
       count: tapStars,
       life: [0.2, 0.32],
-      from: { shape: 'ring', r: prop * 0.35, at: [xHat - 0.06, yHatRest + 0.12] },
+      from: { shape: 'ring', r: prop * 0.35, at: [xHat - 0.06, yHatRest + 0.12 + FLOOR] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * prop,
       speed: calm ? [1.2, 2.2] : [2.4, 4.6],
       gravity: 3.8,
       drag: 3.4,
@@ -336,7 +388,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.035,
       count: tapPuffs,
       life: [0.22, 0.34],
-      from: { shape: 'disc', r: prop * 0.25, at: [xHat - 0.1, yHatRest] },
+      from: { shape: 'disc', r: prop * 0.25, at: [xHat - 0.1, yHatRest + FLOOR] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.42 * prop,
       dir: Math.PI * 0.6,
       spread: 1.5,
       speed: calm ? [0.8, 1.6] : [1.6, 3.2],
@@ -359,7 +412,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.025,
       count: snapPuffs,
       life: [0.11, 0.16],
-      from: { shape: 'ring', r: prop * 0.26, at: [xSleeve + 0.12, 0] },
+      from: { shape: 'ring', r: prop * 0.26, at: [xSleeve + 0.12, FLOOR] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.34 * prop,
       speed: calm ? [0.9, 1.6] : [2.0, 3.6],
       gravity: 4.6,
       drag: 4.0,
@@ -373,12 +427,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
+  // The early upper arc ends before the pops begin; it is added after them so the seeded pop
+  // sprites keep their original layer indices (and their 2D layout).
+  makeWiggleArc(1, 0.14, 0.28, 0.38);
+
   // ---- 8. Dynamic light, sound, and playful camera feel.
   fx.light({
     name: 'light',
     at: 0,
     dur: DURATION * 0.84,
-    pos: [0.1, 0.1],
+    pos: [0.1, 0.1 + FLOOR],
     color: 'primary',
     intensity: keys([0, 0.35], [reachEnd, 1.45 * k], [holdEnd, 0.95 * k], [1, 0]),
     radius: Math.max(2.5, stretch * 1.4),
@@ -404,7 +462,12 @@ export default defineEffect({
   events: ['pickup.item', 'hit.miss'],
   timing: 'once',
   duration: DURATION,
+  kind: 'figure',
+  objects: ['stand', 'hat', 'hose', 'sleeve', 'glove'],
   extent: 2.35,
+  // The solid hatstand stands on the floor: every layer is lifted by FLOOR in 3D, and center carries
+  // the same lift so the flat 2D projection keeps every part exactly where it was.
+  center: [0, FLOOR],
   // At armStretch 3.8, elbowBend 0.95, wobble 0.85, propSize 1.0, popCount 28:
   // sleeve left reaches ~-2.3, hatstand right + popped sparks reach ~3.5, hat hop + pops vertically ~2.2.
   extentMax: 3.9,

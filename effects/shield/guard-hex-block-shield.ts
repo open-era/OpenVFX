@@ -2,8 +2,12 @@ import { defineEffect, ease, fall, keys, ramp } from '../../core/index.ts';
 import type { Fx, MarkShape, Role } from '../../core/index.ts';
 import {
   blockContactStar,
+  contactStarSolid,
   crossedGuardBrace,
+  guardBraceSolid,
   hexGuardLattice,
+  hexLatticeSolid,
+  hexRimBarSolid,
 } from '../../shapes/shield-guard-hex-block-shield.ts';
 
 type GuardParams =
@@ -27,6 +31,14 @@ const SPARK_STRETCH: Partial<Record<MarkShape, number>> = {
   petal: 0.5,
 };
 
+// The block lands at chest height H above the floor: a grounded 3D play, with the hex barrier and crossed
+// forearm bars standing upright in space above the contact point.
+const H = 1.85;
+// 2D hosts draw solids elevated 30 degrees, so fallback shapes sit at cos(30 deg) of the solid's height.
+const ELEV = Math.sqrt(0.75);
+// Framing centre: between the elevated solids (0.866 H) and the 1:1 spatial streams (H).
+const CENTER_Y = 1.72;
+
 function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
   const { flareSize, sparkCount, hexCells, crossAngle, rimHold, deflectReach, chipCount, sparkSpeed } = fx.p;
   const soft = fx.look.edge > 0.2;
@@ -40,76 +52,162 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
   const guardTilt = (fx.rand.next() - 0.5) * 0.18;
   const latticeSpin = (fx.rand.next() - 0.5) * 0.2;
 
-  // 1. Hexagonal honeycomb guard lattice: snaps open briskly on impact, fans out, then drops away BEFORE the warm rim ends.
+  // 1. Hexagonal honeycomb guard barrier: a real 3D honeycomb lattice of solid bars standing upright at the block
+  //    height, snapping open briskly on impact, fanning out, then dropping away BEFORE the warm rim ends.
   const hexDur = Math.min(endAll - 0.14, 0.26 + rimHold * 0.32);
   const hexQuad = (flareSize / 0.72) * k;
   const hexLineW = (pixel ? 0.072 : soft ? 0.056 : 0.064) * Math.sqrt(1.15 / Math.max(flareSize, 0.55));
-  fx.shape(hexGuardLattice, {
+  const hexFan = keys([0, 0.26], [0.18, 1], [0.56, 0.96], [0.84, 0.4], [0.92, 0]);
+  const hexWidth = keys([0, hexLineW * 1.2], [0.2, hexLineW], [0.74, hexLineW * 0.88], [0.91, 0]);
+  // Denser honeycomb cells put more glowing bars in the barrier, so the lattice glows a little brighter.
+  const cellDensity = Math.max(0, Math.min(1, (Math.min(hexCells, 4.5) - 2) / 2.5));
+  const hexSize = (u: number): number => hexQuad * hexFan(u);
+  const hexTilt = -(guardTilt + latticeSpin);
+  const hexFallback = {
+    shape: hexGuardLattice,
+    spec: {
+      name: 'hexLattice',
+      at: 0,
+      dur: hexDur,
+      pos: [0, ELEV * H] as [number, number],
+      size: hexQuad,
+      rot: guardTilt + latticeSpin,
+      color: 'primary' as const,
+      color2: 'accent' as const,
+      color3: hot('hexLattice'),
+      alpha: fall(0.92),
+      glow: soft ? 0.76 : 0.15,
+      p: {
+        fan: hexFan,
+        cells: hexCells,
+        width: hexWidth,
+        wave: ramp(0.05, 1.12, ease.outCubic),
+        glow: soft ? 0.72 : 0,
+      },
+    },
+  };
+  fx.mesh({
     name: 'hexLattice',
     at: 0,
     dur: hexDur,
-    size: hexQuad,
-    rot: guardTilt + latticeSpin,
+    geometry: hexLatticeSolid(hexCells),
+    pos: [0, 0, H],
+    size: hexSize,
+    tilt: hexTilt,
     color: 'primary',
     color2: 'accent',
     color3: hot('hexLattice'),
+    rim: soft ? 0.82 + 0.1 * cellDensity : 0.32 + 0.08 * cellDensity,
+    emissive: soft ? 0.45 + 0.2 * cellDensity : 0.1 + 0.08 * cellDensity,
     alpha: fall(0.92),
-    glow: soft ? 0.76 : 0.15,
-    p: {
-      fan: keys([0, 0.26], [0.18, 1], [0.56, 0.96], [0.84, 0.4], [0.92, 0]),
-      cells: hexCells,
-      width: keys([0, hexLineW * 1.2], [0.2, hexLineW], [0.74, hexLineW * 0.88], [0.91, 0]),
-      wave: ramp(0.05, 1.12, ease.outCubic),
-      glow: soft ? 0.72 : 0,
-    },
+    fallback: hexFallback,
   });
+  // The thick hexagonal rim: six accent-lit solid bar sides around the honeycomb lattice.
+  for (let k = 0; k < 6; k += 1) {
+    fx.mesh({
+      name: 'hexLattice',
+      at: 0,
+      dur: hexDur,
+      geometry: hexRimBarSolid(k),
+      pos: [0, 0, H],
+      size: hexSize,
+      tilt: hexTilt,
+      color: 'accent',
+      color2: 'primary',
+      color3: hot('hexLattice'),
+      rim: soft ? 0.85 : 0.35,
+      emissive: soft ? 0.5 : 0.12,
+      alpha: fall(0.92),
+      fallback: k === 0 ? hexFallback : 'none',
+    });
+  }
 
-  // 2. Crossed forearm X-brace: catches the strike and holds the warm lingering rim for `rimHold` after the lattice drops!
+  // 2. Crossed forearm X-brace: two solid forearm plates crossing in space (one arm in front of the other), catching
+  //    the strike and holding the warm lingering rim for `rimHold` after the lattice drops!
   const crossDur = Math.min(endAll, 0.18 + rimHold * 0.82);
   const crossQuad = (1.02 + 0.36 * (flareSize / 1.15)) * k;
   const baseCrossW = pixel ? 0.15 : 0.13;
-  fx.shape(crossedGuardBrace, {
-    name: 'guardCross',
-    at: 0,
-    dur: crossDur,
-    size: crossQuad,
-    rot: guardTilt,
-    color: 'secondary',
-    color2: 'accent',
-    color3: hot('guardCross'),
-    alpha: fall(0.9),
-    glow: soft ? 0.64 : 0.12,
-    p: {
-      angle: crossAngle,
-      // Stays bold on contact, drops smoothly into a warm skin-hugging rim that lingers cleanly after hexLattice closes.
-      width: keys([0, baseCrossW * 1.15], [0.16, baseCrossW], [0.74, baseCrossW * 0.68], [0.92, 0]),
-      reach: keys([0, 0.56], [0.15, 0.72], [0.78, 0.68], [0.93, 0.36]),
-      hot: keys([0, 1.1], [0.2, 0.85], [0.55, 0.35], [0.9, 0]),
-      glow: soft ? 0.62 : 0,
-    },
-  });
+  // Stays bold on contact, drops smoothly into a warm skin-hugging rim that lingers cleanly after hexLattice closes.
+  const crossReach = keys([0, 0.56], [0.15, 0.72], [0.78, 0.68], [0.93, 0.36]);
+  const crossWidth = keys([0, baseCrossW * 1.15], [0.16, baseCrossW], [0.74, baseCrossW * 0.68], [0.92, 0]);
+  const crossHot = keys([0, 1.1], [0.2, 0.85], [0.55, 0.35], [0.9, 0]);
+  const crossSize = (u: number): number => crossQuad * (crossReach(u) / 0.72);
+  for (const side of [-1, 1] as const) {
+    fx.mesh({
+      name: 'guardCross',
+      at: 0,
+      dur: crossDur,
+      geometry: guardBraceSolid(),
+      pos: [0, side * 0.085, H],
+      size: crossSize,
+      tilt: side * crossAngle - guardTilt,
+      color: 'secondary',
+      color2: 'accent',
+      color3: hot('guardCross'),
+      rim: soft ? 0.8 : 0.35,
+      emissive: soft ? 0.32 : 0.08,
+      alpha: fall(0.9),
+      fallback: side === 1
+        ? {
+            shape: crossedGuardBrace,
+            spec: {
+              name: 'guardCross',
+              at: 0,
+              dur: crossDur,
+              pos: [0, ELEV * H],
+              size: crossQuad,
+              rot: guardTilt,
+              color: 'secondary',
+              color2: 'accent',
+              color3: hot('guardCross'),
+              alpha: fall(0.9),
+              glow: soft ? 0.64 : 0.12,
+              p: { angle: crossAngle, width: crossWidth, reach: crossReach, hot: crossHot, glow: soft ? 0.62 : 0 },
+            },
+          }
+        : 'none',
+    });
+  }
 
-  // 3. Six-pointed contact flare snapping right at the impact crosspoint for the opening frames.
+  // 3. Six-pointed contact flare: a solid beveled star snapping right at the impact crosspoint for the opening frames.
   const flareDur = reduced ? 0.18 : 0.22;
-  fx.shape(blockContactStar, {
+  const starOpen = keys([0, 0.45], [0.22, 1], [0.65, 0.68], [0.92, 0]);
+  const starTilt = guardTilt + Math.PI / 6;
+  fx.mesh({
     name: 'impactFlare',
     at: 0,
     dur: flareDur,
-    size: flareSize * 0.95 * k,
-    rot: guardTilt + Math.PI / 6,
+    geometry: contactStarSolid(),
+    pos: [0, 0, H],
+    size: (u: number) => flareSize * 0.95 * k * starOpen(u),
+    tilt: -starTilt,
     color: 'secondary',
     color2: 'primary',
     color3: hot('impactFlare'),
+    rim: soft ? 0.9 : 0.4,
+    emissive: soft ? 0.8 : 0.2,
     alpha: fall(0.88),
-    glow: soft ? 0.92 : 0.2,
-    p: {
-      open: keys([0, 0.45], [0.22, 1], [0.65, 0.68], [0.92, 0]),
-      sharp: 2.3,
-      glow: soft ? 0.88 : 0,
+    fallback: {
+      shape: blockContactStar,
+      spec: {
+        name: 'impactFlare',
+        at: 0,
+        dur: flareDur,
+        pos: [0, ELEV * H],
+        size: flareSize * 0.95 * k,
+        rot: starTilt,
+        color: 'secondary',
+        color2: 'primary',
+        color3: hot('impactFlare'),
+        alpha: fall(0.88),
+        glow: soft ? 0.92 : 0.2,
+        p: { open: starOpen, sharp: 2.3, glow: soft ? 0.88 : 0 },
+      },
     },
   });
 
-  // 4. Twin symmetrical deflection ribbons showing the descending strike glancing wide past the crossed guard.
+  // 4. Twin symmetrical deflection ribbons showing the descending strike glancing wide past the crossed guard,
+  //    their paths bowing through depth on opposite sides so the arcs sweep in space.
   const deflectDur = Math.min(endAll - 0.08, 0.32 + rimHold * 0.18);
   const deflectW = (0.17 + 0.055 * (flareSize / 1.15)) * k;
   const deflectWidthCurve = keys([0, deflectW * 0.42], [0.18, deflectW], [0.68, deflectW * 0.7], [0.9, 0]);
@@ -135,12 +233,14 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
         const reach = deflectReach * (0.65 + 0.35 * sweep);
         const lx = side * s * reach;
         const ly = (0.38 * s - 0.44 * s * s) * reach * (reduced ? 0.45 : 1) + 0.08 * (1 - s);
-        return rotG(lx, ly);
+        const lz = side * (0.30 * s * sweep) + 0.12 * s;
+        const [rx, ry] = rotG(lx, ly);
+        return [rx, H + ry, lz];
       },
     });
   }
 
-  // 5. Ricochet impact sparks streaking cleanly past the outer hexagon rim under real gravity.
+  // 5. Ricochet impact sparks streaking cleanly past the outer hexagon rim under real gravity, fanning out in depth.
   const totalSparks = Math.max(4, Math.round(sparkCount * (reduced ? 0.45 : 1) * fx.intensity));
   const stretchAmt = pixel ? 0 : (SPARK_STRETCH[fx.look.sprites.spark] ?? 0.4) * (soft ? 1 : 0.45);
   const spd = sparkSpeed * (reduced ? 0.55 : 1);
@@ -151,7 +251,8 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
     at: 0.01,
     emit: 0.035,
     life: [0.18, 0.36],
-    from: { shape: 'ring', r: flareSize * 0.28 },
+    from: { shape: 'ring', at: [0, H], r: flareSize * 0.28 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * (0.3 + 0.7 * p.u),
     dir: Math.PI * 0.5 + guardTilt,
     spread: Math.PI * 1.45,
     speed: [spd * 0.46, spd],
@@ -166,7 +267,8 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
     glow: soft ? 0.95 : 0.2,
   });
 
-  // 6. Glowing hexagonal lattice flecks sheared off the barrier rim on contact, tumbling downward under real gravity.
+  // 6. Glowing hexagonal lattice flecks sheared off the barrier rim on contact, tumbling downward under real gravity,
+  //    spreading through depth as they fly.
   const totalChips = Math.max(3, Math.round(chipCount * (reduced ? 0.45 : 1) * fx.intensity));
   fx.sprites({
     name: 'hexChips',
@@ -175,7 +277,8 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
     at: 0.02,
     emit: 0.045,
     life: [0.2, 0.38],
-    from: { shape: 'ring', r: flareSize * 0.68 },
+    from: { shape: 'ring', at: [0, H], r: flareSize * 0.68 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * (0.25 + 0.75 * p.u),
     spread: 1.8,
     speed: [1.5 * (reduced ? 0.5 : 1), 3.8 * (reduced ? 0.5 : 1)],
     drag: 3.3,
@@ -195,7 +298,7 @@ function buildGuard(fx: Fx<GuardParams>, reduced: boolean): void {
     name: 'light',
     at: 0,
     dur: 0.32,
-    pos: [0, 0],
+    pos: [0, H],
     color: 'primary',
     intensity: (u) => fall(0.12)(u) * (0.9 + 0.4 * (flareSize / 1.15)),
     radius: flareSize * 2.4,
@@ -215,8 +318,9 @@ export default defineEffect({
   id: 'shield.guard-hex-block-shield',
   title: 'Guard Hex Block Shield',
   category: 'shield',
+  kind: 'spray',
   objects: ['guardCross'],
-  use: 'Two crossed forearms meet a strike and snap open a hexagonal light lattice that fans out, throws sparks, and drops into a warm lingering rim; place at the block or parry contact point.',
+  use: 'Two crossed forearms meet a strike and snap open a solid hexagonal honeycomb barrier that fans out, throws sparks, and drops into a warm lingering rim above the crossed guard; anchored on the floor under the block or parry contact point.',
   find: {
     en: ['guard block', 'hex shield', 'parry', 'forearm block', 'honeycomb barrier', 'deflect', 'fighting guard', 'block spark'],
     zh: ['格挡六边形护盾', '双臂格挡', '防反盾纹', '六角蜂窝护盾', '防御火花', '格挡闪光'],
@@ -226,6 +330,7 @@ export default defineEffect({
   duration: 0.62,
   extent: 2.05,
   extentMax: 3.6,
+  center: [0, CENTER_Y],
   elemental: true,
   source: 'guard-hex-block-shield/crossed-forearm-lattice-flare',
   params: {

@@ -22,21 +22,29 @@ function drape(motion: number) {
     };
     const finish = (u: number) => 1 - ease.inOut(clamp01((u - 0.84) / 0.12));
     const size = [(u: number) => halfX * scale * finish(u), (u: number) => halfY * scale * finish(u)] as const;
-    const pos = (u: number) => [0, -0.86 * halfY * scale * finish(u)] as const;
+    const restY = (u: number) => -0.86 * halfY * scale * finish(u);
+    // The throw hangs upright on its rail. While the heavy hem settles it also drifts
+    // toward and away from the viewer, swinging through depth, with the binding and
+    // fringe layered just in front of the woven face.
+    const drift = (u: number) => {
+      const t = clamp01(u / settle);
+      return direction * 0.22 * scale * finish(u) * (1 - t) ** damping * Math.cos(2 * Math.PI * cycles * t);
+    };
+    const at = (front: number) => (u: number) => [0, restY(u), drift(u) + front * scale * finish(u)] as const;
     const cloth = {
       span: span / halfX, arc: oscillation(0), follow: oscillation(0.56),
       reach: 1 / halfX, rise: 1 / (drop * drop), phase, folds, border, fringe,
     };
     fx.shape(hangingThrow, {
-      name: 'weave', pos, size, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'weave', pos: at(0), facing: 'upright', size, color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...cloth, layer: 0 }, glow: 0,
     });
     fx.shape(hangingThrow, {
-      name: 'binding', pos, size, color: 'accent', color2: 'secondary', color3: 'core',
+      name: 'binding', pos: at(0.05), facing: 'upright', size, color: 'accent', color2: 'secondary', color3: 'core',
       p: { ...cloth, layer: 1 }, glow: 0,
     });
     fx.shape(hangingThrow, {
-      name: 'tassels', pos, size, color: 'accent', color2: 'primary', color3: 'secondary',
+      name: 'tassels', pos: at(0.075), facing: 'upright', size, color: 'accent', color2: 'primary', color3: 'secondary',
       p: { ...cloth, layer: 2 }, glow: 0,
     });
     const pass = duration * settle / cycles;

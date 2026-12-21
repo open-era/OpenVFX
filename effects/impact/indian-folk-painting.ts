@@ -1,15 +1,15 @@
 import { bump, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
 /**
  * A rounded square line of half-size `h` and corner radius `r`, run clockwise from the top edge's middle as a share
- * `f` (0..1) of its length. `mids` are the shares where each bend's middle falls: top right, bottom right, bottom
- * left, top left.
+ * `f` (0..1) of its length, placed on an upright plane at depth `z` with gentle lean `lean` across x. `mids` are the
+ * shares where each bend's middle falls: top right, bottom right, bottom left, top left.
  */
-function rounded(h: number, r: number): { at: (f: number) => Vec2; mids: readonly number[] } {
+function rounded(h: number, r: number, z: number, lean: number): { at: (f: number) => Vec3; mids: readonly number[] } {
   const c = h - r;
   const S = 2 * c;
   const A = (Math.PI / 2) * r;
@@ -21,31 +21,32 @@ function rounded(h: number, r: number): { at: (f: number) => Vec2; mids: readonl
     if (i % 2 === 1) mids.push((run + l / 2) / P);
     run += l;
   });
-  const at = (f: number): Vec2 => {
+  const lift = (x: number, y: number): Vec3 => [x, y, z + x * lean];
+  const at = (f: number): Vec3 => {
     let d = clamp01(f) * P;
     for (let i = 0; i < lens.length; i += 1) {
       const l = lens[i] ?? 0;
       if (d <= l || i === lens.length - 1) {
         const t = l > 0 ? Math.min(1, d / l) : 0;
         switch (i) {
-          case 0: return [t * c, h];
-          case 8: return [-c + t * c, h];
-          case 2: return [h, c - t * S];
-          case 4: return [c - t * S, -h];
-          case 6: return [-h, -c + t * S];
+          case 0: return lift(t * c, h);
+          case 8: return lift(-c + t * c, h);
+          case 2: return lift(h, c - t * S);
+          case 4: return lift(c - t * S, -h);
+          case 6: return lift(-h, -c + t * S);
           default: {
             // Bends: 1 top right, 3 bottom right, 5 bottom left, 7 top left.
             const k = (i - 1) / 2;
             const a = Math.PI / 2 - (k * Math.PI) / 2 - t * (Math.PI / 2);
             const cx = k === 0 || k === 1 ? c : -c;
             const cy = k === 0 || k === 3 ? c : -c;
-            return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+            return lift(cx + r * Math.cos(a), cy + r * Math.sin(a));
           }
         }
       }
       d -= l;
     }
-    return [0, h];
+    return lift(0, h);
   };
   return { at, mids };
 }
@@ -103,8 +104,12 @@ export default defineEffect({
     const stroke = (weight: number): number => (0.09 + 0.075 * fx.p.lineWidth * weight) * Math.max(1, 0.8 * fx.look.chunk) * k;
     const g = Math.max(fx.p.lineGap * k, stroke(1) + 0.4 * fx.p.lineGap * k);
     const rIn = fx.p.bend * h;
-    const inner = rounded(h, rIn);
-    const outer = rounded(h + g, rIn + g);
+    // Set the inner frame proud of the outer stroke with a slight seeded lean so both borders read as a layered panel in 3D.
+    const zGap = fx.rand.range(0.06, 0.09) * k;
+    const zLean = fx.rand.range(-0.04, 0.04);
+    const face: Vec3 = [-zLean, 0, 1];
+    const inner = rounded(h, rIn, zGap, zLean);
+    const outer = rounded(h + g, rIn + g, -zGap, zLean);
     const soft = fx.look.edge > 0.2;
 
     // The brush's time round the frame, the inner line's head start, and when the finished frame thins away.
@@ -119,7 +124,7 @@ export default defineEffect({
     // leave no ghost.
     const stand = (t: number): number => 1 - ease.in(clamp01((t - fadeAt) / fadeLen));
 
-    const line = (part: string, path: (f: number) => Vec2, start: number, role: 'primary' | 'secondary', width: number): void => {
+    const line = (part: string, path: (f: number) => Vec3, start: number, role: 'primary' | 'secondary', width: number): void => {
       const dur = endAt - start;
       fx.ribbon({
         name: part, at: start, dur, path: (s) => path(s), head: (u) => clamp01((u * dur) / D), tail: 0,
@@ -133,7 +138,8 @@ export default defineEffect({
 
     // The brush's tip rides the inner line's head: a bright point, so it stays on the path in any wind.
     fx.shape(disc, {
-      name: 'brush', at: t0, dur: D, pos: (u) => inner.at(u), size: 0.26 * fx.p.lineWidth * k * Math.max(1, 0.6 * fx.look.chunk),
+      name: 'brush', at: t0, dur: D, pos: (u) => inner.at(u), facing: 'camera',
+      size: 0.26 * fx.p.lineWidth * k * Math.max(1, 0.6 * fx.look.chunk),
       color: 'core', color2: 'core', alpha: (u) => (u < 0.95 ? 1 : 0), glow: 1, p: { radius: 0.7, hole: -0.35, bloom: 0.8 },
     });
 
@@ -142,13 +148,14 @@ export default defineEffect({
     inner.mids.forEach((f, i) => {
       const a = inner.at(f);
       const b = outer.at(outer.mids[i] ?? f);
-      const pos: Vec2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const pos: Vec3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+      const flatPos: Vec2 = [pos[0], pos[1]];
       const start = t0 + lead + (outer.mids[i] ?? f) * D;
       const dur = endAt - start;
       // Without the wash, carry the accent through the centres of the darker dots too.
       const darkRim = i % 2 === 1;
       fx.shape(disc, {
-        name: 'dots', at: start, dur, pos, color: darkRim ? 'secondary' : 'accent', color2: darkRim && !soft ? 'accent' : 'core', glow: 0.8,
+        name: 'dots', at: start, dur, pos, facing: face, color: darkRim ? 'secondary' : 'accent', color2: darkRim && !soft ? 'accent' : 'core', glow: 0.8,
         size: (u) => {
           const t = u * dur;
           return dot * (0.5 + 0.9 * ease.outBack(clamp01(t / 0.18))) * stand(start + t);
@@ -159,7 +166,8 @@ export default defineEffect({
       if (fx.p.flecks >= 1) {
         fx.sprites({
           name: 'flecks', sprite: 'spark', at: start, count: Math.max(1, Math.round((fx.p.flecks / 4) * n)), emit: 0.03, life: [0.25, 0.5],
-          from: { shape: 'disc', r: 0.05, at: pos }, speed: [0.8, 2.2], drag: 4, gravity: 2.5, size: [0.05, 0.1], aspect: [1.5, 3],
+          from: { shape: 'disc', r: 0.05, at: flatPos }, speed: [0.8, 2.2], drag: 4, gravity: 2.5, size: [0.05, 0.1], aspect: [1.5, 3],
+          depthOffset: (p) => pos[2] + (p.r[3] - 0.5) * 1.1 * k * p.u,
           sizeOver: keys([0, 1], [0.6, 0.8], [1, 0]), color: ['accent', 'primary', 'secondary'], glow: 0.9,
         });
       }
@@ -168,7 +176,8 @@ export default defineEffect({
     // A faint wash inside the panel for soft-light themes; flat themes have no see-through paint.
     if (soft) {
       fx.shape(glow, {
-        name: 'glow', at: t0, dur: endAt - t0, size: (h + g) * 1.2, color: 'accent', color2: 'primary', glow: 1,
+        name: 'glow', at: t0, dur: endAt - t0, pos: [0, 0, -zGap - 0.04 * k], facing: face,
+        size: (h + g) * 1.2, color: 'accent', color2: 'primary', glow: 1,
         alpha: (u) => 0.22 * bump(0.25)(u) * stand(t0 + u * (endAt - t0)), p: { power: 1.4 },
       });
     }

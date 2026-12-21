@@ -24,7 +24,7 @@ function drape(calm: boolean) {
     };
     // The cloak hangs upright over the floor: its hem rests on the floor at y = 0 and the cloth rises from there.
     const lift = HEM_LIFT * length * k;
-    const at: [number, number] = [0, lift];
+    const layer = (z: number) => ({ facing: 'upright', pos: [0, lift, z * span * k], size, close } as const);
     // Ground spill: the washing colour pours off the hem onto the floor in front of it as a pool of the same dye
     // waves and sliding sheen, with a deep contact shade right under the hem.
     const hemUv = 0.18;
@@ -38,15 +38,15 @@ function drape(calm: boolean) {
       p: { ...surface, hem: hemUv },
     });
     fx.shape(satinSweep, {
-      name: 'satin', pos: at, size, close, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'satin', ...layer(0), color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...surface, pass: 0 }, glow: 0,
     });
     fx.shape(satinSweep, {
-      name: 'colourWave', pos: at, size, close, color: 'accent', color2: 'primary', color3: 'secondary',
+      name: 'colourWave', ...layer(0.003), color: 'accent', color2: 'primary', color3: 'secondary',
       p: { ...surface, pass: 1 }, glow: 0.05,
     });
     fx.shape(satinSweep, {
-      name: 'lustre', pos: at, size, close, color: 'core', color2: 'primary', color3: 'accent',
+      name: 'lustre', ...layer(0.008), color: 'core', color2: 'primary', color3: 'accent',
       p: { ...surface, pass: 2 }, glow: 0.24,
     });
     // Sheen glints peel off the polished folds and drift down the front of the cloth through real depth: born in a

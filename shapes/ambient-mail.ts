@@ -30,7 +30,7 @@ export const mailEnvelope = defineShape({
     'inside (c2) and 3 its closed flap seen from outside (c0). The envelope is p_w x p_h units half-size, centred on the origin ' +
     'p_oy units under the quad\'s middle. p_fold turns the flap from 0 (open, standing up) to 1 (closed, lying on the pocket); ' +
     'p_tuck (0 to 1) draws the closed flap\'s tip in under the pocket edge; p_paper is the thickness of the paper edge in units.',
-  params: { part: 0, w: 0.9, h: 0.55, oy: 0.3, fold: 0, tuck: 0, paper: 0.04 },
+  params: { part: 0, w: 0.9, h: 0.55, oy: 0.3, fold: 0, tuck: 0, paper: 0.04, trim: 0 },
   thin: '',
   glsl: `${HELPERS}
 vec4 shape(vec2 uv) {
@@ -83,9 +83,10 @@ vec4 shape(vec2 uv) {
     shadow = fillw(dd * k, 0.25);
   }
   float a = max(fillw(d * k, 0.25), shadow * step(0.0, d)) * on;
-  vec3 rgb = mix(edge, face, step(d, 0.0));
+  vec3 side = p_trim > 0.5 ? mix(edge, face * 0.68, 0.45) : face;
+  vec3 rgb = mix(edge, side, step(d, 0.0));
   rgb = inked(rgb, d * k);
-  rgb = mix(rgb, c1, line * step(d, 0.0));
+  rgb = mix(rgb, c1, line * (1.0 - step(0.5, p_trim)) * step(d, 0.0));
   return vec4(rgb, a);
 }`,
 });
@@ -94,14 +95,14 @@ export const mailLetter = defineShape({
   name: 'ambient-mail-letter',
   about:
     'A sheet of paper p_w x p_h units half-size: c0 paper, c1 the lines of writing (p_lines of them) and c2 the creases (p_folds of them).',
-  params: { w: 0.7, h: 0.5, lines: 4, folds: 0 },
+  params: { w: 0.7, h: 0.5, lines: 4, folds: 0, trim: 0 },
   thin: '',
   glsl: `${HELPERS}
 vec4 shape(vec2 uv) {
   vec2 p = uv * SIZE;
   float d = sdBox(p, vec2(p_w, p_h), 0.03);
   float k = 1.0 / SIZE.y;
-  vec3 rgb = c0;
+  vec3 rgb = p_trim > 0.5 ? mix(c0 * 0.72, c2, 0.35) : c0;
   float n = floor(p_lines + 0.5);
   float ink = 0.0;
   for (int i = 0; i < 6; i++) {
@@ -120,8 +121,9 @@ vec4 shape(vec2 uv) {
     float on = step(fj - 0.5, f);
     crease = max(crease, on * (1.0 - smoothstep(0.0, 0.03, abs(p.y - y) - 0.012)));
   }
-  rgb = mix(rgb, c2, crease * 0.8);
-  rgb = mix(rgb, c1, ink);
+  float show = 1.0 - step(0.5, p_trim);
+  rgb = mix(rgb, c2, crease * 0.8 * show);
+  rgb = mix(rgb, c1, ink * show);
   return vec4(inked(rgb, d * k), fillw(d * k, 0.25));
 }`,
 });

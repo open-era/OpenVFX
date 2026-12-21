@@ -48,11 +48,15 @@ export default defineEffect({
       const settle = smooth((dt - 0.32) / 0.1) * (1 - smooth((dt - 0.42) / 0.13));
       return depth * (down * (1 - lift) - 0.24 * bounce + 0.065 * settle);
     };
-    const p = { seed, spread, height, fans: Math.round(fans), stems: Math.round(stems),
-      press: (u: number) => load(u * dur), lag: (u: number) => load(u * dur - (calm ? 0 : 0.055)) };
-    fx.shape(mossCushion, { name: 'soil', dur, size, glow: 0, color: 'secondary', color2: 'primary', p: { ...p, pass: 0 } });
-    fx.shape(mossCushion, { name: 'leaves', dur, size, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, pass: 1 } });
-    fx.shape(mossCushion, { name: 'capsules', dur, size, glow: 0, color: 'accent', color2: 'primary', color3: 'core', p: { ...p, pass: 2 } });
+    const pressAt = (u: number) => load(u * dur);
+    const lagAt = (u: number) => load(u * dur - (calm ? 0 : 0.055));
+    const p = { seed, spread, height, fans: Math.round(fans), stems: Math.round(stems), press: pressAt, lag: lagAt };
+    // The bank is drawn in three upright slices: the soil bed sits at the back, the leafy pile in the middle and the
+    // spore stalks stand in front. When the dent sinks, the slices push back into the scene and spring forward again
+    // on the rebound, so the cushion has thickness and moves in space while the 2D projection keeps its layout.
+    fx.shape(mossCushion, { name: 'soil', dur, size, glow: 0, color: 'secondary', color2: 'primary', pos: [0, 0, -0.46], facing: 'upright', p: { ...p, pass: 0 } });
+    fx.shape(mossCushion, { name: 'leaves', dur, size, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent', pos: u => [0, 0, -0.2 * pressAt(u)], facing: 'upright', p: { ...p, pass: 1 } });
+    fx.shape(mossCushion, { name: 'capsules', dur, size, glow: 0, color: 'accent', color2: 'primary', color3: 'core', pos: u => [0, 0, 0.3 - 0.18 * lagAt(u)], facing: 'upright', p: { ...p, pass: 2 } });
     fx.sound('hit', { at: 0.32, volume: 0.12, pitch: 0.65 });
     fx.sound('hit', { at: release + 0.17, volume: 0.065, pitch: 1.44 });
   },

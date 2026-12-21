@@ -1,5 +1,5 @@
 import { bump, defineEffect, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { terraceBank, terraceClouds, terraceSheen, terraceWater } from '../../shapes/ambient-rice-paddies.ts';
 
 type Params =
@@ -10,6 +10,19 @@ type Params =
 const PERIOD = 6;
 /** The hill is drawn inside this share of its quad. */
 const FILL = 0.97;
+/**
+ * The hillside stands in space as a slope turned a little to one side (SLOPE_YAW) and leaning back from the viewer
+ * by SLOPE_LEAN radians: its normal in the floor view's right, up and toward-viewer axes. The earth wall sits
+ * furthest back, the water sheet just in front of it, the reflected clouds a hair behind the water film and the
+ * sheen on its front face, so the layers read as real depth around the slope. 2D hosts ignore z and facing,
+ * keeping the exact 2D drawing.
+ */
+const SLOPE_YAW = 0.14;
+const SLOPE_LEAN = 1.0;
+const SLOPE: Vec3 = [
+  Math.sin(SLOPE_YAW) * Math.cos(SLOPE_LEAN), Math.sin(SLOPE_LEAN), Math.cos(SLOPE_YAW) * Math.cos(SLOPE_LEAN),
+];
+const atDepth = (z: number): Vec3 => [0, 0, z];
 
 /** Both versions share one builder; `calm` is the reduced-motion one: the water starts still and nothing drifts. */
 function make(fx: Fx<Params>, calm: boolean): void {
@@ -46,27 +59,29 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- The hill: earth steps with a grassy lip. They are there from the start; the water fills them.
   fx.shape(terraceBank, {
-    name: 'banks', size, rot, color: 'secondary', color2: 'accent', color3: 'secondary', close: bankClosing,
+    name: 'banks', size, rot, pos: atDepth(-0.018), facing: SLOPE,
+    color: 'secondary', color2: 'accent', color3: 'secondary', close: bankClosing,
     p: { ...geo, level: 1 },
   });
 
   // ---- The water fills from the bottom row up and settles: ripples die away, the blur sharpens to a mirror.
   const water = { ...geo, depth: P.depth, warm: P.warm };
   fx.shape(terraceWater, {
-    name: 'water', loop: false, dur: settle, size, rot, color: 'primary', color2: 'accent', color3: 'secondary',
-    close: closing,
+    name: 'water', loop: false, dur: settle, size, rot, pos: atDepth(0), facing: SLOPE,
+    color: 'primary', color2: 'accent', color3: 'secondary', close: closing,
     p: { ...water, level: fillLevel },
   });
   fx.shape(terraceWater, {
-    name: 'water', at: settle, size, rot, color: 'primary', color2: 'accent', color3: 'secondary', close: closing,
+    name: 'water', at: settle, size, rot, pos: atDepth(0), facing: SLOPE,
+    color: 'primary', color2: 'accent', color3: 'secondary', close: closing,
     p: { ...water, level: 1 },
   });
 
   // ---- The reflected clouds: blurred and rippling at first, a crisp mirror once the water has settled.
   const cloud = { ...geo, cover: P.cover, drift, depth: P.depth, phase: 0 };
   fx.shape(terraceClouds, {
-    name: 'clouds', loop: false, dur: settle, size, rot, color: 'core', color2: 'accent', color3: 'secondary',
-    close: closing,
+    name: 'clouds', loop: false, dur: settle, size, rot, pos: atDepth(-0.008), facing: SLOPE,
+    color: 'core', color2: 'accent', color3: 'secondary', close: closing,
     p: {
       ...cloud, level: fillLevel,
       wave: keys([0, waveStart], [fillStart, waveStart], [1, waveEnd]),
@@ -74,7 +89,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
   fx.shape(terraceClouds, {
-    name: 'clouds', at: settle, size, rot, color: 'core', color2: 'accent', color3: 'secondary', close: closing,
+    name: 'clouds', at: settle, size, rot, pos: atDepth(-0.008), facing: SLOPE,
+    color: 'core', color2: 'accent', color3: 'secondary', close: closing,
     p: { ...cloud, level: 1, wave: waveEnd, blur: blurEnd, phase: settle },
   });
 
@@ -82,12 +98,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // both coming in as the water calms.
   const sheen = { ...geo, shine: P.shine };
   fx.shape(terraceSheen, {
-    name: 'sheen', loop: false, dur: settle, size, rot, color: 'core', color2: 'accent', color3: 'secondary',
-    close: closing,
+    name: 'sheen', loop: false, dur: settle, size, rot, pos: atDepth(0.012), facing: SLOPE,
+    color: 'core', color2: 'accent', color3: 'secondary', close: closing,
     p: { ...sheen, level: fillLevel, calm: keys([0, 0], [0.5, 0], [1, 1]) },
   });
   fx.shape(terraceSheen, {
-    name: 'sheen', at: settle, size, rot, color: 'core', color2: 'accent', color3: 'secondary', close: closing,
+    name: 'sheen', at: settle, size, rot, pos: atDepth(0.012), facing: SLOPE,
+    color: 'core', color2: 'accent', color3: 'secondary', close: closing,
     p: { ...sheen, level: 1, calm: 1, phase: settle },
   });
 
@@ -96,6 +113,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'midges', sprite: 'mote', rate: P.midges * k, life: [1.5, 3],
     from: { shape: 'box', w: 2 * halfW * 0.85 * FILL, h: 2 * halfH * 0.75 },
     speed: calm ? [0, 0.05] : [0.05, 0.3], gravity: -0.12, drag: 0.5, wobble: calm ? undefined : { amp: 0.25, freq: 1.6 },
+    // The midges hover over the sloped terraces: their depth follows the slope's lean at their height, with a
+    // little scatter fanning wider as each one ages.
+    depthOffset: (p) =>
+      -p.y * Math.tan(SLOPE_LEAN) * 0.72 + (p.r[3] - 0.5) * halfH * 0.9 * (0.4 + 0.6 * p.u),
     size: [0.06, 0.1], sizeOver: bump(0.5), alphaOver: bump(0.5), color: ['core', 'accent'], glow: 1,
     close: { size: keys([0, 1], [0.35, 0]) },
   });

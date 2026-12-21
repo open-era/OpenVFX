@@ -1,5 +1,18 @@
 import { defineShape } from '../core/define.ts';
 
+// Solid turned pawn matching the drawn pawn's outline: [radius, height] from the base up.
+// Radii are the drawing's uv x; heights are its uv y shifted by +0.857 so the plinth rests on zero,
+// then scaled by 2/sqrt(3): a flat 2D host draws a ground mesh's height foreshortened by cos(30 degrees),
+// so this keeps the solid pawn's 2D silhouette the exact size of the original drawn pawn.
+const PAWN_PROFILE: readonly [number, number][] = [
+  [0.480, 0.0000], [0.535, 0.0277], [0.556, 0.1617], [0.480, 0.2633], [0.436, 0.2656],
+  [0.474, 0.3233], [0.483, 0.3695], [0.453, 0.4584], [0.400, 0.4954], [0.332, 0.5000],
+  [0.239, 0.7125], [0.210, 0.8626], [0.208, 1.1512], [0.273, 1.1559], [0.330, 1.1870],
+  [0.351, 1.2494], [0.330, 1.3117], [0.270, 1.3429], [0.173, 1.3498], [0.262, 1.4595],
+  [0.304, 1.6385], [0.262, 1.8175], [0.184, 1.9180], [0.098, 1.9711], [0.000, 1.9895],
+];
+export const PAWN_SOLID = { kind: 'lathe' as const, profile: PAWN_PROFILE, segments: 13 };
+
 // Signed profile of a turned pawn. The echo follows the actual outside edge,
 // including the undercuts, rather than drawing a smaller solid pawn.
 export const echoPawn = defineShape({

@@ -7,7 +7,11 @@ export const drumShell = defineShape({
   about: 'Rolled hoops and a lacquered drum shell seen from above.',
   params: { depth: 0.28, tilt: 0.6, bolts: 10 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 q = vec2(uv.x, uv.y - 0.5 * p_depth);
+#ifdef SHADER_TYPE
+  vec2 q = vec2(uv.x, uv.y * 1.2 * p_tilt);
+#else
+  vec2 q = vec2(uv.x, uv.y * 1.2);
+#endif
   float r = length(vec2(q.x, q.y / p_tilt));
   float b = length(vec2(q.x, (q.y + p_depth) / p_tilt));
   float edge = length(vec2(q.x, (q.y - clamp(q.y, -p_depth, 0.0)) / p_tilt)) - 0.85;
@@ -23,6 +27,9 @@ export const drumShell = defineShape({
   rim = mix(rim, c0, stroke(r - 0.805, 0.028));
   rim = mix(rim, c1 * 0.48, 1.0 - smoothstep(0.74,0.77,r));
   vec3 paint = mix(side, rim, fillw(r - 0.85, 0.12));
+#ifdef SHADER_TYPE
+  edge = r - 0.85;
+#endif
   return vec4(inked(paint, edge), fillw(edge, 0.15));
 }`,
 });
@@ -32,7 +39,11 @@ export const drumLugs = defineShape({
   about: 'Tension keys sliding outward into sockets on the hoop.',
   params: { depth: 0.28, tilt: 0.6, bolts: 10, pull: 0 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 q = vec2(uv.x, (uv.y - 0.5 * p_depth) / p_tilt);
+#ifdef SHADER_TYPE
+  vec2 q = vec2(uv.x, uv.y * 1.2);
+#else
+  vec2 q = vec2(uv.x, uv.y * 1.2 / p_tilt);
+#endif
   float stepAngle = 6.2831853 / p_bolts;
   float angle = atan(q.x, -q.y + 0.00001);
   float a = floor(angle / stepAngle + 0.5) * stepAngle;
@@ -51,7 +62,11 @@ export const drumSkin = defineShape({
   about: 'Crimped material pulled flat from the centre out to its seat.',
   params: { depth: 0.28, tilt: 0.6, pull: 0, folds: 12, phase: 0, rough: 0.8 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 q = vec2(uv.x, (uv.y - 0.5 * p_depth) / p_tilt);
+#ifdef SHADER_TYPE
+  vec2 q = vec2(uv.x, uv.y * 1.2);
+#else
+  vec2 q = vec2(uv.x, uv.y * 1.2 / p_tilt);
+#endif
   float r = length(q);
   float a = atan(q.y, q.x + 0.00001);
   float slack = 1.0 - smoothstep(0.0, 1.0, p_pull);
@@ -78,7 +93,11 @@ export const drumPolish = defineShape({
   about: 'A travelling crest of reflected light followed by a satin sheen.',
   params: { depth: 0.28, tilt: 0.6, pull: 0, shine: 0.7, phase: 0 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 q = vec2(uv.x, (uv.y - 0.5 * p_depth) / p_tilt);
+#ifdef SHADER_TYPE
+  vec2 q = vec2(uv.x, uv.y * 1.2);
+#else
+  vec2 q = vec2(uv.x, uv.y * 1.2 / p_tilt);
+#endif
   float r = length(q);
   float front = p_pull * 1.12 - 0.19;
   float d = abs(r - front);

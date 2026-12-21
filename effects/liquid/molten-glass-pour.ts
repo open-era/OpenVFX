@@ -62,11 +62,20 @@ export default defineEffect({
     for (let j = 0; j < lanes; ++j) {
       const index = j - (lanes - 1) / 2;
       const x = index * laneWidth * 1.6;
+      // The pouring lip is a short row in depth: each strand hangs at its own depth and fans out sideways, so
+      // several strands leave the furnace side by side in space. The sheet then leans forward as it falls, its
+      // lip set back behind the pinch and the molten glass swinging toward the viewer on the way down.
+      const laneZ = index * laneWidth * 1.55;
+      const yaw = lanes > 1 ? index * 0.42 : 0;
+      const lean = 0.34;
+      const face: [number, number, number] = [Math.sin(yaw) * Math.cos(lean), Math.sin(lean), Math.cos(yaw) * Math.cos(lean)];
+      // Centre depth that keeps the sheet's pinch (uv.y = -0.86) on laneZ, where the pearls detach.
+      const sheetZ = laneZ - 0.86 * halfH * Math.sin(lean) * Math.cos(yaw);
       const offset = start + j * 0.41;
       const phase = (u: number) => (u * beats + offset) % 1;
       const tilt = fx.rand.range(-0.025, 0.025) - index * laneWidth * 0.38 / span;
       fx.shape(glassFeed, {
-        name: 'stream', size: [span, halfH], pos: [x - bend/2, halfH*0.86],
+        name: 'stream', size: [span, halfH], pos: [x - bend/2, halfH*0.86, sheetZ], facing: face,
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.18,
         p: { bend: bend/span, breadth: laneWidth/span, tilt, phase, feed: 1,
           pinch: u => 0.12 + 0.92 * Math.sin(Math.PI*phase(u))**2 },
@@ -87,6 +96,9 @@ export default defineEffect({
           return 1.32*r/0.78 * Math.sqrt(growth) * cool;
         };
         const stretch = (u: number) => 1 + 0.31 * Math.exp(-13*age(u));
+        // Each detached bead carries on forward out of the leaning sheet: beads with a sideways drift swing
+        // farther toward the viewer, so the chain opens into depth as it falls.
+        const zEsc = 0.56 + drift * 1.8;
         fx.shape(pourPearl, {
           name: 'beads', close,
           pos: u => {
@@ -94,7 +106,8 @@ export default defineEffect({
             const t = f*flight;
             const y = r*(0.35 - 1.12*Math.min(1, time(u)*beats/1.72))
               - fall*(0.55*f + 0.45*gravity*f*f) + 0.5*lift*t*t;
-            return [x + drift*f + 0.5*wind*t*t, floor ? Math.max(y, floor.y) : y];
+            return [x + drift*f + 0.5*wind*t*t, floor ? Math.max(y, floor.y) : y,
+              laneZ + zEsc * (0.5*f + 0.5*f*f)];
           },
           size: [u => size(u)/Math.sqrt(stretch(u)), u => size(u)*stretch(u)],
           color: 'primary', color2: 'secondary', color3: 'core', glow: 0.12,
@@ -109,6 +122,9 @@ export default defineEffect({
       dir: -Math.PI/2, spread: 1.45, speed: [0.45, 1.85], gravity: calm ? 2 : 6,
       size: [bead*0.14, bead*0.34], sizeOver: keys([0, 0], [0.14, 1], [0.66, 0.8], [1, 0]),
       color: ['core', 'accent', 'primary'], glow: 0.36, close: { size: keys([0, 1], [0.34, 0]) },
+      // Sparkle shed from the strands follows the same diagonal lip in depth, scatters around it and drifts
+      // toward the viewer as it falls.
+      depthOffset: p => p.x * 0.95 + (p.r[1] - 0.5) * (0.28 + fan) + 0.3 * p.u,
     });
     fx.sound('drip', { loop: true, volume: 0.24, pitch: 0.8 + 0.035*beats });
     fx.sound('sparkle', { when: 'stop', volume: 0.16, pitch: 1.15 });

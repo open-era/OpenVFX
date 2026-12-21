@@ -11,6 +11,11 @@ function drawEchoes(calm: boolean): Parameters<typeof defineEffect>[0]['build'] 
     const life = 1.78 - interval;
     const surface = keys([0, 0], [0.09, 1], [0.63, 1], [1, 0]);
     const phase = fx.rand.angle();
+    // Complete each echo ellipse into a true circle in a plane tipped toward the viewer by `tilt`.
+    const depthArc = Math.sqrt(Math.max(0, 1 - tilt * tilt));
+    // The cutaway lip follows the near rim of the mouth, bulging toward the viewer in depth.
+    const rimDepth = (x: number, span: number, surf: number) =>
+      Math.sqrt(Math.max(0, span * span - x * x)) * surf * 0.62;
 
     // A cutaway lip on either side of the point where the sound enters the ground.
     for (const side of [-1, 1]) {
@@ -23,14 +28,22 @@ function drawEchoes(calm: boolean): Parameters<typeof defineEffect>[0]['build'] 
         fx.ribbon({
           name: 'ground', dur: 1.53, segments: 2, head: 1, tail: 0,
           color: j % 2 ? 'secondary' : ['primary', 'secondary'], glow: 0,
-          path: (s, u) => [side * (x + slant * s * radius) * surface(u), -length * s * surface(u)],
+          path: (s, u) => {
+            const xr = x + slant * s * radius;
+            const surf = surface(u);
+            return [side * xr * surf, -length * s * surf, rimDepth(xr, span, surf)];
+          },
           width: u => (span - gap) * 0.22 * surface(u), taper: s => 1 - s,
           alpha: flat ? 1 : u => 0.72 * surface(u),
         });
       }
       fx.ribbon({
         name: 'ground', dur: 1.53, head: 1, tail: 0, segments: 16,
-        path: (s, u) => [side * (gap + s * (span - gap)) * surface(u), 0],
+        path: (s, u) => {
+          const xr = gap + s * (span - gap);
+          const surf = surface(u);
+          return [side * xr * surf, 0, rimDepth(xr, span, surf)];
+        },
         width: u => width * 0.8 * weight * surface(u), taper: s => 1 - s * s,
         color: ['core', 'accent', 'secondary'], glow: 0.38, alpha: flat ? 1 : surface,
       });
@@ -44,14 +57,14 @@ function drawEchoes(calm: boolean): Parameters<typeof defineEffect>[0]['build'] 
       const glint = phase + i * 2.4;
       const envelope = (u: number) => Math.min(1, u * (calm ? 5 : 10)) * Math.pow(1 - u ** 2, decay);
       const thickness = (u: number) => width * weight * (flat ? 1.26 : 1.1) * (1 - 0.18 * order) * Math.sqrt(envelope(u));
-      const path = (s: number, u: number): [number, number] => {
+      const path = (s: number, u: number): [number, number, number] => {
         const a = s * Math.PI * 2;
         const fall = calm ? 0.08 + 0.55 * order + 0.09 * u : u * u * (2 - u);
         const x = fx.look.wind * life * life * 0.035 * fall;
         const y = -depth * fx.look.gravity * fall;
         const retire = flat ? Math.min(1, (1 - u) * 4) : 1;
         const ring = r * (calm ? 0.83 : 0.68 + 0.32 * ease.outCubic(Math.min(1, u * 4))) * (1 - 0.65 * u ** 2) * retire;
-        return [x + ring * Math.cos(a), y + ring * tilt * Math.sin(a)];
+        return [x + ring * Math.cos(a), y + ring * tilt * Math.sin(a), -ring * depthArc * Math.sin(a)];
       };
       fx.ribbon({
         name: i === 0 ? 'pulse' : 'echoes', at, dur: life, path, head: 1, tail: 0, segments: 32,
@@ -73,6 +86,7 @@ function drawEchoes(calm: boolean): Parameters<typeof defineEffect>[0]['build'] 
       life: [0.36, 0.72], gravity: calm ? 1.6 : 1.55 * depth / (0.72 ** 2),
       size: [0.036, 0.074], sizeOver: keys([0, 0], [0.14, 1], [0.6, 0.72], [1, 0]),
       spin: [-3, 3], color: ['accent', 'primary', 'secondary'], glow: 0.3,
+      depthOffset: p => (p.r[3] - 0.5) * 1.15 * p.u,
     });
   };
 }

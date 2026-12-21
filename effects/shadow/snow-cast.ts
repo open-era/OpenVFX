@@ -1,4 +1,4 @@
-import { clamp01, defineEffect, ease, type Fx, TAU } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, type Closing, type Fx, TAU } from '../../core/index.ts';
 import { snowCast } from '../../shapes/shadow-snow-cast.ts';
 
 type Keys = 'count' | 'length' | 'width' | 'height' | 'swing' | 'softness' | 'posts' | 'mist';
@@ -16,14 +16,44 @@ function cast(fx: Fx<Keys>, calm: boolean) {
     slope: (u: number) => .44 + (calm ? 0 : swing * Math.cos(travel(u))),
     drift: (u: number) => calm ? phase : travel(u),
   };
-  for (const [mode, name] of (['snow', 'shadows', 'trees'] as const).entries()) {
+  // The snowfield and its cast shadows lie flat on the floor, so the 3D view shows them in true perspective.
+  for (const [mode, name] of (['snow', 'shadows'] as const).entries()) {
     const styled = fx.recoloured(name);
     fx.shape(snowCast, {
-      name, close, glow: 0, size: 3 * Math.sqrt(fx.intensity),
+      name, space: 'ground', close, glow: 0, size: 3 * Math.sqrt(fx.intensity),
       color: styled ? 'primary' : cool,
       color2: styled ? 'secondary' : 'dark',
       color3: styled ? 'accent' : cool,
-      p: { ...p, mode, reveal: 1, frost: styled ? 0 : 1, calm: calm ? 1 : 0 },
+      p: { ...p, mode, reveal: 1, frost: styled ? 0 : 1, calm: calm ? 1 : 0, tree: -1 },
+    });
+  }
+  // Each pine stands upright on the snowfield at its own spot and depth. Its painted ground coordinate (bx, by)
+  // becomes the floor position (bx, -by) with height from the card, so the grove recedes into the scene while the
+  // 2D projection keeps the original layout pixel for pixel.
+  const trees = Math.max(1, Math.round(count));
+  const styled = fx.recoloured('trees');
+  // The grove's release shrinks the whole snowfield toward its origin; each card carries the same scale so its pine
+  // stays at its painted place on the field while the field closes in. The card drops to zero size only once that
+  // fade has already hidden the pines, so the last frame is empty in the frame data as well as on screen.
+  const closedOut = (e: number): number => (e < 0.7407 ? 1 : 0);
+  const treeClose: Closing = calm
+    ? { p: { reveal: vanish } }
+    : { p: { shrink: vanish }, size: closedOut };
+  const k = Math.sqrt(fx.intensity);
+  // Window of the painted snowfield each pine card spans, in the painting's own uv coordinates: the pines all stand
+  // in the left half, from just above the base row to above the tallest crown allowed by the parameters.
+  const HX = 1.08, HY = 0.68;
+  for (let i = 0; i < trees; i += 1) {
+    const row = (i + .5) / trees - .5;
+    const by = 0.02 + row * 0.8;
+    fx.shape(snowCast, {
+      name: 'trees', space: 'ground', facing: 'upright',
+      pos: [0, by * 3 * k, 0],
+      close: treeClose, glow: 0, size: [3 * k * HX, 3 * k * HY],
+      color: styled ? 'primary' : cool,
+      color2: styled ? 'secondary' : 'dark',
+      color3: styled ? 'accent' : cool,
+      p: { ...p, mode: 2, reveal: 1, frost: styled ? 0 : 1, calm: calm ? 1 : 0, tree: i },
     });
   }
   fx.sound('sweep', { loop: true, volume: .13, pitch: .58 });

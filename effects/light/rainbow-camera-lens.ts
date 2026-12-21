@@ -6,26 +6,98 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** Stepped cylindrical camera lens barrel facing toward the viewer (-y in mesh space = +z in view space). */
+function lensBarrelMesh(length: number) {
+  const segs = 20;
+  // Profile runs front-to-back ([radius, y]) so one outward winding rule covers caps, hood bore and barrel steps.
+  const prof: readonly (readonly [number, number])[] = [
+    [0, -0.02],
+    [0.75, -0.02],
+    [0.75, -0.17],
+    [0.93, -0.17],
+    [0.93, -0.02],
+    [0.88, 0.04],
+    [0.92, 0.08],
+    [0.92, length * 0.62],
+    [0.85, length * 0.68],
+    [0.78, length],
+    [0, length],
+  ];
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const ringStart: number[] = [];
+  for (const [r, y] of prof) {
+    ringStart.push(positions.length / 3);
+    if (r === 0) {
+      positions.push(0, y, 0);
+    } else {
+      for (let i = 0; i < segs; i++) {
+        const a = (2 * Math.PI * i) / segs;
+        positions.push(r * Math.cos(a), y, r * Math.sin(a));
+      }
+    }
+  }
+  for (let p = 0; p < prof.length - 1; p++) {
+    const r0 = prof[p]![0];
+    const r1 = prof[p + 1]![0];
+    const s0 = ringStart[p]!;
+    const s1 = ringStart[p + 1]!;
+    for (let i = 0; i < segs; i++) {
+      const n = (i + 1) % segs;
+      if (r0 === 0) {
+        indices.push(s0, s1 + i, s1 + n);
+      } else if (r1 === 0) {
+        indices.push(s0 + i, s1, s0 + n);
+      } else {
+        indices.push(s0 + i, s1 + i, s1 + n, s0 + i, s1 + n, s0 + n);
+      }
+    }
+  }
+  return { kind: 'custom' as const, positions, indices };
+}
+
 type LensBuilder = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
 
 function expose(fx: LensBuilder, calm: boolean) {
   const p = fx.p;
-  const radius = p.radius! * Math.sqrt(fx.intensity);
+  const strength = Math.sqrt(fx.intensity);
+  const radius = p.radius! * strength;
+  const liftY = 1.28 * strength;
+  const flat = fx.look.solid > 0;
+  const barrelLen = 0.72 + fx.rand.range(-0.05, 0.05);
   const rise = (u: number) => smooth(u / p.exposure!);
   const light = (u: number) => rise(u) * (1 - smooth((u - p.exposure!) / 0.2));
   const size = (u: number) => radius * (calm ? 1 : 0.72 + 0.28 * smooth(u / 0.2)) * (1 - smooth((u - 0.76) / 0.22));
+  const barrel = lensBarrelMesh(barrelLen);
+  fx.mesh({
+    name: 'lens',
+    geometry: barrel,
+    dur: 1.4,
+    pos: [0, 0, liftY],
+    size: u => (size(u) < 0.52 * radius ? 0 : size(u)),
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    rim: 0.72,
+    emissive: 0.16,
+    alpha: u => (flat ? (size(u) < 0.05 ? 0 : 1) : 1),
+    fallback: 'none',
+  });
   fx.shape(lensIris, {
-    name: 'lens', dur: 1.4, size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+    name: 'lens', dur: 1.4, pos: u => [0, liftY, 0.045 * size(u)], facing: 'upright', size,
+    color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     p: { blades: Math.round(p.blades!), opening: u => 0.1 + (p.aperture! - 0.1) * (calm ? 0.72 : light(u)),
       turn: u => calm ? 0 : 0.48 * light(u), exposure: light },
   });
   fx.shape(lensCoating, {
-    name: 'spectrum', dur: 1.4, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.18,
+    name: 'spectrum', dur: 1.4, pos: u => [0, liftY, 0.085 * size(u)], facing: 'upright', size,
+    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.18,
     p: { radius: u => 0.56 + 0.06 * rise(u), band: p.band!, sweep: u => calm ? 0 : p.sweep! * rise(u),
       exposure: light, dispersion: fx.recoloured('spectrum') ? 0 : 0.94 },
   });
   fx.shape(lensStar, {
-    name: 'flare', dur: 1.4, size: u => size(u) * p.reach! * light(u) ** 2 * (calm ? 0.55 : 1),
+    name: 'flare', dur: 1.4, pos: u => [0, liftY, 0.24 * size(u)],
+    size: u => size(u) * p.reach! * light(u) ** 2 * (calm ? 0.55 : 1),
     color: 'core', color2: 'accent', glow: 0.75,
     p: { bloom: u => (0.035 + 0.28 * p.aperture! * light(u)) / p.reach! },
   });
@@ -44,6 +116,7 @@ export default defineEffect({
   events: ['ui.confirm'],
   timing: 'once',
   duration: 1.4,
+  center: [0, 1.28],
   extent: 1.86,
   extentMax: 2.78,
   kind: 'glow',

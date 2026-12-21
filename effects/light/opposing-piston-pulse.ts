@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys, lerp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { burst, disc } from '../../shapes/basic.ts';
 import { lightPulse, piston, shockRing } from '../../shapes/opposing-piston-pulse.ts';
 
@@ -30,11 +30,39 @@ function scene(calm: boolean) {
     const shift = fx.rand.range(-0.04, 0.04);
     const starTurn = fx.rand.range(-0.3, 0.3);
 
+    // Lift the piston axis above the 3D floor (y = 0) so both cylinders and shock rings clear the ground.
+    const yAxis = bore + 0.34;
     // Piston geometry: the shape's quad height follows the head half-height (0.84 in shape units).
     const H = bore / 0.84;
     const A = barrel / (2 * H) + 0.12;
     const halfLen = A * H;
     const faceOff = (A - 0.14) * H;
+    const bodyLen = Math.max(0.45 * H, barrel);
+    const headLen = Math.min(1.15 * H, Math.max(0.36 * H, 0.34 * bodyLen));
+    const headStart = Math.max(0.45 * H, bodyLen - headLen);
+    const collarZ = Math.max(0.26 * H, headStart - 0.21 * H);
+    const grooveZ = Math.max(0.18 * H, collarZ - 0.23 * H);
+    const pistonLathe = {
+      kind: 'lathe' as const,
+      segments: 14,
+      profile: [
+        [0, 0],
+        [0.66 * H, 0],
+        [0.66 * H, Math.min(0.16 * H, grooveZ * 0.8)],
+        [0.48 * H, Math.min(0.18 * H, grooveZ * 0.9)],
+        [0.48 * H, grooveZ],
+        [0.42 * H, grooveZ + 0.015 * H],
+        [0.48 * H, Math.min(collarZ - 0.09 * H, grooveZ + 0.05 * H)],
+        [0.68 * H, collarZ - 0.07 * H],
+        [0.68 * H, collarZ + 0.07 * H],
+        [0.48 * H, Math.min(headStart - 0.02 * H, collarZ + 0.09 * H)],
+        [0.48 * H, headStart],
+        [0.84 * H, headStart + 0.04 * H],
+        [0.84 * H, Math.max(headStart + 0.08 * H, bodyLen - 0.04 * H)],
+        [0.72 * H, bodyLen],
+        [0, bodyLen],
+      ] as const,
+    };
 
     // Pulse geometry: keep the capsule inside the gap at any mix of gap and pulse size.
     const L = Math.min(pulseLength, gap * 0.42);
@@ -98,16 +126,33 @@ function scene(calm: boolean) {
     const glowCurve = (side: number) => (u: number): number =>
       calm ? 0.55 + 0.45 * calmBreath(u) : 0.34 + 0.66 * kickAt(side, u * span);
 
-    // ---- Piston pair (the object): two machined bodies facing each other across the gap.
+    const flat = fx.look.solid > 0;
+    const meshSize = flat ? (u: number): number => (env(u) < 0.22 ? 0 : env(u)) : 1;
+    // ---- Piston pair (the object): two solid turned cylinders facing each other across the gap.
     for (const side of [-1, 1] as const) {
       const kick = kickCurve(side);
-      fx.shape(piston, {
+      fx.mesh({
         name: 'pistons', dur: span,
-        pos: (u): Vec2 => [side * (gap / 2 + faceOff - jolt * kick(u)), 0],
-        size: [halfLen, H],
+        geometry: pistonLathe,
+        pos: [side * (gap / 2 + bodyLen), 0, yAxis],
+        size: meshSize,
+        // Use opposite tilts (not rot) so both 3D cylinders and 2D silhouettes point inward toward the gap.
+        tilt: side < 0 ? Math.PI / 2 : -Math.PI / 2,
+        rot: 0,
+        variation: 0,
         color: 'secondary', color2: 'primary', color3: 'accent',
-        alpha: env, glow: 0.12,
-        p: { mirror: side > 0 ? 1 : 0, heat: heatCurve(side) },
+        alpha: flat ? 1 : env, rim: 0.68, emissive: 0.2,
+        fallback: {
+          shape: piston,
+          spec: {
+            name: 'pistons', dur: span,
+            pos: (u): Vec2 => [side * (gap / 2 + faceOff - jolt * kick(u)), yAxis],
+            size: [halfLen, H],
+            color: 'secondary', color2: 'primary', color3: 'accent',
+            alpha: env, glow: 0.12,
+            p: { mirror: side > 0 ? 1 : 0, heat: heatCurve(side) },
+          },
+        },
       });
     }
 
@@ -115,21 +160,21 @@ function scene(calm: boolean) {
     const breath = calm ? (u: number): number => 0.82 + 0.3 * calmBreath(u) : (): number => 1;
     fx.shape(lightPulse, {
       name: 'pulse', dur: span,
-      pos: (u): Vec2 => (calm ? [0, drift * 0.5] : [pulseXAt(u * span), drift]),
+      pos: (u): Vec3 => (calm ? [0, yAxis + drift * 0.5, 0] : [pulseXAt(u * span), yAxis + drift, 0]),
       size: [(u): number => pulseHalfW * breath(u), (u): number => pulseHalfH * breath(u)],
       color: 'core', color2: 'primary', color3: 'accent',
       alpha: env, glow: 0.9,
       p: { len: pLen, thick: pThick },
     });
 
-    // ---- Trail: a comet streak following the pulse, or a steady beam when motion is reduced.
+    // ---- Trail: a spatial comet streak following the pulse, or a steady beam when motion is reduced.
     const reachBeam = Math.max(0.1, gap / 2 - Tp * 0.3);
     const trailPath = calm
-      ? (s: number, _u: number): Vec2 => [lerp(-reachBeam, reachBeam, s), drift * 0.35]
-      : (s: number, u: number): Vec2 => {
+      ? (s: number, _u: number): Vec3 => [lerp(-reachBeam, reachBeam, s), yAxis + drift * 0.35, 0]
+      : (s: number, u: number): Vec3 => {
           const th = u * span;
           const tt = Math.max(tStart, th - trailSpan);
-          return [lerp(pulseXAt(tt), pulseXAt(th), s), drift];
+          return [lerp(pulseXAt(tt), pulseXAt(th), s), yAxis + drift, Math.sin(s * Math.PI * 2 + u * TAU * 2) * 0.12 * Tp];
         };
     const trailTaper = calm
       ? (s: number): number => Math.pow(Math.sin(Math.PI * s), 0.7)
@@ -144,13 +189,14 @@ function scene(calm: boolean) {
       segments: calm ? 24 : 16,
     });
 
-    // ---- Face glow: each piston face carries a breathing core light.
+    // ---- Face glow: each circular piston face carries a breathing core light aligned perpendicular to the bore axis.
     for (const side of [-1, 1] as const) {
       const kick = kickCurve(side);
       const glow = glowCurve(side);
       fx.shape(disc, {
         name: 'flare', dur: span,
-        pos: (u): Vec2 => [side * (gap / 2 - jolt * kick(u) - 0.03), 0],
+        facing: [side < 0 ? 1 : -1, 0, 0],
+        pos: (u): Vec3 => [side * (gap / 2 - jolt * kick(u) - 0.03), yAxis, 0],
         size: (u): number => bore * (1.0 + 0.22 * glow(u)),
         color: 'accent', color2: 'core', glow: 0.88,
         alpha: (u): number => clamp01(env(u) * glow(u)),
@@ -158,14 +204,16 @@ function scene(calm: boolean) {
       });
     }
 
-    // ---- Impact flares and sparks: a ring, a star burst and a spray at every face hit.
+    // ---- Impact flares and sparks: a ring, a star burst and a 3D spark spray at every circular piston face hit.
     if (!calm) {
       for (const h of hits) {
         const hitX = h.side * (gap / 2 - jolt);
+        const faceDir: Vec3 = [h.side < 0 ? 1 : -1, 0, 0];
         const grow = (u: number): number => ease.outCubic(u);
         fx.shape(shockRing, {
           name: 'flare', at: h.t, dur: Math.min(0.34, span - h.t),
-          pos: [hitX, 0],
+          facing: faceDir,
+          pos: [hitX, yAxis, 0],
           size: [
             (u): number => (0.14 + 0.46 * grow(u)) * bore * flare,
             (u): number => (0.90 + 0.80 * grow(u)) * bore * flare,
@@ -177,7 +225,8 @@ function scene(calm: boolean) {
         });
         fx.shape(burst, {
           name: 'flare', at: h.t, dur: Math.min(0.30, span - h.t),
-          pos: [hitX, 0],
+          facing: faceDir,
+          pos: [hitX, yAxis, 0],
           size: [
             (u): number => (0.34 + 0.42 * grow(u)) * bore * flare,
             (u): number => (0.62 + 0.72 * grow(u)) * bore * flare,
@@ -191,12 +240,13 @@ function scene(calm: boolean) {
           name: 'sparks', at: h.t,
           sprite: 'spark',
           count: Math.max(1, Math.round(sparks * fx.intensity)),
-          from: { shape: 'point', at: [hitX, 0] },
+          from: { shape: 'point', at: [hitX, yAxis] },
           dir: h.side < 0 ? 0 : Math.PI,
           spread: 2.2,
           speed: [1.2, 4.4],
           gravity: 5,
           drag: 2.4,
+          depthOffset: (p) => (p.r[3]! - 0.5) * bore * 2.2 * (0.25 + 0.75 * p.u),
           life: [0.16, 0.34],
           size: [0.035, 0.07],
           aspect: [1.5, 3],
@@ -212,7 +262,8 @@ function scene(calm: boolean) {
       // Reduced motion: one slow ripple and a few buoyant motes instead of the shuttling pulse.
       fx.shape(shockRing, {
         name: 'flare', dur: span,
-        pos: [0, drift * 0.5],
+        facing: 'upright',
+        pos: [0, yAxis + drift * 0.5, 0],
         size: [
           (u): number => (0.25 + 1.6 * ease.inOut(u)) * gap * 0.25,
           (u): number => (0.35 + 1.3 * ease.inOut(u)) * bore * 1.2,
@@ -227,12 +278,13 @@ function scene(calm: boolean) {
           name: 'sparks',
           sprite: 'mote',
           count: Math.max(1, Math.round(sparks * 0.5 * fx.intensity)),
-          from: { shape: 'point', at: [side * (gap / 2 - 0.15), 0] },
+          from: { shape: 'point', at: [side * (gap / 2 - 0.15), yAxis] },
           dir: Math.PI / 2 + side * 0.2,
           spread: 1.1,
           speed: [0.25, 0.7],
           gravity: -0.7,
           drag: 0.8,
+          depthOffset: (p) => (p.r[3]! - 0.5) * bore * 1.4,
           life: [0.8, 1.4],
           size: [0.03, 0.06],
           alphaOver: keys([0, 0], [0.18, 1], [0.62, 0.8], [1, 0]),
@@ -264,6 +316,7 @@ export default defineEffect({
   events: ['spell.cast', 'charge.release'],
   timing: 'once',
   duration: DURATION,
+  center: [0, 0.96],
   extent: 3.1,
   extentMax: 4.35,
   kind: 'pathpulse',

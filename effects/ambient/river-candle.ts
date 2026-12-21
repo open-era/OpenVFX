@@ -58,10 +58,10 @@ export default defineEffect({
     // The flame volume box and its centred 2D fallback pivot on the middle of the flame above the waterline,
     // while the drawn flame stays exactly where it was: the two positions follow the rocking of the candle.
     const mid = base + flame * 0.5;
-    const flameAt = (u: number): [number, number] => {
+    const flameAt = (u: number): [number, number, number] => {
       const [x, y] = pos(u);
       const r = rock(u);
-      return [x - Math.sin(r) * mid * k, y + Math.cos(r) * mid * k];
+      return [x - Math.sin(r) * mid * k, y + Math.cos(r) * mid * k, 0];
     };
     fx.shape(riverWake, {
       name: 'ripples', space: 'ground', pos, size: radius * k, close,
@@ -74,10 +74,37 @@ export default defineEffect({
       p: { phase, motion: move, span: u => reflection * (1 + 0.46 * pulse(u)) / length,
         lean: u => (0.5 * bend(u) - rock(u) * base) / length, width: width / length, seam: base / (base + flame) },
     });
+    // The water hides the submerged section. Vary the exposed height around the
+    // waterline while the top and wick follow the full vertical excursion.
+    const drift = (u: number) => pos(u)[0];
+    const tilt = (u: number) => -rock(u);
+    const wax = { name: 'candle', close, tilt, radius: drift, emissive: 0, rim: 0.18 } as const;
+    const exposed = (u: number) => k + pos(u)[1] / (height + width);
+    fx.mesh({ ...wax, size: exposed, color: 'primary', color2: 'secondary', color3: 'core',
+      geometry: { kind: 'lathe', segments: 32, profile: [
+        [width * 0.94, -0.09 * pillar], [width, -0.02 * pillar], [width, height - 0.06 * pillar],
+        [0.96 * width, height], [0.78 * width, height + 0.018 * pillar],
+      ] },
+      fallback: { shape: riverWax, spec: { name: 'candle', pos, rot: rock, size: pillar * k, close,
+        color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+        p: { height: height / pillar, width: width / pillar } } },
+    });
+    const waxAt = (u: number): [number, number, number] => [drift(u), pos(u)[1], 0];
     fx.shape(riverWax, {
-      name: 'candle', pos, rot: rock, size: pillar * k, close,
+      name: 'candle', pos: waxAt, facing: 'upright', rot: rock, size: pillar * k, close,
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-      p: { height: height / pillar, width: width / pillar },
+      p: { height: height / pillar, width: width / pillar, glaze: 1 },
+    });
+    fx.ribbon({ name: 'candle', color: 'secondary', glow: 0, width: 0.055 * pillar * k,
+      close: { ...close, alpha: close.size },
+      segments: 8, taper: s => 1 - 0.24 * s,
+      path: (s, u) => {
+        const r = rock(u), [x, y] = pos(u);
+        const root = height * exposed(u);
+        const up = root + s * (base * k + y - root);
+        const bend = -0.018 * pillar * k * Math.sin(2.65 * s);
+        return [x - up * Math.sin(r) + bend, up * Math.cos(r), 0.012 * k * s];
+      },
     });
     // The flame is an upright fire volume puffed with noise, with the same wick flame drawn on the waterline
     // plane as its 2D fallback. Its box is framed 0.24 x 0.42 of the old quad around the flame's middle.

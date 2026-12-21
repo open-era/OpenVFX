@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, keys, ramp, Rng, TAU } from '../../core/index.ts';
-import type { Fx, Pen, Rgb, Role, SimIo } from '../../core/index.ts';
+import type { Fx, Pen, Rgb, Role, SimIo, Vec3 } from '../../core/index.ts';
 import { burst, glow } from '../../shapes/basic.ts';
 import { chargeCore, chargePip, chargeTiers } from '../../shapes/charge-levels.ts';
 import { solidRing } from '../../shapes/solid.ts';
@@ -16,6 +16,12 @@ const CORE_QUAD = 1.65;
 const TIER_QUAD = 1.62;
 
 const lum = (c: Rgb): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+
+/** Normal in effect axes [right, up, toward the viewer] for an upright plate turned by yaw and pitch. */
+function facing(yaw: number, pitch: number): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
 
 interface SnapRing { age: number; dur: number; level: number }
 interface BurstSpark { x: number; y: number; vx: number; vy: number; age: number; life: number; level: number; r: number }
@@ -73,6 +79,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const coreQuad = coreSize * CORE_QUAD;
   const tierQuad = coreSize * TIER_QUAD;
 
+  // 3D-first: the charge stands in space. The orb core and its hot pip are upright plates fixed in the scene
+  // at different depths, the tier gauge leans in its own plane around them, the stop flash lands on the orb
+  // plane, and the rings and sparks orbit the tilted assembly. The 0 degree view looks along the pitch the
+  // orb faces, so its drawing keeps its exact shape while 45 degrees shows the whole assembly turned in
+  // space. Only z and facing add depth: a 2D host ignores both, so its projection is unchanged.
+  const ORB_FACE = facing(0, 0.441);
+  const PIP_FACE = facing(0.26, 0.34);
+  const TIER_FACE = facing(-0.22, 0.30);
+  const TIER_Z = 0.04;
+
   // Release replaces the entire gauge with the flash. Independently retimed
   // layers must never advance or lose a tier after the player lets go.
   const gaugeClose = { size: 0, alpha: 0 };
@@ -80,11 +96,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Central orb (`core`): grows discretely from level 0 to 3, stepping primary -> secondary -> gold/accent and shimmering at L3.
   fx.shape(chargeCore, {
     name: 'core', size: coreQuad, color: 'primary', color2: 'secondary', color3: tier3, glow: soft ? 0.85 : 0.15,
+    pos: [0, 0, 0], facing: ORB_FACE,
     p: { level: liveLevel, step: stepTime, shimmer, calm: calm ? 1 : 0 },
     close: gaugeClose,
   });
   fx.shape(chargePip, {
     name: 'core', size: coreQuad, color: hot, color2: hot, glow: soft ? 0.95 : 0.2,
+    pos: [0, 0, 0.05], facing: PIP_FACE,
     p: { level: liveLevel, step: stepTime, shimmer, calm: calm ? 1 : 0 },
     close: gaugeClose,
   });
@@ -92,6 +110,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Three countable level arcs (`tiers`): 0..3 lit segments orbiting cleanly outside the orb so players can count steps.
   fx.shape(chargeTiers, {
     name: 'tiers', size: tierQuad, color: 'primary', color2: 'secondary', color3: tier3, glow: soft ? 0.78 : 0.1,
+    pos: [0, 0, TIER_Z], facing: TIER_FACE,
     p: {
       level: liveLevel, step: stepTime, radius: 0.76, width: flat ? 0.072 * chunk : 0.068,
       spin: calm ? 0 : 0.42, gap: 0.42, shimmer,
@@ -314,6 +333,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(burst, {
     name: 'flash', when: 'stop', dur: RELEASE * 0.72,
     size: (u) => coreSize * (1.1 + 1.1 * bump(0.2)(u)) * k,
+    pos: [0, 0, 0], facing: ORB_FACE,
     rot: calm ? 0 : ramp(0, 0.35, ease.out),
     color: tier3, color2: hot, glow: soft ? 1 : 0.2,
     alpha: soft ? keys([0, 0.25], [0.16, 1], [1, 0]) : 1,
@@ -322,11 +342,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'flash', when: 'stop', dur: RELEASE * 0.82, size: coreSize * 2.35 * k, color: 'secondary', color2: tier3, glow: 1,
+      pos: [0, 0, 0], facing: ORB_FACE,
       alpha: keys([0, 0.35], [0.15, 0.95], [1, 0]), p: { radius: 0.9, power: 1.8 },
     });
   } else {
     fx.shape(solidRing, {
       name: 'flash', when: 'stop', dur: RELEASE * 0.72, size: coreSize * 2.15 * k, color: 'secondary', color2: tier3, glow: 0,
+      pos: [0, 0, 0], facing: ORB_FACE,
       p: { radius: ramp(0.28, 0.88, ease.outCubic), width: ramp(0.16, 0) },
     });
   }

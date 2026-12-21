@@ -1,37 +1,125 @@
-import { defineEffect } from '../../core/index.ts';
-import { pulleyRelay } from '../../shapes/pulley-relay.ts';
+import { defineEffect, TAU } from '../../core/index.ts';
+import {
+  pulleyRelay, rimGeometry, spokeGeometry, axleGeometry, beltGeometry, arcGeometry,
+} from '../../shapes/pulley-relay.ts';
 
 const duration = 2.4;
+// A flat 2D host looks down 30 degrees on ground meshes, so vertical extent projects by cos 30°. Dividing the
+// travelling bend's height by this factor keeps its projected wave in the same place as the drawn one.
+const FLAT_Y = Math.sqrt(3) / 2;
 
 function train(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
   const count = Math.round(fx.p.count!);
   const bend = fx.p.bend! * (calm ? 0.22 : 1);
   const reach = fx.p.pitch! * ((count - 1) / 2 + 0.72 + bend * 0.9) * Math.sqrt(fx.intensity);
-  const size = (u: number) => reach * Math.min(1, Math.max(0, (0.956 - u) / 0.121)) ** 2;
+  const close = (u: number) => Math.min(1, Math.max(0, (0.956 - u) / 0.121)) ** 2;
+  const grow = (u: number) => {
+    const t = Math.min(1, Math.max(0, u / 0.09));
+    return t * t * (3 - 2 * t);
+  };
+  const size = (u: number) => reach * close(u);
+  const k = Math.sqrt(fx.intensity);
+  const scale = (u: number) => fx.p.pitch! * k * close(u) * grow(u);
   const motion = {
     count, bend, arms: Math.round(fx.p.spokes!), radius: fx.p.radius!,
     travel: fx.p.turns! * (calm ? 0.08 : 1), lag: fx.p.stagger!,
   };
-  fx.shape(pulleyRelay, {
-    name: 'belt', dur: duration, size, color: 'secondary', color2: 'core', glow: 0,
-    p: { ...motion, part: 4 },
+  const phase = fx.rand.next() * TAU;
+  const half = (count - 1) / 2;
+  // Axle centres in pitch units. The travelling bend is baked at its mid-run phase and the run itself still
+  // slides along x with the belt through the layer radius curve.
+  const wheels = Array.from({ length: count }, (_, i) => ({
+    x: i - half,
+    z: -(bend * Math.sin(1.14 * i - 4 + phase)) / FLAT_Y,
+  }));
+  const shear = (u: number) => fx.p.pitch! * k * close(u) * bend * (u - 0.5) * 1.7;
+  const radius = fx.p.radius!;
+  const lift = 1.126 * radius * fx.p.pitch! * k + (Math.abs(bend) * fx.p.pitch! * k) / FLAT_Y + 0.05 * k;
+  const AWAY = -Math.sqrt(3);
+  const depth = Math.sqrt(3) * lift;
+  const rise = depth / (fx.p.pitch! * k);
+  const frame = (count - 1) / 2 + 0.72 + 0.9 * bend;
+  const aspect = Math.max(0.05, Math.min(1, (((Math.abs(bend) + 1.19 * radius) * 1.08 + rise) / frame), (7.9 - depth) / reach));
+  const rimSpec = rimGeometry(wheels, radius);
+  const spokeSpec = spokeGeometry(motion.arms, radius);
+  const axleSpec = axleGeometry(wheels, radius);
+  const beltSpec = beltGeometry(wheels, radius);
+  const arcSpec = arcGeometry(radius);
+
+  // ---- The drive belt: one extruded band wrapping the grooved rims, in the plane of the wheels.
+  fx.mesh({
+    name: 'belt', dur: duration, geometry: beltSpec,
+    size: scale, radius: shear, variation: 0, pos: [0, AWAY * lift, lift],
+    color: 'secondary', color2: 'core', color3: 'accent', rim: 0.45, emissive: 0.16,
+    fallback: 'none',
   });
-  fx.shape(pulleyRelay, {
-    name: 'spokes', dur: duration, size, color: 'accent', color2: 'primary', color3: 'core', glow: 0,
-    p: { ...motion, part: 1 },
+
+  // ---- One solid spoked plate per pulley, each turning on its own schedule through its tilt.
+  for (let i = 0; i < count; i++) {
+    const lag = fx.p.stagger!;
+    const local = (u: number) => Math.min(1, Math.max(0, (u - 0.085 - i * lag / (count - 1)) / (0.83 - lag)));
+    const spin = (u: number) => {
+      const t = local(u);
+      return t * t * (3 - 2 * t);
+    };
+    const turn = (u: number) => TAU * motion.travel * spin(u) + phase + 0.38 * i;
+    const wx = wheels[i]!.x;
+    const wz = wheels[i]!.z;
+    fx.mesh({
+      name: 'spokes', dur: duration, geometry: spokeSpec,
+      size: scale, radius: (u: number) => wx * scale(u) + shear(u), variation: 0,
+      pos: [0, AWAY * (lift + wz * fx.p.pitch! * k), lift + wz * fx.p.pitch! * k],
+      tilt: (u: number) => turn(u),
+      color: 'accent', color2: 'primary', color3: 'core', rim: 0.5, emissive: 0.14,
+      fallback: 'none',
+    });
+  }
+
+  // ---- The grooved rims of the whole row as one solid plate.
+  fx.mesh({
+    name: 'rims', dur: duration, geometry: rimSpec,
+    size: scale, radius: shear, variation: 0, pos: [0, AWAY * lift, lift],
+    color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.55, emissive: 0.18,
+    fallback: 'none',
   });
-  fx.shape(pulleyRelay, {
-    name: 'rims', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-    p: { ...motion, part: 0 },
+
+  // ---- Axle caps and bosses standing proud of each wheel face.
+  fx.mesh({
+    name: 'axles', dur: duration, geometry: axleSpec,
+    size: scale, radius: shear, variation: 0, pos: [0, AWAY * lift, lift],
+    color: 'core', color2: 'secondary', color3: 'accent', rim: 0.6, emissive: 0.22,
+    fallback: 'none',
   });
+
+  // ---- The painted sweep arc overlay, held upright in the wheel plane at the lift height. It carries the
+  // soft leading glow in 2D and aligns with the solid arcs' phase.
   fx.shape(pulleyRelay, {
-    name: 'axles', dur: duration, size, color: 'core', color2: 'secondary', color3: 'accent', glow: 0,
-    p: { ...motion, part: 2 },
+    name: 'spinArc', dur: duration, size: [size, (u: number) => size(u) * aspect], color: 'accent', color2: 'core', glow: 0.45,
+    space: 'ground', facing: 'upright', pos: [0, -depth, lift - depth],
+    p: { ...motion, part: 3, phase, rise, aspect },
   });
-  fx.shape(pulleyRelay, {
-    name: 'spinArc', dur: duration, size, color: 'accent', color2: 'core', glow: 0.45,
-    p: { ...motion, part: 3 },
-  });
+
+  // ---- The leading sweep arc of each wheel while it turns: a solid glowing band that sweeps on the wheel's
+  // own rotation and fades as the wheel locks.
+  for (let i = 0; i < count; i++) {
+    const lag = fx.p.stagger!;
+    const local = (u: number) => Math.min(1, Math.max(0, (u - 0.085 - i * lag / (count - 1)) / (0.83 - lag)));
+    const drive = (u: number) => {
+      const t = local(u);
+      return Math.sin(Math.PI * t);
+    };
+    const turn = (u: number) => TAU * motion.travel * (() => { const t = local(u); return t * t * (3 - 2 * t); })() + phase + 0.38 * i;
+    const wz = wheels[i]!.z;
+    fx.mesh({
+      name: 'spinArc', dur: duration, geometry: arcSpec,
+      size: scale, radius: (u: number) => wheels[i]!.x * scale(u) + shear(u), variation: 0,
+      pos: [0, AWAY * (lift + wz * fx.p.pitch! * k), lift + wz * fx.p.pitch! * k],
+      tilt: (u: number) => turn(u),
+      alpha: (u: number) => drive(u),
+      color: 'core', color2: 'accent', color3: 'accent', rim: 0.85, emissive: 0.45,
+      fallback: 'none',
+    });
+  }
   for (let i = 0; i < count; i++) {
     fx.sound('click' as Parameters<typeof fx.sound>[0], { at: duration * (0.085 + i * fx.p.stagger! / (count - 1)), pitch: 0.78 + 0.1 * i });
   }

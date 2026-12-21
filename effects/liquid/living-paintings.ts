@@ -109,7 +109,7 @@ export default defineEffect({
     // ---- a soft pool of the paint's light under the stroke
     if (soft) {
       fx.shape(glow, {
-        name: 'glow', size: [halfL * 1.15, quadH * 1.15], pos: [0, 0], color: 'primary', color2: 'accent', glow: 1,
+        name: 'glow', space: 'ground', size: [halfL * 1.15, quadH * 1.15], pos: [0, 0, 0.008], color: 'primary', color2: 'accent', glow: 1,
         alpha: keys([0, 0], [sweep / DURATION, 0.32], [wipeAt / DURATION, 0.28], [(wipeAt + WIPE * 0.8) / DURATION, 0]),
         p: { power: 1.5 },
       });
@@ -117,7 +117,7 @@ export default defineEffect({
 
     // ---- the stroke: separate bristle tracks, each filling at its own speed
     fx.shape(bristleTracks, {
-      name: 'stroke', size: [halfL / 0.92, quadH], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.5,
+      name: 'stroke', space: 'ground', pos: [0, 0, 0.025], size: [halfL / 0.92, quadH], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.5,
       // Nothing is left to draw once the stroke is lifted off, so the layer itself ends there.
       alpha: (u) => (u * DURATION < wipeAt + WIPE ? 1 : 0),
       p: {
@@ -130,10 +130,10 @@ export default defineEffect({
     const headAt = (u: number): number => Math.min(1, (u * DURATION) / sweep);
     const lifted = (u: number): number => smooth(sweep + 0.05, sweep + 0.22, u * DURATION);
     fx.shape(flatBrush, {
-      name: 'brush', size: [(u) => brushH * (1 - lifted(u)) * smooth(0, 0.05, u * DURATION), (u) => brushH * (1 - lifted(u)) * smooth(0, 0.05, u * DURATION)],
+      name: 'brush', space: 'ground', size: [(u) => brushH * (1 - lifted(u)) * smooth(0, 0.05, u * DURATION), (u) => brushH * (1 - lifted(u)) * smooth(0, 0.05, u * DURATION)],
       pos: (u) => {
         const x = headAt(u);
-        return [(2 * x - 1) * halfL - 0.4 * brushH, lineY(x) + 0.5 * lifted(u)];
+        return [(2 * x - 1) * halfL - 0.4 * brushH, lineY(x) + 0.25 * lifted(u), 0.08 + 0.55 * lifted(u)];
       },
       rot: (u) => {
         const x = headAt(u);
@@ -151,15 +151,17 @@ export default defineEffect({
       const x1 = (k + 1) / STRETCHES;
       const xm = (x0 + x1) / 2;
       fx.sprites({
-        name: 'flecks', sprite: 'mote', at: sweep * x0, emit: sweep / STRETCHES, count: Math.round(4 * flecks * paintLoad * n),
+        name: 'flecks', space: 'ground', sprite: 'mote', at: sweep * x0, emit: sweep / STRETCHES, count: Math.round(4 * flecks * paintLoad * n),
         life: [0.35, 0.65], from: { shape: 'line', from: [(2 * x0 - 1) * halfL, lineY(x0) + halfH * 0.6], to: [(2 * x1 - 1) * halfL, lineY(x1) + halfH * 0.6] },
         dir: 2.1, spread: 1.3, speed: [1.2, 3.6], gravity: 5, drag: 1.6, size: [0.05, 0.11], sizeOver: flingSize,
+        depthOffset: p => 0.04 + 4 * p.u * (1 - p.u) * (0.35 + 0.55 * p.r[3]),
         color: ['primary', 'accent', 'secondary', 'core'], glow: 0.6,
       });
       fx.sprites({
-        name: 'drips', sprite: 'mote', at: Math.min(solidAt - 0.1, sweep * x0 + 0.3), emit: 0.25, count: Math.round((drips * paintLoad * n) / STRETCHES),
+        name: 'drips', space: 'ground', sprite: 'mote', at: Math.min(solidAt - 0.1, sweep * x0 + 0.3), emit: 0.25, count: Math.round((drips * paintLoad * n) / STRETCHES),
         life: [0.35, 0.6], from: { shape: 'line', from: [(2 * x0 - 1) * halfL, lineY(xm) - halfH * 0.85], to: [(2 * x1 - 1) * halfL, lineY(xm) - halfH * 0.85] },
         dir: -Math.PI / 2, spread: 0.25, speed: [0, 0.4], gravity: 4, drag: 0.3, size: [0.06, 0.1], aspect: [1, 1.6], sizeOver: pix ? keys([0, 1], [0.8, 0.8], [1, 0]) : fall(0.2),
+        depthOffset: 0.04,
         color: ['secondary', 'primary', 'accent'], glow: 0.3,
       });
     }

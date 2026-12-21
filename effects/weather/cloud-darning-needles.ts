@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys, pulse, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import {
   cloudStitches,
   cloudTearSeam,
@@ -87,18 +87,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const sealNeedle = keys([0, 1], [0.16, 1.15], [0.46, 0]);
   const shrinkOut = { size: keys([0, 1], [0.32, 0]) };
 
-  // Sweeping sewing trajectory for needle `idx` (0 or 1, opposite phase), arcing clearly above & below the cloud lips.
+  // Sweeping 3D helical sewing trajectory for needle `idx` (0 or 1, opposite phase), diving in front & behind the lips.
   const weaveAmp = baseGap + 0.24 + 0.055 * fringe;
-  const needlePoint = (idx: number, t: number): Vec2 => {
+  const weaveZ = 0.44 * S;
+  const needlePoint = (idx: number, t: number): Vec3 => {
     const off = idx * 0.5;
     if (calm) {
       const side = idx === 0 ? -0.46 : 0.46;
       const dy = (idx === 0 ? 1 : -1) * (baseGap + 0.18 + 0.025 * Math.sin((t + off) * TAU));
-      return [side * halfW, (seamYUv(side, phase) + dy) * halfH];
+      return [side * halfW, (seamYUv(side, phase) + dy) * halfH, (idx === 0 ? 1 : -1) * weaveZ * 0.65];
     }
     const nx = 0.56 * Math.sin((t + off) * TAU) + 0.095 * Math.cos((t + off) * TAU * 3);
     const dy = weaveAmp * Math.sin((t + off) * TAU * 3);
-    return [nx * halfW, (seamYUv(nx, phase) + dy) * halfH];
+    const dz = weaveZ * Math.cos((t + off) * TAU * 3);
+    return [nx * halfW, (seamYUv(nx, phase) + dy) * halfH, dz];
   };
 
   const needleAngle = (idx: number, t: number): number => {
@@ -112,10 +114,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
 
   // Position of the needle's glowing thread eye, so the ribbon feeds straight out of the eye hole.
-  const needleEye = (idx: number, t: number): Vec2 => {
+  const needleEye = (idx: number, t: number): Vec3 => {
     const c = needlePoint(idx, t);
     const a = needleAngle(idx, t);
-    return [c[0] - Math.cos(a) * eyeBack, c[1] - Math.sin(a) * eyeBack];
+    return [c[0] - Math.cos(a) * eyeBack, c[1] - Math.sin(a) * eyeBack, c[2]];
   };
 
   // Smooth intro time & scale that arrive at t = 0 with the loop's exact pose at u = 1.
@@ -126,6 +128,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const seamBase = { wave: waveCycles, phase };
   fx.shape(seamBacklight, {
     name: 'seamGlow',
+    facing: 'upright',
+    pos: [0, 0, -0.22 * S],
     loop: false,
     dur: OPEN,
     size: [(u) => halfW * (0.2 + 0.8 * ease.outCubic(u)), (u) => halfH * (0.2 + 0.8 * ease.outCubic(u))],
@@ -138,6 +142,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(seamBacklight, {
     name: 'seamGlow',
+    facing: 'upright',
+    pos: [0, 0, -0.22 * S],
     at: OPEN,
     size: [halfW, halfH],
     color: 'accent',
@@ -167,6 +173,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const introCloudH = (u: number): number => halfH * (0.16 + 0.84 * ease.outBack(u));
   fx.shape(cloudTearSeam, {
     name: 'cloudSeam',
+    facing: 'upright',
     loop: false,
     dur: OPEN,
     size: [introCloudW, introCloudH],
@@ -179,6 +186,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(cloudTearSeam, {
     name: 'cloudSeam',
+    facing: 'upright',
     at: OPEN,
     size: [halfW, halfH],
     color: 'primary',
@@ -196,6 +204,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const stitchBase = { count: stitchCount, wave: waveCycles, phase };
   fx.shape(cloudStitches, {
     name: 'stitches',
+    facing: 'upright',
+    pos: [0, 0, 0.14 * S],
     loop: false,
     dur: OPEN,
     size: [introCloudW, introCloudH],
@@ -208,6 +218,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(cloudStitches, {
     name: 'stitches',
+    facing: 'upright',
+    pos: [0, 0, 0.14 * S],
     at: OPEN,
     size: [halfW, halfH],
     color: 'accent',
@@ -226,7 +238,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const trailSpan = 0.28;
   const threadTaper = (s: number): number => Math.sin(s * Math.PI * 0.88) ** 0.55;
   for (let idx = 0; idx < 2; idx += 1) {
-    const calmPath = (s: number, u: number): Vec2 => {
+    const calmPath = (s: number, u: number): Vec3 => {
       const eye = needleEye(idx, u);
       const anchorX = (idx === 0 ? 0.08 : -0.08) * halfW;
       const anchorY = seamYUv(idx === 0 ? 0.08 : -0.08, phase) * halfH;
@@ -234,9 +246,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const sag = (idx === 0 ? 1 : -1) * 0.14 * halfH * Math.sin(s * Math.PI);
       const sway = 0.02 * halfH * Math.sin(u * TAU + s * 3);
       const y = anchorY + (eye[1] - anchorY) * s + sag + sway;
-      return [x, y];
+      const z = eye[2] * s + (idx === 0 ? 1 : -1) * 0.18 * S * Math.sin(s * Math.PI);
+      return [x, y, z];
     };
-    const activePath = (s: number, t: number): Vec2 => needleEye(idx, t - (1 - s) * trailSpan);
+    const activePath = (s: number, t: number): Vec3 => needleEye(idx, t - (1 - s) * trailSpan);
 
     // Intro ribbon unfurls smoothly from the seam into the standing loop at u = 1.
     fx.ribbon({
@@ -246,7 +259,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       path: (s, u) => {
         const pt = calm ? calmPath(s, 0) : activePath(s, introT(u));
         const sc = introReach(u);
-        return [pt[0] * sc, pt[1] * sc];
+        return [pt[0] * sc, pt[1] * sc, pt[2] * sc];
       },
       width: (u) => (u < 1 ? ribbonW * ease.outCubic(u) : 0),
       taper: threadTaper,
@@ -274,12 +287,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   for (let idx = 0; idx < 2; idx += 1) {
     fx.shape(darningNeedle, {
       name: 'needles',
+      facing: 'upright',
       loop: false,
       dur: OPEN,
       pos: (u) => {
         const pt = needlePoint(idx, introT(u));
         const sc = introReach(u);
-        return [pt[0] * sc, pt[1] * sc];
+        return [pt[0] * sc, pt[1] * sc, pt[2] * sc];
       },
       rot: (u) => needleAngle(idx, introT(u)),
       size: (u) => (u < 1 ? needleR * (0.18 + 0.82 * ease.outBack(u)) : 0),
@@ -291,6 +305,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
     fx.shape(darningNeedle, {
       name: 'needles',
+      facing: 'upright',
       at: OPEN,
       pos: (u) => needlePoint(idx, u),
       rot: (u) => needleAngle(idx, u),
@@ -315,9 +330,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flakeWobble = { amp: calm ? 0.04 : 0.15 + 0.16 * curl, freq: calm ? 0.7 : 1.35 };
 
   if (flakeRate > 0) {
+    const flakeDepth = (p: { r: readonly number[]; u: number }): number => (p.r[3]! - 0.5) * 1.15 * S * (0.3 + 0.7 * p.u);
     // Opening frayed cloud tufts shedding as the tear rips open.
     fx.sprites({
       name: 'flakes',
+      depthOffset: flakeDepth,
       loop: false,
       sprite: 'puff',
       count: Math.max(4, 0.42 * flakeRate),
@@ -339,6 +356,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Standing stream: max life 1.0 s divides PERIOD (2 s) exactly for seamless looping.
     fx.sprites({
       name: 'flakes',
+      depthOffset: flakeDepth,
       sprite: 'puff',
       rate: flakeRate * 0.68,
       life: [0.65, 1.0],
@@ -358,6 +376,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
     fx.sprites({
       name: 'flakes',
+      depthOffset: flakeDepth,
       sprite: 'mote',
       rate: flakeRate * 0.32,
       life: [0.55, 1.0],
@@ -378,6 +397,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Final stray cloud flakes released as the seam pulls shut on stop().
     fx.sprites({
       name: 'flakes',
+      depthOffset: flakeDepth,
       when: 'stop',
       sprite: 'puff',
       count: Math.max(5, 0.45 * flakeRate),
@@ -406,8 +426,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const sparkAlphaOver = pix ? undefined : fade(0.08, 0.3);
 
   if (sparkRate > 0) {
+    const sparkDepth = (p: { r: readonly number[]; u: number }): number => (p.r[3]! - 0.5) * 1.15 * S * (0.25 + 0.75 * p.u);
     fx.sprites({
       name: 'sparks',
+      depthOffset: sparkDepth,
       loop: false,
       sprite: 'spark',
       count: Math.max(5, 0.55 * sparkRate),
@@ -430,6 +452,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Standing stream: max life 0.5 s divides PERIOD (2 s) cleanly.
     fx.sprites({
       name: 'sparks',
+      depthOffset: sparkDepth,
       sprite: 'spark',
       rate: sparkRate,
       life: [0.32, 0.5],
@@ -451,6 +474,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Crisp sealing burst along the newly mended seam when stop() closes the tear.
     fx.sprites({
       name: 'sparks',
+      depthOffset: sparkDepth,
       when: 'stop',
       at: 0.08,
       sprite: 'spark',
@@ -485,6 +509,7 @@ export default defineEffect({
   id: 'weather.cloud-darning-needles',
   title: 'Cloud Darning Needles',
   category: 'weather',
+  kind: 'trace',
   source: 'cloud-darning-needles/cloud-tear-fringe-curl',
   use: 'Luminous sewing threads and darning needles stitch across a frayed tearing cloud seam, curling soft vapour fringes and shedding drifting flakes until sealed on stop.',
   find: {

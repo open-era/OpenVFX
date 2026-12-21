@@ -43,16 +43,27 @@ export default defineEffect({
       const t = Math.max(0, u - settle);
       return Math.sin(t*31)*Math.exp(-10*t)*motion;
     };
-    const offset = (u: number): [number, number] => [0, size(u)*(lift*motion*(1 - contact(u)) - 0.042*rebound(u))];
+    const rise = (u: number) => size(u)*(lift*motion*(1 - contact(u)) - 0.042*rebound(u));
+    // 3D-first: the wearer and towel stand upright in space on separate depth planes. The collar roll
+    // lies behind the shoulders, the body plate sits at the chest, and the two hanging ends fall proud
+    // of the chest: they swing forward in z while lifted, then drop back onto the shoulders as they settle.
+    const plane = (z: number) => z * scale;
+    const zCollar = (u: number) => plane(-0.22 + 0.10*motion*(1 - contact(u)));
+    const zWearer = plane(-0.10);
+    const zTowel = (u: number) => plane(0.08 + 0.22*motion*(1 - contact(u)) + 0.03*rebound(u));
+    const zBorders = (u: number) => zTowel(u) + plane(0.018);
+    const collarPos = (u: number): [number, number, number] => [0, rise(u), zCollar(u)];
+    const towelPos = (u: number): [number, number, number] => [0, rise(u), zTowel(u)];
+    const borderPos = (u: number): [number, number, number] => [0, rise(u), zBorders(u)];
     const base = { dur: fx.duration, size, glow: 0 };
     const spread = (u: number) => (1 - contact(u))*motion;
     const thickness = (u: number) => loft*(1 + 0.093*rebound(u));
     fx.shape(towelRoll, {
-      ...base, name: 'collar', pos: offset, color: 'secondary', color2: 'primary', color3: 'core',
+      ...base, name: 'collar', pos: collarPos, facing: 'upright', color: 'secondary', color2: 'primary', color3: 'core',
       p: { loft: thickness, spread, phase },
     });
     fx.shape(towelWearer, {
-      ...base, name: 'wearer', color: 'secondary', color2: 'primary', color3: 'accent',
+      ...base, name: 'wearer', pos: [0, 0, zWearer], facing: 'upright', color: 'secondary', color2: 'primary', color3: 'accent',
       p: { dip: u => 0.033*rebound(u) },
     });
     const drape = {
@@ -62,10 +73,10 @@ export default defineEffect({
       swing: (u: number) => swing*motion*(1 - lag(u)) - swing*rebound(u - 0.025),
     };
     fx.shape(towelEnds, {
-      ...base, name: 'towel', pos: offset, color: 'primary', color2: 'secondary', color3: 'core', p: drape,
+      ...base, name: 'towel', pos: towelPos, facing: 'upright', color: 'primary', color2: 'secondary', color3: 'core', p: drape,
     });
     fx.shape(towelEnds, {
-      ...base, name: 'borders', pos: offset, color: 'accent', color2: 'secondary', color3: 'primary', p: { ...drape, trim: 1 },
+      ...base, name: 'borders', pos: borderPos, facing: 'upright', color: 'accent', color2: 'secondary', color3: 'primary', p: { ...drape, trim: 1 },
     });
     fx.sound('hit', { at: settle*fx.duration, pitch: 0.65, volume: 0.085 });
   },
