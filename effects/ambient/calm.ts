@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx } from '../../core/index.ts';
 import { disc, glow, ring } from '../../shapes/basic.ts';
 import { breathFill } from '../../shapes/ambient-calm.ts';
 
@@ -38,6 +38,8 @@ function breathe(fx: Fx<Params>, calm: boolean): void {
   // The filling: pale colour rising inside the ring over the in-breath, draining on the out-breath.
   fx.shape(breathFill, {
     name: 'fill', size: quad, color: 'secondary', color2: 'accent', glow: 0.4, close: shut,
+    facing: 'upright',
+    pos: (u) => [0, 0, -0.1 * R * open(u)],
     p: {
       radius: (u) => Math.max(0, radius(u) * (flat ? 0.84 : 1) - p.width * 0.5) / quad,
       level: (u) => p.fill * open(u) ** 1.6,
@@ -48,12 +50,15 @@ function breathe(fx: Fx<Params>, calm: boolean): void {
   // The ring itself, growing from a dot.
   fx.shape(ring, {
     name: 'ring', size: quad, color: 'primary', color2: 'accent', glow: 0.8, close: shut,
+    facing: 'upright',
+    pos: (u) => [0, 0, 0.14 * R * open(u)],
     p: { radius: (u) => radius(u) / quad, width: p.width / quad, bloom: 1 },
   });
 
   // The dot at the centre, where every breath starts and ends: it dims as the ring opens.
   fx.shape(disc, {
     name: 'dot', size: (u) => dot * 2.6 * (1 - 0.55 * open(u)), color: 'core', color2: 'core', glow: 0.8, close: shut,
+    pos: (u) => [0, 0, 0.36 * R * open(u)],
     p: { radius: 0.55, bloom: 1 },
   });
 
@@ -64,7 +69,7 @@ function breathe(fx: Fx<Params>, calm: boolean): void {
     const off = exhaleAt + ((4 - k) / 4) * inhale * 0.8 + 0.2 * inhale;
     fx.shape(disc, {
       name: 'ticks', color: 'accent', color2: 'core', glow: 0.9, close: shut,
-      pos: (u): Vec2 => [Math.cos(angle) * radius(u), Math.sin(angle) * radius(u)],
+      pos: (u) => [Math.cos(angle) * radius(u), Math.sin(angle) * radius(u), 0.14 * R * open(u) + 0.03],
       size: (u) => {
         const t = u * PERIOD;
         return 0.16 * p.ticks * (flat ? 1.2 : 1) * clamp01((t - on) / 0.3) * clamp01((off - t) / 0.3);
@@ -77,11 +82,15 @@ function breathe(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(ring, {
       name: 'glow', size: quad, color: 'accent', color2: 'primary', glow: 0, close: shut,
+      facing: 'upright',
+      pos: (u) => [0, 0, -0.34 * R * open(u)],
       p: { radius: (R * 1.14 + p.width) / quad, width: (u) => (p.width * 0.5 * p.glow) / quad * holding(u), bloom: 0 },
     });
   } else {
     fx.shape(glow, {
       name: 'glow', size: R * 1.7, color: 'accent', color2: 'primary', glow: 1, close: { alpha: keys([0, 1], [0.8, 0]) },
+      facing: 'upright',
+      pos: (u) => [0, 0, -0.34 * R * open(u)],
       alpha: (u) => Math.min(1, 0.45 * p.glow * holding(u)), p: { power: 1.6 },
     });
   }

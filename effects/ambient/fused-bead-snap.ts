@@ -44,26 +44,29 @@ export default defineEffect({
     const size = (u: number) => scale * (7.35 / 5.5) * (0.88 + 0.12 * ease.outCubic(Math.min(1, u / 0.15)))
       * (soft ? 0.38 + 0.62 * exit(u) : exit(u));
     const sheen = (u: number) => calm ? -0.42 : -1.35 + 2.7 * ease.smooth(Math.min(1, Math.max(0, (u - snap + 0.06) / 0.37)));
+    const wallZ = 0.02 + 0.16 * thickness;
     for (const name of ['sidewalls', 'beads'] as const) {
       fx.shape(fusedHeart, {
-        name, size, rot: tilt, dur: fx.duration, alpha: soft ? exit : 1,
+        name, pos: [0, 0, name === 'beads' ? wallZ : -wallZ], facing: 'upright',
+        size, rot: tilt, dur: fx.duration, alpha: soft ? exit : 1,
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         p: { bend, slant, bore, weld, sheen, depth: name === 'beads' ? 0 : (u: number) => thickness * (0.68 + 0.55 * bend(u)) / 6.15 },
       });
     }
-    // Each stroke starts at a shoulder of the heart and tapers away from the impact.
+    // Each stroke starts at a shoulder of the heart and fans out in depth as it snaps flat.
     const count = Math.round(rays);
     for (const side of [-1, 1]) {
       for (let i = 0; i < count; i++) {
         const f = i / (count - 1) - 0.5;
         const a = side * tilt + f * 1.35 + fx.rand.range(-0.07, 0.07);
+        const zDir = fx.rand.range(-0.48, 0.48);
         const length = reach * fx.rand.range(0.76, 0.94) * (calm ? 0.48 : 1);
         fx.ribbon({
           name: 'snapLines', at: snap * fx.duration, dur: 0.235, color: ['primary', 'accent', 'core'],
           width: u => scale * 0.076 * (1 - u * u), taper: s => 0.22 + 0.78 * Math.sin(s * Math.PI),
           path: (s, u) => {
             const travel = length * (0.72 * u + s * ease.outCubic(Math.min(1, u * 2.5)) * (1 - u * u));
-            return [side * scale * (1.025 + Math.cos(a) * travel), scale * (0.13 + 0.45 * f + side * tilt + Math.sin(a) * travel)];
+            return [side * scale * (1.025 + Math.cos(a) * travel), scale * (0.13 + 0.45 * f + side * tilt + Math.sin(a) * travel), wallZ + scale * zDir * travel];
           },
         });
       }

@@ -15,33 +15,35 @@ function milky(fx: Fx<Controls>, calm: boolean): void {
   const flat = fx.look.solid > 0;
   const strength = Math.min(1.3, 0.74 + 0.26 * power);
 
-  // The drawing itself: loose pencil strokes that the veil sits over.
-  fx.shape(pencilSketch, {
-    name: 'sketch', size: span,
-    color: 'primary', color2: 'secondary', color3: 'accent',
-    glow: flat ? 0 : 0.22,
-    p: { line: line * (0.8 + 0.2 * Math.min(power, 1.6)), hatch, salt, wobble: 1 },
-  });
+  // The drawing itself: depth-separated diorama planes (sky, midground tree/smoke, foreground cottage/hill).
+  for (const [layer, z] of [[1, -0.68], [2, -0.34], [3, 0]] as const) {
+    fx.shape(pencilSketch, {
+      name: 'sketch', pos: [0, 0, z], facing: 'upright', size: span,
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      glow: flat ? 0 : 0.22,
+      p: { line: line * (0.8 + 0.2 * Math.min(power, 1.6)), hatch, salt, wobble: 1, layer },
+    });
+  }
 
-  // The broad pale film of milk: a translucent wash over the whole drawing.
-  fx.post(milkVeil, {
-    name: 'veil', anchored: true,
+  // The broad pale film of milk floating ahead of the drawing in world space.
+  fx.shape(milkVeil, {
+    name: 'veil', pos: [0, 0, 0.3], facing: 'upright', size: span, glow: 0,
     color: 'core', color2: 'accent', color3: 'secondary',
-    p: { span, milk: milk * strength, curl, turns, salt },
+    p: { milk: milk * strength, curl, turns, salt },
   });
 
-  // Thicker billows of milk that wander across the sheet and soften the strokes they pass over.
-  fx.post(milkSwirl, {
-    name: 'swirl', anchored: true, at: 0.12,
+  // Thicker billows of milk that drift in front of the base veil.
+  fx.shape(milkSwirl, {
+    name: 'swirl', pos: [0, 0, 0.62], facing: 'upright', size: span, glow: 0, at: 0.12,
     color: 'core', color2: 'primary', color3: 'secondary',
-    p: { span, clouds, curl, turns, salt: saltSwirl },
+    p: { clouds, curl, turns, salt: saltSwirl },
   });
 
-  // A glossy pale band of light sliding across the wet milk.
-  fx.post(milkSheen, {
-    name: 'sheen', anchored: true, at: 0.24,
+  // A glossy pale band of light gliding on the frontmost sheet of wet milk.
+  fx.shape(milkSheen, {
+    name: 'sheen', pos: [0, 0, 0.92], facing: 'upright', size: span, glow: 0, at: 0.24,
     color: 'core', color2: 'accent',
-    p: { span, sheen: sheen * strength, turns, salt: saltSheen },
+    p: { sheen: sheen * strength, turns, salt: saltSheen },
   });
 
   fx.sound('shimmer', { at: 0.06, volume: 0.16, pitch: 0.8 });

@@ -49,6 +49,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Centre the 5-step reflection staircase cleanly across the origin from upper corner to far corner.
   const lampDist = -2.25 * gap;
   const endDist = 2.45 * gap;
+  // Distribute the optical axis from behind the source lamp forward toward the viewer so the flare steps through 3D space.
+  const zAt = (dist: number): number =>
+    lerp(-0.85, 0.95, clamp01((dist - lampDist) / Math.max(0.1, endDist - lampDist))) * k;
+  const along3 = (dist: number): [number, number, number] => [cosA * dist, sinA * dist, zAt(dist)];
 
   /** Effective lamp brightness combining parameter, live reactive input, and a seamless passing-car dim wave. */
   const levelAt = (u: number): number => {
@@ -73,7 +77,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     loop: false,
     dur: OPEN,
     segments: 14,
-    path: (s) => along(lerp(lampDist, endDist, s)),
+    path: (s) => along3(lerp(lampDist, endDist, s)),
     tail: 0,
     head: (u) => ease.outCubic(u),
     width: streakWidth,
@@ -86,7 +90,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'axisStreak',
     at: OPEN,
     segments: 14,
-    path: (s, u) => along(lerp(lampDist, endDist + sinkAt(u, 4), s)),
+    path: (s, u) => along3(lerp(lampDist, endDist + sinkAt(u, 4), s)),
     tail: 0,
     head: 1,
     width: (u) => streakWidth * (0.55 + 0.45 * clamp01(levelAt(u) / 1.2)),
@@ -131,7 +135,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       loop: false,
       at: introDelay,
       dur: introDur,
-      pos: along(baseDist),
+      pos: along3(baseDist),
       size: (u) => standQuad * (0.24 + 0.76 * ease.outBack(u)),
       color: st.c0,
       color2: st.c1,
@@ -151,7 +155,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(hexGhost, {
       name: st.part,
       at: OPEN,
-      pos: (u) => along(baseDist + sinkAt(u, idx)),
+      pos: (u) => along3(baseDist + sinkAt(u, idx)),
       size: (u) => {
         const lvl = clamp01(levelAt(u) / 1.15);
         // Far stairs react more strongly to lamp dimming so they sink and narrow in cascade order.
@@ -186,7 +190,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'lamp',
     loop: false,
     dur: OPEN,
-    pos: along(lampDist),
+    pos: along3(lampDist),
     size: (u) => lampQuad * (0.34 + 0.66 * ease.outBack(u)),
     color: 'primary',
     color2: 'accent',
@@ -198,7 +202,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(apertureLamp, {
     name: 'lamp',
     at: OPEN,
-    pos: along(lampDist),
+    pos: along3(lampDist),
     size: (u) => lampQuad * (0.76 + 0.24 * clamp01(levelAt(u) / 1.1)),
     color: 'primary',
     color2: 'accent',
@@ -239,6 +243,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [0.06 * k, 0.11 * k],
       sizeOver: pix ? keys([0, 0.4], [0.18, 1], [0.75, 0.8], [1, 0]) : keys([0, 0.25], [0.18, 1], [0.78, 0.85], [1, 0]),
       alphaOver: pix ? undefined : fade(0.14, 0.3),
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.65 * k,
       color: ['core', 'accent', 'secondary'],
       glow: 0.95,
       close: { size: keys([0, 1], [0.35, 0]) },

@@ -385,6 +385,36 @@ export default defineEffect({
       params: { sheenGloss: 0.55, handSpread: 0.78, palmSize: 0.84, tighteningSpeed: 1.55, dripCount: 0, dustCount: 22 },
       parts: { wetDrips: { off: true } },
     },
+    paleDryingFront: {
+      about: 'Clay pales to chalky white from the outer edges inward, with a soft pale drying front and only faint cracks.',
+      colors: ['#c29a70', '#e8dfcc', '#fff3d8'],
+      speed: 1.05,
+      glow: 0.05,
+      params: {
+        sheenGloss: 0.45, tighteningSpeed: 0.52, crackDensity: 0.5, handSpread: 1.35, palmSize: 1.15,
+        dripCount: 0, flakeCount: 0, dustCount: 6,
+      },
+      parts: {
+        wetDrips: { off: true },
+        clayFlakes: { off: true },
+        tightenLines: { colors: ['#ffe9c2', '#fff2d6'], size: 1.45 },
+      },
+    },
+    wetClayGrey: {
+      about: 'Glossy wet clay on cupped hands loses its sheen as the surface pales evenly to a flat pale grey crust.',
+      colors: ['#877a68', '#d4d8db', '#eceff1'],
+      speed: 0.86,
+      glow: 0.03,
+      params: {
+        sheenGloss: 1.12, tighteningSpeed: 0.68, crackDensity: 0.9, handSpread: 1.22, palmSize: 1.08,
+        dripCount: 10, flakeCount: 13, dustCount: 10,
+      },
+      parts: {
+        wetDrips: { colors: ['#877a68', '#6b6155', '#dce0e3'] },
+        clayFlakes: { colors: ['#e1e4e7', '#d4d8db', '#f0f2f4'] },
+        dryDust: { colors: ['#d4d8db', '#e0e3e6', '#eef0f2'] },
+      },
+    },
   },
   source: 'mud-crack-drying-body/ochre-wet-sheen-hands',
   build(fx) {

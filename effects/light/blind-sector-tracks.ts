@@ -1,4 +1,4 @@
-import { defineEffect, ease, keys } from '../../core/index.ts';
+import { defineEffect, ease, keys, type Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 
 export default defineEffect({
@@ -39,26 +39,27 @@ export default defineEffect({
     const half = aperture / 2;
     const span = 2 * Math.PI - aperture;
     const polar = (a: number, d: number): [number, number] => [d * Math.cos(a), d * Math.sin(a)];
+    const polar3 = (a: number, d: number, z = 0): Vec3 => [d * Math.cos(a), d * Math.sin(a), z];
     const open = keys([0, calm ? 0.78 : 0], [0.2, 1], [0.57, 1], [0.78, 0.37], [0.86, 0.1], [0.94, 0]);
 
     // The shadow and its two rails share the same moving outer corners.
     fx.ribbon({
       name: 'wedge', dur: 1.13, segments: 4,
-      path: (s, u) => polar(axis, r * Math.cos(half) * s * open(u)),
+      path: (s, u) => polar3(axis, r * Math.cos(half) * s * open(u)),
       width: u => 2 * r * Math.sin(half) * open(u), taper: s => s,
       color: fx.recoloured('wedge') ? 'secondary' : 'dark', glow: 0,
     });
     for (const side of [-1, 1]) {
       fx.ribbon({
         name: 'rim', dur: 1.13, segments: 8,
-        path: (s, u) => polar(axis + side * half, r * s * open(u)),
+        path: (s, u) => polar3(axis + side * half, r * s * open(u)),
         width: u => w * 1.12 * open(u), taper: s => 0.24 + s,
         color: ['secondary', 'primary', 'accent'], glow: 0.45,
       });
     }
     fx.ribbon({
       name: 'rim', dur: 1.13, segments: 10,
-      path: (s, u) => polar(axis + Math.atan((2 * s - 1) * Math.tan(half)),
+      path: (s, u) => polar3(axis + Math.atan((2 * s - 1) * Math.tan(half)),
         r * Math.hypot(Math.cos(half), (2 * s - 1) * Math.sin(half)) * open(u)),
       width: u => w * 0.66 * open(u), taper: () => 1, color: 'secondary', glow: 0.24,
     });
@@ -69,7 +70,12 @@ export default defineEffect({
       const turn = fx.rand.sign() * curl * fx.rand.range(0.22, 1.08);
       const bend = Math.max(-angle * 0.8, Math.min(turn, (span - angle) * 0.8));
       const reach = r * fx.rand.range(0.74, 1.03) / (1 + 0.35 * Math.abs(bend));
-      const path = (s: number) => polar(axis + half + angle + bend * s, reach * s);
+      const tiltZ = (i % 2 === 0 ? 1 : -1) * (0.18 + 0.36 * ((i * 0.61803398875) % 1));
+      const swirlZ = Math.sign(turn || 1) * Math.min(0.42, Math.abs(bend) * 0.38);
+      const path = (s: number): Vec3 => {
+        const [px, py] = polar(axis + half + angle + bend * s, reach * s);
+        return [px, py, reach * s * (tiltZ + swirlZ * s * 0.5)];
+      };
       const at = fx.rand.range(0.025, 0.13);
       const dur = fx.rand.range(0.9, 1.04);
       const flight = transit * fx.rand.range(0.72, 1.24) / dur;
@@ -87,12 +93,12 @@ export default defineEffect({
       if (!calm && i % Math.ceil(n / 4) === 0) {
         const hit = 0.58 + 0.24 * (i % 5) / 4;
         const arrival = flight * dur * (1 - Math.sqrt(1 - hit));
-        const [x, y] = path(hit);
+        const [x, y, z] = path(hit);
         fx.ribbon({
           name: 'hits', at: at + arrival, dur: 0.32, segments: 12,
-          path: (s, u) => {
+          path: (s, u): Vec3 => {
             const [dx, dy] = polar(2 * Math.PI * s, size * (0.9 + ease.out(u)));
-            return [x + dx, y + dy];
+            return [x + dx, y + dy, z];
           },
           width: u => size * 0.72 * (1 - u), taper: () => 1, color: [tone, 'core', tone], glow: 0.54,
         });
@@ -105,7 +111,7 @@ export default defineEffect({
       });
     }
     fx.shape(ring, {
-      name: 'vertex', dur: 0.48, size: r * 0.23, color: 'core', color2: 'primary', glow: 0.7,
+      name: 'vertex', dur: 0.48, facing: [0, 0, 1], pos: [0, 0, 0.02], size: r * 0.23, color: 'core', color2: 'primary', glow: 0.7,
       p: { radius: u => 0.1 + (calm ? 0.33 : 0.76 * ease.outCubic(u)), width: u => 0.21 * (1 - u) },
       alpha: u => 1 - u * u,
     });

@@ -302,6 +302,19 @@ export default defineEffect({
       colors: ['#ff9eb8', '#2f5ca8', '#ffffff'],
       params: { rangeWidth: 2.5, ridgeHeight: 0.75, carveWidth: 0.22, spindrift: 30 },
     },
+    pinkSunset: {
+      about: 'A rose-pink sun sinks behind the silent ridge as the valley shadow climbs uphill over the snow bowl in the evening.',
+      colors: ['#ff66c4', '#3a215e', '#ffb07a'],
+      speed: 0.85,
+      reverse: true,
+      glow: 0.7,
+      params: { warmthShift: 0.78, blushSpread: 0.46, peakCount: 4, ridgeHeight: 1.2, spindrift: 6, sparkles: 6 },
+      parts: {
+        tracks: { off: true },
+        sunCrest: { colors: ['#ff5fb8', '#ff9ed8', '#ffd9b0'], size: 1.22, offset: [0.02, -0.045], glow: 1.1 },
+        snowGlints: { colors: ['#ffe1f2', '#ff8fd0', '#ffc07a'], size: 1.15 },
+      },
+    },
   },
   source: 'dawn-first-tracks-piste/alpenglow-first-ridge-blush',
   build(fx) {

@@ -421,6 +421,22 @@ export default defineEffect({
       hitstop: 0,
       volume: 0.45,
     },
+    sunBleachedPrint: {
+      about: 'A slow sun-faded wash that gradually bleaches printed colour to pale cream paper with no sudden flash.',
+      colors: ['#f2e7c7', '#d4a67c', '#fff5dd'],
+      parts: {
+        wash: { off: true },
+        glare: { off: true },
+        afterimage: { off: true },
+      },
+      params: { strength: 0.82, hold: 0.04, recovery: 0.92, bleach: 0.95, glare: 0, afterimage: 0, rays: 4 },
+      speed: 0.5,
+      shake: 0,
+      zoom: 0,
+      hitstop: 0,
+      volume: 0.35,
+      pitch: 0.95,
+    },
   },
   build(fx) {
     make(fx, false);

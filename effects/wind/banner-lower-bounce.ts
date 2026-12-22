@@ -52,20 +52,21 @@ export default defineEffect({
     };
     const span = Math.max(0.5 * length + 0.1, 0.5 * height + 0.8);
     const foot = rest - 0.58 * gauge;
-    fx.ribbon({ name: 'pole', alpha: scale, path: (s, u) => [0, 4.33 * s * scale(u)], taper: () => 1,
+    fx.ribbon({ name: 'pole', alpha: scale, path: (s, u) => [0, 4.33 * s * scale(u), 0], taper: () => 1,
       width: u => gauge * scale(u), color: ['secondary', 'primary', 'secondary'], glow: 0 });
-    fx.ribbon({ name: 'pole', alpha: scale, path: (s, u) => [-0.21 * gauge * scale(u), 4.33 * s * scale(u)], taper: () => 1,
+    fx.ribbon({ name: 'pole', alpha: scale, path: (s, u) => [-0.21 * gauge * scale(u), 4.33 * s * scale(u), 0.5 * gauge * scale(u)], taper: () => 1,
       width: u => 0.24 * gauge * scale(u), color: 'core', glow: 0 });
-    fx.shape(disc, { name: 'pole', pos: u => [0, 4.35 * scale(u)], size: u => 1.51 * gauge * scale(u),
+    fx.shape(disc, { name: 'pole', pos: u => [0, 4.35 * scale(u), 0.2 * gauge], facing: 'upright', size: u => 1.51 * gauge * scale(u),
       color: 'secondary', color2: 'accent', p: { hole: -0.1, bloom: 0 }, glow: 0 });
     for (const y of [foot, 0.11, 4.13]) {
       const width = y === foot ? 4.2 : 2.7;
-      fx.ribbon({ name: 'catch', alpha: scale, path: (s, u) => [(s - 0.5) * width * gauge * scale(u), y * scale(u)],
+      // The ledges cross the pole at an angle through depth; their 2D line is unchanged.
+      fx.ribbon({ name: 'catch', alpha: scale, path: (s, u) => [(s - 0.5) * width * gauge * scale(u), y * scale(u), (s - 0.5) * width * gauge * scale(u)],
         width: u => gauge * 1.16 * scale(u), taper: () => 1, color: ['secondary', 'accent', 'secondary'], glow: 0 });
     }
     fx.shape(loweringBanner, {
-      name: 'banner', size: u => span * scale(u), glow: 0,
-      pos: u => [(length * 0.5 + 0.36 * gauge) * scale(u), (slide(time(u)) + 0.5 * height) * scale(u)],
+      name: 'banner', size: u => span * scale(u), glow: 0, facing: 'upright',
+      pos: u => [(length * 0.5 + 0.36 * gauge) * scale(u), (slide(time(u)) + 0.5 * height) * scale(u), 0.03 * length * scale(u)],
       color: 'primary', color2: 'secondary', color3: 'accent',
       p: { span, length, height, folds, notch,
         phase: u => phase + time(u) * (calm ? 2 : 8 + 2 * breeze),
@@ -75,7 +76,7 @@ export default defineEffect({
     });
     for (const offset of [0.42 * gauge, height - 0.42 * gauge]) {
       fx.ribbon({ name: 'collars', alpha: scale, taper: () => 1, width: u => 0.84 * gauge * scale(u),
-        path: (s, u) => [(s * 2.32 - 0.9) * gauge * scale(u), (slide(time(u)) + offset) * scale(u)],
+        path: (s, u) => [(s * 2.32 - 0.9) * gauge * scale(u), (slide(time(u)) + offset) * scale(u), (s * 2.32 - 0.9) * gauge * scale(u)],
         color: ['accent', 'core', 'accent'], glow: 0 });
     }
     const snap = (calm ? 0.34 : 1) * strength * Math.sqrt(bounce);
@@ -84,7 +85,7 @@ export default defineEffect({
         width: u => 1.35 * gauge * snap * (1 - u * u), taper: s => 1 - 0.66 * s,
         path: (s, u) => {
           const r = 2 * gauge + snap * (0.56 * ease.out(u) + 0.42 * s * (1 - u));
-          return [r * Math.cos(angle), rest + r * Math.sin(angle)];
+          return [r * Math.cos(angle), rest + r * Math.sin(angle), r * 0.8 * Math.cos(angle * 2.3 + 1)];
         },
       });
     }

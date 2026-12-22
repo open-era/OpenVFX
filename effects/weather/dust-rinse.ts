@@ -88,6 +88,13 @@ export default defineEffect({
       parts: { dust: { blend: 'normal', brightness: 1.2 } },
       glow: 0.2,
     },
+    limestoneErosion: {
+      about: 'Slow grey rain carves wide channels through a pale, pitted limestone surface.',
+      colors: ['#6fa6b8', '#c9b58f', '#efe2c5'],
+      params: { count: 4, bead: 1.35, run: 0.72, bend: 0.22, grit: 1.5, motes: 40, area: 3.0 },
+      parts: { dust: { blend: 'normal' } },
+      glow: 0.15, speed: 0.85,
+    },
   },
   build(fx) { rinse(fx, false); },
   reduced(fx) { rinse(fx, true); },

@@ -9,10 +9,10 @@ function dive(fx: Fx<Params>, calm: boolean) {
   const flat = fx.look.solid > 0;
   const flight = 1 - persistence;
 
-  // Keep all the passes on the same parabola. Sample the part of the
+  // Keep all the passes on the same 3D parabola. Sample the part of the
   // flight that is still exposed, with the oldest samples at the tail.
   function pass(name: string, color: 'secondary' | 'primary' | 'accent' | 'core',
-    weight: number, offset: number, lag: number, memory: number, opacity: number) {
+    weight: number, offset: number, lag: number, memory: number, opacity: number, zLayer: number) {
     const head = (u: number) => calm ? 0.94 - lag : clamp((u - lag) / flight);
     const tail = (u: number) => calm ? 1 - memory : clamp((u - lag - persistence * memory) / flight);
     fx.ribbon({
@@ -23,31 +23,35 @@ function dive(fx: Fx<Params>, calm: boolean) {
         return broad * weight * exposure;
       },
       taper: s => Math.pow(s, 0.88) * Math.sqrt(clamp((1 - s) * 9)),
-      path(s, u) {
+      path(s, u): [number, number, number] {
         const t = tail(u) + (head(u) - tail(u)) * s;
         const dx = span * (1.35 - 0.7 * t);
         const dy = 4 * arch * (1 - 2 * t) - 2 * drop * t;
         const converge = 0.32 + 0.68 * Math.sin(Math.PI * t);
         const normal = offset * broad * converge * (1 - 0.48 * s) / Math.hypot(dx, dy);
+        const arcZ = (0.09 * span + 0.55 * arch) * Math.sin(Math.PI * t);
+        const zOff = zLayer * converge * (1 - 0.4 * s);
         return [
           span * (t * (1.35 - 0.35 * t) - 0.5) - dy * normal,
           drop * (0.4 - t * t) + 4 * arch * t * (1 - t) + dx * normal,
+          arcZ + zOff,
         ];
       },
     });
   }
 
-  pass('blur', 'secondary', flat ? 1.12 : 1.55, 0, 0, 1, 0.48);
-  pass('wake', 'primary', 0.84, 0.11, 0, 0.88, 0.9);
-  pass('rim', 'accent', 0.32, -0.42, 0.018, 0.78, 0.92);
-  pass('wake', 'core', 0.17, 0.12, 0, 0.6, 1);
+  pass('blur', 'secondary', flat ? 1.12 : 1.55, 0, 0, 1, 0.48, -0.02);
+  pass('wake', 'primary', 0.84, 0.11, 0, 0.88, 0.9, 0);
+  pass('rim', 'accent', 0.32, -0.42, 0.018, 0.78, 0.92, 0.04);
+  pass('wake', 'core', 0.17, 0.12, 0, 0.6, 1, 0.055);
   const count = Math.max(1, Math.round(streaks * Math.sqrt(fx.intensity)));
   for (let i = 0; i < count; i++) {
     const side = i % 2 === 0 ? 1 : -1;
     const gap = (0.97 + Math.floor(i / 2) * 0.4) * Math.sqrt(spread);
     const separation = Math.min(broad * gap, span * gap * 0.16);
+    const zFan = side * (0.36 + 0.18 * Math.floor(i / 2)) * broad * Math.sqrt(spread);
     pass('streaks', side > 0 ? 'accent' : 'primary', fx.rand.range(0.2, 0.31),
-      side * separation / broad, persistence * fx.rand.range(0.09, 0.29), fx.rand.range(0.45, 0.64), 0.94);
+      side * separation / broad, persistence * fx.rand.range(0.09, 0.29), fx.rand.range(0.45, 0.64), 0.94, zFan);
   }
   fx.sound('whoosh', { at: 0.08, volume: 0.56, pitch: 1.15 });
 }

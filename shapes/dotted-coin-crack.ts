@@ -4,7 +4,7 @@ import { defineShape } from '../core/define.ts';
 export const struckCoin = defineShape({
   name: 'struck-coin',
   about: 'Milled edge, double bevel and a raised five-point mint mark under a passing reflection.',
-  params: { rim: 0.14, sweep: 0, stamp: 0.42 },
+  params: { rim: 0.14, sweep: 0, stamp: 0.42, edge: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = uv - vec2(0.0,0.04);
   float r = length(q);
@@ -14,6 +14,7 @@ export const struckCoin = defineShape({
   float key = clamp(0.5 + dot(q,vec2(-0.36,0.49)),0.0,1.0);
   float reed = smoothstep(-0.25,0.2,cos(58.0*a));
   vec3 edge = mix(c1,c0,0.13 + 0.38*reed);
+  if (p_edge > 0.5) return vec4(inked(edge, d*2.0), fillw(d, 0.18));
   float line = q.x + 0.47*q.y - p_sweep;
   float sheen = 1.0-smoothstep(0.02,0.23,abs(line));
   float bore = 0.88 - p_rim;

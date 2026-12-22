@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, pulse, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { brineHalocline, brinePoolBody, brineRippleFan } from '../../shapes/water-brine-pool-lake-edge.ts';
 
 type Params =
@@ -80,10 +80,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
     solid: flat ? 1 : 0,
   };
 
-  // ---- 1. Dense brine lake basin lying beneath the lifted shoreline boundary.
+  // ---- 1. Dense brine lake basin lying beneath the lifted shoreline boundary (flared front cutaway + receding back shelf).
   fx.shape(brinePoolBody, {
     name: 'brinePool',
-    pos: [0, 0],
+    pos: [0, 0, -0.14],
+    facing: [0, -0.62, 1],
+    size: [quadW * 0.96, quadH * 0.92],
+    alpha: flat ? undefined : 0.45,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    glow: 0.18,
+    p: { ...shared, depth },
+    close: { size: shut, p: { lift: flatten } },
+  });
+  fx.shape(brinePoolBody, {
+    name: 'brinePool',
+    pos: [0, 0, 0.04],
+    facing: [0, 0.32, 1],
     size: [quadW, quadH],
     color: 'secondary',
     color2: 'primary',
@@ -93,10 +107,31 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { size: shut, p: { lift: flatten } },
   });
 
-  // ---- 2. Thin ripples fanning outward along the shore and flattening into a soft shimmer at the far end.
+  // ---- 2. Thin ripples fanning outward along the receding water surface and flattening into a far shimmer.
+  if (!flat) {
+    fx.shape(brineRippleFan, {
+      name: 'rippleFan',
+      pos: [0, 0, 0.02],
+      facing: [0, 1.8, 1],
+      size: [quadW, quadH],
+      alpha: 0.38,
+      color: 'primary',
+      color2: 'accent',
+      color3: 'core',
+      glow: 0.65,
+      p: {
+        ...shared,
+        spacing,
+        spread,
+        width: (0.036 + 0.012 * Math.min(chunk, 1.8)) / quadH,
+      },
+      close: { size: shut, p: { lift: flatten, spread: ramp(1, 0.2, ease.out) } },
+    });
+  }
   fx.shape(brineRippleFan, {
     name: 'rippleFan',
-    pos: [0, 0],
+    pos: [0, 0, -0.02],
+    facing: [0, 1.15, 1],
     size: [quadW, quadH],
     color: 'primary',
     color2: 'accent',
@@ -114,7 +149,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. Sharp luminous halocline lip right on the boundary between dense brine and clear seawater.
   fx.shape(brineHalocline, {
     name: 'halocline',
-    pos: [0, 0],
+    pos: [0, 0, 0.08],
+    facing: [0, 0.42, 1],
     size: [quadW, quadH],
     color: 'core',
     color2: 'primary',
@@ -127,22 +163,39 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { size: shut, p: { lift: flatten } },
   });
 
-  // ---- 4. Travelling internal wave crest ribbon riding directly along the lifted shoreline boundary.
+  // ---- 4. Travelling internal wave crest ribbons riding along the lifted 3D shoreline ridge.
   const crestWidth = (0.1 + 0.14 * lift) * Math.sqrt(chunk);
   fx.ribbon({
     name: 'waveCrest',
-    path: (s, u): Vec2 => {
+    path: (s, u): Vec3 => {
       const span = calm ? 0.78 : 0.68;
       const center = calm ? 0 : -0.76 + 1.52 * u;
       const nx = Math.max(-0.9, Math.min(0.9, center + (s - 0.5) * span));
       const y = rimYAt(nx, u, lift, speed, shimmer, phase) + 0.015;
-      return [nx * L, y];
+      return [nx * L, y, -y * 0.42 + 0.12 + 0.16 * Math.sin(s * Math.PI)];
     },
     width: calm ? crestWidth * 0.7 : (u) => crestWidth * (0.25 + 0.75 * Math.sin(u * Math.PI)),
     taper: (s) => Math.sin(s * Math.PI),
     color: ['accent', 'core', 'primary'],
     alpha: flat ? 1 : (u) => (calm ? 0.75 : 0.92 * Math.sin(u * Math.PI)),
     glow: 0.95,
+    segments: 20,
+    close: { size: keys([0, 1], [0.22, 0]), alpha: keys([0, 1], [0.22, 1], [0.24, 0]) },
+  });
+  fx.ribbon({
+    name: 'waveCrest',
+    path: (s, u): Vec3 => {
+      const span = calm ? 0.78 : 0.68;
+      const center = calm ? 0 : -0.76 + 1.52 * u;
+      const nx = Math.max(-0.9, Math.min(0.9, center + (s - 0.5) * span));
+      const y = rimYAt(nx, u, lift, speed, shimmer, phase) + 0.045;
+      return [nx * L, y, -y * 0.82 - 0.16 + 0.12 * Math.sin(s * Math.PI)];
+    },
+    width: calm ? crestWidth * 0.45 : (u) => crestWidth * 0.58 * (0.25 + 0.75 * Math.sin(u * Math.PI)),
+    taper: (s) => Math.sin(s * Math.PI),
+    color: ['accent', 'core', 'primary'],
+    alpha: flat ? 1 : (u) => (calm ? 0.42 : 0.52 * Math.sin(u * Math.PI)),
+    glow: 0.72,
     segments: 20,
     close: { size: keys([0, 1], [0.22, 0]), alpha: keys([0, 1], [0.22, 1], [0.24, 0]) },
   });
@@ -157,6 +210,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rate: bubbleRate,
     life: [0.6, 1],
     from: { shape: 'line', from: [-L * 0.78, -0.02], to: [L * 0.72, -0.1] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.85 - 0.08,
     dir: UP,
     spread: 0.35,
     speed: calm ? [0.08, 0.18] : [0.22, 0.45],
@@ -179,6 +233,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rate: gritRate,
     life: [0.45, 0.75],
     from: { shape: 'line', from: [-L * 0.72, 0.04], to: [L * 0.58, -0.06] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.72 - 0.05,
     dir: UP,
     spread: 1.05,
     speed: calm ? [0.18, 0.38] : [0.5, 1.05],
@@ -214,6 +269,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.14,
       life: [0.18, 0.28],
       from: { shape: 'line', from: [-L * 0.65, 0], to: [L * 0.65, -0.06] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.75 - 0.06,
       dir: UP,
       spread: 0.4,
       speed: [0.25, 0.55],
@@ -238,6 +294,7 @@ export default defineEffect({
   id: 'water.brine-pool-lake-edge',
   title: 'Brine Pool Lake Edge',
   category: 'water',
+  kind: 'reflect',
   source: 'brine-pool-lake-edge/brine-shore-ripple-fan',
   use: 'An abyssal brine lake shoreline where a slow internal wave lifts the dense halocline boundary and fans thin ripples into a far-end shimmer. Place it along an underwater lake rim or toxic pool edge and stop it when the area clears.',
   find: {

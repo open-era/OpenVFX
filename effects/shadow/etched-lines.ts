@@ -38,6 +38,20 @@ export default defineEffect({
       about: 'A long curling flourish picks up a slow glint along a gilt border.',
       colors: ['#f2b239', '#a76620', '#fff5ae'], params: { length: 4.1, bend: 0.44, count: 4, trace: 0.55 }, speed: 0.8,
     },
+    scuffedRubber: {
+      about: 'Tight rows of fine scratches across dark matte rubber as a bright glint sweeps along them.',
+      colors: { primary: '#5b5f65', secondary: '#24272b', dark: '#121417', accent: '#cfe8ff', core: '#ffffff' },
+      params: { count: 7, length: 2.8, spacing: 0.26, width: 0.08, bend: 0.24, offset: 0.09, trace: 0.22 },
+      glow: 1.35, speed: 1.15, intensity: 1.15,
+      parts: { lip: { size: 1.25 } },
+    },
+    graphite: {
+      about: 'Straight parallel pencil strokes build a single direction of soft graphite shading.',
+      colors: { primary: '#70757d', secondary: '#3b3e43', dark: '#15171a', accent: '#c2c6cb', core: '#f2f3f5' },
+      params: { count: 7, length: 4.2, spacing: 0.26, width: 0.115, bend: 0.02, offset: 0.14, trace: 0.5 },
+      glow: 0.85, speed: 1.05,
+      parts: { lip: { size: 0.85 } },
+    },
   },
   build(fx) {
     const p = fx.p;
@@ -53,20 +67,20 @@ export default defineEffect({
       const head = (u: number) => ease.out(clamp01((u - row * 0.12) / p.trace));
       const tail = (u: number) => ease.smooth(clamp01((u - 0.63 - row * 0.08) / 0.24));
       const taper = (s: number) => Math.min(1, s * 8, (1 - s) * 11) * (0.91 + 0.09 * Math.sin(s * 13 + i));
-      const edge = (bias: number, cast = false) => (s: number, u: number): [number, number] => {
+      const edge = (bias: number, z = 0, cast = false) => (s: number, u: number): [number, number, number] => {
         const x = (s - 0.5) * span + shift;
         const cut = y + x * 0.18 + p.bend * Math.sin(x * 2.3 + row * 0.52);
         const shade = cast ? p.offset * (0.28 + 0.47 * Math.sin(Math.PI * u)) : 0;
-        return [scale * x, scale * (cut + (bias * width - shade) * taper(s))];
+        return [scale * x, scale * (cut + (bias * width - shade) * taper(s)), scale * z];
       };
-      const band = { head, tail, taper, segments: 14, glow: 0 };
+      const band = { space: 'ground' as const, head, tail, taper, segments: 14, glow: 0 };
       const pixel = fx.look.theme.pixel > 0;
-      fx.ribbon({ ...band, name: 'shadow', path: edge(-0.22, true), width: scale * (pixel ? Math.max(0.065, width * 0.75) : width * (flat ? 1.55 : 1.3)),
+      fx.ribbon({ ...band, name: 'shadow', path: edge(-0.22, 0, true), width: scale * (pixel ? Math.max(0.065, width * 0.75) : width * (flat ? 1.55 : 1.3)),
         color: fx.recoloured('shadow', true) ? 'primary' : 'dark', alpha: pixel ? 1 : flat ? 0.32 : 0.36 });
-      fx.ribbon({ ...band, name: 'groove', path: edge(0), width: scale * width, color: 'secondary' });
-      fx.ribbon({ ...band, name: 'bevel', path: edge(-0.16), width: scale * width * 0.62, color: 'primary' });
+      fx.ribbon({ ...band, name: 'groove', path: edge(0, 0.02), width: scale * width, color: 'secondary' });
+      fx.ribbon({ ...band, name: 'bevel', path: edge(-0.16, 0.045), width: scale * width * 0.62, color: 'primary' });
       const light = (u: number) => Math.sin(Math.PI * clamp01((u - 0.08 * row) / 0.84));
-      fx.ribbon({ ...band, name: 'lip', path: edge(-0.46), width: u => scale * width * (0.32 + 0.18 * light(u)),
+      fx.ribbon({ ...band, name: 'lip', path: edge(-0.46, 0.075), width: u => scale * width * (0.32 + 0.18 * light(u)),
         color: ['accent', 'accent', 'accent', 'core', 'accent', 'accent', 'accent'] });
     }
     fx.sound('sweep', { volume: 0.15, pitch: 0.78 });

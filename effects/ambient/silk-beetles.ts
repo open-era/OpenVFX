@@ -1,6 +1,58 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { beetleSilk, silkImprint } from '../../shapes/silk-beetles.ts';
 
+function silkClothSolid(folds: number): { kind: 'custom'; positions: number[]; indices: number[] } {
+  const nx = 12;
+  const ny = 8;
+  const hx = 0.74;
+  const hy = 0.53;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const wave = (x: number, y: number) => {
+    const crest = (x + 0.115 * y) * Math.PI * folds;
+    return 0.044 + 0.02 * Math.sin(crest);
+  };
+  const top = (i: number, j: number) => j * (nx + 1) + i;
+  const botBase = (nx + 1) * (ny + 1);
+  const bot = (i: number, j: number) => botBase + j * (nx + 1) + i;
+  for (let j = 0; j <= ny; j++) {
+    const y = -hy + (2 * hy * j) / ny;
+    for (let i = 0; i <= nx; i++) {
+      const x = -hx + (2 * hx * i) / nx;
+      positions.push(x, y, wave(x, y));
+    }
+  }
+  for (let j = 0; j <= ny; j++) {
+    const y = -hy + (2 * hy * j) / ny;
+    for (let i = 0; i <= nx; i++) {
+      const x = -hx + (2 * hx * i) / nx;
+      positions.push(x, y, 0);
+    }
+  }
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      const a = top(i, j), b = top(i + 1, j), c = top(i + 1, j + 1), d = top(i, j + 1);
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+  // Single flat base quad beneath the draped waves.
+  const b0 = bot(0, 0), b1 = bot(nx, 0), b2 = bot(nx, ny), b3 = bot(0, ny);
+  indices.push(b0, b3, b2, b0, b2, b1);
+  for (let i = 0; i < nx; i++) {
+    const a = top(i, 0), b = top(i + 1, 0), c = bot(i + 1, 0), d = bot(i, 0);
+    indices.push(a, d, c, a, c, b);
+    const e = top(i, ny), f = top(i + 1, ny), g = bot(i + 1, ny), h = bot(i, ny);
+    indices.push(e, f, g, e, g, h);
+  }
+  for (let j = 0; j < ny; j++) {
+    const a = top(0, j), b = top(0, j + 1), c = bot(0, j + 1), d = bot(0, j);
+    indices.push(a, b, c, a, c, d);
+    const e = top(nx, j), f = top(nx, j + 1), g = bot(nx, j + 1), h = bot(nx, j);
+    indices.push(e, h, g, e, g, f);
+  }
+  return { kind: 'custom', positions, indices };
+}
+
 export default defineEffect({
   id: 'ambient.silk-beetles',
   title: 'Beetle prints darken on silk',
@@ -39,12 +91,22 @@ export default defineEffect({
     const size = (u: number) => span * open(u);
     const drift = (u: number) => u * 1.8;
     const dur = 2.6;
+    const cloth = silkClothSolid(folds);
+    const atLift = (z: number) => (u: number): [number, number, number] => [0, 0, z * size(u)];
+    fx.mesh({
+      name: 'silk', geometry: cloth, fallback: 'none',
+      pos: [0, 0, 0], rot: 0, tilt: 0, variation: 0, size,
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      rim: 0.45, emissive: fx.look.solid > 0 ? 0.02 : 0.05,
+    });
     fx.shape(beetleSilk, {
-      name: 'silk', dur, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'silk', dur, size, space: 'ground', pos: atLift(0.068),
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { folds, drift },
     });
     fx.shape(beetleSilk, {
-      name: 'hem', dur, size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'hem', dur, size, space: 'ground', pos: atLift(0.072),
+      color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
       p: { folds, drift, border, hem: 1 },
     });
     // Keep the large central print clear of the four smaller impressions.
@@ -57,7 +119,8 @@ export default defineEffect({
       const start = 0.065 + i * 0.042;
       const bloom = (u: number) => Math.max(0, Math.min(1, (u - start) / 0.115));
       fx.shape(silkImprint, {
-        name: 'beetles', dur, size, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0,
+        name: 'beetles', dur, size, space: 'ground', pos: atLift(0.076 + i * 0.002),
+        color: 'accent', color2: 'secondary', color3: 'primary', glow: 0,
         p: {
           cx, cy, angle, drift, reach: legs, stain,
           radius: u => 0.0001 + r * beetleSize * bloom(u),

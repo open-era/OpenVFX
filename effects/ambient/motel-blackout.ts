@@ -1,8 +1,62 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { motelBulbs, motelCase, motelTube } from '../../shapes/motel-blackout.ts';
 
 const duration = 3.2;
+const LIFT = 1.35;
+const AWAY = (2 - Math.sqrt(3)) * LIFT;
 type Param = 'size' | 'pitch' | 'tubeRadius' | 'interval' | 'decay' | 'bulbs' | 'corner' | 'trim' | 'spill';
+
+function roundedBoxOutline(hw: number, hh: number, cr: number, steps = 4): readonly Vec2[] {
+  const r = Math.min(cr, hw * 0.4, hh * 0.45);
+  const corners: [number, number, number][] = [
+    [hw - r, -hh + r, -Math.PI / 2],
+    [hw - r, hh - r, 0],
+    [-hw + r, hh - r, Math.PI / 2],
+    [-hw + r, -hh + r, Math.PI],
+  ];
+  const pts: Vec2[] = [];
+  for (const [cx, cy, a0] of corners) {
+    for (let i = 0; i <= steps; i += 1) {
+      const a = a0 + (i / steps) * (Math.PI / 2);
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+  }
+  return pts;
+}
+
+// Bent glass tube paths matching shapes/motel-blackout.ts tubePath() 1:1 in sign units.
+const LETTER_STROKES: readonly (readonly (readonly Vec2[])[])[] = [
+  // M
+  [[[-0.29, -0.48], [-0.29, 0.48]], [[-0.29, 0.48], [0, -0.05]], [[0, -0.05], [0.29, 0.48]], [[0.29, 0.48], [0.29, -0.48]]],
+  // O (closed stadium loop: top arc, right vertical, bottom arc, left vertical)
+  [[
+    ...Array.from({ length: 11 }, (_, j) => {
+      const a = Math.PI - (j / 10) * Math.PI;
+      return [Math.cos(a) * 0.29, 0.19 + Math.sin(a) * 0.29] as Vec2;
+    }),
+    ...Array.from({ length: 11 }, (_, j) => {
+      const a = -(j / 10) * Math.PI;
+      return [Math.cos(a) * 0.29, -0.19 + Math.sin(a) * 0.29] as Vec2;
+    }),
+    [-0.29, 0.19] as Vec2,
+  ]],
+  // T
+  [[[-0.32, 0.48], [0.32, 0.48]], [[0, 0.48], [0, -0.48]]],
+  // E
+  [[[-0.29, -0.48], [-0.29, 0.48]], [[-0.29, 0.48], [0.29, 0.48]], [[-0.29, 0], [0.18, 0]], [[-0.29, -0.48], [0.29, -0.48]]],
+  // L
+  [[[-0.29, 0.48], [-0.29, -0.48]], [[-0.29, -0.48], [0.29, -0.48]]],
+];
+
+function strokePoint(pts: readonly Vec2[], s: number): Vec2 {
+  const n = pts.length - 1;
+  const f = Math.max(0, Math.min(n, s * n));
+  const i = Math.min(n - 1, Math.floor(f));
+  const t = f - i;
+  const a = pts[i]!, b = pts[i + 1]!;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
 
 export default defineEffect({
   id: 'ambient.motel-blackout',
@@ -18,6 +72,7 @@ export default defineEffect({
   events: ['level.start', 'checkpoint'],
   timing: 'once',
   duration,
+  center: [0, LIFT],
   extent: 2.95,
   extentMax: 4.25,
   params: {
@@ -56,30 +111,72 @@ export default defineEffect({
     const close = (u: number) => fadeOnly ? 1 : fade(u);
     const caseAlpha = fadeOnly ? fade : 1;
     const dim = (n: number) => (u: number) => n * size * close(u);
+    const planeZ = -AWAY;
+    // Chunky beveled enamel lightbox cabinet behind the painted face; gl2 keeps it strictly inside motelCase.
+    const cabinet = {
+      kind: 'extrude' as const,
+      depth: 0.36,
+      bevel: 0.048,
+      outline: roundedBoxOutline(span * 0.96, 0.9, corner * 0.92),
+    };
+    fx.mesh({
+      name: 'casework', geometry: cabinet, pos: [0, AWAY, LIFT], size: (u: number) => size * close(u),
+      variation: 0, rot: 0, color: 'secondary', color2: 'secondary', color3: 'accent',
+      emissive: 0, rim: 0.24, alpha: caseAlpha,
+      fallback: { shape: motelCase, spec: { size: [dim(span + 0.1), dim(1.1)], color: 'secondary', color2: 'accent', color3: 'primary', glow: 0, alpha: caseAlpha, p: { span, corner, trim } } },
+    });
     fx.shape(motelCase, {
-      name: 'casework', size: [dim(span + 0.1), dim(1.1)], color: 'secondary', color2: 'accent', color3: 'primary',
+      name: 'casework', pos: (u: number): Vec3 => [0, LIFT, planeZ + 0.185 * size * close(u)], facing: 'upright',
+      size: [dim(span + 0.1), dim(1.1)], color: 'secondary', color2: 'accent', color3: 'primary',
       glow: 0, alpha: caseAlpha, p: { span, corner, trim },
     });
+    // Emit all five letters' cold glass tubes together so they batch into a single ribbon item (13 total <= 16).
+    const radii: number[] = [];
+    const cuts: number[] = [];
+    const strengths: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      cuts.push(2.4 - (4 - i) * interval + fx.rand.range(-0.016, 0.016));
+      strengths.push(fx.rand.range(0.85, 1));
+      radii.push(tubeRadius * fx.rand.range(0.95, 1.05));
+    }
     for (let i = 0; i < 5; i++) {
       const x = (i - 2) * pitch;
-      const pos = (u: number): [number, number] => [x * size * close(u), 0];
-      const cut = 2.4 - (4 - i) * interval + fx.rand.range(-0.016, 0.016);
-      const strength = fx.rand.range(0.85, 1);
+      const radius = radii[i]!;
+      for (const stroke of LETTER_STROKES[i]!) {
+        fx.ribbon({
+          name: 'glass', segments: Math.max(1, stroke.length - 1),
+          path: (s, u) => {
+            const sc = size * close(u);
+            const [lx, ly] = strokePoint(stroke, s);
+            return [(x + lx) * sc, LIFT + ly * sc, planeZ + 0.232 * sc];
+          },
+          width: u => 2 * (radius + 0.04) * size * close(u),
+          taper: () => 1,
+          color: 'primary', glow: 0, alpha: u => fade(u) * 0.32,
+        });
+      }
+    }
+    for (let i = 0; i < 5; i++) {
+      const x = (i - 2) * pitch;
+      const posAt = (front: number) => (u: number): Vec3 => {
+        const s = size * close(u);
+        return [x * s, LIFT, planeZ + front * s];
+      };
+      const cut = cuts[i]!;
+      const strength = strengths[i]!;
       const power = (u: number) => strength * (1 - ease.smooth(clamp01((u * duration - cut) / decay)));
-      const radius = tubeRadius * fx.rand.range(0.95, 1.05);
+      const radius = radii[i]!;
       const shape = { letter: i, radius, spread: spill };
       fx.shape(motelTube, {
-        name: 'glass', pos, size: [dim(0.65), dim(0.83)], color: 'secondary', color2: 'primary', glow: 0,
-        alpha: caseAlpha, p: { ...shape, glass: 1 },
-      });
-      fx.shape(motelTube, {
-        name: 'letters', pos, size: [dim(0.65), dim(0.83)], color: 'primary', color2: light ? 'accent' : 'core', color3: 'secondary',
+        name: 'letters', pos: posAt(0.258), facing: 'upright', size: [dim(0.65), dim(0.83)],
+        color: 'primary', color2: light ? 'accent' : 'core', color3: 'secondary',
         glow: 0.68, p: { ...shape, power }, alpha: (u) => power(u) > 0 ? 1 : 0,
       });
       // The filament bulbs run a little longer than the neon on the same circuit.
       const warmth = (u: number) => 1 - ease.smooth(clamp01((u * duration - cut - 0.04) / (decay + 0.06)));
       fx.shape(motelBulbs, {
-        name: 'bulbs', pos, size: [dim(pitch * 0.5), dim(0.9)], color: 'accent', color2: light ? 'primary' : 'core', glow: 0.55,
+        name: 'bulbs', pos: posAt(0.212), facing: 'upright', size: [dim(pitch * 0.5), dim(0.9)],
+        color: 'accent', color2: light ? 'primary' : 'core', glow: 0.55,
         p: { pitch, count: Math.round(bulbs), radius: 0.074 * strength, power: warmth },
         alpha: (u) => warmth(u) > 0 ? 1 : 0,
       });

@@ -163,6 +163,25 @@ export function transformFrame(frame: Frame, m: Affine): Frame {
         }
       }
       if (item.fallback) { point(item.fallback.pos); dir(item.fallback.u); dir(item.fallback.v); }
+    } else if (item.kind === 'volume') {
+      if (!item.sheet) {
+        point(item.fallback.pos);
+        dir(item.fallback.u);
+        dir(item.fallback.v);
+      }
+    } else if (item.kind === 'field') {
+      const fd = new Float32Array(item.data);
+      const ox = fd[56]!, oy = fd[57]!;
+      fd[56] = a * ox + c * oy + e;
+      fd[57] = b * ox + d * oy + f;
+      fd[58] = fd[58]! * k;
+      for (const o of [60, 64, 68, 72, 76]) {
+        const vx = fd[o]!, vy = fd[o + 1]!;
+        fd[o] = a * vx + c * vy;
+        fd[o + 1] = b * vx + d * vy;
+        fd[o + 2] = fd[o + 2]! * k;
+      }
+      item.data = fd;
     } else if (item.kind === 'text') {
       point(item.pos);
       dir(item.u);

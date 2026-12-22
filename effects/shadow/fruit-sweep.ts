@@ -80,6 +80,11 @@ export default defineEffect({
       colors: ['#ef4333', '#8dca44', '#ffb222', '#fff2ca'], speed: 0.74,
       params: { count: 3, width: 0.23, slope: -0.6, radius: 0.32, softness: 0.04 },
     },
+    canopyShade: {
+      about: 'Several hard-edged bands of tree canopy shade slide across a bare countertop.',
+      parts: { apples: { off: true }, sheet: { off: true }, shadow: { colors: ['#3d4e43', '#202b24', '#62786a'] } },
+      params: { count: 3, width: 0.56, slope: 0.38, softness: 0.012, bend: 0, depth: 0.83 },
+    },
   },
   build(fx) { sweep(fx, false); },
   reduced(fx) { sweep(fx, true); },

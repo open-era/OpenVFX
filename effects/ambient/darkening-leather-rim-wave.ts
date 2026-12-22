@@ -22,18 +22,29 @@ function weave(calm: number) {
       width: (u: number) => width * opening(u), front, stitches: Math.round(stitches), depth,
       swell: swell * (1 - calm), grain, calm,
     };
-    const shared = { dur: fx.duration * 0.95, size, glow: 0, rot: fx.rand.range(-0.26, 0.26),
+    const shared = { dur: fx.duration * 0.95, space: 'ground' as const, size, glow: 0, rot: fx.rand.range(-0.26, 0.26),
       alpha: (u: number) => Math.min(1, opening(u) * 3) };
+    // Lay the leather binding flat on the surface with stacked lower plies and proud stitches.
+    for (const z of [0.01, 0.03, 0.05]) {
+      fx.shape(leatherWelt, {
+        ...shared, name: 'leather', pos: [0, 0, z],
+        color: 'secondary', color2: 'secondary', color3: 'secondary',
+        p: { ...surface, layer: 0 },
+      });
+    }
     fx.shape(leatherWelt, {
-      ...shared, name: 'leather', color: 'primary', color2: 'secondary', color3: 'accent',
+      ...shared, name: 'leather', pos: [0, 0, 0.07],
+      color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...surface, layer: 0 },
     });
     fx.shape(leatherWelt, {
-      ...shared, name: 'dye', color: 'primary', color2: 'secondary', color3: 'accent',
+      ...shared, name: 'dye', pos: [0, 0, 0.088],
+      color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...surface, layer: 1 },
     });
     fx.shape(leatherWelt, {
-      ...shared, name: 'thread', color: 'core', color2: 'secondary', color3: 'accent',
+      ...shared, name: 'thread', pos: [0, 0, 0.11],
+      color: 'core', color2: 'secondary', color3: 'accent',
       p: { ...surface, layer: 2 },
     });
     fx.sound('sweep', { at: 0.085, pitch: 0.67, volume: 0.28 });

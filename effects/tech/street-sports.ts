@@ -159,6 +159,18 @@ export default defineEffect({
       about: 'A fast run down a steep stair rail with a long, hot scrape and a low fan.',
       speed: 1.2, params: { railAngle: -0.55, length: 3, lift: 0.1, scrape: 0.7, throw: 8 },
     },
+    fineScratch: {
+      about: 'A slow, cool grind that draws thin silver scratch lines down the rail with a sparse wake of fine grit.',
+      speed: 0.45, colors: ['#4f7399', '#8fb6dd', '#35516e', '#e6f2ff'],
+      parts: {
+        rail: { colors: ['#5d7288', '#8da5bc', '#3f5062', '#c3d5e8'], size: 1.1 },
+        scrape: { colors: ['#4f7399', '#8fb6dd', '#e6f2ff'], size: 0.72, glow: 0.7 },
+        glint: { size: 0.8 },
+        sparks: { colors: ['#e6f2ff', '#8fb6dd', '#4f7399'] },
+        embers: { colors: ['#8fb6dd', '#35516e'], density: 0.8 },
+      },
+      params: { length: 3.2, sparks: 60, spread: 0.4, throw: 4.2, drop: 12, lift: 0.25, sparkSize: 0.68, scrape: 0.8, embers: 14 },
+    },
   },
   build(fx) {
     make(fx, false);

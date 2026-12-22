@@ -47,7 +47,7 @@ export default defineEffect({
   events: ['water.splash'],
   timing: 'once', duration: 4,
   extent: 2.4, extentMax: 3.2,
-  kind: 'glow', objects: ['hull'],
+  kind: 'lightcast', objects: ['hull'],
   params: {
     span: { default: 2.4, min: 1.9, max: 3.2, about: 'Half-width of the boat and its patch of water.' },
     height: { default: 1.55, min: 1.2, max: 1.95, about: 'Vertical scale of the hull and water together.' },
@@ -62,6 +62,7 @@ export default defineEffect({
     lanterns: { about: 'Long swathes of amber and rose light under a lantern-lit quay.', colors: ['#ffae47', '#552465', '#f44672', '#ffe6a6'], params: { count: 2.5, spread: 1.13, reach: 0.62 } },
     lagoon: { about: 'Slow mint reflections barely lap the hull in a sheltered bay.', colors: ['#19c7ce', '#10456e', '#82f6a6', '#edffea'], params: { swell: 0.33, cycles: 1, reach: 0.32, shine: 0.73 } },
     chop: { about: 'Short, bright shards race along the waterline in choppy weather.', params: { count: 7, swell: 1.6, cycles: 3, shine: 1.45, spread: 0.66 }, speed: 1.18 },
+    wreckTide: { about: 'Tall rust-streaked waves wash around a corroded hull with pale sea-foam glints.', colors: ['#f0c98a', '#3b2416', '#b4531f', '#fff4dc'], params: { count: 3, swell: 1.6, reach: 0.66, spread: 1.14, shine: 1.55 }, speed: 0.85 },
   },
   build(fx) { reflect(fx, false); },
   reduced(fx) { reflect(fx, true); },

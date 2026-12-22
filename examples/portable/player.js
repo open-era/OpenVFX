@@ -32,7 +32,8 @@ const blend = (mode, add) => mode === 'multiply' || mode === 'screen' ? mode : a
 export function sampleTrack(track, frame) {
   const i = frame - track.first;
   if (i < 0 || i >= track.count) return null;
-  return track.curves.map(c => typeof c === 'number' ? c : c.length === 2 ? c[0] + (c[1] - c[0]) * i / (track.count - 1) : c[i]);
+  const t = track.count > 1 ? i / (track.count - 1) : 0;
+  return track.curves.map(c => typeof c === 'number' ? c : c.length === 2 ? c[0] + (c[1] - c[0]) * t : c[i]);
 }
 
 function mark(ctx, layer, [x, y, , ux, uy, vx, vy, , r, g, b, alpha, add]) {
@@ -87,6 +88,7 @@ function strip(ctx, layer, s) {
 
 function sheetFrame(ctx, s, screen, time) {
   const f = s.frames.findLast(frame => frame.start <= time + 1e-6);
+  if (!f) return;
   const { width, height } = s.cell, k = s.pixelsPerUnit;
   if (screen) ctx.resetTransform();
   const dest = screen ? [0, 0, ctx.canvas.width, ctx.canvas.height] : [-s.pivot.x / k, -s.pivot.y / k, width / k, height / k];
@@ -104,6 +106,7 @@ export function drawPortable(ctx, data, time, { x = data.pivot.x, y = data.pivot
   else if (loop && time >= tl.stopAt) time = loop.start + (time - loop.start) % loop.duration;
   if (time < 0 || time >= tl.length) return lights;
   const frame = tl.starts.findLastIndex(start => start <= time + 1e-9);
+  if (frame < 0) return lights;
   for (const layer of data.layers) {
     if (layer.disabled) continue;
     ctx.save();

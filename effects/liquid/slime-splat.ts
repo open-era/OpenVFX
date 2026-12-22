@@ -195,7 +195,7 @@ export default defineEffect({
   id: 'liquid.slime-splat',
   title: 'Slime splat',
   category: 'liquid',
-  kind: 'liquid',
+  kind: 'deform',
   objects: [],
   use: 'A blob of thick goo or jelly lands or is struck: squashes flat with a double bounce, throws sticky strings that thin and snap, shivers, blows one bubble and shrinks away.',
   find: {
@@ -243,10 +243,24 @@ export default defineEffect({
       parts: { bubble: { off: true } },
       speed: 0.85,
     },
+    cheese: {
+      about: 'Melted cheddar cheese: a warm orange-yellow splat that pulls ten long strands stretching far before they thin and snap, with a few stray globs and no bubble.',
+      colors: ['#ff9f1c', '#b34a00', '#ffe29a'],
+      params: { size: 1.0, lobes: 5, stringLength: 2.2, strings: 10, blobs: 6, bubbleSize: 0, wobble: 0.65, bounce: 0.65 },
+      parts: { bubble: { off: true } },
+      speed: 0.78,
+      pitch: 0.9,
+    },
     mini: {
       about: 'A small jelly drop: half-size splat with a few tiny blobs, short strings and a quick pop.',
       params: { size: 0.6, blobs: 6, strings: 4, stringLength: 0.7, bubbleSize: 0.7 },
       volume: 0.7, pitch: 1.35, shake: 0.4,
+    },
+    stretchedPop: {
+      about: 'Glassy aqua slime pulled into long stretching tendrils, with one big bubble swelling and popping after the splat settles.',
+      colors: ['#5ce1ff', '#1b5fa8', '#e8fbff'],
+      params: { stringLength: 2.15, strings: 10, bubbleSize: 1.8, blobs: 6, wobble: 0.6, bounce: 0.75, lobes: 6 },
+      speed: 0.74,
     },
   },
   build(fx) {

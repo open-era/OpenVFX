@@ -35,6 +35,7 @@ export default defineEffect({
     twilight: { about: 'Lavender shadows linger after a narrow slash of sunset fades.', colors: ['#839df1', '#393665', '#f19a6d', '#bfd4ff'], speed: 0.74, params: { vignette: 0.52, spread: 0.38, settle: 0.73 } },
     overcast: { about: 'Wide, diffuse daylight cools the room under passing clouds.', colors: ['#89b2bd', '#4c687c', '#dacdb2', '#c8e9ed'], params: { softness: 0.45, spread: 0.98, vignette: 0.13, spill: 0.44 } },
     moonrise: { about: 'Deep blue shade sets in early around a sharply divided pool of moonlight.', colors: ['#5274bd', '#182043', '#ac81a1', '#92dafa'], params: { softness: 0.065, tint: 0.46, spill: 0.55, settle: 0.36 } },
+    sunsetRim: { about: 'A broad, soft rim of sunset orange lingers in the corners and slowly fades away.', colors: ['#ffa268', '#f0664a', '#ffc182', '#fff1cf'], speed: 0.5, params: { vignette: 0.56, spread: 0.98, softness: 0.45, tint: 0.28, spill: 0.16, settle: 0.8 } },
   },
   build(fx) {
     const { tint, vignette, spill, spread, softness, settle } = fx.p as Record<'tint' | 'vignette' | 'spill' | 'spread' | 'softness' | 'settle', number>;

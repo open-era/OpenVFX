@@ -71,7 +71,7 @@ function cascade(quiet: boolean) {
 export default defineEffect({
   id: 'water.cave-terraces',
   title: 'Shining cave terraces',
-  category: 'water', kind: 'reflect', objects: ['ledges', 'cavern'],
+  category: 'water', kind: 'liquid', objects: ['cavern', 'ledges'],
   use: 'Place at the centre of a cavern cascade to show water spilling down scalloped mineral terraces and rippling in each basin.',
   find: {
     en: ['water shines down cave terraces', 'shimmering rimstone pools', 'stepped grotto waterfall', 'travertine cascade', 'underground spring overflow'],
@@ -94,6 +94,11 @@ export default defineEffect({
     trickle: { about: 'Two narrow threads of spring water feed three quiet grotto pools.', params: { tiers: 3, veil: 0.13, spray: 12, fronts: 1.7 }, speed: 0.7 },
     flood: { about: 'Broad curtains pour over five tight shelves after heavy rain.', params: { tiers: 5, veil: 0.41, spray: 34, stagger: 0.13 }, speed: 1.2 },
     moonlit: { about: 'Silver foam and blue reflections drift through a broad moonlit chamber.', colors: ['#50dbe8', '#13295e', '#6989b5', '#e5ffff'], params: { radius: 2.65, height: 2.3, gleam: 1.55 } },
+    terracedFields: {
+      about: 'Broad flooded fields step down a green hillside, each mirroring the light with only a thin fall into the next.',
+      colors: ['#73d98a', '#1b4a3a', '#d7edb5', '#f4fff0'],
+      params: { tiers: 5, radius: 2.75, height: 2.4, stagger: 0.42, veil: 0.13, fronts: 4.4, gleam: 1.6, spray: 16, overhang: 0.35 },
+    },
   },
   build: cascade(false),
   reduced: cascade(true),

@@ -39,6 +39,16 @@ export default defineEffect({
       about: 'Slow drying leaves large pearls of water on a tall bathroom mirror.',
       colors: ['#79ceb9', '#24768b', '#dcfff2'], params: { height: 0.91, grain: 4.1, dropSize: 0.31, clearTime: 2.17, roughness: 0.29 },
     },
+    stainedGlass: {
+      about: 'Jewel-coloured panes brighten from the middle in a smooth ring of golden light.',
+      colors: ['#e81e5a', '#7a2fd6', '#ffe07a'], glow: 1.8,
+      params: { radius: 2.6, height: 0.9, clearTime: 1.7, oval: 0.82, roughness: 0.06, feather: 0.34, grain: 5.6, dropSize: 0.17 },
+    },
+    ballImpact: {
+      about: 'A round, crisp dry patch knocks the condensation off cold glass in a sudden fast burst.',
+      colors: ['#cfeaf7', '#2f5575', '#ffffff'], speed: 2,
+      params: { radius: 1.85, height: 0.78, clearTime: 1.7, oval: 1.04, roughness: 0.04, feather: 0.07, grain: 5.2, dropSize: 0.34 },
+    },
   },
   build(fx) {
     const { radius, height, clearTime, oval, roughness, feather, grain, dropSize } = fx.p as Record<Controls, number>;

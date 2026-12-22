@@ -171,8 +171,10 @@ function body(fx: Fx<Params>, calm: boolean): void {
 
 export default defineEffect({
   id: 'tech.technology',
-  title: 'Ticking escapement',
+  title: 'Balance wheel escapement',
   category: 'tech',
+  kind: 'orbit',
+  objects: ['wheel', 'fork', 'balance', 'jewels', 'lamp'],
   source: 'technology/one-tooth-at-midnight',
   use: 'A clockwork or machine prop that must read as running: play it on a workshop bench, a gadget screen or a boss machine and stop it when the machine stops.',
   find: {

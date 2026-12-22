@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['water.splash'],
   timing: 'once', duration: 3.2, extent: 2.6, extentMax: 3.6,
-  kind: 'sweep', objects: [], elemental: true,
+  kind: 'creep', objects: [], elemental: true,
   params: {
     reach: { default: 2.6, min: 1.7, max: 3.6, about: 'Half span of the wash along the strand in world units.' },
     depth: { default: 1, min: 0.65, max: 1.45, about: 'Breadth of the wet shore and stranded ice across the tide line.' },
@@ -26,6 +26,7 @@ export default defineEffect({
     brashIce: { about: 'Large plates collect on a broad, slow-draining strand.', params: { depth: 1.38, grains: 8, packing: 1.16, drying: 1.46 }, speed: 0.8 },
     fineSleet: { about: 'A narrow seam of fine sleet dries quickly at the edge of a puddle.', params: { depth: 0.68, reach: 1.9, grains: 21, bend: 0.44, drying: 0.72 }, speed: 1.3 },
     ebbTide: { about: 'A long scalloped wave draws back sharply from loose ice on a tidal flat.', params: { reach: 3.4, bend: 1.6, retreat: 1.6, packing: 0.74 } },
+    goldenBands: { about: 'Broad golden strips unfurl one after another along a long, narrow stretch of sand.', colors: ['#ffd700', '#d99a00', '#ffc43a'], params: { reach: 3.4, depth: 0.7, bend: 0.75, grains: 8, packing: 1.18, retreat: 1.55, drying: 1.65 }, speed: 0.8 },
   },
   build(fx) {
     const { reach, depth, bend, grains, packing, retreat, drying } = fx.p as Record<

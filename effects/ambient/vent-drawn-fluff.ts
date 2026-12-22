@@ -24,21 +24,28 @@ function flow(fx: Fx, calm: boolean) {
   const seamY = SEAM[1];
   const fadeOut = { size: (v: number) => Math.max(0, 1 - v), alpha: (v: number) => Math.max(0, 1 - v) };
 
-  // Suction streamlines: curved threads of air that sweep from the pillow seam into the vent.
+  // Suction streamlines: curved 3D threads of air that funnel from the pillow seam into the vent.
   for (let j = 0; j < 3; j++) {
     const lane = (j - 1) * spread * 0.62;
     const p0x = SEAM[0] - 0.02;
     const p0y = seamY + lane * 0.75;
+    const p0z = -0.08 + lane * 0.55;
     const p2x = mouthX - 0.04;
     const p2y = mouthY + lane * 0.26;
+    const p2z = lane * 0.22;
     const cx = (p0x + p2x) * 0.5 + 0.1;
     const cy = (p0y + p2y) * 0.5 + bend * 0.7 + Math.abs(lane) * 0.22;
+    const cz = (j - 1) * 0.44;
     const at = ((j * 0.34 + fx.rand.range(0, 0.16)) % 1) * duration;
     fx.ribbon({
       name: 'draft', at, dur: duration,
       path: (s) => {
         const a = 1 - s;
-        return [a * a * p0x + 2 * a * s * cx + s * s * p2x, a * a * p0y + 2 * a * s * cy + s * s * p2y];
+        return [
+          a * a * p0x + 2 * a * s * cx + s * s * p2x,
+          a * a * p0y + 2 * a * s * cy + s * s * p2y,
+          a * a * p0z + 2 * a * s * cz + s * s * p2z,
+        ];
       },
       width: u => 0.08 * k * (0.6 + 0.4 * Math.sin(Math.PI * u)),
       head: u => smooth(u / 0.46),
@@ -50,10 +57,14 @@ function flow(fx: Fx, calm: boolean) {
     });
   }
 
-  // Loose fluff motes lifted from the seam and pulled toward the vent mouth.
+  // Loose fluff motes lifted from the seam and pulled toward the vent mouth in 3D space.
   fx.sprites({
     name: 'fluff', sprite: 'puff', rate: fluff * fx.intensity, life: [2, 4],
     from: { shape: 'box', w: 0.22, h: 0.42 + spread * 0.55, at: [SEAM[0], seamY] },
+    flight: {
+      from3d: { shape: 'sphere', at: [SEAM[0], seamY, 0], r: 0.25 + spread * 0.35 },
+      tilt: 0.16, dragZ: 0.45, flowZ: 0.14,
+    },
     dir: Math.atan2(mouthY - seamY, mouthX - SEAM[0]), spread: 0.6, speed: [0.1, 0.34],
     drag: 0.35, gravity: -0.2, wobble: { amp: 0.05 + bob * 0.55 * motion, freq: 2.1 },
     pull: { to: [mouthX, mouthY], over: u => Math.pow(u, pull) },
@@ -65,15 +76,18 @@ function flow(fx: Fx, calm: boolean) {
     glow: 0.12,
   });
 
-  // Large down tufts that float along an arc from the pillow into the intake.
+  // Large down tufts that float along 3D curved arcs from the pillow into the intake.
   const n = Math.max(3, Math.round(count * Math.sqrt(fx.intensity)));
   for (let i = 0; i < n; i++) {
     const at = (((i + fx.rand.range(0.06, 0.94)) / n) % 1) * duration;
     const sx = SEAM[0] + fx.rand.range(-0.1, 0.08);
     const sy = seamY + spread * (fx.rand.next() - 0.5) * 0.95;
+    const sz = (fx.rand.next() - 0.5) * 0.56;
     const ex = mouthX + fx.rand.range(-0.05, 0.05);
     const ey = mouthY + ventSize * fx.rand.range(-0.26, 0.26);
+    const ez = (fx.rand.next() - 0.5) * 0.20;
     const arc = bend * fx.rand.range(0.55, 1) * (fx.rand.next() < 0.18 ? -0.45 : 1);
+    const zArc = (fx.rand.next() - 0.5) * 0.52;
     const seed = fx.rand.next();
     const tilt = fx.rand.range(-0.7, 0.7);
     const rollDir = fx.rand.next() < 0.5 ? -1 : 1;
@@ -86,12 +100,13 @@ function flow(fx: Fx, calm: boolean) {
     const grow = (u: number) => smooth(u / 0.12);
     const shrink = (u: number) => 1 - smooth((u - 0.78) / 0.22);
     fx.shape(downClump, {
-      name: 'tufts', at, dur: duration,
+      name: 'tufts', facing: 'camera', at, dur: duration,
       pos: u => {
         const p = Math.pow(u, pull);
         const x = sx + (ex - sx) * p + wobX * Math.sin(turn * 1.25 * u + wobP) * (1 - p);
         const y = sy + (ey - sy) * p + arc * Math.sin(Math.PI * p) + bobA * Math.sin(turn * 1.5 * u + bobP) * (1 - 0.85 * p);
-        return [x, y];
+        const z = sz + (ez - sz) * p + zArc * Math.sin(Math.PI * p);
+        return [x, y, z];
       },
       rot: u => tilt + spinR * u * motion + 0.22 * motion * Math.sin(turn * u + bobP),
       size: u => s0 * grow(u) * shrink(u),
@@ -101,18 +116,31 @@ function flow(fx: Fx, calm: boolean) {
     });
   }
 
-  // The pillow and the wall vent frame the stream.
-  fx.shape(tornCushion, {
-    name: 'pillow', dur: duration, pos: PILLOW, rot: 0.12, size: [0.74, 0.60],
-    color: 'primary', color2: 'secondary', color3: 'core', glow: 0.04,
-    close: fadeOut,
-  });
-  fx.shape(louvreVent, {
-    name: 'vent', dur: duration, pos: VENT, size: [ventSize, ventSize * 1.04],
-    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.05,
-    p: { spin: 1 },
-    close: fadeOut,
-  });
+  // Stacked puffy cushion slices and a recessed wall-vent housing frame the 3D stream within the 16-item budget.
+  const spare = 16 - (3 + 1 + n + 2);
+  const pillowSlices: readonly [number, number][] = spare >= 4
+    ? [[-0.072, 0.95], [0, 1], [0.072, 0.95]]
+    : spare >= 2 ? [[-0.055, 0.96], [0.055, 1]] : [[0, 1]];
+  const ventSlices: readonly number[] = spare >= 4
+    ? [-0.1, -0.05, 0]
+    : spare >= 2 ? [-0.08, 0] : [0];
+  for (const [pz, pScale] of pillowSlices) {
+    fx.shape(tornCushion, {
+      name: 'pillow', facing: 'upright', dur: duration,
+      pos: [PILLOW[0], PILLOW[1], pz], rot: 0.12, size: [0.74 * pScale, 0.60 * pScale],
+      color: 'primary', color2: 'secondary', color3: 'core', glow: pz === 0 ? 0.04 : 0,
+      close: fadeOut,
+    });
+  }
+  for (const vz of ventSlices) {
+    fx.shape(louvreVent, {
+      name: 'vent', facing: 'upright', dur: duration,
+      pos: [VENT[0], VENT[1], vz], size: [ventSize, ventSize * 1.04],
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: vz === 0 ? 0.05 : 0,
+      p: { spin: 1 },
+      close: fadeOut,
+    });
+  }
 
   fx.sound('wind', { loop: true, volume: 0.085, pitch: 1.12 });
 }

@@ -17,7 +17,7 @@ export default defineEffect({
   events: ['hit.light'],
   timing: 'once', duration: 1.8,
   extent: 2.12, extentMax: 2.8,
-  kind: 'sweep', objects: ['stakes', 'cord'],
+  kind: 'wave', objects: ['stakes'],
   params: {
     span: { default: 3.34, min: 2.45, max: 4.4, about: 'Distance between the two stakes.' },
     depth: { default: 1.98, min: 1.35, max: 2.72, about: 'Distance the wave travels across the grass.' },
@@ -32,6 +32,7 @@ export default defineEffect({
     pasture: { about: 'A low, dense green pasture with a slow rolling ripple.', colors: ['#70bc43', '#236552', '#d9e966'], params: { height: 0.43, tufts: 9, travel: 0.53 } },
     drySeason: { about: 'A quick pull rattles tall sparse stems of dry gold.', colors: ['#e6a540', '#9b5128', '#fff1a3'], params: { tufts: 5, height: 0.84, travel: 0.28, bend: 1.2 } },
     snare: { about: 'A thick short snare jerks taut across a narrow verge.', params: { span: 2.5, depth: 1.48, gauge: 0.115, slack: 0.6, tufts: 6 }, speed: 1.25 },
+    highPitch: { about: 'Tight fast ripples flash bright through tall dense blades as if the meadow answered a high note.', colors: ['#a6ff4d', '#0b7e8c', '#fff27a'], params: { span: 3.0, depth: 1.7, height: 0.86, tufts: 9, bend: 1.25, travel: 0.26, gauge: 0.05, slack: 0.2 }, speed: 1.35, glow: 1.45, intensity: 1.1 },
   },
   build(fx) {
     const { span, depth, tufts, height, bend, travel, gauge, slack } = fx.p as Record<
@@ -48,29 +49,35 @@ export default defineEffect({
       return slack * (recoil - (calm ? 0.4 : 1) * smooth((0.16 - u) / 0.075));
     };
     const full = () => 1;
+    const stakeZ = -0.58 * k * depth;
     for (const side of [-1, 1]) {
       const x = side * span / 2;
       fx.ribbon({ dur, name: 'stakes', segments: 3, head: 1, tail: 0, taper: s => 0.77 + s * 0.32,
-        path: (s, u) => [k * (x + side * 0.045 * (s - 0.64)), k * (wire + (s - 0.64) * 0.82 * stand(u))],
+        path: (s, u) => [k * (x + side * 0.045 * (s - 0.64)), k * (wire + (s - 0.64) * 0.82 * stand(u)), stakeZ],
         width: u => k * (0.09 + gauge * 0.6) * stand(u), color: ['secondary', 'primary', 'accent'], glow: 0 });
       for (const dy of [-1, 1]) {
         fx.ribbon({ dur, name: 'stakes', segments: 2, head: 1, tail: 0, taper: full,
-          path: (s, u) => [k * (x + (s - 0.5) * 0.22 * stand(u)), k * (wire + (dy * 0.069 + side * (s - 0.5) * 0.04) * stand(u))],
+          path: (s, u) => [k * (x + (s - 0.5) * 0.22 * stand(u)), k * (wire + (dy * 0.069 + side * (s - 0.5) * 0.04) * stand(u)), stakeZ + k * 0.05 * (s - 0.5)],
           width: u => k * 0.055 * stand(u), color: 'accent', glow: 0.08 });
       }
     }
-    const cable = (s: number, u: number) => [k * span * (s - 0.5), k * (wire + 4 * s * (1 - s) * taut(u))] as const;
+    const cable = (s: number, u: number) => [
+      k * span * (s - 0.5),
+      k * (wire + 4 * s * (1 - s) * taut(u)),
+      stakeZ + k * 0.3 * 4 * s * (1 - s) * Math.max(0, taut(u)),
+    ] as const;
     const cordWidth = (u: number) => k * gauge * stand(u) * smooth((0.88 - u) / 0.11);
     fx.ribbon({ dur, name: 'cord', path: cable, segments: 12, head: 1, tail: 0, taper: full,
       width: cordWidth, color: ['accent', 'primary', 'accent'], glow: 0.1 });
     fx.ribbon({ dur, name: 'cord', path: cable, segments: 12, head: 1, tail: 0, taper: full,
       width: u => cordWidth(u) * (0.32 + 0.49 * Math.exp(-1000 * (u - 0.16) ** 2)), color: 'core', glow: 0.35 });
 
-    // Each tuft receives the impulse at its roots. The tips lag and rebound once.
+    // Place the five grass ranks across depth in 3D so the wave rolls toward the viewer from the snapping line.
     const columns = Math.round(tufts);
     const phase = fx.rand.angle();
     for (let row = 0; row < 5; row++) {
       const z = row / 4;
+      const rowZ = k * (z - 0.5) * depth * 0.96;
       const pitch = span * (0.88 + 0.16 * z) / columns;
       for (let i = 0; i < columns; i++) {
         const col = i + 0.5 + (row % 2 ? 0.17 : -0.17) + fx.rand.range(-0.2, 0.2);
@@ -91,7 +98,11 @@ export default defineEffect({
             const tilt = bend * (calm ? 0.28 * pulse(t) : pulse(t) - 0.23 * pulse(t - 1.85));
             const a = angle * (0.3 + 0.7 * s) + tilt * (0.24 + 0.76 * s);
             const l = length * s * life(u);
-            return [k * (x + j * 0.028 + l * Math.sin(a)), k * (y + l * Math.cos(a))] as const;
+            return [
+              k * (x + j * 0.028 + l * Math.sin(a)),
+              k * (y + l * Math.cos(a)),
+              rowZ + k * (j * 0.06 * s + l * 0.42 * Math.sin(tilt * (0.24 + 0.76 * s))),
+            ] as const;
           };
           fx.ribbon({ dur, name: j ? 'leaves' : 'blades', segments: j ? 2 : 3, path: blade, head: 1, tail: 0,
             width: u => k * spread * life(u) * (j ? 0.8 : 0.95), taper: s => (1 - s) ** 1.35 * (0.72 + 2.7 * s),

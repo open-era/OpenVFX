@@ -61,6 +61,8 @@ export default defineEffect({
           name: cut.name, sprite: 'square', color: cut.color, at: cut.delay,
           count: count * cut.fraction * fx.intensity / 8, emit: 0.035,
           from: { shape: 'arc', r: 0.18 * radius, a0, a1: a0 + TAU / 8 },
+          depth: radius * 0.62,
+          depthOffset: p => (p.r[3] - 0.5) * radius * 0.68 + 0.12 * radius * Math.sin(p.r[0] * TAU + p.age * 3.2 * tumble),
           spread: 0, speed: [speed * (1 - scatter), speed * (1 + scatter)], drag,
           gravity: fall * (cut.name === 'strips' ? 0.81 : cut.name === 'chips' ? 1.15 : 1),
           life: [cut.life * 0.77, cut.life], size: [w * 0.78, w * 1.17],
@@ -88,7 +90,10 @@ export default defineEffect({
     for (const [name, color, aspect] of [['strips', 'primary', length], ['chips', 'secondary', 1.1], ['foil', 'accent', 1.65]] as const) {
       fx.sprites({
         name, color, sprite: 'square', count: count * fx.intensity / 3,
-        from: { shape: 'ring', r: radius * 0.74 }, speed: [radius * (0.45 - scatter), radius * (0.45 + scatter)],
+        from: { shape: 'ring', r: radius * 0.74 },
+        depth: radius * 0.62,
+        depthOffset: p => (p.r[3] - 0.5) * radius * 0.68,
+        speed: [radius * (0.45 - scatter), radius * (0.45 + scatter)],
         drag: 3.2, gravity: fall * 0.32, life: [1.22, 1.55], size: [w, w * 1.34],
         aspect, rot: [0, TAU], sizeOver: keys([0, 0], [0.19, 1], [0.68, 1], [1, 0]),
       });

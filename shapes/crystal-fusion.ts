@@ -1,5 +1,18 @@
 import { defineShape } from '../core/index.ts';
 
+/** Six-sided cut ice crown rising from the floor weld seam. */
+export const heartCrystal = {
+  kind: 'lathe' as const,
+  segments: 6,
+  profile: [
+    [0, 0.02],
+    [0.52, 0.02],
+    [0.56, 0.16],
+    [0.36, 0.34],
+    [0, 0.42],
+  ] as readonly [number, number][],
+};
+
 // Fold the plane along six radial axes. Each loose prism becomes a spine of
 // the final crystal; the two bevelled side shoots grow only after contact.
 export const frostSpines = defineShape({

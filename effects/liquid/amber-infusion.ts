@@ -37,16 +37,33 @@ export default defineEffect({
     const { size, breadth, level, steep, strength, beads, gleam } = fx.p as Record<
       'size' | 'breadth' | 'level' | 'steep' | 'strength' | 'beads' | 'gleam', number>;
     const radius = size * Math.sqrt(fx.intensity);
-    const body = { size: (u: number) => radius * smooth(0, 0.1, u) * (1 - smooth(0.82, 0.985, u)), glow: 0 };
+    const scaleAt = (u: number) => smooth(0, 0.1, u) * (1 - smooth(0.82, 0.985, u));
+    const rAt = (u: number) => radius * scaleAt(u);
+    const jarDepth = breadth * 0.48;
+    const body = { facing: 'upright' as const, glow: 0 };
+    const layerAt = (t: number, zBias = 0) => {
+      const sx = Math.sqrt(1 - t * t * 0.62);
+      return {
+        ...body,
+        pos: (u: number): [number, number, number] => [0, 0, (-t * jarDepth + zBias) * rAt(u)],
+        size: [(u: number) => rAt(u) * sx, rAt] as const,
+      };
+    };
     const phase = fx.rand.range(0, Math.PI * 2);
     const brew = (u: number) => smooth(0.12, steep, u);
     const shared = { breadth, level, brew, phase, strength, beads: Math.round(beads), gleam };
-    fx.shape(infusionJar, { ...body, name: 'glass', color: 'primary', color2: 'secondary', color3: 'core', p: { ...shared, layer: 0 } });
+    const liquidT = [0.84, 0.72, 0.59, 0.45, 0.31, 0.16, 0];
+    const rimT = [0.82, 0.64, 0.44, 0.22, 0];
     const custom = fx.recoloured('liquid');
-    fx.shape(infusionJar, { ...body, name: 'liquid', color: custom ? 'primary' : 'gold', color2: 'secondary', color3: custom ? 'accent' : 'core', p: { ...shared, layer: 1, palette: custom ? 1 : 0 } });
-    fx.shape(infusionJar, { ...body, name: 'bubbles', color: 'accent', color2: 'primary', color3: 'core', p: { ...shared, layer: 2 } });
-    fx.shape(infusionJar, { ...body, name: 'rim', color: 'accent', color2: 'secondary', color3: 'core', p: { ...shared, layer: 3 } });
-    fx.shape(infusionJar, { ...body, name: 'reflections', color: 'primary', color2: 'accent', color3: 'core', p: { ...shared, layer: 4 } });
+    fx.shape(infusionJar, { ...layerAt(0), name: 'glass', color: 'primary', color2: 'secondary', color3: 'core', p: { ...shared, layer: 0 } });
+    for (const t of liquidT) {
+      fx.shape(infusionJar, { ...layerAt(t), name: 'liquid', color: custom ? 'primary' : 'gold', color2: 'secondary', color3: custom ? 'accent' : 'core', p: { ...shared, layer: 1, palette: custom ? 1 : 0 } });
+    }
+    fx.shape(infusionJar, { ...layerAt(0, 0.03), name: 'bubbles', color: 'accent', color2: 'primary', color3: 'core', p: { ...shared, layer: 2 } });
+    for (const t of rimT) {
+      fx.shape(infusionJar, { ...layerAt(t), name: 'rim', color: 'accent', color2: 'secondary', color3: 'core', p: { ...shared, layer: 3 } });
+    }
+    fx.shape(infusionJar, { ...layerAt(0, 0.05), name: 'reflections', color: 'primary', color2: 'accent', color3: 'core', p: { ...shared, layer: 4 } });
     fx.sound('hit', { volume: 0.08, pitch: 1.6 });
   },
 });

@@ -47,7 +47,7 @@ export const raftGleams = defineShape({
 export const raftDusk = defineShape({
   name: 'raft-sunset-bamboo',
   about: 'Jointed bamboo tubes with cut ends and twin lashings, shaded from the near bank outward.',
-  params: { poles: 6, span: 0.62, tilt: 0.27, dusk: 0, phase: 0, swell: 0.026 },
+  params: { poles: 6, span: 0.62, tilt: 0.27, dusk: 0, phase: 0, swell: 0.026, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
     float rock = sin(3.2 * T + p_phase);
     float slope = p_tilt + p_swell * rock;
@@ -91,6 +91,6 @@ export const raftDusk = defineShape({
         }
       }
     }
-    return vec4(rgb, fillw(outline, 0.1));
+    return vec4(rgb * p_shade, fillw(outline, 0.1));
   }`,
 });

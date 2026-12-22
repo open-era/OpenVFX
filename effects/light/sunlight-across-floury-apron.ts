@@ -204,6 +204,16 @@ export default defineEffect({
       speed: 1.1,
       params: { span: 1.05, drop: 0.92, bib: 0.38, bandWidth: 0.38, folds: 2.2, travel: 0.5, motes: 7, flour: 0.7 },
     },
+    sparklingTrail: {
+      about: 'A glittering wake of flour sparkles and lifted dust trails behind the sunlit band as it sweeps off the apron hem.',
+      colors: ['#f1ddb5', '#6e4b2c', '#ffe2a0', '#fffdf2'],
+      glow: 1,
+      params: { glint: 1.4, motes: 24, bandWidth: 0.42, travel: 0.72, slant: 0.42, haze: 0.34, flour: 0.86, drop: 1.2, panes: 3 },
+      parts: {
+        glints: { delay: 0.28, speed: 1.11, glow: 1.15, size: 1.05 },
+        motes: { delay: 0.16, speed: 1.04, density: 1.25, glow: 1.15 },
+      },
+    },
   },
   build(fx) { compose(fx, false); },
   reduced(fx) { compose(fx, true); },

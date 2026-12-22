@@ -1,5 +1,60 @@
 import { defineEffect, ease, ramp } from '../../core/index.ts';
-import { teacup, infusion, teaWave, teaVapour } from '../../shapes/hot-drink-hex-ripples.ts';
+import type { Fx } from '../../core/index.ts';
+import { teacup, teacupSolid, infusion, infusionSolid, teaWave, teaWaveSolid, teaVapour } from '../../shapes/hot-drink-hex-ripples.ts';
+
+type Params = 'radius' | 'depth' | 'tilt' | 'handle' | 'count' | 'slowing' | 'breadth' | 'angle' | 'height' | 'curl';
+
+function buildCup(fx: Fx<Params>, calm: boolean): void {
+  const { radius, depth, tilt, handle, count, slowing, breadth, angle, height, curl } = fx.p;
+  const size = radius * Math.sqrt(fx.intensity);
+  const close = { size: ramp(1, 0, ease.outCubic) };
+  const phase = 0.24;
+  const n = Math.round(count);
+  const drinkZ = Math.max(0.18, depth - 0.085);
+  const drinkSolid = infusionSolid(drinkZ);
+  const cupSolid = teacupSolid(depth, handle);
+  const waveSolid = teaWaveSolid(breadth * 2.4);
+
+  fx.mesh({
+    name: 'cup', geometry: cupSolid, size, close,
+    color: 'primary', color2: 'secondary', color3: 'core', emissive: 0,
+    fallback: { shape: teacup, spec: { name: 'cup', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { depth, tilt, handle } } },
+  });
+  fx.mesh({
+    name: 'drink', geometry: drinkSolid, size, close,
+    color: 'secondary', color2: 'accent', color3: 'core', emissive: 0,
+    fallback: { shape: infusion, spec: { name: 'drink', size, close, color: 'secondary', color2: 'accent', color3: 'core', glow: 0, p: { tilt } } },
+  });
+  const rippleClose = { size: close.size, alpha: (e: number) => Math.max(0.006, (1 - e) ** 8) };
+  for (let i = 0; i < n; i++) {
+    const age = (u: number) => (u + (i + phase) / n) % 1;
+    const r = (u: number) => calm ? 0.045 + (i + 0.54) * 0.45 / n : 0.025 + 0.429 * (1 - (1 - age(u)) ** slowing);
+    const b = (u: number) => calm ? breadth : breadth * Math.min(1, age(u) * 8, (1 - age(u)) * 5);
+    const waveAlpha = (u: number) => calm ? 1 : Math.min(1, age(u) * 8, (1 - age(u)) * 5);
+    fx.mesh({
+      name: 'ripples', geometry: waveSolid,
+      size: u => size * r(u),
+      pos: [0, 0, (drinkZ + 0.024 + i * 0.004) * size],
+      rot: -angle,
+      alpha: waveAlpha,
+      close: rippleClose,
+      color: 'accent', color2: 'secondary', color3: 'core', emissive: calm ? 0.12 : 0.18,
+      fallback: {
+        shape: teaWave,
+        spec: {
+          name: 'ripples', size, close, color: 'accent', color2: 'secondary', color3: 'core', glow: calm ? 0.12 : 0.18,
+          p: { tilt, angle, radius: r, breadth: b },
+        },
+      },
+    });
+  }
+  fx.shape(teaVapour, {
+    name: 'steam', size, pos: [0, 0, -0.34 * size], facing: 'upright', close,
+    color: 'core', color2: 'accent', glow: 0.12,
+    p: { height, curl, tilt, phase: calm ? 0.7 : u => 2 * Math.PI * u },
+  });
+  fx.sound('hit', { volume: 0.12 });
+}
 
 export default defineEffect({
   id: 'liquid.hot-drink-hex-ripples',
@@ -35,46 +90,6 @@ export default defineEffect({
     matcha: { about: 'A shallow jade cup with fine ripples seen from high above.', colors: ['#8fd667', '#175c52', '#e1f49a', '#fffcea'], params: { tilt: 0.78, depth: 0.5, angle: 0.46, breadth: 0.025, height: 0.47 } },
     tremor: { about: 'A rapid train of tight waves and twisting steam for a heavy rumble.', speed: 1.45, colors: ['#ff6e58', '#76204f', '#ffb932', '#fff4ca'], params: { count: 4, curl: 0.11, depth: 0.72, angle: -0.32 } },
   },
-  build(fx) {
-    const { radius, depth, tilt, handle, count, breadth, angle, height, curl } = fx.p as Record<'radius' | 'depth' | 'tilt' | 'handle' | 'count' | 'breadth' | 'angle' | 'height' | 'curl', number>;
-    const size = radius * Math.sqrt(fx.intensity);
-    const close = { size: ramp(1, 0, ease.outCubic) };
-    const { slowing } = fx.p as Record<'slowing', number>;
-    const phase = 0.24;
-    const n = Math.round(count);
-    fx.shape(teacup, { name: 'cup', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { depth, tilt, handle } });
-    fx.shape(infusion, { name: 'drink', size, close, color: 'secondary', color2: 'accent', color3: 'core', glow: 0, p: { tilt } });
-    for (let i = 0; i < n; i++) {
-      const age = (u: number) => (u + (i + phase) / n) % 1;
-      fx.shape(teaWave, {
-        name: 'ripples', size, close, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.18,
-        p: {
-          tilt, angle,
-          radius: u => 0.025 + 0.429 * (1 - (1 - age(u)) ** slowing),
-          breadth: u => breadth * Math.min(1, age(u) * 8, (1 - age(u)) * 5),
-        },
-      });
-    }
-    fx.shape(teaVapour, {
-      name: 'steam', size, close, color: 'core', color2: 'accent', glow: 0.12,
-      p: { height, curl, tilt, phase: u => 2 * Math.PI * u },
-    });
-    fx.sound('hit', { volume: 0.12 });
-  },
-  reduced(fx) {
-    const { radius, depth, tilt, handle, count, breadth, angle, height, curl } = fx.p as Record<'radius' | 'depth' | 'tilt' | 'handle' | 'count' | 'breadth' | 'angle' | 'height' | 'curl', number>;
-    const size = radius * Math.sqrt(fx.intensity);
-    const close = { size: ramp(1, 0, ease.outCubic) };
-    const n = Math.round(count);
-    fx.shape(teacup, { name: 'cup', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { depth, tilt, handle } });
-    fx.shape(infusion, { name: 'drink', size, close, color: 'secondary', color2: 'accent', color3: 'core', glow: 0, p: { tilt } });
-    for (let i = 0; i < n; i++) {
-      fx.shape(teaWave, {
-        name: 'ripples', size, close, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.12,
-        p: { tilt, angle, radius: 0.045 + (i + 0.54) * 0.45 / n, breadth },
-      });
-    }
-    fx.shape(teaVapour, { name: 'steam', size, close, color: 'core', color2: 'accent', glow: 0.12, p: { height, curl, tilt, phase: 0.7 } });
-    fx.sound('hit', { volume: 0.12 });
-  },
+  build: fx => buildCup(fx, false),
+  reduced: fx => buildCup(fx, true),
 });

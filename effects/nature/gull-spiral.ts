@@ -57,7 +57,7 @@ export default defineEffect({
     zh: ['海鸥小圈盘旋上升', '海鸟群盘旋', '海鸥乘上升气流', '群鸟螺旋升空'],
   },
   events: ['spawn'], timing: 'once', duration: 4, extent: 2.85, extentMax: 3.85,
-  kind: 'flock', objects: ['leader', 'flock'],
+  kind: 'flock', objects: [],
   params: {
     count: { default: 5, min: 2, max: 8, about: 'Number of gulls sharing the updraft.' },
     span: { default: 1.42, min: 1, max: 1.8, about: 'Wingspan of the lead gull in units.' },
@@ -72,6 +72,7 @@ export default defineEffect({
     pair: { about: 'Two large gulls take a slow, wide turn together.', params: { count: 2, span: 1.8, radius: 1.7, turns: 1.3, flapRate: 0.8 } },
     squall: { about: 'A dense flock banks steeply in a fast gust.', params: { count: 8, span: 1.15, turns: 2.85, bank: 0.75, height: 4.2 }, speed: 1.18 },
     seaMist: { about: 'Pale gulls glide through sea mist with no visible slipstreams.', colors: ['#b9d7e2', '#365474', '#fff4da'], params: { trail: 0, flapRate: 0.55, bank: 0.22, radius: 1.84 }, speed: 0.78 },
+    hoopoeClimb: { about: 'A single warm cinnamon-and-cream hoopoe beats a tight, high circle up the rising air.', colors: ['#c97f47', '#3a2a23', '#f4e2bd'], scale: 1.12, params: { span: 1.76, radius: 1.2, height: 4.35, turns: 2.6, flapRate: 2.1, bank: 0.6, trail: 0.24 }, parts: { flock: { off: true } } },
   },
   build, reduced: build,
 });

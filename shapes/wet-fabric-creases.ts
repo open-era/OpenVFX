@@ -5,9 +5,9 @@ import { defineShape } from '../core/index.ts';
 export const wetFabric = defineShape({
   name: 'wet-fabric-creases',
   about: 'A hemmed swatch under tension, its wet folds and clinging beads of water.',
-  params: { pass: 0, phase: 0, folds: 3, bow: 0.16, lift: 0.09, sheen: 0.5 },
+  params: { pass: 0, phase: 0, folds: 3, bow: 0.16, lift: 0.09, sheen: 0.5, seed: -1 },
   glsl: `vec4 shape(vec2 uv) {
-  float salt = 6.28*PLAY;
+  float salt = p_seed < 0.0 ? 6.28*PLAY : p_seed;
   float x = uv.x + 0.055 * uv.y;
   float y = uv.y + 0.105 * (1.0 - x*x) - 0.045*x;
   float bend = p_bow * (y + 0.42*sin(4.4*y + 2.9*x + salt));

@@ -216,6 +216,22 @@ export default defineEffect({
       params: { radius: 0.98, sink: 3, bubbles: 12, bubbleSize: 1.45, rise: 3.4, spread: 1.35, fizz: 30, glints: 2, shine: 1.2, wake: 1.5 },
       speed: 1.15,
     },
+    polishedBrass: {
+      about: 'Bright polished brass scoured by a dense stream of fine bubbles, with dark tarnish lifting off in the fizz.',
+      colors: ['#ffd65c', '#6b4110', '#fff0a8', '#fffbe6'],
+      params: { radius: 0.78, sink: 1.4, bubbles: 11, bubbleSize: 0.7, rise: 3.4, spread: 0.62, fizz: 32, glints: 6, shine: 1.4, turns: 2, wake: 0.9 },
+      parts: {
+        fizz: {
+          size: 2.4,
+          density: 1.25,
+          glow: 0.5,
+          colors: [
+            { at: 0, color: '#3a220e' }, { at: 0.5, color: '#7a4e1e' }, { at: 0.82, color: '#e8b23a' }, { at: 1, color: '#fff6c8' },
+          ],
+        },
+      },
+      speed: 0.9,
+    },
   },
   build(fx) {
     make(fx, false);

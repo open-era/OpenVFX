@@ -6,25 +6,38 @@ type JarBuilder = Parameters<typeof defineEffect>[0]['build'];
 function jar(fx: Parameters<JarBuilder>[0], calm: boolean) {
   const { breadth, wall, cap, crack, count, grain, radius, pitch, turns, trail } = fx.p as Record<'breadth' | 'wall' | 'cap' | 'crack' | 'count' | 'grain' | 'radius' | 'pitch' | 'turns' | 'trail', number>;
   const size = 1.8 * Math.sqrt(fx.intensity);
+  const soft = fx.look.edge > 0.2;
   const close = { size: keys([0, 1], [0.12, 0.98], [0.57, 0.21], [0.74, 0]) };
+  const outerClose = { size: close.size, alpha: keys([0, 1], [0.22, 0]) };
   const glass = { breadth, wall, cap, crack };
-  fx.shape(dustJarGlass, {
-    name: 'glass', size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-    p: { ...glass, plane: 0 },
-  });
-  fx.shape(dustJarGlass, {
-    name: 'lid', size, close, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
-    p: { ...glass, plane: 1 },
-  });
+  for (const [zf, a] of [[-0.18, 0.55], [0.18, 0.9]] as const) {
+    fx.shape(dustJarGlass, {
+      name: 'glass', pos: [0, 0, zf * breadth], facing: 'upright', size,
+      close: zf > 0 ? close : outerClose, alpha: soft ? a : 1,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      p: { ...glass, plane: 0 },
+    });
+  }
+  for (const zf of [-0.18, -0.06, 0.06, 0.18] as const) {
+    fx.shape(dustJarGlass, {
+      name: 'lid', pos: [0, 0, zf * breadth], facing: 'upright', size,
+      close: zf === 0.18 ? close : outerClose,
+      color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+      p: { ...glass, plane: 1 },
+    });
+  }
 
-  // The dust is trapped: each strand winds around the jar axis and returns to its exact starting phase.
+  // The dust is trapped: each strand winds around the jar axis in staggered depth planes inside the vessel.
   const n = Math.max(4, Math.round(count * Math.min(fx.intensity, 1.5) * (calm ? 0.65 : 1)));
   const phase = fx.rand.range(0, 2 * Math.PI);
   for (let i = 0; i < Math.ceil(n / 8); i++) {
     const near = i % 2 === 0;
     const cycles = Math.round(turns) + (i % 3 === 1 ? 1 : 0);
+    const orbitZ = (near ? 1 : -1) * (0.04 + 0.12 * ((Math.floor(i / 2) % 3) / 2)) * breadth;
     fx.shape(dustJarOrbit, {
-      name: near ? 'motes' : 'dust', size, close, color: near ? 'primary' : 'accent', color2: 'secondary',
+      name: near ? 'motes' : 'dust', pos: [0, 0, orbitZ], facing: 'upright', size,
+      close: Math.abs(orbitZ) > 0.1 ? outerClose : close,
+      color: near ? 'primary' : 'accent', color2: 'secondary',
       color3: near ? 'core' : 'primary', glow: 0.35,
       p: {
         breadth, count: Math.min(8, n - i * 8), radius, pitch, grain: grain * (near ? 1 : 0.72),
@@ -34,7 +47,8 @@ function jar(fx: Parameters<JarBuilder>[0], calm: boolean) {
     });
   }
   fx.shape(dustJarGlass, {
-    name: 'reflections', size, close, color: 'core', color2: 'primary', color3: 'accent', glow: 0.12,
+    name: 'reflections', pos: [0, 0, 0.2 * breadth], facing: 'upright', size, close: outerClose,
+    color: 'core', color2: 'primary', color3: 'accent', glow: 0.12,
     p: { ...glass, plane: 2 },
   });
   fx.sound('chime' as Parameters<typeof fx.sound>[0], { volume: 0.22 });

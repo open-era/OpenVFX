@@ -14,14 +14,26 @@ function catnap(motion: number) {
     const close = { size: keys([0, 1], [0.11, 0.98], [0.47, 0.48], [0.72, 0]) };
     for (let i = 0; i < n; i++) {
       if (i === back) {
+        // Rear shaded slices give the curled sleeping tabby solid depth while staying hidden behind the front face in 2D
+        // and within the 16-draw-item budget at max leaf counts.
+        const catClose = { size: keys([0, 1], [0.28, 0.93], [0.57, 0.43], [0.8, 0]) };
+        const catP = {
+          breath: (u: number) => motion * breathing * puff(u),
+          ear: (u: number) => motion * 0.24 * Math.pow(puff(u), 12),
+          tip: (u: number) => motion * curl * Math.sin(2 * TAU * u + phase) * (0.4 + 0.6 * puff(u)),
+        };
+        const rearZ = n <= 13 ? [-0.18, -0.09] : n === 14 ? [-0.11] : [];
+        for (const z of rearZ) {
+          fx.shape(oakSleeper, {
+            name: 'cat', pos: [0, 0, z], facing: 'upright', size: catSize,
+            color: 'secondary', color2: 'secondary', color3: 'secondary', glow: 0,
+            close: catClose, p: catP,
+          });
+        }
         fx.shape(oakSleeper, {
-          name: 'cat', size: catSize, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-          close: { size: keys([0, 1], [0.28, 0.93], [0.57, 0.43], [0.8, 0]) },
-          p: {
-            breath: u => motion * breathing * puff(u),
-            ear: u => motion * 0.24 * Math.pow(puff(u), 12),
-            tip: u => motion * curl * Math.sin(2 * TAU * u + phase) * (0.4 + 0.6 * puff(u)),
-          },
+          name: 'cat', pos: [0, 0, 0], facing: 'upright', size: catSize,
+          color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+          close: catClose, p: catP,
         });
       }
       const near = i >= back;
@@ -34,11 +46,13 @@ function catnap(motion: number) {
       const gust = (u: number) => breeze * (Math.sin(TAU * u + beat) + 0.25 * Math.sin(2 * TAU * u + beat));
       const bend = fx.rand.range(-0.23, 0.23);
       fx.shape(oakBlade, {
-        name: near ? 'foreground' : 'canopy', close, size: span, glow: 0,
+        name: near ? 'foreground' : 'canopy', close, size: span, glow: 0, facing: 'upright',
         color: i % 3 === 1 ? 'secondary' : 'accent', color2: i % 3 === 2 ? 'secondary' : 'primary', color3: 'core',
         pos: u => {
           const angle = base + 0.25 * gust(u);
-          return [reach * Math.cos(angle), reach * 0.68 * Math.sin(angle) + 0.1 * gust(u)];
+          // Canopy leaves wrap behind the sleeping cat and foreground leaves curl in front.
+          const z = -0.44 * Math.sin(angle) + (near ? 0.14 : -0.14) + 0.08 * gust(u);
+          return [reach * Math.cos(angle), reach * 0.68 * Math.sin(angle) + 0.1 * gust(u), z];
         },
         rot: u => tilt + gust(u),
         p: { breadth, curl: u => bend + 0.24 * gust(u) },

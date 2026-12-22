@@ -1,6 +1,6 @@
 # OpenVFX
 
-Describe a 2D game effect in English or Chinese and get a playable example or checksummed source for your game.
+Describe a 2D or 3D game visual effect in any of 10 languages and get a playable example or checksummed source for your game.
 
 ## Quick start
 

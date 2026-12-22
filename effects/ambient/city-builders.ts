@@ -32,9 +32,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // How far the wash has flooded, 0 to 1.2: the game can drive it live with handle.set('flood', n).
   const flood = (): number => Math.max(0, Math.min(1.2, fx.input('flood', fx.p.flood)));
 
-  // The wash: floods out from the brush, bleeds softly at its front and stops dead at the road edge.
+  // The wash: floods out from the brush on the ground, bleeds softly at its front and stops dead at the road edge.
+  const driftH = fx.rand.range(0.28, 0.48);
   fx.shape(zoningWash, {
-    name: 'wash', size: L + 0.15, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.6,
+    name: 'wash', space: 'ground', pos: [0, 0, 0.01], size: L + 0.15, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.6,
     p: {
       half: L, flood, bleed: fx.p.bleed, tint: calm ? fx.p.tint * 0.6 : fx.p.tint, rise: calm ? 1.6 : 0.7, breath: calm ? 0 : fx.p.breath, hatch: 0.3 * fx.look.chunk,
       cx: () => brush()[0], cy: () => brush()[1], wobble: calm ? 0 : 0.6,
@@ -44,38 +45,43 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // The street grid, over the wash so it still shows through: bright on the roads round the lot, faint across it.
   fx.shape(zoningGrid, {
-    name: 'grid', size: G, color: 'accent', color2: hot, color3: 'secondary', glow: 0.5,
+    name: 'grid', space: 'ground', pos: [0, 0, 0.02], size: G, color: 'accent', color2: hot, color3: 'secondary', glow: 0.5,
     p: { half: G, lot: L, road, cell: fx.p.cell, line: 0.03 * fx.look.chunk, strength: 1, run: calm ? 0 : 0.25 },
     close: flat ? { size: keys([0, 1], [0.7, 0]) } : { alpha: keys([0, 1], [end, 0]) },
   });
 
-  // The road edge: a crisp line that draws itself round the lot as the wash starts, then holds.
-  const edge = (s: number): Vec2 => {
+  // The road edge: a crisp line on the ground that draws itself round the lot as the wash starts, then holds.
+  const edge = (s: number): [number, number, number] => {
     const t = ((s % 1) + 1) % 1 * 4;
     const side = Math.min(3, Math.floor(t));
     const f = t - side;
     const a = -L + 2 * L * f;
-    return side === 0 ? [a, -L] : side === 1 ? [L, a] : side === 2 ? [-a, L] : [-L, -a];
+    return side === 0 ? [a, -L, 0.035] : side === 1 ? [L, a, 0.035] : side === 2 ? [-a, L, 0.035] : [-L, -a, 0.035];
   };
-  const edgeStyle = { path: (s: number) => edge(s), width: 0.06 * fx.look.chunk, color: hot, alpha: soft ? 0.7 : 1, glow: 0.6, segments: 96 } as const;
+  const edgeStyle = { space: 'ground', path: (s: number) => edge(s), width: 0.06 * fx.look.chunk, color: hot, alpha: soft ? 0.7 : 1, glow: 0.6, segments: 96 } as const;
   fx.ribbon({ ...edgeStyle, name: 'roadEdge', loop: false, dur: ATTACK, head: ramp(0, 1), tail: 0 });
   fx.ribbon({ ...edgeStyle, name: 'roadEdge', at: ATTACK, head: 1, tail: 0, close: { size: keys([0, 1], [calm ? 1 : 0.5, 0]), alpha: keys([0, 1], [calm ? 1 : 0.5, 0]) } });
 
-  // Specks of tint drifting off the front inside the lot: the bleed made visible.
+  // Specks of tint drifting gently above the front inside the lot: the bleed made visible.
   fx.sprites({
-    name: 'bleed', at: 0.2, sprite: 'mote', rate: fx.p.specks * fx.intensity, life: [1, 3], from: { shape: 'disc', r: L * 0.7 }, speed: calm ? 0 : [0.1, 0.35],
+    name: 'bleed', space: 'ground', depthOffset: (pt) => 0.05 + driftH * pt.r[3]! * pt.u,
+    at: 0.2, sprite: 'mote', rate: fx.p.specks * fx.intensity, life: [1, 3], from: { shape: 'disc', r: L * 0.7 }, speed: calm ? 0 : [0.1, 0.35],
     size: [0.05, 0.1], sizeOver: keys([0, 0.3], [0.2, 1], [1, 0.3]), ...(pix ? {} : { alphaOver: fade(0.2, 0.5) }), color: ['primary', 'secondary'], glow: 1,
     close: { size: keys([0, 1], [0.5, 0]) },
   });
 
-  // The brush: a bead of light at the aim point, pulsing; flat styles draw it as a disc.
+  // The brush: a bead of light resting at the aim point, pulsing; flat styles draw it as a disc.
+  const brushPos = (): [number, number, number] => {
+    const [bx, by] = brush();
+    return [bx, by, 0.05];
+  };
   if (soft) {
     fx.shape(glow, {
-      name: 'brush', pos: brush, size: 0.7, color: 'primary', color2: hot, glow: 1, alpha: (u) => 0.7 + 0.2 * Math.sin(u * 2 * Math.PI), p: { power: 1.5 }, close: { alpha: keys([0, 1], [calm ? 1 : 0.5, 0]) },
+      name: 'brush', space: 'ground', pos: brushPos, size: 0.7, color: 'primary', color2: hot, glow: 1, alpha: (u) => 0.7 + 0.2 * Math.sin(u * 2 * Math.PI), p: { power: 1.5 }, close: { alpha: keys([0, 1], [calm ? 1 : 0.5, 0]) },
     });
   } else {
     fx.shape(disc, {
-      name: 'brush', pos: brush, size: 0.32 * fx.look.chunk, color: 'primary', color2: hot, glow: 0.4, p: { radius: 0.8 },
+      name: 'brush', space: 'ground', pos: brushPos, size: 0.32 * fx.look.chunk, color: 'primary', color2: hot, glow: 0.4, p: { radius: 0.8 },
       close: { size: keys([0, 1], [0.5, 0]) },
     });
   }

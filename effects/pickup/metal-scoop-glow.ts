@@ -27,6 +27,7 @@ export default defineEffect({
     flour: { about: 'A small pale steel flour scoop with a short glint for a quick kitchen pickup.', colors: ['#accbe6', '#3a5471', '#8cc4ff'], scale: 0.76, speed: 1.25, params: { breadth: 0.79, count: 6, gleam: 0.24, sweepTime: 0.32 } },
     brass: { about: 'A wide brass grain scoop throws an amber star as it enters the inventory.', colors: ['#edb154', '#91402b', '#ffda6b'], params: { breadth: 1.22, angle: 0.35, gleam: 0.54, count: 19 } },
     moonlit: { about: 'A long violet glow and a slow silver reflection mark a rare tool.', colors: ['#abb5ff', '#422b96', '#c57cff'], speed: 0.8, params: { radius: 1.94, sweepTime: 0.61, angle: 0.83, count: 21 } },
+    rolling: { about: 'A scoop that rolls round as the reflected band sweeps across it, for a lively tool pickup.', spin: 4.2, params: { sweepTime: 0.58, gleam: 0.52 } },
   },
   build(fx) {
     const { size, breadth, angle, radius, count, gleam, sweepTime } = fx.p as Record<'size' | 'breadth' | 'angle' | 'radius' | 'count' | 'gleam' | 'sweepTime', number>;

@@ -36,10 +36,11 @@ export default defineEffect({
     const size = (u: number) => radius * ease.smooth(Math.min(1, u / 0.16, Math.max(0, (0.96 - u) / 0.16)));
     const opening = (u: number) => 1 - 0.99 * ease.smooth(Math.min(1, Math.max(0, (u - linger) / (0.83 - linger))));
     const geometry = { gap, spread, depth, height, boards: Math.round(boards), lamp, opening, phase: (u: number) => offset + 3.8*u };
-    fx.shape(lamplightCorridor, { name: 'doorframe', size, color: 'secondary', color2: 'accent', p: { ...geometry, part: 0 } });
-    fx.shape(lamplightCorridor, { name: 'spill', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.38, p: { ...geometry, part: 1 } });
-    fx.shape(lamplightCorridor, { name: 'doorlight', size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.25, p: { ...geometry, part: 2 } });
-    fx.shape(lamplightCorridor, { name: 'pendant', size, color: 'secondary', color2: 'primary', color3: 'core', p: { ...geometry, part: 3 } });
+    // Keep the glowing room and pendant nested just behind the doorway frame while pitching the floor light forward.
+    fx.shape(lamplightCorridor, { name: 'doorframe', pos: [0, 0, 0], facing: 'upright', size, color: 'secondary', color2: 'accent', p: { ...geometry, part: 0 } });
+    fx.shape(lamplightCorridor, { name: 'spill', pos: u => [0, 0, 0.04 * size(u)], facing: [0, 0.58, 1], size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.38, p: { ...geometry, part: 1 } });
+    fx.shape(lamplightCorridor, { name: 'doorlight', pos: u => [0, 0, -0.07 * size(u)], facing: 'upright', size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.25, p: { ...geometry, part: 2 } });
+    fx.shape(lamplightCorridor, { name: 'pendant', pos: u => [0, 0, -0.14 * size(u)], facing: 'upright', size, color: 'secondary', color2: 'primary', color3: 'core', p: { ...geometry, part: 3 } });
     fx.sound('hit', { at: fx.duration * 0.83, volume: 0.11, pitch: 0.65 });
   },
 });

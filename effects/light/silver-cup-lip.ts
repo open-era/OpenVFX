@@ -1,6 +1,6 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { silverLip } from '../../shapes/silver-cup-lip.ts';
+import { buildGobletFlameMesh, buildGobletGlintMesh, buildGobletMesh, buildGobletRimSweepMesh, silverLip } from '../../shapes/silver-cup-lip.ts';
 
 const reflect = (calm: boolean) => function build(fx: Fx) {
   const { radius, depth, roll, waist, flutes, breadth, sweep, ray } = fx.p as Record<
@@ -14,24 +14,58 @@ const reflect = (calm: boolean) => function build(fx: Fx) {
   const angle = (u: number) => (time(u) - 0.5) * (calm ? 0.34 : 2.62) + facet * 0.25;
   const heat = (u: number) => Math.sin(Math.PI * time(u)) ** 0.6 * (calm ? 0.78 :
     0.93 + 0.09 * Math.sin(32 * u + phase) + 0.058 * Math.sin(53 * u - phase));
-  const profile = { depth, roll, waist, count: Math.round(flutes), facet };
+  const glintHeat = (u: number) => heat(u) * (calm ? 0.56 : 0.55 + 0.55 * Math.sin(Math.PI * time(u)) ** 8);
+  const count = Math.round(flutes);
+  const profile = { depth, roll, waist, count, facet };
   const light = { ...profile, angle, heat, breadth };
-  fx.shape(silverLip, {
-    name: 'goblet', size, color: 'primary', color2: 'secondary', color3: fx.recoloured('goblet') ? 'accent' : 'core', glow: 0,
-    p: { ...profile, layer: 0, silver: fx.recoloured('goblet') ? 0 : 1 },
+  const gobletRec = fx.recoloured('goblet');
+  const fireRec = fx.recoloured('firelight');
+  const rimRec = fx.recoloured('rimSweep');
+  const glintRec = fx.recoloured('glint', true);
+
+  fx.mesh({
+    name: 'goblet', size, variation: 0,
+    geometry: buildGobletMesh(waist, roll, count),
+    color: gobletRec ? 'primary' : 'core', color2: 'secondary', color3: gobletRec ? 'accent' : 'core',
+    emissive: 0.01, rim: 0.28,
+    fallback: {
+      shape: silverLip,
+      spec: { name: 'goblet', size, color: 'primary', color2: 'secondary', color3: gobletRec ? 'accent' : 'core', glow: 0,
+        p: { ...profile, layer: 0, silver: gobletRec ? 0 : 1 } },
+    },
   });
-  fx.shape(silverLip, {
-    name: 'firelight', size, color: fx.recoloured('firelight') ? 'primary' : 'gold',
-    color2: fx.recoloured('firelight') ? 'accent' : 'gold', color3: 'core',
-    glow: 0.16, p: { ...light, layer: 1 },
+  fx.mesh({
+    name: 'firelight', size, variation: 0, rot: angle,
+    geometry: buildGobletFlameMesh(waist, roll, breadth),
+    color: fireRec ? 'primary' : 'gold', color2: fireRec ? 'accent' : 'gold', color3: 'core',
+    emissive: 0.48, rim: 0.16, alpha: u => Math.min(1, heat(u) * 1.15),
+    fallback: {
+      shape: silverLip,
+      spec: { name: 'firelight', size, color: fireRec ? 'primary' : 'gold',
+        color2: fireRec ? 'accent' : 'gold', color3: 'core', glow: 0.16, p: { ...light, layer: 1 } },
+    },
   });
-  fx.shape(silverLip, {
-    name: 'rimSweep', size, color: fx.recoloured('rimSweep') ? 'secondary' : 'gold', color2: 'primary', color3: 'core',
-    glow: 0.35, p: { ...light, layer: 2 },
+  fx.mesh({
+    name: 'rimSweep', size, variation: 0, rot: angle,
+    geometry: buildGobletRimSweepMesh(roll, breadth),
+    color: rimRec ? 'secondary' : 'gold', color2: 'primary', color3: 'core',
+    emissive: 0.56, rim: 0.22, alpha: u => Math.min(1, heat(u) * 1.2),
+    fallback: {
+      shape: silverLip,
+      spec: { name: 'rimSweep', size, color: rimRec ? 'secondary' : 'gold', color2: 'primary', color3: 'core',
+        glow: 0.35, p: { ...light, layer: 2 } },
+    },
   });
-  fx.shape(silverLip, {
-    name: 'glint', size, color: fx.recoloured('glint', true) ? 'primary' : 'core', color2: 'accent', glow: 0.56,
-    p: { ...light, layer: 3, ray, heat: u => heat(u) * (calm ? 0.56 : 0.55 + 0.55 * Math.sin(Math.PI * time(u)) ** 8) },
+  fx.mesh({
+    name: 'glint', size, variation: 0, rot: angle,
+    geometry: buildGobletGlintMesh(roll, ray),
+    color: glintRec ? 'primary' : 'core', color2: 'accent', color3: 'core',
+    emissive: 0.84, rim: 0.25, alpha: u => Math.min(1, glintHeat(u)),
+    fallback: {
+      shape: silverLip,
+      spec: { name: 'glint', size, color: glintRec ? 'primary' : 'core', color2: 'accent', glow: 0.56,
+        p: { ...light, layer: 3, ray, heat: glintHeat } },
+    },
   });
   fx.sound('hit', { at: 0.45 * fx.duration, volume: 0.09, pitch: 1.85 });
 };

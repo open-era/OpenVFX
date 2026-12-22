@@ -13,7 +13,7 @@ export default defineEffect({
   },
   events: ['hit.miss'],
   timing: 'once', duration: 1.6, extent: 1.68, extentMax: 2.35, center: [0, 0.57],
-  kind: 'vapour', objects: ['note'], elemental: true,
+  kind: 'vapour', objects: [], elemental: true,
   params: {
     size: { default: 1, min: 0.7, max: 1.23, about: 'Size of the hot note and its halo.' },
     quench: { default: 0.39, min: 0.24, max: 0.54, about: 'Seconds the note rings before the water strikes.' },
@@ -27,6 +27,17 @@ export default defineEffect({
     staccato: { about: 'A clipped high note with a quick, tight splash for a missed beat.', speed: 1.35, params: { quench: 0.25, size: 0.74, radius: 0.8, count: 8, rise: 1.35 } },
     scalding: { about: 'A molten orange note erupts into a dense plume for a powerful interruption.', colors: ['#ff7826', '#c6324e', '#ffd569'], params: { size: 1.18, radius: 1.42, count: 26, thickness: 1.32, rise: 2.22 } },
     frost: { about: 'An icy blue note dies slowly in fine twisted mist without flying drops.', colors: ['#4ab8ef', '#485cd2', '#99ffea'], speed: 0.8, parts: { drops: { off: true } }, params: { quench: 0.52, thickness: 0.72, curl: 0.24 } },
+    quietFade: {
+      about: 'A dim grey note that softly shrinks and slips away on its own, with no splash, steam or pop, for a missed beat.',
+      colors: ['#b7c4d1', '#74838f', '#eef3f7'], speed: 0.8, intensity: 0.72, glow: 0.5, light: 0.45,
+      params: { size: 0.92, quench: 0.3 },
+      parts: {
+        halo: { opacity: 0.55, size: 0.85, glow: 0.45, saturation: 0.55, brightness: 0.92, speed: 0.35 },
+        note: { speed: 0.28 },
+        ripple: { off: true }, drops: { off: true }, steam: { off: true }, wisps: { off: true },
+      },
+      sounds: { pop: false, whoosh: false }, volume: 0.6,
+    },
   },
   build(fx) {
     const { size, quench, radius, count, rise, curl, thickness } = fx.p;

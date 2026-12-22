@@ -11,7 +11,7 @@ export default defineEffect({
     zh: ['林地翻卷露出小径', '落叶向两侧分开', '苔藓卷起', '森林暗道开启', '草皮剥开'],
   },
   events: ['achievement'], timing: 'once', duration: 2.5,
-  extent: 2.7, extentMax: 3.5, kind: 'sweep', objects: ['forestFloor', 'path'],
+  extent: 2.7, extentMax: 3.5, kind: 'peel', objects: ['forestFloor', 'path'],
   params: {
     radius: { default: 2.55, min: 1.7, max: 3.3, about: 'Half-size of the woodland patch in ground units.' },
     width: { default: 0.26, min: 0.16, max: 0.35, about: 'Trail half-width as a share of the patch radius.' },
@@ -25,6 +25,7 @@ export default defineEffect({
     mossyLane: { about: 'Dense green banks curl slowly away from a narrow sandy lane.', colors: ['#71ae42', '#174934', '#e6b568', '#fff2b5'], params: { width: 0.17, count: 12, travel: 0.64, bend: 0.2 } },
     autumnRoad: { about: 'Copper leaves roll clear of a broad straight road in one quick sweep.', colors: ['#ef8429', '#6b3023', '#ffce71', '#fff5cd'], params: { width: 0.35, bend: 0.05, travel: 0.4, curl: 0.155, leafSize: 0.17 } },
     moonlit: { about: 'A winding silver footpath appears beneath sparse blue foliage.', colors: ['#458d9e', '#272852', '#aec6ed', '#dcffe8'], params: { count: 5, bend: 0.22, curl: 0.07, leafSize: 0.1 }, speed: 0.83 },
+    leafBundle: { about: 'Thick foliage banks curl inward from both sides and gather into one compact leaf bundle.', colors: ['#7ea83a', '#3a5a1e', '#d9a13b', '#f5e9a8'], reverse: true, speed: 0.85, params: { radius: 1.75, width: 0.16, bend: 0.04, curl: 0.17, travel: 0.64, count: 12, leafSize: 0.19 } },
   },
   build(fx) {
     const { radius, width, bend, curl, travel, count, leafSize } = fx.p as Record<'radius' | 'width' | 'bend' | 'curl' | 'travel' | 'count' | 'leafSize', number>;

@@ -323,6 +323,7 @@ export default defineEffect({
   id: 'tech.dip-switch-binary-flip',
   title: 'DIP Switch Binary Flip',
   category: 'tech',
+  objects: ['housing', 'rockers'],
   source: 'dip-switch-binary-flip/octal-dip-rocker-glint',
   use: 'A moulded DIP switch bank flips through binary patterns while a warm desk-lamp glint winks across its rockers and indicator lamps glow above; place on a console, puzzle panel, or tech terminal and stop when locked in.',
   find: {
@@ -375,6 +376,12 @@ export default defineEffect({
       colors: ['#ef4444', '#7f1d1d', '#fb923c', '#fff7ed'],
       speed: 1.35,
       params: { sweepSpeed: -2, lampGlow: 1.85, sparks: 32, rockerGloss: 1.55 },
+    },
+    carryCascade: {
+      about: 'A fast violet eight-lamp binary counter bank whose bright lamps ripple and cascade rapidly from lamp to lamp across the row.',
+      colors: ['#a855f7', '#2e1065', '#e9d5ff', '#ffffff'],
+      speed: 1.15,
+      params: { blockWidth: 1.9, switches: 8, sweepSpeed: 3, lampGlow: 2, rockerGloss: 1.7, sparks: 8 },
     },
     stillInspect: {
       about: 'A quiet, motionless switch bank held steady for inspection with soft lamp light and no sparks.',

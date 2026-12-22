@@ -346,6 +346,27 @@ export default defineEffect({
       params: { sagDepth: 1.15, handDroop: 0.85, puddleSpread: 1.55, dripCount: 0, shimmer: 0 },
       parts: { drips: { off: true }, glints: { off: true } },
     },
+    milkRipple: {
+      about: 'A large, barely drooping clock dial above a wide pale milky pool as four milky ripples sweep outward across the face.',
+      colors: ['#d9c59a', '#9a855f', '#4a657c', '#f5e7c4'],
+      speed: 0.85,
+      glow: 0.45,
+      params: { clockSize: 1.55, sagDepth: 0.35, numeralSlide: 0.25, handDroop: 0.25, puddleSpread: 2.1, dripCount: 0, rippleCount: 4, shimmer: 8 },
+      parts: { ripples: { size: 1.25, colors: ['#b3cde0', '#fff9ec'] }, glints: { opacity: 0.75 } },
+    },
+    embossedWax: {
+      about: 'A raised crimson sealing-wax emblem with a crisp embossed ring and hour marks softens and spreads into a wide flat pool.',
+      colors: ['#c22e2a', '#6b1412', '#ff9b7d'],
+      speed: 0.8,
+      glow: 0,
+      volume: 0,
+      params: { clockSize: 1.25, sagDepth: 1.45, numeralSlide: 0.5, handDroop: 1.0, puddleSpread: 1.7, dripCount: 0, rippleCount: 1, shimmer: 0 },
+      parts: {
+        drips: { off: true },
+        glints: { off: true },
+        light: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -57,7 +57,7 @@ export default defineEffect({
     zh: ['透过树叶的轻微屏幕震动', '枝叶间的镜头微颤', '灌木丛后镜头抖动', '树叶前景震颤'],
   },
   events: ['hit.heavy'], timing: 'once', duration: 0.94, extent: 4, needs: ['scene-image'],
-  kind: 'jolt', objects: ['nearLeaves', 'farLeaves'],
+  kind: 'jolt', objects: ['farLeaves', 'nearLeaves'],
   params: {
     tremor: { default: 0.006, min: 0.002, max: 0.01, about: 'Maximum scene displacement as a fraction of the frame height.' },
     rate: { default: 11, min: 6, max: 15, about: 'Main camera oscillations per second before the tremor settles.' },
@@ -74,6 +74,9 @@ export default defineEffect({
       colors: ['#84c2af', '#213853', '#ecf6c0'], params: { breadth: 0.055, spread: 0.66, tremor: 0.004, rate: 8, leaves: 5 }, speed: 0.82 },
     autumnShock: { about: 'A brisk rattle through sparse copper foliage catches large patches of sunlight.',
       colors: ['#e18323', '#782e26', '#ffd271'], params: { reach: 0.52, glints: 0.13, tremor: 0.01, leaves: 4 }, speed: 1.18 },
+    birchSteam: { about: 'Small pale birch leaves quiver gently around soft white pools of rising steam.',
+      colors: ['#b6d473', '#33605a', '#eaf4f0', '#f7fbf6'],
+      params: { reach: 0.56, breadth: 0.07, leaves: 8, spread: 0.84, glints: 0.13, tremor: 0.0035, rate: 14 }, speed: 0.9 },
   },
   build, reduced: build,
 });

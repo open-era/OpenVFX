@@ -30,6 +30,7 @@ export default defineEffect({
     compact: { about: 'A small, quick nudge for a tightly spaced settings list.', scale: 0.8, speed: 1.28, params: { span: 0.57, travel: 0.57, rays: 2, pulse: 0.22 } },
     alarm: { about: 'A wide amber switch with a full throw and a sharp red warning fan.', colors: ['#ff593c', '#651635', '#ffca55', '#fff2bc'], params: { span: 0.98, travel: 1, rays: 5, rebound: 0.21, pulse: 0.55 } },
     muted: { about: 'A blue-grey switch with a restrained return and no warning strokes.', colors: ['#7b9bb6', '#314260', '#cbdeef'], parts: { rays: { off: true } }, params: { press: 0.32, rebound: 0.04, thumb: 0.64, lock: 1.16 } },
+    springSlider: { about: 'A long glowing neon slider whose knob springs the full throw and snaps back with a bright green pulse.', colors: ['#3dffb0', '#0b5f5a', '#c8ff5e', '#f2fff8'], glow: 2.5, speed: 0.9, params: { span: 1.02, radius: 0.7, thumb: 0.68, lock: 0.8, travel: 1, press: 0.3, rebound: 0.23, rays: 4, pulse: 0.6 } },
   },
   build(fx) {
     const { span, radius, thumb, lock, travel, press, rebound, rays, pulse } = fx.p as Record<'span' | 'radius' | 'thumb' | 'lock' | 'travel' | 'press' | 'rebound' | 'rays' | 'pulse', number>;

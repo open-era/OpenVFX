@@ -40,6 +40,7 @@ export default defineEffect({
     const tilt = fx.rand.range(-0.045, 0.045);
     const calm = fx.reduced;
     const scale = size * Math.sqrt(fx.intensity);
+    const flat = fx.look.solid > 0;
     const end = inflate + 0.18;
     const tie = end + 0.12;
     const envelope = (u: number) => scale * smooth(0, 0.085, u) * (1 - smooth(0.84, 0.985, u));
@@ -51,20 +52,44 @@ export default defineEffect({
       if (calm) return 0.45 + 0.55 * fill;
       return fill + 0.075 * Math.sin(Math.PI * smooth(inflate, end, u)) - 0.04 * Math.sin(Math.PI * smooth(end, tie, u));
     };
+    const bellyZ = (u: number) => (0.045 + 0.1 * puff(u)) * (1 - 0.48 * pinch(u)) * envelope(u);
     fx.shape(gatheredFilm, {
-      name: 'film', dur: duration, size: envelope, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'film', facing: 'upright', pos: u => [0, 0, bellyZ(u)], dur: duration, size: envelope,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { puff, pinch, breadth, mouth, pleats, phase, gloss },
     });
+    fx.shape(gatheredFilm, {
+      name: 'film', facing: 'upright', pos: u => [0, 0, -bellyZ(u)], dur: duration, size: envelope,
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      alpha: flat ? 1 : 0.72,
+      p: { puff, pinch, breadth, mouth, pleats, phase, gloss },
+    });
+    // Open-mouth oval rim joining the swelling front and back sheets across the top edge.
+    fx.ribbon({
+      name: 'film', dur: duration * 0.94, segments: 24, head: 1, tail: 0, taper: () => 1,
+      path: (s, u) => {
+        const gu = u * 0.94;
+        const k = envelope(gu);
+        const a = s * Math.PI * 2;
+        const rimW = (span(gu) * 0.82 + 0.015 * pinch(gu)) * k;
+        const rimZ = bellyZ(gu) * (0.95 - 0.65 * pinch(gu));
+        return [Math.cos(a) * rimW, 0.79 * k, Math.sin(a) * rimZ];
+      },
+      width: u => envelope(u * 0.94) * Math.max(0.025, cord * 0.62) * (1 - 0.85 * pinch(u * 0.94)),
+      alpha: u => flat ? 1 : 0.75 * (1 - pinch(u * 0.94)) * (1 - smooth(0.88, 0.98, u)),
+      color: ['secondary', 'accent', 'secondary'], glow: 0,
+    });
 
-    // The cord first sweeps across the open neck. Both loose ends slide out
-    // as the film bunches, then fold back into loops around the same point.
+    // The cord first wraps around the open neck in 3D. Both loose ends slide out
+    // as the film bunches, then fold back into sculpted 3D loops around the knot.
     const wrap = (u: number) => smooth(inflate - 0.1, inflate + 0.015, u);
     const knot = (u: number) => smooth(end - 0.015, tie, u);
     fx.ribbon({
       name: 'cinch', dur: duration, alpha: cordAlpha, segments: 20, taper: () => 1, head: wrap, tail: 0,
       path: (s, u) => {
         const k = envelope(u);
-        return [(2 * s - 1) * (span(u) + 0.026) * k, (0.46 - 0.028 * Math.sin(Math.PI * s)) * k];
+        return [(2 * s - 1) * (span(u) + 0.026) * k, (0.46 - 0.028 * Math.sin(Math.PI * s)) * k,
+          (bellyZ(u) + 0.04 * k) * Math.sin(Math.PI * s)];
       },
       width: u => envelope(u) * cord * 1.5 * wrap(u), color: ['secondary', 'accent', 'accent', 'secondary'], glow: 0,
     });
@@ -80,7 +105,8 @@ export default defineEffect({
           const x = span(u) * (1 - bow) + s * reach + 0.033 * bow * Math.sin(5 * s);
           const curl = Math.sin(Math.PI * s) * (0.09 - 0.052 * bow) * (0.84 + 0.16 * sign);
           const y = 0.45 + s * (bend + sign * tilt - 0.24 * bow) - 0.055 * s * s + curl;
-          return [sign * x * k, y * k];
+          const z = bellyZ(u) * (0.35 + 0.65 * bow) + (0.04 + 0.14 * s * (0.6 + 0.4 * Math.sin(s * 3.1 + sign))) * k;
+          return [sign * x * k, y * k, z];
         },
         width: u => envelope(u) * cord * smooth(inflate - 0.02, inflate + 0.06, u),
         color: ['secondary', 'accent', 'accent'], glow: 0,
@@ -93,13 +119,14 @@ export default defineEffect({
           const length = loop * knot(u) * (1 + sign * tilt);
           const x = arc * length;
           const y = 0.45 + x * (0.24 + sign * tilt) + length * 0.28 * Math.sin(2 * Math.PI * s);
-          return [sign * x * k, y * k];
+          const z = bellyZ(u) + 0.05 * k + arc * length * 0.68 * k * (0.6 + 0.4 * Math.cos(Math.PI * 2 * s));
+          return [sign * x * k, y * k, z];
         },
         width: u => envelope(u) * cord * knot(u), color: ['secondary', 'accent', 'core', 'accent', 'secondary'], glow: 0,
       });
     }
     fx.shape(disc, {
-      name: 'cinch', dur: duration, pos: u => [0, 0.45 * envelope(u)],
+      name: 'cinch', facing: 'upright', dur: duration, pos: u => [0, 0.45 * envelope(u), bellyZ(u) + 0.055 * envelope(u)],
       size: u => envelope(u) * knot(u) * cord * 1.7, rot: u => 0.3 * knot(u),
       color: 'accent', color2: 'core', p: { radius: 0.85, hole: -0.1, bloom: 0 }, glow: 0,
     });

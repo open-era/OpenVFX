@@ -76,86 +76,109 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return 1 - 0.65 * ease.inCubic(s);
   };
 
-  fx.shape(dripPendant, {
-    name: 'pendant',
-    pos: [xJit, pendCenterY],
-    size: pendHalf,
-    color: 'primary',
-    color2: 'accent',
-    color3: 'secondary',
-    glow: soft ? 0.45 : 0.1,
-    p: {
-      swell: pendSwell,
-      stretch: pendStretch,
-      neck: pendNeck,
-      visc,
-      gloss,
-      solid,
-    },
-    close: closeShrink,
-  });
+  // Give the pendant and drop real z-thickness plus a perpendicular side plane for full 360-degree volume.
+  const planes = ['upright', [1, 0, 0]] as const;
+  const pendantLayers: readonly [typeof planes[number], number, number][] = [
+    ['upright', -0.04 * size, 0],
+    ['upright', 0, soft ? 0.45 : 0.1],
+    ['upright', 0.04 * size, 0],
+    [[1, 0, 0], 0, 0],
+  ];
+  for (const [facing, zOff, glow] of pendantLayers) {
+    fx.shape(dripPendant, {
+      name: 'pendant',
+      pos: [xJit, pendCenterY, zOff],
+      facing,
+      size: pendHalf,
+      color: 'primary',
+      color2: 'accent',
+      color3: 'secondary',
+      glow,
+      p: {
+        swell: pendSwell,
+        stretch: pendStretch,
+        neck: pendNeck,
+        visc,
+        gloss,
+        solid,
+      },
+      close: closeShrink,
+    });
+  }
 
   // ---- 2. Falling teardrop accelerating from ceiling pinch-off down to the floor line under gravity & wind.
   const dropHalf = 0.34 * size;
   const fallU = fallDur / PERIOD;
-  const fallPos = (u: number): [number, number] => {
+  const fallPos = (u: number, zOff = 0): [number, number, number] => {
     const t = Math.min(fallDur * 1.15, u * PERIOD);
     const x = xJit + 0.5 * fx.look.wind * t * t;
     const y = releaseY - v0 * t - 0.5 * gEff * t * t;
-    return [x, Math.max(-H - dropHalf * 0.4, y)];
+    return [x, Math.max(-H - dropHalf * 0.4, y), zOff];
   };
   const dropActive = (u: number): number => (u <= fallU * 1.12 ? 1 : 0);
 
-  fx.shape(dripDrop, {
-    name: 'drop',
-    at: breakAt,
-    pos: fallPos,
-    size: (u) => (dropActive(u) > 0 ? dropHalf : 0),
-    color: 'primary',
-    color2: 'accent',
-    color3: 'secondary',
-    glow: soft ? 0.55 : 0.12,
-    p: {
-      radius: (u) => (dropActive(u) > 0 ? 0.42 : 0),
-      stretch: (u) => 1.18 + 0.95 * ease.out(Math.min(1, u / Math.max(0.01, fallU))),
-      // Smoothly slice the bottom of the drop as it enters the floor surface at y = -H.
-      clipY: (u) => {
-        if (!reachesFloor) return -1.5;
-        const py = fallPos(u)[1];
-        return (-H - py) / Math.max(dropHalf, 0.01);
-      },
-      gloss,
-      solid,
-    },
-    close: closeFast,
-  });
-
-  // ---- 3. Floor impact (crown splash, hopping droplets, thin spreading floor ripple ring).
-  // Anchored at at: landAt so the very first drop has no phantom splash before landing, and every subsequent
-  // splash wraps seamlessly across the 1.333 s period boundary with zero discontinuity.
-  if (reachesFloor) {
-    // 3a. Tiny crown splash + brief central rebound jet right at (landX, -H).
-    const crownDur = 0.28;
-    const crownEndU = crownDur / PERIOD;
-    const crownHalf = 0.44 * size * splashScale * k;
-    fx.shape(dripCrown, {
-      name: 'crown',
-      at: landAt,
-      pos: [landX, -H + 0.68 * crownHalf],
-      size: (u) => (u < crownEndU ? crownHalf : 0),
+  const dropLayers: readonly [typeof planes[number], number, number][] = [
+    ['upright', -0.03 * size, 0],
+    ['upright', 0, soft ? 0.55 : 0.12],
+    ['upright', 0.03 * size, 0],
+    [[1, 0, 0], 0, 0],
+  ];
+  for (const [facing, zOff, glow] of dropLayers) {
+    fx.shape(dripDrop, {
+      name: 'drop',
+      at: breakAt,
+      pos: (u) => fallPos(u, zOff),
+      facing,
+      size: (u) => (dropActive(u) > 0 ? dropHalf : 0),
       color: 'primary',
-      color2: 'core',
-      glow: soft ? 0.6 : 0.12,
+      color2: 'accent',
+      color3: 'secondary',
+      glow,
       p: {
-        progress: (u) => Math.min(1, u / crownEndU),
-        scale: 1,
+        radius: (u) => (dropActive(u) > 0 ? 0.42 : 0),
+        stretch: (u) => 1.18 + 0.95 * ease.out(Math.min(1, u / Math.max(0.01, fallU))),
+        // Smoothly slice the bottom of the drop as it enters the floor surface at y = -H.
+        clipY: (u) => {
+          if (!reachesFloor) return -1.5;
+          const py = fallPos(u)[1];
+          return (-H - py) / Math.max(dropHalf, 0.01);
+        },
         gloss,
         solid,
       },
       close: closeFast,
     });
+  }
 
-    // 3b. Tiny glossy splash droplets arcing upward and falling back under real gravity (respects gravity & wind).
+  // ---- 3. Floor impact (crown splash, hopping droplets, thin spreading floor ripple ring).
+  // Anchored at at: landAt so the very first drop has no phantom splash before landing, and every subsequent
+  // splash wraps seamlessly across the 1.333 s period boundary with zero discontinuity.
+  if (reachesFloor) {
+    // 3a. Crossed 3D crown splash + brief central rebound jet right at (landX, -H, 0).
+    const crownDur = 0.28;
+    const crownEndU = crownDur / PERIOD;
+    const crownHalf = 0.44 * size * splashScale * k;
+    for (const facing of planes) {
+      fx.shape(dripCrown, {
+        name: 'crown',
+        at: landAt,
+        pos: [landX, -H + 0.68 * crownHalf, 0],
+        facing,
+        size: (u) => (u < crownEndU ? crownHalf : 0),
+        color: 'primary',
+        color2: 'core',
+        glow: soft ? 0.6 : 0.12,
+        p: {
+          progress: (u) => Math.min(1, u / crownEndU),
+          scale: 1,
+          gloss,
+          solid,
+        },
+        close: closeFast,
+      });
+    }
+
+    // 3b. Tiny glossy splash droplets arcing upward in a 3D cone and falling back under real gravity.
     const dropletCount = Math.round(fx.p.droplets * (0.55 + 0.45 * splashScale) * fx.intensity);
     if (dropletCount > 0) {
       const hop = (calm ? 0.65 : 1) * (0.65 + 0.35 * splashScale) * (0.75 + 0.25 * size);
@@ -167,6 +190,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.02,
         life: [0.18, 0.28],
         from: { shape: 'line', from: [landX - 0.12 * size, -H + 0.04], to: [landX + 0.12 * size, -H + 0.04] },
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * size,
         dir: UP,
         spread: 1.45,
         speed: [1.8 * hop, 3.2 * hop],
@@ -181,7 +205,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       });
     }
 
-    // 3c. Thin elliptical floor ripple ring in view space so it stays locked to (landX, -H) on every camera view.
+    // 3c. Ripple ring lying flat on the floor plane at y = -H (keeps ground: false so ceiling origin stays elevated).
     const rippleDur = 0.48;
     const rippleEndU = rippleDur / PERIOD;
     const rippleHalf = 0.86 * rippleScale * (0.7 + 0.3 * size) * k;
@@ -189,7 +213,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(dripRipple, {
       name: 'ripple',
       at: landAt,
-      pos: [landX, -H],
+      pos: [landX, -H, 0],
+      facing: 'floor',
       size: [(u) => (u < rippleEndU ? rippleHalf : 0), (u) => (u < rippleEndU ? rippleHalf * 0.36 : 0)],
       color: 'primary',
       color2: 'core',

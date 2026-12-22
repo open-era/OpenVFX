@@ -71,7 +71,7 @@ export default defineEffect({
     en: ['pouring paint ring on water', 'paint spreading on water', 'marbled pigment ring', 'floating ink bloom', 'fluid paint pour'],
     zh: ['水面倒颜料形成圆环', '水拓画', '颜料在水面扩散', '漂浮的彩色墨环'],
   },
-  events: ['water.splash'], kind: 'rings', objects: [], elemental: true,
+  events: ['water.splash'], kind: 'liquid', objects: [], elemental: true,
   timing: 'once', duration: 2.6, extent: 2.35, extentMax: 3.2,
   params: {
     radius: { default: 2.35, min: 1.68, max: 3.2, about: 'Outer reach of the water disturbed by the pour.' },
@@ -94,6 +94,12 @@ export default defineEffect({
     oilSlick: {
       about: 'A low iridescent slick fans out quickly with a train of small waves.',
       colors: ['#20d3bc', '#183a68', '#d58af8'], params: { depth: 0.44, radius: 2.94, count: 5, pourTime: 0.6 }, speed: 1.28,
+    },
+    flourMarble: {
+      about: 'Water poured into dry flour branches into thin wet tan streaks across a pale powder bed.',
+      colors: ['#b98954', '#f1e4c8', '#8f6033'],
+      params: { width: 0.26, curl: 1, flow: 0.095, pourTime: 1.2, count: 5, depth: 0.52, radius: 2.8 },
+      speed: 1.02,
     },
   },
   build(fx) { pour(fx, false); },

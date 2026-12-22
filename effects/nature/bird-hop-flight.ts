@@ -77,7 +77,7 @@ export default defineEffect({
     en: ['bird hops and takes flight', 'single bird taking off', 'sparrow jumps then flies away', 'songbird hop and flutter'],
     zh: ['小鸟跳一下再起飞', '麻雀蹦跳后飞走', '一只小鸟振翅飞起'],
   },
-  kind: 'figure', objects: ['bird', 'wings'], events: ['charge.release'],
+  kind: 'figure', objects: ['wings', 'bird'], events: ['charge.release'],
   timing: 'once', duration, center: [1.26, 1.54], extent: 2.45, extentMax: 3.3,
   params: {
     size: { default: 1.15, min: 0.84, max: 1.46, about: 'Size of the bird at ground level.' },
@@ -96,6 +96,9 @@ export default defineEffect({
       params: { step: 0.58, climb: 3.53, reach: 1.47, grit: 13 }, colors: ['#f6b449', '#72362d', '#fff1c5'] },
     glider: { about: 'A broad-winged bird crosses the ground in long, unhurried strokes.',
       params: { size: 1.36, step: 1.26, reach: 2.96, span: 1.12, beats: 2.1, hop: 0.38 }, speed: 0.82 },
+    darkStreak: { about: 'A dark slate bird skims a low push and streaks off fast on broad, brisk wingbeats.',
+      params: { size: 1.2, hop: 0.38, step: 0.68, climb: 3.12, reach: 2.8, beats: 2.15, span: 1.1, grit: 13 },
+      colors: ['#151821', '#3a4050', '#6e778c'], speed: 1.35 },
   },
   build, reduced: build,
 });

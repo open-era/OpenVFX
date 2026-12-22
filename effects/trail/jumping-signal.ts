@@ -45,6 +45,8 @@ export default defineEffect({
     express: { about: 'A quick blue double jump with a bold wake for a direct link.', speed: 1.32, colors: ['#1568de', '#312484', '#19a9d7'], params: { hops: 2, width: 0.21, length: 0.46, radius: 0.2 } },
     repeater: { about: 'Four low amber hops with broad echoes for a busy relay chain.', colors: ['#ffad23', '#e83916', '#ffea71'], params: { hops: 4, height: 0.8, echo: 0.6, radius: 0.14 } },
     beacon: { about: 'A slow violet beacon with a tall arc and a long afterimage for a distant receiver.', speed: 0.8, colors: ['#bb69ff', '#5533be', '#ff83c7'], params: { height: 1.82, length: 0.6, width: 0.22, radius: 0.23 } },
+    sporeHop: { about: 'A pale green glowing spore hops low between small mite relays without radio arcs or landing rings, for organic or fungal signals.', colors: ['#93ff6e', '#2f7d4a', '#f2ffd0'], glow: 1.35, intensity: 1.2, params: { hops: 4, height: 1.05, width: 0.2, length: 0.44, radius: 0.22 }, parts: { broadcast: { off: true }, echoes: { off: true }, relays: { size: 2.1, brightness: 1.15, glow: 1.25 } } },
+    budHop: { about: 'A bold icy-white light streak makes one short low hop between two earbuds with no relay marks, landing rings or radio arcs.', speed: 1.42, colors: ['#eafbff', '#35d6ff', '#b6fff1'], glow: 1.6, intensity: 1.24, density: 0.9, params: { hops: 2, reach: 3.5, height: 0.82, width: 0.23, length: 0.58, radius: 0.2, echo: 0.32 }, parts: { broadcast: { off: true }, echoes: { off: true }, relays: { off: true }, trace: { size: 1.25 }, wake: { size: 1.3 }, pulse: { size: 1.2 } } },
   },
   build(fx) {
     const { hops, reach, height, width, length, radius, echo } = fx.p as Record<'hops' | 'reach' | 'height' | 'width' | 'length' | 'radius' | 'echo', number>;

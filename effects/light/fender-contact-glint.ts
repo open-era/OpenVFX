@@ -52,11 +52,16 @@ export default defineEffect({
       const shoulder = Math.max(0, Math.abs(t) - flat) / (1 - flat);
       return -edge * (0.52 + 0.95 * (1 - load(u))) - k * bend * shoulder ** 2;
     };
+    const lipZ = (t: number, u: number) => {
+      const flat = squeeze * load(u);
+      const shoulder = Math.max(0, Math.abs(t) - flat) / (1 - flat);
+      return 0.04 * k + 0.56 * length * shoulder ** 2;
+    };
     fx.ribbon({
       name: 'tireRim', dur: fx.duration, alpha: release, segments: 40,
       path: (s, u) => {
         const t = (2 * s - 1) * (0.46 + 0.54 * sheen(u));
-        return [0.86 * length * t, lip(t, u)];
+        return [0.86 * length * t, lip(t, u), lipZ(t, u)];
       },
       width: u => 1.22 * edge * sheen(u), taper,
       color: ['secondary', 'primary', 'accent', 'primary', 'secondary'], glow: 0.24,
@@ -70,14 +75,17 @@ export default defineEffect({
         name: 'wetEdges', dur: fx.duration, alpha: release, segments: 10,
         path: (s, u) => {
           const t = (spot + (2 * s - 1) * half * wet(u)) * (0.46 + 0.54 * sheen(u));
-          return [0.86 * length * t, lip(t, u) - edge * (0.25 + 0.82 * sheen(u))];
+          return [0.86 * length * t, lip(t, u) - edge * (0.25 + 0.82 * sheen(u)), lipZ(t, u) + 0.06 * k];
         },
         width: u => 0.6 * edge * wet(u), taper, color: ['secondary', 'accent', 'primary'], glow: 0.42,
       });
     }
     fx.ribbon({
       name: 'hullSheen', dur: fx.duration, alpha: release, segments: 32,
-      path: (s, u) => [(2 * s - 1) * length * Math.sqrt(sheen(u)), edge * 0.52],
+      path: (s, u) => {
+        const t = (2 * s - 1) * Math.sqrt(sheen(u));
+        return [length * t, edge * 0.52, 0.04 * k];
+      },
       width: u => edge * sheen(u), taper,
       color: ['secondary', 'primary', 'core', 'primary', 'secondary'], glow: 0.55,
     });
@@ -85,12 +93,19 @@ export default defineEffect({
     const point = (s: number) => (1 - Math.abs(2 * s - 1)) ** 1.85;
     fx.ribbon({
       name: 'glint', dur: fx.duration, alpha: release, segments: 24,
-      path: (s, u) => [center(u) + (s - 0.5) * 0.32 * k * glint * shine(u), contact(u) + (2 * s - 1) * k * glint * shine(u)],
+      path: (s, u) => [
+        center(u) + (s - 0.5) * 0.32 * k * glint * shine(u),
+        contact(u) + (2 * s - 1) * k * glint * shine(u),
+        0.06 * k + (s - 0.5) * 0.18 * k * glint * shine(u),
+      ],
       width: u => 2.15 * edge * shine(u), taper: point, color: ['accent', 'core', 'core', 'accent'], glow: 0.85,
     });
     fx.ribbon({
       name: 'glint', dur: fx.duration, alpha: release, segments: 24,
-      path: (s, u) => [center(u) + (2 * s - 1) * length * 0.63 * shine(u), contact(u)],
+      path: (s, u) => {
+        const x = (2 * s - 1) * length * 0.63 * shine(u);
+        return [center(u) + x, contact(u), 0.06 * k];
+      },
       width: u => 1.15 * edge * shine(u), taper: point, color: ['accent', 'core', 'accent'], glow: 0.9,
     });
     fx.sound('hit', { at: peak * fx.duration, pitch: 0.62, volume: 0.1 });

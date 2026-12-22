@@ -30,14 +30,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 1. Bowed Rope-Weave Impact Imprint (0.00 -> 0.48 s)
   // Upright elliptical impact impression at (0, 0) whose horizontal rope-fibre tension arcs dip backward and spring back.
   const padSize = 0.65 + 0.28 * spread;
+  const tiltX = 0.38;
+  const tiltZ = Math.sqrt(1 - tiltX * tiltX);
+  const slopeZ = -tiltX / tiltZ;
   fx.shape(makiwaraRopeImpact, {
     name: 'ropePad',
+    facing: [tiltX, 0, tiltZ],
     at: 0,
     dur: 0.48,
     pos: (u) => {
       const recoil = -0.16 * Math.sin(Math.min(1, u / 0.45) * Math.PI) * (0.7 + 0.3 * slack);
       const spring = calm ? 0 : 0.055 * Math.sin(u * Math.PI * 4.5) * Math.exp(-u * 4.2);
-      return [recoil + spring, 0];
+      const rx = recoil + spring;
+      return [rx, 0, rx * slopeZ];
     },
     size: padSize,
     color: 'accent',
@@ -97,9 +102,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ringBandW = Math.min(0.3, (pix ? Math.max(width, 0.13) : width) + 0.032 * (chunk - 1));
   fx.shape(palmShockRings, {
     name: 'shockRings',
+    facing: [tiltX, 0, tiltZ],
     at: 0,
     dur: 0.7,
-    pos: [ringCenterX, 0],
+    pos: [ringCenterX, 0, ringCenterX * slopeZ],
     size: [ringQuadW, ringQuadH],
     color: 'primary',
     color2: 'secondary',
@@ -128,7 +134,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const x = 0.02 + ease.outCubic(s) * reach * 0.9;
         // Smooth convex arc hugging the expanding ring envelope rather than a sharp V-angle.
         const y = side * (0.14 + Math.sin(s * Math.PI * 0.82) ** 0.85 * spread * 0.72) * swell;
-        return [x, y];
+        const z = x * slopeZ - side * Math.sin(s * Math.PI * 0.82) * spread * 0.34 * swell;
+        return [x, y, z];
       },
       head: (u) => ease.outCubic(Math.min(1, u / 0.4)),
       tail: (u) => (u < 0.22 ? 0 : ease.inOut((u - 0.22) / 0.78)),
@@ -157,6 +164,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.12,
       life: [0.42, 0.7],
       from: { shape: 'line', from: [0.06, -spread * 0.42], to: [0.06, spread * 0.42] },
+      depthOffset: (p) => (p.r[0] - 0.5) * spread * 1.15,
       dir: 0,
       spread: 0.95 + 0.22 * slack,
       speed: [reach * 1.25, reach * 2.35],
@@ -186,6 +194,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.1,
       life: [0.34, 0.56],
       from: { shape: 'line', from: [0, -spread * 0.35], to: [0, spread * 0.35] },
+      depthOffset: (p) => (p.r[0] - 0.5) * spread * 0.95,
       dir: 0.18,
       spread: 1.15,
       speed: [reach * 1.0, reach * 1.85],

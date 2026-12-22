@@ -44,6 +44,12 @@ export default defineEffect({
       params: { aperture: 0.65, lean: 0.1, radius: 0.21, speed: 2.7, count: 64, hang: 1.08 },
       speed: 0.75,
     },
+    dustMound: {
+      about: 'A straight shaft from a hole overhead lights a warm mound of settled dust on the floor.',
+      colors: ['#ffe2a8', '#b0824a', '#fff0c8', '#ffe8b4'],
+      parts: { deposit: { size: 1.55 }, puff: { size: 1.2 } },
+      params: { lean: 0, aperture: 0.68, radius: 0.45, speed: 2.6, count: 18, hang: 0.64 },
+    },
   },
   build(fx) {
     const k = Math.sqrt(fx.intensity);

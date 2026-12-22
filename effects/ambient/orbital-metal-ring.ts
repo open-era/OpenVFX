@@ -37,19 +37,37 @@ export default defineEffect({
     const angle = (u: number) => start + TAU * u;
     const close = { size: keys([0, 1], [0.16, 1.04], [0.84, 0], [1, 0]) };
     fx.shape(orbitalStars, {
-      name: 'stars', size: k * (radius + orbit + 0.22), color: 'secondary', color2: 'accent',
+      name: 'stars', pos: [0, 0, -0.82 * k], facing: 'upright',
+      size: k * (radius + orbit + 0.22), color: 'secondary', color2: 'accent',
       p: { count: Math.round(stars * fx.intensity), twinkle: motion, phase: u => 2 * TAU * u },
       close: { p: { span: keys([0, 1], [0.44, 0], [1, 0]) }, size: keys([0, 1], [0.44, 1], [0.5, 0], [1, 0]) },
     });
 
-    const pos = (u: number): [number, number] => [k * orbit * motion * Math.cos(angle(u)), k * orbit * motion * 0.61 * Math.sin(angle(u))];
+    const depthScale = k * (radius / 1.35);
+    const orbitAt = (u: number, zOff: number): [number, number, number] => [
+      k * orbit * motion * Math.cos(angle(u)),
+      k * orbit * motion * 0.61 * Math.sin(angle(u)),
+      k * orbit * motion * 0.85 * Math.sin(angle(u) + 0.5) + zOff * depthScale * close.size(u),
+    ];
     const rot = (u: number) => 0.28 + 0.47 * motion * Math.sin(angle(u) + 0.5);
     const depth = (u: number) => tilt + 0.1 * motion * Math.cos(angle(u));
     const spin = (u: number) => phase + (fx.reduced ? 0.008 * Math.sin(TAU * u) : Math.round(speed) * u);
-    const frame = { size: k * radius / 0.86, pos, rot, close };
     const p = { depth, phase: spin, gauge, panels: Math.round(panels), shine: 1 };
-    fx.shape(orbitalAlloy, { ...frame, name: 'rim', color: 'primary', color2: 'secondary', color3: 'accent', p });
-    fx.shape(orbitalAlloy, { ...frame, name: 'plates', color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, face: 1 } });
+    // Stack tight upright slices so the machined hoop and raised alloy plates read as solid 3D hardware.
+    for (const zOff of [-0.25, -0.2, -0.15, -0.1, -0.05, 0]) {
+      fx.shape(orbitalAlloy, {
+        name: 'rim', pos: u => orbitAt(u, zOff), facing: 'upright',
+        size: k * radius / 0.86, rot, close,
+        color: 'primary', color2: 'secondary', color3: 'accent', p,
+      });
+    }
+    for (const zOff of [0.025, 0.055, 0.085]) {
+      fx.shape(orbitalAlloy, {
+        name: 'plates', pos: u => orbitAt(u, zOff), facing: 'upright',
+        size: k * radius / 0.86, rot, close,
+        color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, face: 1 },
+      });
+    }
     fx.sound('portal', { loop: true, volume: 0.18, pitch: 0.72 });
   },
 });

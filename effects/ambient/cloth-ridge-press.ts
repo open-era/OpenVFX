@@ -47,10 +47,12 @@ export default defineEffect({
       tension: (u: number) => calm ? 0.56 : load(u - 0.035),
     };
     const size = [(u: number) => span * reach * show(u), (u: number) => 1.85 * reach * show(u)] as const;
-    fx.shape(clothRidge, { name: 'ridge', size, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, layer: 0 } });
-    fx.shape(clothRidge, { name: 'cloth', size, color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, layer: 1 } });
-    fx.shape(clothRidge, { name: 'hem', size, color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 2 } });
-    fx.shape(clothRidge, { name: 'stitches', size, color: 'core', p: { ...p, layer: 3 } });
+    fx.shape(clothRidge, { name: 'ridge', facing: 'upright', pos: (u) => [0, 0, -0.14 * reach * show(u)], size, color: 'secondary', color2: 'dark', color3: 'primary', p: { ...p, layer: 0 } });
+    fx.shape(clothRidge, { name: 'ridge', facing: 'upright', pos: (u) => [0, 0, -0.02 * reach * show(u)], size, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, layer: 0 } });
+    fx.shape(clothRidge, { name: 'cloth', facing: 'upright', pos: (u) => [0, 0, (0.04 + 0.04 * load(u)) * reach * show(u)], size, color: 'secondary', color2: 'dark', color3: 'primary', p: { ...p, layer: 1 } });
+    fx.shape(clothRidge, { name: 'cloth', facing: 'upright', pos: (u) => [0, 0, (0.1 + 0.05 * load(u)) * reach * show(u)], size, color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, layer: 1 } });
+    fx.shape(clothRidge, { name: 'hem', facing: 'upright', pos: (u) => [0, 0, (0.15 + 0.06 * load(u)) * reach * show(u)], size, color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 2 } });
+    fx.shape(clothRidge, { name: 'stitches', facing: 'upright', pos: (u) => [0, 0, (0.2 + 0.07 * load(u)) * reach * show(u)], size, color: 'core', p: { ...p, layer: 3 } });
     fx.sound('hit', { at: contact * fx.duration, volume: 0.23, pitch: 0.78 });
   },
 });

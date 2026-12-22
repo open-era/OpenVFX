@@ -480,6 +480,27 @@ export default defineEffect({
         mistWisps: { size: 1.9, colors: ['#edfafe', '#9ad4e0', '#ffffff'] },
       },
     },
+    lanternDawn: {
+      about: 'Pale morning mist parts over dark wet ground and uncovers a row of six warm amber lanterns with long glowing reflections.',
+      colors: ['#f7eedb', '#2b2238', '#ffb24d'],
+      speed: 0.85,
+      intensity: 1.15,
+      glow: 0.55,
+      params: {
+        slabWidth: 2.05,
+        peelWidth: 0.44,
+        driftSpeed: 0.78,
+        tarmacGloss: 1.9,
+        lampCount: 6,
+        wispCount: 24,
+        dewCount: 12,
+      },
+      parts: {
+        apronLamps: { size: 1.12, glow: 1.6 },
+        peelCurl: { colors: ['#faf0de', '#e6d2b8', '#fffaf0'] },
+        mistWisps: { colors: ['#fff5e3', '#f0dfc7', '#ffdcaa'] },
+      },
+    },
   },
   source: 'airfield-fog-burnoff/tarmac-mist-peel-strip',
   build(fx) {

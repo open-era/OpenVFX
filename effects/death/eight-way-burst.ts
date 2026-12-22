@@ -82,16 +82,16 @@ function makeBurst(fx: Fx<Param>, calm: boolean): void {
     p: { radius: 0.85, bloom: 0.7, hole: -1 },
   });
 
-  // ---- 2. Expanding pop ring at the origin: gives arcade punch as the character pops into orbs.
+  // ---- 2. Expanding pop ring at the origin: horizontal in 3D for arcade punch as the character pops into orbs.
   if (flat) {
     fx.shape(solidRing, {
-      name: 'ring', at: 0.01, dur: calm ? 0.32 : 0.25, size: flashR * 1.25,
+      name: 'ring', at: 0.01, dur: calm ? 0.32 : 0.25, facing: 'floor', size: flashR * 1.25,
       color: 'secondary', color2: 'core', glow: 0,
       p: { radius: ramp(0.2, 0.92, ease.outCubic), width: ramp(0.22, 0, ease.out) },
     });
   } else {
     fx.shape(ring, {
-      name: 'ring', at: 0.01, dur: calm ? 0.34 : 0.27, size: flashR * 1.3,
+      name: 'ring', at: 0.01, dur: calm ? 0.34 : 0.27, facing: 'floor', size: flashR * 1.3,
       color: 'secondary', color2: 'core', glow: 0.85,
       alpha: calm ? keys([0, 0], [0.22, 0.7], [1, 0]) : fall(0.2, ease.out),
       p: { radius: ramp(0.18, 0.92, ease.outCubic), width: ramp(0.18, 0.02, ease.out) },
@@ -109,10 +109,12 @@ function makeBurst(fx: Fx<Param>, calm: boolean): void {
     ? keys([0, 0.45], [0.08, 1], [0.6, 0.88], [0.76, 0], [1, 0])
     : orbSizeOver;
   const outerMove = ringMotion(speed, 0.24, 0, spinRate, pulseAmp, 2.5, seedPhase);
+  const outerDepth = (pt: Particle): number => (pt.i % 2 === 0 ? 1 : -1) * 0.56 * (0.24 + speed * pt.age);
 
   if (soft) {
     fx.sprites({
       name: 'outerOrbs', sprite: 'glow', at: 0.03, count, life: orbLife,
+      depthOffset: outerDepth,
       speed: 0, size: orbR * 2.15, sizeOver: orbSizeOver,
       color: ['primary', 'secondary', 'secondary'], alpha: 0.65, alphaOver: orbAlphaOver, glow: 1,
       each: outerMove,
@@ -120,6 +122,7 @@ function makeBurst(fx: Fx<Param>, calm: boolean): void {
   }
   fx.sprites({
     name: 'outerOrbs', sprite: 'disc', at: 0.03, count, life: orbLife,
+    depthOffset: outerDepth,
     speed: 0, size: orbR * orbChunk, sizeOver: orbSizeOver,
     color: ['core', 'primary', 'secondary', 'secondary'], alphaOver: orbAlphaOver, glow: 0.65,
     each: outerMove,
@@ -128,6 +131,7 @@ function makeBurst(fx: Fx<Param>, calm: boolean): void {
   if (!hasOutline) {
     fx.sprites({
       name: 'outerOrbs', sprite: 'disc', at: 0.03, count, life: orbLife,
+      depthOffset: outerDepth,
       speed: 0, size: orbR * 0.5 * orbChunk, sizeOver: coreSizeOver,
       color: ['core', 'core', 'primary'], alphaOver: orbAlphaOver, glow: 0.95,
       each: ringMotion(speed, 0.24, 0, spinRate, pulseAmp * 1.2, 2.5, seedPhase + 0.5),
@@ -138,10 +142,12 @@ function makeBurst(fx: Fx<Param>, calm: boolean): void {
   // Painted in the accent role so the inner ring reads as a distinct layer and all three colour roles carry real weight.
   const innerLife = flat ? 0.84 : 0.88;
   const innerMove = ringMotion(innerSpeed, 0.14, halfStep, spinRate * 0.85, pulseAmp, 2.5, seedPhase + Math.PI * 0.5);
+  const innerDepth = (pt: Particle): number => (pt.i % 2 === 0 ? -1 : 1) * 0.6 * (0.14 + innerSpeed * pt.age);
 
   if (soft) {
     fx.sprites({
       name: 'innerOrbs', sprite: 'glow', at: 0.05, count, life: innerLife,
+      depthOffset: innerDepth,
       speed: 0, size: innerR * 2.05, sizeOver: orbSizeOver,
       color: ['core', 'accent', 'accent'], alpha: 0.58, alphaOver: orbAlphaOver, glow: 1,
       each: innerMove,
@@ -149,6 +155,7 @@ function makeBurst(fx: Fx<Param>, calm: boolean): void {
   }
   fx.sprites({
     name: 'innerOrbs', sprite: 'disc', at: 0.05, count, life: innerLife,
+    depthOffset: innerDepth,
     speed: 0, size: innerR * orbChunk, sizeOver: orbSizeOver,
     color: ['core', 'accent', 'accent'], alphaOver: orbAlphaOver, glow: 0.65,
     each: innerMove,
@@ -156,6 +163,7 @@ function makeBurst(fx: Fx<Param>, calm: boolean): void {
   if (!hasOutline) {
     fx.sprites({
       name: 'innerOrbs', sprite: 'disc', at: 0.05, count, life: innerLife,
+      depthOffset: innerDepth,
       speed: 0, size: innerR * 0.48 * orbChunk, sizeOver: coreSizeOver,
       color: ['core', 'core', 'accent'], alphaOver: orbAlphaOver, glow: 0.95,
       each: ringMotion(innerSpeed, 0.14, halfStep, spinRate * 0.85, pulseAmp * 1.2, 2.5, seedPhase + Math.PI * 0.5 + 0.5),
@@ -167,6 +175,7 @@ function makeBurst(fx: Fx<Param>, calm: boolean): void {
     const sparkCount = fx.p.sparks * fx.intensity;
     fx.sprites({
       name: 'sparks', sprite: 'spark', at: 0.01, count: sparkCount, emit: 0.05,
+      depthOffset: (pt) => (pt.r[3]! - 0.5) * speed * 1.15 * pt.age,
       life: flat ? [0.28, 0.48] : [0.32, 0.56], from: { shape: 'ring', r: 0.36 },
       speed: calm ? [speed * 0.85, speed * 1.35] : [speed * 1.2, speed * 2.1], drag: 3.2,
       size: [0.075, 0.11], aspect: [2.0, 3.2],

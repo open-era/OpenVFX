@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, fall, keys, lerp, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { burst, disc, glow, ring } from '../../shapes/basic.ts';
 import { fileSheet, folderIcon } from '../../shapes/folder-jostle.ts';
 
@@ -16,6 +16,15 @@ type Param =
 
 const DURATION = 1.25;
 const HIT_AT = 0.18;
+// 3D-first: the icon row stands upright in space above the floor. LIFT is how far the row floats over the
+// ground plane the ripple rings lie on; center keeps the 2D framing where it always was.
+const LIFT = 0.58;
+
+/** Upright card normal in effect axes [right, up, toward the viewer], turned by yaw and pitched back. */
+function facing(yaw: number, pitch: number): Vec3 {
+  const c = Math.cos(pitch);
+  return [Math.sin(yaw) * c, Math.sin(pitch), Math.cos(yaw) * c];
+}
 
 interface FolderJitter {
   y: number;
@@ -78,7 +87,8 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       name: 'slotGlow',
       at: HIT_AT,
       dur: glowDur,
-      pos: [0, 0.16],
+      pos: [0, 0.16 + LIFT, -0.55],
+      facing: 'upright',
       size: (u) => (1.0 + 0.35 * ease.outCubic(u)) * (0.85 + 0.15 * k),
       color: 'accent',
       color2: 'core',
@@ -91,7 +101,8 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       name: 'slotGlow',
       at: HIT_AT,
       dur: 0.32,
-      pos: [0, 0.16],
+      pos: [0, 0.16 + LIFT, -0.55],
+      facing: 'upright',
       size: [
         (u) => (0.48 + 0.32 * ease.outCubic(u)) * (0.85 + 0.15 * k),
         (u) => (0.38 + 0.24 * ease.outCubic(u)) * (0.85 + 0.15 * k),
@@ -108,6 +119,21 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
   const fileDropX = startSide * (0.42 + 0.16 * phase);
   const fileStartRot = startSide * (0.28 + 0.14 * phase);
   const fileSettleY = 0.32;
+  // The sheet is an upright plane in space: it arcs in from high and near the viewer back into the slot
+  // behind the middle folder's front, and bounces a little in depth on landing.
+  const fileFace = facing(startSide * 0.22, 0.17);
+  const fileZStart = 0.95;
+  const fileZSettle = -0.15;
+  const fileZ = (u: number): number => {
+    const t = u * DURATION;
+    if (t <= HIT_AT) {
+      const a = clamp01(t / HIT_AT);
+      const drop = calm ? ease.inOut(a) : ease.inCubic(a);
+      return lerp(fileZStart, fileZSettle, drop);
+    }
+    const tau = t - HIT_AT;
+    return fileZSettle + (calm ? 0 : 0.06 * Math.exp(-8 * tau) * Math.sin(17 * tau));
+  };
   const fileW = 0.38 * fileSize;
   const fileH = 0.44 * fileSize;
   const fileSquash = (u: number): number => {
@@ -119,17 +145,19 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
     name: 'file',
     at: 0,
     dur: DURATION,
-    pos: (u): Vec2 => {
+    pos: (u): Vec3 => {
       const t = u * DURATION;
+      const z = fileZ(u);
       if (t <= HIT_AT) {
         const a = clamp01(t / HIT_AT);
         const drop = calm ? ease.inOut(a) : ease.inCubic(a);
-        return [lerp(fileDropX, 0, ease.inOut(a)), lerp(dropHeight, fileSettleY, drop)];
+        return [lerp(fileDropX, 0, ease.inOut(a)), lerp(dropHeight, fileSettleY, drop) + LIFT, z];
       }
       const tau = t - HIT_AT;
       const bounce = calm ? 0 : 0.07 * Math.exp(-8 * tau) * Math.sin(17 * tau);
-      return [0, fileSettleY + bounce];
+      return [0, fileSettleY + bounce + LIFT, z];
     },
+    facing: fileFace,
     size: [
       (u) => {
         const t = u * DURATION;
@@ -167,6 +195,11 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
     const delay = (0.035 * dist) / speed + jitter.delay;
     const folderPush = push * influence;
     const folderTilt = tiltAmp * influence;
+    // Each folder is an upright plate in space: the row bows back into an arc, outer folders turn outward
+    // and the whole row leans back a little. A bump also rocks its folder through depth.
+    const d = homeX / gap;
+    const folderFace = facing(0.48 * Math.tanh(0.6 * d) - 0.05, 0.13 + 0.035 * Math.abs(d));
+    const zHome = -0.09 * d * d + 0.04 * d;
     const waveAt = (t: number): number => {
       const tau = t - HIT_AT - delay;
       return calm ? calmNudge(tau) : jostle(tau);
@@ -180,12 +213,14 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       name: 'folders',
       at: 0,
       dur: DURATION,
-      pos: (u): Vec2 => {
+      pos: (u): Vec3 => {
         const g = waveAt(u * DURATION);
         const x = homeX + dir * folderPush * g;
         const y = jitter.y + (dir === 0 ? -0.32 * folderPush * g : 0.07 * folderPush * Math.abs(g));
-        return [x, y];
+        const z = zHome + (dir === 0 ? 0.55 : -0.40 * dir) * folderPush * g;
+        return [x, y + LIFT, z];
       },
+      facing: folderFace,
       size: [(u) => folderW * scaleAt(u), (u) => folderH * scaleAt(u)],
       rot: (u): number => {
         const g = waveAt(u * DURATION);
@@ -208,7 +243,8 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       name: 'jostleRing',
       at: HIT_AT + r * 0.04,
       dur: 0.36 - r * 0.05,
-      pos: [0, 0.14],
+      space: 'ground',
+      pos: [0, 0.14 + LIFT],
       size: [
         ringSizeX * (1 - r * 0.24) * (0.85 + 0.15 * k),
         ringSizeY * (1 - r * 0.12) * (0.85 + 0.15 * k),
@@ -230,7 +266,8 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
     name: 'impactBurst',
     at: HIT_AT,
     dur: 0.34,
-    pos: [0, 0.28],
+    pos: [0, 0.28 + LIFT, 0.12],
+    facing: 'upright',
     size: (u) => (0.32 + 0.38 * ease.outCubic(clamp01(u / 0.55))) * (0.85 + 0.15 * k),
     rot: calm ? rockSign * 0.15 : (u) => rockSign * (0.2 + 1.4 * ease.outCubic(u)),
     color: 'core',
@@ -256,7 +293,7 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       sprite: 'spark',
       count: sparkBase,
       life: [0.24, 0.46],
-      from: { shape: 'line', from: [-halfSpan - 0.1, 0.12], to: [halfSpan + 0.1, 0.12] },
+      from: { shape: 'line', from: [-halfSpan - 0.1, 0.12 + LIFT], to: [halfSpan + 0.1, 0.12 + LIFT] },
       dir: Math.PI / 2,
       spread: calm ? 0.8 : 1.7,
       speed: calm ? [0.5, 1.1] : [1.1, 2.6],
@@ -269,6 +306,8 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       alphaOver: flat ? 1 : fall(0.38),
       color: ['core', 'accent', 'primary'],
       glow: 0.9,
+      // Each spark pops from the bowed row at its own depth lane and fans through space as it rises.
+      depthOffset: (p) => -0.09 * (((p.r[2] * 2 - 1) * halfSpan / gap) ** 2) + (p.r[3] - 0.5) * 0.5 * (0.35 + 0.65 * p.u),
     });
   }
 
@@ -282,7 +321,7 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       sprite: 'mote',
       count: moteBase,
       life: [0.4, 0.72],
-      from: { shape: 'box', w: 2 * halfSpan + 0.7, h: 0.34, at: [0, -0.08] },
+      from: { shape: 'box', w: 2 * halfSpan + 0.7, h: 0.34, at: [0, -0.08 + LIFT] },
       dir: Math.PI / 2,
       spread: calm ? 1.0 : 2.1,
       speed: calm ? [0.35, 0.8] : [0.7, 1.7],
@@ -293,6 +332,8 @@ function buildFolders(fx: Fx<Param>, calm: boolean): void {
       alphaOver: flat ? 1 : fall(0.34),
       color: ['secondary', 'primary', 'accent'],
       glow: 0.55,
+      // Paper motes lift off the bowed row at scattered depths and drift further out over life.
+      depthOffset: (p) => -0.09 * (((p.r[2] * 2 - 1) * (halfSpan + 0.35) / gap) ** 2) + (p.r[3] - 0.5) * 0.55 * (0.4 + 0.6 * p.u),
     });
   }
 
@@ -326,6 +367,7 @@ export default defineEffect({
   events: ['ui.confirm', 'item.drop'],
   timing: 'once',
   duration: DURATION,
+  center: [0, LIFT],
   extent: 3.1,
   extentMax: 5.5,
   elemental: true,

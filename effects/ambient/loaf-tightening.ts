@@ -76,22 +76,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const creaseFade = (u: number): number => 1 - ease.inOut(clamp01(u / 0.34));
 
   // ---- 1. The loaf: a slack pleated dome that pulls smooth, swells and turns glossy.
-  fx.shape(loafDome, {
-    name: 'loaf',
-    size: (u) => S * popScale(u),
-    color: 'primary', color2: 'accent', color3: 'secondary',
-    glow: soft ? 0.24 : 0,
-    p: {
-      radius: (u) => BASE_R * (1 + SWELL * tighten(u) * tightness),
-      taut: (u) => tighten(u) * tautEnd,
-      crease: (u) => creaseFade(u) * (calm ? 0.85 : 1),
-      pleats: Math.max(2, Math.min(12, Math.round(pleatCount))),
-      pull: (u) => ease.outCubic(clamp01(u / 0.32)),
-      shade: 1,
-      shine: shineEnd,
-      solid: flat ? 1 : 0,
-    },
-  });
+  // Extrude the boule into a rounded 3D hemisphere behind z = 0; 2D keeps only the exact front slice.
+  for (const [zf, sf, back] of [
+    [-0.70, 0.71, true],
+    [-0.56, 0.83, true],
+    [-0.42, 0.91, true],
+    [-0.28, 0.96, true],
+    [-0.14, 0.99, true],
+    [0, 1, false],
+  ] as const) {
+    fx.shape(loafDome, {
+      name: 'loaf',
+      facing: 'upright',
+      pos: (u) => [0, 0, zf * domeR * popScale(u)],
+      size: (u) => S * sf * popScale(u),
+      color: 'primary', color2: 'accent', color3: 'secondary',
+      glow: !back && soft ? 0.24 : 0,
+      p: {
+        radius: (u) => BASE_R * (1 + SWELL * tighten(u) * tightness),
+        taut: (u) => tighten(u) * tautEnd,
+        crease: (u) => creaseFade(u) * (calm ? 0.85 : 1),
+        pleats: Math.max(2, Math.min(12, Math.round(pleatCount))),
+        pull: (u) => ease.outCubic(clamp01(u / 0.32)),
+        shade: back ? 1.35 : 1,
+        shine: back ? 0 : shineEnd,
+        solid: flat ? 1 : 0,
+        noHalo: back ? 1 : 0,
+      },
+    });
+  }
 
   // ---- 2. Pull lines: curved crease arcs that draw across the skin, pull in toward the crown and vanish.
   const nLines = Math.max(2, Math.min(11, Math.round(pullLines * (0.75 + 0.25 * fx.intensity))));
@@ -112,7 +125,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const ang = a0 + (s - 0.5) * span * (1 - 0.25 * e);
         const px = Math.cos(ang) * rf;
         const py = Math.sin(ang) * rf;
-        return [px * S, domeY(py, S)];
+        const rn = Math.min(1, rf / Rshare);
+        const pz = (0.04 + 0.14 * Math.sqrt(Math.max(0, 1 - rn * rn))) * S;
+        return [px * S, domeY(py, S), pz];
       },
       head: calm
         ? (u) => clamp01(ease.inOut(clamp01(u / 0.42)))
@@ -146,7 +161,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(dimplePress, {
       name: 'dimples',
       at: t0, dur: PRESS_DUR,
-      pos: [cx, cy],
+      facing: 'upright',
+      pos: [cx, cy, (0.045 + 0.09 * Math.sqrt(Math.max(0, 1 - f * f))) * S],
       size: rd * sizeJ * 2.0,
       color: 'primary', color2: 'core', color3: 'secondary',
       glow: soft ? 0.2 : 0,
@@ -165,6 +181,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         count: Math.max(1, Math.round(puffs * fx.intensity)),
         life: [0.32, 0.58],
         from: { shape: 'ring', r: rd * sizeJ * 1.05, at: [cx, cy] },
+        depthOffset: 0.42 * R,
         speed: [0.35 * R, 1.0 * R],
         gravity: 2.1,
         drag: 2.4,

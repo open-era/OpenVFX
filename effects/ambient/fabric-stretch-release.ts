@@ -54,10 +54,10 @@ export default defineEffect({
       endSlack: slack, midSlack: (u: number) => slack(u - (calm ? 0 : 0.035)) + 0.18 * bounce(u),
       roll: (u: number) => (calm ? 0 : stepBetween(u, release, release + 0.28) + bounce(u)),
     };
-    fx.shape(stretchWeave, { ...layer, name: 'cloth', color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, layer: 0 } });
-    fx.shape(stretchWeave, { ...layer, name: 'gathers', color: 'secondary', color2: 'primary', color3: 'core', p: { ...p, layer: 1 } });
-    fx.shape(stretchWeave, { ...layer, name: 'stripes', color: 'accent', color2: 'secondary', color3: 'primary', p: { ...p, layer: 2 } });
-    fx.shape(stretchWeave, { ...layer, name: 'stitching', color: 'core', color2: 'secondary', p: { ...p, layer: 3 } });
+    fx.shape(stretchWeave, { ...layer, name: 'cloth', pos: [0, 0, 0], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, layer: 0 } });
+    fx.shape(stretchWeave, { ...layer, name: 'gathers', pos: [0, 0, 0.025], facing: 'upright', color: 'secondary', color2: 'primary', color3: 'core', p: { ...p, layer: 1 } });
+    fx.shape(stretchWeave, { ...layer, name: 'stripes', pos: [0, 0, 0.045], facing: 'upright', color: 'accent', color2: 'secondary', color3: 'primary', p: { ...p, layer: 2 } });
+    fx.shape(stretchWeave, { ...layer, name: 'stitching', pos: [0, 0, 0.065], facing: 'upright', color: 'core', color2: 'secondary', p: { ...p, layer: 3 } });
     fx.sound('hit', { at: 0.3 * fx.duration, volume: 0.12, pitch: 1.22 });
     fx.sound('wind', { at: release * fx.duration, volume: 0.15, pitch: 1.42 });
   },

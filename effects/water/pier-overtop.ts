@@ -34,6 +34,16 @@ export default defineEffect({
     reefBreak: { about: 'A quick turquoise curl with a thick fringe of sunlit foam clears the coping.',
       params: { foam: .17, run: 1.64, rise: 1.28, breadth: .85, spray: 1.14 }, speed: 1.27,
       colors: ['#18c8db', '#086699', '#9befe6', '#fffbdb'], parts: { pier: { colors: ['#796355', '#cabea3', '#f8dec4'] } } },
+    pebbleBreaker: { about: 'A dark storm breaker flings a barrage of rounded pebbles and grey shingle over the wet masonry.',
+      params: { breadth: 1.22, rise: 1.42, run: 1.8, arrival: .3, foam: .07, count: 64, spray: 1.06 },
+      speed: 1.05, glow: .85,
+      parts: {
+        wash: { colors: ['#234a66', '#12283b', '#9fb5c0'] },
+        pier: { colors: ['#474540', '#79766c', '#c5bda9'] },
+        breaker: { size: 1.46, density: 1.05, colors: ['#525b64', '#2b3238', '#8a949c', '#c0c8ce'] },
+        whitewater: { size: .58, density: .65, brightness: .78, colors: ['#4a4f53', '#868d92', '#aab1b6'] },
+        spray: { size: .4, density: .38, glow: .4, colors: ['#6f767c', '#8a9298', '#b2b9be'] },
+      } },
   },
   build(fx) {
     const { breadth, rise, run, arrival, foam, count, spray } = fx.p as Record<

@@ -146,18 +146,18 @@ function extrude({ outline, depth, bevel = 0 }: Extract<SolidSpec, { kind: 'extr
 // A conservative silhouette of the referenced vertices; try another plane for an edge-on model.
 function hull(points: Vec2[]): Vec2[] {
   points.sort((a,b) => a[0]-b[0] || a[1]-b[1]);
-  function half() {
+  const unique = points.filter((p, i) => !i || !same(p, points[i-1]!));
+  if (unique.length < 3) return [];
+  function half(list: Vec2[]) {
     const stack: Vec2[] = [];
-    for (const p of points) {
+    for (const p of list) {
       while (stack.length >= 2 && cross(stack[stack.length-2]!,stack[stack.length-1]!,p) <= 0) stack.pop();
       stack.push(p);
     }
     stack.pop();
     return stack;
   }
-  const lower = half();
-  points.reverse();
-  return lower.concat(half());
+  return half(unique).concat(half(unique.slice().reverse()));
 }
 function custom({ positions, indices, normals }: Extract<SolidSpec, { kind: 'custom' }>, solid: number[], flat: number[]) {
   need(indices.length > 0 && indices.length <= limit*3 && indices.length % 3 === 0, 'custom needs 1 to 6000 indexed triangles');
@@ -181,7 +181,9 @@ function custom({ positions, indices, normals }: Extract<SolidSpec, { kind: 'cus
   }
   for (const [x,y] of [[0,2],[0,1],[1,2]] as const) {
     const p = hull(Array.from(points.values(), (v): Vec2 => [v[x], v[y]]));
-    for (let i = 2; i < p.length; i++) triangle(flat, front(p[0]!), front(p[i-1]!), front(p[i]!));
+    for (let i = 2; i < p.length; i++) {
+      if (cross(p[0]!, p[i-1]!, p[i]!) > 0) triangle(flat, front(p[0]!), front(p[i-1]!), front(p[i]!), [0, -1, 0]);
+    }
     if (flat.length) break;
   }
 }

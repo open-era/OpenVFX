@@ -113,20 +113,23 @@ export default defineEffect({
           color: 'secondary', color2: 'accent', color3: 'core', fallback: 'none',
         });
       }
+      const bladeZ = (i % 2 ? (i % 4 === 1 ? -1 : 1) : ((i % 3) - 1) * 0.72) * (0.12 + 0.16 * Math.abs(curl));
+      const flareZ = (bladeZ >= 0 ? 1 : -1) * (0.24 + 0.36 * Math.abs(lean));
       fx.ribbon({
         name: 'grass', dur: duration, head: close, segments: 14,
         color: i % 2 ? ['secondary', 'accent', 'core'] : ['secondary', 'primary', 'accent'],
         width: u => (0.156 + 0.035 * Math.cos(i * 4)) * live(u), taper: s => (1 - s) ** 0.68 * (0.71 + 1.5 * s),
         path: (s, u) => {
           const sweep = lean + bend(u) + give(u) * (1 - lane * 0.7);
+          const z = (bladeZ * s + flareZ * s * s + 0.06 * Math.sin(s * Math.PI + i)) * live(u);
           return [0.22 + 0.45 * lane + (sweep * s * s + curl * Math.sin(s * Math.PI)) * live(u),
-            tall * s * live(u) - Math.abs(sweep) * s ** 3 * 0.24 * live(u)];
+            tall * s * live(u) - Math.abs(sweep) * s ** 3 * 0.24 * live(u), z];
         },
       });
     }
     fx.shape(tidalScallop, {
-      name: 'shell', dur: duration, size: u => radius * live(u),
-      pos: u => [x(u), y(u) * live(u)],
+      name: 'shell', facing: 'upright', dur: duration, size: u => radius * live(u),
+      pos: u => [x(u), y(u) * live(u), 0],
       rot: u => -0.14 + motion * 0.16 * Math.sin(phase + 13 * u) * (1 - catchUp(u)) - give(u) * 0.84 + 0.25 * catchUp(u),
       color: 'primary', color2: 'secondary', color3: 'core',
       p: { ribs: Math.round(ribs), gleam: u => 0.45 * Math.sin(phase + u * 8) },
@@ -139,7 +142,8 @@ export default defineEffect({
         const curl = catchUp(u);
         const reach = 0.34 + 0.55 * radius * curl;
         return [0.32 + live(u) * (give(u) * s - reach * s * s + 0.055 * Math.sin(s * TAU) + bend(u) * s),
-          live(u) * (radius * (1.27 * s - 0.53 * curl * s ** 4))];
+          live(u) * (radius * (1.27 * s - 0.53 * curl * s ** 4)),
+          live(u) * (0.045 * s + 0.075 * curl * Math.sin(s * Math.PI))];
       },
     });
     fx.sprites({

@@ -1,19 +1,60 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { pail, pailSparkle, pailWater, pailWave } from '../../shapes/bucket-rings.ts';
 
 type Builder = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
 const duration = 1.8;
+const AWAY = (2 - Math.sqrt(3)) * 0.85;
+
+// Tapered pail silhouette with curved bottom and rim ellipse matching shapes/bucket-rings.ts (inset for 2D).
+function buildBucketOutline(depth: number, pitch: number): readonly Vec2[] {
+  const d = depth * 0.94;
+  const rTop = 0.72;
+  const rBot = 0.56;
+  const pts: Vec2[] = [];
+  // Bottom elliptical arc from left to right.
+  for (let i = 0; i <= 6; i++) {
+    const a = Math.PI + (i / 6) * Math.PI;
+    pts.push([Math.cos(a) * rBot, -d + Math.sin(a) * rBot * 0.5 * pitch]);
+  }
+  // Right wall up to the rolled lip.
+  pts.push([rTop, 0]);
+  // Top rim elliptical arc from right to left.
+  for (let i = 1; i < 8; i++) {
+    const a = (i / 8) * Math.PI;
+    pts.push([Math.cos(a) * rTop, Math.sin(a) * 0.72 * pitch]);
+  }
+  pts.push([-rTop, 0]);
+  return pts;
+}
 
 function draw(fx: Builder, calm: boolean) {
   const { radius, pitch, depth, arch, count, travel, width, film, glint } = fx.p as Record<'radius' | 'pitch' | 'depth' | 'arch' | 'count' | 'travel' | 'width' | 'film' | 'glint', number>;
   const span = radius * Math.sqrt(fx.intensity);
   const size = keys([0, 0], [0.05, 0.86 * span], [0.11, span], [0.79, span], [0.86, 0.91 * span], [0.96, 0]);
-  const base = { dur: duration, size, glow: 0 };
+  const planeZ = -AWAY;
+  const faceZ = (front: number) => (u: number): Vec3 => [0, 0, planeZ + front * size(u)];
+  const base = { pos: faceZ(0.228), facing: 'upright' as const, dur: duration, size, glow: 0 };
+  const bucketSolid = { kind: 'extrude' as const, depth: 0.44, bevel: 0.05, outline: buildBucketOutline(depth, pitch) };
+  const bucketFallback = {
+    shape: pail,
+    spec: { pos: faceZ(0.228), facing: 'upright' as const, dur: duration, size, glow: 0, color: 'accent' as const, color2: 'secondary' as const, color3: 'core' as const, p: { pitch, depth, arch } },
+  };
+
+  // 1. Chunky beveled 3D tapered bucket body centered behind the painted front face.
+  fx.mesh({
+    name: 'bucket', dur: duration, geometry: bucketSolid, pos: [0, AWAY, 0], size,
+    variation: 0, rot: 0, color: 'accent', color2: 'secondary', color3: 'core',
+    emissive: 0, rim: 0.24,
+    fallback: bucketFallback,
+  });
+
   fx.shape(pail, {
     ...base, name: 'bucket', color: 'accent', color2: 'secondary', color3: 'core', p: { pitch, depth, arch },
   });
   fx.shape(pailWater, {
-    ...base, name: 'water', color: 'primary', color2: 'secondary', color3: 'core', p: { pitch },
+    ...base, pos: faceZ(0.244),
+    name: 'water', color: 'primary', color2: 'secondary', color3: 'core', p: { pitch },
   });
 
   // Stagger the fronts, slowing them just before they meet the rolled lip.
@@ -31,13 +72,15 @@ function draw(fx: Builder, calm: boolean) {
     };
     const strength = keys([0, 0], [0.09, 1], [0.55, 0.87], [0.84, 0.67], [1, 0]);
     fx.shape(pailWave, {
-      ...base, name: 'rings', color: 'core', color2: 'secondary', color3: 'accent',
+      ...base, pos: faceZ(0.258),
+      name: 'rings', color: 'core', color2: 'secondary', color3: 'accent',
       p: { pitch, origin, film, radius: front, band: u => crestWidth * strength(progress(u)) },
     });
     const angle = fx.rand.range(0, Math.PI * 2);
     const peak = fx.rand.range(0.33, 0.69);
     fx.shape(pailSparkle, {
-      ...base, name: 'glints', color: 'primary', color2: 'core',
+      ...base, pos: faceZ(0.272),
+      name: 'glints', color: 'primary', color2: 'core',
       p: {
         x: u => front(u) * Math.cos(angle) + origin * (1 - front(u) / 0.66),
         y: u => pitch * (front(u) * Math.sin(angle) + 0.025 * (1 - front(u) / 0.66)),
@@ -59,7 +102,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration, extent: 1.04, extentMax: 1.4,
-  kind: 'rings', objects: ['bucket', 'water'],
+  kind: 'rings', objects: ['bucket'],
   params: {
     radius: { default: 1, min: 0.72, max: 1.35, about: 'Scale of the pail and its contents.' },
     pitch: { default: 0.54, min: 0.39, max: 0.68, about: 'How far down the viewer looks into the pail.' },
@@ -87,6 +130,24 @@ export default defineEffect({
       about: 'Two slow ripples cross a shallow golden tub seen from above.',
       colors: ['#39c8bb', '#634135', '#ed982a', '#fff8cd'],
       params: { count: 2, travel: 1.15, depth: 0.49, pitch: 0.68, arch: 0.63, width: 0.076 },
+    },
+    sloshRim: {
+      about: 'Broad uneven waves slosh up a sunlit zinc pail and catch bright glints along its rim.',
+      colors: ['#35b4d4', '#12384f', '#b9b4a4', '#fff5c9'],
+      glow: 1.25,
+      parts: {
+        bucket: { glow: 1.35, brightness: 1.05 },
+        rings: { offset: [0.045, 0] },
+        glints: { offset: [0.045, 0], size: 1.6, glow: 1.7, colors: { primary: '#ffe08a', core: '#fffdf2' } },
+      },
+      params: { count: 2, travel: 1.12, width: 0.11, film: 0.5, glint: 0.14, pitch: 0.62, depth: 0.56, arch: 0.84 },
+    },
+    cementSet: {
+      about: 'Slow grey raindrop rings spread across a bare patch of wet cement and dim to a stony ring, with no pail in sight.',
+      colors: ['#9a958c', '#5a564f', '#bcb6aa', '#ddd8cc'],
+      glow: 0.6,
+      parts: { bucket: { off: true }, water: { colors: { core: '#b3aea4' } }, glints: { off: true } },
+      params: { count: 2, travel: 1.24, width: 0.1, film: 0.3, pitch: 0.6, glint: 0.055 },
     },
   },
   build(fx) { draw(fx, false); },

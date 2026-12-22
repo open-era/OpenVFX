@@ -68,90 +68,111 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const frameQuadH = halfH * 1.32;
   const wireXAt = (u: number): number => (-0.71 + 1.42 * scanPhase(u)) * frameQuadW;
 
-  // ---- 1. Optical Viewfinder Frame & Timing Ruler (`cameraFrame`): aperture bezel, lane guides and active timing ticks.
-  fx.shape(stripCameraFrame, {
-    name: 'cameraFrame',
-    loop: false,
-    dur: OPEN,
-    size: [frameQuadW, frameQuadH],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: soft ? 0.35 + 0.2 * edgeGlow : 0,
-    alpha: flat ? (u) => (u < 1 ? 1 : 0) : (u) => (u < 1 ? 0.94 * ease.out(u) : 0),
-    p: {
-      scan: 0,
-      ticks: cols,
-      scale: (u) => 0.38 + 0.62 * ease.outBack(u),
-      glowAmt: edgeGlow,
-    },
-  });
+  // ---- 1. Optical Viewfinder Frame & Timing Ruler (`cameraFrame`): extruded 3D bezel housing, lane guides and timing ticks.
+  const frameSlices = [
+    { z: -0.24, w: 0.42, front: false },
+    { z: -0.18, w: 0.46, front: false },
+    { z: -0.12, w: 0.52, front: false },
+    { z: -0.06, w: 0.62, front: false },
+    { z: 0, w: 1, front: true },
+  ];
+  for (const sl of frameSlices) {
+    fx.shape(stripCameraFrame, {
+      name: 'cameraFrame',
+      loop: false,
+      dur: OPEN,
+      size: [frameQuadW, frameQuadH],
+      facing: 'upright',
+      pos: (u) => [0, 0, sl.z * (0.38 + 0.62 * ease.outBack(u))],
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: soft && sl.front ? 0.35 + 0.2 * edgeGlow : 0,
+      alpha: flat ? (u) => (u < 1 ? 1 : 0) : (u) => (u < 1 ? 0.94 * sl.w * ease.out(u) : 0),
+      p: {
+        scan: 0,
+        ticks: cols,
+        scale: (u) => 0.38 + 0.62 * ease.outBack(u),
+        glowAmt: sl.front ? edgeGlow : 0,
+      },
+    });
+    fx.shape(stripCameraFrame, {
+      name: 'cameraFrame',
+      at: OPEN,
+      size: [frameQuadW, frameQuadH],
+      facing: 'upright',
+      pos: [0, 0, sl.z],
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: soft && sl.front ? 0.38 + 0.2 * edgeGlow : 0,
+      alpha: flat ? 1 : 0.94 * sl.w,
+      p: {
+        scan: scanPhase,
+        ticks: cols,
+        scale: 1,
+        glowAmt: sl.front ? edgeGlow : 0,
+      },
+      close: { size: closeSize },
+    });
+  }
 
-  fx.shape(stripCameraFrame, {
-    name: 'cameraFrame',
-    at: OPEN,
-    size: [frameQuadW, frameQuadH],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: soft ? 0.38 + 0.2 * edgeGlow : 0,
-    alpha: flat ? 1 : 0.94,
-    p: {
-      scan: scanPhase,
-      ticks: cols,
-      scale: 1,
-      glowAmt: edgeGlow,
-    },
-    close: { size: closeSize },
-  });
+  // ---- 2. Slit-Exposed Track Columns (`exposedColumns`): recessed inside the optical housing so parallax separates glass and bezel.
+  const colSlices = [
+    { z: -0.14, w: 0.48, front: false },
+    { z: -0.05, w: 1, front: true },
+  ];
+  for (const sl of colSlices) {
+    fx.shape(slitExposureBand, {
+      name: 'exposedColumns',
+      loop: false,
+      dur: OPEN,
+      size: [frameQuadW, frameQuadH],
+      facing: 'upright',
+      pos: (u) => [0, 0, sl.z * (0.38 + 0.62 * ease.outBack(u))],
+      color: 'primary',
+      color2: hot,
+      color3: 'accent',
+      glow: soft && sl.front ? 0.85 : 0,
+      alpha: flat ? (u) => (u < 1 ? 1 : 0) : (u) => (u < 1 ? 0.95 * sl.w * ease.out(u) : 0),
+      p: {
+        scan: 0,
+        columns: cols,
+        colWidth: colW,
+        edgeGlow: sl.front ? edgeGlow : 0,
+        scale: (u) => 0.38 + 0.62 * ease.outBack(u),
+      },
+    });
+    fx.shape(slitExposureBand, {
+      name: 'exposedColumns',
+      at: OPEN,
+      size: [frameQuadW, frameQuadH],
+      facing: 'upright',
+      pos: [0, 0, sl.z],
+      color: 'primary',
+      color2: hot,
+      color3: 'accent',
+      glow: soft && sl.front ? 0.88 : 0,
+      alpha: flat ? 1 : 0.96 * sl.w,
+      p: {
+        scan: scanPhase,
+        columns: cols,
+        colWidth: colW,
+        edgeGlow: sl.front ? edgeGlow : 0,
+        scale: 1,
+      },
+      close: { size: closeSize },
+    });
+  }
 
-  // ---- 2. Slit-Exposed Track Columns (`exposedColumns`): each column brightens as the wire passes and dims behind it.
-  fx.shape(slitExposureBand, {
-    name: 'exposedColumns',
-    loop: false,
-    dur: OPEN,
-    size: [frameQuadW, frameQuadH],
-    color: 'primary',
-    color2: hot,
-    color3: 'accent',
-    glow: soft ? 0.85 : 0,
-    alpha: flat ? (u) => (u < 1 ? 1 : 0) : (u) => (u < 1 ? 0.95 * ease.out(u) : 0),
-    p: {
-      scan: 0,
-      columns: cols,
-      colWidth: colW,
-      edgeGlow,
-      scale: (u) => 0.38 + 0.62 * ease.outBack(u),
-    },
-  });
-
-  fx.shape(slitExposureBand, {
-    name: 'exposedColumns',
-    at: OPEN,
-    size: [frameQuadW, frameQuadH],
-    color: 'primary',
-    color2: hot,
-    color3: 'accent',
-    glow: soft ? 0.88 : 0,
-    alpha: flat ? 1 : 0.96,
-    p: {
-      scan: scanPhase,
-      columns: cols,
-      colWidth: colW,
-      edgeGlow,
-      scale: 1,
-    },
-    close: { size: closeSize },
-  });
-
-  // ---- 3. Sliding Metal Hairwire (`hairwire`): razor-fine vertical scanner wire gliding steadily across the frame.
+  // ---- 3. Sliding Metal Hairwire (`hairwire`): razor-fine vertical scanner wire gliding steadily in front of the aperture.
   const wireSpanY = frameQuadH * 0.56;
   const wireBaseW = (0.042 + 0.022 * edgeGlow) * (flat ? Math.sqrt(chunk) : 1);
   fx.ribbon({
     name: 'hairwire',
     at: OPEN,
     segments: 12,
-    path: (s, u) => [wireXAt(u), (-1 + 2 * s) * wireSpanY],
+    path: (s, u) => [wireXAt(u), (-1 + 2 * s) * wireSpanY, 0.12 + 0.06 * Math.sin(s * Math.PI)],
     head: 1,
     tail: 0,
     width: (u) => {
@@ -174,7 +195,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(burst, {
       name: 'carriageTicks',
       at: OPEN,
-      pos: (u) => [wireXAt(u), pipY],
+      facing: 'upright',
+      pos: (u) => [wireXAt(u), pipY, 0.14],
       size: (u) => {
         const env = keys([0, 0], [0.06, 1], [0.94, 1], [1, 0])(scanPhase(u));
         return pipSize * env;
@@ -199,7 +221,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(glow, {
       name: 'carriageTicks',
       at: OPEN,
-      pos: (u) => [wireXAt(u), 0],
+      facing: 'upright',
+      pos: (u) => [wireXAt(u), 0, 0.06],
       size: [0.36 * colW + 0.16, wireSpanY * 1.15],
       color: 'accent',
       color2: hot,
@@ -238,6 +261,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       drag: 1.4,
       size: flat ? [0.028, 0.044] : [0.036, 0.056],
       aspect: [1.5, 2.5],
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.48 + 0.06,
       sizeOver: pix ? keys([0, 0.4], [0.16, 1], [0.76, 0.82], [1, 0]) : keys([0, 0.3], [0.16, 1], [0.76, 0.8], [1, 0.15]),
       alphaOver: pix ? undefined : fade(0.12, 0.32),
       color: [hot, 'accent', 'primary'],
@@ -261,6 +285,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       gravity: -1.85,
       drag: 1.6,
       wobble: calm ? undefined : { amp: 0.08, freq: 1.8 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.72,
       size: flat ? [0.034, 0.052] : [0.046, 0.076],
       sizeOver: pix ? keys([0, 0.4], [0.18, 1], [0.74, 0.82], [1, 0]) : keys([0, 0.3], [0.18, 1], [0.74, 0.8], [1, 0.15]),
       alphaOver: pix ? undefined : fade(0.12, 0.32),

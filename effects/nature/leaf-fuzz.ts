@@ -42,19 +42,30 @@ export default defineEffect({
     const size = p.radius * Math.sqrt(fx.intensity);
     const close = { size: keys([0, 1], [0.36, 0.84], [0.88, 0], [1, 0]) };
     const common = { breadth: p.breadth, bend: p.bend, phase, grain: p.grain, nap: p.nap, lace: p.lace, spread: p.spread, growth: p.growth };
+    // Rest the leaf blade on the floor, then lift the plush down and wispy nap above it for tactile 3D relief.
+    const leafCol = fx.recoloured('leaf') ? 'primary' : 'good';
     fx.shape(leafFuzz, {
-      name: 'leaf', dur: 2, size, close, glow: 0, color: fx.recoloured('leaf') ? 'primary' : 'good',
+      name: 'leaf', space: 'ground', pos: [0, 0, 0.025], dur: 2, size, close, glow: 0, color: leafCol,
       color2: 'secondary', color3: 'accent', p: { ...common, layer: 0 },
     });
-    fx.shape(leafFuzz, {
-      name: 'down', dur: 2, size, close, glow: 0, color: fx.recoloured('down', true) ? 'primary' : 'core',
-      color2: fx.recoloured('down') ? 'accent' : 'primary', color3: fx.recoloured('down') ? 'core' : 'light',
-      p: { ...common, layer: 1 },
-    });
-    fx.shape(leafFuzz, {
-      name: 'hairs', dur: 2, size, close, glow: 0, color: fx.recoloured('hairs') ? 'primary' : 'core',
-      color2: fx.recoloured('hairs') ? 'accent' : 'light', p: { ...common, layer: 2 },
-    });
+    const downCol = fx.recoloured('down', true) ? 'primary' : 'core';
+    const downCol2 = fx.recoloured('down') ? 'accent' : 'primary';
+    const downCol3 = fx.recoloured('down') ? 'core' : 'light';
+    for (const z of [0.08, 0.125]) {
+      fx.shape(leafFuzz, {
+        name: 'down', space: 'ground', pos: [0, 0, z], dur: 2, size, close, glow: 0, color: downCol,
+        color2: downCol2, color3: downCol3,
+        p: { ...common, layer: 1 },
+      });
+    }
+    const hairCol = fx.recoloured('hairs') ? 'primary' : 'core';
+    const hairCol2 = fx.recoloured('hairs') ? 'accent' : 'light';
+    for (const z of [0.16, 0.20]) {
+      fx.shape(leafFuzz, {
+        name: 'hairs', space: 'ground', pos: [0, 0, z], dur: 2, size, close, glow: 0, color: hairCol,
+        color2: hairCol2, p: { ...common, layer: 2 },
+      });
+    }
     fx.sound('shimmer' as Parameters<typeof fx.sound>[0], { at: 0.16, volume: 0.22 });
   },
 });

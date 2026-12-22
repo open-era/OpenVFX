@@ -14,7 +14,7 @@ export default defineEffect({
   },
   events: ['pickup.powerup', 'pickup.health'],
   timing: 'once', duration: 2.4, extent: 2.8, extentMax: 3.55,
-  kind: 'hud', objects: ['track'],
+  kind: 'hud', objects: [],
   params: {
     length: { default: 2.16, min: 1.65, max: 2.75, about: 'Distance from the middle of the bar to either end cap.' },
     thickness: { default: 0.32, min: 0.23, max: 0.44, about: 'Radius of the rounded progress track.' },
@@ -31,6 +31,10 @@ export default defineEffect({
       colors: ['#63efae', '#20639a', '#a1dfff', '#fffbd2'], params: { count: 7, height: 0.42, thickness: 0.23, length: 2.68, fillTime: 1.52 } },
     autumn: { about: 'A quick, thick refill with broad copper leaves and a golden flower.',
       colors: ['#ffba3d', '#a1352b', '#ff7457', '#fff5ad'], params: { fillTime: 0.89, spread: 0.85, thickness: 0.43, count: 4 } },
+    dayLength: { about: 'A long blue sky rail fills with golden light past four season marks and opens into a wide sun.',
+      colors: ['#ffd45c', '#1e5a8a', '#ff9f2e', '#fff6c4'],
+      parts: { flower: { size: 1.55 } },
+      params: { count: 4, length: 2.72, thickness: 0.27, height: 0.58, spread: 0.64, fillTime: 1.53, bloom: 0.55 } },
   },
   build(fx) {
     const { length, thickness, count, height, spread, fillTime, bloom } = fx.p as Record<Param, number>;

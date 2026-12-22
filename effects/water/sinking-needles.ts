@@ -78,6 +78,13 @@ export default defineEffect({
       about: 'Short green splinters flutter in a narrow eddy among kelp.',
       colors: ['#81ce7a', '#287e73', '#dce878'], params: { width: 1.23, length: 3.4, sway: 1.12, count: 14 },
     },
+    quiver: {
+      about: 'Dense pale steel needles tremble in place, their tips flashing white glints with no sinking drift.',
+      colors: ['#c9d9ee', '#4f6b8f', '#ffdd66'],
+      gravity: 0, glow: 1.35, speed: 1.2,
+      params: { count: 16, width: 2.8, length: 6.6, sink: 0.56, sway: 1.15, silt: 7, haze: 0.09 },
+      parts: { veil: { off: true }, bubbles: { off: true } },
+    },
   },
   build(fx) { drift(fx, false); },
   reduced(fx) { drift(fx, true); },

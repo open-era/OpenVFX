@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Control = 'span' | 'height' | 'girth' | 'growth' | 'twist' | 'rootlets' | 'reach' | 'shoots';
 const duration = 3.2;
@@ -23,32 +23,37 @@ const makeGrowth = (calm: boolean) => function build(fx: Fx<Control>) {
   const emerge = (u: number, at: number, length: number) =>
     calm ? swell(u) : smooth((advance(u) - at) / length + Math.max(0, time(u) - growth) / 0.34) * alive(u);
 
-  // A crooked elliptical spine. Displacing the grain along its outward normal keeps the
-  // ridges running continuously up one flank, over the crown and down the other.
-  function spine(t: number, offset = 0): Vec2 {
+  // A crooked elliptical 3D spine arching diagonally across depth. Displacing grain along outward
+  // normals and Z lanes keeps ridges running continuously around the trunk from foot to crown to foot.
+  const zArch = fx.rand.sign() * (0.55 + 0.35 * twist);
+  const zSpan = fx.rand.sign() * 0.42;
+  function spine(t: number, offset = 0, zOffset = 0): Vec3 {
     const a = pi * t;
     const x = -Math.cos(a), y = Math.sin(a);
     const bend = twist * y * (0.16 * Math.sin(7 * a + phase) + 0.065 * Math.sin(15 * a + phase));
     return [x * (radius + bend + offset) + y * (0.25 + twist * 0.14 * Math.sin(4 * a)),
-      y * (height + bend + offset) - 0.05];
+      y * (height + bend + offset) - 0.05,
+      x * zSpan + y * zArch * (0.72 + 0.36 * Math.sin(3 * a + phase)) + zOffset];
   }
   const girthAt = (t: number) => 0.98 - 0.34 * t + 0.42 * Math.abs(Math.cos(t * pi)) ** 8
     + 0.085 * twist * Math.sin(32 * t + phase);
 
-  // Buttresses fan out and split into toes, first where the root erupts, then where it lands.
+  // Buttresses fan out radially in X and Z into toes where the root erupts and where it lands.
   for (const side of [-1, 1]) {
     const left = side < 0;
     const foot = (u: number) => left ? swell(u) : emerge(u, 0.94, 0.14);
     for (let i = 0; i < 4; i++) {
       const dx = side * [-0.95, 0.97, -0.52, 0.56][i]! * reach;
+      const dz = [0.72, -0.68, -0.92, 0.86][i]! * reach;
       const join = i < 2 ? 0.108 : 0.064;
       const jitter = fx.rand.next() * 0.12;
-      const toe = (s: number, u: number): Vec2 => {
+      const toe = (s: number, u: number): Vec3 => {
         const k = foot(u);
         const base = Math.min(join, advance(u) * 0.6) * (1 - s) ** 2;
-        const [x, y] = spine(left ? base : 1 - base);
+        const [x, y, z] = spine(left ? base : 1 - base);
         return [x + k * (dx * s ** 1.8 + jitter * Math.sin(s * 2 * pi)),
-          y + k * (0.15 * Math.sin(s * pi) + 0.065 * Math.sin(s * 3 * pi))];
+          y + k * (0.15 * Math.sin(s * pi) + 0.065 * Math.sin(s * 3 * pi)),
+          z + k * (dz * s ** 1.6 + jitter * Math.cos(s * 2 * pi))];
       };
       fx.ribbon({ name: 'buttresses', path: toe, width: u => mass * 0.7 * foot(u),
         taper: s => (1 - s) ** 0.68 * (0.65 + 0.6 * Math.sin(pi * s)), color: i < 2 ? 'secondary' : ['primary', 'secondary'], segments: 6, alpha: visible(foot) });
@@ -56,16 +61,18 @@ const makeGrowth = (calm: boolean) => function build(fx: Fx<Control>) {
     fx.sprites({ name: 'soil', sprite: 'shard', from: { shape: 'point', at: [side * radius, 0] },
       at: left ? 0 : growth - 0.04, emit: 0.12, count: 13 * fx.intensity, life: [0.28, 0.56],
       dir: pi / 2, spread: 1.35, speed: calm ? [0.3, 0.7] : [1.5, 3.5], gravity: 9, drag: 1.5,
-      size: [0.045, 0.105], aspect: [1, 1.7], sizeOver: fall(1), color: ['accent', 'primary', 'secondary'] });
+      size: [0.045, 0.105], aspect: [1, 1.7], sizeOver: fall(1), color: ['accent', 'primary', 'secondary'],
+      depthOffset: (p) => side * zSpan + (p.r[3] - 0.5) * (0.85 * reach + 1.2 * ease.out(p.u)) });
   }
 
   // Trailing feeder roots lengthen after the growing tip has passed their knots.
   const count = Math.round(rootlets);
   for (let i = 0; i < count; i++) {
     const t = 0.17 + 0.64 * (i + 0.18 + 0.58 * fx.rand.next()) / count;
-    const [x, y] = spine(t);
+    const [x, y, z] = spine(t);
     const len = Math.min(y * 0.8, reach * (0.86 + 0.87 * fx.rand.next()));
     const lean = (t < 0.5 ? 1 : -1) * (0.23 + fx.rand.next() * 0.4);
+    const zLean = (fx.rand.next() - 0.5) * 0.72;
     const curl = fx.rand.next() * pi;
     const open = (u: number) => emerge(u, t, 0.23);
     for (const fork of [0, 1]) {
@@ -73,7 +80,8 @@ const makeGrowth = (calm: boolean) => function build(fx: Fx<Control>) {
         path: (s, u) => {
           const v = (fork ? 0.42 + 0.49 * s : s) * open(u);
           return [x + len * (lean * v + 0.125 * Math.sin(8 * v + curl) * Math.sin(v * pi) - fork * lean * s * open(u)),
-            y - len * v];
+            y - len * v,
+            z + len * (zLean * v + 0.1 * Math.cos(7 * v + curl) * Math.sin(v * pi) + fork * (i % 2 ? 0.22 : -0.22) * s * open(u))];
         }, taper: s => (1 - s) ** 0.87, color: fork ? 'accent' : ['secondary', 'primary', 'secondary'] });
     }
   }
@@ -82,39 +90,43 @@ const makeGrowth = (calm: boolean) => function build(fx: Fx<Control>) {
   const planted = (u: number) => emerge(u, 0.955, 0.12);
   for (const outer of [true, false]) {
     fx.ribbon({ name: outer ? 'root' : 'bark', segments: 8, alpha: visible(planted),
-      path: (s, u) => spine(0.814 + 0.186 * s, outer ? 0 : 0.11 * mass * planted(u)),
+      path: (s, u) => spine(0.814 + 0.186 * s, outer ? 0 : 0.11 * mass * planted(u), outer ? 0 : 0.14 * mass * planted(u)),
       width: u => mass * (outer ? 0.95 : 0.59) * planted(u), taper: s => smooth(s * 1.45),
       color: outer ? 'secondary' : ['primary', 'primary', 'accent'] });
   }
 
-  // The moving end stays pointed until it buries itself. Grain is tied to the exposed
-  // length, rather than sliding along the trunk as the tip advances.
+  // The moving end stays pointed until it buries itself. Grain wraps around the trunk cross-section
+  // and stays tied to the exposed length rather than sliding along as the tip advances.
   const tip = (s: number) => 1 - smooth((s - 0.82) / 0.18);
-  for (const [lane, width, color] of [[0, 1, 'secondary'], [0.11, 0.63, 'primary'],
-    [0.27, 0.25, 'accent'], [-0.17, 0.12, 'secondary']] as const) {
+  for (const [lane, zLane, width, color] of [[0, 0, 1, 'secondary'], [0.11, 0.18, 0.63, 'primary'],
+    [0.27, 0.3, 0.25, 'accent'], [-0.17, -0.2, 0.12, 'secondary']] as const) {
     fx.ribbon({ name: lane === 0 ? 'root' : 'bark', segments: 36, color, alpha: visible(swell),
       width: u => mass * width * swell(u), taper: s => girthAt(s) * tip(s),
       path: (s, u) => {
         const t = s * advance(u);
         const ridge = lane === 0 ? 0 : twist * (0.09 * Math.sin(23 * t + phase + lane * 6) + 0.04 * Math.sin(45 * t));
-        return spine(t, mass * girthAt(s) * swell(u) * tip(s) * (lane + ridge));
+        const scale = mass * girthAt(s) * swell(u) * tip(s);
+        return spine(t, scale * (lane + ridge), scale * (zLane + (lane === 0 ? 0 : 0.12 * twist * Math.cos(19 * t + phase + lane * 5))));
       } });
   }
 
-  // Paired blades unfurl in sequence from the top ridges.
+  // Paired blades unfurl radially in 3D from the top ridges.
   for (let i = 0; i < Math.round(shoots); i++) {
     const t = 0.21 + (i + 0.2 + fx.rand.next() * 0.6) * 0.56 / Math.round(shoots);
     const length = (0.57 + 0.32 * fx.rand.next()) * Math.sqrt(girth);
     const angle = pi * (0.92 - t) + 0.38 * (fx.rand.next() - 0.5);
-    const [x, y] = spine(t);
+    const [x, y, z] = spine(t);
+    const clusterZ = i % 2 ? 0.32 : -0.32;
     for (const blade of [-1, 0, 1]) {
       const a = angle + blade * 0.64;
+      const zDir = clusterZ + blade * 0.54;
       const open = (u: number) => emerge(u, t + Math.abs(blade) * 0.04, 0.16);
       fx.ribbon({ name: 'shoots', segments: 4, alpha: visible(open), color: blade ? ['primary', 'accent'] : ['accent', 'core'],
         width: u => 0.33 * length * open(u), taper: s => Math.sin(pi * s) ** 0.8,
         path: (s, u) => {
           const d = length * open(u) * (blade ? 0.83 : 1.15);
-          return [x + d * s * Math.cos(a), y + d * (s * Math.sin(a) + 0.12 * Math.sin(s * pi))];
+          return [x + d * s * Math.cos(a), y + d * (s * Math.sin(a) + 0.12 * Math.sin(s * pi)),
+            z + d * (s * zDir + 0.08 * Math.sin(s * pi))];
         } });
     }
   }
@@ -151,6 +163,9 @@ export default defineEffect({
     haunted: { about: 'A narrow skeletal arch with long trailing roots for a haunted woodland.',
       colors: ['#808ac7', '#43265e', '#6af6ce'], parts: { shoots: { off: true } },
       params: { girth: 0.55, height: 4.85, span: 4.5, rootlets: 12, reach: 1.43, twist: 1.3 } },
+    interwoven: { about: 'A low wide span of heavily twisted roots with mats of dangling strands and lush green shoots, for roots weaving across the gap between floating islands.',
+      colors: ['#7d4a28', '#38251a', '#8fbf46'], parts: { shoots: { colors: ['#4f9e2f', '#d6f070'] } },
+      params: { height: 2.7, span: 6.8, girth: 0.68, growth: 1.5, twist: 1.35, rootlets: 12, reach: 1.44, shoots: 8 } },
   },
   build: makeGrowth(false), reduced: makeGrowth(true),
 });

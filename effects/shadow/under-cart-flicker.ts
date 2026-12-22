@@ -118,6 +118,7 @@ export default defineEffect({
     stray: { about: 'A single large shadow creeps under a low barrow in a quiet alley.', params: { count: 1, wheel: 0.17, height: 0.24, runs: 1, flutter: 0.32 }, speed: 0.76 },
     torchlit: { about: 'Four quick shadows crowd under a tall wagon in a broad amber torch beam.', colors: ['#ffb947', '#923f39', '#ffe39c'], params: { height: 0.51, count: 4, depth: 0.42, runs: 3, beats: 9 } },
     moonlit: { about: 'A pair of shadows moves through a thin strip of cool moonlight between tall wheels.', colors: ['#83c8f7', '#383862', '#c4ebfd'], params: { count: 2, wheel: 0.25, depth: 0.225, beats: 3, reach: 0.73 } },
+    mineCart: { about: 'A low iron tub rolls through a warm mine-lamp pool with two steady shadows at its wheels.', colors: ['#d4b88c', '#333137', '#ffbd5c'], params: { count: 2, height: 0.26, wheel: 0.2, depth: 0.38, reach: 0.86, flutter: 0.5, beats: 5, runs: 1 }, speed: 1.15 },
   },
   build(fx) {
     make(fx as Fx, false);

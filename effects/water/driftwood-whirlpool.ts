@@ -13,7 +13,7 @@ export default defineEffect({
   events: ['absorb'],
   timing: 'loop', duration: 4, release: 0.64,
   extent: 2.6, extentMax: 3.65,
-  kind: 'vortex', objects: ['timber'], elemental: true,
+  kind: 'vortex', objects: [], elemental: true,
   params: {
     radius: { default: 2.5, min: 1.45, max: 3.4, about: 'Outer radius of the current and its foam in units.' },
     count: { default: 7, min: 3, max: 10, about: 'Number of broken boards carried by the whirlpool.' },
@@ -28,6 +28,9 @@ export default defineEffect({
       colors: ['#27899c', '#123858', '#80dcd9', '#e6fcff'], parts: { timber: { colors: ['#cc7739', '#542918', '#ffcf83'] } } },
     millrace: { about: 'A narrow, fast mill race takes a scattering of small wood chips.', speed: 1.35, params: { radius: 1.7, length: 0.19, count: 10, spin: 2.2, curl: 6.6 } },
     backwater: { about: 'A slow eddy carries a few boards through thin streaks of foam.', speed: 0.68, params: { count: 3, curl: 3.5, foam: 0.021, spin: 0.9, eye: 0.1 } },
+    sinkhole: { about: 'Small pale wood chips circle a wide dark throat and drop into its hole.', speed: 0.9,
+      params: { radius: 2.1, count: 10, length: 0.21, spin: 0.95, curl: 4.4, eye: 0.26, foam: 0.022 },
+      colors: ['#155272', '#04182a', '#71b6d2', '#e2f8ff'], parts: { timber: { colors: ['#e8b87c', '#8a5527', '#fff0c8'] } } },
   },
   build(fx) {
     const { radius, count, length, spin, curl, eye, foam } = fx.p as Record<'radius' | 'count' | 'length' | 'spin' | 'curl' | 'eye' | 'foam', number>;

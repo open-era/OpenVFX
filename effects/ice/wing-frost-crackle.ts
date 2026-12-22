@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fade, fall, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { aircraftWingFrost, rimeFeatherFan } from '../../shapes/ice-wing-frost-crackle.ts';
 
 type Params =
@@ -80,8 +80,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(aircraftWingFrost, {
       name: 'wingPanel',
+      space: 'ground',
       loop: false,
       dur: OPEN,
+      pos: [0, 0, 0.035],
       rot: wingRot,
       size: [(u) => wingHalfW * growOpen(u), (u) => wingHalfH * growOpen(u)],
       color: 'primary',
@@ -94,7 +96,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   fx.shape(aircraftWingFrost, {
     name: 'wingPanel',
+    space: 'ground',
     at: flat ? OPEN : 0,
+    pos: [0, 0, 0.035],
     rot: wingRot,
     size: [wingHalfW, wingHalfH],
     color: 'primary',
@@ -113,15 +117,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 2. rimeSeam: bright frosty ribbon creeping along the leading edge and fanning down the central rib seam.
   const seamW = (pixel ? 0.088 : flat ? 0.08 : 0.075) * (0.78 + 0.22 * W);
-  // Leading edge rime lace.
+  // Leading edge rime lace raised slightly above the wing skin.
   fx.ribbon({
     name: 'rimeSeam',
+    space: 'ground',
     at: flat ? OPEN : 0,
     segments: 22,
-    path: (s, u) => {
+    path: (s, u): Vec3 => {
       const [lx, ly] = leadLocal(0.04 + s * 0.88);
       const jitter = calm ? 0 : Math.sin(s * 18 - waveAt(u)) * 0.018 * W;
-      return toWorld(lx, ly + jitter);
+      const [wx, wy] = toWorld(lx, ly + jitter);
+      return [wx, wy, 0.085 + 0.025 * Math.sin(s * Math.PI) * W];
     },
     width: (u) => seamW * (0.82 + 0.18 * Math.sin(waveAt(u))),
     taper: (s) => Math.sin(s * Math.PI) ** 0.65,
@@ -134,13 +140,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Chordwise seam frost lace branching down the main panel rib (s = 0.56).
   fx.ribbon({
     name: 'rimeSeam',
+    space: 'ground',
     at: flat ? OPEN : 0,
     segments: 14,
-    path: (s) => {
+    path: (s): Vec3 => {
       const [lx0, ly0] = leadLocal(0.56);
       const [lx1, ly1] = trailLocal(0.56);
       const t = s * Math.min(0.92, 0.28 + reach * 0.65);
-      return toWorld(lx0 + (lx1 - lx0) * t, ly0 + (ly1 - ly0) * t);
+      const [wx, wy] = toWorld(lx0 + (lx1 - lx0) * t, ly0 + (ly1 - ly0) * t);
+      return [wx, wy, 0.075 + 0.02 * (1 - s) * W];
     },
     width: (u) => seamW * 0.72 * (0.78 + 0.22 * Math.cos(waveAt(u))),
     taper: (s) => (1 - s * 0.78) * Math.sin(Math.min(1, s * 6) * (Math.PI / 2)),
@@ -172,12 +180,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     };
     const shimmerAt = (u: number): number => (calm ? 0.55 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(waveAt(u) - phaseOff)));
 
+    const plateZ = 0.07 + (i % 2 === 0 ? 0.025 : 0.01);
     if (flat) {
       fx.shape(rimeFeatherFan, {
         name: 'frostPlates',
+        space: 'ground',
         loop: false,
         dur: OPEN,
-        pos: (u) => [worldPos[0] * growOpen(u), worldPos[1] * growOpen(u)],
+        pos: (u): Vec3 => [worldPos[0] * growOpen(u), worldPos[1] * growOpen(u), plateZ],
         rot: rotStatic,
         size: (u) => plateR * growOpen(u),
         color: 'accent',
@@ -190,8 +200,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     }
     fx.shape(rimeFeatherFan, {
       name: 'frostPlates',
+      space: 'ground',
       at: flat ? OPEN : 0,
-      pos: worldPos,
+      pos: [worldPos[0], worldPos[1], plateZ],
       rot: rotStatic,
       size: plateR,
       color: 'accent',
@@ -225,10 +236,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const nRate = fx.p.needleRate * fx.intensity * (calm ? 0.5 : 1);
   fx.sprites({
     name: 'needles',
+    space: 'ground',
     sprite: 'spark',
     rate: nRate,
     life: [0.30, 0.75],
     from: { shape: 'line', from: [e0x, e0y], to: [e1x, e1y] },
+    depthOffset: (p) => (0.06 + p.r[3]! * 0.16 + Math.sin(p.u * Math.PI) * 0.36) * W,
     dir: Math.PI / 2 + wingRot,
     spread: 2.2,
     speed: [0.25, 1.15],
@@ -246,11 +259,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Crisp frost crackle shatter burst along the wing when stopped.
   fx.sprites({
     name: 'needles',
+    space: 'ground',
     when: 'stop',
     sprite: 'shard',
     count: Math.max(4, Math.round((8 + count * 2) * k)),
     life: [0.20, 0.38],
     from: { shape: 'line', from: [e0x, e0y], to: [e1x, e1y] },
+    depthOffset: (p) => (0.06 + p.r[3]! * 0.18 + Math.sin(p.u * Math.PI) * 0.48) * W,
     dir: Math.PI / 2 + wingRot,
     spread: 2.6,
     speed: [0.8, 2.2],
@@ -272,10 +287,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const mRate = fx.p.mistRate * fx.intensity * (calm ? 0.5 : 1);
     fx.sprites({
       name: 'frostMist',
+      space: 'ground',
       sprite: 'mote',
       rate: mRate,
       life: [0.5, 1.0],
       from: { shape: 'box', w: wingHalfW * 1.85, h: 0.95 * W, at: [0, 0.42 * W] },
+      depthOffset: (p) => (0.55 - p.u * 0.46 + p.r[3]! * 0.25) * W,
       dir: -Math.PI / 2,
       spread: 1.2,
       speed: [0.12, 0.48],
@@ -306,6 +323,7 @@ export default defineEffect({
   id: 'ice.wing-frost-crackle',
   title: 'Wing Frost Crackle',
   category: 'ice',
+  kind: 'creep',
   use: 'Thin white rime creeps back from the leading edge of a parked aircraft wing in settling night air, fanning into feathery frost plates along the panel seams until cleared.',
   find: {
     en: ['wing frost', 'rime', 'hoarfrost', 'ice crystals', 'frost crackle', 'aircraft wing', 'freezing', 'feathery ice', 'frost spread', 'winter'],

@@ -94,6 +94,7 @@ export default defineEffect({
     express: { about: 'Fast, nearly level air mail with a long electric blue streak.', speed: 1.32, colors: ['#37bcff', '#2937ad', '#80fff3'], params: { arch: 0.18, size: 0.62, trail: 0.92, width: 0.16 } },
     invitation: { about: 'A rose invitation with a large seal that floats over a high arc.', speed: 0.82, colors: ['#ff91ab', '#952b61', '#ffd68a'], params: { size: 0.97, seal: 0.3, arch: 1.72, count: 42 } },
     secret: { about: 'A short violet dispatch with a narrow wake and no side streamers.', colors: ['#ae87f7', '#492394', '#ffb7ef'], parts: { streamers: { off: true } }, params: { reach: 2.8, count: 12, width: 0.13, trail: 0.34 } },
+    glowingNote: { about: 'A glowing golden note that drifts slowly upward on a wide, soft halo of light.', speed: 0.62, glow: 2.4, colors: ['#fff4c2', '#ffb02e', '#ff8a3d'], params: { reach: 3.2, arch: 1.58, size: 0.74, trail: 0.82, width: 0.36, count: 20, seal: 0.14, glide: 0.82 } },
   },
   build: flight(false), reduced: flight(true),
 });

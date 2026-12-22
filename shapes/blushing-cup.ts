@@ -44,17 +44,21 @@ export const porcelainCup = defineShape({
 export const cupSmile = defineShape({
   name: 'cup-smile',
   about: 'Paired bright eyes squeeze into arches above a curved smile.',
-  params: { blink: 0, smile: 1 },
+  params: { blink: 0, smile: 1, part: 0 },
   glsl: `vec4 shape(vec2 uv) {
-    vec2 q = vec2(abs(uv.x+0.105),uv.y);
-    vec2 e = q-vec2(0.204,0.014);
+    float mode = p_part;
+    vec2 sUv = abs(mode) < 0.25 ? uv : uv * 0.16;
+    vec2 q = abs(mode) < 0.25 ? vec2(abs(sUv.x+0.105),sUv.y) : abs(mode) < 1.5 ? sUv : vec2(abs(sUv.x),sUv.y);
+    vec2 e = abs(mode) < 0.25 ? q-vec2(0.204,0.014) : q;
     float openEye = length(e*vec2(1.0,0.75))-0.047;
     float lid = length(vec2(max(abs(e.x)-0.043,0.0),e.y+9.0*e.x*e.x))-0.017;
     float eye = mix(openEye,lid,p_blink);
-    float mouth = length(vec2(max(q.x-0.071,0.0),q.y+0.087-p_smile*6.8*q.x*q.x))-0.016;
-    float d = min(eye,mouth);
+    float my = abs(mode) < 0.25 ? q.y+0.087 : q.y;
+    float mouth = length(vec2(max(q.x-0.071,0.0),my-p_smile*6.8*q.x*q.x))-0.016;
+    float d = abs(mode) < 0.25 ? min(eye,mouth) : mode > 1.5 ? mouth : eye;
     float catchLight = length(e-vec2(-0.011,0.022))-0.015;
-    vec3 rgb = mix(mix(c0,c2,0.3)*0.12,c1,fillw(catchLight,0.035)*(1.0-p_blink));
+    float blinkMask = mode > 1.5 ? 0.0 : (1.0-p_blink);
+    vec3 rgb = mix(mix(c0,c2,0.3)*0.12,c1,fillw(catchLight,0.035)*blinkMask);
     return vec4(rgb,fillw(d,0.05));
   }`,
 });
@@ -62,9 +66,9 @@ export const cupSmile = defineShape({
 export const cupRouge = defineShape({
   name: 'cup-rouge',
   about: 'A pair of soft oval cheek spots with slanted porcelain glints.',
-  params: { spread: 0.3, radius: 0.13, bloom: 1, tint: 0 },
+  params: { spread: 0.3, radius: 0.13, bloom: 1, tint: 0, side: 0 },
   glsl: `vec4 shape(vec2 uv) {
-    vec2 q = vec2(abs(uv.x+0.105)-p_spread,uv.y+0.098);
+    vec2 q = abs(p_side) < 0.25 ? vec2(abs(uv.x+0.105)-p_spread,uv.y+0.098) : vec2(uv.x*p_side,uv.y) * 0.32;
     float r = max(p_radius*p_bloom,0.0001);
     vec2 local = q / r;
     float x = length(local*vec2(1.0,1.65));

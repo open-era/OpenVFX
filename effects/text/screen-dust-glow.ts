@@ -47,7 +47,7 @@ export default defineEffect({
     const poolWidth = Math.min(width, units * cap * 0.57 + 0.64);
     const poolLight = keys([0, 0], [0.16, 1], [0.74, 1], [0.98, 0]);
     fx.shape(reflectedType, {
-      name: 'backlight', dur: 1.87, color: 'secondary', color2: 'accent', color3: 'primary',
+      name: 'backlight', dur: 1.87, pos: [0, 0, -0.45], facing: 'upright', color: 'secondary', color2: 'accent', color3: 'primary',
       size: [poolWidth, u => cap * 0.92 * poolLight(u)], glow: flat ? 0 : 0.62,
       p: { front: u => front(1.87 * u) * width / poolWidth, beam },
     });
@@ -62,7 +62,7 @@ export default defineEffect({
       const size = (u: number) => cap * ease.outCubic(clamp01((u * 2 - hit * 0.18) / 0.25))
         * ease.outCubic(clamp01((1.85 - 2 * u) / 0.46));
       if (!flat) fx.shape(glow, {
-        name: 'reflection', pos: [centre, 0], size: u => size(u) * (1.05 + 0.26 * shine(u)),
+        name: 'reflection', pos: [centre, 0, -0.22], facing: 'upright', size: u => size(u) * (1.05 + 0.26 * shine(u)),
         color: 'secondary', color2: 'primary', alpha: u => 0.52 + 0.43 * shine(u), glow: 0.9,
       });
       fx.text({ name: 'reflection', text, pos: u => [centre, -0.087 * size(u)],
@@ -73,7 +73,7 @@ export default defineEffect({
     });
 
     fx.shape(dustOnGlass, {
-      name: 'dust', dur: 1.91, size: [width, spread], color: 'secondary', color2: 'accent', color3: 'core', glow: 0.55,
+      name: 'dust', dur: 1.91, pos: [0, 0, 0.45], facing: 'upright', size: [width, spread], color: 'secondary', color2: 'accent', color3: 'core', glow: 0.55,
       p: { cells: cells * (flat ? 0.6 : 0.83) * Math.sqrt(fx.intensity), grain, phase, beam, front: u => front(1.91 * u), power },
     });
     // A few larger chips have two facets. Both brighten together and stay put as the light passes.
@@ -88,7 +88,7 @@ export default defineEffect({
         fx.ribbon({ name: 'glints', at, dur: 0.24 + 0.38 * beam,
           path: (s, u) => {
             const reach = (2 * s - 1) * flash(u) * radius;
-            return [px + (axis ? 0.12 : 1) * reach, py + (axis ? 0.72 : -0.12) * reach];
+            return [px + (axis ? 0.12 : 1) * reach, py + (axis ? 0.72 : -0.12) * reach, 0.5 + (axis ? 0.06 : -0.04) * reach];
           },
           color: ['accent', 'core', 'accent'], width: u => radius * 0.41 * flash(u),
           taper: s => Math.sin(Math.PI * s) ** 2, glow: 0.95,

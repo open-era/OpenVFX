@@ -87,6 +87,16 @@ export default defineEffect({
       colors: ['#ffe99a', '#723f65', '#ea8c42'], speed: 0.72,
       params: { reach: 0.64, drift: -0.21, radius: 0.23, depth: 0.16, travel: 0.55, separation: 0 },
     },
+    lanternFade: {
+      about: 'A round lantern dims to a low amber glow while its narrow shadow stretches long across the floor.',
+      colors: ['#d99543', '#301d38', '#ff8036'], speed: 0.56,
+      params: { vessel: 1, reach: 0.64, depth: 0.28, radius: 0.29, rise: 0.38, travel: 0.58, drift: 0 },
+    },
+    hoistHeavy: {
+      about: 'A heavy round load is hoisted high on a steady pull while its long shadow stretches out across the floor.',
+      colors: ['#c9d2da', '#2b3440', '#ffb03a'], speed: 0.82,
+      params: { vessel: 1, radius: 0.35, rise: 0.62, reach: 0.64, depth: 0.2, travel: 0.3, separation: 0, drift: 0.16 },
+    },
   },
   build(fx) { lift(fx, false); },
   reduced(fx) { lift(fx, true); },

@@ -49,13 +49,16 @@ export default defineEffect({
     const swell = (u: number) => 0.1 + 0.9 * ease.outCubic(u);
     const body = (u: number) => Math.max(0, 1 - u * u) ** 2;
     // Bands of reflected light give the shadows something to cut out even on dark ground.
+    // Tilt the mirrored reflection, glints and shadows forward in +z from the waterline; 2D ignores z.
+    const zSlope = 1.15;
     for (let i = 0; i < 8; i++) {
       const f = (i + 0.55) / 8;
       const offset = fx.rand.range(-1, 1);
       const spread = R * Math.sqrt(1 - f * f) * fx.rand.range(0.84, 1.02);
+      const y = -f * R * depth;
       fx.ribbon({
         name: 'reflection', segments: 12, at: delay + f * 0.24, dur: 0.6,
-        path: (s, u) => [spread * (2 * s - 1) * swell(u) + ripple * k * offset, -f * R * depth],
+        path: (s, u) => [spread * (2 * s - 1) * swell(u) + ripple * k * offset, y, -y * zSlope],
         width: u => (R * depth / 8) * 0.86 * Math.sin(Math.PI * u) ** 2,
         taper: s => Math.sin(Math.PI * s) ** 0.45,
         color: ['secondary', i % 3 === 1 ? 'accent' : 'primary', 'secondary'], glow: 0.12,
@@ -74,7 +77,7 @@ export default defineEffect({
             const h = Math.sin(a);
             const x = -r * Math.cos(a);
             const distortion = ripple * k * h * Math.sin(19 * h + phase + 5 * u);
-            return mirror ? [x + distortion, -depth * r * h] : [x, r * h];
+            return mirror ? [x + distortion, -depth * r * h, depth * r * h * zSlope + (echo ? 0.02 : 0)] : [x, r * h, (echo ? 0.06 : 0.14) * r * h];
           },
           width: u => W * (echo ? 0.66 : 1.2) * (mirror ? body(u) : body(u ** 1.5)),
           taper: s => 0.48 + 0.52 * Math.sin(Math.PI * s),
@@ -91,7 +94,7 @@ export default defineEffect({
       const w = R * fx.rand.range(0.12, 0.25) * (0.55 + f);
       fx.ribbon({
         name: 'glints', segments: 8, at: delay + f * 0.33, dur: 0.5,
-        path: (s, u) => [x + w * (s * 2 - 1) + ripple * k * Math.sin(phase + i + 5 * u), y],
+        path: (s, u) => [x + w * (s * 2 - 1) + ripple * k * Math.sin(phase + i + 5 * u), y, -y * zSlope + 0.03],
         width: u => W * 0.55 * Math.sin(Math.PI * u) ** 2,
         taper: s => Math.sin(Math.PI * s), color: i % 3 === 0 ? 'core' : 'primary', glow: 0.52,
       });
@@ -106,7 +109,7 @@ export default defineEffect({
         name: 'shadows', segments: 12, at: delay + 0.1 * Math.abs(f), dur: 0.74,
         path: (s, u) => {
           const d = s * span * swell(u) * (1 - u ** 5);
-          return [foot + f * d * 0.66, -d];
+          return [foot + f * d * 0.66, -d, d * zSlope + 0.05];
         },
         width: u => breadth * Math.sin(Math.PI * Math.pow(u, 0.68)) ** 2,
         taper: s => (0.42 + 1.1 * s) * (1 - s ** 6),
@@ -115,7 +118,7 @@ export default defineEffect({
     }
     fx.ribbon({
       name: 'waterline', dur: 0.86,
-      path: (s, u) => [(s * 2 - 1) * R * 1.1 * swell(u), 0],
+      path: (s, u) => [(s * 2 - 1) * R * 1.1 * swell(u), 0, 0.01],
       width: u => W * 1.35 * body(u), taper: s => Math.sin(Math.PI * s),
       color: ['secondary', 'primary', 'core', 'primary', 'secondary'], glow: 0.64,
     });

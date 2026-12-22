@@ -75,6 +75,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'coil',
     at: 0,
     dur: coilDur,
+    pos: [0, 0, 0],
+    facing: 'upright',
     size: coilSizeCurve,
     color: 'primary',
     color2: 'secondary',
@@ -104,6 +106,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'core',
       at: 0.02,
       dur: coreDur,
+      pos: [0, 0, 0.08 * k],
+      facing: 'camera',
       size: (u) => coreR * keys([0, 0.35], [0.18, 1.15], [0.5, 0.75], [0.9, 0])(u),
       color: 'accent',
       color2: coreInner,
@@ -116,6 +120,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'core',
       at: 0.02,
       dur: coreDur,
+      pos: [0, 0, 0.08 * k],
+      facing: 'camera',
       size: (u) => coreR * keys([0, 0.3], [0.16, 1.05], [0.55, 0.7], [1, 0.15])(u),
       color: 'accent',
       color2: coreInner,
@@ -127,6 +133,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'core',
       at: 0.02,
       dur: coreDur * 1.15,
+      pos: [0, 0, 0.1 * k],
+      facing: 'camera',
       size: (u) => coilR * 1.35 * (0.45 + 0.65 * ease.out(u)),
       color: 'accent',
       color2: coreInner,
@@ -174,6 +182,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'ripples',
       at: startAt,
       dur: rippleDur,
+      pos: [0, 0, (i - (rippleCount - 1) / 2) * 0.34 * k],
+      facing: 'upright',
       size: rippleQuad,
       color: leadCol,
       color2: wakeCol,
@@ -227,7 +237,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const rad = r0 + (r1 - r0) * s;
           const kink = Math.sin(s * Math.PI * 3.5 + u * 9 + i * 1.9) * 0.11 * Math.sin(s * Math.PI) * (calm ? 0.4 : 1);
           const a = baseA + twistDir * twistAmt * s + kink;
-          return [Math.cos(a) * rad, Math.sin(a) * rad];
+          const z = Math.sin(s * Math.PI) * 0.52 * (i % 2 === 0 ? 1 : -1) + (i % 3 - 1) * 0.22 * s;
+          return [Math.cos(a) * rad, Math.sin(a) * rad, z];
         },
       });
     }
@@ -248,6 +259,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.09,
       life: [0.24, 0.42],
       from: { shape: 'ring', r: coilR * 0.88 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.1,
       spread: 0.42,
       speed: calm ? [1.3, 2.3] : [2.1, 3.8],
       gravity: 4.4,
@@ -276,6 +288,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: 0.16,
     life: [0.32, 0.54],
     from: { shape: 'ring', r: Math.max(coilR * 0.8, R * 0.52) },
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.3,
     spread: 0.6,
     speed: calm ? [0.45, 0.85] : [0.75, 1.45],
     // Buoyant ionized motes drift upward under negative gravity (responds to io.gravity and io.wind).
@@ -316,7 +329,7 @@ export default defineEffect({
       'energy coil pulse',
       'spiral coil wave',
       'inductive coil ripple',
-      'tesla coil pulse',
+      'spark coil pulse',
       'electromagnetic pulse ripple',
       'pulse coil shockwave',
       'electric coil rings',

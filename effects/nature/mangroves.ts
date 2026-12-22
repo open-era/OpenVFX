@@ -15,6 +15,8 @@ export default defineEffect({
   id: 'nature.mangroves',
   title: 'Tidal mangrove roots',
   category: 'nature',
+  kind: 'reflect',
+  objects: ['roots'],
   use: 'A mangrove shore as the tide ebbs: a web of arched stilt roots stands out of brown water, each root mirrored in it. Place it at the mud line of the scene and stop it when the swamp is left.',
   find: {
     en: ['mangrove', 'tidal forest', 'stilt roots', 'swamp', 'tide', 'arched roots', 'root lattice', 'low tide', 'brackish water', 'estuary'],
@@ -55,6 +57,10 @@ export default defineEffect({
     moonlit: {
       about: 'A moonlit estuary: pale, sparse roots whose reflections shimmer in clear water.',
       colors: ['#9fb8ff', '#4a5fb8', '#f2f6ff'], params: { spacing: 1.2, arch: 1.4, murk: 0.15, glints: 24, drips: 2 },
+    },
+    barrier: {
+      about: 'A woven flood barrier: a tight, dense lattice of thick dark roots holds back high still flood water.',
+      colors: ['#3e2c14', '#9a7a42', '#a8d8c0'], params: { spacing: 0.55, thick: 1.8, arch: 1.5, level: 1.0, tide: 0, murk: 0.65, drips: 12, glints: 4 },
     },
   },
   source: 'mangroves/arching-root-lattice',

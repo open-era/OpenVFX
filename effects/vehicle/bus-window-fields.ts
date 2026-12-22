@@ -1,4 +1,4 @@
-import { defineEffect, type Fx } from '../../core/index.ts';
+import { defineEffect, type Fx, type Role } from '../../core/index.ts';
 import { glassGlide, glassGlints, passingFields, roadside, windowFrame } from '../../shapes/bus-window-fields.ts';
 
 type Params =
@@ -6,6 +6,32 @@ type Params =
 
 /** Whole number helper: parameters that count bands, strips or posts are rounded to a whole number. */
 const whole = (n: number): number => Math.max(1, Math.round(n));
+
+type Pt = [number, number];
+
+/** Append a circular arc from a0 to a1, skipping its first point so it joins the previous outline vertex. */
+function arc(pts: Pt[], cx: number, cz: number, r: number, a0: number, a1: number, steps: number): void {
+  for (let i = 1; i <= steps; i += 1) {
+    const a = a0 + (a1 - a0) * i / steps;
+    pts.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]);
+  }
+}
+
+/**
+ * One half (top or bottom) of the solid window-frame ring in local right/up coordinates: the strip between the
+ * rounded outer outline of the painted frame and the rounded opening of its glass pane. Extruding the two halves
+ * along the view axis gives the frame real thickness in space.
+ */
+function frameBar(half: 1 | -1, A: number, B: number, R: number, a: number, b: number, r: number): Pt[] {
+  const pts: Pt[] = [[-A, 0], [-A, B - R]];
+  arc(pts, -A + R, B - R, R, Math.PI, Math.PI / 2, 5);
+  arc(pts, A - R, B - R, R, Math.PI / 2, 0, 5);
+  pts.push([A, 0], [a, 0], [a, b - r]);
+  arc(pts, a - r, b - r, r, 0, Math.PI / 2, 4);
+  arc(pts, -a + r, b - r, r, Math.PI / 2, Math.PI, 4);
+  pts.push([-a, 0]);
+  return half === 1 ? pts : pts.map(([x, z]) => [x, -z] as Pt);
+}
 
 /** The window and everything in it, shared by the full play and the calm reduced-motion version. */
 function windowView(fx: Fx<Params>, calm: boolean): void {
@@ -22,27 +48,59 @@ function windowView(fx: Fx<Params>, calm: boolean): void {
   const scroll = calm ? 1 : whole(p.scroll);
   const slide = calm ? 1 : whole(p.slide);
 
+  // 3D-first: the coach window is a solid, thick frame standing upright in space, with the painted pane on its
+  // face and the world seen through the glass on its own planes at real depths: the far fields deepest, the
+  // roadside closer, and the glass reflections and glints proud of the pane. The solid frame halves are the
+  // rounded ring between the frame's outer outline and the glass opening, extruded along the view axis and
+  // tucked just inside the painted silhouette.
+  const flat = fx.look.solid > 0;
+  // The painted faces glow (gl2 draws them with alpha 1-glow, letting what is behind show through), so the solid
+  // frame behind them takes the backdrop's own role: the face composites over it exactly as it did over the
+  // backdrop. A recoloured play takes the game's colours on the solid too.
+  const onLight = fx.look.backdrop === 'light';
+  const plain: Role = onLight ? 'light' : 'ink';
+  const recolour = fx.recoloured('window');
+  const [frameC0, frameC1, frameC2] = recolour ? ['secondary', 'primary', 'accent'] as const : [plain, plain, plain] as const;
+  const A = 2.6 * k * 0.985 - 0.07 * k;
+  const B = 2.6 * ratio * k * 0.985 - 0.03 * k;
+  const R = Math.max(0.06 * k, 2.6 * k * 0.16 - 0.05 * k);
+  const a = 2.6 * k * 0.885;
+  const b = 2.6 * ratio * k * 0.885;
+  const r = 2.6 * k * 0.115;
+  for (const half of [1, -1] as const) {
+    fx.mesh({
+      name: 'window', dur: fx.duration, size: 1, close, alpha: flat ? 0 : undefined,
+      color: frameC0, color2: frameC1, color3: frameC2,
+      rim: 0.6, emissive: 0.1, variation: 0, fallback: 'none',
+      geometry: { kind: 'extrude', outline: frameBar(half, A, B, R, a, b, r), depth: 0.36 * k },
+    });
+  }
+
   // The object: a rounded coach window with gasket, trim and tinted glass.
   fx.shape(windowFrame, {
     name: 'window', size, dur: fx.duration, close,
+    facing: 'upright', pos: [0, 0, 0],
     color: 'secondary', color2: 'primary', color3: 'accent',
     p: { ratio },
   });
   // The object: farmland scrolling past behind the glass.
   fx.shape(passingFields, {
     name: 'fields', size, dur: fx.duration, close,
+    facing: 'upright', pos: [0, 0, -0.2 * k],
     color: 'primary', color2: 'secondary', color3: 'core',
     p: { ratio, strips: whole(p.strips), scroll, phase: phaseFields },
   });
   // The object: the roadside hedgerow and its fence posts sweeping past in the foreground.
   fx.shape(roadside, {
     name: 'roadside', size, dur: fx.duration, close,
+    facing: 'upright', pos: [0, 0, -0.1 * k],
     color: 'secondary', color2: 'primary', color3: 'accent',
     p: { ratio, posts: whole(p.posts), scroll, phase: phaseRoad },
   });
   // The effect: slanted reflections of sky light gliding across the pane.
   fx.shape(glassGlide, {
     name: 'reflections', size, dur: fx.duration, close,
+    facing: 'upright', pos: [0, 0, 0.07 * k],
     color: 'core', color2: 'primary', color3: 'accent',
     p: { ratio, bands: whole(p.bands), width: p.width, angle: p.angle, softness: p.softness, slide, phase: phaseGlide },
   });
@@ -50,6 +108,7 @@ function windowView(fx: Fx<Params>, calm: boolean): void {
   if (p.glints > 0.5) {
     fx.shape(glassGlints, {
       name: 'glints', size, dur: fx.duration, close,
+      facing: 'upright', pos: [0, 0, 0.12 * k],
       color: 'core', color2: 'accent', color3: 'primary',
       p: { ratio, glints: Math.max(1, Math.round(p.glints * k)), scroll, phase: phaseGlint },
     });

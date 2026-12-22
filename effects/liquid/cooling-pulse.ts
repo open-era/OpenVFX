@@ -47,7 +47,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration, extent: 2, extentMax: 2.75,
-  kind: 'glow', objects: [], elemental: true,
+  kind: 'rings', objects: [], elemental: true,
   params: {
     radius: { default: 2, min: 1.1, max: 2.75, about: 'Half-width of the surface including the shifting shoreline.' },
     depth: { default: 0.54, min: 0.34, max: 0.95, about: 'Front to back stretch of the pool.' },
@@ -64,6 +64,9 @@ export default defineEffect({
       colors: ['#22e7ea', '#203584', '#80faff'], speed: 1.24, params: { depth: 0.38, waves: 4.7, cooling: 2.1, shine: 1 } },
     potion: { about: 'A small round potion pool with lingering violet pulses for a spilled vial.',
       colors: ['#cd52ff', '#48118e', '#fc99bc'], params: { radius: 1.22, depth: 0.9, swell: 0.045, beats: 4.6, cooling: 0.58 } },
+    lava: { about: 'A wide molten lava pool whose bright ripples roll outward while its heat lingers, for a hot spill waiting under a cage.',
+      colors: ['#ff4d0a', '#2b0705', '#ffc21f', '#fff7c2'],
+      params: { radius: 2.35, depth: 0.72, swell: 0.12, beats: 5.2, cooling: 0.55, waves: 1.9, shine: 1.2 } },
   },
   build: surface(false),
   reduced: surface(true),

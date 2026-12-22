@@ -43,12 +43,21 @@ export default defineEffect({
       depth: (u: number) => span * depth * (fx.reduced ? 1 : ease.out(extend(u))),
       wave: (u: number) => fx.reduced ? 0.45 : 1.55 * u / transit - 0.31,
     };
-    fx.shape(honeycombCutaway, { name: 'walls', size, color: 'primary', color2: 'secondary', color3: 'accent',
-      glow: 0.08, p: { ...p, pass: 0 } });
-    fx.shape(honeycombCutaway, { name: 'wells', size, color: 'secondary', color2: 'primary', color3: 'accent',
-      glow: 0.04, p: { ...p, pass: 1 } });
-    fx.shape(honeycombCutaway, { name: 'rims', size, color: 'secondary', color2: 'accent', color3: 'core',
-      glow: 0.72, p: { ...p, pass: 2 } });
+    // Extrude the cut walls and hex wells backward as shaded upright slices so the slab has real prism depth in 3D
+    // while keeping the front faces and glowing rims aligned in 2D.
+    const rearZ = [-0.55, -0.44, -0.33, -0.22, -0.11];
+    for (const z of rearZ) {
+      fx.shape(honeycombCutaway, { name: 'walls', pos: [0, 0, z], facing: 'upright', size,
+        color: 'secondary', color2: 'secondary', color3: 'secondary', glow: 0, p: { ...p, pass: 0 } });
+      fx.shape(honeycombCutaway, { name: 'wells', pos: [0, 0, z], facing: 'upright', size,
+        color: 'secondary', color2: 'secondary', color3: 'secondary', glow: 0, p: { ...p, pass: 1 } });
+    }
+    fx.shape(honeycombCutaway, { name: 'walls', pos: [0, 0, 0], facing: 'upright', size,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.08, p: { ...p, pass: 0 } });
+    fx.shape(honeycombCutaway, { name: 'wells', pos: [0, 0, 0], facing: 'upright', size,
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.04, p: { ...p, pass: 1 } });
+    fx.shape(honeycombCutaway, { name: 'rims', pos: [0, 0, 0.02], facing: 'upright', size,
+      color: 'secondary', color2: 'accent', color3: 'core', glow: 0.72, p: { ...p, pass: 2 } });
     fx.sound('hit', { volume: 0.28, pitch: 1.3 });
   },
 });

@@ -24,18 +24,28 @@ function build(fx: Fx<Controls>) {
     const wave = (u: number) => motion * Math.sin(angle(u));
     const y = (u: number) => base + r * bob * wave(u);
     const reach = (u: number) => r * (0.82 - 0.13 * wave(u));
+    // The rear pair stand well behind the front box in depth; their 2D positions stay where they were.
+    const z = rear ? -1.15 * k : 0;
     fx.shape(boxPool, {
-      name: 'hoverRings', pos: [x, base - r * (height + bob + 0.54)],
+      name: 'hoverRings', pos: [x, base - r * (height + bob + 0.54), z], facing: 'floor',
       size: [reach, u => reach(u) * 0.48], color: 'primary', color2: 'secondary',
       glow: 0.34, close, p: { band },
     });
+    // A cylinder narrows away from its widest plane: shaded rear slices of shrinking width give the case real depth.
+    for (const [d, s] of [[0.62, 0.67], [0.3, 0.93]] as const) {
+      fx.shape(roundHatbox, {
+        name: 'boxes', pos: u => [x, y(u), z - d * r], facing: 'upright', size: [r * s, r], rot: u => 0.065 * motion * Math.cos(angle(u)),
+        color: 'secondary', color2: 'secondary', color3: 'secondary', glow: 0, alpha: 0.9, close,
+        p: { height, lid, gleam: -0.4 },
+      });
+    }
     fx.shape(roundHatbox, {
-      name: 'boxes', pos: u => [x, y(u)], size: r, rot: u => 0.065 * motion * Math.cos(angle(u)),
+      name: 'boxes', pos: u => [x, y(u), z], facing: 'upright', size: r, rot: u => 0.065 * motion * Math.cos(angle(u)),
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, close,
       p: { height, lid, gleam: u => -0.4 + 0.18 * motion * Math.cos(angle(u)) },
     });
     fx.shape(boxGlimmer, {
-      name: 'glints', pos: u => [x, y(u)], size: r, rot: u => 0.065 * motion * Math.cos(angle(u)),
+      name: 'glints', pos: u => [x, y(u), z + 0.03], facing: 'upright', size: r, rot: u => 0.065 * motion * Math.cos(angle(u)),
       p: { height, glint: u => glint * (0.67 + 0.33 * motion * Math.cos(angle(u) - 1.2)) },
       color: 'accent', color2: 'core', glow: 0.66, close,
     });

@@ -105,6 +105,12 @@ export default defineEffect({
       params: { radius: 1.0, height: 4.15, turns: 3.45, depth: 0.3, width: 0.115, persistence: 0.95, tip: 0.14, count: 6 },
       parts: { star: { size: 0.62 }, glints: { size: 1.1, glow: 1.5 }, beacon: { size: 1.08, glow: 1.4 }, wake: { glow: 1.15 } },
     },
+    gemGlint: {
+      about: 'A tight amethyst sparkle sweeps quickly across a gem with bright glittering glints.',
+      colors: ['#b25cff', '#4a1fa8', '#ff8ae2', '#fff2ff'], speed: 1.18,
+      params: { radius: 0.78, height: 2.8, turns: 3.35, depth: 0.28, width: 0.115, persistence: 0.78, tip: 0.21, count: 18 },
+      parts: { glints: { size: 1.55, glow: 1.45 }, star: { size: 1.22, glow: 1.22 }, beacon: { size: 0.88 }, wake: { glow: 1.0 } },
+    },
   },
   build, reduced: build,
 });

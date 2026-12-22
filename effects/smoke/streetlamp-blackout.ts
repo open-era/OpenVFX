@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 2.4,
   extent: 2.85,
   extentMax: 3.15,
-  kind: 'vapour',
+  kind: 'fog',
   objects: ['lampposts'],
   params: {
     count: { default: 3, min: 2, max: 4, about: 'Number of lamps to extinguish in succession.' },
@@ -30,6 +30,8 @@ export default defineEffect({
     gaslight: { about: 'A pair of amber gaslights disappear under a low slow fog.', colors: ['#ffb440', '#985438', '#ffe492'], params: { count: 2, height: 1.76, sweep: 0.64, curl: 0.12 } },
     boulevard: { about: 'Four tall cold streetlights wink out in quick succession.', colors: ['#59d5ff', '#5258ab', '#cff8ff'], params: { count: 4, span: 1.82, height: 2.32, sweep: 0.44, radius: 0.35 } },
     smother: { about: 'A deep bank of curling soot engulfs a tightly spaced row of lamps.', params: { span: 1.33, radius: 0.59, curl: 0.47, beam: 0.38 }, speed: 0.8 },
+    corridor: { about: 'A tight row of high ceiling lights goes dark under a thick bank of rolling smoke down a narrow hallway.', colors: ['#eaf4ff', '#3f4650', '#ffffff'], parts: { lampposts: { off: true } }, params: { count: 4, span: 1.32, height: 2.36, beam: 0.33, sweep: 0.58, radius: 0.59, curl: 0.47 } },
+    bridgeLanterns: { about: 'A long row of warm lanterns dims down the span one by one with no soot cloud.', colors: ['#ffc46b', '#5c4638', '#fff3cf'], parts: { smoke: { off: true } }, params: { count: 4, span: 1.83, height: 2.04, beam: 0.57, sweep: 0.64 } },
   },
   build(fx) {
     const { span, height, beam, sweep, radius, curl } = fx.p;

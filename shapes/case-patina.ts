@@ -61,8 +61,12 @@ vec4 shape(vec2 uv) {
   alloy = mix(alloy, hide * 0.48, fillw(tab, 0.09));
   alloy = mix(alloy, brass * 1.16, fillw(tab + 0.016, 0.055));
   alloy *= 1.0 - 0.8 * fillw(length(clasp + vec2(0.0, 0.013)) - 0.017, 0.045);
-  float outline = min(handle, metal);
-  vec3 trim = mix(hide * (0.76 + 0.36 * smoothstep(h + 0.15, h + 0.24, p.y)), alloy, fillw(metal, 0.1));
+  float outline = p_layer > 3.5 ? handle : metal;
+  if (p_layer > 3.5) {
+    vec3 grip = hide * (0.76 + 0.36 * smoothstep(h + 0.15, h + 0.24, p.y));
+    return vec4(inked(grip, handle * 2.5), fillw(handle, 0.15));
+  }
+  vec3 trim = alloy;
   return vec4(inked(trim, outline * 2.5), fillw(outline, 0.15));
 }`,
 });

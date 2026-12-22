@@ -254,6 +254,7 @@ export default defineEffect({
   id: 'weather.thunder-flash',
   title: 'Thunder flash',
   category: 'weather',
+  objects: [],
   kind: 'branch',
   use: 'Distant lightning lights up the whole sky over the horizon before a delayed low thunder rumble arrives. Play it centred on the view during a storm or ominous moment.',
   find: {
@@ -303,6 +304,12 @@ export default defineEffect({
       colors: ['#6ecbff', '#284a8c', '#d9f2ff'],
       params: { bolt: 1, boltJag: 0.24, boltHeight: 2.2, falloff: 1.5 },
       parts: { clouds: { off: true } },
+    },
+    rollingThunder: {
+      about: 'A slow, distant storm strike in soft blue-white lightning with a long dark pause before a deep rolling thunder rumble arrives, ready to repeat as a looping storm.',
+      colors: ['#8fd4ff', '#1e2f66', '#eaf8ff'],
+      speed: 0.8, volume: 1.15, pitch: 0.88,
+      params: { brightness: 0.7, bolt: 0.9, rumbleDelay: 0.78, falloff: 1.75, clouds: 0.85, boltJag: 0.5, boltHeight: 2.05, pulseGap: 0.14 },
     },
   },
   build(fx) {

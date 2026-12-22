@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { ridgeRock, snowBlanket, glowShell } from '../../shapes/snow-sheet-lift.ts';
 
 type Params = 'width' | 'height' | 'lift' | 'curl' | 'peel' | 'flakes' | 'drift' | 'shell' | 'heave';
@@ -114,34 +114,61 @@ export default defineEffect({
     const pApexS = (apexWorld - cys) / QYs;
     fx.shape(glowShell, {
       name: 'shell', dur: D,
-      pos: (u) => [0, cys + heaveRise(u)] as Vec2,
+      pos: (u) => [0, cys + heaveRise(u), -0.58] as Vec3,
+      facing: 'upright',
       size: [u => W * 1.24 * grow(u), u => QYs * grow(u)],
       color: 'primary', color2: 'secondary', color3: 'core',
       p: { base: pBaseS, apex: pApexS, thick: 0.034, power: shell }, glow: 0.9,
     });
 
-    // The mountain itself, the object the snow lies on.
+    // The mountain itself, the object the snow lies on: tapered rear upright slices build a solid 3D ridge massif.
+    for (const [z, s] of [[-0.52, 0.84], [-0.39, 0.90], [-0.26, 0.95], [-0.13, 0.98]] as const) {
+      fx.shape(ridgeRock, {
+        name: 'mountain', dur: D,
+        pos: (u) => [0, cy + heaveRise(u) + (base - cy) * (1 - s), z] as Vec3,
+        facing: 'upright',
+        size: [u => W * 1.16 * grow(u) * s, u => QY * 1.16 * grow(u) * s],
+        color: 'secondary', color2: 'secondary', color3: 'secondary',
+        p: { base: pBase, peak: pPeak }, glow: 0,
+      });
+    }
     fx.shape(ridgeRock, {
       name: 'mountain', dur: D,
-      pos: (u) => [0, cy + heaveRise(u)] as Vec2,
+      pos: (u) => [0, cy + heaveRise(u), 0] as Vec3,
+      facing: 'upright',
       size: [u => W * 1.16 * grow(u), u => QY * 1.16 * grow(u)],
       color: 'accent', color2: 'secondary', color3: 'primary',
       p: { base: pBase, peak: pPeak }, glow: 0,
     });
 
-    // The broad snow sheet draped over the ridge, peeling up and curling away in one piece.
+    // The broad snow sheet draped over the ridge, peeling up, curling forward and drifting away in one 3D slab.
+    const sheetP = {
+      base: pBase, peak: pPeak, lift: pLift, curl, front,
+      depth: 0.52, sway: 1.6 * calm, phase: swayPhase,
+    };
+    const sheetPosAt = (z0: number) => (u: number): Vec3 => {
+      const out = driftOut(u);
+      return [0.25 * W * out, cy + heaveRise(u) + 0.32 * lift * out, z0 + 0.28 * lift * out];
+    };
+    for (const z0 of [-0.38, -0.24, -0.10]) {
+      fx.shape(snowBlanket, {
+        name: 'sheet', dur: D,
+        pos: sheetPosAt(z0),
+        facing: 'upright',
+        size: [u => W * 1.16 * grow(u), u => QY * 1.16 * grow(u)],
+        color: 'secondary', color2: 'secondary', color3: 'secondary',
+        p: sheetP,
+        glow: 0,
+        alpha: 0.85,
+      });
+    }
     fx.shape(snowBlanket, {
       name: 'sheet', dur: D,
-      pos: (u) => {
-        const out = driftOut(u);
-        return [0.25 * W * out, cy + heaveRise(u) + 0.32 * lift * out] as Vec2;
-      },
+      pos: sheetPosAt(0.04),
+      facing: 'upright',
       size: [u => W * 1.16 * grow(u), u => QY * 1.16 * grow(u)],
       color: 'primary', color2: 'secondary', color3: 'core',
-      p: {
-        base: pBase, peak: pPeak, lift: pLift, curl, front,
-        depth: 0.52, sway: 1.6 * calm, phase: swayPhase,
-      },
+      p: sheetP,
       glow: 0.35,
     });
 
@@ -155,6 +182,7 @@ export default defineEffect({
       name: 'powder', sprite: 'flare', count: flakes * k,
       at: emitStart, emit: emitWin,
       from: { shape: 'line', from: [-0.55 * W, ridgeMidY + 0.42], to: [0.72 * W, ridgeMidY + 0.3] },
+      depthOffset: 0.65,
       dir: 0.3, spread: 0.68, speed: [1.1 * drift, 3.0 * drift],
       gravity: 1.8, drag: 1.7, life: [0.55, 0.95],
       size: [0.125, 0.24], sizeOver: keys([0, 0.35], [0.22, 1], [1, 0]),
@@ -165,6 +193,7 @@ export default defineEffect({
       name: 'powder', sprite: 'mote', count: flakes * 0.72 * k,
       at: emitStart + 0.04 * D, emit: emitWin,
       from: { shape: 'line', from: [-0.45 * W, ridgeMidY + 0.5], to: [0.74 * W, ridgeMidY + 0.36] },
+      depthOffset: 0.65,
       dir: 0.18, spread: 0.8, speed: [1.1 * drift, 3.05 * drift],
       gravity: 3.0, drag: 1.4, life: [0.45, 0.85],
       size: [0.06, 0.125], sizeOver: keys([0, 0.8], [0.25, 1], [1, 0.1]),

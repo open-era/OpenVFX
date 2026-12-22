@@ -405,6 +405,23 @@ export default defineEffect({
       scale: 0.8,
       params: { threadCount: 2, riseSpeed: 1, plumeHeight: 0.72, puffRate: 0, emberRate: 0 },
     },
+    marketHaze: {
+      about: 'Warm cooking haze drifts slowly around the amber glow of a market stall lamp, softening its light into broad clouds.',
+      colors: ['#ffc487', '#a06e52', '#ff9a2e', '#ffe8bc'],
+      scale: 1.8,
+      speed: 0.45,
+      glow: 0.25,
+      params: {
+        threadCount: 3, riseSpeed: 1, threadThinness: 1.35, plumeHeight: 1.1, windDrift: 0.55,
+        hearthGlow: 1.45, puffRate: 14, emberRate: 0,
+      },
+      parts: {
+        clayFlue: { off: true },
+        hearthMouth: { size: 1.25 },
+        smokeThreads: { size: 0.95, colors: ['#ffc98f', '#d9a074', '#ffe0b4', '#a87850'] },
+        smokePuffs: { size: 4.0, colors: ['#ffd09a', '#d9a074', '#ffe6bc', '#9c7050'] },
+      },
+    },
   },
   build(fx) {
     buildRooftopSmoke(fx, false);

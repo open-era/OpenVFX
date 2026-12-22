@@ -371,6 +371,22 @@ export default defineEffect({
       params: { flightSpan: 1.8, flightHeight: 0.86, trailLength: 0.92, trailWidth: 0.42, dashes: 0, pollen: 0, bob: 0 },
       parts: { beeBody: { off: true }, beeWings: { off: true }, light: { off: true } },
     },
+    routeHome: {
+      about: 'A bright unbroken honey-gold route line traces the bee\'s whole looping flight back home, with no dashes or drifting pollen.',
+      colors: ['#ffb800', '#8a3d00', '#ffe8a3', '#ffffff'],
+      speed: 1.2,
+      glow: 1.35,
+      params: { trailLength: 0.92, trailWidth: 0.42, flightSpan: 1.75, flightHeight: 0.85, bob: 0, dashes: 0, pollen: 0 },
+    },
+    wakingGlow: {
+      about: 'A warm amber halo of light and glowing motes surrounds a sleepy bee as it stirs awake in a slow, tight hover with lively wings.',
+      colors: ['#ffa51f', '#5e2306', '#ffbf55', '#ffd98a'],
+      speed: 0.3,
+      glow: 1.4,
+      intensity: 1.15,
+      params: { beeSize: 1.5, wingSpan: 1.35, trailLength: 0.2, trailWidth: 0.1, flightSpan: 0.75, flightHeight: 0.25, bob: 0, dashes: 0, pollen: 38 },
+      parts: { trailDashes: { off: true }, beeWings: { speed: 3.5 }, pollen: { size: 1.6, glow: 1.5 } },
+    },
   },
   build(fx) {
     make(fx, false);

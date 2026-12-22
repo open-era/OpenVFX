@@ -13,12 +13,14 @@ function flower(fx: Builder, calm: boolean) {
   const count = Math.round(p.petals!);
   const silver = fx.recoloured('rings') ? 0 : .94;
   const flowers = Math.round(p.flowers!);
+  const phaseBias = fx.rand.range(-0.08, 0.08);
   const swingHeight = (u: number) => .31 - .28*swing(u)**2;
   for (let j = 0; j < 2; j++) {
-    const wave = (u: number) => .5+.5*Math.cos(tau*beats*u - .95 - j*.52);
+    const wave = (u: number) => .5+.5*Math.cos(tau*beats*u - .95 - j*.52 + phaseBias);
     fx.shape(swingingEcho, {
-      name: 'rings', size, close, color: 'core', color2: 'secondary', color3: 'core', glow: .08,
-      p: { bend: swing, height: swingHeight, silver, phase: u => .42*Math.sin(tau*u)+j*.97,
+      name: 'rings', size, close, pos: [0, 0, -0.22 - j * 0.2], facing: 'upright',
+      color: 'core', color2: 'secondary', color3: 'core', glow: .08,
+      p: { bend: swing, height: swingHeight, silver, phase: u => .42*Math.sin(tau*u)+j*.97+phaseBias,
         radius: u => p.radius!+.105+j*.238+p.reach!*(calm ? .45+.08*wave(u) : wave(u)),
         width: u => p.width!*(j ? .67 : 1)*(.65+.49*wave(u)) },
     });
@@ -26,21 +28,25 @@ function flower(fx: Builder, calm: boolean) {
   for (let i = flowers-1; i >= 0; i--) {
     const side = i === 0 ? 0 : i === 1 ? -1 : 1;
     const scale = side ? .56 : 1;
+    const zBloom = side === 0 ? 0.06 : side === -1 ? -0.1 : -0.26;
     const bend = (u: number) => side*.94 + swing(u)*scale;
     const height = (u: number) => swingHeight(u) - (side ? .67 + side*.1 : 0);
-    const beat = (u: number) => .5 + (calm ? .14 : .5)*Math.cos(tau*u*beats + side*1.6);
+    const beat = (u: number) => .5 + (calm ? .14 : .5)*Math.cos(tau*u*beats + side*1.6 + phaseBias);
     const radius = (u: number) => scale*p.radius!*(.91+.12*beat(u));
     const anchor = { bend, height };
     fx.shape(swingingStem, {
-      name: 'stem', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'stem', size, close, pos: [0, 0, zBloom], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { ...anchor, width: side ? .041 : .045, leaf: p.leaf!*scale },
     });
     fx.shape(swingingPetals, {
-      name: 'petals', size, close, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'petals', size, close, pos: [0, 0, zBloom + 0.05], facing: 'upright',
+      color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
       p: { ...anchor, radius, count, beat, turn: u => 1.43-.81*swing(u)+side*.35 },
     });
     fx.shape(swingingHeart, {
-      name: 'heart', size, close, color: 'core', color2: 'primary', color3: 'core', glow: .12,
+      name: 'heart', size, close, pos: [0, 0, zBloom + 0.12], facing: 'upright',
+      color: 'core', color2: 'primary', color3: 'core', glow: .12,
       p: { ...anchor, beat, radius: u => radius(u)*(.24+.126*beat(u)) },
     });
   }

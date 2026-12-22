@@ -69,6 +69,12 @@ export default defineEffect({
       colors: ['#8be819', '#34323c', '#caff28', '#deff8f'], glow: 1.15,
       params: { radius: 1.8, pitSize: 1.45, pitDensity: 0.6, spreadRate: 1.1, rimGlow: 1.4, pool: 0.85, fumes: 14, sizzle: 7 },
     },
+    weldBurn: {
+      about: 'A hot ember burn spreads outward from a molten weld point: dark charred pits ringed white-hot, with a hail of sparks and little fume.',
+      colors: ['#ff7a1a', '#2a1a12', '#ffb347', '#fff3c4'], glow: 1.3,
+      params: { radius: 1.9, pitSize: 1, pitDensity: 0.9, spreadRate: 0.9, rimGlow: 2, pool: 0.5, fumes: 5, sizzle: 24 },
+      parts: { splash: { off: true } },
+    },
   },
   build(fx) {
     const R = fx.p.radius;

@@ -3,6 +3,19 @@ import { posterPeel } from '../../shapes/dotted-poster-peel.ts';
 
 const duration = 2.4;
 
+const norm = (x: number, y: number, z: number): [number, number, number] => {
+  const l = Math.hypot(x, y, z);
+  return [x / l, y / l, z / l];
+};
+
+/** Turn a unit normal about a unit axis by `a` radians (Rodrigues). */
+const spin = (n: readonly [number, number, number], u: readonly [number, number, number], a: number): [number, number, number] => {
+  const c = Math.cos(a), s = Math.sin(a);
+  const x = u[1] * n[2] - u[2] * n[1], y = u[2] * n[0] - u[0] * n[2], z = u[0] * n[1] - u[1] * n[0];
+  const d = (u[0] * n[0] + u[1] * n[1] + u[2] * n[2]) * (1 - c);
+  return norm(n[0] * c + x * s + u[0] * d, n[1] * c + y * s + u[1] * d, n[2] * c + z * s + u[2] * d);
+};
+
 export default defineEffect({
   id: 'ui.dotted-poster-peel', title: 'Poster corner with a dotted underside', category: 'ui',
   use: 'Centre on a travel poster when its lower right corner lifts to hint at a hidden message.',
@@ -51,12 +64,25 @@ export default defineEffect({
       curl: (u: number) => curl * (calm ? 1 : 1.28 - 0.45 * turn(u) + 0.17 * ease.smooth(clamp01((u - peelTime - 0.075) / 0.15))),
       rows: Math.round(rows), dotRadius, sun, phase: fx.rand.range(0, 1),
     };
-    fx.shape(posterPeel, { ...common, name: 'poster', color: 'core', color2: 'primary', p: { ...print, face: 0 } });
-    fx.shape(posterPeel, { ...common, name: 'landscape', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...print, face: 1 } });
-    fx.shape(posterPeel, { ...common, name: 'shadow', color: 'secondary', p: { ...print, face: 2 } });
-    fx.shape(posterPeel, { ...common, name: 'reverse', color: 'core', color2: 'primary', color3: 'accent', p: { ...print, face: 3 } });
+    // 3D-first: the poster sheet stands upright in space as a real plate, slightly turned off-axis, on one
+    // wall plane: the paper face, the landscape print laid proud of it and the lifted corner's cast shadow
+    // at its own tiny depth. The peeled corner (reverse and dots) is hinged about the diagonal crease: it
+    // tilts toward the viewer as the corner turns back, and its z is solved so the crease line stays glued
+    // to the sheet face while the lifted tip stands out in front. The 2D view ignores depth and facing and
+    // draws the same x, y, size and colour at every frame.
+    const face = norm(-0.18, 0.06, 1);
+    const creaseAxis = norm(1, 1, 0);
+    const flapTilt = 0.92 * curl;
+    const flapFace = spin(face, creaseAxis, -flapTilt);
+    const k = scale / 2;
+    const creaseUv = (u: number) => (1.605 - print.reach(u) * (1 - 0.2 * print.curl(u))) / Math.SQRT2;
+    const flapZ = (u: number) => 0.035 * k - creaseUv(u) * common.size(u) * Math.sin(flapTilt);
+    fx.shape(posterPeel, { ...common, name: 'poster', color: 'core', color2: 'primary', pos: [0, 0, 0], facing: face, p: { ...print, face: 0 } });
+    fx.shape(posterPeel, { ...common, name: 'landscape', color: 'primary', color2: 'secondary', color3: 'accent', pos: [0, 0, 0.012 * k], facing: face, p: { ...print, face: 1 } });
+    fx.shape(posterPeel, { ...common, name: 'shadow', color: 'secondary', pos: [0, 0, 0.022 * k], facing: face, p: { ...print, face: 2 } });
+    fx.shape(posterPeel, { ...common, name: 'reverse', color: 'core', color2: 'primary', color3: 'accent', pos: (u: number): [number, number, number] => [0, 0, flapZ(u)], facing: flapFace, p: { ...print, face: 3 } });
     const dotInk = fx.look.backdrop === 'light' && fx.look.edge > 0.2 && !fx.recoloured('dots') ? 'primary' : 'secondary';
-    fx.shape(posterPeel, { ...common, name: 'dots', color: dotInk, p: { ...print, face: 4 } });
+    fx.shape(posterPeel, { ...common, name: 'dots', color: dotInk, pos: (u: number): [number, number, number] => [0, 0, flapZ(u) + 0.01 * k], facing: flapFace, p: { ...print, face: 4 } });
     fx.sound('sweep', { at: duration * (0.075 + peelTime * 0.32), volume: 0.18 });
   },
 });

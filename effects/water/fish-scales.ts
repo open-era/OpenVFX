@@ -60,8 +60,8 @@ export default defineEffect({
   id: 'water.fish-scales',
   title: 'Shimmering fish scales',
   category: 'water',
-  kind: 'glow',
-  objects: [],
+  kind: 'wave',
+  objects: ['scales'],
   use: 'Place on the flank of a swimming fish to send waves of light across overlapping scales.',
   find: {
     en: ['fish scales shimmering in water', 'iridescent scales', 'fluttering silver fish scales', 'underwater shimmer'],
@@ -96,6 +96,12 @@ export default defineEffect({
     deepSea: {
       about: 'Broad indigo scales glow slowly in a stream of rising bubbles.',
       colors: ['#3861d4', '#19104f', '#4af8df'], params: { sweeps: 1, bubbles: 13, radius: 0.68 }, speed: 0.68,
+    },
+    waterMirror: {
+      about: 'A silvery fish reflection breaks into bright glimmers across a calm rippling surface.',
+      colors: ['#9cc9dd', '#1c4d68', '#f0fdff', '#ffffff'],
+      params: { columns: 6, spacing: 0.5, radius: 0.72, flutter: 0.05, sweeps: 4, glint: 0.51, bubbles: 4 },
+      stretch: [1.6, 0.62], speed: 0.58, glow: 1.1, intensity: 1.05,
     },
   },
   build(fx) { shimmer(fx, false); },

@@ -108,6 +108,10 @@ export default defineEffect({
       colors: ['#ff9062', '#9e4970', '#ffcb92', '#fff5dd'], params: { span: 2.45, depth: 1.15, thickness: 0.1, swell: 0.42 }, speed: 0.55 },
     sunChop: { about: 'Quick bright flecks break over closely spaced waves in a breeze.',
       params: { rows: 20, thickness: 0.105, sparkle: 0.27, swell: 1.48, drift: 1.6 }, speed: 1.45 },
+    wetGrass: { about: 'Small green-tinted glints hug a narrow waterline where wet grass meets the water.',
+      colors: ['#6db83e', '#27502f', '#cfea86', '#fffbe2'], glow: 1.25,
+      params: { span: 2.0, depth: 1.15, rows: 11, thickness: 0.12, swell: 0.36, drift: 0.85, sparkle: 0.29 },
+      parts: { sunPath: { off: true } }, speed: 0.85 },
   },
   build: reflection(false), reduced: reflection(true),
 });

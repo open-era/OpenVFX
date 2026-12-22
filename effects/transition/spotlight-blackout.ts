@@ -28,6 +28,12 @@ export default defineEffect({
     pinspot: { about: 'A tight, sharply focused light for a quick exit.', speed: 1.35, params: { radius: 0.49, feather: 0.07, focus: 0.41, spill: 0.17 } },
     footlights: { about: 'A warm wash for a slow curtain call.', parts: { pool: { colors: ['#ffb452', '#be4f14', '#ffedaf'] }, spill: { colors: '#ff982e' } }, speed: 0.75, params: { radius: 0.98, focus: 1, feather: 0.32 } },
     moonlit: { about: 'A cool blue spot with broad spill that darkens early.', parts: { pool: { colors: ['#429eff', '#143572', '#c9ffff'] }, spill: { colors: '#579fff' } }, params: { closing: 0.51, spill: 0.82, brightness: 0.56 } },
+    blueHaze: {
+      about: 'A blue spot that shrinks into lingering blue haze rather than black, for a cold, misty scene change.',
+      parts: { shade: { colors: ['#1f6bd0', '#0b3f80', '#051c38'] }, pool: { colors: ['#56aaff', '#0b5fbf', '#d8efff'] }, spill: { colors: '#4a9cff' } },
+      speed: 0.9,
+      params: { closing: 0.62, feather: 0.32, focus: 0.6, spill: 0.9, brightness: 0.72, radius: 0.86 },
+    },
   },
   build(fx) {
     const { radius, feather, focus, closing, brightness, spill } = fx.p as Record<'radius' | 'feather' | 'focus' | 'closing' | 'brightness' | 'spill', number>;

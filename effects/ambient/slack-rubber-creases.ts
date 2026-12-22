@@ -1,5 +1,5 @@
 import { defineEffect, ease } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { slackRubber } from '../../shapes/slack-rubber.ts';
 
 const duration = 1.9;
@@ -32,19 +32,19 @@ function rubber(calm: boolean) {
     };
 
     fx.shape(slackRubber, {
-      name: 'sheet', dur: duration, size, rot: tilt, glow: 0,
+      name: 'sheet', space: 'ground', pos: [0, 0, 0.01] as Vec3, dur: duration, size, rot: tilt, glow: 0,
       color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, pass: 0 },
     });
     fx.shape(slackRubber, {
-      name: 'grooves', dur: duration, size, rot: tilt, glow: 0,
+      name: 'grooves', space: 'ground', pos: [0, 0, 0.022] as Vec3, dur: duration, size, rot: tilt, glow: 0,
       color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, pass: 2 },
     });
     fx.shape(slackRubber, {
-      name: 'creases', dur: duration, size, rot: tilt, glow: 0,
+      name: 'creases', space: 'ground', pos: [0, 0, 0.036] as Vec3, dur: duration, size, rot: tilt, glow: 0,
       color: 'accent', color2: 'primary', color3: 'core', p: { ...p, pass: 1 },
     });
     fx.shape(slackRubber, {
-      name: 'glints', dur: duration, size, rot: tilt, glow: 0,
+      name: 'glints', space: 'ground', pos: [0, 0, 0.055] as Vec3, dur: duration, size, rot: tilt, glow: 0,
       color: 'core', color2: 'accent', color3: 'primary', p: { ...p, pass: 3 },
     });
     fx.sound('hiss', { at: 0.04, volume: 0.28, pitch: 0.78 });

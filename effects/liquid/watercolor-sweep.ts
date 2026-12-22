@@ -58,6 +58,7 @@ export default defineEffect({
     dryBrush: { about: 'Narrow ragged lines leave flecks of dry paper visible.', params: { tooth: 2, soak: 0.35, span: 0.33, bend: 0.34, line: 0.028 } },
     flood: { about: 'Broad overlapping blue washes pool behind a heavy edge.', colors: ['#2e97b5', '#204687', '#6dd1bd'], params: { span: 0.86, spacing: 0.19, soak: 1.35, line: 0.07 } },
     sepia: { about: 'Slow angled strokes leave a fine tea stain on a map.', colors: ['#bc743b', '#702f24', '#eca653'], speed: 0.78, params: { lean: -0.48, bend: 0.13, spacing: 0.41, line: 0.032 } },
+    cloudBleed: { about: 'Soft blue washes fray at their edges and bleed together into cloudlike blooms.', colors: ['#62aee8', '#2762ad', '#d8edfc'], speed: 0.86, params: { radius: 2.9, span: 0.74, bend: 0.36, line: 0.024, tooth: 1.75, soak: 1.3, spacing: 0.2, lean: 0.13 } },
   },
   build, reduced: build,
 });

@@ -16,7 +16,7 @@ export default defineEffect({
   events: ['water.splash'],
   timing: 'loop', duration: 5, release: 0.55,
   extent: 3.7, extentMax: 4.4, center: [0.45, -0.15],
-  kind: 'shadow', objects: ['stone', 'bed'],
+  kind: 'shadow', objects: ['bed', 'stone'],
   params: {
     radius: { default: 1, min: 0.72, max: 1.2, about: 'Half-width of the rock and scale of its projection.' },
     height: { default: 1.08, min: 0.62, max: 1.54, about: 'Height of the stationary rock above the bed.' },
@@ -44,6 +44,12 @@ export default defineEffect({
       about: 'A tall basalt outcrop casts a broad, nearly still shadow in deep water.',
       colors: ['#39649c', '#161937', '#72a5cf'], speed: 0.72,
       params: { height: 1.51, depth: 1.17, sway: 0.06, wash: 0.2, ripple: 0.28 },
+    },
+    moonlitLedge: {
+      about: 'A broad, low shelf of rock casts a short silver-blue shadow in calm moonlight.',
+      colors: ['#8fa9d6', '#1a2748', '#d6e4ff'], speed: 0.5,
+      params: { radius: 1.17, height: 0.7, length: 1.9, depth: 0.74, sway: 0.06, ripple: 0.34, wash: 0.45, bubbles: 1, growth: 0 },
+      parts: { bed: { colors: ['#3e5f8f', '#152543', '#8faed8'] } },
     },
   },
   build(fx) {

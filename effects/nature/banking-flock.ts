@@ -16,6 +16,8 @@ function flock(fx: Parameters<Builder>[0], calm: boolean) {
     const place = (column + 0.5 + (row - 1) * 0.23 + fx.rand.range(-0.095, 0.095)) / n;
     const x = (place - 0.5) * width;
     const y = height * ((1 - row) * 0.34 + 0.23 * Math.sin(5.6 * place - 1.5) + fx.rand.range(-0.09, 0.09));
+    // Fan the three flights across real Z depth with an undulating curve so the flock wheels in 3D space.
+    const z = (row - 1) * width * 0.26 + height * 0.24 * Math.cos(5.6 * place - 1.5) + fx.rand.range(-0.22, 0.22);
     const phase = fx.rand.range(0, 6.28);
     const radius = wingspan * (0.37 + 0.065 * row) * fx.rand.range(0.87, 1.12);
     const crest = 0.5 + (0.5 - place) * ripple + fx.rand.range(-0.023, 0.023);
@@ -25,10 +27,11 @@ function flock(fx: Parameters<Builder>[0], calm: boolean) {
     const leave = 0.96 - place * 0.09;
     const envelope = (u: number) => Math.max(0, Math.min(1, (u - enter) / 0.16, (leave - u) / 0.20));
     fx.shape(bankingBird, {
-      name, dur: 2.4, size: u => radius * envelope(u),
+      name, facing: 'upright', dur: 2.4, size: u => radius * envelope(u),
       pos: u => [
         x + motion * travel * (u - 0.5) * (0.84 + row * 0.16),
         y + motion * (0.32 * Math.sin(5 * u + place * 2) + 0.24 * bank(u) + 0.043 * flap(u)),
+        z + motion * (0.4 * Math.sin(3.6 * u + place * 2.2) + 0.44 * bank(u) * (row - 0.8) * 0.35 - 0.2 * travel * (u - 0.5)),
       ],
       rot: u => 0.14 * Math.cos(5.6 * place - 1.5) + motion * (roll * bank(u) - 0.13 + 0.08 * flap(u)),
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
@@ -69,6 +72,13 @@ export default defineEffect({
     gulls: { about: 'A handful of large coastal birds banking slowly in loose formation.', speed: 0.74, params: { count: 9, wingspan: 1.4, beats: 2, height: 3.6 } },
     starlings: { about: 'A tight, fast turn through a dense cloud of slate blue birds.', colors: ['#90acd3', '#505782', '#e2ebff'], speed: 1.26, params: { count: 15, wingspan: 1.28, width: 5.1, height: 2.3, roll: 1.36 } },
     sunset: { about: 'Copper feathers catch the last light in a broad, shallow turn.', colors: ['#db7753', '#773955', '#ffdf98'], params: { width: 6.7, roll: 0.52, ripple: 0.3 } },
+    paintedSwallows: {
+      about: 'Cobalt, cream and rust swallows beat their wings one after another in a painted wave across the flock.',
+      colors: ['#2b58a3', '#ead9b8', '#c74a2c'],
+      speed: 0.82,
+      outline: 0.16,
+      params: { count: 12, width: 6.2, height: 2.5, wingspan: 1.6, travel: 1.7, roll: 0.68, ripple: 0.64, beats: 6 },
+    },
   },
   build(fx) { flock(fx, false); },
   reduced(fx) { flock(fx, true); },

@@ -269,6 +269,8 @@ export default defineEffect({
   id: 'spawn.digital-assemble',
   title: 'Digital assemble',
   category: 'spawn',
+  kind: 'debris',
+  objects: [],
   use: 'A character or object is rebuilt from digital data: a floor wireframe and rising scan line snap square blocks into place from the bottom up, then melt into a fading glow. Play it at their feet.',
   find: {
     en: ['digital assemble', 'digital spawn', 'wireframe rebuild', 'hologram spawn', 'voxel spawn', 'data materialize', 'cyber teleport', 'scan rebuild'],
@@ -319,6 +321,12 @@ export default defineEffect({
       colors: ['#ffa928', '#9c3c08', '#fff078'],
       speed: 0.8,
       params: { width: 1.45, blockSize: 1.3, gridLines: 5, glow: 1.2, sparks: 18 },
+    },
+    crateScan: {
+      about: 'A precise violet inspection scan that sweeps a wide solid crate, revealing the fine wireframe mesh as it climbs with no glow column.',
+      colors: ['#b46bff', '#41208f', '#f0e2ff'],
+      speed: 0.85,
+      params: { height: 1.8, width: 1.8, blockSize: 1.05, gridLines: 8, flyIn: 0, blocks: 8, glow: 0, sparks: 6 },
     },
   },
   build(fx) {

@@ -188,6 +188,8 @@ export default defineEffect({
   id: 'shadow.watching-eyes',
   title: 'Watching eyes',
   category: 'shadow',
+  kind: 'glints',
+  objects: [],
   use: 'Unsettling ambience for dark places: pairs of glowing eyes open slowly in the shadows, glance around, blink and vanish together on stop.',
   find: {
     en: ['watching eyes', 'glowing eyes', 'eyes in the dark', 'spooky eyes', 'shadow eyes', 'creepy ambience', 'lurking', 'dark forest'],
@@ -236,6 +238,11 @@ export default defineEffect({
     crowd: {
       about: 'A whole cavern watching: eight small uneasy eyes scattered over a wide span with restless glancing.',
       params: { pairs: 8, area: 3.4, eyeSize: 0.75, drift: 1.8, wisps: 14 },
+    },
+    goldenCloud: {
+      about: 'Blinking golden eyes peering out of a thick drifting cloud of shadow: warm amber ovals wrapped in rolling smoke.',
+      colors: ['#ffd700', '#3a2600', '#fff3a0'],
+      params: { pairs: 4, slit: 0.4, eyeSize: 1.15, drift: 1.6, shroud: 1.8, wisps: 20, glints: 6 },
     },
   },
   build(fx) {

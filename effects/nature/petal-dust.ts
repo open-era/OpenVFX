@@ -26,11 +26,13 @@ function shed(fx: Fx<Params>, calm: boolean): void {
     // Stagger neighbouring petals across the breeze, keeping two different depths of fall.
     const x = ((i + fx.rand.range(0.18, 0.82)) / n * 2 - 1) * p.width;
     const y = 0.78 + (i % 2 ? 0.38 : -0.38) + fx.rand.range(-0.27, 0.27);
+    const zBase = (i % 2 ? 1 : -1) * (0.28 + 0.34 * ((i + 0.5) / n)) * (calm ? 0.6 : 1);
     const at = fx.rand.range(0, 0.23);
     const life = p.linger * fx.rand.range(0.82, 1.08);
     const vx = motion * fx.rand.range(-0.54, 0.54);
     const spin = motion * p.tumble * fx.rand.sign() * fx.rand.range(0.65, 1.15);
     const rot = fx.rand.angle();
+    const zPetal = (m: Readonly<Particle>) => zBase + (calm ? 0.04 : 0.18) * Math.sin(rot + spin * m.age);
     // Soft-edged marks lose much of their silhouette to the feathered rim.
     const size = p.size * fx.rand.range(0.9, 1.18) / Math.sqrt(fx.look.chunk)
       * (flat ? 1 : 1.58) * (calm ? 1.15 : 1);
@@ -50,11 +52,12 @@ function shed(fx: Fx<Params>, calm: boolean): void {
       m.aspect /= width;
     };
     fx.sprites({
-      ...petal, name: 'petals',
+      ...petal, name: 'petals', depthOffset: zPetal,
       each(m) { fold(m); face(m, fx.look.backdrop === 'light' ? 0.76 : 1.4); },
     });
     fx.sprites({
       ...petal, name: 'folds', rot: rot - 0.32, size: size * 0.48, aspect: 1.16,
+      depthOffset: m => zPetal(m) + 0.03,
       color: ['primary', 'primary', 'secondary', 'accent', 'accent', 'accent'],
       each(m) { fold(m); crease(m, 0.68); },
     });
@@ -65,6 +68,7 @@ function shed(fx: Fx<Params>, calm: boolean): void {
       count: p.grains * Math.sqrt(fx.intensity) * (fx.look.theme.pixel ? 0.45 : 1),
       life: Math.min(life + 0.78, 2.13 - at), dir: 0, speed: [vx - motion * p.scatter, vx + motion * p.scatter],
       spread: 1.4, size: [p.grainSize * 0.75, p.grainSize * (flat ? 1.2 : 2.3)],
+      depthOffset: m => zPetal(m) + (m.r[3] - 0.5) * 0.75 * (0.2 + 0.8 * m.u),
       color: ['primary', 'secondary', 'accent', 'primary'], glow: flat ? 0 : 0.12,
       each(m) {
         const birth = (0.49 + 0.42 * m.r[0]) * life;
@@ -122,6 +126,14 @@ export default defineEffect({
       about: 'A few large crimson petals shed bright cinders over a burned grove.',
       colors: ['#f14a39', '#bd2821', '#ffb92e'],
       params: { count: 5, fall: 1.2, size: 0.74, grainSize: 0.078 },
+    },
+    goldenGlow: {
+      about: 'Gold petals fade slowly into a lingering cloud of glowing golden dust.',
+      colors: ['#ffd54a', '#ff9e1c', '#fff2a8'],
+      glow: 4,
+      speed: 0.62,
+      params: { linger: 1.34, fall: 1, grains: 24, scatter: 0.18, grainSize: 0.08 },
+      parts: { dust: { glow: 4, size: 1.7, density: 1.2 } },
     },
   },
   build(fx) { shed(fx, false); },

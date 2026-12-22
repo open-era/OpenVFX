@@ -15,13 +15,13 @@ function reflection(calm: boolean) {
     const angle = (u: number) => u * 2 * Math.PI + phase;
     const close = { size: keys([0, 1], [0.21, 0.93], [0.73, 0], [1, 0]) };
     fx.shape(glassEdge, {
-      name: 'pane', size, close, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'pane', pos: [0, 0, -0.06], facing: 'upright', size, close, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { rim }, alpha: flat ? 1 : 0.57, glow: 0,
     });
     // Light from the back surface is displaced along the viewing angle, not delayed in time.
     for (const echo of [1, 0]) {
       fx.shape(borrowedWindow, {
-        name: echo ? 'echo' : 'reflection', size, close,
+        name: echo ? 'echo' : 'reflection', pos: [0, 0, echo ? -0.22 - split * 1.6 : 0], facing: 'upright', size, close,
         color: echo ? 'accent' : 'primary', color2: 'secondary', color3: echo ? 'primary' : 'accent',
         p: {
           offset: u => travel * Math.sin(angle(u)) + echo * split,
@@ -33,7 +33,7 @@ function reflection(calm: boolean) {
       });
     }
     fx.shape(glassSkim, {
-      name: 'streaks', size, close, color: 'accent', color2: 'core', glow: 0.14,
+      name: 'streaks', pos: [0, 0, 0.06], facing: 'upright', size, close, color: 'accent', color2: 'core', glow: 0.14,
       p: { breadth: streak, lean: lean + 0.25, offset: u => -travel * 0.18 * Math.sin(angle(u)) },
       alpha: flat ? 1 : 0.36,
     });

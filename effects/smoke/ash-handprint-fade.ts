@@ -48,7 +48,9 @@ export default defineEffect({
     const wear = keys([0, 0.63], [0.065, 0.13], [linger, 0.16], [linger + 0.29, 0.36], [0.8, 0.7], [0.96, 1.41]);
     for (const residue of [1, 0]) {
       fx.shape(ashImpression, {
-        name: residue ? 'smear' : 'print', dur: 2, size: radius, rot: tilt,
+        name: residue ? 'smear' : 'print', facing: 'upright',
+        pos: [0, 0, (residue ? -0.035 : 0.035) * radius],
+        dur: 2, size: radius, rot: tilt,
         material: 'smoke', color: 'accent', color2: 'primary', color3: 'secondary', glow: 0,
         p: { slip, slant, press: pressure, grain, wear, residue },
       });
@@ -59,6 +61,7 @@ export default defineEffect({
     fx.sprites({
       name: 'flakes', sprite: 'shard', at: shed, emit: 0.4, count: count * fx.intensity,
       from: { shape: 'line', from: [(heelX - 0.31) * radius, heelY * radius], to: [(heelX + 0.32) * radius, (heelY - 0.05) * radius] },
+      flight: { from3d: { shape: 'sphere', at: [heelX * radius, heelY * radius, 0.1 * radius], r: 0.34 * radius }, tilt: 0.38 },
       life: [0.33, 0.61], gravity: fall, drag: 1.65, dir: -Math.PI / 2 + slant, spread: 1.76,
       speed: [0.18, 0.55], size: [0.016 * radius, 0.043 * radius], spin: [-4, 4],
       sizeOver: keys([0, 0.38], [0.17, 1], [0.58, 0.7], [1, 0]),

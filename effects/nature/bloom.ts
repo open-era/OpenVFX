@@ -273,6 +273,13 @@ export default defineEffect({
       params: { radius: 0.75, flowers: 3, height: 0.65, petalPop: 2, pollen: 8, sway: 0.5 },
       volume: 0.7,
     },
+    lavender: {
+      about: 'Pale lavender blossoms rewinding: soft purple flowers rise and open in reverse, then fold shut and sink as the ring shrinks inward.',
+      colors: ['#b18cff', '#7d4fdc', '#e9dcff'],
+      reverse: true,
+      params: { flowers: 7, petals: 6, height: 1.1, sway: 1.2, petalPop: 6, pollen: 26, ringWidth: 1.2 },
+      pitch: 1.05,
+    },
   },
   build(fx) {
     make(fx, false);

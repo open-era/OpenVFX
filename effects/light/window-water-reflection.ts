@@ -165,7 +165,7 @@ export default defineEffect({
   title: 'Window lights on water',
   category: 'light',
   kind: 'reflect',
-  objects: [],
+  objects: ['windows'],
   use: 'A row of warmly flickering building or castle windows reflected as rippling light columns across dark water. Place along a lakefront, moat or harbor shoreline and stop it when leaving.',
   find: {
     en: [
@@ -225,6 +225,16 @@ export default defineEffect({
       colors: ['#ff9c38', '#1f6f8b', '#ffd166', '#fff2cc'],
       params: { windowCount: 6, span: 3, windowHeight: 0.42, arch: 0, flicker: 0.85, streakLength: 2.3, waveFreq: 8.5, waveAmp: 0.95, glitter: 20 },
     },
+    harborWake: {
+      about: 'Slow broad harbor swells rolling through long amber and cyan reflections, bending them in a wide passing wake with gentle glints.',
+      colors: ['#ffb347', '#1a7f9e', '#7fd8ff', '#fff6d8'],
+      speed: 0.55,
+      glow: 1.1,
+      params: { windowCount: 5, span: 2.9, windowHeight: 0.5, arch: 0.2, flicker: 0.55, streakLength: 2.45, waveFreq: 2.6, waveAmp: 1, glitter: 8 },
+      parts: {
+        reflection: { stretch: [1.06, 1.1] },
+      },
+    },
     stillPond: {
       about: 'Calm mirror-like pond reflections beneath two cottage windows in cool moonlit blue with gentle slow swells.',
       colors: ['#8fc0ff', '#2f5396', '#c8e2ff', '#f4f9ff'],
@@ -241,6 +251,12 @@ export default defineEffect({
       about: 'Eerie emerald Gothic tower windows flickering irregularly above dark rippling moat water.',
       colors: ['#3ee08a', '#165b4c', '#98ff6b', '#e2ffe8'],
       params: { windowCount: 3, span: 2.1, windowHeight: 0.78, arch: 1, flicker: 1, streakLength: 2.15, waveFreq: 4, waveAmp: 0.65, glitter: 6 },
+    },
+    twinklingCity: {
+      about: 'Wide modern city windows twinkling cool cyan and white with warm gold glints across shimmering harbour water.',
+      colors: ['#a8ecff', '#183a7a', '#ffc857', '#fffdf2'],
+      speed: 1.25,
+      params: { windowCount: 6, span: 3.4, windowHeight: 0.72, arch: 0, flicker: 1, streakLength: 2.55, waveFreq: 6, waveAmp: 0.6, glitter: 22 },
     },
   },
   build(fx) {

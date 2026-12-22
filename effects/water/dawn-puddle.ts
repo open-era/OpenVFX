@@ -33,6 +33,9 @@ export default defineEffect({
       params: { depth: 0.39, speed: 0.7, bank: 0.32, bands: 4, offset: -0.19 }, parts: { ripples: { off: true } } },
     copper: { about: 'A small rain pool lights up in copper and gold under a low sun.',
       colors: ['#394278', '#ff884e', '#ab426c', '#ffe69d'], params: { radius: 1.8, bank: 1, bands: 11, sun: 0.2, spread: 0.51 } },
+    violetGrass: { about: 'A violet dusk sky lies mirrored in a wide shallow wet patch with a grassy green edge.',
+      colors: ['#5a2bb0', '#c07bff', '#5ec244', '#f0dcff'],
+      params: { bank: 1, lip: 0.12, depth: 0.6, bands: 7, speed: 1.1, sun: 0.13, offset: -0.08, spread: 0.44 } },
   },
   build(fx) {
     const { radius, depth, bank, lip, sunrise, sun, offset, bands, speed, spread } = fx.p as

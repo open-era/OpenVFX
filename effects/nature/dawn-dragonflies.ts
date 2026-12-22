@@ -15,7 +15,7 @@ function morning(fx: Fx<Controls>, calm: boolean) {
   const length = fx.duration;
   const sun = (u: number) => 1.28 * k * p.sunSize * envelope(u, 0.17, 0.32);
   fx.shape(daybreakSun, {
-    name: 'sun', dur: length * 0.94, pos: [0, 0], size: sun,
+    name: 'sun', dur: length * 0.94, pos: [0, 0, -0.45 * k], facing: 'upright', size: sun,
     color: 'accent', color2: 'gold', glow: 0.12,
     p: { elevation: u => -0.34 + (calm ? 0.25 : 0.48) * ease.out(u) },
   });
@@ -31,7 +31,8 @@ function morning(fx: Fx<Controls>, calm: boolean) {
     const open = (u: number) => envelope(u, 0.12, 0.29) * k * 1.34;
     fx.shape(disc, {
       name: 'reflection', at: 0.025 * i, dur: length * 0.9 - 0.03 * i,
-      pos: u => [k * p.reflection * (x + (i === 0 ? 0 : 0.08 * shimmer(u))), -k * (0.04 + i * 0.115)],
+      space: 'ground',
+      pos: u => [k * p.reflection * (x + (i === 0 ? 0 : 0.08 * shimmer(u))), -k * (0.04 + i * 0.115), 0.015],
       size: [u => open(u) * w * p.reflection * (1 + (i === 0 ? 0 : 0.23 * shimmer(u))),
         u => open(u) * (i === 0 ? 0.056 : 0.046)],
       color: i % 2 ? 'primary' : 'secondary', color2: i % 2 ? 'accent' : 'secondary',
@@ -42,8 +43,10 @@ function morning(fx: Fx<Controls>, calm: boolean) {
   // Stagger the outside pair behind the leader, then fill the lanes between them.
   const count = Math.max(2, Math.round(p.count * k));
   const lanes = [0, -0.86, 0.89, -0.44, 0.4, -1, 0.96, -0.16, 0.65];
+  const zLanes = [0.75, -0.62, 0.9, 0.34, -0.82, 0.52, -0.68, 0.18, -0.95];
   for (let i = 0; i < count; i++) {
     const lane = count === 2 ? (i === 0 ? 0.53 : -0.58) : lanes[i % lanes.length]!;
+    const zLane = count === 2 ? (i === 0 ? 0.78 : -0.78) : zLanes[i % zLanes.length]!;
     const phase = fx.rand.angle();
     const delay = 0.018 + 0.34 * i / count;
     const dur = length * (0.76 - 0.10 * i / count);
@@ -56,11 +59,16 @@ function morning(fx: Fx<Controls>, calm: boolean) {
     const step = (u: number) => u + (calm ? 0 : 0.036 * Math.sin(u * 16 + phase));
     fx.shape(pondDragonfly, {
       name: 'dragonflies', at: delay * length, dur,
+      facing: [0.35 * lane, 0.28, 1],
       pos: u => {
         const rise = calm ? 0.27 + 0.43 * u : step(u);
         const sway = (calm ? 0.05 : 0.18) * Math.sin(turn(u));
-        return [k * (p.spread * lane * (0.69 + 0.32 * rise) + sway),
-          k * (0.12 + flight * rise + 0.16 * Math.abs(lane))];
+        const zSway = (calm ? 0.05 : 0.24) * Math.cos(turn(u));
+        return [
+          k * (p.spread * lane * (0.69 + 0.32 * rise) + sway),
+          k * (0.12 + flight * rise + 0.16 * Math.abs(lane)),
+          k * (p.spread * 0.56 * zLane * (0.55 + 0.45 * rise) + zSway),
+        ];
       },
       rot: u => -0.24 * lane - (calm ? 0.05 : 0.29) * Math.cos(turn(u)),
       size: u => k * scale * envelope(u, 0.13, 0.24) * (1 - 0.14 * u),
@@ -87,7 +95,7 @@ export default defineEffect({
   },
   events: ['spawn'],
   timing: 'once', duration: 3.6, center: [0, 1.35], extent: 2.55, extentMax: 3.5,
-  kind: 'flock', objects: ['sun', 'reflection'],
+  kind: 'flock', objects: ['sun'],
   params: {
     count: { default: 5, min: 2, max: 8, about: 'Number of dragonflies leaving the pond.' },
     span: { default: 0.63, min: 0.45, max: 0.78, about: 'Half the wingspan of a dragonfly in flight.' },
@@ -111,6 +119,13 @@ export default defineEffect({
     freeFlight: {
       about: 'A fast, high climb with no painted horizon, for use over an existing pond.',
       objects: false, speed: 1.3, params: { climb: 4.1, breadth: 1.2, flapRate: 4.6, spread: 1.38 },
+    },
+    waterEmergence: {
+      about: 'A slow, wet rise straight out of cool blue pond water with the sun still below the horizon.',
+      colors: ['#5fd8e6', '#103b52', '#8fd4ff', '#e6fbff'],
+      speed: 0.82,
+      parts: { sun: { off: true } },
+      params: { count: 3, climb: 2.6, spread: 1.38, flapRate: 2.1, reflection: 1.94, breadth: 1.05 },
     },
   },
   build: fx => morning(fx, false),

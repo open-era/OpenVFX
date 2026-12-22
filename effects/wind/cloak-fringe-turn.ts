@@ -1,8 +1,7 @@
 import { defineEffect } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 
 type Controls = 'count' | 'length' | 'spread' | 'swing' | 'fringe' | 'weight' | 'peak' | 'trim';
-type Point = [number, number];
 
 function smooth(x: number) {
   const s = Math.max(0, Math.min(1, x));
@@ -25,13 +24,21 @@ function build(fx: Fx<Controls>) {
     - 1.08 * smooth((u - peak - 0.055) / 0.23) + 0.16 * smooth((u - peak - 0.285) / 0.12));
   const fan = (u: number) => 0.21 + spread * (calm ? 0.53 + 0.15 * flare(u) : flare(u));
   const angle = (lane: number, t: number, u: number) => yaw(u - t * 0.064) + lane * fan(u - t * 0.035);
-  // All cross-sections, woven borders and knots use the same cloth coordinates.
-  const cloth = (lane: number, t: number, u: number): Point => {
+  // All cross-sections, woven borders and knots use the same draped 3D cloth coordinates.
+  const cloth = (lane: number, t: number, u: number): Vec3 => {
     const a = angle(lane, t, u);
-    const fold = 0.023 * Math.cos(15.7 * lane + phase + (calm ? 0 : 5 * u));
+    const wave = 15.7 * lane + phase + (calm ? 0 : 5 * u);
+    const fold = 0.023 * Math.cos(wave);
     const r = length * t * (1 - 0.065 * lane * lane + fold * t);
     const k = size(u);
-    return [k * (0.225 * lane + r * Math.sin(a)), k * (0.035 * lane * lane - r * Math.cos(a))];
+    const pleatZ = 0.08 * t * Math.sin(wave);
+    const billowZ = -t * (0.28 * (1 - 0.5 * lane * lane) + 0.34 * flare(u));
+    const swayZ = 0.16 * t * Math.sin(a);
+    return [
+      k * (0.225 * lane + r * Math.sin(a)),
+      k * (0.035 * lane * lane - r * Math.cos(a)),
+      k * (billowZ + pleatZ + swayZ),
+    ];
   };
 
   // The loose ends rotate later than their roots, and the outside cords kick furthest.
@@ -40,13 +47,14 @@ function build(fx: Fx<Controls>) {
     const reach = fringe * fx.rand.range(0.86, 1.08) * (i % 2 ? 0.85 : 1);
     const lag = fx.rand.range(0.07, 0.115);
     const curl = fx.rand.range(-0.12, 0.12);
-    const cord = (s: number, u: number): Point => {
-      const [x, y] = cloth(lane, 1, u);
+    const cord = (s: number, u: number): Vec3 => {
+      const [x, y, z0] = cloth(lane, 1, u);
       const v = u - lag * s;
       const a = angle(lane, 1, v) + lane * 0.33 * flare(v) + s * curl
         + (calm ? 0 : 0.19 * s * Math.sin(14 * v + lane * 2.4 + phase));
       const d = reach * s * size(u);
-      return [x + d * Math.sin(a), y - d * Math.cos(a)];
+      const kickZ = -0.22 * d * flare(v) + (calm ? 0 : 0.12 * d * Math.cos(14 * v + lane * 2.4 + phase));
+      return [x + d * Math.sin(a), y - d * Math.cos(a), z0 + kickZ];
     };
     fx.ribbon({ name: 'fringe', dur, alpha, segments: 5, path: cord, width: u => weight * size(u),
       taper: s => 0.65 + 0.61 * smooth((s - 0.21) / 0.36) - 0.91 * smooth((s - 0.78) / 0.22),
@@ -77,12 +85,13 @@ function build(fx: Fx<Controls>) {
   // A folded collar and a lozenge clasp mark the pivot even on the widest turn.
   for (const side of [-1, 1]) {
     fx.ribbon({ name: 'collar', dur, alpha, segments: 6, width: u => size(u) * 0.22,
-      path: (s, u) => [size(u) * (0.31 * side * (1 - s) + yaw(u) * 0.13 * s),
-        size(u) * (0.12 - 0.33 * s + 0.052 * Math.sin(Math.PI * s))],
+      path: (s, u): Vec3 => [size(u) * (0.31 * side * (1 - s) + yaw(u) * 0.13 * s),
+        size(u) * (0.12 - 0.33 * s + 0.052 * Math.sin(Math.PI * s)),
+        size(u) * (0.02 + 0.05 * s + 0.08 * Math.sin(Math.PI * s))],
       taper: s => 0.56 + 0.6 * Math.sin(Math.PI * s), color: ['secondary', 'primary', 'accent'], glow: 0 });
   }
   fx.ribbon({ name: 'collar', dur, alpha, segments: 2, width: u => size(u) * 0.19,
-    path: (s, u) => [size(u) * yaw(u) * 0.13, size(u) * (-0.075 - 0.245 * s)],
+    path: (s, u): Vec3 => [size(u) * yaw(u) * 0.13, size(u) * (-0.075 - 0.245 * s), size(u) * 0.09],
     taper: s => 1 - Math.abs(2 * s - 1), color: ['accent', 'core', 'accent'], glow: 0.1 });
   fx.sound('whoosh', { at: dur * (peak - 0.13), volume: 0.46 });
 }
@@ -96,7 +105,7 @@ export default defineEffect({
   },
   events: ['dash', 'hit.miss'], timing: 'once', duration: 1.65,
   center: [0, -0.8], extent: 2.22, extentMax: 2.85,
-  kind: 'sweep', objects: ['cloak', 'collar'],
+  kind: 'strips', objects: ['cloak', 'braid', 'collar'],
   params: {
     count: { default: 17, min: 9, max: 25, about: 'Number of knotted cords along the hem.' },
     length: { default: 1.48, min: 1.05, max: 1.8, about: 'Drop from collar to braid in units.' },
@@ -111,6 +120,7 @@ export default defineEffect({
     court: { about: 'A long velvet train with a heavy braid for a formal bow.', speed: 0.78, colors: ['#893d82', '#371d52', '#ffbf63'], params: { length: 1.8, trim: 0.14, spread: 0.45, peak: 0.45 } },
     scout: { about: 'A short mantle snaps around in a quick dodge.', speed: 1.32, params: { length: 1.1, fringe: 0.29, count: 11, swing: 0.76, peak: 0.28 } },
     dancer: { about: 'Long fine cords spread wide for a dance spin.', colors: ['#29c7a9', '#134a78', '#ff8470'], params: { count: 24, weight: 0.052, fringe: 0.66, spread: 0.9 } },
+    bandana: { about: 'A small red bandana whose short thick tied tails whip around a quick turn.', speed: 1.15, scale: 0.62, colors: ['#c22f2a', '#5a1216', '#f3e6cb'], params: { count: 9, length: 1.05, spread: 0.34, swing: 0.68, fringe: 0.46, weight: 0.108, peak: 0.3, trim: 0.05 } },
   },
   build, reduced: build,
 });

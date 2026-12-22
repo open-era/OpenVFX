@@ -71,6 +71,12 @@ export default defineEffect({
       about: 'Only the dust: the drone itself is out of frame, so no rotors or downdraft streaks are drawn.',
       parts: { rotor: { off: true }, downdraft: { off: true } },
     },
+    fleetRing: {
+      about: 'A shared ring of engine dust around a whole formation: the craft are out of frame, leaving one wide, even, coarse wash.',
+      colors: ['#b3a48e', '#7a6e5c', '#d9cdb8', '#f2e8d5'],
+      params: { ringRadius: 3.5, amount: 2.5, gaps: 0.25, band: 1.5, grain: 1.8, dustLift: 1.3, ridges: 0.35 },
+      parts: { rotor: { off: true }, downdraft: { off: true } },
+    },
   },
   build(fx) {
     const R = fx.p.ringRadius;

@@ -6,13 +6,19 @@ type Controls = 'radius' | 'opening' | 'height' | 'blur' | 'teeth' | 'mist' | 'd
 
 function entrance(fx: Fx<Controls>, calm: boolean) {
   const { radius, opening, height, blur, teeth, mist, drift, breath } = fx.p;
-  const size = radius * Math.sqrt(fx.intensity);
+  const k = Math.sqrt(fx.intensity);
+  const size = radius * k;
   const phase = fx.rand.angle();
   const motion = calm ? 0.14 : 1;
   const close = { size: keys([0, 1], [0.15, 0.96], [0.66, 0.16], [0.88, 0], [1, 0]) };
   for (const [layer, name] of ['arch', 'shadow', 'groundMist', 'scree'].entries()) {
+    const pos =
+      layer === 0 ? [0, 0, -0.06 * k] as const
+        : layer === 1 ? (u: number) => [0, 0, (-0.015 + 0.02 * motion * Math.sin(TAU * u + phase)) * k] as const
+          : layer === 2 ? (u: number) => [0, 0, (0.035 + 0.025 * motion * Math.cos(TAU * u)) * k] as const
+            : [0, 0, 0.065 * k] as const;
     fx.shape(caveMouth, {
-      name, size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name, size, close, pos, facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: {
         layer, opening, height, teeth, mist, tint: fx.recoloured(name) ? 1 : 0,
         blur: u => blur * (1 + 0.28 * motion * Math.cos(TAU * u + phase)),

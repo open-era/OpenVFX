@@ -69,7 +69,7 @@ export default defineEffect({
   events: ['hit.light'],
   timing: 'once', duration: 2.2,
   extent: 1.96, extentMax: 2.8, center: [0, 0.33],
-  kind: 'spray', objects: ['cushion'],
+  kind: 'motes', objects: ['cushion'],
   params: {
     count: { default: 9, min: 5, max: 14, about: 'How many feathers lift together.' },
     length: { default: 0.4, min: 0.29, max: 0.47, about: 'Half the length of a large feather.' },
@@ -97,6 +97,12 @@ export default defineEffect({
       about: 'Small golden feathers spring up in a quick narrow fan for a bird taking flight.',
       colors: ['#ffc338', '#bb691e', '#ffea84'], speed: 1.3, objects: false,
       params: { length: 0.3, spread: 1.02, count: 13, loft: 2.05, flutter: 2.13 },
+    },
+    gavelPuff: {
+      about: 'A firm strike presses a burgundy velvet cushion and snaps a quick high burst of ivory down out of it.',
+      colors: ['#f6ecd2', '#c9a46a', '#fff8e6'], speed: 1.24,
+      parts: { cushion: { colors: ['#8e2f3c', '#45141d', '#d6a85a'] } },
+      params: { cushion: 1.04, sink: 0.96, count: 11, spread: 1.56, loft: 1.96, hang: 1.52, flutter: 1.72, fluff: 18 },
     },
   },
   build: fx => puff(fx, false),

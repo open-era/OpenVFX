@@ -275,6 +275,8 @@ export default defineEffect({
   id: 'transition.burn-away',
   title: 'Burn away',
   category: 'transition',
+  kind: 'transition',
+  objects: [],
   use: 'Change scene or show defeat as the old screen burns away like paper: a glowing ragged edge chars the view, fires "covered" at full cover, then crumbles into ash flakes to reveal the new scene.',
   find: {
     en: ['burn away', 'paper burn', 'fire transition', 'ember wipe', 'scorch transition', 'ash crumble', 'scene change'],
@@ -344,6 +346,14 @@ export default defineEffect({
       about: 'A snappy tactical burn at higher speed with a tighter glowing edge and brief charred hold.',
       speed: 1.65,
       params: { hold: 0.06, raggedness: 0.35, emberWidth: 0.055, embers: 14, ash: 14 },
+    },
+    ashenVignette: {
+      about: 'An ashy black dissolve that chars the screen in scattered soot patches with a pale crumbling ash edge and no glowing embers.',
+      colors: ['#141414', '#000000', '#75777b'],
+      saturation: 0.15,
+      glow: 0.5,
+      speed: 0.85,
+      params: { scatter: 0.85, raggedness: 0.9, emberWidth: 0.06, embers: 0, ash: 56, hold: 0.16, burnShare: 0.55 },
     },
   },
   source: 'transitions/ember-burn-through',

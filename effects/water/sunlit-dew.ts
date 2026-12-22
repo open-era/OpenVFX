@@ -21,7 +21,7 @@ export default defineEffect({
   events: ['weather.rain'],
   timing: 'loop', duration: 3, release: 0.56,
   extent: 1.8, extentMax: 2.45,
-  kind: 'drops', objects: ['leaf'],
+  kind: 'glints', objects: ['leaf'],
   params: {
     count: { default: 9, min: 4, max: 12, about: 'How many beads collect on the blade.' },
     length: { default: 1.65, min: 1.32, max: 2.28, about: 'Half the span of the leaf and its dew.' },
@@ -35,6 +35,28 @@ export default defineEffect({
     mist: { about: 'Many fine droplets reflect the sky on a wide, nearly level leaf.', colors: ['#74e2ee', '#144961', '#cffdfa'], params: { count: 12, radius: 0.13, breadth: 0.51, slope: 0.02 }, speed: 0.7 },
     macro: { about: 'A close view of four heavy beads with long golden flares.', params: { count: 4, radius: 0.21, rays: 2.13, linger: 0.23 }, scale: 1.35 },
     roseDawn: { about: 'Pink dawn glances down a narrow leaf leaning the other way.', colors: ['#ffad70', '#632b65', '#fff2b8'], params: { slope: -0.36, breadth: 0.33, count: 7 }, speed: 1.25 },
+    sunsetStone: {
+      about: 'Deep amber sunset light glints on heavy dew beads across a broad, dark stone slab.',
+      colors: ['#6b5e58', '#1f1817', '#a8734c'],
+      params: { count: 7, length: 1.66, breadth: 0.55, slope: 0.04, radius: 0.205, rays: 1.92, linger: 0.26 },
+      parts: {
+        dew: { colors: ['#ffc07a', '#ff6a2e', '#fff0cc'] },
+        sparkles: { colors: ['#ffd98c', '#fff7e0'] },
+      },
+      speed: 0.8,
+      glow: 1.15,
+    },
+    candyBerries: {
+      about: 'Plump glossy candy berries in bright berry pink sparkle with dew in sweet morning light.',
+      params: { count: 12, length: 1.32, breadth: 0.55, slope: 0, radius: 0.21, rays: 2.2, linger: 0.26 },
+      parts: {
+        leaf: { off: true },
+        dew: { size: 1.45, rotation: 0.22, colors: ['#ff4f86', '#8c0f3f', '#fff4fa'] },
+        sparkles: { size: 1.4, glow: 1.4, rotation: 0.22, colors: ['#fff7fb', '#ffd9e8'] },
+      },
+      speed: 0.85,
+      glow: 1.15,
+    },
   },
   build(fx) {
     const { count, length, breadth, slope, radius, rays, linger } = fx.p as Record<'count' | 'length' | 'breadth' | 'slope' | 'radius' | 'rays' | 'linger', number>;

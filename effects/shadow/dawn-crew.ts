@@ -61,8 +61,8 @@ export default defineEffect({
   events: ['level.start'],
   timing: 'once', duration,
   extent: 2.65,
-  kind: 'sweep',
-  objects: ['workers', 'ground', 'sun'],
+  kind: 'shadow',
+  objects: ['ground', 'workers'],
   params: {
     count: { default: 3, min: 1, max: 3, about: 'Number of workers casting shadows.' },
     spread: { default: 0.415, min: 0.34, max: 0.48, about: 'Spacing between neighbouring pairs of boots.' },
@@ -77,6 +77,7 @@ export default defineEffect({
     leafBed: { about: 'A lone long shadow recedes over a carpet of green leaves at sunrise.', colors: ['#83be49', '#226155', '#ffdc72', '#fff7c2'], params: { count: 1, leaves: 1, length: 0.86, slant: -0.39 } },
     daybreak: { about: 'Two workers greet a large apricot sun on a slow morning shift.', colors: ['#ff9859', '#694b76', '#ffda6b', '#fff9de'], params: { count: 2, sun: 0.285, pace: 0.84, slant: -0.29 }, speed: 0.74 },
     quickShift: { about: 'A tight crew casts steep shadows under a small sun for a quick time skip.', speed: 1.55, params: { spread: 0.345, slant: 0.08, sun: 0.16, pace: 0.49, length: 0.54 } },
+    stoneSentinel: { about: 'A lone sandstone figure stands at sunrise while its long shadow shortens back to its feet.', colors: ['#e2b877', '#565064', '#fff0cf', '#fff8e8'], params: { count: 1, length: 0.87, slant: 0.06, sun: 0.28, pace: 0.86, leaves: 0, shade: 0.1 }, parts: { workers: { saturation: 0.55, brightness: 0.95 } }, speed: 0.92 },
   },
   build(fx) { dawn(fx, false); },
   reduced(fx) { dawn(fx, true); },

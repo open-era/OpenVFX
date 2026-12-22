@@ -1,5 +1,32 @@
 import { defineShape } from '../core/define.ts';
 
+type PlateSolid = {
+  readonly kind: 'extrude';
+  readonly outline: readonly [number, number][];
+  readonly depth: number;
+  readonly bevel: number;
+};
+
+/** Beveled chamfered steel slab tucked right behind dewSteel. Outline is [right, up]. */
+export function buildSteelPlateSolid(): PlateSolid {
+  const s = 0.95;
+  return {
+    kind: 'extrude',
+    outline: [
+      [-0.81 * s, -0.65 * s],
+      [0.81 * s, -0.65 * s],
+      [0.94 * s, -0.52 * s],
+      [0.94 * s, 0.52 * s],
+      [0.81 * s, 0.65 * s],
+      [-0.81 * s, 0.65 * s],
+      [-0.94 * s, 0.52 * s],
+      [-0.94 * s, -0.52 * s],
+    ],
+    depth: 0.16,
+    bevel: 0.02,
+  };
+}
+
 export const dewSteel = defineShape({
   name: 'dew-steel',
   about: 'A brushed plate with clipped corners, a rolled lip and two inset fasteners.',

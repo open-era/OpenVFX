@@ -1,5 +1,6 @@
 import { defineEffect } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
+import { ring } from '../../shapes/basic.ts';
 import { serpentHide } from '../../shapes/serpent-hide.ts';
 
 function breathing(motion: number) {
@@ -10,11 +11,19 @@ function breathing(motion: number) {
     const phase = fx.rand.range(-0.14, 0.14);
     const p = { rows, depth, bend, lift, breath, lag, phase, motion };
     const close = { size: (u: number) => Math.max(0, 1 - u * 1.32) ** 2 };
-    fx.shape(serpentHide, { name: 'fins', size, close, p: { ...p, pass: 0 },
+    const yLift = 0.39 * size;
+    const pulse = (u: number) => 0.94 + 0.06 * Math.sin(Math.PI * 2 * (u + phase)) * motion;
+    fx.shape(ring, {
+      name: 'reflections', space: 'ground', pos: [0, 0, 0], close,
+      size: [u => size * 1.06 * pulse(u), u => size * 0.3 * pulse(u)],
+      color: 'accent', color2: 'core', glow: 0.34,
+      p: { radius: 0.85, width: 0.036, bloom: 0.85 },
+    });
+    fx.shape(serpentHide, { name: 'fins', pos: [0, yLift, -0.09 * size], facing: 'upright', size, close, p: { ...p, pass: 0 },
       color: 'secondary', color2: 'accent', color3: 'primary', glow: 0 });
-    fx.shape(serpentHide, { name: 'scales', size, close, p: { ...p, pass: 1 },
+    fx.shape(serpentHide, { name: 'scales', pos: [0, yLift, 0], facing: 'upright', size, close, p: { ...p, pass: 1 },
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0 });
-    fx.shape(serpentHide, { name: 'reflections', size, close, p: { ...p, pass: 2 },
+    fx.shape(serpentHide, { name: 'reflections', pos: [0, yLift, 0.08 * size], facing: 'upright', size, close, p: { ...p, pass: 2 },
       color: 'accent', color2: 'core', glow: 0.32 });
     fx.sound('rain', { loop: true, volume: 0.12, pitch: 0.62 });
   };
@@ -33,8 +42,9 @@ export default defineEffect({
   timing: 'loop',
   duration: 3,
   release: 0.65,
-  extent: 2.2,
-  extentMax: 2.9,
+  extent: 2.35,
+  extentMax: 3.1,
+  center: [0, 0.8],
   kind: 'deform',
   objects: ['fins', 'scales'],
   params: {

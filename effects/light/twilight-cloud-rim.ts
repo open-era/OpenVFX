@@ -1,5 +1,7 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { twilightCloud } from '../../shapes/twilight-cloud.ts';
+import { disc } from '../../shapes/basic.ts';
+import { buildCloudBankSolid, twilightCloud } from '../../shapes/twilight-cloud.ts';
+
 
 export default defineEffect({
   id: 'light.twilight-cloud-rim',
@@ -12,7 +14,7 @@ export default defineEffect({
   },
   events: [],
   timing: 'once', duration: 2.4, extent: 2.6, extentMax: 3.1,
-  kind: 'glow', objects: ['cloud'],
+  kind: 'rim', objects: ['cloud'],
   params: {
     radius: { default: 2.6, min: 1.8, max: 3.1, about: 'Half span of the illuminated sky patch.' },
     breadth: { default: 0.83, min: 0.63, max: 0.91, about: 'Spread of the cloud bank across the patch.' },
@@ -39,6 +41,11 @@ export default defineEffect({
       params: { radius: 1.9, height: 0.69, thickness: 0.032, change: 0.6 }, speed: 1.32,
       parts: { spill: { off: true } },
     },
+    crimsonDusk: {
+      about: 'A warm golden sunset glow deepens to crimson across the cloud bank.',
+      colors: ['#ffb63d', '#e03122', '#5c1f2a', '#ffd9a0'],
+      params: { radius: 2.75, height: 0.9, thickness: 0.066, reach: 0.18, change: 0.58 }, speed: 0.9,
+    },
   },
   build(fx) {
     const { radius, breadth, height, thickness, reach, change, folds } = fx.p;
@@ -51,24 +58,45 @@ export default defineEffect({
     };
     const contour = { breadth, height, thickness, reach, phase, drift, folds };
     const flat = fx.look.solid > 0;
+    const S = radius * Math.sqrt(fx.intensity);
+    // The cloud stays centred on its play point; the solid bank sits behind the painted face, in depth only.
+    const back = 1.05 * Math.sqrt(fx.intensity) * (2 - Math.sqrt(3));
+    const faceZ = -back + 0.02 * S;
+    const driftJit = fx.rand.range(-0.008, 0.008);
+    const cloudSolid = buildCloudBankSolid(breadth, height, 8, 5);
+    const cloudColors = {
+      color: fx.recoloured('cloud') || flat ? 'accent' as const : 'secondary' as const,
+      color2: fx.recoloured('cloud') ? 'primary' as const : flat ? 'core' as const : 'accent' as const,
+      color3: fx.recoloured('cloud') ? 'secondary' as const : 'primary' as const,
+    };
     const lightColors = (name: string) => ({
       color: fx.recoloured(name) ? 'primary' : 'gold',
       color2: fx.recoloured(name) ? 'secondary' : flat ? 'accent' : 'primary',
       color3: 'core',
     } as const);
+    // Backlight spill rests slightly behind the 3D cloud crest.
     fx.shape(twilightCloud, {
-      ...common, name: 'spill', ...lightColors('spill'), glow: 0.52,
-      p: { ...contour, pass: 0 },
+      ...common, name: 'spill', facing: 'upright', pos: [0, 0, faceZ - 0.14 * S], ...lightColors('spill'), glow: 0.52,
+      p: { ...contour, drift: drift + driftJit, pass: 0 },
+    });
+    // Sculpted 3D cumulus cloud bank extending backward along +away behind the original dark violet cloud face.
+    // On flat themes (toon/pixel) fade by size alone so flat-fades passes without grey ghosting.
+    fx.mesh({
+      name: 'cloud', dur: 2.4, pos: [0, back, 0], geometry: cloudSolid,
+      size: common.size, alpha: flat ? 1 : keys([0, 0], [0.16, 1], [0.77, 1], [0.89, 0]),
+      variation: 0, spin: 0, speed: 0, lift: 0, drag: 0, gravity: 0,
+      ...cloudColors, rim: 0.22, emissive: 0,
+      // Flat hosts already paint the cloud face below: a sub-pixel stand-in replaces the solid's outline there.
+      fallback: { shape: disc, spec: { dur: 2.4, pos: [0, 0], size: 1e-4, alpha: common.alpha, color: cloudColors.color, glow: 0 } },
     });
     fx.shape(twilightCloud, {
-      ...common, name: 'cloud', color: fx.recoloured('cloud') || flat ? 'accent' : 'secondary',
-      color2: fx.recoloured('cloud') ? 'primary' : flat ? 'core' : 'accent',
-      color3: fx.recoloured('cloud') ? 'secondary' : 'primary', glow: 0,
-      p: { ...contour, pass: 1, paint: fx.recoloured('cloud') ? 1 : 0 },
+      ...common, name: 'cloud', facing: 'upright', pos: [0, 0, faceZ], ...cloudColors, glow: 0,
+      p: { ...contour, drift: drift + driftJit, pass: 1, paint: fx.recoloured('cloud') ? 1 : 0 },
     });
+    // Luminous rim hugs tightly just in front of the cloud face.
     fx.shape(twilightCloud, {
-      ...common, name: 'rim', ...lightColors('rim'), glow: 0.25,
-      p: { ...contour, pass: 2 },
+      ...common, name: 'rim', facing: 'upright', pos: [0, 0, faceZ + 0.03 * S], ...lightColors('rim'), glow: 0.25,
+      p: { ...contour, drift: drift + driftJit, pass: 2 },
     });
     fx.sound('chime' as Parameters<typeof fx.sound>[0], { at: change * 2.4, volume: 0.28 });
   },

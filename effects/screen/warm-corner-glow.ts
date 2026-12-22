@@ -14,7 +14,7 @@ export default defineEffect({
   timing: 'once',
   duration: 2,
   extent: 1,
-  kind: 'glow',
+  kind: 'wash',
   objects: [],
   params: {
     reach: { default: 0.78, min: 0.48, max: 0.91, about: 'Outer spread along each edge as a fraction of half the screen.' },
@@ -39,6 +39,11 @@ export default defineEffect({
       about: 'A quick rosy blush without edge streaks marks a gentle recovery.',
       colors: ['#ff6781', '#a94376', '#ffbd9b', '#fff1e8'], speed: 1.45,
       parts: { spill: { off: true } }, params: { rise: 0.16, bloom: 0.66 },
+    },
+    closingAmber: {
+      about: 'Warm amber edge lights snap open wide, then contract toward the corners as they fade.',
+      colors: ['#ff8a3d', '#c93f1c', '#ffc66b', '#fff2d2'], speed: 0.75,
+      params: { reach: 0.91, bloom: 0.62, width: 0.11, strength: 1.02, rise: 0.14, linger: 0.5 },
     },
   },
   build: lightCorners(false),

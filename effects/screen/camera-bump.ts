@@ -93,6 +93,11 @@ export default defineEffect({
       params: { direction: 1.42, kick: 0.037, span: 0.32, weight: 0.018, rimDepth: 0.12 },
       parts: { echo: { off: true } }, speed: 1.35, volume: 0.4,
     },
+    lowTremor: {
+      about: 'A low, slow tremor that tapers to stillness with fine thin corners and faint cooling edge pressure.',
+      params: { direction: -0.35, kick: 0.032, rebound: 0.5, attack: 0.09, span: 0.36, weight: 0.017, rimDepth: 0.13 },
+      colors: ['#a9c7de', '#3d566b', '#e6f2fb'], speed: 0.5, intensity: 0.74,
+    },
   },
   build(fx) { play(fx, false); },
   reduced(fx) { play(fx, true); },

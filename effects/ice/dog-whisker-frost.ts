@@ -37,7 +37,7 @@ export default defineEffect({
     const weight = Math.sqrt(fx.intensity);
     const close = (u: number) => smooth((0.945 - u) / 0.15);
     const body = (u: number) => smooth(u / 0.105) * close(u);
-    fx.shape(dogMuzzle, { name: 'muzzle', size: u => muzzle * body(u), color: 'primary', color2: 'secondary', color3: 'core', glow: 0 });
+    fx.shape(dogMuzzle, { name: 'muzzle', pos: u => [0, 0, 0.08 * body(u)], facing: 'upright', size: u => muzzle * body(u), color: 'primary', color2: 'secondary', color3: 'core', glow: 0 });
 
     for (const side of [-1, 1]) for (let i = 0; i < rows; i++) {
       const row = i / (rows - 1);
@@ -46,12 +46,14 @@ export default defineEffect({
       const reach = length * (1 - 0.16 * Math.abs(h)) * fx.rand.range(0.93, 1.035);
       const lift = h * spread + fx.rand.range(-0.05, 0.05);
       const arch = bend * fx.rand.range(0.76, 1.14);
+      const zYaw = (i % 2 ? 0.34 : -0.34) + h * 0.22 + fx.rand.range(-0.1, 0.1);
       const start = 0.09 + 0.085 * row + fx.rand.range(0, 0.055);
       const front = (u: number) => smooth((u - start) / freeze);
-      // The bare hair, the moving frost line and each pendant share the same bend under load.
-      const path = (s: number, u: number): [number, number] => {
+      // The bare hair, the moving frost line and each pendant share the same 3D curve under load.
+      const path = (s: number, u: number): [number, number, number] => {
         const y = muzzle * (0.02 - 0.43 * row) + lift * s + arch * s * (3.4 - 4 * s) - crystal * front(u) * s * s;
-        return [side * (root + reach * s) * body(u), y * body(u)];
+        const z = 0.08 + reach * (zYaw * s + 0.12 * Math.sin(Math.PI * s) - 0.16 * s * s);
+        return [side * (root + reach * s) * body(u), y * body(u), z * body(u)];
       };
       fx.ribbon({ name: 'whiskers', path, segments: 12, head: close, alpha: close, width: u => 0.046 * body(u),
         taper: s => 1 - 0.54 * s, color: ['secondary', 'primary', 'primary'], glow: 0 });
@@ -70,9 +72,9 @@ export default defineEffect({
         const glint = (u: number) => smooth(1 - Math.abs(u - start - freeze * (0.17 + 0.86 * s)) / 0.072);
         fx.ribbon({ name: 'crystals', segments: 3, alpha: close,
           path: (t, u) => {
-            const [x, y] = path(s, u);
+            const [x, y, z] = path(s, u);
             const drop = (0.31 - 1.46 * t) * hang * grain(u);
-            return [x - tilt * drop, y + drop];
+            return [x - tilt * drop, y + drop, z];
           },
           width: u => grain(u) * (1.24 + 0.45 * glint(u)),
           taper: t => Math.min(0.26 + t * 2.35, (1 - t) * 1.5),

@@ -31,6 +31,16 @@ export const lanternMist = defineShape({
 }`,
 });
 
+/** Blank fallback for the 3D volumetric mist: flat views draw the painted mist swirl instead, so nothing extra shows. */
+export const lanternMistBlank = defineShape({
+  name: 'lantern-mist-blank',
+  about: 'An empty picture used as the volumetric mist fallback while the painted swirl draws the mist in flat views.',
+  params: {},
+  glsl: `vec4 shape(vec2 uv) {
+  return vec4(0.0);
+}`,
+});
+
 export const lanternCurls = defineShape({
   name: 'lantern-mist-curls',
   about: 'Bright curling filaments riding the spiral inside the lantern glass.',

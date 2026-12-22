@@ -56,15 +56,15 @@ export default defineEffect({
     };
     const glow = fx.look.edge > 0.2 ? Math.min(1, Math.sqrt(fx.intensity) * 0.65) : 0;
     fx.shape(dataTape, {
-      name: 'strips', dur, size: quad, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'strips', facing: 'upright', pos: [0, 0, -0.024 * quad], dur, size: quad, color: 'secondary', color2: 'primary', color3: 'accent',
       glow: 0.24 * glow, p: { ...layout, pass: 0 },
     });
     fx.shape(dataTape, {
-      name: 'digits', dur, size: quad, color: 'accent', color2: 'core', color3: 'primary',
+      name: 'digits', facing: 'upright', pos: [0, 0, 0.004 * quad], dur, size: quad, color: 'accent', color2: 'core', color3: 'primary',
       glow, p: { ...layout, pass: 1 },
     });
     fx.shape(dataTape, {
-      name: 'readHeads', dur, size: quad, color: 'accent', color2: 'primary', color3: 'core',
+      name: 'readHeads', facing: 'upright', pos: [0, 0, 0.032 * quad], dur, size: quad, color: 'accent', color2: 'primary', color3: 'core',
       glow, p: { ...layout, pass: 2 },
     });
 
@@ -78,6 +78,7 @@ export default defineEffect({
         name: 'looseBits', sprite: 'shard', at: time, emit: 0.1,
         count: fragments * fx.intensity / 6, life: [0.19, Math.min(0.37, 1.32 - time)],
         from: { shape: 'box', w: length * 0.19, h: height * 1.76, at: [x, 0] },
+        depthOffset: (pt) => 0.08 * quad + (pt.r[3]! - 0.5) * 0.85 * quad,
         dir: Math.PI, spread: 1.32, speed: [0.65, 1.85], drag: 2.8, gravity: -1.2,
         rot: 0, size: [size, size * 1.48], aspect: [1, 2.15],
         sizeOver: keys([0, 0.55], [0.16, 1], [0.52, 0.83], [1, 0]), alphaOver: fade(0.12, 0.38),

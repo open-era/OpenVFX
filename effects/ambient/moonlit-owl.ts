@@ -59,14 +59,15 @@ function make(fx: Fx<Params>): void {
     return -0.12 + 1.36 * ease.inOut(t) + glintShift;
   };
 
-  // ---- 1. Moon in the night sky: stays in place while the effect travels across the frame.
+  // ---- 1. Moon in the night sky: stays in place far behind the owl while the effect travels across the frame.
   const moonRad = 0.88 * k * p.moonSize;
   fx.shape(moonDisc, {
     name: 'moon',
+    facing: 'camera',
     dur: D,
     pos: (u) => {
       const m = pathAt(u * D);
-      return [MOON_X - m[0], MOON_Y + seedMoon - m[1]];
+      return [MOON_X - m[0], MOON_Y + seedMoon - m[1], -0.95 * k];
     },
     size: (u) => moonRad * (0.72 + 0.28 * ease.outCubic(clamp01(u / 0.12)))
       * (1 - 0.28 * ease.in(clamp01((u - 0.80) / 0.14))),
@@ -99,6 +100,7 @@ function make(fx: Fx<Params>): void {
     name: 'feathers', sprite: 'shard', world: true, dur: D - 1.45,
     rate: p.featherCount * fx.intensity,
     life: [0.7, 1.35], from: { shape: 'disc', r: 0.16 * k * wingSpan },
+    depthOffset: (pt) => (pt.r[0] - 0.5) * 0.84 * k,
     speed: [0.15, 0.5], drag: 1.5, gravity: 0.28, rot: [0, TAU], spin: [-3.2, 3.2],
     size: [0.045 * k, 0.085 * k], aspect: [1.7, 2.5],
     sizeOver: keys([0, 0.25], [0.2, 1], [0.72, 0.8], [1, 0]),
@@ -110,6 +112,7 @@ function make(fx: Fx<Params>): void {
     name: 'motes', sprite: 'mote', world: true, dur: D - 1.15,
     rate: p.moteCount * fx.intensity,
     life: [0.5, 1.05], from: { shape: 'disc', r: 0.20 * k * wingSpan },
+    depthOffset: (pt) => (pt.r[0] - 0.5) * 0.92 * k,
     speed: [0.2, 0.7], drag: 1.4, gravity: 0.22,
     size: [0.055 * k, 0.12 * k],
     sizeOver: keys([0, 0.3], [0.2, 1], [0.75, 0.8], [1, 0]),
@@ -119,8 +122,9 @@ function make(fx: Fx<Params>): void {
   // ---- 5. The owl itself, gliding across the moon with moonlight tracing its wing edges.
   fx.shape(moonOwl, {
     name: 'owl',
+    facing: 'upright',
     dur: D,
-    pos: (u) => [0, bobAt(u)],
+    pos: (u) => [0, bobAt(u), 0],
     rot: headingAt,
     size: 1.48 * k * wingSpan,
     color: 'secondary', color2: 'accent', color3: 'core',

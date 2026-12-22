@@ -134,7 +134,7 @@ export default defineEffect({
   use: 'Place midway between two walls to show a train of light waves striking each surface and reflecting back.',
   find: { en: ['light waves bouncing between walls', 'reflected wavefronts', 'light pulse between mirrors', 'bouncing light waves'],
     zh: ['光波在两墙间反弹', '光波来回反射', '镜间光脉冲', '反射波前'] },
-  events: ['spell.cast', 'shield.hit'], kind: 'wave', objects: ['reflectors'], elemental: true,
+  events: ['spell.cast', 'shield.hit'], kind: 'sweep', objects: ['reflectors'], elemental: true,
   timing: 'once', duration: 2.8, extent: 2.5, extentMax: 3.6,
   params: {
     gap: { default: 3.36, min: 2.4, max: 4.4, about: 'Distance between the two reflecting surfaces.' },
@@ -153,6 +153,13 @@ export default defineEffect({
       colors: ['#ac83ff', '#5354c4', '#f597ff'], params: { gap: 4.2, height: 1.46, fronts: 6, bend: 0.32, passes: 2 }, speed: 0.82 },
     laserPair: { about: 'Two narrow red pulses shuttle rapidly through a short mirror cavity.',
       colors: ['#ff4439', '#ab235c', '#ffae58'], params: { passes: 5, fronts: 2, bend: 0.11, gap: 2.48, height: 0.91, spacing: 0.16 } },
+    shockRings: { about: 'Cold bright shock rings rebound tightly between two tall walls in a fast, thick-banded train.',
+      colors: ['#7fe9ff', '#2f4bbb', '#ffffff', '#d9fbff'],
+      params: { gap: 4.0, height: 1.5, fronts: 6, spacing: 0.092, bend: 0.36, thickness: 0.15, passes: 3 }, speed: 1.12, intensity: 1.1 },
+    pulleyRope: { about: 'A warm hemp-coloured rope tremor runs to the far post and rebounds back along the line like a wave off a pulley.',
+      colors: ['#dba05a', '#7a4a22', '#ffcd6a', '#ffe6ae'],
+      params: { gap: 4.2, height: 0.94, fronts: 2, spacing: 0.13, bend: 0.1, thickness: 0.085, passes: 2, cup: 0 },
+      parts: { radiance: { off: true } }, speed: 0.9, intensity: 1.08 },
   },
   build: draw, reduced: draw,
 });

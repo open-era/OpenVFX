@@ -15,7 +15,7 @@ export default defineEffect({
   events: ['water.splash'],
   timing: 'once', duration: 3.6,
   extent: 3.05, extentMax: 4.15,
-  kind: 'shadow', objects: ['snow'],
+  kind: 'shadow', objects: [],
   params: {
     count: { default: 3, min: 1, max: 5, about: 'Number of snow bowls thawing in the patch.' },
     radius: { default: 1, min: 0.74, max: 1.19, about: 'Radius of the main bowl before the thaw.' },
@@ -31,6 +31,7 @@ export default defineEffect({
     lastDrift: { about: 'One deep, slow-melting hollow casts a long evening shadow.', params: { count: 1, radius: 1.19, depth: 0.47, length: 1.65, thawTime: 0.75 }, speed: 0.78 },
     slush: { about: 'A scatter of shallow cups quickly gives way to wide puddles.', params: { count: 5, radius: 0.8, depth: 0.21, length: 0.55, thawTime: 0.45, runoff: 1.58 } },
     glacier: { about: 'Thick blue ice shelves rim small pools in a pair of shaded hollows.', colors: ['#8fccea', '#344573', '#65bae3', '#f2fcff'], params: { count: 2, lip: 0.49, runoff: 0.97, roughness: 1.42 } },
+    sunlitRims: { about: 'Warm low sun lights bright golden rims around shallow snow hollows that melt slowly.', colors: ['#ffd27a', '#3d3468', '#ffe9b0', '#fffbe8'], params: { count: 4, radius: 0.9, spread: 1.04, depth: 0.44, lip: 0.51, length: 0.86, thawTime: 0.75, runoff: 0.91, roughness: 0.76 }, speed: 0.85 },
   },
   build(fx) {
     const { count, radius, spread, depth, lip, length, thawTime, runoff, roughness } = fx.p as Record<
@@ -55,21 +56,21 @@ export default defineEffect({
 
     for (const { x, y, snow, reach, detail } of bowls) {
       fx.shape(thawBasin, {
-        name: 'shadows', glow: 0, color: fx.recoloured('shadows') ? 'secondary' : 'dark', color2: 'secondary',
-        pos: u => [x+0.5*snow(u)*reach(u), y-0.32*snow(u)*reach(u)],
+        name: 'shadows', space: 'ground', glow: 0, color: fx.recoloured('shadows') ? 'secondary' : 'dark', color2: 'secondary',
+        pos: u => [x+0.5*snow(u)*reach(u), y-0.32*snow(u)*reach(u), 0.01],
         size: [u => snow(u)*(1.12+0.5*reach(u)), u => snow(u)*(0.67+0.32*reach(u))],
         p: { ...detail, pass: 0, reach },
       });
     }
     for (const { x, y, wet, detail } of bowls) {
       fx.shape(thawBasin, {
-        name: 'meltwater', pos: [x, y], glow: 0, color: 'secondary', color2: fx.recoloured('meltwater') ? 'primary' : water, color3: 'core',
+        name: 'meltwater', space: 'ground', pos: [x, y, 0.025], glow: 0, color: 'secondary', color2: fx.recoloured('meltwater') ? 'primary' : water, color3: 'core',
         size: [u => wet(u)*1.26, u => wet(u)*0.74], p: { ...detail, pass: 1 },
       });
     }
     for (const { x, y, snow, detail } of bowls) {
       fx.shape(thawBasin, {
-        name: 'snow', pos: [x, y], glow: 0, color: 'core', color2: 'primary',
+        name: 'snow', space: 'ground', pos: [x, y, 0.055], glow: 0, color: 'core', color2: 'primary',
         color3: fx.recoloured('snow') || fx.look.solid === 0 ? 'secondary' : 'accent',
         size: [u => snow(u)*1.19, u => snow(u)*1.15], p: { ...detail, pass: 2, frost: fx.recoloured('snow') ? 0 : 0.91 },
       });

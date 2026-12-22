@@ -16,7 +16,9 @@ function bubbles(fx: Builder, calm: boolean) {
       return calm ? 0.65 + 0.2 * Math.cos(distance) : Math.exp(-3 * distance * distance);
     };
     fx.shape(bubbleFocus, {
-      name: names[plane], dur: 2, size, color: paints[plane]!, color2: 'core', color3: paints[(plane + 1) % 3]!,
+      name: names[plane], dur: 2, size, facing: 'upright',
+      pos: [0, 0, (plane - 1) * 0.36 * size],
+      color: paints[plane]!, color2: 'core', color3: paints[(plane + 1) % 3]!,
       glow: 0.48, alpha: fx.look.solid > 0 ? 1 : fade(0.14, 0.22),
       p: {
         plane, count: Math.round(count), radius, spread, breadth: width, focus: sharpness,

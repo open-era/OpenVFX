@@ -40,14 +40,33 @@ export default defineEffect({
     const row = (t: number) => r * wash(t / dur);
     const column = (t: number) => 1.29 * row(t) + gap(t);
 
+    const slab = (t: number) => Math.max(0.14, depth * 1.4) * row(t);
+    const tileZ = (side: number, t: number) => (calm ? 0 : (side === 0 ? 0.16 : -0.16) * (gap(t) / Math.max(0.45, travel)));
+
+    // Give each sliding tile a layered backing slab so the meld reads as thick upright pieces in 3D.
     for (const side of [-1, 0, 1]) {
       const offset = fx.rand.range(-0.025, 0.025);
+      for (const back of [1, 0.5]) {
+        fx.shape(mahjongTile, {
+          name: side === 0 ? 'dragon' : 'circles', dur, facing: 'upright',
+          pos: u => {
+            const t = u * dur;
+            return [side * column(t), side === 0 ? 0.62 * gap(t) : 0, tileZ(side, t) - back * slab(t)];
+          },
+          rot: u => side * leanAt(u * dur), size: u => row(u * dur),
+          color: side === 0 ? 'accent' : 'secondary', color2: 'primary', color3: 'core', glow: 0,
+          p: { dragon: side === 0 ? 1 : 0, mark, depth, back, shine: -2 },
+        });
+      }
       fx.shape(mahjongTile, {
-        name: side === 0 ? 'dragon' : 'circles', dur,
-        pos: u => [side * column(u * dur), side === 0 ? 0.62 * gap(u * dur) : 0],
+        name: side === 0 ? 'dragon' : 'circles', dur, facing: 'upright',
+        pos: u => {
+          const t = u * dur;
+          return [side * column(t), side === 0 ? 0.62 * gap(t) : 0, tileZ(side, t)];
+        },
         rot: u => side * leanAt(u * dur), size: u => row(u * dur),
         color: side === 0 ? 'accent' : 'secondary', color2: 'primary', color3: 'core',
-        p: { dragon: side === 0 ? 1 : 0, mark, depth,
+        p: { dragon: side === 0 ? 1 : 0, mark, depth, back: 0,
           shine: u => calm ? -2 : (u * dur - slide - 0.09 * side - offset) * 5.8 },
       });
     }
@@ -64,18 +83,19 @@ export default defineEffect({
           const a = leanAt(t);
           const x = 0.56 * Math.cos(a) - 0.73 * Math.sin(a);
           const y = 0.73 * Math.cos(a) + 0.56 * Math.sin(a);
-          return [side * (column(t) + row(t) * x), row(t) * y];
+          return [side * (column(t) + row(t) * x), row(t) * y, tileZ(side, t) + 0.06 * k];
         },
         size: u => glint * k * peak(u), rot: u => side * (calm ? 0 : 0.42 * (u - 0.5)),
       });
       const contact = bump(0.28);
       fx.shape(tileGlint, {
         name: 'glints', at: slide + side * 0.061, dur: 0.36, color: 'core', color2: 'primary', glow: 0.9,
-        pos: [side * 0.645 * r, 0.78 * r], size: u => 1.35 * glint * k * contact(u),
+        pos: [side * 0.645 * r, 0.78 * r, 0.08 * k], size: u => 1.35 * glint * k * contact(u),
       });
       fx.sprites({
         name: 'flecks', at: slide, emit: 0.07, count: count * fx.intensity, sprite: 'flare',
         from: { shape: 'point', at: [side * 0.645 * r, 0.68 * r] }, dir: Math.PI / 2 - side * 0.34, spread: 2.5,
+        depthOffset: p => (p.r[3] - 0.5) * 0.55 * k * p.u + 0.05 * k,
         life: [0.22, 0.42], speed: calm ? [0.4, 1.5] : [1.5, 5], gravity: 4, drag: 2.6,
         size: [0.105 * k, 0.205 * k], sizeOver: fall(0.42), color: ['accent', 'primary', 'secondary'], glow: 0.55,
       });

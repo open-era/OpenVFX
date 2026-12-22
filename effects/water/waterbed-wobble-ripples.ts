@@ -283,6 +283,37 @@ export default defineEffect({
       speed: 1.25,
       params: { ringSpacing: 0.28, wobbleSpeed: 1.45, sheenGlints: 30 },
     },
+    riverWallEcho: {
+      about: 'River ripples roll across dark water and rebound clearly off a stone embankment wall.',
+      colors: ['#0c5064', '#6a737c', '#a6eaef', '#e8faf6'],
+      speed: 0.88,
+      params: {
+        bedWidth: 2.55, bedDepth: 1.05, ringSpacing: 0.44, settleTime: 0.92,
+        dipDepth: 0.45, bounceStrength: 1.4, wobbleSpeed: 0.85, sheenGlints: 0,
+      },
+      parts: {
+        bedFrame: { colors: { secondary: '#6a737c', accent: '#3f474e', core: '#c4cdd4' }, glow: 0.1 },
+        vinylSurface: { glow: 0.6 },
+        crescentDip: { off: true }, glintBeads: { off: true }, lampGlow: { off: true },
+      },
+    },
+    shorelineEcho: {
+      about: 'Open lake ripples roll in and bounce back off a warm sandy natural shoreline with soft foam crests.',
+      colors: ['#1c8090', '#dccba3', '#d7f7ee', '#ffffff'],
+      speed: 0.84,
+      params: {
+        bedWidth: 2.48, bedDepth: 1.76, ringSpacing: 0.48, settleTime: 0.92,
+        dipDepth: 0.45, bounceStrength: 1.4, wobbleSpeed: 0.78, sheenGlints: 5,
+      },
+      parts: {
+        bedFrame: { colors: { secondary: '#dccba3', accent: '#a68d63', core: '#f7f0dc' }, glow: 0.05 },
+        vinylSurface: { glow: 0.52 },
+        bounceCrests: { glow: 1 },
+        crescentDip: { off: true },
+        glintBeads: { size: 0.42, sprite: 'glow' },
+        lampGlow: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

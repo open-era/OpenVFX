@@ -401,6 +401,8 @@ export default defineEffect({
   id: 'signature.shards-fly-home',
   title: 'Rewound blast',
   category: 'signature',
+  kind: 'debris',
+  objects: [],
   use: 'A blast that takes itself back, for rewinding time, a dud or a dream: play it where the explosion happens and everything flies home.',
   find: {
     en: ['rewind', 'rewound explosion', 'reverse explosion', 'time rewind', 'undo blast', 'dud', 'reassemble', 'time reverse'],
@@ -435,6 +437,11 @@ export default defineEffect({
     glass: {
       about: 'A shattered pane putting itself back: a storm of icy shards and no fireball.',
       colors: ['#bff4ff', '#3a9bd9', '#ffffff'], params: { shards: 34, throw: 7.5 }, parts: { fireball: { off: true } },
+    },
+    gilded: {
+      about: 'Shards of a gilded vase fly apart and draw back together along slow glowing gold seams.',
+      colors: ['#ffd400', '#9a5600', '#ffae1a'],
+      params: { shards: 30, throw: 4.2, spin: 0.5, hang: 0.3, rewind: 0.48, fireball: 4, fireSize: 0.65, shock: 1.3 },
     },
     inferno: {
       about: 'A big fiery blast thrown wide before it all pulls back together, with a heavier shake.',

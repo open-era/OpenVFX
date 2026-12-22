@@ -82,6 +82,7 @@ function buildArrow(fx: Fx<Param>, calm: boolean): void {
     alpha: soft ? 0.78 : 0.88,
     alphaOver: fall(0.35),
     glow: soft ? 0.34 : 0,
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.16 }, tilt: 0.25, dragZ: 4.6, flowZ: 0.08 },
     world: true,
   });
 
@@ -111,6 +112,7 @@ function buildArrow(fx: Fx<Param>, calm: boolean): void {
       alpha: 0.96,
       alphaOver: fall(0.55),
       glow: soft ? 0.45 : 0,
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.16 }, tilt: 0.35, dragZ: 2.5, flowZ: 0.12 },
       world: true,
     });
   }
@@ -161,6 +163,7 @@ function buildArrow(fx: Fx<Param>, calm: boolean): void {
       alphaOver: fade(0.1, 0.55),
       color: ['core', 'primary'],
       glow: soft ? 0.5 : 0,
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.24 * len }, tilt: 0.22, dragZ: 4, flowZ: 0.12 },
       world: true,
       each: (p) => {
         const birthAge = Math.max(0, (p.i / Math.max(1, p.n)) * Math.max(0.08, flight - 0.03));
@@ -176,33 +179,37 @@ function buildArrow(fx: Fx<Param>, calm: boolean): void {
   const hitU = flight / arrowDur;
   const baseHalf = len * 0.64;
   const shaftThick = (soft ? 0.074 : 0.09) * Math.min(1.25, Math.sqrt(chunk));
+  const arrowSize = (u: number): number => {
+    if (u <= hitU) return baseHalf;
+    const after = (u - hitU) / Math.max(1e-4, 1 - hitU);
+    if (after < 0.48) return baseHalf;
+    return baseHalf * Math.max(0, 1 - ease.in((after - 0.48) / 0.52));
+  };
+  const arrowRot = (u: number): number => {
+    const age = u * arrowDur;
+    const base = tangentAt(age);
+    if (calm || age <= flight) return base;
+    // Brief damped tail quiver right as the arrow stops dead in the target.
+    const dt = age - flight;
+    return base + 0.085 * Math.sin(dt * 52) * Math.exp(-dt * 18);
+  };
+  const arrowAlpha = (u: number): number => {
+    if (!soft || u <= hitU) return 1;
+    const after = (u - hitU) / Math.max(1e-4, 1 - hitU);
+    return after < 0.42 ? 1 : Math.max(0, 1 - (after - 0.42) / 0.58);
+  };
 
   fx.shape(arrowShaft, {
     name: 'arrow',
+    facing: 'upright',
     at: 0,
     dur: arrowDur,
-    size: (u) => {
-      if (u <= hitU) return baseHalf;
-      const after = (u - hitU) / Math.max(1e-4, 1 - hitU);
-      if (after < 0.48) return baseHalf;
-      return baseHalf * Math.max(0, 1 - ease.in((after - 0.48) / 0.52));
-    },
-    rot: (u) => {
-      const age = u * arrowDur;
-      const base = tangentAt(age);
-      if (calm || age <= flight) return base;
-      // Brief damped tail quiver right as the arrow stops dead in the target.
-      const dt = age - flight;
-      return base + 0.085 * Math.sin(dt * 52) * Math.exp(-dt * 18);
-    },
+    size: arrowSize,
+    rot: arrowRot,
     color: 'primary',
     color2: 'core',
     color3: 'secondary',
-    alpha: (u) => {
-      if (!soft || u <= hitU) return 1;
-      const after = (u - hitU) / Math.max(1e-4, 1 - hitU);
-      return after < 0.42 ? 1 : Math.max(0, 1 - (after - 0.42) / 0.58);
-    },
+    alpha: arrowAlpha,
     glow: soft ? 0.55 : 0,
     p: {
       thickness: shaftThick,
@@ -211,6 +218,83 @@ function buildArrow(fx: Fx<Param>, calm: boolean): void {
       sheen: soft ? 0.28 : 0,
     },
   });
+
+  // 3D crossed broadhead barbs fanning into ±z so the head reads solidly from oblique angles.
+  const headW = Math.max(shaftThick * 2.5, 0.19 * 1.15);
+  for (const side of [-1, 1] as const) {
+    fx.ribbon({
+      name: 'arrow',
+      at: 0,
+      dur: arrowDur,
+      segments: 2,
+      path: (s, u) => {
+        const sc = arrowSize(u);
+        const ang = arrowRot(u);
+        const lx = lerp(0.28, 0.9, s) * sc;
+        const lz = side * headW * (1 - s) * sc;
+        return [Math.cos(ang) * lx, Math.sin(ang) * lx, lz];
+      },
+      width: (u) => arrowSize(u) * Math.max(0.06, shaftThick * 1.1),
+      taper: (s) => 1 - 0.72 * s,
+      color: ['core', 'primary', 'core'],
+      alpha: arrowAlpha,
+      glow: soft ? 0.35 : 0,
+    });
+  }
+
+  // 3D horizontal cross-vanes fanning into ±z to form true four-fletch feathers in space.
+  const fAmt = Math.min(2, Math.max(0, fx.p.fletching));
+  if (fAmt > 0.02) {
+    const vaneH = 0.11 + 0.12 * fAmt;
+    for (const side of [-1, 1] as const) {
+      fx.ribbon({
+        name: 'arrow',
+        at: 0,
+        dur: arrowDur,
+        segments: 2,
+        path: (s, u) => {
+          const sc = arrowSize(u);
+          const ang = arrowRot(u);
+          const lx = lerp(-0.34, -0.8, s) * sc;
+          const lz = side * lerp(shaftThick * 0.5, vaneH, s) * sc;
+          return [Math.cos(ang) * lx, Math.sin(ang) * lx, lz];
+        },
+        width: (u) => arrowSize(u) * Math.max(0.075, shaftThick * 1.35),
+        taper: (s) => 0.75 + 0.25 * (1 - Math.abs(2 * s - 1)),
+        color: ['secondary', 'primary', 'secondary'],
+        alpha: arrowAlpha,
+        glow: soft ? 0.25 : 0,
+      });
+    }
+  }
+
+  // Two delicate helical 3D slipstream curls spinning behind the fletching during flight.
+  if (!calm) {
+    const curlDur = Math.max(0.12, flight + 0.04);
+    for (const side of [-1, 1] as const) {
+      fx.ribbon({
+        name: 'airTrail',
+        at: 0,
+        dur: curlDur,
+        segments: 12,
+        path: (s, u) => {
+          const ang = tangentAt(u * curlDur);
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          const back = -len * (0.48 + s * Math.min(1.5, trailLen * 4.8));
+          const rad = (0.1 + 0.18 * s) * len * 0.6;
+          const spin = u * 10 - s * 4.2 + (side > 0 ? 0 : Math.PI);
+          const ly = Math.sin(spin) * rad;
+          const lz = Math.cos(spin) * rad;
+          return [ca * back - sa * ly, sa * back + ca * ly, lz];
+        },
+        width: (u) => 0.065 * (len / 1.38) * Math.sin(Math.min(1, u) * Math.PI),
+        taper: (s) => 1 - s * 0.85,
+        color: ['core', 'primary', 'secondary'],
+        alpha: (u) => (soft ? 0.48 : 0.62) * (1 - Math.max(0, (u - 0.72) / 0.28)),
+        glow: soft ? 0.35 : 0,
+      });
+    }
+  }
 
   // ---- 4. Arrival: stops dead with a small puff at the nose (no burst, no light) ----
   const puffCount = Math.max(1, Math.round(fx.p.impactPuff * n));
@@ -239,6 +323,7 @@ function buildArrow(fx: Fx<Param>, calm: boolean): void {
     alpha: soft ? 0.88 : 0.94,
     alphaOver: fall(0.45),
     glow: soft ? 0.4 : 0,
+    flight: { from3d: { shape: 'sphere', at: [noseOffset[0], noseOffset[1], 0], r: 0.16 }, tilt: 0.35, dragZ: 5.0, flowZ: 0.1 },
   });
 
   // Tiny dust specks kicked off the impact point, falling under real gravity.
@@ -260,6 +345,7 @@ function buildArrow(fx: Fx<Param>, calm: boolean): void {
     alphaOver: fall(0.45),
     color: ['core', 'primary', 'secondary'],
     glow: soft ? 0.48 : 0,
+    flight: { from3d: { shape: 'sphere', at: [noseOffset[0], noseOffset[1], 0], r: 0.12 }, tilt: 0.45, dragZ: 2.4, flowZ: 0.14 },
   });
 
   // Subtle physical audio, light impact tap and the 'hit' signal at exact arrival.

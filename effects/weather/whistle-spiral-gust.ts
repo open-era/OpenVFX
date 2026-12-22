@@ -403,6 +403,22 @@ export default defineEffect({
         light: { off: true },
       },
     },
+    boneSettle: {
+      about: 'Pale bone shavings swirl down and settle onto the bench while a shower of small bone chips drifts down with them.',
+      colors: ['#e8d6ac', '#7d6743', '#f9ecc9', '#fff7e2'],
+      speed: 0.68,
+      scale: 1.12,
+      glow: 0.3,
+      params: { shavingCount: 6, shavingCurl: 0.62, reedGloss: 1.3, chips: 46, glints: 0 },
+      parts: {
+        reed: { off: true },
+        blade: { off: true },
+        gust: { off: true },
+        light: { off: true },
+        shavings: { size: 1.55 },
+        chips: { size: 1.2 },
+      },
+    },
     pocketReed: {
       about: 'Quick compact field-whistle trim: small scale, brisk tempo, chunky two-curl shave and minimal glints.',
       scale: 0.76,

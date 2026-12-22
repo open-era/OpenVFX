@@ -51,10 +51,22 @@ function paddle(fx: Fx<Param>, calm: boolean): void {
     },
   };
 
-  // 1. The open lattice itself.
+  // 1. The open lattice itself (front and rear upright faces for slab thickness in 3D).
   fx.shape(mudLattice, {
     ...shared,
     name: 'lattice',
+    facing: 'upright',
+    pos: [0, 0, -0.1 * s],
+    color: 'secondary',
+    color2: 'dark',
+    color3: 'primary',
+    p: { ...shared.p, layer: 0 },
+  });
+  fx.shape(mudLattice, {
+    ...shared,
+    name: 'lattice',
+    facing: 'upright',
+    pos: [0, 0, -0.02 * s],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
@@ -65,6 +77,8 @@ function paddle(fx: Fx<Param>, calm: boolean): void {
   fx.shape(mudLattice, {
     ...shared,
     name: 'mud',
+    facing: 'upright',
+    pos: [0, 0, 0.06 * s],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
@@ -75,6 +89,8 @@ function paddle(fx: Fx<Param>, calm: boolean): void {
   fx.shape(mudLattice, {
     ...shared,
     name: 'smear',
+    facing: 'upright',
+    pos: [0, 0, 0.13 * s],
     color: 'core',
     color2: 'accent',
     color3: 'primary',
@@ -85,6 +101,8 @@ function paddle(fx: Fx<Param>, calm: boolean): void {
   fx.shape(mudLattice, {
     ...shared,
     name: 'drips',
+    facing: 'upright',
+    pos: [0, 0, 0.02 * s],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
@@ -92,6 +110,7 @@ function paddle(fx: Fx<Param>, calm: boolean): void {
   });
   fx.sprites({
     name: 'drips',
+    depthOffset: (p) => 0.02 * s + (p.r[3] - 0.5) * 0.48 * s * (0.25 + 0.75 * p.u),
     sprite: 'mote',
     count: Math.max(3, Math.round(drips * fx.intensity)),
     at: (pressAt + 0.10) * DURATION,
@@ -121,19 +140,41 @@ function paddle(fx: Fx<Param>, calm: boolean): void {
   const leanTilt = tilt + (calm ? 0 : lean);
   const paddleSizeX = 0.5 * 1.14 * blade * s;
   const paddleSizeY = 1.45 * 1.14 * s;
+  const paddleRot = (u: number) => -leanTilt - 0.06 * (liftCurve(u) / Math.max(liftOff, 0.001)) * (u < pressAt ? 1 : -1);
+  const paddleAlpha = keys([0, 0], [pressAt - 0.085, 0], [pressAt - 0.045, 1], [liftAt + liftDur - 0.02, 1], [liftAt + liftDur + 0.02, 0]);
   fx.shape(mudPaddle, {
     name: 'paddle',
+    facing: 'upright',
     dur: DURATION,
     size: [u => paddleSizeX * fold(u), u => paddleSizeY * fold(u)],
     pos: u => [
       lerp(front0, front1, prog(u)) - 1.38 * bwx,
       0.06 * s + liftCurve(u),
+      0.22 * s + liftCurve(u) * 0.72,
     ],
-    rot: u => -leanTilt - 0.06 * (liftCurve(u) / Math.max(liftOff, 0.001)) * (u < pressAt ? 1 : -1),
+    rot: paddleRot,
+    color: 'secondary',
+    color2: 'dark',
+    color3: 'primary',
+    alpha: paddleAlpha,
+    glow: 0,
+    p: { press, seed },
+  });
+  fx.shape(mudPaddle, {
+    name: 'paddle',
+    facing: 'upright',
+    dur: DURATION,
+    size: [u => paddleSizeX * fold(u), u => paddleSizeY * fold(u)],
+    pos: u => [
+      lerp(front0, front1, prog(u)) - 1.38 * bwx,
+      0.06 * s + liftCurve(u),
+      0.29 * s + liftCurve(u) * 0.72,
+    ],
+    rot: paddleRot,
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
-    alpha: keys([0, 0], [pressAt - 0.085, 0], [pressAt - 0.045, 1], [liftAt + liftDur - 0.02, 1], [liftAt + liftDur + 0.02, 0]),
+    alpha: paddleAlpha,
     glow: 0,
     p: { press, seed },
   });
@@ -141,6 +182,7 @@ function paddle(fx: Fx<Param>, calm: boolean): void {
   // 6. Flecks of mud flung ahead of the paddle.
   fx.sprites({
     name: 'spatter',
+    depthOffset: (p) => 0.16 * s + (p.r[3] - 0.5) * 0.9 * s * (0.25 + 0.75 * p.u),
     sprite: 'mote',
     count: Math.max(3, Math.round(spatter * fx.intensity)),
     at: (pressAt + 0.03) * DURATION,

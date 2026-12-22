@@ -40,8 +40,8 @@ export default defineEffect({
     en: ['shortening shadow on workbench', 'retracting hook shadow', 'winch winding up', 'workshop bench chain shade'],
     zh: ['工作台上的影子缩短', '收起吊钩', '手摇绞盘', '台面上的链条投影'],
   },
-  events: ['level.start'], timing: 'once', duration, extent: 2.5, kind: 'sweep',
-  objects: ['trestle', 'planks', 'crank', 'chain'],
+  events: ['level.start'], timing: 'once', duration, extent: 2.5, kind: 'shadow',
+  objects: ['trestle', 'planks', 'crank'],
   params: {
     length: { default: 1.04, min: 0.62, max: 1.12, about: 'Reach of the hook shadow across the work surface.' },
     swing: { default: 0.19, min: 0.04, max: 0.42, about: 'Pendulum sweep of the free chain in radians.' },
@@ -60,6 +60,8 @@ export default defineEffect({
       colors: ['#92b5ba', '#2c4259', '#ffd365'] },
     quickLift: { about: 'A compact winch snaps a short, fine chain back in a single quick lift.',
       speed: 1.4, params: { wheel: 0.13, pace: 0.4, thickness: 0.8, length: 0.7, boards: 2, links: 8 } },
+    sunriseSwing: { about: 'A loose chain swings wide aside in warm low sunrise light, throwing a long orange shadow.',
+      speed: 0.85, colors: ['#ff8f2e', '#4a1f45', '#ffe49a'], params: { swing: 0.42, length: 1.12, shade: 0.68, links: 5, thickness: 0.92, pace: 0.6 } },
   },
   build: windUp(false), reduced: windUp(true),
 });

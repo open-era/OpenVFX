@@ -86,6 +86,12 @@ export default defineEffect({
       params: { ripple: 1, width: 2.14, ridges: 9 },
       parts: { scouts: { off: true }, workers: { off: true } },
     },
+    darkSwarm: {
+      about: 'A dense mass of near-black ants boiling fast over deep shadowed bark.',
+      colors: ['#6b5239', '#33241a', '#1b161a', '#0e0c10'], speed: 1.6,
+      params: { size: 0.5, workers: 10, ridges: 13, weave: 0.21, width: 1.9, height: 2, stride: 16 },
+      parts: { scouts: { size: 1.3 }, workers: { size: 1.3 } },
+    },
   },
   build(fx) { colony(fx, false); },
   reduced(fx) { colony(fx, true); },

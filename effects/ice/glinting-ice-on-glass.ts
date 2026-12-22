@@ -49,8 +49,23 @@ export default defineEffect({
     const size = 2 * Math.sqrt(fx.intensity);
     const clamp = (x: number) => Math.max(0, Math.min(1, x));
     const smooth = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x));
+    const yaw = fx.rand.range(0.38, 0.56) * (fx.rand.next() < 0.5 ? 1 : -1);
+    const nx = Math.sin(yaw);
+    const ny = 0.22;
+    const nz = Math.cos(yaw);
+    const nLen = Math.hypot(nx, ny, nz);
+    const paneFacing: [number, number, number] = [nx / nLen, ny / nLen, nz / nLen];
+    const atDepth = (d: number): [number, number, number] => [paneFacing[0] * d, paneFacing[1] * d, paneFacing[2] * d];
+
+    // Two bevelled panes separated along the window normal give the upright glass real slab thickness.
     fx.shape(frostPane, {
-      name: 'glass', dur: 2.32, size, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'glass', dur: 2.32, size, pos: atDepth(-0.18), facing: paneFacing,
+      color: 'secondary', color2: 'primary', color3: 'accent', alpha: 0.72,
+      p: { strength: u => p.bevel * smooth(u / 0.07) * smooth((1 - u) / 0.16) },
+    });
+    fx.shape(frostPane, {
+      name: 'glass', dur: 2.32, size, pos: atDepth(0), facing: paneFacing,
+      color: 'secondary', color2: 'primary', color3: 'accent',
       p: { strength: u => p.bevel * smooth(u / 0.07) * smooth((1 - u) / 0.16) },
     });
 
@@ -70,15 +85,17 @@ export default defineEffect({
       const at = 0.06 + 0.066 * i;
       const dur = 2.27 - at - 0.018 * i;
       const thaw = (u: number) => smooth((1 - u) * dur / 0.44);
+      const frondDepth = 0.03 + i * 0.016;
       fx.shape(glassFern, {
         name: i < 2 ? 'veins' : 'fronds', at, dur, size,
+        pos: atDepth(frondDepth), facing: paneFacing,
         color: i % 2 ? 'accent' : 'primary', color2: 'secondary', color3: i % 2 ? 'primary' : 'accent',
         p: {
           ax, ay, bx, by, bend, span: p.span, pairs: Math.round(p.pairs), girth: p.thickness,
           reach: u => (1 - (1 - clamp(u * dur / p.grow)) ** 1.6) * thaw(u), melt: thaw,
         },
       });
-      // Tie each flash to the curved vein, not a drifting particle.
+      // Tie each flash to the curved vein, lifted slightly proud of its frost relief.
       const len = Math.hypot(bx - ax, by - ay);
       for (let j = 0; j < 2; j++) {
         const t = 0.3 + j * 0.43 + fx.rand.range(0, 1) * 0.14;
@@ -86,6 +103,7 @@ export default defineEffect({
         const peak = p.glint * (j ? 1 : 0.7);
         fx.shape(frostStar, {
           name: 'glints', at: at + (j ? 0.74 : 0.31) * p.grow + i * 0.044, dur: 0.39, size,
+          pos: atDepth(frondDepth + 0.05 + j * 0.025), facing: paneFacing,
           color: 'primary', color2: 'core', glow: 0.64,
           p: {
             cx: ax + (bx - ax) * t - (by - ay) * offset,

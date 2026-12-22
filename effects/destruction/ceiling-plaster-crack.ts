@@ -50,52 +50,83 @@ function make(fx: Fx<Params>, calm: boolean): void {
     ? keys([0, 0.22], [0.24, 0.78], [0.48, 1], [1, 1])
     : keys([0, 0.14], [0.13, 0.48], [0.24, 0.53], [0.38, 0.9], [0.52, 1], [1, 1]);
 
-  // 1. Ceiling plaster slab (object part: hidden when a game plays with objects: false over its own ceiling art).
+  // 1. Thick overhead ceiling plaster slab (stacked upright layers for beam depth in 3D, unchanged in 2D).
+  const slabDepthSpread = 0.54;
+  const dustSpread = 0.88 * (0.55 + 0.45 * (span / 1.5));
+  const slabP = {
+    progress: slabProgress,
+    jagged,
+    thickness: 0.82,
+    reveal: flat
+      ? keys([0, 0.45], [0.07, 1], [0.82, 1], [0.93, 0], [1, 0])
+      : keys([0, 0.6], [0.08, 1], [0.85, 1], [1, 0.88]),
+    phase,
+    solid: flat ? 1 : 0,
+  };
+  const slabAlpha = flat ? 1 : keys([0, 0.68], [0.06, 1], [0.8, 1], [0.96, 0], [1, 0]);
+  for (const z of [-slabDepthSpread * 0.85, -slabDepthSpread * 0.52, -slabDepthSpread * 0.18]) {
+    fx.shape(ceilingSlab, {
+      name: 'ceiling',
+      at: 0,
+      dur: 1.94,
+      pos: [0, 0.26, z],
+      facing: 'upright',
+      size: [slabHalfW, slabHalfH],
+      color: 'secondary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: 0,
+      alpha: slabAlpha,
+      p: slabP,
+    });
+  }
   fx.shape(ceilingSlab, {
     name: 'ceiling',
     at: 0,
     dur: 1.94,
-    pos: [0, 0.26],
+    pos: [0, 0.26, 0.08],
+    facing: 'upright',
     size: [slabHalfW, slabHalfH],
     color: 'secondary',
     color2: 'primary',
     color3: 'accent',
     glow: flat ? 0.04 : 0.14,
-    alpha: flat ? 1 : keys([0, 0.68], [0.06, 1], [0.8, 1], [0.96, 0], [1, 0]),
-    p: {
-      progress: slabProgress,
-      jagged,
-      thickness: 0.82,
-      reveal: flat
-        ? keys([0, 0.45], [0.07, 1], [0.82, 1], [0.93, 0], [1, 0])
-        : keys([0, 0.6], [0.08, 1], [0.85, 1], [1, 0.88]),
-      phase,
-      solid: flat ? 1 : 0,
-    },
+    alpha: slabAlpha,
+    p: slabP,
   });
 
-  // 2. Jagged horizontal ceiling cracks & forked plaster fractures (stayed locked to the slab until close).
+  // 2. Jagged horizontal ceiling cracks & forked plaster fractures (layered in depth on the front slab face).
   const crackMain: Role = fx.recoloured('cracks', true) ? 'primary' : 'core';
   const baseCrackW = (flat ? (pixel ? 0.042 : 0.036) : 0.032) * crackWidth;
+  const crackAlpha = flat ? 1 : keys([0, 0.85], [0.07, 1], [0.81, 1], [0.96, 0], [1, 0]);
+  const crackW = (u: number): number => baseCrackW * keys([0, 0.72], [0.14, 1.06], [0.46, 1.12], [0.82, 1], [0.93, 0], [1, 0])(u);
   fx.shape(ceilingCracks, {
     name: 'cracks',
     at: 0.01,
     dur: 1.9,
-    pos: [0, 0.24],
+    pos: [0, 0.24, -0.02],
+    facing: 'upright',
+    size: [slabHalfW, crackHalfH],
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    glow: 0,
+    alpha: crackAlpha,
+    p: { progress: crackProgress, width: crackW, branches, jagged, phase, solid: flat ? 1 : 0 },
+  });
+  fx.shape(ceilingCracks, {
+    name: 'cracks',
+    at: 0.01,
+    dur: 1.9,
+    pos: [0, 0.24, 0.13],
+    facing: 'upright',
     size: [slabHalfW, crackHalfH],
     color: crackMain,
     color2: 'accent',
     color3: 'primary',
     glow: flat ? 0.08 : 0.34,
-    alpha: flat ? 1 : keys([0, 0.85], [0.07, 1], [0.81, 1], [0.96, 0], [1, 0]),
-    p: {
-      progress: crackProgress,
-      width: (u) => baseCrackW * keys([0, 0.72], [0.14, 1.06], [0.46, 1.12], [0.82, 1], [0.93, 0], [1, 0])(u),
-      branches,
-      jagged,
-      phase,
-      solid: flat ? 1 : 0,
-    },
+    alpha: crackAlpha,
+    p: { progress: crackProgress, width: crackW, branches, jagged, phase, solid: flat ? 1 : 0 },
   });
 
   fx.light({
@@ -135,6 +166,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       : keys([0, 0], [0.16, 0.68], [0.66, 0.44], [1, 0]),
     color: ['secondary', 'primary', 'accent'],
     glow: flat ? 0.02 : 0.08,
+    depthOffset: (p) => (p.r[3] - 0.5) * dustSpread * (0.65 + 0.5 * p.u),
   });
 
   // 4. Fine sifting plaster dust curtain pouring from across the ceiling fracture under real gravity.
@@ -162,6 +194,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       : keys([0, 0], [0.12, 0.92], [0.72, 0.74], [1, 0]),
     color: ['core', 'primary', 'secondary'],
     glow: flat ? 0.05 : 0.22,
+    depthOffset: (p) => (p.r[3] - 0.5) * dustSpread * (0.55 + 0.4 * p.u),
   });
 
   // Focused vertical pouring plaster dust plume right from the central spall breach!
@@ -189,6 +222,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       : keys([0, 0], [0.12, 0.9], [0.72, 0.7], [1, 0]),
     color: ['accent', 'core', 'primary'],
     glow: flat ? 0.04 : 0.2,
+    depthOffset: (p) => (p.r[3] - 0.5) * dustSpread * 0.85 * (0.55 + 0.35 * p.u),
   });
 
   // 5. Angular plaster chips and chunks spalling off the ceiling and plunging ahead of the dust curtain.
@@ -217,6 +251,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         : keys([0, 0.85], [0.1, 1], [0.8, 0.9], [1, 0]),
       color: ['primary', 'accent', 'secondary'],
       glow: flat ? 0.02 : 0.1,
+      depthOffset: (p) => (p.r[3] - 0.5) * dustSpread * (0.65 + 0.65 * p.u),
     });
   }
 

@@ -11,8 +11,9 @@ const parade = (reduced: boolean) => (fx: Fx<'feathers' | 'spread' | 'length' | 
   const motion = reduced ? 0.16 : Math.min(1.15, Math.sqrt(fx.intensity));
   const close = { size: keys([0, 1], [0.19, 0.94], [0.73, 0], [1, 0]) };
   for (let tier = 0; tier < 2; tier++) {
+    const z = (tier ? -0.07 : -0.22) * size;
     fx.shape(paradePlumes, {
-      name: tier ? 'coverts' : 'tail', size, close,
+      name: tier ? 'coverts' : 'tail', facing: [0, 0, 1], pos: [0, 0, z], size, close,
       color: tier ? 'accent' : 'primary', color2: 'secondary', color3: tier ? 'primary' : 'accent',
       p: {
         count: Math.round(feathers) - tier, spread: spread * (1 - 0.1 * tier),
@@ -23,8 +24,9 @@ const parade = (reduced: boolean) => (fx: Fx<'feathers' | 'spread' | 'length' | 
     });
   }
   for (let row = 0; row < 2; row++) {
+    const z = (row ? 0.24 : 0.09) * size;
     fx.shape(paradeCrowd, {
-      name: row ? 'frontRow' : 'crowd', size, close,
+      name: row ? 'frontRow' : 'crowd', facing: [0, 0, 1], pos: [0, 0, z], size, close,
       color: row ? 'secondary' : 'primary', color2: row ? 'primary' : 'accent', color3: 'core',
       p: {
         count: Math.round(spectators) - row * 2, seed, row, bounce: bounce * motion,

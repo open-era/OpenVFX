@@ -115,6 +115,20 @@ export default defineEffect({
       colors: ['#ad65ff', '#5838bf', '#ff96d6'], speed: 0.76,
       params: { count: 2, spread: 0.7, width: 0.36, curl: 0.72, embers: 2, stretch: 0.8 },
     },
+    frostTrails: {
+      about: 'Slow icy sparks drag long glowing frost trails across the screen and shed twinkling flecks.',
+      colors: ['#7af0ff', '#2f6bff', '#d8fbff'], speed: 0.62, glow: 1.4,
+      params: { count: 5, reach: 4.6, spread: 1.6, curl: 0.36, width: 0.27, stretch: 0.88, sparkSize: 0.18, embers: 8 },
+    },
+    starRibbon: {
+      about: 'One bright star stretches into a long straight ribbon that swells and pulses as it sweeps across.',
+      colors: ['#a98cff', '#6a3bf0', '#ffe27a', '#ffffff'], speed: 0.78, glow: 1.8, intensity: 2.8,
+      params: { count: 2, reach: 4.6, spread: 0.18, curl: 0.1, width: 0.42, stretch: 0.88, sparkSize: 0.2, embers: 1 },
+      parts: {
+        sparks: { size: 1.6, glow: 1.6 },
+        embers: { density: 0.3 },
+      },
+    },
   },
   build(fx) { sweep(fx, false); },
   reduced(fx) { sweep(fx, true); },

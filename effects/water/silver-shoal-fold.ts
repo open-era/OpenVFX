@@ -83,6 +83,10 @@ export default defineEffect({
     baitBall: { about: 'A compact school of small blue baitfish snaps around a tight bend.',
       params: { length: 0.4, count: 5, radius: 1.03, spread: 0.43, train: 4.85, flick: 0.21 }, speed: 1.25,
       colors: ['#74ceed','#274574','#196ab9','#e4ffff'] },
+    kelpRise: { about: 'A silver shoal banks steeply upward under drifting canopy shadow, scales tinted green by kelp light.',
+      params: { length: 0.6, radius: 1.3, spread: 0.55, train: 6.1, pace: 9.4, flick: 0.11, shadow: 0.45 }, speed: 0.85,
+      colors: ['#c4d2d6','#2b5747','#6fae92','#f2fbf7'],
+      parts: { leaders: { rotation: -0.78 }, outerRank: { rotation: -0.78 }, innerRank: { rotation: -0.78 }, shadow: { rotation: -0.78 } } },
   },
   build, reduced: build,
 });

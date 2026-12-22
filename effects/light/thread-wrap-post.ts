@@ -683,6 +683,18 @@ export default defineEffect({
         post: { colors: ['#1b4d3e', '#0d2b22'] },
       },
     },
+    gildedSilk: {
+      about: 'A thin glinting gold wire spirals briskly around a soft pale silk column with a halo of fine downy fibres.',
+      colors: ['#ffd257', '#c98aa6', '#ffb038', '#ffffff'],
+      glow: 0.75,
+      speed: 1.08,
+      params: { strands: 2, turns: 4, threadWidth: 0.05, postWidth: 0.46, postHeight: 1.95, fuzz: 0.72, wrapSpeed: 1.18, sparks: 14 },
+      parts: {
+        post: { colors: ['#b97c99', '#e9c3d4'] },
+        thread: { colors: ['#ffcf4d', '#a06a16', '#fff0b0', '#ffffff'] },
+        fuzz: { colors: ['#f4c6da', '#e3a3bf', '#ffd9a8'] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

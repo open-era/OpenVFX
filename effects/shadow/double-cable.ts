@@ -25,6 +25,7 @@ export default defineEffect({
     taut: { about: 'A thin overhead line stretched tight on a steep incline.', params: { sag: 0.13, slope: 0.43, gauge: 0.024, sway: 0.012 } },
     slack: { about: 'A heavy slack cable sways slowly in a wide pool of light.', speed: 0.72, params: { sag: 0.72, slope: -0.08, depth: 0.76, gauge: 0.046, sway: 0.085 } },
     brownout: { about: 'Widely separated shadows under a failing amber work light.', colors: ['#e69a4c', '#392138', '#ffe9a9'], params: { flicker: 1, gap: 0.32, slope: -0.2 } },
+    beltDrive: { about: 'Two thick, nearly straight belt shadows slung overhead in steady lamplight.', params: { sag: 0.12, slope: 0.03, gauge: 0.047, gap: 0.33, sway: 0.012, flicker: 0.25, depth: 0.66 } },
   },
   build(fx) {
     const { radius, depth, sag, slope, gauge, gap, flicker, sway } = fx.p as Record<

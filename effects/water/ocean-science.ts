@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Params = 'laps' | 'pulses' | 'pulseLength' | 'width' | 'surface' | 'swell' | 'size' | 'height' | 'bubbles';
 
@@ -10,6 +10,9 @@ const RELEASE = 0.6;
 const SQUARE = 0.72;
 /** The cold track runs inside the warm one, so the cold water slides beneath the warm band. */
 const INNER = 0.8;
+/** How the loop leans into space: the upwelling right side comes forward toward the viewer, the sinking left side recedes behind it, and the warm top band tips back above the near seafloor. */
+const TURN_X = 0.3;
+const TURN_Y = 0.35;
 
 const sgnPow = (v: number, k: number): number => Math.sign(v) * Math.abs(v) ** k;
 
@@ -22,8 +25,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const w = fx.p.width;
   const flat = fx.look.solid > 0;
   const chunk = fx.look.chunk;
-  /** A point of the circuit at t turns, round the loop counter-clockwise: warm across the top toward the left, sinking at the left, cold along the bottom, rising at the right. */
-  const circuit = (t: number, k = 1): Vec2 => [k * A * sgnPow(Math.cos(TAU * t), SQUARE), k * B * sgnPow(Math.sin(TAU * t), SQUARE)];
+  /** A point of the circuit at t turns, round the loop counter-clockwise: warm across the top toward the left, sinking at the left, cold along the bottom, rising at the right. The loop leans in space: the rising right side and the cold bottom come forward toward the viewer, the sinking left side and the warm top tip back. */
+  const circuit = (t: number, k = 1): Vec3 => {
+    const x = k * A * sgnPow(Math.cos(TAU * t), SQUARE);
+    const y = k * B * sgnPow(Math.sin(TAU * t), SQUARE);
+    return [x, y, TURN_X * x - TURN_Y * y];
+  };
   const end = fall(0.25, ease.out);
   const close = { size: keys([0, 1], [0.5, 0.8], [1, 0]), alpha: end };
 
@@ -33,9 +40,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color: ['accent', 'primary'], glow: 0.7, segments: 40, taper: (s) => 0.25 + 0.75 * Math.sin(Math.PI * s) ** 0.6, close,
     path: (s, u) => {
       const t = 0.02 + 0.46 * s;
-      const [x, y] = circuit(t);
+      const [x, y, z] = circuit(t);
       const wave = calm ? 0 : fx.p.swell * 0.08 * Math.sin(TAU * (s * 3 - u * 2));
-      return [x, y + 0.12 * B + wave];
+      return [x, y + 0.12 * B + wave, z + wave * 1.4];
     },
   });
   // ---- The seafloor the cold water crawls along: a thin band with a low ridge in it.
@@ -45,7 +52,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     path: (s, u) => {
       const t = 0.5 + 0.5 * s;
       const [x] = circuit(t, INNER);
-      return [x, -B * 1.1 + (calm ? 0.08 : 0.1) * Math.sin(TAU * (s * 3 - (calm ? 0 : u * 2))) + 0.1 * Math.exp(-(((s - 0.6) / 0.15) ** 2))];
+      const [, , z] = circuit(t, 1.15);
+      const ripple = Math.sin(TAU * (s * 3 - (calm ? 0 : u * 2)));
+      return [x, -B * 1.1 + (calm ? 0.08 : 0.1) * ripple + 0.1 * Math.exp(-(((s - 0.6) / 0.15) ** 2)),
+        z + (calm ? 0.05 : 0.07) * ripple];
     },
   });
 
@@ -63,16 +73,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- Where the cold water sinks at the left and rises at the right.
-  const [sx, sy] = circuit(0.5, INNER);
-  const [ux, uy] = circuit(0, INNER);
+  const [sx, sy, sz] = circuit(0.5, INNER);
+  const [ux, uy, uz] = circuit(0, INNER);
   const k = Math.sqrt(A / 2.4);
   fx.sprites({
     name: 'sinking', sprite: 'mote', rate: calm ? 0 : fx.p.bubbles * fx.intensity, life: [0.5, 1], from: { shape: 'disc', r: 0.3 * k, at: [sx, sy] },
+    flight: { from3d: { shape: 'sphere', at: [sx, sy, sz], r: 0.3 * k }, dragZ: 1.2, flowZ: -0.4 },
+    depthOffset: p => (p.r[3] - 0.5) * 1.1 * p.u - 0.45 * p.u,
     speed: [0.1, 0.4], gravity: 1.6, drag: 1.2, size: [0.07, 0.14], sizeOver: fall(0.3), alphaOver: keys([0, 0], [0.2, 1], [1, 0]),
     color: ['core', 'primary'], glow: 0.9, close: { size: keys([0, 1], [0.4, 0]) },
   });
   fx.sprites({
     name: 'upwelling', sprite: 'mote', rate: calm ? 0 : fx.p.bubbles * 0.8 * fx.intensity, life: [0.5, 1], from: { shape: 'disc', r: 0.3 * k, at: [ux, uy] },
+    flight: { from3d: { shape: 'sphere', at: [ux, uy, uz], r: 0.3 * k }, dragZ: 1.2, flowZ: 0.4 },
+    depthOffset: p => (p.r[3] - 0.5) * 1.1 * p.u + 0.45 * p.u,
     speed: [0.1, 0.4], gravity: -1.6, drag: 1.2, size: [0.07, 0.14], sizeOver: fall(0.3), alphaOver: keys([0, 0], [0.2, 1], [1, 0]),
     color: ['accent', 'core'], glow: 0.9, close: { size: keys([0, 1], [0.4, 0]) },
   });

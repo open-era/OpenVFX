@@ -130,6 +130,18 @@ export default defineEffect({
       speed: 0.7,
       params: { ribbons: 2, turns: 0.9, height: 4.2, radius: 1.3, clothWidth: 0.48, flutter: 0.5, drift: 1 },
     },
+    raisedPatterns: {
+      about: 'Broad stiff embroidered-pattern cloth patches lift whole and unbroken, with no ripple and no loose threads.',
+      colors: ['#c8423e', '#1f6f68', '#f2c14e', '#fff3d0'],
+      speed: 0.8,
+      glow: 0.35,
+      params: { ribbons: 6, turns: 0.6, height: 3, radius: 0.75, clothWidth: 0.5, flutter: 0, drift: 0, wisps: 0 },
+      parts: {
+        cloth: { size: 1.1 },
+        hem: { size: 1.5, colors: ['#fff3d0', '#f2c14e', '#ffe9a8'] },
+        wisps: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -36,17 +36,17 @@ export default defineEffect({
     const radius = 2.1 * Math.sqrt(fx.intensity);
     const settle = (u: number) => ease.smooth(Math.max(0, Math.min(1, (0.935 - u) / 0.17)));
     const size = (u: number) => radius * settle(u);
-    const common = { dur: fx.duration, size, glow: 0 };
+    const common = { dur: fx.duration, size, glow: 0, facing: 'upright' as const };
     const p = {
       rows: count, span, depth, gauge, notch, stitches: Math.round(stitches), calm,
       slack: slack * (calm ? 0.32 : 1),
       phase: (u: number) => start - ripple * Math.min(u, 0.1 + travel) * (1 - calm),
       sweep: (u: number) => count * (u - 0.1) / travel,
     };
-    fx.shape(tensionFlag, { ...common, name: 'staff', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 0 } });
-    fx.shape(tensionFlag, { ...common, name: 'flag', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 1 } });
-    fx.shape(tensionFlag, { ...common, name: 'seams', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 2 } });
-    fx.shape(tensionFlag, { ...common, name: 'stitches', color: 'core', color2: 'primary', p: { ...p, layer: 3 } });
+    fx.shape(tensionFlag, { ...common, name: 'staff', pos: u => [0, 0, -0.015 * size(u)], color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 0 } });
+    fx.shape(tensionFlag, { ...common, name: 'flag', pos: [0, 0, 0], color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 1 } });
+    fx.shape(tensionFlag, { ...common, name: 'seams', pos: u => [0, 0, 0.012 * size(u)], color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 2 } });
+    fx.shape(tensionFlag, { ...common, name: 'stitches', pos: u => [0, 0, 0.024 * size(u)], color: 'core', color2: 'primary', p: { ...p, layer: 3 } });
     for (let i = 0; i < count; i++) {
       fx.sound('hit', { at: fx.duration * (0.1 + travel * (i + 0.88) / count), volume: 0.095, pitch: 1.36 - i * 0.09 });
     }

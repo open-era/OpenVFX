@@ -31,6 +31,16 @@ export default defineEffect({
     tar: { about: 'A slow press extrudes thick black tar in a narrow rope.', speed: 0.72, colors: ['#8198b0', '#211735', '#ffb457'], params: { spread: 0.16, turn: 1.3, count: 9, radius: 0.36 } },
     flood: { about: 'A broad rush of seawater scatters spray across a wide pool.', colors: ['#45ceda', '#1c4487', '#ffce89'], params: { pool: 0.76, spread: 0.36, count: 44, kick: 3.3 } },
     handMill: { about: 'Small brass rollers pinch out a quick measure of juice.', scale: 0.78, speed: 1.3, colors: ['#f1b65c', '#903649', '#ffea9a'], params: { depth: 0.3, radius: 0.245, travel: 0.14, pool: 0.41, kick: 1.9 } },
+    laundry: { about: 'Clean pale water is squeezed from washed sheets in a broad, bright fan and spray.', speed: 1.1, scale: 0.94, colors: ['#d6e8ef', '#5fb8dd', '#f4fbff'], params: { depth: 0.56, radius: 0.25, travel: 0.13, turn: 4.4, spread: 0.37, pool: 0.72, count: 46, kick: 3 } },
+    paste: {
+      about: 'A slow heavy press swells a thick pale paste bulge between the rollers, with no thin splash.',
+      speed: 0.62, scale: 1.14, colors: ['#f7ecd3', '#c9a06a', '#fffaf0'],
+      params: { radius: 0.34, travel: 0.14, turn: 1.15, pool: 0.78 },
+      parts: {
+        brine: { off: true }, spray: { off: true },
+        pool: { offset: [0, 1.11], stretch: [0.4, 0.88] },
+      },
+    },
   },
   build(fx) {
     const { radius, depth, travel, turn, spread, pool, count, kick } = fx.p as Record<

@@ -64,6 +64,11 @@ export default defineEffect({
       colors: ['#da637a', '#5a2846', '#ffdf93'],
       params: { count: 2, width: 0.072, radius: 0.85, veil: 0.48, polish: 0.25 },
     },
+    eclipse: {
+      about: 'The screen darkens to near black as one dim steel-blue ripple spreads outward.',
+      colors: ['#141a26', '#010308', '#52648a'], speed: 0.78,
+      params: { count: 3, width: 0.088, radius: 1.42, stagger: 0.34, veil: 1, polish: 0.22 },
+    },
   },
   build(fx) { echoes(fx, false); },
   reduced(fx) { echoes(fx, true); },

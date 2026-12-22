@@ -1,4 +1,165 @@
 import { defineShape } from '../core/index.ts';
+import type { MeshSpec } from '../core/index.ts';
+type SolidSpec = Exclude<MeshSpec['geometry'], string>;
+
+function pushTri(pos: number[], idx: number[], a: number, b: number, c: number): void {
+  idx.push(a, b, c);
+}
+
+/** Turned glazed teacup bowl with recessed foot, rolled rim and pierced loop handle on +x. */
+export function teacupSolid(depth: number, handle: number): SolidSpec {
+  const h = Math.max(0.45, depth);
+  const segs = 28;
+  // Cross-section from outer foot base, up outer bowl, around rolled lip, down inside past tea level.
+  const profile: readonly [number, number][] = [
+    [0.31, 0],
+    [0.35, 0.08],
+    [0.49, 0.14],
+    [0.61, 0.28],
+    [0.665, 0.44],
+    [0.68, h - 0.03],
+    [0.665, h + 0.025],
+    [0.625, h + 0.032],
+    [0.595, h - 0.01],
+    [0.585, Math.max(0.18, h - 0.2)],
+  ];
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+
+  for (let j = 0; j < profile.length; j++) {
+    const [r, z] = profile[j]!;
+    const [r0, z0] = profile[Math.max(0, j - 1)]!;
+    const [r1, z1] = profile[Math.min(profile.length - 1, j + 1)]!;
+    const nr = z1 - z0;
+    const nz = r0 - r1;
+    const nlen = Math.hypot(nr, nz) || 1;
+    const cr = nr / nlen;
+    const cz = nz / nlen;
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      positions.push(r * ca, r * sa, z);
+      normals.push(cr * ca, cr * sa, cz);
+    }
+  }
+  for (let j = 0; j < profile.length - 1; j++) {
+    for (let i = 0; i < segs; i++) {
+      const k = (i + 1) % segs;
+      const a = j * segs + i;
+      const b = j * segs + k;
+      const c = (j + 1) * segs + k;
+      const d = (j + 1) * segs + i;
+      pushTri(positions, indices, a, b, c);
+      pushTri(positions, indices, a, c, d);
+    }
+  }
+  const footCenter = positions.length / 3;
+  positions.push(0, 0, 0);
+  normals.push(0, 0, -1);
+  for (let i = 0; i < segs; i++) {
+    const k = (i + 1) % segs;
+    pushTri(positions, indices, footCenter, k, i);
+  }
+  const innerCenter = positions.length / 3;
+  positions.push(0, 0, Math.max(0.18, h - 0.2));
+  normals.push(0, 0, 1);
+  const lastRing = (profile.length - 1) * segs;
+  for (let i = 0; i < segs; i++) {
+    const k = (i + 1) % segs;
+    pushTri(positions, indices, innerCenter, lastRing + i, lastRing + k);
+  }
+
+  // Pierced loop handle tucked into the outer bowl wall on +x.
+  const arcSegs = 12;
+  const tubeSegs = 8;
+  const tubeR = 0.046;
+  const baseIdx = positions.length / 3;
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= arcSegs; i++) {
+    const phi = -Math.PI * 0.54 + (i / arcSegs) * Math.PI * 1.08;
+    const gx = 0.88 * Math.cos(phi);
+    const gy = 0.88 * Math.sin(phi) + 0.34 * gx;
+    pts.push([0.55 + handle * gx, h - 0.145 + 0.185 * gy]);
+  }
+  for (let i = 0; i <= arcSegs; i++) {
+    const [px, pz] = pts[i]!;
+    const [px0, pz0] = pts[Math.max(0, i - 1)]!;
+    const [px1, pz1] = pts[Math.min(arcSegs, i + 1)]!;
+    const tx = px1 - px0;
+    const tz = pz1 - pz0;
+    const tlen = Math.hypot(tx, tz) || 1;
+    // B = (0, 1, 0), N = B x T = (tz, 0, -tx)
+    const nx = tz / tlen;
+    const nz = -tx / tlen;
+    for (let j = 0; j < tubeSegs; j++) {
+      const a = (j / tubeSegs) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      positions.push(px + tubeR * ca * nx, tubeR * sa, pz + tubeR * ca * nz);
+      normals.push(ca * nx, sa, ca * nz);
+    }
+  }
+  for (let i = 0; i < arcSegs; i++) {
+    for (let j = 0; j < tubeSegs; j++) {
+      const jn = (j + 1) % tubeSegs;
+      const a = baseIdx + i * tubeSegs + j;
+      const b = baseIdx + i * tubeSegs + jn;
+      const c = baseIdx + (i + 1) * tubeSegs + jn;
+      const d = baseIdx + (i + 1) * tubeSegs + j;
+      pushTri(positions, indices, a, b, c);
+      pushTri(positions, indices, a, c, d);
+    }
+  }
+  return { kind: 'custom', positions, indices, normals };
+}
+
+/** Liquid disc nestled inside the teacup bowl at height z. */
+export function infusionSolid(z: number): SolidSpec {
+  const h = Math.max(0.18, z);
+  return {
+    kind: 'lathe',
+    segments: 28,
+    profile: [[0, h], [0.604, h], [0.604, h + 0.025], [0, h + 0.025]],
+  };
+}
+
+/** Hollow raised six-sided ripple crest ring, unit flat-to-flat half-width. */
+export function teaWaveSolid(relBreadth: number): SolidSpec {
+  const half = Math.max(0.04, Math.min(0.24, relBreadth));
+  const inner = Math.max(0.55, 1 - half);
+  const outer = 1 + half;
+  const h = Math.max(0.025, half * 0.45);
+  const k = 2 / Math.sqrt(3);
+  const ringProfile: readonly [number, number][] = [
+    [outer, 0],
+    [1, h],
+    [inner, 0],
+  ];
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let j = 0; j < ringProfile.length; j++) {
+    const [r, z] = ringProfile[j]!;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      positions.push(r * k * Math.cos(a), r * k * Math.sin(a), z);
+    }
+  }
+  for (let j = 0; j < ringProfile.length; j++) {
+    const jn = (j + 1) % ringProfile.length;
+    for (let i = 0; i < 6; i++) {
+      const inxt = (i + 1) % 6;
+      const a = j * 6 + i;
+      const b = j * 6 + inxt;
+      const c = jn * 6 + inxt;
+      const d = jn * 6 + i;
+      pushTri(positions, indices, a, b, c);
+      pushTri(positions, indices, a, c, d);
+    }
+  }
+  return { kind: 'custom', positions, indices };
+}
 
 export const teacup = defineShape({
   name: 'hex-teacup',

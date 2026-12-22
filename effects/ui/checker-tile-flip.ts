@@ -53,8 +53,26 @@ function make(fx: Fx<Params>, calm: boolean): void {
     : { size: keys([0, 1], [0.52, 1], [0.68, 0]), p: { shrink: (e: number) => 1 - ease.inOut(clamp01(e / 0.58)) } };
 
   // Main alternating square tiles (primary <-> secondary, turning edge in accent).
+  // Place a rear thickness slice behind the front face (when solid) and lift the inset frame proud in Z.
+  if (!calm) {
+    fx.shape(checkerTiles, {
+      name: 'tiles',
+      facing: 'upright',
+      pos: [0, 0, -0.06 * G],
+      size: quad,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      alpha: 1,
+      glow: 0,
+      close: shut,
+      p: { ...shared, mode: 0 },
+    });
+  }
   fx.shape(checkerTiles, {
     name: 'tiles',
+    facing: 'upright',
+    pos: [0, 0, calm ? -0.04 * G : 0],
     size: quad,
     color: 'primary',
     color2: 'secondary',
@@ -68,6 +86,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Bold recessed inset trim frame on every tile (solid accent, flaring to core at the 90-degree turn).
   fx.shape(checkerTiles, {
     name: 'inlays',
+    facing: 'upright',
+    pos: [0, 0, 0.045 * G],
     size: quad,
     color: 'accent',
     color2: calm ? 'accent' : 'core',
@@ -124,6 +144,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.08,
         life: [maxLife * 0.65, maxLife],
         from: { shape: 'line', from: seg.a, to: seg.b },
+        depth: 0.25 * G,
+        depthOffset: p => (p.r[3] - 0.5) * 0.45 * G,
         speed: [0.15, 0.55],
         dir: UP,
         spread: 1.5,
@@ -142,6 +164,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         emit: 0.08,
         life: [maxLife * 0.72, maxLife],
         from: { shape: 'line', from: seg.a, to: seg.b },
+        depth: 0.35 * G,
+        depthOffset: p => (p.r[3] - 0.5) * 0.9 * G * p.u,
         dir: UP,
         spread: 1.5,
         speed: [0.55, 1.5],
@@ -255,6 +279,17 @@ export default defineEffect({
         light: { off: true },
       },
     },
+    panels: {
+      about: 'A grid of wide dark interface panels turns inside out in a smooth rolling wave, swapping slate fronts for pale inner faces with a cool blue edge.',
+      colors: ['#263445', '#e6edf5', '#4da8ff', '#ffffff'],
+      speed: 0.8,
+      glow: 0.85,
+      params: { grid: 3, boardSize: 2.25, gap: 0.06, trim: 0.14, waveAngle: 0, stagger: 0.9, flipSnap: 0.58, sparks: 6, glints: 8 },
+      parts: {
+        tiles: { stretch: [1.16, 0.84] },
+        inlays: { stretch: [1.16, 0.84], colors: ['#3d6f9e', '#9cc9ff', '#263445', '#ffffff'] },
+      },
+    },
     alternatingTargets: {
       about: 'Four square targets light up in diagonal pairs, switching back and forth on each beat.',
       colors: ['#c4ff30', '#101c2a', '#43647b', '#ecffac'],
@@ -287,6 +322,17 @@ export default defineEffect({
           brightness: 1.15,
           colors: ['#00e5ff', '#ff3b5c', '#ffd426', '#ffffff'],
         },
+      },
+    },
+    blueGlow: {
+      about: 'A glowing blue checkerboard seen as light under dark floorboards: deep navy and cobalt tiles turn slowly with bright cyan seams and a strong blue halo.',
+      colors: ['#1565ff', '#0a2a70', '#35d6ff', '#c9f6ff'],
+      speed: 0.75,
+      glow: 1.8,
+      params: { grid: 5, boardSize: 2.4, gap: 0.11, trim: 0.2, waveAngle: 0.785, stagger: 0.85, flipSnap: 0.52, sparks: 6, glints: 18 },
+      parts: {
+        inlays: { colors: ['#35d6ff', '#9ff3ff', '#1565ff', '#c9f6ff'], glow: 1.5 },
+        glints: { colors: ['#7ff4ff', '#e8ffff'], size: 1.2 },
       },
     },
   },

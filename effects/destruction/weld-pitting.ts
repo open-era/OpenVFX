@@ -42,10 +42,10 @@ export default defineEffect({
     const open = (u: number) => Math.max(0, Math.min(1, u / 0.07, (0.95 - u) / 0.15));
     const front = (u: number) => (u - 0.055) / spreadTime;
     const p = { salt, breadth, ripples, count: Math.round(count), bore, scatter, crust, front, open };
-    const layer = { size, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent' } as const;
-    fx.shape(weldPitting, { ...layer, name: 'bead', p: { ...p, coat: 0 } });
-    fx.shape(weldPitting, { ...layer, name: 'oxide', color: 'accent', color3: 'primary', p: { ...p, coat: 1 } });
-    fx.shape(weldPitting, { ...layer, name: 'pits', color3: 'core', p: { ...p, coat: 2 } });
+    const layer = { space: 'ground', size, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent' } as const;
+    fx.shape(weldPitting, { ...layer, name: 'bead', pos: [0, 0, 0.01], p: { ...p, coat: 0 } });
+    fx.shape(weldPitting, { ...layer, name: 'oxide', pos: [0, 0, 0.025], color: 'accent', color3: 'primary', p: { ...p, coat: 1 } });
+    fx.shape(weldPitting, { ...layer, name: 'pits', pos: [0, 0, 0.04], color3: 'core', p: { ...p, coat: 2 } });
     fx.sound('hit', { at: 0.2, volume: 0.16, pitch: 1.32 });
   },
 });

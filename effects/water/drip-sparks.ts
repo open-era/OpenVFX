@@ -9,7 +9,7 @@ export default defineEffect({
     zh: ['水滴迸出发光火花', '滴水溅出星火', '发光液滴', '魔法水滴脱落'],
   },
   events: ['hit.light'], timing: 'once', duration: 1.04, elemental: true,
-  kind: 'spray', objects: [], center: [0, -0.88], extent: 1.83, extentMax: 2.75,
+  kind: 'drops', objects: [], center: [0, -0.88], extent: 1.83, extentMax: 2.75,
   params: {
     radius: { default: 0.28, min: 0.18, max: 0.38, about: 'Radius of the bead just before it comes loose.' },
     length: { default: 0.85, min: 0.48, max: 1.16, about: 'Length of the liquid thread at the break.' },
@@ -27,6 +27,14 @@ export default defineEffect({
       colors: ['#20bca6', '#155aa8', '#76df63', '#cefff8'], params: { radius: 0.33, length: 0.59, count: 16, speed: 5.2, weight: 7, glint: 0.15, spread: 4.8 } },
     fountain: { about: 'A long violet thread snaps into a narrow upward jet of stars.',
       colors: ['#cc84ff', '#6542d2', '#ff9ed4'], params: { length: 1.14, spread: 1.85, speed: 8, glint: 0.15, gather: 0.26 } },
+    browSparks: { about: 'A small gold bead hung at a brow sheds a narrow shower of warm sparks that falls downward.',
+      colors: ['#ffd35c', '#d98a14', '#a8440c', '#fff3c4'],
+      params: { radius: 0.24, length: 0.48, gather: 0.24, count: 36, speed: 4.2, spread: 1.8, weight: 8, glint: 0.073 },
+      parts: { snap: { off: true }, glints: { off: true }, sparks: { rotation: Math.PI, offset: [0, -1.18], stretch: [0.8, 1.9], size: 0.8 } } },
+    slicedDew: { about: 'A pale dewy bead is cut free at the neck and bursts into a wide fast fan of sparks instead of falling as a drop.',
+      colors: ['#7fe0ff', '#3a8fe0', '#d4fbff', '#ffffff'],
+      params: { radius: 0.33, length: 0.55, gather: 0.27, count: 32, speed: 8.2, spread: 5.4, weight: 7, glint: 0.12 },
+      parts: { bead: { density: 0 }, snap: { size: 1.05, stretch: [1.8, 0.5], glow: 1.2 }, sparks: { size: 1.05 }, glints: { size: 1.1 } } },
   },
   build(fx) {
     const { radius, length, gather, count, speed, spread, weight, glint } = fx.p as Record<

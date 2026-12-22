@@ -206,6 +206,13 @@ export default defineEffect({
       colors: ['#ff7833', '#7a2314', '#ffd166', '#fff2cc'],
       params: { shake: 1.6, shakeRate: 9, debris: 22, billow: 0.85, mistHeight: 0.85 },
     },
+    shutter: {
+      about: 'A bare corrugated steel span rattling fast in an earthquake with cold metal glint, a few dust puffs and falling rivets, and no mist.',
+      colors: ['#8d9db3', '#3a4757', '#f0f7ff', '#ffffff'],
+      speed: 1.15,
+      params: { shake: 1.75, shakeRate: 12, railing: 14, wisps: 9, debris: 18, mistHeight: 0.35, billow: 0.25 },
+      parts: { mist: { off: true } },
+    },
     calm: {
       about: 'A narrow footbridge in light morning mist with gentle vibration and sparse drifting wisps.',
       scale: 0.72,

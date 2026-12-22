@@ -101,6 +101,11 @@ export default defineEffect({
       colors: ['#ff7546', '#692344', '#eead4d', '#ffe68a'],
       params: { trees: 3, travel: .67, rise: .54, sunSize: .31, slope: -.08 },
     },
+    rye: {
+      about: 'A warm low sun sweeps long pine shadows across a flat field of ripe golden rye.',
+      colors: ['#fbd35a', '#63401a', '#dda220', '#fff5c8'],
+      params: { trees: 3, height: .28, length: 1.08, travel: .48, rise: .7, sunSize: .27, slope: -.02, ridge: 0 },
+    },
   },
   build(fx) { sunrise(fx, false); },
   reduced(fx) { sunrise(fx, true); },

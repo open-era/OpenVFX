@@ -49,8 +49,9 @@ export default defineEffect({
       return depth * reach * (press - bounce);
     };
     const p = { dent, spread, nap, phase, tip, lift };
-    fx.shape(woolDimple, { name: 'fleece', size, color: 'primary', color2: 'secondary', color3: 'accent', p });
-    fx.shape(woolDimple, { name: 'stylus', size, color: 'core', color2: 'secondary', color3: 'accent', p: { ...p, tool: 1 } });
+    fx.shape(woolDimple, { name: 'fleece', size: u => size(u) * 0.92, pos: [0, 0, -0.2], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', p });
+    fx.shape(woolDimple, { name: 'fleece', size, pos: [0, 0, -0.02], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', p });
+    fx.shape(woolDimple, { name: 'stylus', size, pos: [0, 0, 0.03], facing: 'upright', color: 'core', color2: 'secondary', color3: 'accent', p: { ...p, tool: 1 } });
 
     // The front row lies across the tip. Both feet follow the same compression as the fleece below.
     const locks = Math.max(8, Math.round(count * Math.sqrt(fx.intensity)));
@@ -61,6 +62,10 @@ export default defineEffect({
       const lean = Math.sin(a) * 0.048;
       const front = i % 3 === 1;
       const foot = 0.32 * (Math.sqrt(1 - (root / 0.84) ** 2) - 1) - (front ? 0.245 + 0.075 * Math.sin(a) : 0.046);
+      const padEdge = Math.max(0.25, 1 - (root / 0.95) ** 2 * 0.55);
+      const zLayer = front
+        ? 0.09 + 0.07 * (0.5 + 0.5 * Math.cos(a))
+        : (i % 2 ? 1 : -1) * (0.1 + 0.16 * (0.4 + 0.6 * Math.abs(Math.sin(a)))) * padEdge - 0.06;
       fx.ribbon({
         name: front ? 'crimp' : 'loops', segments: 9,
         alpha: u => 1 - smooth((u - 0.8) / 0.13),
@@ -74,7 +79,8 @@ export default defineEffect({
           const x = root + (s - 0.5) * 0.049 + 0.044 * Math.sin(turn) + arch * (lean + load * root * 1.4);
           const y = foot + arch * h * (1 - load * 1.65) + 0.016 * Math.sin(turn + a);
           const sink = dent(u) * Math.exp(-((x / spread) ** 2));
-          return [size(u) * x, size(u) * (y - sink * (1 + y / 0.63))];
+          const z = zLayer + arch * 0.04 * (front ? 1 : Math.cos(a)) + 0.018 * Math.sin(turn - a);
+          return [size(u) * x, size(u) * (y - sink * (1 + y / 0.63)), size(u) * z];
         },
       });
     }

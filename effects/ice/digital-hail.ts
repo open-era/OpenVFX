@@ -275,6 +275,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Drawing helpers shared by the parts.
   const extrap = (s: State, lt: number): number => Math.max(0, Math.min(STEP, lt - s.t));
 
+  // Keep frost rings and craters on space: 'ground' without m.z (core/sim.ts clips non-zero m.z in gl2 ortho2d).
   const drawRings = (s: State, pen: Pen, lt: number): void => {
     for (const c of s.craters) {
       const age = lt - c.born;
@@ -513,8 +514,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
 
   // ---- Parts, drawn ground first: expanding frost rings under the craters, then the falling stones and debris.
-  fx.sim<State>({ name: 'frostRings', init, step: (s, dt, t, _rng, io) => step(s, dt, t, _rng, io), draw: (s, pen, lt) => drawRings(s, pen, lt) });
-  fx.sim<State>({ name: 'craters', init, step: (s, dt, t, _rng, io) => step(s, dt, t, _rng, io), draw: (s, pen, lt) => drawCraters(s, pen, lt) });
+  fx.sim<State>({ name: 'frostRings', space: 'ground', init, step: (s, dt, t, _rng, io) => step(s, dt, t, _rng, io), draw: (s, pen, lt) => drawRings(s, pen, lt) });
+  fx.sim<State>({ name: 'craters', space: 'ground', init, step: (s, dt, t, _rng, io) => step(s, dt, t, _rng, io), draw: (s, pen, lt) => drawCraters(s, pen, lt) });
   fx.sim<State>({ name: 'pellets', init, step: (s, dt, t, _rng, io) => step(s, dt, t, _rng, io), draw: (s, pen, lt) => drawPellets(s, pen, lt) });
   fx.sim<State>({ name: 'shards', init, step: (s, dt, t, _rng, io) => step(s, dt, t, _rng, io), draw: (s, pen, lt) => drawChips('shard')(s, pen, lt) });
   fx.sim<State>({ name: 'bits', init, step: (s, dt, t, _rng, io) => step(s, dt, t, _rng, io), draw: (s, pen, lt) => drawChips('bit')(s, pen, lt) });

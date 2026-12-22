@@ -66,18 +66,20 @@ export default defineEffect({
         const footprint = flat ? clamp01((recovery - 0.12) / 0.88) : 0.92 + 0.08 * recovery;
         return r / 0.92 * down * footprint;
       };
-      const common = { pos, at, dur, size, rot, glow: 0, alpha: flat ? 1 : release };
+      const bedZ = 0.015;
+      const lift = (u: number) => r * pressure * depth * release(u);
+      const common = { space: 'ground' as const, at, dur, size, rot, glow: 0, alpha: flat ? 1 : release };
       const bevelAlpha = flat ? 1 : (u: number) => release(u) ** 1.6;
       fx.shape(pressBed, {
-        ...common, name: 'impressions', color: 'primary', color2: 'secondary', color3: 'accent',
+        ...common, pos: [pos[0], pos[1], bedZ], name: 'impressions', color: 'primary', color2: 'secondary', color3: 'accent',
         p: { radius: floor + 0.04, grain, depth: u => pressure * depth * release(u) },
       });
       fx.shape(pressBevel, {
-        ...common, alpha: bevelAlpha, name: 'walls', color: 'primary', color2: 'secondary', color3: 'accent',
+        ...common, pos: (u: number) => [pos[0], pos[1], bedZ + 0.46 * lift(u)], alpha: bevelAlpha, name: 'walls', color: 'primary', color2: 'secondary', color3: 'accent',
         p: { inner: floor, outer: cut + 0.02, facing: -1, grain },
       });
       fx.shape(pressBevel, {
-        ...common, alpha: bevelAlpha, name: 'lips', color: 'accent', color2: 'secondary', color3: 'core',
+        ...common, pos: (u: number) => [pos[0], pos[1], bedZ + 0.01 + 0.78 * lift(u)], alpha: bevelAlpha, name: 'lips', color: 'accent', color2: 'secondary', color3: 'core',
         p: { inner: cut, outer: 0.92, facing: 1, grain },
       });
     }

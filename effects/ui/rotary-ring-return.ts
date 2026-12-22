@@ -17,8 +17,8 @@ function travel(u: number, release: number) {
   return -0.035 * Math.sin(Math.PI * t) * (1 - t);
 }
 
-function polar(radius: number, angle: number): [number, number] {
-  return [radius * Math.cos(angle), radius * Math.sin(angle)];
+function polar3(radius: number, angle: number, z: number): [number, number, number] {
+  return [radius * Math.cos(angle), radius * Math.sin(angle), z];
 }
 
 function rotary(calm: boolean) {
@@ -34,34 +34,39 @@ function rotary(calm: boolean) {
     const inside = 0.71 - width / 2 - 0.08;
     const common = { dur: duration, glow: 0.15 };
 
-    fx.shape(rotaryPlate, {
-      ...common, name: 'wheel', size: scale, rot: angle, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { count: Math.round(count), width, bore },
-    });
+    // Three flush upright wheel slices give the perforated dial plate real machined thickness through the finger holes.
+    for (const [zStep, wGlow] of [[-0.14, 0], [-0.07, 0], [0, 0.15]] as const) {
+      fx.shape(rotaryPlate, {
+        ...common, glow: wGlow, name: 'wheel', facing: 'upright',
+        pos: u => [0, 0, zStep * radius * show(u)],
+        size: scale, rot: angle, color: 'primary', color2: 'secondary', color3: 'accent',
+        p: { count: Math.round(count), width, bore },
+      });
+    }
     const markers = { ...common, alpha: keys([0, 1], [0.82, 1], [0.95, 0], [1, 0]) };
     // The arc shows the actual angle still to be undone, not a free-running spinner.
     fx.ribbon({
       ...markers, name: 'returnArc', segments: 44, color: ['secondary', 'accent', 'core'],
-      path: (s, u) => polar(inside * scale(u), home - arc * s * Math.max(0.001, travel(u, release))),
+      path: (s, u) => polar3(inside * scale(u), home - arc * s * Math.max(0.001, travel(u, release)), 0.035 * radius * show(u)),
       width: u => scale(u) * track * Math.min(1, Math.max(0, travel(u, release)) * 7),
       taper: s => 0.65 + 0.35 * s,
     });
     fx.ribbon({
       ...markers, name: 'stop', color: ['core', 'accent'], segments: 4,
-      path: (s, u) => polar((0.71 + width / 2 + 0.018 + 0.135 * s) * scale(u), home),
+      path: (s, u) => polar3((0.71 + width / 2 + 0.018 + 0.135 * s) * scale(u), home, 0.065 * radius * show(u)),
       width: u => scale(u) * marker * 2.05, taper: s => 0.12 + s,
     });
     fx.shape(disc, {
-      ...common, name: 'pin', pos: u => polar(0.71 * scale(u), angle(u)),
+      ...common, name: 'pin', facing: 'upright', pos: u => polar3(0.71 * scale(u), angle(u), 0.055 * radius * show(u)),
       size: u => marker * scale(u), color: 'secondary', color2: 'core', p: { radius: 0.92, hole: -0.1, bloom: 0.25 },
     });
     fx.ribbon({
       ...markers, name: 'pin', segments: 4, color: ['core', 'accent'],
-      path: (s, u) => polar((0.71 - width / 2 - 0.17 + s * 0.18) * scale(u), angle(u)),
+      path: (s, u) => polar3((0.71 - width / 2 - 0.17 + s * 0.18) * scale(u), angle(u), 0.06 * radius * show(u)),
       width: u => scale(u) * marker * 1.7, taper: s => 0.04 + s,
     });
     fx.shape(ring, {
-      name: 'catch', at: duration * stop, dur: 0.21, pos: polar(0.71 * size, home),
+      name: 'catch', at: duration * stop, dur: 0.21, facing: 'upright', pos: polar3(0.71 * size, home, 0.08 * radius),
       size: u => size * marker * (1.25 + (calm ? 0.55 : 2.1) * ease.out(u)),
       color: 'core', color2: 'primary', glow: 0.48,
       p: { radius: 0.69, width: u => 0.28 * (1 - u * u), bloom: 0.35 }, alpha: u => 1 - u * u,

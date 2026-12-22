@@ -48,12 +48,18 @@ export default defineEffect({
     const size = (u: number) => scale * (1 - ease.smooth(clamp01((u - 0.81) / 0.18)));
     const cure = (u: number) => clamp01((u * duration - 0.24) / drying);
     const face = { breadth, passes: Math.round(passes), nap, runs, shine, tilt, cure, offset: fx.rand.next() * 12 };
-    const common = { dur: duration, size, glow: 0 };
-    fx.shape(wallEnamel, { ...common, name: 'paint', color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { ...face, layer: 0 } });
-    fx.shape(wallEnamel, { ...common, name: 'sheen', color: 'accent', color2: 'primary', color3: 'core',
+    const common = { dur: duration, size, glow: 0, facing: 'upright' as const };
+    // Layered upright enamel coat for solid paint slab depth, with raised sheen and window reflection parallax.
+    for (const z of [-0.105, -0.07, -0.035, 0]) {
+      fx.shape(wallEnamel, { ...common, name: 'paint', pos: [0, 0, z],
+        color: 'primary', color2: 'secondary', color3: 'accent',
+        p: { ...face, layer: 0 } });
+    }
+    fx.shape(wallEnamel, { ...common, name: 'sheen', pos: [0, 0, 0.04],
+      color: 'accent', color2: 'primary', color3: 'core',
       p: { ...face, layer: 1 } });
-    fx.shape(wallEnamel, { ...common, name: 'window', color: 'core', color2: 'accent', color3: 'primary',
+    fx.shape(wallEnamel, { ...common, name: 'window', pos: [0, 0, 0.11],
+      color: 'core', color2: 'accent', color3: 'primary',
       glow: fx.look.solid > 0 ? 0 : 0.62, p: { ...face, layer: 2 } });
     fx.sound('hit', { at: 0.24 + drying, volume: 0.06 });
   },

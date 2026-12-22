@@ -522,6 +522,33 @@ export default defineEffect({
       params: { archWidth: 0.78, archHeight: 1.0, breathAmp: 0.08, warpStrength: 0.45, waveBands: 3, stoneDust: 6, riftMotes: 5 },
       volume: 0.6,
     },
+    templeShadow: {
+      about: 'A quiet dark slate temple arch silhouette that swells and eases back like a subtle pulsing shadow.',
+      colors: ['#454a66', '#1b1e31', '#6f7599'],
+      params: {
+        archWidth: 1.18,
+        archHeight: 1.42,
+        breathAmp: 0.1,
+        breathRate: 1,
+        warpStrength: 0.28,
+        waveBands: 2,
+        stoneDust: 0,
+        riftMotes: 0,
+      },
+      parts: {
+        distortion: { off: true },
+        seamGlow: { off: true },
+        breathWaves: { off: true },
+        stoneDust: { off: true },
+        riftMotes: { off: true },
+      },
+      speed: 0.55,
+      scale: 1.12,
+      edge: 0.06,
+      glow: 0,
+      saturation: 0.65,
+      brightness: 0.92,
+    },
   },
   build(fx) {
     make(fx, false);

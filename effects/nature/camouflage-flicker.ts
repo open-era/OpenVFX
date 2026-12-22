@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { camouflageSkin } from '../../shapes/camouflage-skin.ts';
+import { buildFlankSolid, camouflageSkin } from '../../shapes/camouflage-skin.ts';
 
 export default defineEffect({
   id: 'nature.camouflage-flicker',
@@ -53,14 +53,22 @@ export default defineEffect({
       seed: fx.rand.next(), cells, opening: opening * Math.min(1.08, Math.sqrt(fx.intensity)),
       blotches, pulses: Math.round(pulses), depth: fx.reduced ? depth * 0.22 : depth, calm: fx.reduced ? 1 : 0,
     };
-    fx.shape(camouflageSkin, {
-      name: 'skin', size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 0 },
+    fx.mesh({
+      name: 'skin', size: radius, rot: 0, variation: 0, close,
+      geometry: buildFlankSolid(girth),
+      color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.28, emissive: 0.05, fallback: 'none',
     });
     fx.shape(camouflageSkin, {
-      name: 'pigment', size, close, color: 'secondary', color2: 'accent', glow: 0, p: { ...p, layer: 1 },
+      name: 'skin', size, close, facing: 'upright', pos: [0, 0, 0],
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 0 },
     });
     fx.shape(camouflageSkin, {
-      name: 'spots', size, close, color: fx.recoloured('spots', true) ? 'primary' : 'core', color2: 'accent', glow: 0.15,
+      name: 'pigment', size, close, facing: 'upright', pos: [0, 0, 0.03],
+      color: 'secondary', color2: 'accent', glow: 0, p: { ...p, layer: 1 },
+    });
+    fx.shape(camouflageSkin, {
+      name: 'spots', size, close, facing: 'upright', pos: [0, 0, 0.06],
+      color: fx.recoloured('spots', true) ? 'primary' : 'core', color2: 'accent', glow: 0.15,
       p: { ...p, layer: 2, pearl: fx.recoloured('spots') ? 0 : 1 },
     });
     fx.sound('sweep', { volume: 0.16, pitch: 0.74 });

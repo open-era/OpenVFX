@@ -51,16 +51,20 @@ export default defineEffect({
       const live = fx.input('breath', 0.5 - 0.5 * Math.cos(Math.PI * stroke));
       return 0.55 + calm * (Math.max(0, Math.min(1, live)) - 0.55);
     };
-    for (const [name, span, lag, rows, weight, turn, color, color2] of [
-      ['dust', 1, 0.055, 1.38, 0.94, 1, 'secondary', 'primary'],
-      ['pollen', 0.96, 0.025, 0.83, 1.23, -0.7, 'primary', 'accent'],
-      ['clusters', 0.8, 0, 0.54, 1.22, 0.85, 'accent', 'secondary'],
+    for (const [name, span, lag, rows, weight, turn, color, color2, zDepth, facing] of [
+      ['dust', 1, 0.055, 1.38, 0.94, 1, 'secondary', 'primary', -0.26, [0, 0.24, 0.971]],
+      ['pollen', 0.96, 0.025, 0.83, 1.23, -0.7, 'primary', 'accent', 0.02, [0.28, -0.08, 0.957]],
+      ['clusters', 0.8, 0, 0.54, 1.22, 0.85, 'accent', 'secondary', 0.28, [0.16, 0.58, 0.799]],
     ] as const) {
       const salt = fx.rand.next() * 15;
       const width = (u: number) => r * span * (1 - depth * (1 - breath(u, lag)));
       fx.shape(pollenVeil, {
-        name, size: [width, u => height * width(u)], close,
-        pos: u => [0.035 * r * Math.sin(salt) * breath(u, lag), r * 0.085 * (breath(u, lag) - 0.5)],
+        name, size: [width, u => height * width(u)], close, facing,
+        pos: u => [
+          0.035 * r * Math.sin(salt) * breath(u, lag),
+          r * 0.085 * (breath(u, lag) - 0.5),
+          r * zDepth * (0.45 + 0.55 * breath(u, lag)),
+        ],
         color, color2, color3: 'core', glow: name === 'dust' ? 0.24 : 0.5,
         p: {
           rows: rows * count, salt, detail: name === 'dust' ? 0 : 1,
@@ -72,7 +76,9 @@ export default defineEffect({
     }
     fx.sprites({
       name: 'floaters', sprite: 'mote', rate: count * 2.6 * fx.intensity, life: [0.52, 1],
-      from: { shape: 'disc', r: r * 0.23 }, speed: [0.08 * r * calm, 0.33 * r * calm],
+      from: { shape: 'disc', r: r * 0.23 },
+      depthOffset: p => (p.r[3]! - 0.5) * 1.45 * r * (0.45 + 0.55 * p.u),
+      speed: [0.08 * r * calm, 0.33 * r * calm],
       gravity: -0.18 * r * calm, drag: 1.25, size: [0.1 * r * size, 0.19 * r * size],
       alphaOver: fade(0.28, 0.48), color: ['secondary', 'primary', 'accent'], glow: 0.5,
       close: { size: keys([0, 1], [0.34, 0]) },

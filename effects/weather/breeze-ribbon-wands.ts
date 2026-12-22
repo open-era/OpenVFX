@@ -379,6 +379,8 @@ export default defineEffect({
   id: 'weather.breeze-ribbon-wands',
   title: 'Breeze Ribbon Wands',
   category: 'weather',
+  kind: 'trail',
+  objects: ['wandTips'],
   use: 'Silky wind ribbons sweep a continuous figure-eight breeze in the air, lifting petals and luminous air currents around a caster, dancer or meadow shrine.',
   find: {
     en: ['breeze ribbon', 'wind ribbons', 'ribbon wand', 'figure eight breeze', 'swirling petals', 'wind magic', 'air currents', 'silk wind'],
@@ -463,6 +465,13 @@ export default defineEffect({
       about: 'A fierce emerald counter-whirl spinning in reverse with high upward lift and dense swirling petals.',
       colors: ['#47f09a', '#158a6b', '#d9ff66'],
       params: { spinRate: -2, loopWidth: 1.45, loopHeight: 0.76, lift: 1.7, petals: 32, currents: 1.5 },
+    },
+    icingSwirl: {
+      about: 'Thick white buttercream piped in plump overlapping figure-eight loops with a strawberry-pink swirl and a light dusting of sugar.',
+      colors: ['#fff2e2', '#ffa9cb', '#ff3d86'],
+      speed: 0.75,
+      params: { loopWidth: 1.7, loopHeight: 0.9, ribbonWidth: 0.46, ribbonLength: 0.7, ribbons: 3, currents: 1.4, petals: 0, motes: 5, lift: 0.8 },
+      parts: { silkRibbon: { size: 1.28 }, airCurrents: { size: 1.15 }, wandTips: { size: 0.8 }, breezeRing: { size: 1.15 } },
     },
   },
   build(fx) {

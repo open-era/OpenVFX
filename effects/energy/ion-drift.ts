@@ -15,32 +15,36 @@ function drift(fx: Builder, calm: boolean) {
   const weight = (flat ? 1.14 : 1) * Math.pow(fx.intensity, 0.22);
   const round = (s: number) => Math.sqrt(Math.max(0, 4 * s * (1 - s)));
 
-  // Facing crescents mark the boundaries of the electric field, not solid hardware.
+  // Facing crescents bow forward and back into 3D collector cups framing the electric field.
   for (const side of [-1, 1]) {
     const polarity = side < 0 ? 'primary' : 'accent';
     const reach = spread * 0.74 + 0.15;
     for (const inner of [false, true]) {
-      fx.ribbon({
-        name: 'poles', segments: 16, dur: 3, head: 1, tail: 0, close,
-        path: (s, u) => {
-          const t = 2 * s - 1;
-          const breathe = calm ? 1 : 1 + 0.055 * Math.sin(tau * u + side);
-          return [side * (half + (inner ? 0 : rim * 0.72) - 0.19 * t * t),
-            t * reach * breathe * (inner ? 0.87 : 1)];
-        },
-        width: rim * (inner ? 0.48 : 1.35) * weight, taper: round,
-        color: inner ? ['primary', 'core', 'accent'] : ['secondary', polarity, 'secondary'],
-        glow: inner ? 0.85 : 0.34,
-      });
+      for (const depth of [-1, 1]) {
+        fx.ribbon({
+          name: 'poles', segments: 10, dur: 3, head: 1, tail: 0, close,
+          path: (s, u) => {
+            const t = 2 * s - 1;
+            const breathe = calm ? 1 : 1 + 0.055 * Math.sin(tau * u + side);
+            const curve = 1 - t * t;
+            return [side * (half + (inner ? 0 : rim * 0.72) - 0.19 * t * t),
+              t * reach * breathe * (inner ? 0.87 : 1),
+              depth * reach * 0.38 * curve * (inner ? 0.87 : 1)];
+          },
+          width: rim * (inner ? 0.48 : 1.35) * weight, taper: round,
+          color: inner ? ['primary', 'core', 'accent'] : ['secondary', polarity, 'secondary'],
+          glow: inner ? 0.44 : 0.18,
+        });
+      }
     }
-    // A short polarity mark floats outside each crescent.
+    // A short polarity mark floats outside each crescent on the world axis.
     for (let j = 0; j < (side < 0 ? 1 : 2); j++) {
       fx.ribbon({
         name: 'signs', dur: 3, head: 1, tail: 0, close, color: polarity, glow: 0.5,
         segments: 2, taper: () => 1,
         width: u => rim * weight * (0.86 + (calm ? 0.04 : 0.15) * Math.sin(tau * u + side)),
         path: s => [side * (half + 3.45 * rim) + (j ? 0 : (s - 0.5) * 3.35 * rim),
-          j ? (s - 0.5) * 3.35 * rim : 0],
+          j ? (s - 0.5) * 3.35 * rim : 0, 0],
       });
     }
   }
@@ -56,12 +60,14 @@ function drift(fx: Builder, calm: boolean) {
       const t = pos(u);
       return size * Math.min(1, t * 10, (1 - t) * 12) * (1 + 0.1 * Math.sin(angle + tau * u));
     };
-    // The field fans out in the open gap and gathers again at the collector.
-    const point = (t: number): [number, number] => {
+    // The field fans out cylindrically in the open gap and gathers again at the collector.
+    const laneZ = Math.cos(angle) * (0.45 + 0.55 * Math.sqrt(Math.max(0, 1 - lane * lane * 0.5)));
+    const point = (t: number): [number, number, number] => {
       const bow = Math.sin(Math.PI * t);
       const x = gap * (t * (0.78 + 0.22 * t) - 0.5);
       const y = spread * lane * (0.52 + 0.48 * bow) + curl * bow * Math.sin(angle + tau * t);
-      return [x, y];
+      const z = spread * laneZ * 0.68 * (0.4 + 0.6 * bow) + curl * bow * Math.cos(angle + tau * t);
+      return [x, y, z];
     };
     const color = i % 3 === 0 ? 'accent' : 'primary';
     fx.ribbon({
@@ -73,8 +79,8 @@ function drift(fx: Builder, calm: boolean) {
     fx.ribbon({
       name: 'ions', segments: 10, dur: 3, head: 1, tail: 0, close, glow: 0.52,
       path: (s, u) => {
-        const [x, y] = point(pos(u));
-        return [x + (s - 0.5) * 2.25 * thickness(u), y];
+        const [x, y, z] = point(pos(u));
+        return [x + (s - 0.5) * 2.25 * thickness(u), y, z];
       },
       width: u => 2 * thickness(u), taper: round, color: [color, color, 'core', color],
     });

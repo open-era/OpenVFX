@@ -17,9 +17,14 @@ function drift(fx: Fx<Controls>, reduced: boolean): void {
     const lane = i / (n - 1) - 0.5;
     const phase = offset + i * 2.4;
     const reach = height * (1 - 0.33 * Math.abs(lane) + 0.04 * Math.sin(phase));
+    const z = lane * 0.72 * spread * k;
     for (const mirror of [1, 0]) {
       fx.shape(smokeMirror, {
-        name: mirror ? 'reflection' : 'smoke', size: 2.4 * k, close,
+        // Stand smoke plumes upright across Z while reflections lie flat on the y = 0 water plane.
+        name: mirror ? 'reflection' : 'smoke',
+        facing: mirror ? 'floor' : 'upright',
+        pos: [0, mirror ? 0.02 : 0, z],
+        size: 2.4 * k, close,
         color: mirror ? 'secondary' : 'primary', color2: mirror ? 'primary' : 'secondary', color3: 'accent',
         glow: mirror ? 0.04 : 0.14, alpha: flat ? 1 : mirror ? 0.84 : 0.92,
         p: {
@@ -43,7 +48,8 @@ function drift(fx: Fx<Controls>, reduced: boolean): void {
       path: (s, u) => {
         const drift = Math.sin(time(u) + j * 2.3 + offset);
         return [k * (at * spread * 1.9 + half * (2 * s - 1) * (1 + 0.16 * drift) + 0.1 * drift - lean * 0.72),
-          k * (y + 0.018 * swell * Math.sin(s * 4 + j + time(u)))];
+          k * (y + 0.018 * swell * Math.sin(s * 4 + j + time(u))),
+          k * (j === 0 ? 0 : (j % 2 === 0 ? 1 : -1) * 0.14 * j)];
       },
     });
   }

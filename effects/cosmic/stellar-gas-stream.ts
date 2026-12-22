@@ -41,6 +41,13 @@ export default defineEffect({
     const lift = 0.3 + 0.12 * fx.rand.next();
     const passes = Math.round(speed);
     const phase = (u: number) => seed + (calm ? 0.16 * Math.sin(TAU * u) : u * TAU);
+    // The donor stands forward of the companion; the stream arcs out toward the viewer and then
+    // winds a corkscrew around its receiver in depth, every lane holding its own distance.
+    const zDonor = 0.44;
+    const zComp = -0.26;
+    const zArch = 0.66;
+    const zCoil = 0.48;
+    const zLane = 0.9;
     const close = {
       size: keys([0, 1], [0.2, 0.85], [0.7, 0], [1, 0]),
       alpha: keys([0, 1], [0.4, 1], [0.7, 0], [1, 0]),
@@ -49,7 +56,8 @@ export default defineEffect({
 
     // The falling side of a cubic joins the top of a clockwise, tightening orbit.
     // Offset each strand across the flow, turning its normal along with the spiral.
-    function path(s: number, u: number, lane: number, twist: number): [number, number] {
+    // z runs from the donor to the companion, bows out over the bridge and coils with the orbit.
+    function path(s: number, u: number, lane: number, twist: number): [number, number, number] {
       const a = phase(u);
       const wave = Math.sin(3 * TAU * s - passes * a + twist);
       const w = width * (lane + 0.23 * wave + 0.085 * Math.sin(37 * s - 2 * a + twist));
@@ -59,12 +67,14 @@ export default defineEffect({
         const h = 1 - t;
         const x = -span + 2 * span * t + 0.31 * span * t * h * (2 * t - 1);
         const y = lift + (orbit - 2 * lift) * t * t * (3 - 2 * t) - 6.75 * sag * t * h * h;
-        return [k * x, k * (y + w * (1 + 0.8 * h * h))];
+        const z = zDonor + (zComp - zDonor) * t + zArch * Math.sin(Math.PI * t);
+        return [k * x, k * (y + w * (1 + 0.8 * h * h)), k * (z + w * zLane)];
       }
       const t = (s - 0.46) / 0.54;
       const angle = TAU * 1.29 * t;
       const r = (orbit + w) * (1 - t) + companion * 0.64 * t;
-      return [k * (span + r * Math.sin(angle)), k * (-lift + r * Math.cos(angle))];
+      const z = zComp + zCoil * (r / curl) * Math.sin(angle);
+      return [k * (span + r * Math.sin(angle)), k * (-lift + r * Math.cos(angle)), k * (z + w * zLane)];
     }
     const taper = (s: number) => (1.54 - 0.98 * s) * Math.min(1, (1 - s) * 7) * (1 + 0.08 * Math.sin(42 * s + seed));
     fx.ribbon({ name: 'gas', path: (s, u) => path(s, u, 0, 0), width: width * k * (flat ? 0.85 : 1.3), taper,
@@ -87,10 +97,10 @@ export default defineEffect({
         segments: 12, width: u => k * width * 0.47 * Math.min(1, 14 * at(u), 14 * (1 - at(u))),
         taper: s => Math.sin(Math.PI * s) * (0.41 + s), color: ['primary', 'core', 'core'], glow: 0.85, close });
     }
-    fx.shape(transferStar, { name: 'donorStar', pos: [-span * k, lift * k], size: 2 * donor * k,
+    fx.shape(transferStar, { name: 'donorStar', pos: [-span * k, lift * k, zDonor * k], size: 2 * donor * k,
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0.15, close: starClose,
       p: { phase, rays, grain: seed } });
-    fx.shape(transferStar, { name: 'companionStar', pos: [span * k, -lift * k], size: 2 * companion * k,
+    fx.shape(transferStar, { name: 'companionStar', pos: [span * k, -lift * k, zComp * k], size: 2 * companion * k,
       color: 'accent', color2: 'primary', color3: 'core', glow: 0.62, close: starClose,
       p: { phase: u => -phase(u), rays, grain: seed + 9 } });
     fx.sound('hum', { loop: true, volume: 0.3 });

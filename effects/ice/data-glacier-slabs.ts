@@ -1,4 +1,4 @@
-import { bump, clamp01, defineEffect, ease, fall, keys, lerp } from '../../core/index.ts';
+import { bump, clamp01, defineEffect, ease, fall, keys, lerp, TAU } from '../../core/index.ts';
 import type { Fx, Role } from '../../core/index.ts';
 import { glacierBrassSeal, glacierSealFrostRing, glacierSlabTower } from '../../shapes/ice-data-glacier-slabs.ts';
 
@@ -97,7 +97,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'slabTower',
     at: 0,
     dur: endAt,
-    pos: [0, frameY],
+    pos: [0, frameY, 0],
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'primary',
     color2: 'secondary',
@@ -112,6 +113,48 @@ function make(fx: Fx<Params>, calm: boolean): void {
       solid: flat ? 1 : 0,
     },
   });
+  // Horizontal 3D slab bevel frames giving each stacked ice block real depth in Z, lighting top-down with the cascade.
+  const rectPoint = (s: number, hw: number, hd: number): readonly [number, number] => {
+    const p = ((s % 1) + 1) % 1 * 4;
+    if (p < 1) return [-hw + 2 * hw * p, hd];
+    if (p < 2) return [hw, hd - 2 * hd * (p - 1)];
+    if (p < 3) return [hw - 2 * hw * (p - 2), -hd];
+    return [-hw, -hd + 2 * hd * (p - 3)];
+  };
+  const slabStep = (towerTopY - towerBotY) / Math.max(slabs, 1);
+  for (let i = 0; i < slabs; i += 1) {
+    const rankFromTop = (slabs - 1 - i) / Math.max(slabs, 1);
+    const taper = 1 - 0.06 * (i / Math.max(slabs - 1, 1));
+    const hw = towerHalfW * taper;
+    const hd = hw * 0.30;
+    const cy = towerBotY + (i + 0.5) * slabStep;
+    const litOf = (t: number): number => clamp01((cascadeAt(t) - rankFromTop * 0.86) / Math.max(1.15 / Math.max(slabs, 1), 0.14));
+    fx.ribbon({
+      name: 'slabTower',
+      at: 0,
+      dur: endAt,
+      path: (s, u) => {
+        const op = towerOpenAt(u * endAt);
+        const [rx, rz] = rectPoint(s, hw * op, hd * op);
+        const y = frameY + (cy - frameY) * op + Math.max(0.02, slabStep * 0.34) * op;
+        return [rx, y, rz];
+      },
+      width: (u) => {
+        const t = u * endAt;
+        return (0.028 + 0.024 * litOf(t)) * scale * towerOpenAt(t);
+      },
+      taper: () => 1,
+      color: ['primary', 'accent', 'primary'],
+      alpha: (u) => {
+        const t = u * endAt;
+        const op = towerOpenAt(t);
+        if (op <= 0.05) return 0;
+        return flat ? 1 : (0.38 + 0.42 * litOf(t)) * op;
+      },
+      glow: 0.62,
+      segments: 8,
+    });
+  }
 
   // ---- 2. Side light-vein conduit ribbons racing down the tower flanks in lockstep with the cascade ----
   const ribDur = Math.max(0.2, overlayEndAt - pressAt);
@@ -127,7 +170,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const y = lerp(towerTopY, lerp(towerTopY, towerBotY, c), s);
         const taper = 1 - 0.06 * (1 - s * c);
         const x = side * (towerHalfW * taper + 0.04 * scale);
-        return [x, y];
+        const z = Math.sin(s * Math.PI) * 0.06 * scale;
+        return [x, y, z];
       },
       head: (u) => {
         const t = pressAt + u * ribDur;
@@ -154,11 +198,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. Thin crystalline frost ring settling around the locked brass seal on the top slab ----
   const ringDur = Math.max(0.25, overlayEndAt - pressAt);
   const maxRingRx = Math.min(0.84, 0.5 * Math.max(0.55, ringSpread) * (0.82 + 0.18 * sealScale));
+  const ringRxAt = (t: number): number => lerp(0.18 * sealScale, maxRingRx, ease.outCubic(clamp01((t - pressAt) / 0.34)));
+  const ringOpenAt = (t: number): number =>
+    t > closeStart ? 1 - ease.inCubic((t - closeStart) / Math.max(0.05, overlayEndAt - closeStart)) : 1;
   fx.shape(glacierSealFrostRing, {
     name: 'frostRing',
     at: pressAt,
     dur: ringDur,
-    pos: [0, frameY],
+    pos: [0, frameY, 0],
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'primary',
     color2: 'accent',
@@ -166,24 +214,45 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alpha: flat ? 1 : keys([0, 0.3], [0.1, 0.96], [(closeStart - pressAt) / ringDur, 0.92], [1, 0]),
     glow: 0.78,
     p: {
-      radiusX: (u) => {
-        const t = pressAt + u * ringDur;
-        const grow = ease.outCubic(clamp01((t - pressAt) / 0.34));
-        return lerp(0.18 * sealScale, maxRingRx, grow);
-      },
+      radiusX: (u) => ringRxAt(pressAt + u * ringDur),
       ringW: (u) => {
         const t = pressAt + u * ringDur;
         const baseW = 0.026 * (0.78 + 0.22 * Math.min(veinGain, 1.5));
         const flashW = 1 + 0.42 * lockFlashAt(t);
-        const closeK = t > closeStart ? 1 - ease.inCubic((t - closeStart) / Math.max(0.05, overlayEndAt - closeStart)) : 1;
-        return baseW * flashW * closeK;
+        return baseW * flashW * ringOpenAt(t);
       },
-      open: (u) => {
-        const t = pressAt + u * ringDur;
-        return t > closeStart ? 1 - ease.inCubic((t - closeStart) / Math.max(0.05, overlayEndAt - closeStart)) : 1;
-      },
+      open: (u) => ringOpenAt(pressAt + u * ringDur),
       solid: flat ? 1 : 0,
     },
+  });
+  // Horizontal 3D crystalline frost halo resting around the seal atop the glacier stack.
+  fx.ribbon({
+    name: 'frostRing',
+    at: pressAt,
+    dur: ringDur,
+    path: (s, u) => {
+      const t = pressAt + u * ringDur;
+      const rx = ringRxAt(t) * quadW;
+      const ang = s * TAU;
+      return [
+        Math.cos(ang) * rx,
+        frameY + 0.305 * quadH + Math.sin(ang) * rx * 0.14,
+        Math.sin(ang) * rx * 0.65,
+      ];
+    },
+    width: (u) => {
+      const t = pressAt + u * ringDur;
+      return (0.036 + 0.018 * lockFlashAt(t)) * scale * ringOpenAt(t);
+    },
+    taper: () => 1,
+    color: ['primary', 'accent', hot('frostRing')],
+    alpha: (u) => {
+      const t = pressAt + u * ringDur;
+      const op = ringOpenAt(t);
+      return op <= 0.05 ? 0 : flat ? 1 : 0.78 * op;
+    },
+    glow: 0.78,
+    segments: 20,
   });
 
   // ---- 4. Keeper's brass seal stamp pressing onto the top of the slab tower ----
@@ -191,7 +260,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'brassSeal',
     at: 0,
     dur: overlayEndAt,
-    pos: [0, frameY],
+    pos: [0, frameY, 0],
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'accent',
     color2: 'secondary',
@@ -206,6 +276,29 @@ function make(fx: Fx<Params>, calm: boolean): void {
       solid: flat ? 1 : 0,
     },
   });
+  // 3D octagonal brass medallion collar descending onto the top slab with the keeper's seal.
+  fx.ribbon({
+    name: 'brassSeal',
+    at: 0,
+    dur: overlayEndAt,
+    path: (s, u) => {
+      const t = u * overlayEndAt;
+      const op = sealOpenAt(t);
+      const r = 0.25 * sealScale * op * quadW;
+      const baseY = frameY + (0.30 + liftAt(t)) * op * quadH;
+      const ang = s * TAU;
+      return [Math.cos(ang) * r, baseY + Math.sin(ang) * r * 0.09, Math.sin(ang) * r * 0.72];
+    },
+    width: (u) => 0.054 * scale * sealOpenAt(u * overlayEndAt) * (0.8 + 0.3 * sealScale),
+    taper: () => 1,
+    color: ['secondary', 'accent', hot('brassSeal')],
+    alpha: (u) => {
+      const op = sealOpenAt(u * overlayEndAt);
+      return op <= 0.05 ? 0 : flat ? 1 : 0.88 * op;
+    },
+    glow: 0.45,
+    segments: 12,
+  });
 
   // ---- 5. Crisp frost crystals & ice shards bursting outward when the seal locks ----
   const nCrystals = Math.round(fx.p.frostCrystals * fx.intensity);
@@ -219,6 +312,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.14,
       life: [crysLifeMax * 0.52, crysLifeMax],
       from: { shape: 'line', from: [-towerHalfW * 0.8, towerTopY], to: [towerHalfW * 0.8, towerTopY] },
+      depthOffset: (p) => (p.r[3] - 0.5) * towerHalfW * 1.45 * (0.3 + 0.7 * p.u),
       dir: Math.PI * 0.5,
       spread: 2.3,
       speed: calm ? [0.45, 1.0] : [1.0, 2.35],
@@ -248,6 +342,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: mistEmit,
       life: [mistLifeMax * 0.52, mistLifeMax],
       from: { shape: 'box', w: towerHalfW * 1.9, h: towerTopY - towerBotY, at: [0, 0.5 * (towerTopY + towerBotY)] },
+      depthOffset: (p) => (p.r[3] - 0.5) * towerHalfW * 1.3 * (0.4 + 0.6 * p.u),
       speed: calm ? [0.1, 0.24] : [0.2, 0.58],
       drag: 2.2,
       gravity: -1.15,

@@ -89,7 +89,7 @@ export default defineEffect({
   },
   events: ['jump'], timing: 'once', duration: 1.42, elemental: true,
   extent: 3.15, extentMax: 4.3, center: [2.2, 1.15],
-  kind: 'pathpulse', objects: ['spider'],
+  kind: 'trail', objects: ['spider'],
   params: {
     distance: { default: 4.4, min: 3.3, max: 5.4, about: 'Distance from takeoff to the landing ring.' },
     height: { default: 2.24, min: 1.25, max: 3.1, about: 'Height of the leap above the resting spider.' },
@@ -103,6 +103,7 @@ export default defineEffect({
     skitter: { about: 'A quick low hop with chunky green dots for a nimble hunter.', colors: ['#16af85', '#164b64', '#39b554'], params: { height: 1.29, dots: 9, bead: 0.175, spiderSize: 0.78, airtime: 0.58 } },
     widow: { about: 'A large crimson spider vaults high and lands hard.', colors: ['#fd5067', '#62244e', '#ffa954'], params: { height: 3, spiderSize: 0.95, airtime: 0.86, splash: 1 } },
     aimGuide: { about: 'A dense dotted landing guide for a game that draws its own jumper.', parts: { spider: { off: true }, flecks: { off: true } }, params: { dots: 13, bead: 0.18, distance: 5.2 } },
+    ballTrail: { about: 'A fading dotted trail of warm beads for a kicked ball the game draws itself.', colors: ['#d94b16', '#ff9d2e', '#ffe066'], parts: { spider: { off: true }, landing: { off: true }, flecks: { off: true } }, params: { distance: 5, height: 1.6, dots: 11, bead: 0.17, airtime: 0.87 } },
   },
   build(fx) { jump(fx, false); },
   reduced(fx) { jump(fx, true); },

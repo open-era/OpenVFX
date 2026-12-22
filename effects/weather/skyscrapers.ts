@@ -97,6 +97,14 @@ export default defineEffect({
       params: { floors: 14, cols: 6, span: 0.98, height: 2.15, bandWidth: 1.6, tilt: 1.5, pace: 0.8, flare: 1.5, sheen: 0, glints: 1, flecks: 0 },
       parts: { sun: { size: 0.85 }, glow: { off: true }, light: { off: true } },
     },
+    dawnClimb: {
+      about: 'One orange stripe of dawn light climbs a single dark glass pane like a reflection rising up a windshield.',
+      colors: ['#ff7a1a', '#3a1c0c', '#ffa23c', '#ffe9c4'],
+      reverse: true,
+      speed: 0.85,
+      params: { floors: 6, cols: 3, span: 1.4, height: 1.5, bandWidth: 2.3, tilt: 0, pace: 0.7, flare: 1.35, sheen: 0.12, glints: 0.35, flecks: 3 },
+      parts: { frame: { off: true }, sun: { size: 0.65 } },
+    },
   },
   build(fx) {
     const rows = Math.round(fx.p.floors);

@@ -24,7 +24,9 @@ const STEP = 1 / 60;
 /** Spark shapes that read as a streak when stretched; any other (a cross, a star, a ring, a square) is laid as a dotted trail. */
 const STRETCHY = new Set<string>(['streak', 'triangle', 'drop', 'diamond', 'disc', 'glow', 'petal', 'smoke']);
 
-interface Spark { x: number; y: number; vx: number; vy: number; age: number; hang: number; fly: number; r: number; tx: number[]; ty: number[] }
+const zFrac = (v: number): number => v - Math.floor(v);
+
+interface Spark { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; hang: number; fly: number; r: number; tx: number[]; ty: number[]; tz: number[] }
 interface Mark { a: number; age: number }
 interface State { rng: Rng; sparks: Spark[]; marks: Mark[]; owed: number; opened: boolean; closed: boolean; t: number }
 
@@ -103,12 +105,12 @@ export default defineEffect({
     // sparks and follows a recolour, and wide enough to stay one unbroken line at small sizes.
     if (soft) {
       fx.shape(ring, {
-        name: 'hull', size: quad, color: 'secondary', color2: 'primary', alpha: 0.45, glow: 0.6,
+        name: 'hull', pos: [0, 0, 0], facing: 'upright', size: quad, color: 'secondary', color2: 'primary', alpha: 0.45, glow: 0.6,
         p: { radius: uv(hull), width: uv(0.028), bloom: 0.5 }, close: { alpha: closing, p: { width: closing } },
       });
     } else {
       fx.shape(hullLine, {
-        name: 'hull', size: quad, color: 'secondary', alpha: pixel ? 1 : 0.7, glow: 0,
+        name: 'hull', pos: [0, 0, 0], facing: 'upright', size: quad, color: 'secondary', alpha: pixel ? 1 : 0.7, glow: 0,
         p: { radius: uv(hull), width: uv(0.06 * chunk), dim: 0.35 }, close: { alpha: closing, p: { width: closing } },
       });
     }
@@ -149,7 +151,12 @@ export default defineEffect({
         // Round the hull at a share of the circular speed here, so the orbit always falls inward.
         const circular = Math.sqrt((pull / Math.max(0.2, d * d)) * d);
         const side = rng.sign() * Math.min(1.05, fx.p.swirl * rng.range(0.45, 0.75)) * circular;
-        s.sparks.push({ x, y, vx: (-y / d) * side, vy: (x / d) * side, age: 0, hang: hang * fx.p.hang, fly, r: rng.next(), tx: [], ty: [] });
+        const pr = rng.next();
+        const zr = zFrac(Math.sin(pr * 127.1 + 311.7) * 43758.5453);
+        const vzr = zFrac(Math.sin(pr * 269.5 + 183.3) * 43758.5453);
+        const z = (zr * 2 - 1) * orbitRadius * 0.65;
+        const vz = (vzr * 2 - 1) * Math.min(1.05, fx.p.swirl * 0.55) * circular * 0.55;
+        s.sparks.push({ x, y, z, vx: (-y / d) * side, vy: (x / d) * side, vz, age: 0, hang: hang * fx.p.hang, fly, r: pr, tx: [], ty: [], tz: [] });
       };
       // The ending: the finale's sparks, shed at once and already falling, and every spark still hanging or flying
       // given just long enough to dive in and land by LAND.
@@ -187,8 +194,11 @@ export default defineEffect({
           const g = pull / Math.max(0.2, dist * dist) + (dist > leash ? 8 * (dist - leash) : 0);
           p.vx -= (ux * g - io.wind) * dt;
           p.vy -= (uy * g + fall) * dt;
+          const zLeash = orbitRadius * 0.9;
+          p.vz -= ((p.z / Math.max(0.2, dist)) * g * 0.85 + (Math.abs(p.z) > zLeash ? Math.sign(p.z) * 8 * (Math.abs(p.z) - zLeash) : 0)) * dt;
           p.vx *= 1 - 0.55 * dt;
           p.vy *= 1 - 0.55 * dt;
+          p.vz *= 1 - 0.55 * dt;
           // The dive: over its last moments of flight the spark's speed toward the hull is raised to what reaches the
           // hull when its time is up, and its speed round the hull is let go.
           const dive = Math.min(DIVE, 0.5 * p.fly);
@@ -201,24 +211,30 @@ export default defineEffect({
             vt *= 1 - Math.min(1, 5 * w * dt);
             p.vx = vr * ux - vt * uy;
             p.vy = vr * uy + vt * ux;
+            const needZ = -p.z / Math.max(0.04, p.fly - flight);
+            p.vz += (needZ - p.vz) * w;
           }
           p.x += p.vx * dt;
           p.y += p.vy * dt;
+          p.z += p.vz * dt;
         } else {
           p.x += p.vx * dt * 0.06;
           p.y += p.vy * dt * 0.06;
+          p.z += p.vz * dt * 0.06;
         }
         if (floor && p.y < floor.y) {
           p.y = floor.y;
           if (p.vy < -0.3) p.vx *= 1 - floor.friction;
           p.vy = p.vy < 0 ? -p.vy * floor.bounce : p.vy;
         }
+        const now = Math.hypot(p.x, p.y);
         if (flight > 0) {
+          const pinch = Math.max(0, Math.min(1, (now - hull) / Math.max(0.15, hull * 0.8)));
           p.tx.unshift(p.x);
           p.ty.unshift(p.y);
-          if (p.tx.length > PATH) { p.tx.pop(); p.ty.pop(); }
+          p.tz.unshift(p.z * pinch);
+          if (p.tx.length > PATH) { p.tx.pop(); p.ty.pop(); p.tz.pop(); }
         }
-        const now = Math.hypot(p.x, p.y);
         // A spark lands when it reaches the hull. One whose time is up short of it (held off by a floor or a gale)
         // burns out where it is: a mark is left only where a spark really reaches the hull. After a stop it keeps
         // diving instead, so one a gale held off lands late, or shrinks away by GONE with everything else.
@@ -279,43 +295,48 @@ export default defineEffect({
      * How many marks a streak lays depends only on its path, never on the shape, so a game's own pictures in place of
      * the shapes draw the same marks.
      */
-    const streak = (p: Spark, hx: number, hy: number, pen: Pen, fade: number): void => {
+    const streak = (p: Spark, hx: number, hy: number, hz: number, pen: Pen, fade: number): void => {
       let px = hx;
       let py = hy;
+      let pz = hz;
       let along = 0;
       if (soft || pixel) {
         const every = pixel ? 0.07 : 0.1;
         let sx = px;
         let sy = py;
+        let sz = pz;
         let from = 0;
         for (let k = 0; k < p.tx.length && along < tail; k += 1) {
           const qx = p.tx[k]!;
           const qy = p.ty[k]!;
+          const qz = p.tz[k]!;
           along += Math.hypot(qx - px, qy - py);
           px = qx;
           py = qy;
+          pz = qz;
           const seg = along - from;
           // A mark once the path has come far enough since the last one, or where the streak ends.
           if (seg >= every || k === p.tx.length - 1 || along >= tail) {
             if (seg > 0.01) {
               const f = 1 - (from + seg / 2) / tail;
               if (pixel) {
-                pen.mark({ x: px, y: py, size: 0.03 * fade, sprite: 'mote', color: trail, alpha: 1, glow: 0, rand: p.r });
+                pen.mark({ x: px, y: py, z: pz, size: 0.03 * fade, sprite: 'mote', color: trail, alpha: 1, glow: 0, rand: p.r });
               } else if (!stretchy) {
                 pen.mark({
-                  x: px, y: py, size: 0.035 + 0.045 * f, rot: Math.atan2(sy - py, sx - px),
+                  x: px, y: py, z: pz, size: 0.035 + 0.045 * f, rot: Math.atan2(sy - py, sx - px),
                   sprite: 'spark', color: trail, alpha: (0.35 + 0.6 * f) * fade, glow: 1, rand: p.r,
                 });
               } else {
                 const w = 0.04 + 0.05 * f;
                 pen.mark({
-                  x: (sx + px) / 2, y: (sy + py) / 2, size: w, aspect: seg / 2 / w + 0.6, rot: Math.atan2(sy - py, sx - px),
+                  x: (sx + px) / 2, y: (sy + py) / 2, z: (sz + pz) / 2, size: w, aspect: seg / 2 / w + 0.6, rot: Math.atan2(sy - py, sx - px),
                   sprite: 'spark', color: trail, alpha: (0.35 + 0.6 * f) * fade, glow: 1, rand: p.r,
                 });
               }
             }
             sx = px;
             sy = py;
+            sz = pz;
             from = along;
           }
         }
@@ -327,6 +348,7 @@ export default defineEffect({
         along += Math.hypot(p.tx[k]! - px, p.ty[k]! - py);
         px = p.tx[k]!;
         py = p.ty[k]!;
+        pz = p.tz[k]!;
       }
       const len = Math.hypot(px - hx, py - hy);
       if (len < 0.05) return;
@@ -334,7 +356,7 @@ export default defineEffect({
         // A shape that does not stretch: one smaller copy of it, a little way back along the streak.
         const back = Math.min(0.5 * len, 0.12 + 0.2 * len);
         pen.mark({
-          x: hx + ((px - hx) / len) * back, y: hy + ((py - hy) / len) * back, size: 0.07 * fade,
+          x: hx + ((px - hx) / len) * back, y: hy + ((py - hy) / len) * back, z: hz + ((pz - hz) / len) * back, size: 0.07 * fade,
           rot: Math.atan2(hy - py, hx - px), sprite: 'spark', color: trail, alpha: 1, glow: 0, rand: p.r,
         });
         return;
@@ -344,9 +366,10 @@ export default defineEffect({
       const ahead = 0.08;
       const ax = hx + ((hx - px) / len) * ahead;
       const ay = hy + ((hy - py) / len) * ahead;
+      const az = hz + ((hz - pz) / len) * ahead;
       const w = 0.065 * fade;
       pen.mark({
-        x: (ax + px) / 2, y: (ay + py) / 2, size: w, aspect: Math.max(1, (len + ahead) / 2 / Math.max(w, 0.001)),
+        x: (ax + px) / 2, y: (ay + py) / 2, z: (az + pz) / 2, size: w, aspect: Math.max(1, (len + ahead) / 2 / Math.max(w, 0.001)),
         rot: Math.atan2(py - hy, px - hx), sprite: 'spark', color: trail, alpha: 1, glow: 0, rand: p.r,
       });
     };
@@ -363,30 +386,32 @@ export default defineEffect({
         const on = since * (hanging ? 0.06 : 1);
         const x = p.x + p.vx * on;
         const y = Math.max(floorY, p.y + p.vy * on);
+        const pinch = Math.max(0, Math.min(1, (Math.hypot(p.x, p.y) - hull) / Math.max(0.15, hull * 0.8)));
+        const z = (p.z + p.vz * on) * pinch;
         const live = Math.min(1, p.age / 0.12);
         const speed = Math.hypot(p.vx, p.vy);
         const twinkle = hanging ? 0.75 + 0.25 * Math.sin(p.age * 30 + p.r * 6.2831853) : 1;
         const rot = Math.atan2(p.vy, p.vx);
-        if (!hanging && tail > 0) streak(p, x, y, pen, live * gone);
+        if (!hanging && tail > 0) streak(p, x, y, z, pen, live * gone);
         if (soft) {
-          pen.mark({ x, y, size: 0.3, sprite: 'glow', color: 'primary', alpha: 0.6 * live * twinkle, rand: p.r });
+          pen.mark({ x, y, z, size: 0.3, sprite: 'glow', color: 'primary', alpha: 0.6 * live * twinkle, rand: p.r });
           pen.mark({
-            x, y, size: 0.075 + 0.035 * p.r, aspect: hanging || !stretchy ? 1 : Math.min(3, 1 + speed * 0.5), rot,
+            x, y, z, size: 0.075 + 0.035 * p.r, aspect: hanging || !stretchy ? 1 : Math.min(3, 1 + speed * 0.5), rot,
             sprite: hanging ? 'mote' : 'spark', color: 'core', alpha: live * twinkle, glow: 1, rand: p.r,
           });
         } else if (pixel) {
           // Pixel themes: one square head that grows in, twinkles by size and shrinks away.
-          pen.mark({ x, y, size: (0.08 + 0.02 * p.r) * live * twinkle * gone, sprite: 'mote', color: hanging ? 'core' : 'primary', alpha: 1, glow: 0, rand: p.r });
+          pen.mark({ x, y, z, size: (0.08 + 0.02 * p.r) * live * twinkle * gone, sprite: 'mote', color: hanging ? 'core' : 'primary', alpha: 1, glow: 0, rand: p.r });
         } else {
           // Flat themes: a round inked head that grows in, twinkles by size and shrinks away, with a hot dot inside.
-          pen.mark({ x, y, size: (0.085 + 0.03 * p.r) * live * twinkle * gone, sprite: 'mote', color: 'primary', alpha: 1, glow: 0, rand: p.r });
-          pen.mark({ x, y, size: 0.042 * live * gone, sprite: 'mote', color: 'core', alpha: 1, glow: 0, rand: p.r });
+          pen.mark({ x, y, z, size: (0.085 + 0.03 * p.r) * live * twinkle * gone, sprite: 'mote', color: 'primary', alpha: 1, glow: 0, rand: p.r });
+          pen.mark({ x, y, z, size: 0.042 * live * gone, sprite: 'mote', color: 'core', alpha: 1, glow: 0, rand: p.r });
         }
       }
     };
 
-    fx.sim<State>({ name: 'marks', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: (s, pen, _t, io) => drawMarks(s, pen, io) });
-    fx.sim<State>({ name: 'sparks', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: (s, pen, lt, io) => drawSparks(s, pen, lt, io) });
+    fx.sim<State>({ name: 'marks', facing: 'upright', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: (s, pen, _t, io) => drawMarks(s, pen, io) });
+    fx.sim<State>({ name: 'sparks', facing: 'upright', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: (s, pen, lt, io) => drawSparks(s, pen, lt, io) });
 
     fx.sound('charge', { loop: true, volume: 0.5 });
 
@@ -395,7 +420,7 @@ export default defineEffect({
     // band, so there the band keeps one width (at least 0.14 of the quad, for the warm colour to show) for its whole
     // short life and ends at once, rather than thinning under its own ink.
     fx.shape(ring, {
-      name: 'flare', when: 'stop', at: FLARE, dur: soft ? 0.25 : FLARE_DUR, size: quad, color: warm, color2: warm, glow: soft ? 0.8 : 0,
+      name: 'flare', pos: [0, 0, 0], facing: 'upright', when: 'stop', at: FLARE, dur: soft ? 0.25 : FLARE_DUR, size: quad, color: warm, color2: warm, glow: soft ? 0.8 : 0,
       alpha: soft ? keys([0, 0], [0.15, 0.9], [1, 0]) : 1,
       p: {
         radius: (u) => uv(hull * (1 + 0.12 * ease.outCubic(u))),

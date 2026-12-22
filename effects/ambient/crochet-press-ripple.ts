@@ -38,19 +38,23 @@ function make(fx: Fx<Control>, calm: boolean): void {
   const pressFade = (u: number): number => smooth(t(u) / 0.07) * (0.22 + 0.78 * Math.exp(-t(u) * 5.5)) * (1 - smooth((t(u) - 0.3) / 0.26));
   const pressSize = (u: number): number => radius * 0.34 * (0.7 + 0.4 * press(u));
 
-  // ---- the crocheted swatch: chain loops that flex outward as the ripples cross them
-  fx.shape(crochetMesh, {
-    name: 'mesh', dur: DURATION,
-    size: radius * PATCH,
-    color: 'primary', color2: 'secondary', color3: 'accent',
-    glow: 0.1,
-    alpha: swatchFade,
-    p: { span: SPAN, loops, yarn, flex, dent, phase, freq: wrinkleFreq, tilt, salt, shade },
-  });
+  // ---- the crocheted swatch: chain loops laid flat on the ground, layered slightly for yarn thickness
+  for (const [z, glowAmount] of [[0.04, 0], [0.075, 0], [0.11, 0.1]] as const) {
+    fx.shape(crochetMesh, {
+      name: 'mesh', space: 'ground', dur: DURATION,
+      pos: (u) => [0, 0, z + 0.03 * dent(u)],
+      size: radius * PATCH,
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      glow: glowAmount,
+      alpha: swatchFade,
+      p: { span: SPAN, loops, yarn, flex, dent, phase, freq: wrinkleFreq, tilt, salt, shade },
+    });
+  }
 
-  // ---- the press: a warm dent of light under the centre that swells then settles
+  // ---- the press: a warm dent of light on the swatch centre that swells then settles
   fx.shape(glow, {
-    name: 'press', dur: DURATION,
+    name: 'press', space: 'ground', dur: DURATION,
+    pos: (u) => [0, 0, 0.13 + 0.03 * dent(u)],
     size: pressSize,
     color: 'accent', color2: 'core',
     alpha: pressFade, glow: 0.6,
@@ -62,6 +66,7 @@ function make(fx: Fx<Control>, calm: boolean): void {
     fx.sprites({
       name: 'fluff', sprite: 'mote', count: Math.round(fluff * fx.intensity), at: 0.02, emit: 0.16,
       from: { shape: 'disc', r: radius * 0.42 },
+      depthOffset: (p) => (p.r[3] - 0.5) * radius * 0.85,
       speed: [radius * 0.25, radius * 0.95], drag: 3.2, gravity: 2.4,
       life: [0.45, 0.88], size: [0.032, 0.058], sizeOver: fall(0.3),
       alphaOver: fade(0.1, 0.35), color: ['core', 'primary', 'accent'], glow: 0.4,
@@ -73,6 +78,7 @@ function make(fx: Fx<Control>, calm: boolean): void {
     fx.sprites({
       name: 'snip', sprite: 'spark', count: Math.round(sparks * fx.intensity), at: 0, emit: 0.05,
       from: { shape: 'disc', r: radius * 0.16 },
+      depthOffset: (p) => (p.r[3] - 0.5) * radius * 0.5,
       speed: [radius * 0.55, radius * 1.6], drag: 5, gravity: 1.5,
       life: [0.16, 0.33], size: [0.024, 0.048], aspect: [2.2, 3.6], sizeOver: fall(0.25),
       rot: 'velocity', alphaOver: fall(0.2), color: ['core', 'primary', 'accent'], glow: 0.9,

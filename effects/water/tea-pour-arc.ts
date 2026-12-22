@@ -321,6 +321,8 @@ export default defineEffect({
   id: 'water.tea-pour-arc',
   title: 'Caravan Stop Tea Pours',
   category: 'water',
+  kind: 'liquid',
+  objects: ['spout', 'cup'],
   source: 'tea-pour-arc/caravan-spout-amber-arc',
   use: 'A slim amber tea stream leaves a hammered tin spout, climbs in a high curving arc thinning to a thread of light at its apex, and drops into a small brass cup with a soft tick.',
   find: {
@@ -424,6 +426,21 @@ export default defineEffect({
       params: { arcHeight: 0.55, pourSpan: 1.3, pourSpeed: 1.45 },
       parts: { droplets: { off: true }, steam: { off: true } },
       volume: 0.65,
+    },
+    bucketSplash: {
+      about: 'Tipping bucket throw: a broad bright-blue arc of water sails across and bursts into a wide ground splash with a dense spray of droplets.',
+      colors: ['#3fb4ff', '#1a4d7a', '#9be8ff', '#f2fbff'],
+      params: { streamWidth: 0.26, arcHeight: 1.6, pourSpan: 2.35, pourSpeed: 0.95, amberTint: 1.3, droplets: 28, steam: 0 },
+      parts: {
+        spout: { off: true },
+        cup: { off: true },
+        steam: { off: true },
+        stream: { size: 1.45 },
+        droplets: { size: 1.55 },
+      },
+      intensity: 1.2,
+      pitch: 0.9,
+      volume: 1.15,
     },
   },
   build(fx) {

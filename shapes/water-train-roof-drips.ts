@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const carriageTop = defineShape({
   name: 'train-roof-carriage',
   about: 'Ribbed coach roof, louvred air box and rolled gutter above passenger windows.',
-  params: { ribs: 5 },
+  params: { ribs: 5, part: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 p = uv * vec2(1.0, 0.65) * 1.14;
   // The crown rolls under at the ends of the coach. The near gutter sits at y = 0.
@@ -14,6 +14,9 @@ export const carriageTop = defineShape({
   float vent = length(max(box, vec2(0.0))) + min(max(box.x, box.y), 0.0) - 0.024;
   float d = min(body, vent);
   float y = p.y;
+  // Optional split for 3D planes: 1 = window wall + gutter, 2 = sloped roof + AC unit.
+  if (p_part > 0.5 && p_part < 1.5 && y > 0.032) return vec4(0.0);
+  if (p_part > 1.5 && y < -0.004) return vec4(0.0);
   float crown = smoothstep(0.0, 0.39, y);
   vec3 paint = mix(c1, c0, 0.07 + 0.39 * crown);
   float line = fract((y - 0.038) * p_ribs / 0.4);

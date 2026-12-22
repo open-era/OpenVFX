@@ -18,7 +18,7 @@ export default defineEffect({
     en: ['swaying palm trees leaving ghosts', 'palm tree afterimages', 'ghost trails behind windblown palms', 'tropical mirage'],
     zh: ['摇曳的棕榈树留下残影', '椰树随风摆动', '幽灵棕榈树', '海岛幻影'],
   },
-  events: ['ambient.fireflies'], kind: 'strips', objects: ['trunks', 'fronds', 'roots'],
+  events: ['ambient.fireflies'], kind: 'echo', objects: ['roots', 'trunks', 'fronds'],
   timing: 'loop', duration: 4, release: 0.65, center: [0, 1.9], extent: 3.35, extentMax: 4.45,
   params: {
     height: { default: 3.15, min: 2.6, max: 3.85, about: 'Height of the older palm above its roots.' },
@@ -34,6 +34,18 @@ export default defineEffect({
     tradeWinds: { about: 'Fast wide swings leave three long shadows across a stormy beach.', speed: 1.35, params: { bend: 1.1, echoes: 3, blade: 0.15, lag: 0.36 } },
     lagoon: { about: 'Short broad palms rock gently over a quiet lagoon.', colors: ['#38dba1', '#186798', '#b0eeef'], speed: 0.74, params: { height: 2.62, blade: 0.25, bend: 0.44, echoes: 1 } },
     heatHaze: { about: 'Tall narrow crowns trail copper and violet streaks in the heat.', colors: ['#ffbe61', '#a24b96', '#fa6543'], params: { height: 3.8, reach: 0.87, lag: 0.47, pollen: 16 } },
+    pastelSilhouette: {
+      about: 'Dark palm silhouettes sway slowly before pastel pink and lavender ghost trails.',
+      speed: 0.84, glow: 0.9,
+      params: { height: 3.3, spacing: 1.1, bend: 0.68, reach: 1.18, blade: 0.2, echoes: 3, lag: 0.46, pollen: 16 },
+      parts: {
+        roots: { colors: { secondary: '#150a28', accent: '#241040' }, glow: 0.4 },
+        trunks: { colors: { secondary: '#150a28', accent: '#241040' }, glow: 0.4 },
+        fronds: { colors: { primary: '#1a0b30', secondary: '#221040', accent: '#30164f' }, glow: 0.4 },
+        ghosts: { colors: { secondary: '#ffb3d1', accent: '#d6b8ff' }, glow: 1.7, size: 1.14 },
+        pollen: { colors: { core: '#fff2da', accent: '#ffb3d1' }, glow: 1.25 },
+      },
+    },
   },
   build(fx) {
     const { height, spacing, bend, reach, blade, echoes, lag, pollen } = fx.p as Record<

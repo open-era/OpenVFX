@@ -273,6 +273,8 @@ export default defineEffect({
   id: 'ui.altimeter-dial-unwind',
   title: 'Altimeter Dial Unwind',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   source: 'altimeter-dial-unwind/altimeter-long-hand-lap',
   use: 'A round cockpit altimeter dial holds while its long needle sweeps steadily around the face with a travelling cast shadow; ideal for flight HUD altitude meters, climb timers, or steady charge gauges.',
   find: {
@@ -323,6 +325,23 @@ export default defineEffect({
       about: 'A compact, crisp daylight instrument with minimal glow and no stray glints, for clean HUD altitude readouts.',
       colors: ['#dce6f2', '#384b63', '#ff7b47', '#ffffff'],
       params: { dialRadius: 0.92, bezelGlow: 0.25, shadowSoftness: 0.85, glints: 0, trailArc: 0.18 },
+    },
+    vaultSpin: {
+      about: 'A fast-spinning vault combination dial in brushed steel with a golden needle, a long bright light streak trailing behind it and glinting rim sparks.',
+      colors: ['#a9b8c8', '#1a222b', '#ffe27a', '#fffdf2'],
+      glow: 1.25,
+      params: { sweepSpeed: 3, trailArc: 0.72, glints: 20, bezelGlow: 1.3, tickWeight: 1.35, shadowSoftness: 0.35, handLength: 0.88 },
+    },
+    tickFlash: {
+      about: 'Bold luminous altimeter ticks flash hot white and ignition orange as the needle climbs briskly during a rocket ascent, with dense bright rim sparks and a short trail.',
+      colors: ['#ff7a1c', '#5a2008', '#ffe066', '#ffffff'],
+      glow: 1.45,
+      intensity: 1.1,
+      parts: {
+        dialFace: { brightness: 1.12, glow: 1.15 },
+        glints: { size: 1.45, brightness: 1.2, glow: 1.2 },
+      },
+      params: { sweepSpeed: 2, tickWeight: 1.6, glints: 20, trailArc: 0.16, bezelGlow: 1.3, dialRadius: 1.35, handLength: 0.86, shadowSoftness: 0.3 },
     },
   },
   build(fx) {

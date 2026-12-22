@@ -364,6 +364,17 @@ export default defineEffect({
       parts: { windowLight: { off: true }, sweepBead: { off: true }, traceLight: { off: true } },
       volume: 0,
     },
+    tideChart: {
+      about: 'Pale sea-mist tide chart where one slow gentle teal swell draws itself left to right with a small foam-white pen bead.',
+      colors: ['#1f9cc4', '#e6f4ef', '#0d5c7a', '#93e8ff'],
+      params: {
+        sweepSpeed: 1, beatCount: 1, waveHeight: 0.62, cardWidth: 4.3,
+        gridFade: 1.0, traceWidth: 1.12, windowWarmth: 0.3, moteRate: 0,
+      },
+      glow: 0.7,
+      speed: 0.8,
+      parts: { windowLight: { off: true }, windowMotes: { off: true }, sweepBead: { size: 0.85 } },
+    },
   },
   build(fx) {
     buildMonitor(fx, false);

@@ -17,7 +17,7 @@ export default defineEffect({
   },
   events: ['hit.light', 'break.glass'],
   timing: 'once', duration, extent: 2.55, extentMax: 3.15,
-  kind: 'spray', objects: ['cord', 'bulbs'],
+  kind: 'cord', objects: ['bulbs'],
   params: {
     span: { default: 2.24, min: 1.85, max: 2.8, about: 'Distance from the break to either anchor.' },
     sag: { default: 0.72, min: 0.3, max: 1.24, about: 'Height of the anchors above the cut.' },
@@ -31,6 +31,7 @@ export default defineEffect({
     carnival: { about: 'Large candy-coloured bulbs on a deeply draped festival strand.', colors: ['#ff497b', '#5242bc', '#ffcc33'], params: { sag: 1.2, radius: 0.19, span: 2.7 } },
     fuse: { about: 'A tight strand throws a fast blue shower as the fuse blows.', colors: ['#48adff', '#3945bd', '#a9fff4'], speed: 1.3, params: { sag: 0.32, count: 32, speed: 7.4, gap: 0.75 } },
     brownout: { about: 'Small amber lamps go out slowly with just a few sputtering embers.', colors: ['#ff9b36', '#994849', '#ffe283'], speed: 0.78, params: { count: 8, speed: 3.3, radius: 0.115, arc: 0.2, gap: 0.28 } },
+    submerged: { about: 'A severed cable underwater throws bright blue arcs while round bubbles rise from the bare ends.', colors: ['#37d3ff', '#155a8f', '#a8f5ff', '#f2feff'], gravity: -3, particleSize: 2.3, glow: 1.5, speed: 0.85, shapes: { spark: 'ring' }, parts: { bulbs: { off: true }, flash: { size: 0.45 } }, params: { count: 22, speed: 3.1, arc: 0.5, gap: 0.72, sag: 0.86, span: 2.45 } },
   },
   build(fx) {
     const { span, sag, gap, radius, count, speed, arc } = fx.p as Record<'span' | 'sag' | 'gap' | 'radius' | 'count' | 'speed' | 'arc', number>;

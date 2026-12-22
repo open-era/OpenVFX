@@ -138,18 +138,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const originSize = (0.58 + 0.44 * scatter) * (0.85 + 0.15 * k);
   if (flat) {
     fx.shape(solidRing, {
-      name: 'originBurst', dur: 0.24, size: originSize, color: 'accent', color2: 'secondary', glow: 0,
+      name: 'originBurst', dur: 0.24, pos: [0, 0, 0.02], facing: 'floor', size: originSize, color: 'accent', color2: 'secondary', glow: 0,
       p: { radius: ramp(0.14, 0.88, ease.outCubic), width: ramp(0.24, 0) },
     });
   } else {
     fx.shape(ring, {
-      name: 'originBurst', dur: 0.24, size: originSize * ROOM, color: 'accent', color2: 'secondary', alpha: fall(0.25, ease.out), glow: 0.8,
+      name: 'originBurst', dur: 0.24, pos: [0, 0, 0.02], facing: 'floor', size: originSize * ROOM, color: 'accent', color2: 'secondary', alpha: fall(0.25, ease.out), glow: 0.8,
       p: { radius: ramp(0.12 / ROOM, 0.86 / ROOM, ease.outCubic), width: ramp(0.18 / ROOM, 0.02 / ROOM, ease.out) },
     });
   }
   if (soft) {
     fx.shape(glow, {
-      name: 'originBurst', dur: 0.18, size: originSize * 0.78, color: 'gold', color2: 'core', glow: 1,
+      name: 'originBurst', dur: 0.18, pos: [0, 0, 0.05], facing: 'floor', size: originSize * 0.78, color: 'gold', color2: 'core', glow: 1,
       alpha: ramp(0.52, 0, ease.out), p: { power: 2.0 },
     });
   }
@@ -159,6 +159,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     from: { shape: 'disc', r: 0.12 }, speed: [1.5 * scatter + 0.7, 3.0 * scatter + 1.1], drag: 4.5, gravity: 3.8,
     size: [0.055, 0.085], aspect: [2.2, 3.8], sizeOver: fall(0.25), alphaOver: fade(0.05, 0.45),
     color: ['core', 'accent', 'secondary'], glow: 0.9,
+    depthOffset: (p) => (p.r[3] - 0.5) * (0.9 + 0.6 * scatter) * (0.3 + 0.7 * p.u),
   });
 
   // ---- 2. tails: curved comet tails sweeping behind every coin into the counter.
@@ -301,6 +302,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     at: tFirst,
     dur: pulseSpan,
     pos: targetPos,
+    facing: 'upright',
     size: tinyQuad,
     color: 'accent',
     color2: 'accent',
@@ -320,28 +322,28 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const finaleSize = 1.12 * pulseScale;
   if (flat) {
     fx.shape(solidRing, {
-      name: 'finaleRing', at: tLast, dur: finaleDur, pos: targetPos, size: finaleSize,
+      name: 'finaleRing', at: tLast, dur: finaleDur, pos: targetPos, facing: 'upright', size: finaleSize,
       color: 'accent', color2: 'accent', glow: 0,
       p: { radius: ramp(0.16, 0.9, ease.outCubic), width: ramp(0.3, 0) },
     });
     fx.shape(solidRing, {
-      name: 'finaleRing', at: tLast + 0.035, dur: Math.max(0.14, finaleDur - 0.04), pos: targetPos, size: finaleSize * 0.68,
+      name: 'finaleRing', at: tLast + 0.035, dur: Math.max(0.14, finaleDur - 0.04), pos: targetPos, facing: 'upright', size: finaleSize * 0.68,
       color: 'gold', color2: 'core', glow: 0,
       p: { radius: ramp(0.12, 0.84, ease.outCubic), width: ramp(0.24, 0) },
     });
   } else {
     fx.shape(ring, {
-      name: 'finaleRing', at: tLast, dur: finaleDur, pos: targetPos, size: finaleSize * ROOM,
+      name: 'finaleRing', at: tLast, dur: finaleDur, pos: targetPos, facing: 'upright', size: finaleSize * ROOM,
       color: 'accent', color2: 'accent', alpha: fall(0.22, ease.out), glow: 0.92,
       p: { radius: ramp(0.14 / ROOM, 0.88 / ROOM, ease.outCubic), width: ramp(0.22 / ROOM, 0.02 / ROOM, ease.out) },
     });
     fx.shape(ring, {
-      name: 'finaleRing', at: tLast + 0.035, dur: Math.max(0.14, finaleDur - 0.04), pos: targetPos, size: finaleSize * 0.7 * ROOM,
+      name: 'finaleRing', at: tLast + 0.035, dur: Math.max(0.14, finaleDur - 0.04), pos: targetPos, facing: 'upright', size: finaleSize * 0.7 * ROOM,
       color: 'gold', color2: 'core', alpha: fall(0.2, ease.out), glow: 0.85,
       p: { radius: ramp(0.12 / ROOM, 0.82 / ROOM, ease.outCubic), width: ramp(0.16 / ROOM, 0.02 / ROOM, ease.out) },
     });
     fx.shape(glow, {
-      name: 'finaleRing', at: tLast, dur: finaleDur * 0.68, pos: targetPos, size: finaleSize * 0.82,
+      name: 'finaleRing', at: tLast, dur: finaleDur * 0.68, pos: targetPos, facing: 'upright', size: finaleSize * 0.82,
       color: 'accent', color2: 'core', glow: 1, alpha: keys([0, 0.45], [0.22, 0.34], [1, 0]), p: { power: 2.2 },
     });
   }
@@ -359,6 +361,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     speed: [1.0 * pulseScale, 2.2 * pulseScale], drag: 3.5, gravity: -1.4,
     size: [0.16, 0.25], sizeOver: keys([0, 0.2], [0.22, 1], [1, 0]), rot: [0, 1.5], spin: [-2.5, 2.5],
     alphaOver: fade(0.05, 0.35), color: ['accent', 'accent', 'gold'], glow: 0.95,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.85 * pulseScale,
   });
   fx.sprites({
     name: 'arrivalSparks', sprite: 'mote', at: tLast, count: (calm ? 6 : 14) * n, emit: 0.03,
@@ -366,6 +369,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     speed: [1.7 * pulseScale, 3.4 * pulseScale], drag: 4, gravity: -1.2,
     size: [0.08, 0.13], sizeOver: fall(0.3), alphaOver: fade(0.05, 0.35),
     color: ['core', 'accent', 'accent'], glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * pulseScale,
   });
 
   // ---- Sound & game feel: pop on scatter, ascending coin chimes on arrival, sparkle on finale.
@@ -397,6 +401,8 @@ export default defineEffect({
   extent: 2.6,
   center: [1.2, 1.0],
   extentMax: 4.2,
+  kind: 'trail',
+  objects: [],
   params: {
     count: { default: 9, min: 5, max: 15, about: 'Number of coins that burst out and fly to the counter; rounded to a whole number.' },
     scatter: { default: 0.85, min: 0.3, max: 1.5, about: 'How wide the coins burst out from the origin before swooping to the counter, in units.' },

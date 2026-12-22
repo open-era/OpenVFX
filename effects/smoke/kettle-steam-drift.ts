@@ -79,6 +79,8 @@ export default defineEffect({
     simmer: { about: 'A small pot lets out a fine, slow thread of steam.', params: { width: 0.14, count: 6, kettleSize: 0.74, travel: 0.71, curl: 0.28 }, speed: 0.82 },
     rollingBoil: { about: 'A vigorous boil sends a broad, quick roll across the gap.', params: { width: 0.38, travel: 0.4, puffSize: 0.21, count: 25, curl: 0.58 }, speed: 1.18 },
     highShelf: { about: 'A close, high curl climbs to a sprite on a shelf above the kettle.', params: { reach: 1.22, rise: 1.54, curl: 0.34 }, colors: ['#77b9ce', '#48619c', '#f7cc83'] },
+    clearCurl: { about: 'A thin, tall thread of steam climbs from a clear kettle, winds around a standing figure and thins out without a heavy veil.', params: { reach: 1.58, rise: 1.32, curl: 0.34, width: 0.15, travel: 0.7, count: 7, puffSize: 0.09, kettleSize: 1.12 }, parts: { billows: { size: 0.8 } }, colors: ['#9fe3d2', '#3d7f8c', '#f2fff7'], speed: 0.9 },
+    giftWrapSweep: { about: 'A low, broad plume of steam sweeps sideways across a gift-wrapped surface in warm gold and red tones.', params: { reach: 2.6, rise: 0.36, curl: 0.36, width: 0.38, travel: 0.68, count: 24, puffSize: 0.2, kettleSize: 0.95 }, parts: { billows: { size: 1.15 } }, colors: ['#f3c969', '#e04b5a', '#fff3dc'], speed: 0.86 },
   },
   build(fx) {
     const { reach, rise, curl, width, travel, count, puffSize, kettleSize } = fx.p as Record<

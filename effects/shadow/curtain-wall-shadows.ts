@@ -548,6 +548,29 @@ export default defineEffect({
         wallDust: { off: true },
       },
     },
+    driftingFlakes: {
+      about: 'Cold pale curtain shadows breathe slowly while snow-like flakes drift through the window light.',
+      colors: ['#a9c6e0', '#2c3d52', '#f3faff'],
+      speed: 0.8,
+      glow: 1.1,
+      params: { width: 3.8, height: 3.4, folds: 5, swell: 1.15, breathRate: 1, slant: 0.24, sheer: 0.62, dust: 21 },
+      parts: {
+        wallDust: { size: 1.35, colors: ['#f5fbff', '#b8d3e8', '#55718c'] },
+      },
+    },
+    coattails: {
+      about: 'Swinging split coat-tail shadows flick apart and cross on the wall with each quick stride.',
+      colors: ['#5c4d78', '#211a30', '#d9b682'],
+      speed: 1.35,
+      glow: 0.35,
+      params: { width: 2.8, height: 2.7, folds: 3, swell: 1.8, breathRate: 2, slant: 0.16, sheer: 0.26, dust: 0 },
+      parts: {
+        windowSpill: { off: true },
+        wallDust: { off: true },
+        hemShadow: { size: 2.1, colors: ['#211a30', '#5c4d78', '#d9b682'] },
+        foldRims: { size: 0.6 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -88,6 +88,18 @@ export default defineEffect({
     drizzle: { about: 'Fine rain threads down many narrow curtain folds.', params: { folds: 8, count: 8, radius: 0.12, trail: 0.27, flare: 0.1 } },
     heavy: { about: 'Two heavy drops cut broad tracks on a gathered skirt.', params: { count: 2, radius: 0.245, folds: 3, trail: 0.84, flare: 0.45, slide: 1.05 } },
     satin: { about: 'Slow dew slides across wide rose satin pleats.', speed: 0.8, parts: { pleats: { colors: ['#c95784', '#481738', '#ffaca0'] } }, params: { span: 1.94, bend: -0.1, folds: 4, count: 4 } },
+    statue: {
+      about: 'Heavy rain beads slide slowly down broad weathered grey stone flutes with long wet trails.',
+      speed: 0.8,
+      colors: ['#aba9a4', '#61605c', '#d8d6d1', '#f4f5f2'],
+      params: { folds: 4, span: 1.7, flare: 0.09, count: 6, radius: 0.24, slide: 1.57, trail: 0.82, bend: 0.04 },
+    },
+    peacock: {
+      about: 'Iridescent emerald and gold beads slip slowly down narrow plume-like flutes with long wet trails.',
+      speed: 0.9,
+      colors: ['#12a58a', '#1f4f9e', '#edb63e', '#f0fff8'],
+      params: { folds: 7, span: 1.92, flare: 0.16, count: 6, radius: 0.18, slide: 1.48, trail: 0.7, bend: 0.1 },
+    },
   },
   build: slideDown(false), reduced: slideDown(true),
 });

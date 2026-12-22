@@ -5,7 +5,7 @@ import { defineShape } from '../core/index.ts';
 export const scanPlatter = defineShape({
   name: 'scan-platter',
   about: 'Bevelled optical platter with a spindle hole and paired bands of reflected light.',
-  params: { hub: 0.2, phase: 0 },
+  params: { hub: 0.2, phase: 0, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
   float d = max(r - 0.8, p_hub * 0.42 - r);
@@ -20,7 +20,7 @@ export const scanPlatter = defineShape({
   face = mix(face, c0, fillw(r - p_hub, 0.15));
   face = mix(face, c1, stroke(r - p_hub * 0.82, p_hub * 0.24));
   face = mix(face, c2, stroke(r - p_hub * 0.57, p_hub * 0.09));
-  return vec4(inked(face, d), fillw(d, 0.25));
+  return vec4(inked(face * p_shade, d), fillw(d, 0.25));
 }`,
 });
 
@@ -54,7 +54,7 @@ export const scanTracks = defineShape({
 export const scanHead = defineShape({
   name: 'scan-head',
   about: 'A luminous chord with two reader shoes travelling on the outer rim.',
-  params: { height: 0, width: 0.045, shoe: 0.075 },
+  params: { height: 0, width: 0.045, shoe: 0.075, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
   float halfSpan = sqrt(max(0.0, 0.64 - p_height * p_height));
   vec2 q = vec2(abs(uv.x) - halfSpan, abs(uv.y - p_height));
@@ -67,7 +67,7 @@ export const scanHead = defineShape({
   paint = mix(paint, c2 * 0.26, fillw(socket, 0.06));
   paint = mix(paint, c1, fillw(socket + p_shoe * 0.29, 0.04));
   paint = mix(c2 * 0.26, paint, fillw(d + 0.014, 0.025));
-  return vec4(paint, fillw(d, 0.06));
+  return vec4(paint * p_shade, fillw(d, 0.06));
 }`,
 });
 

@@ -21,10 +21,15 @@ function build(fx: Fx) {
     const a = Math.min(1, t / flight);
     return a + 0.12 * a * (1 - a);
   };
-  const point = (s: number): [number, number] => [reach * (s - 1), 4 * arch * s * (1 - s)];
+  const hookSign = arch >= 0 ? 1 : -1;
+  const point = (s: number): [number, number, number] => [
+    reach * (s - 1),
+    4 * arch * s * (1 - s),
+    hookSign * (0.48 + 0.55 * Math.abs(arch)) * Math.sin(s * Math.PI),
+  ];
   const angle = (s: number) => tilt + Math.atan(4 * arch * (1 - 2 * s) / reach);
 
-  // Two pen strokes skim the outside of the padded knuckles, never the centre of the prints.
+  // Two pen strokes skim the outside of the padded knuckles in 3D space, never the centre of the prints.
   for (const side of [-1, 1]) {
     const lane = radius * side * (0.68 + 0.13 * fx.rand.next());
     const span = 0.38 + 0.29 * fx.rand.next();
@@ -33,8 +38,8 @@ function build(fx: Fx) {
       path: (s, u) => {
         const head = calm ? 0.82 : progress(u * (flight + 0.13) + 0.035);
         const start = Math.max(0, head - span * (1 - smooth((u - 0.68) / 0.32)));
-        const [x, y] = point(start + (head - start) * s);
-        return [x, y + lane * (0.74 + 0.26 * s)];
+        const [x, y, z] = point(start + (head - start) * s);
+        return [x, y + lane * (0.74 + 0.26 * s), z + side * 0.12 * radius];
       },
       width: u => streak * radius * smooth(u / 0.21) * (1 - smooth((u - 0.67) / 0.33)),
       taper: s => Math.sin(s * Math.PI) * (0.45 + 0.94 * s),
@@ -49,7 +54,9 @@ function build(fx: Fx) {
     const at = calm ? 0.06 : t * flight;
     const life = Math.min(calm ? duration : linger, duration - at - 0.075);
     fx.shape(flyingGlove, {
-      name: 'afterimages', at, dur: life, pos: point(s), rot: angle(s),
+      name: 'afterimages', at, dur: life,
+      pos: (() => { const [x, y, z] = point(s); return [x, y, z - 0.04] as [number, number, number]; })(),
+      facing: 'upright', rot: angle(s),
       size: u => 1.18 * radius * (0.94 - 0.38 * u) * (1 - smooth((u - 0.68) / 0.32)),
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0.9,
       alpha: u => (flat ? 1 : 0.96 - 0.58 * u) * smooth(u / 0.14),
@@ -59,7 +66,9 @@ function build(fx: Fx) {
 
   const pose = (u: number) => calm ? 0.78 + 0.06 * smooth(u) : progress(duration * u);
   fx.shape(flyingGlove, {
-    name: 'glove', dur: duration, pos: u => point(pose(u)), rot: u => angle(pose(u)),
+    name: 'glove', dur: duration,
+    pos: u => { const [x, y, z] = point(pose(u)); return [x, y, z + 0.03] as [number, number, number]; },
+    facing: 'upright', rot: u => angle(pose(u)),
     size: u => {
       const t = u * duration;
       const impact = Math.max(0, 1 - Math.abs(t - flight) / 0.088);

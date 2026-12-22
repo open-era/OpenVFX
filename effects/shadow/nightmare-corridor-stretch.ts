@@ -408,6 +408,18 @@ export default defineEffect({
       params: { hallWidth: 0.8, stretchLength: 0.75, frames: 3, stripes: 5, dust: 8, draught: 6 },
       parts: { farDoor: { size: 1.15 } },
     },
+    tunnelMouth: {
+      about: 'A still pitch-black tunnel holding on a distant mouth that glows bright white, like light at the end of a dark passage.',
+      colors: ['#15121c', '#08060d', '#ffedc4', '#ffffff'],
+      glow: 1.7,
+      intensity: 1.1,
+      params: { pullSpeed: 0, stretchLength: 1.9, wallTilt: 0, frames: 6, stripes: 5, dust: 6, draught: 3 },
+      parts: {
+        walls: { colors: ['#1b1726', '#0c0a13', '#3a2c1c', '#ffedc4'] },
+        frames: { colors: ['#15121c', '#1c1722', '#7a5f38', '#ffe7bd'] },
+        farDoor: { size: 1.7, glow: 2.2 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

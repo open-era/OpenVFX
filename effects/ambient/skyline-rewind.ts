@@ -17,18 +17,42 @@ function build(fx: Fx) {
   const block = (u: number) => size * show(u);
   const face = (u: number) => size * clock * show(u);
   fx.shape(rewindDial, {
-    name: 'clock', dur: duration, pos: u => [0, block(u) * (0.52 - 0.8 * (clock - 0.46))], size: face,
+    name: 'clock', dur: duration,
+    pos: u => [0, block(u) * (0.52 - 0.8 * (clock - 0.46)), -1.25 * show(u)],
+    facing: 'upright',
+    size: face,
     color: 'primary', color2: 'accent', color3: 'core', glow: 0,
     p: { turn: u => start + ease.smooth(phase(u)) * (calm ? 0.72 : 6.65), weight: 1.1 },
   });
   for (const far of [1, 0]) {
     const count = Math.round(plots) + 2 * far;
+    const zPos = far ? -0.25 : 0.85;
     fx.shape(rewindStreet, {
       name: far ? 'skyline' : 'street', dur: duration,
+      pos: u => [0, 0, zPos * show(u)],
+      facing: 'upright',
       size: [u => block(u) * (1 - 0.13 * (1 - far)), block],
       color: far ? 'primary' : 'secondary', color2: far ? 'secondary' : 'primary', color3: 'accent',
       p: { plots: count, far, salt: salt + 3.4 * far, height: towers, pitch, panes: windows,
         delay: calm ? 0.05 : stagger, phase: u => phase(u - 0.038 * (1 - far)) },
+    });
+  }
+  // Diorama base rails linking the foreground street back to the distant skyline in 3D space.
+  for (const side of [-1, 1] as const) {
+    fx.ribbon({
+      name: 'street', dur: duration, segments: 6,
+      path: (s, u) => {
+        const b = block(u);
+        const w = b * (0.87 + 0.13 * s) * 0.9;
+        const y = b * (-0.63 + 0.115 * s);
+        const z = (0.85 - 1.1 * s) * show(u);
+        return [side * w, y, z];
+      },
+      width: u => 0.065 * show(u),
+      taper: () => 1,
+      color: ['secondary', 'primary', 'accent'],
+      alpha: u => show(u) > 0.04 ? 0.72 : 0,
+      glow: 0.25,
     });
   }
   fx.sound('rise', { at: 0.43, pitch: 0.74, volume: 0.25 });

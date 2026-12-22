@@ -46,9 +46,10 @@ export default defineEffect({
     const fade = (u: number) => 1 - smooth((u - 0.85) / 0.12);
     const lock = (s: number) => assemble * (0.29 + 0.71 * s);
     const front = (u: number) => clamp01((u * fx.duration / assemble - 0.29) / 0.71);
-    const rail = (s: number, u: number, side: number): [number, number] => {
+    const rail = (s: number, u: number, side: number): [number, number, number] => {
       const a = angle(s, u);
-      return [side * radius * Math.cos(a), height(s) + side * 0.085 * Math.sin(a)];
+      const rz = Math.min(0.84, radius);
+      return [side * radius * Math.cos(a), height(s) + side * 0.085 * Math.sin(a), side * rz * Math.sin(a)];
     };
 
     // Short bridges grow out of the centre only once both beads have caught.
@@ -84,13 +85,18 @@ export default defineEffect({
           const appear = smooth((u - wait) / 0.07);
           return 0.85 * beadSize * appear * leave(u) * (0.86 + progress(u) * (0.14 + 0.2 * depth) + 0.28 * catchLight(u));
         };
-        const centre = (u: number): [number, number] => {
-          const [x, y] = rail(s, u, side);
+        const centre = (u: number): [number, number, number] => {
+          const [x, y, z] = rail(s, u, side);
           const t = progress(u);
           const loose = (1 - t) * (calm ? 0.12 : 1);
           const orbit = drift + 7 * u;
           const cloudX = x0 * (1 - 0.38 * u) + 0.13 * Math.cos(orbit);
-          return [x + loose * (cloudX - x + 3 * arc * t), y + loose * (y0 - y + 0.15 * Math.sin(orbit))];
+          const cloudZ = Math.max(-0.75, Math.min(0.75, side * spread * 0.36 * Math.sin(drift))) * (1 - 0.35 * u) + 0.12 * Math.sin(orbit + 0.8);
+          return [
+            x + loose * (cloudX - x + 3 * arc * t),
+            y + loose * (y0 - y + 0.15 * Math.sin(orbit)),
+            z + loose * (cloudZ - z),
+          ];
         };
         // A round cross-section on a short vertical path keeps every bead in one ribbon batch.
         const name = side < 0 ? 'leftBeads' : 'rightBeads';
@@ -98,16 +104,16 @@ export default defineEffect({
         fx.ribbon({ name, segments: 5, taper: round, color: ['secondary', color, color, color], glow: 0.24,
           width: u => 2 * size(u), alpha: fade,
           path: (t, u) => {
-            const [x, y] = centre(u);
-            return [x, y + (2 * t - 1) * size(u)];
+            const [x, y, z] = centre(u);
+            return [x, y + (2 * t - 1) * size(u), z];
           },
         });
         fx.ribbon({ name, segments: 2, taper: round, color: 'core', glow: 0.55,
           width: u => size(u) * (0.52 + catchLight(u) * 0.54), alpha: fade,
           path: (t, u) => {
-            const [x, y] = centre(u);
+            const [x, y, z] = centre(u);
             const r = size(u);
-            return [x - 0.24 * r, y + (0.31 + (t - 0.5) * (0.52 + catchLight(u) * 0.54)) * r];
+            return [x - 0.24 * r, y + (0.31 + (t - 0.5) * (0.52 + catchLight(u) * 0.54)) * r, z + 0.03];
           },
         });
       }

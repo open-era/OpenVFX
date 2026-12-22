@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx, Pen, RngLike, SimIo, Vec2 } from '../../core/index.ts';
+import type { Fx, Pen, RngLike, SimIo } from '../../core/index.ts';
 import { disc, glow, ring } from '../../shapes/basic.ts';
 import { beamWedge } from '../../shapes/shadow-beam.ts';
 
@@ -16,8 +16,10 @@ const TAU = Math.PI * 2;
 interface Mote {
   x: number;
   y: number;
+  z: number;
   vx: number;
   vy: number;
+  vz: number;
   /** Random phase that keeps neighbouring specks from drifting in step. */
   ph: number;
   /** Own size, in units. */
@@ -32,12 +34,6 @@ interface Dust {
 /** Where the cone points at layer time u (0..1 over one period): the tilt, swung `sweeps` times to either side, starting at one end of the swing. */
 function aimAt(u: number, tilt: number, arc: number, sweeps: number): number {
   return tilt + arc * Math.cos(TAU * sweeps * u);
-}
-
-/** An angle brought into -PI..PI. */
-function wrapAngle(a: number): number {
-  const w = (a + Math.PI) % TAU;
-  return (w < 0 ? w + TAU : w) - Math.PI;
 }
 
 function beam(fx: Fx<Param>): void {
@@ -58,20 +54,36 @@ function beam(fx: Fx<Param>): void {
   // and secondary, with a hotter wedge down its middle. It is one shape on a quad a little bigger than the beam's own box, turned about the lamp, so a game's stretch moves it exactly as it moves the rest.
   fx.shape(beamWedge, {
     name: 'beam',
-    pos: (u: number): Vec2 => {
+    facing: 'upright',
+    pos: (u: number): [number, number, number] => {
       const a = aim(u);
-      return [0.5 * R * Math.cos(a), 0.5 * R * Math.sin(a)];
+      return [0.5 * R * Math.cos(a), 0.5 * R * Math.sin(a), 0];
     },
     size: [0.8 * R, 1.6 * R * Math.tan(half)], rot: aim, color: 'core', color2: 'primary', color3: 'secondary',
     alpha: soft ? 0.85 : 1, glow: 0.8, p: { hot, haze: 0.5 }, close: shutting,
   });
+  // Two faint flaring side ribbons extend the cone into front/back Z depth from side angles.
+  for (const zSide of [-1, 1]) {
+    fx.ribbon({
+      name: 'beam', segments: 8, glow: soft ? 0.55 : 0.2,
+      path: (s, u) => {
+        const a = aim(u);
+        const d = s * 0.96 * R;
+        return [d * Math.cos(a), d * Math.sin(a), zSide * d * Math.tan(half) * 0.72];
+      },
+      width: 0.42 * R * Math.tan(half), taper: (s) => 0.14 + 0.86 * s,
+      color: ['core', 'primary', 'secondary'], alpha: soft ? 0.34 : 0.5,
+      close: { size: (e) => Math.max(0, 1 - e / 0.28), alpha: (e) => Math.max(0, 1 - e / 0.25) },
+    });
+  }
 
-  // The bright patch where the cone lands on the wall: a disc as wide as the cone's far end.
+  // The bright patch where the cone lands on the wall: a disc oriented slightly back toward the lamp.
   fx.shape(disc, {
     name: 'spot',
-    pos: (u: number): Vec2 => {
+    facing: [-0.22, 0, 0.975],
+    pos: (u: number): [number, number, number] => {
       const a = aim(u);
-      return [0.96 * R * Math.cos(a), 0.96 * R * Math.sin(a)];
+      return [0.96 * R * Math.cos(a), 0.96 * R * Math.sin(a), 0];
     },
     size: (0.96 * R * Math.min(Math.tan(half), 0.3) * 0.6) / 0.8, color: 'accent', color2: 'core', alpha: soft ? 0.7 : 1, glow: 0.7,
     p: { radius: 0.8, hole: -1, bloom: 0.5 }, close: shutting,
@@ -89,7 +101,7 @@ function beam(fx: Fx<Param>): void {
   });
   // The click of the switch: one ring of light as the lamp comes on.
   fx.shape(ring, {
-    name: 'lamp', loop: false, dur: 0.35, size: 1.8 * L, color: 'core', color2: 'primary', glow: 0.8,
+    name: 'lamp', loop: false, dur: 0.35, facing: 'upright', size: 1.8 * L, color: 'core', color2: 'primary', glow: 0.8,
     alpha: keys([0, 1], [1, 0]), p: { radius: (u: number) => 0.2 + 0.7 * ease.outCubic(u), width: (u: number) => 0.18 * (1 - u) + 0.02 },
   });
 
@@ -107,6 +119,7 @@ function beam(fx: Fx<Param>): void {
   const x1 = R * 1.02;
   const y0 = Math.min(-0.6, R * Math.sin(clampQuarter(angA)));
   const y1 = Math.max(0.6, R * Math.sin(clampQuarter(angB)));
+  const zSpan = Math.max(0.4, R * Math.tan(half) * 0.72);
   const chunk = Math.sqrt(fx.look.chunk);
   fx.sim<Dust>({
     name: 'dust',
@@ -114,33 +127,42 @@ function beam(fx: Fx<Param>): void {
       const list: Mote[] = [];
       for (let i = 0; i < motes; i++) {
         list.push({
-          x: rng.range(x0, x1), y: rng.range(y0, y1), vx: 0, vy: 0, ph: rng.range(0, TAU), s: rng.range(0.05, 0.09), lit: 0,
+          x: rng.range(x0, x1), y: rng.range(y0, y1), z: rng.range(-zSpan, zSpan),
+          vx: 0, vy: 0, vz: 0, ph: rng.range(0, TAU), s: rng.range(0.05, 0.09), lit: 0,
         });
       }
       return { motes: list };
     },
     step(state: Dust, dt: number, t: number, _rng: RngLike, io: SimIo): void {
       const a = aim((((t % PERIOD) + PERIOD) % PERIOD) / PERIOD);
+      const ca = Math.cos(a), sa = Math.sin(a), tanH = Math.tan(half);
       for (const m of state.motes) {
         // Air currents sway each speck on its own beat; its weight sinks it at `sink` units a second (times the game's
         // gravity), and the game's wind pushes it along x.
         const ax = io.wind + drift * 1.6 * Math.sin(t * 0.9 + m.ph) - 1.5 * m.vx;
         const ay = -sink * 1.5 * io.gravity + drift * 1.2 * Math.cos(t * 0.7 + m.ph * 1.7) - 1.5 * m.vy;
+        const az = drift * 1.1 * Math.sin(t * 0.8 + m.ph * 1.3) - 1.5 * m.vz;
         m.vx += ax * dt;
         m.vy += ay * dt;
+        m.vz += az * dt;
         m.x += m.vx * dt;
         m.y += m.vy * dt;
+        m.z += m.vz * dt;
         if (m.x < x0) m.x += x1 - x0;
         else if (m.x > x1) m.x -= x1 - x0;
         if (m.y < y0) m.y += y1 - y0;
         else if (m.y > y1) m.y -= y1 - y0;
+        if (m.z < -zSpan) m.z += 2 * zSpan;
+        else if (m.z > zSpan) m.z -= 2 * zSpan;
         if (io.floor && m.y < io.floor.y) {
           m.y = io.floor.y;
           m.vy = -m.vy * io.floor.bounce;
           m.vx *= 1 - io.floor.friction;
+          m.vz *= 1 - io.floor.friction;
         }
-        const r = Math.hypot(m.x, m.y);
-        const inside = r <= R && r > 0.1 && Math.abs(wrapAngle(Math.atan2(m.y, m.x) - a)) <= half;
+        const along = m.x * ca + m.y * sa;
+        const perp = -m.x * sa + m.y * ca;
+        const inside = along > 0.1 && along <= R && Math.hypot(perp, m.z * 0.75) <= along * tanH;
         m.lit = inside ? Math.min(1, m.lit + dt / 0.05) : Math.max(0, m.lit - dt / linger);
       }
     },
@@ -149,13 +171,13 @@ function beam(fx: Fx<Param>): void {
       for (const m of state.motes.slice(0, shown)) {
         const k = m.lit;
         if (soft && k > 0.05) {
-          pen.mark({ x: m.x, y: m.y, size: m.s * (2.2 + 3 * flare * k), sprite: 'glow', color: 'primary', alpha: 0.5 * k, glow: 1 });
+          pen.mark({ x: m.x, y: m.y, z: m.z, size: m.s * (2.2 + 3 * flare * k), sprite: 'glow', color: 'primary', alpha: 0.5 * k, glow: 1 });
         }
         // Resting dust is a dull, small speck; in the cone it blazes up bigger and white-hot, then cools through the
         // accent colour as it drains.
         const color = k > 0.66 ? 'core' : k > 0.2 ? 'accent' : 'secondary';
         const size = m.s * chunk * (k > 0.05 ? 0.9 + flare * 0.8 * k : soft ? 1 : 0.7);
-        pen.mark({ x: m.x, y: m.y, size, sprite: 'mote', color, alpha: k > 0.05 ? 1 : soft ? 0.4 : 1, glow: 0.6 + 0.4 * k });
+        pen.mark({ x: m.x, y: m.y, z: m.z, size, sprite: 'mote', color, alpha: k > 0.05 ? 1 : soft ? 0.4 : 1, glow: 0.6 + 0.4 * k });
       }
     },
   });
@@ -219,6 +241,14 @@ export default defineEffect({
       about: 'A warm lantern: a short, wide amber cone, thick floating dust and a long glowing wake.',
       colors: ['#ffb347', '#ff7a2b', '#ffe29a'], params: { reach: 3, beamWidth: 0.5, sweepArc: 0.35, dust: 130, linger: 1 },
     },
+    leaningLantern: {
+      about: 'A tilted lantern that leans upward and stretches a long, warm amber beam across the room.',
+      colors: ['#ffbf5e', '#ff8a2a', '#ffedb8'],
+      params: { reach: 6.8, beamWidth: 0.25, sweepArc: 0.2, sweeps: 1, tilt: 0.28, hotCore: 0.32, dust: 105, flare: 1.35, linger: 0.75, lamp: 1.25 },
+      parts: {
+        spot: { size: 1.2 },
+      },
+    },
     nightVision: {
       about: 'Night-vision green: a phosphor cone with big, slow-fading specks.',
       colors: ['#58ff7d', '#1aa84a', '#d2ffd6'], params: { flare: 1.6, linger: 1.1, dust: 110, hotCore: 0.25 },
@@ -226,6 +256,16 @@ export default defineEffect({
     panic: {
       about: 'A frantic search: the lamp whips to and fro three times a period over a heavy cloud of dust.',
       colors: ['#7aa8ff', '#ff4d5e', '#ffffff'], params: { sweeps: 3, sweepArc: 1, dust: 150, drift: 1, linger: 0.12 },
+    },
+    forestSpotlight: {
+      about: 'A narrow moon-green spotlight sweeps slowly through dark forest air thick with glowing pollen.',
+      colors: ['#7ccf88', '#17402b', '#e2ff86', '#f0ffe4'],
+      params: { reach: 6.2, beamWidth: 0.2, sweepArc: 0.95, sweeps: 1, tilt: 0.08, hotCore: 0.58, dust: 156, flare: 1.8, linger: 1, drift: 0.7, sink: 0.08, lamp: 1.1 },
+      parts: {
+        beam: { colors: ['#7ccf88', '#143d26', '#f0ffe4'] },
+        spot: { colors: ['#8cff8c', '#e2ff86', '#f0ffe4'] },
+        dust: { colors: ['#3f8650', '#e6ff7a', '#f6ffe6'], size: 1.15 },
+      },
     },
   },
   build(fx) {

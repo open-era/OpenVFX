@@ -8,7 +8,7 @@ export default defineEffect({
     en: ['shrinking shadows across evening beach', 'palm tree shadows shortening', 'receding shade on sand', 'sunset shoreline time lapse'],
     zh: ['傍晚沙滩上缩短的影子', '椰树影子收缩', '夕阳下的海滩', '海岸日落延时'],
   },
-  kind: 'shadow', objects: ['sun', 'surf', 'sand', 'palms'], events: ['level.start'],
+  kind: 'shadow', objects: ['sun', 'sand', 'surf', 'palms'], events: ['level.start'],
   timing: 'once', duration: 4.8, extent: 3.4, extentMax: 4.6,
   params: {
     radius: { default: 3.4, min: 2.2, max: 4.6, about: 'Half span of the beach in world units.' },
@@ -27,6 +27,9 @@ export default defineEffect({
       colors: ['#ffdca1', '#184666', '#37d8c6', '#fffae1'], params: { count: 3, crown: 0.8, tide: 0.059, reach: 0.4, retreat: 0.48 } },
     moonlit: { about: 'A small silver disc casts slow blue shadows along a quiet shore.',
       colors: ['#92b3e5', '#30275e', '#75d7ff', '#ebfaff'], speed: 0.73, params: { sun: 0.135, bend: 0.05, tide: 0.014, retreat: 0.78 } },
+    harvestMoon: { about: 'Three leaning palms sweep long golden shadows across a calm moonlit shore.',
+      colors: ['#d8cf9c', '#26264c', '#ffeaa8', '#f8f6e8'], speed: 0.6,
+      params: { count: 3, reach: 0.57, retreat: 0.78, crown: 1.13, bend: 0.18, sun: 0.13, tide: 0.012 } },
   },
   build(fx) {
     const { radius, count, reach, retreat, crown, bend, sun, tide } = fx.p as Record<

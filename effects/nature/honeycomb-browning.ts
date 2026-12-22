@@ -40,17 +40,21 @@ export default defineEffect({
     const open = keys([0, 0.28], [0.035, 0.89], [0.07, 1], [0.865, 1], [0.91, 0.73], [0.95, 0.12], [0.965, 0]);
     const size = (u: number) => radius * Math.sqrt(fx.intensity) * open(u);
     const progress = (u: number) => clamp01((fx.duration * u - 0.3) / brownTime);
-    const common = { size, rot, dur: fx.duration, glow: 0 };
+    const common = { size, rot, dur: fx.duration, glow: 0, facing: 'upright' as const };
     const cells = { seed, rows, wall, depth, blotches, gloss, progress };
     const wax = fx.recoloured('wax');
     const honey = fx.recoloured('honey');
     const reflections = fx.recoloured('reflections');
-    fx.shape(agingComb, { ...common, name: 'wax', color: wax ? 'secondary' : 'gold',
-      color2: wax ? 'primary' : 'bad', color3: wax ? 'accent' : 'light', p: { ...cells, layer: 0 } });
-    fx.shape(agingComb, { ...common, name: 'honey', color: honey ? 'primary' : 'gold',
-      color2: honey ? 'secondary' : 'bad', color3: honey ? 'accent' : 'gold', p: { ...cells, layer: 1 } });
-    fx.shape(agingComb, { ...common, name: 'reflections', color: reflections ? 'accent' : 'light',
-      color2: 'secondary', color3: reflections ? 'primary' : 'gold', p: { ...cells, layer: 2 } });
+    // Stack beeswax slices back-to-front so the cut comb has real 3D slab depth and raised cell rims around recessed honey.
+    const waxDepths = [-0.14, -0.095, -0.05, -0.005, 0.04];
+    for (const z of waxDepths) {
+      fx.shape(agingComb, { ...common, name: 'wax', pos: (u) => [0, 0, z * size(u)],
+        color: wax ? 'secondary' : 'gold', color2: wax ? 'primary' : 'bad', color3: wax ? 'accent' : 'light', p: { ...cells, layer: 0 } });
+    }
+    fx.shape(agingComb, { ...common, name: 'honey', pos: (u) => [0, 0, 0.015 * size(u)],
+      color: honey ? 'primary' : 'gold', color2: honey ? 'secondary' : 'bad', color3: honey ? 'accent' : 'gold', p: { ...cells, layer: 1 } });
+    fx.shape(agingComb, { ...common, name: 'reflections', pos: (u) => [0, 0, 0.048 * size(u)],
+      color: reflections ? 'accent' : 'light', color2: 'secondary', color3: reflections ? 'primary' : 'gold', p: { ...cells, layer: 2 } });
     fx.sound('rise', { at: 0.3, pitch: 0.62, volume: 0.09 });
     fx.sound('pop', { at: 0.3 + brownTime, pitch: 0.75, volume: 0.12 });
   },

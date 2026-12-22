@@ -13,7 +13,7 @@ export default defineEffect({
   events: ['water.splash'],
   timing: 'loop', duration: 3, release: 0.55,
   elemental: true, extent: 2.2, extentMax: 3,
-  kind: 'rings', objects: ['paper'],
+  kind: 'reflect', objects: ['paper'],
   params: {
     radius: { default: 1.1, min: 0.7, max: 1.45, about: 'Half the width of the sheet in world units.' },
     depth: { default: 0.32, min: 0.21, max: 0.41, about: 'Front to back depth of the paper relative to its width.' },
@@ -27,6 +27,20 @@ export default defineEffect({
     receipt: { about: 'A narrow slip on still water with a single slow ripple.', speed: 0.65, params: { depth: 0.21, waves: 1, fold: 0.09, rock: 0.03 } },
     stormLetter: { about: 'A broad letter tossed on tightly spaced waves.', params: { depth: 0.4, fold: 0.24, waves: 3, rock: 0.17, lip: 0.095 }, speed: 1.35 },
     moonlit: { about: 'A small blue note with a silver edge in a moonlit pool.', colors: ['#62cfff', '#244582', '#92ede8', '#f8fcff'], params: { radius: 0.78, reach: 0.29, lip: 0.085 } },
+    pondLeaf: {
+      about: 'A broad green leaf-like sheet ringed by a wide bright waterline and one soft wake.',
+      colors: ['#63d9ff', '#15607c', '#c8fff0', '#f5fffd'],
+      speed: 0.85,
+      glow: 1.15,
+      params: { radius: 0.95, depth: 0.4, fold: 0.08, lip: 0.1, reach: 0.22, waves: 1, rock: 0.04 },
+      parts: { paper: { colors: ['#7cc163', '#4e9e49', '#b7e07a'] } },
+    },
+    inwardRipple: {
+      about: 'Ripples converge inward from the open water and fold back onto the wet paper edges.',
+      reverse: true,
+      speed: 0.9,
+      params: { depth: 0.34, fold: 0.16, lip: 0.086, reach: 0.29, waves: 2, rock: 0.05 },
+    },
   },
   build(fx) {
     const { radius, depth, fold, lip, reach, waves, rock } = fx.p as Record<

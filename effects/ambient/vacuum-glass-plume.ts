@@ -10,8 +10,11 @@ function floatPlume(motion: number) {
     const phase = fx.rand.range(0, 2 * Math.PI);
     const cycle = (u: number) => u * 2 * Math.PI + phase;
     const beat = (u: number) => Math.round(beats) * cycle(u) + 0.44 * Math.sin(cycle(u));
+    const R = radius * size;
+    // The seal stands at the back of the chamber, under the bell.
     fx.shape(vacuumBell, {
       name: 'seal', size, close, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+      facing: 'upright', pos: [0, 0, -0.1 * R],
       p: { radius, rim, base: 1 },
     });
     // Work in the same local frame for the glass and feather so they close together.
@@ -25,14 +28,20 @@ function floatPlume(motion: number) {
       flex: (u: number) => motion * 0.16 * Math.cos(beat(u) - 0.47),
       roll: (u: number) => motion * 0.36 * Math.cos(beat(u) + 0.32),
     };
+    // The plume hangs turned a little across the chamber and drifts forward and back inside the bell.
+    const turn: [number, number, number] = [0.43, 0, 0.9];
+    const sway = (u: number): [number, number, number] => [0, 0, 0.32 * R * Math.sin(cycle(u) + 0.6) * (0.3 + 0.7 * motion)];
     fx.shape(suspendedPlume, {
       name: 'feather', size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.12, p: vane,
+      facing: turn, pos: sway,
     });
     fx.shape(suspendedPlume, {
       name: 'quill', size, close, color: 'core', color2: 'primary', glow: 0.18, p: { ...vane, shaft: 1 },
+      facing: turn, pos: sway,
     });
     fx.shape(vacuumBell, {
       name: 'glass', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.06,
+      facing: 'upright', pos: [0, 0, 0.12 * R],
       p: { radius, rim, shine: u => motion * Math.sin(cycle(u) - 0.25) },
     });
     fx.sound('whoosh', { volume: 0.12 });

@@ -46,7 +46,7 @@ export default defineEffect({
   },
   events: ['water.splash'],
   timing: 'once', duration: 3.2, extent: 2.35, extentMax: 3.1,
-  kind: 'rings', objects: [], elemental: true,
+  kind: 'creep', objects: [], elemental: true,
   params: {
     radius: { default: 2.45, min: 1.55, max: 3.2, about: 'Half span of the basin in ground units.' },
     depth: { default: 0.64, min: 0.42, max: 0.94, about: 'Front to back reach relative to the span.' },
@@ -71,6 +71,12 @@ export default defineEffect({
       about: 'A long muddy wheel rut drains slowly and leaves two uneven ochre stains.',
       params: { depth: 0.43, count: 2, roughness: 0.146, shine: 0.041 }, speed: 0.8,
       colors: { primary: '#c69661', secondary: '#71452e', accent: '#d9ab69', core: '#f6ddb0' },
+    },
+    milkFilm: {
+      about: 'An opaque off-white milk spill shrinks and dries into a broad matte milk film.',
+      params: { count: 1, width: 0.08, roughness: 0.035, depth: 0.72, dryTime: 0.78 },
+      colors: { primary: '#f0e9db', secondary: '#c2b8a4', accent: '#ddd3bf', core: '#fcf8ee' },
+      parts: { reflections: { off: true } },
     },
   },
   build: (fx) => dry(fx, false),

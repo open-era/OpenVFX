@@ -13,17 +13,19 @@ function build(fx: Fx<Control>) {
   const radius = height * Math.sqrt(fx.intensity);
   const eyeX = fx.rand.range(-0.085, 0.085);
   const eyeY = fx.rand.range(-0.22, -0.04);
+  const stepZ = radius * (0.16 + 0.14 * (1 - depth));
   const calm = fx.reduced;
   const flat = fx.look.solid > 0;
   const size = (u: number) => calm || !flat ? 1 : 1 - smooth((u - 0.9) / 0.07);
   const step = sequence / (count - 1);
   const dur = fx.duration;
 
-  // The vanishing point stays fixed. Only the light travels down the hall.
+  // The vanishing point stays fixed while the successive doorways recede along -z.
   for (let i = 0; i < count; i++) {
     const distance = i / (count - 1);
     const scale = depth ** i;
     const offset = (1 - scale) * radius;
+    const zBase = (count - 1) * stepZ * 0.35 - i * stepZ;
     const start = 0.065 + step * i;
     const attack = Math.min(0.115, step * 0.93);
     const heat = (u: number) => calm ? 0.3 : 1 - smooth((u - start - attack * 0.6) / (1.36 * step));
@@ -33,25 +35,25 @@ function build(fx: Fx<Control>) {
     const show = (u: number) => flat ? (close(u) > 0.01 ? 1 : 0) :
       (calm ? 0.75 * smooth(u / 0.19) : smooth((u - 0.02 * distance) / 0.07)) * close(u);
     const lamp = (u: number) => show(u) * (calm ? 1 : flat ? (u > start ? 1 : 0) : smooth((u - start) / 0.035));
-    const pose = {
-      dur, size: (u: number) => radius * scale * size(u),
-      pos: (u: number): [number, number] => [eyeX * offset * size(u), eyeY * offset * size(u)],
-    };
+    const pose = (dz: number) => ({
+      dur, facing: 'upright' as const, size: (u: number) => radius * scale * size(u),
+      pos: (u: number): [number, number, number] => [eyeX * offset * size(u), eyeY * offset * size(u), zBase + dz * radius * scale],
+    });
     const p = { span, trim: trim * (1 + 0.38 * distance), bevel, reveal, rise, heat };
     fx.shape(recursiveDoor, {
-      ...pose, name: 'casings', color: 'secondary', color2: 'primary', color3: 'accent',
+      ...pose(0), name: 'casings', color: 'secondary', color2: 'primary', color3: 'accent',
       alpha: show, p: { ...p, part: 0 },
     });
     // Only the near steps have enough visible floor to catch a reflection.
     if (i < 3) {
       fx.shape(recursiveDoor, {
-        ...pose, name: 'reflections', color: 'accent', color2: 'primary', color3: 'core',
+        ...pose(0.035), name: 'reflections', color: 'accent', color2: 'primary', color3: 'core',
         alpha: lamp, glow: 0.26,
         p: { ...p, part: 2, spill: u => spill * (0.43 + 0.57 * heat(u)) },
       });
     }
     fx.shape(recursiveDoor, {
-      ...pose, name: 'doorlights', color: 'primary', color2: 'accent', color3: 'core',
+      ...pose(0.02), name: 'doorlights', color: 'primary', color2: 'accent', color3: 'core',
       alpha: lamp, glow: 0.52, p: { ...p, part: 1 },
     });
     fx.sound('portal', { at: start * dur, pitch: 0.78 * 1.85 ** distance, volume: 0.21 - 0.08 * distance });

@@ -56,7 +56,7 @@ export default defineEffect({
     zh: ['阳光下飘动的云朵', '云隙光', '飘移的积云', '穿过云层的阳光', '云层视差'],
   },
   events: ['weather.fog'],
-  kind: 'vapour', objects: [],
+  kind: 'fog', objects: [],
   timing: 'loop', duration: 9, release: 0.65,
   extent: 3.45, extentMax: 3.95,
   params: {
@@ -83,6 +83,22 @@ export default defineEffect({
       about: 'Narrow silver shafts break through a few isolated banks after a storm.',
       colors: ['#7898b6', '#394771', '#b9cbe8', '#f6fcff'], speed: 0.68,
       params: { spread: 0.31, width: 1.29, shafts: 7, banks: 2, lean: 0.06 },
+    },
+    upperGlare: {
+      about: 'Distinct narrow sunbeams fan across the upper sky in the gap between two bright cloud banks.',
+      colors: ['#b9d6f7', '#4f79ad', '#8db4df', '#ffeaa0'],
+      params: { shafts: 8, spread: 0.44, gap: 1.18, banks: 3, width: 1.44, billow: 0.36, lean: 0.44 },
+    },
+    stormGaps: {
+      about: 'Heavy dark storm clouds sweep quickly past few narrow cold shafts, opening brief repeated gaps of pale light.',
+      colors: ['#343d4a', '#0d1219', '#525d6d', '#e6f0fb'],
+      speed: 1.35, glow: 0.65,
+      params: { banks: 2, width: 1.3, billow: 1, gap: 0.86, flow: 1, shafts: 3, spread: 0.31, lean: 0.18 },
+      parts: {
+        highClouds: { size: 1.35, colors: { core: '#6c7a8c' } },
+        sunbeams: { colors: { accent: '#9fb0c4' } },
+        lowClouds: { speed: 2, colors: { core: '#5c6779' } },
+      },
     },
   },
   build(fx) { sky(fx, false); },

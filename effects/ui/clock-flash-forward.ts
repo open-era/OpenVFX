@@ -1,5 +1,5 @@
 import { defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { ring } from '../../shapes/basic.ts';
 import { foresightDial, foresightHands, foresightWindow } from '../../shapes/clock-flash-forward.ts';
 
@@ -28,37 +28,44 @@ function clocks(calm: boolean) {
 
     for (const side of [-1, 1, 0]) {
       const lag = calm ? 0 : side * 0.075;
+      const zBase = side < 0 ? -0.32 * scale : side > 0 ? 0.28 * scale : 0;
       const size = (u: number) => {
         const t = u * duration;
         const pulse = calm ? 0 : 0.085 * Math.max(0, 1 - Math.abs(t - leap - lag - 0.22) / 0.18);
         return scale * (side ? satellite : 1) * enter(t - Math.abs(lag)) * leave(t + Math.abs(lag)) * (1 + pulse);
       };
-      const pos = (u: number): Vec2 => {
+      const posAt = (zOff: number) => (u: number): Vec3 => {
         const spread = calm ? 1 : enter(u * duration) * leave(u * duration);
-        return [scale * spacing * side * spread, scale * (0.08 + (side < 0 ? -0.18 : side * 0.65) * spread)];
+        return [scale * spacing * side * spread, scale * (0.08 + (side < 0 ? -0.18 : side * 0.65) * spread),
+          zBase * spread + zOff * size(u)];
       };
       const time = (u: number) => offset(u * duration - lag);
       fx.shape(ring, {
-        name: 'echo', pos, size: u => size(u) * (calm ? 1.13 : 1.45), color: 'accent', color2: 'primary',
+        name: 'echo', facing: 'upright', pos: posAt(-0.04), size: u => size(u) * (calm ? 1.13 : 1.45), color: 'accent', color2: 'primary',
         glow: 0.48, alpha: u => Math.sin(Math.PI * unit((u * duration - leap - lag) / 0.6)),
         p: { radius: u => calm ? 0.81 : 0.58 + 0.21 * ease.outCubic(unit((u * duration - leap - lag) / 0.6)),
           width: 0.046, bloom: 0.6 },
       });
-      fx.shape(foresightDial, {
-        name: 'faces', pos, size, color: side ? 'accent' : 'secondary', color2: 'primary', color3: side ? 'secondary' : 'accent', glow: 0,
-        p: { rim, index: markers, gleam: shine + side * 0.72, future: time,
-          sweep: u => calm ? -2 : -1.4 + 2.8 * time(u) },
-      });
+      const backDepths = side === 0 ? [-0.14, -0.07, 0] : [-0.11, 0];
+      for (const zOff of backDepths) {
+        fx.shape(foresightDial, {
+          name: 'faces', facing: 'upright', pos: posAt(zOff), size, color: side ? 'accent' : 'secondary', color2: 'primary', color3: side ? 'secondary' : 'accent', glow: 0,
+          p: { rim, index: markers, gleam: shine + side * 0.72, future: time,
+            sweep: u => calm ? -2 : -1.4 + 2.8 * time(u) },
+        });
+      }
       fx.shape(foresightHands, {
-        name: 'hands', pos, size, color: 'accent', color2: light ? 'primary' : 'core', color3: light ? 'accent' : 'primary', glow: 0.06,
+        name: 'hands', facing: 'upright', pos: posAt(0.045), size, color: 'accent', color2: light ? 'primary' : 'core', color3: light ? 'accent' : 'primary', glow: 0.06,
         p: { minutes: u => now + jump * time(u), weight, future: time },
       });
     }
-    fx.shape(foresightWindow, {
-      name: 'readout', pos: u => [0, -1.05 * body(u)], size: [u => 1.29 * body(u), u => 0.44 * body(u)],
-      color: 'secondary', color2: 'primary', color3: light ? 'accent' : 'core', glow: 0,
-      p: { minutes: u => Math.round(minutes(u)), future },
-    });
+    for (const zOff of [-0.08, 0]) {
+      fx.shape(foresightWindow, {
+        name: 'readout', facing: 'upright', pos: u => [0, -1.05 * body(u), (0.22 + zOff) * body(u)], size: [u => 1.29 * body(u), u => 0.44 * body(u)],
+        color: 'secondary', color2: 'primary', color3: light ? 'accent' : 'core', glow: 0,
+        p: { minutes: u => Math.round(minutes(u)), future },
+      });
+    }
     fx.sound('sparkle', { at: leap + 0.12, pitch: 1.34, volume: 0.55 });
     fx.sound('sparkle', { at: back + 0.08, pitch: 0.82, volume: 0.33 });
   };

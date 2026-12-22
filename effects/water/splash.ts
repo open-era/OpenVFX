@@ -218,6 +218,20 @@ export default defineEffect({
       params: { crownHeight: 0.7, columnHeight: 0.75, spraySpread: 1.35, droplets: 36, foam: 22 },
       parts: { ripples: { off: true } },
     },
+    petalCrown: {
+      about: 'A broad slow bloom: the crown opens in wide petal-like lobes with no central jet, scattering a few droplets over gentle ripples.',
+      colors: ['#48c9c2', '#1d6e78', '#fbe7f2'],
+      speed: 0.78,
+      params: { size: 1.35, crownHeight: 1.55, spikes: 4, droplets: 14, spraySpread: 1.15, rippleReach: 1.55, foam: 10, columnHeight: 0.5 },
+      parts: { column: { off: true } },
+    },
+    seafoam: {
+      about: 'A breaker\'s aftermath: wide slow rings of white seafoam and dense lingering foam circling flat water, with the tall crown and jet gone.',
+      colors: ['#e3fff7', '#3a9e94', '#ffffff'],
+      speed: 0.86, glow: 0.72,
+      params: { size: 1.5, droplets: 14, crownHeight: 0.5, columnHeight: 0.5, spraySpread: 1.4, rippleReach: 2.25, foam: 32 },
+      parts: { crown: { off: true }, column: { off: true }, foam: { size: 1.45 } },
+    },
   },
   build(fx) {
     make(fx, false);

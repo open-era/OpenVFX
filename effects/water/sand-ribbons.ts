@@ -83,6 +83,11 @@ export default defineEffect({
       colors: ['#4ebce1', '#353777', '#9a86dc', '#b2ffed'],
       params: { radius: 1.45, curl: 1.14, speed: 0.84, pitch: 0.92, bubbles: 6 },
     },
+    siltBlanket: {
+      about: 'A wide, slow surge of pale sand spreads low over the seabed and settles across what lies beneath it.',
+      colors: ['#6fa3a0', '#6d5a3a', '#d9b46a', '#f5e7c2'],
+      params: { radius: 2.6, arms: 3, curl: 0.48, speed: 0.7, brake: 1, breadth: 1.45, pitch: 0.52, grit: 0.12, grains: 126, bubbles: 4 },
+    },
   },
   build(fx) { eddy(fx, false); },
   reduced(fx) { eddy(fx, true); },

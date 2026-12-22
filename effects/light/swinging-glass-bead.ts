@@ -16,17 +16,31 @@ function swing(fx: Frame, calm: boolean) {
   const p = { span: length / size, radius: radius / size, cord: thickness / size, angle, grain,
     sweep: (u: number) => sweep(u) * (calm ? 0.1 : 1), flare };
   const close = { size: keys([0, 1], [0.27, 0.92], [0.82, 0], [1, 0]) };
+  const closeSlice = { size: close.size, alpha: keys([0, 1], [0.18, 0.5], [0.42, 0], [1, 0]) };
+  // Draw back-to-front in painter's order (three draws fx.shape by emit order with depthWrite off).
+  for (const slice of [-0.86, -0.72, -0.56, -0.40, -0.22]) {
+    fx.shape(swingingBead, {
+      name: 'bead', size, color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: [0, 0, slice * radius], facing: 'upright', p: { ...p, layer: 3, slice }, close: closeSlice, glow: 0,
+    });
+  }
   fx.shape(swingingBead, {
     name: 'cord', size, color: 'primary', color2: 'secondary', color3: 'accent',
-    p: { ...p, layer: 0 }, close, glow: 0,
+    pos: [0, 0, 0], facing: 'upright', p: { ...p, layer: 0 }, close, glow: 0,
   });
   fx.shape(swingingBead, {
     name: 'bead', size, color: 'primary', color2: 'secondary', color3: 'accent',
-    p: { ...p, layer: 1 }, close, glow: 0,
+    pos: [0, 0, 0], facing: 'upright', p: { ...p, layer: 1 }, close, glow: 0,
   });
+  for (const slice of [0.22, 0.40, 0.56, 0.72, 0.86]) {
+    fx.shape(swingingBead, {
+      name: 'bead', size, color: 'primary', color2: 'secondary', color3: 'accent',
+      pos: [0, 0, slice * radius], facing: 'upright', p: { ...p, layer: 3, slice }, close: closeSlice, glow: 0,
+    });
+  }
   fx.shape(swingingBead, {
     name: 'glint', size, color: fx.recoloured('glint', true) ? 'primary' : 'core', color2: 'primary',
-    p: { ...p, layer: 2 }, close, glow: 0.52,
+    pos: [0, 0, 0.58 * radius], facing: 'upright', p: { ...p, layer: 2 }, close: closeSlice, glow: 0.52,
   });
   fx.sound('chime' as Parameters<typeof fx.sound>[0]);
 }
@@ -69,6 +83,12 @@ export default defineEffect({
       about: 'A large sea-green bead rocks gently on a short thread in diffuse light.',
       colors: ['#40cfa8', '#105184', '#b6ffda'], speed: 0.76,
       params: { radius: 0.65, length: 1.46, swing: 0.23, glint: 0.55, focus: 0.5 },
+    },
+    redGlide: {
+      about: 'A plain red ball floats untethered and glides slowly from side to side without a flash.',
+      colors: ['#ff3030', '#961818', '#f04a3c'], speed: 0.32,
+      params: { radius: 0.64, length: 2.05, swing: 0.31, thickness: 0.029 },
+      parts: { cord: { off: true }, glint: { off: true } },
     },
   },
   build(fx) { swing(fx, false); },

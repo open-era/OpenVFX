@@ -92,6 +92,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const streakPullIn = (u: number): number => Math.min(1, u ** (0.55 + 0.45 * pull));
   const orbitDir = spin < 0 ? -1 : 1;
   const orbitBase = calm ? 0 : (0.35 + 1.2 * pull) * orbitDir;
+  // Counter-tilted planes give the orbital crown and contracting gather rings real 3D parallax around the orb.
+  const crownFacing: [number, number, number] = [0.22, 0.5, 0.84];
+  const ringFacing: [number, number, number] = [-0.22, 0.68, 0.7];
 
   // Hand-off angle from 1 s growth phase to standing 2 s loop: lands cleanly on 0 with matching velocity.
   const orbIntroTurn = (u: number): number => spin * (u - 1) * (OPEN / PERIOD) - (calm ? 0 : 0.3 * (1 - u) ** 2);
@@ -104,6 +107,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'palmGlow',
     loop: false,
     dur: OPEN,
+    facing: crownFacing,
     size: (u) => crownQuad * (0.4 + 0.6 * ease.inOut(u)),
     color: 'accent',
     color2: 'secondary',
@@ -147,6 +151,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       loop: false,
       at: 0.08,
       dur: OPEN - 0.08,
+      facing: ringFacing,
       size: ringQuad,
       color: 'accent',
       color2: 'secondary',
@@ -163,6 +168,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       loop: false,
       at: 0.08,
       dur: OPEN - 0.08,
+      facing: ringFacing,
       size: ringQuad,
       color: 'accent',
       color2: 'secondary',
@@ -195,6 +201,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: pix ? undefined : fade(0.08, 0.14),
     color: ['accent', 'primary', 'core'],
     glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * gatherR * 1.45 * (1 - pullIn(p.u)),
     close: { size: keys([0, 1], [0.2, 0]) },
   });
 
@@ -211,6 +218,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(chargeCrown, {
     name: 'palmGlow',
     at: OPEN,
+    facing: crownFacing,
     size: (u) => crownQuad * (1 - (calm ? 0.02 : 0.1) * heartbeat(u)),
     color: 'accent',
     color2: 'secondary',
@@ -266,6 +274,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(solidRing, {
       name: 'rings',
       at: OPEN,
+      facing: ringFacing,
       size: ringQuad,
       color: 'accent',
       color2: 'secondary',
@@ -286,6 +295,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(ring, {
       name: 'rings',
       at: OPEN,
+      facing: ringFacing,
       size: ringQuad,
       color: 'accent',
       color2: 'secondary',
@@ -320,6 +330,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: pix ? undefined : fade(0.08, 0.14),
     color: ['accent', 'primary', 'core'],
     glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * gatherR * 1.45 * (1 - pullIn(p.u)),
     close: particleClose,
   });
   fx.sprites({
@@ -337,6 +348,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: pix ? undefined : fade(0.08, 0.14),
     color: ['primary', 'core'],
     glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * gatherR * 1.15 * (1 - pullIn(p.u)),
     close: particleClose,
   });
 
@@ -358,6 +370,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: pix ? undefined : fade(0.1, 0.16),
     color: ['secondary', 'primary', 'core'],
     glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * gatherR * 1.4 * (1 - streakPullIn(p.u)),
     close: particleClose,
   });
 
@@ -414,6 +427,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       when: 'stop',
       at: 0.08,
       dur: 0.25,
+      facing: ringFacing,
       size: releaseRingQuad,
       color: 'primary',
       color2: 'core',
@@ -429,6 +443,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       when: 'stop',
       at: 0.08,
       dur: 0.25,
+      facing: ringFacing,
       size: releaseRingQuad,
       color: 'primary',
       color2: 'core',
@@ -462,6 +477,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: pix ? undefined : fall(0.4),
     color: ['core', 'accent', 'secondary'],
     glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * gatherR * 1.65 * ease.out(p.u),
   });
   fx.sprites({
     name: 'release',
@@ -480,6 +496,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: pix ? undefined : fade(0.1, 0.4),
     color: ['core', 'primary', 'accent'],
     glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * orbR * 2.6 * ease.out(p.u),
   });
 
   fx.light({
@@ -507,6 +524,7 @@ export default defineEffect({
   id: 'buff.charge-attack-gather',
   title: 'Charge Attack Gather',
   category: 'buff',
+  kind: 'glow',
   source: 'charge-attack-gather/charge-palm-motes-inward',
   use: 'A fighter or caster holds a charge attack: luminous motes and streaks draw inward into a growing pulsing palm orb that snaps into a release flash when stopped.',
   find: {

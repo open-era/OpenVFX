@@ -61,6 +61,8 @@ export default defineEffect({
     for (const [layer, name] of ['cliff', 'stripes', 'ledges'].entries()) {
       fx.shape(cliffBeds, {
         name, size: [width * size, height * size],
+        pos: layer === 0 ? [0, 0, -0.08 * size] : layer === 1 ? [0, 0, 0] : u => [0, 0, (0.07 + 0.06 * tide(u)) * size],
+        facing: 'upright',
         color: layer === 0 ? 'primary' : layer === 1 ? 'secondary' : 'accent',
         color2: layer === 1 ? 'primary' : 'secondary', color3: layer === 2 ? 'primary' : 'accent',
         close, glow: 0,

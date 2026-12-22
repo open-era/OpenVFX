@@ -7,7 +7,7 @@ export const coralBurrow = defineShape({
   about: 'A glowing tunnel bored through a coral reef: rugged porous reef wall, ribbed luminous tunnel rings, a bright far opening and bulbs round the mouth.',
   params: {
     layer: 0, bore: 0.16, rings: 7, rough: 0.6, twist: 7, winding: 1.1, pulse: 1, veins: 0.85,
-    travel: 1, phase: 0, seed: 0, crown: 12,
+    travel: 1, phase: 0, seed: 0, crown: 12, dLo: 0, dHi: 1,
   },
   glsl: `vec4 shape(vec2 uv) {
   float r = length(uv);
@@ -58,7 +58,9 @@ export const coralBurrow = defineShape({
   }
   if (p_layer < 1.5) {
     // Ribbed tunnel lining receding from the mouth to the far aperture.
-    float dEdge = max(r - M, b - r);
+    float rLo = b * pow(M / b, p_dLo);
+    float rHi = b * pow(M / b, p_dHi);
+    float dEdge = max(r - rHi, rLo - r);
     float mask = fillw(dEdge, 0.08);
     float depth = clamp(log(max(r, b) / b) / log(M / b), 0.0, 1.0);
     float ribsC = a * p_twist + depth * p_winding;

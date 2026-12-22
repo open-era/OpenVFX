@@ -28,6 +28,9 @@ export default defineEffect({
       params: { span: 1, rotor: 0.34, bank: 0.1, spread: 1.05, grain: 0.095, count: 9, linger: 0.7 } },
     moonflower: { about: 'A steep bank leaves a long trail of luminous lilac grains for night crops.',
       colors: ['#d2abff', '#7444c1', '#75ffed'], params: { bank: 0.85, range: 4.4, linger: 0.72, grain: 0.11 } },
+    blossomReach: { about: 'A slow, low pollination drone drifts close among blossoms, trailing a dense cloud of soft pink and cream pollen that hangs in the air.',
+      colors: ['#ff9fc4', '#b83d74', '#fff3c4'], speed: 0.62, glow: 1.2,
+      params: { range: 3.4, span: 0.86, rotor: 0.27, bank: 0.08, count: 15, grain: 0.078, spread: 0.9, linger: 0.72 } },
   },
   build(fx) {
     const { range, span, rotor, bank, count, grain, spread, linger } = fx.p as Record<

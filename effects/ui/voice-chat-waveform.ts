@@ -244,6 +244,8 @@ export default defineEffect({
   id: 'ui.voice-chat-waveform',
   title: 'Lobby Speech Bars Rising',
   category: 'ui',
+  kind: 'hud',
+  objects: ['panel'],
   source: 'voice-chat-waveform/lobby-speech-bars-rising',
   use: 'A player is speaking in a lobby or voice channel: a row of level bars rises and falls with the voice while peak-hold caps linger briefly at each top. Place under a nameplate and stop when speech ends.',
   find: {
@@ -348,6 +350,30 @@ export default defineEffect({
       about: 'A wide lavender-and-mint party-call waveform with eighteen fine needle bars and a bright voice ribbon.',
       colors: ['#b078ff', '#48c4b4', '#ffd05c', '#ffffff'],
       params: { barCount: 18, meterWidth: 4.1, barGap: 0.44, riseSpeed: 2, peakHold: 1.1, waveRibbon: 1.5, peakSparks: 12 },
+    },
+    clipFlicker: {
+      about: 'A hot red clipping meter with six chunky bars slamming near full height while bright peak caps blink rapidly like an overload warning.',
+      colors: ['#f01616', '#78060c', '#e83a22', '#ffe4d8'],
+      params: { barCount: 6, barGap: 0.12, barHeight: 2.35, meterWidth: 2.4, riseSpeed: 4, peakHold: 0.15, waveRibbon: 0, peakSparks: 6 },
+      speed: 2,
+      parts: {
+        waveLine: { off: true },
+        bars: { brightness: 1.05, glow: 1.1 },
+        peakTicks: { brightness: 1.2, glow: 1.45 },
+      },
+    },
+    detectorSmear: {
+      about: 'A fast scanning detector meter whose green-amber signal bars flicker rapidly and smear sideways into hot amber trails.',
+      colors: ['#a8ff2e', '#12a85a', '#ffcf33', '#fff4c4'],
+      speed: 3,
+      stretch: [2.2, 1],
+      params: { barCount: 8, riseSpeed: 4, peakHold: 0.15, barHeight: 2.05, meterWidth: 2.8, barGap: 0.16, waveRibbon: 2, peakSparks: 20 },
+      parts: {
+        bars: { brightness: 1.15, glow: 1.55, size: 1.12 },
+        peakTicks: { brightness: 1.35, glow: 1.7, delay: 0.2 },
+        waveLine: { colors: ['#ffd23a', '#ff8f1f', '#a8ff2e'], brightness: 1.35, glow: 2, size: 1.5 },
+        voiceSparks: { glow: 1.7, density: 1.6, size: 1.25 },
+      },
     },
   },
   build(fx) {

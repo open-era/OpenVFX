@@ -39,11 +39,20 @@ export default defineEffect({
     const quad = radius / 0.91;
     const calm = fx.reduced;
     const close = { size: keys([0, 1], [0.34, 0], [1, 0]) };
-    fx.shape(millstones, {
-      name: 'stones', size: quad, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { angle: u => phase + (calm ? 0 : TAU * u), thickness, gap, flutes: Math.round(flutes) },
-      close: { size: u => 1 - ease.smooth(Math.min(1, u * 1.25)) },
-    });
+    const k = Math.sqrt(fx.intensity);
+    const zScale = (radius / 1.22) * k;
+    const stoneSlices = 6;
+    const stoneDepth = 0.22;
+    // Extrude the dressed millstone pair into tight upright slices (glow 0 keeps 2D identical).
+    for (let s = stoneSlices - 1; s >= 0; s--) {
+      const z = -stoneDepth * (s / (stoneSlices - 1));
+      fx.shape(millstones, {
+        name: 'stones', size: quad, facing: 'upright', pos: [0, 0, z * zScale],
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { angle: u => phase + (calm ? 0 : TAU * u), thickness, gap, flutes: Math.round(flutes) },
+        close: { size: u => 1 - ease.smooth(Math.min(1, u * 1.25)) },
+      });
+    }
 
     // Broadside jets alternate with foreshortened ones along the near arc.
     const vents = [0.91, -0.64, -0.96, 0.45, -0.88, 0.82, -0.93];
@@ -55,11 +64,14 @@ export default defineEffect({
       const dir = Math.atan2(-0.29 * depth, x);
       const jet = speed * (calm ? 0.39 : 1) * (0.75 + 0.25 * Math.abs(x));
       const size = puffSize * (0.85 + 0.3 * fx.rand.next()) * (fx.look.solid > 0 ? 1.06 : 1.64);
+      const ventZ = (p: { readonly r: readonly [number, number, number, number]; readonly u: number }) =>
+        (depth * 0.34 + (p.r[3] - 0.5) * 0.28 * (0.35 + 0.65 * p.u)) * zScale;
       fx.sprites({
         name: 'meal', at: at + 0.055, from, dir, spread: spread * 0.72, sprite: 'puff',
         count: (2 + count * 0.32) * fx.intensity, emit: 0.22, life: [0.25, 0.46],
         speed: [0.22 * jet, 0.62 * jet], drag: 3.3, gravity: 0.85, size: [0.25 * size, 0.57 * size],
         sizeOver: keys([0, 0.2], [0.35, 1], [0.75, 0.86], [1, 0]),
+        depthOffset: ventZ,
         color: ['core', 'core', 'accent'], glow: 0, close,
       });
       fx.sprites({
@@ -67,12 +79,14 @@ export default defineEffect({
         emit: 0.105, life: [0.49, 0.74], speed: [0.56 * jet, jet], drag: 2.9, gravity: -1.6,
         size: [size * 0.54, size], sizeOver: keys([0, 0.1], [0.23, 0.76], [0.57, 1.12], [1, 0.6]),
         rot: [0, TAU], spin: [-1.7, 1.7], color: ['core', 'core', 'accent', 'primary'], alpha: 0.94,
+        depthOffset: ventZ,
         alphaOver: u => 1 - u * u, glow: 0, close,
       });
       fx.sprites({
         name: 'grist', at: at + 0.035, from, dir, spread: spread * 1.23, sprite: 'mote', count: count * fx.intensity,
         emit: 0.14, life: [0.34, 0.66], speed: [0.55 * jet, 1.25 * jet], drag: 2.55, gravity: 4.3,
         size: [0.029, 0.069], sizeOver: keys([0, 0.4], [0.12, 1], [0.65, 0.83], [1, 0]),
+        depthOffset: ventZ,
         color: ['core', 'accent', 'secondary'], glow: 0.08, close,
       });
     }

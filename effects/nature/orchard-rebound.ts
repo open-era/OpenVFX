@@ -44,9 +44,10 @@ export default defineEffect({
     const k = Math.sqrt(fx.intensity);
     const foliage = fx.recoloured('canopies');
     const fruit = fx.recoloured('fruit');
-    // Draw the nearer centre tree last. All three layers share a deformation and a planted root.
+    // Stagger the three trees in depth with cross-angled canopy planes for volumetric 3D crowns.
     for (const side of [-1, 1, 0]) {
       const x = side * span * 0.5 * k;
+      const treeZ = side === 0 ? 0.52 * k : (side < 0 ? -0.68 : -0.22) * k;
       const foot = side ? k * fx.rand.range(0.13, 0.29) : 0;
       const h = height * (side ? fx.rand.range(0.72, 0.85) : 1) / 1.8;
       const w = breadth * (side ? fx.rand.range(0.78, 0.9) : 1);
@@ -55,17 +56,21 @@ export default defineEffect({
       const start = 0.28 + (1 + side) * lag;
       const bend = (u: number) => sag * (calm ? 0.31 : 1) * flex(u * duration - start, spring, calm);
       const size = (u: number) => k * smooth(u / 0.09) * smooth((0.936 - u) / 0.16);
-      const body = {
-        dur: duration, glow: 0,
-        pos: (u: number): [number, number] => [x, foot + h * 0.94 * size(u)],
+      const treeFacing: [number, number, number] = [side * 0.24, 0.14, 1];
+      const crownCross: [number, number, number] = [side < 0 ? 0.62 : -0.62, 0.16, 0.78];
+      const bodyAt = (dz: number, facing: [number, number, number]) => ({
+        dur: duration, glow: 0, facing,
+        pos: (u: number): [number, number, number] => [x, foot + h * 0.94 * size(u), treeZ + dz],
         size: [(u: number) => w * size(u), (u: number) => h * size(u)] as [(u: number) => number, (u: number) => number],
-      };
-      fx.shape(orchardFork, { ...body, name: 'trunks', color: 'secondary', color2: 'accent', p: { bend, lean, girth } });
-      fx.shape(orchardCrown, { ...body, name: 'canopies', color: foliage ? 'primary' : 'good', color2: 'secondary', color3: 'core', p: { bend, lean, phase } });
-      fx.shape(orchardCrop, { ...body, name: 'fruit', color: fruit ? 'accent' : 'bad', color2: 'core', color3: 'primary', p: { bend, lean, phase, radius: fruitSize } });
+      });
+      fx.shape(orchardFork, { ...bodyAt(0, treeFacing), name: 'trunks', color: 'secondary', color2: 'accent', p: { bend, lean, girth } });
+      fx.shape(orchardCrown, { ...bodyAt(0.06, crownCross), name: 'canopies', color: foliage ? 'primary' : 'good', color2: 'secondary', color3: 'core', p: { bend, lean, phase } });
+      fx.shape(orchardCrown, { ...bodyAt(0.12, treeFacing), name: 'canopies', color: foliage ? 'primary' : 'good', color2: 'secondary', color3: 'core', p: { bend, lean, phase } });
+      fx.shape(orchardCrop, { ...bodyAt(0.24, treeFacing), name: 'fruit', color: fruit ? 'accent' : 'bad', color2: 'core', color3: 'primary', p: { bend, lean, phase, radius: fruitSize } });
       fx.sprites({
         name: 'leaves', at: start + 0.64 + 0.77 * spring, emit: 0.1, count: leaves * fx.intensity,
         from: { shape: 'line', from: [x - 0.76*w*k, foot + 0.97*h*k], to: [x + 0.76*w*k, foot + 0.94*h*k] },
+        depthOffset: (p) => treeZ + 0.16 + (p.r[3] - 0.5) * (0.45 + 1.25 * p.u),
         sprite: 'shard', size: [0.065*k, 0.096*k], aspect: [1.36, 1.9], rot: [-1, 1], spin: [-6, 6],
         life: [0.47, 0.65], dir: 0, spread: 1.25, speed: [0.32*k, 1.12*k], gravity: 7.6*k,
         color: ['core', 'primary', 'accent'], sizeOver: u => Math.sin(Math.PI * u ** 0.72), glow: 0.08,

@@ -1,7 +1,49 @@
 import { bump, defineEffect, ease, fade, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec2 } from '../../core/index.ts';
 import { burst } from '../../shapes/basic.ts';
 import { benchPlank, flaskHalf, locatingPins, partingSeam } from '../../shapes/earth-sand-casting-mould-pour.ts';
+
+// Match the 30-degree virtual camera elevation used for fx.mesh silhouettes in flat 2D hosts.
+const TAN15 = 0.2679491924311227;
+
+function flaskOutline(fw: number, halfH: number, side: 1 | -1): Vec2[] {
+  const bw = fw * 0.88;
+  const lugW = fw * 1.04;
+  const lugY0 = side > 0 ? -halfH * 0.92 : halfH * 0.14;
+  const lugY1 = side > 0 ? -halfH * 0.14 : halfH * 0.92;
+  const ch = Math.min(0.05, halfH * 0.16);
+  const pts: Vec2[] = [
+    [-bw + ch, -halfH],
+    [bw - ch, -halfH],
+    [bw, -halfH + ch],
+    [bw, lugY0],
+    [lugW, lugY0],
+    [lugW, lugY1],
+    [bw, lugY1],
+    [bw, halfH - ch],
+    [bw - ch, halfH],
+    [-bw + ch, halfH],
+    [-bw, halfH - ch],
+    [-bw, lugY1],
+    [-lugW, lugY1],
+    [-lugW, lugY0],
+    [-bw, lugY0],
+    [-bw, -halfH + ch],
+  ];
+  return pts;
+}
+
+function pinProfile(pinH: number): Vec2[] {
+  return [
+    [0, -pinH * 0.48],
+    [0.16, -pinH * 0.48],
+    [0.16, -pinH * 0.26],
+    [0.095, -pinH * 0.22],
+    [0.088, pinH * 0.34],
+    [0.058, pinH * 0.5],
+    [0, pinH * 0.52],
+  ];
+}
 
 type Param =
   | 'liftGap'
@@ -36,118 +78,210 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
   const liftEnd = liftStart + liftSpan;
   const dur = fx.duration;
 
-  // Height of each sturdy wooden flask half; parting joint rests at y = 0.
+  // Height of each sturdy wooden flask half; bench rests on z = 0, parting joint sits at y = stand.
   const halfH = 0.40 * k;
-  const dragY = -halfH - 0.02 * k;
-  const copeBaseY = halfH + 0.02 * k;
-  const pinX = fw * 0.78;
+  const benchH = 0.18 * k;
+  const stand = benchH + 2 * halfH + 0.02 * k;
+  const dragY = stand - halfH - 0.02 * k;
+  const copeBaseY = stand + halfH + 0.02 * k;
+  const pinX = fw * 0.96;
+  const zMid = -stand * TAN15;
+  const flat = fx.look.solid > 0;
+  const flaskDepth = 0.88 * k;
+  const bevel = Math.min(0.026 * k, halfH * 0.12);
 
-  // Crisp entry ease; exit is handled cleanly by flaskAlpha (which flat themes turn into a single shrink
-  // without double-shrinking into disconnected slivers).
+  // Crisp entry ease; exit uses alpha in soft themes and a clean shrink in flat themes (no ghosting).
   const flaskLifeScale = (u: number): number => (u < 0.07 ? 0.86 + 0.14 * ease.outCubic(u / 0.07) : 1);
-  const flaskAlpha = keys([0, 0], [0.06, 1], [0.84, 1], [0.96, 0], [1, 0]);
+  const flaskClose = keys([0, 0], [0.06, 1], [0.84, 1], [0.96, 0], [1, 0]);
+  const flaskAlpha = flat ? 1 : flaskClose;
+  const flaskMeshSize = (u: number): number => flaskLifeScale(u) * (flat ? flaskClose(u) : 1);
 
-  // 1. Sturdy wooden sand-shed workbench sill directly beneath the drag flask.
-  fx.shape(benchPlank, {
+  // 1. Sturdy wooden sand-shed workbench sill directly beneath the drag flask on z = 0.
+  const benchY = benchH / 2;
+  const benchOutline: Vec2[] = [
+    [-fw * 1.18, -benchH / 2],
+    [fw * 1.18, -benchH / 2],
+    [fw * 1.18, benchH / 2],
+    [-fw * 1.18, benchH / 2],
+  ];
+  fx.mesh({
     name: 'drag',
+    geometry: { kind: 'extrude', outline: benchOutline, depth: 1.08 * k, bevel: Math.min(0.022 * k, benchH * 0.2) },
     at: 0,
     dur: dur * 0.90,
-    pos: [0, dragY - halfH * 0.96],
-    size: [(u) => fw * 1.18 * flaskLifeScale(u), (u) => 0.16 * k * flaskLifeScale(u)],
+    pos: [0, benchY * TAN15, benchY],
+    size: flaskMeshSize,
     color: 'secondary',
     color2: 'primary',
     color3: 'accent',
     alpha: flaskAlpha,
-    glow: 0.22,
-    p: { width: 0.90, thickness: 0.56, dust: 0.65, bloom: 0.38 },
-  });
-
-  // 2. Lower wooden drag flask resting on the bench.
-  fx.shape(flaskHalf, {
-    name: 'drag',
-    at: 0,
-    dur: dur * 0.90,
-    pos: [0, dragY],
-    size: [(u) => fw * 1.22 * flaskLifeScale(u), (u) => halfH * 1.14 * 1.22 * flaskLifeScale(u)],
-    color: 'secondary',
-    color2: 'primary',
-    color3: 'accent',
-    alpha: flaskAlpha,
-    glow: 0.30,
-    p: {
-      half: -1,
-      sand: (u) => {
-        const t = u * dur * 0.90;
-        return t <= liftStart ? 0.14 : Math.min(1, 0.14 + 0.86 * ease.outCubic((t - liftStart) / liftSpan));
+    emissive: 0.28,
+    rim: 0.65,
+    fallback: {
+      shape: benchPlank,
+      spec: {
+        at: 0,
+        dur: dur * 0.90,
+        pos: [0, benchY],
+        size: [(u) => fw * 1.18 * flaskLifeScale(u), (u) => 0.16 * k * flaskLifeScale(u)],
+        color: 'secondary',
+        color2: 'primary',
+        color3: 'accent',
+        alpha: flaskClose,
+        glow: 0.22,
+        p: { width: 0.90, thickness: 0.56, dust: 0.65, bloom: 0.38 },
       },
-      wood: 0.55,
-      bloom: 0.48,
     },
   });
 
-  // 3. Iron locating pins flanking the flask, anchored to the drag lugs and guiding the cope upward.
-  const pinH = halfH * 1.24 + Math.min(liftGap * 0.42, 0.44 * k);
-  fx.shape(locatingPins, {
+  // 2. Lower extruded wooden drag flask resting on the bench.
+  fx.mesh({
+    name: 'drag',
+    geometry: { kind: 'extrude', outline: flaskOutline(fw, halfH, -1), depth: flaskDepth, bevel },
+    at: 0,
+    dur: dur * 0.90,
+    pos: [0, dragY * TAN15, dragY],
+    size: flaskMeshSize,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    alpha: flaskAlpha,
+    emissive: 0.34,
+    rim: 0.72,
+    fallback: {
+      shape: flaskHalf,
+      spec: {
+        at: 0,
+        dur: dur * 0.90,
+        pos: [0, dragY],
+        size: [(u) => fw * 1.22 * flaskLifeScale(u), (u) => halfH * 1.14 * 1.22 * flaskLifeScale(u)],
+        color: 'secondary',
+        color2: 'primary',
+        color3: 'accent',
+        alpha: flaskClose,
+        glow: 0.30,
+        p: {
+          half: -1,
+          sand: (u) => {
+            const t = u * dur * 0.90;
+            return t <= liftStart ? 0.14 : Math.min(1, 0.14 + 0.86 * ease.outCubic((t - liftStart) / liftSpan));
+          },
+          wood: 0.55,
+          bloom: 0.48,
+        },
+      },
+    },
+  });
+
+  // 3. Paired turned iron locating pins (count: 2, variation: 0) flanking the flask on the drag lugs.
+  const pinH = halfH * 1.28 + Math.min(liftGap * 0.42, 0.44 * k);
+  const pinY = dragY + halfH * 0.88;
+  fx.mesh({
     name: 'pins',
+    geometry: { kind: 'lathe', profile: pinProfile(pinH), segments: 12 },
     at: 0,
     dur: dur * 0.89,
-    pos: [0, dragY + halfH * 0.96],
-    size: [(u) => fw * 1.32 * flaskLifeScale(u), (u) => pinH * 1.24 * flaskLifeScale(u)],
+    count: 2,
+    variation: 0,
+    radius: pinX,
+    pos: [0, pinY * TAN15, pinY],
+    size: flaskMeshSize,
     color: 'accent',
     color2: 'core',
     color3: 'secondary',
     alpha: flaskAlpha,
-    glow: 0.68,
-    p: {
-      span: 0.591,
-      height: 0.63,
-      radius: 0.11,
-      glint: (u) => {
-        const t = u * dur * 0.89;
-        const peak = liftStart + liftSpan * 0.42;
-        const env = Math.exp(-Math.pow((t - peak) / (calm ? 0.32 : 0.22), 2));
-        return glint * (0.28 + 0.85 * env);
-      },
-      slide: (u) => {
-        const t = u * dur * 0.89;
-        if (t <= liftStart) return 0.08;
-        return Math.min(1, 0.08 + 0.88 * ease.outCubic((t - liftStart) / Math.max(liftSpan, 0.1)));
+    emissive: 0.48,
+    rim: 0.82,
+    fallback: {
+      shape: locatingPins,
+      spec: {
+        at: 0,
+        dur: dur * 0.89,
+        pos: [0, dragY + halfH * 0.96],
+        size: [(u) => fw * 1.32 * flaskLifeScale(u), (u) => pinH * 1.24 * flaskLifeScale(u)],
+        color: 'accent',
+        color2: 'core',
+        color3: 'secondary',
+        alpha: flaskClose,
+        glow: 0.68,
+        p: {
+          span: 0.591,
+          height: 0.63,
+          radius: 0.11,
+          glint: (u) => {
+            const t = u * dur * 0.89;
+            const peak = liftStart + liftSpan * 0.42;
+            const env = Math.exp(-Math.pow((t - peak) / (calm ? 0.32 : 0.22), 2));
+            return glint * (0.28 + 0.85 * env);
+          },
+          slide: (u) => {
+            const t = u * dur * 0.89;
+            if (t <= liftStart) return 0.08;
+            return Math.min(1, 0.08 + 0.88 * ease.outCubic((t - liftStart) / Math.max(liftSpan, 0.1)));
+          },
+        },
       },
     },
   });
 
-  // 4. Upper wooden cope flask that breaks seal and lifts cleanly off the locating pins.
-  const copeOffset = (u: number): number => {
-    const t = u * dur * 0.89;
-    if (t < liftStart) {
-      if (calm) return 0;
-      const pre = t / liftStart;
-      return Math.sin(pre * Math.PI * 2) * 0.022 * k * pre;
-    }
-    if (t < liftEnd) {
-      const p = (t - liftStart) / liftSpan;
-      return liftGap * (calm ? ease.smooth(p) : ease.outCubic(p));
-    }
-    const holdU = Math.min(1, (t - liftEnd) / Math.max(0.15, dur * 0.89 - liftEnd));
-    return liftGap * (1 + (calm ? 0.02 : 0.04) * ease.out(holdU));
-  };
-
-  fx.shape(flaskHalf, {
+  // 4. Upper extruded wooden cope flask: holds briefly then lifts smoothly clear of the locating pins.
+  const copeDur = dur * 0.89;
+  const copeOutline = flaskOutline(fw, halfH, 1);
+  const copeDrag = 3.2 * speed;
+  const copeLiftVel = calm ? liftGap * copeDrag * 0.78 : liftGap * copeDrag;
+  const liftTotal = Math.max(0.1, copeDur - liftStart);
+  const copePreSize = (u: number): number => flaskMeshSize((u * liftStart) / copeDur);
+  const copePostSize = (u: number): number => flaskMeshSize((liftStart + u * liftTotal) / copeDur);
+  const copePostAlpha = (u: number): number => (flat ? 1 : flaskClose((liftStart + u * liftTotal) / copeDur));
+  fx.mesh({
     name: 'cope',
+    geometry: { kind: 'extrude', outline: copeOutline, depth: flaskDepth, bevel },
     at: 0,
-    dur: dur * 0.89,
-    pos: (u) => [0, copeBaseY + copeOffset(u)],
-    size: [(u) => fw * 1.22 * flaskLifeScale(u), (u) => halfH * 1.14 * 1.22 * flaskLifeScale(u)],
+    dur: liftStart,
+    pos: [0, copeBaseY * TAN15, copeBaseY],
+    size: copePreSize,
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
-    alpha: flaskAlpha,
-    glow: 0.38,
-    p: { half: 1, sand: 0, wood: 0.65, bloom: 0.52 },
+    alpha: (u) => (flat ? 1 : flaskClose((u * liftStart) / copeDur)),
+    emissive: 0.38,
+    rim: 0.76,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'cope',
+    geometry: { kind: 'extrude', outline: copeOutline, depth: flaskDepth, bevel },
+    at: liftStart,
+    dur: liftTotal,
+    pos: [0, copeBaseY * TAN15, copeBaseY],
+    lift: copeLiftVel,
+    gravity: 0,
+    drag: copeDrag,
+    size: copePostSize,
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    alpha: copePostAlpha,
+    emissive: 0.38,
+    rim: 0.76,
+    fallback: {
+      shape: flaskHalf,
+      spec: {
+        at: 0,
+        dur: copeDur,
+        pos: (u) => [0, copeBaseY + (u * copeDur <= liftStart ? 0 : liftGap * ease.outCubic(Math.min(1, (u * copeDur - liftStart) / liftSpan)))],
+        size: [(u) => fw * 1.22 * flaskLifeScale(u), (u) => halfH * 1.14 * 1.22 * flaskLifeScale(u)],
+        color: 'primary',
+        color2: 'secondary',
+        color3: 'accent',
+        alpha: flaskClose,
+        glow: 0.38,
+        p: { half: 1, sand: 0, wood: 0.65, bloom: 0.52 },
+      },
+    },
   });
 
-  // 5. Crisp lamp-light specular glints pinned directly to the left and right iron locating pins
-  // (drawn as shapes so game wind/lift never blows the metallic glint off the iron pins).
+  // 5. Crisp lamp-light specular glints pinned directly to the left and right iron locating pins.
   const glintDur = calm ? 0.50 : 0.36;
   const glintAt = liftStart + liftSpan * 0.14;
   const glintMaxSize = (0.26 + 0.24 * glint) * k;
@@ -157,7 +291,8 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
       name: 'pinGlint',
       at: glintAt + (side > 0 ? 0.04 : 0),
       dur: glintDur,
-      pos: (u) => [side * pinX, 0.08 * k + liftGap * 0.30 * ease.outCubic(u)],
+      facing: 'upright',
+      pos: (u) => [side * pinX, stand + 0.08 * k + liftGap * 0.30 * ease.outCubic(u), zMid],
       size: (u) => glintMaxSize * (calm ? bump(0.45)(u) : bump(0.28)(u)),
       rot: glintRot + (side > 0 ? 0.18 : -0.18),
       color: 'accent',
@@ -173,7 +308,8 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
     name: 'partingSeam',
     at: liftStart - 0.02,
     dur: 0.66,
-    pos: (u) => [0, 0.02 * k + Math.min(liftGap * 0.22, 0.20 * k) * bump(0.36)(u)],
+    facing: 'upright',
+    pos: (u) => [0, stand + 0.02 * k + Math.min(liftGap * 0.22, 0.20 * k) * bump(0.36)(u), zMid],
     size: [fw * 0.88, 0.22 * k],
     color: 'accent',
     color2: 'core',
@@ -192,14 +328,13 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
     name: 'partingSeam',
     at: liftStart,
     dur: 0.62,
-    pos: [0, liftGap * 0.22],
+    pos: [0, stand + liftGap * 0.22],
     color: 'accent',
     intensity: keys([0, 0], [0.25, (calm ? 0.9 : 1.4) * (0.65 + 0.35 * glint)], [1, 0]),
     radius: 3.2 * k,
   });
 
-  // 7. Fine parting-sand puff rising gently from the opening joint and settling back onto the drag
-  // under real downward gravity (so Styling.gravity, Styling.wind and Styling.floor reach it naturally).
+  // 7. Fine parting-sand puff rising gently from the opening joint across the mould depth.
   const puffAt = liftStart + 0.04;
   const puffEmit = Math.min(0.24, liftSpan * 0.45);
   const puffSpeedTop = (calm ? 1.65 : 2.45) * puffRise * k;
@@ -212,7 +347,8 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
     emit: puffEmit,
     count: fx.p.sandPuffCount * n,
     life: [0.62, 0.92],
-    from: { shape: 'line', from: [-fw * 0.68, 0.02 * k], to: [fw * 0.68, 0.02 * k] },
+    depthOffset: (pt) => (pt.r[3]! - 0.5) * flaskDepth * 1.15,
+    from: { shape: 'line', from: [-fw * 0.68, stand + 0.02 * k], to: [fw * 0.68, stand + 0.02 * k] },
     dir: Math.PI / 2,
     spread: calm ? 0.65 : 1.05,
     speed: [puffSpeedTop * 0.48, puffSpeedTop],
@@ -229,8 +365,7 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
     glow: 0.52,
   });
 
-  // 8. Loose parting-sand grains & fine dust motes flicking out along the parting seam
-  // and raining back down onto the drag surface.
+  // 8. Loose parting-sand grains & fine dust motes flicking out across the seam depth.
   if (fx.p.grainCount >= 1) {
     const grainTop = (calm ? 1.90 : 3.00) * puffRise * k;
     const grainGravity = (calm ? 4.3 : 6.3) * k;
@@ -242,7 +377,8 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
       emit: puffEmit * 0.9,
       count: fx.p.grainCount * 0.65 * n,
       life: [0.54, 0.88],
-      from: { shape: 'line', from: [-fw * 0.72, 0.03 * k], to: [fw * 0.72, 0.03 * k] },
+      depthOffset: (pt) => (pt.r[3]! - 0.5) * flaskDepth * 1.25,
+      from: { shape: 'line', from: [-fw * 0.72, stand + 0.03 * k], to: [fw * 0.72, stand + 0.03 * k] },
       dir: Math.PI / 2,
       spread: calm ? 0.85 : 1.35,
       speed: [grainTop * 0.42, grainTop],
@@ -262,7 +398,8 @@ function mouldPour(fx: Fx<Param>, calm: boolean): void {
       emit: puffEmit * 0.8,
       count: fx.p.grainCount * 0.35 * n,
       life: [0.48, 0.82],
-      from: { shape: 'line', from: [-fw * 0.68, 0.01 * k], to: [fw * 0.68, 0.01 * k] },
+      depthOffset: (pt) => (pt.r[3]! - 0.5) * flaskDepth * 1.2,
+      from: { shape: 'line', from: [-fw * 0.68, stand + 0.01 * k], to: [fw * 0.68, stand + 0.01 * k] },
       dir: Math.PI / 2,
       spread: calm ? 0.75 : 1.25,
       speed: [grainTop * 0.36, grainTop * 0.86],
@@ -303,7 +440,7 @@ export default defineEffect({
   duration: 1.48,
   extent: 2.15,
   extentMax: 3.1,
-  center: [0, 0.32],
+  center: [0, 1.32],
   elemental: true,
   params: {
     liftGap: {

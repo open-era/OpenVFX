@@ -18,14 +18,15 @@ function draw(fx: Fx<Controls>, calm: boolean) {
     0.76 + (calm ? 0.09 : 0.33) * Math.cos(TAU * (calm ? u : pulses * u) - phase);
 
   // The disc stays behind the two wave fronts even when the lights are switched off.
+  // Lay the expanding rings across the ground in 3D with bulbs hovering above; 2D ignores space/z.
   fx.shape(disc, {
-    name: 'centre', dur, color: 'secondary', color2: 'primary', glow: 0.28,
+    name: 'centre', dur, space: 'ground', pos: [0, 0, 0.01], color: 'secondary', color2: 'primary', glow: 0.28,
     size: u => 1.45 * reach(u) * fill * shrink(u), alpha: light,
     p: { hole: -0.1, radius: 0.58, bloom: 0.7 },
   });
   for (const outer of [true, false]) {
     fx.shape(ring, {
-      name: outer ? 'rim' : 'echo', dur,
+      name: outer ? 'rim' : 'echo', dur, space: 'ground', pos: [0, 0, outer ? 0.03 : 0.06],
       size: u => reach(u) * 1.6, color: outer ? 'primary' : 'secondary',
       color2: outer ? 'accent' : 'primary', glow: 0.55, alpha: fadeBands,
       p: {
@@ -37,15 +38,15 @@ function draw(fx: Fx<Controls>, calm: boolean) {
   for (let i = 0; i < count; i++) {
     const angle = TAU * i / count;
     const phase = angle * 2 + fx.rand.range(-0.2, 0.2);
-    const pos = (u: number): [number, number] => {
+    const pos = (u: number): [number, number, number] => {
       const a = start + angle + (calm ? 0 : twist * ease.out(u));
-      return [Math.cos(a) * reach(u), Math.sin(a) * reach(u)];
+      return [Math.cos(a) * reach(u), Math.sin(a) * reach(u), 0.1 + 0.14 * pulse(u, phase)];
     };
     // Limit the lamps by the chord between neighbours during the opening.
     const size = (u: number) => Math.min(bulb * gain, reach(u) * Math.sin(Math.PI / count) * 1.25)
       * pulse(u, phase) * light(u);
     fx.shape(disc, {
-      name: 'lamps', pos, dur, size: u => 1.27 * size(u), color: i % 2 ? 'primary' : 'accent',
+      name: 'lamps', space: 'ground', facing: 'camera', pos, dur, size: u => 1.27 * size(u), color: i % 2 ? 'primary' : 'accent',
       color2: 'core', glow: 0.95, p: { radius: 0.52, hole: -0.1, bloom: 1.35 },
     });
   }

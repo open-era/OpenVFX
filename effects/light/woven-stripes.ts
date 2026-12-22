@@ -6,7 +6,8 @@ type Loom = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
 function weave(fx: Loom, calm: boolean) {
   const { width, height, rows, threads, weight, buildTime } = fx.p as Record<'width' | 'height' | 'rows' | 'threads' | 'weight' | 'buildTime', number>;
   const count = Math.round(rows);
-  const size = width * Math.sqrt(fx.intensity);
+  const k = Math.sqrt(fx.intensity);
+  const size = width * k;
   const duration = 1.8;
   const finish = 0.93;
   const cloth = {
@@ -20,16 +21,16 @@ function weave(fx: Loom, calm: boolean) {
   // End the layers as well as the woven mask, including when a game swaps in a sprite.
   const unwind = (u: number) => Math.min(1, (1 - u) * count * 4);
   fx.shape(wovenPick, {
-    name: 'stripes', dur: duration * finish, size, color: 'primary', color2: 'accent', color3: 'core',
+    name: 'stripes', dur: duration * finish, pos: [0, 0, -0.05 * k], facing: 'upright', size, color: 'primary', color2: 'accent', color3: 'core',
     p: { ...bands, pass: 0 }, glow: 0.12, alpha: unwind,
   });
   fx.shape(wovenPick, {
-    name: 'warp', dur: duration * finish, size, color: 'secondary', color2: 'primary', color3: 'secondary',
+    name: 'warp', dur: duration * finish, pos: [0, 0, 0.03 * k], facing: 'upright', size, color: 'secondary', color2: 'primary', color3: 'secondary',
     p: { ...bands, pass: 1 }, glow: 0.06, alpha: unwind,
   });
   if (!calm) {
     fx.shape(wovenPick, {
-      name: 'shuttle', dur: duration * buildTime, size, color: 'core', color2: 'accent',
+      name: 'shuttle', dur: duration * buildTime, pos: [0, 0, 0.11 * k], facing: 'upright', size, color: 'core', color2: 'accent',
       p: { ...cloth, progress: u => (count + 0.5) * u, pass: 2 }, glow: 0.85,
     });
   }

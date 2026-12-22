@@ -268,6 +268,8 @@ export default defineEffect({
   id: 'water.smoothie-blend-swirl',
   title: 'Smoothie Blend Swirl',
   category: 'water',
+  kind: 'vortex',
+  objects: ['jarBody', 'blades'],
   use: 'A glass blender jar whips a fruit smoothie into a deepening conical vortex with mango pulp flecks riding up the walls until stopped.',
   find: {
     en: ['smoothie blend swirl', 'blender vortex', 'mango funnel', 'jar whirlpool', 'fruit puree swirl', 'kitchen mixer', 'liquid cone'],
@@ -312,6 +314,16 @@ export default defineEffect({
     tallCarafe: {
       about: 'A large-batch café blender jar churning with a deep wide funnel, thick swirl ribbons and dense froth.',
       params: { jarSize: 1.55, funnelDepth: 1.0, swirlWidth: 1.55, pulpCount: 26, froth: 18 },
+    },
+    cementSlurry: {
+      about: 'Thick gritty grey cement slurry with dark aggregate flecks folding slowly through a shallow churn in the mixer.',
+      colors: ['#89857a', '#2f2d28', '#b2ad9f', '#c6c1b2'],
+      params: { funnelDepth: 0.24, spinSpeed: 1, pulpCount: 36, jarSize: 1.4, swirlWidth: 1.8, froth: 0, splash: 0 },
+      parts: { pulpFlecks: { colors: ['#5c5851', '#9a9588'] } },
+      particleSize: 1.5,
+      density: 1.8,
+      glow: 0.22,
+      shake: 1.4,
     },
   },
   build(fx) {

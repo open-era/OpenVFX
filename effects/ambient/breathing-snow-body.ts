@@ -19,32 +19,43 @@ function breathe(calm: boolean) {
     const closeAlpha = keys([0, 1], [0.7, 1], [1, 0]);
     const closeSink = keys([0, 1], [0.45, 0.92], [0.9, 0.05], [0.98, 0]);
 
-    // The low snow bank thrown up around the body, behind the mound.
-    fx.shape(snowDrift, {
-      name: 'drift', dur: D,
-      pos: [0, 0.3 * H],
-      size: [L * spread, 0.4 * H],
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { heave: swellK * 1.5, inhale, lag, phase, shrink: 1 },
-      close: { alpha: closeAlpha, p: { shrink: closeSink } },
-    });
+    // The low snow bank thrown up around the body, layered across depth around the mound.
+    for (const slice of [-3, -2, -1, 0, 1, 2, 3] as const) {
+      const t = slice / 3;
+      const sy = Math.sqrt(1 - 0.42 * t * t);
+      const sx = 1 - 0.1 * t * t;
+      fx.shape(snowDrift, {
+        name: 'drift', facing: 'upright', dur: D,
+        pos: [0, 0.3 * H * sy, slice * 0.095 * H],
+        size: [L * spread * sx, 0.4 * H * sy],
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { heave: swellK * 1.5, inhale, lag, phase: phase + slice * 0.05, shrink: 1 },
+        close: { alpha: closeAlpha, p: { shrink: closeSink } },
+      });
+    }
 
-    // The body-shaped mound under the snow: its chest lifts on the inhale and settles on the exhale.
-    fx.shape(snowBody, {
-      name: 'mound', dur: D,
-      pos: [0, 0.675 * H],
-      size: [L, 0.825 * H],
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { swell: swellK, inhale, lag, wrinkle, phase, shrink: 1 },
-      close: { alpha: closeAlpha, p: { shrink: closeSink } },
-    });
+    // The body-shaped mound under the snow: sculpted across upright depth slices so the chest lifts as a 3D form.
+    for (const slice of [-3, -2, -1, 0, 1, 2, 3] as const) {
+      const t = slice / 3;
+      const sy = Math.sqrt(1 - 0.48 * t * t);
+      const sx = 1 - 0.07 * t * t;
+      fx.shape(snowBody, {
+        name: 'mound', facing: 'upright', dur: D,
+        pos: [0, 0.675 * H * sy, slice * 0.1 * H],
+        size: [L * sx, 0.825 * H * sy],
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { swell: swellK, inhale, lag, wrinkle, phase: phase + slice * 0.05, shrink: 1 },
+        close: { alpha: closeAlpha, p: { shrink: closeSink } },
+      });
+    }
 
-    // Loose grains that slip off the settling flank as the mound lets its breath go.
+    // Loose grains that slip off the settling flanks as the mound lets its breath go.
     const grains = Math.max(1, Math.round(powder * fx.intensity));
     fx.sprites({
       name: 'powder', sprite: 'shard', count: grains,
       at: 2.0, emit: 1.05, life: [0.32, 0.56],
       from: { shape: 'line', from: [-0.52 * L, 0.48 * H], to: [0.55 * L, 0.52 * H] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.72 * H,
       dir: -Math.PI / 2, spread: 1.55, speed: [0.12 * slowK, 0.72 * slowK],
       gravity: 4.2, drag: 1.1,
       size: [0.052, 0.095], aspect: [1.05, 1.35],
@@ -60,6 +71,7 @@ function breathe(calm: boolean) {
       name: 'breath', sprite: 'puff', count: haze,
       at: 1.8, emit: 1.1, life: [0.6, 0.94],
       from: { shape: 'disc', at: [0.8 * L, 0.34 * H + lean], r: 0.09 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.28 * H,
       dir: 0.24, spread: 0.5, speed: [0.45 * slowK, 1.0 * slowK],
       gravity: -0.5, drag: 1.2,
       size: [0.12, 0.2],

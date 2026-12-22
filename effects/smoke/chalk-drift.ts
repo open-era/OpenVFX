@@ -132,6 +132,25 @@ export default defineEffect({
         },
       },
     },
+    goldWipe: {
+      about: 'A broad gold-flecked chalk streak sweeps across the board, wiping a row of score marks away to the right.',
+      colors: ['#e6b23c', '#b47c1e', '#fff3c7'],
+      speed: 1.08,
+      intensity: 1.12,
+      params: { width: 2.85, density: 1.55, settle: 0.4, drift: 1.3, tuft: 0.8, grains: 96, curl: 0.22 },
+      parts: {
+        veil: { size: 0.84 },
+        folds: { size: 0.93 },
+        grains: {
+          size: 1.05,
+          colors: [
+            { at: 0, color: '#d19a26' }, { at: 0.2, color: '#fff2b8' },
+            { at: 0.42, color: '#eebc42' }, { at: 0.66, color: '#fbe9b5' },
+            { at: 1, color: '#fffdf2' },
+          ],
+        },
+      },
+    },
   },
   build(fx) { drift(fx, false); },
   reduced(fx) { drift(fx, true); },

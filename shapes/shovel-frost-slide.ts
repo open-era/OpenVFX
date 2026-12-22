@@ -1,5 +1,66 @@
 import { defineShape } from '../core/define.ts';
 
+type ShovelMesh = {
+  readonly kind: 'custom';
+  readonly positions: readonly number[];
+  readonly indices: readonly number[];
+};
+
+/** Closed shallow scoop backing snowScoop, anchored around the cutting-edge origin so size: show scales identically. */
+export function buildScoopBackSolid(width: number): ShovelMesh {
+  const halfW = width * 0.78;
+  const zLo = 0.14;
+  const zHi = 0.98;
+  const fAway = 0.03;
+  const bCenter = 0.11;
+  const bRim = 0.22;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const add = (x: number, y: number, z: number): number => {
+    const id = positions.length / 3;
+    positions.push(x, y, z);
+    return id;
+  };
+  const xs = [-1, -0.55, 0, 0.55, 1];
+  const fBot = xs.map(t => add(t * halfW, fAway, zLo));
+  const fTop = xs.map(t => add(t * halfW * 0.92, fAway, zHi));
+  const bBot = xs.map(t => add(t * halfW, bCenter + (bRim - bCenter) * t * t, zLo));
+  const bTop = xs.map(t => add(t * halfW * 0.92, bCenter + (bRim - bCenter) * t * t, zHi));
+
+  for (let i = 0; i < xs.length - 1; i += 1) {
+    indices.push(fBot[i]!, fBot[i + 1]!, fTop[i + 1]!, fBot[i]!, fTop[i + 1]!, fTop[i]!);
+    indices.push(bBot[i]!, bTop[i + 1]!, bBot[i + 1]!, bBot[i]!, bTop[i]!, bTop[i + 1]!);
+    indices.push(fBot[i]!, bBot[i + 1]!, fBot[i + 1]!, fBot[i]!, bBot[i]!, bBot[i + 1]!);
+    indices.push(fTop[i]!, fTop[i + 1]!, bTop[i + 1]!, fTop[i]!, bTop[i + 1]!, bTop[i]!);
+  }
+  const last = xs.length - 1;
+  indices.push(fBot[0]!, fTop[0]!, bTop[0]!, fBot[0]!, bTop[0]!, bBot[0]!);
+  indices.push(fBot[last]!, bTop[last]!, fTop[last]!, fBot[last]!, bBot[last]!, bTop[last]!);
+  return { kind: 'custom', positions, indices };
+}
+
+/** Slim handle shaft backing spadeGrip, anchored around the cutting-edge origin. */
+export function buildScoopShaftSolid(): ShovelMesh {
+  const hw = 0.048;
+  const zLo = 1.24;
+  const zHi = 2.28;
+  const fAway = 0.03;
+  const bAway = 0.13;
+  const positions = [
+    -hw, fAway, zLo, hw, fAway, zLo, hw, fAway, zHi, -hw, fAway, zHi,
+    -hw, bAway, zLo, hw, bAway, zLo, hw, bAway, zHi, -hw, bAway, zHi,
+  ];
+  const indices = [
+    0, 1, 2, 0, 2, 3,
+    4, 6, 5, 4, 7, 6,
+    0, 5, 1, 0, 4, 5,
+    3, 2, 6, 3, 6, 7,
+    0, 3, 7, 0, 7, 4,
+    1, 6, 2, 1, 5, 6,
+  ];
+  return { kind: 'custom', positions, indices };
+}
+
 export const snowScoop = defineShape({
   name: 'snow-scoop',
   about: 'Flared snow shovel with a folded cutting lip, pressed channels and a riveted socket.',

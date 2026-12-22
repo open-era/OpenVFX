@@ -356,6 +356,11 @@ export default defineEffect({
       params: { beadSize: 0.72, spreadRatio: 1.6, droplets: 10 },
       parts: { chip: { off: true }, spreadRing: { off: true } },
     },
+    greenPaste: {
+      about: 'Vivid green thermal compound: a glossy bright-green bead spreading wide over the chip with bright green flecks.',
+      colors: ['#22dd55', '#0a4a22', '#c4ffd9'],
+      params: { sheen: 1.15, viscosity: 0.48, spreadRatio: 1.58, droplets: 12 },
+    },
   },
   build(fx) {
     make(fx, false);

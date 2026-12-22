@@ -2,6 +2,7 @@ import { defineEffect, ease, TAU } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 
 type Params = 'columnHeight' | 'spin' | 'radius' | 'count' | 'grainSize' | 'turbulence' | 'pour';
+const zFrac = (v: number): number => v - Math.floor(v);
 
 function swirl(fx: Fx<Params>, calm: boolean) {
   const p = fx.p;
@@ -20,6 +21,7 @@ function swirl(fx: Fx<Params>, calm: boolean) {
     const tint = fx.recoloured(name);
     fx.sim({
       name,
+      facing: 'upright',
       init(rng) {
         return Array.from({ length: count }, () => {
           const r = rng.next();
@@ -66,6 +68,8 @@ function swirl(fx: Fx<Params>, calm: boolean) {
           const depth = Math.sin(angle);
           const orbit = radius * (0.1 + 0.94 * ease.out(u)) * (flake ? 1.23 : 1);
           const width = g.reach * Math.cos(angle) + spread * g.drift;
+          const driftZ = (zFrac(Math.sin(g.r * 127.1 + 311.7) * 43758.5453) * 2 - 1) * p.turbulence;
+          const z = orbit * (g.reach * depth + spread * driftZ);
           const envelope = Math.min(1, u * 14, (1 - u) * 3.2);
           const pixel = fx.look.theme.pixel > 0;
           const scale = dust ? (pixel ? 1.05 : flat ? 1.75 : 3.2) * (0.7 + u) : flake ? 1.12 : 0.85;
@@ -73,6 +77,7 @@ function swirl(fx: Fx<Params>, calm: boolean) {
           pen.mark({
             x: g.x + orbit * width,
             y: io.floor ? Math.max(io.floor.y, y) : y,
+            z,
             size: size * scale * g.scale * envelope * (1 + depth * 0.22) * (pixel ? 0.76 : 1),
             sprite: dust ? 'puff' : flake ? 'shard' : 'mote',
             color: !tint ? (!dust && !flake && g.r < 0.19 ? 'core' : 'gold')
@@ -155,6 +160,12 @@ export default defineEffect({
       parts: { grains: { off: true }, flakes: { off: true }, dust: { size: 1.48 } },
       params: { columnHeight: 3, radius: 0.72, spin: 2.1, count: 205, grainSize: 0.08, turbulence: 0.2, pour: 0.84 },
       speed: 0.65,
+    },
+    colorfulSpices: {
+      about: 'A bright medley of golden turmeric, red chili and green herb powders curls upward together in one broad swirl.',
+      colors: ['#ffd04a', '#e03a24', '#3ecf66'],
+      parts: { dust: { size: 1 }, grains: { size: 1.1 }, flakes: { size: 1.95 } },
+      params: { radius: 0.95, spin: 2, count: 200, grainSize: 0.068, turbulence: 0.5 },
     },
   },
   build(fx) { swirl(fx, false); },

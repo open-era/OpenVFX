@@ -100,6 +100,28 @@ export default defineEffect({
       params: { radius: 2.15, breadth: 0.2, rise: 1.19, leafSize: 1.36, curl: 1.32 },
       parts: { wisps: { off: true } },
     },
+    bridgeMist: {
+      about: 'Cold river mist lifts slowly off a span of weathered bridge planks.',
+      colors: ['#7f97a8', '#4d6373', '#bccdd8', '#e7f0f4'],
+      params: { radius: 2.1, rise: 1.08, curl: 0.82, clearTime: 2.35, leafSize: 1.4, breadth: 0.21, count: 13, buoyancy: 1.02 },
+      parts: {
+        leaves: { colors: ['#8f7a5e', '#55452f', '#bfa985', '#7a664d'], size: 1.1 },
+        wisps: { colors: ['#b5c6d0', '#e4ecec', '#91a6b5', '#d2dde0'] },
+      },
+      speed: 0.92,
+    },
+    goldFan: {
+      about: 'A bright gold fan of leaves snaps open high off the ground in a quick sweep of golden dust.',
+      colors: ['#ffd23f', '#a35c0f', '#fff1a0', '#fffce8'],
+      params: { radius: 1.55, rise: 1.2, curl: 1.1, clearTime: 1.7, leafSize: 1.4, breadth: 0.18, count: 16, buoyancy: 1.35 },
+      parts: {
+        haze: { off: true },
+        fog: { off: true },
+        leaves: { colors: ['#ffd94a', '#b36b12', '#fff3ad', '#fffef2'], size: 1.08, offset: [0, 0.34], stretch: [1.18, 0.92] },
+        wisps: { colors: ['#ffd86b', '#fff4bf', '#f3a92a', '#fffbe0'], density: 1.05, size: 1.08, brightness: 1.1 },
+      },
+      speed: 1.25,
+    },
   },
   build(fx) { reveal(fx, false); },
   reduced(fx) { reveal(fx, true); },

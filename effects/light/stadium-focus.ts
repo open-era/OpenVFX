@@ -11,7 +11,7 @@ export default defineEffect({
   id: 'light.stadium-focus',
   title: 'Stadium lights coming into focus',
   category: 'light',
-  kind: 'glow',
+  kind: 'lamprow',
   objects: ['housing'],
   use: 'Place at the centre of a floodlight bank as the camera finds focus before a night match.',
   find: {
@@ -37,6 +37,8 @@ export default defineEffect({
     nightFinal: { about: 'A wide blue-white stadium bank snaps into focus for kickoff.', colors: ['#69ceff', '#414ea2', '#b6f6ff', '#ffffff'], params: { columns: 7, rows: 3, lock: 0.39, tilt: -0.13, pitch: 0.65 } },
     trainingPitch: { about: 'Two short rows of warm lamps resolve slowly on a local training ground.', colors: ['#ffb850', '#ad5527', '#ffe89b', '#fff8db'], params: { rows: 2, columns: 3, blur: 1.26, lock: 0.65, flare: 0.77 }, speed: 0.85 },
     floatingLights: { about: 'A square cluster of bare lights sharpens over an existing fixture.', parts: { housing: { off: true } }, params: { tilt: 0, columns: 4, rows: 4, lens: 0.54, flare: 1.55 }, hue: 74 },
+    viewfinderFocus: { about: 'A cold green camera viewfinder grid sharpens from soft green haze into a crisp focus lock.', colors: ['#9dffc8', '#123d2e', '#d8ffea', '#ffffff'], params: { columns: 7, rows: 4, pitch: 0.54, blur: 1.35, lens: 0.36, lock: 0.37, flare: 0.86, tilt: 0 }, glow: 0.85 },
+    mistBloom: { about: 'A pale floodlight bank blooms through thick mist as wide soft haloes swallow the resolving lamps.', colors: ['#a6d9ec', '#406a80', '#e2f6ff', '#ffffff'], params: { columns: 5, rows: 3, blur: 1.35, lens: 0.34, lock: 0.66, flare: 0.62, tilt: 0.06 }, speed: 0.7, glow: 2.1, parts: { bloom: { size: 1.65, glow: 1.8 }, rays: { opacity: 0.3 } } },
   },
   build(fx) {
     const { columns, rows, pitch, blur, lens, lock, flare, tilt } = fx.p as Record<

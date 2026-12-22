@@ -9,6 +9,8 @@ function shed(fx: Fx<Params>, calm: boolean) {
   const pace = calm ? 0.32 : 1;
   const envelope = fade(0.17, 0.38);
   const roles = ['primary', 'secondary', 'accent'] as const;
+  const k = Math.sqrt(fx.intensity);
+  const zTilt = (fx.rand.next() - 0.5) * 0.35;
 
   for (const name of ['undercoat', 'locks', 'flyaways'] as const) {
     const down = name === 'undercoat';
@@ -99,6 +101,88 @@ function shed(fx: Fx<Params>, calm: boolean) {
             }
           }
         });
+      },
+    });
+  }
+  // Spatial depthOffset sprites and 3D tumbling ribbon locks give real depth in three.js without clipping gl2 ortho2d.
+  fx.sprites({
+    name: 'undercoat',
+    sprite: 'puff',
+    count: Math.ceil(16 * amount * k),
+    emit: 0.4,
+    life: [1.65, 2.55],
+    from: { shape: 'disc', r: spread * 0.66 },
+    dir: 0,
+    spread: 0.85,
+    speed: [drift * 0.35 * pace, drift * 0.85 * pace],
+    gravity: settle * pace,
+    drag: 1.4,
+    size: [fluff * (flat ? 0.07 : 0.22), fluff * (flat ? 0.105 : 0.31)],
+    sizeOver: (u) => ease.smooth(envelope(u)) * (1 + 0.32 * u),
+    alphaOver: flat ? 1 : (u) => (0.34 + 0.24 * sleek) * ease.smooth(envelope(u)),
+    depthOffset: (p) => (p.r[3] - 0.5) * spread * 2.4 * (0.25 + 0.75 * p.u) + zTilt * p.u,
+    color: roles,
+    glow: 0,
+  });
+  fx.sprites({
+    name: 'flyaways',
+    sprite: 'disc',
+    aspect: 3.4,
+    count: Math.ceil(16 * amount * k),
+    emit: 0.55,
+    life: [2.0, 2.9],
+    from: { shape: 'disc', r: spread * 1.02 },
+    dir: 0,
+    spread: 1.0,
+    speed: [drift * 0.45 * pace, drift * 1.1 * pace],
+    gravity: settle * pace,
+    drag: 1.35,
+    rot: [-2.8, 2.8],
+    spin: [-1.4, 1.4],
+    size: [0.028 * length, 0.044 * length],
+    sizeOver: (u) => ease.smooth(envelope(u)),
+    alphaOver: flat ? 1 : (u) => 0.82 * ease.smooth(envelope(u)),
+    depthOffset: (p) => (p.r[3] - 0.5) * spread * 2.8 * (0.2 + 0.8 * p.u),
+    color: roles,
+    glow: 0,
+  });
+  const lockCount = 6;
+  for (let i = 0; i < lockCount; i++) {
+    const a = fx.rand.angle();
+    const rr = Math.sqrt(fx.rand.next()) * spread * 0.82;
+    const x0 = Math.cos(a) * rr;
+    const y0 = Math.sin(a) * rr * 0.65;
+    const z0 = ((i / (lockCount - 1)) - 0.5) * spread * 2.1;
+    const ph = fx.rand.angle();
+    const baseAng = fx.rand.range(-2.6, 2.6);
+    const spin = fx.rand.range(-1.3, 1.3);
+    const len = length * fx.rand.range(0.42, 0.62);
+    const role = roles[i % 3] ?? 'primary';
+    const life = fx.rand.range(2.2, 3.0);
+    const born = fx.rand.range(0.08, 0.45);
+    fx.ribbon({
+      name: 'locks',
+      at: born,
+      dur: life,
+      segments: 10,
+      width: (u) => (flat ? 0.048 : 0.072) * Math.sqrt(fx.intensity) * ease.smooth(envelope(u)),
+      taper: (s) => Math.sin(Math.PI * Math.min(1, Math.max(0.04, s))) ** 0.55 * (1 - 0.45 * s),
+      color: [role, i % 2 ? 'core' : 'accent'],
+      alpha: (u) => (flat ? 1 : ease.smooth(envelope(u))),
+      glow: 0,
+      path: (s, u) => {
+        const age = u * life;
+        const eddy = Math.sin(ph + 3.2 * age * pace);
+        const ang = (baseAng + spin * age * tumble * pace * 0.55) * (1 - sleek);
+        const dx = Math.cos(ang);
+        const dy = Math.sin(ang);
+        const along = len * (s - 0.5);
+        const bend = len * curl * 0.24 * Math.sin(Math.PI * s) * (0.7 + 0.3 * eddy);
+        const cx = x0 + drift * pace * age * 0.45 + fx.look.wind * age * age * 0.1;
+        let cy = y0 - settle * pace * fx.look.gravity * age * 0.42 + eddy * 0.08 * tumble * pace * (1 - sleek);
+        if (fx.look.floor && cy < fx.look.floor.y) cy = fx.look.floor.y;
+        const cz = z0 + Math.sin(ph + age * pace * 1.6) * 0.22 * spread + len * 0.38 * Math.sin(Math.PI * s) * (i % 2 ? 1 : -1);
+        return [cx + along * dx - bend * dy, cy + along * dy + bend * dx, cz];
       },
     });
   }

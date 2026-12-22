@@ -97,6 +97,10 @@ export default defineEffect({
       speed: 0.8, params: { bow: 0.8, count: 5, spread: 0.34, width: 0.076 } },
     lodestone: { about: 'A heavy blue tile hangs back before a thick thread draws it through a low curve.',
       colors: ['#54b3dd', '#4753ac', '#98f5e9'], params: { size: 0.71, inset: 0.58, lag: 0.32, bow: -0.5, width: 0.15 } },
+    facadeSlide: { about: 'A broad cream map tile glides straight and flush into place like a facade panel.',
+      colors: ['#e9c98b', '#c2603e', '#3f6d85'], speed: 0.9, glow: 0.65,
+      params: { distance: 3.7, size: 0.72, bow: 0, width: 0.1, spread: 0.22, count: 4, lag: 0.14, inset: 0.6 },
+      parts: { guide: { off: true } } },
   },
   build, reduced: build,
 });

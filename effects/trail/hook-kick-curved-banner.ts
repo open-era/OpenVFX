@@ -363,6 +363,12 @@ export default defineEffect({
         kickBanner: { size: 0.43 }, heelBand: { size: 1.48 }, heelFlash: { size: 0.95 },
       },
     },
+    glowingWhip: {
+      about: 'A bright violet-white glowing whip trail that kicks up thick pale flagstone dust on lift-off and landing, with no slanting sunbeam.',
+      colors: ['#a878ff', '#4a3a70', '#f2e6ff', '#ffffff'],
+      params: { dustCount: 32, heelGlow: 1.9, bannerWidth: 0.42, arcReach: 1.42, kickHeight: 1.12, hookCurl: 0.78 },
+      parts: { dawnLight: { off: true }, courtyardDust: { size: 1.55, glow: 1.35, density: 1.25 } },
+    },
   },
   build(fx) {
     make(fx, false);

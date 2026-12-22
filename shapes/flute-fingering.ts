@@ -31,13 +31,21 @@ export const fluteTube = defineShape({
 export const fluteWell = defineShape({
   name: 'flute-well',
   about: 'A recessed circular finger hole with a polished bevel and a deep bore.',
-  params: {},
+  params: { row: 0, holeR: 0.088, first: -0.346, gap: 0.201, split: 0.042, aspect: 1 },
   glsl: `vec4 shape(vec2 uv) {
-    float r = length(uv);
-    float d = r-0.91;
-    vec3 rim = mix(c0,c1,smoothstep(-0.64,0.63,uv.y-uv.x*0.35));
-    vec3 well = mix(rim,c2*(0.16+0.12*uv.y),fillw(r-0.716,0.25));
-    return vec4(inked(well,d),fillw(d,0.28));
+    vec2 local = uv;
+    if (p_row > 0.5) {
+      float offset = uv.x - p_first;
+      float hand = step(2.5 * p_gap + 0.5 * p_split, offset);
+      float index = clamp(floor((offset - p_split * hand) / p_gap + 0.5), 0.0, 5.0);
+      float dx = offset - index * p_gap - step(2.5, index) * p_split;
+      local = vec2(dx, uv.y / max(p_aspect, 0.001)) / max(p_holeR, 0.001);
+    }
+    float r = length(local);
+    float d = r - 0.91;
+    vec3 rim = mix(c0, c1, smoothstep(-0.64, 0.63, local.y - local.x * 0.35));
+    vec3 well = mix(rim, c2 * (0.16 + 0.12 * local.y), fillw(r - 0.716, 0.25));
+    return vec4(inked(well, d), fillw(d, 0.28));
   }`,
 });
 
@@ -46,12 +54,13 @@ export const fluteKey = defineShape({
   about: 'A filled fingering light with a bright centre and a halo at the note attack.',
   params: { attack: 0 },
   glsl: `vec4 shape(vec2 uv) {
-    float r = length(uv);
-    float d = r-0.52;
-    float flare = halo(max(0.0,d),0.21)*p_attack;
-    vec3 col = mix(c0,c1,smoothstep(0.17,0.48,r));
-    float gleam = length(uv-vec2(-0.105,0.095))-0.195;
-    return vec4(mix(col,c2,fillw(gleam,0.18)),max(fillw(d,0.24),flare));
+    vec2 p = uv * 1.8;
+    float r = length(p);
+    float d = r - 0.52;
+    float flare = halo(max(0.0, d), 0.21) * p_attack * (1.0 - smoothstep(0.75, 0.98, length(uv)));
+    vec3 col = mix(c0, c1, smoothstep(0.17, 0.48, r));
+    float gleam = length(p - vec2(-0.105, 0.095)) - 0.195;
+    return vec4(mix(col, c2, fillw(gleam, 0.18)), max(fillw(d, 0.24), flare));
   }`,
 });
 
@@ -86,3 +95,86 @@ export const fluteNote = defineShape({
     return vec4(inked(paper,d),fillw(d,0.17));
   }`,
 });
+
+export interface FluteSolid {
+  readonly kind: 'custom';
+  readonly positions: readonly number[];
+  readonly indices: readonly number[];
+  readonly normals: readonly number[];
+}
+
+/** Smooth cylindrical horizontal flute pipe along +X with raised binding rings and flared foot. */
+export function buildFluteSolid(span: number, tube: number, binding: number): FluteSolid {
+  const b = Math.max(0.018, binding);
+  const baseR = tube * 0.55;
+  const ringR = tube * 0.64;
+  const footR = tube * 0.68;
+  // Ordered left (-0.963) to right (+0.963) matching fluteTube's bindings and flared foot.
+  const xs: readonly [number, number][] = [
+    [-0.963, baseR],
+    [-0.866 - b * 1.4, baseR],
+    [-0.866 - b * 0.8, ringR],
+    [-0.866 + b * 0.8, ringR],
+    [-0.866 + b * 1.4, baseR],
+    [-0.51 - b * 1.4, baseR],
+    [-0.51 - b * 0.8, ringR],
+    [-0.51 + b * 0.8, ringR],
+    [-0.51 + b * 1.4, baseR],
+    [0.83, baseR],
+    [0.866 - b * 0.8, ringR],
+    [0.866 + b * 0.8, ringR],
+    [0.963, footR],
+  ];
+  const segs = 14;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i < xs.length; i += 1) {
+    const [xn, r] = xs[i]!;
+    const x = xn * span;
+    for (let j = 0; j < segs; j += 1) {
+      const a = (j / segs) * 2 * Math.PI;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      positions.push(x, ca * r, sa * r);
+      normals.push(0, ca, sa);
+    }
+  }
+  for (let i = 0; i < xs.length - 1; i += 1) {
+    const r0 = i * segs;
+    const r1 = (i + 1) * segs;
+    for (let j = 0; j < segs; j += 1) {
+      const jn = (j + 1) % segs;
+      indices.push(r0 + j, r0 + jn, r1 + jn, r0 + j, r1 + jn, r1 + j);
+    }
+  }
+  // Left cap (-x)
+  const leftC = positions.length / 3;
+  const [lx0, lr0] = xs[0]!;
+  positions.push(lx0 * span, 0, 0);
+  normals.push(-1, 0, 0);
+  const leftStart = positions.length / 3;
+  for (let j = 0; j < segs; j += 1) {
+    const a = (j / segs) * 2 * Math.PI;
+    positions.push(lx0 * span, Math.cos(a) * lr0, Math.sin(a) * lr0);
+    normals.push(-1, 0, 0);
+  }
+  for (let j = 0; j < segs; j += 1) {
+    indices.push(leftC, leftStart + ((j + 1) % segs), leftStart + j);
+  }
+  // Right cap (+x)
+  const rightC = positions.length / 3;
+  const [rx0, rr0] = xs[xs.length - 1]!;
+  positions.push(rx0 * span, 0, 0);
+  normals.push(1, 0, 0);
+  const rightStart = positions.length / 3;
+  for (let j = 0; j < segs; j += 1) {
+    const a = (j / segs) * 2 * Math.PI;
+    positions.push(rx0 * span, Math.cos(a) * rr0, Math.sin(a) * rr0);
+    normals.push(1, 0, 0);
+  }
+  for (let j = 0; j < segs; j += 1) {
+    indices.push(rightC, rightStart + j, rightStart + ((j + 1) % segs));
+  }
+  return { kind: 'custom', positions, indices, normals };
+}

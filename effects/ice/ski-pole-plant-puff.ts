@@ -251,6 +251,15 @@ export default defineEffect({
       },
       params: { biteSpeed: 2, craterRadius: 0.68, ridgeSpread: 2.12, puffCount: 28, crystals: 18, glints: 0 },
     },
+    snowPeckDust: {
+      about: 'A small, quick puff of fine snow dust and loose crumbs kicked up off the drift by a sharp peck, with no pole, crater or rings.',
+      colors: ['#8fb8d8', '#41648a', '#eaf6ff'], speed: 1.4, glow: 0.25,
+      parts: {
+        pole: { off: true }, crater: { off: true }, ridges: { off: true }, glints: { off: true }, light: { off: true },
+        puff: { size: 0.95 }, crystals: { size: 0.68, delay: 0.02 },
+      },
+      params: { biteSpeed: 1.9, craterRadius: 0.6, ridgeSpread: 1.15, puffCount: 30, crystals: 16, glints: 0 },
+    },
   },
   build(fx) {
     make(fx, false);

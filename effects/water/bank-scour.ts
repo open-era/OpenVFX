@@ -14,7 +14,7 @@ export default defineEffect({
     zh: ['急流冲刷河岸', '洪水侵蚀河堤', '河岸坍塌', '泥沙随水流走'],
   },
   timing: 'once', duration: 2, extent: 2.55, extentMax: 3.1,
-  elemental: true, events: ['hit.heavy'], kind: 'sweep', objects: ['bank'],
+  elemental: true, events: ['hit.heavy'], kind: 'liquid', objects: ['bank'],
   params: {
     reach: { default: 2.36, min: 1.75, max: 2.9, about: 'Half length of the river reach in units.' },
     height: { default: 0.54, min: 0.43, max: 0.68, about: 'Height of the exposed earth relative to the reach.' },
@@ -28,6 +28,12 @@ export default defineEffect({
     freshet: { about: 'A shallow spring run clips a low ledge and carries off fine gravel.', scale: 0.8, params: { bite: 0.16, depth: 0.32, height: 0.44, clods: 8, foam: 0.035 } },
     breach: { about: 'A broad flash flood tears all the way through a low embankment.', params: { height: 0.43, bite: 0.49, depth: 0.57, speed: 3.9, clods: 32, foam: 0.1 }, speed: 1.22 },
     redClay: { about: 'A slow turquoise bend undermines a high shelf of red clay.', colors: ['#149dba', '#194963', '#dc7240', '#ddfbf0'], params: { height: 0.66, speed: 1.55, bite: 0.32, foam: 0.045 }, speed: 0.81 },
+    turfSplit: {
+      about: 'A green-topped riverbank slowly parts along a dark seam while a thin stream slips through.',
+      colors: ['#3f8072', '#3c2b1e', '#5a9638', '#eaf2cf'],
+      speed: 0.5,
+      params: { speed: 1.3, bite: 0.49, height: 0.66, depth: 0.31, foam: 0.025, clods: 7 },
+    },
   },
   build(fx) {
     const { reach, height, depth, bite, speed, foam, clods } = fx.p as Record<'reach' | 'height' | 'depth' | 'bite' | 'speed' | 'foam' | 'clods', number>;

@@ -16,16 +16,23 @@ function vent(calm: boolean) {
     const grid = { rows: Math.round(rows), columns: Math.round(columns), gap: opening, bevel: rim,
       bias, wave, spread: calm ? spread + 0.48 : spread };
     const painted = fx.recoloured('frame');
+    // Stacked upright housing slices give the chamfered vent real thickness from side angles.
+    const slice = 0.03 * reach;
+    for (const back of [-3, -2, -1, 0]) {
+      fx.shape(ventGrid, {
+        name: 'frame', size, pos: [0, 0, back * slice], facing: 'upright', dur: fx.duration,
+        color: 'secondary', color2: 'accent', color3: painted ? 'secondary' : 'good',
+        glow: 0, p: { ...grid, layer: 0 },
+      });
+    }
     fx.shape(ventGrid, {
-      name: 'frame', size, dur: fx.duration, color: 'secondary', color2: 'accent', color3: painted ? 'secondary' : 'good',
-      glow: 0, p: { ...grid, layer: 0 },
-    });
-    fx.shape(ventGrid, {
-      name: 'slots', size, dur: fx.duration, color: fx.recoloured('slots') ? 'primary' : 'good', color2: 'accent', glow: 0.12,
+      name: 'slots', size, pos: [0, 0, 0.35 * slice], facing: 'upright', dur: fx.duration,
+      color: fx.recoloured('slots') ? 'primary' : 'good', color2: 'accent', glow: 0.12,
       p: { ...grid, layer: 1 },
     });
     fx.shape(ventGrid, {
-      name: 'pulse', size, dur: fx.duration, color: fx.recoloured('pulse') ? 'accent' : 'good', color2: 'core', glow: calm ? 0.2 : 0.55,
+      name: 'pulse', size, pos: [0, 0, 0.85 * slice], facing: 'upright', dur: fx.duration,
+      color: fx.recoloured('pulse') ? 'accent' : 'good', color2: 'core', glow: calm ? 0.2 : 0.55,
       p: { ...grid, layer: 2 },
     });
     fx.sound('hit', { at: 0.12, volume: 0.22 });
@@ -43,7 +50,7 @@ export default defineEffect({
   },
   events: ['ui.confirm'],
   timing: 'once', duration: 1.4, extent: 2.2, extentMax: 3,
-  kind: 'glow', objects: ['frame'],
+  kind: 'wave', objects: ['frame', 'slots'],
   params: {
     radius: { default: 2.1, min: 1.4, max: 2.9, about: 'Half-width of the vent housing in world units.' },
     height: { default: 0.77, min: 0.52, max: 1, about: 'Height of the grille relative to its width.' },
@@ -66,6 +73,11 @@ export default defineEffect({
     cryoFilter: {
       about: 'A slow icy ripple crosses a tall fine mesh on a coolant intake.',
       colors: ['#59edff', '#25439b', '#a5bcff'], speed: 0.76, params: { columns: 6, rows: 10, height: 1, spread: 0.22 },
+    },
+    skylight: {
+      about: 'A slow orange sunrise pulse spreads across wide open slats in a tall skylight panel.',
+      colors: ['#ff5a00', '#26344d', '#ff6a00', '#ff4500'], speed: 0.85,
+      params: { radius: 2.4, columns: 2, rows: 10, height: 1, opening: 0.8, rim: 0.055, spread: 0.42, travel: 0.75 },
     },
   },
   build: vent(false), reduced: vent(true),

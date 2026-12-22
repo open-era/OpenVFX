@@ -97,7 +97,7 @@ export default defineEffect({
     en: ['wet leaves swaying around trunk', 'rain soaked tree leaves', 'dew on swaying foliage', 'water beads on leaf tips', 'wet branches in a breeze'],
     zh: ['树干周围摇曳的湿叶', '雨后树叶随风摆动', '叶尖挂着水珠', '带露珠的枝叶'],
   },
-  kind: 'jolt', objects: ['trunk'], events: ['weather.rain'], elemental: true,
+  kind: 'strips', objects: ['trunk'], events: ['weather.rain'], elemental: true,
   timing: 'loop', duration: 4, release: 0.64, extent: 2.65, extentMax: 3.5,
   params: {
     leaves: { default: 7, min: 5, max: 9, about: 'Number of shoots bearing wet leaves.' },
@@ -116,6 +116,13 @@ export default defineEffect({
       colors: ['#ed713b', '#642839', '#ffbe3c', '#fff7dd'], speed: 1.35, params: { leaves: 5, sway: 0.54, trunk: 0.92 } },
     morningMist: { about: 'Small blue leaves stir slowly under large beads of dew.',
       colors: ['#5daacc', '#28375c', '#7be3d3'], speed: 0.72, params: { length: 1, reach: 0.66, sway: 0.15, dew: 0.19 } },
+    struckFlash: { about: 'Hanging raindrops on the wet leaves flash bright white as a gust strikes them.',
+      colors: ['#0f4250', '#061f2a', '#bff4ff', '#ffffff'], speed: 1.65, glow: 3.6, intensity: 1.5,
+      params: { leaves: 7, sway: 0.56, lag: 0.8, dew: 0.23 }, parts: { dew: { size: 1.26 } } },
+    treetopShake: { about: 'A full treetop canopy shudders all at once and flashes bright yellow-green leaves.',
+      colors: ['#86d11e', '#1c3d24', '#ffd83a', '#fffbe6'], speed: 1.95, glow: 3.2, intensity: 1.55,
+      params: { leaves: 9, length: 1.66, breadth: 0.58, sway: 0.56, lag: 0.5, reach: 1 },
+      parts: { dew: { off: true }, leaves: { size: 1.16, saturation: 1.12 }, shoots: { size: 1.06 } } },
   },
   build: foliage(1), reduced: foliage(0.14),
 });

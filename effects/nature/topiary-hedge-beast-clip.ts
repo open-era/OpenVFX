@@ -463,6 +463,8 @@ export default defineEffect({
   id: 'nature.topiary-hedge-beast-clip',
   title: 'Topiary Hedge Beast Clip',
   category: 'nature',
+  kind: 'spray',
+  objects: ['hedgeTuft', 'shears'],
   use: 'Crossed steel garden shears snap shut on a privet hedge sprig, throwing a crisp razor flash and spraying cut leaf flakes and morning dew downward before reopening ready for the next stroke. Place it at the cut point, facing along +x.',
   find: {
     en: [
@@ -553,6 +555,12 @@ export default defineEffect({
       colors: ['#a9e34b', '#5c940d', '#f1f3f5'],
       params: { snipCount: 2, bladeGleam: 0.45, bladeSize: 0.78, jawAngle: 0.36, flakeCount: 20, dewCount: 4, spraySpread: 0.72 },
       parts: { snipArc: { off: true } },
+    },
+    goldenChatterJaws: {
+      about: 'Chattering gold shears bite three quick times with wide jaws, spraying a dense shower of golden flakes.',
+      colors: ['#ffd700', '#c98a00', '#fff1a8'],
+      speed: 1.5,
+      params: { snipCount: 3, bladeGleam: 1.75, bladeSize: 1.02, jawAngle: 0.78, flakeCount: 42, dewCount: 4, spraySpread: 1.65 },
     },
   },
   build(fx) {

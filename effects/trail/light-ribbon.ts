@@ -10,6 +10,7 @@ const RELEASE = 0.5;
 // Half-span of the built-in figure-8 glide path used when the game does not drive the position itself.
 const GLIDE_X = 3.15;
 const GLIDE_Y = 1.55;
+const GLIDE_Z = 1.65;
 // Vertical lift of the glide loop so its built-in sweep stays above the origin (y = 0) and any floor beneath it.
 const GLIDE_Y0 = 1.75;
 
@@ -37,14 +38,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const th = omega * age + phase;
     const bx = GLIDE_X * Math.sin(th) * roam * glideScale;
     const by = (GLIDE_Y0 + GLIDE_Y * Math.sin(2 * th) * glideScale) * roam;
-    if (waviness <= 1e-4) return [bx, by];
+    const bz = GLIDE_Z * Math.cos(th) * roam * glideScale;
+    if (waviness <= 1e-4) return [bx, by, bz];
     const wave = waviness * Math.sin(omega * waveFreq * age + wavePhase);
-    if (roam <= 1e-4) return [0, wave];
+    if (roam <= 1e-4) return [0, wave, 0];
     const vx = GLIDE_X * omega * Math.cos(th);
     const vy = 2 * GLIDE_Y * omega * Math.cos(2 * th);
     const spd = Math.hypot(vx, vy) || 1;
-    // Perpendicular wave ripple along the ribbon's wake.
-    return [bx - (vy / spd) * wave, by + (vx / spd) * wave];
+    // Perpendicular wave ripple along the ribbon's wake, bowed subtly in depth.
+    return [bx - (vy / spd) * wave, by + (vx / spd) * wave, bz + 0.55 * wave * Math.cos(2 * th)];
   });
 
   // Width pulse over the layer's own clock u, seamless across 0..1.
@@ -172,6 +174,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color: ['accent', 'primary', 'secondary'],
     glow: soft ? 1 : 0,
     world: true,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.45 * p.u,
     close: wispClose,
   });
 
@@ -251,6 +254,17 @@ export default defineEffect({
       blend: 'normal',
       params: { length: 0.6, width: 0.5, waviness: 0.16, wisps: 16 },
       parts: { aura: { blend: 'multiply' }, head: { off: true }, core: { off: true } },
+    },
+    dragonfly: {
+      about: 'A darting dragonfly-blue light trail: a vivid azure ribbon with quick wavy flutter, a bright leading flare and sparkling blue motes.',
+      speed: 1.3,
+      colors: ['#0a4dff', '#0074ff', '#bfe6ff'],
+      params: { length: 0.38, width: 0.34, waviness: 0.2, waveFreq: 7, coreWidth: 0.4, headSize: 1.5, wisps: 44, shimmer: 0.28 },
+    },
+    warmCord: {
+      about: 'A warm amber cord-like ribbon: slender, smooth and steady behind a moving cord or rope, with a small glowing tip and only a few drifting motes.',
+      colors: ['#ff9a2e', '#e8590c', '#ffe9b0'],
+      params: { length: 0.58, width: 0.3, waviness: 0.06, waveFreq: 4, coreWidth: 0.5, headSize: 0.75, wisps: 16, shimmer: 0.08 },
     },
   },
   build(fx) {

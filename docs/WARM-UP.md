@@ -141,7 +141,7 @@ await host.warmed;
    waits for that one only. The three.js renderer makes one hidden mesh for each program and calls three's own
    `compileAsync`. Nothing is built in the call that mounts the host: the work starts in the next turn.
 3. **The first draw.** A driver, and three.js itself, leave part of their work to a program's first draw. Measured
-   with the build alone (`--no-idle`), the worst frame of a first play still took 7 to 20 ms longer on the GPU path
+   with the build alone (without idle first draws), the worst frame of a first play still took 7 to 20 ms longer on the GPU path
    with the WebGL2 renderer and 16 to 38 ms with three.js; in software rendering the stall stayed nearly whole,
    because there almost all of the work is left to the first draw. So after the build, each `draw()` (each
    `update()` in three) gives one program that has not drawn yet a first draw that covers no pixel.
@@ -152,8 +152,8 @@ await host.warmed;
 
 ## Measured
 
-Measurements from 15 December 2026, Windows 11, headless
-Chrome, ANGLE on Direct3D 11 for the GPU path and SwiftShader for software; the twelve installed effects in the neon
+Measurements from 15 December 2026 in headless Chrome on an integrated GPU (ANGLE D3D11) for the GPU path and
+SwiftShader for software; the twelve installed effects in the neon
 theme, three rounds each. Each measurement starts in a context that has never drawn, with every shader cache
 defeated, as on a player's first visit. The stall is what the worst frame of the first play took more than the same
 frame of a later play. "Before" is a host mounted with `warm: false`; "after" is the default, with the play started
@@ -190,6 +190,6 @@ run to run, and the picture does not.
   one at the effect's first play, with one at mount, for every effect on that host. The report then has
   `lost: true` and the console names the programs that were being built. Try mounting effects individually
   to isolate the culprit. One example was `status.haste-icon`, whose
-  `status-haste-icon-haste-chevrons` shape loses the context on ANGLE over Direct3D 11 (an AMD Radeon 8060S) and
+  `status-haste-icon-haste-chevrons` shape loses the context on an integrated GPU (ANGLE D3D11) and
   builds in software rendering. Compiled alone with one change at a time, it builds once `sdChevron` no longer
   returns early (`if (sc < 0.05) return 2.0;`) while it is called inside the `if` of a `for` loop.

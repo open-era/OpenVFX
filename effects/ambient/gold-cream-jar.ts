@@ -14,6 +14,7 @@ export default defineEffect({
   kind: 'liquid',
   objects: ['glass', 'lid', 'reflection'],
   timing: 'loop', duration: 4, release: 0.42,
+  center: [0, 1.2],
   extent: 1.55, extentMax: 2.05,
   params: {
     size: { default: 1.5, min: 0.95, max: 2, about: 'Half-size of the complete pot and its contents.' },
@@ -33,10 +34,44 @@ export default defineEffect({
     const { size, breadth, level, blendSpan, swell, flutes, gleam } = fx.p as Record<
       'size' | 'breadth' | 'level' | 'blendSpan' | 'swell' | 'flutes' | 'gleam', number>;
     const phase = (u: number) => Math.PI * 2 * u;
+    const S = size * Math.sqrt(fx.intensity);
+    const lift = 0.78 * S;
+    const flat = fx.look.solid > 0;
     const shared = { breadth, level, blendSpan, swell, phase, flutes, gleam };
-    const body = { size: size * Math.sqrt(fx.intensity), close: { size: fall(0, ease.outCubic) }, glow: 0 };
-    fx.shape(creamJar, { ...body, name: 'glass', color: 'primary', color2: 'secondary', color3: 'core', p: { ...shared, layer: 0 } });
+    const close = { size: fall(0, ease.outCubic) };
+    const body = { size: S, pos: [0, lift] as const, close, glow: 0 };
+    const meshBase = { size: S, pos: [0, 0, lift] as [number, number, number], close, fallback: 'none' as const };
+    const glassLathe = {
+      kind: 'lathe' as const, segments: 24,
+      profile: [[breadth * 0.82, -0.78], [breadth * 0.95, -0.66], [breadth * 0.95, 0.34], [breadth * 0.78, 0.53]] as const,
+    };
+    const creamTop = Math.min(0.32, level);
+    const creamLathe = {
+      kind: 'lathe' as const, segments: 24,
+      profile: [[breadth * 0.72, -0.7], [breadth * 0.82, -0.62], [breadth * 0.82, creamTop], [breadth * 0.76, creamTop + 0.04]] as const,
+    };
+    const lidLathe = {
+      kind: 'lathe' as const, segments: 24,
+      profile: [[breadth * 0.76, 0.52], [breadth * 0.81, 0.56], [breadth * 0.81, 0.75], [breadth * 0.72, 0.82]] as const,
+    };
     const natural = fx.recoloured('cream') ? 0 : 1;
+    // Draw the 3D lathe bodies first so 2D hosts keep creamJar's crisp shoulder and cap artwork on top.
+    fx.mesh({
+      ...meshBase, name: 'glass', geometry: glassLathe,
+      color: 'secondary', color2: 'secondary', color3: 'primary',
+      alpha: flat ? 1 : 0.42, rim: 0.55, emissive: 0.08,
+    });
+    fx.mesh({
+      ...meshBase, name: 'cream', geometry: creamLathe,
+      color: natural ? 'gold' : 'primary', color2: 'secondary', color3: 'accent',
+      alpha: flat ? 1 : 0.8, rim: 0.38, emissive: 0.36,
+    });
+    fx.mesh({
+      ...meshBase, name: 'lid', geometry: lidLathe,
+      color: fx.recoloured('lid') ? 'primary' : 'gold', color2: 'secondary', color3: 'core',
+      alpha: flat ? 1 : 0.86, rim: 0.52, emissive: 0.18,
+    });
+    fx.shape(creamJar, { ...body, name: 'glass', color: 'primary', color2: 'secondary', color3: 'core', p: { ...shared, layer: 0 } });
     fx.shape(creamJar, { ...body, name: 'cream', color: natural ? 'gold' : 'primary', color2: 'accent', color3: 'secondary', p: { ...shared, natural, layer: 1 } });
     fx.shape(creamJar, { ...body, name: 'lid', color: fx.recoloured('lid') ? 'primary' : 'gold', color2: 'accent', color3: 'core', p: { ...shared, layer: 2 } });
     const shine = fx.recoloured('reflection') ? 0 : 1;

@@ -47,7 +47,7 @@ export default defineEffect({
   },
   events: ['debuff.poison'],
   timing: 'loop', duration: 2, release: 0.42, extent: 4,
-  elemental: true, kind: 'liquid', objects: [],
+  elemental: true, kind: 'wash', objects: [],
   params: {
     depth: { default: 0.09, min: 0.05, max: 0.15, about: 'Resting depth as a fraction of half the short side.' },
     surge: { default: 0.14, min: 0.05, max: 0.21, about: 'Extra inward reach at the peak of each beat.' },
@@ -63,6 +63,9 @@ export default defineEffect({
       colors: ['#159ad4', '#243677', '#5dffed'], params: { depth: 0.06, surge: 0.07, waves: 17, rim: 0.014 }, parts: { pearls: { off: true } } },
     alarm: { about: 'A bright amber front closes in quickly to warn of danger.',
       colors: ['#ff8324', '#8c2340', '#ffe465'], speed: 1.35, params: { surge: 0.2, rim: 0.04, waves: 10, swell: 0.19 } },
+    foam: { about: 'Pale froth with large bubbles churns and washes over the edges of the view.',
+      colors: ['#b8eef7', '#2f93ad', '#ffffff'], speed: 1.2,
+      params: { depth: 0.12, surge: 0.19, waves: 20, swell: 0.52, rim: 0.048, beads: 0.048 } },
   },
   build, reduced: build,
 });

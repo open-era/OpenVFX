@@ -1,4 +1,4 @@
-import { defineEffect } from '../../core/index.ts';
+import { defineEffect, type Vec3 } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
 
 export default defineEffect({
@@ -57,32 +57,34 @@ export default defineEffect({
     const nodes = Array.from({ length: n }, (_, i) => {
       const x = span * (2 * i / (n - 1) - 1);
       const y = (i % 2 ? -1 : 1) * stagger * fx.rand.range(0.7, 1.2);
+      const z = (i % 2 ? 1 : -1) * Math.min(0.88, 0.48 + 0.36 * stagger) * fx.rand.range(0.8, 1.15);
       const start = 0.14 + step * i;
       const power = (u: number) => 1 - smooth((u * dur - start) / (step * decay));
-      return { x, y, start, power };
+      return { x, y, z, start, power };
     });
 
     const sun = fx.p.sunrise;
     if (sun > 0) {
       const horizon = stagger * 1.2 + r + 0.22;
+      const sunZ = -0.82;
       const rise = (u: number) => sun * smooth(u * dur / sweep) * close(u);
       fx.ribbon({
         name: 'sunrise', dur, alpha: close, color: ['accent', 'primary', 'accent'], segments: 12,
-        path: s => [(s - 0.5) * span * 1.4 * sun, horizon],
+        path: (s): Vec3 => [(s - 0.5) * span * 1.4 * sun, horizon, sunZ],
         width: u => wire * sun * close(u), taper: s => Math.sin(s * Math.PI),
       });
       fx.ribbon({
         name: 'sunrise', dur, alpha: close, color: ['accent', 'primary', 'accent'], segments: 32,
-        path: (s, u) => [Math.cos(s * Math.PI) * rise(u), horizon + Math.sin(s * Math.PI) * rise(u)],
+        path: (s, u): Vec3 => [Math.cos(s * Math.PI) * rise(u), horizon + Math.sin(s * Math.PI) * rise(u), sunZ],
         width: u => 0.16 * rise(u), glow: 0.35,
       });
       for (let i = 1; i <= 7; i++) {
         const a = i * Math.PI / 8;
         fx.ribbon({
           name: 'sunrise', dur, alpha: close, color: ['primary', 'core'], segments: 3,
-          path: (s, u) => {
+          path: (s, u): Vec3 => {
             const length = (1.19 + s * (i % 2 ? 0.22 : 0.43)) * rise(u);
-            return [Math.cos(a) * length, horizon + Math.sin(a) * length];
+            return [Math.cos(a) * length, horizon + Math.sin(a) * length, sunZ];
           },
           width: u => 0.11 * rise(u), taper: s => 1 - 0.8 * s,
         });
@@ -91,43 +93,43 @@ export default defineEffect({
 
     for (let i = 0; i < n - 1; i++) {
       const a = nodes[i]!, b = nodes[i + 1]!;
-      const dx = b.x - a.x, dy = b.y - a.y;
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
       const inset = Math.min(0.45, 0.92 * r / Math.hypot(dx, dy));
       fx.ribbon({
         name: 'links', dur, color: ['secondary', 'accent'], segments: 4,
-        path: s => {
+        path: (s): Vec3 => {
           const f = inset + (1 - 2 * inset) * s;
-          return [a.x + dx * f, a.y + dy * f];
+          return [a.x + dx * f, a.y + dy * f, a.z + dz * f];
         },
         width: u => wire * (flat ? 1.35 : 1) * (0.43 + 0.57 * a.power(u)) * (1 - smooth((u * dur - 1.97) / 0.15)),
         alpha: u => (flat ? 1 : 0.32 + 0.68 * a.power(u)) * close(u),
       });
     }
-    for (const { x, y, power } of nodes) {
+    for (const { x, y, z, power } of nodes) {
       fx.ribbon({
         name: 'sockets', dur, color: 'secondary', segments: 32,
-        path: (s, u) => {
+        path: (s, u): Vec3 => {
           const a = 2 * Math.PI * s, radius = 0.94 * r * close(u);
-          return [x + Math.cos(a) * radius, y + Math.sin(a) * radius];
+          return [x + Math.cos(a) * radius, y + Math.sin(a) * radius, z];
         },
         width: u => r * (flat ? 0.34 : 0.26) * close(u),
         alpha: u => (flat ? 1 : 0.46 + 0.54 * power(u)) * close(u),
       });
     }
-    for (const { x, y, start, power } of nodes) {
+    for (const { x, y, z, start, power } of nodes) {
       fx.shape(disc, {
-        name: 'lenses', dur, pos: [x, y], color: 'primary', color2: 'accent',
+        name: 'lenses', dur, facing: [0, 0, 1], pos: [x, y, z + 0.02 * r], color: 'primary', color2: 'accent',
         size: u => r * (0.19 + 0.98 * power(u)) * close(u), p: { radius: 0.58, hole: -0.2 },
         alpha: u => flat ? 1 : 0.16 + 0.84 * power(u), glow: 0.55,
       });
       fx.sound('tick' as Parameters<typeof fx.sound>[0], { at: start + step * decay * 0.5, pitch: 1.25 - (start / sweep) * 0.6, volume: 0.22 });
     }
-    for (const { x, y, power } of nodes) {
+    for (const { x, y, z, power } of nodes) {
       fx.ribbon({
         name: 'cores', dur, color: ['accent', 'core', 'accent'], segments: 16,
-        path: (s, u) => {
+        path: (s, u): Vec3 => {
           const a = 2 * Math.PI * s, radius = 0.18 * r * power(u);
-          return [x + Math.cos(a) * radius, y + Math.sin(a) * radius];
+          return [x + Math.cos(a) * radius, y + Math.sin(a) * radius, z + 0.04 * r];
         },
         width: u => r * 0.36 * power(u), alpha: power, glow: 0.8,
       });

@@ -59,9 +59,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     * Math.max(-1.25, Math.min(1.25, fx.look.gravity));
   // Shift quad right so uv.x = -0.78 lands right at the caster's origin (0, 0).
   const coneCenterDist = 0.78 * coneHalfX;
-  const conePos = (): readonly [number, number] => {
+  const conePos3 = (z: number) => (): readonly [number, number, number] => {
     const a = aimOf(fx.target);
-    return [Math.cos(a) * coneCenterDist, Math.sin(a) * coneCenterDist];
+    return [Math.cos(a) * coneCenterDist, Math.sin(a) * coneCenterDist, z];
   };
   const coneRot = (): number => aimOf(fx.target);
   const flowSpeed = calm ? 0.45 : 0.9;
@@ -71,10 +71,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const frostHalfX = range * 0.5 * (0.58 + 0.42 * frostScale);
   const frostHalfY = (0.58 + 0.24 * width) * (0.58 + 0.42 * frostScale);
   const frostDrop = (0.56 + 0.34 * sink) * (0.68 + 0.08 * range);
-  const frostPos = (): readonly [number, number] => {
+  const frostPos3 = (): readonly [number, number, number] => {
     const a = aimOf(fx.target);
     const d = range * 0.58;
-    return [Math.cos(a) * d, Math.sin(a) * d - frostDrop];
+    return [Math.cos(a) * d, Math.sin(a) * d - frostDrop, 0];
   };
 
   // On stop(), p_open drops from 1 to 0 while spread shrinks smoothly to 0.06, so the rolling mist detaches from the
@@ -93,22 +93,44 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   const flatGlow = (g: number): number => (flat ? 0 : g);
 
-  // ---- 1. Floor frost patches: form beneath the sinking cone as the cold mist hits the floor, linger on stop.
+  // ---- 1. Floor frost patches: lie flat beneath the sinking cone in 3D while keeping 2D identical.
   if (frostScale > 0) {
     const frostOpenAt = 0.14;
     fx.shape(frostRime, {
-      name: 'frost', at: frostOpenAt, pos: frostPos, rot: coneRot,
+      name: 'frost', at: frostOpenAt, facing: [0, 1, 0], pos: frostPos3, rot: coneRot,
       size: [frostHalfX, frostHalfY], color: 'secondary', color2: 'accent', color3: 'core', glow: flatGlow(0.48),
       p: { grow: 1, opening: 0.34, shimmer: calm ? 0.4 : 1, solid },
       close: closeFrost,
     });
   }
 
-  // ---- 2. Billowing freezing vapour cone: unfurls smoothly from origin and billows forward while sinking.
+  // ---- 2. Billowing freezing vapour cone: layered upright and cross-plane slices build 3D mist volume.
+  const coneSlices: readonly [number, number, number, number][] = [
+    [-0.44, 0.95, 0.76, 0.68],
+    [-0.22, 0.98, 0.9, 0.84],
+    [0.22, 0.98, 0.9, 0.84],
+    [0.44, 0.95, 0.76, 0.68],
+  ];
+  for (const [z, sx, sy, shade] of coneSlices) {
+    fx.shape(frostCone, {
+      name: 'cone', facing: 'upright', pos: conePos3(z), rot: coneRot,
+      size: [coneHalfX * sx, coneHalfY * sy],
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+      p: { opening: OPEN, open: 1, spread: coneSpread, sink: coneSink, billow, flow: flowSpeed, solid, shade, noHalo: 1 },
+      close: closeCone,
+    });
+  }
   fx.shape(frostCone, {
-    name: 'cone', pos: conePos, rot: coneRot, size: [coneHalfX, coneHalfY],
+    name: 'cone', facing: [0, 1, 0], pos: conePos3(0), rot: coneRot,
+    size: [coneHalfX * 0.96, coneHalfY * 0.84],
+    color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+    p: { opening: OPEN, open: 1, spread: coneSpread, sink: coneSink, billow, flow: flowSpeed, solid, shade: 0.86, noHalo: 1 },
+    close: closeCone,
+  });
+  fx.shape(frostCone, {
+    name: 'cone', facing: 'upright', pos: conePos3(0), rot: coneRot, size: [coneHalfX, coneHalfY],
     color: 'primary', color2: 'secondary', color3: 'core', glow: flatGlow(0.72),
-    p: { opening: OPEN, open: 1, spread: coneSpread, sink: coneSink, billow, flow: flowSpeed, solid },
+    p: { opening: OPEN, open: 1, spread: coneSpread, sink: coneSink, billow, flow: flowSpeed, solid, shade: 1, noHalo: 0 },
     close: closeCone,
   });
 
@@ -194,7 +216,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
             const x = g.x + (jitter ? (hash01(key, 0, 0, tick) - 0.5) * jitter : 0);
             const y = g.y + (jitter ? (hash01(key, 1, 0, tick) - 0.5) * jitter : 0);
             pen.mark({
-              x, y: io.floor ? Math.max(io.floor.y, y) : y, size, sprite, color: g.role, rot: g.rot, glow, rand: g.rand,
+              x, y: io.floor ? Math.max(io.floor.y, y) : y,
+              size, sprite, color: g.role, rot: g.rot, glow, rand: g.rand,
               alpha: flat ? 1 : (mist ? 0.72 : 1) * opacity(u),
             });
           }

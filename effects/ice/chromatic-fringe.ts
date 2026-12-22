@@ -52,12 +52,21 @@ export default defineEffect({
     const size = keys([0, 0], [0.08, scale * 0.92], [0.17, scale], [0.73, scale], [0.86, scale * 0.84], [0.97, 0]);
     const travel = (u: number) => -1.16 + 2.4 * Math.min(1, Math.max(0, (u - 0.09) / sweep));
     const displacement = keys([0, 0], [0.12, 0.27], [0.32, 1], [0.56, 0.74], [0.72, 0.9], [0.94, 0]);
-    const common = { dur: 1.45, size, rot: angle, glow: 0 };
+    const leanY = Math.max(0.14, Math.min(0.45, (1 - Math.min(1, slope)) * 0.72 + 0.12));
+    const facing: [number, number, number] = [0, leanY, Math.sqrt(1 - leanY * leanY)];
+    const common = { dur: 1.45, size, rot: angle, glow: 0, facing };
     const surface = { depth, slope, tilt, branches: Math.round(branches), travel };
     const flat = fx.look.solid > 0;
     const cool = flat ? 'accent' : 'primary';
+    const iceColor = fx.recoloured('ice') ? 'accent' : cool;
     fx.shape(iceExposure, {
-      ...common, name: 'ice', color: fx.recoloured('ice') ? 'accent' : cool, color2: 'core', color3: 'secondary',
+      ...common, name: 'ice', pos: u => [0, 0, -Math.max(0.05, depth * 0.6) * size(u)],
+      color: 'secondary', color2: iceColor, color3: 'secondary',
+      p: { ...surface, pass: 0 },
+    });
+    fx.shape(iceExposure, {
+      ...common, name: 'ice', pos: u => [0, 0, -0.015 * size(u)],
+      color: iceColor, color2: 'core', color3: 'secondary',
       p: { ...surface, pass: 0 },
     });
     for (const side of [-1, 1]) {
@@ -65,16 +74,19 @@ export default defineEffect({
       const channel = side < 0 ? 'primary' : 'secondary';
       fx.shape(iceExposure, {
         ...common, name,
+        pos: u => [0, 0, (side < 0 ? 0.025 : 0.055) * (0.35 + 0.65 * displacement(u)) * size(u)],
         color: fx.recoloured(name) ? channel : side < 0 ? 'bad' : cool, color2: 'core',
         p: { ...surface, pass: 1, line, shift: u => side * split * displacement(u) },
       });
     }
     fx.shape(iceExposure, {
-      ...common, name: 'seams', color: 'core', color2: 'primary',
+      ...common, name: 'seams', pos: u => [0, 0, 0.012 * size(u)],
+      color: 'core', color2: 'primary',
       p: { ...surface, pass: 2, line: line * 0.51 },
     });
     fx.shape(iceExposure, {
-      ...common, name: 'reflection', color: 'secondary', color2: 'core',
+      ...common, name: 'reflection', pos: u => [0, 0, 0.072 * size(u)],
+      color: 'secondary', color2: 'core',
       p: { ...surface, pass: 3 },
     });
     fx.sound('hit', { pitch: 1.65 });

@@ -126,6 +126,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     glow: 0,
     world: true,
     close: closeBristles,
+    depthOffset: (p) => Math.sin(p.i * 2.39996 + p.r[2] * TAU) * width * 0.46,
     each(p) {
       // Drier bristles break up earlier along the drying tail, opening authentic dry-brush paper gaps.
       const breakStart = holdFrac * (1 - 0.38 * dryness * p.r[0]);
@@ -154,6 +155,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     glow: 0,
     world: true,
     close: closeBristles,
+    depthOffset: (p) => Math.cos(p.i * 2.39996 + p.r[1] * TAU) * width * 0.58,
   });
 
   // 4. Flecks: drying ink flecks fracturing off the stroke edges and outliving the ribbon tail.
@@ -179,6 +181,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       glow: 0,
       world: true,
       close: closeFlecks,
+      depthOffset: (p) => Math.sin(p.i * 1.97 + p.r[2] * TAU) * width * (0.45 + 0.6 * p.u),
     });
   }
 
@@ -209,6 +212,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       glow: 0,
       world: true,
       close: closeSplatter,
+      depthOffset: (p) => Math.cos(p.i * 2.39996 + p.r[2] * TAU) * width * (0.35 + 1.05 * p.u) * flick,
     });
 
     // Expressive sharp-turn whip bursts at the two hairpin corners of the calligraphic sweep.
@@ -238,6 +242,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         glow: 0,
         world: true,
         close: closeSplatter,
+        depthOffset: (p) => Math.sin(p.i * 2.39996 + p.r[1] * TAU) * width * (0.4 + 1.45 * p.u) * flick,
       });
       // Left hairpin corner: flings a fan of ink drops outward to the upper-left.
       fx.sprites({
@@ -263,6 +268,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         glow: 0,
         world: true,
         close: closeSplatter,
+        depthOffset: (p) => Math.cos(p.i * 1.97 + p.r[1] * TAU) * width * (0.4 + 1.45 * p.u) * flick,
       });
     }
 
@@ -286,6 +292,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       color: ['accent', 'primary', 'secondary'],
       glow: 0,
       world: true,
+      depthOffset: (p) => Math.sin(p.i * 2.39996 + p.r[2] * TAU) * width * (0.3 + 0.9 * p.u) * flick,
     });
   }
 
@@ -295,6 +302,25 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(brushNib, {
     name: 'brushHead',
     size: [nibLen, nibW],
+    facing: 'upright',
+    pos: [0, 0, -0.055 * width],
+    rot: (u) => brushAngle(u * PERIOD),
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'accent',
+    alpha: 1,
+    glow: 0,
+    p: {
+      dryness,
+      taper: 0.72 - 0.14 * dryness,
+      width: soft ? 0.74 : 0.82,
+    },
+    close: closeHead,
+  });
+  fx.shape(brushNib, {
+    name: 'brushHead',
+    size: [nibLen, nibW],
+    facing: 'upright',
     rot: (u) => brushAngle(u * PERIOD),
     color: 'primary',
     color2: 'secondary',
@@ -403,6 +429,19 @@ export default defineEffect({
         brushHead: { colors: ['#ffda62', '#b06a13', '#fffcee'] },
         bristles: { size: 0.68 },
         flecks: { size: 0.88, colors: ['#cf8526', '#ffdb65', '#fffef2'] },
+      },
+    },
+    pinkStorm: {
+      about: 'Vivid pink brushstrokes with storm-violet edges and pale rose flecks sweep fast like painted streaks across storm clouds.',
+      colors: ['#ff66c4', '#33224f', '#ffd6f2'],
+      speed: 1.35,
+      params: { width: 0.76, dryness: 0.42, holdTime: 0.28, dryTime: 0.18, bristles: 70, flecks: 62, splatter: 22, flick: 1.7 },
+      parts: {
+        underStroke: { colors: ['#b98ad4', '#4a2f74', '#2e1f47'] },
+        stroke: { colors: ['#ff4fb8', '#ff66c4', '#ff8ad6'] },
+        brushHead: { colors: ['#ff66c4', '#ff9ee0', '#ffd6f2'] },
+        bristles: { size: 0.88 },
+        flecks: { size: 0.92 },
       },
     },
   },

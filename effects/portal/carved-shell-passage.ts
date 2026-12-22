@@ -18,7 +18,7 @@ export default defineEffect({
   events: ['hit.heavy'],
   timing: 'once', duration: 2.4, elemental: true,
   center: [1.05, 0], extent: 2.68, extentMax: 3.52,
-  kind: 'sweep', objects: ['vault', 'shell'],
+  kind: 'lightcast', objects: ['vault', 'shell'],
   params: {
     radius: { default: 1.42, min: 1.1, max: 1.62, about: 'Size of the shell and its stone surround.' },
     travel: { default: 1.56, min: 1.42, max: 1.76, about: 'Slide distance in shell radii.' },
@@ -34,6 +34,7 @@ export default defineEffect({
     coral: { about: 'A pink, broad-ribbed conch with a large pearl opens quickly.', colors: ['#ff9875', '#80254b', '#fff1c2'], params: { ribs: 6, pearl: 0.22, slide: 0.7 } },
     abyss: { about: 'A deeply grooved blue shell guards a long flight of steps.', colors: ['#32bad6', '#232768', '#a2fff0'], params: { ribs: 12, cut: 0.94, depth: 0.095, steps: 6 } },
     sandstone: { about: 'A large weathered ochre gate grinds slowly through loose sand.', colors: ['#e7ad53', '#683342', '#ffe6a8'], params: { radius: 1.59, slide: 1.23, count: 32, cut: 0.28 } },
+    pastSeasons: { about: 'A burnt-amber shell parts unhurriedly onto a deep vaulted stairway of remembered seasons.', colors: ['#c9683a', '#4a2b3a', '#ffd98a'], params: { ribs: 13, cut: 0.84, depth: 0.21, steps: 6, slide: 1.12, pearl: 0.11, count: 22 } },
   },
   build(fx) {
     const { radius, travel, slide, ribs, cut, pearl, depth, steps, count } = fx.p as Record<

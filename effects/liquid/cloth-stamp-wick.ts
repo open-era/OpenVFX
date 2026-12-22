@@ -199,6 +199,16 @@ export default defineEffect({
       parts: { cloth: { off: true }, stamp: { off: true } },
       params: { spread: 0.78, fingers: 8, ragged: 0.75, weave: 0.9, tide: 0.9, spatter: 14 },
     },
+    postmark: {
+      about: 'A round cancellation postmark in dark blue-black ink bleeds in a tight even ring onto cream paper.',
+      colors: { primary: '#27364f', secondary: '#4a5c78', accent: '#162030', core: '#a9b8cc' },
+      parts: {
+        cloth: { colors: { primary: '#b8a680', secondary: '#efe4c8', accent: '#faf3df' } },
+        stamp: { colors: { primary: '#0f1a2b', secondary: '#070d16', accent: '#0b1422', core: '#2e3d55' } },
+        fringe: { colors: { primary: '#8fa1b9', secondary: '#5b6d88', accent: '#c3d0e0', core: '#eef3fa' } },
+      },
+      params: { spread: 0.78, fingers: 3, ragged: 0.28, weave: 0.25, tide: 1.2, stampSize: 0.66, beadSize: 0.15, spatter: 6, wickSpeed: 1.15 },
+    },
   },
   build(fx) {
     wick(fx, false);

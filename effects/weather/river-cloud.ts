@@ -54,7 +54,7 @@ export default defineEffect({
   extent: 3.6,
   extentMax: 4.5,
   kind: 'fog',
-  objects: ['river'],
+  objects: [],
   params: {
     radius: { default: 1.88, min: 1.32, max: 2.22, about: 'Size of the billowing cloud in units.' },
     distance: { default: 3.55, min: 1.9, max: 4.6, about: 'Distance travelled along the river in units.' },
@@ -80,6 +80,23 @@ export default defineEffect({
       about: 'A broad bank of jade mist skims the rapids.',
       colors: ['#3bdeaf', '#126c85', '#ceffc4'],
       params: { radius: 2.18, height: 0.47, flow: 3, distance: 2.1, lanes: 9, wisps: 6 },
+    },
+    aurora: {
+      about: 'Emerald and violet northern lights glow high over a dark river whose ripples mirror them.',
+      colors: ['#46f5a0', '#1e1660', '#b7fff0'],
+      speed: 0.8,
+      params: { radius: 2.12, height: 1.5, light: 1.55, flow: 1, lanes: 10, wisps: 5, distance: 3.2 },
+      parts: { river: { colors: ['#27d29a', '#061a33', '#b6f4ff'] } },
+    },
+    moonVeil: {
+      about: 'A low pale veil of river mist creeps across the water and hides the reflected moon.',
+      colors: ['#d6e3ef', '#26375e', '#f8fcff'], speed: 0.62,
+      params: { radius: 2.22, height: 0.45, flow: 0.7, lanes: 4, wisps: 7, distance: 4.2, light: 1.1 },
+      parts: {
+        river: { colors: ['#2a4a86', '#0b1736', '#ffeeb8'] },
+        cloud: { offset: [0, -1.05], opacity: 0.8, stretch: [1.18, 0.74] },
+        wisps: { offset: [0, -0.8] },
+      },
     },
   },
   build(fx) { passage(fx, false); },

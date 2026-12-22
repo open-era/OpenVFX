@@ -5,7 +5,7 @@ import { defineShape } from '../core/define.ts';
 export const relayDish = defineShape({
   name: 'relay-dish',
   about: 'Parabolic reflector with a raised feed, hinged pedestal and illuminated rim.',
-  params: { tilt: 0.7, charge: 0 },
+  params: { tilt: 0.7, charge: 0, part: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = uv - vec2(0.28, 0.26);
   vec2 axis = vec2(sin(p_tilt), cos(p_tilt));
@@ -31,14 +31,18 @@ export const relayDish = defineShape({
   face = mix(face, c2, p_charge * fill(rim + 0.016) * 0.58);
   paint = mix(paint, mix(enamel, face, fill(rim * 4.0)), fill(edge * 4.0));
   d = min(d, edge);
+  if (p_part > 0.5 && p_part < 1.5) return vec4(inked(paint, d * 2.6), fill(d * 4.0));
 
   float rod = max(abs(b.x) - 0.048, abs(b.y + 0.207) - 0.207);
   float brace = max(abs(abs(b.x) + b.y * 1.19) - 0.043, abs(b.y + 0.23) - 0.18);
   float stem = min(rod, brace);
   float cap = max(abs(b.x) - 0.089, abs(b.y) - 0.106);
+  vec3 fpaint = mix(c2, mix(c0, c2, step(0.02, b.y)), fill(cap * 4.0));
+  float fd = min(cap, stem);
+  if (p_part > 1.5) return vec4(inked(fpaint, fd * 2.6), fill(fd * 4.0));
   paint = mix(paint, c2, fill(stem * 5.0));
   paint = mix(paint, mix(c0, c2, step(0.02, b.y)), fill(cap * 4.0));
-  d = min(d, min(cap, stem));
+  d = min(d, fd);
   return vec4(inked(paint, d * 2.6), fill(d * 4.0));
 }`,
 });

@@ -269,6 +269,13 @@ export default defineEffect({
       params: { radius: 1.6, arcSpan: 0.66, trackWidth: 1.45, trailLength: 0.9, glowTint: 1.65, ticks: 13, dragSpeed: 1.2, crackle: 0 },
       parts: { wiper: { off: true }, sparks: { off: true } },
     },
+    laggingNeedle: {
+      about: 'A glowing cyan gauge sweep leads a warm orange needle that lags behind the rotation and catches up at each stop.',
+      colors: ['#27b8ff', '#0d3450', '#d9f4ff'],
+      glow: 1.15,
+      params: { radius: 1.5, arcSpan: 0.62, trackWidth: 0.9, trailLength: 0.8, ticks: 15, dragSpeed: 1, glowTint: 1.1, crackle: 0 },
+      parts: { wiper: { delay: 0.2, colors: ['#ffb347', '#6e4314', '#fff3cd'] }, sparks: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

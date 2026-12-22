@@ -1,4 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { hillside } from '../../shapes/hillside-rim.ts';
 
 export default defineEffect({
@@ -39,11 +40,17 @@ export default defineEffect({
       size: keys([0, 1], [0.45, 1], [0.72, 0.46], [0.86, 0], [1, 0]),
       p: { open: keys([0, 1], [0.25, 0.87], [0.86, 0], [1, 0]) },
     };
-    fx.shape(hillside, { name: 'hills', size, color: 'secondary', color2: 'accent', color3: 'primary',
-      p: { ...ridge, pass: 0 }, close, glow: 0 });
-    fx.shape(hillside, { name: 'haze', size, color: 'primary', color2: 'accent',
+    const flat = fx.look.solid > 0;
+    const zScale = size / 4;
+    const zPos = (zOff: number): Vec3 => [0, 0, zOff * zScale];
+    // Separate distant ridge, mist bank, near slope, and glowing skyline upright in z for true landscape parallax.
+    fx.shape(hillside, { name: 'hills', facing: 'upright', pos: zPos(-0.56), size: size * 0.96, color: 'secondary', color2: 'secondary', color3: 'secondary',
+      alpha: flat ? 1 : 0.42, p: { ...ridge, pass: 0 }, close, glow: 0 });
+    fx.shape(hillside, { name: 'haze', facing: 'upright', pos: zPos(-0.24), size, color: 'primary', color2: 'accent',
       p: { ...ridge, pass: 1, breadth }, close, glow: 0.62 });
-    fx.shape(hillside, { name: 'rim', size, color: fx.recoloured('rim', true) ? 'primary' : 'accent', color2: fx.recoloured('rim', true) ? 'primary' : 'core',
+    fx.shape(hillside, { name: 'hills', facing: 'upright', pos: zPos(0), size, color: 'secondary', color2: 'accent', color3: 'primary',
+      p: { ...ridge, pass: 0 }, close, glow: 0 });
+    fx.shape(hillside, { name: 'rim', facing: 'upright', pos: zPos(0.18), size, color: fx.recoloured('rim', true) ? 'primary' : 'accent', color2: fx.recoloured('rim', true) ? 'primary' : 'core',
       p: { ...ridge, pass: 2, line }, close, glow: 0.82 });
     fx.sound('shield', { volume: 0.1, pitch: 0.76 });
   },

@@ -64,7 +64,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'clayBank',
     at: 0,
     dur: 1.14,
-    pos: [0, 0],
+    pos: [0, 0, -0.05],
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'secondary',
     color2: 'accent',
@@ -81,7 +82,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'turfStrip',
     at: 0,
     dur: 1.14,
-    pos: [0, 0],
+    pos: [0, 0, 0],
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'primary',
     color2: 'accent',
@@ -98,7 +100,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'sodRoll',
     at: 0,
     dur: 1.06,
-    pos: [0, 0],
+    pos: [0, 0, 0.045],
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'primary',
     color2: 'secondary',
@@ -116,14 +119,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'unrollCrest',
     at: 0.06,
     dur: 0.96,
-    path: (s, u): Vec2 => {
+    path: (s, u): [number, number, number] => {
       const prog = rollProgress(u, pace);
       const xHead = -len + 0.08 + (len * 2 - 0.08) * prog;
       const sx = -len + s * (xHead - -len);
       const distBehind = xHead - sx;
       const waveAmp = (calm ? 0.06 : 0.24 * wave) * (1 - clamp01((prog - 0.82) / 0.18));
       const lift = waveAmp * Math.exp(-(((distBehind - 0.44) / 0.38) ** 2)) * clamp01(distBehind / 0.18);
-      return fromSlope(sx, lift + thick + 0.04, tilt);
+      const [rx, ry] = fromSlope(sx, lift + thick + 0.04, tilt);
+      return [rx, ry, 0.025 + 0.02 * Math.sin(s * Math.PI)];
     },
     width: (u) => {
       const env = Math.sin(Math.min(1, u / 0.92) * Math.PI);
@@ -151,6 +155,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.52,
       life: [0.32, 0.52],
       from: { shape: 'line', from: slopeStart, to: slopeEnd },
+      depthOffset: (p) => -0.02 + (p.r[3] - 0.5) * 0.42,
       dir: UP + tilt * 0.6,
       spread: 0.85,
       speed: calm ? [0.18, 0.4] : [0.42, 0.92],
@@ -175,6 +180,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.5,
       life: [0.34, 0.56],
       from: { shape: 'line', from: slopeStart, to: slopeEnd },
+      depthOffset: (p) => 0.05 + (p.r[3] - 0.5) * 0.48,
       dir: UP - tilt * 0.5,
       spread: 1.35,
       speed: calm ? [0.25, 0.55] : [0.65, 1.35],

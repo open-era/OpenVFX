@@ -48,6 +48,7 @@ export default defineEffect({
       dir: 0, spread: 0.26, speed: [0.8 * speed, 1.54 * speed], gravity: -0.6 * spread,
       size: [thickness * 0.8, thickness * (solid ? 1.42 : 2.1)], aspect: [1.6, 3.5], rot: 0,
       alpha: solid ? 0.52 : 0.66, alphaOver: fade(0.27, 0.56), sizeOver: keys([0, 0.35], [0.55, 1], [1, 0.35]),
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.95 + 0.85 * spread) - 0.14,
       material: 'earth', color: ['primary', 'accent', 'secondary'], glow: 0, close: dustClose,
     });
     // The two strands share tie points at each post, but bow independently between them.
@@ -57,7 +58,8 @@ export default defineEffect({
         path: (s, u) => {
           const slack = Math.abs(Math.sin(Math.PI * (n - 1) * s));
           const ripple = 0.017 * speed * Math.sin(tau * (2 * u - s + tie));
-          return [span * (s - 0.5), height * (tie - (tie > 0.5 ? 0.048 : 0.074) * slack + ripple * slack)];
+          const z = 0.14 * slack * Math.sin(tau * (u - s * 1.5 + tie));
+          return [span * (s - 0.5), height * (tie - (tie > 0.5 ? 0.048 : 0.074) * slack + ripple * slack), z];
         },
         color: 'secondary', glow: 0, close,
       });
@@ -67,12 +69,13 @@ export default defineEffect({
       const h = height * (0.92 + fx.rand.next() * 0.16);
       const lean = (fx.rand.next() - 0.5) * 0.095;
       const w = (0.148 + 0.042 * fx.rand.next()) * Math.sqrt(height / 1.55);
+      const postZ = ((i % 2) * 2 - 1) * 0.04;
       fx.ribbon({
-        name: 'fence', segments: 5, path: s => [x + lean * s, h * s], width: w,
+        name: 'fence', segments: 5, path: s => [x + lean * s, h * s, postZ], width: w,
         taper: s => 1 - 0.14 * s, color: 'secondary', glow: 0, close,
       });
       fx.ribbon({
-        name: 'fence', segments: 5, path: s => [x + lean * s - w * 0.3, h * s], width: w * 0.36,
+        name: 'fence', segments: 5, path: s => [x + lean * s - w * 0.3, h * s, postZ + 0.06], width: w * 0.36,
         taper: s => 1 - 0.22 * s, color: ['secondary', 'accent'], glow: 0, close,
       });
     }
@@ -83,6 +86,7 @@ export default defineEffect({
       const level = ((i * 0.618 + fx.rand.next() * 0.18) % 1) * spread;
       const len = length * (0.58 + 0.49 * fx.rand.next());
       const width = thickness * (0.63 + 0.72 * fx.rand.next());
+      const zBase = (((i * 0.382) % 1) - 0.5) * (0.95 + 0.75 * spread);
       const laps = calm ? 1 : i % 3 === 0 ? 3 : 2;
       const age = (u: number) => (u * laps + phase) % 1;
       const envelope = fade(0.23, 0.26);
@@ -94,7 +98,8 @@ export default defineEffect({
           const x = (travel - 0.5) * (span + 0.55) + (s - 0.5) * len * (0.45 + 0.55 * envelope(t));
           const crest = Math.pow(Math.cos(Math.PI * (x + span / 2) / gap), 8);
           const y = level + 0.044 * crest + 0.027 * Math.sin(tau * (s + phase - t)) - 0.025;
-          return [x, y];
+          const z = zBase + 0.22 * (1 - 0.4 * crest) * Math.sin(tau * (s + phase - t));
+          return [x, y, z];
         },
         width: u => width * envelope(age(u)) * (solid ? 1.22 : 1.68),
         taper: s => Math.pow(Math.sin(Math.PI * s), 0.68) * (0.85 + 0.15 * Math.sin(13 * s + tau * phase)),
@@ -107,6 +112,7 @@ export default defineEffect({
       from: { shape: 'line', from: [-span * 0.54, 0.36 * spread], to: [span * 0.24, 0.06] },
       dir: 0, speed: [1.1 * speed, 1.85 * speed], spread: 0.19, gravity: [-1.9 * spread, -0.18 * spread],
       size: [0.024, 0.057], aspect: [1.1, 2.35], rot: 0, alphaOver: fade(0.14, 0.45),
+      depthOffset: (p) => (p.r[3] - 0.5) * (1.1 + 0.85 * spread),
       color: ['accent', 'core', 'primary'], glow: 0, close: dustClose,
     });
     fx.sound('whoosh', { loop: true, volume: 0.18 });

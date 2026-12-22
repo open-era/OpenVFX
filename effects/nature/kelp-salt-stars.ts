@@ -39,20 +39,24 @@ export default defineEffect({
     const bends = [fx.rand.angle(), fx.rand.angle(), fx.rand.angle()];
     const sway = fx.reduced ? 0 : 0.46;
     const close = (u: number) => smooth((0.985 - u) / 0.18);
-    const frond = (i: number, s: number, u: number): [number, number] => {
+    const zFan = [-0.68, 0.28, 0.62];
+    const frond = (i: number, s: number, u: number, lift = 0): [number, number, number] => {
       const side = i - 1;
       const wave = Math.sin(9 * s + bends[i]! + sway * Math.sin(6.28 * u));
+      const waveZ = Math.cos(7.5 * s + bends[i]! + sway * Math.cos(6.28 * u));
       return [side * spread * s + curl * wave * Math.min(1, s * 4),
-        -1.42 + s * (2.97 - 0.52 * Math.abs(side) + 0.16 * side)];
+        -1.42 + s * (2.97 - 0.52 * Math.abs(side) + 0.16 * side),
+        zFan[i]! * spread * s + curl * 1.45 * waveZ * Math.min(1, s * 3) + lift];
     };
     for (const i of [0, 2, 1]) {
       const path = (s: number, u: number) => frond(i, s, u);
+      const ribPath = (s: number, u: number) => frond(i, s, u, 0.03);
       const head = (u: number) => (0.06 + 0.94 * smooth(u / 0.21)) * close(u);
       const taper = (s: number) => (0.17 + 0.83 * Math.sin(Math.PI * s) ** 0.62)
         * (1 + 0.16 * Math.sin(24 * s + bends[i]!)) * smooth((1 - s) * 8);
       fx.ribbon({ name: 'kelp', dur: 3, path, head, segments: 42, taper,
         width: u => blade * close(u), color: ['secondary', 'secondary', 'primary'], glow: 0 });
-      fx.ribbon({ name: 'midribs', dur: 3, path, head, segments: 36,
+      fx.ribbon({ name: 'midribs', dur: 3, path: ribPath, head, segments: 36,
         taper: s => (1 - s) ** 0.55, width: u => blade * 0.19 * close(u),
         color: ['primary', 'accent', 'accent'], glow: 0.04 });
     }
@@ -70,7 +74,7 @@ export default defineEffect({
       const growth = (u: number) => smooth((u - start - 0.04) / 0.16);
       const gone = (u: number) => smooth((0.9 - 0.052 * s - u) / 0.125);
       fx.shape(kelpHalite, {
-        name: 'saltStars', dur: 3, pos: u => frond(i, s, u), rot: turn,
+        name: 'saltStars', dur: 3, pos: u => frond(i, s, u, 0.06), rot: turn,
         size: u => r * smooth((u - start) / 0.08) * gone(u),
         color: 'core', color2: 'accent', color3: 'core', glow: 0.14,
         p: { breadth, growth, gleam: u => smooth((u - start - 0.15) / 0.115) },
@@ -85,7 +89,7 @@ export default defineEffect({
     for (const { i, t, chip, start, gone } of grains) {
       fx.ribbon({
         name: 'grains', dur: 2.7, segments: 4,
-        path: (v, u) => frond(i, t + (v - 0.5) * chip * 0.49 * gone(0.9 * u), 0.9 * u),
+        path: (v, u) => frond(i, t + (v - 0.5) * chip * 0.49 * gone(0.9 * u), 0.9 * u, 0.05),
         width: u => chip * 1.28 * smooth((0.9 * u - start - 0.075) / 0.08) * gone(0.9 * u),
         taper: v => 1 - Math.abs(2 * v - 1),
         color: ['accent', 'accent', 'core'], glow: 0.08,

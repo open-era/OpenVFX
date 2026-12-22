@@ -23,6 +23,7 @@ export default defineEffect({
     dryIce: { about: 'Bright, slow white fog hugs a long chilled counter.', colors: ['#d4e7f5', '#758fa9', '#effaff', '#ffffff'], params: { width: 2.32, count: 11, reach: 0.47, drop: 2.6 }, speed: 0.78 },
     vent: { about: 'A short, tight pour spills from a narrow vent in the scene.', parts: { rim: { off: true } }, params: { width: 1.28, radius: 0.57, count: 8, pour: 0.9, drop: 4.4 }, speed: 1.24 },
     cauldron: { about: 'Thick green fumes tumble in large twisting folds.', colors: ['#80deb7', '#306274', '#defb91', '#efffea'], params: { radius: 0.9, curl: 7.6, reach: 1.15, pour: 1.5 } },
+    teacupWhirl: { about: 'A tiny twisting whirlwind of steam tips and spills over the rim of a teacup.', colors: ['#eaf8ff', '#7fa8c9', '#c8f2ff', '#ffffff'], scale: 0.35, intensity: 2.5, speed: 1.05, params: { count: 10, radius: 0.8, width: 1.9, drop: 4.0, reach: 0.7, curl: 7.8, pour: 1.25 } },
   },
   build(fx) {
     const { count, radius, width, drop, reach, curl, pour } = fx.p as Record<

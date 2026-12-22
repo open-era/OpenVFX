@@ -18,15 +18,17 @@ function mixing(calm: boolean) {
     const flow = calm ? 0.18 : 1;
     const seam = (x: number, t: number) => 0.085 * Math.sin(4.8 * x + phase - flow * t * 4)
       + 0.035 * Math.sin(9 * x - phase + flow * t * 5);
+    const seamZ = (x: number, t: number) => 0.34 * Math.sin(2.1 * x + phase * 0.7 - flow * t * 3.5)
+      + 0.14 * Math.cos(4.2 * x - phase);
     const level = (u: number) => smooth(u / 0.14) * smooth((0.84 - u) / 0.39);
 
-    // The moving boundary is shared by both fluids, including their narrow reflection.
+    // The moving boundary curves in 3D space, shared by both fluids and their narrow reflection.
     for (const shine of [false, true]) {
       fx.ribbon({
         name: 'boundary', dur: fx.duration, segments: 24,
         path: (s, u) => {
           const x = (s * 2 - 1) * span;
-          return [x * k, (seam(x, u) + (shine ? 0.038 : 0)) * k];
+          return [x * k, (seam(x, u) + (shine ? 0.038 : 0)) * k, (seamZ(x, u) + (shine ? 0.03 : 0)) * k];
         },
         width: u => width * k * (shine ? 0.26 : 1.1) * level(u),
         taper: s => Math.sin(Math.PI * s) ** 0.65,
@@ -36,7 +38,7 @@ function mixing(calm: boolean) {
     }
 
     // Interleave rising fresh water with the denser descending brine. Each head rolls
-    // back into the current; a finer thread peels away on the inside of the fold.
+    // back into the current in 3D; a finer thread peels away around the fold.
     for (let i = 0; i < n * 2 - 1; i++) {
       const salt = i % 2 === 0;
       const sign = salt ? -1 : 1;
@@ -45,13 +47,14 @@ function mixing(calm: boolean) {
       const reach = depth * (salt ? 1 : 0.7) * (1 - 0.24 * lane * lane) * fx.rand.range(0.62, 1.04);
       const radius = curl * fx.rand.range(0.78, 1.16) * (salt ? 1 : 0.84);
       const hand = fx.rand.sign();
+      const depthHand = fx.rand.sign();
       const wave = fx.rand.angle();
       const weight = width * (salt ? 1 : 0.77) * fx.rand.range(0.82, 1.2);
       const at = (salt ? 0.035 : 0.16) + fx.rand.range(0, 0.27);
       const dur = fx.duration - at - fx.rand.range(0.07, 0.32);
       const envelope = (u: number) => smooth(u / 0.15) * smooth((1 - u) / 0.31);
       const disperse = (u: number) => 0.92 * smooth((u - 0.61) / 0.4);
-      const path = (along: number, u: number, thread: boolean): [number, number] => {
+      const path = (along: number, u: number, thread: boolean): [number, number, number] => {
         // Spend the last two fifths of the samples on the tight roll, not the straight stem.
         const distance = along < 0.6 ? along * (0.7 / 0.6) : 0.7 + (along - 0.6) * 0.75;
         const s = distance + (1 - distance) * disperse(u);
@@ -65,7 +68,11 @@ function mixing(calm: boolean) {
         const x = root + grow * bend + hand * (radius * grow - r * Math.cos(angle))
           + (thread ? weight * Math.sin(s * 8 + wave) * stem * 0.62 : 0);
         const y = seam(root, t) + sign * (reach * grow * stem + r * Math.sin(angle));
-        return [x * k, y * k];
+        const z = seamZ(root, t)
+          + depthHand * grow * stem * (0.48 + 0.42 * Math.sin(wave * 0.8 + 5.5 * stem - t * 4.5 * flow))
+          + depthHand * r * 0.95 * (1 - Math.cos(angle * 0.85))
+          + (thread ? weight * Math.cos(s * 8 + wave) * stem * 0.72 : 0);
+        return [x * k, y * k, z * k];
       };
       fx.ribbon({
         name: salt ? 'brine' : 'upwelling', at, dur, segments: 20,
@@ -114,6 +121,19 @@ export default defineEffect({
     estuary: { about: 'A broad, shallow fan of turquoise currents for an incoming tide.', colors: ['#2ac6b8', '#165397', '#96e9c3'], params: { span: 2.3, depth: 1.2, count: 7, width: 0.15 } },
     deepBrine: { about: 'Three heavy blue plumes descend slowly into a deep pool.', colors: ['#318dce', '#293979', '#76eafa'], speed: 0.78, params: { depth: 2.6, count: 3, width: 0.28, mixTime: 0.85 } },
     stirred: { about: 'Tight, fast mixing with pronounced curls after a sudden disturbance.', speed: 1.36, params: { drift: 0.36, curl: 0.26, mixTime: 0.45, span: 1.4 } },
+    inkSpread: {
+      about: 'Dark ink tendrils spread slowly and widely through clear water until they fill it.',
+      colors: { primary: '#231e40', secondary: '#1e1a38', accent: '#39335f', core: '#433c6e' },
+      speed: 0.86, glow: 0.28,
+      params: { count: 7, span: 2.3, depth: 2.4, width: 0.33, mixTime: 0.6, curl: 0.29, drift: 0.32 },
+    },
+    saltWedge: {
+      about: 'Dense saltwater slides shallowly under a wide band of green river water, without the rising fresh streams.',
+      colors: { primary: '#3da98f', secondary: '#183b73', accent: '#8fe0c2', core: '#d8f7e8' },
+      speed: 0.62,
+      params: { count: 6, span: 2.3, depth: 1.35, width: 0.33, curl: 0.11, mixTime: 0.94, drift: 0.36 },
+      parts: { upwelling: { off: true } },
+    },
   },
   build: mixing(false), reduced: mixing(true),
 });

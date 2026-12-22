@@ -86,7 +86,7 @@ export default defineEffect({
     en: ['colored water spray helix', 'spiral fountain jets', 'corkscrew water droplets', 'twisting rainbow spray'],
     zh: ['彩色螺旋水花', '螺旋喷泉', '彩色水柱', '旋转水珠'],
   },
-  kind: 'spray', objects: [], events: ['levelup', 'pickup.powerup'], elemental: true,
+  kind: 'vortex', objects: [], events: ['levelup', 'pickup.powerup'], elemental: true,
   timing: 'once', duration: 1.85, center: [0, 1.8], extent: 2.32, extentMax: 3.05,
   params: {
     radius: { default: 1.04, min: 0.64, max: 1.38, about: 'Radius of the open turns above the nozzle.' },
@@ -102,6 +102,7 @@ export default defineEffect({
     maypole: { about: 'Tall, close coils of pink and blue water for a festival fountain.', colors: ['#1ddcff', '#6143dc', '#ff4998', '#fff8d2'], params: { radius: 0.74, height: 4, turns: 2.85, width: 0.13 } },
     lagoon: { about: 'A low, wide turquoise curl with heavy beads for a shallow pool.', colors: ['#31dfa8', '#1164c0', '#57fff2'], params: { radius: 1.32, height: 2.85, turns: 1.52, bead: 0.105, width: 0.21 } },
     mist: { about: 'A fine fast jet with a broad spray of tiny drops.', params: { count: 180, bead: 0.055, travel: 0.47, scatter: 2.32, width: 0.095 }, parts: { sideJet: { off: true } } },
+    goldenWinding: { about: 'Thick golden liquid climbing in tight slow coils around a vertical axis, as if winding up a staff.', colors: ['#ffd700', '#d97706', '#ffb347', '#fff4c2'], params: { radius: 0.68, height: 3.95, turns: 2.9, width: 0.2, travel: 0.8, count: 78, scatter: 1, bead: 0.098 }, parts: { sideJet: { off: true } } },
   },
   build: fountain(false), reduced: fountain(true),
 });

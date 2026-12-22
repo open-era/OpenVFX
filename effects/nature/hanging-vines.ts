@@ -1,5 +1,5 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 // A travelling bend reaches the newest leaves last. The fixed bends remain in still air.
 function canopy(motion: number) {
@@ -22,11 +22,14 @@ function canopy(motion: number) {
       const lag = phase - across * 2.6 + fx.rand.next() * 0.32;
       const drift = (fx.rand.next() - 0.5) * 0.3;
       const wave = (t: number, u: number) => TAU * u + lag - 2.35 * t;
-      const point = (t: number, u: number): Vec2 => {
+      // The roots stand in a staggered row in depth, and the breeze swings each vine on an ellipse, not a flat arc.
+      const rootZ = (((i * 0.618 + 0.31) % 1) - 0.5) * span * 0.55;
+      const point = (t: number, u: number): Vec3 => {
         const a = wave(t, u);
         const sweep = motion * sway * t * (Math.sin(a) + 0.17 * Math.sin(2 * a - t));
         const twist = curl * (Math.sin(bend + 8 * t) - Math.sin(bend)) * (1 - t * 0.44);
-        return [root + drift * t + twist + sweep, -reach * t + 0.12 * sweep * sweep];
+        const surge = motion * sway * t * 0.8 * Math.cos(a + 0.4) + curl * 1.4 * Math.cos(bend + 6 * t) * t;
+        return [root + drift * t + twist + sweep, -reach * t + 0.12 * sweep * sweep, rootZ + surge];
       };
       fx.ribbon({ name: 'stems', path: point, head: 1, tail: 0, segments: 14,
         width: thickness * weight * edge, taper: t => 1.12 - 0.52 * t,
@@ -39,11 +42,12 @@ function canopy(motion: number) {
         const side = (j + i) % 2 === 0 ? 1 : -1;
         const size = leafSize * (0.85 + 0.3 * fx.rand.next()) * (1 - 0.32 * t) * (0.75 + 0.25 * weight);
         const angle = (tip ? 0.12 : 0.65 + fx.rand.next() * 0.65) * side;
-        const path = (s: number, u: number): Vec2 => {
-          const [x, y] = point(t, u);
+        const path = (s: number, u: number): Vec3 => {
+          const [x, y, z] = point(t, u);
           const a = wave(t, u);
           const tilt = angle + motion * sway * (0.44 * Math.cos(a) + 0.23 * Math.sin(2 * a + j)) + side * (0.38 - 0.7 * s);
-          return [x + size * s * Math.sin(tilt), y - size * s * Math.cos(tilt)];
+          // Each leaf also turns out of the vine's plane, alternately toward and away from the viewer.
+          return [x + size * s * Math.sin(tilt), y - size * s * Math.cos(tilt), z + size * s * 0.55 * side * Math.cos(a + j)];
         };
         fx.ribbon({ name: 'leaves', path, head: 1, tail: 0, segments: 4,
           width: size * 0.54, taper: s => Math.sin(Math.PI * s) ** 0.78 * (1.35 - 0.86 * s),
@@ -90,6 +94,14 @@ export default defineEffect({
       colors: ['#f5983c', '#983737', '#ffdc6b'], speed: 1.35, params: { count: 3, curl: 0.19, leaves: 6, sway: 0.64 } },
     overhang: { about: 'Short, slow ivy fringes a wide stone ledge.',
       speed: 0.7, params: { span: 4.7, length: 2.65, count: 6, sway: 0.15, leafSize: 0.39, leaves: 7 } },
+    hoses: { about: 'Thick dark rubber hoses with no foliage sway overhead in a light breeze.',
+      colors: ['#3c4550', '#12161b', '#5f6c7a'], speed: 0.9,
+      parts: { leaves: { off: true }, veins: { off: true }, stems: { size: 2.3 } },
+      params: { count: 4, span: 3.2, length: 3.7, sway: 0.5, curl: 0.19, thickness: 0.14 } },
+    hoseSwing: { about: 'Two nearly straight green garden hoses hang from hooks and swing gently in a light breeze.',
+      colors: ['#2e744a', '#123322', '#93b97c'], speed: 0.6,
+      parts: { leaves: { off: true }, veins: { off: true }, stems: { size: 2.3 } },
+      params: { count: 2, span: 2.2, length: 4.4, sway: 0.44, curl: 0.04, thickness: 0.14 } },
   },
   build: canopy(1),
   reduced: canopy(0.15),

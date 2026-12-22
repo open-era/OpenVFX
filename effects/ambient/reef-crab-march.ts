@@ -16,22 +16,40 @@ function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], q
     alpha: (u: number) => Math.max(0, Math.min(1, 2 - 2.5 * u)) };
   const edge = (s: number) => Math.sin(Math.PI * s) ** 0.4;
   const line = (s: number) => 2 * s - 1;
+  // Build shelf thickness behind the crabs' z = 0 walking line so every foot stays planted at 45 degrees.
+  fx.ribbon({
+    name: 'reef', color: ['secondary', 'secondary', 'primary'], glow: 0, segments: 24,
+    width: width * coral * 0.92, taper: s => edge(s) * (1 + 0.14 * Math.sin(s * 53)),
+    path: (s, u) => [width * line(s), width * (ridge(line(s), bend) - 0.72 * coral * edge(s)),
+      -width * (0.095 + 0.008 * Math.sin(tau * u + s * 6))],
+    close,
+  });
+  fx.ribbon({
+    name: 'reef', color: ['secondary', 'primary', 'secondary'], glow: 0, segments: 24,
+    width: width * coral * 0.96, taper: s => edge(s) * (1 + 0.16 * Math.sin(s * 59)),
+    path: (s, u) => [width * line(s), width * (ridge(line(s), bend) - 0.62 * coral * edge(s)),
+      -width * (0.048 + 0.006 * Math.sin(tau * u + s * 5))],
+    close,
+  });
   fx.ribbon({
     name: 'reef', color: ['secondary', 'primary', 'secondary'],
     width: width * coral, taper: s => edge(s) * (1 + 0.19 * Math.sin(s * 59) + 0.11 * Math.cos(s * 93)),
-    path: s => [width * line(s), width * (ridge(line(s), bend) - 0.56 * coral * edge(s))],
+    path: s => [width * line(s), width * (ridge(line(s), bend) - 0.56 * coral * edge(s)), 0],
     close,
   });
   fx.ribbon({
     name: 'reef', color: ['accent', 'core', 'accent'], glow: 0.45,
     width: u => width * coral * (0.26 + 0.07 * Math.sin(tau * u)), taper: edge,
-    path: s => [width * line(s), width * (ridge(line(s), bend) - 0.11 * coral * edge(s))],
+    path: s => [width * line(s), width * (ridge(line(s), bend) - 0.11 * coral * edge(s)), width * 0.022],
     close,
   });
   // Hanging fans below the lip keep the walking surface clear for the silhouettes.
   for (let i = 0; i < 4; i++) {
     const x = -0.78 + i * 0.49 + fx.rand.range(0, 1) * 0.07;
+    const baseZ = -0.02 - (i % 2) * 0.045;
     const sway = (s: number, u: number) => s * coral * (quiet ? 0.035 : 0.2) * Math.sin(tau * u + 5 * x);
+    const swayZ = (s: number, u: number, side: number) =>
+      width * (baseZ + s * coral * (side * 1.45 + (quiet ? 0.12 : 0.85) * Math.cos(tau * u + 5 * x)));
     const y = ridge(x, bend) - 0.52 * coral;
     const reach = coral * (1.1 + fx.rand.range(0, 1) * 1.15);
     for (const side of [-1, 1]) {
@@ -40,13 +58,13 @@ function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], q
       fx.ribbon({
         name: 'coral', color: ['secondary', 'secondary', 'accent'], width: width * coral * 0.53,
         taper: s => 1.1 - 0.65 * s + 0.21 * Math.sin(8 * s), close,
-        path: (s, u) => [width * (x + sway(s, u) + spread * (0.5 * s + 0.5 * s * s)), width * (y - length * s)],
+        path: (s, u) => [width * (x + sway(s, u) + spread * (0.5 * s + 0.5 * s * s)), width * (y - length * s), swayZ(s, u, side)],
       });
       if (side > 0) fx.ribbon({
         name: 'coral', color: ['secondary', 'accent', 'primary'], width: width * coral * 0.32,
         taper: s => 1 - 0.5 * s + 0.27 * s ** 8, close,
         path: (s, u) => [width * (x + sway(0.5 + 0.22 * s * s, u) + spread * (0.375 + 0.63 * Math.sin(1.7 * s))),
-          width * (y - length * (0.5 + 0.22 * s * s))],
+          width * (y - length * (0.5 + 0.22 * s * s)), swayZ(0.5 + 0.22 * s * s, u, -side)],
       });
     }
   }
@@ -56,11 +74,18 @@ function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], q
     beat: (u: number) => quiet ? 0.16 * Math.sin(tau * u) : tau * 2 * Math.round(steps) * u,
   };
   fx.shape(reefCrabs, {
-    name: 'crabs', size: width * 1.1, color: 'primary', color2: 'secondary', color3: 'accent',
-    p: walk, glow: 0.12, close: { alpha: close.alpha, p: { shell: close.size } },
+    name: 'crabs', size: width * 1.1, pos: [0, 0, -width * 0.022], facing: 'upright',
+    color: 'secondary', color2: 'secondary', color3: 'primary',
+    p: walk, glow: 0, close: { alpha: close.alpha, p: { shell: close.size } },
   });
   fx.shape(reefCrabs, {
-    name: 'lanterns', size: width * 1.1, color: 'accent', color2: 'core', color3: 'primary', glow: 0.94,
+    name: 'crabs', size: width * 1.1, pos: [0, 0, width * 0.012], facing: 'upright',
+    color: 'primary', color2: 'secondary', color3: 'accent',
+    p: walk, glow: 0, close: { alpha: close.alpha, p: { shell: close.size } },
+  });
+  fx.shape(reefCrabs, {
+    name: 'lanterns', size: width * 1.1, pos: [0, 0, width * 0.03], facing: 'upright',
+    color: 'accent', color2: 'core', color3: 'primary', glow: 0.94,
     p: { ...walk, lamps: 1 }, close: { alpha: close.alpha, p: { shell: close.size } },
   });
   fx.sound('bubble' as Parameters<typeof fx.sound>[0], { loop: true, volume: 0.12 });

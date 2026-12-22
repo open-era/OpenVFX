@@ -14,48 +14,57 @@ function build(fx: Fx<Controls>) {
   const front = (u: number) => calm ? 0.52 : clamp01((u - 0.065) / travel);
   const pressure = (u: number) => smooth(u / 0.12) * smooth((travel + 0.12 - u) / 0.12);
 
-  // Each point loses its oscillation as the front reaches it. The resting catenary stays put.
-  const path = (s: number, u: number): [number, number] => {
+  // Each point whips around a resting catenary bowed forward in depth, silencing as the front reaches it.
+  const bow = 0.14 * span;
+  const path = (s: number, u: number): [number, number, number] => {
     const live = smooth((s - front(u) + 0.018) / damping);
-    const vibration = Math.sin(TAU * (cycles * s + (calm ? 0 : 2.15 * u)) + phase) * (calm ? 0.16 : 1);
-    const y = amplitude * k * live * vibration * Math.sin(Math.PI * s);
-    return [span * (s - 0.5), y - 4 * sag * s * (1 - s)];
+    const theta = TAU * (cycles * s + (calm ? 0 : 2.15 * u)) + phase;
+    const amp = amplitude * k * live * (calm ? 0.16 : 1) * Math.sin(Math.PI * s);
+    const y = amp * Math.sin(theta) - 4 * sag * s * (1 - s);
+    const z = amp * 0.65 * Math.cos(theta) + 4 * bow * s * (1 - s);
+    return [span * (s - 0.5), y, z];
+  };
+  const shift = (dz: number, dy = 0) => (s: number, u: number): [number, number, number] => {
+    const [x, y, z] = path(s, u);
+    return [x, y + dy, z + dz];
   };
   const line = { dur: duration, path, segments: 96, tail: 0, head: 1, taper: () => 1, alpha: close, glow: 0 };
-  fx.ribbon({ ...line, name: 'jacket', width: u => 1.25 * size(u), color: 'secondary' });
+  fx.ribbon({ ...line, path: shift(-0.02), name: 'jacket', width: u => 1.25 * size(u), color: 'secondary' });
   fx.ribbon({ ...line, name: 'conductor', width: size, color: 'primary' });
-  fx.ribbon({ ...line, name: 'conductor', width: u => 0.4 * size(u), color: 'accent', glow: 0.35 });
+  fx.ribbon({ ...line, path: shift(0.015), name: 'conductor', width: u => 0.4 * size(u), color: 'accent', glow: 0.35 });
 
   // Keep a thin coloured bevel on the spent side so the shadow reads against a dark scene.
   const shadow = fx.recoloured('wake') ? 'secondary' : 'dark';
-  fx.ribbon({ ...line, name: 'wake', segments: 24, head: front, width: u => 1.06 * size(u), color: shadow });
+  fx.ribbon({ ...line, path: shift(0.024), name: 'wake', segments: 24, head: front, width: u => 1.06 * size(u), color: shadow });
   fx.ribbon({ ...line, name: 'wake', segments: 24, head: front, width: u => 0.21 * size(u), color: 'secondary',
     path: (s, u) => {
-      const [x, y] = path(s, u);
-      return [x, y + 0.29 * size(u)];
+      const [x, y, z] = path(s, u);
+      return [x, y + 0.29 * size(u), z + 0.032];
     } });
 
-  // Curved compression fronts pinch around the wire, the smaller echo trailing the first.
+  // Curved compression fronts bow around the wire in 3D, the smaller echo trailing the first.
   for (const echo of [0, 1]) {
     const swell = (u: number) => pressure(u) * smooth((front(u) * span + 0.04) / (crest * (0.58 + echo * 0.48)));
-    const arc = (s: number, u: number): [number, number] => {
-      const [x, y] = path(front(u), u);
+    const arc = (s: number, u: number): [number, number, number] => {
+      const [x, y, z] = path(front(u), u);
       const v = 2 * s - 1;
       const r = crest * k * swell(u);
-      return [x - r * (0.45 * echo + 0.53 * v * v), y + r * v * (1 - 0.35 * echo)];
+      return [x - r * (0.45 * echo + 0.53 * v * v), y + r * v * (1 - 0.35 * echo), z + 0.04 + r * 0.58 * (1 - v * v)];
     };
     const wave = { ...line, name: 'wave', path: arc, segments: 24, taper: (s: number) => Math.sin(Math.PI * s) ** 0.7 };
     fx.ribbon({ ...wave, width: u => (2.03 - echo * 0.79) * size(u) * swell(u),
       color: echo ? 'secondary' : ['accent', 'primary', 'accent'], glow: 0.18 });
-    fx.ribbon({ ...wave, width: u => (1.32 - echo * 0.6) * size(u) * swell(u),
+    fx.ribbon({ ...wave, path: (s, u) => { const [x, y, z] = arc(s, u); return [x, y, z + 0.02]; },
+      width: u => (1.32 - echo * 0.6) * size(u) * swell(u),
       color: fx.recoloured('wave') ? 'primary' : 'dark' });
   }
 
   for (const side of [-1, 1]) {
     const end = side * span * 0.5;
     for (const band of [0, 1]) {
-      fx.ribbon({ ...line, name: 'sockets', segments: 6, color: band ? 'accent' : 'secondary',
-        path: (s, u) => [end + side * size(u) * (0.82 * band - 0.48), (s - 0.5) * size(u) * (1.75 + band * 0.64)],
+      fx.ribbon({ ...line, name: 'sockets', segments: 8, color: band ? 'accent' : 'secondary',
+        path: (s, u) => [end + side * size(u) * (0.82 * band - 0.48), (s - 0.5) * size(u) * (1.75 + band * 0.64),
+          size(u) * (0.45 + 0.25 * band) * Math.sin(Math.PI * s)],
         width: u => size(u) * (band ? 0.77 : 1.28), taper: s => 0.86 + 0.14 * Math.sin(Math.PI * s) });
     }
   }

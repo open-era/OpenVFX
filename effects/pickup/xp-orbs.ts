@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys, lerp, ramp, Rng, TAU } from '../../core/index.ts';
-import type { Fx, Pen, Rgb, Role, SimIo, Vec2 } from '../../core/index.ts';
+import type { Fx, Pen, Rgb, Role, SimIo, Vec2, Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 
@@ -91,6 +91,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'pop',
+      facing: 'floor',
       dur: 0.2,
       size: popQuad,
       color: 'good',
@@ -101,6 +102,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'pop',
+      facing: 'floor',
       dur: 0.22,
       size: popQuad,
       color: 'good',
@@ -477,6 +479,61 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sim<State>({ name: 'orbs', init, step: (s, dt, t, _r, io) => step(s, dt, t, io), draw: (s, pen, t) => drawOrbs(s, pen, t) });
   fx.sim<State>({ name: 'blinks', init, step: (s, dt, t, _r, io) => step(s, dt, t, io), draw: (s, pen) => drawBlinks(s, pen) });
 
+  // Spatial 3D stream arcs and depth-distributed motes (auto-flattened on 2D so sim orbs stay unclipped at z = 0).
+  const streamSeed = new Rng(simSeed ^ 0x51a7);
+  const streamZ = Math.max(0.65, distance * 0.36) * (calm ? 0.35 : 1);
+  if (tailLen > 0) {
+    const streamCount = 4;
+    for (let i = 0; i < streamCount; i += 1) {
+      const a = streamSeed.angle() + (i / streamCount) * TAU * 0.25;
+      const rad = scatterRadius * (0.42 + 0.44 * streamSeed.next());
+      const sx = Math.cos(a) * rad;
+      const sy = Math.sin(a) * rad;
+      const at = SCATTER_TIME + pullDelay * (0.58 + 0.44 * (i / (streamCount - 1)));
+      const arrive = lerp(earliestArrive * 0.96, latestArrive * 0.92, i / (streamCount - 1));
+      const dur = Math.max(0.12, arrive - at);
+      const side = i % 2 === 0 ? 1 : -1;
+      const zAmp = streamZ * (0.78 + 0.55 * streamSeed.next()) * (i < 2 ? 1 : -1);
+      const arcCurve = side * Math.max(0.45, distance * 0.28) * arcAmt * (0.55 + 0.38 * streamSeed.next());
+      fx.ribbon({
+        name: 'tails', at, dur, segments: 20,
+        color: [tint('tails', i, 'good'), tint('tails', i + 1, hot)],
+        glow: soft ? 0.9 : 0,
+        alpha: keys([0, 0], [0.16, soft ? 0.68 : 0.78], [0.72, soft ? 0.58 : 0.66], [0.95, 0], [1, 0]),
+        width: (soft ? 0.145 : 0.088) * orbSize * Math.min(1, 0.42 + tailLen * 0.1),
+        head: (u) => u * u * (0.32 + 0.68 * u),
+        tail: (u) => Math.max(0, u * u * (0.32 + 0.68 * u) - 0.28 - Math.min(0.26, tailLen * 0.036)),
+        taper: (q) => 0.15 + 0.85 * q,
+        path: (q): Vec3 => {
+          const tgt = targetPos();
+          const dx = tgt[0] - sx;
+          const dy = tgt[1] - sy;
+          const len = Math.hypot(dx, dy) || 1;
+          const bend = Math.sin(q * Math.PI) * arcCurve;
+          return [
+            lerp(sx, tgt[0], q) + (-dy / len) * bend,
+            lerp(sy, tgt[1], q) + (dx / len) * bend,
+            Math.sin(q * Math.PI) * zAmp,
+          ];
+        },
+      });
+    }
+  }
+  fx.sprites({
+    name: 'orbs', sprite: soft ? 'glow' : 'mote',
+    count: Math.max(6, Math.min(12, Math.round(orbCount * 0.72))),
+    emit: 0.05, life: [Math.max(0.32, earliestArrive * 0.85), Math.max(0.45, latestArrive * 0.9)],
+    from: { shape: 'ring', r: scatterRadius * 0.76 },
+    depthOffset: (p) => (p.r[1] * 2 - 1) * scatterRadius * 0.98 * (calm ? 0.4 : 1),
+    speed: [0.18, 0.5], drag: 2.2,
+    pull: { get to() { return targetPos(); }, over: ease.inCubic },
+    size: (soft ? 0.2 : 0.105) * orbSize,
+    sizeOver: keys([0, 0.2], [0.2, 1], [0.78, 0.82], [1, 0]),
+    alpha: soft ? 0.72 : 0.88,
+    color: [tint('orbs', 0, 'good'), tint('orbs', 1, hot)],
+    glow: soft ? 0.92 : 0,
+  });
+
   // ---- 3. Final arrival ring on the player when the last orb lands (finishes cleanly before DURATION).
   const ringAt = latestArrive;
   const ringDur = 0.24;
@@ -485,6 +542,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'ring',
+      facing: 'floor',
       at: ringAt,
       dur: ringDur,
       pos: targetPos,
@@ -497,6 +555,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'ring',
+      facing: 'floor',
       at: ringAt,
       dur: ringDur,
       pos: targetPos,

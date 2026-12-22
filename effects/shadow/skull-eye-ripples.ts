@@ -54,7 +54,7 @@ export default defineEffect({
       const beat = Math.min(n - 1, Math.max(0, Math.round(t)));
       return 0.49 + 0.51 * Math.exp(-((t - beat) ** 2) * 13);
     };
-    fx.shape(hollowSkull, { name: 'skull', dur: life, size: face,
+    fx.shape(hollowSkull, { name: 'skull', dur: life, facing: 'upright', pos: [0, 0, -0.10 * skull * k], size: face,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.04,
       p: { spacing, jaw, crack, light: power } });
 
@@ -68,7 +68,9 @@ export default defineEffect({
       const fade = keys([0, 0], [0.075, 1], [0.53, 0.96], [0.93, 0]);
       const wobble = phase + 2.4 * i;
       for (const side of [-1, 1]) {
-        fx.shape(skullCrest, { name: 'ripples', at, dur, pos: [side * offset, 0],
+        // Send each pressure crest forward out of its eye socket into +z space.
+        fx.shape(skullCrest, { name: 'ripples', at, dur, facing: 'upright',
+          pos: (u) => [side * offset, 0, (0.04 + 0.56 * progress(u)) * k],
           size: [span, u => span(u) * depth], alpha: fade, glow: 0.52,
           color: 'secondary', color2: i % 2 ? 'primary' : 'accent', color3: 'core',
           p: { side, phase: wobble, travel: progress, bend,
@@ -79,7 +81,7 @@ export default defineEffect({
     }
 
     for (const side of [-1, 1]) {
-      fx.shape(skullBeacon, { name: 'eyes', dur: life, pos: u => [side * spacing * face(u), 0],
+      fx.shape(skullBeacon, { name: 'eyes', dur: life, facing: 'upright', pos: u => [side * spacing * face(u), 0, -0.02 * skull * k],
         size: u => iris * face(u) * (0.78 + 0.38 * power(u)), color: 'accent', color2: 'primary', color3: 'core', glow: 0.91,
         p: { power, flare: u => 0.26 + 0.68 * power(u) } });
     }

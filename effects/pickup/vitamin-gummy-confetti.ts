@@ -503,6 +503,8 @@ export default defineEffect({
   id: 'pickup.vitamin-gummy-confetti',
   title: 'Vitamin Gummy Confetti',
   category: 'pickup',
+  kind: 'debris',
+  objects: ['counter', 'bowl', 'octopus'],
   use: 'A playful gummy octopus slips from a tipped sweet bowl, tumbles end over end down a sloping counter with flicking tentacles and bounces twice before settling on its side. Use for cheerful pickups, sweet treats or loot drops.',
   find: {
     en: [
@@ -592,6 +594,12 @@ export default defineEffect({
       scale: 0.78,
       speed: 1.35,
       params: { gummySize: 0.36, bounceHeight: 0.48, confetti: 12, tumbleSpin: 2.8 },
+    },
+    pinataBurst: {
+      about: 'A festive shower of three spinning gummy octopuses bursting out with high bright bounces and a dense flutter of candy confetti.',
+      colors: ['#ff4fa3', '#ffb52e', '#34d6ff', '#fff3d9'],
+      params: { fallCount: 3, bounceHeight: 1.35, tumbleSpin: 4.5, gummySize: 0.62, tentacleFlick: 1.9, confetti: 52, gummyGloss: 1.45, counterSlope: 0.42 },
+      speed: 1.15,
     },
   },
   build(fx) {

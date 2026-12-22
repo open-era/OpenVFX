@@ -1,5 +1,5 @@
 import { defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx } from '../../core/index.ts';
 import { chartTrack, chartWorld } from '../../shapes/tech-hologram-orrery.ts';
 
 type Controls = 'radius' | 'planet' | 'spread' | 'speed' | 'unfold' | 'ticks' | 'weight' | 'satellite';
@@ -19,6 +19,7 @@ function projection(calm: boolean) {
     const span = 0.31 / unfold;
 
     // Open like a fan from one horizontal line; close from the outside in.
+    const yaws = [0.62, -0.3, 0.22];
     const tracks = [0, 1, 2].map(i => {
       const start = 0.025 + 0.042 * i;
       const open = (u: number) => progress(u, start, start + span);
@@ -27,19 +28,25 @@ function projection(calm: boolean) {
       const tilt = (u: number) => (i === 1 ? -0.92 : i === 2 ? 0.42 : 1.23) * spread * open(u) * fold(u) + drift;
       const depth = (u: number) => 0.12 + (0.27 + 0.08 * i) * open(u);
       const phase = (u: number) => seed + i * 2.1 + (i === 1 ? -0.72 : 0.94 - i * 0.23) * turn(u);
-      const position = (u: number): Vec2 => {
+      const yaw = yaws[i]!;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const facing: [number, number, number] = [sy, 0, cy];
+      const position = (u: number): [number, number, number] => {
         const x = 0.85 * size(u) * Math.cos(phase(u));
         const y = 0.85 * size(u) * depth(u) * Math.sin(phase(u));
         const t = tilt(u);
-        return [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)];
+        const lx = x * Math.cos(t) - y * Math.sin(t);
+        const ly = x * Math.sin(t) + y * Math.cos(t);
+        return [lx, ly, -lx * sy];
       };
-      return { open, fold, size, tilt, depth, phase, position };
+      return { open, fold, size, tilt, depth, phase, position, facing };
     });
 
     for (const side of [1, -1]) {
       if (side < 0) {
         fx.shape(chartWorld, {
           name: 'planet', dur: duration, size: u => globeScale * planet * body(u), rot: -0.28,
+          facing: 'camera', pos: [0, 0, 0],
           color: 'primary', color2: 'secondary', color3: 'core', glow: soft ? 0.17 : 0,
           p: { spin: u => seed + turn(u), detail: 1 },
         });
@@ -47,6 +54,7 @@ function projection(calm: boolean) {
       for (const [i, track] of tracks.entries()) {
         fx.shape(chartTrack, {
           name: i === 2 ? 'outerDial' : 'orbitRings', dur: duration, size: track.size,
+          facing: track.facing, pos: [0, 0, 0],
           color: i === 1 ? 'accent' : 'primary', color2: i === 1 ? 'secondary' : 'accent',
           color3: 'core', glow: soft ? 0.56 : 0,
           p: { tilt: track.tilt, depth: track.depth, side, phase: track.phase,
@@ -58,6 +66,7 @@ function projection(calm: boolean) {
         const track = tracks[i]!;
         fx.shape(chartWorld, {
           name: 'satellites', dur: duration, pos: track.position, rot: i === 1 ? 0.57 : -0.45,
+          facing: 'camera',
           size: u => {
             // Only change depth order where the planet is clear of the central globe.
             const rear = Math.sin(track.phase(u)) >= 0;
@@ -104,6 +113,14 @@ export default defineEffect({
     quickScan: { about: 'A compact green scanner opens quickly with heavy divisions and no moons.',
       colors: ['#4effad', '#156484', '#d6fc66'], speed: 1.5, parts: { satellites: { off: true } },
       params: { radius: 2.38, unfold: 1.6, weight: 0.029, ticks: 14 } },
+    blueFilter: { about: 'A glowing blue hologram whose tightly stacked rings and finely segmented dial read as a spinning filter mesh.',
+      colors: ['#2ea6ff', '#0a2c78', '#1d7fe0', '#7ad4ff'], glow: 1.25,
+      params: { radius: 2.56, spread: 0.36, speed: 1.65, unfold: 1.25, ticks: 48, weight: 0.03, satellite: 0.26 },
+      parts: { planet: { off: true }, satellites: { off: true } } },
+    roomStack: { about: 'A rotating stack of thin mint-green holographic levels reads as layered room plans for a building scanner.',
+      colors: ['#5cffd0', '#0b4a4a', '#ccffe8', '#8ff7ff'], glow: 1.0,
+      params: { radius: 2.9, spread: 0.36, speed: 0.9, unfold: 1.45, ticks: 42, weight: 0.019 },
+      parts: { planet: { off: true }, satellites: { off: true } } },
   },
   build: projection(false),
   reduced: projection(true),

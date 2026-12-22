@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const grassFan = defineShape({
   name: 'grass-fan',
   about: 'A row of tufts with five curved blades sharing each root.',
-  params: { bend: 0, shade: 1, seed: 0, rows: 8, height: 1.65, half: 2.2, base: -0.61 },
+  params: { bend: 0, shade: 1, seed: 0, rows: 8, height: 1.65, half: 2.2, base: -0.61, slot: -1, slots: 1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = uv * vec2(p_half + 0.68, 1.32 + p_height*0.5);
   float slot = (q.x/p_half+1.0)*0.5*p_rows;
@@ -11,7 +11,9 @@ export const grassFan = defineShape({
   vec3 leaf = c0;
   for (int j = -1; j <= 1; j++) {
     float k = floor(slot) + float(j);
-    float valid = step(0.0,k)*(1.0-step(p_rows,k));
+    float rem = k - p_slots * floor((k + 0.25) / p_slots);
+    float inSlot = p_slot < 0.0 ? 1.0 : step(abs(rem - p_slot), 0.25);
+    float valid = step(0.0,k)*(1.0-step(p_rows,k))*inSlot;
     float f = (k+0.5)*2.0/p_rows-1.0;
     float seed = hash21(vec2(k, p_seed*20.0));
     float h = (q.y - p_base - 0.21*f*f - 0.1*(seed-0.5)) / (p_height*(0.77+0.27*seed));
@@ -39,7 +41,7 @@ export const grassFan = defineShape({
 export const grassLight = defineShape({
   name: 'grass-light',
   about: 'Staggered dots with independent pulses and a wave of closing circles.',
-  params: { half: 2.2, count: 10, pulse: 0.6, radius: 0.14, beats: 2, seed: 0, intro: 0, calm: 0 },
+  params: { half: 2.2, count: 10, pulse: 0.6, radius: 0.14, beats: 2, seed: 0, intro: 0, calm: 0, slot: -1, slots: 1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = uv * vec2(p_half + 0.68, 1.36);
   float slot = (q.x/p_half+1.0)*0.5*p_count;
@@ -47,7 +49,9 @@ export const grassLight = defineShape({
   vec3 tint = c0;
   for (int j = -3; j <= 3; j++) {
     float k = floor(slot)+float(j);
-    float valid = step(0.0,k)*(1.0-step(p_count,k));
+    float rem = k - p_slots * floor((k + 0.25) / p_slots);
+    float inSlot = p_slot < 0.0 ? 1.0 : step(abs(rem - p_slot), 0.25);
+    float valid = step(0.0,k)*(1.0-step(p_count,k))*inSlot;
     float r = hash21(vec2(k, p_seed*20.0));
     float s = hash21(vec2(k+2.0, 11.0+p_seed*15.0));
     float f = (k+0.3+0.4*r)*2.0/p_count-1.0;

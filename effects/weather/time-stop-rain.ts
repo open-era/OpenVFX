@@ -17,6 +17,7 @@ function shower(fx: Fx<Params>, calm: boolean) {
     const count = Math.max(1, Math.round(p.count * share * fx.intensity));
     fx.sim({
       name,
+      facing: 'upright',
       init(rng) {
         const offset = rng.next();
         return Array.from({ length: count }, (_, i) => {
@@ -61,22 +62,23 @@ function shower(fx: Fx<Params>, calm: boolean) {
           const angle = v > 0.001 ? Math.atan2(-d.vy, -d.vx) : Math.PI / 2;
           const x = d.x, y = d.y;
           const dx = Math.cos(angle), dy = Math.sin(angle);
+          const mz = (d.z - 0.94) * p.span * 1.05 + (d.phase - 0.5) * 0.45;
           const length = Math.min(r * p.trail * stretch, (2.52 - Math.abs(y)) * 0.47);
           if (length > 0.01) {
-            pen.mark({ x: x + dx * length, y: y + dy * length, sprite: 'streak', size: r * 0.28,
+            pen.mark({ x: x + dx * length, y: y + dy * length, z: mz, sprite: 'streak', size: r * 0.28,
               aspect: 3.65 * length / r, rot: angle + Math.PI, color: tint, glow: 0.4 });
           }
           const elongation = 1.22 + 0.72 * stretch;
-          pen.mark({ x, y, size: r, aspect: elongation, rot: angle + Math.PI, sprite: 'drop', color: tint, glow: 0.14 });
-          pen.mark({ x: x - dx * r * 0.2, y: y - dy * r * 0.2, size: r * 0.65,
+          pen.mark({ x, y, z: mz, size: r, aspect: elongation, rot: angle + Math.PI, sprite: 'drop', color: tint, glow: 0.14 });
+          pen.mark({ x: x - dx * r * 0.2, y: y - dy * r * 0.2, z: mz + 0.008, size: r * 0.65,
             aspect: elongation * 0.92, rot: angle + Math.PI, sprite: 'drop', color: inside, glow: 0.37 });
           const sparkle = clamp01(1 - Math.abs((t - stop) / p.pause - (0.16 + d.phase * 0.62)) * 5);
           const shine = r * (0.26 + p.glint * sparkle * (calm ? 0.32 : 1));
           const sx = x - r * 0.34, sy = y + r * 0.24;
           if (!flat && sparkle > 0) {
-            pen.mark({ x: sx, y: sy, sprite: 'glow', size: shine * 2.4, color: inside, glow: 1, alpha: 0.42 * sparkle });
+            pen.mark({ x: sx, y: sy, z: mz + 0.014, sprite: 'glow', size: shine * 2.4, color: inside, glow: 1, alpha: 0.42 * sparkle });
           }
-          pen.mark({ x: sx, y: sy, sprite: sparkle > 0 ? 'star' : 'disc', size: shine, color: 'core', glow: 0.75 });
+          pen.mark({ x: sx, y: sy, z: mz + 0.016, sprite: sparkle > 0 ? 'star' : 'disc', size: shine, color: 'core', glow: 0.75 });
         }
         for (let i = 0; i < n; ++i) paint(drops[i]!);
       },
@@ -117,6 +119,8 @@ export default defineEffect({
     cloudburst: { about: 'A heavy shower with long fast streaks and a short interruption.', params: { count: 63, speed: 7, trail: 2.35, pause: 0.52, radius: 0.083 } },
     crystal: { about: 'Large, widely spaced blue jewels linger in a drawn-out time stop.', colors: ['#51c8ff', '#405fcf', '#87fff5'], params: { count: 19, radius: 0.148, pause: 1.21, glint: 1.57 }, speed: 0.8 },
     sunshower: { about: 'A narrow shaft of golden drizzle gleams against the sunset.', colors: ['#ffbf4c', '#de6525', '#fff1a3'], params: { span: 1.24, speed: 3.1, trail: 0.8, count: 26 } },
+    pearl: { about: 'Round pearly beads swell and glint as they hang in a long, gentle time stop.', colors: ['#ffe6cf', '#cbb2ff', '#ffc1d9'], params: { count: 30, radius: 0.144, speed: 2.8, pause: 1.22, glint: 1.65, trail: 0.65 } },
+    stutter: { about: 'The time stop breaks into a series of jerky stop-start steps as the shower resumes.', colors: ['#e8eeff', '#7b6ed6', '#ffffff'], fps: 4, params: { count: 46, radius: 0.115, speed: 6.2, pause: 0.62, trail: 2.2, glint: 1.45 } },
   },
   build(fx) { shower(fx, false); },
   reduced(fx) { shower(fx, true); },

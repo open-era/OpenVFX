@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
 import { tidalSpiral } from '../../shapes/tidal-spiral.ts';
 
@@ -20,12 +20,26 @@ function pool(fx: Fx<Param>, calm: boolean): void {
   // ---- The water: a slow spiral of current that turns whole turns each period, so the loop joins.
   const turn = (u: number): number => start + (calm ? 0 : TAU * u);
   fx.shape(tidalSpiral, {
-    name: 'water', size: [R, R * TILT], close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.12,
+    name: 'water', space: 'ground', pos: [0, 0, 0.04], size: [R, R * TILT], close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.12,
     p: { turn, eye, curl: fx.p.curl, arms: 3, rough: 0.7, surge: 0.4 },
   });
   fx.shape(tidalSpiral, {
-    name: 'foam', size: [R, R * TILT], close, color: 'accent', color2: 'core', glow: 0.8,
+    name: 'foam', space: 'ground', pos: [0, 0, 0.075], size: [R, R * TILT], close, color: 'accent', color2: 'core', glow: 0.8,
     p: { turn, eye, curl: fx.p.curl, arms: 3, rough: 0.7, surge: 0.4, foam: 1 },
+  });
+  fx.ribbon({
+    name: 'water', space: 'ground', segments: 42, glow: 0.4,
+    color: ['accent', 'primary', 'secondary'],
+    width: 0.055 * R,
+    alpha: 0.46,
+    taper: s => Math.sin(Math.PI * s) ** 0.5,
+    close: { size: close.size, alpha: keys([0, 1], [0.5, 1], [0.82, 0]) },
+    path: (s, u): Vec3 => {
+      const r = R * (eye * 1.15 + (0.88 - eye * 1.15) * (1 - s));
+      const a = turn(u) - fx.p.curl * (1 - s) * 0.9 - TAU * 1.2 * s;
+      const h = 0.06 + 0.34 * (1 - s) ** 1.35;
+      return [r * Math.cos(a), TILT * r * Math.sin(a), h];
+    },
   });
 
   // ---- The coins: each rides one lap of a tightening spiral, turning over, and slips under at the eye.
@@ -43,10 +57,11 @@ function pool(fx: Fx<Param>, calm: boolean): void {
     const intro = (k: number): number => ease.smooth(clamp01(k / 0.07));
     const alive = (k: number): number => intro(k) * (1 - sink(k)) * (calm ? 1 : 1);
     const angle = (k: number): number => a0 - (calm ? 0.35 : 1) * TAU * turns * (k + 0.7 * k * k);
-    const pos = (u: number): [number, number] => {
+    const pos = (u: number): Vec3 => {
       const k = v(u);
       const r = rad(k);
-      return [r * Math.cos(angle(k)), TILT * r * Math.sin(angle(k)) - 0.28 * face * 3 * sink(k)];
+      const bob = calm ? 0 : 0.04 * Math.sin(TAU * k * 2 + a0);
+      return [r * Math.cos(angle(k)), TILT * r * Math.sin(angle(k)) - 0.28 * face * 3 * sink(k), 0.11 + 0.24 * (1 - k) * (1 - sink(k)) + bob];
     };
     const wide = (u: number): number => {
       const k = v(u);
@@ -58,7 +73,7 @@ function pool(fx: Fx<Param>, calm: boolean): void {
       return face * (0.8 + 0.2 * Math.abs(Math.sin(Math.PI * flip * k))) * alive(k) * (1 - 0.35 * sink(k));
     };
     fx.shape(disc, {
-      name: 'coins', size: [wide, tall], pos, close, color: 'gold', color2: 'core', glow: 0.4,
+      name: 'coins', space: 'ground', size: [wide, tall], pos, close, color: 'gold', color2: 'core', glow: 0.4,
       p: { radius: 0.6, hole: -0.1, bloom: 0.3 },
     });
   }
@@ -67,20 +82,22 @@ function pool(fx: Fx<Param>, calm: boolean): void {
   const eyeSize = R * (0.12 + eye * 0.9);
   if (soft) {
     fx.shape(glow, {
-      name: 'eye', size: [eyeSize * 2.2, eyeSize * 2.2 * TILT], color: 'core', color2: 'primary', close,
+      name: 'eye', space: 'ground', pos: [0, 0, 0.02], size: [eyeSize * 2.2, eyeSize * 2.2 * TILT], color: 'core', color2: 'primary', close,
       alpha: (u: number) => 0.45 + 0.3 * Math.sin(TAU * u * 3 + 1), glow: 1, p: { power: 1.8 },
     });
   } else {
     fx.shape(disc, {
-      name: 'eye', size: [eyeSize, eyeSize * TILT], color: 'core', color2: 'core', close, glow: 0, p: { radius: 0.8, hole: -0.1, bloom: 0 },
+      name: 'eye', space: 'ground', pos: [0, 0, 0.02], size: [eyeSize, eyeSize * TILT], color: 'core', color2: 'core', close, glow: 0, p: { radius: 0.8, hole: -0.1, bloom: 0 },
     });
   }
 
   // ---- The shimmer: sparkles flicking on over the water as the coins catch the light. Lives of 0.5 s divide the period.
   if (fx.p.shimmer >= 1) {
     fx.sprites({
-      name: 'shimmer', sprite: 'flare', rate: fx.p.shimmer * fx.intensity * (calm ? 0.6 : 1), life: [0.3, 0.5],
-      from: { shape: 'box', w: 1.5 * R, h: 1.5 * R * TILT, at: [0, 0] }, speed: [0, 0.3], size: [0.07, 0.16],
+      name: 'shimmer', space: 'ground', sprite: 'flare', rate: fx.p.shimmer * fx.intensity * (calm ? 0.6 : 1), life: [0.3, 0.5],
+      from: { shape: 'box', w: 1.5 * R, h: 1.5 * R * TILT, at: [0, 0] },
+      depthOffset: p => 0.08 + p.r[1] * 0.34 * R,
+      speed: [0, 0.3], size: [0.07, 0.16],
       sizeOver: bump(0.4), rot: [0, 1.5], color: ['core', 'accent', 'core', 'primary'], glow: 1, alphaOver: flat ? fade(0, 0) : bump(0.4),
       close: { size: keys([0, 1], [0.35, 0]) },
     });

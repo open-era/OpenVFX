@@ -54,7 +54,8 @@ export default defineEffect({
       const start = 0.14 + t * sweep;
       const end = duration - 0.1 - 0.31 * (1 - t);
       const offset = i - (n - 1) / 2;
-      const pos: [number, number] = [offset * run, offset * (rise + back) + 0.5 * (rise - back) + tilt * run * 0.5];
+      const z = -offset * 0.42;
+      const pos: [number, number, number] = [offset * run, offset * (rise + back) + 0.5 * (rise - back) + tilt * run * 0.5, z];
       const fleck = fx.rand.range(-0.76, 0.76);
       const focus = (u: number) => smooth((u * end - start) / settle);
       const visible = (u: number) => smooth(u * end / 0.17) * smooth((1 - u) * end / 0.37);
@@ -62,19 +63,19 @@ export default defineEffect({
       const gleamTime = Math.min(settle + 0.18, 2.3 * sweep / (n - 1));
       const gleamAt = start + 0.76 * settle - 0.42 * gleamTime;
       const size: [number, number] = [boxX, boxY];
-      const block = { pos, dur: end, size };
+      const block = { facing: 'upright' as const, pos, dur: end, size };
       const p = { half, run, back, rise, tilt, blur, focus, fleck };
       fx.shape(focusStep, {
         ...block, name: 'stairs', color: 'primary', color2: 'secondary', color3: 'accent',
         alpha: visible, glow: 0.08 * k, p: { ...p, layer: 0 },
       });
-      const gleam = { pos, size, at: gleamAt, dur: gleamTime, alpha: fx.look.solid > 0 ? 1 : shine };
+      const gleam = { facing: 'upright' as const, size, at: gleamAt, dur: gleamTime, alpha: fx.look.solid > 0 ? 1 : shine };
       fx.shape(focusStep, {
-        ...gleam, name: 'edge', color: 'core', color2: 'accent',
+        ...gleam, pos: [pos[0], pos[1], z + 0.025], name: 'edge', color: 'core', color2: 'accent',
         glow: 0.52 * k, p: { ...p, layer: 1, shine },
       });
       fx.shape(focusStep, {
-        ...gleam, name: 'glint', color: 'core', color2: 'primary',
+        ...gleam, pos: [pos[0], pos[1], z + 0.045], name: 'glint', color: 'core', color2: 'primary',
         glow: 0.74 * k, p: { ...p, layer: 2, shine },
       });
       fx.sound('sparkle', { at: start + settle * 0.76, volume: 0.18, pitch: 0.72 + 0.62 * t });

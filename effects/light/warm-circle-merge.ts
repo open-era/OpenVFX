@@ -42,6 +42,12 @@ export default defineEffect({
       params: { count: 4, spread: 1.1, rim: 0.26, turn: 0.86 }, parts: { ripple: { off: true } },
       colors: ['#64baff', '#4154bf', '#9df7ff', '#f5fcff'],
     },
+    mirrorGlints: {
+      about: 'Two crisp white-gold rings of mirrored sunlight slide across and snap into one hot glint.',
+      params: { count: 2, spread: 1.88, radius: 0.41, turn: 0.48, join: 0.62, rim: 0.31, swell: 1.78, echo: 1.88 },
+      speed: 1.12, parts: { halos: { off: true }, gleam: { size: 1.35 } },
+      colors: ['#fff3cc', '#c98222', '#cfeaff', '#ffffff'],
+    },
   },
   build(fx) {
     const { count, spread, radius, turn, join, rim, swell, echo } = fx.p as Record<

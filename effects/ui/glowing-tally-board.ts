@@ -75,7 +75,7 @@ export default defineEffect({
   duration: 2,
   extent: 1.66,
   extentMax: 1.75,
-  kind: 'glow',
+  kind: 'glyph',
   objects: ['board'],
   params: {
     count: { default: 5, min: 2, max: 5, about: 'Number of marks with a diagonal fifth stroke.' },
@@ -102,6 +102,14 @@ export default defineEffect({
       about: 'A heavy red frame holds five thin crimson scratches for the final strike.',
       colors: ['#ff5340', '#601257', '#ffaa48'],
       params: { thickness: 0.032, rim: 0.14, spacing: 0.78, sparks: 2 },
+    },
+    tiltedBoard: {
+      about: 'The whole tally board leans at a clear angle with its marks as a final score settles.',
+      parts: {
+        board: { rotation: 0.18 },
+        ticks: { rotation: 0.18 },
+        sparks: { rotation: 0.18 },
+      },
     },
   },
   build(fx) { tally(fx, false); },

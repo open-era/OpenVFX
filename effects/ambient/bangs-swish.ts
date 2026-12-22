@@ -48,43 +48,49 @@ export default defineEffect({
     const scale = (u: number) => smooth(u / 0.105) * (1 - smooth((u - 0.74) / 0.22));
     const alpha = (u: number) => 1 - smooth((u - 0.86) / 0.10);
     const power = Math.min(1.16, Math.sqrt(fx.intensity));
-    fx.shape(fringePortrait, {
-      name: 'portrait', dur, size: scale, color: 'core', color2: 'secondary', color3: 'accent', glow: 0,
-      p: {
-        blink: u => calm ? 0 : smooth((u * flick - 0.23) / 0.065) - smooth((u * flick - 0.31) / 0.08),
-        glance: u => 0.038 * sweep(u * flick, calm),
-      },
-    });
-    // Lay the leeward locks down first. The anchored roots fan out from a point left of centre.
+    // Stack tight upright portrait slices in Z so the head carries real 3D thickness behind the bangs.
+    for (const z of [-0.12, -0.08, -0.04, 0]) {
+      fx.shape(fringePortrait, {
+        name: 'portrait', facing: 'upright', pos: u => [0, 0, z * scale(u)],
+        dur, size: scale, color: 'core', color2: 'secondary', color3: 'accent', glow: 0,
+        p: {
+          blink: u => calm ? 0 : smooth((u * flick - 0.23) / 0.065) - smooth((u * flick - 0.31) / 0.08),
+          glance: u => 0.038 * sweep(u * flick, calm),
+        },
+      });
+    }
+    // Lay the leeward locks down first. The anchored roots curve around the brow and tips lift forward in Z.
     for (let i = count - 1; i >= 0; i--) {
       const a = i / (count - 1);
       const side = 2 * a - 1;
       const rootX = side * 0.4 - 0.055;
       const rootY = 0.785 - 0.65 * rootX * rootX;
+      const browZ = 0.04 + 0.095 * (1 - side * side);
       const drop = length * fx.rand.range(0.9, 1.07) * (1 - 0.09 * side * side);
       const span = (1.86 / count) * fullness * fx.rand.range(0.9, 1.12);
       const delay = a * 0.055 + fx.rand.range(-0.012, 0.012);
       const bend = curl * fx.rand.range(0.72, 1.27);
       const tilt = side * 0.22 + fx.rand.range(-0.046, 0.046);
       const stripe = fx.rand.range(0.19, 0.32);
-      const point = (s: number, u: number, offset: number): [number, number] => {
+      const point = (s: number, u: number, offset: number, zBias: number): [number, number, number] => {
         const wave = sweep(u * flick - delay - s * 0.078, calm);
         const drift = wave * reach * power * (0.94 - 0.28 * side * side);
         const x = rootX + tilt * s + drift * s * s + bend * s * (2.2 * s - 1.45) + offset;
         // Lift the shorter tips less so the silhouette fans out instead of folding back on itself.
         const lift = Math.min(0.54 * drift, drop * 0.44) * (1 - 0.26 * side);
         const y = rootY - drop * s + lift * s * s;
+        const z = browZ + 0.055 * s + 0.085 * Math.abs(wave) * s * s + zBias;
         const k = scale(u);
-        return [k * x, k * y];
+        return [k * x, k * y, k * z];
       };
       const taper = (s: number) => Math.pow(Math.sin(Math.PI * s), 0.68) * (1.53 - 0.95 * s);
       fx.ribbon({ name: 'underlocks', dur, segments: 18, head: 1, tail: 0, alpha, glow: 0,
-        path: (s, u) => point(s, u, -0.007 * s), width: u => span * 1.07 * scale(u), taper, color: ['secondary', 'primary', 'secondary'] });
+        path: (s, u) => point(s, u, -0.007 * s, -0.022), width: u => span * 1.07 * scale(u), taper, color: ['secondary', 'primary', 'secondary'] });
       fx.ribbon({ name: 'bangs', dur, segments: 18, head: 1, tail: 0, alpha, glow: 0,
-        path: (s, u) => point(0.93 * s, u, 0), width: u => span * scale(u), taper,
+        path: (s, u) => point(0.93 * s, u, 0, 0), width: u => span * scale(u), taper,
         color: ['secondary', 'primary', 'primary', 'accent'] });
       fx.ribbon({ name: 'sheen', dur, segments: 9, head: 1, tail: 0, alpha, glow: 0.1,
-        path: (s, u) => point(stripe + 0.26 * s + 0.055 * sweep(u * flick - delay, calm), u, -span * 0.13),
+        path: (s, u) => point(stripe + 0.26 * s + 0.055 * sweep(u * flick - delay, calm), u, -span * 0.13, 0.018),
         width: u => span * shine * scale(u), taper: s => Math.sin(Math.PI * s), color: ['accent', 'core', 'accent'] });
     }
     fx.sound('whoosh', { at: dur * 0.2 / flick, volume: 0.24, pitch: 1.38 });

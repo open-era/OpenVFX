@@ -77,6 +77,7 @@ export default defineEffect({
     dropRefill: { about: 'The signal drops to empty and then lights back up a step at a time.', params: { loss: 1, beats: 1, depth: 0.38 } },
     compact: { about: 'Three broad rounded steps pulse together for a small phone display.', params: { count: 3, width: 1.9, height: 1.65, corner: 0.7, lag: 0 } },
     relay: { about: 'Four slim blue steps pass a bright wave along a radio link.', colors: ['#30baff', '#2453ba', '#91f6ff'], params: { count: 4, gap: 0.42, lag: 0.44, beats: 3, shine: 0.18 } },
+    offline: { about: 'Dim grey steps breathe slowly all at once for a disconnected offline status.', colors: ['#9aa5ae', '#48525b', '#d9e1e8'], brightness: 0.85, speed: 0.5, parts: { glints: { off: true } }, params: { beats: 1, lag: 0, depth: 1, loss: 0 } },
   },
   build: reception(false), reduced: reception(true),
 });

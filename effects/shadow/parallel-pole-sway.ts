@@ -66,6 +66,12 @@ export default defineEffect({
       colors: ['#ce827b', '#49315e', '#ffcb93'], speed: 0.58,
       params: { count: 4, thickness: 0.053, swing: 0.18, reach: 1.25, softness: 0.84 },
     },
+    hullScaffold: {
+      about: 'Long parallel scaffold shadows swing across a ship hull with no ground patch or sockets beneath them.',
+      colors: ['#a9c4dc', '#16283e', '#ffd29a'], speed: 0.86,
+      params: { count: 7, span: 1.08, reach: 1.25, thickness: 0.048, swing: 0.43, gust: 0.46, softness: 0.3, radius: 3.0 },
+      parts: { ground: { off: true }, footings: { off: true } },
+    },
   },
   build: project(false), reduced: project(true),
 });

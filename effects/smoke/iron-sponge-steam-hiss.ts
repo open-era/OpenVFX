@@ -409,6 +409,23 @@ export default defineEffect({
       speed: 1.36,
       params: { spongeSize: 0.72, plumeSpread: 1.0, hissTime: 0.54, steamPuffCount: 14 },
     },
+    wipeSteamPuffs: {
+      about: 'Brief pale steam puffs popping one after another along a short wipe across the bench, with no pad, ring or droplets.',
+      colors: ['#dce9ee', '#93aab5', '#ffffff', '#f7fbfc'],
+      scale: 0.94,
+      speed: 1.0,
+      glow: 0.5,
+      params: { spongeSize: 0.62, spongeDamp: 1.0, plumeSpread: 1.6, riseHeight: 0.9, steamPuffCount: 20, sizzleDrops: 0, wispCurl: 0.35, hissTime: 0.62 },
+      parts: {
+        sponge: { off: true },
+        kissRing: { off: true },
+        sizzleDrops: { off: true },
+        light: { off: true },
+        fluxWisps: { off: true },
+        steamDome: { offset: [-0.32, 0.02], size: 0.94 },
+        steamPuffs: { offset: [0.14, 0.06], delay: 0.14, size: 1.04 },
+      },
+    },
   },
   build(fx) {
     buildSteamHiss(fx, false);

@@ -18,6 +18,8 @@ export default defineEffect({
   id: 'nature.nature-documentary',
   title: 'Time-lapse bloom',
   category: 'nature',
+  kind: 'growth',
+  objects: [],
   use: 'A flower opens and closes through a compressed day while the sun crosses the sky and the stem leans after it. Play it where a plant stands, as a growth, season or calm nature moment, and stop it when done.',
   find: {
     en: ['time-lapse', 'flower', 'bloom', 'bud opening', 'blossom', 'petals', 'sunflower', 'nature documentary', 'growth', 'garden'],
@@ -62,6 +64,13 @@ export default defineEffect({
       colors: ['#9fd8ff', '#3a6fb0', '#dff6ff', '#ffffff'],
       params: { sunSize: 0.7, pollen: 0, bloom: 0.8 },
       parts: { sun: { opacity: 0.7 } },
+    },
+    bassBloom: {
+      about: 'A colourful flower that snaps its petals wide in two sharp beats and shuts again, pulsing like a bloom on a bass line.',
+      colors: ['#ff2380', '#14d6b0', '#ff7a2d', '#fff066'],
+      speed: 1.6,
+      params: { petals: 10, steps: 2, stagger: 0.05, speedRamp: 0, tilt: 0.2, headSize: 1.25, pollen: 10 },
+      parts: { sun: { off: true }, stem: { colors: '#22e07a' } },
     },
   },
   build(fx) {

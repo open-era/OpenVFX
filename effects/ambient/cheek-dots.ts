@@ -44,6 +44,7 @@ export default defineEffect({
     const strength = Math.sqrt(fx.intensity);
     const n = Math.min(spots.length, Math.max(4, Math.round(count * strength)));
     const reach = Math.min(spread, spacing * 0.77);
+    const domeR = spacing + reach;
     const r = Math.min(radius, reach * 0.3) * (0.68 + 0.32 * strength);
     const flat = fx.look.solid > 0;
     for (const side of [-1, 1]) {
@@ -64,7 +65,13 @@ export default defineEffect({
           name, at, dur,
           pos: u => {
             const f = 0.48 + 0.52 * open(u);
-            return [side * (spacing + dx * f), dy * f];
+            const px = side * (spacing + dx * f);
+            const py = dy * f;
+            const nx = px / Math.max(domeR, 0.1);
+            const ny = py / Math.max(domeR, 0.1);
+            // Wrap the dots around a rounded cheek dome so outer freckles curve back toward the ears.
+            const pz = domeR * (Math.sqrt(Math.max(0.12, 1 - 0.85 * (nx * nx + ny * ny))) - 0.72) + (i === 0 ? 0.06 : 0);
+            return [px, py, pz];
           },
           size: u => size * 1.18 * open(u) * close(u) ** 1.6,
           color: tinted ? (name === 'flanks' ? 'accent' : 'primary') : 'bad',

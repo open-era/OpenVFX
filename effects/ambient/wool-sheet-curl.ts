@@ -16,18 +16,38 @@ function curl(fx: Fx<Measure>, calm: boolean) {
     const winding = smooth((u - 0.08) / p.curlTime);
     return calm ? 0.36 + 0.22 * winding : winding;
   };
-  for (const [layer, name] of ['blanket', 'roll', 'gleam'].entries()) {
+  const sizeAt = (u: number) => span * smooth(u / 0.15) * (1 - smooth((u - 0.74) / 0.20));
+  const sweepAt = (u: number) => calm ? -0.3 + 0.55 * smooth(u) : -1.25 + 2.38 * smooth((u - 0.09) / 0.69);
+  // Stacked upright slices give the fleece sheet slab thickness and extrude the coiled roll proud in front of it,
+  // while keeping the front face exact and the rear backing hidden in 2D (glow is 0).
+  const slices: ReadonlyArray<readonly [number, string, readonly number[], number]> = [
+    [0, 'blanket', [-0.14, -0.07], 0],
+    [1, 'roll', [-0.42, -0.34, -0.26, -0.18, -0.10, -0.03], 0.04],
+  ];
+  for (const [layer, name, rearZ, frontZ] of slices) {
+    const params = {
+      layer, turn, radius: p.radius, depth: p.depth, rows: p.rows,
+      ripple: p.ripple * (calm ? 0.5 : 1), shine: p.shine, sweep: sweepAt,
+    };
+    for (const z of rearZ) {
+      fx.shape(woolSheet, {
+        name, dur: 2, rot: tilt, pos: [0, 0, z], facing: 'upright', size: sizeAt,
+        color: 'secondary', color2: 'secondary', color3: 'secondary', glow: 0, p: params,
+      });
+    }
     fx.shape(woolSheet, {
-      name, dur: 2, rot: tilt,
-      size: u => span * smooth(u / 0.15) * (1 - smooth((u - 0.74) / 0.20)),
-      color: 'primary', color2: layer === 2 ? 'core' : 'secondary', color3: 'accent', glow: 0,
-      p: {
-        layer, turn, radius: p.radius, depth: p.depth, rows: p.rows,
-        ripple: p.ripple * (calm ? 0.5 : 1), shine: p.shine,
-        sweep: u => calm ? -0.3 + 0.55 * smooth(u) : -1.25 + 2.38 * smooth((u - 0.09) / 0.69),
-      },
+      name, dur: 2, rot: tilt, pos: [0, 0, frontZ], facing: 'upright', size: sizeAt,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: params,
     });
   }
+  fx.shape(woolSheet, {
+    name: 'gleam', dur: 2, rot: tilt, pos: [0, 0, 0.05], facing: 'upright', size: sizeAt,
+    color: 'primary', color2: 'core', color3: 'accent', glow: 0,
+    p: {
+      layer: 2, turn, radius: p.radius, depth: p.depth, rows: p.rows,
+      ripple: p.ripple * (calm ? 0.5 : 1), shine: p.shine, sweep: sweepAt,
+    },
+  });
   fx.sound('sweep', { at: 0.23, volume: 0.24 });
 }
 

@@ -4,9 +4,10 @@ import { defineShape } from '../core/define.ts';
 export const valleyPulse = defineShape({
   name: 'valley-pulse',
   about: 'Faceted valley walls, a luminous cross-valley front and points of reflected light.',
-  params: { layer: 0, relief: 1, front: 0, breadth: 0.08, beat: 1, count: 12, phase: 0, grain: 0.02 },
+  params: { layer: 0, relief: 1, front: 0, breadth: 0.08, beat: 1, count: 12, phase: 0, grain: 0.02, side: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x;
+  if (abs(p_side) > 0.5 && (x >= 0.0 ? 1.0 : -1.0) * p_side < 0.0) return vec4(0.0);
   float y = uv.y;
   float ax = abs(x);
   float side = step(0.0, x);

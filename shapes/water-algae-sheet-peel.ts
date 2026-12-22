@@ -4,7 +4,7 @@ import { defineShape } from '../core/define.ts';
 export const floodLine = defineShape({
   name: 'algae-flood-line',
   about: 'A rising meniscus with broken reflections and a scalloped lower edge.',
-  params: { level: 0, chop: 1, phase: 0 },
+  params: { level: 0, chop: 1, phase: 0, gain: 1 },
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x;
   float t = p_phase;
@@ -23,7 +23,7 @@ export const floodLine = defineShape({
   float reflected = stroke(caustic-0.76,0.083)*smoothstep(0.14,0.27,depth);
   water = mix(water, c2, max(max(rim,streak),0.48*reflected));
   float farSide = 1.0 - smoothstep(0.04,0.67,depth);
-  float coverage = EDGE > 0.2 ? 0.32 + 0.39*farSide + 0.26*max(rim,streak) : 1.0;
+  float coverage = EDGE > 0.2 ? (0.32 + 0.39*farSide + 0.26*max(rim,streak)) * p_gain : 1.0;
   return vec4(inked(water,d*3.0),fillw(d,0.15)*coverage);
 }`,
 });

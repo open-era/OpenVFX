@@ -104,6 +104,11 @@ export default defineEffect({
       params: { count: 2, height: 0.064, foam: 0.62, roll: 0.19, dip: 0.074 }, speed: 0.55,
       colors: ['#80b4e5', '#375084', '#f1ba93', '#e8faff'],
     },
+    foamyShells: {
+      about: 'Small pale seashells roll and tumble in thick white foam along a bright turquoise surf.',
+      colors: ['#9ff0e0', '#2a9aa8', '#ffd6b8', '#fffef8'], speed: 0.94,
+      params: { count: 5, size: 0.166, height: 0.112, foam: 1.55, roll: 0.88, dip: 0.12, drift: 0.105 },
+    },
   },
   build: makeSwell(false), reduced: makeSwell(true),
 });

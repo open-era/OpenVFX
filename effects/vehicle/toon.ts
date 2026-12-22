@@ -66,6 +66,11 @@ export default defineEffect({
       params: { bands: 8, fan: 0.1, body: 1.4, flutter: 0, fadeDistance: 5.1, streakLength: 0.62, thickness: 0.25, rush: 3 },
       parts: { outline: { off: true }, dust: { off: true }, streaks: { off: true } },
     },
+    windMerge: {
+      about: 'Distinct pink, amber, cyan and violet wind bands run packed almost parallel and weave into one stream behind the mover.',
+      colors: ['#ff3b6b', '#ffb52e', '#2fd8ff', '#8f5bff'], glow: 0.75,
+      params: { bands: 14, fan: 0.1, body: 0.3, thickness: 0.24, streakLength: 0.85, flutter: 1.1, fadeDistance: 4.2, dust: 4 },
+    },
   },
   source: 'toon/rushing-bands',
   build(fx) {

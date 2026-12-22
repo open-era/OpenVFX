@@ -80,20 +80,23 @@ export default defineEffect({
     }).sort((a, b) => b.y - a.y);
 
     for (const { x, y, scale, open } of crowd) {
+      const z = -y * 0.48;
       fx.shape(umbrellaShade, {
-        name: 'shadows', dur: duration, pos: u => [x + scale(u) * 0.09, y - scale(u) * (0.81 + grip * 0.85 + 0.08 * (shadow - 0.91))],
+        name: 'shadows', dur: duration, facing: [0, 0, 1],
+        pos: u => [x + scale(u) * 0.09, y - scale(u) * (0.81 + grip * 0.85 + 0.08 * (shadow - 0.91)), z - 0.05 * r],
         size: u => scale(u) * shadeWidth, color: fx.recoloured('shadows', true) ? 'primary' : 'dark', color2: 'secondary',
         alpha: fx.look.solid > 0 ? 1 : 0.72, glow: 0,
         p: { spread: u => 0.16 + 0.84 * open(u), depth: u => 0.07 + 0.12 * open(u) },
       });
     }
     for (const { x, y, tilt, open, scale, i } of crowd) {
+      const z = -y * 0.48;
       const rot = (u: number) => tilt * (1.25 - 0.65 * open(u));
       fx.shape(umbrellaHook, {
-        name: 'handles', dur: duration, pos: [x, y], size: scale, rot, color: 'secondary', color2: 'accent', glow: 0, p: { grip },
+        name: 'handles', dur: duration, facing: [0, 0, 1], pos: [x, y, z], size: scale, rot, color: 'secondary', color2: 'accent', glow: 0, p: { grip },
       });
       fx.shape(umbrellaCloth, {
-        name: 'canopies', dur: duration, pos: [x, y], size: scale, rot, glow: 0,
+        name: 'canopies', dur: duration, facing: [0, 0, 1], pos: [x, y, z + 0.055 * r], size: scale, rot, glow: 0,
         color: i % 3 === 1 ? 'secondary' : 'primary', color2: i % 3 === 1 ? 'primary' : 'secondary',
         color3: 'accent', p: { open, dome, scallop },
       });

@@ -1,4 +1,4 @@
-import { defineEffect, TAU } from '../../core/index.ts';
+import { defineEffect, TAU, type Vec3 } from '../../core/index.ts';
 import { pressedSugar, syrupEddies } from '../../shapes/sugar-cube-reform.ts';
 
 type Controls = 'radius' | 'pool' | 'count' | 'grainSize' | 'curl' | 'gather' | 'depth';
@@ -54,9 +54,10 @@ export default defineEffect({
     const life = 2.33 - start;
     const pack = (u: number) => pull(start + u * life);
     const close = (u: number) => 1 - smooth((u * life + start - 1.96) / 0.37);
+    const cubeSize = (u: number) => R * (0.24 + 0.76 * smooth(pack(u) * 2.3)) * close(u);
     fx.shape(pressedSugar, {
       name: 'cube', at: start, dur: life,
-      size: u => R * (0.24 + 0.76 * smooth(pack(u) * 2.3)) * close(u),
+      size: cubeSize,
       pos: u => [0, floor * 0.76 * (1 - smooth(pack(u) * 2.3)) * close(u)],
       color: 'primary', color2: 'core', color3: 'secondary', glow: 0,
       p: { packed: pack, grain: 2.15 * radius / grainSize, shine: u => calm ? -2 : -1.4 + 2.8 * smooth((start + u * life - gather + 0.12) / 0.48) },
@@ -74,8 +75,11 @@ export default defineEffect({
       const landing = gather * (0.24 + order * 0.76);
       const h = pull(landing);
       const side = fx.rand.range(-0.77, 0.77);
-      const tx = R * side * (0.24 + 0.76 * smooth(h * 2.3));
+      const sideZ = fx.rand.range(-0.36, 0.36);
+      const blockScale = 0.24 + 0.76 * smooth(h * 2.3);
+      const tx = R * side * blockScale;
       const ty = floor + R * (0.96 * h + (0.8 - Math.abs(side)) * fx.rand.range(-0.36, 0.36));
+      const tz = R * sideZ * blockScale;
       const turn = curl * fx.rand.range(0.6, 1.1) * (calm ? 0.1 : 1);
       const arc = R * fx.rand.range(0.19, 0.82) * (calm ? 0.18 : 1);
       const tilt = fx.rand.range(-0.72, 0.72);
@@ -84,15 +88,17 @@ export default defineEffect({
       fx.ribbon({
         name: 'grains', at, dur: landing - at, segments: 2, width,
         color: i % 3 === 0 ? ['secondary', 'accent'] : i % 3 === 1 ? ['primary', 'core'] : ['accent', 'core'], glow: 0.08,
-        path(s, u) {
+        path(s, u): Vec3 {
           const f = smooth(u);
           const a = angle + turn * f;
           const x = Math.cos(a) * reach;
           const y = floor + Math.sin(a) * reach * depth;
+          const z = Math.sin(a) * reach * 0.56;
           const along = (s - 0.5) * width(u) * 1.12;
           const roll = tilt + turn * (1 - f);
           return [x + (tx - x) * f + along * Math.cos(roll),
-            y + (ty - y) * f + arc * 4 * f * (1 - f) + along * Math.sin(roll)];
+            y + (ty - y) * f + arc * 4 * f * (1 - f) + along * Math.sin(roll),
+            z + (tz - z) * f + along * Math.sin(roll * 0.7) * 0.3];
         },
       });
     }

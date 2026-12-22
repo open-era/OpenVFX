@@ -13,7 +13,7 @@ export default defineEffect({
   },
   events: ['weather.rain'],
   timing: 'loop', duration: 3, release: 0.55,
-  kind: 'drops', objects: ['surface'], elemental: true,
+  kind: 'glints', objects: ['surface'], elemental: true,
   extent: 2, extentMax: 2.5,
   params: {
     radius: { default: 2, min: 1.3, max: 2.5, about: 'Half the width of the wet patch.' },
@@ -39,6 +39,13 @@ export default defineEffect({
       about: 'Large drops hold lingering sunset reflections on broad terracotta slabs.',
       colors: ['#fc9857', '#994162', '#ffd587'], speed: 0.7,
       params: { tiles: 2, bead: 0.28, density: 0.49, linger: 0.29 },
+    },
+    windblown: {
+      about: 'Loose water droplets glint and sweep sideways as a gust blows across them with no tile beneath.',
+      colors: ['#d4fbff', '#2f86e8', '#ffffff'],
+      speed: 1.6, glow: 2, stretch: [1.5, 1],
+      params: { density: 0.64, bead: 0.24, flare: 0.39, linger: 0.31 },
+      parts: { surface: { off: true }, sparkles: { size: 1.2, brightness: 1.2 } },
     },
   },
   build(fx) { wetPatch(fx, false); },

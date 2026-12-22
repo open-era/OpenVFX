@@ -13,7 +13,7 @@ export default defineEffect({
   events: ['water.splash'],
   timing: 'once', duration: 2.4,
   extent: 2.2, extentMax: 3.2,
-  kind: 'sweep', objects: ['crust'],
+  kind: 'creep', objects: [],
   params: {
     radius: { default: 2.2, min: 1.3, max: 3.2, about: 'Half span of the porous surface in world units.' },
     breadth: { default: 0.37, min: 0.2, max: 0.44, about: 'Final depth of the advancing wet front relative to the surface.' },
@@ -39,6 +39,25 @@ export default defineEffect({
       about: 'A wide fast wash soaks coarse ground and leaves a mirror finish.',
       params: { radius: 2.7, spreadTime: 0.38, grain: 8, tooth: 0.1, gloss: 1.15, breadth: 0.44 },
       colors: ['#3dcbbe', '#295d91', '#83ece4', '#e2fffe'],
+    },
+    soilPores: {
+      about: 'Dark water creeps slowly through coarse soil pores, leaving a rough matte damp patch.',
+      params: { roundness: 1, breadth: 0.38, grain: 8, tooth: 0.098, gloss: 0.44, spreadTime: 0.82 },
+      speed: 0.82,
+      colors: ['#9c7448', '#5a3d22', '#c9a878', '#e8dcc0'],
+      parts: {
+        soak: { colors: ['#f2d9a6', '#ddb682', '#9a7248'] },
+        sheen: { colors: ['#a9b89c', '#7f8f77', '#eef3e2'] },
+      },
+    },
+    rockRing: {
+      about: 'A dark wet ring widens across bare rock with a cool stony sheen.',
+      params: { roundness: 1, breadth: 0.36, grain: 25, tooth: 0.042, gloss: 0.66, spreadTime: 0.7 },
+      colors: ['#8f979d', '#3f4952', '#b6c1c8', '#eef4f7'],
+      parts: {
+        soak: { colors: ['#5d6770', '#7c8790', '#aeb9c1'] },
+        sheen: { colors: ['#9fb9c6', '#c6dde6', '#f6fdff'] },
+      },
     },
   },
   build(fx) {

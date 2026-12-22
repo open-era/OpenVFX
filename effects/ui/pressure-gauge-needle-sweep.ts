@@ -329,6 +329,11 @@ export default defineEffect({
         settleGlint: { glow: 2.4, saturation: 1.6, brightness: 1.35, speed: 0.78, blend: 'add' },
       },
     },
+    bottomUpDrain: {
+      about: 'A venting gauge whose lit chalk ticks dim one by one from the bottom up while the needle settles back to rest.',
+      reverse: true,
+      params: { sweepSpan: 0.5 },
+    },
   },
   build(fx) {
     compose(fx, false);

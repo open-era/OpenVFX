@@ -34,21 +34,23 @@ function spill(fx: Fx<Param>, calm: boolean): void {
   const hold = keys([0, 0], [0.08, 1], [0.84, 1], [0.95, 0], [1, 0]);
   const crestHold = keys([0, 0], [0.065, 1], [0.85, 1], [0.96, 0], [1, 0]);
   const rattle = keys([0, 0], [0.09, 1], [0.72, 0.45], [0.88, 0], [1, 0]);
-  const sway = (u: number): number => ang + 0.016 * Math.sin(u * 22) * rattle(u);
+  // Slight seeded yaw variation adds per-play variety without altering the 2D silhouette.
+  const rattlePhase = fx.rand.angle();
+  const sway = (u: number): number => ang + 0.016 * Math.sin(u * 22 + rattlePhase) * rattle(u);
 
   fx.shape(grainPail, {
-    name: 'bucket', dur, pos: [px, py], rot: sway, size: u => S * hold(u),
+    name: 'bucket', dur, pos: [px, py, 0], facing: 'upright', rot: sway, size: u => S * hold(u),
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
   });
 
   const spillCurve = keys([0, 0.08], [0.055, 0.5], [0.16, 1], [1, 1]);
   fx.shape(grainCrest, {
-    name: 'crest', dur, pos: [px, py], rot: sway, size: u => S * crestHold(u),
+    name: 'crest', dur, pos: [px, py, 0.075 * S], facing: 'upright', rot: sway, size: u => S * crestHold(u),
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { heap: p.heap, spill: spillCurve, grain: 14 },
   });
 
-  // Kernels leave the crest over the right lip and tumble down under real gravity.
+  // Kernels leave the crest over the right lip and tumble down under real gravity, fanning in Z in 3D hosts.
   const pourStart = 0.20;
   const pourDur = p.pour;
   const calmK = calm ? 0.62 : 1;
@@ -64,6 +66,7 @@ function spill(fx: Fx<Param>, calm: boolean): void {
     name: 'kernels', sprite: 'mote', from, at: pourStart, emit: pourDur,
     count: p.count * fx.intensity, gravity: p.gravity, dir: -1.12, spread: p.spread,
     speed: [0.15 * calmK, 1.35 * calmK], drag: 0.18, life: [0.46, 0.7],
+    depthOffset: (pt) => 0.08 * S + (pt.r[3] - 0.5) * 0.72 * S * (0.45 + 0.9 * pt.u),
     size: [grain * 0.66, grain * 1.08], sizeOver: fade(0.07, 0.2),
     aspect: [0.74, 1.28], rot: [0, 6.28], spin: [-p.tumble * calmK, p.tumble * calmK],
     alphaOver: fade(0.06, 0.18), color: ['core', 'primary', 'secondary'], glow: 0.18,
@@ -74,6 +77,7 @@ function spill(fx: Fx<Param>, calm: boolean): void {
       name: 'fines', sprite: 'mote', from, at: pourStart + 0.02, emit: pourDur,
       count: p.chaff * fx.intensity, gravity: p.gravity * 0.42, dir: -1.0, spread: p.spread * 1.4 + 0.35,
       speed: [0.2 * calmK, 1.2 * calmK], drag: 1.1, life: [0.38, 0.68],
+      depthOffset: (pt) => 0.09 * S + (pt.r[3] - 0.5) * 1.05 * S * (0.45 + 1.1 * pt.u),
       size: [grain * 0.3, grain * 0.62], sizeOver: fade(0.12, 0.24),
       spin: [-p.tumble * 0.6 * calmK, p.tumble * 0.6 * calmK],
       alphaOver: fade(0.1, 0.28), color: ['accent', 'core', 'primary'], glow: 0.22,

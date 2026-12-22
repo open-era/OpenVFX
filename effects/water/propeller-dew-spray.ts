@@ -360,6 +360,36 @@ export default defineEffect({
       glow: 0.32,
       speed: 1.18,
     },
+    washerDrum: {
+      about: 'A white perforated washer drum spins fast and sprays cold blue water out through its round rim without any propeller blades.',
+      colors: ['#3aa6e0', '#c0ced8', '#7cc9f5', '#e4f4ff'],
+      params: {
+        coneRadius: 0.95, spinSpeed: 1.75, crownReach: 1.15, sprayArcs: 6,
+        dropletCount: 84, dropletSize: 1.05, glints: 8,
+      },
+      parts: {
+        blades: { off: true },
+      },
+      glow: 0.55,
+      scale: 1.1,
+      speed: 1.08,
+    },
+    bristleRoll: {
+      about: 'A tan bristle brush roll spins fast and flings wide fanning arcs of water droplets from its wet rim without propeller blades.',
+      colors: ['#3fa9e0', '#2b7ea8', '#9fe3ff', '#eafaff'],
+      params: {
+        coneRadius: 0.88, spinSpeed: 1.9, crownReach: 1.4, sprayArcs: 6,
+        dropletCount: 84, dropletSize: 1.28, glints: 0,
+      },
+      parts: {
+        blades: { off: true },
+        spinner: { colors: ['#8a6a3a', '#c9a66b', '#f7ecd2'] },
+        dewCrown: { off: true },
+        dawnGlint: { off: true },
+      },
+      glow: 0.35,
+      speed: 1.12,
+    },
   },
   build(fx) {
     make(fx, false);

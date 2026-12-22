@@ -47,7 +47,8 @@ export default defineEffect({
     const first = fx.rand.int(6);
     const flight = 0.38;
     fx.shape(dominoFootprints, {
-      name: 'footprints', size: [h * ((n - 1) * spacing / 2 + 0.85), h * 0.21],
+      name: 'footprints', space: 'ground', pos: [0, 0, 0.01],
+      size: [h * ((n - 1) * spacing / 2 + 0.85), h * 0.36],
       color: 'secondary', color2: 'primary', glow: 0, dur: 1.8,
       p: { count: n, spacing, sweep, age: ramp(0, 1.8), flight },
     });
@@ -68,13 +69,15 @@ export default defineEffect({
         - (calm ? 0 : 0.12) * squash(u));
       const width = (u: number) => h * open(u) * (0.53 - 0.04 * air(u) + 0.035 * squash(u));
       const face = i % 3 === 1 ? 'accent' : 'primary';
+      const zArc = (i % 2 === 0 ? 1 : -1) * 0.55 * h * (calm ? 0.2 : 1);
       fx.shape(ring, {
-        name: 'ripples', at: launch + flight - 0.035, dur: 0.2, pos: [x, 0],
-        size: [h * ripple * 1.32, h * ripple * 0.57], color: 'accent', color2: 'primary', glow: 0.28,
+        name: 'ripples', space: 'ground', at: launch + flight - 0.035, dur: 0.2, pos: [x, 0, 0.02],
+        size: [h * ripple * 1.15, h * ripple * 1.15], color: 'accent', color2: 'primary', glow: 0.28,
         p: { radius: ramp(0.35, 0.66, ease.outCubic), width: ramp(0.22, 0.03), bloom: 0.3 }, alpha: u => 1 - u * u,
       });
       fx.shape(popDomino, {
-        name: 'tiles', size: [width, height], pos: u => [x, height(u) * 0.94 + h * reach * air(u)],
+        name: 'tiles', facing: 'upright', size: [width, height],
+        pos: u => [x, height(u) * 0.94 + h * reach * air(u), zArc * air(u)],
         rot: u => lean * air(u) * (i % 2 ? -1 : 1), color: face, color2: 'secondary', color3: 'core', glow: 0,
         p: { upper: 1 + (first + i) % 6, lower: 1 + fx.rand.int(6), pip: pipSize, glint: air },
       });

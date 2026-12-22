@@ -116,6 +116,23 @@ export default defineEffect({
       parts: { streamers: { off: true }, sand: { off: true }, crests: { size: 0.86 }, slopes: { size: 1.16 } },
       params: { height: 0.55, shade: 0.72, drift: 0.52 },
     },
+    ridgeShadow: {
+      about: 'Low evening sun draws a long dark shadow along each dune crest as sand still blows over them.',
+      colors: ['#f2b56b', '#9a4f35', '#ffe6b0'], speed: 0.85,
+      parts: { shadows: { colors: '#3e2a4a', size: 1.55, stretch: [1.25, 1.05] }, crests: { size: 0.92 } },
+      params: { height: 1.2, shade: 1.45, drift: 0.86, grains: 46, grainSize: 0.065, length: 0.95, curl: 0.78 },
+    },
+    starlitPowder: {
+      about: 'Fine silver-blue powder lifts off dark night ridges in a sparkling plume under starlight.',
+      colors: { primary: '#4f6ea8', secondary: '#0a1326', accent: '#bfd8ff', core: '#f6fbff' },
+      speed: 0.85, density: 2, particleSize: 1.25,
+      parts: {
+        shadows: { size: 1.25 }, slopes: { size: 1 }, crests: { size: 0.85 },
+        streamers: { size: 1, colors: { primary: '#e3efff', accent: '#b9d4ff' } },
+        sand: { colors: { core: '#ffffff', accent: '#d4e6ff', primary: '#9cbbec' } },
+      },
+      params: { height: 0.95, shade: 1.25, drift: 1.05, grains: 72, grainSize: 0.048, length: 1.1, curl: 1.5 },
+    },
   },
   build(fx) { dunes(fx, false); },
   reduced(fx) { dunes(fx, true); },

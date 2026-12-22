@@ -32,6 +32,14 @@ export default defineEffect({
       params: { breadth: 1.45, bend: -0.46, tilt: 0.02, soak: 0.28, bead: 1.1, threads: 5 } },
     squeegee: { about: 'A long straight pass leaves fine parallel lines without stray drops.',
       params: { reach: 3.1, breadth: 0.85, tilt: 0, bend: 0, swipe: 0.1, threads: 11 }, parts: { beads: { off: true } } },
+    defrost: { about: 'A wide icy visor clears from its perimeter inward as the frost warms away.',
+      colors: ['#8fdcff', '#e8fbff', '#ffffff'], speed: 0.9,
+      params: { reach: 3.05, breadth: 1.42, bend: -0.1, tilt: 0, threads: 4, bead: 0.58, swipe: 0.1, soak: 0.24 },
+      parts: { beads: { off: true } } },
+    paperDry: { about: 'A broad matte sheet of wet paper lightens from its edges inward as it dries.',
+      colors: ['#b8ae94', '#f2ecda', '#fffdf6'], speed: 0.72,
+      params: { reach: 2.9, breadth: 1.46, bend: 0, tilt: 0, threads: 8, bead: 0.52, swipe: 0.08, soak: 0.04 },
+      parts: { beads: { off: true }, sheen: { off: true } } },
   },
   build(fx) {
     const { reach, breadth, bend, tilt, threads, bead, swipe, soak } = fx.p as Record<
@@ -42,9 +50,9 @@ export default defineEffect({
     const start = swipe + soak;
     const front = (u: number) => fx.reduced ? 1 : 2 * ease.out(Math.min(1, u / swipe)) - 1;
     const dry = (u: number) => Math.max(0, (u - start) / (1 - start));
-    for (const [name, pass, color] of [['film', 0, 'primary'], ['sheen', 1, 'accent'], ['beads', 2, 'primary']] as const) {
+    for (const [name, pass, color, z] of [['film', 0, 'primary', 0.01], ['sheen', 1, 'accent', 0.025], ['beads', 2, 'primary', 0.05]] as const) {
       fx.shape(dampWipe, {
-        name, size: [reach*k, breadth*k], rot, dur: fx.duration,
+        name, space: 'ground', pos: [0, 0, z], size: [reach*k, breadth*k], rot, dur: fx.duration,
         color, color2: 'secondary', color3: pass === 0 ? 'accent' : 'core', glow: pass === 1 ? 0.14 : 0,
         alpha: u => Math.min(1, (1 - dry(u)) * 6),
         p: { pass, phase, front, dry, bend, threads, ratio: breadth / reach, bead },

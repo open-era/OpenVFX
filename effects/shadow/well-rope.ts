@@ -71,6 +71,21 @@ export default defineEffect({
       about: 'A short, thick hawser swings wide over a small well lined with rough blocks.',
       params: { length: 0.9, width: 0.069, turns: 6, stones: 8, lip: 0.25, sway: 0.29, radius: 2 }, speed: 1.25,
     },
+    hangingLoop: {
+      about: 'A bare rope with a spliced loop hangs free and sways from side to side with no well beneath it.',
+      params: { length: 0.86, width: 0.066, turns: 7, sway: 0.29, pace: 1.3 },
+      parts: { well: { off: true }, shadow: { colors: '#4b4666' } },
+    },
+    tautCord: {
+      about: 'A thin taut cord casts one long straight shadow across open ground, with no well or rope around it.',
+      params: { width: 0.034, length: 1.32, sway: 0.04, offset: 0.19, slide: 0 },
+      scale: 2,
+      parts: {
+        well: { off: true },
+        rope: { off: true },
+        shadow: { colors: ['#789e56', '#688c49', '#587a3d'], rotation: Math.PI / 2, size: 0.96, offset: [0.5, 0] },
+      },
+    },
   },
   build: fx => swayLine(fx, false),
   reduced: fx => swayLine(fx, true),

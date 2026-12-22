@@ -1,5 +1,37 @@
-import { defineEffect, ease, keys } from '../../core/index.ts';
-import { resonantCup } from '../../shapes/resonant-cup.ts';
+import { defineEffect, ease, keys, TAU } from '../../core/index.ts';
+import type { Vec2 } from '../../core/types.ts';
+
+const cupProfile: readonly Vec2[] = [
+  [0, -0.59],
+  [0.29, -0.59],
+  [0.38, -0.55],
+  [0.43, -0.45],
+  [0.52, -0.22],
+  [0.6, 0.04],
+  [0.65, 0.26],
+  [0.68, 0.41],
+  [0.67, 0.46],
+  [0.56, 0.46],
+  [0, 0.46],
+];
+
+const handleOutline: readonly Vec2[] = [
+  [0.405, 0.3],
+  [0.585, 0.31],
+  [0.735, 0.23],
+  [0.835, 0.09],
+  [0.835, -0.05],
+  [0.745, -0.19],
+  [0.585, -0.26],
+  [0.345, -0.26],
+  [0.345, -0.13],
+  [0.545, -0.13],
+  [0.655, -0.08],
+  [0.705, 0.02],
+  [0.695, 0.11],
+  [0.615, 0.18],
+  [0.445, 0.19],
+];
 
 export default defineEffect({
   id: 'impact.cup-sound-arc',
@@ -12,7 +44,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration: 0.94,
-  extent: 2.12, extentMax: 2.84, center: [0, 0.46],
+  extent: 2.12, extentMax: 2.84, center: [0, 1.04],
   kind: 'rings', objects: ['cup'],
   params: {
     cupSize: { default: 0.98, min: 0.68, max: 1.19, about: 'Size of the cup and the radius where the sound starts.' },
@@ -42,6 +74,8 @@ export default defineEffect({
     const k = Math.sqrt(fx.intensity);
     const calm = fx.reduced;
     const angle = Math.PI / 2 + tilt + 0.014 * (fx.rand.angle() - Math.PI);
+    const liftY = 0.59 * k * cupSize;
+    const cupX = -0.115 * k * cupSize;
     const start = 0.94 * cupSize;
     const reach = (u: number) => k * (start + (radius - start) * (calm ? 0.46 + 0.13 * u : ease.out(u)));
     const weight = keys([0, 0.28], [0.13, 1], [0.39, 0.96], [0.72, 0.68], [0.94, 0], [1, 0]);
@@ -54,7 +88,7 @@ export default defineEffect({
       name: 'crest', at: 0.025, dur: travel, segments: 56, head: 1, tail: 0,
       path: (s, u) => {
         const a = arc(s, u), r = reach(u);
-        return [r * Math.cos(a), r * Math.sin(a)];
+        return [r * Math.cos(a), liftY + r * Math.sin(a), 0.18 * r * Math.sin(s * Math.PI) * ease.outCubic(u)];
       },
       taper: s => Math.sin(Math.PI * s) ** 0.6, width: u => band * weight(u),
       color: ['secondary', 'primary', 'core', 'primary', 'secondary'], glow: 0.54,
@@ -63,7 +97,7 @@ export default defineEffect({
       name: 'harmonic', at: 0.105, dur: travel * 0.91, segments: 36, head: 1, tail: 0,
       path: (s, u) => {
         const a = arc(0.19 + 0.62 * s, u), r = reach(u) * (0.79 + 0.058 * u);
-        return [r * Math.cos(a), r * Math.sin(a)];
+        return [r * Math.cos(a), liftY + r * Math.sin(a), -0.16 * r * Math.sin(s * Math.PI) * ease.outCubic(u)];
       },
       taper: s => Math.sin(Math.PI * s) ** 0.58, width: u => (band * 0.54 + 0.035 * k) * weight(u),
       color: ['primary', 'accent', 'accent', 'primary'], glow: 0.3,
@@ -75,23 +109,62 @@ export default defineEffect({
       const t = (i + 0.5) / n;
       const length = (0.12 + 0.14 * Math.sin(t * Math.PI) + 0.052 * Math.cos(i * Math.PI)) * k;
       const jitter = 0.043 * Math.sin(fx.rand.angle()) / n;
+      const zSign = i % 2 ? 1 : -1;
       fx.ribbon({
         name: 'vibrations', at: 0.025, dur: travel * 0.72, head: 1, tail: 0, segments: 4,
         path: (s, u) => {
           const a = arc(t + jitter, u * 0.72);
           const r = reach(u * 0.72) + band * 0.83 + s * length * weight(u);
-          return [r * Math.cos(a), r * Math.sin(a)];
+          return [r * Math.cos(a), liftY + r * Math.sin(a), zSign * 0.18 * r * Math.sin(t * Math.PI)];
         },
         taper: s => 1 - 0.47 * s, width: u => band * 0.68 * weight(u),
         color: i % 2 ? 'primary' : 'accent', glow: 0.34,
       });
     }
     const size = keys([0, 0.82], [0.09, 1], [0.66, 1], [0.8, 0.84], [0.94, 0], [1, 0]);
-    fx.shape(resonantCup, {
-      name: 'cup', dur: travel + 0.09, size: u => k * cupSize * size(u),
-      rot: u => calm ? 0 : 0.075 * Math.sin(24 * u) * (1 - u) ** 5,
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { shine: u => (1 - u) ** 2 },
+    const wobble = (u: number) => (calm ? 0 : 0.075 * Math.sin(24 * u) * (1 - u) ** 5);
+    const cupDur = travel + 0.09;
+    fx.mesh({
+      name: 'cup', dur: cupDur,
+      geometry: { kind: 'lathe', profile: cupProfile, segments: 20 },
+      pos: [cupX, 0, liftY],
+      size: u => k * cupSize * size(u),
+      tilt: u => -wobble(u),
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      rim: 0.65, emissive: 0.14, alpha: u => (size(u) > 0 ? 1 : 0),
+      fallback: 'none',
+    });
+    fx.mesh({
+      name: 'cup', dur: cupDur,
+      geometry: { kind: 'extrude', outline: handleOutline, depth: 0.14 },
+      pos: [0, 0, liftY],
+      size: u => k * cupSize * size(u),
+      tilt: u => -wobble(u),
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      rim: 0.55, emissive: 0.1, alpha: u => (size(u) > 0 ? 1 : 0),
+      fallback: 'none',
+    });
+    const bandPos = (lx: number, ly: number, lz: number, u: number): [number, number, number] => {
+      const th = wobble(u), c = Math.cos(th), sn = Math.sin(th);
+      return [lx * c - ly * sn, liftY + lx * sn + ly * c, lz];
+    };
+    fx.ribbon({
+      name: 'cup', dur: cupDur, segments: 28, head: 1, tail: 0,
+      path: (s, u) => {
+        const sc = k * cupSize * size(u), a = s * TAU;
+        return bandPos(-0.115 * sc + Math.cos(a) * 0.66 * sc, 0.448 * sc, -Math.sin(a) * 0.66 * sc, u);
+      },
+      taper: () => 1, width: u => 0.075 * k * cupSize * size(u),
+      color: 'accent', glow: 0.28,
+    });
+    fx.ribbon({
+      name: 'cup', dur: cupDur, segments: 20, head: 1, tail: 0,
+      path: (s, u) => {
+        const sc = k * cupSize * size(u), a = (0.04 + 0.92 * s) * Math.PI;
+        return bandPos(-0.115 * sc + Math.cos(a) * 0.568 * sc, -0.15 * sc, -Math.sin(a) * 0.568 * sc, u);
+      },
+      taper: () => 1, width: u => 0.082 * k * cupSize * size(u),
+      color: ['primary', 'accent', 'primary'], glow: 0.18,
     });
     fx.sound('hit', { volume: 0.18, pitch: 1.6 });
     fx.sound('chime', { at: 0.025, volume: 0.62, pitch: 1.07 / cupSize });

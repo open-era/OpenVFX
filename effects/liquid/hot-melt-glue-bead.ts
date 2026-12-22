@@ -467,6 +467,23 @@ export default defineEffect({
         glueDrips: { size: 1.4 },
       },
     },
+    fingertipBead: {
+      about: 'A single small glossy clear glue bead swells slowly in place with no gun, threads, drips or heat, for a bead clinging to a fingertip.',
+      colors: ['#e4f1fc', '#7793ad', '#b5e6ff', '#ffffff'],
+      speed: 0.55,
+      glow: 0,
+      scale: 1.25,
+      params: { barrelLength: 0.95, beadSize: 0.42, stickClarity: 1.2, meltGlow: 0.35, dripRate: 0, threads: 0.2, heatWisps: 0 },
+      parts: {
+        glueStick: { off: true },
+        heatGlow: { off: true },
+        glueThreads: { off: true },
+        glueDrips: { off: true },
+        heatShimmer: { off: true },
+        light: { off: true },
+        meltBead: { size: 1 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

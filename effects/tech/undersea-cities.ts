@@ -22,6 +22,8 @@ export default defineEffect({
   id: 'tech.undersea-cities',
   title: 'Fogged dome wall',
   category: 'tech',
+  kind: 'fog',
+  objects: ['dome'],
   use: 'The inside of a glass dome, such as an undersea city or a greenhouse, is fogging. Play it on the dome and stop it when the air clears: water beads on the curve, runs in thin trails and clears small windows.',
   find: {
     en: ['fogged dome', 'glass dome', 'condensation', 'fogged glass', 'undersea city', 'greenhouse', 'water beads', 'misted window', 'dome wall'],
@@ -63,6 +65,12 @@ export default defineEffect({
       colors: ['#bfe8ff', '#6fb8ff', '#ffffff', '#9fd0ff'], shapes: { mote: 'diamond' }, params: { airWarmth: 1.2, dropletSize: 0.8, droplets: 22, rivulets: 0 },
       parts: { rivulets: { off: true } },
     },
+    bellFrost: {
+      about: 'A tall narrow bell jar with pale frost crystals on its curved glass and icy trails creeping slowly down it.',
+      colors: ['#d8f2ff', '#7cc4e8', '#ffffff', '#a9dcff'], shapes: { mote: 'diamond' },
+      params: { radius: 1.4, wallCurve: 1.2, airWarmth: 1.2, droplets: 26, dropletSize: 0.65, rivulets: 8, runLength: 1, windows: 0 },
+      parts: { rivulets: { speed: 0.4, opacity: 0.95, size: 1.4, colors: ['#45b4e8', '#c8f0ff'] } },
+    },
     pod: {
       about: 'A small, steep escape pod: a narrow tall dome with few beads and one trail.',
       params: { radius: 1.4, wallCurve: 1.2, droplets: 6, rivulets: 1, windows: 1 }, colors: ['#ff9a3c', '#c24d12', '#ffe0a0', '#ffc65f'],
@@ -70,6 +78,11 @@ export default defineEffect({
     wide: {
       about: 'A broad, low arena dome with a dense field of small beads and long thin trails.',
       params: { radius: 3, wallCurve: 0.5, dropletSize: 0.7, droplets: 28, rivulets: 8, runLength: 1 },
+    },
+    pollen: {
+      about: 'A dusty yellow pollen haze that gathers thick along the glass edges, with no clear windows and only fine specks resting on the dome.',
+      colors: ['#ffe84a', '#d4a017', '#fff7c2', '#ffe94a'],
+      params: { airWarmth: 1.6, windows: 0, rivulets: 0, droplets: 30, dropletSize: 0.6 },
     },
   },
   build(fx) {

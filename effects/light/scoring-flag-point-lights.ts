@@ -301,6 +301,8 @@ export default defineEffect({
   id: 'light.scoring-flag-point-lights',
   title: 'Scoring Flags and Point Lights',
   category: 'light',
+  kind: 'jolt',
+  objects: ['matEdge', 'refereeFlag'],
   source: 'scoring-flag-point-lights/wazari-flag-snap',
   use: 'Play when a tournament referee snaps a scoring flag upward and confirming mat-edge point lights illuminate.',
   find: {
@@ -385,6 +387,14 @@ export default defineEffect({
       scale: 0.82,
       params: { flagSnapSpeed: 0.62, flagSize: 0.8, clothRipple: 0.4, ribbonLength: 0.5, sparkCount: 0, lampGlow: 0.5 },
       parts: { crackFlash: { off: true } },
+    },
+    fencingTouch: {
+      about: 'A fencing touch light pulse: twin emerald-white scoring lamps flare off the piste strip with a sharp signal arc and burst, the referee flag put away.',
+      colors: ['#eafff3', '#0f6b45', '#5dff9e', '#ffffff'],
+      glow: 1.3,
+      particleSize: 1.15,
+      params: { flagSnapSpeed: 1.75, flagHue: 0.5, ribbonLength: 1.5, flagSize: 1.0, clothRipple: 0.25, lampGlow: 1.8, arcReach: 1.35, sparkCount: 44 },
+      parts: { refereeFlag: { off: true } },
     },
   },
   build(fx) {

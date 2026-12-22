@@ -133,6 +133,16 @@ export default defineEffect({
       about: 'An abrupt blackout that snaps shut fast and eases slowly back in, for waking up or stun recovery.',
       params: { outTime: 0.14, hold: 0.3, inTime: 0.65, curve: 3.4, tint: 0.4 },
     },
+    daybreak: {
+      about: 'A brief dip into near-black night, then a slow, even lift of soft morning light across the screen.',
+      colors: ['#120c10', '#2a1712', '#ffe6c2'],
+      speed: 0.5, params: { outTime: 0.1, hold: 0.05, inTime: 0.8, curve: 1, wash: 0.4 },
+    },
+    roseScarlet: {
+      about: 'A full-screen veil that blends soft rose into rich scarlet and back, for a warm, romantic scene change.',
+      colors: ['#ff85ad', '#ff2a18', '#ff7fa6'],
+      params: { outTime: 0.42, hold: 0.1, inTime: 0.48, curve: 1.1, tint: 0.3, wash: 0.35 },
+    },
   },
   build(fx) {
     buildFade(fx);

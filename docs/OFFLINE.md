@@ -47,7 +47,7 @@ Scene distortion needs WebGL2 and `sceneImage: true`. Set `unit` to about one ch
 
 - Add every effect you use to `ids`. Play a selected ID with `fx.play(id, { x, y })`.
   Use `colors` (hex or a list), `scale`, `speed`, `intensity`,
-  `opacity` and `reducedMotion` per play. Theme choices include `V.neon`, `V.toon` and `V.pixel`.
+  `opacity` and `reducedMotion` per play. Core theme choices are `V.neon`, `V.toon` and `V.pixel`; opt-in themes include `V.cinematic`, `V.ink`, `V.storybook`, `V.anime` and `V.grim`.
 - Use `text` for labels, `rotation: Math.atan2(dy, dx)` for direction, `target: [x2, y2]` for a destination.
   For a loop, call `.stop()` on the handle or set `hold` in game seconds from the delayed start.
   Use `offset` to start partway through the effect without shortening the wait or the hold.

@@ -20,7 +20,8 @@ export default defineEffect({
   id: 'tech.central-asian',
   title: 'Central Asian Traditions',
   category: 'tech',
-  kind: 'orbit',
+  objects: [],
+  kind: 'trace',
   source: 'central-asian/medallion-unfold',
   use: 'A craft item, a unlocked collectible, a cultural reward or a card reveal is shown. Play it on the spot where the sunflower medallion should open; it holds for a moment, then draws in.',
   find: {
@@ -61,6 +62,12 @@ export default defineEffect({
     grand: {
       about: 'A grand panel: many long petals twirling wide, under a shower of lit dust.',
       params: { petals: 18, radius: 1.7, petalLength: 1.25, twirl: 1.4, dust: 28, rimGlow: 1.5, heart: 1.25 },
+    },
+    lace: {
+      about: 'A colourful lace bloom: many slender, finely stitched petals in bright mixed colours opening wide from a small openwork heart.',
+      colors: ['#ff6fb5', '#ffd23f', '#3fc8c0', '#f5e8ff'],
+      params: { petals: 18, petalWidth: 0.5, petalLength: 1.3, heart: 0.5, stitches: 12, radius: 1.65, unfold: 1.5, twirl: 1.1, rimGlow: 1.0, dust: 18 },
+      parts: { threads: { size: 1.07 } },
     },
   },
   build(fx) {

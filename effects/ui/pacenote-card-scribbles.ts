@@ -316,6 +316,7 @@ export default defineEffect({
   id: 'ui.pacenote-card-scribbles',
   title: 'Pacenote Card Scribbles',
   category: 'ui',
+  objects: ['card', 'penNib'],
   use: 'Call out a sharp turn, waypoint note or stage instruction: a pen tip draws a tight curling hairpin arrow across a ruled pacenote card and seals the loop with a dot of ink.',
   find: {
     en: ['pacenote', 'hairpin arrow', 'scribble', 'rally note', 'pen draw', 'index card', 'turn callout', 'ink loop'],
@@ -407,6 +408,12 @@ export default defineEffect({
       colors: ['#ff9c38', '#30244a', '#64f5ff'],
       params: { arrowStrokeWidth: 0.2, loopTightness: 1.45, dotSize: 1.4 },
       parts: { card: { off: true } },
+    },
+    fadingGreyInk: {
+      about: 'A softly glowing pen scribble on a neutral dark card that settles into plain grey ink, for quiet low-key notes.',
+      colors: ['#888888', '#3c3c44', '#b6b6c0', '#ececf2'],
+      glow: 0.45,
+      params: { arrowStrokeWidth: 0.11, loopTightness: 1.2, drawSpeed: 0.85, dotSize: 0.9, inkSpecks: 6, marginGlints: 6 },
     },
   },
   build(fx) {

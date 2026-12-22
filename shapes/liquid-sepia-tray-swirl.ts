@@ -8,7 +8,7 @@ const basin = `float basinDistance(vec2 q) {
 export const developingTray = defineShape({
   name: 'sepia-developing-tray',
   about: 'Rolled lip, recessed well and moulded finger grips of a darkroom bath.',
-  params: { lip: 0.09 },
+  params: { lip: 0.09, rimOnly: 0, shade: 1 },
   glsl: `${basin}
 vec4 shape(vec2 uv) {
   float d = basinDistance(uv);
@@ -21,9 +21,13 @@ vec4 shape(vec2 uv) {
   float grooves = stroke(abs(uv.x) - 0.85 - p_lip * 0.46, p_lip * 0.44);
   grooves *= fillw(abs(uv.y) - 0.16, 0.1) * fillw(abs(fract(uv.y * 16.0 + 0.5) - 0.5) - 0.16, 0.2);
   enamel = mix(enamel, c1 * 0.25, grooves);
+  if (p_rimOnly > 0.5) {
+    float wall = max(-d, edge);
+    return vec4(inked(enamel * p_shade, wall * 2.8), fillw(wall, 0.15));
+  }
   vec3 bath = mix(c2, mix(c1, c0, 0.32), 0.62 + 0.27 * uv.y) * (0.54 + 0.24 * smoothstep(0.0, 0.15, -d));
   vec3 paint = mix(enamel, bath, fillw(d, 0.09));
-  return vec4(inked(paint, edge * 2.8), fillw(edge, 0.15));
+  return vec4(inked(paint * p_shade, edge * 2.8), fillw(edge, 0.15));
 }`,
 });
 

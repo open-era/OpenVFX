@@ -70,7 +70,7 @@ export default defineEffect({
     en: ['wind filling sail water ripples', 'sailboat catching a breeze', 'billowing mainsail and jib', 'gust on water', 'sailing dinghy wake'],
     zh: ['风吹鼓船帆水面涟漪', '帆船乘风', '鼓帆起航', '水面风纹', '船尾波纹'],
   },
-  kind: 'deform', objects: ['boat'], events: ['buff.speed'],
+  kind: 'rings', objects: ['boat', 'sails'], events: ['buff.speed'],
   timing: 'sustained', duration: 3, release: 0.7, center: [0, 1.16], extent: 2.65, extentMax: 3.55,
   params: {
     height: { default: 3.65, min: 2.8, max: 4.35, about: 'Height of the rig from the waterline to its pennant in units.' },
@@ -99,6 +99,22 @@ export default defineEffect({
       about: 'A scarlet racing sail snaps full over a broad, choppy wake in a squall.',
       colors: ['#f34138', '#25295a', '#ffac30', '#fee0a3'], speed: 1.35,
       params: { beam: 2, height: 4.1, camber: 0.32, fillTime: 0.12, count: 5, rows: 13, radius: 3, chop: 0.54 },
+    },
+    rainbowSlick: {
+      about: 'A wide boat wake ripples through a shifting rainbow oil sheen across the water.',
+      colors: [
+        { at: 0, color: '#ff4fa8' },
+        { at: 0.28, color: '#ffb23c' },
+        { at: 0.52, color: '#48e6b0' },
+        { at: 0.76, color: '#4fa8ff' },
+        { at: 1, color: '#b366ff' },
+      ],
+      glow: 1.4, speed: 0.8,
+      params: { count: 5, rows: 11, chop: 0.5, radius: 3.2, depth: 1.4, camber: 0.3, beam: 1.6 },
+      parts: {
+        boat: { colors: ['#d9c7a4', '#26374a', '#e0a84a'] },
+        sails: { colors: ['#f2ead6', '#8fc6d8', '#d9a45b'] },
+      },
     },
   },
   build(fx) { sail(fx, false); },

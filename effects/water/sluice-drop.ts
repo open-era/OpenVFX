@@ -75,7 +75,7 @@ export default defineEffect({
   },
   events: ['water.splash'],
   timing: 'once', duration, extent: 2.1, extentMax: 2.6,
-  elemental: true, kind: 'liquid', objects: ['guides', 'shutter'],
+  elemental: true, kind: 'liquid', objects: ['shutter', 'guides'],
   params: {
     span: { default: 1.06, min: 0.68, max: 1.32, about: 'Width of the gate and its downstream channel.' },
     rail: { default: 0.108, min: 0.076, max: 0.149, about: 'Thickness of the paired metal guides.' },
@@ -90,6 +90,8 @@ export default defineEffect({
     emergency: { about: 'A wide red barrier slams nearly shut with a kick of spray.', params: { span: 1.28, descent: 0.52, gap: 0.06, spray: 34 }, parts: { shutter: { colors: ['#ee5c32', '#782944', '#ffbb46'] } } },
     millrace: { about: 'A narrow mill gate leaves a steady stream to drive the wheel.', params: { span: 0.72, rail: 0.142, gap: 0.46, reach: 0.66, chop: 0.52 }, colors: ['#58c6bb', '#23455a', '#c08547'] },
     seep: { about: 'A slow descent leaves a silver thread of water close to the sill.', params: { descent: 1.23, gap: 0.05, reach: 0.38, current: 8, spray: 8 }, colors: ['#93c5fb', '#334480', '#afb8cf'] },
+    glowTrickle: { about: 'A thin luminous thread slows to a few bright drops with the gate hidden.', speed: 0.74, scale: 0.76, glow: 2.5, colors: ['#7ff5ff', '#146b8f', '#ffffff'], params: { span: 0.68, descent: 1.24, gap: 0.05, reach: 0.36, current: 7, chop: 0.35, spray: 13 }, parts: { shutter: { off: true }, guides: { off: true } } },
+    dockFoam: { about: 'Pale foam churns and gathers around a damp dock gate as it sinks slowly to the sill.', intensity: 1.28, density: 1.6, particleSize: 1.6, colors: ['#e6f4f7', '#5f8f9c', '#ffffff'], params: { span: 1.26, rail: 0.132, descent: 1.24, gap: 0.06, reach: 0.69, current: 9, chop: 1.5, spray: 36 }, parts: { shutter: { colors: ['#5c655c', '#2b3a37', '#aebaa9'] }, guides: { colors: ['#6b6252', '#37322a', '#c4b89c'] } } },
   },
   build: build(false),
   reduced: build(true),

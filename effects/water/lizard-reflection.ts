@@ -55,14 +55,14 @@ export default defineEffect({
       ? { color: 'primary', color2: 'secondary', color3: 'accent' } as const
       : { color: 'accent', color2: 'secondary', color3: 'primary' } as const;
     fx.shape(bankLizard, {
-      name: 'reflection', size, close, ...paint('reflection'),
+      name: 'reflection', space: 'ground', pos: [0, 0, 0], size, close, ...paint('reflection'),
       p: { mirror: 1, phase, breath, depth, bands, gap, slip: slip * (calm ? 0.35 : 1) },
     });
     const count = Math.round(rings);
     for (let i = 0; i < count; i++) {
       const origin = fx.rand.range(-0.24, 0.36);
       fx.shape(pondCrests, {
-        name: 'ripples', size, close, color: 'secondary', color2: 'accent',
+        name: 'ripples', space: 'ground', pos: [0, 0, 0.01], size, close, color: 'secondary', color2: 'accent',
         p: {
           age: (u: number) => calm ? (i + 0.5 + 0.08 * Math.sin(turn * u)) / count : (u + i / count) % 1,
           width: width * Math.sqrt(3 / count), reach, origin, phase,
@@ -70,7 +70,7 @@ export default defineEffect({
       });
     }
     fx.shape(bankLizard, {
-      name: 'lizard', size, close, ...paint('lizard'), p: { breath },
+      name: 'lizard', facing: 'upright', pos: [0, 0, 0], size, close, ...paint('lizard'), p: { breath },
     });
     fx.sound('rain', { loop: true, volume: 0.1 });
   },

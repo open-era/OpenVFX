@@ -11,7 +11,7 @@ function project(fx: Fx, calm: boolean) {
   // Both halves of the projection move in the coordinates of the receiving boards.
   for (const [layer, name] of ['boards', 'poleShadow', 'clothShadow'].entries()) {
     fx.shape(flagProjection, {
-      name, dur, size: u => size * open(u), glow: 0,
+      name, space: 'ground', pos: [0, 0, 0.012 + layer * 0.016], dur, size: u => size * open(u), glow: 0,
       color: 'primary', color2: 'secondary', color3: 'accent',
       p: {
         layer, lamp, boards: Math.round(p.boards!), span: p.span!, notch: p.notch!,
@@ -66,6 +66,11 @@ export default defineEffect({
     sunset: {
       about: 'A long, soft evening shadow crawls over three wide red cedar boards.',
       colors: ['#dc7549', '#7e3242', '#ffca71'], speed: 0.72, params: { lean: 0.46, boards: 3, speed: 0.52, travel: 0.45, notch: 0, softness: 0.064 },
+    },
+    raceFlag: {
+      about: 'A square race flag casts a hard black shadow that sweeps fast across pale boards as it drops to the ground.',
+      colors: ['#e8e8e8', '#252525', '#ffffff'], speed: 1.3,
+      params: { notch: 0, span: 0.64, ripple: 0.025, speed: 1.7, travel: 1.05, lean: 0.48, softness: 0.008, depth: 0.94, boards: 6 },
     },
   },
   build(fx) { project(fx, false); },

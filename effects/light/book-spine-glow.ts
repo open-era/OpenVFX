@@ -48,15 +48,16 @@ export default defineEffect({
     const breath = (u: number) => 0.73 + (fx.reduced ? 0.055 : 0.27) * Math.sin(angle(u));
     const frame = {
       size: [width * k, height * k] as const,
+      facing: 'upright' as const,
       close: { size: (u: number) => Math.max(0, 1 - (u / 0.76) ** 2) ** 2 },
     };
     const light = { gap, reach: length, spread, count: Math.round(count), offset, phase: angle, pulse: breath };
-    fx.shape(bookBindings, { ...frame, name: 'bindings', color: 'secondary', color2: 'primary', color3: 'accent', p: { gap } });
-    fx.shape(bookLight, { ...frame, name: 'spill', color: 'primary', color2: 'accent', color3: 'secondary', glow: soft ? 0.66 : 0,
+    fx.shape(bookBindings, { ...frame, name: 'bindings', pos: [0, 0, -0.02], color: 'secondary', color2: 'primary', color3: 'accent', p: { gap } });
+    fx.shape(bookLight, { ...frame, name: 'spill', pos: [0, 0, 0.01], color: 'primary', color2: 'accent', color3: 'secondary', glow: soft ? 0.66 : 0,
       p: { ...light, layer: 0, pulse: u => breath(u - 0.025) } });
-    fx.shape(bookLight, { ...frame, name: 'seam', color: 'primary', color2: 'core', color3: 'accent', glow: soft ? 0.35 : 0,
+    fx.shape(bookLight, { ...frame, name: 'seam', pos: [0, 0, 0.025], color: 'primary', color2: 'core', color3: 'accent', glow: soft ? 0.35 : 0,
       p: { ...light, layer: 1 } });
-    fx.shape(bookLight, { ...frame, name: 'glints', color: 'accent', color2: 'core', color3: 'primary', glow: soft ? 0.52 : 0,
+    fx.shape(bookLight, { ...frame, name: 'glints', pos: [0, 0, 0.045], color: 'accent', color2: 'core', color3: 'primary', glow: soft ? 0.52 : 0,
       p: { ...light, layer: 2, phase: fx.reduced ? phase : angle } });
     fx.sound('chime', { volume: 0.13, pitch: 0.84 });
   },

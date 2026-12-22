@@ -22,6 +22,7 @@ export default defineEffect({
   extent: 2.7,
   // At antlerSize 1.4 the quad is 3.6 units across, and with impact and the chip hang at their largest chips fly to 3.3.
   extentMax: 3.8,
+  kind: 'debris', objects: ['antlers'],
   elemental: true,
   source: 'ungulates/antler-lock',
   params: {
@@ -61,57 +62,72 @@ export default defineEffect({
     const f = fx.p.impact;
     const hit = HIT / LIFE;
 
-    // The two sets of antlers: they fly together, meet, shudder and fade out locked.
+    // The two sets of antlers stand upright on staggered depth planes, closing in to interlock in 3D.
+    const antlerP = {
+      gap: keys([0, 0.7 * fx.p.clash], [hit, 0], [1, 0]),
+      tines: fx.p.tines,
+      width: ramp(0.1, 0.07, ease.out),
+      reach: fx.p.tineLength,
+      shiver: (u: number) => (u < hit ? 0 : 0.045 * f * Math.sin((u - hit) * 70) * Math.exp(-(u - hit) * 14)),
+      rake: 0.1,
+    };
+    const antlerAlpha = keys([0, 0.7], [hit * 0.5, 1], [0.6, 1], [1, 0]);
     fx.shape(antlerPair, {
-      name: 'antlers', dur: LIFE, size: S, color: 'primary', color2: 'secondary', color3: 'core',
-      alpha: keys([0, 0.7], [hit * 0.5, 1], [0.6, 1], [1, 0]),
-      p: {
-        gap: keys([0, 0.7 * fx.p.clash], [hit, 0], [1, 0]),
-        tines: fx.p.tines,
-        width: ramp(0.1, 0.07, ease.out),
-        reach: fx.p.tineLength,
-        shiver: (u) => (u < hit ? 0 : 0.045 * f * Math.sin((u - hit) * 70) * Math.exp(-(u - hit) * 14)),
-        rake: 0.1,
-      },
+      name: 'antlers', dur: LIFE, size: S, pos: [0, 0, -0.075 * S], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'core',
+      alpha: antlerAlpha,
+      p: { ...antlerP, side: 1 },
+    });
+    fx.shape(antlerPair, {
+      name: 'antlers', dur: LIFE, size: S, pos: [0, 0, 0.075 * S], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'core',
+      alpha: antlerAlpha,
+      p: { ...antlerP, side: 2 },
     });
 
-    // The flat crack: a hard white star and a thin ring at the moment of contact.
+    // The crack: an upright white star and thin ring straddling the moment of contact.
     fx.shape(burst, {
-      name: 'crack', at: HIT, dur: 0.16, size: ramp(0.35 * f * k, 0.95 * f * k, ease.outExpo), rot: fx.rand.angle(),
+      name: 'crack', at: HIT, dur: 0.16, pos: [0, 0, 0.04], facing: 'upright',
+      size: ramp(0.35 * f * k, 0.95 * f * k, ease.outExpo), rot: fx.rand.angle(),
       color: 'core', color2: 'primary', alpha: fall(0.4), glow: 0.9,
       p: { spikes: 8, sharp: 2.4, inner: ramp(0.3, 0.1), jitter: 0.5 },
     });
     fx.shape(ring, {
-      name: 'crack', at: HIT, dur: 0.24, size: 1.3 * f * k, color: 'accent', color2: 'core', alpha: fall(0.2, ease.out), glow: 0.8,
+      name: 'crack', at: HIT, dur: 0.24, pos: [0, 0, 0], facing: 'upright',
+      size: 1.3 * f * k, color: 'accent', color2: 'core', alpha: fall(0.2, ease.out), glow: 0.8,
       p: { radius: ramp(0.2, 0.92, ease.outCubic), width: ramp(0.12, 0.02, ease.out) },
     });
 
-    // Chips of pale bone: they jump away fast, stop in the air, hang, then drop and shrink.
+    // Chips of pale bone: they jump away fast in 3D, stop in the air, hang, then drop and shrink.
     fx.sprites({
       name: 'chips', sprite: 'shard', at: HIT, count: fx.p.chips * fx.intensity, emit: 0.02, life: [0.5 * fx.p.hang, 0.8 * fx.p.hang],
       from: { shape: 'disc', r: 0.15 }, speed: [4 * f, 8.5 * f], drag: 7, gravity: 1.6,
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.15 } },
       size: [0.1 * fx.p.chipSize, 0.18 * fx.p.chipSize], aspect: [1, 1.8], rot: [0, 6.28], spin: [-3, 3],
       sizeOver: keys([0, 1], [0.7, 1], [1, 0]), color: ['core', 'accent', 'primary'], glow: 0.8,
     });
 
-    // Dust thrown up at their feet, spreading sideways along the ground and rising a little.
+    // Dust thrown up at their feet, spreading sideways and forward/back along the ground.
     if (fx.p.dust >= 1) {
       fx.sprites({
         name: 'dust', sprite: 'puff', at: HIT + 0.02, count: fx.p.dust * f * fx.intensity, emit: 0.1, life: [0.4, 0.7],
         from: { shape: 'box', w: fx.p.dustSpread, h: 0.1, at: [0, -0.7 * S / 2.6] }, dir: Math.PI / 2, spread: 2.4,
+        depthOffset: (p) => (p.r[3] - 0.5) * fx.p.dustSpread * 0.7 * (0.35 + 0.65 * p.u),
         speed: [0.4, 1.3 * f], drag: 2.5, gravity: -0.3, size: [0.09, 0.17], sizeOver: ramp(0.6, 1.4, ease.outCubic), rot: [0, 6.28],
         color: ['secondary', 'accent'], alphaOver: bump(0.2), alpha: 0.7, glow: 0.1,
       });
     }
 
-    // Fine bone dust off the contact, drifting a moment.
+    // Fine bone dust off the contact, drifting outward in depth.
     fx.sprites({
       name: 'flecks', sprite: 'mote', at: HIT, count: 10 * f * fx.intensity, emit: 0.05, life: [0.4, 0.7], from: { shape: 'disc', r: 0.2 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * f * (0.3 + 0.7 * p.u),
       speed: [1, 3.2 * f], drag: 4, gravity: -0.4, size: [0.05, 0.09], sizeOver: bump(0.25), color: ['core', 'primary'], glow: 0.8,
     });
 
     fx.shape(glow, {
-      name: 'crack', at: HIT, dur: 0.14, size: 1.6 * f * k, color: 'core', color2: 'primary', alpha: fall(0.2), glow: 1, p: { power: 1.8 },
+      name: 'crack', at: HIT, dur: 0.14, pos: [0, 0, -0.05], facing: 'upright',
+      size: 1.6 * f * k, color: 'core', color2: 'primary', alpha: fall(0.2), glow: 1, p: { power: 1.8 },
     });
     fx.light({ name: 'light', at: HIT, dur: 0.2, color: 'core', intensity: fall(0), radius: 3 * f });
     fx.feel({ shake: 0.2 * f, hitstop: 50 });

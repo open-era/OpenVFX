@@ -60,7 +60,7 @@ float sbBandCount(float bands) {
 export const bambooCanes = defineShape({
   name: 'bamboo-grove-dial',
   about: 'A small grove of jointed bamboo canes; dial 1 swaps them for a round clock dial.',
-  params: { count: 3, spread: 0.6, girth: 0.1, joints: 4, dial: 0 },
+  params: { count: 3, spread: 0.6, girth: 0.1, joints: 4, dial: 0, only: -1 },
   thin: '',
   glsl: `${HELPERS}
 vec4 shape(vec2 uv) {
@@ -96,7 +96,7 @@ vec4 shape(vec2 uv) {
   float alpha = 0.0;
   for (int i = 0; i < 5; i++) {
     float fi = float(i);
-    if (fi < n - 0.5) {
+    if (fi < n - 0.5 && (p_only < -0.5 || abs(fi - p_only) < 0.5)) {
       vec4 g = sbCane(fi, n, p_spread, p_girth);
       float y = uv.y;
       float cx = sbCaneX(g, y);
@@ -140,7 +140,7 @@ vec4 shape(vec2 uv) {
 export const bambooLeaves = defineShape({
   name: 'bamboo-leaves-hands',
   about: 'Slender leaf sprays growing from the bamboo canes; dial 1 swaps them for a clock’s hands and hub.',
-  params: { count: 3, spread: 0.6, girth: 0.1, joints: 4, dial: 0, frond: 0.42 },
+  params: { count: 3, spread: 0.6, girth: 0.1, joints: 4, dial: 0, frond: 0.42, only: -1 },
   thin: '',
   glsl: `${HELPERS}
 vec4 shape(vec2 uv) {
@@ -184,7 +184,7 @@ vec4 shape(vec2 uv) {
   float alpha = 0.0;
   for (int i = 0; i < 5; i++) {
     float fi = float(i);
-    if (fi < n - 0.5) {
+    if (fi < n - 0.5 && (p_only < -0.5 || abs(fi - p_only) < 0.5)) {
       vec4 g = sbCane(fi, n, p_spread, p_girth);
       float side = g.x >= 0.0 ? 1.0 : -1.0;
       if (abs(g.x) < 0.05) side = hash21(vec2(fi * 3.3 + 1.1, PLAY * 19.0)) > 0.5 ? 1.0 : -1.0;
@@ -234,10 +234,12 @@ export const slidingReflection = defineShape({
   params: {
     count: 3, spread: 0.6, girth: 0.1, joints: 4, dial: 0,
     bands: 2, gap: 0.62, width: 0.13, angle: 0.12, bend: 0.25, sweep: 0,
+    stripLo: -2, stripHi: 2,
   },
   thin: '',
   glsl: `${HELPERS}
 vec4 shape(vec2 uv) {
+  float stripM = step(p_stripLo, uv.x) * (1.0 - step(p_stripHi, uv.x));
   float w = p_width;
   if (w < 0.0015) return vec4(0.0);
   float nb = sbBandCount(p_bands);
@@ -301,7 +303,7 @@ vec4 shape(vec2 uv) {
       alpha = max(alpha, a);
     }
   }
-  return vec4(col, alpha);
+  return vec4(col, alpha * stripM);
 }`,
 });
 
@@ -419,3 +421,12 @@ vec4 shape(vec2 uv) {
   return vec4(col, alpha);
 }`,
 });
+
+/** Solid round clock-dial body: a coin cut from a circular outline, facing the viewer with real thickness. */
+export const dialCoin = {
+  kind: 'extrude' as const, depth: 0.16, bevel: 0.025,
+  outline: Array.from({ length: 20 }, (_, i) => {
+    const a = (i / 20) * Math.PI * 2;
+    return [Math.cos(a) * 0.78, Math.sin(a) * 0.78] as const;
+  }),
+};

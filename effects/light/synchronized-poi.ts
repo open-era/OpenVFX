@@ -86,7 +86,7 @@ export default defineEffect({
     en: ['synchronized spinning poi light rings', 'twin LED poi', 'mirrored glow ball trails', 'two handed poi dance', 'butterfly spin'],
     zh: ['双手同步舞动光球', '双流星光圈', '发光绳球表演', '镜像旋转光轨'],
   },
-  kind: 'rings', objects: ['grips', 'cords'], events: ['charge.gather'], elemental: true,
+  kind: 'trail', objects: [], events: ['charge.gather'], elemental: true,
   timing: 'loop', duration: 3, attack: 0, release: 0.48, extent: 2.55, extentMax: 3.45,
   params: {
     radius: { default: 1, min: 0.65, max: 1.35, about: 'Cord length from each hand to its light.' },
@@ -102,6 +102,7 @@ export default defineEffect({
     splitTime: { about: 'The lamps chase each other half a beat apart in short sweeping arcs.', params: { offset: 0.5, exposure: 0.66, beads: 4 }, speed: 1.3 },
     wings: { about: 'Two narrow tilted hoops nearly touch like butterfly wings.', params: { tilt: 0.8, gap: 0.09, radius: 1.25, width: 0.08 }, speed: 0.78 },
     festival: { about: 'Broad, widely spaced hoops carry a dense string of bright lights.', params: { width: 0.155, headSize: 0.215, gap: 0.84, beads: 12 }, parts: { cords: { off: true } } },
+    dottedRings: { about: 'Two nearby orbits carry rows of bright dots that spin opposite ways.', params: { gap: 0.1, headSize: 0.21, tilt: 0.4, beads: 12, exposure: 1 }, density: 2, parts: { rings: { off: true }, filaments: { off: true }, cords: { off: true }, grips: { off: true }, lamps: { size: 1.3 } } },
   },
   build, reduced: build,
 });

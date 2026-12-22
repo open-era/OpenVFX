@@ -78,6 +78,17 @@ export default defineEffect({
       colors: ['#f05226', '#9f143c', '#ffb528', '#fff2b6'], speed: 1.25,
       params: { radius: 0.57, beads: 13, width: 0.24, roll: 1.4, wave: 0.06 },
     },
+    milkFilm: {
+      about: 'A deep violet drop tears a smooth opening through a thick cream-white milk film.',
+      colors: ['#6a3ab2', '#f6f1e4', '#d8c9a8', '#fffdf5'], speed: 0.86,
+      params: { radius: 0.94, width: 0.21, wave: 0.04, roll: 2.1, spread: 0.7, beads: 5, echoes: 2 },
+    },
+    seep: {
+      about: 'A dark damp stain seeps slowly out from under a flowerpot base with a soft wet sheen.',
+      colors: ['#63482b', '#2b2118', '#6e7a45', '#d6e0cb'], speed: 0.45, glow: 0.8,
+      params: { radius: 0.9, width: 0.24, wave: 0.015, roll: 1, spread: 0.62, beads: 3, echoes: 1 },
+      parts: { ripples: { off: true }, beads: { off: true }, reflections: { opacity: 0.8 } },
+    },
   },
   build(fx) { ripple(fx, false); },
   reduced(fx) { ripple(fx, true); },

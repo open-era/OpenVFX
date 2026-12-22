@@ -1,6 +1,6 @@
 import { defineEffect, ease, keys, TAU } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { cask, lightTrace } from '../../shapes/oak-barrel-ring.ts';
+import { cask, caskSolid, lightTrace, lightTraceSolid } from '../../shapes/oak-barrel-ring.ts';
 
 type Params = 'size' | 'boards' | 'bow' | 'hoop' | 'tilt' | 'radius' | 'thickness' | 'travel' | 'ripple' | 'speed';
 
@@ -10,10 +10,18 @@ function mark(fx: Fx<Params>, calm: boolean) {
   const k = Math.sqrt(fx.intensity);
   const swell = keys([0, 0.12], [0.1, 0.96], [0.17, 1], [0.74, 1], [0.86, 0.65], [0.965, 0]);
   const size = (u: number) => p.size * swell(u);
-  fx.shape(cask, {
-    name: 'barrel', pos: u => [0, -0.49*size(u)], size,
-    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-    p: { tilt: p.tilt, boards: Math.round(p.boards), bow: p.bow, hoop: p.hoop, grain: start },
+  const barrelSolid = caskSolid(p.boards, p.bow, p.hoop);
+  fx.mesh({
+    name: 'barrel', geometry: barrelSolid, size,
+    color: 'primary', color2: 'secondary', color3: 'accent', emissive: 0,
+    fallback: {
+      shape: cask,
+      spec: {
+        name: 'barrel', pos: u => [0, -0.49 * size(u)], size,
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { tilt: p.tilt, boards: Math.round(p.boards), bow: p.bow, hoop: p.hoop, grain: start },
+      },
+    },
   });
   const flat = fx.look.solid > 0;
   const gleam = fx.look.backdrop === 'light' ? 'primary' : 'core';
@@ -21,16 +29,30 @@ function mark(fx: Fx<Params>, calm: boolean) {
     const phase = (u: number) => Math.max(0, Math.min(1, (u-0.09-(echo ? 0.1 : 0))*p.speed*1.7));
     const strength = keys([0, 0], [echo ? 0.26 : 0.16, 1], [0.57, 0.86], [0.82, 0]);
     const span = (u: number) => size(u)*0.63;
-    fx.shape(lightTrace, {
-      name: echo ? 'echo' : 'ring', size: [span, u => span(u)*p.tilt],
+    const rad = (u: number) => p.radius*(1-(calm ? 0.04 : p.travel)*(1-ease.outCubic(phase(u))))*(echo ? 0.78 : 1);
+    const traceSolid = lightTraceSolid(p.ripple, echo, Math.max(0.06, (p.thickness * (echo ? 0.65 : 1)) / Math.max(0.25, p.radius)));
+    fx.mesh({
+      name: echo ? 'echo' : 'ring', geometry: traceSolid,
+      size: u => span(u) * rad(u),
+      pos: u => [0, 0, (0.935 + (echo ? 0.008 : 0.004)) * size(u)],
+      rot: u => start + (calm ? 0.1 : TAU*0.4)*phase(u),
       color: echo ? 'secondary' : 'accent', color2: echo ? 'accent' : gleam, color3: gleam,
       alpha: u => strength(u)*(flat ? 1 : echo ? 0.45 : 0.72),
-      glow: 0.45,
-      p: {
-        radius: u => p.radius*(1-(calm ? 0.04 : p.travel)*(1-ease.outCubic(phase(u))))*(echo ? 0.78 : 1),
-        width: p.thickness*k*(echo ? 0.65 : 1),
-        angle: u => start + (calm ? 0.1 : TAU*0.4)*phase(u),
-        ripple: p.ripple, broken: echo ? 1 : 0,
+      emissive: 0.45,
+      fallback: {
+        shape: lightTrace,
+        spec: {
+          name: echo ? 'echo' : 'ring', size: [span, u => span(u)*p.tilt],
+          color: echo ? 'secondary' : 'accent', color2: echo ? 'accent' : gleam, color3: gleam,
+          alpha: u => strength(u)*(flat ? 1 : echo ? 0.45 : 0.72),
+          glow: 0.45,
+          p: {
+            radius: rad,
+            width: p.thickness*k*(echo ? 0.65 : 1),
+            angle: u => start + (calm ? 0.1 : TAU*0.4)*phase(u),
+            ripple: p.ripple, broken: echo ? 1 : 0,
+          },
+        },
       },
     });
   }

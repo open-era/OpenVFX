@@ -49,13 +49,16 @@ export default defineEffect({
     // Opposite points on the same ellipse keep the line attached even at the vertical pass.
     const x = (u: number) => calm ? (progress(u) < 0.5 ? -reach : reach) : -reach * Math.cos(angle(u));
     const y = (u: number) => calm ? 0 : arc * Math.sin(angle(u));
+    const z = (u: number) => calm ? 0 : reach * 0.58 * Math.sin(angle(u));
     const swap = (u: number) => calm ? smooth(Math.abs(progress(u) - 0.5) / 0.24) : 1;
-    const cord = (s: number, u: number, offset: number): [number, number] => {
+    const cord = (s: number, u: number, offset: number): [number, number, number] => {
       const a = calm ? 0 : angle(u);
       const span = smooth((0.9 - u) / 0.11);
-      const bow = span * offset * Math.sin(pi * s) * Math.sin(4 * pi * s + phase + 2 * a);
+      const env = span * offset * Math.sin(pi * s);
+      const helix = 4 * pi * s + phase + 2 * a;
+      const bow = env * Math.sin(helix);
       const d = (1 - 2 * s) * span;
-      return [d * (calm ? -reach : x(u)) + bow * Math.sin(a), d * y(u) + bow * Math.cos(a)];
+      return [d * (calm ? -reach : x(u)) + bow * Math.sin(a), d * y(u) + bow * Math.cos(a), d * z(u) + env * Math.cos(helix)];
     };
     fx.ribbon({ alpha: fade, name: 'tether', path: (s, u) => cord(s, u, 0),
       width: u => k * width * open(u) * (1 + 0.36 * arrival(u)),
@@ -72,7 +75,8 @@ export default defineEffect({
           path: (s, u) => {
             const a = half + pi * (0.13 + 0.74 * s) + (calm ? 0 : side * angle(u) * 0.5);
             const r = (0.72 * socket + 0.42 * radius) * (1 + 0.32 * arrival(u));
-            return [side * reach + r * Math.cos(a), r * Math.sin(a)];
+            // Tilt each broken socket ring out of the XY plane so the pair opens toward each other in 3D.
+            return [side * reach + r * Math.cos(a), r * Math.sin(a), side * r * 0.62 * Math.cos(a)];
           },
           width: u => socket * k * (0.26 + 0.085 * arrival(u)) * smooth(u / 0.1) * smooth((0.91 - u) / 0.14),
           taper: s => 0.52 + 0.48 * Math.sin(pi * s), color: 'secondary', glow: 0.45 });
@@ -86,7 +90,8 @@ export default defineEffect({
           path: (s, u) => {
             const a = base + (calm ? 0 : side * angle(u));
             const r = (2 * s - 1) * length * size(u);
-            return [side * x(u) + Math.cos(a) * r, side * y(u) + Math.sin(a) * r];
+            const zTilt = Math.sin(base * 2 + side) * 0.52;
+            return [side * x(u) + Math.cos(a) * r, side * y(u) + Math.sin(a) * r, side * z(u) + zTilt * r];
           },
           width: u => 0.48 * size(u) * length, taper: s => (1 - Math.abs(2 * s - 1)) ** 1.65,
           color: role, glow: 0.65 });
@@ -95,7 +100,8 @@ export default defineEffect({
         fx.ribbon({ alpha: fade, name: 'hearts',
           path: (s, u) => {
             const r = (2 * s - 1) * 0.44 * size(u);
-            return [side * x(u) + r * Math.cos(a), side * y(u) + r * Math.sin(a)];
+            const zFlare = (a === tilt ? 1 : -1) * 0.38;
+            return [side * x(u) + r * Math.cos(a), side * y(u) + r * Math.sin(a), side * z(u) + r * zFlare];
           }, width: u => 0.22 * size(u), taper: s => 1 - Math.abs(2 * s - 1), color: 'core', glow: 0.9 });
       }
     }

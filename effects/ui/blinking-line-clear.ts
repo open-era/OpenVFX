@@ -15,11 +15,13 @@ function clearRow(fx: Parameters<RowBuilder>[0], calm: boolean) {
   const front = (u: number) => (u * life - delay) / sweep * 1.8 - 0.16;
   const tile = { cells, gap, grain: Math.round(grain), front };
   fx.shape(clearingRow, {
-    name: 'tiles', size: span / 0.96, dur: life, color: 'primary', color2: 'secondary', color3: 'accent',
+    name: 'tiles', size: span / 0.96, dur: life, facing: 'upright', pos: [0, 0, -0.02],
+    color: 'primary', color2: 'secondary', color3: 'accent',
     glow: 0, p: tile,
   });
   fx.shape(clearingRow, {
-    name: 'blink', size: span / 0.96, dur: life, color: 'core', color2: 'accent',
+    name: 'blink', size: span / 0.96, dur: life, facing: 'upright', pos: u => [0, 0, 0.04 + 0.1 * pulse(u)],
+    color: 'core', color2: 'accent',
     glow: 0.4, p: { ...tile, pulse, overlay: 1 },
   });
 
@@ -29,7 +31,7 @@ function clearRow(fx: Parameters<RowBuilder>[0], calm: boolean) {
     for (const sign of [-1, 1]) {
       fx.ribbon({
         name: 'rails', dur: life,
-        path: (s, u) => [side * span * s, sign * pitch * (0.6 + (calm ? 0 : 0.1 * pulse(u)))],
+        path: (s, u) => [side * span * s, sign * pitch * (0.6 + (calm ? 0 : 0.1 * pulse(u))), 0.12 + 0.08 * pulse(u)],
         tail: u => Math.max(0, Math.min(1, front(u) - 0.13)), head: 1,
         width: u => pitch * (railWidth + 0.105 * pulse(u)) * Math.max(0, 1 - Math.max(0, front(u) - 0.75) * 2),
         color: ['accent', 'primary', 'core'], glow: 0.45,
@@ -44,6 +46,7 @@ function clearRow(fx: Parameters<RowBuilder>[0], calm: boolean) {
       count: chips * fx.intensity, emit: 0.045, life: [0.16, 0.32],
       dir: Math.PI / 2, spread: Math.PI * 2, speed: [0.55 * scatter, scatter * (calm ? 0.65 : 1.6)],
       gravity: calm ? 0.6 : 3, drag: 2, size: [pitch * 0.13, pitch * 0.23], sizeOver: fall(0.32),
+      depthOffset: p => (p.r[3] - 0.5) * 1.15 * (0.2 + 0.8 * p.u),
       color: ['core', 'accent', 'primary'], glow: 0.4,
     });
   }
@@ -62,7 +65,7 @@ export default defineEffect({
   },
   events: ['ui.confirm'],
   timing: 'once', duration: 1.26, extent: 2.8, extentMax: 3.9,
-  kind: 'sweep', objects: ['tiles'],
+  kind: 'wave', objects: ['tiles'],
   params: {
     width: { default: 4.6, min: 3.2, max: 6.4, about: 'Full span of the completed row in game units.' },
     columns: { default: 10, min: 5, max: 12, about: 'Number of square blocks across the line.' },
@@ -77,6 +80,7 @@ export default defineEffect({
     compact: { about: 'A quick six-block clear for a small puzzle tray.', params: { columns: 6, width: 3.2, sweep: 0.26, chips: 2 }, speed: 1.15 },
     jackpot: { about: 'A broad gold row breaks into a shower of bright chips for a high score.', colors: ['#ffad22', '#ae4224', '#fff181'], params: { width: 5.8, chips: 8, scatter: 2.4, grain: 3 } },
     frost: { about: 'A slow fine-grained icy dissolve without the framing rails.', colors: ['#56cbff', '#3053a8', '#8cfff2'], parts: { rails: { off: true } }, params: { delay: 0.54, sweep: 0.48, grain: 7, scatter: 0.7 } },
+    lightWipe: { about: 'A bright white-cyan light front sweeps a wide, finely split row away in a clean wipe.', colors: ['#aef8ff', '#1fa4ff', '#ffffff'], glow: 2, saturation: 1.15, brightness: 1.1, params: { width: 6.0, columns: 12, gap: 0.02, grain: 2, delay: 0.46, sweep: 0.36, scatter: 0.6, chips: 2 } },
   },
   build(fx) { clearRow(fx, false); },
   reduced(fx) { clearRow(fx, true); },

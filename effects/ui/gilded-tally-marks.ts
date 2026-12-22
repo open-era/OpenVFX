@@ -11,6 +11,7 @@ function gild(fx: Fx<Param>, calm: boolean) {
   const size = (u: number) => k * ease.outCubic(clamp01(u / 0.13)) * ease.smooth(clamp01((0.95 - u) / 0.21));
   fx.shape(tallyPaper, {
     name: 'paper', dur: fx.duration, size: [u => width * size(u), u => height * size(u)],
+    pos: [0, 0, 0], facing: 'upright',
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     p: { ruling: p.ruling, shade: fx.recoloured('paper') ? Math.sqrt(p.paperTone) : p.paperTone },
   });
@@ -20,6 +21,8 @@ function gild(fx: Fx<Param>, calm: boolean) {
     const slash = i === 4;
     const name = slash ? 'strike' : 'tallies';
     const x = slash ? 0 : (i - 1.5) * p.spacing;
+    // Each stroke stands a little proud of the sheet, the crossing slash nearest the viewer.
+    const lift = slash ? 0.27 : 0.06 + i * 0.045;
     const dx = slash ? 2.13 * p.spacing : -p.lean + fx.rand.range(-0.033, 0.033);
     const dy = p.height * (slash ? 0.69 : -fx.rand.range(0.91, 1.04));
     const span = Math.max(Math.abs(dx), Math.abs(dy)) + 0.39;
@@ -27,7 +30,7 @@ function gild(fx: Fx<Param>, calm: boolean) {
     const start = 0.17 + (calm ? 0.5 : i / 4) * p.cascade;
     const sweep = (u: number) => 1.32 * ease.smooth(clamp01((u - start) / 0.26)) - 0.16;
     fx.shape(gildedStroke, {
-      name, dur: fx.duration, pos: u => [x * size(u), 0], size: u => span * size(u),
+      name, dur: fx.duration, pos: u => [x * size(u), 0, lift * size(u)], facing: 'upright', size: u => span * size(u),
       color: slash || (fx.look.solid > 0 && !fx.recoloured(name)) ? 'accent' : 'primary',
       color2: 'gold', color3: 'core', glow: 0.34,
       p: {
@@ -42,6 +45,7 @@ function gild(fx: Fx<Param>, calm: boolean) {
         name: 'glints', sprite: 'flare', at, from: { shape: 'point', at: [(x + 0.72 * dx) * k, 0.72 * dy * k] },
         count: p.flecks * fx.intensity, speed: [0.5 * k, 1.95 * k], drag: 2.8, life: [0.19, 0.38],
         size: [0.055 * k, 0.115 * k], sizeOver: fall(0.21), color: ['core', 'gold', 'accent'], glow: 0.9,
+        depthOffset: q => lift + (q.r[3] - 0.5) * 0.55 * q.u,
       });
     }
   }

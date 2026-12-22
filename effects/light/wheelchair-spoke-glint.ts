@@ -359,6 +359,30 @@ export default defineEffect<WheelParams>({
       speed: 0.55,
       glow: 0,
     },
+    winchRing: {
+      about: 'Dense dark-iron winch spokes spinning at full pace inside narrow continuous steel rim rings, with no sunbeam, star flares or sparks.',
+      colors: ['#cdd6e0', '#3f4855', '#ffe0a8', '#ffffff'],
+      params: { spokeCount: 24, flashRate: 4, discBlur: 0.2, glintRate: 4, rimSparks: 0, wheelRadius: 1.3, sunAngle: 0.2 },
+      parts: { sunbeam: { off: true }, flares: { off: true }, sparks: { off: true }, glintArc: { off: true } },
+      speed: 1.6,
+      intensity: 1.2,
+      glow: 1.35,
+    },
+    spokeArcTrails: {
+      about: 'Distinct rotating steel spokes leaving thin luminous cyan arcs through space, with no motion-blur disc, sunbeam, rim, flares or sparks.',
+      colors: ['#e6f2ff', '#25344f', '#5ad9ff', '#ffffff'],
+      params: { spokeCount: 12, flashRate: 2, discBlur: 0.2, glintRate: 6, rimSparks: 0, wheelRadius: 1.45, sunAngle: 0.48 },
+      parts: {
+        sunbeam: { off: true },
+        wheel: { off: true },
+        flares: { off: true },
+        sparks: { off: true },
+        glintArc: { size: 4.4, stretch: [1.5, 1.15], glow: 1.6, colors: ['#4fd8ff', '#c9f8ff', '#ffffff'] },
+      },
+      speed: 0.75,
+      intensity: 1.2,
+      glow: 1.3,
+    },
   },
   build(fx) {
     buildWheelGlint(fx, false);

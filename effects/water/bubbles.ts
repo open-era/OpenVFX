@@ -432,6 +432,20 @@ export default defineEffect({
         surface: { colors: ['#ffffff', '#9ef8ff', '#ffffff'], size: 1.85, offset: [0, -0.8], brightness: 1.3 },
       },
     },
+    microMotes: {
+      about: 'A loose cloud of tiny fine motes streaming steadily upward underwater, with no large bubble rims.',
+      colors: ['#00b4d8', '#006f9e', '#7ce8f7'],
+      glow: 1.55,
+      density: 2,
+      intensity: 1.2,
+      params: { rate: 32, height: 3.6, spread: 0.72, wobble: 0.35, split: 0, speed: 1.55 },
+      parts: {
+        vent: { off: true },
+        bubbles: { off: true },
+        fizz: { size: 1.45, stretch: [1.15, 1.45], brightness: 1.2 },
+        surface: { size: 1.5, brightness: 1.15 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

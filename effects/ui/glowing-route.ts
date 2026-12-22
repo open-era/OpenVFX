@@ -18,7 +18,7 @@ export default defineEffect({
   extent: 3.35,
   extentMax: 4.35,
   center: [0, 0.43],
-  kind: 'glow',
+  kind: 'trace',
   objects: ['markers'],
   params: {
     stops: { default: 3, min: 2, max: 4, about: 'Number of marked stops on the route.' },
@@ -44,6 +44,12 @@ export default defineEffect({
       about: 'Four compact markers trace a winding mountain route in cool mint light.',
       colors: ['#15ecbe', '#155596', '#c7ff76'],
       params: { stops: 4, bend: 1.12, markerSize: 0.51, width: 0.12, travel: 0.59 },
+    },
+    aisle: {
+      about: 'A straight crimson-and-gold glowing path crosses the aisle between two facing benches.',
+      colors: ['#ff4b57', '#7a1524', '#ffc857', '#fff2d8'], speed: 0.85,
+      params: { stops: 2, bend: 0, span: 5.8, width: 0.23, travel: 0.48 },
+      parts: { markers: { off: true }, beacons: { off: true } },
     },
   },
   build(fx) { drawRoute(fx, false); },

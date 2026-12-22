@@ -357,6 +357,12 @@ export default defineEffect({
       glow: 1.35,
       params: { tiers: 3, bounces: 2, lightAngle: -45, scallop: 1.3, confetti: 28, dust: 8 },
     },
+    laggingShadow: {
+      about: 'The float’s cast shadow repeats every hop a beat late, trailing behind the bouncing float like an echo on the street.',
+      colors: ['#ffb21e', '#7a2ff2', '#3ef2c8', '#fff6dc'],
+      params: { shadowLength: 1.18, bounceHeight: 0.82 },
+      parts: { castShadow: { delay: 0.3 } },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -451,6 +451,17 @@ export default defineEffect({
       params: { beadSize: 1.25, fallDistance: 1.95, glossStrength: 1.5 },
       parts: { spoon: { off: true } },
     },
+    treeSapBead: {
+      about: 'A heavy golden tree-sap bead rolls over the lip of a wooden spoon, stretches a sticky strand and drips slowly.',
+      colors: ['#e8a41c', '#6a3c12', '#ffe08a', '#fff4cc'],
+      speed: 0.72,
+      glow: 0.24,
+      params: { beadSize: 1.45, dripInterval: 2, wobble: 1.6, glossStrength: 1.35, fallDistance: 1.65, threadStretch: 1.25, sprayDrops: 4 },
+      parts: {
+        spoon: { colors: ['#8a5a2b', '#c9a06a', '#f0c878'] },
+        syrupThread: { colors: ['#b86e10', '#7a4716'] },
+      },
+    },
   },
   build(fx) {
     compose(fx, false);

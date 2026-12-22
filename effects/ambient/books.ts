@@ -1,5 +1,5 @@
 import { defineEffect, fade, fall, keys } from '../../core/index.ts';
-import type { Fx, Pen, Role } from '../../core/index.ts';
+import type { Fx, Pen, Role, Vec2 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { bookBlock } from '../../shapes/ambient-book.ts';
 
@@ -51,6 +51,28 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const Q = half * 1.12;
   const fadeOut = keys([0, 1], [0.86, 1], [0.97, 0]);
   const live = (t: number): number => fadeOut(t / DURATION);
+  const flat = fx.look.solid > 0;
+  // 3D book: a solid block centred in depth with the painted fore-edge face standing upright on its front. The block
+  // outline is inset just inside the painted block, so 2D hosts that draw it as a silhouette keep it hidden under the
+  // opaque face; in flat themes it is left out as the face carries the look. It shrinks away just before the face
+  // starts to fade, so it never shows through the fading face in 2D.
+  const D = T * 0.8;
+  const inset = 0.02 * half;
+  const solidOutline: Vec2[] = [
+    [-half + inset, -T / 2 + inset], [half - inset, -T / 2 + inset],
+    [half - inset, T / 2 - inset], [-half + inset, T / 2 - inset],
+  ];
+  // The cover board under the pages and the spine down the left edge sit a touch proud of the page block in depth,
+  // with the same footprint band the painted face draws, so 2D silhouettes stay under the opaque face.
+  const coverDepth = D + 0.06;
+  const cardZ = coverDepth / 2 + 0.012;
+  const boardOutline: Vec2[] = [
+    [-half + 0.01, -0.05], [half - 0.01, -0.05], [half - 0.01, 0.05], [-half + 0.01, 0.05],
+  ];
+  const spineOutline: Vec2[] = [
+    [-half + 0.01, -T / 2 + inset], [-half + 0.12, -T / 2 + inset],
+    [-half + 0.12, T / 2 - inset], [-half + 0.01, T / 2 - inset],
+  ];
 
   const book = {
     w: half / Q, h: T / 2 / Q, cover: 0.1 / (2 * Q), lines: Math.max(6, Math.round(N / 2)), ribbon: 1,
@@ -58,14 +80,48 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   if (soft) {
     fx.shape(glow, {
-      name: 'lamp', pos: [-0.75, 1.75], size: 0.95, color: 'accent', color2: 'core', glow: 1,
+      name: 'lamp', pos: [-0.75, 1.75, 0.22], size: 0.95, color: 'accent', color2: 'core', glow: 1,
       alpha: keys([0, 0.12], [0.3, 0.3], [0.8, 0.2], [0.97, 0]), p: { power: 1.6 },
     });
   }
   fx.light({ name: 'lamp', pos: [-half, T + 1.5], color: 'accent', intensity: keys([0, 0.4], [0.3, 1], [0.8, 0.6], [1, 0]), radius: 4 });
 
+  fx.mesh({
+    name: 'cover',
+    geometry: { kind: 'extrude', outline: solidOutline, depth: D, bevel: 0.01 * half },
+    pos: [0, 0, T / 2],
+    size: (u: number) => (flat ? 1 : Math.min(1, Math.max(0, (0.86 - u) / 0.06))),
+    color: 'secondary', color2: 'primary', color3: 'accent',
+    rim: 0.7, emissive: 0.3, variation: 0,
+    alpha: (u: number) => (flat || u >= 0.86 ? 0 : 1),
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'cover',
+    geometry: { kind: 'extrude', outline: boardOutline, depth: coverDepth, bevel: 0.008 },
+    pos: [0, 0, 0.05],
+    size: (u: number) => (flat ? 1 : Math.min(1, Math.max(0, (0.86 - u) / 0.06))),
+    color: 'accent', color2: 'secondary', color3: 'primary',
+    rim: 0.6, emissive: 0.25, variation: 0,
+    alpha: (u: number) => (flat || u >= 0.86 ? 0 : 1),
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'cover',
+    geometry: { kind: 'extrude', outline: spineOutline, depth: coverDepth, bevel: 0.008 },
+    pos: [0, 0, T / 2],
+    size: (u: number) => (flat ? 1 : Math.min(1, Math.max(0, (0.86 - u) / 0.06))),
+    color: 'accent', color2: 'secondary', color3: 'primary',
+    rim: 0.6, emissive: 0.25, variation: 0,
+    alpha: (u: number) => (flat || u >= 0.86 ? 0 : 1),
+    fallback: 'none',
+  });
+
+  // The original painted fore-edge face: the ruled page block, cover band, spine and hanging bookmark ribbon.
+  // It stands upright on the front of the solid in 3D and draws exactly as before in flat hosts.
   fx.shape(bookBlock, {
-    name: 'cover', pos: [0, T / 2], size: Q, color: 'secondary', color2: 'primary', color3: 'accent', alpha: fadeOut, p: book,
+    name: 'cover', pos: [0, T / 2, cardZ], facing: [0, 0, 1] as const,
+    size: Q, color: 'secondary', color2: 'primary', color3: 'accent', alpha: fadeOut, p: book,
   });
 
   // How far along a leaf's flight a time is, and where it is on screen.
@@ -145,6 +201,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'breeze', sprite: 'spark', at: START, count: gust, emit: sweep, life: [0.28, 0.55],
       from: { shape: 'line', from: [half + 0.05, T], to: [half + 0.05, T + 0.9] }, dir: 0.12, spread: 0.5,
       speed: [1.4 * fx.p.speed, 2.8 * fx.p.speed], drag: 2.6, size: [0.03, 0.05], aspect: [4, 8],
+      depthOffset: (p) => D * (0.45 - 0.9 * p.r[3]),
       sizeOver: fall(0.3), alphaOver: soft ? fade(0.1, 0.5) : undefined, color: ['core', 'primary'], alpha: 0.9, glow: 0.5,
     });
   }

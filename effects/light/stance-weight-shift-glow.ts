@@ -306,6 +306,19 @@ export default defineEffect({
       speed: 1.2,
       volume: 0.65,
     },
+    bareSoil: {
+      about: 'A round patch of dark bare soil where a plant was picked, with a pale loose-earth rim and a few scattering soil crumbs.',
+      colors: { primary: '#c9a06a', secondary: '#4a2f1c', accent: '#a67c4e', core: '#ffe4ba' },
+      params: { ringRadius: 1.35, pressureStrength: 1.15, fadeTime: 0.85, radialLines: 9, dampSheen: 0.35, dustRate: 22 },
+      parts: {
+        earthPrint: { size: 1.08 },
+        pressureRings: { size: 0.84 },
+        weightArcs: { off: true },
+        dampGlints: { off: true },
+      },
+      speed: 0.8,
+      glow: 0.22,
+    },
   },
   build(fx) {
     buildStanceGlow(fx, false);

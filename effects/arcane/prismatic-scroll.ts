@@ -22,19 +22,30 @@ function unfold(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
   const phase = (u: number) => start + u * p.cycles! * (calm ? 0.28 : 1);
   const page = { span: p.width!, reach };
   fx.shape(scrollLeaf, {
-    name: 'parchment', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
+    name: 'parchment', facing: 'upright', pos: u => [0, 0, -0.024 * size(u)],
+    dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
+    glow: 0, p: { ...page, phase, bow: p.bow! },
+  });
+  fx.shape(scrollLeaf, {
+    name: 'parchment', facing: 'upright', pos: [0, 0, 0],
+    dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
     glow: 0, p: { ...page, phase, bow: p.bow! },
   });
   fx.shape(scrollSign, {
-    name: 'inscription', dur: duration, size, color: 'secondary', color2: 'core', glow: 0,
+    name: 'inscription', facing: 'upright', pos: u => [0, 0, 0.048 * size(u)],
+    dur: duration, size, color: 'secondary', color2: 'core', glow: 0,
     p: { ...page, roll: p.roll!, seal: p.seal! },
   });
-  fx.shape(scrollRolls, {
-    name: 'rollers', dur: duration, size, color: 'secondary', color2: 'core', color3: 'accent',
-    glow: 0, p: { ...page, roll: p.roll! },
-  });
+  for (const slice of [-0.85, -0.45, 0, 0.45, 0.85]) {
+    fx.shape(scrollRolls, {
+      name: 'rollers', facing: 'upright', pos: u => [0, 0, slice * p.roll! * size(u)],
+      dur: duration, size, color: 'secondary', color2: 'core', color3: 'accent',
+      glow: 0, p: { ...page, roll: p.roll! },
+    });
+  }
   fx.shape(scrollLights, {
-    name: 'lights', dur: duration, size: u => unit * 1.19 * smooth(u / 0.19) * smooth((0.98-u) / 0.23),
+    name: 'lights', facing: 'floor', pos: [0, 0, 0],
+    dur: duration, size: u => unit * 1.19 * smooth(u / 0.19) * smooth((0.98-u) / 0.23),
     color: 'primary', color2: 'accent', color3: 'core', glow: 0.44,
     p: {
       radius: p.radius!, count: Math.round(p.count!), spark: p.spark!, phase,

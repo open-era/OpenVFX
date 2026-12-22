@@ -92,7 +92,8 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
       else corner.set(eye[8], eye[9], eye[10], 0);
       corner.applyMatrix4(inverse);
       sheet.sideView.value = Math.hypot(corner.x, corner.y) / Math.max(.001, Math.hypot(corner.x, corner.y, corner.z));
-      const pic = item.sheet.tex, texture = pictureTexture(pic)!;
+      const pic = item.sheet.tex, texture = pictureTexture(pic);
+      if (!texture) return;
       const m = frame.marks, offset = item.sheet.first * MARK_FLOATS;
       sheet.markCenter.value.fromArray(s.pos);
       sheet.markU.value.fromArray(s.u);
@@ -111,9 +112,14 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
       opacity.set(m[offset + 15]!, m[offset + 16]!, gain);
     } else opacity.set(s.t[3], s.add, gain);
     if (sequence) {
-      const cursor = phase * (sequence.loop ? sequence.frames : sequence.frames - 1);
-      const i = Math.floor(cursor);
-      sample.set(i, (i + 1) % sequence.frames, cursor - i, Math.ceil(sequence.frames / 16));
+      const p = Number.isFinite(phase)
+        ? (sequence.loop ? ((phase % 1) + 1) % 1 : Math.min(1, Math.max(0, phase)))
+        : 0;
+      const cursor = p * (sequence.loop ? sequence.frames : sequence.frames - 1);
+      const max = sequence.frames - 1;
+      const i = sequence.loop ? Math.floor(cursor) % sequence.frames : Math.min(max, Math.floor(cursor));
+      const next = sequence.loop ? (i + 1) % sequence.frames : Math.min(max, i + 1);
+      sample.set(i, next, cursor - Math.floor(cursor), Math.ceil(sequence.frames / 16));
       uniforms.baked.value = sequence.texture;
     } else {
       sample.set(0, 0, 0, 0);
@@ -158,7 +164,7 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
   let used = 0;
   // Compile the march and composite separately. Until each is ready, keep drawing the ordinary layer.
   let stage = 0, pending = false, retired = false;
-  function release() { pass.dispose(); display.dispose(); }
+  function release() { pass.dispose(); display.dispose(); target.dispose(); grain.dispose(); geo.dispose(); }
   const uploaded = new WeakSet<object>();
   function ready(camera: T.Camera) {
     const schedule = options.progressive;
@@ -198,9 +204,9 @@ export function volumePass(lib: ThreeLib, group: T.Group, options: ThreeRenderer
       return s.mesh;
     },
     dispose() {
+      if (retired) return;
       for (const s of slots) group.remove(s.mesh);
       sequences?.dispose();
-      target.dispose(); grain.dispose(); geo.dispose();
       retired = true;
       if (!pending) release();
     },

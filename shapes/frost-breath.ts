@@ -12,7 +12,7 @@ import { defineShape } from '../core/define.ts';
 export const frostCone = defineShape({
   name: 'frost-cone',
   about: 'A billowing cone of heavy, sinking freezing mist clouds; c0 body, c1 cold underbelly, c2 frosty core.',
-  params: { opening: 0.28, open: 1, spread: 0.48, sink: 0.3, billow: 1, flow: 0.85, solid: 0 },
+  params: { opening: 0.28, open: 1, spread: 0.48, sink: 0.3, billow: 1, flow: 0.85, solid: 0, shade: 1, noHalo: 0 },
   glsl: `vec4 shape(vec2 uv) {
   // Generous quad margins on all four sides (nozzle -0.78 to tip +0.58) so rolling billows never clip the quad edge.
   float span = 1.36;
@@ -76,10 +76,10 @@ export const frostCone = defineShape({
   vec3 inkedRgb = inked(shaded, d * 1.15);
 
   float body = fillw(d, 0.2) * vis;
-  float softMist = (1.0 - p_solid) * EDGE * 0.55 * halo(max(d, 0.0), 0.2) * softEdge * step(0.02, reach - tail);
+  float softMist = (1.0 - step(0.5, p_noHalo)) * (1.0 - p_solid) * EDGE * 0.55 * halo(max(d, 0.0), 0.2) * softEdge * step(0.02, reach - tail);
   float softFade = mix(1.0, 1.0 - 0.25 * smoothstep(0.65, 1.0, along), 1.0 - p_solid);
   float a = max(body * mix(0.88 * softFade, 1.0, p_solid), softMist);
-  vec3 rgb = mix(shaded, inkedRgb, clamp(body / max(a, 0.0001), 0.0, 1.0));
+  vec3 rgb = mix(shaded, inkedRgb, clamp(body / max(a, 0.0001), 0.0, 1.0)) * p_shade;
   return vec4(rgb, a);
 }`,
 });

@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, hash01, keys, Rng, TAU } from '../../core/index.ts';
-import type { Fx, Pen, Role, SimIo, Vec2 } from '../../core/index.ts';
+import type { Fx, Pen, Role, SimIo, Vec3 } from '../../core/index.ts';
 
 type Params = 'count' | 'cloudSize' | 'jitter' | 'bugSize' | 'drift' | 'wingFlutter' | 'trails' | 'scatter';
 
@@ -18,10 +18,13 @@ interface Bug {
   rng: Rng;
   x: number;
   y: number;
+  z: number;
   vx: number;
   vy: number;
+  vz: number;
   homeX: number;
   homeY: number;
+  homeZ: number;
   dart: number;
   size: number;
   phase: number;
@@ -31,6 +34,7 @@ interface Bug {
   r: number;
   tx: number[];
   ty: number[];
+  tz: number[];
 }
 
 interface State {
@@ -38,13 +42,14 @@ interface State {
 }
 
 /** Collective cloud drift and stretch at time t; repeats seamlessly every PERIOD seconds. */
-function cloudMotion(t: number, drift: number, phase: number, calm: boolean): { cx: number; cy: number; sx: number; sy: number } {
-  if (calm || drift <= 0) return { cx: 0, cy: 0, sx: 1, sy: 1 };
+function cloudMotion(t: number, drift: number, phase: number, calm: boolean): { cx: number; cy: number; cz: number; sx: number; sy: number } {
+  if (calm || drift <= 0) return { cx: 0, cy: 0, cz: 0, sx: 1, sy: 1 };
   const w = (t * TAU) / PERIOD;
   const cx = Math.sin(w + phase) * drift;
   const cy = Math.sin(w * 2 + phase * 1.7) * drift * 0.52;
+  const cz = Math.cos(w + phase * 1.3) * drift * 0.68;
   const stretch = Math.sin(w + phase * 0.5) * (0.24 * (0.45 + drift));
-  return { cx, cy, sx: 1 + stretch, sy: 1 - stretch * 0.72 };
+  return { cx, cy, cz, sx: 1 + stretch, sy: 1 - stretch * 0.72 };
 }
 
 /** Shared builder for normal and reduced-motion versions. */
@@ -79,14 +84,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const hy = Math.sin(a) * dist * 0.84;
       const speed = calm ? rng.range(0.22, 0.48) : rng.range(1.4, 3.2) * Math.sqrt(jitter);
       const va = rng.angle();
-      bugs.push({
+      const bug: Bug = {
         rng: new Rng(rng.int(0x7fffffff)),
         x: hx,
         y: hy,
+        z: 0,
         vx: Math.cos(va) * speed,
         vy: Math.sin(va) * speed,
+        vz: 0,
         homeX: hx,
         homeY: hy,
+        homeZ: 0,
         dart: rng.range(0.03, 0.14) / Math.max(0.4, Math.sqrt(jitter)),
         size: rng.range(0.052, 0.082) * bugSize * sizeBoost,
         phase: rng.angle(),
@@ -96,7 +104,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
         r: rng.next(),
         tx: [hx],
         ty: [hy],
-      });
+        tz: [0],
+      };
+      bug.homeZ = Math.sin(bug.phase * 1.7 + bug.r * TAU) * cloudSize * 0.72;
+      bug.z = bug.homeZ;
+      bug.vz = Math.cos(bug.phase * 2.3 + bug.r * 5.1) * speed * 0.65;
+      bug.tz[0] = bug.homeZ;
+      bugs.push(bug);
     }
     return bugs;
   };
@@ -136,26 +150,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const uy = dist > 0.02 ? dy / dist : Math.sin(b.phase);
         const kick = (1.25 + 1.45 * b.r) * scatter;
         const flutter = calm ? 0 : Math.sin(t * 22 + b.phase) * 0.75 * jitter;
+        const dz = b.z - cloud.cz;
+        const uz = Math.sin(b.phase + b.r * TAU) * 0.55 + (dz / Math.max(0.35, Math.abs(dz) + dist)) * 0.65;
         b.vx += (6 * (ux * kick - uy * flutter) + io.wind) * dt;
         b.vy += (6 * (uy * kick + ux * flutter - fall) + fx.look.lift) * dt;
+        b.vz += 6 * uz * kick * dt;
         const drag = Math.max(0, 1 - 3.1 * dt);
         b.vx *= drag;
         b.vy *= drag;
+        b.vz *= drag;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
+        b.z += b.vz * dt;
       } else if (calm) {
         // Calm reduced-motion mode: gentle slow figure-8 hover around each bug's home spot, still feeling gravity/wind.
         const targetX = b.homeX + Math.sin(t * 1.5 + b.phase) * cloudSize * 0.14 + windX * 0.05;
         const targetY = b.homeY + Math.sin(t * 3.0 + b.phase * 1.3) * cloudSize * 0.08 - fall * 0.18 + liftY * 0.05;
+        const targetZ = b.homeZ + Math.cos(t * 1.5 + b.phase * 1.7) * cloudSize * 0.14;
         b.vx = (targetX - b.x) * 4.5;
         b.vy = (targetY - b.y) * 4.5;
+        b.vz = (targetZ - b.z) * 4.5;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
+        b.z += b.vz * dt;
       } else {
         // Fast, erratic insect darting: short direction snaps criss-crossing the drifting, stretching cloud.
         b.dart -= dt;
         const ox = b.x - cloud.cx;
         const oy = b.y - cloud.cy;
+        const oz = b.z - cloud.cz;
         const nx = ox / Math.max(0.2, cloud.sx);
         const ny = oy / Math.max(0.2, cloud.sy);
         const dist = Math.hypot(nx, ny);
@@ -171,34 +194,45 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const burst = jSpeed * rng.range(0.5, 1.15);
           b.vx = b.vx * 0.22 + Math.cos(aim) * burst;
           b.vy = b.vy * 0.22 + Math.sin(aim) * burst * 0.86;
+          const dartZ = Math.sin(t * 19.3 + b.phase * 2.7 + b.r * 13.7);
+          const pullZ = Math.abs(oz) > cloudSize * 0.58 ? -Math.sign(oz) * 0.65 : 0;
+          b.vz = b.vz * 0.22 + (dartZ * 0.72 + pullZ) * burst * 0.75;
         }
 
         // Elastic pull toward the drifting cloud and gentle home anchor + bidirectional buzz swirl so the core stays full.
         const hx = cloud.cx + b.homeX * cloud.sx * 0.55;
         const hy = cloud.cy + b.homeY * cloud.sy * 0.55;
+        const hz = cloud.cz + b.homeZ * 0.55;
         const pull = 2.6 + (dist > leash ? 18 * (dist - leash) : 0);
         const ax = -nx * pull + (hx - b.x) * 1.4 - oy * 0.85 * b.swirl + windX;
         const ay = -ny * pull + (hy - b.y) * 1.4 + ox * 0.85 * b.swirl + liftY - fall;
+        const az = -oz * 2.6 + (hz - b.z) * 1.4 + ox * 0.5 * b.swirl;
         b.vx += ax * dt;
         b.vy += ay * dt;
+        b.vz += az * dt;
         const drag = Math.max(0, 1 - 2.35 * dt);
         b.vx *= drag;
         b.vy *= drag;
+        b.vz *= drag;
         b.x += b.vx * dt;
         b.y += b.vy * dt;
+        b.z += b.vz * dt;
       }
 
       if (floor && b.y < floor.y) {
         b.y = floor.y;
         if (b.vy < 0) b.vy = -b.vy * Math.max(0.25, floor.bounce);
         b.vx *= 1 - floor.friction;
+        b.vz *= 1 - floor.friction;
       }
 
       b.tx.unshift(b.x);
       b.ty.unshift(b.y);
+      b.tz.unshift(b.z);
       if (b.tx.length > HISTORY) {
         b.tx.pop();
         b.ty.pop();
+        b.tz.pop();
       }
     }
   };
@@ -216,13 +250,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Part 1: dart streaks behind fast-zipping insects
   // Bodies, wings and trails sample the same keyed displacement, even if
   // one part is disabled. The next steering step starts from the true path.
-  const position = (b: Bug, t: number): Vec2 => {
+  const position = (b: Bug, t: number): Vec3 => {
     const tick = Math.floor(t * 24 + 1e-6);
     const key = Math.floor(b.r * 0x7fffffff);
     const amount = fx.look.jitter * 0.24;
     return [
       b.x + (amount ? amount * (hash01(simSeed, key, 0, tick) - 0.5) : 0),
       b.y + (amount ? amount * (hash01(simSeed, key, 1, tick) - 0.5) : 0),
+      b.z + (amount ? amount * (hash01(simSeed, key, 2, tick) - 0.5) : 0),
     ];
   };
 
@@ -233,13 +268,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const floorY = io.floor ? io.floor.y : -Infinity;
     const minSpeed = calm ? 0.14 : 0.95;
     for (const b of s.bugs ?? swarm(io)) {
-      const [bodyX, bodyY] = position(b, t);
+      const [bodyX, bodyY, bodyZ] = position(b, t);
       const grow = popIn(t, b.r) * leave;
       const spd = Math.hypot(b.vx, b.vy);
       if (grow > 0.05 && b.tx.length >= 2 && spd >= minSpeed) {
         const tailIdx = Math.min(b.tx.length - 1, Math.max(1, Math.round(1.4 + trails * 1.4)));
         const qx = b.tx[tailIdx]!;
         const qy = Math.max(floorY, b.ty[tailIdx]!);
+        const qz = b.tz[tailIdx]!;
         const len = Math.hypot(bodyX - qx, bodyY - qy);
         if (len >= 0.025) {
           const streakLen = Math.min(len * (0.58 + 0.35 * trails), 0.3 * trails * bugSize);
@@ -247,11 +283,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const uy = (bodyY - qy) / len;
           const mx = bodyX - ux * streakLen * 0.55;
           const my = Math.max(floorY, bodyY - uy * streakLen * 0.55);
+          const mz = bodyZ - (bodyZ - qz) * Math.min(1, (streakLen * 0.55) / len);
           const rot = Math.atan2(uy, ux);
           const w = (pixel ? 0.024 : soft ? 0.036 : 0.026) * bugSize * grow;
           pen.mark({
             x: mx,
             y: my,
+            z: mz,
             size: w,
             aspect: pixel ? 1.4 : Math.max(1.6, streakLen / Math.max(0.01, w * 2)),
             rot,
@@ -273,7 +311,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     if (leave <= 0) return;
     const floorY = io.floor ? io.floor.y : -Infinity;
     for (const b of s.bugs ?? swarm(io)) {
-      const [bodyX, bodyY] = position(b, t);
+      const [bodyX, bodyY, bodyZ] = position(b, t);
       const grow = popIn(t, b.r) * leave;
       if (grow > 0.05) {
         const heading = Math.hypot(b.vx, b.vy) > 0.05 ? Math.atan2(b.vy, b.vx) : b.phase;
@@ -289,6 +327,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             pen.mark({
               x: bodyX + px * wingReach * side * 0.85,
               y: Math.max(floorY, bodyY + py * wingReach * side * 0.85),
+              z: bodyZ + side * 0.006,
               size: wSize,
               aspect: 1,
               rot: 0,
@@ -305,6 +344,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               pen.mark({
                 x: wx,
                 y: wy,
+                z: bodyZ + side * 0.006,
                 size: wSize,
                 aspect: soft ? 2.0 : 1.45,
                 rot: heading + side * (0.9 + 0.35 * beat),
@@ -327,7 +367,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     if (leave <= 0) return;
     const floorY = io.floor ? io.floor.y : -Infinity;
     for (const b of s.bugs ?? swarm(io)) {
-      const [bodyX, bodyY] = position(b, t);
+      const [bodyX, bodyY, bodyZ] = position(b, t);
       const grow = popIn(t, b.r) * leave;
       if (grow > 0.05) {
         const spd = Math.hypot(b.vx, b.vy);
@@ -337,6 +377,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: bodyX,
           y: Math.max(floorY, bodyY),
+          z: bodyZ + 0.002,
           size: b.size * grow,
           aspect,
           rot,
@@ -358,14 +399,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     ] as const;
     const widthScale = (calm ? 0.028 : 0.044) * Math.sqrt(trails) * (0.75 + 0.25 * bugSize) * (flat ? 1.1 : 1.08);
     for (const e of eddyDefs) {
-      const path = (s: number, u: number): Vec2 => {
+      const path = (s: number, u: number): Vec3 => {
         const t = e.at + u;
         const cloud = cloudMotion(t, drift, driftPhase, calm);
         const angle = e.phase + e.dir * (s * TAU * 0.95 + (calm ? 0 : u * 0.6));
         const lobe = 0.68 + 0.32 * Math.cos(s * TAU * e.curl + e.phase);
         const x = cloud.cx + Math.cos(angle) * cloudSize * e.rx * lobe * cloud.sx;
         const y = cloud.cy + Math.sin(angle) * cloudSize * e.ry * lobe * cloud.sy;
-        return [x, y];
+        const z = cloud.cz + Math.sin(angle * 1.5 + e.phase) * cloudSize * 0.52 * lobe;
+        return [x, y, z];
       };
       fx.ribbon({
         name: 'eddies',
@@ -386,9 +428,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     }
   }
 
-  fx.sim<State>({ name: 'trails', init, step, draw: drawTrails });
-  fx.sim<State>({ name: 'wings', init, step, draw: drawWings });
-  fx.sim<State>({ name: 'bugs', init, step, draw: drawBugs });
+  fx.sim<State>({ name: 'trails', facing: 'upright', init, step, draw: drawTrails });
+  fx.sim<State>({ name: 'wings', facing: 'upright', init, step, draw: drawWings });
+  fx.sim<State>({ name: 'bugs', facing: 'upright', init, step, draw: drawBugs });
 
   // ---- Sound: a faint buzzing hum while hovering, and a quick scatter flutter on stop
   fx.sound('charge', { loop: true, volume: 0.24, pitch: 1.4 });

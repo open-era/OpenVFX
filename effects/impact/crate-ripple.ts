@@ -17,19 +17,41 @@ function rattle(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
   const stained = fx.recoloured('crates') ? 1 : 0;
   const envelope = (u: number) => smooth(u / 0.08) * smooth((0.94 - u) / 0.13);
 
-  // Batch the short floor scuffs behind the entire stack.
+  // Batch the short floor scuffs along front and back base edges of the stack.
   for (let i = 0; i < count; i++) {
     const x = (i - (count - 1) / 2) * pitch;
     const floor = -(tiers - 1) * 0.73 * size;
     for (const sign of [-1, 1]) {
-      fx.ribbon({
-        name: 'scuffs', at: 0.175 + p.travel! * i / (count - 1), dur: 0.39,
-        color: ['secondary', 'primary', 'accent'], glow: 0,
-        path: (s, u) => [x + sign * size * (0.11 + 0.64 * s + 0.24 * u), floor - size * (0.8 + 0.06 * s)],
-        width: u => size * 0.16 * Math.sin(Math.PI * u),
-        taper: s => Math.sin(Math.PI * s) ** 0.5,
-      });
+      for (const zOff of [-0.52, 0.52]) {
+        fx.ribbon({
+          name: 'scuffs', at: 0.175 + p.travel! * i / (count - 1), dur: 0.39,
+          color: ['secondary', 'primary', 'accent'], glow: 0,
+          path: (s, u) => [x + sign * size * (0.11 + 0.64 * s + 0.24 * u), floor - size * (0.8 + 0.06 * s), zOff * size],
+          width: u => size * 0.16 * Math.sin(Math.PI * u),
+          taper: s => Math.sin(Math.PI * s) ** 0.5,
+        });
+      }
     }
+  }
+
+  // Stack 9 depth slices of the entire crate stack so every box is a solid rocking 3D cube inside budget.
+  const freq = calm ? 9 : p.frequency!;
+  const halfW = (count - 1) * 0.5 * pitch + size * 1.45;
+  const halfH = (tiers - 1) * 0.73 * size + size * 1.65;
+  const sliceCount = 9;
+  for (let si = 0; si < sliceCount; si++) {
+    const t = si / (sliceCount - 1);
+    const zBase = (t * 2 - 1) * 0.64 * size;
+    fx.shape(timberCrate, {
+      name: 'crates', dur: duration, size: [halfW, halfH], glow: 0, facing: [0, 0, 1],
+      pos: u => [0, 0, zBase * envelope(u)], alpha: envelope,
+      color: stained ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
+      p: {
+        brace: p.brace!, grain: 0.71, stain: stained, count, tiers, gap: p.gap!,
+        crateSize: size, halfW, halfH, amp: strength, freq, travel: p.travel!,
+        slice: t, dur: duration, env: envelope,
+      },
+    });
   }
 
   for (let row = 0; row < tiers; row++) {
@@ -43,19 +65,13 @@ function rattle(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
         const t = age(u);
         return smooth(t / 0.07) * smooth(1 - t / 0.56);
       };
-      const rock = (u: number) => strength * hit(u) * Math.sin(age(u) * (calm ? 9 : p.frequency!) + 0.4);
+      const rock = (u: number) => strength * hit(u) * Math.sin(age(u) * freq + 0.4);
       const lift = (u: number) => size * (strength * hit(u) * 0.23 + Math.abs(rock(u)) * 0.49);
       const cx = (u: number) => x - size * rock(u) * 0.44;
       const cy = (u: number) => y + lift(u);
-      fx.shape(timberCrate, {
-        name: 'crates', dur: duration, pos: u => [cx(u), cy(u)], rot: rock,
-        size: u => 1.28 * size * envelope(u), glow: 0,
-        color: stained ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
-        p: { brace: p.brace!, grain: (i + row * 3) * 0.71, stain: stained },
-      });
       if (row === tiers - 1) {
         fx.shape(crateRattle, {
-          name: 'ticks', dur: duration, pos: u => [cx(u), cy(u) + 1.1 * size],
+          name: 'ticks', dur: duration, facing: [0, 0, 1], pos: u => [cx(u), cy(u) + 1.1 * size, 0.08 * size],
           size: u => size * p.ticks! * Math.sqrt(hit(u)) * envelope(u),
           color: 'accent', color2: 'core', glow: 0.12, p: { bend: rock },
         });

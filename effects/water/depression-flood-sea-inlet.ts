@@ -428,6 +428,23 @@ export default defineEffect({
         glints: { colors: ['#fff8e8', '#4db8ff', '#d9a870'] },
       },
     },
+    whiteWaterFill: {
+      about: 'A white-water froth: a fast wide foaming surge fills the basin with thick white crests, heavy leaping spray and no rust grit.',
+      colors: ['#eef9ff', '#74bde2', '#ffffff'],
+      brightness: 0.89,
+      glow: 0.85,
+      params: {
+        gateWidth: 3.2,
+        gateHeight: 1.8,
+        liftSpeed: 1.8,
+        inflowReach: 4.0,
+        spray: 52,
+        foamThickness: 0.45,
+        saltGlints: 26,
+        dustPlume: 0,
+      },
+      parts: { dustPlume: { off: true }, spray: { size: 1.2 }, glints: { size: 1.1 } },
+    },
   },
   build(fx) {
     sluiceLift(fx, false);

@@ -18,7 +18,7 @@ export default defineEffect({
   elemental: true,
   timing: 'once', duration: 3.2,
   center: [0, 1.16], extent: 1.72, extentMax: 2.25,
-  kind: 'vortex', objects: ['glass', 'foot'],
+  kind: 'vortex', objects: ['foot', 'glass'],
   params: {
     radius: { default: 1.12, min: 0.79, max: 1.41, about: 'Outside radius of the spinning tumbler.' },
     height: { default: 1.16, min: 0.91, max: 1.39, about: 'Half the height of the glass from foot to lip.' },
@@ -32,6 +32,18 @@ export default defineEffect({
     centrifuge: { about: 'Rapid rotation hollows out a deep well in a tall, narrow glass.', params: { turns: 3.8, rise: 0.69, height: 1.37, radius: 0.86, streaks: 9 } },
     shallowDish: { about: 'A wide, low vessel turns slowly with a modest climb at its edge.', params: { height: 0.92, radius: 1.4, turns: 1.1, rise: 0.34, level: -0.15, streaks: 4 } },
     brimming: { about: 'High water curls just beneath a heavy rolled rim.', params: { level: 0.16, rise: 0.68, gauge: 0.09, streaks: 7 }, speed: 0.8 },
+    chromeStreaks: {
+      about: 'Thin wet trails sweep across the polished silver of a fast-spinning chrome vessel.',
+      params: { radius: 1.3, height: 1.07, level: -0.1, rise: 0.5, turns: 3.6, gauge: 0.084, streaks: 10 },
+      parts: {
+        glass: { colors: ['#aab8c6', '#5c6874', '#ffffff'], brightness: 1.05, glow: 1.1 },
+        foot: { colors: ['#aab8c6', '#5c6874'] },
+        water: { colors: ['#8a97a4', '#46515c', '#e8f1f8'] },
+        bubbles: { off: true },
+        swirl: { colors: ['#57c6ff', '#ecfcff', '#2a86ff'], size: 0.85, glow: 1.6 },
+        meniscus: { colors: ['#7fd4ff', '#ffffff', '#3a97ff'], size: 0.8, glow: 1.4 },
+      },
+    },
   },
   build(fx) {
     const { radius, height, level, rise, turns, gauge, streaks } = fx.p as Record<'radius' | 'height' | 'level' | 'rise' | 'turns' | 'gauge' | 'streaks', number>;

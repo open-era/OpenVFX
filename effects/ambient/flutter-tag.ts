@@ -19,16 +19,21 @@ function hang(fx: Fx<Controls>, calm: boolean): void {
     span: p.breadth,
   };
 
+  // The cloth hangs upright at the back; the tag swings out in front of it on its fastener, forward and back.
+  const swingZ = (u: number) => size * (0.09 + 0.06 * gust * Math.cos(time(u) - 0.4));
   fx.shape(textile, {
     name: 'fabric', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+    facing: 'upright', pos: [0, 0, -0.05 * size],
     p: { depth: p.depth, pleats: p.folds, drift: u => gust * Math.cos(time(u) + 0.6) },
   });
   fx.shape(labelPaper, {
     name: 'label', size, close, color: 'core', color2: 'primary', color3: 'accent', glow: 0,
+    facing: 'upright', pos: u => [0, 0, swingZ(u)],
     p: motion,
   });
   fx.shape(tagPrint, {
     name: 'lettering', size, close, color: 'secondary', color2: 'accent', glow: 0,
+    facing: 'upright', pos: u => [0, 0, swingZ(u) + 0.006 * size],
     p: { ...motion, print: u => 1 - p.wear * Math.pow(Math.sin(Math.PI * u), 4) },
   });
   fx.sound('sweep', { pitch: 1.55, volume: 0.23 });

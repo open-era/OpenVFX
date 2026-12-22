@@ -36,15 +36,18 @@ export default defineEffect({
     const { size, breadth, offset, sway, pleats, curl, weight, trim, shift } = fx.p as Record<Controls, number>;
     const phase = fx.rand.next() * TAU;
     const calm = fx.reduced ? 0.12 : 1;
+    // The three loose panels hang in separate planes (side veils behind, the front veil nearest) so the
+    // overlapping cloth has real depth; their 2D positions stay unchanged.
     const panels = [
-      ['leftVeil', -1, 'secondary', 'primary', 'accent'],
-      ['rightVeil', 1, 'accent', 'secondary', 'primary'],
-      ['frontVeil', 0, 'primary', 'accent', 'secondary'],
+      ['leftVeil', -1, 'secondary', 'primary', 'accent', -0.32],
+      ['rightVeil', 1, 'accent', 'secondary', 'primary', -0.16],
+      ['frontVeil', 0, 'primary', 'accent', 'secondary', 0.1],
     ] as const;
-    for (const [name, side, color, color2, color3] of panels) {
+    for (const [name, side, color, color2, color3, z] of panels) {
       const start = phase + side * 2.1 + fx.rand.next() * 0.42;
       fx.shape(sheerVeil, {
         name, color, color2, color3, size: size * Math.sqrt(fx.intensity), glow: 0.05,
+        pos: [0, 0, z * size], facing: 'upright',
         close: { size: keys([0, 1], [0.15, 0.96], [0.65, 0.12], [0.82, 0]) },
         p: {
           side, phase: start, breadth, offset, sway, pleats, curl, weight, trim, flat: fx.look.solid > 0 ? 1 : 0,

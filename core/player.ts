@@ -49,7 +49,7 @@ export interface ProjectedPlay extends Run {
   art: Art | null;
 }
 export interface Projection {
-  retire(play: ProjectedPlay, now: number): void;
+  retire?(play: ProjectedPlay, now: number): void;
   clear(): void;
   layer(play: ProjectedPlay, use: LayerUse, items: number, marks: number): void;
   draw(play: ProjectedPlay): void;
@@ -1021,7 +1021,7 @@ class System {
           this.finishedCopies.push(inst);
         }
         if (inst.alive) {
-          this.projection?.retire(inst, this.time);
+          this.projection?.retire?.(inst, this.time);
           inst.kill();
         }
         this.insts.splice(i, 1);
@@ -1164,10 +1164,10 @@ class System {
         if (!projection) for (const layer of inst.layers) layer.draw(run);
         else {
           for (const [i, layer] of inst.layers.entries()) {
-            const start = f.items.length, first = f.markCount;
+            const start = f.items.length, first = f.markCount, vertex = f.vertCount;
             layer.draw(run);
             const use = inst.uses[i];
-            if (use && (f.items.length > start || f.markCount > first)) projection.layer(inst, use, start, first);
+            if (use && (f.items.length > start || f.markCount > first || f.vertCount > vertex)) projection.layer(inst, use, start, first);
           }
           projection.draw(inst);
         }

@@ -83,6 +83,11 @@ export default defineEffect({
       params: { throw: 0.27, softness: 0.085, depth: 0.72, swing: 0.12 },
       colors: ['#e7a466', '#765576', '#ffe5ac'],
     },
+    rag: {
+      about: 'A loose linen rag with a wide rippling hem swings its soft shadow to and fro.',
+      params: { profile: 1, width: 1.12, length: 0.84, flutter: 1, swing: 0.21, throw: 0.26, softness: 0.072, depth: 0.88 },
+      colors: ['#b9ad96', '#544c3e', '#f6eedc'],
+    },
   },
   build(fx) {
     paint(fx, false);

@@ -39,3 +39,50 @@ export const sawnBoards = defineShape({
   return vec4(inked(wood, d), fillw(d, 0.1));
 }`,
 });
+
+export interface BoardsCustomSolid {
+  readonly kind: 'custom';
+  readonly positions: readonly number[];
+  readonly indices: readonly number[];
+}
+
+type P3 = readonly [number, number, number];
+
+/** Solid 3D bevelled pair of sawn timber boards extending back along +away behind the painted wood grain. */
+export function buildBoardsSolid(span = 2.15, depth = 0.83, thick = 0.44): BoardsCustomSolid {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const add = (p: P3): number => {
+    const id = positions.length / 3;
+    positions.push(p[0], p[1], p[2]);
+    return id;
+  };
+  const tri = (ia: number, ib: number, ic: number, ref: P3): void => {
+    const ax = positions[ia * 3] ?? 0, ay = positions[ia * 3 + 1] ?? 0, az = positions[ia * 3 + 2] ?? 0;
+    const ux = (positions[ib * 3] ?? 0) - ax, uy = (positions[ib * 3 + 1] ?? 0) - ay, uz = (positions[ib * 3 + 2] ?? 0) - az;
+    const vx = (positions[ic * 3] ?? 0) - ax, vy = (positions[ic * 3 + 1] ?? 0) - ay, vz = (positions[ic * 3 + 2] ?? 0) - az;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    if (nx * ref[0] + ny * ref[1] + nz * ref[2] >= 0) indices.push(ia, ib, ic);
+    else indices.push(ia, ic, ib);
+  };
+  const quad = (a: number, b: number, c: number, d: number, ref: P3): void => {
+    tri(a, b, c, ref);
+    tri(a, c, d, ref);
+  };
+  // Slightly inset from sawnBoards's exact skewed trapezoid so 2D silhouettes never poke past the inked bevel.
+  const corner = (sx: number, sy: number, away: number): number => {
+    const vNorm = sy === -1 ? -0.64 : 0.54;
+    const xNorm = sx * (0.78 - 0.045 * vNorm) + 0.115 * vNorm;
+    const yNorm = vNorm + 0.17 * xNorm;
+    return add([xNorm * span, away, yNorm * depth]);
+  };
+  const f0 = corner(-1, -1, 0), f1 = corner(1, -1, 0), f2 = corner(1, 1, 0), f3 = corner(-1, 1, 0);
+  const b0 = corner(-1, -1, thick), b1 = corner(1, -1, thick), b2 = corner(1, 1, thick), b3 = corner(-1, 1, thick);
+  quad(f0, f1, f2, f3, [0, -1, 0]);
+  quad(b0, b3, b2, b1, [0, 1, 0]);
+  quad(f0, f3, b3, b0, [-1, 0, 0]);
+  quad(f1, b1, b2, f2, [1, 0, 0]);
+  quad(f0, b0, b1, f1, [0, 0, -1]);
+  quad(f3, f2, b2, b3, [0, 0, 1]);
+  return { kind: 'custom', positions, indices };
+}

@@ -55,10 +55,10 @@ export default defineEffect({
     };
     const approach = (u: number) => smooth((u * dur - 0.09) / 0.3) * smooth((lift + 0.31 - u * dur) / 0.26);
     const p = { phase, lean, depth, pad, load, approach, petals: Math.round(petals), stitches: Math.round(stitches), travel: fx.reduced ? 0.16 : 0.46 };
-    fx.shape(paddedRosette, { name: 'backing', size, dur, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, pass: 0 } });
-    fx.shape(paddedRosette, { name: 'petals', size, dur, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, pass: 1 } });
-    fx.shape(paddedRosette, { name: 'knot', size, dur, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, pass: 2 } });
-    fx.shape(paddedRosette, { name: 'finger', size, dur, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, pass: 3 } });
+    fx.shape(paddedRosette, { name: 'backing', space: 'ground', pos: [0, 0, 0.01], size, dur, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, pass: 0 } });
+    fx.shape(paddedRosette, { name: 'petals', space: 'ground', pos: u => [0, 0, 0.048 - 0.022 * load(u)], size, dur, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, pass: 1 } });
+    fx.shape(paddedRosette, { name: 'knot', space: 'ground', pos: u => [0, 0, 0.084 - 0.042 * load(u)], size, dur, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, pass: 2 } });
+    fx.shape(paddedRosette, { name: 'finger', facing: 'upright', pos: u => [0, 0.115 * size(u), 0.08], size, dur, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, pass: 3 } });
     fx.sound('hit', { at: 0.39, volume: 0.13, pitch: 0.76 });
     fx.sound('hit', { at: lift + 0.19, volume: 0.065, pitch: 1.42 });
   },

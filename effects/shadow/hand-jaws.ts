@@ -71,6 +71,8 @@ export default defineEffect({
     candlelight: { about: 'Warm amber light and short teeth give a gentle puppet show.', colors: ['#ffb331', '#68233b', '#ff673d'], params: { ears: 0.47, fangs: 0.04, gape: 0.72, biteAt: 0.63 }, speed: 0.84 },
     wolf: { about: 'Tall ears and long fangs close wide around a violet moon.', colors: ['#9f89ff', '#300c50', '#ff739d'], params: { ears: 0.69, fangs: 0.143, gape: 1.4, rim: 0.034, snapSize: 0.32 } },
     nip: { about: 'A small quick bite with a four-point contact spark suits a light hit.', scale: 0.73, speed: 1.45, params: { rays: 4, snapSize: 0.16, biteAt: 0.42, ears: 0.45 } },
+    swell: { about: 'A huge slow projection swells out of the lamp and recedes again before the jaws snap.', scale: 1.12, speed: 0.66, params: { radius: 2.25, fangs: 0.11, rim: 0.026, snapSize: 0.27 } },
+    smudge: { about: 'A soft grey shadow whose outline blurs into a wide smoky edge as the jaws close with a faint spark.', colors: ['#8a8a8a'], saturation: 0, brightness: 1.9, edge: 1, speed: 0.88, params: { rim: 0.043, fangs: 0.04, gape: 0.88, biteAt: 0.58, snapSize: 0.16 } },
   },
   build: performanceFor(1),
   reduced: performanceFor(0),

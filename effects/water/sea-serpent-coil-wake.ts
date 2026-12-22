@@ -323,6 +323,31 @@ export default defineEffect({
         wake: { offset: [0, 0.35], stretch: [1, 0.82] },
       },
     },
+    giantTail: {
+      about: 'A colossal serpent tail sweeping low and fast through the swell, dragging a wide curling trail of white foam lines and churning billows.',
+      colors: ['#2f9c8a', '#0b3540', '#effff9'],
+      scale: 1.5,
+      speed: 0.9,
+      glow: 0.8,
+      params: {
+        humpHeight: 0.9,
+        foamSpread: 2.5,
+        rollSpeed: 1.9,
+        ridgeSpines: 9,
+        coilWidth: 1.45,
+        sprayCount: 8,
+        foamLines: 7,
+        churnPuffs: 24,
+      },
+      parts: {
+        wake: { offset: [-0.62, 0], stretch: [1.55, 0.6], size: 1.02, opacity: 0.85 },
+        hump: { offset: [0.46, -0.05], stretch: [1.65, 0.7] },
+        foamLines: { stretch: [1.45, 1.0], size: 1.3 },
+        spray: { size: 0.85, density: 0.65 },
+        churn: { stretch: [1.5, 0.78], size: 1.12 },
+      },
+      shake: 1.2,
+    },
   },
   build(fx) {
     buildCoilWake(fx, false);

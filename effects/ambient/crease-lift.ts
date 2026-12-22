@@ -20,14 +20,52 @@ function paper(calm: boolean) {
     const size = (u: number) => span * Math.sqrt(fx.intensity) *
       ease.outCubic(clamp01(u / 0.15)) * (1 - smooth((u - 0.74) / 0.20));
     const base = { size, rot: tilt, dur: duration, glow: 0 };
+    const yaw = 0.52 * lift;
+    const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
+    const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+    const uvHx = skew, uvHy = depth - 0.14 * skew;
+    const hx = uvHx * cosT - uvHy * sinT;
+    const hy = uvHx * sinT + uvHy * cosT;
     const p = { angle, depth, split, skew, rules: Math.round(rules), trim: margin };
-    fx.shape(creaseLift, { ...base, name: 'shadow', color: 'secondary', p: { ...p, layer: 0 } });
-    fx.shape(creaseLift, { ...base, name: 'paper', color: 'accent', color2: 'primary', color3: 'secondary',
-      p: { ...p, layer: 1 } });
-    fx.shape(creaseLift, { ...base, name: 'ruling', color: 'primary', color2: 'accent',
-      p: { ...p, layer: 2 } });
-    fx.shape(creaseLift, { ...base, name: 'crease', color: 'accent', color2: 'secondary', color3: 'core',
-      p: { ...p, layer: 3, sweep: (u: number) => calm ? 0.5 : 1.28 - 1.56 * smooth((u - 0.12) / (riseTime + 0.19)) } });
+    const sweep = (u: number) => calm ? 0.5 : 1.28 - 1.56 * smooth((u - 0.12) / (riseTime + 0.19));
+    // Cast shadow rests behind the outer edges as the two hinged panels tent forward toward the viewer.
+    fx.shape(creaseLift, {
+      ...base, name: 'shadow', facing: 'upright',
+      pos: u => [0, 0, (-0.08 - 0.78 * sinY) * size(u)],
+      color: 'secondary', p: { ...p, layer: 0 },
+    });
+    // Tilt both panels around the exact slanted crease axis so left and right halves seal seamlessly in 3D.
+    for (const side of [-1, 1] as const) {
+      const nx = side * sinY, nz = cosY;
+      const uSlope = Math.max(-0.85, Math.min(0.85, -(hx / (hy || 0.001)) * (nx / (nz || 0.001))));
+      const rY = Math.sqrt(1 - uSlope * uSlope);
+      const ny = uSlope / rY;
+      const normal: [number, number, number] = [nx, ny, nz];
+      const fxZ = -nx, fyZ = -uSlope * nz;
+      const panelPos = (dist: number) => (u: number): [number, number, number] => {
+        const sc = size(u);
+        const pivotY = 0.62 * Math.sin(angle(u)) - 0.20;
+        const pLocalX = -pivotY * sinT;
+        const pLocalY = pivotY * cosT;
+        const seamZ = -(pLocalX * fxZ + pLocalY * fyZ);
+        return [nx * dist * sc, ny * dist * sc, (seamZ + nz * dist) * sc];
+      };
+      fx.shape(creaseLift, {
+        ...base, name: 'paper', facing: normal, pos: panelPos(0),
+        color: 'accent', color2: 'primary', color3: 'secondary',
+        p: { ...p, layer: 1, side },
+      });
+      fx.shape(creaseLift, {
+        ...base, name: 'ruling', facing: normal, pos: panelPos(0.008),
+        color: 'primary', color2: 'accent',
+        p: { ...p, layer: 2, side },
+      });
+      fx.shape(creaseLift, {
+        ...base, name: 'crease', facing: normal, pos: panelPos(0.015),
+        color: 'accent', color2: 'secondary', color3: 'core',
+        p: { ...p, layer: 3, sweep, side },
+      });
+    }
     fx.sound('whoosh', { at: 0.16, volume: 0.14, pitch: 1.45 });
   };
 }

@@ -82,7 +82,7 @@ export default defineEffect({
   extent: 3.4,
   extentMax: 7,
   kind: 'fog',
-  objects: [],
+  objects: ['hill', 'ridgeLine'],
   params: {
     steep: { default: 1, min: 0.45, max: 1.5, about: 'How steeply the hillside climbs.' },
     banks: { default: 4, min: 2, max: 7, about: 'How many bands of fog drift across the slope.' },
@@ -98,6 +98,14 @@ export default defineEffect({
     galeTorn: { about: 'A hard gale shreds thick fog into streaming rags up a steep face.', params: { steep: 1.35, banks: 6, tear: 1.5, wind: 1.45, puffs: 20 } },
     flashes: { about: 'Quick bright flashes snap on across the hillside through drifting fog.', hue: 25, params: { flashes: 9, glare: 1.3, banks: 3, puffs: 6 } },
     duskFog: { about: 'Violet evening fog hangs in dense slow banks on the slope.', colors: ['#cdb8ff', '#4c3a7a', '#ffd9a0'], params: { banks: 6, wind: 0.55, puffSize: 0.58, puffs: 14 } },
+    cloudBank: {
+      about: 'A thick cold cloud bank settles over the lower slope and swallows its base while the upper ridge stays clear.',
+      params: { steep: 1.05, banks: 7, tear: 1, wind: 0.55, puffs: 18, puffSize: 0.54 },
+      parts: {
+        fogBands: { offset: [0, -1.05], stretch: [1.05, 0.82], size: 1.1, colors: ['#e6eef8', '#b9c7dc', '#ffffff'] },
+        wisps: { offset: [0, -0.45], size: 1.1, density: 1.2, colors: ['#f2f6fc', '#c6d2e4', '#ffffff'] },
+      },
+    },
   },
   build(fx) { slope(fx, false); },
   reduced(fx) { slope(fx, true); },

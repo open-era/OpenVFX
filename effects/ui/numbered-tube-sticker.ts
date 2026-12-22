@@ -46,13 +46,23 @@ export default defineEffect({
     const wrap = (u: number) => ease.outCubic(progress((time(u) - snap) / 0.2));
     const press = (u: number) => (calm ? 0 : 0.15) * Math.sin(Math.PI * progress((time(u) - snap) / 0.14));
     const shine = fx.rand.range(-0.64, -0.34);
-    fx.shape(sampleTube, {
-      name: 'tube', size: [u => radius * 1.25 * scale(u), u => height * scale(u)],
-      color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { shine },
-    });
+    // Extrude the cylindrical tube backward in z (5 slices + 1 label + max 10 snap lines = 16); 2D ignores z.
+    for (const [zf, xScale, shade, shell] of [
+      [-0.58, 0.76, 0.58, 1],
+      [-0.44, 0.87, 0.71, 1],
+      [-0.29, 0.94, 0.83, 1],
+      [-0.14, 0.98, 0.92, 1],
+      [0, 1, 1, 0],
+    ] as const) {
+      fx.shape(sampleTube, {
+        name: 'tube', facing: 'upright', pos: u => [0, 0, zf * radius * scale(u)],
+        size: [u => radius * 1.25 * xScale * scale(u), u => height * scale(u)],
+        color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { shine, shell, shade },
+      });
+    }
     fx.shape(serialSticker, {
-      name: 'label', color: 'accent', color2: 'primary', color3: 'secondary', glow: 0,
-      pos: u => [-travel * (calm ? 0.23 : 1) * free(u), startY * free(u)],
+      name: 'label', facing: 'upright', color: 'accent', color2: 'primary', color3: 'secondary', glow: 0,
+      pos: u => [-travel * (calm ? 0.23 : 1) * free(u), startY * free(u), (0.045 + 0.65 * free(u)) * radius * scale(u)],
       rot: u => slant * free(u),
       size: [u => radius * (1.19 - 0.04 * wrap(u) + press(u)) * scale(u),
         u => paper * (1.2 - 0.2 * wrap(u) - press(u)) * scale(u)],
@@ -62,13 +72,14 @@ export default defineEffect({
     const count = Math.round(rays);
     for (const side of [-1, 1]) {
       for (let i = 0; i < count; i++) {
+        const fanZ = (i / (count - 1) - 0.5) * 0.28 * radius;
         const angle = (i / (count - 1) - 0.5) * 1.6 + fx.rand.range(-0.08, 0.08);
         const length = fx.rand.range(0.42, 0.72) * (calm ? 0.35 : 1);
         fx.ribbon({
           name: 'snapLines', at: snap + fx.rand.range(0, 0.042), dur: 0.29, segments: 4,
           path: (s, u) => {
             const r = length * (0.52 * ease.outCubic(u) + s * (1 - u));
-            return [side * (radius * 1.1 + r * Math.cos(angle)), (paper + r) * Math.sin(angle)];
+            return [side * (radius * 1.1 + r * Math.cos(angle)), (paper + r) * Math.sin(angle), 0.06 * radius + fanZ * s];
           },
           width: u => 0.15 * Math.sqrt(fx.intensity) * (1 - u * u), taper: s => 0.33 + 0.67 * s,
           color: ['secondary', 'accent'], glow: 0.12,

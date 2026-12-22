@@ -70,33 +70,36 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const shadeLo = bedRecoloured ? 0.72 : 0.34;
   const shadeHi = bedRecoloured ? 1.04 : 0.74;
 
-  fx.shape(powderLine, {
-    name: 'bed',
-    dur: LINE_DUR,
-    pos: (u) => {
-      const cur = tipAtAge(u * LINE_DUR);
-      return [midPt[0] - cur[0], midPt[1] - cur[1]];
-    },
-    size: [bedHalfW, bedHalfH],
-    rot: ang,
-    color: 'secondary',
-    color2: 'primary',
-    color3: 'accent',
-    alpha: 1,
-    glow: 0,
-    p: {
-      span: SPAN,
-      width: keys([0, width * 0.85], [0.06, width], [holdEndU, width], [0.9, width * 0.2], [0.94, 0], [1, 0]),
-      curve,
-      yBias,
-      head: headCurve,
-      tail: tailCurve,
-      rough,
-      erode: erodeCurve,
-      shadeLo,
-      shadeHi,
-    },
-  });
+  for (const [zf, af] of [[-0.26, flat ? 1 : 0.72], [0, 1], [0.26, flat ? 1 : 0.72]] as const) {
+    fx.shape(powderLine, {
+      name: 'bed',
+      dur: LINE_DUR,
+      facing: 'upright',
+      pos: (u) => {
+        const cur = tipAtAge(u * LINE_DUR);
+        return [midPt[0] - cur[0], midPt[1] - cur[1], zf * width];
+      },
+      size: [bedHalfW, bedHalfH],
+      rot: ang,
+      color: 'secondary',
+      color2: 'primary',
+      color3: 'accent',
+      alpha: af,
+      glow: 0,
+      p: {
+        span: SPAN,
+        width: keys([0, width * 0.85], [0.06, width], [holdEndU, width], [0.9, width * 0.2], [0.94, 0], [1, 0]),
+        curve,
+        yBias,
+        head: headCurve,
+        tail: tailCurve,
+        rough,
+        erode: erodeCurve,
+        shadeLo,
+        shadeHi,
+      },
+    });
+  }
 
   // ---- 2. Heaped inner powder spine (fx.ribbon): tactile lumpy crest nested inside the powder mound.
   const ridgePhase = fx.rand.angle();
@@ -108,23 +111,26 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const crestLift = width * 0.04;
   const ridgeW = width * (flat ? 0.15 : 0.22);
 
-  fx.ribbon({
-    name: 'ridge',
-    dur: LINE_DUR,
-    path: (s, u) => {
-      const p = pathAt(s);
-      const cur = tipAtAge(u * LINE_DUR);
-      return [p[0] + nx * crestLift - cur[0], p[1] + ny * crestLift - cur[1]];
-    },
-    tail: (u) => (u <= holdEndU ? 0 : ease.in(clamp01((u - holdEndU) / (0.91 - holdEndU)))),
-    head: headCurve,
-    width: keys([0, ridgeW * 0.8], [0.07, ridgeW], [holdEndU, ridgeW * 0.92], [0.88, 0], [1, 0]),
-    taper: ridgeTaper,
-    color: ['secondary', 'primary', 'secondary'],
-    alpha: flat ? 1 : 0.6,
-    glow: 0,
-    segments: segs,
-  });
+  for (const side of [-1, 1]) {
+    fx.ribbon({
+      name: 'ridge',
+      dur: LINE_DUR,
+      path: (s, u) => {
+        const p = pathAt(s);
+        const cur = tipAtAge(u * LINE_DUR);
+        const z = side * width * (0.14 + 0.28 * Math.sin(Math.PI * s));
+        return [p[0] + nx * crestLift - cur[0], p[1] + ny * crestLift - cur[1], z];
+      },
+      tail: (u) => (u <= holdEndU ? 0 : ease.in(clamp01((u - holdEndU) / (0.91 - holdEndU)))),
+      head: headCurve,
+      width: keys([0, ridgeW * 0.8], [0.07, ridgeW], [holdEndU, ridgeW * 0.92], [0.88, 0], [1, 0]),
+      taper: ridgeTaper,
+      color: ['secondary', 'primary', 'secondary'],
+      alpha: flat ? 1 : 0.52,
+      glow: 0,
+      segments: segs,
+    });
+  }
 
   // ---- 3. Pouring & settling powder grains (fx.sprites, real downward gravity + dispersal scatter).
   const grainRate = fx.p.grains * n * (calm ? 0.55 : 1);
@@ -146,6 +152,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rate: grainRate * 0.7,
     life: [0.24, 0.44],
     from: { shape: 'disc', r: width * 0.22, at: [0, 0.46] },
+    flight: { from3d: { shape: 'sphere', at: [0, 0.46, 0], r: width * 0.42 }, tilt: 0.14, dragZ: 1.8, flowZ: 0.08 },
     dir: -Math.PI * 0.5,
     spread: 0.62,
     speed: calm ? [0.45, 0.95] : [0.65, 1.55],
@@ -171,6 +178,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rate: grainRate * 0.55,
     life: [0.34, 0.62],
     from: { shape: 'disc', r: width * (0.36 + 0.28 * rough) },
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: width * (0.48 + 0.3 * rough) }, tilt: 0.22, dragZ: 2.6, flowZ: 0.12 },
     speed: calm ? [0.18, 0.5] : [0.26, 0.95 + 0.45 * rough],
     gravity: 2.4,
     drag: 3.4,
@@ -197,6 +205,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
       shape: 'line',
       from: [startPt[0] - endPt[0], startPt[1] - endPt[1] + curve * 0.35],
       to: [0, curve * 0.35],
+    },
+    flight: {
+      from3d: {
+        shape: 'sphere',
+        at: [(startPt[0] - endPt[0]) * 0.5, (startPt[1] - endPt[1]) * 0.5 + curve * 0.35, 0],
+        r: Math.max(width * 0.9, dist * 0.32),
+      },
+      tilt: 0.2, dragZ: 2, flowZ: 0.12,
     },
     dir: 0.32,
     spread: 0.92,
@@ -226,6 +242,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: dustRate,
       life: [0.42, 0.7],
       from: { shape: 'disc', r: width * 0.38 },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: width * 0.58 }, tilt: 0.16, dragZ: 1.8, flowZ: 0.16 },
       dir: Math.PI * 0.5,
       spread: 1.45,
       speed: calm ? [0.16, 0.45] : [0.26, 0.78],
@@ -261,6 +278,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: 20 * sparkle * n * (calm ? 0.6 : 1),
       life: [0.44, 0.78],
       from: { shape: 'disc', r: width * 0.44 },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: width * 0.6 }, tilt: 0.12, dragZ: 2.8, flowZ: 0.08 },
       speed: calm ? [0.04, 0.14] : [0.06, 0.24],
       gravity: -0.22,
       drag: 3.8,
@@ -287,6 +305,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: 16 * sparkle * n * (calm ? 0.6 : 1),
       life: [0.46, 0.8],
       from: { shape: 'disc', r: width * 0.52 },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: width * 0.66 }, tilt: 0.12, dragZ: 2.8, flowZ: 0.08 },
       speed: calm ? [0.06, 0.18] : [0.08, 0.34],
       gravity: -0.32,
       drag: 3.5,
@@ -428,6 +447,30 @@ export default defineEffect({
       colors: ['#c8c0d4', '#6d6580', '#f0e8ff'],
       speed: 1.25,
       params: { width: 0.28, curve: 0, speed: 6.0, grains: 46, dust: 14, sparkle: 0.25, roughness: 0.25 },
+    },
+    sawdustTrail: {
+      about: 'A smooth pale golden sawdust trail laid straight and even like a tractor dragging a mat.',
+      colors: ['#e4bc7c', '#b38145', '#f8e2b6'],
+      params: { length: 4.6, width: 0.62, curve: 0, speed: 3.2, grains: 46, dust: 9, sparkle: 0, roughness: 0.15 },
+      parts: {
+        ridge: { off: true },
+        grains: { size: 0.52, stretch: [1.35, 0.8] },
+        dust: { size: 0.72 },
+      },
+    },
+    sootBuildup: {
+      about: 'A thick matte crust of dark soot creeps slowly along and lingers as a heavy residue, without loose scatter or sparkle.',
+      colors: ['#383a3d', '#151618', '#686b71'],
+      speed: 0.78,
+      glow: 0,
+      params: { length: 3.3, width: 0.82, curve: 0.16, speed: 2.4, grains: 60, dust: 22, sparkle: 0, roughness: 0.58 },
+      parts: {
+        bed: { size: 1.15, blend: 'normal' },
+        ridge: { colors: ['#282a2d', '#0d0e10', '#45484e'], size: 1.4, blend: 'normal' },
+        grains: { size: 0.36, opacity: 0.5, blend: 'normal' },
+        dust: { colors: ['#41444a', '#24262a', '#63676e'], size: 0.95, stretch: [1.4, 0.8], blend: 'normal' },
+        glints: { off: true },
+      },
     },
   },
   build(fx) { make(fx, false); },

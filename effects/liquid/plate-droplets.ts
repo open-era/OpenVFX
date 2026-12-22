@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, type Fx } from '../../core/index.ts';
-import type { Vec2 } from '../../core/types.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { glazedPlate, slidingDrop } from '../../shapes/plate-droplets.ts';
 
 type Controls = 'radius' | 'depth' | 'rim' | 'count' | 'bead' | 'travel' | 'trail' | 'shine';
@@ -13,7 +13,8 @@ function slide(calm: boolean) {
     const n = Math.max(2, Math.min(9, Math.round(count * k * (calm ? 0.65 : 1))));
     const plate = (u: number) => span * smooth(u / 0.115) * smooth((0.97 - u) / 0.2);
     fx.shape(glazedPlate, {
-      name: 'plate', dur: 2.4, size: [plate, u => plate(u) * depth], glow: 0,
+      name: 'plate', dur: 2.4, space: 'ground', pos: [0, 0, 0.02],
+      size: [plate, u => plate(u) * depth], glow: 0,
       color: 'core', color2: 'secondary', color3: 'accent',
       p: { rim, glaze: fx.recoloured('plate') ? 0 : 0.65 },
     });
@@ -33,21 +34,21 @@ function slide(calm: boolean) {
       // The contact line catches once, then releases the bead for a longer glide.
       const advance = (t: number) => calm ? smooth(t / run) :
         pin * smooth((t / run - 0.055) / 0.35) + (1 - pin) * smooth((t / run - 0.42) / 0.58);
-      const line = (s: number): Vec2 => {
+      const line = (s: number, z: number): Vec3 => {
         const v = calm ? 0.34 + 0.35 * s : s;
         const along = start + (end - start) * v;
         const across = lane + curl * Math.sin(2 * Math.PI * v);
-        return [span * (0.78 * across + 0.626 * along), span * depth * (0.626 * across - 0.78 * along)];
+        return [span * (0.78 * across + 0.626 * along), span * depth * (0.626 * across - 0.78 * along), z];
       };
       const size = (u: number) => r * smooth(u * life / 0.14) * smooth((1 - u) * life / 0.24);
       if (i % 3 !== 1) fx.ribbon({
-        name: 'tracks', at, dur: life, segments: 20, path: s => line(s),
+        name: 'tracks', at, dur: life, space: 'ground', segments: 20, path: s => line(s, 0.035),
         head: u => advance(u * life), tail: u => advance(u * life - 0.31 * run),
         width: u => size(u) * trail, taper: s => 0.38 + 0.62 * s,
         color: ['accent', 'primary', 'secondary'], glow: 0,
       });
       fx.shape(slidingDrop, {
-        name: 'drops', at, dur: life, pos: u => line(advance(u * life)), size,
+        name: 'drops', at, dur: life, space: 'ground', pos: u => line(advance(u * life), 0.05), size,
         color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
         p: { shine, roll: u => Math.sin(9 * advance(u * life) + lane),
           stretch: u => 3.2 * (advance(u * life + 0.055) - advance(u * life - 0.055)) },

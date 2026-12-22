@@ -58,6 +58,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'moodHalo',
     at: 0.015,
     dur: span * 0.96,
+    facing: 'upright',
+    pos: [0, 0, -0.08 * R],
     size: haloQuad,
     color: 'primary',
     color2: 'secondary',
@@ -96,6 +98,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'innerRing',
     at: 0.01,
     dur: span * 0.95,
+    facing: 'floor',
+    pos: [0, 0, 0],
     size: ringQuad,
     color: 'primary',
     color2: 'core',
@@ -132,10 +136,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
       return baseW * env;
     };
     const swap = i % 2 === 1;
+    const ringPos: [number, number, number] = swap
+      ? [0, (i === 1 ? 0.06 : -0.06) * R, 0]
+      : [0, 0, (i === 0 ? 0.14 : -0.18) * R];
     fx.shape(empathyRing, {
       name: 'outerRing',
       at: delay,
       dur,
+      facing: swap ? 'floor' : 'upright',
+      pos: ringPos,
       size: ringQuad,
       color: swap ? 'accent' : 'secondary',
       color2: 'core',
@@ -218,6 +227,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'mote',
     count: moteCount * 0.62,
     life: [moteLifeMin, moteLifeMax],
+    depthOffset: (pt) => (pt.r[3]! - 0.5) * 1.45 * R,
     from: { shape: 'ring', r: R * 0.86 },
     speed: [0.6 * R, 1.35 * R],
     gravity: buoyancy,
@@ -238,6 +248,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'flare',
     count: moteCount * 0.38,
     life: [moteLifeMin * 0.9, moteLifeMax * 0.95],
+    depthOffset: (pt) => (pt.r[3]! - 0.5) * 1.55 * R,
     from: { shape: 'ring', r: R * 1.05 },
     speed: [0.45 * R, 0.95 * R],
     gravity: buoyancy * 0.85,
@@ -264,6 +275,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sprite: 'mote',
     count: returnCount,
     life: [retLifeMin, retLifeMax],
+    depthOffset: (pt) => (pt.r[3]! - 0.5) * 1.65 * R * (1 - ease.inOut(pt.u)),
     from: { shape: 'ring', r: R * 1.3 },
     speed: [0.12 * R, 0.3 * R],
     gravity: -0.75 * R,

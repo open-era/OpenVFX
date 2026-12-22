@@ -170,6 +170,8 @@ export default defineEffect({
   id: 'tech.scan',
   title: 'Scanner sweep',
   category: 'tech',
+  kind: 'sweep',
+  objects: ['frame'],
   use: 'A scanner sweeps across an area or a body, revealing a fading grid and pinging a small diamond on the target at the end. Play it over the scanned zone or character.',
   find: {
     en: ['scanner sweep', 'scan', 'radar sweep', 'sonar ping', 'area scan', 'biometric scan', 'grid scan', 'sensor pulse', 'tactical scan'],
@@ -220,6 +222,21 @@ export default defineEffect({
       about: 'A rapid tactical check: a compact, brisk diagonal sweep with minimal grid lines and a tight, crisp target ping.',
       speed: 1.35,
       params: { area: 1.15, direction: 0.78, gridSize: 4, sweepTime: 0.5, motes: 6 },
+    },
+    pageScan: {
+      about: 'A document page scanner: a pale grey-white sensor strip with a narrow trailing glow sliding steadily downward over a clean paper-like grid, with no frame, motes or target ping.',
+      colors: ['#eceff1', '#7e858a', '#f4f6f7', '#ffffff'],
+      speed: 0.85,
+      params: { direction: -1.57, area: 1.5, gridSize: 8, band: 0.14, motes: 0, sweepTime: 0.9 },
+      parts: { frame: { off: true }, motes: { off: true }, ping: { off: true } },
+      sounds: { sparkle: false },
+    },
+    fingerprint: {
+      about: 'A fingerprint-reader pad: a fine amber grid drawing in radially across the ground from the centre as a slow ring traces outward, with a small tidy target ping and no frame or motes.',
+      colors: ['#ffc24a', '#a85f14', '#ffe9b8', '#ffffff'],
+      speed: 0.9,
+      params: { radial: 1, area: 1.45, gridSize: 12, band: 0.14, pingSize: 0.3, motes: 0, sweepTime: 0.92 },
+      parts: { frame: { off: true }, motes: { off: true } },
     },
   },
   build(fx) {

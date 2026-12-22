@@ -13,27 +13,63 @@ function build(fx: Fx<Parameter>) {
   const phaseAt = (u: number) => phase + (calm ? 0.16 * Math.sin(TAU * u) : TAU * u);
   const palettes = [ ['primary', 'secondary'], ['accent', 'primary'], ['secondary', 'accent'] ] as const;
 
+  const triVerts: readonly (readonly [number, number])[] = [
+    [0, 0.67],
+    [-0.335 * Math.sqrt(3), -0.335],
+    [0.335 * Math.sqrt(3), -0.335],
+  ];
+  const ribbonClose = { alpha: keys([0, 1], [0.18, 0.55], [0.35, 0], [1, 0]) };
+
   for (let i = 0; i < 3; i++) {
     const side = i === 0 ? 0 : i === 1 ? -1 : 1;
     const [color, color2] = palettes[i]!;
     const r = scale * (side ? sideSize : 1);
     const x = side * spacing * scale;
+    const zPlane = side === 0 ? 0.24 * scale : side < 0 ? -0.28 * scale : -0.14 * scale;
     const start = (fx.rand.next() - 0.5) * 0.94 + side * 0.55;
     const y = (u: number) => r * (height + 0.055 * Math.sin(phaseAt(u) + 2 * side));
     const turn = (u: number) => start + (side ? -1 : 1) * (calm ? 0.07 * Math.sin(TAU * u) : TAU * u * Math.round(turns));
     const sweep = (u: number) => 0.88 * Math.sin(phaseAt(u) + side * 1.8);
     const p = { turn, sweep, phase: phaseAt, aperture, ripple: calm ? 0.012 : ripple };
     fx.shape(prismImage, {
-      name: 'reflections', pos: u => [x, -depth * y(u)], size: [r, r * depth],
+      name: 'reflections', space: 'ground', pos: u => [x, -depth * y(u), 0.012], size: [r, r * depth],
       color, color2, color3: 'core', glow: 0.16, close, p: { ...p, reflection: 1 },
     });
+    // Back edge ribbon adds prism thickness behind each upright spinning triangle face.
+    fx.ribbon({
+      name: 'triangles', dur: fx.duration, segments: 9,
+      path: (s, u) => {
+        const seg = s * 3;
+        const idx = Math.min(2, Math.floor(seg));
+        const f = seg - idx;
+        const a = triVerts[idx]!;
+        const b = triVerts[(idx + 1) % 3]!;
+        const vx = a[0] + (b[0] - a[0]) * f;
+        const vy = a[1] + (b[1] - a[1]) * f;
+        const t = turn(u);
+        const ct = Math.cos(t), st = Math.sin(t);
+        const qx = ct * vx - st * vy;
+        const qy = st * vx + ct * vy;
+        return [x + qx * r, y(u) + qy * r, zPlane - 0.1 * r];
+      },
+      width: r * 0.11,
+      color: [color2, color, color2],
+      alpha: 0.72,
+      glow: 0.36,
+      close: ribbonClose,
+    });
     fx.shape(prismImage, {
-      name: 'triangles', pos: u => [x, y(u)], size: r,
+      name: 'triangles', facing: 'upright', pos: u => [x, y(u), zPlane + 0.06 * r], size: r,
       color, color2, color3: 'core', glow: 0.32, close, p: { ...p, reflection: 0 },
     });
     fx.shape(mirrorSkim, {
-      name: 'waterline', pos: [x, 0], size: [r * 0.95, r * 0.24], color, color2, color3: 'core',
+      name: 'waterline', space: 'ground', pos: [x, 0, 0.025], size: [r * 0.95, r * 0.24], color, color2, color3: 'core',
       p: { glint: u => 0.6 * Math.cos(phaseAt(u) + 2 * side), breadth: 0.18 }, glow: 0.55, close,
+    });
+    fx.light({
+      name: 'triangles', space: 'ground', pos: [x, 0], color, radius: r * 1.4,
+      intensity: u => (0.48 + 0.16 * Math.sin(phaseAt(u) + side)) * Math.min(fx.intensity, 2),
+      close: { alpha: close.size },
     });
   }
   fx.sound('hit', { volume: 0.13, pitch: 1.7 });

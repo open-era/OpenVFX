@@ -491,6 +491,21 @@ export default defineEffect({
       params: { waterLevel: 0.8, riseSpeed: 3, sheenStrength: 0.6, rippleRate: 1.1, beads: 0, glints: 0 },
       parts: { basin: { off: true } },
     },
+    wellShaft: {
+      about: 'A narrow dark stone well shaft with a cold waterline creeping slowly up its walls.',
+      colors: ['#1f6f8c', '#1f2a2d', '#9fe8dc'],
+      speed: 0.5,
+      params: {
+        radius: 0.85,
+        terraces: 2,
+        waterLevel: 0.46,
+        riseSpeed: 1,
+        sheenStrength: 0.9,
+        rippleRate: 0.5,
+        beads: 7,
+        glints: 3,
+      },
+    },
   },
   build(fx) {
     buildBasin(fx, false);

@@ -235,6 +235,8 @@ export default defineEffect({
   id: 'ui.hit-marker',
   title: 'Hit marker',
   category: 'ui',
+  kind: 'hud',
+  objects: [],
   use: 'Confirms at the crosshair that a shot landed on a target, with a larger crimson hold for a kill. Play it centred on the reticle.',
   find: {
     en: ['hit marker', 'hitmarker', 'crosshair hit', 'shot confirm', 'kill confirm', 'reticle hit', 'hud hit', 'fps hit'],
@@ -283,6 +285,14 @@ export default defineEffect({
       speed: 0.8,
       params: { size: 1.35, thickness: 0.18, kick: 0.42, echo: 1.35 },
       shake: 1.6,
+    },
+    snapFlash: {
+      about: 'A crisp upright cue marker that snaps outward and flashes on lock: tight white ticks, a bright ring pulse and no outer chevrons.',
+      colors: ['#ffffff', '#ff9f1c', '#fff2cc'],
+      speed: 1.1,
+      intensity: 1.15,
+      glow: 1.35,
+      params: { size: 1.05, angle: 0, gap: 0.1, thickness: 0.14, kick: 0.42, echo: 0, ring: 1.6 },
     },
   },
   source: 'hud/hit-marker-collapse',

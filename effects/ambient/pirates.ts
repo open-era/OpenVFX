@@ -34,7 +34,7 @@ function make(fx: Fx<Params>): void {
   // ---- The sheet: it lands, the lamp warms it, and it goes last.
   const sheetEnd = leaves(0, 3.15, 3.5);
   fx.shape(parchmentSheet, {
-    name: 'sheet', size: flat ? (u) => Q * keys([0, 0.6], [0.06, 1])(u) * (sheetEnd.size?.(u) ?? 1) : Q,
+    name: 'sheet', space: 'ground', pos: [0, 0, 0.015], size: flat ? (u) => Q * keys([0, 0.6], [0.06, 1])(u) * (sheetEnd.size?.(u) ?? 1) : Q,
     ...(flat ? {} : { alpha: (u: number) => (sheetEnd.alpha?.(u) ?? 1) * clamp01(u / 0.06) }),
     color: paper, color2: 'secondary', color3: 'accent', glow: 0,
     p: { warm: (u) => fx.p.warmth * ease.smooth(clamp01((u * TOTAL - 0.2) / 1.6)), mottle: fx.p.mottle, solid },
@@ -42,7 +42,7 @@ function make(fx: Fx<Params>): void {
   const lampEnd = leaves(0, 2.6, 3.2);
   const lamp = (u: number): number => fx.p.warmth * ease.smooth(clamp01((u * TOTAL - 0.2) / 1.0)) * (1 - clamp01((u * TOTAL - 2.6) / 0.6));
   fx.shape(lampPool, {
-    name: 'lamp', size: flat ? (u) => Q * (lampEnd.size?.(u) ?? 1) : Q, ...(flat ? {} : { alpha: lampEnd.alpha }),
+    name: 'lamp', space: 'ground', pos: [0, 0, 0.03], size: flat ? (u) => Q * (lampEnd.size?.(u) ?? 1) : Q, ...(flat ? {} : { alpha: lampEnd.alpha }),
     color: 'accent', color2: 'core', glow: 0.5,
     p: { cx: -0.5, cy: 0.4, r: (u) => (flat ? 0.4 : 0.55) + (flat ? 0.2 : 0.35) * Math.min(1, lamp(u)), amt: (u) => Math.min(1, lamp(u)), solid },
   });
@@ -65,10 +65,10 @@ function make(fx: Fx<Params>): void {
     const seen = (u: number): number => clamp01((u * span - 0) / draw);
     const env = (u: number): number => 1 - clamp01((start + u * span - 3.05) / 0.4);
     fx.ribbon({
-      name: 'routes', at: start, dur: span, segments: 30,
+      name: 'routes', space: 'ground', at: start, dur: span, segments: 30,
       path: (s) => {
         const bend = Math.sin(Math.PI * s * waves + phase) * fx.p.meander * 0.3 * P * (1 - 0.3 * s) * Math.min(1, s * 6);
-        return [from[0] + (to[0] - from[0]) * s + (perp[0] / plen) * bend, from[1] + (to[1] - from[1]) * s + (perp[1] / plen) * bend];
+        return [from[0] + (to[0] - from[0]) * s + (perp[0] / plen) * bend, from[1] + (to[1] - from[1]) * s + (perp[1] / plen) * bend, 0.045];
       },
       head: (u) => ease.out(seen(u)), tail: 0,
       width: (u) => 0.13 * fx.p.reveal * (0.4 + 0.6 * ease.out(seen(u))) * env(u),
@@ -78,7 +78,7 @@ function make(fx: Fx<Params>): void {
     const crossAt = start + draw * 0.8;
     const crossEnd = leaves(crossAt, 3.0, 3.4);
     fx.shape(treasureCross, {
-      name: 'marks', at: crossAt, pos: to,
+      name: 'marks', space: 'ground', at: crossAt, pos: [to[0], to[1], 0.06],
       size: (u) => 0.5 * fx.p.cross * (crossEnd.size?.(u) ?? 1) * (0.7 + 0.3 * Math.min(1, u * (TOTAL - crossAt) / 0.3)),
       ...(flat ? {} : { alpha: crossEnd.alpha }), color: 'primary', color2: 'core', glow: 0.2,
       p: { grow: (u) => ease.outCubic(clamp01((u * (TOTAL - crossAt)) / 0.35)), dark: (u) => 0.4 + 0.6 * clamp01((u * (TOTAL - crossAt)) / 0.6), solid },
@@ -88,8 +88,9 @@ function make(fx: Fx<Params>): void {
 
   // ---- Wisps of warm air rise off the paper while the lines come up.
   fx.sprites({
-    name: 'wisps', at: 0.7, emit: 1.6, sprite: flat ? 'puff' : 'glow', count: fx.p.wisps * fx.intensity, life: [0.5, 1],
+    name: 'wisps', space: 'ground', at: 0.7, emit: 1.6, sprite: flat ? 'puff' : 'glow', count: fx.p.wisps * fx.intensity, life: [0.5, 1],
     from: { shape: 'box', w: 1.8 * halfW, h: 1.6 * halfH, at: [0, 0] }, dir: Math.PI / 2, spread: 1, speed: [0.15, 0.4], gravity: -0.25,
+    depthOffset: (p) => 0.08 + (0.25 + 0.75 * p.r[3]) * p.u * 0.9,
     size: [0.1, 0.2], sizeOver: fade(0.2, 0.6), alpha: 0.5, alphaOver: fade(0.2, 0.6), color: ['core', 'secondary'], glow: 0.5,
   });
 

@@ -165,6 +165,15 @@ export default defineEffect({
       params: { angle: 0.06, crossing: 0.9, pool: 1.95, ripples: 8, beads: 16, trailing: 0.75, flare: 0.48, width: 0.2 },
       speed: 0.72,
     },
+    soilNose: {
+      about: 'A small dark wet nose with a tight bright glint in a patch of damp brown soil, for a snout snuffling near the dirt.',
+      colors: ['#2f1f18', '#120c09', '#9c745b', '#fff3e6'],
+      parts: {
+        puddle: { colors: ['#5b4430', '#2b1d12', '#8a7458'], glow: 0.2 },
+      },
+      params: { radius: 0.86, width: 0.12, angle: 0.32, crossing: 0.66, trailing: 0.25, flare: 0.78, droplets: 12, pool: 1.55, beads: 6, ripples: 2 },
+      speed: 1.05,
+    },
   },
   build(fx) { paint(fx, false); },
   reduced(fx) { paint(fx, true); },

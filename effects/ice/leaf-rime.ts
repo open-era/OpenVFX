@@ -45,14 +45,29 @@ export default defineEffect({
         const progress = Math.min(1, Math.max(0, (u*life-delay) / p.travel));
         return -0.11 + 1.43 * progress - Math.max(0, u-0.8)*6.8;
       };
-      // Scale about a common petiole so the leaves stay joined during the exit.
+      // Splay each blade in 3D while keeping all three petioles locked to one stem point.
+      const fx0 = side === 0 ? 0 : side === -1 ? 0.42 : -0.38;
+      const fy0 = side === 0 ? 0.18 : 0.24;
+      const fz0 = side === 0 ? 0.98 : 0.88;
+      const fLen = Math.hypot(fx0, fy0, fz0);
+      const nx = fx0 / fLen, ny = fy0 / fLen, nz = fz0 / fLen;
+      const hLen = Math.hypot(nx, nz);
+      const cf = nz / hLen, sf = nx / hLen;
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      const ax = cf * ca - ny * sf * sa;
+      const ay = hLen * sa;
+      const az = -sf * ca - ny * cf * sa;
+      const facing = [nx, ny, nz] as const;
+      const atLayer = (zLift: number) => (u: number): [number, number, number] => {
+        const o = open(u);
+        const dist = 0.9 * radius * o;
+        const lift = zLift * scale * o;
+        return [-0.1 * scale * o + dist * ax + lift * nx, -0.65 * scale * o + dist * ay + lift * ny, dist * az + lift * nz];
+      };
       const width = (u: number) => radius * open(u);
       const common = {
         dur: life,
-        pos: (u: number): [number, number] => [
-          (0.9*radius*Math.cos(angle) - 0.1*scale)*open(u),
-          (0.9*radius*Math.sin(angle) - 0.65*scale)*open(u),
-        ],
+        facing,
         size: [width, (u: number) => width(u)*0.62] as const,
         rot: angle, glow: 0,
       };
@@ -62,18 +77,18 @@ export default defineEffect({
       };
       const recolour = fx.recoloured('leaves');
       fx.shape(leafRime, {
-        ...common, name: 'leaves', color: recolour ? 'primary' : 'good', color2: recolour ? 'secondary' : 'good', color3: 'core',
+        ...common, pos: atLayer(0), name: 'leaves', color: recolour ? 'primary' : 'good', color2: recolour ? 'secondary' : 'good', color3: 'core',
         p: { ...blade, layer: 0 },
       });
       const soft = fx.look.edge > 0.2;
       const tintIce = fx.recoloured('ice');
       fx.shape(leafRime, {
-        ...common, name: 'ice', color: tintIce || soft ? 'secondary' : 'accent',
+        ...common, pos: atLayer(0.022), name: 'ice', color: tintIce || soft ? 'secondary' : 'accent',
         color2: soft && !tintIce ? 'primary' : 'accent', color3: tintIce ? 'core' : 'light',
         p: { ...blade, layer: 1 },
       });
       fx.shape(leafRime, {
-        ...common, name: 'crystals', color: fx.recoloured('crystals') || soft ? 'primary' : 'accent',
+        ...common, pos: atLayer(0.055), name: 'crystals', color: fx.recoloured('crystals') || soft ? 'primary' : 'accent',
         color2: soft && !fx.recoloured('crystals') ? 'core' : 'accent', color3: fx.recoloured('crystals') ? 'core' : 'light', glow: 0.16,
         p: { ...blade, layer: 2 },
       });

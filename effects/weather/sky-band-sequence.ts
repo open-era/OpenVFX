@@ -44,6 +44,11 @@ export default defineEffect({
       params: { spacing: 0.45, width: 0.55, span: 2.8, arch: 0.48, glints: 4 },
       scale: 0.78, speed: 0.85,
     },
+    planetBands: {
+      about: 'Six ochre, rust, pale blue and cream stripes curve like the bands of a giant planet and light up one after another.',
+      colors: ['#e8a24c', '#a4482a', '#93b8cf', '#fff8e6'],
+      params: { count: 6, span: 2.72, spacing: 0.5, width: 0.65, arch: 1.32, climb: 1.85, glints: 4 },
+    },
   },
   build(fx) {
     const { count, span, spacing, width, arch, climb, glints } = fx.p as Record<

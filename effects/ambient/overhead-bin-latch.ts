@@ -88,24 +88,29 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return [px + (ca * r - sa * perp) * sc, py + (sa * r + ca * perp) * sc];
   };
 
-  // ---- 1. Overhead bin housing shell & recessed shadow cavity.
-  fx.shape(binHousing, {
-    name: 'housing',
-    at: 0,
-    dur: panelDur,
-    pos: housePos,
-    size: (u) => binS * panelScale(u),
-    color: 'secondary',
-    color2: 'primary',
-    color3: 'accent',
-    alpha: panelAlpha,
-    glow: lightBg ? 0.08 : 0.36,
-    p: {
-      open: (u) => clamp01(openFrac((u * panelDur) / DURATION)),
-      glow: seamGlow,
-      bloom: soft && !lightBg ? 1 : 0,
-    },
-  });
+  // ---- 1. Overhead bin housing shell & recessed shadow cavity (extruded upright depth slices).
+  const houseBloom = soft && !lightBg ? 1 : 0;
+  for (const z of [-0.22, -0.14, -0.06, 0]) {
+    const isFront = z === 0;
+    fx.shape(binHousing, {
+      name: 'housing',
+      at: 0,
+      dur: panelDur,
+      pos: [housePos[0], housePos[1], z],
+      facing: 'upright',
+      size: (u) => binS * panelScale(u),
+      color: 'secondary',
+      color2: 'primary',
+      color3: 'accent',
+      alpha: panelAlpha,
+      glow: isFront ? (lightBg ? 0.08 : 0.36) : 0,
+      p: {
+        open: (u) => clamp01(openFrac((u * panelDur) / DURATION)),
+        glow: seamGlow,
+        bloom: isFront ? houseBloom : 0,
+      },
+    });
+  }
 
   // ---- 2. Telescoping pneumatic gas strut (outer cylinder barrel + gleaming piston rod) tracking exact hinge kinematics!
   const strutWidthCurve = (scale: number) => (u: number): number => {
@@ -123,7 +128,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const gu = (u * panelDur) / DURATION;
       const anc = anchorAt(sc);
       const att = lidPointAt(lidStrutR, gu, sc, 0.035 * lidS);
-      return [lerp(anc[0], att[0], s), lerp(anc[1], att[1], s)];
+      return [lerp(anc[0], att[0], s), lerp(anc[1], att[1], s), 0.05];
     },
     head: 1,
     tail: 0,
@@ -146,7 +151,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const anc = anchorAt(sc);
       const att = lidPointAt(lidStrutR, gu, sc, 0.035 * lidS);
       const frac = s * 0.54;
-      return [lerp(anc[0], att[0], frac), lerp(anc[1], att[1], frac)];
+      return [lerp(anc[0], att[0], frac), lerp(anc[1], att[1], frac), 0.045];
     },
     head: 1,
     tail: 0,
@@ -159,32 +164,37 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 3. Contoured overhead bin lid panel swinging upward around its left hinge pivot.
-  fx.shape(binLid, {
-    name: 'lid',
-    at: 0,
-    dur: panelDur,
-    pos: (u) => {
-      const sc = panelScale(u);
-      const gu = (u * panelDur) / DURATION;
-      return lidPointAt(lidCenterR, gu, sc, 0);
-    },
-    size: (u) => lidS * panelScale(u),
-    rot: (u) => lidAngle((u * panelDur) / DURATION),
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    alpha: panelAlpha,
-    glow: lightBg ? 0.1 : 0.44,
-    p: {
-      glint: (u) => {
+  for (const z of [0.08, 0.125, 0.17]) {
+    const isFront = z === 0.17;
+    fx.shape(binLid, {
+      name: 'lid',
+      at: 0,
+      dur: panelDur,
+      pos: (u) => {
+        const sc = panelScale(u);
         const gu = (u * panelDur) / DURATION;
-        const click = Math.exp(-Math.pow((gu - 0.04) / 0.06, 2));
-        const top = Math.exp(-Math.pow((gu - liftFrac) / 0.12, 2)) * 0.68;
-        return clamp01(click + top);
+        const p = lidPointAt(lidCenterR, gu, sc, 0);
+        return [p[0], p[1], z];
       },
-      bloom: soft && !lightBg ? 1 : 0,
-    },
-  });
+      facing: 'upright',
+      size: (u) => lidS * panelScale(u),
+      rot: (u) => lidAngle((u * panelDur) / DURATION),
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      alpha: panelAlpha,
+      glow: isFront ? (lightBg ? 0.1 : 0.44) : 0,
+      p: {
+        glint: (u) => {
+          const gu = (u * panelDur) / DURATION;
+          const click = Math.exp(-Math.pow((gu - 0.04) / 0.06, 2));
+          const top = Math.exp(-Math.pow((gu - liftFrac) / 0.12, 2)) * 0.68;
+          return clamp01(click + top);
+        },
+        bloom: isFront ? houseBloom : 0,
+      },
+    });
+  }
 
   // ---- 4. Luminous swing-arc motion ribbon tracing the lid handle's upward pneumatic sweep.
   const arcDur = Math.min(DURATION * 0.78, settleTime + 0.24);
@@ -195,7 +205,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     dur: arcDur,
     path: (s) => {
       const a = closedAngle + maxAngle * s;
-      return [pivX1 + Math.cos(a) * lidHandleR, pivY1 + Math.sin(a) * lidHandleR];
+      return [pivX1 + Math.cos(a) * lidHandleR, pivY1 + Math.sin(a) * lidHandleR, 0.17 + 0.08 * Math.sin(s * Math.PI)];
     },
     head: (u) => clamp01(openFrac((0.03 + u * arcDur) / DURATION)),
     tail: keys([0, 0], [0.42, 0], [0.94, 1], [1, 1]),
@@ -224,6 +234,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: sighs,
       life: [0.18, 0.28],
       from: { shape: 'disc', r: 0.12 * binS, at: collarPos },
+      depthOffset: 0.06,
       dir: -0.1,
       spread: 0.85,
       speed: calm ? [0.8, 1.5] : [1.8, 3.4],
@@ -259,6 +270,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: clickCount,
       life: [0.18, 0.28],
       from: { shape: 'disc', r: 0.12 * binS, at: clickPos },
+      depthOffset: 0.16,
       speed: calm ? [0.7, 1.4] : [1.6, 3.2],
       gravity: 3.0,
       drag: 3.6,
@@ -279,6 +291,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: topCount,
       life: [0.16, 0.25],
       from: { shape: 'disc', r: 0.16 * binS, at: topPos },
+      depthOffset: 0.16,
       speed: calm ? [0.6, 1.2] : [1.4, 2.8],
       gravity: 2.8,
       drag: 3.4,
@@ -320,6 +333,8 @@ export default defineEffect({
   id: 'ambient.overhead-bin-latch',
   title: 'Overhead Bin Latch',
   category: 'ambient',
+  kind: 'trail',
+  objects: ['housing', 'strut', 'lid'],
   use: 'An airliner overhead luggage bin unlatches and its pneumatic gas strut eases the lid upward in a smooth arc, venting a soft air sigh as the shadow seam opens beneath the lid.',
   find: {
     en: ['overhead bin', 'bin latch', 'gas strut', 'hinge arm', 'airliner cabin', 'pneumatic lid', 'hatch open', 'cabinet damper'],

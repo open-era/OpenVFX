@@ -108,6 +108,18 @@ export default defineEffect({
       },
       density: 1.8, intensity: 1.3, speed: 0.65, glow: 0.35,
     },
+    glacierFall: {
+      about: 'A bright blue waterfall plunges over a pale ice lip straight into a glacier hole, with no mist bank at its foot.',
+      colors: ['#1f8fff', '#134a8f', '#7fd4ff', '#d8f6ff'],
+      params: { width: 1.25, height: 7, flow: 4, spray: 1.2, drops: 2.4, mist: 0, cloud: 0.6, ledge: 1.3 },
+      parts: {
+        ledge: { colors: ['#9fd4f2', '#4f8fc4', '#cdeeff', '#ffffff'], size: 1.1 },
+        sheet: { colors: ['#1f8fff', '#134a8f', '#7fd4ff', '#d8f6ff'] },
+        mist: { off: true },
+        drops: { colors: ['#7fd4ff', '#1f8fff', '#d8f6ff', '#ffffff'], size: 1.3, stretch: [0.75, 1.5] },
+      },
+      density: 1.15, speed: 1.2, glow: 0.65,
+    },
   },
   build(fx) {
     const p = fx.p;

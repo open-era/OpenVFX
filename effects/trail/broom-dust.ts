@@ -32,6 +32,7 @@ export default defineEffect({
     attic: { about: 'A long pull through thick brown dust in a neglected room.', colors: ['#dea561', '#764937', '#ffda92'], params: { count: 18, radius: 0.27, stroke: 0.86, fan: 0.44 } },
     flour: { about: 'A broad bakery brush lifts a pale cloud of flour.', colors: ['#efdebb', '#a88b7a', '#fffbed'], params: { buoyancy: 2.5, drift: 0.8, radius: 0.24 }, parts: { grit: { off: true } } },
     quickFlick: { about: 'A short, fast flick scatters a few grains of red clay.', colors: ['#ed754b', '#923c36', '#ffc169'], params: { stroke: 0.48, reach: 1.65, count: 8, radius: 0.13, lean: 0.52 } },
+    furnitureKick: { about: 'Warm wood-brown floor dust lifts low and hangs in the wake of moving wooden furniture, with no broom in sight.', colors: ['#b98a5e', '#5d3f28', '#f2d8ae'], params: { reach: 2.1, stroke: 0.82, count: 13, radius: 0.27, drift: 0.48, buoyancy: 1.4 }, parts: { broom: { off: true } } },
   },
   build(fx) {
     const { reach, stroke, fan, lean, count, radius, drift, buoyancy } = fx.p;

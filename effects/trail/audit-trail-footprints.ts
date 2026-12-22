@@ -286,6 +286,15 @@ export default defineEffect({
       speed: 0.78,
       params: { trailReach: 2.4, printSize: 0.88, strideWidth: 0.22, tileDensity: 5 },
     },
+    inkBleed: {
+      about: 'Dark blue-black ink footprints alternate across a page and fade one by one, with no glow, tile grid, brackets, trace or light.',
+      colors: ['#2d475f', '#3c5b77', '#1c2f42', '#2b4a66'],
+      blend: 'normal',
+      glow: 0,
+      speed: 0.72,
+      params: { trailReach: 3.9, printSpacing: 0.78, printSize: 1.22, strideWidth: 0.54, glowHold: 0.56, logSparks: 18 },
+      parts: { tileGrid: { off: true }, ledgerTrace: { off: true }, stepPulse: { off: true }, stepLight: { off: true }, logMotes: { size: 0.6 } },
+    },
   },
   build(fx) {
     make(fx, false);

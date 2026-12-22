@@ -180,6 +180,13 @@ export default defineEffect({
       speed: 0.92,
       params: { length: 4.9, angle: 0.54, spread: 1.3, open: 0.92, softness: 0.72, motes: 22, sweep: 0.62 },
     },
+    spotlight: {
+      about: 'A crisp cool-white spotlight sweeps fast across the boards, throwing a long hard piano shadow through bright dust.',
+      colors: ['#f4f9ff', '#0d1731', '#ffffff'],
+      speed: 1.15,
+      params: { length: 5, angle: 0.42, spread: 0.95, open: 0.9, softness: 0.18, sweep: 0.3, motes: 28 },
+      parts: { motes: { size: 1.25, glow: 1.4 } },
+    },
   },
   build(fx) { scene(fx, false); },
   reduced(fx) { scene(fx, true); },

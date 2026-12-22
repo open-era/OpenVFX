@@ -27,16 +27,20 @@ function scene(calm: boolean): (fx: Builder) => void {
         row, projection, spacing, breadth, height, reach, opening, light: glow,
         swell: swell * (calm ? 0.14 : 1), phase: (u: number) => u * speed * (calm ? 0.25 : 1),
       };
+      const zRow = 0.32 - (row / Math.max(1, rows - 1)) * 1.12;
       fx.shape(lanternFlotilla, {
-        name: 'halos', dur: duration, size, alpha, color: 'primary', color2: 'secondary', color3: 'accent',
+        name: 'halos', dur: duration, size, alpha, facing: 'upright', pos: [0, 0, zRow - 0.04],
+        color: 'primary', color2: 'secondary', color3: 'accent',
         glow: 0.85, p: { ...p, pass: 0 },
       });
       fx.shape(lanternFlotilla, {
-        name: 'reflections', dur: duration, size, alpha, color: 'primary', color2: 'secondary', color3: 'accent',
+        name: 'reflections', dur: duration, size, alpha, facing: 'upright', pos: [0, 0, zRow - 0.015],
+        color: 'primary', color2: 'secondary', color3: 'accent',
         glow: 0.35, p: { ...p, pass: 1 },
       });
       fx.shape(lanternFlotilla, {
-        name: 'lanterns', dur: duration, size, alpha, color: row % 2 ? 'accent' : 'primary', color2: 'secondary', color3: 'core',
+        name: 'lanterns', dur: duration, size, alpha, facing: 'upright', pos: [0, 0, zRow],
+        color: row % 2 ? 'accent' : 'primary', color2: 'secondary', color3: 'core',
         glow: 0.12, p: { ...p, pass: 2 },
       });
     }

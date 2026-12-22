@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, fade, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
-import { horizonAfterglow, horizonRim, horizonVoid, infallLight } from '../../shapes/horizon-redshift.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
+import { horizonAfterglow, horizonBody, horizonRim, horizonVoid, infallLight } from '../../shapes/horizon-redshift.ts';
 
 type Params = 'radius' | 'inwardPull' | 'spin' | 'count' | 'redShift' | 'slowdown' | 'afterglow' | 'blobSize' | 'rimGlow';
 
@@ -19,6 +19,12 @@ const RIM_DROP = RIM_CURVE * HALF_H;
 // Three falling blobs stagger over one period so a light is always sinking somewhere above the rim.
 const BLOB_AT = [0, PERIOD / 3, (PERIOD * 2) / 3];
 
+// 3D-first: the horizon is a real glowing body with depth in space. Its painted shadow, rim and afterglow are upright
+// decals standing in the world (pos z in front of the solid's depth), so the 3D view turns and foreshortens the arch;
+// the falling lights sink at real depths and the motes fan in z. A volumetric haze (fx.volume) surrounds the arch with
+// real thickness; its fallback draws nothing in 2D hosts, so every flat sheet keeps its exact drawing.
+const CARD_Z = 0.68;
+const BODY_Z = 0.15;
 /** World y of the horizon rim at world x, for a scale R. */
 const rimY = (x: number, R: number): number => -RIM_DROP * R * (x / (HALF_W * R)) ** 2;
 
@@ -38,6 +44,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     size: fx.rand.range(0.88, 1.1),
     bend: fx.rand.sign(),
   }));
+  // Seeded depths for the falling lights, drawn after the original seeds so earlier seeded choices stay the same.
+  const blobZ0 = [0, 1, 2].map(() => fx.rand.range(-0.9, 0.9));
 
   // Shared quad of the horizon layers: its apex sits on the effect origin, the rest curves down below it.
   const halfW = HALF_W * R;
@@ -47,11 +55,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const bloom = 0.35 + 0.65 * rimGlow;
   const closeRimS = keys([0, 0.72], [1, 0]);
   const closeRimA = keys([0, 0.72], [1, 0]);
+  // The painted decals stand upright in the world plane in front of the haze body.
+  const cardPos: Vec3 = [0, quadY, CARD_Z * R];
 
   // ---- 1. The dark void and its glowing rim (one part: horizon)
   fx.shape(horizonVoid, {
     name: 'horizon',
-    size: [halfW, halfH], pos: [0, quadY],
+    size: [halfW, halfH], pos: cardPos, facing: 'upright',
     color: 'primary', color2: 'secondary',
     glow: 0,
     p: { curve: RIM_CURVE, apex: RIM_APEX, depth: RIM_DEPTH },
@@ -59,7 +69,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(horizonRim, {
     name: 'horizon',
-    size: [halfW, halfH], pos: [0, quadY],
+    size: [halfW, halfH], pos: cardPos, facing: 'upright',
     color: 'primary', color2: 'secondary', color3: 'bad',
     glow: soft ? 0.85 : 0.15,
     p: { curve: RIM_CURVE, apex: RIM_APEX, rim: rimW, width: bloom, shift: redShift, phase },
@@ -70,7 +80,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const agHeight = 0.24 + 0.26 * afterglow;
   fx.shape(horizonAfterglow, {
     name: 'afterglow',
-    size: [halfW, halfH], pos: [0, quadY],
+    size: [halfW, halfH], pos: cardPos, facing: 'upright',
     color: 'core', color2: 'secondary', color3: 'bad',
     glow: soft ? 1 : 0.12,
     p: { curve: RIM_CURVE, apex: RIM_APEX, height: agHeight, shift: redShift, phase },
@@ -83,6 +93,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const blobAlpha = keys([0, 0], [0.07, 1], [0.5, 0.92], [0.78, 0.42], [0.96, 0], [1, 0]);
   const blobCloseS = keys([0, 0.66], [1, 0]);
   const blobCloseA = keys([0, 0.66], [1, 0]);
+  // Depth of the rim card plane the light settles into, just in front of it.
+  const zEnd = (CARD_Z + 0.14) * R;
   for (let i = 0; i < BLOB_AT.length; i += 1) {
     const seed = blobSeeds[i] ?? { x: 0, y: 1.2, size: 1, bend: 1 };
     const startX = seed.x * R;
@@ -90,10 +102,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const targetX = startX * 0.25;
     const targetY = rimY(targetX, R) + 0.03 * R;
     const bend = motion * 0.2 * R * seed.bend;
+    const z0 = (CARD_Z + (blobZ0[i] ?? 0) * 0.55) * R;
     const reach = (u: number): number => 1 - Math.pow(1 - clamp01(u), slowExp);
-    const posAt = (u: number): Vec2 => {
+    const posAt = (u: number): Vec3 => {
       const t = reach(u);
-      return [startX + (targetX - startX) * t + Math.sin(Math.PI * t) * bend, startY + (targetY - startY) * t];
+      return [
+        startX + (targetX - startX) * t + Math.sin(Math.PI * t) * bend,
+        startY + (targetY - startY) * t,
+        z0 + (zEnd - z0) * t,
+      ];
     };
     const sb = blobSize * R * seed.size;
     const sizeX = (u: number): number => sb * (1.02 - 0.22 * reach(u));
@@ -127,10 +144,25 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color: ['core', 'bad'],
     glow: soft ? 0.9 : 0.2,
     wobble: calm ? undefined : { amp: 0.05 * R, freq: 2.2 },
+    // Each mote spirals at its own depth, wide above the rim and closing onto the rim card plane as it is pulled in.
+    depthOffset: p => (CARD_Z + 0.06) * R + (p.r[3] - 0.5) * R * (0.35 + 1.3 * (1 - p.u)),
     close: { size: keys([0, 0.35], [1, 0]), alpha: keys([0, 0.35], [1, 0]) },
   });
 
-  // ---- 5. Sound
+  // ---- 5. The horizon's real body in space: a volumetric haze around the arch, with thickness in z. Its fallback
+  // draws nothing in 2D hosts, so every flat sheet is unchanged; 3D hosts ray-march it as a glowing body.
+  const bodyPos: Vec3 = [0, quadY, BODY_Z * R];
+  fx.volume({
+    fallback: horizonBody,
+    name: 'afterglow', material: 'ice',
+    size: [halfW, halfH], pos: bodyPos,
+    color: 'secondary', color2: 'secondary', color3: 'secondary',
+    glow: soft ? 0.38 : 0.08,
+    close: { size: keys([0, 0.86], [1, 0]), alpha: keys([0, 0.68], [1, 0]) },
+    thickness: 0.68, density: 0.62, turbulence: 0.95, flow: 0.3,
+  });
+
+  // ---- 6. Sound
   fx.sound('portal', { loop: true, volume: 0.5, pitch: 0.6 });
   fx.sound('sweep', { at: 0.02, volume: 0.4, pitch: 0.7 });
   fx.sound('whoosh', { when: 'stop', volume: 0.5, pitch: 0.65 });

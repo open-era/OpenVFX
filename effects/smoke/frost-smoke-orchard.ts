@@ -383,6 +383,20 @@ export default defineEffect({
       colors: ['#fb7185', '#a78bfa', '#fcd34d', '#fff1f2'],
       params: { potSize: 0.96, smokePuffs: 44, kindleSpeed: 0.65, windLean: 0.6 },
     },
+    frostedBrazier: {
+      about: 'A frost-rimmed brazier sends up wide rolling billows of pale smoke instead of the single narrow wisp.',
+      speed: 0.88,
+      intensity: 1.2,
+      colors: ['#fb923c', '#cbd5e1', '#7dd3fc', '#f0f9ff'],
+      params: {
+        smokePuffs: 48, plumeHeight: 2.2, windLean: 0.4, potSize: 0.9,
+        frostRadius: 1.88, emberCount: 10, glowWarmth: 1.45, kindleSpeed: 1.25,
+      },
+      parts: {
+        smokeRibbon: { off: true },
+        smokePlume: { colors: ['#f1f5f9', '#9aa7b8'], size: 2.6 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

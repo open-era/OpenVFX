@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 2.8,
   extent: 2,
   extentMax: 2.6,
-  kind: 'sweep',
+  kind: 'creep',
   objects: ['cloth', 'binding', 'stitches'],
   params: {
     radius: { default: 2, min: 1.2, max: 2.6, about: 'Half-size of the cloth frame in scene units.' },
@@ -31,6 +31,19 @@ export default defineEffect({
     indigo: { about: 'A deep blue vat dye climbs high up loose broad folds.', colors: ['#548fca', '#172054', '#aacdda', '#fff1d5'], params: { pleats: 2, reach: 1.1, soak: 0.73 } },
     madder: { about: 'A shallow red dip leaves a narrow border on fine pleats.', colors: ['#da4942', '#871530', '#ffad66', '#ffead3'], params: { reach: 0.48, pleats: 6, fray: 0.13, speed: 1.5 } },
     moss: { about: 'A slow green stain separates into long fingers on rough cloth.', colors: ['#669356', '#183e3a', '#c8da77', '#fff6d0'], params: { speed: 0.7, fray: 0.46, drape: 0.2, stitches: 9 } },
+    eggshell: {
+      about: 'A crimson stain bleeds evenly across a smooth pale eggshell surface.',
+      colors: ['#b23a48', '#6b1d2c', '#e08a93', '#f3e7cf'],
+      params: { pleats: 2, drape: 0.045, reach: 1.08, speed: 0.75, fray: 0.15, soak: 0.62, stitches: 8 },
+      parts: { stitches: { off: true } },
+    },
+    yarn: {
+      about: 'Mustard, teal and berry dye bleed up a single narrow yarn-like strand.',
+      colors: ['#e0a23a', '#2f8f9a', '#b3325c', '#f2ead6'],
+      params: { radius: 2.2, pleats: 2, drape: 0.045, reach: 1.12, speed: 1.15, fray: 0.47, soak: 0.72, stitches: 8 },
+      parts: { stitches: { off: true } },
+      stretch: [0.28, 1],
+    },
   },
   build(fx) {
     const { radius, pleats, drape, reach, speed, fray, soak, stitches } = fx.p as Record<
@@ -50,11 +63,14 @@ export default defineEffect({
       soak: (u: number) => soak * (0.4 + 0.6 * ease.smooth(clamp((u - 0.09) * speed / 0.56))),
     };
     const common = { size, dur: fx.duration, glow: 0 };
-    fx.shape(hemDye, { ...common, name: 'cloth', color: 'core', color2: 'secondary', color3: 'accent', p: { ...fabric, band: 0 } });
-    fx.shape(hemDye, { ...common, name: 'wicking', color: 'primary', color2: 'accent', p: { ...wet, band: 1 } });
-    fx.shape(hemDye, { ...common, name: 'saturation', color: 'secondary', color2: 'primary', p: { ...wet, band: 2 } });
-    fx.shape(hemDye, { ...common, name: 'binding', color: 'secondary', color2: 'primary', p: { ...fabric, band: 4 } });
-    fx.shape(hemDye, { ...common, name: 'stitches', color: 'accent', color2: 'core', color3: 'secondary', p: { ...fabric, band: 3 } });
+    // Upright fabric swatch with stepped cloth depth, flush dye bands, and proud hem binding/stitches.
+    for (const z of [-0.08, -0.04, 0]) {
+      fx.shape(hemDye, { ...common, name: 'cloth', pos: [0, 0, z], facing: 'upright', color: 'core', color2: 'secondary', color3: 'accent', p: { ...fabric, band: 0 } });
+    }
+    fx.shape(hemDye, { ...common, name: 'wicking', pos: [0, 0, 0.015], facing: 'upright', color: 'primary', color2: 'accent', p: { ...wet, band: 1 } });
+    fx.shape(hemDye, { ...common, name: 'saturation', pos: [0, 0, 0.028], facing: 'upright', color: 'secondary', color2: 'primary', p: { ...wet, band: 2 } });
+    fx.shape(hemDye, { ...common, name: 'binding', pos: [0, 0, 0.05], facing: 'upright', color: 'secondary', color2: 'primary', p: { ...fabric, band: 4 } });
+    fx.shape(hemDye, { ...common, name: 'stitches', pos: [0, 0, 0.075], facing: 'upright', color: 'accent', color2: 'core', color3: 'secondary', p: { ...fabric, band: 3 } });
     fx.sound('whoosh', { volume: 0.12 });
   },
 });

@@ -17,6 +17,8 @@ export default defineEffect({
   id: 'nature.gardening',
   title: 'Sprouting bean',
   category: 'nature',
+  kind: 'growth',
+  objects: ['bean'],
   use: 'A seed germinating in a glass of water: the bean swells, cracks along its seam and a pale root pushes out and bends down. Place it at the seed, leave it running as scenery and stop it when the scene changes.',
   find: {
     en: ['bean', 'seed', 'sprout', 'germination', 'root', 'gardening', 'plant growing', 'seedling', 'garden', 'grow'],
@@ -57,6 +59,11 @@ export default defineEffect({
     dry: {
       about: 'A stubborn dry bean: barely swollen, a hairline crack and a short, still root with no bubbles.',
       params: { swell: 0.75, splitWidth: 0.08, rootLength: 0.9, sway: 0, bubbles: 0, rootlets: 1 },
+    },
+    whiteRoots: {
+      about: 'A pale tray-grown sprout: a long white root curling sharply down with a comb of ten white root hairs and no bubbles.',
+      colors: ['#eee9c2', '#a6c484', '#ffffff'],
+      params: { rootLength: 2.8, bend: 0.25, rootWidth: 0.32, rootlets: 10, sway: 0.8, bubbles: 0, splitWidth: 0.34 },
     },
   },
   source: 'gardening/bean-shell-splits',

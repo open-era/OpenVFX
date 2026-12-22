@@ -27,6 +27,7 @@ export default defineEffect({
     flour: { about: 'A slow, wide drift of pale flour above a fine sieve.', colors: ['#ffe7bf', '#ac785c', '#fff8e5'], speed: 0.8, params: { pitch: 0.25, radius: 0.25, speed: 4.4, spread: 0.82 } },
     airBlast: { about: 'A quick blast through a filter leaves tall, narrow jets of dust.', params: { speed: 7.4, spread: 0.25, pulse: 0.1, radius: 0.14, count: 36 }, speed: 1.23 },
     grit: { about: 'Large rusty grains spit through a coarse metal screen.', colors: ['#db8a3b', '#774635', '#ffcf78'], params: { grain: 0.054, count: 14, pitch: 0.39, wire: 0.044, radius: 0.12, spread: 0.75 } },
+    mothPowder: { about: 'Very fine pale moth-wing powder puffs up and rains back down through a fine mesh.', colors: ['#dccfb0', '#6e5f49', '#f8f0dd'], gravity: 4, density: 1.1, speed: 0.9, params: { pitch: 0.24, wire: 0.027, count: 39, speed: 4.1, spread: 0.86, radius: 0.14, grain: 0.026, pulse: 0.28 } },
   },
   build(fx) {
     const { pitch, wire, count, speed, spread, radius, grain, pulse } = fx.p as Record<

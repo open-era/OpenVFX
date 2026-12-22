@@ -28,6 +28,7 @@ export default defineEffect({
     silverThread: { about: 'A single thin silver thread follows a long lazy curve.', colors: ['#95bbcd', '#52678e', '#d1fff8'], params: { count: 1, width: 0.26, turns: 0.75, bend: 0.75, length: 6 } },
     slugPatch: { about: 'Three short thick green trails overlap on a damp patch.', colors: ['#a2ce56', '#527740', '#e3fa89'], params: { count: 3, width: 0.54, length: 3.6, bend: 0.36, beads: 9 } },
     quickDry: { about: 'A faster pair of shallow tracks dries on an absorbent surface.', speed: 1.55, params: { bend: 0.2, crawl: 1.95, beads: 3, turns: 1.58 }, parts: { beads: { off: true } } },
+    springWater: { about: 'A single clear spring-fed trickle meanders across the floor and dwindles away from its source.', colors: ['#9cf2e6', '#2b8fae', '#f2ffff'], speed: 1.25, params: { count: 1, length: 4.5, width: 0.32, bend: 0.4, turns: 1.5, crawl: 1.15, beads: 3 } },
   },
   build(fx) {
     const { count, length, width, bend, turns, crawl, beads } = fx.p as Record<'count' | 'length' | 'width' | 'bend' | 'turns' | 'crawl' | 'beads', number>;

@@ -54,6 +54,7 @@ function lightRow(fx: Fx<Param>): void {
       i,
       sx: (-span + 2 * span * f + jx) * k,
       sy: (climb * (f - 0.5) + jy) * k,
+      sz: (Math.sin(f * Math.PI * 1.15 - 0.35) * 0.24 * span + (fx.rand.next() - 0.5) * 0.12) * k,
       w: size * sc * k,
       salt: fx.rand.range(0, 20),
     });
@@ -66,8 +67,9 @@ function lightRow(fx: Fx<Param>): void {
     if (flat) {
       fx.shape(cloudPlatform, {
         name: 'glow',
+        facing: 'upright',
         dur: DURATION,
-        pos: [it.sx, it.sy],
+        pos: [it.sx, it.sy, it.sz - 0.08 * it.w],
         size: (u: number) => it.w * 1.2 * (0.8 + 0.2 * litOf(i, u)) * (1 + 0.08 * flashOf(i, u)),
         color: 'accent',
         color2: 'core',
@@ -78,8 +80,9 @@ function lightRow(fx: Fx<Param>): void {
     } else {
       fx.shape(cloudHalo, {
         name: 'glow',
+        facing: 'upright',
         dur: DURATION,
-        pos: [it.sx, it.sy],
+        pos: [it.sx, it.sy, it.sz - 0.08 * it.w],
         size: (u: number) => baseHalo * (0.78 + 0.22 * litOf(i, u)) * (1 + 0.1 * flashOf(i, u)),
         color: 'accent',
         color2: 'core',
@@ -90,13 +93,14 @@ function lightRow(fx: Fx<Param>): void {
     }
   }
 
-  // 2. The cloud platforms themselves: dim silhouettes that warm and glow one by one.
+  // 2. The cloud platforms themselves: dim silhouettes positioned along the 3D arc that warm and glow one by one.
   for (const it of items) {
     const i = it.i;
     fx.shape(cloudPlatform, {
       name: 'platforms',
+      facing: 'upright',
       dur: DURATION,
-      pos: [it.sx, it.sy],
+      pos: [it.sx, it.sy, it.sz],
       size: (u: number) => it.w * (1 + 0.055 * flashOf(i, u)),
       color: 'primary',
       color2: 'secondary',
@@ -112,14 +116,15 @@ function lightRow(fx: Fx<Param>): void {
     });
   }
 
-  // 3. Expanding pulse ring on each platform at the moment it ignites.
+  // 3. Expanding horizontal pulse ring around each platform top at the moment it ignites.
   for (const it of items) {
     const i = it.i;
     fx.shape(ring, {
       name: 'pulses',
+      facing: 'floor',
       at: ignite(i) + 0.02,
       dur: 0.44,
-      pos: [it.sx, it.sy + it.w * 0.06],
+      pos: [it.sx, it.sy + it.w * 0.06, it.sz],
       size: it.w * (1.15 + 0.3 * halo),
       color: 'accent',
       color2: 'core',
@@ -132,27 +137,31 @@ function lightRow(fx: Fx<Param>): void {
     });
   }
 
-  // 4. A little arc of light hops from each platform to the next just before it lights.
+  // 4. A little arc of light hops in 3D from each platform to the next just before it lights.
   for (let i = 0; i < n - 1; i += 1) {
     const a = items[i]!;
     const b = items[i + 1]!;
     const x0 = a.sx;
     const y0 = a.sy + a.w * 0.43;
+    const z0 = a.sz;
     const x1 = b.sx;
     const y1 = b.sy + b.w * 0.43;
+    const z1 = b.sz;
     const mx = (x0 + x1) * 0.5;
     const my = (y0 + y1) * 0.5 + (0.34 + 0.16 * size) * k;
+    const mz = (z0 + z1) * 0.5;
     const arcDur = gap + 0.08;
     const arcW = 0.26 * Math.sqrt(size) * k;
     fx.ribbon({
       name: 'arcs',
       at: ignite(i) + 0.02,
       dur: arcDur,
-      path: (s: number): [number, number] => {
+      path: (s: number): [number, number, number] => {
         const t = 1 - s;
         return [
           t * t * x0 + 2 * t * s * mx + s * s * x1,
           t * t * y0 + 2 * t * s * my + s * s * y1,
+          t * t * z0 + 2 * t * s * mz + s * s * z1,
         ];
       },
       head: (u: number) => ease.outCubic(clamp01(u * 1.04)),
@@ -183,6 +192,7 @@ function lightRow(fx: Fx<Param>): void {
       emit: Math.min(0.09, gap * 0.5),
       life: [0.34, 0.6],
       from: { shape: 'line', from: [it.sx - halfLine, it.sy + top], to: [it.sx + halfLine, it.sy + top] },
+      flight: { from3d: { shape: 'sphere', at: [it.sx, it.sy + top, it.sz], r: halfLine * 0.72 } },
       dir: Math.PI * 0.5,
       spread: 1.5,
       speed: [0.55, 1.6],
@@ -272,6 +282,19 @@ export default defineEffect({
       colors: ['#5fe8c0', '#2d6657', '#a8f7de', '#e8fff6'],
       params: { step: 0.18, hold: 0.3, halo: 0.7, sparks: 2, puff: 0.75, size: 0.78 },
       parts: { sparkles: { off: true } },
+    },
+    thermalUpdraft: {
+      about: 'Warm amber light pools beneath each cloud and rises to light its underside as buoyant sparkles climb the steep row.',
+      colors: ['#ffa63d', '#c94a1a', '#ffb347', '#ffe7a8'],
+      gravity: 2.8,
+      glow: 1,
+      params: { climb: 1.6, span: 3, size: 0.96, step: 0.24, hold: 0.65, halo: 1.05, sparks: 9, puff: 1.1 },
+      parts: {
+        platforms: { colors: ['#3f4f96', '#ff7f24', '#ffcf66'] },
+        glow: { offset: [0, -0.5] },
+        pulses: { offset: [0, -0.38] },
+        sparkles: { offset: [0, -0.6], size: 1.45 },
+      },
     },
   },
   build(fx) {

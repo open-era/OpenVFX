@@ -495,6 +495,22 @@ export default defineEffect({
       volume: 0,
       shake: 0,
     },
+    paleRidges: {
+      about: 'Pale chalky submerged ridges run along a broad channel bed under slow drifting water haze and a gentle current.',
+      colors: ['#9fd0cc', '#7fa5a8', '#c4e0d8'],
+      params: {
+        length: 2.35, spread: 1.2, ridgeSteps: 4, seamBrightness: 0.4, glowPulse: 0,
+        waterHaze: 1.5, currentSpeed: 2, bubbles: 9, sparks: 0,
+      },
+      parts: {
+        seam: { off: true }, light: { off: true },
+        waterHaze: { size: 1.15 }, currents: { size: 1.35 },
+      },
+      glow: 0,
+      speed: 0.7,
+      volume: 0,
+      shake: 0,
+    },
     ridgeFirelight: {
       about: 'Orange firelight spreads from the middle of a dark ridge and flickers beneath rising sparks.',
       colors: ['#ff790a', '#351718', '#ea3e08'],
@@ -506,6 +522,23 @@ export default defineEffect({
       speed: 0.6,
       volume: 0,
       shake: 0,
+    },
+    lavaCaldera: {
+      about: 'Dark volcanic caldera rock frames a fiercely pulsing molten lava rift that erupts with glowing embers.',
+      colors: ['#ff540f', '#3a2118', '#ffd45a'],
+      params: {
+        length: 1.25, spread: 1.75, ridgeSteps: 2, seamBrightness: 1.9, glowPulse: 2.4,
+        waterHaze: 0, currentSpeed: 0, bubbles: 0, sparks: 24,
+      },
+      parts: {
+        waterHaze: { off: true }, currents: { off: true }, bubbles: { off: true },
+        sparks: { size: 1.7 },
+      },
+      glow: 1.15,
+      speed: 1.05,
+      volume: 0.7,
+      shake: 1.6,
+      pitch: 0.85,
     },
   },
   build(fx) {

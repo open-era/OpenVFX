@@ -14,6 +14,8 @@ export default defineEffect({
   id: 'weather.sun',
   title: 'Sun, dawn and dusk',
   category: 'weather',
+  kind: 'sky',
+  objects: ['sea'],
   use: 'A sun hangs over a flat horizon, sky sorted into bands of colour above a sea: play it at the horizon line of a landscape for dawn, dusk or a slow golden hour, and stop it when the day moves on.',
   find: {
     en: ['sun', 'sunset', 'sunrise', 'dusk', 'dawn', 'horizon', 'golden hour', 'twilight', 'evening sky', 'sky bands', 'sun over water'],
@@ -60,6 +62,12 @@ export default defineEffect({
     mini: {
       about: 'A small horizon for a window or a corner of the screen.',
       params: { width: 2.6, height: 1.6, sunSize: 0.6, rays: 6 },
+    },
+    turfDusk: {
+      about: 'A low amber sun going down behind hard bands of violet and rose dusk over rows of green turf darkening toward the foreground.',
+      colors: ['#ffa347', '#3d2c70', '#e0667a', '#ffedd2'],
+      params: { bands: 7, softness: 0.1, sunHeight: 0.06, sunSize: 1.1, rays: 0, glints: 0, haze: 0.5, breath: 0.5, width: 6, height: 4 },
+      parts: { sea: { colors: { gold: '#dfe274', secondary: '#9cc254', accent: '#3f7a2e' } } },
     },
   },
   build(fx) {

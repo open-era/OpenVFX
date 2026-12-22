@@ -93,6 +93,12 @@ export default defineEffect({
       params: { depth: 0.69, width: 0.5, softness: 0.14, billow: 0.13, track: -0.33, crossing: 0.87 },
       speed: 0.68,
     },
+    moonlitTulips: {
+      about: 'A narrow violet cloud shadow drifts across a pool of pink and lavender moonlight.',
+      colors: ['#9599ee', '#241a52', '#f2a6d6', '#fff3fb'],
+      params: { depth: 0.6, width: 0.4, softness: 0.09, billow: 0.1, track: 0.27, crossing: 0.74 },
+      speed: 0.86,
+    },
   },
   build: fx => draw(fx),
   reduced: fx => draw(fx, true),

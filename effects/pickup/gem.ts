@@ -199,6 +199,8 @@ export default defineEffect({
   id: 'pickup.gem',
   title: 'Gem pickup',
   category: 'pickup',
+  kind: 'glints',
+  objects: [],
   use: 'A gem, crystal or diamond is collected: a long four-point star glint holds and retracts ray by ray while faceted shards tumble out and fall. Play it where the gem sat.',
   find: {
     en: ['gem pickup', 'crystal pickup', 'diamond pickup', 'jewel collect', 'gem sparkle', 'star glint', 'loot gem', 'precious stone'],
@@ -248,6 +250,13 @@ export default defineEffect({
       about: 'A small crisp crystal chip: compact glint with two quick shards for rapid gem trails.',
       params: { glintSize: 0.75, shards: 2, toss: 0.6, twinkles: 2, facetRing: 0.6 },
       volume: 0.65,
+    },
+    prismMerge: {
+      about: 'Prismatic rainbow shards gather from all sides and fuse into one bright faceted gem, as the crystal reassembles.',
+      reverse: true,
+      speed: 0.85,
+      colors: ['#ff62b0', '#ffd84a', '#45e6ff', '#b07bff'],
+      params: { glintSize: 1.6, shards: 12, rayWidth: 1.05, toss: 1.1, hold: 0.16, twinkles: 11, facetRing: 1.25 },
     },
   },
   build(fx) {

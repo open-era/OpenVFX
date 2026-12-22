@@ -56,9 +56,11 @@ export default defineEffect({
       return sag * flex * (1 - 0.82 * slip * smooth((u - 0.3) / 0.49));
     };
     const wood = { sag: bend, tilt, depth, knot: fx.rand.range(-0.66, -0.14) };
-    fx.shape(shelfWood, { name: 'brackets', size: radius, dur: duration, glow: 0,
+    fx.shape(shelfWood, { name: 'brackets', facing: 'upright', pos: (u) => [0, 0, -0.16 * radius(u)], size: radius, dur: duration, glow: 0,
       color: 'primary', color2: 'secondary', color3: 'core', p: { ...wood, brackets: 1 } });
-    fx.shape(shelfWood, { name: 'plank', size: radius, dur: duration, glow: 0,
+    fx.shape(shelfWood, { name: 'plank', facing: 'upright', pos: (u) => [0, 0, -0.08 * radius(u)], size: radius, dur: duration, glow: 0,
+      color: 'secondary', color2: 'dark', color3: 'primary', p: wood });
+    fx.shape(shelfWood, { name: 'plank', facing: 'upright', pos: (u) => [0, 0, 0.04 * radius(u)], size: radius, dur: duration, glow: 0,
       color: 'accent', color2: 'secondary', color3: 'core', p: wood });
 
     const n = Math.round(count);
@@ -81,8 +83,10 @@ export default defineEffect({
       const angle = (u: number) => lean - Math.atan(tilt(u) / 0.95) + 0.36 * bend(u) * x(u) - 4.5 * air(u);
       const size = (u: number) => radius(u) * smooth((0.42 - air(u)) / 0.19);
       const color = (['primary', 'secondary', 'accent', 'primary', 'accent', 'secondary'] as const)[i % 6]!;
+      const bookZ = 0.06 + (fx.rand.next() - 0.5) * 0.14;
+      const tumbleZ = (i % 2 === 0 ? 1 : -1) * 0.55;
       fx.shape(shelfVolume, {
-        name: 'books', dur: duration, glow: 0, rot: angle,
+        name: 'books', facing: 'upright', dur: duration, glow: 0, rot: angle,
         size: [u => size(u) * width * 0.51 * 1.18, u => size(u) * half * 1.16],
         pos: u => {
           const sx = x(u), t = air(u), r = radius(Math.min(u, release));
@@ -93,7 +97,8 @@ export default defineEffect({
           const launch = angle(Math.min(u, release));
           const cy = by + h * Math.cos(launch);
           const bottom = h * Math.abs(Math.cos(a)) + width * size(u) * 0.46 * Math.abs(Math.sin(a));
-          return [bx - h * Math.sin(launch), floor && t > 0 ? Math.max(floor.y + bottom, cy) : cy];
+          const bz = r * bookZ + r * tumbleZ * t;
+          return [bx - h * Math.sin(launch), floor && t > 0 ? Math.max(floor.y + bottom, cy) : cy, bz];
         },
         color, color2: color === 'secondary' ? 'primary' : 'secondary', color3: 'core',
         p: { badge: fx.rand.next(), band: fx.rand.range(0.53, 0.74) },

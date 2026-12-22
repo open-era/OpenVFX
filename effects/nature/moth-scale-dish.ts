@@ -9,12 +9,19 @@ function specimen(calm: boolean) {
   return function build(fx: Fx<Knob>) {
     const { radius, depth, count, length, curl, drift, tilt, lip } = fx.p as Record<Knob, number>;
     const span = radius * Math.sqrt(fx.intensity);
-    const close = { size: (u: number) => Math.pow(Math.max(0, 1 - 1.9*Math.max(0, u - 0.35)), 2) };
+    const closeScale = (u: number) => Math.pow(Math.max(0, 1 - 1.9*Math.max(0, u - 0.35)), 2);
+    const close = { size: closeScale };
     const offset = fx.rand.angle();
+    // Lay the glass dish flat in 3D with a raised rim and bobbing scales inside; 2D ignores space/z.
     fx.shape(specimenDish, {
-      name: 'dish', size: [span, span*tilt], close,
+      name: 'dish', space: 'ground', pos: [0, 0, 0.02], size: [span, span*tilt], close,
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0.04,
-      p: { depth, lip, gleam: u => (calm ? 0.012 : 0.09)*Math.sin(turn*u + offset) },
+      p: { depth, lip, gleam: u => (calm ? 0.012 : 0.09)*Math.sin(turn*u + offset), rimOnly: 0 },
+    });
+    fx.shape(specimenDish, {
+      name: 'dish', space: 'ground', pos: [0, 0, 0.22], size: [span, span*tilt], close,
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+      p: { depth, lip, gleam: u => (calm ? 0.012 : 0.09)*Math.sin(turn*u + offset), rimOnly: 1 },
     });
 
     // Distribute specimens along a spiral. A slow current moves the two banks
@@ -33,11 +40,12 @@ function specimen(calm: boolean) {
       const angle = (u: number) => start + (calm ? 0.035 : drift)*(Math.sin(turn*u + offset) + 0.18*Math.cos(wave(u)));
       fx.shape(wingScale, {
         name: small ? 'flecks' : 'scales',
+        space: 'ground',
         close: { size: u => Math.max(0, 1 - u*(small ? 3.8 : 2.9)) },
         pos: u => {
           const a = angle(u);
           const r = lane + (calm ? 0.005 : 0.036)*Math.sin(wave(u));
-          return [span*r*Math.cos(a), span*tilt*(r*Math.sin(a) + depth*0.32)];
+          return [span*r*Math.cos(a), span*tilt*(r*Math.sin(a) + depth*0.32), 0.13 + (small ? 0.045 : 0) + (calm ? 0.008 : 0.055)*Math.sin(wave(u))];
         },
         size, rot: u => angle(u) + Math.PI/2 + cant + (calm ? 0.03 : 0.31)*Math.sin(wave(u)),
         color: small || i%2 ? 'accent' : 'primary', color2: i%2 ? 'primary' : 'secondary', color3: 'core',
@@ -80,6 +88,16 @@ export default defineEffect({
     closeStudy: { about: 'A few large, tightly curled specimens move slowly beneath the lens.', speed: 0.6, params: { length: 0.217, count: 8, curl: 0.75, drift: 0.32, tilt: 0.92 } },
     pollen: { about: 'Fine copper wing dust rides a brisk current in a low dish.', colors: ['#ffb436', '#954331', '#ffe993'], speed: 1.4, params: { count: 14, length: 0.15, drift: 1.55, tilt: 0.66 } },
     moonDust: { about: 'Silver and lilac scales turn freely over an existing slide without the dish.', colors: ['#b8cfff', '#6556b5', '#edb2ff'], parts: { dish: { off: true } }, params: { count: 13, curl: 0.36, tilt: 0.88 } },
+    hotBroth: {
+      about: 'Large rosy slices curl slowly in a shallow bowl of golden simmering broth.',
+      speed: 0.85,
+      params: { radius: 2.7, depth: 0.21, count: 8, length: 0.217, curl: 0.72, drift: 0.58, tilt: 0.84, lip: 0.042 },
+      parts: {
+        flecks: { off: true },
+        dish: { colors: ['#e8ad55', '#96501f', '#ffe8b8'] },
+        scales: { colors: ['#b9442f', '#6f251d', '#ffcf9f'] },
+      },
+    },
   },
   build: specimen(false),
   reduced: specimen(true),

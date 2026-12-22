@@ -9,7 +9,9 @@ const draw = (calm: boolean) => (fx: Fx<Params>): void => {
   const phase = fx.rand.next() * TAU;
   const size = radius * Math.sqrt(fx.intensity);
   const motion = wobble * (calm ? 0.16 : 1);
+  const dome = size * (0.09 + 0.04 * (pressure - 0.54) / 0.22);
   const spec = {
+    space: 'ground' as const,
     size, rot: (fx.rand.next() - 0.5) * 0.68,
     close: { size: keys([0, 1], [0.12, 1.02], [0.52, 0.4], [0.72, 0.055], [0.79, 0]) },
   };
@@ -18,11 +20,13 @@ const draw = (calm: boolean) => (fx: Fx<Params>): void => {
     phase, density: foamDensity, pressure, wobble: motion, pace: calm ? 0 : pace,
     rim, glint, clock: (u: number) => TAU * u,
   };
-  fx.shape(bubbleCells, { ...spec, name: 'film', color: 'secondary', color2: 'primary', color3: 'accent',
+  fx.shape(bubbleCells, { ...spec, pos: [0, 0, dome * 0.14], name: 'film', color: 'secondary', color2: 'primary', color3: 'accent',
     glow: 0, p: { ...p, pass: 0 } });
-  fx.shape(bubbleCells, { ...spec, name: 'rims', color: 'primary', color2: 'accent', color3: 'secondary',
+  fx.shape(bubbleCells, { ...spec, pos: u => [0, 0, dome * (0.62 + (calm ? 0 : 0.14 * Math.sin(TAU * u + phase)))],
+    name: 'rims', color: 'primary', color2: 'accent', color3: 'secondary',
     glow: 0.16, p: { ...p, pass: 1 } });
-  fx.shape(bubbleCells, { ...spec, name: 'reflections', color: 'core', color2: 'accent', color3: 'primary',
+  fx.shape(bubbleCells, { ...spec, pos: u => [0, 0, dome * (1.2 + (calm ? 0 : 0.24 * Math.sin(TAU * u + phase)))],
+    name: 'reflections', color: 'core', color2: 'accent', color3: 'primary',
     glow: 0.33, p: { ...p, pass: 2 } });
   fx.sound('bubble', { pitch: 1.08, volume: 0.36 });
   fx.sound('pop', { when: 'stop', at: 0.15, volume: 0.28, pitch: 1.3 });
@@ -54,6 +58,7 @@ export default defineEffect({
     suds: { about: 'Small, close-set bubbles for a dense raft of bath foam.', params: { foamDensity: 3.38, pressure: 0.72, rim: 0.096, pace: 0.24 } },
     jelly: { about: 'A handful of plump bouncing cells for a blob of slime.', colors: ['#89e743', '#17705a', '#dfed5c'], params: { foamDensity: 1.72, pressure: 0.59, wobble: 1.2, pace: 0.93 } },
     pearls: { about: 'Slow violet pearls with bright crescents for enchanted pools.', colors: ['#b59cff', '#5537ac', '#48e5e7'], speed: 0.64, params: { pressure: 0.55, glint: 1.42, rim: 0.047, wobble: 0.38 } },
+    dented: { about: 'Big tightly pressed bubbles whose flattened edges dent in and spring back.', colors: ['#63d8ff', '#0f5fa8', '#e6fbff'], params: { foamDensity: 1.65, pressure: 0.76, wobble: 1.25, pace: 1, rim: 0.135, glint: 1.2 } },
   },
   build: draw(false), reduced: draw(true),
 });

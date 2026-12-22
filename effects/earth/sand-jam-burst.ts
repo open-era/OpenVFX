@@ -57,22 +57,47 @@ export default defineEffect({
     const impulse = speed * (fx.reduced ? 0.52 : 1);
     const pinch = fx.rand.range(-0.09, 0.09);
 
-    // A stratified crest piles up against two lips. On release a notch eats out the middle first.
-    fx.shape(sandPlug, {
-      name: 'bank', dur: duration, pos: [0, 0.84 * scale], size: scale,
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.08,
-      p: {
-        tilt, neck, grain: grain * 1.35,
-        level: keys([0, 0.24], [0.3 / duration, 0.4], [(breakAt - 0.09) / duration, height], [1, height]),
-        drain: u => ease.out(Math.max(0, (u * duration - breakAt) / drainTime)),
-      },
-    });
-    for (const side of [-1, 1]) {
+    // A stratified crest piles up inside a round 3D hopper; crossed upright fins give the draining bed full volume.
+    const plugParams = {
+      tilt, neck, grain: grain * 1.35,
+      level: keys([0, 0.24], [0.3 / duration, 0.4], [(breakAt - 0.09) / duration, height], [1, height]),
+      drain: (u: number) => ease.out(Math.max(0, (u * duration - breakAt) / drainTime)),
+    };
+    const plugFacings: readonly (readonly [number, number, number])[] = [
+      [0.866, 0, 0.5],
+      [-0.866, 0, 0.5],
+      [0, 0, 1],
+    ];
+    for (let i = 0; i < plugFacings.length; i++) {
+      fx.shape(sandPlug, {
+        name: 'bank', dur: duration, pos: [0, 0.84 * scale, 0], facing: plugFacings[i]!, size: scale,
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: i === 2 ? 0.08 : 0,
+        p: plugParams,
+      });
+    }
+    const funnelDur = duration + 0.19;
+    const strutWidth = keys([0, 0.065 * scale], [0.09, 0.15 * scale], [0.77, 0.15 * scale], [1, 0]);
+    const hoopWidth = keys([0, 0.04 * scale], [0.09, 0.095 * scale], [0.77, 0.095 * scale], [1, 0]);
+    for (const [dx, dz] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
       fx.ribbon({
-        name: 'funnel', dur: duration + 0.19, segments: 10,
-        path: s => [side * (lip + (0.04 + 0.86 * s) * scale), (0.98 * s - 0.025) * scale],
-        width: keys([0, 0.065 * scale], [0.09, 0.15 * scale], [0.77, 0.15 * scale], [1, 0]), taper: s => 1 - s ** 5,
+        name: 'funnel', dur: funnelDur, segments: 10,
+        path: s => {
+          const rad = lip + (0.04 + 0.86 * s) * scale;
+          return [dx * rad, (0.98 * s - 0.025) * scale, dz * rad];
+        },
+        width: strutWidth, taper: s => 1 - s ** 5,
         color: ['accent', 'secondary', 'primary'], glow: 0.06,
+      });
+    }
+    for (const [rHoop, yHoop] of [[lip + 0.90 * scale, 0.955 * scale], [lip + 0.05 * scale, -0.015 * scale]] as const) {
+      fx.ribbon({
+        name: 'funnel', dur: funnelDur, segments: 24,
+        path: s => {
+          const a = s * Math.PI * 2 + 0.06;
+          return [Math.cos(a) * rHoop, yHoop, Math.sin(a) * rHoop];
+        },
+        width: hoopWidth, taper: () => 1,
+        color: ['accent', 'secondary', 'primary'], glow: 0.05,
       });
     }
 
@@ -80,6 +105,7 @@ export default defineEffect({
     fx.sprites({
       name: 'trickle', sprite: 'disc', count: count * 0.2 * fx.intensity, emit: 0.18, life: [0.17, 0.24],
       from: { shape: 'line', from: [-lip * 0.6, 0], to: [lip * 0.6, 0] },
+      depthOffset: p => (p.r[3] - 0.5) * lip * 1.4,
       dir: down, spread: 0.3, speed: [1.5, 3.2], gravity: 9, size: [radius * 0.62, radius * 1.15],
       color: ['primary', 'accent', 'secondary'], sizeOver: keys([0, 1], [0.62, 0.9], [1, 0]),
     });
@@ -87,6 +113,7 @@ export default defineEffect({
     fx.sprites({
       name: 'feed', sprite: 'disc', count: count * fx.intensity * feedTime * 1.5, emit: feedTime, life: [0.21, 0.28],
       from: { shape: 'box', w: 0.36 * scale, h: 0.19 * scale, at: [0, 1.75 * scale] },
+      depthOffset: p => (p.r[3] - 0.5) * 0.36 * scale,
       dir: down, spread: 0.43, speed: [3.9 * scale, 5 * scale], gravity: 8 * scale,
       size: [radius * 0.64, radius * 1.18], sizeOver: keys([0, 0.5], [0.18, 1], [0.86, 1], [1, 0]),
       color: ['accent', 'primary', 'secondary'], glow: 0.08,
@@ -100,6 +127,7 @@ export default defineEffect({
       fx.sprites({
         name: 'fan', sprite: i % 2 ? 'shard' : 'disc', at: breakAt + edge * 0.026, emit: 0.09,
         count: count * fx.intensity / 5, life: [0.32, 0.57], from: { shape: 'disc', r: lip * 0.8 },
+        depthOffset: p => (p.r[3] - 0.5) * (0.45 + 1.8 * p.u) * scale,
         dir: down + pinch + side * spread * 0.42, spread: spread * 0.26,
         speed: [force * 0.49, force], drag: 3.5, gravity: 6.4,
         size: [radius * 0.64, radius * 1.3], aspect: [0.94, 1.3], spin: [-6, 6],
@@ -110,6 +138,7 @@ export default defineEffect({
     fx.sprites({
       name: 'spill', sprite: 'disc', at: breakAt + 0.045, count: count * fx.intensity * 0.64,
       emit: 0.23, life: [0.29, 0.44], from: { shape: 'line', from: [-lip, 0.13], to: [lip, 0.13] },
+      depthOffset: p => (p.r[3] - 0.5) * (0.35 + 1.3 * p.u) * scale,
       dir: down - pinch, spread: spread * 0.33, speed: [impulse * 0.28, impulse * 0.57], gravity: 7, drag: 1.6,
       size: [radius * 0.52, radius * 1.12], sizeOver: keys([0, 1], [0.52, 1], [1, 0]),
       color: ['secondary', 'primary', 'accent'], glow: 0.08,

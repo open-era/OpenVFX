@@ -1,5 +1,5 @@
 import { defineEffect, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Point = [number, number];
 type Knob = 'span' | 'height' | 'width' | 'weave' | 'twists' | 'travel' | 'gleam';
@@ -43,7 +43,7 @@ function build(fx: Fx<Knob>) {
   for (const side of [-1, 1]) {
     fx.ribbon({
       name: 'threshold', dur, segments: 6, color: ['core', 'primary', 'secondary'], glow: 0.42,
-      path: (s, u) => [side * half * (1 - (1 - s) * (calm ? 1 : 1 - smooth((u - 0.54) / 0.13))), 0],
+      path: (s, u): Vec3 => [side * half * (1 - (1 - s) * (calm ? 1 : 1 - smooth((u - 0.54) / 0.13))), 0, 0],
       width: u => thickness * 0.85 * open(u) * (1 - smooth((u - 0.61) / 0.06)),
       taper: s => 1 - 0.58 * s * s,
     });
@@ -53,9 +53,12 @@ function build(fx: Fx<Knob>) {
       const head = (u: number) => advance((u - lag) * travel / (travel - lag));
       const tail = (u: number) => follow(u - lag * 0.42);
       const wave = (t: number, u: number) => offset + TAU * (twists * t + i / 3 - (calm ? 0 : 0.64 * u));
-      function thread(t: number, u: number): Point {
+      // Braid the three strands around a true 3D cylindrical helix along both uprights and across the lintel.
+      function thread(t: number, u: number): Vec3 {
         const gather = 0.15 + 0.85 * smooth(t / 0.11) * smooth((1 - t) / 0.13);
-        return frame(side, t, weave * gather * Math.sin(wave(t, u)));
+        const w = wave(t, u);
+        const [x, y] = frame(side, t, weave * gather * Math.sin(w));
+        return [x, y, weave * gather * 1.45 * Math.cos(w)];
       }
       const path = (s: number, u: number) => thread(tail(u) + (head(u) - tail(u)) * s, u);
       const body = (u: number) => thickness * open(u) * fade(u) * smooth((head(u) - tail(u)) / 0.08);
@@ -66,12 +69,12 @@ function build(fx: Fx<Knob>) {
       });
       if (i === 2) fx.ribbon({
         name: 'selvedge', dur, segments: 44, color: 'core', glow: 0.4,
-        path: (s, u) => {
+        path: (s, u): Vec3 => {
           const t = tail(u) + (head(u) - tail(u)) * s;
-          const [x, y] = thread(t, u);
+          const [x, y, z] = thread(t, u);
           const angle = clamp((length * t - upright) / turn) * Math.PI / 2;
           const inset = body(u) * 0.23;
-          return [x - side * inset * Math.cos(angle), y - inset * Math.sin(angle)];
+          return [x - side * inset * Math.cos(angle), y - inset * Math.sin(angle), z + body(u) * 0.08];
         },
         width: u => body(u) * 0.18, taper: s => Math.sin(Math.PI * s) ** 0.4,
       });
@@ -91,8 +94,9 @@ function build(fx: Fx<Knob>) {
       * (1 - smooth((u - travel - 0.045) / 0.26));
     fx.ribbon({
       name: 'knot', dur, color: ['accent', 'core', 'accent'], glow: 0.65, segments: 8,
-      path: (s, u) => [axis === 1 ? (2 * s - 1) * size(u) : 0,
-        height + (axis === -1 ? (2 * s - 1) * size(u) * 1.28 : 0)],
+      path: (s, u): Vec3 => [axis === 1 ? (2 * s - 1) * size(u) : 0,
+        height + (axis === -1 ? (2 * s - 1) * size(u) * 1.28 : 0),
+        axis === 1 ? 0.02 : 0],
       width: u => size(u) * 0.47, taper: s => (1 - Math.abs(2 * s - 1)) ** 2,
     });
   }

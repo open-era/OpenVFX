@@ -422,6 +422,37 @@ export default defineEffect({
       params: { splitCount: 6, ribLength: 1.3, fanSpread: 1.45, ribWidth: 0.21, curlLength: 0.22, dustCount: 38 },
       parts: { splitArc: { off: true } },
     },
+    steamedWood: {
+      about: 'Steamed wooden ribs turn pale and translucent as a dense drift of pale steam passes over the opening fan without the steel blade.',
+      speed: 0.88,
+      wind: 26,
+      colors: ['#c99051', '#7d4920', '#eaf4f4', '#ffffff'],
+      params: { splitCount: 6, ribLength: 1.32, fanSpread: 1.5, ribWidth: 0.2, curlLength: 0.24, fiberSpark: 0.32, dustCount: 48, peelPace: 0.48 },
+      parts: {
+        blade: { off: true },
+        ribs: { opacity: 0.68, brightness: 1.14, saturation: 0.85, colors: ['#c99051', '#f0c88a'] },
+        stalk: { opacity: 0.86, brightness: 1.08 },
+        dustMotes: { size: 2.5, opacity: 0.72, glow: 1.35, colors: ['#eef7f8', '#cfe6ea'] },
+        splitArc: { opacity: 0.45, size: 1.08, glow: 1.4, colors: ['#e8f5f6', '#d5e9ec'] },
+        fiberSparks: { density: 0.45 },
+      },
+    },
+    fanSnapShut: {
+      about: 'A crimson-and-gold hand fan snaps shut: the open ribs fold back into one tight closed bundle as a rival retreats.',
+      colors: ['#b42846', '#43132b', '#e8b354', '#fff2dc'],
+      reverse: true,
+      speed: 1.32,
+      scale: 1.16,
+      params: { splitCount: 9, ribLength: 1.38, fanSpread: 1.72, ribWidth: 0.165, curlLength: 0.28, peelPace: 0.14 },
+      parts: {
+        ribs: { size: 1.3 },
+        stalk: { off: true },
+        blade: { off: true },
+        splitArc: { off: true },
+        fiberSparks: { off: true },
+        dustMotes: { off: true },
+      },
+    },
   },
   build(fx) {
     buildFan(fx, false);

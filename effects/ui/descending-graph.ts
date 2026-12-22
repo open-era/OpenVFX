@@ -41,7 +41,7 @@ export default defineEffect({
     const n = Math.round(dips);
     const calm = fx.reduced;
     const left = -span / 2 + 0.04, bottom = -drop / 2 - 0.23 - 1.4 * marker;
-    const point = (t: number, loss: number): [number, number] => [left + span * t, drop * (0.5 - loss) + 0.08];
+    const point = (t: number, loss: number, z = 0): [number, number, number] => [left + span * t, drop * (0.5 - loss) + 0.08, z];
     const knots: [number, number][] = [[0, 0]];
     for (let i = 1; i < n; ++i) {
       const level = (i + fx.rand.range(-0.16, 0.16)) / n;
@@ -50,12 +50,12 @@ export default defineEffect({
         [(i + fx.rand.range(-0.06, 0.1)) / n, level - bounce * 0.5]);
     }
     knots.push([1, 1]);
-    const sample = (t: number): [number, number] => {
+    const sample = (t: number, z = 0): [number, number, number] => {
       let i = 1;
       while (i < knots.length - 1 && knots[i]![0] < t) ++i;
       const [x, y] = knots[i - 1]!;
       const [end, value] = knots[i]!;
-      return point(t, y + (value - y) * (t - x) / (end - x));
+      return point(t, y + (value - y) * (t - x) / (end - x), z);
     };
     const head = (u: number) => calm ? 1 : unit(u / sweep);
     const retreat = (u: number) => calm ? 0 : smooth((u - sweep) / (0.94 - sweep));
@@ -63,11 +63,11 @@ export default defineEffect({
     const show = (u: number) => smooth(u / 0.075) * smooth((0.96 - u) / 0.15);
     const weight = stroke * k * 1.55;
     const axisLife = (u: number) => smooth(u / 0.08) * smooth((0.87 - u) / 0.14);
-    const rules = (x: number, y: number, dx: number, dy: number) => {
+    const rules = (x: number, y: number, dx: number, dy: number, z0 = -0.14 * k, dz = 0) => {
       fx.ribbon({ name: 'axes', segments: 2, color: 'secondary', glow: 0, taper: () => 1,
-        path: (s, u) => {
+        path: (s, u): [number, number, number] => {
           const scale = fx.look.solid && !calm ? axisLife(u) : 1;
-          return [origin + (x - origin + dx * s) * scale, bottom + (y - bottom + dy * s) * scale];
+          return [origin + (x - origin + dx * s) * scale, bottom + (y - bottom + dy * s) * scale, z0 + dz * s];
         },
         width: u => weight * 0.36 * (fx.look.solid && !calm ? Number(axisLife(u) > 0) : axisLife(u)),
         alpha: u => (fx.look.solid ? 1 : 0.85) * smooth((0.87 - u) / 0.045) });
@@ -75,29 +75,29 @@ export default defineEffect({
     const origin = left - 0.22;
     rules(origin, bottom, span + 0.42, 0);
     rules(origin, bottom, 0, drop / 2 + 0.3 - bottom);
-    for (let i = 0; i <= n; ++i) rules(left + span * i / n, bottom, 0, 0.12);
-    for (let i = 0; i <= 3; ++i) rules(origin, drop * (0.5 - i / 3) + 0.08, 0.12, 0);
+    for (let i = 0; i <= n; ++i) rules(left + span * i / n, bottom, 0, 0.12, -0.14 * k, 0.08 * k);
+    for (let i = 0; i <= 3; ++i) rules(origin, drop * (0.5 - i / 3) + 0.08, 0.12, 0, -0.14 * k, 0.08 * k);
 
-    // Keep the head and the history on the same polyline even as the old samples expire.
-    const path = (s: number, u: number) => sample(tail(u) + (head(u) - tail(u)) * s);
-    fx.ribbon({ name: 'trace', segments: 80, path, alpha: u => smooth((0.95 - u) / 0.08), taper: s => Math.pow(s, 0.7),
+    // Raise the plot trace, inner filament, reading dots and cursor in front of the recessed axes frame in 3D.
+    const tracePath = (s: number, u: number) => sample(tail(u) + (head(u) - tail(u)) * s, 0.08 * k);
+    const filPath = (s: number, u: number) => sample(tail(u) + (head(u) - tail(u)) * s, 0.13 * k);
+    fx.ribbon({ name: 'trace', segments: 80, path: tracePath, alpha: u => smooth((0.95 - u) / 0.08), taper: s => Math.pow(s, 0.7),
       color: ['secondary', 'primary', 'primary', 'accent'], glow: 0.32,
       width: u => weight * show(u) * (1 - retreat(u)) });
-    fx.ribbon({ name: 'filament', segments: 80, path, alpha: u => smooth((0.95 - u) / 0.08), taper: s => s * s,
+    fx.ribbon({ name: 'filament', segments: 80, path: filPath, alpha: u => smooth((0.95 - u) / 0.08), taper: s => s * s,
       color: ['primary', 'accent', 'core'], glow: 0.65,
       width: u => weight * 0.36 * show(u) * (1 - retreat(u)) });
     for (let i = 1; i < knots.length - 1; i += 2) {
       const [t, loss] = knots[i]!;
       const age = (u: number) => smooth((head(u) - t) * 22) * smooth((t - tail(u)) / memory);
-      fx.shape(disc, { name: 'readings', pos: point(t, loss), color: 'accent', color2: 'primary',
+      fx.shape(disc, { name: 'readings', facing: 'upright', pos: point(t, loss, 0.14 * k), color: 'accent', color2: 'primary',
         p: { hole: -0.1, radius: 0.65, bloom: 0.35 }, size: u => marker * k * 0.83 * show(u) * age(u), glow: 0.28 });
     }
-    const pos = (u: number) => sample(head(u));
     const arrival = (u: number) => calm ? 0 : smooth((u - sweep) / 0.16);
-    fx.shape(ring, { name: 'cursor', pos, color: 'accent', color2: 'primary', glow: 0.5,
+    fx.shape(ring, { name: 'cursor', facing: 'upright', pos: (u) => sample(head(u), 0.17 * k), color: 'accent', color2: 'primary', glow: 0.5,
       size: u => marker * k * (2.55 + 0.95 * arrival(u)) * show(u),
       p: { radius: 0.64, width: u => 0.12 - 0.06 * arrival(u), bloom: 0.32 } });
-    fx.shape(disc, { name: 'cursor', pos, color: 'primary', color2: 'core', glow: 0.58,
+    fx.shape(disc, { name: 'cursor', facing: 'upright', pos: (u) => sample(head(u), 0.21 * k), color: 'primary', color2: 'core', glow: 0.58,
       size: u => marker * k * 1.54 * show(u), p: { hole: -0.1, radius: 0.65, bloom: 0.35 } });
     fx.sound('hit', { at: fx.duration * sweep, pitch: 0.74, volume: 0.22 });
   },

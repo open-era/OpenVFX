@@ -20,25 +20,72 @@ function wipe(fx: Fx<Controls>, calm: boolean) {
   const x = (t: number) => -0.68 + 1.36 * Math.max(0, Math.min(1, t, 3 - t));
   const y = (t: number) => (0.235 - 0.47 * Math.min(1, Math.max(0, t - 1)) + bow * (1 - 2.16 * x(t) ** 2)) * p.height / 0.73;
 
+  const frameX = 0.871;
+  const frameY = p.height - 0.039;
+  const frameBackZ = -0.12;
+  const corners: readonly (readonly [number, number])[] = [
+    [-frameX, -frameY],
+    [frameX, -frameY],
+    [frameX, frameY],
+    [-frameX, frameY],
+  ];
+
+  // Rear casing and corner struts turn the hollow pane into a real 3D frame without touching its 2D view.
+  for (let i = 0; i < 4; i++) {
+    const a = corners[i]!;
+    const b = corners[(i + 1) % 4]!;
+    fx.ribbon({
+      name: 'pane', dur: life, segments: 2,
+      path: (s, u) => {
+        const k = size(u);
+        return [k * (a[0] + (b[0] - a[0]) * s), k * (a[1] + (b[1] - a[1]) * s), k * frameBackZ];
+      },
+      width: u => size(u) * 0.072,
+      color: ['secondary', 'primary', 'secondary'],
+      alpha: u => 0.72 * opening(u),
+      glow: 0,
+    });
+    fx.ribbon({
+      name: 'pane', dur: life, segments: 1,
+      path: (s, u) => {
+        const k = size(u);
+        return [k * a[0], k * a[1], k * frameBackZ * (1 - s)];
+      },
+      width: u => size(u) * 0.068,
+      color: 'secondary',
+      alpha: u => 0.78 * opening(u),
+      glow: 0,
+    });
+  }
   fx.shape(wipeGlass, {
-    name: 'pane', dur: life, size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+    name: 'pane', dur: life, facing: 'upright', pos: [0, 0, 0], size,
+    color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
     p: { height: p.height, gleam: u => calm ? -0.24 : -0.48 + 0.92 * phase(u) },
   });
   fx.shape(glassFilm, {
-    name: 'film', dur: life, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+    name: 'film', dur: life, facing: 'upright', pos: u => [0, 0, size(u) * 0.045], size,
+    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: {
       height: p.height, progress: reach, bow, grain: p.grain, dry: p.dryness, salt,
       band: u => p.band * (calm ? 0.12 + 0.88 * phase(u) : 1),
       retreat: u => 0.45 * Math.max(0, Math.min(1, (u - start - span + 0.015) / 0.13)) ** 2,
     },
   });
-  fx.shape(wipingCloth, {
-    name: 'cloth', dur: life, size: u => extent * p.band * 1.25 * pressure(phase(u)),
-    pos: u => [extent * x(reach(u)), extent * y(reach(u))],
-    rot: u => calm ? 0.14 : -0.22 + 0.47 * Math.min(1, Math.max(0, reach(u) - 1)) - bow * x(reach(u)),
-    color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
-    p: { fold: u => 0.085 - 0.05 * x(reach(u)) },
-  });
+  // Two slightly offset upright layers give the folded wiping cloth visible depth at 45 degrees.
+  for (const [layerZ, back] of [[0.105, true], [0.165, false]] as const) {
+    fx.shape(wipingCloth, {
+      name: 'cloth', dur: life, facing: 'upright',
+      size: u => extent * p.band * (back ? 1.22 : 1.25) * pressure(phase(u)),
+      pos: u => [
+        extent * x(reach(u)) + (back ? extent * 0.025 : 0),
+        extent * y(reach(u)) - (back ? extent * 0.015 : 0),
+        size(u) * layerZ + extent * 0.07 * (1 - pressure(phase(u))),
+      ],
+      rot: u => calm ? 0.14 : -0.22 + 0.47 * Math.min(1, Math.max(0, reach(u) - 1)) - bow * x(reach(u)),
+      color: back ? 'secondary' : 'accent', color2: 'secondary', color3: back ? 'primary' : 'core', glow: 0,
+      p: { fold: u => 0.085 - 0.05 * x(reach(u)) },
+    });
+  }
   fx.sound('sweep', { at: life * start + p.wipeTime * 0.08, pitch: 1.2, volume: 0.28 });
   fx.sound('sweep', { at: life * start + p.wipeTime * 0.55, pitch: 0.92, volume: 0.22 });
 }

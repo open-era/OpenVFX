@@ -17,31 +17,41 @@ function patch(fx: Fx<Params>, calm: boolean) {
     const painted = fx.recoloured(name);
     const rows = front ? tufts - 1 : tufts;
     const height = p.height * (front ? 0.39 : 1);
-    fx.shape(grassFan, {
-      name, size: [half + 0.68, 1.32 + height * 0.5],
-      color: painted ? 'secondary' : 'good', color2: painted ? (front ? 'primary' : 'accent') : 'good',
-      color3: painted ? 'primary' : 'gold', glow: 0,
-      p: {
-        bend: p.sway * (calm ? 0.1 : 1), height, half, rows, base: front ? -0.96 : -0.61,
-        shade: front ? 0.76 : 0.48, seed: fx.rand.next(),
-      },
-      close: { size: keys([0, 1], [0.88, 0]) },
-    });
+    const seed = fx.rand.next();
+    const planes: readonly [number, number][] = front ? [[0, 0.3], [1, 0.46]] : [[0, -0.46], [1, -0.24]];
+    for (const [slot, z] of planes) {
+      fx.shape(grassFan, {
+        name, facing: 'upright', pos: [0, 0, z], size: [half + 0.68, 1.32 + height * 0.5],
+        color: painted ? 'secondary' : 'good', color2: painted ? (front ? 'primary' : 'accent') : 'good',
+        color3: painted ? 'primary' : 'gold', glow: 0,
+        p: {
+          bend: p.sway * (calm ? 0.1 : 1), height, half, rows, base: front ? -0.96 : -0.61,
+          shade: front ? 0.76 : 0.48, seed, slot, slots: planes.length,
+        },
+        close: { size: keys([0, 1], [0.88, 0]) },
+      });
+    }
   }
 
   grass(false);
   const dots = { count, half, radius: p.radius, pulse, beats, seed: fx.rand.next(), calm: calm ? 1 : 0 };
   const size = [half + 0.68, 1.36] as const;
-  fx.shape(grassLight, {
-    name: 'dots', size, p: dots,
-    color: fx.recoloured('dots') ? 'primary' : 'good', color2: 'core',
-    color3: fx.recoloured('dots') ? 'accent' : 'good', glow: 0.18, close,
-  });
+  const dotPlanes: readonly [number, number][] = [[0, -0.16], [1, 0.03], [2, 0.22]];
+  for (const [slot, z] of dotPlanes) {
+    fx.shape(grassLight, {
+      name: 'dots', facing: 'upright', pos: [0, 0, z], size, p: { ...dots, slot, slots: dotPlanes.length },
+      color: fx.recoloured('dots') ? 'primary' : 'good', color2: 'core',
+      color3: fx.recoloured('dots') ? 'accent' : 'good', glow: 0.18, close,
+    });
+  }
   const rippleColor = fx.recoloured('ripples') ? 'accent' : 'good';
-  fx.shape(grassLight, {
-    name: 'ripples', size, loop: false, dur: 1.1, p: { ...dots, intro: 1 },
-    color: rippleColor, color2: 'core', color3: rippleColor, glow: 0.2, close,
-  });
+  for (const [slot, z] of dotPlanes) {
+    fx.shape(grassLight, {
+      name: 'ripples', facing: 'upright', pos: [0, 0, z + 0.015], size, loop: false, dur: 1.1,
+      p: { ...dots, intro: 1, slot, slots: dotPlanes.length },
+      color: rippleColor, color2: 'core', color3: rippleColor, glow: 0.2, close,
+    });
+  }
   grass(true);
   fx.sound('sparkle', { volume: 0.22 });
 }

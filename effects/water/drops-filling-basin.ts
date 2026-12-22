@@ -108,6 +108,14 @@ export default defineEffect({
     slowLeak: { about: 'Three fat drops fall slowly into a narrow basin and leave it half full.', speed: 0.8, params: { count: 3, bead: 0.24, spread: 0.05, radius: 1.29, flight: 0.57, fill: 0.6 } },
     rainCatcher: { about: 'Small scattered raindrops quickly fill a wide shallow dish.', speed: 1.21, params: { count: 8, spread: 0.37, bead: 0.135, radius: 2.04, depth: 0.73, splash: 2.5 } },
     wishingWell: { about: 'A deep violet vessel catches bright mint drops without throwing up spray.', colors: ['#669cff', '#481d81', '#84ffe0'], params: { depth: 1.2, height: 1.21, radius: 1.41, fill: 1.06 }, parts: { spray: { off: true } } },
+    bucketHandoff: {
+      about: 'A narrow deep pail catches fast heavy drops while its splashing spray sloshes to one side as if passing between hands.',
+      speed: 1.2,
+      colors: ['#5ac8f5', '#164c78', '#d9f3ff'],
+      wind: 5,
+      params: { radius: 1.24, depth: 1.22, count: 8, bead: 0.25, height: 1.5, flight: 0.38, fill: 0.95, spread: 0.16, splash: 4.6 },
+      parts: { spray: { density: 2, size: 2.2, glow: 1.4 }, drops: { size: 1.12 }, ripples: { size: 0.85 } },
+    },
   },
   build: build(false), reduced: build(true),
 });

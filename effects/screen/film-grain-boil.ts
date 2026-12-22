@@ -406,6 +406,28 @@ export default defineEffect({
         lightSweep: { brightness: 1.4 },
       },
     },
+    brightSweep: {
+      about: 'A bright luminous silver emulsion that lifts and flares as a wide, slow diagonal exposure sweep crosses it, lighting the boiling grain from edge to edge.',
+      colors: ['#ecdfc2', '#4f4534', '#ffedb0', '#ffffff'],
+      glow: 1.35,
+      speed: 0.85,
+      params: {
+        plateSize: 1.6,
+        clusterSize: 1.1,
+        hatchSpeed: 0.7,
+        crystalCount: 36,
+        hatchStrokes: 30,
+        boilRate: 14,
+        sweepWidth: 1.8,
+        emulsionMotes: 24,
+      },
+      parts: {
+        emulsionPlate: { brightness: 1.12 },
+        lightSweep: { brightness: 1.55 },
+        hatchStrokes: { brightness: 1.2 },
+        silverCrystals: { brightness: 1.15 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

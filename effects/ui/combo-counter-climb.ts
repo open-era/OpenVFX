@@ -310,6 +310,20 @@ export default defineEffect({
       colors: ['#ffd43b', '#1b5e43', '#51cf66'],
       params: { digitCount: 4, carryCascade: 4, housingScale: 1.35, jolt: 2.0, carryDelay: 0.12, sparks: 32 },
     },
+    floatingLedger: {
+      about: 'Floating parchment-and-leather book ledger counter whose indigo-bound drums tick up smoothly with gilded ink, a soft halo and rising motes.',
+      colors: ['#e8d3a1', '#2b2552', '#e5a83a'],
+      speed: 0.9,
+      params: { digitCount: 4, rollSpeed: 1.05, carryDelay: 0.2, housingScale: 1.1, jolt: 0.35, vernierTicks: 0.45, sparks: 14 },
+      parts: { pulse: { size: 1.2 }, sparks: { size: 1.15 } },
+    },
+    rankClimb: {
+      about: 'Compact three-digit gold-rimmed navy leaderboard rank ticker whose drums step up a place with a green climb flash.',
+      colors: ['#ffc93c', '#2f5388', '#3ee68a'],
+      speed: 1.2,
+      params: { digitCount: 3, carryCascade: 2, rollSpeed: 1.7, carryDelay: 0.08, housingScale: 0.9, jolt: 0.8, vernierTicks: 0.35, sparks: 6 },
+      parts: { ratchet: { off: true }, carryWave: { off: true }, sparks: { size: 0.7 } },
+    },
   },
   build(fx) {
     make(fx, false);

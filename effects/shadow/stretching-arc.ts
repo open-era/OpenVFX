@@ -69,6 +69,12 @@ export default defineEffect({
       about: 'A quick wide swing marks a sudden shift to dusk on a bare floor.',
       speed: 1.6, parts: { ground: { off: true } }, params: { arc: 1.43, travel: 0.64, width: 0.19, height: 0.43 },
     },
+    cinderLane: {
+      about: 'A long shadow stretches across a red cinder track flecked with pale chalk.',
+      speed: 0.9, colors: ['#b45336', '#35201d', '#e9d3b2'],
+      parts: { rock: { colors: ['#cdb9a1', '#4a3a34', '#f3e8d5'] } },
+      params: { grain: 15, radius: 1, length: 0.9, arc: 1.2, width: 0.14, height: 0.33, softness: 0.072, travel: 0.88 },
+    },
   },
   build(fx) { cast(fx, false); },
   reduced(fx) { cast(fx, true); },

@@ -1,5 +1,22 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec2 } from '../../core/types.ts';
 import { tafoni } from '../../shapes/tafoni.ts';
+
+const ROCK_HEIGHT = 1.6;
+const ROCK_INSET = ROCK_HEIGHT * (2 - Math.sqrt(3));
+const ROCK_DEPTH = 0.68;
+const ROCK_HALF = ROCK_DEPTH * 0.5;
+const ROCK_OCTAGON: readonly Vec2[] = [
+  [0.88, -0.305], [0.88, 0.305], [0.75, 0.5], [0.443, 0.65],
+  [-0.443, 0.65], [-0.75, 0.5], [-0.88, 0.305], [-0.88, -0.305],
+  [-0.75, -0.5], [-0.443, -0.65], [0.443, -0.65], [0.75, -0.5],
+];
+// Unshear and tilt to match tafoni.ts rock coords, tucked inside noise and saltLedge stretch.
+const ROCK_OUTLINE: readonly Vec2[] = ROCK_OCTAGON.map(([fx, fy]): Vec2 => {
+  const rx = fx - 0.12 * fy;
+  return [rx * 0.86, (fy - 0.04 + 0.12 * rx) * 0.8];
+});
+const ROCK_SOLID = { kind: 'extrude', outline: ROCK_OUTLINE, depth: ROCK_DEPTH, bevel: 0.12 } as const;
 
 export default defineEffect({
   id: 'earth.tafoni',
@@ -13,6 +30,7 @@ export default defineEffect({
   events: ['hit.heavy'],
   timing: 'once', duration: 2.8,
   extent: 2.35, extentMax: 3.2,
+  center: [0, ROCK_HEIGHT],
   kind: 'creep', objects: ['rock'],
   params: {
     radius: { default: 2.35, min: 1.5, max: 3.2, about: 'Half size of the weathered outcrop in world units.' },
@@ -46,10 +64,19 @@ export default defineEffect({
       * ease.inOut(Math.min(1, Math.max(0, (0.97 - u) / 0.19)));
     const front = (u: number) => (2.8 * u - 0.19) / spreadTime;
     const p = { salt, count: Math.round(count), mouth, depth, warp, bedding, front };
-    const face = { size, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent' } as const;
-    fx.shape(tafoni, { ...face, name: 'rock', p: { ...p, coat: 0 } });
-    fx.shape(tafoni, { ...face, name: 'rims', color: 'accent', color3: 'primary', p: { ...p, coat: 1 } });
-    fx.shape(tafoni, { ...face, name: 'hollows', color: 'secondary', color2: 'primary', p: { ...p, coat: 2 } });
+    const face = { size, glow: 0, facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent' } as const;
+    const atZ = (z: number) => (u: number): [number, number, number] => [0, ROCK_HEIGHT, z * size(u) - ROCK_INSET];
+    fx.mesh({
+      name: 'rock', geometry: ROCK_SOLID, fallback: 'none',
+      pos: [0, ROCK_INSET, ROCK_HEIGHT], rot: 0, tilt: 0, variation: 0, size,
+      color: 'secondary', color2: 'secondary', color3: 'primary',
+      rim: 0.45, emissive: fx.look.solid > 0 ? 0.02 : 0.05,
+    });
+    fx.shape(tafoni, { ...face, name: 'rock', pos: atZ(-(ROCK_HALF + 0.012)), p: { ...p, coat: 0 } });
+    fx.shape(tafoni, { ...face, name: 'rock', pos: atZ(ROCK_HALF + 0.012), p: { ...p, coat: 0 } });
+    fx.shape(tafoni, { ...face, name: 'hollows', color: 'secondary', color2: 'primary', pos: atZ(ROCK_HALF + 0.025), p: { ...p, coat: 2 } });
+    fx.shape(tafoni, { ...face, name: 'rims', color: 'accent', color3: 'primary', pos: atZ(ROCK_HALF + 0.055), p: { ...p, coat: 1 } });
+    fx.shape(tafoni, { ...face, name: 'rims', color: 'accent', color3: 'primary', pos: atZ(ROCK_HALF + 0.09), p: { ...p, coat: 1 } });
     fx.sound('hit', { at: 0.24, volume: 0.15, pitch: 0.66 });
     fx.sound('hit', { at: 0.24 + spreadTime * 0.46, volume: 0.09, pitch: 0.84 });
   },

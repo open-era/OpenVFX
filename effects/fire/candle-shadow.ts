@@ -51,39 +51,56 @@ export default defineEffect({
     const close = { size: fall(0.47) };
     const snuff = { size: keys([0, 1], [0.32, 0], [1, 0]) };
     const pulse = (u: number) => Math.sin(6.2831853*u) + 0.38*Math.sin(18.849556*u);
+    const flickerSeed = fx.rand.range(-0.04, 0.04);
     const h = height * (0.75 + 0.25 * Math.sqrt(fx.intensity));
     const flameY = 1.16 + h * 0.7;
+    // Ground the light pool and swaying shadow flat on the tabletop.
     fx.shape(soft ? glow : disc, {
-      name: 'pool', size: [pool, pool*0.33], color: 'secondary', color2: 'primary',
+      name: 'pool', space: 'ground', pos: [0, 0, 0.015], size: [pool, pool*0.33], color: 'secondary', color2: 'primary',
       glow: soft ? 0.7 : 0, alpha: soft ? 0.94 : 1,
       p: soft ? { radius: 0.88, power: 0.95 } : { radius: 0.84, hole: -0.1, bloom: 0 },
       close: { size: keys([0, 1], [0.16, 0.87], [0.48, 0], [1, 0]) },
     });
     fx.shape(penumbra, {
-      name: 'shadow', size: [reach*0.6, width*0.78], glow: 0,
+      name: 'shadow', space: 'ground', size: [reach*0.6, width*0.78], glow: 0,
       color: fx.recoloured('shadow', true) ? 'primary' : 'dark',
-      pos: u => [reach*0.46, -0.075 + sway*0.1*pulse(u)], rot: u => -0.12+sway*0.16*pulse(u),
+      pos: u => [reach*0.46, -0.075 + sway*0.1*pulse(u), 0.03], rot: u => -0.12+sway*0.16*pulse(u),
       alpha: soft ? 0.88 : 1, close: snuff,
     });
     if (soft) fx.shape(glow, {
-      name: 'flame', pos: [0, flameY], size: u => h*(2.05+0.1*pulse(u)),
+      name: 'flame', pos: [0, flameY, 0], facing: 'camera', size: u => h*(2.05+0.1*pulse(u)),
       color: 'primary', color2: 'secondary', glow: 1, alpha: 0.7, p: { radius: 0.9, power: 1.65 }, close: snuff,
     });
+    // Solid wax column tucked inside the painted pillar grounds the candle body in 3D.
+    fx.mesh({
+      name: 'candle', pos: [0, 0, 0.54], size: 1,
+      geometry: {
+        kind: 'lathe',
+        profile: [[0, -0.47], [width * 0.78, -0.47], [width * 0.78, 0.45], [width * 0.68, 0.47], [0, 0.47]],
+        segments: 19,
+      },
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      rim: 0.36, emissive: soft ? 0.14 : 0, fallback: 'none', close,
+    });
     fx.shape(pillarWax, {
-      name: 'candle', pos: [0, 0.54], size: [width, 0.67], color: 'primary', color2: 'secondary',
+      name: 'candle', pos: [0, 0.54, 0], facing: 'camera', size: [width, 0.67], color: 'primary', color2: 'secondary',
       color3: 'accent', glow: 0, close,
     });
     fx.shape(waxBeads, {
-      name: 'wax', pos: [0, 0.54], size: [width, 0.67], color: 'accent', color2: 'core',
+      name: 'wax', pos: [0, 0.54, width * 0.35], facing: 'upright', size: [width, 0.67], color: 'accent', color2: 'core',
       glow: 0, p: { run: waxRun, beads: Math.round(beads) }, close,
     });
     fx.shape(disc, {
-      name: 'wick', pos: [0, 1.115], size: [0.038, 0.152], rot: 0.1, color: 'secondary', color2: 'secondary',
+      name: 'wick', pos: [0, 1.115, 0], facing: 'camera', size: [0.038, 0.152], rot: 0.1 + flickerSeed, color: 'secondary', color2: 'secondary',
       glow: 0, p: { radius: 0.82, hole: -0.1, bloom: 0 }, close: snuff,
     });
     fx.shape(quietWick, {
-      name: 'flame', pos: [0, flameY], size: [h*0.71, u => h*(1+sway*0.24*pulse(u))],
+      name: 'flame', pos: [0, flameY, 0], facing: 'upright', size: [h*0.71, u => h*(1+sway*0.24*pulse(u))],
       color: 'primary', color2: 'core', color3: 'accent', glow: 0.28, p: { sway }, close: snuff,
+    });
+    fx.shape(quietWick, {
+      name: 'flame', pos: [0, flameY, 0], facing: [1, 0, 0], size: [h*0.66, u => h*(0.96+sway*0.24*pulse(u))],
+      color: 'primary', color2: 'core', color3: 'accent', glow: 0.24, alpha: 0.68, p: { sway }, close: snuff,
     });
     fx.sound('whoosh', { volume: 0.12, pitch: 1.45 });
   },

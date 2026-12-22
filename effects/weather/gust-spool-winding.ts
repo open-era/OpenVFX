@@ -275,6 +275,8 @@ export default defineEffect({
   id: 'weather.gust-spool-winding',
   title: 'Gust Spool Winding',
   category: 'weather',
+  kind: 'orbit',
+  objects: ['spool'],
   source: 'gust-spool-winding/oak-spool-skein-hank',
   use: 'A carved oak spool on a workbench winds loose gusts into a plump luminous skein while silver sheen glides along its wood grain; place on a crafting bench, wind shrine or charging spell and stop when loosed.',
   find: {
@@ -352,6 +354,16 @@ export default defineEffect({
       colors: ['#a78bfa', '#3b82f6', '#f5f3ff'],
       params: { windCatch: 1.45, glowStrength: 1.6, strandCount: 4 },
       parts: { spool: { off: true } },
+    },
+    strandFade: {
+      about: 'Glowing gust strands shine brightest at their loose outer tips and dim through rose to a dusky violet as they wind onto the spool.',
+      colors: ['#ffd27a', '#7a4322', '#fff3c9'],
+      speed: 0.9,
+      params: { glowStrength: 1.5, strandCount: 4, strandWidth: 1.5, windCatch: 1.0, skeinThickness: 1.15 },
+      parts: {
+        windCatch: { opacity: 0.8, colors: ['#ffb85c', '#8a4a1e', '#ffe6ac'] },
+        strands: { colors: [{ at: 0, color: '#fff6e0' }, { at: 0.3, color: '#ffc27a' }, { at: 0.58, color: '#e07a86' }, { at: 0.82, color: '#7a3f7d' }, { at: 1, color: '#2e1740' }] },
+      },
     },
   },
   build(fx) {

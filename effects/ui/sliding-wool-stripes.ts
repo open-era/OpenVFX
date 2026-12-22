@@ -38,11 +38,15 @@ export default defineEffect({
       : 3 * Math.round(travel) * u + 0.08 * Math.sin(u * 2 * Math.PI));
     const p = { count, stitches: Math.round(stitches), tilt, slide, height, loft,
       ripple: ripple * (fx.reduced ? 0.2 : 1), wave: (u: number) => phase + u * 2 * Math.PI };
+    // The knitted swatch stands upright in the scene as a hanging wool panel, turned a little off-axis so it reads as
+    // a real panel in space. Each dyed yarn lane sits at its own depth in front of or behind the panel's middle, so
+    // the three plied layers of the knit separate in depth.
     const layer = { size: radius * Math.sqrt(fx.intensity), dur: fx.duration, glow: 0,
+      facing: [-0.12, 0, 0.99] as [number, number, number],
       close: { size: (u: number) => Math.max(0, 1 - 1.75 * u ** 2) ** 2 } };
-    fx.shape(woolStripe, { ...layer, name: 'leadStripe', color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, lane: 0 } });
-    fx.shape(woolStripe, { ...layer, name: 'contrastStripe', color: 'secondary', color2: 'accent', color3: 'core', p: { ...p, lane: 1 } });
-    fx.shape(woolStripe, { ...layer, name: 'accentStripe', color: 'accent', color2: 'primary', color3: 'core', p: { ...p, lane: 2 } });
+    fx.shape(woolStripe, { ...layer, name: 'leadStripe', pos: [0, 0, 0.022], color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, lane: 0 } });
+    fx.shape(woolStripe, { ...layer, name: 'contrastStripe', pos: [0, 0, 0], color: 'secondary', color2: 'accent', color3: 'core', p: { ...p, lane: 1 } });
+    fx.shape(woolStripe, { ...layer, name: 'accentStripe', pos: [0, 0, -0.022], color: 'accent', color2: 'primary', color3: 'core', p: { ...p, lane: 2 } });
     fx.sound('whoosh', { volume: 0.12 });
   },
 });

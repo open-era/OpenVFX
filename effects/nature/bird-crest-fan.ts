@@ -35,17 +35,21 @@ function display(calm: boolean) {
         return start + (stop - start) * (lift(u) + flex);
       };
       const reach = (u: number) => half * (calm ? 1 : 0.71 + 0.29 * lift(u));
+      // Layer alternating plumes and coverts tightly behind the crown so they hug the skull at 45 degrees.
+      const depthZ = (i % 2 === 0 ? -0.07 : 0.01) - 0.07 * side * side + 0.03 * side;
+      const yaw = -side * 0.3;
       fx.shape(crownPlume, {
         name: i % 2 === 0 ? 'plumes' : 'coverts', glow: 0, alpha,
+        facing: [Math.sin(yaw), 0, Math.cos(yaw)],
         color: i % 2 === 0 ? 'primary' : 'accent', color2: 'secondary', color3: 'core',
-        pos: u => [show(u) * (root - Math.sin(turn(u)) * reach(u)), show(u) * (foot + Math.cos(turn(u)) * reach(u))],
+        pos: u => [show(u) * (root - Math.sin(turn(u)) * reach(u)), show(u) * (foot + Math.cos(turn(u)) * reach(u)), show(u) * depthZ],
         size: [u => span * show(u), u => reach(u) * show(u) / 0.92], rot: turn,
         p: { bow: fx.rand.range(0.105, 0.245), cap: cap + fx.rand.range(-0.016, 0.016) },
       });
     }
     fx.shape(crestedProfile, {
-      name: 'head', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, alpha,
-      size: u => 1.1 * show(u), pos: u => [0, -0.47 * show(u)],
+      name: 'head', facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, alpha,
+      size: u => 1.1 * show(u), pos: u => [0, -0.47 * show(u), 0.04 * show(u)],
       p: { bill, lid: u => calm ? 1 : 1 - 0.84 * smooth(1 - Math.abs(u - blink) / 0.049) },
     });
     fx.sound('whoosh', { at: 1.65 * (0.145 + 0.21 * opening), volume: 0.24 });
@@ -59,7 +63,7 @@ export default defineEffect({
     en: ['bird head feathers opening', 'bird crest fanning open', 'cockatoo raising its crest', 'hoopoe display', 'alert bird spreading crown feathers'],
     zh: ['鸟头羽毛展开', '鸟冠羽张开', '凤头鹦鹉竖起冠羽', '戴胜开冠', '鸟头顶羽毛扇形展开'],
   },
-  timing: 'once', duration: 1.65, events: ['spawn'], kind: 'deform', objects: ['head'],
+  timing: 'once', duration: 1.65, events: ['spawn'], kind: 'figure', objects: ['head'],
   extent: 1.47, extentMax: 1.88, center: [0, 0.08],
   params: {
     count: { default: 9, min: 5, max: 11, about: 'Number of feathers in the crest, rounded to a whole number.' },
@@ -75,6 +79,7 @@ export default defineEffect({
     hoopoe: { about: 'A broad copper fan with dark tips and a long bill for a courtship display.', colors: ['#ed9239', '#382539', '#ffc479', '#fff0cd'], params: { count: 11, spread: 2.47, bill: 1.28, lean: 0.12, cap: 0.64 } },
     cockatoo: { about: 'Five long, swept sulphur plumes lift slowly above a short beak.', colors: ['#ffe25a', '#594948', '#fff3cd', '#ffac34'], speed: 0.81, params: { count: 5, length: 1.72, width: 0.26, lean: 0.49, spread: 1.17, bill: 0.66 } },
     alarm: { about: 'A compact crest snaps straight up in a quick warning.', speed: 1.32, params: { length: 1.11, lean: 0.055, count: 7, opening: 0.17, width: 0.185 } },
+    helmetPlume: { about: 'A wide upright fan of crimson and gold plumes opens with the head hidden, ready to crown a helmet.', colors: ['#d33a2c', '#3a2630', '#ffd24a', '#fff1c2'], params: { count: 11, length: 1.56, width: 0.215, spread: 2.42, opening: 0.31, lean: 0.08, cap: 0.7 }, parts: { head: { off: true } } },
   },
   build: display(false), reduced: display(true),
 });

@@ -1,4 +1,5 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { appliqueFolds } from '../../shapes/applique-folds.ts';
 
 export default defineEffect({
@@ -38,9 +39,15 @@ export default defineEffect({
     const size = (u: number) => 1.65 * Math.sqrt(fx.intensity) * ease.smooth(Math.max(0, Math.min(1, u / 0.13, (0.96 - u) / 0.17)));
     const travel = (u: number) => (fx.reduced ? 1.6 : 9.4) * speed * ease.smooth(u);
     const p = { phase, travel, folds, depth: depth * (fx.reduced ? 0.55 : 1), radius, petals: Math.round(petals), stitches };
-    fx.shape(appliqueFolds, { name: 'cloth', size, glow: 0, color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, part: 0 } });
-    fx.shape(appliqueFolds, { name: 'flower', size, glow: 0, color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, part: 1 } });
-    fx.shape(appliqueFolds, { name: 'thread', size, glow: 0, color: 'core', color2: 'secondary', p: { ...p, part: 2 } });
+    const layer = (zOff: number) => (u: number): Vec3 => [0, 0, zOff * size(u)];
+    // Stand the swatch upright with layered backing slices matching the rippling pleats, then raise the felt flower and stitches off its face.
+    for (const dz of [-0.084, -0.056, -0.028]) {
+      fx.shape(appliqueFolds, { name: 'cloth', facing: 'upright', pos: layer(dz), size, glow: 0, color: 'secondary', color2: 'secondary', color3: 'secondary', p: { ...p, part: 0 } });
+    }
+    fx.shape(appliqueFolds, { name: 'cloth', facing: 'upright', pos: layer(0), size, glow: 0, color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, part: 0 } });
+    fx.shape(appliqueFolds, { name: 'flower', facing: 'upright', pos: layer(0.022), size, glow: 0, color: 'secondary', color2: 'secondary', color3: 'secondary', p: { ...p, part: 1 } });
+    fx.shape(appliqueFolds, { name: 'flower', facing: 'upright', pos: layer(0.044), size, glow: 0, color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, part: 1 } });
+    fx.shape(appliqueFolds, { name: 'thread', facing: 'upright', pos: layer(0.068), size, glow: 0, color: 'core', color2: 'secondary', p: { ...p, part: 2 } });
     fx.sound('whoosh', { at: 0.28, volume: 0.12 });
   },
 });

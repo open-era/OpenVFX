@@ -10,16 +10,17 @@ function build(fx: Fx<Params>): void {
   const start = fx.rand.next();
   const pixel = fx.look.theme.pixel > 0;
   const weightScale = (pixel ? 1 : fx.look.solid > 0 ? 1.44 : 1.22) * Math.max(1, Math.sqrt(4 / area));
+  const zStep = (1 - depth) * area * 0.48;
   // A shallow closed camera orbit keeps the three planes registered through the loop seam.
   const planes = [
-    ['farStars', 'secondary', 1.55, 0.54, depth * depth, 0],
-    ['middleStars', 'primary', 1, 0.83, depth, 0.26],
-    ['nearStars', 'accent', 0.56, 1.28, 1, 1],
+    ['farStars', 'secondary', 1.55, 0.54, depth * depth, 0, -zStep * 1.35],
+    ['middleStars', 'primary', 1, 0.83, depth, 0.26, 0],
+    ['nearStars', 'accent', 0.56, 1.28, 1, 1, zStep * 0.9],
   ] as const;
-  for (const [name, color, density, weight, travel, points] of planes) {
+  for (const [name, color, density, weight, travel, points, z] of planes) {
     const distance = calm ? 0 : drift * travel;
     fx.shape(parallaxStars, {
-      name, size: area, color, color2: 'primary', color3: 'core', glow: 0.58,
+      name, size: area, pos: [0, 0, z], facing: 'upright', color, color2: 'primary', color3: 'core', glow: 0.58,
       p: {
         seed: 40 * fx.rand.next(), cells: density * Math.sqrt(count * fx.intensity) * (pixel ? 0.76 : 1),
         radius: size * weight * weightScale, rays: rays * points, twinkle: calm ? 0.09 : twinkle,

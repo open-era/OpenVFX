@@ -51,18 +51,43 @@ export default defineEffect({
       p: { puff, bake: (u: number) => smooth((u - 0.19) / 0.53), toast, cells: bubbles },
     };
     const tinted = fx.recoloured('batter');
+    // Lie the pancake flat on the griddle in 3D and stack slices upward as it puffs; 2D ignores space/z.
+    const riseZ = (u: number) => (0.04 + puff(u)) * 0.62 * size(u);
+    for (const [zf, rScale] of [
+      [0, 0.95],
+      [0.17, 0.985],
+      [0.34, 1],
+      [0.5, 1],
+      [0.67, 1],
+      [0.84, 0.985],
+      [1, 1],
+    ] as const) {
+      fx.shape(pancake, {
+        ...layer,
+        space: 'ground',
+        pos: (u) => [0, 0, zf * riseZ(u)],
+        size: (u) => size(u) * rScale,
+        name: 'batter',
+        color: tinted ? 'primary' : 'gold',
+        color2: tinted ? 'accent' : 'core',
+        color3: tinted ? 'secondary' : 'gold',
+      });
+    }
     fx.shape(pancake, {
-      ...layer, name: 'batter', color: tinted ? 'primary' : 'gold',
-      color2: tinted ? 'accent' : 'core', color3: tinted ? 'secondary' : 'gold',
-    });
-    fx.shape(pancake, {
-      ...layer, name: 'bubbles', color: fx.recoloured('bubbles') ? 'primary' : 'gold',
-      color2: 'core', color3: 'secondary', p: { ...layer.p, pores: 1 },
+      ...layer,
+      space: 'ground',
+      pos: (u) => [0, 0, riseZ(u) + 0.015],
+      name: 'bubbles',
+      color: fx.recoloured('bubbles') ? 'primary' : 'gold',
+      color2: 'core',
+      color3: 'secondary',
+      p: { ...layer.p, pores: 1 },
     });
     const count = Math.round(steam);
     for (let i = 0; i < count; i++) {
       const x = (i - (count - 1) / 2) * 1.12 / count;
       const phase = fx.rand.angle();
+      const zBase = 0.16 * Math.sin(phase + i * 1.7);
       fx.ribbon({
         name: 'steam', at: fx.duration * (0.36 + 0.12 * (0.5 + 0.5 * Math.sin(phase))),
         dur: 0.36 * fx.duration, color: ['accent', 'core'], glow: 0.18,
@@ -71,6 +96,7 @@ export default defineEffect({
         path: (s, u) => [
           r * (x + 0.049 * Math.sin(phase + 7 * s - u * 6)),
           r * (height * 1.17 - 0.03 + 0.42 * s + u * 0.14),
+          r * (zBase + 0.05 * Math.cos(phase + 6 * s - u * 6)),
         ],
       });
     }

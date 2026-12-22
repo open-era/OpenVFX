@@ -253,6 +253,20 @@ export default defineEffect({
       colors: ['#8f5cff', '#2d185c', '#d5b8ff'],
       params: { density: 1.5, drift: -2, billow: 1.8, height: 4.8, wisps: 12 },
     },
+    blanketing: {
+      about: 'Thick unbroken smoke-grey fog banks roll across on their own and swallow the scene, hiding cabin lights and windows.',
+      colors: ['#c9d4dd', '#444f5b', '#edf2f6'],
+      glow: 0.25,
+      params: { density: 2, height: 5.2, drift: 2, area: 18, parting: 0.1, billow: 1.4, far: 1.2, wisps: 12 },
+    },
+    underwater: {
+      about: 'Green underwater haze that thickens with depth, with tall dense unbroken banks and a dark deep-water veil behind.',
+      colors: ['#22dd55', '#0a3a2b', '#54e88a', '#c6ffdc'],
+      scale: 2,
+      speed: 0.55,
+      glow: 0.75,
+      params: { density: 2, height: 5.2, area: 22, parting: 0.1, billow: 0.75, far: 1.6, wisps: 8, drift: 1 },
+    },
   },
   build(fx) {
     make(fx, false);

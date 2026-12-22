@@ -147,6 +147,15 @@ export default defineEffect({
       speed: 1.15,
       params: { radius: 0.9, rim: 0.24, rings: 5, hand: 0.3, reach: 0.2, pace: 0.46, motes: 8, bark: 0.06 },
     },
+    fireRing: {
+      about: 'A glowing ember ring burns around the log as the dark shadow sweeps past, shedding hot sparks.',
+      colors: { primary: '#ff8a22', secondary: '#cf3c0e', accent: '#3f0e04', core: '#fff2b0' },
+      glow: 1.8,
+      speed: 0.95,
+      intensity: 1.12,
+      params: { radius: 1.18, rim: 0.3, rings: 8, bark: 0.14, crack: 0.82, hand: 0.44, reach: 0.42, pace: 0.72, motes: 38 },
+      parts: { motes: { size: 1.3, glow: 1.4 } },
+    },
   },
   build(fx) {
     sweepAroundLog(fx, false);

@@ -95,16 +95,32 @@ export default defineEffect({
       return { y, from: [x0 - 0.52 * S, y] as [number, number], to: [x0 + 0.52 * S, y] as [number, number] };
     };
 
+    // Rear wall of the thick clay slab, matching the superellipse outline behind the front face.
+    const wallFade = (u: number) => 1 - smooth((t(u) - EXIT_START) / (DURATION - EXIT_START - 0.16));
+    fx.ribbon({
+      name: 'clay', dur: DURATION, segments: 40, taper: () => 1,
+      color: ['secondary', 'primary', 'secondary'], alpha: wallFade, glow: 0,
+      width: u => 0.19 * sizeCurve(u) * wallFade(u),
+      path: (s, u) => {
+        const a = s * Math.PI * 2;
+        const c = Math.cos(a), sn = Math.sin(a);
+        const rr = 1 / ((Math.abs(c) ** 3.2 + Math.abs(sn) ** 3.2) ** (1 / 3.2));
+        const qx = c * 0.82 * rr, qy = sn * 0.81 * rr;
+        const sz = sizeCurve(u);
+        return [(qx + 0.06 * qy) * sz, (qy - 0.022) * sz, -0.14 * sz];
+      },
+    });
+
     // The clay slab underneath, with its rolled rim and thick side wall.
     fx.shape(scallopSlab, {
-      name: 'clay', dur: DURATION, size: sizeCurve,
+      name: 'clay', dur: DURATION, pos: u => [0, 0, -0.04 * sizeCurve(u)], facing: 'upright', size: sizeCurve,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { thick: 0.085, grain, salt },
     });
 
     // The pressed scalloped panel: staggered rows of shadowed, fluted indentations.
     fx.shape(scallopField, {
-      name: 'scallops', dur: DURATION, size: sizeCurve,
+      name: 'scallops', dur: DURATION, pos: u => [0, 0, 0.04 * sizeCurve(u)], facing: 'upright', size: sizeCurve,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: {
         cols: n, rows: m, depth, lip, shadow, flutes, overlap, press: pressCurve, grain, salt,
@@ -121,6 +137,7 @@ export default defineEffect({
         life: [0.26, 0.46],
         from: { shape: 'line', from: line.from, to: line.to },
         dir: Math.PI / 2, spread: 2.3, speed: [0.9, 2.1], gravity: 8.5, drag: 1.9,
+        depthOffset: pt => 0.1 + (pt.r[3] - 0.5) * 0.9 * (0.25 + 0.75 * pt.u),
         size: [0.06, 0.11], sizeOver: keys([0, 1], [0.58, 0.72], [1, 0]),
         rot: [0, Math.PI * 2], spin: [-7, 7],
         color: ['accent', 'primary', 'secondary'], glow: 0.1,
@@ -131,6 +148,7 @@ export default defineEffect({
         life: [0.34, 0.6],
         from: { shape: 'line', from: line.from, to: line.to },
         dir: Math.PI / 2, spread: 1.9, speed: [0.35, 1.15], gravity: 0.5, drag: 2.4,
+        depthOffset: pt => 0.12 + (pt.r[3] - 0.5) * 1.1 * (0.25 + 0.75 * pt.u),
         size: [0.05, 0.095], sizeOver: keys([0, 0.45], [0.38, 1], [1, 0]),
         rot: [0, Math.PI * 2], alpha: 0.8, alphaOver: bump(0.3),
         color: ['accent', 'primary', 'secondary'], glow: 0.1,

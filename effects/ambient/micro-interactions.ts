@@ -25,6 +25,7 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.4,
   extentMax: 5.6,
+  kind: 'rings',
   source: 'micro-interactions/material-ink-ripple',
   params: {
     radius: { default: 1.8, min: 0.7, max: 4, about: 'How far the leading ring spreads from the touch point, in units.' },
@@ -66,8 +67,9 @@ export default defineEffect({
     const soft = fx.look.edge > 0.2;
     const chunk = fx.look.chunk;
     const Q = R * ROOM;
-    // The centre slides along x as the ripple spreads, as a finger's ripple does toward the middle of a button.
-    const centre = (life: number) => (u: number): [number, number] => [drift * ease.outCubic(u) * life, 0];
+    // The centre slides along x on the receiving surface as the ripple spreads, with staggered height off the floor.
+    const ground = { space: 'ground' as const, facing: 'floor' as const };
+    const centre = (life: number, z = 0) => (u: number): [number, number, number] => [drift * ease.outCubic(u) * life, 0, z];
 
     // One ring of the ripple: its radius runs out fast and slow, its band thins from `thickness` to a hairline, and it
     // is gone by its end. In flat themes there is no see-through paint: the band thins to nothing instead.
@@ -90,13 +92,13 @@ export default defineEffect({
       const width = band(w / size);
       if (soft) {
         fx.shape(ring, {
-          name, at, dur: life, pos: centre(life), size: R * (1 - 0.08 * i) * ROOM, color: paint, color2: 'secondary', glow: 1,
+          ...ground, name, at, dur: life, pos: centre(life, lead ? 0.05 : 0.08 + i * 0.02), size: R * (1 - 0.08 * i) * ROOM, color: paint, color2: 'secondary', glow: 1,
           alpha: keys([0, 0], [0.06, 1], [0.55, lead ? 1 : 0.8], [1, 0]),
           p: { radius: (u) => (0.05 + (reach - 0.05) * ease.outCubic(u)), width, bloom: 0.8 },
         });
       } else {
         fx.shape(solidRing, {
-          name, at, dur: life, pos: centre(life), size, color: paint, color2: 'secondary', glow: 0,
+          ...ground, name, at, dur: life, pos: centre(life, lead ? 0.05 : 0.08 + i * 0.02), size, color: paint, color2: 'secondary', glow: 0,
           p: { radius: (u) => 0.05 + (reach - 0.05) * ease.outCubic(u), width },
         });
       }
@@ -108,7 +110,7 @@ export default defineEffect({
     if (soft) {
       const wash = fx.p.wash;
       fx.shape(disc, {
-        name: 'wash', dur: F, pos: centre(F), size: Q, color: 'secondary', color2: 'secondary', glow: 0.6,
+        ...ground, name: 'wash', dur: F, pos: centre(F, 0.015), size: Q, color: 'secondary', color2: 'secondary', glow: 0.6,
         alpha: (u) => wash * 0.45 * (1 - u) * Math.min(1, u * 8),
         p: { radius: (u) => (0.05 + (REACH / ROOM - 0.05) * ease.outCubic(u)) * 0.96, hole: (u) => (0.05 + (REACH / ROOM - 0.05) * ease.outCubic(u)) * 0.45, bloom: 0.5 },
       });
@@ -117,14 +119,16 @@ export default defineEffect({
     // ---- the touch: a bright dot where the finger lands, which squashes quickly out of sight
     const dot = 0.32 * fx.p.touch * chunk;
     fx.shape(disc, {
-      name: 'touch', dur: 0.22, size: dot * 1.6, color: 'core', color2: 'core', glow: 0.8,
+      ...ground, name: 'touch', dur: 0.22, pos: [0, 0, 0.12], size: dot * 1.6, color: 'core', color2: 'core', glow: 0.8,
       alpha: fall(0.6, ease.out), p: { radius: ramp(0.6, 0.35, ease.out), bloom: 0.5 },
     });
 
-    // ---- motes thrown out with the leading ring
+    // ---- motes thrown out with the leading ring across 3D space above the surface
     fx.sprites({
-      name: 'motes', sprite: 'mote', count: Math.round(fx.p.motes * n), emit: 0.06, life: [0.5 * F, 0.9 * F],
-      from: { shape: 'ring', r: 0.12 }, speed: [R * 1.8, R * 3], drag: 3,
+      name: 'motes', space: 'ground', sprite: 'mote', count: Math.round(fx.p.motes * n), emit: 0.06, life: [0.5 * F, 0.9 * F],
+      from: { shape: 'ring', r: 0.12 },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0.08], r: 0.14 }, tilt: 0.32, dragZ: 2.2, flowZ: 0.16 },
+      speed: [R * 1.8, R * 3], drag: 3,
       size: [0.04, 0.08], sizeOver: fall(0.15), alphaOver: fx.look.theme.pixel > 0 ? undefined : fall(0.5, ease.out),
       color: ['accent', 'primary', 'core'], glow: 1,
     });

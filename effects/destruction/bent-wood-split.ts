@@ -42,8 +42,15 @@ export default defineEffect({
     const size = (u: number) => span * remaining(u);
     const bow = (u: number) => bend * ((calm ? 0.72 : 0.1) + (calm ? 0.24 : 0.9) * easeIn(0, strain + 0.05, u)
       - (calm ? 0 : 0.14) * easeIn(strain + 0.05, strain + 0.15, u));
+    const plankHalf = 0.14 * depth;
     fx.shape(bentTimber, {
-      name: 'board', size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'board', facing: 'upright', pos: (u) => [0, 0, -size(u) * plankHalf],
+      size, color: 'secondary', color2: 'dark', color3: 'primary', glow: 0,
+      p: { bow, depth, knot, lines: grain, phase },
+    });
+    fx.shape(bentTimber, {
+      name: 'board', facing: 'upright', pos: (u) => [0, 0, size(u) * plankHalf],
+      size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { bow, depth, knot, lines: grain, phase },
     });
 
@@ -63,20 +70,20 @@ export default defineEffect({
         return cut(origin + length*s) + offsets[i]! + (offsets[i+1]! - offsets[i]!) * (s*12 - i);
       };
       checks.push({ length, seam });
-      const line = {
+      const line = (zOff: number) => ({
         head: (u: number) => travel(u) * remaining(u), tail: 0, segments: 36, glow: 0,
         taper: (s: number) => (1 - s*s) * (0.9 + 0.1 * Math.cos(s*29)),
-        path: (s: number, u: number): [number, number] => {
+        path: (s: number, u: number): [number, number, number] => {
           const x = origin + length * s;
-          return [size(u)*0.9*x, size(u)*(surface(x, u) + seam(s))];
+          return [size(u)*0.9*x, size(u)*(surface(x, u) + seam(s)), size(u) * (plankHalf + zOff)];
         },
-      };
+      });
       const width = (u: number) => size(u) * thickness * open(u);
-      fx.ribbon({ ...line, name: 'lip', width: u => width(u)*1.85, color: 'core' });
-      fx.ribbon({ ...line, name: 'split', width, color: 'dark' });
+      fx.ribbon({ ...line(0.02), name: 'lip', width: u => width(u)*1.85, color: 'core' });
+      fx.ribbon({ ...line(0.035), name: 'split', width, color: 'dark' });
     }
 
-    // Each loose splint stays pinned at its root. Only the free end springs up.
+    // Each loose splint stays pinned at its root. Only the free end springs up and curls out in depth.
     const count = Math.round(fibers);
     for (let i = 0; i < count; i++) {
       const { length, seam } = checks[i % 2]!;
@@ -87,13 +94,16 @@ export default defineEffect({
       const start = strain + 0.04 + 0.14 * i / count;
       const peel = (u: number) => easeIn(start, start + 0.115, u);
       const weight = fx.rand.range(0.024, 0.039);
+      const zSign = i % 2 === 0 ? 1 : -1;
+      const zStart = plankHalf * (0.5 + 0.6 * zSign);
       const strand = {
         name: 'fibers', segments: 10, glow: 0, head: (u: number) => peel(u) * remaining(u), tail: 0,
         taper: (s: number) => 1 - s*s,
-        path: (s: number, u: number): [number, number] => {
+        path: (s: number, u: number): [number, number, number] => {
           const x = root + run*s;
           const h = surface(x, u) + seam(along) + rise*peel(u)*s*(0.42 + 0.58*s);
-          return [0.9*x*size(u), h*size(u)];
+          const z = zStart + zSign * lift * 0.58 * peel(u) * s * (0.4 + 0.6 * s);
+          return [0.9*x*size(u), h*size(u), z*size(u)];
         },
       };
       fx.ribbon({ ...strand, color: 'secondary', width: u => size(u)*weight*1.75*peel(u) });

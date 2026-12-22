@@ -56,33 +56,39 @@ export default defineEffect({
       const x = i * pitch - half;
       const r = Math.min(radius * k, pitch * 0.49) * (0.46 + 0.54 * rank);
       const y = r - radius * k * 0.72;
+      const z = (rank - 0.5) * 0.48 * pitch;
       const startX = slot * pitch - half + fx.rand.range(-0.09, 0.09) * pitch;
       const startY = sign * k * height * fx.rand.range(0.78, 1.08);
+      const startZ = sign * k * height * (0.46 + 0.2 * rank);
       const phase = fx.rand.range(-0.55, 0.55);
       const start = lane > 0 ? 0.08 + 0.09 * rank : 0.23 - 0.08 * (rank - 0.5);
       const progress = (u: number) => sweep((u - start) / travel);
       const color = (['secondary', 'primary', 'accent'] as const)[Math.min(2, Math.floor(rank * 3))]!;
       const shade = i < split ? 'accent' as const : 'secondary' as const;
-      // Keep the two streams apart until they turn into their individual sockets.
-      const route = (s: number): [number, number] => {
+      // Keep the two streams apart in height and depth until they turn into their individual sockets.
+      const route = (s: number): [number, number, number] => {
         const wave = curl * k * Math.sin(Math.PI * s) * (0.48 + 0.62 * Math.sin(Math.PI * 2 * s + phase));
+        const zWave = curl * k * 0.62 * Math.sin(Math.PI * s) * Math.cos(Math.PI * 2 * s + phase);
         return [x + calm * (startX - x) * (1 - s),
-          y + calm * ((startY - y) * (1 - s * s * s) + sign * wave)];
+          y + calm * ((startY - y) * (1 - s * s * s) + sign * wave),
+          z + calm * ((startZ - z) * (1 - s * s) + sign * zWave)];
       };
-      return { x, y, r, sign, lane, start, progress, color, shade, route };
+      return { x, y, z, r, sign, lane, start, progress, color, shade, route };
     });
 
     for (const { progress, route, start, sign, lane, color } of beads) {
       const band = (u: number) => width * k * sweep((u - start + 0.08) / 0.14) * sweep((start + travel + 0.16 - u) / 0.18);
       // The free end extends behind the starting point and then catches the sphere.
-      const path = (s: number, u: number, edge: number): [number, number] => {
+      const path = (s: number, u: number, edge: number): [number, number, number] => {
         const p = progress(u);
         const length = (0.31 + 0.76 * p) * Math.sqrt(wake) * sweep((start + travel + 0.16 - u) / 0.23);
         const t = p - (1 - s) * length;
-        const [x, y] = route(Math.max(0, t));
+        const [x, y, z] = route(Math.max(0, t));
         const flutter = Math.sin(5 * s - u * 6 * calm) * (1 - s) * curl * k * 0.68 * calm;
+        const zFlutter = Math.cos(4 * s - u * 5 * calm) * (1 - s) * curl * k * 0.55 * calm;
         return [x - lane * Math.min(0, t) * pitch * 1.5 * calm,
-          y + sign * (flutter - Math.min(0, t) * k * height * 1.42 * calm + edge * band(u) * Math.sin(Math.PI * s) * Math.cos(5 * s + 2 * u))];
+          y + sign * (flutter - Math.min(0, t) * k * height * 1.42 * calm + edge * band(u) * Math.sin(Math.PI * s) * Math.cos(5 * s + 2 * u)),
+          z + sign * (zFlutter - Math.min(0, t) * k * height * 0.45 * calm + edge * band(u) * 0.28 * Math.sin(Math.PI * s))];
       };
       const release = (u: number) => sweep((start + travel + 0.16 - u) / 0.05);
       fx.ribbon({ name: 'silk', path: (s, u) => path(s, u, 0), segments: 24,
@@ -92,13 +98,13 @@ export default defineEffect({
         width: u => band(u) * 0.27, taper: s => Math.sin(Math.PI * s) ** 0.55,
         color: [color, 'core', 'primary', 'core'], alpha: release, glow: 0.95 });
     }
-    // Each seated marble catches a little loop of the passing thread.
-    for (const { x, y, r, color, start } of beads) {
+    // Each seated marble catches a little 3D horizontal loop of the passing thread.
+    for (const { x, y, z, r, color, start } of beads) {
       fx.ribbon({ name: 'loops', at: (start + travel - 0.035) * fx.duration, dur: 0.43, segments: 23,
         path: (s, u) => {
           const a = s * 5.6 + 0.37;
           const reach = r * (1.1 + 0.65 * sweep(u));
-          return [x + reach * Math.cos(a), y - r * 0.84 + reach * 0.31 * Math.sin(a)];
+          return [x + reach * Math.cos(a), y - r * 0.84 + reach * 0.31 * Math.sin(a), z + reach * 0.9 * Math.sin(a)];
         },
         width: u => width * k * 0.37 * sweep(u / 0.22) * sweep((1 - u) / 0.58),
         taper: s => Math.sin(s * Math.PI), color: [color, 'core', 'primary'], glow: 0.76 });

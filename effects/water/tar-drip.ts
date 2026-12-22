@@ -74,7 +74,7 @@ export default defineEffect({
   events: ['water.splash'],
   timing: 'once', duration: 2.32,
   center: [0, 1.02], extent: 2.05, extentMax: 2.58,
-  kind: 'rings', objects: ['pool'],
+  kind: 'drops', objects: [],
   params: {
     count: { default: 4, min: 2, max: 7, about: 'Number of drops in the sequence.' },
     radius: { default: 1.94, min: 1.42, max: 2.46, about: 'Half-width of the receiving slick.' },
@@ -92,6 +92,18 @@ export default defineEffect({
       colors: ['#638da8', '#161127', '#ba8ee5'], params: { count: 7, bead: 0.19, radius: 2.36, spread: 0.53, flight: 0.35 } },
     hotCaramel: { about: 'Warm syrup falls from a low spout in a close stream.',
       colors: ['#ee8d31', '#672013', '#ffe3a4'], params: { height: 1.45, count: 5, spread: 0.09, rebound: 0.78, gloss: 1 } },
+    hotSpill: { about: 'Slow, mirror-glossy hot tar spreads wide across the ground in a thin sheet under a few heavy drops.',
+      speed: 0.5, colors: ['#b8551a', '#160b05', '#ffd596'],
+      params: { radius: 2.46, height: 2.2, count: 3, bead: 0.3, spread: 0.42, flight: 0.52, rebound: 1.3, gloss: 1 } },
+    ignite: { about: 'Burning oil beads fall fast and flare into tall yellow-white flames over a dark ember slick.',
+      speed: 1.15, colors: ['#ffb42a', '#5c1303', '#ffe45c', '#fffbe8'],
+      params: { count: 6, radius: 2.12, height: 2.9, bead: 0.25, spread: 0.35, flight: 0.35, rebound: 1.95, gloss: 0.9 },
+      parts: {
+        drops: { colors: { primary: '#ffc229', secondary: '#8a1e05', accent: '#ffe45c', core: '#fffbe8' } },
+        rebound: { colors: { primary: '#ffe15a', secondary: '#7a1c05', accent: '#fff3b0', core: '#ffffff' } },
+        pool: { colors: { primary: '#7a1c05', secondary: '#240602', accent: '#ff9a1f', core: '#ffe9a8' } },
+        folds: { colors: { primary: '#ff8a14', secondary: '#3a0a03', accent: '#ffe45c', core: '#fff7d0' } },
+      } },
   },
   build: pour(false), reduced: pour(true),
 });

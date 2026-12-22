@@ -10,40 +10,50 @@ function weave(fx: Fx<Param>, calm: boolean) {
   const end = 1.34;
   const start = 0.25;
   const slide = (s: number) => (s - start) / p.sweep;
-  fx.shape(braidedTrim, {
-    name: 'braid', size, dur: end, color: 'primary', color2: 'secondary', color3: 'accent',
-    p: {
-      turns: Math.round(p.turns), thread: p.thread, span: p.span,
-      shine: u => calm ? -1 : slide(u * end),
-      open: keys([0, calm ? 1.2 : -0.08], [0.17, 1.25], [0.77, 1.25], [0.98, -0.08]),
-    },
-  });
+  const braidSlices: readonly [number, number][] = [
+    [-0.195, 0.94],
+    [-0.13, 0.97],
+    [-0.065, 0.99],
+    [0, 1],
+  ];
+  for (const [z, threadScale] of braidSlices) {
+    fx.shape(braidedTrim, {
+      name: 'braid', pos: [0, 0, z], facing: 'upright', size, dur: end,
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      p: {
+        turns: Math.round(p.turns), thread: p.thread * threadScale, span: p.span,
+        shine: u => calm ? -1 : slide(u * end),
+        open: keys([0, calm ? 1.2 : -0.08], [0.17, 1.25], [0.77, 1.25], [0.98, -0.08]),
+      },
+    });
+  }
 
   // Clockwise from the upper left, keeping all four reflections tied to the same crossing.
   const corners: Vec2[] = [[-1, 1], [1, 1], [1, -1], [-1, -1]];
   for (const [x, y] of corners) {
     const nx = y, ny = -x;
-    const along = (t: number): Vec2 => [
-      p.radius * (x + (nx - x) * t), p.radius * (y + (ny - y) * t),
-    ];
+    const along = (t: number, z: number) => [
+      p.radius * (x + (nx - x) * t), p.radius * (y + (ny - y) * t), z,
+    ] as const;
     fx.shape(braidClasp, {
-      name: 'clasps', at: 0.14, dur: 1.04, pos: along(0),
+      name: 'clasps', at: 0.14, dur: 1.04, pos: along(0, 0.09), facing: 'upright',
       size: keys([0, 0], [0.1, p.clasp * size], [0.86, p.clasp * size], [0.98, 0]),
       color: 'accent', color2: 'secondary', color3: 'core',
     });
     const flash = size * p.sparkSize * k * fx.rand.range(0.85, 1.12);
     fx.shape(braidGlint, {
-      name: 'glints', at: start, dur: p.sweep, glow: 0.45,
-      pos: u => along(calm ? 0.5 : u),
+      name: 'glints', at: start, dur: p.sweep, glow: 0.45, facing: 'camera',
+      pos: u => along(calm ? 0.5 : u, 0.15),
       size: keys([0, 0], [0.14, flash], [0.5, flash * 0.84], [0.88, flash * 1.1], [1, 0]),
       rot: u => calm ? 0 : 0.6 * u,
       color: fx.recoloured('glints', true) ? 'primary' : 'core', color2: 'primary',
     });
     fx.sprites({
-      name: 'sparks', sprite: 'spark', from: { shape: 'point', at: along(1) },
+      name: 'sparks', sprite: 'spark', from: { shape: 'point', at: [p.radius * nx, p.radius * ny] },
       at: start + p.sweep * 0.88, count: p.sparks * fx.intensity, emit: 0.055,
       speed: calm ? [0.1, 0.3] : [1.55, 3.15], drag: 4, life: [0.18, 0.36],
       size: [0.05 * k, 0.09 * k], aspect: [1.3, 2.45], sizeOver: fall(0.15),
+      depthOffset: pt => 0.09 + (pt.r[3] - 0.5) * (calm ? 0.5 : 1.15) * (0.45 + pt.u),
       color: ['core', 'primary', 'accent'], glow: 0.65,
     });
   }

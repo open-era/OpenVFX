@@ -3,6 +3,8 @@ import type { Fx } from '../../core/index.ts';
 
 type Control = 'span' | 'curl' | 'thickness' | 'linger' | 'count' | 'scatter' | 'grain';
 
+const LIFT = 1.45;
+
 function streamer(fx: Fx<Control>, calm: boolean) {
   const p = fx.p;
   const motion = calm ? 0.28 : 1;
@@ -10,9 +12,11 @@ function streamer(fx: Fx<Control>, calm: boolean) {
   const soft = fx.look.edge;
   const speed = motion * p.scatter;
   const height = (s: number) => p.curl * (0.73 * Math.sin(TAU * (1.17 * s - 0.13)) + 0.72 * (s - 0.5));
-  const point = (s: number): [number, number] => [p.span * (s - 0.5), height(s)];
+  const depth = (s: number) => p.curl * 0.92 * Math.cos(TAU * (1.17 * s - 0.13));
+  const point = (s: number): [number, number] => [p.span * (s - 0.5), LIFT + height(s)];
+  const point3 = (s: number): [number, number, number] => [p.span * (s - 0.5), LIFT + height(s), depth(s)];
 
-  // Adjacent wisps overlap until the narrow joins wear away.
+  // Adjacent wisps overlap along a 3D curling helix until the narrow joins wear away and separate in depth.
   const cuts = [0, 0.17, 0.29, 0.5, 0.65, 0.76, 0.92, 1];
   for (let i = 0; i + 1 < cuts.length; i++) {
     const a = cuts[i]!, b = cuts[i + 1]!;
@@ -24,17 +28,21 @@ function streamer(fx: Fx<Control>, calm: boolean) {
       name: 'streamer', at, dur: hold + 0.42, segments: 18,
       path: (s, u) => {
         const t = a + (b - a) * (s + (s - 0.5) * (0.35 - 1.23 * u * u));
-        const [x, y] = point(t);
-        return [x + speed * u * 0.22, y + side * speed * u * u * 0.55];
+        const [x, y, z] = point3(t);
+        return [x + speed * u * 0.22, y + side * speed * u * u * 0.55, z + side * speed * u * u * 0.68];
       },
       taper: s => Math.sin(Math.PI * s) ** 0.58 * (1 + 0.13 * Math.sin(15 * s + i)),
       width: keys([0, 0], [0.16, width], [0.52, width * 0.76], [1, 0]),
       color: ['secondary', 'primary', 'secondary'], glow: 0,
     });
+    const pa = point3(a), pb = point3(b);
+    const mid: [number, number, number] = [(pa[0] + pb[0]) * 0.5, (pa[1] + pb[1]) * 0.5, (pa[2] + pb[2]) * 0.5];
+    const spanR = Math.max(0.24, Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]) * 0.52);
     const from = { shape: 'line', from: point(a), to: point(b) } as const;
     const puff = width * (0.82 + 0.71 * soft);
     fx.sprites({
       name: 'powder', at: at * 0.82, from, count: 6 * fx.intensity, emit: 0.15,
+      flight: { from3d: { shape: 'sphere', at: mid, r: spanR }, tilt: 0.4, dragZ: 0.8, flowZ: 0.14 * side },
       sprite: 'puff', size: [0.56 * puff, puff], rot: [-0.55, 0.55], aspect: [1, 1.65],
       life: [hold + 0.47, hold + 1.05], dir: side * 0.88, spread: 1.7,
       speed: [0.23 * speed, 0.68 * speed], drag: 0.8, gravity: -0.12 * motion,
@@ -44,6 +52,7 @@ function streamer(fx: Fx<Control>, calm: boolean) {
     const grain = p.grain * scale * (1 + 0.92 * soft);
     fx.sprites({
       name: 'grains', at: at + hold * 0.42, from, count: p.count * fx.intensity, emit: 0.33,
+      flight: { from3d: { shape: 'sphere', at: mid, r: spanR }, tilt: 0.55, dragZ: 1.25, flowZ: 0.18 * side },
       sprite: 'mote', size: [grain * 0.55, grain], life: [1.03, 1.74],
       dir: side * 0.98, spread: 3.4, speed: [0.24 * speed, 1.35 * speed],
       drag: 1.25, gravity: 0.59 * motion, color: ['accent', 'accent', 'primary'], glow: 0.14,
@@ -63,7 +72,7 @@ export default defineEffect({
     zh: ['逐渐散开的尘带', '飘散的沙尘尾迹', '残留尘埃散落'],
   },
   events: ['dash'], timing: 'once', duration: 2.96,
-  extent: 3.36, extentMax: 4.45, center: [0.29, 0],
+  extent: 3.36, extentMax: 4.45, center: [0.29, 1.45],
   kind: 'trail', objects: [],
   params: {
     span: { default: 5.1, min: 3.4, max: 6.1, about: 'Length of the suspended dust trail.' },

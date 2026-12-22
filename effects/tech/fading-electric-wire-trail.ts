@@ -30,6 +30,7 @@ export default defineEffect({
     fuse: { about: 'A short taut orange fuse burns through quickly.', colors: ['#ff8635', '#ba3829', '#ffe969'], speed: 1.35, params: { span: 2.2, bend: 0.16, travel: 0.27, sparks: 15 } },
     highVoltage: { about: 'A thick violet cable throws wide forks of current.', colors: ['#af78ff', '#6529db', '#4de3ff'], params: { gauge: 0.19, arcHeight: 0.46, bend: 0.96, sparks: 18 } },
     hairline: { about: 'A slender green signal wire lingers after a quiet sweep.', colors: ['#61ffbc', '#19897d', '#d4ff75'], speed: 0.8, params: { gauge: 0.115, span: 3.5, arcHeight: 0.18, sparks: 3 } },
+    staticSlide: { about: 'A straight blue static trail tilts down a slope and lingers without sparks.', colors: ['#0080ff', '#1a49c9', '#a6e4ff'], speed: 0.68, glow: 1.1, params: { span: 3.45, bend: 0.14, gauge: 0.15, travel: 0.58, sparks: 3 }, parts: { arcs: { off: true }, sparks: { off: true }, sheath: { rotation: 0.16 }, wire: { rotation: 0.16 }, current: { rotation: 0.16 } } },
   },
   build(fx) {
     const { span, bend, gauge, arcHeight, travel, sparks } = fx.p;

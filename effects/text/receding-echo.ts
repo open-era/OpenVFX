@@ -30,6 +30,8 @@ export default defineEffect({
     canyon: { about: 'A long amber call returns from high on the left wall of a canyon.', colors: ['#ffb04c', '#ff6750', '#ffe195'], params: { copies: 6, drift: -1.9, decay: 0.91, perspective: 0.75 } },
     whisper: { about: 'Three violet words trail off softly after a whispered aside.', colors: ['#c7a9ff', '#8770e0', '#98e8ff'], params: { copies: 3, height: 1.04, interval: 0.25, wave: 0.27, decay: 0.62, drift: -0.45 }, volume: 0.5 },
     rally: { about: 'A loud, tightly spaced shout repeats straight up for a combo bonus.', speed: 1.4, params: { drift: 0, height: 1.32, spacing: 1.1, interval: 0.1, wave: 0.21 } },
+    chrome: { about: 'A polished silver call flashes bright chrome and fades through dark steel echoes.', colors: ['#f7fbff', '#4a6685', '#b8d6ee'], glow: 1, params: { copies: 6, height: 1.22, spacing: 1.12, perspective: 0.64, interval: 0.11, drift: 0.3, decay: 0.9, wave: 0.22 } },
+    pages: { about: 'Pale parchment lines linger in a tight fan of printed afterimages behind a turning page.', colors: ['#f6ecd2', '#e0b45c', '#c9a878'], glow: 1.3, speed: 0.85, parts: { waves: { off: true } }, params: { copies: 6, height: 1.18, spacing: 1.08, perspective: 0.74, interval: 0.13, drift: 1.45, decay: 0.93 } },
   },
   build(fx) {
     const { copies, height, spacing, perspective, interval, drift, decay, wave } = fx.p as Record<
@@ -54,13 +56,13 @@ export default defineEffect({
         const t = at + life * u;
         return scale * (fx.reduced ? 1 : 1 - 0.1 * t - 0.6 * smooth((t - retreat) / (2.06 - retreat)));
       };
-      const center = (u: number): [number, number] => [offset * (1 - depth(u)), horizon * (1 - depth(u))];
+      const center = (u: number): [number, number, number] => [offset * (1 - depth(u)), horizon * (1 - depth(u)), -2.6 * (1 - depth(u))];
       const envelope = (u: number) => smooth(u / 0.1) * smooth((1 - u) / 0.56);
       const size = (u: number) => cap * depth(u) * (flat ? Math.sqrt(envelope(u) * strength) : 0.8 + 0.2 * envelope(u));
       fx.text({
         name: i === 0 ? 'call' : i === 1 ? 'reply' : 'echoes', text, at, dur: life,
         color: i === 0 ? 'primary' : i === 1 ? 'accent' : 'secondary',
-        pos: center, size, alpha: u => flat ? smooth(6 * envelope(u)) : envelope(u) * strength,
+        pos: center, facing: 'upright', size, alpha: u => flat ? smooth(6 * envelope(u)) : envelope(u) * strength,
       });
       for (const side of [-1, 1]) {
         for (const outer of [false, true]) {
@@ -70,11 +72,12 @@ export default defineEffect({
             width: u => wave * size(u) * envelope(u) * (outer ? 0.79 : 1) * (1 - smooth((u - 0.47) / 0.41)),
             taper: s => Math.sin(Math.PI * s) ** 0.55,
             path: (s, u) => {
-              const [x, y] = center(u);
+              const [x, y, z] = center(u);
               const angle = (s - 0.5) * 1.8;
               const spread = fx.reduced ? 0.14 : 0.24 * smooth(u / 0.75);
               const radius = (outer ? 1.01 : 0.59) + spread;
-              return [x + side * size(u) * (0.34 * units + radius * Math.cos(angle) - 0.13), y + size(u) * radius * Math.sin(angle)];
+              const bow = (outer ? 0.28 : 0.14) * size(u) * Math.sin(Math.PI * s);
+              return [x + side * size(u) * (0.34 * units + radius * Math.cos(angle) - 0.13), y + size(u) * radius * Math.sin(angle), z + bow];
             },
           });
         }

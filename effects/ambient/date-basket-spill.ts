@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { dateHamper } from '../../shapes/date-basket-spill.ts';
+import { dateBasketRimSolid, dateBasketSolid, dateHamper } from '../../shapes/date-basket-spill.ts';
 
 const smooth = (n: number) => {
   const u = Math.min(1, Math.max(0, n));
@@ -48,7 +48,20 @@ export default defineEffect({
       dur, size: (u: number) => basket * appear(u), pos: (u: number) => centre(u * dur),
       rot: (u: number) => angle(u * dur), color: 'primary', color2: 'secondary', color3: 'accent',
     } as const;
-    fx.shape(dateHamper, { ...carrier, name: 'basket', p: { reeds: Math.round(reeds) } });
+    const solidCarrier = {
+      dur, size: (u: number) => basket * appear(u),
+      pos: (u: number): [number, number, number] => {
+        const [cx, cy] = centre(u * dur);
+        return [cx, 0, cy];
+      },
+      tilt: (u: number) => -angle(u * dur),
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.45, emissive: 0.12,
+    } as const;
+    const reedCount = Math.round(reeds);
+    fx.mesh({
+      ...solidCarrier, name: 'basket', geometry: dateBasketSolid(reedCount),
+      fallback: { shape: dateHamper, spec: { ...carrier, p: { reeds: reedCount } } },
+    });
 
     // Follow the moving mouth until release. Each fruit then has its own spin, bounce and rolling drag.
     const n = Math.max(2, Math.round(count * fx.intensity));
@@ -61,11 +74,12 @@ export default defineEffect({
         r: fruitScale * fx.rand.range(0.87, 1.14), rot: fx.rand.range(-1.5, 1.5),
         spin: fx.rand.range(-11, -5) * (calm ? 0.24 : 1), level: fx.rand.range(-0.09, 0.19),
         vx: speed * (0.22 + lane * 0.95) * (calm ? 0.63 : 1), vy: fx.rand.range(0.12, 0.97),
-        x: 0, y: 0, free: false,
+        vz: (lane - 0.5) * speed * 0.52 * (calm ? 0.63 : 1), lane,
+        x: 0, y: 0, z: 0, free: false,
       };
     });
     fx.sim({
-      name: 'dates', init: () => fruit.map(f => ({ ...f })),
+      name: 'dates', facing: 'upright', init: () => fruit.map(f => ({ ...f })),
       step(state, dt, t, _rng, io) {
         for (const f of state) {
           if (!f.free) {
@@ -75,19 +89,24 @@ export default defineEffect({
             const dy = f.height + (0.52 - f.height) * slide;
             f.x = x + s * (dx * Math.cos(a) - dy * Math.sin(a));
             f.y = y + s * (dx * Math.sin(a) + dy * Math.cos(a));
+            f.z = s * (f.lane - 0.5) * 0.55;
             f.free = t >= f.start;
           }
           if (f.free) {
             const floor = (io.floor?.y ?? f.level) + f.r;
             f.vy -= 10.4 * io.gravity * dt;
             f.vx += (io.wind - 0.58 * f.vx) * dt;
+            f.vz -= 0.58 * f.vz * dt;
             f.x += f.vx * dt;
             f.y += f.vy * dt;
+            f.z += f.vz * dt;
             f.rot += f.spin * dt;
             if (f.y < floor && f.vy < 0) {
               f.y = floor;
               f.vy = f.vy < -0.65 ? -f.vy * (io.floor?.bounce ?? (calm ? 0.12 : bounce)) : 0;
-              f.vx *= 1 - (io.floor?.friction ?? (f.vy ? 0.26 : 0.09));
+              const damp = 1 - (io.floor?.friction ?? (f.vy ? 0.26 : 0.09));
+              f.vx *= damp;
+              f.vz *= damp;
               f.spin = -f.vx * (calm ? 1.2 : 4.2);
             }
           }
@@ -99,22 +118,25 @@ export default defineEffect({
           const f = state[Math.floor(i * state.length / visible)]!;
           const r = f.r * (f.free ? 1 - smooth((t - 1.62 - 0.22 * f.start) / 0.29) : appear(t / dur));
           if (r >= 0.08 * f.r && t >= 0.017) {
-            const { x, y, rot } = f;
+            const { x, y, z, rot } = f;
             const c = Math.cos(rot) * r, s = Math.sin(rot) * r;
-            pen.mark({ x, y, sprite: 'disc', size: r, aspect: 1.68, rot, color: 'secondary' });
-            pen.mark({ x: x - 0.07*c - 0.23*s, y: y - 0.07*s + 0.23*c,
+            pen.mark({ x, y, z, sprite: 'disc', size: r, aspect: 1.68, rot, color: 'secondary' });
+            pen.mark({ x: x - 0.07*c - 0.23*s, y: y - 0.07*s + 0.23*c, z: z + 0.015 * r,
               sprite: 'disc', size: 0.57*r, aspect: 2.28, rot, color: 'primary' });
             if (r >= 0.42 * f.r) {
-              pen.mark({ x: x - 0.39*c - 0.48*s, y: y - 0.39*s + 0.48*c,
+              pen.mark({ x: x - 0.39*c - 0.48*s, y: y - 0.39*s + 0.48*c, z: z + 0.03 * r,
                 sprite: 'disc', size: 0.16*r, aspect: 3.4, rot, color: 'core' });
-              pen.mark({ x: x + 1.17*c, y: y + 1.17*s, sprite: 'disc', size: 0.3*r, aspect: 1.46,
+              pen.mark({ x: x + 1.17*c, y: y + 1.17*s, z: z + 0.015 * r, sprite: 'disc', size: 0.3*r, aspect: 1.46,
                 rot: rot + 1.57, color: 'accent' });
             }
           }
         }
       },
     });
-    fx.shape(dateHamper, { ...carrier, name: 'rim', p: { reeds: Math.round(reeds), lip: 1 } });
+    fx.mesh({
+      ...solidCarrier, name: 'rim', geometry: dateBasketRimSolid(),
+      fallback: { shape: dateHamper, spec: { ...carrier, p: { reeds: reedCount, lip: 1 } } },
+    });
     fx.sound('hit', { at: 0.33, pitch: 0.87, volume: 0.22 });
     fx.sound('hit', { at: 0.76, pitch: 1.34, volume: 0.35 });
     fx.sound('hit', { at: 0.76 + pour * 0.62, pitch: 1.61, volume: 0.19 });

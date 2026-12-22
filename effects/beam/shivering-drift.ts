@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 
 type Controls = 'length' | 'width' | 'drift' | 'bend' | 'waves' | 'shiver' | 'spread' | 'rays';
 const turn = 2 * Math.PI;
@@ -17,9 +17,9 @@ function project(fx: Fx<Controls>, calm: boolean): void {
   const bend = p.bend * (calm ? 0.24 : 1);
   const ripples = Math.round(p.shiver);
 
-  // A slow transverse sweep carries the whole shaft. A travelling ripple moves
-  // its focal line, with a smaller counter-wave breaking up the crests.
-  function ray(s: number, u: number, lane: number): Vec2 {
+  // A slow transverse sweep carries the whole shaft in both Y and Z. A travelling helical ripple moves
+  // its focal line, with a smaller counter-wave breaking up the crests, while outer rays fan in a 3D cone.
+  function ray(s: number, u: number, lane: number, zLane = 0): Vec3 {
     const t = turn * u;
     const sweep = drift * ((0.52 + 0.48 * s) * Math.sin(t + phase - 0.9 * s)
       + 0.2 * s * Math.sin(2 * t + phase));
@@ -27,10 +27,14 @@ function project(fx: Fx<Controls>, calm: boolean): void {
     const wave = bend * (0.1 + 0.9 * s) * (Math.sin(a + lane * 0.45)
       + (calm ? 0 : 0.16 * Math.sin(1.81 * turn * p.waves * s + (ripples + 2) * t)));
     const fan = lane * p.spread * (0.08 + s) * (1 + 0.16 * Math.cos(a));
-    return [s * p.length, sweep + wave + fan];
+    const zSweep = drift * 0.72 * s * (Math.cos(t + phase - 0.9 * s) + 0.18 * Math.cos(2 * t + phase));
+    const zWave = bend * (0.1 + 0.9 * s) * (Math.cos(a + lane * 0.45)
+      + (calm ? 0 : 0.14 * Math.cos(1.81 * turn * p.waves * s + (ripples + 2) * t)));
+    const zFan = zLane * p.spread * (0.08 + s) * (1 + 0.14 * Math.sin(a));
+    return [s * p.length, sweep + wave + fan, zSweep + zWave + zFan];
   }
 
-  const axis = (s: number, u: number) => ray(s, u, 0);
+  const axis = (s: number, u: number) => ray(s, u, 0, 0);
   const taper = (s: number) => Math.min(1, 0.22 + s * 12, (1 - s) * 5) * (0.65 + 0.55 * s);
   const pulse = (u: number) => breadth * (1 + (calm ? 0.025 : 0.1) * Math.sin(turn * 2 * u + phase));
   fx.ribbon({
@@ -56,10 +60,12 @@ function project(fx: Fx<Controls>, calm: boolean): void {
   const count = Math.round(p.rays);
   for (let i = 0; i < count; i++) {
     const side = i % 2 === 0 ? 1 : -1;
+    const zSide = i % 4 < 2 ? 1 : -1;
     const lane = side * (1 - 0.57 * Math.floor(i / 2) / Math.max(1, Math.ceil(count / 2) - 1));
+    const zLane = zSide * (0.72 + 0.28 * Math.abs(lane));
     const reach = i < 2 ? 0.94 : 0.75 + 0.15 * fx.rand.next();
     fx.ribbon({
-      name: 'rays', path: (s, u) => ray(s * reach, u, lane), segments: 40,
+      name: 'rays', path: (s, u) => ray(s * reach, u, lane, zLane), segments: 40,
       width: u => pulse(u) * (flat ? 0.36 : 0.29),
       taper: s => Math.min(1, 2.4 * s) * Math.sin(Math.PI * s) ** 0.65,
       color: side > 0 ? ['primary', 'accent', 'primary'] : ['secondary', 'primary', 'accent'],
@@ -70,11 +76,12 @@ function project(fx: Fx<Controls>, calm: boolean): void {
   // Short highlights follow the bent rays, narrowing to a point before wrapping.
   for (let i = 0; i < 3; i++) {
     const lane = i === 0 ? 0 : i === 1 ? 1 : -1;
+    const zLane = i === 0 ? 0 : i === 1 ? 1 : 1;
     const start = fx.rand.next();
     const progress = (u: number) => (start + u * (calm ? 1 : 2)) % 1;
     fx.ribbon({
       name: 'glints', segments: 10, color: ['accent', 'core', 'accent'], glow: 0.95,
-      path: (s, u) => ray(0.72 * progress(u) + 0.18 * s, u, lane),
+      path: (s, u) => ray(0.72 * progress(u) + 0.18 * s, u, lane, zLane),
       taper: s => Math.sin(Math.PI * s), width: u => breadth * 0.42 * Math.sin(Math.PI * progress(u)) ** 2,
       close,
     });

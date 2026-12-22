@@ -1,4 +1,4 @@
-import { clamp01, defineEffect, keys, type Fx } from '../../core/index.ts';
+import { clamp01, defineEffect, keys, type Fx, type Vec3 } from '../../core/index.ts';
 import { mirageBorder, sandBank } from '../../shapes/spectral-sand-frame.ts';
 
 type Controls = 'width' | 'height' | 'gap' | 'gauge' | 'shimmer' | 'beats' | 'grains' | 'bank';
@@ -21,14 +21,16 @@ function apparition(calm: boolean) {
     const rise = keys([0, 0], [0.05, 0], [0.24, 1], [0.73, 1], [0.89, 0], [1, 0]);
     const mound = keys([0, 0], [0.11, 1], [0.78, 1], [0.96, 0], [1, 0]);
     const sandTint = fx.recoloured('sand') ? 'primary' : 'gold';
+    const worldFacing: Vec3 = [0, 0, 1];
     fx.shape(sandBank, {
-      name: 'sand', dur, size: [u => bank * mound(u), u => 0.36 * mound(u)],
+      name: 'sand', dur, facing: worldFacing, pos: [0, 0, 0], size: [u => bank * mound(u), u => 0.36 * mound(u)],
       color: sandTint, color2: 'secondary', color3: 'accent', glow: 0,
       p: { drift: u => phase(u) * 0.29, seed },
     });
     fx.sprites({
       name: 'grains', sprite: 'shard', count: grains * fx.intensity, emit: dur * 0.69,
       from: { shape: 'line', from: [-0.69 * bank, 0.05], to: [0.69 * bank, 0.05] },
+      depthOffset: (p) => (p.r[0] - 0.5) * 0.72 * bank + (p.r[1] - 0.5) * 0.22 * p.u,
       dir: 1.32, spread: 0.85, speed: calm ? [0.65, 1.1] : [0.95, 2.3], gravity: calm ? 3 : 4.2,
       life: [0.29, 0.57], size: [0.028, 0.055], spin: [-4, 4], sizeOver: keys([0, 0], [0.2, 1], [0.61, 0.81], [1, 0]),
       color: [fx.recoloured('grains') ? 'primary' : 'gold', 'accent', 'primary'], glow: 0.23,
@@ -36,7 +38,7 @@ function apparition(calm: boolean) {
 
     // The bottom rail hangs above the crest even as the top unravels back into it.
     fx.shape(mirageBorder, {
-      name: 'frame', dur, pos: u => [0, hover(u) + height * 0.76 * span(u)],
+      name: 'frame', dur, facing: worldFacing, pos: (u): Vec3 => [0, hover(u) + height * 0.76 * span(u), 0],
       size: [u => width * span(u), u => height * span(u)],
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0.46,
       alpha: u => fx.look.solid > 0 ? 1 : 0.38 + 0.62 * power(u),
@@ -46,10 +48,11 @@ function apparition(calm: boolean) {
     for (const side of [-1, 1]) {
       fx.ribbon({
         name: 'echoes', dur, segments: 32, head: rise, alpha: span,
-        path: (s, u) => {
+        path: (s, u): Vec3 => {
           const a = phase(u) - 9 * s + side;
           const split = 0.12 + wobble * (0.05 * Math.cos(a) + 0.16 * (1 - power(u)));
-          return [side * width * span(u) * (0.76 + split), hover(u) + height * span(u) * 1.52 * s];
+          const z = side * (0.24 + 0.22 * wobble * (1 - power(u))) * (0.55 + 0.45 * Math.sin(a));
+          return [side * width * span(u) * (0.76 + split), hover(u) + height * span(u) * 1.52 * s, z];
         },
         taper: s => Math.sin(Math.PI * s) ** 0.65,
         width: u => gauge * k * span(u) * (0.46 + 0.58 * (1 - power(u))),
@@ -59,11 +62,12 @@ function apparition(calm: boolean) {
     for (const side of [-1, 1]) {
       fx.ribbon({
         name: 'crests', dur, segments: 12, alpha: span,
-        path: (s, u) => {
+        path: (s, u): Vec3 => {
           const along = s * 4;
           const x = along < 1 ? along : along < 3 ? 2 - along : along - 4;
           const y = 1 - Math.abs(2 - along);
-          return [x * 0.145 * width * span(u), hover(u) + ((side + 1) * 0.76 + y * 0.119) * height * span(u)];
+          const z = 0.14 * span(u) + 0.05 * (1 - Math.abs(x)) * side * span(u);
+          return [x * 0.145 * width * span(u), hover(u) + ((side + 1) * 0.76 + y * 0.119) * height * span(u), z];
         },
         taper: () => 1, width: u => gauge * k * 0.7 * span(u) * (side < 0 ? 1 : clamp01((rise(u) - 0.87) * 8)),
         color: ['accent', 'core', 'accent'], glow: 0.32,
@@ -82,7 +86,7 @@ export default defineEffect({
     zh: ['沙地上方闪烁的幽灵边框', '沙丘上的幻影之门', '沙漠海市蜃楼', '悬空发光窗框'],
   },
   events: ['spell.cast'], timing: 'once', duration: 2.6, center: [0, 1.16], extent: 1.72, extentMax: 2.23,
-  kind: 'glow', objects: ['sand'], elemental: true,
+  kind: 'rim', objects: ['sand'], elemental: true,
   params: {
     width: { default: 1.05, min: 0.69, max: 1.43, about: 'Half-width of the shimmering image including its outer echoes.' },
     height: { default: 1.22, min: 0.78, max: 1.52, about: 'Vertical reach of the frame above its lower rail.' },
@@ -100,6 +104,9 @@ export default defineEffect({
       colors: ['#ffb958', '#b44845', '#ffeb98'], params: { width: 1.39, height: 0.84, gap: 0.4, shimmer: 1.3, grains: 122, bank: 1.83 } },
     lostRelic: { about: 'A small heavy jade frame pulses slowly without its secondary image.',
       colors: ['#65f5ba', '#226984', '#e7f884'], params: { gauge: 0.132, width: 0.8, height: 0.87, beats: 2, bank: 1.14 }, parts: { echoes: { off: true } } },
+    carvingPreview: { about: 'A crisp pale-blue ghost outline hovers high over a warm wooden blank, like a preview of the cut.',
+      colors: ['#bfe9ff', '#5f8bd6', '#ffffff'], params: { width: 0.95, height: 1.24, gap: 0.78, gauge: 0.074, shimmer: 0.28, beats: 2, grains: 22, bank: 1.62 },
+      parts: { sand: { colors: ['#8f6a46', '#5c3f28', '#bd9a70'] }, grains: { colors: ['#b08a63', '#7a5838', '#dbc09a'] } } },
   },
   build: apparition(false), reduced: apparition(true),
 });

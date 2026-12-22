@@ -51,7 +51,8 @@ function buildSkippingArcs(fx: Fx<RopeParams>, calm: boolean): void {
   const matHalfH = 0.32 * matScale;
   fx.shape(practiceMat, {
     name: 'mat',
-    pos: [0, matY],
+    pos: [0, matY, 0],
+    facing: 'upright',
     size: [matHalfW, matHalfH],
     color: 'secondary',
     color2: 'accent',
@@ -69,7 +70,8 @@ function buildSkippingArcs(fx: Fx<RopeParams>, calm: boolean): void {
   // 2. Soft swept oval loop-plane canopy glow behind the turning rope (+ pulsing host light sharing 'arcHalo').
   fx.shape(ropeLoopEnvelope, {
     name: 'arcHalo',
-    pos: [0, wristY + 0.04],
+    pos: [0, wristY + 0.04, -0.06],
+    facing: 'upright',
     size: [halfSpan * 1.25, arcH * 1.18],
     color: 'accent',
     color2: 'primary',
@@ -96,7 +98,8 @@ function buildSkippingArcs(fx: Fx<RopeParams>, calm: boolean): void {
   // 3. Bold symmetrical left and right gripped skipping-rope handles orbiting in small wrist circles.
   fx.shape(ropeHandles, {
     name: 'handles',
-    pos: [0, wristY],
+    pos: [0, wristY, 0],
+    facing: 'upright',
     size: [halfSpan / 0.68, 0.48],
     color: 'secondary',
     color2: 'primary',
@@ -111,15 +114,16 @@ function buildSkippingArcs(fx: Fx<RopeParams>, calm: boolean): void {
     close: { size: shut },
   });
 
-  // Helper for 3D-projected turning rope path anchored to the orbiting handles at (-halfSpan, wristY)..(+halfSpan, wristY).
-  const ropePoint = (s: number, theta: number, heightMul = 1): [number, number] => {
+  // Helper for true 3D turning rope path anchored to the upright handles at (-halfSpan, wristY, 0)..(+halfSpan, wristY, 0).
+  const ropePoint = (s: number, theta: number, heightMul = 1): [number, number, number] => {
     const orbitX = Math.cos(theta) * 0.05;
     const orbitY = Math.sin(theta) * 0.04;
     const xEnd = lerp(-halfSpan - orbitX, halfSpan + orbitX, s);
     const arch = Math.sin(s * Math.PI);
     const depthX = arch * sideTilt * Math.sin(theta);
     const y = wristY + orbitY + arch * (-arcH * heightMul * Math.cos(theta));
-    return [xEnd + depthX, y];
+    const z = arch * arcH * heightMul * 0.72 * Math.sin(theta);
+    return [xEnd + depthX, y, z];
   };
 
   // 4. Hero pale ribbon of light following the turning rope through its wide loop, plus lagging glow ribbons.
@@ -180,7 +184,7 @@ function buildSkippingArcs(fx: Fx<RopeParams>, calm: boolean): void {
         const lift = isTop ? 0.16 * p : -0.05 * p;
         const spread = lerp(0.16, 0.84, s);
         const pt = ropePoint(spread, baseTheta + (isTop ? 0.16 : -0.12), isTop ? 1.04 : 0.84);
-        return [pt[0], pt[1] + lift];
+        return [pt[0], pt[1] + lift, pt[2]];
       },
       head: 1,
       tail: 0,

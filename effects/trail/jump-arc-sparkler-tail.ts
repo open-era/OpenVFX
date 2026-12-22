@@ -40,6 +40,7 @@ export default defineEffect({
     bunnyHop: { about: 'A quick low hop with a stubby pink trail for small obstacles.', speed: 1.3, colors: ['#ef306e', '#941a66', '#ff842e'], params: { reach: 3.35, height: 1.28, tail: 0.48, width: 0.25, flare: 0.46, count: 4 } },
     highVault: { about: 'A high ice blue vault with a long fine arc for a boosted jump.', colors: ['#279bea', '#4242b8', '#23cdbb'], params: { height: 2.75, tail: 0.86, width: 0.15, scatter: 1.4 } },
     firework: { about: 'A broad shower of gold and orange sparks for a celebratory leap.', colors: ['#ffbe38', '#ff5e18', '#fff4a1'], params: { count: 9, flare: 0.45, scatter: 3.4, ember: 0.078, reach: 4.5 } },
+    seaRoute: { about: 'Stars trace a long, low route over deep ocean blue for a sea crossing by night.', speed: 0.82, glow: 1.1, colors: ['#2b9de0', '#0f2f6e', '#ffe3a1', '#fffdf0'], params: { reach: 4.75, height: 1.12, tail: 0.88, width: 0.14, flare: 0.48, count: 5, scatter: 1.15, ember: 0.086 } },
   },
   build(fx) {
     const { reach, height, tail, width, flare, count, scatter, ember } = fx.p as Record<'reach' | 'height' | 'tail' | 'width' | 'flare' | 'count' | 'scatter' | 'ember', number>;

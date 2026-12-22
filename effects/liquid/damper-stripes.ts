@@ -43,13 +43,20 @@ export default defineEffect({
       flow: (u: number) => calm * Math.sin(Math.PI * 2 * u),
     };
     const unit = length * Math.sqrt(fx.intensity);
-    const body = { size: [unit * 0.56, unit * 1.07] as const, rot: tilt, close: { size: keys([0, 1], [0.24, 0.91], [0.72, 0]) } };
-    fx.shape(damper, { ...body, name: 'barrel', color: 'secondary', color2: 'primary', color3: 'core', p: { ...p, layer: 0 } });
-    fx.shape(damper, { ...body, name: 'oil', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, layer: 1 } });
-    fx.shape(damper, { ...body, name: 'stripes', color: 'primary', color2: 'accent', color3: 'core', glow: 0.65, p: { ...p, layer: 2 } });
-    fx.shape(damper, { ...body, name: 'bubbles', color: 'accent', color2: 'core', color3: 'primary', p: { ...p, layer: 3 } });
-    fx.shape(damper, { ...body, name: 'piston', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 4 } });
-    fx.shape(damper, { ...body, name: 'glass', color: 'primary', color2: 'core', color3: 'accent', p: { ...p, layer: 5 } });
+    const body = { size: [unit * 0.56, unit * 1.07] as const, rot: tilt, facing: 'upright' as const, close: { size: keys([0, 1], [0.24, 0.91], [0.72, 0]) } };
+    for (let i = 6; i >= 0; i--) {
+      const rear = i > 0 ? { color: 'secondary' as const, color2: 'secondary' as const, color3: 'primary' as const } : { color: 'secondary' as const, color2: 'primary' as const, color3: 'core' as const };
+      fx.shape(damper, { ...body, ...rear, name: 'barrel', pos: [0, 0, (-0.015 - i * 0.028) * unit], p: { ...p, layer: 0 } });
+    }
+    fx.shape(damper, { ...body, name: 'oil', color: 'secondary', color2: 'secondary', color3: 'primary', pos: [0, 0, -0.006 * unit], p: { ...p, layer: 1 } });
+    fx.shape(damper, { ...body, name: 'oil', color: 'secondary', color2: 'primary', color3: 'accent', pos: [0, 0, 0.006 * unit], p: { ...p, layer: 1 } });
+    fx.shape(damper, { ...body, name: 'stripes', color: 'primary', color2: 'accent', color3: 'core', glow: 0.65, pos: [0, 0, 0.01 * unit], p: { ...p, layer: 2 } });
+    fx.shape(damper, { ...body, name: 'bubbles', color: 'accent', color2: 'core', color3: 'primary', pos: [0, 0, 0.014 * unit], p: { ...p, layer: 3 } });
+    for (let i = 3; i >= 0; i--) {
+      const rear = i > 0 ? { color: 'secondary' as const, color2: 'secondary' as const, color3: 'primary' as const } : { color: 'accent' as const, color2: 'secondary' as const, color3: 'core' as const };
+      fx.shape(damper, { ...body, ...rear, name: 'piston', pos: [0, 0, (0.024 - i * 0.016) * unit], p: { ...p, layer: 4 } });
+    }
+    fx.shape(damper, { ...body, name: 'glass', color: 'primary', color2: 'core', color3: 'accent', pos: [0, 0, 0.028 * unit], p: { ...p, layer: 5 } });
     fx.sound('hit', { at: fx.duration * rebound, volume: 0.19, pitch: 0.62 });
   },
 });

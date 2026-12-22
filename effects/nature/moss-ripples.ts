@@ -74,6 +74,8 @@ export default defineEffect({
       colors: ['#7ad9de', '#33557b', '#e7fffb'], speed: 0.8, params: { count: 2, roughness: 1.4, spores: 32 } },
     fairyCircle: { about: 'A quick cluster of four small violet rings marks a fairy blessing.',
       colors: ['#b771dc', '#712a8c', '#ffbf72'], speed: 1.3, params: { radius: 2.2, count: 4, width: 0.061, spacing: 0.85 } },
+    emberLichen: { about: 'Orange lichen rings with ragged glowing edges pulse outward from an impact in warm embers.',
+      colors: ['#ff7f00', '#6b2404', '#ffc24a', '#ffe9b0'], glow: 1.35, params: { width: 0.08, roughness: 1.42, spores: 26, spacing: 0.74 } },
   },
   build, reduced: build,
 });

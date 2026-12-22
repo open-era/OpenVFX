@@ -1,5 +1,9 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { blueprint } from '../../shapes/blueprint-reveal.ts';
+
+const LIFT = 1.6;
+const AWAY = (2 - Math.sqrt(3)) * LIFT;
 
 export default defineEffect({
   id: 'ambient.blueprint-reveal',
@@ -12,6 +16,7 @@ export default defineEffect({
   },
   events: ['ui.confirm'],
   timing: 'once', duration: 2.4,
+  center: [0, LIFT],
   extent: 2.24, extentMax: 2.95,
   kind: 'creep', objects: ['paper', 'fold'],
   params: {
@@ -49,10 +54,31 @@ export default defineEffect({
     const smooth = (x: number) => ease.smooth(Math.min(1, Math.max(0, x)));
     const open = (u: number) => smooth(u / 0.13);
     const close = (u: number) => 1 - smooth((u - 0.76) / 0.21);
+    const rotAt = (u: number) => lean + (calm ? 0 : (1 - open(u)) * 0.105);
+    const sizeAt = (u: number) => span * (calm ? 1 : 0.7 + 0.3 * open(u)) * close(u);
     const common = {
-      size: (u: number) => span * (calm ? 1 : 0.7 + 0.3 * open(u)) * close(u),
-      rot: (u: number) => lean + (calm ? 0 : (1 - open(u)) * 0.105),
+      size: sizeAt,
+      rot: rotAt,
+      facing: 'upright' as const,
       glow: 0,
+    };
+    const h = height * 0.96;
+    const f = Math.max(0.08, fold - 0.02);
+    const paperSlab = {
+      kind: 'extrude' as const,
+      depth: 0.08,
+      bevel: 0.018,
+      outline: [
+        [-0.925, -h], [0.925, -h], [0.925, h - f], [0.925 - f, h], [-0.925, h],
+      ] as readonly Vec2[],
+    };
+    const flapSlab = {
+      kind: 'extrude' as const,
+      depth: 0.028,
+      bevel: 0.007,
+      outline: [
+        [0.91 - f, h - 0.012], [0.91 - f, h - f - 0.012], [0.91, h - f - 0.012],
+      ] as readonly Vec2[],
     };
     const customPaper = fx.recoloured('paper');
     const flatDye = fx.look.solid > 0 && !fx.recoloured('dye');
@@ -61,12 +87,26 @@ export default defineEffect({
       height, fold, phase, ripple: calm ? ripple * 0.2 : ripple, pen, divisions: Math.round(divisions),
       front: (u: number) => -1.45 + 3.25 * smooth((u - 0.085) / develop),
     };
-    fx.shape(blueprint, { ...common, name: 'paper', color: customPaper ? 'accent' : 'core', color2: 'primary', color3: 'secondary',
+    const planeZ = -AWAY;
+    const posAt = (front: number): Vec3 => [0, LIFT, planeZ + front * span];
+    fx.mesh({
+      name: 'paper', geometry: paperSlab, pos: [0, AWAY, LIFT], size: sizeAt, tilt: (u: number) => -rotAt(u),
+      variation: 0, rot: 0, color: customPaper ? 'accent' : 'core', color2: 'primary', color3: 'secondary',
+      emissive: 0, rim: 0.22,
+      fallback: { shape: blueprint, spec: { size: sizeAt, rot: rotAt, glow: 0, color: customPaper ? 'accent' : 'core', color2: 'primary', color3: 'secondary', p: { ...p, pass: 0, lift: customPaper ? 0 : p.lift } } },
+    });
+    fx.mesh({
+      name: 'fold', geometry: flapSlab, pos: [0, AWAY - 0.048 * span, LIFT], size: sizeAt, tilt: (u: number) => -rotAt(u),
+      variation: 0, rot: 0, color: 'primary', color2: 'core', color3: 'secondary',
+      emissive: 0, rim: 0.24,
+      fallback: { shape: blueprint, spec: { size: sizeAt, rot: rotAt, glow: 0, color: 'primary', color2: 'core', color3: 'secondary', p: { ...p, pass: 4 } } },
+    });
+    fx.shape(blueprint, { ...common, name: 'paper', pos: posAt(0.045), color: customPaper ? 'accent' : 'core', color2: 'primary', color3: 'secondary',
       p: { ...p, pass: 0, lift: customPaper ? 0 : p.lift } });
-    fx.shape(blueprint, { ...common, name: 'dye', color: flatDye ? 'accent' : 'secondary', color2: flatDye ? 'accent' : 'primary', color3: flatDye ? 'core' : 'accent', p: { ...p, pass: 1 } });
-    fx.shape(blueprint, { ...common, name: 'grid', color: 'accent', color2: 'primary', color3: 'secondary', p: { ...p, pass: 2 } });
-    fx.shape(blueprint, { ...common, name: 'drawing', color: 'core', color2: 'primary', color3: 'accent', p: { ...p, pass: 3 } });
-    fx.shape(blueprint, { ...common, name: 'fold', color: 'primary', color2: 'core', color3: 'secondary', p: { ...p, pass: 4 } });
+    fx.shape(blueprint, { ...common, name: 'dye', pos: posAt(0.05), color: flatDye ? 'accent' : 'secondary', color2: flatDye ? 'accent' : 'primary', color3: flatDye ? 'core' : 'accent', p: { ...p, pass: 1 } });
+    fx.shape(blueprint, { ...common, name: 'grid', pos: posAt(0.056), color: 'accent', color2: 'primary', color3: 'secondary', p: { ...p, pass: 2 } });
+    fx.shape(blueprint, { ...common, name: 'drawing', pos: posAt(0.066), color: 'core', color2: 'primary', color3: 'accent', p: { ...p, pass: 3 } });
+    fx.shape(blueprint, { ...common, name: 'fold', pos: posAt(0.072), color: 'primary', color2: 'core', color3: 'secondary', p: { ...p, pass: 4 } });
     fx.sound('sweep', { at: 0.22, volume: 0.19, pitch: 0.92 });
     fx.signal('developed', (0.085 + develop) * fx.duration);
   },

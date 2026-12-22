@@ -648,6 +648,17 @@ export default defineEffect({
         gusts: { colors: ['#a6a095', '#78736a', '#cfc9bc'], brightness: 0.65 },
       },
     },
+    leatherScraps: {
+      about: 'Thick, heavy leather offcuts in warm browns and oxblood skitter low across a dark workshop floor into a corner heap.',
+      colors: ['#7d4421', '#3c1f13', '#b06a2c', '#d9a768'],
+      glow: 0.1,
+      speed: 0.9,
+      params: { count: 30, windSpeed: 0.96, leafSize: 1.12, pileSize: 1.2, eddyHeight: 0.55, gustWidth: 0.5, span: 2.9, dust: 0.7 },
+      parts: {
+        corner: { colors: ['#6e5a48', '#44382c', '#947a60'] },
+        gusts: { colors: ['#b09a80', '#7d6a56', '#d6c2a4'], brightness: 0.62 },
+      },
+    },
     cornerDust: {
       about: 'A low gust sweeps tan dust across the floor and curls it up the wall in a tight corner eddy.',
       colors: ['#b89672', '#907258', '#d2ae82', '#e3c8a2'],

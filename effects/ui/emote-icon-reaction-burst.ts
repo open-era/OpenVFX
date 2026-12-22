@@ -295,6 +295,8 @@ export default defineEffect({
   id: 'ui.emote-icon-reaction-burst',
   title: 'Emote Icon Reaction Burst',
   category: 'ui',
+  kind: 'glyph',
+  objects: [],
   use: 'A character reacts with curiosity or confusion: a question-mark tulip shoot sprouts from their crown, bends toward the light and pops into a drifting bloom of dots. Place it at the top of the character\'s head.',
   find: {
     en: [
@@ -348,6 +350,12 @@ export default defineEffect({
       about: 'A cheerful spring bloom: three warm coral-gold shoots with lush green petals and a big floating pollen burst.',
       colors: ['#ff5c5c', '#ffaa2b', '#44d662', '#fff7d6'],
       params: { sproutCount: 3, stemBend: 0.35, bloomSize: 1.35, dotCount: 28, petalCount: 24 },
+    },
+    iconStrip: {
+      about: 'A strip of five bright reaction icons unrolling side by side in an upright row above the player, then popping together in a small burst.',
+      colors: ['#ffd83d', '#ff6b6b', '#4fd6ff', '#ffffff'],
+      speed: 0.75,
+      params: { sproutCount: 5, stemBend: 0, bloomSize: 0.85, riseHeight: 1.1, dotCount: 18, petalCount: 0, sparkleCount: 14, popDelay: 0.66 },
     },
   },
   build(fx) {

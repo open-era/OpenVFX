@@ -38,9 +38,10 @@ export default defineEffect({
     const travel = sway * (fx.reduced ? 0.09 : 1);
     const size = radius * Math.sqrt(fx.intensity);
     const parts = ['windowLight', 'foliage', 'planter'] as const;
+    const depths = [-0.14, 0.09, -0.01] as const;
     parts.forEach((name, pass) => {
       fx.shape(sillShadow, {
-        name, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        name, facing: 'upright', pos: [0, 0, depths[pass]! * size], size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         close: { size: u => Math.max(0, 1 - 1.35 * u * u) ** 2 },
         p: {
           pass, leaves: Math.round(leaves), breadth, spread, height, potWidth, slant, turn,

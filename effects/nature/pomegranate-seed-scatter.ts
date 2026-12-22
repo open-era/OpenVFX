@@ -334,6 +334,30 @@ export default defineEffect({
       speed: 1.3,
       params: { fruitSize: 0.92, crownHeight: 1.5, seeds: 10, rindChips: 8 },
     },
+    dryingPlum: {
+      about: 'A dusty purple plum skin splits slowly along a clean seam and parts open with a flat crown and no seed spray.',
+      colors: ['#5e2a58', '#2b1330', '#c9a273'],
+      speed: 0.85,
+      params: { crackDepth: 1, crackSpeed: 0.8, fruitSize: 1.45, crownHeight: 0.5, seeds: 0, rindChips: 0, scatterSpread: 0.5 },
+      parts: {
+        seeds: { off: true },
+        rindChips: { off: true },
+        juiceGlints: { off: true },
+        light: { off: true },
+      },
+    },
+    glowingApple: {
+      about: 'A glossy red orchard apple with a low crown bursts open and scatters bright glowing golden seeds.',
+      colors: ['#e8322f', '#8c1c1f', '#ffd84a'],
+      glow: 2.2,
+      params: { crownHeight: 0.5, fruitSize: 1.35, seeds: 24, rindChips: 6, crackDepth: 0.9, crackSpeed: 1.1, scatterSpread: 1.1 },
+      parts: {
+        seeds: { size: 1.5, glow: 2.5, colors: ['#fff7a8', '#ffd23f', '#fffbe0'] },
+        rindChips: { size: 0.9, colors: ['#ffcf5c', '#d1332e', '#fff0b0'] },
+        juiceGlints: { size: 1.15, colors: ['#fff3a0', '#ffcf4a', '#fffbe0'] },
+        light: { colors: '#ffd75a' },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

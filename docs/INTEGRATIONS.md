@@ -150,7 +150,7 @@ any option on this page.
 
 `vary` plays a different take on an effect by number, and `combos` gives several effects one name: both are below.
 
-These are the examples `registry/llms-full.txt` prints, one or more for each group of options, then a take by number, a
+These are the examples `https://openvfx.ai/registry/llms-full.txt` prints, one or more for each group of options, then a take by number, a
 play restyled while it runs, the game's own pictures, an effect that follows something, a chain, a group and two
 combos, one inside the other and one bound to a game event. The tests type-check them,
 run them through `createVfx`, and check that every option in them changes what is drawn or heard:
@@ -410,7 +410,7 @@ that throws is reported through `on.warn`.
 
 Each effect's named parts, parameters and variants (with what each variant sets) are listed by
 `node tools/vfx.mjs info <id>`, with worked examples that use them (a stack of two variants, a restyle while it
-plays, a take by number and a combo), and in `registry/llms-full.txt`. `handle.set` is for an effect's declared live inputs; `handle.style` for
+plays, a take by number and a combo), and in `https://openvfx.ai/registry/llms-full.txt`. `handle.set` is for an effect's declared live inputs; `handle.style` for
 everything on this page.
 
 A play in its own art style (`theme`, `pixel`, `edge`, `outline` or ink) is drawn in that style beside plays in the
@@ -515,8 +515,7 @@ token. Numbers are finite signed decimals (including `.5` and `1e-3`).
   For custom ids use letters a–z or digits, with `-`, `_` or `.` allowed after the first character. `theme=id` and
   `element=id` select just that id even if it is another word too.
 - `neon~toon@0.5` or `mix=neon~toon@0.5` mixes two themes, from the first at 0 to the second at 1.
-  `theme-seed=7` and `element-seed=7` use `themeFrom(7, themes)` and `elementFrom(7)`. The renderer forms
-  `--mix neon~toon@0.5`, `--theme-seed 7` and `--element-seed 7` also work, with a space or `=` after the flag.
+  `theme-seed=7` and `element-seed=7` use `themeFrom(7, themes)` and `elementFrom(7)`.
 - Colour words (`red orange yellow gold golden green cyan blue violet purple pink white black silver teal magenta
   brown grey gray lime amber turquoise aqua`) or `#rrggbb`, together in order. The first four distinct colours
   become `colors`: main, second, highlight, hot core, skipping roles the effect does not paint with.
@@ -810,6 +809,7 @@ In a floor view above Lite (level 4 or higher, after the cold frame), `mountThre
 
 - Keep the authored arrangement for one play with `host.vfx.play(id, { depthLayout: false })`, for every play via `styles: { '*': { depthLayout: false } }`, or for one part via `parts: { sparks: { depthLayout: false } }`. Authors can put the same switch on a layer. It skips all automatic choices, not explicit ground, volume, picture or flight instructions.
 - Suitable point and disc sprays, chips, embers and droplets gain spatial emission. Inferred sprites keep the original birth schedule, colours and in-plane trajectory and sample the depth of a recorded sparks, debris, fountain or vortex take when available. Fields use their existing spatial shader and can explicitly select any baked path in `paths/`, including `swarm`, `flutter`, `spiral-rise`, `splash-crown`, `orbit-shell` and `drift`. Without a take the launch is analytic. Use `particles3d: false` on a part or layer to skip the inferred launch but keep placement, or on the host to disable spatial particles. `paths: false` disables path loading.
+- For `rings`, a one-shot `impact` can shed `droplets` (`drop` sprites from an arc) or `sparks` (`spark` sprites from a line). A directed burst of multiple moving particles under downward gravity starts exactly on the source and gains shallow depth as it travels. Moving point or disc emitters whose names end in `embers` or `cinders` can spread in depth when buoyant. A sustained `motes` rate emitter with stationary `mote` sprites inside a filled disc gives each mote a fixed depth at birth. These rules skip graphic bindings, orbit, pull, `each` callbacks and velocity stretch, keeping the ring artwork together.
 - Matching [matter layers](VOLUMES.md#automatic-matter) can request a base sheet from `./vfx/sheets`. Set `matterSheets` to another base directory or `false` to stop those requests. Density URLs are independent (`volumes.sequences`). Use `volumetric: false` on a part or layer to skip automatic matter, or `volumes: false` on the host for sheets without ray marching. Serve the assets you want; presets do not install them.
 
 ### Presets
@@ -824,10 +824,10 @@ In a floor view above Lite (level 4 or higher, after the cold frame), `mountThre
 | `best` | on | on / on | 16 safety limit, full resolution | 14 | 481,023 | 8.8 |
 | `auto` (default) | adapts | adapts | 0–3 | up to 8 | 374,718 | 4.0 |
 
-¹ Example, not a guarantee: [three overlapping rolling-smoke sheets](VOLUMES.md#compare-quality-levels) with two moving points and opaque depth, 1280×720 on Radeon 8060S via ANGLE D3D11. Asset totals include the installed base sheet, with a directional companion from Balanced and one shared density file at High and Best. Auto drew no volumes in this run. Cold first draws took 40–68.5 ms with warming disabled. A procedural shape alone does not fetch a density. No preset automatically installs base sheets. Missing assets keep the ordinary drawing or analytic flight. Use `warm` and `host.warmed` for ordinary programs, or explicitly load pictures or paths before play.
+¹ Example, not a guarantee: [three overlapping rolling-smoke sheets](VOLUMES.md#host-and-performance) with two moving points and opaque depth, 1280×720 on an integrated GPU (ANGLE D3D11). Asset totals include the installed base sheet, with a directional companion from Balanced and one shared density file at High and Best. Auto drew no volumes in this run. Cold first draws took 40–68.5 ms with warming disabled. A procedural shape alone does not fetch a density. No preset automatically installs base sheets. Missing assets keep the ordinary drawing or analytic flight. Use `warm` and `host.warmed` for ordinary programs, or explicitly load pictures or paths before play.
 
 - Individual options win: `sixWay`, `particles3d` and `paths` are booleans; a string for `paths` replaces the default `./vfx/paths` directory. `volumes` accepts `'auto'`, a boolean or [sequence options](VOLUMES.md). `budget.sheetLights` (0–14) and `budget.volumes` limit the work. The separate `sheetLights` array supplies scene lights. Only the three.js floor view can request inferred base pictures; see below.
-- `governor: false` uses the selected profile without sampling; a number 0–10 pins a level. Explicit presets do not adapt unless given `governor: true`. Direct players, gate captures and bakes do not depend on wall time. The default shared meter samples once per page paint; the first participating host supplies `budget.frameMs` (default 20). Use `sharedGovernor: false` for an independent loop. Set `host.paused = true` to suspend drawing. Supply the game's `webgl` renderer to three.js for canvas visibility, size and asynchronous compilation.
+- `governor: false` uses the selected profile without sampling; a number 0–10 pins a level. Explicit presets do not adapt unless given `governor: true`. Direct players, automated verification captures and bakes do not depend on wall time. The default shared meter samples once per page paint; the first participating host supplies `budget.frameMs` (default 20). Use `sharedGovernor: false` for an independent loop. Set `host.paused = true` to suspend drawing. Supply the game's `webgl` renderer to three.js for canvas visibility, size and asynchronous compilation.
 - Auto starts flat. A connected canvas under 200 CSS pixels on its shorter side stays flat. A low profile tops out at level 4, mid at 8 (two boxes), high at 9. Without a profile, memory, hardware threads and touch support lower the ceiling on smaller devices. Level 10 is never selected automatically. An exponential mean (weight 1/8) above 105% of target for six frames lowers one level; below 90% for 45 frames raises one. Failed raises back off. Changes to admission keep running plays' boxes until the play ends, subject to hard limits. Hidden canvases skip drawing; a shared page spends its box and sheet-light allowance across visible Auto players.
 - Levels 0/1/2/3 allow 25/50/75/100% of field particles with flat shading. Levels 4/5/6 enable 2/4/8 directional lights. Levels 7/8/9 add 1/3/3 boxes with 14/20/28 ray steps at quarter/third/half resolution. Level 10 allows 16 boxes at 40 steps, full resolution, and 14 lights. Particle counts still respect the game's budget.
 
@@ -940,8 +940,8 @@ still specifies a local floor. Arbitrary scripted trajectories, orbiting ornamen
 physics bodies.
 
 Explosions and impacts scorch, fire leaves soot, liquid wets and ice frosts. Ice and water materials take priority
-over impact. The mark fades for **two game seconds** after a natural end or release. Keep calling `host.update(dt)`
-during that time even when `host.vfx.active` is zero. This doesn't delay `onEnd`; `host.vfx.clear()` removes tails.
+over impact. An automatic mark lasts only while its source draws. For a mark that outlasts the flame or impact,
+give the effect its own `space: 'ground'` layer and allow time for it in the effect's duration.
 Shadows use the strongest visible directional light under the supplied scene, or project straight down. They are
 soft approximations, not shadow maps. For `lights: true`, `maxLights` defaults to 4 and `lightScale` to 0.25.
 Above Lite the strongest `intensity × radius²` emissions get the available slots; the frame's draw order is unchanged.
@@ -953,7 +953,7 @@ warp, haze can bend a foreground object too. No new external texture files are n
 
 These measurements cover six simultaneous plays (two blasts, two ignitions, an anvil strike and a splash) at High, 1280×720, with
 warm-up disabled. The table gives whole-frame milliseconds including a blocking pixel read, not incremental costs.
-The last column is the median of 61 frames after two seconds. Example on Radeon 8060S, ANGLE D3D11:
+The last column is the median of 61 frames after two seconds. Example on an integrated GPU (ANGLE D3D11):
 
 | Switches enabled | First | Longest in first 2 s | Steady |
 | --- | ---: | ---: | ---: |

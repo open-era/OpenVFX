@@ -48,10 +48,15 @@ export default defineEffect({
     const calm = fx.reduced;
     const scale = (u: number) => size * (calm ? 1 : ease.outBack(clamp01(u / 0.14)))
       * ease.smooth(clamp01((0.96 - u) / 0.21));
-    fx.shape(struckCoin, {
-      name: 'coin', dur: duration, size: scale, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { rim, stamp, sweep: u => calm ? -0.56 : -1.35 + 2.7 * ease.smooth(clamp01(u / 0.78)) },
-    });
+    const sweep = (u: number) => calm ? -0.56 : -1.35 + 2.7 * ease.smooth(clamp01(u / 0.78));
+    // Thick upright coin cylinder with milled reeded edge slices behind the struck front face.
+    for (const [zf, edge] of [[-0.24, 1], [-0.18, 1], [-0.12, 1], [-0.06, 1], [0, 0]] as const) {
+      fx.shape(struckCoin, {
+        name: 'coin', facing: 'upright', pos: u => [0, 0, zf * scale(u)],
+        dur: duration, size: scale, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { rim, stamp, sweep, edge },
+      });
+    }
 
     // The cut is sampled at regular intervals along its axis. Its turns never join adjacent pits.
     type Pit = [number, number, number, number]; // x, y, onset, radius
@@ -91,8 +96,8 @@ export default defineEffect({
         const remaining = duration - at;
         const radiusAt = (u: number) => scale((at + remaining * u) / duration);
         fx.shape(coinPit, {
-          name: run === main ? 'dots' : 'offshoots', at, dur: remaining, glow: 0,
-          pos: u => [radiusAt(u) * x, radiusAt(u) * y], size: u => radiusAt(u) * half,
+          name: run === main ? 'dots' : 'offshoots', facing: 'upright', at, dur: remaining, glow: 0,
+          pos: u => [radiusAt(u) * x, radiusAt(u) * y, radiusAt(u) * 0.018], size: u => radiusAt(u) * half,
           color: 'primary', color2: 'secondary', color3: 'core',
           p: { ax, ay, bx, by, cx, cy, radius: punch / half, progress: u => u * remaining / gap },
         });
@@ -105,7 +110,7 @@ export default defineEffect({
         const radiusAt = (u: number) => scale((at + span * u) / duration);
         fx.shape(burst, {
           name: 'glints', at, dur: span, color: 'accent', color2: 'core', glow: 0.48,
-          pos: u => [radiusAt(u) * x, radiusAt(u) * y],
+          pos: u => [radiusAt(u) * x, radiusAt(u) * y, radiusAt(u) * 0.048],
           size: u => radiusAt(u) * Math.min(0.21, punch * 3.3) * Math.sin(Math.PI * u),
           rot: turn + i * 0.7, p: { spikes: 4, sharp: 1.65, inner: 0.26, jitter: 0.11 },
         });

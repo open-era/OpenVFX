@@ -99,6 +99,7 @@ export default defineEffect({
     thickSludge: { about: 'Heavy dark sludge drops out into many thick bands with dense flecks.', colors: ['#8a5a34', '#3a2418', '#c79a5b', '#f0d9a8'], speed: 0.82, params: { bands: 6, wave: 0.28, turbidity: 1, settle: 1.95, flecks: 42, gloss: 0.42 } },
     quickSplit: { about: 'A fast churning split with tall wobbly bands and lively bubbles.', speed: 1.55, params: { settle: 0.82, wave: 0.78, bands: 5, flecks: 36, bubbles: 14 } },
     calmBasin: { about: 'A wide shallow basin settles slowly into gentle teal bands.', colors: ['#3fb6d8', '#1b4c7a', '#9be8e0', '#f2ffff'], speed: 0.85, params: { width: 2, depth: 0.78, wave: 0.16, settle: 1.85, gloss: 0.95, bubbles: 4 } },
+    oilVinegar: { about: 'A golden oil slick floats cleanly over a distinct pale vinegar layer.', colors: ['#e4ecc0', '#c8d69e', '#ffb21f', '#ffe072'], speed: 1.1, params: { bands: 3, wave: 0.18, turbidity: 0.9, settle: 0.95, flecks: 10, gloss: 0.95, bubbles: 12 } },
   },
   build(fx) { strata(fx, false); },
   reduced(fx) { strata(fx, true); },

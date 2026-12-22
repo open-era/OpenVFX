@@ -389,9 +389,9 @@ function swipeLockPanels(fx: Fx<Param>, calm: boolean): void {
 export default defineEffect({
   id: 'ui.swipe-lock-panels',
   title: 'Swipe lock panel split',
-  kind: 'debris',
+  kind: 'transition',
   category: 'ui',
-  objects: ['track', 'panels', 'stopLocks'],
+  objects: ['track', 'panels'],
   use: 'A pair of brass-edged lock panels on a grooved track part horizontally on a swipe, shedding dust before latching at the far stops. Play it centred on the lock seam.',
   find: {
     en: ['swipe lock', 'panel split', 'unlock panels', 'sliding doors', 'brass lock', 'vault unlock', 'ui unlock', 'groove track', 'shutter split'],
@@ -427,6 +427,17 @@ export default defineEffect({
       colors: ['#3ef4ff', '#28368a', '#b56bff'],
       params: { panelWeight: 0.55, seamGlow: 1.6, lockSparks: 32, splitDistance: 1.6 },
       parts: { grooveDust: { off: true } },
+    },
+    holoShutters: {
+      about: 'Holographic shutters glide shut from the far stops to seal a display seam, glowing cyan and magenta with no dust.',
+      colors: ['#7af7ff', '#1d2478', '#ff6ae0'],
+      params: {
+        splitDistance: 1.45, panelWeight: 0.85, panelHeight: 1.65, panelWidth: 1.2,
+        trimWidth: 0.1, seamGlow: 1.7, grooveDust: 0, lockSparks: 26,
+      },
+      parts: { grooveDust: { off: true } },
+      reverse: true,
+      speed: 0.9,
     },
     heavyVault: {
       about: 'A massive industrial vault bulkhead: tall wide panels that grind far apart with strong latch shake.',

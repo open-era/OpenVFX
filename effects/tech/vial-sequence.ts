@@ -25,20 +25,47 @@ function sequence(fx: Fx<Param>, calm: boolean) {
       return peak * flash(t);
     };
     const size = (u: number) => envelope(u) * (1 + 0.105 * pulse(u));
-    fx.shape(sampleTube, {
-      name: 'samples', dur: duration, pos: [x, 0], size: [u => w * size(u), u => h * size(u)],
-      color: 'primary', color2: i % 2 ? 'secondary' : 'accent', color3: 'core',
-      p: { level: p.level + 0.13 * Math.cos(phase * 6.28), charge: pulse, egg: eggs, phase },
-    });
+    const liqLevel = p.level + 0.13 * Math.cos(phase * 6.28);
+    if (eggs) {
+      // Three tight upright slices give each spotted egg rounded volume with no crossing seam.
+      for (const ez of [-0.14, 0, 0.14] as const) {
+        fx.shape(sampleTube, {
+          name: 'samples', facing: 'upright',
+          dur: duration, pos: [x, 0, ez * w], size: [u => w * size(u) * (ez === 0 ? 1 : 0.92), u => h * size(u) * (ez === 0 ? 1 : 0.92)],
+          color: 'primary', color2: i % 2 ? 'secondary' : 'accent', color3: 'core',
+          p: { level: liqLevel, charge: pulse, egg: eggs, phase },
+        });
+      }
+    } else {
+      fx.shape(sampleTube, {
+        name: 'samples', facing: 'upright',
+        dur: duration, pos: [x, 0, 0], size: [u => w * size(u), u => h * size(u)],
+        color: 'primary', color2: i % 2 ? 'secondary' : 'accent', color3: 'core',
+        p: { level: liqLevel, charge: pulse, egg: eggs, phase },
+      });
+      // Rolled 3D glass lip ring crowns each tube mouth so 45° reads cylindrical without an X seam.
+      fx.ribbon({
+        name: 'samples', dur: duration, segments: 17,
+        path: (s, u) => {
+          const sc = size(u);
+          const a = s * Math.PI * 2;
+          return [x + 0.80 * w * sc * Math.cos(a), 0.75 * h * sc, 0.44 * w * sc * Math.sin(a)];
+        },
+        width: (u) => 0.105 * w * size(u) * (size(u) > 0.04 ? 1 : 0),
+        alpha: (u) => (size(u) > 0.04 ? 1 : 0),
+        color: [i % 2 ? 'secondary' : 'accent', 'core', 'primary'],
+        glow: 0.15,
+      });
+    }
     const radius = pitch * (calm ? 0.48 : 0.76);
     fx.shape(ring, {
-      name: 'pulse', at, dur: 0.34, pos: [x, -0.17 * h],
+      name: 'pulse', facing: 'floor', at, dur: 0.34, pos: [x, -0.17 * h, 0],
       size: ramp(0.39 * pitch, 1.5 * radius, ease.outCubic),
       color: 'accent', color2: 'core', glow: 0.48,
       p: { radius: 0.54, width: keys([0, 0], [0.19, 0.175], [0.74, 0.115], [1, 0]) },
     });
     fx.shape(sampleFlare, {
-      name: 'glints', at: at + 0.025, dur: 0.34, pos: [x + 0.39 * w, 0.79 * h],
+      name: 'glints', facing: 'camera', at: at + 0.025, dur: 0.34, pos: [x + 0.39 * w, 0.79 * h, 0.32 * w],
       size: keys([0, 0], [0.21, p.glintSize * unit * (calm ? 0.55 : 1)], [1, 0]),
       rot: ramp(-0.22, 0.18), color: 'accent', color2: 'core', glow: 0.65,
     });
@@ -85,6 +112,12 @@ export default defineEffect({
     trace: {
       about: 'Five short tubes register small traces in rapid succession.',
       params: { count: 5, spacing: 0.75, level: -0.29, height: 0.83, sweepTime: 0.72 },
+    },
+    shellFlash: {
+      about: 'Spotted luminous shells flash one after another down the row like a signal passing between reef crabs.',
+      colors: ['#5fe0c8', '#0f5f68', '#ffd66b', '#ffffff'],
+      glow: 1.5,
+      params: { eggs: 1, count: 5, spacing: 0.78, height: 0.92, sweepTime: 0.72, glintSize: 0.58 },
     },
   },
   build(fx) { sequence(fx, false); },

@@ -94,7 +94,9 @@ export default defineEffect({
           p.y += lift + r * (dx * Math.sin(rot) + dy * Math.cos(tilt) * Math.cos(rot));
           // A planar birth has zero depth; only the spatial launch carries the initial offset.
           if (p.z !== 0) {
-            p.z += reach * 0.82 * (1 - Math.exp(-5 * u)) + scale * swing * Math.cos(wave) * fan + r * dy * Math.sin(tilt);
+            // The rind also rolls about its own spine, so each curl twists through depth like a real paring.
+            p.z += reach * 0.82 * (1 - Math.exp(-5 * u)) + scale * swing * Math.cos(wave) * fan + r * dy * Math.sin(tilt)
+              + r * dx * 0.55 * Math.sin(roll);
           }
           p.size = r * band * (lip ? 0.26 + 0.36 * flesh : color === 'primary' ? 0.72 : 1.12);
         },

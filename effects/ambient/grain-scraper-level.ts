@@ -39,38 +39,62 @@ function scrape(fx: Fx<Param>, calm: boolean): void {
 
   // Ending: the whole scene lifts and fades out cleanly before the effect ends.
   const endAlpha = keys([0, 1], [0.86, 1], [0.985, 0], [1, 0]);
+  const hoopWidth = (w: number) => () => w * S;
 
-  // ---- 1. Woven grain basket (`basket`) sitting full and heaped on the bench.
-  fx.shape(grainBasket, {
-    name: 'basket',
-    dur: D,
-    size: S,
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    alpha: endAlpha,
-    glow: 0.05,
-  });
-
-  // ---- 2. Granular grain bed (`grain`): heaped at first, shaved flat to a level top behind the scraper.
-  fx.shape(grainBed, {
-    name: 'grain',
-    dur: D,
-    size: S,
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'core',
-    alpha: endAlpha,
-    glow: 0.04,
-    p: {
-      heap: p.heap,
-      level: levelY,
-      cut: cutAt,
-      grain: speckle,
+  // ---- 1. Woven grain basket (`basket`) with layered depth, rear/front rim arcs, and curved rope hoops.
+  fx.ribbon({
+    name: 'basket', dur: D, segments: 13, alpha: endAlpha, width: hoopWidth(0.036), glow: 0.04,
+    color: ['accent', 'secondary', 'accent'],
+    path: (s) => {
+      const a = Math.PI + Math.PI * s;
+      return [0.59 * S * Math.cos(a), (0.22 - 0.145 * Math.sin(a)) * S, 0.30 * S * Math.sin(a)];
     },
   });
+  for (const bz of [-0.11, 0, 0.11] as const) {
+    fx.shape(grainBasket, {
+      name: 'basket', facing: 'upright', pos: [0, 0, bz * S],
+      dur: D, size: S,
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      alpha: endAlpha, glow: bz === 0 ? 0.05 : 0,
+    });
+  }
 
-  // ---- 3. Wooden scraper board (`scraper`): sweeps across the rim, then lifts off the levelled top.
+  // ---- 2. Granular grain bed (`grain`): rounded 3D mound sitting inside the mouth, shaved flat behind the scraper.
+  for (const gz of [-0.085, 0, 0.085] as const) {
+    fx.shape(grainBed, {
+      name: 'grain', facing: 'upright', pos: [0, 0, gz * S],
+      dur: D, size: S,
+      color: 'primary', color2: 'secondary', color3: 'core',
+      alpha: endAlpha, glow: gz === 0 ? 0.04 : 0,
+      p: {
+        heap: p.heap * (gz === 0 ? 1 : 0.84),
+        level: levelY,
+        cut: cutAt,
+        grain: speckle,
+      },
+    });
+  }
+  fx.ribbon({
+    name: 'basket', dur: D, segments: 13, alpha: endAlpha, width: hoopWidth(0.038), glow: 0.04,
+    color: ['accent', 'core', 'accent'],
+    path: (s) => {
+      const a = Math.PI * s;
+      return [0.59 * S * Math.cos(a), (0.22 - 0.145 * Math.sin(a)) * S, 0.30 * S * Math.sin(a)];
+    },
+  });
+  for (const [hy, dip, rx, rz, w] of [[0.055, 0.075, 0.60, 0.28, 0.048], [-0.33, 0.055, 0.51, 0.23, 0.044]] as const) {
+    fx.ribbon({
+      name: 'basket', dur: D, segments: 13, alpha: endAlpha, width: hoopWidth(w), glow: 0,
+      color: ['accent', 'secondary', 'accent'],
+      path: (s) => {
+        const a = Math.PI * s;
+        const sa = Math.sin(a);
+        return [rx * S * Math.cos(a), (hy - dip * sa * sa) * S, rz * S * sa];
+      },
+    });
+  }
+
+  // ---- 3. Wooden scraper board (`scraper`): thick 3-layer plank sweeps across the rim, then lifts off.
   const sx = 0.726 * S * sc;
   const sy = 0.616 * S * sc;
   const baseY = 0.59 * S;
@@ -84,29 +108,32 @@ function scrape(fx: Fx<Param>, calm: boolean): void {
     const tilt = calm ? 0.02 : 0.045;
     return tilt * Math.sin(p0 * Math.PI) - 0.03 * ease.out(liftQ);
   };
-  fx.shape(grainScraper, {
-    name: 'scraper',
-    dur: D,
-    pos: (u) => {
-      const t = u * D;
-      return [(progress(t) * 2 - 1) * SWEEP_START_X * S, baseY + liftY(t)];
-    },
-    size: [sx, sy],
-    rot: (u) => lean(u * D),
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    alpha: endAlpha,
-    glow: 0.06,
-  });
+  for (const sz of [-0.055, 0, 0.055] as const) {
+    fx.shape(grainScraper, {
+      name: 'scraper', facing: 'upright',
+      dur: D,
+      pos: (u) => {
+        const t = u * D;
+        return [(progress(t) * 2 - 1) * SWEEP_START_X * S, baseY + liftY(t), sz * S];
+      },
+      size: [sx, sy],
+      rot: (u) => lean(u * D),
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      alpha: endAlpha, glow: sz === 0 ? 0.06 : 0,
+    });
+  }
 
-  // ---- 4. Surplus kernels (`kernels`): dribbling off the heap, then shoved in a surge over the right rim.
+  // ---- 4. Surplus kernels (`kernels`): dribbling off the heap, then shoved in a 3D surge over the right rim.
   const gs = p.grainSize * (0.86 + 0.14 * k);
   const calmK = calm ? 0.62 : 1;
   const spillLine = {
     shape: 'line' as const,
     from: [0.26 * S, 0.115 * S] as [number, number],
     to: [0.60 * S, 0.24 * S] as [number, number],
+  };
+  const kernelFlight = {
+    from3d: { shape: 'sphere' as const, at: [0.43 * S, 0.18 * S, 0] as [number, number, number], r: 0.22 * S },
+    tilt: 0.24, dragZ: 0.8, flowZ: 0.08,
   };
   const total = Math.max(2, Math.round(p.count * fx.intensity));
   const trickle = Math.max(1, Math.round(total * 0.34));
@@ -116,6 +143,7 @@ function scrape(fx: Fx<Param>, calm: boolean): void {
     name: 'kernels',
     sprite: 'mote',
     from: spillLine,
+    flight: kernelFlight,
     at: 0,
     emit: Math.max(0.1, tEnd),
     count: trickle,
@@ -139,6 +167,7 @@ function scrape(fx: Fx<Param>, calm: boolean): void {
     name: 'kernels',
     sprite: 'mote',
     from: spillLine,
+    flight: kernelFlight,
     at: T_START + sweepDur * 0.42,
     emit: Math.max(0.1, sweepDur * 0.58),
     count: surge,
@@ -158,12 +187,16 @@ function scrape(fx: Fx<Param>, calm: boolean): void {
     glow: 0.38,
   });
 
-  // ---- 5. Fine chaff dust (`dust`): light motes lifting off the rim as the grain is levelled.
+  // ---- 5. Fine chaff dust (`dust`): light motes lifting off the rim in 3D as the grain is levelled.
   if (p.dust >= 1) {
     fx.sprites({
       name: 'dust',
       sprite: 'mote',
       from: { shape: 'line', from: [0.08 * S, 0.29 * S], to: [0.56 * S, 0.235 * S] },
+      flight: {
+        from3d: { shape: 'sphere', at: [0.32 * S, 0.26 * S, 0], r: 0.22 * S },
+        tilt: 0.32, dragZ: 1.4, flowZ: 0.14,
+      },
       at: T_START + 0.05,
       emit: Math.max(0.1, sweepDur + 0.1),
       count: Math.max(1, Math.round(p.dust * fx.intensity)),

@@ -40,6 +40,16 @@ export default defineEffect({
       colors: ['#6740ff', '#3912cf', '#14baff'], speed: 0.68,
       params: { drift: 0.1, streak: 0.48, exposure: 0.86, tilt: 0.78 },
     },
+    fluorescent: {
+      about: 'Cold white-cyan tubes stutter in a series of flat flashes that bleach the whole view.',
+      colors: ['#dff8ff', '#7fe4ff', '#f7feff', '#ffffff'],
+      params: { tilt: 0.06, spread: 0.9, streak: 1.6, exposure: 1.65, drift: 0.05, hold: 0.18 },
+      parts: {
+        sideLight: { delay: 0, speed: 2 },
+        rimLight: { delay: 0.3, speed: 2 },
+        farLight: { delay: 0.6, speed: 2.1 },
+      },
+    },
   },
   build(fx) {
     const { exposure, spread, tilt, streak, drift, hold } = fx.p as Record<Param, number>;

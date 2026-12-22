@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fade, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { burst, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { circuitMapSheet, mapRail } from '../../shapes/ui-race-briefing-room-map.ts';
@@ -94,50 +94,88 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return ease.outBack(Math.min(1, (u - landU * 0.82) / 0.14));
   };
 
+  const sheetAlpha = flat ? 1 : keys([0, 0.9], [0.08, 0.98], [0.74, 0.95], [0.92, 0], [1, 0]);
+  const sheetP = {
+    width: 0.72,
+    unroll: unrollCurve,
+    curl: curlCurve,
+    track: trackW,
+    grid,
+    pinned: pinnedCurve,
+    fade: flat ? keys([0, 0.96], [0.72, 1], [0.9, 0], [1, 0]) : keys([0, 0.96], [0.76, 1], [0.94, 0.12], [1, 0]),
+  };
+  // Stand the unrolling map upright with matching backing slices so the paper and bottom scroll roll have real depth at oblique angles.
+  for (const dz of [-0.06, -0.03]) {
+    fx.shape(circuitMapSheet, {
+      name: 'mapSheet',
+      facing: 'upright',
+      at: 0.02,
+      dur: activeDur - 0.03,
+      pos: [0, sheetCenterY, dz],
+      size: [sheetQuadW, sheetQuadH],
+      color: 'secondary',
+      color2: 'secondary',
+      color3: 'secondary',
+      glow: 0,
+      alpha: sheetAlpha,
+      p: sheetP,
+    });
+  }
   fx.shape(circuitMapSheet, {
     name: 'mapSheet',
+    facing: 'upright',
     at: 0.02,
     dur: activeDur - 0.03,
-    pos: [0, sheetCenterY],
+    pos: [0, sheetCenterY, 0],
     size: [sheetQuadW, sheetQuadH],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
     glow: soft ? 0.36 : 0,
-    alpha: flat ? 1 : keys([0, 0.9], [0.08, 0.98], [0.74, 0.95], [0.92, 0], [1, 0]),
-    p: {
-      width: 0.72,
-      unroll: unrollCurve,
-      curl: curlCurve,
-      track: trackW,
-      grid,
-      pinned: pinnedCurve,
-      fade: flat ? keys([0, 0.96], [0.72, 1], [0.9, 0], [1, 0]) : keys([0, 0.96], [0.76, 1], [0.94, 0.12], [1, 0]),
-    },
+    alpha: sheetAlpha,
+    p: sheetP,
   });
 
-  // ---- 2. Briefing room overhead wall map rail (`wallRail`)
+  // ---- 2. Briefing room overhead wall map rail (`wallRail`) with solid backing thickness
   const railQuadW = halfW / 0.74;
   const railQuadH = 0.26;
-
+  const railAlpha = flat ? 1 : keys([0, 0.95], [0.74, 0.95], [0.92, 0], [1, 0]);
+  const railP = {
+    span: 0.74,
+    scale: flat ? keys([0, 1], [0.8, 1], [0.94, 0], [1, 0]) : keys([0, 1], [0.78, 1], [0.94, 0.12], [1, 0]),
+  };
+  for (const dz of [-0.085, -0.035]) {
+    fx.shape(mapRail, {
+      name: 'wallRail',
+      facing: 'upright',
+      at: 0,
+      dur: activeDur,
+      pos: [0, topY + 0.02, dz],
+      size: [railQuadW, railQuadH],
+      color: 'secondary',
+      color2: 'secondary',
+      color3: 'secondary',
+      glow: 0,
+      alpha: railAlpha,
+      p: railP,
+    });
+  }
   fx.shape(mapRail, {
     name: 'wallRail',
+    facing: 'upright',
     at: 0,
     dur: activeDur,
-    pos: [0, topY + 0.02],
+    pos: [0, topY + 0.02, 0.015],
     size: [railQuadW, railQuadH],
     color: 'secondary',
     color2: 'core',
     color3: 'accent',
     glow: soft ? 0.42 : 0,
-    alpha: flat ? 1 : keys([0, 0.95], [0.74, 0.95], [0.92, 0], [1, 0]),
-    p: {
-      span: 0.74,
-      scale: flat ? keys([0, 1], [0.8, 1], [0.94, 0], [1, 0]) : keys([0, 1], [0.78, 1], [0.94, 0.12], [1, 0]),
-    },
+    alpha: railAlpha,
+    p: railP,
   });
 
-  // ---- 3. Luminous briefing racing-line trace zipping around the printed circuit (`racingLine`)
+  // ---- 3. Luminous briefing racing-line trace zipping slightly proud of the printed circuit (`racingLine`)
   const traceAt = Math.min(activeDur * 0.5, landAt * 0.76);
   const traceDur = Math.max(0.38, activeDur - traceAt - 0.1);
   const lineW = (0.088 * trackW) * (flat ? Math.min(chunk, 1.25) : 1);
@@ -147,9 +185,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     at: traceAt,
     dur: traceDur,
     segments: 24,
-    path: (s) => {
+    path: (s): Vec3 => {
       const pt = sampleCircuit(s);
-      return [pt[0] * halfW, mapMidY + pt[1] * (H * 0.5)];
+      return [pt[0] * halfW, mapMidY + pt[1] * (H * 0.5), 0.055];
     },
     head: ramp(0.08, 1, ease.outCubic),
     tail: keys([0, 0], [0.42, 0.04], [0.88, 0.72], [1, 1]),
@@ -171,9 +209,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     fx.shape(burst, {
       name: 'apexPins',
+      facing: 'upright',
       at: pinAt,
       dur: pinDur * 0.78,
-      pos: [px, py],
+      pos: [px, py, 0.088],
       size: ramp(0.08, (calm ? 0.18 : 0.28) * Math.sqrt(trackW), ease.outExpo),
       rot: i * 0.7 + 0.25,
       color: 'accent',
@@ -192,9 +231,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     if (flat) {
       fx.shape(solidRing, {
         name: 'apexPins',
+        facing: 'upright',
         at: pinAt,
         dur: pinDur,
-        pos: [px, py],
+        pos: [px, py, 0.072],
         size: 0.38 * Math.sqrt(trackW),
         color: 'accent',
         color2: 'core',
@@ -207,9 +247,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     } else {
       fx.shape(ring, {
         name: 'apexPins',
+        facing: 'upright',
         at: pinAt,
         dur: pinDur,
-        pos: [px, py],
+        pos: [px, py, 0.072],
         size: 0.42 * Math.sqrt(trackW),
         color: 'accent',
         color2: 'core',
@@ -246,6 +287,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: pix ? undefined : fade(0.08, 0.32),
       color: ['core', 'primary', 'secondary'],
       glow: soft ? 0.85 : 0,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.85 * p.u + 0.09,
     });
   }
 
@@ -273,6 +315,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: pix ? undefined : fade(0.08, 0.34),
       color: ['core', 'primary', 'secondary'],
       glow: soft ? 0.92 : 0,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9 * p.u + 0.1,
     });
   }
 
@@ -304,6 +347,8 @@ export default defineEffect({
   id: 'ui.race-briefing-room-map',
   title: 'Race Briefing Room Map',
   category: 'ui',
+  kind: 'peel',
+  objects: ['mapSheet', 'wallRail'],
   source: 'race-briefing-room-map/vellmark-map-sheet-unroll',
   use: 'A rolled briefing-room circuit map drops from its wall rail, uncurls flat against the pinboard, flashes its corner apex pins and traces the planned racing line around the printed circuit.',
   find: {

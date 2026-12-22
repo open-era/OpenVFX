@@ -336,6 +336,18 @@ export default defineEffect({
       params: { bowHeight: 0.55, entrySpeed: 1.65, lipThickness: 1.2, wingSpan: 1.16, drops: 40, foam: 38 },
       parts: { bowLip: { off: true }, ripples: { off: true }, foam: { size: 1.25 } },
     },
+    glowingRoll: {
+      about: 'A luminous cyan-white bow wave rolls briskly forward, its bright curling lip and glowing ground ripples reading as rings of light.',
+      colors: ['#3ee9ff', '#0f62ff', '#e6ffff'],
+      glow: 2.4,
+      brightness: 1.05,
+      saturation: 1.3,
+      params: {
+        entrySpeed: 1.75, bowHeight: 1.25, lipThickness: 1.05, crestCurl: 1.4,
+        wingSpan: 0.82, rippleRadius: 1.75, drops: 14, foam: 10,
+      },
+      parts: { ripples: { size: 1.26 }, drops: { size: 1.2 }, foam: { size: 1.15 } },
+    },
   },
   build(fx) {
     make(fx, false);

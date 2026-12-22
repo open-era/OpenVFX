@@ -53,19 +53,22 @@ export default defineEffect({
       };
       return { at, dur, grow, width, height, level, p };
     });
-    for (const { at, dur, width, height, level, p } of rings) {
-      fx.shape(counterBand, { name: 'bands', at, dur, pos: u => [0, level(u)], size: [width, height],
+    for (const { at, dur, grow, width, height, level, p } of rings) {
+      fx.shape(counterBand, { name: 'bands', at, dur, facing: 'upright',
+        pos: u => [0, level(u), -0.08 * grow(u)], size: [width, height],
         color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.23, p: { ...p, back: 1 } });
     }
-    fx.shape(counterStick, { name: 'stick', dur: 2.4,
+    fx.shape(counterStick, { name: 'stick', dur: 2.4, facing: 'upright', pos: [0, 0, 0],
       size: [u => gauge * k * shaft(u), u => length * k * shaft(u)],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { gleam: u => calm ? 0.7 : -1.4 + 2.8 * Math.min(1, u*2.4) } });
     for (const [i, { at, dur, grow, width, height, level, p }] of rings.entries()) {
-      fx.shape(counterBand, { name: 'bands', at, dur, pos: u => [0, level(u)], size: [width, height],
+      fx.shape(counterBand, { name: 'bands', at, dur, facing: 'upright',
+        pos: u => [0, level(u), 0.08 * grow(u)], size: [width, height],
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.32, p });
-      fx.shape(counterDigit, { name: 'numbers', at, dur, size: u => pitch * numeral * 0.54 * grow(u),
-        pos: u => [0, level(u) - bend * pitch * grow(u)], p: { digit: i + 1 },
+      fx.shape(counterDigit, { name: 'numbers', at, dur, facing: 'upright',
+        size: u => pitch * numeral * 0.54 * grow(u),
+        pos: u => [0, level(u) - bend * pitch * grow(u), 0.13 * grow(u)], p: { digit: i + 1 },
         color: 'core', color2: 'secondary', color3: 'accent', glow: 0 });
       fx.sound('sparkle', { at: at + 0.14, pitch: 0.82 + 0.16*i, volume: 0.32 });
     }

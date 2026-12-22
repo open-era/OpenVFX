@@ -277,6 +277,8 @@ export default defineEffect({
   id: 'tech.spectrum-analyser-peaks',
   title: 'Spectrum Analyser Peaks',
   category: 'tech',
+  kind: 'hud',
+  objects: [],
   use: 'A lab-bench spectrum analyser bank of narrow segmented bars climbs with hanging peak-hold caps inside a graticule frame, then sinks back when stopped. Drive live levels with handle.set("level", n).',
   find: {
     en: ['spectrum analyser', 'equalizer bars', 'audio peaks', 'frequency bars', 'vu meter', 'peak hold', 'graticule', 'tech hud', 'sound ladder'],
@@ -324,6 +326,12 @@ export default defineEffect({
       about: 'A neon magenta-cyan console equalizer: wide compact strip with lively sweeping bands and floating dust.',
       colors: ['#ff3ec8', '#422078', '#38f0ff', '#fff0ff'],
       params: { barCount: 24, bankWidth: 3.6, bankHeight: 1.25, riseSpeed: 1.6, peakDust: 26 },
+    },
+    bluePeak: {
+      about: 'A single broad blue peak pulsing on the wavelength graticule: eight wide dense columns with bright peak caps and no sparks, dust or sweep cursor.',
+      colors: ['#0080ff', '#143a80', '#46b6ff', '#eaf6ff'],
+      params: { barCount: 8, bankWidth: 3.0, bankHeight: 2.6, columnGap: 0.1, riseSpeed: 1.5, peakHold: 1.3, peakSparks: 0, peakDust: 0 },
+      parts: { sweepCursor: { off: true }, peakSparks: { off: true }, peakDust: { off: true } },
     },
   },
   source: 'spectrum-analyser-peaks/bin-ladder-rise',

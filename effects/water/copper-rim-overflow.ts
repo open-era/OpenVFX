@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['water.splash'], timing: 'loop', duration: 2, attack: 0.14, release: 0.48,
   extent: 2.85, extentMax: 3.85, center: [0, -0.94],
-  kind: 'drops', objects: ['rims'], elemental: true,
+  kind: 'liquid', objects: ['rims'], elemental: true,
   params: {
     radius: { default: 1.32, min: 0.92, max: 1.65, about: 'Outside radius of the rolled vessel mouth.' },
     collar: { default: 0.19, min: 0.09, max: 0.32, about: 'Distance between the upper roll and the lower bead.' },
@@ -26,6 +26,18 @@ export default defineEffect({
     trickle: { about: 'Two narrow threads drain slowly over a small rim.', params: { streams: 2, width: 0.055, reach: 0.3, spray: 3, radius: 1.05 }, speed: 0.77 },
     cascade: { about: 'A full fountain pours six heavy streams out over a broad lip.', params: { streams: 6, radius: 1.6, width: 0.105, reach: 0.9, spray: 13 } },
     patina: { about: 'Three short rivulets spill over a thick collar of weathered green copper.', params: { streams: 3, fall: 2.6, collar: 0.32 }, parts: { rims: { colors: ['#468978', '#234747', '#e6ac75'] } } },
+    glowingWater: {
+      about: 'Bright luminous cyan water pours in heavy glowing streams over the copper rim.',
+      colors: ['#5ff8f0', '#20a8ff', '#b8fbff'],
+      glow: 1.2, intensity: 1.2,
+      params: { streams: 6, width: 0.1, reach: 0.88, fall: 4.7, spray: 14, radius: 1.22 },
+      parts: {
+        streams: { glow: 1.2 }, beads: { glow: 1.3 },
+        ripples: { glow: 1.2 },
+        surface: { glow: 1, colors: ['#28e2ff', '#0a7cff', '#d8ffff'] },
+        rims: { glow: 0.6, colors: ['#c97b3f', '#6a3518', '#ffe0a8'] },
+      },
+    },
   },
   build(fx) {
     const { radius, collar, streams, width, reach, fall, spray } = fx.p as Record<

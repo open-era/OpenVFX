@@ -171,6 +171,15 @@ export default defineEffect({
       params: { tileSize: 0.54, gap: 0.08, spread: 8, resetDelay: 0.76, afterglow: 0.12, tail: 0.22, scatter: 0.85, snare: 0 },
       parts: { sparks: { off: true }, flash: { off: true }, underlight: { off: true }, light: { off: true } },
     },
+    morse: {
+      about: 'A dark signal board of amber lamps that blinks a Morse dash followed by two quick dots.',
+      colors: ['#332008', '#0b0806', '#ff7a00', '#ffcf66'],
+      params: { kicks: 1, tileSize: 0.8, gap: 0.1, spread: 30, resetDelay: 0.7, afterglow: 0.8, tail: 0.12, scatter: 0, snare: 0.3, sparks: 0 },
+      parts: {
+        frames: { speed: 3, delay: 0.15, glow: 1.2 }, underlight: { opacity: 0.7 }, light: { opacity: 0.8 },
+        flash: { off: true }, sparks: { off: true },
+      },
+    },
     bare: {
       about: 'Only the panels: no frames, no sparks, no flare, no underlight.',
       parts: { frames: { off: true }, sparks: { off: true }, flash: { off: true }, underlight: { off: true }, light: { off: true } },

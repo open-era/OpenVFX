@@ -30,6 +30,10 @@ export default defineEffect({
       params: { streams: 3, span: 3.65, rain: 36, flow: 0.55, drop: 2.5, spray: 0.45 }, speed: 0.75 },
     cloudburst: { about: 'Full gutters spill broad ropes of water through a dense squall.',
       params: { streams: 5, flow: 1.46, rain: 182, spray: 1.6, drop: 4 }, speed: 1.18 },
+    lamplit: { about: 'Warm amber lamplight catches a few sparse, slow drops dripping from the eaves as glowing golden streams.',
+      colors: ['#ff9d2e', '#ffd27a', '#c96a1f', '#fff4d0'], glow: 2.8, speed: 0.82,
+      params: { streams: 4, span: 4.1, drop: 3, flow: 0.78, rain: 52, spray: 0.8 },
+      parts: { rain: { blend: 'add' }, spouts: { blend: 'add' }, runoff: { blend: 'add' }, beads: { blend: 'add' } } },
   },
   build(fx) {
     const { span, streams, drop, flow, rain, pitch, spray } = fx.p as Record<

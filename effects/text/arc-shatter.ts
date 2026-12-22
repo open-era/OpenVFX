@@ -132,6 +132,8 @@ export default defineEffect({
       colors: ['#ffc331', '#bf5126', '#ffef83'], params: { bend: 0.38, count: 68, speed: 5.8, chipSize: 0.084, weight: 4 } },
     snap: { about: 'A compact, unlined callout snaps apart almost all at once.',
       parts: { underline: { off: true } }, params: { height: 0.64, hold: 0.18, stagger: 0.13, speed: 3, bend: 0.6 } },
+    ink: { about: 'A black arched callout breaks apart in sequence into dark shards with pale cut edges.',
+      colors: ['#000000', '#d8d8d8', '#6e6e6e', '#000000'], params: { count: 36, speed: 4.2, chipSize: 0.13, weight: 9 } },
   },
   build(fx) { play(fx, false); },
   reduced(fx) { play(fx, true); },

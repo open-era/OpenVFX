@@ -71,6 +71,12 @@ export default defineEffect({
       about: 'Clear turquoise shallows glide over fine slate gravel below a snowfield.',
       colors: ['#48bcb6', '#225678', '#638496', '#edffff'], params: { gravelCount: 14, bend: 0.08, silt: 0.24, foam: 1.25 },
     },
+    gutterFlush: {
+      about: 'A narrow straight gutter flushes fast, its brown mud streaks thinning through clear pale water over fine grit.',
+      colors: ['#b5ecdc', '#2b7386', '#8f5f33', '#f5f8f1'],
+      params: { length: 3.4, sheetWidth: 1.2, flowRate: 5, bend: 0.05, stoneSize: 0.76, gravelCount: 15, foam: 0.95, silt: 0.34 },
+      parts: { gravel: { colors: ['#355259', '#6e7a78', '#e8efec'] } },
+    },
   },
   build(fx) { stream(fx, false); },
   reduced(fx) { stream(fx, true); },

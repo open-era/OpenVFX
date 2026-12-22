@@ -26,6 +26,7 @@ export default defineEffect({
     frost: { about: 'Three broad leaves catch a slow pool of icy blue light.', colors: ['#69c8ce', '#11394c', '#4aaea6', '#f4ffff'], params: { pairs: 1, breadth: 0.215, band: 0.64, linger: 0.81 }, speed: 0.75 },
     autumn: { about: 'A copper branch catches a brief amber glint at harvest.', colors: ['#ef893c', '#8e2336', '#f8bd42', '#fff2bc'], params: { pairs: 2, angle: 1.31, band: 0.26, linger: 0.48 } },
     willow: { about: 'Narrow jade leaves reflect a soft stripe without any sharp glints.', colors: ['#56d6a4', '#104659', '#a3cc73', '#d7fff2'], params: { angle: 0.88, breadth: 0.105, length: 0.66 }, parts: { glints: { off: true } } },
+    twinkle: { about: 'Silver leaf tips blink one after another along the sprig with the broad sheen switched off.', colors: ['#a9b4c2', '#3d4b57', '#dfe7f0', '#ffffff'], params: { band: 0.64 }, speed: 0.8, parts: { sheen: { off: true } } },
   },
   build(fx) {
     const { pairs, radius, length, breadth, angle, band, linger } = fx.p;
@@ -36,20 +37,38 @@ export default defineEffect({
     const phase = (u: number) => Math.min(1, u / linger);
     const specular = keys([0, 0], [0.16, 1], [0.43, 0.94], [0.8, 0.42], [1, 0]);
     const p = { pairs: Math.round(pairs), blade: length, breadth, angle, band, phase, strength: (u: number) => specular(phase(u)) };
+    // Split the stem and left/right/tip leaf planes so blades hinge out from the stem in 3D without altering 2D overlaps.
+    const leafPlanes = [
+      { plane: 1, facing: [-0.36, 0.48, 1] as const },
+      { plane: 2, facing: [0.36, -0.48, 1] as const },
+      { plane: 3, facing: [-0.18, 0.24, 1] as const },
+    ];
     fx.shape(silverSprig, {
-      name: 'leaves', dur: 1.8, size, color: 'primary', color2: 'secondary', color3: 'accent',
-      alpha: flat ? 1 : show, glow: 0, p: { ...p, layer: 0 },
+      name: 'leaves', facing: 'upright', dur: 1.8, size, color: 'primary', color2: 'secondary', color3: 'accent',
+      alpha: flat ? 1 : show, glow: 0, p: { ...p, layer: 0, plane: 0 },
     });
-    fx.shape(silverSprig, {
-      name: 'sheen', dur: 1.8, size, color: fx.recoloured('sheen', true) ? 'primary' : 'core', color2: 'primary', glow: 0.32,
-      alpha: flat ? 1 : u => specular(phase(u)),
-      p: { ...p, layer: 1, silver: fx.recoloured('sheen') ? 0 : 1, band: u => band * (flat ? 0.12 + 0.88 * specular(phase(u)) : 1) },
-    });
-    fx.shape(silverSprig, {
-      name: 'glints', dur: 1.8, size, color: 'core', color2: 'primary', glow: 0.78,
-      alpha: flat ? 1 : u => specular(phase(u)),
-      p: { ...p, layer: 2, silver: fx.recoloured('glints') ? 0 : 1 },
-    });
+    for (const lp of leafPlanes) {
+      fx.shape(silverSprig, {
+        name: 'leaves', facing: lp.facing, dur: 1.8, size, color: 'primary', color2: 'secondary', color3: 'accent',
+        alpha: flat ? 1 : show, glow: 0, p: { ...p, layer: 0, plane: lp.plane },
+      });
+    }
+    for (const lp of leafPlanes) {
+      fx.shape(silverSprig, {
+        name: 'sheen', facing: lp.facing, pos: u => [0, 0, 0.02 * reach * (flat ? show(u) : 1)],
+        dur: 1.8, size, color: fx.recoloured('sheen', true) ? 'primary' : 'core', color2: 'primary', glow: 0.32,
+        alpha: flat ? 1 : u => specular(phase(u)),
+        p: { ...p, layer: 1, plane: lp.plane, silver: fx.recoloured('sheen') ? 0 : 1, band: u => band * (flat ? 0.12 + 0.88 * specular(phase(u)) : 1) },
+      });
+    }
+    for (const lp of leafPlanes) {
+      fx.shape(silverSprig, {
+        name: 'glints', facing: lp.facing, pos: u => [0, 0, 0.045 * reach * (flat ? show(u) : 1)],
+        dur: 1.8, size, color: 'core', color2: 'primary', glow: 0.78,
+        alpha: flat ? 1 : u => specular(phase(u)),
+        p: { ...p, layer: 2, plane: lp.plane, silver: fx.recoloured('glints') ? 0 : 1 },
+      });
+    }
     fx.sound('sparkle', { at: 0.31 * linger, volume: 0.32 });
   },
 });

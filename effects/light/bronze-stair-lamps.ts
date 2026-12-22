@@ -35,22 +35,46 @@ export default defineEffect({
     const { drop, lamp, radius, sweep, attack, shimmer } = fx.p;
     const count = Math.round(fx.p.count);
     const size = (u: number) => count * 0.55 * (1 - Math.min(1, Math.max(0, (u - 0.83) / 0.13)) ** 3);
+    const treadDepth = 0.36 + fx.rand.range(-0.03, 0.03);
     const p = { count, drop, lamp, radius, sweep, attack, shimmer, power: Math.sqrt(fx.intensity) };
     const dur = 2.4;
+    const last = count - 1;
+    // Recessed duplicate stair stringer gives the flight real 3D thickness from side angles; 2D hides it behind the front.
     fx.shape(stairLantern, {
-      name: 'stairs', dur, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 0 },
+      name: 'stairs', pos: [0, 0, -treadDepth], facing: 'upright', dur, size, color: 'secondary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 0 },
+    });
+    for (let i = 0; i < count; i++) {
+      const rank = i / last;
+      const offset = i - 0.5 * last;
+      const x = offset;
+      const y = -offset * drop - 0.34;
+      const stepVis = (u: number) => {
+        const arrive = Math.min(1, Math.max(0, (u + 0.035 - rank * 0.08) / 0.105));
+        const leave = 1 - Math.min(1, Math.max(0, (u - rank * 0.055 - 0.72) / 0.14));
+        return arrive * leave * (1 - Math.min(1, Math.max(0, (u - 0.80) / 0.10)) ** 3);
+      };
+      fx.ribbon({
+        name: 'stairs', dur, segments: 2, glow: 0, color: ['secondary', 'primary', 'secondary'],
+        path: (s) => [x, y, -s * treadDepth],
+        width: (u) => 0.16 * stepVis(u),
+        alpha: (u) => stepVis(u),
+        taper: () => 1,
+      });
+    }
+    fx.shape(stairLantern, {
+      name: 'stairs', pos: [0, 0, 0], facing: 'upright', dur, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 0 },
     });
     fx.shape(stairLantern, {
-      name: 'halos', dur, size, color: 'gold', color2: 'accent', glow: 0.85, p: { ...p, layer: 1 },
+      name: 'halos', pos: [0, 0, 0.07], facing: 'upright', dur, size, color: 'gold', color2: 'accent', glow: 0.85, p: { ...p, layer: 1 },
     });
     fx.shape(stairLantern, {
-      name: 'lamps', dur, size, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 2 },
+      name: 'lamps', pos: [0, 0, 0.13], facing: 'upright', dur, size, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 2 },
     });
     fx.shape(stairLantern, {
-      name: 'wicks', dur, size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.42, p: { ...p, layer: 3 },
+      name: 'wicks', pos: [0, 0, 0.17], facing: 'upright', dur, size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.42, p: { ...p, layer: 3 },
     });
     fx.shape(stairLantern, {
-      name: 'glints', dur, size, color: 'core', color2: 'accent', glow: 0.7, p: { ...p, layer: 4 },
+      name: 'glints', pos: [0, 0, 0.22], facing: 'upright', dur, size, color: 'core', color2: 'accent', glow: 0.7, p: { ...p, layer: 4 },
     });
     for (let i = 0; i < count; i++) {
       fx.sound('chime' as Parameters<typeof fx.sound>[0], { at: dur * (0.105 + sweep * i / (count - 1) + attack * 0.5), pitch: 1.25 - i * 0.09 });

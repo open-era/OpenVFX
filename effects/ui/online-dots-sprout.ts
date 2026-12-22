@@ -65,7 +65,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 1. Halo: a soft glow pool behind the badge in soft styles; a thin accent ring around it in flat styles.
   if (soft) {
     fx.shape(glow, {
-      name: 'halo', pos: [0, 0], size: R + 0.34,
+      name: 'halo', pos: [0, 0, -0.22], facing: 'upright', size: R + 0.34,
       color: 'primary', color2: 'accent', glow: 1,
       alpha: (u) => 0.2 + 0.06 * Math.sin(TAU * u),
       p: { radius: 1, power: 2.1 },
@@ -74,7 +74,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     const haloSize = R + 0.26;
     fx.shape(solidRing, {
-      name: 'halo', pos: [0, 0], size: haloSize,
+      name: 'halo', pos: [0, 0, -0.22], facing: 'upright', size: haloSize,
       color: 'primary', color2: 'accent', glow: 0,
       p: { radius: (R + 0.1) / haloSize, width: 0.05 / haloSize },
       close: { size: shut },
@@ -84,6 +84,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 2. Presence pulse: a ring swells out from the avatar rim once a loop (a calm still ring in reduced motion).
   const startR = (R + 0.05) / pulseReach;
   const ringRad = (u: number): number => startR + (0.86 - startR) * ease.outCubic(clamp01((u - 0.03) / 0.82));
+  const ringZ = (u: number): number => (calm ? 0.08 : -0.08 + 0.36 * ease.outCubic(clamp01((u - 0.03) / 0.82)));
   const ringEnv = (u: number): number => {
     const x = (u - 0.03) / 0.86;
     if (x <= 0 || x >= 1) return 0;
@@ -91,7 +92,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   if (flat) {
     fx.shape(solidRing, {
-      name: 'pulse', pos: [0, 0], size: pulseReach,
+      name: 'pulse', pos: (u) => [0, 0, ringZ(u)], facing: 'upright', size: pulseReach,
       color: 'accent', color2: 'core', glow: 0,
       p: {
         radius: calm ? (R + reach * 0.5) / pulseReach : ringRad,
@@ -101,7 +102,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   } else {
     fx.shape(ring, {
-      name: 'pulse', pos: [0, 0], size: pulseReach,
+      name: 'pulse', pos: (u) => [0, 0, ringZ(u)], facing: 'upright', size: pulseReach,
       color: 'accent', color2: 'core', glow: 0.8,
       alpha: calm ? 0.45 : (u) => 0.85 * ringEnv(u),
       p: { radius: calm ? (R + reach * 0.5) / pulseReach : ringRad, width: 0.045, bloom: 0.8 },
@@ -111,7 +112,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 3. The avatar badge: the object the dots sprout around.
   fx.shape(avatarBadge, {
-    name: 'avatar', pos: [0, 0], size: R / 0.92,
+    name: 'avatar', pos: [0, 0, 0.02], facing: 'upright', size: R / 0.92,
     color: 'primary', color2: 'secondary', color3: 'accent',
     glow: 0.25,
     p: { rim: 0.16, head: 0.25 },
@@ -124,9 +125,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const s = spokes[i] as { angle: number; sizeK: number; side: number; bowK: number };
     const ca = Math.cos(s.angle);
     const sa = Math.sin(s.angle);
+    const zBase = s.side * (0.04 + 0.03 * (i % 2));
     fx.shape(sproutDot, {
       name: 'dots',
-      pos: [ca * stemMid, sa * stemMid],
+      facing: 'upright',
+      pos: (u) => [ca * stemMid, sa * stemMid, zBase + (calm ? 0.02 : 0.04 * travelOf(i, u))],
       size: [quadHalf, quadHalf],
       rot: s.angle - Math.PI / 2,
       color: 'good', color2: 'core', glow: 0.6,
@@ -161,6 +164,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color: ['core', 'good', 'accent'],
     alphaOver: fade(0.16, 0.5),
     glow: soft ? 0.85 : 0,
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * (0.35 + 0.65 * p.u),
     close: { size: shutMarks },
   });
 

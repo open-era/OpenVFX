@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const sampleTube = defineShape({
   name: 'sample-tube',
   about: 'Open specimen tube with a rolled elliptical lip, graduated wall and rounded foot.',
-  params: { shine: -0.48 },
+  params: { shine: -0.48, shell: 0, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x / 0.8;
   float y = uv.y;
@@ -14,6 +14,11 @@ export const sampleTube = defineShape({
   float d = min(body, rim);
   float shine = abs(x - p_shine);
   vec3 wall = mix(c1, c0, 0.16 + 0.8 * (1.0 - smoothstep(0.0, 1.25, abs(x + 0.26))));
+  if (p_shell > 0.5) {
+    vec3 lipBack = mix(c0, c2, 0.42 - 0.32 * x);
+    wall = mix(wall, lipBack, fillw(rim, 0.22));
+    return vec4(inked(wall * p_shade, d * 1.6), fillw(d, 0.38));
+  }
   wall = mix(wall, c2, 0.55 * fillw(shine - 0.08, 0.2) * fillw(abs(y - 0.02) - 0.67, 0.2));
   float line = abs(fract((y + 0.045) * 8.0) - 0.5) / 8.0;
   float tick = max(max(line - 0.011, abs(y) - 0.61), abs(x - 0.6) - 0.16);
@@ -21,7 +26,7 @@ export const sampleTube = defineShape({
   vec3 lip = mix(c0, c2, 0.55 - 0.4 * x);
   lip = mix(lip, c1 * 0.41, fillw(hole, 0.19));
   wall = mix(wall, lip, fillw(rim, 0.22));
-  return vec4(inked(wall, d * 1.6), fillw(d, 0.38));
+  return vec4(inked(wall * p_shade, d * 1.6), fillw(d, 0.38));
 }`,
 });
 

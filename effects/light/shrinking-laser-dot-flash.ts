@@ -36,6 +36,12 @@ export default defineEffect({
       parts: { glint: { off: true }, rim: { off: true } },
       params: { radius: 0.24, focus: 1.45, center: 0.6, spread: 1.46 },
     },
+    tripwire: {
+      about: 'A long thin red security beam snaps across a wide red alarm ring when a tripwire is crossed.',
+      colors: ['#ff3030', '#8e1119', '#ff7a60', '#fff0e4'], speed: 0.9, glow: 1.35,
+      parts: { glint: { glow: 1.45 }, rim: { glow: 1.45, size: 1.1, brightness: 1.08 }, pin: { glow: 1.4 } },
+      params: { radius: 0.42, focus: 0.95, center: 0.42, spread: 2.45, reach: 3.3, width: 0.24, glintTime: 0.26 },
+    },
   },
   reduced(fx) {
     const { radius, center } = fx.p as Record<'radius' | 'center', number>;

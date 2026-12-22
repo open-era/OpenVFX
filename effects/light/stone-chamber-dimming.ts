@@ -14,7 +14,7 @@ export default defineEffect({
   timing: 'once',
   duration: 4.2,
   extent: 4,
-  kind: 'glow',
+  kind: 'wash',
   objects: ['masonry'],
   params: {
     courses: { default: 8, min: 5, max: 12, about: 'Number of courses of stone across the back wall height.' },
@@ -36,6 +36,10 @@ export default defineEffect({
     sealedCrypt: {
       about: 'A sudden green shadow closes over a crypt with no light beyond the arch.',
       colors: ['#89daa9', '#315962', '#b4fac0'], params: { softness: 0.32, dimTime: 0.3, reach: 0.52 }, parts: { doorway: { off: true } },
+    },
+    goldToGrey: {
+      about: 'A golden archway dims to cold grey as the stone chamber closes in around it.',
+      colors: ['#ffd700', '#888888', '#888888'], params: { reach: 0.46, softness: 0.88, dimTime: 0.72 },
     },
   },
   build(fx) {

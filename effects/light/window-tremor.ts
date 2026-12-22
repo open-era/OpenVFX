@@ -56,7 +56,7 @@ export default defineEffect({
     zh: ['窗户上方颤动的光环', '窗上悬浮光圈', '轻敲窗户', '玻璃上的涟漪'],
   },
   events: ['hit.light'],
-  timing: 'once', duration, extent: 2, extentMax: 2, kind: 'rings', objects: ['window'], elemental: true,
+  timing: 'once', duration, extent: 2, extentMax: 2, kind: 'jolt', objects: ['window'], elemental: true,
   params: {
     span: { default: 1.03, min: 0.78, max: 1.4, about: 'Half the width of the window frame.' },
     bar: { default: 0.103, min: 0.06, max: 0.16, about: 'Thickness of the sash and crossbars.' },
@@ -73,6 +73,7 @@ export default defineEffect({
     lightTaps: { about: 'Leave just a quick run of soft knocks across the glass for a visitor at the window.', parts: { halo: { off: true } }, params: { taps: 5, echo: 0.42, span: 1.2 }, colors: ['#77bacc', '#1b365d', '#ffdb8a'] },
     lantern: { about: 'A slow amber halo rocks over a narrow pane to signal a safe house.', colors: ['#ffb43a', '#813743', '#ffe99b'], speed: 0.74, params: { radius: 0.65, span: 0.8, frequency: 3, band: 0.14, taps: 2 } },
     alarm: { about: 'A wide violet ring shivers hard above the sash as a warning.', colors: ['#de62ff', '#482477', '#5eeaff'], params: { radius: 1.21, tremor: 0.16, depth: 0.25, taps: 6 }, speed: 1.25 },
+    planetary: { about: 'A wide, thin tilted ring of fine quivering threads with two tiny glints hangs in space like a planetary ring.', parts: { window: { off: true } }, params: { radius: 1.24, band: 0.064, depth: 0.23, tremor: 0.17, frequency: 13, height: 1.08, taps: 2, echo: 0.19, span: 0.78, bar: 0.06 }, colors: ['#9fe8ff', '#4a2fa8', '#fff2c4'], glow: 0.65, speed: 1.1 },
   },
   build(fx) { draw(fx, false); },
   reduced(fx) { draw(fx, true); },

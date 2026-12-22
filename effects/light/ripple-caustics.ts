@@ -91,7 +91,7 @@ export default defineEffect({
   events: ['ambient.fireflies'],
   timing: 'loop', duration: 5, release: 0.55,
   extent: 2.55, extentMax: 3.85,
-  elemental: true, kind: 'glow', objects: [],
+  elemental: true, kind: 'lightcast', objects: [],
   params: {
     radius: { default: 2.35, min: 1.5, max: 3.25, about: 'Half the width of the lit patch.' },
     rows: { default: 5, min: 4, max: 7, about: 'Number of rippling folds across the light net.' },
@@ -105,6 +105,13 @@ export default defineEffect({
     shallows: { about: 'Wide pale cells rock slowly across a sandy bottom.', colors: ['#46cfca', '#168b9f', '#fff398'], speed: 0.7, params: { rows: 4, bend: 0.54, width: 0.04 } },
     rainPool: { about: 'A quick fine mesh shivers under falling rain.', speed: 1.45, params: { rows: 7, width: 0.022, drift: 1.4, glint: 0.068 } },
     sunset: { about: 'Long copper reflections sparkle on a low evening tide.', colors: ['#ffac51', '#d75248', '#fff4ba'], params: { depth: 0.5, glint: 0.14, bend: 1.1 } },
+    skylightDrops: {
+      about: 'Separate blue light spots from raindrops on overhead glass blink and drift across the floor.',
+      colors: { accent: '#0080ff', core: '#39a3ff' },
+      speed: 1.2, glow: 1.05,
+      params: { rows: 7, radius: 2.9, glint: 0.145, drift: 1.5, depth: 0.95 },
+      parts: { folds: { off: true }, crests: { off: true }, facets: { off: true } },
+    },
   },
   build: caustics(false),
   reduced: caustics(true),

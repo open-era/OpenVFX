@@ -42,16 +42,22 @@ export default defineEffect({
       clear: (u: number) => Math.max(0, (u * dur - 1.78) / 0.47),
     };
     const size = (u: number) => span * Math.min(1, (1 - u) * 18);
+    // The card stands in space tilted back like a propped postcard; the wet paint rides on its face and the stray
+    // drops spring off it toward the viewer.
+    const lean: [number, number, number] = [0, 0.22, 0.975];
     fx.shape(brushstrokePanel, {
       name: 'postcard', dur, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      facing: lean, pos: [0, 0, 0],
       p: { ...paint, layer: 0 },
     });
     fx.shape(brushstrokePanel, {
       name: 'wetPaint', dur, size, color: 'accent', color2: 'primary', color3: 'core', glow: 0,
+      facing: lean, pos: u => [0, 0, 0.018 * size(u)],
       p: { ...paint, layer: 1 },
     });
     fx.shape(brushstrokePanel, {
       name: 'flecks', dur, size, color: 'primary', color2: 'accent', glow: 0,
+      facing: lean, pos: u => [0, 0, (0.05 + 0.08 * Math.min(1, u * dur / reveal)) * size(u)],
       p: { ...paint, layer: 2 },
     });
     fx.sound('whoosh');

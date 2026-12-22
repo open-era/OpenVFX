@@ -3,6 +3,14 @@ import { bronzeFace, bronzeIndex, starCircuit, starSocket } from '../../shapes/b
 
 const turn = 2 * Math.PI;
 const duration = 2.4;
+/** Half-fold angle of the upright bronze dial: the two halves meet at a vertical crease and sweep back in depth. */
+const FOLD = 19 * Math.PI / 180;
+const FOLD_COS = Math.cos(FOLD);
+const FOLD_SIN = Math.sin(FOLD);
+const HAND_LIFT = 0.075;
+const CIRCUIT_LIFT = 0.026;
+const STAR_LIFT = 0.03;
+const TRACK = 0.816;
 
 function smooth(t: number) {
   const x = Math.max(0, Math.min(1, t));
@@ -21,27 +29,42 @@ function dial(calm: boolean) {
     const angle = (u: number) => start - (calm ? 0 : turn * progress(u));
     const ticks = 2 * Math.round(divisions / 2);
     const bronze = fx.recoloured('dial') ? 'primary' : 'gold';
-    fx.shape(bronzeFace, {
-      name: 'dial', size, color: bronze, color2: 'secondary', color3: fx.recoloured('dial') ? 'accent' : 'core', glow: 0,
-      p: { angle, ticks, rim, patina: fx.recoloured('dial') ? 0 : 1 },
-    });
-    fx.shape(starCircuit, {
-      name: 'circuit', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0.24,
-      p: { angle: start, sweep: u => turn * progress(u), width: lineWidth },
-    });
+    const patina = fx.recoloured('dial') ? 0 : 1;
+    // The dial is a solid bronze shield folded along its vertical centre line: left and right halves hinge at the
+    // crease, each running back in depth (z recedes with |x|), while sharing the original square so 2D tiles exactly.
+    for (const side of [-1, 1] as const) {
+      fx.shape(bronzeFace, {
+        name: 'dial', pos: [0, 0, 0], size,
+        facing: [side * FOLD_SIN, 0, FOLD_COS],
+        color: bronze, color2: 'secondary', color3: fx.recoloured('dial') ? 'accent' : 'core', glow: 0,
+        p: { angle, ticks, rim, patina, cutA: side < 0 ? -1 : 0, cutB: side < 0 ? 0 : 1 },
+      });
+    }
+    // The glowing circuit follows the same fold on the front of the bronze, lifted just clear of its face.
+    for (const side of [-1, 1] as const) {
+      fx.shape(starCircuit, {
+        name: 'circuit', pos: u => [0, 0, CIRCUIT_LIFT * size(u)], size,
+        facing: [side * FOLD_SIN, 0, FOLD_COS],
+        color: 'accent', color2: 'secondary', color3: 'core', glow: 0.24,
+        p: { angle: start, sweep: u => turn * progress(u), width: lineWidth, cutA: side < 0 ? -1 : 0, cutB: side < 0 ? 0 : 1 },
+      });
+    }
     fx.shape(bronzeIndex, {
-      name: 'hand', size: u => 0.8 * size(u), rot: angle, color: fx.recoloured('hand') ? 'accent' : 'gold',
+      name: 'hand', pos: u => [0, 0, HAND_LIFT * size(u)], facing: 'upright',
+      size: u => 0.8 * size(u), rot: angle, color: fx.recoloured('hand') ? 'accent' : 'gold',
       color2: 'secondary', color3: 'core', glow: 0.06, p: { width: handWidth },
     });
     for (let i = 0; i < n; i++) {
       const bearing = start - turn * i / n;
-      const x = 0.816 * Math.cos(bearing);
-      const y = 0.816 * Math.sin(bearing);
+      const x = TRACK * Math.cos(bearing);
+      const y = TRACK * Math.sin(bearing);
+      const yaw = FOLD * (x / TRACK);
       const at = 0.34 + sweep * i / n;
       const lit = (u: number) => smooth((u * duration - at + 0.045) / (calm ? 0.18 : 0.085));
       const flare = (u: number) => calm ? 0 : lit(u) * (1 - smooth((u * duration - at - 0.025) / 0.19));
       fx.shape(starSocket, {
-        name: 'stars', pos: u => [x * size(u), y * size(u)],
+        name: 'stars', pos: u => [x * size(u), y * size(u), (STAR_LIFT - Math.abs(x) * FOLD_SIN) * size(u)],
+        facing: [Math.sin(yaw), 0, Math.cos(yaw)],
         size: u => size(u) * starSize * (0.74 + 0.26 * lit(u) + 0.36 * flare(u)),
         color: fx.recoloured('stars') ? 'accent' : 'gold', color2: 'secondary', color3: 'core',
         glow: 0.26, p: { lit, flare },

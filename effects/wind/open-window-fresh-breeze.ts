@@ -247,6 +247,8 @@ export default defineEffect({
   id: 'wind.open-window-fresh-breeze',
   title: 'Open Window Fresh Breeze',
   category: 'wind',
+  kind: 'strips',
+  objects: ['windowFrame', 'curtainCloth'],
   source: 'open-window-fresh-breeze/casement-linen-swell',
   use: 'A pleated linen curtain in an open casement swells outward in a morning breeze and sinks back against the sill. Play it at a window or doorway and stop it when the air calms.',
   find: {
@@ -338,6 +340,19 @@ export default defineEffect({
     tallCasement: {
       about: 'A grand tall French casement billowing softly with deep drapery pleats and wide sweeping breeze currents.',
       params: { windowSize: 1.48, foldCount: 8, swellHeight: 1.35, breezeRibbons: 1.35 },
+      speed: 0.85,
+    },
+    doorwaySilk: {
+      about: 'Loose sheer pearl-lilac silk billowing freely through a tall doorway opening in a slow breeze, its lightweight hem lifting high with glowing pleats.',
+      colors: ['#d9c7f2', '#7b659f', '#ffd6a0', '#fff2fb'],
+      params: { windowSize: 1.55, swellHeight: 1.7, hemWeight: 0.15, gustPeriod: 2, foldCount: 4, breezeRibbons: 1.2, petalRate: 0, sunlightGlow: 0.85 },
+      speed: 0.95,
+    },
+    livingRoomDrape: {
+      about: 'A warm terracotta living-room curtain billowing softly with no window frame or sunbeams, for a drape hanging over a couch.',
+      colors: ['#c9723f', '#5a2e22', '#ffd27a', '#f7dfb8'],
+      params: { windowSize: 1.25, swellHeight: 1.35, gustPeriod: 2, hemWeight: 0.5, foldCount: 8, breezeRibbons: 0, petalRate: 0, sunlightGlow: 0 },
+      parts: { windowFrame: { off: true }, sunlight: { off: true }, curtainCloth: { offset: [0, -0.12], size: 1.06 } },
       speed: 0.85,
     },
   },

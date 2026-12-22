@@ -55,6 +55,7 @@ export default defineEffect({
     orchard: { about: 'A low honey oak gate casts a short afternoon shadow.', colors: ['#db9540', '#723619', '#ffda82'], params: { boards: 3, reach: 0.61, bow: 0.14 }, stretch: [1, 0.8] },
     haunted: { about: 'A narrow gate buckles slowly under a violet moon.', colors: ['#9279ce', '#392567', '#7adcc3'], params: { span: 0.46, peak: 0.61, bow: 0.32, reach: 1.06 }, speed: 0.8 },
     stockade: { about: 'Heavy red timbers shudder under an early siege blow.', colors: ['#bd4a26', '#501f24', '#fbad52'], params: { boards: 6, brace: 0.052, span: 0.66, peak: 0.33 }, speed: 1.35 },
+    duskFence: { about: 'A still picket fence casts long parallel shadows across the ground at dusk.', colors: ['#ef9a45', '#4a2648', '#ffd27d'], params: { boards: 6, span: 0.43, bow: 0.09, reach: 1.06, rake: 0.04, peak: 0.55 }, parts: { braces: { off: true } }, speed: 0.8 },
   },
   build(fx) { paint(fx); },
   reduced(fx) { paint(fx, true); },

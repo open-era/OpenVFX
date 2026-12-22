@@ -14,40 +14,52 @@ function tide(fx: Fx<Params>, calm: boolean) {
   const wave = swell * (calm ? 0.33 : 1);
   const duration = fx.duration;
 
-  // The bow and stern sample opposite sides of the same passing crest.
+  // Layer the rear swell, thick sailboat and foreground waterline in depth as a 3D ocean diorama.
   const sea = (back: boolean) => {
     const span = width * (back ? 1 : 0.92);
-    fx.shape(tideSwell, {
-      name: back ? 'swell' : 'waterline', dur: duration,
-      size: [u => span * scale(u), u => 0.76 * scale(u)],
-      pos: u => [0, (level(u) + (back ? -0.045 : -0.23)) * scale(u)],
-      color: back ? 'secondary' : 'primary', color2: back ? 'primary' : 'secondary', color3: 'core',
-      glow: 0.06,
-      p: {
-        phase: u => phase(u) + (back ? 0.74 : 0),
-        height: wave / 0.76, depth: u => (back ? 0.56 : 0.5 + 0.24 * ease.smooth(u)),
-        span, rear: back ? 1 : 0,
-      },
-    });
+    const slices = back ? [-0.36, -0.24, -0.12] : [0.12, 0.24, 0.36];
+    for (let j = 0; j < slices.length; j++) {
+      const dz = slices[j]!;
+      const front = j === slices.length - 1;
+      fx.shape(tideSwell, {
+        name: back ? 'swell' : 'waterline', dur: duration, facing: 'upright',
+        size: [u => span * scale(u), u => 0.76 * scale(u)],
+        pos: u => [0, (level(u) + (back ? -0.045 : -0.23)) * scale(u), dz * scale(u)],
+        color: back ? 'secondary' : 'primary', color2: back ? 'primary' : 'secondary', color3: 'core',
+        glow: front ? 0.06 : 0,
+        p: {
+          phase: u => phase(u) + (back ? 0.74 : 0),
+          height: wave / 0.76, depth: u => (back ? 0.56 : 0.5 + 0.24 * ease.smooth(u)),
+          span, rear: back ? 1 : 0,
+        },
+      });
+    }
   };
 
   sea(true);
-  fx.shape(tideDinghy, {
-    name: 'boat', dur: duration, size: u => 1.65 * boatSize * scale(u),
-    pos: u => [0, (level(u) + 0.72 * wave * Math.sin(phase(u) - 0.24)) * scale(u)],
-    color: 'accent', color2: 'core', color3: 'secondary', glow: 0.04,
-    p: {
-      roll: u => rock * (calm ? 0.24 : 1) * Math.cos(phase(u) - 0.44),
-      flutter: u => phase(u) * 2,
-    },
-  });
+  const boatSlices = [-0.04, 0, 0.04];
+  for (let j = 0; j < boatSlices.length; j++) {
+    const dz = boatSlices[j]!;
+    const front = j === boatSlices.length - 1;
+    fx.shape(tideDinghy, {
+      name: 'boat', dur: duration, facing: 'upright', size: u => 1.65 * boatSize * scale(u),
+      pos: u => [0, (level(u) + 0.72 * wave * Math.sin(phase(u) - 0.24)) * scale(u), dz * scale(u)],
+      color: 'accent', color2: 'core', color3: 'secondary', glow: front ? 0.04 : 0,
+      p: {
+        roll: u => rock * (calm ? 0.24 : 1) * Math.cos(phase(u) - 0.44),
+        flutter: u => phase(u) * 2,
+      },
+    });
+  }
   sea(false);
 
-  for (let i = 0; i < Math.round(ripples * fx.intensity); i++) {
+  const rippleCount = Math.round(ripples * fx.intensity);
+  for (let i = 0; i < rippleCount; i++) {
     const x = (fx.rand.next() - 0.5) * 1.36;
     const y = 0.035 + fx.rand.next() * 0.21;
     const offset = fx.rand.next() * TAU;
     const length = 0.06 + 0.12 * fx.rand.next();
+    const z = 0.4 + 0.16 * (i / Math.max(1, rippleCount - 1));
     fx.ribbon({
       name: 'ripples', dur: duration, color: i % 3 ? 'core' : 'secondary',
       head: u => ease.smooth(Math.max(0, Math.min(1, (0.92 - u) / 0.16))),
@@ -57,6 +69,7 @@ function tide(fx: Fx<Params>, calm: boolean) {
         return [
           (width * x + length * (2 * s - 1) + 0.07 * Math.cos(a)) * scale(u),
           (level(u) - 0.095 - y + 0.035 * Math.sin(a + s)) * scale(u),
+          z * scale(u),
         ];
       },
       width: u => scale(u) * (0.053 + 0.034 * Math.cos(phase(u) + offset)),
@@ -118,6 +131,19 @@ export default defineEffect({
         swell: {},
         waterline: {},
         ripples: { glow: 1.85 },
+      },
+    },
+    listingDeck: {
+      about: 'A sharply listing boat is swamped as tall cold waves wash over its deck.',
+      speed: 1.12,
+      colors: { primary: '#1f7a99', secondary: '#0c3d54', core: '#d6f1fa' },
+      params: {
+        rock: 0.36, swell: 0.18, rise: 1.6, cycles: 4.2, width: 2.34, boatSize: 0.92, ripples: 18,
+      },
+      parts: {
+        swell: { offset: [0, 0.1], stretch: [1.06, 1.22] },
+        boat: { offset: [0, -0.05] },
+        waterline: { offset: [0, 0.17], stretch: [1.07, 1.26] },
       },
     },
   },

@@ -91,6 +91,18 @@ export default defineEffect({
       about: 'A slow, quiet wing stretch against a small blue moon.',
       params: { sunSize: .93, span: 1.06, ripples: 22 }, speed: .76, colors: ['#66bbff', '#141a51', '#906cdc'],
     },
+    snowbank: {
+      about: 'A long, slanted bird shadow stretches across a pale snowbank in the last sunset light.',
+      params: { reach: 1.04, span: 1.42, sunSize: 1.32, ripples: 9, unfold: .42, slant: -.4 },
+      speed: .9,
+      colors: ['#e3f1ff', '#2b3f73', '#ff9c70', '#ffd08a'],
+    },
+    seabedDapple: {
+      about: 'Long teal wing shadows sweep over dappled light bands on a shallow seabed.',
+      params: { reach: 1.04, span: 1.44, sunSize: .94, ripples: 23, unfold: .28, slant: .39 },
+      speed: .88,
+      colors: ['#8fe6d2', '#0b3342', '#5cf2c0', '#f2fff2'],
+    },
   },
   build(fx) { dusk(fx, false); },
   reduced(fx) { dusk(fx, true); },

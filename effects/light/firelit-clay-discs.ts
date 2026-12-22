@@ -17,13 +17,13 @@ function build(fx: Fx, calm: boolean) {
   const h = height * k;
   if (fx.look.solid > 0) {
     fx.shape(disc, {
-      name: 'firelight', pos: [0, 0], size: [0.72 * spill * k, 0.17 * spill * k],
+      name: 'firelight', pos: [0, 0, 0], facing: 'floor', size: [0.72 * spill * k, 0.17 * spill * k],
       color: 'primary', color2: 'secondary', close: { size: shut },
       p: { hole: -0.1, radius: u => 0.72 + 0.35 * (heat(u) - 1) },
     });
   } else {
     fx.shape(glow, {
-      name: 'firelight', pos: [0, 0.33 * h], size: [1.38 * spill * k, 1.12 * spill * k],
+      name: 'firelight', pos: [0, 0.33 * h, 0], facing: 'floor', size: [1.38 * spill * k, 1.12 * spill * k],
       color: 'primary', alpha: u => 0.32 * heat(u), glow: 0.85, close: { size: shut },
     });
   }
@@ -38,9 +38,10 @@ function build(fx: Fx, calm: boolean) {
     const side = 2 * lane / (n - 1);
     const x = lane * 1.94 * w;
     const y = (0.75 * side * side - 1.25) * w;
+    const z = (0.55 - 0.92 * side * side) * w;
     const turn = fx.rand.range(-1.1, 1.1);
     fx.shape(firelitTablet, {
-      name: 'discs', pos: [x, y], size: [w, 0.74 * w], close: { ...close, p: { beam: shut } },
+      name: 'discs', pos: [x, y, z], facing: 'floor', size: [w, 0.74 * w], close: { ...close, p: { beam: shut } },
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: {
         depth, stamp: Math.round(stamp), turn,
@@ -50,7 +51,7 @@ function build(fx: Fx, calm: boolean) {
     });
   }
   fx.shape(clayWick, {
-    name: 'flame', pos: [0, 0.91 * h], size: [width * k, h],
+    name: 'flame', pos: [0, 0.91 * h, 0], facing: 'upright', size: [width * k, h],
     color: 'accent', color2: 'primary', color3: 'core', glow: 0.28,
     p: { heat, lean, curl: u => 0.2 * flutter * Math.sin(4 * TAU * u + seed), open: 1 },
     close: { p: { open: shut }, size: keys([0, 1], [0.64, 1], [0.73, 0], [1, 0]) },

@@ -166,6 +166,12 @@ export default defineEffect({
       params: { size: 1.1, lift: 1.0, ripple: 0.9, waves: 1.6, flutter: 3, turn: 0.2, gusts: 0, leaves: 0, shadow: 0.45 },
       parts: { hem: { off: true } },
     },
+    straw: {
+      about: 'A golden woven straw blanket with a fine mat weave, catching a billow in a light draft.',
+      colors: ['#e2c26a', '#a1793a', '#efe0ac', '#f8f0cf'],
+      glow: 0,
+      params: { size: 1.3, lift: 0.85, squares: 14, ripple: 0.8, waves: 2.0, flutter: 1, turn: 0.3, gusts: 2, leaves: 1, shadow: 0.45 },
+    },
   },
   source: 'picnics/checkered-sail',
   build(fx) {

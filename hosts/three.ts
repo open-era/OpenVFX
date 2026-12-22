@@ -202,7 +202,7 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
     budget: { ...options.budget, volumes: Math.min(16, options.budget?.volumes ?? 16), frameMs: undefined } };
   // Effects added later (vfx.add) are warmed as they are added, with the renderer handed over at mount if any.
   const vfx = warmAdded(projectedPlayer({ unit: 1, ...game, yDown: false }, surface?.projection),
-    (added) => renderer.warm(flatWarm(warmList({ ...game, effects: added }, warm)), webgl ? { webgl, camera, target: warmTarget } : undefined));
+    (added) => renderer.warm(flatWarm(warmList({ ...game, effects: added }, warm)), webgl ? { webgl, camera: host.camera, target: warmTarget } : undefined));
   const squash = vfx.options.groundSquash ?? 1;
   scene.add(renderer.object);
   const view: ViewBuffer = { right: [1, 0, 0], up: [0, 1, 0], normal: [0, 0, 1], groundX: [1, 0, 0], groundY: [0, 0, -1], groundN: [0, 1, 0] };
@@ -255,7 +255,7 @@ export function mountThree(THREE: ThreeLib, options: ThreeHostOptions): ThreeHos
       }
       const paths = !!THREE.DataTexture && quality.paths;
       const layout = ground !== 'screen' && quality.preset !== 'lite' && quality.level >= 4 && !quality.initial;
-      const projection = surface?.begin(vfx.time);
+      const projection = surface?.begin();
       const frame = vfx.frame(view, false, {
         reach: layout ? reach : undefined,
         projection: depth?.begin(projection, quality.preset !== 'lite') ?? projection,

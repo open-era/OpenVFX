@@ -48,10 +48,35 @@ export default defineEffect({
     };
     const rig = { reach, angle, lengthX: span * 0.5, halfDepth: depth * 0.5, drop,
       anchorX: span * spacing * 0.5, band: thickness, bays: Math.round(ribs) };
-    fx.shape(slingLoad, { ...body, name: 'web', color: 'primary', color2: 'secondary', color3: 'core', p: { ...rig, part: 0 } });
-    fx.shape(slingLoad, { ...body, name: 'flanges', color: 'secondary', color2: 'primary', color3: 'core', p: { ...rig, part: 1 } });
-    fx.shape(slingLoad, { ...body, name: 'straps', color: 'accent', color2: 'secondary', color3: 'core', p: { ...rig, part: 2 } });
-    fx.shape(slingLoad, { ...body, name: 'liftingEye', color: 'primary', color2: 'secondary', color3: 'core', p: { ...rig, part: 3 } });
+    // Build a 3D wide-flange girder suspended in basket slings that converge at the eye (z = 0).
+    const halfZ = depth * 0.4 * scale;
+    const webZ = depth * 0.045 * scale;
+    const strapZ = halfZ + 0.02 * scale;
+    const tilt = Math.min(0.45, strapZ / ((drop + depth * 0.5) * scale));
+    const rise = Math.sqrt(1 - tilt * tilt);
+    const fy = tilt / rise;
+    const eyeZ = Math.max(0.05, thickness * 0.38) * scale;
+    for (const z of [-webZ, webZ]) {
+      fx.shape(slingLoad, { ...body, pos: [0, -1.05 * scale, z], facing: 'upright',
+        name: 'web', color: 'primary', color2: 'secondary', color3: 'core', p: { ...rig, part: 0 } });
+    }
+    for (let i = -4; i <= 4; i++) {
+      fx.shape(slingLoad, { ...body, pos: [0, -1.05 * scale, (i / 4) * halfZ], facing: 'upright',
+        name: 'flanges', color: 'secondary', color2: 'primary', color3: 'core',
+        p: { ...rig, part: 1, inner: i === 4 ? 0 : 1 } });
+    }
+    for (const side of [-1, 1] as const) {
+      fx.shape(slingLoad, {
+        ...body,
+        pos: [0, -1.05 * rise * scale, side * tilt * 1.05 * scale],
+        facing: [0, side * fy, 1],
+        name: 'straps', color: 'accent', color2: 'secondary', color3: 'core', p: { ...rig, part: 2 },
+      });
+    }
+    for (const z of [-eyeZ, 0, eyeZ]) {
+      fx.shape(slingLoad, { ...body, pos: [0, -1.05 * scale, z], facing: 'upright',
+        name: 'liftingEye', color: 'primary', color2: 'secondary', color3: 'core', p: { ...rig, part: 3 } });
+    }
     fx.sound('hit', { pitch: 0.54, volume: 0.24 });
   },
 });

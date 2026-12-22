@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { spineBlade, spineChannel, spineHoops } from '../../shapes/spine-rings.ts';
+import { spineBlade, spineBladeSolid, spineChannel, spineHoopSolid, spineHoops } from '../../shapes/spine-rings.ts';
 
 type Builder = Parameters<typeof defineEffect>[0]['build'];
 
@@ -11,25 +11,72 @@ function illuminate(fx: Parameters<Builder>[0], calm: boolean) {
   const clock = (u: number) => start + u * beats;
   const motion = calm ? 0.16 : 1;
   const close = { size: keys([0, 1], [0.22, 0.92], [0.68, 0.18], [0.84, 0]) };
+  const ringCount = Math.round(p.count!);
   const hoops = {
-    count: Math.round(p.count!), radius: p.radius!, depth: p.depth!, width: p.width!, motion, clock,
+    count: ringCount, radius: p.radius!, depth: p.depth!, width: p.width!, motion, clock,
   };
-  fx.shape(spineHoops, {
-    name: 'rings', size, dur: 3, close, color: 'secondary', color2: 'accent', color3: 'primary',
-    p: { ...hoops, front: 0 }, glow: 0.45,
+  const ridge = 0.036;
+  const hoopSolid = spineHoopSolid(Math.min(0.11, (p.width! / p.radius!) * 1.15));
+  const hoopAt = (i: number) => {
+    const s = ringCount > 1 ? i / (ringCount - 1) : 0.5;
+    const y = -0.59 + 1.14 * s;
+    const rScale = (u: number) => {
+      const cycle = 0.5 + 0.5 * Math.cos(6.2831853 * (clock(u) - 0.82 * s));
+      const beat = 0.36 + (cycle * cycle * cycle - 0.36) * motion;
+      return size * p.radius! * (0.76 + 0.24 * Math.sin(3.141593 * s)) * (0.77 + 0.38 * beat);
+    };
+    return { y, rScale };
+  };
+  const backFallback = {
+    shape: spineHoops,
+    spec: {
+      size, dur: 3, close, color: 'secondary', color2: 'accent', color3: 'primary',
+      p: { ...hoops, front: 0 }, glow: 0.45,
+    },
+  } as const;
+  const frontFallback = {
+    shape: spineHoops,
+    spec: {
+      size, dur: 3, close, color: 'primary', color2: 'accent', color3: 'core',
+      p: { ...hoops, front: 1 }, glow: 0.58,
+    },
+  } as const;
+  const emptyFallback = {
+    shape: spineHoops,
+    spec: {
+      size, dur: 3, close, color: 'primary', color2: 'accent', color3: 'core',
+      p: { ...hoops, count: 0, front: 1 }, glow: 0.58,
+    },
+  } as const;
+  const h0 = hoopAt(0);
+  fx.mesh({
+    name: 'rings', space: 'view', dur: 3, close, geometry: hoopSolid,
+    size: h0.rScale, pos: [0, h0.y * size, 0],
+    color: 'primary', color2: 'accent', color3: 'core', rim: 0.65, emissive: 0.68,
+    fallback: backFallback,
   });
-  fx.shape(spineBlade, {
-    name: 'blade', size, dur: 3, close, color: 'secondary', color2: 'primary', color3: 'accent',
-    p: { breadth: p.breadth! }, glow: 0,
+  fx.mesh({
+    name: 'blade', space: 'view', dur: 3, close, geometry: spineBladeSolid(p.breadth!, ridge),
+    size, color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.45, emissive: 0,
+    fallback: {
+      shape: spineBlade,
+      spec: { size, dur: 3, close, color: 'secondary', color2: 'primary', color3: 'accent', p: { breadth: p.breadth! }, glow: 0 },
+    },
   });
   fx.shape(spineChannel, {
-    name: 'spine', size, dur: 3, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.3,
+    name: 'spine', size, dur: 3, close, pos: [0, 0, ridge * 1.08 * size], facing: 'upright',
+    color: 'primary', color2: 'accent', color3: 'core', glow: 0.3,
     p: { breadth: p.breadth!, width: p.channel!, motion, clock },
   });
-  fx.shape(spineHoops, {
-    name: 'rings', size, dur: 3, close, color: 'primary', color2: 'accent', color3: 'core',
-    p: { ...hoops, front: 1 }, glow: 0.58,
-  });
+  for (let i = 1; i < ringCount; i++) {
+    const h = hoopAt(i);
+    fx.mesh({
+      name: 'rings', space: 'view', dur: 3, close, geometry: hoopSolid,
+      size: h.rScale, pos: [0, h.y * size, 0],
+      color: 'primary', color2: 'accent', color3: 'core', rim: 0.65, emissive: 0.68,
+      fallback: i === 1 ? frontFallback : emptyFallback,
+    });
+  }
   fx.sound('sparkle', { volume: 0.28 });
 }
 

@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration: 1.65, extent: 1.9, extentMax: 2.5,
-  kind: 'liquid', objects: [], elemental: true,
+  kind: 'debris', objects: [], elemental: true,
   params: {
     radius: { default: 1.85, min: 1.2, max: 2.45, about: 'Half-width of the pool before its rim rolls under.' },
     depth: { default: 0.72, min: 0.5, max: 1, about: 'Depth of the pool in the ground plane relative to its width.' },
@@ -27,6 +27,7 @@ export default defineEffect({
     furnace: { about: 'Thick black scale opens wide over a bright iron melt.', colors: ['#ff882c', '#48232d', '#ffe161', '#fffad5'], params: { gap: 0.46, cells: 2, flow: 1.4 } },
     quicksilver: { about: 'Small bright flakes race apart on a shallow silver puddle.', colors: ['#9ac6e5', '#243756', '#c4efff', '#ffffff'], speed: 1.35, params: { depth: 0.53, cells: 4, shine: 1, rupture: 0.23 } },
     hairline: { about: 'A slow narrow fracture reveals a thin line of metal between broad plates.', speed: 0.82, params: { cells: 1.8, gap: 0.14, rupture: 0.49, flow: 0.5, depth: 0.92 } },
+    mercurySeal: { about: 'Bright mercury shines in the narrow gap between two dark plates as they slide shut and seal it.', reverse: true, colors: ['#92b0cc', '#111a24', '#d8ecfa', '#ffffff'], speed: 0.9, glow: 1.05, params: { gap: 0.14, cells: 1.8, rupture: 0.5, flow: 0.6, shine: 1, gauge: 0.055, depth: 0.8 } },
   },
   build(fx) {
     const { radius, depth, cells, gap, rupture, flow, shine, gauge } = fx.p as Record<

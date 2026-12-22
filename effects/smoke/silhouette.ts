@@ -391,6 +391,34 @@ export default defineEffect({
         wisps: { colors: ['#4faaff', '#2f69cb', '#a0ddff'], opacity: 0.31, size: 2.25 },
       },
     },
+    leaningFog: {
+      about: 'A tall, narrow figure of pale drifting fog leans to one side as it condenses and thins apart.',
+      colors: ['#d3e0e5', '#657883', '#eef6f7'],
+      speed: 0.84,
+      glow: 0.3,
+      params: { height: 1.42, width: 0.74, smoke: 50, rim: 0.055, swirl: 0.72, rise: 0.86, backlight: 0.68, embers: 6 },
+      parts: {
+        embers: { off: true },
+        silhouette: { opacity: 0.62, rotation: 0.32, offset: [0.3, 0] },
+        backlight: { opacity: 0.62, size: 0.9 },
+        smoke: { opacity: 0.78, size: 1.3, rotation: 0.24, offset: [0.18, 0] },
+        wisps: { opacity: 0.7, size: 1.5, rotation: 0.26, offset: [0.2, 0] },
+      },
+    },
+    swayingSteam: {
+      about: 'An upright figure of pale steam condenses out of curling vapour and sways from side to side.',
+      colors: ['#e8f4f2', '#748e97', '#f7fcfb'],
+      speed: 0.92,
+      glow: 0.26,
+      params: { height: 1.38, width: 0.9, smoke: 50, rim: 0.06, swirl: 1.5, rise: 0.86, backlight: 0.72, embers: 6 },
+      parts: {
+        embers: { off: true },
+        silhouette: { colors: ['#f4fbf9', '#6f8a94', '#e9f3f3'], opacity: 0.66 },
+        backlight: { opacity: 0.58, size: 0.92 },
+        smoke: { opacity: 0.64, size: 1.52 },
+        wisps: { opacity: 0.66, size: 1.8 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

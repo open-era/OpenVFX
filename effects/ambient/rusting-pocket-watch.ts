@@ -55,15 +55,32 @@ export default defineEffect({
       front: (u: number) => spread * ease.smooth(phase(u, 0.04, 0.76)),
       turn: (u: number) => sweep * (calm ? 0.2 : ease.out(phase(u, 0.08, 0.52))),
     };
-    const body = { dur: fx.duration, size, glow: 0 };
+    const body = { dur: fx.duration, size, glow: 0, facing: 'upright' as const };
+    const casing = (u: number) => 0.17 * size(u);
     const enamel = fx.recoloured('dial');
-    fx.shape(pocketWatch, { ...body, name: 'dial', color: enamel ? 'secondary' : 'core', color2: enamel ? 'primary' : 'secondary',
-      color3: enamel ? 'accent' : 'gold', p: { ...common, tilt, pass: 0 } });
+    const dialColors = { color: enamel ? 'secondary' : 'core', color2: enamel ? 'primary' : 'secondary', color3: enamel ? 'accent' : 'gold' } as const;
+    // Uniform layered casing slices keep the sagging watch body and winding bow aligned in 3D.
+    const slices = [-0.82, -0.62, -0.41, -0.2, 0];
+    for (const zFactor of slices) {
+      fx.shape(pocketWatch, {
+        ...body, name: 'dial', ...dialColors,
+        pos: (u: number) => [0, 0, zFactor * casing(u)],
+        p: { ...common, tilt, pass: 0 },
+      });
+    }
     const tinted = fx.recoloured('rust');
-    fx.shape(pocketWatch, { ...body, name: 'rust', color: tinted ? 'primary' : 'bad',
-      color2: 'secondary', color3: tinted ? 'accent' : 'gold', p: { ...common, tilt, pass: 1 } });
-    fx.shape(pocketWatch, { ...body, name: 'hands', color: 'accent', color2: 'secondary',
-      color3: 'primary', p: { ...common, tilt, pass: 2 } });
+    fx.shape(pocketWatch, { ...body, name: 'rust', pos: (u: number) => [0, 0, 0.06 * casing(u)],
+      color: tinted ? 'primary' : 'bad', color2: 'secondary', color3: tinted ? 'accent' : 'gold',
+      p: { ...common, tilt, pass: 1 } });
+    fx.ribbon({
+      name: 'hands', dur: fx.duration, segments: 2, color: 'accent', glow: 0,
+      alpha: (u: number) => Math.min(1, size(u) / (0.25 * radius)),
+      width: (u: number) => 0.07 * size(u),
+      path: (s: number, u: number) => [0, 0, s * 0.24 * casing(u)],
+    });
+    fx.shape(pocketWatch, { ...body, name: 'hands', pos: (u: number) => [0, 0, 0.24 * casing(u)],
+      color: 'accent', color2: 'secondary', color3: 'primary',
+      p: { ...common, tilt, pass: 2 } });
     fx.sound('hit', { at: 0.27, pitch: 1.7, volume: 0.11 });
     fx.sound('hit', { at: 1.06, pitch: 1.5, volume: 0.09 });
     fx.sound('hit', { at: 2.16, pitch: 0.72, volume: 0.2 });

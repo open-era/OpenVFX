@@ -41,9 +41,9 @@ export default defineEffect({
       : keys([0, -1.25], [0.12, -1.05], [0.12 + drawTime, 1.23], [0.78, 1.23], [0.96, 0.2]);
     const p = { rows: Math.round(stitches), tension: tension * (calm ? 0.5 : 1), depth, gauge, bow, phase, pull };
     const rot = 0.12 + 0.035 * Math.sin(phase);
-    fx.shape(seamPucker, { name: 'fabric', size, rot, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 0 } });
-    fx.shape(seamPucker, { name: 'folds', size, rot, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 1 } });
-    fx.shape(seamPucker, { name: 'thread', size, rot, color: 'core', color2: 'secondary', color3: 'accent', p: { ...p, layer: 2 } });
+    fx.shape(seamPucker, { name: 'fabric', space: 'ground', pos: [0, 0, 0.015], size, rot, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 0 } });
+    fx.shape(seamPucker, { name: 'folds', space: 'ground', pos: [0, 0, 0.032], size, rot, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 1 } });
+    fx.shape(seamPucker, { name: 'thread', space: 'ground', pos: [0, 0, 0.055], size, rot, color: 'core', color2: 'secondary', color3: 'accent', p: { ...p, layer: 2 } });
     fx.sound('sweep', { at: 0.22, volume: 0.16, pitch: 1.38 });
     fx.sound('hit', { at: (0.12 + drawTime) * 1.8, volume: 0.055, pitch: 1.78 });
   },

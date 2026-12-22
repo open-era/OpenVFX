@@ -2,7 +2,7 @@ import { defineShape } from '../core/define.ts';
 
 // A shallow oblique projection: one unit of depth shifts right .18 and up .14.
 // Sample the same travelling crest on the form face, the top and each row of steel.
-const form = { span: 0.56, seed: 1, phase: 0, wave: 0, level: 0, mineral: 0 };
+const form = { span: 0.56, seed: 1, phase: 0, wave: 0, level: 0, mineral: 0, oblique: 1 };
 const casting = `
 float crest(float x) {
   return p_level - 0.075 + p_wave * (sin(x * 8.0 + p_phase)
@@ -18,11 +18,11 @@ export const castFace = defineShape({
   name: 'rebar-cast-face', about: 'Front and return of the cast with embedded aggregate and a wet lip.',
   params: { ...form, grain: 19 },
   glsl: casting + `vec4 shape(vec2 uv) {
-  float x = uv.x + 0.09;
-  float depth = clamp((x - p_span) / 0.18, 0.0, 1.0);
+  float x = uv.x + 0.09 * p_oblique;
+  float depth = p_oblique > 0.5 ? clamp((x - p_span) / 0.18, 0.0, 1.0) : 0.0;
   float y = uv.y - depth * 0.14;
   float rim = crest(min(x,p_span)) - y;
-  float edge = max(-p_span - x, x - p_span - 0.18);
+  float edge = p_oblique > 0.5 ? max(-p_span - x, x - p_span - 0.18) : abs(x) - p_span;
   float d = max(edge,max(-0.845-y,-rim));
   vec2 cell = vec2(x + y*0.29,y) * p_grain + p_seed;
   float rock = hash21(floor(cell));
@@ -30,13 +30,14 @@ export const castFace = defineShape({
   float pit = length(pebble * vec2(0.87,1.32)) - 0.26 * rock*rock;
   float grit = vnoise(cell * 0.7);
   float shade = 0.24 + 0.14 * grit + 0.18 * (y + 0.84);
-  shade += 0.13 * smoothstep(0.01,0.04,rim) - 0.19 * smoothstep(0.0,0.016,x-p_span);
-  shade += 0.18 * (1.0-smoothstep(0.0,0.024,abs(x-p_span)));
+  shade += 0.13 * smoothstep(0.01,0.04,rim) - 0.19 * smoothstep(0.0,0.016,x-p_span) * p_oblique;
+  shade += 0.18 * (1.0-smoothstep(0.0,0.024,abs(x-p_span))) * p_oblique;
   vec3 body = mix(c1,c0,clamp(shade,0.0,1.0));
   body = mix(body,c2,0.21 + 0.09 * grit);
   body *= 1.0 - (0.38 + 0.16*grit) * (1.0 - smoothstep(-0.04,0.025,pit));
   body *= 0.91 + 0.14*vnoise(vec2(x*4.0, y*7.0+p_seed));
-  body *= 1.0 - 0.19 * smoothstep(0.0,0.014,x-p_span) - 0.18 * depth - 0.21 * (1.0-smoothstep(0.0,0.06,rim));
+  body *= 1.0 - (0.19 * smoothstep(0.0,0.014,x-p_span) + 0.18 * depth) * p_oblique - 0.21 * (1.0-smoothstep(0.0,0.06,rim));
+  body *= 1.0 - 0.12 * smoothstep(p_span - 0.045, p_span, abs(x)) * (1.0 - p_oblique);
   return vec4(inked(stone(body), d*3.1),fillw(d,0.08)*smoothstep(-0.77,-0.73,p_level));
 }`,
 });
@@ -45,6 +46,16 @@ export const castSurface = defineShape({
   name: 'rebar-slurry', about: 'The wet top of the pour with short wandering reflection streaks.',
   params: form,
   glsl: casting + `vec4 shape(vec2 uv) {
+  if (p_oblique < 0.5) {
+    float c = crest(uv.x);
+    float d = max(abs(uv.x) - p_span, max(c - uv.y - 0.008, uv.y - (c + 0.036)));
+    float z = clamp((uv.y - c) / 0.036, 0.0, 1.0);
+    vec2 flow = vec2(6.0*uv.x+p_seed + 0.4*p_phase, z*3.5 + 0.35*sin(uv.x*12.0+p_phase));
+    float streak = vnoise(flow);
+    float gleam = smoothstep(0.58,0.74,streak) + 0.7*(1.0-smoothstep(0.0,0.016,abs(uv.y-c)));
+    vec3 wet = mix(mix(c1,c0,0.38),c2,clamp(0.19+0.31*streak+gleam,0.0,1.0));
+    return vec4(inked(stone(wet),d*4.0),fillw(d,0.06)*smoothstep(-0.77,-0.73,p_level));
+  }
   float x = uv.x + 0.09;
   float nearZ = clamp((x-p_span)/0.18,0.0,1.0);
   float farZ = clamp((x+p_span)/0.18,0.0,1.0);

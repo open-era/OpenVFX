@@ -15,12 +15,17 @@ function draw(calm: boolean) {
     const front = (u: number) => calm ? 0.82 + 0.44 * ease.smooth(clamp01(u / 0.62)) :
       1.24 * ease.inOut(clamp01((u - 0.09) / tearTime));
     const p = { depth, gap, front, grain: 2 + fx.rand.next() * 21, turn: corner };
-    const sheet = { size, rot: tilt, dur: duration, glow: 0 };
-    fx.shape(paperFoldFray, { ...sheet, name: 'paper', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 0 } });
-    fx.shape(paperFoldFray, { ...sheet, name: 'rules', color: 'accent', color2: 'secondary', p: { ...p, layer: 1 } });
-    fx.shape(paperFoldFray, { ...sheet, name: 'split', color: 'core', color2: 'accent', color3: 'primary', p: { ...p, layer: 2 } });
+    const sheet = { size, rot: tilt, dur: duration, glow: 0, facing: 'upright' as const };
+    const peel = (u: number) => ease.outCubic(clamp01(front(u) / 0.8));
+    const backZ = (u: number) => (-0.015 - 0.055 * peel(u)) * size(u);
+    const frontZ = (u: number) => (0.015 + 0.065 * peel(u)) * size(u);
+    // Split the doubled sheet so the front ply and its ruling peel forward in 3D as the tear advances.
+    fx.shape(paperFoldFray, { ...sheet, name: 'paper', pos: u => [0, 0, backZ(u)], color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 0, ply: 1 } });
+    fx.shape(paperFoldFray, { ...sheet, name: 'split', pos: u => [0, 0, 0.005 * size(u)], color: 'core', color2: 'accent', color3: 'primary', p: { ...p, layer: 2 } });
+    fx.shape(paperFoldFray, { ...sheet, name: 'paper', pos: u => [0, 0, frontZ(u)], color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 0, ply: 2 } });
+    fx.shape(paperFoldFray, { ...sheet, name: 'rules', pos: u => [0, 0, frontZ(u) + 0.014 * size(u)], color: 'accent', color2: 'secondary', p: { ...p, layer: 1 } });
 
-    // Each tuft has a broad peeled sliver and a finer strand with its own bend.
+    // Each tuft has a broad peeled sliver and a finer strand with its own 3D curl out of the split seam.
     const count = Math.round(fibers * Math.sqrt(fx.intensity));
     for (let i = 0; i < count; i++) {
       const t = (i + 0.2 + 0.6 * fx.rand.next()) / count;
@@ -31,6 +36,7 @@ function draw(calm: boolean) {
         const drift = lean + strand * (0.38 - fx.rand.next() * 0.76);
         const height = reach * (strand ? 0.55 : 1);
         const bend = (fx.rand.next() - 0.5) * curl;
+        const curlZ = (fx.rand.next() - 0.5) * curl * (strand ? 0.9 : 1.15);
         const width = (strand ? 0.027 : 0.054) * (0.72 + 0.62 * fx.rand.next());
         const sprout = (u: number) => ease.outCubic(clamp01((front(u) - t) / 0.26));
         const fiberLife = 0.94;
@@ -48,7 +54,9 @@ function draw(calm: boolean) {
             const room = 0.85 - Math.sign(sweep) * root;
             const x = root + room * Math.tanh(sweep / room);
             const y = 0.33 + k * (height * s * (1 - Math.abs(bend) * s * s * 0.82) + gap * (s - 0.38));
-            return [scale * (x * cos - y * sin), scale * (x * sin + y * cos)];
+            const baseZ = (strand ? 0.02 : -0.02) * peel(u);
+            const z = baseZ + k * s * height * (curlZ * (0.65 + s * 1.15) + flex * 0.65);
+            return [scale * (x * cos - y * sin), scale * (x * sin + y * cos), scale * z];
           },
         });
       }

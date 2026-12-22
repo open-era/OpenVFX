@@ -463,6 +463,17 @@ export default defineEffect({
       speed: 0.65,
       glow: 1.4,
     },
+    redBarsClimb: {
+      about: 'Eight narrow, tightly stacked red bars rise as one solid column climbing upward from the base.',
+      colors: ['#ff3030', '#7c1114', '#ff7a45', '#ffe2cf'],
+      params: {
+        frameCount: 8, frameSpacing: 0.22, paneWidth: 1.02, frameOpacity: 0.94,
+        edgeHairline: 1.65, pulseSpeed: 3, spineGlow: 0, dataSparks: 0,
+      },
+      parts: { spineBeams: { off: true }, stackSparks: { off: true } },
+      speed: 1.35,
+      glow: 1.2,
+    },
   },
   build(fx) {
     make(fx, false);

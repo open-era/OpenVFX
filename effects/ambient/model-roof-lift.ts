@@ -49,16 +49,16 @@ export default defineEffect({
       return lift * travel * scale(u);
     };
     fx.shape(modelShell, {
-      name: 'facade', dur, size: [width, u => 0.66 * height(u)], pos: u => [0, -0.15 * height(u)],
+      name: 'facade', dur, facing: 'upright', size: [width, u => 0.66 * height(u)], pos: u => [0, -0.15 * height(u), 0],
       color: 'primary', color2: 'secondary', color3: 'accent', p: { wall, windows: Math.round(windows) }, glow: 0,
     });
     fx.shape(modelRooms, {
-      name: 'rooms', dur, size: [width, u => 0.48 * height(u)],
+      name: 'rooms', dur, facing: 'upright', size: [width, u => 0.48 * height(u)], pos: u => [0, 0, 0.045 * height(u)],
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
       p: { split, rug, daylight: u => calm ? 1 : ease.out(unit(progress(u) * 1.25)) },
     });
     fx.shape(modelRoof, {
-      name: 'lid', dur, size: [width, u => 0.605 * height(u)], pos: u => [0, raised(u) + 0.03 * height(u)],
+      name: 'lid', dur, facing: 'upright', size: [width, u => 0.605 * height(u)], pos: u => [0, raised(u) + 0.03 * height(u), 0.1 * height(u) + 0.09 * raised(u)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { courses: Math.round(courses), grip, seam },
     });

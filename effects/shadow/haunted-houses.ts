@@ -50,11 +50,14 @@ function buildStair(fx: Fx<Params>, calm: boolean): void {
   const closeFast = keys([0, 1], [0.22, 0]);
   const closeStair = keys([0, 1], [0.15, 1], [0.85, 0]);
 
-  // ---- the stair, with its banister and the hall floor (standing object part)
-  fx.shape(hauntedStair, {
-    name: 'stair', pos: [0, 0], size: Q, color: 'secondary', color2: 'accent', color3: 'core',
-    close: { size: closeStair },
-  });
+  // ---- the stair, with front, mid and back upright walls across Z so the treads read with real depth
+  for (const [sz, sa] of [[0.34, 1], [0, flat ? 1 : 0.72], [-0.34, flat ? 1 : 0.82]] as const) {
+    fx.shape(hauntedStair, {
+      name: 'stair', facing: 'upright', pos: [0, 0, sz], size: Q, alpha: sa,
+      color: 'secondary', color2: 'accent', color3: 'core',
+      close: { size: closeStair },
+    });
+  }
 
   const gap = 0.18;
   const life = Math.max(0.45, Math.min(1.15, D - 0.12 * nr));
@@ -68,8 +71,8 @@ function buildStair(fx: Fx<Params>, calm: boolean): void {
     // ---- the foot lands: a crisp tread flash (flat-safe disc, never soft glow) and a soft light pulse
     const flashDur = Math.min(0.24, D * 0.28);
     fx.shape(disc, {
-      name: 'impact', at: stepAt, dur: PERIOD,
-      pos: [tread[0], tread[1] + 0.03],
+      name: 'impact', facing: 'upright', at: stepAt, dur: PERIOD,
+      pos: [tread[0], tread[1] + 0.03, 0],
       size: [
         (u) => {
           const lt = clamp01((u * PERIOD) / flashDur);
@@ -103,9 +106,10 @@ function buildStair(fx: Fx<Params>, calm: boolean): void {
       const scaleCurve = flat
         ? keys([0, 0.35], [0.15, 1], [0.75, 1], [1, 0])
         : keys([0, 0.4], [0.15, 1], [0.8, 1], [1, 0.35]);
+      const rz = (i - (nr - 1) * 0.5) * 0.16;
       fx.shape(ring, {
-        name: 'dustRings', at: stepAt, dur: PERIOD,
-        pos: (u) => [tread[0], tread[1] + 0.04 + fx.p.lift * 0.26 * ease.outCubic(t(u)) * Math.sqrt(wt())],
+        name: 'dustRings', facing: 'upright', at: stepAt, dur: PERIOD,
+        pos: (u) => [tread[0], tread[1] + 0.04 + fx.p.lift * 0.26 * ease.outCubic(t(u)) * Math.sqrt(wt()), rz * (1 + 0.25 * t(u))],
         size: [
           (u) => live(u) * (0.17 + 0.50 * fx.p.reach * Math.sqrt(wt()) * (1 + 0.12 * i) * ease.outCubic(t(u) ** 0.8)) * scaleCurve(t(u)),
           (u) => live(u) * (0.06 + 0.25 * fx.p.reach * Math.sqrt(wt()) * ease.outCubic(t(u))) * scaleCurve(t(u)),
@@ -129,6 +133,7 @@ function buildStair(fx: Fx<Params>, calm: boolean): void {
         count: (calm ? 7 : 18) * fx.p.dust * fx.intensity, emit: 0.06,
         life: [0.5, Math.min(1.15, D * 0.85)],
         from: { shape: 'line', from: [tread[0] - treadW, tread[1] + 0.02], to: [tread[0] + treadW, tread[1] + 0.02] },
+        depthOffset: (pt) => (pt.r[0] - 0.5) * 0.68,
         dir: Math.PI / 2, spread: 2.0,
         speed: [0.55 * fx.p.lift * Math.sqrt(fx.p.weight), 1.65 * fx.p.lift * Math.sqrt(fx.p.weight)],
         drag: 1.5, gravity: 0.9,
@@ -163,8 +168,12 @@ function buildStair(fx: Fx<Params>, calm: boolean): void {
         ? keys([0, 0.35], [0.12, 1], [0.78, 1], [1, 0])
         : keys([0, 0.45], [0.1, 1], [0.72, 1], [1, 0.15]);
       fx.shape(ring, {
-        name: 'ripples', at: stepAt, dur: PERIOD,
-        pos: (u) => where(t(u)).pos, rot: (u) => where(t(u)).rot,
+        name: 'ripples', facing: 'upright', at: stepAt, dur: PERIOD,
+        pos: (u) => {
+          const w = where(t(u)).pos;
+          return [w[0], w[1], 0.39];
+        },
+        rot: (u) => where(t(u)).rot,
         size: [
           (u) => live(u) * 0.16 * Math.sqrt(wt()) * wide(t(u)),
           (u) => live(u) * 0.42 * Math.sqrt(wt()) * wide(t(u)),
@@ -184,7 +193,7 @@ function buildStair(fx: Fx<Params>, calm: boolean): void {
     const floorLive = (u: number): number => (u * PERIOD >= arrive && u * PERIOD < arrive + floorDur ? 1 : 0);
     const floorScale = flat ? keys([0, 0.45], [0.2, 1], [0.75, 1], [1, 0]) : keys([0, 1], [0.72, 1], [1, 0.25]);
     fx.shape(ring, {
-      name: 'ripples', at: stepAt, dur: PERIOD, pos: floorPos,
+      name: 'ripples', facing: 'upright', at: stepAt, dur: PERIOD, pos: [floorPos[0], floorPos[1], 0.39],
       size: [
         (u) => floorLive(u) * (0.14 + 0.36 * Math.sqrt(wt()) * ease.outCubic(open(u))) * floorScale(open(u)),
         (u) => floorLive(u) * (0.07 + 0.18 * Math.sqrt(wt()) * ease.outCubic(open(u))) * floorScale(open(u)),

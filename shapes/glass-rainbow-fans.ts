@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const prismPane = defineShape({
   name: 'prism-pane',
   about: 'Clear glass with polished edges and a pair of sloping reflected highlights.',
-  params: { bevel: 0.025, slide: 0 },
+  params: { bevel: 0.025, slide: 0, edgeOnly: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = abs(uv) - vec2(0.89, 0.68);
   float d = length(max(q, 0.0)) + min(max(q.x,q.y), 0.0) - 0.055;
@@ -17,6 +17,10 @@ export const prismPane = defineShape({
   float glint = smoothstep(0.24, 0.75, abs(slope));
   vec3 rim = mix(c0, c1, glint);
   rim = mix(rim, c2, smoothstep(0.63, 0.9, abs(slope)) * fillw(edge, 0.06));
+  if (p_edgeOnly > 0.5) {
+    float ea = EDGE < 0.2 ? stroke(d + p_bevel * 0.5, p_bevel) : stroke(d + p_bevel * 0.5, p_bevel) * 0.62;
+    return vec4(rim, ea);
+  }
   float a = EDGE < 0.2 ? max(bevel, shine * step(0.44,abs(uv.y))) : max(bevel * 0.72, shine * 0.17 + fill(d) * 0.055);
   return vec4(mix(rim, c1, shine), a);
 }`,

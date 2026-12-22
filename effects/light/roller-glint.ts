@@ -1,5 +1,5 @@
 import { defineEffect, fall, TAU } from '../../core/index.ts';
-import { turnedRoller, rollerSheen, rollerFlare } from '../../shapes/roller-glint.ts';
+import { buildRollerGlintMesh, buildRollerMesh, buildRollerSheenMesh, turnedRoller, rollerSheen, rollerFlare } from '../../shapes/roller-glint.ts';
 
 export default defineEffect({
   id: 'light.roller-glint',
@@ -36,6 +36,19 @@ export default defineEffect({
       about: 'A bright pinpoint races over a finely grooved high-speed roller.',
       speed: 1.48, params: { grooves: 9, skew: 0.12, travel: 0.56, flare: 0.76, spread: 0.09 },
     },
+    cloudDrum: {
+      about: 'A pale blue-white cloud drum rolls slowly under broad, shimmering highlights.',
+      colors: ['#d6e7ff', '#7b93cc', '#ffb9d6', '#ffffff'],
+      saturation: 1.15, glow: 1.45, speed: 0.58,
+      parts: { glint: { colors: '#fff4d6', glow: 1.5 } },
+      params: { length: 1.26, radius: 0.9, depth: 0.52, grooves: 3, spread: 0.21, skew: 0.16, travel: 0.9, flare: 0.42 },
+    },
+    ratchet: {
+      about: 'A brushed steel roller clicks forward in visible steps, holding each turn before the next advance.',
+      colors: ['#9aa8b8', '#3f4c5e', '#d8e6f2', '#ffffff'],
+      speed: 0.5, fps: 4, brightness: 1.05,
+      params: { length: 1.18, radius: 0.82, depth: 0.48, grooves: 5, spread: 0.15, skew: 0.24, travel: 0.64, flare: 0.48 },
+    },
   },
   build(fx) {
     const { length, radius, depth, grooves, spread, skew, travel, flare } = fx.p as Record<
@@ -53,23 +66,54 @@ export default defineEffect({
     const angle = (u: number) => 1.46*pass(u) + 1.72*pass(u)**5;
     const along = (u: number) => offset + 0.51*pass(u);
     const latitude = (u: number) => angle(u) + skew*along(u);
-    fx.shape(turnedRoller, {
-      name: 'roller', size, close, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { cap, grooves: Math.round(grooves), spin: u => phase + (calm ? 0 : TAU*u) },
+    const glintSize = (u: number) => flare * k * Math.max(0, 1 - Math.pow(pass(u) / 0.76, 2)) ** 2 * (calm ? 0.57 : 1);
+    const sheenAlpha = (u: number) => {
+      const a = angle(u);
+      return Math.abs(a) < 1.55 ? Math.max(0, Math.cos(a * 0.95)) ** 0.45 : 0;
+    };
+    const glintRec = fx.recoloured('glint');
+    fx.mesh({
+      name: 'roller', size: 1, close, variation: 0,
+      geometry: buildRollerMesh(length, radius, Math.round(grooves)),
+      color: 'primary', color2: 'secondary', color3: 'accent', emissive: 0.05, rim: 0.48,
+      fallback: {
+        shape: turnedRoller,
+        spec: { name: 'roller', size, close, color: 'primary', color2: 'secondary', color3: 'accent',
+          p: { cap, grooves: Math.round(grooves), spin: u => phase + (calm ? 0 : TAU * u) } },
+      },
     });
-    fx.shape(rollerSheen, {
-      name: 'sheen', size, close, color: 'core', color2: 'primary', color3: 'accent', glow: 0.37,
-      p: { cap, angle, skew, spread: spread*k },
+    fx.mesh({
+      name: 'sheen', size: 1, close, variation: 0,
+      geometry: buildRollerSheenMesh(length, radius, skew, spread * k),
+      pos: u => [0, -radius * 1.05 * Math.cos(angle(u)), radius * 1.05 * Math.sin(angle(u))],
+      color: 'core', color2: 'primary', color3: 'accent', emissive: 0.72, rim: 0.28, alpha: sheenAlpha,
+      fallback: {
+        shape: rollerSheen,
+        spec: { name: 'sheen', size, close, color: 'core', color2: 'primary', color3: 'accent', glow: 0.37,
+          p: { cap, angle, skew, spread: spread * k } },
+      },
     });
-    fx.shape(rollerFlare, {
-      name: 'glint', color: 'core', color2: 'accent', color3: fx.recoloured('glint') ? 'primary' : 'light', glow: 0.65,
-      // Offset in the shape's frame so a mid-pass stop shrinks the entire assembly together.
-      size: w*1.08, close,
-      p: {
-        waist: 0.29, turn: u => -0.48 + 0.42*pass(u),
-        x: u => (along(u) - cap*Math.cos(latitude(u))) / 1.08,
-        y: u => radius*Math.sin(latitude(u)) / (w*1.08),
-        radius: u => flare*k*Math.max(0, 1 - Math.pow(pass(u)/0.76, 2))**2 * (calm ? 0.57 : 1) / (w*1.08),
+    fx.mesh({
+      name: 'glint', size: glintSize, close, variation: 0, tilt: u => 0.48 - 0.42 * pass(u),
+      geometry: buildRollerGlintMesh(),
+      pos: u => {
+        const lat = latitude(u);
+        return [along(u) * w - radius * depth * Math.cos(lat) * 0.28, -radius * 1.12 * Math.cos(lat), radius * 1.12 * Math.sin(lat)];
+      },
+      color: 'core', color2: 'accent', color3: glintRec ? 'primary' : 'light', emissive: 0.92, rim: 0.28,
+      fallback: {
+        shape: rollerFlare,
+        spec: {
+          name: 'glint', color: 'core', color2: 'accent', color3: glintRec ? 'primary' : 'light', glow: 0.65,
+          // Offset in the shape's frame so a mid-pass stop shrinks the entire assembly together.
+          size: w * 1.08, close,
+          p: {
+            waist: 0.29, turn: u => -0.48 + 0.42 * pass(u),
+            x: u => (along(u) - cap * Math.cos(latitude(u))) / 1.08,
+            y: u => radius * Math.sin(latitude(u)) / (w * 1.08),
+            radius: u => glintSize(u) / (w * 1.08),
+          },
+        },
       },
     });
     fx.sound('sparkle', { at: 0.94, volume: 0.14, pitch: 1.13 });

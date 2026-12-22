@@ -1,4 +1,4 @@
-import { clamp01, defineEffect, ease, fall, keys, ramp, type Fx, type Vec2 } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, fall, keys, ramp, type Fx, type Vec3 } from '../../core/index.ts';
 import { glow, ring } from '../../shapes/basic.ts';
 import { scorePanel, scoreTile } from '../../shapes/scoreboard-tile.ts';
 
@@ -10,10 +10,12 @@ function transfer(fx: Fx<Parameter>, reduced: boolean) {
   const launch = 0.14;
   const arrival = launch + airtime;
   const end = arrival + 0.34;
-  const target: Vec2 = [gap / 2, 0];
-  const path = (s: number): Vec2 => [gap * (s - 0.5), height * 4 * s * (1 - s)];
+  // The two counters stand at different depths, and the tile's arc bows out toward the viewer between them.
+  const zA = -0.09 * gap, zB = 0.09 * gap, bow = 0.28 * height;
+  const target: Vec3 = [gap / 2, 0, zB];
+  const path = (s: number): Vec3 => [gap * (s - 0.5), height * 4 * s * (1 - s), zA + (zB - zA) * s + bow * 4 * s * (1 - s)];
   const progress = (u: number) => clamp01((end * u - launch) / airtime);
-  const pos = (u: number): Vec2 => path(reduced ? 0.5 : progress(u));
+  const pos = (u: number): Vec3 => path(reduced ? 0.5 : progress(u));
   const scale = keys([0, 0], [launch, 0.45], [launch + airtime * 0.22, 1],
     [arrival - airtime * 0.18, 1], [arrival, 0.8], [arrival + 0.13, 0]);
   const size = (u: number) => tileSize * k * scale(end * u);
@@ -24,7 +26,8 @@ function transfer(fx: Fx<Parameter>, reduced: boolean) {
       [hit + 0.18, 1], [end - 0.13, 1], [end - 0.025, 0]);
     const width = (u: number) => panelSize * pop(end * u);
     fx.shape(scorePanel, {
-      name: 'scoreboards', dur: end, pos: [side * gap / 2, 0], size: [width, u => width(u) * 0.73],
+      name: 'scoreboards', dur: end, pos: [side * gap / 2, 0, side < 0 ? zA : zB], facing: 'upright',
+      size: [width, u => width(u) * 0.73],
       color: side < 0 ? 'primary' : 'accent', color2: 'secondary', color3: 'core',
       p: { digit: u => end * u < hit ? (side < 0 ? 9 : 8) : (side < 0 ? 8 : 9) },
     });
@@ -53,14 +56,15 @@ function transfer(fx: Fx<Parameter>, reduced: boolean) {
   });
 
   fx.shape(ring, {
-    name: 'pulse', pos: target, at: arrival, dur: 0.28, size: panelSize * 1.5 * k,
+    name: 'pulse', pos: target, facing: 'upright', at: arrival, dur: 0.28, size: panelSize * 1.5 * k,
     color: 'accent', color2: 'primary', glow: 0.35,
     p: { radius: ramp(reduced ? 0.72 : 0.3, 0.88, ease.outCubic), width: ramp(0.16, 0, ease.out) },
     alpha: fall(0.7),
   });
   if (!reduced) {
     fx.sprites({
-      name: 'sparks', at: arrival, from: { shape: 'ring', at: target, r: 0.76 * panelSize },
+      name: 'sparks', at: arrival, from: { shape: 'ring', at: [target[0], target[1]], r: 0.76 * panelSize },
+      depthOffset: p => zB + (p.r[3] - 0.5) * 1.4 * panelSize,
       count: sparks * fx.intensity, life: [0.16, 0.32], speed: [2.8, 5.3], drag: 5,
       sprite: 'spark', aspect: 2.2, size: [0.055, 0.085], sizeOver: fall(0.3),
       color: ['core', 'accent', 'primary'], glow: 0.6,

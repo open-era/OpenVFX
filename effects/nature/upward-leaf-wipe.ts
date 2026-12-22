@@ -42,11 +42,17 @@ export default defineEffect({
     const p = { pairs: Math.round(pairs), span, fullness, bend, phase, front, band, arch };
     const leaf = fx.recoloured('leaves');
     const dye = fx.recoloured('pigment');
-    fx.shape(leafSprig, { name: 'leaves', dur, size, p, color: leaf ? 'primary' : 'good',
+    // Identical dark slices behind the sprig give the leaves body in depth; they sit exactly behind the front leaf
+    // outline, so 2D shows nothing of them. The pigment coat and the glints ride in front of the leaf surface.
+    for (const z of [-0.22, -0.11]) {
+      fx.shape(leafSprig, { name: 'leaves', dur, size, pos: [0, 0, z * radius], facing: 'upright',
+        p, color: 'dark', color2: 'dark', color3: 'dark', glow: 0 });
+    }
+    fx.shape(leafSprig, { name: 'leaves', dur, size, pos: [0, 0, 0], facing: 'upright', p, color: leaf ? 'primary' : 'good',
       color2: leaf ? 'accent' : 'gold', color3: 'core', glow: 0 });
-    fx.shape(leafSprig, { name: 'pigment', dur, size, p: { ...p, coat: 1 }, color: dye ? 'secondary' : 'bad',
+    fx.shape(leafSprig, { name: 'pigment', dur, size, pos: [0, 0, 0.04 * radius], facing: 'upright', p: { ...p, coat: 1 }, color: dye ? 'secondary' : 'bad',
       color2: dye ? 'accent' : 'gold', color3: 'core', glow: 0 });
-    fx.shape(leafCrest, { name: 'crest', dur, size, p: { front, span, arch, phase, glint: fx.reduced ? glint * 0.55 : glint },
+    fx.shape(leafCrest, { name: 'crest', dur, size, pos: [0, 0, 0.1 * radius], facing: 'upright', p: { front, span, arch, phase, glint: fx.reduced ? glint * 0.55 : glint },
       color: fx.recoloured('crest') ? 'accent' : 'gold', color2: 'core', glow: fx.reduced ? 0 : 0.28,
       alpha: u => fx.look.solid > 0 ? 1 : ease.smooth(clamp01((front(u) + 0.96) / 0.24)) * ease.smooth(clamp01((0.95 - front(u)) / 0.21)) });
     fx.sound('sweep', { at: 0.32 + travel * 0.16, volume: 0.17, pitch: 1.05 });

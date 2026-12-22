@@ -13,7 +13,7 @@ import { defineShape } from '../core/define.ts';
 export const verdurePlainSplit = defineShape({
   name: 'verdure-plain-split',
   about: 'A 3/4 perspective plain slab split by a bright advancing knife-edge seam between lush turf and bare stone.',
-  params: { scale: 1, phase: 0, edgeW: 1, depth: 1, surge: 1, px: 0 },
+  params: { scale: 1, phase: 0, edgeW: 1, depth: 1, surge: 1, px: 0, base: 0 },
   glsl: `float slabHash(vec2 id) {
   vec2 q = fract(id * vec2(0.1031, 0.1030));
   q += dot(q, q.yx + 33.33);
@@ -43,9 +43,15 @@ vec4 shape(vec2 uv) {
   float maskSlab = mix(fillw(dSlab, 0.24), step(dSlab, 0.0), hard);
   float maskTop = mix(fillw(sdTop, 0.24), step(sdTop, 0.0), hard);
   float edgeFade = (1.0 - smoothstep(0.80, 0.94, abs(p.x))) * (1.0 - smoothstep(0.80, 0.94, abs(p.y)));
-  float haloAmt = (1.0 - cel) * halo(max(dSlab, 0.0), 0.10) * 0.36 * edgeFade;
+  float haloAmt = (1.0 - p_base) * (1.0 - cel) * halo(max(dSlab, 0.0), 0.10) * 0.36 * edgeFade;
   float a = clamp(max(maskSlab, haloAmt), 0.0, 1.0);
   if (a <= 0.002) return vec4(c0, 0.0);
+  if (p_base > 0.5) {
+    float sa = clamp(0.06 + 0.04 * p_surge, 0.06, 0.14);
+    float frontBase = 0.05 - 0.14 * p.y + sa * sin(p_phase * 6.2831853) + 0.045 * sin(p.y * 6.0 - p_phase * 6.2831853);
+    vec3 bedrock = mix(c1 * 0.42, c0 * 0.44, step(p.x, frontBase));
+    return vec4(bedrock, maskSlab);
+  }
 
   // Diagonal 3/4 advancing knife-edge seam with organic traveling wave (exact period over p_phase in [0, 1]).
   float tau = 6.2831853;

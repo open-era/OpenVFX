@@ -266,6 +266,8 @@ export default defineEffect({
   id: 'liquid.airport-lounge-tea-urn',
   title: 'Airport Lounge Tea Urn',
   category: 'liquid',
+  kind: 'liquid',
+  objects: ['cup', 'tap'],
   source: 'airport-lounge-tea-urn/lounge-urn-tap-curl',
   use: 'A brass lounge urn tap opens to pour a glossy stream of hot water into a porcelain teacup while a pale column of steam twists loosely above the rim; place at the cup resting spot.',
   find: {
@@ -320,6 +322,18 @@ export default defineEffect({
       about: 'A brisk cool-blue tap pour with a strong stream, broad ripples and minimal thin vapour.',
       colors: ['#38bdf8', '#0c4a6e', '#bae6fd', '#f0f9ff'],
       params: { tapFlow: 1.6, ripples: 1.65, steamThickness: 0.5, puffs: 4, droplets: 22 },
+    },
+    fizzySoda: {
+      about: 'A brisk tangerine soda-pump pour with a full strong stream, no steam, wide fizz ripples and a heavy spatter of bright droplets bursting off the surface.',
+      colors: ['#ff6a00', '#8a2c00', '#ffb703', '#fffdf5'],
+      speed: 1.15,
+      intensity: 1.2,
+      glow: 1.2,
+      params: { tapFlow: 2, droplets: 32, ripples: 1.8, puffs: 0, steamThickness: 0.45, curlTightness: 0.4, steamHeight: 0.6 },
+      parts: {
+        steam: { off: true },
+        droplets: { size: 1.6, glow: 1.5 },
+      },
     },
   },
   build(fx) {

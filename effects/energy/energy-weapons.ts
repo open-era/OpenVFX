@@ -1,6 +1,6 @@
 import { defineEffect, ease, fade, keys, ramp, Rng, TAU } from '../../core/index.ts';
 import type { Fx, Pen, SimIo } from '../../core/index.ts';
-import { disc, glow } from '../../shapes/basic.ts';
+import { disc, glow, ring } from '../../shapes/basic.ts';
 
 type Params = 'reach' | 'beamWidth' | 'dust' | 'lensCurve' | 'flare' | 'afterglow' | 'drift' | 'haze' | 'spot';
 
@@ -42,6 +42,62 @@ interface State { motes: Mote[]; t: number }
 /** The beam: straight from the pointer, bending to one side as the lens takes it, `lens` units at the far end. */
 const bend = (x: number, reach: number, lens: number): number => lens * (x / reach) ** 2;
 
+/**
+ * Stepped laser emitter housing in mesh local `[right, away, up]` units pointing along `+X`,
+ * with its muzzle aperture seated at `x = 0` (`x` from `-0.82` to `0`, 12 segments, 192 triangles).
+ */
+function buildEmitterBarrel(): { readonly kind: 'custom'; readonly positions: number[]; readonly indices: number[] } {
+  const stations: readonly (readonly [number, number])[] = [
+    [-0.82, 0.14],
+    [-0.76, 0.21],
+    [-0.54, 0.21],
+    [-0.48, 0.16],
+    [-0.40, 0.25],
+    [-0.30, 0.25],
+    [-0.18, 0.15],
+    [0.00, 0.11],
+  ];
+  const segs = 12;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const [x, r] of stations) {
+    for (let j = 0; j < segs; j += 1) {
+      const a = (j * TAU) / segs;
+      positions.push(x, r * Math.cos(a), r * Math.sin(a));
+    }
+  }
+  const ringCount = stations.length;
+  for (let i = 0; i < ringCount - 1; i += 1) {
+    const r0 = i * segs;
+    const r1 = (i + 1) * segs;
+    for (let j = 0; j < segs; j += 1) {
+      const jn = (j + 1) % segs;
+      const a = r0 + j;
+      const b = r0 + jn;
+      const c = r1 + jn;
+      const d = r1 + j;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+  // Rear cap (outward normal -X) and front muzzle cap (outward normal +X).
+  const rearCenter = positions.length / 3;
+  positions.push(stations[0]![0], 0, 0);
+  for (let j = 0; j < segs; j += 1) {
+    const jn = (j + 1) % segs;
+    indices.push(rearCenter, jn, j);
+  }
+  const last = stations.length - 1;
+  const lastRow = last * segs;
+  const frontCenter = positions.length / 3;
+  positions.push(stations[last]![0], 0, 0);
+  for (let j = 0; j < segs; j += 1) {
+    const jn = (j + 1) % segs;
+    indices.push(frontCenter, lastRow + j, lastRow + jn);
+  }
+  return { kind: 'custom', positions, indices };
+}
+const EMITTER_BARREL = buildEmitterBarrel();
+
 function make(fx: Fx<Params>, calm: boolean): void {
   const L = fx.p.reach;
   const lens = fx.p.lensCurve;
@@ -56,50 +112,77 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- the beam: a pale hot line over its main colour, over a wider scatter of haze. It holds steady; it draws out
   // from the pointer when it starts and thins shut when it stops.
-  const path = (s: number): [number, number] => [s * L, bend(s * L, L, lens)];
+  const zBow = lens === 0 ? 0 : Math.sign(lens) * Math.min(0.06, 0.03 + 0.02 * Math.abs(lens));
+  const path = (s: number): [number, number, number] => [s * L, bend(s * L, L, lens), 4 * zBow * s * (1 - s)];
   const shut = { size: keys([0, 1], [0.6, 0]), alpha: keys([0, 1], [0.6, 0]) };
   // A slow shimmer of the scattered light, three swells to the period so the loop closes.
   const shimmer = (u: number, amount: number): number => 1 + (calm ? 0 : amount) * Math.sin(TAU * 3 * u);
   const width = (scale: number) => (): number => bw * scale;
   if (soft) {
     fx.ribbon({
-      name: 'haze', path, head: () => 1, tail: () => 0, width: (u) => (bw * 2.5 + 0.2 * fx.p.haze) * shimmer(u, 0.12), taper: () => 1,
+      name: 'haze', space: 'ground', path, head: () => 1, tail: () => 0, width: (u) => (bw * 2.5 + 0.2 * fx.p.haze) * shimmer(u, 0.12), taper: () => 1,
       color: ['secondary', 'accent'], alpha: (u) => 0.2 * fx.p.haze * shimmer(u, 0.2),
       glow: 1, close: shut,
     });
   } else {
     // No see-through paint: the scatter is a slightly wider solid band under the beam.
     fx.ribbon({
-      name: 'haze', path, head: () => 1, tail: () => 0, width: (u) => bw * (1.5 + 0.4 * fx.p.haze) * chunk * shimmer(u, 0.08), taper: () => 1,
+      name: 'haze', space: 'ground', path, head: () => 1, tail: () => 0, width: (u) => bw * (1.5 + 0.4 * fx.p.haze) * chunk * shimmer(u, 0.08), taper: () => 1,
       color: ['secondary', 'accent'], alpha: 1, close: shut,
     });
   }
-  fx.ribbon({ name: 'beam', path, head: () => 1, tail: () => 0, width: width(soft ? 1 : chunk), taper: () => 1, color: ['primary', 'primary', 'secondary', 'secondary'], alpha: 1, glow: 0.9, close: shut });
-  fx.ribbon({ name: 'beam', path, head: () => 1, tail: () => 0, width: width(soft ? 0.4 : 0.45 * chunk), taper: () => 1, color: 'core', alpha: 1, glow: 0.6, close: shut });
+  fx.ribbon({ name: 'beam', space: 'ground', path, head: () => 1, tail: () => 0, width: width(soft ? 1 : chunk), taper: () => 1, color: ['primary', 'primary', 'secondary', 'secondary'], alpha: 1, glow: 0.9, close: shut });
+  fx.ribbon({ name: 'beam', space: 'ground', path, head: () => 1, tail: () => 0, width: width(soft ? 0.4 : 0.45 * chunk), taper: () => 1, color: 'core', alpha: 1, glow: 0.6, close: shut });
   // The beam is drawn out from the pointer by a quick bright dash, once, as it starts.
   fx.ribbon({
-    name: 'beam', loop: false, dur: ZIP + 0.1, path, head: ramp(0, 1, ease.out), tail: keys([0, 0], [0.5, 0], [1, 1]),
+    name: 'beam', space: 'ground', loop: false, dur: ZIP + 0.1, path, head: ramp(0, 1, ease.out), tail: keys([0, 0], [0.5, 0], [1, 1]),
     width: ramp(bw * 3, bw, ease.out), taper: (s) => 0.4 + 0.6 * s, color: 'core', alpha: 1, glow: 1,
   });
 
   // ---- the pointer's lens and the spot where the beam lands
   const spot = fx.p.spot;
   const pulse = (u: number): number => 1 + 0.1 * Math.sin(TAU * 3 * u);
+  fx.mesh({
+    name: 'emitter',
+    pos: [0, 0, 0],
+    geometry: EMITTER_BARREL,
+    size: 0.58 * spot,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    alpha: 1,
+    emissive: flat ? 0.12 : 0.26,
+    rim: flat ? 0.5 : 0.9,
+    close: shut,
+    fallback: 'none',
+  });
+  fx.shape(ring, {
+    name: 'emitter',
+    pos: [0.015 * spot, 0, 0],
+    facing: [1, 0, 0],
+    size: (u) => 0.34 * spot * (calm ? 1 : 0.96 + 0.06 * Math.sin(TAU * 3 * u)),
+    color: 'accent',
+    color2: 'core',
+    glow: 0.9,
+    alpha: soft ? 0.85 : 1,
+    close: shut,
+    p: { radius: 0.48, width: 0.14, bloom: 0.65 },
+  });
   if (soft) {
-    fx.shape(glow, { name: 'emitter', size: 0.34 * spot, color: 'primary', color2: 'core', glow: 1, alpha: 0.8, close: shut, p: { power: 1.4 } });
+    fx.shape(glow, { name: 'emitter', space: 'ground', facing: 'camera', pos: [0, 0, 0.03 * spot], size: 0.34 * spot, color: 'primary', color2: 'core', glow: 1, alpha: 0.8, close: shut, p: { power: 1.4 } });
   }
-  fx.shape(disc, { name: 'emitter', size: 0.2 * spot * chunk, color: 'primary', color2: 'core', glow: 0.8, close: shut, p: { radius: 0.5, bloom: 0.5 } });
+  fx.shape(disc, { name: 'emitter', space: 'ground', facing: 'camera', pos: [0, 0, 0.02 * spot], size: 0.2 * spot * chunk, color: 'primary', color2: 'core', glow: 0.8, close: shut, p: { radius: 0.5, hole: -0.1, bloom: 0.5 } });
   if (soft) {
     fx.shape(glow, {
-      name: 'spot', pos: [L, endY], size: (u) => 0.5 * spot * pulse(u), color: 'accent', color2: 'core', glow: 1, alpha: 0.85, close: shut,
+      name: 'spot', space: 'ground', facing: 'camera', pos: [L, endY, 0], size: (u) => 0.5 * spot * pulse(u), color: 'accent', color2: 'core', glow: 1, alpha: 0.85, close: shut,
       p: { power: 1.3 },
     });
   }
   fx.shape(disc, {
-    name: 'spot', pos: [L, endY], size: (u) => 0.25 * spot * chunk * (calm ? 1 : pulse(u)), color: 'primary', color2: 'core', glow: 0.8, close: shut,
-    p: { radius: 0.5, bloom: 0.5 },
+    name: 'spot', space: 'ground', facing: 'camera', pos: [L, endY, 0], size: (u) => 0.25 * spot * chunk * (calm ? 1 : pulse(u)), color: 'primary', color2: 'core', glow: 0.8, close: shut,
+    p: { radius: 0.5, hole: -0.1, bloom: 0.5 },
   });
-  fx.light({ name: 'spot', pos: [L, endY], color: 'primary', intensity: fade(0.1, 0.3), radius: 1.5 * spot, close: shut });
+  fx.light({ name: 'spot', space: 'ground', pos: [L, endY], color: 'primary', intensity: fade(0.1, 0.3), radius: 1.5 * spot, close: shut });
 
   // ---- the dust: slow motes drifting through a box round the beam. A mote the beam crosses flares, and keeps a glow
   // that fades over the afterglow, leaving a short trail of where it went. The motes and their glints are two parts,
@@ -242,8 +325,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     }
   };
 
-  fx.sim<State>({ name: 'dust', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: drawDust });
-  fx.sim<State>({ name: 'glints', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: drawGlints });
+  fx.sim<State>({ name: 'dust', space: 'ground', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: drawDust });
+  fx.sim<State>({ name: 'glints', space: 'ground', init, step: (s, dt, t, _rng, io) => step(s, dt, t, io), draw: drawGlints });
 
   fx.sound('charge', { loop: true, volume: 0.35 });
   fx.sound('zap', { volume: 0.3 });

@@ -102,6 +102,8 @@ export default defineEffect({
     crib: { about: 'A short, fine net hangs nearly closed over a small cot.', scale: 0.8, params: { span: 1.19, drop: 2.4, opening: 0.12, weave: 10, flutter: 0.2 } },
     veranda: { about: 'A strong gust lifts two wide, coarse curtains on an open veranda.', params: { span: 1.93, hoop: 0.84, flutter: 0.68, cycles: 4.3, weave: 5, trim: 0.074 } },
     silk: { about: 'Tall lavender panels drift apart in one last slow, gentle sway.', colors: ['#c9b6ff', '#786bb9', '#ffdfad'], params: { drop: 3.55, opening: 0.59, cycles: 1.55, hoop: 0.38, trim: 0.045 }, speed: 0.78 },
+    awning: { about: 'Broad, shallow striped canvas panels billow in light gusts and gradually come to rest.', colors: ['#e8c68a', '#b4532a', '#fff2cf'], params: { span: 1.95, drop: 2.34, hoop: 0.84, opening: 0.56, weave: 6, flutter: 0.42, cycles: 4.2, settle: 0.82, trim: 0.078 }, speed: 0.86 },
+    skirtGust: { about: 'A sharp gust balloons the skirt wide before it drops back and hangs still.', params: { span: 1.94, drop: 3.05, hoop: 0.62, opening: 0.56, weave: 7, flutter: 0.69, cycles: 2, settle: 0.54, trim: 0.065 } },
   },
   build, reduced: build,
 });

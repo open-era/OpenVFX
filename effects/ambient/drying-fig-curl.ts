@@ -37,12 +37,32 @@ export default defineEffect({
     const dry = (u: number) => Math.min(1, Math.max(0, (u - 0.065) / dryTime));
     const p = { breadth, phase, curl, shrink, folds: Math.round(folds), seeds,
       dry: (u: number) => fx.reduced ? 0.34 + 0.46 * dry(u) : dry(u) };
-    const pose = { rot, glow: 0, dur: fx.duration,
-      size: (u: number) => size * (0.84 + 0.16 * ease.outCubic(Math.min(1, u / 0.12)))
-        * ease.smooth(Math.min(1, Math.max(0, (0.975 - u) / 0.195))) };
-    fx.shape(figSection, { ...pose, name: 'pulp', color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, layer: 0 } });
-    fx.shape(figSection, { ...pose, name: 'seeds', color: 'core', color2: 'accent', color3: 'secondary', p: { ...p, layer: 1 } });
-    fx.shape(figSection, { ...pose, name: 'rind', color: 'secondary', color2: 'accent', color3: 'core', p: { ...p, layer: 2 } });
+    const open = (u: number) => (0.84 + 0.16 * ease.outCubic(Math.min(1, u / 0.12)))
+      * ease.smooth(Math.min(1, Math.max(0, (0.975 - u) / 0.195)));
+    const pose = { rot, glow: 0, dur: fx.duration, space: 'ground' as const,
+      size: (u: number) => size * open(u) };
+    // Lay the halved fig on the drying rack with a rounded underside and a rind that curls upward as it dries.
+    const pulpDome: readonly (readonly [number, number])[] = [[0.01, 0.8], [0.08, 0.92], [0.145, 0.975], [0.21, 1]];
+    for (const [zH, scale] of pulpDome) {
+      fx.shape(figSection, {
+        ...pose, name: 'pulp', color: 'primary', color2: 'secondary', color3: 'core',
+        pos: (u: number) => [0, 0, zH * size * open(u)],
+        size: scale === 1 ? pose.size : (u: number) => size * open(u) * scale,
+        p: { ...p, layer: 0 },
+      });
+    }
+    fx.shape(figSection, {
+      ...pose, name: 'seeds', color: 'core', color2: 'accent', color3: 'secondary',
+      pos: (u: number) => [0, 0, 0.222 * size * open(u)], p: { ...p, layer: 1 },
+    });
+    const rindLayers: readonly (readonly [number, number])[] = [[0.215, 0], [0.23, 0.025], [0.245, 0.05]];
+    for (const [baseZ, dryLift] of rindLayers) {
+      fx.shape(figSection, {
+        ...pose, name: 'rind', color: 'secondary', color2: 'accent', color3: 'core',
+        pos: (u: number) => [0, 0, (baseZ + dryLift * p.dry(u)) * size * open(u)],
+        p: { ...p, layer: 2 },
+      });
+    }
     fx.sound('hit', { at: fx.duration * (0.065 + dryTime * 0.76), volume: 0.09, pitch: 1.55 });
   },
 });

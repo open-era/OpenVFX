@@ -58,20 +58,28 @@ export default defineEffect({
     const shut = keys([0, 1], [0.19, 0.79], [0.46, 0]);
     const dustClose = { size: keys([0, 1], [0.2, 0.54], [pixel ? 0.34 : 0.56, 0]) };
 
-    fx.shape(dustyGrille, {
-      name: 'grille', size: [half * 1.32 + aperture, 0.68], color: 'secondary', color2: 'primary', color3: 'accent',
-      glow: 0, close: { size: keys([0, 1], [0.4, 0.96], [0.76, 0]) },
-    });
+    // Extruded grille slices pull the bonnet back into depth behind the glowing front projector lenses.
+    for (const gz of [-0.24, -0.12, 0] as const) {
+      fx.shape(dustyGrille, {
+        name: 'grille', facing: 'upright', pos: [0, 0, gz],
+        size: [half * 1.32 + aperture, 0.68], color: 'secondary', color2: 'primary', color3: 'accent',
+        glow: 0, close: { size: keys([0, 1], [0.4, 0.96], [0.76, 0]) },
+      });
+    }
+    // Lay both headlight shafts forward along the ground plane while keeping 2D alignment exact.
     for (const side of [-1, 1]) {
       fx.shape(dustyFan, {
-        name: 'beams', pos: [side * half, -reach / 2], size: [envelope, reach / 1.8],
+        name: 'beams', space: 'ground', facing: 'floor',
+        pos: [side * half, -reach / 2, 0.04],
+        size: [envelope, reach / 1.8],
         color: 'gold', color2: 'secondary', color3: 'accent', glow: 0.58,
         p: { side, mouth: aperture / envelope, drift: drift / envelope, width: spread / envelope,
           phase: phase + side * 0.37, ripple: calm ? 0.06 : crosswind / 6 },
         close: { p: { open: keys([0, 1], [0.2, 0.72], [0.6, 0]) }, alpha: keys([0, 1], [0.6, 0]) },
       });
       fx.shape(roadLamp, {
-        name: 'lamps', pos: [side * half, 0], size: [lampSize, 0.4 * lampSize], color: 'core', color2: 'gold', color3: 'accent',
+        name: 'lamps', facing: 'upright', pos: [side * half, 0, 0.04],
+        size: [lampSize, 0.4 * lampSize], color: 'core', color2: 'gold', color3: 'accent',
         glow: 0.94, p: { side }, close: { size: shut },
       });
     }
@@ -79,6 +87,10 @@ export default defineEffect({
     fx.sprites({
       name: 'drifts', sprite: 'puff', life: 1, rate: 26 * density * fx.intensity,
       from: { shape: 'box', w: span * 1.72, h: reach + 0.85, at: [-wind * 0.28, 0.3 - reach / 2] },
+      flight: {
+        from3d: { shape: 'sphere', at: [-wind * 0.22, -reach * 0.22, reach * 0.42], r: span * 0.72 },
+        tilt: 0.14, dragZ: 0.6, flowZ: 0.12,
+      },
       dir: 0, spread: 0.08, speed: [wind * 0.39, wind * 0.68], gravity: drop * 0.45,
       size: [0.09, 0.21], aspect: [1.2 + wind * 0.64, 1.6 + wind * 1.25], rot: 'velocity',
       color: ['secondary', 'gold', 'gold'], glow: 0.22, sizeOver: fade(0.36, 0.42),
@@ -101,6 +113,10 @@ export default defineEffect({
         name: near ? 'grains' : 'dust', sprite: near || crosswind < 1.5 ? 'mote' : 'spark', rate, life: 1,
         from: { shape: 'box', w: 2 * span + travel, h: reach + 2.25 + fall * 0.25,
           at: [-travel, 0.62 - reach / 2 + fall * 0.13] },
+        flight: {
+          from3d: { shape: 'sphere', at: [-travel * 0.5, -reach * 0.2, reach * (near ? 0.5 : 0.32)], r: span * (near ? 0.9 : 0.78) },
+          tilt: 0.12, dragZ: 0.5, flowZ: 0.16,
+        },
         dir: 0, spread: 0.14, speed: [speed * 0.82, speed * 1.17], gravity: fall,
         size: [size * 0.65, size * 1.25], aspect: [1 + speed * 0.15, 1 + speed * 0.65], rot: 'velocity',
         color: near ? ['accent', 'gold', 'core'] : ['secondary', 'gold', 'primary'],

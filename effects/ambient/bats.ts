@@ -38,22 +38,28 @@ function feast(fx: Fx<Param>, calm: boolean): void {
     return [Q * Math.sin(th), Q - Q * Math.cos(th)];
   };
 
-  // ---- the fig, whole, then torn open along its seam
-  fx.shape(fig, {
-    name: 'fig', dur: DURATION, size: (u) => Q * fall(u), rot: (u) => swing(u * DURATION), pos: fruitAt,
-    color: 'primary', color2: 'secondary', color3: 'core',
-    alpha: keys([0, 0], [0.05, 1], [0.82, 1], [1, 0]), glow: 0.15,
-    p: {
-      tear: (u) => ease.outCubic(Math.min(1, Math.max(0, (u * DURATION - TEAR_AT) / tearTime))),
-      gap: 0.1 + 0.15 * give,
-    },
-  });
+  // ---- the fig, whole, then torn open along its seam: three stacked upright slices give the fruit its body.
+  // The back slices only show while the front one is opaque, so a fade never doubles up.
+  for (const dz of [-0.09, -0.045, 0]) {
+    const front = dz === 0;
+    fx.shape(fig, {
+      name: 'fig', dur: DURATION, size: (u) => Q * fall(u), rot: (u) => swing(u * DURATION), facing: 'upright',
+      pos: (u) => { const [x, y] = fruitAt(u); return [x, y, dz * Q * fall(u)]; },
+      color: 'primary', color2: 'secondary', color3: 'core',
+      alpha: front ? keys([0, 0], [0.05, 1], [0.82, 1], [1, 0]) : (u: number) => (u >= 0.05 && u <= 0.82 ? 1 : 0),
+      glow: front ? 0.15 : 0,
+      p: {
+        tear: (u) => ease.outCubic(Math.min(1, Math.max(0, (u * DURATION - TEAR_AT) / tearTime))),
+        gap: 0.1 + 0.15 * give,
+      },
+    });
+  }
 
   // ---- the bat: drops in from above, clamps the fruit, tears, lets go and flies off
   const leaveAt = done + 0.05;
   const batDur = 1.15;
   fx.shape(bat, {
-    name: 'bat', dur: batDur,
+    name: 'bat', dur: batDur, facing: 'upright',
     pos: (u) => {
       const t = u * batDur;
       const th = swing(t);
@@ -63,7 +69,8 @@ function feast(fx: Fx<Param>, calm: boolean): void {
       const come = 1 - ease.outCubic(Math.min(1, t / (TEAR_AT - 0.02)));
       const go = ease.in(Math.min(1, Math.max(0, (t - leaveAt) / (batDur - leaveAt))));
       const tug = t > TEAR_AT && t < done ? 0.1 * Q * ease.out((t - TEAR_AT) / tearTime) : 0;
-      return [hx - 0.45 * B - tug + (-1.6 * B) * come - 1.4 * B * go, hy - 0.05 * B + 2.2 * B * come + 1.4 * B * go];
+      return [hx - 0.45 * B - tug + (-1.6 * B) * come - 1.4 * B * go, hy - 0.05 * B + 2.2 * B * come + 1.4 * B * go,
+        0.14 * Q - 1.5 * B * come + 1.3 * B * go];
     },
     size: (u) => B * (u * batDur > leaveAt ? Math.max(0, 1 - (u * batDur - leaveAt) / (batDur - leaveAt) * 0.9) * (u > 0.97 ? 0 : 1) : 1),
     rot: (u) => {
@@ -89,6 +96,7 @@ function feast(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'juice', sprite: 'spark', at: TEAR_AT, count: fx.p.juice * n, emit: tearTime * 0.9, life: [0.35, 0.7], from: seam,
       dir: Math.PI / 2, spread: fx.p.fan, speed: [0.55 * jet, jet], drag: 1.2, gravity: 6.5 * F,
+      depthOffset: p => (p.r[3] - 0.5) * fx.p.fan * 0.9 * F * (0.25 + 0.75 * p.u),
       size: [0.09, 0.15], aspect: [2, 3.5], sizeOver: keys([0, 1], [0.7, 0.8], [1, 0.1]),
       alphaOver: pix ? undefined : keys([0, 1], [0.7, 0.8], [1, 0]), color: ['accent', 'accent', 'secondary', 'core'], glow: 0.8,
     });
@@ -96,6 +104,7 @@ function feast(fx: Fx<Param>, calm: boolean): void {
   fx.sprites({
     name: 'juice', sprite: 'mote', at: TEAR_AT + 0.03, count: fx.p.juice * 0.7 * n, emit: tearTime, life: [0.45, 0.95], from: seam,
     dir: Math.PI / 2, spread: fx.p.fan * 1.3, speed: [0.25 * jet, 0.7 * jet], drag: 0.8, gravity: 8 * F,
+    depthOffset: p => (p.r[3] - 0.45) * fx.p.fan * 1.1 * F * (0.3 + 0.7 * p.u),
     size: [0.08, 0.15], sizeOver: keys([0, 0.6], [0.2, 1], [0.8, 0.85], [1, 0.1]),
     alphaOver: pix ? undefined : keys([0, 1], [0.75, 0.9], [1, 0]), color: ['secondary', 'accent'], glow: 0.5,
   });
@@ -105,6 +114,7 @@ function feast(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'seeds', sprite: 'mote', at: TEAR_AT + 0.08, count: fx.p.seeds * n, emit: tearTime, life: [0.6, 1.0], from: seam,
       dir: 0.75, spread: 1.3, speed: [1.2 * F, 2.8 * F], drag: 0.5, gravity: 7 * F,
+      depthOffset: p => (p.r[3] - 0.3) * 1.2 * F * p.u,
       size: [0.07, 0.1], sizeOver: keys([0, 1], [0.8, 0.9], [1, 0.1]), alphaOver: pix ? undefined : keys([0, 1], [0.8, 0.9], [1, 0]),
       color: ['core', 'core', 'accent'], glow: 0.3,
     });
@@ -113,7 +123,7 @@ function feast(fx: Fx<Param>, calm: boolean): void {
   // ---- the glint on the wet flesh as the seam gives
   if (soft && !calm) {
     fx.shape(glow, {
-      name: 'wet', at: TEAR_AT, dur: tearTime + 0.3, pos: [0.04 * Q, 0.35 * Q], size: [0.3 * Q, 0.55 * Q], color: 'accent', color2: 'core', glow: 1,
+      name: 'wet', at: TEAR_AT, dur: tearTime + 0.3, pos: [0.04 * Q, 0.35 * Q, 0.03 * Q], facing: 'upright', size: [0.3 * Q, 0.55 * Q], color: 'accent', color2: 'core', glow: 1,
       alpha: keys([0, 0], [0.3, 0.45], [1, 0]), p: { power: 1.8 },
     });
   }

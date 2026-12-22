@@ -102,7 +102,7 @@ export default defineEffect({
   id: 'screen.low-health',
   title: 'Low health',
   category: 'screen',
-  kind: 'rim',
+  kind: 'wash',
   objects: [],
   use: 'The player is close to death: play it as a screen overlay, drive it live with handle.set("health", 0..1) and call stop() once health recovers.',
   find: {
@@ -156,6 +156,12 @@ export default defineEffect({
       colors: ['#9b2cff', '#25004d', '#f0b8ff'],
       params: { strength: 0.9, reach: 0.68, pulse: 1.25, veins: 1.5, softness: 0.85 },
       pitch: 0.85,
+    },
+    faintDark: {
+      about: 'A faint dark pulse: a wide, very soft charcoal-black shade dimming most of the view in a slow, low heartbeat with no veins.',
+      colors: ['#0b0f17', '#000000', '#1b2230'],
+      params: { strength: 0.5, reach: 0.8, pulse: 1.3, rate: 0.9, veins: 0, softness: 2 },
+      volume: 0.55,
     },
   },
   build(fx) {

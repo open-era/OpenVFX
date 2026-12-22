@@ -25,6 +25,7 @@ export default defineEffect({
     spring: { about: 'Pale blue hoops rise slowly over small river stones.', colors: ['#90d9de', '#35556e', '#caf6e6'], params: { boulder: 0.32, rise: 1.4, interval: 0.46 } },
     fumarole: { about: 'Thick sulphurous jets escape rapidly through a narrow throat.', colors: ['#ecd35b', '#754036', '#fff6c2'], params: { thickness: 0.23, interval: 0.28, radius: 0.42, rise: 2.2 } },
     openVent: { about: 'Broad rings without stones fit a vent already in the scene.', parts: { rocks: { off: true } }, params: { radius: 0.73, count: 31, tilt: 0.65 } },
+    voiceRings: { about: 'Quick pale rings pulse out of bare steam, like repeated sung notes shaping a cloud.', colors: ['#e6f2ff', '#6f5be0', '#ffffff'], parts: { rocks: { off: true } }, params: { interval: 0.27, radius: 0.53, thickness: 0.17, count: 30, rise: 1.8, tilt: 0.4 } },
   },
   build(fx) {
     const { count, radius, thickness, rise, interval, tilt, boulder } = fx.p as Record<'count' | 'radius' | 'thickness' | 'rise' | 'interval' | 'tilt' | 'boulder', number>;

@@ -53,9 +53,13 @@ export default defineEffect({
       const spin = fx.rand.next();
       const r = radius * strength * (0.94 + 0.12 * fx.rand.next());
       const lean = (spin - 0.5) * 0.36;
+      const nx = 0.62;
+      const ny = (spin - 0.5) * 0.14;
+      const nz = 0.78;
+      const nl = Math.hypot(nx, ny, nz);
       fx.shape(smokeTorus, {
-        name: 'smokeRings', at, dur: life, material: 'smoke',
-        pos: u => [x - 0.28 * ease.outCubic(u), y + lean * u], rot: lean,
+        name: 'smokeRings', facing: [nx / nl, ny / nl, nz / nl], at, dur: life, material: 'smoke',
+        pos: u => [x - 0.28 * ease.outCubic(u), y + lean * u, (spin - 0.5) * 0.22 * ease.outCubic(u)], rot: lean,
         size: u => r * (0.32 + 1.34 * ease.outCubic(u)),
         color: 'accent', color2: 'primary', color3: 'secondary',
         alpha: fx.look.solid ? 1 : keys([0, 0.64], [0.12, 1], [0.53, 0.87], [1, 0]),
@@ -68,7 +72,9 @@ export default defineEffect({
       });
       fx.sprites({
         name: 'embers', at, count: embers * fx.intensity, emit: 0.04, life: [0.22, 0.46],
-        from: { shape: 'ring', at: [x, y], r: r * 0.24 }, sprite: 'spark',
+        from: { shape: 'ring', at: [x, y], r: r * 0.24 },
+        depthOffset: pt => (pt.r[0] - 0.5) * r * 1.1,
+        sprite: 'spark',
         spread: 0.34, speed: calm ? [0.52, 1.5] : [1.6, 3.7], drag: 2.5, gravity: -1.9,
         size: [0.055, 0.105], aspect: [1.2, 2.9], sizeOver: u => 1 - u * u,
         color: materialPaint('embers'), glow: 0.7,
@@ -83,16 +89,18 @@ export default defineEffect({
         name: side ? 'tongues' : 'spine', dur: flight, segments: 36,
         path: (s, u) => {
           const f = advance(u) * (1 - length * (1 - s) * (1 - u ** 6));
-          const flick = Math.sin(phase + 10 * s - u * (calm ? 3 : 19) + side);
-          return [reach * f, height(f) + (1 - s) * (side * girth * 0.41 + curl * flick * (calm ? 0.08 : 0.42))];
+          const ang = phase + 10 * s - u * (calm ? 3 : 19) + side;
+          const flick = Math.sin(ang);
+          const swirlZ = (1 - s) * (side * girth * 0.34 + curl * Math.cos(ang) * (calm ? 0.08 : 0.36));
+          return [reach * f, height(f) + (1 - s) * (side * girth * 0.41 + curl * flick * (calm ? 0.08 : 0.42)), swirlZ];
         },
         width: u => girth * (side ? 0.64 : 0.39) * taper(u), taper: s => Math.sqrt(s) * (1 - 0.58 * s ** 8),
         color: side ? ['secondary', 'primary', 'accent'] : ['primary', 'accent', 'core'], glow: side ? 0.26 : 0.65,
       });
     }
     fx.shape(wakeFlame, {
-      name: 'flame', dur: flight, ...materialShape('fire'), rot: Math.PI / 2,
-      pos: u => [dash(u) - 0.69 * girth * taper(u), height(advance(u))],
+      name: 'flame', facing: 'upright', dur: flight, ...materialShape('fire'), rot: Math.PI / 2,
+      pos: u => [dash(u) - 0.69 * girth * taper(u), height(advance(u)), 0],
       size: [u => 1.28 * girth * taper(u), u => 1.42 * girth * taper(u)],
       p: { sway: calm ? 0.12 : 0.46, speed: calm ? 0.45 : 2.7, width: 0.46 }, glow: 0.32,
     });

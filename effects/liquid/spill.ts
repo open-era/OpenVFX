@@ -371,6 +371,13 @@ export default defineEffect({
       about: 'A tipped small vial: compact spill that spreads quickly and dries soon after.',
       params: { size: 0.75, spread: 0.85, hold: 0.4, pour: 0.7, droplets: 10 },
     },
+    coffee: {
+      about: 'Spilled coffee from a tipped cup: a thin brown fan of long fingers spreads across the floor with a soft crema sheen and a few drops.',
+      colors: ['#7a4420', '#2e1709', '#c9965a'],
+      glow: 0.1,
+      params: { size: 1.55, spread: 1.25, hold: 0.9, lobes: 8, fingers: 0.78, pour: 0.9, sheen: 0.7, droplets: 12 },
+      parts: { sheen: { colors: ['#e8c79a', '#b07a45', '#f3e0c4'], brightness: 0.9 } },
+    },
   },
   build(fx) {
     make(fx, false);

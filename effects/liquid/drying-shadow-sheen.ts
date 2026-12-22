@@ -70,7 +70,7 @@ export default defineEffect({
     zh: ['阴影上的水光渐干', '湿润光泽消退', '水膜蒸发', '反光逐渐消失'],
   },
   events: ['water.splash'], timing: 'once', duration, extent: 1.9, extentMax: 2.55,
-  kind: 'sweep', objects: ['shadow'],
+  kind: 'creep', objects: [],
   params: {
     radius: { default: 1.9, min: 1.1, max: 2.55, about: 'Half-width of the area that catches the light.' },
     depth: { default: 0.72, min: 0.46, max: 1, about: 'Depth of the wet patch relative to its width.' },
@@ -96,6 +96,17 @@ export default defineEffect({
       about: 'A low violet slick flashes a narrow pink reflection before drying slowly.',
       params: { gloss: 0.62, depth: 0.5, beads: 12, roughness: 1.3 }, speed: 0.72,
       colors: ['#9586ff', '#292658', '#ff75bb', '#fff4c2'],
+    },
+    wetBarkWaterline: {
+      about: 'A long brown band of wet bark sheen thins along its waterline and dries matte.',
+      params: { radius: 2.35, depth: 0.46, roughness: 1.12, gloss: 1.08, dryTime: 0.66, beads: 6, beadSize: 0.072 },
+      colors: ['#6b4a33', '#241a14', '#c9a26b', '#fff2d6'],
+    },
+    wetCobbles: {
+      about: 'Rain-wet cobbles slowly lose their shine stone by stone as the wet joints turn matte first.',
+      reverse: true, speed: 0.64,
+      params: { plates: 1, radius: 2.25, depth: 0.95, roughness: 0.42, gloss: 1.18, dryTime: 0.78, beads: 9, beadSize: 0.072 },
+      colors: ['#5c6b7a', '#1b2129', '#cfdcea', '#f5f9ff'],
     },
   },
   build(fx) { paint(fx, false); },

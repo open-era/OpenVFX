@@ -27,18 +27,20 @@ function fly(fx: Flight, calm: boolean) {
 
   // Half a turn apart: each aircraft paints one side of the opening.
   for (const side of [1, -1]) {
-    function frame(t: number, along: number, across: number): [number, number] {
+    function frame(t: number, along: number, across: number): [number, number, number] {
       const angle = 0.16 + (Math.PI - 0.32) * t;
       const c = Math.cos(angle), s = Math.sin(angle);
       const dx = span * s, dy = clearance * c;
       const length = Math.hypot(dx, dy);
-      return [side * (-span * c + (along * dx - across * dy) / length),
-        side * (clearance * s + (along * dy + across * dx) / length)];
+      const x = side * (-span * c + (along * dx - across * dy) / length);
+      const y = side * (clearance * s + (along * dy + across * dx) / length);
+      const z = 0.22 * x + side * 0.28 * clearance * s + across * 0.36 * s;
+      return [x, y, z];
     }
     const ripple = (t: number) => Math.sin(t * rolls * 2 * Math.PI + side * phase);
     for (const lane of [-1, 1]) {
       // Wakes grow wider and less regular as the wing vortices unwind.
-      function wake(s: number, time: number, edge: number): [number, number] {
+      function wake(s: number, time: number, edge: number): [number, number, number] {
         const u = time * wakeEnd;
         const head = travel(u);
         const t = head * (clear(u) + s * (1 - clear(u)));

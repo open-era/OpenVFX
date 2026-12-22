@@ -90,6 +90,12 @@ export default defineEffect({
       colors: ['#e1fbff', '#427ac2', '#ffffff'],
       params: { height: 0.7, slant: 0.245, depth: 0.55, density: 11 },
     },
+    cloudTops: {
+      about: 'Tall pines cast long blue shadows across sunlit cloud tops at dusk.',
+      colors: ['#fff3e6', '#8fa2dd', '#ffe2bd'],
+      params: { density: 12, length: 1.6, slant: 0.045, breadth: 0.17, height: 0.58, depth: 0.55, sunset: 0.83 },
+      parts: { pines: { colors: ['#3d5170', '#1d2a45', '#ffbf85'] } },
+    },
   },
   build(fx) { sunset(fx, false); },
   reduced(fx) { sunset(fx, true); },

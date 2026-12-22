@@ -1,4 +1,4 @@
-import { clamp01, defineEffect, ease, type Fx, type Vec2 } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, type Fx, type Vec3 } from '../../core/index.ts';
 import { swipeFinger } from '../../shapes/swipe-finger.ts';
 
 type Controls = 'reach' | 'bend' | 'count' | 'length' | 'width' | 'splay' | 'curl' | 'memory' | 'fingerSize';
@@ -39,18 +39,25 @@ function gesture(calm: boolean) {
       for (let j = 0; j < 2; j++) {
         const tip = j ? fx.rand.range(0.66, 0.94) : 1;
         const fork = j ? fx.rand.range(0.12, 0.25) * (i % 2 ? -1 : 1) : 0;
+        const zLane = Math.sin(phase) * 0.72 + (i % 2 ? 0.28 : -0.28);
+        const zKink = kink * Math.cos(phase);
+        const zFork = j ? (i % 2 ? 0.24 : -0.24) : 0;
         const unwind = (u: number) => ease.smooth(clamp01((u - 0.55 - 0.13 * grain) / 0.25));
-        const path = (s: number, u: number): Vec2 => {
+        const path = (s: number, u: number): Vec3 => {
           const t = travel(u);
           const d = (1 - s) * tip;
           const pull = Math.min(span, (stroke * t + 0.08) * (0.4 + grain * 0.6)) * (1 - unwind(u));
           const wake = d * pull;
           const wave = Math.sin(phase + d * 8 - (calm ? 0 : u * 7));
+          const waveZ = Math.cos(phase * 1.3 + d * 7 - (calm ? 0 : u * 6));
           const comb = lane * splay * (0.2 + 0.8 * d) + curl * (wave * 0.35 + kink * d) * d;
+          const combZ = zLane * splay * (0.22 + 0.88 * d) + curl * (waveZ * 0.38 + zKink * d) * d;
           const fray = fork * ease.smooth(clamp01((d - split) / (1 - split)));
+          const frayZ = zFork * ease.smooth(clamp01((d - split) / (1 - split)));
           const opened = ease.out(clamp01(pull / (0.48 + 0.92 * splay)));
           const tooth = Math.sin(d * 43 + phase) * width * d * 0.32;
-          return [-wake, lift(clamp01(t - wake / stroke)) - lift(t) + (comb + fray + tooth) * opened * pressure(u)];
+          const toothZ = Math.cos(d * 37 + phase) * width * d * 0.24;
+          return [-wake, lift(clamp01(t - wake / stroke)) - lift(t) + (comb + fray + tooth) * opened * pressure(u), (combZ + frayZ + toothZ) * opened * pressure(u)];
         };
         fx.ribbon({ name: j ? 'fuzz' : 'fibers', dur: dur * contact, path: (s, u) => path(s, u * contact), segments: 15, glow: 0,
           width: u => gauge * (j ? 0.53 : 1.28) * pressure(u * contact) * (1 - unwind(u * contact)),
@@ -63,10 +70,15 @@ function gesture(calm: boolean) {
       count: count * 2.4 * fx.intensity, from: { shape: 'disc', r: splay * 0.38 },
       dir: Math.PI, spread: 3.1, speed: [0.35, calm ? 0.52 : 1.75], drag: 2.5, gravity: 3.8,
       life: [memory * 0.55, memory], size: [width * 0.65, width * 1.18], aspect: [1.3, 2.2],
-      spin: calm ? 0 : [-5, 5], sizeOver: u => 1 - u * u, color: ['core', 'accent', 'secondary'], glow: 0 });
+      spin: calm ? 0 : [-5, 5], sizeOver: u => 1 - u * u, color: ['core', 'accent', 'secondary'], glow: 0,
+      depthOffset: p => Math.sin(p.i * 2.39996 + p.r[1] * 6.283) * splay * (0.28 + 0.62 * p.u) });
 
     const size = (u: number) => fingerSize * (0.85 + 0.15 * weight) * pressure(u);
-    fx.shape(swipeFinger, { name: 'finger', dur, size, pos: u => [0.24 * size(u), -0.68 * size(u)],
+    fx.shape(swipeFinger, { name: 'finger', dur, size, facing: 'upright',
+      pos: u => [0.24 * size(u), -0.68 * size(u), -0.045 * size(u)],
+      color: 'secondary', color2: 'secondary', color3: 'primary', glow: 0 });
+    fx.shape(swipeFinger, { name: 'finger', dur, size, facing: 'upright',
+      pos: u => [0.24 * size(u), -0.68 * size(u), 0.025 * size(u)],
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0 });
   };
 }

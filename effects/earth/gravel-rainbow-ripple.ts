@@ -27,6 +27,13 @@ export default defineEffect({
     riverbed: { about: 'A low, slow wash over broad river pebbles.', params: { grain: 5, depth: 0.48, width: 0.28, travel: 1.12 } },
     sunshower: { about: 'A quick, tight golden ripple over fine grit.', colors: ['#ff713e', '#ffd52e', '#fffaba'], params: { radius: 1.8, grain: 11, travel: 0.8, width: 0.13 } },
     moonPool: { about: 'A round pool of violet and turquoise light with a wide wake.', colors: ['#9d6dff', '#3ddbea', '#e4f8ff'], params: { depth: 1, spacing: 0.33, roughness: 0.014, shine: 1.4 } },
+    dustBand: {
+      about: 'Slow, wide dusty spectrum bands bent and broken by fine drifting grit, with muted warm rainbow light.',
+      colors: { primary: '#a56d3f', secondary: '#6f5c4a', accent: '#ecd9b6', core: '#f8ecd8' },
+      saturation: 0.55,
+      glow: 0.72,
+      params: { grain: 12, width: 0.3, roughness: 0.09, travel: 1.12, shine: 0.3, spacing: 0.36 },
+    },
   },
   build(fx) {
     const { radius, depth, grain, width, roughness, travel, shine, spacing } = fx.p as Record<

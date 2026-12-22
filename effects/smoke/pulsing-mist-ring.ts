@@ -14,19 +14,24 @@ function breathe(fx: Builder, calm: boolean) {
   const size = (u: number) => radius * Math.sqrt(fx.intensity) * (1 + pulse * (crest(u) - 0.5)) / 0.64;
   const breadth = (u: number) => width * (0.69 + 0.31 * crest(u));
   const close = { size: keys([0, 1], [0.12, 1.02], [0.39, 0.66], [0.62, 0.16], [0.71, 0]) };
+  const soft = fx.look.edge > 0.2;
+  const ground = { space: 'ground' as const, facing: 'floor' as const, dur: 4 };
 
-  // Vapour peels away a little after the bright thread has expanded.
+  // Lay the mist bank flat across the receiving floor and lift vapour layers off it for 3D volume.
   fx.shape(mistBank, {
-    name: 'wisps', dur: 4, size: u => size(u - 0.045 / rate), close,
+    ...ground, close, name: 'wisps', pos: [0, 0, 0.02], size: u => size(u - 0.045 / rate),
     color: 'primary', color2: 'secondary', color3: 'core', glow: 0.16,
     p: { width: breadth, curl, count, drift, crest, fringe: 1 },
   });
-  fx.shape(mistBank, {
-    name: 'mist', dur: 4, size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.14,
-    p: { width: breadth, curl, count, drift, crest },
-  });
+  for (const [mz, alpha, glow] of [[0.06, 1, 0.14], [0.15, soft ? 0.52 : 1, soft ? 0.08 : 0], [0.24, soft ? 0.32 : 1, soft ? 0.05 : 0]] as const) {
+    fx.shape(mistBank, {
+      ...ground, close, name: 'mist', pos: [0, 0, mz], size, alpha,
+      color: 'primary', color2: 'secondary', color3: 'core', glow,
+      p: { width: breadth, curl, count, drift, crest },
+    });
+  }
   fx.shape(mistSeam, {
-    name: 'seam', dur: 4, size: u => size(u) * (1 - 0.28 * breadth(u)), close,
+    ...ground, close, name: 'seam', pos: [0, 0, 0.17], size: u => size(u) * (1 - 0.28 * breadth(u)),
     color: 'primary', color2: 'core', glow: 0.31,
     p: { width: u => thread * (0.62 + 0.72 * crest(u)), crest, drift },
   });
@@ -70,6 +75,20 @@ export default defineEffect({
       about: 'A tight copper ring beats rapidly around a hot vent.',
       colors: ['#ff913b', '#a13049', '#ffe597', '#fff7d3'],
       params: { radius: 0.84, thread: 0.05, count: 15, pulse: 0.39, beats: 4 },
+    },
+    silt: {
+      about: 'A broad slow ring of stirred silt breathes open and closed around a clear circle of water.',
+      colors: ['#b3a184', '#6b614f', '#d2c6ad', '#e6dcc6'],
+      glow: 0.16,
+      params: { radius: 1.05, width: 0.135, curl: 0.14, pulse: 0.42, beats: 1, count: 12 },
+      parts: { seam: { off: true } },
+    },
+    redBelt: {
+      about: 'A wide slow belt of rust-red dust mist wraps around a globe like a planetary haze band.',
+      colors: ['#c24a36', '#5e2226', '#ee855f', '#ffd0b3'],
+      glow: 0.18,
+      params: { radius: 1.42, width: 0.135, curl: 0.72, pulse: 0.22, beats: 1, count: 6, thread: 0.02 },
+      parts: { seam: { off: true } },
     },
   },
   build(fx) { breathe(fx, false); },

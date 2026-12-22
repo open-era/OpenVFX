@@ -229,6 +229,25 @@ export default defineEffect({
       params: { numberSize: 1.7, popScale: 1.8, rise: 2.0, arc: 1.55, drop: 0.85, burst: 1.7, sparks: 20 },
       speed: 0.82, shake: 2.5, volume: 1.35,
     },
+    melt: {
+      about: 'A melting damage number in oozing violet: the digits sag straight downward and drip heavy drops away with no burst or trail.',
+      colors: ['#b06bff', '#5a21b8', '#f0d9ff'],
+      params: { numberSize: 1.1, rise: 0.4, arc: 0.3, drop: 1.1, popScale: 1.05, burst: 0.5, sparks: 17 },
+      parts: { impact: { off: true }, arc: { off: true }, glints: { off: true }, droplets: { size: 1.4 } },
+      speed: 0.78, gravity: 2.4, volume: 0.85,
+    },
+    confetti: {
+      about: 'A party pop where bright paper snippets tumble out and flutter slowly sideways around the damage number.',
+      colors: ['#ff4fa3', '#35d6ff', '#ffe23f'],
+      params: { rise: 1.55, arc: 0.85, drop: 0.4, popScale: 1.45, burst: 0.8, sparks: 20 },
+      parts: {
+        impact: { off: true },
+        arc: { off: true },
+        droplets: { sprite: 'square', size: 1.85, density: 1.2, glow: 0.45 },
+        glints: { sprite: 'diamond', size: 1.35, glow: 0.7 },
+      },
+      gravity: 0.32, wind: 2.0, speed: 0.78, volume: 0.95,
+    },
   },
   build(fx) {
     make(fx, false);

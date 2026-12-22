@@ -28,6 +28,13 @@ export default defineEffect({
     hunter: { about: 'A narrow crimson glare snaps into focus before a quick attack.', colors: ['#ff512c', '#961329', '#ffc24d'], params: { tilt: 0.36, aperture: 0.28, snap: 0.08, iris: 0.25 }, speed: 1.25 },
     startled: { about: 'Wide round eyes throw off a bright shower when surprised.', params: { aperture: 0.56, iris: 0.43, tilt: 0.04, flecks: 14, sparkSize: 0.22 }, parts: { brows: { off: true } } },
     frost: { about: 'An icy blue stare opens slowly and sheds a drifting crystal.', colors: ['#66cfff', '#3937ac', '#79ffed'], params: { spacing: 1.04, snap: 0.24, fall: 3.3, flecks: 3 }, speed: 0.78 },
+    pumpkinWink: {
+      about: 'Glowing orange carved-pumpkin eyes snap open and wink shut.',
+      colors: ['#ff8500', '#9a2a00', '#ffb000', '#ffec9e'],
+      params: { spacing: 0.98, aperture: 0.56, tilt: 0.36, iris: 0.46, snap: 0.16 },
+      parts: { brows: { off: true }, glint: { off: true }, spark: { off: true }, flecks: { off: true } },
+      glow: 1.5, speed: 0.9,
+    },
   },
   build(fx) {
     const { spacing, aperture, tilt, iris, snap, sparkSize, fall, flecks } = fx.p as Record<'spacing' | 'aperture' | 'tilt' | 'iris' | 'snap' | 'sparkSize' | 'fall' | 'flecks', number>;

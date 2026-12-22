@@ -29,6 +29,9 @@ export default defineEffect({
       colors: ['#17ddcd', '#2442ae', '#92fbd9'], params: { radius: 0.28, spread: 0.27, width: 0.12, depth: 3.6, drag: 0.8 } },
     inkBloom: { about: 'Violet and coral dye curls far out into the water in loose eddies.',
       colors: ['#ba5aff', '#5244da', '#ff6473'], params: { spread: 0.78, curl: 0.36, beads: 15, depth: 2.7 } },
+    gourdSpirit: { about: 'A green-gold orb floats up off the surface and drifts on the breeze, trailing wide swirling ribbons.',
+      gravity: -0.4, wind: 3, speed: 0.8, colors: ['#9fe36a', '#3d7f3a', '#ffd76a'],
+      params: { curl: 0.39, spread: 0.82, width: 0.25, depth: 3.0, drag: 0.95, beads: 4, ripple: 0.95 } },
   },
   build(fx) {
     const { radius, depth, drag, width, spread, curl, beads, ripple } = fx.p as Record<

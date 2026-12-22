@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, lerp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { slopedGlassCover, solarStillBasin } from '../../shapes/water-solar-still-brine-basins.ts';
 
 type Params =
@@ -47,11 +47,46 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const quadW = W * 1.12;
   const quadH = W * 0.96;
   const pos: Vec2 = [0, 0.58 * quadH];
+  // The still stands in space: its painted basin and sloped glass cover are upright front faces at distinct depths,
+  // and a solid extruded basin body sits behind the painted basin face with real depth.
+  const basinZ = 0.19 * W;
+  const canopyZ = 0.22 * W;
+  const stillPos: Vec3 = [0, pos[1], basinZ];
+  const canopyPos: Vec3 = [0, pos[1], canopyZ];
+  const uprightFacing: [number, number, number] = [0, 0, 1];
+  // The glass canopy tips toward the raised 0 degree view so its painting reads face-on there, then turns away.
+  const canopyFacing: [number, number, number] = [0, 0.427, 0.904];
   const openScale = (u: number): number => 0.38 + 0.62 * ease.outBack(clamp01(u));
   const openAlpha = flat ? 1 : fade(0.22, 0);
   const shut = closeStill(flat, 0.62);
   const closeRib = closeStill(flat, 0.4);
   const closeRibAlpha = keys([0, 1], [0.4, 1], [0.44, 0]);
+
+  // ---- 0. Solid still body behind the painted basin face: one bevelled extruded housing whose elevation is the
+  // basin, right collecting trough and left riser wall as a single concave profile, extruded in depth. The painted
+  // basin and glass cards are partly additive (their glow share), so the flat 2D cutout takes the backdrop's own
+  // neutral ink role to leave their 2D colours untouched, and nearly fades out over a light backdrop. In the lit
+  // 3D view the body reads as a dark basin housing with a theme rim. The cutout is placed and sized about the
+  // painted card's centre, inside its opaque body, so flat 2D hosts draw the same picture.
+  const stillProfile = [
+    [-0.7143, -0.6605], [0.6336, -0.6605], [0.6336, -0.4993], [0.7143, -0.4993], [0.7143, -0.2977],
+    [0.6336, -0.2977], [0.6336, -0.2776], [-0.6394, -0.2776], [-0.6394, -0.0423], [-0.7028, -0.0423],
+    [-0.7028, -0.2776], [-0.7143, -0.2776],
+  ] as const;
+  const stillSolid = {
+    kind: 'extrude' as const,
+    outline: stillProfile.map(([u, v]): [number, number] => [u * quadW, (v * quadH) / 0.866]),
+    depth: 0.40 * W,
+    bevel: 0.025,
+  };
+  const solidCz = -0.03 * W;
+  const solidAt: Vec3 = [0, -solidCz, (pos[1] + 0.5 * solidCz) / 0.866];
+  const solidAlpha = fx.look.backdrop === 'light' ? 0.04 : 1;
+  fx.mesh({
+    name: 'basin', geometry: stillSolid, size: 1, pos: solidAt, variation: 0, at: OPEN,
+    color: 'ink', color2: 'ink', color3: 'accent', rim: 0.70, emissive: 0.05,
+    alpha: solidAlpha, close: { size: shut }, fallback: 'none',
+  });
 
   // ---- 1. Shallow solar-still brine basin, salt margin, and right-hand fresh-water collecting trough.
   const basinP = { tilt, heat, solid: flat ? 1 : 0 };
@@ -59,7 +94,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'basin',
     loop: false,
     dur: OPEN,
-    pos,
+    pos: stillPos,
+    facing: uprightFacing,
     size: [(u) => quadW * openScale(u), (u) => quadH * openScale(u)],
     color: 'secondary',
     color2: 'primary',
@@ -71,7 +107,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(solarStillBasin, {
     name: 'basin',
     at: OPEN,
-    pos,
+    pos: stillPos,
+    facing: uprightFacing,
     size: [quadW, quadH],
     color: 'secondary',
     color2: 'primary',
@@ -87,7 +124,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'glassCover',
     loop: false,
     dur: OPEN,
-    pos,
+    pos: canopyPos,
+    facing: canopyFacing,
     size: [(u) => quadW * openScale(u), (u) => quadH * openScale(u)],
     color: 'primary',
     color2: 'accent',
@@ -99,7 +137,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(slopedGlassCover, {
     name: 'glassCover',
     at: OPEN,
-    pos,
+    pos: canopyPos,
+    facing: canopyFacing,
     size: [quadW, quadH],
     color: 'primary',
     color2: 'accent',
@@ -107,15 +146,6 @@ function make(fx: Fx<Params>, calm: boolean): void {
     glow: soft ? 0.56 : 0.05,
     p: glassP,
     close: { size: shut },
-  });
-  fx.light({
-    name: 'glassCover',
-    at: OPEN,
-    pos: [0, pos[1] + 0.14 * quadH],
-    color: 'accent',
-    intensity: (u) => (0.52 + 0.28 * (0.5 - 0.5 * Math.cos(u * Math.PI * 2 * speedCyc))) * (0.6 + 0.4 * heat) * k,
-    radius: W * 2.4,
-    close: { alpha: keys([0, 1], [0.58, 0]) },
   });
 
   // ---- 3. Sweeping solar glare & distillate trickle ribbons running down the sloped glass cover into the trough.
@@ -125,11 +155,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const ribBaseW = (0.044 + 0.028 * glareW) * Math.sqrt(W) * (flat ? Math.sqrt(chunk) * 0.85 : 1);
     for (let i = 0; i < 2; i += 1) {
       const yOff = (0.06 + 0.2 * i) * quadH;
-      const path = (s: number, u: number): Vec2 => {
+      const path = (s: number, u: number): Vec3 => {
         const x = lerp(-0.62, 0.58, s) * quadW;
         const ySlope = lerp(leftY, rightY, s) + yOff;
         const ripple = Math.sin(s * 7.0 - u * (calm ? 0 : 6.283 * speedCyc) + i * 2.2) * 0.024 * quadH;
-        return [x, ySlope + ripple];
+        const y = ySlope + ripple;
+        // Ride the tipped glass canopy: the ribbon lies on the canopy's plane just in front of its painting.
+        return [x, y, canopyZ - (0.427 / 0.904) * (y - pos[1]) + 0.018];
       };
       const startU = 0.08 + 0.12 * i;
       const endU = 0.82 + 0.1 * i;
@@ -174,6 +206,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       gravity: -1.35,
       drag: 1.5,
       wobble: calm ? undefined : { amp: 0.06, freq: 1.9 },
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.30 + 0.06 * p.u) * W,
       size: [0.062 * pScale, 0.115 * pScale],
       sizeOver: sizeCurve,
       alphaOver: alphaCurve,
@@ -194,6 +227,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       gravity: 2.4,
       drag: 0.8,
       rot: 'velocity',
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.22 * W,
       size: [0.042 * pScale, 0.074 * pScale],
       aspect: [1.6, 2.8],
       sizeOver: sizeCurve,
@@ -217,6 +251,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       speed: [0.35 * W, 0.85 * W],
       gravity: -1.6,
       drag: 1.8,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.34 * W,
       size: [0.065 * pScale, 0.11 * pScale],
       sizeOver: keys([0, 0.5], [0.2, 1], [0.75, 0.78], [1, 0]),
       alphaOver: pix ? undefined : fade(0.06, 0.3),
@@ -224,6 +259,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
       glow: 0.85,
     });
   }
+
+  // Warm accent light of the still, declared last so the vapour sprite layers keep their original indices.
+  fx.light({
+    name: 'glassCover',
+    at: OPEN,
+    pos: [0, pos[1] + 0.14 * quadH],
+    color: 'accent',
+    intensity: (u) => (0.52 + 0.28 * (0.5 - 0.5 * Math.cos(u * Math.PI * 2 * speedCyc))) * (0.6 + 0.4 * heat) * k,
+    radius: W * 2.4,
+    close: { alpha: keys([0, 1], [0.58, 0]) },
+  });
 
   // ---- Audio & subtle warm distillation feel
   fx.sound('rain', { loop: true, pitch: 1.15, volume: 0.3 });

@@ -16,7 +16,8 @@ function sequence(calm: boolean) {
     const expand = (u: number) => calm ? 0.91 + 0.09 * u : 0.24 + 0.76 * ease.outCubic(u);
 
     fx.shape(ring, {
-      name: 'ring', at: 0.11, dur: 0.53, size: reach * 1.09, color: 'secondary', color2: 'accent',
+      name: 'ring', at: 0.11, dur: 0.53, facing: 'upright', pos: [0, 0, -0.06 * reach],
+      size: reach * 1.09, color: 'secondary', color2: 'accent',
       glow: 0.52, alpha: flat ? 1 : keys([0, 0.2], [0.18, 0.95], [0.62, 0.78], [1, 0]),
       p: { radius: u => 0.89 * expand(u), width: u => band * (1 - u * u), bloom: flat ? 0 : 1 },
     });
@@ -26,6 +27,7 @@ function sequence(calm: boolean) {
       speed: calm ? 0.5 : [2.2 * reach, 3.5 * reach], drag: 3.6,
       size: [0.11 * sparkleSize * k, 0.2 * sparkleSize * k], sizeOver: keys([0, 0.3], [0.22, 1], [1, 0]),
       color: ['core', 'accent', 'secondary'], glow: 0.72,
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.45 * reach + 0.9 * ease.out(p.u)),
     });
 
     // Two travelling fronts meet beneath the lock. The last stars linger after the circle thins away.
@@ -37,23 +39,30 @@ function sequence(calm: boolean) {
       const size = 1.42 * sparkleSize * k * fx.rand.range(0.91, 1.11) * (i % 2 ? 0.8 : 1.16) * (flat ? 1.2 : 1);
       const tilt = fx.rand.range(-0.26, 0.26);
       const life = fx.rand.range(0.53, 0.65);
+      const zSign = i % 2 ? 1 : -1;
       fx.shape(lockGlint, {
-        name: 'sparkles', at: start, dur: life, color: i % 2 ? 'primary' : 'accent', color2: 'core',
+        name: 'sparkles', at: start, dur: life, facing: 'upright',
+        color: i % 2 ? 'primary' : 'accent', color2: 'core',
         color3: 'secondary', glow: 0.75, rot: calm ? tilt : ramp(tilt - 0.52, tilt, ease.outCubic),
         pos: u => {
           const a = angle + phase + (calm ? 0 : 0.33 * (1 - u) ** 2);
           const dist = r * expand(u);
-          return [Math.sin(a) * dist, Math.cos(a) * dist];
+          return [Math.sin(a) * dist, Math.cos(a) * dist, zSign * 0.14 * dist * (0.5 + 0.5 * Math.cos(a))];
         },
         size: keys([0, 0], [0.27, size], [0.47, 0.73 * size], [0.61, 0.9 * size], [1, 0]),
       });
     }
     const body = lockSize * k;
-    fx.shape(openingPadlock, {
-      name: 'lock', dur: 0.8, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      size: keys([0, body * 0.77], [0.13, body], [0.26, body * (calm ? 1 : 1.09)], [0.39, body], [0.69, body], [1, 0]),
-      p: { open: keys([0, 0], [0.13, 0], [0.29, 1], [1, 1]) },
-    });
+    const lockSizeCurve = keys([0, body * 0.77], [0.13, body], [0.26, body * (calm ? 1 : 1.09)], [0.39, body], [0.69, body], [1, 0]);
+    for (const zStep of [-0.08, 0.04]) {
+      fx.shape(openingPadlock, {
+        name: 'lock', dur: 0.8, facing: 'upright',
+        pos: u => [0, 0, zStep * lockSizeCurve(u)],
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        size: lockSizeCurve,
+        p: { open: keys([0, 0], [0.13, 0], [0.29, 1], [1, 1]) },
+      });
+    }
     fx.sound('hit', { at: 0.1, volume: 0.26, pitch: 1.6 });
     fx.sound('sparkle', { at: 0.14, volume: 0.68, pitch: 1.14 });
   };

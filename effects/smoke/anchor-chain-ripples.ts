@@ -32,6 +32,10 @@ export default defineEffect({
     ghostShip: { about: 'A long spectral chain tightens on a submerged anchor in violet haze.',
       colors: ['#ad81f5', '#503e92', '#6ee7d9', '#d5fff9'], parts: { anchor: { off: true } },
       params: { pull: 0.34, links: 9, depth: 0.71, wisps: 7, gauge: 0.15 } },
+    poolSteam: { about: 'Bare pool rings part thick pale steam with no anchor or chain in the water.', speed: 0.92,
+      colors: ['#9fe3d2', '#357e88', '#ffe6bd', '#f5fffb'],
+      parts: { anchor: { off: true }, chain: { off: true } },
+      params: { radius: 2.35, depth: 0.46, bank: 0.198, pull: 0.21, wisps: 26 } },
   },
   build(fx) {
     const { radius, depth, bank, pull, slack, links, gauge, anchorSize, wisps } = fx.p as Record<

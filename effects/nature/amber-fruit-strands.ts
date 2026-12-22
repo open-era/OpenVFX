@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { amberFruit, fruitLeaf } from '../../shapes/amber-fruit.ts';
 
 type Params = 'count' | 'length' | 'spread' | 'radius' | 'leafSize' | 'ripen' | 'curl';
@@ -18,11 +18,14 @@ function bunch(fx: Fx<Params>, calm: boolean): void {
   for (const side of [-1, 1, 0]) {
     const reach = length * (side === 0 ? 1 : 0.72 + 0.11 * fx.rand.next());
     const phase = fx.rand.next() * 6;
+    const zFan = side === 0 ? 0.68 : side < 0 ? -0.52 : -0.24;
     const n = Math.floor((Math.round(count) + (side === 0 ? 2 : side === 1 ? 1 : 0)) / 3);
-    const path = (s: number, u: number): Vec2 => {
+    const path = (s: number, u: number): Vec3 => {
       const wave = Math.sin(s * 5 + phase + (calm ? 0 : u * 6));
+      const zWave = Math.cos(s * 5 + phase + (calm ? 0 : u * 6));
       const x = side * spread * (1 - (1 - s) ** 4) + curl * wave * s;
-      return [scale * x, scale * (top - s * reach)];
+      const z = zFan * spread * (1 - (1 - s) ** 4) + curl * zWave * s;
+      return [scale * x, scale * (top - s * reach), scale * z];
     };
     fx.ribbon({
       ...timing, name: 'stems', color: ['secondary', 'accent'], path, segments: 20,
@@ -41,12 +44,16 @@ function bunch(fx: Fx<Params>, calm: boolean): void {
           * (1 - stage((u - (0.73 - s * 0.12)) / 0.19));
       };
       fx.shape(amberFruit, {
-        ...timing, name: 'fruit', color: fruitColor, color2: 'secondary', color3: 'core',
+        ...timing, name: 'fruit', facing: 'camera', color: fruitColor, color2: 'secondary', color3: 'core',
         size: u => r * scale * weight(u),
         pos: u => {
-          const [x, y] = path(s, u);
+          const [x, y, z] = path(s, u);
           const slide = calm ? 0 : (1 - ease.outCubic(arrival(u))) * 0.56;
-          return [x + scale * dir * (slide + r * 0.5 * weight(u)), y - scale * r * 0.48 * weight(u)];
+          return [
+            x + scale * dir * (slide + r * 0.5 * weight(u)),
+            y - scale * r * 0.48 * weight(u),
+            z + scale * dir * r * 0.35 * weight(u),
+          ];
         },
         rot: u => dir * (0.23 + (calm ? 0 : (1 - arrival(u)) * 0.8)),
         p: { shine: u => 1 - stage(Math.abs(u - start - 0.2) * 10) },
@@ -59,7 +66,8 @@ function bunch(fx: Fx<Params>, calm: boolean): void {
     const size = (u: number) => leafSize * scale * ease.outCubic(clamp01(u / 0.18)) * close(u);
     fx.shape(fruitLeaf, {
       ...timing, name: 'leaves', color: leafColor, color2: 'secondary', color3: 'accent',
-      pos: u => [side * size(u) * 0.74, scale * top + size(u) * tilt * 0.74],
+      facing: [side * 0.36, 0.28, 0.89],
+      pos: u => [side * size(u) * 0.74, scale * top + size(u) * tilt * 0.74, side * size(u) * 0.22],
       size, rot: tilt * side,
     });
   }

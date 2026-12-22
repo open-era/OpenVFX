@@ -55,14 +55,18 @@ export default defineEffect({
     const root = -1.36;
     const reach = span + 0.82;
 
-    // The same travelling phase bends the stems and the three harmonic traces.
+    // The same travelling phase bends the stems and the three harmonic traces across depth.
     for (let j = -1; j <= 1; j++) {
       fx.ribbon({
         name: 'hum', close, segments: 56, head: 1, tail: 0,
         path: (s, u) => {
           const x = reach * (2 * s - 1);
           const t = note(u) - x * 1.45 + j * 0.58;
-          return [x * k, k * (-1.02 + j * 0.16 + amplitude * (0.5 + calm * 0.5) * (Math.sin(t) + 0.3 * Math.sin(2 * t)))];
+          return [
+            x * k,
+            k * (-1.02 + j * 0.16 + amplitude * (0.5 + calm * 0.5) * (Math.sin(t) + 0.3 * Math.sin(2 * t))),
+            k * (j * 0.56 + 0.24 * Math.cos(t)),
+          ];
         },
         width: u => k * (j === 0 ? 0.088 : 0.054) * (1 + 0.2 * calm * Math.cos(note(u) * 2 + j)),
         taper: s => Math.sin(Math.PI * s) ** 0.55,
@@ -77,13 +81,19 @@ export default defineEffect({
       const h = height * tall * fx.rand.range(0.94, 1.03);
       const tilt = fx.rand.range(-0.34, 0.34);
       const delay = x * 0.66 + fx.rand.range(-0.14, 0.14);
+      // Stagger flowers across depth into a small garden bed and let each stem sway gently along z too.
+      const zRoot = k * (i % 2 === 1 ? -0.56 : 0.36 - 0.16 * side);
       const wave = (u: number) => note(u) - delay;
       const bend = (u: number) => sway * calm * tall * Math.sin(wave(u));
+      const zBend = (u: number) => sway * calm * tall * 0.45 * Math.cos(wave(u));
       const breath = (u: number) => calm * Math.cos(2 * wave(u) - 0.5);
-      const stem = (s: number, u: number): [number, number] => {
+      const stem = (s: number, u: number): [number, number, number] => {
         const drift = bend(u) * s * s;
-        return [k * (x * (0.7 + 0.3 * s) + drift + tilt * s * (1 - s)),
-          k * (root + h * s - 0.42 * drift * drift)];
+        return [
+          k * (x * (0.7 + 0.3 * s) + drift + tilt * s * (1 - s)),
+          k * (root + h * s - 0.42 * drift * drift),
+          zRoot + k * zBend(u) * s * s,
+        ];
       };
       fx.ribbon({ name: 'stems', path: stem, width: 0.093 * k, segments: 17, head: 1, tail: 0,
         taper: s => 1.1 - 0.5 * s, color: ['secondary', 'accent', 'primary'], glow: 0, close });
@@ -92,25 +102,32 @@ export default defineEffect({
         const length = leaf * k * (dir === 1 ? 0.9 : 1) * (n > 3 ? 0.76 : 1);
         fx.ribbon({ name: 'leaves', close, head: 1, tail: 0, segments: 14,
           path: (s, u) => {
-            const [bx, by] = stem(joint, u);
-            return [bx + length * s * (dir + bend(u) * 0.25),
-              by + length * s * (1.18 - 0.6 * s + dir * 0.19 * bend(u))];
+            const [bx, by, bz] = stem(joint, u);
+            return [
+              bx + length * s * (dir + bend(u) * 0.25),
+              by + length * s * (1.18 - 0.6 * s + dir * 0.19 * bend(u)),
+              bz + dir * length * 0.46 * s * (1 - 0.25 * s),
+            ];
           },
           width: length * 0.4, taper: s => Math.sin(Math.PI * s) * (1.28 - 0.6 * s),
           color: ['secondary', 'accent', 'primary'], glow: 0,
         });
       }
       const pos = (u: number) => stem(1, u);
+      const centrePos = (u: number): [number, number, number] => {
+        const [tx, ty, tz] = stem(1, u);
+        return [tx, ty, tz + 0.13 * k];
+      };
       const spacing = 2 * span / (n - 1);
       const r = radius * k * (1 - 0.14 * Math.abs(side)) * Math.min(1, 0.35 + 0.49 * spacing);
       const size = (u: number) => r * (1 + 0.054 * breath(u));
       fx.shape(hummingCorolla, {
-        name: 'petals', close, pos, size, rot: u => tilt - 0.55 * bend(u) - 0.16 * side,
+        name: 'petals', close, pos, size, facing: 'upright', rot: u => tilt - 0.55 * bend(u) - 0.16 * side,
         color: 'primary', color2: 'secondary', color3: 'core', glow: 0.03,
         p: { petals: Math.round(petals), open: u => 1 + 0.1 * breath(u) },
       });
       fx.shape(disc, {
-        name: 'centres', close, pos, size: u => r * (0.42 + 0.06 * breath(u)),
+        name: 'centres', close, pos: centrePos, facing: 'upright', size: u => r * (0.42 + 0.06 * breath(u)),
         color: 'accent', color2: 'core', glow: 0.24, p: { radius: 0.62, hole: -0.1, bloom: 0.45 },
       });
     }

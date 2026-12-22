@@ -23,13 +23,14 @@ function exposure(calm: boolean) {
     for (const side of [-1, 1]) {
       fx.shape(registerPrint, {
         name: side < 0 ? 'leftPrint' : 'rightPrint', dur: lock,
-        pos: u => [side * radius * dx * drift(u), side * radius * dy * drift(u)],
+        pos: u => [side * radius * dx * drift(u), side * radius * dy * drift(u), side * radius * 0.48 * drift(u)],
+        facing: 'upright',
         size: radius, color: side < 0 ? 'primary' : 'accent', glow: 0.18, p: art,
       });
     }
     const close = (u: number) => 1 - ease.inOut(Math.max(0, (u - 0.52) / 0.48));
     fx.shape(registerPrint, {
-      name: 'picture', at: lock, dur: 0.91 - lock, size: u => radius * close(u),
+      name: 'picture', at: lock, dur: 0.91 - lock, pos: [0, 0, 0], facing: 'upright', size: u => radius * close(u),
       color: 'primary', color2: 'secondary', color3: 'accent', p: { ...art, develop: 1 },
     });
     // Keep the guides outside both plates, even when the split is diagonal.
@@ -39,8 +40,13 @@ function exposure(calm: boolean) {
       const progress = (t - lock) / (0.91 - lock);
       return radius * close(progress) * (1.2 + (calm ? 0 : 0.065 * Math.sin(Math.min(1, progress * 3) * Math.PI)));
     };
+    const guideZ = (u: number) => {
+      const t = u * 0.91;
+      if (t < lock) return radius * 0.28;
+      return radius * 0.2 * close((t - lock) / (0.91 - lock));
+    };
     fx.shape(registerCorners, {
-      name: 'focus', dur: 0.91, size: [guide(dx, 0.9), guide(dy, 0.62)], color: 'secondary',
+      name: 'focus', dur: 0.91, pos: u => [0, 0, guideZ(u)], facing: 'upright', size: [guide(dx, 0.9), guide(dy, 0.62)], color: 'secondary',
       p: { arm: arms, weight: weight * 0.47 },
     });
     fx.signal('focused', lock);

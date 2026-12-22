@@ -57,16 +57,16 @@ export default defineEffect({
       count: n, phase, sag, width, girth, travel, length, age: (u: number) => 1.96 * u,
     };
 
-    // The cast repeats each growing silhouette, rather than spreading a dark patch under the midpoint.
-    fx.shape(rimeCord, { name: 'shadow', pos: [shift * 0.57, -shift], dur: life, size: r / 0.92,
+    // The cast repeats each growing silhouette on a recessed upright plane behind the rope.
+    fx.shape(rimeCord, { name: 'shadow', pos: [shift * 0.57, -shift, -0.045], facing: 'upright', dur: life, size: r / 0.92,
       color: shade, color2: shade, color3: shade, p: { ...cord, width: body, front, crust: 1, cover } });
-    fx.shape(rimeFan, { name: 'shadow', pos: [shift * 0.57, -shift], dur: 1.96, size: fanSize, p: fans,
+    fx.shape(rimeFan, { name: 'shadow', pos: [shift * 0.57, -shift, -0.045], facing: 'upright', dur: 1.96, size: fanSize, p: fans,
       color: shade, color2: shade, color3: shade });
-    fx.shape(rimeCord, { name: 'rope', dur: life, size: r / 0.92,
+    fx.shape(rimeCord, { name: 'rope', pos: [0, 0, 0], facing: 'upright', dur: life, size: r / 0.92,
       color: 'primary', color2: 'secondary', color3: 'accent', p: { ...cord, width: body } });
-    fx.shape(rimeCord, { name: 'rime', dur: life, size: r / 0.92,
+    fx.shape(rimeCord, { name: 'rime', pos: [0, 0, 0.02], facing: 'upright', dur: life, size: r / 0.92,
       color: 'secondary', color2: 'primary', color3: 'core', p: { ...cord, width: body, front, cover, crust: 1 } });
-    fx.shape(rimeFan, { name: 'crystals', dur: 1.96, size: fanSize, p: fans,
+    fx.shape(rimeFan, { name: 'crystals', pos: [0, 0, 0.045], facing: 'upright', dur: 1.96, size: fanSize, p: fans,
       color: 'accent', color2: 'primary', color3: 'core', glow: 0.15 });
     fx.sound('hit', { at: 0.1, volume: 0.34, pitch: 1.5 });
     fx.sound('hit', { at: 0.08 + travel, volume: 0.18, pitch: 1.82 });

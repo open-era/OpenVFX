@@ -72,7 +72,7 @@ export default defineEffect({
   timing: 'once',
   duration,
   extent: 2.12,
-  kind: 'shimmer',
+  kind: 'drops',
   objects: ['leaf'],
   params: {
     count: { default: 5, min: 2, max: 8, about: 'How many drops condense on the blade.' },
@@ -102,6 +102,22 @@ export default defineEffect({
     frost: {
       about: 'A narrow upright silver leaf catches cold blue points of light.',
       colors: ['#68cbe8', '#303876', '#cdfbff'], params: { tilt: 1.02, breadth: 0.86, shine: 0.54 },
+    },
+    clearLens: {
+      about: 'Colourless glassy beads magnify tiny pale flecks across a washed-out leaf.',
+      colors: ['#f7fffd', '#1b4048', '#d4f7ff', '#ffffff'],
+      scale: 0.65,
+      params: { count: 8, breadth: 1.12, radius: 0.72, zoom: 3.5, tilt: 0.22, shine: 0.42, ripen: 0.2 },
+      parts: {
+        leaf: { colors: ['#f7fffd', '#1b4048', '#d4f7ff'] },
+        dew: { colors: ['#e8fcff', '#245a69', '#ffffff'] },
+        glints: { colors: ['#ffffff', '#eaffff'], size: 0.65 },
+      },
+    },
+    joiningDew: {
+      about: 'Three large beads on a narrow leaf swell together until they touch and join into one drop.',
+      params: { count: 3, breadth: 0.84, radius: 1.14, zoom: 3.5, tilt: 0.26, shine: 0.9, ripen: 0.34 },
+      parts: { dew: { size: 1.85 } },
     },
   },
   build: fx => paint(fx, false),

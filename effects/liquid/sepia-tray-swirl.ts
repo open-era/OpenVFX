@@ -14,25 +14,38 @@ function build(fx: Fx<Param>) {
     * ease.inOut(Math.max(0, Math.min(1, (0.97 - u) / 0.17)));
   const travel = (u: number) => (calm ? 0.42 : turns * 2 * Math.PI) * (u + 0.04 * Math.sin(2 * Math.PI * u));
   const phase = (u: number) => start - travel(u);
-  const common = { dur: fx.duration, size, glow: 0 };
+  const common = { dur: fx.duration, size, glow: 0, space: 'ground' as const };
 
-  fx.shape(developingTray, {
-    ...common, name: 'tray', color: 'primary', color2: 'secondary', color3: 'core', p: { lip },
-  });
+  // Lay the developing tray flat on the workbench with a recessed basin and raised rim walls; 2D ignores space/z.
+  for (const [zf, shade] of [[0, 0.58], [0.03, 0.72], [0.06, 0.86], [0.09, 1]] as const) {
+    fx.shape(developingTray, {
+      ...common, pos: u => [0, 0, zf * size(u)],
+      name: 'tray', color: 'primary', color2: 'secondary', color3: 'core', p: { lip, rimOnly: 0, shade },
+    });
+  }
   fx.shape(bathPrint, {
-    ...common, name: 'print', size: u => size(u) * paper,
+    ...common, pos: u => [0, 0, 0.115 * size(u)],
+    name: 'print', size: u => size(u) * paper,
     rot: u => skew + (calm ? 0 : 0.036 * Math.sin(phase(u))),
     color: 'core', color2: fx.recoloured('print') ? 'accent' : 'gold', color3: 'secondary',
   });
   fx.shape(tonerCurrent, {
-    ...common, name: 'dye', color: fx.recoloured('dye') ? 'primary' : 'gold',
+    ...common, pos: u => [0, 0, 0.15 * size(u)],
+    name: 'dye', color: fx.recoloured('dye') ? 'primary' : 'gold',
     color2: fx.recoloured('dye') ? 'secondary' : 'gold', color3: 'accent',
     p: { phase, curl, depth, stain: fx.recoloured('dye') ? 0 : 1, arms: 2, spread: u => spread * (0.72 + 0.28 * ease.outCubic(Math.min(1, u / 0.46))) },
   });
   fx.shape(bathRipples, {
-    ...common, name: 'ripples', color: 'accent', color2: fx.recoloured('ripples') ? 'core' : 'gold',
+    ...common, pos: u => [0, 0, 0.175 * size(u)],
+    name: 'ripples', color: 'accent', color2: fx.recoloured('ripples') ? 'core' : 'gold',
     p: { phase: u => start - travel(u) * 0.77, count: Math.max(3, Math.round(count * Math.sqrt(fx.intensity))) },
   });
+  for (const [zf, shade] of [[0.125, 0.78], [0.155, 0.9], [0.185, 1]] as const) {
+    fx.shape(developingTray, {
+      ...common, pos: u => [0, 0, zf * size(u)],
+      name: 'tray', color: 'primary', color2: 'secondary', color3: 'core', p: { lip, rimOnly: 1, shade },
+    });
+  }
   fx.sound('rain', { at: 0.06, pitch: 0.74, volume: 0.23 });
   fx.sound('sweep', { at: 0.23, pitch: 0.72, volume: 0.18 });
 }

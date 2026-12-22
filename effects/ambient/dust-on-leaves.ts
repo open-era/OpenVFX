@@ -31,12 +31,39 @@ function make(fx: Fx<Controls>, calm: boolean): void {
   const arrival = (u: number): number => ease.smooth(clamp01((u * DURATION - 0.4) / (DURATION * 0.72)));
 
   fx.shape(leafSprig, {
-    name: 'leaves', size: coatShape, pos: [0, posY], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+    name: 'leaves', facing: 'upright', size: coatShape, pos: [0, posY, 0],
+    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { part: 0 },
   });
-  fx.shape(leafDust, {
-    name: 'leafDust', size: coatShape, pos: [0, posY], color: 'core', color2: 'primary', color3: 'accent',
-    glow: 0.16, p: { coverage: u => coat * 1.25 * arrival(u), grain },
-  });
+  const norm = (x: number, y: number, z: number): readonly [number, number, number] => {
+    const l = Math.hypot(x, y, z);
+    return [x / l, y / l, z / l];
+  };
+  // Pure y-axis tilts keep pos.x = 0 and pos.y = posY exact in 2D while z anchors each group onto the upright stem.
+  const groups: readonly { part: number; anchorX: number; normal: readonly [number, number, number] }[] = [
+    { part: 1, anchorX: -0.27, normal: norm(-0.32, 0, 0.95) },
+    { part: 2, anchorX: -0.109, normal: norm(0.30, 0, 0.95) },
+    { part: 3, anchorX: 0.109, normal: norm(-0.30, 0, 0.95) },
+    { part: 4, anchorX: 0.356, normal: norm(0.28, 0, 0.96) },
+  ];
+  const anchorPos = (anchorX: number, n: readonly [number, number, number], lift: number) => (u: number): [number, number, number] => {
+    const s = size * show(u);
+    return [0, posY, (anchorX * n[0] + lift) * s];
+  };
+  for (const g of groups) {
+    fx.shape(leafSprig, {
+      name: 'leaves', facing: [g.normal[0], g.normal[1], g.normal[2]], size: coatShape,
+      pos: anchorPos(g.anchorX, g.normal, 0),
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { part: g.part },
+    });
+  }
+  for (const g of groups) {
+    fx.shape(leafDust, {
+      name: 'leafDust', facing: [g.normal[0], g.normal[1], g.normal[2]], size: coatShape,
+      pos: anchorPos(g.anchorX, g.normal, 0.012),
+      color: 'core', color2: 'primary', color3: 'accent',
+      glow: 0.16, p: { coverage: u => coat * 1.25 * arrival(u), grain, part: g.part },
+    });
+  }
 
   // The dust shower: a box above the sprig. Grains fall under real gravity with air drag, wander on slow eddies,
   // and stick where they first touch a leaf blade, leaving a small bright speck that sinks into the coating.

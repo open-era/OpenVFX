@@ -65,6 +65,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   fx.shape(portraitMoteFrame, {
     name: 'frame',
     size: span,
+    facing: [0, 0, 1],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
@@ -93,6 +94,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
         rate: motesRate * share,
         life: [MOTE_LIFE[0], MOTE_LIFE[1]],
         from: { shape: 'line', from: e.from, to: e.to },
+        depthOffset: (pt) => (pt.r[0] - 0.5) * 0.62 * (0.45 + 0.55 * Math.sin(pt.u * Math.PI)),
         dir: e.dir,
         spread: p.spread,
         speed: [0.55 * drift, 1.25 * drift],
@@ -118,6 +120,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
         rate: glintRate * share,
         life: [GLINT_LIFE[0], GLINT_LIFE[1]],
         from: { shape: 'line', from: e.from, to: e.to },
+        depthOffset: (pt) => (pt.r[0] - 0.5) * 0.34 + 0.04,
         dir: e.dir,
         spread: 0.5,
         speed: [0.03 * drift, 0.22 * drift],

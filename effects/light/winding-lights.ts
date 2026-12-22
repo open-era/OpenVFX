@@ -13,6 +13,7 @@ function draw(fx: Builder, calm: boolean) {
   const sweep = calm ? 0.09 : p.sweep!;
   const span = duration - 0.12 - sweep;
   const wave = (s: number) => p.bend! * (Math.sin(s * p.turns! * Math.PI * 2 + phase) + 0.26 * Math.sin(s * Math.PI * 2 - 0.9));
+  const zWave = (s: number) => p.bend! * 0.95 * Math.cos(s * p.turns! * Math.PI * 2 + phase * 1.1);
 
   // Recover the curve parameter at equal distances, including on the steep flanks.
   const lengths = [0];
@@ -35,11 +36,11 @@ function draw(fx: Builder, calm: boolean) {
     const side = lane !== 0;
     const lag = side ? 0.06 : 0;
     fx.ribbon({
-      name: side ? 'slipstream' : 'filament', dur: duration,
-      path(s) {
+      name: side ? 'slipstream' : 'filament', dur: duration, segments: 32,
+      path(s): [number, number, number] {
         const t = param(s);
         const drift = lane * p.gap! * (0.7 + 0.3 * Math.sin(Math.PI * t));
-        return [(t - 0.5) * p.length!, wave(t) + drift];
+        return [(t - 0.5) * p.length!, wave(t) + drift, zWave(t) + lane * p.gap! * 0.45];
       },
       head: u => unit((u * duration - lag) / sweep),
       tail: u => unit((u * duration - span + 0.14 + lag) / sweep),
@@ -60,7 +61,8 @@ function draw(fx: Builder, calm: boolean) {
     const envelope = (u: number) => Math.sin(unit(u / rise) * Math.PI / 2) * (1 - unit((u - rise) / (1 - rise)) ** 1.55);
     fx.shape(windingPearl, {
       name: major ? 'beacons' : 'lights', at: distance * sweep, dur: span,
-      pos: [(t - 0.5) * p.length!, wave(t)],
+      pos: [(t - 0.5) * p.length!, wave(t), zWave(t)],
+      facing: 'camera',
       size: u => radius * envelope(u) ** 0.62,
       color: role, color2: 'primary', color3: 'core', glow: 0.68,
       alpha: fx.look.solid > 0 ? 1 : envelope,
@@ -109,6 +111,20 @@ export default defineEffect({
       colors: ['#118ed9', '#324aca', '#22c5de'], speed: 1.55,
       params: { length: 6.1, bend: 0.31, turns: 0.95, radius: 0.34, count: 13, sweep: 0.52, width: 0.12 },
       parts: { slipstream: { off: true } },
+    },
+    tearGlint: {
+      about: 'A row of small warm glints lights up in turn along a straight tear line of paper perforations.',
+      colors: ['#f0b02a', '#8a5410', '#e8820c'], speed: 0.9,
+      params: { count: 13, length: 7, bend: 0.25, turns: 0.8, radius: 0.43, sweep: 1.02, width: 0.02, gap: 0.07 },
+      parts: { filament: { off: true } },
+      saturation: 1.3, brightness: 0.95, glow: 2, intensity: 1.2,
+    },
+    fireflyAfterimages: {
+      about: 'A lime-green firefly leaves a tight zigzag of fading golden pearls as it darts across the dark.',
+      colors: ['#8dff2b', '#0fa65c', '#ffd94a'], speed: 0.86,
+      params: { count: 13, length: 4.4, bend: 1.15, turns: 2.3, radius: 0.42, sweep: 0.84, width: 0.02 },
+      parts: { slipstream: { off: true } },
+      glow: 1.9, intensity: 1.15, saturation: 1.15,
     },
   },
   build(fx) { draw(fx, false); },

@@ -1,5 +1,5 @@
 import { defineEffect, ease } from '../../core/index.ts';
-import { snowScoop, spadeGrip, shovelRime } from '../../shapes/shovel-frost-slide.ts';
+import { buildScoopBackSolid, buildScoopShaftSolid, snowScoop, spadeGrip, shovelRime } from '../../shapes/shovel-frost-slide.ts';
 
 type Controls = 'width' | 'tilt' | 'cells' | 'split' | 'slide' | 'count' | 'chip' | 'gravity';
 
@@ -39,14 +39,25 @@ export default defineEffect({
     const start = 0.34;
     const clear = start + slide;
     const show = (u: number) => 1 - ease.smooth(Math.max(0, Math.min(1, (u*fx.duration-clear-0.12)/0.51)));
-    const tool = { name: 'shovel', dur: fx.duration, rot: tilt, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent' } as const;
-    fx.shape(spadeGrip, { ...tool, pos: u => place(0, 1.69*show(u)), size: [u => 0.42*show(u), u => 0.73*show(u)] });
-    fx.shape(snowScoop, { ...tool, pos: u => place(0, 0.572*show(u)), size: [u => width*show(u), u => 0.65*show(u)], p: { grain: seed } });
+    const tool = { name: 'shovel', dur: fx.duration, rot: tilt, facing: 'upright' as const, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent' } as const;
+    fx.mesh({
+      name: 'shovel', dur: fx.duration, size: show, rot: 0, tilt: -tilt, variation: 0,
+      geometry: buildScoopBackSolid(width),
+      color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.35, emissive: 0.05, fallback: 'none',
+    });
+    fx.mesh({
+      name: 'shovel', dur: fx.duration, size: show, rot: 0, tilt: -tilt, variation: 0,
+      geometry: buildScoopShaftSolid(),
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.35, emissive: 0.05, fallback: 'none',
+    });
+    fx.shape(spadeGrip, { ...tool, pos: u => [...place(0, 1.69*show(u)), 0], size: [u => 0.42*show(u), u => 0.73*show(u)] });
+    fx.shape(snowScoop, { ...tool, pos: u => [...place(0, 0.572*show(u)), 0.01], size: [u => width*show(u), u => 0.65*show(u)], p: { grain: seed } });
 
     // Cut the translating crust at the same local edge that emits loose plates.
     const offset = (u: number) => 0.62 - 1.18*Math.pow(Math.max(0, (u*clear-start)/slide), 1.45);
     fx.shape(shovelRime, {
-      name: 'frost', dur: clear, rot: tilt, size: [width*0.87, 0.54], pos: u => place(0,offset(u)),
+      name: 'frost', dur: clear, rot: tilt, facing: 'upright', size: [width*0.87, 0.54],
+      pos: u => [...place(0, offset(u)), 0.05 + 0.09*Math.max(0, (u*clear-start)/slide)],
       color: 'core', color2: 'accent', color3: 'primary', glow: 0,
       p: { grain: seed, cells, split, cut: u => -offset(u)/0.54, front: u => 1.65*(u*clear-0.075)/0.35 },
     });
@@ -61,6 +72,7 @@ export default defineEffect({
         life: fine ? [0.28,0.5] : [0.43,0.59], dir: tilt-Math.PI/2, spread: fine ? 1.7 : 0.56,
         speed: [0.78*motion, 1.44*motion], drag: fine ? 1.9 : 0.86, gravity: gravity*motion,
         rot: [-1.5,1.5], spin: [-6*motion,6*motion], size: [size*0.54,size], aspect: fine ? 1 : [1.18,1.85],
+        depthOffset: pt => 0.09 + (pt.r[3] - 0.5) * (fine ? 1.05 : 0.8) * (0.25 + 0.75 * pt.u),
         sizeOver: u => Math.min(1,0.74+u*5)*(1-u**3), color: fine ? ['accent','primary'] : ['core','core','primary','accent'], glow: 0,
       });
     }

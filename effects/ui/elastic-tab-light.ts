@@ -40,6 +40,7 @@ export default defineEffect({
     hairline: { about: 'A quick thin mint stroke for compact menus.', colors: ['#38efbd', '#116e81', '#92ffc8'], speed: 1.35, params: { width: 0.15, gap: 1.8, length: 1.1, spring: 0.06 } },
     taffy: { about: 'A thick pink band pulls tight and springs back with an extra bounce.', colors: ['#ff589d', '#932779', '#ffd175'], speed: 0.83, params: { width: 0.41, lag: 0.31, spring: 0.33, halo: 0.55 } },
     wide: { about: 'A broad amber underline crosses widely spaced navigation headings.', colors: ['#ffba35', '#d14c22', '#fff193'], params: { gap: 3.15, length: 1.92, lag: 0.14, lettering: 0.47 } },
+    rifflePop: { about: 'A fast blue riffle slides the bar across labels and springs the chosen one forward with a bright halo pop.', colors: ['#6ad8ff', '#4a5cff', '#e8ffff'], speed: 1.35, params: { gap: 2.7, length: 1.3, width: 0.32, lag: 0.09, spring: 0.34, lettering: 0.68, halo: 0.62 }, parts: { radiance: { size: 1.42, glow: 1.55 }, labels: { size: 1.12, speed: 1.15 } } },
   },
   build(fx) {
     const { gap, length, width, lag, spring, lettering, halo } = fx.p as Record<'gap' | 'length' | 'width' | 'lag' | 'spring' | 'lettering' | 'halo', number>;

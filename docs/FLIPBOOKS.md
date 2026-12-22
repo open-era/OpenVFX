@@ -25,7 +25,7 @@ host.start(); // or call host.vfx.update(dt) and host.render() from the game's o
 host.vfx.play('explosion.blast', { shapes, colors: ['#67efbd', '#173484', '#b0c7fd'] });
 ```
 
-For every play, put `styles: { '*': { shapes } }` on the host instead. That style also applies to plays in other themes; a play can replace a picture with a mark, e.g. `shapes: { puff: 'smoke' }`. Missing or invalid assets leave their marks intact. Omit the loader entirely for no requests. The preview command is stricter: `--sheets` requires all named files and enables point lights; omit it to compare the plain marks. `hdr: 0` overrides cinematic’s canvas default of 1.
+For every play, put `styles: { '*': { shapes } }` on the host instead. That style also applies to plays in other themes; a play can replace a picture with a mark, e.g. `shapes: { puff: 'smoke' }`. Missing or invalid assets leave their marks intact. Omit the loader entirely for no requests. `hdr: 0` overrides cinematic’s canvas default of 1.
 
 ## Loading block sheets
 

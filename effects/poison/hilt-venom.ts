@@ -42,12 +42,41 @@ export default defineEffect({
       front, phase, thickness: (u: number) => thickness * wet(u), spread: girth * spread,
       forks: Math.round(forks), bead, flow: (u: number) => u * (fx.reduced ? 1.7 : 10),
     };
-    fx.shape(wrappedHilt, { name: 'hilt', size, color: 'secondary', color2: 'primary', color3: 'accent',
-      p: { girth, guard }, glow: 0 });
-    fx.shape(hiltSap, { name: 'veins', size, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { ...common, tint: fx.recoloured('veins') ? 1 : 0.036 }, glow: 0 });
-    fx.shape(hiltSap, { name: 'beads', size, color: 'primary', color2: 'accent', color3: 'core',
-      p: { ...common, tint: fx.recoloured('beads') ? 1 : 0.058, pearls: 1 }, glow: 0 });
+    // Tightly stacked upright slices give the wrapped grip, pommel and guard solid thickness in 3D.
+    for (const hz of [-0.072, -0.036, 0, 0.036, 0.072] as const) {
+      fx.shape(wrappedHilt, { name: 'hilt', facing: 'upright', pos: u => [0, 0, hz * size(u)], size,
+        color: 'secondary', color2: 'primary', color3: 'accent', p: { girth, guard }, glow: 0 });
+    }
+    // Venom veins and glossy beads cling proud to both faces of the grip.
+    for (const vz of [-0.088, 0.088] as const) {
+      fx.shape(hiltSap, { name: 'veins', facing: 'upright', pos: u => [0, 0, vz * size(u)], size,
+        color: 'primary', color2: 'secondary', color3: 'accent',
+        p: { ...common, tint: fx.recoloured('veins') ? 1 : 0.036 }, glow: 0 });
+    }
+    // A winding 3D venom tendril spiralling around the outside of the wrapped grip from pommel to advancing tip.
+    const gripSpan = (u: number) => Math.min(0.59, -0.76 + 1.35 * front(u));
+    fx.ribbon({
+      name: 'veins',
+      path: (s, u) => {
+        const sc = size(u);
+        const lead = gripSpan(u);
+        const x = -0.76 + (lead + 0.76) * s;
+        const ang = phase + s * Math.round(forks) * 0.95;
+        const r = girth * (0.94 + 0.08 * Math.cos(5 * x + 1.4));
+        return [x * sc, Math.sin(ang) * r * sc, Math.cos(ang) * r * sc];
+      },
+      width: (u) => thickness * 1.35 * wet(u) * size(u) * (front(u) > 0.03 ? 1 : 0),
+      taper: (s) => 0.7 + 0.3 * Math.sin(Math.PI * s) ** 0.4,
+      color: ['secondary', 'primary', 'accent'],
+      alpha: (u) => (front(u) > 0.03 && size(u) > 0.05 ? 1 : 0),
+      glow: 0,
+      segments: 24,
+    });
+    for (const bz of [-0.105, 0.105] as const) {
+      fx.shape(hiltSap, { name: 'beads', facing: 'upright', pos: u => [0, 0, bz * size(u)], size,
+        color: 'primary', color2: 'accent', color3: 'core',
+        p: { ...common, tint: fx.recoloured('beads') ? 1 : 0.058, pearls: 1 }, glow: 0 });
+    }
     fx.sound('charge', { at: 0.05, volume: 0.32, pitch: 0.64 });
     fx.sound('hit', { at: (crawl + 0.04) * fx.duration, volume: 0.14, pitch: 0.7 });
   },

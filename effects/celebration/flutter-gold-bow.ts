@@ -43,16 +43,18 @@ export default defineEffect({
     const palette = (name: string) => fx.recoloured(name)
       ? { color: name === 'tails' ? 'secondary' : 'primary', color2: name === 'tails' ? 'primary' : 'secondary', color3: 'accent' } as const
       : { color: 'gold', color2: 'gold', color3: 'core' } as const;
+    // The tails hang behind the loops, the knot ties them from the front and the glints ride on the satin surface;
+    // every 2D position stays the same.
     fx.shape(bowTails, {
-      name: 'tails', size: [span, length], ...palette('tails'), glow: 0.08, close,
+      name: 'tails', size: [span, length], pos: [0, 0, -0.16 * span], facing: 'upright', ...palette('tails'), glow: 0.08, close,
       p: { wave, curl: flutter * (calm ? 0.13 : 1), band, spread, sheen },
     });
     fx.shape(bowLoops, {
-      name: 'loops', size: [span, 1.18], ...palette('loops'), glow: 0.11, close,
+      name: 'loops', size: [span, 1.18], pos: [0, 0, 0], facing: 'upright', ...palette('loops'), glow: 0.11, close,
       p: { lift: u => 0.27 + 0.57 * sway(u), tilt: sway, full: fullness, light: u => 0.56 + gleam(u), sheen },
     });
     fx.shape(bowWrap, {
-      name: 'knot', size: [0.195 + 0.07 * span, 0.234 + 0.054 * fullness], ...palette('knot'),
+      name: 'knot', size: [0.195 + 0.07 * span, 0.234 + 0.054 * fullness], pos: [0, 0, 0.14 * span], facing: 'upright', ...palette('knot'),
       rot: u => -0.065 - sway(u) * 0.6, p: { light: gleam }, glow: 0.08, close,
     });
     // Pin each reflection to a place on the upper seam, including its tilt as the wind changes.
@@ -67,7 +69,7 @@ export default defineEffect({
       const radius = fx.rand.range(0.165, 0.255) * strength * (1 + 0.23 * fx.look.solid);
       fx.shape(satinGlint, {
         name: 'glints', color: fx.recoloured('glints') ? 'primary' : 'gold', color2: 'core', glow: 0.85,
-        pos: u => [span * x, 1.18 * (seam + (0.57 * s + x) * sway(u))],
+        pos: u => [span * x, 1.18 * (seam + (0.57 * s + x) * sway(u)), 0.07 * span + 0.1 * span * Math.abs(x)], facing: 'upright',
         size: u => radius * (calm ? 0.46 + 0.09 * Math.sin(start + TAU * u)
           : Math.pow(0.5 + 0.5 * Math.cos(start + 2 * TAU * u), 5)),
         rot: u => 0.22 + sway(u), close: { size: keys([0, 1], [0.15, 0]) },

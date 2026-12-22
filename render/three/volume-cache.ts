@@ -36,6 +36,7 @@ function sharedVolume(url: string) {
       return decodeVolume(await response.json());
     });
     decoded.set(url, data);
+    data.catch(() => { if (decoded.get(url) === data) decoded.delete(url); });
   }
   return data;
 }

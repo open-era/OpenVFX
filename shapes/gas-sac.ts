@@ -4,8 +4,10 @@ import { defineShape } from '../core/index.ts';
 export const gasSac = defineShape({
   name: 'gas-sac',
   about: 'Two compliant pear-shaped chambers joined by a curved throat, with rolling vapour inside.',
-  params: { span: 0.52, radius: 0.31, neck: 0.1, bend: 0.07, swell: 0.12, curls: 3, phase: 0, drift: 0, layer: 0 },
+  params: { span: 0.52, radius: 0.31, neck: 0.1, bend: 0.07, swell: 0.12, curls: 3, phase: 0, drift: 0, layer: 0, side: 0 },
   glsl: `vec4 shape(vec2 uv) {
+    if (p_side < -0.5 && uv.x > 0.0) return vec4(0.0);
+    if (p_side > 0.5 && uv.x <= 0.0) return vec4(0.0);
     float side = uv.x < 0.0 ? -1.0 : 1.0;
     float x = abs(uv.x);
     float t = clamp(uv.x / p_span, -1.0, 1.0);

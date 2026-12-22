@@ -33,8 +33,10 @@ function buildWith(calm: boolean) {
     const reveal = (u: number) => ease.outCubic(clamp01(u / 0.12)) * ease.smooth(clamp01((0.94 - u) / 0.13));
     const sweep = (u: number) => (calm ? 0.08 : -1.45 + 2.9 * ease.inOut(u));
 
+    const dz = r / 2.3;
     fx.shape(coralPane, {
-      name: 'pane', dur, size: [(u: number) => r * env(u), (u: number) => H * env(u)],
+      name: 'pane', facing: 'upright', pos: (u: number): [number, number, number] => [0, 0, -0.34 * dz * env(u)],
+      dur, size: [(u: number) => r * env(u), (u: number) => H * env(u)],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.06,
       p: { reveal, rim: 0.02, gleam: glintSize },
       alpha: flat ? 1 : (u: number) => 0.92 * fade(u),
@@ -60,43 +62,46 @@ function buildWith(calm: boolean) {
     }
     const echoX = echo * r * 0.7;
     const echoY = -echo * r * 0.38;
-    for (const piece of pieces) {
+    for (const [idx, piece] of pieces.entries()) {
       const { mound, x, y, h: hp, w, spread: fan, seed, lean, phase } = piece;
       const sway = (u: number) => (calm ? 0 : shimmer * 1.3 * Math.sin(TAU * 1.35 * u + phase));
       const drift = (u: number) => (calm ? 0 : shimmer * 0.065 * r * Math.sin(TAU * 1.05 * u + phase + 0.8));
       const tilt = (u: number) => lean + (calm ? 0 : shimmer * 0.16 * Math.sin(TAU * 1.2 * u + phase));
+      const zMain = ((mound ? -0.02 : 0.14) + ((idx % 3) - 1) * 0.12) * dz;
+      const zEcho = (-0.2 + (mound ? -0.04 : 0.04)) * dz;
       const sizeAt = [(u: number) => w * env(u), (u: number) => hp * env(u)] as const;
       const echoSize = [(u: number) => w * 0.94 * env(u), (u: number) => hp * 0.94 * env(u)] as const;
-      const posMain = (u: number): [number, number] => [x + drift(u), y];
-      const posEcho = (u: number): [number, number] => [x + echoX + drift(u) * 1.12, y + echoY];
+      const posMain = (u: number): [number, number, number] => [x + drift(u), y, zMain * env(u)];
+      const posEcho = (u: number): [number, number, number] => [x + echoX + drift(u) * 1.12, y + echoY, zEcho * env(u)];
       const echoAlpha = flat ? 1 : (u: number) => 0.5 * fade(u);
       if (mound) {
         const moundP = { seed, sway: (u: number) => 0.8 * sway(u) };
         fx.shape(coralMound, {
-          name: 'reflections', dur, pos: posMain, size: sizeAt, color: 'primary', color2: 'secondary', color3: 'accent',
+          name: 'reflections', facing: 'upright', dur, pos: posMain, size: sizeAt, color: 'primary', color2: 'secondary', color3: 'accent',
           alpha: flat ? 1 : fade, glow: flat ? 0.16 : 0.3, p: moundP,
         });
         if (n < 5) {
           fx.shape(coralMound, {
-            name: 'echo', dur, pos: posEcho, size: echoSize, color: 'accent', color2: 'primary', color3: 'secondary',
+            name: 'echo', facing: 'upright', dur, pos: posEcho, size: echoSize, color: 'accent', color2: 'primary', color3: 'secondary',
             alpha: echoAlpha, glow: flat ? 0.08 : 0.16, p: { seed, sway: (u: number) => 0.8 * sway(u) },
           });
         }
       } else {
         const sprigP = { spread: fan, seed, sway, lean };
         fx.shape(coralSprig, {
-          name: 'reflections', dur, pos: posMain, size: sizeAt, rot: tilt, color: 'primary', color2: 'secondary',
+          name: 'reflections', facing: 'upright', dur, pos: posMain, size: sizeAt, rot: tilt, color: 'primary', color2: 'secondary',
           color3: 'accent', alpha: flat ? 1 : fade, glow: flat ? 0.16 : 0.3, p: sprigP,
         });
         fx.shape(coralSprig, {
-          name: 'echo', dur, pos: posEcho, size: echoSize, rot: (u: number) => tilt(u) + 0.025, color: 'accent',
+          name: 'echo', facing: 'upright', dur, pos: posEcho, size: echoSize, rot: (u: number) => tilt(u) + 0.025, color: 'accent',
           color2: 'primary', color3: 'secondary', alpha: echoAlpha, glow: flat ? 0.08 : 0.16, p: sprigP,
         });
       }
     }
 
     fx.shape(coralSheen, {
-      name: 'sheen', dur, size: [(u: number) => r * env(u), (u: number) => H * env(u)],
+      name: 'sheen', facing: 'upright', pos: (u: number): [number, number, number] => [0, 0, 0.34 * dz * env(u)],
+      dur, size: [(u: number) => r * env(u), (u: number) => H * env(u)],
       color: 'accent', color2: 'core', color3: 'accent', glow: 0.25,
       p: { offset: sweep, breadth: 0.35 * glintSize + 0.012, lean: 0.55 },
       alpha: flat ? 1 : (u: number) => 0.6 * fade(u),
@@ -105,6 +110,7 @@ function buildWith(calm: boolean) {
     for (let i = 0; i < 5; i++) {
       const gx = fx.rand.range(-0.64, 0.64) * r;
       const gy = fx.rand.range(-0.1, 0.52) * H;
+      const gz = (0.28 + (i % 3) * 0.09) * dz;
       const gscale = fx.rand.range(0.72, 1.25);
       const phase = fx.rand.range(0, TAU);
       const cycles = fx.rand.range(1, 2.2);
@@ -112,7 +118,8 @@ function buildWith(calm: boolean) {
       const pulse = (u: number) => (calm ? 0.9 : 0.68 + 0.42 * Math.sin(TAU * cycles * u + phase));
       const radiusG = glintSize * r * gscale;
       fx.shape(coralGlint, {
-        name: 'glints', dur, pos: [gx, gy], size: (u: number) => radiusG * pulse(u) * env(u),
+        name: 'glints', facing: 'upright', dur, pos: (u: number): [number, number, number] => [gx, gy, gz * env(u)],
+        size: (u: number) => radiusG * pulse(u) * env(u),
         rot: (u: number) => tiltG + (calm ? 0 : 0.35 * Math.sin(TAU * 0.5 * u + phase)),
         color: i % 2 === 0 ? 'core' : 'accent', color2: i % 2 === 0 ? 'accent' : 'core', color3: 'core',
         alpha: flat ? 1 : (u: number) => 0.9 * fade(u), glow: flat ? 0.35 : 0.9, p: { rays: 0.55 },

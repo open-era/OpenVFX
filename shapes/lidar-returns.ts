@@ -4,11 +4,12 @@ import { defineShape } from '../core/define.ts';
 export const lidarReturns = defineShape({
   name: 'lidar-returns',
   about: 'Projected survey returns with elevation bands and a bright leading edge.',
-  params: { row: 0, columns: 44, point: 0.016, relief: 0.94, depth: 0.55, phase: 0, front: 0, band: 0.12, end: 1, calm: 0 },
+  params: { row: 0, count: 6, columns: 44, point: 0.016, relief: 0.94, depth: 0.55, phase: 0, front: 0, band: 0.12, end: 1, calm: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec3 tint = c0;
   float coverage = 0.0;
   for (int i = 0; i < 6; ++i) {
+    float shown = step(float(i) + 0.5, p_count);
     float line = p_row + float(i);
     float z = line / 17.0;
     float halfSpan = 0.72 + 0.19 * z;
@@ -18,7 +19,7 @@ export const lidarReturns = defineShape({
     vec2 cell = vec2(col, line + p_phase * 9.0);
     float scatter = hash21(cell);
     float x = (col + shift + 0.24 * (scatter - 0.5)) * stepX;
-    float inRow = step(abs(x), halfSpan);
+    float inRow = step(abs(x), halfSpan) * shown;
 
     // Measure altitude before perspective projection so near and far ground share a colour.
     float ridge = x + 0.19 - 0.13 * sin(5.0 * z + p_phase);

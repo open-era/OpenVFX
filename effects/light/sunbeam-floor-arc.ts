@@ -49,7 +49,7 @@ export default defineEffect({
   id: 'light.sunbeam-floor-arc',
   title: 'Sunbeam arcing across the floor',
   category: 'light',
-  kind: 'glow',
+  kind: 'lightcast',
   objects: [],
   use: 'Place at the high point of a sunlit patch’s path to show time passing as it sweeps across the floor.',
   find: {
@@ -74,6 +74,12 @@ export default defineEffect({
     afternoon: { about: 'A slow amber sweep from a low sun across long boards.', colors: ['#ffbf46', '#ef6828', '#ff9631', '#fff5ad'], speed: 0.62, params: { angle: -0.85, depth: 0.35, reach: 2.35 } },
     skylight: { about: 'A round, pale pool from a high skylight in a dusty hall.', colors: ['#a4edff', '#5296cf', '#bbddff', '#f9ffff'], params: { angle: 0, depth: 0.8, height: 3.25, bend: 0.45, haze: 1 } },
     pinhole: { about: 'A small bright opening traces a tight curve over a smooth floor.', params: { radius: 0.76, bend: 1.6, seams: 0.1, spread: 0.19, height: 1.65 }, speed: 1.35 },
+    tombStrip: {
+      about: 'A broad, flat strip of pale sunlight opens across a tomb floor instead of sweeping in an arc.',
+      colors: ['#ffe6a3', '#c27a2c', '#ffc95e', '#fffbe8'],
+      speed: 0.66,
+      params: { reach: 0.85, bend: 0.35, radius: 1.6, depth: 0.3, spread: 0.46, height: 2.3, angle: 0, haze: 0.78, seams: 0.62, fade: 0.32 },
+    },
   },
   build(fx) { cast(fx, false); },
   reduced(fx) { cast(fx, true); },

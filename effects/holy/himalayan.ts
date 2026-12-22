@@ -6,6 +6,15 @@ import { flagLine, prayerFlags } from '../../shapes/holy-flags.ts';
 const PERIOD = 3;
 /** The five colours of a string, in their order: blue, white, red, green, yellow in the theme's own colours. */
 const FIVE: readonly Role[] = ['primary', 'core', 'accent', 'secondary', 'gold'];
+/** Depth in z per unit x along the string: the cloth's plane turns toward the viewer as x grows (the tilt's tangent). */
+const DEPTH = 0.3;
+/** How far that vertical plane is turned out of the flat view, with its sine and cosine. */
+const TILT = Math.atan(DEPTH);
+const COS_TILT = Math.cos(TILT);
+const SIN_TILT = Math.sin(TILT);
+/** Depth gap between the five colour panels of the string, and how far each panel breathes in z with the gust. */
+const LAYER_Z = 0.06;
+const BREATHE = 0.07;
 
 export default defineEffect({
   id: 'holy.himalayan',
@@ -101,24 +110,34 @@ export default defineEffect({
     const top = halfH - 0.15;
     const crossing = (n - 1) / rate;
     const common = { n, spacing: sp, flag: size, sag, top };
+    const close = { size: keys([0, 1], [0.55, 1], [1, 0]) };
 
-    // The cord the flags hang from, with a knot at each flag. It stays solid to the end, then thins away.
+    // The string stands in space on a vertical plane turned out of the flat view: it runs level in x and sags in y,
+    // and as x grows it comes toward the viewer in depth. 2D hosts ignore the facing and draw the same flat cord and
+    // flags as before. The cord the flags hang from, with a knot at each flag, lies on that plane.
+    const facing: [number, number, number] = [-SIN_TILT, 0, COS_TILT];
     fx.shape(flagLine, {
-      name: 'string', pos: [0, midY], size: [halfW, halfH], color: 'core', glow: 0,
+      name: 'string', pos: [0, midY, 0], size: [halfW, halfH], facing, color: 'core', glow: 0,
       p: { ...common, width: Math.max(0.035 * chunk, pix ? 0.09 : 0), over: 0.25 },
-      close: { size: keys([0, 1], [0.55, 1], [1, 0]) },
+      close,
     });
 
-    // The flags: one layer for each of the five colours, every fifth flag in each. The gust runs along the string from
-    // the first knot to the last; the game can blow harder at any time with handle.set('gust', n).
+    // The flags: one layer for each of the five colours, every fifth flag in each, drawn in the same order as before.
+    // Each colour's cloth rides its own parallel panel a little ahead of or behind the cord, so the five layers sit at
+    // different distances in space, and each panel breathes in z as the gust blows. The gust runs along the string
+    // from the first knot to the last (the plane's tilt carries each snapping flag toward the viewer); the game can
+    // blow harder at any time with handle.set('gust', n).
     FIVE.forEach((role, group) => {
+      const z = (group - 2) * LAYER_Z;
+      const phase = group * 1.1;
       fx.shape(prayerFlags, {
-        name: 'flags', pos: [0, midY], size: [halfW, halfH], color: role, color2: 'core', glow: 0,
+        name: 'flags', pos: (u): [number, number, number] => [0, midY, z + BREATHE * fx.input('gust', 1) * Math.sin(2 * Math.PI * u + phase)],
+        size: [halfW, halfH], facing, color: role, color2: 'core', glow: 0,
         p: {
           ...common, time: ramp(0, PERIOD), rate, swing: fx.p.swing, breeze: fx.p.breeze, ripple: fx.p.ripple, fray: fx.p.fray,
           gust: () => fx.input('gust', 1), group,
         },
-        close: { size: keys([0, 1], [0.55, 1], [1, 0]) },
+        close,
       });
     });
 
@@ -127,6 +146,7 @@ export default defineEffect({
     fx.sprites({
       name: 'scraps', sprite: 'shard', count: Math.round(14 * fx.p.scraps * (0.4 + fx.p.fray) * fx.intensity), emit: crossing + 0.3, life: [0.7, 1.3],
       from: { shape: 'line', from: [-half, hang], to: [half, hang] }, dir: 0, spread: 1.4, speed: [0.4, 1.3], gravity: 0.7, drag: 0.6,
+      depthOffset: p => p.x * DEPTH + (p.r[3] - 0.5) * 0.3,
       size: [0.035, 0.07], sizeOver: pix ? keys([0, 1], [0.7, 1], [1, 0]) : keys([0, 0], [0.12, 1], [1, 0.2]), alphaOver: pix ? undefined : fade(0.1, 0.4),
       rot: [0, 6.28], spin: [-5, 5], color: ['primary', 'core', 'accent', 'secondary'], glow: 0,
     });
@@ -135,6 +155,7 @@ export default defineEffect({
     fx.sprites({
       name: 'gust', sprite: 'spark', count: Math.round(9 * fx.intensity), emit: crossing + 0.15, life: [0.25, 0.45],
       from: { shape: 'line', from: [-half, hang * 0.4], to: [half, hang * 0.4] }, dir: 0, spread: 0.12, speed: [3.5, 5.5], drag: 1.2,
+      depthOffset: p => p.x * DEPTH + (p.r[3] - 0.5) * 0.2,
       size: [0.02, 0.045], aspect: [4, 8], sizeOver: pix ? keys([0, 1], [0.8, 1], [1, 0]) : ease.out, alphaOver: pix ? undefined : fade(0.15, 0.5), alpha: 0.7,
       color: ['core', 'primary', 'accent'], glow: soft ? 1 : 0,
     });

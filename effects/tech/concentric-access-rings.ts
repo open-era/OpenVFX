@@ -94,6 +94,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'core',
+      space: 'ground',
+      pos: [0, 0, 0.02],
       at: OPEN * 0.3,
       size: rOuterWorld * 0.72,
       color: 'primary',
@@ -109,6 +111,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const openPhase = phase - spin * (OPEN / PERIOD);
   fx.shape(accessTierRings, {
     name: 'tiers',
+    space: 'ground',
+    pos: [0, 0, 0.04],
     loop: false,
     dur: OPEN,
     size: stackQuad,
@@ -127,6 +131,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(accessTierRings, {
     name: 'tiers',
+    space: 'ground',
+    pos: [0, 0, 0.04],
     at: OPEN,
     size: stackQuad,
     color: 'primary',
@@ -140,6 +146,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Orbiting diamond access-glyph nodes locked to the concentric ring tracks.
   fx.shape(tierGlyphNodes, {
     name: 'nodes',
+    space: 'ground',
+    pos: [0, 0, 0.12],
     loop: false,
     dur: OPEN,
     size: stackQuad,
@@ -158,6 +166,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(tierGlyphNodes, {
     name: 'nodes',
+    space: 'ground',
+    pos: [0, 0, 0.12],
     at: OPEN,
     size: stackQuad,
     color: 'accent',
@@ -182,13 +192,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const bandW = 0.068 * rWidth * ac.wMul * (flat ? Math.max(1.15, chunk * 0.9) : 1);
     fx.ribbon({
       name: 'arcs',
+      space: 'ground',
       at: OPEN * 0.7,
       path: (s, u) => {
         const bWave = 0.5 - 0.5 * Math.cos(u * TAU);
         const rNow = rTrack + (0.045 * breath * stackQuad) * (0.35 + 0.65 * ac.frac) * (bWave - 0.5);
         const turnNow = calm ? 0 : u * arcTurns * ac.dir;
         const a = (turnNow + phase + ac.off + (s - 0.5) * arcSpan) * TAU;
-        return [Math.cos(a) * rNow, Math.sin(a) * rNow];
+        return [Math.cos(a) * rNow, Math.sin(a) * rNow, 0.08 + 0.08 * ac.frac];
       },
       width: (u) => bandW * (0.82 + 0.18 * Math.sin((u + ac.off) * TAU)),
       taper: (s) => Math.sin(s * Math.PI) ** 0.55,
@@ -203,6 +214,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Bright central octagonal access hub core: pops open first, settles shut last.
   fx.shape(accessCore, {
     name: 'core',
+    space: 'ground',
+    pos: [0, 0, 0.2],
     loop: false,
     dur: OPEN,
     size: coreQuad,
@@ -220,6 +233,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(accessCore, {
     name: 'core',
+    space: 'ground',
+    pos: [0, 0, 0.2],
     at: OPEN,
     size: coreQuad,
     color: 'primary',
@@ -250,6 +265,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     wobble: calm ? undefined : { amp: 0.06, freq: 1.4 },
     color: ['core', 'accent', 'secondary'],
     glow: soft ? 0.92 : 0.2,
+    depthOffset: (p) => (p.r[3] - 0.5) * rOuterWorld * 1.4,
     close: shrinkOut,
   });
 
@@ -273,12 +289,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
       ...(flat ? {} : { alphaOver: fall(0.45) }),
       color: ['core', 'accent'],
       glow: soft ? 0.9 : 0.15,
+      depthOffset: (p) => (p.r[3] - 0.5) * rOuterWorld * 1.4,
     });
   }
 
   // ---- Central access hub point light.
   fx.light({
     name: 'light',
+    space: 'ground',
     at: OPEN * 0.4,
     color: 'primary',
     intensity: (u) => 0.75 + 0.30 * pulse(1)(u),

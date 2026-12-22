@@ -58,7 +58,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(glow, {
       name: 'leafMound',
       dur: PERIOD,
-      pos: [0, moundY + moundH * 0.12],
+      pos: [0, moundY + moundH * 0.12, -0.38],
+      facing: 'upright',
       size: [moundW * 1.15, moundH * 1.05],
       color: 'primary',
       color2: 'accent',
@@ -70,10 +71,36 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 2. Loose creeping mound of layered hornbeam leaves rising to a sunlit crest
+  // Tapered upright slices build a solid 3D leaf heap grounded on the same lawn line.
+  for (const [z, s] of [[-0.36, 0.66], [-0.25, 0.79], [-0.14, 0.89], [-0.03, 0.96]] as const) {
+    fx.shape(hornbeamLeafMound, {
+      name: 'leafMound',
+      dur: PERIOD,
+      pos: [0, moundY - 0.21 * moundH * (1 - s), z],
+      facing: 'upright',
+      size: [moundW * s, moundH * s],
+      color: 'secondary',
+      color2: 'secondary',
+      color3: 'secondary',
+      glow: 0,
+      alpha: 0.85,
+      p: {
+        creep: calm ? 0.45 : creepCurve,
+        heightScale: pileH,
+        sunRim: sunRim * 0.35,
+        close: 0,
+      },
+      close: {
+        size: closeIn,
+        alpha: closeAlpha,
+      },
+    });
+  }
   fx.shape(hornbeamLeafMound, {
     name: 'leafMound',
     dur: PERIOD,
-    pos: [0, moundY],
+    pos: [0, moundY, 0.08],
+    facing: 'upright',
     size: [moundW, moundH],
     color: 'primary',
     color2: 'secondary',
@@ -97,41 +124,52 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const strokeSpan = (0.62 + 0.48 * rakePull) * (calm ? 0.5 : 1);
   const rakeBaseX = moundW * 0.54 + 0.24;
   const rakeBaseY = moundY + 0.16;
+  const rakePosAt = (z: number) => (u: number): [number, number, number] => {
+    // Phase A (0..0.52): low smooth drag leftward toward the heap; Phase B (0..52..1): lift over the leaves and arc back right!
+    if (u < 0.52) {
+      const t = ease.inOut(u / 0.52);
+      const x = rakeBaseX + strokeSpan * (0.55 - t);
+      const y = rakeBaseY - 0.12 * Math.sin(t * Math.PI);
+      return [x, y, z];
+    }
+    const t = ease.inOut((u - 0.52) / 0.48);
+    const x = rakeBaseX + strokeSpan * (-0.45 + t);
+    const lift = Math.sin(t * Math.PI) * (0.46 + 0.18 * rakePull) * (calm ? 0.55 : 1);
+    return [x, rakeBaseY + lift, z];
+  };
+  const rakeTilt = (u: number): number => {
+    if (calm) return 0.48;
+    if (u < 0.52) return 0.36 + 0.28 * ease.inOut(u / 0.52);
+    return 0.64 - 0.28 * ease.inOut((u - 0.52) / 0.48);
+  };
 
   fx.shape(woodenLeafRake, {
     name: 'woodRake',
     dur: PERIOD,
-    pos: (u) => {
-      // Phase A (0..0.52): low smooth drag leftward toward the heap; Phase B (0.52..1): lift over the leaves and arc back right!
-      if (u < 0.52) {
-        const t = ease.inOut(u / 0.52);
-        const x = rakeBaseX + strokeSpan * (0.55 - t);
-        const y = rakeBaseY - 0.12 * Math.sin(t * Math.PI);
-        return [x, y];
-      }
-      const t = ease.inOut((u - 0.52) / 0.48);
-      const x = rakeBaseX + strokeSpan * (-0.45 + t);
-      const lift = Math.sin(t * Math.PI) * (0.46 + 0.18 * rakePull) * (calm ? 0.55 : 1);
-      return [x, rakeBaseY + lift];
-    },
+    pos: rakePosAt(0.08),
+    facing: 'upright',
+    size: rakeQuad * 0.96,
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'secondary',
+    glow: 0,
+    alpha: 0.72,
+    p: { tilt: rakeTilt, close: 0 },
+    close: { size: closeIn, alpha: closeAlpha },
+  });
+  fx.shape(woodenLeafRake, {
+    name: 'woodRake',
+    dur: PERIOD,
+    pos: rakePosAt(0.16),
+    facing: 'upright',
     size: rakeQuad,
     color: 'secondary',
     color2: 'accent',
     color3: 'core',
     glow: soft ? 0.54 : 0.1,
     alpha: 1,
-    p: {
-      tilt: (u) => {
-        if (calm) return 0.48;
-        if (u < 0.52) return 0.36 + 0.28 * ease.inOut(u / 0.52);
-        return 0.64 - 0.28 * ease.inOut((u - 0.52) / 0.48);
-      },
-      close: 0,
-    },
-    close: {
-      size: closeIn,
-      alpha: closeAlpha,
-    },
+    p: { tilt: rakeTilt, close: 0 },
+    close: { size: closeIn, alpha: closeAlpha },
   });
 
   // ---- 4. Curling autumn gust ribbons hugging the lawn and sweeping gracefully up to the mound crest (zero wrap jumps!)
@@ -152,7 +190,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const climb = Math.pow(s, 1.45) * (moundH * 0.72 * (0.78 + 0.22 * gustCurl));
       const curl = 0.13 * gustCurl * Math.sin(s * Math.PI) * Math.cos(s * Math.PI * 1.8 - ph);
       const y = moundY - 0.34 + climb + curl;
-      return [x, y];
+      const z = 0.44 * Math.pow(1 - s, 0.9) + 0.26 * gustCurl * Math.sin(s * Math.PI) * Math.cos(s * Math.PI * 1.5 - ph) + 0.08;
+      return [x, y, z];
     },
     width: ribW,
     segments: 24,
@@ -175,7 +214,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const climb = Math.pow(s, 1.45) * (moundH * 0.68 * (0.78 + 0.22 * gustCurl));
         const curl = 0.12 * gustCurl * Math.sin(s * Math.PI) * Math.cos(s * Math.PI * 1.8 - ph);
         const y = moundY - 0.34 + climb + curl;
-        return [x, y];
+        const z = -0.36 * Math.pow(1 - s, 0.9) + 0.32 * gustCurl * Math.sin(s * Math.PI) * Math.sin(s * Math.PI * 1.4 - ph) + 0.08;
+        return [x, y, z];
       },
       width: ribW * 0.88,
       segments: 24,
@@ -198,6 +238,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: leafRate,
       life: [0.28, 0.45],
       from: { shape: 'box', w: moundW * 1.38, h: 0.38, at: [0.14, moundY - 0.24] },
+      depthOffset: 0.36,
       dir: UP,
       spread: 1.35,
       speed: [0.35, 0.85],
@@ -224,6 +265,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: flutterRate,
       life: [0.24, 0.42],
       from: { shape: 'disc', r: moundW * 0.36, at: [0, crestY] },
+      depthOffset: 0.28,
       dir: UP,
       spread: 1.85,
       speed: [0.4, 1.05],

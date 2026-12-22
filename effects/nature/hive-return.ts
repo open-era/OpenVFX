@@ -30,6 +30,7 @@ export default defineEffect({
     scouts: { about: 'A few large scouts take a winding route to a small nest.', params: { count: 10, size: 0.22, hiveSize: 0.82, bend: 0.76, flight: 1.44 } },
     rush: { about: 'A dense line of tiny workers races home for the harvest.', params: { count: 34, size: 0.145, spread: 0.45, reach: 4, bend: 0.17, flight: 0.86, pollen: 38 } },
     moonlit: { about: 'A loose, slow procession carries cool luminous pollen at dusk.', colors: ['#75caff', '#55478f', '#d5fff1'], speed: 0.78, params: { spread: 1.4, flight: 1.42, hiveSize: 1.24 } },
+    burstOut: { about: 'The swarm bursts out of a big nest and scatters outward in every direction.', reverse: true, speed: 1.08, parts: { pollen: { off: true } }, params: { count: 32, size: 0.185, reach: 3.9, spread: 1.44, bend: 0.55, hiveSize: 1.26, flight: 0.9 } },
   },
   build(fx) {
     const { count, size, reach, spread, bend, flight, hiveSize, pollen } = fx.p as Record<

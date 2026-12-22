@@ -8,7 +8,7 @@ export default defineEffect({
     zh: ['沙粒滑入水中', '岸边细沙滑落', '沙岸侵蚀', '沙粒落水涟漪', '沙堡边缘崩落'],
   },
   events: ['water.splash'], timing: 'once', duration: 1.85,
-  extent: 2.14, extentMax: 2.8, center: [-0.18, 0.38], kind: 'grains', objects: ['bank', 'surface'],
+  extent: 2.14, extentMax: 2.8, center: [-0.18, 0.38], kind: 'grains', objects: ['bank'],
   params: {
     count: { default: 72, min: 32, max: 112, about: 'Grains loosened along the slope.' },
     size: { default: 0.071, min: 0.045, max: 0.098, about: 'Radius of the largest sliding crumbs.' },
@@ -37,6 +37,30 @@ export default defineEffect({
       about: 'A long low sift of fine pale sand stirs a shallow turquoise pool.',
       params: { count: 112, size: 0.048, run: 2.3, rise: 0.91, spray: 0.15, slide: 0.57, radius: 1.8, sink: 0.54 },
       colors: ['#25cebe', '#207584', '#ffd987', '#fffae1'], speed: 0.84,
+    },
+    pavingGrit: {
+      about: 'Grey grit crumbles off a worn paving edge and trickles down into a narrow crack.',
+      params: { count: 112, size: 0.058, run: 1.16, rise: 0.9, spread: 0.07, slide: 0.5, radius: 0.9, sink: 0.42, spray: 0.15 },
+      parts: {
+        bank: { size: 0.66, colors: ['#5d636b', '#31363c', '#757c84', '#8f969e'] },
+        grains: { colors: ['#9c8e76', '#6f6452', '#c8b998', '#877a62'] },
+        silt: { colors: ['#a89e8c', '#6a6357', '#c4bcab', '#8a8274'] },
+        surface: { off: true }, ripples: { off: true }, spray: { off: true },
+      },
+      sounds: { splash: false },
+      speed: 0.9,
+    },
+    riverbankCrumble: {
+      about: 'A crumbling riverbank sheds coarse sinking grains and sweeping ripples into green water.',
+      params: { count: 104, size: 0.09, run: 2.05, rise: 1.75, spread: 0.265, slide: 0.53, radius: 1.74, sink: 1.02, spray: 0.44 },
+      parts: {
+        bank: { colors: ['#8b6b48', '#453220', '#c9a878', '#ead4ae'] },
+        grains: { colors: ['#9c7b52', '#d8ba88'] },
+        silt: { off: true },
+        surface: { colors: { primary: '#5f7a64', secondary: '#354c3b', accent: '#a5bda3', core: '#e2ecdf' } },
+        ripples: { colors: { primary: '#587c6a', secondary: '#334f42', accent: '#a9c4b2', core: '#e3efe7' } },
+        spray: { colors: { primary: '#5a8a7a', secondary: '#386456', accent: '#bfe0d3', core: '#e6f3ed' } },
+      },
     },
   },
   build(fx) {

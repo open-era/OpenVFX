@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { wetFabric } from '../../shapes/wet-fabric.ts';
 
 function smooth(a: number, b: number, t: number) {
@@ -45,6 +46,19 @@ export default defineEffect({
       about: 'A small shower spots a tightly folded coral scarf and quickly dries away.',
       colors: ['#ed836c', '#963356', '#ffbe8f'], params: { radius: 0.37, folds: 4.5, soak: 0.26, beads: 3, size: 1.22 }, speed: 1.45,
     },
+    kitePaint: {
+      about: 'Painted kite motifs brighten over sunlit blue cloth as it dries, for a splash on a drying kite.',
+      colors: ['#2c73a2', '#12345a', '#f8c84e', '#fff6d6'],
+      params: { print: 1.38, folds: 2.2, threads: 16, soak: 0.32, depth: 0.62, beads: 3, radius: 0.66 },
+      parts: { runes: { colors: { accent: '#0f1116', secondary: '#fff4c4', core: '#0b0e14' }, blend: 'add' } },
+    },
+    leather: {
+      about: 'A dark damp stain spreads fast over smooth tan leather then shrinks back to a dry hide.',
+      colors: ['#b08050', '#523220', '#d9b382'],
+      params: { threads: 8, folds: 1.5, beads: 2, depth: 0.82, soak: 0.23, radius: 0.52, size: 1.5 },
+      speed: 0.82,
+      parts: { beads: { off: true } },
+    },
   },
   build(fx) {
     const p = fx.p;
@@ -56,16 +70,16 @@ export default defineEffect({
       beads: Math.round(p.beads), print: p.print,
     };
     fx.shape(wetFabric, {
-      name: 'cloth', size, dur: 3, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...common, pass: 0 },
+      name: 'cloth', space: 'ground', pos: [0, 0, 0.01] as Vec3, size, dur: 3, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...common, pass: 0 },
     });
     fx.shape(wetFabric, {
-      name: 'damp', size, dur: 3, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...common, pass: 1 },
+      name: 'damp', space: 'ground', pos: [0, 0, 0.02] as Vec3, size, dur: 3, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...common, pass: 1 },
     });
     if (p.print > 0) fx.shape(wetFabric, {
-      name: 'runes', size, dur: 3, glow: 0, color: 'accent', color2: 'secondary', color3: 'core', p: { ...common, pass: 3 },
+      name: 'runes', space: 'ground', pos: [0, 0, 0.03] as Vec3, size, dur: 3, glow: 0, color: 'accent', color2: 'secondary', color3: 'core', p: { ...common, pass: 3 },
     });
     fx.shape(wetFabric, {
-      name: 'beads', size, dur: 3, glow: 0, color: 'primary', color2: 'secondary', color3: 'core', p: { ...common, pass: 2 },
+      name: 'beads', space: 'ground', pos: [0, 0, 0.055] as Vec3, size, dur: 3, glow: 0, color: 'primary', color2: 'secondary', color3: 'core', p: { ...common, pass: 2 },
     });
     fx.sound('splash' as Parameters<typeof fx.sound>[0], { at: 0.26 });
   },

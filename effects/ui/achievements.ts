@@ -11,6 +11,19 @@ const TIME = 3;
 /** Seconds the banner takes to slide in, and to fold shut. */
 const SLIDE = 0.45;
 const FOLD = 0.5;
+/** Depth in space: the halo glows behind the banner, the badge floats in front of it, and the pulse sits in front
+ * of the badge. The banner angles away from the viewer toward the right and leans back a little; the badge turns
+ * the other way, so the camera sees them at different angles and with real parallax between them. */
+const HALO_Z = -0.45;
+const BANNER_Z = 0.12;
+const BADGE_Z = 0.28;
+const PULSE_Z = 0.42;
+/** A normal from a yaw about the vertical and a backward lean (radians). */
+const face = (yaw: number, lean: number): [number, number, number] => [
+  Math.sin(yaw) * Math.cos(lean), Math.sin(lean), Math.cos(yaw) * Math.cos(lean),
+];
+const BANNER_FACE = face(-0.16, 0.12);
+const BADGE_FACE = face(0.12, 0.08);
 
 function make(fx: Fx<Params>): void {
   const flat = fx.look.solid > 0;
@@ -42,55 +55,62 @@ function make(fx: Fx<Params>): void {
   // ---- The glow behind the banner (soft themes only: a flat style has nothing to glow with).
   if (!flat) {
     fx.shape(glow, {
-      name: 'halo', dur: TIME, pos: (u) => [centre(t(u)), 0],
+      name: 'halo', dur: TIME, pos: (u) => [centre(t(u)), 0, HALO_Z], facing: 'upright',
       size: (u) => hw * open(t(u)) * 1.25 + 0.2, color: 'primary', color2: 'secondary', glow: 0.8,
       alpha: (u) => 0.4 * ease.out(clamp01(t(u) / SLIDE)) * clamp01(open(t(u)) * 3), p: { power: 1.8 },
     });
   }
 
-  // ---- The banner itself.
+  // ---- The banner itself, standing upright in space and turned slightly away.
   fx.shape(banner, {
-    name: 'banner', dur: TIME, pos: (u) => [centre(t(u)), 0],
+    name: 'banner', dur: TIME, pos: (u) => [centre(t(u)), 0, BANNER_Z], facing: BANNER_FACE,
     size: [(u) => hw * open(t(u)) / 0.85 + 1e-3, high],
     color: 'secondary', color2: 'primary', color3: 'core', glow: 0.8,
     p: { round: 0.5, rim: 0.12 * (1 + (chunk - 1) * 0.5), shine: (u) => shineAt(t(u)), lead: Math.min(0.5, (lead * 2.2) / (hw * 2)), bars: 0.6 },
   });
 
-  // ---- The badge: a disc with a star on it, which pops as the banner lands and turns as it folds shut.
+  // ---- The badge: a disc with a star on it standing proud of the banner, which pops as the banner lands and turns
+  // as it folds shut.
   const pop = (u: number): number => {
     const s = t(u);
     return hh * 1.05 * fx.p.badge * (0.5 + 0.5 * ease.outBack(clamp01((s - 0.1) / (SLIDE + 0.2)))) * (1 + 0.18 * bump(0.3)(clamp01((s - SLIDE) / 0.5)));
   };
   const badgeSize = (u: number): [number, number] => [pop(u) * open(t(u)) + 1e-3, pop(u)];
-  const badgePos = (u: number): [number, number] => [badgeAt(t(u)), 0];
+  const badgePos = (u: number): [number, number, number] => [badgeAt(t(u)), 0, BADGE_Z];
   fx.shape(disc, {
-    name: 'badge', dur: TIME, pos: badgePos, size: [(u) => badgeSize(u)[0] / 0.65, (u) => badgeSize(u)[1] / 0.65],
+    name: 'badge', dur: TIME, pos: badgePos, facing: BADGE_FACE,
+    size: [(u) => badgeSize(u)[0] / 0.65, (u) => badgeSize(u)[1] / 0.65],
     color: 'accent', color2: 'accent', glow: 0.4, p: { radius: 0.65, hole: -1, bloom: 0.4 },
   });
   fx.shape(burst, {
-    name: 'badge', dur: TIME, pos: badgePos, size: [(u) => badgeSize(u)[0] * 0.8, (u) => badgeSize(u)[1] * 0.8],
+    name: 'badge', dur: TIME, pos: (u) => [badgeAt(t(u)), 0, BADGE_Z + 0.012], facing: BADGE_FACE,
+    size: [(u) => badgeSize(u)[0] * 0.8, (u) => badgeSize(u)[1] * 0.8],
     rot: (u) => ease.out(clamp01(t(u) / (SLIDE + 0.3))) * 0.6, color: 'core', color2: 'core', glow: 0.5,
     p: { spikes: 5, sharp: 0.9, inner: 0.42, jitter: 0, radius: 0.95 },
   });
 
-  // ---- As it lands: a ring from the badge and sparks thrown off it.
+  // ---- As it lands: a ring in front of the badge and sparks thrown off it, fanning through space.
   const R = hh * 3 * fx.p.badge;
   const lands = SLIDE - 0.05;
   const bx = -hw + lead;
   if (flat) {
     fx.shape(solidRing, {
-      name: 'pulse', at: lands, dur: 0.4, pos: [bx, 0], size: R, color: 'primary', color2: 'core', glow: 0,
+      name: 'pulse', at: lands, dur: 0.4, pos: [bx, 0, PULSE_Z], facing: BADGE_FACE,
+      size: R, color: 'primary', color2: 'core', glow: 0,
       p: { radius: ramp(0.3, 0.9, ease.outCubic), width: ramp(0.16, 0) },
     });
   } else {
     fx.shape(ring, {
-      name: 'pulse', at: lands, dur: 0.4, pos: [bx, 0], size: R, color: 'primary', color2: 'core', glow: 0.9, alpha: fall(0.2, ease.out),
+      name: 'pulse', at: lands, dur: 0.4, pos: [bx, 0, PULSE_Z], facing: BADGE_FACE,
+      size: R, color: 'primary', color2: 'core', glow: 0.9, alpha: fall(0.2, ease.out),
       p: { radius: ramp(0.25, 0.9, ease.outCubic), width: ramp(0.14, 0.02, ease.out) },
     });
   }
   if (fx.p.sparks > 0) {
     fx.sprites({
       name: 'sparks', at: lands, sprite: 'spark', count: fx.p.sparks * fx.intensity * k, life: [0.25, 0.55], from: { shape: 'disc', r: hh * 0.7, at: [bx, 0] },
+      flight: { from3d: { shape: 'sphere', at: [bx, 0, BADGE_Z + 0.06], r: hh * 0.7 }, tilt: 0.6, dragZ: 5 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.5 * p.u,
       speed: [1.5 * R / 1.5, 4 * R / 1.5], drag: 5, size: [0.05, 0.09], aspect: [2, 4], sizeOver: fall(0.3), color: ['core', 'accent', 'primary'], glow: 1,
     });
   }

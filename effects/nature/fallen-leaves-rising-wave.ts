@@ -14,7 +14,7 @@ export default defineEffect({
     en: ['fallen leaves rising wave', 'wave of leaves', 'wind lifting autumn leaves', 'leaf litter swept up', 'gust through fallen leaves'],
     zh: ['落叶成浪', '落叶依次升起', '风卷落叶', '秋叶翻涌', '地上落叶被吹起'],
   },
-  events: ['spawn'], timing: 'once', duration, kind: 'sweep', objects: [], elemental: true,
+  events: ['spawn'], timing: 'once', duration, kind: 'wave', objects: [], elemental: true,
   center: [0, 1.25], extent: 2.7, extentMax: 3.6,
   params: {
     count: { default: 12, min: 8, max: 14, about: 'Number of leaves lying across the path.' },
@@ -32,6 +32,12 @@ export default defineEffect({
       params: { count: 11, span: 2.95, height: 1.5, crossing: 0.5, leafSize: 0.37 }, speed: 1.35 },
     updraft: { about: 'A tall, tight green wave that spins up in a sudden forest wind.',
       colors: ['#98da39', '#168660', '#e9fc72'], params: { height: 3.35, span: 2.7, tumble: 7.2, crossing: 0.61 } },
+    downhill: { about: 'A low, wide wave of dry leaves rolls forward close to the ground like litter swept down a slope.',
+      colors: ['#b8762a', '#5f4318', '#d9b35c', '#f7e9c0'],
+      params: { count: 14, span: 4.7, height: 1.45, leafSize: 0.44, crossing: 1.04, curl: 0.12, tumble: 7.5 } },
+    cabbageToss: { about: 'A quick low broom stroke flicks a heap of broad pale-green cabbage leaves up and forward.',
+      colors: ['#7fae3c', '#3f6b1f', '#c6de7e', '#f2f6d8'],
+      params: { count: 14, span: 3.1, height: 1.95, leafSize: 0.44, crossing: 0.52, curl: 0.3, tumble: 3.1 }, speed: 1.15 },
   },
   build(fx) {
     const { count, span, height, leafSize, crossing, curl, tumble } = fx.p as Record<

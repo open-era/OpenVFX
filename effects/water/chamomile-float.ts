@@ -24,31 +24,31 @@ function build(fx: Fx) {
     const height = (u: number) => r * motion * bob * Math.sin(swell(u));
     const cx = (u: number) => x * spacing + drift * motion *
       (0.62 * Math.sin(TAU * u + start) + 0.38 * Math.sin(TAU * u + phase) * weight);
-    const level = (u: number) => y * spacing + 0.48 * height(u);
-    const cy = (u: number) => level(u) + 0.105 * r + 0.52 * height(u);
-    const depth = (u: number) => 0.68 + 0.105 * motion * Math.cos(swell(u));
+    const level = (u: number) => y * spacing + 0.12 * height(u);
+    const zLift = (u: number) => 0.06 + Math.max(0, 0.45 * (r * motion * bob + height(u)));
+    const depth = (u: number) => 0.94 + 0.06 * motion * Math.cos(swell(u));
     const turn = (u: number) => angle + motion * (0.26 * Math.sin(TAU*u + angle) + 0.07 * Math.sin(swell(u)));
-    return { r, cx, cy, level, depth, turn, swell };
+    return { r, cx, level, zLift, depth, turn, swell };
   });
   for (const { r, cx, level, swell } of heads) {
     fx.shape(chamomileWake, {
-      name: 'ripples', size: r * ripple, pos: u => [cx(u), level(u)],
+      name: 'ripples', space: 'ground', size: r * ripple, pos: u => [cx(u), level(u), 0.02],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.06,
-      p: { phase: u => swell(u) / TAU + 0.25, depth: 0.49, width: fx.look.theme.pixel > 0 ? 0.068 : 0.052 },
+      p: { phase: u => swell(u) / TAU + 0.25, depth: 1, width: fx.look.theme.pixel > 0 ? 0.068 : 0.052 },
       close: { size: keys([0, 1], [0.18, 0.98], [0.79, 0], [1, 0]) },
     });
   }
-  for (const { r, cx, cy, depth, turn, swell } of heads.reverse()) {
+  for (const { r, cx, level, zLift, depth, turn, swell } of heads.reverse()) {
     const tilt = (u: number) => 0.14 * motion * Math.sin(swell(u) + 0.7);
     fx.shape(chamomileRays, {
-      name: 'petals', size: r, pos: u => [cx(u), cy(u)], rot: tilt,
+      name: 'petals', space: 'ground', size: r, pos: u => [cx(u), level(u), zLift(u)], rot: tilt,
       color: fx.recoloured('petals', true) ? 'primary' : 'core', color2: 'primary', color3: 'secondary',
       p: { turn, depth, rays: Math.round(petals) }, close, glow: 0,
     });
     fx.shape(chamomileButton, {
-      name: 'pollen', size: r * button, pos: u => [cx(u), cy(u) + r * 0.05], rot: tilt,
+      name: 'pollen', space: 'ground', size: r * button, pos: u => [cx(u), level(u), zLift(u) + 0.06 * r], rot: tilt,
       color: 'gold', color2: 'secondary', color3: 'core',
-      p: { depth: u => 0.2 + 0.87 * depth(u), turn }, close, glow: 0,
+      p: { depth: u => 0.9 + 0.1 * depth(u), turn }, close, glow: 0,
     });
   }
   fx.sound('rain', { loop: true, volume: 0.09, pitch: 0.72 });
@@ -78,6 +78,7 @@ export default defineEffect({
     tea: { about: 'Two broad flowers steep slowly in amber tea.', params: { count: 2, radius: 0.96, cycles: 1, petals: 11, button: 0.43 }, parts: { ripples: { colors: ['#e5a23c', '#894825', '#ffe292'] } } },
     millpond: { about: 'A loose group of small white flowers drifts on wide blue rings.', params: { count: 4, spread: 1.18, radius: 0.68, ripple: 2, bob: 0.09 }, colors: { primary: '#77caca', secondary: '#245c77', accent: '#c2faff', core: '#fffaf1', gold: '#ffc238' } },
     springTide: { about: 'Pink daisies toss on a quicker rolling current.', params: { bob: 0.32, cycles: 3, drift: 0.27, petals: 9 }, parts: { petals: { colors: ['#ffb9da', '#db427c'] } } },
+    moonlit: { about: 'Four small silvery blossoms bob briskly under cool moonlight with pale shimmering rings.', params: { count: 4, radius: 0.68, spread: 1.16, bob: 0.28, cycles: 3, ripple: 1.48, drift: 0.11 }, colors: { primary: '#93b8ea', secondary: '#28406c', accent: '#cfe8ff', core: '#e9f3ff', gold: '#f7ebc0' }, glow: 1.4, parts: { petals: { brightness: 1.2, saturation: 0.9 }, pollen: { colors: ['#fff3c4', '#9bb4d8', '#e6f1ff'], brightness: 1.18 }, ripples: { brightness: 1.22 } } },
   },
   build, reduced: build,
 });

@@ -3,9 +3,10 @@ import { defineShape } from '../core/define.ts';
 export const bronzeFace = defineShape({
   name: 'bronze-star-face',
   about: 'Bevelled metal annulus with rotating cut indices and a recessed sunburst centre.',
-  params: { angle: 0, ticks: 24, rim: 0.14, patina: 1 },
+  params: { angle: 0, ticks: 24, rim: 0.14, patina: 1, cutA: -1, cutB: 1 },
   glsl: `vec4 shape(vec2 uv) {
-    float r = length(uv);
+  if (uv.x < p_cutA || uv.x >= p_cutB) return vec4(0.0);
+  float r = length(uv);
     float a = atan(uv.y, uv.x + 0.00001);
     float theta = a - p_angle;
     float edge = 0.665 - p_rim;
@@ -57,9 +58,10 @@ export const bronzeIndex = defineShape({
 export const starCircuit = defineShape({
   name: 'bronze-star-circuit',
   about: 'A thin line of light linking the star sockets the hand has passed.',
-  params: { angle: 0, sweep: 0, width: 0.02 },
+  params: { angle: 0, sweep: 0, width: 0.02, cutA: -1, cutB: 1 },
   glsl: `vec4 shape(vec2 uv) {
-    float a = mod(p_angle - atan(uv.y, uv.x + 0.00001), 6.2831853);
+  if (uv.x < p_cutA || uv.x >= p_cutB) return vec4(0.0);
+  float a = mod(p_angle - atan(uv.y, uv.x + 0.00001), 6.2831853);
     float d = abs(length(uv) - 0.816) - p_width * 0.5;
     float current = smoothstep(-0.03, 0.03, p_sweep - a);
     vec3 paint = mix(c1 * 0.35, mix(c0, c2, exp(-abs(a - p_sweep) * 2.0)), current);

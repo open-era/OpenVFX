@@ -254,7 +254,7 @@ export default defineEffect({
   extent: 2.85,
   extentMax: 5.6,
   kind: 'cord',
-  objects: [],
+  objects: ['rings'],
   params: {
     rings: { default: 4, min: 3, max: 5, about: 'Number of rings the cord is laced through.' },
     radius: { default: 0.42, min: 0.3, max: 0.54, about: 'Radius of each ring in world units.' },
@@ -288,6 +288,18 @@ export default defineEffect({
       colors: ['#a9f0ff', '#5f6bd6', '#ffb6e6', '#ffffff'],
       params: { radius: 0.32, thickness: 0.09, braid: 0.28, twists: 24, rings: 5, flame: 0.2, mist: 1.38, halo: 1.12, laceTime: 0.82 },
       speed: 1.25,
+    },
+    glowLace: {
+      about: 'A bright glowing shoelace weaves through five small eyelet rings with no flames and barely any mist.',
+      colors: ['#3cf0ff', '#0b5cff', '#b6ff5c', '#ffffff'],
+      params: { rings: 5, radius: 0.37, braid: 0.3, thickness: 0.135, twists: 24, flame: 0.12, mist: 0.45, halo: 0.7, laceTime: 0.78 },
+      parts: {
+        flames: { off: true },
+        mist: { colors: ['#7fe6ff', '#1f6fb4', '#d8f8ff'], opacity: 0.65, density: 0.5 },
+        halo: { colors: ['#2fe8ff', '#ffffff'], opacity: 0.7 },
+      },
+      speed: 1.12,
+      glow: 2.2,
     },
   },
   build(fx) { lacing(fx, false); },

@@ -144,6 +144,28 @@ export default defineEffect({
       speed: 1.6, stretch: [1.05, 0.58],
       parts: { shreds: { size: 1.15, brightness: 1.2 } },
     },
+    carpetMist: {
+      about: 'A wide low band of warm gold and crimson mist trails through the air and dissolves like a vanished flying carpet.',
+      params: { length: 2.34, width: 0.8, curl: 1.32, drift: 1.46, count: 44, grid: 0.86, erosion: 2.55 },
+      colors: ['#f0b446', '#8c2f63', '#ffe08a'],
+      speed: 1.15, intensity: 0.9,
+      parts: {
+        fog: { stretch: [1.06, 0.74], offset: [0, -0.08], rotation: -0.06 },
+        wisps: { stretch: [1.1, 0.58], offset: [0.05, 0.14], rotation: 0.18 },
+        shreds: { size: 1.12, brightness: 1.15 },
+      },
+    },
+    gallopMist: {
+      about: 'A long pale wake of dust-fine mist streams behind a galloping horse and thins out along the track.',
+      params: { length: 2.46, width: 0.86, curl: 0.62, drift: 1.54, count: 44, erosion: 2.6 },
+      colors: ['#f1f4f7', '#9ea9b5', '#fffdf8'],
+      speed: 1.24, stretch: [1.1, 0.9], intensity: 1.04,
+      parts: {
+        fog: { offset: [0.02, -0.06], rotation: -0.03, brightness: 1.0 },
+        wisps: { stretch: [1.08, 0.72], offset: [0.05, 0.14], rotation: 0.1, brightness: 1.04 },
+        shreds: { size: 1.15, brightness: 1.12 },
+      },
+    },
   },
   build(fx) { disperse(fx, false); },
   reduced(fx) { disperse(fx, true); },

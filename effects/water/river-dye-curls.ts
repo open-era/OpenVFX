@@ -95,7 +95,7 @@ export default defineEffect({
   events: ['weather.rain'],
   timing: 'loop', duration: 6, release: 0.72,
   extent: 3.3, extentMax: 4.25,
-  kind: 'liquid', objects: [], elemental: true,
+  kind: 'vortex', objects: [], elemental: true,
   params: {
     length: { default: 6.2, min: 4.6, max: 8, about: 'Length of the visible stretch of river.' },
     width: { default: 0.38, min: 0.24, max: 0.54, about: 'Breadth of each ribbon of dye.' },
@@ -110,6 +110,17 @@ export default defineEffect({
     delta: { about: 'Broad silt bands turn slowly in a muddy estuary.', colors: ['#4facad', '#396384', '#dbaa5b'], params: { width: 0.52, bend: 0.21, flow: 1, eddy: 0.74 } },
     rapids: { about: 'Fast narrow blue currents break into many bright ripples.', colors: ['#149cc4', '#274198', '#76f5ee'], params: { flow: 4, glints: 16, width: 0.27, shear: 0.24, bend: 0.6 } },
     festival: { about: 'Pink and gold pigment makes tight curls in a short reach of water.', colors: ['#f44686', '#7226ce', '#ffc639'], params: { length: 4.8, turns: 1.78, eddy: 0.68, glints: 5 } },
+    fogVortex: {
+      about: 'Pale river fog drifts slowly and winds into a wide, tight vortex.',
+      colors: ['#e4f5f1', '#7fb9c9', '#3f7186'],
+      params: { flow: 1, turns: 1.85, eddy: 0.8, width: 0.44, bend: 0.26, shear: 0.1, glints: 4 },
+      parts: { glints: { off: true } },
+    },
+    inkRunoff: {
+      about: 'Dark ink streaks run fast and straight through rainwater runoff.',
+      colors: ['#1c2c4a', '#080d18', '#9bb0c7'],
+      params: { length: 8, width: 0.24, bend: 0.14, eddy: 0.36, turns: 1.05, flow: 3, glints: 4, shear: 0.31 },
+    },
   },
   build(fx) { dye(fx, false); },
   reduced(fx) { dye(fx, true); },

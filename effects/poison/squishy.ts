@@ -82,6 +82,12 @@ export default defineEffect({
       about: 'Only the three layers and the ring: no dish, flash or droplets, to sit on the game\'s own plate.',
       parts: { dish: { off: true }, tap: { off: true }, drops: { off: true } },
     },
+    grape: {
+      about: 'A purple grape jelly on its plate that bounces hard on impact, its three stacked layers jiggling and flicking drops.',
+      colors: ['#9d4edd', '#5a189a', '#e0aaff', '#f8edff'],
+      params: { size: 0.85, overshoot: 1.7, firmness: 5, settleTime: 0.85, lag: 0.07, ringSpeed: 1.4, droplets: 12 },
+      speed: 1.05,
+    },
   },
   build(fx) {
     const n = fx.intensity;

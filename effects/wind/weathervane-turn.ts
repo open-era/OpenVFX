@@ -113,7 +113,7 @@ export default defineEffect({
     zh: ['风向标转向迎风', '屋顶风向标', '风向箭头', '风向鸡', '风向变化'],
   },
   events: ['weather.thunder'], timing: 'once', duration, extent: 1.78, extentMax: 1.94,
-  kind: 'jolt', objects: ['mast', 'compass', 'shaft', 'point', 'tail', 'bearing'],
+  kind: 'jolt', objects: ['compass', 'mast', 'shaft', 'point', 'tail'],
   params: {
     span: { default: 1.43, min: 1.05, max: 1.78, about: 'Distance from the bearing to the tip of the arrow.' },
     fin: { default: 0.55, min: 0.32, max: 0.76, about: 'Height of the sheet metal point and tail.' },
@@ -127,6 +127,13 @@ export default defineEffect({
     squall: { about: 'A hard gust throws a wide tail past its mark before it settles.', params: { turnTime: 0.45, streams: 10, curl: 0.26, rebound: 1.45, fin: 0.72 } },
     copper: { about: 'A long copper arrow with a green patina turns slowly in a light breeze.', colors: ['#de843a', '#28786a', '#ffcc76'], params: { span: 1.72, fin: 0.4, turnTime: 1, streams: 3, rebound: 0.27 } },
     cottage: { about: 'A short red and cream vane fits a small farmhouse roof.', colors: ['#df4b3d', '#473758', '#ffdc9b'], params: { span: 1.09, compass: 0.86, fin: 0.63, curl: 0.06 }, scale: 0.82 },
+    silverGleam: {
+      about: 'A polished silver vane flashes a broad white glint while pale gleams sweep across it.',
+      colors: ['#d5dde6', '#7a8897', '#ffffff'],
+      glow: 1.5,
+      params: { span: 1.6, fin: 0.6, turnTime: 0.55, rebound: 0.62, streams: 6, curl: 0.06 },
+      parts: { bearing: { colors: '#ffffff', brightness: 1.35, glow: 1.8, size: 1.35 }, gust: { colors: '#ffffff', brightness: 1.35, glow: 1.7, size: 1.4 } },
+    },
   },
   build: vane(false), reduced: vane(true),
 });

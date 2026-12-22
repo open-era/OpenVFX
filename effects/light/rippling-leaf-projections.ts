@@ -45,7 +45,8 @@ export default defineEffect({
     const close = { size: (u: number) => Math.max(0, 1 - 1.12 * u) ** 1.6 };
     const mist = { wave, drift: drift * motion, depth: fog, slant };
     fx.shape(leafMist, {
-      name: 'fog', size: radiusNow, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'fog', size: radiusNow, pos: [0, 0, -0.32 * radiusNow], facing: 'upright',
+      color: 'secondary', color2: 'primary', color3: 'accent',
       p: mist, glow: 0.15, close,
     });
     const n = Math.min(canopy.length, Math.max(2, Math.round(count * Math.sqrt(fx.intensity))));
@@ -54,7 +55,8 @@ export default defineEffect({
       const i = far ? j * 2 : (j - Math.ceil(n / 2)) * 2 + 1;
       if (i === 1) {
         fx.shape(leafMist, {
-          name: 'wisps', size: radiusNow, color: 'accent', color2: 'primary', color3: 'core',
+          name: 'wisps', size: radiusNow, pos: [0, 0, 0.14 * radiusNow], facing: 'upright',
+          color: 'accent', color2: 'primary', color3: 'core',
           p: { ...mist, front: 1, depth: fog * 0.57 }, close,
         });
       }
@@ -63,10 +65,16 @@ export default defineEffect({
       const lag = 4.7 * x + 2 * y;
       const sway = drift * motion * (far ? 0.22 : 0.36);
       const turn = (u: number) => wave(u) - lag;
+      const zPlane = far ? -0.22 + (i / canopy.length) * 0.18 : 0.28 + (i / canopy.length) * 0.24;
       fx.shape(leafGobo, {
         name: far ? 'farShadows' : 'leafShadows',
         size: size * radiusNow * leafSize * (0.94 + 0.12 * fx.rand.next()),
-        pos: u => [radiusNow * (x + sway * Math.cos(turn(u))), radiusNow * (y + sway * 0.61 * Math.sin(turn(u)))],
+        facing: 'upright',
+        pos: u => [
+          radiusNow * (x + sway * Math.cos(turn(u))),
+          radiusNow * (y + sway * 0.61 * Math.sin(turn(u))),
+          radiusNow * (zPlane + sway * 0.25 * Math.sin(turn(u) + 0.7)),
+        ],
         rot: u => a + 2.6 * sway * Math.sin(turn(u)),
         color: 'secondary', color2: far ? 'primary' : 'secondary', color3: far ? 'accent' : 'core',
         p: { wave: turn, bend: ripple * motion, breadth, curl: (fx.rand.next() - 0.5) * 0.23,

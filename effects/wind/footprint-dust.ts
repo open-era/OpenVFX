@@ -66,7 +66,7 @@ export default defineEffect({
   },
   events: ['footstep'],
   timing: 'once', duration: 2.06, extent: 2.06, extentMax: 3.25, center: [0.72,0],
-  kind: 'spray', objects: ['prints'],
+  kind: 'grains', objects: [],
   params: {
     stride: { default: 1, min: 0.82, max: 1.34, about: 'Spacing of the staggered left and right prints.' },
     size: { default: 0.86, min: 0.68, max: 1.04, about: 'Half length of a footprint and its dust source.' },
@@ -90,6 +90,18 @@ export default defineEffect({
       about: 'A lazy breeze scatters large flecks of ash from widely spaced tracks.',
       colors: ['#af8984','#594454','#ff784a'], params: { stride: 1.3, count: 10, speed: 2.65, grit: 1.4, delay: 0.48 },
       parts: { gust: { off: true } },
+    },
+    snowdrift: {
+      about: 'A strong gust strips thick fresh snow off the ground, uncovering dark bare tracks beneath.',
+      colors: { core: '#ffffff', primary: '#a9cde8', secondary: '#7fa6c8', accent: '#f5fcff' },
+      params: { stride: 1.02, size: 0.96, count: 24, speed: 4.9, spread: 1.25, puff: 1.42, delay: 0.24, grit: 0.82 },
+      intensity: 1.1,
+      parts: {
+        prints: { colors: { primary: '#33261d', secondary: '#5a4632', accent: '#9c8262' } },
+        gust: { colors: { accent: '#ffffff', core: '#e2f2fc', primary: '#95bddc' } },
+        powder: { colors: { accent: '#f7fdff', primary: '#bcdaf0', secondary: '#7fa6c6' } },
+        grains: { colors: { accent: '#eef8ff', primary: '#a9cde6', secondary: '#6f97b8' } },
+      },
     },
   },
   build(fx) { sweep(fx, false); },

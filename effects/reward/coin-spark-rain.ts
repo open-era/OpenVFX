@@ -16,7 +16,7 @@ export default defineEffect({
   center: [0, 1.27],
   extent: 1.98,
   extentMax: 2.52,
-  kind: 'glints',
+  kind: 'spray',
   objects: ['coins'],
   params: {
     count: { default: 54, min: 24, max: 96, about: 'Number of bright streaks shared between the three piles.' },
@@ -31,6 +31,31 @@ export default defineEffect({
     jackpot: { about: 'A thick golden downpour on broad piles for a big win.', params: { count: 90, radius: 0.64, glitter: 0.081, spread: 1.06 }, colors: ['#ffbf25', '#b84a13', '#fff899', '#ffffef'] },
     silver: { about: 'Cool silver coins catch a slow shower of blue stars.', colors: ['#a4dbff', '#4560b2', '#51fff3', '#f6ffff'], params: { flight: 0.64, kick: 1.5, count: 36 } },
     pocket: { about: 'A small quick sprinkle for everyday pickups.', scale: 0.72, speed: 1.25, params: { height: 1.44, spread: 0.65, radius: 0.41, count: 26 } },
+    strobe: {
+      about: 'Fast neon sparks that blink out of step as they rain down on gold coins.',
+      speed: 1.2, glow: 1.35,
+      colors: ['#ff5ad1', '#5b2bff', '#9bfbff', '#ffffff'],
+      params: { count: 96, flight: 0.38, glitter: 0.094, height: 2.25 },
+      parts: {
+        coins: { colors: ['#ffc63a', '#a3541a', '#fff1a8'] },
+        rain: { size: 0.5, opacity: 0.72 },
+        stars: { size: 1.6 },
+        skips: { off: true },
+      },
+    },
+    goldSparks: {
+      about: 'Pure gold sparks and stars pour down from above with no coin stacks under them, as if a bell overhead shed them.',
+      glow: 1.1,
+      colors: ['#ffd43b', '#c97a10', '#fff1a0', '#fffdf0'],
+      params: { count: 88, height: 2.72, spread: 0.56, flight: 0.58, glitter: 0.075, radius: 0.58 },
+      parts: {
+        coins: { off: true },
+        skips: { off: true },
+        glints: { off: true },
+        rain: { size: 1.1 },
+        stars: { size: 1.15 },
+      },
+    },
   },
   build(fx) {
     const { radius, height, flight, count, spread, glitter, kick } = fx.p;

@@ -133,22 +133,30 @@ function make(fx: Fx<Params>, calm: boolean): void {
       size: [moteSize * 0.5, moteSize * 0.9],
       sizeOver: keys([0, 0.65], [0.18, 1], [0.78, 0.85], [1, 0]),
       alphaOver: keys([0, 0], [0.16, 0.85], [0.55, 0.75], [1, 0]),
+      depthOffset: pt => (pt.r[3] - 0.5) * 2.4 * k,
       color: ['core', 'primary', 'secondary'],
       glow: soft ? 0.85 : 0,
       spin: calm ? 0 : [-2, 2],
     });
   }
 
-  // ---- 2. Chord waves: three harmonic rings pulse out from each voice cluster on every chord beat.
+  // ---- 2. Chord waves: harmonic rings pulse out on tilted 3D planes around each voice cluster.
   const waveMax = waveReach + 0.4 * clusterR;
   const waveQuad = (waveMax * WAVE_MARGIN) / WAVE_UV_MAX;
   const waveWidthUnits = (pixel ? 0.3 : flat ? 0.16 : 0.095) * k;
   const waveWidthQ = (waveWidthUnits * WAVE_MARGIN) / waveQuad;
+  const waveFacings: readonly (readonly [number, number, number])[] = [
+    [0, 0.74, 0.67],
+    [0.42, -0.36, 0.83],
+    [-0.34, 0.42, 0.84],
+    [0.24, -0.58, 0.78],
+  ];
   for (let j = 0; j < voices; j += 1) {
     fx.shape(chordWave, {
       name: 'chords',
       dur: PERIOD,
       pos: (u): Vec2 => clusterPos(geom, j, u * PERIOD),
+      facing: waveFacings[j % waveFacings.length]!,
       size: waveQuad,
       color: roleOf(j),
       color2: 'core',
@@ -179,7 +187,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'harmony',
       dur: PERIOD,
       segments: 14,
-      path: (s, u): Vec2 => {
+      path: (s, u): readonly [number, number, number] => {
         const t = u * PERIOD;
         const a = clusterPos(geom, j, t);
         const b = clusterPos(geom, next, t);
@@ -189,7 +197,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const my = (a[1] + b[1]) * 0.5;
         const len = Math.hypot(mx, my) || 1;
         const bow = (0.14 + 0.12 * envAtT(t)) * k * Math.sin(Math.PI * s);
-        return [x - (mx / len) * bow, y - (my / len) * bow];
+        const zBow = (j % 2 ? -1 : 1) * (0.52 + 0.34 * envAtT(t)) * k * Math.sin(Math.PI * s);
+        return [x - (mx / len) * bow, y - (my / len) * bow, zBow];
       },
       head: 1,
       tail: 0,

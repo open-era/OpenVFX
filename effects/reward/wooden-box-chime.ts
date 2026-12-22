@@ -23,6 +23,7 @@ function play(fx: Parameters<Builder>[0], calm: boolean) {
     const s = pair ? (i === 0 ? 0.82 : 0.67) : 1;
     const x = pair ? (i === 0 ? -0.54 : 0.57) : 0;
     const y = pair ? (i === 0 ? -0.06 : -0.19) : 0;
+    const z = pair ? (i === 0 ? -0.18 : 0.24) : 0;
     const lean = pair ? sign * -p.lean! : -p.lean!;
     const tilt = (u: number) => lean + wobble(u) * sign;
     // Pivot around whichever front corner is lower, keeping it on the floor.
@@ -32,28 +33,29 @@ function play(fx: Parameters<Builder>[0], calm: boolean) {
       const right = -0.47 * Math.sin(a) + 0.785 * Math.cos(a);
       return y + s * (Math.max(left, right) - 0.785);
     };
-    return { x, y, s, tilt, foot };
+    return { x, y, z, s, tilt, foot };
   };
   const boxes = pair ? [box(0), box(1)] : [box(0)];
   const frame = pair ? 1.95 : 1.33;
-  for (const { x, y, s } of boxes) {
+  for (const { x, y, z, s } of boxes) {
     const span = pair ? 2.24 : 1.95;
     fx.shape(crateShade, {
-      name: 'shadow', dur: duration, size: u => span * scale * settle(u), glow: 0,
+      name: 'shadow', dur: duration, pos: [0, 0, (z - 0.3) * scale], facing: 'upright',
+      size: u => span * scale * settle(u), glow: 0,
       color: 'secondary', color2: 'dark',
       p: { x: x / span, y: (y - 0.7 * s) / span, zoom: s / span, cast: p.shadow! },
     });
   }
-  for (const { x, s, tilt, foot } of boxes) {
+  for (const { x, z, s, tilt, foot } of boxes) {
     const placement = { x: x / frame, y: (u: number) => foot(u) / frame, zoom: s / frame, tilt, brace: p.brace! };
     const size = (u: number) => frame * scale * settle(u);
     fx.shape(chimeCrate, {
-      name: 'boxes', dur: duration, size, glow: 0,
+      name: 'boxes', dur: duration, pos: [0, 0, z * scale], facing: 'upright', size, glow: 0,
       color: timber ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
       p: { ...placement, stain: timber ? 0.94 : 0.19 },
     });
     fx.shape(chimeCrate, {
-      name: 'boxes', dur: duration, size, glow: 0,
+      name: 'boxes', dur: duration, pos: [0, 0, (z + 0.03) * scale], facing: 'upright', size, glow: 0,
       color: timber ? 'secondary' : 'gold', p: { ...placement, boards: 1 },
     });
   }
@@ -70,7 +72,8 @@ function play(fx: Parameters<Builder>[0], calm: boolean) {
           color: i === 0 ? ['primary', 'secondary', 'secondary', 'primary'] : ['core', 'accent', 'accent', 'core'],
           path: (s, u) => {
             const a = (s - 0.5) * (i === 0 ? 1.02 : 0.72);
-            return [sign * Math.cos(a) * r(u), scale * 0.1 + Math.sin(a) * r(u)];
+            const z = scale * ((i === 0 ? -0.24 : 0.22) + (i === 0 ? -0.28 : 0.28) * Math.sin(Math.PI * s));
+            return [sign * Math.cos(a) * r(u), scale * 0.1 + Math.sin(a) * r(u), z];
           },
           width: u => scale * p.weight! * (i === 0 ? 1 : 0.72) * Math.sin(Math.PI * Math.pow(u, 0.65)),
           taper: s => 0.1 + 0.9 * Math.sin(Math.PI * s),
@@ -87,10 +90,11 @@ function play(fx: Parameters<Builder>[0], calm: boolean) {
     const a = offset + i * 2.4;
     const x = Math.cos(a) * (pair ? 1.23 : 0.86);
     const y = 0.3 + Math.sin(a) * 0.79;
+    const z = Math.sin(a * 1.7 + i) * 0.44 * scale;
     const radius = p.sparkSize! * (0.72 + 0.54 * fx.rand.range(0, 1));
     const span = 1.8;
     fx.shape(crateGlint, {
-      name: 'glints', at: start, dur: life, size: scale * span, glow: 0.52,
+      name: 'glints', at: start, dur: life, pos: [0, 0, z], facing: 'camera', size: scale * span, glow: 0.52,
       color: i % 3 === 0 ? 'secondary' : i % 3 === 1 ? 'accent' : 'primary', color2: 'core',
       p: {
         x: x / span, y: y / span,

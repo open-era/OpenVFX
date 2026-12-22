@@ -115,6 +115,12 @@ export default defineEffect({
       speed: 1.3,
       params: { treads: 7, tread: 0.22, spread: 0.06, foot: 0.75, leg: 0.7, lift: 0.13, dust: 1, grain: 1 },
     },
+    roofCreep: {
+      about: 'A dark, long stepped shadow creeps slowly down a wide slope of smooth slate courses.',
+      colors: ['#8d99a6', '#252c35', '#cfd8e2', '#eef2f7'],
+      speed: 0.5,
+      params: { treads: 7, tread: 0.2, spread: 0.4, grain: 0, foot: 1.1, leg: 1.5, lift: 0, descent: 4, dust: 0 },
+    },
   },
   build(fx) { descend(fx, false); },
   reduced(fx) { descend(fx, true); },

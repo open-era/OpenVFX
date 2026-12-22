@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
-import { inkBand, inkSmear, inkGloss, inkRoller } from '../../shapes/ink-roller.ts';
+import { inkBand, inkSmear, inkGloss, inkRoller, makeRollerDrumSolid, makeRollerHandleSolid } from '../../shapes/ink-roller.ts';
 
 type Control = 'reach' | 'height' | 'roller' | 'handle' | 'streaks' | 'cover' | 'ragged' | 'gloss';
 
@@ -41,21 +41,40 @@ function rollerPass(fx: Fx<Control>, calm: boolean): void {
   const pass = { front: inkFrontAt, streaks, cover, rough: ragged };
   const wetFront = { front: glossFrontAt, streaks, cover, rough: ragged, wet: gloss };
 
+  const rollStart = fx.rand.range(0, 0.6);
+  const drumSolid = makeRollerDrumSolid(drumW, drumH);
+  const handleSolid = makeRollerHandleSolid(drumH, hs);
+  const rollerScale = (u: number): number => {
+    const s = rollerShow(u);
+    return s < 0.02 ? 0 : s;
+  };
+  const rollTilt = (u: number): number => rollStart + (calm ? 1.1 : (axleAt(u) - x0) / Math.max(drumW, 0.05));
+
   fx.shape(inkBand, {
-    name: 'band', dur, size: [bandSizeX, bandSizeY], pos: [0, 0],
+    name: 'band', space: 'ground', dur, size: [bandSizeX, bandSizeY], pos: [0, 0, 0],
     color: 'secondary', color2: 'core', p: { rough: ragged }, glow: 0,
   });
   fx.shape(inkSmear, {
-    name: 'ink', dur, size: [bandSizeX, bandSizeY], pos: [0, 0],
+    name: 'ink', space: 'ground', dur, size: [bandSizeX, bandSizeY], pos: [0, 0, 0.008],
     color: 'primary', color2: 'secondary', color3: 'accent', p: { ...pass }, glow: 0.12,
   });
   fx.shape(inkGloss, {
-    name: 'gloss', dur, size: [bandSizeX, bandSizeY], pos: [0, 0],
+    name: 'gloss', space: 'ground', dur, size: [bandSizeX, bandSizeY], pos: [0, 0, 0.016],
     color: 'core', color2: 'accent', p: { ...wetFront }, glow: 0.35,
   });
+  fx.mesh({
+    name: 'roller', dur, pos: [0, 0, drumW * 0.9], radius: axleAt, size: rollerScale, tilt: rollTilt,
+    geometry: drumSolid, color: 'accent', color2: 'secondary', color3: 'core',
+    emissive: 0.18, rim: 0.55, fallback: 'none',
+  });
+  fx.mesh({
+    name: 'roller', dur, pos: [0, 0, drumW * 0.9], radius: axleAt, size: rollerScale,
+    geometry: handleSolid, color: 'secondary', color2: 'primary', color3: 'core',
+    emissive: 0.12, rim: 0.45, fallback: 'none',
+  });
   fx.shape(inkRoller, {
-    name: 'roller', dur, size: (u: number) => quad * Math.max(rollerShow(u), 1e-4), pos: (u: number) => [axleAt(u), 0],
-    color: 'accent', color2: 'secondary', color3: 'core',
+    name: 'roller', dur, size: (u: number) => quad * Math.max(rollerShow(u), 1e-4), pos: (u: number) => [axleAt(u), drumW * 0.9, 0],
+    facing: 'upright', color: 'accent', color2: 'secondary', color3: 'core',
     p: { drumW, drumH, handle: hs, travel: (u: number) => (calm ? 1.1 : axleAt(u) - x0), grow: rollerShow }, glow: 0.18,
   });
   fx.sound('sweep', { at: dur * (calm ? 0.04 : TRAVEL_START), volume: 0.4, pitch: calm ? 0.7 : 0.78 });

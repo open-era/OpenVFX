@@ -360,6 +360,24 @@ export default defineEffect({
       params: { spiralRadius: 0.94, ribbonWidth: 0.16, mistCount: 42, coreGlow: 1.35 },
       parts: { shearSparks: { off: true } },
     },
+    rotorMist: {
+      about: 'Spiralling pale mist wake coiling behind turning rotor blade tips: dense grey-white vapour, soft mint cores and no wing silhouette.',
+      speed: 0.8,
+      glow: 0.28,
+      particleSize: 2,
+      colors: ['#dbe5e2', '#6d8480', '#a9d8cd', '#ffffff'],
+      params: { wingSpan: 0.9, spiralRadius: 1.0, ribbonWidth: 0.22, curlTightness: 1.05, onsetSpeed: 0.8, coreGlow: 0.5, mistCount: 48, shearCount: 6 },
+      parts: { wingArc: { off: true } },
+    },
+    gullTakeoff: {
+      about: 'Pale sea-mist wingtip trails lifting off like a seagull: soft white vapour trails and dense mist with no wing silhouette, hard spiral cores or jet sparks.',
+      speed: 0.78,
+      glow: 0.26,
+      particleSize: 2,
+      colors: ['#f7fbfb', '#9fb4bd', '#d6edf2', '#ffffff'],
+      params: { wingSpan: 1.0, spiralRadius: 0.78, ribbonWidth: 0.18, curlTightness: 0.5, onsetSpeed: 0.58, coreGlow: 0.4, mistCount: 48, shearCount: 6 },
+      parts: { wingArc: { off: true }, vortexCores: { off: true }, shearSparks: { off: true } },
+    },
   },
   build(fx) {
     buildVortex(fx, false);

@@ -44,11 +44,14 @@ export default defineEffect({
     const p = { breadth, height, polish, bias, folds: Math.round(folds),
       push: (u: number) => pressure * (fx.reduced ? 0.38 : 1) * load(u),
       pull: (u: number) => (fx.reduced ? 0.42 : 1) * load(u - 0.035) };
-    const body = { size, dur: 1.8, glow: 0 };
-    fx.shape(bootLeather, { ...body, name: 'upper', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, part: 0 } });
-    fx.shape(bootLeather, { ...body, name: 'sole', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, part: 1 } });
-    fx.shape(bootLeather, { ...body, name: 'trim', color: 'accent', color2: 'secondary', color3: 'primary', p: { ...p, part: 2 } });
-    fx.shape(bootLeather, { ...body, name: 'creases', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, part: 3 } });
+    const body = { size, dur: 1.8, glow: 0, facing: 'upright' as const };
+    // Interleaved back-to-front slices give the boot solid 3D width while keeping sole, trim and front creases clean.
+    for (const zf of [-0.14, -0.07, 0, 0.07, 0.14]) {
+      fx.shape(bootLeather, { ...body, name: 'upper', pos: (u) => [0, 0, zf * size(u)], color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, part: 0 } });
+      fx.shape(bootLeather, { ...body, name: 'sole', pos: (u) => [0, 0, (zf + 0.002) * size(u)], color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, part: 1 } });
+      fx.shape(bootLeather, { ...body, name: 'trim', pos: (u) => [0, 0, (zf + 0.004) * size(u)], color: 'accent', color2: 'secondary', color3: 'primary', p: { ...p, part: 2 } });
+    }
+    fx.shape(bootLeather, { ...body, name: 'creases', pos: (u) => [0, 0, 0.156 * size(u)], color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, part: 3 } });
     fx.sound('hit', { at: 0.21, volume: 0.14, pitch: 0.65 });
   },
 });

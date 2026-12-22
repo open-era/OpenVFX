@@ -9,17 +9,19 @@ function hang(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
   };
   const size = 2.4 * Math.sqrt(fx.intensity);
   const close = { size: keys([0, 1], [0.22, 0.86], [0.69, 0], [1, 0]) };
+  // The shadow falls on the wall well behind the lace and the beads hang proud in front of the lace cloth;
+  // every 2D position stays the same.
   fx.shape(beadedLace, {
-    name: 'shadow', size, dur: 4, close, glow: 0,
+    name: 'shadow', size, dur: 4, close, glow: 0, pos: [0, 0, -0.55], facing: 'upright',
     color: fx.recoloured('shadow', true) ? 'primary' : 'dark', color2: 'secondary',
     p: { ...shared, pass: 0 },
   });
   fx.shape(beadedLace, {
-    name: 'lace', size, dur: 4, close, glow: 0,
+    name: 'lace', size, dur: 4, close, glow: 0, pos: [0, 0, 0], facing: 'upright',
     color: 'primary', color2: 'secondary', color3: 'accent', p: { ...shared, pass: 1 },
   });
   fx.shape(beadedLace, {
-    name: 'beads', size, dur: 4, close, glow: 0,
+    name: 'beads', size, dur: 4, close, glow: 0, pos: [0, 0, 0.1], facing: 'upright',
     color: 'accent', color2: 'secondary', color3: 'core', p: { ...shared, pass: 2 },
   });
   fx.sound('wind' as Parameters<typeof fx.sound>[0], { loop: true, volume: 0.09 });
@@ -60,6 +62,11 @@ export default defineEffect({
     brocade: {
       about: 'A close fringe of short gold drops trims a heavy red festival curtain.',
       colors: ['#dc4956', '#702a54', '#ffc463'], params: { count: 7, bead: 0.036, thread: 0.015, drop: 0.25, cast: 0.13 },
+    },
+    meltedWax: {
+      about: 'Long thick wax strands sway heavily and throw an uneven melted shadow across the wall.',
+      colors: ['#f2ddb0', '#9a5a24', '#ffe9b8'], speed: 0.62,
+      params: { count: 4, thread: 0.019, drop: 0.55, bead: 0.032, sway: 0.23, cast: 0.34, softness: 0.036 },
     },
   },
   build(fx) { hang(fx, false); },

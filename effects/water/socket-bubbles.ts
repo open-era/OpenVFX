@@ -28,6 +28,9 @@ export default defineEffect({
       parts: { sockets: { colors: ['#e29437', '#64312b', '#ffe69b'] } } },
     coolant: { about: 'A fast green coolant leak rattles the fittings and fans out in the current.', speed: 1.32,
       params: { drift: 0.46, count: 7, rise: 2.96, socket: 0.53, wobble: 0.48 }, colors: ['#49e39f', '#086875', '#dffa64'] },
+    stuckValve: { about: 'A rusted valve seized tight rocks hard underwater and only a few tiny bubbles seep out.', speed: 0.68,
+      params: { socket: 0.82, spacing: 1.14, wobble: 0.48, bore: 0.32, count: 4, radius: 0.16, rise: 2.3, drift: 0.08 },
+      colors: ['#9aa3ad', '#5c2a1e', '#ffb45e'] },
   },
   build(fx) {
     const { socket, spacing, wobble, bore, count, radius, rise, drift } = fx.p as Record<

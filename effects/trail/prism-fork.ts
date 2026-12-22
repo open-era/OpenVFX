@@ -118,6 +118,18 @@ export default defineEffect({
       colors: ['#8955e7', '#483bdc', '#dc35b5'], params: { count: 2, width: 0.195, travel: 0.55, fork: 0.46, spread: 1.14, reach: 4.44 },
       parts: { ring: { off: true } },
     },
+    replyRibbons: {
+      about: 'Four clean cyan, mint and lilac reply ribbons branch early from a short wake and fan out with bright ends.',
+      colors: ['#2fd5ff', '#5cf2a8', '#b98cff'],
+      params: { count: 4, spread: 1.62, fork: 0.3, bend: 0.12, width: 0.21, travel: 0.72 },
+      parts: { ring: { off: true }, flecks: { off: true } },
+    },
+    rainbowBands: {
+      about: 'Five tight, straight crimson, amber and azure bands fan out from the fork like moving parallel rainbow stripes.',
+      colors: ['#ffb52e', '#ff3558', '#3f8bff'],
+      params: { count: 5, spread: 0.85, fork: 0.21, bend: 0, reach: 4.75, width: 0.155, travel: 0.76 },
+      parts: { ring: { off: true }, flecks: { off: true } },
+    },
   },
   build(fx) { paint(fx, false); },
   reduced(fx) { paint(fx, true); },

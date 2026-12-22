@@ -168,6 +168,12 @@ export default defineEffect({
       parts: { band: { off: true } },
       volume: 0.6,
     },
+    blueprint: {
+      about: 'A crisp blueprint-style schematic wipe sweeping straight in from the left with thin drafting lines and a steady pace.',
+      colors: ['#0a2438', '#1b5e8a', '#a8e8ff'],
+      params: { angle: 0, soft: 0.04, hold: 0.18, closing: 0.5, snap: 1.2, edge: 0.014, band: 0.26, tint: 0.3 },
+      pitch: 1.05,
+    },
   },
   build(fx) {
     make(fx, false);

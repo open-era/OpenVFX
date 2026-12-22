@@ -52,6 +52,7 @@ export const spinnerTrayRail = defineShape({
   about: 'A chamfered horizontal mounting rail with recessed circular socket wells for a row of worker spinners.',
   params: {
     ...SHARED_ROW,
+    back: 0,
   },
   glsl: `${ROW_GLSL}
 
@@ -71,6 +72,11 @@ vec4 shape(vec2 uv) {
   vec2 rp = s.p - vec2(railMid, -0.02);
   float dRail = sdRoundBox(rp, vec2(railHalfW, 0.82), 0.22);
   float body = fillw(dRail, 0.55);
+  if (p_back > 0.01) {
+    float shade = 1.0 - 0.30 * p_back;
+    vec3 slab = c0 * (0.40 + 0.26 * (0.5 + 0.5 * clamp(rp.y / 0.82, -1.0, 1.0))) * shade;
+    return vec4(inked(slab, dRail), (EDGE < 0.2 ? 1.0 : 0.95) * body);
+  }
 
   // Deep recessed circular socket well behind each spinner slot, framed by a crisp c2 (accent) bezel ring.
   float rWell = length(s.q);

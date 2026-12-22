@@ -27,6 +27,13 @@ export default defineEffect({
     boneClaw: { about: 'Four heavy knuckles close quickly around a small patch of ash.', params: { roots: 4, thickness: 0.24, curl: 0.36, grow: 0.46, radius: 1.32 } },
     frost: { about: 'A wide web of ice blue threads crawls across frozen ground.', colors: ['#bafaff', '#243458', '#6bcbef', '#f2ffff'], params: { roots: 8, thickness: 0.12, radius: 2, grow: 0.96 } },
     ember: { about: 'Bright copper roots rake up a shower of hot coals.', colors: ['#ffac41', '#451a22', '#ef5726', '#ffefb9'], params: { flakes: 65, curl: 0.12, depth: 0.51 }, speed: 1.25 },
+    mire: { about: 'Dark roots twist deep and sink slowly into soft wet mud.', colors: ['#8a6038', '#33241a', '#6f8f45', '#e3c893'], params: { roots: 5, radius: 1.42, thickness: 0.22, curl: 0.38, grow: 0.92, depth: 0.8, flakes: 12 }, speed: 0.82 },
+    longShadow: {
+      about: 'Dark branching root shadows stretch slowly and long across wet mud at dusk.',
+      colors: ['#120e0b', '#33271c', '#1f1812', '#2c2118'], glow: 0.4, speed: 0.78,
+      params: { roots: 7, radius: 1.7, thickness: 0.12, curl: 0.08, grow: 0.96, depth: 0.5, flakes: 12 },
+      parts: { ash: { colors: ['#30231a', '#77593a', '#9c7d56'] } },
+    },
   },
   build(fx) {
     const { roots, radius, thickness, curl, grow, depth, flakes } = fx.p as Record<'roots' | 'radius' | 'thickness' | 'curl' | 'grow' | 'depth' | 'flakes', number>;

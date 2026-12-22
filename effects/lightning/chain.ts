@@ -243,7 +243,7 @@ export default defineEffect({
   objects: [],
   use: 'A jagged bolt leaps sideways from target to target with spark bursts and small rings at every point; play at the caster and pass target (or omit for +x).',
   find: {
-    en: ['chain lightning', 'forked lightning', 'arc lightning', 'electric chain', 'lightning spell', 'jumping bolt', 'shock chain', 'tesla'],
+    en: ['chain lightning', 'forked lightning', 'arc lightning', 'electric chain', 'lightning spell', 'jumping bolt', 'shock chain', 'spark coil'],
     zh: ['连锁闪电', '闪电链', '跳跃电弧', '雷电术', '连环雷', '电击链'],
   },
   events: ['spell.lightning', 'spell.cast'],

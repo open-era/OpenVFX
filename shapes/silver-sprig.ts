@@ -5,14 +5,15 @@ import { defineShape } from '../core/index.ts';
 export const silverSprig = defineShape({
   name: 'silver-sprig',
   about: 'A bowed stem with paired leaves, a satin reflection and pointed glints.',
-  params: { pairs: 3, blade: 0.58, breadth: 0.19, angle: 1.14, band: 0.32, phase: 0, layer: 0, silver: 1, strength: 1 },
+  params: { pairs: 3, blade: 0.58, breadth: 0.19, angle: 1.14, band: 0.32, phase: 0, layer: 0, silver: 1, strength: 1, plane: -1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 axis = vec2(0.8, 0.6);
   vec2 q = vec2(dot(uv, axis), dot(uv, vec2(-axis.y, axis.x)));
   float base = clamp((q.x + 0.94) / 1.37, 0.0, 1.0);
   float stem = 0.126 * sin(3.14159 * base) - 0.04;
   float stalk = max(abs(q.y - stem) - mix(0.029, 0.015, base), max(-0.94-q.x, q.x-0.43));
-  float cover = p_layer < 0.5 ? fillw(stalk, 0.08) : 0.0;
+  float drawStem = (p_plane < -0.5 || abs(p_plane) < 0.5) ? 1.0 : 0.0;
+  float cover = (p_layer < 0.5 && drawStem > 0.5) ? fillw(stalk, 0.08) : 0.0;
   vec3 rgb = mix(c1,c0,0.65) * 0.85;
   float wave = p_phase * 1.24 - 0.62;
   for (int i = 0; i < 7; ++i) {
@@ -20,6 +21,8 @@ export const silverSprig = defineShape({
     float present = step(j, 2.0 * p_pairs);
     bool tip = j == 2.0 * p_pairs;
     float side = mod(j, 2.0) * 2.0 - 1.0;
+    float leafPlane = tip ? 3.0 : (side > 0.0 ? 1.0 : 2.0);
+    present *= (p_plane < -0.5 || abs(leafPlane - p_plane) < 0.25) ? 1.0 : 0.0;
     float row = floor(j * 0.5) / p_pairs;
     float root = tip ? 0.415 : -0.64 + 1.075 * row + side * 0.042;
     float bend = 0.126 * sin(3.14159 * (root + 0.94) / 1.37) - 0.04;

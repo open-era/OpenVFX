@@ -17,7 +17,7 @@ export default defineEffect({
     zh: ['走廊墙壁折叠成隧道', '暗门开启', '折叠墙板', '隐藏通道显现'],
   },
   events: ['teleport.out'], timing: 'once', duration, extent: 2.6, extentMax: 3.4,
-  kind: 'deform', objects: ['surround', 'wall', 'lock', 'tunnel'],
+  kind: 'peel', objects: ['tunnel', 'surround', 'lock'],
   params: {
     radius: { default: 2.5, min: 1.6, max: 3.3, about: 'Half the overall width of the wall in world units.' },
     pairs: { default: 2, min: 1, max: 3, about: 'Pairs of hinged panels on each side of the split.' },
@@ -32,6 +32,7 @@ export default defineEffect({
     vault: { about: 'A heavy bronze vault opens slowly on two broad hinges.', colors: ['#da9048', '#503045', '#ffe187'], params: { pairs: 1, opening: 0.53, latch: 0.26, depth: 0.23 } },
     airlock: { about: 'A quick pneumatic hatch reveals a short strip-lit corridor.', colors: ['#72dff4', '#173254', '#ff7632'], params: { opening: 0.24, bays: 3, rail: 0.074, sparks: 6 }, speed: 1.25 },
     catacomb: { about: 'Many thin violet folds conceal a long, narrow underground gallery.', stretch: [0.77, 1], params: { pairs: 3, bays: 8, rail: 0.028, latch: 0.14 }, colors: ['#ac93f8', '#44347a', '#a4ffd8'] },
+    starryBanner: { about: 'A star-flecked indigo banner folds its tall pleats into a glowing night portal.', colors: ['#4a62e0', '#10163f', '#ffe9a0'], stretch: [0.8, 1.1], intensity: 1.5, params: { pairs: 2, bays: 6, depth: 0.2, rail: 0.03, opening: 0.46, latch: 0.22, sparks: 30 } },
   },
   build(fx) {
     const { radius, pairs, depth, bays, rail, opening, latch, sparks } = fx.p as Record<

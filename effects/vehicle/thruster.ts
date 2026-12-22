@@ -268,6 +268,7 @@ export default defineEffect({
   id: 'vehicle.thruster',
   title: 'Engine thruster',
   category: 'vehicle',
+  objects: ['nozzle'],
   use: 'A rocket, jet engine or jetpack flame: place at the nozzle pointing along +x, drive the live "thrust" input (0..1) and call stop() to retract it.',
   find: {
     en: ['thruster', 'rocket flame', 'jet engine', 'afterburner', 'shock diamonds', 'jetpack', 'exhaust plume', 'ion drive'],
@@ -322,6 +323,18 @@ export default defineEffect({
       about: 'A quiet low-throttle pilot flame: short gentle plume with subtle pulsing diamonds and no tip sparks.',
       params: { throttle: 0.25, diamonds: 2, flow: 1, sparks: 0, shimmer: 0.3 },
       parts: { sparks: { off: true } },
+    },
+    afterglow: {
+      about: 'A cooling engine afterglow: a short dark-edged ember plume with no shock diamonds or sparks, and a hot orange nozzle glow that lingers and dims to black after shutdown.',
+      colors: ['#ff7a1e', '#2a0c05', '#5a1400', '#ffe2b0'],
+      params: { nozzleWidth: 0.84, maxLength: 2.0, diamonds: 0, throttle: 0.6, flow: 1, sparks: 0, shimmer: 0.9 },
+      parts: {
+        diamonds: { off: true },
+        sparks: { off: true },
+        nozzle: { size: 1.65, glow: 2, colors: { primary: '#ff8a24', accent: '#3a0b00', core: '#fff0cc' } },
+        plume: { opacity: 0.82, colors: { primary: '#ea5410', secondary: '#120401', accent: '#240701' } },
+        wake: { size: 1.35, glow: 1.2, colors: { accent: '#ff9a3a', primary: '#7a2410', secondary: '#160604' } },
+      },
     },
   },
   build(fx) {

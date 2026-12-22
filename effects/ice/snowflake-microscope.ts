@@ -44,18 +44,43 @@ export default defineEffect({
     // Close the light path across the enlarged specimen, never zoom it back out.
     const shutter = (u: number) => 1.12 - 2.24 * smooth(u, 0.79, 0.96);
     const alpha = (u: number) => smooth(u, 0, 0.055) * (1 - smooth(u, 0.9, 0.98));
+    // Separate eyepiece reticle, focusing snow crystal and tip facets along z, with six arched 3D crystal spines.
+    const crystalZ = (u: number) => -0.26 * field * (1 - focus(u)) - 0.04 * field;
+    const facetZ = (u: number) => crystalZ(u) + 0.065 * field;
     fx.shape(slideOcular, {
-      name: 'eyepiece', dur, size: field, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.1,
+      name: 'eyepiece', dur, pos: [0, 0, 0.24 * field], facing: 'upright', size: field,
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.1,
       alpha: u => 1 - smooth(u, 0.93, 0.985),
       p: { ticks: 2 * Math.round(ticks / 2), opening: u => 0.86 * (smooth(u, 0, 0.085) - smooth(u, 0.81, 0.94)) - 0.035 },
     });
     fx.shape(dendriteSlide, {
-      name: 'crystal', dur, size, rot, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.23, alpha,
+      name: 'crystal', dur, pos: u => [0, 0, crystalZ(u)], facing: 'upright', size, rot,
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0.23, alpha,
       p: { thickness, spread, levels: Math.round(levels), detail: u => smooth(focus(u), 0.27, 0.93),
         focus: u => calm ? 0.52 : 1.32 * smooth(u * dur, focusTime * 0.67, focusTime + 0.32) - 0.16, shutter },
     });
+    const ribEnv = (u: number) => smooth(u, 0, 0.08) * (1 - smooth(u, 0.78, 0.86));
+    for (let i = 0; i < 6; i++) {
+      const a = rot + (i * Math.PI) / 3;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      fx.ribbon({
+        name: 'crystal', dur, segments: 10,
+        path: (s, u) => {
+          const r = (0.14 + 0.74 * s) * size(u);
+          const arch = (0.06 - 0.16 * s * s) * size(u);
+          return [r * ca, r * sa, crystalZ(u) + arch];
+        },
+        width: u => thickness * 0.7 * size(u) * ribEnv(u),
+        taper: s => 1 - 0.6 * s,
+        color: ['core', 'primary', 'secondary'],
+        glow: 0.28,
+        alpha: u => (ribEnv(u) > 0 ? 1 : 0),
+      });
+    }
     fx.shape(slideFacet, {
-      name: 'facets', dur, size, rot, color: 'accent', color2: 'primary', color3: 'core', glow: 0.34, alpha,
+      name: 'facets', dur, pos: u => [0, 0, facetZ(u)], facing: 'upright', size, rot,
+      color: 'accent', color2: 'primary', color3: 'core', glow: 0.34, alpha,
       p: { shine: u => calm ? 0.18 : 0.82 * Math.exp(-(((u * dur - focusTime) / 0.16) ** 2)), shutter },
     });
     fx.sound('hit', { at: focusTime, volume: 0.14, pitch: 1.85 });

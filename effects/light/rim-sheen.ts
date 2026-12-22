@@ -16,12 +16,13 @@ function build(motion: number) {
       const t = Math.max(0, Math.min(1, 0.5 + (u - 0.46) / glide));
       return bias + travel * motion * (t * t * (3 - 2 * t) - 0.5);
     };
-    // The light moves, not the lip: both reflections ride the same projected circle.
+    // The light moves, not the lip: lift the projected oval back into a tilted 3D circle; 2D ignores z.
+    const zTilt = Math.max(0.28, Math.sqrt(Math.max(0, 1 - tilt * tilt)));
     const arc = (offset: number, length: number, inset: number, drift: number) =>
-      (s: number, u: number): [number, number] => {
+      (s: number, u: number): [number, number, number] => {
         const a = offset + drift * position(u) + (s - 0.5) * length * (flat ? open(u) : Math.sqrt(open(u)));
         const r = (radius - inset * bevel) * scale;
-        return [r * Math.sin(a), r * tilt * Math.cos(a)];
+        return [r * Math.sin(a), r * tilt * Math.cos(a), -r * zTilt * Math.cos(a) - inset * bevel * 0.14 * scale];
       };
     const taper = (s: number) => Math.pow(4 * s * (1 - s), 0.8);
     const band = (amount: number) => (u: number) => scale * width * amount * open(u) * (fx.look.theme.pixel > 0 ? 1.22 : 1);
@@ -104,6 +105,16 @@ export default defineEffect({
       about: 'A glossy strawberry sweet gleams in pink and cream as bright sugar glints roll round its unwrapped edge.',
       colors: ['#ff4f9e', '#d13e82', '#ffd9c4', '#ffffff'], speed: 1.15, glow: 1.7, intensity: 1.15, brightness: 1.08, saturation: 1.22,
       params: { radius: 1.42, tilt: 0.96, width: 0.18, span: 1.6, travel: 2.4, glide: 0.62, bevel: 0.2, facets: 4 },
+    },
+    gardenSteel: {
+      about: 'Sunlight slides in warm shifting streaks across a weathered steel tool head in the garden.',
+      colors: ['#8496a3', '#3f4d44', '#ffd98a', '#fff4d6'], speed: 1.45, glow: 1.6, intensity: 1.08, saturation: 1.1,
+      params: { radius: 1.55, tilt: 0.56, width: 0.135, span: 1.18, travel: 2.64, glide: 0.64, bevel: 0.18, facets: 3 },
+    },
+    sunlitNest: {
+      about: 'Warm sun slips across the woven straw lip of a bird nest, catching small dry gold glints along the rim.',
+      colors: ['#a87a42', '#6f5130', '#ffe09a', '#fff8e3'], speed: 1.08, glow: 1.25, intensity: 1.03, brightness: 1, saturation: 1.08,
+      params: { radius: 1.4, tilt: 0.58, width: 0.15, span: 1.46, travel: 1.95, glide: 0.66, bevel: 0.09, facets: 4 },
     },
   },
   build: build(1),

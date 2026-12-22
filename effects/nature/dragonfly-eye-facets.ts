@@ -38,14 +38,21 @@ export default defineEffect({
       turn: (u: number) => 2 * Math.PI * u,
       beats: fx.reduced ? 1 : Math.round(flicker), motion: fx.reduced ? 0.14 : 1,
     };
+    const size = radius * Math.sqrt(fx.intensity);
     const spec = {
-      size: radius * Math.sqrt(fx.intensity),
+      facing: 'upright' as const,
+      size,
       close: { size: keys([0, 1], [0.22, 0.88], [0.62, 0.18], [0.8, 0]) },
     };
-    fx.shape(dragonflyEyes, { ...spec, name: 'face', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...shared, layer: 0 } });
-    fx.shape(dragonflyEyes, { ...spec, name: 'eyes', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...shared, layer: 1 } });
-    fx.shape(dragonflyEyes, { ...spec, name: 'glints', color: 'accent', color2: 'primary', color3: 'core', glow: 0.36, p: { ...shared, layer: 2 } });
-    fx.shape(dragonflyEyes, { ...spec, name: 'reflections', color: 'primary', color2: 'core', glow: 0.22, p: { ...shared, layer: 3 } });
+    // Recess the chitin head behind tightly stacked upright eye domes so the compound eyes bulge smoothly in 3D.
+    for (const z of [-0.095, -0.072, -0.049, -0.026]) {
+      fx.shape(dragonflyEyes, { ...spec, pos: [0, 0, z * size], name: 'face', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...shared, layer: 0 } });
+    }
+    for (const z of [-0.012, 0.002, 0.016, 0.03, 0.044, 0.058]) {
+      fx.shape(dragonflyEyes, { ...spec, pos: [0, 0, z * size], name: 'eyes', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...shared, layer: 1 } });
+    }
+    fx.shape(dragonflyEyes, { ...spec, pos: [0, 0, 0.068 * size], name: 'glints', color: 'accent', color2: 'primary', color3: 'core', glow: 0.36, p: { ...shared, layer: 2 } });
+    fx.shape(dragonflyEyes, { ...spec, pos: [0, 0, 0.078 * size], name: 'reflections', color: 'primary', color2: 'core', glow: 0.22, p: { ...shared, layer: 3 } });
     fx.sound('pop', { volume: 0.12, pitch: 1.6 });
   },
 });

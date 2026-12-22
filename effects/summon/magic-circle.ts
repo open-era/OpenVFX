@@ -227,6 +227,8 @@ export default defineEffect({
   id: 'summon.magic-circle',
   title: 'Summoning circle',
   category: 'summon',
+  kind: 'glyph',
+  objects: [],
   use: 'A creature is summoned into the world: a floor circle scribes itself with an inner star and runes, charges up, erupts in a pillar of light on the arrived signal at 1 s, and dissolves outward. Place at the spawn point on the floor.',
   find: {
     en: ['summoning circle', 'magic circle', 'summon', 'ritual circle', 'conjure', 'pentagram', 'hexagram', 'spawn circle', 'arcane ritual'],
@@ -280,6 +282,14 @@ export default defineEffect({
       about: 'A massive boss summoning: wide circle with twenty runes, seven-pointed star, heavy glyphs and a towering storm of motes.',
       params: { radius: 2.1, runes: 20, points: 7, lineWidth: 1.4, pillarHeight: 4.5, pillarWidth: 1.35, motes: 52 },
       shake: 1.6,
+    },
+    rewind: {
+      about: 'A failed summoning in blood red that runs backwards: the completed sigil draws back into itself and the shockwave and sparks pull inward as the cast ends.',
+      colors: ['#ff3030', '#6e0d12', '#ffb3a0'],
+      reverse: true,
+      speed: 0.75,
+      params: { lineWidth: 1.2, pillarWidth: 0.85 },
+      parts: { pillar: { off: true }, flash: { off: true } },
     },
   },
   build(fx) {

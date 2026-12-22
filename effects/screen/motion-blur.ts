@@ -82,6 +82,12 @@ export default defineEffect({
       about: 'A slow diagonal exposure stretches broad pools of light through a banking turn.',
       speed: 0.75, params: { angle: -28, peak: 0.42, shutter: 0.15, breadth: 0.34, density: 5, travel: 1.9 },
     },
+    iceStreak: {
+      about: 'A fast cold pass sweeps long pale ice-white ribbons diagonally across the view.',
+      colors: ['#f4feff', '#8af2ff', '#1c5bff'],
+      speed: 1.1,
+      params: { angle: 10, shutter: 0.14, peak: 0.17, density: 5, breadth: 0.24, travel: 2.4 },
+    },
   },
   build: exposure(false),
   reduced: exposure(true),

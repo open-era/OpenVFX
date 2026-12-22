@@ -454,6 +454,24 @@ export default defineEffect({
       shake: 0,
       volume: 0,
     },
+    heatHaze: {
+      about: 'Rising burner heat that makes the screen margins ripple in warm amber-orange bands while the view stays almost level.',
+      colors: ['#ff5a1f', '#6b1408', '#ffd977'],
+      params: { steps: 4, swayWidth: 0.08, stepDip: 0.04, horizonTilt: 0, edgeParallax: 0.42, dust: 0 },
+      parts: { brackets: { off: true }, horizon: { off: true }, reticle: { off: true } },
+      glow: 1.15,
+      shake: 0,
+    },
+    breathingSway: {
+      about: 'A slow, gentle camera breath that swells and settles in soft lavender light with no viewfinder or stride wobble.',
+      colors: ['#c3b1ff', '#3c2f6e', '#f3ecff'],
+      params: { steps: 1, swayWidth: 0.14, stepDip: 0.16, horizonTilt: 0, edgeParallax: 0.1, dust: 0 },
+      parts: { brackets: { off: true }, horizon: { off: true }, reticle: { off: true }, dust: { off: true } },
+      glow: 0.55,
+      speed: 0.3,
+      shake: 0,
+      volume: 0,
+    },
   },
   build(fx) {
     make(fx, false);

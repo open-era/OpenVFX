@@ -62,16 +62,21 @@ function drawSignal(fx: Fx<Param>, calm: boolean): void {
     return 1 - ease.in(clamp01((t - holdEnd) / rd));
   };
 
-  // ---- ghost copies: lagging, offset duplicates that slide back onto the signal as it retracts
+  // ---- ghost copies: lagging, offset duplicates spread in both y and z that slide back onto the signal as it retracts
   for (let j = 1; j <= copies; j += 1) {
     const side = j % 2 === 1 ? 1 : -1;
     const tier = Math.ceil(j / 2);
     const yoff = side * offset * (1 + 0.35 * (tier - 1));
+    const zSide = (tier % 2 === 1 ? 1 : -1) * side;
+    const zoff = zSide * offset * (1.25 + 0.45 * (tier - 1));
     const lagJ = lag * (j / copies);
     const thickJ = thickness * (1 - 0.08 * (j - 1));
     fx.shape(ghostSignal, {
-      name: 'ghost', dur: end,
-      pos: (u): Vec2 => [reach / 2, yoff * (1 - 0.75 * retractAt(u * end))],
+      name: 'ghost', dur: end, facing: 'upright',
+      pos: (u): [number, number, number] => {
+        const pull = 1 - 0.75 * retractAt(u * end);
+        return [reach / 2, yoff * pull, zoff * pull];
+      },
       size: [reach / 1.8, thickJ / 0.86],
       color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.7,
       p: {
@@ -83,18 +88,20 @@ function drawSignal(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // ---- the signal itself, running from the source along +x
-  fx.shape(ghostSignal, {
-    name: 'beam', dur: end, pos: [reach / 2, 0], size: [reach / 1.8, thickness / 0.86],
-    color: 'core', color2: 'primary', color3: 'secondary', glow: 0.85,
-    p: { front: (u) => frontAt(u * end), flicker, shear, wobble, rows, phase },
-  });
+  // ---- the signal itself: crossed upright and floor scanline bands running from the source along +x
+  for (const facing of ['upright', 'floor'] as const) {
+    fx.shape(ghostSignal, {
+      name: 'beam', dur: end, pos: [reach / 2, 0, 0], facing, size: [reach / 1.8, thickness / 0.86],
+      color: 'core', color2: 'primary', color3: 'secondary', glow: 0.85,
+      p: { front: (u) => frontAt(u * end), flicker, shear, wobble, rows, phase },
+    });
+  }
 
-  // ---- a ring that pulls in to the source over the retraction
+  // ---- a ring perpendicular to the beam that pulls in to the source over the retraction
   // The quad is larger than the drawn ring so its border never cuts the ring or its glow.
   const PULL_PAD = 1.35;
   fx.shape(ring, {
-    name: 'pullRing', at: EMERGE + hold, dur: RETRACT,
+    name: 'pullRing', at: EMERGE + hold, dur: RETRACT, pos: [0, 0, 0], facing: [1, 0, 0],
     size: (u) => PULL_PAD * 0.88 * k * (1 - ease.in(u)),
     color: 'accent', color2: 'primary', color3: 'core', glow: 0.8,
     p: { radius: 0.82 / PULL_PAD, width: 0.09 / PULL_PAD, bloom: 0.7 },
@@ -111,21 +118,22 @@ function drawSignal(fx: Fx<Param>, calm: boolean): void {
     return SOURCE * k * pop * flare * pulse * shut;
   };
   fx.shape(disc, {
-    name: 'source', dur: end, size: (u) => sourceSize(u * end),
+    name: 'source', dur: end, pos: [0, 0, 0], facing: 'camera', size: (u) => sourceSize(u * end),
     color: 'core', color2: 'primary', color3: 'accent', glow: 0.9,
     p: { radius: 0.62, hole: -0.1, bloom: 0.8 },
   });
-  // The source halo ring sits in a padded quad too, so its glow never touches the border when the source is tiny.
+  // The source halo ring sits perpendicular to +x in a padded quad, framing the beam mouth in 3D.
   const SRC_PAD = 1.35;
   fx.shape(flat ? solidRing : ring, {
-    name: 'source', dur: end, size: (u) => sourceSize(u * end) * 1.3 * SRC_PAD,
+    name: 'source', dur: end, pos: [0, 0, 0], facing: [1, 0, 0], size: (u) => sourceSize(u * end) * 1.3 * SRC_PAD,
     color: 'primary', color2: 'core', color3: 'secondary', glow: 0.8,
     p: { radius: 0.72 / SRC_PAD, width: (flat ? 0.12 : 0.09) / SRC_PAD, bloom: 0.8 },
   });
 
-  // ---- specks riding the signal, snapped back into the source by the pull
+  // ---- specks riding the signal volume, snapped back into the source by the pull
   fx.sprites({
     name: 'motes', at: EMERGE, dur: end - EMERGE, emit: hold + RETRACT * 0.15,
+    depthOffset: (pt) => (pt.r[3]! - 0.5) * thickness * 3.0 * (1 - ease.inCubic(pt.u)),
     sprite: 'mote', count: Math.round(motes * fx.intensity),
     life: [0.26, 0.42],
     from: { shape: 'box', w: Math.max(0.2, reach * 0.84), h: Math.max(0.12, thickness * 1.4), at: [reach * 0.5, 0] },

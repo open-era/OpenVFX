@@ -36,11 +36,15 @@ export default defineEffect({
     const phase = fx.rand.angle();
     const clothTime = ripTime + 0.46;
     const size = span * k;
-    fx.shape(tornWeave, {
-      name: 'cloth', dur: clothTime, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { phase, gap, front: u => u * clothTime / ripTime - 0.04,
-        roll: u => 1.1 * unit((u * clothTime - ripTime - 0.09) / 0.35) ** 2 },
-    });
+    // The two halves of the cloth fold back from the tear like a pair of flaps, so the rip opens in depth.
+    for (const half of [-1, 1]) {
+      fx.shape(tornWeave, {
+        name: 'cloth', dur: clothTime, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        facing: [half * 0.3, 0, 0.954], pos: [0, 0, 0],
+        p: { phase, gap, half, front: u => u * clothTime / ripTime - 0.04,
+          roll: u => 1.1 * unit((u * clothTime - ripTime - 0.09) / 0.35) ** 2 },
+      });
+    }
 
     // A few stubborn picks stretch across the slit before snapping in two.
     for (let i = 0; i < 6; i++) {
@@ -56,7 +60,8 @@ export default defineEffect({
             const snap = ease.outCubic(unit((u - 0.49) / 0.51));
             const reach = (gap + 0.09) * size * u * u * (3 - 2 * u);
             const x = side * reach * (s + (1 - s) * snap * 0.72);
-            return [x, y + bend * (1 - s) * (1 - u) - snap * (1 - s) * size * 0.095];
+            // The snapped ends spring out of the weave toward the viewer.
+            return [x, y + bend * (1 - s) * (1 - u) - snap * (1 - s) * size * 0.095, size * (0.02 + 0.14 * snap * (1 - s))];
           },
           width: u => 0.033 * k * unit(u * 9) * unit((1 - u) * 4), glow: 0,
         });
@@ -130,6 +135,7 @@ export default defineEffect({
       name: 'lint', sprite: 'mote', count: count * 1.6 * fx.intensity, at: ripTime * 0.27, emit: ripTime,
       from: { shape: 'line', from: [0, -0.25 * size], to: [0, 0.25 * size] }, life: [0.35, 0.82],
       speed: [0.45 * spread * k, 1.85 * spread * k], drag: 3.1, gravity: weight * k,
+      depthOffset: p => (p.r[3] - 0.3) * 1.1 * size * (0.3 + 0.7 * p.u),
       size: [0.023 * k, 0.052 * k], sizeOver: u => (1 - u * u), aspect: [1.1, 2.2], spin: [-5, 5],
       color: ['accent', 'primary', 'secondary'], glow: 0.1,
     });

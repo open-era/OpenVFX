@@ -114,6 +114,12 @@ export default defineEffect({
       params: { grains: 20, sparkle: 1.6, twinkle: 4, passes: 2, stars: 0, ripples: 2, width: 2.3, depth: 1.55 },
       glow: 1.8, speed: 1.2,
     },
+    sugarCrystals: {
+      about: 'Dry white sugar crystals lie scattered in a pale loose spread and sparkle sharply all over.',
+      colors: ['#f7f1e2', '#c9bca4', '#fffef9', '#ffffff'],
+      params: { grains: 20, sparkle: 1.6, twinkle: 3, passes: 1, stars: 14, ripples: 2, width: 3, depth: 1.35 },
+      glow: 2, speed: 1,
+    },
   },
   build(fx) {
     make(fx, false);

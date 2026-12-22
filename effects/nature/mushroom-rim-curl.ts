@@ -40,12 +40,33 @@ export default defineEffect({
     const open = (u: number) => smooth((u - 0.14) / opening) * smooth((0.91 - u) / 0.22);
     const roll = (u: number) => curl * (calm ? 0.28 + 0.43 * open(u) : open(u));
     const heat = (u: number) => smooth((u - 0.17) / opening) * smooth((0.87 - u) / 0.25);
-    const body = { dur: fx.duration, size, pos: (u: number): [number, number] => [0, 0.82 * size(u)] };
+    const soft = fx.look.edge > 0.2;
+    const body = { dur: fx.duration, size, pos: (u: number): [number, number, number] => [0, 0.82 * size(u), 0] };
     const section = { roll, heat, crown, lean, ribs, band, phase, fleck };
-    fx.shape(mushroomRoll, { ...body, name: 'stem', color: 'accent', color2: 'secondary', color3: 'primary', p: { ...section, part: 0 } });
-    fx.shape(mushroomRoll, { ...body, name: 'cap', color: 'primary', color2: 'secondary', color3: 'core', p: { ...section, part: 1 } });
-    fx.shape(mushroomRoll, { ...body, name: 'gills', color: 'secondary', color2: 'accent', color3: 'primary', p: { ...section, part: 2 } });
-    fx.shape(mushroomRoll, { ...body, name: 'rim', color: 'primary', color2: 'accent', color3: 'core', glow: 0.65, p: { ...section, part: 3 } });
+    for (const facing of ['upright', [1, 0, 0] as const] as const) {
+      fx.shape(mushroomRoll, { ...body, facing, name: 'stem', color: 'accent', color2: 'secondary', color3: 'primary', p: { ...section, part: 0 } });
+      fx.shape(mushroomRoll, { ...body, facing, name: 'cap', color: 'primary', color2: 'secondary', color3: 'core', p: { ...section, part: 1 } });
+      fx.shape(mushroomRoll, { ...body, facing, name: 'gills', color: 'secondary', color2: 'accent', color3: 'primary', p: { ...section, part: 2 } });
+      fx.shape(mushroomRoll, { ...body, facing, name: 'rim', color: 'primary', color2: 'accent', color3: 'core', glow: facing === 'upright' ? 0.5 : 0.35, p: { ...section, part: 3 } });
+    }
+    // A level 360-degree luminous rim ring connecting all four curled spiral bases around the cap margin.
+    fx.ribbon({
+      name: 'rim', dur: fx.duration,
+      path: (s, u) => {
+        const ang = s * TAU;
+        const turn = roll(u);
+        const sc = size(u);
+        const span = (0.735 - 0.039 * turn) * sc;
+        const rimY = (0.82 - 0.07 + 0.475 * turn) * sc;
+        return [lean * sc + Math.cos(ang) * span, rimY, Math.sin(ang) * span];
+      },
+      width: (u) => band * 1.45 * size(u) * (0.45 + 1.15 * heat(u)) * (size(u) > 0.04 ? 1 : 0),
+      taper: () => 1,
+      color: ['primary', 'accent', 'core', 'accent', 'primary'],
+      alpha: (u) => (size(u) > 0.04 && heat(u) > 0.03 ? (soft ? 0.78 : 1) : 0),
+      glow: soft ? 0.5 : 0,
+      segments: 29,
+    });
     fx.sound('shimmer', { at: fx.duration * (0.16 + opening * 0.57), volume: 0.28, pitch: 1.28 });
   },
 });

@@ -9,10 +9,40 @@ function draw(fx: Fx<Parameter>, quiet: boolean) {
   const open = keys([0, 0], [0.065, 1], [0.77, 1], [0.88, 0.63], [0.96, 0]);
   const bend = fx.rand.range(-0.32, 0.32);
   const eye = fx.rand.range(-0.17, 0.4);
+  const flat = fx.look.solid > 0;
   const beat = (u: number) => quiet ? 0 : pulse * (0.5 - 0.5 * Math.cos(6 * Math.PI * u));
+  // Stand the solid timber plank cleanly on y = 0 because fx.mesh marks the play grounded.
+  const liftY = 0.91 * height * scale + 0.02;
+  const plankDepth = 0.34 * scale;
+  const halfDepth = plankDepth * 0.5;
+  const hw = 0.84 * width * scale;
+  const hh = 0.87 * height * scale;
+  const plank = {
+    kind: 'extrude' as const,
+    outline: [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]] as [number, number][],
+    depth: plankDepth,
+    bevel: Math.min(0.032 * scale, plankDepth * 0.25),
+  };
+  fx.mesh({
+    name: 'timber',
+    geometry: plank,
+    dur: fx.duration,
+    pos: [0, 0, liftY],
+    size: u => (open(u) < 0.52 ? 0 : open(u)),
+    color: 'primary',
+    color2: 'secondary',
+    color3: 'accent',
+    rim: 0.62,
+    emissive: 0.14,
+    alpha: u => (flat ? (open(u) < 0.52 ? 0 : 1) : 1),
+    fallback: 'none',
+  });
   for (const [pass, name] of ['timber', 'damp', 'water', 'beads'].entries()) {
+    const zOff = pass === 0 ? 0.015 : pass === 1 ? 0.03 : pass === 2 ? 0.046 : 0.068;
     fx.shape(wickingGrain, {
       name, dur: fx.duration,
+      pos: u => [0, liftY, halfDepth * open(u) + zOff],
+      facing: 'upright',
       size: [u => width * scale * open(u), u => height * scale * open(u)],
       color: pass === 0 ? 'primary' : pass === 1 ? 'secondary' : 'accent',
       color2: pass === 0 ? 'secondary' : 'primary',
@@ -41,6 +71,7 @@ export default defineEffect({
   events: ['water.splash'],
   timing: 'once',
   duration: 3.2,
+  center: [0, 2.02],
   extent: 2.25,
   extentMax: 2.8,
   kind: 'creep',

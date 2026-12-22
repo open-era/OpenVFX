@@ -104,16 +104,17 @@ export default defineEffect({
     const theta = (p.slope * Math.PI) / 180;
     const hx = Math.cos(theta);
     const hy = Math.sin(theta);
-    // The path runs from -dive/2 to +dive/2 along the heading, so the middle of the dive is the effect's origin.
+    // The path runs from -dive/2 to +dive/2 along the heading (and gently forward in z in 3D), centred on the origin.
     const dive = p.dive;
+    const diveZ = dive * 0.26;
     const S = p.length / REACH;
     const clear = p.clarity;
     const onDark = fx.look.backdrop !== 'light';
     // How far along its dive the fleck is at a time: quick off the mark, then coasting to rest.
     const along = (t: number): number => ease.outCubic(clamp01(t / TRAVEL));
-    const head = (t: number): readonly [number, number] => {
+    const head = (t: number): readonly [number, number, number] => {
       const f = along(t) - 0.5;
-      return [hx * dive * f, hy * dive * f];
+      return [hx * dive * f, hy * dive * f, diveZ * f];
     };
     // The unrecoloured water glow is the theme's own primary and secondary; a recolour reaches the same roles.
     const rim: Role = 'primary';
@@ -122,7 +123,7 @@ export default defineEffect({
     // ---- the water: a soft blue-ish glow over the whole tank, thicker the murkier it is.
     if (soft) {
       fx.shape(glow, {
-        name: 'water', pos: [0, 0], size: [dive * 0.5 + p.length * 0.6 + 1, dive * 0.35 + p.length * 0.45 + 1], color: body, color2: 'accent', glow: 0.7,
+        name: 'water', facing: 'upright', pos: [0, 0, -0.35], size: [dive * 0.5 + p.length * 0.6 + 1, dive * 0.35 + p.length * 0.45 + 1], color: body, color2: 'accent', glow: 0.7,
         alpha: (u) => Math.min(0.5, 0.2 * (1.9 - clear)) * fade(0.2, 0.45)(u), p: { power: 1.4 },
       });
     }
@@ -137,11 +138,11 @@ export default defineEffect({
       return REACH * (1 - 0.65 * slow);
     };
     fx.shape(cone, {
-      name: 'cone', dur: coneDur,
+      name: 'cone', dur: coneDur, facing: 'upright',
       pos: (u) => {
         const h = head(u * coneDur);
         // The quad sits behind the tip: its centre is APEX half-widths back along the heading.
-        return [h[0] - hx * APEX * S, h[1] - hy * APEX * S];
+        return [h[0] - hx * APEX * S, h[1] - hy * APEX * S, h[2] - 0.04 * S];
       },
       size: [S, S * 1.35], rot: theta, color: rim, color2: body, color3: 'accent', glow: 0.9,
       alpha: (u) => keys([0, 0], [0.08, 1], [0.55, 1], [1, 0])(u) * Math.min(1, 0.45 + 0.55 * clear),
@@ -156,7 +157,7 @@ export default defineEffect({
     // ---- the fleck: a bright head that dives and coasts to rest, shrinking away as it stops.
     const fleckDur = TOTAL * 0.62;
     const fleckSize = (u: number): number => 0.2 * p.glare * chunk * keys([0, 0.4], [0.08, 1], [0.6, 0.9], [0.84, 0], [1, 0])(u);
-    const fleckPos = (u: number): readonly [number, number] => head(u * fleckDur);
+    const fleckPos = (u: number): readonly [number, number, number] => head(u * fleckDur);
     fx.shape(disc, {
       name: 'fleck', dur: fleckDur, pos: fleckPos, size: (u) => fleckSize(u) * (flat ? 1.8 : 1.35), color: 'core', color2: 'core', glow: 1,
       alpha: 1, p: { radius: flat ? 0.55 : 0.6, bloom: 1.2 },
@@ -173,12 +174,12 @@ export default defineEffect({
     const R = 1.5 * p.ring * k;
     if (flat) {
       fx.shape(solidRing, {
-        name: 'ring', at: TRAVEL * 0.7, dur: TOTAL - TRAVEL * 0.7 - 0.1, pos: stop, size: R, color: rim, color2: 'accent', color3: 'secondary', glow: 0,
+        name: 'ring', facing: 'upright', at: TRAVEL * 0.7, dur: TOTAL - TRAVEL * 0.7 - 0.1, pos: stop, size: R, color: rim, color2: 'accent', color3: 'secondary', glow: 0,
         p: { radius: ramp(0.2, 0.9, ease.outCubic), width: keys([0, 0], [0.1, 0.16 * chunk], [1, 0]) },
       });
     } else {
       fx.shape(ring, {
-        name: 'ring', at: TRAVEL * 0.7, dur: TOTAL - TRAVEL * 0.7 - 0.1, pos: stop, size: R * 1.2, color: rim, color2: 'accent', color3: 'secondary', glow: 0.9,
+        name: 'ring', facing: 'upright', at: TRAVEL * 0.7, dur: TOTAL - TRAVEL * 0.7 - 0.1, pos: stop, size: R * 1.2, color: rim, color2: 'accent', color3: 'secondary', glow: 0.9,
         alpha: keys([0, 0], [0.18, 0.8], [1, 0]), p: { radius: ramp(0.15, 0.78, ease.outCubic), width: ramp(0.16, 0.05, ease.out), bloom: 1.6 },
       });
     }
@@ -188,6 +189,10 @@ export default defineEffect({
       fx.sprites({
         name: 'specks', sprite: 'mote', count: 14 * p.specks * (0.5 + 0.5 * clear) * k, emit: TRAVEL * 0.9, life: [0.6, 1.0],
         from: { shape: 'line', from: [-hx * dive * 0.5, -hy * dive * 0.5], to: [hx * dive * 0.5, hy * dive * 0.5] },
+        depthOffset: (pt) => {
+          const f = Math.max(-0.5, Math.min(0.5, (pt.x * hx + pt.y * hy) / Math.max(dive, 0.01)));
+          return diveZ * f + (pt.r[3] - 0.5) * 0.6;
+        },
         dir: Math.PI / 2, spread: 1.4, speed: [0.1, 0.5], gravity: -0.7, drag: 1, size: [0.05 * chunk, 0.09 * chunk],
         sizeOver: keys([0, 0.4], [0.2, 1], [0.8, 0.9], [1, 0]), alphaOver: pix ? undefined : fade(0.15, 0.4),
         color: onDark ? ['core', 'accent', 'secondary', 'primary'] : ['accent', 'primary', 'secondary'], glow: 0.9,

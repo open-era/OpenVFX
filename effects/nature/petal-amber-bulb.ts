@@ -173,7 +173,7 @@ export default defineEffect({
   extent: 1.75,
   extentMax: 2.5,
   center: [0, 0.05],
-  kind: 'peel',
+  kind: 'deform',
   objects: [],
   elemental: true,
   params: {
@@ -209,6 +209,12 @@ export default defineEffect({
       about: 'A large ceremonial bulb that fills the space, with a wide halo and a shower of golden motes.',
       scale: 1.3,
       params: { size: 1.35, bulbSize: 1.2, glow: 1.4, flare: 1.5, motes: 28 },
+    },
+    stitched: {
+      about: 'A cream stitched-thread flower petal laced with red seams stays open like embroidery, then curls into a warm glowing lantern.',
+      colors: ['#f6e7c8', '#9a5a34', '#b83a4a', '#fff6de'],
+      speed: 0.95,
+      params: { veins: 8, curl: 0.55, ignite: 0.58, glow: 1.2, bulbSize: 1.05, flare: 0.9, motes: 14, bend: 0.03 },
     },
   },
   build(fx) { bloom(fx, false); },

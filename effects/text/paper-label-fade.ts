@@ -38,6 +38,16 @@ export default defineEffect({
       about: 'A small untied shop label quickly loses its price one digit after another.',
       speed: 1.36, parts: { cord: { off: true } }, params: { radius: 1.59, hold: 0.18, stagger: 0.25, stub: 0.3 },
     },
+    timberChalk: {
+      about: 'Chalk-white digits fade off a wide bare timber board with no twine and a thin chalk rule.',
+      colors: ['#f8f3e3', '#33200f', '#a3733e', '#8a5a2c'], parts: { cord: { off: true } },
+      speed: 0.9, params: { radius: 2.5, height: 0.47, weight: 0.01, bars: 9, print: 1.06, hold: 0.36, stagger: 0.22 },
+    },
+    queueTicket: {
+      about: 'A cream paper queue ticket loses its dark serial one digit after another like a counter turning over.',
+      colors: ['#8e2b22', '#2b2f3a', '#d9523c', '#f7ecd2'], parts: { cord: { off: true } },
+      speed: 0.85, params: { radius: 1.86, height: 0.34, hole: 0.05, stub: 0.32, weight: 0.019, bars: 12, print: 1.04, hold: 0.2, stagger: 0.25 },
+    },
   },
   build(fx) {
     const { radius, height, hole, stub, weight, bars, print, hold, stagger } = fx.p as Record<Control, number>;

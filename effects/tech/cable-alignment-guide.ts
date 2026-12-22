@@ -91,6 +91,7 @@ export default defineEffect({
     patchCord: { about: 'A thin, loose lead with a short guide for nearby patch points.', params: { gauge: 0.14, bend: 1.42, plugSize: 0.39, reach: 2.45, steps: 3 }, colors: ['#37dfb7', '#197d96', '#f2d269'] },
     powerFeed: { about: 'A thick taut cable with a wide, slow sight for heavy power connections.', params: { bend: 0.24, gauge: 0.32, plugSize: 0.65, radius: 0.84, clearance: 0.6, tempo: 1 }, colors: ['#ffaa38', '#e85227', '#ffd48a'] },
     routeOnly: { about: 'A long dotted route and reticle to overlay an existing cable sprite.', parts: { cable: { off: true }, plug: { off: true } }, params: { steps: 8, reach: 3.81, width: 0.17, clearance: 0.48, radius: 0.83 }, colors: ['#1387db', '#6843c2', '#df5085'] },
+    solidBlue: { about: 'A continuous solid blue lead running from the plug into the socket, with the dashed marks gone.', parts: { guide: { off: true }, cable: { offset: [-0.38, 0], rotation: Math.PI, stretch: [1.8, 0.45] } }, params: { bend: 0.19, gauge: 0.28 }, colors: ['#0080ff', '#0057d9', '#8fd0ff'] },
   },
   build(fx) { guide(fx, false); },
   reduced(fx) { guide(fx, true); },

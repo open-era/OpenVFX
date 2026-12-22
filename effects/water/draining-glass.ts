@@ -78,6 +78,13 @@ export default defineEffect({
       colors: ['#3eeabb', '#13587c', '#baff64', '#e9fff8'],
       params: { breadth: 0.43, columns: 3, radius: 0.095, rise: 1.45, fill: 0.74, runoff: 0.4 },
     },
+    layeredRise: {
+      about: 'A layered drink climbs from the bottom of a tall glass, its coloured bands rising one after another to fill the cup.',
+      colors: ['#ff3b5c', '#ffb03a', '#fff066', '#fff9e0'],
+      reverse: true,
+      params: { breadth: 0.62, fill: 0.96, drainTime: 0.8, ripple: 0.012, columns: 3, radius: 0.04, rise: 1.2, runoff: 0.1 },
+      parts: { bubbles: { off: true }, film: { off: true } },
+    },
   },
   build(fx) {
     const { size, breadth, fill, drainTime, ripple, columns, radius, rise, runoff, roundness } = fx.p as Record<

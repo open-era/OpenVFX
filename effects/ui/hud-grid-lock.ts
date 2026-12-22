@@ -122,6 +122,7 @@ export default defineEffect({
     compact: { about: 'A quick three-column lock for a small placement cursor.', scale: 0.72, speed: 1.32, params: { steps: 1, radius: 1.05, height: 0.72, travel: 0.26, stroke: 0.085 } },
     survey: { about: 'A wide seven-column survey overlay that calibrates slowly.', colors: ['#42e8db', '#287cbd', '#ffcc56'], params: { steps: 3, radius: 1.8, height: 0.66, lockTime: 0.74, length: 0.12 } },
     pinpoint: { about: 'A tall amber sight with bold marks and no guide lines for busy backgrounds.', colors: ['#ffac38', '#ff6644', '#ffed9b'], params: { radius: 1.1, height: 1.32, stroke: 0.09, bracket: 0.48 }, parts: { grid: { off: true } } },
+    dockAlarm: { about: 'A red alert grid whose ticks streak far along their rails before snapping shut, for a docking-warning alarm.', colors: ['#ff3b30', '#ffb020', '#fff3c4'], glow: 1.7, speed: 1.36, params: { travel: 0.8, lockTime: 0.46, radius: 1.5, height: 0.9, stroke: 0.1, bracket: 0.48 } },
   },
   build: makeGrid(1),
   reduced: makeGrid(0.12),

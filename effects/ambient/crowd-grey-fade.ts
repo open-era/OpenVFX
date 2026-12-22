@@ -61,8 +61,10 @@ export default defineEffect({
         const settleNext = (u: number) => step((u - next - 0.025) / 0.17);
         const height = (u: number) => r * leave(u) * (0.84 + 0.16 * step(u / 0.075));
         const hue = (offset + i + row * 2) % 3;
+        const rowZ = (row - 1) * 0.92 * unit + ((i / 2) % 2 ? 0.05 : -0.05) * unit;
         fx.shape(spectator, {
-          name, dur: fx.duration, glow: 0, pos: u => [(x + half * pitch) * leave(u), y * leave(u)],
+          name, dur: fx.duration, facing: 'upright', glow: 0,
+          pos: u => [(x + half * pitch) * leave(u), y * leave(u), rowZ * leave(u)],
           size: [u => (1 + gap) * height(u), height],
           color: shirts[hue]!, color2: 'secondary', color3: shirts[(hue + 2) % 3]!,
           p: {
@@ -76,7 +78,8 @@ export default defineEffect({
         });
         if (row === 0) {
           fx.shape(cheer, {
-            name: 'cheers', dur: fx.duration, pos: [x, y + r * 0.92], rot: fx.rand.range(-0.25, 0.25),
+            name: 'cheers', dur: fx.duration, facing: 'upright',
+            pos: [x, y + r * 0.92, rowZ + 0.08 * unit], rot: fx.rand.range(-0.25, 0.25),
             size: u => unit * cheers * (1 - step((u - start + 0.03) / 0.13)) * (calm ? 0.72 : 0.9 + 0.1 * Math.sin(21 * u + phase)),
             color: 'accent', color2: 'primary', glow: 0.12,
           });

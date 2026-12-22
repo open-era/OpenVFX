@@ -54,11 +54,12 @@ export default defineEffect({
     };
     const aperture = { arch, side, iris, gaze, fold, band: (u: number) => band * (1 + 0.32 * pull(u)),
       pinch: (u: number) => (arch + 0.235) * depth * pull(u) };
-    fx.shape(twitchEye, { name: 'eye', size, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...aperture, layer: 0 } });
-    fx.shape(twitchEye, { name: 'lowerLid', size, color: 'secondary', color2: 'accent', p: { ...aperture, layer: 1 } });
-    fx.shape(twitchEye, { name: 'catchlight', size, color: 'core', p: { ...aperture, layer: 2 } });
-    fx.shape(twitchEye, { name: 'crease', size, color: 'secondary', color2: 'primary', p: { ...aperture, layer: 3, fold: u => fold * (1 + 0.75 * pull(u)) } });
-    fx.shape(twitchEye, { name: 'upperLid', size, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.65, p: { ...aperture, layer: 4 } });
+    // Separate the anatomical layers in depth so the recessed iris, corneal catchlight and twitching lids show parallax.
+    fx.shape(twitchEye, { name: 'eye', pos: [0, 0, -0.08], facing: 'upright', size, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...aperture, layer: 0 } });
+    fx.shape(twitchEye, { name: 'lowerLid', pos: [0, 0, 0.05], facing: 'upright', size, color: 'secondary', color2: 'accent', p: { ...aperture, layer: 1 } });
+    fx.shape(twitchEye, { name: 'catchlight', pos: [0, 0, 0.09], facing: 'upright', size, color: 'core', p: { ...aperture, layer: 2 } });
+    fx.shape(twitchEye, { name: 'crease', pos: [0, 0, 0.14], facing: 'upright', size, color: 'secondary', color2: 'primary', p: { ...aperture, layer: 3, fold: u => fold * (1 + 0.75 * pull(u)) } });
+    fx.shape(twitchEye, { name: 'upperLid', pos: u => [0, 0, 0.18 + 0.06 * pull(u)], facing: 'upright', size, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.65, p: { ...aperture, layer: 4 } });
     fx.sound('hit', { at: strong, volume: 0.08, pitch: 1.7 });
   },
 });

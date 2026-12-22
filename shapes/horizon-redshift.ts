@@ -147,3 +147,17 @@ export const infallLight = defineShape({
   return vec4(col, clamp(a, 0.0, 1.0));
 }`,
 });
+
+
+/**
+ * The 3D body of the horizon for volumetric hosts: no flat drawing at all (alpha 0, so a 2D host draws nothing
+ * for it), while a ray-marched fx.volume takes its paint from c0/c1/c2 and its depth from the volume thickness.
+ */
+export const horizonBody = defineShape({
+  name: 'horizon-redshift-body',
+  about: 'The volumetric body of the horizon: no flat coverage; c0/c1 carry the body colour and c2 the reddened rim tint for fx.volume.',
+  params: {},
+  glsl: `vec4 shape(vec2 uv) {
+  return vec4(c0, 0.0);
+}`,
+});

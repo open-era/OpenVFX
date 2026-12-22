@@ -109,6 +109,16 @@ export default defineEffect({
       params: { dropSize: 0.85, spread: 2.65, bloomSpeed: 0.61, rings: 1, wobble: 0.17, feather: 0.25, threads: 0, splash: 0, water: 0, halo: 0 },
       parts: { drop: { off: false, size: 1.5 }, ring: { off: false, colors: ['#c42470', '#731545', '#f15378'] } },
     },
+    paleStreak: {
+      about: 'A pale streak opens wider through a spreading pool of dark ink.',
+      colors: ['#f9f4e6', '#ffffff', '#ece1c8', '#fefbf2'],
+      params: { dropSize: 1.6, spread: 3.4, bloomSpeed: 0.6, rings: 1, wobble: 0.3, feather: 0.4, threads: 1, splash: 0, water: 1, halo: 0 },
+      parts: {
+        drop: { off: true }, ring: { off: true },
+        water: { colors: ['#12151d', '#0a0c11', '#1e2230', '#2a2f40'], size: 0.76 },
+        threads: { colors: ['#fffdf5', '#f3e7cc'], size: 6.5, speed: 0.7 },
+      },
+    },
   },
   build(fx) {
     const P = fx.p;

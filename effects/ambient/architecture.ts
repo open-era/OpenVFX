@@ -116,10 +116,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // A rectangle, given by its middle and half sizes: the flat themes draw every mark `chunk` larger, so size is
   // asked for that much smaller and the rectangle comes out as asked.
-  const rect = (pen: Pen, x: number, y: number, hw: number, hh: number, rot: number, color: Role, glow: number, alpha: number): void => {
+  const halfD = g.w * 0.25;
+  const colZ = (col: number): number => (col === 2 ? 0.14 : col === 1 || col === 3 ? 0 : -0.14) * halfD;
+  const rect = (pen: Pen, x: number, y: number, hw: number, hh: number, rot: number, color: Role, glow: number, alpha: number, z = 0): void => {
     if (hw < 0.003 || hh < 0.003) return;
     const s = Math.min(hw, hh);
-    pen.mark({ x, y, size: (s / chunk) * FILL * (1 + SOFT_FILL * Math.max(0, soft - 0.2)), aspect: Math.max(hw, hh) / s, rot: hw >= hh ? rot : rot + Math.PI / 2, sprite: 'square', color, glow, alpha });
+    pen.mark({ x, y, z, size: (s / chunk) * FILL * (1 + SOFT_FILL * Math.max(0, soft - 0.2)), aspect: Math.max(hw, hh) / s, rot: hw >= hh ? rot : rot + Math.PI / 2, sprite: 'square', color, glow, alpha });
   };
 
   // Which windows are lit: two to a storey, each on or off by the play's number.
@@ -127,7 +129,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- The tower: slim storeys, each with a lit window, rising into place and standing until the plane reaches them.
   fx.sim<null>({
-    name: 'tower', init: () => null, step: () => undefined,
+    name: 'tower', facing: 'upright', init: () => null, step: () => undefined,
     draw(_s, pen, t) {
       const fade = left(t);
       for (const p of stay) {
@@ -135,9 +137,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const hh = ((p.y1 - p.y0) / 2) * 0.9 * gr * (flat ? fade : 1);
         const hw = (g.cw / 2) * 1.0 * Math.min(1, gr) * (flat ? fade : 1);
         const alpha = flat ? 1 : fade;
-        rect(pen, p.x, (p.y0 + p.y1) / 2, hw, hh, 0, p.row % 2 === 1 ? 'secondary' : 'primary', 0.35, alpha);
+        const z = colZ(p.col);
+        rect(pen, p.x, (p.y0 + p.y1) / 2, hw, hh, 0, p.row % 2 === 1 ? 'secondary' : 'primary', 0.35, alpha, z);
         // A lit window in the middle of each storey's middle column.
-        if (lit(p) && p.y1 - p.y0 > g.h * 0.55) rect(pen, p.x, (p.y0 + p.y1) / 2, hw * 0.7, hh * 0.55, 0, 'accent', 0.8, alpha);
+        if (lit(p) && p.y1 - p.y0 > g.h * 0.55) rect(pen, p.x, (p.y0 + p.y1) / 2, hw * 0.7, hh * 0.55, 0, 'accent', 0.8, alpha, z + 0.015);
       }
       // Cells above the plane stand until it reaches them.
       for (const p of gone) {
@@ -147,8 +150,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const hw = (g.cw / 2) * 1.0 * Math.min(1, gr) * (flat ? fade : 1);
         const alpha = flat ? 1 : fade;
         if (standing) {
-          rect(pen, p.x, (p.y0 + p.y1) / 2, hw, hh, 0, p.row % 2 === 1 ? 'secondary' : 'primary', 0.35, alpha);
-          if (lit(p) && p.y1 - p.y0 > g.h * 0.55) rect(pen, p.x, (p.y0 + p.y1) / 2, hw * 0.7, hh * 0.55, 0, 'accent', 0.8, alpha);
+          const z = colZ(p.col);
+          rect(pen, p.x, (p.y0 + p.y1) / 2, hw, hh, 0, p.row % 2 === 1 ? 'secondary' : 'primary', 0.35, alpha, z);
+          if (lit(p) && p.y1 - p.y0 > g.h * 0.55) rect(pen, p.x, (p.y0 + p.y1) / 2, hw * 0.7, hh * 0.55, 0, 'accent', 0.8, alpha, z + 0.015);
         }
       }
     },
@@ -157,7 +161,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- The slabs: the cells the plane has passed turn white and lift away, the highest first, each drifting out and
   // turning a little as it goes.
   fx.sim<null>({
-    name: 'slabs', init: () => null, step: () => undefined,
+    name: 'slabs', facing: 'upright', init: () => null, step: () => undefined,
     draw(_s, pen, t) {
       const fade = left(t);
       for (const p of gone) {
@@ -166,8 +170,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const e = clamp01(age / RISE);
           const r1 = frac(Math.sin(p.row * 12.9898 + g.salt) * 43758.5453);
           const r2 = frac(Math.sin(p.row * 39.346 + g.salt * 1.7) * 24634.6345);
+          const r3 = frac(Math.sin(p.row * 73.156 + g.salt * 2.3) * 19283.471);
           const up = g.lift * rise * (0.75 + 0.5 * r1) * ease.outCubic(e);
           const side = g.drift * rise * (r2 - 0.5) * 1.1 * ease.outCubic(e);
+          const back = g.drift * rise * (r3 - 0.5) * 1.1 * ease.outCubic(e);
           const turn = g.drift * (r2 - 0.5) * 0.7 * ease.out(e) * (calm ? 0 : 1);
           const grow = flat ? fade : 1;
           const hh = ((p.y1 - p.y0) / 2) * 0.9 * grow;
@@ -178,9 +184,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const dy0 = (p.y0 + p.y1) / 2 - mid;
           const cx = p.x * Math.cos(turn) - dy0 * Math.sin(turn) + side;
           const cy = mid + p.x * Math.sin(turn) + dy0 * Math.cos(turn) + up;
+          const cz = colZ(p.col) + back;
           // The slab, clean white, with a thin shadow along its underside.
-          rect(pen, cx, cy, hw, hh, turn, 'core', 0.25, alpha);
-          if (hh > 0.04) rect(pen, cx, cy - hh * 0.75, hw, hh * 0.25, turn, 'accent', 0.15, alpha);
+          rect(pen, cx, cy, hw, hh, turn, 'core', 0.25, alpha, cz);
+          if (hh > 0.04) rect(pen, cx, cy - hh * 0.75, hw, hh * 0.25, turn, 'accent', 0.15, alpha, cz + 0.008);
         }
       }
     },
@@ -189,19 +196,30 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- The open face: where the plane landed, the wall's layers show as thin bands along the cut.
   const bandCount = Math.max(1, Math.round(fx.p.bands));
   const layers: Role[] = ['core', 'accent', 'secondary', 'primary', 'accent'];
-  fx.sim<null>({
-    name: 'face', init: () => null, step: () => undefined,
-    draw(_s, pen, t) {
-      const fade = left(t);
-      const thick = Math.max(0.016, g.h * 0.07) * (flat ? 1.5 : 1);
-      for (let b = 0; b < bandCount; b += 1) {
-        const open = ease.outCubic(clamp01((t - (LAND - 0.12 + b * 0.06)) / 0.2));
-        const y = g.cutY - 0.02 - thick - b * thick * 2.3;
-        const alpha = flat ? 1 : fade;
-        rect(pen, 0, y, (g.w / 2) * open * (flat ? fade : 1), thick * (flat ? fade : 1), Math.atan(g.slope), layers[b % layers.length] ?? 'core', 0.4, alpha);
-      }
-    },
-  });
+  const bandThick = Math.max(0.016, g.h * 0.07) * (flat ? 1.5 : 1);
+  for (let b = 0; b < bandCount; b += 1) {
+    const bandOpen = (u: number): number => ease.outCubic(clamp01((u * DURATION - (LAND - 0.12 + b * 0.06)) / 0.2));
+    const bandRole = layers[b % layers.length] ?? 'core';
+    const bandY = g.cutY - 0.02 - bandThick - b * bandThick * 2.3;
+    const bandZ = 0.028 - b * 0.01;
+    fx.ribbon({
+      name: 'face', segments: 6, color: [bandRole, bandRole], glow: 0.4,
+      path: (s, u) => {
+        const x = (s - 0.5) * g.w * Math.max(0.01, bandOpen(u));
+        return [x, bandY + g.slope * x, bandZ];
+      },
+      taper: () => 1,
+      width: (u) => {
+        const f = left(u * DURATION);
+        return bandOpen(u) > 0.01 && f > 0.01 ? 2 * bandThick * (flat ? f : 1) : 0;
+      },
+      alpha: (u) => {
+        const f = left(u * DURATION);
+        return bandOpen(u) > 0.01 && f > 0.01 ? (flat ? 1 : f) : 0;
+      },
+      close: { size: keys([0, 1], [0.4, 0]) },
+    });
+  }
 
   // ---- The plane: a thin pale line with a wider pale sheet behind it, sinking through the tower from above.
   const pad = 0.28;
@@ -212,7 +230,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'plane', segments: 12, color: sheet ? ['accent', 'primary'] : ['core', 'core', 'accent'], glow: sheet ? 1 : 0.8,
       path: (s, u) => {
         const x = edge(s);
-        return [x, planeY(g, u * DURATION) + g.slope * x];
+        return [x, planeY(g, u * DURATION) + g.slope * x, sheet ? 0.012 : 0.042];
       },
       taper: () => 1,
       width: sheet ? 0.2 : Math.max(0.035, g.h * 0.12),
@@ -228,6 +246,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       from: { shape: 'line', from: [-g.w / 2 - 0.1, g.cutY - g.slope * (g.w / 2 + 0.1)], to: [g.w / 2 + 0.1, g.cutY + g.slope * (g.w / 2 + 0.1)] },
       dir: Math.PI / 2, spread: 2.6, speed: [0.2, 1.1], drag: 2, gravity: 1.6, size: [0.025, 0.06], sizeOver: fall(0.3),
       alphaOver: fall(0.4), color: ['core', 'accent', 'primary'], glow: 0.8,
+      depthOffset: (p) => (p.r[3] - 0.5) * g.w * 0.85,
     });
   }
 

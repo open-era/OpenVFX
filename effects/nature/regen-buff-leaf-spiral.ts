@@ -287,6 +287,13 @@ export default defineEffect({
       colors: ['#20c997', '#087f5b', '#96f2d7', '#e6fcf5'],
       params: { radius: 1.75, coilTurns: 2.6, spin: 2, sproutSize: 0.95, leafCount: 28, glowWarmth: 1.4 },
     },
+    petalWreath: {
+      about: 'A glowing wreath of petals lifting skyward: a dense luminous ring of petals rises intact while the centre stays quiet.',
+      colors: ['#f08c00', '#d9480f', '#fab005', '#ffa94d'],
+      params: { radius: 1.1, spin: 0, coilTurns: 0.8, ribbonWidth: 0.06, sproutSize: 0.38, leafCount: 32, motes: 12, glowWarmth: 1.1 },
+      parts: { sprout: { off: true }, pulse: { off: true }, leaves: { size: 1.25, density: 1.2 } },
+      glow: 1.5,
+    },
   },
   source: 'regen-buff-leaf-spiral/sorrel-sprout-chest-coil',
   build(fx) {

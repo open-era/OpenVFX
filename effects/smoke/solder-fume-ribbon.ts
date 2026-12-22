@@ -333,6 +333,19 @@ export default defineEffect({
         puffs: { size: 1.85 },
       },
     },
+    windTwistedSpiral: {
+      about: 'A pale wind-twisted smoke spiral rising high off an empty bench, with tall curling ribbons, soft drifting puffs and no iron or embers.',
+      colors: ['#d7e3ee', '#7b93aa', '#a9c0d4'],
+      glow: 0.34,
+      speed: 0.95,
+      params: { heatSpeed: 1.4, fumeHeight: 3.3, fumeCurl: 1.05, fumeWidth: 0.38, puffCount: 10, emberCount: 0 },
+      parts: {
+        iron: { off: true },
+        tipGlow: { off: true },
+        light: { off: true },
+        puffs: { size: 1.25 },
+      },
+    },
     paleParticleStream: {
       about: 'A stream of pale pearly particles rises between twisting silver threads and drifts apart.',
       colors: ['#bdd9ec', '#7899b8', '#fff3dc'],

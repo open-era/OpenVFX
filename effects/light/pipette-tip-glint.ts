@@ -1,6 +1,7 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Fx } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { pipetteTips } from '../../shapes/pipette-tips.ts';
+import { pipetteTipSide } from '../../shapes/pipette-tip-side.ts';
 
 type Control = 'count' | 'radius' | 'length' | 'girth' | 'bore' | 'travel' | 'breadth' | 'ray';
 
@@ -20,11 +21,33 @@ function reflection(calm: boolean) {
     const profile = { count: n, spacing, length, girth, bore, phase };
     const light = { ...profile, scan, breadth, calm: calm ? 1 : 0,
       power: calm ? (u: number) => 0.62 * Math.sin(Math.PI * u) : 1 };
-    fx.shape(pipetteTips, { name: 'tips', size, p: profile, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0 });
-    fx.shape(pipetteTips, { name: 'reflection', size, p: { ...light, layer: 1 },
-      color: 'accent', color2: 'secondary', color3: 'core', glow: 0.28 });
-    fx.shape(pipetteTips, { name: 'glints', size, p: { ...light, layer: 2, ray },
-      color: fx.recoloured('glints', true) ? 'primary' : 'core', color2: 'primary', glow: 0.68 });
+    const mid = 0.5 * (n - 1);
+    fx.shape(pipetteTips, {
+      name: 'tips', facing: 'upright', pos: [0, 0, 0] as Vec3,
+      size, p: profile, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+    });
+    // Cross a tightly-framed orthogonal YZ plane through every tip so each nozzle becomes a true 3D fluted cone.
+    const tipR = Math.min(0.16, spacing * girth);
+    const sideHalfW = tipR * 1.35;
+    for (let i = 0; i < n; i++) {
+      fx.shape(pipetteTipSide, {
+        name: 'tips', facing: [1, 0, 0] as Vec3,
+        pos: (u): Vec3 => [(i - mid) * spacing * size(u), 0, 0],
+        size: [(u) => size(u) * sideHalfW, size] as const,
+        p: { halfW: sideHalfW, length, r: tipR, bore, phase: phase + i * 5.3 },
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      });
+    }
+    fx.shape(pipetteTips, {
+      name: 'reflection', facing: 'upright', pos: (u): Vec3 => [0, 0, 0.03 * size(u)],
+      size, p: { ...light, layer: 1 },
+      color: 'accent', color2: 'secondary', color3: 'core', glow: 0.28,
+    });
+    fx.shape(pipetteTips, {
+      name: 'glints', facing: 'upright', pos: (u): Vec3 => [0, 0, 0.06 * size(u)],
+      size, p: { ...light, layer: 2, ray },
+      color: fx.recoloured('glints', true) ? 'primary' : 'core', color2: 'primary', glow: 0.68,
+    });
     fx.sound('sweep', { at: fx.duration * (start + 0.12 * travel), volume: 0.16, pitch: 1.65 });
   };
 }

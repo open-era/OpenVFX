@@ -42,6 +42,11 @@ export default defineEffect({
       colors: ['#e1fcff', '#3670b3', '#47ccda', '#ffffff'], speed: 1.4,
       params: { depth: 0.36, radius: 2.45, count: 50, spacing: 0.16, grain: 0.017 },
     },
+    breakwaterFoam: {
+      about: 'Thick white sea foam spreading outward in widening rings over a breakwater.',
+      colors: ['#ffffff', '#5fa9c4', '#dff8ff', '#ffffff'], speed: 0.86,
+      params: { radius: 2.6, count: 124, grain: 0.032, spacing: 0.24, drift: 0.035, depth: 0.62, shower: 14, dustSize: 0.07, spread: 0.3 },
+    },
   },
   build(fx) {
     const { radius, depth, count, grain, spacing, drift, shower, spread } = fx.p;

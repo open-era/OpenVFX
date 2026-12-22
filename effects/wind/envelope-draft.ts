@@ -81,6 +81,13 @@ export default defineEffect({
       colors: ['#f8c6bd', '#95214d', '#eda775', '#fff4df'], speed: 0.8, params: { count: 3, size: 0.73, seal: 0.22, turns: 0.55, flutter: 0.32 } },
     eddy: { about: 'A tight swirl of pitching envelopes hangs close to the centre of the draft.',
       params: { drift: 1.17, spread: 1.56, turns: 1.84, flutter: 1.14, streak: 0.11 } },
+    settlingMail: { about: 'A few sealed cream letters drop with a slow heavy flutter, as if settling onto a doormat.',
+      colors: ['#f7e8c6', '#a62a26', '#d29a52', '#fff8e8'], speed: 0.68, gravity: 4, stretch: [0.72, 1],
+      parts: { streamers: { off: true } },
+      params: { count: 3, size: 0.68, drift: 1.15, spread: 0.8, turns: 0.42, flutter: 1.16, seal: 0.2, streak: 0.04 } },
+    spunAway: { about: 'Felt-brown envelopes spin hard and fast right across the whole scene, carried off by a strong gust.',
+      colors: ['#b5844f', '#6b3f22', '#d9a86c', '#fff0d2'], speed: 1.18,
+      params: { count: 6, size: 0.62, drift: 2.45, spread: 1.5, turns: 2.15, flutter: 0.44, streak: 0.12 } },
   },
   build: draft(false), reduced: draft(true),
 });

@@ -16,8 +16,8 @@ function passage(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     const crossing = (u: number) => pass * (0.5 - u);
     const size = (u: number) => smooth(0.1, 0.34, u) * smooth(0.89, 0.65, u);
     fx.shape(passingHawk, {
-      name: 'shadow', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-      pos: u => [k * sway * (2*u - 1), k * crossing(u)], rot: sway * 0.3,
+      name: 'shadow', space: 'ground', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      pos: u => [k * sway * (2*u - 1), k * crossing(u), 0.02], rot: sway * 0.3,
       size: u => 1.2 * k * shadow * size(u),
       p: { softness: 0.12, shade: fx.recoloured('shadow') ? 0.58 : 0.29 },
     });
@@ -45,12 +45,13 @@ function passage(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
       const paint = fx.recoloured(name, true) || row % 3 === 0 ? 'primary' : row % 3 === 1 ? 'accent' : 'secondary';
       const turn = (u: number) => side * (gap(u - 0.04) - gap(u + 0.04)) * 1.6;
       fx.shape(bankingSwift, {
-        name, color: paint, color2: row % 3 === 2 ? 'accent' : 'secondary', color3: 'core', glow: 0.08,
+        name, space: 'ground', facing: 'camera', color: paint, color2: row % 3 === 2 ? 'accent' : 'secondary', color3: 'core', glow: 0.08,
         pos: u => {
           const bank = gap(u);
           const x = lane + bank * (shadow + clearance - lane * 0.25 + 0.04 * Math.sin(phase + 8*u));
           const y = depth + fly * (2*u - 1) + 0.05 * Math.sin(phase + 5*u) - 0.12 * bank;
-          return [k * side * x, k * y];
+          const z = 0.92 + 0.34 * (row % 2) + 0.52 * bank + 0.14 * Math.sin(phase + 5*u);
+          return [k * side * x, k * y, k * z];
         },
         rot: turn,
         size: u => k * reach * smooth(0.05*rank, 0.14+0.05*rank, u) * smooth(0.91+0.055*rank, 0.76+0.06*rank, u),
@@ -89,6 +90,9 @@ export default defineEffect({
       params: { count: 14, span: 0.34, spread: 1.14, clearance: 0.69, beats: 3, alert: 0.25 } },
     sunset: { about: 'Amber and coral wings break around a broad dusk shadow.', colors: ['#ffa545', '#66376e', '#ff675f'],
       params: { shadow: 1.84, travel: 1.05, spread: 0.78, count: 10 } },
+    goldenFairies: { about: 'Glowing golden sprites scatter around a dim shadow and gather back together.', speed: 0.86,
+      colors: ['#ffe066', '#ffb01f', '#fff7c2'], glow: 2,
+      params: { count: 14, span: 0.4, spread: 1.08, shadow: 1.1, clearance: 0.5, travel: 1.25, beats: 8, alert: 0.2 } },
   },
   build: passage(false), reduced: passage(true),
 });

@@ -48,12 +48,25 @@ export default defineEffect({
     const span = radius * Math.sqrt(fx.intensity);
     const size = (u: number) => span * ease.outCubic(clamp01(u / 0.15)) * ease.smooth(clamp01((0.97 - u) / 0.18));
     const swing = (u: number) => fx.reduced ? -0.28 : sweep * (2 * ease.smooth(clamp01((u - 0.065) / crossing)) - 1);
-    for (const [layer, name] of (['sand', 'shadows', 'cacti'] as const).entries()) {
+    const n = Math.round(count);
+    // The dune is a slope tilted back from the viewer; each saguaro stands upright where its root meets it.
+    const tilt: [number, number, number] = [0, 0.643, 0.766];
+    const common = { phase, swing, reach, girth, spread, ripples, count: n };
+    for (const [layer, name] of (['sand', 'shadows'] as const).entries()) {
       fx.shape(cactusSweep, {
-        name, size, glow: 0,
+        name, size, glow: 0, facing: tilt, pos: [0, 0, 0],
         color: name === 'sand' && !fx.recoloured(name) ? 'gold' : 'primary',
         color2: 'secondary', color3: 'accent',
-        p: { layer, phase, swing, reach, girth, spread, ripples, count: Math.round(count) },
+        p: { ...common, layer },
+      });
+    }
+    // Back to front: the far cactus, the left cactus, then the leading one.
+    const roots: readonly [number, number][] = [[1, 0.155], [2, 0.075], [0, 0.035]];
+    for (const [only, root] of roots) {
+      fx.shape(cactusSweep, {
+        name: 'cacti', size, glow: 0, facing: 'upright', pos: u => [0, 0, -0.643 * root * size(u)],
+        color: 'primary', color2: 'secondary', color3: 'accent',
+        p: { ...common, layer: 2, only },
       });
     }
     fx.sound('sweep', { volume: 0.2, pitch: 0.62 });

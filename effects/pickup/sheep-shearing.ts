@@ -39,19 +39,28 @@ export default defineEffect({
     const bundle = (u: number) => ease.smooth(clamp01((0.92 - u) / 0.16));
     const turn = (u: number) => free(u) * (calm ? 0.32 : 1.26);
     const blink = fx.rand.range(0.54, 0.71);
-    fx.shape(shornBody, { name: 'sheep', dur: 1.8, size: u => 1.28 * scale(u), color: 'primary', color2: 'secondary', color3: 'core' });
+    const liftZ = (0.08 + lift * 0.30) * (calm ? 0.5 : 1);
+    const coatLoft = 0.82 + 0.18 * loft;
+    fx.shape(shornBody, {
+      name: 'sheep', dur: 1.8, size: u => 1.28 * scale(u), facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'core',
+    });
 
     // Bend a sheet around a moving tangent. Locks ahead of the cut stay on the animal;
-    // the two rows follow different radii around the very same centre of curvature.
+    // the two rows follow different radii around the very same centre of curvature, and wrap
+    // over the barrel of the back in depth: the top row near the spine, the lower row on the near flank.
     for (const row of [1, -1]) {
       for (let i = 0; i < count; i++) {
         const x = 1.08 * (i / (count - 1) - 0.5) + 0.03 * row + fx.rand.range(-0.026, 0.026);
         const y = row * (0.192 - 0.2 * x * x) + fx.rand.range(-0.023, 0.023);
         const phase = fx.rand.angle();
         const radius = (0.277 + 0.42 / count) * loft * fx.rand.range(0.92, 1.08);
+        const wrap = Math.sqrt(Math.max(0.16, 1 - (x / 0.72) ** 2));
+        const zCoat = (row < 0 ? 0.25 : 0.07) * coatLoft * wrap + 0.03 * Math.cos(phase);
         const bend = (u: number) => Math.max(0, x - 0.6 + 1.22 * progress(u)) / roll;
         fx.shape(woolLock, {
           name: 'fleece', dur: 1.8, color: row < 0 ? 'accent' : 'core', color2: 'accent', color3: 'secondary',
+          facing: 'upright',
           size: u => radius * scale(u) * bundle(u),
           pos: u => {
             const angle = bend(u);
@@ -60,7 +69,8 @@ export default defineEffect({
             const arc = angle * (1 + 0.58 * pulled) + turn(u);
             const s = scale(u);
             return [s * (x - roll * angle + r * Math.sin(arc) - 0.25 * pulled),
-              s * (0.04 + roll - r * Math.cos(arc) + (0.13 + lift * 0.9) * pulled * (calm ? 0.52 : 1))];
+              s * (0.04 + roll - r * Math.cos(arc) + (0.13 + lift * 0.9) * pulled * (calm ? 0.52 : 1)),
+              s * (zCoat + liftZ * pulled)];
           },
           rot: u => phase + (bend(u) + turn(u)) * (calm ? 0.16 : 1), p: { curl },
         });
@@ -68,7 +78,8 @@ export default defineEffect({
     }
     fx.shape(sheepFace, {
       name: 'sheep', dur: 1.8, size: u => 0.52 * scale(u),
-      pos: u => [0.69 * scale(u), (0.23 + 0.05 * progress(u)) * scale(u)],
+      facing: 'upright',
+      pos: u => [0.69 * scale(u), (0.23 + 0.05 * progress(u)) * scale(u), 0.31 * scale(u)],
       rot: u => -0.15 + 0.18 * progress(u), color: 'secondary', color2: 'accent', color3: 'core',
       p: { blink: u => ease.smooth(clamp01(1 - Math.abs(u - blink) / 0.046)) },
     });
@@ -80,6 +91,7 @@ export default defineEffect({
         life: [0.31, 0.54], size: [0.055 * k, 0.1 * k], sizeOver: u => 1 - u * u,
         dir: 0.92, spread: 2.3, speed: [0.7 * k, (calm ? 1 : 1.95) * k], gravity: 5 * k,
         spin: [-5, 5], color: ['core', 'accent', 'primary'],
+        depthOffset: p => (0.06 + 0.24 * p.r[3] + 0.05 * p.u) * k,
       });
     }
     fx.sound('hit', { at: 0.14 * 1.8, pitch: 1.65, volume: 0.16 });

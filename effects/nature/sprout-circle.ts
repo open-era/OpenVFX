@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Params = 'count' | 'radius' | 'depth' | 'height' | 'thickness' | 'leafSize' | 'stagger' | 'growth';
 const smooth = (t: number) => ease.smooth(clamp01(t));
@@ -13,12 +13,17 @@ function garden(fx: Fx<Params>, calm: boolean) {
   const weight = Math.pow(fx.intensity, 0.3);
   const dur = fx.duration;
   const bed = (u: number, delay: number) => ease.outCubic(clamp01(u * 7)) * (1 - smooth((u - 0.75 - delay * 0.18) / 0.17));
-  const ground = (angle: number): Vec2 => [radius * Math.sin(angle), radius * depth * Math.cos(angle)];
+  // Preserve exact 2D [x, y] projection while placing the ring in 3D depth (far side -z, near side +z).
+  const ground = (angle: number): Vec3 => [
+    radius * Math.sin(angle),
+    radius * depth * Math.cos(angle),
+    -radius * depth * Math.cos(angle),
+  ];
   // Plant in two waves from the far side, but paint back to front for overlapping leaves.
   const seeds = Array.from({ length: n }, (_, i) => {
     const angle = i * step + start;
-    const [x, y] = ground(angle);
-    return { angle, x, y, delay: (calm ? 0 : stagger) * Math.min(i, n - i) * 2 / n,
+    const [x, y, z] = ground(angle);
+    return { angle, x, y, z, delay: (calm ? 0 : stagger) * Math.min(i, n - i) * 2 / n,
       length: height * fx.rand.range(0.88, 1.08), lean: fx.rand.range(-0.09, 0.09),
       side: fx.rand.sign(), tilt: fx.rand.range(-0.12, 0.12) };
   }).sort((a, b) => b.y - a.y);
@@ -34,16 +39,17 @@ function garden(fx: Fx<Params>, calm: boolean) {
     });
   }
 
-  for (const { angle, x, y, delay, length, lean, side, tilt } of seeds) {
+  for (const { angle, x, y, z, delay, length, lean, side, tilt } of seeds) {
     const reach = (u: number) => smooth((u - 0.035 - delay) / growth);
     const vanish = (u: number) => 1 - smooth((u - 0.72 - delay * 0.18) / 0.19);
     const emerge = (u: number) => smooth((u - delay) * 9) * vanish(u);
     const alpha = (u: number) => smooth(2 * emerge(u));
-    const stem = (s: number, u: number): Vec2 => {
+    const stem = (s: number, u: number): Vec3 => {
       const rise = reach(u);
       const h = length * emerge(u) * ((calm ? 0.62 : 0.16) * (1 - rise) + rise);
       const bow = lean + Math.sin(angle) * (0.19 - 0.28 * Math.cos(angle) ** 2) + (calm ? 0 : side * 0.19 * (1 - rise));
-      return [x + h * s * (bow * s + side * 0.22 * (1 - s)), y + h * s];
+      const bowZ = -Math.cos(angle) * 0.2 * s + (calm ? 0 : side * 0.1 * (1 - rise)) * (1 - s);
+      return [x + h * s * (bow * s + side * 0.22 * (1 - s)), y + h * s, z + h * s * bowZ];
     };
     fx.ribbon({
       name: 'stems', dur, alpha, segments: 6, path: stem, head: 1, tail: 0,
@@ -58,14 +64,16 @@ function garden(fx: Fx<Params>, calm: boolean) {
       const inward = Math.max(0, -sign * Math.sin(angle)) ** 6;
       const scale = leafSize * (tall ? 1 : 0.86) * (1 - 0.26 * inward) * Math.min(1, 3.9 * radius / n);
       const blade = (u: number) => scale * emerge(u) * (0.27 + 0.73 * open(u));
-      const midrib = (s: number, u: number): Vec2 => {
-        const [tipX, tipY] = stem(0.98, u);
+      const midrib = (s: number, u: number): Vec3 => {
+        const [tipX, tipY, tipZ] = stem(0.98, u);
         const spread = (calm ? 0.8 : 0.36) + (calm ? 0.2 : 0.64) * open(u);
         const a = spread * (tall ? 0.88 : 1.22) + tilt * sign;
         const d = blade(u) * s;
         const arch = 0.52 * d * (1 - s);
+        const dz = sign * d * (0.28 * Math.sin(angle) + 0.34 * Math.cos(angle)) - arch * Math.cos(angle) * 0.35;
         return [tipX + sign * (d * Math.sin(a) - arch * Math.cos(a)),
-          tipY + d * Math.cos(a) + arch * Math.sin(a)];
+          tipY + d * Math.cos(a) + arch * Math.sin(a),
+          tipZ + dz];
       };
       fx.ribbon({
         name: 'leaves', dur, alpha, path: midrib, segments: 9, head: 1, tail: 0,
@@ -124,6 +132,11 @@ export default defineEffect({
     marigold: {
       about: 'A wide border of short golden sprouts marks the edge of a harvest patch.',
       colors: ['#ffb73b', '#b94d26', '#fff08d'], params: { count: 10, radius: 2.48, height: 0.75, depth: 0.48 },
+    },
+    frostBloom: {
+      about: 'A frosted pale-blue bud unfurls slowly into wide icy petals as spring breaks.',
+      colors: ['#eafbff', '#4f9d86', '#c6efff'], glow: 1.2, speed: 0.95,
+      params: { count: 7, leafSize: 0.88, growth: 0.46, stagger: 0.06, height: 1.12, thickness: 0.18 },
     },
   },
   build(fx) { garden(fx, false); },

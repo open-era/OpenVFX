@@ -27,6 +27,7 @@ export default defineEffect({
     twinsAndGuide: { about: 'Three broad-winged moths drift apart in a slow thaw.', speed: 0.78, params: { count: 3, wings: 0.48, beats: 2.5, chips: 12 } },
     snowSquall: { about: 'A quick gust scatters little moths and a shower of ice.', speed: 1.32, params: { count: 11, wings: 0.26, spread: 2.61, chips: 52 } },
     lantern: { about: 'A narrow column of pearl moths rises from an amber silk case.', colors: ['#ffbb59', '#99435a', '#ffdc98', '#fff8db'], params: { spread: 1.15, height: 3.2, radius: 0.84 } },
+    glowHatch: { about: 'Glowing jade moths with luminous wings spill out of a bright egg shell.', colors: ['#8dff5a', '#22c9a4', '#f2ffb0', '#ffffff'], glow: 2.4, density: 1.25, speed: 0.88, params: { radius: 0.9, opening: 0.76, count: 6, wings: 0.4, beats: 3.7, height: 2.75, spread: 1.55, chips: 20 } },
   },
   build(fx) {
     const { radius, opening, count, wings, beats, height, spread, chips } = fx.p as Record<

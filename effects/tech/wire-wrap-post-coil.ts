@@ -381,6 +381,35 @@ export default defineEffect({
       params: { turns: 2, wrapPitch: 0.28, glintSpeed: 1.6, flecks: 0, glints: 12 },
       parts: { seatRing: { off: true } },
     },
+    verdigrisPatina: {
+      about: 'Bare copper wire winds tight and turns verdigris green behind the leading tip as a patina spreads along the coil.',
+      colors: [
+        { at: 0, color: '#2f9e78' },
+        { at: 0.35, color: '#4ab08a' },
+        { at: 0.58, color: '#9e8b56' },
+        { at: 0.78, color: '#d98a45' },
+        { at: 1, color: '#e68038' },
+      ],
+      speed: 0.85,
+      glow: 0.85,
+      params: { turns: 5, wrapPitch: 0.22, wireTension: 1.25, glints: 12, flecks: 10 },
+      parts: {
+        post: { colors: { primary: '#8a5a2e', secondary: '#d38a45', core: '#ffe3b0' } },
+        tool: { colors: { accent: '#57636e', secondary: '#93a3ae', core: '#e6f0f8' } },
+      },
+    },
+    winchDrum: {
+      about: 'Thick hemp mooring rope builds up in round turns around a steel winch drum, riding loose of the square core instead of biting corners.',
+      colors: ['#c9a36a', '#7d5a32', '#e8c995', '#f7e6c4'],
+      speed: 0.72,
+      glow: 0,
+      params: { turns: 7, wrapPitch: 0.2, wireTension: 0.3, postSize: 1.15, wireWidth: 0.19, glintSpeed: 0.65, glints: 0, flecks: 0 },
+      parts: {
+        post: { colors: ['#7a848f', '#3a424a', '#aab4be', '#e2e8ee'] },
+        tool: { off: true },
+        seatRing: { off: true },
+      },
+    },
   },
   source: 'wire-wrap-post-coil/first-turn-round-square-post',
   build(fx) {

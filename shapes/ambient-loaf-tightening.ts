@@ -29,6 +29,8 @@ export const loafDome = defineShape({
     shine: 1,
     /** 1 draws banded flat shading for flat themes; 0 smooth shading for soft themes. */
     solid: 0,
+    /** 1 suppresses the outer soft halo on rear 3D depth slices. */
+    noHalo: 0,
   },
   glsl: `vec4 shape(vec2 uv) {
   float R = max(p_radius, 0.05);
@@ -80,7 +82,7 @@ export const loafDome = defineShape({
   col = mix(col, c1, rim * 0.55);
 
   float cover = fillw(d, max(0.14, PIXEL * 1.3));
-  float haloA = EDGE * 0.16 * halo(max(d, 0.0), 0.12);
+  float haloA = (1.0 - p_noHalo) * EDGE * 0.16 * halo(max(d, 0.0), 0.12);
   vec3 outCol = inked(col, d);
   float a = max(cover, haloA);
   return vec4(mix(c0, outCol, cover), a);

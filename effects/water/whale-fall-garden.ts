@@ -244,6 +244,8 @@ export default defineEffect({
   id: 'water.whale-fall-garden',
   title: 'Whale Fall Garden',
   category: 'water',
+  kind: 'lamprow',
+  objects: ['siltBed', 'ribArch'],
   use: 'A sunken cetacean rib arch resting on seafloor silt wakes into a bioluminescent garden, blinking on at the rib tip and pulsing along the curve into an even shine.',
   find: {
     en: ['whale fall', 'bioluminescent bone', 'seafloor rib arch', 'deep sea garden', 'glowing reef ribs', 'abyssal shimmer', 'cetacean skeleton'],
@@ -294,6 +296,14 @@ export default defineEffect({
     saplingGarden: {
       about: 'Compact young whale-fall cluster with crisp pale glimmers suited to a small seafloor prop or shrine.',
       params: { archSize: 0.75, ribs: 2, glimmerCount: 7, spores: 8, siltSnow: 6 },
+    },
+    ribCascade: {
+      about: 'One pale ivory rib lit tip to root by a stepped cascade of glints running along its curve.',
+      colors: ['#8ff6ff', '#c7b18a', '#ffffff'],
+      glow: 0.8,
+      speed: 0.85,
+      params: { ribs: 1, ribWidth: 0.9, archSize: 1.45, glimmerCount: 16, pulses: 5, ribTint: 1.15, spores: 4, siltSnow: 2 },
+      parts: { glimmerNodes: { size: 1.05 } },
     },
   },
   build(fx) {

@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const mahjongTile = defineShape({
   name: 'mahjong-tile',
   about: 'Rounded two-ply tile with a recessed centre character or five inlaid circles and a moving glaze reflection.',
-  params: { dragon: 0, mark: 1, shine: -2, depth: 0.15 },
+  params: { dragon: 0, mark: 1, shine: -2, depth: 0.15, back: 0 },
   glsl: `float tileBox(vec2 p, vec2 h, float r) {
   vec2 q = abs(p) - h + r;
   return min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0))) - r;
@@ -11,6 +11,10 @@ export const mahjongTile = defineShape({
 vec4 shape(vec2 uv) {
   vec2 f = uv - vec2(0.0, 0.5 * p_depth);
   float rim = tileBox(uv, vec2(0.63, 0.79 + 0.5 * p_depth), 0.125);
+  if (p_back > 0.01) {
+    vec3 slab = mix(c0 * 0.42, c0 * 0.92, smoothstep(-0.95, 0.85, uv.y)) * (1.0 - 0.25 * p_back);
+    return vec4(inked(slab, rim), fillw(rim, 0.25));
+  }
   float face = tileBox(f, vec2(0.63, 0.79), 0.125);
   float gleam = fillw(abs(f.x - 0.42 * f.y - p_shine) - 0.095, 0.1);
   vec3 base = mix(c0 * 0.48, c0, smoothstep(-0.94, -0.70, uv.y));

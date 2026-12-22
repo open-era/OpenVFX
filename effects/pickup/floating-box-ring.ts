@@ -1,4 +1,4 @@
-import { defineEffect, fall } from '../../core/index.ts';
+import { defineEffect, fall, keys } from '../../core/index.ts';
 import { caseOrbit, hoveringCase } from '../../shapes/floating-box-ring.ts';
 
 export default defineEffect({
@@ -41,9 +41,10 @@ export default defineEffect({
     const phase = Math.PI / 6;
     const float = (u: number) => bob * Math.sin(u * tau + phase);
     const close = { size: fall(0.08) };
+    const outerClose = { size: fall(0.08), alpha: keys([0, 1], [0.22, 0]) };
     const orbit = (nearArc: number) => {
       fx.shape(caseOrbit, {
-        name: 'ring', dur: 2, size: radius * k / 0.82, close,
+        name: 'ring', pos: [0, 0, 0], facing: [0, 0.88, 0.47], dur: 2, size: radius * k / 0.82, close,
         color: 'primary', color2: 'secondary', color3: 'core', glow: 0.52,
         p: {
           nearArc, tilt, band, count: Math.round(count),
@@ -56,16 +57,20 @@ export default defineEffect({
     for (const dir of [0, Math.PI]) {
       fx.sprites({
         name: 'flecks', sprite: 'mote', rate: dust * fx.intensity * 0.5, life: [0.82, 1],
+        depthOffset: (pt) => (((pt.i * 0.61803398875) % 1) * 2 - 1) * 0.38 * radius,
         dir, spread: 0.72, speed: [radius * 0.93, radius * 1.28], gravity: -0.54,
         size: [0.05, 0.083], sizeOver: (u) => Math.sin(Math.PI * u * u),
         color: ['secondary', 'accent', 'core'], glow: 0.72, close: { size: (u) => Math.max(0, 1 - u * 3) },
       });
     }
-    fx.shape(hoveringCase, {
-      name: 'box', dur: 2, size: boxSize * k, close, glow: 0,
-      color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { height, bob: (u) => float(u) / boxSize },
-    });
+    for (const zf of [-0.12, -0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09, 0.12] as const) {
+      fx.shape(hoveringCase, {
+        name: 'box', pos: [0, 0, zf * boxSize * k], facing: 'upright', dur: 2, size: boxSize * k,
+        close: zf === 0 ? close : outerClose, glow: 0,
+        color: 'primary', color2: 'secondary', color3: 'accent',
+        p: { height, bob: (u) => float(u) / boxSize },
+      });
+    }
     orbit(1);
     fx.sound('pickup' as Parameters<typeof fx.sound>[0], { when: 'stop' });
   },

@@ -13,7 +13,7 @@ export default defineEffect({
   events: ['ambient.fireflies'],
   timing: 'loop', duration: 6, release: 0.8,
   extent: 2.7, extentMax: 3.8,
-  kind: 'glow', objects: [], elemental: true,
+  kind: 'reflect', objects: [], elemental: true,
   params: {
     radius: { default: 2.7, min: 1.5, max: 3.8, about: 'Half-width of the reflected sky in world units.' },
     depth: { default: 0.56, min: 0.36, max: 0.8, about: 'Depth of the reflected patch relative to its width.' },
@@ -39,6 +39,11 @@ export default defineEffect({
       about: 'Wind breaks the reflected clouds into fast, closely spaced strips on open water.',
       speed: 1.45, params: { radius: 3.3, chop: 0.1, ripples: 13, drift: 0.88, depth: 0.48 },
       parts: { stars: { off: true } },
+    },
+    polishedFloor: {
+      about: 'Broad pale clouds drift smoothly across a polished floor as if mirrored in a pane of glass.',
+      colors: ['#b4c6de', '#3a4763', '#eef3fa', '#fff2cf'], speed: 0.8,
+      params: { radius: 3.1, depth: 0.72, curl: 3.7, breadth: 1.35, ripples: 5, chop: 0.012, drift: 0.5, starlight: 0.7 },
     },
   },
   build(fx) {

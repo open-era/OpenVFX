@@ -120,6 +120,17 @@ export default defineEffect({
       colors: ['#aeb5ff', '#5446ab', '#79eada'], speed: 0.78, parts: { drops: { off: true } },
       params: { radius: 1.63, width: 0.14, strokeTime: 0.68, blade: 0.46 },
     },
+    silverBeads: {
+      about: 'Bright silver droplets leap from the lifting blade over thin glassy rings.',
+      colors: ['#e3eefc', '#6d84a2', '#ffffff'],
+      intensity: 1.5,
+      parts: {
+        drops: { size: 3.2, glow: 3, colors: ['#f6faff', '#a9c1dc', '#ffffff'] },
+        crest: { opacity: 0.8 },
+        trough: { opacity: 0.58 },
+      },
+      params: { radius: 1.9, depth: 0.4, pull: 1.25, strokeTime: 0.42, width: 0.082, blade: 0.5, count: 3 },
+    },
   },
   build(fx) { stroke(fx, false); },
   reduced(fx) { stroke(fx, true); },

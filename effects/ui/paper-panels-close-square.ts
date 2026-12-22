@@ -22,26 +22,41 @@ function panels(quiet: boolean) {
     for (let i = 0; i < 4; i++) {
       const [x, y] = corners[i]!;
       const [endX, endY] = corners[(i + 1) % 4]!;
+      // Front and recessed back rims give the square frame cardstock depth in 3D while projecting identically in 2D.
       fx.ribbon({ name: 'hinges', dur: duration * foldEnd, color: ['secondary', 'core', 'primary'],
-        path: (s, u) => [hingeSize(u) * (x + (endX - x) * s), hingeSize(u) * (y + (endY - y) * s)],
+        path: (s, u) => [hingeSize(u) * (x + (endX - x) * s), hingeSize(u) * (y + (endY - y) * s), -0.095 * hingeSize(u)],
+        width: u => 0.066 * hingeSize(u), glow: 0 });
+      fx.ribbon({ name: 'hinges', dur: duration * foldEnd, color: ['secondary', 'core', 'primary'],
+        path: (s, u) => [hingeSize(u) * (x + (endX - x) * s), hingeSize(u) * (y + (endY - y) * s), 0],
         width: u => 0.066 * hingeSize(u), glow: 0 });
     }
-    for (let i = 0; i < 4; i++) {
+    const flapReach = (i: number, u: number) => {
       const start = 0.12 + i * stagger;
+      const t = smooth((u * duration - start) / turn);
+      return quiet ? 0.52 + 0.48 * t : t - opening * (1 - t);
+    };
+    for (let i = 0; i < 4; i++) {
       fx.shape(paperLeaf, {
-        name: i % 2 === 0 ? 'endFlaps' : 'sideFlaps', dur: duration,
+        name: i % 2 === 0 ? 'endFlaps' : 'sideFlaps', facing: 'upright', dur: duration,
+        pos: u => {
+          const r = flapReach(i, u);
+          const arc = Math.sqrt(Math.max(0, 1 - Math.min(1, r * r)));
+          return [0, 0, (0.022 + 0.026 * i + 0.025 * arc) * size(u)];
+        },
         rot: -i * Math.PI / 2, size: u => size(u) / 0.49,
         color: colours[i]!, color2: colours[(i + 1) % 4]!, color3: 'core', glow: 0,
         p: {
-          reach: u => {
-            const t = smooth((u * duration - start) / turn);
-            return quiet ? 0.52 + 0.48 * t : t - opening * (1 - t);
-          },
+          reach: u => flapReach(i, u),
           hem, tooth: grain, crease: i % 2 ? 0.48 : -0.32,
         },
       });
     }
-    fx.shape(foldStamp, { name: 'seal', dur: duration, color: 'accent', color2: 'core', color3: 'secondary',
+    fx.shape(foldStamp, { name: 'seal', facing: 'upright', dur: duration, color: 'accent', color2: 'core', color3: 'secondary',
+      pos: u => {
+        const t = u * duration - last;
+        const press = smooth((t + 0.055) / 0.13);
+        return [0, 0, (0.24 - 0.11 * press) * size(u)];
+      },
       size: u => {
         const t = u * duration - last;
         return stamp * size(u) * smooth((t + 0.055) / 0.13) * (quiet ? 1 : 1.18 - 0.18 * smooth((t - 0.075) / 0.1));

@@ -102,7 +102,7 @@ export function objectDepth() {
       if (!enabled || !live.size) return base;
       let start = 0, marks = 0, verts = 0;
       return {
-        clear() { base?.clear(); }, retire(play, now) { base?.retire(play, now); },
+        clear() { base?.clear(); }, retire(play, now) { base?.retire?.(play, now); },
         layer(play, use, i, first) { base?.layer(play, use, i, first); },
         draw(play) {
           base?.draw(play);

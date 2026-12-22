@@ -1,5 +1,6 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
+import { glow } from '../../shapes/basic.ts';
 import { bandedWorld, shepherdBand } from '../../shapes/planetary-ring-wake.ts';
 
 function build(fx: Fx) {
@@ -12,24 +13,75 @@ function build(fx: Fx) {
   // Modulate angular velocity without changing the period, including at the seam.
   const angle = (u: number) => start + (fx.reduced ? 0.055 * Math.sin(turn * u) : turn * u + drift * Math.sin(turn * u));
   const close = { size: keys([0, 1], [0.18, 0.94], [0.58, 0.34], [0.78, 0]) };
+  const ribbonClose = { size: keys([0, 1], [0.18, 0]), alpha: keys([0, 1], [0.15, 0]) };
+  const orbit = 0.73;
+  const cs = Math.cos(tilt), sn = Math.sin(tilt);
+  const zFactor = Math.min(0.36, Math.sqrt(Math.max(0.1, 1 - depth * depth)) * 0.4);
+  // True 3D tilted orbital plane keeping the exact 2D [x, y] ellipse projection and staying tight in 0° perspective.
+  const ringAt = (th: number, rNorm: number, zOff = 0): Vec3 => {
+    const lx = rNorm * Math.cos(th);
+    const ly = rNorm * depth * Math.sin(th);
+    return [
+      size * (lx * cs - ly * sn),
+      size * (lx * sn + ly * cs),
+      -size * rNorm * Math.sin(th) * zFactor + zOff,
+    ];
+  };
+
+  // Back half of the ring shader behind the planet; continuous 3D orbital bands and wake wrap in full depth.
   for (const side of [1, -1]) {
     if (side === -1) {
       fx.shape(bandedWorld, {
-        name: 'planet', size: size * globe, rot: tilt, color: 'primary', color2: 'secondary', color3: 'core',
+        name: 'planet', facing: 'camera', pos: [0, 0, 0],
+        size: size * globe, rot: tilt, color: 'primary', color2: 'secondary', color3: 'core',
         p: { depth, phase: u => phase + (fx.reduced ? 0 : turn * u) }, close, glow: 0,
+      });
+      // Continuous 3D orbital ring bands sweeping behind (-z) and in front of (+z) the gas giant.
+      for (const [rOff, wMul, col, g] of [
+        [-halfBand * 0.76, 0.03, 'accent', 0.2],
+        [halfBand * 0.14, 0.034, 'primary', 0.14],
+        [halfBand * 0.78, 0.028, 'secondary', 0.16],
+      ] as const) {
+        fx.ribbon({
+          name: 'rings', segments: 36, color: col, glow: g, close: ribbonClose, alpha: 0.48,
+          path: (s): Vec3 => ringAt(s * turn, orbit + rOff),
+          width: size * wMul, taper: () => 1,
+        });
+      }
+      // Curved 3D shepherd density wave trailing behind the orbiting moonlet.
+      for (const laneSign of [-1, 1] as const) {
+        fx.ribbon({
+          name: 'ripples', segments: 28, color: ['core', 'accent', 'primary'], glow: 0.48, close: ribbonClose,
+          path: (s, u): Vec3 => {
+            const lag = Math.max(0.06, s * span * 0.85);
+            const th = angle(u) - lag;
+            const env = Math.sin(Math.PI * Math.min(1, s));
+            const rWave = orbit + laneSign * halfBand * (0.38 + bend * Math.sin(turn * s * waves) * env);
+            return ringAt(th, rWave, laneSign * size * 0.015 * env);
+          },
+          width: size * 0.03, taper: s => Math.sin(Math.PI * s),
+        });
+      }
+      // Glowing 3D moonlet beacon locked to the tilted orbital ring path (closes quickly so it never detaches).
+      fx.shape(glow, {
+        name: 'moonlet', facing: 'camera',
+        pos: (u): Vec3 => ringAt(angle(u), orbit),
+        size: size * moon * 1.5, color: 'core', color2: 'accent', glow: 0.65,
+        p: { power: 1.5 }, close: { size: keys([0, 1], [0.06, 0]) },
       });
     }
     const p = { depth, halfBand, angle, span, waves, bend, moon, side, tilt };
+    const zPlane = -side * 0.04 * size;
     fx.shape(shepherdBand, {
-      name: 'rings', size, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'rings', facing: 'upright', pos: [0, 0, zPlane], size, color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...p, layer: 0 }, close, glow: 0.08,
     });
     fx.shape(shepherdBand, {
-      name: 'ripples', size, color: 'accent', color2: 'primary', color3: 'core',
+      name: 'ripples', facing: 'upright', pos: [0, 0, zPlane + 0.01 * size], size, color: 'accent', color2: 'primary', color3: 'core',
       p: { ...p, layer: 1 }, close, glow: 0.48,
     });
     fx.shape(shepherdBand, {
-      name: 'moonlet', size, color: 'core', color2: 'secondary', color3: 'accent',
+      name: 'moonlet', facing: 'upright', pos: [0, 0, zPlane + 0.02 * size], size, color: 'core', color2: 'secondary', color3: 'accent',
       p: { ...p, layer: 2 }, close, glow: 0.18,
     });
   }

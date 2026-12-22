@@ -18,17 +18,33 @@ function foldPaper(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0
     fold, height: p.height!, ridges: Math.round(p.pleats!), depth: p.depth!, seam: p.line!,
     gleam: (u: number) => 0.14 + 0.86 * press(u), lean,
   };
+  // Split each sheet into overlapping ridge bands so mountain folds push forward and valleys recede in 3D.
+  const bands: readonly [number, number, number][] = [
+    [-0.01, 0.26, -0.36],
+    [0.16, 0.46, -0.18],
+    [0.36, 0.66, 0],
+    [0.56, 0.86, 0.18],
+    [0.76, 1.01, 0.36],
+  ];
+  const pose = { dur: duration, size, facing: 'upright' as const };
+  for (let i = 0; i < bands.length; i++) {
+    const [bandLo, bandHi, depthSign] = bands[i]!;
+    const bias = (i - 2) * 0.001;
+    const zPaper = (u: number): [number, number, number] => [0, 0, bias + depthSign * fold(u) * 0.56 - 0.008];
+    const zHall = (u: number): [number, number, number] => [0, 0, bias + depthSign * fold(u) * 0.56 + 0.006];
+    fx.shape(paperHallway, {
+      ...pose, name: 'paper', pos: zPaper, color: 'core', color2: 'secondary', color3: 'primary',
+      glow: 0, p: { ...shared, pass: 0, bandLo, bandHi },
+    });
+    fx.shape(paperHallway, {
+      ...pose, name: 'hallway', pos: zHall, color: 'primary', color2: 'secondary', color3: 'accent',
+      glow: 0, p: { ...shared, pass: 1, bandLo, bandHi },
+    });
+  }
   fx.shape(paperHallway, {
-    name: 'paper', dur: duration, size, color: 'core', color2: 'secondary', color3: 'primary',
-    glow: 0, p: { ...shared, pass: 0 },
-  });
-  fx.shape(paperHallway, {
-    name: 'hallway', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
-    glow: 0, p: { ...shared, pass: 1 },
-  });
-  fx.shape(paperHallway, {
-    name: 'crease', dur: duration, size, color: 'core', color2: 'accent', glow: 0.65,
-    p: { ...shared, pass: 2 },
+    ...pose, name: 'crease', pos: (u: number): [number, number, number] => [0, 0, 0.36 * fold(u) * 0.56 + 0.022],
+    color: 'core', color2: 'accent', glow: 0.65,
+    p: { ...shared, pass: 2, bandLo: 0, bandHi: 1 },
   });
   fx.sound('whoosh', { at: duration * (peak - 0.15) });
 }

@@ -38,6 +38,9 @@ export default defineEffect({
       colors: ['#c9eeff', '#5aa6d4', '#ffffff'],
       parts: { leaf: { colors: ['#dcefff', '#6fa3c9', '#ffffff'] }, rain: { off: true } },
       params: { span: 1.68, breadth: 0.88, bend: 0.3, fillTime: 0.72, stream: 0.055, drops: 7, beadSize: 0.17 }, speed: 0.7 },
+    brimStream: { about: 'Rainwater streams off a wide flat straw brim in one long thick steady line of falling beads.',
+      parts: { leaf: { colors: ['#f4d27a', '#9c6b2c', '#fff2c4'] } },
+      params: { span: 2.36, breadth: 1.27, bend: 0.13, fillTime: 0.48, stream: 0.092, drops: 12, beadSize: 0.13, shower: 11 }, speed: 1.1 },
   },
   build(fx) {
     const { span, breadth, bend, fillTime, stream, drops, beadSize, shower } = fx.p as Record<

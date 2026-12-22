@@ -78,6 +78,20 @@ export default defineEffect({
     headwind: { about: 'Fast, narrow streaks race up a moving windscreen.', speed: 1.6, params: { count: 7, trail: 0.5, wander: 0.02, radius: 0.19 } },
     condensation: { about: 'A few heavy drops creep through a mist of smaller beads.', speed: 0.58, params: { count: 3, beads: 19, radius: 0.31, rise: 2.6 } },
     moonlit: { about: 'Silver blue droplets trace crooked paths over a night window.', colors: ['#7ebfff', '#344989', '#adcfff'], params: { wander: 0.18, radius: 0.28, trail: 0.43, beads: 6 } },
+    mistLines: {
+      about: 'Pale vapour lines drift up the glass in place of the heavy liquid drops.',
+      colors: { primary: '#3d8fc4', secondary: '#2a6f9e', core: '#a9d9f4' },
+      speed: 0.65, glow: 2, brightness: 1.1,
+      params: { count: 7, radius: 0.25, rise: 4.9, trail: 0.52, wander: 0.05, beads: 10, shine: 0.35 },
+      parts: { drops: { off: true }, tracks: { size: 1.15, opacity: 1, brightness: 1.2 }, dew: { opacity: 1, brightness: 1.05 } },
+    },
+    lightningFlash: {
+      about: 'A lightning flash turns the wet pane electric white-blue, every bead and drop glinting at once.',
+      colors: ['#3f9eff', '#1b3fb2', '#a9dcff'],
+      glow: 2, brightness: 1.1,
+      params: { count: 6, beads: 19, radius: 0.32, shine: 1.55, trail: 0.46 },
+      parts: { dew: { brightness: 1.15 }, drops: { brightness: 1.1 } },
+    },
   },
   build: sheet(false), reduced: sheet(true),
 });

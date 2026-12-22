@@ -92,7 +92,7 @@ export default defineEffect({
     zh: ['花瓣落地摇晃', '花瓣着地轻颤', '落英飘落', '花瓣落地回弹'],
   },
   events: ['land'], timing: 'once', duration: 2.4, center: [0, 0.92], extent: 2.1, extentMax: 2.85,
-  kind: 'debris', objects: [], elemental: true,
+  kind: 'motes', objects: [], elemental: true,
   params: {
     count: { default: 5, min: 3, max: 8, about: 'Number of loose petals in the fall.' },
     spread: { default: 1.42, min: 0.9, max: 1.88, about: 'Half the width of the landing patch.' },
@@ -111,6 +111,8 @@ export default defineEffect({
       colors: ['#ffecca', '#ab6570', '#fff8ef'], params: { count: 3, size: 0.56, frequency: 1.48, damping: 1.6, pollen: 2 } },
     windfall: { about: 'A high tumbling fall ends in a long wobble and a spray of pollen.',
       params: { height: 2.27, flutter: 1.1, wobble: 1.26, damping: 1.32, pollen: 9 }, speed: 1.18 },
+    spilledPile: { about: 'Large petals drop close together into an overlapping heap that rocks and resettles slowly.',
+      params: { count: 8, spread: 0.9, size: 0.57, height: 0.9, flutter: 0.2, wobble: 1.28, frequency: 1.4, damping: 1.25, pollen: 9 }, speed: 0.85 },
   },
   build: landing(false), reduced: landing(true),
 });

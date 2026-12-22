@@ -1,5 +1,76 @@
 import { defineShape } from '../core/define.ts';
 
+type AmberDomeSolid = {
+  readonly kind: 'custom';
+  readonly positions: readonly number[];
+  readonly indices: readonly number[];
+  readonly normals: readonly number[];
+};
+
+/** Closed ovoid dome backing the upright amber resin skin. Local axes are [right, away, up]. */
+export function buildAmberDomeSolid(height: number): AmberDomeSolid {
+  const rings = 6;
+  const segs = 28;
+  const rx = 0.82;
+  const rz = 0.82 * height;
+  const frontAway = 0.03;
+  const backDepth = 0.68;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+
+  const pushVert = (x: number, y: number, z: number, nx: number, ny: number, nz: number): number => {
+    const id = positions.length / 3;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    positions.push(x, y, z);
+    normals.push(nx / len, ny / len, nz / len);
+    return id;
+  };
+
+  const backApex = pushVert(0, frontAway + backDepth, 0, 0, 1, 0);
+  const backRings: number[][] = [];
+  const rimPts: [number, number][] = [];
+
+  for (let k = 1; k <= rings; k += 1) {
+    const t = k / rings;
+    const awayZ = Math.sqrt(Math.max(0, 1 - t * t));
+    const ring: number[] = [];
+    for (let j = 0; j < segs; j += 1) {
+      const a = (j / segs) * Math.PI * 2;
+      const px = Math.cos(a) * t;
+      const py = Math.sin(a) * t;
+      const ux = px * rx;
+      const uz = py * rz;
+      if (k === rings) rimPts.push([ux, uz]);
+      ring.push(pushVert(ux, frontAway + backDepth * awayZ, uz, px / rx, awayZ / backDepth, py / rz));
+    }
+    backRings.push(ring);
+  }
+
+  const firstRing = backRings[0]!;
+  for (let j = 0; j < segs; j += 1) {
+    const jn = (j + 1) % segs;
+    indices.push(backApex, firstRing[jn]!, firstRing[j]!);
+  }
+  for (let k = 0; k < rings - 1; k += 1) {
+    const r0 = backRings[k]!;
+    const r1 = backRings[k + 1]!;
+    for (let j = 0; j < segs; j += 1) {
+      const jn = (j + 1) % segs;
+      indices.push(r0[j]!, r1[jn]!, r1[j]!, r0[j]!, r0[jn]!, r1[jn]!);
+    }
+  }
+
+  const frontCenter = pushVert(0, frontAway, 0, 0, -1, 0);
+  const frontRing = rimPts.map(([ux, uz]) => pushVert(ux, frontAway, uz, 0, -1, 0));
+  for (let j = 0; j < segs; j += 1) {
+    const jn = (j + 1) % segs;
+    indices.push(frontCenter, frontRing[j]!, frontRing[jn]!);
+  }
+
+  return { kind: 'custom', positions, indices, normals };
+}
+
 export const amberSkin = defineShape({
   name: 'drying-amber-skin',
   about: 'A domed resin skin with a scalloped drying line, rolled lip and narrowing window reflections.',

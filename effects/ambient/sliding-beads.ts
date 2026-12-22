@@ -15,18 +15,21 @@ function build(fx: Fx) {
   const pitch = 1.94 * r;
   const span = n * pitch + gap;
   const end = span / 2 + 0.31 * r;
+  const skew = -0.36;
+  const zAt = (x: number) => x * skew;
   const wire = (u: number) => smooth(u / 0.075) * smooth((0.98 - u) / 0.18);
   // Keep the stops outside the row until the last bead has shrunk away.
   const bar = (u: number) => end * smooth(u / 0.048) * smooth((0.975 - u) / 0.072);
   const railFade = (u: number) => smooth((0.955 - u) / 0.086);
   fx.ribbon({ name: 'rail', dur: fx.duration, segments: 6, glow: 0, alpha: railFade,
     color: ['secondary', 'primary', 'secondary'], width: u => gauge * r * wire(u),
-    path: (s, u) => [(2 * s - 1) * bar(u), 0], taper: () => 1 });
+    path: (s, u) => { const x = (2 * s - 1) * bar(u); return [x, 0, zAt(x)]; }, taper: () => 1 });
   fx.ribbon({ name: 'rail', dur: fx.duration, segments: 6, glow: 0, alpha: railFade,
     color: ['accent', 'core', 'accent'], width: u => gauge * r * 0.32 * wire(u),
-    path: (s, u) => [(2 * s - 1) * bar(u), gauge * r * 0.2 * wire(u)], taper: () => 1 });
+    path: (s, u) => { const x = (2 * s - 1) * bar(u); return [x, gauge * r * 0.2 * wire(u), zAt(x) + gauge * r * 0.36 * wire(u)]; }, taper: () => 1 });
   for (const sign of [-1, 1]) {
-    fx.shape(disc, { name: 'rail', dur: fx.duration, pos: u => [sign * bar(u), 0],
+    fx.shape(disc, { name: 'rail', dur: fx.duration, facing: [0.941, 0, -0.339],
+      pos: u => { const x = sign * bar(u); return [x, 0, zAt(x)]; },
       size: [u => 0.4 * r * wire(u), u => 0.79 * r * wire(u)],
       color: 'secondary', color2: 'accent', glow: 0, p: { radius: 0.89, hole: -0.15, bloom: 0 } });
   }
@@ -39,19 +42,22 @@ function build(fx: Fx) {
     const glint = fx.rand.range(-0.12, 0.13);
     const progress = (u: number) => Math.max(0, Math.min(1, 1 + (u - arrival) / slide));
     const contact = (u: number) => smooth((u - arrival + 0.018) / 0.018) * smooth((arrival + 0.092 - u) / 0.092);
-    const pos = (u: number): [number, number] => {
+    const pos = (u: number): [number, number, number] => {
       const t = progress(u);
       const bounce = Math.max(0, Math.min(1, (u - arrival) / 0.074));
       const kick = calm ? 0 : recoil * r * Math.sin(Math.PI * bounce) * (1 - bounce);
-      return [seat + pitch / 2 + gap * (1 - t * t) + kick, 0];
+      const x = seat + pitch / 2 + gap * (1 - t * t) + kick;
+      return [x, 0, zAt(x)];
     };
     const leave = Math.max(0.75, 0.09 + slide + cadence + 0.05);
     const bead = (u: number) => 1.1 * r * smooth((u - 0.028 * j) / 0.088) * smooth((0.94 - 0.035 * j - u) / (0.905 - leave));
+    const flashYaw = (i % 2 === 0 ? 1 : -1) * 0.42;
     fx.shape(counterBead, { name: 'beads', dur: fx.duration, pos, size: bead,
       color: i % 2 ? 'accent' : 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { glint: u => glint + 0.16 * (progress(u) - 0.5), strike: contact } });
     fx.shape(beadClack, { name: 'clicks', at: arrival * fx.duration, dur: 0.13 * fx.duration,
-      pos: [seat, 0], size: u => r * flare * (calm ? 0.57 : 1) * smooth((1 - u) / 0.21),
+      facing: [Math.sin(flashYaw), 0, Math.cos(flashYaw)],
+      pos: [seat, 0, zAt(seat)], size: u => r * flare * (calm ? 0.57 : 1) * smooth((1 - u) / 0.21),
       color: 'core', color2: 'accent', glow: 0.55, p: { open: u => u * (1.32 - 0.32 * u) } });
     fx.sound('hit', { at: arrival * fx.duration, pitch: 1.65 + j * 0.3, volume: 0.19 });
   }

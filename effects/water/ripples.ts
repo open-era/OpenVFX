@@ -244,6 +244,21 @@ export default defineEffect({
       params: { area: 2.2, rate: 1.5, ringSize: 1.5, ringLife: 1.8, thickness: 0.65 },
       parts: { glints: { off: true } },
     },
+    singleBubble: {
+      about: 'One lone ripple spreading slowly from a single bubble breaking the surface of a calm lake.',
+      colors: ['#7cc8e8', '#2a628c', '#f4fcff'],
+      speed: 0.75,
+      params: { area: 0, rate: 1, ringSize: 1.55, ringLife: 1.8, thickness: 0.85, echoes: 1.15, highlight: 1.3, glints: 0.45 },
+    },
+    bottleRipple: {
+      about: 'A single crisp ripple spreading once across the small water surface inside a glass bottle.',
+      colors: ['#1f9fba', '#10566c', '#eefcff'],
+      speed: 0.8,
+      volume: 0.25,
+      glow: 1.3,
+      params: { area: 0, rate: 1, ringSize: 1.35, ringLife: 0.9, thickness: 1.45, echoes: 0, highlight: 1.5, glints: 0 },
+      parts: { glints: { off: true } },
+    },
   },
   source: 'rain/concentric-under-rain',
   build(fx) {

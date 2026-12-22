@@ -141,6 +141,13 @@ export default defineEffect({
         steam: { size: 1.65, colors: ['#ffe8c9', '#a0b8c4', '#d3e1e6', '#fff7e9'] },
       },
     },
+    furnace: {
+      about: 'Furnace firelight through thick rising steam: red-orange beams that flicker and sway quickly over glowing embers.',
+      colors: ['#ff641a', '#6e1608', '#ff8f2b', '#ffeec0'],
+      params: { steam: 0.95, shafts: 4, width: 0.55, slant: 0, pool: 1.3, motes: 34, shimmer: 1, drift: 1.8 },
+      speed: 2.1,
+      glow: 1.15,
+    },
   },
   build(fx) {
     hall(fx, false);

@@ -38,6 +38,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return (pressMax / ROOM) * (1 + 0.06 * ease.out(tail));
   };
 
+  // Extrude the button cap and expanding ring as tight upright slices so 0 deg and 45 deg views show true thickness.
+  const zK = S / 0.72;
+  const pressSlices = [
+    { z: -0.18 * zK, s: 0.9, w: 0.34, g: 0.2 },
+    { z: -0.1 * zK, s: 0.96, w: 0.42, g: 0.28 },
+    { z: -0.02 * zK, s: 0.99, w: 0.52, g: 0.38 },
+    { z: 0.06 * zK, s: 1, w: 0.78, g: 0.68 },
+  ];
+
   if (flat) {
     // Flat themes have no translucent fade: the solid circle pops to full size in 0.08 s, then hollows rapidly from
     // the centre into a crisp opening ring at full alpha and cuts out cleanly with zero ghost or pixel checker.
@@ -46,18 +55,25 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const tail = (u - pressPeak) / (1 - pressPeak);
       return pressRadius(u) * ease.out(Math.min(1, tail * 1.15));
     };
-    fx.shape(pressDisc, {
-      name: 'press', dur: pressDur, size: pressQuad,
-      color: 'primary', color2: 'core', color3: 'secondary', glow: 0, alpha: 1,
-      p: { radius: pressRadius, hole: hollow, bloom: 0 },
-    });
+    for (const sl of pressSlices) {
+      fx.shape(pressDisc, {
+        name: 'press', dur: pressDur, size: pressQuad,
+        facing: 'upright', pos: [0, 0, sl.z],
+        color: 'primary', color2: 'core', color3: 'secondary', glow: 0, alpha: 1,
+        p: { radius: pressRadius, hole: hollow, bloom: 0 },
+      });
+    }
   } else {
-    fx.shape(pressDisc, {
-      name: 'press', dur: pressDur, size: pressQuad,
-      color: 'primary', color2: hot, color3: 'secondary', glow: 0.72,
-      alpha: keys([0, 0.94], [pressPeak, 0.9], [0.68, 0.4], [1, 0]),
-      p: { radius: pressRadius, hole: 0, bloom: 0.75 },
-    });
+    const pressAlpha = keys([0, 0.94], [pressPeak, 0.9], [0.68, 0.4], [1, 0]);
+    for (const sl of pressSlices) {
+      fx.shape(pressDisc, {
+        name: 'press', dur: pressDur, size: pressQuad * sl.s,
+        facing: 'upright', pos: [0, 0, sl.z],
+        color: 'primary', color2: hot, color3: 'secondary', glow: 0.72 * sl.g,
+        alpha: (u) => pressAlpha(u) * sl.w,
+        p: { radius: pressRadius, hole: 0, bloom: 0.75 * sl.g },
+      });
+    }
   }
 
   // ---- 2. Thin crisp ring expanding past the button's size (0.04 -> 0.31 s)
@@ -65,29 +81,43 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ringQuad = ringMaxR * ROOM;
   const ringStart = Math.min(0.68, (0.68 * S) / ringMaxR);
   const ringEnd = 0.9;
+  const ringR = ramp(ringStart / ROOM, ringEnd / ROOM, ease.outCubic);
   const baseW = (flat ? 0.125 * Math.sqrt(chunk) : 0.09) * fx.p.ringWidth;
+  const ringSlices = [
+    { z: -0.22 * zK, w: 0.34, g: 0.22 },
+    { z: -0.145 * zK, w: 0.44, g: 0.32 },
+    { z: -0.07 * zK, w: 0.56, g: 0.46 },
+    { z: 0, w: 0.85, g: 0.82 },
+  ];
 
   if (flat) {
-    fx.shape(solidRing, {
-      name: 'ring', at: 0.04, dur: 0.25, size: ringQuad,
-      color: 'primary', color2: 'accent', glow: 0,
-      p: {
-        radius: ramp(ringStart / ROOM, ringEnd / ROOM, ease.outCubic),
-        width: ramp((baseW * 1.38) / ROOM, 0, ease.in),
-      },
-    });
+    for (const sl of ringSlices) {
+      fx.shape(solidRing, {
+        name: 'ring', at: 0.04, dur: 0.25, size: ringQuad,
+        facing: 'upright', pos: [0, 0, sl.z],
+        color: 'primary', color2: 'accent', glow: 0,
+        p: {
+          radius: ringR,
+          width: ramp((baseW * 1.38) / ROOM, 0, ease.in),
+        },
+      });
+    }
   } else {
+    const ringAlpha = keys([0, 1], [0.6, 0.88], [1, 0]);
     // `ring` paints c0 at the band centre and c1 into its outer halo, so primary->accent blooms richly on soft themes.
-    fx.shape(ring, {
-      name: 'ring', at: 0.04, dur: 0.27, size: ringQuad,
-      color: 'primary', color2: 'accent', glow: 1,
-      alpha: keys([0, 1], [0.6, 0.88], [1, 0]),
-      p: {
-        radius: ramp(ringStart / ROOM, ringEnd / ROOM, ease.outCubic),
-        width: ramp((baseW * 1.25) / ROOM, (baseW * 0.28) / ROOM, ease.out),
-        bloom: 1,
-      },
-    });
+    for (const sl of ringSlices) {
+      fx.shape(ring, {
+        name: 'ring', at: 0.04, dur: 0.27, size: ringQuad,
+        facing: 'upright', pos: [0, 0, sl.z],
+        color: 'primary', color2: 'accent', glow: sl.g,
+        alpha: (u) => ringAlpha(u) * sl.w,
+        p: {
+          radius: ringR,
+          width: ramp((baseW * 1.25) / ROOM, (baseW * 0.28) / ROOM, ease.out),
+          bloom: sl.g,
+        },
+      });
+    }
   }
 
   // ---- 3. Four tiny sparkles flicking out diagonally past the button edge (45, 135, 225, 315 degrees)
@@ -108,6 +138,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     for (let i = 0; i < groups; i += 1) {
       const cnt = baseCount + (i < rem ? 1 : 0);
       const ang = Math.PI / 4 + i * step + jitterAngle;
+      const dz = (i % 2 === 0 ? 1 : -1) * 0.22 * kS;
       fx.sprites({
         name: 'sparkles', at: 0.04, sprite: 'flare', count: cnt, emit: cnt > 1 ? 0.018 : 0,
         life: [0.19, 0.23], from: { shape: 'point', at: [Math.cos(ang) * spBirthR, Math.sin(ang) * spBirthR] },
@@ -116,6 +147,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         sizeOver: keys([0, 0.42], [0.16, 1.14], [0.76, 0.9], [1, 0]),
         alphaOver: flat ? fade(0.03, 0.04) : keys([0, 1], [0.72, 0.94], [1, 0]),
         rot: [0, TAU], spin: calm ? 0 : [-4.5, 4.5],
+        depthOffset: (p) => dz * (0.4 + 0.6 * p.u),
         color: flat ? [hot, 'primary', 'primary'] : [hot, 'accent', 'accent'], glow: 1,
       });
     }
@@ -130,6 +162,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     for (let i = 0; i < groups; i += 1) {
       const cnt = baseCount + (i < rem ? 1 : 0);
       const ang = Math.PI / 4 + i * step + jitterAngle;
+      const dz = (i % 2 === 0 ? 1 : -1) * 0.18 * kS;
       fx.sprites({
         name: 'ticks', at: 0.03, sprite: 'spark', count: cnt, emit: cnt > 1 ? 0.018 : 0,
         life: [0.14, 0.19], from: { shape: 'point', at: [Math.cos(ang) * S * 0.62, Math.sin(ang) * S * 0.62] },
@@ -138,6 +171,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         aspect: [2.3, 3.5],
         sizeOver: keys([0, 0.65], [0.18, 1.05], [0.74, 0.78], [1, 0]),
         alphaOver: flat ? fade(0.03, 0.04) : keys([0, 1], [0.6, 0.88], [1, 0]),
+        depthOffset: (p) => dz * (0.35 + 0.65 * p.u),
         color: [hot, 'secondary', 'secondary'], glow: 0.95,
       });
     }

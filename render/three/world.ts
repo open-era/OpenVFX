@@ -1,6 +1,7 @@
 import type * as T from 'three';
 import { defineShape } from '../../core/define.ts';
-import { DECAL_SECONDS, decalAlpha, decalFor } from '../../core/decal.ts';
+import { decalAlpha, decalFor } from '../../core/decal.ts';
+import type { LayerUse } from '../../core/layers.ts';
 import type { Frame, ShapeItem } from '../../core/frame.ts';
 import { MARK_FLOATS } from '../../core/glsl.ts';
 import { elevation, type GroundContact } from '../../core/ground.ts';
@@ -43,12 +44,11 @@ function quad(play: ProjectedPlay, def: ShapeDef, pos: [number, number, number],
     ...(play.clip && { clip: play.clip }), ...(play.art && { art: play.art }) };
 }
 
-function stain(play: ProjectedPlay, plane: GroundContact) {
-  const mark = decalFor(play.def, play.uses, play.look.element?.id);
-  if (!mark || !play.opacity || !play.intensity || !play.uses.length) return;
+function stain(play: ProjectedPlay, plane: GroundContact, drawn: readonly LayerUse[]) {
+  const mark = decalFor(play.def, play.uses, play.look.element?.id, drawn);
+  if (!mark || !play.opacity || !play.intensity) return;
   const pos: [number, number, number] = [play.ox, play.oy, play.oz];
-  const age = Math.min(play.rawAge, play.endAge);
-  if (play.rawAge > age) play.originAt(age, pos);
+  const age = play.rawAge;
   const n = plane.normal, height = plane.distance === undefined ? 0 : elevation(n, ...pos) - plane.distance;
   const r = play.s * play.def.extent * .42 * Math.sqrt(play.intensity);
   if (!(r > 0) || Math.abs(height) > r*2) return;
@@ -56,7 +56,7 @@ function stain(play: ProjectedPlay, plane: GroundContact) {
   const { primary, secondary, accent } = play.look.rgb;
   const dark: Rgb = [secondary[0]*.13, secondary[1]*.13, secondary[2]*.13];
   const burnt = mark === 'scorch';
-  const a = play.opacity * Math.min(1, play.intensity) * .88 * decalAlpha(age, 0);
+  const a = play.opacity * Math.min(1, play.intensity) * .88 * decalAlpha(age);
   return quad(play, burnt ? scorch : residue, pos, r, a,
     burnt ? [.88, .34*Math.max(0, 1-age/.65), 13] : [mark === 'soot' ? 0 : mark === 'wet' ? 1 : 2], [accent, primary, dark]);
 }
@@ -81,11 +81,7 @@ function coverage() {
 
 type Settings = { decals: boolean; contactShadows: boolean; heatHaze: boolean };
 export function worldProjection(three: ThreeLib, scene: T.Object3D, plane: GroundContact, quality: Settings, canWarp: boolean) {
-  // A first update can retire a play before the player has seen a three.js view.
-  const [nx, ny, nz] = plane.normal;
-  const tangent = new three.Vector3(ny, -nx, 0).normalize();
-  const away = new three.Vector3(nz*nx, nz*ny, -nx*nx-ny*ny).normalize();
-  const pending: { end: number; item: ShapeItem; alpha: number }[] = [];
+  const drawn: LayerUse[] = [];
   const items: ShapeItem[] = [], hot = coverage(), dense = coverage();
   const key = new three.Vector3(), target = new three.Vector3();
   let keyReady = false, owner: ProjectedPlay | undefined, hasWarp = false;
@@ -103,23 +99,12 @@ export function worldProjection(three: ThreeLib, scene: T.Object3D, plane: Groun
     }
     return key;
   }
-  function reset() { hot.reset(); dense.reset(); hasWarp = false; }
+  function reset() { drawn.length = 0; hot.reset(); dense.reset(); hasWarp = false; }
   const projection: Projection = {
-    clear() { pending.length = items.length = 0; owner = undefined; },
-    retire(play, now) {
-      if (!quality.decals) return;
-      const end = now - (play.rawAge - play.endAge) / play.speed;
-      if (now >= end + DECAL_SECONDS) return;
-      const item = stain(play, plane);
-      if (item) {
-        const r = item.unit!;
-        item.u = [r*tangent.x, r*tangent.y, r*tangent.z];
-        item.v = [r*away.x, r*away.y, r*away.z];
-        pending.push({ item, end, alpha: item.t[3] });
-      }
-    },
+    clear() { drawn.length = items.length = 0; owner = undefined; },
     layer(play, use, start, first) {
       if (owner !== play) { owner = play; reset(); }
+      if (quality.decals) drawn.push(use);
       if (use.warp) {
         const item = play.frame.items[start];
         if (item?.kind === 'shape' && item.def.warp && item.def.name === haze.name) hasWarp = true;
@@ -150,14 +135,11 @@ export function worldProjection(three: ThreeLib, scene: T.Object3D, plane: Groun
         add(m[i]!,m[i+1]!,m[i+2]!,Math.hypot(m[i+4]!,m[i+5]!,m[i+6]!),m[i+15]!);
     },
     draw(play) {
-      if (quality.decals) {
-        const item = stain(play, plane);
-        if (item) {
-          item.t[3] *= decalAlpha(1, (play.rawAge - play.endAge) / play.speed);
-          if (item.t[3] > .003) items.push(item);
-        }
-      }
       if (owner !== play) return;
+      if (quality.decals) {
+        const item = stain(play, plane, drawn);
+        if (item && item.t[3] > .003) items.push(item);
+      }
       if (dense.visible) {
         const pos = dense.center, n = plane.normal, ray = direction();
         const h = elevation(n, ...pos) - (plane.distance ?? elevation(n, play.ox, play.oy, play.oz));
@@ -176,13 +158,8 @@ export function worldProjection(three: ThreeLib, scene: T.Object3D, plane: Groun
     },
   };
   return { projection,
-    begin(now: number) {
+    begin() {
       items.length = 0; keyReady = false; owner = undefined;
-      for (let i = pending.length-1; i >= 0; --i) {
-        const { item, alpha, end } = pending[i]!;
-        if (now >= end + DECAL_SECONDS) pending.splice(i, 1);
-        else if (quality.decals && now >= end) { item.t[3] = alpha * decalAlpha(1, now - end); items.push(item); }
-      }
       return quality.decals || quality.contactShadows || (canWarp && quality.heatHaze) ? projection : undefined;
     },
     finish(frame: Frame) {

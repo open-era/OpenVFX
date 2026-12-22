@@ -34,6 +34,7 @@ export default defineEffect({
     newsprint: { about: 'A close grid with fine upright type and blue-black ink on warm paper.', colors: { primary: '#49617c', secondary: '#142036', accent: '#ac9274', core: '#fff1d3' }, params: { weight: 0.088, slant: 0, spacing: 1.93, flecks: 3 } },
     broadNib: { about: 'A broad plum nib writes large, leisurely capitals with a pronounced lean.', colors: { primary: '#ab3976', secondary: '#411434', accent: '#fa944b', core: '#ffecd6' }, params: { cell: 0.73, writing: 0.46, slant: 0.21, weight: 0.146, stagger: 0.32, flecks: 9 } },
     quickHint: { about: 'Small separated squares fill almost together for a quick hint without splatter.', params: { cell: 0.47, spacing: 2.32, stagger: 0.13, writing: 0.22, border: 0.16 }, speed: 1.35, parts: { flecks: { off: true } } },
+    crayon: { about: 'Fat bright wax strokes in gold and hot pink scribble across dark navy paper with chunky violet and yellow rims.', colors: ['#ff3d6e', '#ffc21a', '#a35cff', '#1b2540'], parts: { flecks: { colors: ['#ff3d6e', '#ffc21a', '#35c8ff', '#a35cff'] } }, params: { cell: 0.72, weight: 0.15, border: 0.15, writing: 0.2, stagger: 0.21, slant: 0, flecks: 12 } },
   },
   build(fx) {
     const { cell, spacing, border, weight, stagger, writing, slant, flecks } = fx.p as Record<'cell' | 'spacing' | 'border' | 'weight' | 'stagger' | 'writing' | 'slant' | 'flecks', number>;

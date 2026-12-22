@@ -357,6 +357,16 @@ export default defineEffect({
       speed: 1.25,
       params: { doughSize: 0.78, foldRate: 3, flourMist: 8, flourDust: 10 },
     },
+    milkStreaks: {
+      about: 'Pale milk-white droplets streak down in long trails over flour-dusted dough as it is kneaded.',
+      colors: ['#fffdf6', '#e6d7bc', '#a9cfe6'],
+      params: { doughSoftness: 1.4, flourDust: 36, flourMist: 18 },
+      parts: {
+        flourDust: { size: 2.1, stretch: [0.6, 1.85], offset: [0, -0.45], colors: ['#ffffff', '#f2ece0', '#cfe4f2'], glow: 0.9 },
+        cloudWisps: { size: 1.5, colors: ['#fffdf6', '#dceaf5', '#f5e8cc'] },
+        flourMist: { size: 1.1, colors: ['#fffdf6', '#eef4fa', '#f6ead2'] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

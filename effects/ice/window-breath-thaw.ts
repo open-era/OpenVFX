@@ -40,11 +40,13 @@ export default defineEffect({
     const field = { phase, fans, grain, reach };
     const coolFilm = fx.look.solid > 0 && !fx.look.element && !fx.recoloured('film');
     const coolFerns = fx.look.solid > 0 && !fx.look.element && !fx.recoloured('ferns');
-    fx.shape(windowRime, { name: 'film', dur: 2.4, size, color: coolFilm ? 'accent' : 'secondary', color2: coolFilm ? 'core' : 'primary', color3: 'accent', glow: 0,
+    fx.shape(windowRime, { name: 'film', dur: 2.4, facing: 'upright', pos: [0, 0, -0.02], size, color: coolFilm ? 'accent' : 'secondary', color2: coolFilm ? 'core' : 'primary', color3: 'accent', glow: 0,
       p: { ...field, layer: 0 } });
-    fx.shape(windowRime, { name: 'ferns', dur: 2.4, size, color: coolFerns ? 'core' : 'accent', color2: coolFerns ? 'accent' : 'primary', color3: 'core', glow: 0.09,
+    fx.shape(windowRime, { name: 'ferns', dur: 2.4, facing: 'upright', pos: [0, 0, 0.05], size, color: coolFerns ? 'core' : 'accent', color2: coolFerns ? 'accent' : 'primary', color3: 'core', glow: 0.09,
       p: { ...field, layer: 1 } });
-    fx.shape(warmExhale, { name: 'breath', dur: puff, pos: [-0.32 * r, -0.14 * r], size: [0.69 * r, 0.69 * r * spread],
+    fx.shape(warmExhale, { name: 'breath', dur: puff, facing: 'upright',
+      pos: (u) => [-0.32 * r, -0.14 * r, (0.72 - 0.56 * Math.min(1, u * 1.3)) * r * 0.42],
+      size: [0.69 * r, 0.69 * r * spread],
       color: 'accent', color2: 'core', glow: 0.12, p: { phase, roll: fx.reduced ? 0.16 : 1 } });
 
     const n = Math.round(drops * fx.intensity);
@@ -56,6 +58,7 @@ export default defineEffect({
       const at = contact + (clear - contact) * (f - 0.19) + 0.12;
       const life = 2.27 - at - 0.23 * (i % 4) / 3;
       fx.sprites({ name: 'beads', at, count: 1, life, sprite: 'mote', from: { shape: 'point', at: [x, y] },
+        depthOffset: (p) => 0.065 + 0.045 * p.r[3],
         speed: 0, gravity: r * (fx.reduced ? 0.08 : 0.24 + 0.25 * (i % 3)), drag: 1.6,
         size: [0.018 * r, 0.043 * r], sizeOver: keys([0, 0], [0.21, 1], [0.71, 0.88], [1, 0]),
         aspect: [1.04, 1.64], rot: 1.57, color: ['accent', 'core', 'primary'], glow: 0.2 });

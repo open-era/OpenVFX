@@ -56,6 +56,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       at: hitAt,
       dur: calm ? 0.32 : 0.36,
       pos: [cx, snowY + 0.02],
+      facing: 'floor',
       size: [rw, rh],
       color: 'primary',
       color2: 'accent',
@@ -72,27 +73,46 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // 2. Glacier shade-tarp steel anchor poles with angled tarp sheets sinking deeper at each blow.
+  const poleParams = {
+    open: keys([0, 0.32], [0.08, 1], [0.74, 1], [0.84, 0]),
+    count: poles,
+    progress: ramp(0, 1),
+    force,
+    flutter: calm ? flutter * 0.55 : flutter,
+  };
+  const poleSize: [(u: number) => number, (u: number) => number] = [
+    (u) => poleQuad * quadStretch * (u < 0.82 ? 1 : Math.max(0, 1 - (u - 0.82) / 0.12)),
+    (u) => poleQuad * (u < 0.82 ? 1 : Math.max(0, 1 - (u - 0.82) / 0.12)),
+  ];
+  // A shaded rear slice behind the front face gives the poles, tarps and snowbank real thickness when orbited;
+  // it is hidden behind the identical front face in 2D (it only shows once the front face has fully faded in).
   fx.shape(glacierAnchorPoles, {
     name: 'glacierPoles',
     at: 0,
     dur: 0.78,
-    pos: [0, poleCenterY],
-    size: [
-      (u) => poleQuad * quadStretch * (u < 0.82 ? 1 : Math.max(0, 1 - (u - 0.82) / 0.12)),
-      (u) => poleQuad * (u < 0.82 ? 1 : Math.max(0, 1 - (u - 0.82) / 0.12)),
-    ],
+    pos: [0, poleCenterY, -0.16 * pH],
+    facing: 'upright',
+    size: poleSize,
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'secondary',
+    glow: 0,
+    alpha: keys([0, 0], [0.09, 0], [0.1, 0.92], [0.74, 0.92], [0.76, 0]),
+    p: poleParams,
+  });
+  fx.shape(glacierAnchorPoles, {
+    name: 'glacierPoles',
+    at: 0,
+    dur: 0.78,
+    pos: [0, poleCenterY, 0],
+    facing: 'upright',
+    size: poleSize,
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
     glow: soft ? 0.28 : 0,
     alpha: flat ? 1 : keys([0, 0.35], [0.08, 1], [0.76, 1], [0.92, 0]),
-    p: {
-      open: keys([0, 0.32], [0.08, 1], [0.74, 1], [0.84, 0]),
-      count: poles,
-      progress: ramp(0, 1),
-      force,
-      flutter: calm ? flutter * 0.55 : flutter,
-    },
+    p: poleParams,
   });
 
   // 3. Bold sweeping overhead mallet swing arc(s) snapping downward onto each pole's steel head.
@@ -103,14 +123,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const side = i % 2 === 0 ? -1 : 1;
     const swingAt = 0.01 + i * 0.11;
     const arcR = (0.64 + 0.18 * force) * pH;
-    const arcPath = (s: number, _u: number): [number, number] => {
+    const arcPath = (s: number, _u: number): [number, number, number] => {
       // Sweeps from raised overhead back-swing down into a crisp vertical smash onto the steel cap.
       const a0 = side < 0 ? Math.PI * 0.90 : Math.PI * 0.10;
       const a1 = Math.PI * 0.5;
       const ang = a0 + (a1 - a0) * s;
       const rx = Math.cos(ang) * arcR * 1.15;
       const ry = Math.sin(ang) * arcR * 0.82;
-      return [cx + rx * (1 - 0.65 * s * s), capBaseY + ry - arcR * 0.78 * s * s + 0.04];
+      // The swing comes in from behind the pole and lands on its cap, so the arc curves through depth too.
+      return [cx + rx * (1 - 0.65 * s * s), capBaseY + ry - arcR * 0.78 * s * s + 0.04, -side * 0.55 * arcR * (1 - s) + 0.04];
     };
 
     fx.ribbon({
@@ -179,6 +200,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         count: perPole,
         life: [0.24, 0.38],
         from: { shape: 'ring', r: 0.16 * pH, at: [cx, capBaseY - 0.06] },
+        depthOffset: 0.2,
         dir: Math.PI / 2,
         spread: 2.65,
         speed: calm ? [0.55, 1.1] : [1.05 * force, 2.25 * force],
@@ -211,6 +233,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         count: perPole,
         life: [0.20, 0.34],
         from: { shape: 'ring', r: 0.12 * pH, at: [cx, capBaseY - 0.02] },
+        depthOffset: 0.2,
         dir: Math.PI / 2,
         spread: 2.2,
         speed: calm ? [0.85, 1.6] : [1.55 * force, 2.95 * force],

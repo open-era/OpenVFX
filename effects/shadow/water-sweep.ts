@@ -17,17 +17,20 @@ function sweep(fx: Builder, calm: boolean) {
     phase: (u: number) => current * u * (calm ? 0.17 : 1),
     open: (u: number) => 0.55 + 0.45 * open(u),
   };
-  const base = { dur: duration, size: (u: number) => size * open(u), glow: 0 };
+  const base = { dur: duration, size: (u: number) => size * open(u), glow: 0, space: 'ground' as const, facing: 'floor' as const };
   fx.shape(waterSweep, {
     ...base, name: 'water', color: 'primary', color2: 'secondary', color3: 'accent',
+    pos: [0, 0, 0],
     p: { ...field, pass: 0 },
   });
   fx.shape(waterSweep, {
     ...base, name: 'shadow', color: 'secondary', color2: 'primary', color3: 'accent',
+    pos: u => [0, 0, 0.012 * size * open(u)],
     p: { ...field, pass: 1 },
   });
   fx.shape(waterSweep, {
     ...base, name: 'glitter', color: 'core', color2: 'accent',
+    pos: u => [0, 0, 0.035 * size * open(u)],
     p: { ...field, pass: 2 },
   });
   fx.sound('sweep', { at: 0.28 });
@@ -48,7 +51,7 @@ export default defineEffect({
   extent: 3.2,
   extentMax: 4.6,
   kind: 'shadow',
-  objects: ['water', 'glitter'],
+  objects: [],
   params: {
     radius: { default: 3.2, min: 1.8, max: 4.6, about: 'Half the width of the water patch in world units.' },
     span: { default: 0.36, min: 0.18, max: 0.56, about: 'Width of the shadow as a fraction of the surface.' },
@@ -73,6 +76,16 @@ export default defineEffect({
       about: 'A long oblique shadow breaks the copper reflections of a low sun.',
       colors: ['#f58a4a', '#753d71', '#ffd383'],
       params: { lean: 0.83, span: 0.31, swell: 0.022, crossing: 2.8 },
+    },
+    mirror: {
+      about: 'A narrow blade shadow slides slowly across the pale silver of a polished mirror.',
+      colors: ['#93badb', '#0d1a2b', '#ffffff'], speed: 0.86,
+      params: { rows: 7, swell: 0.008, span: 0.18, lean: 0.85, current: 1.4, crossing: 4.4 },
+    },
+    eclipse: {
+      about: 'A broad velvety umbra rimmed with pale corona light drifts slowly over dim indigo water.',
+      colors: ['#5268a8', '#0a0d1e', '#ffe3aa'], speed: 0.78,
+      params: { lean: 0.8, span: 0.47, rows: 9, swell: 0.014, current: 1.5, crossing: 4.6 },
     },
   },
   build(fx) { sweep(fx, false); },

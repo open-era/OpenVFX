@@ -25,9 +25,9 @@ export const hawser = defineShape({
 
 export const piling = defineShape({
   name: 'mooring-piling', about: 'Cut timber piling with a broad cap, grain and two rope turns.',
-  params: { gauge: 0.037 },
+  params: { gauge: 0.037, cx: -0.8, sx: 1, sy: 1 },
   glsl: `vec4 shape(vec2 uv) {
-  vec2 q = uv - vec2(-0.8, 0.0);
+  vec2 q = vec2(uv.x * p_sx - p_cx, uv.y * p_sy);
   float body = max(abs(q.x) - 0.105, abs(q.y - 0.018) - 0.385);
   float cap = max(abs(q.x) - 0.146, abs(q.y - 0.402) - 0.049);
   float grain = sin(80.0 * q.x + 0.8 * sin(q.y * 18.0 + PLAY));

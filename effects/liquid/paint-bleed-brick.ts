@@ -233,6 +233,11 @@ export default defineEffect({
       colors: ['#19e0d0', '#2a3448', '#4c5a72', '#e6fffb'],
       params: { spread: 1.16, porosity: 0.75, mortarWick: 1.05, spatter: 16, wetPool: 1.0, gloss: 0.95 },
     },
+    tomatoSeep: {
+      about: 'Wet tomato-red juice seeps slowly through warm brickwork and stains the mortar joints.',
+      colors: ['#c4311b', '#7d3f2e', '#b9a48d', '#ff9163'],
+      params: { bleedSpeed: 0.68, spread: 1.12, porosity: 0.98, mortarWick: 1.28, spatter: 10, gloss: 0.64, wetPool: 1.15, brickSize: 1.05 },
+    },
   },
   build(fx) {
     buildPaintBleed(fx, false);

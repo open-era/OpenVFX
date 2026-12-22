@@ -9,7 +9,7 @@ export default defineEffect({
   id: 'smoke.frozen-glass-ribbons',
   title: 'Frozen glassy smoke ribbons',
   category: 'smoke',
-  kind: 'strips',
+  kind: 'vapour',
   objects: [],
   use: 'Place at a frost impact to curl the escaping vapour into glass ribbons that freeze in place and shed ice dust.',
   find: {
@@ -36,6 +36,7 @@ export default defineEffect({
     needleIce: { about: 'Two narrow twists snap into ice above a small cold vent.', scale: 0.78, speed: 1.28, params: { count: 2, curl: 0.36, width: 0.26, freeze: 0.34 } },
     glacier: { about: 'Slow wide blue folds harden into a bank of glacial glass.', colors: ['#83e3ff', '#2864ba', '#a4fff7'], speed: 0.73, params: { width: 0.61, twists: 0.87, frost: 41 } },
     amethyst: { about: 'Many fine purple wisps twist tightly over an enchanted fissure.', colors: ['#b2a3ff', '#6841b8', '#ffbafb'], params: { count: 5, width: 0.3, twists: 1.52, curl: 0.81 } },
+    redVent: { about: 'Hot red vapour from a vent quickly frosts into pale icy ribbons.', colors: ['#ff3030', '#b32214', '#4fd6ff', '#d6f8ff'], speed: 1.12, params: { freeze: 0.33, frost: 48, curl: 0.58 } },
   },
   build(fx) {
     const { count, height, width, curl, twists, freeze, frost } = fx.p;

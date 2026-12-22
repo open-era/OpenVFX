@@ -126,22 +126,29 @@ export default defineEffect({
       });
     }
 
-    // ---- the shell: it goes up panel by panel, then holds, dimmed, with a glint that travels round it each period
+    // ---- the shell: three crossed orbital rings go up panel by panel, then hold, dimmed, with a travelling glint
 
-    fx.shape(panelShell, {
-      name: 'shell', loop: false, dur: ASSEMBLY, size: Q, color: 'secondary', color2: 'core', color3: 'accent', glow: 1,
-      p: { ...shell, fill: fillAt, dim: fx.p.dim, sweep: -1 },
-    });
-    fx.shape(panelShell, {
-      name: 'shell', at: ASSEMBLY, size: Q, color: 'secondary', color2: 'core', color3: 'accent', glow: 1,
-      p: { ...shell, fill: 3, dim: fx.p.dim, sweep: (u) => u }, close: { size: closeIn },
-    });
+    const orbits = [
+      { facing: 'upright' as const, alpha: 1 },
+      { facing: 'floor' as const, alpha: 0.85 },
+      { facing: [0.82, 0.26, 0.51] as [number, number, number], alpha: 0.85 },
+    ];
+    for (const { facing, alpha } of orbits) {
+      fx.shape(panelShell, {
+        name: 'shell', loop: false, dur: ASSEMBLY, size: Q, facing, alpha, color: 'secondary', color2: 'core', color3: 'accent', glow: 1,
+        p: { ...shell, fill: fillAt, dim: fx.p.dim, sweep: -1 },
+      });
+      fx.shape(panelShell, {
+        name: 'shell', at: ASSEMBLY, size: Q, facing, alpha, color: 'secondary', color2: 'core', color3: 'accent', glow: 1,
+        p: { ...shell, fill: 3, dim: fx.p.dim, sweep: (u) => u }, close: { size: closeIn },
+      });
+    }
 
-    // The builder: the bright point the panels unfold from, riding the innermost ring as it closes.
+    // The builder: the bright point the panels unfold from, riding the innermost upright ring as it closes.
     fx.shape(disc, {
       name: 'builder', loop: false, dur: ASSEMBLY / rate, pos: (u) => {
         const a = 6.2831853 * Math.min(1, FILL_END * u);
-        return [R * Math.cos(a), R * Math.sin(a)];
+        return [R * Math.cos(a), R * Math.sin(a), 0];
       },
       size: keys([0, 0.1], [0.05, 0.12], [0.5, 0.12], [0.55, 0], [1, 0]), color: 'core', color2: 'accent', glow: 1, p: { radius: 0.8, hole: 0 },
     });
@@ -150,6 +157,7 @@ export default defineEffect({
 
     fx.sprites({
       name: 'starlight', sprite: 'spark', rate: fx.p.starlight * n, life: [0.7, 1], from: { shape: 'disc', r: 0.25 * S },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.25 * S } },
       speed: [R * 0.9, R * 1.35], drag: 0, size: [0.05, 0.1], sizeOver: fall(0.5), aspect: [2, 3.5],
       alphaOver: pix ? undefined : keys([0, 0], [0.15, 1], [0.8, 0.7], [1, 0]), color: ['core', 'primary', 'accent'], glow: 1,
       close: { size: keys([0, 1], [0.35, 0]) },

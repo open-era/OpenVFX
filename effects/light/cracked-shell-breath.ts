@@ -54,11 +54,11 @@ export default defineEffect({
         fx.ribbon({
           name: 'wave', segments: 36,
           close: { size: keys([0, 1], [0.38, 0.22], [0.55, 0]), alpha: keys([0, 1], [0.22, 0.9], [0.55, 0]) },
-          path(s, u) {
+          path(s, u): [number, number, number] {
             const t = sweep(u);
             const angle = (2 * s - 1) * arc * (0.65 + 0.35 * ease.out(t)) + tilt * side;
             const distance = r * (0.75 + reach * calm * ease.out(t) * (1 - 0.23 * echo));
-            return [side * distance * Math.cos(angle), distance * Math.sin(angle)];
+            return [side * distance * Math.cos(angle), distance * Math.sin(angle), (echo ? -0.44 : 0.44) * distance * Math.sin(angle)];
           },
           taper: s => Math.sin(Math.PI * s) ** 0.55,
           width: u => r * width * (echo ? 0.57 : 1) * Math.sin(Math.PI * sweep(u)) * (1.42 - 0.56 * sweep(u)),
@@ -70,8 +70,16 @@ export default defineEffect({
     const size = (u: number) => r * (0.96 + 0.09 * calm * beat(u));
     const gap = (u: number) => 0.018 + (opening - 0.018) * (0.35 + 0.65 * calm) * beat(u);
     const p = { gap, beat, phase, tilt, teeth };
-    fx.shape(breathShell, { name: 'shell', size, close, color: 'primary', color2: 'secondary', color3: 'core', p, glow: 0 });
-    fx.shape(breathShell, { name: 'fissures', size, close, color: 'accent', color2: 'core', color3: 'accent', p: { ...p, seam: 1 }, glow: 0.65 });
+    const planes = [
+      { facing: [1, 0, 0] as const, seamPos: [0.014, 0, 0] as const },
+      { facing: 'upright' as const, seamPos: [0, 0, 0.016] as const },
+    ];
+    for (const plane of planes) {
+      fx.shape(breathShell, { name: 'shell', facing: plane.facing, size, close, color: 'primary', color2: 'secondary', color3: 'core', p, glow: 0 });
+    }
+    for (const plane of planes) {
+      fx.shape(breathShell, { name: 'fissures', facing: plane.facing, pos: plane.seamPos, size, close, color: 'accent', color2: 'core', color3: 'accent', p: { ...p, seam: 1 }, glow: 0.65 });
+    }
     fx.sound('rise', { volume: 0.14 });
   },
 });

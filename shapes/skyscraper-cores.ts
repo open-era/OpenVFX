@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const reactorDistrict = defineShape({
   name: 'skyscraper-cores',
   about: 'Stepped office towers with recessed reactor chambers and light travelling through their spines.',
-  params: { plan: 1, count: 5, windows: 0.52, radius: 0.58, lag: 0.16, phase: 0, depth: 0.95, pass: 0, painted: 0 },
+  params: { plan: 1, count: 5, windows: 0.52, radius: 0.58, lag: 0.16, phase: 0, depth: 0.95, pass: 0, painted: 0, group: -1 },
   glsl: `vec4 shape(vec2 uv) {
   // The same street plan registers the three passes even when a game hides the buildings.
   float pitch = 1.88 / p_count;
@@ -14,6 +14,8 @@ export const reactorDistrict = defineShape({
   float a = hash21(vec2(i, p_plan));
   float b = hash21(vec2(p_plan, i + 3.0));
   float centre = abs(i - 0.5 * (p_count - 1.0));
+  float inGroup = p_group < 0.0 ? 1.0 : step(abs(mod(i, 3.0) - p_group), 0.5);
+  float showLow = p_group < 0.0 ? 1.0 : 0.0;
   float h = 1.33 - 0.48 * centre / (0.5 * p_count) + 0.23 * (a - 0.5) + 0.12 * cos(centre * 3.14);
   float w = pitch * (0.36 + 0.085 * b);
   float ax = abs(x);
@@ -28,15 +30,16 @@ export const reactorDistrict = defineShape({
   if (a < 0.38) {
     roof = h - max(0.0, x / w + 0.3) * 0.14;
   }
-  float wall = max(ax - w, max(-y, y - roof));
-  float mast = max(abs(x - (a - 0.5) * w * 0.6) - max(0.009, PIXEL * 0.52), max(h - 0.11 - y, y - h - 0.085 * b - 0.04));
+  float wall = max(ax - w, max(-y, y - roof)) + (1.0 - inGroup) * 100.0;
+  float mast = max(abs(x - (a - 0.5) * w * 0.6) - max(0.009, PIXEL * 0.52), max(h - 0.11 - y, y - h - 0.085 * b - 0.04)) + (1.0 - inGroup) * 100.0;
   // Lower office blocks sit behind the main street, filling the gaps at its foot.
   float block = floor((uv.x + 0.94) * 14.0);
   float lowRoof = 0.12 + 0.27 * hash21(vec2(block, p_plan + 1.0));
-  float low = max(abs(uv.x) - 0.94, max(-y, y - lowRoof));
+  float low = max(abs(uv.x) - 0.94, max(-y, y - lowRoof)) + (1.0 - showLow) * 100.0;
   float body = min(min(wall, mast), low);
   float r = w * p_radius;
   float chamber = max(max(ax, dy), (ax + dy) * 0.72);
+  if (p_pass > 0.5 && inGroup < 0.5) return vec4(0.0);
   if (p_pass < 0.5) {
     // Setbacks, bevels and the shadow of a deep central service duct.
     float facade = 0.11 + 0.12 * smoothstep(0.0, h, y) + 0.11 * step(x, -0.55 * w);

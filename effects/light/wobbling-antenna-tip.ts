@@ -211,7 +211,7 @@ export default defineEffect({
   extentMax: 4.25,
   center: [0, 1.9],
   elemental: true,
-  kind: 'glow',
+  kind: 'jolt',
   objects: ['antenna'],
   params: {
     height: { default: 3.6, min: 2.8, max: 4.5, about: 'Height of the antenna from its base to the glowing tip.' },
@@ -246,6 +246,12 @@ export default defineEffect({
       colors: ['#66ffb4', '#196b58', '#c9ffdc', '#f4fff8'],
       speed: 0.75,
       params: { sway: 0.34, bend: 0.44, wobbles: 1, flutter: 0, flicker: 0, radius: 0.36, trail: 0.14, sparks: 4 },
+    },
+    bamboo: {
+      about: 'A tall slender bamboo-green mast bends low from its base in one slow wind-swept sway.',
+      colors: ['#86cf3c', '#2f6b2a', '#dcff7a', '#f8ffe6'],
+      speed: 0.78,
+      params: { height: 4.4, sway: 0.66, bend: 0.8, wobbles: 1, flutter: 0.05, radius: 0.24, flicker: 0.14, trail: 0.32, sparks: 4, gauge: 0.14 },
     },
   },
   build(fx) {

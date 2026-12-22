@@ -44,11 +44,14 @@ export default defineEffect({
     const size = radius * Math.sqrt(fx.intensity);
     const flat = fx.look.solid > 0;
     const n = Math.round(count);
+    const wAt = (yy: number) => 0.84 - 0.155 * yy * yy;
     const appear = keys([0, 0], [0.066, 1], [0.72, 1], [0.95, 0]);
+    const caskAlpha = flat ? keys([0, 1], [0.92, 1], [0.96, 0]) : appear;
+    // Keep the stave card camera-facing with zero extra draw items; the fingerprints wrap in 3D across its bowed front.
     fx.shape(printCask, {
-      name: 'barrel', size, dur: 2.6, glow: 0,
+      name: 'barrel', pos: [0, 0, 0], facing: 'camera', size, dur: 2.6, glow: 0,
       color: 'secondary', color2: 'primary', color3: 'accent',
-      alpha: flat ? keys([0, 1], [0.92, 1], [0.96, 0]) : appear,
+      alpha: caskAlpha,
       p: { band, show: flat ? keys([0, 0], [0.066, 1], [0.72, 1], [0.923, 0]) : 1 },
     });
     const tilt = fx.rand.range(-0.13, 0.13);
@@ -56,7 +59,15 @@ export default defineEffect({
       const t = i / (n - 1) - 0.5;
       const x = t * spread * (n === 2 ? 0.72 : n === 4 ? 1.18 : 1);
       const y = 0.02 - 0.48*t*t + tilt*x + fx.rand.range(-0.035, 0.035);
-      const pos: [number, number] = [x*size, y*size];
+      const w = wAt(y);
+      const nx = Math.max(-0.92, Math.min(0.92, x / w));
+      const arch = Math.sqrt(Math.max(0.08, 1 - nx * nx));
+      const fxNorm = nx * 0.52;
+      const fzNorm = Math.sqrt(Math.max(0.08, 1 - fxNorm * fxNorm));
+      const z = arch * w * 0.42 * size;
+      const pos: [number, number, number] = [x * size, y * size, z];
+      const warmthPos: [number, number, number] = [x * size, y * size, z - 0.014 * size];
+      const facing: [number, number, number] = [fxNorm, 0, fzNorm];
       const rot = tilt - t*0.61 + fx.rand.range(-0.13, 0.13);
       const r = size * pad * (1 - Math.abs(t)*0.26) * (n === 4 ? 0.83 : 1);
       const at = 0.075 + 0.065*i;
@@ -68,14 +79,14 @@ export default defineEffect({
       const gold = fx.recoloured(name) ? (i === 0 && !fx.recoloured(name, true) ? 'secondary' : 'primary') : 'gold';
       if (!flat) {
         fx.shape(latentPrint, {
-          name: 'warmth', pos, rot, size: r*1.23, at, dur: dur*0.81, glow: 0.8,
+          name: 'warmth', pos: warmthPos, facing, rot, size: r*1.23, at, dur: dur*0.81, glow: 0.8,
           color: fx.recoloured('warmth') ? 'primary' : 'gold', color2: 'secondary',
           alpha: keys([0, 0], [0.12, 0.6], [0.44, 0.29], [1, 0]),
           p: { heat: 1, phase, pressure },
         });
       }
       fx.shape(latentPrint, {
-        name, pos, rot, size: r, at, dur, glow: 0.25,
+        name, pos, facing, rot, size: r, at, dur, glow: 0.25,
         color: gold, color2: 'core', color3: 'accent',
         alpha: flat ? keys([0, 1], [0.93, 1], [1, 0]) : keys([0, 0], [0.1, 1], [hold, 1], [0.78, 0.38], [1, 0]),
         p: { phase, lean, ridges, pressure },

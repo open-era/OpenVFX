@@ -32,6 +32,8 @@ export default defineEffect({
   id: 'tech.greek-myth',
   title: 'Cloud anvil',
   category: 'tech',
+  kind: 'vapour',
+  objects: [],
   use: 'A storm gathers over a scene: a dark anvil cloud with sparks crawling under it, then a bright seam of lightning that lights the whole mass. Play it in the sky of a level and stop it when the storm passes.',
   find: {
     en: ['storm cloud', 'anvil cloud', 'thunderhead', 'cumulonimbus', 'thunderstorm', 'lightning cloud', 'heat lightning', 'stormy sky', 'zeus', 'greek myth'],
@@ -78,6 +80,11 @@ export default defineEffect({
     still: {
       about: 'Just the cloud and its seam: no sparks, no glow and no light.',
       params: { chargeDensity: 0 }, parts: { sparks: { off: true }, glow: { off: true }, light: { off: true } },
+    },
+    crawlingBolt: {
+      about: 'A round, billowing violet storm with thick frequent seams and dense crawling sparks along its underside.',
+      colors: ['#9f8cff', '#161226', '#d9c2ff', '#ffffff'],
+      params: { anvilHeight: 0.4, billow: 1.8, gloom: 0.7, brightness: 1, flashRate: 3, seamWidth: 1.8, chargeDensity: 40, crawl: 2.5, sparkSize: 1.6 },
     },
   },
   build(fx) {

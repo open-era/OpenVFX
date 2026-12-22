@@ -1,5 +1,142 @@
 import { defineShape } from '../core/define.ts';
 
+type RollerSolid = { kind: 'custom'; positions: readonly number[]; indices: readonly number[]; normals: readonly number[] };
+
+/** Build the horizontal turned steel roller along X with bevelled collars and recessed end hubs. */
+export function buildRollerMesh(halfLen: number, radius: number, grooves: number): RollerSolid {
+  const segs = 20;
+  const L = halfLen;
+  const R = radius;
+  const profile: Array<[number, number, boolean]> = [
+    [-L, 0, false],
+    [-L * 0.99, R * 0.25, false],
+    [-L * 0.9, R * 0.34, false],
+    [-L * 0.9, R * 0.72, false],
+    [-L, R * 0.78, false],
+    [-L, R * 1.04, false],
+    [-L * 0.96, R * 1.09, false],
+    [-L * 0.8, R * 1.09, false],
+    [-L * 0.77, R, true],
+    [0, R, true],
+    [L * 0.77, R, true],
+    [L * 0.8, R * 1.09, false],
+    [L * 0.96, R * 1.09, false],
+    [L, R * 1.04, false],
+    [L, R * 0.78, false],
+    [L * 0.9, R * 0.72, false],
+    [L * 0.9, R * 0.34, false],
+    [L * 0.99, R * 0.25, false],
+    [L, 0, false],
+  ];
+  const rings = profile.length;
+  const tangents: Array<[number, number]> = [];
+  for (let j = 0; j < rings - 1; j++) {
+    const [x0, r0] = profile[j]!;
+    const [x1, r1] = profile[j + 1]!;
+    const dx = x1 - x0, dr = r1 - r0;
+    const d = Math.hypot(dx, dr) || 1;
+    tangents.push([-dr / d, dx / d]);
+  }
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  for (let j = 0; j < rings; j++) {
+    const [x, r, isBarrel] = profile[j]!;
+    const a = tangents[Math.max(0, j - 1)]!;
+    const b = tangents[Math.min(rings - 2, j)]!;
+    let nx = a[0] + b[0], nr = a[1] + b[1];
+    const nl = Math.hypot(nx, nr) || 1;
+    nx /= nl; nr /= nl;
+    if (r === 0) { nx = j === 0 ? -1 : 1; nr = 0; }
+    for (let i = 0; i < segs; i++) {
+      const th = (i / segs) * Math.PI * 2;
+      const flute = isBarrel ? 1 - 0.014 * Math.pow(Math.max(0, Math.cos(grooves * th)), 4) : 1;
+      const rr = r * flute;
+      const ct = Math.cos(th), st = Math.sin(th);
+      // Cylinder runs along X; y = -rr*cos(th) faces viewer at th=0, z = rr*sin(th) is up.
+      positions.push(x, -rr * ct, rr * st);
+      normals.push(nx, -nr * ct, nr * st);
+    }
+  }
+  for (let j = 0; j < rings - 1; j++) {
+    const r0 = profile[j]![1], r1 = profile[j + 1]![1];
+    const o0 = j * segs, o1 = (j + 1) * segs;
+    for (let i = 0; i < segs; i++) {
+      const k = (i + 1) % segs;
+      if (r0 > 0) indices.push(o0 + i, o1 + k, o0 + k);
+      if (r1 > 0) indices.push(o0 + i, o1 + i, o1 + k);
+    }
+  }
+  return { kind: 'custom', positions, indices, normals };
+}
+
+/** Build a slim slanted specular sheen bar that rolls across the front face of the cylinder. */
+export function buildRollerSheenMesh(halfLen: number, radius: number, skew: number, spread: number): RollerSolid {
+  const segs = 8;
+  const sides = 4;
+  const spanX = halfLen * 0.76;
+  const bandHalf = Math.max(0.032, radius * spread * 0.72);
+  const thick = bandHalf * 0.45;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const s = (i / segs) * 2 - 1;
+    const x = s * spanX;
+    const theta = skew * (x / Math.max(0.01, halfLen)) * 0.52;
+    const dzSlant = radius * Math.sin(theta);
+    for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      positions.push(x, -thick * ca, dzSlant + bandHalf * sa);
+      normals.push(0, -ca, sa);
+    }
+  }
+  for (let i = 0; i < segs; i++) {
+    const o0 = i * sides, o1 = (i + 1) * sides;
+    for (let k = 0; k < sides; k++) {
+      const n = (k + 1) % sides;
+      indices.push(o0 + k, o1 + n, o0 + n, o0 + k, o1 + k, o1 + n);
+    }
+  }
+  return { kind: 'custom', positions, indices, normals };
+}
+
+/** Build a crisp unit-radius 3D 4-point star flare riding on the roller surface. */
+export function buildRollerGlintMesh(): RollerSolid {
+  const w = 0.16;
+  const positions: number[] = [
+    0, -0.22, 0,
+    -0.95, 0, 0,
+    -w, 0, w,
+    0, 0, 0.95,
+    w, 0, w,
+    0.95, 0, 0,
+    w, 0, -w,
+    0, 0, -0.95,
+    -w, 0, -w,
+    0, 0.22, 0,
+  ];
+  const normals: number[] = [
+    0, -1, 0,
+    -0.5, -0.8, 0,
+    -0.3, -0.9, 0.3,
+    0, -0.8, 0.5,
+    0.3, -0.9, 0.3,
+    0.5, -0.8, 0,
+    0.3, -0.9, -0.3,
+    0, -0.8, -0.5,
+    -0.3, -0.9, -0.3,
+    0, 1, 0,
+  ];
+  const indices: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = 1 + i, b = 1 + ((i + 1) % 8);
+    indices.push(0, b, a, 9, a, b);
+  }
+  return { kind: 'custom', positions, indices, normals };
+}
+
 // The visible half of the barrel projects toward the left of its axis. The right
 // cap is seen face-on in (endX,y) coordinates, so its marks turn with the grooves.
 export const turnedRoller = defineShape({

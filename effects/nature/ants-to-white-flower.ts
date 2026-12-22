@@ -41,14 +41,23 @@ export default defineEffect({
     const sway = (u: number) => Math.sin(TAU * u + turn);
     const bloom = (u: number) => radius * k * (1 + (calm ? 0.006 : 0.032) * sway(u));
     const close = { size: keys([0, 1], [0.24, 1], [0.88, 0]) };
-    fx.shape(nectarPetals, {
-      name: 'petals', size: bloom, rot: u => turn + (calm ? 0 : 0.055 * sway(u)),
-      color: fx.recoloured('petals') ? 'primary' : 'core',
-      color2: fx.recoloured('petals') ? 'secondary' : 'primary', color3: 'secondary', glow: 0,
-      p: { petals: Math.round(petals), cup: u => 0.5 + 0.36 * sway(u), sheen: fx.recoloured('petals') ? 0 : 0.96 }, close,
-    });
+    const petalLayers: readonly [number, number, number][] = [
+      [-0.52, 0.86, 0.26],
+      [-0.35, 0.94, 0.36],
+      [-0.18, 0.985, 0.44],
+      [0, 1, 0.5],
+    ];
+    for (const [z, scale, cupBias] of petalLayers) {
+      fx.shape(nectarPetals, {
+        name: 'petals', pos: [0, 0, z], facing: 'upright',
+        size: u => bloom(u) * scale, rot: u => turn + (calm ? 0 : 0.055 * sway(u)),
+        color: fx.recoloured('petals') ? 'primary' : 'core',
+        color2: fx.recoloured('petals') ? 'secondary' : 'primary', color3: 'secondary', glow: 0,
+        p: { petals: Math.round(petals), cup: u => cupBias + 0.36 * sway(u), sheen: fx.recoloured('petals') ? 0 : 0.96 }, close,
+      });
+    }
 
-    // Resolve the path in a diagonal basis so the insects turn with the slope, including on the petals.
+    // Resolve the path in a diagonal basis so the insects turn with the slope and climb forward onto the raised bloom.
     const n = Math.round(count);
     const seed = fx.rand.next();
     const reach = 5.28;
@@ -61,12 +70,13 @@ export default defineEffect({
       const travel = (u: number) => (start + (calm ? 0.008 * Math.sin(TAU * u + phase) : u)) % 1;
       const step = (u: number) => Math.sin(phase + TAU * u * (calm ? 2 : Math.round(stride)));
       fx.shape(forager, {
-        name: 'ants', color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+        name: 'ants', facing: 'camera', color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
         pos: u => {
           const t = travel(u);
           const along = (t - 1) * reach;
           const across = curve * Math.sin(TAU * t) + (calm ? 0 : 0.018 * step(u));
-          return [k * (0.8 * along - 0.6 * across), k * (0.6 * along + 0.8 * across)];
+          const depth = 0.34 + 0.62 * (1 - t) + 0.28 * Math.sin(TAU * t) * (1 - t);
+          return [k * (0.8 * along - 0.6 * across), k * (0.6 * along + 0.8 * across), k * depth];
         },
         rot: u => 0.6435 + Math.atan(TAU * curve * Math.cos(TAU * travel(u)) / reach),
         size: u => length * ease.smooth(clamp01(Math.min(travel(u) / 0.085, (1 - travel(u)) / 0.09))),
@@ -74,11 +84,19 @@ export default defineEffect({
         close: { size: keys([0, 1], [0.48, 0]) },
       });
     }
-    fx.shape(nectarButton, {
-      name: 'pollen', size: u => bloom(u) * heart, rot: turn,
-      color: fx.recoloured('pollen') ? 'accent' : 'gold', color2: 'secondary', color3: 'core', glow: 0,
-      p: { grains: Math.round(petals) + 3 }, close,
-    });
+    const pollenLayers: readonly [number, number][] = [
+      [0.09, 0.9],
+      [0.19, 0.975],
+      [0.29, 1],
+    ];
+    for (const [z, scale] of pollenLayers) {
+      fx.shape(nectarButton, {
+        name: 'pollen', pos: [0, 0, z], facing: 'upright',
+        size: u => bloom(u) * heart * scale, rot: turn,
+        color: fx.recoloured('pollen') ? 'accent' : 'gold', color2: 'secondary', color3: 'core', glow: 0,
+        p: { grains: Math.round(petals) + 3 }, close,
+      });
+    }
     fx.sound('whoosh', { volume: 0.08 });
   },
 });

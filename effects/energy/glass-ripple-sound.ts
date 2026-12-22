@@ -42,6 +42,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const tremor = calm ? pr.tremor * 0.2 : pr.tremor;
   const glints = pr.glints;
   const soft = fx.look.edge > 0.2;
+  const flat = fx.look.solid > 0;
   const pixel = fx.look.theme.pixel > 0;
   const seed = fx.rand.next();
 
@@ -66,38 +67,51 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const quad = GLASS_QUAD * S;
 
   // ---- 1. The intact glass pane or stemmed goblet flexing in rhythmic waves.
-  fx.shape(glassForm, {
-    name: 'glass',
-    size: [quad, quad],
-    pos: (u) => [rattleX(u), rattleY(u)],
-    rot: rattleRot,
-    color: 'primary', color2: 'secondary', color3: 'accent',
-    glow: soft ? 0.35 : 0,
-    p: { vessel, flex, waves: bands, phase: phaseAt },
-    close: { size: closeSize },
-  });
+  for (const [zf, af] of [[-0.09, 0.55], [-0.055, 0.62], [-0.02, 0.72], [0.015, 1]] as const) {
+    fx.shape(glassForm, {
+      name: 'glass',
+      facing: 'upright',
+      size: [quad, quad],
+      pos: (u) => [rattleX(u), rattleY(u), zf * S],
+      rot: rattleRot,
+      alpha: flat ? 1 : af,
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      glow: soft ? 0.35 : 0,
+      p: { vessel, flex, waves: bands, phase: phaseAt },
+      close: { size: closeSize },
+    });
+  }
 
   // ---- 2. Travelling sound ripples across the glass face, riding the same flex so the outlines coincide.
-  fx.shape(glassRipple, {
-    name: 'ripples',
-    size: [quad, quad],
-    pos: (u) => [rattleX(u), rattleY(u)],
-    rot: rattleRot,
-    color: 'core', color2: 'primary', color3: 'secondary',
-    glow: soft ? 0.8 : 0,
-    p: { vessel, flex, waves: bands, phase: phaseAt, bands, gain },
-    close: { size: closeSize },
-  });
+  for (const [zf, af] of [[-0.115, 0.55], [0.042, 1]] as const) {
+    fx.shape(glassRipple, {
+      name: 'ripples',
+      facing: 'upright',
+      size: [quad, quad],
+      pos: (u) => [rattleX(u), rattleY(u), zf * S],
+      rot: rattleRot,
+      alpha: flat ? 1 : af,
+      color: 'core', color2: 'primary', color3: 'secondary',
+      glow: soft ? 0.8 : 0,
+      p: { vessel, flex, waves: bands, phase: phaseAt, bands, gain },
+      close: { size: closeSize },
+    });
+  }
 
   // ---- 3. Sound-wave arcs fanning in from the left across the glass; they thin away to nothing on stop().
-  fx.shape(soundArc, {
-    name: 'soundWaves',
-    size: [SOUND_QUAD * S, SOUND_QUAD * S],
-    color: 'accent', color2: 'core', color3: 'primary',
-    glow: soft ? 0.85 : 0,
-    p: { phase: arcPhaseAt, reach, count: arcs, thick: 1, gain: 1 },
-    close: { size: keys([0, 1], [0.18, 1.05], [0.78, 0]), p: { thick: keys([0, 1], [0.08, 1.3], [0.55, 0]) } },
-  });
+  for (const [yaw, zf, af] of [[-0.38, -0.18, 0.52], [0, 0.06, 1], [0.38, 0.26, 0.52]] as const) {
+    fx.shape(soundArc, {
+      name: 'soundWaves',
+      facing: [Math.sin(yaw), 0, Math.cos(yaw)],
+      pos: [0, 0, zf * S],
+      size: [SOUND_QUAD * S, SOUND_QUAD * S],
+      alpha: flat ? 1 : af,
+      color: 'accent', color2: 'core', color3: 'primary',
+      glow: soft ? 0.85 : 0,
+      p: { phase: arcPhaseAt, reach, count: arcs, thick: 1, gain: 1 },
+      close: { size: keys([0, 1], [0.18, 1.05], [0.78, 0]), p: { thick: keys([0, 1], [0.08, 1.3], [0.55, 0]) } },
+    });
+  }
 
   // ---- 4. Glints twinkling on the glass, kept to its silhouette by each().
   const gr = pixel ? 1.1 : 1;
@@ -108,6 +122,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rate: glints * cover * fx.intensity,
     life: [0.5, 1],
     from: { shape: 'box', w: 1.24 * S, h: 1.56 * S },
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0.02 * S], r: 0.45 * S }, tilt: 0.06, dragZ: 2.5, flowZ: 0.04 },
     speed: 0,
     gravity: 0,
     size: [0.080 * S * gr, 0.130 * S * gr],

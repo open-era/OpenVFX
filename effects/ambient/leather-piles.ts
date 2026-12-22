@@ -29,29 +29,41 @@ export default defineEffect({
     const { span, layers, thickness, breadth, curl, draft, gloss, depth } = fx.p as Record<'span' | 'layers' | 'thickness' | 'breadth' | 'curl' | 'draft' | 'gloss' | 'depth', number>;
     const k = Math.sqrt(fx.intensity);
     const size = [span * k, 1.76 * k] as const;
-    const close = { size: (u: number) => 1 - ease.smooth(Math.min(1, 1.27 * u)) };
+    const closeFn = (u: number) => 1 - ease.smooth(Math.min(1, 1.27 * u));
+    const close = { size: closeFn };
     const phase = fx.rand.angle();
     fx.shape(curriersBench, {
-      name: 'bench', size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      name: 'bench', facing: 'upright', pos: [0, 0, -0.2 * depth * k], size, close,
+      color: 'secondary', color2: 'dark', color3: 'primary', glow: 0,
+      p: { grain: phase, depth },
+    });
+    fx.shape(curriersBench, {
+      name: 'bench', facing: 'upright', pos: [0, 0, -0.06 * depth * k], size, close,
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { grain: phase, depth },
     });
     // The three quads share an origin so the folds stay planted on the boards through release.
-    for (const [name, dye, lining, x, y, count, width, lag] of [
-      ['middleHides', 'secondary', 'accent', 0.016, -0.134, 1, 0.34, 1.58],
-      ['leftHides', 'primary', 'secondary', -0.561, -0.243, 0, 0.331, 0],
-      ['rightHides', 'accent', 'primary', 0.573, -0.272, -1, 0.317, 3.17],
+    for (const [name, dye, lining, x, y, count, width, lag, zOff] of [
+      ['middleHides', 'secondary', 'accent', 0.016, -0.134, 1, 0.34, 1.58, 0.0],
+      ['leftHides', 'primary', 'secondary', -0.561, -0.243, 0, 0.331, 0, 0.16],
+      ['rightHides', 'accent', 'primary', 0.573, -0.272, -1, 0.317, 3.17, 0.24],
     ] as const) {
       const seed = fx.rand.angle();
       const strength = fx.reduced ? 0.09 : 1;
       const wave = (u: number) => 0.5 + 0.5 * Math.sin(TAU * u - lag + phase);
+      const stackP = {
+        x, foot: -0.17 + (y + 0.17) * depth, layers: Math.round(layers) + count,
+        breadth: breadth * width, pitch: 0.082 * thickness, depth, seed, gloss,
+        lift: (u: number) => curl * (0.16 + 0.84 * strength * wave(u) ** 3),
+        roll: (u: number) => seed + strength * draft * (2 * wave(u) - 1) * 2.7,
+      };
       fx.shape(foldedHides, {
-        name, size, close, color: dye, color2: lining, color3: 'core', glow: 0,
-        p: {
-          x, foot: -0.17 + (y + 0.17) * depth, layers: Math.round(layers) + count,
-          breadth: breadth * width, pitch: 0.082 * thickness, depth, seed, gloss,
-          lift: u => curl * (0.16 + 0.84 * strength * wave(u) ** 3),
-          roll: u => seed + strength * draft * (2 * wave(u) - 1) * 2.7,
-        },
+        name, facing: 'upright', pos: [0, 0, (zOff - 0.14) * depth * k], size, close,
+        color: 'secondary', color2: 'dark', color3: lining, glow: 0, p: stackP,
+      });
+      fx.shape(foldedHides, {
+        name, facing: 'upright', pos: [0, 0, zOff * depth * k], size, close,
+        color: dye, color2: lining, color3: 'core', glow: 0, p: stackP,
       });
     }
     fx.sound('sweep', { loop: true, volume: 0.065, pitch: 0.66 });

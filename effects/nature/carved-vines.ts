@@ -1,5 +1,5 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { carvedLeaf } from '../../shapes/carved-vines.ts';
 
 type Controls = 'tiers' | 'length' | 'span' | 'sway' | 'curl' | 'thickness' | 'leafSize' | 'bevel';
@@ -14,49 +14,56 @@ function carving(motion: number) {
     const width = thickness * (0.65 + 0.35 * weight);
     const close = { size: keys([0, 1], [0.16, 0.94], [0.54, 0]), alpha: keys([0, 1], [0.43, 1], [0.54, 0]) };
     const leafClose = { size: keys([0, 1], [0.12, 0.92], [0.32, 0]), alpha: keys([0, 1], [0.21, 1], [0.32, 0]) };
-    // The relief is rigid: every cut follows the same pendulum, even at the very tips.
+    // The relief is rigid in 3D: every cut follows the same pendulum while curling out in depth.
     const angle = (u: number) => motion * sway * (Math.sin(TAU*u + phase) + 0.14*Math.sin(2*TAU*u + phase));
-    const place = (x: number, y: number, u: number): Vec2 => {
+    const place = (x: number, y: number, z: number, u: number): Vec3 => {
       const a = angle(u);
-      return [x*Math.cos(a) - y*Math.sin(a), y*Math.cos(a) + x*Math.sin(a)];
+      return [x*Math.cos(a) - y*Math.sin(a), y*Math.cos(a) + x*Math.sin(a), z + 0.25 * Math.sin(a) * (-y / length)];
     };
     const stem = (s: number) => 0.11 * span * Math.sin(TAU*s) * Math.sin(Math.PI*s);
-    const spine = (s: number, u: number): Vec2 => place(stem(s), -length*s, u);
+    const stemZ = (s: number) => 0.32 * Math.sin(Math.PI * s);
+    const spine = (dz: number) => (s: number, u: number): Vec3 => place(stem(s), -length*s, stemZ(s) + dz, u);
     const band = { head: 1, tail: 0, glow: 0, close };
-    fx.ribbon({ ...band, name: 'spine', path: spine, width: width*1.5, segments: 14,
+    fx.ribbon({ ...band, name: 'spine', path: spine(-0.045), width: width*1.5, segments: 14,
       taper: s => 1.2 - 0.54*s, color: 'secondary' });
-    fx.ribbon({ ...band, name: 'spine', path: spine, width: width*0.82, segments: 14,
+    fx.ribbon({ ...band, name: 'spine', path: spine(0.045), width: width*0.82, segments: 14,
       taper: s => 1.2 - 0.54*s, color: ['accent', 'primary', 'accent'] });
 
-    const blades: [number, number, number, number][] = [];
-    const leaf = (x: number, y: number, tilt: number, size: number) => {
-      fx.shape(carvedLeaf, { name: 'leaves', pos: u => place(x, y, u), rot: u => tilt + angle(u),
+    const blades: [number, number, number, number, number, number][] = [];
+    const leaf = (x: number, y: number, z: number, tilt: number, size: number, side: number) => {
+      const facing = side === 0 ? 'upright' as const : [side * 0.42, 0.14, 0.9] as Vec3;
+      fx.shape(carvedLeaf, { name: 'leaves', pos: u => place(x, y, z, u), facing, rot: u => tilt + angle(u),
         size: [size*1.04, size], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, close: leafClose,
         p: { bevel, shine: u => 0.5 + 0.45*motion*Math.sin(TAU*u+phase+tilt) } });
     };
     for (let i = 0; i < rows; i++) {
       const t = (i + 0.37) / rows;
       const root = stem(t);
+      const rootZ = stemZ(t);
+      const curlDepth = 0.54 * (1 - 0.25 * i / rows);
       const radius = span * 0.51 * (1 - 0.38*i/rows) * (0.96 + fx.rand.next()*0.08);
       for (const side of [-1, 1]) {
-        // A broad sweep out of the central stalk winds back into a tight volute.
-        const scroll = (s: number, u: number): Vec2 => {
+        // A broad sweep out of the central stalk winds outward in depth into a tight volute.
+        const scroll = (dz: number) => (s: number, u: number): Vec3 => {
           const a = TAU*curl*s;
           const r = 1 - 0.86*s;
-          return place(root + side*radius*(1-r*Math.cos(a)), -length*t - step*0.44*r*Math.sin(a), u);
+          const z = rootZ + side * curlDepth * Math.sin(Math.PI * 0.88 * s) + dz;
+          return place(root + side*radius*(1-r*Math.cos(a)), -length*t - step*0.44*r*Math.sin(a), z, u);
         };
-        const cut = { ...band, segments: 24, taper: (s: number) => 1.13 - 0.53*s + 0.38*s**14, path: scroll };
-        fx.ribbon({ ...cut, name: 'scrolls', width: 1.38*width, color: 'secondary' });
-        fx.ribbon({ ...cut, name: 'ridges', width: 0.82*width, color: ['primary','accent','primary','accent'] });
+        const cut = { ...band, segments: 24, taper: (s: number) => 1.13 - 0.53*s + 0.38*s**14 };
+        fx.ribbon({ ...cut, path: scroll(-0.045), name: 'scrolls', width: 1.38*width, color: 'secondary' });
+        fx.ribbon({ ...cut, path: scroll(0.045), name: 'ridges', width: 0.82*width, color: ['primary','accent','primary','accent'] });
         const blade = leafSize * Math.min(1, 0.52 + step*0.4) * (1 - 0.17*i/rows) * (0.9 + 0.1*weight);
         const joint = 0.36*TAU;
-        const reach = 1 - 0.86*0.36/curl;
+        const sJoint = 0.36 / curl;
+        const reach = 1 - 0.86*sJoint;
         const x = radius*(1 - reach*Math.cos(joint));
         const y = -length*t - step*0.44*reach*Math.sin(joint);
-        blades.push([root + side*(x + blade*0.56), y - blade*0.36, -side*2.15, blade]);
+        const z = rootZ + side * curlDepth * Math.sin(Math.PI * 0.88 * sJoint);
+        blades.push([root + side*(x + blade*0.56), y - blade*0.36, z, -side*2.15, blade, side]);
       }
     }
-    leaf(0, -length - 0.55*leafSize, Math.PI, leafSize*1.08);
+    leaf(0, -length - 0.55*leafSize, 0, Math.PI, leafSize*1.08, 0);
     for (const blade of blades) leaf(...blade);
     fx.sound('whoosh', { loop: true, volume: 0.065, pitch: 0.62 });
   };

@@ -4,7 +4,7 @@ import { defineShape } from '../core/index.ts';
 export const swingingBead = defineShape({
   name: 'swinging-glass-bead',
   about: 'Threaded spherical bead with a refracted lower crescent or turned wood grain and a swept glint.',
-  params: { layer: 0, span: 1, radius: 0.3, cord: 0.02, angle: 0, sweep: 0, flare: 1, grain: 0 },
+  params: { layer: 0, span: 1, radius: 0.3, cord: 0.02, angle: 0, sweep: 0, flare: 1, grain: 0, slice: 0 },
   glsl: `vec4 shape(vec2 uv) {
     float reach = p_span;
     float r = p_radius;
@@ -28,6 +28,24 @@ export const swingingBead = defineShape({
     vec2 v = (uv - anchor - axis*reach) / r;
     vec2 bore = (q + vec2(0.0, 0.74))*vec2(1.0, 1.88);
     float hole = length(bore);
+    if (p_layer > 2.5) {
+      float capR = sqrt(max(0.01, 1.0 - p_slice * p_slice));
+      float d = (dist - capR) * r;
+      float z = p_slice >= 0.0 ? sqrt(max(0.0, 1.0 - dist * dist)) : max(0.0, sqrt(max(0.0, 1.0 - dist * dist)) + p_slice * 0.72);
+      float lit = clamp(0.54 * z + 0.36 * v.y - 0.27 * v.x + 0.21, 0.0, 1.0);
+      float bend = length(v - vec2(0.16 * p_sweep, 0.41));
+      vec3 glass = mix(c1 * 0.62, c0, smoothstep(0.25, 0.98, lit));
+      glass = mix(glass, c2, 0.88 * smoothstep(0.87, 1.19, bend));
+      glass = mix(glass, c1 * 0.65, smoothstep(0.79, 0.95, dist));
+      float annual = 21.0 * (q.x + 0.2 * q.y + 0.21 * z) + 1.8 * sin(q.y * 4.3 + PLAY * 6.28);
+      float grainLine = smoothstep(0.53, 0.96, sin(annual + 0.39 * sin(annual * 2.0)));
+      vec3 wood = mix(c1, c0, lit) * (1.0 - 0.24 * grainLine);
+      wood = mix(wood, c2, 0.38 * lit * lit);
+      vec3 body = mix(glass, wood, p_grain);
+      float a = fillw(d, r);
+      if (p_slice > 0.0 && p_slice < 0.70) a *= 1.0 - fillw((hole - 0.295) * r, r * 0.12);
+      return vec4(body, a);
+    }
     if (p_layer < 1.5) {
       float z = sqrt(max(0.0, 1.0 - dist*dist));
       float lit = clamp(0.54*z + 0.36*v.y - 0.27*v.x + 0.21, 0.0, 1.0);

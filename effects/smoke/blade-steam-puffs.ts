@@ -44,6 +44,18 @@ export default defineEffect({
       colors: ['#ff7b42', '#903c57', '#ffdb77', '#fff4d4'],
       params: { count: 7, depth: 1.3, stagger: 0.22, rise: 6, radius: 0.15 }, speed: 1.28,
     },
+    leafMist: {
+      about: 'Three separate pale mint mist puffs rise in a row with no blade, for misting plant leaves.',
+      colors: ['#7fe0ae', '#2f6b53', '#c9ffe4', '#f4fff9'], objects: false,
+      params: { count: 3, radius: 0.17, rise: 3, spread: 1.05, stagger: 0.26, length: 1.6 },
+      parts: { steam: { size: 1.35 }, hiss: { size: 1.2 } }, speed: 0.72,
+    },
+    dousedEmbers: {
+      about: 'A sudden dense white steam cloud blooms off glowing coals as water quenches them.',
+      colors: ['#ff8a45', '#3a1a14', '#ffc46b', '#f6f3ec'],
+      params: { mold: 1, count: 8, radius: 0.17, rise: 2.8, spread: 1, stagger: 0.18, length: 1.5, depth: 1.32 },
+      parts: { steam: { size: 1.75, density: 1.5 }, hiss: { size: 1.35 } }, speed: 0.76,
+    },
   },
   build(fx) {
     const { count, radius, rise, spread, stagger, length, depth, mold } = fx.p;

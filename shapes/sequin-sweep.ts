@@ -5,10 +5,11 @@ export const foilRows = defineShape({
   name: 'sequin-foil-rows',
   about: 'Staggered rows of cupped, pierced foil discs with a raked reflection across their faces.',
   params: { columns: 11, rows: 6, pitch: 0.16, drape: 0.06, seed: 1, front: 0, slant: 0.38,
-    beam: 0.32, aperture: 0.17, open: 1, reflection: 0 },
+    beam: 0.32, aperture: 0.17, open: 1, reflection: 0, xCenter: 0, xHalf: 1, xMin: -2, xMax: 2 },
   glsl: `vec4 shape(vec2 uv) {
-  float wave = p_drape * sin(4.2 * uv.x + p_seed);
-  vec2 grid = vec2(uv.x, (uv.y - wave) / 0.88) / p_pitch;
+  float ux = p_xCenter + uv.x * p_xHalf;
+  float wave = p_drape * sin(4.2 * ux + p_seed);
+  vec2 grid = vec2(ux, (uv.y - wave) / 0.88) / p_pitch;
   float row = floor(grid.y + p_rows * 0.5);
   float count = p_columns - mod(row, 2.0);
   float col = floor(grid.x + count * 0.5);
@@ -16,6 +17,7 @@ export const foilRows = defineShape({
   vec2 cell = vec2(col + 0.5 - count * 0.5, row + 0.5 - p_rows * 0.5);
   vec2 centre = cell * p_pitch * vec2(1.0, 0.88);
   centre.y += p_drape * sin(4.2 * centre.x + p_seed);
+  if (centre.x < p_xMin || centre.x >= p_xMax) return vec4(c0, 0.0);
   float tip = hash21(cell + vec2(p_seed, 3.7));
   float turn = hash21(cell.yx - vec2(2.9, p_seed));
   float reveal = smoothstep(0.0, 0.78, p_open - 0.2 * turn);

@@ -112,6 +112,7 @@ function snowfall(fx: Fx<Params>, calm: boolean): void {
     ? { size: keys([0, 1], [0.42, 0.72], [0.68, 0]) }
     : { alpha: keys([0, 1], [0.45, 0.9], [0.95, 0]) };
 
+  const snowDepth = Math.min(10, fx.p.area * 0.55);
   // ---- 1. farFlakes: smaller, slower, dimmer background depth layer (life 3 s divides 3 s period).
   if (farFactor > 0) {
     const farFall: readonly [number, number] = [2.1 * stretch * pace, 2.7 * stretch * pace];
@@ -127,6 +128,8 @@ function snowfall(fx: Fx<Params>, calm: boolean): void {
       rate: farPerUnit * farFactor * spawnW * pace * k,
       life: PERIOD,
       from: { shape: 'box', w: spawnW, h: 0.7, at: [-drift / 2, up * (top + 0.4)] },
+      depth: snowDepth,
+      depthOffset: -snowDepth * 0.28,
       dir,
       spread: 0.1,
       speed: farFall,
@@ -159,6 +162,8 @@ function snowfall(fx: Fx<Params>, calm: boolean): void {
     rate: nearPerUnit * spawnW * pace * k,
     life: PERIOD / 2,
     from: { shape: 'box', w: spawnW, h: 0.7, at: [-drift / 2, up * (top + 0.4)] },
+    depth: snowDepth,
+    depthOffset: p => (p.r[2] - 0.5) * snowDepth * 0.4,
     dir,
     spread: 0.14,
     speed: nearFall,
@@ -285,6 +290,8 @@ function snowfall(fx: Fx<Params>, calm: boolean): void {
       rate: settleRate,
       life: PERIOD / 4,
       from: floorOrigin,
+      depth: snowDepth,
+      depthOffset: p => (p.r[2] - 0.5) * snowDepth * 0.4,
       dir: wind >= 0 ? -0.25 : Math.PI + 0.25,
       spread: 0.7,
       speed: [0.25, 0.7 * (0.5 + Math.abs(wind))],
@@ -358,6 +365,12 @@ export default defineEffect({
     fullScreen: {
       about: 'Snowfall across the entire 24 by 13.5 unit screen: play it centred on the view.',
       params: { area: 24, height: 13.5 },
+    },
+    greyGust: {
+      about: 'Windblown snowfall whose flakes start white and slowly turn ash-grey as the gust carries them along.',
+      colors: [{ at: 0, color: '#ffffff' }, { at: 0.35, color: '#e6e9ec' }, { at: 1, color: '#6c7278' }],
+      params: { wind: 0.85, sway: 0.55, density: 1.15, crystals: 0.7 },
+      glow: 0.55,
     },
   },
   source: 'snow/light-flurry',

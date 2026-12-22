@@ -41,11 +41,11 @@ export default defineEffect({
     const close = { p: { reach: tuck, width: tuck },
       alpha: keys([0, 1], [0.64, 1], [0.76, 0], [1, 0]) };
 
-    // The far tail hangs lower and takes the crest a beat later than the near one.
+    // The far tail hangs lower and takes the crest a beat later, separated in Z across the collar depth.
     for (const far of [true, false]) {
       const span = (0.26 + length * (far ? 0.71 : 1)) / 2;
       fx.shape(windScarf, {
-        name: far ? 'shortTail' : 'scarf', pos: [-span, 0], size: [span * 1.14, 1.42],
+        name: far ? 'shortTail' : 'scarf', facing: 'upright', pos: [-span, 0, far ? -0.18 : 0.18], size: [span * 1.14, 1.42],
         color: far ? 'primary' : 'accent', color2: far ? 'secondary' : 'primary', color3: 'core',
         p: { offset: 0.26 / span, phase: far ? 2.5 : 1.1, wave, twist: turn, gust: lift * (far ? 0.69 : 0.91),
           width: width * (far ? 0.68 : 1), drop: drop + (far ? 0.16 : 0), reach: 1 }, close,
@@ -57,19 +57,22 @@ export default defineEffect({
       const lane = 2 * i / (count - 1) - 1;
       const twist = fx.rand.angle();
       const span = (0.13 + hairLength * (0.93 + 0.09 * Math.cos(twist) - 0.11 * lane * lane)) / 1.94;
+      const z = lane * 0.28 + Math.sin(twist) * 0.14;
       fx.shape(windLock, {
-        name: 'hair', pos: [-span, 0.63], size: [span, 1.06],
+        name: 'hair', facing: 'upright', pos: [-span, 0.63, z], size: [span, 1.06],
         color: 'primary', color2: 'secondary', color3: 'core',
         p: { offset: 0.13 / span, phase: twist, wave, turn, fan, lane, reach: 1, bend: 0.105,
           width: (0.16 - 0.048 * Math.abs(lane)) * k, gust: lift * 0.72 }, close,
       });
     }
-    fx.shape(windProfile, { name: 'profile', pos: [0, 0.48], size: 0.82,
+    fx.shape(windProfile, { name: 'profile', facing: 'upright', pos: [0, 0.48, 0], size: 0.82,
       color: 'core', color2: 'secondary', color3: 'accent', p: { fold: 1 },
       close: { p: { fold: tuck }, alpha: close.alpha } });
-    fx.shape(windCollar, { name: 'collar', size: [0.57, 0.21 + 0.46 * width],
-      color: 'accent', color2: 'primary', color3: 'core',
-      close: { size: tuck } });
+    for (const [z, glow] of [[-0.16, 0], [-0.08, 0], [0, 0], [0.08, 0], [0.16, 0.5]] as const) {
+      fx.shape(windCollar, { name: 'collar', facing: 'upright', pos: [0, 0, z], size: [0.57, 0.21 + 0.46 * width],
+        color: 'accent', color2: 'primary', color3: 'core', glow,
+        close: { size: tuck } });
+    }
     fx.sound('whoosh', { volume: 0.34, pitch: 1.25 });
     fx.sound('sweep', { when: 'stop', volume: 0.19, pitch: 1.6 });
   },

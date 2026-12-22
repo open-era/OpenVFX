@@ -37,10 +37,21 @@ export default defineEffect({
     const size = keys([0, 0], [0.065, 2.15*k], [0.765, 2.15*k], [0.82, 1.91*k], [0.91, 0.73*k], [0.975, 0]);
     const head = (u: number) => Math.min(count + 0.7, u * fx.duration / winding * (count + 0.7));
     const p = { reach, radius, count, width: thickness, phase, head, slack: fx.reduced ? slack*0.18 : slack };
-    const common = { dur: fx.duration, size: [size, (u: number) => size(u) * 1.25 / 2.15] as const, rot, glow: 0 };
-    fx.shape(climbingCord, { ...common, name: 'underTurns', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, back: 1 } });
-    fx.shape(glovedForearm, { ...common, name: 'forearm', color: 'secondary', color2: 'primary', color3: 'accent', p: { reach, radius } });
-    fx.shape(climbingCord, { ...common, name: 'coils', color: 'primary', color2: 'accent', color3: 'core', p: { ...p, back: 0 } });
+    const common = { dur: fx.duration, size: [size, (u: number) => size(u) * 1.25 / 2.15] as const, rot, glow: 0, facing: 'upright' as const };
+    const zAt = (z: number) => (u: number): [number, number, number] => [0, 0, z * (size(u) / 2.15)];
+    // Layer rear rope turns, a six-slice thick gloved forearm, and front rope coils gripping the sleeve.
+    for (const z of [-0.31, -0.27, -0.23]) {
+      fx.shape(climbingCord, { ...common, name: 'underTurns', pos: zAt(z), color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, back: 1 } });
+    }
+    const armSlices: readonly [number, number][] = [
+      [-0.2, 0.86], [-0.15, 0.93], [-0.1, 0.97], [-0.05, 0.99], [0, 1], [0.05, 1],
+    ];
+    for (const [z, scale] of armSlices) {
+      fx.shape(glovedForearm, { ...common, name: 'forearm', pos: zAt(z), color: 'secondary', color2: 'primary', color3: 'accent', p: { reach, radius: radius * scale } });
+    }
+    for (const z of [0.09, 0.13, 0.17]) {
+      fx.shape(climbingCord, { ...common, name: 'coils', pos: zAt(z), color: 'primary', color2: 'accent', color3: 'core', p: { ...p, back: 0 } });
+    }
     fx.sound('hit', { at: winding, volume: 0.32, pitch: 0.74 });
     fx.signal('bound', winding);
   },

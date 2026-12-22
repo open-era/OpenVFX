@@ -86,6 +86,18 @@ export default defineEffect({
       },
       colors: ['#e0b870', '#48607a', '#ffd27d', '#fff0c8'], glow: 1.8,
     },
+    sketchedSag: {
+      about: 'A bare sketched cable drawn alone in space, pulled into a deep, slow sag by one heavy hanging load, with no pylons, ringing or rust flecks.',
+      colors: ['#efe9da', '#8a94a0', '#6d7c8c', '#fffdf4'],
+      params: { spanLength: 9, towerHeight: 5, cabinLoad: 1.6, cableTension: 0.6, cabinSize: 1.1, cabins: 1, sway: 1, twang: 0, flecks: 0, travel: 1 },
+      speed: 0.5,
+      parts: {
+        pylons: { off: true },
+        twang: { off: true },
+        flecks: { off: true },
+        cable: { size: 2.6 },
+      },
+    },
   },
   build(fx) {
     const span = fx.p.spanLength;

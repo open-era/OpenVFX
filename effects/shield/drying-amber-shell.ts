@@ -1,5 +1,5 @@
 import { defineEffect, clamp01, ease } from '../../core/index.ts';
-import { amberSkin, resinBead } from '../../shapes/drying-amber-shell.ts';
+import { amberSkin, buildAmberDomeSolid, resinBead } from '../../shapes/drying-amber-shell.ts';
 
 const duration = 2.2;
 type Parameter = 'radius' | 'height' | 'cure' | 'rim' | 'gloss' | 'beads' | 'beadSize' | 'ripples';
@@ -15,7 +15,7 @@ export default defineEffect({
   },
   events: ['spell.cast'],
   timing: 'once', duration, extent: 1.65, extentMax: 2.5,
-  kind: 'liquid', objects: [],
+  kind: 'creep', objects: [],
   params: {
     radius: { default: 1.24, min: 0.75, max: 1.7, about: 'Half width of the resin shell in units.' },
     height: { default: 1.13, min: 0.78, max: 1.28, about: 'Height relative to width, from a low blister to a tall cocoon.' },
@@ -30,6 +30,7 @@ export default defineEffect({
     honey: { about: 'A squat pool of thick honey sets slowly with fat beads.', params: { height: 0.8, beadSize: 0.1, cure: 0.69, gloss: 1.3, rim: 0.21 }, speed: 0.78 },
     jade: { about: 'A tall green lacquer cocoon hardens quickly around a target.', colors: ['#34db9c', '#09423f', '#a8ffd3'], params: { height: 1.27, cure: 0.36, beads: 4, rim: 0.08 } },
     garnet: { about: 'A deep red resin seal with a rippled edge traps many fine droplets.', colors: ['#ee4723', '#550b24', '#ffad52'], params: { beads: 16, beadSize: 0.045, ripples: 1, radius: 1.5 } },
+    waxSeal: { about: 'A broad amber wax coat hardens quickly into a satin shell with a fat rolled rim.', colors: ['#ffbf00', '#7a3e00', '#ffe3a0'], params: { radius: 1.42, height: 0.92, cure: 0.45, rim: 0.25, gloss: 0.7, beads: 5, beadSize: 0.085, ripples: 0.4 } },
   },
   build(fx) {
     const { radius, height, cure, rim, gloss, beads, beadSize, ripples } = fx.p as Record<Parameter, number>;
@@ -39,18 +40,24 @@ export default defineEffect({
     const scale = (u: number) => r * (0.35 + 0.65 * ease.outCubic(clamp01(u / 0.17)))
       * (1 - ease.smooth(clamp01((u - 0.76) / 0.21)));
     const half = (u: number) => scale(u) / 0.88;
-    const surface = { dur: duration, size: [half, (u: number) => height * half(u)] as const, glow: 0 };
+    const surface = { dur: duration, facing: 'upright' as const, size: [half, (u: number) => height * half(u)] as const, glow: 0 };
     const skin = { dry, rim, phase, ripples, gloss, drift: fx.reduced ? 0 : 1 };
+    fx.mesh({
+      name: 'resin', dur: duration, size: half, rot: 0, variation: 0,
+      geometry: buildAmberDomeSolid(height),
+      color: fx.recoloured('resin') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
+      rim: 0.4, emissive: 0.06, fallback: 'none',
+    });
     fx.shape(amberSkin, {
-      ...surface, name: 'resin', color: fx.recoloured('resin') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
+      ...surface, name: 'resin', pos: [0, 0, 0], color: fx.recoloured('resin') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
       p: { ...skin, layer: 0, tinted: fx.recoloured('resin') ? 1 : 0 },
     });
     fx.shape(amberSkin, {
-      ...surface, name: 'meniscus', color: 'gold', color2: 'secondary', color3: 'core',
+      ...surface, name: 'meniscus', pos: [0, 0, 0.025], color: 'gold', color2: 'secondary', color3: 'core',
       p: { ...skin, layer: 1, tinted: fx.recoloured('meniscus') ? 1 : 0 },
     });
     fx.shape(amberSkin, {
-      ...surface, name: 'gloss', color: fx.recoloured('gloss') ? 'primary' : 'gold', color2: 'gold', color3: 'core',
+      ...surface, name: 'gloss', pos: [0, 0, 0.05], color: fx.recoloured('gloss') ? 'primary' : 'gold', color2: 'gold', color3: 'core',
       p: { ...skin, layer: 2, tinted: fx.recoloured('gloss') ? 1 : 0 }, glow: 0.12 * fx.look.glow,
     });
 
@@ -58,7 +65,7 @@ export default defineEffect({
     const count = Math.round(beads * Math.sqrt(fx.intensity));
     for (let start = 0; start < count; start += 8) {
       fx.shape(resinBead, {
-        ...surface, name: 'beads', color: fx.recoloured('beads') ? 'primary' : 'gold',
+        ...surface, name: 'beads', pos: [0, 0, 0.075 + (start / 8) * 0.01], color: fx.recoloured('beads') ? 'primary' : 'gold',
         p: { start, count, phase, dry, beadSize, height },
       });
     }

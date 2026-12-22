@@ -2788,14 +2788,14 @@ function worldOptions(options: PlainStyle): PlainStyle {
 
 const optionCode = (options: PlainStyle, three: boolean): string[] => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (
   (k === 'theme' || k === 'element') && typeof v === 'string'
-  ? `${k}: ${three ? '' : 'OpenVFX.'}${k === 'theme' ? 'THEMES' : 'ELEMENTS'}.find((t) => t.id === '${v}')`
-  : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${JSON.stringify(v)}`));
+  ? `${k}: ${three ? '' : 'OpenVFX.'}${k === 'theme' ? 'ALL_THEMES' : 'ELEMENTS'}.find((t) => t.id === '${v}')`
+  : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${JSON.stringify(v).replaceAll('<', '\\u003c')}`));
 
 /**
  * The line of code that plays a match with everything inline (no index needed at run time): what `vfx.mjs find
  * --code` and the docs print. A pair plays as one combination through fx.compose. With a profile include the
  * setup too: the profile belongs on the host, not the play. Supply canvas, x and y, and use a fresh player name.
- * For three.js supply scene, camera, THREE, mountThree, neon, EFFECTS, x, y and z; install THEMES/ELEMENTS as needed.
+ * For three.js supply scene, camera, THREE, mountThree, neon, EFFECTS, x, y and z; install ALL_THEMES/ELEMENTS as needed.
  */
 export function playCode(match: Pick<Match, 'effect' | 'options' | 'needs' | 'target' | 'profile' | 'chain'> & { steps?: MatchStep[] }, fx = 'fx', profile = match.profile, host: 'canvas' | 'three' = 'canvas'): string {
   const three = host === 'three';

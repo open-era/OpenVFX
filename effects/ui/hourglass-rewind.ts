@@ -48,15 +48,22 @@ export default defineEffect({
     const face = (u: number) => 1.16 * r * ease.outCubic(clamp01(u / 0.16)) * close(u);
     const draw = (u: number) => ease.smooth(clamp01((u - 0.18) / (turn + 0.045)));
 
+    // The dial stands at the back, the rewind arrows sweep in front of it, and the hourglass turns in front of both
+    // with its cage standing proud of the glass and sand.
     fx.shape(rewindSweep, { name: 'dial', size: face, color: 'secondary', color2: 'primary',
+      facing: 'upright', pos: [0, 0, -0.16 * r],
       p: { dial: 1, ticks, weight, phase } });
     fx.shape(rewindSweep, { name: 'arrows', size: face, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.26,
+      facing: 'upright', pos: [0, 0, -0.11 * r],
       p: { sweep, weight, phase: u => phase + 0.57 + (calm ? 0.16 : tilt) * progress(u) } });
     fx.shape(rewindTimer, { name: 'glass', size: body, rot, color: 'primary', color2: 'core', color3: 'core',
+      facing: 'upright', pos: [0, 0, 0],
       p: { breadth } });
     fx.shape(rewindTimer, { name: 'sand', size: body, rot, color: 'accent', color2: 'secondary', color3: 'core',
+      facing: 'upright', pos: [0, 0, 0.005 * r],
       p: { layer: 1, breadth, draw, load, grain } });
     fx.shape(rewindTimer, { name: 'frame', size: body, rot, color: 'primary', color2: 'secondary', color3: 'accent',
+      facing: 'upright', pos: [0, 0, 0.07 * r],
       p: { layer: 2, breadth, stock } });
     fx.signal('upright', (land + 0.105) * fx.duration);
     fx.sound('hit', { at: land * fx.duration, pitch: 1.6, volume: 0.26 });

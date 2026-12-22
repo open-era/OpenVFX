@@ -165,6 +165,17 @@ export default defineEffect({
       params: { radius: 0.25, count: 2, level: 0.51, ripple: 0.009, current: 9, bubbleSize: 0.074 },
       speed: 0.78, colors: ['#49dbab', '#14695c', '#c5ff92'],
     },
+    groundFlood: {
+      about: 'Murky groundwater creeps slowly up a broad gauge until the column is nearly full.',
+      params: { radius: 0.44, height: 0.82, level: 0.94, fillTime: 0.73, ripple: 0.012, count: 4, bubbleSize: 0.038, current: 9 },
+      speed: 0.62, colors: ['#6f9a5b', '#234236', '#b6d987', '#eefbe0'],
+    },
+    dyeStreams: {
+      about: 'Three slender glass tubes hold smooth parallel dye streams rising side by side in vivid colour.',
+      params: { tubes: 3, radius: 0.27, height: 0.82, level: 0.9, fillTime: 0.7, ripple: 0.006, count: 2, bubbleSize: 0.03, current: 10 },
+      parts: { bubbles: { off: true } },
+      colors: ['#ff2d95', '#4a1fa8', '#5ffbf1', '#fff7e0'],
+    },
   },
   build(fx) { fillTube(fx, false); },
   reduced(fx) { fillTube(fx, true); },

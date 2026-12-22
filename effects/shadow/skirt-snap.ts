@@ -40,17 +40,22 @@ export default defineEffect({
     const drape = { ...cut, swing: (u: number) => swing * sweep(u), wave: (u: number) => 1.45 * sweep(u) };
     const scale = (u: number) => reach * open(u);
     const delayed = (u: number) => sweep(Math.max(0, u - lag));
+    // Upright skirt stack: trailing cast shadow behind the pleated cloth and proud stitched hem.
     fx.shape(skirtFold, {
-      name: 'shadow', dur: duration, size: scale, glow: 0,
+      name: 'shadow', dur: duration, size: scale, pos: [0, 0, -0.16], facing: 'upright', glow: 0,
       color: fx.recoloured('shadow') ? 'primary' : 'dark', color2: 'secondary',
       p: { ...cut, pass: 0, swing: u => swing * delayed(u), wave: u => 1.45 * delayed(u), offset: u => cast * flick(u) },
     });
+    for (const z of [-0.04, 0]) {
+      fx.shape(skirtFold, {
+        name: 'skirt', dur: duration, size: scale, pos: [0, 0, z], facing: 'upright', glow: 0,
+        color: 'primary', color2: 'secondary', color3: 'accent',
+        p: { ...drape, pass: 1 },
+      });
+    }
     fx.shape(skirtFold, {
-      name: 'skirt', dur: duration, size: scale, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { ...drape, pass: 1 },
-    });
-    fx.shape(skirtFold, {
-      name: 'hem', dur: duration, size: scale, glow: 0, color: 'accent', color2: 'primary', p: { ...drape, pass: 2 },
+      name: 'hem', dur: duration, size: scale, pos: [0, 0, 0.045], facing: 'upright', glow: 0,
+      color: 'accent', color2: 'primary', p: { ...drape, pass: 2 },
     });
     fx.sound('whoosh', { at: 0.28 });
   },
@@ -58,9 +63,11 @@ export default defineEffect({
     const { size, folds, spread, ripple, cast, trim } = fx.p;
     const rest = { folds: Math.round(folds), spread, ripple, trim };
     const scale = (u: number) => size * Math.sqrt(fx.intensity) * open(u);
-    fx.shape(skirtFold, { name: 'shadow', dur: duration, size: scale, color: fx.recoloured('shadow') ? 'primary' : 'dark', color2: 'secondary', glow: 0, p: { ...rest, pass: 0, offset: cast } });
-    fx.shape(skirtFold, { name: 'skirt', dur: duration, size: scale, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...rest, pass: 1 } });
-    fx.shape(skirtFold, { name: 'hem', dur: duration, size: scale, color: 'accent', color2: 'primary', glow: 0, p: { ...rest, pass: 2 } });
+    fx.shape(skirtFold, { name: 'shadow', dur: duration, size: scale, pos: [0, 0, -0.16], facing: 'upright', color: fx.recoloured('shadow') ? 'primary' : 'dark', color2: 'secondary', glow: 0, p: { ...rest, pass: 0, offset: cast } });
+    for (const z of [-0.04, 0]) {
+      fx.shape(skirtFold, { name: 'skirt', dur: duration, size: scale, pos: [0, 0, z], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...rest, pass: 1 } });
+    }
+    fx.shape(skirtFold, { name: 'hem', dur: duration, size: scale, pos: [0, 0, 0.045], facing: 'upright', color: 'accent', color2: 'primary', glow: 0, p: { ...rest, pass: 2 } });
     fx.sound('whoosh', { at: 0.28 });
   },
 });

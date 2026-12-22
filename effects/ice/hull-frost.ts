@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
 import { burst } from '../../shapes/basic.ts';
-import { frostSkiff, iceNeedle, packIce } from '../../shapes/hull-frost.ts';
+import { buildSkiffSolid, frostSkiff, iceNeedle, packIce } from '../../shapes/hull-frost.ts';
 
 type Control = 'radius' | 'beam' | 'rim' | 'count' | 'reach' | 'fork' | 'freezeTime' | 'shine';
 const duration = 2.8;
@@ -47,12 +47,21 @@ export default defineEffect({
     const n = Math.round(count);
     const light = fx.look.edge > 0.2 ? 0.22 : 0;
     const envelope = (u: number) => r * ease.smooth(clamp01(Math.min(u / 0.085, (0.97 - u) / 0.16)));
+    const skiffSolid = buildSkiffSolid(beam);
+    fx.mesh({
+      name: 'hull', dur: duration, pos: [0, 0, 0], geometry: skiffSolid,
+      size: envelope, variation: 0,
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      rim: 0.45, emissive: fx.look.solid ? 0.04 : 0.14, fallback: 'none',
+    });
     fx.shape(frostSkiff, {
-      name: 'hull', size: envelope, dur: duration, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'hull', space: 'ground', pos: u => [0, 0, 0.145 * envelope(u)], size: envelope, dur: duration,
+      color: 'secondary', color2: 'primary', color3: 'accent',
       p: { beam }, glow: 0,
     });
     fx.shape(packIce, {
-      name: 'ice', size: envelope, dur: duration, color: 'secondary', color2: 'primary', color3: 'core',
+      name: 'ice', space: 'ground', pos: [0, 0, 0.025], size: envelope, dur: duration,
+      color: 'secondary', color2: 'primary', color3: 'core',
       p: { beam, rim, grain, front: u => Math.min((u * duration - 0.12) / freezeTime, (2.42 - u * duration) / 0.46, 1.34) },
       glow: light * 0.45,
     });
@@ -72,8 +81,8 @@ export default defineEffect({
         const grow = (u: number) => ease.smooth(clamp01(Math.min(u * (end - at) / (0.26 + 0.32 * len), (1 - u) * (end - at) / 0.36)));
         const size = (u: number) => r * len * 0.56 * grow(u);
         fx.shape(iceNeedle, {
-          name: 'ferns', at, dur: end - at, size: u => 1.25 * size(u),
-          pos: u => [r * x + nx * (root * r + 0.93 * size(u)), r * side * y + ny * (root * r + 0.93 * size(u))],
+          name: 'ferns', space: 'ground', at, dur: end - at, size: u => 1.25 * size(u),
+          pos: u => [r * x + nx * (root * r + 0.93 * size(u)), r * side * y + ny * (root * r + 0.93 * size(u)), 0.04 + 0.06 * grow(u)],
           rot: Math.atan2(ny, nx) - Math.PI / 2, color: 'primary', color2: 'accent', color3: 'core',
           glow: light, p: { growth: u => 0.68 + 0.32 * grow(u), weight: fx.rand.range(0.15, 0.207), fork },
         });
@@ -82,11 +91,11 @@ export default defineEffect({
           const flash = Math.min(0.42, (end - at) * 0.57);
           const delay = Math.min(0.22, (end - at) * 0.27);
           fx.shape(burst, {
-            name: 'glints', at: at + delay, dur: flash,
+            name: 'glints', space: 'ground', facing: 'camera', at: at + delay, dur: flash,
             pos: u => {
               const t = (delay + flash * u) / (end - at);
               const tip = root * r + size(t) * 1.78 * (0.68 + 0.32 * grow(t));
-              return [r * x + nx * tip, r * side * y + ny * tip];
+              return [r * x + nx * tip, r * side * y + ny * tip, 0.14];
             },
             size: keys([0, 0], [0.34, peak], [1, 0]), color: 'accent', color2: 'core', glow: light * 2,
             p: { spikes: 4, jitter: 0, inner: 0.18, sharp: 2.8 },

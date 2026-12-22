@@ -31,8 +31,8 @@ function clatter(calm: boolean) {
 
     // Deposit two tracks in table coordinates. The advancing edge shares the bowls' contact path.
     fx.shape(spoonOxide, {
-      name: 'tarnish', dur: duration, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-      pos: [x(0.5),0], size: [u => 0.54*run*smooth((0.96-u)/0.06),u => high*smooth((0.96-u)/0.06)],
+      name: 'tarnish', facing: 'upright', dur: duration, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      pos: [x(0.5), 0, -0.05 * k], size: [u => 0.54*run*smooth((0.96-u)/0.06),u => high*smooth((0.96-u)/0.06)],
       p: { head: last, tail: first, span: run/high, base: base/high, gap: gap/high, beats, phase,
         breadth: u => k*width*open(u)*dry(u)/high, drift: k/high },
     });
@@ -40,7 +40,7 @@ function clatter(calm: boolean) {
       const scar = fx.rand.range(0,6.28);
       fx.ribbon({
         name: 'scratches', dur: duration, head: last, tail: first, segments: 90,
-        path: s => [x(s),drift(s)+side*(base+gap*swing(s)+k*width*(0.91+0.08*Math.sin(43*s+scar)))],
+        path: s => [x(s), drift(s)+side*(base+gap*swing(s)+k*width*(0.91+0.08*Math.sin(43*s+scar))), (side*0.025-0.01)*k],
         width: u => k*width*0.29*open(u)*dry(u), taper: s => Math.max(0,Math.sin(31*s+scar)+0.33),
         color: side < 0 ? 'secondary' : 'accent', glow: 0,
       });
@@ -48,12 +48,13 @@ function clatter(calm: boolean) {
     for (const side of [-1,1]) {
       const angle = (u: number) => bias-side*splay*(calm ? 0.54 : 0.48+0.6*(1-swing(advance(u))));
       fx.shape(clatteringSpoon, {
-        name: side < 0 ? 'lowerSpoon' : 'upperSpoon', dur: duration,
+        name: side < 0 ? 'lowerSpoon' : 'upperSpoon', facing: 'upright', dur: duration,
         size: [size,u => 0.36*size(u)], rot: angle, glow: 0,
         pos: u => {
           const s = advance(u);
           return [x(s)-0.57*size(u)*Math.cos(angle(u)),
-            drift(s)+side*(base+gap*swing(s))-0.57*size(u)*Math.sin(angle(u))];
+            drift(s)+side*(base+gap*swing(s))-0.57*size(u)*Math.sin(angle(u)),
+            side*(0.05+0.12*swing(s))*k];
         },
         color: side < 0 ? 'secondary' : 'primary', color2: side < 0 ? 'primary' : 'secondary', color3: 'core',
         p: { breadth: bowl, roll: u => side*(2*swing(advance(u))-1), stain: u => 0.88*smooth(moving(u)) },
@@ -68,7 +69,7 @@ function clatter(calm: boolean) {
       for (const side of [-1,1]) {
         fx.ribbon({
           name: 'clacks', at, dur: 0.17, segments: 6, head: ease.outCubic, tail: u => u*u,
-          path: t => [x(hit)+r*0.22+reach*t, drift(hit)+side*r*(0.034+0.25*t)],
+          path: t => [x(hit)+r*0.22+reach*t, drift(hit)+side*r*(0.034+0.25*t), 0.06*k+side*0.24*k*t],
           width: u => 0.115*r*(1-u*u), taper: t => 1.25-t, color: ['core','accent'], glow: 0.12,
         });
       }
@@ -84,7 +85,7 @@ export default defineEffect({
     en: ['clattering spoons leaving tarnish streaks', 'spoons clacking together', 'tarnished silverware skid marks', 'cutlery scraping a table'],
     zh: ['汤匙碰撞留下氧化黑痕', '勺子叮当作响', '银器拖痕', '餐具刮过桌面'],
   },
-  kind: 'trail', objects: ['lowerSpoon','upperSpoon'], events: ['hit.light'], timing: 'once', duration,
+  kind: 'trail', objects: ['lowerSpoon', 'upperSpoon'], events: ['hit.light'], timing: 'once', duration,
   extent: 2.78, extentMax: 3.55,
   params: {
     radius: { default: 1.04, min: 0.81, max: 1.28, about: 'Half the length of each spoon and the reach of its knock.' },
@@ -100,6 +101,7 @@ export default defineEffect({
     teaspoons: { about: 'Small teaspoons chatter rapidly, leaving narrow scratches.', speed: 1.24, params: { radius: 0.82, count: 4, width: 0.14, spread: 0.23 } },
     verdigris: { about: 'Old copper spoons drag a thick green patina across the table.', colors: ['#c38756','#1a6459','#65ecc6','#fff1d5'], params: { width: 0.32, linger: 0.8, bowl: 1.19 } },
     servingPair: { about: 'Large serving spoons knock twice in a wide slow sweep.', speed: 0.8, params: { count: 2, radius: 1.26, splay: 0.73, spread: 0.6, travel: 3.8 } },
+    darkRain: { about: 'Raindrops patter down in a quick narrow scrape, leaving long dark tarnish trails on wet steel.', colors: ['#93b3cc','#2c4359','#c4eeff','#ffffff'], speed: 1.38, params: { count: 4, radius: 0.92, width: 0.17, spread: 0.26, linger: 0.79, splay: 0.34, travel: 2.8 } },
   },
   build: clatter(false), reduced: clatter(true),
 });

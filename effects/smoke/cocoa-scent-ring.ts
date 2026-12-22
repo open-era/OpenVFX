@@ -43,7 +43,7 @@ export default defineEffect({
       const name = inner ? 'wake' : 'aroma';
       const tinted = fx.recoloured(name);
       fx.shape(cocoaVeil, {
-        name, at: inner ? 0.11 : 0, dur: inner ? 1.28 : 1.54,
+        name, space: 'ground', pos: [0, 0, inner ? 0.02 : 0.06], at: inner ? 0.11 : 0, dur: inner ? 1.28 : 1.54,
         size: R * 1.34,
         color: tinted ? 'primary' : 'gold', color2: tinted ? 'secondary' : 'gold', color3: tinted ? 'accent' : 'core',
         alpha: flat ? 1 : u => (inner ? 0.45 : 0.91) * smooth(u / 0.12) * smooth((0.96 - u) / 0.57),
@@ -66,7 +66,7 @@ export default defineEffect({
       const dur = 0.85 + 0.28 * fx.rand.next();
       const arc = (0.5 + fx.rand.next() * 0.35) * Math.min(1, 6 / n);
       fx.ribbon({
-        name: 'wisps', at, dur, segments: 32,
+        name: 'wisps', space: 'ground', at, dur, segments: 32,
         color: painted ? ['secondary', 'primary', 'accent'] : ['gold', 'gold', 'core'],
         width: u => R * width * 0.85 * Math.sin(Math.PI * u) ** 1.2,
         taper: s => Math.sin(s * Math.PI) ** 0.58,
@@ -76,7 +76,8 @@ export default defineEffect({
           const turn = tip * 4.6;
           const a = angle + hand * (travel * u * 0.4 + arc * (s - 0.31 * tip) + 0.072 * curl * Math.sin(turn));
           const r = R * (reach((at + u * dur) / 1.54) + width * (-0.14 + 1.27 * s + 0.46 * curl * (1 - Math.cos(turn))));
-          return [Math.cos(a) * r, Math.sin(a) * r];
+          const z = 0.06 + 0.36 * s * (0.4 + 0.6 * u) + 0.07 * curl * Math.sin(turn);
+          return [Math.cos(a) * r, Math.sin(a) * r, z];
         },
       });
     }

@@ -53,17 +53,23 @@ export default defineEffect({
     const p = fx.p;
     const k = Math.sqrt(fx.intensity);
     const scale = 2.15 * k;
+    const depthSpread = fx.rand.range(0.85, 1.2);
     const size = (u: number) => scale * (0.66 + 0.34 * settle(u / 0.1)) * (1 - settle((u - 0.84) / 0.15));
     const load = (u: number) => 0.22 + 0.42 * settle(u / 0.23) + 0.36 * settle((u - 0.24) / 0.19);
-    for (let j = 0; j < 9; j++) {
+    for (let j = 0; j < 3; j++) {
       fx.sprites({
-        name: 'flurries', sprite: 'mote', count: p.count * fx.intensity / 9, emit: 1.92,
-        at: 0.037 * ((j * 5) % 9), from: { shape: 'point', at: [(j - 4) * 0.425 * k, 2 * k] },
+        name: 'flurries', sprite: 'mote', count: p.count * fx.intensity / 3, emit: 1.92,
+        at: 0.08 * j, from: { shape: 'line', from: [-1.7 * k, 2 * k], to: [1.7 * k, 2 * k] },
         life: [0.76, 1.15], dir: 0, spread: 2.8, speed: [0.06, 0.32], gravity: 5.2 * k,
         size: [0.05 * k, 0.092 * k], sizeOver: u => settle(u / 0.12) * (1 - settle((u - 0.64) / 0.36)),
         color: ['core', 'accent'], glow: 0.16,
+        depthOffset: pt => (pt.r[3] - 0.5) * 2.1 * depthSpread * (0.3 + pt.u),
       });
     }
+    const planes = [
+      { facing: 'upright' as const, snowPos: [0, 0, 0.02] as const },
+      { facing: [1, 0, 0] as const, snowPos: [0.02, 0, 0] as const },
+    ];
     for (let i = 0; i < 3; i++) {
       const level = 0.49 - 0.35 * i;
       const span = p.span * (0.53 + 0.235 * i);
@@ -76,14 +82,19 @@ export default defineEffect({
         return p.sag * (0.68 + 0.16 * i) * (load(u - 0.018 * i) - 0.86 * p.slip * rebound);
       };
       const branch = { span, level, phase, bend, fringe: p.fringe * (0.74 + 0.13 * i) };
-      fx.shape(pineTier, {
-        name: 'boughs', dur: duration, size, color: 'secondary', color2: 'primary', color3: 'accent',
-        glow: 0, p: branch,
-      });
-      fx.shape(pineTier, {
-        name: 'snowpack', dur: duration, size, color: 'primary', color2: 'accent', color3: 'core', glow: 0,
-        p: { ...branch, snow: 1, slip: shift, depth: u => p.depth * load(u - 0.018 * i) * (0.87 + 0.065 * i) },
-      });
+      for (const plane of planes) {
+        fx.shape(pineTier, {
+          name: 'boughs', dur: duration, size, facing: plane.facing,
+          color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: branch,
+        });
+      }
+      for (const plane of planes) {
+        fx.shape(pineTier, {
+          name: 'snowpack', dur: duration, size, facing: plane.facing, pos: plane.snowPos,
+          color: 'primary', color2: 'accent', color3: 'core', glow: 0,
+          p: { ...branch, snow: 1, slip: shift, depth: u => p.depth * load(u - 0.018 * i) * (0.87 + 0.065 * i) },
+        });
+      }
       const breakAt = release + 0.088;
       for (const side of [-1, 1]) {
         const a = phase + (side > 0 ? 2.4 : 0);
@@ -95,6 +106,7 @@ export default defineEffect({
           life: [0.27, 0.51], speed: [0.16 * k, 0.76 * k], dir: side > 0 ? 0 : Math.PI, spread: 0.56,
           gravity: 6.8 * k, size: [0.048 * k, (0.09 + 0.12 * p.slip) * k], sizeOver: fall(0.38),
           color: ['core', 'accent', 'primary'], glow: 0,
+          depthOffset: pt => (pt.r[3] - 0.5) * 0.9 * depthSpread * (0.2 + pt.u),
         });
       }
     }

@@ -17,7 +17,7 @@ export default defineEffect({
   events: ['water.splash'], elemental: true,
   timing: 'loop', duration: 3, release: 0.65,
   extent: 2.72, extentMax: 3.65, center: [1.08, -0.32],
-  kind: 'trail', objects: ['buoy'],
+  kind: 'reflect', objects: ['buoy'],
   params: {
     radius: { default: 0.76, min: 0.55, max: 0.97, about: 'Half-size of the striped marker and its waterline.' },
     length: { default: 3.46, min: 2.1, max: 4.48, about: 'Downstream reach of the two foam tongues.' },
@@ -36,6 +36,10 @@ export default defineEffect({
     portMarker: { about: 'A broad red port marker in deep blue water marks a turning point.',
       colors: ['#20bed4', '#164b94', '#82f1ed', '#eeffff'], parts: { buoy: { colors: { accent: '#f43827', secondary: '#822237', core: '#fff2d5' } } },
       params: { radius: 0.95, stripe: 0.27, spread: 0.88 } },
+    hoverWake: { about: 'A fast white hovercraft wake banks in a wide curved spray with no marker in sight.',
+      colors: ['#ffffff', '#9ddcff', '#f2fbff', '#ffffff'], speed: 1.55, intensity: 1.15, glow: 0.42,
+      parts: { buoy: { off: true }, wake: { size: 1.12 }, foam: { size: 1.15 } },
+      params: { length: 4.35, bend: 1.9, spread: 0.92, width: 0.4, count: 13, bob: 0.03, stripe: 0.19 } },
   },
   build(fx) {
     const { radius, length, bend, spread, width, count, bob, stripe } = fx.p as Record<

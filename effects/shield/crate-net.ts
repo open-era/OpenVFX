@@ -39,12 +39,15 @@ export default defineEffect({
     const progress = (u: number) => Math.max(0, Math.min(1, (u * 1.8 - 0.12) / wrap));
     const net = (u: number) => box(u) * (1.025 + slack * (1 - ease.out(progress(u))));
     fx.shape(cargoBoards, {
-      name: 'crate', size: box, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'crate', pos: [0, 0, 0], facing: 'upright', size: box, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { rail },
     });
-    for (const name of ['mesh', 'knots'] as const) {
+    // The net and knots hover forward while loose, then cinch tightly onto the upright crate plane in 3D.
+    for (const [name, zBase, zSlack] of [['mesh', 0.045, 0.65], ['knots', 0.075, 0.72]] as const) {
       fx.shape(bindingNet, {
-        name, size: net, color: fx.recoloured(name, true) ? 'primary' : 'core', color2: name === 'mesh' ? 'secondary' : 'primary', color3: 'accent',
+        name, facing: 'upright', size: net,
+        pos: (u: number): [number, number, number] => [0, 0, box(u) * (zBase + slack * zSlack * (1 - ease.out(progress(u))))],
+        color: fx.recoloured(name, true) ? 'primary' : 'core', color2: name === 'mesh' ? 'secondary' : 'primary', color3: 'accent',
         glow: name === 'mesh' ? 0.54 : 0.85,
         p: {
           cells: Math.round(cells), cord, knots: name === 'knots' ? 1 : 0,
@@ -54,14 +57,16 @@ export default defineEffect({
         },
       });
     }
-    for (const [x, y] of [[-0.75, -0.49], [0.3, -0.7], [0.75, -0.46]] as const) {
+    for (const [x, y, zCorner] of [[-0.75, -0.49, 0.04], [0.3, -0.7, 0.24], [0.75, -0.46, -0.1]] as const) {
       for (let i = 0; i < 4; i++) {
-        const angle = i * Math.PI * 0.5 + 0.22;
+        const angle = i * Math.PI * 0.5 + 0.22 + fx.rand.range(-0.08, 0.08);
+        const zDir = (i % 2 ? 0.14 : -0.11);
         fx.ribbon({
           name: 'sparks', at: wrap + 0.07, dur: 0.29, color: ['core', 'accent'], glow: 0.82,
           path: (s, u) => {
-            const length = (i % 2 ? 0.18 : 0.13) * s * ease.outCubic(Math.min(1, u * 4));
-            return [r * (1.025*x + length*Math.cos(angle)), r * (1.025*y + length*Math.sin(angle))];
+            const grow = s * ease.outCubic(Math.min(1, u * 4));
+            const length = (i % 2 ? 0.18 : 0.13) * grow;
+            return [r * (1.025*x + length*Math.cos(angle)), r * (1.025*y + length*Math.sin(angle)), r * (zCorner + zDir * grow)];
           },
           width: u => 0.046*r*fall(0.13)(u), taper: s => 1-s,
         });

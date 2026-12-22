@@ -36,14 +36,25 @@ export default defineEffect({
     const grain = fx.rand.range(0, 36);
     const tilt = fx.rand.range(-0.055, 0.055);
     const front = (u: number) => Math.max(-1.55, Math.min(1.55, (u - 0.46) * 3.1 / soak));
-    for (const [layer, name] of [[0, 'shell'], [1, 'patina'], [2, 'straps'], [3, 'hardware']] as const) {
+    const emit = (name: string, layer: number, zf: number) => {
       const natural = !fx.recoloured(name);
       fx.shape(casePatina, {
-        name, size, rot: tilt, dur: 2.6, glow: 0,
+        name, size, rot: tilt, dur: 2.6, glow: 0, facing: 'upright',
+        pos: (u) => [0, 0, zf * size(u)],
         color: natural ? 'gold' : 'primary', color2: 'secondary', color3: 'accent',
         p: { layer, height, strap, spacing, stitches: Math.round(stitches), spread, front, grain, natural: natural ? 1 : 0 },
       });
+    };
+    // Painter's order from back to front so depth-write-free layers never show through the suitcase face.
+    emit('hardware', 3, -0.118);
+    emit('straps', 2, -0.112);
+    for (const zf of [-0.10, -0.05, 0, 0.05, 0.10]) {
+      emit('shell', 0, zf);
+      emit('patina', 1, zf + 0.004);
+      if (zf === 0) emit('hardware', 4, 0);
     }
+    emit('straps', 2, 0.112);
+    emit('hardware', 3, 0.118);
     fx.sound('hit', { at: 0.19, volume: 0.13, pitch: 1.25 });
     fx.sound('whoosh', { at: 2.6 * (0.46 - soak * 0.32), volume: 0.12, pitch: 0.78 });
   },

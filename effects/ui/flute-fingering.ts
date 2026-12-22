@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { fluteKey, fluteNote, fluteTouches, fluteTube, fluteWell } from '../../shapes/flute-fingering.ts';
+import { buildFluteSolid, fluteKey, fluteNote, fluteTouches, fluteTube, fluteWell } from '../../shapes/flute-fingering.ts';
 
 // Each step counts open holes from the foot. The low note covers all six.
 const phrase = [0, 2, 4, 3, 5, 2, 0];
@@ -47,16 +47,25 @@ export default defineEffect({
     const row = { first: -0.346, gap: 0.201, split: 0.042 };
     const x = (i: number) => span * (row.first + row.gap * i + (i >= 3 ? row.split : 0));
     const grain = fx.rand.next();
+    const liftY = tube * 0.96;
+    const faceZ = tube * 0.56;
+    fx.mesh({
+      name: 'flute', dur: fx.duration, geometry: buildFluteSolid(span, tube, binding),
+      pos: [0, 0, liftY], rot: 0, variation: 0, size: body,
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.55, emissive: 0, fallback: 'none',
+    });
     fx.shape(fluteTube, {
-      name: 'flute', dur: fx.duration, size: [u => span * Math.sqrt(body(u)), u => tube * body(u)],
+      name: 'flute', dur: fx.duration, facing: 'upright', pos: [0, liftY, 0],
+      size: [u => span * Math.sqrt(body(u)), u => tube * body(u)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { binding, grain },
     });
-    for (let i = 0; i < 6; i++) {
-      fx.shape(fluteWell, {
-        name: 'holes', dur: fx.duration, pos: u => [x(i) * Math.sqrt(body(u)), 0], size: u => r * body(u),
-        color: 'accent', color2: 'core', color3: 'secondary', glow: 0,
-      });
-    }
+    fx.shape(fluteWell, {
+      name: 'holes', dur: fx.duration, facing: 'upright',
+      pos: u => [0, liftY, (faceZ + 0.015) * body(u)],
+      size: [u => span * Math.sqrt(body(u)), u => tube * body(u)],
+      color: 'accent', color2: 'core', color3: 'secondary', glow: 0,
+      p: { row: 1, ...row, holeR: u => (r / span) * Math.sqrt(Math.max(0.01, body(u))), aspect: u => span / (tube * Math.sqrt(Math.max(0.01, body(u)))) },
+    });
 
     const count = Math.round(notes);
     const beat = (fx.duration * 0.84) / count;
@@ -67,26 +76,28 @@ export default defineEffect({
       const open = j === count - 1 ? 0 : j === 6 ? 1 : phrase[j]!;
       const at = 0.145 + beat * j;
       const drift = (fx.rand.next() - 0.5) * 0.42;
+      const noteZ = (fx.rand.next() - 0.5) * 0.55;
       const finger = 5 - open;
       fx.sound('chime', { at, pitch: 0.79 * 2 ** (intervals[open]! / 12), volume: 0.43 });
       for (let i = 0; i <= finger; i++) {
         fx.shape(fluteKey, {
-          name: 'fingering', at, dur: beat * sustain, pos: [x(i), 0],
-          size: u => r * blink(u) * (calm ? 1.1 : 1.26 + 0.18 * (1 - u) ** 3),
+          name: 'fingering', at, dur: beat * sustain, facing: 'upright', pos: [x(i), liftY, faceZ + 0.032],
+          size: u => 1.8 * r * blink(u) * (calm ? 1.1 : 1.26 + 0.18 * (1 - u) ** 3),
           color: 'core', color2: 'accent', color3: 'primary', glow: calm ? 0 : 0.28,
           p: { attack: u => calm || fx.look.solid > 0 ? 0 : (1 - u) ** 2 },
         });
       }
       fx.shape(fluteTouches, {
-        name: 'touches', at, dur: beat * sustain, pos: [0, -tube * 0.91],
+        name: 'touches', at, dur: beat * sustain, facing: 'upright', pos: [0, liftY - tube * 0.91, faceZ * 0.6],
         size: [span, u => r * 0.5 * blink(u)],
         color: 'primary', color2: 'accent', glow: 0,
         p: { ...row, last: finger, radius: u => 0.5 * r / span * Math.max(0.01, blink(u)) },
       });
       fx.shape(fluteNote, {
-        name: 'notation', at, dur: beat * 1.05,
+        name: 'notation', at, dur: beat * 1.05, facing: 'upright',
         pos: u => [x(finger) + k * drift * (calm ? 0 : u),
-          tube * 0.6 + k * (noteSize * 0.75 + lift * (calm ? 0.27 : 1 - (1 - u) ** 2))],
+          liftY + tube * 0.6 + k * (noteSize * 0.75 + lift * (calm ? 0.27 : 1 - (1 - u) ** 2)),
+          noteZ + k * drift * 0.4 * (calm ? 0 : u)],
         size: u => k * noteSize * mark(u), rot: u => calm ? 0 : drift * (1 - 2 * u),
         color: 'accent', color2: 'primary', glow: 0.12,
       });

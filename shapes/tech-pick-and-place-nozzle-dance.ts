@@ -10,7 +10,7 @@ import { defineShape } from '../core/define.ts';
 export const fluxDishPool = defineShape({
   name: 'flux-dish-pool',
   about: 'A shallow circular dish of glossy amber flux with a metallic rim and overhead-lamp specular crescent.',
-  params: { scale: 1, gloss: 1, disturb: 0, px: 0 },
+  params: { scale: 1, gloss: 1, disturb: 0, px: 0, noHalo: 0, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
   float sc = clamp(p_scale, 0.0, 1.0);
   float hard = step(0.5, p_px);
@@ -44,7 +44,7 @@ export const fluxDishPool = defineShape({
   // Depth shading across the dish bowl: richer in the centre, deeper near the rim.
   float bowlDepth = smoothstep(0.12, poolR, r);
   float edgeFade = 1.0 - smoothstep(0.80, 0.94, r);
-  float haloAmt = (1.0 - cel) * halo(max(dOuter, 0.0), 0.14) * 0.45 * edgeFade;
+  float haloAmt = (1.0 - p_noHalo) * (1.0 - cel) * halo(max(dOuter, 0.0), 0.14) * 0.45 * edgeFade;
 
   float a = clamp(max(outerMask, haloAmt), 0.0, 1.0);
   if (a <= 0.002) return vec4(c0, 0.0);
@@ -56,7 +56,7 @@ export const fluxDishPool = defineShape({
   float gAmt = clamp(p_gloss, 0.25, 1.9);
   poolCol = mix(poolCol, c2, clamp(glossMask * 0.65 * gAmt + dotMask * 0.45 * gAmt, 0.0, 0.92));
 
-  vec3 col = mix(rimCol, poolCol, poolMask);
+  vec3 col = mix(rimCol, poolCol, poolMask) * p_shade;
   if (uStyle.z > 0.0 && outerMask > 0.05) {
     col = inked(col, dOuter);
   }
@@ -122,7 +122,7 @@ export const fluxDipRings = defineShape({
 export const smtNozzleHead = defineShape({
   name: 'smt-nozzle-head',
   about: 'A stepped precision pick-and-place steel nozzle with knurled collar, status band and slender needle tip.',
-  params: { scale: 1, wetTip: 0, px: 0 },
+  params: { scale: 1, wetTip: 0, px: 0, noHalo: 0, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
   float sc = clamp(p_scale, 0.0, 1.0);
   float hard = step(0.5, p_px);
@@ -152,7 +152,7 @@ export const smtNozzleHead = defineShape({
   float mask = mix(fillw(dNozzle, 0.24), step(dNozzle, 0.0), hard);
 
   float edgeMargin = (1.0 - smoothstep(0.76, 0.92, abs(p.x))) * (1.0 - smoothstep(0.82, 0.94, abs(p.y)));
-  float haloAmt = (1.0 - cel) * halo(max(dNozzle, 0.0), 0.12) * 0.38 * edgeMargin;
+  float haloAmt = (1.0 - p_noHalo) * (1.0 - cel) * halo(max(dNozzle, 0.0), 0.12) * 0.38 * edgeMargin;
 
   float a = clamp(max(mask, haloAmt), 0.0, 1.0);
   if (a <= 0.002) return vec4(c0, 0.0);
@@ -171,6 +171,7 @@ export const smtNozzleHead = defineShape({
   vec3 col = mix(c0, c1, 0.45 + 0.35 * (1.0 - abs(nx)));
   col = mix(col, c2, clamp(sheen * 0.65 + ledBand * 0.85, 0.0, 0.92));
   col = mix(col, mix(c1, c2, 0.45), wetZone * 0.78);
+  col *= p_shade;
   if (uStyle.z > 0.0 && mask > 0.05) {
     col = inked(col, dNozzle);
   }

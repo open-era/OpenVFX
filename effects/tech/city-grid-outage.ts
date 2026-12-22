@@ -1,4 +1,4 @@
-import { defineEffect, keys, type Fx, type Vec2 } from '../../core/index.ts';
+import { defineEffect, keys, type Fx, type Vec3 } from '../../core/index.ts';
 import { cityPlate, cityLines, cityTower } from '../../shapes/tech-city-grid-outage.ts';
 
 type Controls = 'radius' | 'blocks' | 'height' | 'roadWidth' | 'outage' | 'delay' | 'hover';
@@ -11,27 +11,29 @@ function city(fx: Fx<Controls>, calm: boolean) {
   const wave = (u: number) => (u - delay) / 0.37;
   const scale = (u: number) => r * open(u);
   const lift = (u: number) => hover * (calm ? 0.65 : 0.65 - 0.35 * Math.cos(8 * u)) - 0.14;
-  const pos = (u: number): Vec2 => [0, lift(u) * scale(u)];
   const size = (u: number) => scale(u) * 1.08;
   const dur = 2.5;
+  const platePos = (u: number): Vec3 => [0, lift(u) * scale(u), -0.065 * scale(u)];
+  const gridPos = (u: number): Vec3 => [0, lift(u) * scale(u), -0.04 * scale(u)];
 
   fx.shape(cityPlate, {
-    name: 'foundation', dur, pos, size, color: 'secondary', color2: 'primary', color3: 'accent',
+    name: 'foundation', dur, pos: platePos, size, facing: 'upright', color: 'secondary', color2: 'primary', color3: 'accent',
   });
   fx.shape(cityLines, {
-    name: 'powerGrid', dur, pos, size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.45,
+    name: 'powerGrid', dur, pos: gridPos, size, facing: 'upright', color: 'primary', color2: 'accent', color3: 'core', glow: 0.45,
     p: { blocks: n, width: roadWidth, wave, outage },
   });
 
-  // Back to front so the front buildings hide windows behind them.
+  // Back to front so the front buildings hide windows behind them, stepped in real Z for 3D parallax.
   for (let row = 0; row < n * 2 - 1; row++) {
     const y = (n - 1 - row) * 0.51 / n;
     const count = n - Math.abs(row - n + 1);
     const top = height * (0.055 + 0.51 * (1 - Math.abs(y) * 1.8) + 0.2 * (1 - Math.abs(y) * 1.8) ** 5);
     const half = top / 2 + 0.4 / n;
+    const zRow = -0.02 + (row / Math.max(1, 2 * (n - 1))) * 0.085;
     fx.shape(cityTower, {
-      name: 'towers', dur, pos: u => [0, (lift(u) + y + top / 2) * scale(u)],
-      size: [u => scale(u) * count / n, u => scale(u) * half],
+      name: 'towers', dur, pos: u => [0, (lift(u) + y + top / 2) * scale(u), zRow * scale(u)],
+      size: [u => scale(u) * count / n, u => scale(u) * half], facing: 'upright',
       color: 'secondary', color2: 'primary', color3: 'accent',
       p: { height, top, count, blocks: n, rowY: y, wave, outage, slope: calm ? 5 : 16, phase: fx.rand.next() },
     });

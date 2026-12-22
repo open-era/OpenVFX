@@ -114,7 +114,7 @@ export default defineEffect({
   release: RELEASE,
   extent: 1.48,
   extentMax: 2.06,
-  kind: 'glow',
+  kind: 'sweep',
   objects: ['bark', 'shelves'],
   params: {
     count: { default: 5, min: 3, max: 6, about: 'Number of bracket fungi tiers growing up the trunk, rounded to whole tiers.' },
@@ -151,6 +151,19 @@ export default defineEffect({
       colors: ['#5aa8ff', '#223b7a', '#d0ecff'],
       params: { count: 4, radius: 0.5, depth: 0.62, height: 2.7, open: 0.46, pulseRate: 1, sweep: 0.15, glow: 0.7, spores: 6 },
       speed: 1.1,
+    },
+    stumpSwirl: {
+      about: 'A short, thick stump in warm bark tones wrapped in big lime-green fans whose glow spirals up around it.',
+      colors: { primary: '#9dff3a', secondary: '#1d6e33', accent: '#d6ff7a', core: '#eaffb5' },
+      params: { count: 4, radius: 0.76, depth: 0.85, height: 1.7, open: 0.6, pulseRate: 1, sweep: 1, glow: 1.3, spores: 20 },
+      stretch: [1.05, 0.95],
+      parts: {
+        bark: {
+          colors: { primary: '#8a6a45', secondary: '#4a3320', accent: '#c8b48c' },
+          stretch: [1.35, 0.85],
+        },
+      },
+      speed: 0.9,
     },
   },
   build(fx) { colony(fx, false); },

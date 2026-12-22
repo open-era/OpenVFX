@@ -1,9 +1,18 @@
 import { defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { burst } from '../../shapes/basic.ts';
 import { flipToken } from '../../shapes/flip-token.ts';
 
 type Knob = 'count' | 'radius' | 'spread' | 'travel' | 'turns' | 'lineWidth' | 'depth' | 'stagger';
+
+// Built in space: each token is an upright plate turned outward with its lane and leaning slightly back, and the
+// whole row fans through depth — outer lanes stand nearer or farther from the viewer — while the climb and the
+// twin rails carry every token back in depth as it rises. Flat hosts drop z and facing, so the 2D picture is
+// the exact same fan of tokens and rails.
+const LANE_Z = 0.4;
+const CLIMB_Z = 0.55;
+const LANE_YAW = 0.42;
+const LEAN = 0.16;
 
 function sequence(calm: boolean) {
   return function build(fx: Fx<Knob>) {
@@ -14,6 +23,7 @@ function sequence(calm: boolean) {
     const opening = keys([0, 0], [0.1, 0.82], [0.19, 1.06], [0.27, 1], [0.73, 1], [0.8, 1.05], [0.96, 0]);
     const trace = keys([0, 0], [0.15, 1], [0.49, 1], [0.76, 0]);
     const sweep = (u: number) => ease.outCubic(Math.min(1, u / 0.74));
+    const climbZ = CLIMB_Z * k * (calm ? 0.35 : 1);
     for (let i = 0; i < n; i++) {
       const lane = 2 * i / (n - 1) - 1;
       const at = stagger * i / (n - 1);
@@ -28,6 +38,11 @@ function sequence(calm: boolean) {
       const pos = (s: number): [number, number] => [
         x * (1 - (calm ? 0 : 0.38) * (1 - s) ** 2), y - reach * (1 - s),
       ];
+      // Depth toward the viewer: lanes fan out in z, and the climb carries each plate back as it rises.
+      const zAt = (s: number): number => k * lane * LANE_Z - climbZ * s;
+      const yaw = lane * LANE_YAW;
+      const cosLean = Math.cos(LEAN);
+      const facing: Vec3 = [Math.sin(yaw) * cosLean, Math.sin(LEAN), Math.cos(yaw) * cosLean];
       const roll = fx.rand.range(0.56, 0.71);
       const turn = (u: number) => {
         const t = Math.min(1, u / roll);
@@ -35,10 +50,10 @@ function sequence(calm: boolean) {
       };
       // The two rails follow the very same curve as the centre of the moving token.
       for (const sign of [-1, 1]) {
-        const path = (s: number, u: number): [number, number] => {
+        const path = (s: number, u: number): [number, number, number] => {
           const [px, py] = pos(s);
           const gap = Math.min(1, (sweep(u) - s) * 4.5);
-          return [px + sign * r * (0.16 + 0.34 * s) * gap, py];
+          return [px + sign * r * (0.16 + 0.34 * s) * gap, py, zAt(s)];
         };
         const rails = {
           name: 'lines', at, dur, path, head: sweep, segments: 18,
@@ -51,12 +66,19 @@ function sequence(calm: boolean) {
           color: ['secondary', 'primary', 'accent', 'core'], glow: 0.82 });
       }
       fx.shape(flipToken, {
-        name: 'tokens', at, dur, pos: u => pos(sweep(u)), size: u => r * opening(u),
+        name: 'tokens', at, dur, facing, pos: (u: number): [number, number, number] => {
+          const s = sweep(u);
+          const [px, py] = pos(s);
+          return [px, py, zAt(s)];
+        }, size: u => r * opening(u),
         rot: u => tilt * (1.6 - sweep(u)), color: 'primary', color2: 'secondary', color3: 'accent',
         p: { turn, depth }, glow: 0.08,
       });
+      // The glint pops on the token's own face plane, just proud of it in depth.
+      const lockS = sweep(Math.min(1, roll));
       fx.shape(burst, {
-        name: 'glints', at: at + dur * roll, dur: 0.25, pos: [x + 0.53 * r, y + 0.57 * r],
+        name: 'glints', at: at + dur * roll, dur: 0.25,
+        pos: [x + 0.53 * r, y + 0.57 * r, zAt(lockS) + 0.06 * k], facing,
         size: u => r * 0.62 * Math.sin(Math.PI * Math.sqrt(u)), rot: u => tilt + u * 0.28,
         color: 'core', color2: 'accent', p: { spikes: 4, inner: 0.13, sharp: 3, radius: 0.87, jitter: 0 }, glow: 0.9,
       });

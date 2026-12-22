@@ -227,6 +227,7 @@ export default defineEffect({
   id: 'nature.pitch-bloom-petals',
   title: 'Pitch Bloom Petals',
   category: 'nature',
+  objects: ['sepals', 'outerPetals', 'innerPetals', 'stamen'],
   use: 'A musical blossom unfolds one stepped ring at a time as a tone climbs: calyx sepals lift from the stem, outer and inner petals step open with pitch rings, dew beads fall and glowing anthers release pollen.',
   find: {
     en: ['pitch bloom', 'flower bloom', 'opening petals', 'sepal lift', 'musical flower', 'lotus bloom', 'dew chime', 'stamen glow', 'botanical magic'],
@@ -271,6 +272,11 @@ export default defineEffect({
       about: 'A hushed midnight frost-lily: slow cool indigo-and-silver blossom holding a narrow cupped calyx with falling silver dew and no pollen.',
       colors: ['#a8d8ff', '#2c3d82', '#e0f6ff'], speed: 0.8,
       params: { sepalTilt: 0.55, openSpeed: 0.65, stepCount: 4, dewDrops: 26, pollen: 0 },
+    },
+    ivyChime: {
+      about: 'A creeping ivy-green vine bloom that unfurls a fresh spread of leaf-like petals and one golden chime step at a time, slow enough to see every chime open another ring.',
+      colors: ['#7ed957', '#1c5230', '#ffd84d'], speed: 0.72,
+      params: { stepCount: 5, openSpeed: 0.6, sepalTilt: 1.75, petalCount: 8, bloomRadius: 1.4, stamenGlow: 1.45, dewDrops: 18, pollen: 24 },
     },
   },
   build(fx) {

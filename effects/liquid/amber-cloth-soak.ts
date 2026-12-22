@@ -449,6 +449,32 @@ export default defineEffect({
         amberBead: { off: true },
       },
     },
+    quicksilverMirror: {
+      about: 'Bright mirror-metal quicksilver droplets land on dark cloth and wick out as a reflective silver stain.',
+      colors: ['#c4d0de', '#414c5c', '#f4f8fd', '#ffffff'],
+      glow: 0.75,
+      params: { soakRadius: 1.28, soakSpeed: 1.05, weave: 0.52, wickThreads: 12, rimWidth: 1.05, beadSize: 1.58, clothSize: 1.8, droplets: 24 },
+      parts: {
+        cloth: { colors: ['#333d4a', '#1f2731', '#4e5c6e', '#dbe4ee'] },
+        amberStain: { colors: ['#b3c1d2', '#3d4858', '#e8f0fa', '#ffffff'] },
+        soakRim: { colors: ['#d2deeb', '#5c6a7e', '#ffffff', '#f8fbff'] },
+        amberBead: { colors: ['#dde7f2', '#6f7e92', '#ffffff', '#ffffff'] },
+        wickThreads: { colors: ['#e8f0f8', '#9aa9bc', '#ffffff', '#ffffff'] },
+      },
+    },
+    limestoneWash: {
+      about: 'Bright yellow tint wash spreading slowly across a porous pale limestone slab.',
+      colors: ['#e8c81a', '#8a6a08', '#fff066', '#fffbe0'],
+      params: { soakRadius: 1.5, soakSpeed: 0.68, weave: 0.2, wickThreads: 0, rimWidth: 1.25, beadSize: 0.5, clothSize: 2.1, droplets: 0 },
+      parts: {
+        cloth: { colors: ['#bfc0bc', '#94958f', '#dadbd6', '#f7f8f4'] },
+        amberStain: { colors: ['#e8c81a', '#8a6a08', '#fff066', '#fffbe0'] },
+        soakRim: { colors: ['#f3d62e', '#c6a014', '#fff47a', '#fffce4'] },
+        amberBead: { off: true },
+        wickThreads: { off: true },
+        droplets: { off: true },
+      },
+    },
   },
   build(fx) {
     buildAmberClothSoak(fx, false);

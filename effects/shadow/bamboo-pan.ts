@@ -74,6 +74,11 @@ export default defineEffect({
       colors: ['#ee974f', '#482544', '#ffecc2'],
       params: { radius: 2.1, thickness: 0.094, travel: 0.49, reach: 0.77, breeze: 1.6 },
     },
+    longShadows: {
+      about: 'Low golden sun stretches long bamboo shadows across the floor.',
+      colors: ['#f2b45c', '#1f3034', '#ffe9b8'], speed: 0.82, stretch: [2.4, 1],
+      params: { bend: 0.15, foliage: 5, reach: 1.24, thickness: 0.036, breeze: 1.6, travel: 0.55 },
+    },
   },
   build, reduced: build,
 });

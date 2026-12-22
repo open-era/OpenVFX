@@ -121,6 +121,8 @@ export default defineEffect({
   id: 'shadow.liminal',
   title: 'Carried candle',
   category: 'shadow',
+  kind: 'jolt',
+  objects: ['holder', 'wax', 'wick'],
   use: 'A haunting beat: a candlestick someone has just set down rocks to a stop, its wax still sloshing, and a thread of smoke climbs from the wick. Play it on a table, shelf or floor where someone unseen has just been.',
   find: {
     en: ['carried candle', 'candlestick', 'candle smoke', 'wax ripple', 'haunting', 'ghost presence', 'someone was here', 'quiet mystery', 'extinguished candle', 'spooky candle'],
@@ -161,6 +163,20 @@ export default defineEffect({
     spirit: {
       about: 'The brass stick is gone and only the pool of wax, the ember and a thick, high strand of smoke are left, as if the candle were not there.',
       parts: { holder: { off: true } }, params: { smoke: 2, curl: 1.6, strand: 2.2, ember: 1.6 },
+    },
+    puddle: {
+      about: 'A melted stub wick stands in a wide, slowly spreading pool of warm amber wax on the paper, with no candlestick.',
+      colors: ['#e09a44', '#c06a1c', '#ffa63a', '#fff0c4'],
+      params: { tilt: 3, swing: 0.9, viscosity: 0.55, spacing: 0.28, wave: 1.7, smoke: 1.3, curl: 1.2, drips: 0 },
+      parts: {
+        holder: { off: true },
+        wax: { offset: [0, -1.45], stretch: [1.85, 1.18] },
+        wick: { offset: [0, -1.18], colors: { ink: '#8a5a28', core: '#ffefc0' } },
+        ember: { offset: [0, -1.18] },
+        light: { offset: [0, -1.18] },
+        smoke: { offset: [0, -1.18] },
+        wisps: { offset: [0, -1.18] },
+      },
     },
   },
   source: 'liminal/the-carried-candle',

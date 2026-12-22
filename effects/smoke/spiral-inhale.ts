@@ -116,6 +116,7 @@ export default defineEffect({
     gasp: { about: 'A short, quick gulp pulls a few thin wisps into the mouth.', speed: 1.46, params: { reach: 1.87, count: 4, radius: 0.65, draw: 1, turns: 1.15 } },
     deepBreath: { about: 'A long blue bank of frost rolls in slowly on a deep breath.', colors: ['#9edaef', '#426ba6', '#c8f9ff'], speed: 0.78, params: { reach: 3, radius: 1.14, count: 10, draw: 2.15, width: 0.32 } },
     soulDraw: { about: 'A tight violet double curl draws spirit mist into an existing character.', colors: ['#ab86ff', '#633aae', '#5effd6'], parts: { profile: { off: true } }, params: { turns: 2.22, width: 0.35, radius: 0.78 } },
+    frostStreaks: { about: 'Thin icy wisps streak straight into a wall vent with no face and no rolling cloud.', colors: ['#dff9ff', '#7fc8ff', '#b8f2ff'], speed: 1.32, parts: { cloud: { off: true }, profile: { off: true } }, params: { reach: 2.95, radius: 0.7, turns: 1.08, width: 0.22, draw: 1, count: 4 } },
   },
   build, reduced: build,
 });

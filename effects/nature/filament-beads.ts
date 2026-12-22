@@ -180,6 +180,22 @@ export default defineEffect({
       parts: { filament: { off: true } },
       params: { beads: 6, beadSize: 0.12, bend: 0.28, spores: 18 },
     },
+    chutney: {
+      about: 'Thick glossy chutney dots appearing in sequence along a leaf, with small warm sauce droplets dripping below.',
+      colors: ['#b8361a', '#3a1206', '#f28a2c'],
+      glow: 0.55,
+      speed: 0.9,
+      parts: { filament: { off: true }, glints: { glow: 0.35, opacity: 0.9 }, spores: { glow: 0 } },
+      params: { beads: 5, beadSize: 0.135, bend: 0.1, growTime: 1.45, branches: 0, spores: 7 },
+    },
+    bubbleBurst: {
+      about: 'Pearlescent soap bubbles popping in quick succession with bright spray along a thick branching root.',
+      colors: ['#cbb8ff', '#231a3f', '#fff3a8'],
+      glow: 1.5,
+      speed: 1.3,
+      parts: { spores: { speed: 1.25, size: 1.3 }, glints: { glow: 1.25 } },
+      params: { beads: 8, beadSize: 0.09, thickness: 0.072, bend: 0.38, growTime: 0.45, branches: 0.95, spores: 30 },
+    },
   },
   build(fx) {
     make(fx, false);

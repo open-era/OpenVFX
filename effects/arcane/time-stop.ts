@@ -124,20 +124,38 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const workParams = { radius: DIAL, weight, gears, gearSpin, handSpeed: clockSpeed, phase, solid: solid ? 1 : 0 };
 
   fx.shape(timeStopDial, {
-    name: 'dial', loop: false, dur: openDur, size: introScale, color: 'primary', color2: 'core', color3: 'secondary',
+    name: 'dial', loop: false, dur: openDur, facing: 'upright', size: introScale, pos: [0, 0, -0.1 * R],
+    color: 'primary', color2: 'core', color3: 'secondary',
     glow: soft ? 0.65 : 0.15, alpha: introAlpha, p: dialParams,
   });
   fx.shape(timeStopDial, {
-    name: 'dial', at: openDur, size: quad, color: 'primary', color2: 'core', color3: 'secondary',
+    name: 'dial', at: openDur, facing: 'upright', size: quad, pos: [0, 0, -0.1 * R],
+    color: 'primary', color2: 'core', color3: 'secondary',
     glow: soft ? 0.65 : 0.15, p: dialParams, close: { size: shutSize },
   });
+  for (const [bz, col, al, wt] of [
+    [-0.24 * R, ['secondary', 'primary'] as const, 0.58, 0.08 * weight],
+    [0.24 * R, ['primary', 'core', 'accent'] as const, 0.52, 0.048 * weight],
+  ] as const) {
+    fx.ribbon({
+      name: 'dial', at: openDur, segments: 32, glow: soft ? 0.55 : 0.15,
+      color: [...col], width: wt, alpha: al, taper: () => 0.96,
+      path: (s) => {
+        const a = s * Math.PI * 2;
+        return [R * Math.cos(a), R * Math.sin(a), bz];
+      },
+      close: { size: keys([0, 1], [0.42, 0]), alpha: keys([0, 1], [0.42, 0]) },
+    });
+  }
 
   fx.shape(timeStopClockwork, {
-    name: 'clockwork', loop: false, dur: openDur, size: introScale, color: 'secondary', color2: 'accent', color3: 'core',
+    name: 'clockwork', loop: false, dur: openDur, facing: 'upright', size: introScale, pos: [0, 0, 0.1 * R],
+    color: 'secondary', color2: 'accent', color3: 'core',
     glow: soft ? 0.6 : 0.15, alpha: introAlpha, p: { ...workParams, gearSpin: 0, handSpeed: 0 },
   });
   fx.shape(timeStopClockwork, {
-    name: 'clockwork', at: openDur, size: quad, color: 'secondary', color2: 'accent', color3: 'core',
+    name: 'clockwork', at: openDur, facing: 'upright', size: quad, pos: [0, 0, 0.1 * R],
+    color: 'secondary', color2: 'accent', color3: 'core',
     glow: soft ? 0.6 : 0.15, p: workParams, close: { size: shutSize },
   });
 
@@ -149,6 +167,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'motes', at: openDur * 0.3, sprite: 'mote', rate: moteRate, life: [PERIOD * 0.72, PERIOD],
     from: { shape: 'disc', r: R * 1.02 }, speed: 0, drag: 9,
+    depthOffset: (p) => (p.r[1] * 2 - 1) * R * 0.56,
     size: [0.065, 0.12], sizeOver: moteSizeOver, alphaOver: solid ? undefined : fade(0.16, 0.22),
     color: ['core', 'accent', 'primary'], glow: 0.95,
     close: { size: keys([0, 1], [0.24, 0]) },
@@ -158,6 +177,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'motes', when: 'stop', sprite: 'mote', count: dropCount, emit: 0.04, life: [0.22, 0.34],
     from: { shape: 'disc', r: R * 0.98 }, speed: [0.15, 0.55], gravity: 2.4, drag: 1.4,
+    depthOffset: (p) => (p.r[1] * 2 - 1) * R * 0.56,
     size: [0.06, 0.11], sizeOver: keys([0, 1], [0.68, 0.85], [1, 0]), alphaOver: solid ? undefined : fall(0.45),
     color: ['core', 'accent', 'primary'], glow: 0.9,
   });
@@ -166,12 +186,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'sparks', loop: false, at: 0.02, sprite: 'spark', count: 14 * k, life: [0.18, 0.3],
     from: { shape: 'ring', r: R * 0.55 }, speed: calm ? [0.6, 1.3] : [1.8, 3.4], drag: 5.5,
+    depthOffset: (p) => (p.r[1] * 2 - 1) * R * 0.44,
     size: [0.048, 0.078], aspect: [2.2, 3.8], sizeOver: keys([0, 1], [0.65, 0.8], [1, 0]),
     alphaOver: solid ? undefined : fall(0.4), color: ['core', 'primary', 'accent'], glow: 1,
   });
   fx.sprites({
     name: 'sparks', when: 'stop', at: 0.03, sprite: 'flare', count: 10 * k, life: [0.2, 0.3],
     from: { shape: 'ring', r: R * 0.92 }, speed: 0,
+    depthOffset: (p) => (p.r[1] * 2 - 1) * R * 0.44,
     pull: { to: [0, 0], over: calm ? ease.out : ease.inCubic },
     spin: calm ? 0 : [-3, 3], size: [0.06, 0.105], sizeOver: keys([0, 0.45], [0.25, 1], [0.8, 0.65], [1, 0]),
     alphaOver: solid ? undefined : fall(0.5), color: ['core', 'accent', 'primary'], glow: 1,

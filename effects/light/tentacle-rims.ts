@@ -57,18 +57,19 @@ export default defineEffect({
     // The taper closes at both ends. The second Bezier bends back over the stem.
     const taper = (s: number) => Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - s / 0.14) ** 2))
       * (1 - 0.84 * s) * Math.min(1, Math.sqrt((1 - s) * 10));
-    const spine = (s: number, u: number): [number, number] => {
+    const spine = (s: number, u: number, lift = 0): [number, number, number] => {
       const flex = lean + (calm ? 0 : 0.12 * Math.sin(TAU * u - 4 * s + phase));
       const t = s < 0.64 ? s / 0.64 : (s - 0.64) / 0.36;
       const x = s < 0.64 ? cubic(-1.88, 0.32, -0.2, 0.86, t)
         : cubic(0.86, 1.97, 1.46, 1.42 - 1.1 * curl, t);
       const y = s < 0.64 ? cubic(-1.32, -1.72, 0.29, 0.64, t)
         : cubic(0.64, 1.01, 2.14, 1.97 - 0.63 * curl, t);
-      return [k * (x + s * flex), k * (y + s * s * flex)];
+      const z = -0.78 + 1.36 * s + 0.42 * Math.sin(s * Math.PI * 1.35) + (calm ? 0 : 0.2 * Math.sin(TAU * u - 4 * s + phase)) + lift;
+      return [k * (x + s * flex), k * (y + s * s * flex), k * z];
     };
-    fx.ribbon({ name: 'arm', path: spine, width: k * girth, taper, segments: 64,
+    fx.ribbon({ name: 'arm', path: (s, u) => spine(s, u, 0), width: k * girth, taper, segments: 64,
       color: ['secondary', 'primary', 'secondary'], glow: 0, close });
-    fx.ribbon({ name: 'mantle', path: spine, width: k * girth * 0.78, taper, segments: 64,
+    fx.ribbon({ name: 'mantle', path: (s, u) => spine(s, u, 0.14 * taper(s)), width: k * girth * 0.78, taper, segments: 64,
       color: ['primary', 'secondary', 'primary'], glow: 0, close });
 
     const along = (f: number) => 0.115 + 0.78 * (1.51 * f - 0.51 * f * f);
@@ -80,21 +81,22 @@ export default defineEffect({
         const a = (calm ? 1 : Math.round(beats)) * TAU * u + phase - TAU * f + jitter;
         return calm ? 0.48 + 0.09 * Math.cos(a) : (0.5 + 0.5 * Math.cos(a)) ** 2;
       };
-      const pos = (u: number) => spine(s, u);
       const pad = k * girth * cup * taper(s) * (1 + 0.18 * f * f) * Math.sqrt(7 / n);
       // Allow for the oval projection when fitting two moving rims into a bend.
       const gap = (j: number, u: number) => {
         if (j < 0 || j >= n) return Infinity;
-        const [x, y] = pos(u);
+        const [x, y] = spine(s, u);
         const [nx, ny] = spine(along(j / (n - 1)), u);
         return Math.hypot(x - nx, (y - ny) / 0.86);
       };
       const size = (u: number) => Math.min(pad, 0.59 * Math.min(gap(i - 1, u), gap(i + 1, u)))
         * (0.87 + 0.16 * pulse(u));
       const angle = (u: number) => phase + jitter + (calm ? 0 : TAU * Math.round(turns) * u);
-      fx.shape(suckerFoot, { name: 'sockets', pos, size: [size, u => size(u) * 0.86], close,
+      fx.shape(suckerFoot, { name: 'sockets', pos: u => spine(s, u, 0.24 * taper(s) + 0.04), facing: 'upright',
+        size: [size, u => size(u) * 0.86], close,
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { press: pulse } });
-      fx.shape(suckerLip, { name: 'rims', pos, size: [size, u => size(u) * 0.86], close,
+      fx.shape(suckerLip, { name: 'rims', pos: u => spine(s, u, 0.34 * taper(s) + 0.08), facing: 'upright',
+        size: [size, u => size(u) * 0.86], close,
         color: 'primary', color2: 'accent', color3: 'core', glow: 0.42,
         p: { press: pulse, rim, angle, chase } });
     }

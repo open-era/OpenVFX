@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Particle, Vec2 } from '../../core/index.ts';
+import type { Fx, Particle, Vec3 } from '../../core/index.ts';
 import {
   timelineKeyframes,
   timelinePlayhead,
@@ -53,6 +53,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Wake length in uv.x units (for shaders) and in world units (for scrubWake ribbon).
   const wakeUv = clamp01(0.20 + 0.38 * wakeParam);
   const wakeWorld = wakeUv * halfW;
+  const zDeck = -0.055 * deckH;
+  const zKf = -0.01 * deckH;
+  const zHead = 0.05 * deckH;
+  const zWakeTip = zHead - 0.01 * deckH;
 
   const headWorldX = (u: number): number => {
     const p = playheadProgress(u, sweeps, calm);
@@ -99,7 +103,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'trackLanes',
       loop: false,
       dur: OPEN,
-      pos: [0, 0],
+      facing: 'upright',
+      pos: [0, 0, zDeck],
       size: [halfW, halfH],
       color: 'primary',
       color2: 'secondary',
@@ -112,7 +117,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(timelineTrackStack, {
     name: 'trackLanes',
     at: flat ? OPEN : 0,
-    pos: [0, 0],
+    facing: 'upright',
+    pos: [0, 0, zDeck],
     size: [halfW, halfH],
     color: 'primary',
     color2: 'secondary',
@@ -125,11 +131,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 2. Passing afterglow wake ribbons trailing directly behind the gliding playhead (scrubWake)
   // Soft themes draw a lush full-stack translucent sweep wash; flat themes draw crisp dual ruler & floor sweep bars
   // so they frame the illuminated wake cleanly without obscuring clips underneath.
-  const makeWakeRibbon = (yPos: number, bandH: number): void => {
-    const wakePath = (s: number, u: number): Vec2 => {
+  const makeWakeRibbon = (yPos: number, bandH: number, zBase: number): void => {
+    const wakePath = (s: number, u: number): Vec3 => {
       const hx = headWorldX(u);
       const tx = Math.max(-spanX, hx - wakeWorld);
-      return [tx + (hx - tx) * s, yPos];
+      return [tx + (hx - tx) * s, yPos, zBase + (zWakeTip - zBase) * s];
     };
     const wakeTaper = (s: number): number => 0.16 + 0.84 * ease.out(s);
     const wakeWidth = (u: number): number => {
@@ -173,13 +179,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   if (flat) {
     // Crisp top-ruler sweep bar and bottom-edge accent bar hugging the passing wake cleanly in toon & pixel.
-    makeWakeRibbon(halfH * 0.56, halfH * 0.16);
-    makeWakeRibbon(-halfH * 0.78, halfH * 0.14);
+    makeWakeRibbon(halfH * 0.56, halfH * 0.16, zDeck + 0.02 * deckH);
+    makeWakeRibbon(-halfH * 0.78, halfH * 0.14, zDeck + 0.02 * deckH);
   } else {
     // Three sleek parallel lane-aligned light streaks trailing directly behind the gliding playhead.
-    makeWakeRibbon(halfH * 0.36, halfH * 0.24);
-    makeWakeRibbon(-halfH * 0.12, halfH * 0.26);
-    makeWakeRibbon(-halfH * 0.58, halfH * 0.24);
+    makeWakeRibbon(halfH * 0.36, halfH * 0.24, zDeck + 0.015 * deckH);
+    makeWakeRibbon(-halfH * 0.12, halfH * 0.26, zDeck + 0.03 * deckH);
+    makeWakeRibbon(-halfH * 0.58, halfH * 0.24, zDeck + 0.015 * deckH);
   }
 
   // ---- 3. Keyframe diamond markers along the lanes (keyframeNodes)
@@ -197,7 +203,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'keyframeNodes',
       loop: false,
       dur: OPEN,
-      pos: [0, 0],
+      facing: 'upright',
+      pos: [0, 0, zKf],
       size: [halfW, halfH],
       color: 'primary',
       color2: 'secondary',
@@ -210,7 +217,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(timelineKeyframes, {
     name: 'keyframeNodes',
     at: flat ? OPEN : 0,
-    pos: [0, 0],
+    facing: 'upright',
+    pos: [0, 0, zKf],
     size: [halfW, halfH],
     color: 'primary',
     color2: 'secondary',
@@ -237,7 +245,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'playheadLine',
       loop: false,
       dur: OPEN,
-      pos: () => [headWorldX(0), 0] as Vec2,
+      facing: 'upright',
+      pos: () => [headWorldX(0), 0, zHead] as Vec3,
       size: [headQuadW, headQuadH],
       color: playheadHot,
       color2: 'primary',
@@ -250,7 +259,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(timelinePlayhead, {
     name: 'playheadLine',
     at: flat ? OPEN : 0,
-    pos: (u) => [headWorldX(u), 0] as Vec2,
+    facing: 'upright',
+    pos: (u) => [headWorldX(u), 0, zHead] as Vec3,
     size: [headQuadW, headQuadH],
     color: playheadHot,
     color2: 'primary',
@@ -281,6 +291,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p.alpha *= ease.smooth(clamp01(Math.min(rx, ry) / 0.28));
   };
 
+  const sparkDepth = (p: Readonly<Particle>): number => zDeck + 0.02 * deckH + p.r[3] * (zHead - zDeck);
+
   if (sparkRate > 0) {
     const tickRate = (calm ? 0.5 : 1) * sparkRate * 0.58 * k;
     const moteRate = (calm ? 0.5 : 1) * sparkRate * 0.42 * k;
@@ -292,6 +304,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: tickRate,
       life: [0.25, 0.5],
       from: { shape: 'box', w: spanX * 1.85, h: halfH * 1.15, at: [0, -halfH * 0.12] },
+      depthOffset: sparkDepth,
       dir: Math.PI * 0.18,
       spread: 0.9,
       speed: [0.35, 0.95],
@@ -315,6 +328,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: moteRate,
       life: [0.5, 1.0],
       from: { shape: 'box', w: spanX * 1.85, h: halfH * 1.15, at: [0, -halfH * 0.12] },
+      depthOffset: sparkDepth,
       dir: Math.PI * 0.5,
       spread: 0.75,
       speed: [0.2, 0.55],
@@ -341,6 +355,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(3, Math.round(sparkRate * 0.22 * k)),
       life: [0.22, 0.42],
       from: { shape: 'line', from: [-spanX, -halfH * 0.65], to: [-spanX, halfH * 0.55] },
+      depthOffset: sparkDepth,
       dir: 0,
       spread: 0.7,
       speed: [0.45, 1.2],

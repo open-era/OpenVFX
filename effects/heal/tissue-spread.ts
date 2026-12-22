@@ -78,8 +78,9 @@ export default defineEffect({
     const lip = 0.055;
     const shared = { length, gap, lip, tilt, phase };
     const woundPaint = fx.recoloured('wound');
+    const lift = (h: number) => (u: number): [number, number, number] => [0, 0, h * S(u)];
     fx.shape(woundTear, {
-      name: 'wound', dur: duration, size: S, glow: 0.12,
+      name: 'wound', space: 'ground', pos: lift(0.015), dur: duration, size: S, glow: 0.12,
       color: woundPaint ? 'primary' : 'bad',
       color2: woundPaint ? 'secondary' : 'bad',
       color3: woundPaint ? 'accent' : 'bad',
@@ -88,7 +89,7 @@ export default defineEffect({
     const tissuePaint = fx.recoloured('tissue');
     const tissueP = { ...shared, front: (u: number) => reach * grow(u), open, lobes, ragged, rim };
     fx.shape(tissueBloom, {
-      name: 'tissue', dur: duration, size: S, glow: 0.05,
+      name: 'tissue', space: 'ground', pos: lift(0.036), dur: duration, size: S, glow: 0.05,
       color: tissuePaint ? 'primary' : 'bad',
       color2: tissuePaint ? 'secondary' : 'bad',
       color3: tissuePaint ? 'accent' : 'bad',
@@ -96,7 +97,7 @@ export default defineEffect({
     });
     const edgePaint = fx.recoloured('growthEdge');
     fx.shape(tissueBloom, {
-      name: 'growthEdge', dur: duration, size: S, glow: 0.55,
+      name: 'growthEdge', space: 'ground', pos: lift(0.05), dur: duration, size: S, glow: 0.55,
       color: edgePaint ? 'accent' : 'bad',
       color2: edgePaint ? 'primary' : 'bad',
       p: { ...tissueP, pass: 1 },
@@ -123,16 +124,17 @@ export default defineEffect({
         return 1 / Math.sqrt((wx / rx) * (wx / rx) + (wy / ry) * (wy / ry));
       };
       const head = (u: number) => smooth((u * ribDur - lag) / (spreadTime * 0.58));
-      const path = (s: number, u: number): [number, number] => {
+      const path = (s: number, u: number): [number, number, number] => {
         const q = u * 0.9;
         const dist = r0(q) + s * (0.025 + reach * grow(q) * lenK * 0.9);
         const side = curl * 0.07 * Math.sin(Math.PI * s) * s + 0.024 * Math.sin(5.2 * s + i * 1.9 + u * 5.0) * s;
         const sz = S(q);
-        return [(dx * dist - dy * side) * sz, (dy * dist + dx * side) * sz];
+        const arch = (0.048 + 0.028 * Math.sin(Math.PI * s)) * sz;
+        return [(dx * dist - dy * side) * sz, (dy * dist + dx * side) * sz, arch];
       };
       const veinEnv = (u: number) => smooth(Math.min(1, u / 0.08)) * (1 - smooth((u - 0.82) / 0.16));
       fx.ribbon({
-        name: 'veins', dur: ribDur, segments: 12, head, taper: s => Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.55),
+        name: 'veins', space: 'ground', dur: ribDur, segments: 12, head, taper: s => Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.55),
         path, width: u => veinW * veinEnv(u) * env(u * 0.9), glow: 0.36,
         color: veinPaint ? ['secondary', 'primary', 'accent'] : ['bad', 'bad', 'bad'],
       });
@@ -141,6 +143,7 @@ export default defineEffect({
     fx.sprites({
       name: 'dew', sprite: 'mote', at: 0.08, count: Math.max(1, Math.round(dew * fx.intensity)), emit: spreadTime * 0.82,
       from: { shape: 'ring', r: 0.34 * sizeBase },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.1 * sizeBase * Math.sqrt(p.u),
       life: [0.34, 0.62], speed: [0.3, 1.0], drag: 2.6, gravity: 2.4,
       size: [0.06, 0.12], sizeOver: fall(0.3), alphaOver: fade(0.08, 0.35),
       color: dewPaint ? ['core', 'accent', 'primary'] : ['bad', 'bad', 'bad'], glow: 0.8,

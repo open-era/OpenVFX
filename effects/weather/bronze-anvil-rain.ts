@@ -70,6 +70,7 @@ export default defineEffect({
     sunshower: { about: 'A slim, low bank lets a few short drops through in the evening sun.', speed: 0.8, params: { span: 1.68, depth: 0.8, rate: 34, streak: 2.7, spray: 0.6 } },
     cloudburst: { about: 'A broad blue storm front opens into a dense sheet of long rain.', colors: ['#58bcec', '#273767', '#98ebff'], params: { span: 2.62, neck: 0.39, rate: 122, curtain: 1.16, streak: 5.6, spray: 1.42 } },
     copper: { about: 'A towering copper cloud sheds a narrow stream of green patina.', parts: { anvil: { colors: ['#e88d47', '#85352c', '#ffe8ad'] }, rain: { colors: '#55efcc' } }, params: { depth: 1.39, neck: 0.2, curtain: 0.64, billow: 0.1 } },
+    tippedScales: { about: 'A tilted bronze cloud pours its rain off the low pan like tipping scales.', parts: { anvil: { rotation: -0.28, offset: [-0.82, 0.12] }, rain: { rotation: 0.07, offset: [1.42, -0.19] }, mist: { rotation: 0.07, offset: [1.42, -0.19] }, spatter: { offset: [1.45, 0] } }, params: { span: 2.42, depth: 1.22, neck: 0.26, rate: 108, curtain: 0.62, streak: 5, spray: 1.32 } },
   },
   build: storm(false), reduced: storm(true),
 });

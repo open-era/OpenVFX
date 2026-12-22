@@ -39,6 +39,11 @@ export default defineEffect({
       about: 'A fine green test probe makes one slow pass over narrow contacts.',
       colors: ['#6fffc7', '#165775', '#caff69'], params: { turns: 0.56, depth: 0.08, width: 0.036, spread: 0.25, bulb: 0.081 }, speed: 0.8,
     },
+    warningBeacon: {
+      about: 'A free red warning beacon spins fast and sweeps long rotating shadows across the contacts.',
+      colors: ['#ff3d1c', '#5a0b16', '#ffc247'], params: { turns: 1.55, orbit: 0.56, depth: 0.22, reach: 1.18, width: 0.07, spread: 0.56, bulb: 0.16, radius: 2.9 },
+      parts: { sleeve: { off: true } },
+    },
   },
   build(fx) {
     const { radius, orbit, depth, reach, width, bulb, spread, turns } = fx.p as Record<'radius' | 'orbit' | 'depth' | 'reach' | 'width' | 'bulb' | 'spread' | 'turns', number>;

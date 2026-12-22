@@ -17,16 +17,22 @@ function draw(fx: Fx<Controls>, calm = false) {
     track: track + drift,
     sweep: (u: number) => calm ? 0 : reach * (2 * (u - 0.07) / 0.78 - 1),
   };
+  // Upright solar array with solid stepped rack depth; shade rides just above the glass.
+  for (const z of [-0.135, -0.1, -0.065, -0.03]) {
+    fx.shape(solarArray, {
+      name: 'rack', dur: duration, pos: [0, 0, z], facing: 'upright',
+      size, color: 'secondary', color2: 'accent', color3: 'core',
+      glow: 0, p: { ...common, layer: 0 },
+    });
+  }
   fx.shape(solarArray, {
-    name: 'rack', dur: duration, size, color: 'secondary', color2: 'accent', color3: 'core',
-    glow: 0, p: { ...common, layer: 0 },
-  });
-  fx.shape(solarArray, {
-    name: 'cells', dur: duration, size, color: 'secondary', color2: 'primary', color3: 'accent',
+    name: 'cells', dur: duration, pos: [0, 0, 0], facing: 'upright',
+    size, color: 'secondary', color2: 'primary', color3: 'accent',
     glow: 0, p: { ...common, layer: 1 },
   });
   fx.shape(solarArray, {
-    name: 'shadow', dur: duration, size, color: fx.recoloured('shadow') ? 'secondary' : 'dark',
+    name: 'shadow', dur: duration, pos: [0, 0, 0.02], facing: 'upright',
+    size, color: fx.recoloured('shadow') ? 'secondary' : 'dark',
     color2: 'primary', color3: 'accent', glow: 0,
     p: { ...common, layer: 2, depth: calm ? (u) => depth * Math.sin(Math.PI * u) : depth },
   });

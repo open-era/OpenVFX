@@ -252,6 +252,19 @@ export default defineEffect({
       colors: ['#e9e4ff', '#6a4fa8', '#ffb3f0', '#ffffff'],
       params: { halo: 1.8, beats: 2, ripple: 1.2, motes: 18 },
     },
+    blueSunbeams: {
+      about: 'Blue blossoms bloom on green moss under wide golden sunbeams that pulse outward with golden rings and pollen.',
+      colors: ['#3a70e0', '#1b3f66', '#8fd0ff', '#d4e6ff'],
+      parts: {
+        moss: { colors: { primary: '#3a7445', secondary: '#173a22', accent: '#8fe0a0' } },
+        stem: { colors: { primary: '#7fd989', secondary: '#173a22', accent: '#4d8a4f', core: '#24502f' } },
+        halo: { colors: { primary: '#ffc457', core: '#fff0a8' } },
+        ripple: { colors: { primary: '#ffc457', accent: '#ffe28f', core: '#fff4c8' } },
+        motes: { colors: { primary: '#ffcc66', accent: '#ffe9a0', core: '#fff8d8' } },
+      },
+      params: { bloom: 0.85, petals: 9, beats: 2, height: 1.65, cushion: 1.35, halo: 1.9, ripple: 1.25, motes: 26, lobes: 1.15 },
+      glow: 1.6,
+    },
   },
   build(fx) {
     make(fx, false);

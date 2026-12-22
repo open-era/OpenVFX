@@ -43,16 +43,28 @@ export default defineEffect({
     const calm = fx.reduced ? 1 : 0;
     const radius = size * Math.sqrt(fx.intensity);
     const frame = (u: number) => radius * (1 - ease.smooth(Math.min(1, Math.max(0, (u - 0.77) / 0.21))));
+    const progress = (u: number) => Math.min(1.15, u * fx.duration / settle);
+    const flutter = (u: number) => (1 - ease.smooth(Math.min(1, progress(u)))) * (calm ? 0.2 : 1);
     const cloth = {
       span, drop, count: Math.round(count), thread, curl, seedFold, calm, rail,
-      progress: (u: number) => Math.min(1.15, u * fx.duration / settle),
+      progress,
     };
-    fx.shape(parlorChair, { name: 'chair', size: frame, dur: fx.duration, color: 'secondary', color2: 'primary',
-      color3: 'accent', glow: 0, p: { rail } });
-    fx.shape(chairLace, { name: 'mesh', size: frame, dur: fx.duration, color: 'primary', color2: 'core',
-      color3: 'accent', glow: 0, p: cloth });
-    fx.shape(chairLace, { name: 'embroidery', size: frame, dur: fx.duration, color: 'core', color2: 'accent',
-      color3: 'primary', glow: 0, p: { ...cloth, trim: 1 } });
+    for (const z of [-0.066, -0.044, -0.022, 0]) {
+      fx.shape(parlorChair, { name: 'chair', facing: 'upright', pos: u => [0, 0, z * frame(u)], size: frame, dur: fx.duration,
+        color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { rail, part: 0 } });
+    }
+    for (const z of [0.24, 0.265]) {
+      fx.shape(parlorChair, { name: 'chair', facing: 'upright', pos: u => [0, 0, z * frame(u)], size: frame, dur: fx.duration,
+        color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { rail, part: 2 } });
+    }
+    for (const z of [0.038, 0.076, 0.115, 0.154, 0.192, 0.23, 0.27]) {
+      fx.shape(parlorChair, { name: 'chair', facing: 'upright', pos: u => [0, 0, z * frame(u)], size: frame, dur: fx.duration,
+        color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { rail, part: 1 } });
+    }
+    fx.shape(chairLace, { name: 'mesh', facing: 'upright', pos: u => [0, 0, (0.02 + 0.024 * flutter(u)) * frame(u)], size: frame, dur: fx.duration,
+      color: 'primary', color2: 'core', color3: 'accent', glow: 0, p: cloth });
+    fx.shape(chairLace, { name: 'embroidery', facing: 'upright', pos: u => [0, 0, (0.031 + 0.024 * flutter(u)) * frame(u)], size: frame, dur: fx.duration,
+      color: 'core', color2: 'accent', color3: 'primary', glow: 0, p: { ...cloth, trim: 1 } });
     fx.sound('hit', { at: settle * 0.55, volume: 0.08, pitch: 0.78 });
   },
 });

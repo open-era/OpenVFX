@@ -290,6 +290,15 @@ export default defineEffect({
       colors: ['#4ec8f5', '#2579a8', '#b8ecff', '#ffffff'],
       params: { puffSize: 0.65, liftHeight: 0.7, settleTime: 0.5, gritCount: 0, droplets: 16, dropSize: 0.8 },
     },
+    drizzleSettles: {
+      about: 'The last drop of a light drizzle: a small pale drop wakes a low dust veil that hangs long and settles gently back to the ground.',
+      colors: ['#c9b795', '#7d6d55', '#7ccfe8', '#eef3f2'],
+      params: { puffSize: 0.92, liftHeight: 0.65, settleTime: 1.02, puffCount: 18, gritCount: 4, droplets: 3, craterSize: 0.62, dropSize: 0.55 },
+      gravity: 0.62,
+      glow: 0.38,
+      speed: 0.8,
+      volume: 0.5,
+    },
   },
   build(fx) {
     firstRainDust(fx, false);

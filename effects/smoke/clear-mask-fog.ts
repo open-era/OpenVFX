@@ -365,6 +365,12 @@ export default defineEffect({
       parts: { exhaleWisps: { off: true } },
       volume: 0.55,
     },
+    windowRefog: {
+      about: 'A cold glass pane mists over, wipes clear to wet droplets, then fogs back up in one slow steady cycle.',
+      colors: ['#eef7ff', '#7fa3bf', '#d9f0ff'],
+      params: { breathCycles: 1, fogDensity: 1.3, fogSpread: 1.25, rimSeal: 0.45, wispRate: 6, dropletRate: 20, glintRate: 14 },
+      speed: 0.8,
+    },
   },
   build(fx) {
     make(fx, false);

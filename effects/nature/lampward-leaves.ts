@@ -1,4 +1,5 @@
 import { clamp01, defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { pendantPool, pendantShade, reachingLeaf } from '../../shapes/lampward-leaves.ts';
 
 function smooth(x: number) {
@@ -42,11 +43,19 @@ export default defineEffect({
     const lampY = 1.17 * k;
     const lightY = lampY - k * shade * 0.22;
     const warm = fx.recoloured('light') ? 'primary' : 'gold';
+    // 3D-first: the pendant hangs in front of the plant at its own depth, turned a little about
+    // the vertical, and the light cone below it stands in the same plane behind the shade.
+    // The leaves stand upright in space in a cupped fan: outer blades recede, inner blades come
+    // toward the viewer and every blade turns inward toward the lamp, with the stems arcing out
+    // to meet them in depth. Flat hosts ignore z and facing and project the original drawing.
+    const LAMP_YAW = 0.3;
+    const lampZ = 0.58 * k;
+    const lampFace: Vec3 = [Math.sin(LAMP_YAW), 0, Math.cos(LAMP_YAW)];
     fx.shape(pendantPool, { name: 'light', dur: 2.86, color: warm, color2: 'accent', glow: 0.52,
       size: [u => 1.68 * k * power(u), u => 1.2 * k * power(u)],
-      pos: u => [lampX, lightY - 1.1 * k * power(u)], p: { spread },
+      pos: u => [lampX, lightY - 1.1 * k * power(u), lampZ - 0.07 * k], facing: lampFace, p: { spread },
       alpha: fx.look.solid ? 1 : 0.68 });
-    fx.shape(pendantShade, { name: 'lamp', dur: 2.86, pos: [lampX, lampY],
+    fx.shape(pendantShade, { name: 'lamp', dur: 2.86, pos: [lampX, lampY, lampZ], facing: lampFace,
       size: [u => k * shade * show(u), u => k * 0.98 * show(u)],
       color: 'secondary', color2: fx.recoloured('lamp') ? 'accent' : 'gold', color3: 'core', p: { power, height: 0.98 / shade } });
 
@@ -70,11 +79,19 @@ export default defineEffect({
       const stalkX = (u: number) => (x + 0.08 * k * (offset - side) * turn(u)) * retract(u);
       const stalkY = (u: number) => -1.74 * k + (y + 1.74 * k + 0.1 * k * turn(u)) * retract(u);
       const size = (u: number) => radius * show(u) * (0.87 + 0.13 * turn(u));
+      // Each blade stands at its own depth in a cupped fan and yaws outward like an open hand;
+      // the stalk arcs from the root at z = 0 to the blade's base in depth.
+      const yaw = side * 0.32;
+      const leafFace: Vec3 = [Math.sin(yaw), 0, Math.cos(yaw)];
+      const restZ = k * (0.54 - 0.84 * side * side);
+      const leafZ = (u: number) => restZ * retract(u);
+      const tipZ = (u: number) => leafZ(u) + 0.9 * size(u) * Math.cos(angle(u)) * Math.sin(yaw);
       fx.ribbon({ name: 'stems', dur: 2.86, width: u => 0.135 * k * show(u), segments: 14,
         color: ['secondary', 'primary'], taper: s => 1 - 0.5 * s,
-        path: (s, u) => [stalkX(u) * s * (0.46 + 0.54 * s), -1.74 * k + (stalkY(u) + 1.74 * k) * s * (1.48 - 0.48 * s)] });
-      fx.shape(reachingLeaf, { name: 'leaves', dur: 2.86, rot: angle, size,
-        pos: u => [stalkX(u) + 0.9 * size(u) * Math.cos(angle(u)), stalkY(u) + 0.9 * size(u) * Math.sin(angle(u))],
+        path: (s, u) => [stalkX(u) * s * (0.46 + 0.54 * s), -1.74 * k + (stalkY(u) + 1.74 * k) * s * (1.48 - 0.48 * s),
+          tipZ(u) * s * s * (3 - 2 * s)] });
+      fx.shape(reachingLeaf, { name: 'leaves', dur: 2.86, rot: angle, size, facing: leafFace,
+        pos: u => [stalkX(u) + 0.9 * size(u) * Math.cos(angle(u)), stalkY(u) + 0.9 * size(u) * Math.sin(angle(u)), leafZ(u)],
         color: fx.recoloured('leaves') ? 'primary' : 'good', color2: 'secondary', color3: fx.recoloured('leaves') ? 'accent' : 'gold',
         p: { breadth: u => breadth * (0.72 + 0.28 * turn(u)), bend: bow, lit: u => turn(u) * power(u) } });
     }

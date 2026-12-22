@@ -83,7 +83,7 @@ Automatic volumes apply only to sheet-backed fire, smoke, steam and dust with ma
 | Best | Up to 16, 40 steps at full resolution | Panels enabled, up to 14 | Finer sampling and more overlapping volumes and lights |
 | Auto | Starts flat, adapts up to High | Up to 8 | Device, size and frame time determine which features are admitted |
 
-In the [orbit example](#orbit-example), three overlapping rolling-smoke plays at 1280×720 on a Radeon 8060S (ANGLE D3D11) took 3.1 ms steady at Lite, 6.8 ms at High and 8.8 ms at Best. Best fetched 481,023 asset bytes and its first frame took 49.2 ms with warming off. These are measurements of the whole scene, not guarantees or the cost of one layer.
+In the [orbit example](#orbit-example), three overlapping rolling-smoke plays at 1280×720 on an integrated GPU (ANGLE D3D11) took 3.1 ms steady at Lite, 6.8 ms at High and 8.8 ms at Best. Best fetched 481,023 asset bytes and its first frame took 49.2 ms with warming off. These are measurements of the whole scene, not guarantees or the cost of one layer.
 
 These are ceilings without overrides. High and Best can look almost identical for one cloud and two lights; use Best for dense scenes, many lights or close intersections, not as a general sharpness filter. Plays receive boxes in frame order. A larger sheet can displace a smaller automatic one within a play, never an explicit volume. Overflow still draws. Direct players default to 0 boxes on low, 2 on mid and 3 otherwise.
 

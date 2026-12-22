@@ -22,6 +22,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ringQuad = ringR * RING_ROOM;
   const startR = 1 / RING_ROOM;
   const landR = 0.14 / RING_ROOM;
+  const spinPhase = fx.rand.range(0, TAU);
 
   // Smooth inward pull: already visibly contracting early, then snapping decisively onto the body at 0.20 s.
   const pullIn = (u: number): number => 0.35 * u + 0.65 * u * u;
@@ -30,7 +31,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // inward onto the body, trailed cleanly by a slender outer echo ring for unmistakable inward motion.
   if (flat) {
     fx.shape(chargeHalo, {
-      name: 'ring', dur: LAND + 0.015, size: ringQuad,
+      name: 'ring', dur: LAND + 0.015, size: ringQuad, facing: 'upright',
+      pos: u => [0, 0, 0.42 * ringR * (1 - pullIn(u))],
       color: 'primary', color2: 'core', glow: 0,
       p: {
         radius: ramp(startR, landR, pullIn),
@@ -38,7 +40,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       },
     });
     fx.shape(chargeHalo, {
-      name: 'ring', at: 0.04, dur: LAND - 0.02, size: ringQuad,
+      name: 'ring', at: 0.04, dur: LAND - 0.02, size: ringQuad, facing: 'upright',
+      pos: u => [0, 0, -0.4 * ringR * (1 - ease.in(u))],
       color: 'accent', color2: 'core', glow: 0,
       p: {
         radius: ramp(startR, landR * 1.25, ease.in),
@@ -47,7 +50,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   } else {
     fx.shape(ring, {
-      name: 'ring', dur: LAND + 0.02, size: ringQuad,
+      name: 'ring', dur: LAND + 0.02, size: ringQuad, facing: 'upright',
+      pos: u => [0, 0, 0.42 * ringR * (1 - pullIn(u))],
       color: 'primary', color2: 'core', glow: 0.95,
       alpha: keys([0, 0.88], [0.16, 1], [0.9, 1], [1, 0]),
       p: {
@@ -57,7 +61,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       },
     });
     fx.shape(ring, {
-      name: 'ring', at: 0.04, dur: LAND - 0.015, size: ringQuad,
+      name: 'ring', at: 0.04, dur: LAND - 0.015, size: ringQuad, facing: 'upright',
+      pos: u => [0, 0, -0.4 * ringR * (1 - ease.in(u))],
       color: 'accent', color2: 'core', glow: 0.8,
       alpha: keys([0, 0.48], [0.28, 0.7], [0.85, 0.55], [1, 0]),
       p: {
@@ -76,21 +81,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const colCenterY = colH * 0.14;
   const normW = (colW / colQuad) * (flat ? Math.sqrt(chunk) * 1.05 : 1);
   const normH = (colH * 0.5) / colQuad;
-
-  fx.shape(powerColumn, {
-    name: 'column', at: LAND - 0.02, dur: 0.34,
-    pos: [0, colCenterY], size: colQuad,
-    color: 'primary', color2: 'core', color3: 'accent', glow: flat ? 0.25 : 0.92,
-    alpha: flat ? 1 : keys([0, 0.25], [0.16, 1], [0.68, 0.86], [0.96, 0], [1, 0]),
-    p: {
-      width: keys([0, normW * 0.42], [0.16, normW], [0.48, normW * 0.85], [0.92, 0], [1, 0]),
-      height: normH,
-      rise: ramp(0.12, 1, ease.outExpo),
-      lift: keys([0, 0], [0.46, 0], [1, 0.62]),
-      solid: flat ? 1 : 0,
-      bloom: flat ? 0 : keys([0, 0.55], [0.22, 1.05], [0.7, 0.78], [1, 0]),
-    },
-  });
+  const colAlpha = flat ? 1 : keys([0, 0.09], [0.16, 0.36], [0.68, 0.31], [0.96, 0], [1, 0]);
+  const colFacings: readonly [number, number, number][] = [[0.866, 0, 0.5], [-0.866, 0, 0.5], [0, 0, 1]];
+  for (const facing of colFacings) {
+    fx.shape(powerColumn, {
+      name: 'column', at: LAND - 0.02, dur: 0.34, facing,
+      pos: [0, colCenterY, 0], size: colQuad,
+      color: 'primary', color2: 'core', color3: 'accent', glow: flat ? 0.25 : 0.92,
+      alpha: colAlpha,
+      p: {
+        width: keys([0, normW * 0.42], [0.16, normW], [0.48, normW * 0.85], [0.92, 0], [1, 0]),
+        height: normH,
+        rise: ramp(0.12, 1, ease.outExpo),
+        lift: keys([0, 0], [0.46, 0], [1, 0.62]),
+        solid: flat ? 1 : 0,
+        bloom: flat ? 0 : keys([0, 0.55], [0.22, 1.05], [0.7, 0.78], [1, 0]),
+      },
+    });
+  }
 
   // ---- 3. Ring of stars / diamonds popping boldly outward around the light column on landing (0.19..0.59 s).
   const ss = fx.p.starSize;
@@ -100,6 +108,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: 0.015, life: [0.28, 0.38],
     from: { shape: 'ring', r: 0.45 * k }, spread: 0.1,
     speed: [4.8 * b, 6.2 * b], drag: 3.8, gravity: -1.1,
+    depthOffset: p => (p.r[3] - 0.5) * 1.6 * k * (0.25 + 0.75 * p.u),
     size: [0.15 * ss, 0.23 * ss],
     sizeOver: keys([0, 0.28], [0.18, 1.15], [0.66, 0.85], [1, 0]),
     alphaOver: fade(0.06, 0.38),
@@ -114,6 +123,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     life: [0.43, 0.53],
     from: { shape: 'ring', r: 0.72 * k }, speed: [0.45, 1.05], drag: 1.5, gravity: -1.5,
     orbit: calm ? 0 : [omega * 0.9, omega * 1.1],
+    depthOffset: p => Math.sin(p.u * TAU * fx.p.spiral + spinPhase + p.r[3] * TAU) * (0.72 + 0.35 * p.u) * k,
     rot: 'velocity',
     size: [0.06, 0.095], aspect: [2.8, 4.6],
     sizeOver: keys([0, 0.3], [0.15, 1], [0.72, 0.82], [1, 0]),
@@ -153,6 +163,7 @@ export default defineEffect({
   // At ringSize 2.6 the ring quad reaches 3.22 units; at burst 1.8 stars reach ~3.9 units.
   extentMax: 4.1,
   elemental: true,
+  kind: 'rings',
   params: {
     ringSize: { default: 1.5, min: 0.8, max: 2.6, about: 'Starting radius of the contracting ring around the player, in units.' },
     starCount: { default: 10, min: 4, max: 20, about: 'Number of stars or diamonds that pop outward when the ring lands.' },

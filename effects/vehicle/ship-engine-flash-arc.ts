@@ -1,11 +1,72 @@
-import { defineEffect, ease, fade, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
+import { defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../core/index.ts';
+import type { Fx, Role, Vec2, Vec3 } from '../../core/index.ts';
 import { burst, glow, ring } from '../../shapes/basic.ts';
-import { engineNacelle } from '../../shapes/ship-engine-flash-arc.ts';
+
+type CustomSolid = { kind: 'custom'; positions: number[]; indices: number[] };
+
+// Nacelle revolved around +x (z up) matching engineNacelle's pod and flared bell proportions.
+function nacelleHull(aspect: number, segs = 20): CustomSolid {
+  const rings: [number, number][] = [
+    [-0.95, 0.01],
+    [-0.93, 0.12],
+    [-0.86, 0.19],
+    [-0.22, 0.2],
+    [-0.15, 0.22],
+    [0.08, 0.26],
+    [0.32, 0.34],
+    [0.54, 0.43],
+    [0.7, 0.48],
+    [0.68, 0.43],
+    [0.58, 0.35],
+  ];
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const [x, r] of rings) {
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * TAU;
+      positions.push(x, r * aspect * Math.cos(a), r * aspect * Math.sin(a));
+    }
+  }
+  for (let row = 0; row < rings.length - 1; row++) {
+    for (let i = 0; i < segs; i++) {
+      const j = (i + 1) % segs;
+      const a = row * segs + i;
+      const b = row * segs + j;
+      const c = (row + 1) * segs + j;
+      const d = (row + 1) * segs + i;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+  return { kind: 'custom', positions, indices };
+}
+
+function nozzleThroat(aspect: number, segs = 18): CustomSolid {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const [x, r] of [[0.61, 0.32], [0.65, 0.32], [0.66, 0.01]] as const) {
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * TAU;
+      positions.push(x, r * aspect * Math.cos(a), r * aspect * Math.sin(a));
+    }
+  }
+  for (let row = 0; row < 2; row++) {
+    for (let i = 0; i < segs; i++) {
+      const j = (i + 1) % segs;
+      const a = row * segs + i;
+      const b = row * segs + j;
+      const c = (row + 1) * segs + j;
+      const d = (row + 1) * segs + i;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+  return { kind: 'custom', positions, indices };
+}
 
 type Params = 'reach' | 'bend' | 'thickness' | 'ringRadius' | 'sparks' | 'sparkSpeed' | 'smoke' | 'engineSize';
 
 const DURATION = 0.9;
+const ENG_H = 1.0;
+const ENG_INSET = ENG_H * (2 - Math.sqrt(3));
 
 /** Shared builder for the full and reduced-motion plays. */
 function make(fx: Fx<Params>, calm: boolean): void {
@@ -20,10 +81,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const lie = fx.rand.range(-0.05, 0.05);
   const spin = fx.rand.angle();
 
-  // ---- 1. Expanding shock ring and a quieter inner echo, drawn behind the engine and arc.
+  // ---- 1. Expanding shock ring and a quieter inner echo, tilted around the nozzle axis (+x).
   const ringQuad = ringRadius * 1.16 * k;
   fx.shape(ring, {
-    name: 'ring', at: 0.02, dur: 0.44, pos: [0.02, 0],
+    name: 'ring', at: 0.02, dur: 0.44, facing: [1, 0, 0.4], pos: [0.16, ENG_H, -ENG_INSET],
     size: [ringQuad, ringQuad],
     color: 'accent', color2: 'core', glow: soft ? 0.9 : 0.45,
     alpha: flat ? 1 : keys([0, 1], [0.25, 0.95], [0.82, 0], [1, 0]),
@@ -34,7 +95,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
   fx.shape(ring, {
-    name: 'ring', at: 0.1, dur: 0.36, pos: [0.02, lie * 0.3],
+    name: 'ring', at: 0.1, dur: 0.36, facing: [1, 0, 0.28], pos: [0.06, ENG_H + lie * 0.3, -ENG_INSET],
     size: [ringQuad * 0.72, ringQuad * 0.72],
     color: 'primary', color2: 'accent', glow: soft ? 0.7 : 0.35,
     alpha: flat ? 1 : keys([0, 1], [0.3, 0.8], [0.8, 0], [1, 0]),
@@ -45,23 +106,31 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // ---- 2. Engine nacelle object, its mouth anchored at the effect origin facing +x.
+  // ---- 2. 3D engine nacelle object, its mouth anchored at the effect origin facing +x.
   const ew = 0.85 * engineSize;
-  const eh = 0.68 * engineSize;
+  const aspect = 0.8;
   const engineOut = keys([0, 0.72], [1, 1]);
   const engineShrink = (u: number): number => (flat ? 1 - ease.in(engineOut(u)) : 1);
-  fx.shape(engineNacelle, {
-    name: 'engine', at: 0, dur: 0.7, pos: [-0.70 * ew, 0], rot: tilt * 0.12,
-    size: [u => ew * engineShrink(u), u => eh * engineShrink(u)],
-    color: 'primary', color2: 'secondary', color3: 'accent',
-    alpha: flat ? 1 : keys([0, 1], [0.68, 1], [0.96, 0], [1, 0]),
-    glow: soft ? 0.35 : 0,
-    p: { heat: keys([0, 0.35], [0.12, 1], [0.52, 0.72], [1, 0.12]) },
-  });
+  const engineAlpha = flat ? 1 : keys([0, 1], [0.68, 1], [0.96, 0], [1, 0]);
+  const finOutline: readonly Vec2[] = [
+    [-0.82, 0.14 * aspect],
+    [-0.3, 0.14 * aspect],
+    [-0.66, 0.46 * aspect],
+  ];
+  const engMesh = {
+    name: 'engine', fallback: 'none' as const, at: 0, dur: 0.7,
+    pos: [-0.7 * ew, ENG_INSET, ENG_H] as Vec3, rot: 0, tilt: -tilt * 0.12, variation: 0,
+    size: (u: number) => ew * engineShrink(u),
+    alpha: engineAlpha, rim: 0.5, emissive: soft ? 0.05 : 0.02,
+  };
+  fx.mesh({ ...engMesh, geometry: { kind: 'extrude', outline: finOutline, depth: 0.07 * aspect, bevel: 0.012 }, color: 'primary', color2: 'secondary', color3: 'accent' });
+  fx.mesh({ ...engMesh, geometry: nacelleHull(aspect), color: 'primary', color2: 'secondary', color3: 'accent' });
+  fx.mesh({ ...engMesh, geometry: { kind: 'extrude', outline: [[-0.2, -0.25 * aspect], [-0.1, -0.25 * aspect], [-0.1, 0.25 * aspect], [-0.2, 0.25 * aspect]], depth: 0.42 * aspect, bevel: 0.03 }, color: 'secondary', color2: 'accent', color3: 'primary' });
+  fx.mesh({ ...engMesh, geometry: nozzleThroat(aspect), color: 'accent', color2: 'core', color3: 'primary', emissive: soft ? 0.65 : 0.25 });
 
   // ---- 3. Ignition flash at the mouth: hot star body, soft halo on soft themes, and a point light.
   fx.shape(burst, {
-    name: 'flash', at: 0, dur: 0.22, pos: [0.04, 0], rot: spin,
+    name: 'flash', at: 0, dur: 0.22, pos: [0.04, ENG_H, 0.06 - ENG_INSET], rot: spin,
     size: [u => (0.62 + 0.55 * ease.outExpo(u)) * k, u => (0.50 + 0.44 * ease.outExpo(u)) * k],
     color: 'accent', color2: 'core', glow: soft ? 0.95 : 0.65,
     alpha: keys([0, 1], [0.45, 1], [0.92, 0], [1, 0]),
@@ -69,14 +138,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   if (soft) {
     fx.shape(glow, {
-      name: 'flash', at: 0, dur: 0.2, pos: [0.03, 0], size: [1.34 * k, 1.08 * k],
+      name: 'flash', at: 0, dur: 0.2, pos: [0.03, ENG_H, -ENG_INSET], size: [1.34 * k, 1.08 * k],
       color: 'primary', color2: 'core', glow: 0.9,
       alpha: keys([0, 1], [0.35, 0.7], [1, 0]),
       p: { radius: 0.95, power: 2.1 },
     });
   }
   fx.light({
-    name: 'flash', at: 0.01, dur: 0.34, pos: [0.06, 0], color: 'primary', radius: 3.3 * k,
+    name: 'flash', at: 0.01, dur: 0.34, pos: [0.06, ENG_H], color: 'primary', radius: 3.3 * k,
     intensity: keys([0, 0], [0.06, 1.9 * k], [0.3, 0.6 * k], [1, 0]),
   });
 
@@ -84,25 +153,26 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const arcDur = 0.46;
   const arcWidth = (u: number): number =>
     thickness * k * keys([0, 0.86], [0.16, 1], [0.55, 0.84], [0.84, 0], [1, 0])(u);
-  const arcPath = (extra: (u: number) => number) => (s: number, u: number): readonly [number, number] => {
+  const arcPath = (extra: (u: number) => number, zOff = 0) => (s: number, u: number): Vec3 => {
     const ang = (s - 0.5) * 2 * bend + tilt;
     const open = 0.2 + 0.8 * ease.outCubic(Math.min(1, u / 0.62));
     const r = reach * grow * open + extra(u);
-    return [Math.cos(ang) * r, lie + Math.sin(ang) * r];
+    const zBow = r * 0.22 * Math.cos((s - 0.5) * Math.PI) + zOff;
+    return [Math.cos(ang) * r, ENG_H + lie + Math.sin(ang) * r, zBow - ENG_INSET];
   };
   const arcHead = keys([0, 0.38], [0.12, 1], [1, 1]);
   const arcAlpha = soft ? keys([0, 0.92], [0.3, 1], [0.78, 0.62], [0.95, 0], [1, 0]) : 1;
   // The cool outer sheath gives the hot arc a wide second-colour flank in every theme.
   const rimWidth = (u: number): number => arcWidth(u) * 1.4;
   fx.ribbon({
-    name: 'arc', dur: arcDur, path: arcPath(() => 0), head: arcHead, width: rimWidth,
+    name: 'arc', dur: arcDur, path: arcPath(() => 0, -0.08), head: arcHead, width: rimWidth,
     color: 'secondary', alpha: arcAlpha, glow: soft ? 0.55 : 0.25, segments: 30,
   });
   const bodyColors: readonly Role[] = soft
     ? ['primary', 'primary', 'accent', 'core', 'accent', 'primary', 'primary']
     : ['primary', 'primary', 'primary', 'core', 'primary', 'primary', 'primary'];
   fx.ribbon({
-    name: 'arc', dur: arcDur, path: arcPath(() => 0), head: arcHead, width: arcWidth,
+    name: 'arc', dur: arcDur, path: arcPath(() => 0, 0), head: arcHead, width: arcWidth,
     color: bodyColors, alpha: arcAlpha, glow: soft ? 0.85 : 0.55, segments: 30,
   });
   const edgeWidth = (u: number): number => arcWidth(u) * 0.34;
@@ -110,7 +180,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     ? ['primary', 'accent', 'core', 'core', 'core', 'accent', 'primary']
     : ['primary', 'primary', 'core', 'core', 'core', 'primary', 'primary'];
   fx.ribbon({
-    name: 'arc', dur: arcDur, path: arcPath(u => 0.34 * arcWidth(u)), head: arcHead, width: edgeWidth,
+    name: 'arc', dur: arcDur, path: arcPath(u => 0.34 * arcWidth(u), 0.1), head: arcHead, width: edgeWidth,
     color: edgeColors,
     alpha: arcAlpha, glow: 1, segments: 30,
   });
@@ -119,7 +189,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const sparkN = Math.max(2, Math.round(sparks * fx.intensity));
   fx.sprites({
     name: 'sparks', sprite: 'spark', at: 0.01, emit: 0.05, count: sparkN,
-    from: { shape: 'disc', r: 0.11 * engineSize, at: [0.03, 0] },
+    from: { shape: 'disc', r: 0.11 * engineSize, at: [0.03, ENG_H] },
+    depthOffset: (pt) => (pt.r[3] - 0.5) * (0.25 + pt.u * 1.5) - ENG_INSET,
     dir: tilt * 0.4, spread: 1.15, speed: [0.42 * sparkSpeed * motion, sparkSpeed * motion],
     drag: 3.2, gravity: 2.4, life: [0.22, 0.46],
     size: [0.042 * k, 0.082 * k], aspect: [2.4, 4.2], rot: 'velocity',
@@ -130,7 +201,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const emberN = Math.max(2, Math.round(sparks * 0.55 * fx.intensity));
   fx.sprites({
     name: 'embers', sprite: 'mote', at: 0.03, emit: 0.06, count: emberN,
-    from: { shape: 'disc', r: 0.12 * engineSize, at: [0.02, 0] },
+    from: { shape: 'disc', r: 0.12 * engineSize, at: [0.02, ENG_H] },
+    depthOffset: (pt) => (pt.r[3] - 0.5) * (0.25 + pt.u * 1.4) - ENG_INSET,
     dir: tilt * 0.3, spread: 1.6, speed: [0.6, 2.4 * motion], drag: 1.6,
     gravity: -1.1, life: [0.38, 0.62],
     size: [0.045 * k, 0.09 * k], sizeOver: keys([0, 0.2], [0.55, 1], [1, 0]),
@@ -142,7 +214,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const smokeN = Math.max(2, Math.round(smoke * fx.intensity));
   fx.sprites({
     name: 'smoke', sprite: 'puff', at: 0.02, emit: 0.12, count: smokeN,
-    from: { shape: 'disc', r: 0.09 * engineSize, at: [0.04, 0] },
+    from: { shape: 'disc', r: 0.09 * engineSize, at: [0.04, ENG_H] },
+    depthOffset: (pt) => (pt.r[3] - 0.5) * (0.22 + pt.u * 1.25) - ENG_INSET,
     dir: tilt * 0.4, spread: 1.25, speed: [2.2 * motion, 5.0 * motion], drag: 1.1,
     gravity: -0.5, life: [0.3, 0.5],
     size: [0.11 * k, 0.23 * k], sizeOver: keys([0, 0.3], [0.45, 1], [1, 1.5]),
@@ -168,7 +241,7 @@ export default defineEffect({
   events: ['dash', 'charge.release'],
   timing: 'once',
   duration: DURATION,
-  center: [0.22, 0],
+  center: [0.22, ENG_H],
   extent: 2.05,
   extentMax: 3.0,
   kind: 'rings',

@@ -1,5 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
-import { baseballHide } from '../../shapes/baseball-hide.ts';
+import { baseballHide, buildBallBodyMesh, buildBallSeamMesh, buildBallStitchMesh } from '../../shapes/baseball-hide.ts';
 
 function smooth(t: number) {
   const x = Math.max(0, Math.min(1, t));
@@ -49,10 +49,57 @@ export default defineEffect({
         + 0.26 * rebound * settle * (1 - smooth((t - 0.72) / 0.28)));
     };
     const angle = (u: number) => lean + force * 0.29 * smooth((u - contact) / 0.39);
-    const p = { squash, angle, waist, count: Math.round(count), thread };
-    fx.shape(baseballHide, { name: 'leather', size, color: 'core', color2: 'primary', color3: 'secondary', glow: 0, p: { ...p, layer: 0 } });
-    fx.shape(baseballHide, { name: 'seams', size, color: 'secondary', color2: 'primary', color3: 'core', glow: 0, p: { ...p, layer: 1 } });
-    fx.shape(baseballHide, { name: 'stitches', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, layer: 2 } });
+    const stitchCount = Math.round(count);
+    const p = { squash, angle, waist, count: stitchCount, thread };
+    const BALL_R = 0.69;
+    const wScale = (u: number) => 1 + 0.81 * squash(u);
+    const states: ReadonlyArray<{ target: number; lo: number; hi: number }> = [
+      { target: -0.12, lo: -Infinity, hi: -0.05 },
+      { target: 0, lo: -0.05, hi: 0.1 },
+      { target: 0.18, lo: 0.1, hi: 0.24 },
+      { target: 0.36, lo: 0.24, hi: Infinity },
+    ];
+    for (const st of states) {
+      const targetW = 1 + 0.81 * st.target;
+      const targetH = 1 - st.target;
+      const active = (u: number) => {
+        const s = squash(u);
+        return s >= st.lo && s < st.hi ? 1 : 0;
+      };
+      const meshSize = (u: number) => size(u) * (wScale(u) / targetW);
+      const centerPos = (u: number): [number, number, number] => {
+        const r = BALL_R * size(u);
+        return [0, 0, -r + r * targetH * (wScale(u) / targetW)];
+      };
+      fx.mesh({
+        name: 'leather', variation: 0, size: meshSize, pos: centerPos, alpha: active,
+        geometry: buildBallBodyMesh(st.target),
+        color: 'core', color2: 'primary', color3: 'secondary', emissive: 0.04, rim: 0.25,
+        fallback: {
+          shape: baseballHide,
+          spec: { name: 'leather', size, color: 'core', color2: 'primary', color3: 'secondary', glow: 0, p: { ...p, layer: 0 } },
+        },
+      });
+      const seamAngle = st.target < 0 ? lean + force * 0.22 : lean;
+      fx.mesh({
+        name: 'seams', variation: 0, size: meshSize, pos: centerPos, alpha: active,
+        geometry: buildBallSeamMesh(waist, thread, st.target, seamAngle),
+        color: 'secondary', color2: 'primary', color3: 'core', emissive: 0.08, rim: 0.2,
+        fallback: {
+          shape: baseballHide,
+          spec: { name: 'seams', size, color: 'secondary', color2: 'primary', color3: 'core', glow: 0, p: { ...p, layer: 1 } },
+        },
+      });
+      fx.mesh({
+        name: 'stitches', variation: 0, size: meshSize, pos: centerPos, alpha: active,
+        geometry: buildBallStitchMesh(waist, stitchCount, thread, st.target, seamAngle),
+        color: 'accent', color2: 'secondary', color3: 'core', emissive: 0.42, rim: 0.25,
+        fallback: {
+          shape: baseballHide,
+          spec: { name: 'stitches', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, layer: 2 } },
+        },
+      });
+    }
     fx.sound('hit', { at: contact * 0.72, volume: 0.68 });
     fx.feel({ at: contact * 0.72, shake: 0.07 });
   },

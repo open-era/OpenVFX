@@ -70,7 +70,7 @@ export default defineEffect({
   events: ['weather.storm'],
   timing: 'loop', duration: 4, attack: 0.24, release: 0.62,
   extent: 2.25, extentMax: 3.1,
-  kind: 'vortex', objects: [],
+  kind: 'vortex', objects: ['pages', 'slips'],
   params: {
     count: { default: 9, min: 5, max: 15, about: 'Number of loose sheets carried around the current.' },
     radius: { default: 1.39, min: 0.82, max: 1.96, about: 'Horizontal radius of the circling papers.' },
@@ -85,6 +85,16 @@ export default defineEffect({
     loveLetters: { about: 'A few large pink letters rock slowly in a gentle breeze.', colors: ['#fb8da6', '#9d3253', '#ffd9b8', '#fff4de'], speed: 0.69, params: { count: 5, pageSize: 0.62, flutter: 0.4 } },
     wastebasket: { about: 'A tight column of small scraps whips up from a wastebasket.', params: { count: 15, pageSize: 0.34, height: 1.8, radius: 0.84, gust: 0.68 }, speed: 1.31 },
     oldLedger: { about: 'Broad parchment leaves drift in a low circle across a study.', colors: ['#de9c46', '#633728', '#d4ad72', '#ffedbe'], params: { height: 0.8, radius: 1.85, fold: 0.56, strokeWidth: 0.058 }, speed: 0.82 },
+    musicPages: {
+      about: 'Large cream sheet-music pages flutter and curl free in a slow, gentle swirl.',
+      colors: ['#cbb27f', '#4a3928', '#efe1bc', '#fff8e7'],
+      speed: 0.78,
+      glow: 0.22,
+      params: { count: 7, radius: 1.02, height: 1.08, pageSize: 0.62, flutter: 1.08, gust: 0.28, strokeWidth: 0.092, fold: 0.28 },
+      parts: {
+        gusts: { colors: ['#ecdfbe', '#cbb891', '#fff7e6'], brightness: 0.85 },
+      },
+    },
   },
   build: paperCurrent(false),
   reduced: paperCurrent(true),

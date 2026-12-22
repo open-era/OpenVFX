@@ -176,6 +176,7 @@ export default defineEffect({
   title: 'Gene unzipping',
   kind: 'cord',
   category: 'tech',
+  objects: [],
   use: 'A strand of DNA is opened: a double helix unzips from its top end, its rungs parting one pair at a time while the two free strands glow and drift apart. Play it on the molecule, centred.',
   find: {
     en: ['dna', 'double helix', 'gene editing', 'unzip', 'biotech', 'genome', 'crispr', 'replication', 'base pairs', 'strand'],
@@ -218,6 +219,12 @@ export default defineEffect({
     still: {
       about: 'The helix holds still while it opens, with no sparks, for a clean diagram.',
       params: { spin: 0, sparks: 0, halo: 0.5 },
+    },
+    uncoil: {
+      about: 'Bright glowing threads uncoiling apart from the helix, for chromosomes unwinding into light.',
+      colors: { primary: '#63f5ff', secondary: '#b56bff', accent: '#fff7d6', core: '#ffffff' },
+      speed: 0.85,
+      params: { unwind: 0.8, turns: 3.5, thick: 0.04, split: 0.9, halo: 1.6, sparks: 12 },
     },
   },
   source: 'biotech/zipper-unwinding',

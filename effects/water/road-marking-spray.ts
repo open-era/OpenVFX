@@ -27,6 +27,7 @@ export default defineEffect({
     drizzle: { about: 'A few low drops leave separate damp spots on narrow lines.', params: { count: 14, height: 0.4, reach: 0.32, soak: 0.45, stripe: 0.085 } },
     flooded: { about: 'A deep puddle sends a high wall of water over both lines.', params: { count: 60, height: 1.32, reach: 0.71, soak: 0.9 }, speed: 0.85 },
     fastPass: { about: 'A fast wheel flings a short wake across broad paint.', params: { passTime: 0.53, span: 1.82, stripe: 0.17 }, speed: 1.35 },
+    skidFan: { about: 'A skidding wheel throws a low, wide fan of puddle water across the paint.', params: { count: 60, height: 0.72, reach: 0.72, passTime: 0.56, span: 2.15, stripe: 0.15, soak: 0.88 }, speed: 1.28 },
   },
   build(fx) {
     const { span, stripe, count, height, passTime, reach, soak } = fx.p as Record<

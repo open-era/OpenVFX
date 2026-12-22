@@ -18,6 +18,8 @@ interface Block {
   sides: number;
   /** Where it comes from: a unit step (x, y) away from the middle. */
   from: readonly [number, number];
+  /** Depth approach offset in 3D space as it slides into place. */
+  fromZ: number;
   /** Where it ends up, in whole spaces along the centre line (-1 left, 0 middle, 1 right). */
   slot: number;
   color: 'primary' | 'secondary' | 'accent';
@@ -26,9 +28,9 @@ interface Block {
 }
 
 const BLOCKS: readonly Block[] = [
-  { name: 'circle', sides: 0, from: [-1, 0], slot: -1, color: 'primary', order: 0 },
-  { name: 'triangle', sides: 3, from: [1, 0], slot: 1, color: 'accent', order: 1 },
-  { name: 'square', sides: 4, from: [0, 1], slot: 0, color: 'secondary', order: 2 },
+  { name: 'circle', sides: 0, from: [-1, 0], fromZ: -0.9, slot: -1, color: 'primary', order: 0 },
+  { name: 'triangle', sides: 3, from: [1, 0], fromZ: 0.9, slot: 1, color: 'accent', order: 1 },
+  { name: 'square', sides: 4, from: [0, 1], fromZ: -0.55, slot: 0, color: 'secondary', order: 2 },
 ];
 
 /** Both versions share one builder; `calm` is the reduced-motion one: the shapes grow in place, nothing slides. */
@@ -64,24 +66,29 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const quad = 0.625 * s;
 
   for (const b of BLOCKS) {
-    const at = (u: number): [number, number] => {
-      const o = calm ? 0 : left(u * TOTAL, b);
-      return [x(b) + b.from[0] * START * o, b.from[1] * START * o];
-    };
     // Stretched along the way it moves while it is fast, as a smear of speed, and a little squashed as it lands.
     const stretch = (u: number): number => (calm ? 1 : 1 + 0.35 * Math.sqrt(Math.abs(left(u * TOTAL, b))));
     const grow = (u: number): number => (calm ? ease.outCubic(Math.min(1, Math.max(0, (u * TOTAL - begin(b)) / enter))) : Math.min(1, 0.35 + (u * TOTAL - begin(b)) / (enter * 0.3)));
     const horizontal = b.from[0] !== 0;
     const big = (u: number): number => quad * leave(u * TOTAL) * Math.max(0, grow(u));
-    fx.shape(bauhausBlock, {
-      name: b.name,
-      size: [
-        (u) => big(u) * (horizontal ? stretch(u) : 1),
-        (u) => big(u) * (horizontal ? 1 : stretch(u)),
-      ],
-      pos: at, color: b.color, glow: 0,
-      p: { sides: b.sides, radius: 0.8, round: fx.p.roundness },
-    });
+    // Extrude each modernist block backward in z with shaded upright slices; 2D ignores z/facing and keeps the front slice intact.
+    for (const [zFrac, shade] of [[-0.28, 0.56], [-0.14, 0.78], [0, 1]] as const) {
+      const at = (u: number): [number, number, number] => {
+        const o = calm ? 0 : left(u * TOTAL, b);
+        const depthScale = leave(u * TOTAL) * Math.max(0, grow(u));
+        return [x(b) + b.from[0] * START * o, b.from[1] * START * o, b.fromZ * s * o + zFrac * s * depthScale];
+      };
+      fx.shape(bauhausBlock, {
+        name: b.name,
+        facing: 'upright',
+        size: [
+          (u) => big(u) * (horizontal ? stretch(u) : 1),
+          (u) => big(u) * (horizontal ? 1 : stretch(u)),
+        ],
+        pos: at, color: b.color, glow: 0,
+        p: { sides: b.sides, radius: 0.8, round: fx.p.roundness, shade },
+      });
+    }
     fx.sound('hit', { at: lock(b), volume: 0.5, pitch: 0.8 + 0.2 * b.order });
   }
 
@@ -90,7 +97,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const lineAt = lastLock;
   fx.ribbon({
     name: 'line', at: lineAt, dur: TOTAL - lineAt,
-    path: (t) => [(t * 2 - 1) * reach, 0],
+    path: (t) => [(t * 2 - 1) * reach, 0, 0.045 * s],
     tail: (u) => 0.5 - 0.5 * ease.outCubic(Math.min(1, u * (TOTAL - lineAt) / 0.25)),
     head: (u) => 0.5 + 0.5 * ease.outCubic(Math.min(1, u * (TOTAL - lineAt) / 0.25)),
     width: (u) => fx.p.lineWidth * lineLeave(lineAt + u * (TOTAL - lineAt)),
@@ -101,18 +108,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- The snap: a ring from the middle as the last shape lands, and sparks where each one meets its place.
   if (flat) {
     fx.shape(solidRing, {
-      name: 'snap', at: lastLock, dur: 0.3, size: 2.3 * s, color: 'core', color2: 'primary', glow: 0,
+      name: 'snap', at: lastLock, dur: 0.3, facing: 'upright', pos: [0, 0, 0.055 * s], size: 2.3 * s, color: 'core', color2: 'primary', glow: 0,
       p: { radius: ramp(0.3, 0.9, ease.outCubic), width: ramp(0.08, 0, ease.in) },
     });
   } else {
     fx.shape(ring, {
-      name: 'snap', at: lastLock, dur: 0.3, size: 2.3 * s, color: 'core', color2: 'primary', glow: 0.9,
+      name: 'snap', at: lastLock, dur: 0.3, facing: 'upright', pos: [0, 0, 0.055 * s], size: 2.3 * s, color: 'core', color2: 'primary', glow: 0.9,
       alpha: keys([0, 0.9], [1, 0]), p: { radius: ramp(0.3, 0.9, ease.outCubic), width: ramp(0.1, 0.02, ease.out) },
     });
   }
   for (const b of BLOCKS) {
     fx.sprites({
       name: 'snap', at: lock(b), sprite: 'spark', count: (fx.p.sparks / 3) * k, life: [0.18, 0.36], from: { shape: 'point', at: [x(b), 0] },
+      depthOffset: 0.35 * s,
       speed: [2.5, 5.5], drag: 5, size: [0.05, 0.09], aspect: [2, 4], sizeOver: ramp(1, 0.2),
       color: ['core', b.color], glow: 0.9,
     });

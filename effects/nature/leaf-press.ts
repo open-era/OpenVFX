@@ -49,29 +49,46 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const { span, thickness, curl, breadth, length, veins, contact, flecks } = fx.p;
+    const { span, thickness, curl, breadth, length, veins, contact, flecks } = fx.p as Record<
+      'span' | 'thickness' | 'curl' | 'breadth' | 'length' | 'veins' | 'contact' | 'flecks', number
+    >;
     const scale = 1.8 * Math.sqrt(fx.intensity);
     const size = (u: number) => scale * (0.8 + 0.2 * stepAt(u, 0, 0.09)) * (1 - stepAt(u, 0.82, 0.985));
     const shut = (u: number) => stepAt(u, contact - 0.29, contact);
     const open = (u: number) => stepAt(u, contact + 0.07, contact + 0.25);
     const grain = 0.15;
-    fx.shape(pressBoard, {
-      name: 'bed', dur: 2, size, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
-      p: { base: -0.37 - thickness, depth: 0.37, thick: thickness, span, grain },
-    });
+    const atDepth = (dz: number) => (u: number): [number, number, number] => [0, 0, dz * size(u)];
+    // Stack tightly spaced upright plank slices in depth so the bed and lid read as thick wooden slabs in 3D while 2D keeps the crisp front face.
+    for (const dz of [-0.21, -0.168, -0.126, -0.084, -0.042, 0]) {
+      fx.shape(pressBoard, {
+        name: 'bed', dur: 2, pos: atDepth(dz), facing: 'upright', size,
+        color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+        p: { base: -0.37 - thickness, depth: 0.37, thick: thickness, span, grain },
+      });
+    }
     fx.shape(pressingLeaf, {
-      name: 'leaf', dur: 2, size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'leaf', dur: 2, pos: atDepth(0.02), facing: 'upright', size,
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { turn: u => curl * (1 - stepAt(u, contact - 0.255, contact - 0.055)), breadth, length, veins },
     });
-    fx.shape(pressBoard, {
-      name: 'lid', dur: 2, size, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
-      p: { base: u => 0.39 - 0.75 * shut(u) + 0.72 * open(u), depth: 0.37, thick: thickness, span, grain: 1 - grain },
-    });
-    fx.shape(pressJets, {
-      name: 'pressure', at: 2 * contact, dur: 0.32, size: 1.24 * scale,
-      color: 'core', color2: 'primary', glow: 0.28,
-      p: { span, count: Math.round(flecks) },
-    });
+    for (const dz of [-0.17, -0.128, -0.086, -0.044, -0.002, 0.04]) {
+      fx.shape(pressBoard, {
+        name: 'lid', dur: 2, pos: atDepth(dz), facing: 'upright', size,
+        color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+        p: { base: u => 0.39 - 0.75 * shut(u) + 0.72 * open(u), depth: 0.37, thick: thickness, span, grain: 1 - grain },
+      });
+    }
+    for (const [dz, facing, alpha] of [
+      [-0.14, [-0.24, 0, 0.97] as [number, number, number], 0.4],
+      [-0.05, 'upright' as const, 0.8],
+      [0.04, [0.24, 0, 0.97] as [number, number, number], 0.4],
+    ] as const) {
+      fx.shape(pressJets, {
+        name: 'pressure', at: 2 * contact, dur: 0.32, pos: [0, 0, dz * scale], facing, size: 1.24 * scale, alpha,
+        color: 'core', color2: 'primary', glow: 0.28,
+        p: { span, count: Math.round(flecks) },
+      });
+    }
     fx.feel({ at: 2 * contact, shake: 0.07 });
     fx.sound('hit', { at: 2 * contact });
   },

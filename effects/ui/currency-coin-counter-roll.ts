@@ -281,6 +281,8 @@ export default defineEffect({
   id: 'ui.currency-coin-counter-roll',
   title: 'Currency Coin Counter Roll',
   category: 'ui',
+  kind: 'hud',
+  objects: ['housing'],
   source: 'currency-coin-counter-roll/tarvan-brass-odometer',
   use: 'A mechanical brass odometer drum spins stamped numerals upward and locks each digit in sequence with a springy bounce, coin crest flip and click sparks; play over a wallet, currency HUD or payout readout.',
   find: {
@@ -356,6 +358,11 @@ export default defineEffect({
       params: { digits: 3, counterSize: 0.72, settleBounce: 0.4, sparks: 0, glints: 6 },
       parts: { coinBadge: { off: true }, sparks: { off: true } },
       volume: 0.55, shake: 0,
+    },
+    newYearRoll: {
+      about: 'A midnight-blue and warm-gold four-digit New Year odometer whose year numerals spin upward and lock in with a bright shower of glints.',
+      colors: ['#ffd75e', '#16224a', '#9ad8ff'],
+      params: { digits: 4, digitSpacing: 1.1, rollSpeed: 0.75, settleBounce: 0.85, coinFlips: 1, counterSize: 1.08, sparks: 10, glints: 24 },
     },
   },
   build(fx) {

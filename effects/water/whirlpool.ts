@@ -284,6 +284,35 @@ export default defineEffect({
       speed: 0.7,
       params: { arms: 3, twist: 4, foam: 0.7, chop: 0, debris: 10, spray: 4 },
     },
+    murkyBucket: {
+      about: 'Murky brown-green water swirling cloudy silt in a small shallow bucket.',
+      colors: ['#474c36', '#1c1f17', '#7d8268'],
+      saturation: 0.72,
+      brightness: 0.86,
+      parts: {
+        debris: { colors: ['#c7c2a8', '#969279', '#e6e1cb'], size: 1.4 },
+        foam: { colors: ['#737867', '#4e5347', '#9ea391'], size: 1.15, brightness: 0.78 },
+      },
+      speed: 0.85,
+      density: 3,
+      glow: 0.02,
+      params: { radius: 0.9, spin: 1, arms: 5, twist: 3.5, eye: 0.14, foam: 1.0, chop: 0.7, debris: 36, spray: 0 },
+    },
+    greenSparks: {
+      about: 'Glowing green sparks spiral inward down a dark drain with an emerald light pool.',
+      colors: ['#22dd55', '#062b12', '#a6ff6b'],
+      parts: {
+        basin: { colors: ['#0a3d1c', '#03140a', '#1e7a3b'], opacity: 0.9 },
+        foam: { off: true },
+        rim: { off: true },
+        spray: { off: true },
+        debris: { colors: ['#4dff88', '#22dd55', '#d6ffb0'], size: 2.0 },
+      },
+      speed: 1.15,
+      density: 3,
+      glow: 1.15,
+      params: { spin: 2, arms: 3, twist: 8.5, eye: 0.36, foam: 0, chop: 0, debris: 36, spray: 0 },
+    },
   },
   build(fx) {
     make(fx, false);

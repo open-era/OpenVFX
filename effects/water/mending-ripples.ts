@@ -18,30 +18,33 @@ function mend(fx: Fx, calm: boolean) {
   const closed = (u: number) => smooth((u - 0.12) / 0.88);
   const wound = (u: number) => cut * weight * (1 - smooth((u - 0.25) / 0.75));
   fx.ribbon({
-    name: 'scratch', dur: seal, segments: 28, glow: 0,
+    name: 'scratch', space: 'ground', dur: seal, segments: 28, glow: 0,
     color: fx.recoloured('scratch') ? 'primary' : 'bad',
-    path: s => seam(s), tail: closed, head: 1, taper: point, width: wound,
+    path: s => {
+      const [x, y] = seam(s);
+      return [x, y, 0.025];
+    }, tail: closed, head: 1, taper: point, width: wound,
   });
   for (const side of [-1, 1]) {
     fx.ribbon({
-      name: 'edges', dur: seal, segments: 28, glow: 0,
+      name: 'edges', space: 'ground', dur: seal, segments: 28, glow: 0,
       color: side < 0 ? 'secondary' : 'accent',
       path(s, u) {
         const [x, y] = seam(s);
-        return [x, y + side * point(s) * wound(u) * 0.55];
+        return [x, y + side * point(s) * wound(u) * 0.55, 0.038 + 0.025 * point(s)];
       },
       tail: closed, head: 1, width: u => 0.38 * wound(u), taper: point,
     });
   }
 
-  // A bead bridges the edges at the moving end of the cut.
+  // A raised bead bridges the edges at the moving end of the cut.
   fx.ribbon({
-    name: 'bead', dur: seal, glow: 0, segments: 18,
+    name: 'bead', space: 'ground', dur: seal, glow: 0, segments: 18,
     color: ['primary', 'core', 'primary'], taper: point,
     width: u => 1.85 * cut * weight * point(u),
     path(s, u) {
       const [x, y] = seam(closed(u));
-      return [x + (s - 0.5) * 2.6 * cut * k * point(u), y];
+      return [x + (s - 0.5) * 2.6 * cut * k * point(u), y, 0.07 + 0.045 * point(s)];
     },
   });
 
@@ -55,20 +58,20 @@ function mend(fx: Fx, calm: boolean) {
     const dur = 0.96 - 0.16 * f;
     const drift = fx.rand.angle();
     if (i % 2 === 0) fx.ribbon({
-      name: 'reflections', at, dur, color: ['primary', 'accent', 'accent'], glow: 0, segments: 12,
+      name: 'reflections', space: 'ground', at, dur, color: ['primary', 'accent', 'accent'], glow: 0, segments: 12,
       taper: point,
       width: u => 0.7 * crest * weight * smooth((u - 0.12) * 6) * (1 - smooth((u - 0.38) / 0.45)),
       path(s, u) {
         const a = 0.95 + 0.45 * Math.sin(drift) + s * (1.1 - 0.55 * u);
         const r = reach * 0.68 * u * (2 - u);
-        return [x + r * Math.cos(a), y - depth * r * Math.sin(a)];
+        return [x + r * Math.cos(a), y - depth * r * Math.sin(a), 0.055 + 0.02 * point(s)];
       },
     });
     // Stagger the gaps in the far and near banks so the water doesn't read as a rigid hoop.
     for (const side of [-1, 1]) {
       const front = side < 0;
       fx.ribbon({
-        name: front ? 'crests' : 'troughs', at, dur, segments: 24, glow: 0,
+        name: front ? 'crests' : 'troughs', space: 'ground', at, dur, segments: 24, glow: 0,
         color: front ? ['secondary', 'primary', 'primary', 'accent'] : ['primary', 'secondary', 'accent'],
         width: u => crest * weight * (front ? 1.18 : 1) * smooth(u * 10) * (1 - smooth((u - 0.34) / 0.66)),
         taper: s => point(s) * (1 + 0.12 * Math.sin(11 * s + drift)),
@@ -77,7 +80,8 @@ function mend(fx: Fx, calm: boolean) {
           const a = side * (Math.PI / 2 + (s - 0.5) * span) + 0.14 * Math.sin(drift);
           const r = reach * (0.07 + 0.93 * u * (2 - u));
           const ripple = 1 + 0.026 * Math.sin(5 * a + drift + 2 * u);
-          return [x + r * Math.cos(a) * ripple, y + r * depth * Math.sin(a) * ripple];
+          return [x + r * Math.cos(a) * ripple, y + r * depth * Math.sin(a) * ripple,
+            0.03 + (front ? 0.068 : 0.032) * (1 - 0.55 * u) * point(s)];
         },
       });
     }
@@ -120,6 +124,19 @@ export default defineEffect({
       about: 'A wide descending gash slowly knits under a succession of gold ripples.',
       params: { tilt: -0.46, cut: 0.23, seal: 0.94, count: 5, crest: 0.13 },
       colors: ['#efa343', '#bb4254', '#ffdb74'], parts: { scratch: { colors: '#9e294c' } },
+    },
+    scabbingOver: {
+      about: 'A thick matte rust-brown crust closes over the cut while pale dry skin rings spread and fade without wet shine, for scabbing wounds on skin.',
+      colors: ['#8a3a20', '#c98a52', '#e8c08a'], blend: 'normal', glow: 0, speed: 0.85,
+      params: { length: 2.75, cut: 0.235, tilt: 0.36, seal: 0.9, count: 3, radius: 1, depth: 0.36, crest: 0.09 },
+      parts: {
+        scratch: { colors: { primary: '#632616' }, size: 2.6 },
+        edges: { colors: { secondary: '#b9743f', accent: '#e6c490' }, size: 1.5 },
+        bead: { colors: { primary: '#7a341d', core: '#c08250' }, size: 1.4 },
+        reflections: { colors: { primary: '#c98a52', accent: '#e4c494' }, size: 0.75, opacity: 0.6 },
+        crests: { colors: { secondary: '#c98a52', primary: '#b9743f', accent: '#e4c494' }, size: 0.65, opacity: 0.6 },
+        troughs: { colors: { primary: '#a8643c', secondary: '#d7a878', accent: '#e0b07a' }, size: 0.65, opacity: 0.6 },
+      },
     },
   },
   build(fx) { mend(fx, false); },

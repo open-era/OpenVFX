@@ -99,6 +99,7 @@ export default defineEffect({
   variants: {
     compact: { about: 'A short, heavy double blink for a crowded form field.', params: { size: 0.9, stripes: 2, stroke: 0.18, hold: 0.24, span: 0.72, interval: 0.36 }, speed: 1.05 },
     caution: { about: 'Amber caution stripes hold longer for a warning that needs attention.', colors: ['#ffae21', '#e97515', '#ffdf72'], params: { stripes: 4, stroke: 0.16, interval: 0.51, hold: 0.3 } },
+    amberCount: { about: 'A bold amber double flash brackets a short error count with two slanted marks a side.', colors: ['#ffbf00', '#ff7a00', '#ffe680'], params: { size: 1.22, stripes: 2, stroke: 0.21, interval: 0.38, hold: 0.24, span: 0.92, punch: 0.17 } },
     lockout: { about: 'A bold, widely spaced double strike for a locked control.', params: { size: 1.2, punch: 0.21, stroke: 0.18, stripes: 2, interval: 0.49 }, parts: { underline: { off: true } } },
   },
   build: warning(false),

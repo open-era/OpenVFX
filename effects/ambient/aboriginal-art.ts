@@ -53,7 +53,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const a = rng.next() * 6.2832;
         const d = fx.p.scatter * (0.55 + 0.45 * rng.next());
         out.push({
-          tx, ty, sx: tx + Math.cos(a) * d * 1.25, sy: ty + Math.sin(a) * d, p1: rng.next() * 6.28, p2: rng.next() * 6.28,
+          tx, ty, sx: tx + Math.cos(a) * d * 1.25, sy: ty + Math.sin(a) * d,
+          p1: rng.next() * 6.28, p2: rng.next() * 6.28,
           arrive: START + fx.p.settle * rng.next(), color: DOT_COLORS[Math.floor(rng.next() * DOT_COLORS.length)] ?? 'gold',
           late: rng.next() * 0.25, lit: rng.next(),
         });
@@ -61,7 +62,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     }
     return out;
   };
-  // Where a dot is at second t: wandering where it started, then gliding into its place.
+  // Where a dot is at second t: wandering across the ground plane, then gliding into its place in the field.
   const place = (d: Dot, t: number): [number, number, number] => {
     const e = ease.inOut(clamp01((t - (d.arrive - GLIDE)) / GLIDE));
     const wx = d.sx + drift * 0.3 * Math.cos(1.3 * t + d.p1) + drift * 0.08 * t * Math.cos(d.p2);
@@ -70,9 +71,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   const bye = (d: Dot, t: number): number => 1 - ease.smooth(clamp01((t - FADE - d.late) / 0.4));
 
-  // ---- The ground: a faint warm glow under the field that grows as it fills.
+  // ---- The ground: a faint warm glow lying under the field that grows as it fills.
   if (!flat) fx.shape(glow, {
-    name: 'ground', size: (u) => Math.max(fieldW, fieldH) * 0.62 * (0.7 + 0.3 * ease.out(clamp01((u * DURATION) / (START + fx.p.settle)))),
+    name: 'ground', space: 'ground', facing: 'floor',
+    size: (u) => Math.max(fieldW, fieldH) * 0.62 * (0.7 + 0.3 * ease.out(clamp01((u * DURATION) / (START + fx.p.settle)))),
     color: 'secondary', color2: 'primary', alpha: keys([0, 0], [0.3 / DURATION, 0.35], [FADE / DURATION, 0.35], [(FADE + 0.4) / DURATION, 0], [1, 0]),
     glow: 1, p: { power: 1.4 },
   });
@@ -80,29 +82,34 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const all = dotsOf(fx.rand);
   const initOf = () => ({ dots: all });
 
-  // ---- The dots: points of light drifting across the dark, each gliding into its place in the field.
+  // ---- The dots: points of light drifting across the ground plane, each gliding into its place in the field (z=0 avoids gl2 ortho clip).
   fx.sim<{ dots: Dot[] }>({
-    name: 'dots', init: initOf, step: () => undefined,
+    name: 'dots', space: 'ground', init: initOf, step: () => undefined,
     draw(s, pen, t) {
       for (const d of s.dots) {
         const [x, y, e] = place(d, t);
         const born = ease.out(clamp01(t / 0.35));
         const bloom = e >= 1 ? 1 + 0.15 * fx.p.twinkle * Math.sin(6 * t + d.p1) : 1 + 0.25 * e;
         const vis = born * bye(d, t);
-        pen.mark({ x, y, size: size * bloom * (flat ? vis : 0.5 + 0.5 * vis), sprite: 'mote', color: d.color, glow: 0.7, alpha: flat ? 1 : vis });
+        pen.mark({ x, y, z: 0, size: size * bloom * (flat ? vis : 0.5 + 0.5 * vis), sprite: 'mote', color: d.color, glow: 0.7, alpha: flat ? 1 : vis });
       }
     },
   });
 
-  // ---- The rings: when a dot settles, a brief ring of pale light opens round it.
+  // ---- The rings: when a dot settles, a flat ring of dots opens around it on the ground (never clips into the floor grid or gl2 ortho).
   fx.sim<{ dots: Dot[] }>({
-    name: 'rings', init: initOf, step: () => undefined,
+    name: 'rings', space: 'ground', init: initOf, step: () => undefined,
     draw(s, pen, t, io) {
       for (const d of s.dots.filter((q) => t - q.arrive >= 0 && t - q.arrive <= RING && q.lit <= io.density)) {
         const o = (t - d.arrive) / RING;
         const open = Math.sin(Math.PI * clamp01(o)) ** 0.7;
-        pen.mark({ x: d.tx, y: d.ty, size: size * (1.2 + 2.6 * fx.p.ring * ease.out(o)) * open * (calm ? 0.8 : 1), sprite: 'ring', color: 'core', glow: 0.9, alpha: flat ? 1 : (1 - o) * 0.9 });
-        if (!flat) pen.mark({ x: d.tx, y: d.ty, size: size * 2.4 * open, sprite: 'glow', color: 'accent', glow: 1, alpha: (1 - o) * 0.5 });
+        const rr = size * (1.2 + 2.6 * fx.p.ring * ease.out(o)) * open * (calm ? 0.8 : 1);
+        const dotR = size * 0.34 * open;
+        for (let k = 0; k < 10; k += 1) {
+          const ang = (k / 10) * 6.2832 + d.p1;
+          pen.mark({ x: d.tx + Math.cos(ang) * rr, y: d.ty + Math.sin(ang) * rr, z: 0, size: dotR, sprite: 'mote', color: 'core', glow: 0.9, alpha: flat ? 1 : (1 - o) * 0.9 });
+        }
+        if (!flat) pen.mark({ x: d.tx, y: d.ty, z: 0, size: size * 2.4 * open, sprite: 'glow', color: 'accent', glow: 1, alpha: (1 - o) * 0.5 });
       }
     },
   });

@@ -221,6 +221,7 @@ export default defineEffect({
   id: 'screen.zoom-burst-radial',
   title: 'Zoom Burst Radial',
   category: 'screen',
+  objects: ['barrel'],
   use: 'A camera zoom-burst pull: a knurled lens barrel rolls from wide to tight as radial light streaks fan out from a sharp centre, pause at the far stop, and gather back inward on release. Place on the focal subject or frame centre.',
   find: {
     en: ['zoom burst', 'radial streaks', 'speed lines', 'camera zoom', 'lens pull', 'focus burst', 'impact lines', 'anime zoom', 'shutter'],
@@ -312,6 +313,19 @@ export default defineEffect({
       scale: 0.72,
       speed: 1.3,
       params: { reach: 2.0, streakCount: 16, centerClear: 0.42, rays: 10, motes: 0 },
+    },
+    widePullback: {
+      about: 'A wide-angle pullback: the aperture opens wide and clear around the subject as long pale sky-blue streaks ease far out with no stray sparks, revealing more sky as the camera pulls back.',
+      colors: ['#6fc4ff', '#2b5f96', '#b9e6ff', '#ffffff'],
+      scale: 1.1,
+      params: { reach: 4.0, streakCount: 20, ringThrow: 0.9, pullSpeed: 0.6, centerClear: 0.52, streakWidth: 0.55, rays: 0, motes: 12 },
+    },
+    flashback: {
+      about: 'A faded sepia memory flashback: a slow, warm zoom pushes the scene away and gathers it back into a soft nostalgic glow.',
+      colors: ['#e89a48', '#7a4520', '#ffd28a', '#fff3dc'],
+      speed: 0.8,
+      glow: 1.15,
+      params: { reach: 3.3, streakCount: 24, ringThrow: 0.8, pullSpeed: 0.6, centerClear: 0.42, streakWidth: 0.85, rays: 8, motes: 22 },
     },
   },
   build(fx) {

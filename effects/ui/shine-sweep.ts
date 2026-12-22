@@ -69,6 +69,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return echoRatio * Math.min(1, x / 0.1, (1 - x) / 0.1);
   };
 
+  // 3D-first: the button, card or title is a glossy plaque standing upright in the scene, turned slightly off-axis
+  // and leaning a touch back toward the overhead light. Its beveled frame sits on the plaque face, the companion
+  // echo glint floats just proud of it, and the main sheen band sweeps across in front, lifting a little further
+  // toward the viewer at mid-sweep. All three share one space normal, so they foreshorten and slide past each other
+  // as the camera orbits; the corner sparkles drift forward through depth as they live (depthOffset adds to z).
+  // Only z and facing are added: 2D hosts ignore both, so the 2D projection is unchanged.
+  const facing: [number, number, number] = [-0.1, 0.2, 0.975];
+  const face = Math.max(0.06, quadH * 0.24);
+  const bandDepth = (u: number): number => {
+    const t = Math.min(1, Math.max(0, (sweepPos(u) + 1.15) / 2.3));
+    return face * (0.72 + 0.32 * Math.sin(Math.PI * t));
+  };
+
   // Close shrinks and thins cleanly to 0 within 55% of the release (~0.22 s), leaving no pop and zero flat ghosts.
   const closeThin = keys([0, 1], [0.5, 0]);
   const closeSize = keys([0, 1], [0.55, 0]);
@@ -79,6 +92,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 1. Beveled rounded-box trim + travelling edge highlight synced with the sweep.
   fx.shape(shineFrame, {
     name: 'frame', dur: period, size: [quadW, quadH], color: 'secondary', color2: 'core', color3: 'accent',
+    pos: [0, 0, -face * 0.35], facing,
     glow: flat ? 0 : 0.65,
     p: {
       ratio, box: BOX, corner, rim: rimWidth, angle,
@@ -92,6 +106,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 2. Main diagonal shine band with thin hot centre line, clipped to the rounded box.
   fx.shape(shineBand, {
     name: 'band', dur: period, size: [quadW, quadH], color: 'primary', color2: 'core', color3: 'accent',
+    pos: (u: number): [number, number, number] => [0, 0, bandDepth(u)], facing,
     glow: shapeGlow,
     alpha: soft ? (u) => (calm ? 0.55 + 0.3 * breathe(u) : 0.95) : 1,
     p: {
@@ -108,6 +123,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (echoRatio > 0) {
     fx.shape(shineBand, {
       name: 'echo', dur: period, size: [quadW, quadH], color: 'accent', color2: 'core', color3: 'secondary',
+      pos: [0, 0, face * 0.4], facing,
       glow: flat ? 0 : 0.75,
       alpha: soft ? (u) => (calm ? 0.4 + 0.2 * breathe(u) : 0.8) : 1,
       p: {
@@ -139,6 +155,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sparkles', sprite: 'flare', at: topHit, dur: period, loop: true, count: countEach, emit: 0.08,
       life: [flareLife * 0.65, flareLife], from: { shape: 'line', from: [sx * 0.25, sy], to: [sx, sy] },
       dir: Math.PI / 2, spread: 1.1, speed: [0.35, 0.9], gravity: -1.6, drag: 2.2,
+      depthOffset: p => 0.025 + p.r[3] * 0.3 * p.u,
       size: [0.065 * glintScale, 0.11 * glintScale], sizeOver: sparkSizeOver, alphaOver: sparkAlphaOver,
       color: ['core', 'accent', 'primary'], glow: 1, close: shrinkOut,
     });
@@ -146,6 +163,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sparkles', sprite: 'flare', at: lowHit, dur: period, loop: true, count: countEach, emit: 0.08,
       life: [flareLife * 0.65, flareLife], from: { shape: 'line', from: [-sx, -sy], to: [-sx * 0.25, -sy] },
       dir: Math.PI / 2, spread: 1.1, speed: [0.3, 0.8], gravity: -1.4, drag: 2.2,
+      depthOffset: p => 0.02 + p.r[3] * 0.24 * p.u,
       size: [0.055 * glintScale, 0.095 * glintScale], sizeOver: sparkSizeOver, alphaOver: sparkAlphaOver,
       color: ['core', 'primary', 'secondary'], glow: 1, close: shrinkOut,
     });
@@ -234,6 +252,22 @@ export default defineEffect({
       colors: ['#7fe6a6', '#0b6e34', '#ffffff'], glow: 2.0,
       parts: { frame: { off: true }, sparkles: { size: 2.8 } },
       params: { width: 3.2, height: 1.5, period: 1.35, sweepTime: 0.72, angle: 0.6, bandWidth: 0.36, echo: 0.9, sparkles: 12 },
+    },
+    screenGlint: {
+      about: 'A wide frameless chrome glint with a white-hot core and soft rim sparkles sweeps diagonally across the whole view.',
+      colors: ['#8aa2c0', '#3a485c', '#f2f7ff'], glow: 1.1,
+      parts: { frame: { off: true }, sparkles: { size: 3.2 } },
+      params: { width: 3.8, height: 2.2, period: 1.0, sweepTime: 0.72, angle: 0.45, bandWidth: 0.6, echo: 0.55, sparkles: 6 },
+    },
+    prismShield: {
+      about: 'Two rainbow prism stripes drift sideways across a square ward shield with an iridescent frame, for a glowing barrier face.',
+      colors: ['#22c8ff', '#8a5cff', '#ffb52e', '#ff3f9e'], glow: 0.9,
+      parts: {
+        frame: { colors: { secondary: '#7a4dff', core: '#c8f8ff', accent: '#22d8d0' } },
+        band: { colors: { primary: '#18b8ff', core: '#ff2d9b', accent: '#ffd42a' } },
+        echo: { colors: { accent: '#22e070', core: '#ff6a2a', secondary: '#ffe14a' } },
+      },
+      params: { width: 1.9, height: 2.1, period: 1.1, sweepTime: 0.72, angle: 0.1, bandWidth: 0.58, echo: 1, sparkles: 0 },
     },
   },
   build(fx) {

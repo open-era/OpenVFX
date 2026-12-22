@@ -1,6 +1,6 @@
 import { defineEffect } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
-import { ruleCuts, ruleGlint, ruleLeaf, rulePin } from '../../shapes/engraved-folding-scale.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/types.ts';
+import { ruleCuts, ruleGlint, ruleLeaf, ruleLeafSolid, rulePin, rulePinSolid } from '../../shapes/engraved-folding-scale.ts';
 
 function smooth(t: number) {
   const x = Math.min(1, Math.max(0, t));
@@ -37,32 +37,66 @@ function mechanism(calm: boolean) {
       const s = scale(u);
       return [x * s, y * s];
     };
+    const LEAF_DEPTH = 0.056;
+    const LEAF_STEP = 0.064;
+    const leafZ = (i: number) => (i - 1.5) * LEAF_STEP;
+    const leafSolid = ruleLeafSolid(length, breadth, LEAF_DEPTH);
+    const pinSolid = rulePinSolid(0.86 * breadth * pinSize, LEAF_STEP + LEAF_DEPTH + 0.034);
     for (let i = 0; i < 4; i++) {
+      const z0 = leafZ(i);
       const rot = (u: number) => angle + bend(i, u);
       const pos = (u: number): Vec2 => {
         const a = joint(i, u), b = joint(i + 1, u);
         return [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5];
       };
+      const posMesh = (u: number): Vec3 => {
+        const p = pos(u);
+        return [p[0], p[1], z0 * scale(u)];
+      };
+      const posFront = (dz: number) => (u: number): Vec3 => {
+        const p = pos(u);
+        return [p[0], p[1], (z0 + LEAF_DEPTH * 0.5 + dz) * scale(u)];
+      };
       const size = [(u: number) => (length * 0.5 + breadth) * scale(u), (u: number) => breadth * scale(u)] as const;
       const leaf = { pos, rot, size, dur, glow: 0 };
-      fx.shape(ruleLeaf, {
-        ...leaf, name: 'leaves', color: 'primary', color2: 'secondary', color3: 'accent',
-        p: { shade: u => 0.23 * Math.abs(bend(i, u)) + 0.04 * (i % 2) },
+      fx.mesh({
+        name: 'leaves', dur, space: 'view', geometry: leafSolid, size: scale, pos: posMesh,
+        rot,
+        color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.45, emissive: 0,
+        fallback: {
+          shape: ruleLeaf,
+          spec: {
+            ...leaf, color: 'primary', color2: 'secondary', color3: 'accent',
+            p: { shade: u => 0.23 * Math.abs(bend(i, u)) + 0.04 * (i % 2) },
+          },
+        },
       });
       fx.shape(ruleCuts, {
-        ...leaf, name: 'graduations', color: 'secondary', color2: 'primary', color3: 'core',
+        ...leaf, pos: posFront(0.004), facing: 'upright', name: 'graduations', color: 'secondary', color2: 'primary', color3: 'core',
         p: { divisions: Math.round(divisions), depth },
       });
       fx.shape(ruleGlint, {
-        ...leaf, name: 'polish', color: 'accent', color2: 'core',
+        ...leaf, pos: posFront(0.01), facing: 'upright', name: 'polish', color: 'accent', color2: 'core',
         p: { travel: u => ((u - opening - 0.11) / 0.078 - i - 0.5) * length / (length * 0.5 + breadth) },
       });
     }
     for (let i = 1; i < 4; i++) {
-      fx.shape(rulePin, {
-        name: 'pivots', dur, pos: u => joint(i, u), size: u => 1.42 * breadth * pinSize * scale(u),
-        rot: u => spindle + i * 1.17 + bend(i, u), glow: 0,
+      const zMid = (leafZ(i - 1) + leafZ(i)) * 0.5;
+      const pinRot = (u: number) => spindle + i * 1.17 + bend(i, u);
+      const pinSpec = {
+        dur, pos: (u: number) => joint(i, u), size: (u: number) => 1.42 * breadth * pinSize * scale(u),
+        rot: pinRot, glow: 0,
         color: 'secondary', color2: 'accent', color3: 'core',
+      } as const;
+      fx.mesh({
+        name: 'pivots', dur, space: 'view', geometry: pinSolid, size: scale,
+        pos: (u: number): Vec3 => {
+          const j = joint(i, u);
+          return [j[0], j[1], zMid * scale(u)];
+        },
+        rot: pinRot,
+        color: 'secondary', color2: 'accent', color3: 'core', rim: 0.5, emissive: 0,
+        fallback: { shape: rulePin, spec: pinSpec },
       });
     }
     fx.sound('whoosh', { at: dur * 0.06, pitch: 1.4, volume: 0.23 });

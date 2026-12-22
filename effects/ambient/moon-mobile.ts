@@ -14,19 +14,22 @@ function mobile(fx: Fx<Params>, calm: boolean) {
   const layer = { dur: period, close, glow: 0 };
   const hub = 1.29;
   const depth = p.radius * p.tilt;
-  fx.shape(mobileCrib, {
-    ...layer, name: 'crib', pos: [0, -1.29 * k], size: [p.cribWidth * k, 0.94 * k],
-    color: 'primary', color2: 'secondary', color3: 'accent', p: { bars: Math.round(p.bars) },
-  });
+  const cribDepth = 0.42 * k;
+  for (const z of [-cribDepth, cribDepth]) {
+    fx.shape(mobileCrib, {
+      ...layer, name: 'crib', pos: [0, -1.29 * k, z], facing: 'upright', size: [p.cribWidth * k, 0.94 * k],
+      color: 'primary', color2: 'secondary', color3: 'accent', p: { bars: Math.round(p.bars) },
+    });
+  }
   fx.shape(mobileHoop, {
-    ...layer, name: 'hoop', pos: [0, (hub + 0.24 * p.radius) * k], size: [1.12 * p.radius * k, p.radius * k],
+    ...layer, name: 'hoop', pos: [0, (hub + 0.24 * p.radius) * k, 0], facing: 'upright', size: [1.12 * p.radius * k, p.radius * k],
     color: 'secondary', color2: 'primary', color3: 'accent', p: { depth: p.tilt },
   });
   const turn = (u: number) => start + (calm ? 0 : TAU * u);
   const panel = depth + 0.5 * p.drop + 0.16;
   fx.shape(mobileCord, {
     ...layer, name: 'threads', close: { size: keys([0, 1], [0.14, 0.82], [0.29, 0]) },
-    pos: [0, (hub - 0.5 * p.drop) * k], size: [(p.radius + 0.18) * k, panel * k],
+    pos: [0, (hub - 0.5 * p.drop) * k, 0], facing: 'upright', size: [(p.radius + 0.18) * k, panel * k],
     color: 'primary', color2: 'accent',
     p: { count, angle: turn, radius: p.radius / panel, depth: depth / panel, drop: p.drop / panel, thickness: 0.022 / panel },
   });
@@ -37,15 +40,16 @@ function mobile(fx: Fx<Params>, calm: boolean) {
     const lit = (u: number) => 0.5 + (calm ? 0.13 : 0.5) * beat(u);
     const x = (u: number) => k * p.radius * Math.cos(angle(u));
     const y = (u: number) => k * (hub + depth * Math.sin(angle(u)));
-    const pos = (u: number): [number, number] => [x(u), y(u) - k * p.drop];
+    const rayPos = (u: number): [number, number, number] => [x(u), y(u) - k * p.drop, -0.02];
+    const moonPos = (u: number): [number, number, number] => [x(u), y(u) - k * p.drop, 0.02];
     const size = (u: number) => p.moonSize * k * (0.94 - 0.13 * Math.sin(angle(u)) + 0.12 * lit(u));
     const rot = (u: number) => 0.32 + 0.23 * Math.sin(angle(u) * 2) + i % 2 * 2.15;
     fx.shape(mobileShine, {
-      ...layer, name: 'rays', pos, size: u => size(u) * 2.06, rot: u => rot(u) * 0.32,
+      ...layer, name: 'rays', pos: rayPos, facing: 'upright', size: u => size(u) * 2.06, rot: u => rot(u) * 0.32,
       color: 'primary', color2: 'accent', glow: 0.72, p: { lit },
     });
     fx.shape(mobileMoon, {
-      ...layer, name: 'moons', pos, size, rot,
+      ...layer, name: 'moons', pos: moonPos, facing: 'upright', size, rot,
       color: i % 2 ? 'primary' : 'accent', color2: 'secondary', color3: 'core', p: { phase: p.phase, lit },
     });
   }

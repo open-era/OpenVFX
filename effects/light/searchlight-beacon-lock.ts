@@ -45,7 +45,10 @@ export default defineEffect({
     const calm = fx.reduced;
     const k = Math.pow(fx.intensity, 0.32);
     const bearing = 0.38;
+    const lampZ = 0.28;
+    const beaconZ = -0.52;
     const target: [number, number] = [reach * Math.cos(bearing), reach * Math.sin(bearing)];
+    const target3: [number, number, number] = [target[0], target[1], beaconZ];
     const over = fx.rand.range(0.23, 0.32);
     const phase = fx.rand.range(0, Math.PI);
     const aperture = lens * k;
@@ -62,9 +65,12 @@ export default defineEffect({
     };
     const radius = (u: number) => k * spread * (1 - (1 - focus) * lock(u)) * lit(u);
     const length = (u: number) => reach * (calm ? 1 : smooth(u / 0.095) * (1 - smooth((u - 0.855) / 0.078)));
-    const point = (u: number, along: number, side = 0): [number, number] => {
+    const point = (u: number, along: number, side = 0, zOff = 0): [number, number, number] => {
       const a = angle(u);
-      return [along * Math.cos(a) - side * Math.sin(a), along * Math.sin(a) + side * Math.cos(a)];
+      const frac = along / Math.max(0.1, reach);
+      const sweepZ = calm ? 0 : 0.32 * Math.sin(a - bearing) * (1 - lock(u));
+      const z = lampZ + (beaconZ + sweepZ - lampZ) * frac + zOff;
+      return [along * Math.cos(a) - side * Math.sin(a), along * Math.sin(a) + side * Math.cos(a), z];
     };
     const end = (u: number) => point(u, length(u));
     const blink = (u: number) => calm ? 1 : 1 + 0.28 * Math.cos(phase + 2 * Math.PI * Math.round(pulses) * u / acquire) * (1 - lock(u));
@@ -75,19 +81,19 @@ export default defineEffect({
     fx.ribbon({ name: 'cone', dur, segments: 12, path: (s, u) => point(u, length(u) * s),
       width: u => 2 * radius(u), taper: s => 0.17 + 0.83 * s,
       color: ['primary', 'secondary', 'secondary'], alpha: flat ? 1 : 0.38, glow: 0.3 });
-    fx.ribbon({ name: 'shaft', dur, segments: 12, path: (s, u) => point(u, length(u) * s),
+    fx.ribbon({ name: 'shaft', dur, segments: 12, path: (s, u) => point(u, length(u) * s, 0, 0.03 * s),
       width: u => radius(u) * (1.05 + 0.18 * lock(u)), taper: s => 0.21 + 0.79 * s,
       color: ['core', 'primary', 'accent'], alpha: flat ? 1 : 0.65, glow: 0.55 });
     for (const sign of [-1, 1]) {
       const slope = fx.rand.range(0.77, 0.94) * sign;
       fx.ribbon({ name: 'rays', dur, segments: 8,
-        path: (s, u) => point(u, length(u) * s, slope * radius(u) * (0.17 + 0.83 * s)),
+        path: (s, u) => point(u, length(u) * s, slope * radius(u) * (0.17 + 0.83 * s), sign * 0.16 * s),
         width: u => 0.062 * lit(u) * k, taper: s => 0.45 + s,
         color: ['core', 'primary', 'accent'], alpha: flat ? 1 : 0.6, glow: 0.65 });
     }
-    fx.shape(disc, { name: 'spot', pos: end, dur, rot: angle, size: [u => 0.48 * radius(u), u => 1.46 * radius(u)],
+    fx.shape(disc, { name: 'spot', pos: end, dur, rot: angle, facing: 'upright', size: [u => 0.48 * radius(u), u => 1.46 * radius(u)],
       color: 'primary', color2: 'accent', p: { radius: 0.68, hole: -0.1, bloom: 0.22 }, alpha: flat ? 1 : 0.46, glow: 0.5 });
-    fx.shape(ring, { name: 'spot', pos: end, dur, rot: angle, size: [u => 0.46 * radius(u), u => 1.46 * radius(u)],
+    fx.shape(ring, { name: 'spot', pos: end, dur, rot: angle, facing: 'upright', size: [u => 0.46 * radius(u), u => 1.46 * radius(u)],
       color: 'accent', color2: 'primary', p: { radius: 0.65, width: 0.1, bloom: 0.2 }, glow: 0.55 });
 
     // A flared housing turns with the light, around a fixed pivot behind the glass.
@@ -95,21 +101,21 @@ export default defineEffect({
       width: u => 3.05 * aperture * lit(u), taper: s => 0.56 + 0.44 * s, color: ['secondary', 'primary', 'secondary'] });
     fx.shape(disc, { name: 'lamp', dur, pos: u => point(u, -1.8 * aperture * lit(u)),
       size: u => aperture * 1.33 * lit(u), color: 'secondary', color2: 'primary', p: { radius: 0.73, hole: -0.1, bloom: 0.1 } });
-    fx.shape(disc, { name: 'lamp', dur, pos: u => point(u, -1.8 * aperture * lit(u)),
+    fx.shape(disc, { name: 'lamp', dur, pos: u => point(u, -1.8 * aperture * lit(u), 0, 0.02),
       size: u => aperture * 0.66 * lit(u), color: 'accent', color2: 'primary', p: { radius: 0.72, hole: -0.1, bloom: 0.1 } });
-    fx.shape(disc, { name: 'lamp', dur, rot: angle, size: [u => 0.96 * aperture * lit(u), u => 2.4 * aperture * lit(u)],
+    fx.shape(disc, { name: 'lamp', dur, pos: [0, 0, lampZ], rot: angle, facing: 'upright', size: [u => 0.96 * aperture * lit(u), u => 2.4 * aperture * lit(u)],
       color: 'secondary', color2: 'primary', p: { radius: 0.73, hole: -0.1, bloom: 0.1 } });
-    fx.shape(disc, { name: 'lens', dur, rot: angle, size: [u => 0.48 * aperture * lit(u), u => 1.23 * aperture * lit(u)],
+    fx.shape(disc, { name: 'lens', dur, pos: [0, 0, lampZ + 0.02], rot: angle, facing: 'upright', size: [u => 0.48 * aperture * lit(u), u => 1.23 * aperture * lit(u)],
       color: 'core', color2: 'primary', p: { radius: 0.73, hole: -0.1, bloom: 0.15 }, glow: 0.8 });
-    if (!flat) fx.shape(glow, { name: 'lens', dur, size: u => 3.6 * aperture * lit(u), color: 'primary', glow: 1 });
+    if (!flat) fx.shape(glow, { name: 'lens', dur, pos: [0, 0, lampZ + 0.04], size: u => 3.6 * aperture * lit(u), color: 'primary', glow: 1 });
 
-    if (!flat) fx.shape(glow, { name: 'beacon', pos: target, dur, size: u => 3.45 * light(u), color: 'accent', alpha: 0.76, glow: 0.8 });
-    fx.shape(disc, { name: 'beacon', pos: target, dur, size: u => 1.28 * light(u),
+    if (!flat) fx.shape(glow, { name: 'beacon', pos: target3, dur, size: u => 3.45 * light(u), color: 'accent', alpha: 0.76, glow: 0.8 });
+    fx.shape(disc, { name: 'beacon', pos: [target[0], target[1], beaconZ + 0.02], dur, size: u => 1.28 * light(u),
       color: 'accent', color2: 'primary', p: { radius: 0.73, hole: -0.1, bloom: 0.15 }, glow: 0.52 });
     for (const axis of [0, Math.PI / 2]) {
       fx.ribbon({ name: 'beacon', dur, segments: 8, path: (s, u) => {
         const r = (2 * s - 1) * light(u) * (axis === 0 ? 2.35 : 1.78);
-        return [target[0] + r * Math.cos(axis), target[1] + r * Math.sin(axis)];
+        return [target[0] + r * Math.cos(axis), target[1] + r * Math.sin(axis), beaconZ + 0.04];
       }, width: u => light(u) * 1.1, taper: s => 1 - Math.abs(s * 2 - 1), color: ['accent', 'core', 'accent'], glow: 0.8 });
     }
     // Four broken arcs close around the answering signal and stay concentric with it.
@@ -118,7 +124,8 @@ export default defineEffect({
       fx.ribbon({ name: 'lock', dur, segments: 10, path: (s, u) => {
         const r = (beacon * 1.65 + 0.34 + (calm ? 0 : 0.56 * (1 - lock(u)))) * k * exit(u);
         const theta = a + 0.36 + 0.85 * s;
-        return [target[0] + r * Math.cos(theta), target[1] + r * Math.sin(theta)];
+        const z = beaconZ + 0.08 + (calm ? 0 : 0.22 * (1 - lock(u)));
+        return [target[0] + r * Math.cos(theta), target[1] + r * Math.sin(theta), z];
       }, width: u => k * ((flat ? 0.17 : 0.125) + 0.06 * answer(u)) * smooth((u - acquire + 0.1) / 0.055) * exit(u),
       color: ['primary', 'core', 'primary'], glow: 0.48 });
     }

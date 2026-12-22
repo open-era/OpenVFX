@@ -84,6 +84,12 @@ export default defineEffect({
       },
       params: { strength: 0.97, pigment: 0.68, depth: 0.08, ripples: 2, travel: 0.74 },
     },
+    goldToSilver: {
+      about: 'A warm gold landscape wash drains down into cool silver and grey.',
+      colors: ['#ffd700', '#c0c0c0', '#fff0a8'],
+      params: { depth: 0.14, ripples: 5, width: 0.11, travel: 0.68, pigment: 0.9 },
+      speed: 0.95,
+    },
     stormWipe: {
       about: 'A stormy grey weather front sweeps downward across the screen as a map wipe.',
       colors: ['#7f858c', '#363b42', '#cbd0d6'],

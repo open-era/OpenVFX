@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { undercloth } from '../../shapes/undercloth-glow.ts';
+import { buildClothDrapeSolid, undercloth } from '../../shapes/undercloth-glow.ts';
 
 type Controls = 'span' | 'drop' | 'folds' | 'radius' | 'transmission' | 'rise' | 'hem';
 
@@ -38,6 +38,16 @@ export default defineEffect({
       about: 'A low, broad blanket muffles a slow build of light behind its heavy binding.',
       params: { span: 2.36, drop: 1.05, rise: 0.72, hem: 0.19, folds: 4, transmission: 0.54 },
     },
+    silverPulse: {
+      about: 'A soft silver glow breathes slowly through fine pleats like light shining beneath skin.',
+      colors: ['#c0c0c0', '#565c67', '#eef3f9', '#ffffff'],
+      params: { span: 1.74, drop: 1.68, folds: 6, radius: 0.52, transmission: 0.94, rise: 0.62, hem: 0.072 }, speed: 0.72,
+    },
+    warmBlanket: {
+      about: 'A broad blanket warms as an amber glow spreads outward through its folds.',
+      colors: ['#ffb347', '#5c2816', '#fff0c2'],
+      params: { span: 2.28, drop: 1.42, folds: 4, radius: 0.77, transmission: 1, rise: 0.72, hem: 0.065 }, speed: 0.62,
+    },
   },
   build(fx) {
     const { span, drop, folds, radius, transmission, rise, hem } = fx.p as Record<Controls, number>;
@@ -52,16 +62,22 @@ export default defineEffect({
     };
     const exposure = fx.look.backdrop === 'light' && fx.look.edge > 0.2 ? 2.55 : 1;
     const common = { folds, phase, offset, radius, hem, pulse, transmission, exposure };
+    const clothMeshClose = { size: keys([0, 1], [0.18, 0.85], [0.6, 0], [1, 0]) };
+    fx.mesh({
+      name: 'cloth', size: span * k, rot: 0, variation: 0, close: clothMeshClose,
+      geometry: buildClothDrapeSolid(span, drop, folds, phase),
+      color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.28, emissive: 0.04, fallback: 'none',
+    });
     fx.shape(undercloth, {
-      name: 'cloth', size, close, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'cloth', size, close, facing: 'upright', pos: [0, 0, 0], glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...common, panel: 0, mute: fx.recoloured('cloth') ? 0 : 0.91 },
     });
     fx.shape(undercloth, {
-      name: 'diffusion', size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.32,
+      name: 'diffusion', size, close, facing: 'upright', pos: [0, 0, 0.035], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.32,
       p: { ...common, panel: 1, mute: fx.recoloured('diffusion') ? 0 : 0.94 },
     });
     fx.shape(undercloth, {
-      name: 'litThreads', size, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.42,
+      name: 'litThreads', size, close, facing: 'upright', pos: [0, 0, 0.07], color: 'accent', color2: 'primary', color3: 'core', glow: 0.42,
       p: { ...common, panel: 2, mute: fx.recoloured('litThreads') ? 0 : 0.94 },
     });
     fx.sound('whoosh', { volume: 0.045, pitch: 0.62, loop: true });

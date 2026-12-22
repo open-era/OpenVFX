@@ -503,6 +503,34 @@ export default defineEffect({
         spray: { colors: ['#ebffff', '#a2f6ff', '#ffffff'], size: 0.8 },
       },
     },
+    sandFan: {
+      about: 'Muddy runoff slows and drops a wide fan of settled sand across the gully outlets.',
+      colors: ['#b98b53', '#6b4a29', '#efd7a8'],
+      glow: 0,
+      speed: 0.6,
+      params: { reach: 1.86, spread: 1.2, branches: 6, streamWidth: 0.32, bankWidth: 0.42, meander: 0.22, flowSpeed: 1, foam: 0.25 },
+      parts: {
+        gullies: { colors: ['#e3c48e', '#a47d4a', '#f6e5be'], size: 2.15, offset: [0, -0.2] },
+        streams: { colors: ['#946639', '#5f4022', '#c19a64'], size: 1.15 },
+        current: { colors: ['#f6e2b8', '#d1aa6e', '#fff3d8'], size: 0.45 },
+        foam: { colors: ['#efd8aa', '#bd9560', '#fbf0d2'], size: 0.38 },
+        spray: { off: true },
+      },
+    },
+    sandSoak: {
+      about: 'Muddy runoff soaks into a sandy hillside, leaving a broad dark damp patch with slow silty streams.',
+      colors: ['#a57e52', '#5c4128', '#d6bd92'],
+      glow: 0,
+      speed: 0.7,
+      params: { reach: 1.86, spread: 1.16, branches: 4, streamWidth: 0.34, bankWidth: 0.42, meander: 0.4, flowSpeed: 1, foam: 0.25 },
+      parts: {
+        gullies: { colors: ['#6b5136', '#3f2f20', '#8a6a45'], size: 1.75 },
+        streams: { colors: ['#a57e52', '#7a5936', '#c6a274'], size: 1.25 },
+        current: { colors: ['#c9ac80', '#9a7b52', '#e3cca4'], size: 0.6 },
+        foam: { colors: ['#d8be92', '#94744c', '#b99a6c'], size: 0.35 },
+        spray: { off: true },
+      },
+    },
   },
   build(fx) {
     buildGullyStreams(fx, false);

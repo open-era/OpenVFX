@@ -109,6 +109,16 @@ export default defineEffect({
     treasure: { about: 'A heavy vermilion trail snakes across an old parchment treasure map.', colors: ['#fff1bc', '#b27039', '#58332c', '#dc3721'], params: { bend: 0.65, width: 0.13, grid: 4, fold: 0.17 } },
     seaChart: { about: 'A fine, nearly straight crossing on a blue navigator’s chart.', colors: ['#e6ffff', '#449abc', '#112859', '#f78b39'], params: { grid: 12, fold: 0.04, width: 0.068, bend: 0.19, drawTime: 1.48 } },
     quickTrip: { about: 'A pocket map with bold stops for a quick travel confirmation.', speed: 1.32, params: { size: 0.75, marker: 0.265, penSize: 0.87, drawTime: 0.81, grid: 5 } },
+    glowingCities: {
+      about: 'A dark night chart lights up as glowing golden city markers link across its deep blue folds.',
+      colors: { primary: '#0a1533', secondary: '#143468', accent: '#3a7cb5', core: '#ffe08a', ink: '#040c1c' },
+      params: { fold: 0.19, grid: 9, bend: 0.3, marker: 0.27, width: 0.158, drawTime: 1.4 },
+      parts: {
+        pen: { off: true },
+        route: { colors: { core: '#8ff7ff' } },
+        waypoints: { size: 1.3, colors: { secondary: '#ffc24b', core: '#fffbe6' } },
+      },
+    },
   },
   build: chartBuilder(false), reduced: chartBuilder(true),
 });

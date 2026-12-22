@@ -83,6 +83,21 @@ export default defineEffect({
       colors: ['#4f83a8', '#173650', '#cfe6f2', '#e6f3ff'],
       params: { masonry: 0, count: 5, runStreak: 0.55, soak: 1.12, rate: 20, dropSize: 0.013, fallSpeed: 0.8 },
     },
+    thatch: {
+      about: 'A heavy rain wall darkens a golden thatched roof with long wet runs down the combed straw.',
+      colors: ['#e0b862', '#6a4720', '#c39a52', '#fff0c8'],
+      params: { masonry: 0, count: 17, runStreak: 1.55, soak: 1.34, rate: 100, dropSize: 0.023, fallSpeed: 1.1 },
+    },
+    deckRail: {
+      about: 'Thin rainwater streams run along a narrow wet steel deck rail while drops fall from its edge.',
+      colors: ['#647d8c', '#0e1d26', '#e8f8ff', '#f7fdff'],
+      params: { masonry: 0, courses: 6, count: 10, runStreak: 0.55, soak: 1.38, rate: 64, dropSize: 0.012, fallSpeed: 1 },
+      parts: {
+        wall: { rotation: Math.PI / 2, stretch: [0.13, 1.3] },
+        stains: { rotation: Math.PI / 2, stretch: [0.13, 1.3] },
+        rain: { offset: [0, -1.1] },
+      },
+    },
   },
   build(fx) { runoff(fx, false); },
   reduced(fx) { runoff(fx, true); },

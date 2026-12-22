@@ -24,13 +24,14 @@ function draw(fx: Fx, calm: boolean) {
     ? keys([0, 0], [0.16, 1], [0.68, 1], [0.92, 0], [1, 0])
     : keys([0, 0], [0.1, 1], [0.7, 1], [0.93, 0], [1, 0]);
   const ringR = (u: number) => R * (calm ? 0.92 : 0.55 + 0.45 * grow(u));
+  // Lay the painted wreath flat on the floor with raised rings, stacked leaf tiers and arcing flecks.
   fx.shape(ring, {
-    name: 'paintRing', color: 'accent', color2: 'core', glow: 0.5,
+    name: 'paintRing', space: 'ground', pos: [0, 0, 0.025 * k], color: 'accent', color2: 'core', glow: 0.5,
     size: ringSize, alpha: ringAlpha,
     p: { radius: (u: number) => ringR(u) / ringSize, width: (0.19 * R) / ringSize, bloom: 0.6 },
   });
   fx.shape(ring, {
-    name: 'paintRing', color: 'primary', color2: 'core', glow: 0.4,
+    name: 'paintRing', space: 'ground', pos: [0, 0, 0.055 * k], color: 'primary', color2: 'core', glow: 0.4,
     size: ringSize, alpha: keys([0, 0], [0.16, 1], [0.66, 1], [0.9, 0], [1, 0]),
     p: { radius: (u: number) => (ringR(u) * 0.8) / ringSize, width: (0.06 * R) / ringSize, bloom: 0.4 },
   });
@@ -40,32 +41,39 @@ function draw(fx: Fx, calm: boolean) {
   const Lb = Ln * 0.88;
   const Wb = Wd * 1.14;
   const qBack = Rb + Lb * 1.16 + Wb * 0.3;
-  fx.shape(paintedLeafRing, {
-    name: 'underLeaves', color: 'accent', color2: 'primary', color3: 'core', glow: 0.45,
-    size: qBack, alpha: leafAlpha, rot,
-    p: {
-      count: Math.round(count), baseR: Rb / qBack, length: Lb / qBack, breadth: Wb / qBack,
-      curl: Math.min(0.6, curl * 1.2), open: growLate, phase: 0.5, seed: seed + 17,
-    },
-  });
+  for (const [dz, top] of [[0.09, false], [0.14, true]] as const) {
+    fx.shape(paintedLeafRing, {
+      name: 'underLeaves', space: 'ground', pos: [0, 0, dz * k],
+      color: 'accent', color2: 'primary', color3: 'core', glow: top ? 0.45 : 0,
+      size: qBack, alpha: leafAlpha, rot,
+      p: {
+        count: Math.round(count), baseR: Rb / qBack, length: Lb / qBack, breadth: Wb / qBack,
+        curl: Math.min(0.6, curl * 1.2), open: growLate, phase: 0.5, seed: seed + 17,
+      },
+    });
+  }
 
   // Front ring of painted leaves.
   const qFront = R + Ln * 1.16 + Wd * 0.3;
-  fx.shape(paintedLeafRing, {
-    name: 'leaves', color: 'primary', color2: 'secondary', color3: 'core', glow: 0.55,
-    size: qFront, alpha: leafAlpha, rot,
-    p: {
-      count: Math.round(count), baseR: R / qFront, length: Ln / qFront, breadth: Wd / qFront,
-      curl, open: grow, phase: 0, seed,
-    },
-  });
+  for (const [dz, top] of [[0.19, false], [0.25, true]] as const) {
+    fx.shape(paintedLeafRing, {
+      name: 'leaves', space: 'ground', pos: [0, 0, dz * k],
+      color: 'primary', color2: 'secondary', color3: 'core', glow: top ? 0.55 : 0,
+      size: qFront, alpha: leafAlpha, rot,
+      p: {
+        count: Math.round(count), baseR: R / qFront, length: Ln / qFront, breadth: Wd / qFront,
+        curl, open: grow, phase: 0, seed,
+      },
+    });
+  }
 
-  // Paint flecks flicked outward as the wreath opens.
+  // Paint flecks flicked outward and upward in 3D as the wreath opens.
   const pace = calm ? 0.5 : 1;
   fx.sprites({
-    name: 'flecks', sprite: 'mote', at: calm ? 0.24 : 0.28, emit: 0.5,
+    name: 'flecks', space: 'ground', sprite: 'mote', at: calm ? 0.24 : 0.28, emit: 0.5,
     count: Math.max(1, Math.round(flecks * fx.intensity)),
     life: [0.5, 0.95], from: { shape: 'ring', r: R * 0.9 },
+    depthOffset: p => 0.14 * k + 0.55 * k * Math.sin(Math.PI * p.u) * (0.45 + 0.55 * p.r[2]),
     speed: [0.55 * fling * pace, 1.55 * fling * pace], drag: 2.4,
     gravity: 0.5 * (calm ? 0.4 : 1),
     size: [0.05 * k, 0.095 * k], sizeOver: fall(0.15, ease.out),

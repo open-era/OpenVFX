@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, fall, keys, lerp } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { bugTicketCard, ticketDropShadow, ticketPushPin } from '../../shapes/ui-bug-report-pin-board.ts';
 
@@ -85,16 +85,18 @@ function buildPinBoard(fx: Fx<Param>, calm: boolean): void {
   // Generous hero quad half-dimensions (card geometry sits within 0.63 of quad, leaving ample room for tilt and glow).
   const cardQuadW = 1.48 * cardScale;
   const cardQuadH = 1.72 * cardScale;
+  const zCardAt = (u: number): number => 0.06 + liftAt(u) * 0.48 * cardScale;
 
-  // 1. Cast shadow behind the ticket: wide and offset while airborne, tightening closely as the ticket settles flat.
+  // 1. Cast shadow behind the ticket on the corkboard plane (z = -0.06): wide and offset while airborne, tightening closely as the ticket settles flat.
   fx.shape(ticketDropShadow, {
     name: 'cardShadow',
+    facing: 'upright',
     at: 0,
     dur: CARD_DUR,
-    pos: (u) => {
+    pos: (u): Vec3 => {
       const lift = liftAt(u);
       const off = (0.075 + lift * (0.16 + shadowSoften * 0.16)) * cardScale;
-      return [off, ticketY(u) - off * 1.15];
+      return [off, ticketY(u) - off * 1.15, -0.06];
     },
     size: [cardQuadW, cardQuadH],
     rot: ticketRot,
@@ -108,21 +110,43 @@ function buildPinBoard(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // 2. Pale paper bug ticket sliding down, dipping under the pin, bouncing and settling flat.
+  // 2. Pale paper bug ticket sliding down in 3D space from airborne onto its cast shadow, backed by two thin paper-edge slices for card thickness.
   // Paper body uses core (or primary when per-part recoloured), header strip uses primary, lines & bug emblem use secondary.
   const paperRole: Role = own('bugTicket') ? 'primary' : 'core';
   const headerRole: Role = own('bugTicket') ? 'accent' : 'primary';
+  const cardAlpha = keys([0, 0.2], [0.04, 1], [0.85, 1], [0.96, 0]);
+  for (const dz of [0.064, 0.032]) {
+    fx.shape(bugTicketCard, {
+      name: 'bugTicket',
+      facing: 'upright',
+      at: 0,
+      dur: CARD_DUR,
+      pos: (u): Vec3 => [0, ticketY(u), zCardAt(u) - dz * cardScale],
+      size: [cardQuadW, cardQuadH],
+      rot: ticketRot,
+      color: 'secondary',
+      color2: 'secondary',
+      color3: 'secondary',
+      alpha: cardAlpha,
+      glow: 0,
+      p: {
+        scale: cardOpenScale,
+        dip: dipAt,
+      },
+    });
+  }
   fx.shape(bugTicketCard, {
     name: 'bugTicket',
+    facing: 'upright',
     at: 0,
     dur: CARD_DUR,
-    pos: (u) => [0, ticketY(u)],
+    pos: (u): Vec3 => [0, ticketY(u), zCardAt(u)],
     size: [cardQuadW, cardQuadH],
     rot: ticketRot,
     color: paperRole,
     color2: headerRole,
     color3: 'secondary',
-    alpha: keys([0, 0.2], [0.04, 1], [0.85, 1], [0.96, 0]),
+    alpha: cardAlpha,
     glow: soft && !lightBg ? 0.15 : 0,
     p: {
       scale: cardOpenScale,
@@ -130,7 +154,7 @@ function buildPinBoard(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // 3. Bold glossy red-headed (accent) pushpin snapping down into the top edge of the ticket so its silhouette breaks above the card.
+  // 3. Bold glossy red-headed (accent) pushpin plunging in along z into the top edge of the ticket, backed by a collar slice so its dome reads raised in 3D.
   const pinAt = 0.14;
   const pinDur = CARD_DUR - pinAt;
   const pinAnchorY = 0.6 * cardQuadH;
@@ -142,31 +166,51 @@ function buildPinBoard(fx: Fx<Param>, calm: boolean): void {
     const popOut = 1 - ease.inCubic(clamp01((u - exitStart) / Math.max(0.05, exitEnd - exitStart)));
     return Math.max(0, popIn * popOut);
   };
+  const pinPosAt = (zExtra: number) => (u: number): Vec3 => {
+    const cardU = (pinAt + u * pinDur) / CARD_DUR;
+    const sc = cardOpenScale(cardU);
+    const pressFrac = 1 - ease.outExpo(clamp01(u / 0.18));
+    const pressDrop = pressFrac * 0.56 * cardScale;
+    const tilt = ticketRot(cardU);
+    const anchorY = pinAnchorY * sc;
+    const px = -Math.sin(tilt) * anchorY * 0.14;
+    const py = ticketY(cardU) + anchorY * Math.cos(tilt) + pressDrop;
+    const pz = zCardAt(cardU) + (zExtra + pressFrac * 0.52) * cardScale;
+    return [px, py, pz];
+  };
+  const pinAlpha = keys([0, 0], [0.04, 1], [0.84, 1], [0.96, 0]);
+  const pinParams = {
+    scale: pinScaleCurve,
+    press: (u: number) => ease.outCubic(clamp01(u / 0.18)),
+    shine: keys([0, 0], [0.16, 1], [0.32, 0.25], [0.62, 0.85], [0.78, 0.15], [1, 0]),
+  };
   fx.shape(ticketPushPin, {
     name: 'pushPin',
+    facing: 'upright',
     at: pinAt,
     dur: pinDur,
-    pos: (u) => {
-      const cardU = (pinAt + u * pinDur) / CARD_DUR;
-      const sc = cardOpenScale(cardU);
-      const pressDrop = (1 - ease.outExpo(clamp01(u / 0.18))) * 0.56 * cardScale;
-      const tilt = ticketRot(cardU);
-      const anchorY = pinAnchorY * sc;
-      const px = -Math.sin(tilt) * anchorY * 0.14;
-      const py = ticketY(cardU) + anchorY * Math.cos(tilt) + pressDrop;
-      return [px, py];
-    },
+    pos: pinPosAt(0.065),
+    size: [pinQuad * 0.96, pinQuad * 0.96],
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'secondary',
+    alpha: pinAlpha,
+    glow: 0,
+    p: pinParams,
+  });
+  fx.shape(ticketPushPin, {
+    name: 'pushPin',
+    facing: 'upright',
+    at: pinAt,
+    dur: pinDur,
+    pos: pinPosAt(0.15),
     size: [pinQuad, pinQuad],
     color: own('pushPin') ? 'primary' : 'accent',
     color2: own('pushPin') ? 'secondary' : 'core',
     color3: 'secondary',
-    alpha: keys([0, 0], [0.04, 1], [0.84, 1], [0.96, 0]),
+    alpha: pinAlpha,
     glow: soft && !lightBg ? 0.34 : 0,
-    p: {
-      scale: pinScaleCurve,
-      press: (u) => ease.outCubic(clamp01(u / 0.18)),
-      shine: keys([0, 0], [0.16, 1], [0.32, 0.25], [0.62, 0.85], [0.78, 0.15], [1, 0]),
-    },
+    p: pinParams,
   });
 
   // Subtle accent highlight light popping at the pin head when the tack seats into the cork.
@@ -185,9 +229,10 @@ function buildPinBoard(fx: Fx<Param>, calm: boolean): void {
   const ringR = impactRing * cardScale * (0.85 + pinSize * 0.25);
   fx.shape(ring, {
     name: 'pinImpact',
+    facing: 'upright',
     at: landTime,
     dur: calm ? 0.42 : 0.38,
-    pos: [0, pinAnchorY],
+    pos: [0, pinAnchorY, 0.025],
     size: ringR,
     color: 'accent',
     color2: 'accent',
@@ -203,9 +248,10 @@ function buildPinBoard(fx: Fx<Param>, calm: boolean): void {
     const bounceTime = (LAND_U + (SETTLE_U - LAND_U) * (0.16 + 0.84 / Math.max(1, bounceCount))) * CARD_DUR;
     fx.shape(ring, {
       name: 'pinImpact',
+      facing: 'upright',
       at: bounceTime,
       dur: 0.3,
-      pos: [0, pinAnchorY],
+      pos: [0, pinAnchorY, 0.025],
       size: ringR * 0.74,
       color: 'accent',
       color2: 'primary',
@@ -219,7 +265,7 @@ function buildPinBoard(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // 5. Crisp vertical slip-motion ribbons flanking the ticket as it slides down from the top of the corkboard.
+  // 5. Crisp vertical slip-motion ribbons flanking the ticket as it drops inward from airborne down to the corkboard.
   const streakHalfX = 0.96 * cardScale;
   const streakTop = dropHeight + 0.65 * cardScale;
   const streakBot = -0.35 * cardScale;
@@ -230,7 +276,7 @@ function buildPinBoard(fx: Fx<Param>, calm: boolean): void {
       name: 'dropStreaks',
       at: 0.04,
       dur: landTime + 0.18,
-      path: (s) => [xPos, lerp(streakTop, streakBot, s)],
+      path: (s): Vec3 => [xPos, lerp(streakTop, streakBot, s), lerp(0.54 * cardScale, 0.08 * cardScale, s)],
       head: (u) => ease.out(clamp01(u / 0.56)),
       tail: (u) => ease.inOut(clamp01((u - 0.26) / 0.62)),
       width: keys([0, 0], [0.16, streakW], [0.55, streakW * 0.88], [0.88, 0]),
@@ -271,6 +317,7 @@ function buildPinBoard(fx: Fx<Param>, calm: boolean): void {
       alpha: 0.96,
       alphaOver: fade(0.06, 0.35),
       glow: soft && !lightBg ? 0.24 : 0,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.95 * cardScale * p.u + 0.14 * cardScale,
     });
 
     // Secondary scatter of cork flecks shaken loose off the bottom edge on each bounce.
@@ -295,6 +342,7 @@ function buildPinBoard(fx: Fx<Param>, calm: boolean): void {
       alpha: 0.94,
       alphaOver: fall(0.5),
       glow: soft && !lightBg ? 0.2 : 0,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.72 * cardScale * p.u + 0.1 * cardScale,
     });
   }
 

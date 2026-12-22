@@ -22,6 +22,7 @@ function toll(fx: Fx<Param>, calm: boolean) {
     const thin = fall(.38, ease.in);
     fx.shape(tollWave, {
       name: 'waves', at: start + i * p.spacing, dur: calm ? .79 : .73,
+      pos: [0, 0, -0.14 * k - (count - 1 - i) * 0.16 * k], facing: 'upright',
       size: u => radius(u) / .80,
       color: first ? 'primary' : 'secondary', color2: first ? 'core' : 'accent',
       glow: flat ? 0 : .32,
@@ -39,8 +40,19 @@ function toll(fx: Fx<Param>, calm: boolean) {
   const close = fall(.71, ease.inOut);
   const scale = (u: number) => size * ease.outCubic(clamp01(u / .12)) * close(u);
   fx.shape(brassBell, {
-    name: 'bell', dur: 1.23, size: scale, rot: angle,
-    pos: u => [.634 * scale(u) * Math.sin(angle(u)), .634 * scale(u) * (1 - Math.cos(angle(u)))],
+    name: 'bell', dur: 1.23, size: u => .97 * scale(u), rot: angle, facing: 'upright',
+    pos: u => [.634 * scale(u) * Math.sin(angle(u)), .634 * scale(u) * (1 - Math.cos(angle(u))), -.10 * scale(u)],
+    color: fx.recoloured('bell') ? 'secondary' : 'gold',
+    color2: 'secondary', color3: 'secondary',
+    glow: 0,
+    p: {
+      reflection: u => angle(u) * .92,
+      clapper: u => -.85 * swing(u) * Math.cos(TAU * 3 * u - .63),
+    },
+  });
+  fx.shape(brassBell, {
+    name: 'bell', dur: 1.23, size: scale, rot: angle, facing: 'upright',
+    pos: u => [.634 * scale(u) * Math.sin(angle(u)), .634 * scale(u) * (1 - Math.cos(angle(u))), 0],
     color: fx.recoloured('bell') ? 'primary' : 'gold',
     color2: fx.recoloured('bell') ? 'secondary' : 'gold', color3: 'core',
     glow: 0,
@@ -57,11 +69,12 @@ function toll(fx: Fx<Param>, calm: boolean) {
     const dy = Math.sin(a);
     const distance = fx.rand.range(1.15, 1.59) * size;
     const radius = fx.rand.range(.19, .29) * k;
+    const dz = fx.rand.range(-.48, .48);
     const travel = ramp(calm ? distance : size * .67, distance, ease.outCubic);
     fx.shape(burst, {
       name: 'glints', at: start + i / glints * .5, dur: .42,
       size: keys([0, 0], [.25, radius], [1, 0]),
-      pos: u => [dx * travel(u), dy * travel(u)],
+      pos: u => [dx * travel(u), dy * travel(u), dz * travel(u)], facing: 'camera',
       color: 'accent', color2: 'core', glow: .46,
       p: { spikes: 4, sharp: 1.3, inner: .32, jitter: 0 },
     });

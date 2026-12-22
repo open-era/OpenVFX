@@ -56,18 +56,49 @@ export default defineEffect({
     const shine = flat
       ? keys([0, 1], [linger + 0.57, 1], [linger + 0.61, 0])
       : keys([0, 0.52], [0.075, 1], [linger + 0.11, 1], [linger + 0.53, 0]);
+    for (const zOff of [0.01, 0.042]) {
+      fx.shape(slimeWeb, {
+        name: 'slime', space: 'ground', facing: 'floor', pos: [0, 0, zOff],
+        size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+        alpha: flat ? keys([0, 1], [0.86, 1], [0.94, 0]) : alpha, p: { ...p, coat: 0 },
+      });
+    }
     fx.shape(slimeWeb, {
-      name: 'slime', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-      alpha: flat ? keys([0, 1], [0.86, 1], [0.94, 0]) : alpha, p: { ...p, coat: 0 },
-    });
-    fx.shape(slimeWeb, {
-      name: 'veins', size, color: 'primary', color2: 'accent', color3: 'secondary', glow: flat ? 0 : 0.34,
+      name: 'veins', space: 'ground', facing: 'floor', pos: [0, 0, 0.072],
+      size, color: 'primary', color2: 'accent', color3: 'secondary', glow: flat ? 0 : 0.34,
       alpha: shine, p: { ...p, coat: 1 },
     });
     fx.shape(slimeWeb, {
-      name: 'sheen', size, color: 'accent', color2: 'core', glow: flat ? 0 : 0.32,
+      name: 'sheen', space: 'ground', facing: 'floor', pos: [0, 0, 0.105],
+      size, color: 'accent', color2: 'core', glow: flat ? 0 : 0.32,
       alpha: shine, p: { ...p, coat: 2 },
     });
+    const ribDur = Math.min(0.92, linger + 0.56);
+    for (let i = 0; i < 3; i += 1) {
+      const a0 = salt * 0.4 + (i * Math.PI * 2) / 3;
+      const rSpan = size * (0.28 + 0.14 * (i % 2));
+      const archH = size * (0.09 + 0.03 * (i % 2));
+      fx.ribbon({
+        name: 'veins',
+        space: 'ground',
+        dur: fx.duration * ribDur,
+        segments: 14,
+        color: ['primary', 'accent'],
+        glow: flat ? 0 : 0.28,
+        taper: s => Math.sin(Math.PI * s) ** 0.75,
+        width: u => (0.038 + 0.025 * thickness * 10) * (1 - 0.35 * clamp01(u)) * (size / 2.6),
+        alpha: u => shine(u * ribDur) * 0.8,
+        path: (s, u) => {
+          const bend = 0.22 * curl * Math.sin(s * Math.PI * 2 + salt + i);
+          const x = (s - 0.5) * 2 * rSpan;
+          const y = bend * rSpan;
+          const c = Math.cos(a0), sn = Math.sin(a0);
+          const droop = 1 - 0.35 * clamp01((u * ribDur - linger) / 0.55);
+          const z = 0.07 + archH * droop * Math.sin(Math.PI * s);
+          return [x * c - y * sn, x * sn + y * c, z];
+        },
+      });
+    }
     fx.light({ name: 'veins', color: 'primary', radius: size, intensity: u => 0.55 * shine(u) });
     fx.sound('sweep', { at: 1.8 * linger, pitch: 0.58, volume: 0.18 });
   },

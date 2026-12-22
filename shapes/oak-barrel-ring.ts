@@ -1,4 +1,142 @@
 import { defineShape } from '../core/define.ts';
+import type { MeshSpec } from '../core/index.ts';
+type SolidSpec = Exclude<MeshSpec['geometry'], string>;
+
+/** Coopered oak barrel solid standing on z = 0 with stave grooves, raised hoops and a recessed lid. */
+export function caskSolid(boards: number, bow: number, hoop: number): SolidSpec {
+  const h = 0.49;
+  const baseR = 0.62;
+  const staves = Math.max(8, Math.round(boards) * 2);
+  const segs = staves <= 14 ? staves * 2 : Math.min(28, staves);
+  const hoopLow = Math.max(0.08, h - 0.305);
+  const hoopHigh = h + 0.305;
+  const hw = Math.max(0.03, Math.min(0.12, hoop));
+  const rAt = (z: number) => {
+    const t = (z - h) / h;
+    return baseR + bow * Math.max(0, 1 - t * t);
+  };
+  // Profile points: [z, extraRadius, isHoop]
+  const rings: readonly [number, number, boolean][] = [
+    [0, -0.015, false],
+    [0.03, 0, false],
+    [Math.max(0.04, hoopLow - hw), 0, false],
+    [Math.max(0.045, hoopLow - hw), 0.026, true],
+    [Math.min(h - 0.05, hoopLow + hw), 0.026, true],
+    [Math.min(h - 0.045, hoopLow + hw), 0, false],
+    [h, 0, false],
+    [Math.max(h + 0.045, hoopHigh - hw), 0, false],
+    [Math.max(h + 0.05, hoopHigh - hw), 0.026, true],
+    [Math.min(2 * h - 0.04, hoopHigh + hw), 0.026, true],
+    [Math.min(2 * h - 0.035, hoopHigh + hw), 0, false],
+    [2 * h, 0, false],
+    [2 * h, -0.065, true],
+    [2 * h - 0.055, -0.072, true],
+  ];
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let j = 0; j < rings.length; j++) {
+    const [z, extra, smooth] = rings[j]!;
+    const r0 = Math.max(0.2, rAt(z) + extra);
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const groove = smooth ? 0 : (staves <= 14 ? (i % 2 === 0 ? -0.014 : 0.004) : Math.cos(a * staves) * 0.008);
+      const r = r0 + groove;
+      positions.push(r * Math.cos(a), r * Math.sin(a), z);
+    }
+  }
+  for (let j = 0; j < rings.length - 1; j++) {
+    for (let i = 0; i < segs; i++) {
+      const k = (i + 1) % segs;
+      const a = j * segs + i;
+      const b = j * segs + k;
+      const c = (j + 1) * segs + k;
+      const d = (j + 1) * segs + i;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+  const footCenter = positions.length / 3;
+  positions.push(0, 0, 0);
+  for (let i = 0; i < segs; i++) {
+    indices.push(footCenter, (i + 1) % segs, i);
+  }
+  const lidCenter = positions.length / 3;
+  const lidRing = (rings.length - 1) * segs;
+  positions.push(0, 0, 2 * h - 0.055);
+  for (let i = 0; i < segs; i++) {
+    indices.push(lidCenter, lidRing + i, lidRing + ((i + 1) % segs));
+  }
+  return { kind: 'custom', positions, indices };
+}
+
+/** Raised horizontal ring (or broken triple-arc echo) sitting on the barrel lid. */
+export function lightTraceSolid(ripple: number, broken: boolean, relWidth: number): SolidSpec {
+  const half = Math.max(0.04, Math.min(0.24, relWidth));
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const pushRingCross = (a: number, rMid: number, w: number) => {
+    const h = Math.max(0.02, w * 0.55);
+    const rOut = rMid + w;
+    const rIn = Math.max(0.15, rMid - w);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    positions.push(
+      rOut * ca, rOut * sa, 0,
+      rMid * ca, rMid * sa, h,
+      rIn * ca, rIn * sa, 0,
+    );
+  };
+  if (!broken) {
+    const segs = 28;
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const noise = Math.sin(a * 8) + 0.54 * Math.sin(a * 13);
+      const rMid = Math.max(0.4, 1 - noise * ripple * 1.4);
+      const w = Math.max(0.02, half * (0.65 + 0.65 * (0.5 + 0.5 * Math.cos(2 * a))));
+      pushRingCross(a, rMid, w);
+    }
+    for (let i = 0; i < segs; i++) {
+      const k = (i + 1) % segs;
+      for (let j = 0; j < 3; j++) {
+        const jn = (j + 1) % 3;
+        const a = i * 3 + j;
+        const b = k * 3 + j;
+        const c = k * 3 + jn;
+        const d = i * 3 + jn;
+        indices.push(a, b, c, a, c, d);
+      }
+    }
+  } else {
+    const arcSegs = 6;
+    const span = 1.15;
+    for (let arc = 0; arc < 3; arc++) {
+      const start = (arc * Math.PI * 2) / 3 - span * 0.5;
+      const base = positions.length / 3;
+      for (let i = 0; i <= arcSegs; i++) {
+        const s = i / arcSegs;
+        const a = start + s * span;
+        const noise = Math.sin(a * 8) + 0.54 * Math.sin(a * 13);
+        const rMid = Math.max(0.4, 1 - noise * ripple * 1.4);
+        const w = Math.max(0.02, half * (0.3 + 0.7 * Math.sin(s * Math.PI)));
+        pushRingCross(a, rMid, w);
+      }
+      for (let i = 0; i < arcSegs; i++) {
+        for (let j = 0; j < 3; j++) {
+          const jn = (j + 1) % 3;
+          const a = base + i * 3 + j;
+          const b = base + (i + 1) * 3 + j;
+          const c = base + (i + 1) * 3 + jn;
+          const d = base + i * 3 + jn;
+          indices.push(a, b, c, a, c, d);
+        }
+      }
+      // Close arc ends with outward-facing triangular caps.
+      indices.push(base, base + 1, base + 2);
+      const e = base + arcSegs * 3;
+      indices.push(e, e + 2, e + 1);
+    }
+  }
+  return { kind: 'custom', positions, indices };
+}
 
 /** The near half of each iron hoop follows the bow of the staves. */
 export const cask = defineShape({

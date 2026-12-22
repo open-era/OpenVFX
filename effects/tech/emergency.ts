@@ -30,6 +30,8 @@ export default defineEffect({
   id: 'tech.emergency',
   title: 'Emergency light bar',
   category: 'tech',
+  kind: 'lightcast',
+  objects: ['bar'],
   use: 'An emergency vehicle, alarm or rescue beacon is active. Play it on the roof of the vehicle or the top of the post, and stop it when the call ends.',
   find: {
     en: ['police lights', 'siren', 'light bar', 'emergency lights', 'ambulance', 'beacon', 'rotating light', 'red and blue', 'alarm light', 'rescue'],
@@ -71,6 +73,10 @@ export default defineEffect({
     stormy: {
       about: 'A bar in a downpour: wide washes, long beams and crowds of glints on the glass.',
       params: { glints: 38, wash: 1.6, reach: 3, spread: 1.4 },
+    },
+    rainBeacon: {
+      about: 'A roof beacon strobing through rain: sharp brief pulses on two amber lenses while drops catch the light.',
+      colors: ['#ffc42e', '#ff4420', '#ffe9a0', '#ffffff'], params: { lenses: 2, barLength: 1.1, reach: 2.5, spread: 1.35, glints: 40, wash: 1.6, pulse: 1 }, speed: 1.5,
     },
   },
   build(fx) {

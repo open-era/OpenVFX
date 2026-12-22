@@ -44,13 +44,14 @@ export default defineEffect({
 
     for (const side of [-1, 1]) {
       // The two bevels share one spine. Offset each reflection across it, not along the screen.
-      const point = (s: number, u: number, offset: number): [number, number] => {
+      const point = (s: number, u: number, offset: number): [number, number, number] => {
         const arch = Math.sin(Math.PI * s);
         const height = bow * (calm ? 0.68 : 1 - 0.95 * fold(u));
         const lift = height * (1 + skew * (2 * s - 1));
         const slope = Math.PI * Math.cos(Math.PI * s) * lift / reach;
         const d = offset * breadth(u) * taper(s) / Math.hypot(1, slope);
-        return [(s - 1) * reach - slope * d, side * (arch * lift + d)];
+        return [(s - 1) * reach - slope * d, side * (arch * lift + d),
+          side * arch * lift * 0.9 + offset * breadth(u) * 0.25];
       };
       const band = { dur: span, head, tail, taper, segments: 36 };
       fx.ribbon({ ...band, name: 'glass', path: (s, u) => point(s, u, 0),

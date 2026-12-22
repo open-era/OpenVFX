@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { copyPressRing, snippetCard } from '../../shapes/ui-clipboard-paste-flutter.ts';
 
 type Param =
@@ -24,18 +24,20 @@ function makeCornerPath(
   sx: number,
   sy: number,
   reach: number,
-): (s: number, u: number) => Vec2 {
+  zBase: number,
+): (s: number, u: number) => Vec3 {
   const arm = Math.min(halfW, halfH) * 0.62;
-  return (s: number, u: number): Vec2 => {
+  return (s: number, u: number): Vec3 => {
     const expand = 1 + (reach - 1) * 0.38 * ease.outCubic(u);
     const cx = sx * halfW * expand;
     const cy = sy * halfH * expand;
+    const cz = zBase * (0.65 + 0.55 * ease.outCubic(u));
     if (s < 0.5) {
       const t = s * 2;
-      return [cx - sx * arm * (1 - t), cy];
+      return [cx - sx * arm * (1 - t), cy, cz];
     }
     const t = (s - 0.5) * 2;
-    return [cx, cy - sy * arm * t];
+    return [cx, cy - sy * arm * t, cz];
   };
 }
 
@@ -59,12 +61,13 @@ function buildFlutter(fx: Fx<Param>, calm: boolean): void {
   // 1. Selected snippet sheet on the page: dips briefly on key press, rebounds with a highlight sweep, then folds out cleanly.
   fx.shape(snippetCard, {
     name: 'card',
+    facing: 'upright',
     dur: 0.62,
     size: (u: number): number => {
       const dip = 1 - 0.1 * Math.sin(clamp01(u / 0.24) * Math.PI);
       return cardQuad * dip;
     },
-    pos: (u: number): Vec2 => [0, -0.05 * S * Math.sin(clamp01(u / 0.26) * Math.PI)],
+    pos: (u: number): Vec3 => [0, -0.05 * S * Math.sin(clamp01(u / 0.26) * Math.PI), -0.08 * S],
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
@@ -86,13 +89,14 @@ function buildFlutter(fx: Fx<Param>, calm: boolean): void {
   const liftY = 0.24 * S * flutterAmt;
   fx.shape(snippetCard, {
     name: 'flutter',
+    facing: 'upright',
     at: 0.03,
     dur: 0.56,
     size: (u: number): number => cardQuad * (0.94 - 0.08 * ease.outCubic(u)),
-    pos: (u: number): Vec2 => {
+    pos: (u: number): Vec3 => {
       const rise = ease.outCubic(clamp01(u / 0.55));
       const settle = 1 - 0.22 * ease.inOut(clamp01((u - 0.55) / 0.45));
-      return [liftX * rise * settle, liftY * rise * settle];
+      return [liftX * rise * settle, liftY * rise * settle, 0.14 * S + 0.24 * S * rise * settle];
     },
     rot: (u: number): number =>
       0.16 * flutterAmt * Math.sin(clamp01(u / 0.72) * Math.PI * 1.15) * (1 - 0.4 * u),
@@ -119,6 +123,8 @@ function buildFlutter(fx: Fx<Param>, calm: boolean): void {
   const ringThick = (0.068 + 0.022 * Math.min(chunk, 1.7)) * fx.p.ringWidth;
   fx.shape(copyPressRing, {
     name: 'pressRing',
+    facing: 'upright',
+    pos: [0, 0, -0.01 * S],
     dur: 0.42,
     size: ringQuad,
     color: 'primary',
@@ -147,7 +153,7 @@ function buildFlutter(fx: Fx<Param>, calm: boolean): void {
       name: 'corners',
       at: 0.02 + i * 0.02,
       dur: 0.46,
-      path: makeCornerPath(cardHalfW * 1.1, cardHalfH * 1.1, sx, sy, reach),
+      path: makeCornerPath(cardHalfW * 1.1, cardHalfH * 1.1, sx, sy, reach, 0.12 * S),
       head: ramp(0.08, 1, ease.outCubic),
       tail: keys([0, 0], [0.38, 0.04], [0.92, 0.98], [1, 1]),
       width: keys([0, bracketW * 0.5], [0.22, bracketW], [0.76, bracketW * 0.4], [1, 0]),
@@ -171,6 +177,7 @@ function buildFlutter(fx: Fx<Param>, calm: boolean): void {
       emit: 0.12,
       life: [0.32, 0.5],
       from: { shape: 'ring', r: Math.max(cardHalfW, cardHalfH) * 1.02 },
+      depthOffset: (pt) => 0.1 * S + (pt.r[3]! - 0.5) * 0.65 * S,
       dir: UP,
       spread: 2.3,
       speed: [0.85 * slipSpeed * Math.sqrt(S), 2.15 * slipSpeed * Math.sqrt(S)],
@@ -201,6 +208,7 @@ function buildFlutter(fx: Fx<Param>, calm: boolean): void {
       emit: 0.16,
       life: [0.22, 0.42],
       from: { shape: 'ring', r: Math.max(cardHalfW, cardHalfH) * 1.05 },
+      depthOffset: (pt) => 0.16 * S + (pt.r[3]! - 0.5) * 0.45 * S,
       dir: UP,
       spread: 1.4,
       speed: calm ? [0.15, 0.38] : [0.28, 0.68],
@@ -236,6 +244,8 @@ export default defineEffect({
   id: 'ui.clipboard-paste-flutter',
   title: 'Clipboard paste flutter',
   category: 'ui',
+  kind: 'rings',
+  objects: ['card', 'flutter'],
   source: 'clipboard-paste-flutter/snippet-copy-press-ring',
   use: 'A selected snippet card answers a copy or paste action with a quick expanding ring of light and a soft sheet flutter. Play it centred over the copied or pasted UI element.',
   find: {

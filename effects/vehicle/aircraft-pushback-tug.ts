@@ -366,6 +366,21 @@ export default defineEffect({
         sparks: { off: true }, dust: { off: true }, light: { off: true },
       },
     },
+    notchCollar: {
+      about: 'A slow, wide-swinging steel locking collar turns shut around the strut and then lights a pink alignment notch light along its rim.',
+      colors: ['#b9c7d6', '#2c3642', '#ff5ad1'],
+      speed: 0.85,
+      glow: 1.3,
+      params: { hitchSize: 1.22, clampTravel: 0.72, jawAngle: 1.2, pinSeatSpeed: 0.85, hitchGlint: 1.5, ringWidth: 1.4, sparks: 12, dust: 0 },
+      parts: {
+        dust: { off: true },
+        jaws: { size: 1.05 },
+        lockRing: { delay: 0.08, size: 1.12, glow: 1.25 },
+        glint: { delay: 0.18, size: 0.66, glow: 1.4 },
+        light: { delay: 0.18 },
+        sparks: { delay: 0.16, density: 0.75 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

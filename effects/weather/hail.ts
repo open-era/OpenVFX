@@ -621,6 +621,22 @@ export default defineEffect({
       pitch: 1.45,
       volume: 0.65,
     },
+    snowPellets: {
+      about: 'Soft white snow pellets that crumble into loose powder on impact, with barely any bounce, thick low snow haze and no flying ice chips.',
+      colors: ['#ffffff', '#d9ebf7', '#a9c4d9'],
+      shapes: { flare: 'smoke' },
+      params: { density: 1.6, stoneSize: 1.0, bounce: 0.15, fallSpeed: 0.8, chips: 0, mist: 2.2 },
+      pitch: 0.85,
+      volume: 0.8,
+    },
+    runeHail: {
+      about: 'Glowing violet rune marks rain down and shatter into bright golden sparks on each strike, with only a thin arcane haze near the floor.',
+      colors: ['#8a4dff', '#2ee6ff', '#ffd04a'],
+      shapes: { mote: 'cross', shard: 'diamond', flare: 'star' },
+      params: { density: 1.2, stoneSize: 1.22, bounce: 0.42, fallSpeed: 1.12, chips: 6, mist: 0.5 },
+      glow: 1.3,
+      pitch: 1.2,
+    },
   },
   build(fx) {
     make(fx, false);

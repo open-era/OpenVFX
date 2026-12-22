@@ -44,14 +44,14 @@ export default defineEffect({
     const size = radius * Math.sqrt(fx.intensity);
     const scaleY = 0.87;
     const lanes = Math.round(count);
-    // Each film is pinned in place. Only its water coverage changes as it evaporates.
-    for (const [name, extra, weight, life, slant, body, edge, shine] of [
-      ['drizzle', 7, 0.48, 0.56, 0.7, 'secondary', 'primary', 'accent'],
-      ['traces', 3, 0.77, 0.79, 1.16, 'accent', 'secondary', 'primary'],
-      ['rivulets', 0, 1.18, 1, 1, 'primary', 'secondary', 'core'],
+    // Each film stands upright in its own depth plane so drizzle, traces and rivulets separate with parallax.
+    for (const [name, extra, weight, life, slant, zOff, body, edge, shine] of [
+      ['drizzle', 7, 0.48, 0.56, 0.7, -0.75, 'secondary', 'primary', 'accent'],
+      ['traces', 3, 0.77, 0.79, 1.16, 0, 'accent', 'secondary', 'primary'],
+      ['rivulets', 0, 1.18, 1, 1, 0.75, 'primary', 'secondary', 'core'],
     ] as const) {
       fx.shape(dryingTracks, {
-        name, size: [size, size * scaleY], dur: fx.duration * life,
+        name, pos: [0, 0, zOff], facing: 'upright', size: [size, size * scaleY], dur: fx.duration * life,
         color: body, color2: edge, color3: shine, glow: 0.07,
         alpha: u => fx.look.solid > 0 ? Math.min(1, (1 - u) * 12) : Math.min(1, (1 - u) * 6),
         p: { phase: fx.rand.next(), lanes: lanes + extra, lean: lean * slant,

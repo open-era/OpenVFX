@@ -79,6 +79,16 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const bladeScale = keys([0, 0.78], [0.06, 1], [0.92, 1], [1, 0]);
   fx.shape(boomerangBlade, {
     name: 'blade', at: 0, dur: flight,
+    pos: [0, 0, -0.07 * bladeSize], facing: [0.18, 0.32, 0.93],
+    size: (u) => bladeSize * 1.42 * bladeScale(u),
+    rot: (u) => startAngle - spinTurns * TAU * u,
+    color: 'secondary', color2: 'secondary', color3: 'secondary',
+    alpha: 1, glow: 0,
+    p: { arc: 0.62, span: 1.24, thick: 0.175, shift: 0.43, whirl: calm ? 0.2 : 0.72 },
+  });
+  fx.shape(boomerangBlade, {
+    name: 'blade', at: 0, dur: flight,
+    pos: [0, 0, 0], facing: [0.18, 0.32, 0.93],
     size: (u) => bladeSize * 1.46 * bladeScale(u),
     rot: (u) => startAngle - spinTurns * TAU * u,
     color: 'primary', color2: 'secondary', color3: 'accent',
@@ -94,6 +104,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'wind', sprite: 'spark', at: 0.02, dur: Math.max(0.1, flight - 0.08),
       rate: sparkRate, life: [0.14, 0.24],
       from: { shape: 'ring', r: bladeSize * 0.72 }, speed: [1.8, 3.4], drag: 2.2, gravity: 0.65,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.85,
       size: flat ? [0.05, 0.08] : [0.055, 0.09], aspect: [2.2, 3.6],
       sizeOver: flat ? keys([0, 0.45], [0.25, 1], [0.75, 0.65], [1, 0]) : fall(0.25),
       alphaOver: flat ? undefined : fade(0.08, 0.45),
@@ -107,12 +118,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'turn', at: turnAt, dur: 0.24, size: turnRingSize,
+      pos: [0, 0, -0.09 * bladeSize], facing: 'upright',
       color: 'accent', color2: 'secondary', glow: 0,
       p: { radius: ramp(0.25, 0.92, ease.outCubic), width: ramp(0.2, 0) },
     });
   } else {
     fx.shape(ring, {
       name: 'turn', at: turnAt, dur: 0.26, size: turnRingSize,
+      pos: [0, 0, -0.09 * bladeSize], facing: 'upright',
       color: 'accent', color2: 'secondary', alpha: fall(0.25, ease.out), glow: 0.85,
       p: { radius: ramp(0.25, 0.94, ease.outCubic), width: ramp(0.2, 0.03, ease.out) },
     });
@@ -120,6 +133,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   fx.sprites({
     name: 'turn', sprite: 'spark', at: turnAt, count: Math.round((calm ? 5 : 9) * n), emit: 0.05, life: [0.16, 0.26],
     from: { shape: 'ring', r: bladeSize * 0.42 }, dir: 0, spread: 1.8, speed: [2.2, 4.0], drag: 3.4, gravity: 0.6,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.95,
     size: [0.055, 0.085], aspect: [2.4, 3.8],
     sizeOver: flat ? keys([0, 0.5], [0.2, 1], [0.75, 0.65], [1, 0]) : fall(0.25),
     alphaOver: flat ? undefined : fade(0.06, 0.4),
@@ -132,6 +146,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   if (!calm) {
     fx.shape(burst, {
       name: 'catch', at: catchAt, dur: catchDur, rot: fx.rand.angle(),
+      pos: [0, 0, 0.06 * bladeSize], facing: 'upright',
       size: flat
         ? keys([0, 0.35 * bladeSize], [0.25, 1.58 * bladeSize], [0.7, 1.05 * bladeSize], [1, 0])
         : ramp(0.4 * bladeSize, 1.68 * bladeSize, ease.outExpo),
@@ -140,7 +155,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
     if (soft) {
       fx.shape(glow, {
-        name: 'catch', at: catchAt, dur: catchDur, size: ramp(0.7 * bladeSize, 1.78 * bladeSize, ease.outCubic),
+        name: 'catch', at: catchAt, dur: catchDur, pos: [0, 0, 0.08 * bladeSize], facing: 'camera',
+        size: ramp(0.7 * bladeSize, 1.78 * bladeSize, ease.outCubic),
         color: 'primary', color2: 'core', alpha: ramp(0.88, 0, ease.out), glow: 1, p: { power: 1.7 },
       });
     }
@@ -148,12 +164,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'catch', at: catchAt, dur: catchDur, size: bladeSize * 1.88,
+      pos: [0, 0, -0.06 * bladeSize], facing: 'upright',
       color: 'primary', color2: 'core', glow: 0,
       p: { radius: ramp(0.15, 0.9, ease.outCubic), width: ramp(0.24, 0) },
     });
   } else {
     fx.shape(ring, {
       name: 'catch', at: catchAt, dur: catchDur, size: bladeSize * 1.98,
+      pos: [0, 0, -0.06 * bladeSize], facing: 'upright',
       color: 'primary', color2: 'core', alpha: fall(0.24, ease.out), glow: 0.92,
       p: { radius: ramp(0.15, 0.92, ease.outCubic), width: ramp(0.22, 0.03, ease.out) },
     });
@@ -164,6 +182,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'catch', sprite: 'flare', at: catchAt, count: catchCount, emit: 0.02,
       life: [Math.min(0.12, catchDur * 0.58), Math.min(0.18, catchDur * 0.82)],
       from: { shape: 'disc', r: bladeSize * 0.25 }, speed: [1.6, 3.2], drag: 4.5, gravity: -1.4,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.9,
       size: flat ? [0.09, 0.15] : [0.12, 0.2],
       sizeOver: flat ? keys([0, 0.4], [0.25, 1], [0.75, 0.65], [1, 0]) : bump(0.25),
       alphaOver: flat ? undefined : fade(0.08, 0.45),

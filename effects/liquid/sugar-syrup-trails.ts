@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { disc, ring } from '../../shapes/basic.ts';
 
 type Controls = 'threads' | 'thickness' | 'curl' | 'depth' | 'grains' | 'grainSize' | 'dispersion' | 'ripple';
@@ -15,7 +15,7 @@ function dissolve(fx: Fx<Controls>, calm: boolean) {
   for (let i = 0; i < 2; ++i) {
     const radius = p.ripple * (i ? 0.74 : 1);
     fx.shape(ring, {
-      name: 'ripples', at: i * 0.23, dur: 1.2, pos: [0, surface],
+      name: 'ripples', at: i * 0.23, dur: 1.2, pos: [0, surface, 0], facing: 'floor',
       size: [ramp(0.34, radius, ease.outCubic), ramp(0.12, radius * 0.23, ease.outCubic)],
       color: 'accent', color2: 'core', glow: 0.12,
       p: { radius: 0.75, width: keys([0, 0.42], [0.42, 0.28], [0.94, 0]), bloom: 0 },
@@ -34,10 +34,11 @@ function dissolve(fx: Fx<Controls>, calm: boolean) {
     const head = (u: number) => u * (1.7 - 0.7 * u);
     const tail = (u: number) => ease.smooth(clamp01((u - 0.21) / 0.79));
     // A widening fan catches two countercurrents before the dense tips diffuse.
-    const point = (s: number, u: number): Vec2 => [
+    const point = (s: number, u: number): Vec3 => [
       lane * (0.41 + 0.65 * s) + swirl * Math.sin(8 * s + phase - 2.5 * u) * s
         + fx.look.wind * s * s * 0.09,
       surface - depth * s,
+      lane * 0.36 * s + swirl * Math.cos(8 * s + phase - 2.5 * u) * s * 0.85,
     ];
     const taper = (s: number) => 0.46 + 0.66 * Math.sqrt(s) + 0.16 * Math.sin(14 * s + phase);
     fx.ribbon({
@@ -47,8 +48,8 @@ function dissolve(fx: Fx<Controls>, calm: boolean) {
     fx.ribbon({
       name: 'sheen', at, dur, head, tail, taper, segments: 30,
       path(s, u) {
-        const [x, y] = point(s, u);
-        return [x - 0.18 * width * full(u) * taper(s), y];
+        const [x, y, z] = point(s, u);
+        return [x - 0.18 * width * full(u) * taper(s), y, z + 0.02];
       },
       width: u => width * 0.32 * full(u), color: ['primary', 'core', 'accent'], glow: 0.22,
     });
@@ -61,8 +62,8 @@ function dissolve(fx: Fx<Controls>, calm: boolean) {
     fx.shape(disc, {
       name: 'sheen', at, dur,
       pos(u) {
-        const [x, y] = point(head(u), u);
-        return [x - 0.3 * bead(u), y + 0.31 * bead(u)];
+        const [x, y, z] = point(head(u), u);
+        return [x - 0.3 * bead(u), y + 0.31 * bead(u), z + 0.02];
       },
       size: u => 0.27 * bead(u), color: 'core', color2: 'core', p: { hole: -0.1, radius: 0.63, bloom: 0 },
     });
@@ -71,6 +72,7 @@ function dissolve(fx: Fx<Controls>, calm: boolean) {
   fx.sprites({
     name: 'crystals', sprite: 'square', count: p.grains * fx.intensity,
     from: { shape: 'box', w: 0.86, h: 0.36, at: [0, surface] },
+    depthOffset: (pt) => (((pt.i * 0.61803398875) % 1) * 2 - 1) * 0.45,
     emit: 0.46, life: [0.78, 1.48], gravity: p.depth * (calm ? 0.38 : 0.96),
     spread: 0.15, speed: [0.08, p.dispersion * (calm ? 0.38 : 1)], drag: 1.3,
     rot: [0, 1.57], spin: [-1.6, 1.6], size: [0.52 * p.grainSize, p.grainSize],

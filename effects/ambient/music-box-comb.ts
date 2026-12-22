@@ -1,6 +1,9 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx, RngLike } from '../../core/index.ts';
+import type { Fx, RngLike, Vec2 } from '../../core/index.ts';
 import { combTeeth, tipGlints, toothFlash } from '../../shapes/ambient-music-box-comb.ts';
+
+// Match the 30-degree virtual camera elevation used for fx.mesh silhouettes in flat 2D hosts.
+const TAN15 = 0.2679491924311227;
 
 type Param = 'teeth' | 'span' | 'height' | 'slender' | 'tune' | 'notes' | 'uneven' | 'flash' | 'glow' | 'glint';
 
@@ -43,6 +46,37 @@ function toothAt(i: number, teeth: number, span: number, height: number, tune: n
   return { x: -span + (i + 0.5) * cw, frac, len: height * frac, cw };
 }
 
+function combHalfOutline(
+  from: number,
+  to: number,
+  teeth: number,
+  span: number,
+  height: number,
+  slender: number,
+  tune: number,
+  phase: number,
+): Vec2[] {
+  const totalH = BASE_H + height;
+  const yBot = -totalH / 2;
+  const yBaseTop = yBot + BASE_H;
+  const cw = (2 * span) / teeth;
+  const xStart = -span + from * cw;
+  const xEnd = -span + to * cw;
+  const out: Vec2[] = [
+    [xStart, yBot],
+    [xEnd, yBot],
+    [xEnd, yBaseTop],
+  ];
+  for (let i = to - 1; i >= from; i -= 1) {
+    const tooth = toothAt(i, teeth, span, height, tune, phase);
+    const tw = (tooth.cw / 2) * slender;
+    const tip = yBaseTop + tooth.len;
+    out.push([tooth.x + tw, yBaseTop], [tooth.x + tw, tip], [tooth.x - tw, tip], [tooth.x - tw, yBaseTop]);
+  }
+  out.push([xStart, yBaseTop]);
+  return out;
+}
+
 function make(fx: Fx<Param>): void {
   const teeth = Math.max(3, Math.round(fx.p.teeth));
   const notes = Math.max(1, Math.min(8, Math.round(fx.p.notes)));
@@ -56,26 +90,80 @@ function make(fx: Fx<Param>): void {
   const glint = fx.p.glint;
 
   const totalH = BASE_H + height;
+  const stand = totalH / 2;
   const baseTop = -totalH / 2 + BASE_H;
+  const cw = (2 * span) / teeth;
   const tw = (span / teeth) * slender;
+  const zMid = -stand * TAN15;
+  const flat = fx.look.solid > 0;
+  const combEnv = keys([0, 0], [0.06, 1], [0.91, 1], [0.985, 0], [1, 0]);
+  const combAlpha = flat ? 1 : combEnv;
+  const combSize = flat ? combEnv : 1;
 
   // Seeded choices: the trim of the teeth, the first tooth struck and the jump between struck teeth.
   const phase = fx.rand.next();
   const offset = fx.rand.int(teeth);
   const stride = strideFor(teeth, fx.rand);
 
-  // The metal comb: base bar with pins and a row of upright teeth. It comes in quickly and closes away after the
-  // last note, so one-shots end cleanly in every theme.
-  fx.shape(combTeeth, {
+  // The metal comb: two-tone extruded bass/treble spring blades clamped into a thicker mounting bedplate block.
+  const teethBevel = Math.min(0.018, 0.22 * tw, 0.2 * (cw / 2 - tw));
+  const mid = Math.floor(teeth / 2);
+  const baseOutline: Vec2[] = [
+    [-span, -totalH / 2],
+    [span, -totalH / 2],
+    [span, baseTop],
+    [-span, baseTop],
+  ];
+  fx.mesh({
     name: 'comb',
-    pos: [0, 0],
-    size: [span / MARGIN, (totalH / 2) / MARGIN],
+    geometry: { kind: 'extrude', outline: combHalfOutline(0, mid, teeth, span, height, slender, tune, phase), depth: 0.16, bevel: teethBevel },
+    pos: [0, stand * TAN15, stand],
+    size: combSize,
+    alpha: combAlpha,
     color: 'primary',
     color2: 'secondary',
     color3: 'accent',
-    glow: 0.1,
-    alpha: keys([0, 0], [0.06, 1], [0.91, 1], [0.985, 0], [1, 0]),
-    p: { teeth, hfrac: height / totalH, bfrac: BASE_H / totalH, tune, phase, slender },
+    emissive: 0.3,
+    rim: 0.72,
+    fallback: {
+      shape: combTeeth,
+      spec: {
+        pos: [0, stand],
+        size: [span / MARGIN, (totalH / 2) / MARGIN],
+        color: 'primary',
+        color2: 'secondary',
+        color3: 'accent',
+        glow: 0.1,
+        alpha: combEnv,
+        p: { teeth, hfrac: height / totalH, bfrac: BASE_H / totalH, tune, phase, slender },
+      },
+    },
+  });
+  fx.mesh({
+    name: 'comb',
+    geometry: { kind: 'extrude', outline: combHalfOutline(mid, teeth, teeth, span, height, slender, tune, phase), depth: 0.16, bevel: teethBevel },
+    pos: [0, stand * TAN15, stand],
+    size: combSize,
+    alpha: combAlpha,
+    color: 'accent',
+    color2: 'primary',
+    color3: 'secondary',
+    emissive: 0.3,
+    rim: 0.72,
+    fallback: 'none',
+  });
+  fx.mesh({
+    name: 'comb',
+    geometry: { kind: 'extrude', outline: baseOutline, depth: 0.5, bevel: Math.min(0.025, BASE_H * 0.14) },
+    pos: [0, stand * TAN15, stand],
+    size: combSize,
+    alpha: combAlpha,
+    color: 'secondary',
+    color2: 'primary',
+    color3: 'accent',
+    emissive: 0.34,
+    rim: 0.78,
+    fallback: 'none',
   });
 
   // The phrase: each note strikes one tooth at its own uneven time, lights that tooth and chimes at its pitch.
@@ -93,7 +181,8 @@ function make(fx: Fx<Param>): void {
       at,
       dur: flash,
       loop: false,
-      pos: [tooth.x, baseTop + tooth.len / 2],
+      pos: [tooth.x, stand + baseTop + tooth.len / 2, zMid],
+      facing: 'upright',
       size: [hwq, hhq],
       color: 'core',
       color2: 'accent',
@@ -115,7 +204,8 @@ function make(fx: Fx<Param>): void {
   const gy = totalH / 2 + 0.04 + 0.39 * glint;
   fx.shape(tipGlints, {
     name: 'glints',
-    pos: [0, 0],
+    pos: [0, stand, zMid],
+    facing: 'upright',
     size: [gx, gy],
     color: 'core',
     color2: 'accent',
@@ -145,6 +235,7 @@ export default defineEffect({
   timing: 'once',
   duration: DURATION,
   extent: 2.05,
+  center: [0, 0.63],
   extentMax: 2.95,
   kind: 'lamprow',
   objects: ['comb'],

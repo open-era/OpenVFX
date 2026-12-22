@@ -19,13 +19,29 @@ function passage(calm: boolean) {
       const t = 2 * u - 1;
       return travel * (calm ? 0.11 : 1) * t * (1 - linger * (1 - t * t));
     };
-    fx.shape(paneBevel, {
-      name: 'pane', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-      alpha: amount, p: { rim },
-    });
+    const paneDepth = 0.24 + separation * 3.8;
+    // Double-glazed pane: front and rear glass frames tied at the four corners, with echo on the back face.
+    for (const [dz, aScale] of [[-paneDepth, 0.38], [0, 1]] as const) {
+      fx.shape(paneBevel, {
+        name: 'pane', pos: [0, 0, dz], facing: 'upright', size,
+        color: 'secondary', color2: dz < 0 ? 'accent' : 'primary', color3: 'accent', glow: 0,
+        alpha: u => amount(u) * (flat ? 1 : aScale), p: { rim },
+      });
+    }
+    const cornerAlpha = (u: number) => flat ? (u < 0.94 ? 1 : 0) : envelope(u) * 0.72;
+    const cornerWidth = (u: number) => u < 0.94 ? rim * half * 1.4 : 0;
+    for (const [cx, cy] of [[-0.95, -0.73], [0.95, -0.73], [0.95, 0.73], [-0.95, 0.73]] as const) {
+      fx.ribbon({
+        name: 'pane', segments: 2,
+        path: s => [cx * half, cy * half, -paneDepth * s],
+        width: cornerWidth, taper: () => 1, alpha: cornerAlpha,
+        color: ['secondary', 'primary', 'accent'], glow: 0,
+      });
+    }
     for (const back of [1, 0]) {
       fx.shape(sidePortrait, {
-        name: back ? 'echo' : 'reflection', size, glow: 0,
+        name: back ? 'echo' : 'reflection',
+        pos: [0, 0, back ? -paneDepth + 0.02 : 0.02], facing: 'upright', size, glow: 0,
         color: back ? 'accent' : 'primary', color2: 'secondary', color3: back ? 'primary' : 'core',
         alpha: u => amount(u) * (flat ? 1 : (back ? 0.24 : 0.65) * (1 - 0.32 * Math.abs(slide(u)))),
         p: {
@@ -36,8 +52,8 @@ function passage(calm: boolean) {
       });
     }
     fx.shape(paneStripes, {
-      name: 'sheen', size, color: 'accent', color2: 'core', glow: 0,
-      alpha: u => amount(u) * (flat ? 1 : 0.42),
+      name: 'sheen', pos: [0, 0, 0.08], facing: 'upright', size, color: 'accent', color2: 'core', glow: 0,
+      alpha: u => amount(u) * (flat ? 1 : 0.50),
       p: { slant, streak, rim, center: u => glint - 0.19 * slide(u) },
     });
     fx.sound('hit', { at: 0.32, pitch: 1.55, volume: 0.035 });

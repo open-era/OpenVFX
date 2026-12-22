@@ -379,6 +379,14 @@ export default defineEffect({
       speed: 1.25,
       params: { size: 1.15, word: 3, ring: 2.0, sparks: 28, scatter: 1.5, tilt: 0.14 },
     },
+    pastel: {
+      about: 'A soft pastel counter that swells on each gain: gentle pink-and-mint number with no burst, ring, sparks or scattering digits and no sound.',
+      colors: ['#ffb7d5', '#a8e6ff', '#dcc6ff', '#fff3bf'],
+      sounds: { pop: false, coin: false },
+      shake: 0, zoom: 0, hitstop: 0, glow: 0.9, speed: 0.9,
+      params: { size: 1.05, word: 1, slam: 2.3, sparks: 0, scatter: 0, tilt: 0 },
+      parts: { burst: { off: true }, ring: { off: true }, scatter: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

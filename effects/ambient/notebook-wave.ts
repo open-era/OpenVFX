@@ -12,23 +12,26 @@ function pageBuilder(calm: boolean) {
     const phase = (u: number) => start + 2 * Math.PI * cycles * u;
     const bend = lift * (calm ? 0.24 : 1);
     const p = { phase, lift: bend, waves, rows: Math.round(rows), margin, fold, weight };
+    const scale = size * Math.sqrt(fx.intensity);
     const sheet = {
-      size: size * Math.sqrt(fx.intensity),
+      space: 'ground' as const,
+      size: scale,
       glow: 0,
       close: { size: keys([0, 1], [0.2, 0.92], [0.6, 0.16], [0.76, 0], [1, 0]) },
     };
+    const flapLift = (u: number) => 0.09 + 0.12 * bend * (0.5 + 0.5 * Math.sin(phase(u)));
     fx.shape(notebookWave, {
-      ...sheet, name: 'paper', color: fx.recoloured('paper', true) ? 'primary' : 'core',
+      ...sheet, name: 'paper', pos: [0, 0, 0.02], color: fx.recoloured('paper', true) ? 'primary' : 'core',
       color2: 'primary', color3: 'accent', p: { ...p, layer: 0 },
     });
     fx.shape(notebookWave, {
-      ...sheet, name: 'ruling', color: 'secondary', color2: 'primary', p: { ...p, layer: 1 },
+      ...sheet, name: 'ruling', pos: [0, 0, 0.04], color: 'secondary', color2: 'primary', p: { ...p, layer: 1 },
     });
     fx.shape(notebookWave, {
-      ...sheet, name: 'margin', color: 'accent', color2: 'secondary', p: { ...p, layer: 2 },
+      ...sheet, name: 'margin', pos: [0, 0, 0.055], color: 'accent', color2: 'secondary', p: { ...p, layer: 2 },
     });
     fx.shape(notebookWave, {
-      ...sheet, name: 'corner', color: 'accent', color2: 'primary', color3: 'secondary', p: { ...p, layer: 3 },
+      ...sheet, name: 'corner', pos: u => [0, 0, flapLift(u)], color: 'accent', color2: 'primary', color3: 'secondary', p: { ...p, layer: 3 },
     });
     fx.sound('whoosh', { volume: 0.15, pitch: 1.45 });
   };

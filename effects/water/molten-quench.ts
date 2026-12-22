@@ -35,6 +35,10 @@ export default defineEffect({
       colors: ['#569fde', '#273055', '#c1e8fc', '#ffffff'], speed: 1.24, params: { bead: 0.32, crown: 0.6, cooling: 0.3, steam: 6, radius: 1.34 } },
     deep: { about: 'A sinking ember leaves a narrow plume above a deep plunge.',
       params: { depth: 1.2, spread: 0.27, crown: 1.27, cooling: 0.76 }, speed: 0.82, parts: { steam: { size: 1.28 } } },
+    obsidian: { about: 'A molten lava bead quenches into a smooth, glossy black pellet.',
+      colors: ['#3aa7c7', '#12121a', '#ff5e1a', '#ffffff'],
+      params: { cooling: 0.82, bead: 0.58, depth: 0.5, steam: 18, radius: 2.0 },
+      parts: { metal: { brightness: 1.12 } } },
   },
   build(fx) {
     const { bead, cooling, depth, radius, crown, steam, spread } = fx.p as Record<

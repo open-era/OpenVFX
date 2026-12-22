@@ -44,17 +44,18 @@ export default defineEffect({
       const y = j < 3 ? -0.018*j : -0.04 - (j-2) * 0.063 * depth;
       const length = j < 3 ? 0.32 : 0.09 + 0.14 * fx.rand.next();
       const angle = phase + j * 2.4;
-      fx.ribbon({ name: 'wavelets', dur: 1.94, segments: 10, alpha: flat ? 1 : shore, color: j % 3 === 2 ? 'primary' : 'secondary',
+      fx.ribbon({ name: 'wavelets', space: 'ground', dur: 1.94, segments: 10, alpha: flat ? 1 : shore, color: j % 3 === 2 ? 'primary' : 'secondary',
         path: (s, u) => [reach * (x + (2*s-1)*length + 0.04*Math.sin(angle+u*drift*7)),
-          k * (y + 0.018*Math.sin(angle+6*s+u*drift*9))],
+          k * (y + 0.018*Math.sin(angle+6*s+u*drift*9)), 0.025],
         width: u => k * width * (j === 0 ? 1.75 : 1.28) * shore(u) * (0.8+0.2*Math.cos(angle+u*drift*13)),
         taper: s => Math.sin(Math.PI*s), glow: 0.24 });
     }
     // Stagger the two smaller shells so the last mirror dissolves after the main display.
-    for (const [side, at, ratio, dur] of [[0, 0.14, 1, 1.57], [-1, 0.43, 0.71, 1.43], [1, 0.72, 0.76, 1.44]] as const) {
+    for (const [side, at, ratio, dur, burstZ] of [[0, 0.14, 1, 1.57, 0], [-1, 0.43, 0.71, 1.43, -0.62], [1, 0.72, 0.76, 1.44, 0.58]] as const) {
       const r = k * radius * ratio;
       const x = k * spread * side;
       const y = r * (1.01 + 0.09 * fx.rand.next());
+      const z = k * burstZ;
       const hue = side === 0 ? 'primary' : side < 0 ? 'accent' : 'secondary';
       const alternate = side === 0 ? 'accent' : side < 0 ? 'secondary' : 'primary';
       const p = {
@@ -64,26 +65,26 @@ export default defineEffect({
         live: keys([0, calm ? 0 : 0.82], [0.16, 1], [0.57, 1], [0.94, 0]),
         chop: chop * (calm ? 0.55 : 1), rows: rows*ratio, tide: (u: number) => phase + (at + u*dur)*drift*5,
       };
-      fx.shape(mirroredShell, { name: 'reflection', at, dur, pos: [x, -y*depth], size: [r, r*depth],
+      fx.shape(mirroredShell, { name: 'reflection', space: 'ground', at, dur, pos: [x, -y*depth, 0.015], size: [r, r*depth],
         color: hue, color2: alternate, color3: 'secondary', p: { ...p, mirror: 1 }, glow: 0.44,
         alpha: flat ? 1 : keys([0, 0.45], [0.19, 0.95], [0.56, 0.84], [0.93, 0]) });
-      fx.shape(mirroredShell, { name: 'fireworks', at, dur, pos: [x, y], size: r,
+      fx.shape(mirroredShell, { name: 'fireworks', facing: 'upright', at, dur, pos: [x, y, z], size: r,
         color: hue, color2: alternate, color3: 'core', glow: 0.86, p,
         alpha: flat ? 1 : keys([0, 0.65], [0.12, 1], [0.55, 1], [0.93, 0]) });
       const fuse = at - 0.14;
       for (let n = 0; n < 4; n++) {
         const crest = phase + n * 2.38;
-        fx.ribbon({ name: 'wavelets', at: fuse, dur: dur * 0.92, segments: 8, alpha: flat ? 1 : shore, color: n % 2 ? alternate : hue,
+        fx.ribbon({ name: 'wavelets', space: 'ground', at: fuse, dur: dur * 0.92, segments: 8, alpha: flat ? 1 : shore, color: n % 2 ? alternate : hue,
           path: (s, u) => [x + r*((s-0.5)*(0.48-0.065*n) + chop*Math.sin(crest+u*drift*7)),
-            -y*depth*(0.075 + 0.092*n + 0.018*Math.sin(s*4+u*drift*6+crest))],
+            -y*depth*(0.075 + 0.092*n + 0.018*Math.sin(s*4+u*drift*6+crest)), 0.03],
           width: u => r*width*1.4*shore(u)*(0.72+0.28*Math.sin(crest+u*drift*12)),
           taper: s => Math.sin(Math.PI*s), glow: 0.45 });
       }
       fx.ribbon({ name: 'launch', at: fuse, dur: 0.38, color: ['secondary', hue, 'core'],
-        path: s => [x - r*0.12*Math.sin(Math.PI*s+side)* (1-s), y*s],
+        path: s => [x - r*0.12*Math.sin(Math.PI*s+side)* (1-s), y*s, z],
         head: u => calm ? 1 : ease.out(Math.min(1, u*2.7)), tail: u => ease.inOut(u),
         width: u => r*width*1.8*(1-u*u), taper: s => 0.28+0.72*s, glow: 0.62 });
-      fx.shape(disc, { name: 'ignition', at, dur: 0.44, pos: [x, y], color: hue, color2: 'core',
+      fx.shape(disc, { name: 'ignition', facing: 'upright', at, dur: 0.44, pos: [x, y, z], color: hue, color2: 'core',
         size: u => r*(calm ? 0.16 : 0.34)*(1-u), glow: 0.92, p: { hole: -0.1, radius: 0.45, bloom: 0.48 } });
       fx.sound('hit', { at: at+0.07, pitch: 0.7/ratio, volume: 0.37*ratio });
     }

@@ -84,7 +84,7 @@ export default defineEffect({
   },
   events: ['pickup.coin'],
   timing: 'once', duration, extent: 3.5, extentMax: 6.5,
-  kind: 'glyph', objects: [], needs: ['text'],
+  kind: 'hud', objects: [], needs: ['text'],
   params: {
     lines: { default: 3, min: 1, max: 4, about: 'Number of message rows in the stack.' },
     height: { default: 0.84, min: 0.52, max: 1.1, about: 'Letter height in units, fitted down for wide messages.' },
@@ -113,6 +113,13 @@ export default defineEffect({
       params: { sweep: 3.1, rise: 0, height: 1, stagger: 0.14 },
       colors: { primary: '#ffffff', accent: '#ffffff', core: '#ffffff', secondary: '#ffffff' },
       parts: { tabs: { off: true }, rules: { colors: ['#5180ba', '#91b8db'] } }, speed: 1.28,
+    },
+    foggyVisor: {
+      about: 'Scroll pale dense ticker rows sideways behind a dim visor lattice for a fogged helmet readout.',
+      params: { lines: 4, height: 0.64, rise: 0, spacing: 1.38, stagger: 0.09, fade: 0.52, sweep: 3.0, grid: 0.88, blink: 0.15 },
+      colors: { primary: '#b6ddd7', secondary: '#7fb3ad', accent: '#dff0ec', core: '#f4fcfa' },
+      parts: { tabs: { off: true }, rules: { off: true } },
+      saturation: 0.6, brightness: 0.95, edge: 0.62, glow: 0.8, opacity: 0.9, speed: 0.82,
     },
   },
   build(fx) { draw(fx, false); },

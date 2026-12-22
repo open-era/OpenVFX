@@ -76,6 +76,11 @@ export default defineEffect({
       colors: ['#639ad8', '#352873', '#9f8bdd', '#d6faff'], speed: 0.75,
       params: { arms: 5, rows: 8, angle: -0.92, band: 0.19, twist: 2.2, grout: 0.005 },
     },
+    prismTiles: {
+      about: 'A bright rainbow band sweeps across straight square puzzle tiles with crisp seams.',
+      colors: ['#ff3d6e', '#ffcc33', '#5cf06b', '#3ecbff'], speed: 0.9,
+      params: { rows: 9, arms: 6, twist: 0, grout: 0.014, angle: 0.62, band: 0.24, linger: 0.1, stretch: 0.4, radius: 2.8 },
+    },
   },
   build(fx) { pave(fx, false); },
   reduced(fx) { pave(fx, true); },

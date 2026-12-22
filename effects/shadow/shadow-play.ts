@@ -245,6 +245,11 @@ export default defineEffect({
       colors: { primary: '#ff8a1e', secondary: '#c2210f', accent: '#ffd23a', core: '#fff0c8' },
       params: { girth: 1.2, glints: 18, dust: 5 },
     },
+    waterside: {
+      about: 'A small, dark, huddled shadow lingers low beside cool blue stream light, barely creeping before it fades out.',
+      colors: { primary: '#3f7fe0', secondary: '#070c14', accent: '#6f9fe0', core: '#cfe4ff' },
+      params: { delay: 1, height: 0.7, stretch: 0.4, stride: 0.4, girth: 1.6, walkSpeed: 0.8, fadeRate: 3, doorway: 0.9, dust: 0, glints: 0 },
+    },
   },
   build(fx) {
     scene(fx, false);

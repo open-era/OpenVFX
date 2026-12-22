@@ -10,8 +10,8 @@ const FILL_AT = 0.3;
 const CLOSE = 0.45;
 // Where the rain stops and how long it falls before it lands.
 const RAIN_UNTIL = 2.1;
-// The row of prints lies this far below the origin; the rain falls onto it from RAIN_TOP above it.
-const ROW_Y = -0.55;
+// The row of prints lies on the ground plane; the rain falls onto it from RAIN_TOP above it.
+const ROW_Y = 0;
 const RAIN_TOP = 1.15;
 
 const cl = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -116,9 +116,9 @@ export default defineEffect({
       return grow * shut;
     };
 
-    // The row of hollows, filling one after another and slumping.
+    // The row of hollows, lying flat on the ground, filling one after another and slumping.
     fx.shape(printRow, {
-      name: 'prints', dur: DURATION, pos: [0, ROW_Y], size: [span + 0.35, halfH],
+      name: 'prints', space: 'ground', dur: DURATION, pos: [0, ROW_Y, 0.02], size: [span + 0.35, halfH],
       color: 'secondary', color2: fx.recoloured('prints') ? 'accent' : 'primary', color3: fx.recoloured('prints') ? 'core' : 'accent', glow: 0.35,
       alpha: keys([0, 1], [0.94, 1], [1, 0]),
       p: {
@@ -133,14 +133,16 @@ export default defineEffect({
       from: { shape: 'line', from: [-span - 0.35, ROW_Y + RAIN_TOP], to: [span + 0.35, ROW_Y + RAIN_TOP] }, dir: -Math.PI / 2 + fx.p.slant, spread: 0.06, speed: [1.8, 2.4], gravity: 6,
       size: [0.035, 0.05], aspect: [4, 6], sizeOver: keys([0, 1], [0.85, 1], [1, 0]), alphaOver: pix ? undefined : fade(0.1, 0.2),
       color: ['core', 'primary'], glow: 0.7,
+      depthOffset: (p) => (p.r[3] - 0.5) * halfH * 1.6,
     });
 
     // Splashes where the drops land on the line.
     if (fx.p.splash >= 1) {
       fx.sprites({
         name: 'splash', sprite: 'mote', at: 0.45, count: fx.p.splash * fx.intensity, emit: RAIN_UNTIL - 0.45, life: [0.2, 0.35],
-        from: { shape: 'line', from: [-span, ROW_Y], to: [span, ROW_Y] }, dir: Math.PI / 2, spread: 1.4, speed: [0.8, 1.8], gravity: 8,
+        from: { shape: 'line', from: [-span, ROW_Y + 0.02], to: [span, ROW_Y + 0.02] }, dir: Math.PI / 2, spread: 1.4, speed: [0.8, 1.8], gravity: 8,
         size: [0.04, 0.07], sizeOver: keys([0, 1], [0.7, 0.9], [1, 0]), color: ['accent', 'core'], glow: 0.8,
+        depthOffset: (p) => (p.r[3] - 0.5) * (halfH * 1.2 + 0.8 * p.u),
       });
     }
 

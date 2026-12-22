@@ -55,18 +55,24 @@ function streamers(calm: boolean) {
       + (calm ? 0 : 0.09 * Math.sin(time(u)));
     const bend = (s: number, u: number) => 5.5 * s - time(u);
     const slope = (s: number, u: number) => slant + wave * 5.5 / span * Math.cos(bend(s, u));
-    const face = (s: number, u: number, offset = 0): [number, number] => {
+    const zFace = (s: number, u: number) => scale(u) * (-0.02 - 0.14 * (2 * s - 1) ** 2
+      + (calm ? 0 : 0.06 * wave * (Math.sin(bend(s, u) * 0.72 + 0.8) - 1)));
+    const face = (s: number, u: number, offset = 0, zBias = 0): [number, number, number] => {
       const x = span * (s - 0.5);
       const a = Math.atan(slope(s, u));
       const r = scale(u);
-      return [r * (x - offset * Math.sin(a)), lift(u) + r * (slant * x + wave * Math.sin(bend(s, u)) + offset * Math.cos(a))];
+      return [
+        r * (x - offset * Math.sin(a)),
+        lift(u) + r * (slant * x + wave * Math.sin(bend(s, u)) + offset * Math.cos(a)),
+        zFace(s, u) + r * zBias,
+      ];
     };
 
     // The outside edge rolls over, then the back of the cloth curls in towards the message.
     for (const side of [-1, 1]) {
       const end = 0.5 + side * 0.5;
-      const path = (s: number, u: number): [number, number] => {
-        const [x, y] = face(end, u);
+      const path = (s: number, u: number): [number, number, number] => {
+        const [x, y, z] = face(end, u);
         const roll = Math.min(1, s / 0.68);
         const tip = smooth((s - 0.55) / 0.45);
         const a = roll * (4.32 + 0.28 * Math.sin(time(u) + side));
@@ -76,7 +82,8 @@ function streamers(calm: boolean) {
         const join = slope(end, u) * dx * (1 - roll) ** 5;
         const dy = r * (1 - Math.cos(a) + 0.7 * roll * roll)
           + curl * scale(u) * (0.85 * smooth((s - 0.68) / 0.32) + 0.24 * tip * Math.sin(time(u) + side));
-        return [x + side * dx, y + side * (join + dy)];
+        const dz = -curl * scale(u) * (1.25 * (1 - Math.cos(a * 0.55)) + 0.9 * tip + (calm ? 0 : 0.22 * Math.sin(time(u) + side) * roll));
+        return [x + side * dx, y + side * (join + dy), z + dz];
       };
       // Foreshorten the cloth where it turns edge-on, leaving the inside of the curl open.
       const loop = { dur: duration, path, alpha: vanish, segments: 40, head: (u: number) => smooth((u * duration / unroll - 0.2) / 1.05),
@@ -85,12 +92,12 @@ function streamers(calm: boolean) {
       fx.ribbon({ ...loop, name: 'curls', width: u => width * scale(u) * 0.43, color: ['secondary', 'secondary', 'primary', 'accent'] });
     }
 
-    const panel = { dur: duration, alpha: vanish, segments: 38, path: face, head: 1, tail: 0, taper: () => 1 };
-    fx.ribbon({ ...panel, name: 'silk', width: u => width * scale(u), color: ['secondary', 'primary', 'primary', 'secondary'] });
-    fx.ribbon({ ...panel, name: 'silk', width: u => width * scale(u) * 0.79, color: 'secondary' });
+    const panel = { dur: duration, alpha: vanish, segments: 38, head: 1, tail: 0, taper: () => 1 };
+    fx.ribbon({ ...panel, name: 'silk', path: (s, u) => face(s, u, 0, 0), width: u => width * scale(u), color: ['secondary', 'primary', 'primary', 'secondary'] });
+    fx.ribbon({ ...panel, name: 'silk', path: (s, u) => face(s, u, 0, 0.015), width: u => width * scale(u) * 0.79, color: 'secondary' });
     for (const side of [-1, 1]) {
       fx.ribbon({ ...panel, name: 'piping', width: u => width * scale(u) * 0.105,
-        path: (s, u) => face(s, u, side * width * 0.418), color: ['primary', 'accent', 'accent', 'primary'] });
+        path: (s, u) => face(s, u, side * width * 0.418, 0.03), color: ['primary', 'accent', 'accent', 'primary'] });
     }
 
     // Seat short labels letter by letter on the same curve; keep joined scripts intact.
@@ -107,7 +114,7 @@ function streamers(calm: boolean) {
       pen += advance;
       const text = split ? chars[i]! : label;
       if (text.trim()) {
-        fx.text({ name: 'letters', text, dur: duration, pos: u => face(s, u), alpha: vanish,
+        fx.text({ name: 'letters', text, dur: duration, pos: u => { const [x, y] = face(s, u); return [x, y]; }, alpha: vanish,
           size: u => cap * scale(u) * smooth((u * duration / unroll - 0.04 - 0.14 * s) / 0.4),
           rot: u => Math.atan(split ? slope(s, u) : slant), color: fx.recoloured('letters', true) ? 'primary' : 'core' });
       }

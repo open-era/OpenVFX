@@ -3,8 +3,8 @@ import { ring, disc } from '../../shapes/basic.ts';
 
 const turn = 2 * Math.PI;
 
-function orbit(angle: number, radius: number): [number, number] {
-  return [radius * Math.cos(angle), radius * Math.sin(angle)];
+function orbit(angle: number, radius: number, z = 0): [number, number, number] {
+  return [radius * Math.cos(angle), radius * Math.sin(angle), z];
 }
 
 export default defineEffect({
@@ -50,7 +50,7 @@ export default defineEffect({
 
     const chargeSize = keys([0, 0], [0.23, 1.15], [0.43, 0.55], [0.65, 0.73], [0.96, 0], [1, 0]);
     fx.shape(ring, {
-      name: 'wave', at: 0.21, dur: 0.74, size: r * (reach + 0.32), color: 'accent', color2: 'primary', glow: 0.65,
+      name: 'wave', space: 'ground', pos: [0, 0, 0.015], at: 0.21, dur: 0.74, size: r * (reach + 0.32), color: 'accent', color2: 'primary', glow: 0.65,
       p: { radius: u => (0.13 + (reach - 0.13) * (1 - (1 - u) ** 4)) / (reach + 0.32),
         width: keys([0, 0.11], [0.33, 0.05], [0.6, 0.075], [0.93, 0], [1, 0]) },
       alpha: keys([0, 0], [0.14, 1], [0.62, 0.9], [0.94, 0], [1, 0]),
@@ -61,23 +61,23 @@ export default defineEffect({
       const angle = (s: number, u: number) => spin(u) + step * (i + (0.5 - s) * span);
       const charge = (u: number) => 0.5 + 0.5 * Math.cos(i * step - turn * u);
       fx.ribbon({
-        name: 'cells', dur: 1.1, segments: 12, path: (s, u) => orbit(angle(s, u), track(u)),
+        name: 'cells', space: 'ground', dur: 1.1, segments: 12, path: (s, u) => orbit(angle(s, u), track(u), 0.05),
         width: u => r * width * open(u) * (lead ? 1.24 : 0.74 + 0.29 * charge(u) + 0.18 * beat(u)),
         taper: s => 0.78 + 0.22 * Math.sin(Math.PI * s),
         color: lead ? ['accent', 'core'] : ['secondary', 'primary', 'primary'], glow: 0.52,
       });
       fx.ribbon({
-        name: 'contacts', dur: 1.1, segments: 12, path: (s, u) => orbit(angle(0.69 + 0.23 * s, u), track(u)),
+        name: 'contacts', space: 'ground', dur: 1.1, segments: 12, path: (s, u) => orbit(angle(0.69 + 0.23 * s, u), track(u), 0.08),
         width: u => r * width * open(u) * (0.38 + 0.35 * charge(u)),
         color: lead ? 'primary' : 'accent', glow: 0.85,
       });
     }
     fx.ribbon({
-      name: 'wake', dur: 1.1, segments: 32, path: (s, u) => orbit(spin(u) + (1 - s) * 2.5, track(u) - r * (0.14 + width * 0.6)),
+      name: 'wake', space: 'ground', dur: 1.1, segments: 32, path: (s, u) => orbit(spin(u) + (1 - s) * 2.5, track(u) - r * (0.14 + width * 0.6), 0.04),
       width: u => r * 0.12 * open(u), taper: s => s ** 0.7, color: ['secondary', 'accent', 'core'], glow: 0.9,
     });
     fx.shape(disc, {
-      name: 'nucleus', dur: 0.98, size: u => r * nucleus * chargeSize(u),
+      name: 'nucleus', space: 'ground', pos: [0, 0, 0.06], dur: 0.98, size: u => r * nucleus * chargeSize(u),
       color: 'primary', color2: 'core', p: { hole: -0.1 }, glow: 0.8,
     });
     fx.sound('hit', { at: 0.24, volume: 0.28 });
@@ -89,10 +89,10 @@ export default defineEffect({
     const n = Math.round(count);
     const breathe = keys([0, 0], [0.25, 0.9], [0.47, 1], [0.7, 0.8], [0.93, 0], [1, 0]);
     for (let i = 0; i < n; i++) {
-      fx.ribbon({ name: 'cells', dur: 1.1, segments: 12, path: s => orbit(phase + turn * (i + s * fill) / n, r),
+      fx.ribbon({ name: 'cells', space: 'ground', dur: 1.1, segments: 12, path: s => orbit(phase + turn * (i + s * fill) / n, r, 0.05),
         width: u => r * width * breathe(u), color: ['secondary', 'primary', 'accent'], glow: 0.35 });
     }
-    fx.shape(disc, { name: 'nucleus', dur: 1.2, size: u => r * nucleus * breathe(u), p: { hole: -0.1 }, color: 'accent', color2: 'core' });
+    fx.shape(disc, { name: 'nucleus', space: 'ground', pos: [0, 0, 0.06], dur: 1.2, size: u => r * nucleus * breathe(u), p: { hole: -0.1 }, color: 'accent', color2: 'core' });
     fx.sound('hit', { at: 0.24, volume: 0.28 });
   },
 });

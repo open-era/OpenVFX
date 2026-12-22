@@ -72,7 +72,7 @@ export default defineEffect({
     en: ['twirling green herb landing', 'spinning herb drop', 'mint sprig', 'falling basil leaves', 'herbal ingredient landing', 'green leaf flutter'],
     zh: ['绿色草药旋转落地', '薄荷枝飘落', '草药掉落', '香草叶片旋转', '罗勒叶落地'],
   },
-  kind: 'debris', objects: ['sprig'], events: ['land'], timing: 'once', duration,
+  kind: 'trail', objects: ['sprig'], events: ['land'], timing: 'once', duration,
   center: [0, 0.98], extent: 2.16, extentMax: 2.98,
   params: {
     length: { default: 0.92, min: 0.65, max: 1.16, about: 'Half length of the cutting in units.' },
@@ -88,6 +88,8 @@ export default defineEffect({
     rosemary: { about: 'A narrow silvery cutting drifts down in one slow turn.', colors: ['#80bc96', '#286551', '#d4f8c7'], params: { breadth: 0.65, turns: 1, flight: 1.47, count: 6 } },
     basil: { about: 'A broad bright basil sprig tumbles quickly and scatters a generous puff of pollen.', colors: ['#82cf39', '#236428', '#f4ff95'], params: { breadth: 1.24, length: 1.1, flight: 1.08, count: 25, spread: 3.5 } },
     nightshade: { about: 'A purple cutting spins tightly without air streaks for a poisonous ingredient.', colors: ['#a177df', '#492570', '#f2c5ff'], params: { turns: 2.2, sway: 0.18, height: 1.45 }, parts: { air: { off: true } } },
+    cedar: { about: 'A long slender deep blue-green cedar cutting drifts down in one slow turn and settles softly, shedding only a light puff of pollen.', colors: ['#3c6f5c', '#18382e', '#b7d4ae'], params: { breadth: 0.65, length: 1.16, height: 1.3, sway: 0.12, turns: 0.64, flight: 1.45, count: 5, spread: 1.75 } },
+    strawWhirlwind: { about: 'A tall golden whirlwind of dry straw spins down in tight turns and settles as a dense flurry of chaff.', colors: ['#e6c46a', '#9c7636', '#fff1bf'], params: { length: 1.16, breadth: 0.65, height: 2.4, sway: 0.3, turns: 2.35, flight: 1.47, count: 28, spread: 3.8 }, parts: { air: { size: 1.5, glow: 0.7 }, pollen: { size: 1.3 }, shadow: { size: 1.15 } } },
   },
   build: landing(false), reduced: landing(true),
 });

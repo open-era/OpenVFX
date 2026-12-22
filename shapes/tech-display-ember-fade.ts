@@ -3,10 +3,14 @@ import { defineShape } from '../core/define.ts';
 export const displayCase = defineShape({
   name: 'ember-display-case',
   about: 'Recessed monitor glass with a bevel, a row of vents and a small power lamp.',
-  params: { heat: 1, curve: 0.17 },
+  params: { heat: 1, curve: 0.17, shell: 0, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = abs(uv + vec2(0.0, 0.04)) - vec2(0.94, 0.91) + p_curve;
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - p_curve;
+  if (p_shell > 0.5) {
+    vec3 casing = mix(c0, c1, 0.14 + 0.18 * (0.5 + 0.5 * uv.y)) * p_shade;
+    return vec4(inked(casing, d), fillw(d, 0.12));
+  }
   vec2 g = abs(uv - vec2(0.0, 0.035)) - vec2(0.863, 0.732) + p_curve;
   float well = length(max(g, 0.0)) + min(max(g.x, g.y), 0.0) - p_curve;
   float bevel = smoothstep(-0.075, -0.035, d) * (0.5 + 0.5 * uv.y);

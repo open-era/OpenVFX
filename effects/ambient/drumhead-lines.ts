@@ -8,14 +8,27 @@ function drum(fx: Parameters<DrumBuilder>[0], calm: boolean) {
   const size = radius * Math.sqrt(fx.intensity);
   const close = { size: (u: number) => Math.pow(Math.max(0, 1 - u * 1.18), 2) };
   const frame = { size, dur: 3, close, glow: 0 };
+  const rear = [-0.55, -0.44, -0.33, -0.22, -0.11];
+  for (const z of rear) {
+    fx.shape(drumShell, {
+      ...frame, name: 'shell', pos: [0, 0, size * depth * z], facing: 'upright',
+      color: 'dark', color2: 'secondary', color3: 'dark', p: { tilt, depth },
+    });
+  }
+  for (const z of rear) {
+    fx.shape(drumSkin, {
+      ...frame, name: 'drumhead', pos: [0, 0, size * depth * z], facing: 'upright',
+      color: 'dark', color2: 'secondary', color3: 'dark', p: { tilt, depth },
+    });
+  }
   fx.shape(drumShell, {
-    ...frame, name: 'shell', color: 'accent', color2: 'secondary', color3: 'core', p: { tilt, depth },
+    ...frame, name: 'shell', pos: [0, 0, 0], facing: 'upright', color: 'accent', color2: 'secondary', color3: 'core', p: { tilt, depth },
   });
   fx.shape(drumSkin, {
-    ...frame, name: 'drumhead', color: 'primary', color2: 'secondary', color3: 'accent', p: { tilt, depth },
+    ...frame, name: 'drumhead', pos: [0, 0, 0], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', p: { tilt, depth },
   });
   fx.shape(drumLines, {
-    ...frame, name: 'lines', color: 'accent', color2: 'primary', color3: 'core',
+    ...frame, name: 'lines', pos: [0, 0, size * depth * 0.06], facing: 'upright', color: 'accent', color2: 'primary', color3: 'core',
     p: {
       tilt, depth, count: fx.look.theme.pixel > 0 ? 3 + (count - 3) * 0.58 : count,
       width, angle, bend: bend * (calm ? 0.48 : 1),

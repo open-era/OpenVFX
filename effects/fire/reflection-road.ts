@@ -46,6 +46,7 @@ export default defineEffect({
     const front = (u: number) => Math.min((u - 0.065) / spread, (0.93 - u) / 0.165, 1.36);
     const finish = (u: number) => smooth((0.957 - u) / 0.074);
     const surface = {
+      space: 'ground' as const,
       size: [(u: number) => width * 1.12 * finish(u), (u: number) => length * 0.56 * finish(u)] as const, dur: fx.duration,
       pos: (u: number) => [0, length * 0.5 * (1 - finish(u))] as const,
       p: { front, perspective, rows: count, shimmer, clock: (u: number) => phase + motion * u },
@@ -62,7 +63,7 @@ export default defineEffect({
         const seed = fx.rand.next() * 6.28;
         const h = height * (0.34 + 0.66 * depth) * (0.88 + fx.rand.next() * 0.16) * k;
         const size = (u: number) => h * smooth((front(u) - z + 0.16) / 0.17) * smooth(u / 0.065) * finish(u);
-        fx.shape(fireMirror, { name: 'flames', pos: [x, y], dur: fx.duration,
+        fx.shape(fireMirror, { name: 'flames', space: 'ground', facing: 'camera', pos: [x, y], dur: fx.duration,
           size: [u => size(u) * 0.49 * 1.28, u => size(u) * 1.28], color: 'secondary', color2: 'primary', color3: 'core', glow: 0.58,
           p: { phase: seed, shimmer, clock: u => u * motion * (0.86 + seed * 0.055) } });
       }

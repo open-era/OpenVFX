@@ -120,6 +120,9 @@ export default defineEffect({
       colors: ['#b04195', '#4b2059', '#e18fc0', '#ffebe9'], speed: 1.32, params: { turns: 1.8, size: 0.98, drift: 0.7 } },
     napa: { about: 'A long pale inner leaf opens gently in a slow tumble.', speed: 0.8,
       colors: ['#bfde68', '#65a344', '#e7ef97', '#fffde7'], params: { breadth: 0.54, fold: 1.68, turns: 0.64, crinkle: 0.03 } },
+    tucked: { about: 'A ragged torn leaf drops fast and folds its frayed wide flap flat under itself without tumbling.', speed: 0.82,
+      colors: ['#8ca647', '#2c3317', '#f0de8e', '#fffae4'],
+      params: { fold: 2.82, crinkle: 0.092, breadth: 0.86, ribs: 7, turns: 0.35, drift: 0.12, drop: 2.5, size: 1.2 } },
   },
   build, reduced: build,
 });

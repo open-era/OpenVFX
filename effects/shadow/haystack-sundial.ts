@@ -27,6 +27,8 @@ export default defineEffect({
       params: { breadth: 0.25, height: 0.48, length: 0.56, shade: 0.59, litter: 0.14, turn: 1.6 }, scale: 0.82 },
     blueHour: { about: 'A tall silvery hayrick throwing a long shadow as twilight approaches.',
       colors: ['#8292c6', '#4d406a', '#d7cfe2'], params: { height: 0.7, length: 0.76, turn: 3.25, travel: 0.59 }, reverse: true },
+    spiceMounds: { about: 'Low heaps of saffron and paprika casting a long shadow that sweeps across a spice-dusted floor.',
+      colors: ['#ff8a1f', '#b83a1a', '#ffd447'], params: { breadth: 0.37, height: 0.47, length: 0.76, turn: 3.2, travel: 0.68, shade: 0.95, litter: 0.72 }, speed: 0.82 },
   },
   build(fx) {
     const { radius, breadth, height, length, turn, travel, shade, litter } = fx.p as Record<

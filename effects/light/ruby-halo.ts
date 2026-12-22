@@ -47,17 +47,29 @@ function draw(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     const phase = (u: number) => start + turns * Math.PI * 2 * (1.4 * u - 0.4 * u * u);
     const radius = (u: number) => p.radius! / box * (1 - 0.32 * Math.pow(1 - u, 7));
     const size = (u: number) => box * power * open(u);
-    fx.shape(rubyCut, {
-      name: 'ruby', dur: 1.4, size: u => p.gemSize! * power * open(u),
-      color: fx.recoloured('ruby') ? 'accent' : 'bad', color2: 'secondary', color3: 'core', glow: 0,
-      p: { table: p.table!, phase },
-    });
+    const haloFacing = [0.22, 0.14, 0.96] as const;
+    // Sculpt the faceted stone into a tapered 3D pavilion behind the front crown face.
+    for (let slice = -8; slice <= 0; slice += 1) {
+      const t = slice / 8;
+      const scale = 1 - 0.56 * t * t;
+      fx.shape(rubyCut, {
+        name: 'ruby', facing: 'upright', dur: 1.4,
+        pos: u => [0, 0, slice * 0.055 * p.gemSize! * power * open(u)],
+        size: u => p.gemSize! * power * open(u) * scale,
+        color: fx.recoloured('ruby') ? 'accent' : 'bad', color2: 'secondary', color3: 'core', glow: 0,
+        p: { table: p.table!, phase },
+      });
+    }
     fx.shape(rubyCorona, {
-      name: 'ring', dur: 1.4, size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.48,
+      name: 'ring', facing: haloFacing, dur: 1.4,
+      pos: u => [0, 0, -0.1 * p.gemSize! * power * open(u)],
+      size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.48,
       p: { radius, phase, width: u => p.width! / box * shine(u), bloom: 0.36 / box },
     });
     fx.shape(rubyFlares, {
-      name: 'glints', dur: 1.4, size, color: 'accent', color2: 'core', glow: fx.look.solid > 0 ? 0 : 0.8,
+      name: 'glints', facing: haloFacing, dur: 1.4,
+      pos: u => [0, 0, -0.085 * p.gemSize! * power * open(u)],
+      size, color: 'accent', color2: 'core', glow: fx.look.solid > 0 ? 0 : 0.8,
       p: { radius, phase, count: Math.round(p.count!), rays: u => p.rays! / box * shine(u) },
     });
     fx.sound('chime' as Parameters<typeof fx.sound>[0]);

@@ -102,6 +102,11 @@ export default defineEffect({
       colors: ['#6862b7', '#201e47', '#ccafff'],
       params: { count: 1, height: .62, width: .19, swing: .32, length: 1.36 },
     },
+    bough: {
+      about: 'A single short evergreen sways its broad crisp shadow across fresh snow.',
+      colors: ['#d5e8dc', '#183a2b', '#9fe3bd'],
+      params: { count: 1, height: .4, width: .19, swing: .33, length: 1.46, softness: .012, mist: 0 },
+    },
   },
   build(fx) { cast(fx, false); },
   reduced(fx) { cast(fx, true); },

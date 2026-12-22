@@ -339,6 +339,14 @@ export default defineEffect({
       params: { strands: 4, radius: 0.75, thickness: 0.12, coilTurns: 3, spin: 1.8, glints: 12, crystals: 4, dust: 24 },
       speed: 1.3,
     },
+    sugarDrift: {
+      about: 'Loose spun sugar threads drifting slowly: a few wide thin strands with no crystals and a cloud of twinkling glints and sugar dust.',
+      colors: ['#ffb8ec', '#ff6fcf', '#a6eaff', '#fff7ff'],
+      params: { strands: 3, radius: 1.45, thickness: 0.08, coilTurns: 1, twistStripes: 16, spin: 0.4, glints: 32, crystals: 0, dust: 88 },
+      speed: 0.7,
+      glow: 1.6,
+      particleSize: 2,
+    },
   },
   build,
   reduced(fx) {

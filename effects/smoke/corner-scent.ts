@@ -49,14 +49,15 @@ export default defineEffect({
 
     // A horizontal draft turns across the gap and back onto its original heading.
     // Offset the filaments along its normal, so they fan around both bends together.
-    function drift(t: number, u: number, side: number): [number, number] {
+    function drift(t: number, u: number, side: number): [number, number, number] {
       const cross = turn(t - 0.33, bend) - turn(t - 0.67, bend);
       const tilt = (clamp01((t - 0.33 + bend) / (2 * bend)) - clamp01((t - 0.67 + bend) / (2 * bend))) * Math.PI / 2;
       const wave = tau * (t * waves - u * (calm ? 0.12 : 1.85)) + seed;
       const amplitude = curl * (1 - 0.4 * Math.sin(2 * tilt)) * Math.min(1, 4.2 / waves);
       const sway = amplitude * Math.max(0, Math.sin(Math.PI * t)) ** 0.45 * (0.72 * Math.sin(wave) + 0.28 * Math.cos(1.76 * wave + seed)
         + side * (0.64 + 0.62 * Math.cos(wave * 0.77 + side)));
-      return [reach * (t - cross) / 0.66 - Math.sin(tilt) * sway, offset * cross / 0.34 + Math.cos(tilt) * sway];
+      const z = offset * 0.44 * Math.sin(tau * (t * 1.15 - 0.08)) + sway * 1.4 + side * 0.12 * weight;
+      return [reach * (t - cross) / 0.66 - Math.sin(tilt) * sway, offset * cross / 0.34 + Math.cos(tilt) * sway, z];
     }
 
     for (const [name, side, breadth, opacity, color] of [
@@ -84,10 +85,10 @@ export default defineEffect({
       fx.ribbon({
         name: 'eddies', material: 'smoke', color: ['secondary', 'primary', 'accent'], segments: 38,
         path(s, u) {
-          const [x, y] = drift(joint, u, 0);
+          const [x, y, z] = drift(joint, u, 0);
           const angle = s * (tau * 1.12 + (calm ? 0.12 : 1.25) * u) - Math.PI / 4;
           const radius = sign * Math.SQRT2 * r * (1 - s * 0.92);
-          return [x + sign * r + radius * Math.sin(angle), y - sign * r + radius * Math.cos(angle)];
+          return [x + sign * r + radius * Math.sin(angle), y - sign * r + radius * Math.cos(angle), z + radius * 0.85 * Math.cos(angle)];
         },
         width: u => weight * 0.46 * veil(u) * clamp01((head(u) - joint) * 7) * clamp01((joint + 0.18 - tail(u)) * 5),
         taper: s => Math.sin(Math.PI * s) ** 0.63 * (1 - 0.48 * s),

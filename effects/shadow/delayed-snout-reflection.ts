@@ -51,7 +51,7 @@ export default defineEffect({
     en: ['delayed reflection grows a snout', 'lagging mirror double', 'mirror face turns into a wolf', 'reflection sprouts a muzzle', 'haunted looking glass'],
     zh: ['镜中倒影慢半拍长出兽吻', '镜像延迟', '镜中人变狼', '倒影长出长鼻子', '诡异的镜子'],
   },
-  events: ['spell.cast'], timing: 'once', duration, kind: 'figure', objects: ['visitor', 'mirror'],
+  events: ['spell.cast'], timing: 'once', duration, kind: 'echo', objects: ['mirror', 'visitor'],
   center: [0, LIFT], extent: 2.75, extentMax: 3.3,
   params: {
     size: { default: 1.52, min: 1.18, max: 1.8, about: 'Scale of both portraits and their looking glass in world units.' },
@@ -70,6 +70,9 @@ export default defineEffect({
       colors: ['#faab56', '#983c50', '#ffe9a3'], params: { reach: 0.245, depth: 0.19, change: 1, bevel: 0.127, flutes: 9 } },
     lateEcho: { about: 'A small violet hand mirror answers a deep nod after a long pause.',
       colors: ['#dca8ff', '#674bb7', '#ffb3c6'], params: { size: 1.19, lag: 0.68, nod: 0.42, flutes: 30 }, speed: 0.83 },
+    paneShadow: { about: 'A cold slate window pane mirrors a pale shadow that lags a beat behind and slowly grows a snout.',
+      colors: { primary: '#c2d4ea', secondary: '#33445f', accent: '#7188b4', core: '#eef5ff' },
+      params: { size: 1.74, lag: 0.69, reach: 0.45, depth: 0.118, change: 0.98, bevel: 0.04, flutes: 8, nod: 0.33 }, speed: 0.82 },
   },
   build(fx) {
     const { size, lag, nod, reach, depth, change, bevel, flutes } = fx.p as Record<

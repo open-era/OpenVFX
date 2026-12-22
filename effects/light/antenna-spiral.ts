@@ -1,5 +1,5 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/types.ts';
 import { burst, disc, glow } from '../../shapes/basic.ts';
 
 function build(fx: Fx) {
@@ -17,14 +17,14 @@ function build(fx: Fx) {
     alpha: keys([0, 1], [0.48, 1], [0.68, 0], [1, 0]),
   };
   const amber = (name: string) => fx.recoloured(name) ? 'primary' : 'gold';
-  const coil = (t: number): Vec2 => {
+  const coil = (t: number): Vec3 => {
     const a = TAU * n * t;
     const joint = Math.min(1, Math.min(t, 1 - t) * 5 * n);
     const r = radius * (1 - taper * t) * (1 - (1 - joint) ** 2);
     const pitch = 0.73 * height / n;
     const tilt = pitch / TAU + Math.min(r * 0.24, pitch * 0.28);
     const tip = Math.max(0, 1 - (1 - t) * 5 * n);
-    return [-r * Math.cos(a), height * (0.15 + 0.73 * t + 0.1 * tip) - tilt * Math.sin(a) * joint];
+    return [-r * Math.cos(a), height * (0.15 + 0.73 * t + 0.1 * tip) - tilt * Math.sin(a) * joint, r * Math.sin(a)];
   };
 
   // Split at the outside of each bend so the metal hides only the far side of the winding.
@@ -55,8 +55,12 @@ function build(fx: Fx) {
   fx.ribbon({ name: 'antenna', path: line(-0.12 * mast, 0.08, 1), width: u => mast * (0.22 + 0.25 * lit(u)), segments: 4,
     taper: s => 1 - 0.66 * s, color: ['accent', 'core', 'primary'], glow: 0.1, close });
   for (const [y, span, thick] of [[0.04, 3.3, 0.07], [0.096, 2.28, 0.052], [0.14, 1.64, 0.028], [0.95, 1.16, 0.036]] as const) {
-    fx.ribbon({ name: 'antenna', path: s => [(s - 0.5) * span * mast, y * height], width: thick * height,
-      segments: 6, taper: () => 1, color: ['secondary', 'primary', 'accent', 'secondary'], glow: 0, close });
+    fx.ribbon({ name: 'antenna', path: s => {
+      const a = s * TAU + 0.17;
+      const hr = 0.5 * span * mast;
+      return [Math.cos(a) * hr, y * height, Math.sin(a) * hr];
+    }, width: thick * height,
+      segments: 17, taper: () => 1, color: ['secondary', 'primary', 'accent', 'secondary'], glow: 0, close });
   }
   winding(0);
 
@@ -70,13 +74,15 @@ function build(fx: Fx) {
   for (const sign of [-1, 1]) {
     for (let i = 0; i < 2; i++) {
       const wave = (u: number) => calm ? 0.25 + i * 0.42 : (phase(u) + 0.26 + 0.5 * i) % 1;
+      const yaw = i ? sign * 0.48 : 0;
       fx.ribbon({ name: 'signal', close, segments: 18, color: i ? amber('signal') : 'accent', glow: 0.58,
         width: u => weight * width * (calm ? 0.58 : 0.86 * Math.sin(Math.PI * wave(u)) ** 2),
         taper: s => 0.18 + 0.82 * Math.sin(Math.PI * s),
-        path(s, u) {
+        path(s, u): Vec3 {
           const a = (s - 0.5) * 1.15;
           const r = 1.25 * lamp + reach * wave(u);
-          return [sign * r * Math.cos(a), height + r * Math.sin(a)];
+          const x = sign * r * Math.cos(a);
+          return [x, height + r * Math.sin(a), Math.sin(yaw) * r * Math.cos(a)];
         } });
     }
   }

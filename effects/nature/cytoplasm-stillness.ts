@@ -35,26 +35,41 @@ export default defineEffect({
     const phase = fx.rand.next() * TAU;
     // The cell holds completely still before the whole illustration scales away as one piece.
     const frame = (u: number) => radius * (1 - ease.smooth(Math.min(1, Math.max(0, (u - 0.84) / 0.14))));
-    fx.shape(cellMembrane, {
-      name: 'membrane', size: [frame, u => frame(u) * depth], color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { phase, rim, lobes },
-    });
-    fx.shape(cellNucleus, {
-      name: 'nucleus', pos: u => [-0.115 * frame(u), 0.04 * frame(u) * depth], rot: -0.38,
-      size: [u => frame(u) * nucleus * 1.35, u => frame(u) * nucleus * depth * 0.91 * 1.35],
-      color: 'accent', color2: 'secondary', color3: 'core', p: { phase },
-    });
+    // Lay the cell flat on the ground as a thick rounded cross-section with a suspended nucleus and layered currents.
+    for (let i = 0; i < 6; i++) {
+      const top = i === 5;
+      fx.shape(cellMembrane, {
+        name: 'membrane', space: 'ground', pos: u => [0, 0, (0.02 + i * 0.021) * frame(u)],
+        size: [frame, u => frame(u) * depth],
+        color: top ? 'primary' : 'secondary', color2: 'secondary', color3: 'accent',
+        ...(top ? {} : { glow: 0 }),
+        p: { phase, rim, lobes },
+      });
+    }
+    for (const [dz, top] of [[0.135, false], [0.168, true]] as const) {
+      fx.shape(cellNucleus, {
+        name: 'nucleus', space: 'ground', pos: u => [-0.115 * frame(u), 0.04 * frame(u) * depth, dz * frame(u)], rot: -0.38,
+        size: [u => frame(u) * nucleus * 1.35, u => frame(u) * nucleus * depth * 0.91 * 1.35],
+        color: 'accent', color2: 'secondary', color3: 'core',
+        ...(top ? {} : { glow: 0 }),
+        p: { phase },
+      });
+    }
 
     // Interleave the two kinds so both cross every lane. Each batch draws up to eight
     // grains with their wakes, sharing the membrane's coordinates as the cell closes.
     const total = Math.round(count * Math.sqrt(fx.intensity));
     const spacing = Math.min(1, Math.sqrt(26 / total));
     const calm = fx.reduced ? 0.14 : 1;
+    let batch = 0;
     for (let base = 0; base < total; base += 16) {
       for (let j = 0; j < 2 && base + j < total; j++) {
         const vesicle = j === 1;
+        const z = 0.138 + 0.015 * (batch % 3) + (vesicle ? 0.016 : 0);
+        batch++;
         fx.shape(cellCurrent, {
-          name: vesicle ? 'vesicles' : 'granules', size: [frame, u => frame(u) * depth],
+          name: vesicle ? 'vesicles' : 'granules', space: 'ground', pos: u => [0, 0, z * frame(u)],
+          size: [frame, u => frame(u) * depth],
           color: vesicle ? 'accent' : 'primary', color2: vesicle ? 'secondary' : 'core', color3: 'primary',
           p: { first: base + j, total, phase, grain: grain * spacing, lobes, settle, sweep: turns * TAU * calm, calm, spacing, depth },
         });

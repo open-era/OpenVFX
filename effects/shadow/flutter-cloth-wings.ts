@@ -18,12 +18,16 @@ function build(fx: Fx<Param>) {
     wave: (u: number) => TAU * (rate + 1) * u,
     strokeSize: lift * motion, ripple: flutter * motion,
   };
-  fx.shape(clothWings, { ...layer, name: 'panels', color: 'primary', color2: 'secondary', color3: 'accent',
-    p: { ...cloth, dyed: fx.recoloured('panels') ? 1 : 0 } });
-  fx.shape(clothWings, { ...layer, name: 'folds', color: 'accent', color2: 'primary',
-    p: { ...cloth, part: 1, dyed: fx.recoloured('folds') ? 1 : 0 } });
-  fx.shape(clothWings, { ...layer, name: 'binding', color: 'accent', color2: 'primary',
-    p: { ...cloth, part: 2 } });
+  // Sweep left and right panels symmetrically back from the shoulders into a 3D V-dihedral.
+  for (const side of [-1, 1] as const) {
+    const facing = [side * 0.52, 0.2, 1] as const;
+    fx.shape(clothWings, { ...layer, name: 'panels', facing, pos: [0, 0, 0], color: 'primary', color2: 'secondary', color3: 'accent',
+      p: { ...cloth, side, dyed: fx.recoloured('panels') ? 1 : 0 } });
+    fx.shape(clothWings, { ...layer, name: 'folds', facing, pos: [0, 0, 0.012], color: 'accent', color2: 'primary',
+      p: { ...cloth, side, part: 1, dyed: fx.recoloured('folds') ? 1 : 0 } });
+    fx.shape(clothWings, { ...layer, name: 'binding', facing, pos: [0, 0, 0.022], color: 'accent', color2: 'primary',
+      p: { ...cloth, side, part: 2 } });
+  }
   fx.sound('whoosh', { loop: true, volume: 0.11, pitch: 0.86 });
 }
 

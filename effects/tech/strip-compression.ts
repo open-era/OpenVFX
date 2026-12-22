@@ -1,38 +1,57 @@
 import { clamp01, defineEffect, ease, fade } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { stripPress } from '../../shapes/tech-strip-compression.ts';
 
 type Params = 'length' | 'thickness' | 'ribs' | 'depth' | 'span' | 'travel' | 'flatten';
 const duration = 1.6;
 
 function press(fx: Fx<Params>, calm: boolean) {
-  const { length, thickness, ribs, depth, span, travel, flatten } = fx.p;
+  const { length, thickness, ribs, depth, span, travel, flatten } = fx.p as Record<Params, number>;
   const progress = (u: number) => clamp01((u - 0.08) / travel);
   const front = (u: number) => (2 * progress(u) - 1) * (calm ? 0.18 : 0.99);
   const scale = Math.sqrt(fx.intensity);
   const life = fade(0.09, 0.19);
+  const flat = fx.look.solid > 0;
+  const loadAt = (u: number) => ease.smooth(clamp01(u / 0.14)) *
+    (1 - (1 - flatten) * ease.smooth(clamp01((u - travel - 0.08) / 0.1)));
+  const releaseAt = (u: number) => ease.smooth(clamp01((u - travel - 0.08) / 0.11));
   const body = {
     dur: duration,
+    space: 'ground' as const,
     size: [length * scale * 1.22 / 1.76, thickness * scale * 1.22 / 1.1] as const,
     alpha: (u: number) => ease.smooth(life(u)),
   };
   const p = {
     span, front, ribs: Math.round(ribs), phase: fx.rand.next(),
     set: flatten, depth: depth * (calm ? 0.7 : 1),
-    load: (u: number) => ease.smooth(clamp01(u / 0.14)) *
-      (1 - (1 - flatten) * ease.smooth(clamp01((u - travel - 0.08) / 0.1))),
+    load: loadAt,
   };
   fx.shape(stripPress, {
-    ...body, name: 'strip', color: 'primary', color2: 'secondary', color3: 'accent',
+    ...body, name: 'strip', pos: [0, 0, 0.015] as Vec3, color: 'primary', color2: 'secondary', color3: 'accent',
     p: { ...p, layer: 0 },
   });
   fx.shape(stripPress, {
-    ...body, name: 'ribs', color: 'secondary', color2: 'accent', color3: 'primary',
+    ...body, name: 'ribs', pos: [0, 0, 0.032] as Vec3, color: 'secondary', color2: 'accent', color3: 'primary',
     p: { ...p, layer: 1 },
   });
   fx.shape(stripPress, {
-    ...body, name: 'pressure', color: 'accent', color2: 'core', glow: 0.45,
-    p: { ...p, layer: 2, release: (u: number) => ease.smooth(clamp01((u - travel - 0.08) / 0.11)) },
+    ...body, name: 'pressure', pos: [0, 0, 0.055] as Vec3, color: 'accent', color2: 'core', glow: 0.45,
+    p: { ...p, layer: 2, release: releaseAt },
+  });
+  fx.ribbon({
+    name: 'pressure', space: 'ground', dur: duration, segments: 18,
+    path: (s, u): Vec3 => {
+      const fxPos = front(u) * length * scale * 0.5;
+      const halfY = thickness * scale * 0.52 * (1 - 0.45 * loadAt(u) * depth * (calm ? 0.7 : 1));
+      const y = (s * 2 - 1) * halfY;
+      const z = 0.06 + Math.sin(Math.PI * s) * (0.28 + 0.14 * thickness);
+      return [fxPos, y, z];
+    },
+    width: (u) => (flat ? 0.075 : 0.095) * scale * (1 - releaseAt(u)) * ease.smooth(life(u)),
+    taper: (s) => 0.45 + 0.55 * Math.sin(Math.PI * s),
+    color: ['accent', 'core', 'accent'],
+    alpha: (u) => (flat ? (releaseAt(u) > 0.9 || life(u) < 0.08 ? 0 : 1) : 0.65 * (1 - releaseAt(u)) * ease.smooth(life(u))),
+    glow: flat ? 0 : 0.55,
   });
   fx.sound('heavy', { at: 0.1, pitch: 1.3, volume: 0.38 });
   fx.sound('sweep', { at: 0.16, pitch: 0.8, volume: 0.46 });
@@ -100,6 +119,15 @@ export default defineEffect({
       parts: {
         ribs: { off: true },
         pressure: { stretch: [1, 0.56], opacity: 0.9, blend: 'add' },
+      },
+    },
+    slittedPaper: {
+      about: 'A thin cream paper strip with fine slits ripples as a soft wave flexes it along its length.',
+      colors: ['#efe4cc', '#7a684c', '#fffaf0', '#e8c98a'],
+      params: { length: 5.7, thickness: 0.72, ribs: 22, depth: 0.55, span: 0.72, travel: 0.62, flatten: 0 },
+      parts: {
+        ribs: { opacity: 0.85 },
+        pressure: { off: true },
       },
     },
   },

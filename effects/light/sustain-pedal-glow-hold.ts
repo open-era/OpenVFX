@@ -338,6 +338,8 @@ export default defineEffect({
   id: 'light.sustain-pedal-glow-hold',
   title: 'Sustain Pedal Glow Hold',
   category: 'light',
+  kind: 'glow',
+  objects: ['pedalHinge', 'lyreStrings'],
   use: 'A brass lumen-lyre foot pedal clicks down, swelling a warm amber hinge lamp and resonant light strings that hold steady until the lever rises on stop.',
   find: {
     en: ['sustain pedal', 'lumen lyre', 'pedal hinge', 'lamp hold', 'held glow', 'brass lever', 'warm light hold'],
@@ -416,6 +418,27 @@ export default defineEffect({
       colors: ['#f59ad6', '#4a2466', '#ffe4b8'],
       speed: 0.75,
       params: { hingeStiffness: 0.45, lampWarmth: 1.25, stringHeight: 1.85, motes: 12, sparks: 4 },
+    },
+    heldNoteTail: {
+      about: 'Sustained hold note: a compact mint note head with twin luminous tails streaming upward and bright trailing motes, held steady until release.',
+      colors: ['#42ff7f', '#0b5c40', '#ecffe2'],
+      glow: 1.1,
+      params: {
+        stringHeight: 2.2,
+        pedalSize: 1.0,
+        poolRadius: 1.25,
+        lampWarmth: 1.4,
+        hingeStiffness: 0.7,
+        leverTravel: 0.55,
+        motes: 32,
+        sparks: 0,
+      },
+      parts: {
+        sustainHalo: { off: true },
+        pedalHinge: { off: true },
+        lyreStrings: { glow: 1.3, size: 1.2, brightness: 1.12 },
+        warmMotes: { glow: 1.25, size: 1.2, density: 1.25 },
+      },
     },
   },
   build(fx) {

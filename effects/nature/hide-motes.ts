@@ -70,7 +70,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration: 2.25, center: [0, 0.46], extent: 1.95, extentMax: 2.7,
-  kind: 'wave', objects: ['hide'], elemental: true,
+  kind: 'motes', objects: ['hide'], elemental: true,
   params: {
     span: { default: 1.55, min: 0.82, max: 2.06, about: 'Half the width of the shedding surface in units.' },
     thickness: { default: 1, min: 0.68, max: 1.16, about: 'Depth of the scaled patch from its upper to its lower edge.' },
@@ -95,6 +95,18 @@ export default defineEffect({
     cinders: {
       about: 'A hot twitch scatters a dense cloud of tiny embers from fine red scales.',
       colors: ['#ff6129', '#801233', '#ffce49'], params: { scales: 14, count: 81, grain: 0.075, lift: 2.6, travel: 0.6 }, speed: 1.3,
+    },
+    gourdSpark: {
+      about: 'A green gourd rind buzzes fast and flicks golden sparks from its ridges.',
+      colors: ['#ff9a2e', '#9c3a0f', '#ffe36b'],
+      parts: { hide: { colors: ['#7fa63a', '#3f5b1f', '#e0b020'] } },
+      params: { scales: 12, count: 74, grain: 0.088, lift: 1.6, travel: 0.56, amplitude: 0.34, thickness: 0.88, span: 1.72 }, speed: 1.22,
+    },
+    fallingGold: {
+      about: 'A golden scaled hide shivers and sheds a heavy shower of gold dust that falls away from its scales.',
+      colors: ['#ffd700', '#b0741c', '#fff2b0'],
+      gravity: -2, speed: 0.8,
+      params: { lift: 2.7, amplitude: 0.08, travel: 0.9, count: 90, grain: 0.115, scales: 11, thickness: 1.04 },
     },
   },
   build(fx) { shed(fx, false); },

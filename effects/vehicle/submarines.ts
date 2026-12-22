@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys, pulse, TAU } from '../../core/index.ts';
-import type { Fx, Particle, Vec2 } from '../../core/index.ts';
+import type { Fx, Particle, Vec3 } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
 
 type Param = 'valves' | 'flood' | 'span' | 'height' | 'tilt' | 'width' | 'shadow' | 'pool' | 'flicker' | 'spray';
@@ -43,38 +43,49 @@ function flood(fx: Fx<Param>, calm: boolean): void {
 
   // The ribbons all run the length of the passage, a little past each end.
   const xAt = (s: number): number => -half - 0.3 + s * (span + 0.6);
-  // ---- the hull: the sloping ceiling and the floor as one band, with nothing drawn on the jump between them, and the
-  // shadow the ceiling casts on the passage. Both breathe a little with the lamps.
-  fx.ribbon({
-    name: 'hull',
-    path: (s) => {
-      const up = s < 0.5;
-      const x = xAt(up ? s * 2 : (s - 0.5) * 2);
-      return [x, up ? ceiling(x) + 0.06 : floor(x) - 0.06];
-    },
-    width: (u) => 0.1 * chunk * (0.92 + 0.08 * Math.sin(TAU * u * 2)), taper: (s) => (s > 0.47 && s < 0.53 ? 0 : 1),
-    color: ['accent', 'core', 'accent', 'accent', 'core', 'accent'], alpha: 1, glow: 0.4, segments: 48, close: gone,
-  });
+  // ---- the hull: rear and front rails of the sloping ceiling and floor as paired corridor bands, plus the shadow
+  // the ceiling casts on the far wall. Both breathe a little with the lamps.
+  for (const hz of [-0.46, 0.46] as const) {
+    fx.ribbon({
+      name: 'hull',
+      path: (s) => {
+        const up = s < 0.5;
+        const x = xAt(up ? s * 2 : (s - 0.5) * 2);
+        return [x, up ? ceiling(x) + 0.06 : floor(x) - 0.06, hz];
+      },
+      width: (u) => 0.1 * chunk * (0.92 + 0.08 * Math.sin(TAU * u * 2)), taper: (s) => (s > 0.47 && s < 0.53 ? 0 : 1),
+      color: ['accent', 'core', 'accent', 'accent', 'core', 'accent'], alpha: 1, glow: 0.24, segments: 48, close: gone,
+    });
+  }
   if (shadow > 0) {
     fx.ribbon({
-      name: 'shadow', path: (s) => { const x = xAt(s); return [x, ceiling(x) - 0.06 - 0.22 * shadow]; },
+      name: 'shadow', path: (s) => { const x = xAt(s); return [x, ceiling(x) - 0.06 - 0.22 * shadow, -0.52]; },
       width: (u) => 0.44 * shadow * (0.9 + 0.1 * Math.sin(TAU * u * flick)), taper: () => 1, color: ['dark', 'dark'], alpha: 0.7, glow: 0.4, segments: 8,
       close: gone,
     });
   }
 
-  // ---- the water that has come in, rippling along its top
+  // ---- the water that has come in, filling the corridor depth and rippling along its top
   const level = (x: number, s: number, u: number): number => floor(x) + pool + 0.05 * Math.sin(TAU * (s * span * 0.8 + u * 2));
-  fx.ribbon({
-    name: 'pool', path: (s, u) => { const x = xAt(s); return [x, (floor(x) + level(x, s, u)) / 2]; },
-    width: (u) => pool + 0.03 * Math.sin(TAU * u * 2), taper: () => 1, color: ['secondary', 'primary', 'core', 'primary', 'secondary'], alpha: 0.95, glow: 0.7,
-    segments: 16, close: gone,
-  });
+  for (const pz of [-0.36, 0, 0.36] as const) {
+    fx.ribbon({
+      name: 'pool', path: (s, u) => { const x = xAt(s); return [x, (floor(x) + level(x, s, u)) / 2, pz]; },
+      width: (u) => pool + 0.03 * Math.sin(TAU * u * 2), taper: () => 1, color: ['secondary', 'primary', 'core', 'primary', 'secondary'],
+      alpha: soft ? (pz === 0 ? 0.5 : 0.32) : 0.95, glow: 0.48, segments: 16, close: gone,
+    });
+  }
 
-  // ---- the valves: one band of housings along the ceiling, thick at each valve and nothing between them
+  // ---- the valves: staggered across the corridor depth, thick at each valve and nothing between them
   const centres = Array.from({ length: valves }, (_, i) => span * ((i + 0.5) / valves - 0.5));
+  const valveZ = (i: number): number => (valves === 1 ? 0 : (i % 2 === 0 ? -1 : 1) * (i >= 2 ? 0.2 : 0.3));
   fx.ribbon({
-    name: 'valves', path: (s) => { const x = xAt(s); return [x, ceiling(x) - 0.1]; }, width: (u) => 0.3 * k * (0.9 + 0.1 * Math.sin(TAU * u * 2)),
+    name: 'valves',
+    path: (s) => {
+      const x = xAt(s);
+      const idx = centres.findIndex((c) => Math.abs(x - c) < 0.2);
+      return [x, ceiling(x) - 0.1, idx >= 0 ? valveZ(idx) : 0];
+    },
+    width: (u) => 0.3 * k * (0.9 + 0.1 * Math.sin(TAU * u * 2)),
     taper: (s) => { const x = xAt(s); return centres.some((c) => Math.abs(x - c) < 0.16) ? 1 : 0; },
     color: ['accent', 'core', 'accent'], alpha: 1, glow: 0.6, segments: 64, close: gone,
   });
@@ -82,18 +93,23 @@ function flood(fx: Fx<Param>, calm: boolean): void {
   // ---- one valve, its sheet of water, the streaks in it and the spray where it lands
   for (let i = 0; i < valves; i += 1) {
     const x = centres[i] ?? 0;
+    const vz = valveZ(i);
     const top = ceiling(x);
     const bottom = level(x, 0.5, 0);
     const phase = i * 0.37;
-    // The sheet: a broad band falling from the valve, widening as it goes, bright at the top.
-    const along = (s: number, u: number): Vec2 => [x + 0.025 * Math.sin(TAU * (s * 1.5 + u * 2 + phase)), top - 0.18 - s * (top - 0.18 - bottom)];
+    // The sheet: a broad band falling from the valve, bowing gently in depth as it pours.
+    const along = (s: number, u: number): Vec3 => [
+      x + 0.025 * Math.sin(TAU * (s * 1.5 + u * 2 + phase)),
+      top - 0.18 - s * (top - 0.18 - bottom),
+      vz + 0.06 * Math.sin(Math.PI * s) * Math.cos(TAU * (s * 1.5 + u * 2 + phase)),
+    ];
     fx.ribbon({
       name: 'sheets', path: along, width: (u) => wide * (0.92 + 0.08 * Math.sin(TAU * (u * 4 + phase))), taper: (s) => 0.75 + 0.25 * s,
       color: ['primary', 'primary', 'secondary'], alpha: 1, glow: 0.7, segments: 12, close: gone,
     });
     // Bright packets of water running down the sheet, `rushes` of them in each breath, so it reads as pouring.
     fx.ribbon({
-      name: 'sheets', path: along, width: wide * 0.55, taper: (s) => Math.sin(Math.PI * clamp01(s)) ** 0.4,
+      name: 'sheets', path: (s, u) => { const [px, py, pz] = along(s, u); return [px, py, pz + 0.025]; }, width: wide * 0.55, taper: (s) => Math.sin(Math.PI * clamp01(s)) ** 0.4,
       head: (u) => Math.min(1, ((u * rushes + phase) % 1) * 1.35), tail: (u) => Math.max(0, ((u * rushes + phase) % 1) * 1.35 - 0.35),
       color: ['core', 'core', 'primary'], alpha: 1, glow: 1, segments: 12, close: gone,
     });
@@ -101,23 +117,26 @@ function flood(fx: Fx<Param>, calm: boolean): void {
       const lowest = floor(x);
       fx.sprites({
         name: 'streaks', sprite: inked ? 'mote' : 'spark', rate: 14 * rate * fx.p.width * n, life: LIFE,
-        from: { shape: 'line', from: [x - wide / 2, top - 0.2], to: [x + wide / 2, top - 0.2] }, dir: -Math.PI / 2, spread: 0.1,
+        from: { shape: 'line', from: [x - wide / 2, top - 0.2], to: [x + wide / 2, top - 0.2] },
+        depthOffset: (pt) => vz + (((pt.i * 0.61803398875) % 1) * 2 - 1) * 0.1,
+        dir: -Math.PI / 2, spread: 0.1,
         speed: [2 + 2 * rate, 3 + 3 * rate], gravity: 14, size: inked ? [0.08, 0.11] : [0.05, 0.08], aspect: inked ? [1.6, 2.4] : [7, 12], color: ['core', 'primary', 'secondary'], glow: 0.8,
         each: (p: Particle) => { if (p.y < lowest + pool) p.size = 0; }, close: shrink,
       });
       if (fx.p.spray > 0) {
         fx.sprites({
           name: 'spray', sprite: 'puff', rate: 6 * fx.p.spray * rate * n, life: [0.3, LIFE], from: { shape: 'point', at: [x, bottom] },
+          depthOffset: (pt) => vz + (((pt.i * 0.61803398875) % 1) * 2 - 1) * 0.18,
           dir: Math.PI / 2, spread: 1.6, speed: [1.2, 3], gravity: 9, size: [0.08, 0.16], sizeOver: fall(0.3), color: ['core', 'primary'], glow: 0.7, close: shrink,
         });
       }
     }
   }
 
-  // ---- the red lamps, flickering: two of them, out of step
+  // ---- the red lamps, flickering: mounted on opposite walls of the passage, out of step
   const flicker = (shift: number) => (u: number): number => 0.3 + 0.7 * pulse(flick)((u + shift / flick) % 1) ** 2;
-  [[-half + 0.25, 0], [half - 0.25, 0.5]].forEach(([x, shift]) => {
-    const at: Vec2 = [x ?? 0, ceiling(x ?? 0) - 0.42];
+  [[-half + 0.25, 0, -0.34], [half - 0.25, 0.5, 0.34]].forEach(([x, shift, lz]) => {
+    const at: Vec3 = [x ?? 0, ceiling(x ?? 0) - 0.42, lz ?? 0];
     const f = calm ? () => 1 : flicker(shift ?? 0);
     fx.shape(disc, {
       name: 'lamps', pos: at, size: (u) => 0.28 * (0.6 + 0.4 * f(u)) * k, color: 'bad', color2: 'core', glow: 1, close: gone, p: { radius: 0.7, bloom: 1 },

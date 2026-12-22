@@ -11,7 +11,7 @@ export default defineEffect({
   },
   events: ['bullet.impact'], elemental: true,
   timing: 'once', duration: 1.65, extent: 1.95, extentMax: 2.7, center: [0, 0.59],
-  kind: 'spray', objects: ['grass'],
+  kind: 'motes', objects: ['grass'],
   params: {
     count: { default: 32, min: 15, max: 60, about: 'Number of sparks in the gust.' },
     size: { default: 0.073, min: 0.05, max: 0.11, about: 'Half width of the brightest coals.' },
@@ -29,6 +29,12 @@ export default defineEffect({
       params: { height: 0.74, speed: 4.3, spread: 0.59, count: 54, size: 0.106, fall: 3.2, sweep: 0.5 },
       gravity: -0.64, blend: 'normal', parts: { grass: { off: true }, coals: { off: true } },
       colors: ['#e75e15', '#a52b19', '#ffab31', '#ffd873'],
+    },
+    campfire: {
+      about: 'Campfire sparks drift sideways on a gentle breeze with no grass in the way.',
+      params: { count: 50, size: 0.09, speed: 5.3, height: 0.88, fall: 2.7, spread: 0.34, sweep: 0.52 },
+      gravity: -0.1, speed: 0.9, parts: { grass: { off: true }, coals: { off: true } },
+      colors: ['#ff3d0a', '#a8220f', '#ff7a1f', '#ffd166'],
     },
     gale: {
       about: 'A dense gust skims low over strongly bent stubble.',

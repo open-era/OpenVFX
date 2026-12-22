@@ -55,20 +55,33 @@ export default defineEffect({
     const motion = (fx as typeof fx & { reduced?: boolean }).reduced ? 0.12 : 1;
     const close = { size: keys([0, 1], [0.32, 0.86], [0.78, 0]) };
     const size = 2.12 * k;
+    // Place the defocused bloom behind a multi-slice 3D lantern drum, with the wet glass ripples and beads forward in z.
     fx.shape(rainyBloom, {
-      name: 'bloom', size, dur: 2, color: 'primary', color2: 'accent', glow: 0.7,
+      name: 'bloom', size, dur: 2, pos: [0, 0, -0.52 * k], facing: 'upright',
+      color: 'primary', color2: 'accent', glow: 0.7,
       p: { spread, motion }, close,
     });
+    const lanternP = { grid, bead, motion, breadth, ribs, blur };
+    for (const [zf, rf] of [[-0.34, 0.86], [-0.26, 0.96], [-0.1, 0.96], [-0.02, 0.86]] as const) {
+      fx.shape(paperLantern, {
+        name: 'lantern', size: size * rf, dur: 2, pos: [0, 0, zf * k], facing: 'upright',
+        color: 'secondary', color2: 'secondary', color3: 'primary',
+        p: lanternP, close,
+      });
+    }
     fx.shape(paperLantern, {
-      name: 'lantern', size, dur: 2, color: 'primary', color2: 'secondary', color3: 'core',
-      p: { grid, bead, motion, breadth, ribs, blur }, close,
+      name: 'lantern', size, dur: 2, pos: [0, 0, -0.18 * k], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'core',
+      p: lanternP, close,
     });
     fx.shape(rainOnGlass, {
-      name: 'rain', size, dur: 2, color: 'accent', color2: 'core',
+      name: 'rain', size, dur: 2, pos: [0, 0, 0.36 * k], facing: 'upright',
+      color: 'accent', color2: 'core',
       p: { rate: Math.sqrt(rate) * k, radius: ripple, motion }, close,
     });
     fx.shape(lampBeads, {
-      name: 'droplets', size, dur: 2, color: 'secondary', color2: 'accent', color3: 'core',
+      name: 'droplets', size, dur: 2, pos: [0, 0, 0.42 * k], facing: 'upright',
+      color: 'secondary', color2: 'accent', color3: 'core',
       p: { grid, bead, motion, flare }, close,
     });
     fx.sound('rain', { loop: true });

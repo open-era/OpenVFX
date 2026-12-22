@@ -76,7 +76,7 @@ export default defineEffect({
     zh: ['文字双重残影淡出', '重影文字消散', '文字回声', '双层幻影字幕', '渐隐字影'],
   },
   events: ['ui.error'], timing: 'once', duration: 1.55, extent: 3.1, extentMax: 4.6,
-  kind: 'glyph', objects: [], needs: ['text'],
+  kind: 'echo', objects: [], needs: ['text'],
   params: {
     height: { default: 1.34, min: 0.85, max: 1.65, about: 'Letter height in units before fitting long labels.' },
     spread: { default: 0.65, min: 0.08, max: 0.88, about: 'Sideways separation of each ghost in letter heights.' },
@@ -92,6 +92,7 @@ export default defineEffect({
     misprint: { about: 'A quick close split in cyan and rose for a signal error.', colors: ['#edffff', '#ff397e', '#14e5ff'], speed: 1.38, params: { spread: 0.25, rise: 0.33, drift: 0, delay: 0.05 } },
     mirage: { about: 'Two pale gold impressions lift apart slowly over a disappearing hint.', colors: ['#ffd881', '#e88344', '#fff0b0'], speed: 0.7, params: { spread: 0.09, rise: 1.15, drift: 0.59, hold: 0.52 } },
     parting: { about: 'Wide violet doubles slide sideways as a small status label clears.', colors: ['#ded8ff', '#9772ed', '#68baff'], params: { height: 1, spread: 0.87, rise: 0.46, strength: 0.81, delay: 0.26 } },
+    brassFade: { about: 'White lettering fades into warm brass echoes like print on an aged metal plate.', colors: ['#ffffff', '#d8b04a', '#96702f'], speed: 0.86, params: { spread: 0.34, rise: 0.31, hold: 0.52, smear: 0.55, drift: 0.14, strength: 0.68 } },
   },
   build: lettering(false), reduced: lettering(true),
 });

@@ -1,4 +1,5 @@
-import { defineEffect } from '../../core/index.ts';
+import { defineEffect, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { paperTurn } from '../../shapes/tight-paper-wrap.ts';
 
 function smooth(t: number) {
@@ -18,7 +19,12 @@ function winding(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     const course = windingTime / (turns + 0.45);
     const squeeze = (u: number) => smooth((u - windingTime + 0.09) / 0.12);
     const scale = (u: number) => size * (1 - (calm ? 0.02 : 0.085) * squeeze(u)) * (1 - smooth((u - 0.81) / 0.17));
-    // Hide the far wall behind every near face, even as the next lap starts.
+    const zOff = (u: number) => radius * 0.28 * scale(u) * (calm ? smooth(u / 0.17) : 1);
+    const cosLean = Math.cos(lean);
+    const sinLean = Math.sin(lean);
+    const flat = fx.look.solid > 0;
+    // Separate far lining and near paper along z so the parcel turns in depth, and wrap two
+    // subtle helical edge ribbons along the exact strip seams to tie both sides together.
     for (const back of [1, 0]) {
       for (let i = 0; i < turns; i++) {
         const last = i === turns - 1;
@@ -28,6 +34,8 @@ function winding(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
           : Math.max(0, Math.min(1, (u - start) / (1.45 * course)));
         fx.shape(paperTurn, {
           name: back ? 'lining' : last ? 'tuck' : 'paper',
+          facing: 'upright',
+          pos: (u): Vec3 => [0, 0, (back ? -1 : 1) * zOff(u)],
           size: u => scale(u) * (calm ? smooth(u / 0.17) : 1),
           rot: lean,
           color: back ? 'secondary' : i % 2 ? 'accent' : 'primary',
@@ -39,6 +47,39 @@ function winding(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
           },
         });
       }
+    }
+    const pitch = step * 0.29;
+    const head = (u: number) => (calm ? 1 : Math.max(0, Math.min(1, u / (turns * course))));
+    for (const edge of [-1, 1]) {
+      fx.ribbon({
+        name: 'paper',
+        segments: Math.max(36, turns * 12),
+        path: (s, u): Vec3 => {
+          const sc = scale(u) * (calm ? smooth(u / 0.17) : 1);
+          const turnSpan = s * (turns - 1);
+          const localProgress = Math.max(0, Math.min(1, (u - Math.floor(s * turns) * course) / (1.45 * course)));
+          const loose = calm ? 0 : 1 - smooth((localProgress - 0.44) / 0.56);
+          const r = (radius + slack * loose * 0.35) * sc;
+          const theta = Math.PI * 0.5 + s * turns * TAU;
+          const sx = Math.sin(theta);
+          const cz = Math.cos(theta);
+          const level = (turnSpan - (turns - 1) * 0.5) * step;
+          const lx = r * sx;
+          const ly = (level + pitch * sx - depth * cz + edge * half * 0.96) * sc;
+          const lz = r * cz * 0.28;
+          return [lx * cosLean - ly * sinLean, lx * sinLean + ly * cosLean, lz];
+        },
+        head,
+        tail: 0,
+        width: (u) => {
+          const sc = scale(u) * (calm ? smooth(u / 0.17) : 1);
+          return Math.max(0, (flat ? 0.032 : 0.026) * sc);
+        },
+        taper: (s) => 0.72 + 0.28 * Math.sin(s * Math.PI),
+        color: ['secondary', 'primary', 'accent'],
+        alpha: (u) => (scale(u) < 0.04 ? 0 : flat ? 1 : 0.62),
+        glow: 0,
+      });
     }
     fx.sound('hit', { at: 2 * windingTime, volume: 0.21, pitch: 1.55 });
   };

@@ -212,7 +212,7 @@ export default defineEffect({
   id: 'wind.paper-hat-brim-flapping',
   title: 'Paper hat brim flapping',
   category: 'wind',
-  kind: 'peel',
+  kind: 'strips',
   objects: ['crown'],
   use: 'Play around a folded paper hat when a breeze sets its curved brim flapping and lifting; stop when the gust dies, or pick the snowmelt variant for a snow-laden hat dripping from its brim.',
   find: {
@@ -268,6 +268,14 @@ export default defineEffect({
       params: { crownHeight: 0.82, brimSpread: 0.78, flapAmount: 0.45, waves: 1, paperCurl: 0.32, scrapRate: 3, breezeWidth: 0.06 },
       scale: 0.72,
       speed: 0.82,
+    },
+    yellowPulse: {
+      about: 'A vivid yellow paper hat whose bright glowing rim catches fast travelling ripples of light that pulse around the edge as it flaps.',
+      colors: ['#ffdf00', '#d48f00', '#ffe24d'],
+      glow: 1.35,
+      speed: 1.8,
+      params: { flapAmount: 1.15, waves: 4, paperCurl: 0.78, brimSpread: 1.12, scrapRate: 8, breezeWidth: 0.08 },
+      parts: { brim: { brightness: 1.08, glow: 1.2 }, crown: { brightness: 1.05 } },
     },
   },
   build(fx) {

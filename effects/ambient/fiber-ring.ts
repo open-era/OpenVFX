@@ -24,19 +24,21 @@ function winding(calm: boolean) {
     const tie = (u: number) => smooth((u - gather + 0.04) / 0.115);
     const grip = (u: number) => hands * k * appear(u) * (1 - smooth((u - gather - 0.078) / 0.122));
 
-    // Develop the loop from the middle of the cord. The tangent at each end
-    // turns back towards the other hand while the belly takes up the slack.
-    function cord(s: number, u: number, strand = 0): [number, number] {
+    // Develop the loop in 3D: the slack belly bows forward while the two plies braid helically in depth.
+    function cord(s: number, u: number, strand = 0): [number, number, number] {
       const t = 2 * s - 1;
       const w = lift(u);
       const a = t * (1.22 + (Math.PI - 1.22) * w);
-      const f = Math.sin(turn * s + phase + (calm ? 0 : 2.5 * w));
+      const ang = turn * s + phase + (calm ? 0 : 2.5 * w);
+      const f = Math.sin(ang);
+      const fc = Math.cos(ang);
       const r = radius + strand * thickness * 0.245 * f;
       const bend = 1 - w;
       const x = r * Math.sin(a) + t * 0.38 * bend;
       const y = -r * Math.cos(a) + bend * (0.33 - slack * (1 - t * t));
+      const z = strand * thickness * 0.42 * fc + bend * 0.28 * Math.sin(Math.PI * s);
       const size = scale(u);
-      return [x * size, y * size];
+      return [x * size, y * size, z * size];
     }
 
     fx.ribbon({ alpha, name: 'cord', segments: 84, path: (s, u) => cord(s, u),
@@ -47,7 +49,7 @@ function winding(calm: boolean) {
         color: side > 0 ? 'accent' : 'primary', glow: 0 });
     }
 
-    // Short crosswise turns cover the cut ends, laid down from left to right.
+    // Short crosswise turns arch over the front of the cut ends, laid down from left to right.
     const n = Math.round(wraps);
     for (let i = 0; i < n; i++) {
       const offset = (i - (n - 1) * 0.5) * 0.063;
@@ -55,19 +57,25 @@ function winding(calm: boolean) {
         width: u => 0.081 * scale(u) * smooth(tie(u) * n - i), taper: s => 0.7 + 0.3 * Math.sin(Math.PI * s),
         path: (s, u) => {
           const x = offset + thickness * (s - 0.5) * 0.37;
-          return [x * scale(u), (radius - x * x / (2 * radius) + thickness * (s - 0.5) * 1.34) * scale(u)];
+          const sc = scale(u);
+          return [x * sc, (radius - x * x / (2 * radius) + thickness * (s - 0.5) * 1.34) * sc,
+            thickness * 0.65 * Math.sin(Math.PI * s) * sc];
         } });
     }
     for (const side of [-1, 1]) {
-      fx.shape(fiberGrip, {
-        name: side < 0 ? 'leftHand' : 'rightHand', color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-        size: grip, pos: u => {
-          const [x, y] = cord(side < 0 ? 0 : 1, u);
-          const drawBack = release(u) * k * (calm ? 0.12 : 0.62);
-          return [x + side * (0.74 * grip(u) + drawBack + 0.083 * smooth((lift(u) - 0.93) / 0.07) * k), y + drawBack * 0.42];
-        },
-        p: { side, open: u => 0.13 + 0.83 * release(u) },
-      });
+      for (const dz of [-0.08, 0, 0.08]) {
+        fx.shape(fiberGrip, {
+          name: side < 0 ? 'leftHand' : 'rightHand', facing: 'upright',
+          color: dz < 0 ? 'secondary' : 'primary', color2: 'secondary', color3: dz < 0 ? 'secondary' : 'core', glow: 0,
+          size: grip, pos: u => {
+            const [x, y, z] = cord(side < 0 ? 0 : 1, u);
+            const drawBack = release(u) * k * (calm ? 0.12 : 0.62);
+            return [x + side * (0.74 * grip(u) + drawBack + 0.083 * smooth((lift(u) - 0.93) / 0.07) * k),
+              y + drawBack * 0.42, z + dz * grip(u)];
+          },
+          p: { side, open: u => 0.13 + 0.83 * release(u) },
+        });
+      }
     }
     fx.sound('hit', { at: gather * fx.duration, pitch: 1.42, volume: 0.19 });
   };

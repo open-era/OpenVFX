@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, type Fx } from '../../core/index.ts';
-import type { Vec2 } from '../../core/types.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { mirrorPearl, splitLedge } from '../../shapes/quicksilver-ledge.ts';
 
 type Knob = 'span' | 'slope' | 'grain' | 'count' | 'radius' | 'slide' | 'trail' | 'fall' | 'polish';
@@ -14,8 +14,11 @@ function pour(calm: boolean) {
     const n = Math.max(2, Math.min(9, Math.round(count * k * (calm ? 0.6 : 1))));
     const { wind, gravity, lift, floor } = fx.look;
     const silver = fx.recoloured('metal') ? 0 : 0.87;
+    // Tilt the stone shelf back gently in 3D so the mercury streaks slide forward over its lip before falling straight down.
+    const ledgeZ = (py: number) => -0.46 * py;
     fx.shape(splitLedge, {
-      name: 'rock', dur: 1.37 + 1.05 * slide, size: u => w * smooth(u / 0.09) * smooth((0.96 - u) / 0.19),
+      name: 'rock', dur: 1.37 + 1.05 * slide, pos: [0, 0, 0], facing: [0, 0.42, 0.91],
+      size: u => w * smooth(u / 0.09) * smooth((0.96 - u) / 0.19),
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { slope, grain, mute: fx.recoloured('rock') ? 0 : 0.67 },
     });
@@ -34,18 +37,23 @@ function pour(calm: boolean) {
       const roll = fx.rand.range(-0.055, 0.055);
       const reach = fx.rand.range(0.35, 0.48) * (calm ? 0.47 : 1);
       const lean = Math.min(0.24, 0.04 + slope * 0.65) * (calm ? 0.3 : 1);
-      const edge = (s: number): Vec2 => [w * (x - lean * (1 - s) + roll * Math.sin(6.28 * s)), w * (y + reach * (1 - s))];
+      const edge = (s: number): Vec3 => {
+        const px = w * (x - lean * (1 - s) + roll * Math.sin(6.28 * s));
+        const py = w * (y + reach * (1 - s));
+        return [px, py, ledgeZ(py) + 0.045 * w];
+      };
       // Slip down two facets, hesitate at the break, then pull a narrow neck past the lip.
       const slip = (t: number) => 0.37 * smooth(t / (run * 0.43)) + 0.63 * smooth((t / run - 0.42) / 0.45);
       const hanging = (t: number) => smooth((t / run - 0.8) / 0.2);
       const neck = (t: number) => hanging(t) * smooth((run + 0.14 - t) / 0.14);
-      const position = (t: number): Vec2 => {
-        const [px, py] = edge(slip(t));
+      const position = (t: number): Vec3 => {
+        const [px, py, pz] = edge(slip(t));
         const f = Math.max(0, t - run);
         const drop = w * fall * gravity * (calm ? 0.24 : 1) * (f / air) ** 2;
         const height = py - r * 0.96 * hanging(t) - drop + 0.5 * lift * f * f;
+        const zFall = t > run ? ledgeZ(w * y) + 0.055 * w + (i % 2 === 0 ? 1 : -1) * 0.06 * w * f : pz + 0.02 * w;
         return [px + w * lean * 0.68 * f + 0.5 * wind * f * f,
-          floor && y * w >= floor.y ? Math.max(floor.y, height) : height];
+          floor && y * w >= floor.y ? Math.max(floor.y, height) : height, zFall];
       };
       const size = (u: number) => r * smooth(life * u / 0.16) * smooth(life * (1 - u) / 0.16);
       const streak = run + 0.095;

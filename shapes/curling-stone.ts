@@ -4,7 +4,7 @@ import { defineShape } from '../core/define.ts';
 export const curlingRock = defineShape({
   name: 'curling-rock',
   about: 'Turned granite shoulders, a rough striking band and an inset running foot.',
-  params: { turn: 0 },
+  params: { turn: 0, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 q = vec2(uv.x, uv.y + 0.055);
   float x = q.x / 0.89;
@@ -29,7 +29,7 @@ export const curlingRock = defineShape({
   granite = mix(granite, c1, sheen);
   granite *= 0.43 + 0.57*smoothstep(-0.345,-0.06,h);
   granite *= 1.0 - 0.4*fillw(foot, 0.15);
-  return vec4(inked(granite,d), fillw(d,0.35));
+  return vec4(inked(granite * p_shade, d), fillw(d,0.35));
 }`,
 });
 
@@ -37,7 +37,7 @@ export const curlingRock = defineShape({
 export const curlingGrip = defineShape({
   name: 'curling-grip',
   about: 'A coloured cap and raised cantilever grip turning about the vertical spindle.',
-  params: { turn: 0, height: 1 },
+  params: { turn: 0, height: 1, capOnly: 0, shade: 1 },
   glsl: `float gripLine(vec2 p, vec2 a, vec2 b) {
   vec2 ab = b-a;
   return length(p-a-ab*clamp(dot(p-a,ab)/max(0.0001,dot(ab,ab)),0.0,1.0));
@@ -53,14 +53,15 @@ vec4 shape(vec2 uv) {
   float stem = gripLine(uv,root,elbow) - 0.099;
   float bar = gripLine(uv,elbow,tip) - 0.09;
   float grip = min(stem,bar);
-  float d = min(min(cap,lip),grip);
+  float showGrip = 1.0 - step(0.5, p_capOnly);
+  float d = mix(min(cap,lip), min(min(cap,lip),grip), showGrip);
   vec3 rgb = mix(c0*0.53, c0, fillw(cap,0.16));
   float seat = (length((uv-base)*vec2(1.0,3.15))-0.46)*0.32;
   rgb = mix(rgb,c1,0.55*fillw(abs(seat)-0.013,0.045));
   float top = gripLine(uv,elbow+vec2(0.0,0.034),tip+vec2(0.0,0.034));
   vec3 enamel = mix(c0*0.62,c1,smoothstep(-0.04,0.035,uv.y-elbow.y+0.025));
   enamel = mix(enamel,c2,0.83*fillw(top-0.024,0.05));
-  rgb = mix(rgb, inked(enamel,grip*1.5),fillw(grip,0.12));
-  return vec4(inked(rgb,d*1.6),fillw(d,0.15));
+  rgb = mix(rgb, inked(enamel,grip*1.5),fillw(grip,0.12) * showGrip);
+  return vec4(inked(rgb * p_shade, d*1.6),fillw(d,0.15));
 }`,
 });

@@ -41,9 +41,11 @@ function compose(fx: Fx<ParamKey>, calm: boolean): void {
   const shut = keys([0, 1], [0.55, 0], [1, 0]);
   const close = { size: shut, alpha: shut };
 
-  // ---- the air: rings of pressure leaving the rim on every kick, drawn first so they come out from behind the cone.
+  // ---- the air: rings of pressure leaving the rim on every kick, surging forward in Z from the cone mouth.
   fx.shape(airRings, {
-    name: 'air', size: half, color: 'accent', color2: 'core', color3: 'secondary', glow: 0.75,
+    name: 'air', facing: 'upright',
+    pos: (u) => [0, 0, 0.24 * coneRadius + 0.16 * airReach * motionScale * env(u) * bass()],
+    size: half, color: 'accent', color2: 'core', color3: 'secondary', glow: 0.75,
     p: {
       period: PERIOD, beats, life: airLife, r0: rimR, reach: airReach, wobble: wobbleDepth, count: rings, spacing: 0.32,
       width: ringWidth, live: () => bass(),
@@ -51,16 +53,26 @@ function compose(fx: Fx<ParamKey>, calm: boolean): void {
     close: { alpha: shut, p: { live: shut } },
   });
 
-  // ---- the cone: grooved paper and a dust cap that push out with each kick.
-  fx.shape(speakerCone, {
-    name: 'cone', size: swell, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.25,
-    p: { radius: 0.8, cap: 0.34, grooves: 4, push: (u) => env(u) * bass() * motionScale, bulge: coneTravel * 2 },
-    close,
-  });
+  // ---- the cone: 7 tapered upright slices forming a deep speaker horn that punches forward with each kick.
+  for (let slice = -6; slice <= 0; slice += 1) {
+    const t = slice / 6;
+    const scale = 1 - 0.48 * t * t;
+    const punchWeight = 1 - Math.abs(t) * 0.65;
+    fx.shape(speakerCone, {
+      name: 'cone', facing: 'upright',
+      pos: (u) => [0, 0, slice * 0.08 * coneRadius + 0.55 * coneTravel * coneRadius * motionScale * env(u) * bass() * punchWeight],
+      size: (u) => swell(u) * scale,
+      color: 'primary', color2: 'secondary', color3: 'core', glow: slice === 0 ? 0.25 : 0,
+      p: { radius: 0.8, cap: 0.34, grooves: 4, push: (u) => env(u) * bass() * motionScale, bulge: coneTravel * 2 },
+      close,
+    });
+  }
 
-  // ---- the surround: the rim the cone hangs in.
+  // ---- the surround: the rim the cone hangs in, seated forward of the speaker horn mouth.
   fx.shape(ring, {
-    name: 'rim', size: (u) => swell(u) * 1.2, color: 'accent', color2: 'core', glow: 0.5,
+    name: 'rim', facing: 'upright',
+    pos: (u) => [0, 0, 0.04 * coneRadius + 0.55 * coneTravel * coneRadius * motionScale * env(u) * bass()],
+    size: (u) => swell(u) * 1.2, color: 'accent', color2: 'core', glow: 0.5,
     p: { radius: 0.725, width: 0.095, bloom: 0.55 },
     close,
   });

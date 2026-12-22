@@ -15,7 +15,7 @@ export default defineEffect({
   },
   events: ['water.splash'], timing: 'once', duration,
   extent: 2.32, extentMax: 2.8, center: [0, 0.72],
-  kind: 'drops', objects: ['well', 'pail', 'rope'],
+  kind: 'drops', objects: ['well', 'rope', 'pail'],
   params: {
     rim: { default: 1.84, min: 1.6, max: 2.24, about: 'Half span of the stone well at the lip.' },
     bucket: { default: 0.77, min: 0.58, max: 0.9, about: 'Size of the hanging pail and its arched handle.' },
@@ -35,6 +35,27 @@ export default defineEffect({
       colors: ['#43bfce', '#203956', '#bcf5fa', '#ffffff'] },
     cavern: { about: 'A low, slow draw from a violet pool in a narrow shaft.', speed: 0.78,
       colors: ['#b293ff', '#442478', '#fa7fe0', '#fff4fa'], params: { height: 1.22, swing: 0.05, rim: 1.61, count: 4, radius: 0.1 } },
+    pouringIn: { about: 'A pail held above the well catches a steady pour of fat drops from above, ringing its brimming water.',
+      gravity: 1.5, intensity: 1.8,
+      colors: ['#35c8e8', '#154a86', '#a2f3ff', '#f6ffff'],
+      params: { bucket: 0.9, height: 1.6, haul: 1.15, swing: 0.04, count: 14, radius: 0.14, rim: 1.6 },
+      parts: {
+        beads: { off: true },
+        drops: { offset: [0, 2.104], size: 1.6 },
+        ripples: { offset: [0, 1.64], size: 0.26, colors: { accent: '#0a4f7a', core: '#1f9fd0' } },
+        pail: { colors: ['#e0b06a', '#805326', '#fff2c8'] },
+        well: { colors: ['#8fa3ae', '#384654', '#cfe4ea'] },
+      } },
+    splashDrip: { about: 'A fresh-pulled pail throws a wide splash of rings across the well mouth before fat drops begin to drip from its base.',
+      colors: ['#2ec8e8', '#0d376b', '#b8f6ff', '#ffffff'],
+      params: { haul: 1.85, height: 1.66, count: 10, radius: 0.12, swing: 0.11 },
+      parts: {
+        ripples: { delay: -0.8, speed: 1.35, size: 2.15, glow: 2.2, colors: { accent: '#6fe6ff', core: '#ffffff' } },
+        drops: { delay: 0.55, speed: 1.3, size: 1.35 },
+        beads: { delay: 0.55, speed: 1.3, size: 1.15 },
+        pail: { colors: ['#d6a25c', '#6b4421', '#fff0c4'] },
+        well: { colors: ['#8497a6', '#334155', '#c9e0e8'] },
+      } },
   },
   build(fx) {
     const { rim, bucket, height, haul, swing, cord, count, radius } = fx.p as Record<

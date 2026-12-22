@@ -51,7 +51,7 @@ export default defineEffect({
     zh: ['井水波纹渐息', '水井涟漪', '石井水面恢复平静', '许愿井倒影'],
   },
   events: ['water.splash'], timing: 'once', duration, elemental: true,
-  extent: 2.1, extentMax: 2.8, kind: 'rings', objects: ['stonework', 'water'],
+  extent: 2.1, extentMax: 2.8, kind: 'rings', objects: ['stonework'],
   params: {
     radius: { default: 2.1, min: 1.45, max: 2.8, about: 'Half span of the well and its water.' },
     pitch: { default: 0.63, min: 0.43, max: 0.82, about: 'Roundness of the opening as seen from above.' },
@@ -67,6 +67,7 @@ export default defineEffect({
     moonwell: { about: 'Slow silver rings settle in a broad well under moonlight.', colors: ['#68cbdd', '#17345f', '#6c79a2', '#eaffff'], speed: 0.74, params: { count: 2, pitch: 0.79, travel: 0.93 } },
     courtyard: { about: 'A low view of a thick ochre rim framing several close ripples.', colors: ['#58c8b9', '#185366', '#dc985f', '#fff7d4'], params: { pitch: 0.46, rim: 0.23, stones: 9, count: 5, breadth: 0.059 } },
     stillPool: { about: 'Use just the softening rings over an existing pool or well.', objects: false, params: { count: 4, breadth: 0.096, travel: 0.92 } },
+    clearMirror: { about: 'A quick settle leaves glassy water holding one sharp, centered sky reflection.', colors: ['#86dcec', '#15455c', '#a89f8d', '#f5ffff'], speed: 0.88, params: { count: 2, breadth: 0.048, travel: 0.52, reflection: 0.02 } },
   },
   build(fx) { settle(fx, false); },
   reduced(fx) { settle(fx, true); },

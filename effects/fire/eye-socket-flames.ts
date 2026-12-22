@@ -38,14 +38,44 @@ export default defineEffect({
     const { radius, height, width, curl, shadow, heat, count } = fx.p;
     const size = 1.56 * radius * Math.sqrt(fx.intensity);
     const close = { size: keys([0, 1], [0.18, 0.94], [0.72, 0], [1, 0]) };
-    const common = { size, close, dur: 2, glow: 0 };
-    fx.shape(socketBone, { ...common, name: 'skull', color: 'secondary', color2: 'primary', color3: 'accent', p: { heat, curl } });
-    fx.shape(socketCast, { ...common, name: 'shadows', color: 'dark', color2: 'secondary', p: { shadow, curl } });
-    fx.shape(socketFire, { ...common, name: 'flames', color: 'primary', color2: 'accent', color3: 'core', p: { height, width, curl } });
-    fx.shape(socketCinders, {
-      ...common, name: 'cinders', color: 'accent', color2: 'core',
-      p: { count: Math.round(count), height, curl },
+    const common = { size, close, dur: 2, glow: 0, facing: 'upright' as const };
+    // Sculpt the skull back across 8 tight slices so the cranium has real depth behind the lit face.
+    for (let slice = 7; slice >= 0; slice -= 1) {
+      const t = slice / 7;
+      const scale = Math.sqrt(1 - 0.52 * t * t);
+      const sliceClose = slice === 0 ? close : { size: keys([0, 1], [0.16, 0.72 * (1 - 0.07 * slice)], [0.45, 0], [1, 0]) };
+      fx.shape(socketBone, {
+        ...common, name: 'skull', close: sliceClose,
+        pos: [0, 0, -slice * 0.04 * size],
+        size: size * scale,
+        color: 'secondary', color2: 'primary', color3: 'accent',
+        p: { heat: heat * (1 - 0.11 * slice), curl },
+      });
+    }
+    fx.shape(socketCast, {
+      ...common, name: 'shadows', pos: [0, 0, 0.025 * size],
+      color: 'dark', color2: 'secondary', p: { shadow, curl },
     });
+    // Layer the flames tightly forward out of the sockets so the tongues blend into a thick 3D flame.
+    for (const [slice, sScale, wScale, hScale] of [[0, 1, 1, 1], [1, 0.94, 0.92, 0.96], [2, 0.85, 0.82, 0.88]] as const) {
+      fx.shape(socketFire, {
+        ...common, name: 'flames',
+        close: slice === 0 ? close : { size: keys([0, 1], [0.16, 0.7], [0.45, 0], [1, 0]) },
+        pos: [0, 0, (0.025 + slice * 0.032) * size],
+        size: size * sScale,
+        color: 'primary', color2: 'accent', color3: 'core',
+        p: { height: height * hScale, width: width * wScale, curl },
+      });
+    }
+    for (const slice of [0, 1] as const) {
+      fx.shape(socketCinders, {
+        ...common, name: 'cinders',
+        close: slice === 0 ? close : { size: keys([0, 1], [0.16, 0.7], [0.45, 0], [1, 0]) },
+        pos: [0, 0, (0.06 + slice * 0.065) * size],
+        color: 'accent', color2: 'core',
+        p: { count: Math.round(count), height, curl: curl * (1 + 0.08 * slice) },
+      });
+    }
     fx.sound('fire' as Parameters<typeof fx.sound>[0], { loop: true });
   },
 });

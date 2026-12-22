@@ -35,7 +35,7 @@ export const turntable = defineShape({
 export const spiceJars = defineShape({
   name: 'clove-spice-jars',
   about: 'Depth-sorted spice jars with ribbed caps, curved labels and nail-shaped clove buds.',
-  params: { angle: 0, depth: 0.38, count: 6, height: 0.67, jarRadius: 0.16, seed: 0 },
+  params: { angle: 0, depth: 0.38, count: 6, height: 0.67, jarRadius: 0.16, seed: 0, only: -1 },
   glsl: `float jarBox(vec2 v, vec2 b, float r) {
   vec2 e = abs(v) - b + r;
   return length(max(e, vec2(0.0))) + min(max(e.x, e.y), 0.0) - r;
@@ -52,14 +52,15 @@ vec4 shape(vec2 uv) {
   float tint = 0.0;
   for (int i = 0; i < 8; i++) {
     float idx = float(i);
-    if (idx < p_count) {
+    if (idx < p_count && (p_only < -0.5 || abs(idx - p_only) < 0.25)) {
       float a = p_angle + 6.2831853 * idx / p_count;
       float z = cos(a);
-      vec2 base = vec2(0.60 * sin(a), -0.29 - 0.60 * z * p_depth);
+      vec2 p = p_only < -0.5 ? uv : vec2(uv.x * 0.28, uv.y * 0.92);
+      vec2 base = p_only < -0.5 ? vec2(0.60 * sin(a), -0.29 - 0.60 * z * p_depth) : vec2(0.0);
       float variety = fract(idx * 0.618 + p_seed);
       float w = p_jarRadius * (1.0 + 0.085*z);
       float height = p_height * (0.91 + 0.15*variety + 0.055*z);
-      vec2 t = (uv - base) / vec2(w, height * 0.5) - vec2(0.0, 1.0);
+      vec2 t = (p - base) / vec2(w, height * 0.5) - vec2(0.0, 1.0);
       t.y += 0.067 * t.x * t.x;
       float body = jarBox(t + vec2(0.0, 0.21), vec2(0.98, 0.79), 0.23);
       float neck = jarBox(t - vec2(0.0, 0.57), vec2(0.66, 0.17), 0.055);

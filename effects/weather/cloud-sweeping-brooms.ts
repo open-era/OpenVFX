@@ -392,6 +392,30 @@ export default defineEffect({
       params: { broomCount: 3, sweepArc: 0.95, heapRoll: 1.4, mistRate: 26 },
       parts: { skyClear: { size: 1.15 } },
     },
+    tuftGather: {
+      about: 'Two soft brooms sweep loose fluffy tufts of down together into one plump cream-white pile under a pale sky.',
+      colors: ['#fbe9d0', '#c2a07c', '#b7d9ff'],
+      glow: 0.14,
+      scale: 1.12,
+      density: 1.45,
+      params: {
+        broomCount: 2,
+        sweepArc: 0.76,
+        bankSize: 1.72,
+        broomSize: 0.9,
+        bristleSpread: 1.5,
+        heapRoll: 1.85,
+        mistRate: 32,
+        strawRate: 14,
+      },
+      parts: {
+        cloudBank: { size: 1.02 },
+        brooms: { size: 0.92 },
+        mistPuffs: { size: 2.05 },
+        strawStrands: { size: 0.72 },
+        sweepArcs: { size: 1.05 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

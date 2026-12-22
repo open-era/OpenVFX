@@ -29,15 +29,18 @@ function respond(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
       const give = (0.045 + 0.68 * swell * (1 - f)) * motion;
       const width = girth * (0.89 - 0.23 * f);
       const turn = phase + 2.1 * i + side;
+      const zSign = (i + (side > 0 ? 1 : 0)) % 2 === 0 ? 1 : -1;
+      const zSpan = zSign * (0.16 + 0.24 * f);
       // A band only shades its own footprint. Round both ends and leave a
       // narrow neck under the little bulb, with a second band for wet sheen.
-      const path = (s: number, u: number, offset: number): [number, number] => {
+      const path = (s: number, u: number, offset: number, zOff = 0): [number, number, number] => {
         const h = Math.max(0, Math.min(1, (s - 0.09) / 0.82));
         const drift = (spread - 0.32) * f + give * wave(u);
         const bend = curl * (0.46 * side + 0.54 * Math.sin(turn + motion * u * 6));
         const x = root + side * drift * h + bend * Math.sin(Math.PI * h);
         const y = -0.64 + h * (length - 0.1 * motion * wave(u)) + (s - 0.09 - 0.82 * h) * width * 10;
-        return [(x + offset) * body(u), y * body(u)];
+        const z = zSpan * (0.04 + 0.96 * h * (0.4 + 0.6 * h)) + curl * 0.28 * Math.cos(turn + motion * u * 6) * Math.sin(Math.PI * h);
+        return [(x + offset) * body(u), y * body(u), (z + zOff) * body(u)];
       };
       const profile = (s: number) => {
         const end = (s - 0.91) / 0.09;
@@ -53,7 +56,7 @@ function respond(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
       });
       fx.ribbon({
         name: 'fringe', dur: duration, glow: 0, alpha: u => smooth(retract(u) * 3),
-        path: (s, u) => path(0.13 + 0.81 * s, u, -0.25 * width),
+        path: (s, u) => path(0.13 + 0.81 * s, u, -0.25 * width, 0.02),
         width: u => width * 0.32 * body(u), taper: s => Math.sin(s * Math.PI),
         color: ['secondary', 'primary', 'core'],
       });
@@ -63,7 +66,7 @@ function respond(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
   const lean = (u: number) => motion * curl * (0.72 * pressure(u) - 0.35 * pressure(u - 0.16));
   const height = (u: number) => 1.19 - motion * (0.09 * pressure(u) + 0.055 * Math.sin(Math.PI * smooth(u / 0.21)));
   fx.shape(anemoneArm, {
-    name: 'arm', dur: duration, size: body, glow: 0,
+    name: 'arm', dur: duration, size: body, pos: [0, 0, 0], facing: 'upright', glow: 0,
     color: 'primary', color2: 'secondary', color3: 'accent',
     p: {
       root: 0, lean, length: height,
@@ -74,7 +77,7 @@ function respond(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
   });
   const contact = 0.46;
   fx.shape(anemoneTouch, {
-    name: 'touch', dur: contact, size, color: 'core', color2: 'primary', glow: 0.22,
+    name: 'touch', dur: contact, size, pos: [0, 0, 0.02], facing: 'upright', color: 'core', color2: 'primary', glow: 0.22,
     alpha: fx.look.solid > 0 ? 1 : u => 1 - smooth((u - 0.52) / 0.48),
     p: {
       shift: u => lean(u * contact / duration),

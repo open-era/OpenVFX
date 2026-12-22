@@ -39,9 +39,12 @@ export default defineEffect({
     const motion = fx.reduced ? 0.15 : 1;
     const close = { size: keys([0, 1], [0.28, 0.92], [0.61, 0.44], [0.82, 0]),
       p: { cut: keys([0, 1], [0.38, 0.56], [0.75, 0]) } };
+    // The lit wall and its soft penumbra stand at the back; the swaying row of points stands in front of them.
+    const depths = [-0.1, -0.09, 0.03];
     for (const [pass, name] of ['wall', 'penumbra', 'silhouettes'].entries()) {
       fx.shape(wallProjection, {
         name, size: [width * k, height * k], color: 'primary', color2: 'secondary', color3: 'accent',
+        facing: 'upright', pos: [0, 0, depths[pass]! * height * k],
         p: { pass, count: Math.round(count), reach, breadth, form: Math.round(form), swing: swing * motion,
           lean, phase, blur, depth, cut: 1 }, close,
       });

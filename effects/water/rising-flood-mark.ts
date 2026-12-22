@@ -238,6 +238,12 @@ export default defineEffect({
       speed: 0.82, colors: ['#42ddc0', '#145384', '#ff4270', '#e0ffff'],
       parts: { valley: { off: true } }, params: { target: 0.1, swell: 0.014, crests: 2, markSize: 0.27 },
     },
+    muddySteps: {
+      about: 'A thick brown river creeps up between courses of stone banks and drowns them, with no gauge or beacon.',
+      speed: 0.82, colors: ['#7d5a33', '#342314', '#a88758', '#e4d4b0'],
+      parts: { gauge: { off: true }, mark: { off: true }, valley: { colors: ['#938a7a', '#5d564a', '#aaa18e'] } },
+      params: { ridge: 1.14, target: 0.36, riseTime: 0.81, swell: 0.024, crests: 2.2, foam: 0.038 },
+    },
   },
   build(fx) { flood(fx, false); },
   reduced(fx) { flood(fx, true); },

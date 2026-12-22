@@ -1,6 +1,7 @@
 import { defineEffect, ease, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 
-// One continuous wire. Each bend is tangent to both adjacent straight runs.
+// One continuous wire in 3D. Each bend is tangent to both adjacent straight runs, and the inner loop steps slightly forward.
 function wire(s: number, length: number, radius: number): [number, number] {
   const section = s * 7;
   const t = section % 1;
@@ -12,6 +13,11 @@ function wire(s: number, length: number, radius: number): [number, number] {
   if (section < 5) return [length * (1.76 * t - 1), radius * 0.5];
   if (section < 6) return [length * 0.76 + 0.5 * radius * Math.sin(a), 0.5 * radius * Math.cos(a)];
   return [length * (0.76 - 1.52 * (section - 6)), -0.5 * radius];
+}
+
+function wireDepth(s: number, x: number, y: number, gauge: number): number {
+  const coil = (s < 3 / 7 ? -1 : s < 4 / 7 ? Math.cos(Math.PI * (s * 7 - 3)) * -1 : 1) * gauge * 1.1;
+  return coil - 0.32 * x + 0.12 * y;
 }
 
 export default defineEffect({
@@ -50,44 +56,50 @@ export default defineEffect({
     const appear = keys([0, 0.4], [0.13, 1], [0.62, 1], [0.86, 0.79], [1, 0]);
     const contract = keys([0, 1], [0.62, 1], [0.85, 0.48], [1, 0]);
     const bodyTime = 0.41;
-    for (const [color, weight, offset] of [['secondary', 1, 0], ['primary', 0.72, 0.09], ['accent', 0.42, 0.24]] as const) {
+    for (const [color, weight, offset, zLayer] of [['secondary', 1, 0, -0.05], ['primary', 0.72, 0.09, 0.03], ['accent', 0.42, 0.24, 0.11]] as const) {
       fx.ribbon({
         name: 'clip', dur: bodyTime, color, segments: 112, glow: 0,
-        path: (s, u) => {
-          const [x, y] = wire(s, length, radius);
+        path: (s, u): Vec3 => {
+          const [lx, ly] = wire(s, length, radius);
           const f = contract(u);
-          return turn(x * f, y * f + offset * gauge * appear(u));
+          const [tx, ty] = turn(lx * f, ly * f + offset * gauge * appear(u));
+          return [tx, ty, k * (wireDepth(s, lx, ly, gauge) * f + zLayer * gauge * appear(u))];
         },
         width: u => k * gauge * weight * appear(u), taper: () => 1,
       });
     }
 
-    // Parallel reflections arrive slightly apart, as the upper wire catches light first.
+    // Parallel reflections arrive slightly apart along the slanted 3D wire runs.
     for (const side of [1, -1]) {
       fx.ribbon({
         name: 'shine', segments: 12, at: side === 1 ? 0.01 : 0.04, dur: sweep, color: ['primary', 'core', 'accent'],
-        path: (s, u) => {
+        path: (s, u): Vec3 => {
           const travel = side === 1 ? 1.55 : 2;
           const along = 0.68 * u + 0.32 * s;
-          return turn(length * (1 - travel * (1 - along)), side * radius);
+          const lx = length * (1 - travel * (1 - along));
+          const ly = side * radius;
+          const [tx, ty] = turn(lx, ly);
+          return [tx, ty, k * (wireDepth(side === 1 ? 0.08 : 0.36, lx, ly, gauge) + 0.16 * gauge)];
         },
         width: u => k * gauge * 1.58 * Math.sin(Math.PI * u), taper: s => Math.sin(Math.PI * s), glow: 0.72,
       });
     }
 
     const [x, y] = turn(length, radius);
+    const bendZ = k * (wireDepth(1 / 7, length, radius, gauge) + 0.16 * gauge);
     const phase = fx.rand.range(-0.24, 0.24);
     const count = Math.round(rays);
     const wink = keys([0, 0], [0.23, 1], [0.45, 0.67], [1, 0]);
     for (let i = 0; i < count; i++) {
       const a = phase + i * 2 * Math.PI / count;
       const span = reach * k * (i % 2 ? 1 : 0.72);
+      const zSign = i % 2 ? 0.48 : -0.42;
       fx.ribbon({
         name: 'flash', segments: 8, at: sweep * 0.72, dur: 0.235, color: ['core', 'accent', 'primary'], glow: 0.85,
-        path: (s, u) => {
+        path: (s, u): Vec3 => {
           const d = s * span * wink(u), theta = a + 0.24 * ease.outCubic(u);
           const f = contract((sweep * 0.72 + u * 0.235) / bodyTime);
-          return [x * f + d * Math.cos(theta), y * f + d * Math.sin(theta)];
+          return [x * f + d * Math.cos(theta), y * f + d * Math.sin(theta), bendZ * f + d * zSign];
         },
         width: u => k * reach * 0.32 * wink(u), taper: s => (1 - s) ** 2,
       });

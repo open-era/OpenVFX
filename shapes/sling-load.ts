@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const slingLoad = defineShape({
   name: 'sling-load',
   about: 'A riveted I-section and two basket slings, swinging as one about a pinned eye.',
-  params: { reach: 2.5, angle: 0, lengthX: 1.9, halfDepth: 0.3, drop: 2.35, anchorX: 1.25, band: 0.15, bays: 5, part: 0 },
+  params: { reach: 2.5, angle: 0, lengthX: 1.9, halfDepth: 0.3, drop: 2.35, anchorX: 1.25, band: 0.15, bays: 5, part: 0, inner: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 pivot = uv * p_reach - vec2(0.0, 1.05);
   float ca = cos(p_angle);
@@ -34,7 +34,8 @@ export const slingLoad = defineShape({
     float face = (y < 0.0 ? -lip : lip) / h;
     paint = mix(c0, c1, smoothstep(-0.11, 0.1, face));
     float glint = 1.0 - smoothstep(0.04, 0.32, abs(local.x / len - 2.2 * p_angle + 0.13));
-    paint = mix(paint, c2, (0.49 + glint * 0.51) * smoothstep(0.03, 0.11, face));
+    float rim = mix(0.49 + glint * 0.51, 0.14 + glint * 0.18, p_inner);
+    paint = mix(paint, c2, rim * smoothstep(0.03, 0.11, face));
   } else if (p_part < 2.5) {
     // Mirror about the load centreline. A taut leg turns into a vertical wrap at the top flange.
     vec2 endPt = vec2(p_anchorX, h);

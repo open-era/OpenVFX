@@ -35,9 +35,12 @@ export default defineEffect({
     const close = { size: keys([0, 1], [0.22, 0.88], [0.74, 0], [1, 0]) };
     const motion = fx.reduced ? 0.1 : 1;
     const names = ['pool', 'masonry', 'vaultShade', 'lampShadow', 'wickLight'] as const;
+    // The lit wall stands at the back; its vault shade lies on it; the hanging lamp swings in front with its flame.
+    const depths = [-0.16, -0.15, -0.135, 0.06, 0.068];
+    const span = radius * Math.sqrt(fx.intensity);
     names.forEach((name, pass) => {
       fx.shape(lampProjection, {
-        name, size: radius * Math.sqrt(fx.intensity), close, glow: 0,
+        name, size: span, close, glow: 0, facing: 'upright', pos: [0, 0, depths[pass]! * span],
         color: 'primary', color2: 'secondary', color3: 'accent',
         p: { pass, phase, swing: swing * motion, lamp: size, drop, cycles: fx.reduced ? 1 : Math.round(cycles),
           bend, ribs, flame, motion },

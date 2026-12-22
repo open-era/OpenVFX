@@ -29,6 +29,7 @@ export default defineEffect({
     emerald: { about: 'A broad green aurora hangs behind a slow bank of the ship.', colors: ['#40ff82', '#098864', '#bdff83', '#e2ffed'], params: { width: 0.48, spread: 0.79, bend: 1.12, travel: 0.65 } },
     needle: { about: 'A fast blue interceptor leaves a narrow track with just a few specks.', colors: ['#50bcff', '#3544bd', '#7ffffc'], speed: 1.32, params: { bend: 0.18, count: 9, width: 0.18, radius: 0.26, spread: 0.22 } },
     starNursery: { about: 'A short violet arc dissolves slowly into a dense cloud of gold stars.', colors: ['#bd83ff', '#6033aa', '#ffce60'], speed: 0.82, params: { length: 2.85, count: 34, spread: 0.84, radius: 0.52 } },
+    starArcs: { about: 'Long, deeply curved silver and gold arcs packed with bright star grains keep lengthening across the sky.', colors: ['#fff1c4', '#8fc9ff', '#ffffff', '#ffd166'], glow: 1.15, params: { length: 4.9, bend: 1.25, spread: 0.8, count: 35, radius: 0.52, width: 0.24, travel: 0.66 } },
   },
   build(fx) {
     const { length, bend, width, spread, travel, count, radius } = fx.p as Record<'length' | 'bend' | 'width' | 'spread' | 'travel' | 'count' | 'radius', number>;

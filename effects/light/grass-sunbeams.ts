@@ -28,6 +28,7 @@ function meadow(calm: boolean) {
     const gaps = Array.from({ length: n }, (_, i) => {
       const phase = fx.rand.range(0, TAU);
       const x = span * ((i + fx.rand.range(0.35, 0.65)) / n * 1.76 - 0.74);
+      const z = span * fx.rand.range(-0.34, 0.34);
       const breadth = width * fx.rand.range(0.77, 1.17);
       const length = height * fx.rand.range(0.8, 1);
       const foot = (u: number) => x + motion * 0.09 * Math.sin(TAU * u + phase);
@@ -37,39 +38,46 @@ function meadow(calm: boolean) {
         const shade = 0.5 + 0.31 * Math.sin(3 * t + phase) + 0.19 * Math.sin(7 * t - phase * 2);
         return 1 - flicker * (0.18 + motion * (shade - 0.18));
       };
-      return { foot, breadth, length, opening };
+      return { foot, z, breadth, length, opening };
     });
 
-    for (const { foot, breadth, length, opening } of gaps) {
+    for (const { foot, z, breadth, length, opening } of gaps) {
       const lean = slant * length / height;
       const box = 0.5 * lean + 2.15 * breadth;
       fx.shape(meadowShaft, {
-        name: 'shafts', pos: u => [(foot(u) - lean * 0.5) * k, (0.09 + length * 0.5) * k],
-        size: [box * k, length * 0.5 * k], color: 'gold', color2: 'accent', color3: 'secondary',
+        name: 'shafts', pos: u => [(foot(u) - lean * 0.5) * k, (0.09 + length * 0.5) * k, z * k],
+        size: [box * k, length * 0.5 * k], facing: 'upright', color: 'gold', color2: 'accent', color3: 'secondary',
         glow: 0.72, p: { lean: lean * 0.5 / box, width: breadth / box, opening },
         close: { p: { opening: keys([0, 1], [0.66, 0], [1, 0]) }, alpha: keys([0, 1], [0.68, 0], [1, 0]) },
       });
       fx.shape(disc, {
-        name: 'sunspots', pos: u => [foot(u) * k, 0.12 * k],
+        name: 'sunspots', pos: u => [foot(u) * k, 0.12 * k, z * k],
         size: [u => breadth * (0.63 + opening(u) * 1.85) * k, u => (0.075 + 0.18 * opening(u)) * k],
-        color: 'primary', color2: 'gold', p: { radius: 0.52, hole: -0.1, bloom: 0.36 },
+        facing: 'floor', color: 'primary', color2: 'gold', p: { radius: 0.52, hole: -0.1, bloom: 0.36 },
         alpha: flat ? 1 : u => 0.32 + 0.46 * opening(u), glow: 0.67, close,
       });
     }
 
-    // Each tuft fans out from a single root. Its brightest blade catches its nearest gap.
+    // Each tuft fans out in 3D from a single root. Its brightest blade catches its nearest gap.
     for (let i = 0; i < 11; i++) {
       const x = span * (i - 5) / 5 + fx.rand.range(-0.06, 0.06);
       const y = fx.rand.range(-0.09, 0.08);
+      const tuftZ = span * fx.rand.range(-0.42, 0.42);
       const phase = x * 1.7 + fx.rand.range(-0.36, 0.36);
       const gap = gaps.reduce((a, b) => Math.abs(a.foot(0) - x) < Math.abs(b.foot(0) - x) ? a : b);
       for (let j = -1; j <= 1; j++) {
         const reach = bladeHeight * fx.rand.range(0.56, 1.05) * (j === 0 ? 1 : 0.75);
         const lean = j * fx.rand.range(0.19, 0.36) + fx.rand.range(-0.12, 0.12);
+        const zLean = (j === 0 ? 0.08 : j * 0.22) * bladeHeight + fx.rand.range(-0.1, 0.1) * bladeHeight;
         const thick = fx.rand.range(0.15, 0.22);
-        const blade = (s: number, u: number): readonly [number, number] => {
+        const blade = (s: number, u: number): readonly [number, number, number] => {
           const wind = sway * motion * Math.sin(TAU * u + phase + s * 0.58);
-          return [(x + s * (lean * (0.35 + s * 0.65) + s * wind)) * k, (y + reach * s) * k];
+          const zWind = sway * motion * 0.42 * Math.cos(TAU * u + phase + s * 0.58);
+          return [
+            (x + s * (lean * (0.35 + s * 0.65) + s * wind)) * k,
+            (y + reach * s) * k,
+            (tuftZ + s * (zLean * (0.35 + s * 0.65) + s * zWind)) * k,
+          ];
         };
         fx.ribbon({
           name: 'grass', path: blade, width: thick * k, segments: 6,

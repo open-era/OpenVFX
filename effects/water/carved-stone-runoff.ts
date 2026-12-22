@@ -7,9 +7,27 @@ type Params = 'size' | 'streams' | 'width' | 'meander' | 'soak' | 'length' | 'pe
 function runoff(fx: Fx<Params>, calm: boolean): void {
   const p = fx.p;
   const close = { size: keys([0, 1], [0.32, 0.86], [0.77, 0], [1, 0]) };
-  const face = { size: p.size, dur: fx.duration, close, glow: 0 };
+  const ribbonFade = keys([0, 1], [0.28, 0], [1, 0]);
+  const ribbonClose = { size: ribbonFade, alpha: ribbonFade };
+  const face = { size: p.size, dur: fx.duration, close, glow: 0, facing: 'upright' as const };
+  // Chamfered rear stone slab edge matching rainRelief's octagonal outline behind the front face.
+  const corners: readonly (readonly [number, number])[] = [
+    [-0.59, -0.73], [0.59, -0.73], [0.72, -0.59], [0.72, 0.59],
+    [0.59, 0.73], [-0.59, 0.73], [-0.72, 0.59], [-0.72, -0.59],
+  ];
+  fx.ribbon({
+    name: 'stone', dur: fx.duration, segments: 32, taper: () => 1,
+    color: ['secondary', 'secondary'], glow: 0, close: ribbonClose,
+    width: 0.14 * p.size,
+    path: (s) => {
+      const idx = Math.min(7, Math.floor(s * 8));
+      const f = s * 8 - idx;
+      const [ax, ay] = corners[idx]!, [bx, by] = corners[(idx + 1) % 8]!;
+      return [(ax + (bx - ax) * f) * p.size, (ay + (by - ay) * f) * p.size, -0.11 * p.size];
+    },
+  });
   fx.shape(rainRelief, {
-    ...face, name: 'stone', color: 'primary', color2: 'accent', color3: 'secondary',
+    ...face, name: 'stone', pos: [0, 0, -0.04 * p.size], color: 'primary', color2: 'accent', color3: 'secondary',
     p: { petals: Math.round(p.petals), radius: p.carving, grain: p.grain, neutral: fx.recoloured('stone') ? 0 : 0.73 },
   });
 
@@ -24,10 +42,10 @@ function runoff(fx: Fx<Params>, calm: boolean): void {
     phase: (u: number) => start + cycles * u,
   };
   fx.shape(stoneRunlets, {
-    ...face, name: 'wetTracks', color: 'secondary', color2: 'primary', p: { ...channels, film: 0, neutral: fx.recoloured('wetTracks') ? 0 : 0.82 },
+    ...face, name: 'wetTracks', pos: [0, 0, 0.02 * p.size], color: 'secondary', color2: 'primary', p: { ...channels, film: 0, neutral: fx.recoloured('wetTracks') ? 0 : 0.82 },
   });
   fx.shape(stoneRunlets, {
-    ...face, name: 'rivulets', color: 'primary', color2: 'accent', color3: 'core', p: { ...channels, film: 1 },
+    ...face, name: 'rivulets', pos: [0, 0, 0.06 * p.size], color: 'primary', color2: 'accent', color3: 'core', p: { ...channels, film: 1 },
   });
   fx.sound('rain', { loop: true, volume: Math.min(0.65, 0.055 * channels.count) });
 }

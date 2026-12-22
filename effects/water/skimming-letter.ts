@@ -27,6 +27,7 @@ export default defineEffect({
     express: { about: 'A small express letter flicks up spray on a fast, low pass.', speed: 1.35, params: { reach: 2.6, paper: 0.67, count: 4, lift: 0.22, spray: 10 } },
     loveNote: { about: 'A large pink note takes two lazy bounds over still water.', colors: ['#ff9fb5','#8a2852','#fc497b','#fff0d9'], speed: 0.85, params: { paper: 1.05, count: 2, lift: 0.85, radius: 1.19 } },
     glassLake: { about: 'A silent-looking glide leaves broad blue rings without spray.', colors: ['#4ddaf9','#2247ac','#5b8fff','#ecffff'], params: { depth: 0.43, radius: 1.34, linger: 0.78, lift: 0.21 }, parts: { spray: { off: true } } },
+    clothSkim: { about: 'A broad linen sheet grazes the lake and kicks up a heavy fan of spray.', colors: ['#f2e7cf','#33657a','#66c2d4','#fffaf0'], speed: 1.28, params: { paper: 1.06, lift: 0.18, count: 4, spray: 11, reach: 2.35, radius: 0.98, depth: 0.28, linger: 0.54 }, parts: { letter: { size: 1.12 }, spray: { size: 1.22 } } },
   },
   build(fx) {
     const { reach, paper, lift, count, radius, depth, linger, spray } = fx.p as Record<'reach' | 'paper' | 'lift' | 'count' | 'radius' | 'depth' | 'linger' | 'spray', number>;

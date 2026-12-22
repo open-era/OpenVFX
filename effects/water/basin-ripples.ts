@@ -87,6 +87,11 @@ export default defineEffect({
       about: 'Wide slow ripples catch copper light in a shallow pool at dusk.',
       colors: ['#f5ac68', '#94476b', '#ffe9b8'], params: { depth: 0.47, width: 0.14, wobble: 0.036 }, speed: 0.72,
     },
+    moltenCopper: {
+      about: 'Drip rings spread slowly across a glowing basin of molten copper.',
+      colors: ['#ff6a14', '#7a1c08', '#ffcc55'],
+      params: { depth: 0.68, count: 4, spacing: 0.21, width: 0.145, wobble: 0.008, rim: 0.105 }, speed: 0.82, glow: 1.8,
+    },
   },
   build(fx) { ripple(fx, false); },
   reduced(fx) { ripple(fx, true); },

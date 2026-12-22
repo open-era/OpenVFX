@@ -138,6 +138,11 @@ export default defineEffect({
       colors: ['#7aa8ff', '#3a5fd0', '#dbe6ff'],
       params: { glow: 0.2, grid: 0.15, band: 0.25, motes: 0, width: 0.025, pulse: 0.9 },
     },
+    shieldBar: {
+      about: 'A wide, low bar of glowing hex cells that fast bright waves rebuild from the middle out.',
+      colors: ['#4dffd9', '#1a8cff', '#e6fffb'],
+      params: { cell: 0.34, radius: 3.5, height: 0.8, width: 0.04, pulse: 3, waves: 2, band: 0.34, glow: 1.9, grid: 0.65, motes: 0 },
+    },
   },
   build(fx) {
     field(fx, false);

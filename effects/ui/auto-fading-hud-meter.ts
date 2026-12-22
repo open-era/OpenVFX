@@ -41,6 +41,21 @@ export default defineEffect({
       colors: ['#ffc046', '#b95933', '#fff49a'],
       params: { cells: 8, level: 1, height: 0.74, gap: 0.25, marker: 0.23 },
     },
+    manaDrain: {
+      about: 'A full blue arcane mana bar whose cells go dark one by one from right to left as the pool drains out.',
+      colors: ['#4fc3ff', '#1b3f8c', '#c9f6ff'],
+      reverse: true, speed: 0.55,
+      parts: {
+        frame: { speed: 0.13 }, track: { speed: 0.13 }, charge: { speed: 0.13 },
+        pointer: { speed: 0.13 }, timer: { speed: 0.13 },
+      },
+      params: { cells: 12, level: 1, span: 4.0, height: 0.62, gap: 0.22, idle: 1.5 },
+    },
+    halfMark: {
+      about: 'A violet ten-cell boost bar whose broad pointer holds a marker at exactly half full.',
+      colors: ['#b46bff', '#402a7a', '#f2dcff'],
+      params: { cells: 10, level: 0.5, span: 4.4, height: 0.58, gap: 0.16, marker: 0.24, idle: 1.4 },
+    },
   },
   build(fx) {
     const { level, cells, span, height, gap, idle, marker } = fx.p as Record<

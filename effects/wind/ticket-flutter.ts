@@ -25,12 +25,18 @@ function crossing(calm: boolean) {
       const beat = (u: number) => phase + TAU * u * rate;
       const offset = calm ? fx.rand.range(-0.86, 0.86) : 0;
       const stock = (depth + Math.floor(i / 3)) % 3;
+      const zBase = (depth - 1) * 0.78;
+      const yaw = Math.sin(phase * 1.3 + i) * 0.52 * motion;
+      const pitch = Math.cos(tilt * 2.1 + i * 1.7) * 0.28 * motion;
+      const nz = Math.sqrt(Math.max(0.25, 1 - yaw * yaw - pitch * pitch));
       fx.shape(flutterTicket, {
         name: depth === 2 ? 'nearTickets' : depth === 1 ? 'middleTickets' : 'farTickets',
         at, dur, glow: 0,
         size: u => radius * life(u),
         pos: u => [offset + reach * motion * (2 * u - 1 + 0.045 * Math.sin(beat(u))),
-          y + sway * motion * Math.sin(beat(u) * 0.72)],
+          y + sway * motion * Math.sin(beat(u) * 0.72),
+          zBase + sway * motion * 0.65 * Math.cos(beat(u) * 0.6)],
+        facing: [yaw, pitch, nz],
         rot: u => tilt + motion * (0.53 * Math.cos(beat(u) * 0.72) + 0.29 * Math.sin(beat(u))),
         color: stock === 2 ? 'secondary' : stock === 1 ? 'accent' : 'primary',
         color2: stock === 2 ? 'primary' : 'secondary',

@@ -294,6 +294,8 @@ export default defineEffect({
   id: 'wind.tornado',
   title: 'Tornado',
   category: 'wind',
+  kind: 'vortex',
+  objects: [],
   use: 'A violent spinning funnel of wind stands on the ground, kicking up floor dust and orbiting debris; place it at the foot of the twister and stop it when the storm dissipates.',
   find: {
     en: ['tornado', 'twister', 'whirlwind', 'cyclone', 'wind funnel', 'vortex', 'dust devil', 'storm funnel', 'gale'],
@@ -346,6 +348,21 @@ export default defineEffect({
       colors: ['#56d4ff', '#1b4f8c', '#e6fbff'],
       speed: 0.75,
       params: { flare: 1.35, streaks: 1.6, dust: 1.3, spin: 0.8 },
+    },
+    wavingDust: {
+      about: 'A loose waving dust plume that bends hard from side to side like a fan\'s sweep, pale sand with a light floor skirt and no storm crown.',
+      colors: ['#c49456', '#6a4a28', '#ffdca0'],
+      glow: 0.9,
+      speed: 0.8,
+      params: { height: 5.8, width: 0.6, flare: 0.55, sway: 0.85, spin: 1.3, streaks: 0.7, dust: 1.0, debris: 0.9 },
+      parts: { crown: { off: true } },
+    },
+    sandWake: {
+      about: 'A broad sandy wake trailing behind the twister: a wide pale funnel dragging a heavy wall of rolling sand off to one side.',
+      colors: ['#e6b96b', '#8a5a2a', '#fff0c2'],
+      glow: 0.85,
+      params: { height: 5.2, width: 1.6, flare: 1.35, spin: 0.85, sway: 0.5, dust: 2, streaks: 1.5, debris: 1.5 },
+      parts: { baseDust: { offset: [-2.5, 0], size: 1.4, stretch: [1.1, 1.3], glow: 0.75 } },
     },
   },
   build(fx) {

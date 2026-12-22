@@ -50,8 +50,10 @@ export default defineEffect({
     for (let i = n - 1; i >= 0; --i) {
       const dx = (fx.rand.next() - 0.5) * 0.088;
       const phase = fx.rand.next() * 6.28;
+      const dz = Math.sin(phase * 1.7) * 0.032;
       fx.shape(dumplingSkin, {
-        name: 'stack', size: [width, scale], pos: u => [dx * scale(u), -i * thickness * scale(u)],
+        name: 'stack', facing: 'floor', size: [width, scale],
+        pos: u => [dx * scale(u), -i * thickness * scale(u), dz * scale(u)],
         color: 'core', color2: 'primary', color3: 'secondary', glow: 0,
         p: { depth, phase, lip },
       });
@@ -63,12 +65,12 @@ export default defineEffect({
       return bend * g * smooth(t * 2.1) * (1 - 0.88 * smooth((t - 0.63) / 0.37)) * (calm ? 0.5 : 1);
     };
     fx.shape(dumplingSkin, {
-      name: 'wrapper', size: [width, scale], glow: 0,
+      name: 'wrapper', facing: 'floor', size: [width, scale], glow: 0,
       color: 'core', color2: 'primary', color3: 'secondary',
       pos: u => {
         const t = slide(u);
         const drop = g * (n * thickness * smooth((t - 0.46) / 0.54)) + curl(u) * 0.5;
-        return [r * (travel * t + 0.14 * Math.tanh(fx.look.wind / 12) * t * t), r * (thickness - drop - 0.32 * t)];
+        return [r * (travel * t + 0.14 * Math.tanh(fx.look.wind / 12) * t * t), r * (thickness - drop - 0.32 * t), 0];
       },
       p: { depth, phase: grain, lip, loose: 1, bend: curl, hinge: u => 1 - travel * slide(u) },
     });
@@ -76,6 +78,7 @@ export default defineEffect({
       name: 'flour', at: 0.13 + slideTime * 0.32, emit: slideTime * 0.38,
       count: flour * fx.intensity, life: [0.26, 0.49], sprite: 'mote',
       from: { shape: 'line', from: [0.12 * r, -depth * r], to: [0.58 * r, -depth * r * 0.92] },
+      depthOffset: p => (p.r[0] - 0.5) * 0.64 * r,
       speed: [0.22 * r, 1.08 * r], dir: 0.2, spread: 1.45, gravity: 5.3 * r, drag: 1.5,
       size: [0.022 * r, 0.053 * r], sizeOver: u => 1 - u * u, color: ['core', 'primary', 'secondary'], glow: 0.08,
     });

@@ -42,23 +42,31 @@ export default defineEffect({
     // All artwork shares one frame, so the silk masks the ink even as the display leaves.
     const frame = (u: number) => span * ease.outCubic(clamp01(u / 0.125)) * (1 - ease.in(clamp01((u - 0.74) / 0.21)));
     const scale = (n: number) => (u: number) => frame(u) * n;
-    fx.shape(silkMount, {
-      name: 'mount', dur: duration, size: [frame, scale(0.89)],
-      color: 'core', color2: 'secondary', color3: 'accent', glow: 0, p: { grain: phase },
-    });
+    // Stack the mount, brush inscription, seal and parting curtains in upright 3D shadowbox depth.
+    for (const zStep of [-0.14, -0.07, 0]) {
+      fx.shape(silkMount, {
+        name: 'mount', dur: duration, facing: 'upright', pos: u => [0, 0, zStep * frame(u)],
+        size: [frame, scale(0.89)],
+        color: 'core', color2: 'secondary', color3: 'accent', glow: 0, p: { grain: phase },
+      });
+    }
     fx.shape(eternityBrush, {
-      name: 'calligraphy', dur: duration, size: scale(lettering), color: 'secondary', color2: 'primary', glow: 0,
+      name: 'calligraphy', dur: duration, facing: 'upright', pos: u => [0, 0, 0.018 * frame(u)],
+      size: scale(lettering), color: 'secondary', color2: 'primary', glow: 0,
       p: { weight: pressure, lean },
     });
     fx.shape(silkChop, {
-      name: 'seal', dur: duration, size: scale(2 * stamp), rot: fx.rand.range(-0.12, 0.03),
-      pos: u => [-0.464 * frame(u), -0.518 * frame(u)], color: 'accent', color2: 'secondary', glow: 0,
+      name: 'seal', dur: duration, facing: 'upright', size: scale(2 * stamp), rot: fx.rand.range(-0.12, 0.03),
+      pos: u => [-0.464 * frame(u), -0.518 * frame(u), 0.036 * frame(u)], color: 'accent', color2: 'secondary', glow: 0,
     });
-    fx.shape(silkWings, {
-      name: 'silk', dur: duration, size: frame, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { gap: reveal, pleats: Math.round(folds), gather, shine: sheen, phase,
-        sway: u => calm ? 0 : 0.041 * Math.sin(Math.PI * travel(u)) * Math.sin(8 * travel(u) + phase) },
-    });
+    for (const zStep of [0.1, 0.14, 0.18]) {
+      fx.shape(silkWings, {
+        name: 'silk', dur: duration, facing: 'upright', pos: u => [0, 0, zStep * frame(u)],
+        size: frame, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { gap: reveal, pleats: Math.round(folds), gather, shine: sheen, phase,
+          sway: u => calm ? 0 : 0.041 * Math.sin(Math.PI * travel(u)) * Math.sin(8 * travel(u) + phase) },
+      });
+    }
     fx.sound('whoosh', { at: 0.095 * duration, volume: 0.33, pitch: 1.18 - opening * 0.6 });
     fx.sound('sparkle', { at: (0.095 + opening) * duration, volume: 0.21, pitch: 0.86 });
     fx.signal('revealed', (0.095 + opening) * duration);

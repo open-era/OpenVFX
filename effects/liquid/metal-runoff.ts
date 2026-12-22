@@ -17,20 +17,31 @@ function drain(fx: Builder, calm: boolean) {
   const retreat = (u: number) => -0.22 + (calm ? 1.45 : 2.02)*slide((u-lag)/0.49);
   const p = { span, lobes: fingers, depth: depth*(calm ? 0.55 : 1), shine: gloss, advance, retreat };
   const dur = 1.8;
+  const slabDepth = 0.2 + fx.rand.range(-0.02, 0.02);
+  const backScale = (f: number) => (u: number) => size(u) * f;
+  const plateColors = { color: 'secondary', color2: 'accent', color3: 'core' } as const;
+  const plateParams = { pass: 0, span, steel: fx.recoloured('plate') ? 0 : 0.88 };
+  for (const [z, f] of [[-slabDepth, 0.99], [-slabDepth * 0.72, 0.992], [-slabDepth * 0.44, 0.995], [-slabDepth * 0.18, 0.998]] as const) {
+    fx.shape(metalRunoff, {
+      name: 'plate', dur, size: backScale(f), pos: [0, 0, z], facing: 'upright', ...plateColors, glow: 0, p: plateParams,
+    });
+  }
   fx.shape(metalRunoff, {
-    name: 'plate', dur, size, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
-    p: { pass: 0, span, steel: fx.recoloured('plate') ? 0 : 0.88 },
+    name: 'plate', dur, size, pos: [0, 0, 0], facing: 'upright', ...plateColors, glow: 0, p: plateParams,
   });
   fx.shape(metalRunoff, {
-    name: 'film', dur, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+    name: 'film', dur, size, pos: [0, 0, 0.032], facing: 'upright',
+    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { ...p, pass: 1 },
   });
   fx.shape(metalRunoff, {
-    name: 'reflections', dur, size, color: 'core', color2: 'accent', color3: 'primary', glow: 0.2,
+    name: 'reflections', dur, size, pos: [0, 0, 0.06], facing: 'upright',
+    color: 'core', color2: 'accent', color3: 'primary', glow: 0.2,
     p: { ...p, pass: 2 },
   });
   fx.shape(metalRunoff, {
-    name: 'beads', dur, size, color: 'primary', color2: 'accent', color3: 'core', glow: 0,
+    name: 'beads', dur, size, pos: [0, 0, 0.088], facing: 'upright',
+    color: 'primary', color2: 'accent', color3: 'core', glow: 0,
     p: { ...p, pass: 3, drops: Math.max(1, Math.round(drops*k)), bead },
   });
   fx.sound('hit', { at: 0, volume: 0.16 });
@@ -47,7 +58,7 @@ export default defineEffect({
   },
   events: ['hit.heavy'],
   timing: 'once', duration: 1.8, extent: 1.65, extentMax: 1.8,
-  kind: 'creep', objects: ['plate'], elemental: true,
+  kind: 'liquid', objects: ['plate'], elemental: true,
   params: {
     span: { default: 0.83, min: 0.54, max: 0.96, about: 'Half width of the wet face relative to its frame.' },
     fingers: { default: 4, min: 2, max: 8, about: 'Number of scallops along the travelling waterline.' },
@@ -72,6 +83,24 @@ export default defineEffect({
       about: 'Thick amber oil crawls down a narrow plate and sheds a few heavy beads.',
       speed: 0.68, params: { span: 0.61, fingers: 2, depth: 0.28, drops: 4, bead: 0.09, lag: 0.37 },
       colors: ['#d57c13', '#773712', '#ffe985'],
+    },
+    windshield: {
+      about: 'Clear water trickles down a transparent windscreen in many narrow glassy streams with clinging droplets.',
+      params: { span: 0.7, fingers: 8, depth: 0.29, drops: 14, bead: 0.055, gloss: 1.45 },
+      parts: { plate: { off: true }, film: { opacity: 0.84 } },
+      colors: ['#3fbfee', '#0b5c8f', '#e6fbff'],
+    },
+    tubSlosh: {
+      about: 'A broad wave of pale water surges up over a white porcelain tub rim and slides back, leaving a few clinging drops.',
+      speed: 0.68,
+      params: { span: 0.96, fingers: 3, depth: 0.24, lag: 0.17, gloss: 1.3, drops: 5, bead: 0.082 },
+      parts: {
+        plate: { colors: ['#ffffff', '#e6f1f4', '#ffffff'], brightness: 1.45, rotation: Math.PI },
+        film: { rotation: Math.PI },
+        reflections: { rotation: Math.PI },
+        beads: { rotation: Math.PI },
+      },
+      colors: ['#63cdf2', '#1e82b8', '#f0fdff'],
     },
   },
   build(fx) { drain(fx, false); },

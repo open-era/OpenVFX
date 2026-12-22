@@ -17,25 +17,25 @@ function projection(calm: boolean): Parameters<typeof defineEffect>[0]['build'] 
     const frame = { size: 1.25 * k, close };
     const pool = { aim, radius, depth };
     fx.shape(lampShaft, {
-      ...frame, name: 'beam', glow: .36,
+      ...frame, pos: [0, 0, -0.04], facing: 'upright', name: 'beam', glow: .36,
       color: fx.recoloured('beam') ? 'primary' : 'gold', color2: 'secondary', color3: fx.recoloured('beam') ? 'accent' : 'core',
       p: { aim, radius, shade, power },
     });
     fx.shape(lampFootprint, {
-      ...frame, name: 'pool', color: fx.recoloured('pool') ? 'primary' : 'gold',
+      ...frame, pos: [0, 0, 0], facing: 'upright', name: 'pool', color: fx.recoloured('pool') ? 'primary' : 'gold',
       color2: 'secondary', color3: fx.recoloured('pool') ? 'accent' : 'core', glow: .18,
       p: { ...pool, power, tinted: fx.recoloured('pool') ? 1 : 0 },
     });
     // The light travels farther than the projected bars, as if a grille stood between lamp and floor.
     fx.shape(lampGrille, {
-      ...frame, name: 'lattice', color: 'secondary', color2: 'primary',
+      ...frame, pos: [0, 0, 0.055], facing: 'upright', name: 'lattice', color: 'secondary', color2: 'primary',
       p: { ...pool, count, bar, skew, shift: u => .68 * aim(u) / radius },
     });
     fx.shape(lampGlass, {
-      ...frame, name: 'bulb', color: fx.recoloured('bulb') ? 'primary' : 'gold', color2: 'core', glow: .7, p: { shade, power },
+      ...frame, pos: [0, 0, 0.02], facing: 'upright', name: 'bulb', color: fx.recoloured('bulb') ? 'primary' : 'gold', color2: 'core', glow: .7, p: { shade, power },
     });
     fx.shape(lampHood, {
-      ...frame, name: 'shade', color: fx.recoloured('shade') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent', p: { shade },
+      ...frame, pos: [0, 0, 0.06], facing: 'upright', name: 'shade', color: fx.recoloured('shade') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent', p: { shade },
     });
     fx.sound('click', { volume: .25, pitch: .84 });
   };

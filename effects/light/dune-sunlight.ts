@@ -53,6 +53,13 @@ export default defineEffect({
       params: { height: 1.23, ripples: 4, count: 5, sparkle: 1.35, cycles: 5, radius: 0.08 },
       parts: { rays: { off: true } },
     },
+    goldSlide: {
+      about: 'Dense gold sparkles shimmer down a rippled gold dune under a small low sun.',
+      colors: ['#ffd54a', '#8f5410', '#ffbb00', '#fff3c4'],
+      glow: 1.5,
+      params: { height: 1.1, ripples: 12, count: 14, sparkle: 1.35, cycles: 6, radius: 0.1, spread: 0.84 },
+      parts: { rays: { off: true } },
+    },
   },
   build(fx) { draw(fx, 0); },
   reduced(fx) { draw(fx, 1); },
@@ -68,20 +75,21 @@ function draw(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
       height: p.height!, ripples: p.ripples!, count: p.count!, sparkle: p.sparkle!,
       cycles: calm ? 1 : Math.round(p.cycles!), calm, flat,
     };
+    const skyDepth = 0.56 + fx.rand.range(-0.04, 0.04);
     fx.shape(duneSun, {
-      name: 'rays', dur: 4, size, color: 'accent', color2: 'gold', glow: 0.42,
+      name: 'rays', dur: 4, pos: [0, 0, -skyDepth + 0.14], facing: 'upright', size, color: 'accent', color2: 'gold', glow: 0.42,
       p: { ...sun, layer: 1 }, close,
     });
     fx.shape(duneSun, {
-      name: 'sun', dur: 4, size, color: 'gold', color2: fx.recoloured('sun') ? 'core' : 'gold', glow: 0.18,
+      name: 'sun', dur: 4, pos: [0, 0, -skyDepth], facing: 'upright', size, color: 'gold', color2: fx.recoloured('sun') ? 'core' : 'gold', glow: 0.18,
       p: { ...sun, layer: 0 }, close,
     });
     fx.shape(duneLight, {
-      name: 'dune', dur: 4, size, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'dune', dur: 4, pos: [0, 0, 0], facing: 'upright', size, color: 'gold', color2: 'secondary', color3: 'accent', glow: 0,
       p: { ...sand, layer: 0 }, close,
     });
     fx.shape(duneLight, {
-      name: 'glints', dur: 4, size, color: 'primary', color2: fx.recoloured('glints') ? 'core' : 'light', glow: 0.62,
+      name: 'glints', dur: 4, pos: [0, 0, 0.07], facing: 'upright', size, color: 'primary', color2: fx.recoloured('glints') ? 'core' : 'light', glow: 0.62,
       p: { ...sand, layer: 1 }, close,
     });
     fx.sound('chime' as Parameters<typeof fx.sound>[0], {});

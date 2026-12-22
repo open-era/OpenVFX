@@ -42,18 +42,21 @@ function cardsRow(calm: boolean) {
       return (1 - x) * (1 - x);
     };
 
-    fx.shape(cardRow, {
-      name: 'cards', dur: D,
-      pos: [0, 0],
-      size: [cardHalfW, cardHalfH],
-      alpha: exitAlpha,
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.12,
-      p: {
-        count: n, pitch, w, h, halfW: cardHalfW, halfH: cardHalfH,
-        t0, sweep, xs: xStart, xe: xEnd, stagger: calm ? 0 : 0.012,
-        fade: exitShrink, stripes, weight: 0.2,
-      },
-    });
+    // Upright row of thick cards with proud padlock badges and a hovering scanline beam.
+    for (const z of [-0.1, -0.05, 0]) {
+      fx.shape(cardRow, {
+        name: 'cards', dur: D,
+        pos: [0, 0, z], facing: 'upright',
+        size: [cardHalfW, cardHalfH],
+        alpha: exitAlpha,
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: z === 0 ? 0.12 : 0,
+        p: {
+          count: n, pitch, w, h, halfW: cardHalfW, halfH: cardHalfH,
+          t0, sweep, xs: xStart, xe: xEnd, stagger: calm ? 0 : 0.012,
+          fade: exitShrink, stripes, weight: 0.2,
+        },
+      });
+    }
 
     const beamStart = 0.10;
     const beamLead = 0.02;
@@ -81,7 +84,8 @@ function cardsRow(calm: boolean) {
 
     fx.shape(scanBeam, {
       name: 'scanline', at: beamStart, dur: calm ? D - beamStart : beamDur,
-      pos: (u: number): [number, number] => [beamX(u), 0],
+      pos: (u: number): [number, number, number] => [beamX(u), 0, 0.09],
+      facing: 'upright',
       size: [beamHalfW, beamHalfH],
       alpha: beamAlpha,
       color: 'core', color2: 'accent', color3: 'primary', glow: 0.7,
@@ -90,7 +94,7 @@ function cardsRow(calm: boolean) {
 
     fx.shape(lockRow, {
       name: 'locks', dur: D,
-      pos: [0, 0],
+      pos: [0, 0, 0.05], facing: 'upright',
       size: [lockHalfW, lockHalfH],
       alpha: exitAlpha,
       color: 'core', color2: 'accent', color3: 'primary', glow: 0.45,
@@ -110,6 +114,7 @@ function cardsRow(calm: boolean) {
         count: Math.max(1, Math.round(glintCount * fx.intensity)),
         life: [0.22, 0.42],
         from: { shape: 'point', at: [x, 0] },
+        depthOffset: 0.08,
         speed: [0.8, 2.0], drag: 3.2,
         size: [0.05, 0.095], aspect: [1.8, 3.1], rot: 'velocity',
         color: ['core', 'accent', 'primary'],

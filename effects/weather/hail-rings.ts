@@ -878,6 +878,11 @@ export default defineEffect({
       glow: 1.3,
       pitch: 0.9,
     },
+    screenRipples: {
+      about: 'A broad field of smaller hailstones bouncing gently so wide, slow rings spread right across the screen at every strike.',
+      params: { area: 9, density: 1.7, stoneSize: 0.95, ringSize: 1.85, ringDuration: 0.68, bounce: 0.58, droplets: 4, mist: 0.25 },
+      pitch: 1.06,
+    },
   },
   build(fx) {
     make(fx, false);

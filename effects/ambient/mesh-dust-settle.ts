@@ -42,7 +42,7 @@ export default defineEffect({
     const flat = fx.look.solid > 0;
     const show = (u: number) => ease.smooth(clamp01(u * 16)) * ease.smooth(clamp01((0.965 - u) * 8));
     fx.shape(dustScreen, {
-      name: 'mesh', size: [u => radius * show(u), u => depth * show(u)],
+      name: 'mesh', pos: [0, 0, 0], facing: 'upright', size: [u => radius * show(u), u => depth * show(u)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { cells, gauge, neutral: fx.recoloured('mesh') ? 0 : 1 },
     });
@@ -57,6 +57,7 @@ export default defineEffect({
       const gravity = speed * drag * calm * (fine ? 0.94 : 1.29);
       fx.sim({
         name,
+        facing: 'upright',
         init(rng) {
           return Array.from({ length: total }, () => {
             const lane = rng.range(-0.83, 0.83);
@@ -122,8 +123,12 @@ export default defineEffect({
               const role = g.shade < 0.48 ? 'primary' : fine ? 'secondary' : 'accent';
               const [r, green, b] = fx.look.rgb.core;
               const value = (0.28 * r + 0.58 * green + 0.14 * b) * (0.66 + 0.33 * g.shade);
+              const zOnMesh = 0.03 + 0.02 * g.shade;
+              const zAir = Math.sin(g.phase * 1.3 + g.shade * 6.2831853 + i * 2.399963) * radius * 0.42;
+              const alt = g.stuck >= 0 ? 0 : clamp01((g.y - g.plane) / Math.max(0.2, height));
+              const z = zOnMesh + zAir * alt;
               pen.mark({
-                sprite: fine && g.stuck < 0 ? 'mote' : 'disc', x: g.x * lock, y: g.y * lock,
+                sprite: fine && g.stuck < 0 ? 'mote' : 'disc', x: g.x * lock, y: g.y * lock, z,
                 size: g.r * scale * (scatter * (1 - rest) + (flat ? 0.58 : 0.98) * rest),
                 rot: g.angle, aspect: 1 + rest * (2.12 * coating - 1),
                 color: tinted ? role : [value, value, value],

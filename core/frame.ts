@@ -186,6 +186,8 @@ export class Frame {
     if (this.lazyPaths) delete this.lazyPaths;
     if (this.skipPaths) delete this.skipPaths;
     if (this.flatParticles) delete this.flatParticles;
+    if (this.flatSolids) delete this.flatSolids;
+    if (this.spatialRibbons !== undefined) delete this.spatialRibbons;
     this.markCount = 0;
     this.vertCount = 0;
     this.items.length = 0;

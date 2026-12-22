@@ -26,6 +26,13 @@ export default defineEffect({
     diver: { about: 'A small, quick ring from a diver with a fine trail of bubbles.', speed: 1.3, params: { radius: 0.88, thickness: 0.085, count: 10, rise: 1.7 } },
     lagoon: { about: 'A broad turquoise ring viewed from above in still, shallow water.', colors: ['#42dfd3', '#1477ae', '#adfff0'], speed: 0.8, params: { depth: 0.62, radius: 1.48, roll: 0.65, rise: 1.4 } },
     froth: { about: 'A thick, restless exhale that sheds a crowd of bubbles.', params: { thickness: 0.135, ripple: 0.044, count: 30, roll: 2.3, depth: 0.36 }, particleSize: 1.25 },
+    breathCloud: {
+      about: 'A pale, slow cloud of loose bubbles drifts upward and spreads out as an underwater breath disperses.',
+      colors: ['#e4fbff', '#7fd4e8', '#ffffff', '#f4feff'],
+      speed: 0.85, intensity: 2.4, density: 2, particleSize: 2.1, glow: 2.4, gravity: 1.6, wind: 1.2,
+      params: { count: 30, radius: 1.3, rise: 2.1, depth: 0.55, ripple: 0.044, roll: 1.2 },
+      parts: { tube: { off: true }, reflections: { off: true } },
+    },
   },
   build(fx) {
     const { radius, rise, depth, thickness, roll, ripple, count } = fx.p as Record<

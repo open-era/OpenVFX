@@ -1,4 +1,4 @@
-import { defineEffect } from '../../core/index.ts';
+import { defineEffect, type Vec3 } from '../../core/index.ts';
 
 type Builder = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
 const duration = 0.75;
@@ -20,9 +20,10 @@ function draw(fx: Builder, calm: boolean) {
     0.19 * Math.sin(3 * Math.PI * u) * (1 - u) ** 2);
   const weight = (u: number) => thick * Math.pow(shrink(u), 0.7) * (flat ? end(u) ** (0.38 * p.fade!) : 1);
   const fade = (u: number) => flat ? Math.min(1, 12 * end(u)) : Math.pow(end(u), p.fade!);
-  function point(a: number, u: number, offset = 0): [number, number] {
+  const depthScale = Math.sqrt(Math.max(0, 1 - p.tilt! * p.tilt!));
+  function point(a: number, u: number, offset = 0): Vec3 {
     const r = radius * shrink(u) + offset * weight(u);
-    return [r * Math.cos(a), height(u) + r * p.tilt! * Math.sin(a)];
+    return [r * Math.cos(a), height(u) + r * p.tilt! * Math.sin(a), -r * depthScale * Math.sin(a)];
   }
 
   // A delayed lower lip peels away during the kick, not a second complete hoop.

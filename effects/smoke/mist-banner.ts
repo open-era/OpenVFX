@@ -17,7 +17,7 @@ export default defineEffect({
   },
   events: ['victory'],
   timing: 'once', duration: 2.4, extent: 2.1, extentMax: 2.55,
-  kind: 'vapour', objects: ['banner'], elemental: true,
+  kind: 'fog', objects: ['banner'], elemental: true,
   params: {
     size: { default: 1.88, min: 1.45, max: 2.23, about: 'Half-size of the raised standard in units.' },
     width: { default: 0.44, min: 0.32, max: 0.56, about: 'Cloth half-width relative to the banner size.' },
@@ -35,6 +35,14 @@ export default defineEffect({
       colors: ['#58c9fe', '#233675', '#a2fff7'], params: { width: 0.33, point: 0.47, count: 31, flutter: 0.12 } },
     rally: { about: 'A quick square flag reveal with shallow fog for a smaller victory.',
       speed: 1.4, params: { size: 1.52, radius: 1.72, depth: 0.2, rise: 0.31, point: 0.09, count: 7 } },
+    gale: { about: 'A broad storm-torn teal flag whips and snaps through a deep bank of pale fog.',
+      colors: ['#2f7f8f', '#16303a', '#d6f0ea', '#f7fffd'], speed: 1.3,
+      params: { width: 0.5, flutter: 0.14, rise: 0.34, radius: 2.5, depth: 0.43, count: 30 } },
+    glacier: { about: 'An orange standard lowers and vanishes into closing ice-blue mist as the play rewinds.',
+      reverse: true, speed: 0.95,
+      colors: ['#a9e6ff', '#2c5d80', '#d9f6ff', '#ffffff'],
+      parts: { banner: { colors: ['#ff7a14', '#b8420a', '#ffe9b8'] } },
+      params: { width: 0.4, rise: 0.5, radius: 1.95, depth: 0.36, count: 22, flutter: 0.09 } },
   },
   build(fx) {
     const { size, width, point, flutter, rise, radius, depth, count } = fx.p as

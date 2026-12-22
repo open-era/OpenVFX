@@ -43,17 +43,36 @@ export default defineEffect({
       const t = Math.max(0, Math.min(1, (u * finish - start) / travel));
       return -0.84 + (1.71 + band) * (calm ? t : t * (1.45 - 0.45*t));
     };
+    const lensFade = keys([0, 1], [0.79, 1], [0.86, 0.69], [0.94, 0.13], [1, 0]);
+    const barrelR = (0.78 + bezel * 0.5) * size;
+    fx.ribbon({
+      name: 'lens', dur: 1.53, segments: 32, taper: () => 1,
+      color: ['secondary', 'primary', 'accent', 'secondary'], alpha: lensFade,
+      width: bezel * size,
+      path: s => {
+        const a = s * Math.PI * 2;
+        return [Math.cos(a) * barrelR, Math.sin(a) * barrelR, -0.34 * size];
+      },
+    });
+    for (const side of [-1, 1]) {
+      fx.ribbon({
+        name: 'lens', dur: 1.53, segments: 3, taper: () => 1,
+        color: ['secondary', 'primary'], alpha: lensFade,
+        width: bezel * size * 0.85,
+        path: s => [side * barrelR, 0, (-0.34 + 0.3 * s) * size],
+      });
+    }
     fx.shape(opticRim, {
-      name: 'lens', dur: 1.53, size, color: 'primary', color2: 'secondary', color3: 'accent',
-      alpha: keys([0, 1], [0.79, 1], [0.86, 0.69], [0.94, 0.13], [1, 0]),
+      name: 'lens', dur: 1.53, pos: [0, 0, -0.04 * size], facing: 'upright', size, color: 'primary', color2: 'secondary', color3: 'accent',
+      alpha: lensFade,
       p: { bezel, shine: u => Math.min(1, u * 1.53 / finish) },
     });
     fx.shape(lensPowder, {
-      name: 'dust', dur: finish, size, rot: angle, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'dust', dur: finish, pos: [0, 0, 0.05 * size], facing: 'upright', size, rot: angle, color: 'primary', color2: 'secondary', color3: 'accent',
       p: { salt, grain, load, front, bow },
     });
     fx.shape(lensHem, {
-      name: 'cloth', dur: finish, size, rot: angle, color: 'primary', color2: 'secondary', color3: 'core',
+      name: 'cloth', dur: finish, pos: [0, 0, 0.11 * size], facing: 'upright', size, rot: angle, color: 'primary', color2: 'secondary', color3: 'core',
       p: { salt, front, bow, band: calm ? band * 0.7 : band },
     });
     const tilt = fx.rand.range(-0.18, 0.18);
@@ -62,7 +81,7 @@ export default defineEffect({
       const reach = (i ? 0.4 : 0.49) * size;
       fx.shape(polishStar, {
         name: 'glints', at: finish - 0.08 + i * 0.105, dur: 0.33,
-        pos: [reach * Math.cos(a), reach * Math.sin(a)], rot: tilt,
+        pos: [reach * Math.cos(a), reach * Math.sin(a), 0.16 * size], rot: tilt,
         size: u => size * glint * (i || calm ? 0.57 : 1) * Math.sin(Math.PI * u),
         color: 'core', color2: 'accent', glow: 0.45, p: { pinch: 0.12 },
       });

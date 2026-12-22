@@ -38,11 +38,14 @@ function garden(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
   const key = fx.rand.range(0, 1);
   const size = p.span;
   const dur = 6;
-  fx.shape(hedgeCrown, {
-    name: 'hedge', size, dur, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-    p: { height: p.height, grain: p.leaves, key, dyed: fx.recoloured('hedge') ? 1 : 0 },
-    close: { p: { fold: keys([0, 1], [0.25, 0.96], [0.82, 0]) }, alpha: keys([0, 1], [0.65, 1], [0.84, 0]) },
-  });
+  for (const dz of [-0.09, 0, 0.09]) {
+    fx.shape(hedgeCrown, {
+      name: 'hedge', size, dur, pos: [0, 0, dz * size], facing: 'upright',
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      p: { height: p.height, grain: p.leaves, key, dyed: fx.recoloured('hedge') ? 1 : 0 },
+      close: { p: { fold: keys([0, 1], [0.25, 0.96], [0.82, 0]) }, alpha: keys([0, 1], [0.65, 1], [0.84, 0]) },
+    });
+  }
   const close = { p: { fold: keys([0, 1], [0.55, 0]) }, alpha: keys([0, 1], [0.36, 1], [0.6, 0]) };
   for (const row of [0, 1]) {
     const flight = {
@@ -51,12 +54,15 @@ function garden(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
       radius: p.radius * (row ? 0.84 : 1), phase: ramp(0, Math.PI*2),
       cycles: calm ? 1 : Math.round(p.blinks), calm: calm ? 1 : 0,
     };
+    const flightZ = (u: number) => (row ? -0.14 : 0.16) * size + (calm ? 0 : 0.045 * size * Math.sin(u * Math.PI * 2 + row * 1.9));
     fx.shape(hedgeFlight, {
-      name: 'halos', size, dur, color: 'accent', color2: 'primary', glow: 0.8,
+      name: 'halos', size, dur, pos: u => [0, 0, flightZ(u) - 0.012 * size], facing: 'upright',
+      color: 'accent', color2: 'primary', glow: 0.8,
       p: { ...flight, aura: 4.5 }, close,
     });
     fx.shape(hedgeFlight, {
-      name: 'fireflies', size, dur, color: 'primary', color2: 'accent', color3: 'core', glow: 0.18,
+      name: 'fireflies', size, dur, pos: u => [0, 0, flightZ(u)], facing: 'upright',
+      color: 'primary', color2: 'accent', color3: 'core', glow: 0.18,
       p: flight, close,
     });
   }

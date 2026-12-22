@@ -70,21 +70,21 @@ export default defineEffect({
 
     // The stone slab the mark is smeared on.
     fx.shape(paleRock, {
-      name: 'rock', dur: DURATION, size: R, rot: slabRot, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'rock', space: 'ground', pos: [0, 0, 0.02], dur: DURATION, size: R, rot: slabRot, color: 'primary', color2: 'secondary', color3: 'accent',
       alpha: show, glow: 0, p: { grain },
     });
 
-    // The smear itself, the cloth's drag furrows and the dry cracks all share the slab's frame.
-    const smear = { dur: DURATION, size: R, rot: slabRot, alpha: show, glow: 0 } as const;
+    // The smear itself, the cloth's drag furrows and the dry cracks all share the slab's frame with stepped relief.
+    const smear = { space: 'ground', dur: DURATION, size: R, rot: slabRot, alpha: show, glow: 0 } as const;
     const shared = { spread, dry, length, breadth, bend, ridges, angle: tilt, crackle, grain };
     fx.shape(paleMudMark, {
-      ...smear, name: 'mark', color: 'accent', color2: 'core', color3: 'secondary', p: { ...shared, pass: 0 },
+      ...smear, name: 'mark', pos: [0, 0, 0.055], color: 'accent', color2: 'core', color3: 'secondary', p: { ...shared, pass: 0 },
     });
     fx.shape(paleMudMark, {
-      ...smear, name: 'furrows', color: 'secondary', color2: 'accent', color3: 'core', p: { ...shared, pass: 1 },
+      ...smear, name: 'furrows', pos: [0, 0, 0.08], color: 'secondary', color2: 'accent', color3: 'core', p: { ...shared, pass: 1 },
     });
     fx.shape(paleMudMark, {
-      ...smear, name: 'cracks', color: 'secondary', color2: 'core', color3: 'accent', p: { ...shared, pass: 2 },
+      ...smear, name: 'cracks', pos: [0, 0, 0.1], color: 'secondary', color2: 'core', color3: 'accent', p: { ...shared, pass: 2 },
     });
 
     // Loose grit flicked off the dragging edge; real gravity lets the game's gravity and wind move it.
@@ -93,10 +93,11 @@ export default defineEffect({
     const ey = reach * Math.sin(slabRot + tilt);
     const crumb = grit * k;
     fx.sprites({
-      name: 'grit', sprite: 'shard',
+      name: 'grit', space: 'ground', sprite: 'shard',
       count: Math.max(1, Math.round(crumbs * fx.intensity)),
       emit: spreadTime * DURATION * 0.85,
       from: { shape: 'line', from: [-ex, -ey], to: [ex, ey] },
+      depthOffset: (p) => 0.06 + (0.65 + 0.8 * p.r[3]) * Math.sin(Math.PI * Math.min(1, p.u)) * 0.85 * k,
       dir: Math.PI / 2, spread: 2.2,
       speed: [0.6 * k, 1.9 * k], gravity: 6.5, drag: 1.5,
       life: [0.36, 0.7],

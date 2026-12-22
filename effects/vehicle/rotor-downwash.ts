@@ -271,6 +271,7 @@ export default defineEffect({
   id: 'vehicle.rotor-downwash',
   title: 'Rotor downwash',
   category: 'vehicle',
+  objects: [],
   use: 'Air blasts down from a hovering helicopter or drone onto the ground. Play it on the floor directly under the aircraft and stop it when it lifts away.',
   find: {
     en: [
@@ -351,6 +352,14 @@ export default defineEffect({
       shake: 1.8,
       pitch: 0.7,
       volume: 1.3,
+    },
+    cropField: {
+      about: 'A drone hovering low over a crop field: bold golden-green crop rows bending straight outward, flying chaff and light dust.',
+      colors: ['#b8d94a', '#7cab33', '#ffe27a', '#f2f7c8'],
+      params: { radius: 2.4, strength: 1.3, waves: 2, streaks: 2, dust: 10, debris: 48, eye: 0.26, swirl: 0 },
+      speed: 1.05,
+      pitch: 1.35,
+      volume: 0.7,
     },
   },
   build(fx) {

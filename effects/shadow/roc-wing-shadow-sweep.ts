@@ -197,6 +197,8 @@ export default defineEffect({
   id: 'shadow.roc-wing-shadow-sweep',
   title: 'Roc Wing Shadow Sweep',
   category: 'shadow',
+  kind: 'shadow',
+  objects: [],
   source: 'roc-wing-shadow-sweep/roc-pinion-barley-shade',
   use: 'A giant bird or aerial threat sweeps overhead, casting a wide feathered wing shadow and a trailing sunlit recovery flare across the ground.',
   find: {
@@ -276,6 +278,20 @@ export default defineEffect({
       scale: 0.85,
       params: { edgeSoftness: 0.9, shadeDepth: 0.65, wingSpan: 1.25, feathers: 14, dust: 0 },
       parts: { gustWave: { off: true } },
+    },
+    seagullGlide: {
+      about: 'A clean single seagull shadow gliding briskly across sunlit roof tiles: cool blue-grey wings with no flare, gust, dust or feathers.',
+      colors: ['#f5b47c', '#3a5474', '#a7c9e0'],
+      speed: 1.05,
+      params: { wingSpan: 1.45, sweepDistance: 2.1, sweepSpeed: 1.1, edgeSoftness: 0.15, shadeDepth: 1.2 },
+      parts: { sunFlare: { off: true }, gustWave: { off: true }, feathers: { off: true }, dust: { off: true } },
+    },
+    owlSkim: {
+      about: 'A barn owl shadow skimming low across the field rows: a moonlit grey-blue wing with soft dusky edges, silent air, no sunlit flare and only a few drifting feathers.',
+      colors: ['#e6f0ff', '#4b5b78', '#9fb9dd'],
+      speed: 0.85,
+      params: { wingSpan: 1.4, sweepDistance: 2.4, sweepSpeed: 0.9, edgeSoftness: 0.75, shadeDepth: 1.45, feathers: 6, dust: 5 },
+      parts: { sunFlare: { off: true }, gustWave: { off: true } },
     },
   },
   build(fx) {

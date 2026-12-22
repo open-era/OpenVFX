@@ -12,16 +12,24 @@ function drift(motion: number) {
     const scale = 2.1 * Math.sqrt(fx.intensity);
     const close = { size: keys([0, 1], [0.18, 0.94], [0.6, 0.24], [0.85, 0]) };
     const count = Math.round(blades);
+    // Upright underwater depth stack: rear eelgrass, two-slice dragon body, foreground shoots.
     fx.shape(eelgrassFan, {
-      name: 'eelgrass', size: scale, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, close,
+      name: 'eelgrass', size: scale, pos: [0, 0, -0.28], facing: 'upright',
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, close,
       p: { phase, tide, count, breadth, height, seed: fx.rand.next() },
     });
-    fx.shape(leafDragon, {
-      name: 'dragon', size: scale * size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, close,
-      p: { phase: u => phase(u) - lag, sway: tide, lobes, snout, spot: fx.rand.next() * 6.28 },
-    });
+    const spot = fx.rand.next() * 6.28;
+    const dragonPhase = (u: number) => phase(u) - lag;
+    for (const z of [-0.04, 0]) {
+      fx.shape(leafDragon, {
+        name: 'dragon', size: scale * size, pos: [0, 0, z], facing: 'upright',
+        color: 'primary', color2: 'secondary', color3: 'core', glow: 0, close,
+        p: { phase: dragonPhase, sway: tide, lobes, snout, spot },
+      });
+    }
     fx.shape(eelgrassFan, {
-      name: 'shoots', size: scale, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0, close,
+      name: 'shoots', size: scale, pos: [0, 0, 0.28], facing: 'upright',
+      color: 'secondary', color2: 'accent', color3: 'primary', glow: 0, close,
       p: { phase: u => phase(u) + 0.6, tide, near: 1, count: count - 1, breadth: 1.18 * breadth, height, seed: fx.rand.next() },
     });
     fx.sound('water', { loop: true, volume: 0.10 });

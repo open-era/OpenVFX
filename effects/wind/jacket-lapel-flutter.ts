@@ -21,15 +21,17 @@ function tailoring(calm: boolean) {
       return lift * strength * (calm ? 0.20 : 1) * puff * flutter * (0.73 + 0.27 * Math.sin(t - delay));
     };
     fx.shape(tailoredJacket, {
-      name: 'jacket', size, color: 'secondary', color2: 'core', color3: 'accent', glow: 0,
+      name: 'jacket', facing: 'upright', pos: [0, 0, -0.06], size, color: 'secondary', color2: 'core', color3: 'accent', glow: 0,
       p: { shoulders, button }, close,
     });
     fx.shape(notchedLapel, {
-      name: 'lapels', size, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0,
+      name: 'lapels', facing: 'upright',
+      pos: u => [0, 0, 0.08 + 0.16 * Math.max(gust(u, 0), 0.68 * gust(u, lag))],
+      size, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0,
       p: { left: u => gust(u, 0), right: u => 0.68 * gust(u, lag), breadth, curl, trim },
       close: { ...close, p: { left: u => (1 - u) ** 4, right: u => (1 - u) ** 4 } },
     });
-    // A passing pair of tapered air strokes traces the gust without covering the roll line.
+    // A passing pair of tapered air strokes traces the gust in front of the shoulders without covering the roll line.
     for (let i = 0; i < 2; i++) {
       const side = i === 0 ? -1 : 1;
       const y = fx.rand.range(0.28, 0.41) + i * 0.20;
@@ -40,8 +42,11 @@ function tailoring(calm: boolean) {
         head: 1, tail: 0, taper: s => Math.sin(Math.PI * s), segments: 18,
         path: (s, u) => {
           const advance = (calm ? 0.018 : 0.11) * Math.sin(passage(u) - Math.PI);
-          return [size * (side * 0.82 + 0.56 * (s - 0.5) + advance),
-            size * (y + 0.09 * s + 0.041 * Math.sin(TAU * s + 0.8 * side + advance * 9))];
+          return [
+            size * (side * 0.82 + 0.56 * (s - 0.5) + advance),
+            size * (y + 0.09 * s + 0.041 * Math.sin(TAU * s + 0.8 * side + advance * 9)),
+            size * (0.18 + 0.42 * Math.sin(Math.PI * s) + 0.12 * advance),
+          ];
         }, close: { size: u => 1 - ease.smooth(Math.min(1, u / 0.44)), alpha: u => 1 - ease.smooth(Math.min(1, u / 0.48)) },
       });
     }

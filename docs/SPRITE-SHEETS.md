@@ -13,7 +13,7 @@ recordings of a whole effect, see [flipbooks](FLIPBOOKS.md).
 |---|---|
 | `effect` | `id`, `title`, `category`, `timing` (`once`, `loop`, `sustain`), `duration`, `extent`, `center`. For a combo, `id` is the combo's name and `category` is `combo`. |
 | `combo` | combos only: the combo as given (`name`, `steps`, `chain`, `style`) and its `members`: each effect's `start`, `duration`, `intensity` and `params` in the sheet |
-| `look`, `play` | theme, element, backdrop; seed, intensity, params, text: what was recorded. With a style, `play` holds the final intensity and params, and with a floor, `unit`: the `--unit` it was baked for. |
+| `look`, `play` | theme, element, backdrop; seed, intensity, params, text: what was recorded. With a style, `play` holds the final intensity and params, and with a floor, `unit`: the game units per effect unit it was baked for. |
 | `style` | restyled sheets only: the style as it was given, with `theme` as a theme id and `variant` as a name or a list of names. Giving it to `play()` in the library plays the same effect. |
 | `blend` | when the style sets one for the whole effect: `normal`, `add`, `multiply` or `screen`. |
 | `bakeable`, `reason` | `false` with a reason when the effect cannot live in a cell. Such a sheet has no frames. |
@@ -29,7 +29,7 @@ recordings of a whole effect, see [flipbooks](FLIPBOOKS.md).
 | `recommended`, `images` | `premultiplied`, `straight`, `split` (`normal` plus `add`), and `multiply` or `screen` when the sheet's blend is one of those: pages, blend, import advice, and the measured `error` of the straight image. `recommended` is `premultiplied`, `split` for a sheet of only added light (`blend: "add"`), or `multiply` or `screen` for those blends. |
 | `events[]` | `type` (`sound`, `sound-stop`, `feel`, `signal`), `time`, `frame`, `section`, and the event's values (`name`, `pitch`, `volume`, `loop`, `shake`, `hitstop` in ms, `zoom`). A sound the style swapped for the game's own audio carries `asset.url`. |
 | `omitted[]` | what the cell cannot hold: whole-screen layers (tints, flashes, wipes), screen warps, lights, each with its time and the reason. In restyled sheets a light has `gain` and a screen layer has `opacity`: what the style multiplies it by. In a combo each carries the `effect` it belongs to. |
-| `notes[]` | anything the bake changed or could not do: an ignored `--fps`, merged frames, a moving effect, a loop that cannot repeat exactly, and for a style its variant, its speed, its art's frame rate, its grown cells, held values and unknown part names |
+| `notes[]` | anything the bake changed or could not do: an overridden frame rate, merged frames, a moving effect, a loop that cannot repeat exactly, and for a style its variant, its speed, its art's frame rate, its grown cells, held values and unknown part names |
 
 The atlas files are TexturePacker "JSON Hash": `frames` keyed by `<id>/0000`, each with `frame`, `rotated: false`,
 `trimmed: false`, `spriteSourceSize`, `sourceSize` and the `pivot`, and `meta` holding the image, size and format.
@@ -56,16 +56,15 @@ for the original event list.
   matches the live effect held for that long and then stopped. If the period is not a whole number of frames at that
   fps, the loop frames are spread evenly over it (`loop.resampled: true`, `grid: false`) so the loop still closes.
 - **Loops with a seam.** A simulation never repeats exactly, nor does an effect that travels, nor a layer whose own
-  period does not divide the loop. The bake marks such a loop `loop.periodic: false` with the reason in `loop.plan`,
-  and the loop-seam check reports a warning, not a pass. `signature.gravity-of-sparks` is one: its last-to-first loop
+  period does not divide the loop. The bake marks such a loop `loop.periodic: false` with the reason in `loop.plan`.
+  `signature.gravity-of-sparks` is one: its last-to-first loop
   step is 2.9 levels against 1.3 between neighbours in neon.
 - **Loops that repeat inside themselves.** A sheet of a loop is drawn in the player's seamless mode. There each
   generation of a particle stream (and each run of a layer with its own shorter loop) takes its turn over the
   effect's period, so the loop repeats only with the effect. That needs the stream's longest life, or the layer's
   loop, to divide the period a whole number of times; one that does not is drawn alike every generation, and when
   every layer drawn repeats sooner than the period, the loop is several identical runs. The bake measures this on
-  the drawn frames, records the length of a run as `loop.repeats`, and says so in `notes`; the loop-variety check
-  reports a warning.
+  the drawn frames, records the length of a run as `loop.repeats`, and notes it in `notes`.
 
 ### Light curve
 

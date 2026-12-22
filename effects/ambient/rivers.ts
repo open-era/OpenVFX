@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
 
 type Params = 'height' | 'width' | 'hinge' | 'foam' | 'flow' | 'lanes' | 'depth';
@@ -55,33 +55,47 @@ function river(fx: Fx<Params>, calm: boolean): void {
   const x = (s: number): number => -XL + 2 * XL * s;
   const ends = (q: number): number => Math.min(1, q * 10, (1 - q) * 10);
 
-  // The boulder lying under the water: a dark hump on the river bed that shows below the water's lower edge.
+  // The boulder lying under the water: camera-facing so Three.js floor pull keeps it visible beneath y = 0,
+  // anchored in world space at z = 0 under the 3D river channel.
   fx.shape(disc, {
-    name: 'boulder', dur: CYCLE, pos: [XC - 0.1, -depth * 0.95], size: [1.15, 0.55], color: 'secondary', color2: 'secondary',
-    alpha: 0.8, glow: 0.1, p: { radius: 0.85, bloom: 0 }, close: closing,
+    name: 'boulder', dur: CYCLE, pos: [XC - 0.1, -depth * 0.95, 0], size: [1.15, 0.55], color: 'secondary', color2: 'secondary',
+    alpha: 0.8, glow: 0.1, p: { radius: 0.85, hole: -0.1, bloom: 0 }, close: closing,
   });
 
-  // The water: a thick band that follows the surface.
-  fx.ribbon({
-    name: 'water', dur: CYCLE, path: (s, u): Vec2 => [x(s), surf(x(s), u * CYCLE) - depth / 2], head: 1, tail: 0,
-    width: depth, taper: ends, color: ['secondary', 'primary', 'accent'], alpha: flat ? 1 : 0.6, glow: 0.4, segments: 30, close: closing,
-  });
+  // The water: three depth-layered bands forming a 3D river channel over the boulder.
+  const waterBands: readonly (readonly [number, number, number])[] = [
+    [-0.56, 0.26, 0.2],
+    [0, 0.36, 0.32],
+    [0.56, 0.26, 0.2],
+  ];
+  for (const [wz, wa, wg] of waterBands) {
+    fx.ribbon({
+      name: 'water', dur: CYCLE, path: (s, u): Vec3 => [x(s), surf(x(s), u * CYCLE) - depth / 2, wz], head: 1, tail: 0,
+      width: depth, taper: ends, color: ['secondary', 'primary', 'accent'], alpha: flat ? 1 : wa, glow: wg, segments: 30, close: closing,
+    });
+  }
 
-  // A bright line along the top of the water over the hump, and the ripples beyond it.
+  // Bright crest lines along the front and back edges of the standing wave.
   fx.ribbon({
-    name: 'surface', dur: CYCLE, path: (s, u): Vec2 => [x(s), surf(x(s), u * CYCLE) + 0.02], head: 0.82, tail: 0.2,
+    name: 'surface', dur: CYCLE, path: (s, u): Vec3 => [x(s), surf(x(s), u * CYCLE) + 0.02, -0.36], head: 0.82, tail: 0.2,
     width: Math.max(least, 0.09), taper: (q) => Math.sin(Math.PI * q) ** 0.5,
-    color: ['primary', 'core', 'core', 'primary'], alpha: 0.95, glow: 0.8, segments: 30, close: closing,
+    color: ['primary', 'core', 'core', 'primary'], alpha: 0.55, glow: 0.4, segments: 30, close: closing,
+  });
+  fx.ribbon({
+    name: 'surface', dur: CYCLE, path: (s, u): Vec3 => [x(s), surf(x(s), u * CYCLE) + 0.02, 0.36], head: 0.82, tail: 0.2,
+    width: Math.max(least, 0.09), taper: (q) => Math.sin(Math.PI * q) ** 0.5,
+    color: ['primary', 'core', 'core', 'primary'], alpha: 0.9, glow: 0.75, segments: 30, close: closing,
   });
 
-  // The current: bright dashes streaming through the water, bending over the hump with it.
+  // The current: bright dashes streaming through the water, staggered across the channel width.
   for (let k = 0; k < lanes; k += 1) {
     const off = depth * (0.22 + (0.56 * k) / Math.max(1, lanes - 1 + 0.001) * (lanes > 1 ? 1 : 0));
+    const laneZ = lanes > 1 ? -0.46 + (0.92 * k) / (lanes - 1) : 0.14;
     const len = 0.28;
     const phase = k / lanes;
     const saw = (u: number): number => ((u * flow + phase) % 1) * (1 + len);
     fx.ribbon({
-      name: 'current', dur: CYCLE, path: (s, u): Vec2 => [x(s), surf(x(s), u * CYCLE) - off],
+      name: 'current', dur: CYCLE, path: (s, u): Vec3 => [x(s), surf(x(s), u * CYCLE) - off, laneZ],
       head: calm ? 0.65 : (u) => clamp01(saw(u)), tail: calm ? 0.35 : (u) => clamp01(saw(u) - len),
       width: Math.max(least, 0.1 + 0.04 * (k % 2)), taper: (q) => q ** 0.7, color: ['accent', 'core'], alpha: 0.9, glow: 0.6,
       segments: 10, close: closing,
@@ -96,10 +110,10 @@ function river(fx: Fx<Params>, calm: boolean): void {
     const sink = 0.35;
     fx.ribbon({
       name: 'branch', dur: CYCLE,
-      path: (s, u): Vec2 => {
+      path: (s, u): Vec3 => {
         const t = u * CYCLE;
         const bx = pos(Math.min(t, STRIKE)) - span / 2 + s * span + (t > STRIKE ? 0.25 * ease.out(clamp01((t - STRIKE) / sink)) : 0);
-        return [bx, surf(bx, t) + 0.12 - (t > STRIKE ? 0.5 * ease.in(clamp01((t - STRIKE) / sink)) : 0)];
+        return [bx, surf(bx, t) + 0.12 - (t > STRIKE ? 0.5 * ease.in(clamp01((t - STRIKE) / sink)) : 0), 0.24 + 0.1 * (s - 0.5)];
       },
       head: 1, tail: 0,
       width: (u) => {
@@ -117,6 +131,7 @@ function river(fx: Fx<Params>, calm: boolean): void {
     name: 'foam', sprite: 'mote' as const, dur: CYCLE, from: crest, life: [0.4, 0.7] as const, dir: Math.PI / 2, spread: 1.2,
     speed: [0.4, 1.6] as const, gravity: 5, drag: 0.8, size: [0.07 / fx.look.chunk ** 0.5, 0.13 / fx.look.chunk ** 0.5] as const,
     sizeOver: fall(0.3), color: ['core', 'primary', 'accent'] as const, alpha: 0.9, alphaOver: fall(0.4), glow: 0.8, close: closing,
+    depthOffset: (p: { readonly r: readonly [number, number, number, number] }): number => (p.r[3] - 0.5) * 1.15,
   };
   const dense = fx.p.foam * n;
   if (calm) {

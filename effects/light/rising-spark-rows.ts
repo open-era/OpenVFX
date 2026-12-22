@@ -31,7 +31,11 @@ function build(fx: Fx) {
       const dur = end - start;
       const travel = (land - start) / dur;
       const dx = fx.rand.range(-scatter, scatter);
+      const dz = fx.rand.range(-scatter, scatter) * 1.15;
       const bend = fx.rand.range(-0.42, 0.42) * scatter;
+      const zbend = fx.rand.range(-0.48, 0.48) * scatter;
+      // Stepped rows wrap into a gentle 3D arc; 2D hosts ignore z and keep the exact flat grid.
+      const zTarget = (rank - 0.5) * 0.55 + (Math.cos((f - 0.5) * Math.PI) - 0.5) * 0.85;
       const lift = calm ? gap * 0.22 : y + fx.rand.range(-0.12, 0.18);
       const r = weight * fx.rand.range(0.86, 1.1);
       const envelope = (u: number) => smooth(u * dur / 0.105) * smooth((1 - u) * dur / 0.245);
@@ -42,24 +46,28 @@ function build(fx: Fx) {
         return calm ? x : x + dx * (1 - smooth(t)) + 4 * bend * t * (1 - t);
       };
       const py = (u: number) => y - lift * (1 - smooth(u / travel));
+      const pz = (u: number) => {
+        const t = Math.min(1, u / travel);
+        return calm ? zTarget : zTarget + dz * (1 - smooth(t)) + 4 * zbend * t * (1 - t);
+      };
       const timing = { at: start, dur };
 
       // Sample the same path a little earlier for the wake so even a bent tail meets its tip.
       fx.ribbon({ ...timing, name: 'tails', segments: 4,
         path(s, u) {
           const v = Math.max(0, u - (1 - s) * tail / dur);
-          return [px(v), py(v)];
+          return [px(v), py(v), pz(v)];
         },
         width: u => r * (1.04 + 0.24 * fx.look.solid) * envelope(u) * smooth((travel - u) * dur / 0.1),
         taper: s => Math.sqrt(s), color: ['secondary', 'primary', 'accent'], glow: 0.72,
       });
       fx.ribbon({ ...timing, name: 'sparks', segments: 4,
-        path: (s, u) => [px(u), py(u) + (2 * s - 1) * reach(u) * 1.28],
+        path: (s, u) => [px(u), py(u) + (2 * s - 1) * reach(u) * 1.28, pz(u)],
         width: u => reach(u) * 1.36, taper: s => 1 - Math.abs(2 * s - 1),
         color: [tint, tint, 'core', tint, tint], glow: 0.84,
       });
       fx.ribbon({ ...timing, name: 'glints', segments: 4,
-        path: (s, u) => [px(u) + (2 * s - 1) * reach(u) * (0.54 + 0.84 * smooth(u / travel)), py(u)],
+        path: (s, u) => [px(u) + (2 * s - 1) * reach(u) * (0.54 + 0.84 * smooth(u / travel)), py(u), pz(u) + 0.01],
         width: u => reach(u) * 0.86, taper: s => (1 - Math.abs(2 * s - 1)) ** 1.25,
         color: [tint, 'core', tint], glow: 1,
       });

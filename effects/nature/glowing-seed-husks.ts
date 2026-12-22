@@ -61,6 +61,29 @@ export default defineEffect({
     milkweed: { about: 'A slow sparse flight of large ivory seeds in pale green shells.', colors: ['#a9e783', '#43896e', '#fff4c2'], speed: 0.72, params: { count: 6, split: 0.52, size: 0.62, dust: 3 } },
     cinders: { about: 'Small copper husks tumble quickly in a shower of golden pollen.', colors: ['#ff9538', '#bd452d', '#ffed75'], speed: 1.32, params: { count: 13, size: 0.36, rock: 1.08, dust: 9 } },
     moonPods: { about: 'Violet husks cradle broad blue lights in a sheltered grove.', colors: ['#b79cff', '#684ec2', '#74faff'], params: { kernel: 0.53, radius: 1.7, rock: 0.28, sway: 0.15, split: 0.48 } },
+    spinningSeeds: {
+      about: 'Glowing pink seeds shed their husks and tumble slowly downward through a drift of pollen.',
+      colors: ['#ffb3c7', '#a8456e', '#ff7096'],
+      speed: 0.95,
+      params: { count: 12, radius: 1.95, size: 0.6, sway: 0.52, rock: 1.16, kernel: 0.54, dust: 9 },
+      parts: {
+        outerHulls: { off: true },
+        innerHulls: { off: true },
+        kernels: { rotation: -Math.PI / 2 },
+      },
+    },
+    blueFlames: {
+      about: 'Cold blue fire consumes the seed husks, pods springing wide open around large cyan kernels in a spray of glowing embers.',
+      colors: ['#2377ff', '#102f9e', '#b9f6ff'],
+      speed: 1.5,
+      glow: 1.5,
+      params: { count: 11, radius: 2.14, size: 0.47, split: 0.54, sway: 0.37, rock: 0.88, kernel: 0.52, dust: 9 },
+      parts: {
+        outerHulls: { brightness: 0.85, glow: 2 },
+        innerHulls: { brightness: 1, glow: 1.8 },
+        kernels: { colors: ['#2f8bff', '#b3f4ff'], brightness: 1, glow: 1.5 },
+      },
+    },
   },
   build(fx) {
     const { count, radius, size, split, sway, rock, kernel, dust } = fx.p;

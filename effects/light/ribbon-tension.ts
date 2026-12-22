@@ -16,25 +16,27 @@ function build(fx: Fx) {
     const bend = 0.5 + 0.5 * Math.cos(Math.PI * v);
     return calm ? 0.44 + 0.2 * bend : bend * (0.7 + 0.3 * bend);
   };
-  const path = (s: number, u: number): [number, number] => {
+  const path = (zOff: number) => (s: number, u: number): [number, number, number] => {
     const t = 2 * s - 1;
     const bow = loose(u);
     const drift = calm ? 0 : Math.sin(2 * Math.PI * u) * 0.15;
     const drop = (1 - t * t) * (1 + (bias + drift) * t);
-    return [span * t * (1 - pull * bow), depth * (0.38 - bow * drop)];
+    const breeze = calm ? 0 : Math.sin(Math.PI * t + 2 * Math.PI * u);
+    const z = depth * (0.24 + 0.48 * bow) * (1 - t * t) * (0.78 + 0.35 * breeze) + zOff;
+    return [span * t * (1 - pull * bow), depth * (0.38 - bow * drop), z];
   };
-  // The hem rolls edge-on at two folds; all three faces share the same spine.
+  // The hem rolls edge-on at two folds; all three faces share the same spine with subtle depth separation.
   const taper = (s: number) => 1 - twist * Math.sin(Math.PI * (2 * s + 0.5 - 2 * fold)) ** 8;
   const width = (u: number) => breadth * (0.86 + 0.14 * loose(u));
-  const band = { path, taper, segments: 64, head: 1, tail: 0,
+  const band = { taper, segments: 64, head: 1, tail: 0,
     close: {
       size: (v: number) => Math.max(0, 1 - v * 1.8) ** 1.35,
       alpha: (v: number) => Math.min(1, Math.max(0, (0.55 - v) * 4)),
     } };
-  fx.ribbon({ ...band, name: 'hem', width, color: 'secondary', glow: 0 });
-  fx.ribbon({ ...band, name: 'silk', width: u => width(u) * 0.82,
+  fx.ribbon({ ...band, path: path(-0.025), name: 'hem', width, color: 'secondary', glow: 0 });
+  fx.ribbon({ ...band, path: path(0), name: 'silk', width: u => width(u) * 0.82,
     color: ['primary', 'core', 'primary', 'primary', 'core', 'primary'], glow: 0.08 });
-  fx.ribbon({ ...band, name: 'sheen', width: u => width(u) * sheen * (1.12 - 0.42 * loose(u)),
+  fx.ribbon({ ...band, path: path(0.025), name: 'sheen', width: u => width(u) * sheen * (1.12 - 0.42 * loose(u)),
     color: ['accent', 'core', 'core', 'core', 'accent', 'core', 'core', 'core', 'accent'], glow: 0.18 });
   fx.sound('hit', { at: cinch * fx.duration, volume: 0.12 });
 }

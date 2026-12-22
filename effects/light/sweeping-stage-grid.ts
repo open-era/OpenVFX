@@ -16,24 +16,34 @@ function project(fx: Stage, calm: boolean) {
     pan, turn, radius: p.radius!, cells: p.cells!, bar: p.bar!, depth: p.depth!,
     flat: fx.look.solid > 0 ? 1 : 0,
   };
+  // Lay the raked stage, spotlight pool and projected grid flat on the floor; cross the beam and lamp planes in 3D.
   fx.shape(stageGobo, {
-    name: 'stage', size, dur: 4, close, color: 'secondary', color2: 'primary', color3: 'accent',
+    name: 'stage', size, dur: 4, close, space: 'ground', pos: [0, 0, 0.02],
+    color: 'secondary', color2: 'primary', color3: 'accent',
     glow: 0, p: { ...inputs, layer: 0 },
   });
+  for (const [facing, g] of [[[0.866, 0, 0.5], 0.18], [[-0.866, 0, 0.5], 0.18], [[0, 0, 1], 0.36]] as const) {
+    fx.shape(stageGobo, {
+      name: 'shafts', size, dur: 4, close, facing, pos: [0, 0, 0],
+      color: 'core', color2: 'secondary',
+      glow: g, p: { ...inputs, layer: 1 },
+    });
+  }
+  for (const facing of [[0.866, 0, 0.5], [-0.866, 0, 0.5], [0, 0, 1]] as const) {
+    fx.shape(stageGobo, {
+      name: 'lamp', size, dur: 4, close, facing, pos: [0, 0, 0],
+      color: 'secondary', color2: 'accent', color3: 'core',
+      glow: 0, p: { ...inputs, layer: 2 },
+    });
+  }
   fx.shape(stageGobo, {
-    name: 'shafts', size, dur: 4, close, color: 'core', color2: 'secondary',
-    glow: 0.36, p: { ...inputs, layer: 1 },
-  });
-  fx.shape(stageGobo, {
-    name: 'lamp', size, dur: 4, close, color: 'secondary', color2: 'accent', color3: 'core',
-    glow: 0, p: { ...inputs, layer: 2 },
-  });
-  fx.shape(stageGobo, {
-    name: 'pool', size, dur: 4, close, color: 'secondary', color2: 'accent',
+    name: 'pool', size, dur: 4, close, space: 'ground', pos: [0, 0, 0.04],
+    color: 'secondary', color2: 'accent',
     glow: 0.08, p: { ...inputs, layer: 3 },
   });
   fx.shape(stageGobo, {
-    name: 'grid', size, dur: 4, close, color: 'primary', color2: 'core', color3: 'core',
+    name: 'grid', size, dur: 4, close, space: 'ground', pos: [0, 0, 0.06],
+    color: 'primary', color2: 'core', color3: 'core',
     glow: 0.12, p: { ...inputs, layer: 4 },
   });
   fx.sound('hum' as Parameters<typeof fx.sound>[0], { loop: true, volume: 0.12 });

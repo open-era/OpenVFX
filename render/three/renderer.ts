@@ -910,8 +910,8 @@ export function createThreeRenderer(THREE: ThreeLib, options: ThreeRendererOptio
     s.x.clipB.value.set(0, 0, 0, 0);
     s.x.mask.value = null;
     if ('data' in s) {
-      // Marks and ribbons: one mark or one triangle of zeros, which has no size.
-      const n = g.use.kind === 'mesh' ? 12 : g.use.kind === 'marks' ? MARK_FLOATS : 3 * RIBBON_FLOATS;
+      // Marks, fields, meshes and ribbons: one instance or one triangle of zeros, which has no size.
+      const n = g.use.kind === 'field' ? FIELD_FLOATS : g.use.kind === 'mesh' ? 12 : g.use.kind === 'marks' ? MARK_FLOATS : 3 * RIBBON_FLOATS;
       s.data.fill(0, 0, n);
       if (s.buffer) {
         s.buffer.clearUpdateRanges();

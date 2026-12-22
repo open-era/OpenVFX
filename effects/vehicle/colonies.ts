@@ -1,4 +1,5 @@
 import { bump, defineEffect, ease, fall, keys, ramp } from '../../core/index.ts';
+import type { Role } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { hatchDoor, hatchFrost } from '../../shapes/vehicle-hatch.ts';
 
@@ -8,6 +9,96 @@ const OPEN_AT = 0.35;
 const OPEN_FOR = 0.45;
 const CLOSE_FOR = 0.5;
 const SHOWN_FROM = 0.2;
+
+type Pt = [number, number];
+
+/** Append points along a circular arc, skipping its first point so it joins the previous outline point. */
+function arc(pts: Pt[], cx: number, cy: number, r: number, a0: number, a1: number, steps: number): void {
+  for (let i = 1; i <= steps; i += 1) {
+    const a = a0 + ((a1 - a0) * i) / steps;
+    pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+  }
+}
+
+/**
+ * One side (1 right, -1 left) of the rounded-arch hatch outline, inset by `edge`, running from the bottom centre
+ * up around the side and top arch to the top centre, in door-centred coordinates (q.y up, door half height `high`).
+ */
+function doorSide(wide: number, high: number, rTop: number, rBot: number, edge: number, side: 1 | -1): Pt[] {
+  const W = Math.max(0.02, wide - edge);
+  const H = Math.max(0.02, high - edge);
+  const rt = Math.max(0.001, Math.min(rTop - edge, W, H));
+  const rb = Math.max(0.001, Math.min(rBot - edge, W, H));
+  const pts: Pt[] = [[0, -H], [W - rb, -H]];
+  arc(pts, W - rb, -H + rb, rb, -Math.PI / 2, 0, 3);
+  pts.push([W, H - rt]);
+  arc(pts, W - rt, H - rt, rt, 0, Math.PI / 2, 8);
+  pts.push([0, H]);
+  return side === 1 ? pts : pts.map(([x, y]): Pt => [-x, y]);
+}
+
+/** A closed rounded-arch outline, inset by `edge`, in local right/up coordinates standing on the floor. */
+function doorLoop(wide: number, high: number, rTop: number, rBot: number, edge: number): Pt[] {
+  const right = doorSide(wide, high, rTop, rBot, edge, 1);
+  const left = doorSide(wide, high, rTop, rBot, edge, -1);
+  return [...right, ...left.slice(0, -1).reverse()].map(([x, y]): Pt => [x, y + high]);
+}
+
+/** One half of the solid hatch frame: the rim band between the outer door outline and the inner opening. */
+function frameHalf(wide: number, high: number, rTop: number, rBot: number, outerEdge: number, innerEdge: number, side: 1 | -1): Pt[] {
+  const outer = doorSide(wide, high, rTop, rBot, outerEdge, side);
+  const inner = doorSide(wide, high, rTop, rBot, innerEdge, side);
+  return [...outer, ...inner.slice(0, -1).reverse()].map(([x, y]): Pt => [x, y + high]);
+}
+
+/**
+ * One sliding door leaf: half of the inner opening, hinged at its outer edge (local x = 0) and reaching the centre
+ * at local x = -side * Wi.
+ */
+function leafHalf(wide: number, high: number, rTop: number, rBot: number, edge: number, side: 1 | -1): Pt[] {
+  const Wi = Math.max(0.02, wide - edge);
+  return doorSide(wide, high, rTop, rBot, edge, side).map(([x, y]): Pt => [x - side * Wi, y + high]);
+}
+
+/**
+ * Append one extruded slab (an outline in right/up, depth along away) into a combined custom mesh's buffers.
+ * `ox` and `oy` shift the slab's right and away coordinates; the outline is wound counterclockwise from outside.
+ */
+function extrudeInto(positions: number[], indices: number[], outline: Pt[], depth: number, ox: number, oy: number): void {
+  const clean: Pt[] = [];
+  for (const pt of outline) {
+    const last = clean[clean.length - 1];
+    if (!last || last[0] !== pt[0] || last[1] !== pt[1]) clean.push(pt);
+  }
+  if (clean.length > 1) {
+    const first = clean[0]!, last = clean[clean.length - 1]!;
+    if (first[0] === last[0] && first[1] === last[1]) clean.pop();
+  }
+  let area = 0;
+  for (let i = 0; i < clean.length; i += 1) {
+    const a = clean[i]!, b = clean[(i + 1) % clean.length]!;
+    area += a[0] * b[1] - b[0] * a[1];
+  }
+  const p = area < 0 ? clean.slice().reverse() : clean;
+  const n = p.length;
+  const h = depth / 2;
+  const base = positions.length / 3;
+  for (const [x, z] of p) {
+    positions.push(x + ox, oy - h, z);
+    positions.push(x + ox, oy + h, z);
+  }
+  const front = (i: number): number => base + i * 2;
+  const back = (i: number): number => base + i * 2 + 1;
+  for (let i = 1; i < n - 1; i += 1) {
+    indices.push(front(0), front(i), front(i + 1));
+    indices.push(back(0), back(i + 1), back(i));
+  }
+  for (let i = 0; i < n; i += 1) {
+    const j = (i + 1) % n;
+    indices.push(front(i), back(i), back(j));
+    indices.push(front(i), back(j), front(j));
+  }
+}
 
 export default defineEffect({
   id: 'vehicle.colonies',
@@ -21,6 +112,8 @@ export default defineEffect({
   events: ['level.start', 'checkpoint', 'spawn'],
   timing: 'once',
   duration: DURATION,
+  kind: 'vapour',
+  objects: ['hatch'],
   extent: 3.6,
   center: [1.3, 1.1],
   // At pressure 1.5 the mist rolls about 4.6 units; at the tallest hatch the door and its frost rise to about 3.3.
@@ -66,7 +159,8 @@ export default defineEffect({
     const rimW = Math.max(rim * chunk, pix ? 0.12 : 0);
     const door = { w: wide, h: high, r: Math.min(wide, 0.9 * high) * 0.85, rim: rimW };
     const quad: readonly [number, number] = [wide + 0.5, high + 0.4];
-    const feet: readonly [number, number] = [0, high];
+    const rTop = Math.min(wide, 0.9 * high) * 0.85;
+    const rBot = Math.min(0.05, wide, high);
 
     // How open the hatch is over time.
     const open = (u: number): number => {
@@ -78,30 +172,54 @@ export default defineEffect({
     const lit = (u: number): number => 0.25 + 0.75 * open(u);
     const shown = keys([0, 0], [SHOWN_FROM / DURATION, 1], [(closeAt + CLOSE_FOR + 0.2) / DURATION, 1], [(DURATION - 0.1) / DURATION, 0]);
 
-    fx.shape(hatchDoor, {
-      name: 'hatch', pos: feet, size: quad, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.7, alpha: shown,
-      p: { ...door, open, lit },
+    // ---- 3D-first: the hatch is a solid airlock door standing on the floor in space. One combined solid holds a
+    // thick extruded arch frame, two recessed door leaves and the room wall deeper behind, so the doorway turns as
+    // real geometry in the scene. The painted arch stands upright on the frame's face as its front, carrying the
+    // animated leaf slide, with the frost just in front of it and the inner light glow proud of both. The solid takes
+    // the backdrop's own role on its shaded faces so the glowing painted face composites over it as it did over the
+    // backdrop in flat hosts, and its 30-degree flat silhouette stays tucked inside the painted arch.
+    const onLight = fx.look.backdrop === 'light';
+    const plain: Role = onLight ? 'light' : 'ink';
+    const recolour = fx.recoloured('hatch');
+    const solidColor: Role = recolour ? 'secondary' : plain;
+    const solidColor2: Role = recolour ? 'primary' : plain;
+    const solidRim: Role = recolour ? 'accent' : 'primary';
+    const Z_FRONT = -0.02;
+    const frameDepth = 0.5;
+    const leafDepth = 0.1;
+    const backDepth = 0.08;
+    const frameIn = rimW;
+    const leafIn = rimW;
+    const backIn = Math.max(0.01, rimW - 0.01);
+    const positions: number[] = [];
+    const indices: number[] = [];
+    // Back wall of the lit room, deepest, filling the inner opening behind the leaves.
+    extrudeInto(positions, indices, doorLoop(wide, high, rTop, rBot, backIn), backDepth, 0, backDepth / 2 + 0.4);
+    // Thick arch frame: two extruded halves of the rim band around the opening, front face flush behind the face.
+    for (const side of [1, -1] as const) {
+      extrudeInto(positions, indices, frameHalf(wide, high, rTop, rBot, 0.02, frameIn, side), frameDepth, 0, frameDepth / 2 - Z_FRONT);
+    }
+    // Recessed door leaves: the solid door body sitting just behind the frame's front face.
+    for (const side of [1, -1] as const) {
+      extrudeInto(positions, indices, leafHalf(wide, high, rTop, rBot, leafIn, side), leafDepth, side * (wide - leafIn), leafDepth / 2 - (Z_FRONT - 0.09));
+    }
+    fx.mesh({
+      name: 'hatch', geometry: { kind: 'custom', positions, indices },
+      size: 1, variation: 0, alpha: flat ? 0 : shown, rim: 0.9, emissive: 0, fallback: 'none',
+      color: solidColor, color2: solidColor2, color3: solidRim,
     });
 
-    // Frost: forms along the seal as the cold air pours out, then thaws away once the hatch is shut.
-    if (fx.p.frost > 0) {
-      const amount = (u: number): number => {
-        const t = u * DURATION;
-        const grow = ease.out(Math.max(0, Math.min(1, (t - (OPEN_AT + 0.2)) / (hold + 0.5))));
-        const melt = 1 - Math.max(0, Math.min(1, (t - (closeAt + 0.1)) / 0.7));
-        return fx.p.frost * grow * melt;
-      };
-      fx.shape(hatchFrost, {
-        name: 'frost', pos: feet, size: quad, color: 'accent', color2: 'core', glow: 0.6, alpha: shown,
-        p: { ...door, amount },
-      });
-    }
+    fx.shape(hatchDoor, {
+      name: 'hatch', pos: [0, high, 0], facing: 'upright', size: quad, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.7, alpha: shown,
+      p: { ...door, open, lit },
+    });
 
     // The hiss: a quick jet of fine droplets thrown out along the ground as the leaves part.
     fx.sprites({
       name: 'vent', sprite: 'mote', at: OPEN_AT + 0.12, count: 12 * fx.intensity, emit: 0.3, life: [0.35, 0.6],
       from: { shape: 'box', w: 0.2, h: 0.5 * high, at: [0.2, 0.5 * high] }, dir: 0, spread: 0.6, speed: [2.5 * pressure, 5 * pressure], drag: 3.5,
       size: [0.05, 0.1], sizeOver: fall(0.3), alphaOver: fall(0.4), color: ['core', 'accent', 'core'], glow: 1,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.7 + p.u * 0.35,
     });
 
     // The breath: soft puffs that roll out over the ground, swell as they go and thin away.
@@ -111,12 +229,28 @@ export default defineEffect({
       gravity: 0.15, size: [0.25 * fx.p.mistSize, 0.45 * fx.p.mistSize], sizeOver: ramp(0.55, 1.5, ease.out), rot: [0, 6.28], spin: [-0.4, 0.4],
       color: ['core', 'core', 'primary', 'secondary'], alpha: 1, alphaOver: flat ? undefined : keys([0, 0], [0.15, 1], [0.55, 0.7], [1, 0]),
       glow: 0.6,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.2 * (0.3 + 0.7 * p.u) + p.u * 0.5,
     });
+
+    // Frost: forms along the seal as the cold air pours out, then thaws away once the hatch is shut. It stands just
+    // in front of the painted face, and keeps its place after the mist layers so the seeded trajectories stay put.
+    if (fx.p.frost > 0) {
+      const amount = (u: number): number => {
+        const t = u * DURATION;
+        const grow = ease.out(Math.max(0, Math.min(1, (t - (OPEN_AT + 0.2)) / (hold + 0.5))));
+        const melt = 1 - Math.max(0, Math.min(1, (t - (closeAt + 0.1)) / 0.7));
+        return fx.p.frost * grow * melt;
+      };
+      fx.shape(hatchFrost, {
+        name: 'frost', pos: [0, high, 0.03], facing: 'upright', size: quad, color: 'accent', color2: 'core', glow: 0.6, alpha: shown,
+        p: { ...door, amount },
+      });
+    }
 
     // The light from inside, spilling out of the open door.
     if (fx.look.edge > 0.2) {
       fx.shape(glow, {
-        name: 'light', pos: [0.4, 0.5 * high], size: [1.2 * fx.p.hatchWidth + 0.8, 0.8 * high + 0.4], color: 'core', color2: 'primary', glow: 1,
+        name: 'light', pos: [0.4, 0.5 * high, 0.09], facing: 'upright', size: [1.2 * fx.p.hatchWidth + 0.8, 0.8 * high + 0.4], color: 'core', color2: 'primary', glow: 1,
         alpha: (u) => 0.3 * open(u), p: { power: 1.8 },
       });
     }

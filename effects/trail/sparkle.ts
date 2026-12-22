@@ -64,6 +64,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sizeOver: fall(0, ease.out), color: ['core', 'primary', 'secondary', 'secondary'],
       alpha: soft ? 0.44 : 1, alphaOver: flat ? fade(0.02, 0.25) : fall(0, ease.out),
       glow: soft ? 1 : 0.12, world: true, close: { size: keys([0, 1], [0.32, 0]) },
+      depthOffset: (p: Particle) => Math.sin(p.i * 2.39996 + p.r[2] * TAU) * spread * 0.55,
       each: (p: Particle) => {
         const moving = clamp01(fx.input('moving', 1));
         if (p.r[3] >= moving) {
@@ -81,6 +82,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     size: [0.07 * moteScale, 0.125 * moteScale], sizeOver: keys([0, 0.25], [0.14, 1], [0.75, 0.74], [1, 0]),
     color: ['secondary', 'secondary', 'primary'], alphaOver: flat ? fade(0.04, 0.2) : fade(0.06, 0.35),
     glow: soft ? 1 : 0.1, wobble: calm ? undefined : { amp: 0.05, freq: 3.5 },
+    depthOffset: (p: Particle) => Math.sin(p.i * 2.39996 + p.r[2] * TAU) * spread * (1.1 + 1.5 * p.u),
     world: true, close: shrinkOut, each: twinkleEach(0.35, 0.3),
   });
 
@@ -92,6 +94,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rot: [0, Math.PI / 2], spin: calm ? 0 : [-2.2, 2.2],
     color: ['accent', 'accent', 'secondary'], alphaOver: flat ? fade(0.04, 0.2) : fade(0.06, 0.35),
     glow: soft ? 0.95 : 0.1, world: true, close: shrinkOut, each: twinkleEach(0.6, 0.45),
+    depthOffset: (p: Particle) => Math.cos(p.i * 2.39996 + p.r[1] * TAU) * spread * (1.15 + 1.55 * p.u),
   });
 
   // ---- Hero four-point twinkling stars dropped in world space behind the moving head.
@@ -102,6 +105,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rot: pixel ? 0 : [-0.2, 0.2], spin: calm || pixel ? 0 : [-1.0, 1.0],
     color: ['core', 'primary', 'accent'], alphaOver: flat ? fade(0.04, 0.2) : fade(0.05, 0.3),
     glow: soft ? 0.95 : 0.1, world: true, close: shrinkOut, each: twinkleEach(0, 0.48),
+    depthOffset: (p: Particle) => Math.sin(p.i * 1.97 + p.r[2] * TAU) * spread * (1.05 + 1.4 * p.u),
   });
 
   // ---- Parting twinkle scatter when the trail stops: a few tiny stars drift off from the final spot.
@@ -111,6 +115,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     size: [0.12 * starScale, 0.2 * starScale], sizeOver: keys([0, 0.4], [0.2, 1], [0.82, 0.5], [1, 0]),
     rot: pixel ? 0 : [-0.3, 0.3], color: ['core', 'accent'], alphaOver: flat ? fade(0.02, 0.15) : fade(0.04, 0.35),
     glow: soft ? 0.95 : 0.1, world: true,
+    depthOffset: (p: Particle) => Math.cos(p.i * 1.97 + p.r[1] * TAU) * spread * (0.9 + 1.3 * p.u),
   });
 
   // ---- Moving head: soft luminous aura (soft themes) + crisp four-point star + opening arrival pop.
@@ -199,6 +204,14 @@ export default defineEffect({
       colors: ['#ff9d3b', '#ff3b5c', '#fff3a1'],
       params: { rate: 64, starSize: 1.4, headGlow: 1.65, fall: 1.6, spread: 0.14 },
       speed: 1.35,
+    },
+    snowfall: {
+      about: 'Glittering white snowflakes and silver ice sparkles shed in a bright lively wake behind a moving gondola or snowy ride.',
+      colors: ['#f4fbff', '#66bfff', '#ffffff'],
+      shapes: { flare: 'star', shard: 'cross', mote: 'diamond' },
+      params: { rate: 46, starSize: 1.35, fall: 0.85, life: 0.95, spread: 0.36, twinkle: 2.1, headGlow: 1.15 },
+      glow: 1.25,
+      speed: 1,
     },
     pixie: {
       about: 'Delicate pink and mint pixie dust: rapid, shimmering twinkles scattered wide with no solid head glow.',

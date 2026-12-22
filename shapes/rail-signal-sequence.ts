@@ -2,6 +2,39 @@
 // aspect in sequence, the hot glint of the lit lamp, and the quick ring that flashes when a signal changes aspect.
 // c0, c1 and c2 are the layer's three roles, so every part takes a game's recolour and styles.
 import { defineShape } from '../core/define.ts';
+import type { Vec2 } from '../core/types.ts';
+
+type ExtrudeSpec = { kind: 'extrude'; outline: Vec2[]; depth: number };
+
+/** Solid CCW mast + rounded signal housing centered vertically at z = 0, shifted horizontally by offsetX so every post shrinks around the shared row center. */
+export function buildSignalPostExtrude(height: number, head: number, offsetX = 0): ExtrudeSpec {
+  const base = 0.13;
+  const hw = 0.555 * head;
+  const hh = 0.925 * head;
+  const mastW = 0.11 * head;
+  const top = height + hh;
+  const midZ = 0.5 * (base + top);
+  const headBot = height - hh - midZ;
+  const headTop = top - midZ;
+  const mastBot = base - midZ;
+  const cr = 0.11 * head;
+  // Trace CCW from bottom-left of mast, up right side of mast, around head, down left side of mast.
+  const outline: Vec2[] = [
+    [offsetX - mastW, mastBot],
+    [offsetX + mastW, mastBot],
+    [offsetX + mastW, headBot],
+    [offsetX + hw - cr, headBot],
+    [offsetX + hw, headBot + cr],
+    [offsetX + hw, headTop - cr],
+    [offsetX + hw - cr, headTop],
+    [offsetX - hw + cr, headTop],
+    [offsetX - hw, headTop - cr],
+    [offsetX - hw, headBot + cr],
+    [offsetX - hw + cr, headBot],
+    [offsetX - mastW, headBot],
+  ];
+  return { kind: 'extrude', outline, depth: 0.44 * head };
+}
 
 /** Signed distance to a rounded box. */
 const BOX = `float rsBox(vec2 p, vec2 b, float r) {

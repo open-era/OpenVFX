@@ -330,6 +330,13 @@ export default defineEffect({
       speed: 1.28,
       params: { spinUpTime: 0.22, sparkReach: 2.65, sparkFan: 0.28, sparkCount: 52, gritDust: 0 },
     },
+    nibGrind: {
+      about: 'A light pen-nib touch-up on a fine grinding wheel: pale silver-lilac stone, ink-navy guard, quick gentle spin and a tight fan of golden sparks with no heavy shavings.',
+      colors: ['#d9d4e8', '#2b3158', '#ffc65c', '#fffdf5'],
+      speed: 1.08,
+      params: { wheelSize: 0.66, spinUpTime: 0.24, wheelGlow: 0.7, sparkCount: 22, sparkReach: 1.4, sparkFan: 0.4, gritDust: 5 },
+      parts: { shavings: { off: true } },
+    },
     fineHone: {
       about: 'A gentle final-pass hollow hone: pale brass and slate wheel spinning steadily with a compact radius and soft dust haze.',
       colors: ['#d9c282', '#4c465c', '#ffad66', '#fff9eb'],

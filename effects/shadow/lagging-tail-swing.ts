@@ -13,7 +13,7 @@ export default defineEffect({
     en: ['lagging shadow tail swing', 'delayed cat tail shadow', 'ringed tail swishing out of sync', 'cat silhouette with a slow shadow', 'feline tail flick'],
     zh: ['滞后摆动的尾巴影子', '猫尾巴的影子慢半拍', '猫咪甩尾', '灯下猫影', '不同步的尾影'],
   },
-  objects: ['cat', 'tail'], events: ['spawn'], timing: 'once', duration,
+  objects: ['tail', 'cat'], events: ['spawn'], timing: 'once', duration,
   extent: 2, extentMax: 2.65,
   params: {
     radius: { default: 2, min: 1.35, max: 2.65, about: 'Radius of the lit patch and its silhouettes in units.' },
@@ -38,6 +38,11 @@ export default defineEffect({
       about: 'A thick ginger tail with two broad bands curves over the cat’s head.',
       colors: ['#ed8740', '#6a3146', '#ffe49c'], params: { thickness: 0.103, bands: 2, curl: 0.35, swing: 0.65 },
     },
+    sketchedCurl: {
+      about: 'A graphite cat curls its hooked tail tightly over cream sketch paper while its hatched shadow lags a beat behind.',
+      colors: ['#f4ecd9', '#332e28', '#fffaf0'], speed: 0.86,
+      params: { curl: 0.35, bands: 5, thickness: 0.071, beats: 1.15, swing: 0.82, lag: 0.46, offset: 0.19 },
+    },
   },
   build: pose(false), reduced: pose(true),
 });
@@ -59,8 +64,10 @@ function pose(calm: boolean) {
     const size = (u: number) => k * (soft ? 1 : envelope(u));
     for (const [layer, name] of (['lamplight', 'shadow', 'tail', 'cat'] as const).entries()) {
       const delay = layer === 1 ? lag : 0;
+      const depth = [-0.28, -0.24, 0, 0.04][layer]! * k;
       fx.shape(tailSilhouette, {
-        name, dur: duration, size, alpha: soft ? envelope : 1, glow: 0,
+        name, facing: 'upright', pos: [0, 0, depth],
+        dur: duration, size, alpha: soft ? envelope : 1, glow: 0,
         color: 'primary', color2: 'secondary', color3: 'accent',
         p: { layer, stem: wave(delay), tip: wave(delay + 0.12), curl, thickness, bands: Math.round(bands), offset },
       });

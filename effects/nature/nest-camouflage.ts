@@ -52,22 +52,28 @@ export default defineEffect({
       const climb = side < 0 ? 1.27 : 0.95;
       const shoot = (s: number) => x + side * span * (0.21 * s + 0.065 * s * s);
       const rise = (s: number) => y + climb * (s + 0.09 * Math.sin(5 * s));
+      const shootZ = (s: number) => -0.06 + side * (0.26 * s + 0.12 * s * s);
       fx.ribbon({ name: 'branch', dur: duration, alpha: close, segments: 12, color: ['secondary', 'secondary', 'primary'],
-        path: (s, u) => [shoot(s) * size(u), rise(s) * size(u)], width: u => bark * 0.56 * size(u), taper: s => 1 - 0.93 * s });
+        path: (s, u) => [shoot(s) * size(u), rise(s) * size(u), shootZ(s) * size(u)],
+        width: u => bark * 0.56 * size(u), taper: s => 1 - 0.93 * s });
       for (let j = 0; j < 4; j++) {
         const t = 0.46 + 0.18 * j;
         const angle = [0.02, 1.78, 0.44, 1.18][j]! + fx.rand.range(-0.18, 0.18);
         const len = leafSize * fx.rand.range(0.8, 1.1);
+        const leafDirZ = (j % 2 === 0 ? 1 : -1) * 0.58;
         const bend = (u: number) => angle + (fx.reduced ? 0 : 0.21 * Math.sin(Math.PI * cover(u)) * side);
         fx.ribbon({ name: 'leaves', dur: duration, alpha: close, segments: 10, color: j % 2 ? ['secondary', 'primary', 'primary'] : ['primary', 'accent'],
           path: (s, u) => [(shoot(t) + side * len * Math.cos(bend(u)) * s) * size(u),
-            (rise(t) + len * (Math.sin(bend(u)) * s + 0.095 * Math.sin(s * Math.PI))) * size(u)],
+            (rise(t) + len * (Math.sin(bend(u)) * s + 0.095 * Math.sin(s * Math.PI))) * size(u),
+            (shootZ(t) + leafDirZ * len * s) * size(u)],
           width: u => len * 0.46 * size(u), taper: s => Math.sin(Math.PI * s) ** 0.83 });
       }
     }
-    fx.shape(hiddenBough, { name: 'branch', dur: duration, size: box, color: 'primary', color2: 'secondary', color3: 'accent',
+    fx.shape(hiddenBough, { name: 'branch', facing: 'upright', pos: u => [0, 0, -0.08 * size(u)],
+      dur: duration, size: box, color: 'primary', color2: 'secondary', color3: 'accent',
       glow: 0, p: { ...surface, layer: 0 } });
-    fx.shape(hiddenBough, { name: 'nest', dur: duration, size: box, color: 'primary', color2: 'secondary', color3: 'accent',
+    fx.shape(hiddenBough, { name: 'nest', facing: 'upright', pos: u => [0, 0, -0.01 * size(u)],
+      dur: duration, size: box, color: 'primary', color2: 'secondary', color3: 'accent',
       glow: 0, p: { ...surface, layer: 1 } });
 
     const eggs = Math.round(count);
@@ -77,8 +83,9 @@ export default defineEffect({
       const r = Math.min(0.34, 0.85 * radius / eggs) * fx.rand.range(0.93, 1.04);
       const hide = (u: number) => smooth((cover(u) - 0.29 - 0.12 * z) / 0.32);
       const shell = (u: number) => r * (1 - hide(u)) * size(u);
-      fx.shape(clutchEgg, { name: 'eggs', dur: duration, size: [shell, u => shell(u) * 1.42], rot: tilt,
-        pos: u => [z * radius * size(u), (lip + r * (0.38 - 0.92 * hide(u)) + z * 0.05) * size(u)],
+      const eggDepth = 0.06 + 0.07 * Math.sin(i * 1.9 + 0.4);
+      fx.shape(clutchEgg, { name: 'eggs', facing: 'upright', dur: duration, size: [shell, u => shell(u) * 1.42], rot: tilt,
+        pos: u => [z * radius * size(u), (lip + r * (0.38 - 0.92 * hide(u)) + z * 0.05) * size(u), eggDepth * size(u)],
         color: 'core', color2: 'primary', color3: 'secondary', glow: 0, p: { spots: fx.rand.range(0.8, 1.5) } });
     }
     const n = Math.round(strands);
@@ -92,10 +99,12 @@ export default defineEffect({
         path: (s, u) => {
           const z = 2 * s - 1;
           const y = lip - 0.19 - row * (depth - 0.21) + bow * z * z + skew * z + 0.038 * Math.sin(z * 6 + i);
-          return [w * z * size(u) * (0.78 + 0.22 * away(u)), y * size(u)];
+          const cupZ = 0.02 + (0.34 * radius * (1 - z * z) + 0.05 * (1 - row)) * (0.6 + 0.4 * away(u));
+          return [w * z * size(u) * (0.78 + 0.22 * away(u)), y * size(u), cupZ * size(u)];
         }, width: u => (0.107 - row * 0.04) * size(u) * away(u), taper: s => 0.25 + 0.75 * Math.sin(s * Math.PI) ** 0.45 });
     }
-    fx.shape(hiddenBough, { name: 'camouflage', dur: duration, size: box, color: 'primary', color2: 'secondary', color3: 'accent',
+    fx.shape(hiddenBough, { name: 'camouflage', facing: 'upright', pos: u => [0, 0, 0.09 * size(u)],
+      dur: duration, size: box, color: 'primary', color2: 'secondary', color3: 'accent',
       glow: 0, p: { ...surface, layer: 2 } });
     fx.sound('hit', { at: 0.23, volume: 0.08, pitch: 1.27 });
     fx.sound('whoosh', { at: duration * (0.19 + spread * 0.24), volume: 0.2, pitch: 0.83 });

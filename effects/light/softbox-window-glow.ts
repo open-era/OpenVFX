@@ -483,6 +483,35 @@ export default defineEffect({
         floorPool: { off: true },
       },
     },
+    paperScreen: {
+      about: 'Soft noon sunlight diffused through a warm paper screen: heavily feathered fine lattice panes flooded with creamy ivory-gold glow, a warm floor pool and faint drifting dust.',
+      colors: ['#ffe6b2', '#e9c084', '#b58355', '#fffbf0'],
+      glow: 1.25,
+      intensity: 0.8,
+      params: { barCount: 4, shadowSoftness: 0.98, lightWarmth: 0.85, windowSize: 1.65, beamSlant: 0.2, driftAmount: 0.45, moteRate: 9, glintRate: 3 },
+      parts: {
+        windowPanes: { glow: 1.22, brightness: 0.96, size: 1.06 },
+        lightShafts: { glow: 1.4, opacity: 0.85, size: 1.04 },
+        floorPool: { glow: 1.15, size: 1.1 },
+        rimSheen: { glow: 1.15, opacity: 0.45 },
+        motes: { glow: 1.2 },
+        catchlights: { glow: 0.5, density: 0.5 },
+      },
+    },
+    blueSidelight: {
+      about: 'Cool blue light spills from both side rays and feathers wide across the window grid so its mullion shadows read soft and washed.',
+      colors: ['#0080ff', '#0a4a9e', '#7fd2ff', '#eaf6ff'],
+      glow: 1.2,
+      params: { barCount: 2, shadowSoftness: 1.0, lightWarmth: 0.12, windowSize: 1.5, beamSlant: 0.18, driftAmount: 0.9, moteRate: 10, glintRate: 4 },
+      parts: {
+        windowPanes: { brightness: 0.78, glow: 1.25 },
+        rimSheen: { colors: ['#0080ff', '#d4f0ff'], size: 2.05, brightness: 1.65, glow: 1.35 },
+        lightShafts: { brightness: 0.68, glow: 1.18, size: 1.04 },
+        floorPool: { colors: ['#0080ff', '#aee6ff'], size: 1.1, glow: 1.2 },
+        motes: { density: 0.7 },
+        catchlights: { density: 0.5 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

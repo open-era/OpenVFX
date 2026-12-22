@@ -98,6 +98,11 @@ export default defineEffect({
       about: 'A narrow jet of jade beads for a fast bubbling fissure.',
       speed: 1.4, colors: ['#29e5bd', '#127e86', '#c7ffbd'], params: { spread: 0.69, radius: 0.2, rise: 4.25, sway: 0.07 },
     },
+    sudsDrain: {
+      about: 'A slow curtain of small rainbow suds sliding downward, for iridescent lather draining over wool.',
+      speed: 0.55, reverse: true, colors: ['#ff70c8', '#58d8ff', '#b4ff5a', '#ffe98a'],
+      params: { count: 12, radius: 0.2, spread: 1.72, rise: 2.8, sway: 0.08, film: 0.18, shimmer: 1.42, glint: 0.85 },
+    },
   },
   build(fx) { upwelling(fx, false); },
   reduced(fx) { upwelling(fx, true); },

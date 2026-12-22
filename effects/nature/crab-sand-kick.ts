@@ -40,6 +40,12 @@ export default defineEffect({
       colors: ['#ed912f', '#743023', '#ffce72', '#ffeabb'], speed: 1.34,
       params: { crabSize: 1.13, count: 40, interval: 0.12, grainSize: 0.056, wash: 0.7, speed: 4.1 },
     },
+    mossClump: {
+      about: 'A moss-backed crab kicks out two heavy, soggy fans of wet green moss clumps.',
+      colors: ['#5c8f3e', '#24401f', '#a8cf5c', '#eaf4c4'], speed: 0.9,
+      parts: { crab: { colors: ['#7b6b3a', '#3a3d1e', '#d2dc8a'] } },
+      params: { crabSize: 1.3, grainSize: 0.105, count: 23, spray: 5, speed: 4.15, spread: 1.05, wash: 0.58, interval: 0.2 },
+    },
   },
   build(fx) {
     const { crabSize, interval, count, grainSize, speed, spread, spray, wash } = fx.p as Record<

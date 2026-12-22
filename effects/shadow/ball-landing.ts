@@ -64,6 +64,18 @@ export default defineEffect({
     marble: { about: 'A small hard marble drops quickly with hardly any bounce.', params: { radius: 0.34, spread: 1.75, rebound: 0.06, landing: 0.4 }, speed: 1.32 },
     playground: { about: 'A broad rubber ball rebounds high under a low side light.', params: { radius: 0.6, slant: -0.4, rebound: 0.4, height: 1.32, depth: 0.55 } },
     overhead: { about: 'A slow descent casts a wide round shadow directly under the ball.', params: { depth: 0.68, slant: 0, spread: 3.24, landing: 0.64 }, speed: 0.82 },
+    crumb: {
+      about: 'A small golden breadcrumb hops low and fast while its shadow tightens beneath it.',
+      colors: ['#c8955c', '#e2c18a', '#9a6a3a'],
+      params: { radius: 0.34, height: 0.5, spread: 1.85, depth: 0.34, landing: 0.36, rebound: 0.3, slant: 0.14 },
+      speed: 1.25,
+    },
+    hop: {
+      about: 'A bright ball hops once and its shadow snaps tight beneath it on landing.',
+      colors: ['#e85a4f', '#f4d35e', '#2b7a78'],
+      params: { radius: 0.52, height: 1.0, spread: 3.05, depth: 0.46, landing: 0.48, rebound: 0.04, slant: 0.06 },
+      speed: 1.08,
+    },
   },
   build(fx) { drawLanding(fx, false); },
   reduced(fx) { drawLanding(fx, true); },

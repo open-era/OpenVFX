@@ -62,26 +62,26 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- Opening: the rings swell out of their lamps and settle on the loop's first drawing.
   const open = ramp(0, 1, ease.outBack);
   fx.shape(lampHalos, {
-    name: 'halos', loop: false, dur: OPEN, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.9,
+    name: 'halos', pos: [0, 0, -0.03], facing: 'upright', loop: false, dur: OPEN, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.9,
     p: { ...ringIn, mode: 0, reach: open, t: 0 },
   });
   fx.shape(lampHalos, {
-    name: 'ghosts', loop: false, dur: OPEN, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.7,
+    name: 'ghosts', pos: [0, 0, 0.06], facing: 'upright', loop: false, dur: OPEN, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.7,
     p: { ...ringIn, mode: 1, reach: (u) => open(Math.max(0, u * 1.15 - 0.15)), t: 0 },
   });
 
   // ---- Holding: the rings swell and wobble, the lamps shiver, and a thin stream of cool air drifts through.
   fx.shape(lampHalos, {
-    name: 'halos', at: OPEN, dur: PERIOD, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.9,
+    name: 'halos', pos: [0, 0, -0.03], facing: 'upright', at: OPEN, dur: PERIOD, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.9,
     close: closing, p: { ...ringIn, mode: 0, reach: 1, t: turn },
   });
   fx.shape(lampHalos, {
-    name: 'ghosts', at: OPEN, dur: PERIOD, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.7,
+    name: 'ghosts', pos: [0, 0, 0.06], facing: 'upright', at: OPEN, dur: PERIOD, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.7,
     close: closing, p: { ...ringIn, mode: 1, reach: 1, t: turn },
   });
   const pointIn = { ...row, bloom: flat ? 0 : 1, t: turn };
   fx.shape(lampPoints, {
-    name: 'lamps', dur: PERIOD, size, color: 'core', color2: 'accent', color3: 'primary', glow: 1,
+    name: 'lamps', pos: [0, 0, 0], facing: 'upright', dur: PERIOD, size, color: 'core', color2: 'accent', color3: 'primary', glow: 1,
     close: {
       alpha: flat ? keys([0, 1], [0.86, 1], [0.88, 0]) : keys([0, 1], [0.65, 1], [0.92, 0]),
       p: {
@@ -101,6 +101,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'air', at: OPEN, sprite: 'puff', rate: gust * 1.6 * fx.intensity, life: [1, 1.5], dir: 0, spread: 0.14,
     from: { shape: 'line', from: [-halfW * 0.88, -halfH * 0.65], to: [-halfW * 0.88, halfH * 0.65] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.55,
     speed: airSpeed, drag: 0.5, size: airSize, aspect: airAspect,
     ...(flat
       ? { sizeOver: keys([0, 0.35], [0.35, 1], [0.85, 0.5], [1, 0]) }
@@ -114,6 +115,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'air', when: 'stop', at: 0.05, emit: 0.35, sprite: 'puff', count: gust * 2.6 * k, life: [0.65, 1.0],
     dir: 0, spread: 0.2,
     from: { shape: 'line', from: [-halfW * 0.88, -halfH * 0.7], to: [-halfW * 0.88, halfH * 0.7] },
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.65,
     speed: stopSpeed, drag: 1.1, size: stopSize, aspect: airAspect,
     sizeOver: keys([0, 0.4], [0.25, 1], [0.8, 0.5], [1, 0]),
     ...(flat ? {} : { alphaOver: keys([0, 0], [0.18, 0.72], [0.75, 0.4], [1, 0]) }),

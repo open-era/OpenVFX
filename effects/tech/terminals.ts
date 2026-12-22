@@ -91,6 +91,12 @@ export default defineEffect({
       about: 'An editor\'s slanted caret over a wide ruled baseline, fast and bright.',
       colors: ['#ffb02e', '#ff5a1f', '#fff1b8'], params: { slant: 0.18, blinks: 3, rule: 2.4, cell: 0.25, height: 0.8 },
     },
+    violetDissolve: {
+      about: 'An idle violet caret: it fades away slowly into a lingering violet afterimage before drifting back in.',
+      colors: ['#b366ff', '#8800ff', '#efe0ff'],
+      params: { blinks: 1, hold: 0.1, curve: 4, dip: 0, echo: 1, halo: 2, width: 0.11 },
+      parts: { rule: { off: true } },
+    },
   },
   build(fx) {
     const blinks = Math.round(fx.p.blinks);

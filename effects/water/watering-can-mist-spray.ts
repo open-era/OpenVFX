@@ -412,6 +412,45 @@ export default defineEffect({
       params: { pourTime: 0.66, canTilt: 0.9, sprayReach: 0.9, mistCount: 130, mistPuffs: 16, rippleCount: 2 },
       parts: { mist: { density: 0.35 } },
     },
+    tinyRainbows: {
+      about: 'Tiny rainbow glints: the droplets, splashes and hanging mist shimmer through every hue of the spectrum as the can pours.',
+      params: { mistCount: 170, mistPuffs: 32, dropletSize: 1.2, mistSize: 1.05 },
+      parts: {
+        spray: {
+          colors: [
+            { at: 0, color: '#ff4d4d' },
+            { at: 0.12, color: '#ff4d4d' },
+            { at: 0.24, color: '#ff9a3d' },
+            { at: 0.36, color: '#ffe94d' },
+            { at: 0.5, color: '#5cff7a' },
+            { at: 0.64, color: '#3fd6ff' },
+            { at: 0.78, color: '#5a7bff' },
+            { at: 0.92, color: '#c069ff' },
+            { at: 1, color: '#c069ff' },
+          ],
+        },
+        splashes: {
+          colors: [
+            { at: 0, color: '#ff9a3d' },
+            { at: 0.2, color: '#ffe94d' },
+            { at: 0.42, color: '#5cff7a' },
+            { at: 0.64, color: '#3fd6ff' },
+            { at: 0.84, color: '#5a7bff' },
+            { at: 1, color: '#c069ff' },
+          ],
+        },
+        mist: {
+          colors: [
+            { at: 0, color: '#8fe2ff' },
+            { at: 0.2, color: '#ff9ed8' },
+            { at: 0.4, color: '#ffe066' },
+            { at: 0.6, color: '#94ffb0' },
+            { at: 0.8, color: '#9a90ff' },
+            { at: 1, color: '#ff8fe0' },
+          ],
+        },
+      },
+    },
   },
   build(fx) {
     mistSpray(fx, fx.reduced === true);

@@ -365,6 +365,16 @@ export default defineEffect({
       params: { dialRadius: 1.18, arcSpan: 1.5, ticks: 7, trailWidth: 1.15, sparks: 0 },
       parts: { peak: { off: true } },
     },
+    twitchyProbe: {
+      about: 'A dirty probe contact: a slow twitching needle rings and jitters across the scale while dense ice-blue sparks crackle off the contact point.',
+      colors: ['#7fd8ff', '#1a3d5c', '#fff3b0'],
+      speed: 0.72,
+      intensity: 1.2,
+      density: 1.4,
+      particleSize: 1.35,
+      glow: 1.2,
+      params: { swingDepth: 0.58, dampingRatio: 0.12, overshootGain: 1.8, trailWidth: 0.6, sparks: 28 },
+    },
   },
   build(fx) {
     make(fx, false);

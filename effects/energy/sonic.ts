@@ -50,14 +50,15 @@ function shout(fx: Fx<Param>, calm: boolean): void {
   // ---- the shout itself: a short bright breath at the mouth, then a pale ring pushed out through the dust.
   if (!calm) {
     fx.shape(disc, {
-      name: 'shout', at: hang, dur: 0.3, size: ramp(0.5, 0.9 + 0.35 * loudness, ease.outExpo), color: 'core', color2: 'primary',
+      name: 'shout', at: hang, dur: 0.3, facing: 'upright', pos: [0, 0, 0.22],
+      size: ramp(0.5, 0.9 + 0.35 * loudness, ease.outExpo), color: 'core', color2: 'primary',
       alpha: fall(0.3), glow: 1, p: { radius: 0.8, bloom: 0.7 },
     });
   }
   const bandIn = 0.24 * (0.6 + 0.4 * loudness);
   const band = (share: number) => (u: number): number => (bandIn * (1 - 0.8 * ease.out(u)) * share) / quad;
   fx.shape(ring, {
-    name: 'wave', at: hang, dur: sweep, size: quad, color: 'primary', color2: 'core',
+    name: 'wave', at: hang, dur: sweep, facing: 'upright', pos: (u) => [0, 0, 0.14 + 0.28 * ease.outCubic(u)], size: quad, color: 'primary', color2: 'core',
     alpha: keys([0, 0.9], [0.55, 0.85], [1, 0]), glow: 0.8,
     p: { radius: (u) => Math.max(0.04, (reach / quad) * ease.outCubic(u)), width: band(1), bloom: 0.9 },
   });
@@ -65,7 +66,7 @@ function shout(fx: Fx<Param>, calm: boolean): void {
   if (!calm) {
     const lag = 0.16;
     fx.shape(ring, {
-      name: 'echo', at: hang + lag, dur: sweep * 0.9, size: quad, color: 'secondary', color2: 'accent',
+      name: 'echo', at: hang + lag, dur: sweep * 0.9, facing: 'upright', pos: (u) => [0, 0, -0.22 - 0.2 * ease.outCubic(u)], size: quad, color: 'secondary', color2: 'accent',
       alpha: keys([0, 0.7], [0.5, 0.6], [1, 0]), glow: 0.6,
       p: { radius: (u) => Math.max(0.03, (reach * 0.82 / quad) * ease.outCubic(u)), width: band(0.7), bloom: 0.6 },
     });

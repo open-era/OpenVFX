@@ -102,39 +102,41 @@ export default defineEffect({
     // Everything that stands on the pool leaves by shrinking, so flat themes show no ghost.
     const goes = { size: keys([0, 1], [0.8, 1], [1, 0]) };
 
+    // Lay the pool, reflected moon, ripples and bank reeds on the floor at stepped heights.
     fx.shape(moonpool, {
-      name: 'pool', size: S, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0.5, close: goes, p: pool(0, {}),
+      name: 'pool', space: 'ground', pos: [0, 0, 0.015], size: S, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0.5, close: goes, p: pool(0, {}),
     });
     fx.shape(moonpool, {
-      name: 'moon', size: S, color: 'accent', color2: 'core', color3: 'primary', glow: 0.9, close: goes, p: pool(1, {}),
+      name: 'moon', space: 'ground', pos: [0, 0, 0.03], size: S, color: 'accent', color2: 'core', color3: 'primary', glow: 0.9, close: goes, p: pool(1, {}),
     });
     fx.shape(moonpool, {
-      name: 'rings', size: S, color: 'core', color2: 'primary', color3: 'accent', glow: 0.8, close: goes, p: pool(2, {}),
+      name: 'rings', space: 'ground', pos: [0, 0, 0.05], size: S, color: 'core', color2: 'primary', color3: 'accent', glow: 0.8, close: goes, p: pool(2, {}),
     });
     if (Math.round(fx.p.reeds) > 0) {
       fx.shape(moonpool, {
-        name: 'reeds', size: S, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.3, close: goes, p: pool(3, {}),
+        name: 'reeds', space: 'ground', pos: [0, 0, 0.07], size: S, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.3, close: goes, p: pool(3, {}),
       });
     }
 
     // The pebble falls the last instant before each cycle's landing.
     const fallT = LANDS / PERIOD;
     fx.shape(disc, {
-      name: 'splash', size: (u) => (u < fallT ? 0.13 * Math.sqrt(drop()) * (0.7 + 0.3 * (u / fallT)) : 0),
-      pos: (u) => [0, u < fallT ? 1.1 * (1 - ease.in(u / fallT)) + 0.12 : 0],
+      name: 'splash', facing: 'upright', size: (u) => (u < fallT ? 0.13 * Math.sqrt(drop()) * (0.7 + 0.3 * (u / fallT)) : 0),
+      pos: (u) => [0, u < fallT ? 1.1 * (1 - ease.in(u / fallT)) + 0.12 : 0, 0.05],
       color: 'secondary', color2: 'core', glow: 0.5, p: { radius: 0.8, hole: -1 },
     });
     // What the pebble throws up where it lands.
     const k = Math.sqrt(drop());
     fx.sprites({
       name: 'splash', at: LANDS, sprite: 'mote', count: fx.p.splash * fx.intensity * k, emit: 0.04, life: [0.45, 0.75],
-      from: { shape: 'disc', r: 0.08 }, dir: Math.PI / 2, spread: 0.7, speed: [2 * k, 3.6 * k], gravity: 9, drag: 0.4,
+      from: { shape: 'disc', r: 0.08 }, depthOffset: (p) => (p.r[3] - 0.5) * 0.65 * k * p.u,
+      dir: Math.PI / 2, spread: 0.7, speed: [2 * k, 3.6 * k], gravity: 9, drag: 0.4,
       size: [0.05, 0.1], sizeOver: keys([0, 1], [0.7, 0.9], [1, 0]), color: ['core', 'primary', 'accent'], glow: 1,
     });
     // Moonlight glitter wakes on the water as the moon knits, then goes out with the last ring.
     fx.sprites({
-      name: 'glitter', at: held - 0.1, sprite: 'flare', count: 7 * fx.intensity, emit: fx.p.knit * 0.6, life: [0.4, 0.8],
-      from: { shape: 'box', w: 1.4 * R, h: 1.4 * R * tilt }, speed: 0, size: [0.07, 0.13],
+      name: 'glitter', at: held - 0.1, space: 'ground', sprite: 'flare', count: 7 * fx.intensity, emit: fx.p.knit * 0.6, life: [0.4, 0.8],
+      from: { shape: 'box', w: 1.4 * R, h: 1.4 * R * tilt }, depthOffset: 0.06, speed: 0, size: [0.07, 0.13],
       sizeOver: keys([0, 0], [0.3, 1], [1, 0]), color: ['core', 'accent'], glow: 1,
     });
     fx.light({

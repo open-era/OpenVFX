@@ -295,6 +295,11 @@ export default defineEffect({
       colors: ['#32d95c', '#0d3b1e', '#b8ff47'],
       params: { poolSize: 1.2, lashHeight: 1.4, curl: 1.65, wisps: 32, flecks: 22 },
     },
+    inkSink: {
+      about: 'A ghost sinking into a spreading ink stain: deep blue-black pools with slow, curling ink wisps and a pale ghost-blue rim.',
+      colors: ['#32547f', '#04070e', '#9dc8ee'], speed: 0.8,
+      params: { poolSize: 1.3, lashHeight: 1.85, tendrils: 5, curl: 1.45, rimWidth: 1.25, wisps: 20, flecks: 14 },
+    },
   },
   build(fx) {
     make(fx, false);

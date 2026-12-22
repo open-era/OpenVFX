@@ -22,23 +22,29 @@ function build(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0]) {
   const rot = (u: number) => angle * (calm ? 1 : 0.23 + 0.77 * bend(u));
   const show = (u: number) => scale * smooth(u / 0.105) * (1 - smooth((u - 0.735) / 0.215));
 
-  for (const inside of [1, 0]) {
-    fx.shape(tiledRoll, {
-      name: inside ? 'lining' : 'tiles', dur: duration, size: show, rot,
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { arc, radius, depth, length, rows: n, columns, gap, pattern, inside, turn },
-    });
+  // Separate the inner lining and outer tiles in depth as the sheet rolls so the mouth opens into a true 3D cylinder.
+  const openDepth = (u: number) => 0.18 + 0.82 * bend(u);
+  for (const [inside, slices] of [[1, [-0.14, -0.09, -0.04]], [0, [0.02, 0.06, 0.1]]] as const) {
+    for (const dz of slices) {
+      fx.shape(tiledRoll, {
+        name: inside ? 'lining' : 'tiles', dur: duration, facing: 'upright',
+        pos: u => [0, 0, dz * openDepth(u) * show(u)], size: show, rot,
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { arc, radius, depth, length, rows: n, columns, gap, pattern, inside, turn },
+      });
+    }
   }
 
-  // Trace the near edge of the sheet all the way from a straight line to an ellipse.
+  // Trace the near edge of the sheet in 3D from a straight line to an ellipse bridging the front tiles and rear lining.
   fx.ribbon({ name: 'lip', dur: duration, color: ['secondary', 'accent', 'core', 'primary', 'secondary'],
     path: (s, u) => {
       const a = arc(u);
       const t = (2 * s - 1) * a + turn(u);
       const x = -length + depth(u) * radius(u) * (Math.cos(t) - (1 + Math.cos(a)) / 2);
       const y = radius(u) * Math.sin(t);
+      const z = (-0.02 + 0.12 * Math.cos(t)) * openDepth(u);
       const c = Math.cos(rot(u)), d = Math.sin(rot(u));
-      return [show(u) * (x * c - y * d), show(u) * (y * c + x * d)];
+      return [show(u) * (x * c - y * d), show(u) * (y * c + x * d), show(u) * z];
     },
     width: u => trim * show(u) * (0.45 + 0.55 * bend(u)), glow: 0.12,
     alpha: u => smooth(u / 0.105) * (1 - smooth((u - 0.74) / 0.15)),
@@ -70,6 +76,7 @@ export default defineEffect({
     cuff: { about: 'A short, chunky cuff of large squares snaps closed.', params: { rows: 7, length: 0.4, pitch: 0.73, rollTime: 0.57, trim: 0.048 } },
     porcelain: { about: 'Fine blue ceramic squares curl slowly into a long tube.', colors: ['#40bff0', '#2955ad', '#f1faf9'], params: { rows: 14, length: 0.68, gap: 0.026, rollTime: 1.04, slant: -0.48 } },
     confetti: { about: 'Widely spaced candy squares roll up at a steep angle.', colors: ['#ff478b', '#7161ff', '#ffcd45'], params: { rows: 9, gap: 0.11, slant: 0.65, pitch: 0.42 } },
+    noodle: { about: 'Pale cream dough squares curl slowly and loosely into a soft, open tube.', colors: ['#f4d68f', '#e8b35e', '#fff4cf'], params: { rows: 7, length: 0.46, gap: 0.018, pitch: 0.7, rollTime: 1.03, slant: 0.16, trim: 0.075 } },
   },
   build, reduced: build,
 });

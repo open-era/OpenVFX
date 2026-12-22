@@ -14,7 +14,7 @@ export default defineEffect({
   },
   events: ['level.start', 'level.complete'],
   timing: 'once', duration: 2.4, extent: 2.2, extentMax: 2.9,
-  kind: 'glyph', objects: ['parchment'],
+  kind: 'trace', objects: ['parchment'],
   params: {
     radius: { default: 2.1, min: 1.4, max: 2.75, about: 'Half width of the scroll including its finials.' },
     crest: { default: 0.65, min: 0.47, max: 0.73, about: 'Size of the centre cloud relative to the page.' },
@@ -28,6 +28,7 @@ export default defineEffect({
     cinnabar: { about: 'A large red seal and one companion cloud on warm paper.', colors: ['#ce4230', '#722c24', '#f2c46e', '#fff1c4'], params: { satellites: 1, crest: 0.72, stroke: 0.071 } },
     porcelain: { about: 'Four fine blue clouds around a tight central spiral for a chapter heading.', colors: ['#287db4', '#163467', '#88d3dc', '#fbf4da'], params: { satellites: 4, crest: 0.55, curl: 1.28, stroke: 0.034 } },
     quickStamp: { about: 'A small, brisk impression for a reward notification.', scale: 0.74, speed: 1.45, params: { drawTime: 0.4, satellites: 2, curl: 0.78 } },
+    photoPrint: { about: 'Silver-grey clouds develop slowly on bright photographic paper with coarse film grain.', speed: 0.85, params: { drawTime: 1.02, grain: 0.36, satellites: 2, crest: 0.66, stroke: 0.058 }, colors: ['#45474a', '#85878a', '#e8e7e3', '#fbfbf8'] },
   },
   build(fx) {
     const { radius, crest, satellites, curl, stroke, drawTime, grain } = fx.p as Record<

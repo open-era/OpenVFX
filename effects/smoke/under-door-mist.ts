@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['ui.error'],
   timing: 'once', duration: 4.8, extent: 2.25, extentMax: 3.12, center: [0, 0.6],
-  kind: 'vapour', objects: ['door'],
+  kind: 'fog', objects: ['door'],
   params: {
     width: { default: 1.8, min: 1.3, max: 2.3, about: 'Full width of the doorway and the line feeding the mist.' },
     latch: { default: 1, min: 0.72, max: 1.25, about: 'Size of the padlock on the door.' },
@@ -27,6 +27,7 @@ export default defineEffect({
     coldStorage: { about: 'A dense ice-blue spill rolls quickly across the floor of a cold room.', colors: ['#99deee', '#324e73', '#d8fbff'], params: { count: 11, thickness: 0.61, reach: 1.52, speed: 1.35 } },
     poisonLeak: { about: 'A broad run of green gas curls around both doorposts.', colors: ['#b0da55', '#355944', '#f1ff9d'], params: { spread: 2.1, reach: 0.77, curl: 1.32, width: 2.1 } },
     hairline: { about: 'A few narrow, slow tendrils give away a poorly sealed door.', speed: 0.8, params: { count: 4, thickness: 0.3, spread: 1.05, speed: 0.72, curl: 0.6 } },
+    ventSteam: { about: 'A doorless vent blasts a narrow jet of pale steam outward across the floor.', colors: ['#e8f2f5', '#7e97a8', '#ffffff'], params: { width: 1.3, spread: 0.9, reach: 1.62, thickness: 0.64, count: 4, curl: 0.48, speed: 1.5 }, parts: { door: { off: true } } },
   },
   build(fx) {
     const { width, latch, spread, reach, thickness, count, curl, speed } = fx.p as Record<

@@ -420,6 +420,19 @@ export default defineEffect({
       },
       params: { height: 1.65, bend: 0.9, blossomSize: 0.5, haloSize: 1.5, dimSpan: 0.68, shed: 0, spores: 22 },
     },
+    dandelionClock: {
+      about: 'A pale white dandelion clock whose glowing gold seeds scatter and drop away as its slender stalk bows and dims.',
+      colors: ['#f3efdc', '#5f8a4a', '#ffcf4d', '#fffdf2'],
+      speed: 0.9,
+      intensity: 1.3,
+      wind: 0.75,
+      pitch: 1.2,
+      parts: {
+        petals: { size: 2.4, glow: 1.7, colors: '#ffc531' },
+        spores: { colors: '#fffbe6', size: 0.85 },
+      },
+      params: { height: 2.25, thickness: 0.12, blossomSize: 0.98, petals: 7, haloSize: 1.05, bend: 1.6, dimSpan: 0.62, shed: 24, spores: 8 },
+    },
   },
   build(fx) {
     make(fx, false);

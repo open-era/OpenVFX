@@ -74,7 +74,7 @@ export default defineEffect({
   },
   events: ['footstep'],
   timing: 'once', duration: 1.42, extent: 2.1, extentMax: 2.7, center: [0, 0.64],
-  kind: 'strips', objects: ['stems', 'blades'],
+  kind: 'strips', objects: [],
   params: {
     span: { default: 0.72, min: 0.34, max: 1.02, about: 'Half the spread of the roots.' },
     height: { default: 1.26, min: 0.86, max: 1.57, about: 'Length of the tallest blades.' },
@@ -108,6 +108,16 @@ export default defineEffect({
     reeds: {
       about: 'Tall marsh reeds shake off heavy droplets in slow motion.',
       colors: ['#39ceaf', '#115685', '#a4fbc8'], params: { height: 1.57, span: 0.38, count: 9, dew: 0.125 }, speed: 0.8,
+    },
+    yardRing: {
+      about: 'A wide ring of long meadow grass bows outward around circling feet and springs back as children run.',
+      colors: ['#9ce04a', '#2e7f3b', '#fff08a'], speed: 1, glow: 0.18,
+      params: { span: 1.02, height: 1.01, count: 15, width: 0.15, rebound: 0.2, bounce: 0.92, dew: 0.085, taper: 0.75 },
+      parts: {
+        stems: { colors: ['#7cc94a', '#1d6836', '#ecf57c'] },
+        blades: { colors: ['#9ce04a', '#2e7f3b', '#fff08a'] },
+        beads: { size: 0.95 },
+      },
     },
   },
   build(fx) { tuft(fx, false); },

@@ -1,8 +1,42 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { waxFracture } from '../../shapes/wax-fracture.ts';
 
 function phase(u: number, start: number, end: number) {
   return ease.smooth(Math.min(1, Math.max(0, (u - start) / (end - start))));
+}
+
+// Rolled meniscus wax medallion lying flat on the table (radius inside the 0.85 oval).
+const WAX_PUCK = {
+  kind: 'lathe' as const,
+  segments: 24,
+  profile: [
+    [0, 0], [0.48, 0], [0.525, 0.014], [0.53, 0.036],
+    [0.505, 0.054], [0.46, 0.06], [0, 0.06],
+  ] as readonly Vec2[],
+};
+
+// Tapered bottle cork rising from the floor and the wax cap wrapped around its lip.
+const CORK_STOPPER = {
+  kind: 'lathe' as const,
+  segments: 24,
+  profile: [
+    [0, 0], [0.405, 0], [0.455, 0.39], [0.5, 0.75], [0.475, 0.79], [0, 0.79],
+  ] as readonly Vec2[],
+};
+
+const CORK_WAX_CAP = {
+  kind: 'lathe' as const,
+  segments: 24,
+  profile: [
+    [0, 0.68], [0.515, 0.68], [0.555, 0.725], [0.55, 0.8], [0.49, 0.84], [0, 0.84],
+  ] as readonly Vec2[],
+};
+
+function rimPoint(a: number, seed: number, ripple: number, s: number, inset: number, z: number): Vec3 {
+  const fringe = Math.sin(5 * a + seed) + 0.54 * Math.sin(8 * a - seed) + 0.35 * Math.cos(13 * a + seed);
+  const r = Math.max(0.25, 0.777 + ripple * fringe - inset);
+  return [Math.cos(a) * r * s, Math.sin(a) * r * 0.85 * s, z];
 }
 
 export default defineEffect({
@@ -63,31 +97,91 @@ export default defineEffect({
     const size = (u: number) => scale * (0.95 + 0.05 * heat(u)) * (1 - phase(u, 0.79, 0.975));
     const p = { seed, heat, spread, gap, forks: Math.round(forks), ripple, cork, peel };
     const toned = fx.recoloured('wax');
+    const sheenToned = fx.recoloured('sheen');
+    const cracksToned = fx.recoloured('cracks');
     if (cork > 0) {
       const dyed = fx.recoloured('stopper');
+      const lift = 0.57 * scale;
+      const corkPos: Vec3 = [0, lift, 0];
+      fx.mesh({
+        name: 'stopper', dur: fx.duration, geometry: CORK_STOPPER, size,
+        color: dyed ? 'primary' : 'gold', color2: dyed ? 'secondary' : 'bad', color3: 'core',
+        variation: 0, rot: 0, emissive: 0, rim: 0.16,
+        fallback: { shape: waxFracture, spec: { name: 'stopper', dur: fx.duration, size: [size, u => size(u) * cork], color: dyed ? 'primary' : 'gold', color2: dyed ? 'secondary' : 'bad', color3: 'core', p: { ...p, layer: 0 } } },
+      });
       fx.shape(waxFracture, {
-        name: 'stopper', dur: fx.duration, size: [size, u => size(u) * cork],
-        color: dyed ? 'primary' : 'gold', color2: dyed ? 'secondary' : 'bad', color3: 'core', p: { ...p, layer: 0 },
+        name: 'stopper', dur: fx.duration, pos: corkPos, facing: 'camera', size: [size, u => size(u) * cork],
+        color: dyed ? 'primary' : 'gold', color2: dyed ? 'secondary' : 'bad', color3: 'core', glow: 0, p: { ...p, layer: 0 },
+      });
+      fx.mesh({
+        name: 'wax', dur: fx.duration, geometry: CORK_WAX_CAP, size,
+        color: toned ? 'primary' : 'bad', color2: toned ? 'secondary' : 'bad', color3: toned ? 'accent' : 'gold',
+        variation: 0, rot: 0, emissive: 0, rim: 0.24,
+        fallback: { shape: waxFracture, spec: { name: 'wax', dur: fx.duration, size, color: toned ? 'primary' : 'bad', color2: toned ? 'secondary' : 'bad', color3: toned ? 'accent' : 'gold', glow: 0, p: { ...p, layer: 1, dyed: toned ? 1 : 0 } } },
+      });
+      fx.shape(waxFracture, {
+        name: 'wax', dur: fx.duration, pos: [0, lift, 0.015 * scale], facing: 'camera', size,
+        color: toned ? 'primary' : 'bad', color2: toned ? 'secondary' : 'bad', color3: toned ? 'accent' : 'gold', glow: 0,
+        p: { ...p, layer: 1, dyed: toned ? 1 : 0 },
+      });
+      fx.shape(waxFracture, {
+        name: 'sheen', dur: fx.duration, pos: [0, lift, 0.025 * scale], facing: 'camera', size,
+        color: sheenToned ? 'primary' : 'bad', color2: sheenToned ? 'accent' : 'gold', color3: 'core',
+        glow: 0.32, p: { ...p, layer: 2 },
+      });
+      fx.shape(waxFracture, {
+        name: 'cracks', dur: fx.duration, pos: [0, lift, 0.035 * scale], facing: 'camera', size,
+        color: cracksToned ? 'primary' : 'bad', color2: 'secondary', color3: cracksToned ? 'accent' : 'gold',
+        p: { ...p, layer: 3 },
+      });
+    } else {
+      fx.mesh({
+        name: 'wax', dur: fx.duration, geometry: WAX_PUCK, size,
+        color: toned ? 'primary' : 'bad', color2: toned ? 'secondary' : 'bad', color3: toned ? 'accent' : 'gold',
+        variation: 0, rot: 0, emissive: 0, rim: 0.22,
+        fallback: { shape: waxFracture, spec: { name: 'wax', dur: fx.duration, size, color: toned ? 'primary' : 'bad', color2: toned ? 'secondary' : 'bad', color3: toned ? 'accent' : 'gold', p: { ...p, layer: 1, dyed: toned ? 1 : 0 } } },
+      });
+      // Stepped poured-wax edge hugging every wavy lobe beneath the painted seal face.
+      const skirtBase = (z: number, inset: number, color: 'primary' | 'secondary' | 'bad', glow: number, width: number) => {
+        fx.ribbon({
+          name: 'wax', dur: fx.duration, space: 'ground', segments: 72,
+          path: (t, u) => rimPoint(t * Math.PI * 2, seed, ripple, size(u), inset, z * scale),
+          width: u => width * size(u), taper: () => 1,
+          color, glow, alpha: u => (size(u) > 0.005 ? 0.92 : 0),
+        });
+      };
+      skirtBase(0.018, 0.098, toned ? 'secondary' : 'bad', 0, 0.118);
+      skirtBase(0.042, 0.088, toned ? 'primary' : 'bad', 0, 0.105);
+      fx.shape(waxFracture, {
+        name: 'wax', dur: fx.duration, space: 'ground', pos: [0, 0, 0.064 * scale], size,
+        color: toned ? 'primary' : 'bad', color2: toned ? 'secondary' : 'bad', color3: toned ? 'accent' : 'gold', glow: 0,
+        p: { ...p, layer: 1, dyed: toned ? 1 : 0 },
+      });
+      fx.shape(waxFracture, {
+        name: 'sheen', dur: fx.duration, space: 'ground', pos: [0, 0, 0.07 * scale], size,
+        color: sheenToned ? 'primary' : 'bad', color2: sheenToned ? 'accent' : 'gold', color3: 'core',
+        glow: 0.32, p: { ...p, layer: 2 },
+      });
+      fx.ribbon({
+        name: 'sheen', dur: fx.duration, space: 'ground', segments: 24,
+        path: (t, u) => rimPoint(1.15 + t * 2.35, seed, ripple, size(u), 0.106, (0.072 + 0.003 * heat(u)) * scale),
+        width: u => (0.012 + 0.022 * heat(u)) * size(u),
+        taper: q => Math.sin(q * Math.PI),
+        color: sheenToned ? 'accent' : 'gold', glow: 0.25,
+        alpha: u => 0.72 * Math.min(1, heat(u) * 2.4) * (size(u) > 0.005 ? 1 : 0),
+      });
+      fx.shape(waxFracture, {
+        name: 'cracks', dur: fx.duration, space: 'ground', pos: [0, 0, 0.077 * scale], size,
+        color: cracksToned ? 'primary' : 'bad', color2: 'secondary', color3: cracksToned ? 'accent' : 'gold',
+        p: { ...p, layer: 3 },
       });
     }
-    fx.shape(waxFracture, {
-      name: 'wax', dur: fx.duration, size, color: toned ? 'primary' : 'bad',
-      color2: toned ? 'secondary' : 'bad', color3: toned ? 'accent' : 'gold', p: { ...p, layer: 1, dyed: toned ? 1 : 0 },
-    });
-    fx.shape(waxFracture, {
-      name: 'sheen', dur: fx.duration, size, color: fx.recoloured('sheen') ? 'primary' : 'bad',
-      color2: fx.recoloured('sheen') ? 'accent' : 'gold', color3: 'core', glow: 0.32, p: { ...p, layer: 2 },
-    });
-    fx.shape(waxFracture, {
-      name: 'cracks', dur: fx.duration, size, color: fx.recoloured('cracks') ? 'primary' : 'bad',
-      color2: 'secondary', color3: fx.recoloured('cracks') ? 'accent' : 'gold', p: { ...p, layer: 3 },
-    });
     if (cork > 0) {
       for (let i = 0; i < 5; i++) {
         const x = (i - 2) * 0.21;
         fx.sprites({
           name: 'flakes', at: (onset + 0.285 + i * 0.024) * fx.duration, sprite: 'shard',
-          from: { shape: 'point', at: [x * scale, 0.18 * scale] }, count: 3 * cork * fx.intensity,
+          from: { shape: 'point', at: [x * scale, 0.75 * scale] }, depthOffset: (i - 2) * 0.09 * scale, count: 3 * cork * fx.intensity,
           dir: x < 0 ? 2.94 : 0.2, spread: 1.05, speed: [0.78 * scale, 1.35 * scale],
           gravity: 9.8 * scale, drag: 0.7, life: [0.32, 0.43], size: [0.045 * scale, 0.082 * scale],
           sizeOver: u => 1 - phase(u, 0.53, 1), aspect: [1.15, 1.57],

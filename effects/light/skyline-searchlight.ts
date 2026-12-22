@@ -40,6 +40,10 @@ export default defineEffect({
     const n = Math.round(count), pitch = span / n;
     const k = Math.sqrt(fx.intensity), flat = fx.look.solid > 0;
     const street = -0.68, lamp = -1.65;
+    // The block stands along a shallow curved street: the middle tower sits on the origin plane and the
+    // ends recede, while the projector stands in front of it. Depth only; x and y keep the 2D drawing.
+    const depth = (x: number) => -0.82 * (x / (span / 2)) ** 2;
+    const lampZ = 0.72;
     const roof: Point[] = [[-span / 2, street]];
     const distances = [0];
     const towers: { x: number; top: number; start: number; end: number }[] = [];
@@ -73,17 +77,18 @@ export default defineEffect({
     const fade = (u: number) => smooth((0.94 - u) / 0.085);
     const weight = (u: number) => smooth(u / 0.055) * smooth((0.94 - u) / 0.13);
     const power = (u: number) => weight(u) * smooth((sweep + 0.17 - u) / 0.135);
-    function tip(u: number): Point {
+    function tip(u: number): [number, number, number] {
       const d = progress(u);
       let i = 1;
       while (i < roof.length - 1 && distances[i]! < d) i++;
       const [x, y] = roof[i - 1]!, [a, b] = roof[i]!;
       const f = clamp((d - distances[i - 1]!) / (distances[i]! - distances[i - 1]!));
-      return [x + (a - x) * f, y + (b - y) * f];
+      const px = x + (a - x) * f;
+      return [px, y + (b - y) * f, depth(px)];
     }
-    function axis(s: number, u: number): Point {
-      const [x, y] = tip(u);
-      return [k * (offset + (x - offset) * s), k * (lamp + (y - lamp) * s)];
+    function axis(s: number, u: number): [number, number, number] {
+      const [x, y, z] = tip(u);
+      return [k * (offset + (x - offset) * s), k * (lamp + (y - lamp) * s), k * (lampZ + (z - lampZ) * s)];
     }
     fx.ribbon({ alpha: u => power(u) * (flat ? 1 : 0.52), name: 'beam', path: axis, segments: 6, width: u => k * spread * power(u),
       taper: s => 0.09 + 0.91 * s, color: ['core', 'primary', 'secondary'], glow: 0.5 });
@@ -94,7 +99,10 @@ export default defineEffect({
     for (let i = 1; i < roof.length; i++) {
       const [x, y] = roof[i - 1]!, [a, b] = roof[i]!;
       const begin = distances[i - 1]!, run = distances[i]! - begin;
-      fx.ribbon({ alpha: fade, name: 'buildings', segments: 2, taper: () => 1, path: s => [k * (x + (a - x) * s), k * (y + (b - y) * s)],
+      fx.ribbon({ alpha: fade, name: 'buildings', segments: 2, taper: () => 1, path: s => {
+        const px = x + (a - x) * s;
+        return [k * px, k * (y + (b - y) * s), k * depth(px)];
+      },
         head: u => clamp((progress(u) - begin) / run), width: u => k * stroke * weight(u), color: 'primary', glow: 0.55 });
     }
     for (let i = 0; i < n; i++) {
@@ -102,35 +110,43 @@ export default defineEffect({
       const reveal = (u: number) => smooth((progress(u) - start) / (end - start));
       if (i > 0) {
         const join = Math.min(top, towers[i - 1]!.top);
-        fx.ribbon({ alpha: fade, name: 'buildings', segments: 2, taper: () => 1, path: s => [k * x, k * (join + (street - join) * s)],
+        fx.ribbon({ alpha: fade, name: 'buildings', segments: 2, taper: () => 1, path: s => [k * x, k * (join + (street - join) * s), k * depth(x)],
           head: reveal, width: u => k * stroke * 0.72 * weight(u), color: 'secondary', glow: 0.35 });
       }
-      fx.ribbon({ alpha: fade, name: 'buildings', segments: 2, taper: () => 1, path: s => [k * (x + pitch * s), k * street],
+      fx.ribbon({ alpha: fade, name: 'buildings', segments: 2, taper: () => 1, path: s => {
+        const px = x + pitch * s;
+        return [k * px, k * street, k * depth(px)];
+      },
         head: reveal, width: u => k * stroke * weight(u), color: 'primary', glow: 0.4 });
       const rows = Math.max(1, Math.round((top - street) / 0.39) - 1);
       for (let j = 0; j < rows; j++) {
         const y = top - (top - street) * (j + 1) / (rows + 1);
         const side = fx.rand.range(0, 1) < 0.5 ? 0.2 : 0.49;
         const lit = (u: number) => smooth((u - 0.035 - sweep * end / length - j * 0.017) / 0.055);
-        fx.ribbon({ alpha: fade, name: 'windows', segments: 2, taper: () => 1, path: s => [k * (x + pitch * (side + s * 0.31)), k * y],
+        fx.ribbon({ alpha: fade, name: 'windows', segments: 2, taper: () => 1, path: s => {
+          const px = x + pitch * (side + s * 0.31);
+          return [k * px, k * y, k * depth(px)];
+        },
           width: u => k * stroke * 1.35 * lit(u) * weight(u), color: 'accent', glow: 0.65 });
       }
     }
-    fx.ribbon({ alpha: fade, name: 'projector', segments: 2, path: s => [k * offset, k * (lamp - 0.18 - 0.17 * s)],
+    fx.ribbon({ alpha: fade, name: 'projector', segments: 2, path: s => [k * offset, k * (lamp - 0.18 - 0.17 * s), k * lampZ],
       taper: s => 0.44 + 0.56 * s, width: u => k * 0.34 * weight(u), color: 'secondary', glow: 0.2 });
-    fx.ribbon({ alpha: fade, name: 'projector', segments: 2, path: s => [k * (offset + (s - 0.5) * 0.58), k * (lamp - 0.35)],
+    fx.ribbon({ alpha: fade, name: 'projector', segments: 2, path: s => [k * (offset + (s - 0.5) * 0.58), k * (lamp - 0.35), k * lampZ],
       taper: () => 1, width: u => k * 0.085 * weight(u), color: 'primary', glow: 0.45 });
     for (const atRoof of [false, true]) {
       const name = atRoof ? 'spot' : 'projector';
       const on = atRoof ? power : weight;
       fx.ribbon({ alpha: fade, name, segments: 24, taper: () => 1, path: (s, u) => {
-        const [x, y] = atRoof ? tip(u) : [offset, lamp];
+        const [x, y, z] = atRoof ? tip(u) : [offset, lamp, lampZ];
         const r = (atRoof ? 0.17 : 0.19) * on(u);
-        return [k * (x + r * Math.cos(s * 2 * Math.PI)), k * (y + r * Math.sin(s * 2 * Math.PI))];
+        const px = x + r * Math.cos(s * 2 * Math.PI);
+        return [k * px, k * (y + r * Math.sin(s * 2 * Math.PI)), k * (atRoof ? depth(px) : z)];
       }, width: u => k * 0.066 * on(u), color: atRoof ? 'accent' : 'secondary', glow: 0.65 });
       fx.ribbon({ alpha: fade, name, segments: 4, path: (s, u) => {
-        const [x, y] = atRoof ? tip(u) : [offset, lamp];
-        return [k * (x + (s - 0.5) * 0.25 * on(u)), k * y];
+        const [x, y, z] = atRoof ? tip(u) : [offset, lamp, lampZ];
+        const px = x + (s - 0.5) * 0.25 * on(u);
+        return [k * px, k * y, k * (atRoof ? depth(px) : z)];
       }, width: u => k * 0.14 * on(u), taper: s => Math.sin(Math.PI * s), color: 'core', glow: 1 });
     }
     fx.sound('hit', { at: 2.8 * (sweep + 0.035), volume: 0.24 });

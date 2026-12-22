@@ -46,10 +46,13 @@ export default defineEffect({
       const start = i * 0.09 / (n - 1);
       const settle = (u: number) => ease.outCubic(clamp01((u - start) / 0.095));
       const hold = (u: number) => 1 - ease.inOut(clamp01((u - 0.75 - start * 0.55) / 0.18));
+      const lift = scale * 0.045 * i;
+      // Each later strip lies over the one before it, and its loose ends curl slightly off the patch.
+      const facing: [number, number, number] = [0.1 * Math.sin(seed), 0.16 * Math.cos(seed * 1.7), 1];
       const strip = {
-        pos: (u: number) => [x * hold(u), y * hold(u)] as const,
+        pos: (u: number) => [x * hold(u), y * hold(u), lift * hold(u)] as const,
         size: [(u: number) => half * hold(u), (u: number) => breadth * hold(u) * settle(u)] as const,
-        rot: angle + fx.rand.range(-0.115, 0.115), glow: 0,
+        rot: angle + fx.rand.range(-0.115, 0.115), glow: 0, facing,
       };
       const paper = { seed, roughness, grain, gloss, dry: (u: number) => (u - start - 0.06) / dryTime };
       fx.shape(pastedStrip, { ...strip, name: 'paper', color: i % 2 ? 'accent' : 'primary',

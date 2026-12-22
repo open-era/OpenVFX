@@ -16,7 +16,7 @@ export default defineEffect({
   extent: 1.65,
   extentMax: 2.1,
   kind: 'glow',
-  objects: ['glass', 'sequins'],
+  objects: ['glass'],
   params: {
     size: { default: 1.65, min: 1.1, max: 2.1, about: 'Half-size of the vessel and its reflections in world units.' },
     breadth: { default: 1, min: 0.72, max: 1.18, about: 'Width of the glass belly relative to its height.' },
@@ -44,6 +44,12 @@ export default defineEffect({
       about: 'A broad thick-walled pot holds one last red ember that quickly goes dark.',
       colors: ['#ff7325', '#782339', '#ed4323', '#ffe88e'], speed: 1.22,
       params: { breadth: 1.16, neck: 0.41, wall: 0.075, radius: 0.37, decay: 1.9, rows: 3, spread: 0.31 },
+    },
+    lingeringCore: {
+      about: 'A small steady amber core lingers inside the glass long after the glints have gone out.',
+      colors: ['#ffc24a', '#8c3a10', '#ffa030', '#fff9df'], speed: 0.5, glow: 1.8,
+      parts: { glints: { off: true }, sequins: { off: true }, spill: { opacity: 0.6 } },
+      params: { radius: 0.63, decay: 0.65, wall: 0.058 },
     },
   },
   build(fx) {

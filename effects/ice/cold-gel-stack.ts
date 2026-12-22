@@ -19,12 +19,14 @@ function arrange(calm: boolean) {
     const place = 0.32;
     const stackHeight = (count - 1) * 1.49 * h;
     const motion = calm ? 0.12 : 1;
+    const slices = count <= 3 ? [-0.85, -0.42, 0] : [-0.65, 0];
     for (let i = 0; i < count; i++) {
       const direction = i % 2 ? -1 : 1;
       const at = i * beat;
       const dur = fx.duration - at;
       const x = w * (direction * 0.045 + fx.rand.range(-0.037, 0.037));
       const y = h * 0.91 + i * h * 1.49;
+      const zSeat = (i - (count - 1) * 0.5) * 0.18 * h + fx.rand.range(-0.06, 0.06) * h;
       const tilt = fx.rand.range(-0.026, 0.026);
       const phase = fx.rand.range(0, 6.28);
       const drift = direction * fx.rand.range(0.19, 0.34) * motion;
@@ -40,26 +42,32 @@ function arrange(calm: boolean) {
       };
       // Follow the sag in the pack underneath instead of leaving air between the two seals.
       const supportSag = (u: number) => i === 0 ? 0 : 0.76 * motion * squish * press(time(u) - place);
-      const pos = (u: number): [number, number] => [
+      const packDepth = (u: number) => 0.58 * h * size(u) * (1 + 0.22 * squeeze(u));
+      const basePos = (zFactor: number) => (u: number): [number, number, number] => [
         (x + w * drift * approach(u)) * exit(u),
         (y + motion * travel * k * approach(u) - h * (squeeze(u) * 0.82 + supportSag(u))) * exit(u) +
           (h + 0.5 * stackHeight) * (1 - exit(u)),
+        (zSeat + direction * 0.22 * w * approach(u)) * exit(u) + zFactor * packDepth(u),
       ];
       const rot = (u: number) => tilt + direction * 0.15 * motion * approach(u);
-      fx.shape(coldPouch, {
-        name: 'pouches', at, dur, pos, rot,
-        size: [u => w * size(u) * (1 + 0.31 * squeeze(u)), u => h * size(u) * (1 - squeeze(u))],
-        color: 'primary', color2: 'secondary', color3: 'accent',
-        p: { phase, seal, slosh: u => 0.042 * motion * Math.sin(19 * time(u) + phase) + 0.47 * squeeze(u) },
-      });
+      // Stacked upright slices give each gel pack plump 3D thickness while keeping the 2D view unchanged.
+      for (const zFactor of slices) {
+        fx.shape(coldPouch, {
+          name: 'pouches', at, dur, pos: basePos(zFactor), rot, facing: 'upright',
+          size: [u => w * size(u) * (1 + 0.31 * squeeze(u)), u => h * size(u) * (1 - squeeze(u))],
+          color: 'primary', color2: 'secondary', color3: 'accent',
+          p: { phase, seal, slosh: u => 0.042 * motion * Math.sin(19 * time(u) + phase) + 0.47 * squeeze(u) },
+        });
+      }
       fx.shape(coldStamp, {
-        name: 'snowflakes', at, dur, pos, rot,
+        name: 'snowflakes', at, dur, pos: basePos(0.06), rot, facing: 'upright',
         size: u => h * size(u) * 0.91 * (1 - squeeze(u)), color: 'core', color2: 'secondary',
       });
       for (const side of [-1, 1]) {
         fx.sprites({
           name: 'frost', at: at + place - 0.035, sprite: 'spark', count: Math.ceil(frost * fx.intensity / 2),
           from: { shape: 'point', at: [x + side * w * 0.91, y - 0.31 * h] },
+          depthOffset: p => zSeat + (p.r[3] - 0.5) * h * 2.2,
           dir: side > 0 ? 0.64 : Math.PI - 0.64, spread: 0.88, speed: [1.12 * motion * k, 2.62 * motion * k],
           life: [0.21, 0.43], gravity: 3.4 * motion * k, drag: 2.6,
           size: [0.052 * k, 0.095 * k], sizeOver: u => 1 - u * u, aspect: [1, 1.55],

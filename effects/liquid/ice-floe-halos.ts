@@ -32,21 +32,51 @@ export default defineEffect({
     const phase = fx.rand.next() * TAU;
     const motion = fx.reduced ? 0.15 : 1;
     const size = 1.18 * radius * Math.sqrt(fx.intensity);
+    const sUnit = radius * Math.sqrt(fx.intensity);
     const close = { size: keys([0, 1], [0.12, 0.96], [0.6, 0.1], [0.7, 0]) };
+    const ribbonClose = {
+      size: keys([0, 1], [0.12, 0.96], [0.45, 0.08], [0.56, 0]),
+      alpha: keys([0, 1], [0.12, 0.96], [0.4, 0.05], [0.48, 0]),
+    };
+    const cut = fx.rand.next() - 0.5;
+    const wave = (u: number) => Math.sin(u * TAU * 2 + phase) * bob * motion;
+    const turn = (u: number) => Math.sin(u * TAU + phase) * motion;
+    const roll = (u: number) => Math.cos(u * TAU + phase) * motion;
+    const rings = Math.round(count);
     const p = {
-      thickness, lift, span, width, polish, count: Math.round(count), sweep: sweep * motion,
-      wave: (u: number) => Math.sin(u * TAU * 2 + phase) * bob * motion,
-      turn: (u: number) => Math.sin(u * TAU + phase) * motion,
-      roll: (u: number) => Math.cos(u * TAU + phase) * motion,
-      cut: fx.rand.next() - 0.5,
+      thickness, lift, span, width, polish, count: rings, sweep: sweep * motion,
+      wave, turn, roll, cut,
     };
     const flat = fx.look.solid > 0;
     const ice = flat ? 'accent' : 'primary';
     const light = flat ? 'primary' : 'accent';
-    fx.shape(floeHalos, { name: 'wake', size, close, color: ice, color2: 'secondary', color3: 'core', glow: 0.32, p: { ...p, layer: 0 } });
-    fx.shape(floeHalos, { name: 'floe', size, close, color: ice, color2: 'secondary', color3: 'core', glow: 0, p: { ...p, layer: 1 } });
-    fx.shape(floeHalos, { name: 'reflection', size, close, color: light, color2: ice, color3: 'core', glow: 0.12, p: { ...p, layer: 2 } });
-    fx.shape(floeHalos, { name: 'halos', size, close, color: light, color2: ice, color3: 'core', glow: 0.74, p: { ...p, layer: 3 } });
+    fx.shape(floeHalos, { name: 'wake', facing: 'upright', pos: [0, 0, -0.05 * size], size, close, color: ice, color2: 'secondary', color3: 'core', glow: 0.32, p: { ...p, layer: 0 } });
+    fx.shape(floeHalos, { name: 'floe', facing: 'upright', pos: [0, 0, 0], size, close, color: ice, color2: 'secondary', color3: 'core', glow: 0, p: { ...p, layer: 1 } });
+    fx.shape(floeHalos, { name: 'reflection', facing: 'upright', pos: [0, 0, 0.03 * size], size, close, color: light, color2: ice, color3: 'core', glow: 0.12, p: { ...p, layer: 2 } });
+    // True 3D hovering circular halos suspended in horizontal space above the ice slab.
+    for (let i = 0; i < rings; i++) {
+      fx.ribbon({
+        name: 'halos', dur: 4, segments: 44, close: ribbonClose, taper: () => 1,
+        color: [light, 'core', light, ice, 'core', light],
+        glow: flat ? 0 : 0.74,
+        width: 1.55 * width * (1 - 0.12 * i) * sUnit,
+        path: (s, u) => {
+          const wv = wave(u), tr = turn(u), rl = roll(u);
+          const r = span * (1 - 0.245 * i) * (1 + 0.045 * rl) * sUnit;
+          const cx = (0.042 * tr + 0.045 * rl) * sUnit;
+          const height = lift + 0.232 * i + 0.03 * tr - 0.55 * wv;
+          const cy = (-0.095 + wv + height) * sUnit;
+          const angle = s * TAU + i * 2.3 + sweep * motion * 2.1 * tr + 0.5;
+          const xOff = Math.cos(angle) * r;
+          const sinA = Math.sin(angle);
+          return [
+            cx + xOff,
+            cy + sinA * r * 0.19 + xOff * (0.043 * rl + 0.03 * cut),
+            sinA * r * 0.85,
+          ];
+        },
+      });
+    }
     fx.sound('shield', { volume: 0.32 });
   },
 });

@@ -19,20 +19,21 @@ const curtain = (calm: boolean) => function build(fx: Fx<Controls>) {
   const common = { gap: opening, bend: bow, show, phase };
   const size = [width, 3.6] as const;
 
-  // Three depths share the opening but have independent streams of snow.
+  // Three upright depths share the opening but have independent streams of snow.
+  const zStep = width * 0.048;
   fx.shape(snowCurtain, {
-    name: 'veil', size, color: 'secondary', color2: 'primary', color3: 'core',
+    name: 'veil', facing: 'upright', pos: [0, 0, -zStep], size, color: 'secondary', color2: 'primary', color3: 'core',
     p: { ...common, depth: 0, fall: u => u * rate * 0.35 },
     alpha: opacity,
   });
   fx.shape(snowCurtain, {
-    name: 'powder', size, color: 'primary', color2: 'secondary', color3: 'core',
+    name: 'powder', facing: 'upright', pos: [0, 0, 0], size, color: 'primary', color2: 'secondary', color3: 'core',
     p: { ...common, depth: 1, grain: 13 * spacing, radius: 0.34 * Math.sqrt(power),
       fall: u => u * rate * 0.82, drift: u => breeze * u * u },
     alpha: opacity,
   });
   fx.shape(snowCurtain, {
-    name: 'crystals', size, color: 'core', color2: 'core', color3: 'primary',
+    name: 'crystals', facing: 'upright', pos: [0, 0, zStep], size, color: 'core', color2: 'core', color3: 'primary',
     p: { ...common, depth: 2, grain: 2.55 * spacing, radius: crystalSize,
       fall: u => u * rate * 1.28, drift: u => 1.4 * breeze * u * u },
     alpha: opacity,

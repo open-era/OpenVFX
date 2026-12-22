@@ -1,5 +1,6 @@
 import { clamp01, defineEffect, lerp } from '../../core/index.ts';
-import { liningLeaf, twigCup } from '../../shapes/nest-leaf-tuck.ts';
+import type { Vec3 } from '../../core/index.ts';
+import { buildNestCupSolid, liningLeaf, twigCup } from '../../shapes/nest-leaf-tuck.ts';
 
 const duration = 2.4;
 function smooth(t: number) {
@@ -14,7 +15,7 @@ export default defineEffect({
     en: ['leaves tucking into nest', 'line a bird nest with leaves', 'foliage slipping under twigs', 'nest building'],
     zh: ['树叶塞进鸟巢', '衔叶筑巢', '树叶编入巢边', '鸟窝铺叶'],
   },
-  events: ['pickup.item'], timing: 'once', duration, extent: 2.12, extentMax: 2.85,
+  events: ['pickup.item'], timing: 'once', duration, extent: 2.12, extentMax: 2.85, center: [0, 1.32],
   kind: 'flock', objects: ['cup', 'weave', 'twigs'], elemental: true,
   params: {
     count: { default: 5, min: 3, max: 8, about: 'Leaves placed along the front lip.' },
@@ -41,14 +42,27 @@ export default defineEffect({
     const close = (u: number) => 1 - smooth((u - 0.78) / 0.16);
     const scale = (u: number) => k * smooth(u / 0.105) * close(u);
     const rim = -0.38;
+    const cy = 1.32 * k;
+    const cupY = cy + rim * k;
+    const back = cupY * (2 - Math.sqrt(3));
+    const midZ = -back;
+    const ry = radius * 0.62;
+    const cupSolid = buildNestCupSolid(radius, depth, thickness * 0.22, 16);
+
+    // Solid hollow 3D nest bowl behind the painted rim, offset along away so its 2D silhouette matches.
+    fx.mesh({
+      name: 'cup', dur: duration, pos: [0, back, cupY], geometry: cupSolid, size: scale,
+      variation: 0, spin: 0, speed: 0, drag: 0, gravity: 0,
+      color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.34, emissive: 0.04, fallback: 'none',
+    });
     fx.shape(twigCup, {
-      name: 'cup', dur: duration, pos: u => [0, rim * scale(u)],
+      name: 'cup', dur: duration, facing: 'upright', pos: [0, cupY, midZ + 0.03 * k],
       size: [u => 1.08 * radius * scale(u), u => depth * 1.14 * scale(u)],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { rough: thickness * 0.22 },
     });
 
-    // Place alternating blades from the sides towards the middle, stalk first.
+    // Place alternating blades from the sides towards the middle across staggered Z depths, stalk first.
     for (let i = 0; i < n; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const lane = side * (1 - 2 * Math.floor(i / 2) / (n - 1));
@@ -61,20 +75,22 @@ export default defineEffect({
       const approach = i % 4 < 2 ? 0.34 : 0.09;
       const lift = reach * fx.rand.range(0.8, 1.05) * (calm ? 0.21 : 1);
       const swing = flutter * (calm ? 0.12 : 1);
+      const rimArcZ = Math.sqrt(Math.max(0.08, 1 - x * x * 0.85)) * ry * (i % 3 === 0 ? -0.32 : i % 3 === 1 ? 0.22 : 0.42);
       const progress = (u: number) => clamp01((u - start) / life);
       const tuck = (t: number) => smooth((t - 0.65) / 0.29);
       const roll = (t: number) => Math.sin(t * 7 + turn) * (1 - smooth(t));
       const blade = (u: number) => size * k * close(u) * smooth(progress(u) / 0.18);
       fx.shape(liningLeaf, {
-        name: i % 2 ? 'lining' : 'leaves', dur: duration,
-        pos: u => {
+        name: i % 2 ? 'lining' : 'leaves', dur: duration, facing: 'camera',
+        pos: (u): Vec3 => {
           const t = progress(u);
           const free = 1 - smooth(t / 0.82);
           const pull = tuck(t);
           const px = radius * x + side * (approach * lift * free + swing * 0.37 * roll(t) + 0.12 * (1 - pull));
-          const py = rim + (0.2 * x * x - 0.225) * depth + 0.24 * size + lift * free +
+          const py = (0.2 * x * x - 0.225) * depth + 0.24 * size + lift * free +
             size * (0.67 * (1 - pull) - 0.1 * Math.sin(Math.PI * smooth((t - 0.82) / 0.18)));
-          return [px * k * close(u), py * k * close(u)];
+          const pz = rimArcZ + approach * lift * free * (i % 2 === 0 ? 0.48 : -0.45) + swing * 0.16 * roll(t);
+          return [px * k * close(u), cupY + py * k * close(u), midZ + pz * k * close(u)];
         },
         size: [u => 1.12 * blade(u), u => 1.3 * blade(u) * (0.63 + 0.2 * roll(progress(u)) - 0.13 * tuck(progress(u)))],
         rot: u => angle + side * (swing * roll(progress(u)) + 0.36 * (1 - tuck(progress(u)))),
@@ -84,7 +100,7 @@ export default defineEffect({
       fx.sound('hit', { at: duration * (start + 0.88 * life), volume: 0.085, pitch: 1.45 + i * 0.05 });
     }
 
-    // Reeds cross the lower ends of the blades, hiding the stalks inside the lip.
+    // Reeds and loose twigs wrap in 3D curved arcs around the front outer shell of the nest bowl.
     for (let i = 0; i < 14; i++) {
       const loose = i >= 9;
       const row = loose ? fx.rand.range(0.18, 0.91) : i / 8;
@@ -96,14 +112,18 @@ export default defineEffect({
       const from = loose ? fx.rand.range(-1.15, 0.22) : -span + offset;
       const to = loose ? from + fx.rand.range(0.61, 0.94) : span + offset;
       const width = thickness * fx.rand.range(0.78, 1.19) * (loose ? 0.66 : 1);
+      const depthScale = loose ? fx.rand.range(0.96, 1.18) : 0.86 + 0.11 * row;
       fx.ribbon({
-        name: loose ? 'twigs' : 'weave', dur: duration * 0.94, segments: 22,
-        path: (s, age) => {
+        name: loose ? 'twigs' : 'weave', dur: duration * 0.94, segments: 14,
+        path: (s, age): Vec3 => {
           const u = age * 0.94;
+          const sc = scale(u);
           const x = lerp(from, to, s);
           const y = -sag + (0.43 - 0.13 * row) * x * x + tilt * x + 0.048 * Math.sin(8 * x + wave);
           const flex = calm ? 0 : 0.032 * Math.sin(phase + 34 * u + x * 3) * smooth((u - 0.23) / 0.1) * (1 - smooth((u - 0.69) / 0.09));
-          return [radius * x * scale(u), (rim + depth * (y + flex)) * scale(u)];
+          const uX = Math.min(1, Math.abs(x) / Math.max(0.55, span));
+          const bowZ = Math.sqrt(Math.max(0, 1 - uX * uX * 0.9)) * ry * depthScale + (loose ? 0.06 * Math.sin(wave + s * 4) : 0);
+          return [radius * x * sc, cupY + depth * (y + flex) * sc, midZ + bowZ * sc];
         },
         width: age => width * scale(age * 0.94), taper: s => 0.13 + 0.87 * Math.pow(Math.sin(Math.PI * s), 0.42),
         color: loose ? ['secondary', 'accent', 'primary'] : i % 2 ? ['primary', 'secondary', 'primary'] : ['secondary', 'primary', 'accent'], glow: 0,

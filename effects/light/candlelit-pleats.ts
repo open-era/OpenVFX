@@ -18,20 +18,26 @@ function unfold(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
   const paper = { arc, folds: Math.round(folds), depth, ray, pool: (u: number) => beam * (1 + 0.15 * flutter(u)) };
   const taper = { lean: (u: number) => 0.067 * flutter(u), height: (u: number) => flame * (1 + 0.16 * flutter(u)), girth };
 
+  const fanZ = -0.11 * radius;
+  const candleZ = 0.16 * radius;
   fx.shape(pleatedLeaf, {
-    name: 'fan', size, dur: duration, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+    name: 'fan', pos: [0, 0, fanZ], facing: 'upright', size, dur: duration, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     p: paper,
   });
   fx.shape(pleatedLeaf, {
-    name: 'candlelight', size, dur: duration, color: 'gold', color2: 'core', glow: 0.42,
+    name: 'candlelight', pos: [0, 0, fanZ + 0.03 * radius], facing: 'upright', size, dur: duration, color: 'gold', color2: 'core', glow: 0.42,
     p: { ...paper, shine: 1 },
   });
   fx.shape(pleatTaper, {
-    name: 'wax', size, dur: duration, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+    name: 'wax', pos: [0, 0, candleZ], facing: 'camera', size, dur: duration, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
     p: taper,
   });
   fx.shape(pleatTaper, {
-    name: 'flame', size, dur: duration, color: 'gold', color2: 'accent', color3: 'core', glow: 0.32,
+    name: 'flame', pos: [0, 0, candleZ], facing: 'upright', size, dur: duration, color: 'gold', color2: 'accent', color3: 'core', glow: 0.32,
+    p: { ...taper, fire: 1 },
+  });
+  fx.shape(pleatTaper, {
+    name: 'flame', pos: [0, 0, candleZ], facing: [1, 0, 0], size, dur: duration, color: 'gold', color2: 'accent', color3: 'core', glow: 0.28, alpha: 0.62,
     p: { ...taper, fire: 1 },
   });
   fx.sound('whoosh', { at: 0.16, volume: 0.24 });

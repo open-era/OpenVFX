@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const cactusSweep = defineShape({
   name: 'cactus-sweep',
   about: 'Forked saguaro profiles projected down a rippled dune from a moving light.',
-  params: { layer: 0, phase: 0, swing: 0, reach: 1.14, girth: 1, spread: 0.26, ripples: 8, count: 2 },
+  params: { layer: 0, phase: 0, swing: 0, reach: 1.14, girth: 1, spread: 0.26, ripples: 8, count: 2, only: -1 },
   glsl: `
 // A straight shoulder, quarter-circle elbow and upturned finger share one centreline.
 float desertArm(vec2 q, float h, float tip, float arm) {
@@ -43,7 +43,7 @@ vec4 shape(vec2 uv) {
   float rib = 0.0;
   float foot = 2.0;
   for (int i = 0; i < 3; i++) {
-    float hidden = 3.0 * step(p_count, float(i));
+    float hidden = 3.0 * step(p_count, float(i)) + ((p_only > -0.5 && abs(float(i) - p_only) > 0.5) ? 3.0 : 0.0);
     vec2 base = vec2(p_count < 1.5 ? 0.0 : (p_count < 2.5 ? -0.125 : -0.06), 0.035);
     float h = 0.785;
     if (i == 1) { base = vec2(0.49, 0.155); h = 0.465; }

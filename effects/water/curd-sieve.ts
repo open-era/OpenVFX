@@ -1,4 +1,4 @@
-import { defineEffect, keys } from '../../core/index.ts';
+import { defineEffect, keys, TAU } from '../../core/index.ts';
 import { sieveBack, sieveCurds, sieveMesh } from '../../shapes/curd-sieve.ts';
 
 export default defineEffect({
@@ -43,20 +43,63 @@ export default defineEffect({
     const r = radius * Math.sqrt(fx.intensity);
     const size = keys([0, 0], [0.08, r], [0.12, r * 1.025], [0.17, r], [0.81, r], [0.87, 0.87 * r], [0.96, 0]);
     const load = keys([0, 0.45], [0.08, 0.7], [0.17, 1.12], [0.25, 0.97], [0.34, 1], [0.8, 0.89], [1, 0.86]);
-    fx.shape(sieveBack, { name: 'frame', size, color: 'primary', color2: 'secondary', color3: 'accent', p: { handle } });
+    const soft = fx.look.edge > 0.2;
+    const cx = -0.14;
+    const cy = 0.12;
+    const rx = 0.60;
+    const rz = 0.54;
+    fx.shape(sieveBack, { name: 'frame', pos: [0, 0, -0.02], facing: 'upright', size, color: 'primary', color2: 'secondary', color3: 'accent', p: { handle } });
+    // Circular 3D rolled metal strainer rim matching sieveBack's exact oval lip projection in 2D.
+    fx.ribbon({
+      name: 'frame', segments: 24,
+      path: (s, u) => {
+        const sc = size(u);
+        const ang = s * TAU;
+        return [(cx + Math.cos(ang) * rx) * sc, (cy + Math.sin(ang) * 0.162) * sc, Math.sin(ang) * rz * sc];
+      },
+      width: u => 0.044 * size(u),
+      taper: () => 1,
+      color: ['secondary', 'primary', 'accent'],
+      alpha: u => size(u) > 0.04 ? (soft ? 0.78 : 1) : 0,
+      glow: soft ? 0.18 : 0,
+    });
     fx.shape(sieveCurds, {
-      name: 'curds', size, color: 'core', color2: 'primary', color3: 'accent',
+      name: 'curds', pos: [0, 0, 0], facing: 'upright', size, color: 'core', color2: 'primary', color3: 'accent',
       p: { height: u => height * load(u), grains, seed: fx.rand.angle() },
     });
     fx.shape(sieveMesh, {
-      name: 'mesh', size, color: 'accent', color2: 'secondary', color3: 'core', p: { depth, weave },
+      name: 'mesh', pos: [0, 0, 0.02], facing: 'upright', size, color: 'accent', color2: 'secondary', color3: 'core', p: { depth, weave },
     });
+    // Hemispherical 3D wire basket meridian ribs rounding the strainer bowl in Z.
+    for (const az of [Math.PI / 3, Math.PI / 2, (2 * Math.PI) / 3]) {
+      const cosA = Math.cos(az);
+      const sinA = Math.sin(az);
+      fx.ribbon({
+        name: 'mesh', segments: 14,
+        path: (s, u) => {
+          const sc = size(u);
+          const phi = s * Math.PI;
+          const h = Math.cos(phi);
+          const v = Math.sin(phi);
+          const rimY = cy + h * 0.162 * sinA;
+          const y = rimY * (1 - v) + (cy - depth) * v;
+          return [(cx + h * rx * cosA) * sc, y * sc, h * rz * sinA * sc];
+        },
+        width: u => 0.026 * size(u),
+        taper: s => 0.7 + 0.3 * Math.sin(s * Math.PI),
+        color: ['secondary', 'accent', 'secondary'],
+        alpha: u => size(u) > 0.04 ? (soft ? 0.7 : 1) : 0,
+        glow: soft ? 0.14 : 0,
+      });
+    }
     // Three outlets follow the lower arc, with the first drops leaving the lowest point.
     for (const offset of [0, -0.185, 0.155]) {
       const x = offset + 0.028 * Math.cos(fx.rand.angle());
       const y = 0.12 - depth * Math.sqrt(1 - (x / 0.6) ** 2);
+      const zBias = offset === 0 ? 0 : offset * 0.65 * r;
       fx.sprites({
         name: 'whey', sprite: 'drop', from: { shape: 'point', at: [(x - 0.14) * r, y * r] },
+        depthOffset: p => zBias + (p.r[3] - 0.5) * 0.38 * r,
         count: drops * fx.intensity * (offset === 0 ? 0.5 : 0.25), at: 0.36 + Math.abs(offset), emit: drain - Math.abs(offset),
         life: [0.32, 0.43], speed: 0, gravity: 6.1 * r, size: [0.041 * r, 0.059 * r],
         aspect: [1.2, 1.7], rot: 'velocity', color: ['accent', 'primary', 'core'],

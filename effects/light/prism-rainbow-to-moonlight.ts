@@ -39,15 +39,15 @@ export default defineEffect({
     const p = { glass, spread, widthMoon: beam, moon, change, slope, stars: Math.round(stars), phase, calm: fx.reduced ? 1 : 0,
       inset: (u: number) => 0.92 * reach(u) };
     const body = { dur: fx.duration, size: (u: number) => size * reach(u) };
-    fx.shape(lunarPrism, { ...body, name: 'prism', color: 'secondary', color2: 'primary', color3: 'core', p: { ...p, pass: 1 } });
+    fx.shape(lunarPrism, { ...body, name: 'prism', pos: [0, 0, 0], facing: 'upright', color: 'secondary', color2: 'primary', color3: 'core', p: { ...p, pass: 1 } });
     const lunarHue = fx.look.solid > 0 ? 'accent' : 'primary';
     const moonCore = fx.look.solid > 0 && fx.look.backdrop === 'light' ? 'accent' : 'core';
-    fx.shape(lunarPrism, { ...body, name: 'incidentRay', color: moonCore, color2: lunarHue, glow: 0.38, p });
-    fx.shape(lunarPrism, { ...body, name: 'spectrum', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.26,
+    fx.shape(lunarPrism, { ...body, name: 'incidentRay', pos: [0, 0, 0.04], facing: 'upright', color: moonCore, color2: lunarHue, glow: 0.38, p });
+    fx.shape(lunarPrism, { ...body, name: 'spectrum', pos: [0, 0, 0.02], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.26,
       p: { ...p, pass: 2, painted: fx.recoloured('spectrum') ? 1 : 0 } });
-    fx.shape(lunarPrism, { ...body, name: 'moonlight', color: lunarHue, color2: fx.look.solid > 0 ? 'core' : 'secondary', color3: moonCore, glow: 0.35, p: { ...p, pass: 3 } });
-    fx.shape(lunarPrism, { ...body, name: 'moon', color: 'accent', color2: moonCore, glow: 0.24, p: { ...p, pass: 4 } });
-    fx.shape(lunarPrism, { ...body, name: 'stars', color: 'core', color2: 'accent', glow: 0.55, p: { ...p, pass: 5 } });
+    fx.shape(lunarPrism, { ...body, name: 'moonlight', pos: [0, 0, 0.05], facing: 'upright', color: lunarHue, color2: fx.look.solid > 0 ? 'core' : 'secondary', color3: moonCore, glow: 0.35, p: { ...p, pass: 3 } });
+    fx.shape(lunarPrism, { ...body, name: 'moon', pos: [0, 0, -0.06], facing: 'upright', color: 'accent', color2: moonCore, glow: 0.24, p: { ...p, pass: 4 } });
+    fx.shape(lunarPrism, { ...body, name: 'stars', pos: [0, 0, -0.14], facing: 'upright', color: 'core', color2: 'accent', glow: 0.55, p: { ...p, pass: 5 } });
     fx.sound('sweep', { at: (change - 0.15) * fx.duration, volume: 0.26, pitch: 0.84 });
     fx.sound('sparkle', { at: (change + 0.05) * fx.duration, volume: 0.32, pitch: 1.12 });
   },

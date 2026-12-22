@@ -72,7 +72,7 @@ function wave(fx: Fx<Params>, calm: boolean): void {
 export default defineEffect({
   id: 'smoke.cloud-wave-motes',
   title: 'Cloud wave carrying motes',
-  category: 'smoke', kind: 'vapour', objects: [], elemental: true,
+  category: 'smoke', kind: 'fog', objects: [], elemental: true,
   use: 'Place at the middle of a gust to send a curling bank of cloud and its drifting motes along the facing direction.',
   find: {
     en: ['cloud wave carrying motes', 'curling mist with drifting particles', 'rolling cloud crest', 'sparkling fog surge', 'windblown fairy dust'],
@@ -93,6 +93,11 @@ export default defineEffect({
     pollen: { about: 'A low green gust scatters a dense cloud of golden pollen.', colors: ['#97cd74', '#387667', '#ffdc70', '#fffada'], params: { height: 0.9, count: 108, drift: 2.9 } },
     squall: { about: 'A tall, fast blue breaker rolls over with a heavy wake.', speed: 1.38, colors: ['#70bcdf', '#454499', '#93f0ed'], params: { curl: 1.36, height: 1.5, travel: 3, billows: 50 } },
     dream: { about: 'A slow lilac cloud carries a few large drifting stars.', speed: 0.7, colors: ['#ce95ee', '#6b4ea2', '#ffc5d2'], params: { travel: 1.4, moteSize: 0.14, count: 36, curl: 0.55 } },
+    darkHaze: {
+      about: 'Bright golden sparkles linger and fade into a slow, deep violet-black haze.',
+      speed: 0.86, glow: 1.25, colors: ['#3b3456', '#14101d', '#ffc85c', '#fff4d6'],
+      params: { count: 114, moteSize: 0.088, drift: 3.05, billows: 48, height: 1.3 },
+    },
   },
   build(fx) { wave(fx, false); },
   reduced(fx) { wave(fx, true); },

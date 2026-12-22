@@ -46,25 +46,72 @@ export default defineEffect({
       'links' | 'length' | 'gauge' | 'pin' | 'sag' | 'grain' | 'cover' | 'spreadTime', number>;
     const count = Math.round(links);
     const reach = length * Math.sqrt(fx.intensity);
+    const halfT = reach * fx.rand.range(0.065, 0.09);
+    const rot = -0.34;
+    const cr = Math.cos(rot);
+    const sr = Math.sin(rot);
+    const pitch = 1.78 / (count + 0.8);
     const size = (u: number) => reach * ease.outCubic(Math.min(1, u / 0.1))
       * ease.inOut(Math.max(0, Math.min(1, (0.98 - u) / 0.16)));
-    const pose = { size, rot: -0.34, dur: fx.duration, glow: 0 };
+    const jointAt = (j: number, u: number, z: number): [number, number, number] => {
+      const sc = size(u);
+      const uX = (j - count * 0.5) * pitch;
+      const uY = sag * (uX * uX - 0.32);
+      const lx = uX * sc;
+      const ly = uY * sc;
+      return [lx * cr - ly * sr, lx * sr + ly * cr, z];
+    };
+    const pose = (z: number) => ({
+      facing: 'upright' as const,
+      pos: (u: number): [number, number, number] => [0, 0, z * (size(u) / reach)],
+      size, rot, dur: fx.duration, glow: 0,
+    });
+    const platesRecol = fx.recoloured('plates');
+    const rustRecol = fx.recoloured('rust');
+    const flakesRecol = fx.recoloured('flakes');
     const p = {
       links: count, gauge, pin, sag, grain, cover, salt: fx.rand.range(1, 31),
-      steel: fx.recoloured('plates') ? 0 : 1,
+      steel: platesRecol ? 0 : 1,
       front: (u: number) => (count + 1.6) * Math.max(0, Math.min(1, (u - 0.07) / spreadTime)) - 0.43,
     };
+    const plateCol = platesRecol ? 'accent' : 'core';
+    const rustCol = rustRecol ? 'primary' : 'gold';
+    const rustCol2 = rustRecol ? 'secondary' : 'bad';
+    for (const z of [-halfT, halfT]) {
+      fx.shape(rollerChain, {
+        ...pose(z), name: 'plates', color: plateCol,
+        color2: 'secondary', color3: 'primary', p: { ...p, layer: 0 },
+      });
+    }
+    // Pin rivets spanning between the front and back side plates at every joint.
+    const pinDur = fx.duration * 0.95;
+    for (let j = 0; j <= count; j++) {
+      fx.ribbon({
+        name: 'plates', dur: pinDur, segments: 2,
+        path: (s, u) => {
+          const gu = u * 0.95;
+          return jointAt(j, gu, (s * 2 - 1) * halfT * 1.16 * (size(gu) / reach));
+        },
+        tail: 0, head: 1,
+        width: (u) => {
+          const gu = u * 0.95;
+          return pin * pitch * size(gu) * 1.65;
+        },
+        taper: () => 1,
+        color: ['secondary', plateCol, 'secondary'],
+        alpha: (u) => Math.min(1, size(u * 0.95) / Math.max(0.01, reach * 0.2)),
+        glow: 0,
+      });
+    }
+    for (const z of [-halfT * 1.12, halfT * 1.12]) {
+      fx.shape(rollerChain, {
+        ...pose(z), name: 'rust', color: rustCol,
+        color2: rustCol2, color3: 'accent', p: { ...p, layer: 1 },
+      });
+    }
     fx.shape(rollerChain, {
-      ...pose, name: 'plates', color: fx.recoloured('plates') ? 'accent' : 'core',
-      color2: 'secondary', color3: 'primary', p: { ...p, layer: 0 },
-    });
-    fx.shape(rollerChain, {
-      ...pose, name: 'rust', color: fx.recoloured('rust') ? 'primary' : 'gold',
-      color2: fx.recoloured('rust') ? 'secondary' : 'bad', color3: 'accent', p: { ...p, layer: 1 },
-    });
-    fx.shape(rollerChain, {
-      ...pose, name: 'flakes', color: fx.recoloured('flakes') ? 'accent' : 'gold',
-      color2: fx.recoloured('flakes') ? 'secondary' : 'bad', color3: fx.recoloured('flakes') ? 'primary' : 'gold',
+      ...pose(halfT * 1.24), name: 'flakes', color: flakesRecol ? 'accent' : 'gold',
+      color2: flakesRecol ? 'secondary' : 'bad', color3: flakesRecol ? 'primary' : 'gold',
       p: { ...p, layer: 2 },
     });
     fx.sound('hit', { at: 0.26, pitch: 1.38, volume: 0.13 });

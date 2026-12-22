@@ -40,6 +40,26 @@ export default defineEffect({
       about: 'A wide, nearly round shadow fades slowly under a rising aircraft seen from above.',
       speed: 0.69, params: { radius: 1.38, depth: 0.74, softness: 0.8, contact: 0.36, cast: 0.02 },
     },
+    tileStripes: {
+      about: 'Parallel shadow bands across the floor retract beneath tile edges as the cast shrinks away.',
+      params: { radius: 0.86, depth: 0.55, softness: 0.24, contact: 0.62, retreat: 1.5, cast: 0, opacity: 0.98 },
+      parts: {
+        penumbra: { offset: [-0.34, 0.5], rotation: 0.6, stretch: [2.0, 0.36], size: 0.9 },
+        umbra: { rotation: 0.6, stretch: [2.0, 0.3], size: 1.02, delay: 0.05 },
+        contact: { offset: [0.34, -0.5], rotation: 0.6, stretch: [2.0, 0.26], size: 1.451, delay: 0.1 },
+      },
+    },
+    doorstep: {
+      about: 'A pair of soft shoe shadows sits side by side on the threshold and gradually blurs away as the wearer steps inside.',
+      colors: ['#554c46', '#554c46', '#554c46'],
+      speed: 0.72,
+      params: { radius: 0.68, depth: 0.72, softness: 0.55, opacity: 0.86, retreat: 1.0, cast: 0 },
+      parts: {
+        penumbra: { offset: [-0.4, 0], rotation: -0.11, stretch: [0.58, 1.5] },
+        umbra: { offset: [0.4, 0], rotation: 0.11, stretch: [0.58, 1.5], size: 1.238, opacity: 0.757 },
+        contact: { off: true },
+      },
+    },
   },
   build(fx) {
     const { radius, depth, softness, contact, opacity, retreat, cast } = fx.p;

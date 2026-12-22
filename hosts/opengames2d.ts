@@ -246,7 +246,7 @@ export function createOpenGamesBridge(
     return made;
   };
   let vfx = build();
-  const zoomEnvelope = (): number => Math.max(0, 1 - (vfx.time - punchAt) / ZOOM_SETTLE);
+  const zoomEnvelope = (): number => (vfx.time < punchAt ? 0 : Math.max(0, 1 - (vfx.time - punchAt) / ZOOM_SETTLE));
   // Chains and groups play each step through these, on the player current when the step starts.
   const plays = {
     play: (effect: string | EffectDef, o?: PlayOptions): Handle => vfx.play(effect, o),
@@ -260,6 +260,8 @@ export function createOpenGamesBridge(
   };
   /** Clear every effect, and end every chain and group, which would otherwise wait for a step that never ends. */
   const clear = (): void => {
+    punch = 0;
+    punchAt = 0;
     for (const g of groups) g.kill();
     groups.clear();
     vfx.clear();

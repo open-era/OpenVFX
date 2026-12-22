@@ -14,9 +14,10 @@ const FLASH_LIFE = 0.22;
 const FLASH_ROOM = 1.15;
 /** Height of the top of a gun above the rail, in units. */
 const GUN = 0.1;
+const zFrac = (v: number): number => v - Math.floor(v);
 
-interface Puff { rank: number; born: number; life: number; x: number; y: number; vx: number; vy: number; grow: number; r: number; kind: number }
-interface Spark { rank: number; born: number; life: number; x: number; y: number; vx: number; vy: number; r: number }
+interface Puff { rank: number; born: number; life: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; grow: number; r: number; kind: number }
+interface Spark { rank: number; born: number; life: number; x: number; y: number; z: number; vx: number; vy: number; vz: number; r: number }
 interface Cloud { puffs: Puff[]; t: number }
 interface Shower { sparks: Spark[]; t: number }
 
@@ -83,7 +84,7 @@ export default defineEffect({
     // ---- the rail and its guns: stand through the play, then draw themselves in at the very end.
     const standing = (u: number): number => 1 - clamp01((u - 0.9) / 0.08);
     fx.shape(gunwale, {
-      name: 'gunwale', pos: [0, 0], size: [span + 0.25, 0.4], color: 'secondary', color2: 'accent',
+      name: 'gunwale', pos: [0, 0, 0], facing: 'upright', size: [span + 0.25, 0.4], color: 'secondary', color2: 'accent',
       alpha: keys([0, 1], [0.985, 1], [1, 0]), glow: 0,
       p: { n, half: span, base: 0, thick: (u) => (flat ? 0.17 : 0.1) * standing(u), gun: (u) => GUN * standing(u) },
     });
@@ -91,7 +92,7 @@ export default defineEffect({
     // ---- the muzzle flashes, one gun after the next. Each flash grows and shrinks away on its own in the shader.
     const flashFor = Math.min(DURATION, windowEnd + 0.05);
     fx.shape(muzzleFlashes, {
-      name: 'flashes', pos: [0, FLASH_ROOM - 0.15], size: [span + 0.6, FLASH_ROOM], dur: flashFor, color: 'primary', color2: 'core', color3: 'secondary',
+      name: 'flashes', pos: [0, FLASH_ROOM - 0.15, 0.02], facing: 'upright', size: [span + 0.6, FLASH_ROOM], dur: flashFor, color: 'primary', color2: 'core', color3: 'secondary',
       alpha: keys([0, 1], [0.97, 1], [1, 0]), glow: 0.8,
       p: { n, half: span, base: GUN - (FLASH_ROOM - 0.15), size: fx.p.flash, start: START, gap, life: FLASH_LIFE },
     });
@@ -102,10 +103,17 @@ export default defineEffect({
       for (let k = 0; k < n; k += 1) {
         for (let j = 0; j < per; j += 1) {
           const born = fireAt(k) + rng.range(0, 0.06);
+          const life = Math.min(fx.p.linger * rng.range(0.8, 1.2), SMOKE_END - born);
+          const x = gunX(k) + rng.range(-0.3, 0.3) * cell;
+          const vx = rng.range(-0.3, 0.7);
+          const vy = rng.range(0.9, 2);
+          const grow = fx.p.billow * rng.range(0.6, 1);
+          const r = rng.next();
+          const zr = zFrac(Math.sin(r * 127.1 + 311.7) * 43758.5453);
           puffs.push({
-            rank: (j + 0.5) / per, born, life: Math.min(fx.p.linger * rng.range(0.8, 1.2), SMOKE_END - born),
-            x: gunX(k) + rng.range(-0.3, 0.3) * cell, y: GUN + 0.05, vx: rng.range(-0.3, 0.7), vy: rng.range(0.9, 2),
-            grow: fx.p.billow * rng.range(0.6, 1), r: rng.next(), kind: j % 4,
+            rank: (j + 0.5) / per, born, life,
+            x, y: GUN + 0.05, z: 0.04, vx, vy, vz: (zr * 1.4 - 0.35) * 1.35,
+            grow, r, kind: j % 4,
           });
         }
       }
@@ -120,8 +128,10 @@ export default defineEffect({
           const damp = Math.exp(-1.7 * dt);
           p.vx = p.vx * damp + (fx.p.drift * 0.9 - p.vx * damp) * 0.9 * dt + io.wind * dt;
           p.vy = p.vy * damp - -0.5 * io.gravity * dt;
+          p.vz *= damp;
           p.x += p.vx * dt;
           p.y += p.vy * dt;
+          p.z += p.vz * dt;
           if (io.floor && p.y < io.floor.y) {
             p.y = io.floor.y;
             p.vy = Math.abs(p.vy) * io.floor.bounce;
@@ -141,27 +151,32 @@ export default defineEffect({
           // Soft themes shade each puff: a darker one a little low and aside, the pale body over it (an accent puff now
           // and then catches the flash). Flat themes would ink every edge of that, so a puff there is one colour.
           const body: Role = p.kind === 2 ? 'accent' : p.kind === 1 && flat ? 'secondary' : 'core';
-          if (!flat) pen.mark({ x: p.x + 0.06 * r, y: p.y - 0.12 * r, size: r, sprite: 'puff', color: 'secondary', alpha: alpha * 0.8, glow: 0, rand: p.r });
-          pen.mark({ x: p.x, y: p.y, size: r * (flat ? 1 : 0.92), sprite: 'puff', color: body, alpha, glow: 0, rand: p.r });
-          if (!flat && p.kind !== 2) pen.mark({ x: p.x - 0.2 * r, y: p.y + 0.22 * r, size: r * 0.42, sprite: 'puff', color: 'accent', alpha: alpha * 0.55, glow: 0, rand: p.r });
+          if (!flat) pen.mark({ x: p.x + 0.06 * r, y: p.y - 0.12 * r, z: p.z - 0.05 * r, size: r, sprite: 'puff', color: 'secondary', alpha: alpha * 0.8, glow: 0, rand: p.r });
+          pen.mark({ x: p.x, y: p.y, z: p.z, size: r * (flat ? 1 : 0.92), sprite: 'puff', color: body, alpha, glow: 0, rand: p.r });
+          if (!flat && p.kind !== 2) pen.mark({ x: p.x - 0.2 * r, y: p.y + 0.22 * r, z: p.z + 0.06 * r, size: r * 0.42, sprite: 'puff', color: 'accent', alpha: alpha * 0.55, glow: 0, rand: p.r });
         }
       }
     };
-    fx.sim<Cloud>({ name: 'smoke', init: cloud, step: (s, dt, t, _rng, io) => stepCloud(s, dt, t, io), draw: (s, pen, _t, io) => drawCloud(s, pen, io) });
+    fx.sim<Cloud>({ name: 'smoke', facing: 'upright', init: cloud, step: (s, dt, t, _rng, io) => stepCloud(s, dt, t, io), draw: (s, pen, _t, io) => drawCloud(s, pen, io) });
 
     // ---- sparks flung from the muzzles with each shot.
     if (sparks > 0) {
       fx.sim<Shower>({
         name: 'sparks',
+        facing: 'upright',
         init: (rng) => {
           const list: Spark[] = [];
           for (let k = 0; k < n; k += 1) {
             for (let j = 0; j < sparks; j += 1) {
               const ang = Math.PI / 2 + rng.range(-0.7, 0.7);
               const sp = rng.range(2, 5);
+              const born = fireAt(k) + rng.range(0, 0.04);
+              const life = rng.range(0.3, 0.6);
+              const r = rng.next();
+              const zr = zFrac(Math.sin(r * 269.5 + 183.3) * 43758.5453) * 2 - 1;
               list.push({
-                rank: (j + 0.5) / sparks, born: fireAt(k) + rng.range(0, 0.04), life: rng.range(0.3, 0.6), x: gunX(k), y: GUN + 0.1,
-                vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: rng.next(),
+                rank: (j + 0.5) / sparks, born, life, x: gunX(k), y: GUN + 0.1, z: 0.06,
+                vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, vz: zr * sp * 0.55, r,
               });
             }
           }
@@ -171,10 +186,13 @@ export default defineEffect({
           s.t = t;
           for (const p of s.sparks) {
             if (t >= p.born && t <= p.born + p.life) {
-              p.vx = p.vx * Math.exp(-1.2 * dt) + io.wind * dt;
-              p.vy = p.vy * Math.exp(-1.2 * dt) - 5 * io.gravity * dt;
+              const damp = Math.exp(-1.2 * dt);
+              p.vx = p.vx * damp + io.wind * dt;
+              p.vy = p.vy * damp - 5 * io.gravity * dt;
+              p.vz *= damp;
               p.x += p.vx * dt;
               p.y += p.vy * dt;
+              p.z += p.vz * dt;
               if (io.floor && p.y < io.floor.y) {
                 p.y = io.floor.y;
                 p.vy = Math.abs(p.vy) * io.floor.bounce;
@@ -188,7 +206,7 @@ export default defineEffect({
             const size = (0.045 + 0.03 * p.r) * (1 - ease.in(clamp01((f - 0.4) / 0.6)));
             if (f >= 0 && f <= 1 && size >= 0.012 && p.rank <= io.density) {
               pen.mark({
-                x: p.x, y: p.y, size, aspect: flat ? 1 : 2.5, rot: Math.atan2(p.vy, p.vx), sprite: 'spark',
+                x: p.x, y: p.y, z: p.z, size, aspect: flat ? 1 : 2.5, rot: Math.atan2(p.vy, p.vx), sprite: 'spark',
                 color: p.r > 0.5 ? 'primary' : 'core', alpha: 1, glow: soft ? 1 : 0, rand: p.r,
               });
             }
@@ -199,7 +217,7 @@ export default defineEffect({
 
     // ---- the glare of the guns on the sea and the rigging: a pulse of light for each shot.
     fx.light({
-      name: 'glare', pos: [0, 0.8], color: 'primary', radius: span * 2 + 2,
+      name: 'glare', pos: [0, 0.8, 0.25], color: 'primary', radius: span * 2 + 2,
       intensity: (u) => {
         const t = u * DURATION;
         let sum = 0;

@@ -1,5 +1,5 @@
 import { defineEffect, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { ladybug, inkTrack } from '../../shapes/ladybug-ink-trail.ts';
 
 export default defineEffect({
@@ -49,9 +49,10 @@ export default defineEffect({
       const wiggle = bend * (calm ? 0.38 : 1);
       const offset = phase + fx.rand.range(-0.28, 0.28) + i * 0.29;
       const gait = fx.rand.range(0, TAU);
-      const path = (u: number): Vec2 => {
+      const bugScale = (u: number) => Math.sin(Math.PI / 2 * Math.min(1, u * 9, (1 - u) * 6));
+      const path = (u: number, h: number): Vec3 => {
         const s = dir * (u - 0.5);
-        return [length * s, lane + wiggle * Math.sin(TAU * s + offset) + 0.34 * s];
+        return [length * s, lane + wiggle * Math.sin(TAU * s + offset) + 0.34 * s, h * bugScale(u)];
       };
       const heading = (u: number) => Math.atan((TAU * wiggle * Math.cos(TAU * dir * (u - 0.5) + offset) + 0.34) / length) + (dir < 0 ? Math.PI : 0);
 
@@ -59,19 +60,21 @@ export default defineEffect({
       const trailTime = fx.duration - at - 0.12;
       for (const big of [0, 1]) {
         fx.shape(inkTrack, {
-          name: big ? 'blots' : 'dots', pos: [0, lane], at, dur: trailTime,
+          name: big ? 'blots' : 'dots', space: 'ground', pos: [0, lane, big ? 0.024 : 0.014], at, dur: trailTime,
           size: [length * 0.5 + 0.2, wiggle + 0.38],
           color: big ? 'accent' : 'secondary', color2: 'secondary', color3: 'core', glow: 0,
           p: { span: dir * length, bend: wiggle, phase: offset, steps, big,
             travel: dur / trailTime, dry: drying / trailTime, drop: Math.min(drop * scale, 0.56 * length / steps) },
         });
       }
-      fx.shape(ladybug, {
-        name: 'ladybugs', at, dur, pos: path, rot: heading,
-        size: u => radius * Math.sin(Math.PI / 2 * Math.min(1, u * 9, (1 - u) * 6)),
-        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-        p: { spot: spots, stride: u => Math.sin(gait + TAU * u * steps) * (calm ? 0.23 : 1) },
-      });
+      for (const h of [0.045, 0.09] as const) {
+        fx.shape(ladybug, {
+          name: 'ladybugs', space: 'ground', at, dur, pos: (u) => path(u, h), rot: heading,
+          size: u => radius * bugScale(u),
+          color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+          p: { spot: spots, stride: u => Math.sin(gait + TAU * u * steps) * (calm ? 0.23 : 1) },
+        });
+      }
     }
     fx.sound('sweep', { at: 0.08, volume: 0.12, pitch: 1.45 });
     fx.sound('sparkle', { at: 0.36, volume: 0.09, pitch: 1.32 });

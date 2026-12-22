@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['pickup.powerup'],
   timing: 'once', duration: 2, extent: 1.52, extentMax: 2.08,
-  kind: 'figure', objects: ['wings', 'sprite'],
+  kind: 'wash', objects: ['wings', 'wingsLeft', 'sprite'],
   params: {
     radius: { default: 1.25, min: 0.8, max: 1.64, about: 'Half size of the sprite canvas in world units.' },
     span: { default: 1, min: 0.62, max: 1.15, about: 'Width of the outstretched wings relative to the hood.' },
@@ -30,6 +30,8 @@ export default defineEffect({
       colors: ['#ffb823', '#e52a42', '#ffe596'], speed: 1.35, params: { span: 0.76, transition: 0.18, shift: 0.35 } },
     dew: { about: 'A long-eared green sprite drifts slowly into turquoise for a recovery cue.',
       colors: ['#8ddd38', '#00a6bd', '#eaffc8'], speed: 0.78, params: { crest: 1.45, hover: 0.13, flutter: 1.2 } },
+    saturate: { about: 'A washed-out grey sprite steadily deepens to a vivid saturated rose as its status charges.',
+      colors: ['#b09aa5', '#ff2d7e', '#ffb3d4', '#fff4f8'], speed: 0.9, params: { span: 1.05, transition: 0.54, shift: 0.42 } },
   },
   build(fx) {
     const { radius, span, flutter, hover, crest, eyes, shift, transition } = fx.p as Record<

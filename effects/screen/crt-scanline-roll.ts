@@ -53,6 +53,13 @@ export default defineEffect({
     greenTerminal: { about: 'A fine emerald refresh line with a long trail for a dark text terminal.', colors: ['#38ff76', '#058437', '#0eea76', '#c7ffda'], params: { rows: 72, width: 0.008, persistence: 0.39, contrast: 0.25 } },
     amberTube: { about: 'A thick amber band rolls over coarse curved rows on an older display.', colors: ['#ffac39', '#a75a1f', '#ff7628', '#fff1ad'], params: { rows: 29, bend: 0.14, width: 0.026, grain: 0.43 } },
     fastSync: { about: 'A cool blue scan races up a flat video feed with little afterglow.', colors: ['#54daff', '#3270df', '#5c93ff', '#edffff'], params: { passes: 3, persistence: 0.095, bend: 0, contrast: 0.09, width: 0.018 } },
+    darkStripe: {
+      about: 'One soft near-black band rolls up the screen and darkens the picture as it passes.',
+      blend: 'multiply',
+      colors: ['#1e222c', '#101218', '#232732', '#14161d'],
+      params: { bend: 0, width: 0.036, grain: 0 },
+      parts: { raster: { off: true }, afterglow: { off: true } },
+    },
   },
   build: scanner(false),
   reduced: scanner(true),

@@ -181,6 +181,11 @@ export default defineEffect({
       params: { coverage: 0.68, feathers: 1.35, glint: 1.3, tint: 0 },
       parts: { tint: { off: true } },
     },
+    visorBreath: {
+      about: 'Cold breath freezing a helmet visor rim: fine pale white-blue rime clinging tight to the screen edges with a faint haze and matte crystals.',
+      colors: ['#d6ecff', '#7fb0d2', '#ffffff'],
+      params: { coverage: 0.36, feathers: 1.75, tint: 0.4, glint: 0.45, drips: 0.4, speed: 1 },
+    },
   },
   build(fx) {
     make(fx, false);

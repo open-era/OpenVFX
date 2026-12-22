@@ -301,7 +301,7 @@ export default defineEffect({
   extentMax: 4.8,
   center: [1.4, 1.05],
   elemental: true,
-  kind: 'shadow',
+  kind: 'echo',
   objects: [],
   params: {
     leapSpan: {
@@ -375,6 +375,13 @@ export default defineEffect({
       about: 'A large scarlet-outlined shadow bound trailing blazing sparks without afterimages.',
       colors: ['#ff3b5c', '#4a0c1e', '#ffb84d'],
       params: { shadowSize: 1.3, outlineWidth: 0.14, echoes: 0, rimSparks: 28, arcWidth: 0.34 },
+    },
+    moonlit: {
+      about: 'A pale silver-rimmed night silhouette clearing a roof gap in one high leap, with no echoes and only a faint moonlit cast shadow.',
+      colors: ['#a3bce4', '#0b1220', '#dce8ff'],
+      speed: 0.9,
+      params: { leapSpan: 3.4, arcHeight: 2.05, outlineWidth: 0.065, arcWidth: 0.1, echoes: 0, rimSparks: 5, mistPuffs: 5 },
+      parts: { groundShadow: { glow: 0.12, colors: { secondary: '#080e1a', primary: '#1e2c44', accent: '#4d6082' } } },
     },
   },
   build(fx) {

@@ -54,22 +54,38 @@ export default defineEffect({
         const settle = Math.sin(Math.PI * clamp01((phase - 0.71) / 0.29));
         return calm ? 0.34 + 0.48 * ease.inOut(phase) : turn + 0.035 * settle;
       };
-      const place = {
+      const stack = 0.094 * Math.round(fx.rand.range(2, 4));
+      const splitLocker = bays <= 4;
+      const placeAt = (zFn: number | ((u: number) => number)) => ({
         dur: duration,
-        pos: (u: number): [number, number] => [x * leave(u), 0],
+        facing: 'upright' as const,
+        pos: (u: number): [number, number, number] => [x * leave(u), 0, (typeof zFn === 'function' ? zFn(u) : zFn) * leave(u)],
         size: [(u: number) => 1.16 * half * leave(u), (u: number) => 1.12 * tall * leave(u)] as const,
-      };
-      fx.shape(galleyLocker, {
-        ...place, name: 'lockers', color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
-        p: { shelf, stack: 0.094 * Math.round(fx.rand.range(2, 4)), open: u => open(u * duration) },
       });
+      // Recess the locker interior well back behind the metal surround while doors swing outward in z.
+      if (splitLocker) {
+        fx.shape(galleyLocker, {
+          ...placeAt(-0.24), name: 'lockers', color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+          p: { shelf, stack, open: u => open(u * duration), part: 1 },
+        });
+        fx.shape(galleyLocker, {
+          ...placeAt(-0.02), name: 'lockers', color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+          p: { shelf, stack, open: u => open(u * duration), part: 2 },
+        });
+      } else {
+        fx.shape(galleyLocker, {
+          ...placeAt(-0.08), name: 'lockers', color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+          p: { shelf, stack, open: u => open(u * duration) },
+        });
+      }
       fx.shape(galleyLeaf, {
-        ...place, name: 'doors', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        ...placeAt(u => 0.16 * half * Math.sin(stop * open(u * duration))),
+        name: 'doors', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         p: { angle: u => stop * open(u * duration), depth, gleam: fx.rand.range(0.36, 0.92),
           latch: u => Math.sin(Math.PI * clamp01((u * duration - start + 0.105) / 0.22)) },
       });
       fx.shape(galleySwing, {
-        name: 'sweeps', at: start, dur: travel, pos: [x, 0], size: [half * 1.45, tall * 1.18],
+        name: 'sweeps', facing: 'upright', at: start, dur: travel, pos: [x, 0, 0.18 * half], size: [half * 1.45, tall * 1.18],
         color: 'accent', color2: 'core', glow: 0.35,
         p: { angle: u => stop * open(start + u * travel), depth,
           weight: u => (calm ? 0.014 : 0.042) * Math.sin(Math.PI * u) },

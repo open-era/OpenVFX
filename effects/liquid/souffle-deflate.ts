@@ -147,7 +147,7 @@ export default defineEffect({
   events: ['ui.ready'],
   timing: 'once', duration: DURATION,
   extent: 2.0, extentMax: 3.0, center: [0, 1.22],
-  kind: 'deform', objects: [],
+  kind: 'deform', objects: ['dish'],
   params: {
     radius: { default: 1.15, min: 0.88, max: 1.42, about: 'Half-width of the puffed crown and its ramekin.' },
     puff: { default: 0.95, min: 0.66, max: 1.24, about: 'How tall the crown stands before it starts to sink.' },
@@ -164,6 +164,7 @@ export default defineEffect({
     collapsed: { about: 'The crown caves in hard with heavy wrinkles and a shower of crust flakes.', speed: 1.12, params: { sink: 1, wrinkles: 1, puff: 1.2, bake: 1.1, crumbs: 24, flutes: 17 } },
     miniCheese: { about: 'A small pale cheese souffle with light steam and a golden glow.', colors: ['#ffe9a8', '#e0a53f', '#fff6e0'], scale: 0.78, params: { radius: 0.92, puff: 0.72, bake: 0.3, steam: 2, crumbs: 7, warmth: 0.85 } },
     cocoa: { about: 'A dark chocolate souffle sinks with dense folds and rises of dark steam.', colors: ['#8a5232', '#3d2118', '#f4e3c8'], params: { bake: 1.1, sink: 0.74, wrinkles: 0.85, steam: 2, crumbs: 10 } },
+    cakeDrop: { about: 'A wide golden sponge cake dents hard in the middle as it lands and sheds crumbs.', speed: 1.3, colors: ['#edb96a', '#9a5a25', '#fff1cf'], params: { radius: 1.42, puff: 0.8, sink: 1, wrinkles: 0.45, bake: 0.92, flutes: 12, steam: 1, crumbs: 14, warmth: 0.35 } },
   },
   build(fx) {
     make(fx, fx.reduced === true);

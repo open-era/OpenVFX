@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://openvfx.ai/schema/sheet.schema.json",
   "title": "OpenVFX sprite sheet",
-  "description": "What tools/bake.mjs writes next to the PNG pages of one baked effect: framing, pivot, timing, sections, events and how to blend. See docs/SPRITE-SHEETS.md.",
+  "description": "Metadata file written next to the PNG pages of a baked OpenVFX sprite sheet: framing, pivot, timing, sections, events and how to blend. See docs/SPRITE-SHEETS.md.",
   "type": "object",
   "required": ["format", "version", "generator", "effect", "look", "play", "bakeable"],
   "anyOf": [
@@ -51,16 +51,16 @@
         "intensity": { "type": "number", "minimum": 0.25, "maximum": 3 },
         "params": { "type": "object", "additionalProperties": { "type": "number" } },
         "text": { "type": "string" },
-        "unit": { "type": "number", "exclusiveMinimum": 0, "description": "Present when the style has a floor: the game's units per effect unit the sheet was baked for (tools/bake.mjs --unit, VfxOptions.unit), which places the floor, given in the game's units, as far below the effect as in that game." }
+        "unit": { "type": "number", "exclusiveMinimum": 0, "description": "Present when the style has a floor: the game's units per effect unit the sheet was baked for (VfxOptions.unit), which places the floor, given in the game's units, as far below the effect as in that game." }
       }
     },
     "blend": {
       "enum": ["normal", "add", "multiply", "screen"],
-      "description": "Present when the style sets a blend for the whole effect (Styling.blend). It is already in the images: with \"add\" every pixel of the premultiplied image has alpha 0, so its blend (ONE, ONE_MINUS_SRC_ALPHA) adds it to the game, and the split image's \"add\" page holds all of it; with \"normal\" nothing is added light. \"multiply\" and \"screen\" sheets have an image of their own, images.multiply or images.screen, exact over any picture with the blend factors it records. A multiply or screen blend on one part only cannot be held by one image: tools/bake.mjs refuses it and says why."
+      "description": "Present when the style sets a blend for the whole effect (Styling.blend). It is already in the images: with \"add\" every pixel of the premultiplied image has alpha 0, so its blend (ONE, ONE_MINUS_SRC_ALPHA) adds it to the game, and the split image's \"add\" page holds all of it; with \"normal\" nothing is added light. \"multiply\" and \"screen\" sheets have an image of their own, images.multiply or images.screen, exact over any picture with the blend factors it records. A multiply or screen blend on one part only cannot be represented in a single image."
     },
     "combo": {
       "type": "object",
-      "description": "Present when the sheet is a combo (tools/bake.mjs --combo): the combo as given (steps, chain, style), its name, and when each of its effects starts, in the sheet's time, with the intensity and parameters it plays with.",
+      "description": "Present when the sheet records a combo: the combo definition (steps, chain, style), its name, and when each member effect starts in the sheet's time, with the intensity and parameters it plays with.",
       "required": ["name", "steps", "members"],
       "additionalProperties": false,
       "properties": {
@@ -88,7 +88,7 @@
     },
     "style": {
       "$ref": "#/$defs/style",
-      "description": "Present when the sheet was baked restyled (tools/bake.mjs --style, --variant): the style exactly as given, which a game passing it to play() sees too. Its intensity and params, with those of its variants and the command line's, are already in `play`. Every time in the sheet is game time: with a speed, the effect's own times divided by it."
+      "description": "Present when the sheet was baked with custom styling or variants: the style as given, matching what play() accepts. Its resolved intensity and params (including any variants) are already recorded in `play`. Every time in the sheet is game time: when a speed is set, the effect's own times are divided by it."
     },
     "bakeable": { "type": "boolean" },
     "reason": { "type": "string", "minLength": 1, "description": "Why the effect is not bakeable as a sprite. Present only when bakeable is false." },
@@ -206,7 +206,7 @@
           "held": { "type": "integer", "minimum": 2, "description": "This many identical frames were merged into this one." },
           "lights": {
             "type": "array",
-            "description": "With --lights: point lights active at this frame's sample, or [] for none. Positions relative to the pivot and radius in cell pixels, +x right, +y down. RGB channels are 0..1; intensity is the core's brightness, not alpha.",
+            "description": "When light sampling is included: point lights active at this frame's sample, or [] for none. Positions relative to the pivot and radius in cell pixels, +x right, +y down. RGB channels are 0..1; intensity is the core's brightness, not alpha.",
             "items": {
               "type": "object",
               "required": ["x", "y", "z", "r", "g", "b", "radius", "intensity"],
@@ -275,7 +275,7 @@
     "vec2": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
     "style": {
       "type": "object",
-      "description": "Styling (core/types.ts) as a sheet can show it, with `theme` as a theme id. Left out, each refused by tools/bake.mjs with the reason: `delay` (a sheet starts on its first frame), `clip` (an area in the game's coordinates), a \"multiply\" or \"screen\" blend, pictures of the game's own, sound callbacks and audio buffers, and the play options (follow, onEnd, onSignal and the rest). A picture of the game's own is a PNG file: {\"file\": ...} in place of {\"image\": ...}. Theme ids, variant names, sound names, particle kinds and marks are checked by tools/bake.mjs against the core's lists. Numbers out of the player's ranges are held to them, as the player holds them, and noted.",
+      "description": "Styling (core/types.ts) as a sprite sheet can represent it, with `theme` as a theme id. Options that cannot be baked into a static sheet are omitted: `delay` (a sheet starts on its first frame), `clip` (an area in the game's coordinates), per-part \"multiply\" or \"screen\" blends, runtime DOM images, sound callbacks and audio buffers, and runtime play options (follow, onEnd, onSignal and the rest). Custom pictures are referenced as PNG files (`{\"file\": ...}` in place of `{\"image\": ...}`). Theme ids, variant names, sound names, particle kinds and marks correspond to the core's lists. Numbers out of the player's ranges are clamped to them, as the player clamps them, and noted.",
       "additionalProperties": false,
       "properties": {
         "colors": { "$ref": "#/$defs/colors" },
@@ -356,7 +356,7 @@
         },
         "floor": {
           "type": "object",
-          "description": "A floor falling particles bounce on, `y` in the game's units (negative is below the effect). Needs tools/bake.mjs --unit.",
+          "description": "A floor falling particles bounce on, `y` in the game's units (negative is below the effect). Requires `play.unit` to be set.",
           "required": ["y"],
           "additionalProperties": false,
           "properties": {

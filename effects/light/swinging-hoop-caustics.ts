@@ -97,7 +97,7 @@ export default defineEffect({
     en: ['swinging hoop casts floor caustics', 'pendulum glass ring', 'refracted light on floor', 'swaying prism hoop'],
     zh: ['摆动的玻璃环', '地面焦散光环', '圆环折射光', '随吊环摇摆的光斑'],
   },
-  kind: 'rings', objects: ['hoop'], events: ['ambient.fireflies'], elemental: true,
+  kind: 'lightcast', objects: ['hoop'], events: ['ambient.fireflies'], elemental: true,
   timing: 'loop', duration: 3, release: 0.48, center: [0, 0.94], extent: 2.1, extentMax: 2.95,
   params: {
     radius: { default: 0.83, min: 0.6, max: 0.95, about: 'Outside radius of the suspended glass hoop.' },
@@ -113,6 +113,7 @@ export default defineEffect({
     sunCatcher: { about: 'A broad amber hoop casts four deep folds of light.', hue: 155, params: { facets: 4, bend: 0.26, radius: 0.94, width: 0.11 } },
     pendulum: { about: 'A small hoop sweeps quickly through a wide arc.', speed: 1.45, params: { swing: 0.98, tilt: 0.91, radius: 0.61 } },
     moonPool: { about: 'A slow silver blue shimmer spreads nearly still across the floor.', speed: 0.65, saturation: 0.46, params: { swing: 0.24, spread: 1.44, depth: 0.53, facets: 10 } },
+    kelpCaustics: { about: 'Green and gold fronds of light sway like kelp and throw banded ocean colour across the floor.', speed: 0.62, glow: 1.2, colors: ['#1b8a4d', '#16658f', '#ffb42e', '#c4ffe4'], params: { facets: 10, bend: 0.25, width: 0.072, swing: 0.9, spread: 1.36, depth: 0.5, radius: 0.74, tilt: 0.72 } },
   },
   build, reduced: build,
 });

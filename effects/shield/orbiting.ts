@@ -17,6 +17,49 @@ const SIN_R = Math.sin(ROLL);
 const TRAIL_STEP = 2;
 /** Ring radius inside its quad so the soft glow never touches the quad edge. */
 const TRACK_R = 0.78;
+const zFrac = (v: number): number => v - Math.floor(v);
+
+/** Thin rigid 3D hoop on the exact tilted and rolled plane of the orbiting plates. */
+function trackHoop(rad: number, tilt: number, tiltDepth: number, tube: number) {
+  const seg = 40;
+  const ringSeg = 5;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  const nx = -SIN_R * tiltDepth;
+  const ny = COS_R * tiltDepth;
+  const nz = tilt;
+  for (let i = 0; i < seg; i += 1) {
+    const a = (i / seg) * TAU;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const rx = ca * COS_R - sa * tilt * SIN_R;
+    const ry = ca * SIN_R + sa * tilt * COS_R;
+    const rz = -sa * tiltDepth;
+    for (let j = 0; j < ringSeg; j += 1) {
+      const b = (j / ringSeg) * TAU;
+      const cb = Math.cos(b);
+      const sb = Math.sin(b);
+      const ox = cb * rx + sb * nx;
+      const oy = cb * ry + sb * ny;
+      const oz = cb * rz + sb * nz;
+      positions.push(rad * rx + tube * ox, rad * ry + tube * oy, rad * rz + tube * oz);
+      normals.push(ox, oy, oz);
+    }
+  }
+  for (let i = 0; i < seg; i += 1) {
+    const ni = (i + 1) % seg;
+    for (let j = 0; j < ringSeg; j += 1) {
+      const nj = (j + 1) % ringSeg;
+      const a0 = i * ringSeg + j;
+      const a1 = i * ringSeg + nj;
+      const b0 = ni * ringSeg + j;
+      const b1 = ni * ringSeg + nj;
+      indices.push(a0, a1, b1, a0, b1, b0);
+    }
+  }
+  return { kind: 'custom' as const, positions, normals, indices };
+}
 
 interface Plate {
   index: number;
@@ -28,20 +71,24 @@ interface Plate {
   /** Current position and depth (-1 behind character .. +1 in front). */
   x: number;
   y: number;
+  z: number;
   depth: number;
   /** Appear pop 0..1. */
   pop: number;
   /** Trail history (most recent first). */
   tx: number[];
   ty: number[];
+  tz: number[];
   rand: number;
 }
 
 interface Spark {
   x: number;
   y: number;
+  z: number;
   vx: number;
   vy: number;
+  vz: number;
   age: number;
   life: number;
   size: number;
@@ -73,7 +120,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const pixel = fx.look.theme.pixel > 0;
   const darkBg = fx.look.backdrop === 'dark';
 
-  // ---- 1. Subtle tilted orbital guide track at waist height.
+  // ---- 1. Subtle tilted orbital guide track at waist height, sharing the exact 3D plane of the plates.
+  const tiltDepth = Math.sqrt(Math.max(0.04, 1 - tilt * tilt));
+  const project = (angle: number, rad: number): { x: number; y: number; z: number; depth: number } => {
+    const ex = Math.cos(angle) * rad;
+    const ey = Math.sin(angle) * rad * tilt;
+    const ez = -Math.sin(angle) * rad * tiltDepth;
+    return {
+      x: ex * COS_R - ey * SIN_R,
+      y: ex * SIN_R + ey * COS_R,
+      z: ez,
+      depth: -Math.sin(angle),
+    };
+  };
   const trackW = R / TRACK_R;
   const trackH = trackW * tilt;
   const trackClose = soft
@@ -87,30 +146,59 @@ function make(fx: Fx<Params>, calm: boolean): void {
         alpha: keys([0, 1], [0.44, 1], [0.52, 0]),
         p: { width: keys([0, 1], [0.46, 0]) },
       };
+  // Compensate width for vertical squash so the tilted ellipse stays continuous in stepped/pixel themes.
+  const flatW = Math.min(0.11, (pixel ? 0.048 : 0.028) * chunk / Math.sqrt(tilt));
+  const trackTube = Math.max(0.014, (soft ? 0.022 : flatW * 0.55) * trackW);
+  const meshTrack = {
+    name: 'track',
+    space: 'view' as const,
+    geometry: trackHoop(R, tilt, tiltDepth, trackTube),
+    size: 1,
+    color: 'secondary' as const,
+    color2: 'primary' as const,
+    color3: 'secondary' as const,
+    alpha: soft ? (darkBg ? 0.48 : 0.6) : pixel ? 1 : 0.58,
+    emissive: soft ? (darkBg ? 0.55 : 0.18) : 0,
+    rim: soft ? 0.5 : 0.25,
+    close: {
+      size: trackClose.size,
+      alpha: trackClose.alpha,
+    },
+  };
   if (soft) {
-    fx.shape(ring, {
-      name: 'track',
-      size: [trackW, trackH],
-      rot: ROLL,
-      color: 'secondary',
-      color2: 'primary',
-      alpha: darkBg ? 0.48 : 0.6,
-      glow: darkBg ? 0.55 : 0.18,
-      p: { radius: TRACK_R, width: 0.036, bloom: 0.45 },
-      close: trackClose,
+    fx.mesh({
+      ...meshTrack,
+      fallback: {
+        shape: ring,
+        spec: {
+          name: 'track',
+          size: [trackW, trackH],
+          rot: ROLL,
+          color: 'secondary',
+          color2: 'primary',
+          alpha: darkBg ? 0.48 : 0.6,
+          glow: darkBg ? 0.55 : 0.18,
+          p: { radius: TRACK_R, width: 0.036, bloom: 0.45 },
+          close: trackClose,
+        },
+      },
     });
   } else {
-    // Compensate width for vertical squash so the tilted ellipse stays continuous in stepped/pixel themes.
-    const flatW = Math.min(0.11, (pixel ? 0.048 : 0.028) * chunk / Math.sqrt(tilt));
-    fx.shape(hullLine, {
-      name: 'track',
-      size: [trackW, trackH],
-      rot: ROLL,
-      color: 'secondary',
-      alpha: pixel ? 1 : 0.58,
-      glow: 0,
-      p: { radius: TRACK_R, width: flatW, dim: 0.45 },
-      close: trackClose,
+    fx.mesh({
+      ...meshTrack,
+      fallback: {
+        shape: hullLine,
+        spec: {
+          name: 'track',
+          size: [trackW, trackH],
+          rot: ROLL,
+          color: 'secondary',
+          alpha: pixel ? 1 : 0.58,
+          glow: 0,
+          p: { radius: TRACK_R, width: flatW, dim: 0.45 },
+          close: trackClose,
+        },
+      },
     });
   }
 
@@ -120,29 +208,25 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const startPhase = fx.rand.angle();
   const omega = (TAU * turns) / PERIOD;
 
-  const project = (angle: number, rad: number): { x: number; y: number; depth: number } => {
-    const ex = Math.cos(angle) * rad;
-    const ey = Math.sin(angle) * rad * tilt;
-    return {
-      x: ex * COS_R - ey * SIN_R,
-      y: ex * SIN_R + ey * COS_R,
-      depth: -Math.sin(angle),
-    };
-  };
-
-  const spawnBurst = (s: State, x: number, y: number, n: number, speedScale: number): void => {
+  const spawnBurst = (s: State, x: number, y: number, z: number, n: number, speedScale: number): void => {
     for (let j = 0; j < n; j += 1) {
       const a = s.rng.angle();
       const sp = s.rng.range(1.2, 3.2) * speedScale;
+      const life = s.rng.range(0.18, 0.36);
+      const size = s.rng.range(0.045, 0.08);
+      const rand = s.rng.next();
+      const zDir = zFrac(Math.sin(rand * 127.1 + 311.7) * 43758.5453) * 2 - 1;
       s.sparks.push({
         x,
         y,
+        z,
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp,
+        vz: zDir * sp * 0.65,
         age: 0,
-        life: s.rng.range(0.18, 0.36),
-        size: s.rng.range(0.045, 0.08),
-        rand: s.rng.next(),
+        life,
+        size,
+        rand,
       });
     }
   };
@@ -173,10 +257,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
           radScale: 1,
           x: pos.x,
           y: pos.y,
+          z: pos.z,
           depth: pos.depth,
           pop: 0,
           tx: [],
           ty: [],
+          tz: [],
           rand: s.rng.next(),
         });
       }
@@ -185,7 +271,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const openPer = Math.max(1, Math.round((sparkCount * 0.45 * io.density) / Math.max(1, want)));
         for (let i = 0; i < s.plates.length; i += 1) {
           const pl = s.plates[i]!;
-          if (pl.active) spawnBurst(s, pl.x, pl.y, openPer, 0.65);
+          if (pl.active) spawnBurst(s, pl.x, pl.y, pl.z, openPer, 0.65);
         }
       }
     }
@@ -198,13 +284,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
         if (pl.active && !shouldBeActive) {
           pl.active = false;
           if (sparkCount > 0) {
-            spawnBurst(s, pl.x, pl.y, Math.max(4, Math.round(sparkCount * io.density)), 1.0);
+            spawnBurst(s, pl.x, pl.y, pl.z, Math.max(4, Math.round(sparkCount * io.density)), 1.0);
           }
         } else if (!pl.active && shouldBeActive) {
           pl.active = true;
           pl.pop = 0;
           pl.tx.length = 0;
           pl.ty.length = 0;
+          pl.tz.length = 0;
         }
       }
       s.lastCount = want;
@@ -217,7 +304,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const perPlate = Math.max(2, Math.round((sparkCount * 0.65 * io.density) / Math.max(1, s.lastCount)));
         for (let i = 0; i < s.plates.length; i += 1) {
           const pl = s.plates[i]!;
-          if (pl.active) spawnBurst(s, pl.x, pl.y, perPlate, 0.85);
+          if (pl.active) spawnBurst(s, pl.x, pl.y, pl.z, perPlate, 0.85);
         }
       }
     }
@@ -239,18 +326,22 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const pos = project(pl.angle, rad);
         pl.x = pos.x;
         pl.y = io.floor ? Math.max(pos.y, io.floor.y) : pos.y;
+        pl.z = pos.z;
         pl.depth = pos.depth;
         if (record && trailLen > 0) {
           pl.tx.unshift(pl.x);
           pl.ty.unshift(pl.y);
+          pl.tz.unshift(pl.z);
           if (pl.tx.length > trailLen + 1) {
             pl.tx.pop();
             pl.ty.pop();
+            pl.tz.pop();
           }
         }
       } else if (pl.tx.length > 0) {
         pl.tx.pop();
         pl.ty.pop();
+        pl.tz.pop();
       }
     }
 
@@ -263,8 +354,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sp.vy += gravY * dt;
       sp.vx *= Math.max(0, 1 - 4.2 * dt);
       sp.vy *= Math.max(0, 1 - 4.2 * dt);
+      sp.vz *= Math.max(0, 1 - 4.2 * dt);
       sp.x += sp.vx * dt;
       sp.y += sp.vy * dt;
+      sp.z += sp.vz * dt;
       if (io.floor && sp.y < io.floor.y) {
         sp.y = io.floor.y;
         sp.vy = Math.abs(sp.vy) * io.floor.bounce;
@@ -301,6 +394,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const f = 1 - k / (trailLen + 1);
           const x = pl.tx[k]!;
           const y = pl.ty[k]!;
+          const z = pl.tz[k]!;
           const px = pl.tx[k - 1]!;
           const py = pl.ty[k - 1]!;
           const segRot = Math.atan2(py - y, px - x);
@@ -308,6 +402,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             pen.mark({
               x,
               y,
+              z,
               size: plateSize * 0.66 * f * depthScale * rel.size,
               aspect: 2.1,
               rot: segRot,
@@ -321,6 +416,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             pen.mark({
               x,
               y,
+              z,
               size: Math.max(0.036, plateSize * 0.34 * f * depthScale) * rel.size,
               sprite: 'mote',
               color: k <= 4 ? 'accent' : 'secondary',
@@ -332,6 +428,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             pen.mark({
               x,
               y,
+              z,
               size: plateSize * 0.38 * f * depthScale * rel.size,
               aspect: 1.4,
               rot: segRot,
@@ -368,6 +465,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * 1.9,
           sprite: 'glow',
           color: 'primary',
@@ -379,6 +477,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * 0.94,
           sprite: 'disc',
           color: 'secondary',
@@ -390,6 +489,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * rimScale,
           sprite: 'ring',
           color: 'primary',
@@ -401,6 +501,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * (rimScale * 0.76),
           sprite: 'ring',
           color: 'accent',
@@ -411,6 +512,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * 0.46,
           sprite: 'diamond',
           color: 'accent',
@@ -423,6 +525,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * 0.88 * (0.86 + 0.14 * rimAmt),
           sprite: 'disc',
           color: 'primary',
@@ -433,6 +536,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * 0.62,
           sprite: 'disc',
           color: 'secondary',
@@ -443,6 +547,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * 0.4,
           sprite: 'square',
           color: 'accent',
@@ -455,6 +560,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * 0.92 * (0.86 + 0.14 * rimAmt),
           sprite: 'disc',
           color: 'primary',
@@ -465,6 +571,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * 0.66,
           sprite: 'disc',
           color: 'secondary',
@@ -475,6 +582,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: pl.x,
           y: pl.y,
+          z: pl.z,
           size: sz * 0.48,
           sprite: 'diamond',
           color: 'accent',
@@ -499,6 +607,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         pen.mark({
           x: sp.x,
           y: sp.y,
+          z: sp.z,
           size: sp.size * (soft ? 1 : 0.72) * shrink,
           aspect: pixel ? 1 : 2.6,
           rot,
@@ -512,9 +621,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     }
   };
 
-  fx.sim<State>({ name: 'trails', init, step: (s, dt, t, _r, io) => step(s, dt, t, io), draw: (s, pen, t, io) => drawTrails(s, pen, t, io) });
-  fx.sim<State>({ name: 'plates', init, step: (s, dt, t, _r, io) => step(s, dt, t, io), draw: (s, pen, t, io) => drawPlates(s, pen, t, io) });
-  fx.sim<State>({ name: 'sparks', init, step: (s, dt, t, _r, io) => step(s, dt, t, io), draw: (s, pen, t, io) => drawSparks(s, pen, t, io) });
+  fx.sim<State>({ name: 'trails', facing: 'upright', init, step: (s, dt, t, _r, io) => step(s, dt, t, io), draw: (s, pen, t, io) => drawTrails(s, pen, t, io) });
+  fx.sim<State>({ name: 'plates', facing: 'upright', init, step: (s, dt, t, _r, io) => step(s, dt, t, io), draw: (s, pen, t, io) => drawPlates(s, pen, t, io) });
+  fx.sim<State>({ name: 'sparks', facing: 'upright', init, step: (s, dt, t, _r, io) => step(s, dt, t, io), draw: (s, pen, t, io) => drawSparks(s, pen, t, io) });
 
   // ---- 3. Soft light for 3D / lit hosts.
   fx.light({

@@ -66,6 +66,8 @@ export default defineEffect({
     rejected: { about: 'A heavy red slash of ink for a rejected entry.', colors: ['#f54c38', '#8b171a', '#ffab63'], params: { tilt: -0.32, rim: 0.075, wear: 0.39, press: 0.35 } },
     archival: { about: 'A slow, nearly level blue impression from a dried-out pad.', colors: ['#7999bb', '#293b70', '#a1c5cb'], params: { wear: 0.91, hold: 1.27, tilt: 0.03, rim: 0.032 }, parts: { flecks: { off: true } } },
     initial: { about: 'A small clean stamp for quickly marking a row of items.', speed: 1.36, params: { radius: 1.62, wear: 0.16, typeSize: 0.28, hold: 0.63, flecks: 10 } },
+    denied: { about: 'A bright red access-denied stamp that slams down fast and clears quickly like a hard alarm flash.', speed: 1.5, intensity: 1.15, colors: ['#ff2214', '#a3000a', '#ffe4d6'], params: { tilt: 0.07, wear: 0.21, rim: 0.074, typeSize: 0.42, press: 0.35, hold: 0.57, flecks: 38 } },
+    drying: { about: 'A clean sepia stamp that presses whole and then cracks and flakes away as its ink dries.', speed: 0.88, colors: ['#c07f42', '#5a3418', '#f2c98c', '#fff2da'], params: { radius: 2.5, tilt: 0.11, wear: 0.12, rim: 0.056, hold: 1.08, flecks: 12 } },
   },
   build: printStamp(false), reduced: printStamp(true),
 });

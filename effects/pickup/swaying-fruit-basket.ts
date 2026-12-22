@@ -122,6 +122,14 @@ export default defineEffect({
     quickCatch: { about: 'A small shallow basket catches a quick bouncing flurry of green fruit.',
       params: { span: 1.14, depth: 0.52, count: 4, bounce: 0.57, flight: 0.38, swing: 0.17 }, speed: 1.3,
       colors: ['#40ad72', '#156572', '#c2ea43'] },
+    clayTokens: { about: 'Five pale clay tally tokens drop one at a time and clink into the wicker basket.',
+      colors: ['#a05c34', '#5e351e', '#d8ad72'],
+      parts: {
+        fruit: { sprite: 'disc', colors: ['#f3ead4', '#dccaa6', '#c3a87f', '#fbf6e9'] },
+        flecks: { colors: ['#f3ead4', '#dccaa6', '#c3a87f'], size: 0.8 },
+      },
+      params: { count: 5, fruitSize: 0.33, height: 1.38, flight: 0.45, swing: 0.29, bounce: 0.25 },
+      speed: 0.8, sounds: { hit: 'coin' } },
   },
   build, reduced: build,
 });

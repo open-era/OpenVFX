@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, fall, keys } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 import { exposure } from '../../shapes/lens.ts';
 
@@ -48,34 +48,36 @@ export default defineEffect({
     const flat = fx.look.solid > 0;
     // The leader zigzags between the hanging trails. Its channel stays lit
     // until the shutter opens, outlasting the thinner forks.
-    const leader: Vec2[] = [];
+    const leader: Vec3[] = [];
     const side = fx.rand.sign();
     const thickness = channel * k * (calm ? 0.65 : 1) * (flat ? 1.35 : 1);
     for (let j = 0; j <= 18; j++) {
       const u = j / 18;
       const lean = 0.57 * (1 - u) + 0.34 * Math.sin(3 * Math.PI * u);
       const shift = j === 18 ? 0 : fx.rand.range(-0.21, 0.21);
-      leader.push([impactX + side * (lean + shift), 4.15 * (1 - u)]);
+      const z = j === 18 ? 0 : side * Math.sin(u * Math.PI * 2) * 0.42 + fx.rand.range(-0.34, 0.34);
+      leader.push([impactX + side * (lean + shift), 4.15 * (1 - u), z]);
     }
-    const path = (s: number): Vec2 => {
+    const path = (s: number): Vec3 => {
       const idx = Math.min(17, Math.floor(s * 18));
       const f = s * 18 - idx;
-      const [x, y] = leader[idx]!;
-      const [x1, y1] = leader[idx + 1]!;
-      return [x + f * (x1 - x), y + f * (y1 - y)];
+      const [x, y, z] = leader[idx]!;
+      const [x1, y1, z1] = leader[idx + 1]!;
+      return [x + f * (x1 - x), y + f * (y1 - y), z + f * (z1 - z)];
     };
     const duration = freeze + 0.15;
     const current = keys([0, 0.24], [0.045 / duration, 1], [0.58, 0.7], [1, 0]);
     const bolt = { name: 'bolt', path, segments: 18, at: strike - 0.045, dur: duration,
       head: (u: number) => Math.min(1, u * duration / 0.045), taper: (s: number) => 1.17 - 0.45 * s };
-    fx.shape(glow, { name: 'contact', at: strike, dur: freeze + 0.1, pos: [impactX, 0],
+    fx.shape(glow, { name: 'contact', space: 'ground', at: strike, dur: freeze + 0.1, pos: [impactX, 0, 0.02],
       size: [1.12 * k, 0.38 * k], color: 'primary', color2: 'core', alpha: fall(0.16), glow: 0.8 });
     for (const j of (calm ? [5] : [4, 9])) {
-      const [x, y] = leader[j]!;
+      const [x, y, z] = leader[j]!;
       const sign = j === 4 ? -side : side;
       const reach = fx.rand.range(0.76, 1.23);
+      const forkZ = fx.rand.range(-0.65, 0.65);
       fx.ribbon({ name: 'forks', at: strike - 0.022, dur: freeze + 0.04, segments: 9,
-        path: s => [x + sign * reach * (s + 0.13 * Math.sin(16 * s)), y - 0.96 * s + 0.08 * Math.sin(25 * s)],
+        path: s => [x + sign * reach * (s + 0.13 * Math.sin(16 * s)), y - 0.96 * s + 0.08 * Math.sin(25 * s), z + forkZ * s + 0.08 * Math.sin(19 * s)],
         head: u => Math.min(1, u * 5), width: u => thickness * (1 - u * u), taper: s => 1 - s,
         color: ['core', 'accent', 'secondary'], glow: 0.76 });
     }

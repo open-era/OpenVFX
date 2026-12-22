@@ -28,6 +28,7 @@ export default defineEffect({
     brush: { about: 'Dense, splayed brushes of long needles cover the old wood in a rush.', params: { pairs: 7, blade: .81, fan: 1.14, climb: .5, shoot: .79 } },
     frost: { about: 'Short silver-blue tips appear slowly on a compact, frost-scorched twig.', colors: ['#82dde0', '#394c6b', '#c0fff5'], params: { shoot: .53, spread: .78, climb: 1.3, fan: .62 } },
     firebreak: { about: 'Sparse lime shoots break through thick charcoal and scatter a shower of cinders.', colors: ['#8aca54', '#452934', '#fff28d'], params: { pairs: 3, girth: 1.43, flakes: 34, spread: 1.16 } },
+    liverwort: { about: 'Small low green shoots spread quickly in a dense mat over a dark washed-out bank.', colors: ['#54b85f', '#3a3226', '#d4f0a8'], params: { spread: 1.18, girth: 1.45, shoot: .5, pairs: 7, fan: 1.18, blade: .43, climb: .46, flakes: 6 } },
   },
   build(fx) {
     const { spread, girth, shoot, pairs, fan, blade, climb, flakes } = fx.p as Record<
@@ -41,6 +42,10 @@ export default defineEffect({
       [-1.06, -.09], [-.64, -.08], [.52, -.54], [-.22, .95], [.99, .33], [.44, 1.11],
     ];
     const tilt = fx.rand.range(-.095, .095);
+    // Tilt the whole bough gently through depth so every fork seals seamlessly in 3D.
+    const boughYaw = .24;
+    const bCos = Math.cos(boughYaw), bSin = Math.sin(boughYaw);
+    const boughFacing: [number, number, number] = [bSin, 0, bCos];
     // A single bark patch spans a junction and all of its limbs. Signed radii reverse the taper.
     const wood = [
       { node: 1, ends: [0, 2, 6, 7], widths: [-.193, .165, .1, .092], fork: 0 },
@@ -56,8 +61,11 @@ export default defineEffect({
       });
       const a = branches[0]!, b = branches[1]!, c = branches[2]!, d = branches[3]!;
       fx.shape(juniperBark, {
-        name: 'bark', dur: life, glow: 0,
-        pos: u => [x * spread * scale(u) * k, y * scale(u) * k],
+        name: 'bark', dur: life, glow: 0, facing: boughFacing,
+        pos: u => {
+          const sc = scale(u) * k;
+          return [x * spread * sc * bCos, y * sc, -x * spread * sc * bSin];
+        },
         size: u => radius * scale(u) * k,
         color: 'secondary', color2: 'core', color3: 'gold',
         p: {
@@ -67,13 +75,13 @@ export default defineEffect({
         },
       });
     }
-    // Each bud sits on a fork. Advance the growth front from the heel up to the leader.
+    // Each bud sits on a fork and fans forward or back in 3D around the sloped bough.
     const buds: [number, number, number, number][] = [
       [1, 3.02, .68, .04], [6, 2.02, .82, 0], [7, 1.26, .63, .12], [8, -.41, .92, .22], [8, .27, .78, .33],
       [9, 2.26, .85, .47], [9, 1.55, .84, .56], [10, .08, .76, .69], [11, 1.62, .8, .79],
       [5, .51, .95, .9], [5, 1.11, 1, 1],
     ];
-    for (const [node, direction, weight, order] of buds) {
+    for (const [bi, [node, direction, weight, order]] of buds.entries()) {
       const [x, y] = knots[node]!;
       const angle = direction + tilt + fx.rand.range(-.09, .09);
       const r = shoot * weight * fx.rand.range(.94, 1.06);
@@ -81,9 +89,19 @@ export default defineEffect({
       const growth = keys([t, 0], [t + .054, .38], [t + .14, .86], [t + .21, 1]);
       const size = (u: number) => r * k * scale(u) * Math.min(1, 3 * growth(u));
       const name = node === 5 || node === 7 || node === 11 ? 'tips' : 'needles';
+      const sprayYaw = boughYaw + (bi % 2 ? 1 : -1) * (.32 + .1 * (bi % 3));
+      const sCos = Math.cos(sprayYaw), sSin = Math.sin(sprayYaw);
       fx.shape(juniperSpray, {
-        name, dur: life, rot: angle, size, glow: 0,
-        pos: u => [x * spread * scale(u) * k + .72 * size(u) * Math.cos(angle), y * scale(u) * k + .72 * size(u) * Math.sin(angle)],
+        name, dur: life, rot: angle, size, glow: 0, facing: [sSin, 0, sCos],
+        pos: u => {
+          const sc = scale(u) * k;
+          const sz = size(u);
+          return [
+            x * spread * sc * bCos + .72 * sz * Math.cos(angle) * sCos,
+            y * sc + .72 * sz * Math.sin(angle),
+            -x * spread * sc * bSin - .72 * sz * Math.cos(angle) * sSin,
+          ];
+        },
         color: fx.recoloured(name) ? 'primary' : 'good', color2: 'secondary', color3: name === 'tips' && !fx.recoloured(name) ? 'core' : 'accent',
         p: { pairs: Math.round(pairs), grow: growth, fan, blade, gauge: 1 + fx.look.solid * .11, phase: fx.rand.range(0, 6.28) },
       });
@@ -91,6 +109,10 @@ export default defineEffect({
     fx.sprites({
       name: 'ash', sprite: 'shard', at: .27, emit: climb, count: flakes * fx.intensity,
       from: { shape: 'line', from: [-.93 * spread * k, -.79 * k], to: [.92 * spread * k, .97 * k] },
+      flight: {
+        from3d: { shape: 'sphere', at: [0, .09 * k, 0], r: .98 * spread * k },
+        tilt: .32, dragZ: 1.2, flowZ: .16,
+      },
       life: [.48, .87], speed: [.28, 1.16], spread: 6.28, dir: .3, gravity: 1.9, drag: 1.8,
       size: [.035, .069], sizeOver: keys([0, 0], [.14, 1], [.64, .68], [1, 0]),
       color: ['gold', 'secondary', 'core'], glow: .12,

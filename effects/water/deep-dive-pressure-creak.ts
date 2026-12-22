@@ -50,6 +50,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   const plateSize: [number, number] = [plateW * 1.24, plateW * 1.02];
   const seamSize: [number, number] = [plateW * 1.08, plateW * 0.56];
+  const zShift = fx.rand.range(0.08, 0.14);
   const basePlateW = Math.max(0.052 * Math.sqrt(chunk), pix ? 0.075 : 0);
   const baseSeamW = Math.max(0.042 * Math.sqrt(chunk), pix ? 0.052 : 0);
   const baseRivetR = Math.max(0.096 * Math.sqrt(chunk), pix ? 0.108 : 0);
@@ -58,7 +59,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Opening copy grows cleanly into the standing plate with zero flat-theme fade ghosting.
   const openGrow = (u: number): number => 0.45 + 0.55 * ease.outCubic(u);
   fx.shape(pressurePlate, {
-    name: 'plateStress', loop: false, dur: OPEN,
+    name: 'plateStress', loop: false, dur: OPEN, facing: 'upright', pos: [0, 0, -0.06],
     size: [(u) => plateSize[0] * openGrow(u), (u) => plateSize[1] * openGrow(u)],
     color: 'secondary', color2: 'primary', color3: 'accent', glow: soft ? 0.55 : 0,
     alpha: flat ? (u) => (u < 1 ? 1 : 0) : (u) => (u < 1 ? 0.35 + 0.4 * ease.out(u) : 0),
@@ -71,7 +72,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
   fx.shape(pressurePlate, {
-    name: 'plateStress', at: OPEN, size: plateSize,
+    name: 'plateStress', at: OPEN, facing: 'upright', pos: [0, 0, -0.06], size: plateSize,
     color: 'secondary', color2: 'primary', color3: 'accent', glow: soft ? 0.6 : 0,
     alpha: flat ? 1 : (u) => Math.min(0.95, (0.64 + 0.26 * groan(u)) * (0.74 + 0.26 * liveCreak())),
     p: {
@@ -88,7 +89,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 2. Flexing riveted steel seam (`rivetLine`) ----
   fx.shape(rivetSeam, {
-    name: 'rivetLine', loop: false, dur: OPEN,
+    name: 'rivetLine', loop: false, dur: OPEN, facing: 'upright', pos: [0, 0, 0.04 + zShift * 0.4],
     size: [(u) => seamSize[0] * openGrow(u), (u) => seamSize[1] * openGrow(u)],
     color: 'primary', color2: 'accent', color3: 'core', glow: soft ? 0.78 : 0,
     alpha: flat ? (u) => (u < 1 ? 1 : 0) : (u) => (u < 1 ? 0.45 + 0.55 * ease.out(u) : 0),
@@ -102,7 +103,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
   fx.shape(rivetSeam, {
-    name: 'rivetLine', at: OPEN, size: seamSize,
+    name: 'rivetLine', at: OPEN, facing: 'upright', pos: [0, 0, 0.04 + zShift * 0.4], size: seamSize,
     color: 'primary', color2: 'accent', color3: 'core', glow: soft ? 0.82 : 0,
     alpha: flat ? 1 : (u) => Math.min(1, 0.86 + 0.14 * groan(u)),
     p: {
@@ -149,7 +150,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Primary repeating displacement wave (starts at t = 0 s, repeats every 1 s).
   fx.shape(creakRipple, {
-    name: 'ripples', at: 0, dur: PERIOD / 2,
+    name: 'ripples', at: 0, dur: PERIOD / 2, facing: 'upright', pos: (u) => [0, 0, zShift + u * 0.55],
     size: () => liveReach(),
     color: 'primary', color2: 'accent', color3: 'core', glow: soft ? 0.85 : 0,
     alpha: rippleAlpha,
@@ -168,7 +169,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Staggered companion displacement wave (starts at t = 0.5 s, repeats every 1 s), alternating accent/secondary lead.
   fx.shape(creakRipple, {
-    name: 'ripples', at: PERIOD / 4, dur: PERIOD / 2,
+    name: 'ripples', at: PERIOD / 4, dur: PERIOD / 2, facing: 'upright', pos: (u) => [0, 0, zShift + u * 0.55],
     size: () => liveReach() * 1.03,
     color: 'accent', color2: 'secondary', color3: 'core', glow: soft ? 0.72 : 0,
     alpha: (u) => (flat ? 1 : rippleAlpha(u) * 0.88),
@@ -203,7 +204,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Closing settle ripple: one last faint dissipation ring rolling off the rivet line as the groan dies away.
   fx.shape(creakRipple, {
-    name: 'ripples', when: 'stop', dur: RELEASE * 0.72,
+    name: 'ripples', when: 'stop', dur: RELEASE * 0.72, facing: 'upright', pos: (u) => [0, 0, zShift + u * 0.45],
     size: (u) => liveReach() * 0.96 * (flat && u >= 0.95 ? 0 : 1),
     color: 'primary', color2: 'accent', color3: 'core', glow: soft ? 0.65 : 0,
     alpha: flat ? 1 : keys([0, 0.78], [0.5, 0.42], [1, 0]),
@@ -226,7 +227,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.sprites({
     name: 'bubbles', loop: false, sprite: 'mote', count: Math.round(fx.p.bubbles * 0.5 * k), emit: 0.14,
-    life: [0.4, 0.72], from: seamLine, dir: UP, spread: calm ? 0.25 : 0.5,
+    life: [0.4, 0.72], from: seamLine, depthOffset: (p) => zShift + (p.r[3] - 0.35) * plateW * 0.65,
+    dir: UP, spread: calm ? 0.25 : 0.5,
     speed: calm ? [0.22, 0.48] : [0.35, 0.78], gravity: -1.6, drag: 0.75,
     size: [0.065, 0.112], sizeOver: bubbleSizeOver, alphaOver: bubbleAlpha,
     wobble: calm ? undefined : { amp: 0.08, freq: 2.2 },
@@ -234,7 +236,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.sprites({
     name: 'bubbles', sprite: 'mote', rate: bubbleRate, life: [0.55, 1],
-    from: seamLine, dir: UP, spread: calm ? 0.22 : 0.42,
+    from: seamLine, depthOffset: (p) => zShift + (p.r[3] - 0.35) * plateW * 0.65,
+    dir: UP, spread: calm ? 0.22 : 0.42,
     speed: calm ? [0.2, 0.45] : [0.3, 0.7], gravity: -1.65, drag: 0.7,
     size: [0.065, 0.115], sizeOver: bubbleSizeOver, alphaOver: bubbleAlpha,
     wobble: calm ? undefined : { amp: 0.07, freq: 1.9 },
@@ -250,6 +253,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'flakes', sprite: 'shard', rate: flakeRate, life: [0.5, 1],
     from: { shape: 'line', from: [-plateW * 0.7, -0.04], to: [plateW * 0.7, -0.04] },
+    depthOffset: (p) => zShift + (p.r[3] - 0.35) * plateW * 0.55,
     dir: -UP, spread: calm ? 0.3 : 0.65, speed: calm ? [0.15, 0.35] : [0.25, 0.62],
     gravity: 1.55, drag: 0.9,
     size: pix ? [0.06, 0.095] : [0.07, 0.12], aspect: pix ? [1, 1.3] : [1.3, 2.2],

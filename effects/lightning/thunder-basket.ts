@@ -102,6 +102,16 @@ export default defineEffect({
         },
       },
     },
+    flashJolt: {
+      about: 'A white-hot lightning flash jolts a tall-handled cradle basket and the camera with a hard shake.',
+      colors: ['#d9b36c', '#8a6536', '#bfe9ff', '#ffffff'], glow: 1.8, shake: 1.85,
+      params: { width: 1.0, handle: 0.87, tilt: 0.4, speed: 3.3, bolt: 0.72, reach: 0.74, count: 6 },
+      parts: {
+        lightning: { glow: 2, size: 1.08 },
+        dust: { opacity: 0.55, size: 0.85 },
+        rumble: { opacity: 0.65, colors: ['#bfe9ff', '#8a6536', '#ffffff'] },
+      },
+    },
   },
   build: fx => shake(fx, false),
   reduced: fx => shake(fx, true),

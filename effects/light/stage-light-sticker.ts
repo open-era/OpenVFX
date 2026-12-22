@@ -265,7 +265,7 @@ export default defineEffect({
   // Holds with all growing parameters (fixtureSize, beamReach, rayLength, crowdSpread, lightSize) at max together.
   extentMax: 3.35,
   elemental: true,
-  kind: 'glow',
+  kind: 'lightcast',
   objects: ['sticker'],
   params: {
     fixtureSize: {
@@ -363,6 +363,22 @@ export default defineEffect({
         rayLength: 1.55,
         flicker: 0.96,
         lightCount: 4,
+      },
+    },
+    redFlash: {
+      about: 'A wide crimson stage wash whose red spotlight beam flashes on and off across the whole stage with deep flicker and heavy glow.',
+      colors: ['#ff3030', '#6e0610', '#ff543c', '#ffe0d8'],
+      glow: 1.25,
+      intensity: 1.4,
+      speed: 1.5,
+      params: {
+        beamSpread: 0.92,
+        beamReach: 2.4,
+        flicker: 1,
+        rayCount: 4,
+        rayLength: 1.1,
+        lightCount: 10,
+        crowdSpread: 1.45,
       },
     },
     miniDecal: {

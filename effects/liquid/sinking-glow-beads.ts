@@ -14,6 +14,31 @@ const FOLD = 0.34;
 const GONE = 0.1;
 // Half-size of the flask quad in effect units.
 const Q = 1;
+// Lift the flask so its foot sits flush on y = 0 in Three.js while center keeps 2D framed identically.
+const Y_LIFT = 0.83;
+
+const flaskRadius = (y: number): number => {
+  const t = Math.max(0, Math.min(1.02, y + 0.8));
+  return 0.6 - 0.4019608 * t + 0.022 * Math.sin(t * Math.PI);
+};
+
+const FLASK_SHELL = {
+  kind: 'lathe' as const,
+  segments: 16,
+  profile: [
+    [0.01, 0],
+    [0.64, 0],
+    [0.64, 0.06],
+    [0.6, 0.08],
+    [0.56, 0.21],
+    [0.39, 0.63],
+    [0.205, 1.05],
+    [0.195, 1.48],
+    [0.22, 1.52],
+    [0.22, 1.58],
+    [0.01, 1.58],
+  ] as const,
+};
 
 function makeBeads(calm: boolean) {
   return function build(fx: Fx<Controls>) {
@@ -21,6 +46,7 @@ function makeBeads(calm: boolean) {
     const n = fx.intensity;
     const phase = fx.rand.angle();
     const soft = fx.look.edge > 0.2;
+    const flat = fx.look.solid > 0;
     const level = -0.8 + 1.02 * fill;
     const wall = 0.046 * (soft ? 1 : 1.12);
 
@@ -35,12 +61,36 @@ function makeBeads(calm: boolean) {
     };
     const quad = (u: number): number => Q * flaskScale(u);
     const quadSize = [quad, quad] as const;
+    const liftedPos = (u: number): [number, number] => [0, Y_LIFT * flaskScale(u)];
 
     // The tonic lights up from the base as the glowing beads gather there.
     const glowOf = (u: number): number => glow * (0.45 + 0.55 * ease.outCubic(clamp01((sec(u) - 0.12) / 1.5)));
+    const rBase = Math.max(0.18, flaskRadius(-0.74) - 0.065);
+    const rLevel = Math.max(0.12, flaskRadius(level) - 0.065);
+    const rMid = Math.max(0.14, flaskRadius((-0.74 + level) * 0.5) - 0.065);
+    const zBase = Y_LIFT - 0.75;
+    const zLevel = Y_LIFT + level;
+    const tonicBody = {
+      kind: 'lathe' as const,
+      segments: 16,
+      profile: [
+        [0.01, zBase],
+        [rBase, zBase],
+        [rMid, (zBase + zLevel) * 0.5],
+        [rLevel, zLevel],
+        [0.01, zLevel],
+      ] as const,
+    };
+
+    fx.mesh({
+      name: 'tonic', dur: DURATION, geometry: tonicBody, size: quad,
+      color: 'primary', color2: 'core', color3: 'secondary',
+      alpha: flat ? 0.08 : 0.42, emissive: flat ? 0.08 : 0.36, rim: flat ? 0.35 : 0.95,
+      fallback: 'none',
+    });
 
     fx.shape(beadTonic, {
-      name: 'tonic', dur: DURATION, size: quadSize,
+      name: 'tonic', dur: DURATION, pos: liftedPos, size: quadSize,
       color: 'primary', color2: 'core', color3: 'secondary', glow: soft ? 0.06 : 0,
       p: {
         level,
@@ -52,7 +102,7 @@ function makeBeads(calm: boolean) {
     });
 
     fx.shape(sinkingBeads, {
-      name: 'beads', dur: DURATION, size: quadSize,
+      name: 'beads', dur: DURATION, pos: liftedPos, size: quadSize,
       color: 'core', color2: 'primary', color3: 'secondary', glow: soft ? 0.55 : 0,
       p: {
         count: Math.max(1, Math.round(beads * (calm ? 0.6 : 1))),
@@ -69,14 +119,21 @@ function makeBeads(calm: boolean) {
     });
 
     fx.shape(beadFlaskGlass, {
-      name: 'flask', dur: DURATION, size: quadSize,
+      name: 'flask', dur: DURATION, pos: liftedPos, size: quadSize,
       color: 'accent', color2: 'core', color3: 'secondary', glow: soft ? 0.55 : 0,
       p: { wall, sheen: 1 },
     });
 
+    fx.mesh({
+      name: 'flask', dur: DURATION, geometry: FLASK_SHELL, size: quad,
+      color: 'accent', color2: 'core', color3: 'secondary',
+      alpha: flat ? 0.06 : 0.24, emissive: flat ? 0.05 : 0.22, rim: flat ? 0.4 : 1,
+      fallback: 'none',
+    });
+
     // Fine motes of light hang in the tonic and drift down with the beads.
     fx.shape(beadMotes, {
-      name: 'motes', dur: DURATION, size: quadSize,
+      name: 'motes', dur: DURATION, pos: liftedPos, size: quadSize,
       color: 'core', color2: 'primary', color3: 'accent', glow: soft ? 0.5 : 0,
       p: {
         level,
@@ -105,7 +162,7 @@ export default defineEffect({
   duration: DURATION,
   extent: 1.05,
   extentMax: 1.05,
-  center: [0, 0],
+  center: [0, Y_LIFT],
   elemental: true,
   kind: 'motes',
   objects: ['flask', 'tonic'],

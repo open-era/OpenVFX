@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['hit.light'],
   timing: 'once', duration: 1.7, extent: 2.25, extentMax: 3.05, center: [0, 0.65],
-  kind: 'spray', objects: ['fabric'], elemental: true,
+  kind: 'drops', objects: ['fabric'], elemental: true,
   params: {
     width: { default: 2, min: 1.45, max: 2.55, about: 'Scale of the cloth and the span of the shower.' },
     weave: { default: 8, min: 4, max: 13, about: 'Number of thread crossings per unit of cloth.' },
@@ -27,6 +27,7 @@ export default defineEffect({
     mist: { about: 'Fine, slow drizzle leaves tiny glints on a tightly woven sleeve.', speed: 0.78, params: { count: 7, drop: 0.039, spark: 0.24, weave: 13, bounce: 2.1 } },
     downpour: { about: 'A dense shower hammers a broad, deeply folded awning.', params: { width: 2.45, count: 16, fold: 0.2, drop: 0.078, bounce: 4.4 }, speed: 1.2 },
     goldThread: { about: 'Wide amber stars pick out the coarse threads of a ceremonial sash.', colors: ['#bb6435', '#472454', '#ffcc59', '#fffad6'], params: { weave: 4, fold: 0.065, spark: 0.55, count: 8 } },
+    wicker: { about: 'Raindrops flash in golden glints across a stiff, coarsely woven wicker panel.', colors: ['#b07a45', '#553116', '#ffe39a', '#fffaf0'], params: { width: 2.1, weave: 5, fold: 0.05, count: 15, height: 2, drop: 0.07, spark: 0.66, bounce: 3.8 }, speed: 1.05 },
   },
   build(fx) {
     const { width, weave, fold, count, height, drop, spark, bounce } = fx.p as Record<

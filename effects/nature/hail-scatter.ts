@@ -110,6 +110,23 @@ export default defineEffect({
       params: { stones: 13, chips: 9, curl: -2.2, reach: 1.92, count: 13, wingspan: 0.73, beats: 2.3 },
       colors: ['#ff9d63', '#713666', '#ec5479', '#ffe2a6'], speed: 0.84,
     },
+    silverSpiral: {
+      about: 'A silver flock wheels outward while climbing in a spiral, without the hail shower.',
+      params: { curl: 1.7, count: 13, reach: 3.2, wingspan: 1.16, beats: 3.2 },
+      colors: ['#d7dde4', '#6b7684', '#f7fafc', '#ffffff'], speed: 0.72, stretch: [0.9, 1.25],
+      parts: { hail: { off: true }, sleet: { off: true }, splinters: { off: true } },
+      sounds: { hit: false },
+    },
+    whitePetals: {
+      about: 'A white flock startles upward through a drifting shower of white petals instead of hailstones.',
+      params: { count: 10, wingspan: 1.02, beats: 4.3, reach: 2.68, curl: 0.9, stones: 46, pellet: 0.135, chips: 40 },
+      colors: ['#ffffff', '#e7eef8', '#bcd2e8', '#fffdf7'], speed: 0.9,
+      parts: {
+        hail: { sprite: 'petal', size: 2.8, speed: 0.72, glow: 0.3 },
+        sleet: { off: true },
+        splinters: { sprite: 'petal', size: 2.4, density: 1.2, glow: 0.35 },
+      },
+    },
   },
   build(fx) { scatter(fx, false); },
   reduced(fx) { scatter(fx, true); },

@@ -36,11 +36,11 @@ function kindle(fx: Fx<Params>, calm: boolean): void {
     };
     const angle = (u: number) => theta + bend * drift(u) + motion * turn * u;
     fx.shape(emberFlake, {
-      name: bright ? 'hotCoals' : 'cinders', dur: LIFE,
+      name: bright ? 'hotCoals' : 'cinders', space: 'ground', dur: LIFE,
       pos(u) {
         const a = angle(u);
         const r = radius * (1 + lane + offset * drift(u) + 0.032 * motion * Math.sin(phase + u * TAU * 2));
-        return [r * Math.cos(a), r * Math.sin(a) + 0.07 * motion * Math.sin(TAU * u)];
+        return [r * Math.cos(a), r * Math.sin(a) + 0.07 * motion * Math.sin(TAU * u), 0.55 + 0.07 * motion * Math.sin(phase + TAU * u) + 0.25 * offset * drift(u)];
       },
       size: box,
       alpha: (u) => u <= appear || u + 0.07 * appear / 0.085 >= 0.94 ? 0 : 1,
@@ -63,6 +63,7 @@ function kindle(fx: Fx<Params>, calm: boolean): void {
     life: [0.38, 0.72], gravity: -rise * motion, drag: 1.6, speed: [0.06 * motion, 0.48 * motion],
     size: [chipSize * 0.15, chipSize * (flat ? 0.23 : 0.46)],
     sizeOver: fade(0.16, 0.48), color: ['accent', 'primary', 'secondary'], glow: 0.8,
+    depthOffset: (p) => (p.r[3] - 0.5) * radius * 1.6,
   });
   fx.sound('rise', { volume: 0.3, pitch: 0.77 });
   fx.sound('sparkle', { at: gather, volume: 0.22, pitch: 0.82 });

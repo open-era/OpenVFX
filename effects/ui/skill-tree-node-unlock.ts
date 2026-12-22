@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import {
   orreryFlare,
   orreryOrb,
@@ -42,6 +42,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flarePeak = Math.min(0.9, (orbR * 1.52 + 0.28 * bloomStr) / flareQuad);
   fx.shape(orreryFlare, {
     name: 'starburst',
+    facing: 'upright',
+    pos: [0, 0, -0.05],
     at: 0.05,
     dur: 0.58,
     size: flareQuad,
@@ -70,6 +72,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const waveW = (0.075 * (0.68 + 0.45 * bloomStr) * (flat ? Math.sqrt(chunk) : 1)) / (waveQuad / 2.0);
   fx.shape(orreryWave, {
     name: 'bloomRing',
+    facing: 'floor',
     at: 0.1,
     dur: 0.68,
     size: waveQuad,
@@ -91,32 +94,49 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const ringW = (0.056 * (0.8 + 0.2 * bloomStr) * (flat ? 1.05 + 0.35 * chunk : 1)) / (ringQuad / 1.9);
   const beadR = (0.078 * (flat ? 1.0 + 0.25 * chunk : 1)) / (ringQuad / 1.9);
 
-  fx.shape(orreryRings, {
-    name: 'rings',
-    at: 0.08,
-    dur: 1.04,
-    size: (u) => {
-      if (u < 0.26) return ringQuad * (0.45 + 0.55 * ease.outBack(u / 0.26));
-      if (u < 0.72) return ringQuad;
-      const t = Math.min(1, (u - 0.72) / 0.24);
-      const s = 1 - ease.in(t);
-      return flat && s < 0.28 ? 0 : ringQuad * s;
-    },
-    color: 'secondary',
-    color2: 'accent',
-    color3: 'core',
-    glow: 0.68,
-    alpha: flat ? 1 : keys([0, 0], [0.14, 1], [0.76, 0.92], [0.96, 0], [1, 0]),
-    p: {
-      inner: innerRingUv,
-      outer: outerRingUv,
-      count: ringCount,
-      width: flat ? keys([0, ringW], [0.76, ringW], [0.88, 0], [1, 0]) : ringW,
-      spin: ramp(0, spinRad, ease.outCubic),
-      bead: flat ? keys([0, beadR], [0.76, beadR], [0.88, 0], [1, 0]) : beadR,
-      phase,
-    },
-  });
+  const gimbalPlanes: readonly (Vec3 | 'floor')[] = [
+    [0.38, 0.52, 0.76],
+    [-0.58, 0.48, 0.66],
+    [-0.22, 0.88, -0.42],
+    'floor',
+  ];
+  const ringSize = (u: number) => {
+    if (u < 0.26) return ringQuad * (0.45 + 0.55 * ease.outBack(u / 0.26));
+    if (u < 0.72) return ringQuad;
+    const t = Math.min(1, (u - 0.72) / 0.24);
+    const s = 1 - ease.in(t);
+    return flat && s < 0.28 ? 0 : ringQuad * s;
+  };
+  const ringAlpha = flat ? 1 : keys([0, 0], [0.14, 1], [0.76, 0.92], [0.96, 0], [1, 0]);
+  // Split concentric gimbal rings onto distinct tilted 3D orbital planes so the orrery spins as a sphere while 2D keeps the exact concentric layout.
+  for (let i = 0; i < ringCount; i++) {
+    const frac = ringCount > 1 ? i / (ringCount - 1) : 0.35;
+    const ringUv = innerRingUv + (outerRingUv - innerRingUv) * frac;
+    const isOdd = i % 2 === 1;
+    const dir = isOdd ? -1 : 1;
+    const scaleBead = 1 - 0.1 * i;
+    fx.shape(orreryRings, {
+      name: 'rings',
+      facing: gimbalPlanes[i % gimbalPlanes.length]!,
+      at: 0.08,
+      dur: 1.04,
+      size: ringSize,
+      color: isOdd ? 'accent' : 'secondary',
+      color2: 'accent',
+      color3: 'core',
+      glow: 0.68,
+      alpha: ringAlpha,
+      p: {
+        inner: ringUv,
+        outer: ringUv,
+        count: 1,
+        width: flat ? keys([0, ringW], [0.76, ringW], [0.88, 0], [1, 0]) : ringW,
+        spin: ramp(0, spinRad * dir * (1 + 0.35 * i), ease.outCubic),
+        bead: flat ? keys([0, beadR * scaleBead], [0.76, beadR * scaleBead], [0.88, 0], [1, 0]) : beadR * scaleBead,
+        phase: phase + i * 0.25,
+      },
+    });
+  }
 
   // ---- 4. Brass orrery planet node: brightens radially from its centre outward, settles warmly, then closes cleanly.
   const orbQuad = orbR / 0.54 + 0.2 + 0.14 * bloomStr;
@@ -167,6 +187,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: sparkAlphaOver,
     color: ['core', 'accent', 'primary'],
     glow: 0.96,
+    depthOffset: (p) => (p.r[3] - 0.5) * orbR * 2.4 * p.u,
   });
 
   // ---- 6. Warm settling lamplight motes drifting gently upward off the illuminated orrery node.
@@ -190,6 +211,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: pix ? undefined : fade(0.12, 0.4),
     color: ['core', 'primary', 'secondary'],
     glow: 0.92,
+    depthOffset: (p) => (p.r[3] - 0.5) * orbR * 2.0 * p.u,
   });
 
   // ---- 7. Dynamic host lighting, subtle confirmation zoom & tactile unlock chimes.
@@ -211,6 +233,8 @@ export default defineEffect({
   id: 'ui.skill-tree-node-unlock',
   title: 'Skill Tree Node Unlock',
   category: 'ui',
+  kind: 'glow',
+  objects: ['orb'],
   use: 'A dormant skill-tree node lights up when unlocked: play it centred on the newly activated node.',
   find: {
     en: ['skill tree', 'node unlock', 'talent unlock', 'upgrade node', 'orrery kindle', 'ui unlock', 'perk unlock', 'progression node'],

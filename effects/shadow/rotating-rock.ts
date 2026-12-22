@@ -9,11 +9,23 @@ function turn(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
   const size = radius * Math.sqrt(fx.intensity);
   const close = { size: (u: number) => Math.max(0, 1 - u * u * 1.65) ** 2 };
   const geometry = { angle, height, depth, cast: length, lift, squash };
+  // The cast shadow and its penumbra sit on a plane well behind the boulder; the boulder itself stands upright with
+  // narrower dark slices behind it, so it has body thickness in depth. All 2D positions stay unchanged.
+  const planeZ = [-0.4, -0.38, 0] as const;
   for (const [pass, name] of ['penumbra', 'shadow', 'rock'].entries()) {
     const tinted = fx.recoloured(name);
     const tone = tinted ? 1 : (pass === 2 ? 0.14 : 0.34);
+    if (pass === 2) {
+      for (const [z, s] of [[-0.24, 0.84], [-0.12, 0.92]] as const) {
+        fx.shape(rotatingRock, {
+          name, dur: 4, size: size * s, close, pos: [0, 0, z], facing: 'upright', glow: 0,
+          color: 'dark', color2: 'dark', color3: 'dark',
+          p: { ...geometry, pass, tone: 0.5 },
+        });
+      }
+    }
     fx.shape(rotatingRock, {
-      name, dur: 4, size, close, glow: 0,
+      name, dur: 4, size, close, glow: 0, pos: [0, 0, planeZ[pass]!], facing: 'upright',
       color: pass === 1 ? 'secondary' : 'primary',
       ...(pass === 2 ? { color2: 'secondary' as const, color3: 'accent' as const } : {}),
       p: { ...geometry, pass, tone },
@@ -52,6 +64,9 @@ export default defineEffect({
     overhead: { about: 'Only the turning shadow crosses the ground beneath an unseen overhead rock.',
       colors: ['#657da0', '#9aafd0'], parts: { rock: { off: true } },
       params: { depth: 0.5, squash: 0.62, length: 0.18, sway: 0.72 } },
+    clay: { about: 'A terracotta clay maquette turns slowly on a turntable, casting a soft rounded shadow.',
+      colors: ['#b55f38', '#5e3328', '#e0a878'], speed: 0.55,
+      params: { height: 0.92, depth: 0.88, length: 0.42, lift: 1.06, squash: 0.56, sway: 0.1 } },
   },
   build(fx) { turn(fx, false); },
   reduced(fx) { turn(fx, true); },

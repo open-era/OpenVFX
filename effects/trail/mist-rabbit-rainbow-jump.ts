@@ -48,7 +48,7 @@ export default defineEffect({
     const step = (t: number) => Math.max(0, Math.min(1, (t - launch) / flight));
     const swell = keys([0, 0], [0.24, 1], [0.52, 0.92], [1, 0]);
     fx.shape(rabbitFog, {
-      name: 'mist', at: 0.06, dur: land + 0.25, pos: [distance / 2, -0.09],
+      name: 'mist', at: 0.06, dur: land + 0.25, pos: [distance / 2, -0.09], facing: 'floor',
       size: [u => span * 0.69 * Math.sqrt(swell(u)), u => mist * k * 0.74 * swell(u)],
       color: 'accent', color2: 'secondary', glow: 0.08, alpha: fx.look.solid ? 1 : u => 0.48 * swell(u),
       p: { roll: u => phase - (calm ? 0.25 : 1.7) * u, folds: 6.5 },
@@ -58,7 +58,7 @@ export default defineEffect({
       const dur = side ? 0.65 : 0.82;
       const x = start + span * side;
       fx.shape(rabbitFog, {
-        name: 'mist', at, dur, pos: [x, 0.03],
+        name: 'mist', at, dur, pos: [x, 0.03], facing: 'floor',
         size: [u => mist * k * (1.42 + 0.6 * u) * Math.sqrt(swell(u)), u => mist * k * swell(u)],
         color: 'primary', color2: 'secondary', glow: 0.12, alpha: fx.look.solid ? 1 : u => 0.8 * swell(u),
         p: { roll: u => phase + (calm ? 0.2 : 1.1) * u, folds: fx.rand.range(3.4, 5.4) },
@@ -68,7 +68,7 @@ export default defineEffect({
     const box = Math.max(span * 0.53, rise * 0.5 + 0.86 * k);
     const wake = flight + 0.27;
     fx.shape(prismWake, {
-      name: 'rainbow', at: launch, dur: wake, size: box, pos: [distance / 2, base + rise * 0.5],
+      name: 'rainbow', at: launch, dur: wake, size: box, pos: [distance / 2, base + rise * 0.5, -0.14 * size], facing: 'upright',
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.1,
       p: { span: span / (2 * box), rise: rise / box,
         band: u => band * k / (2 * box) * Math.min(1, (1 - u) * wake / 0.33),
@@ -84,7 +84,7 @@ export default defineEffect({
       const [x, y] = point(s);
       const offset = (i % 2 ? 1 : -1) * band * fx.rand.range(0.45, 0.96);
       fx.sprites({ name: 'dewdrops', at: launch + s * flight, count: 2 * fx.intensity,
-        from: { shape: 'point', at: [x, y + offset] }, sprite: i % 3 ? 'mote' : 'flare',
+        from: { shape: 'point', at: [x, y + offset] }, depthOffset: 0.3, sprite: i % 3 ? 'mote' : 'flare',
         speed: calm ? 0 : [0.22, 0.84], gravity: calm ? 0 : 2.4, drag: 1.3, life: [0.23, 0.41],
         size: [0.051, 0.105], sizeOver: swell, color: ['core', 'accent', 'primary'], glow: 0.68 });
     }
@@ -92,10 +92,18 @@ export default defineEffect({
     const visible = land + 0.29;
     const pose = keys([0, 0.16], [launch / visible, 1], [land / visible, 1], [(land + 0.08) / visible, 0.91], [1, 0]);
     const stretch = (u: number) => Math.sin(Math.PI * step(u * visible));
+    // A dark slice behind the leaping hare gives it body in depth, exactly behind its outline in 2D.
+    const hareSize: [(u: number) => number, (u: number) => number] = [u => size * pose(u), u => size * pose(u) * (0.82 + 0.18 * stretch(u))];
+    const hareRot = (u: number) => (calm ? 0.09 : 0.43) * Math.sin(2 * Math.PI * step(u * visible));
     fx.shape(cloudHare, {
-      name: 'rabbit', dur: visible, pos: u => point(step(u * visible)),
-      size: [u => size * pose(u), u => size * pose(u) * (0.82 + 0.18 * stretch(u))],
-      rot: u => (calm ? 0.09 : 0.43) * Math.sin(2 * Math.PI * step(u * visible)),
+      name: 'rabbit', dur: visible, pos: u => [...point(step(u * visible)), -0.18 * size] as [number, number, number], facing: 'upright',
+      size: hareSize, rot: hareRot, color: 'dark', color2: 'dark', color3: 'dark', glow: 0,
+      p: { reach: stretch, ears: u => 0.35 * stretch(u) },
+    });
+    fx.shape(cloudHare, {
+      name: 'rabbit', dur: visible, pos: u => [...point(step(u * visible)), 0] as [number, number, number], facing: 'upright',
+      size: hareSize,
+      rot: hareRot,
       color: 'core', color2: 'primary', color3: 'secondary', glow: 0.02,
       p: { reach: stretch, ears: u => 0.35 * stretch(u) },
     });

@@ -94,6 +94,9 @@ export default defineEffect({
     frostedEave: { about: 'Short scallops of snow hang from an existing roof edge without the branch.',
       parts: { branch: { off: true } }, params: { sag: 0.12, tufts: 6, drop: 0.89, bulk: 1.22, sway: 0.2 },
       colors: ['#becaff', '#7374bc', '#fff4fb'] },
+    loadedCanopy: { about: 'A tent canopy buried in deep snow bows low at the middle and slowly gives way under the load.',
+      parts: { branch: { off: true } }, params: { sag: 0.81, span: 5.2, tufts: 5, drop: 1.67, bulk: 1.22, sway: 0.16, beats: 1, powder: 17 },
+      colors: ['#c3d2e4', '#3f4e6a', '#f6faff'] },
   },
   build: snowLoad(false), reduced: snowLoad(true),
 });

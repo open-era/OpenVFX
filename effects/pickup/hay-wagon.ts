@@ -23,42 +23,50 @@ function load(fx: Fx<Params>, calm: boolean) {
     return dip;
   };
   const frame = (u: number) => ease.outCubic(unit(u * duration / 0.2)) * close(u * duration);
-  fx.shape(harvestWagon, {
-    name: 'wagon', dur: duration, size: [u => 1.67 * 1.12 * frame(u), u => 1.67 * 0.493 * frame(u)],
-    pos: u => [0, -suspension(u * duration)], color: 'secondary', color2: 'accent', color3: 'core',
-    p: { wheel: p.wheel }, glow: 0,
-  });
+  const wagonSlices: readonly [number, number][] = [
+    [-0.31, 0],
+    [-0.21, 1],
+    [-0.125, 1],
+    [-0.04, 1],
+    [0.06, 0],
+  ];
+  // Outer frames carry wheels and stakes; inner slices form the slatted deck cradling the hay stack.
+  for (const [z, part] of wagonSlices) {
+    fx.shape(harvestWagon, {
+      name: 'wagon', dur: duration, facing: 'upright',
+      size: [u => 1.67 * 1.12 * frame(u), u => 1.67 * 0.493 * frame(u)],
+      pos: u => [0, -suspension(u * duration), z * frame(u)],
+      color: 'secondary', color2: 'accent', color3: 'core',
+      p: { wheel: p.wheel, part }, glow: 0,
+    });
+  }
+  // Six tight upright slices give every arcing hay bale real 3D thickness while staying under 16 draw items.
+  const seed = fx.rand.next();
+  const baleZs = [-0.25, -0.2, -0.15, -0.1, -0.05, 0] as const;
+  for (const z of baleZs) {
+    fx.shape(tiedHay, {
+      name: 'bales', dur: duration, facing: 'upright',
+      pos: u => [0, 0.75 * close(u * duration), z * close(u * duration)],
+      size: u => 2.35 * close(u * duration),
+      color: fx.recoloured('bales') ? 'primary' : 'gold', color2: 'secondary', color3: 'core',
+      glow: 0.14 * p.shine,
+      p: {
+        stack: 1, bundles: n, stepTime: p.stepTime, loft: p.loft, height: p.height,
+        tie: p.twine, grain: 0.105, shine: p.shine, seed, calm: calm ? 1 : 0, span: 2.35,
+      },
+    });
+  }
   for (let i = 0; i < n; i++) {
     const row = i < 3 ? 0 : i < 5 ? 1 : 2;
     const x = [-0.85, 0, 0.85, -0.425, 0.425, 0][i]!;
     const y = 0.345 + (row + 0.5) * p.height;
-    const at = start(i);
-    const hit = at + flight;
-    const dur = duration - at;
-    const side = x < 0 ? -1 : 1;
-    const tilt = side * (0.22 + 0.11 * Math.sin(fx.rand.angle()));
-    const approach = (u: number) => unit(u * dur / flight);
-    const size = (u: number) => 1.48 * ease.outCubic(unit(approach(u) * 1.72)) * close(at + u * dur);
-    const squeeze = (u: number) => calm ? 0 : 0.14 * Math.sin(Math.PI * unit((u * dur - flight) / 0.13));
-    // These bundles follow a pickup path, not a free fall: the last point is locked to the bed.
-    fx.shape(tiedHay, {
-      name: 'bales', at, dur, color: fx.recoloured('bales') ? 'primary' : 'gold', color2: 'secondary', color3: 'core',
-      size: [u => 0.48 * size(u) * (1 + 0.38 * squeeze(u)), u => p.height * 0.625 * size(u) * (1 - squeeze(u))],
-      pos: u => {
-        const t = at + u * dur;
-        const a = approach(u);
-        const slide = calm ? 0 : side * 0.52 * (1 - ease.out(a));
-        const lift = p.loft * (calm ? 0.12 : 1) * (1 - a * a);
-        return [(x + slide) * close(t), (y + lift - p.height * squeeze(u) * 0.5 - suspension(t)) * close(t)];
-      },
-      rot: u => calm ? 0 : tilt * (1 - approach(u)), glow: 0.14 * p.shine,
-      p: { tie: p.twine, grain: 0.105, shine: p.shine },
-    });
+    const hit = start(i) + flight;
     fx.sprites({
       name: 'straw', at: hit, sprite: 'spark', count: Math.ceil(p.chaff * fx.intensity),
       from: { shape: 'line', from: [x - 0.44, y - p.height * 0.36], to: [x + 0.44, y - p.height * 0.36] },
       life: [0.24, 0.39], dir: Math.PI / 2, spread: 3.12, speed: calm ? [0.5, 1] : [1.8, 2.85],
       gravity: 9, drag: 2.4, size: [0.04 * k, 0.063 * k], aspect: [1.7, 3.25], sizeOver: fall(0.42),
+      depthOffset: pt => -0.125 + (pt.r[3] - 0.5) * 0.44,
       color: ['core', 'accent', 'primary'], glow: p.shine,
     });
     fx.sound('pop', { at: hit, pitch: 0.69 + i * 0.085, volume: 0.42 });

@@ -129,6 +129,27 @@ export default defineEffect({
       params: { count: 10, depth: 1.16, reach: 2, radius: 0.1, hang: 0.16 }, speed: 1.25,
       colors: ['#42dacc', '#235589', '#bdefff'],
     },
+    grassDew: {
+      about: 'Small dew beads cling to narrow upright grass tips and flick off as fine spray.',
+      params: { count: 8, span: 0.9, depth: 1.2, radius: 0.13, hang: 0.22, reach: 1.9 }, speed: 1.12,
+      stretch: [0.66, 1.14],
+      parts: {
+        canopy: { colors: ['#8edb58', '#2f7a3e', '#e9f69c'] },
+        beads: { colors: ['#7fe9ff', '#2a7fb5', '#f2ffff'] },
+        drops: { colors: ['#7fe9ff', '#2a7fb5', '#f2ffff'] },
+      },
+    },
+    reedDew: {
+      about: 'Heavy dewdrops swell slowly on tall narrow reed blades and let go.',
+      params: { count: 3, span: 0.9, depth: 1.2, radius: 0.21, hang: 0.46, reach: 1.52 }, speed: 0.62,
+      stretch: [0.34, 1.34], glow: 1.25,
+      parts: {
+        canopy: { colors: ['#5e9e4a', '#26553a', '#c9e87a'] },
+        beads: { colors: ['#8ff0ff', '#2b7fc0', '#ffffff'], glow: 1.5, size: 1.18 },
+        drops: { colors: ['#8ff0ff', '#2b7fc0', '#ffffff'], glow: 1.5, size: 1.15 },
+        spray: { off: true },
+      },
+    },
   },
   build(fx) { rainOff(fx, false); },
   reduced(fx) { rainOff(fx, true); },

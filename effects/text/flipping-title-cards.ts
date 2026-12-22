@@ -93,6 +93,8 @@ export default defineEffect({
     countdown: { about: 'A compact fast flip for a countdown.', scale: 0.77, speed: 1.5, params: { stagger: 0.13, height: 0.6, turn: 0.3 } },
     marquee: { about: 'Tall red and gold cards roll over slowly for a stage entrance.', colors: ['#fc5249', '#651e54', '#ffbe41', '#fff4cb'], params: { height: 1.02, stagger: 0.71, rim: 0.17 } },
     floating: { about: 'Separate mint tiles turn in the air without a connecting axle.', colors: ['#54dfc1', '#225773', '#96fadb'], parts: { axle: { off: true } }, params: { gap: 0.105, width: 1.16 } },
+    inkStamps: { about: 'Separate cream cards turn slowly to reveal blue-black ink stamp faces with a heavy red and gold seal border and no axle.', colors: ['#8c1c22', '#f0e2c4', '#b98a3a', '#1f2a5c'], parts: { axle: { off: true } }, params: { width: 1.12, height: 0.88, stagger: 0.62, turn: 0.54, lettering: 1.06, rim: 0.19, gap: 0.11 } },
+    zodiacCalendar: { about: 'Night-blue almanac cards with vermilion faces, gold trim and ivory lettering turn over slowly and wide like a calendar page for a zodiac month.', colors: ['#b3271d', '#1a2456', '#e9b64b', '#fbf0d2'], speed: 0.92, params: { width: 1.08, height: 1, stagger: 0.7, turn: 0.6, lettering: 1.04, rim: 0.16, gap: 0.085 } },
   },
   build: board(false), reduced: board(true),
 });

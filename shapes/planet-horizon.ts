@@ -5,7 +5,7 @@ import { defineShape } from '../core/index.ts';
 export const planetHorizon = defineShape({
   name: 'planet-horizon',
   about: 'A planet seen at grazing incidence, with a lit tangent and a trailing sunrise.',
-  params: { layer: 0, bend: 0.42, line: 0.016, haze: 0.12, wake: 0.4, sun: 0.08, phase: 0, relief: 4 },
+  params: { layer: 0, bend: 0.42, line: 0.016, haze: 0.12, wake: 0.4, sun: 0.08, phase: 0, relief: 4, cap: 0, cscale: 1, cdy: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float r = (0.81 + p_bend * p_bend) / (2.0 * p_bend);
   vec2 q = uv + vec2(0.0, r);
@@ -21,25 +21,41 @@ export const planetHorizon = defineShape({
   float light = max(daylight, trail);
   float section = sqrt(max(0.0, 1.0 - x*x));
   if (p_layer < 0.5) {
+    vec2 wuv = p_cap > 0.5 ? uv * p_cscale + vec2(0.0, p_cdy) : uv;
+    float wd = p_cap > 0.5 ? length(wuv + vec2(0.0, r)) - r : d;
+    float wx = p_cap > 0.5 ? wuv.x / 0.9 : x;
+    float wend = p_cap > 0.5 ? smoothstep(0.0, 0.35, 1.0 - abs(wx)) : end;
+    float wsection = p_cap > 0.5 ? sqrt(max(0.0, 1.0 - wx * wx)) : section;
+    float wlag = head - wx;
+    float wday = exp(-5.0 * wlag * wlag) * smoothstep(-1.12, -0.69, head);
+    float wtrail = smoothstep(-0.06, 0.025, wlag) * (1.0 - smoothstep(0.0, p_wake, wlag));
+    float wlight = p_cap > 0.5 ? max(wday, wtrail) : light;
     // Foreshortened clouds catch light just below the terminator.
-    float depth = sqrt(max(0.0, -d));
-    vec2 sea = vec2(x, depth * 2.3) * p_relief + vec2(PLAY * 13.0, 1.0);
+    float depth = sqrt(max(0.0, -wd));
+    vec2 sea = vec2(wx, depth * 2.3) * p_relief + vec2(PLAY * 13.0, 1.0);
     float land = fbm(sea + vnoise(sea * 1.7));
     float cloud = smoothstep(0.47, 0.65, land);
-    float floorY = -p_bend - 0.19 * section;
-    float edge = max(max(d, floorY - uv.y), abs(x) - 1.0);
-    float scatter = exp(5.4 * min(d, 0.0));
-    vec3 base = mix(c0, c1, cloud * 0.66) * (0.19 + scatter * (0.29 + 0.31 * light));
-    base += c2 * cloud * scatter * (0.21 + 0.33 * light);
+    float floorY = -p_bend - 0.19 * wsection;
+    float rimD = p_cap > 0.5 ? length(wuv + vec2(0.0, r)) - r * p_cscale : wd;
+    float edge = max(max(rimD, floorY - wuv.y), abs(wx) - 1.0);
+    float scatter = exp(5.4 * min(wd, 0.0));
+    vec3 base = mix(c0, c1, cloud * 0.66) * (0.19 + scatter * (0.29 + 0.31 * wlight));
+    base += c2 * cloud * scatter * (0.21 + 0.33 * wlight);
     // Flat paint needs distinct sunlit and shadow colours, not a near-black wash.
     if (EDGE <= 0.2) {
       float banks = smoothstep(0.46, 0.53, land);
       vec3 ocean = mix(c0, c1, 0.12 + 0.52 * scatter);
-      vec3 tops = mix(c1, c2, 0.64 + 0.34 * light);
+      vec3 tops = mix(c1, c2, 0.64 + 0.34 * wlight);
       base = mix(ocean, tops, banks) * (0.62 + 0.34 * scatter);
     }
+    if (p_cap > 0.5) {
+      float inner = EDGE <= 0.2
+        ? fillw(edge, 0.04)
+        : smoothstep(0.0, 0.14, -rimD) * smoothstep(0.0, 0.36, wuv.y - floorY) * wend;
+      return vec4(base, inner);
+    }
     float visible = fillw(edge, 0.08);
-    if (EDGE > 0.2) visible *= smoothstep(0.0, 0.36, uv.y - floorY) * end;
+    if (EDGE > 0.2) visible *= smoothstep(0.0, 0.36, wuv.y - floorY) * wend;
     return vec4(inked(base, edge), visible);
   }
   if (p_layer < 1.5) {

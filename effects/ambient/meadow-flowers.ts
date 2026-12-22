@@ -24,13 +24,15 @@ function meadow(fx: Fx<Params>, calm: boolean) {
       return calm ? 0.4 + wave * 0.22 : wave * wave;
     };
     const base = x * spread;
-    const pos = [base + lean * 0.55 * h, y + h] as const;
-    return { base, y, h, lean, pos, pulse, size, low, angle: fx.rand.angle() };
+    const z = count === 1 ? 0 : (low ? 0.56 : -0.44) + (i < count / 2 ? -0.14 : 0.14);
+    const pos = [base + lean * 0.55 * h, y + h, z + 0.05] as const;
+    return { base, y, z, h, lean, pos, pulse, size, low, angle: fx.rand.angle() };
   }).sort((a, b) => b.h - a.h);
 
-  for (const { base, y, h, lean } of flowers) {
+  // Stagger the flower patch across front and back rows in z while keeping blossoms slightly forward of stems; 2D ignores z/facing.
+  for (const { base, y, z, h, lean } of flowers) {
     fx.shape(meadowStem, {
-      name: 'stems', pos: [base, y + h / 2], size: h * 0.671,
+      name: 'stems', facing: 'upright', pos: [base, y + h / 2, z], size: h * 0.671,
       close: {
         p: { length: keys([0, 1], [0.51, 0], [1, 0]) },
         size: keys([0, 1], [0.48, 1], [0.54, 0], [1, 0]),
@@ -40,18 +42,19 @@ function meadow(fx: Fx<Params>, calm: boolean) {
     });
   }
   for (const { pos, pulse, size, angle, low } of flowers) {
+    const [px, py, pz] = pos;
     fx.shape(meadowPetals, {
-      name: 'petals', pos, size: u => size * (0.9 + 0.15 * pulse(u)), rot: angle, close,
+      name: 'petals', facing: count === 1 ? 'upright' : [0, 0.28, 0.96], pos: [px, py, pz], size: u => size * (0.9 + 0.15 * pulse(u)), rot: angle, close,
       color: low ? 'accent' : 'primary', color2: 'secondary', color3: 'core', glow: 0.12,
       p: { petals: Math.round(petals), pulse },
     });
     fx.shape(meadowShine, {
-      name: 'shine', pos, size: u => size * halo * (0.38 + 0.81 * pulse(u) * energy),
+      name: 'shine', facing: 'camera', pos: [px, py, pz + 0.04], size: u => size * halo * (0.38 + 0.81 * pulse(u) * energy),
       close: { alpha: keys([0, 1], [0.31, 0], [1, 0]), size: keys([0, 1], [0.35, 0], [1, 0]) },
       color: 'primary', color2: 'core', glow: 0.9, p: { pulse },
     });
     fx.shape(meadowOrb, {
-      name: 'hearts', pos, size: u => size * heart * (0.74 + 0.46 * pulse(u) * energy), close,
+      name: 'hearts', facing: 'camera', pos: [px, py, pz + 0.07], size: u => size * heart * (0.74 + 0.46 * pulse(u) * energy), close,
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0.16, p: { pulse },
     });
   }

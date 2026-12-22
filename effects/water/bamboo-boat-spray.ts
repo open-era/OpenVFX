@@ -545,6 +545,31 @@ export default defineEffect({
         sprayGlints: { colors: ['#ffe26a', '#f2a832', '#fff8d4'], size: 1.32 },
       },
     },
+    windsweptSparklePlume: {
+      about: 'A tall sunlit plume of sea spray leans on the wind and sparkles with bright golden glints over open water, with no boat.',
+      colors: ['#d7f6ff', '#4fa9d0', '#ffe58a'],
+      speed: 1.12,
+      glow: 1.22,
+      density: 1.3,
+      wind: 6.5,
+      params: {
+        sprayCount: 66,
+        sprayReach: 1.48,
+        spraySpread: 0.72,
+        dropletSize: 0.78,
+        prowSize: 0.6,
+        sprayArcs: 7,
+        crestWidth: 0.62,
+      },
+      parts: {
+        bambooProw: { off: true },
+        waterCrest: { colors: ['#a8e8f8', '#3a86ad', '#e8f7ff'], size: 0.9 },
+        sprayArcs: { colors: ['#d9f7ff', '#63c4e8', '#fff0b0'], size: 1.15 },
+        droplets: { colors: ['#ffffff', '#8fdcf5', '#ffe9a3'], size: 0.72 },
+        riverMist: { colors: ['#ffffff', '#cdefff', '#fff7dc'], size: 1.5 },
+        sprayGlints: { colors: ['#ffd23f', '#fff0a0', '#ff9e1b'], size: 1.85 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

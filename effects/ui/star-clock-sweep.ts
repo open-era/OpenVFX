@@ -15,28 +15,39 @@ function build(fx: Fx) {
   const progress = (u: number) => Math.max(0, (u - 0.075) / sweepTime);
   const angle = (u: number) => fx.reduced ? 0 : TAU * Math.min(1, progress(u));
 
-  fx.shape(minuteTrack, {
-    name: 'dial', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.05,
-    p: { count: hours, rim, shine },
-  });
+  // Upright horological stack: extruded dial housing, winding wake, solid hand, star ring, and domed pivot jewel.
+  for (const z of [-0.1, -0.05, 0]) {
+    fx.shape(minuteTrack, {
+      name: 'dial', size, pos: [0, 0, z], facing: 'upright',
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: z === 0 ? 0.05 : 0,
+      p: { count: hours, rim, shine },
+    });
+  }
   fx.shape(windingLight, {
-    name: 'wake', size, color: 'accent', color2: 'core', glow: 0.4,
+    name: 'wake', size, pos: [0, 0, 0.035], facing: 'upright',
+    color: 'accent', color2: 'core', glow: 0.4,
     p: { sweep: progress, wake: linger * 1.25 },
   });
-  fx.shape(jeweledHand, {
-    name: 'hand', size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.12,
-    p: { angle, weight },
-  });
+  for (const z of [0.06, 0.09]) {
+    fx.shape(jeweledHand, {
+      name: 'hand', size, pos: [0, 0, z], facing: 'upright',
+      color: 'primary', color2: 'accent', color3: 'core', glow: z === 0.09 ? 0.12 : 0,
+      p: { angle, weight },
+    });
+  }
   fx.shape(starHours, {
-    name: 'stars', size: u => size(u) * 1.2, color: 'secondary', color2: 'primary', color3: 'core', glow: 0.46,
+    name: 'stars', size: u => size(u) * 1.2, pos: [0, 0, 0.12], facing: 'upright',
+    color: 'secondary', color2: 'primary', color3: 'core', glow: 0.46,
     p: { count: hours, radius: starSize, phase, sweep: progress, linger, flash: fx.reduced ? 0.12 : 1 },
   });
   fx.shape(disc, {
-    name: 'pivot', size: u => size(u) * hub * 1.3, color: 'secondary', color2: 'accent', glow: 0.1,
+    name: 'pivot', size: u => size(u) * hub * 1.3, pos: [0, 0, 0.15], facing: 'upright',
+    color: 'secondary', color2: 'accent', glow: 0.1,
     p: { radius: 0.68, hole: -0.1, bloom: 0 },
   });
   fx.shape(disc, {
-    name: 'pivot', size: u => size(u) * hub * 0.73, color: 'primary', color2: 'core', glow: 0.35,
+    name: 'pivot', size: u => size(u) * hub * 0.73, pos: [0, 0, 0.18], facing: 'upright',
+    color: 'primary', color2: 'core', glow: 0.35,
     p: { radius: 0.6, hole: -0.1, bloom: 0.35 },
   });
   for (let i = 1; i <= hours; i++) {

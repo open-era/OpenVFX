@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys, ramp } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 
 /** One breath of wind over the field. 3 s is a whole number of frames at 12 fps (pixel) and 15 fps (toon). */
 const PERIOD = 3;
@@ -12,10 +12,10 @@ const HALF = 1.5;
 const GROUND = -0.8;
 
 /** A beam bent from upright by `turn` radians at its tip, of length `len`, rooted at `at`: the point at share s of it. */
-function bend(at: Vec2, len: number, turn: number, s: number): Vec2 {
+function bend(at: Vec2, len: number, turn: number, s: number, z = 0): Vec3 {
   const a = turn * s;
-  if (Math.abs(turn) < 1e-3) return [at[0] + (len * turn * s * s) / 2, at[1] + len * s];
-  return [at[0] + (len * (1 - Math.cos(a))) / turn, at[1] + (len * Math.sin(a)) / turn];
+  if (Math.abs(turn) < 1e-3) return [at[0] + (len * turn * s * s) / 2, at[1] + len * s, z];
+  return [at[0] + (len * (1 - Math.cos(a))) / turn, at[1] + (len * Math.sin(a)) / turn, z];
 }
 
 export default defineEffect({
@@ -216,12 +216,19 @@ export default defineEffect({
       { name: 'back', n: Math.max(3, Math.round(count / 2)), y: GROUND + 0.28, len: h * 0.72, color: back, w: stemWidth * 0.85, span: W * 1.05 },
     ];
     for (const row of rows) {
+      const isBack = row.name === 'back';
       for (let i = 0; i < row.n; i += 1) {
         const x = (row.n === 1 ? 0 : (i / (row.n - 1)) * 2 - 1) * row.span;
-        const phase = (i * 0.37 + (row.name === 'back' ? 0.5 : 0)) % 1;
+        const phase = (i * 0.37 + (isBack ? 0.5 : 0)) % 1;
+        // Spread stalks across the field depth so 45 deg reveals a waving meadow rather than a single flat row.
+        const depthSeed = (i * 0.618034 + (isBack ? 0.31 : 0)) % 1;
+        const zBase = (isBack ? -0.82 + 0.68 * depthSeed : 0.05 + 0.67 * depthSeed) * field;
+        const zDir = isBack ? Math.cos(i * 1.7) : Math.sin(i * 1.9 + 0.4);
         fx.ribbon({
-          name: row.name, path: (s, u) => bend([x, row.y], row.len, lean(x, u, phase), s), head: 1, tail: 0, width: row.w,
-          taper: stemTaper, color: row.color, alpha: 1, glow: row.name === 'back' ? 0.1 : 0.3, segments: 8, close: closing,
+          name: row.name,
+          path: (s, u) => bend([x, row.y], row.len, lean(x, u, phase), s, zBase + 0.16 * bowed(x, u) * s * s * zDir),
+          head: 1, tail: 0, width: row.w,
+          taper: stemTaper, color: row.color, alpha: 1, glow: isBack ? 0.1 : 0.3, segments: 8, close: closing,
         });
       }
     }
@@ -234,7 +241,13 @@ export default defineEffect({
     };
     const slant = Math.sin(turn) * 0.9;
     fx.ribbon({
-      name: 'gleam', path: (s, u) => [Math.max(-W - 0.6, Math.min(W + 0.6, crest(pass(u)))) + (s - 0.5) * slant * h * 1.1 + 0.15 * side * gw, GROUND + 0.05 + s * (h + 0.25)], head: 1, tail: 0,
+      name: 'gleam',
+      path: (s, u) => [
+        Math.max(-W - 0.6, Math.min(W + 0.6, crest(pass(u)))) + (s - 0.5) * slant * h * 1.1 + 0.15 * side * gw,
+        GROUND + 0.05 + s * (h + 0.25),
+        (-0.48 + s * 0.96) * field,
+      ],
+      head: 1, tail: 0,
       width: (u) => gw * 0.55 * over(u), taper: (s) => 0.3 + 0.7 * Math.min(1, 6 * s, 6 * (1 - s)),
       color: ['primary', 'core', 'core'], alpha: soft ? shine * 0.55 : 1, glow: 1, segments: 12, close: closing,
     });
@@ -243,7 +256,9 @@ export default defineEffect({
     const hx = side * (W + 0.5);
     const hh = hedge * h + 0.1;
     fx.ribbon({
-      name: 'hedge', path: (s, u) => [hx + 0.08 * s * Math.sin(u * gusts * Math.PI * 2), GROUND - 0.05 + s * hh], head: 1, tail: 0, width: 1,
+      name: 'hedge',
+      path: (s, u) => [hx + 0.08 * s * Math.sin(u * gusts * Math.PI * 2), GROUND - 0.05 + s * hh, -0.25 * field + 0.14 * s * Math.cos(u * gusts * Math.PI * 2)],
+      head: 1, tail: 0, width: 1,
       taper: (s) => 0.55 + 0.45 * Math.sqrt(Math.max(0, 1 - ((s - 0.5) / 0.5) ** 6)),
       color: own ? ['secondary', 'secondary'] : ['dark', 'dark'], alpha: 1, glow: 0, segments: 10, close: closing,
     });
@@ -252,6 +267,7 @@ export default defineEffect({
     fx.sprites({
       name: 'chaff', sprite: 'mote', rate: chaff * fx.intensity, life: [0.6, 1], from: { shape: 'line', from: [-W, GROUND + 0.6 * h], to: [W, GROUND + h] },
       dir: Math.PI / 2 - side * 1.1, spread: 0.7, speed: [0.5, 1.4], drag: 0.5, gravity: -0.4, size: pix ? [0.05, 0.08] : [0.04, 0.08],
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.5 * field,
       sizeOver: keys([0, 0.4], [0.25, 1], [1, 0]), color: ['core', 'primary', 'accent'], glow: 0.6, close: { size: ramp(1, 0, ease.in) },
     });
     fx.sound('whoosh', { loop: true, volume: 0.25, pitch: 0.6 });

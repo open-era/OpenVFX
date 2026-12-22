@@ -21,26 +21,31 @@ function build(fx: Fx<Params>): void {
   };
 
   // The seam is at the foot. The crown folds into a dip while the sides bulge out.
-  const outline = (s: number, u: number): [number, number] => {
+  const zSpread = 0.38 * width;
+  const outline = (s: number, u: number, zSide = 1): [number, number, number] => {
     const a = TAU * s;
     const x = Math.sin(a) * (1 + 0.33 * Math.cos(a) ** 2);
     const h = 0.5 - 0.5 * Math.cos(a) * (1 + 0.32 * Math.sin(a) ** 2);
     const bend = strain(u);
     const dip = Math.max(0, bend) * h ** 3;
+    const zBow = width * (0.28 * bend * h * h + 0.18 * Math.sin(a) * lean * h);
     return [
       x * width * (1 + 0.33 * bend) + width * 1.24 * lean * bend * smooth(h),
       height * (h * (1 - 0.43 * bend) - dip * (0.29 * (1 - x * x) ** 2 + 0.15 * x * lean)),
+      zSide * zSpread + zBow,
     ];
   };
   const lift = (u: number) => 0.65 + 0.35 * smooth(u / 0.075);
   const line = (u: number) => weight * lift(u) * (1 - smooth((u - 0.68) / 0.26));
   const close = (u: number) => 0.5 * smooth((u - 0.73) / 0.2);
   const rim = {
-    path: outline, segments: 88, dur: fx.duration, head: (u: number) => 1 - close(u), tail: close,
+    segments: 88, dur: fx.duration, head: (u: number) => 1 - close(u), tail: close,
     taper: (s: number) => 0.88 + 0.12 * Math.cos(2 * TAU * s),
   };
-  fx.ribbon({ ...rim, name: 'border', width: u => 1.65 * line(u), color: 'secondary', glow: 0.12 });
-  fx.ribbon({ ...rim, name: 'contour', width: line, color: ['accent', 'primary', 'primary', 'primary', 'accent'], glow: 0.55 });
+  fx.ribbon({ ...rim, path: (s, u) => outline(s, u, -1), name: 'border', width: u => 1.65 * line(u), color: 'secondary', glow: 0.12 });
+  fx.ribbon({ ...rim, path: (s, u) => outline(s, u, -0.92), name: 'contour', width: u => 0.9 * line(u), color: ['accent', 'primary', 'primary', 'primary', 'accent'], glow: 0.32 });
+  fx.ribbon({ ...rim, path: (s, u) => outline(s, u, 0.92), name: 'border', width: u => 1.65 * line(u), color: 'secondary', glow: 0.12 });
+  fx.ribbon({ ...rim, path: (s, u) => outline(s, u, 1), name: 'contour', width: line, color: ['accent', 'primary', 'primary', 'primary', 'accent'], glow: 0.55 });
 
   // Two strips of light climb the same contour and meet at the crown.
   for (const side of [-1, 1]) {
@@ -48,7 +53,7 @@ function build(fx: Fx<Params>): void {
       name: 'highlights', dur: fx.duration, segments: 32, head: 1, tail: u => smooth((u - 0.53) / 0.26),
       path: (s, u) => {
         const travel = smooth((u - 0.06) / (crest + 0.16));
-        return outline(0.5 + side * (0.47 - 0.24 * travel - 0.22 * s), u);
+        return outline(0.5 + side * (0.47 - 0.24 * travel - 0.22 * s), u, side * 1.08);
       },
       width: u => 0.54 * line(u) * (1 - smooth((u - 0.53) / 0.26)),
       taper: s => Math.sin(Math.PI * s) ** 0.65, color: ['accent', 'core', 'core'], glow: 0.8,
@@ -62,12 +67,13 @@ function build(fx: Fx<Params>): void {
     const angle = ((i + 0.5) / n - 0.5) * 2.45 + (fx.rand.next() - 0.5) * 0.12;
     const length = reach * (0.66 + 0.34 * fx.rand.next()) * (calm ? 0.35 : 1);
     const x = Math.sin(angle), y = Math.cos(angle);
+    const zSign = i % 2 === 0 ? 1 : -1;
     fx.ribbon({
       name: 'snapLines', at: start * fx.duration, dur: life * fx.duration, segments: 8, head: 1, tail: 0,
       path: (s, u) => {
-        const [px, py] = outline(0.5 - angle * 0.122, start + u * life);
+        const [px, py, pz] = outline(0.5 - angle * 0.122, start + u * life, zSign);
         const distance = 1.25 * weight + length * (0.5 * ease.out(u) + s * (1 - u * u));
-        return [px + x * distance, py + y * distance];
+        return [px + x * distance, py + y * distance, pz + zSign * 0.28 * distance];
       },
       width: u => 1.16 * weight * Math.sin(Math.PI * ease.out(u)), taper: s => Math.sin(Math.PI * s) ** 0.56,
       color: ['core', 'accent', 'accent'], glow: 0.65,

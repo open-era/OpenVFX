@@ -1,5 +1,18 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec2 } from '../../core/index.ts';
 import { birdBox, entranceLight, clutch, nestRays } from '../../shapes/birdhouse-eggs.ts';
+
+const HOUSE_OUTLINE: readonly Vec2[] = [
+  [-0.55, -0.61],
+  [0.55, -0.61],
+  [0.55, 0.22],
+  [0.71, 0.10],
+  [0.71, 0.30],
+  [0, 0.84],
+  [-0.71, 0.30],
+  [-0.71, 0.10],
+  [-0.55, 0.22],
+];
 
 function progress(t: number, start: number, length: number) {
   return ease.smooth(Math.min(1, Math.max(0, (t - start) / length)));
@@ -15,7 +28,7 @@ export default defineEffect({
     zh: ['鸟屋依次亮起露出鸟蛋', '鸟巢亮灯', '树屋鸟蛋显现', '巢箱里的蛋'],
   },
   events: ['pickup.item', 'ui.confirm'],
-  timing: 'once', duration: 2.4, extent: 2.75, extentMax: 3.55,
+  timing: 'once', duration: 2.4, center: [0, 0.94], extent: 2.75, extentMax: 3.55,
   kind: 'lamprow', objects: ['houses', 'eggs'],
   params: {
     count: { default: 3, min: 1, max: 3, about: 'Number of nest boxes, with fewer boxes drawn larger.' },
@@ -64,7 +77,7 @@ export default defineEffect({
     for (let i = 0; i < n; i++) {
       const lane = i - (n - 1) / 2;
       const x = lane * spacing * unit;
-      const y = (n === 3 ? (0.5 - Math.abs(lane)) * arch : 0) * unit;
+      const y = (n === 3 ? (0.5 - Math.abs(lane)) * arch : 0) * unit + 0.94 * unit;
       const at = 0.24 + i * delay;
       const scale = (u: number) => unit * ease.out(progress(u * dur, 0.012 * i, 0.24)) *
         (1 - progress(u * dur, 1.88 + 0.04 * i, 0.38));
@@ -72,23 +85,34 @@ export default defineEffect({
       const pass = (u: number) => progress(u * dur, at + 0.04, sweep);
       const grain = fx.rand.range(0.1, 6.1);
       const tilt = fx.rand.range(-0.15, 0.15);
+      const houseDepth = 0.68;
+      const frontZ = houseDepth * 0.5 + 0.01;
+      // Solid extruded gable house behind the planked front face; windows, eggs and rays sit proud on the front.
+      fx.mesh({
+        name: 'houses', dur, pos: [x, 0, y], size: scale, fallback: 'none',
+        geometry: { kind: 'extrude', outline: HOUSE_OUTLINE, depth: houseDepth },
+        color: 'primary', color2: 'secondary', color3: 'accent', emissive: 0.14, rim: 0.35,
+      });
       fx.shape(birdBox, {
-        name: 'houses', dur, pos: [x, y], size: scale, color: 'primary', color2: 'secondary', color3: 'accent',
+        name: 'houses', dur, pos: u => [x, y, frontZ * scale(u)], facing: 'upright', size: scale,
+        color: 'primary', color2: 'secondary', color3: 'accent',
         p: { lit, grain },
       });
       fx.shape(entranceLight, {
-        name: 'windows', dur, pos: u => [x, y + 0.012 * scale(u)], size: u => 0.444 * scale(u),
+        name: 'windows', dur, pos: u => [x, y + 0.012 * scale(u), (frontZ + 0.02) * scale(u)], facing: 'upright',
+        size: u => 0.444 * scale(u),
         color: 'accent', color2: 'secondary', color3: 'core', glow: 0.24, p: { lit },
       });
       fx.shape(clutch, {
-        name: 'eggs', dur, pos: u => [x, y - 0.042 * scale(u)],
+        name: 'eggs', dur, pos: u => [x, y - 0.042 * scale(u), (frontZ + 0.05) * scale(u)], facing: 'upright',
         size: u => clutchSize * scale(u) * (0.78 + 0.22 * lit(u)),
         color: 'primary', color2: 'secondary', color3: 'core',
         p: { lit, sweep: u => calm ? -1.55 : -1.38 + 2.76 * pass(u), beam, tilt, fleck: grain },
       });
       const flare = (u: number) => progress(u * dur, at, 0.17) * (1 - progress(u * dur, at + 0.23, 0.49));
       fx.shape(nestRays, {
-        name: 'rays', dur, pos: [x, y], size: scale, color: 'core', color2: 'accent', glow: 0.45,
+        name: 'rays', dur, pos: u => [x, y, (frontZ + 0.08) * scale(u)], facing: 'upright', size: scale,
+        color: 'core', color2: 'accent', glow: 0.45,
         p: { reach: u => rays * flare(u), phase: u => calm ? 0.06 : 0.18 * pass(u) },
         alpha: u => flare(u) > 0 ? 1 : 0,
       });

@@ -31,44 +31,101 @@ function drip(fx: Fx<Control>, calm: boolean): void {
   const pinch = keys([0, 0.24], [0.24, 1], [0.65, 0.64], [0.88, 0.24], [1, 0]);
   // Capillary pull leaves a narrow waist between the wet lip and the pendant.
   fx.ribbon({
-    name: 'thread', dur: neck, segments: 20,
+    name: 'thread', dur: neck, segments: 21,
     path: (s, u) => {
       const t = u * neck;
-      return [x(t) * s, lerp(anchor, y(t) + 0.81 * ry(t), s)];
+      return [x(t) * s, lerp(anchor, y(t) + 0.81 * ry(t), s), 0.1 * radius * Math.sin(s * Math.PI) * (1 - held(t) * 0.35)];
     },
     width: u => radius * p.thread * pinch(u), taper: s => 0.33 + (0.92 - 0.64 * s) * Math.pow(2 * s - 1, 4),
     color: ['secondary', 'accent', 'primary'], glow: 0.06,
   });
-  fx.shape(oilLens, {
-    name: 'bead', dur: life, pos: u => [x(u * life), y(u * life)],
-    size: [u => rx(u * life), u => ry(u * life)],
-    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.08,
-    p: {
-      pull: u => (0.32 + 1.8 * held(u * life) ** 2) * (1 - ease.outCubic(fall(u * life))),
-      shine: u => 0.32 * (u - 0.5), rim: p.rim,
+  const pullAt = (t: number) => (0.32 + 1.8 * held(t) ** 2) * (1 - ease.outCubic(fall(t)));
+  const beadSpec = (zScale: number, alpha: number, c0: 'primary' | 'secondary', c1: 'primary' | 'secondary') => ({
+    name: 'bead', dur: life, facing: 'upright' as const, alpha,
+    pos: (u: number): [number, number, number] => {
+      const t = u * life;
+      return [x(t), y(t), zScale * rx(t)];
     },
+    size: [(u: number) => rx(u * life), (u: number) => ry(u * life)] as const,
+    color: c0, color2: c1, color3: 'accent' as const, glow: 0.08,
+    p: { pull: (u: number) => pullAt(u * life), shine: (u: number) => 0.32 * (u - 0.5), rim: p.rim },
+  });
+  // Pair front and back oil shells with soft 3D refraction hoops so the bead reads round without crossing its clear centre.
+  fx.shape(oilLens, beadSpec(0.16, 0.96, 'primary', 'secondary'));
+  fx.shape(oilLens, beadSpec(-0.16, fx.look.solid > 0 ? 1 : 0.58, 'secondary', 'primary'));
+  const rimDur = life * 0.96;
+  const beadAlpha = (base: number) => (u: number) => {
+    const t = u * rimDur;
+    const s = 1 - squash(t);
+    return fx.look.solid > 0 ? (s > 0.1 ? 1 : 0) : base * s * Math.min(1, t * 8);
+  };
+  fx.ribbon({
+    name: 'bead', dur: rimDur, segments: 23, head: 1, tail: 0, taper: () => 1,
+    path: (s, u) => {
+      const t = u * rimDur;
+      const a = s * Math.PI * 2;
+      const h = Math.max(0, Math.sin(a));
+      const pinchX = 1 + pullAt(t) * h * h * (1 + h);
+      const rX = 0.87 * rx(t);
+      const rY = 0.87 * ry(t);
+      return [x(t) + (0.62 * rX * Math.cos(a) + 0.08 * rX * Math.sin(a)) / pinchX, y(t) + rY * Math.sin(a), rX * 0.68 * Math.cos(a)];
+    },
+    width: u => Math.max(0.01, 0.052 * rx(u * rimDur)),
+    alpha: beadAlpha(0.28),
+    color: ['primary', 'accent', 'secondary'], glow: 0.08,
+  });
+  fx.ribbon({
+    name: 'bead', dur: rimDur, segments: 23, head: 1, tail: 0, taper: () => 1,
+    path: (s, u) => {
+      const t = u * rimDur;
+      const a = s * Math.PI * 2;
+      const rX = 0.84 * rx(t);
+      const rY = 0.84 * ry(t);
+      return [x(t) + rX * Math.cos(a), y(t) - 0.24 * rY + 0.12 * rY * Math.sin(a), rX * 0.72 * Math.sin(a)];
+    },
+    width: u => Math.max(0.01, 0.048 * rx(u * rimDur)),
+    alpha: beadAlpha(0.26),
+    color: ['accent', 'primary', 'secondary'], glow: 0.08,
   });
   const gleamAt = 0.48 * release;
   const gleamLife = release - gleamAt + 0.22;
   const flare = keys([0, 0], [0.28, 0.5], [0.54, 1], [0.73, 0.42], [1, 0]);
   const ray = (u: number) => radius * p.glint * flare(u) * (calm ? 0.65 : 1);
   fx.shape(oilFlash, {
-    name: 'glint', at: gleamAt, dur: gleamLife,
+    name: 'glint', at: gleamAt, dur: gleamLife, facing: 'upright',
     pos: u => {
       const t = gleamAt + gleamLife * u;
-      return [x(t) + rx(t) * lerp(-0.74, -0.36, u), y(t) + ry(t) * (0.18 + 0.24 * u)];
+      return [x(t) + rx(t) * lerp(-0.74, -0.36, u), y(t) + ry(t) * (0.18 + 0.24 * u), rx(t) * 0.34];
     },
     size: [u => 0.77 * ray(u), ray], rot: u => turn + (calm ? 0 : 0.28 * u),
     color: 'core', color2: 'primary', glow: 0.65,
   });
-  // Flatten at the same point as the bead, with no spray or bouncing water rings.
+  // Flatten onto the ground plane at the landing point, with a lifted thin-film meniscus rim.
   const filmLife = 1.4 - land;
   const film = keys([0, 0.16], [0.24, 0.93], [0.48, 1], [0.69, 0.88], [0.94, 0], [1, 0]);
+  const filmZ = height * (1 - gravity);
   fx.shape(oilLens, {
-    name: 'film', at: land, dur: filmLife, pos: [drift, height * (1 - gravity)],
+    name: 'film', space: 'ground', at: land, dur: filmLife, pos: [drift, 0, filmZ + 0.015],
     size: [u => p.spread * k * film(u), u => radius * (0.64 - 0.36 * u) * film(u)],
     color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.04,
     p: { rim: p.rim, film: 1, shine: u => 1.2 * ease.out(u) },
+  });
+  fx.ribbon({
+    name: 'film', space: 'ground', at: land, dur: filmLife * 0.96, segments: 23, head: 1, tail: 0, taper: () => 1,
+    path: (s, u) => {
+      const a = s * Math.PI * 2;
+      const fu = u * 0.96;
+      const f = film(fu);
+      const rxF = 0.86 * p.spread * k * f;
+      const ryF = 0.86 * radius * (0.64 - 0.36 * fu) * f;
+      return [drift + rxF * Math.cos(a), ryF * Math.sin(a), filmZ + 0.035 * f];
+    },
+    width: u => Math.max(0.012, 0.075 * radius * film(u * 0.96)),
+    alpha: u => {
+      const f = film(u * 0.96);
+      return fx.look.solid > 0 ? (f > 0.08 ? 1 : 0) : 0.62 * f;
+    },
+    color: ['primary', 'accent', 'secondary'], glow: 0.08,
   });
   fx.sound('sparkle', { at: gleamAt + 0.54 * gleamLife, volume: 0.23, pitch: 1.42 });
   fx.sound('pop', { at: land, volume: 0.34, pitch: 0.84 });

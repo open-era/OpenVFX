@@ -50,8 +50,8 @@ export default defineEffect({
       const width = (u: number) => calm ? 1 : close(u);
       const thickness = (u: number) => calm ? close(u) : Math.sqrt(close(u));
       fx.shape(halftoneRow, {
-        name, color, color2, color3: 'accent', rot: angle,
-        pos: [-y * Math.sin(angle), y * Math.cos(angle)],
+        name, color, color2, color3: 'accent', rot: angle, facing: [0, 0.35, 1],
+        pos: [-y * Math.sin(angle), y * Math.cos(angle), (0.5 - h) * 1.05 * k],
         size: [u => length * width(u), u => half * thickness(u)],
         p: { cells: Math.round(dots), aspect: length / half, weight, grade, spread: sweep, delay: lag, calm },
       });

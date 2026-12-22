@@ -47,26 +47,34 @@ export default defineEffect({
     const pitch = (u: number) => loft * (1 - pressure(u)) / n;
     const gap = (u: number) => (calm ? 0.08 : 0.38) * (1 - ease.in(clamp01((duration * u - 0.17) / (contact - 0.17))));
     const phase = fx.rand.range(0, 6.28);
+    const foldSlices = n <= 3 ? [-0.24, -0.14, -0.04] : [-0.20, -0.08];
+    const boardSlices = [-0.35, -0.28, -0.21, -0.14, -0.07, 0];
+    // Stack upright linen and board slices in depth so the folded pile and plank turn as solid slabs in 3D.
     for (let i = 0; i < n; i++) {
       const side = i % 2 ? -1 : 1;
       const slip = fx.rand.range(-0.036, 0.036);
       const span = (u: number) => width * (1 + 0.25 * pressure(u) + (n - i - 1) * 0.009);
       const face = i === n - 1;
-      fx.shape(pressedPleat, {
-        name: face ? 'topFold' : 'folds', dur: duration,
-        pos: u => [size(u) * width * (slip - side * 0.026 * pressure(u)), size(u) * (base + (i + 0.5) * pitch(u))],
-        size: [u => size(u) * span(u), u => size(u) * pitch(u) * (0.73 + 0.09 * pressure(u))],
-        color: i % 2 ? 'primary' : 'secondary', color2: i % 2 ? 'secondary' : 'primary', color3: 'core', glow: 0,
-        p: { side, border, phase: phase + i * 1.6, slack: u => 1 - 1.3 * pressure(u), roll: u => 0.035 + 0.52 * pitch(u) / span(u) },
-      });
+      for (const dz of foldSlices) {
+        fx.shape(pressedPleat, {
+          name: face ? 'topFold' : 'folds', dur: duration, facing: 'upright',
+          pos: u => [size(u) * width * (slip - side * 0.026 * pressure(u)), size(u) * (base + (i + 0.5) * pitch(u)), size(u) * dz],
+          size: [u => size(u) * span(u), u => size(u) * pitch(u) * (0.73 + 0.09 * pressure(u))],
+          color: i % 2 ? 'primary' : 'secondary', color2: i % 2 ? 'secondary' : 'primary', color3: 'core', glow: 0,
+          p: { side, border, phase: phase + i * 1.6, slack: u => 1 - 1.3 * pressure(u), roll: u => 0.035 + 0.52 * pitch(u) / span(u) },
+        });
+      }
     }
     // The lower bevel rides the top of the stack even as individual folds slip sideways.
-    fx.shape(pressingBoard, {
-      name: 'board', dur: duration, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
-      pos: u => [0, size(u) * (base + n * pitch(u) + thickness * 0.5 + gap(u))],
-      size: [u => size(u) * width * 1.21, u => size(u) * thickness * 0.61],
-      p: { knot: fx.rand.range(-0.58, 0.58), grain: phase },
-    });
+    const knot = fx.rand.range(-0.58, 0.58);
+    for (const dz of boardSlices) {
+      fx.shape(pressingBoard, {
+        name: 'board', dur: duration, facing: 'upright', color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+        pos: u => [0, size(u) * (base + n * pitch(u) + thickness * 0.5 + gap(u)), size(u) * dz],
+        size: [u => size(u) * width * 1.21, u => size(u) * thickness * 0.61],
+        p: { knot, grain: phase },
+      });
+    }
     fx.sound('whoosh', { at: contact - 0.18, volume: 0.12, pitch: 0.88 });
     fx.sound('hit', { at: contact, volume: 0.19, pitch: 0.69 });
     fx.feel({ at: contact, shake: 0.045 * compression });

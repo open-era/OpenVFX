@@ -64,7 +64,11 @@ export default defineEffect({
     // quarter, swings clear to the right and shrinks away (a fade is a grey ghost in flat styles, so it shrinks).
     const lift = (u: number): number => ease.outCubic(Math.min(1, u / 0.5));
     const clear = (u: number): number => ease.in(Math.max(0, (u - 0.75) / 0.25));
-    const pos = (u: number): [number, number] => [0.45 * clear(u) + 0.05 * Math.sin(u * 3), -0.45 * F + (1.1 * up + 0.45) * lift(u) + 0.3 * clear(u)];
+    const pos = (u: number): [number, number, number] => [0.45 * clear(u) + 0.05 * Math.sin(u * 3), -0.45 * F + (1.1 * up + 0.45) * lift(u) + 0.3 * clear(u), 0.25 * clear(u)];
+    const honeyPos = (u: number): [number, number, number] => {
+      const [x, y, z] = pos(u);
+      return [x, y, z + 0.035];
+    };
     const turn = (u: number): number => -tilt * ease.inOut(Math.min(1, Math.max(0, (u - 0.1) / 0.5))) * (1 + 0.25 * clear(u));
     const shrink = (u: number): number => (u < 0.85 ? 0.55 + 0.45 * ease.outCubic(Math.min(1, u / 0.2)) : 1 - ease.in((u - 0.85) / 0.15));
     // Where the glint is on the top bar: it runs across once the frame is up.
@@ -77,33 +81,35 @@ export default defineEffect({
     // ---- a shaft of light from the side the frame tips toward. Soft styles only: see-through light is a grey ghost in flat ones.
     if (soft) {
       fx.shape(glow, {
-        name: 'sunbeam', pos: [-0.4 * F, 1.1], size: [1.5 * F, 1.5 * F], color: 'secondary', color2: 'core', glow: 1,
+        name: 'sunbeam', pos: [-0.4 * F, 1.1, -0.22], size: [1.5 * F, 1.5 * F], color: 'secondary', color2: 'core', glow: 1,
         alpha: keys([0, 0], [0.25, 0.28], [0.7, 0.22], [1, 0]), p: { power: 1.4 },
       });
     }
 
     // ---- the frame
-    const place = { pos, rot: turn, size: [(u: number) => W * shrink(u), (u: number) => H * shrink(u)] as [(u: number) => number, (u: number) => number] };
+    const place = { rot: turn, size: [(u: number) => W * shrink(u), (u: number) => H * shrink(u)] as [(u: number) => number, (u: number) => number] };
     fx.shape(natureFrame, {
-      name: 'frame', ...place, color: 'primary', color2: 'core', color3: 'accent', glow: 0.3, p: { ...sheet, mode: 0, glint: glintAt },
+      name: 'frame', pos, facing: 'upright', ...place, color: 'primary', color2: 'core', color3: 'accent', glow: 0.3, p: { ...sheet, mode: 0, glint: glintAt },
     });
     // The honey in the sheet is a part of its own, in the second colour, so a game can recolour or remove it alone.
     fx.shape(natureFrame, {
-      name: 'honey', ...place, color: 'secondary', color2: 'accent', color3: 'secondary', glow: 0.3, p: { ...sheet, mode: 1, glint: -1 },
+      name: 'honey', pos: honeyPos, facing: 'upright', ...place, color: 'secondary', color2: 'accent', color3: 'secondary', glow: 0.3, p: { ...sheet, mode: 1, glint: -1 },
     });
 
     // ---- honey running off the lower edge once the frame is up
     fx.sprites({
       name: 'drips', sprite: 'drop', at: 0.45, count: fx.p.drips * n, emit: 0.5, life: [0.6, 0.9],
       from: { shape: 'line', from: [-0.55 * W, 0.2], to: [0.5 * W, 0.2 + up * 0.5] }, dir: -Math.PI / 2, spread: 0.3, speed: [0.1, 0.5], gravity: 6,
+      depthOffset: (p) => 0.04 + (p.r[3] - 0.5) * 0.55 * Math.min(1, p.u * 2),
       size: [0.05, 0.09], sizeOver: pix ? keys([0, 0.6], [0.2, 1], [0.8, 0.9], [1, 0]) : keys([0, 0.8], [0.7, 1], [1, 0.2]),
       alphaOver: pix ? undefined : fade(0.05, 0.3), color: ['secondary', 'accent'], glow: 0.4,
     });
 
-    // ---- bees circling the frame as it comes up
+    // ---- bees circling in front of and behind the frame as it comes up
     fx.sprites({
       name: 'bees', sprite: 'mote', count: fx.p.bees * n, emit: 0.4, life: [0.9, 1.5],
       from: { shape: 'disc', r: 0.5 * W, at: [0, 0.2] }, speed: [0.3, 0.9], drag: 0.4, wobble: { amp: 0.35, freq: 2.2 }, orbit: [-3, 3],
+      depthOffset: (p) => Math.sin(p.u * 8 + p.r[3] * Math.PI * 2) * (0.45 + 0.55 * W),
       size: [0.05, 0.08], sizeOver: pix ? keys([0, 0.5], [0.2, 1], [0.8, 0.9], [1, 0]) : bump(0.4), alphaOver: pix ? undefined : fade(0.1, 0.3),
       color: ['secondary', 'primary'], glow: 0.2,
     });
@@ -112,6 +118,7 @@ export default defineEffect({
     fx.sprites({
       name: 'flares', sprite: 'flare', at: 0.5, count: 5 * fx.p.gleam * n, emit: 0.2, life: [0.3, 0.55],
       from: { shape: 'line', from: [-0.8 * W, 1.0 * H + 0.5 * up + 0.2], to: [0.8 * W, 1.0 * H + 0.5 * up + 0.2] }, speed: [0.2, 0.7], drag: 2,
+      depthOffset: (p) => 0.06 + (p.r[3] - 0.5) * 0.45,
       size: [0.08, 0.14], sizeOver: bump(0.3), alphaOver: pix ? undefined : bump(0.35), spin: [-2, 2], color: ['core', 'accent'], glow: 1,
     });
 

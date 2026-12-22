@@ -478,6 +478,19 @@ export default defineEffect({
       zoom: 1.3,
       pitch: 1.25,
     },
+    lapSparks: {
+      about: 'Race lap timer whose glowing seconds digit flares up and sheds hot orange sparks as it counts down.',
+      colors: ['#ff6a2b', '#2b1712', '#ffd166', '#fff6e8'],
+      params: { startCount: 12, blinkRate: 1.65, digitGlow: 1.85, sparkCount: 32 },
+      parts: {
+        bezel: { off: true },
+        progressBar: { off: true },
+        pulseFrame: { off: true },
+        scanTraces: { off: true },
+        sparks: { colors: '#ffb347', offset: [-0.62, -0.54], size: 1.15 },
+      },
+      pitch: 1.1,
+    },
   },
   build(fx) {
     make(fx, false);

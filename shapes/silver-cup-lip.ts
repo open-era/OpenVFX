@@ -1,5 +1,195 @@
 import { defineShape } from '../core/define.ts';
 
+type GobletSolid = { kind: 'custom'; positions: readonly number[]; indices: readonly number[]; normals: readonly number[] };
+
+const RX = 0.78;
+const TOP = 0.45;
+
+function bowlRadius(z: number, waist: number): number {
+  const h = Math.max(0, Math.min(1, (TOP - z) / (TOP + waist)));
+  return RX * Math.sqrt(Math.max(0, 1 - h * h));
+}
+
+function revolveProfile(profile: ReadonlyArray<readonly [number, number]>, segs: number, fluteCount = 0): GobletSolid {
+  const rings = profile.length;
+  const tangents: Array<[number, number]> = [];
+  for (let j = 0; j < rings - 1; j++) {
+    const [r0, z0] = profile[j]!;
+    const [r1, z1] = profile[j + 1]!;
+    const dr = r1 - r0, dz = z1 - z0;
+    const d = Math.hypot(dr, dz) || 1;
+    tangents.push([dz / d, -dr / d]);
+  }
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  for (let j = 0; j < rings; j++) {
+    const [r, z] = profile[j]!;
+    const a = tangents[Math.max(0, j - 1)]!;
+    const b = tangents[Math.min(rings - 2, j)]!;
+    let nr = a[0] + b[0], nz = a[1] + b[1];
+    const nl = Math.hypot(nr, nz) || 1;
+    nr /= nl; nz /= nl;
+    if (r === 0) { nr = 0; nz = j === 0 ? -1 : 1; }
+    const isOuterBowl = j >= 9 && j <= 11 && fluteCount > 0;
+    for (let i = 0; i < segs; i++) {
+      const th = (i / segs) * Math.PI * 2;
+      const flute = isOuterBowl ? 1 + 0.005 * Math.cos(Math.min(fluteCount, 8) * th) : 1;
+      const rr = r * flute;
+      const ct = Math.cos(th), st = Math.sin(th);
+      positions.push(rr * ct, rr * st, z);
+      normals.push(nr * ct, nr * st, nz);
+    }
+  }
+  // Emit inner wall rings before outer rings so depthWrite:false meshes never paint the cavity over the front wall.
+  const order: number[] = [];
+  for (let j = 15; j < rings - 1; j++) order.push(j);
+  for (let j = 0; j < Math.min(15, rings - 1); j++) order.push(j);
+  for (const j of order) {
+    const r0 = profile[j]![0], r1 = profile[j + 1]![0];
+    const o0 = j * segs, o1 = (j + 1) * segs;
+    for (let i = 0; i < segs; i++) {
+      const k = (i + 1) % segs;
+      if (r0 > 0) indices.push(o0 + i, o0 + k, o1 + k);
+      if (r1 > 0) indices.push(o0 + i, o1 + k, o1 + i);
+    }
+  }
+  return { kind: 'custom', positions, indices, normals };
+}
+
+/** Build the hollow spun silver goblet with rolled lip, bowl, knob, stem and foot. */
+export function buildGobletMesh(waist: number, roll: number, flutes: number): GobletSolid {
+  const span = TOP + waist;
+  const profile: Array<[number, number]> = [
+    [0, -0.868],
+    [0.34, -0.868],
+    [0.365, -0.785],
+    [0.24, -0.725],
+    [0.108, -0.68],
+    [0.068, -0.63],
+    [0.134, -0.54],
+    [0.068, -0.45],
+    [0.092, -waist],
+    [RX * 0.55, TOP - span * 0.835],
+    [RX * 0.82, TOP - span * 0.57],
+    [RX * 0.96, TOP - span * 0.28],
+    [RX, TOP - roll * 0.6],
+    [RX + roll, TOP],
+    [RX, TOP + roll * 0.85],
+    [Math.max(0.1, RX - roll), TOP],
+    [RX * 0.86, TOP - span * 0.28],
+    [RX * 0.62, TOP - span * 0.66],
+    [0, -waist + 0.08],
+  ];
+  return revolveProfile(profile, 18, flutes);
+}
+
+/** Build a curved flame tongue sitting just outside the goblet's front meridian (-y). */
+export function buildGobletFlameMesh(waist: number, roll: number, breadth: number): GobletSolid {
+  const rows = 5;
+  const zTop = TOP - roll * 1.1;
+  const zBot = Math.max(-waist + 0.06, TOP - roll - 0.52);
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  for (let j = 0; j <= rows; j++) {
+    const t = j / rows; // 0 = top, 1 = bottom tip
+    const z = zTop + (zBot - zTop) * t;
+    const r = bowlRadius(z, waist) + 0.022;
+    const halfAng = Math.max(0.018, breadth * 0.92 * (1 - t * 0.94));
+    const sway = 0.08 * Math.sin(t * Math.PI * 1.6);
+    for (const side of [-1, 1] as const) {
+      const phi = sway + side * halfAng;
+      const vx = r * Math.sin(phi);
+      const vy = -r * Math.cos(phi);
+      positions.push(vx, vy, z);
+      normals.push(Math.sin(phi), -Math.cos(phi), 0.12);
+    }
+  }
+  for (let j = 0; j < rows; j++) {
+    const k = j * 2;
+    indices.push(k, k + 2, k + 3, k, k + 3, k + 1);
+  }
+  // Thin back side so the flame remains visible at grazing angles.
+  const backStart = positions.length / 3;
+  for (let j = 0; j <= rows; j++) {
+    const k = j * 2;
+    for (const c of [0, 1]) {
+      const i3 = (k + c) * 3;
+      positions.push(positions[i3]! * 0.985, positions[i3 + 1]! * 0.985, positions[i3 + 2]!);
+      normals.push(-normals[i3]!, -normals[i3 + 1]!, 0.1);
+    }
+  }
+  for (let j = 0; j < rows; j++) {
+    const k = backStart + j * 2;
+    indices.push(k, k + 3, k + 2, k, k + 1, k + 3);
+  }
+  return { kind: 'custom', positions, indices, normals };
+}
+
+/** Build the curved specular arc sweeping along the rolled lip. */
+export function buildGobletRimSweepMesh(roll: number, breadth: number): GobletSolid {
+  const segs = 10;
+  const rMid = RX + roll * 1.18;
+  const zMid = TOP + roll * 0.3;
+  const span = Math.min(1.1, breadth * 2.1);
+  const tubeR = roll * 0.88;
+  const sides = 4;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const s = i / segs;
+    const phi = (s * 2 - 1) * span;
+    const taper = Math.max(0.18, Math.sin(s * Math.PI));
+    const sp = Math.sin(phi), cp = Math.cos(phi);
+    const rr = tubeR * taper;
+    for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const rad = rMid + rr * ca;
+      positions.push(rad * sp, -rad * cp, zMid + rr * sa);
+      normals.push(sp * ca, -cp * ca, sa);
+    }
+  }
+  for (let i = 0; i < segs; i++) {
+    const o0 = i * sides, o1 = (i + 1) * sides;
+    for (let k = 0; k < sides; k++) {
+      const n = (k + 1) % sides;
+      indices.push(o0 + k, o1 + n, o0 + n, o0 + k, o1 + k, o1 + n);
+    }
+  }
+  return { kind: 'custom', positions, indices, normals };
+}
+
+/** Build a crisp 3D 4-point star glint riding just ahead of the rolled lip crest. */
+export function buildGobletGlintMesh(roll: number, ray: number): GobletSolid {
+  const r = ray * 0.56;
+  const y0 = -(RX + roll * 1.85);
+  const z0 = TOP + roll * 0.3;
+  const positions: number[] = [
+    0, y0 - r * 0.25, z0,
+    -r * 0.82, y0, z0,
+    0, y0, z0 + r,
+    r * 0.82, y0, z0,
+    0, y0, z0 - r,
+    0, y0 + r * 0.25, z0,
+  ];
+  const normals: number[] = [
+    0, -1, 0,
+    -0.5, -0.7, 0,
+    0, -0.7, 0.5,
+    0.5, -0.7, 0,
+    0, -0.7, -0.5,
+    0, 1, 0,
+  ];
+  const indices: number[] = [
+    0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 1, 4,
+    5, 1, 2, 5, 2, 3, 5, 3, 4, 5, 4, 1,
+  ];
+  return { kind: 'custom', positions, indices, normals };
+}
+
 // The lip and its reflections use the same ellipse. The moving hot spot is
 // parameterised by angle, so it slows at the two sides of the bowl.
 export const silverLip = defineShape({

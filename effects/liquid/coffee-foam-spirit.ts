@@ -29,7 +29,7 @@ export default defineEffect({
   extent: 1.1,
   center: [0, 0.44],
   extentMax: 1.3,
-  kind: 'glow',
+  kind: 'bubbles',
   objects: ['cup', 'coffee'],
   elemental: true,
   params: {
@@ -66,6 +66,13 @@ export default defineEffect({
       params: { cupWidth: 0.8, foam: 0.8, spiritSize: 0.72, rise: 0.85, flicker: 1.1, sway: 0.3, bubbles: 22, wisps: 4 },
       scale: 0.85,
       speed: 1.25,
+    },
+    glassPop: {
+      about: 'A tall narrow glass of iced coffee with cool glassy highlights, a calm small foam spirit and a dense shower of popping bubbles.',
+      colors: ['#5ec4d8', '#3f2416', '#ffe2b0', '#f2fdff'],
+      params: { cupWidth: 0.82, foam: 0.72, spiritSize: 0.66, rise: 1.18, flicker: 0.45, sway: 0.06, bubbles: 24, wisps: 0 },
+      parts: { bubbles: { size: 1.25, density: 1.5 }, wisps: { off: true } },
+      speed: 1.15,
     },
   },
   build(fx) {

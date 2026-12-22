@@ -269,6 +269,7 @@ export default defineEffect({
   id: 'wind.gust',
   title: 'Wind gust',
   category: 'wind',
+  objects: [],
   use: 'A burst of wind sweeps along +x across a path: place it at the centre of the sweep and point it the way the gust blows.',
   find: {
     en: ['wind gust', 'gust', 'wind burst', 'breeze', 'gale', 'air sweep', 'wind streaks', 'blowing leaves'],
@@ -318,6 +319,25 @@ export default defineEffect({
       about: 'A gritty desert squall hugging the ground: ochre-gold streaks with a wide floor ripple and heavy swirling dust.',
       colors: ['#e8be6b', '#9e622b', '#fff0b3'],
       params: { spread: 1.3, curl: 1.5, ripple: 1.7, debris: 26, strength: 1.2 },
+    },
+    foamBalls: {
+      about: 'A pale sea-foam squall of lightweight foamy balls tumbling and bouncing ahead of the gust as it sweeps downslope.',
+      colors: ['#b2f8e3', '#1cae91', '#ffffff'],
+      params: { debris: 34, strength: 1.15, spread: 2.4, curl: 1.1, ripple: 1.1, thickness: 0.12 },
+      parts: {
+        leaves: { sprite: 'disc', size: 1.3, rotation: -0.32 },
+        dust: { sprite: 'disc', size: 1.3, rotation: -0.32 },
+      },
+    },
+    archWhistle: {
+      about: 'A narrow whistling stream of wind: thin pale-stone silver filaments racing through a tight corridor with a high pitch, no leaves and only a few fine dust motes.',
+      colors: ['#b9cde2', '#3f6288', '#eef6ff'],
+      speed: 1.35,
+      params: { width: 3.4, strength: 1.4, debris: 8, streaks: 5, curl: 0.5, spread: 0.9, thickness: 0.15, ripple: 0.45 },
+      parts: {
+        leaves: { off: true },
+        dust: { size: 0.7 },
+      },
     },
   },
   build(fx) {

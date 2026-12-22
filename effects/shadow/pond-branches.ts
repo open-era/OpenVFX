@@ -69,6 +69,14 @@ export default defineEffect({
       about: 'A brisk gust stirs dense leaves and breaks the shadows into short ripples.',
       speed: 1.32, params: { count: 8, bend: 0.22, chop: 1.55, height: 0.83, gleam: 1.48, span: 0.76 },
     },
+    giantKelpShadow: {
+      about: 'One giant swallow silhouette glides across tall swaying kelp fronds in deep green water.',
+      scale: 1.1,
+      speed: 0.84,
+      colors: ['#0f3d3a', '#219a6b', '#a8f2c9'],
+      params: { reeds: 1, count: 7, height: 1.15, breadth: 1.35, bend: 0.22, span: 1.18, travel: 0.24, chop: 0.42, gleam: 0.9, radius: 3.2 },
+      parts: { bird: { size: 1.28, colors: '#062420', offset: [-0.4, -0.17] } },
+    },
   },
   build, reduced: build,
 });

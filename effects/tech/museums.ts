@@ -165,6 +165,14 @@ export default defineEffect({
       about: 'A warm gallery lamp: golden light along a heavy bevel, with a few bold stars.',
       colors: ['#ffc83d', '#ff9a2b', '#fff0b8', '#ffe27a'], params: { thickness: 1.6, glintSize: 1.4, glints: 6 },
     },
+    wallChase: {
+      about: 'Gold glints chase in fast laps across a wide, low wall panel with streaks and no glass glare.',
+      colors: ['#ffd700', '#c88a12', '#fff7d1', '#ffe68a'],
+      glow: 0.9,
+      speed: 1.3,
+      params: { width: 3, ratio: 0.42, paneAngle: 35, thickness: 0.7, glints: 8, laps: 2, tail: 0.16, glintSize: 1.4, sheen: 0, twinkles: 0 },
+      parts: { sheen: { off: true }, skylight: { off: true } },
+    },
     frost: {
       about: 'A cold cabinet of ice-blue glass with long streaks racing round it and a broad glare.',
       colors: ['#7fd8ff', '#3aa0ff', '#e6fbff'], params: { tail: 0.3, laps: 2, sheenWidth: 1.8, thickness: 1.8, paneAngle: -35 },
@@ -205,6 +213,16 @@ export default defineEffect({
       speed: 0.75,
       params: { width: 1.35, ratio: 0.78, paneAngle: 12, thickness: 1.9, glints: 4, laps: 1, tail: 0.22, glintSize: 0.65, sheen: 0, twinkles: 0 },
       parts: { sheen: { off: true }, skylight: { off: true } },
+    },
+    faintTrail: {
+      about: 'A faint pale light trail with a long tail circles the rectangular frame and turns its corners, with no glass glare and barely any glow.',
+      colors: ['#9fb4c7', '#4f6274', '#ffe6b0', '#fff5d6'],
+      intensity: 0.45,
+      opacity: 0.5,
+      glow: 0.3,
+      speed: 0.6,
+      params: { width: 2, ratio: 0.62, paneAngle: 22, thickness: 0.58, glints: 1, laps: 1, tail: 0.3, glintSize: 0.55, sheen: 0, twinkles: 0 },
+      parts: { sheen: { off: true }, skylight: { off: true }, case: { brightness: 0.6 }, glints: { brightness: 1.05 } },
     },
   },
   build(fx) {

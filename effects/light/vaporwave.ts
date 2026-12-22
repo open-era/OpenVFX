@@ -117,6 +117,24 @@ export default defineEffect({
       params: { horizon: -0.15, width: 2.5, ignite: 0.35, bloom: 1.6, sparks: 0 },
       parts: { rows: { off: true }, columns: { off: true }, nodes: { off: true }, seam: { off: true } },
     },
+    junctionChase: {
+      about: 'Lights chase across the grid intersections: fixed floor crossings flare one row after another in a gold pursuit trail while the lines and seam stay dark, ending in a horizon flash.',
+      colors: ['#ff4fd8', '#3a1c71', '#ffd447', '#fffbe8'],
+      params: { rows: 12, cols: 10, horizon: 0.2, width: 1.7, ignite: 1.4, afterglow: 0.35, bloom: 1.3, sparks: 0 },
+      parts: { rows: { off: true }, columns: { off: true }, seam: { off: true } },
+    },
+    powerDown: {
+      about: 'A fully glowing neon grid dims row by row from the bottom edge back up to the horizon, with no seam and no sparks.',
+      params: { bloom: 1.2 },
+      parts: {
+        rows: { delay: -2, speed: 0.55 },
+        columns: { delay: -2, speed: 0.55 },
+        nodes: { delay: -2, speed: 0.55 },
+        horizon: { delay: -2, speed: 0.55 },
+        seam: { off: true },
+        sparks: { off: true },
+      },
+    },
   },
   source: 'vaporwave/grid-floor-ignition',
   build(fx) {

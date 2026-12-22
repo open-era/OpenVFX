@@ -39,10 +39,36 @@ export default defineEffect({
       return calm ? 0.16 + 0.98 * t : travel * (2 * (t * 0.65 + 0.35 * t * t * (3 - 2 * t)) - 1);
     };
     const p = { seed, depth, count: Math.round(count), cut, reach: fx.reduced ? reach * 0.25 : reach, grain, front };
-    fx.shape(stoneMarks, { name: 'tablet', size, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 0 } });
-    fx.shape(stoneMarks, { name: 'shadow', size, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, layer: 1 } });
-    fx.shape(stoneMarks, { name: 'grooves', size, color: 'primary', color2: 'secondary', p: { ...p, layer: 2 } });
-    fx.shape(stoneMarks, { name: 'runes', size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.62, p: { ...p, layer: 3 } });
+    const k = Math.sqrt(fx.intensity);
+    const zScale = (u: number) => (size(u) / (span || 1)) * k;
+    const tabletSlices = 11;
+    const slabDepth = 0.55;
+    // Extrude the chipped stone monument into a thick solid slab; grooves, shadow and runes sit proud in front.
+    for (let s = tabletSlices - 1; s >= 0; s--) {
+      const z = -slabDepth * (s / (tabletSlices - 1));
+      fx.shape(stoneMarks, {
+        name: 'tablet', size, facing: 'upright', pos: u => [0, 0, z * zScale(u)],
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { ...p, layer: 0 },
+      });
+    }
+    fx.shape(stoneMarks, {
+      name: 'shadow', size, facing: 'upright', pos: u => [0, 0, 0.02 * zScale(u)],
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 1 },
+    });
+    fx.shape(stoneMarks, {
+      name: 'grooves', size, facing: 'upright', pos: u => [0, 0, 0.036 * zScale(u)],
+      color: 'primary', color2: 'secondary', glow: 0, p: { ...p, layer: 2 },
+    });
+    const soft = fx.look.edge > 0.2;
+    fx.shape(stoneMarks, {
+      name: 'runes', size, facing: 'upright', pos: u => [0, 0, 0.056 * zScale(u)],
+      color: 'primary', color2: 'accent', color3: 'core', glow: soft ? 0 : 0.62,
+      alpha: soft ? 0.55 : 1, p: { ...p, layer: 3 },
+    });
+    fx.shape(stoneMarks, {
+      name: 'runes', size, facing: 'upright', pos: u => [0, 0, 0.092 * zScale(u)],
+      color: 'primary', color2: 'accent', color3: 'core', glow: 0.62, p: { ...p, layer: 3 },
+    });
     fx.sound('hit', { volume: 0.34, pitch: 0.67 });
   },
 });

@@ -23,13 +23,15 @@ function swingShadow(fx: Fx<Control>, calm: boolean) {
     phase, lean, swing, offset, softness, depth, drop, body, limb, arch, frame, motion,
     chalk, cycles: calm ? 1 : Math.round(cycles),
   };
-  const base = { size, close, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent' } as const;
-  fx.shape(gymnastShadow, { ...base, name: 'wall', p: { ...common, pass: 0 } });
+  const base = { size, close, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent', facing: 'upright' } as const;
+  // The lit wall stands at the back with its chalk arc on it; the swinging silhouette and its bar hang in front.
+  fx.shape(gymnastShadow, { ...base, name: 'wall', pos: [0, 0, -0.16 * size], p: { ...common, pass: 0 } });
   fx.shape(gymnastShadow, {
-    ...base, name: 'chalk', color: 'core', color2: 'accent', color3: 'primary', glow: 0.25, p: { ...common, pass: 1 },
+    ...base, name: 'chalk', color: 'core', color2: 'accent', color3: 'primary', glow: 0.25,
+    pos: [0, 0, -0.15 * size], p: { ...common, pass: 1 },
   });
-  for (const [pass, name] of [[2, 'shadow'], [3, 'shadow'], [4, 'trapeze'], [5, 'trapeze']] as const) {
-    fx.shape(gymnastShadow, { ...base, name, p: { ...common, pass } });
+  for (const [pass, name, z] of [[2, 'shadow', 0.04], [3, 'shadow', 0.044], [4, 'trapeze', 0.048], [5, 'trapeze', 0.052]] as const) {
+    fx.shape(gymnastShadow, { ...base, name, pos: [0, 0, z * size], p: { ...common, pass } });
   }
   const unit = size / frame;
   const k = size / 2.6;
@@ -40,6 +42,7 @@ function swingShadow(fx: Fx<Control>, calm: boolean) {
     name: 'chalkDust', sprite: 'mote', rate: dust * fx.intensity, life: [1, 2],
     from: { shape: 'arc', r: drop * unit, a0: barA0, a1: barA1, at: [0, pivotY * unit] },
     dir: -Math.PI / 2, spread: 1.15, speed: [0.04, 0.34], gravity: 0.5, drag: 0.9,
+    depthOffset: p => (p.r[3] - 0.25) * 0.5 * size * (0.4 + 0.6 * p.u),
     size: [0.028 * k, 0.062 * k], aspect: [1, 1.35], sizeOver: u => 1 - 0.5 * u,
     alphaOver: fade(0.12, 0.5), wobble: { amp: 0.07, freq: 0.8 },
     color: ['core', 'accent', 'primary'], glow: 0.7,

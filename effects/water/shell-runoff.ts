@@ -165,6 +165,7 @@ export default defineEffect({
     droplets: { about: 'Three smaller droplets run down the bare shell one after another.', params: { count: 3, radius: 0.134, slide: 1.05, bend: 0.035 } },
     pearl: { about: 'A heavy pearl of water hangs low on broad rose flutes.', params: { radius: 0.22, ribs: 7, slide: 1.22, trail: 0.83 }, parts: { shell: { colors: ['#ffe2ac', '#763355', '#ed8876'] } } },
     quickDrip: { about: 'A small bead slips quickly off a finely ribbed shell.', speed: 1.24, params: { ribs: 15, slide: 0.78, radius: 0.12, bend: -0.11, fall: 1.13 } },
+    fruitRain: { about: 'Small rain beads slide down broad ripe fruit-coloured flutes and drip from the base.', params: { count: 5, ribs: 7, radius: 0.124, slide: 1.02, trail: 0.5, fall: 0.98, bend: 0.16 }, parts: { shell: { colors: ['#ffd766', '#9e2332', '#f26a2e'] } } },
   },
   build: runoff(false), reduced: runoff(true),
 });

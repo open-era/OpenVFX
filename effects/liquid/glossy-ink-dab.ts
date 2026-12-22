@@ -43,11 +43,11 @@ export default defineEffect({
     const pressure = (u: number) => (1 - spread(u)) + 0.26 * Math.sin(u * 19) * (1 - smooth(u / 0.6));
     const surface = { grain, pressure, skew: roundness };
     fx.shape(inkDab, {
-      name: 'pool', size: pool, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'pool', space: 'ground', pos: [0, 0, 0], size: pool, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { ...surface, gloss: 0, tint: fx.recoloured('pool') ? 1 : 0 },
     });
     fx.shape(inkDab, {
-      name: 'reflection', size: pool, color: 'accent', color2: fx.recoloured('reflection') ? 'primary' : 'light', color3: 'secondary', glow: 0,
+      name: 'reflection', space: 'ground', pos: [0, 0, 0.012], size: pool, color: 'accent', color2: fx.recoloured('reflection') ? 'primary' : 'light', color3: 'secondary', glow: 0,
       p: { ...surface, shine: 1, gloss: u => gloss * (0.45 + 0.8 * spread(u) - 0.62 * smooth((u - 0.27) / 0.48)) },
     });
 
@@ -59,8 +59,8 @@ export default defineEffect({
       const weight = 0.73 + 0.27 * Math.cos(2.9 * i);
       const delay = press * (0.42 + (i % 4) * 0.14);
       fx.shape(inkDab, {
-        name: 'beads', at: delay, dur: 0.84 - delay + 0.08 * weight,
-        pos: [Math.cos(angle) * reach, Math.sin(angle) * reach * roundness],
+        name: 'beads', space: 'ground', at: delay, dur: 0.84 - delay + 0.08 * weight,
+        pos: [Math.cos(angle) * reach, Math.sin(angle) * reach * roundness, 0.008],
         size: u => size * beadSize * weight * ease.outCubic(unit(u * 6)) * (1 - smooth((u - 0.43) / 0.54)),
         color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
         p: { grain: 0.24, skew: 0.94, tint: fx.recoloured('beads') ? 1 : 0 },

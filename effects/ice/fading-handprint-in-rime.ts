@@ -40,15 +40,15 @@ export default defineEffect({
     const thaw = keys([0, 0.65], [0.08, -0.1], [linger, -0.1], [0.88, 0.87], [0.98, 1.34]);
     const weight = fx.look.solid > 0 ? 1 : keys([0, 0.1], [0.09, 0.86], [linger, 0.78], [0.86, 0]);
     fx.shape(rimeImpression, {
-      name: 'rime', dur: 2.28, size, rot, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'rime', pos: [0, 0, 0], facing: 'upright', dur: 2.28, size, rot, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...frost, band: 0, thaw },
     });
     fx.shape(rimeImpression, {
-      name: 'imprint', dur: 2.28, size, rot, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'imprint', pos: [0, 0, 0.04], facing: 'upright', dur: 2.28, size, rot, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...frost, band: 1, thaw, weight },
     });
     fx.shape(rimeImpression, {
-      name: 'crystals', at: 0.09, dur: 2.26, size, rot, color: 'core', color2: 'primary',
+      name: 'crystals', pos: [0, 0, 0.085], facing: 'upright', at: 0.09, dur: 2.26, size, rot, color: 'core', color2: 'primary',
       p: { ...frost, band: 2, thaw },
     });
     fx.sound('chime' as Parameters<typeof fx.sound>[0], { volume: 0.24, pitch: 1.32 });

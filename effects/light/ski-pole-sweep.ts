@@ -44,24 +44,27 @@ export default defineEffect({
     const w = width * (fx.look.theme.pixel > 0 ? 1.16 : 1);
     const half = length * 0.5;
     const handle = length * 0.315, rim = -length * 0.397;
-    // All fittings use the same axial coordinate; the band can be played without them.
-    const point = (x: number, y: number): [number, number] => [c * x - d * y, d * x + c * y];
+    // All fittings use the same 3D axial coordinate; the band can be played without them.
+    const zLean = 0.34;
+    const point = (x: number, y: number, z = 0): [number, number, number] =>
+      [c * x - d * y, d * x + c * y, y * zLean + z];
     const poleTime = 1.075;
     const show = (u: number) => ease.smooth(clamp01(u / 0.09)) * ease.smooth(clamp01((0.99 - u) / 0.115));
     const metal = (u: number) => ease.smooth(clamp01(u / 0.08)) * ease.smooth(clamp01((1 - u) / 0.065));
     const reach = (u: number) => ease.smooth(clamp01((1 - u) / 0.115));
-    const fitting = (x: number, y: number, u: number) => point(x * reach(u), y * reach(u));
+    const fitting = (x: number, y: number, u: number, z = 0) => point(x * reach(u), y * reach(u), z * reach(u));
     const solid = () => 1;
     fx.ribbon({ name: 'shaft', dur: poleTime, segments: 26, color: 'secondary',
       path: (s, u) => point(0, (-half + s * length * 0.94) * reach(u)), width: u => metal(u) * w,
       taper: s => Math.min(1, 0.64 + s * 0.46, s * 15) });
     fx.ribbon({ name: 'shaft', dur: poleTime, segments: 8, color: ['accent', 'primary', 'primary', 'accent'],
-      path: (s, u) => point(-w * (0.09 + 0.06 * s), (rim + (handle - rim) * s) * reach(u)),
+      path: (s, u) => point(-w * (0.09 + 0.06 * s), (rim + (handle - rim) * s) * reach(u), w * 0.42 * reach(u)),
       width: u => metal(u) * w * 0.54, taper: s => 0.67 + 0.33 * s });
-    // A fabric loop returns to the cap, leaving daylight between it and the grip.
+    // A fabric loop returns to the cap, curving back into depth behind the grip.
     fx.ribbon({ name: 'grip', dur: poleTime, segments: 28, color: ['primary', 'secondary', 'primary'],
       path: (s, u) => fitting(-w * 0.52 - strap * Math.sin(s * Math.PI) * (1 + 0.44 * Math.sin(s * TAU)),
-        half - length * (0.023 + 0.145 * Math.sin(s * Math.PI) ** 2 + 0.025 * s), u),
+        half - length * (0.023 + 0.145 * Math.sin(s * Math.PI) ** 2 + 0.025 * s), u,
+        -strap * 0.72 * Math.sin(s * Math.PI)),
       width: u => show(u) * w * 0.41, taper: solid });
     fx.ribbon({ name: 'grip', dur: poleTime, segments: 18, color: 'secondary',
       path: (s, u) => fitting(0, handle + (half - handle) * s, u), width: u => show(u) * w * 1.9,
@@ -69,17 +72,19 @@ export default defineEffect({
     const count = Math.round(grooves);
     for (let i = 0; i < count; i++) {
       const y = handle + (half - handle) * (0.17 + 0.63 * i / (count - 1));
-      fx.ribbon({ name: 'grip', dur: poleTime, segments: 3, color: 'primary', taper: solid,
-        path: (s, u) => fitting((s - 0.53) * w * 1.55, y + w * 0.26 * (s - 0.5), u),
+      fx.ribbon({ name: 'grip', dur: poleTime, segments: 5, color: 'primary', taper: solid,
+        path: (s, u) => fitting((s - 0.53) * w * 1.55, y + w * 0.26 * (s - 0.5), u, w * 0.72 * Math.sin(Math.PI * s)),
         width: u => show(u) * Math.min(w * 0.31, length * 0.058 / count) });
     }
     for (const y of [handle, half - length * 0.021, rim]) {
-      fx.ribbon({ name: y === rim ? 'basket' : 'grip', dur: poleTime, segments: 2,
-        color: 'accent', taper: solid, path: (s, u) => fitting((s - 0.5) * w * (y === rim ? 1.25 : 2.1), y, u),
+      fx.ribbon({ name: y === rim ? 'basket' : 'grip', dur: poleTime, segments: 4,
+        color: 'accent', taper: solid,
+        path: (s, u) => fitting((s - 0.5) * w * (y === rim ? 1.25 : 2.1), y, u, w * 0.68 * Math.sin(Math.PI * s)),
         width: u => show(u) * w * 0.48 });
     }
     fx.ribbon({ name: 'basket', dur: poleTime, segments: 32, color: ['primary', 'secondary', 'accent', 'primary'],
-      path: (s, u) => fitting(basketRadius * Math.cos(TAU * s), rim + basketRadius * 0.32 * Math.sin(TAU * s), u),
+      path: (s, u) => fitting(basketRadius * Math.cos(TAU * s), rim + basketRadius * 0.32 * Math.sin(TAU * s), u,
+        basketRadius * 0.9 * Math.sin(TAU * s)),
       width: u => show(u) * w * 0.5, taper: solid });
     fx.ribbon({ name: 'basket', dur: poleTime, segments: 4, color: 'secondary',
       path: (s, u) => fitting((2 * s - 1) * basketRadius, rim, u), width: u => show(u) * w * 0.31, taper: solid });
@@ -91,13 +96,13 @@ export default defineEffect({
     const shine = (u: number) => ease.smooth(clamp01(u / 0.14)) * ease.smooth(clamp01((1 - u) / 0.125));
     const star = (u: number) => radius * shine(u) * (0.78 + 0.22 * Math.sin(Math.PI * u));
     if (soft) {
-      fx.shape(glow, { name: 'glint', at: start, dur: travel, pos: u => point(0, axis(u)),
+      fx.shape(glow, { name: 'glint', at: start, dur: travel, pos: u => point(0, axis(u), w * 0.65),
         size: u => star(u) * 1.16, color: 'primary', color2: 'accent', glow: 0.9, alpha: 0.63,
         p: { power: 2.5 } });
     }
     // Clip both ends of the reflected stripe at the ferrules, not at the preview boundary.
     fx.ribbon({ name: 'reflection', at: start, dur: travel, segments: 14, color: ['accent', 'primary', 'core', 'accent'],
-      path: (s, u) => point(0, Math.min(handle, axis(u) + streak) * (1 - s) + Math.max(rim, axis(u) - streak * 0.29) * s),
+      path: (s, u) => point(0, Math.min(handle, axis(u) + streak) * (1 - s) + Math.max(rim, axis(u) - streak * 0.29) * s, w * 0.56),
       width: u => w * 1.32 * shine(u), taper: s => Math.sin(Math.PI * s) ** 0.64, glow: 0.64 });
     for (const cross of [false, true]) {
       const beam = cross ? 0.61 : 1;
@@ -105,7 +110,7 @@ export default defineEffect({
         path: (s, u) => {
           const angle = roll - lean + (cross ? Math.PI / 2 : 0) + (calm ? 0 : (u - 0.5) * 0.46);
           const span = (s * 2 - 1) * beam * star(u);
-          return point(span * Math.cos(angle), axis(u) + span * Math.sin(angle));
+          return point(span * Math.cos(angle), axis(u) + span * Math.sin(angle), w * 0.65 + span * 0.18 * (cross ? 1 : -1));
         },
         width: u => star(u) * (cross ? 0.32 : 0.41), taper: s => (1 - Math.abs(s * 2 - 1)) ** 2.4, glow: 0.88 });
     }

@@ -43,15 +43,18 @@ function blades(motion: number) {
     const phase = fx.rand.next() * TAU;
     const span = spread + sway + curl + 1.45 * width;
     const close = { size: keys([0, 1], [0.76, 1], [0.88, 0]), p: { open: keys([0, 1], [0.18, 0.91], [0.54, 0.24], [0.75, 0]) } };
-    // Tall blades behind, short new leaves in front. The fan shares one current but each fold has its own phase.
+    // Fan blades radially in yaw and Z around the holdfast so the kelp tuft reads volumetric from every angle.
     for (let i = 0; i < n; i++) {
       const young = i >= n - 2;
       const side = young ? (i === n - 2 ? -0.31 : 0.38) : 2 * i / (n - 3) - 1;
       const name = young ? 'youngBlades' : Math.abs(side) > 0.68 ? 'sideBlades' : 'tallBlades';
       const length = young ? 0.36 + 0.19 * fx.rand.next() : 1 - 0.32 * Math.abs(side) - 0.1 * fx.rand.next();
       const tint = fx.recoloured(name);
+      const yaw = young ? (i === n - 2 ? -0.58 : 0.62) : side * 1.05;
+      const z = young ? (i === n - 2 ? 0.14 : 0.2) : -0.18 + 0.16 * Math.abs(side) + (i % 2 ? 0.08 : -0.08);
       fx.shape(kelpBlade, {
-        name, size: [span, 0.56 * height], pos: [0, 0.5 * height], glow: 0, close,
+        name, size: [span, 0.56 * height], pos: [0, 0.5 * height, z],
+        facing: [Math.sin(yaw), 0, Math.cos(yaw)], glow: 0, close,
         color: young ? 'accent' : 'primary', color2: name === 'sideBlades' ? 'accent' : 'secondary',
         color3: fx.recoloured(name, true) ? 'primary' : 'core',
         p: {
@@ -67,7 +70,9 @@ function blades(motion: number) {
       name: 'bubbles', sprite: 'mote', rate: bubbles * fx.intensity, life: [1.4, 2],
       from: { shape: 'line', from: [-0.62 * spread, 0.18], to: [0.62 * spread, 0.18] },
       gravity: -0.46 * height, speed: 0, size: [0.028, 0.062], sizeOver: keys([0, 0], [0.2, 0.78], [0.8, 1], [1, 0]),
-      color: ['secondary', 'primary', 'core'], glow: 0.22, close: { size: keys([0, 1], [0.32, 0]) },
+      color: ['secondary', 'primary', 'core'], glow: 0.22,
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.95 * spread + 0.35 * p.u),
+      close: { size: keys([0, 1], [0.32, 0]) },
     });
     fx.sound('water', { loop: true, volume: 0.12 });
   };

@@ -34,13 +34,19 @@ export default defineEffect({
       const end = Math.min(1, Math.max(0, (u - 0.72) / 0.25));
       return scale * (1 - end * end * (3 - 2 * end));
     };
-    const pose = { size, dur: fx.duration, glow: 0 };
+    const roll = (u: number) => {
+      const t = Math.min(1, Math.max(0, (u - 0.075) / rollTime));
+      const r = t * t * (3 - 2 * t);
+      return calm ? 0.46 + 0.39 * t : r;
+    };
+    const pose = { size, dur: fx.duration, glow: 0, facing: 'upright' as const };
     const p = { opening, travel, fullness, stitches: Math.round(stitches), lean, phase,
       turn: (u: number) => (u - 0.075) / rollTime, calm: calm ? 1 : 0 };
-    fx.shape(hoodTurn, { ...pose, name: 'hood', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 0 } });
-    fx.shape(hoodTurn, { ...pose, name: 'turnback', color: 'accent', color2: 'secondary', color3: 'primary', p: { ...p, layer: 1 } });
-    fx.shape(hoodTurn, { ...pose, name: 'binding', color: 'primary', color2: 'accent', color3: 'core', p: { ...p, layer: 2 } });
-    fx.shape(hoodTurn, { ...pose, name: 'ties', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 3 } });
+    // Separate the cowl cavity, rolled lining cuff, stitched binding, and hanging drawstrings in z.
+    fx.shape(hoodTurn, { ...pose, name: 'hood', pos: (u) => [0, 0, -0.08 * size(u)], color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, layer: 0 } });
+    fx.shape(hoodTurn, { ...pose, name: 'turnback', pos: (u) => [0, 0, 0.055 * roll(u) * size(u)], color: 'accent', color2: 'secondary', color3: 'primary', p: { ...p, layer: 1 } });
+    fx.shape(hoodTurn, { ...pose, name: 'binding', pos: (u) => [0, 0, (0.012 + 0.058 * roll(u)) * size(u)], color: 'primary', color2: 'accent', color3: 'core', p: { ...p, layer: 2 } });
+    fx.shape(hoodTurn, { ...pose, name: 'ties', pos: (u) => [0, 0, (0.02 + 0.065 * roll(u)) * size(u)], color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, layer: 3 } });
     fx.sound('hit', { at: fx.duration * (0.075 + rollTime * 0.87), volume: 0.075, pitch: 1.45 });
   },
 });

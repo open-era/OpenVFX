@@ -18,6 +18,8 @@ const LANES: readonly (readonly Role[])[] = [
   ['secondary', 'accent', 'primary'],
 ];
 
+const LIFT = 1.1;
+
 function lane(fx: Fx<Param>): void {
   const P = fx.p;
   const L = P.trailLength;
@@ -26,21 +28,24 @@ function lane(fx: Fx<Param>): void {
   // How sharply the band narrows toward its tail: a higher rate is a shorter, quicker taper.
   const sharp = 0.45 + 0.8 * P.fadeRate;
 
-  // The smeared band: coloured lanes side by side behind the runner. Each is a ribbon from a far tail to the runner
-  // that waves a little, more toward the tail, and narrows to a point. The wave closes on itself every period.
+  // The smeared band: coloured lanes fanned across y and z behind the runner. Each is a ribbon from a far tail
+  // to the runner that waves in 3D space and narrows to a point. The wave closes on itself every period.
   for (let j = 0; j < n; j += 1) {
     const centre = n === 1 ? 0 : (j / (n - 1) - 0.5);
     // Lanes overlap a little, so they smear into one band and are not separate ribbons.
     const spacing = n === 1 ? 0 : (wake * 1.5) / (n - 1);
     const laneW = n === 1 ? wake * 1.5 : spacing * 1.5;
     const y0 = centre * wake * 1.5;
+    const z0 = centre * wake * 1.25;
     const phase = j * 1.3;
     fx.ribbon({
       name: 'band', dur: PERIOD, loop: true,
       path: (s, u) => {
         const x = -BACK - L * (1 - s) ** 1.1;
         const sway = P.wave * 0.28 * (1 - s) * Math.sin(TAU * (0.9 * (1 - s) - u) + phase);
-        return [x, y0 * (0.55 + 0.45 * s) + sway * (0.6 + wake * 0.4)];
+        const swayZ = P.wave * 0.34 * (1 - s) * Math.cos(TAU * (0.9 * (1 - s) - u) + phase);
+        const spread = 0.55 + 0.45 * s;
+        return [x, LIFT + y0 * spread + sway * (0.6 + wake * 0.4), z0 * spread + swayZ * (0.6 + wake * 0.4)];
       },
       head: 1, tail: 0,
       width: laneW,
@@ -53,7 +58,11 @@ function lane(fx: Fx<Param>): void {
   // A thin hot line down the middle of the band: where the smear is sharpest, and the first thing to go.
   fx.ribbon({
     name: 'glint', dur: PERIOD, loop: true,
-    path: (s, u) => [-BACK - L * 0.7 * (1 - s), 0.1 * Math.sin(TAU * (0.8 * (1 - s) - u)) * P.wave],
+    path: (s, u) => [
+      -BACK - L * 0.7 * (1 - s),
+      LIFT + 0.1 * Math.sin(TAU * (0.8 * (1 - s) - u)) * P.wave,
+      0.22 * Math.cos(TAU * (0.8 * (1 - s) - u)) * P.wave,
+    ],
     head: 1, tail: 0, width: 0.14 * wake, taper: (s) => s ** (sharp + 0.6),
     color: ['core', 'core'], alpha: 0.9, glow: 1, segments: 18,
     close: { size: keys([0, 1], [0.5, 0]), alpha: keys([0, 1], [0.4, 0.5], [0.8, 0]) },
@@ -79,7 +88,7 @@ export default defineEffect({
   attack: 0.25,
   // The runner faces +x and the lane trails to -x, so the square is centred behind them.
   extent: 3.4,
-  center: [-2.5, 0],
+  center: [-2.5, 1.1],
   // At trail 9 the band reaches 9.4 units back; at 5 ghosts 1.8 apart the last stands 9.9 back.
   extentMax: 8,
   params: {
@@ -137,28 +146,35 @@ export default defineEffect({
     for (let i = 0; i < ghosts; i += 1) {
       const dir = i % 2 === 0 ? 1 : -1;
       const a = 0.85 * ghostFall ** i;
+      const zOff = dir * Math.max(0.18, wake * 0.22);
       fx.shape(strideGhost, {
-        name: 'ghosts', dur: PERIOD, loop: true, pos: [-P.ghostGap * (i + 1) - 0.3, 0], size: 1.15, color: i % 2 === 0 ? 'primary' : 'accent', color2: 'secondary',
+        name: 'ghosts', facing: 'upright', dur: PERIOD, loop: true,
+        pos: [-P.ghostGap * (i + 1) - 0.3, LIFT, zOff], size: 1.15,
+        color: i % 2 === 0 ? 'primary' : 'accent', color2: 'secondary',
         alpha: flat ? a : (u: number) => a * (0.85 + 0.15 * Math.sin(TAU * (u + i * 0.25))), glow: 0.5,
         p: { stride: (u: number) => dir * 0.75 * Math.sin(TAU * (2 * u) + i * 0.8), line: ramp(0.06, 0.04), body: 0.3, lean: 0.3 },
         close: { size: keys([0, 1], [0.55, 0.7], [0.9, 0]), alpha: keys([0, 1], [0.7, 0.7], [0.95, 0]) },
       });
     }
 
-    // Wind streaks: thin bright lines that fly back past the runner, over the band.
+    // Wind streaks: thin bright lines that fly back past the runner in a 3D wake cylinder.
     if (P.streaks > 0) {
       fx.sprites({
-        name: 'streaks', sprite: 'spark', rate: P.streaks * k, life: [0.3, 0.5], from: { shape: 'box', w: 1.6, h: wake * 2.2, at: [-0.9, 0] },
+        name: 'streaks', sprite: 'spark', rate: P.streaks * k, life: [0.3, 0.5],
+        from: { shape: 'box', w: 1.6, h: wake * 2.2, at: [-0.9, LIFT] },
+        flight: { from3d: { shape: 'sphere', at: [-0.9, LIFT, 0], r: Math.max(0.45, wake * 1.1) }, tilt: 0.18, dragZ: 1.2, flowZ: 0.22 },
         dir: Math.PI, spread: 0.06, speed: [L * 1.6, L * 2.6], drag: 1.2, size: [0.05, 0.085], aspect: [8, 14],
         sizeOver: fade(0.1, 0.5), alphaOver: fade(0.1, 0.45), color: ['core', 'primary', 'accent'], glow: 1,
         close: { size: keys([0, 1], [0.3, 0]) },
       });
     }
 
-    // Dust kicked up from the ground behind the feet, drifting back and settling.
+    // Dust kicked up from the ground behind the feet, drifting back and billowing sideways in 3D.
     if (P.dust > 0) {
       fx.sprites({
-        name: 'dust', sprite: 'puff', rate: P.dust * k, life: [0.4, 0.5], from: { shape: 'line', from: [-0.5, -0.95], to: [-2.2, -0.95] },
+        name: 'dust', sprite: 'puff', rate: P.dust * k, life: [0.4, 0.5],
+        from: { shape: 'line', from: [-0.5, LIFT - 0.95], to: [-2.2, LIFT - 0.95] },
+        flight: { from3d: { shape: 'sphere', at: [-1.35, LIFT - 0.95, 0], r: 0.75 }, tilt: 0.22, dragZ: 1.8, flowZ: 0.14 },
         dir: Math.PI * 0.92, spread: 0.7, speed: [1.5, 4.5], drag: 1.8, gravity: 1.4, size: [0.1, 0.17], sizeOver: ramp(0.6, 1.7, ease.out),
         rot: [0, TAU], alpha: 0.7, alphaOver: fade(0.15, 0.7), color: ['secondary', 'accent'], glow: 0.1,
         close: { size: keys([0, 1], [0.3, 0]) },

@@ -9,7 +9,7 @@ export default defineEffect({
     zh: ['潜水钟下沉', '黑暗紧随潜水钟', '深海下潜', '水下暗流尾迹', '上浮的气泡'],
   },
   events: ['water.splash'], timing: 'once', duration: 2.6, extent: 2.4, extentMax: 3.1,
-  elemental: true, kind: 'sweep', objects: ['bell', 'cable'],
+  elemental: true, kind: 'shadow', objects: ['cable', 'bell'],
   params: {
     depth: { default: 2.65, min: 1.65, max: 3.6, about: 'Distance the winch pays out during the descent.' },
     radius: { default: 0.83, min: 0.62, max: 1.03, about: 'Size of the diving bell and its ballast rim.' },
@@ -24,6 +24,13 @@ export default defineEffect({
     trench: { about: 'A small survey bell sinks far into a broad black trench.', params: { depth: 3.6, radius: 0.64, density: 1, width: 1.6, count: 13 } },
     shallows: { about: 'A large bell hangs just underwater in a quiet shaft of filtered light.', params: { radius: 1, depth: 1.7, density: 0.59, eddy: 0.05, port: 0.38 }, speed: 0.8 },
     freeDive: { about: 'A rapid untethered plunge sheds a busy stream of bubbles.', parts: { cable: { off: true } }, params: { count: 47, pace: 0.78, eddy: 0.22, width: 0.98 }, speed: 1.36 },
+    faintOutline: {
+      about: 'A small pale bell shrinks down its descent and lingers as a faint outline with no dark plume behind it.',
+      intensity: 0.68, opacity: 0.5, outline: 0.5, edge: 0.12,
+      colors: { primary: '#0d1e33', secondary: '#071426', accent: '#142b47', core: '#8fc4ff', ink: '#dff0ff' },
+      params: { radius: 1.03 },
+      parts: { wake: { off: true }, bubbles: { off: true }, cable: { colors: '#b8dcff', opacity: 0.5, size: 0.8 } },
+    },
   },
   build(fx) {
     const { depth, radius, width, eddy, density, count, pace, port } = fx.p as Record<

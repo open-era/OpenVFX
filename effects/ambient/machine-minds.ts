@@ -81,18 +81,31 @@ export default defineEffect({
       node: 0.16 * s * chunk, wire: fx.look.theme.pixel > 0 ? 0.04 * fx.p.wireWidth ** 2 : Math.max(0.03 * fx.p.wireWidth * (soft ? 1 : chunk), soft ? 0 : 0.06), front,
     };
 
-    // The wires first, so nodes and sparks sit on top of them.
+    // Multi-plane 3D holographic network: deeper shadow mesh behind the main wires, raised nodes and forward sparks.
     fx.shape(netWires, {
-      name: 'wires', size: QUAD, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.8, alpha: shown,
+      name: 'wires', pos: [0, 0, -0.82], facing: 'upright', size: QUAD,
+      color: 'secondary', color2: 'secondary', color3: 'primary', glow: 0.4,
+      alpha: soft ? u => shown(u) * 0.45 : shown, p: { ...net, charge },
+    });
+    fx.shape(netNodes, {
+      name: 'nodes', pos: [0, 0, -0.62], facing: 'upright', size: QUAD,
+      color: 'secondary', color2: 'secondary', color3: 'primary', glow: 0.4,
+      alpha: soft ? u => shown(u) * 0.5 : shown, p: { ...net, charge },
+    });
+    fx.shape(netWires, {
+      name: 'wires', pos: [0, 0, -0.26], facing: 'upright', size: QUAD,
+      color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.8, alpha: shown,
       p: { ...net, charge },
     });
     fx.shape(netNodes, {
-      name: 'nodes', size: QUAD, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.8, alpha: shown,
+      name: 'nodes', pos: [0, 0, 0.06], facing: 'upright', size: QUAD,
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0.8, alpha: shown,
       p: { ...net, charge },
     });
-    // One bright dot on every wire the front is crossing.
+    // One bright dot on every wire the front is crossing, hovering forward of the nodes.
     fx.shape(netSparks, {
-      name: 'sparks', at: LAUNCH, dur: travel + 0.05, size: QUAD, color: 'core', color2: 'accent', color3: 'primary', glow: 1,
+      name: 'sparks', at: LAUNCH, dur: travel + 0.05, pos: [0, 0, 0.26], facing: 'upright', size: QUAD,
+      color: 'core', color2: 'accent', color3: 'primary', glow: 1,
       p: { ...net, front: (u: number): number => (u * (travel + 0.05) / travel) * (cols - 1), charge: 0, head: 0.12 * s * chunk },
     });
 
@@ -100,22 +113,23 @@ export default defineEffect({
     const F = fx.p.flash;
     const out: readonly [number, number] = [HALF, 0];
     fx.shape(glow, {
-      name: 'output', at: arrive, dur: 0.7, pos: out, size: ramp(0.7 * F, 1.2 * F, ease.outCubic), color: 'good', color2: 'core',
+      name: 'output', at: arrive, dur: 0.7, pos: [HALF, 0, 0.12], size: ramp(0.7 * F, 1.2 * F, ease.outCubic), color: 'good', color2: 'core',
       alpha: keys([0, 0], [0.12, 0.8], [1, 0]), glow: 1, p: { power: 1.5 },
     });
     fx.shape(ring, {
-      name: 'output', at: arrive, dur: 0.5, pos: out, size: 0.8 * F, color: 'good', color2: 'core', alpha: fall(0.3, ease.out), glow: 0.8,
+      name: 'output', at: arrive, dur: 0.5, pos: [HALF, 0, 0.18], facing: 'upright', size: 0.8 * F, color: 'good', color2: 'core', alpha: fall(0.3, ease.out), glow: 0.8,
       p: { radius: ramp(0.2, 0.95, ease.outCubic), width: ramp(0.18, 0.03, ease.out) },
     });
     fx.shape(burst, {
-      name: 'output', at: arrive, dur: 0.3, pos: out, size: ramp(0.3 * F, 0.55 * F, ease.outExpo), rot: fx.rand.angle(), color: 'good', color2: 'core',
+      name: 'output', at: arrive, dur: 0.3, pos: [HALF, 0, 0.24], size: ramp(0.3 * F, 0.55 * F, ease.outExpo), rot: fx.rand.angle(), color: 'good', color2: 'core',
       alpha: fall(0.4), glow: 0.9, p: { spikes: 8, sharp: 1.8, inner: ramp(0.4, 0.12), jitter: 0.4 },
     });
 
-    // A little shower of sparks off the output node.
+    // A 3D shower of sparks bursting off the output node.
     fx.sprites({
       name: 'shower', sprite: 'spark', at: arrive, count: fx.p.shower * fx.intensity, emit: 0.05, life: [0.3, 0.6],
-      from: { shape: 'disc', r: 0.1, at: out }, speed: [1, 2.6], drag: 3.5, size: [0.05, 0.09], aspect: [2, 3.5],
+      from: { shape: 'disc', r: 0.1, at: out }, depthOffset: p => 0.12 + (p.r[3] - 0.5) * 1.4,
+      speed: [1, 2.6], drag: 3.5, size: [0.05, 0.09], aspect: [2, 3.5],
       sizeOver: fall(0.4), alphaOver: fall(0.4), color: ['good', 'core', 'good'], glow: 1,
     });
     fx.light({ name: 'output', at: arrive, dur: 0.7, pos: out, color: 'good', radius: 3.5, intensity: bump(0.2) });

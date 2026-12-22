@@ -1,5 +1,5 @@
 import { defineEffect, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Params = 'count' | 'travel' | 'depth' | 'size' | 'bob' | 'wake' | 'reflection' | 'flame';
 
@@ -31,11 +31,11 @@ function floatCoals(fx: Fx<Params>, calm: boolean) {
     // The far bank of the ellipse is interrupted where it passes behind the coal.
     for (const near of [false, true]) {
       fx.ribbon({
-        ...band, name: 'ripples', segments: 7, color: near ? ['secondary', 'accent', 'secondary'] : ['accent', 'secondary'],
-        path: (s, u): Vec2 => {
+        ...band, space: 'ground', name: 'ripples', segments: 7, color: near ? ['secondary', 'accent', 'secondary'] : ['accent', 'secondary'],
+        path: (s, u): Vec3 => {
           const a = Math.PI * (0.06 + 0.93 * s);
           const span = p.wake * burn(u) * breadth * (1 + 0.13 * Math.sin(wave(u) + (near ? 0 : 1)));
-          return [x(u) + span * (Math.cos(a) - 0.24), y(u) + (near ? -0.21 : 0.17) * span * Math.sin(a)];
+          return [x(u) + span * (Math.cos(a) - 0.24), y(u) + (near ? -0.21 : 0.17) * span * Math.sin(a), 0.015];
         },
         width: u => (near ? 0.085 : 0.061) * burn(u), alpha: flat ? 1 : 0.88, glow: 0.28,
       });
@@ -45,30 +45,32 @@ function floatCoals(fx: Fx<Params>, calm: boolean) {
     for (let j = 0; j < 3; ++j) {
       const depth = (j + 1) / 3;
       fx.ribbon({
-        ...band, segments: 3, name: 'reflection', color: j === 0 ? ['primary', 'core', 'primary'] : ['secondary', 'primary', 'secondary'],
-        path: (s, u): Vec2 => {
+        ...band, space: 'ground', segments: 3, name: 'reflection', color: j === 0 ? ['primary', 'core', 'primary'] : ['secondary', 'primary', 'secondary'],
+        path: (s, u): Vec3 => {
           const bend = Math.sin(wave(u) + j * 2.6);
           return [x(u) + r(u) * ((s - 0.5) * (3.6 - 1.9 * depth + bend * 0.65) + 0.6 * depth * bend),
-            y(u) - p.reflection * depth * burn(u) * (1 + 0.09 * bend) + 0.024 * burn(u) * Math.sin(5 * s + wave(u))];
+            y(u) - p.reflection * depth * burn(u) * (1 + 0.09 * bend) + 0.024 * burn(u) * Math.sin(5 * s + wave(u)),
+            0.008];
         },
         close: { size: keys([0, 1], [0.23, 0.65], [0.55, 0]), alpha: keys([0, 1], [0.4, 1], [0.58, 0]) },
         width: u => r(u) * (0.71 - 0.32 * depth) * heat(u), alpha: flat ? 1 : 0.75, glow: 0.55,
       });
     }
     fx.ribbon({
-      ...band, name: 'coals', segments: 4, color: ['secondary', 'primary', 'secondary'], glow: 0.38,
-      path: (s, u) => [x(u) + (s - 0.5) * 2.5 * r(u), y(u) + r(u) * (0.41 + 0.24 * s * Math.sin(angle))],
+      ...band, space: 'ground', name: 'coals', segments: 4, color: ['secondary', 'primary', 'secondary'], glow: 0.38,
+      path: (s, u): Vec3 => [x(u) + (s - 0.5) * 2.5 * r(u), y(u) + r(u) * (0.41 + 0.24 * s * Math.sin(angle)), 0.06 * r(u)],
       width: u => 1.16 * r(u),
     });
     for (const heart of [false, true]) {
       fx.ribbon({
-        ...band, name: 'flames', segments: heart ? 4 : 6, color: heart ? ['primary', 'core', 'core'] : ['primary', 'primary', 'accent'],
+        ...band, space: 'ground', name: 'flames', segments: heart ? 4 : 6, color: heart ? ['primary', 'core', 'core'] : ['primary', 'primary', 'accent'],
         close: { size: keys([0, 1], [0.2, 0.65], [0.45, 0]), alpha: keys([0, 1], [0.29, 1], [0.48, 0]) },
         glow: heart ? 0.95 : 0.66,
-        path: (s, u): Vec2 => {
+        path: (s, u): Vec3 => {
           const t = heart ? s * 0.57 : s;
           return [x(u) + r(u) * t * (0.49 * Math.sin(wave(u) + 4 * t) - 0.72 * t),
-            y(u) + r(u) * (0.21 + tongue * t * heat(u))];
+            y(u) + r(u) * (0.21 + tongue * t * heat(u)),
+            r(u) * (0.08 + tongue * t * heat(u) * 1.45)];
         },
         width: u => r(u) * (heart ? 0.79 : 1.42), taper: s => Math.sin(Math.PI * s) ** 0.54 * (1.43 - 1.22 * s),
       });

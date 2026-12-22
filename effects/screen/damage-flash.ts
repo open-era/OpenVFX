@@ -39,6 +39,13 @@ export default defineEffect({
       colors: ['#267be6', '#4243bc', '#6aeeff', '#e3fffe'],
       params: { count: 54, width: 0.42, clearTime: 0.17 }, hitstop: 0, pitch: 1.4,
     },
+    ping: {
+      about: 'One clean aqua ring of broad edge cuts with no centre flash marks a discovery ping.',
+      colors: ['#2ec7ff', '#55e8d8', '#b8fff3', '#ffffff'],
+      params: { count: 20, width: 0.88, reach: 0.32, recovery: 0.28 },
+      parts: { flash: { off: true }, splinters: { off: true } },
+      pitch: 1.5, shake: 0.05, hitstop: 0,
+    },
   },
   build(fx) {
     const { exposure, clearTime, count, reach, width, recovery } = fx.p;

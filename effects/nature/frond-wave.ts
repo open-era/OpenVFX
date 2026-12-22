@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
 
 type Params = 'height' | 'pairs' | 'spread' | 'width' | 'curl' | 'opening' | 'pollen';
@@ -16,19 +16,22 @@ function unfold(fx: Fx<Params>, calm: boolean) {
   const end = (u: number) => 1 - ease.smooth(clamp01((u - 0.71) / 0.25));
   const open = (u: number) => ease.outCubic(clamp01(u / 0.18)) * end(u);
 
-  // The unrolled section and coiled tip share a tangent at the moving bend.
-  function stem(s: number, u: number): Vec2 {
+  // The unrolled section and coiled tip share a tangent at the moving bend, arching gracefully into z.
+  function stem(s: number, u: number): [number, number, number] {
     const w = wave(u);
     const neck = 0.13 + w * 0.87;
     const t = Math.min(s, neck);
     const bend = calm ? 0.58 : 0.58 + 0.32 * Math.sin(7 * u) * w;
     const angle = lean + bend * t;
     const r = (0.112 + 0.02 * w) * h;
-    const a = angle + p.curl * Math.max(0, s - neck);
+    const over = Math.max(0, s - neck);
+    const a = angle + p.curl * over;
     const scale = calm ? 1 : (0.45 + 0.55 * ease.out(clamp01(u / 0.27))) * Math.sqrt(end(u));
+    const swayZ = calm ? 0 : 0.08 * h * Math.sin(5 * u) * w * t;
     return [
       scale * (h * (Math.cos(lean) - Math.cos(angle)) / bend + r * (Math.cos(angle) - Math.cos(a))),
       scale * (h * (Math.sin(angle) - Math.sin(lean)) / bend + r * (Math.sin(a) - Math.sin(angle))),
+      scale * (-0.28 * h * t * t + 0.55 * r * Math.sin(p.curl * over) + swayZ),
     ];
   }
 
@@ -44,12 +47,14 @@ function unfold(fx: Fx<Params>, calm: boolean) {
       const at = 0.14 + 0.79 * f + side * 0.012;
       const length = k * p.spread * (1 - 0.68 * f ** 1.7) * fx.rand.range(0.92, 1.05);
       const unfurl = (u: number) => ease.smooth(clamp01((wave(u) - 0.76 * f - 0.02) / 0.22));
-      const leaf = (s: number, u: number): Vec2 => {
-        const [x, y] = stem(at, u);
+      const leaf = (s: number, u: number): [number, number, number] => {
+        const [x, y, z] = stem(at, u);
         const reach = s * length * unfurl(u) * (calm ? 1 : end(u));
         const angle = lean + at * (calm ? 0.58 : 0.58 + 0.32 * Math.sin(7 * u) * wave(u))
           + side * (0.26 + 1.12 * unfurl(u) - 0.52 * s - 0.22 * f);
-        return [x + reach * Math.sin(angle), y + reach * Math.cos(angle)];
+        // Cup both sides forward into a dihedral V-trough around the arched stem and curl gently toward the tips.
+        const cup = reach * unfurl(u) * (0.48 * (1 - 0.24 * f) * (1 - 0.42 * s) + 0.09 * side * Math.sin(Math.PI * f));
+        return [x + reach * Math.sin(angle), y + reach * Math.cos(angle), z + cup];
       };
       fx.ribbon({
         name: 'leaflets', dur: duration, path: leaf, segments: 10, alpha: end,
@@ -78,9 +83,10 @@ function unfold(fx: Fx<Params>, calm: boolean) {
     color: ['accent', 'primary', 'good'], glow: 0.9,
     each(mark) {
       const birth = (0.2 + 0.72 * mark.i / Math.max(1, mark.n - 1)) / duration;
-      const [x, y] = stem(0.12 + 0.72 * wave(birth) * mark.r[0], birth);
+      const [x, y, z] = stem(0.12 + 0.72 * wave(birth) * mark.r[0], birth);
       mark.x += x + (mark.r[1] - 0.5) * p.spread * wave(birth);
       mark.y += y;
+      mark.z += z + (mark.r[3]! - 0.5) * 0.72 * p.spread * wave(birth);
     },
   });
   fx.sound('rise', { volume: 0.42, pitch: 1.28 });
@@ -100,7 +106,7 @@ export default defineEffect({
   timing: 'once',
   duration,
   extent: 1.82, extentMax: 2.6, center: [0, 1.4],
-  kind: 'growth', objects: [],
+  kind: 'growth', objects: ['stem', 'leaflets', 'veins'],
   params: {
     height: { default: 2.7, min: 2.1, max: 3.2, about: 'Length of the fully opened stem.' },
     pairs: { default: 8, min: 5, max: 10, about: 'Pairs of leaves along the stem.' },
@@ -114,6 +120,23 @@ export default defineEffect({
     bracken: { about: 'A tall dense frond for a forest spring.', params: { pairs: 10, height: 3.2, width: 0.16 }, colors: ['#6ae458', '#128657', '#e4ff85'] },
     frost: { about: 'An icy fern unfolds slowly in a winter garden.', speed: 0.76, params: { spread: 1.2, pollen: 40 }, colors: ['#53ccff', '#477eea', '#d7fbff'] },
     sprout: { about: 'A short broad sprout for a minor heal.', scale: 0.75, speed: 1.32, params: { pairs: 5, width: 0.29, height: 2.1 } },
+    glass: {
+      about: 'A clear pale-blue glass fern unfurls slowly with crisp white veins and a few icy glints.',
+      colors: ['#7fe4ff', '#1c6b97', '#d4fbff', '#ffffff'],
+      speed: 0.92,
+      glow: 0.95,
+      opacity: 0.86,
+      saturation: 1.12,
+      brightness: 1.02,
+      params: { pairs: 10, width: 0.17, height: 2.85, spread: 0.95, opening: 0.54, pollen: 12 },
+      parts: {
+        stem: { opacity: 0.82, saturation: 0.95, brightness: 1.0 },
+        leaflets: { opacity: 0.68, saturation: 0.92, brightness: 1.12, glow: 0.9 },
+        veins: { colors: ['#f4feff', '#c2f4ff', '#ffffff'], opacity: 0.95, glow: 1.2 },
+        bud: { colors: '#e8fcff', glow: 1.25, size: 0.85 },
+        pollen: { sprite: 'diamond', colors: ['#ffffff', '#d9fbff', '#8fe8ff'], density: 1.1, size: 1.7, glow: 1.4 },
+      },
+    },
   },
   build(fx) { unfold(fx, false); },
   reduced(fx) { unfold(fx, true); },

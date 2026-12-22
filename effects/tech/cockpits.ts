@@ -84,6 +84,8 @@ export default defineEffect({
   id: 'tech.cockpits',
   title: 'Cockpit Glass Reflection',
   category: 'tech',
+  kind: 'echo',
+  objects: ['panel', 'glass'],
   use: 'The player looks out through a cockpit canopy or bridge window: play it centred on the window and stop it when they leave the seat.',
   find: {
     en: ['cockpit', 'canopy', 'windshield', 'reflection', 'double image', 'glass reflection', 'instrument panel', 'bridge window', 'aircraft banking'],
@@ -130,6 +132,12 @@ export default defineEffect({
     level: {
       about: 'Calm level flight: the aircraft barely rolls, so the ghost hardly slides.',
       params: { bank: 3, offset: 0.6, glare: 0.3 }, speed: 0.7,
+    },
+    recedeUp: {
+      about: 'An upright windshield whose reflection sits high and small as it recedes up the glass while the aircraft barely banks.',
+      colors: ['#9be7ff', '#173a52', '#ffffff', '#ffc46b'],
+      params: { bank: 2, offset: 0.2, ghost: 1.5, glare: 0.8, tint: 0.7, dust: 3 },
+      parts: { ghost: { offset: [0, 0.38], stretch: [0.84, 0.72], opacity: 1 } },
     },
   },
   build(fx) {

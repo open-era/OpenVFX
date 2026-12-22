@@ -22,15 +22,21 @@ function draw(fx: Builder, calm: boolean) {
     const peak = graph
       ? (0.16 + 0.84 * Math.exp(-3.6 * x * x)) * (0.4 + 0.6 * fx.rand.range(0, 1))
       : 1 - p.variation! * (0.5 + 0.5 * Math.sin(phase * 2 + start));
-    const point = (s: number, u: number): [number, number] => {
+    const point = (s: number, u: number): [number, number, number] => {
       const r = size * shrink(u);
       if (graph) {
         const pulse = calm ? 1 : 0.86 + 0.14 * Math.cos(i * 2.4 - u * 19);
-        return [size * x, r * peak * (2 * s - 1) * pulse];
+        const rise = (2 * s - 1) * pulse;
+        // A ridge of leaning fins: each bar tilts toward the viewer with its height and sits on a wave in depth.
+        const z = r * 0.36 * (rise * (0.5 + 0.5 * Math.cos(x * 2.1)) + 0.42 * Math.sin(x * 1.9 + 0.3));
+        return [size * x, r * peak * rise, z];
       }
       const angle = phase + turn(u);
       const distance = r * (p.gap! + (1 - p.gap!) * peak * s);
-      return [Math.cos(angle) * distance, Math.sin(angle) * distance];
+      // The dial cups toward the viewer and ripples around its rim, so the spinning tips and their
+      // curling trails sweep through depth and the ring has real body from every side.
+      const z = distance * 0.46 * (0.55 + 0.45 * Math.cos(angle * 2));
+      return [Math.cos(angle) * distance, Math.sin(angle) * distance, z];
     };
 
     // Trace the actual tip at earlier ages, reeling in the last arc as the bars close.

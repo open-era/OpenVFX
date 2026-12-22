@@ -29,9 +29,9 @@ const plume = (calm: boolean) => (fx: Fx<Controls>) => {
       name, sprite: name === 'powder' ? 'mote' : 'shard',
       rate: rate * fraction * fx.intensity, life: [2.72, 3],
       from: { shape: 'box', w: scatter * radius * 1.8, h: 0.19, at: [side * r, 0] },
-      // A distant lateral target gives a projected helix without rotating the
-      // gravity vector. The small pull leaves the draft and wind in control.
+      // A distant lateral target gives x = side * r * cos(theta) without rotating gravity; depthOffset supplies the z sine wave for a true 3D helix.
       pull: { to: [-15 * side * r, 0], over: u => (1 - Math.cos(angular * 3 * u)) / 16 },
+      depthOffset: (pt) => side * r * Math.sin(angular * 3 * pt.u) + (pt.r[3]! - 0.5) * scatter * radius * 0.9,
       gravity: -3.2 * lift * speed * (calm ? 0.68 : 1), drag: 2.6,
       wobble: { amp: 0.018 * tumble, freq: 0.83 },
       rot: [-Math.PI, Math.PI], spin: [-tumble, tumble],

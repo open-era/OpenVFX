@@ -45,11 +45,15 @@ export default defineEffect({
     const calm = fx.reduced;
     const reveal = (u: number) => ease.smooth(clamp01(Math.min(u / 0.1, (0.963 - u) / 0.105)));
     const dip = (u: number) => sag + (calm ? 0 : 0.038 * Math.sin(phase + 10 * Math.PI * u) * Math.sin(Math.PI * u));
-    fx.shape(muleSpan, {
-      name: 'bridge', dur: fx.duration, size: [u => span * reveal(u), u => 2 * reveal(u)],
-      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-      p: { sag: dip, span, rail, boards: Math.round(span * 6) },
-    });
+    const halfWidth = 0.32 * size;
+    const bridgeP = { sag: dip, span, rail, boards: Math.round(span * 6) };
+    const bridgeSize: [((u: number) => number), ((u: number) => number)] = [u => span * reveal(u), u => 2 * reveal(u)];
+    for (const z of [-halfWidth, halfWidth]) {
+      fx.shape(muleSpan, {
+        name: 'bridge', dur: fx.duration, size: bridgeSize, pos: [0, 0, z], facing: 'upright',
+        color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: bridgeP,
+      });
+    }
     for (let i = 0; i < n; i++) {
       const offset = fx.rand.angle();
       const height = size * (0.97 + 0.044 * Math.sin(offset));
@@ -61,16 +65,20 @@ export default defineEffect({
       const radius = (u: number) => height * ease.smooth(clamp01((reach - Math.abs(x(u))) / (0.93 * height))) * reveal(u);
       const anchorX = (u: number) => Math.min(reach, Math.max(-reach, x(u))) * reveal(u);
       const deck = (u: number) => (-0.63 + dip(u) * t(u) ** 2) * reveal(u);
-      const pos = (u: number, y: number): [number, number] => [anchorX(u) - y * Math.sin(angle(u)), deck(u) + y * Math.cos(angle(u))];
+      const pos = (u: number, y: number, z = 0): [number, number, number] => [anchorX(u) - y * Math.sin(angle(u)), deck(u) + y * Math.cos(angle(u)), z];
+      const packRot = (u: number) => angle(u) + (calm ? 0 : 0.065 * Math.sin(step(u)));
+      fx.shape(muleCargo, {
+        name: 'packs', dur: fx.duration, size: radius, pos: u => pos(u, (0.78 + bob(u)) * radius(u), -0.15 * radius(u)),
+        rot: packRot, facing: 'upright', color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { load },
+      });
       fx.shape(packMule, {
-        name: 'mules', dur: fx.duration, size: radius, pos: u => pos(u, 0.78 * radius(u)), rot: angle,
-        color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+        name: 'mules', dur: fx.duration, size: radius, pos: u => pos(u, 0.78 * radius(u), 0), rot: angle,
+        facing: 'upright', color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
         p: { beat: step, bob, stride: calm ? 0.08 : 0.19 },
       });
       fx.shape(muleCargo, {
-        name: 'packs', dur: fx.duration, size: radius, pos: u => pos(u, (0.78 + bob(u)) * radius(u)),
-        rot: u => angle(u) + (calm ? 0 : 0.065 * Math.sin(step(u))),
-        color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { load },
+        name: 'packs', dur: fx.duration, size: radius, pos: u => pos(u, (0.78 + bob(u)) * radius(u), 0.15 * radius(u)),
+        rot: packRot, facing: 'upright', color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { load },
       });
       const crossing = 0.5 + (i - (n - 1) * 0.5) * gap * pace / travel;
       for (const beat of [-0.5, 0.5]) {

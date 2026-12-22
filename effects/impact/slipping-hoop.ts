@@ -1,5 +1,5 @@
 import { defineEffect, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { burst } from '../../shapes/basic.ts';
 
 type Controls = 'radius' | 'thickness' | 'count' | 'tilt' | 'slip' | 'release' | 'shine' | 'scuff';
@@ -26,8 +26,14 @@ function draw(fx: Fx<Controls>, calm: boolean) {
   for (let j = 0; j < 3; j++) {
     fx.ribbon({
       name: 'scuff', dur, segments: 10, color: j === 1 ? 'accent' : 'primary',
-      path: (s, u) => [pose(u, 0, 0, 0, true)[0] - r * p.scuff * (1 - s) * (1 - 0.22 * j),
-        floor + r * (j - 1) * (0.035 + 0.11 * (1 - s)) - r * (0.06 + 0.06 * (1 - s))],
+      path: (s, u) => {
+        const hit = pose(u, 0, 0, 0, true);
+        return [
+          hit[0] - r * p.scuff * (1 - s) * (1 - 0.22 * j),
+          floor + r * (j - 1) * (0.035 + 0.11 * (1 - s)) - r * (0.06 + 0.06 * (1 - s)),
+          hit[2] + r * (j - 1) * 0.09 * (1 - s * 0.4),
+        ];
+      },
       width: u => {
         const t = smooth((u - p.release) / 0.53);
         return r * (j === 1 ? 0.09 : 0.05) * 4 * t * (1 - t);
@@ -38,7 +44,8 @@ function draw(fx: Fx<Controls>, calm: boolean) {
 
   // Rotate a foreshortened circle, then solve for its lowest point. The hoop
   // rocks against that tangent instead of floating as its projected height changes.
-  function pose(u: number, i: number, a: number, bevel = 0, contact = false): Vec2 {
+  // Restore the matching z depth from ratio so the hoop genuinely tips in 3D; 2D ignores z.
+  function pose(u: number, i: number, a: number, bevel = 0, contact = false): Vec3 {
     const t = (u - p.release) / 0.39;
     const lean = smooth(t + 0.62);
     const wobble = Math.sin(10 * t) * Math.exp(-3 * Math.max(0, t)) * smooth(t + 0.16);
@@ -52,9 +59,12 @@ function draw(fx: Fx<Controls>, calm: boolean) {
     // Inner hoops turn about the outer hoop's centre, not separate tangents.
     const height = radius * Math.hypot(Math.sin(base), tilt * Math.cos(base));
     if (contact) a = Math.atan2(-ratio * c, -s);
-    const x = radius * (1 - i * 0.265) * Math.cos(a);
-    const y = radius * (1 - i * 0.265) * ratio * Math.sin(a);
-    return [slide(u) + c * x - s * y, floor + height + s * x + c * y + bevel * radius];
+    const ringR = radius * (1 - i * 0.265);
+    const x = ringR * Math.cos(a);
+    const y = ringR * ratio * Math.sin(a);
+    const zScale = Math.sqrt(Math.max(0, 1 - Math.min(1, ratio * ratio)));
+    const z = -ringR * zScale * Math.sin(a) + (i - (n - 1) * 0.5) * 0.08 * radius + bevel * 0.45 * radius;
+    return [slide(u) + c * x - s * y, floor + height + s * x + c * y + bevel * radius, z];
   }
 
   for (let i = n - 1; i >= 0; i--) {

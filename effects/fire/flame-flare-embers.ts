@@ -419,6 +419,28 @@ export default defineEffect({
         sparks: { offset: [0, 0.75], stretch: [1, 0.78] },
       },
     },
+    blackoutEmbers: {
+      about: 'Glowing embers fall across a dimming stage as a dark multiplying smoke veil spreads and the warm flare light fades.',
+      colors: ['#bc4a16', '#64200e', '#f6a83e', '#ffd998'],
+      glow: 0.78,
+      intensity: 1.1,
+      light: 0.15,
+      params: { flare: 0.95, flarePulse: 0.75, embers: 1.55, dust: 2.1, sparks: 0.6, fallSpeed: 0.78, wind: 0.15, spread: 1.4, emberSize: 1.1 },
+      parts: {
+        flare: { blend: 'multiply', colors: ['#614836', '#3e2c20', '#755848'], opacity: 0.74 },
+        dust: { blend: 'multiply', colors: ['#4a3523', '#281b12'], size: 1.7, opacity: 0.56 },
+      },
+    },
+    pineNeedleFall: {
+      about: 'Glowing green-gold pine needles and fine luminous dust tumble and drift slowly downward with no upright flame.',
+      colors: ['#4fbf3e', '#1a6b3a', '#a6f062', '#d8ff8a'],
+      glow: 1.35,
+      intensity: 1.2,
+      light: 0.35,
+      shapes: { shard: 'drop', spark: 'drop' },
+      params: { flare: 0, embers: 2.1, dust: 0.85, sparks: 1.3, fallSpeed: 0.5, wind: 0.3, spread: 1.4, emberSize: 0.95 },
+      parts: { flare: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

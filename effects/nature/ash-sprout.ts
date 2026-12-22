@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { ashBanks } from '../../shapes/ash-sprout.ts';
 
 const step = (t: number) => ease.smooth(clamp01(t));
@@ -49,21 +49,25 @@ export default defineEffect({
     const dur = fx.duration;
     const weight = Math.pow(fx.intensity, 0.25);
     const lean = fx.rand.sign() * fx.rand.range(0.12, 0.22);
+    const leanZ = fx.rand.sign() * fx.rand.range(0.18, 0.34);
     const calm = fx.reduced ? 0.55 : 1;
     const rise = (u: number) => step((u - 0.07) / growth);
     const leave = (u: number) => 1 - step((u - 0.76) / 0.21);
     const shoot = (u: number) => leave(u) * rise(u);
     const alpha = (u: number) => step(shoot(u) * (1 + 2 * fx.look.solid));
-    const stem = (s: number, u: number): Vec2 => [
-      lean * shoot(u) * (s * s - 0.66 * Math.sin(Math.PI * s)), height * shoot(u) * s,
+    const stem = (s: number, u: number): Vec3 => [
+      lean * shoot(u) * (s * s - 0.66 * Math.sin(Math.PI * s)),
+      height * shoot(u) * s,
+      leanZ * shoot(u) * (s * s - 0.35 * Math.sin(Math.PI * s)),
     ];
-    // Roots run just under the ash and remain exposed after the banks disperse.
+    // Roots spread radially across depth beneath the parting ash and remain exposed after it disperses.
     for (const side of [-1, 1]) {
       const reach = radius * clearing * fx.rand.range(0.74, 0.92);
       fx.ribbon({
         name: 'roots', dur, alpha, segments: 14, head: 1, tail: 0,
         path: (s, u) => [side * reach * s * shoot(u),
-          -depth * shoot(u) * (0.27 * s + 0.09 * Math.sin(2 * Math.PI * s))],
+          -depth * shoot(u) * (0.27 * s + 0.09 * Math.sin(2 * Math.PI * s)),
+          -side * reach * 0.48 * Math.sin(Math.PI * 0.6 * s) * shoot(u)],
         width: u => 0.18 * weight * shoot(u), taper: s => (1 - s) ** 1.2,
         color: ['primary', 'secondary', 'secondary'], glow: 0,
       });
@@ -74,18 +78,22 @@ export default defineEffect({
       color: ['secondary', 'primary', 'accent'], glow: 0.05,
     });
 
-    // Each blade starts furled against the stem, then swings away from its own node.
-    for (const [node, side, length, reach, delay] of [
-      [0.62, -1, 0.94, 1.24, 0.26], [0.79, 1, 1.06, 1.1, 0.43], [1, -1, 0.66, 0.38, 0.7],
+    // Each blade unfurls radially around the 3D stem from its own node.
+    for (const [node, side, length, reach, delay, zDir] of [
+      [0.62, -1, 0.94, 1.24, 0.26, 0.68], [0.79, 1, 1.06, 1.1, 0.43, -0.64], [1, -1, 0.66, 0.38, 0.7, 0.5],
     ] as const) {
       const spread = reach * fx.rand.range(0.93, 1.06);
       const open = (u: number) => step((u - 0.07 - growth * delay) / (growth * 0.64));
       const size = (u: number) => length * shoot(u) * (0.18 + 0.82 * open(u));
-      const fold = (s: number, u: number): Vec2 => {
-        const [x, y] = stem(node, u);
+      const fold = (s: number, u: number): Vec3 => {
+        const [x, y, z] = stem(node, u);
         const angle = spread * (1 - 0.8 * calm * (1 - open(u)));
         const r = blade * size(u) * s;
-        return [x + side * r * Math.sin(angle), y + r * (Math.cos(angle) + 0.73 * (1 - s))];
+        return [
+          x + side * r * Math.sin(angle),
+          y + r * (Math.cos(angle) + 0.73 * (1 - s)),
+          z + zDir * blade * size(u) * Math.sin(angle) * (0.76 * s + 0.16 * Math.sin(Math.PI * s)),
+        ];
       };
       const taper = (s: number) => Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.78) * (1.21 - 0.45 * s);
       const width = (u: number) => breadth * weight * size(u) * (node === 1 ? 1.26 : 1);
@@ -101,12 +109,18 @@ export default defineEffect({
 
     const split = (u: number) => step((u - 0.12) / (growth * 1.12));
     const ashLife = (u: number) => step(u / 0.07) * (1 - step((u - 0.69) / 0.17));
-    fx.shape(ashBanks, {
-      name: 'ash', dur, size: [u => radius * 1.15 * ease.outCubic(clamp01(u / 0.09)), u => depth * ashLife(u)],
-      color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
-      p: { gap: u => clearing * split(u), grain: fx.rand.range(16, 23), grey: fx.recoloured('ash') ? 0 : 1,
-        wear: u => step((u - 0.57) / 0.28) },
-    });
+    // Layer three tight upright ash slices so the parting powder bed has physical thickness in 3D.
+    const ashGrain = fx.rand.range(16, 23);
+    const ashGrey = fx.recoloured('ash') ? 0 : 1;
+    for (const zOff of [-0.14, 0, 0.14]) {
+      fx.shape(ashBanks, {
+        name: 'ash', dur, pos: [0, 0, zOff * depth], facing: 'upright',
+        size: [u => radius * 1.15 * ease.outCubic(clamp01(u / 0.09)), u => depth * ashLife(u)],
+        color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
+        p: { gap: u => clearing * split(u), grain: ashGrain, grey: ashGrey,
+          wear: u => step((u - 0.57) / 0.28) },
+      });
+    }
     const grey = !fx.recoloured('flakes');
     for (const side of [-1, 1]) {
       fx.sprites({
@@ -116,6 +130,7 @@ export default defineEffect({
         drag: 1.15, gravity: 4.8 * calm, life: [0.42, 0.77], spin: [-7 * calm, 7 * calm],
         size: [0.046, 0.099], aspect: [1, 1.65], sizeOver: u => 1 - step((u - 0.35) / 0.65),
         color: ['core', 'primary', 'secondary'], glow: 0,
+        depthOffset: (p) => (p.r[3] - 0.5) * (depth * 0.9 + 1.45 * ease.out(p.u)),
         each(p) {
           if (!grey) return;
           const tone = 0.3 * p.rgb[0] + 0.59 * p.rgb[1] + 0.11 * p.rgb[2];

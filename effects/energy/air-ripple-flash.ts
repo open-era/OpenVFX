@@ -44,6 +44,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(colorFlash, {
     name: 'flash',
+    facing: 'upright',
     dur: flashDur,
     size: flashR * (1.1 + 0.14 * Math.min(1.8, flashAmp)),
     rot: fx.rand.angle(),
@@ -90,6 +91,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   fx.shape(airRipple, {
     name: 'ripples',
+    facing: 'floor',
+    pos: [0, 0, 0],
     at: 0.015,
     dur: waveDur,
     size: quad,
@@ -132,6 +135,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const echoDur = calm ? 0.4 : 0.38;
   fx.shape(airRipple, {
     name: 'echoRing',
+    facing: 'floor',
+    pos: [0, 0, 0],
     at: 0.09,
     dur: echoDur,
     size: quad * 0.76,
@@ -167,6 +172,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.07,
       life: [0.16, 0.29],
       from: { shape: 'ring', r: R * 0.26 },
+      depth: R * 0.85,
+      depthOffset: p => (p.r[2] - 0.5) * R * 0.9,
       speed: [topSpeed * 0.62, topSpeed],
       drag: 4.6,
       size: [0.075, 0.13],
@@ -189,6 +196,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.1,
       life: [0.2, 0.34],
       from: { shape: 'disc', r: R * 0.72 },
+      depth: R * 0.9,
+      depthOffset: p => (p.r[2] - 0.5) * R * 0.9,
       speed: [R * 0.28, R * 0.7],
       drag: 3.4,
       gravity: calm ? -1.6 : -3.6,

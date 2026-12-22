@@ -93,12 +93,12 @@ export default defineEffect({
     // Where it leaves the grid: a quick ring around the slot, while the tile is still standing in it.
     if (flat) {
       fx.shape(solidRing, {
-        name: 'ring', dur: flight * 0.11, size: tile * 1.8, color: 'accent', color2: 'primary', glow: 0,
+        name: 'ring', facing: 'upright', dur: flight * 0.11, size: tile * 1.8, color: 'accent', color2: 'primary', glow: 0,
         p: { radius: ramp(0.55, 0.9, ease.outCubic), width: ramp(0.14, 0) },
       });
     } else {
       fx.shape(ring, {
-        name: 'ring', dur: flight * 0.14, size: tile * 1.8, color: 'accent', color2: 'primary', alpha: fall(0.2), glow: 0.7,
+        name: 'ring', facing: 'upright', dur: flight * 0.14, size: tile * 1.8, color: 'accent', color2: 'primary', alpha: fall(0.2), glow: 0.7,
         p: { radius: ramp(0.55, 0.9, ease.outCubic), width: ramp(0.14, 0.02) },
       });
     }
@@ -112,39 +112,48 @@ export default defineEffect({
     });
     fx.sprites({
       name: 'motes', sprite: 'mote', dur: flight, rate: fx.p.motes * fx.intensity, life: [0.2, 0.45], from: { shape: 'disc', r: tile * 0.5 },
+      depth: tile * 0.9, depthOffset: p => (p.r[3] - 0.5) * 0.55 * (1 + p.u),
       speed: [0.2, 1.1], size: [0.06, 0.12], sizeOver: fall(0.2), color: ['accent', 'primary', 'secondary', 'core'], glow: 1, world: true,
     });
-    fx.shape(thumbnail, {
-      name: 'tile', dur: flight, size, rot: (u) => fx.p.tilt * Math.sin(u * 4.5) * (1 - 0.4 * u),
-      color: 'core', color2: 'primary', color3: 'secondary', glow: 0.5, p: { round: fx.p.round * 2 },
-    });
+    // Stack upright thumbnail slices behind the front face so the flying tile reads as a solid card in 3D.
+    const tileRot = (u: number) => fx.p.tilt * Math.sin(u * 4.5) * (1 - 0.4 * u);
+    for (const [z, glowAmount] of [[-0.26, 0], [-0.185, 0], [-0.11, 0], [-0.035, 0], [0.04, 0.5]] as const) {
+      fx.shape(thumbnail, {
+        name: 'tile', facing: 'upright', pos: u => [0, 0, z * size(u)],
+        dur: flight, size, rot: tileRot,
+        color: 'core', color2: 'primary', color3: 'secondary', glow: glowAmount, p: { round: fx.p.round * 2 },
+      });
+    }
 
     // Landing at the cart: a ring pops, a soft light blooms and sparks fly off.
     const land = { at: flight };
     const pop = fx.p.pop;
     if (flat) {
       fx.shape(solidRing, {
-        ...land, name: 'ring', dur: 0.3, size: 1.3 * pop, color: 'accent', color2: 'core', glow: 0,
+        ...land, name: 'ring', facing: 'upright', dur: 0.3, size: 1.3 * pop, color: 'accent', color2: 'core', glow: 0,
         p: { radius: ramp(0.15, 0.92, ease.outCubic), width: ramp(0.22, 0) },
       });
     } else {
       fx.shape(ring, {
-        ...land, name: 'ring', dur: 0.3, size: 1.3 * pop, color: 'accent', color2: 'core', alpha: fall(0.2), glow: 0.8,
+        ...land, name: 'ring', facing: 'upright', dur: 0.3, size: 1.3 * pop, color: 'accent', color2: 'core', alpha: fall(0.2), glow: 0.8,
         p: { radius: ramp(0.15, 0.92, ease.outCubic), width: ramp(0.22, 0.02) },
       });
     }
     if (soft) {
       fx.shape(glow, {
-        ...land, name: 'ring', dur: 0.26, size: ramp(0.6 * pop, 1.5 * pop, ease.outCubic), color: 'primary', color2: 'secondary',
+        ...land, name: 'ring', facing: 'upright', pos: [0, 0, -0.06],
+        dur: 0.26, size: ramp(0.6 * pop, 1.5 * pop, ease.outCubic), color: 'primary', color2: 'secondary',
         alpha: keys([0, 0.7], [1, 0]), glow: 1, p: { power: 2 },
       });
     }
     fx.sprites({
       ...land, name: 'sparks', sprite: 'spark', count: fx.p.sparks * fx.intensity, life: [0.2, 0.42], speed: [2.5 * pop, 6.5 * pop], drag: 6,
+      depth: 0.8 * pop, depthOffset: p => (p.r[3] - 0.5) * 1.4 * pop * p.u,
       size: [0.06, 0.1], aspect: [2.5, 4.5], sizeOver: fall(0.3), color: ['core', 'accent', 'primary', 'secondary'], glow: 1,
     });
     fx.sprites({
       ...land, name: 'motes', sprite: 'mote', count: 5 * fx.intensity, life: [0.3, 0.5], speed: [0.5, 1.6], drag: 3, gravity: -0.6,
+      depth: 0.5 * pop, depthOffset: p => (p.r[3] - 0.5) * 0.9 * pop * p.u,
       size: [0.06, 0.1], sizeOver: bump(0.2), color: ['accent', 'primary'], glow: 1,
     });
     fx.light({ ...land, name: 'light', dur: 0.3, color: 'primary', intensity: fall(0.2), radius: 2 });

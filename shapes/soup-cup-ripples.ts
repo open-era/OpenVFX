@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const soupCup = defineShape({
   name: 'soup-cup-ceramic',
   about: 'A flared earthenware cup with an open loop handle, a dipped stripe and a rolled lip.',
-  params: { tilt: 0.57, depth: 0.38 },
+  params: { tilt: 0.57, depth: 0.38, part: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float t = p_tilt;
   float h = p_depth;
@@ -15,13 +15,21 @@ export const soupCup = defineShape({
   float wall = abs(uv.x) - (0.67 - 0.14*y*y);
   float base = length(vec2(uv.x, min(uv.y+h,0.0)/(t*0.84))) - 0.53;
   float bowl = min(lip, max(uv.y, uv.y < -h ? base : wall));
-  float d = min(bowl,handle);
   float sweep = uv.y + t*0.84*sqrt(max(0.0, 0.53*0.53 - uv.x*uv.x*0.68));
   float side = 1.0 - smoothstep(0.03,0.69,abs(uv.x+0.21));
   vec3 ceramic = mix(c1,c0,0.15+0.84*side);
   ceramic = mix(ceramic,c2,0.74*fillw(abs(sweep+h*0.64)-0.021,0.05));
   ceramic = mix(ceramic,c2,0.44*fillw(abs(uv.x+0.375+uv.y*0.12)-0.039,0.08));
   vec3 handleColor = mix(c1,c0,smoothstep(-0.09,0.14,grip.y));
+  if (p_part > 2.5) {
+    vec3 shell = mix(c1, ceramic, 0.42);
+    return vec4(shell * 0.88, fillw(bowl, 0.16));
+  }
+  if (p_part > 1.5) return vec4(inked(handleColor, handle*2.3), fillw(handle, 0.16));
+  vec3 bowlRgb = mix(ceramic,c1,fillw(lip-0.008,0.05));
+  bowlRgb = mix(bowlRgb,mix(c0,c2,0.78+0.2*uv.x),fillw(abs(lip+0.043)-0.031,0.06));
+  if (p_part > 0.5) return vec4(inked(bowlRgb, bowl*2.3), fillw(bowl, 0.16));
+  float d = min(bowl,handle);
   vec3 rgb = mix(handleColor,ceramic,fillw(bowl,0.12));
   rgb = mix(rgb,c1,fillw(lip-0.008,0.05));
   rgb = mix(rgb,mix(c0,c2,0.78+0.2*uv.x),fillw(abs(lip+0.043)-0.031,0.06));

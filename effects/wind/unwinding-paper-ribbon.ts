@@ -127,6 +127,11 @@ export default defineEffect({
       params: { count: 2, length: 4.5, unroll: 0.66, flutter: 0.77, curl: 0.66, pace: 2.6 },
       colors: ['#66d6b2', '#334981', '#99b4ff'],
     },
+    pinkMintCurls: {
+      about: 'Two open pink and mint curls unfurl side by side with soft rippling tails.',
+      params: { count: 2, length: 3.8, width: 0.34, curl: 0.62, flutter: 0.58, waves: 1.32, pace: 2.9, unroll: 0.62 },
+      speed: 0.95, colors: ['#ff66c4', '#7cead0', '#b8f7e4'],
+    },
   },
   build(fx) { paper(fx, false); },
   reduced(fx) { paper(fx, true); },

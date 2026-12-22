@@ -9,11 +9,17 @@ function illuminate(fx: Fx<Params>, calm: boolean) {
   const phase = fx.rand.angle();
   const turn = fx.rand.range(-0.12, 0.12);
   const opening = keys([0, 0], [0.11, size], [0.67, size], [0.91, 0]);
-  fx.shape(wovenCloth, {
-    name: 'cloth', dur: 1.65, size: opening, rot: turn,
-    color: 'secondary', color2: 'primary', color3: 'accent',
-    p: { folds, phase, weave },
-  });
+  // Lay the woven cloth on the floor with slight slab thickness and raise the expanding ripple crests above it.
+  for (let i = 0; i < 4; i++) {
+    const top = i === 3;
+    fx.shape(wovenCloth, {
+      name: 'cloth', space: 'ground', pos: u => [0, 0, (0.015 + i * 0.021) * opening(u)],
+      dur: 1.65, size: opening, rot: turn,
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      ...(top ? {} : { glow: 0 }),
+      p: { folds, phase, weave },
+    });
+  }
 
   const n = Math.round(count);
   for (let i = 0; i < n; i++) {
@@ -21,8 +27,10 @@ function illuminate(fx: Fx<Params>, calm: boolean) {
     const end = reach * (1 - 0.31 * f);
     const at = 0.08 + spacing * f;
     fx.shape(clothWave, {
-      name: i === 0 ? 'crest' : 'echoes',
-      at, dur: 0.91, size: u => opening((at + 0.91 * u) / 1.65), rot: turn,
+      name: i === 0 ? 'crest' : 'echoes', space: 'ground',
+      at, dur: 0.91, size: u => opening((at + 0.91 * u) / 1.65),
+      pos: u => [0, 0, (0.1 + 0.09 * (1 - f * 0.5) * (1 - 0.45 * u)) * opening((at + 0.91 * u) / 1.65)],
+      rot: turn,
       color: i === 0 ? 'primary' : 'accent', color2: 'secondary',
       color3: 'core', glow: 0.52, alpha: fade(0.09, 0.36),
       p: {
@@ -122,6 +130,17 @@ export default defineEffect({
       },
       speed: 1.4, glow: 0.48, stretch: [0.96, 1.1],
       params: { folds: 0.16, weave: 30, radius: 1.85, width: 0.09, spacing: 0.23, count: 4, reach: 0.66 },
+    },
+    silkCocoon: {
+      about: 'A taut ivory silk shell answers a touch with three soft golden ripples spreading from the touch point.',
+      colors: ['#fff4dc', '#efdcb8', '#ffdf9e', '#ffffff'],
+      parts: {
+        cloth: { colors: ['#fffdf6', '#f0dfbf', '#ffe9bd'], brightness: 1.06, glow: 0.2 },
+        crest: { brightness: 1.1, colors: ['#fff6e0', '#edd19b', '#ffe7b4', '#ffffff'] },
+        echoes: { brightness: 0.86, glow: 0.55 },
+      },
+      speed: 1.15, glow: 0.55, stretch: [1.14, 0.88],
+      params: { folds: 0.26, weave: 34, radius: 1.8, width: 0.058, spacing: 0.24, count: 3, reach: 0.64 },
     },
   },
   build(fx) { illuminate(fx, false); },

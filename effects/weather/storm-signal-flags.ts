@@ -265,6 +265,8 @@ export default defineEffect({
   id: 'weather.storm-signal-flags',
   title: 'Storm Signal Flags',
   category: 'weather',
+  kind: 'strips',
+  objects: ['harbourMast', 'signalFlags'],
   source: 'storm-signal-flags/ostrin-pole-hoist-ripple',
   use: 'Square harbour storm-signal flags climb a wooden quay pole one hoist at a time with a cloth ripple, then snap open wide at the brass masthead in a sweeping gust and spray; play for storm warnings, weather shifts or harbour alerts.',
   find: {
@@ -341,6 +343,18 @@ export default defineEffect({
       colors: ['#6c7cff', '#1f2041', '#48e5ff'],
       glow: 1.25,
       params: { snapGleam: 1.7, gustReach: 1.95, mistCount: 26 },
+    },
+    rooftopSnap: {
+      about: 'A single vermilion signal flag whipped up a tall pole and snapping open in one long dry gust with a bright fold gleam and no sea spray.',
+      colors: ['#e04b32', '#2a211f', '#fff1d6'],
+      params: { flagCount: 1, hoistSpeed: 1.75, rippleWidth: 1.9, mastScale: 1.6, gustReach: 2.2, snapGleam: 1.9, sprayAmount: 0, mistCount: 0 },
+    },
+    windblownPole: {
+      about: 'A bare tall harbour signal pole with no flags, its halyard shivering in long cold wind gusts as the bright brass masthead glints.',
+      colors: ['#b8cbd8', '#243440', '#ffe08a'],
+      glow: 1.05,
+      params: { flagCount: 1, hoistSpeed: 0.55, rippleWidth: 1.85, mastScale: 1.65, gustReach: 2.2, snapGleam: 2.0, sprayAmount: 0, mistCount: 26 },
+      parts: { signalFlags: { off: true }, harbourMast: { glow: 1.35, brightness: 1.05 } },
     },
   },
   build(fx) {

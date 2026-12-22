@@ -1,12 +1,12 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 
 // A scroll starts upright and winds towards its own centre. The radius decays
 // with angle so the growing end never crosses the previous turn.
-function scroll(x: number, y: number, sign: number, radius: number, turns: number, t: number): Vec2 {
+function scroll(x: number, y: number, z: number, sign: number, radius: number, turns: number, t: number, zDir = 1): Vec3 {
   const a = t * turns * TAU;
   const r = radius * Math.exp(-0.2 * a);
-  return [x + sign * (radius - r * Math.cos(a)), y + r * Math.sin(a)];
+  return [x + sign * (radius - r * Math.cos(a)), y + r * Math.sin(a), z + zDir * radius * 0.32 * Math.sin(a * 0.7)];
 }
 
 export default defineEffect({
@@ -42,15 +42,16 @@ export default defineEffect({
     const dur = fx.duration - 0.18;
     const close = (u: number, start: number) => 1 - ease.inOut(clamp01((u - start) / (0.98 - start)));
     const time = (u: number) => Math.min(u * dur / growth, fx.reduced ? 1 : close(u, 0.82));
-    const trunk = (s: number): Vec2 => {
+    const trunk = (s: number): Vec3 => {
       const f = Math.min(1, s / 0.76);
       const x = bend * Math.sin(f * TAU) + 0.08 * side * f;
-      return s <= 0.76 ? [x, height * f] : scroll(x, height, -side, 0.27, turns, (s - 0.76) / 0.24);
+      const z = bend * 0.9 * (Math.cos(f * TAU) - 1);
+      return s <= 0.76 ? [x, height * f, z] : scroll(x, height, z, -side, 0.27, turns, (s - 0.76) / 0.24, side);
     };
 
     // Every offshoot has a start on its parent's growth clock, not a free
     // animation delay. Its bud opens only once the parent reaches the node.
-    const shoot = (path: (s: number) => Vec2, start: number, span: number, w: number, main: boolean) => {
+    const shoot = (path: (s: number) => Vec3, start: number, span: number, w: number, main: boolean) => {
       const head = (u: number) => clamp01((time(u) - start) / span);
       const thick = (u: number) => w * ease.outCubic(clamp01(head(u) * 6)) * close(u, fx.reduced ? 0.82 : 0.91);
       const taper = (s: number) => (1 - 0.48 * s) * (1 - 0.66 * s ** 12);
@@ -68,17 +69,17 @@ export default defineEffect({
       if (main) fx.ribbon({ name: 'sap', dur, path: sample, head: progress, tail: 0, segments,
         width: u => 0.29 * thick(u), taper, color: ['primary', 'accent', 'core'], glow: 0.36 });
     };
-    const leaf = (x: number, y: number, sign: number, start: number, length: number, angle: number) => {
+    const leaf = (x: number, y: number, z: number, sign: number, start: number, length: number, angle: number, zDir = 1) => {
       const open = (u: number) => ease.outCubic(clamp01((time(u) - start) / 0.19)) * close(u, 0.81);
-      const path = (s: number, u: number): Vec2 => {
+      const path = (s: number, u: number): Vec3 => {
         const f = open(u);
         const a = angle + (fx.reduced ? 0 : 0.56 * (1 - f)) + 0.32 * (1 - s);
-        return [x + sign * length * f * s * Math.cos(a), y + length * f * s * Math.sin(a)];
+        return [x + sign * length * f * s * Math.cos(a), y + length * f * s * Math.sin(a), z + zDir * length * 0.42 * f * s];
       };
       fx.ribbon({ name: 'leaves', dur, segments: 6, path, head: 1, tail: 0,
         width: u => length * 0.47 * open(u), taper: s => Math.sin(Math.PI * s) ** 0.8,
         color: ['secondary', 'primary', 'accent'], glow: 0.08 });
-      if (length >= leafSize * 0.8) fx.ribbon({ name: 'veins', dur, segments: 3, path, head: 0.87, tail: 0,
+      if (length >= leafSize * 0.8) fx.ribbon({ name: 'veins', dur, segments: 3, path: (s, u) => { const p = path(s, u); return [p[0], p[1], p[2] + 0.012]; }, head: 0.87, tail: 0,
         width: u => length * 0.072 * open(u), taper: s => 1 - s, color: ['accent', 'core'], glow: 0.22 });
     };
 
@@ -87,35 +88,38 @@ export default defineEffect({
       const f = i / (n - 1);
       const sign = i % 2 === 0 ? side : -side;
       const node = 0.115 + 0.45 * f + fx.rand.range(-0.018, 0.018);
-      const [x, y] = trunk(node);
+      const [x, y, z] = trunk(node);
       const reach = spread * (1 - 0.4 * f) * fx.rand.range(0.9, 1.07);
       const rise = height * (0.29 - f * 0.105) * fx.rand.range(0.86, 1.11);
       const radius = fx.rand.range(0.165, 0.235) * (1 - f * 0.22);
+      const zReach = Math.sin(i * 1.9 + 0.6) * spread * 0.52 * (1 - 0.35 * f);
+      const zDir = zReach >= 0 ? 1 : -1;
       const start = 0.94 * node;
       const span = 0.57 - 0.17 * f;
-      const runner = (s: number): Vec2 => {
-        if (s > 0.63) return scroll(x + sign * reach, y + rise, -sign, radius, turns, (s - 0.63) / 0.37);
+      const runner = (s: number): Vec3 => {
+        if (s > 0.63) return scroll(x + sign * reach, y + rise, z + zReach, -sign, radius, turns, (s - 0.63) / 0.37, zDir);
         const t = s / 0.63;
-        return [x + sign * reach * t * (1 + t - t * t), y + rise * (t + 0.07 * Math.sin(TAU * t))];
+        return [x + sign * reach * t * (1 + t - t * t), y + rise * (t + 0.07 * Math.sin(TAU * t)), z + zReach * t * (1.25 - 0.25 * t)];
       };
       shoot(runner, start, span, weight * (0.74 - 0.15 * f), false);
-      const [bx, by] = runner(0.29);
-      const twig = (s: number): Vec2 => {
+      const [bx, by, bz] = runner(0.29);
+      const twigZ = -zDir * 0.26 * rise;
+      const twig = (s: number): Vec3 => {
         const dx = sign * reach * 0.09, dy = 0.75 * rise;
-        if (s > 0.58) return scroll(bx + dx, by + dy, -sign, radius * 0.61, turns * 0.82, (s - 0.58) / 0.42);
+        if (s > 0.58) return scroll(bx + dx, by + dy, bz + twigZ, -sign, radius * 0.61, turns * 0.82, (s - 0.58) / 0.42, -zDir);
         const t = s / 0.58;
-        return [bx + dx * t * (2 - t), by + dy * t];
+        return [bx + dx * t * (2 - t), by + dy * t, bz + twigZ * t];
       };
       shoot(twig, start + 0.29 * span, span * 0.71, weight * 0.44, false);
-      const [lx, ly] = runner(0.47);
-      leaf(lx, ly, sign, start + 0.47 * span, leafSize * fx.rand.range(0.82, 1.13), fx.rand.range(-0.38, 0.07));
-      const [tx, ty] = twig(0.18);
-      leaf(tx, ty, -sign, start + (0.29 + 0.18 * 0.71) * span, Math.min(leafSize * 0.74, rise * 0.48), fx.rand.range(0.34, 0.71));
+      const [lx, ly, lz] = runner(0.47);
+      leaf(lx, ly, lz, sign, start + 0.47 * span, leafSize * fx.rand.range(0.82, 1.13), fx.rand.range(-0.38, 0.07), zDir);
+      const [tx, ty, tz] = twig(0.18);
+      leaf(tx, ty, tz, -sign, start + (0.29 + 0.18 * 0.71) * span, Math.min(leafSize * 0.74, rise * 0.48), fx.rand.range(0.34, 0.71), -zDir);
     }
     for (const sign of [-1, 1]) {
       const node = sign === side ? 0.036 : 0.072;
-      const [x, y] = trunk(node);
-      leaf(x, y, sign, node * 0.94, leafSize * 1.18, 0.38);
+      const [x, y, z] = trunk(node);
+      leaf(x, y, z, sign, node * 0.94, leafSize * 1.18, 0.38, sign);
     }
     fx.sound('rise', { volume: 0.36, pitch: 0.76 });
     fx.sound('pop', { at: growth * 0.45, volume: 0.16, pitch: 1.12 });

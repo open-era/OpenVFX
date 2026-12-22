@@ -1,8 +1,12 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
-import { lanternCage, lanternCurls, lanternHalo, lanternMist } from '../../shapes/lantern-mist-swirl.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
+import { lanternCage, lanternCurls, lanternHalo, lanternMist, lanternMistBlank } from '../../shapes/lantern-mist-swirl.ts';
 
 type Param = 'radius' | 'arms' | 'twist' | 'spin' | 'density' | 'wisp' | 'radiance' | 'pulse';
+
+// The painted lantern layers stand upright in the floor view, tilted to face a camera raised about 26 degrees:
+// square on at 0 degrees like the flat drawing, turning with the scene at 45 degrees.
+const CARD_FACING: Vec3 = [0, 0.4336, 0.9011];
 
 function glow(fx: Fx<Param>, calm: boolean) {
   const p = fx.p;
@@ -18,7 +22,7 @@ function glow(fx: Fx<Param>, calm: boolean) {
 
   fx.shape(lanternHalo, {
     name: 'halo', size: S * 1.22, color: 'gold', color2: 'accent', color3: 'core',
-    glow: soft ? 0.42 * power : 0, close,
+    glow: soft ? 0.42 * power : 0, close, pos: [0, 0, -0.5],
     p: { rays: 12, power: p.radiance, pulse: beat },
   });
   fx.light({
@@ -26,19 +30,24 @@ function glow(fx: Fx<Param>, calm: boolean) {
     intensity: (u) => (0.42 + 0.42 * power) * (1 + 0.22 * beat * Math.sin(TAU * 2 * u + phase)),
     close: lightClose,
   });
+  fx.volume({
+    name: 'mist', material: 'holy', fallback: lanternMistBlank, size: S, color: 'gold', color2: 'secondary', color3: 'core',
+    glow: soft ? 0.18 + 0.10 * power : 0, close, pos: [0, 0, -0.14], thickness: 0.85, density: 0.95,
+    turbulence: 0.45 + 0.35 * p.wisp, flow: 0.5 + 0.25 * p.twist,
+  });
   fx.shape(lanternMist, {
     name: 'mist', size: S, color: 'gold', color2: 'secondary', color3: 'core',
-    glow: soft ? 0.18 + 0.10 * power : 0, close,
+    glow: soft ? 0.18 + 0.10 * power : 0, close, pos: [0, 0, -0.02], facing: CARD_FACING,
     p: { arms, twist: p.twist, turns, density: p.density, wisp: p.wisp, pulse: beat },
   });
   fx.shape(lanternCurls, {
     name: 'curls', size: S, color: 'gold', color2: 'accent', color3: 'core',
-    glow: soft ? 0.34 : 0, close,
+    glow: soft ? 0.34 : 0, close, pos: [0, 0, 0.04], facing: CARD_FACING,
     p: { arms: arms + 1, twist: p.twist * 1.35, turns, width: 0.5, wisp: p.wisp, pulse: beat },
   });
   fx.shape(lanternCage, {
     name: 'lantern', size: S, color: 'secondary', color2: 'gold', color3: 'core',
-    glow: 0, close,
+    glow: 0, close, pos: [0, 0, 0], facing: CARD_FACING,
     p: { heat: (u) => 0.82 + beat * 0.34 * (0.5 + 0.5 * Math.sin(TAU * 2 * u + phase)) },
   });
   fx.sound('hum', { loop: true, volume: 0.10, pitch: 0.72 });

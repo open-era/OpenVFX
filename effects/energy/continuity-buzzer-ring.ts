@@ -51,6 +51,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'pcbPad',
     at: 0,
     dur: padDur,
+    facing: 'floor',
     size: (u) => padQuad * padScale(u),
     color: 'secondary',
     color2: 'primary',
@@ -69,30 +70,50 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 2. Twin tapered steel probe tips touching down onto the copper pad
   const probeDur = Math.min(0.45, Math.max(0.28, 0.38 * ringFade));
   const probeQuad = Math.max(1.12, R * 1.12);
+  const probeSize = (u: number): number => {
+    if (u < 0.76) return probeQuad;
+    const s = 1 - ease.inCubic(Math.min(1, (u - 0.76) / 0.24));
+    return flat && s < 0.24 ? 0 : probeQuad * s;
+  };
+  const probeParams = {
+    gap: (u: number): number => {
+      if (calm) return 0.025;
+      if (u < 0.14) return 0.22 * (1 - ease.outCubic(u / 0.14));
+      if (u < 0.68) return 0.012;
+      return 0.012 + 0.36 * ease.inCubic((u - 0.68) / 0.32);
+    },
+    len: 0.76,
+    solid: solidFlag,
+  };
+  // The probes stand upright over the pad; a shaded rear slice gives each steel needle real thickness in depth
+  // and hides behind the identical front face in 2D.
   fx.shape(continuityProbes, {
     name: 'probes',
     at: 0,
     dur: probeDur,
-    size: (u) => {
-      if (u < 0.76) return probeQuad;
-      const s = 1 - ease.inCubic(Math.min(1, (u - 0.76) / 0.24));
-      return flat && s < 0.24 ? 0 : probeQuad * s;
-    },
+    pos: [0, 0, -0.12],
+    facing: 'upright',
+    size: probeSize,
+    color: 'secondary',
+    color2: 'secondary',
+    color3: 'secondary',
+    glow: 0,
+    alpha: keys([0, 0], [0.12, 0], [0.14, 0.9], [0.78, 0.9], [0.8, 0]),
+    p: probeParams,
+  });
+  fx.shape(continuityProbes, {
+    name: 'probes',
+    at: 0,
+    dur: probeDur,
+    pos: [0, 0, 0],
+    facing: 'upright',
+    size: probeSize,
     color: 'secondary',
     color2: 'primary',
     color3: 'core',
     glow: soft ? 0.52 : 0,
     alpha: flat ? 1 : keys([0, 0], [0.1, 1], [0.78, 1], [1, 0]),
-    p: {
-      gap: (u) => {
-        if (calm) return 0.025;
-        if (u < 0.14) return 0.22 * (1 - ease.outCubic(u / 0.14));
-        if (u < 0.68) return 0.012;
-        return 0.012 + 0.36 * ease.inCubic((u - 0.68) / 0.32);
-      },
-      len: 0.76,
-      solid: solidFlag,
-    },
+    p: probeParams,
   });
 
   // ---- 3. Contact tip flash & 4-point electrical glint right where the probes meet the copper pad
@@ -102,6 +123,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'tipFlash',
     at: 0.02,
     dur: flashDur,
+    pos: [0, 0, 0.06],
+    facing: 'upright',
     size: (u) => {
       const env = keys([0, 0.3], [0.14, 1], [0.55, 0.72], [0.95, 0], [1, 0])(u);
       return flat && env < 0.16 ? 0 : flashQuad * env;
@@ -143,6 +166,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         name: 'haloRing',
         at,
         dur,
+        facing: 'floor',
         size: ringQuad,
         color: mainRole,
         color2: 'core',
@@ -177,6 +201,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: sparkCount,
       life: [0.14, 0.3],
       from: { shape: 'ring', r: 0.18 * R },
+      depthOffset: 0.45,
       speed: [2.6 * Math.min(1.3, R * 0.8), 5.6 * Math.min(1.3, R * 0.8)],
       drag: 4.8,
       gravity: 3.8,
@@ -204,6 +229,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: speckCount,
       life: [0.2, 0.36],
       from: { shape: 'disc', r: 0.32 * R },
+      depthOffset: 0.45,
       speed: [0.55 * R, 1.25 * R],
       drag: 2.6,
       gravity: -2.6,

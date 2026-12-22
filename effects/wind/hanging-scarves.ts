@@ -29,7 +29,7 @@ function display(calm: boolean) {
         path(s, u) {
           const a = breeze(u) - 2.7 * j;
           const x = span * (0.96 * (s - 0.5) + 0.41 * force * Math.sin(a) + 0.1 * (2 * j - 1));
-          return [x, 0.64 - 1.22 * j + 0.16 * Math.sin(s * 4.6 - a) + ripple * Math.sin(s * 8 - a * 2)];
+          return [x, 0.64 - 1.22 * j + 0.16 * Math.sin(s * 4.6 - a) + ripple * Math.sin(s * 8 - a * 2), -0.55 - 0.3 * j + 0.22 * Math.sin(s * 5.2 - a)];
         },
         width: u => ((fx.look.theme.pixel > 0 ? 0.13 : 0.071) + 0.22 * ripple) * (0.8 + 0.2 * Math.sin(breeze(u) - 2.7 * j)),
         taper: s => Math.sin(Math.PI * s), color: ['secondary', 'primary', 'core'],
@@ -39,7 +39,7 @@ function display(calm: boolean) {
       name: 'rail', head: 1, tail: 0, segments: 18, width: 0.105, taper: () => 1,
       path(s, u) {
         const x = span * (2 * s - 1);
-        return [x, support(x, u)];
+        return [x, support(x, u), 0];
       },
       color: ['secondary', 'accent', 'secondary'], glow: 0, close,
     });
@@ -53,8 +53,9 @@ function display(calm: boolean) {
       const wave = ripple * force;
       const swing = sway * force * fx.rand.range(0.88, 1);
       const halfWidth = 1.18 * swing + 1.1 * width + wave + 0.08;
+      const z = (i - (n - 1) * 0.5) * 0.3 * (i % 2 ? 1 : -1) * 0.8 + (i % 2 ? 0.1 : -0.1);
       fx.shape(foldedScarf, {
-        name: 'scarves', pos: u => [x, support(x, u) - 0.86 * halfHeight], size: [halfWidth, halfHeight],
+        name: 'scarves', pos: u => [x, support(x, u) - 0.86 * halfHeight, z], facing: 'upright', size: [halfWidth, halfHeight],
         color: wool[i % 3]!, color2: wool[(i + 1) % 3]!, color3: 'core', glow: 0,
         close: { size: keys([0, 1], [0.63, 1], [0.75, 0]), p: { drop: retract, breadth: gather, swing: retract, ripple: retract } },
         p: {

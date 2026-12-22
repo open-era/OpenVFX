@@ -1,5 +1,51 @@
 import { defineShape } from '../core/define.ts';
 
+type CustomSolid = { readonly kind: 'custom'; readonly positions: readonly number[]; readonly indices: readonly number[] };
+
+/** Builds a closed 360° pleated 3D ballet tutu skirt around local up (+z) with radial pleats matching folds. */
+export function buildTutuSolid(waist: number, drop: number, folds: number, segments = 32): CustomSolid {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const r0 = Math.max(0.1, waist * 0.96);
+  const rMid = r0 + (0.82 - r0) * 0.52;
+  const r1 = 0.82;
+  const thick = 0.032;
+  const nFolds = Math.max(6, Math.round(folds));
+  // 4 rings around each meridian slice (solid on the left): top-waist, top-hem, bot-hem, bot-waist.
+  for (let i = 0; i < segments; i++) {
+    const a = (i * Math.PI * 2) / segments;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const pleat = Math.cos(a * nFolds);
+    const zWaist = -0.02;
+    const zHem = -drop * 0.44 + pleat * 0.042;
+    const zMid = 0.5 * (zWaist + zHem) + pleat * 0.02;
+    const rHem = r1 + pleat * 0.028;
+    positions.push(
+      r0 * c, r0 * s, zWaist + thick,
+      rMid * c, rMid * s, zMid + thick,
+      rHem * c, rHem * s, zHem + thick * 0.6,
+      rHem * c, rHem * s, zHem - thick * 0.6,
+      rMid * c, rMid * s, zMid - thick,
+      r0 * c, r0 * s, zWaist - thick,
+    );
+  }
+  const m = 6;
+  for (let i = 0; i < segments; i++) {
+    const k = (i + 1) % segments;
+    for (let j = 0; j < m; j++) {
+      const n = (j + 1) % m;
+      const a0 = i * m + j;
+      const a1 = k * m + j;
+      const b1 = k * m + n;
+      const b0 = i * m + n;
+      // Top surface faces +z, bottom faces -z: (a0, b0, b1) gives outward normals for this loop order.
+      indices.push(a0, b0, b1, a0, b1, a1);
+    }
+  }
+  return { kind: 'custom', positions, indices };
+}
+
 export const tutu = defineShape({
   name: 'tutu-ripple',
   about: 'A shallow fan of gathered tulle, lace and free threads following the same rolling hem.',

@@ -285,6 +285,12 @@ export default defineEffect({
       params: { birdScale: 0.72, stoneSize: 1.18, wingLift: 0.08, sway: 0.15, beamWidth: 0.09, dust: 6 },
       parts: { dustMotes: { off: true } },
     },
+    sleepingShift: {
+      about: 'A dozing bird silhouette with wings tucked tight against its back, shifting barely and slowly in muted dusk light.',
+      colors: ['#8a6a9a', '#1e1426', '#e6c8f0'],
+      speed: 0.5,
+      params: { birdScale: 1.06, stoneSize: 1.12, wingLift: 0.05, sway: 0.08, lightAngle: -0.12, softness: 0.40, beamWidth: 0.08, dust: 3 },
+    },
   },
   build(fx) {
     make(fx, false);

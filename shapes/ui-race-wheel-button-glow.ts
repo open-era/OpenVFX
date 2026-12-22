@@ -13,6 +13,7 @@ export const wheelSpoke = defineShape({
   params: {
     scale: 1,
     glowLip: 0.5,
+    back: 0,
   },
   glsl: `float spokeBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
@@ -47,6 +48,12 @@ vec4 shape(vec2 uv) {
 
   float bodyFill = fill(dAll);
   float wellFill = fill(dWell);
+  if (p_back > 0.01) {
+    float shade = 1.0 - 0.30 * p_back;
+    vec3 slab = mix(c0 * 0.62, c1 * 0.72, clamp(0.14 + smoothstep(0.32, -0.28, p.y) * 0.24, 0.0, 0.65)) * shade;
+    slab = inked(slab, dAll * max(1.0, 0.14 / max(p_scale, 0.05)));
+    return vec4(slab, bodyFill * mix(edgeMargin, 1.0, hard));
+  }
   float haloA = EDGE * 0.32 * halo(max(dAll, 0.0), 0.15) * edgeMargin;
 
   // Subtle diagonal carbon-fibre weave on the spoke face + rim contour highlight.
@@ -81,6 +88,7 @@ export const thumbKey = defineShape({
     flare: 0,
     ringW: 0.12,
     breath: 0.5,
+    back: 0,
   },
   glsl: `vec4 shape(vec2 uv) {
   if (p_scale <= 0.02) return vec4(0.0);
@@ -105,6 +113,12 @@ export const thumbKey = defineShape({
   float outerFill = fill(dOuter);
   float ringFill = fill(dRing);
   float pipFill = fill(dPip);
+  if (p_back > 0.01) {
+    float shade = 1.0 - 0.24 * p_back;
+    vec3 barrel = mix(c2 * 0.60, c0 * 0.85, clamp(0.28 + 0.32 * smoothstep(outerR, 0.0, r), 0.0, 0.85)) * shade;
+    barrel = inked(barrel, dOuter * max(1.0, 0.14 / max(p_scale, 0.05)));
+    return vec4(barrel, outerFill * mix(edgeMargin, 1.0, hard));
+  }
 
   float fl = clamp(p_flare, 0.0, 1.5);
   float pulse = 0.60 + 0.28 * p_breath + 0.65 * fl;

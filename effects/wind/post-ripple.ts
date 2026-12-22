@@ -26,6 +26,22 @@ export default defineEffect({
     whisper: { about: 'A narrow pair of fine ripples slips past a small stake.', params: { radius: 0.23, count: 2, span: 0.95, width: 0.07 }, speed: 0.85 },
     squall: { about: 'Four broad whitecaps race past in a sudden gust.', params: { count: 4, span: 1.75, width: 0.145, delay: 0.08 }, speed: 1.3 },
     wideBerth: { about: 'The wind takes a long detour around a heavy piling.', params: { radius: 0.54, bend: 0.4, reach: 2.65, delay: 0.15 }, hue: 48 },
+    finSmoke: {
+      about: 'A thick pale smoke stream parts around a long narrow fin and trails away in soft grey bands.',
+      colors: ['#dfe3e6', '#aeb6bd', '#6b747c'],
+      saturation: 0.2,
+      speed: 0.72,
+      glow: 0.7,
+      intensity: 1.05,
+      params: { radius: 0.42, reach: 2.75, span: 1.1, bend: 0.22, width: 0.16, count: 3, delay: 0.14 },
+      parts: {
+        post: { stretch: [2.4, 0.5], colors: ['#78838d', '#59636c', '#a7b0b7'], brightness: 0.9 },
+        slipstream: { size: 5, opacity: 0.6 },
+        wisps: { size: 3.6, opacity: 0.45 },
+        front: { size: 2.8, opacity: 0.5 },
+        echo: { size: 1.8, opacity: 0.4 },
+      },
+    },
   },
   build(fx) {
     const { radius, reach, span, bend, width, count, delay } = fx.p as Record<

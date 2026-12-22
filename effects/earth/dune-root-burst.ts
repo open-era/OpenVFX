@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fall, keys, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { duneMound } from '../../shapes/dune-root-burst.ts';
 
 const duration = 2.3;
@@ -25,7 +25,7 @@ export default defineEffect({
   timing: 'once',
   duration,
   center: [0, 0.85],
-  extent: 1.9,
+  extent: 2.05,
   extentMax: 2.95,
   kind: 'growth',
   objects: ['dune'],
@@ -101,14 +101,17 @@ export default defineEffect({
       const by = 0.05 * k;
       const L = a.reach * k * (1 - 0.22 * lane * lane) * fx.rand.range(0.9, 1.06);
       const ang = lane * a.fan * 0.82 + fx.rand.range(-0.1, 0.1);
-      const rootPath = (s: number, u: number): Vec2 => {
+      const zFan = (i % 2 ? -1 : 1) * (0.2 + 0.42 * (1 - Math.abs(lane)));
+      const rootPath = (s: number, u: number): Vec3 => {
         const tt = t(u);
         const sway = (calm ? 0.35 : 1) * 0.05 * k * Math.sin(tt * 3.1 + phase + lane * 2.0) * smooth(tt / 0.45);
         const bendS = 0.3 * s + 0.7 * s * s;
         const gn = (0.13 * Math.sin(s * 6.8 + phase) + 0.06 * Math.sin(s * 13.0 + phase * 1.7)) * Math.sin(Math.PI * s);
+        const gnZ = 0.1 * Math.sin(s * 5.8 + phase + 1.1) * Math.sin(Math.PI * s);
         return [
           bx + L * Math.sin(ang) * bendS + L * gn * 0.5 + sway * s,
           by + L * Math.cos(ang) * s,
+          L * zFan * 0.38 * bendS + L * gnZ * 0.32 + sway * 0.32 * s,
         ];
       };
       const taper = (s: number) => (1 - s) ** 0.62 * (1 + 0.13 * Math.sin(19 * s + phase) + 0.28 * Math.exp(-s * 8));
@@ -123,17 +126,18 @@ export default defineEffect({
         color: ['primary', 'core', 'accent'],
         width: u => width(u) * 0.32,
         taper: s => (1 - s) ** 0.8 * (0.45 + 0.55 * Math.sin(Math.PI * s)),
-        path: (s, u) => {
-          const [x, y] = rootPath(s, u);
+        path: (s, u): Vec3 => {
+          const [x, y, z] = rootPath(s, u);
           const off = width(u) * taper(s) * 0.28;
-          return [x + off * 0.86, y + off * 0.5];
+          return [x + off * 0.86, y + off * 0.5, z + off * 0.38];
         },
       });
-      // Side rootlets fork from the upper visible stretch and curl outward.
+      // Side rootlets fork from the upper visible stretch and curl outward in 3D.
       for (let j = 0; j < bCount; j++) {
         const joint = 0.4 + 0.5 * (j + 0.3 + 0.4 * fx.rand.next()) / bCount;
         const sign = lane === 0 ? (j % 2 ? 1 : -1) : (lane < 0 ? -1 : 1);
         const out = sign * (j % 2 ? 0.55 : 1);
+        const outZ = (j % 2 ? 1 : -1) * (0.32 + 0.25 * fx.rand.next());
         const len = a.reach * k * a.branching * (0.42 + 0.26 * fx.rand.next());
         const curl = fx.rand.range(-1.6, 1.6);
         const lift = fx.rand.range(0.45, 0.95);
@@ -143,11 +147,12 @@ export default defineEffect({
           width: u => a.girth * k * 0.44 * (0.6 + 0.4 * rootGrow(u)) * (1 - 0.2 * retract(u)),
           taper: s => (1 - s) ** 0.62 * (1 + 0.16 * Math.sin(s * 15 + curl)),
           color: ['primary', 'primary', 'accent'],
-          path: (s, u) => {
-            const [px, py] = rootPath(joint, u);
+          path: (s, u): Vec3 => {
+            const [px, py, pz] = rootPath(joint, u);
             const rr = len * s;
             return [px + rr * out * (0.72 + 0.14 * s) + 0.1 * len * Math.sin(s * 4.5 + curl),
-              py + rr * lift * (0.6 + 0.65 * s)];
+              py + rr * lift * (0.6 + 0.65 * s),
+              pz + rr * outZ * (0.68 + 0.18 * s) + 0.08 * len * Math.cos(s * 4.2 + curl)];
           },
         });
       }
@@ -160,11 +165,24 @@ export default defineEffect({
     const breach = (u: number) => (calm ? 0.6 : 1) * smooth((t(u) - 0.01) / 0.12) * (1 - smooth((t(u) - 1.2) / 0.5));
     const duneSY = (u: number) => (height / 1.66) * heave(u) * leave(u) * (1 - 0.3 * flat(u));
     const duneHX = (u: number) => span * Math.sqrt(leave(u)) * (1 + 0.2 * flat(u));
+    const duneP = { breach, grit: Math.min(0.06, Math.max(0.022, a.grainSize * 0.72)), facet };
+    // Stack tapered upright mound slices behind the breached crest so the dune shows volume from oblique angles while 2D stays unchanged.
+    for (const [dz, sc, c1, c2, c3] of [
+      [-0.22, 0.92, 'secondary', 'secondary', 'secondary'],
+      [-0.1, 0.97, 'secondary', 'secondary', 'primary'],
+    ] as const) {
+      fx.shape(duneMound, {
+        name: 'dune', facing: 'upright', dur: duration, glow: 0,
+        pos: (u): Vec3 => [0, duneSY(u) * 0.88 * sc, dz * k * heave(u) * leave(u)],
+        size: [u => duneHX(u) * sc, u => duneSY(u) * sc],
+        color: c1, color2: c2, color3: c3, p: duneP,
+      });
+    }
     fx.shape(duneMound, {
-      name: 'dune', dur: duration, glow: 0,
-      pos: u => [0, duneSY(u) * 0.88], size: [duneHX, duneSY],
+      name: 'dune', facing: 'upright', dur: duration, glow: 0,
+      pos: (u): Vec3 => [0, duneSY(u) * 0.88, 0.04 * k * heave(u) * leave(u)], size: [duneHX, duneSY],
       color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { breach, grit: Math.min(0.06, Math.max(0.022, a.grainSize * 0.72)), facet },
+      p: duneP,
     });
 
     const vent = { shape: 'box' as const, w: 0.36 * k * (a.span / 1.45), h: 0.14 * k, at: [notchX, crestY] as [number, number] };
@@ -179,6 +197,7 @@ export default defineEffect({
       sizeOver: keys([0, 0.35], [0.3, 1], [0.7, 0.95], [1, 0]),
       alphaOver: keys([0, 0.42], [0.14, 0.9], [0.62, 0.58], [1, 0]),
       color: ['primary', 'accent', 'secondary'], glow: 0.15,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.95 * k * p.u,
     });
 
     // ---- Sand sheets sliding back down both flanks of the dune after the burst.
@@ -190,6 +209,7 @@ export default defineEffect({
         life: [0.35, 0.6], size: [g * 0.68, g * 1.25], aspect: [1, 1.3], rot: [0, TAU],
         sizeOver: keys([0, 0.74], [0.1, 1], [0.84, 0.9], [1, 0]),
         color: ['core', 'core', 'accent', 'primary'], glow: 0.2,
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.72 * k * p.u + 0.12 * k,
       });
     }
 
@@ -200,6 +220,7 @@ export default defineEffect({
       drag: 1.6, gravity: 11 * k, life: [0.5, 0.85],
       size: [g * 1.55, g * 2.85], aspect: [0.85, 1.3], rot: [0, TAU], spin: [-7, 7],
       sizeOver: fall(0.7), color: ['core', 'primary', 'secondary'], glow: 0.12,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.15 * k * p.u,
     });
 
     // ---- Fine sand flung in a wide rising fan.
@@ -210,6 +231,7 @@ export default defineEffect({
       size: [g * 0.62, g * 1.25], aspect: [1, 1.35], rot: [0, TAU], spin: [-3, 3],
       sizeOver: fall(0.62), alphaOver: fall(0.72),
       color: ['core', 'accent', 'primary', 'secondary'], glow: 0.22,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.25 * k * p.u,
     });
 
     fx.sound('hit', { at: 0.03, pitch: 0.58, volume: 0.3 });

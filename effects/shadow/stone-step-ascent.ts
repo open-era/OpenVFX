@@ -71,7 +71,7 @@ export default defineEffect({
   extent: 3,
   center: [0, ASCENT_FLOOR_LIFT],
   kind: 'figure',
-  objects: ['steps', 'climbers'],
+  objects: ['masonry', 'steps', 'climbers'],
   params: {
     count: { default: 3, min: 2, max: 3, about: 'Number of walkers crossing the flight together.' },
     rise: { default: 0.082, min: 0.06, max: 0.098, about: 'Height gained on each successive slab.' },
@@ -86,6 +86,7 @@ export default defineEffect({
     dusk: { about: 'A pair of hikers crosses a narrow ridge in the last orange light.', colors: ['#ff9251', '#462649', '#ffda82'], params: { count: 2, sun: 0.86, depth: 0.16 } },
     highPass: { about: 'A slow climb up steep ice-blue stairs with long scarves.', colors: ['#84cce3', '#253866', '#fbf2be'], speed: 0.8, params: { rise: 0.097, scarf: 0.22, steps: 2.4 } },
     sprint: { about: 'Two large runners hurry up low broad steps in green light.', colors: ['#69d2a4', '#1c4654', '#f8ea84'], speed: 1.4, params: { count: 2, rise: 0.062, height: 1.14, steps: 4.2, sun: 0.57 } },
+    cloudGiant: { about: 'A giant walker silhouette strides across a pale cloud bank lit by a low warm sun.', colors: ['#f2e9dc', '#5c6684', '#ffc58a'], scale: 2.5, speed: 0.85, params: { count: 2, rise: 0.09, height: 1.16, scarf: 0.14, sun: 0.88, steps: 4.2 }, parts: { masonry: { off: true }, steps: { off: true } } },
   },
   build(fx) { climb(fx, false); },
   reduced(fx) { climb(fx, true); },

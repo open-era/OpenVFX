@@ -5,7 +5,7 @@ import { defineShape } from '../core/define.ts';
 export const brokenCloak = defineShape({
   name: 'broken-cloak',
   about: 'Hood and pleated mantle split by a wave of light, revealing a masked scout.',
-  params: { cloth: 0, hem: 0.61, reach: 0, rim: 0.035, stance: 0.22, phase: 0, exit: 0, drift: 0 },
+  params: { cloth: 0, hem: 0.61, reach: 0, rim: 0.035, stance: 0.22, phase: 0, exit: 0, drift: 0, side: 0 },
   glsl: `float seam(vec2 q, vec2 a, vec2 b, float ra, float rb) {
   vec2 v = b - a;
   float t = clamp(dot(q - a, v) / dot(v, v), 0.0, 1.0);
@@ -14,6 +14,7 @@ export const brokenCloak = defineShape({
 vec4 shape(vec2 uv) {
   float y = uv.y;
   float side = sign(uv.x);
+  float sideMask = p_side < -0.5 ? step(uv.x, 0.004) : p_side > 0.5 ? step(-0.004, uv.x) : 1.0;
   vec2 q = vec2(abs(uv.x), y);
   float wave = length((uv - vec2(0.0, 0.34)) * vec2(1.48, 1.0));
   float front = wave - p_reach;
@@ -37,7 +38,7 @@ vec4 shape(vec2 uv) {
     rgb = mix(rgb, c0*0.08, fillw(mask, 0.14));
     rgb = mix(rgb, c1, max(fillw(band, 0.04), fillw(-d-p_rim, 0.04)));
     rgb = mix(rgb, c2, max(fillw(tear-p_rim*1.8, 0.06), fillw(x+abs(y-0.32)-0.07, 0.07)));
-    return vec4(inked(rgb, d*2.5), fillw(d, 0.25));
+    return vec4(inked(rgb, d*2.5), fillw(d, 0.25) * sideMask);
   }
   float foot = p_stance + side*0.035;
   float shoulder = seam(q, vec2(0.0,0.342), vec2(0.204,0.332), 0.139,0.104);

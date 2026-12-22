@@ -74,6 +74,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const ringW = (pixel ? 0.16 : 0.085) / ringQuad;
       fx.shape(solidRing, {
         name: 'rings',
+        facing: 'upright',
+        pos: (u) => [0, 0, 0.25 * gatherR * (1 - ringEase(u))],
         dur: ringDur,
         size: ringQuad,
         color: fx.recoloured('rings') ? 'secondary' : 'primary',
@@ -92,6 +94,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     } else {
       fx.shape(ring, {
         name: 'rings',
+        facing: 'upright',
+        pos: (u) => [0, 0, 0.25 * gatherR * (1 - ringEase(u))],
         dur: ringDur,
         size: ringQuad,
         color: fx.recoloured('rings') ? 'secondary' : 'primary',
@@ -120,6 +124,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // Start at the outer edge with varied inward velocities. The core adds wind
     // and lift to each path, then draws the accelerating stream into the orb.
     from: { shape: 'ring', r: gatherR },
+    depthOffset: (p: Particle) => (p.r[3] - 0.5) * 1.8 * gatherR * (1 - streakPull(p.u)),
     speed: [-0.72 * gatherR, 0],
     pull: { to: [0, 0], over: streakPull },
     size: soft ? [0.052, 0.08] : [0.042, 0.066],
@@ -144,6 +149,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     rate: fx.p.moteRate * fx.intensity,
     life: [0.55, 1],
     from: { shape: 'ring', r: gatherR },
+    depthOffset: (p: Particle) => (p.r[3] - 0.5) * 1.8 * gatherR * (1 - motePull(p.u)),
     speed: [-0.58 * gatherR, 0],
     pull: { to: [0, 0], over: motePull },
     size: [0.055, 0.1],
@@ -160,6 +166,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const glowClose = { size: closeBall, alpha: keys([0, 1], [0.2, 0.95], [0.4, 0]) };
     fx.shape(glow, {
       name: 'ball',
+      facing: 'camera',
+      pos: [0, 0, -0.28 * ballR],
       loop: false,
       dur: GROW,
       size: (u) => ballR * (0.7 + 1.55 * ease.outCubic(u)),
@@ -172,6 +180,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
     fx.shape(glow, {
       name: 'ball',
+      facing: 'camera',
+      pos: [0, 0, -0.28 * ballR],
       at: GROW,
       size: ballR * 2.25,
       color: 'primary',
@@ -254,6 +264,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     if (flat) {
       fx.shape(solidRing, {
         name: 'pop',
+        facing: 'upright',
         when: 'stop',
         at: 0.08,
         dur: 0.21,
@@ -269,6 +280,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     } else {
       fx.shape(ring, {
         name: 'pop',
+        facing: 'upright',
         when: 'stop',
         at: 0.08,
         dur: 0.22,
@@ -291,6 +303,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.02,
       life: [0.13, 0.24],
       from: { shape: 'ring', r: ballR * 0.55 },
+      depthOffset: (p: Particle) => (p.r[3] - 0.5) * popSize * 1.4 * p.u,
       speed: calm ? [1.2, 2.5] : [2.8, 5.8],
       drag: 6.5,
       size: [0.05, 0.082],
@@ -309,6 +322,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.02,
       life: [0.14, 0.25],
       from: { shape: 'disc', r: ballR * 0.6 },
+      depthOffset: (p: Particle) => (p.r[3] - 0.5) * popSize * 1.2 * p.u,
       speed: calm ? [0.6, 1.5] : [1.4, 3.2],
       drag: 4.8,
       size: [0.052, 0.088],
@@ -330,6 +344,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
 export default defineEffect({
   id: 'charge.gather',
+  kind: 'motes',
   title: 'Charge up',
   category: 'charge',
   use: 'A character gathers power into a hand or weapon before a release: place it at the hand or weapon tip and stop it when the charge ends.',

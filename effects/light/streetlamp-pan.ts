@@ -51,7 +51,7 @@ export default defineEffect({
     zh: ['镜头横移掠过一排发光的路灯', '夜景路灯平移', '沿街灯光跟拍', '湿地灯影', '街灯视差滚动'],
   },
   events: ['level.start'], timing: 'once', duration: 3.2, extent: 3.7,
-  kind: 'glow', objects: ['lamps'], needs: ['scene-image'],
+  kind: 'glow', objects: ['backdrop', 'lamps', 'panes'], needs: ['scene-image'],
   params: {
     count: { default: 4, min: 3, max: 5, about: 'Number of lamp bays across the shot, rounded to whole bays.' },
     travel: { default: 1.28, min: 0.55, max: 1.8, about: 'Distance travelled in half-frame widths during the pan.' },
@@ -68,6 +68,13 @@ export default defineEffect({
       colors: ['#42ccff', '#4342bf', '#aafffc'], params: { count: 5, radius: 0.82, travel: 1.8, spread: 0.6 } },
     afterRain: { about: 'Low pink lights cast long reflections across a rain-soaked street.',
       colors: ['#ff4687', '#6741ba', '#ffac75'], params: { height: 0.13, spread: 1.36, reach: 0.94, parallax: 0.58 } },
+    bookStacks: { about: 'An upward camera drift past warm amber tiers, with near and far rows sliding downward at different speeds.',
+      speed: 0.88, colors: ['#ffb85c', '#5c3822', '#ffe7b5'],
+      params: { count: 5, radius: 1.04, height: 0.24, travel: 1.55, spread: 0.82, parallax: 0.68 },
+      parts: {
+        backdrop: { rotation: Math.PI / 2, glow: 1.5 }, reflections: { rotation: Math.PI / 2 },
+        halos: { rotation: Math.PI / 2 }, lamps: { rotation: Math.PI / 2 }, panes: { rotation: Math.PI / 2 },
+      } },
   },
   build: shot(false), reduced: shot(true),
 });

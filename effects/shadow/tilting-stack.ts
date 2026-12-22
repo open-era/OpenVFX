@@ -39,6 +39,12 @@ export default defineEffect({
       about: 'A long swaying silhouette for a stack already drawn in the scene.',
       parts: { books: { off: true } }, params: { depth: 0.92, reach: 0.39, stagger: 0.21, rocks: 1.14 },
     },
+    swingingCrate: {
+      about: 'The floor shadow of a suspended crate swings in smaller arcs until it settles.',
+      parts: { books: { off: true }, contact: { off: true } },
+      params: { count: 3, height: 2.6, span: 0.98, stagger: 0.03, tilt: 0.56, rocks: 2.35, reach: 0.56, depth: 0.84 },
+      colors: ['#f2c178', '#835532'], speed: 0.85,
+    },
   },
   build(fx) {
     const { count, height, span, stagger, tilt, rocks, reach, depth } = fx.p as Record<

@@ -79,9 +79,10 @@ function buildLinen(fx: Fx<LinenParams>, calm: boolean): void {
   const lawnDur = exitEnd;
   fx.shape(wetLawn, {
     name: 'lawn',
+    space: 'ground',
     at: 0,
     dur: lawnDur,
-    pos: [lawnMidX, -0.02],
+    pos: [lawnMidX, -0.02, 0],
     size: [lawnHalfW, lawnHalfH],
     color: 'accent',
     color2: 'secondary',
@@ -112,9 +113,10 @@ function buildLinen(fx: Fx<LinenParams>, calm: boolean): void {
   };
   fx.shape(wickerBasket, {
     name: 'basket',
+    space: 'ground',
     at: 0,
     dur: basketDur,
-    pos: [basketX, 0],
+    pos: [basketX, 0, 0.028],
     size: [(u) => basketR * 1.28 * basketScale(u), (u) => basketR * 1.2 * basketScale(u)],
     color: 'secondary',
     color2: 'accent',
@@ -139,9 +141,10 @@ function buildLinen(fx: Fx<LinenParams>, calm: boolean): void {
   const sheetDur = exitEnd;
   fx.shape(linenSheet, {
     name: 'sheet',
+    space: 'ground',
     at: 0,
     dur: sheetDur,
-    pos: [sheetMidX, 0],
+    pos: [sheetMidX, 0, 0.015],
     size: [sheetHalfW, sheetHalfH],
     color: 'primary',
     color2: 'secondary',
@@ -200,11 +203,12 @@ function buildLinen(fx: Fx<LinenParams>, calm: boolean): void {
   };
   fx.shape(linenBolt, {
     name: 'bolt',
+    space: 'ground',
     at: boltStart,
     dur: boltDur,
     pos: (u) => {
       const t = boltStart + u * boltDur;
-      return [leadXAt(t), 0];
+      return [leadXAt(t), 0, 0.045];
     },
     size: [(u) => boltMaxHalfW * boltScale(u), (u) => boltHalfH * boltScale(u)],
     color: 'primary',
@@ -240,6 +244,7 @@ function buildLinen(fx: Fx<LinenParams>, calm: boolean): void {
     const spanY = clothW * 0.5;
     fx.ribbon({
       name: 'ripple',
+      space: 'ground',
       at: wStart,
       dur: wDur,
       path: (s, u) => {
@@ -248,7 +253,7 @@ function buildLinen(fx: Fx<LinenParams>, calm: boolean): void {
         const damp = 1 - 0.52 * prog;
         const arch = Math.sin(s * Math.PI) * bow * damp;
         const y = lerp(-spanY, spanY, s);
-        return [baseX + arch, y];
+        return [baseX + arch, y, 0.05 + 0.08 * Math.sin(s * Math.PI) * damp];
       },
       head: 1,
       tail: 0,
@@ -314,6 +319,7 @@ function buildLinen(fx: Fx<LinenParams>, calm: boolean): void {
           color: dewColors,
           alphaOver: dewAlphaOver,
           glow: soft ? 0.85 : 0,
+          depthOffset: (p) => (p.r[3] - 0.5) * 0.55 * (0.25 + p.u) + 0.08,
         });
       }
     }

@@ -45,8 +45,24 @@ export default defineEffect({
     const thickness = width * (flat ? 1.32 : 1.16);
     const paneFade = fade(0.05, 0.34);
     const rippleFade = fade(0.015, 0.42);
+    // Rear glass slab perimeter gives crisp physical thickness behind the bevelled pane in 3D.
+    const rx0 = (pane.cx - 0.81) * size, rx1 = (pane.cx + 0.81) * size;
+    const ry0 = (pane.cy - pane.height) * size, ry1 = (pane.cy + pane.height) * size;
+    const corners: readonly (readonly [number, number])[] = [[rx0, ry0], [rx1, ry0], [rx1, ry1], [rx0, ry1]];
+    fx.ribbon({
+      name: 'pane', dur: life, segments: 24, taper: () => 1,
+      color: ['secondary', 'primary'], glow: flat ? 0 : 0.16,
+      width: Math.max(0.015, thickness * 0.48 * size),
+      alpha: u => (flat ? 1 : 0.52) * paneFade(u) * keys([0, 1], [0.64, 1], [0.86, 0], [1, 0])(u),
+      path: (s) => {
+        const idx = Math.min(3, Math.floor(s * 4));
+        const f = s * 4 - idx;
+        const [ax, ay] = corners[idx]!, [bx, by] = corners[(idx + 1) % 4]!;
+        return [ax + (bx - ax) * f, ay + (by - ay) * f, -0.14 * size];
+      },
+    });
     fx.shape(glassPane, {
-      name: 'pane', size, dur: life, color: 'secondary', color2: 'primary', color3: 'core',
+      name: 'pane', facing: 'upright', pos: [0, 0, -0.04 * size], size, dur: life, color: 'secondary', color2: 'primary', color3: 'core',
       p: { ...pane, width: thickness * 0.44, sheen: 0.035 + fx.rand.next() * 0.033,
         hold: keys([0, 1], [0.64, 1], [0.79, flat ? 0.17 : 0.53], [0.92, 0]) },
       alpha: u => (flat ? 1 : 0.64) * paneFade(u), glow: 0.22,
@@ -61,20 +77,20 @@ export default defineEffect({
       const weight = 1 / (1 + 0.52 * i);
       const front = (u: number) => calm ? 0.52 + 0.12 * u : 0.04 + (distance - lag) * u;
       fx.shape(glassWaves, {
-        name: 'ripples', at, dur: life - at, size, color: i ? 'secondary' : 'primary', color2: 'secondary', color3: 'core',
+        name: 'ripples', facing: 'upright', pos: [0, 0, (0.015 + i * 0.025) * size], at, dur: life - at, size, color: i ? 'secondary' : 'primary', color2: 'secondary', color3: 'core',
         p: { ...pane, radius: front, width: thickness * weight, phase },
         alpha: u => (flat ? 1 : weight) * rippleFade(u), glow: 0.48,
       });
       const echoFade = fade(calm ? 0.3 : 0.06, i ? 0.51 : 0.37);
       const sustain = i ? 0.71 : 1;
       fx.shape(glassWaves, {
-        name: 'echoes', at, dur: life - at, size, color: 'accent', color2: 'primary', color3: 'core',
+        name: 'echoes', facing: 'upright', pos: [0, 0, (-0.02 - i * 0.025) * size], at, dur: life - at, size, color: 'accent', color2: 'primary', color3: 'core',
         p: { ...pane, radius: calm ? ramp(1.04, 1.15) : front, echo: 1, width: thickness * weight * reflection, phase },
         alpha: u => (flat ? 1 : weight * Math.min(1, reflection)) * echoFade(u / sustain), glow: 0.4,
       });
     }
     fx.shape(burst, {
-      name: 'tap', dur: life * 0.21, size: u => size * glint * (calm ? 0.54 : 0.55 + 0.45 * ease.outCubic(u)) * (1 - u * u),
+      name: 'tap', facing: 'upright', pos: [0, 0, 0.065 * size], dur: life * 0.21, size: u => size * glint * (calm ? 0.54 : 0.55 + 0.45 * ease.outCubic(u)) * (1 - u * u),
       color: 'accent', color2: 'core', rot: phase * 0.18, glow: 0.8,
       p: { spikes: 4, sharp: 2.6, jitter: 0.1, inner: ramp(0.34, 0.06) },
     });

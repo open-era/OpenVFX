@@ -13,22 +13,36 @@ const reader = (calm: boolean): Parameters<typeof defineEffect>[0]['build'] => f
   const height = (u: number) => Math.min(reach, 0.79 - width) * Math.cos(sweep(u)) * (calm ? 0.2 : 1);
   const travel = (u: number) => -Math.sin(sweep(u));
   const close = { size: keys([0, 1], [0.22, 0.92], [0.72, 0], [1, 0]) };
-  fx.shape(scanPlatter, {
-    name: 'disc', size, close, color: 'secondary', color2: 'primary', color3: 'accent',
-    p: { hub, phase: u => phase(u) + 0.59 },
-  });
+  const discSlices: readonly [number, number][] = [
+    [-0.2, 0.55], [-0.16, 0.63], [-0.12, 0.72], [-0.08, 0.81], [-0.04, 0.9], [0, 1],
+  ];
+  for (const [z, shade] of discSlices) {
+    fx.shape(scanPlatter, {
+      name: 'disc', size, close, facing: 'upright', pos: [0, 0, z * size],
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      p: { hub, phase: u => phase(u) + 0.59, shade },
+    });
+  }
   fx.shape(scanTracks, {
-    name: 'tracks', size, close, color: 'primary', color2: 'accent', color3: 'core',
+    name: 'tracks', size, close, facing: 'upright', pos: [0, 0, 0.025 * size],
+    color: 'primary', color2: 'accent', color3: 'core',
     p: { phase, lanes: Math.round(lanes), hub, coverage },
   });
   fx.shape(scanWake, {
-    name: 'reflection', size, close, color: 'accent', color2: 'primary', glow: 0.65,
+    name: 'reflection', size, close, facing: 'upright', pos: [0, 0, 0.055 * size],
+    color: 'accent', color2: 'primary', glow: 0.65,
     p: { height, travel, spread, width },
   });
-  fx.shape(scanHead, {
-    name: 'lightBar', size, close, color: 'accent', color2: 'core', color3: 'secondary', glow: 0.25,
-    p: { height, width, shoe },
-  });
+  const headSlices: readonly [number, number, number][] = [
+    [0.095, 0.62, 0], [0.13, 0.8, 0], [0.165, 1, 0.25],
+  ];
+  for (const [z, shade, glow] of headSlices) {
+    fx.shape(scanHead, {
+      name: 'lightBar', size, close, facing: 'upright', pos: [0, 0, z * size],
+      color: 'accent', color2: 'core', color3: 'secondary', glow,
+      p: { height, width, shoe, shade },
+    });
+  }
   fx.sound('hit', { volume: 0.12, pitch: 1.8 });
 };
 
@@ -64,6 +78,8 @@ export default defineEffect({
       colors: ['#ff993a', '#542247', '#ffde65'], speed: 0.65, params: { width: 0.078, spread: 0.5, hub: 0.28, lanes: 2 } },
     pocket: { about: 'A compact violet reader with short tracks spins twice per scan.',
       colors: ['#b891ff', '#42257d', '#ff77c1'], params: { radius: 0.96, turns: 2, coverage: 0.32, lanes: 3 } },
+    greenRead: { about: 'A bold green scan line sweeps the platter and trails a long green reflection as it reads.',
+      colors: ['#0a6b2e', '#031a0e', '#22dd55'], params: { width: 0.062, spread: 0.46, lanes: 3 } },
   },
   build: reader(false),
   reduced: reader(true),

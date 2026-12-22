@@ -32,6 +32,10 @@ export default defineEffect({
     estuary: { about: 'A compact green shoot flicks bright brackish water from narrow leaves.',
       colors: ['#68c777', '#126050', '#c2e766', '#e3ffef'], params: { length: 0.86, width: 0.33, spread: 0.65 },
       parts: { spray: { colors: ['#69daed', '#207db3', '#bcffff'] } } },
+    leafShed: { about: 'A swaying green mangrove bundle sheds loose leaves on each swing.',
+      colors: ['#22dd55', '#0b6b2e', '#adf06b', '#e9ffd8'], gravity: 0.45,
+      params: { length: 1.26, width: 0.5, sway: 0.5, count: 12, speed: 2.2, spread: 1.25, radius: 0.13 },
+      parts: { spray: { sprite: 'petal', size: 2.25, colors: ['#22dd55', '#0b7a30', '#79ee67'] } } },
   },
   build(fx) {
     const { length, width, sway, count, speed, spread, radius } = fx.p as Record<

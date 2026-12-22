@@ -59,6 +59,41 @@ export const trackBend = defineShape({
 }`,
 });
 
+/** Unlit sleeper or rail-web slice beneath `trackBend` to give the railway bend real 3D height without extra sheen bloom. */
+export const trackBase = defineShape({
+  name: 'track-base',
+  about: 'A lower unlit slice of curved model railway sleepers or rail webs for 3D depth.',
+  params: {
+    radius: 1.6, gauge: 0.5, cy: -1.5, bend: 1.7, ties: 14, rail: 0.05, part: 1, shade: 0.65, solid: 0, zoom: 1,
+  },
+  glsl: `vec4 shape(vec2 uv) {
+  float S = SIZE.x / max(p_zoom, 0.02);
+  vec2 q = uv * S - vec2(0.0, p_cy);
+  float r = length(q);
+  float a = atan(q.y, q.x);
+  float aS = 1.5707963 + 0.5 * p_bend;
+  float aE = 1.5707963 - 0.5 * p_bend;
+  float ac = clamp(a, aE, aS);
+  vec2 dir = vec2(cos(ac), sin(ac));
+  float pw = max(p_rail, 1.5 * PIXEL * S);
+  float dIn = length(q - (p_radius - 0.5 * p_gauge) * dir) - 0.5 * pw;
+  float dOut = length(q - (p_radius + 0.5 * p_gauge) * dir) - 0.5 * pw;
+  float dRail = min(dIn, dOut);
+  float n = max(floor(p_ties + 0.5), 2.0);
+  float step1 = p_bend / (n - 1.0);
+  float k = clamp(floor((aS - a) / step1 + 0.5), 0.0, n - 1.0);
+  float at = aS - k * step1;
+  float tw = max(0.5 * p_rail * 1.3, 1.5 * PIXEL * S);
+  float dTie = max(abs(r - p_radius) - 0.5 * p_gauge * 1.3, abs(r * sin(a - at)) - tw);
+  float showTies = step(p_part, 1.5);
+  float showRails = step(1.5, p_part);
+  float railA = fillw(dRail / S, 0.5 * pw / S) * showRails;
+  float tieA = fillw(dTie / S, tw / S) * mix(0.85, 1.0, p_solid) * step(0.5, cos(a - at)) * showTies;
+  vec3 col = mix(c2, c0, step(tieA, railA));
+  return vec4(col * p_shade, max(railA, tieA));
+}`,
+});
+
 /**
  * A lamp's beam: a wedge from the middle of the quad along +x, widening and fading with distance. Soft styles get a smooth
  * cone; flat styles (`solid` 1) have no see-through paint, so there it is the outline of the cone and its centre ray,

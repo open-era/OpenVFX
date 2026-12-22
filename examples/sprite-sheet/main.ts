@@ -188,6 +188,13 @@ class SheetDemo extends Phaser.Scene {
     this.held = null;
     if (!held) return;
     const { sprite, entry } = held;
+    if (!entry.sheet.sections.outro) {
+      sprite.destroy();
+      report.playing -= 1;
+      log.push(`${entry.sheet.effect.id}: done`);
+      this.showInfo();
+      return;
+    }
     const outro = animKey(entry, 'outro');
     if (sprite.anims.currentAnim?.key === animKey(entry, 'intro')) {
       // Still in the intro: skip the loop. The loop is seamless, so its start looks like its end and the outro follows.

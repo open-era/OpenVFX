@@ -24,80 +24,143 @@ function chiming(fx: Fx<Param>, calm: boolean): void {
   const soft = fx.look.edge > 0.2;
   const gap = sweep / n;
   const ending = { size: keys([0, 1], [0.7, 0]) };
-  /** Where cone i hangs when time is t: along the hem, rocking with the dancer's two steps a period. */
-  const cone = (i: number, t: number): Vec2 => {
+  /** Where cone i hangs when time is t: along a 3D semicircular skirt hem rocking with two steps a period. */
+  const cone = (i: number, t: number): [number, number, number] => {
     const x = n === 1 ? 0 : -spread + (2 * spread * i) / (n - 1);
-    return [x + sway * Math.sin((TAU * 2 * t) / PERIOD), 0.07 * Math.sin((TAU * 2 * t) / PERIOD + i * 1.3) - 0.12 * (x / spread) ** 2];
+    const nx = spread > 0 ? x / spread : 0;
+    return [
+      x + sway * Math.sin((TAU * 2 * t) / PERIOD),
+      0.07 * Math.sin((TAU * 2 * t) / PERIOD + i * 1.3) - 0.12 * nx * nx,
+      0.45 * Math.min(1.6, spread * 0.72) * (1 - 2 * nx * nx),
+    ];
   };
+  const arcZ = (nx: number) => 0.45 * Math.min(1.6, spread * 0.72) * (1 - 2 * nx * nx);
 
-  // The haze along the hem: a long, low pool of soft light that brightens each time the sweep passes and settles
-  // between, in soft themes (flat themes show the glints and rings alone).
+  // The haze along the hem: a long, low pool of soft light plus a delicate curved hem sheen following the 3D skirt arc.
   if (soft) {
     fx.shape(glow, {
-      name: 'air', size: [spread + reach * 0.9, 0.5 + reach * 0.5], pos: (u) => [sway * Math.sin(TAU * 2 * u), 0], color: 'secondary', color2: 'accent',
+      name: 'air', size: [spread + reach * 0.9, 0.5 + reach * 0.5], pos: (u) => [sway * Math.sin(TAU * 2 * u), 0, 0.12], facing: 'camera',
+      color: 'secondary', color2: 'accent',
       alpha: (u) => fx.p.air * (0.35 + 0.65 * Math.max(0, Math.sin(Math.PI * Math.min(1, u / Math.max(0.2, (sweep + 0.4) / PERIOD))))), glow: 1,
       p: { radius: 1, power: 1.6 }, close: ending,
     });
   }
+  fx.ribbon({
+    name: 'air', dur: PERIOD, segments: 24,
+    path: (s, u) => {
+      const nx = 2 * s - 1;
+      return [
+        nx * spread + sway * Math.sin(TAU * 2 * u),
+        0.04 * Math.sin(TAU * 2 * u + s * 5) - 0.12 * nx * nx,
+        arcZ(nx),
+      ];
+    },
+    width: (u) => (soft ? 0.065 : 0.085) * (0.65 + 0.35 * Math.sin(Math.PI * Math.min(1, u / Math.max(0.2, (sweep + 0.4) / PERIOD)))),
+    taper: (s) => Math.sin(Math.PI * s) ** 0.45,
+    color: ['secondary', 'accent', 'secondary'],
+    glow: soft ? 0.6 : 0,
+    alpha: (u) => fx.p.air * (0.35 + 0.65 * Math.max(0, Math.sin(Math.PI * Math.min(1, u / Math.max(0.2, (sweep + 0.4) / PERIOD))))),
+    close: { size: keys([0, 1], [0.7, 0]), alpha: keys([0, 1], [0.7, 0]) },
+  });
 
-  // The cones, drawn in two layers whatever their number: each cone catches the light in turn (a small bright star) and
-  // sends a chime ring out from itself, a second, fainter ring following the first. Both are pure functions of the time,
-  // so a seek or a restyle gives the same picture as playing through. Flat themes cannot fade, so a ring there keeps its
-  // strength and ends by shrinking to nothing.
+  // Delicate hanging rolled-metal cone chimes along the 3D hem curve that flash as the sweep passes.
   const ripple = RIPPLE * (calm ? 1 : 0.8);
   /** How far cone i is into its own glint or ring at time t, in seconds, or -1 before it starts and after it ends. */
   const into = (i: number, t: number, life: number): number => {
     const a = (((t % PERIOD) + PERIOD) % PERIOD) - i * gap;
     return a >= 0 && a < life ? a : -1;
   };
-  /** The cones whose glint or ring is on at time t (their life is `life`, shifted by `lag`). */
-  const alive = (t: number, life: number, lag = 0): number[] => Array.from({ length: n }, (_, i) => i).filter((i) => into(i, t - lag, life) >= 0);
-  fx.sim<Record<string, never>>({
-    name: 'glint',
-    init: () => ({}),
-    step: () => {},
-    draw: (_s, pen, t) => {
-      alive(t, GLINT).forEach((i) => {
-        const u = into(i, t, GLINT) / GLINT;
-        const [x, y] = cone(i, t);
+  for (let i = 0; i < n; i += 1) {
+    fx.ribbon({
+      name: 'glint', dur: PERIOD, segments: 1,
+      path: (s, u) => {
+        const [x, y, z] = cone(i, u * PERIOD);
+        return [x, y + 0.02 - s * 0.14, z];
+      },
+      width: (u) => {
+        const a = into(i, u * PERIOD, GLINT);
+        const lit = a >= 0 ? Math.sin(Math.PI * Math.min(1, (a / GLINT) * 1.1)) : 0;
+        return (soft ? 0.04 : 0.074) + 0.035 * lit;
+      },
+      taper: (s) => 0.35 + 0.65 * s,
+      color: 'accent', glow: 0.45,
+      alpha: (u) => {
+        const a = into(i, u * PERIOD, GLINT);
+        return a >= 0 ? 0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, (a / GLINT) * 1.1)) : soft ? 0.32 : 0.85;
+      },
+      close: { size: keys([0, 1], [0.7, 0]), alpha: keys([0, 1], [0.7, 0]) },
+    });
+  }
+
+  // The cones' star glints and chime rings use shared 3D particle origins (non-zero z only in spatial hosts,
+  // so gl2 keeps z=0 and never clips while three.js curves the whole sweep around the semicircular hem).
+  // Use += in each() so game forces (wind, gravity, lift, jitter) continue to move every particle.
+  const arcOrigin = {
+    dur: PERIOD,
+    from: { shape: 'point' as const, at: [0, 0] as Vec2 },
+    flight: { from3d: { shape: 'sphere' as const, at: [0, 0, 0.001] as [number, number, number], r: 0 } },
+    life: PERIOD, speed: 0, gravity: 0, drag: 3, alphaOver: 1, close: { size: keys([0, 1], [0.7, 0]) },
+  };
+  const glintSpecs = [
+    { sprite: 'star' as const, color: 'accent' as const, mul: soft ? 1.3 : 1.45, lo: 0.3, amp: 0.9, rotOff: 0, rotU: 1 },
+    { sprite: 'flare' as const, color: 'core' as const, mul: 0.55, lo: 0, amp: 1, rotOff: 0.8, rotU: 0 },
+  ];
+  for (const g of glintSpecs) {
+    fx.sprites({
+      ...arcOrigin, name: 'glint', sprite: g.sprite, color: g.color, count: n, size: glint * g.mul, glow: 1,
+      each(p) {
+        const i = p.i;
+        const a = into(i, p.age, GLINT);
+        if (a < 0) { p.size = 0; return; }
+        const u = a / GLINT;
+        const [x, y, z] = cone(i, p.age);
         const open = Math.sin(Math.PI * Math.min(1, u * 1.1));
-        pen.mark({ x, y, size: glint * (soft ? 1.3 : 1.45) * (0.3 + 0.9 * open), sprite: 'star', color: 'accent', alpha: 1, rot: i * 0.5 + u, glow: 1 });
-        pen.mark({ x, y, size: glint * 0.55 * open, sprite: 'flare', color: 'core', alpha: 1, rot: i * 0.5 + 0.8, glow: 1 });
-      });
-    },
-  });
-  /** One ring of chime round cone i at its place: a soft ring in soft themes, a ring of dots in flat ones. */
+        p.x += x; p.y += y;
+        if (p.z !== 0) p.z += z + 0.025;
+        p.size *= g.lo + g.amp * open;
+        p.rot = i * 0.5 + g.rotOff + g.rotU * u;
+      },
+    });
+  }
   const rings = [{ lag: 0, color: 'primary' as const, scale: 1, weight: 1 }, { lag: 0.08, color: 'secondary' as const, scale: 0.7, weight: 0.6 }];
-  fx.sim<Record<string, never>>({
-    name: 'ripple',
-    init: () => ({}),
-    step: () => {},
-    draw: (_s, pen, t) => {
-      rings.forEach((ring) => {
-        alive(t, ripple, ring.lag).forEach((i) => {
-          const [x, y] = cone(i, t);
-          const u = into(i, t - ring.lag, ripple) / ripple;
-          const shrink = soft ? 1 : 1 - ease.in(Math.max(0, (u - 0.6) / 0.4));
-          const radius = reach * ring.scale * (0.1 + 0.9 * ease.outCubic(u));
-          if (soft) {
-            pen.mark({ x, y, size: Math.max(0.01, radius), sprite: 'ring', color: ring.color, alpha: ring.weight * (1 - u) ** 1.3, glow: 0.8 });
-          } else {
-            // A flat theme's ring mark is a heavy inked band: a ring of dots reads as the chime there.
-            const dots = 12;
-            for (let k = 0; k < dots; k++) {
-              const ang = (TAU * (k + 0.5 * i)) / dots;
-              pen.mark({ x: x + Math.cos(ang) * radius, y: y + Math.sin(ang) * radius * 0.8, size: 0.045 * shrink * (ring.lag > 0 ? 1.2 : 1) + 0.001, sprite: 'mote', color: ring.color, alpha: 1, glow: 0.6 });
-            }
-          }
-        });
-      });
-    },
-  });
+  for (const ringSpec of rings) {
+    const dots = soft ? 1 : 12;
+    fx.sprites({
+      ...arcOrigin, name: 'ripple', sprite: soft ? 'ring' : 'mote', color: ringSpec.color, count: n * dots,
+      size: soft ? reach * ringSpec.scale : 0.056 * (ringSpec.lag > 0 ? 1.2 : 1), glow: soft ? 0.8 : 0.6,
+      each(p) {
+        const i = Math.floor(p.i / dots);
+        const k = p.i % dots;
+        const a = into(i, p.age - ringSpec.lag, ripple);
+        if (a < 0) { p.size = 0; return; }
+        const [x, y, z] = cone(i, p.age);
+        const u = a / ripple;
+        const curve = 0.1 + 0.9 * ease.outCubic(u);
+        const radius = reach * ringSpec.scale * curve;
+        if (soft) {
+          p.x += x; p.y += y;
+          if (p.z !== 0) p.z += z;
+          p.size *= Math.max(0.01 / Math.max(0.01, reach * ringSpec.scale), curve);
+          p.alpha = ringSpec.weight * (1 - u) ** 1.3;
+        } else {
+          const shrink = 1 - ease.in(Math.max(0, (u - 0.6) / 0.4));
+          const ang = (TAU * (k + 0.5 * i)) / dots;
+          p.x += x + Math.cos(ang) * radius;
+          p.y += y + Math.sin(ang) * radius * 0.8;
+          if (p.z !== 0) p.z += z;
+          p.size *= shrink + 0.015;
+          p.alpha = 1;
+        }
+      },
+    });
+  }
 
   // Bright specks that lift off the hem as the cones ring, then drift out. They rise on their own light weight.
   if (!calm && fx.p.shimmer >= 1) {
     fx.sprites({
-      name: 'shimmer', sprite: 'mote', rate: fx.p.shimmer * fx.intensity, life: [0.5, 1], from: { shape: 'line', from: [-spread, -0.05], to: [spread, -0.05] },
+      name: 'shimmer', sprite: 'mote', rate: fx.p.shimmer * fx.intensity, life: [0.5, 1],
+      from: { shape: 'line', from: [-spread, -0.05], to: [spread, -0.05] },
+      depthOffset: 0.42 * Math.min(1.6, spread * 0.72),
       dir: Math.PI / 2, spread: 1.2, speed: [0.2, 0.8], drag: 1.5, gravity: -0.9, size: [0.05, 0.09], sizeOver: keys([0, 0.3], [0.2, 1], [1, 0]),
       alphaOver: keys([0, 0], [0.15, 1], [1, 1]), color: ['accent', 'accent', 'core', 'secondary', 'primary'], glow: 1, close: ending,
     });

@@ -12,9 +12,42 @@ function stellarLoop(calm: boolean) {
       const a = u * Math.PI * 2;
       return calm ? 0.075 * Math.sin(a) : a + drift * Math.sin(a);
     };
+    const rStar = radius * Math.sqrt(fx.intensity);
+    const loops = Math.min(4, Math.round(count));
+    const ribbonClose = {
+      size: keys([0, 1], [0.12, 1], [0.38, 0.08], [0.46, 0], [1, 0]),
+      alpha: keys([0, 1], [0.12, 1], [0.32, 0.05], [0.4, 0], [1, 0]),
+    };
     const p = { seed, phase, count: Math.round(count), spread, twist, rays, grain };
     const close = { size: keys([0, 1], [0.12, 1.02], [0.45, 0.57], [0.66, 0.15], [0.76, 0], [1, 0]) };
     fx.shape(stellarSurface, { name: 'corona', size, close, color: 'secondary', color2: 'accent', glow: 0.58, p: { ...p, layer: 0 } });
+    // Magnetic coronal arches anchored to the rotating storm centres wrap around the star in 3D.
+    for (let i = 0; i < loops; i++) {
+      const lon = i * 2.4 + seed;
+      const lat = 0.77 * Math.sin(i * 3.8 + seed * 2.3);
+      fx.ribbon({
+        name: 'corona', dur: 8, segments: 24, close: ribbonClose,
+        color: ['secondary', 'accent', 'core', 'accent', 'secondary'],
+        glow: 0.54,
+        taper: (s) => Math.sin(Math.PI * s) ** 0.55,
+        width: (0.045 + 0.28 * rays) * rStar,
+        path: (s, u) => {
+          const a = phase(u);
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const arcLon = lon + (s - 0.5) * 0.92;
+          const arcLat = lat + (s - 0.5) * 0.28 * (i % 2 ? 1 : -1);
+          const cx = Math.cos(arcLat) * Math.sin(arcLon);
+          const cy = Math.sin(arcLat);
+          const cz = Math.cos(arcLat) * Math.cos(arcLon);
+          const rad = rStar * (0.97 + rays * 1.45 * Math.sin(Math.PI * s));
+          return [
+            (cx * ca + cz * sa) * rad,
+            cy * rad,
+            (-cx * sa + cz * ca) * rad,
+          ];
+        },
+      });
+    }
     fx.shape(stellarSurface, { name: 'star', size, close, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { ...p, layer: 1 } });
     fx.shape(stellarSurface, { name: 'storms', size, close, color: fx.recoloured('storms') ? 'accent' : 'bad', color2: 'secondary', color3: 'primary', glow: 0, p: { ...p, layer: 2 } });
     fx.sound('hit', { when: 'stop', volume: 0.12 });

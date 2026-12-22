@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, fade, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx } from '../../core/index.ts';
 import { clapBenchTiers, clapPalmFlash, clapShockRing } from '../../shapes/energy-clap-ring-crowd-shockwave.ts';
 
 type Params =
@@ -32,12 +32,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Unified square quad centred at [0, 0] with generous margin so shockwave & bench glow never clip a border.
   const quadR = reach + 0.62;
 
-  // ---- 1. Curved amphitheatre stone bench tiers catching a rolling warm afterimage behind the clap wave.
+  // Lay the amphitheatre tiers, shockwave ring, contact flash and shimmer arc across the floor at stepped heights.
   fx.shape(clapBenchTiers, {
     name: 'benchAfterglow',
     at: 0.04,
     dur: hold,
-    pos: [0, 0],
+    space: 'ground',
+    pos: [0, 0, 0.02],
     size: quadR,
     color: 'secondary',
     color2: 'accent',
@@ -60,7 +61,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'clapRing',
     at: 0.02,
     dur: 0.68,
-    pos: [0, 0],
+    space: 'ground',
+    pos: [0, 0, 0.08],
     size: quadR,
     color: 'primary',
     color2: 'core',
@@ -83,7 +85,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'palmFlash',
     at: 0,
     dur: 0.34,
-    pos: [0, 0],
+    space: 'ground',
+    pos: [0, 0, 0.14],
     size: quadR,
     color: 'core',
     color2: 'accent',
@@ -105,12 +108,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'echoArc',
     at: 0.05,
     dur: 0.62,
-    path: (s, u): Vec2 => {
+    space: 'ground',
+    path: (s, u): readonly [number, number, number] => {
       const expand = 1 - Math.pow(1 - u, 2.2);
       const r = reach * (0.28 + 0.66 * expand);
       const halfArc = 1.65 * (0.65 + 0.35 * expand);
       const ang = Math.PI / 2 + (s - 0.5) * 2 * halfArc;
-      return [Math.cos(ang) * r, (Math.sin(ang) * r) / 1.16];
+      return [Math.cos(ang) * r, (Math.sin(ang) * r) / 1.16, 0.18 + 0.22 * Math.sin(s * Math.PI)];
     },
     width: (u) => {
       const env = Math.sin(Math.min(1, u / 0.9) * Math.PI);
@@ -135,6 +139,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.07,
       life: [0.3, 0.54],
       from: { shape: 'ring', r: 0.14 },
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.45 + 1.6 * p.u) * reach * 0.5,
       spread: Math.PI * 2,
       speed: calm ? [0.65, 1.3] : [1.45 * force, 2.75 * force],
       gravity: calm ? 1.2 : 3.4,
@@ -159,6 +164,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.14,
       life: [0.42, 0.68],
       from: { shape: 'ring', r: reach * 0.48 },
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.6 + 1.5 * p.u) * reach * 0.55,
       dir: UP,
       spread: 2.2,
       speed: calm ? [0.5, 1.05] : [1.05 + 0.55 * force, 2.0 + 0.85 * force],

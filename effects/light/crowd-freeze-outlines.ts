@@ -63,14 +63,17 @@ export default defineEffect({
           cut: (u: number) => 0.96 - 1.79 * enter(u),
         };
         const size = (u: number) => scale * (1 - exit(u));
-        const pos = (u: number): [number, number] => [x, y + scale * (motion * 0.13 * (beat(u) - 1) - 0.55 * exit(u))];
+        // Place the two bleacher tiers in real Z depth along a slight arena curve; offset rims just forward.
+        const z = (upper ? -0.68 : 0.42) * height + 0.14 * Math.abs(seat) + 0.08 * (fx.rand.next() - 0.5);
+        const pos = (u: number): [number, number, number] => [x, y + scale * (motion * 0.13 * (beat(u) - 1) - 0.55 * exit(u)), z];
+        const rimPos = (u: number): [number, number, number] => [x, y + scale * (motion * 0.13 * (beat(u) - 1) - 0.55 * exit(u)), z + 0.03 * scale];
         const visible = (u: number) => enter(u) > 0 && exit(u) < 1 ? 1 : 0;
         fx.shape(crowdContour, {
-          name: 'spectators', dur: duration, pos, size, alpha: visible, glow: 0,
+          name: 'spectators', dur: duration, pos, facing: 'upright', size, alpha: visible, glow: 0,
           color: upper ? 'secondary' : 'primary', color2: upper ? 'primary' : 'secondary', p: pose,
         });
         fx.shape(crowdContour, {
-          name: upper ? 'farRims' : 'nearRims', dur: duration, pos, size,
+          name: upper ? 'farRims' : 'nearRims', dur: duration, pos: rimPos, facing: 'upright', size,
           color: upper ? 'primary' : 'accent', color2: upper ? 'accent' : 'primary', color3: 'core',
           alpha: u => sweep(u) > 0 ? visible(u) : 0, glow: upper ? 0.44 : 0.64,
           p: { ...pose, rim: 1, strokeSize: width * (0.65 + 0.35 * strength + 0.38 * fx.look.solid), flare: bloom * strength },

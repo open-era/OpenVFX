@@ -1,5 +1,5 @@
 import { defineEffect, TAU } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { fishingFloat } from '../../shapes/water-bobber-tug.ts';
 
 export default defineEffect({
@@ -55,11 +55,11 @@ export default defineEffect({
     const angle = (u: number) => calm * (lean * tug(u - 0.036) + 0.095 * Math.sin(TAU * u + phase));
     const x = (u: number) => calm * (0.31 * tug(u) + 0.068 * Math.cos(TAU * u + phase));
     const y = (u: number) => size * (0.31 - calm * dip * tug(u) + 0.045 * calm * Math.sin(TAU * u + phase));
-    const thread = (s: number, u: number): Vec2 => {
+    const thread = (s: number, u: number): Vec3 => {
       const ex = x(u) - 0.86 * size * Math.sin(angle(u));
       const ey = y(u) + 0.86 * size * Math.cos(angle(u));
       const bow = slack * (0.96 - 0.94 * calm * tug(u));
-      return [s * ex - (1 - s) * reach, 1.89 * (1 - s) + ey * s - bow * 4 * s * (1 - s)];
+      return [s * ex - (1 - s) * reach, 1.89 * (1 - s) + ey * s - bow * 4 * s * (1 - s), (1 - s) * 0.42];
     };
     const lineClose = { size: (v: number) => Math.max(0, 1 - v / 0.22) ** 2,
       alpha: (v: number) => Math.max(0, 1 - v / 0.22) };
@@ -73,7 +73,7 @@ export default defineEffect({
     const crests = Math.max(1, Math.round(count * weight));
     for (const side of [1, -1]) {
       if (side < 0) {
-        fx.shape(fishingFloat, { name: 'float', size: size * 1.18, pos: u => [x(u), y(u)],
+        fx.shape(fishingFloat, { name: 'float', size: size * 1.18, pos: (u): Vec3 => [x(u), y(u), 0], facing: 'camera',
           color: 'primary', color2: 'secondary', color3: 'core',
           p: { lean: angle, water: u => -y(u) / size },
           close: { size: v => Math.max(0, 1 - Math.max(0, v - 0.22) / 0.61) ** 2 } });
@@ -89,7 +89,7 @@ export default defineEffect({
             const t = age(u);
             const r = radius * 0.83 + (spread - radius * 0.83) * t * (1.4 - 0.4 * t) * (0.52 + calm * 0.48);
             const a = gap + s * (Math.PI - gap * 2) + drift;
-            return [offset + r * Math.cos(a), side * r * 0.235 * Math.sin(a)];
+            return [offset + r * Math.cos(a), side * r * 0.235 * Math.sin(a), -side * r * 0.62 * Math.sin(a)];
           },
           width: u => 0.154 * Math.sin(Math.PI * age(u)) * (1 - age(u)) * weight,
           taper: s => Math.sin(s * Math.PI) ** 0.55,
@@ -98,7 +98,7 @@ export default defineEffect({
       }
     }
     fx.ribbon({ name: 'waterline', segments: 18, close,
-      path: (s, u) => [x(u) + (s - 0.5) * 2.95 * radius, -radius * 0.1 * Math.sin(s * Math.PI)],
+      path: (s, u) => [x(u) + (s - 0.5) * 2.95 * radius, -radius * 0.1 * Math.sin(s * Math.PI), radius * 0.08 * Math.sin(s * Math.PI)],
       width: u => weight * (0.084 + 0.076 * calm * tug(u)), taper: s => Math.sin(Math.PI * s),
       color: ['secondary', 'accent', 'core', 'primary', 'secondary'] });
     fx.sound('pop', { at: pullTime * fx.duration, volume: 0.32 });

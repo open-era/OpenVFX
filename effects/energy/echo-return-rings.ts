@@ -57,7 +57,8 @@ export default defineEffect({
       const settle = keys([0, 1], [0.82, 1], [1, 0]);
       const energy = keys([0, 0], [0.08, 1], [peak - 0.09, 0.88], [peak, 1], [0.77, 0.65], [1, 0]);
       fx.shape(ring, {
-        name: i === 0 ? 'wave' : 'echoes', at, dur, size: r * 1.14 * reach,
+        name: i === 0 ? 'wave' : 'echoes', space: 'ground', facing: 'floor', at, dur,
+        pos: [0, 0, 0.04 + 0.08 * i], size: r * 1.14 * reach,
         color: roles[i % 4]!, color2: i === 0 ? 'accent' : 'primary', glow: 0.52,
         alpha: flat ? 1 : u => energy(u) * (1 - 0.09 * i),
         p: {
@@ -72,11 +73,12 @@ export default defineEffect({
     for (const side of [0, Math.PI]) {
       const crest = bump(0.38);
       fx.ribbon({
-        name: 'crests', at: turn - 0.13, dur: 0.39, segments: 24,
+        name: 'crests', space: 'ground', at: turn - 0.13, dur: 0.39, segments: 24,
         path: (s, u) => {
           const a = side + angle + (s - 0.5) * arc * (0.45 + 0.75 * u);
           const d = r * (0.94 + 0.15 * crest(u));
-          return [Math.cos(a) * d, Math.sin(a) * d];
+          const z = 0.08 + 0.36 * crest(u) * Math.sin(Math.PI * s);
+          return [Math.cos(a) * d, Math.sin(a) * d, z];
         },
         width: u => r * width * 1.24 * crest(u), taper: s => Math.sin(Math.PI * s),
         color: ['secondary', 'accent', 'core', 'accent', 'secondary'], glow: 0.6,
@@ -91,7 +93,8 @@ export default defineEffect({
         name: 'signal', dur: end, segments: 8,
         path: (s, u) => {
           const h = amplitude * r * (1 - Math.abs(i) * 0.3) * (0.8 + 0.2 * Math.cos(phase + 17 * u));
-          return [i * r * 0.081, (2 * s - 1) * h * envelope(u)];
+          const zOff = (i % 2 === 0 ? 1 : -1) * Math.abs(i) * 0.05 * r;
+          return [i * r * 0.081, (2 * s - 1) * h * envelope(u), zOff];
         },
         width: u => r * 0.054 * signalFade(u), taper: s => 0.65 + 0.35 * Math.sin(Math.PI * s),
         color: i === 0 ? 'core' : Math.abs(i) === 1 ? 'accent' : 'primary', glow: 0.55,
@@ -105,7 +108,9 @@ export default defineEffect({
     const r = radius * Math.sqrt(fx.intensity);
     for (let i = 0; i < Math.round(count); i++) {
       fx.shape(ring, {
-        name: i === 0 ? 'wave' : 'echoes', at: 0.06 * i, dur: duration - 0.2 - 0.12 * i,
+        name: i === 0 ? 'wave' : 'echoes', space: 'ground', facing: 'floor',
+        at: 0.06 * i, dur: duration - 0.2 - 0.12 * i,
+        pos: [0, 0, 0.04 + 0.08 * i],
         size: r, color: i === 0 ? 'primary' : 'secondary', color2: 'accent', glow: 0.3,
         p: { radius: 0.74 * (1 - spacing * i), width: u => width * bump(0.42)(u) },
         alpha: fade(0.18, 0.45),

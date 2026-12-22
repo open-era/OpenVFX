@@ -37,10 +37,27 @@ export default defineEffect({
     const phase = fx.rand.range(0, 6.2831853);
     const p = { span, folds, sway: sway * motion, sag, grain, coverage, flutter: flutter * motion, phase, motion };
     const close = { size: keys([0, 1], [0.18, 0.92], [0.6, 0.13], [0.72, 0], [1, 0]) };
-    const panel = { size: radius * Math.sqrt(fx.intensity), dur: 4, close };
-    fx.shape(firelitFabric, { ...panel, name: 'cloth', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, pass: 0 } });
-    fx.shape(firelitFabric, { ...panel, name: 'firelight', color: 'gold', color2: 'secondary', glow: 0.08, p: { ...p, pass: 1 } });
-    fx.shape(firelitFabric, { ...panel, name: 'flecks', color: fx.recoloured('flecks') ? 'accent' : 'gold', color2: 'core', glow: 0.16, p: { ...p, pass: 2 } });
+    const rearClose = { size: keys([0, 1], [0.16, 0.7], [0.45, 0], [1, 0]) };
+    const size = radius * Math.sqrt(fx.intensity);
+    const zSway = (u: number) => Math.sin(u * 6.2831853 + phase) * 0.45 * sway * motion * size;
+    const panel = { size, dur: 4, close, facing: 'upright' as const };
+    // Layer the woven drape back across 5 tight upright slices, swaying gently in depth.
+    for (let slice = -4; slice <= 0; slice += 1) {
+      const zOff = slice * 0.025 * size;
+      fx.shape(firelitFabric, {
+        ...panel, name: 'cloth', close: slice === 0 ? close : rearClose,
+        pos: u => [0, 0, zOff + zSway(u)],
+        color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, pass: 0 },
+      });
+    }
+    fx.shape(firelitFabric, {
+      ...panel, name: 'firelight', pos: u => [0, 0, 0.028 * size + zSway(u)],
+      color: 'gold', color2: 'secondary', glow: 0.08, p: { ...p, pass: 1 },
+    });
+    fx.shape(firelitFabric, {
+      ...panel, name: 'flecks', pos: u => [0, 0, 0.055 * size + zSway(u)],
+      color: fx.recoloured('flecks') ? 'accent' : 'gold', color2: 'core', glow: 0.16, p: { ...p, pass: 2 },
+    });
     fx.sound('fire', { loop: true, volume: 0.13 });
   },
 });

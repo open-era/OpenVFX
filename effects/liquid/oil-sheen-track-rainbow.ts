@@ -271,6 +271,33 @@ export default defineEffect({
         glints: { size: 0.85, stretch: [1.0, 1.25] },
       },
     },
+    glassPaneDrift: {
+      about: 'A wide, thin iridescent rainbow film drifting slowly across a smooth pane of glass, with fine pastel cyan, pink and gold interference bands and no drips or ripples.',
+      colors: ['#7fe9ff', '#ff8fe0', '#ffe58a', '#f4fcff'],
+      speed: 0.5,
+      glow: 0.12,
+      params: { slickSpread: 1.6, filmThickness: 2, seepRate: 1, sheenGain: 1.15, lobeJitter: 0.15, drips: 0, glints: 8 },
+      parts: {
+        cracks: { off: true },
+        ripples: { off: true },
+        slick: { stretch: [1.65, 0.85], glow: 0.16 },
+        glints: { size: 0.65, glow: 0.15, colors: ['#e8fbff', '#ffd6f2', '#fff0c0'] },
+      },
+    },
+    unrollingFilm: {
+      about: 'A glossy rainbow-sheened film strip unrolling smoothly across the floor into a long prismatic sheet with fine interference bands and no drips, ripples or asphalt cracks.',
+      colors: ['#58e1ff', '#b26bff', '#ffe15c', '#ffffff'],
+      speed: 0.3,
+      stretch: [2.05, 0.68],
+      glow: 0.42,
+      params: { slickSpread: 1.1, filmThickness: 1.95, seepRate: 2, sheenGain: 1.55, lobeJitter: 0.15, drips: 0, glints: 14 },
+      parts: {
+        cracks: { off: true },
+        ripples: { off: true },
+        slick: { glow: 0.4 },
+        glints: { size: 0.85, glow: 0.2, colors: ['#f0fbff', '#ffd7f4', '#fff2c4'] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

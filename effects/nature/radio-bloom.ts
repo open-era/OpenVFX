@@ -11,6 +11,7 @@ const UP = Math.PI / 2;
 
 interface TreeSpec {
   x: number;
+  z: number;
   h: number;
   halfH: number;
   halfW: number;
@@ -29,17 +30,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const halfM = mastH / 1.72;
   const tipY = 0.9419 * mastH;
 
-  // Trees stand in pairs on both sides of the mast; the outer pair is taller and farther out.
-  const makeTree = (x: number, h: number): TreeSpec => {
+  // Trees stand in a staggered 3D grove on both sides of the mast; the outer pair is taller and farther out.
+  const makeTree = (x: number, z: number, h: number): TreeSpec => {
     const halfH = h / 1.72;
     const crownY = 0.756 * h;
     const dist = Math.hypot(x, tipY - crownY);
-    return { x, h, halfH, halfW: halfH * 1.02, bloomAt: T0 + dist / waveSpeed };
+    return { x, z, h, halfH, halfW: halfH * 1.02, bloomAt: T0 + dist / waveSpeed };
   };
-  const innerA = makeTree(-0.56 * spread, 1.02);
-  const innerB = makeTree(0.56 * spread, 1.02);
-  const outerA = makeTree(-spread, 1.38);
-  const outerB = makeTree(spread, 1.38);
+  const innerA = makeTree(-0.56 * spread, 0.52, 1.02);
+  const innerB = makeTree(0.56 * spread, -0.48, 1.02);
+  const outerA = makeTree(-spread, -0.55, 1.38);
+  const outerB = makeTree(spread, 0.45, 1.38);
   const trees: TreeSpec[] = [outerA, outerB, innerA, innerB];
 
   // Wave front in effect units: radius = (t - T0) * waveSpeed, as a share of waveReach.
@@ -58,7 +59,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         name: 'blooms',
         at: t.bloomAt,
         dur: bloomDur,
-        pos: [t.x, 0.756 * t.h],
+        pos: [t.x, 0.756 * t.h, t.z + 0.04],
+        facing: 'upright',
         size: (u) => {
           const o = ease.outCubic(Math.min(1, u * 2.0));
           return (0.68 + 0.44 * bloom) * t.halfW * 1.18 * (0.62 + 0.5 * o);
@@ -82,7 +84,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.shape(radioTree, {
       name: 'trees',
       dur: DURATION,
-      pos: (u) => [t.x, 0.86 * t.halfH * grow(u)],
+      pos: (u) => [t.x, 0.86 * t.halfH * grow(u), t.z],
+      facing: 'upright',
       size: [
         (u) => t.halfW * grow(u) * sizeK,
         (u) => t.halfH * grow(u) * sizeK,
@@ -104,18 +107,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 3. The mast itself (object): lattice tower with the glowing emitter at the tip.
-  fx.shape(radioMast, {
-    name: 'mast',
-    dur: DURATION,
-    pos: (u) => [0.0, 0.86 * halfM * easesOut(u) * k],
-    size: (u) => halfM * easesOut(u) * k,
-    color: 'secondary',
-    color2: 'primary',
-    color3: 'accent',
-    glow: soft ? 0.3 : 0,
-    p: { pulse: (u) => pulseAt(u) },
-  });
+  // ---- 3. The mast itself (object): crossed lattice tower planes with the glowing emitter at the tip.
+  for (const [facing, g] of [['upright', soft ? 0.3 : 0], [[1, 0, 0] as [number, number, number], 0]] as const) {
+    fx.shape(radioMast, {
+      name: 'mast',
+      dur: DURATION,
+      pos: (u) => [0.0, 0.86 * halfM * easesOut(u) * k, 0],
+      facing,
+      size: (u) => halfM * easesOut(u) * k,
+      color: 'secondary',
+      color2: 'primary',
+      color3: 'accent',
+      glow: g,
+      p: { pulse: (u) => pulseAt(u) },
+    });
+  }
   fx.light({
     name: 'mast',
     pos: [0, tipY * k],
@@ -131,7 +137,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         name: 'blooms',
         at: t.bloomAt,
         dur: 0.66,
-        pos: [t.x, 0.756 * t.h],
+        pos: [t.x, 0.756 * t.h, t.z + 0.04],
+        facing: 'upright',
         size: (0.55 + 0.30 * bloom) * t.halfW * 0.95,
         color: 'accent',
         color2: 'core',
@@ -147,27 +154,34 @@ function make(fx: Fx<Params>, calm: boolean): void {
     }
   }
 
-  // ---- 5. Expanding rings of broadcast light from the antenna tip, swept over the trees.
+  // ---- 5. Crossed expanding rings of broadcast light from the antenna tip, sweeping over the 3D grove.
   const waveQuad = waveReach * 1.12;
   const waveY = tipY * k;
-  fx.shape(radioWave, {
-    name: 'waves',
-    dur: waveDur,
-    pos: [0, waveY],
-    size: waveQuad,
-    color: 'primary',
-    color2: 'core',
-    color3: 'accent',
-    glow: calm ? 0.55 : 0.86,
-    p: {
-      front: (u) => frontAt(u * waveDur),
-      count: rings,
-      gap: 0.14,
-      width: 0.020 * Math.min(1.3, Math.max(0.8, 2.4 / waveReach)),
-      floor: -waveY / waveQuad,
-      span: 1 / 1.12,
-    },
-  });
+  for (const [facing, a, g] of [
+    ['upright', soft ? 0.62 : 1, calm ? 0.35 : 0.56],
+    [[1, 0, 0] as [number, number, number], soft ? 0.45 : 1, 0.35],
+  ] as const) {
+    fx.shape(radioWave, {
+      name: 'waves',
+      dur: waveDur,
+      pos: [0, waveY, 0],
+      facing,
+      size: waveQuad,
+      color: 'primary',
+      color2: 'core',
+      color3: 'accent',
+      alpha: a,
+      glow: soft ? g : 0,
+      p: {
+        front: (u) => frontAt(u * waveDur),
+        count: rings,
+        gap: 0.14,
+        width: 0.020 * Math.min(1.3, Math.max(0.8, 2.4 / waveReach)),
+        floor: -waveY / waveQuad,
+        span: 1 / 1.12,
+      },
+    });
+  }
 
   // ---- 6. Petals and rising pollen from every blooming crown.
   for (const t of trees) {
@@ -184,6 +198,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.10,
       life: [0.62 * maxL, maxL],
       from: { shape: 'disc', r: t.halfW * 0.55, at: [t.x, crownY] },
+      depthOffset: (pt) => t.z + (((pt.i * 0.61803398875) % 1) * 2 - 1) * 0.3 * t.halfW,
       speed: calm ? [0.4, 0.95] : [0.65, 1.75],
       gravity: 1.35,
       drag: 2.5,
@@ -209,6 +224,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.08,
       life: [0.68 * maxP, maxP],
       from: { shape: 'box', w: t.halfW * 1.05, h: t.halfH * 0.85, at: [t.x, crownY] },
+      depthOffset: (pt) => t.z + (((pt.i * 0.61803398875) % 1) * 2 - 1) * 0.32 * t.halfW,
       dir: UP,
       spread: 0.95,
       speed: calm ? [0.18, 0.5] : [0.28, 0.72],

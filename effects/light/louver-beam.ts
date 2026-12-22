@@ -39,10 +39,54 @@ export default defineEffect({
     const tail = (u: number) => -1.06 + 2.32 * ease.smooth(clamp01((u - 0.64) / 0.24));
     const p = { count: Math.round(count), height, depth, opening, phase, turn, front, tail, drift: calm ? 0 : 1 };
     const dur = fx.duration;
-    fx.shape(louverOptics, { name: 'shaft', dur, size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.34, p });
-    fx.shape(louverOptics, { name: 'stripes', dur, size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.48, p: { ...p, pass: 1 } });
-    fx.shape(louverOptics, { name: 'louvers', dur, size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, pass: 2 } });
-    fx.shape(louverOptics, { name: 'glints', dur, size, color: 'core', color2: 'accent', color3: 'primary', glow: 0.7, p: { ...p, pass: 3 } });
+    // Layered upright slices turn the shutter blades and light shafts into a 3D Venetian blind without altering 2D.
+    const hingeX = -0.075 / 1.16;
+    const frameH = height / 1.16;
+    const backZ = -0.22;
+    const shaftSlices = [-0.22, -0.11, 0] as const;
+    for (const sz of shaftSlices) {
+      const rear = sz < 0;
+      fx.shape(louverOptics, {
+        name: 'shaft', dur, facing: 'upright', pos: u => [0, 0, size(u) * sz], size,
+        color: rear ? 'secondary' : 'primary', color2: 'secondary', color3: rear ? 'primary' : 'core',
+        alpha: rear ? 0.45 : 1, glow: rear ? 0.16 : 0.34, p,
+      });
+    }
+    for (const sz of shaftSlices) {
+      const rear = sz < 0;
+      fx.shape(louverOptics, {
+        name: 'stripes', dur, facing: 'upright', pos: u => [0, 0, size(u) * sz], size,
+        color: rear ? 'primary' : 'accent', color2: rear ? 'secondary' : 'primary', color3: rear ? 'accent' : 'core',
+        alpha: rear ? 0.45 : 1, glow: rear ? 0.2 : 0.48, p: { ...p, pass: 1 },
+      });
+    }
+    for (const yEdge of [-frameH, frameH] as const) {
+      fx.ribbon({
+        name: 'louvers', dur, segments: 1,
+        path: (s, u) => {
+          const k = size(u);
+          return [k * hingeX, k * yEdge, k * backZ * (1 - s)];
+        },
+        width: u => size(u) * 0.036, taper: () => 1,
+        color: 'secondary', alpha: u => ease.outCubic(clamp01(u / 0.14)) * ease.smooth(clamp01((0.935 - u) / 0.16)),
+        glow: 0,
+      });
+    }
+    for (const sz of [-0.22, -0.11, 0] as const) {
+      fx.shape(louverOptics, {
+        name: 'louvers', dur, facing: 'upright', pos: u => [0, 0, size(u) * sz], size,
+        color: sz < 0 ? 'secondary' : 'secondary', color2: 'primary', color3: 'accent',
+        glow: 0, p: { ...p, pass: 2 },
+      });
+    }
+    fx.shape(louverOptics, {
+      name: 'glints', dur, facing: 'upright', pos: u => [0, 0, size(u) * 0.035], size,
+      color: 'core', color2: 'accent', color3: 'primary', glow: 0.7, p: { ...p, pass: 3 },
+    });
+    fx.light({
+      name: 'shaft', color: 'primary', radius: radius * 1.35,
+      intensity: u => 0.85 * ease.outCubic(clamp01(u / 0.14)) * ease.smooth(clamp01((0.935 - u) / 0.16)),
+    });
     fx.sound('sweep', { at: 0.09, volume: 0.29, pitch: 0.95 });
     fx.sound('sparkle', { at: 0.09 + travel * 0.8, volume: 0.21, pitch: 1.32 });
   },

@@ -40,14 +40,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return 1;
   };
 
-  // ---- 1. Stone collar around the vent throat (the object the effect happens to) ----
+  // ---- 1. Stone collar around the vent throat, stacked flat on the floor ----
   const mouthPhase = fx.rand.next() * TAU;
-  fx.shape(ventMouth, {
-    name: 'ventMouth', dur: DUR,
-    size: [(u) => sealR * EW * mouthScale(u), (u) => sealR * EH * mouthScale(u)],
-    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.16,
-    p: { hole: 0.6, rim: 0.88, bolts: 10, phase: mouthPhase },
-  });
+  for (let i = 0; i < 4; i++) {
+    const top = i === 3;
+    fx.shape(ventMouth, {
+      name: 'ventMouth', space: 'ground', pos: u => [0, 0, (0.02 + i * 0.036) * mouthScale(u)], dur: DUR,
+      size: [(u) => sealR * EW * mouthScale(u), (u) => sealR * EH * mouthScale(u)],
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: top ? 0.16 : 0,
+      p: { hole: 0.6, rim: 0.88, bolts: 10, phase: mouthPhase },
+    });
+  }
 
   // ---- 2. Gas venting upward from the open throat until the seal snaps shut ----
   const emitT = calm ? SEAL - 0.26 : SEAL - 0.16;
@@ -55,6 +58,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'gasPlume', sprite: 'puff', at: 0, emit: emitT, count: puffs,
     life: [0.45, 0.82],
     from: { shape: 'box', w: sealR * 0.62, h: sealR * 0.12, at: [0, 0.06] },
+    depthOffset: p => (p.r[2] * 2 - 1) * sealR * 0.62 * (0.35 + 0.65 * p.u),
     dir: Math.PI / 2, spread: Math.max(0.14, gasSpread * 0.85),
     speed: [0.75 * gasRise * (calm ? 0.6 : 1), 1.5 * gasRise * (calm ? 0.6 : 1)],
     gravity: -1.15, drag: 0.85,
@@ -77,13 +81,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const at = i * stagger;
     const phase = fx.rand.next() * TAU;
     const odd = i % 2 === 1;
+    const ringZ = 0.14 + 0.06 * (i / Math.max(1, nRings - 1));
     if (calm) {
       // Calm version: rings sit as frozen concentric bands, appear and withdraw without sweeping in.
       const midR = 0.80 - 0.56 * (i / Math.max(1, nRings - 1));
       const atC = at * 0.4;
       const durC = SEAL - atC;
       fx.shape(sealRing, {
-        name: 'sealRings', at: atC, dur: durC,
+        name: 'sealRings', space: 'ground', pos: [0, 0, ringZ], at: atC, dur: durC,
         size: [(u) => reach * EW * calmScale(u, durC), (u) => reach * EH * calmScale(u, durC)],
         color: odd ? 'accent' : 'primary', color2: 'secondary', color3: odd ? 'core' : 'accent', glow: 0.36,
         p: {
@@ -97,7 +102,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     } else {
       const startR = 0.80 - 0.03 * i;
       fx.shape(sealRing, {
-        name: 'sealRings', at, dur: RING_LIFE,
+        name: 'sealRings', space: 'ground', pos: [0, 0, ringZ], at, dur: RING_LIFE,
         size: [reach * EW, reach * EH],
         color: odd ? 'accent' : 'primary', color2: 'secondary', color3: odd ? 'core' : 'accent', glow: 0.36,
         p: {
@@ -122,12 +127,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return s;
   };
   const capPhase = fx.rand.next() * TAU;
-  fx.shape(frostCap, {
-    name: 'frostCap', at: SEAL, dur: capDur,
-    size: [(u) => sealR * EW * capScale(u), (u) => sealR * EH * capScale(u)],
-    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.3,
-    p: { radius: 0.88, arms, facet: 1, phase: capPhase },
-  });
+  for (let i = 0; i < 3; i++) {
+    const top = i === 2;
+    fx.shape(frostCap, {
+      name: 'frostCap', space: 'ground', pos: u => [0, 0, (0.14 + i * 0.045) * capScale(u)], at: SEAL, dur: capDur,
+      size: [(u) => sealR * EW * capScale(u), (u) => sealR * EH * capScale(u)],
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: top ? 0.3 : 0,
+      p: { radius: 0.88, arms, facet: 1, phase: capPhase },
+    });
+  }
   fx.light({
     name: 'frostCap', at: SEAL, dur: 0.44,
     color: 'accent', radius: sealR * 2.6,
@@ -139,6 +147,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'iceGlints', sprite: 'shard', at: SEAL, count: glints,
     life: [0.28, 0.56],
     from: { shape: 'disc', r: sealR * 0.72 },
+    depthOffset: p => (p.r[2] * 2 - 1) * sealR * 1.15 * (0.2 + 0.8 * p.u),
     speed: [sealR * (calm ? 0.55 : 0.8), sealR * (calm ? 1.2 : 1.9)],
     gravity: 0.5, drag: 1.6,
     size: [0.055, 0.105], aspect: [1.7, 3.0], rot: 'velocity',

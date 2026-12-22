@@ -1,5 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { turningPane } from '../../shapes/turning-pane.ts';
 
 function smooth(t: number) {
@@ -19,21 +19,54 @@ function turn(calm: boolean) {
     for (let i = 0; i < n; i++) {
       const index = i - (n - 1) / 2;
       const lean = fx.rand.range(-0.065, 0.065) - 0.065 * index;
+      const cosL = Math.cos(lean);
+      const sinL = Math.sin(lean);
       const offset = phase + (calm ? 0.28 : -0.095) * index;
       const yaw = (u: number) => calm ? 0.73 + offset + 0.15 * u
         : offset + 0.12 + travel * smooth((u - 0.06) / 0.86);
       const bow = (u: number) => bend * (calm ? 0.71 : 0.2 + 0.8 * Math.sin(Math.PI * u));
       const size = (u: number) => radius * smooth(u / 0.16) * smooth((0.94 - u) / 0.19);
+      const px = index * spacing * radius;
+      const py = index * 0.075 * radius;
+      const pz = index * 0.34 * radius;
+      const fanAngle = n === 1 ? 0.2 : index * 0.14;
+      const facing: Vec3 = [Math.sin(fanAngle), 0, Math.cos(fanAngle)];
+      const nX = facing[0];
+      const nZ = facing[2];
+      const paneAt = (d: number): Vec3 => [px + d * nX, py, pz + d * nZ];
       const panel = {
-        at: i * delay, dur, size, pos: [index * spacing * radius, index * 0.075 * radius] as const,
-        rot: lean,
+        at: i * delay, dur, size, rot: lean, facing,
       };
       const surface = { yaw, bow, bevel, gleam };
-      fx.shape(turningPane, { ...panel, name: 'glass', color: 'primary', color2: 'secondary', color3: 'accent',
+      fx.ribbon({
+        name: 'glass',
+        at: i * delay, dur, segments: 19,
+        color: ['primary', 'accent'], glow: 0.16,
+        width: (u) => {
+          const y = yaw(u);
+          const span = 0.51 * Math.abs(Math.cos(y)) + (0.032 + bevel) * Math.abs(Math.sin(y));
+          return Math.max(0.01, 2 * span * 0.26 * 0.5 * size(u));
+        },
+        alpha: (u) => 0.38 * smooth(u / 0.16) * smooth((0.91 - u) / 0.18),
+        path: (s, u): Vec3 => {
+          const t = s * 2 - 1;
+          const arc = 1 - t * t;
+          const half = 0.5 * size(u);
+          const yAng = yaw(u);
+          const bendAmt = bow(u) * (arc - 0.42);
+          const lx = bendAmt * Math.sin(yAng) * half;
+          const ly = t * 0.82 * half;
+          const lz = bendAmt * Math.cos(yAng) * half * 1.15;
+          const rx = lx * cosL - ly * sinL;
+          const ry = lx * sinL + ly * cosL;
+          return [px + rx * nZ + lz * nX, py + ry, pz - rx * nX + lz * nZ];
+        },
+      });
+      fx.shape(turningPane, { ...panel, pos: paneAt(0), name: 'glass', color: 'primary', color2: 'secondary', color3: 'accent',
         p: { ...surface, pass: 0 }, glow: 0 });
-      fx.shape(turningPane, { ...panel, name: 'cutEdges', color: 'accent', color2: 'secondary', color3: 'core',
+      fx.shape(turningPane, { ...panel, pos: paneAt(0.008), name: 'cutEdges', color: 'accent', color2: 'secondary', color3: 'core',
         p: { ...surface, pass: 1 }, glow: 0.24 });
-      fx.shape(turningPane, { ...panel, name: 'reflections', color: 'accent', color2: 'core',
+      fx.shape(turningPane, { ...panel, pos: paneAt(0.016), name: 'reflections', color: 'accent', color2: 'core',
         p: { ...surface, pass: 2 }, glow: 0.32 });
     }
     fx.sound('shield', { volume: 0.26, pitch: 1.3 });

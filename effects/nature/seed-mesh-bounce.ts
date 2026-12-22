@@ -14,21 +14,26 @@ function pour(fx: Fx, calm: boolean) {
   const meshLife = duration - 0.12;
   const envelope = (t: number) => Math.max(0, Math.min(1, t / 0.12, (meshLife - t) / 0.27));
 
-  // Project a square weave seen from slightly above. The near edge is wider.
+  // Project a square weave seen from slightly above. The near edge is wider and sits closer in Z.
+  const sieveZ = depth * 1.9;
   const point = (x: number, z: number, t: number): [number, number] => {
     const time = Math.max(0, t - tap);
     const sag = (1 - x * x) * (1 - z * z) * depth;
     const flex = calm ? 0 : Math.sin(time * 34) * Math.exp(-time * 5) * 0.19;
     return [x * half * (1 - 0.13 * z), z * depth - sag * (0.09 + flex)];
   };
+  const point3 = (x: number, z: number, t: number): [number, number, number] => {
+    const [px, py] = point(x, z, t);
+    return [px, py, -z * sieveZ];
+  };
   function strand(x: number, z: number, dx: number, dz: number, rim: boolean) {
     fx.ribbon({
       name: rim ? 'rim' : 'mesh', dur: meshLife, segments: rim ? 4 : 10,
       path: (s, u) => {
         const t = u * meshLife;
-        const [px, py] = point(x + dx * s, z + dz * s, t);
+        const [px, py, pz] = point3(x + dx * s, z + dz * s, t);
         const close = Math.min(1, Math.max(0, (meshLife - t) / 0.18));
-        return [px * close, py * close];
+        return [px * close, py * close, pz * close];
       },
       taper: () => 1,
       width: u => p.wire * (rim ? 1.95 : 1) * Math.sqrt(envelope(u * meshLife)),
@@ -138,7 +143,7 @@ export default defineEffect({
   events: ['hit.light'],
   timing: 'once', duration,
   extent: 2.15, extentMax: 2.85, center: [0, 0.78],
-  kind: 'debris', objects: ['mesh', 'rim'],
+  kind: 'grains', objects: ['mesh', 'rim'],
   params: {
     count: { default: 16, min: 7, max: 26, about: 'Number of seeds in the handful.' },
     size: { default: 0.108, min: 0.072, max: 0.154, about: 'Half-width of each striped seed.' },
@@ -153,6 +158,8 @@ export default defineEffect({
     millet: { about: 'Fine gold millet rains onto a tightly woven sieve.', colors: ['#eba632', '#8a6442', '#ffdc76'], params: { count: 26, size: 0.078, cells: 18, pour: 0.6 } },
     beans: { about: 'A few heavy red beans thump onto a coarse screen.', colors: ['#d67746', '#674444', '#bd3635'], params: { size: 0.15, count: 8, cells: 10, bounce: 0.34 } },
     springy: { about: 'A quick handful rebounds high from taut green wires.', colors: ['#3cab91', '#37718e', '#cced6e'], params: { bounce: 0.74, height: 2.4, pour: 0.2, width: 4.2 } },
+    glitterShaker: { about: 'A quick shake scatters fine glittering gold seeds in a wide, sparkling spray.', colors: ['#ffd94a', '#c98a2e', '#fffbe8'], glow: 2.6, params: { count: 26, size: 0.076, height: 1.7, pour: 0.16, bounce: 0.73, width: 4.4, cells: 10, wire: 0.03 } },
+    sieveSpirit: { about: 'A glowing spectral sieve sifts fine luminous grains in a long, shimmering drift.', colors: ['#70f4ff', '#7b5cff', '#eaffff'], glow: 2.6, speed: 0.82, intensity: 1.15, particleSize: 1.1, params: { count: 20, size: 0.094, height: 2.35, pour: 0.58, bounce: 0.64, width: 3.9, cells: 16, wire: 0.034 } },
   },
   build(fx) { pour(fx, false); },
   reduced(fx) { pour(fx, true); },

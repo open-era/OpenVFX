@@ -83,7 +83,7 @@ export default defineEffect({
       const cx = 0.4;
       const cy = CENTER_Y;
       fx.shape(spotShade, {
-        name: 'shade', pos: [cx, cy], size: half, color: 'secondary', glow: 0,
+        name: 'shade', pos: [cx, cy, -0.78 * w], facing: 'upright', size: half, color: 'secondary', glow: 0,
         p: {
           sx: (SOURCE_X - cx) / half, sy: (H - cy) / half, ang: aim, len: (u) => reachAt(u) / half, w0: 0.012, w1: (1.15 * w) / half,
           prx: (1.9 * w * fx.p.pool) / half, pry: (0.55 * w * fx.p.pool) / half, dark: (fx.look.backdrop === 'light' ? 0.62 : 0.3) * shade,
@@ -92,30 +92,46 @@ export default defineEffect({
       });
     }
 
-    // The beam itself, sliding across the room.
-    fx.shape(spotBeam, {
-      name: 'beam', pos: (u) => [SOURCE_X + (hit(u) - SOURCE_X) * 0.465, H - H * 0.465], rot: aim,
-      size: [(u) => reachAt(u) / 1.8, w / 0.9], color: 'primary', color2: 'core', color3: 'accent', glow: 0.8,
-      p: { root: 0.05 * 1.0, edge: fx.p.edge, open: 1, fade: 0.5 }, close,
-    });
+    // The beam itself, fanned from the lamp apex into a 3D cone sliding across the room.
+    const beamSlices = [
+      { frac: -0.64, wf: 0.77, a: 0.09 },
+      { frac: -0.36, wf: 0.93, a: 0.14 },
+      { frac: 0, wf: 1, a: 0.56 },
+      { frac: 0.36, wf: 0.93, a: 0.14 },
+      { frac: 0.64, wf: 0.77, a: 0.09 },
+    ] as const;
+    for (const sl of beamSlices) {
+      const zEnd = sl.frac * w;
+      const fy = zEnd / H;
+      const tilt = Math.hypot(1, fy);
+      fx.shape(spotBeam, {
+        name: 'beam',
+        pos: (u) => [SOURCE_X + (hit(u) - SOURCE_X) * 0.465, H - H * 0.465, zEnd * 0.465],
+        facing: sl.frac === 0 ? 'upright' : [0, fy, 1],
+        rot: (u) => Math.atan2(-H * tilt, hit(u) - SOURCE_X),
+        size: [(u) => (0.93 * Math.hypot(hit(u) - SOURCE_X, H * tilt)) / 1.8, (w * sl.wf) / 0.9],
+        color: 'primary', color2: 'core', color3: 'accent', glow: 0.8, alpha: soft ? sl.a : 1,
+        p: { root: 0.05 * 1.0, edge: fx.p.edge, open: 1, fade: 0.5 }, close,
+      });
+    }
 
     // The lamp: a bright point where the beam starts.
     const away = { size: gone };
     if (soft) {
-      fx.shape(glow, { name: 'lamp', pos: [SOURCE_X, H], size: 0.9, color: 'accent', color2: 'core', glow: 1, alpha: 0.9, p: { power: 1.5 }, close: away });
+      fx.shape(glow, { name: 'lamp', pos: [SOURCE_X, H, 0], size: 0.9, color: 'accent', color2: 'core', glow: 1, alpha: 0.9, p: { power: 1.5 }, close: away });
     } else {
-      fx.shape(disc, { name: 'lamp', pos: [SOURCE_X, H], size: 0.45, color: 'accent', color2: 'core', glow: 0, p: { radius: 0.85, bloom: 0 }, close: away });
+      fx.shape(disc, { name: 'lamp', pos: [SOURCE_X, H, 0], size: 0.45, color: 'accent', color2: 'core', glow: 0, p: { radius: 0.85, bloom: 0 }, close: away });
     }
 
     // The pool of light where it lands, an oval on the floor that slides with the beam.
     const poolSize: [number, number] = [1.9 * w * fx.p.pool, 0.55 * w * fx.p.pool];
     if (soft) {
       fx.shape(glow, {
-        name: 'pool', pos: (u) => [hit(u), 0.05], size: poolSize, color: 'secondary', color2: 'accent', glow: 1, alpha: 0.85, p: { power: 1.1 }, close: away,
+        name: 'pool', pos: (u) => [hit(u), 0.05, 0], facing: 'floor', size: poolSize, color: 'secondary', color2: 'accent', glow: 1, alpha: 0.85, p: { power: 1.1 }, close: away,
       });
     } else {
       fx.shape(disc, {
-        name: 'pool', pos: (u) => [hit(u), 0.05], size: poolSize, color: 'secondary', color2: 'accent', glow: 0, p: { radius: 0.9, bloom: 0 }, close: away,
+        name: 'pool', pos: (u) => [hit(u), 0.05, 0], facing: 'floor', size: poolSize, color: 'secondary', color2: 'accent', glow: 0, p: { radius: 0.9, bloom: 0 }, close: away,
       });
     }
 
@@ -124,6 +140,11 @@ export default defineEffect({
       fx.sprites({
         name: 'dust', sprite: 'mote', rate: fx.p.dust * 0.8 * n, life: [2, 3],
         from: { shape: 'line', from: [SOURCE_X + (FLOOR_X - SOURCE_X) * 0.35, H * 0.65], to: [FLOOR_X, 0.3] },
+        depthOffset: (pt) => {
+          const along = Math.max(0.15, Math.min(1, 1 - pt.y / H));
+          const spread = (((pt.i * 0.61803398875) % 1) * 2 - 1);
+          return spread * along * w * 0.68;
+        },
         dir: 0, spread: TAU, speed: [0.1, 0.45], drag: 0.6, gravity: 0.08,
         size: [0.06 * fx.p.dustSize, 0.12 * fx.p.dustSize], sizeOver: keys([0, 0], [0.2, 1], [0.8, 0.9], [1, 0]),
         alphaOver: soft ? fade(0.2, 0.3) : undefined, wobble: { amp: 0.12, freq: 0.7 },

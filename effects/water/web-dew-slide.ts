@@ -102,6 +102,15 @@ export default defineEffect({
     tiles: { about: 'Dew runs down a wall of blue glazed tiles.', params: { tiles: 1, count: 5, wake: 0.55 }, colors: ['#63cfff', '#174667', '#89e9ff', '#f1ffff'] },
     sunrise: { about: 'One large slow drop glitters on a golden web at dawn.', params: { count: 1, radius: 0.15, slide: 2.1, sag: 0.18 }, colors: ['#ffbf62', '#b55a33', '#ffe987', '#fff9d6'] },
     mist: { about: 'Tiny quick droplets scatter along fine silver threads.', params: { count: 5, radius: 0.08, slide: 1.28, thread: 0.01, sparkle: 1.1 }, colors: ['#a6eee8', '#5983ac', '#daf4f9'] },
+    lanterns: {
+      about: 'Amber lantern lights glow and dim one by one along the dark web strands.',
+      params: { count: 5, radius: 0.15, slide: 2.1, sag: 0.16, thread: 0.016, wake: 0.42 },
+      colors: ['#ffd76b', '#c96a1e', '#fff4c7', '#fffbe8'],
+      parts: {
+        surface: { colors: { primary: '#7a4a24', secondary: '#20140d', accent: '#a86a30' } },
+        glints: { off: true },
+      },
+    },
   },
   build: dew(false), reduced: dew(true),
 });

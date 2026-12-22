@@ -35,6 +35,7 @@ export default defineEffect({
     const close = { size: keys([0, 1], [0.42, 0], [1, 0]) };
     fx.shape(mayflyRay, {
       name: 'sunbeam', size: r, color: 'accent', color2: 'secondary', glow: 0.36,
+      facing: 'upright', pos: [0, 0, 0],
       p: { breadth, slope }, close: { size: keys([0, 1], [0.82, 0], [1, 0]) },
     });
 
@@ -57,22 +58,25 @@ export default defineEffect({
       const reach = Math.min(excursion, 0.76 - Math.abs(slope * lane));
       const across = (u: number) => reach * (calm ? 0.42 : 1) * Math.sin(travel(u));
       const x = (u: number) => across(u) - slope * lane;
+      const zDepth = side * fx.rand.range(0.32, 0.92) * Math.min(0.62, r * 0.22);
+      const z = (u: number) => zDepth + Math.min(0.24, r * (calm ? 0.04 : 0.09)) * Math.cos(travel(u) + offset * 0.5);
       const tilt = (u: number) => -side * 0.18 - (calm ? 0.055 : 0.43) * Math.cos(travel(u));
       const reflection = (u: number) => {
         const distance = (x(u) + slope * y(u)) / breadth;
         return Math.exp(-1.85 * distance * distance) * (calm ? 0.55 + 0.18 * flap(u) : 0.26 + 0.74 * flap(u));
       };
       fx.shape(mayfly, {
-        name: 'mayflies', size, pos: u => [r * x(u), r * y(u)], rot: tilt,
+        name: 'mayflies', size, facing: 'upright', pos: u => [r * x(u), r * y(u), z(u)], rot: tilt,
         color: 'secondary', color2: 'primary', color3: 'core', glow: 0.09, close,
         p: { spread, sheen: reflection },
       });
       fx.shape(wingGlint, {
-        name: 'glints', color: 'accent', color2: 'core', glow: 0.92, close,
+        name: 'glints', color: 'accent', color2: 'core', glow: 0.92, close, facing: 'upright',
         pos: u => {
           const a = tilt(u), dx = side * 0.51 * spread(u), dy = 0.61;
           return [r * x(u) + size * (dx * Math.cos(a) - dy * Math.sin(a)),
-            r * y(u) + size * (dx * Math.sin(a) + dy * Math.cos(a))];
+            r * y(u) + size * (dx * Math.sin(a) + dy * Math.cos(a)),
+            z(u) + 0.04];
         },
         size: u => 1.4 * size * glitter * reflection(u), rot: u => 0.3 * tilt(u),
       });

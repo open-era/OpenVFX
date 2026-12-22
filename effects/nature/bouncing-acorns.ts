@@ -45,6 +45,7 @@ export default defineEffect({
     harvest: { about: 'A shower of small amber nuts over red autumn leaves.', colors: ['#ed7141','#822a32','#fbb536','#fff7aa'], params: { count: 5, radius: 0.4, spread: 1.43, stagger: 0.54 } },
     heavy: { about: 'One large acorn lands with a short, heavy bounce.', params: { count: 1, radius: 0.68, spring: 0.35, leafSize: 1.26 }, speed: 0.85 },
     moonlit: { about: 'Two silvery nuts skip high on a pair of blue leaves.', colors: ['#58a1ad','#343467','#a4caff','#effaff'], params: { count: 2, spring: 0.75, sunlight: 0.52, spread: 0.8 } },
+    rooftop: { about: 'Acorns patter and ricochet off a bare hard roof with no leaf litter.', parts: { leaves: { off: true }, pollen: { colors: ['#e2ecf7','#9fb4c9'] } }, params: { count: 5, height: 1.8, spring: 0.76, stagger: 0.2, spread: 1.3 }, speed: 1.12 },
   },
   build(fx) {
     const { count, radius, height, spring, spread, leafSize, sunlight, stagger } = fx.p as Record<

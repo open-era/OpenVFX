@@ -3,12 +3,13 @@ import { defineEffect } from '../../core/index.ts';
 type Controls = Record<'span' | 'tilt' | 'width' | 'drop' | 'pan' | 'settle' | 'halo', number>;
 type Line = {
   name: string;
-  path: (s: number, u: number) => [number, number];
+  path: (s: number, u: number) => [number, number, number];
   width: (u: number) => number;
   color: 'primary' | 'secondary' | 'accent' | 'core';
   glow: number;
   alpha?: number;
   taper?: (s: number) => number;
+  segments?: number;
 };
 
 function smooth(x: number) {
@@ -26,45 +27,47 @@ function balance(span: number, tilt: number, width: number, drop: number, pan: n
     return tilt * (0.58 - 1.58 * smooth(t / 0.45) + 0.61 * smooth((t - 0.45) / 0.3)
       - 0.24 * smooth((t - 0.75) / 0.25));
   };
-  // Rotate the suspension points, but keep the pan rims parallel to the floor.
-  const point = (x: number, u: number, dx = 0, dy = 0): [number, number] => {
+  // Rotate the suspension points in space with a gentle yaw as the beam tips, keeping pan rims horizontal.
+  const point = (x: number, u: number, dx = 0, dy = 0, dz = 0): [number, number, number] => {
     const a = angle(u), r = k * open(u);
-    return [r * (x * Math.cos(a) + dx), r * (x * Math.sin(a) + dy)];
+    const yaw = x * 0.36 * Math.sin(a);
+    return [r * (x * Math.cos(a) + dx), r * (x * Math.sin(a) + dy), r * (yaw + dz)];
   };
-  const rail = (s: number, u: number) => point((2 * s - 1) * span, u);
+  const rail = (dz: number) => (s: number, u: number) => point((2 * s - 1) * span, u, 0, 0, dz);
   const weight = (u: number) => width * k * open(u);
   const pulse = (u: number) => 1 + 0.32 * Math.exp(-(((u - (0.066 + 0.45 * settle)) / 0.09) ** 2));
-  lines.push({ name: 'radiance', path: rail, width: u => weight(u) * halo * pulse(u),
+  lines.push({ name: 'radiance', path: rail(-0.1), width: u => weight(u) * halo * pulse(u),
     color: 'secondary', glow: 0.85, alpha: flat ? 1 : 0.28, taper: s => 0.55 + 1.8 * s * (1 - s) });
-  lines.push({ name: 'beam', path: rail, width: u => weight(u) * 1.65, color: 'primary', glow: 0.35 });
-  lines.push({ name: 'filament', path: rail, width: u => weight(u) * 0.62, color: 'core', glow: 0.95 });
+  lines.push({ name: 'beam', path: rail(0), width: u => weight(u) * 1.65, color: 'primary', glow: 0.35 });
+  lines.push({ name: 'filament', path: rail(0.05), width: u => weight(u) * 0.62, color: 'core', glow: 0.95 });
   for (const side of [-1, 1]) {
     const end = side * span;
     for (const corner of [-1, 1]) {
       lines.push({ name: 'cords', path: (s, u) => point(end, u, corner * pan * s, -drop * s),
         width: u => weight(u) * 0.76, taper: () => 1, color: 'secondary', glow: 0.24 });
     }
-    lines.push({ name: 'pans', path: (s, u) => point(end, u, pan * (2 * s - 1), -drop),
-      width: u => weight(u) * 0.75, color: 'primary', glow: 0.25 });
+    lines.push({ name: 'pans', segments: 20,
+      path: (s, u) => point(end, u, pan * Math.cos(2 * Math.PI * s), -drop, pan * Math.sin(2 * Math.PI * s) * 0.92),
+      width: u => weight(u) * 0.75, taper: () => 1, color: 'primary', glow: 0.25 });
     lines.push({ name: 'pans', path: (s, u) => point(end, u, pan * (2 * s - 1), -drop - pan * 1.6 * s * (1 - s)),
       width: u => weight(u) * 1.5, taper: s => 0.3 + 3.6 * s * (1 - s), color: 'accent', glow: 0.4 });
-    lines.push({ name: 'hinges', path: (s, u) => point(end, u, 0, (s - 0.5) * width * 3.6),
+    lines.push({ name: 'hinges', path: (s, u) => point(end, u, 0, (s - 0.5) * width * 3.6, 0.06),
       width: u => weight(u) * 2.7, taper: s => 1 - Math.abs(2 * s - 1), color: 'accent', glow: 0.6 });
   }
   // A fixed index above the axle makes the changing angle easy to judge.
-  lines.push({ name: 'pivot', path: (s, u) => point(0, u, 0, width * (1.35 + 3.4 * s)),
+  lines.push({ name: 'pivot', path: (s, u) => point(0, u, 0, width * (1.35 + 3.4 * s), 0.06),
     width: u => weight(u) * 1.95, taper: s => 1 - s, color: 'accent', glow: 0.32 });
   const gleam = (u: number) => span * (calm ? 0.65 : 1.48 * smooth((u - phase) / settle) - 0.74);
   for (const axis of [0, 1]) {
     lines.push({ name: 'glint', path: (s, u) => {
       const d = (2 * s - 1) * width * (axis ? 2.8 : 4);
-      return point(gleam(u) + (axis ? 0 : d), u, 0, axis ? d : 0);
+      return point(gleam(u) + (axis ? 0 : d), u, 0, axis ? d : 0, 0.1);
     }, width: u => weight(u) * 1.65 * pulse(u), taper: s => (1 - Math.abs(2 * s - 1)) ** 2,
     color: 'core', glow: 1 });
   }
   const radius = width * (1.82 + phase);
   lines.push({ name: 'pivot', path: (s, u) => point(0, u, radius * Math.cos(2 * Math.PI * s),
-    radius * Math.sin(2 * Math.PI * s)), width: u => weight(u) * 0.94,
+    radius * Math.sin(2 * Math.PI * s), 0.04), width: u => weight(u) * 0.94,
     taper: () => 1, color: 'accent', glow: 0.4 });
   return lines.map(line => ({ ...line, alpha: (u: number) => (line.alpha ?? 1) * smooth((0.95 - u) / 0.13) }));
 }

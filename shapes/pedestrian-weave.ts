@@ -15,7 +15,8 @@ float shoeLeg(vec2 v, float stepX, float lift, float rise) {
              limb(v, foot, foot + vec2(0.127, -0.017), 0.071));
 }
 vec4 shape(vec2 uv) {
-  vec2 v = vec2(uv.x * p_face, uv.y);
+  // Anchor the soles at uv.y = 0 so upright ground walkers stand directly on the crossing in 2D and 3D.
+  vec2 v = vec2(uv.x * p_face, uv.y * 2.0 - 0.842);
   float st = sin(p_phase);
   float pass = cos(p_phase);
   float rise = 0.054 * pass * pass;

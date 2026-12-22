@@ -498,6 +498,13 @@ export default defineEffect({
       params: { count: 11, flapRate: 0.55, flightSpeed: 0.7, pollen: 0.7, wingSize: 1.15 },
       speed: 0.8,
     },
+    moth: {
+      about: 'Dusty brown-and-cream moths fluttering briskly upward in a tight swarm out of the grass, with no breeze trails.',
+      colors: ['#c2a074', '#6b4f32', '#f4e6c8'],
+      params: { count: 14, spread: 0.85, wingSize: 0.88, flapRate: 2.2, flightSpeed: 0.65, bob: 1.9, pollen: 0.9, trails: 0 },
+      parts: { trails: { off: true } },
+      lift: 4,
+    },
   },
   build(fx) {
     make(fx, false);

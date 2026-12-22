@@ -76,7 +76,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- The air, then the planet.
   fx.shape(glow, {
-    name: 'atmosphere', size: R * 1.5, color: 'accent', color2: 'core', glow: 1, alpha: calm ? 0.45 : (u) => 0.5 + 0.1 * Math.sin(TAU * u),
+    name: 'atmosphere', pos: [0, 0, -0.28], size: R * 1.5, color: 'accent', color2: 'core', glow: 1, alpha: calm ? 0.45 : (u) => 0.5 + 0.1 * Math.sin(TAU * u),
     p: { radius: 1, power: 2.4 },
   });
   const shellClose = { size: keys([0, 1], [0.75, 1], [1, 0]) };

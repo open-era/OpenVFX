@@ -42,7 +42,9 @@ export default defineEffect({
       return depth * (0.035 + 0.965 * (ease.outCubic(open) + 0.055 * Math.sin(Math.PI * open ** 2)) * (1 - close * close));
     };
     fx.shape(cashDrawer, {
-      name: 'register', dur: fx.duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'register', dur: fx.duration, size,
+      pos: u => [0, 0, -0.03 * size(u)], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'accent',
       p: { travel, bins: n },
     });
     // Coins move with the drawer. The top of each stack disappears under the keypad as the drawer shuts.
@@ -52,12 +54,14 @@ export default defineEffect({
         const x = ((i + 0.5) / n - 0.5) * 1.52 + fx.rand.range(-0.011, 0.011);
         const y = depth * (row ? 0.72 : 0.275) + fx.rand.range(-0.018, 0.018);
         const h = stack * fx.rand.range(0.55, 1);
+        const z = row ? 0.005 : 0.025;
         const peak = opening + 0.095 + sweep * i / (n - 1) + (row ? -0.065 : 0.035);
         const mid = (u: number) => 0.21 - travel(u) + y;
         const visible = (u: number) => clamp01((travel(u) - y + r * 0.8) / (r * 0.55));
         fx.shape(tillMoney, {
           name: 'coins', dur: fx.duration, size: u => size(u) * r * visible(u),
-          pos: u => [size(u) * x * (1 - 0.14 * mid(u)), size(u) * mid(u)],
+          pos: u => [size(u) * x * (1 - 0.14 * mid(u)), size(u) * mid(u), size(u) * z],
+          facing: 'upright',
           color: 'gold', color2: 'core', color3: 'accent',
           p: { height: h, edge: u => (travel(u) - y) / r, shine: u => clamp01(1 - Math.abs(t(u) - peak) / 0.18) },
         });
@@ -66,11 +70,13 @@ export default defineEffect({
     for (let i = 0; i < n; i++) {
       const x = ((i + 0.5) / n - 0.5) * 1.52 - r * 0.37;
       const y = depth * (i % 2 ? 0.72 : 0.275) + r * 0.43;
+      const z = i % 2 ? 0.035 : 0.055;
       const peak = opening + 0.09 + sweep * i / (n - 1);
       const turn = fx.rand.range(-0.3, 0.15);
       fx.shape(tillGleam, {
         name: 'gleams', dur: fx.duration, color: 'core', color2: 'accent', color3: fx.recoloured('gleams') ? 'primary' : 'gold', glow: 0.83,
-        pos: u => [size(u) * x * (1 - 0.14 * (0.21 - travel(u) + y)), size(u) * (0.21 - travel(u) + y)],
+        pos: u => [size(u) * x * (1 - 0.14 * (0.21 - travel(u) + y)), size(u) * (0.21 - travel(u) + y), size(u) * z],
+        facing: 'camera',
         size: u => size(u) * gleam * Math.min(1, 4 / n) * clamp01(1 - Math.abs(t(u) - peak) / 0.195) ** 1.35,
         rot: u => turn + (t(u) - peak) * 2.1,
       });

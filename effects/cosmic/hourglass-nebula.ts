@@ -46,13 +46,15 @@ export default defineEffect({
     const close = { size: shut, alpha: soft ? keys([0, 1], [0.72, 0], [1, 0]) : 1 };
 
     fx.shape(bipolarShell, {
-      name: 'lobes', size: [u => w * (1 + drift * 0.06 * breath(u)), h],
+      name: 'lobes', facing: 'upright', pos: [0, 0, 0],
+      size: [u => w * (1 + drift * 0.06 * breath(u)), h],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.28,
       p: { throat, depth, curl, fronts, drift, offset }, close,
     });
     // A younger shock is still crossing the space inside the swept-up gas.
     fx.shape(bipolarShell, {
-      name: 'innerFront', size: [u => w * (0.39 + 0.025 * breath(u)), u => h * (0.61 + 0.035 * breath(u))],
+      name: 'innerFront', facing: [0.38, 0, 0.925], pos: [0, 0, 0.08],
+      size: [u => w * (0.39 + 0.025 * breath(u)), u => h * (0.61 + 0.035 * breath(u))],
       color: 'accent', color2: 'secondary', color3: 'primary', glow: 0.36,
       alpha: soft ? 0.71 : 1,
       p: { throat: throat * 0.78, depth: depth * 0.7, curl: curl * 0.78, fronts: fronts * 0.65, drift, offset: offset + 2 },
@@ -60,12 +62,14 @@ export default defineEffect({
     });
     // The belt is viewed nearly edge-on, with the hot point inside its opening.
     fx.shape(ring, {
-      name: 'belt', size: [1.5 * h * belt, u => 1.5 * h * belt * (0.28 + 0.04 * breath(u))],
+      name: 'belt', facing: 'floor', pos: [0, 0, 0],
+      size: [1.5 * h * belt, u => 1.5 * h * belt * (0.28 + 0.04 * breath(u))],
       color: 'accent', color2: 'primary', glow: 0.52,
       p: { width: 0.16, radius: 0.48, bloom: 0.7 }, close,
     });
     fx.shape(disc, {
-      name: 'nucleus', size: u => h * (0.045 + throat * 0.32) * (1 + 0.11 * breath(u)),
+      name: 'nucleus', pos: [0, 0, 0.05],
+      size: u => h * (0.045 + throat * 0.32) * (1 + 0.11 * breath(u)),
       color: 'accent', color2: 'core', glow: 0.8, p: { hole: -0.12, radius: 0.77 },
       close: { size: keys([0, 1], [0.52, 1.12], [0.88, 0], [1, 0]) },
     });

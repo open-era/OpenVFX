@@ -29,26 +29,46 @@ function paint(fx: Fx<Params>, calm: boolean): void {
   const thread = Math.max(0.06 * fx.p.lineWeight * Math.sqrt(chunk), pix ? 0.08 : fx.look.outline > 0 ? 0.1 : 0);
   const bead = Math.max(thread * 2.6, 0.16 * fx.p.beadSize * Math.sqrt(chunk));
   const brushY = flip * (H - 0.45);
+  const brushW = fx.p.spread / 2 * 0.95 + 0.25;
+  const brushH = 0.1 * fx.p.brushLoad + 0.07;
+  const depthZ = Math.min(0.48, 0.09 * fx.p.spread);
 
-  // The loaded brush: a bar of wet paint along the top that the threads hang from.
-  fx.shape(disc, {
-    name: 'brush', pos: [0, brushY], size: [fx.p.spread / 2 * 0.95 + 0.25, 0.1 * fx.p.brushLoad + 0.07],
-    color: 'secondary', color2: 'core', glow: 0.5, p: { radius: 0.8, hole: -1, bloom: 0 }, close: SHUT,
-  });
+  // The loaded brush: stacked upright bars of wet paint across Z so it reads as a thick head without shifting ground height.
+  const brushSlices: readonly [number, number][] = [
+    [depthZ, 1],
+    [depthZ * 0.5, fx.look.solid > 0 ? 1 : 0.72],
+    [0, fx.look.solid > 0 ? 1 : 0.78],
+    [-depthZ * 0.5, fx.look.solid > 0 ? 1 : 0.72],
+    [-depthZ, fx.look.solid > 0 ? 1 : 0.85],
+  ];
+  for (const [bz, ba] of brushSlices) {
+    fx.shape(disc, {
+      name: 'brush', facing: 'upright', pos: [0, brushY, bz], size: [brushW, brushH], alpha: ba,
+      color: 'secondary', color2: 'core', glow: 0.5, p: { radius: 0.8, hole: -1, bloom: 0 }, close: SHUT,
+    });
+  }
 
-  // The threads: each falls, swells into a bead at the bottom, pulls fresh thread and lets go.
-  fx.shape(paintDrips, {
-    name: 'drips', size: [W, H], color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.6,
-    p: { count: columns, cycles, thread, bead, reach, flip, top: (H - 0.45) / H, bottom: (H - 0.35) / H },
-    close: SHUT,
-  });
+  // The threads: split across three Z planes so adjacent paint drips separate in 3D while keeping the exact 2D layout.
+  const planes: readonly [number, number][] = columns >= 3
+    ? [[0, depthZ], [1, 0], [2, -depthZ]]
+    : [[0, depthZ * 0.7], [1, -depthZ * 0.7]];
+  const stride = planes.length;
+  for (const [slot, z] of planes) {
+    fx.shape(paintDrips, {
+      name: 'drips', facing: 'upright', pos: [0, 0, z], size: [W, H],
+      color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.6,
+      p: { count: columns, cycles, thread, bead, reach, flip, top: (H - 0.45) / H, bottom: (H - 0.35) / H, slot, slots: stride },
+      close: SHUT,
+    });
+  }
 
-  // Flecks thrown off where a bead lands.
+  // Flecks thrown off where a bead lands, matched to the three drip planes in Z.
   if (fx.p.splats > 0 && !calm) {
     const floor = -flip * (H - 0.4);
     fx.sprites({
       name: 'splats', sprite: 'mote', rate: fx.p.splats * n, life: [0.25, 0.5],
       from: { shape: 'line', from: [-fx.p.spread / 2 * 0.86, floor], to: [fx.p.spread / 2 * 0.86, floor] },
+      depthOffset: (pt) => (Math.floor(pt.r[0] * stride) / Math.max(1, stride - 1) * 2 - 1) * (columns >= 3 ? depthZ : depthZ * 0.7),
       dir: flip * Math.PI / 2, spread: 1.4, speed: [0.8, 2], gravity: 6, size: [0.04, 0.085], sizeOver: keys([0, 0.5], [0.2, 1], [1, 0]),
       alphaOver: fade(0.05, 0.5), color: ['core', 'primary', 'accent'], glow: 0.7, close: { size: keys([0, 1], [0.3, 0]) },
     });

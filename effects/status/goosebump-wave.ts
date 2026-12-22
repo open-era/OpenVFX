@@ -35,9 +35,12 @@ export default defineEffect({
       girth, columns: Math.round(columns * Math.pow(fx.intensity, 0.2)), radius,
       travel: calm ? 0 : travel, bristle, salt: fx.rand.angle(), calm,
     };
-    fx.shape(forearm, { ...frame, name: 'arm', color: 'primary', color2: 'secondary', color3: 'accent', p: { girth, travel: pores.travel, calm } });
-    fx.shape(gooseflesh, { ...frame, name: 'bumps', color: 'accent', color2: 'secondary', color3: 'core', p: { ...pores, hair: 0 } });
-    fx.shape(gooseflesh, { ...frame, name: 'hairs', color: 'secondary', color2: 'primary', p: { ...pores, hair: 1 } });
+    // The arm is an organic subject: keep the drawn forearm, stand it upright in space and lay its
+    // parts at separate depths so the skin, the raised follicles and the standing hairs move apart
+    // under a turning camera. 2D hosts read only x and y, so the projection stays as it was.
+    fx.shape(forearm, { ...frame, name: 'arm', pos: [0, 0, -0.16], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', p: { girth, travel: pores.travel, calm } });
+    fx.shape(gooseflesh, { ...frame, name: 'bumps', pos: [0, 0, -0.06], facing: 'upright', color: 'accent', color2: 'secondary', color3: 'core', p: { ...pores, hair: 0 } });
+    fx.shape(gooseflesh, { ...frame, name: 'hairs', pos: [0, 0, 0.26], facing: 'upright', color: 'secondary', color2: 'primary', p: { ...pores, hair: 1 } });
     fx.sound('whoosh', { at: 0.14, pitch: 1.25, volume: 0.12 });
   },
 });

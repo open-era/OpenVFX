@@ -45,30 +45,36 @@ function buildDance(fx: Fx<Param>, calm: boolean): void {
   };
 
   // ---- Shallow circular flux dish in 3/4 bench perspective at origin [0, 0]
+  // Lay the flux dish and dip rings flat on the bench in 3D with shaded depth; 2D ignores space/z.
   const dishDur = 1.0;
-  fx.shape(fluxDishPool, {
-    name: 'fluxDish',
-    at: 0,
-    dur: dishDur,
-    pos: [0, 0],
-    size: [dishRadius * 1.16, dishRadius * 0.62],
-    color: 'primary',
-    color2: 'secondary',
-    color3: hiRole('fluxDish'),
-    glow: 0.55,
-    alpha: flat ? 1 : keys([0, 0], [0.08, 1], [0.80, 1], [0.93, 0], [1, 0]),
-    p: {
-      scale: keys([0, 0.28], [0.09, 1], [0.80, 1], [0.93, 0], [1, 0]),
-      gloss: fluxGloss,
-      disturb: (u) => {
-        const t = u * dishDur;
-        if (t < dipAt || calm) return 0;
-        const x = Math.min(1, (t - dipAt) / 0.52);
-        return Math.sin(x * Math.PI) * (1 - x * 0.5);
+  for (const [z, shade, back] of [[0, 0.62, true], [0.05, 0.82, true], [0.1, 1, false]] as const) {
+    fx.shape(fluxDishPool, {
+      name: 'fluxDish',
+      at: 0,
+      dur: dishDur,
+      space: 'ground',
+      pos: [0, 0, z],
+      size: [dishRadius * 1.16, dishRadius * 0.62],
+      color: 'primary',
+      color2: 'secondary',
+      color3: hiRole('fluxDish'),
+      glow: back ? 0 : 0.55,
+      alpha: flat ? 1 : keys([0, 0], [0.08, 1], [0.80, 1], [0.93, 0], [1, 0]),
+      p: {
+        scale: keys([0, 0.28], [0.09, 1], [0.80, 1], [0.93, 0], [1, 0]),
+        gloss: fluxGloss,
+        disturb: (u) => {
+          const t = u * dishDur;
+          if (t < dipAt || calm) return 0;
+          const x = Math.min(1, (t - dipAt) / 0.52);
+          return Math.sin(x * Math.PI) * (1 - x * 0.5);
+        },
+        px,
+        noHalo: back ? 1 : 0,
+        shade,
       },
-      px,
-    },
-  });
+    });
+  }
 
   // ---- Pale rings of wet light spreading outward across the dish where the nozzle broke the surface
   const ringDur = 0.66;
@@ -76,7 +82,8 @@ function buildDance(fx: Fx<Param>, calm: boolean): void {
     name: 'dipRings',
     at: dipAt,
     dur: ringDur,
-    pos: [0, 0],
+    space: 'ground',
+    pos: [0, 0, 0.125],
     size: [ringSize * 1.16, ringSize * 0.62],
     color: hiRole('dipRings'),
     color2: 'primary',
@@ -110,7 +117,7 @@ function buildDance(fx: Fx<Param>, calm: boolean): void {
       const curY = tipY(t);
       const prevY = tipY(Math.max(0, t - 0.16));
       const y = prevY + (curY - prevY) * s;
-      return [0, y];
+      return [0, y, -0.06 * nozzleScale];
     },
     head: ramp(0.1, 1, ease.outCubic),
     tail: keys([0, 0], [0.65, 0], [1, 1]),
@@ -126,23 +133,35 @@ function buildDance(fx: Fx<Param>, calm: boolean): void {
   const nozzleDur = 1.0;
   const nozzleHalfW = 0.50 * nozzleScale;
   const nozzleHalfH = 0.84 * nozzleScale;
-  fx.shape(smtNozzleHead, {
-    name: 'nozzle',
-    at: 0,
-    dur: nozzleDur,
-    pos: (u) => [0, tipY(u * nozzleDur) + 0.82 * nozzleHalfH],
-    size: [nozzleHalfW, nozzleHalfH],
-    color: 'secondary',
-    color2: 'primary',
-    color3: hiRole('nozzle'),
-    glow: 0.45,
-    alpha: flat ? 1 : keys([0, 0], [0.08, 1], [0.82, 1], [0.96, 0], [1, 0]),
-    p: {
-      scale: keys([0, 0.3], [0.08, 1], [0.82, 1], [0.94, 0], [1, 0]),
-      wetTip: (u) => (u * nozzleDur < dipAt ? 0 : Math.min(1, (u * nozzleDur - dipAt) / 0.14)),
-      px,
-    },
-  });
+  // Build a cylindrical 3D nozzle centred at z = 0; 2D draws the full-width middle slice last so look stays identical.
+  for (const [zf, xScale, shade, side] of [
+    [-0.18, 0.78, 0.68, true],
+    [0.18, 0.78, 0.72, true],
+    [-0.09, 0.94, 0.84, true],
+    [0.09, 0.94, 0.88, true],
+    [0, 1, 1, false],
+  ] as const) {
+    fx.shape(smtNozzleHead, {
+      name: 'nozzle',
+      at: 0,
+      dur: nozzleDur,
+      facing: 'upright',
+      pos: (u) => [0, tipY(u * nozzleDur) + 0.82 * nozzleHalfH, zf * nozzleHalfW],
+      size: [nozzleHalfW * xScale, nozzleHalfH],
+      color: 'secondary',
+      color2: 'primary',
+      color3: hiRole('nozzle'),
+      glow: side ? 0 : 0.45,
+      alpha: flat ? 1 : keys([0, 0], [0.08, 1], [0.82, 1], [0.96, 0], [1, 0]),
+      p: {
+        scale: keys([0, 0.3], [0.08, 1], [0.82, 1], [0.94, 0], [1, 0]),
+        wetTip: (u) => (u * nozzleDur < dipAt ? 0 : Math.min(1, (u * nozzleDur - dipAt) / 0.14)),
+        px,
+        noHalo: side ? 1 : 0,
+        shade,
+      },
+    });
+  }
 
   // ---- Glistening amber flux bead clinging to the rising nozzle tip with brief stretching meniscus neck
   const beadAt = dipAt + 0.04;
@@ -152,7 +171,8 @@ function buildDance(fx: Fx<Param>, calm: boolean): void {
     name: 'fluxBead',
     at: beadAt,
     dur: beadDur,
-    pos: (u) => [0, tipY(beadAt + u * beadDur) - 0.18 * beadR],
+    facing: 'camera',
+    pos: (u) => [0, tipY(beadAt + u * beadDur) - 0.18 * beadR, 0],
     size: beadR,
     color: 'primary',
     color2: hiRole('fluxBead'),
@@ -178,6 +198,7 @@ function buildDance(fx: Fx<Param>, calm: boolean): void {
       count: dropCount,
       life: [0.22, 0.36],
       from: { shape: 'ring', r: 0.14 * nozzleScale, at: [0, 0.02] },
+      depthOffset: 0.42 * dishRadius,
       dir: UP,
       spread: 1.45,
       speed: [1.1, 2.3],

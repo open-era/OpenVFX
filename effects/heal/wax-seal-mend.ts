@@ -12,19 +12,28 @@ function seal(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
   const size = (u: number) => radius * Math.sqrt(fx.intensity) * (1 - smooth((u-0.75)/0.20));
   const fracture = (u: number) => gap * (calm ? 0.44 : 1) * (1-smooth((u-0.08)/(closure-0.08)));
   const rot = fx.rand.range(-0.13, 0.13);
-  const layer = { dur: 1.6, rot, size };
+  const layer = { dur: 1.6, rot, size, space: 'ground' as const };
+  // Stack the wax seal flat on the ground so the jagged crack stays open while giving the rim real relief.
+  for (const z of [0.015, 0.045]) {
+    fx.shape(waxImpression, {
+      ...layer, name: 'wax', pos: [0, 0, z],
+      color: 'secondary', color2: 'secondary', color3: 'secondary', glow: 0,
+      p: { gap: fracture, pool, die, crest },
+    });
+  }
   fx.shape(waxImpression, {
-    ...layer, name: 'wax', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+    ...layer, name: 'wax', pos: [0, 0, 0.075],
+    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { gap: fracture, pool, die, crest },
   });
   fx.shape(waxJoin, {
-    ...layer, name: 'seam', color: 'accent', color2: 'core', glow: calm ? 0 : 0.42,
+    ...layer, name: 'seam', pos: [0, 0, 0.105], color: 'accent', color2: 'core', glow: calm ? 0 : 0.42,
     p: { gap: fracture, pool, tip: u => -0.84+1.72*smooth((u-closure+0.18)/0.34),
       heat: u => whole ? 0 : smooth(u/0.15)*(1-smooth((u-closure)/0.18)) },
   });
   const sweep = (u: number) => (u-(whole ? 0.12 : closure+0.05))/(whole ? 0.62 : 0.29);
   fx.shape(waxGleam, {
-    ...layer, name: 'glint', color: 'accent', color2: 'primary', color3: 'core', glow: 0.24,
+    ...layer, name: 'glint', pos: [0, 0, 0.135], color: 'accent', color2: 'primary', color3: 'core', glow: 0.24,
     p: { pool, die, shine: shine*(calm ? 0.62 : 1), scan: u => 2*smooth(sweep(u))-1,
       star: u => 1-smooth(Math.abs(sweep(u)-0.63)/0.27) },
   });

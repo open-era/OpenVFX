@@ -15,8 +15,10 @@ const FLAT_SHRINK = RELEASE * 0.37;
 interface Puff {
   x: number;
   y: number;
+  z: number;
   vx: number;
   vy: number;
+  vz: number;
   age: number;
   life: number;
   size0: number;
@@ -79,11 +81,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const remRange = Math.max(0.8, curRange - startOff * 0.85);
       const spd = remRange * rng.range(2.0, 2.75) * (calm ? 0.8 : 1);
       const base = (0.14 + 0.08 * rng.next()) * puffScale;
-      s.items.push({
+      const item = {
         x: Math.cos(a0) * startOff,
         y: Math.sin(a0) * startOff + 0.08,
+        z: 0,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd + 0.22 * rise * io.gravity,
+        vz: 0,
         age: 0,
         life: rng.range(0.48, 0.65),
         size0: base,
@@ -93,7 +97,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
         curl: rng.sign() * rng.range(0.6, 1.3) * turb,
         phase: rng.next() * TAU,
         r: rng.next(),
-      });
+      };
+      item.z = (item.r - 0.5) * 0.08;
+      item.vz = Math.sin(item.phase + item.r * 4.7) * spd * Math.sin(cone) * 0.9;
+      s.items.push(item);
     };
     if (!io.stopped && fx.p.smoke > 0) {
       s.owed += fx.p.smoke * io.intensity * io.density * dt;
@@ -112,9 +119,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const drag = Math.exp(-2.6 * dt);
         p.vx = p.vx * drag + io.wind * dt;
         p.vy = p.vy * Math.exp(-1.55 * dt) + rise * 2.3 * io.gravity * dt;
+        p.vz *= drag;
         const swirl = Math.sin(p.age * 7 + p.phase) * p.curl * u;
         p.x += (p.vx + swirl * 0.32) * dt;
         p.y += (p.vy + Math.cos(p.age * 5.5 + p.phase) * p.curl * 0.28 * u) * dt;
+        p.z += (p.vz + Math.cos(p.age * 6.2 + p.phase * 1.7) * p.curl * 0.32 * u) * dt;
         p.rot += p.spin * dt;
       }
     }
@@ -136,6 +145,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
           pen.mark({
             x: p.x + p.vx * rem,
             y: p.y + p.vy * rem,
+            z: p.z + p.vz * rem,
             size: pixel ? size * 0.78 : size,
             sprite: 'puff',
             color: smokeColor,
@@ -148,7 +158,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       }
     }
   };
-  fx.sim<StreamState>({ name: 'smoke', init: smokeInit, step: (s, dt, t, _rng, io) => smokeStep(s, dt, t, io), draw: (s, pen, lt, io) => smokeDraw(s, pen, lt, io) });
+  fx.sim<StreamState>({ name: 'smoke', facing: 'upright', init: smokeInit, step: (s, dt, t, _rng, io) => smokeStep(s, dt, t, io), draw: (s, pen, lt, io) => smokeDraw(s, pen, lt, io) });
 
   // ---- 2. Flames: dense widening cone of fire puffs that start small & hot at the nozzle, then expand, slow, rise & cool.
   const flameSeed = fx.rand.int(0x7fffffff);
@@ -169,8 +179,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const p: Puff = {
         x: Math.cos(a0) * 0.12,
         y: Math.sin(a0) * 0.12,
+        z: 0,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd,
+        vz: 0,
         age: 0,
         life,
         size0: startSize,
@@ -181,13 +193,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
         phase: rng.next() * TAU,
         r: rng.next(),
       };
+      p.vz = Math.sin(p.phase + p.r * 5.1) * spd * Math.sin(cone) * 0.85;
       if (ageOffset > 0 && ageOffset < life * 0.7) {
         p.age = ageOffset;
         const dFrac = (1 - Math.exp(-2.45 * ageOffset)) / 2.45;
         p.x += p.vx * dFrac;
         p.y += p.vy * dFrac + 0.5 * rise * 1.9 * io.gravity * ageOffset * ageOffset;
+        p.z += p.vz * dFrac;
         p.vx *= Math.exp(-2.45 * ageOffset);
         p.vy = p.vy * Math.exp(-1.55 * ageOffset) + rise * 1.9 * io.gravity * ageOffset;
+        p.vz *= Math.exp(-2.45 * ageOffset);
       }
       s.items.push(p);
     };
@@ -216,6 +231,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const dragY = Math.exp(-1.55 * dt);
         p.vx = p.vx * dragX + io.wind * dt;
         p.vy = p.vy * dragY + rise * 1.95 * io.gravity * dt;
+        p.vz *= dragX;
         // Turbulent billow grows as the puff slows down near the far end.
         const billow = p.curl * u * u;
         const nx = -Math.sin(a0);
@@ -223,6 +239,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const wave = Math.sin(p.age * 11 + p.phase) * billow;
         p.x += (p.vx + nx * wave * 0.62) * dt;
         p.y += (p.vy + ny * wave * 0.62) * dt;
+        p.z += (p.vz + Math.cos(p.age * 9.5 + p.phase * 1.3) * billow * 0.62) * dt;
         p.rot += p.spin * dt;
       }
     }
@@ -242,6 +259,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         if (rawSize > 0.015) {
           const px = p.x + p.vx * rem;
           const py = p.y + p.vy * rem;
+          const pz = p.z + p.vz * rem;
           const pr = p.rot + p.spin * rem;
           // A band of hot accent separates the pilot from the body when the game supplies a palette.
           const role: Role = u < 0.34 ? hot : u < 0.64 ? 'primary' : 'secondary';
@@ -253,6 +271,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             pen.mark({
               x: px,
               y: py,
+              z: pz,
               size: rawSize * 1.25,
               sprite: 'mote',
               color: role,
@@ -263,6 +282,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             pen.mark({
               x: px,
               y: py,
+              z: pz,
               size: rawSize * 0.88,
               aspect: stretch,
               rot: velRot,
@@ -276,6 +296,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
               pen.mark({
                 x: px,
                 y: py,
+                z: pz,
                 size: rawSize * 1.12,
                 sprite: 'puff',
                 color: role,
@@ -290,6 +311,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
             pen.mark({
               x: px,
               y: py,
+              z: pz,
               size: pixel ? rawSize * 0.88 : rawSize,
               sprite: 'puff',
               color: role,
@@ -303,7 +325,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       }
     }
   };
-  fx.sim<StreamState>({ name: 'flames', init: flameInit, step: (s, dt, t, _rng, io) => flameStep(s, dt, t, io), draw: (s, pen, lt, io) => flameDraw(s, pen, lt, io) });
+  fx.sim<StreamState>({ name: 'flames', facing: 'upright', init: flameInit, step: (s, dt, t, _rng, io) => flameStep(s, dt, t, io), draw: (s, pen, lt, io) => flameDraw(s, pen, lt, io) });
 
   // ---- 3. Pressurized nozzle flame jet: bridges the nozzle mouth cleanly into the billowing puff cone, tracking aim live.
   const jetLen = Math.min(range * 0.46, 2.05) * (0.72 + 0.28 * pilotScale);
@@ -311,10 +333,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const jetQuadY = Math.max(0.32, jetLen * Math.tan(Math.max(cone, 0.14)) * 1.24);
   fx.shape(flameJet, {
     name: 'jet',
+    facing: 'upright',
     pos: () => {
       const a = liveAim();
       const off = jetQuadX * 0.78;
-      return [Math.cos(a) * off, Math.sin(a) * off];
+      return [Math.cos(a) * off, Math.sin(a) * off, 0];
     },
     rot: () => liveAim(),
     size: [jetQuadX, jetQuadY],
@@ -340,9 +363,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'pilot',
+      facing: 'upright',
       pos: () => {
         const a = liveAim();
-        return [Math.cos(a) * 0.14 * pilotScale, Math.sin(a) * 0.14 * pilotScale];
+        return [Math.cos(a) * 0.14 * pilotScale, Math.sin(a) * 0.14 * pilotScale, 0];
       },
       size: 0.44 * pilotScale,
       color: 'primary',
@@ -355,10 +379,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   fx.shape(pilotFlame, {
     name: 'pilot',
+    facing: 'upright',
     pos: () => {
       const a = liveAim();
       const off = pilotW * 0.52;
-      return [Math.cos(a) * off, Math.sin(a) * off];
+      return [Math.cos(a) * off, Math.sin(a) * off, 0];
     },
     rot: () => liveAim(),
     size: [pilotW, pilotH],
@@ -383,11 +408,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const startOff = rng.range(0.15, 0.7) * Math.min(curRange * 0.3, 1.1);
       const remRange = Math.max(0.8, curRange - startOff * 0.85);
       const spd = remRange * rng.range(2.05, 2.95) * (calm ? 0.78 : 1);
-      s.items.push({
+      const item: Puff = {
         x: Math.cos(a0) * startOff,
         y: Math.sin(a0) * startOff + 0.06,
+        z: 0,
         vx: Math.cos(a) * spd,
         vy: Math.sin(a) * spd + 0.3 * rise * io.gravity,
+        vz: 0,
         age: 0,
         life: rng.range(0.4, 0.62),
         size0: rng.range(0.055, 0.09),
@@ -397,7 +424,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
         curl: rng.sign() * rng.range(1.0, 2.2) * Math.max(0.3, turb),
         phase: rng.next() * TAU,
         r: rng.next(),
-      });
+      };
+      item.vz = Math.sin(item.phase + item.r * 6.3) * spd * Math.sin(cone) * 1.1;
+      s.items.push(item);
     };
     if (!io.stopped && fx.p.embers > 0) {
       s.owed += fx.p.embers * io.intensity * io.density * dt;
@@ -415,9 +444,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
       } else {
         p.vx = p.vx * Math.exp(-2.2 * dt) + io.wind * dt;
         p.vy = p.vy * Math.exp(-1.35 * dt) + rise * 2.45 * io.gravity * dt;
+        p.vz *= Math.exp(-2.2 * dt);
         const jitterY = Math.sin(p.age * 16 + p.phase) * p.curl * 0.5;
         p.x += p.vx * dt;
         p.y += (p.vy + jitterY) * dt;
+        p.z += (p.vz + Math.cos(p.age * 14 + p.phase * 1.5) * p.curl * 0.5) * dt;
         p.rot = Math.atan2(p.vy + jitterY, p.vx);
       }
     }
@@ -439,6 +470,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
           pen.mark({
             x: p.x + p.vx * rem,
             y: p.y + p.vy * rem,
+            z: p.z + p.vz * rem,
             size: pixel ? Math.max(size, 0.04) : size,
             aspect: pixel ? 1 : Math.min(3.2, 1.3 + spd * 0.32),
             rot: p.rot,
@@ -452,12 +484,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
       }
     }
   };
-  fx.sim<StreamState>({ name: 'embers', init: emberInit, step: (s, dt, t, _rng, io) => emberStep(s, dt, t, io), draw: (s, pen, lt, io) => emberDraw(s, pen, lt, io) });
+  fx.sim<StreamState>({ name: 'embers', facing: 'upright', init: emberInit, step: (s, dt, t, _rng, io) => emberStep(s, dt, t, io), draw: (s, pen, lt, io) => emberDraw(s, pen, lt, io) });
 
   // Warm flickering fire light paired with `flames`.
   fx.light({
     name: 'flames',
-    pos: [range * 0.36, 0.22],
+    pos: [range * 0.36, 0.22, 0],
     color: 'primary',
     intensity: (u) => 1.15 + 0.25 * (calm ? 0 : pulse(4)(u)),
     radius: range * 1.4 + 1.2,

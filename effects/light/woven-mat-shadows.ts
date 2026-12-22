@@ -52,6 +52,14 @@ export default defineEffect({
       about: 'Narrow silvery openings between dense bars of blue shade suit a moonlit room.',
       colors: ['#83a5da', '#352d63', '#b5e4f1', '#ebfaff'], params: { shade: 0.64, count: 6.3, tilt: 0.18, reeds: 14 },
     },
+    darkReeds: {
+      about: 'Thin swaying reed shadows cross a dark mat at the centre of a dim focal spot.',
+      colors: ['#5c4b78', '#140f20', '#a294cc', '#f5f0ff'], params: { count: 7, shade: 0.21, drift: 0.45, tilt: 0.62, reeds: 32 }, speed: 1.2,
+    },
+    shiftingStripes: {
+      about: 'Bold straight bars of shade slide across a whole sunlit green reed mat.',
+      colors: ['#b6c66f', '#2f3b19', '#c0ce77', '#fffcd2'], params: { count: 5.2, shade: 0.62, drift: 0.45, tilt: 0.03, reeds: 12, hem: 0.07 }, speed: 0.85,
+    },
   },
   build(fx) { cast(fx, false); },
   reduced(fx) { cast(fx, true); },

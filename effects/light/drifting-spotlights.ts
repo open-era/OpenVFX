@@ -98,6 +98,27 @@ export default defineEffect({
       },
       glow: 1.35, intensity: 1.15, speed: 0.75,
     },
+    harborMist: {
+      about: 'Slow banks of harbor smoke drift over a row of warm quay lamps and soften their points into blurred halos.',
+      colors: ['#ffc470', '#819db2', '#ffe8bd', '#fffcf5'],
+      params: { count: 3, spacing: 1.82, sweep: 0.42, width: 0.8, haze: 1.9, depth: 0.54 },
+      parts: {
+        shafts: { opacity: 0.88, glow: 1.0 },
+        flares: { size: 3.4, opacity: 0.44, glow: 1.1, saturation: 0.8 },
+        pools: { size: 1.15, opacity: 0.55, glow: 0.95 },
+      },
+      glow: 1.1, intensity: 0.9, speed: 0.48,
+    },
+    icyFloodlights: {
+      about: 'Two broad white-blue floodlights sweep wide arcs through frozen haze.',
+      colors: ['#6fd2ff', '#1b5a86', '#bfeaff', '#eafaff'],
+      params: { count: 2, spacing: 1.65, sweep: 1.52, width: 0.82, haze: 1.88, depth: 0.54 },
+      parts: {
+        shafts: { glow: 1.05 },
+        pools: { opacity: 0.6, glow: 0.85 },
+      },
+      glow: 1.25, intensity: 1.05, speed: 1.15,
+    },
     ventUplight: {
       about: 'A single beam rises from a glowing floor vent and sways up through thick vent haze.',
       colors: ['#8ff5cf', '#1e6f66', '#d6fff2', '#f4fffb'],

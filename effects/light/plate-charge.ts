@@ -1,5 +1,5 @@
 import { defineEffect, ease } from '../../core/index.ts';
-import { collectorPlate, polarityPair } from '../../shapes/plate-charge.ts';
+import { buildCollectorPlateMesh, buildPolarityPairMesh, collectorPlate, polarityPair } from '../../shapes/plate-charge.ts';
 
 const smooth = (x: number) => ease.smooth(Math.max(0, Math.min(1, x)));
 
@@ -44,11 +44,21 @@ export default defineEffect({
     const open = (u: number) => smooth(u / 0.11) * (1 - smooth((u - 0.86) / 0.12));
 
     for (const side of [1, -1]) {
-      fx.shape(collectorPlate, {
-        name: 'plates', pos: [0, side * (gap + 0.43 * thickness)],
-        size: [u => span * open(u), u => thickness * open(u)],
+      fx.mesh({
+        name: 'plates', pos: [0, 0, side * (gap + 0.43 * thickness)],
+        size: open, variation: 0,
+        geometry: buildCollectorPlateMesh(span, thickness, side),
         color: 'secondary', color2: side > 0 ? 'accent' : 'primary', color3: 'core',
-        p: { side, energy: u => stored(u) * release(u), reach: u => 0.9 * stored(u) },
+        emissive: 0.16, rim: 0.36,
+        fallback: {
+          shape: collectorPlate,
+          spec: {
+            name: 'plates', pos: [0, side * (gap + 0.43 * thickness)],
+            size: [u => span * open(u), u => thickness * open(u)],
+            color: 'secondary', color2: side > 0 ? 'accent' : 'primary', color3: 'core',
+            p: { side, energy: u => stored(u) * release(u), reach: u => 0.9 * stored(u) },
+          },
+        },
       });
     }
 
@@ -61,6 +71,7 @@ export default defineEffect({
       const start = 0.035 + buildup * (i + fx.rand.next() * 0.23) / count;
       const drift = (fx.rand.next() - 0.5) * step * 0.7;
       const size = r * (0.91 + 0.09 * fx.rand.next());
+      const zLane = (i % 2 === 0 ? 1 : -1) * (0.06 + 0.04 * (i / Math.max(1, count)));
       const travel = (u: number) => smooth((u - start) / 0.155);
       const fill = (u: number) => smooth((u - start) / 0.085) * release(u);
       const y = (u: number) => seat * (calm ? 1 : 0.08 + 0.92 * travel(u));
@@ -68,16 +79,31 @@ export default defineEffect({
       fx.ribbon({
         name: 'fieldLines', dur: fx.duration, head: u => 0.5 + 0.5 * fill(u), tail: u => 0.5 - 0.5 * fill(u), segments: 12,
         color: ['primary', 'secondary', 'accent'], glow: 0.45,
-        path: (s, u) => [centre(u) + 0.12 * (x / span) ** 3 * Math.sin(Math.PI * s), (2 * s - 1) * y(u)],
+        path: (s, u) => [
+          centre(u) + 0.12 * (x / span) ** 3 * Math.sin(Math.PI * s),
+          (2 * s - 1) * y(u),
+          zLane + 0.09 * Math.sin(Math.PI * s) * (i % 2 === 0 ? 1 : -1),
+        ],
         width: u => lineWidth * fill(u) * travel(u) * (0.58 + 0.42 * stored(u)),
         taper: s => 1 - 0.25 * Math.sin(Math.PI * s),
       });
       const half = (u: number) => size / 0.54 * fill(u) * (0.72 + 0.28 * stored(u));
-      fx.shape(polarityPair, {
-        name: 'charges', pos: u => [centre(u), 0],
-        size: [half, u => half(u) > 0 ? y(u) + half(u) : 0],
-        color: 'primary', color2: 'accent', color3: 'core', glow: 0.38,
-        p: { separation: u => y(u) / Math.max(0.0001, half(u)), energy: u => 0.42 + 0.58 * stored(u) },
+      fx.mesh({
+        name: 'charges', variation: 0,
+        pos: u => [centre(u), -zLane, 0],
+        size: u => fill(u) > 0 ? (y(u) / Math.max(0.01, seat)) * (0.78 + 0.22 * stored(u)) : 0,
+        geometry: buildPolarityPairMesh(seat, size * 0.96),
+        color: i % 2 === 0 ? 'accent' : 'primary', color2: i % 2 === 0 ? 'primary' : 'accent', color3: 'core',
+        emissive: 0.68, rim: 0.42,
+        fallback: {
+          shape: polarityPair,
+          spec: {
+            name: 'charges', pos: u => [centre(u), 0],
+            size: [half, u => half(u) > 0 ? y(u) + half(u) : 0],
+            color: 'primary', color2: 'accent', color3: 'core', glow: 0.38,
+            p: { separation: u => y(u) / Math.max(0.0001, half(u)), energy: u => 0.42 + 0.58 * stored(u) },
+          },
+        },
       });
     }
     fx.sound('shield', { volume: 0.48, pitch: 0.86 });

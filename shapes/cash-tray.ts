@@ -58,7 +58,7 @@ export const strappedNotes = defineShape({
 export const cashReceiver = defineShape({
   name: 'cash-tray-receiver',
   about: 'A shallow teller tray with raised side rails and a scooped thumb recess in the near lip.',
-  params: { front: 0, notch: 0.34 },
+  params: { front: 0, notch: 0.34, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
   float t = clamp((uv.y + 0.46) / 1.22, 0.0, 1.0);
   float x = abs(uv.x) + 0.112*t;
@@ -70,7 +70,7 @@ export const cashReceiver = defineShape({
   shell = mix(shell,c0 * (0.36 + 0.31*(1.0-t)),fillw(well,0.1));
   shell = mix(shell,c1,stroke(well + 0.08,0.022)*0.49);
   if (p_front < 0.5) {
-    return vec4(inked(shell,tray*1.5),fillw(tray,0.1));
+    return vec4(inked(shell * p_shade, tray * 1.5), fillw(tray, 0.1));
   }
   float scoop = smoothstep(p_notch*0.64,p_notch,x);
   float lip = -0.38 + 0.215*scoop;
@@ -82,6 +82,6 @@ export const cashReceiver = defineShape({
   finish = mix(finish,c1,stroke(uv.y+0.716,0.029)*0.6);
   float grip = max(abs(uv.y+0.578)-0.037, x-0.196);
   finish = mix(finish,c2,fillw(grip,0.065));
-  return vec4(inked(finish,wall*1.6),fillw(wall,0.12));
+  return vec4(inked(finish * p_shade, wall * 1.6), fillw(wall, 0.12));
 }`,
 });

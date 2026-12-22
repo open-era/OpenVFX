@@ -34,6 +34,17 @@ export default defineEffect({
     blue: { about: 'A tiny azure plume with a buoyant double bounce for a cold vent.', colors: ['#238fff', '#1940bb', '#7cdeff'], params: { radius: 0.14, bob: 0.15, sway: 0.07 } },
     incense: { about: 'A long, narrow thread that unwinds slowly above incense.', speed: 0.72, params: { length: 0.65, radius: 0.12, beats: 1, count: 3, height: 1.04 } },
     bubblegum: { about: 'A squat pink curl that springs up quickly and sheds extra mist.', colors: ['#ff68ae', '#b03590', '#ffbfde'], speed: 1.3, params: { height: 0.56, radius: 0.22, count: 12, sway: 0.14 } },
+    prism: {
+      about: 'A multicolour plume whose amber and pink inner curls burn away to leave blue smoke alone.',
+      colors: [{ at: 0, color: '#ff9a3c' }, { at: 0.25, color: '#ff4f9a' }, { at: 0.5, color: '#7d6bff' }, { at: 1, color: '#1c5fe8' }],
+      params: { count: 10, length: 0.58 },
+      parts: {
+        plume: { colors: '#1c5fe8' },
+        fold: { colors: ['#ff9a3c', '#ff4f9a'], speed: 1.6 },
+        wisp: { colors: ['#ff4f9a', '#b36bff'], speed: 1.9 },
+      },
+    },
+    tempo: { about: 'A tall amber incense coil that bobs briskly on the beat as it swirls upward, trailing a few warm flecks of mist.', speed: 1.05, colors: ['#ffb347', '#c2458f', '#ffe0b0'], params: { height: 1, radius: 0.13, bob: 0.14, sway: 0.15, length: 0.62, beats: 2.6, count: 7 } },
   },
   reduced(fx) {
     const { height, radius, length, sway } = fx.p as Record<'height' | 'radius' | 'length' | 'sway', number>;

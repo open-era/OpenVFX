@@ -71,7 +71,7 @@ export default defineEffect({
   extent: 3.85,
   extentMax: 6.4,
   kind: 'shadow',
-  objects: ['rocks'],
+  objects: [],
   params: {
     count: { default: 3, min: 2, max: 4, about: 'Number of rocks crossing the path.' },
     radius: { default: 0.74, min: 0.51, max: 0.94, about: 'Size of the largest stone and its projected outline.' },
@@ -95,6 +95,12 @@ export default defineEffect({
     scree: {
       about: 'A fast scatter of small slate fragments tumbles down a wider track.',
       colors: ['#a1b5cb', '#74859f', '#deecf4'], params: { count: 4, radius: 0.65, travel: 4.8, length: 1.75, spread: 4 }, speed: 1.36,
+    },
+    cairnShadows: {
+      about: 'Four heavy stones drift slowly in a tight row while their long shadows stretch down-left and meet between them.',
+      colors: ['#d8b88c', '#3f3a64', '#ffd98f'],
+      params: { count: 4, radius: 0.94, travel: 2.4, spread: 3, length: 2.85, slope: 1.2, spin: 0.3 },
+      speed: 0.5,
     },
   },
   build(fx) { roll(fx, false); },

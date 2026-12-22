@@ -82,6 +82,11 @@ export default defineEffect({
       params: { freeze: 0.34, feather: 0.42, border: 1.8, tint: 0.52 },
       parts: { rays: { off: true } },
     },
+    wickerFlash: {
+      about: 'A warm straw-brown flash that snaps bright and then locks the frame for a woven doll hit.',
+      colors: ['#d9a45b', '#6b4226', '#fff1cf'],
+      params: { freeze: 0.3, tint: 0.52, rays: 38, reach: 0.62, border: 1.5, feather: 0.12 },
+    },
   },
   build(fx) { expose(fx, false); },
   reduced(fx) { expose(fx, true); },

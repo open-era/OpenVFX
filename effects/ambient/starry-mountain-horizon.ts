@@ -34,13 +34,13 @@ export default defineEffect({
     const close = { size: (t: number) => Math.pow(Math.max(0, 1 - t * t * 1.65), 2) };
     const phase = fx.rand.next();
     const cycle = (u: number) => Math.cos(2 * Math.PI * (u + phase));
-    fx.shape(alpineDusk, { name: 'sky', size, close, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
+    fx.shape(alpineDusk, { name: 'sky', pos: [0, 0, -0.7], facing: 'upright', size, close, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { afterglow, breath: cycle, palette: fx.recoloured('sky') ? 1 : 0 } });
-    fx.shape(alpineStars, { name: 'stars', size, close, glow: 0.25, color: 'core', color2: 'primary', color3: 'accent',
+    fx.shape(alpineStars, { name: 'stars', pos: [0, 0, -0.44], facing: 'upright', size, close, glow: 0.25, color: 'core', color2: 'primary', color3: 'accent',
       p: { stars: stars * Math.sqrt(fx.intensity), brilliance, twinkle, phase } });
-    fx.shape(alpineRange, { name: 'peaks', size, close, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
+    fx.shape(alpineRange, { name: 'peaks', pos: [0, 0, 0], facing: 'upright', size, close, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { relief, sheen: cycle, palette: fx.recoloured('peaks') ? 1 : 0 } });
-    fx.shape(alpineSpurs, { name: 'foothills', size, close, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
+    fx.shape(alpineSpurs, { name: 'foothills', pos: [0, 0, 0.44], facing: 'upright', size, close, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { timber, palette: fx.recoloured('foothills') ? 1 : 0 } });
     fx.sound('rise', { volume: 0.09, pitch: 0.56 });
   },

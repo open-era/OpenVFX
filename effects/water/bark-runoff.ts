@@ -6,6 +6,8 @@ type Controls = 'height' | 'girth' | 'coverage' | 'speed' | 'channels' | 'bend' 
 function build(fx: Fx<Controls>) {
   const { height, girth, coverage, speed, channels, bend, gloss } = fx.p as Record<Controls, number>;
   const radius = height * Math.sqrt(fx.intensity);
+  const w = radius * girth;
+  const lift = 0.9 * radius;
   const phase = fx.rand.next();
   const turns = fx.reduced ? 1 : Math.round(speed);
   const surface = {
@@ -14,20 +16,24 @@ function build(fx: Fx<Controls>) {
     ripple: fx.reduced ? 0.24 : 1,
   };
   const shared = {
-    dur: 4, size: [radius * girth, radius] as const, glow: 0,
+    dur: 4, size: [w, radius] as const, glow: 0, facing: 'upright' as const,
     close: { size: keys([0, 1], [0.18, 0.94], [0.6, 0.3], [0.89, 0], [1, 0]) },
   };
   const tinted = fx.recoloured('tree');
+  for (const zf of [-0.19, -0.145, -0.1, -0.055, -0.01, 0.035]) {
+    fx.shape(barkRunoff, {
+      ...shared, pos: [0, lift, zf * w], name: 'tree', color: tinted ? 'secondary' : 'gold', color2: tinted ? 'primary' : 'bad', color3: 'accent',
+      p: { phase, pass: 0, natural: tinted ? 0 : 1 },
+    });
+  }
+  for (const zf of [0.06, 0.09]) {
+    fx.shape(barkRunoff, {
+      ...shared, pos: [0, lift, zf * w], name: 'film', color: 'primary', color2: 'secondary', color3: 'accent',
+      p: { ...surface, pass: 1 },
+    });
+  }
   fx.shape(barkRunoff, {
-    ...shared, name: 'tree', color: tinted ? 'secondary' : 'gold', color2: tinted ? 'primary' : 'bad', color3: 'accent',
-    p: { phase, pass: 0, natural: tinted ? 0 : 1 },
-  });
-  fx.shape(barkRunoff, {
-    ...shared, name: 'film', color: 'primary', color2: 'secondary', color3: 'accent',
-    p: { ...surface, pass: 1 },
-  });
-  fx.shape(barkRunoff, {
-    ...shared, name: 'glints', color: 'core', color2: 'primary', color3: 'accent',
+    ...shared, pos: [0, lift, 0.118 * w], name: 'glints', color: 'core', color2: 'primary', color3: 'accent',
     p: { ...surface, pass: 2 },
   });
   fx.sound('rain', { loop: true, volume: 0.22 });
@@ -41,7 +47,7 @@ export default defineEffect({
     zh: ['树干上的流动水膜', '雨水沿树皮流下', '树干径流', '湿树皮', '树根流水'],
   },
   events: ['weather.rain', 'weather.storm'], timing: 'loop', duration: 4, release: 0.6,
-  extent: 2.6, extentMax: 3.4, kind: 'liquid', objects: ['tree'], elemental: true,
+  extent: 2.6, extentMax: 3.6, center: [0, 2.34], kind: 'liquid', objects: ['tree'], elemental: true,
   params: {
     height: { default: 2.6, min: 1.8, max: 3.4, about: 'Half height of the fork and exposed roots in units.' },
     girth: { default: 0.83, min: 0.6, max: 1, about: 'Width of the tree and its wet face relative to height.' },
@@ -59,6 +65,12 @@ export default defineEffect({
     sap: { about: 'Thick honey-coloured sap slides slowly down a slender tree.',
       params: { girth: 0.65, coverage: 0.48, speed: 1, channels: 3, gloss: 1.35 }, speed: 0.6,
       parts: { film: { colors: ['#e99027', '#954613', '#ffcb48'] }, glints: { colors: '#ffe994' } } },
+    beads: { about: 'Single bright drops bead and slide along the bark ridges instead of a continuous sheet.',
+      params: { girth: 0.86, coverage: 0.88, speed: 1, channels: 8, bend: 0.24, gloss: 1.6 },
+      parts: { film: { off: true }, glints: { colors: ['#eaf7ff', '#bfe6ff', '#7fc8ff'] } } },
+    snowSap: { about: 'Thick amber sap creeps down frost-white bark to the snow-covered roots.',
+      params: { girth: 0.72, coverage: 0.56, speed: 1, channels: 3, bend: 0.16 }, speed: 0.7,
+      parts: { tree: { colors: ['#f6fbff', '#d8ecfa', '#b4d6ee'] }, film: { colors: ['#d27a18', '#81380a', '#ffcf4d'] }, glints: { off: true } } },
   },
   build, reduced: build,
 });

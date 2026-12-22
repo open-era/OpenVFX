@@ -382,6 +382,13 @@ export default defineEffect({
       speed: 1.5,
       params: { buildTime: 0.55, ribs: 0, sparks: 12, dust: 16 },
     },
+    scaffold: {
+      about: 'A tall hollow skeleton of rusty red girders climbs slowly upward from its floor base, with bare open edges and no scan ribs.',
+      colors: ['#ff6a4d', '#7a2a18', '#ffe4d1'],
+      glow: 0.55,
+      params: { boxSize: 1.1, boxHeight: 2.25, buildTime: 1.22, depth: 0.6, lineWidth: 1.35, ribs: 0, sparks: 14, dust: 6 },
+      parts: { plane: { size: 0.85 } },
+    },
   },
   build(fx) {
     make(fx, false);

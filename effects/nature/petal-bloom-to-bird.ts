@@ -370,6 +370,16 @@ export default defineEffect({
       params: { hingeCount: 3, bloomSize: 0.95, foldSpeed: 1.45, curlStrength: 1.6, pollenCount: 0 },
       parts: { bloomRing: { size: 0.72 } },
     },
+    newsprintGull: {
+      about: 'An off-white printed sheet of paper unfolds with inked crease lines and flies off as a grey-and-black gull.',
+      colors: ['#f2f2f2', '#9a9a9a', '#2b2b2b'],
+      glow: 0.12,
+      params: {
+        hingeCount: 5, foldSpeed: 0.95, veinDepth: 1.5, bloomSize: 1.45,
+        wingLift: 1.6, curlStrength: 1.35, shedPetals: 0, pollenCount: 0,
+      },
+      parts: { bloomRing: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

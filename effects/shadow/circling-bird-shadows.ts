@@ -289,6 +289,22 @@ export default defineEffect({
       params: { birds: 2, orbitRadius: 2.14, wingSpan: 1.04, orbitTurns: 1, edgeSoftness: 0.22, shadeDepth: 0.85, dust: 0 },
       parts: { groundRing: { off: true }, dustSwirls: { off: true }, sunGlow: { off: true } },
     },
+    windblownGrit: {
+      about: 'Low windblown sand grit and dust wisps orbit an open arena floor with no bird silhouettes or ground rings.',
+      colors: ['#d98c2a', '#7a5226', '#e8a93a'],
+      speed: 1.2,
+      glow: 1.1,
+      params: { birds: 2, orbitRadius: 1.6, wingSpan: 0.58, orbitTurns: 2, edgeSoftness: 1, shadeDepth: 0.35, dust: 32, swirlWidth: 0.2 },
+      parts: { birdShadows: { size: 0.18 }, groundRing: { off: true } },
+    },
+    reedBedGlide: {
+      about: 'A flock of dark green-tinted bird shadows glides in slow broad arcs over an existing reed bed with no dust, ground ring or warm sun glow.',
+      colors: ['#7d8862', '#151b11', '#445030'],
+      glow: 0,
+      speed: 0.82,
+      params: { birds: 5, orbitRadius: 1.85, wingSpan: 0.92, orbitTurns: 1, edgeSoftness: 0.46, shadeDepth: 1.2, dust: 0 },
+      parts: { groundRing: { off: true }, dustSwirls: { off: true }, sunGlow: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -599,8 +599,8 @@ export interface EffectDef<K extends string = string> {
   /** Centre of that square when it is not the origin: [2, 0] for a shot that travels along +x. Default [0, 0]. */
   center?: Vec2;
   /**
-   * What each named part is for (core/context.ts PartRole), by part name. Filled from registry/roles/<id>.json when the
-   * registry is built, never written in an effect file; a part not listed has no role. Read by options that keep or
+   * What each named part is for (core/context.ts PartRole), by part name. Supplied by the registry and installer
+   * metadata rather than written in an effect file; a part not listed has no role. Read by options that keep or
    * drop parts by what they are for.
    */
   roles?: Readonly<Record<string, PartRole>>;
@@ -613,7 +613,7 @@ export interface EffectDef<K extends string = string> {
   source?: string;
   /**
    * The visual kind it draws, one of kinds/<kind>.json ('glow', 'rings', 'spray'...): what a search for that kind of
-   * look finds, and which shared parameter names and modes it follows. The gate checks the kind exists.
+   * look finds, and which shared parameter names and modes it follows.
    */
   kind?: string;
   /**

@@ -88,6 +88,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'wisps', sprite: 'puff', rate: rate * 0.62 * rateScale * n, life: [1.35, PERIOD], world: true,
     from: { shape: 'ring', r: 0.14 * P }, dir: BACK, spread: Math.min(2.0, spread * 1.45 + 0.16),
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.14 * P }, dragZ: 2.0, flowZ: 0.22 * D },
+    depthOffset: (p: Particle): number => (p.r[0] - 0.5) * 1.9 * D * p.u
+      + 0.24 * D * Math.sin(p.age * 1.6 + p.r[1] * TAU) * p.u,
     speed: [0.72 * L, 1.12 * L], drag: DRAG * 0.92, gravity: wispGravity, wobble: wispWobble,
     size: [0.66 * P, 0.98 * P], sizeOver: wispSizeCurve, rot: [0, TAU], spin: calm ? 0 : [-1.25, 1.25],
     color: ['accent', 'accent', 'secondary', fx.recoloured('wisps') ? 'primary' : 'dark'],
@@ -98,6 +101,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'smoke', sprite: 'puff', rate: rate * rateScale * n, life: [1.5, PERIOD], world: true,
     from: { shape: 'disc', r: 0.08 * P }, dir: BACK, spread, speed: [0.82 * L, 1.18 * L], drag: DRAG,
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.08 * P }, dragZ: 1.8, flowZ: 0.18 * D },
+    depthOffset: (p: Particle): number => (p.r[0] - 0.5) * 1.75 * D * p.u
+      + 0.2 * D * Math.sin(p.age * 1.4 + p.r[1] * TAU) * p.u,
     gravity: smokeGravity, wobble: smokeWobble,
     size: [0.82 * P, 1.18 * P], sizeOver: puffSizeCurve, rot: [0, TAU], spin,
     color: fx.recoloured('smoke') ? ['primary', 'secondary', 'accent'] : ['primary', 'secondary', 'dark', 'dark'],
@@ -121,6 +127,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'hotCore', loop: false, sprite: 'puff', count: 7 * Math.min(1.5, heat) * rateScale * n, emit: 0.12,
       life: [0.35, 0.65], world: true, from: { shape: 'disc', r: 0.08 * P }, dir: BACK, spread: spread * 0.65,
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.08 * P }, dragZ: 3.2, flowZ: 0.12 * D },
+      depthOffset: (p: Particle): number => (p.r[0] - 0.5) * 1.1 * D * p.u,
       speed: [0.9 * L, 1.35 * L], drag: DRAG * 1.4, gravity: smokeGravity,
       size: [0.46 * P * hScale, 0.72 * P * hScale], sizeOver: coreSizeCurve, rot: [0, TAU], spin,
       color: ['core', 'primary', 'secondary'], alpha: flat ? 1 : 0.94, alphaOver: coreAlphaCurve,
@@ -130,6 +138,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'hotCore', sprite: 'puff', rate: Math.max(5, rate * 0.55) * Math.min(1.8, 0.45 + 0.55 * heat) * rateScale * n,
       life: [0.38, PERIOD / 2], world: true, from: { shape: 'disc', r: 0.07 * P }, dir: BACK, spread: spread * 0.48,
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.07 * P }, dragZ: 3.4, flowZ: 0.13 * D },
+      depthOffset: (p: Particle): number => (p.r[0] - 0.5) * 1.0 * D * p.u,
       speed: [0.85 * L, 1.25 * L], drag: DRAG * 1.6, gravity: [smokeGravity[0] * 0.5, smokeGravity[1] * 0.5],
       wobble: calm ? undefined : { amp: 0.05 * D, freq: 2.2 },
       size: [0.4 * P * hScale, 0.64 * P * hScale], sizeOver: coreSizeCurve, rot: [0, TAU], spin,
@@ -151,6 +161,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'embers', sprite: 'mote', rate: embers * (calm ? 0.45 : 1) * n, life: [0.55, PERIOD / 2], world: true,
       from: { shape: 'disc', r: 0.1 * P }, dir: BACK, spread: Math.min(1.5, spread * 1.1 + 0.14),
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.1 * P }, dragZ: 1.8, flowZ: 0.2 * D },
+      depthOffset: (p: Particle): number => (p.r[0] - 0.5) * 1.5 * D * p.u,
       speed: [0.95 * L, 1.5 * L], drag: DRAG * 0.8, gravity: emberGravity,
       wobble: calm ? undefined : { amp: 0.1 * D, freq: 2.3 },
       size: [0.06, 0.1],

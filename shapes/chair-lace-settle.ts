@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const parlorChair = defineShape({
   name: 'parlor-chair-back',
   about: 'An arched upholstered back with turned posts, a piped seat and splayed feet.',
-  params: { rail: 0.055 },
+  params: { rail: 0.055, part: -1 },
   glsl: `vec4 shape(vec2 uv) {
   float x = abs(uv.x);
   float y = uv.y;
@@ -22,6 +22,10 @@ export const parlorChair = defineShape({
   float seat = length(max(cushion,0.0)) + min(max(cushion.x,cushion.y),0.0)-0.09;
   float base = max(x-0.709, abs(y+0.554)-0.048);
   float d = min(min(wood, panel), min(seat, base));
+  float dOut = d;
+  if (p_part > -0.5) {
+    dOut = p_part < 0.5 ? min(wood, panel) : p_part < 1.5 ? min(seat, base) : legs;
+  }
   float piping = stroke(panel+0.11, 0.014);
   vec2 tuft = vec2(uv.x, y+0.1)*vec2(3.5,4.4);
   float seam = abs(abs(fract(tuft.x)-0.5)+abs(fract(tuft.y)-0.5)-0.5);
@@ -30,12 +34,14 @@ export const parlorChair = defineShape({
   float lathe = max(0.0,1.0-abs(wood+w*0.66)/w);
   vec3 trim = mix(c0*0.48, c1*0.83,lathe);
   trim = mix(trim,c2,0.78*max(stroke(knob+0.032,0.015),stroke(y-0.595,0.018)));
-  col = mix(col, trim, fillw(wood,0.05));
-  col = mix(col,c0*(0.5+0.25*stroke(y+0.533,0.014)),fillw(base,0.05));
-  vec3 velvet = mix(c0*0.58,c1*0.78,smoothstep(-0.48,-0.27,y));
-  velvet = mix(velvet,c2*0.9,stroke(y+0.414+0.02*x*x,0.016));
-  col = mix(col,velvet,fillw(seat,0.09));
-  return vec4(inked(col, d*2.8),fillw(d,0.075));
+  col = mix(col, trim, fillw(p_part > 1.5 ? legs : wood, 0.05));
+  if (p_part < -0.5 || (p_part > 0.5 && p_part < 1.5)) {
+    col = mix(col,c0*(0.5+0.25*stroke(y+0.533,0.014)),fillw(base,0.05));
+    vec3 velvet = mix(c0*0.58,c1*0.78,smoothstep(-0.48,-0.27,y));
+    velvet = mix(velvet,c2*0.9,stroke(y+0.414+0.02*x*x,0.016));
+    col = mix(col,velvet,fillw(seat,0.09));
+  }
+  return vec4(inked(col, dOut*2.8),fillw(dOut,0.075));
 }`,
 });
 

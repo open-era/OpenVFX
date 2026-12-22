@@ -54,7 +54,7 @@ export default defineEffect({
   },
   events: ['pickup.health'],
   timing: 'once', duration: 0.88, extent: 1.85, extentMax: 2.55,
-  kind: 'glow', objects: [], elemental: true,
+  kind: 'peel', objects: [], elemental: true,
   params: {
     petals: { default: 7, min: 5, max: 10, about: 'Number of petals in each whorl.' },
     radius: { default: 1.35, min: 0.85, max: 1.85, about: 'Reach of the open flower in units.' },
@@ -80,6 +80,12 @@ export default defineEffect({
       about: 'A dense golden flower throws a shower of pollen for a rare prize.',
       params: { petals: 10, width: 0.76, heart: 0.36, pollen: 32, radius: 1.56 },
       colors: ['#ffca32', '#c44918', '#ff762b', '#fffada'],
+    },
+    sandDollar: {
+      about: 'Five flat pale bone petals light up in turn like the markings on a sand dollar shell.',
+      params: { petals: 5, width: 0.8, opening: 0.34, curl: 0.08, sweep: 0.48, heart: 0.15, pollen: 6, radius: 1.5 },
+      parts: { innerPetals: { off: true } },
+      colors: ['#e8d7ac', '#b09563', '#ffd45e', '#fff6dc'], glow: 1.5, speed: 0.9,
     },
   },
   build(fx) { flower(fx, false); },

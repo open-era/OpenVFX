@@ -50,27 +50,37 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const waveAmpCurve = (u: number): number =>
     (calm ? 0.35 : 1) * dimpleDepth * keys([0, 0], [0.14, 0.88], [0.58, 0])(u);
 
-  // 1. Padded leather focus mitt with stitched piping, wrist cuff, and live inward dimple.
-  fx.shape(focusMittPad, {
-    name: 'mitt',
-    size: (u) => mittQuad * recoilScale(u),
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'core',
-    alpha: padAlpha,
-    glow: soft ? 0.1 : 0,
-    p: {
-      radius: padRadiusUv,
-      dimple: dimpleCurve,
-      waveR: waveRCurve,
-      waveAmp: waveAmpCurve,
-      solid: flat ? 1 : 0,
-    },
-  });
+  // Dynamic backward punch kick along z so the thick padded mitt visibly recoils in 3D on impact.
+  const recoilZ = (u: number): number =>
+    (calm ? -0.04 : -0.14) * mittQuad * keys([0, 0], [0.08, 1], [0.24, 0.25], [0.44, 0])(u);
 
-  // 2. Sweet-spot target bullseye ring & radial clap strike flash right on the impact point.
+  // 1. Extruded padded leather focus mitt slices forming a thick rounded cushion in 3D.
+  for (const [mz, mScale] of [[-0.14, 0.93], [-0.07, 0.98], [0, 1], [0.07, 0.98], [0.14, 0.93]] as const) {
+    fx.shape(focusMittPad, {
+      name: 'mitt',
+      facing: 'upright',
+      pos: (u) => [0, 0, mz * mittQuad * recoilScale(u) + recoilZ(u)],
+      size: (u) => mittQuad * mScale * recoilScale(u),
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'core',
+      alpha: padAlpha,
+      glow: mz === 0 && soft ? 0.1 : 0,
+      p: {
+        radius: padRadiusUv,
+        dimple: dimpleCurve,
+        waveR: waveRCurve,
+        waveAmp: waveAmpCurve,
+        solid: flat ? 1 : 0,
+      },
+    });
+  }
+
+  // 2. Sweet-spot target bullseye ring & radial clap strike flash lifted proud on the front face.
   fx.shape(focusMittStrike, {
     name: 'strikeFlash',
+    facing: 'upright',
+    pos: (u) => [0, 0, 0.165 * mittQuad * recoilScale(u) + recoilZ(u)],
     size: (u) => mittQuad * recoilScale(u),
     color: 'accent',
     color2: 'core',
@@ -92,14 +102,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
     intensity: (u) => (calm ? 0.6 : 1.2) * (1 - ease.outCubic(u)),
   });
 
-  // 3. Rolling pale ring of gym dust expanding across the leather face and thinning into nothing before reaching the rim!
+  // 3. Rolling pale ring of gym dust expanding across the front leather face and thinning away before the rim!
   // Directly driven by `ringRadius`, `ringThickness` and `fadeSpeed`.
   const dustDur = Math.max(0.24, Math.min(dur * 0.78, (0.74 / Math.max(0.5, fadeSpeed)) * dur));
   const maxDustR = padRadiusUv * 0.80 * ringRadius;
   fx.shape(focusMittDustRing, {
     name: 'dustRing',
+    facing: 'upright',
     at: 0.03,
     dur: dustDur,
+    pos: (u) => {
+      const gu = clamp01((0.03 + u * dustDur) / dur);
+      return [0, 0, 0.185 * mittQuad * recoilScale(gu) + recoilZ(gu)];
+    },
     size: (u) => mittQuad * recoilScale(clamp01((0.03 + u * dustDur) / dur)),
     color: 'accent',
     color2: 'core',
@@ -115,7 +130,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // 4. Outer acoustic slap shock-ring popping cleanly around the mitt silhouette.
+  // 4. Outer acoustic slap shock-ring blasting forward off the mitt face in 3D space.
   const rippleQuad = mittSize * rippleReach * 1.12;
   const rippleStart = (mittSize * 0.58) / rippleQuad;
   const rippleEnd = (mittSize * rippleReach * 0.92) / rippleQuad;
@@ -123,9 +138,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(ring, {
       name: 'slapRipple',
+      facing: 'upright',
       at: 0.04,
       dur: Math.min(0.46, Math.max(0.22, 0.38 / Math.sqrt(fadeSpeed))),
-      pos: [0, 0.07 * mittQuad],
+      pos: (u) => [0, 0.07 * mittQuad, (0.20 + 0.36 * ease.outCubic(u)) * sizeRatio],
       size: rippleQuad,
       color: 'accent',
       color2: 'core',
@@ -140,9 +156,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     fx.shape(solidRing, {
       name: 'slapRipple',
+      facing: 'upright',
       at: 0.04,
       dur: Math.min(0.42, Math.max(0.20, 0.34 / Math.sqrt(fadeSpeed))),
-      pos: [0, 0.07 * mittQuad],
+      pos: (u) => [0, 0.07 * mittQuad, (0.20 + 0.32 * ease.outCubic(u)) * sizeRatio],
       size: rippleQuad,
       color: 'accent',
       color2: 'core',
@@ -154,11 +171,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // 5. Fine gym chalk & dust specks lifting off the mitt face and settling downward under real gravity.
+  // 5. Fine gym chalk & dust specks lifting forward off the mitt face in 3D and settling under gravity.
   const dCount = Math.round(dustCount * k);
   const dustA = Math.round(dCount * 0.55);
   const dustB = dCount - dustA;
   const dustCenterY = 0.07 * mittQuad;
+  const faceFlight = (r: number) => ({
+    from3d: { shape: 'sphere' as const, at: [0, dustCenterY, 0.2 * sizeRatio] as [number, number, number], r },
+    tilt: 0.22, dragZ: 2.2, flowZ: 0.18,
+  });
   fx.sprites({
     name: 'chalkDust',
     at: 0.04,
@@ -168,6 +189,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: 0.14,
     life: [0.26, 0.44],
     from: { shape: 'ring', r: mittSize * 0.28 * ringRadius, at: [0, dustCenterY] },
+    flight: faceFlight(mittSize * 0.28 * ringRadius),
     speed: [0.75 * sizeRatio, 1.75 * sizeRatio],
     drag: 3.4,
     gravity: 3.4,
@@ -187,6 +209,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.14,
       life: [0.24, 0.42],
       from: { shape: 'ring', r: mittSize * 0.36 * ringRadius, at: [0, dustCenterY] },
+      flight: faceFlight(mittSize * 0.32 * ringRadius),
       speed: [0.65 * sizeRatio, 1.55 * sizeRatio],
       drag: 3.0,
       gravity: 3.8,
@@ -198,7 +221,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // 6. Short kinetic slap-impact streaks radiating from the sweet spot, arcing softly under real gravity.
+  // 6. Short kinetic slap-impact streaks radiating forward from the sweet spot, arcing softly under gravity.
   fx.sprites({
     name: 'slapSparks',
     at: 0.02,
@@ -208,6 +231,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: 0.05,
     life: [0.16, 0.30],
     from: { shape: 'ring', r: mittSize * 0.18, at: [0, dustCenterY] },
+    flight: faceFlight(mittSize * 0.2),
     speed: [1.6 * sizeRatio, 3.2 * sizeRatio],
     drag: 4.8,
     gravity: 3.8,

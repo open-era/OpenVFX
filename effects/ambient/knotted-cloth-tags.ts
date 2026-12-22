@@ -41,10 +41,15 @@ export default defineEffect({
       size, glow: 0,
       close: { size: (u: number) => Math.max(0, 1 - u * 1.18) ** 2 },
     };
-    fx.shape(twistedLine, {
-      ...frame, name: 'cord', color: 'primary', color2: 'secondary', color3: 'core',
-      p: { gauge: knotSize * 0.17, sag: u => sag * (1 + 0.06 * motion * Math.sin(clock(u))) },
-    });
+    const cordSag = (u: number) => sag * (1 + 0.06 * motion * Math.sin(clock(u)));
+    for (const slice of [-2, -1, 0] as const) {
+      fx.shape(twistedLine, {
+        ...frame, name: 'cord', facing: 'upright',
+        pos: [0, 0, (0.03 + slice * 0.032) * size],
+        color: 'primary', color2: 'secondary', color3: 'core',
+        p: { gauge: knotSize * 0.17, sag: cordSag },
+      });
+    }
     const n = Math.round(count);
     for (let i = 0; i < n; i++) {
       const offset = i * 2 / (n - 1) - 1;
@@ -55,8 +60,12 @@ export default defineEffect({
       // Bound a rotated tag by the diagonal to its furthest possible loose fibre.
       const breadth = width * Math.min(1, 3.6 / n);
       const span = Math.hypot(reach + 1.2 * wear, breadth + flutter * motion) + 0.02;
+      const zTag = (offset === 0 ? 0.025 : (i % 2 === 0 ? 0.05 : -0.05)) * size;
       fx.shape(fabricLabel, {
-        ...frame, size: size * span, name: 'tags', color: hue, color2: hue === 'secondary' ? 'primary' : 'secondary', color3: 'core',
+        ...frame, size: size * span, name: 'tags',
+        facing: [offset * 0.42, 0.26, 0.87],
+        pos: [0, 0, zTag],
+        color: hue, color2: hue === 'secondary' ? 'primary' : 'secondary', color3: 'core',
         p: {
           angle: u => tilt + motion * flutter * (0.8 * Math.sin(clock(u) + lag) + 0.25 * Math.sin(clock(u) * 2)),
           reach, breadth, wear, span,
@@ -64,10 +73,17 @@ export default defineEffect({
         },
       });
     }
-    fx.shape(wovenHitch, {
-      ...frame, name: 'knot', color: 'primary', color2: 'accent', color3: 'core',
-      p: { radius: knotSize, gauge: knotSize * 0.235 },
-    });
+    for (let slice = -4; slice <= 0; slice += 1) {
+      const t = slice / 4;
+      const kScale = Math.sqrt(1 - 0.36 * t * t);
+      fx.shape(wovenHitch, {
+        ...frame, name: 'knot', facing: 'upright',
+        pos: [0, 0, (0.095 + slice * 0.035) * size],
+        size: size * kScale,
+        color: 'primary', color2: 'accent', color3: 'core',
+        p: { radius: knotSize, gauge: knotSize * 0.235 },
+      });
+    }
     fx.sound('sweep', { pitch: 1.45, volume: 0.14 });
   },
 });

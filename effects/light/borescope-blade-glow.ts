@@ -17,6 +17,17 @@ type Params =
   | 'dustRate'
   | 'glintRate';
 
+// 3D-first: the turbine casing and its sweeping light stand upright in space as a fixed assembly (not a
+// camera-facing card). The casing plate is yawed slightly in the scene, and the sweep arc, optical halo and fibre
+// probe ride on parallel depth planes just proud of its face; dust and glints launch through a 3D sphere around the
+// bore and fan through depth. Flat 2D hosts ignore the facing and depth and keep the original drawing exactly.
+/** Facing normal of the turbine plane in effect axes (right, up, toward the viewer): yawed left and leaning back. */
+const FACE: [number, number, number] = [-0.18, -0.10, 1];
+const CARD_Z = 0;
+const ARC_Z = 0.06;
+const HALO_Z = 0.13;
+const PROBE_Z = 0.21;
+
 /**
  * Shared builder for normal and reduced-motion (`calm`) plays.
  * A thin fibre-optic borescope probe glows white at its tip inside a dark curved turbine casing.
@@ -57,6 +68,8 @@ function buildBorescope(fx: Fx<Params>, calm: boolean): void {
   // ---- 1. Dark curved turbine casing shroud, rotor hub, and radial compressor blades catching live rim sheen.
   fx.shape(borescopeCasing, {
     name: 'turbineCasing',
+    pos: [0, 0, CARD_Z],
+    facing: FACE,
     size: quad,
     color: 'secondary',
     color2: 'primary',
@@ -78,6 +91,8 @@ function buildBorescope(fx: Fx<Params>, calm: boolean): void {
   const arcW = (flat ? 0.115 : 0.125) * Math.sqrt(chunk);
   fx.shape(borescopeSweepArc, {
     name: 'sweepArc',
+    pos: [0, 0, ARC_Z],
+    facing: FACE,
     size: quad,
     color: 'accent',
     color2: 'primary',
@@ -99,6 +114,8 @@ function buildBorescope(fx: Fx<Params>, calm: boolean): void {
   const haloRingW = (flat ? 0.088 : 0.095) * Math.sqrt(chunk);
   fx.shape(borescopeProbeHalo, {
     name: 'probeHalo',
+    pos: [0, 0, HALO_Z],
+    facing: FACE,
     size: quad,
     color: 'accent',
     color2: 'primary',
@@ -120,6 +137,8 @@ function buildBorescope(fx: Fx<Params>, calm: boolean): void {
   const probeW = (flat ? 0.056 : 0.044) * Math.sqrt(chunk);
   fx.shape(borescopeProbeArm, {
     name: 'fibreProbe',
+    pos: [0, 0, PROBE_Z],
+    facing: FACE,
     size: quad,
     color: 'secondary',
     color2: 'primary',
@@ -144,6 +163,7 @@ function buildBorescope(fx: Fx<Params>, calm: boolean): void {
       rate: fx.p.dustRate * fx.intensity,
       life: [0.25, 0.5],
       from: { shape: 'disc', r: casingR * 0.74 },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: casingR * 0.74 }, tilt: 0.5, dragZ: 1.8, flowZ: 0.08 },
       dir: -Math.PI * 0.5,
       spread: 2.2,
       speed: calm ? [0.06, 0.16] : [0.14, 0.36],
@@ -156,6 +176,7 @@ function buildBorescope(fx: Fx<Params>, calm: boolean): void {
       color: fx.recoloured('dustGlitter', true) ? ['primary', 'accent'] : ['core', 'primary', 'accent'],
       glow: 0.85,
       close: closeParticles,
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.45 + 0.55 * p.u),
     });
   }
 
@@ -167,6 +188,7 @@ function buildBorescope(fx: Fx<Params>, calm: boolean): void {
       rate: fx.p.glintRate * fx.intensity,
       life: [0.25, 0.5],
       from: { shape: 'ring', r: casingR * 0.84 },
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: casingR * 0.84 }, tilt: 0.4, dragZ: 3.0, flowZ: 0.06 },
       speed: calm ? [0.04, 0.10] : [0.10, 0.28],
       orbit: calm ? 0 : [0.35, 0.75],
       drag: 3.0,
@@ -179,6 +201,7 @@ function buildBorescope(fx: Fx<Params>, calm: boolean): void {
       color: fx.recoloured('edgeGlints', true) ? ['primary', 'secondary'] : ['core', 'accent', 'secondary'],
       glow: 0.95,
       close: closeParticles,
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.40 + 0.50 * p.u),
     });
   }
 

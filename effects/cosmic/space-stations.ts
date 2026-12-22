@@ -60,7 +60,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const rimGlow = Math.min(1, 0.3 + 0.35 * bloom);
   const rimP = { radius: 1 / ROOM, squash: sq, bloom };
 
-  // The probe slides in on its own, first so the ring is drawn over it, and slows to a stop.
+  // Orient the capture port toward the approaching probe; keep ring, lights, latches and seal on its plane.
+  const portFacing: [number, number, number] = [-0.5, 0, 0.866];
+  const portPos = (d: number): [number, number, number] => [d * portFacing[0], d * portFacing[1], d * portFacing[2]];
+  // The probe slides in on its own with flush upright thickness slices so it reads solid from side angles.
   const tip = (t: number): number => {
     const x = clamp01(t / ta);
     const slide = 0.45 * x + 0.55 * ease.out(x);
@@ -69,19 +72,24 @@ function make(fx: Fx<Param>, calm: boolean): void {
   };
   const lampOn = (t: number): number => (t < tl ? (calm ? 0.6 : Math.floor(t * 7) % 2) : 1);
   const probeS = (t: number): number => (0.45 + 0.55 * ease.out(clamp01(t / 0.3))) * leave(t);
-  fx.shape(probeNose, {
-    name: 'probe', dur: DUR, loop: false, size: [sec((t) => HW * probeS(t)), sec((t) => HQ * probeS(t))],
-    pos: (u) => {
-      const t = u * DUR;
-      return [tip(t) - 0.97 * HW * probeS(t), 0];
-    },
-    color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.2,
-    p: { h: 1 / 1.35, nose: NOSE / HQ, collar: C / HQ, lamp: sec(lampOn), bloom },
-  });
+  for (const [zStep, pGlow] of [[-0.22, 0], [0, 0], [0.22, 0.2]] as const) {
+    fx.shape(probeNose, {
+      name: 'probe', dur: DUR, loop: false, facing: 'upright',
+      size: [sec((t) => HW * probeS(t)), sec((t) => HQ * probeS(t))],
+      pos: (u) => {
+        const t = u * DUR;
+        const s = probeS(t);
+        return [tip(t) - 0.97 * HW * s, 0, zStep * H * s];
+      },
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: pGlow,
+      p: { h: 1 / 1.35, nose: NOSE / HQ, collar: C / HQ, lamp: sec(lampOn), bloom },
+    });
+  }
 
   // The ring itself, with the gasket in the second colour.
   fx.shape(captureRim, {
-    name: 'ring', dur: DUR, loop: false, size: ringSize, color: 'primary', color2: 'core', color3: 'secondary', glow: rimGlow,
+    name: 'ring', dur: DUR, loop: false, pos: portPos(0), facing: portFacing,
+    size: ringSize, color: 'primary', color2: 'core', color3: 'secondary', glow: rimGlow,
     p: { ...rimP, width: rimW, heat: sec(heat) },
   });
 
@@ -93,7 +101,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     return (0.82 + 0.18 * Math.cos((t - tl) * 9)) * (calm ? 1 : 1);
   };
   fx.shape(captureLights, {
-    name: 'lights', dur: DUR, loop: false, size: ringSize, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.8,
+    name: 'lights', dur: DUR, loop: false, pos: portPos(0.04 * R), facing: portFacing,
+    size: ringSize, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.8,
     p: {
       ...rimP, count: Math.round(fx.p.lights), dot: 0.055 * fx.p.lightSize * (0.85 + 0.15 * chunk), head: sec(chase),
       tail: calm ? 0.01 : 0.35, lock: sec(lock),
@@ -103,7 +112,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // The latches clamp on the probe's body: the first thing the probe does once it has stopped.
   const grip = H / Q + 0.012;
   fx.shape(captureLatches, {
-    name: 'latches', dur: DUR, loop: false, size: ringSize, color: 'secondary', color2: 'primary', color3: 'accent',
+    name: 'latches', dur: DUR, loop: false, pos: portPos(0.07 * R), facing: portFacing,
+    size: ringSize, color: 'secondary', color2: 'primary', color3: 'accent',
     p: {
       radius: 1 / ROOM, squash: sq, pairs: Math.round(fx.p.latches), jaw: 0.065 * (0.85 + 0.15 * chunk), grip,
       clamp: sec((t) => ease.outCubic(clamp01((t - ta) / CLAMP))), lock: sec((t) => (t >= tl ? 1 : 0)),
@@ -112,7 +122,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // ---- The seal: a pulse that runs out from the rim as the latches shut. It thins away, so it leaves nothing grey.
   fx.shape(captureRim, {
-    name: 'seal', at: ta + CLAMP * 0.5, dur: 0.3, loop: false, size: Q * 1.55 * k, color: 'core', color2: 'primary', color3: 'primary',
+    name: 'seal', at: ta + CLAMP * 0.5, dur: 0.3, loop: false, pos: portPos(0.02 * R), facing: portFacing,
+    size: Q * 1.55 * k, color: 'core', color2: 'primary', color3: 'primary',
     glow: 0.6,
     p: {
       radius: ramp(0.62, 0.86, ease.outCubic), squash: sq, bloom: 0.6 * bloom, heat: 0,
@@ -136,15 +147,18 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'frost', at: tl, sprite: 'puff', count: Math.max(1, Math.round(F * 0.5)), emit: 0.05, life: [0.4, 0.7], from: seal,
       speed: [0.6 * R, 2 * R], drag: 2.6, size: [0.12 * fs, 0.24 * fs], sizeOver: ramp(0.6, 1.3, ease.outCubic), rot: [0, 6.28],
       color: ['core', 'accent', 'core'], alphaOver: (u) => 0.9 * (1 - ease.in(u)), glow: 0.35,
+      depthOffset: (p) => (p.r[3] - 0.5) * (1.2 * R + 1.35 * R * ease.out(p.u)),
     });
     fx.sprites({
       name: 'frost', at: tl + 0.01, sprite: 'shard', count: Math.max(1, Math.round(F * 0.8)), emit: 0.04, life: [0.35, 0.65],
       from: seal, speed: [1.2 * R, 3.4 * R], drag: 3, size: [0.045 * fs, 0.085 * fs], aspect: [1.2, 2.2], rot: [0, 6.28],
       spin: calm ? 0 : [-6, 6], sizeOver: fall(0.35), alphaOver: fall(0.55), color: ['core', 'accent'], glow: 0.8,
+      depthOffset: (p) => (p.r[3] - 0.5) * (1.3 * R + 1.6 * R * ease.out(p.u)),
     });
     fx.sprites({
       name: 'frost', at: tl + 0.04, sprite: 'flare', count: Math.max(1, Math.round(F * 0.22)), emit: 0.12, life: [0.25, 0.45],
       from: seal, speed: [0.2 * R, 0.9 * R], drag: 2.5, size: [0.07 * fs, 0.13 * fs], sizeOver: bump(0.3), color: ['core', 'accent'], glow: 1,
+      depthOffset: (p) => (p.r[3] - 0.5) * (1.15 * R + 0.8 * R * ease.out(p.u)),
     });
   }
 
@@ -159,6 +173,7 @@ export default defineEffect({
   id: 'cosmic.space-stations',
   title: 'Space station capture',
   category: 'cosmic',
+  kind: 'lamprow',
   use: 'A craft or probe docks with a station: play it on the station port. A glowing ring takes the probe, its lights chase round the rim, the latches clamp and a puff of frost bursts from the seal.',
   find: {
     en: ['space station', 'docking', 'capture ring', 'dock', 'docking port', 'latch', 'airlock', 'probe', 'berth', 'spacecraft dock', 'frost seal', 'habitat'],

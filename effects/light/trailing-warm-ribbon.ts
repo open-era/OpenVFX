@@ -20,7 +20,7 @@ export default defineEffect({
   duration: 1.8,
   extent: 2.6,
   extentMax: 2.9,
-  kind: 'glow',
+  kind: 'trail',
   objects: [],
   params: {
     strands: { default: 1, min: 1, max: 5, about: 'How many parallel ribbons are drawn (1 to 5).' },
@@ -47,6 +47,18 @@ export default defineEffect({
       about: 'A short, tight, energetic ribbon with deep waves and a quick head.',
       colors: ['#e8590c', '#d6336c', '#f08c00'],
       params: { length: 0.7, curl: 1.8, sway: 0.5, width: 1.1, sparkle: 30 },
+    },
+    lanternPulse: {
+      about: 'A fan of slender amber ribbons sweeping slowly together under a strong warm glow, like lantern light pulsing across hanging streamers.',
+      colors: ['#ff9f2e', '#ffe08a', '#ff6212'],
+      params: { strands: 5, width: 0.7, sway: 0.6, curl: 0.85, length: 0.88, glow: 1.3, sparkle: 22, rise: 0.1 },
+      speed: 0.78,
+    },
+    wheatGarland: {
+      about: 'Several narrow straw-gold ribbons swing in deep broad waves like a wheat garland, with loose streaming tails and scattered chaff.',
+      colors: ['#dfa946', '#f5e3a3', '#a36a24', '#fff2c2'],
+      params: { strands: 4, width: 0.56, sway: 0.9, curl: 0.75, length: 0.88, glow: 1.05, sparkle: 24, rise: 0.18 },
+      speed: 0.82,
     },
   },
   build(fx: Fx<Param>) {

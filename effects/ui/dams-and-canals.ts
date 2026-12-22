@@ -75,29 +75,31 @@ export default defineEffect({
     const present = keys([0, 0], [0.03, 1], [0.97, 1], [1, 0]);
 
     fx.shape(damCurtains, {
-      name: 'curtains', size: frame, color: 'primary', color2: 'core', color3: 'accent', glow: 0.5, alpha: present,
+      name: 'curtains', pos: [0, 0, -0.04], facing: 'upright', size: frame, color: 'primary', color2: 'core', color3: 'accent', glow: 0.5, alpha: present,
       p: { ...sheetShape, streak: fx.p.streaks, width: 1 },
     });
     fx.shape(damApron, {
-      name: 'apron', size: frame, color: 'primary', color2: 'core', color3: 'accent', glow: 0.4, alpha: present,
+      name: 'apron', pos: [0, 0, 0.08], facing: 'upright', size: frame, color: 'primary', color2: 'core', color3: 'accent', glow: 0.4, alpha: present,
       p: { ...sheetShape, foam: fx.p.foam, width: 1 },
     });
     fx.shape(damGates, {
-      name: 'gates', size: frame, color: 'secondary', color2: 'accent', glow: 0.6, alpha: keys([0, 0], [0.03, 1], [0.92, 1], [1, 0]),
+      name: 'gates', pos: [0, 0, 0.03], facing: 'upright', size: frame, color: 'secondary', color2: 'accent', glow: 0.6, alpha: keys([0, 0], [0.03, 1], [0.92, 1], [1, 0]),
       p: { n: sheetShape.n, open: sheetShape.open, stag: sheetShape.stag },
     });
 
-    // Loose drops thrown off the sheets, falling through the game's gravity.
+    // Loose drops thrown off the sheets, falling through the game's gravity and fanned in depth.
     fx.sprites({
       name: 'drops', sprite: 'mote', at: 0.25, count: fx.p.drops * n, emit: 1.1, life: [0.5, 0.8],
       from: { shape: 'box', w: 0.62 * W, h: 0.5, at: [0, SILL - 0.1] }, dir: -Math.PI / 2, spread: 0.5, speed: [0.3, 1.1], gravity: 9,
+      depthOffset: (p) => 0.06 + (p.r[3] - 0.5) * 0.9 * Math.min(1, p.u * 2),
       size: [0.05, 0.09], sizeOver: keys([0, 1], [0.8, 0.9], [1, 0]), color: ['core', 'primary', 'accent'], glow: 0.8,
     });
-    // Mist leaping off the apron where the water lands: it climbs, spreads and hangs, then falls back.
+    // Mist leaping off the apron where the water lands: it climbs, spreads in depth and hangs, then falls back.
     const apronTop = FOOT + 0.34 * H * fx.p.foam;
     fx.sprites({
       name: 'spray', sprite: 'puff', at: 0.4, count: fx.p.spray * n, emit: 1, life: [0.45, 0.7],
       from: { shape: 'line', from: [-0.64 * W, apronTop], to: [0.64 * W, apronTop] }, dir: Math.PI / 2, spread: 1, speed: [1, 2.6], gravity: 3.5, drag: 0.8,
+      depthOffset: (p) => 0.14 + (p.r[3] - 0.25) * 1.45 * Math.min(1, p.u * 1.6),
       size: [0.18, 0.34], sizeOver: keys([0, 0.5], [0.4, 1.15], [0.85, 0.8], [1, 0]), rot: [0, 6.28], color: ['core', 'accent', 'primary', 'core'],
       alphaOver: bump(0.25), alpha: 0.85, glow: 0.4,
     });

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, lerp, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { gullMast, mastGull } from '../../shapes/ambient-masthead-gulls.ts';
 
 type Settings = 'count' | 'span' | 'radius' | 'height' | 'spacing' | 'beats' | 'approach' | 'yard' | 'pennant';
@@ -12,24 +12,29 @@ function build(fx: Fx<Settings>) {
   const n = Math.round(count);
   const strength = Math.sqrt(fx.intensity);
   const start = fx.rand.range(-0.42, 0.42);
+  const baseY = 2.06;
+  const zSpread = Math.min(1, spacing / 1.48);
   const enter = (u: number) => smooth(u / 0.075);
   const exit = (u: number) => 1 - smooth((u - 0.85) / 0.125);
   const stage = (u: number) => enter(u) * exit(u);
   const berths = Array.from({ length: n }, (_, i) => {
     const slot = (2 * i / (n - 1)) - 1;
     const x = slot * spacing;
+    const z = ((i % 2 === 0 ? -1 : 1) * 0.42 + 0.18 * slot) * zSpread;
     const cap = 0.24 - 0.59 * Math.abs(slot) + fx.rand.range(-0.11, 0.11);
     const half = (cap + 2.06) / 1.91;
     const wide = Math.min(0.78, 0.93 * spacing / (n-1));
     const phase = fx.rand.range(0, TAU);
     const touch = approach + 0.125 * i / (n-1);
-    return { x, cap, half, wide, phase, touch, i };
+    return { x, z, slot, cap, half, wide, phase, touch, i };
   });
 
-  for (const { x, cap, half, wide, phase } of berths) {
+  for (const { x, z, slot, cap, half, wide, phase } of berths) {
+    const yaw = slot * 0.16;
     fx.shape(gullMast, {
       name: 'masts', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      pos: u => [x * stage(u), (cap - 0.949 * half) * stage(u)],
+      facing: [Math.sin(yaw), 0, Math.cos(yaw)],
+      pos: (u): Vec3 => [x * stage(u), (baseY + cap - 0.949 * half) * stage(u), z * stage(u)],
       size: [u => wide * stage(u), u => half * stage(u)], p: { yard },
     });
     fx.ribbon({
@@ -37,14 +42,20 @@ function build(fx: Fx<Settings>) {
       head: stage, alpha: exit,
       width: u => stage(u) * (0.21 + 0.08 * strength) * wide,
       taper: s => 1 - s ** 2.1,
-      path: (s, u) => {
-        const ripple = (calm ? 0.018 : 0.067) * Math.sin(phase + s * 5 - u * TAU * 5);
-        return [(x + wide * pennant * s) * stage(u), (cap - half * 0.21 + s * (ripple+0.025)) * stage(u)];
+      path: (s, u): Vec3 => {
+        const wave = phase + s * 5 - u * TAU * 5;
+        const ripple = (calm ? 0.018 : 0.067) * Math.sin(wave);
+        const billow = (calm ? 0.03 : 0.22) * s * Math.cos(wave * 0.9);
+        return [
+          (x + wide * pennant * s * Math.cos(yaw)) * stage(u),
+          (baseY + cap - half * 0.21 + s * (ripple + 0.025)) * stage(u),
+          (z - wide * pennant * s * Math.sin(yaw) + billow) * stage(u),
+        ];
       },
     });
   }
 
-  for (const { x, cap, phase, touch, i } of berths) {
+  for (const { x, z, cap, phase, touch, i } of berths) {
     const theta = (u: number) => start + TAU * (i / n + u / 0.46);
     const turn = (u: number) => smooth((u - touch + 0.265) / 0.265);
     const flare = (u: number) => smooth((u - touch + 0.12) / 0.09);
@@ -55,11 +66,17 @@ function build(fx: Fx<Settings>) {
       (1 + 0.23 * fold(u)) * lerp(calm ? 1 : 0.92 - 0.14 * Math.sin(theta(u)), berthScale, turn(u));
     fx.shape(mastGull, {
       name: 'gulls', color: 'core', color2: 'primary', color3: 'secondary', glow: 0,
-      pos: u => {
+      facing: 'upright',
+      pos: (u): Vec3 => {
         const t = turn(u);
         const airX = calm ? x + 0.14 * Math.cos(phase) : radius * Math.cos(theta(u));
-        const airY = calm ? cap + 0.62 : height + 0.49 * Math.sin(theta(u)) + 0.049 * stroke(u);
-        return [lerp(airX, x, t) * exit(u), lerp(airY, cap, t) * exit(u) + 0.312 * size(u) * t];
+        const airY = calm ? baseY + cap + 0.62 : baseY + height + 0.36 * Math.sin(theta(u)) + 0.049 * stroke(u);
+        const airZ = calm ? z + 0.16 * Math.sin(phase) : radius * 0.68 * Math.sin(theta(u));
+        return [
+          lerp(airX, x, t) * exit(u),
+          lerp(airY, baseY + cap, t) * exit(u) + 0.312 * size(u) * t,
+          lerp(airZ, z, t) * exit(u),
+        ];
       },
       size,
       rot: u => calm ? 0 : 0.33 * Math.cos(theta(u)) * (1 - turn(u)),
@@ -83,7 +100,7 @@ export default defineEffect({
     zh: ['海鸥盘旋后落在桅杆上', '海鸟收翅停栖', '港口帆船桅顶的鸥群'],
   },
   kind: 'flock', objects: ['masts', 'pennants'], events: ['land'],
-  timing: 'once', duration, extent: 2.55, extentMax: 3.25,
+  timing: 'once', duration, extent: 2.55, extentMax: 3.25, center: [0, 1.95],
   params: {
     count: { default: 3, min: 2, max: 4, about: 'Number of gulls, each with its own mast.' },
     span: { default: 0.69, min: 0.5, max: 0.85, about: 'Half span of the open wings in flight.' },

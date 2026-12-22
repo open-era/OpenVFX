@@ -8,6 +8,7 @@
   "homepage": "https://openvfx.ai/",
   "repository": "https://github.com/open-era/OpenVFX",
   "license": "Zlib",
+  "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "keywords": [
     "vfx",

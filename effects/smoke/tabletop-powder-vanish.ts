@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 1.55,
   extent: 1.64,
   extentMax: 2.1,
-  kind: 'sweep',
+  kind: 'creep',
   objects: ['tabletop'],
   params: {
     radius: { default: 1.5, min: 1.1, max: 1.9, about: 'Half width of the work area in units.' },
@@ -30,6 +30,7 @@ export default defineEffect({
     flour: { about: 'A broad, fine dusting of flour clears slowly from a warm baking board.', colors: ['#e5b47a', '#805039', '#fff6da'], params: { spread: 0.83, grain: 0.028, count: 134, sweep: 1 } },
     pinch: { about: 'A tiny pinch of coarse seasoning vanishes in a quick pass.', params: { radius: 1.15, spread: 0.48, count: 38, sweep: 0.55, grain: 0.061 }, speed: 1.25 },
     ash: { about: 'Loose grey ash lifts in a tall veil above a cool stone surface.', colors: ['#9dabb9', '#384154', '#e0ecf0'], params: { loft: 6.5, count: 121, depth: 0.38 }, speed: 0.8 },
+    sunbeam: { about: 'Warm dust drifts up off a bare tabletop in a slow shaft of passing light.', colors: ['#b9854a', '#6e4a2c', '#ffeab0'], glow: 2.2, speed: 0.8, params: { loft: 6.4, count: 140, grain: 0.032, sweep: 1, spread: 0.78 } },
   },
   build(fx) {
     const { radius, depth, spread, sweep, count, grain, loft } = fx.p as Record<'radius' | 'depth' | 'spread' | 'sweep' | 'count' | 'grain' | 'loft', number>;

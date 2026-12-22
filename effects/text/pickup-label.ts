@@ -333,7 +333,8 @@ export default defineEffect({
   id: 'text.pickup-label',
   title: 'Item name popup',
   category: 'text',
-  kind: 'glow',
+  objects: [],
+  kind: 'hud',
   use: 'Names an item just picked up, such as "+1 Iron Ore" or "Silver Key"; play it at the pickup spot with the item name as text, and increment stack for rapid pickups.',
   find: {
     en: ['item name popup', 'pickup label', 'loot text', 'item collected', 'floating label', 'pickup notification', 'rarity text'],
@@ -389,6 +390,15 @@ export default defineEffect({
       params: { rarity: 2, rise: 1.6, textSize: 0.68, underlineWidth: 2.05, underlineThick: 1.35, hold: 0.44, motes: 13 },
       speed: 0.82,
       pitch: 0.85,
+    },
+    buoyTally: {
+      about: 'A calm seafoam boat tally that hovers low and long above its buoy marker with no medal crest, for counting moored boats.',
+      colors: ['#62e4cf', '#1b8fa6', '#ff7a59'],
+      params: { rarity: 0, rise: 0.52, hold: 0.48, textSize: 0.56, underlineWidth: 1.18, underlineThick: 0.78, motes: 2 },
+      parts: { crest: { off: true } },
+      speed: 0.7,
+      pitch: 0.98,
+      volume: 0.58,
     },
   },
   build(fx) {

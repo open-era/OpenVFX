@@ -186,6 +186,8 @@ export default defineEffect({
   id: 'spawn.sparkle-appear',
   title: 'Sparkle appear',
   category: 'spawn',
+  kind: 'glints',
+  objects: [],
   use: 'An item, fairy or friendly thing appears with a twinkle. Play it where the subject spawns and reveal the subject on the "appeared" signal at 0.24 s.',
   find: {
     en: ['sparkle appear', 'twinkle spawn', 'fairy appear', 'item spawn', 'magic appear', 'glint', 'shimmer spawn', 'summon twinkle'],
@@ -237,6 +239,17 @@ export default defineEffect({
       about: 'A grand mythic arrival: fifteen large starlight flares swirling inward from wide around a towering glint.',
       colors: ['#a78bfa', '#38bdf8', '#fef08a'],
       params: { stars: 15, radius: 1.75, glintSize: 1.9, ringSize: 1.95, shower: 28, swirl: -3.5, starSize: 1.3 },
+    },
+    poolFloat: {
+      about: 'A poolside ripple twinkle: cool aqua sparkles skittering low and flat around a tight ring where a float meets the water.',
+      colors: ['#5eead4', '#38bdf8', '#e0f7ff'],
+      stretch: [1.7, 0.55],
+      scale: 0.95,
+      speed: 0.95,
+      density: 1.2,
+      saturation: 1.15,
+      glow: 0.9,
+      params: { stars: 5, radius: 0.55, glintSize: 0.72, ringSize: 1.05, shower: 32, swirl: 0, drift: 0.8, starSize: 0.72 },
     },
   },
   build(fx) {

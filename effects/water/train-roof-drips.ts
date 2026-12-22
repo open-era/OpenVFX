@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, type Fx } from '../../core/index.ts';
-import type { Vec2 } from '../../core/types.ts';
+import type { Vec3 } from '../../core/types.ts';
 import { carriageTop, roofDrop } from '../../shapes/water-train-roof-drips.ts';
 
 type Control = 'span' | 'count' | 'radius' | 'slide' | 'sweep' | 'track' | 'drop' | 'ribs';
@@ -11,9 +11,21 @@ function rain(calm: boolean) {
     const scale = Math.sqrt(fx.intensity);
     const w = span * scale;
     const reveal = (u: number) => 1.14 * w * smooth(u / 0.085) * smooth((0.98 - u) / 0.16);
+    // Stand the window wall upright and hinge the ribbed roof deck backward from the gutter at y = 0.
+    const zGutter = 0.28 * w;
+    const roofTilt = 0.62;
+    const roofSlope = Math.tan(roofTilt);
+    const roofZ = (y: number): number => zGutter - Math.max(0, y) * roofSlope + 0.03;
+    const roofNormal: Vec3 = [0, Math.sin(roofTilt), Math.cos(roofTilt)];
     fx.shape(carriageTop, {
       name: 'carriage', size: [reveal, u => 0.65 * reveal(u)], glow: 0,
-      color: 'primary', color2: 'secondary', color3: 'accent', p: { ribs: Math.round(ribs) },
+      pos: [0, 0, zGutter], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'accent', p: { ribs: Math.round(ribs), part: 1 },
+    });
+    fx.shape(carriageTop, {
+      name: 'carriage', size: [reveal, u => 0.65 * reveal(u)], glow: 0,
+      pos: [0, 0, zGutter - 0.03 * w], facing: roofNormal,
+      color: 'primary', color2: 'secondary', color3: 'accent', p: { ribs: Math.round(ribs), part: 2 },
     });
 
     const n = Math.max(2, Math.min(10, Math.round(count * scale * (calm ? 0.65 : 1))));
@@ -31,20 +43,24 @@ function rain(calm: boolean) {
       const life = run + flight;
       const lane = ((i + fx.rand.range(0.32, 0.68)) / n - 0.5) * (1.52 - 0.52 * Math.abs(sweep));
       const start = w * fx.rand.range(0.23, 0.4) * (calm ? 0.5 : 1);
-      const heavy = i % 2 === 0;
+      const heavy = i % 2 === 0 && (n <= 8 || i < 8);
       const relativeRadius = Math.min(radius, 0.66 / n) * fx.rand.range(0.90, 1.12) * (heavy ? 1 : 0.74);
       const r = w * relativeRadius;
       const lean = drift * fx.rand.range(0.65, 1.05);
       const slip = fx.rand.range(0.15, 0.32);
       const travel = (t: number) => 0.19 * smooth(t / (run * slip)) + 0.81 * smooth((t / run - slip - 0.04) / (0.80 - slip));
-      const path = (s: number): Vec2 => [w * lane + lean * (0.53 - s), start * (1 - s * s)];
-      const position = (t: number): Vec2 => {
+      const path = (s: number): Vec3 => {
+        const y = start * (1 - s * s);
+        return [w * lane + lean * (0.53 - s), y, roofZ(y)];
+      };
+      const position = (t: number): Vec3 => {
         const [x, y] = path(travel(t));
         const air = Math.max(0, t - run);
         const sag = 0.82 * r * smooth((t / run - 0.82) / 0.18);
         const height = y - sag - 0.5 * gravity * air * air;
-        return [x - lean * air * 0.72 + 0.5 * wind * air * air,
-          floor && -sag >= floor.y ? Math.max(floor.y, height) : height];
+        const clampedY = floor && -sag >= floor.y ? Math.max(floor.y, height) : height;
+        const z = height > 0 ? roofZ(height) + 0.035 : zGutter + 0.065;
+        return [x - lean * air * 0.72 + 0.5 * wind * air * air, clampedY, z];
       };
       const neck = (t: number) => smooth((t / run - 0.72) / 0.28) * (0.35 + 0.65 * smooth((run + 0.18 - t) / 0.18));
       const size = (u: number) => r * smooth(u * life / 0.16) * smooth((1 - u) * life / 0.18);
@@ -56,7 +72,7 @@ function rain(calm: boolean) {
         taper: s => 0.24 + 0.76 * s, color: ['accent', 'primary', 'core'], glow: 0.06,
       });
       fx.shape(roofDrop, {
-        name: 'beads', at, dur: life, pos: u => position(u * life),
+        name: 'beads', at, dur: life, pos: u => position(u * life), facing: 'camera',
         size: [u => size(u) * 1.12, u => size(u) * (1 + 0.71 * neck(u * life) + 0.28 * smooth((u * life - run) / 0.25))],
         color: 'primary', color2: 'secondary', color3: 'core', glow: 0.04,
         p: { neck: u => neck(u * life), roll: u => 0.26 * Math.sin(5 * travel(u * life)) },

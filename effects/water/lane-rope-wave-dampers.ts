@@ -363,6 +363,19 @@ export default defineEffect({
       about: 'A wide Olympic lane stretch spanning four units with bold floats and steady wave damping across the full lane.',
       params: { span: 4.0, discCount: 13, discSize: 0.24, ropeTension: 0.72, sprayRate: 16 },
     },
+    underwaterSlack: {
+      about: 'A submerged slack lane line bowing in a deep slow curve through dark teal water, with glowing floats and no spray.',
+      colors: ['#2fe6d2', '#083a7a', '#8ff8ff'],
+      speed: 0.55,
+      params: { span: 3.3, ropeTension: 0.12, sagDepth: 0.92, humPitch: 2, discCount: 11, discSize: 0.22, sheen: 0.8, sprayRate: 0 },
+      parts: {
+        spray: { off: true }, posts: { off: true }, humWaves: { opacity: 0.45 },
+        waterRipple: { opacity: 1, size: 1.12 },
+      },
+      glow: 0.7,
+      volume: 0.5,
+      shake: 0,
+    },
   },
   build(fx) {
     make(fx, false);

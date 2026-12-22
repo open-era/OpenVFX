@@ -35,12 +35,29 @@ export default defineEffect({
     const motion = fx.reduced ? 0 : 1;
     const close = { size: keys([0, 1], [0.22, 0.86], [0.79, 0]) };
     const cloth = { phase, motion, flare, sway: motion ? sway : sway*0.38, depth, waves, chop: motion ? chop : chop*0.45 };
-    fx.shape(cloakImage, { name: 'reflection', size, close, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { ...cloth, mirror: 1 }, alpha: fx.look.solid > 0 ? 1 : 0.8 });
-    fx.shape(cloakImage, { name: 'cloak', size, close, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: cloth });
-    fx.shape(cloakWake, { name: 'ripples', size, close, color: 'primary', color2: 'core', glow: 0.32,
-      p: { phase, spread, thickness, motion } });
+    const depthScale = size / 1.8;
+    // Lay the rippling mirror image flat across the water plane in 3D while 2D keeps the vertical reflection.
+    fx.shape(cloakImage, {
+      name: 'reflection', pos: [0, 0, 0], facing: 'floor', size, close,
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      p: { ...cloth, mirror: 1 }, alpha: fx.look.solid > 0 ? 1 : 0.8,
+    });
+    // Stack six tight upright cloth slices behind the exact front face so the hooded cloak has solid 3D bulk.
+    const cloakSlices: readonly [number, number][] = [
+      [-0.22, 0.92], [-0.176, 0.96], [-0.132, 0.985], [-0.088, 0.995], [-0.044, 1], [0, 1],
+    ];
+    for (const [z, flareScale] of cloakSlices) {
+      fx.shape(cloakImage, {
+        name: 'cloak', pos: u => [0, 0, z * depthScale * close.size(u)], facing: 'upright', size, close,
+        color: 'primary', color2: 'secondary', color3: 'accent',
+        p: { ...cloth, flare: cloth.flare * flareScale },
+      });
+    }
+    fx.shape(cloakWake, {
+      name: 'ripples', pos: [0, 0.015, 0], facing: 'floor', size, close,
+      color: 'primary', color2: 'core', glow: 0.32,
+      p: { phase, spread, thickness, motion },
+    });
     fx.sound('water', { loop: true, volume: 0.18 });
   },
 });

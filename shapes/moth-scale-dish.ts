@@ -5,7 +5,7 @@ import { defineShape } from '../core/define.ts';
 export const specimenDish = defineShape({
   name: 'moth-specimen-dish',
   about: 'A shallow clear dish with a rolled lip and broken reflections in the side wall.',
-  params: { depth: 0.16, lip: 0.034, gleam: 0 },
+  params: { depth: 0.16, lip: 0.034, gleam: 0, rimOnly: 0 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 v = vec2(uv.x, -uv.y + p_depth * 0.5);
   vec2 b = v - vec2(0.0, p_depth);
@@ -22,6 +22,7 @@ export const specimenDish = defineShape({
   vec3 glass = mix(c1, c0, 0.2 + 0.65*light);
   glass = mix(glass, c2, stripe*0.78 + 0.2*light);
   vec3 edge = mix(c0, c2, max(light, stripe));
+  if (p_rimOnly > 0.5) return vec4(inked(edge, top * 5.0), fillw(top, 0.058));
   vec3 paint = mix(glass, edge, fillw(top, 0.05));
   paint = mix(paint, c1, fillw(seam, 0.02));
   return vec4(inked(paint, a*5.0), fillw(a, 0.058));

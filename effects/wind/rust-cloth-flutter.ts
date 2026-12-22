@@ -68,7 +68,7 @@ export default defineEffect({
   events: ['ambient.dust'],
   timing: 'loop', duration: 2, release: 0.52, attack: 0.24,
   extent: 2.15, extentMax: 3.4,
-  kind: 'strips', objects: [],
+  kind: 'motes', objects: [],
   params: {
     count: { default: 10, min: 5, max: 16, about: 'Number of independently twisting pieces of cloth.' },
     size: { default: 0.47, min: 0.34, max: 0.62, about: 'Half length of a loose cloth patch in units.' },
@@ -90,6 +90,15 @@ export default defineEffect({
     chaff: {
       about: 'A wide spray of tiny ochre cloth flecks whips about in a squall.',
       colors: ['#cb7624', '#874224', '#ffd874'], speed: 1.35, params: { count: 16, size: 0.35, spread: 1.82, flutter: 1.6 },
+    },
+    dyeSort: {
+      about: 'Red, gold and blue cloth scraps drift apart into three separate colour groups, as if sorted by dye.',
+      params: { count: 16, spread: 0.48, size: 0.52, flutter: 0.55 },
+      parts: {
+        strip: { colors: ['#d8342a', '#e86a4a', '#ffc09a'], offset: [1.25, 0.1] },
+        flecks: { colors: ['#e0a020', '#f2cd5a', '#fff0a8'], offset: [-0.5, 1.55] },
+        scraps: { colors: ['#2f75a8', '#63b3d6', '#c4ecf6'], offset: [-0.5, -1.35] },
+      },
     },
   },
   build: fx => flutter(fx, false),

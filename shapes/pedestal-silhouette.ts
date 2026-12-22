@@ -1,5 +1,27 @@
 import { defineShape } from '../core/index.ts';
 
+/** Octagonal lathe solid matching pedestalProfile's stepped base, tapered waist, shoulder and crown. */
+export function pedestalLathe(rNorm: number, waist: number): { readonly kind: 'lathe'; readonly profile: readonly [number, number][]; readonly segments: number } {
+  const flatToCorner = 0.90 / Math.cos(Math.PI / 8);
+  const r = (f: number) => Math.max(0.02, f * rNorm * flatToCorner);
+  const profile: [number, number][] = [
+    [0, 0],
+    [r(1.0), 0],
+    [r(1.0), 0.11],
+    [r(0.78), 0.11],
+    [r(0.78), 0.17],
+    [r(waist + 0.032), 0.17],
+    [r(waist), 0.49],
+    [r(waist + 0.03), 0.72],
+    [r(0.76), 0.72],
+    [r(0.76), 0.81],
+    [r(0.96), 0.81],
+    [r(0.96), 0.96],
+    [0, 0.96],
+  ];
+  return { kind: 'lathe', profile, segments: 8 };
+}
+
 // The same projected moulding supplies the stone, its luminous bevel and the spill outside it.
 export const pedestalProfile = defineShape({
   name: 'pedestal-profile',

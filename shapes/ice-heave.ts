@@ -59,6 +59,6 @@ export const iceHeaveGlint = defineShape({
   vec2 q = abs(uv);
   float d = sqrt(q.x*1.2)+sqrt(q.y)-0.96;
   float diamond = fillw(d,0.22);
-  return vec4(mix(c0,c1,smoothstep(0.0,0.45,length(uv))),max(diamond,EDGE*0.52*halo(length(uv),0.72)));
+  return vec4(mix(c0,c1,smoothstep(0.0,0.45,length(uv))),max(diamond,EDGE*0.52*halo(length(uv),0.48)*(1.0-smoothstep(0.72,0.98,length(uv)))));
 }`,
 });

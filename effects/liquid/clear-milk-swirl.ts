@@ -68,6 +68,17 @@ export default defineEffect({
     fineStir: { about: 'A thin, tightly wound trail in a small cup of milk.', params: { radius: 1.18, turns: 1.73, channel: 0.065, rim: 0.034, bubbles: 5 } },
     whisked: { about: 'A brisk whisk opens a wide curl surrounded by froth.', speed: 1.25, params: { channel: 0.148, turns: 1.08, rotation: 2.5, stir: 0.7, bubbles: 14 } },
     oatCream: { about: 'A slow stir in warm oat cream with a thick caramel lip.', colors: ['#e3b881', '#925234', '#fff3d9'], speed: 0.83, params: { radius: 2, rotation: 0.45, rim: 0.075, stir: 1.28 } },
+    slowBeige: { about: 'A slow, plain beige liquid swirl that turns gently with slim soft banks.', colors: ['#b59468', '#f2e6cf', '#dcc49a'], speed: 0.5, params: { radius: 2.15, turns: 0.95, channel: 0.057, rim: 0.045, stir: 1.32, bubbles: 4, rotation: 0.3 } },
+    butterClumps: {
+      about: 'Golden butter clumps surfacing in a slow, creamy swirl of milk.',
+      speed: 0.88,
+      params: { radius: 1.9, turns: 1.18, channel: 0.12, rim: 0.064, stir: 1.18, bubbles: 14, rotation: 0.85 },
+      parts: {
+        milk: { colors: ['#fffaf0', '#f4e6cc', '#ffffff'] },
+        meniscus: { colors: ['#fff2d2', '#e8c98f', '#fffdf6'] },
+        froth: { colors: ['#ffc22e', '#d98712', '#fff0a8'], size: 2.5, sprite: 'disc' },
+      },
+    },
   },
   build, reduced: build,
 });

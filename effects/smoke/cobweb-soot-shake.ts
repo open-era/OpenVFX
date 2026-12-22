@@ -55,6 +55,14 @@ export default defineEffect({
       params: { span: 1.46, thread: 0.036, count: 16, size: 0.1, shake: 0.13, sweep: 0.21, fall: 3.4, dust: 20, motes: 200 },
       speed: 0.9,
     },
+    dustPuff: {
+      about: 'A sharp quick rip shakes the web and lets go one thick warm dust puff with no heavy soot clumps.',
+      colors: ['#f0e2c4', '#7a6448', '#ffc36e', '#fffaf0'],
+      params: { count: 6, size: 0.165, shake: 0.24, sweep: 0.08, fall: 2.6, dust: 48, motes: 320, thread: 0.04 },
+      parts: { clumps: { off: true } },
+      glow: 1.35,
+      speed: 1.05,
+    },
   },
   build(fx) {
     const { span, thread, count, size, shake, sweep, fall, dust, motes } = fx.p as Record<

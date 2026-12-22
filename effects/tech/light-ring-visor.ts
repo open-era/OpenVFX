@@ -453,6 +453,18 @@ export default defineEffect({
       parts: { hudArcs: { off: true } },
       volume: 0.45,
     },
+    featheredGlow: {
+      about: 'Soft horizontal light band with glowing feathered ends across the visor, with the hard visor frame, scan sweep and orbital arcs switched off.',
+      colors: ['#7ce8ff', '#17455f', '#e6fcff'],
+      glow: 1.8,
+      params: { visorWidth: 1.25, rings: 1, ringRadius: 0.42, ringWidth: 1.7, spin: 0, scanSweep: 0, pulse: 0.7, glints: 8 },
+      parts: {
+        visor: { off: true },
+        scanSweep: { off: true },
+        hudArcs: { off: true },
+        lightRing: { stretch: [1.7, 0.55] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

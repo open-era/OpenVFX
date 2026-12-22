@@ -27,12 +27,13 @@ function build(fx: Fx) {
   const pos = (u: number) => [x(travel(u)), y(travel(u)) + 0.475 * size(u)] as const;
 
   // Twin tracks cut by the edges of the running ring, not by the full body.
+  // Spread the grooves and brushed ice dust in z to match the 3D running ring; 2D ignores z.
   const trackLife = slide + 0.24;
   const trackTime = (u: number) => u * trackLife / duration;
   for (const side of [-1, 1]) {
     fx.ribbon({
       name: 'tracks', dur: trackLife, segments: 28,
-      path: s => [x(s), y(s) + side * 0.105 * r],
+      path: s => [x(s), y(s) + side * 0.105 * r, side * 0.26 * r],
       head: u => travel(trackTime(u)), tail: u => travel(Math.max(0, trackTime(u) - 0.38)),
       width: u => streak * r * (1 - u ** 3), alpha: u => 1 - u ** 5,
       taper: s => 0.35 + 0.65 * Math.sin(Math.PI * s),
@@ -49,6 +50,7 @@ function build(fx: Fx) {
     fx.sprites({
       name: 'iceDust', at: t * slide, count: 1, sprite: 'shard',
       from: { shape: 'point', at: [x(s) - 0.38 * r, y(s) + sign * 0.08 * r] },
+      depthOffset: sign * 0.24 * r,
       life: [0.19, 0.37], speed: (calm ? 0.45 : 1.65) * r * (1 - t),
       dir: Math.PI + sign * 0.58, spread: 0.52, drag: 3,
       size: [0.032 * r, 0.074 * r], sizeOver: u => 1 - u * u, aspect: [1.3, 2.3],
@@ -56,17 +58,54 @@ function build(fx: Fx) {
     });
   }
   fx.shape(disc, {
-    name: 'contact', dur: duration, pos: u => [x(travel(u)), y(travel(u))],
+    name: 'contact', dur: duration, facing: 'upright', pos: u => [x(travel(u)), y(travel(u)), 0],
     size: [u => 1.06 * size(u), u => 0.14 * size(u)],
     color: 'secondary', color2: 'dark', glow: 0, p: { hole: -0.1, radius: 0.88, bloom: 0 },
   });
-  fx.shape(curlingRock, {
-    name: 'granite', dur: duration, size, pos, color: 'secondary', color2: 'core', color3: 'primary',
-    glow: 0, p: { turn },
-  });
+  // Stack chord-tapered upright slices for a rounded 3D granite body and cap, drawing the full slice last so 2D stays identical.
+  const rockSlices: readonly [number, number, number, number][] = [
+    [-0.5, 0.78, 0.93, 0.68],
+    [-0.26, 0.94, 0.98, 0.85],
+    [0.26, 0.94, 0.98, 0.85],
+    [0.5, 0.78, 0.93, 0.68],
+    [0, 1, 1, 1],
+  ];
+  for (const [z, sx, sy, shade] of rockSlices) {
+    fx.shape(curlingRock, {
+      name: 'granite', dur: duration, facing: 'upright',
+      size: [u => sx * size(u), u => sy * size(u)],
+      pos: u => {
+        const [px, py] = pos(u);
+        return [px, py, z * size(u)];
+      },
+      color: 'secondary', color2: 'core', color3: 'primary',
+      glow: 0, p: { turn, shade },
+    });
+  }
+  const capSlices: readonly [number, number, number, number][] = [
+    [-0.14, 0.92, 0.96, 0.72],
+    [0.14, 0.92, 0.96, 0.72],
+  ];
+  for (const [z, sx, sy, shade] of capSlices) {
+    fx.shape(curlingGrip, {
+      name: 'handle', dur: duration, facing: 'upright',
+      size: [u => sx * size(u), u => sy * size(u)],
+      pos: u => {
+        const [px, py] = pos(u);
+        return [px, py, z * size(u)];
+      },
+      color: 'accent', color2: 'primary', color3: 'core',
+      glow: 0, p: { turn, height: grip, capOnly: 1, shade },
+    });
+  }
   fx.shape(curlingGrip, {
-    name: 'handle', dur: duration, size, pos, color: 'accent', color2: 'primary', color3: 'core',
-    glow: 0, p: { turn, height: grip },
+    name: 'handle', dur: duration, facing: 'upright', size,
+    pos: u => {
+      const [px, py] = pos(u);
+      return [px, py, 0];
+    },
+    color: 'accent', color2: 'primary', color3: 'core',
+    glow: 0, p: { turn, height: grip, capOnly: 0, shade: 1 },
   });
   fx.sound('hit', { at: slide, volume: 0.13, pitch: 0.72 });
   fx.signal('rest', slide);

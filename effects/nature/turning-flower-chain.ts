@@ -21,6 +21,7 @@ function build(fx: Fx) {
   const rotation = (u: number) => start + spin * (0.48 * u + 0.52 * smooth(u));
   const reach = (u: number) => R * (1 - (fx.reduced ? 0 : 0.14) * (1 - smooth(u / gather)));
   const point = (a: number, r: number): [number, number] => [Math.cos(a) * r, Math.sin(a) * r];
+  const waveZ = (a: number) => 0.36 + 0.14 * Math.sin(a * 2);
   const close = (u: number, phase: number) => 1 - smooth((u - 0.73 - 0.11 * phase) / 0.14);
 
   // Each stem ends exactly at the next flower. The two leaves sprout from its midpoint.
@@ -30,19 +31,25 @@ function build(fx: Fx) {
     const arc = fx.rand.range(-0.09, 0.09) * gap;
     const grown = (u: number) => smooth((u - gather * phase) * n / gather) * close(u, phase);
     fx.ribbon({
-      name: 'stems', dur: life, segments: 12, color: ['secondary', 'primary', 'secondary'],
-      path: (s, u) => point(rotation(u) + base + s * step, reach(u) + arc * Math.sin(s * Math.PI)),
+      name: 'stems', space: 'ground', dur: life, segments: 12, color: ['secondary', 'primary', 'secondary'],
+      path: (s, u) => {
+        const localA = base + s * step;
+        const [x, y] = point(rotation(u) + localA, reach(u) + arc * Math.sin(s * Math.PI));
+        return [x, y, waveZ(localA)];
+      },
       head: grown, taper: () => 1, width: u => stem * R * close(u, phase), glow: 0.08,
     });
     for (const side of [-1, 1]) {
       const length = gap * leaf * fx.rand.range(0.82, 1.08) * (side > 0 ? 1 : 0.77);
       const growth = (u: number) => smooth((u - gather * (phase + 0.5 / n)) / 0.075) * smooth(2 * close(u, phase) - 1);
       fx.ribbon({
-        name: 'leaves', dur: life, segments: 9, glow: 0.12, head: growth,
+        name: 'leaves', space: 'ground', dur: life, segments: 9, glow: 0.12, head: growth,
         path: (s, u) => {
           const tip = s * length;
-          const a = rotation(u) + base + step / 2 + side * tip * (0.7 - 0.34 * s) / R;
-          return point(a, reach(u) + arc + side * tip * (0.65 + 0.21 * s));
+          const midA = base + step / 2;
+          const a = rotation(u) + midA + side * tip * (0.7 - 0.34 * s) / R;
+          const [x, y] = point(a, reach(u) + arc + side * tip * (0.65 + 0.21 * s));
+          return [x, y, waveZ(midA) + side * s * 0.14];
         },
         width: u => 0.55 * length * growth(u), taper: s => Math.sin(Math.PI * s) ** 0.8,
         color: side > 0 ? ['secondary', 'accent', 'core'] : ['secondary', 'primary', 'accent'],
@@ -57,7 +64,11 @@ function build(fx: Fx) {
     const size = gap * bloom * fx.rand.range(0.93, 1.04) * (i % 2 ? 0.83 : 1);
     const open = (u: number) => smooth((u - gather * phase) / 0.095);
     fx.shape(chainBlossom, {
-      name: 'flowers', dur: life, pos: u => point(rotation(u) + base, reach(u)),
+      name: 'flowers', space: 'ground', facing: 'camera', dur: life,
+      pos: u => {
+        const [x, y] = point(rotation(u) + base, reach(u));
+        return [x, y, waveZ(base)];
+      },
       rot: u => rotation(u) + base + tilt + (fx.reduced ? 0 : 0.48 * open(u)),
       size: u => size * open(u) * close(u, phase) * (1 + 0.12 * Math.sin(Math.PI * open(u))),
       color: i % 2 ? 'accent' : 'primary', color2: 'secondary', color3: 'core', glow: 0.16,

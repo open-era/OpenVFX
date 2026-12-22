@@ -41,19 +41,27 @@ export default defineEffect({
       const side = i - (n - 1) / 2;
       const x = side * radius * spacing;
       const y = radius * (0.14 * Math.abs(side) + 0.08 * (fx.rand.next() - 0.5) - 0.09);
+      const z = radius * 0.16 * side * side;
+      const yaw = -side * 0.2;
+      const lean = 0.16;
+      const cl = Math.cos(lean);
+      const normal: [number, number, number] = [Math.sin(yaw) * cl, Math.sin(lean), Math.cos(yaw) * cl];
+      const layerPos = (d: number): [number, number, number] => [x + normal[0] * d, y + normal[1] * d, z + normal[2] * d];
       const rot = side * 0.105 + 0.09 * (fx.rand.next() - 0.5);
       const beat = (u: number) => 0.5 - 0.5 * contrast * Math.cos(2 * Math.PI * (u + phase - i * delay));
-      const pos: [number, number] = [x, y];
       const size = [radius, radius * height] as const;
-      const common = { pos, size, rot, close };
+      const common = { size, rot, close, facing: normal };
       const p = { beat, pinch, cord, tuft };
-      fx.shape(cushion, { ...common, name: 'radiance', color: 'accent', color2: 'primary', glow: 0.8,
+      fx.shape(cushion, { ...common, name: 'radiance', pos: layerPos(-0.14 * radius), color: 'accent', color2: 'primary', glow: 0.8,
         p: { ...p, layer: 0 } });
       // Give each swatch a full panel so the palette survives even at small pixel sizes.
       const face = i % 3 === 0 ? 'primary' : i % 3 === 1 ? 'secondary' : 'accent';
-      fx.shape(cushion, { ...common, name: 'fabric', color: face,
-        color2: face === 'secondary' ? 'primary' : 'secondary', color3: 'core', p: { ...p, layer: 1 } });
-      fx.shape(cushion, { ...common, name: 'trim', color: 'accent', color2: 'core', color3: 'secondary',
+      const face2 = face === 'secondary' ? 'primary' : 'secondary';
+      fx.shape(cushion, { ...common, name: 'fabric', pos: layerPos(-0.06 * radius), color: face,
+        color2: face2, color3: 'core', p: { ...p, layer: 1 } });
+      fx.shape(cushion, { ...common, name: 'fabric', pos: layerPos(0.06 * radius), color: face,
+        color2: face2, color3: 'core', p: { ...p, layer: 1 } });
+      fx.shape(cushion, { ...common, name: 'trim', pos: layerPos(0.105 * radius), color: 'accent', color2: 'core', color3: 'secondary',
         p: { ...p, layer: 2, beat: u => beat(u - 0.045) } });
     }
     fx.sound('hum', { loop: true, volume: 0.09, pitch: 0.8 });

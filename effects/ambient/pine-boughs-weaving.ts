@@ -1,5 +1,5 @@
 import { defineEffect, fade, fall, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Particle } from '../../core/index.ts';
 import { pineRoad, pineWeave } from '../../shapes/pine-boughs-weaving.ts';
 
 type Params = 'count' | 'boughWidth' | 'weave' | 'lean' | 'needleLength' | 'needleDensity' | 'falling' | 'cycles' | 'fallingSize';
@@ -23,23 +23,36 @@ function weaveAcross(fx: Fx<Params>, calm: boolean): void {
     count: n, width: boughWidth / Q, weave: (weave * motion) / Q, lean: lean / Q,
     needle: needleLength, density: needleDensity, travel, ink: INK, seed,
   };
+  // 3D-first: the road lies on the floor, and the two drawn bough layers stand upright over it in
+  // space. The wood leans back across the lane and turns slightly; the needle sprays stand just
+  // behind it on a differently turned upright plane, so the two read as separate depths as the
+  // camera turns. The falling needles scatter through depth. Flat 2D hosts ignore z and facing,
+  // so the 2D sheet keeps the same position, size, colour and timing.
+  const boughFacing: [number, number, number] = [0.08, 0.38, 1];
+  const sprigFacing: [number, number, number] = [-0.04, 0.33, 1];
+  const boughZ = 2.13 * k;
+  const sprigZ = 2.17 * k;
+  const needleDepth = (p: Readonly<Particle>): number => (p.r[3] - 0.5) * 2.4 * k + (p.u - 0.5) * 0.5 * k;
 
   fx.shape(pineRoad, {
-    name: 'road', size: q, close: closeShape, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+    name: 'road', space: 'ground', size: q, close: closeShape, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
   });
   // Needle sprays lie under the wood, so every sprig rises from behind its bough's edge.
   fx.shape(pineWeave, {
     name: 'sprigs', size: q, close: closeShape, color: 'primary', color2: 'accent', color3: 'core', glow: 0.1,
+    pos: [0, 0, sprigZ], facing: sprigFacing,
     p: { ...shared, mode: 1 },
   });
   fx.shape(pineWeave, {
     name: 'boughs', size: q, close: closeShape, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.12,
+    pos: [0, 0, boughZ], facing: boughFacing,
     p: { ...shared, mode: 0 },
   });
   fx.sprites({
     name: 'needles', sprite: 'spark', rate: falling * fx.intensity, life: 1.5,
     from: { shape: 'box', w: 5.4 * k, h: 1.8 * k, at: [0, 1.3 * k] },
     dir: -Math.PI / 2, spread: 1.5, speed: [0.15, 0.85], gravity: 2.4 * k, drag: 0.8,
+    depthOffset: needleDepth,
     size: [0.045 * k * fallingSize, 0.08 * k * fallingSize], aspect: [2.2, 3.4],
     rot: [0, Math.PI], spin: [-2.2, 2.2], color: ['core', 'accent', 'primary'],
     alphaOver: fade(0.06, 0.28), sizeOver: fall(0.72), glow: 0.3,

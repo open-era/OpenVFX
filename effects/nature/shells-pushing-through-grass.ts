@@ -259,6 +259,14 @@ export default defineEffect({
       params: { shellSize: 0.55, amplitude: 1.42, spring: 12, waveSpeed: 0.82, count: 20 },
       speed: 0.9,
     },
+    predatorPounce: {
+      about: 'One large dark tawny shape pounces fast through tall dense grass, bowing the blades hard and scattering debris.',
+      colors: ['#6f8f3a', '#2c4a1d', '#e2cf78', '#52301a'],
+      params: { shells: 1, shellSize: 0.56, count: 28, length: 1.35, amplitude: 1.5, waveSpeed: 1.6, spring: 16, chaff: 18 },
+      speed: 1.1,
+      scale: 1.15,
+      particleSize: 1.2,
+    },
   },
   build(fx) {
     scene(fx, false);

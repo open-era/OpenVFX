@@ -1,5 +1,5 @@
-import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import { clamp01, defineEffect, ease, lerp, TAU } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
 import { slackFlag } from '../../shapes/wind-flag-goes-limp.ts';
 
@@ -20,23 +20,86 @@ function build(fx: Fx<Controls>) {
   };
   const wave = (u: number) => phase + TAU * frequency * fx.duration * (fx.reduced ? 0.35 : 1) * Math.min(u, lull + 0.29);
   const amplitude = flutter * Math.sqrt(fx.intensity) * (fx.reduced ? 0.24 : 1) * (1 + 0.22 * breeze);
-  const position = (x: number, y: number) => (u: number): Vec2 => [x * scale(u), y * scale(u)];
-  const pole = (s: number, u: number): Vec2 => [0, s * (crest + 0.16) * scale(u)];
-  fx.ribbon({ name: 'pole', taper: () => 1, alpha: scale, path: pole, width: u => poleWidth * scale(u), color: ['secondary', 'primary', 'secondary'], glow: 0 });
-  fx.ribbon({ name: 'pole', taper: () => 1, alpha: scale, path: (s, u) => [-0.25 * poleWidth * scale(u), pole(s, u)[1]],
+  const flat = fx.look.solid > 0;
+  const position = (x: number, y: number, z = 0) => (u: number): Vec3 => [x * scale(u), y * scale(u), z * scale(u)];
+  const pole = (s: number, u: number): Vec3 => [0, s * (crest + 0.16) * scale(u), 0];
+  const finialR = 0.9 * poleWidth;
+  const poleLathe = {
+    kind: 'lathe' as const, segments: 14,
+    profile: [
+      [poleWidth * 0.58, 0], [poleWidth * 0.48, crest + 0.12],
+      [finialR, crest + 0.18], [finialR * 0.72, crest + 0.18 + finialR * 0.7],
+      [0, crest + 0.18 + finialR],
+    ] as const,
+  };
+  fx.mesh({
+    name: 'pole', geometry: poleLathe, pos: [0, 0, 0], size: scale,
+    alpha: u => flat ? (scale(u) > 0.05 ? 1 : 0) : 0.85 * scale(u),
+    color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.48, emissive: 0.1,
+    fallback: 'none',
+  });
+  fx.ribbon({ name: 'pole', taper: () => 1, alpha: u => flat ? (scale(u) > 0.05 ? 1 : 0) : scale(u), path: pole, width: u => poleWidth * scale(u), color: ['secondary', 'primary', 'secondary'], glow: 0 });
+  fx.ribbon({ name: 'pole', taper: () => 1, alpha: u => flat ? (scale(u) > 0.05 ? 1 : 0) : scale(u), path: (s, u) => [-0.25 * poleWidth * scale(u), pole(s, u)[1], 0.36 * poleWidth * scale(u)],
     width: u => 0.24 * poleWidth * scale(u), color: 'core', glow: 0 });
-  fx.shape(disc, { name: 'pole', pos: position(0, crest + 0.18), size: u => 1.32 * poleWidth * scale(u),
+  fx.shape(disc, { name: 'pole', facing: 'upright', pos: position(0, crest + 0.18, 0.12 * poleWidth), size: u => 1.32 * poleWidth * scale(u),
     color: 'accent', color2: 'core', glow: 0, p: { hole: -0.1, bloom: 0 } });
 
+  const rippleAt = (u: number) => amplitude * (1 - settle(u));
   const surface = {
-    pos: position(1.4 + poleWidth * 0.36, crest - 1.45), size: (u: number) => 2.15 * scale(u), glow: 0,
-    p: { length, hoist, folds, gather, phase: wave, angle, ripple: (u: number) => amplitude * (1 - settle(u)) },
+    facing: 'upright' as const,
+    pos: position(1.4 + poleWidth * 0.36, crest - 1.45, 0), size: (u: number) => 2.15 * scale(u), glow: 0,
+    p: { length, hoist, folds, gather, phase: wave, angle, ripple: rippleAt },
   };
   fx.shape(slackFlag, { ...surface, name: 'cloth', color: 'primary', color2: 'secondary', color3: 'core' });
-  fx.shape(slackFlag, { ...surface, name: 'braid', color: 'accent', color2: 'secondary', color3: 'core',
+  fx.shape(slackFlag, { ...surface, pos: position(1.4 + poleWidth * 0.36, crest - 1.45, 0.03), name: 'braid', color: 'accent', color2: 'secondary', color3: 'core',
     p: { ...surface.p, trim: 1 } });
+
+  // Match slackFlag's exact curve and add travelling 3D Z-billows that settle into hanging pleats when the wind drops.
+  const waveShape = (x: number, u: number) => {
+    const t = clamp01(x / length);
+    const a = TAU * folds * t - wave(u);
+    return rippleAt(u) * t * (Math.sin(a) + 0.29 * Math.sin(1.9 * a + 0.7) + 0.35);
+  };
+  const flagPoint = (t: number, v: number, u: number): Vec3 => {
+    const ang = angle(u);
+    const c = Math.cos(ang);
+    const s = Math.sin(ang);
+    const start = hoist * s;
+    const along = t * length + v * start * (1 - 0.52 * s);
+    const arc = 1 - Math.exp(-3 * Math.max(along, 0) / hoist);
+    const top = waveShape(along, u) - hoist * gather * s * arc * (1 + 0.09 * Math.sin(5 * along));
+    const bot = hoist * c + lerp(waveShape(along, u), waveShape(Math.max(0, along - start), u), 0.42);
+    const across = lerp(top, bot, v);
+    const xyX = c * along - s * across;
+    const xyY = s * along + c * across;
+    const sc = scale(u);
+    const a = TAU * folds * t - wave(u);
+    const pleat = 14 * v + 1.4 * t;
+    const zBillow = (0.44 * t * (1 - 0.58 * s) + 0.16 * s * Math.sin(pleat) * Math.min(1, t * 2))
+      * Math.sin(a + 0.45 * v);
+    return [(poleWidth * 0.36 + xyX) * sc, (crest - xyY) * sc, zBillow * sc];
+  };
+  for (const v of [0.32, 0.68]) {
+    fx.ribbon({
+      name: 'cloth', segments: 29, head: 1, tail: 0, taper: () => 1,
+      path: (s, u) => flagPoint(s * 0.96, v, u),
+      width: u => Math.max(0.012, 0.055 * scale(u)),
+      alpha: u => flat ? (scale(u) > 0.05 ? 1 : 0) : 0.34 * scale(u),
+      color: ['secondary', 'primary', 'secondary'], glow: 0,
+    });
+  }
+  for (const v of [0.115, 0.885]) {
+    fx.ribbon({
+      name: 'braid', segments: 29, head: 1, tail: 0, taper: () => 1,
+      path: (s, u) => flagPoint(s * 0.96, v, u),
+      width: u => Math.max(0.012, 0.052 * scale(u)),
+      alpha: u => flat ? (scale(u) > 0.05 ? 1 : 0) : 0.68 * scale(u),
+      color: ['accent', 'accent', 'accent'], glow: 0,
+    });
+  }
   for (const y of [crest - 0.055, crest - hoist + 0.055]) {
-    fx.ribbon({ name: 'ties', taper: () => 1, alpha: scale, path: (s, u) => [(s - 0.4) * 2.1 * poleWidth * scale(u), y * scale(u)],
+    fx.ribbon({ name: 'ties', taper: () => 1, alpha: u => flat ? (scale(u) > 0.05 ? 1 : 0) : scale(u),
+      path: (s, u) => [(s - 0.4) * 2.1 * poleWidth * scale(u), y * scale(u), 0.55 * poleWidth * Math.sin(s * Math.PI) * scale(u)],
       width: u => 0.82 * poleWidth * scale(u), color: ['accent', 'core', 'accent'], glow: 0 });
   }
   fx.sound('whoosh', { volume: 0.19, pitch: 0.86 });

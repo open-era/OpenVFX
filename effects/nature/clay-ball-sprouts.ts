@@ -43,6 +43,16 @@ export default defineEffect({
       colors: ['#7ee5f0', '#474494', '#aca3ff', '#effffe'], speed: 0.76,
       params: { height: 2, splitTime: 0.58, spread: 0.82, blade: 0.45, throwSpeed: 3.5 },
     },
+    goldenRing: {
+      about: 'Green seedlings sprout around the rim of a glowing golden husk.',
+      colors: ['#79d957', '#1f8a44', '#ffe14d', '#fffbe0'],
+      parts: {
+        clay: { colors: ['#ffd700', '#d4a017', '#fff5b0'], brightness: 1.08 },
+        chips: { colors: ['#ffd700', '#d4a017', '#fff5b0'] },
+      },
+      glow: 1.5,
+      params: { radius: 1.07, splitTime: 0.42, count: 4, height: 1.5, spread: 1.24, blade: 0.58, chips: 9, throwSpeed: 3.4 },
+    },
   },
   build(fx) {
     const { radius, splitTime, count, height, spread, blade, chips, throwSpeed } = fx.p as

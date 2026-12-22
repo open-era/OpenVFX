@@ -111,7 +111,7 @@ export default defineEffect({
     en: ['spinning mobile casting drifting shadows', 'rotating crib mobile', 'hanging stars turning in a breeze', 'dancing pendant shadows'],
     zh: ['旋转吊饰投下飘移的影子', '婴儿床旋转挂饰', '悬挂星星的投影', '随风转动的吊饰'],
   },
-  events: ['ambient.dust'], kind: 'shadow', objects: ['frame', 'pendants'],
+  events: ['ambient.dust'], kind: 'shadow', objects: [],
   timing: 'loop', duration: period, attack: 0, release: 0.5, center: [0, 1.3], extent: 2.05, extentMax: 2.65,
   params: {
     count: { default: 5, min: 3, max: 7, about: 'Number of arms carrying pierced ornaments.' },
@@ -127,6 +127,12 @@ export default defineEffect({
     nursery: { about: 'Three big pastel shapes hang low over a cot.', colors: ['#72c6d0', '#d57295', '#ffcf69'], params: { count: 3, drop: 1.1, charm: 0.3, swing: 0.06 } },
     drafty: { about: 'A brisk draft sends seven small pendants whirling on long arms.', params: { count: 7, turns: 2, swing: 0.28, radius: 1.4, charm: 0.18 } },
     dusk: { about: 'A compact copper mobile casts long evening shadows.', colors: ['#ed9147', '#924f8c', '#ffdf89'], params: { radius: 0.83, drift: 0.65, drop: 0.7, wire: 0.032 } },
+    hideRack: {
+      about: 'Four broad tan hides hang low from a thick frame, swaying in a yard breeze so their shadows drift far.',
+      colors: ['#bf8142', '#653a1e', '#e6bd76'], speed: 0.85, glow: 0.4,
+      params: { count: 4, radius: 1.04, drop: 1.08, charm: 0.31, swing: 0.3, drift: 0.65, wire: 0.034 },
+      parts: { shadows: { colors: ['#2e1c10', '#4a2f1b'] } },
+    },
   },
   build, reduced: build,
 });

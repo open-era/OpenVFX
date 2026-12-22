@@ -117,12 +117,13 @@ export default defineEffect({
       const env = fade(0.24, 0.27);
       fx.ribbon({
         name: 'haze', segments: 9, close,
-        path: (s, u) => {
+        path: (s, u): [number, number, number] => {
           const t = age(u);
           const travel = t - (gust - 0.55) * Math.sin(tau * t) / tau;
           const x = (travel - 0.5) * (span + 0.3) + (s - 0.5) * len * (0.3 + 0.7 * env(t)) * 0.38;
           const y = 0.06 + level * lowH * 0.82 + 0.03 * Math.sin(tau * (s + phase * 2 - t));
-          return [x, y];
+          const z = -(0.34 + (i % 3) * 0.14) * height + 0.08 * height * Math.sin(tau * (s * 0.8 + phase));
+          return [x, y, z];
         },
         width: u => width * env(age(u)) * wide,
         taper: s => Math.pow(Math.sin(Math.PI * s), 0.55),
@@ -144,9 +145,10 @@ export default defineEffect({
           name: 'haze', segments: 7, close,
           head: ramp(0, 1, ease.outCubic),
           tail: keys([0, 0], [0.24, 0], [0.9, 1], [1, 1]),
-          path: (s, u) => {
+          path: (s, u): [number, number, number] => {
             const x = g.gx + sway * Math.sin(tau * (s * 0.9 + phase + u));
-            return [x, 0.02 + topY * s];
+            const z = (j === 0 ? -0.14 : 0.14) * height + 0.16 * height * Math.sin(tau * (s + phase + u));
+            return [x, 0.02 + topY * s, z];
           },
           width: u => w * fade(0.1, 0.18)(u) * (solid ? 1.3 : 1.5),
           taper: s => Math.pow(Math.sin(Math.PI * s), 0.5),
@@ -165,18 +167,23 @@ export default defineEffect({
       const rimH = 0.07 * height + 0.022;
       // The draft rocks each case a little about its base, so the row lives with the gust.
       const rockAt = (y: number, u: number) => 0.03 * height * (y / Math.max(0.1, top)) * Math.sin(tau * (u + b.phase));
-      fx.ribbon({
-        name: 'suitcases', segments: 2, close,
-        path: (s, u) => {
-          const y = 0.015 + (top - 0.015) * s;
-          return [b.cx + b.lean * (s - 0.5) + rockAt(y, u), y];
-        },
-        width: b.w, taper: () => 1, color: tone, glow: 0,
-      });
+      const halfD = 0.24 * height;
+      const bodyZ = halfD;
+      const trimZ = halfD + 0.014;
+      for (const faceZ of [-bodyZ, bodyZ] as const) {
+        fx.ribbon({
+          name: 'suitcases', segments: 2, close,
+          path: (s, u): [number, number, number] => {
+            const y = 0.015 + (top - 0.015) * s;
+            return [b.cx + b.lean * (s - 0.5) + rockAt(y, u), y, faceZ];
+          },
+          width: b.w, taper: () => 1, color: faceZ < 0 ? 'secondary' : tone, glow: 0,
+        });
+      }
       for (const ry of [top - rimH * 0.42, rimH * 0.48]) {
         fx.ribbon({
           name: 'suitcases', segments: 2, close,
-          path: (s, u) => [b.x0 + b.w * s + b.lean * (ry / top - 0.5) + rockAt(ry, u), ry],
+          path: (s, u): [number, number, number] => [b.x0 + b.w * s + b.lean * (ry / top - 0.5) + rockAt(ry, u), ry, trimZ],
           width: rimH, taper: () => 1, color: 'secondary', glow: 0,
         });
       }
@@ -186,16 +193,16 @@ export default defineEffect({
         const sx = b.cx + side * b.w * 0.26;
         fx.ribbon({
           name: 'suitcases', segments: 2, close,
-          path: (s, u) => {
+          path: (s, u): [number, number, number] => {
             const y = 0.04 + strapTop * s;
-            return [sx + b.lean * (y / top - 0.5) + rockAt(y, u), y];
+            return [sx + b.lean * (y / top - 0.5) + rockAt(y, u), y, trimZ];
           },
           width: strapW, taper: () => 1,
           color: i % 2 === 0 ? ['accent', 'core'] : ['primary', 'accent'], glow: 0,
         });
         fx.ribbon({
           name: 'suitcases', segments: 2, close,
-          path: (s, u) => [sx + (s - 0.5) * strapW * 1.9 + b.lean * 0.04 + rockAt(top * 0.54, u), top * 0.54],
+          path: (s, u): [number, number, number] => [sx + (s - 0.5) * strapW * 1.9 + b.lean * 0.04 + rockAt(top * 0.54, u), top * 0.54, trimZ + 0.008],
           width: strapW * 1.15, taper: () => 1, color: 'core', glow: 0,
         });
       }
@@ -205,9 +212,9 @@ export default defineEffect({
         const capX = b.cx + side * (b.w * 0.5 - capW * 0.5);
         fx.ribbon({
           name: 'suitcases', segments: 2, close,
-          path: (s, u) => {
+          path: (s, u): [number, number, number] => {
             const y = 0.02 + capH * 0.9 * s;
-            return [capX + b.lean * (y / top - 0.5) + rockAt(y, u), y];
+            return [capX + b.lean * (y / top - 0.5) + rockAt(y, u), y, trimZ];
           },
           width: capW, taper: () => 1, color: 'secondary', glow: 0,
         });
@@ -218,10 +225,10 @@ export default defineEffect({
       const gripW = 0.05 * Math.sqrt(height) + 0.012;
       fx.ribbon({
         name: 'handles', segments: 7, close,
-        path: (s, u) => {
+        path: (s, u): [number, number, number] => {
           const a = Math.PI * (1 - s);
           const swayGrip = 0.018 * height * Math.sin(tau * (u + b.phase + 0.25)) * Math.sin(a);
-          return [cxT + hw * Math.cos(a) + rockAt(top, u) + swayGrip, top - 0.01 + hh * Math.sin(a)];
+          return [cxT + hw * Math.cos(a) + rockAt(top, u) + swayGrip, top - 0.01 + hh * Math.sin(a), 0];
         },
         width: gripW, taper: () => 1, color: ['accent', 'core', 'accent'], glow: 0,
       });
@@ -230,9 +237,10 @@ export default defineEffect({
         const tagLen = 0.17 * height + hh * 0.55;
         fx.ribbon({
           name: 'handles', segments: 3, close,
-          path: (s, u) => [
+          path: (s, u): [number, number, number] => [
             tagX + 0.035 * Math.sin(s * Math.PI) + rockAt(top, u) + (0.04 + 0.035 * s) * height * Math.sin(tau * (u + b.phase + 0.4)) * s,
             top + hh * 0.35 - tagLen * s,
+            trimZ + 0.02 * s,
           ],
           width: 0.075 * Math.sqrt(height) + 0.012, taper: s => (s < 0.62 ? 1 : 0.72),
           color: ['accent', 'primary'], glow: 0,
@@ -257,14 +265,16 @@ export default defineEffect({
       const sway = (0.035 + 0.04 * fx.rand.next()) * height;
       fx.ribbon({
         name: 'streaks', segments: 12, close,
-        path: (s, u) => {
+        path: (s, u): [number, number, number] => {
           const t = age(u);
           const travel = t - (gust - 0.55) * Math.sin(tau * t) / tau;
           const spread = 0.38 + 0.62 * env(t);
           const x = g.gx + travel * reach + (s - 0.45) * len * spread * 0.72;
           const rise = (apexY - baseY) * Math.pow(Math.max(0, t), 1.15);
           const y = baseY + rise + sway * Math.sin(tau * (s * 0.85 + phase - t * 0.7)) + 0.03 * Math.sin(tau * (t * 2 + phase));
-          return [Math.max(minX, Math.min(maxX, x)), y];
+          const zDir = i % 2 === 0 ? 1 : -1;
+          const z = (-0.28 + s * 0.85 * zDir) * height * (0.35 + 0.65 * Math.pow(Math.max(0, t), 0.75)) + 0.12 * height * Math.sin(tau * (s + phase));
+          return [Math.max(minX, Math.min(maxX, x)), y, z];
         },
         width: u => width * env(age(u)) * wide,
         taper: s => Math.pow(Math.sin(Math.PI * s), 0.58),
@@ -284,6 +294,7 @@ export default defineEffect({
         size: [thickness * 0.6, thickness * (solid ? 1.2 : 1.5)], aspect: [1.4, 2.6], rot: 0,
         alpha: solid ? 0.6 : 0.72, alphaOver: fade(0.25, 0.55), sizeOver: keys([0, 0.32], [0.5, 1], [1, 0.35]),
         material: 'earth', color: ['core', 'primary', 'secondary'], glow: 0, close: dustClose,
+        depthOffset: (p) => (p.r[3] - 0.5) * 1.15 * height,
       });
     }
 
@@ -295,6 +306,7 @@ export default defineEffect({
       gravity: [0.7, -1.25 * (0.5 + 0.5 * height)],
       size: [0.032, 0.07], aspect: [1.2, 2.5], rot: 0,
       alphaOver: fade(0.14, 0.45), color: ['primary', 'core', 'secondary'], glow: 0, close: dustClose,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.25 * height,
     });
 
     fx.sound('wind', { loop: true, volume: 0.22 });

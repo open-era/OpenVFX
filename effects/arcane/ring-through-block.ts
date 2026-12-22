@@ -15,25 +15,32 @@ function pass(fx: Fx<Knobs>, calm: boolean): void {
   const inner = radius * (1 - band * 1.02 + 0.14 * separation);
   const shift = (u: number) => (1 - 2 * separation) * x(u);
 
-  // Paint the returning hoop on opposite sides of the traveller at the two crossings.
+  // Keep both innerRing halves and the outer ring aligned on one tilted 3D plane passing across the block.
+  const ringNormal: [number, number, number] = [0.34, 0.1, 0.935];
   function trim(half: number): void {
+    const zHalf = half > 0 ? -0.01 : 0.02;
     fx.shape(phaseHoop, {
       name: 'innerRing', dur: duration, size: u => grow(u) * inner / 0.81,
-      pos: u => [grow(u) * shift(u), 0], color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+      pos: u => [grow(u) * shift(u), 0, grow(u) * zHalf], facing: ringNormal,
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { roll: u => -roll(u), band: band * (0.76 + 0.2 * separation), tilt: tilt + (0.99 - tilt) * separation, half },
     });
   }
   trim(1);
   fx.shape(phaseHoop, {
     name: 'ring', dur: duration, size: u => grow(u) * radius / 0.81,
-    pos: u => [grow(u) * x(u), 0], color: 'accent', color2: 'primary', color3: 'core', glow: 0,
+    pos: u => [grow(u) * x(u), 0, grow(u) * 0.005], facing: ringNormal,
+    color: 'accent', color2: 'primary', color3: 'core', glow: 0,
     p: { tilt, band, roll },
   });
   trim(-1);
-  fx.shape(phaseBlock, {
-    name: 'block', dur: duration, size: grow, color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
-    p: { breadth, height, radius, tilt, travel: x },
-  });
+  for (const dz of [-0.18, -0.02]) {
+    fx.shape(phaseBlock, {
+      name: 'block', dur: duration, size: grow, pos: u => [0, 0, grow(u) * dz], facing: 'upright',
+      color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
+      p: { breadth, height, radius, tilt, travel: x },
+    });
+  }
 
   const count = Math.round(facets);
   for (let i = 0; i < count; i++) {
@@ -41,8 +48,9 @@ function pass(fx: Fx<Knobs>, calm: boolean): void {
     const offset = fx.rand.next();
     const dx = radius * tilt * Math.cos(angle);
     const dy = radius * Math.sin(angle);
+    const dz = 0.025 - (dx * ringNormal[0] + dy * ringNormal[1]) / ringNormal[2];
     fx.shape(phaseGlint, {
-      name: 'reflections', dur: duration, pos: u => [grow(u) * (x(u) + dx), grow(u) * dy],
+      name: 'reflections', dur: duration, pos: u => [grow(u) * (x(u) + dx), grow(u) * dy, grow(u) * dz],
       size: u => {
         const shine = Math.sin(Math.PI * (offset + u * (calm ? 0.5 : 2)));
         const contact = Math.abs(Math.abs(x(u) + dx) - breadth - 0.12);

@@ -67,7 +67,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.ribbon({
     name: 'laneLines', dur: PERIOD, segments: 12,
-    path: (s) => [laneL * (1 - 2 * s), laneY1],
+    path: (s): [number, number, number] => [laneL * (1 - 2 * s), laneY1, -R * 0.16],
     head: laneHead, tail: laneTail, width: laneWidth,
     taper: (s) => Math.sin(s * Math.PI) ** 0.5,
     color: ['core', 'primary', 'secondary'], alpha: flat ? 1 : 0.92, glow: soft ? 0.72 : 0,
@@ -75,7 +75,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.ribbon({
     name: 'laneLines', dur: PERIOD, segments: 10,
-    path: (s) => [laneL * 0.88 * (1 - 2 * s), laneY2],
+    path: (s): [number, number, number] => [laneL * 0.88 * (1 - 2 * s), laneY2, R * 0.24],
     head: (u) => (calm ? 0.88 : Math.min(1, ease.outCubic(Math.min(1, ((u * strokes + 0.5) % 1) / 0.55)))),
     tail: (u) => (calm ? 0.12 : ease.in(Math.max(0, (((u * strokes + 0.5) % 1) - 0.22) / 0.68))),
     width: (u) => {
@@ -92,26 +92,42 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const introSpin = (u: number): number => turnsPerPeriod * TAU * (u - 1) * (OPEN / PERIOD);
   fx.shape(racingPushWheel, {
     name: 'racingWheel', loop: false, dur: OPEN,
+    pos: [0, 0, 0], facing: 'upright',
     size: (u) => wheelQuad * openGrow(u),
     color: 'secondary', color2: 'primary', color3: 'core', glow: soft ? 0.58 : 0,
     alpha: flat ? (u) => (u < 1 ? 1 : 0) : (u) => (u < 1 ? 0.4 + 0.6 * ease.out(u) : 0),
     p: { spokes, spin: introSpin, strike: (u) => 0.4 * ease.out(u), glow: armGlow, scale: 1 },
   });
+  const wheelP = {
+    spokes,
+    // Clockwise spin (negative angle) so top of wheel moves forward along +x!
+    spin: (u: number) => -turnsPerPeriod * TAU * u,
+    strike: (u: number) => (calm ? 0.55 : keys([0, 0], [0.12, 1.15], [0.55, 0.35], [0.88, 0], [1, 0])(strokeU(u))),
+    glow: armGlow,
+    scale: 1,
+  };
+  const wheelClose = flat
+    ? { size: (e: number) => (closeOut(e) < 0.28 ? 0 : closeOut(e)) }
+    : { size: closeOut, alpha: keys([0, 1], [0.6, 0]) };
+  // Stepped upright tire/rim backing slices give the racing wheel real thickness in 3D while 2D stays crisp.
+  for (const dz of [-0.09, -0.045] as const) {
+    fx.shape(racingPushWheel, {
+      name: 'racingWheel', at: OPEN, size: wheelQuad,
+      pos: [0, 0, dz * R], facing: 'upright',
+      color: 'secondary', color2: 'secondary', color3: dz < -0.06 ? 'secondary' : 'primary',
+      glow: soft ? 0.32 : 0,
+      alpha: flat ? 1 : 0.72,
+      p: wheelP,
+      close: wheelClose,
+    });
+  }
   fx.shape(racingPushWheel, {
     name: 'racingWheel', at: OPEN, size: wheelQuad,
+    pos: [0, 0, 0], facing: 'upright',
     color: 'secondary', color2: 'primary', color3: 'core', glow: soft ? 0.62 : 0,
     alpha: 1,
-    p: {
-      spokes,
-      // Clockwise spin (negative angle) so top of wheel moves forward along +x!
-      spin: (u) => -turnsPerPeriod * TAU * u,
-      strike: (u) => (calm ? 0.55 : keys([0, 0], [0.12, 1.15], [0.55, 0.35], [0.88, 0], [1, 0])(strokeU(u))),
-      glow: armGlow,
-      scale: 1,
-    },
-    close: flat
-      ? { size: (e) => (closeOut(e) < 0.28 ? 0 : closeOut(e)) }
-      : { size: closeOut, alpha: keys([0, 1], [0.6, 0]) },
+    p: wheelP,
+    close: wheelClose,
   });
 
   // Subtle rhythmic pulse light sharing `racingWheel`.
@@ -121,7 +137,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { alpha: keys([0, 1], [0.58, 0]) },
   });
 
-  // ---- 3. Expanding pale light ring racing across the wheel rim on each stroke (`strokeRipple`) ----
+  // ---- 3. Expanding pale light ring racing across the proud outer push rim on each stroke (`strokeRipple`) ----
   // Starts on the push rim (r = 0.42 in ripple quad = 0.54 on wheel), rolls past the outer rim, fades cleanly before next stroke!
   const rippleQuad = R * 1.48;
   const rippleWBase = Math.max(0.068 * ripW * (flat ? Math.sqrt(chunk) : 1), pix ? 0.105 : 0);
@@ -139,6 +155,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   fx.shape(rimStrokeRipple, {
     name: 'strokeRipple', at: 0, dur: PERIOD, size: rippleQuad,
+    pos: [0, 0, R * 0.1], facing: 'upright',
     color: 'accent', color2: 'primary', color3: 'core', glow: soft ? 0.92 : 0,
     alpha: ripAlpha,
     p: {
@@ -151,15 +168,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
       : { alpha: keys([0, 1], [0.58, 0]) },
   });
 
-  // ---- 4. Forward-sweeping arm-push contact ribbon along the push rim (`pushArc`) ----
+  // ---- 4. Forward-sweeping arm-push contact ribbon along the outer push rim (`pushArc`) ----
   // Traces the racer's gloved stroke forward-downward along the push rim (120 deg -> -25 deg), closing to width 0 between strokes.
   const arcR = R * 0.72;
   const arcWBase = Math.max(0.11 * (0.65 + 0.35 * armGlow) * (flat ? Math.sqrt(chunk) : 1), pix ? 0.13 : 0);
   fx.ribbon({
     name: 'pushArc', at: 0, dur: PERIOD, segments: 18,
-    path: (s) => {
+    path: (s): [number, number, number] => {
       const a = 2.15 - s * 2.55;
-      return [Math.cos(a) * arcR, Math.sin(a) * arcR];
+      return [Math.cos(a) * arcR, Math.sin(a) * arcR, R * 0.14];
     },
     head: (u) => (calm ? 0.88 : Math.min(1, ease.outCubic(Math.min(1, strokeU(u) / 0.42)))),
     tail: (u) => (calm ? 0.12 : ease.in(Math.max(0, (strokeU(u) - 0.18) / 0.62))),
@@ -188,6 +205,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     size: flat ? [0.095, 0.145] : [0.14, 0.22], rot: pix ? 0 : [0, 6.283], spin: calm || pix ? 0 : [-2, 2],
     sizeOver: chalkSizeOver, alphaOver: flat ? undefined : fade(0.14, 0.4),
     color: ['core', 'accent', 'secondary'], glow: soft ? 0.55 : 0, close: shrinkParticle,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.48 * R + 0.14 * R,
   });
 
   // ---- 6. Track speed streaks & anti-tip flecks flicking back beneath the wheel (`trackSparks`) ----
@@ -202,6 +220,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     size: pix ? [0.055, 0.088] : [0.055, 0.09], aspect: pix ? [1.3, 2.0] : [2.5, 4.4],
     rot: 'velocity', sizeOver: sparkSizeOver, alphaOver: flat ? undefined : fade(0.06, 0.4),
     color: ['core', 'primary', 'accent'], glow: soft ? 0.92 : 0, close: shrinkParticle,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.58 * R * (0.4 + 0.6 * p.u),
   });
 
   // ---- Rhythmic stroke audio and subtle pace feel ----

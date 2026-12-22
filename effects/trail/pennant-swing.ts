@@ -20,13 +20,27 @@ function swing(fx: Builder, calm: boolean) {
   ];
   const span = (u: number) => (calm ? 2.6 : Math.min(sweep * turn(u), persistence)) * smooth((0.98 - u) / 0.3);
   const stroke = (u: number) => width * k * smooth(u / 0.18) * smooth((0.98 - u) / 0.26);
+  // Built in 3D: the swing lies in a plane tilted out of the screen plane, the staff leans in depth as it
+  // rotates, the cloth billows and ripples toward the viewer, and the wake peels and twists in depth.
+  // Effect (x, y, z) is right, up and depth toward the viewer; 2D hosts drop z, so the projection is exact.
+  const tiltX = 0.32;
+  const tiltY = 0.12;
+  const lean = 0.42;
+  const planeZ = (x: number, y: number) => tiltX * x + tiltY * y;
+  const lifted = (x: number, y: number, dz: number): [number, number, number] => [x, y, planeZ(x, y) + dz];
+  const waveAmp = (u: number) => flutter * (calm ? 0.22 : 1);
   // The two edges catch up at different rates, like threads pulling loose at the tail.
   function wake(name: string, offset: number, length: number, weight: number,
     color: ('primary' | 'secondary' | 'accent' | 'core')[], glow: number, opacity = 1) {
     fx.ribbon({
       name, dur: period, color, glow, alpha: opacity,
-      path: (s, u) => point(angle(u) + span(u) * (1 - s) * length,
-        reach(u) + offset * stroke(u) * (1 + 0.22 * Math.sin(5 * s + 7 * u))),
+      path: (s, u) => {
+        const [x, y] = point(angle(u) + span(u) * (1 - s) * length,
+          reach(u) + offset * stroke(u) * (1 + 0.22 * Math.sin(5 * s + 7 * u)));
+        // A trail peels toward the viewer as it ages; the flanking filaments twist to different depths.
+        const dz = 0.34 * (1 - s) + 0.55 * offset * stroke(u) * s + 0.08 * Math.sin(6 * s + 9 * u) * (1 - s);
+        return lifted(x, y, dz);
+      },
       width: u => weight * stroke(u), taper: s => Math.sqrt(s) * (1 - 0.35 * s ** 6),
     });
   }
@@ -38,13 +52,26 @@ function swing(fx: Builder, calm: boolean) {
 
   // Pin the broad edge to a radial staff. The fly trails behind it in the local tangent plane.
   const scale = (u: number) => size * k * open(u);
-  const cloth = (s: number, u: number, seam: number) => {
-    const wave = flutter * (calm ? 0.22 : 1) * Math.sin(7 * s - 13 * u) * s;
-    return point(angle(u), reach(u) + scale(u) * (seam + wave * (1 - roundness)), -scale(u) * s);
+  const cloth = (s: number, u: number, seam: number): [number, number, number] => {
+    const wave = waveAmp(u) * Math.sin(7 * s - 13 * u) * s;
+    const q = seam + wave * (1 - roundness);
+    const [x, y] = point(angle(u), reach(u) + scale(u) * q, -scale(u) * s);
+    // The cloth billows toward the viewer away from the staff, ripples out of plane, and its two
+    // seams curl and twist round the staff so the pennant has a rounded, twisting section in space.
+    const bulge = 0.58 * s ** 1.25;
+    const ripple = 2.1 * waveAmp(u) * Math.sin(7 * s - 13 * u + 1.05) * s;
+    const curl = 2.2 * seam * seam;
+    const twist = 2 * waveAmp(u) * Math.sin(6 * s - 11 * u + 0.35) * seam;
+    return lifted(x, y, scale(u) * (lean * q + bulge + ripple + curl + twist));
   };
   const profile = (s: number) => (1 - roundness) * (1 - s) * 0.76 + roundness * 1.32 * Math.sqrt(s * (1 - s)) * (1.26 - 0.52 * s);
   fx.ribbon({
-    name: 'staff', dur: period, path: (s, u) => point(angle(u), reach(u) + (s * 1.31 - 0.79) * scale(u)),
+    name: 'staff', dur: period,
+    path: (s, u) => {
+      const q = s * 1.31 - 0.79;
+      const [x, y] = point(angle(u), reach(u) + q * scale(u));
+      return lifted(x, y, lean * q * scale(u));
+    },
     width: u => 0.095 * scale(u), color: ['primary', 'accent', 'core'], glow: 0.36,
   });
   fx.ribbon({
@@ -73,8 +100,13 @@ function swing(fx: Builder, calm: boolean) {
     const length = fx.rand.range(0.09, 0.22) * k;
     fx.ribbon({
       name: 'sparks', at: t * period, dur: fx.rand.range(0.14, 0.21), segments: 4,
-      path: (s, u) => point(a, reach(t) + side * width * k * (0.55 + drift * u),
-        (s - 0.5) * length * (1 - u) + drift * u * 0.12 * k),
+      path: (s, u) => {
+        const [x, y] = point(a, reach(t) + side * width * k * (0.55 + drift * u),
+          (s - 0.5) * length * (1 - u) + drift * u * 0.12 * k);
+        // Each spark lifts off the swing plane in its own direction and fans out in depth.
+        const dz = side * (0.16 + 0.5 * drift) * u * k + (s - 0.5) * length * 0.7 * (1 - u);
+        return lifted(x, y, dz);
+      },
       width: u => 0.085 * k * (1 - u * u), taper: s => 1 - Math.abs(s * 2 - 1),
       color: ['primary', 'core', 'accent'], glow: 0.72,
     });

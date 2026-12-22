@@ -60,6 +60,7 @@ export default defineEffect({
     candle: { about: 'Three low shadows stir slowly above a small candle.', params: { height: 0.88, speed: 1, count: 3, spill: 0.78 }, scale: 0.76 },
     bonfire: { about: 'A crowd of sharply hooked shadows dances in a tall wash of firelight.', params: { count: 8, curl: 0.2, speed: 5, spill: 1.58 }, speed: 1.15 },
     distant: { about: 'Broad, soft shadows from a distant hearth drift over worn stone.', params: { softness: 0.085, grain: 1, curl: 0.055, speed: 2 }, stretch: [1.3, 0.85] },
+    drifting: { about: 'Warm campfire shadows float free with no wall behind them over the treetops.', colors: ['#ff963a', '#7a3417', '#ff6a24', '#ffe8b0'], params: { height: 1.55, curl: 0.21, softness: 0.085, grain: 0.2, spill: 1.55, speed: 2, count: 4 }, scale: 1.1, parts: { wall: { off: true } } },
   },
   build: draw, reduced: draw,
 });

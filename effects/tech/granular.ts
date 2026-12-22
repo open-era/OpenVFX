@@ -94,6 +94,22 @@ export default defineEffect({
       params: { neckWidth: 2.2, grainSize: 2.2, flowRate: 1.1, height: 1.4, fill: 0.4, glints: 0, splash: 1.65 },
       parts: { glass: { off: true }, sand: { off: true }, light: { off: true } },
     },
+    lastGrainGlow: {
+      about: 'An almost empty glass whose last slow grains glow bright white-gold as they fall.',
+      colors: ['#ffd980', '#c47a22', '#fff1bd', '#fff7d6'], glow: 2, intensity: 1.8, particleSize: 1.2,
+      params: { neckWidth: 0.5, grainSize: 1.9, flowRate: 0.4, fill: 0.4, glints: 0, splash: 0.15, sheen: 0.8 },
+      parts: {
+        glass: { colors: ['#ffe9b0', '#a86a28', '#fff4cc', '#fffbe6'], brightness: 0.8 },
+        stream: { colors: ['#fff6cc', '#ffb84a', '#fffbe6', '#ffffff'], glow: 1.7 },
+        splash: { colors: ['#ffe9a0', '#ffb84a', '#fff6cc', '#ffffff'], glow: 2, density: 0.4 },
+        sand: { glow: 1.4, brightness: 0.85 },
+      },
+    },
+    risingGrains: {
+      about: 'A bright hourglass that turns over on its loop while loose grains rise back up through its neck.',
+      colors: ['#ffd27a', '#ff9d3c', '#ffe9b8', '#ffffff'], glow: 1.2, intensity: 1.6, gravity: -3.5, particleSize: 1.5,
+      params: { neckWidth: 1.8, grainSize: 1.2, flowRate: 2.5, splash: 2, glints: 0 },
+    },
   },
   build(fx) {
     const flat = fx.look.solid > 0;

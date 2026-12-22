@@ -286,6 +286,8 @@ export default defineEffect({
   id: 'water.waterfall-foam',
   title: 'Waterfall foam',
   category: 'water',
+  kind: 'bubbles',
+  objects: [],
   use: 'Churning white-water foam, leaping droplets, rolling mist and spreading surface ripples where a waterfall hits a pool; place along the impact line at the base of the fall.',
   find: {
     en: ['waterfall', 'waterfall foam', 'waterfall base', 'cascade', 'plunge pool', 'churning water', 'rapids', 'water mist', 'spray zone'],
@@ -337,6 +339,20 @@ export default defineEffect({
     cascade: {
       about: 'A wide, majestic misty waterfall: broad impact line wrapped in thick rolling mist and wide surface ripples.',
       params: { width: 4.6, mist: 2.0, foam: 1.25, droplets: 44, leap: 1.4, ripples: 1.45, boil: 1.25 },
+    },
+    glowworm: {
+      about: 'A dark cave waterfall where clusters of tiny blue-green glowworm lights drift through thick glowing mist.',
+      backdrop: 'dark',
+      colors: ['#1fb898', '#082a36', '#e4ffc4'],
+      glow: 2.4,
+      gravity: 0.5,
+      speed: 0.6,
+      params: { width: 2.5, mist: 2.0, foam: 0.8, droplets: 64, leap: 0.9, ripples: 0.8, churn: 0.8, boil: 0.85 },
+      parts: {
+        droplets: { sprite: 'disc', size: 0.95, colors: ['#e8ff7a', '#7dffd0'], glow: 2.4 },
+        mist: { colors: ['#5fffd0', '#146b70'], opacity: 1.0, glow: 1.6 },
+        foam: { opacity: 0.68, brightness: 0.85 },
+      },
     },
   },
   build(fx) {

@@ -370,6 +370,8 @@ export default defineEffect({
   id: 'trail.bubbles',
   title: 'Bubble trail',
   category: 'trail',
+  kind: 'bubbles',
+  objects: [],
   use: 'Follow a diver, fish, submarine or torpedo underwater so mixed-size bubbles stream behind it, wobble, rise (the larger ones faster) and pop.',
   find: {
     en: ['bubble trail', 'underwater trail', 'diver bubbles', 'torpedo wake', 'fish bubbles', 'swimming bubbles', 'rising bubbles', 'aquatic trail'],
@@ -424,6 +426,13 @@ export default defineEffect({
       colors: ['#ff881a', '#c91c1c', '#ffe359'],
       pitch: 0.85,
       params: { rate: 48, rise: 1.8, maxSize: 0.28, wake: 1.5 },
+    },
+    buoyant: {
+      about: 'A dense, fast-rising column of big airy bubbles that buoys a floating fish upward with no slipstream.',
+      colors: ['#7feaff', '#2496ff', '#f2ffff'],
+      speed: 1.1,
+      params: { rate: 58, minSize: 0.1, maxSize: 0.34, rise: 2, wobble: 0.8, spread: 0.6, wake: 0, travel: 0.2 },
+      parts: { wake: { off: true } },
     },
   },
   build(fx) {

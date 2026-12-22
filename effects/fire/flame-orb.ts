@@ -33,27 +33,69 @@ export default defineEffect({
     const r = radius * Math.sqrt(fx.intensity);
     const phase = (u: number) => u * 4 * Math.PI;
     const breath = (u: number) => r * (1 + 0.032 * Math.sin(phase(u)));
+    const spin0 = fx.rand.next() * Math.PI * 2;
     const close = { size: keys([0, 1], [0.13, 1.05], [0.61, 0.18], [0.76, 0]) };
+    const ribClose = { alpha: keys([0, 1], [0.24, 0]) };
     fx.sprites({
       name: 'embers', sprite: 'spark', sheet: 'ember', rate: embers * fx.intensity, life: [0.38, 0.5],
+      flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.56 * r }, tilt: 0.16, dragZ: 0.9, flowZ: 0.15 },
       dir: Math.PI / 2, spread: 3.1, speed: [2.9 * r, 4.1 * r], gravity: -buoyancy,
       size: [0.078, 0.125], aspect: [1.25, 1.85], sizeOver: keys([0, 0.36], [0.42, 1], [0.78, 0.92], [1, 0]),
       color: materialPaint('embers'), glow: 0.8, close: { size: keys([0, 1], [0.32, 0]) },
     });
-    fx.shape(orbCrown, {
+    fx.volume({
       name: 'flames', size: u => 2.85 * breath(u), close,
       material: 'fire', color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.34,
+      fallback: orbCrown,
+      thickness: 0.72, density: 0.95, turbulence: 0.3 + 0.22 * curl, flow: 0.45 + 0.2 * height,
       p: { height, curl, phase, motion: 1 },
     });
-    fx.shape(orbMantle, {
+    fx.shape(orbCrown, {
+      name: 'flames', facing: [0.95, 0, 0.31], size: u => 2.7 * breath(u), close,
+      alpha: 0.55,
+      material: 'fire', color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.22,
+      p: { height, curl: -curl, phase: u => phase(u) + 1.6, motion: 1 },
+    });
+    fx.volume({
       name: 'sphere', size: u => 1.12 * breath(u), close,
       material: 'fire', color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.09,
+      fallback: orbMantle,
+      thickness: 1, density: 1, turbulence: 0.24 + 0.2 * twist, flow: 0.22,
       p: { twist, phase: u => phase(u) * 0.5 },
     });
+    for (const band of [0, 1]) {
+      const tilt = band === 0 ? 0.62 : -0.72;
+      const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+      fx.ribbon({
+        name: 'sphere',
+        segments: 24,
+        color: ['accent', 'primary', 'secondary'],
+        glow: 0.52,
+        taper: s => Math.sin(Math.PI * s) ** 0.68,
+        width: u => 0.22 * breath(u),
+        alpha: 0.85,
+        close: ribClose,
+        path: (s, u) => {
+          const rad = 1.02 * breath(u);
+          const a = spin0 + band * Math.PI + phase(u) * (band === 0 ? 0.5 : -0.5) + (s - 0.5) * Math.PI * (0.95 + 0.55 * twist);
+          const y0 = (s - 0.5) * 0.85 * twist * 0.55;
+          const ring = Math.sqrt(Math.max(0.18, 1 - y0 * y0));
+          const px = rad * ring * Math.cos(a);
+          const pz = rad * ring * Math.sin(a);
+          const py = rad * y0;
+          return [px, py * cosT - pz * sinT, py * sinT + pz * cosT];
+        },
+      });
+    }
     fx.shape(orbKernel, {
       name: 'heart', size: u => heart * 1.6 * r * (1 - 0.08 * Math.sin(phase(u))), close,
       material: 'fire', color: fx.recoloured('heart', true) ? 'primary' : 'core', color2: 'accent', glow: 0.16,
       p: { phase },
+    });
+    fx.light({
+      name: 'heart', color: 'accent', pos: [0, 0],
+      radius: 2.8 * r, intensity: u => 0.55 + 0.1 * Math.sin(phase(u)),
+      close: { alpha: keys([0, 1], [0.6, 0]) },
     });
     fx.sound('fire' as Parameters<typeof fx.sound>[0], { loop: true });
   },

@@ -1,7 +1,7 @@
 {
   "name": "openvfx",
-  "version": "0.0.0",
-  "description": "Describe a 2D or 3D game effect in plain words, get working code. 2,100+ open-source game effects for AI coding agents and game developers.",
+  "version": "0.1.0",
+  "description": "Thousands of open-source game visual effects (2D and 3D) for TypeScript, JavaScript, and AI coding agents.",
   "type": "module",
   "bin": { "openvfx": "bin/openvfx.mjs" },
   "files": ["bin/openvfx.mjs", "bin/vfx.mjs", "LICENSE", "README.md"],

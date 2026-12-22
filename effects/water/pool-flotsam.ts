@@ -91,7 +91,7 @@ export default defineEffect({
   },
   events: ['water.splash'],
   timing: 'loop', duration: 8, release: 0.8, extent: 3.3, extentMax: 4.9,
-  kind: 'debris', objects: ['pool'],
+  kind: 'debris', objects: [],
   params: {
     radius: { default: 3, min: 2, max: 4, about: 'Half the length of the stretch of water in units.' },
     depth: { default: 0.64, min: 0.46, max: 0.83, about: 'Front to back span relative to the length.' },
@@ -121,6 +121,13 @@ export default defineEffect({
       colors: ['#b99765', '#483442', '#eecc83', '#fff4d4'],
       params: { depth: 0.47, size: 0.2, wake: 2, count: 8, waves: 1.1, turn: 5 }, speed: 1.6,
       parts: { leaves: { off: true } },
+    },
+    mineralRafts: {
+      about: 'Thin chalk-white mineral crusts bob gently on a still limestone pool.',
+      colors: ['#2f97a8', '#062a40', '#edf5f0', '#ffffff'],
+      params: { count: 8, size: 0.22, eddy: 0.065, turn: 0.8, waves: 0.3, mist: 0, depth: 0.6 },
+      parts: { wood: { off: true }, wakes: { off: true } },
+      speed: 0.45,
     },
   },
   build: fx => drift(fx, false),

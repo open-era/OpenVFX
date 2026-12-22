@@ -43,15 +43,18 @@ export default defineEffect({
     const p = { arc: span, breadth: width, wire, slope, offset, sweep };
     const sizing = (u: number) => size * Math.min(1, open(u) * 3);
     fx.shape(wireSunbow, {
-      name: 'spectrum', dur: 1.6, size: sizing, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'spectrum', dur: 1.6, size: sizing, pos: u => [0, 0, -0.015 * sizing(u)], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'accent',
       glow: 0, p: { ...p, layer: 0, dispersion: fx.recoloured('spectrum') ? 0 : 1 },
     });
     fx.shape(wireSunbow, {
-      name: 'fringe', dur: 1.6, size: sizing, color: 'accent', color2: 'core', glow: 0.32,
+      name: 'fringe', dur: 1.6, size: sizing, pos: [0, 0, 0], facing: 'upright',
+      color: 'accent', color2: 'core', glow: 0.32,
       p: { ...p, layer: 1 },
     });
     fx.shape(wireSunbow, {
-      name: 'wireShadow', dur: 1.6, size: sizing, color: fx.recoloured('wireShadow', true) ? 'primary' : 'dark', glow: 0,
+      name: 'wireShadow', dur: 1.6, size: sizing, pos: u => [0, 0, 0.018 * sizing(u)], facing: 'upright',
+      color: fx.recoloured('wireShadow', true) ? 'primary' : 'dark', glow: 0,
       p: { ...p, layer: 2 },
     });
     fx.sound('chime' as Parameters<typeof fx.sound>[0]);

@@ -31,6 +31,14 @@ export default defineEffect({
       params: { count: 8, tap: 0.23, brush: 0.21, radius: 0.086, turns: 22, interval: 0.39, thread: 1.65 } },
     plum: { about: 'A rose gold wand sheds glossy plum mascara in a shallow double tap.',
       colors: ['#8c347c', '#281534', '#ffbf99', '#ffe9fa'], params: { tap: 0.085, fall: 1.13, turns: 13, radius: 0.147, count: 4 } },
+    wingedLiner: { about: 'A fine liner brush draws long blue-black threads that stretch and let go in slow drops.',
+      colors: ['#07080d', '#2e3757', '#7ea2ff', '#e8f0ff'], speed: 0.86,
+      params: { count: 3, radius: 0.12, thread: 2.8, brush: 0.22, turns: 23, tap: 0.12, interval: 0.44, fall: 1.86 } },
+    mudDrip: { about: 'Heavy brown mud clings along an edge and plops off in slow, thick drips.',
+      colors: ['#3f2b19', '#22150b', '#7a5a35', '#b08a62'], speed: 0.7,
+      parts: { stem: { off: true }, cap: { off: true }, bristles: { off: true },
+        threads: { offset: [0.9, 0], size: 1.2 }, drops: { offset: [0.9, 0], size: 1.25 }, flecks: { offset: [0.9, 0] } },
+      params: { count: 8, radius: 0.17, thread: 2.8, brush: 0.3, tap: 0.07, interval: 0.56, fall: 1.0 } },
   },
   build(fx) {
     const { count, radius, turns, brush, tap, thread, interval, fall } = fx.p as Record<

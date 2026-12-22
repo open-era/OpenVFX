@@ -8,19 +8,71 @@ function drape(fx: Fx<Param>, calm: boolean) {
   const { radius, depth, folds, curl, flutter, fringe, hold, ground } = fx.p;
   const scale = radius * Math.sqrt(fx.intensity);
   const flat = fx.look.solid > 0;
+  const onGround = ground > 0.5;
+  const motion = calm ? flutter * 0.1 : flutter;
   const sides = ['top', 'left', 'bottom', 'right'] as const;
   for (let i = 0; i < sides.length; ++i) {
     const start = hold + i * 0.032;
+    const phase = fx.rand.angle();
+    const rot = i * Math.PI / 2;
+    const cosA = Math.cos(rot), sinA = Math.sin(rot);
+    const toSpace = (x: number, y: number, z: number): [number, number, number] => [
+      (x * cosA - y * sinA) * scale,
+      (x * sinA + y * cosA) * scale,
+      z * scale,
+    ];
+    const curlCurve = keys([0, 0.45 * curl], [start, 0.6 * curl], [0.67, curl]);
+    const retreatCurve = keys([0, 0], [start, 0], [0.74, 0.83], [0.94, 1.7]);
+    const alphaCurve = flat ? 1 : keys([0, 1], [start, 1], [0.74, 0.32], [0.93, 0]);
+    const spaceOpts = onGround ? { space: 'ground' as const } : { facing: 'upright' as const };
+    // Rear hem thickness tucked just behind the outer mitred edge.
+    fx.ribbon({
+      name: sides[i],
+      ...(onGround ? { space: 'ground' as const } : {}),
+      segments: 18,
+      color: ['secondary', 'secondary'],
+      glow: 0,
+      taper: (s) => 0.86 + 0.14 * Math.sin(Math.PI * s),
+      width: (u) => Math.max(0.015, 0.068 * scale * (1 - 0.5 * Math.min(1, retreatCurve(u) / 1.5))),
+      alpha: flat ? 1 : keys([0, 0.85], [start, 0.82], [0.58, 0.18], [0.78, 0]),
+      path: (s) => toSpace((s * 2 - 1) * 0.89, 0.89, onGround ? 0.01 : -0.072),
+    });
     fx.shape(clothEdge, {
-      name: sides[i], size: scale, rot: i * Math.PI / 2,
-      space: ground > 0.5 ? 'ground' : 'view',
+      name: sides[i], size: scale, rot,
+      ...spaceOpts,
+      pos: [0, 0, onGround ? 0 : -0.03 * scale],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      alpha: flat ? 1 : keys([0, 1], [start, 1], [0.74, 0.32], [0.93, 0]),
+      alpha: alphaCurve,
       p: {
-        depth, folds, fringe, phase: fx.rand.angle(), motion: calm ? flutter * 0.1 : flutter,
+        depth, folds, fringe, phase, motion,
         loose: ground,
-        curl: keys([0, 0.45 * curl], [start, 0.6 * curl], [0.67, curl]),
-        retreat: keys([0, 0], [start, 0], [0.74, 0.83], [0.94, 1.7]),
+        curl: curlCurve,
+        retreat: retreatCurve,
+      },
+    });
+    // Rolled inner hem lifting forward off the pleated silk plane as it curls back.
+    fx.ribbon({
+      name: sides[i],
+      ...(onGround ? { space: 'ground' as const } : {}),
+      segments: 28,
+      color: ['accent', 'accent'],
+      glow: 0,
+      taper: (s) => Math.sin(Math.PI * s) ** 0.25,
+      width: (u) => Math.max(0.012, curlCurve(u) * 0.62 * scale * (1 - 0.35 * Math.min(1, retreatCurve(u) / 1.4))),
+      alpha: flat ? 1 : keys([0, 0.92], [start, 0.92], [0.66, 0.32], [0.83, 0]),
+      path: (s, u) => {
+        const curCurl = curlCurve(u);
+        const curRetreat = retreatCurve(u);
+        const rem0 = depth * (1 - curRetreat);
+        const halfLen = Math.min(0.905, Math.max(0.28, 0.92 - rem0 + 0.45 * curCurl + 0.01));
+        const x = (s * 2 - 1) * halfLen;
+        const wave = x * Math.PI * folds + phase + 0.9 * Math.sin(4 * x - u * 4 * motion) - u * 3.6 * motion;
+        const pleat = Math.sin(wave) * 0.78 + Math.sin(wave * 2 + 1.4) * 0.22;
+        const scallop = Math.cos(x * 5 + phase + motion * u * 4);
+        const rem = depth * (1 - curRetreat + 0.16 * scallop + 0.09 * pleat);
+        const yLocal = Math.min(0.905, 0.92 - rem + 0.45 * curCurl + 0.018 * pleat);
+        const zLocal = (onGround ? 0.025 : -0.004) + 0.34 * curCurl + 0.016 * pleat;
+        return toSpace(x, yLocal, zLocal);
       },
     });
   }

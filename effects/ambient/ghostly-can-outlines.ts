@@ -15,9 +15,7 @@ const BOARD_H = 1.25;
 const CAN_RX = 0.4;
 const CAN_H = 0.46;
 const CAN_RY = 0.115;
-const BASE_Y = -0.56;
 const FOOT_RADIUS = 0.72;
-const FOOT_FLAT = 0.32;
 
 type Spot = { x: number; baseY: number; s: number; phase: number; lean: number };
 
@@ -41,10 +39,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const turn = fx.rand.range(-0.035, 0.035);
   const shut = keys([0, 1], [0.25, 1], [1, 0]);
 
-  // ---- The wooden boards: the object the spectral cans stood on.
+  // ---- The wooden boards lie flat on the ground plane.
   fx.shape(ghostlyPlanks, {
     name: 'boards',
     dur: PERIOD,
+    space: 'ground',
+    pos: [0, 0, 0.01],
     rot: turn,
     size: [BOARD_W * k, BOARD_H * k],
     color: 'primary',
@@ -55,7 +55,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { size: shut },
   });
 
-  // ---- A scattered row of can spots: seeded x jitter, depth and size, drawn back to front.
+  // ---- A scattered row of can spots: seeded x jitter, ground away depth, and size, drawn back to front.
   const count = Math.max(1, Math.round(cans));
   const span = spread * k;
   const S0 = canSize * k;
@@ -64,7 +64,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const t = count === 1 ? 0.5 : i / (count - 1);
     spots.push({
       x: (t * 2 - 1) * span + fx.rand.range(-0.05, 0.05) * k,
-      baseY: BASE_Y * k + fx.rand.range(-0.2, 0.06) * k,
+      baseY: fx.rand.range(-0.46, 0.42) * k,
       s: S0 * fx.rand.range(0.9, 1.08),
       phase: fx.rand.next(),
       lean: fx.rand.range(-1, 1),
@@ -73,18 +73,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
   spots.sort((a, b) => b.baseY - a.baseY);
 
   for (const spot of spots) {
-    const { x, baseY, s, phase, lean } = spot;
+    const { x, baseY: away, s, phase, lean } = spot;
     const ph = phase * TAU;
-    const centreY = baseY + (CAN_H + CAN_RY) * s;
-    const footY = baseY + CAN_RY * s;
+    const centreY = (CAN_H + CAN_RY) * s;
     const leanBase = lean * 0.05 * (calm ? 0.3 : 1);
     const ringPhase = ph + 0.6;
 
-    // ---- Spectral can outline, flickering in bands and swaying a little.
+    // ---- Spectral can outline standing upright above its glowing floor ring.
     fx.shape(ghostCan, {
       name: 'outlines',
       dur: PERIOD,
-      pos: (u) => [x, centreY + bob * Math.sin(TAU * u + ph)],
+      facing: 'upright',
+      pos: (u) => [x, centreY + bob * Math.sin(TAU * u + ph), -away],
       rot: (u) => leanBase + wob * Math.sin(TAU * u + ph),
       size: s,
       color: 'core',
@@ -102,12 +102,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
       close: { size: shut },
     });
 
-    // ---- Glowing footprint ring where the can stood, breathing with the same flicker.
+    // ---- Glowing footprint ring lying flat on the wooden boards directly beneath the can.
     const ringHalf = (CAN_RX * s * 1.12) / FOOT_RADIUS;
     fx.shape(ghostFootprint, {
       name: 'rings',
       dur: PERIOD,
-      pos: [x, footY],
+      facing: 'floor',
+      pos: [x, 0.025, -away],
       size: (u) => ringHalf * (1 + 0.09 * pulseAmp * Math.sin(TAU * u + ringPhase)),
       color: 'accent',
       color2: 'core',
@@ -115,7 +116,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       glow: 0.55,
       p: {
         radius: FOOT_RADIUS,
-        flat: FOOT_FLAT,
+        flat: 1,
         width: (u) => 0.09 * thickness * (1 + 0.25 * pulseAmp * Math.sin(TAU * u + ringPhase + 0.7)),
         glow: halo,
         flicker: fl,
@@ -127,13 +128,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- Ghostly motes lifting off the boards around the footprints.
+  // ---- Ghostly motes lifting off the boards across the full depth of the footprints.
   fx.sprites({
     name: 'wisps',
     sprite: 'mote',
     rate: wisps * fx.intensity,
     life: [0.75, 1.5],
-    from: { shape: 'box', w: 2 * Math.max(0.35, span), h: 0.22 * k, at: [0, (BASE_Y + 0.02) * k] },
+    depthOffset: (pt) => (pt.r[3]! - 0.5) * 1.15 * k,
+    from: { shape: 'box', w: 2 * Math.max(0.35, span), h: 0.22 * k, at: [0, 0.04 * k] },
     dir: Math.PI / 2,
     spread: 0.65,
     speed: [0.05 * k, 0.26 * k],

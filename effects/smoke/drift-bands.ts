@@ -377,6 +377,18 @@ export default defineEffect({
       parts: { streamers: { off: true } },
       params: { bands: 5, thickness: 1.55, density: 0.52, drift: 0, wave: 0.9, span: 6.4, height: 3.4, wisps: 24 },
     },
+    sootRibbons: {
+      about: 'Dark matte ribbons of soot windblown across the air, shedding dense dark granular flecks that trail off each band.',
+      colors: ['#4a4845', '#232221', '#8c8881'],
+      speed: 1.35,
+      glow: 0,
+      parts: {
+        mainBands: { size: 0.9, colors: ['#393734'] },
+        streamers: { colors: ['#322f2c', '#7a736a', '#272625'] },
+        wisps: { size: 0.9, colors: ['#1e1d1c', '#2d2c2a', '#454340'] },
+      },
+      params: { bands: 4, thickness: 0.85, density: 1.65, drift: 2, wave: 1.65, span: 10.4, height: 4.2, wisps: 24 },
+    },
   },
   build(fx) {
     make(fx, false);

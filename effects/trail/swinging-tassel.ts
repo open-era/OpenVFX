@@ -86,7 +86,7 @@ export default defineEffect({
     en: ['dangling tassel leaving light streak', 'swinging silk fringe', 'pendulum charm with glowing trail', 'luminous tassel arc'],
     zh: ['垂挂的流苏划出光痕', '摆动的穗子', '发光挂饰拖尾', '丝穗弧形光带'],
   },
-  kind: 'trail', objects: ['cord', 'bead', 'fringe'], events: ['buff.luck'], elemental: true,
+  kind: 'trail', objects: ['cord', 'fringe', 'bead'], events: ['buff.luck'], elemental: true,
   timing: 'loop', duration: 2, release: 0.4, center: [0, -1.4], extent: 2.28, extentMax: 3.36,
   params: {
     cord: { default: 1.4, min: 0.85, max: 1.78, about: 'Distance from the eye to the bead.' },
@@ -102,6 +102,8 @@ export default defineEffect({
     ember: { about: 'A broad hot sweep for a fast weapon flourish.', colors: ['#ff6035', '#ab1838', '#ffcd53'], speed: 1.35, params: { swing: 1.06, width: 0.25, lag: 0.14 } },
     moonSilk: { about: 'Long pale silk with a slow lingering double arc.', colors: ['#7cafff', '#6550bd', '#93fff1'], speed: 0.68, params: { length: 1.48, linger: 0.39, spread: 0.48, count: 17 } },
     charm: { about: 'A short jade fringe and a bright single stroke for a luck charm.', colors: ['#20cfa6', '#14768d', '#ffc552'], params: { cord: 1.15, length: 0.91, count: 7, spread: 0.34, swing: 0.75, width: 0.24, linger: 0.32 }, parts: { afterglow: { off: true } } },
+    goldenLantern: { about: 'A smaller gold lantern with a few golden tassel streaks and a single bright trail.', colors: ['#ffd700', '#ff9d2e', '#fff2a8'], speed: 0.82, params: { cord: 1.35, length: 1.05, count: 9, spread: 0.3, swing: 0.78, lag: 0.12, linger: 0.37, width: 0.22 }, parts: { afterglow: { off: true } } },
+    silverSleeve: { about: 'A wide fast silver ribbon sweeps a long pale light trail like a spinning sleeve.', colors: ['#8c9cb0', '#c9d8e8', '#f2f8ff'], speed: 1.24, glow: 1.15, params: { cord: 1.55, length: 1.5, swing: 1.08, spread: 0.48, count: 15, lag: 0.13, linger: 0.4, width: 0.24 } },
   },
   build: weave(false), reduced: weave(true),
 });

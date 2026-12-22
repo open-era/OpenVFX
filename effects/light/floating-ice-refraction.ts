@@ -38,12 +38,15 @@ export default defineEffect({
       drift: (u: number) => 0.12 * Math.cos(wave(u)),
       shine: (u: number) => shine * (1 + 0.26 * Math.cos(2 * wave(u))),
     };
-    const base = { dur: 4, size: 2.1 * Math.sqrt(fx.intensity), close: { size: ramp(1, 0, ease.outCubic) } };
-    fx.shape(floePrism, { ...base, name: 'sunbeam', color: 'primary', color2: 'core', glow: 0.45, p: { ...shared, layer: 0 } });
-    fx.shape(floePrism, { ...base, name: 'spectrum', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.38, p: { ...shared, layer: 1 } });
-    fx.shape(floePrism, { ...base, name: 'floe', color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { ...shared, layer: 2 } });
-    fx.shape(floePrism, { ...base, name: 'waterline', color: 'accent', color2: 'primary', glow: 0.18, p: { ...shared, layer: 4 } });
-    fx.shape(floePrism, { ...base, name: 'refraction', color: 'primary', color2: 'accent', color3: 'core', glow: 0.64, p: { ...shared, layer: 3 } });
+    const size = 2.1 * Math.sqrt(fx.intensity);
+    const base = { dur: 4, size, close: { size: ramp(1, 0, ease.outCubic) } };
+    fx.shape(floePrism, { ...base, pos: [0, 0, -0.02], facing: 'upright', name: 'sunbeam', color: 'primary', color2: 'core', glow: 0.45, p: { ...shared, layer: 0 } });
+    fx.shape(floePrism, { ...base, pos: [0, 0, -0.04], facing: 'upright', name: 'spectrum', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.38, p: { ...shared, layer: 1 } });
+    fx.shape(floePrism, { ...base, size: size * 0.94, pos: [0, 0, -0.22], facing: 'upright', name: 'floe', color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { ...shared, layer: 2 } });
+    fx.shape(floePrism, { ...base, size: size * 0.98, pos: [0, 0, -0.11], facing: 'upright', name: 'floe', color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { ...shared, layer: 2 } });
+    fx.shape(floePrism, { ...base, pos: [0, 0, 0], facing: 'upright', name: 'floe', color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { ...shared, layer: 2 } });
+    fx.shape(floePrism, { ...base, pos: [0, 0, 0.08], facing: 'floor', name: 'waterline', color: 'accent', color2: 'primary', glow: 0.18, p: { ...shared, layer: 4 } });
+    fx.shape(floePrism, { ...base, pos: [0, 0, 0.05], facing: 'upright', name: 'refraction', color: 'primary', color2: 'accent', color3: 'core', glow: 0.64, p: { ...shared, layer: 3 } });
     fx.sound('chime' as Parameters<typeof fx.sound>[0]);
   },
 });

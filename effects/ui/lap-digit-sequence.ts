@@ -27,6 +27,8 @@ export default defineEffect({
     raceBlue: { about: 'Electric blue numerals with ice-blue highlights on a five-lap race display.', colors: ['#0884ff', '#203fbe', '#92e5ff', '#e2fcff'], params: { laps: 5, spacing: 1.18, lean: 0.2 } },
     sprint: { about: 'Three chunky amber lap lights for a short sprint.', colors: ['#ff9b16', '#ba3909', '#ffe479'], params: { laps: 3, weight: 0.155, sequence: 0.76, height: 1.06 } },
     pitLane: { about: 'A compact upright readout without the checkered header for a crowded dash.', parts: { header: { off: true } }, params: { height: 0.74, lean: 0, spacing: 1.17, afterglow: 0.22 } },
+    stamped: { about: 'Upright heavy stamped numerals that snap lit one at a time in warm brass ink.', colors: ['#f0e6d0', '#806a4e', '#ffd27a', '#fff7e2'], params: { weight: 0.158, lean: 0, spacing: 1.24, sequence: 1.34, afterglow: 0.22, height: 1.0 } },
+    cableTags: { about: 'Upright white printed tag numerals with yellow marker underlines and no checkered header, for cable numbers.', colors: ['#f2f5f8', '#5d6a78', '#bdf1ff', '#ffd23f'], parts: { header: { off: true } }, params: { lean: 0, weight: 0.155, spacing: 1.18, height: 0.88, sequence: 0.98, afterglow: 0.28 } },
   },
   build(fx) {
     const { laps, height, spacing, weight, lean, sequence, afterglow, label } = fx.p as Record<

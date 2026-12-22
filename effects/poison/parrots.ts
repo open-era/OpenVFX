@@ -22,6 +22,8 @@ export default defineEffect({
   id: 'poison.parrots',
   title: 'Macaw flock',
   category: 'poison',
+  kind: 'flock',
+  objects: ['snag'],
   use: 'A tight flock of red and blue macaws crosses the clearing, splits around a dead snag and joins again, over and over until stopped. Play it across a jungle gap, the snag in the middle.',
   find: {
     en: ['macaws', 'parrots', 'flock', 'birds', 'tropical birds', 'jungle', 'rainforest', 'birds flying', 'split flock', 'snag'],
@@ -66,6 +68,11 @@ export default defineEffect({
       about: 'Startled birds: a wide, loose scatter that does not rejoin tightly and sheds feathers.',
       params: { knot: 0.9, split: 55, rejoin: 3, feathers: 22, flap: 6 },
     },
+    rainbowBurst: {
+      about: 'A dense rainbow flock bursting wide apart round the snag with a shower of feathers.',
+      colors: ['#ff3b30', '#28c7ff', '#ffd23f', '#fff4d6'],
+      params: { flock: 22, size: 1.05, split: 55, rejoin: 1.2, knot: 0.85, flap: 6.2, height: 1.3, feathers: 24 },
+    },
   },
   build(fx) {
     const n = Math.round(fx.p.flock);
@@ -82,12 +89,14 @@ export default defineEffect({
       const k = (x + xs) / (2 * xs);
       return k > 0 && k < 1 ? amp * Math.sin(Math.PI * k) ** 2 : 0;
     };
-    /** Where a bird is, in units, seconds into the crossing. */
-    const place = (b: Bird, tp: number): readonly [number, number] => {
+    /** Where a bird is, in units, seconds into the crossing (x, y, and 3D depth z). */
+    const place = (b: Bird, tp: number): readonly [number, number, number] => {
       const xc = -(VIEW + PAD) + 2 * (VIEW + PAD) * (tp / PERIOD);
       const x = xc + b.ox + 0.1 * knot * Math.sin(1.3 * tp + b.ph * 6.2831853);
-      const y = y0 + 0.25 * Math.sin(0.7 * x) + b.oy + b.side * apart(x) + 0.06 * Math.sin(3 * tp + b.ph * 6.2831853);
-      return [x, y];
+      const split = apart(x);
+      const y = y0 + 0.25 * Math.sin(0.7 * x) + b.oy + b.side * split + 0.06 * Math.sin(3 * tp + b.ph * 6.2831853);
+      const z = (b.rank - 0.5) * 2.4 * knot + b.side * (0.28 * knot + 0.68 * split) + 0.16 * Math.sin(2.4 * tp + b.ph * 6.2831853);
+      return [x, y, z];
     };
     /** 1 inside the clearing, 0 at and past its edge, so birds come and go at the sides without a pop. */
     const inView = (x: number): number => ease.smooth(clamp01((VIEW - Math.abs(x)) / 0.9));
@@ -102,34 +111,37 @@ export default defineEffect({
     // ---- the snag, behind the birds
     const half = fx.p.snag / 2;
     fx.shape(deadSnag, {
-      name: 'snag', pos: [0, GROUND + half - 0.12], size: [1.1, half], color: 'secondary', color2: 'accent', alpha: 1, glow: 0,
+      name: 'snag', pos: [0, GROUND + half - 0.12, 0], facing: 'upright', size: [1.1, half], color: 'secondary', color2: 'accent', alpha: 1, glow: 0,
       p: { lean: 0.15, branches: 4, thick: 1 },
       close: { size: (e) => 1 - ease.in(e) },
     });
 
     // ---- the birds: placed from the clock alone, so a seek or a restyle lands exactly where a play would be.
     const drawBird = (b: Bird, tp: number, pen: Pen, floorY: number): void => {
-      const [x, yFree] = place(b, tp);
+      const [x, yFree, z] = place(b, tp);
       const y = Math.max(floorY, yFree);
-      const [x1, y1] = place(b, tp + 0.03);
-      const [x0, y0b] = place(b, tp - 0.03);
+      const [x1, y1, z1] = place(b, tp + 0.03);
+      const [x0, y0b, z0] = place(b, tp - 0.03);
       const k = inView(x) * sz;
       if (k >= 0.05) {
         const head = Math.atan2(y1 - y0b, x1 - x0);
         const hx = Math.cos(head);
         const hy = Math.sin(head);
+        const dz = (z1 - z0) / Math.max(0.02, Math.hypot(x1 - x0, y1 - y0b, z1 - z0));
         const flapPhase = Math.sin(6.2831853 * (fx.p.flap * tp + b.ph));
         const wing = head + 1.9 * flapPhase;
         const wx = Math.cos(wing);
         const wy = Math.sin(wing);
-        pen.mark({ x: x - 0.3 * k * hx, y: y - 0.3 * k * hy, size: 0.05 * k, aspect: 4, rot: head, sprite: 'streak', color: 'secondary', alpha: 1, glow: 0, rand: b.ph });
-        pen.mark({ x: x + 0.27 * k * wx, y: y + 0.27 * k * wy, size: 0.085 * k, aspect: 2.5, rot: wing, sprite: 'petal', color: wingRole(b.kind), alpha: 1, glow: 0, rand: b.ph });
-        pen.mark({ x, y, size: 0.11 * k, aspect: 1.9, rot: head, sprite: 'disc', color: bodyRole(b.kind), alpha: 1, glow: 0, rand: b.ph });
-        pen.mark({ x: x + 0.2 * k * hx, y: y + 0.2 * k * hy, size: 0.065 * k, sprite: 'disc', color: 'core', alpha: 1, glow: 0, rand: b.ph });
+        const wingZ = 0.22 * k * flapPhase;
+        pen.mark({ x: x - 0.3 * k * hx, y: y - 0.3 * k * hy, z: z - 0.12 * k * dz, size: 0.05 * k, aspect: 4, rot: head, sprite: 'streak', color: 'secondary', alpha: 1, glow: 0, rand: b.ph });
+        pen.mark({ x: x + 0.27 * k * wx, y: y + 0.27 * k * wy, z: z + wingZ, size: 0.085 * k, aspect: 2.5, rot: wing, sprite: 'petal', color: wingRole(b.kind), alpha: 1, glow: 0, rand: b.ph });
+        pen.mark({ x, y, z, size: 0.11 * k, aspect: 1.9, rot: head, sprite: 'disc', color: bodyRole(b.kind), alpha: 1, glow: 0, rand: b.ph });
+        pen.mark({ x: x + 0.2 * k * hx, y: y + 0.2 * k * hy, z: z + 0.08 * k * dz, size: 0.065 * k, sprite: 'disc', color: 'core', alpha: 1, glow: 0, rand: b.ph });
       }
     };
     fx.sim<Flock>({
       name: 'birds',
+      facing: 'upright',
       init: (rng) => {
         const birds: Bird[] = [];
         for (let i = 0; i < n; i += 1) birds.push(newBird(i, rng));
@@ -151,6 +163,7 @@ export default defineEffect({
     if (dropping > 0) {
       fx.sim<Fall>({
         name: 'feathers',
+        facing: 'upright',
         init: (rng) => {
           const feathers: Feather[] = [];
           for (let i = 0; i < dropping; i += 1) {
@@ -168,11 +181,13 @@ export default defineEffect({
           for (const f of s.feathers) {
             const age = (((tp - f.shed) % PERIOD) + PERIOD) % PERIOD;
             if (age < FEATHER_LIFE && f.bird.rank <= io.density) {
-              const [px, py] = place(f.bird, f.shed);
+              const [px, py, pz] = place(f.bird, f.shed);
               const sway = 0.14 * Math.sin(5 * age + f.ph * 6.2831853);
+              const swayZ = 0.18 * Math.cos(4.1 * age + f.ph * 6.2831853) + (f.ph - 0.5) * 0.35 * age;
               const x = px + f.vx * age + sway + 0.5 * io.wind * age * age;
               const yRaw = py + f.vy * age - 0.5 * 0.7 * io.gravity * age * age;
               const y = io.floor ? Math.max(io.floor.y, yRaw) : yRaw;
+              const z = pz + swayZ;
               const life = age / FEATHER_LIFE;
               const grow = clamp01(age / 0.1);
               const out = flat ? 1 - ease.in(clamp01((life - 0.6) / 0.4)) : 1 - 0.3 * life;
@@ -180,7 +195,7 @@ export default defineEffect({
               const size = 0.075 * sz * (0.8 + 0.4 * f.ph) * out * grow * inView(x);
               if (size > 0.012 && alpha > 0.03) {
                 pen.mark({
-                  x, y, size, aspect: 2.4, rot: f.spin * age + sway * 3, sprite: 'petal', color: f.bird.kind === 0 ? 'primary' : 'accent',
+                  x, y, z, size, aspect: 2.4, rot: f.spin * age + sway * 3, sprite: 'petal', color: f.bird.kind === 0 ? 'primary' : 'accent',
                   alpha, glow: soft ? 0.3 : 0, rand: f.ph,
                 });
               }

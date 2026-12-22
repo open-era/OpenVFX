@@ -42,43 +42,43 @@ export default defineEffect({
     const size = (u: number) => k * phase((u - 0.028) / 0.075) * phase((0.936 - u) / 0.16);
     const angle = (u: number) => start * (1 - phase((u * duration - 0.09) / (pull - 0.09)));
     const shift = (u: number) => travel * (calm ? 0.2 : 1) * (phase((u * duration - pull) / 0.55) - 0.5);
-    // The nose pin is the pivot. Every fitting shares its local frame, so the shaft never stretches.
-    const point = (u: number, along: number, across = 0): [number, number] => {
+    // The nose pin is the pivot. Every fitting shares its local frame on the ground, so the shaft never stretches.
+    const point = (u: number, along: number, across = 0, lift = 0): [number, number, number] => {
       const a = angle(u), z = size(u);
       return [z * (shift(u) - span / 2 + along * Math.cos(a) - across * Math.sin(a)),
-        z * (along * Math.sin(a) + across * Math.cos(a))];
+        z * (along * Math.sin(a) + across * Math.cos(a)), z * lift];
     };
     const tractor = 0.42 + gauge * 0.84;
-    fx.shape(towGear, { name: 'noseGear', dur: duration, size: u => gear * size(u),
-      pos: u => [point(u, 0)[0] - gear * 0.66 * size(u), 0],
+    fx.shape(towGear, { name: 'noseGear', space: 'ground', dur: duration, size: u => gear * size(u),
+      pos: u => [point(u, 0)[0] - gear * 0.66 * size(u), 0, 0.04 * size(u)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0 });
-    fx.shape(tugPlate, { name: 'bumper', dur: duration, size: u => tractor * size(u),
-      pos: u => { const [x, y] = point(u, span); return [x + tractor * 0.7 * size(u), y]; },
+    fx.shape(tugPlate, { name: 'bumper', space: 'ground', dur: duration, size: u => tractor * size(u),
+      pos: u => { const [x, y] = point(u, span); return [x + tractor * 0.7 * size(u), y, 0.04 * size(u)]; },
       color: 'accent', color2: 'secondary', color3: 'primary', glow: 0 });
-    fx.shape(towTube, { name: 'shaft', dur: duration,
-      size: [u => size(u) * span * 0.625, u => size(u) * gauge * 2.5], pos: u => point(u, span / 2), rot: angle,
+    fx.shape(towTube, { name: 'shaft', space: 'ground', dur: duration,
+      size: [u => size(u) * span * 0.625, u => size(u) * gauge * 2.5], pos: u => point(u, span / 2, 0, 0.08), rot: angle,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { bands: Math.round(bands), aspect: span / (2 * gauge),
         shine: u => calm ? -1 : -0.25 + 1.55 * phase((u * duration - pull + 0.08) / 0.34) } });
     // The locking sleeve slides up to the shoulder and stops as the load transfers.
     for (const edge of [-1, 1]) {
-      fx.ribbon({ name: 'collar', dur: duration * 0.936, segments: 2, taper: () => 1,
+      fx.ribbon({ name: 'collar', space: 'ground', dur: duration * 0.936, segments: 2, taper: () => 1,
         path: (s, u) => point(u * 0.936, span * (0.69 + 0.095 * phase((u * 0.936 * duration - pull + 0.24) / 0.24))
-          + edge * gauge * 0.21, (s - 0.5) * 1.86 * gauge),
+          + edge * gauge * 0.21, (s - 0.5) * 1.86 * gauge, 0.115),
         width: u => gauge * 0.44 * size(u * 0.936), color: edge < 0 ? 'secondary' : 'core', glow: 0 });
     }
     for (const station of [0, span]) {
-      fx.shape(disc, { name: 'hitches', dur: duration, pos: u => point(u, station), size: u => size(u) * pin,
+      fx.shape(disc, { name: 'hitches', space: 'ground', dur: duration, pos: u => point(u, station, 0, 0.11), size: u => size(u) * pin,
         color: 'secondary', color2: 'primary', glow: 0, p: { radius: 0.91, hole: -0.1, bloom: 0 } });
-      fx.shape(disc, { name: 'hitches', dur: duration, pos: u => point(u, station), size: u => size(u) * pin * 0.63,
+      fx.shape(disc, { name: 'hitches', space: 'ground', dur: duration, pos: u => point(u, station, 0, 0.145), size: u => size(u) * pin * 0.63,
         color: 'accent', color2: 'core', glow: 0, p: { radius: 0.85, hole: -0.1, bloom: 0 } });
       // Short opposing witness strokes appear only at the instant both eyes seat.
       for (const sign of [-1, 1]) {
-        fx.ribbon({ name: 'tension', at: pull - 0.045, dur: 0.37, segments: 4, taper: s => 1 - 0.68 * s,
+        fx.ribbon({ name: 'tension', space: 'ground', at: pull - 0.045, dur: 0.37, segments: 4, taper: s => 1 - 0.68 * s,
           path: (s, u) => {
             const t = ease.smooth(u);
             const reach = pin * (1.23 + (0.95 * t + 1.85 * s) * (calm ? 0.38 : 1));
-            return point((pull - 0.045 + u * 0.37) / duration, station + (station ? -1 : 1) * reach * 0.65, sign * reach);
+            return point((pull - 0.045 + u * 0.37) / duration, station + (station ? -1 : 1) * reach * 0.65, sign * reach, 0.16);
           },
           width: u => size((pull - 0.045 + u * 0.37) / duration) * gauge * 0.89 * Math.sin(Math.PI * ease.smooth(u)),
           color: ['core', 'secondary'], glow: 0.14 });

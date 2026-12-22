@@ -1,10 +1,8 @@
-# OpenVFX
+# OpenVFX: Open-source game VFX library for TypeScript and JavaScript
 
-**Any words in, a working visual effect out.**
-
-When an AI coding agent writes a visual effect from scratch, it writes about 300 lines of particles, shaders and
-screen shake, and then has to maintain them. With OpenVFX the agent describes the effect in plain words and gets
-back one line of code to call. A whole working page is 10 lines.
+[OpenVFX](https://openvfx.ai/) is an open-source library of game visual effects (VFX) for TypeScript and JavaScript.
+Developers and AI coding agents can describe particle effects, lightning strikes or screen transitions in plain
+words and get a line of code to play the closest match.
 
 - **Less code to maintain.** The effect is a small, tested file that the agent doesn't have to write or debug.
 - **Fewer tokens.** The agent sends a few words and gets back one line, instead of writing hundreds of lines.
@@ -15,6 +13,13 @@ Gallery, playground and search: **https://openvfx.ai/**
 
 | Thousands of 2D and 3D effects | 2.1M keyword links | 10 languages | 6 game engines |
 | --- | --- | --- | --- |
+
+## Browse effects
+
+[Explosions](https://openvfx.ai/categories/explosion/) · [Portals](https://openvfx.ai/categories/portal/) ·
+[Lightning](https://openvfx.ai/categories/lightning/) · [Healing](https://openvfx.ai/categories/heal/) ·
+[Slashes](https://openvfx.ai/categories/slash/) · [Pickups](https://openvfx.ai/categories/pickup/) ·
+[All categories](https://openvfx.ai/categories/)
 
 ## How it works
 
@@ -69,7 +74,7 @@ host.vfx.play('explosion.blast', { x: 320, y: 180 });
 </script>
 ```
 
-The explosion itself is a 196-line file (`effects/explosion/blast.ts`) that your project never has to hold or debug.
+The explosion itself is an under-200-line file (`effects/explosion/blast.ts`) that your project never has to hold or debug.
 
 **Or skip the lookup altogether.** In the page, play an effect by its words. The runtime finds the effect and loads
 its script when it's first asked for:
@@ -171,7 +176,7 @@ OpenVFX/
 ├── render/           renderers: canvas2d/, gl2/ (WebGL2) and three/ (three.js meshes, volumes and ground contact)
 ├── hosts/            mount the player in an engine: canvas, canvas2d, three, phaser, pixi, overlay, OpenGames,
 │                     probe (plays effects in a game's own Node tests), sound (synth) and feel (camera shake, hit-stop)
-├── themes/           art styles: neon, toon, pixel and cinematic
+├── themes/           art styles: neon, toon, pixel (core), plus cinematic, ink, storybook, anime and grim (opt-in)
 ├── elements/         element palettes: fire, ice, lightning, water, earth, wind, poison, holy, shadow...
 ├── events/           game events, their default effects, and an action pack for 3D games
 ├── sheets/           baked sprite sheets (PNG + JSON) for particles and volumes
@@ -203,6 +208,23 @@ with the runtime files they need, into your project's `vfx/` folder.
 
 Missing an effect or found a bug? [Open an issue](https://github.com/open-era/OpenVFX/issues) with the trigger,
 what you expected to see and the engine you use.
+
+## Made with OpenVFX & optional badge
+
+Built a game with OpenVFX? Submit it to the [Made with OpenVFX showcase](https://openvfx.ai/showcase/) (or
+[open a showcase issue](https://github.com/open-era/OpenVFX/issues/new?template=showcase-game.md)) for a promotional
+listing and a dofollow link from [antgames.ai](https://antgames.ai/).
+
+Attribution is completely voluntary and never required under the Zlib licence. If you would like to add an optional
+credit to your README or credits page:
+
+```markdown
+Visual effects powered by [OpenVFX](https://openvfx.ai/)
+```
+
+```html
+<a href="https://openvfx.ai/">Powered by OpenVFX</a>
+```
 
 ## Licence
 

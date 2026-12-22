@@ -49,30 +49,64 @@ export default defineEffect({
     const slab = (u: number) => depth * (1 - smooth((u - 0.76) / 0.2)) * smooth(u / 0.08);
     const body = (u: number) => chassis * smooth(0.32 + u / 0.085) * (1 - smooth((u - crossing) / 0.14));
     const contact = (u: number) => start + distance * progress(u);
+    const trackZ = 0.25 * chassis;
+    const bodyZ = (u: number) => 0.25 * body(u);
+    const glassX = (u: number) => contact(u) - distance * remaining(u) / 2;
+    const glassHalf = (u: number) => 1.16 * distance * remaining(u) / 2;
+    const trackParams = { count: facets, span: remaining, offset: (u: number) => progress(u) - remaining(u), phase, sweep: (u: number) => (calm ? 0 : 0.46 * u) };
+    // Twin faceted glass tracks under the left and right wheels, bridged by a flat glass strip on the floor.
     fx.shape(fusedTrack, {
       name: 'glass', dur: fx.duration, color: 'primary', color2: 'secondary', color3: 'accent',
-      pos: u => [contact(u) - distance * remaining(u) / 2, -0.75 * slab(u)],
-      size: [u => 1.16 * distance * remaining(u) / 2, slab],
-      p: { count: facets, span: remaining, offset: u => progress(u) - remaining(u), phase, sweep: u => calm ? 0 : 0.46 * u },
+      facing: 'floor',
+      pos: u => [glassX(u), -0.02, 0],
+      size: [glassHalf, u => trackZ * (remaining(u) > 0.01 ? 1.16 : 0)],
+      p: trackParams,
     });
-    fx.shape(surveyRover, {
-      name: 'rover', dur: fx.duration, color: 'primary', color2: 'secondary', color3: 'accent',
-      size: body, pos: u => [contact(u) + 0.605 * body(u), 0.65 * body(u)],
-      p: { mast, phase, roll: u => distance * progress(u) / (0.248 * chassis) },
+    for (const side of [-1, 1] as const) {
+      fx.shape(fusedTrack, {
+        name: 'glass', dur: fx.duration, color: 'primary', color2: 'secondary', color3: 'accent',
+        facing: 'upright',
+        pos: u => [glassX(u), -0.75 * slab(u), side * trackZ],
+        size: [glassHalf, slab],
+        p: trackParams,
+      });
+    }
+    // Twin rover wheel/chassis sides bridged by a deck beam; only the near side carries the single camera mast and aerial.
+    const roverX = (u: number) => contact(u) + 0.605 * body(u);
+    const roverParams = { mast, phase, roll: (u: number) => distance * progress(u) / (0.248 * chassis) };
+    fx.ribbon({
+      name: 'rover', dur: fx.duration * (crossing + 0.14), segments: 6,
+      path: (s, u) => {
+        const uu = u * (crossing + 0.14);
+        return [roverX(uu) + (s - 0.5) * 1.48 * body(uu), 0.65 * body(uu), 0];
+      },
+      taper: () => 1,
+      width: u => 0.36 * body(u * (crossing + 0.14)),
+      alpha: u => (body(u * (crossing + 0.14)) > 0.01 ? Math.min(1, body(u * (crossing + 0.14)) / chassis) : 0),
+      color: 'secondary', glow: 0,
     });
+    for (const side of [-1, 1] as const) {
+      fx.shape(surveyRover, {
+        name: 'rover', dur: fx.duration, color: 'primary', color2: 'secondary', color3: 'accent',
+        facing: 'upright',
+        size: body, pos: u => [roverX(u), 0.65 * body(u), side * bodyZ(u)],
+        p: { ...roverParams, far: side < 0 ? 1 : 0 },
+      });
+    }
     fx.shape(glassStar, {
       name: 'fusion', dur: fx.duration, color: 'accent', color2: 'core', glow: 0.46,
       size: u => body(u) * power * (calm ? 0.2 : 0.35 + 0.06 * Math.cos(28 * u + phase)),
-      pos: u => [contact(u) - 0.13 * body(u), 0.025], rot: -0.42,
+      pos: u => [contact(u) - 0.13 * body(u), 0.025, bodyZ(u)], rot: -0.42,
     });
     const n = Math.max(2, Math.round(glints * power));
     for (let i = 0; i < n; i++) {
       const along = (i + fx.rand.range(0.24, 0.76)) / n;
       const radius = sparkle * fx.rand.range(0.75, 1.22) * (calm ? 0.66 : 1);
       const at = (calm ? 0.22 : 0.12) + along * (calm ? 0.3 : crossing * 0.79);
+      const zSide = i % 2 ? 1 : -1;
       fx.shape(glassStar, {
         name: 'glints', at: at * fx.duration, dur: fx.duration * (calm ? 0.32 : 0.19),
-        pos: [start + along * distance, -depth * fx.rand.range(0.05, 0.47)],
+        pos: [start + along * distance, -depth * fx.rand.range(0.05, 0.47), zSide * trackZ * 1.05],
         size: u => radius * Math.sin(Math.PI * u) ** 2, rot: fx.rand.range(-0.28, 0.28),
         color: 'accent', color2: 'core', glow: 0.32,
       });

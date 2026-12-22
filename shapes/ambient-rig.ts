@@ -137,3 +137,106 @@ vec4 shape(vec2 uv) {
   return vec4(inked(col, dBody), a);
 }`,
 });
+
+export type JacketSolid = { kind: 'custom'; positions: readonly number[]; indices: readonly number[] };
+
+/** Solid 3D 4-legged steel jacket with bays, X-braces, deck, cabin, flare boom and beacon (XY upright, Z depth). */
+export function jacketSolid(w: number, thick: number, bays: number): JacketSolid {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const add = (x: number, y: number, z: number) => {
+    const idx = positions.length / 3;
+    positions.push(x, y, z);
+    return idx;
+  };
+  const quad = (
+    a: [number, number, number],
+    b: [number, number, number],
+    c: [number, number, number],
+    d: [number, number, number],
+    nx: number, ny: number, nz: number,
+  ) => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+    const i0 = add(a[0], a[1], a[2]), i1 = add(b[0], b[1], b[2]);
+    const i2 = add(c[0], c[1], c[2]), i3 = add(d[0], d[1], d[2]);
+    if (cx * nx + cy * ny + cz * nz >= 0) indices.push(i0, i1, i2, i0, i2, i3);
+    else indices.push(i0, i2, i1, i0, i3, i2);
+  };
+  const box = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => {
+    quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], 0, 0, 1);
+    quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], 0, 0, -1);
+    quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], 1, 0, 0);
+    quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], -1, 0, 0);
+    quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], 0, 1, 0);
+    quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], 0, -1, 0);
+  };
+  const beam = (p0: [number, number, number], p1: [number, number, number], r: number) => {
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2];
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const tx = dx / len, ty = dy / len, tz = dz / len;
+    const rx = Math.abs(ty) < 0.9 ? 0 : 1, ry = Math.abs(ty) < 0.9 ? 1 : 0;
+    let ux = ty * 0 - tz * ry, uy = tz * rx - tx * 0, uz = tx * ry - ty * rx;
+    const ul = Math.hypot(ux, uy, uz) || 1;
+    ux /= ul; uy /= ul; uz /= ul;
+    const vx = ty * uz - tz * uy, vy = tz * ux - tx * uz, vz = tx * uy - ty * ux;
+    const ring = (p: [number, number, number]): [number, number, number][] => [
+      [p[0] + ux * r, p[1] + uy * r, p[2] + uz * r],
+      [p[0] + vx * r, p[1] + vy * r, p[2] + vz * r],
+      [p[0] - ux * r, p[1] - uy * r, p[2] - uz * r],
+      [p[0] - vx * r, p[1] - vy * r, p[2] - vz * r],
+    ];
+    const r0 = ring(p0), r1 = ring(p1);
+    for (let i = 0; i < 4; i++) {
+      const k = (i + 1) % 4;
+      const mx = (r0[i]![0] + r0[k]![0] + r1[i]![0] + r1[k]![0]) * 0.25 - (p0[0] + p1[0]) * 0.5;
+      const my = (r0[i]![1] + r0[k]![1] + r1[i]![1] + r1[k]![1]) * 0.25 - (p0[1] + p1[1]) * 0.5;
+      const mz = (r0[i]![2] + r0[k]![2] + r1[i]![2] + r1[k]![2]) * 0.25 - (p0[2] + p1[2]) * 0.5;
+      quad(r0[i]!, r0[k]!, r1[k]!, r1[i]!, mx, my, mz);
+    }
+    quad(r0[3]!, r0[2]!, r0[1]!, r0[0]!, -tx, -ty, -tz);
+    quad(r1[0]!, r1[1]!, r1[2]!, r1[3]!, tx, ty, tz);
+  };
+
+  const y0 = JACKET_FOOT;
+  const y1 = JACKET_TOP;
+  const n = Math.min(6, Math.max(1, Math.round(bays)));
+  const bayH = (y1 - y0) / n;
+  const t = Math.max(thick, 0.012);
+  const depthRatio = 0.72;
+  const legAt = (y: number) => w * (1 - 0.14 * (y + 0.85) / 1.7);
+  const corners = (y: number): [number, number, number][] => {
+    const x = legAt(y), z = x * depthRatio;
+    return [[-x, y, z], [x, y, z], [x, y, -z], [-x, y, -z]];
+  };
+
+  // Four battered corner legs.
+  const foot = corners(y0), top = corners(y1);
+  for (let c = 0; c < 4; c++) beam(foot[c]!, top[c]!, t * 1.35);
+
+  // Horizontal perimeter rungs and X-braces across all four tower faces.
+  for (let k = 0; k < n; k++) {
+    const ya = y0 + bayH * k;
+    const yb = ya + bayH;
+    const ca = corners(ya), cb = corners(yb);
+    for (let f = 0; f < 4; f++) {
+      const g = (f + 1) % 4;
+      if (k === 0) beam(ca[f]!, ca[g]!, t * 0.92);
+      beam(cb[f]!, cb[g]!, t * 0.92);
+      beam(ca[f]!, cb[g]!, t * 0.82);
+      beam(ca[g]!, cb[f]!, t * 0.82);
+    }
+  }
+
+  // Deck slab, cabin, angled flare boom and beacon.
+  const deckW = w * 1.3;
+  const deckD = deckW * 0.62;
+  box(-deckW, deckW, y1, y1 + 0.1, -deckD, deckD);
+  box(-deckW * 0.8, -deckW * 0.1, y1 + 0.1, y1 + 0.24, -deckD * 0.58, deckD * 0.58);
+  beam([deckW * 0.55, y1 + 0.1, 0], [deckW * 0.55 + 0.108, y1 + 0.34, 0], t * 0.9);
+  const bx = deckW * 0.55 + 0.11, by = y1 + 0.36, br = 0.032;
+  box(bx - br, bx + br, by - br, by + br, -br, br);
+
+  return { kind: 'custom', positions, indices };
+}

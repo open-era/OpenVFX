@@ -1,5 +1,122 @@
 import { defineShape } from '../core/define.ts';
 
+type V3 = [number, number, number];
+
+function addTubeAlong(
+  pos: number[],
+  idx: number[],
+  p0: V3,
+  p1: V3,
+  r0: number,
+  r1: number,
+  segs: number,
+): void {
+  const dx = p1[0] - p0[0];
+  const dy = p1[1] - p0[1];
+  const dz = p1[2] - p0[2];
+  const len = Math.hypot(dx, dy, dz) || 1;
+  const tx = dx / len;
+  const ty = dy / len;
+  const tz = dz / len;
+  const rx = Math.abs(tx) < 0.9 ? 1 : 0;
+  const ry = Math.abs(tx) < 0.9 ? 0 : 1;
+  let ux = ry * tz;
+  let uy = -rx * tz;
+  let uz = rx * ty - ry * tx;
+  const ul = Math.hypot(ux, uy, uz) || 1;
+  ux /= ul; uy /= ul; uz /= ul;
+  const vx = ty * uz - tz * uy;
+  const vy = tz * ux - tx * uz;
+  const vz = tx * uy - ty * ux;
+  const a: number[] = [];
+  const b: number[] = [];
+  for (let i = 0; i < segs; i++) {
+    const ang = (i * Math.PI * 2) / segs;
+    const ca = Math.cos(ang);
+    const sa = Math.sin(ang);
+    a.push(pos.length / 3);
+    pos.push(p0[0] + r0 * (ux * ca + vx * sa), p0[1] + r0 * (uy * ca + vy * sa), p0[2] + r0 * (uz * ca + vz * sa));
+  }
+  for (let i = 0; i < segs; i++) {
+    const ang = (i * Math.PI * 2) / segs;
+    const ca = Math.cos(ang);
+    const sa = Math.sin(ang);
+    b.push(pos.length / 3);
+    pos.push(p1[0] + r1 * (ux * ca + vx * sa), p1[1] + r1 * (uy * ca + vy * sa), p1[2] + r1 * (uz * ca + vz * sa));
+  }
+  for (let i = 0; i < segs; i++) {
+    const k = (i + 1) % segs;
+    idx.push(a[i]!, b[i]!, b[k]!, a[i]!, b[k]!, a[k]!);
+  }
+  const c0 = pos.length / 3;
+  pos.push(p0[0], p0[1], p0[2]);
+  for (let i = 0; i < segs; i++) idx.push(c0, a[i]!, a[(i + 1) % segs]!);
+  const c1 = pos.length / 3;
+  pos.push(p1[0], p1[1], p1[2]);
+  for (let i = 0; i < segs; i++) idx.push(c1, b[(i + 1) % segs]!, b[i]!);
+}
+
+/** Fluted rubber brayer drum cylinder oriented along Y (away) with raised end collars so `tilt` rolls it cleanly along +X. */
+export function makeRollerDrumSolid(drumR: number, drumHalfL: number) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const segs = 14;
+  const ys = [-drumHalfL, -drumHalfL * 0.86, -drumHalfL * 0.78, drumHalfL * 0.78, drumHalfL * 0.86, drumHalfL];
+  const rs = [drumR * 0.92, drumR * 1.04, drumR * 0.96, drumR * 0.955, drumR * 1.032, drumR * 0.915];
+  const rings: number[][] = [];
+  for (let r = 0; r < ys.length; r++) {
+    const y = ys[r]!;
+    const rad = rs[r]!;
+    const ring: number[] = [];
+    for (let i = 0; i < segs; i++) {
+      const a = (i * Math.PI * 2) / segs;
+      const flute = r >= 2 && r <= 3 ? (i % 2 === 0 ? 1.03 : 0.95) : 1;
+      ring.push(pos.length / 3);
+      pos.push(Math.cos(a) * rad * flute, y, Math.sin(a) * rad * flute);
+    }
+    rings.push(ring);
+  }
+  for (let r = 0; r < rings.length - 1; r++) {
+    const a = rings[r]!;
+    const b = rings[r + 1]!;
+    for (let i = 0; i < segs; i++) {
+      const k = (i + 1) % segs;
+      idx.push(a[i]!, a[k]!, b[k]!, a[i]!, b[k]!, b[i]!);
+    }
+  }
+  const c0 = pos.length / 3;
+  pos.push(0, ys[0]!, 0);
+  const f = rings[0]!;
+  for (let i = 0; i < segs; i++) idx.push(c0, f[(i + 1) % segs]!, f[i]!);
+  const c1 = pos.length / 3;
+  pos.push(0, ys[ys.length - 1]!, 0);
+  const l = rings[rings.length - 1]!;
+  for (let i = 0; i < segs; i++) idx.push(c1, l[i]!, l[(i + 1) % segs]!);
+  return { kind: 'custom' as const, positions: pos, indices: idx };
+}
+
+/** Steel yoke fork straddling both drum ends and rising into a turned wooden brayer handle. */
+export function makeRollerHandleSolid(drumHalfL: number, hs: number) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const yEnd = drumHalfL + 0.055;
+  const elbow: V3 = [-0.35 * hs, 0, 0.62 * hs];
+  const tip: V3 = [-0.42 * hs, 0, 1.38 * hs];
+  const gripR = 0.068 + 0.05 * hs;
+  // Twin steel axle hubs and yoke arms converging behind the drum (tiny radial offset keeps hull non-degenerate).
+  for (const side of [-1, 1] as const) {
+    const k = side > 0 ? 1 : 0.985;
+    addTubeAlong(pos, idx, [0, side * drumHalfL * 0.94, 0], [0, side * yEnd, 0], 0.075 * k, 0.075 * k, 6);
+    addTubeAlong(pos, idx, [0, side * yEnd, 0], [elbow[0] * 0.65, side * yEnd * 0.72, elbow[2] * 0.58], 0.042 * k, 0.04 * k, 6);
+    addTubeAlong(pos, idx, [elbow[0] * 0.65, side * yEnd * 0.72, elbow[2] * 0.58], elbow, 0.04 * k, 0.042 * k, 6);
+  }
+  // Turned grip rising from the yoke elbow.
+  const mid: V3 = [elbow[0] * 0.5 + tip[0] * 0.5, 0, elbow[2] * 0.5 + tip[2] * 0.5];
+  addTubeAlong(pos, idx, elbow, mid, gripR * 0.78, gripR * 1.05, 8);
+  addTubeAlong(pos, idx, mid, tip, gripR * 1.05, gripR * 0.86, 8);
+  return { kind: 'custom' as const, positions: pos, indices: idx };
+}
+
 // Shared helpers for the ink roller smear family. Distances are in effect units (q = uv * SIZE); coverage
 // helpers take world distances and the quad's half-height, so the edge softness and the ink outline stay the
 // same size on the wide strip and on the small roller quad.

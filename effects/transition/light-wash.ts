@@ -112,6 +112,8 @@ export default defineEffect({
   id: 'transition.light-wash',
   title: 'Light wash',
   category: 'transition',
+  kind: 'wash',
+  objects: [],
   use: 'Flood the screen smoothly with light from a focal point for a teleport, dream sequence or revival; swap scenes on the "covered" signal.',
   find: {
     en: ['light wash', 'whiteout transition', 'light transition', 'bloom transition', 'teleport transition', 'dream transition', 'revival flash', 'radiant wipe'],
@@ -160,6 +162,20 @@ export default defineEffect({
       about: 'A brisk, clean light wipe at nearly twice the speed, with a brief hold and no outer wave crest.',
       speed: 1.75,
       params: { hold: 0.08, feather: 0.4, rays: 4, rim: 0 },
+    },
+    snowFlash: {
+      about: 'A brief pale ice-white lightning flash that spreads as bright rays and a glowing ring, lighting the scene without covering it.',
+      colors: ['#b8e6ff', '#1452e0', '#3f8cff'],
+      speed: 1.35,
+      params: { hold: 0.05, balance: 0.45, curve: 1.2, feather: 0.15, rays: 10, rim: 0.36 },
+      parts: { wash: { off: true } },
+    },
+    amberGong: {
+      about: 'A warm amber light wave and broad golden sunbeams spreading outward from a gong strike, lighting the camp without covering it.',
+      colors: ['#ffbf00', '#c26700', '#ffd34d'],
+      speed: 1.15,
+      params: { hold: 0.14, balance: 0.55, curve: 1.6, feather: 0.4, rays: 12, rim: 0.42 },
+      parts: { wash: { off: true } },
     },
   },
   build(fx) {

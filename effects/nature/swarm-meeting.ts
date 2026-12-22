@@ -33,6 +33,7 @@ export default defineEffect({
     monarchs: { about: 'Large copper and blue wings drift together in a leisurely turn.', colors: ['#ff882f', '#43204c', '#2bc8ff'], speed: 0.72, params: { count: 3, size: 0.37, flutter: 2.5 } },
     midges: { about: 'A dense flight of tiny midges knots quickly around the center.', speed: 1.32, params: { count: 7, size: 0.21, curl: 5, pollen: 34 } },
     orchard: { about: 'Wide rose and lime flights cross through a shower of pollen.', colors: ['#ff5092', '#66418e', '#b7ee35'], params: { radius: 1.1, distance: 2.64, pollen: 38, curl: 1.5 } },
+    starClouds: { about: 'Two dense clouds of tiny starlike points glow and drift together, then wheel away as one.', colors: ['#1f7fff', '#9b2dff', '#ff9d00'], speed: 0.82, intensity: 1.45, density: 1.6, glow: 2.4, particleSize: 2.3, shapes: { mote: 'star' }, params: { count: 7, size: 0.2, radius: 1.12, distance: 2.4, curl: 2.6, pollen: 38, flutter: 4 } },
   },
   build: flight(false),
   reduced: flight(true),

@@ -16,7 +16,7 @@ export default defineEffect({
   duration: 1.25,
   extent: 1.75,
   extentMax: 2.25,
-  kind: 'rings',
+  kind: 'deform',
   objects: [],
   elemental: true,
   params: {
@@ -32,6 +32,8 @@ export default defineEffect({
     clay: { about: 'A slow heavy bulge in red clay with very little spatter.', colors: ['#bb6036', '#632e20', '#f8b965', '#ffebcb'], params: { height: 1.17, girth: 1.1, count: 9, swell: 0.54, width: 0.24 } },
     bog: { about: 'A squat peat mound displaces a wide ragged ripple in dark water.', colors: ['#8c793e', '#403124', '#b7ad63', '#fff4bc'], params: { height: 0.6, radius: 1.92, ridges: 10, width: 0.14 } },
     quicksand: { about: 'A sandy blister breaks quickly into a shower of fine ochre grains.', colors: ['#d59740', '#854720', '#ffdb88'], speed: 1.32, params: { girth: 0.67, count: 35, swell: 0.31, ridges: 5, width: 0.1 } },
+    dirtMound: { about: 'A loose mound of dry brown dirt heaves up and crumbles into tumbling clods.', colors: ['#936b45', '#503724', '#cfa871', '#f6e6c2'], params: { height: 0.92, girth: 0.8, radius: 1.12, width: 0.14, swell: 0.5, count: 36, ridges: 6 } },
+    redPaint: { about: 'A thick layer of bright red paint swells over a clay base and settles into slow glossy ripples.', colors: ['#ef2a20', '#8c563b', '#ff9a7a', '#ffe8d8'], params: { height: 1.24, girth: 1.09, radius: 1.38, width: 0.23, swell: 0.55, count: 8, ridges: 6 } },
   },
   build(fx) {
     const { radius, width, height, girth, swell, count, ridges } = fx.p as Record<'radius' | 'width' | 'height' | 'girth' | 'swell' | 'count' | 'ridges', number>;

@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const galleyLocker = defineShape({
   name: 'galley-locker',
   about: 'Rolled metal surround, a recessed shelf of plates and a pair of handled cups.',
-  params: { shelf: 0, stack: 0.3, open: 0 },
+  params: { shelf: 0, stack: 0.3, open: 0, part: 0 },
   glsl: `float boxG(vec2 q, vec2 b, float r) {
   vec2 v = abs(q) - b + r;
   return length(max(v, 0.0)) + min(max(v.x, v.y), 0.0) - r;
@@ -25,6 +25,8 @@ vec4 shape(vec2 coords) {
   inside = mix(inside, mix(c1, c2, 0.68), fillw(max(plate, max(-h, h - p_stack)), 0.08));
   inside = mix(inside, c1, fillw(abs(uv.y - p_shelf) - 0.043, 0.14));
   inside = mix(inside, c2, fillw(abs(uv.y - p_shelf - 0.025) - 0.014, 0.05));
+  if (p_part > 0.5 && p_part < 1.5) return vec4(inside, fillw(well - 0.03, 0.25));
+  if (p_part > 1.5) return vec4(inked(frame, edge * 1.8), fillw(edge, 0.25) * (1.0 - fillw(well + 0.01, 0.2)));
   vec3 paint = mix(frame, inside, fillw(well, 0.3));
   return vec4(inked(paint, edge * 1.8), fillw(edge, 0.25));
 }`,

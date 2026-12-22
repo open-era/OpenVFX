@@ -65,7 +65,7 @@ export default defineEffect({
   extent: 3.2,
   extentMax: 4.4,
   kind: 'reflect',
-  objects: ['sea', 'sun'],
+  objects: [],
   params: {
     span: { default: 3, min: 2, max: 4.2, about: 'Half the width of the seascape in units.' },
     depth: { default: 1, min: 0.68, max: 1.16, about: 'Vertical stretch of the sea from horizon to foreground.' },
@@ -91,6 +91,13 @@ export default defineEffect({
       about: 'Broad copper ripples catch the last golden light of the evening.',
       colors: ['#e5604e', '#5a2859', '#ffac50', '#fff7b3'],
       params: { waves: 7, depth: 0.78, band: 0.52, crossing: 0.6 },
+    },
+    duskFade: {
+      about: 'A cold violet-blue sea slowly darkens as its last dim glimmers fade out.',
+      colors: ['#4a6496', '#0e1834', '#847cba', '#cbc4e4'], speed: 0.56,
+      brightness: 0.85, glow: 0.55,
+      params: { swell: 0.38, waves: 8, depth: 0.84, band: 0.3, crossing: 0.6 },
+      parts: { sun: { opacity: 0.32 }, reflections: { opacity: 0.52 } },
     },
   },
   build: fx => seascape(fx, false),

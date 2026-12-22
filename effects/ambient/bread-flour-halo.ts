@@ -53,11 +53,24 @@ export default defineEffect({
     const phase = fx.rand.angle();
     const grainSize = grain * k / Math.sqrt(fx.look.chunk);
     const leave = (t: number) => 1 - smooth((t - 1.88) / 0.43);
-    fx.shape(scoredLoaf, {
-      name: 'loaf', dur: duration, size: u => r * ease.outCubic(Math.min(1, u / 0.09)) * leave(u * duration),
-      color: fx.recoloured('loaf') ? 'primary' : 'gold', color2: 'secondary', color3: fx.recoloured('loaf') ? 'accent' : 'core', glow: 0,
-      p: { scoring, toast, grain: fx.rand.range(1, 12) },
-    });
+    const grainSeed = fx.rand.range(1, 12);
+    // Sculpt the loaf back across 7 tight upright slices with the crisp scored face at z=0.
+    for (let slice = -6; slice <= 0; slice += 1) {
+      const t = slice / 6;
+      const sx = Math.sqrt(1 - 0.34 * t * t);
+      const sy = Math.sqrt(1 - 0.44 * t * t);
+      const z = slice * 0.07 * r;
+      fx.shape(scoredLoaf, {
+        name: 'loaf', facing: 'upright', dur: duration,
+        pos: u => [0, 0, z * leave(u * duration)],
+        size: [
+          u => r * sx * ease.outCubic(Math.min(1, u / 0.09)) * leave(u * duration),
+          u => r * sy * ease.outCubic(Math.min(1, u / 0.09)) * leave(u * duration),
+        ],
+        color: fx.recoloured('loaf') ? 'primary' : 'gold', color2: 'secondary', color3: fx.recoloured('loaf') ? 'accent' : 'core', glow: 0,
+        p: { scoring: slice === 0 ? scoring : scoring * (1 - 0.14 * Math.abs(slice)), toast, grain: grainSeed },
+      });
+    }
 
     // Keep the depth of each sifted grain: the far edge stops higher on the dome than the near edge.
     for (const fine of [false, true]) {

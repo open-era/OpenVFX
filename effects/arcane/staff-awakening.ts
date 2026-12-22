@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { staffGroundGlow, wakingStaffDepth } from '../../shapes/arcane-staff-awakening-depth.ts';
+import { staffGroundGlow, wakingStaffDepth, wakingStaffSolid } from '../../shapes/arcane-staff-awakening-depth.ts';
 
 function step(a: number, b: number, u: number) {
   const t = Math.min(1, Math.max(0, (u - a) / (b - a)));
@@ -65,21 +65,29 @@ export default defineEffect({
     const heat = (u: number) => step(0.14, warmup + 0.04, u);
     const crownLight = (u: number) => ignite(u) * (1 - 0.58 * step(warmup + 0.12, 0.85, u));
     const at = (u: number): [number, number] => [0, CY * k * sizeScale(u)];
+    const atZ = (zOff: number) => (u: number): [number, number, number] => [0, CY * k * sizeScale(u), zOff * k * sizeScale(u)];
     const body = { tilt, yaw, base: baseY, origin: CY, shaft, gem, heat };
-    fx.shape(wakingStaffDepth, {
-      name: 'staff', dur: DUR, pos: at, size, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { ...body, layer: 0, bloom: 0 },
+    fx.mesh({
+      name: 'staff', dur: DUR, geometry: wakingStaffSolid(shaft, gem),
+      size: (u: number) => k * sizeScale(u),
+      pos: (u: number): [number, number, number] => [0, 0, baseY(u) * k * sizeScale(u)],
+      tilt,
+      color: 'primary', color2: 'secondary', color3: 'accent', rim: 0.45, emissive: 0.14,
+      fallback: {
+        shape: wakingStaffDepth,
+        spec: { dur: DUR, pos: at, size, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...body, layer: 0, bloom: 0 } },
+      },
     });
     fx.shape(wakingStaffDepth, {
-      name: 'inlay', dur: DUR, pos: at, size, color: 'core', color2: 'primary', glow: 0.55,
+      name: 'inlay', dur: DUR, pos: atZ(shaft * 1.45), facing: 'upright', size, color: 'core', color2: 'primary', glow: 0.55,
       p: { ...body, layer: 1, bloom: 0 },
     });
     fx.shape(wakingStaffDepth, {
-      name: 'radiance', dur: DUR, pos: at, size, color: 'accent', color2: 'primary', glow: 0.78,
+      name: 'radiance', dur: DUR, pos: atZ(gem * 0.78), facing: 'upright', size, color: 'accent', color2: 'primary', glow: 0.78,
       p: { ...body, layer: 3, bloom: crownLight },
     });
     fx.shape(wakingStaffDepth, {
-      name: 'crystalLight', dur: DUR, pos: at, size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.35,
+      name: 'crystalLight', dur: DUR, pos: atZ(gem * 0.74), facing: 'upright', size, color: 'accent', color2: 'primary', color3: 'core', glow: 0.35,
       p: { ...body, layer: 2, bloom: ignite },
     });
     // The floor mark under the staff foot: a contact shadow while it rests, then a pool of grip warmth and crown

@@ -17,12 +17,14 @@ function instruments(calm: boolean) {
     const close = { size: keys([0, 1], [0.12, 1], [0.64, 0.14], [0.76, 0], [1, 0]) };
 
     fx.shape(cockpitTrack, {
-      name: 'orbit', size: orbit / 0.8, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'orbit', size: orbit / 0.8, facing: 'upright', pos: [0, 0, -0.16 * orbit],
+      color: 'secondary', color2: 'primary', color3: 'accent',
       p: { count: n, angle: course, width: trackWidth }, glow: 0.16,
       close: { size: keys([0, 1], [0.18, 0.96], [0.56, 0.25], [0.69, 0], [1, 0]) },
     });
     fx.shape(flightReference, {
-      name: 'horizon', size: orbit * 0.49, color: 'primary', color2: 'accent', color3: 'core',
+      name: 'horizon', size: orbit * 0.49, facing: 'upright', pos: [0, 0, 0.26 * orbit],
+      color: 'primary', color2: 'accent', color3: 'core',
       p: { bank: u => bank * (calm ? 0.12 : 1) * Math.sin(TAU * u + phase) },
       close: { size: keys([0, 1], [0.12, 0.9], [0.45, 0], [1, 0]) },
     });
@@ -32,9 +34,13 @@ function instruments(calm: boolean) {
       const seed = fx.rand.range(0, TAU);
       const bias = fx.rand.range(-0.34, 0.34);
       const rate = Math.round(cycles) + i % 2;
-      const pos = (u: number) => {
+      const dialPos = (u: number): [number, number, number] => {
         const a = course(u) + offset;
-        return [orbit * Math.cos(a), orbit * Math.sin(a)] as const;
+        return [orbit * Math.cos(a), orbit * Math.sin(a), 0.04 * orbit];
+      };
+      const needlePos = (u: number): [number, number, number] => {
+        const a = course(u) + offset;
+        return [orbit * Math.cos(a), orbit * Math.sin(a), 0.04 * orbit + 0.18 * face];
       };
       const reading = (u: number) => {
         const t = TAU * rate * u + seed;
@@ -42,12 +48,12 @@ function instruments(calm: boolean) {
         return bias + sweep * (calm ? 0.08 * travel + 0.55 * Math.sin(seed) : travel);
       };
       fx.shape(cockpitGauge, {
-        name: 'dials', pos, size: face, color: 'primary', color2: 'secondary', color3: 'accent',
+        name: 'dials', pos: dialPos, facing: 'upright', size: face, color: 'primary', color2: 'secondary', color3: 'accent',
         p: { divisions: Math.round(divisions) + (i % 2) * 2, limit: 1.05 + 0.19 * (i % 3),
           readout: u => 0.5 + reading(u) / 4.7 }, close, glow: 0,
       });
       fx.shape(cockpitPointer, {
-        name: 'needles', pos, size: face, rot: u => -reading(u),
+        name: 'needles', pos: needlePos, facing: 'upright', size: face, rot: u => -reading(u),
         color: 'accent', color2: 'primary', color3: 'core', p: { length: 0.67 }, close, glow: 0.1,
       });
     }

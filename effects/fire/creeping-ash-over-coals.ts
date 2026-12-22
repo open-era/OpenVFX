@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 3.6,
   extent: 2.1,
   extentMax: 2.8,
-  kind: 'sweep',
+  kind: 'creep',
   objects: ['coals'],
   elemental: true,
   params: {
@@ -31,6 +31,13 @@ export default defineEffect({
     forge: { about: 'Cover a broad, fiercely glowing forge with fine clinker.', params: { radius: 2.5, heat: 1.45, grain: 5.2, flakes: 45 }, colors: ['#fa5924', '#721f14', '#ffc747'] },
     lastCoal: { about: 'Leave only a small knot of cooling charcoal with a few flecks of ash.', params: { radius: 1.35, grain: 2.4, flakes: 9, heat: 0.72 }, speed: 0.76 },
     gust: { about: 'Sweep a ragged tongue of ash quickly across a shallow grate.', params: { depth: 0.46, spreadTime: 0.49, roughness: 0.62, flakes: 50 }, speed: 1.3 },
+    sandstorm: {
+      about: 'Blow a dense veil of pale sand across the coals, dimming the embers beneath.',
+      params: { radius: 2.15, depth: 0.62, heat: 0.6, roughness: 0.42, spreadTime: 0.6, flakes: 52 },
+      colors: ['#e8b96a', '#7c4e26', '#fff0c0'],
+      speed: 1.5,
+      parts: { flakes: { colors: ['#ffe9b0', '#e6b264', '#fff6dc'], density: 1.6, size: 1.45 } },
+    },
   },
   build(fx) {
     const { radius, depth, grain, heat, roughness, spreadTime, flakes } = fx.p as Record<

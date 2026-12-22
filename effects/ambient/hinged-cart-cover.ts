@@ -1,8 +1,11 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/types.ts';
 import { disc } from '../../shapes/basic.ts';
 import { cartBin, cartLid, cartWheel } from '../../shapes/hinged-cart-cover.ts';
 
 const phase = (u: number) => Math.max(0, Math.min(1, u));
+const CART_HEIGHT = 1.35;
+const CART_INSET = CART_HEIGHT * (2 - Math.sqrt(3));
 
 export default defineEffect({
   id: 'ambient.hinged-cart-cover',
@@ -14,7 +17,7 @@ export default defineEffect({
     zh: ['手推车翻盖打开', '掀开小车盖子', '餐车铰链盖抬起', '摊车开盖'],
   },
   events: ['chest.open'],
-  timing: 'once', duration: 1.8, extent: 1.89, extentMax: 2.22, center: [-0.24, 0.22],
+  timing: 'once', duration: 1.8, extent: 1.89, extentMax: 2.22, center: [-0.24, CART_HEIGHT + 0.22],
   kind: 'peel', objects: ['cart', 'wheels'],
   params: {
     span: { default: 1, min: 0.8, max: 1.13, about: 'Length of the cart and its matching cover.' },
@@ -45,23 +48,55 @@ export default defineEffect({
       const stop = phase((dur*u - start - liftTime) / 0.3);
       return angle * (ease.smooth(t) + 0.046 * Math.sin(stop * Math.PI * 2) * (1 - stop));
     };
-    const size = (u: number) => (0.88 + 0.12 * Math.sqrt(fx.intensity)) *
-      ease.outCubic(phase(u / 0.105)) * ease.smooth(phase((0.94 - u) / 0.22));
+    const full = (u: number) => ease.outCubic(phase(u / 0.105)) * ease.smooth(phase((0.94 - u) / 0.22));
+    const size = (u: number) => (0.88 + 0.12 * Math.sqrt(fx.intensity)) * full(u);
     const pin = -1.025 * span;
-    fx.shape(cartBin, {
-      name: 'cart', dur, pos: u => [-0.2 * span * size(u), -0.39 * size(u)],
-      size: [u => 1.5 * span * size(u), u => 0.75 * size(u)],
-      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { depth, ribs: Math.round(ribs) },
-    });
-    for (const side of [-1, 1]) {
-      fx.shape(cartWheel, {
-        name: 'wheels', dur, pos: u => [side * 0.65 * span * size(u), -(depth + 0.13) * size(u)],
-        size: u => wheel * size(u), color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
-        p: { phase: side * offset },
+    const halfD = 0.36 * span;
+    const wheelZ = halfD + 0.045;
+    const tubOutline: readonly Vec2[] = [
+      [-0.84 * span, -depth - 0.04],
+      [0.84 * span, -depth - 0.04],
+      [0.96 * span, -0.09],
+      [-0.96 * span, -0.09],
+    ];
+    const lidOutline: readonly Vec2[] = [
+      [0.04 * span, -0.02],
+      [2.16 * span, -0.02],
+      [2.16 * span, 0.11],
+      [0.04 * span, 0.11],
+    ];
+    const drawWheels = (fz: number) => {
+      for (const side of [-1, 1] as const) {
+        fx.shape(cartWheel, {
+          name: 'wheels', dur, facing: 'upright',
+          pos: u => [side * 0.65 * span * size(u), CART_HEIGHT - (depth + 0.13) * size(u), fz * size(u) - CART_INSET],
+          size: u => wheel * size(u), color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+          p: { phase: side * offset },
+        });
+      }
+    };
+    const drawBin = (fz: number) => {
+      fx.shape(cartBin, {
+        name: 'cart', dur, facing: 'upright',
+        pos: u => [-0.2 * span * size(u), CART_HEIGHT - 0.39 * size(u), fz * size(u) - CART_INSET],
+        size: [u => 1.5 * span * size(u), u => 0.75 * size(u)],
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { depth, ribs: Math.round(ribs) },
       });
-    }
-    // Two equal links fold flat along the rim when the cover is shut.
+    };
+    // Paint back-to-front so rear wheels tuck cleanly behind the solid cart tub under depthWrite:false.
+    drawWheels(-wheelZ);
+    drawBin(-halfD);
+    fx.mesh({
+      name: 'cart', fallback: 'none',
+      geometry: { kind: 'extrude', outline: tubOutline, depth: halfD * 1.94, bevel: 0.05 },
+      pos: [0, CART_INSET, CART_HEIGHT], rot: 0, tilt: 0, variation: 0, size,
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      rim: 0.45, emissive: fx.look.solid > 0 ? 0.02 : 0.05,
+    });
+    drawBin(halfD);
+    drawWheels(wheelZ);
+    // Two equal links fold flat along the rim when the cover is shut, mirrored on front and back.
     const joint = (u: number, index: number): [number, number] => {
       const half = turn(u) * 0.5;
       const reach = 0.66 * span;
@@ -72,34 +107,59 @@ export default defineEffect({
       const radius = index === 1 ? r : reach;
       return [(pin + radius * Math.cos(a)) * size(u), radius * Math.sin(a) * size(u)];
     };
-    for (const link of [0, 1]) {
-      fx.ribbon({
-        name: 'stay', dur, segments: 3, width: u => 0.075 * size(u), taper: () => 1,
-        color: link === 0 ? 'secondary' : 'primary', glow: 0,
-        alpha: u => ease.smooth(phase((0.94 - u) / 0.22)),
-        path: (s, u) => {
-          const [x, y] = joint(u, link);
-          const [endX, endY] = joint(u, link + 1);
-          return [x + (endX - x) * s, y + (endY - y) * s];
-        },
+    const drawStay = (fz: number) => {
+      for (const link of [0, 1]) {
+        fx.ribbon({
+          name: 'stay', dur, segments: 3, width: u => 0.075 * size(u), taper: () => 1,
+          color: link === 0 ? 'secondary' : 'primary', glow: 0,
+          alpha: u => ease.smooth(phase((0.94 - u) / 0.22)),
+          path: (s, u): Vec3 => {
+            const [x, y] = joint(u, link);
+            const [endX, endY] = joint(u, link + 1);
+            return [x + (endX - x) * s, CART_HEIGHT + y + (endY - y) * s, fz * size(u) - CART_INSET];
+          },
+        });
+      }
+      fx.shape(disc, {
+        name: 'stay', dur, facing: 'upright',
+        pos: u => { const [jx, jy] = joint(u, 1); return [jx, CART_HEIGHT + jy, fz * size(u) - CART_INSET]; },
+        size: u => 0.09 * size(u),
+        color: 'accent', color2: 'core', glow: 0, p: { radius: 0.9, hole: -0.1, bloom: 0 },
+      });
+    };
+    const drawLidFace = (fz: number) => {
+      fx.shape(cartLid, {
+        name: 'cover', dur, rot: turn, facing: 'upright',
+        pos: u => [
+          pin * (1 - Math.cos(turn(u))) * size(u),
+          CART_HEIGHT - pin * Math.sin(turn(u)) * size(u),
+          fz * size(u) - CART_INSET,
+        ],
+        size: [u => 1.17 * span * size(u), u => 0.43 * size(u)],
+        color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+        p: { handle: grip, shine: u => 1.35 - 2.7 * ease.smooth(travel(u)) },
+      });
+    };
+    drawStay(-halfD);
+    drawLidFace(-halfD);
+    // Solid beveled extruded lid slab hinged at pin with tilt: -turn(u) (positive tilt rotates +x down).
+    fx.mesh({
+      name: 'cover', fallback: 'none',
+      geometry: { kind: 'extrude', outline: lidOutline, depth: halfD * 1.94, bevel: 0.03 },
+      pos: [pin, CART_INSET, CART_HEIGHT], rot: 0, tilt: u => -turn(u), variation: 0, size: u => (full(u) > 0.92 ? size(u) : 0),
+      color: 'accent', color2: 'secondary', color3: 'core',
+      rim: 0.45, emissive: fx.look.solid > 0 ? 0.02 : 0.05,
+    });
+    drawStay(halfD);
+    drawLidFace(halfD);
+    for (const fz of [-halfD, halfD] as const) {
+      fx.shape(disc, {
+        name: 'hinge', dur, facing: 'upright',
+        pos: u => [pin * size(u), CART_HEIGHT, fz * size(u) - CART_INSET],
+        size: u => 0.159 * size(u),
+        color: 'secondary', color2: 'core', glow: 0, p: { radius: 0.9, hole: -0.1, bloom: 0 },
       });
     }
-    fx.shape(disc, {
-      name: 'stay', dur, pos: u => joint(u, 1), size: u => 0.09 * size(u),
-      color: 'accent', color2: 'core', glow: 0, p: { radius: 0.9, hole: -0.1, bloom: 0 },
-    });
-    // Rotate the lid centre about the same axle as the pin, including during the exit.
-    fx.shape(cartLid, {
-      name: 'cover', dur, rot: turn,
-      pos: u => [pin * (1 - Math.cos(turn(u))) * size(u), -pin * Math.sin(turn(u)) * size(u)],
-      size: [u => 1.17 * span * size(u), u => 0.43 * size(u)],
-      color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
-      p: { handle: grip, shine: u => 1.35 - 2.7 * ease.smooth(travel(u)) },
-    });
-    fx.shape(disc, {
-      name: 'hinge', dur, pos: u => [pin * size(u), 0], size: u => 0.159 * size(u),
-      color: 'secondary', color2: 'core', glow: 0, p: { radius: 0.9, hole: -0.1, bloom: 0 },
-    });
     fx.sound('whoosh', { at: start, pitch: 0.92 / liftTime, volume: 0.21 });
     fx.sound('hit', { at: start + liftTime, pitch: 1.45, volume: 0.17 });
     fx.signal('open', start + liftTime);

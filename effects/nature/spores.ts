@@ -347,6 +347,25 @@ export default defineEffect({
       glow: 1.45,
       params: { count: 31, height: 2.05, spread: 2.2, sway: 0, sporeSize: 1.15, fall: 0.45, podSize: 0, puff: 0 },
     },
+    kelpSpores: {
+      about: 'Loose kelp spores drifting wide and slow on a soft current off a reel, with no cap or puff.',
+      colors: ['#7fc45a', '#2f6b4f', '#e8c15a'],
+      wind: 1,
+      glow: 0.85,
+      params: { count: 34, height: 1.05, spread: 2.2, sway: 2, sporeSize: 0.95, fall: 0.4, podSize: 0, puff: 0 },
+    },
+    snowDrift: {
+      about: 'Luminous pale-cyan spores drift among white snowflakes falling slowly on a cold winter breeze.',
+      colors: ['#8ef2ff', '#dff6ff', '#ffffff'],
+      wind: 0.9,
+      glow: 1.15,
+      params: { count: 58, height: 1.35, spread: 2.05, sway: 1.5, sporeSize: 1.2, fall: 0.45, podSize: 0, puff: 0 },
+      parts: {
+        spores: { colors: ['#4fdcff', '#e8fdff'], glow: 1.25 },
+        twinkles: { sprite: 'star', colors: '#ffffff', glow: 0.65, size: 1.35, density: 1.2, offset: [0, 1.15] },
+        drift: { sprite: 'diamond', colors: '#d6eeff', glow: 0.5, size: 1.35, density: 1.2, offset: [0, 1.15] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

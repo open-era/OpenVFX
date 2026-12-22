@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, fade, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { claySlurryPool, saplingRoots, slurryRipple } from '../../shapes/nature-windbreak-shelter-belt-planting.ts';
 
 type Param =
@@ -67,7 +67,8 @@ function clayDip(fx: Fx<Param>, calm: boolean): void {
     name: 'slurryPool',
     at: 0,
     dur: 1.38,
-    pos: [0, poolY],
+    pos: [0, poolY, 0],
+    facing: 'floor',
     size: [poolR * 1.28, poolR * 0.65],
     color: 'primary',
     color2: 'secondary',
@@ -98,7 +99,8 @@ function clayDip(fx: Fx<Param>, calm: boolean): void {
       name: 'ripples',
       at: r.at,
       dur: r.dur,
-      pos: [0, poolY + 0.04],
+      pos: [0, poolY + 0.04, 0],
+      facing: 'floor',
       size: [poolR * r.scale, poolR * r.scale * 0.58],
       color: r.col,
       color2: r.col2,
@@ -123,7 +125,8 @@ function clayDip(fx: Fx<Param>, calm: boolean): void {
     name: 'sapling',
     at: 0,
     dur: sapDur,
-    pos: (u) => [0, saplingY(u)],
+    pos: (u) => [0, saplingY(u), 0],
+    facing: 'upright',
     size: [sapW, sapH],
     color: 'primary',
     color2: 'secondary',
@@ -158,6 +161,7 @@ function clayDip(fx: Fx<Param>, calm: boolean): void {
     count: puffCount,
     life: [0.44, 0.70],
     from: { shape: 'line', from: [-0.38 * cloud * k, poolY + 0.05], to: [0.38 * cloud * k, poolY + 0.05] },
+    depthOffset: (p) => (p.r[3]! - 0.5) * 0.85 * cloud * k * (0.3 + 0.9 * p.u),
     dir: Math.PI / 2,
     spread: calm ? 1.5 : 2.1,
     speed: calm ? [0.45 * cloud, 1.05 * cloud] : [0.75 * cloud, 1.85 * cloud],
@@ -184,6 +188,7 @@ function clayDip(fx: Fx<Param>, calm: boolean): void {
       count: splashN,
       life: [0.32, 0.58],
       from: { shape: 'line', from: [-0.30 * cloud * k, poolY + 0.05], to: [0.30 * cloud * k, poolY + 0.05] },
+      depthOffset: (p) => (p.r[3]! - 0.5) * 1.15 * cloud * k * (0.25 + p.u),
       dir: Math.PI / 2,
       spread: 1.55,
       speed: [1.55 * cloud * (0.75 + 0.25 * depth), 3.15 * cloud * (0.75 + 0.25 * depth)],
@@ -208,12 +213,13 @@ function clayDip(fx: Fx<Param>, calm: boolean): void {
       const frac = streams === 1 ? 0 : (i / (streams - 1)) * 2 - 1;
       const jitterX = (fx.rand.next() - 0.5) * 0.06;
       const rootX = (frac * 0.44 * spread + jitterX) * k;
+      const rootZ = (streams === 1 ? 0 : Math.sin(frac * Math.PI) * 0.14 + (i % 2 ? 0.1 : -0.1)) * spread * k;
       const phase = i * 0.032;
       const dur = Math.max(0.34, streamDur - phase);
       const baseW = (0.048 + 0.040 * coat) * k;
       const wavePhase = fx.rand.angle();
 
-      const streamPath = (s: number, u: number): Vec2 => {
+      const streamPath = (s: number, u: number): Vec3 => {
         const tGlobal = streamAt + phase + u * dur;
         const uSap = clamp01(tGlobal / sapDur);
         const topAnchorY = saplingY(uSap) - sapH * 0.84 * (0.48 + (1 - Math.abs(frac)) * 0.14);
@@ -221,7 +227,8 @@ function clayDip(fx: Fx<Param>, calm: boolean): void {
         const y = topAnchorY - s * reach;
         const wiggle = (calm ? 0.015 : 0.035) * Math.sin(s * 5.2 + u * 4.0 + wavePhase) * s;
         const x = rootX * (1 - 0.22 * s) + wiggle;
-        return [x, y];
+        const z = rootZ * (1 - 0.35 * s) + (calm ? 0.01 : 0.025) * Math.cos(s * 5.2 + u * 4.0 + wavePhase) * s;
+        return [x, y, z];
       };
 
       fx.ribbon({
@@ -257,6 +264,7 @@ function clayDip(fx: Fx<Param>, calm: boolean): void {
       count: drips,
       life: [Math.max(0.22, fallTime * 0.72), Math.max(0.30, fallTime * 0.98)],
       from: { shape: 'line', from: [-0.42 * spread * k, dropTopY], to: [0.42 * spread * k, dropTopY] },
+      depthOffset: (p) => (p.r[3]! - 0.5) * 0.42 * spread * k,
       dir: -Math.PI / 2,
       spread: 0.14,
       speed: [0.15, 0.45],
@@ -281,6 +289,7 @@ function clayDip(fx: Fx<Param>, calm: boolean): void {
       count: splashBack,
       life: [0.18, 0.30],
       from: { shape: 'line', from: [-0.38 * spread * k, poolY + 0.04], to: [0.38 * spread * k, poolY + 0.04] },
+      depthOffset: (p) => (p.r[3]! - 0.5) * 0.46 * spread * k,
       dir: Math.PI / 2,
       spread: 1.35,
       speed: [0.75, 1.6],

@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { spectacleGlass, spectacleRims, lensSweep, mirroredLamps } from '../../shapes/blinking-glasses.ts';
+import { buildTempleArmSolid, spectacleGlass, spectacleRims, lensSweep, mirroredLamps } from '../../shapes/blinking-glasses.ts';
 
 type Control = 'radius' | 'height' | 'rim' | 'count' | 'bulb' | 'duty' | 'drift' | 'streak' | 'lean';
 
@@ -47,21 +47,29 @@ export default defineEffect({
     const roll = fx.rand.range(-0.06, 0.06);
     const travel = (u: number) => drift * (fx.reduced ? 0.1 : 1) * Math.sin((u + phase) * 2 * Math.PI);
     const close = { size: keys([0, 1], [0.18, 0.94], [0.77, 0], [1, 0]) };
+    const meshClose = { size: keys([0, 1], [0.18, 0.88], [0.64, 0], [1, 0]) };
+    for (const side of [-1, 1] as const) {
+      fx.mesh({
+        name: 'frames', size: width, rot: 0, tilt: roll, variation: 0, close: meshClose,
+        geometry: buildTempleArmSolid(side, height, rim),
+        color: 'primary', color2: 'secondary', color3: 'core', rim: 0.35, emissive: 0.06, fallback: 'none',
+      });
+    }
     fx.shape(spectacleGlass, {
-      name: 'lenses', size, rot: roll, close, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'lenses', size, rot: roll, facing: 'upright', pos: [0, 0, 0], close, color: 'secondary', color2: 'primary', color3: 'accent',
       p: { height, tint: flat ? 1 : 0.84 }, glow: 0,
     });
     fx.shape(lensSweep, {
-      name: 'sheen', size, rot: roll, close, color: 'accent', color2: 'primary',
+      name: 'sheen', size, rot: roll, facing: 'upright', pos: [0, 0, 0.03], close, color: 'accent', color2: 'primary',
       p: { height, rim, width: streak, lean, shift: u => 1.5 * travel(u) }, glow: flat ? 0 : 0.15,
     });
     fx.shape(mirroredLamps, {
-      name: 'lights', size, rot: roll, close, color: 'primary', color2: 'accent', color3: 'core',
+      name: 'lights', size, rot: roll, facing: 'upright', pos: [0, 0, 0.055], close, color: 'primary', color2: 'accent', color3: 'core',
       p: { height, rim, count: Math.round(count), radius: bulb, duty, level, shift: travel,
         phase: u => phase + u * (fx.reduced ? 1 : 3), calm: fx.reduced ? 1 : 0 }, glow: flat ? 0 : 0.45,
     });
     fx.shape(spectacleRims, {
-      name: 'frames', size, rot: roll, close, color: 'primary', color2: 'secondary', color3: 'core', p: { height, rim }, glow: 0,
+      name: 'frames', size, rot: roll, facing: 'upright', pos: [0, 0, 0.08], close, color: 'primary', color2: 'secondary', color3: 'core', p: { height, rim }, glow: 0,
     });
     fx.sound('hit', { when: 'stop', volume: 0.048, pitch: 1.7 });
   },

@@ -96,6 +96,8 @@ export default defineEffect({
     jackpot: { about: 'A wide double sweep spills a thick shower for a large reward.', params: { count: 108, radius: 1.32, turns: 1.48, width: 0.17, spread: 1.16 } },
     stardust: { about: 'A slow blue and lilac turn leaves fine dust hanging in the air.', colors: ['#78ccff', '#a97cff', '#fff5ff'], speed: 0.8, params: { size: 0.068, tilt: 0.61, gravity: 3.1, count: 84 } },
     quickSpin: { about: 'A small fast turn drops a few heavy flecks for a minor pickup.', speed: 1.3, params: { radius: 0.68, turns: 0.78, count: 24, size: 0.115, gravity: 6.3, spread: 0.38 } },
+    dustDull: { about: 'Fine muted dust falls over a coin and smothers its bright glints for a tarnished reward.', colors: ['#a89872', '#5f5848', '#cfc3a8'], saturation: 0.45, brightness: 0.82, glow: 0.25, speed: 0.9, parts: { glints: { off: true } }, params: { count: 108, size: 0.07, spread: 0.44, gravity: 4.8, radius: 0.88, tilt: 0.32, turns: 1, width: 0.065 } },
+    corkGlitter: { about: 'A tight burst of pink, gold and teal glitter sheds from one small central point and falls away with no spinning arcs around it.', colors: ['#ff5fb0', '#45e6ff', '#ffd94a'], glow: 0.95, parts: { swirl: { off: true }, grains: { colors: ['#ff5fb0', '#ff5fb0', '#ffd94a'] }, glints: { colors: ['#45e6ff', '#7dffd0', '#45e6ff'], size: 1.5, density: 1.5 } }, params: { count: 108, radius: 0.62, spread: 0.3, gravity: 6.2, size: 0.073, tilt: 0.42 } },
   },
   build: spin(false),
   reduced: spin(true),

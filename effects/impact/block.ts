@@ -1,4 +1,4 @@
-import { defineEffect, ease, fade, fall, keys, ramp } from '../../core/index.ts';
+import { defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
 import { guardPlate, guardWave } from '../../shapes/guard.ts';
@@ -38,48 +38,54 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const uHold = Math.min(0.76, (hold + 0.02) / plateDur);
   const recoil = calm ? 0 : 0.16 * push;
 
-  fx.shape(guardPlate, {
-    name: 'plate', dur: plateDur,
-    pos: (u) => [recoil * ease.outCubic(Math.min(1, u / Math.max(uHold, 0.1))), 0],
-    // Drop quad to 0 after thickness hits 0 so flat/pixel themes leave zero ghost and zero pop.
-    size: (u) => (u > 0.94 ? 0 : plateQuad * (u < uSnap ? 0.84 + 0.16 * ease.outCubic(u / uSnap) : 1)),
-    color: 'primary', color2: 'core', color3: 'secondary',
-    // Dimmer than a clean hit: restrained glow and opacity on soft themes; crisp 3-band cel slab on flat themes.
-    glow: soft ? 0.55 : 0.1,
-    alpha: flat ? 1 : keys([0, 0.85], [uHold, 0.74], [0.95, 0]),
-    p: {
-      span: keys([0, SPAN * 0.88], [uSnap, SPAN], [uHold, SPAN], [0.93, SPAN * 0.62]),
-      curve,
-      thick: keys([0, baseThick * 1.08], [uSnap, baseThick], [uHold, baseThick * 0.94], [0.92, 0]),
-      ripple: ramp(0.05, 1.08, ease.outCubic),
-      heat: keys([0, 0.86], [uSnap, 0.72], [uHold, 0.56], [0.93, 0.14]),
-    },
-  });
+  for (const [zf, af] of [[-0.24, 0.45], [-0.12, 0.65], [0, 1], [0.12, 0.65], [0.24, 0.45]] as const) {
+    const bowX = 0.08 * curve * S * (zf / 0.24) * (zf / 0.24);
+    fx.shape(guardPlate, {
+      name: 'plate', dur: plateDur, facing: 'upright',
+      pos: (u) => [recoil * ease.outCubic(Math.min(1, u / Math.max(uHold, 0.1))) + bowX, 0, zf * S],
+      // Drop quad to 0 after thickness hits 0 so flat/pixel themes leave zero ghost and zero pop.
+      size: (u) => (u > 0.94 ? 0 : plateQuad * (u < uSnap ? 0.84 + 0.16 * ease.outCubic(u / uSnap) : 1)),
+      color: 'primary', color2: 'core', color3: 'secondary',
+      // Dimmer than a clean hit: restrained glow and opacity on soft themes; crisp 3-band cel slab on flat themes.
+      glow: soft ? 0.55 : 0.1,
+      alpha: flat ? 1 : keys([0, 0.85 * af], [uHold, 0.74 * af], [0.95, 0]),
+      p: {
+        span: keys([0, SPAN * 0.88], [uSnap, SPAN], [uHold, SPAN], [0.93, SPAN * 0.62]),
+        curve,
+        thick: keys([0, baseThick * 1.08], [uSnap, baseThick], [uHold, baseThick * 0.94], [0.92, 0]),
+        ripple: ramp(0.05, 1.08, ease.outCubic),
+        heat: keys([0, 0.86], [uSnap, 0.72], [uHold, 0.56], [0.93, 0.14]),
+      },
+    });
+  }
 
   // ---- 2. Surface deflection wave: force spreads sideways up and down along the curved wall instead of bursting.
   const waveW = (soft ? 0.036 : 0.042 * Math.sqrt(chunk)) * Math.sqrt(thickScale);
-  fx.shape(guardWave, {
-    name: 'wave', at: 0.01, dur: 0.24,
-    pos: (u) => [recoil * ease.outCubic(u), 0],
-    size: (u) => (u > 0.96 ? 0 : plateQuad * 1.04),
-    color: 'primary', color2: 'core', glow: soft ? 0.75 : 0.15,
-    alpha: flat ? 1 : fall(0.3, ease.out),
-    p: {
-      span: SPAN * 0.98,
-      curve,
-      travel: ramp(0.05, 1.02, ease.outCubic),
-      width: keys([0, waveW], [0.38, waveW * 0.85], [0.94, 0]),
-      segLen: keys([0, 0.16], [0.42, 0.2], [0.94, 0.02]),
-      offset: baseThick * 0.65,
-    },
-  });
+  for (const [zf, af] of [[-0.22, 0.55], [0, 1], [0.22, 0.55]] as const) {
+    const bowX = 0.08 * curve * S * (zf / 0.24) * (zf / 0.24);
+    fx.shape(guardWave, {
+      name: 'wave', at: 0.01, dur: 0.24, facing: 'upright',
+      pos: (u) => [recoil * ease.outCubic(u) + bowX, 0, zf * S],
+      size: (u) => (u > 0.96 ? 0 : plateQuad * 1.04),
+      color: 'primary', color2: 'core', glow: soft ? 0.75 : 0.15,
+      alpha: flat ? 1 : keys([0, af], [0.3, af * 0.7], [1, 0]),
+      p: {
+        span: SPAN * 0.98,
+        curve,
+        travel: ramp(0.05, 1.02, ease.outCubic),
+        width: keys([0, waveW], [0.38, waveW * 0.85], [0.94, 0]),
+        segLen: keys([0, 0.16], [0.42, 0.2], [0.94, 0.02]),
+        offset: baseThick * 0.65,
+      },
+    });
+  }
 
   // ---- 3. Muted contact glint on the attacker-facing (-x) apex: dimmer and calmer than a clean hit burst.
   const frontX = apexX - baseThick * 0.32 * plateQuad;
   if (soft) {
     fx.shape(glow, {
-      name: 'contact', dur: 0.13,
-      pos: (u) => [frontX + recoil * 0.4 * ease.out(u), 0],
+      name: 'contact', dur: 0.13, facing: 'upright',
+      pos: (u) => [frontX + recoil * 0.4 * ease.out(u), 0, 0],
       size: [0.24 * S, 0.58 * S],
       color: 'primary', color2: 'core', glow: 0.72,
       alpha: keys([0, 0.66], [0.32, 0.5], [1, 0]),
@@ -87,8 +93,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   } else {
     fx.shape(disc, {
-      name: 'contact', dur: 0.1,
-      pos: [frontX, 0],
+      name: 'contact', dur: 0.1, facing: 'upright',
+      pos: [frontX, 0, 0],
       size: [(u) => 0.08 * S * (1 - ease.in(u)), (u) => 0.42 * S * (1 - ease.in(u))],
       color: 'core', color2: 'core', glow: 0, alpha: 1,
       p: { radius: 0.76, bloom: 0 },
@@ -114,11 +120,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       ...sparkCommon,
       from: { shape: 'line', from: [frontX - 0.04 * S, 0.22 * S], to: [tipX * 0.65, 0.78 * S] },
+      flight: { from3d: { shape: 'sphere', at: [frontX, 0.4 * S, 0], r: 0.32 * S }, tilt: 0.26, dragZ: 2.2, flowZ: 0.16 },
       dir: HALF_PI + deflect,
     });
     fx.sprites({
       ...sparkCommon,
       from: { shape: 'line', from: [frontX - 0.04 * S, -0.22 * S], to: [tipX * 0.65, -0.78 * S] },
+      flight: { from3d: { shape: 'sphere', at: [frontX, -0.4 * S, 0], r: 0.32 * S }, tilt: 0.26, dragZ: 2.2, flowZ: 0.16 },
       dir: -HALF_PI - deflect,
     });
   }
@@ -131,6 +139,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'dust', at: 0.025, sprite: 'puff', count: dustCount, emit: 0.055,
       life: [0.15, 0.23],
       from: { shape: 'line', from: [0.12 * S, floorY], to: [0.34 * S + 0.32 * push, floorY] },
+      flight: { from3d: { shape: 'sphere', at: [0.24 * S + 0.16 * push, floorY, 0], r: 0.26 * S }, tilt: 0.14, dragZ: 2.6, flowZ: 0.1 },
       dir: 0.14, spread: 0.28,
       speed: [(calm ? 1.6 : 2.8) * push, (calm ? 3.0 : 5.4) * push],
       drag: 5.2, gravity: -1.1,

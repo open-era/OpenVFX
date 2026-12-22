@@ -4,10 +4,10 @@ import { iceFocus, iceGleam, iceLens } from '../../shapes/ice-lenses.ts';
 
 type Controls = 'count' | 'radius' | 'spread' | 'bob' | 'rim' | 'bend' | 'fan' | 'glint' | 'sweep';
 
-// The largest lens anchors the cluster. Smaller ones float independently in the spaces around it.
+// The largest lens anchors the cluster. Smaller ones float independently in 3D space around it.
 const seats = [
-  [0, 0, 1], [-0.84, 0.44, 0.63], [0.25, -0.89, 0.68], [0.61, 0.76, 0.52],
-  [-0.62, -0.72, 0.48], [1, 0.14, 0.34], [-0.18, 0.93, 0.39], [-1, -0.21, 0.31],
+  [0, 0, 1, 0], [-0.84, 0.44, 0.63, -0.78], [0.25, -0.89, 0.68, 0.72], [0.61, 0.76, 0.52, 0.85],
+  [-0.62, -0.72, 0.48, -0.92], [1, 0.14, 0.34, -0.58], [-0.18, 0.93, 0.39, 0.64], [-1, -0.21, 0.31, 0.52],
 ];
 
 function floating(motion: number) {
@@ -19,30 +19,31 @@ function floating(motion: number) {
     const start = TAU * fx.rand.next();
     const close = { size: keys([0, 1], [0.14, 1.04], [0.53, 0.35], [0.78, 0]) };
     for (let i = 0; i < total; i++) {
-      const [x, y, scale] = seats[i] as [number, number, number];
+      const [x, y, scale, zFrac] = seats[i] as [number, number, number, number];
       const phase = start + i * 2.4;
       const tilt = (fx.rand.next() - 0.5) * 0.64;
       const r = radius * size * scale;
       const wave = (u: number) => Math.sin(phase + TAU * u);
-      const pos = (u: number): [number, number] => [
+      const posAt = (zBias: number) => (u: number): [number, number, number] => [
         x * spacing + bob * size * motion * 0.38 * Math.cos(phase + TAU * u),
         y * spacing + bob * size * motion * wave(u),
+        zFrac * spacing * 0.68 + zBias + bob * size * motion * 0.45 * Math.cos(phase * 1.1 + TAU * u),
       ];
       const light = (u: number) => Math.cos(phase + TAU * u * 2);
       fx.shape(iceLens, {
-        name: 'ice', pos, size: r / 0.91, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        name: 'ice', facing: 'camera', pos: posAt(0), size: r / 0.91, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         p: { rim, bend, turn: u => tilt + motion * 0.32 * wave(u), sweep: u => sweep * motion * light(u) },
       });
       // On the small satellites the curved caustic is enough; reserve the split beams
       // and moving star reflections for the three foreground lenses.
       if (scale >= 0.6) {
         fx.shape(iceFocus, {
-          name: 'rays', pos, size: r * 2, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.36,
+          name: 'rays', facing: 'camera', pos: posAt(0.03 * r), size: r * 2, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.36,
           rot: u => -0.68 + tilt * 0.5 + motion * 0.15 * wave(u),
           p: { fan, reach: u => 1.14 + motion * 0.25 * light(u) },
         });
         fx.shape(iceGleam, {
-          name: 'glints', pos, size: r * 1.32, close, color: 'core', color2: 'core', glow: 0.23,
+          name: 'glints', facing: 'camera', pos: posAt(0.06 * r), size: r * 1.32, close, color: 'core', color2: 'core', glow: 0.23,
           rot: u => tilt * 0.4 + 0.12 * motion * wave(u),
           p: { flash: u => glint * (0.58 + motion * 0.42 * light(u)) },
         });

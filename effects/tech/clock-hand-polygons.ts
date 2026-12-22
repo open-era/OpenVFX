@@ -46,7 +46,7 @@ export default defineEffect({
     const body = (u: number) => size * enter(u) * (1 - phase(u, 0.76, 0.975));
     const settle = 0.28 + unfold;
     fx.shape(clockIndices, {
-      name: 'dial', dur: duration, size: body,
+      name: 'dial', dur: duration, facing: 'upright', pos: [0, 0, -0.08], size: body,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.22,
       p: { marks: 12 * Math.round(marks), weight, withdraw: u => phase(u, settle - 0.27, settle + 0.15) },
     });
@@ -59,10 +59,11 @@ export default defineEffect({
       const reach = minute ? 0.72 : 0.52;
       const angle = (u: number) => resting + travel * (1 - phase(u, 0.035, 0.25)) + (finish - resting) * open(u) * (quiet ? 0.2 : 1);
       fx.shape(polygonPointer, {
-        name: minute ? 'minuteHand' : 'hourHand', dur: duration, size: u => body(u) * 0.5,
+        name: minute ? 'minuteHand' : 'hourHand', dur: duration, facing: 'upright', size: u => body(u) * 0.5,
         pos: u => {
           const center = body(u) * (reach * 0.5 + (0.415 - reach * 0.5) * open(u));
-          return [center * Math.cos(angle(u)), center * Math.sin(angle(u))];
+          const z = (minute ? 0.14 : 0.04) + (minute ? 0.22 : 0.12) * open(u);
+          return [center * Math.cos(angle(u)), center * Math.sin(angle(u)), z];
         },
         rot: angle,
         color: minute ? 'primary' : 'accent', color2: 'secondary', color3: 'core', glow: 0.32,
@@ -75,7 +76,7 @@ export default defineEffect({
       });
     }
     fx.shape(disc, {
-      name: 'pivot', dur: duration, size: u => body(u) * 0.154 * Math.sqrt(weight) * (1 - phase(u, settle - 0.12, settle + 0.09)),
+      name: 'pivot', dur: duration, facing: 'upright', pos: [0, 0, 0.24], size: u => body(u) * 0.154 * Math.sqrt(weight) * (1 - phase(u, settle - 0.12, settle + 0.09)),
       color: 'secondary', color2: 'core', p: { radius: 0.64, hole: -0.1 }, glow: 0.36,
     });
     fx.sound('sweep', { at: 0.06, pitch: 1.45, volume: 0.22 });

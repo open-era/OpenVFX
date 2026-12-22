@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { burst, glow } from '../../shapes/basic.ts';
 
 type Controls = 'length' | 'width' | 'bend' | 'forks' | 'reach' | 'travel' | 'glint';
@@ -12,17 +12,19 @@ function fracture(fx: Fx<Controls>, calm: boolean) {
   const run = p.travel;
   const xs = [-1, -0.86, -0.72, -0.65, -0.44, -0.36, -0.14, 0, 0.09, 0.24, 0.43, 0.52, 0.74, 0.81, 1];
   const ys = [-0.29, -0.12, -0.18, -0.11, -0.18, -0.04, 0.05, 0, 0.16, 0.1, 0.24, 0.19, 0.32, 0.24, 0.36];
-  const nodes: Vec2[] = xs.map((x, i) => [
+  const nodes: Vec3[] = xs.map((x, i) => [
     x * p.length * k,
     (ys[i]! + (i === 7 ? 0 : (fx.rand.next() - 0.5) * 0.12)) * p.bend * k,
+    (i === 7 ? 0 : Math.sin(x * Math.PI) * 0.24 + (fx.rand.next() - 0.5) * 0.24) * p.bend * k,
   ]);
-  // The cut and its reflections follow the same vertices even while the tip advances.
-  function along(points: Vec2[]) {
-    return (s: number): Vec2 => {
+  // The cut and its reflections follow the same 3D vertices even while the tip advances.
+  function along(points: Vec3[], zOff = 0) {
+    return (s: number): Vec3 => {
       const d = s * (points.length - 1);
       const i = Math.min(points.length - 2, Math.floor(d));
       const a = points[i]!, b = points[i + 1]!;
-      return [a[0] + (b[0] - a[0]) * (d - i), a[1] + (b[1] - a[1]) * (d - i)];
+      const f = d - i;
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f + zOff];
     };
   }
   const path = along(nodes);
@@ -38,40 +40,47 @@ function fracture(fx: Fx<Controls>, calm: boolean) {
   const cuts = [4, 8, 10, 2, 6, 12, 5, 9, 3];
   for (let i = 0; i < Math.round(p.forks); i++) {
     const j = cuts[i]!;
-    const [x, y] = nodes[j]!;
+    const [x, y, z] = nodes[j]!;
     const side = i % 2 ? 1 : -1;
     const dy = side * p.reach * (0.57 + fx.rand.next() * 0.43) * k;
     const dx = (fx.rand.next() - 0.43) * Math.abs(dy);
+    const dz = (fx.rand.next() - 0.5) * 0.48 * Math.abs(dy);
     const at = calm ? 0 : run * j / 14;
     const dur = 0.57 + 0.13 * fx.rand.next() - at;
+    const branchPts: Vec3[] = [
+      [x, y, z],
+      [x + dx * 0.45, y + dy * 0.44, z + dz * 0.45],
+      [x + dx * 0.55 + dy * 0.15, y + dy * 0.67, z + dz * 0.72],
+      [x + dx, y + dy, z + dz],
+    ];
     const branch = {
       name: 'splits', at, dur, segments: 12,
-      path: along([[x, y], [x + dx * 0.45, y + dy * 0.44],
-        [x + dx * 0.55 + dy * 0.15, y + dy * 0.67], [x + dx, y + dy]]),
+      path: along(branchPts),
       taper: (s: number) => 1 - s * 0.94,
       head: (u: number) => calm ? 1 : ease.out(clamp01(u * dur / 0.13)),
     };
     const thin = keys([0, calm ? 0 : 1], [0.21, 1], [0.56, 0.79], [1, 0]);
-    fx.ribbon({ ...branch, width: u => w * 1.48 * thin(u), color: 'secondary' });
-    fx.ribbon({ ...branch, width: u => w * 0.89 * thin(u), color: ['primary', 'core', 'accent'], glow: 0.56 });
+    fx.ribbon({ ...branch, path: along(branchPts, -0.02 * k), width: u => w * 1.48 * thin(u), color: 'secondary' });
+    fx.ribbon({ ...branch, path: along(branchPts, 0.02 * k), width: u => w * 0.89 * thin(u), color: ['primary', 'core', 'accent'], glow: 0.56 });
     const foot = path((j + side * 0.75) / 14);
     fx.ribbon({
       ...branch, name: 'facets', segments: 4,
-      path: along([[x, y], [(foot[0] + x) / 2 + dx * 0.24, (foot[1] + y) / 2 + dy * 0.17], foot]),
+      path: along([[x, y, z], [(foot[0] + x) / 2 + dx * 0.24, (foot[1] + y) / 2 + dy * 0.17, (foot[2] + z) / 2 + dz * 0.26], foot]),
       taper: s => 1 - Math.abs(2 * s - 1),
       width: u => Math.min(2.1 * w, Math.abs(dy) * 0.34) * thin(u),
       color: ['accent', 'primary', 'secondary'], glow: 0.16,
     });
   }
 
-  fx.ribbon({ ...seam, name: 'bevel', width: u => w * 2.25 * weight(u), color: 'secondary' });
+  fx.ribbon({ ...seam, name: 'bevel', path: along(nodes, -0.035 * k), width: u => w * 2.25 * weight(u), color: 'secondary' });
   fx.ribbon({ ...seam, name: 'bevel', width: u => w * 1.57 * weight(u),
     color: ['primary', 'accent', 'primary', 'accent', 'primary'], glow: 0.35 });
-  fx.ribbon({ ...seam, name: 'edge', width: u => w * 0.77 * weight(u),
+  fx.ribbon({ ...seam, name: 'edge', path: along(nodes, 0.035 * k), width: u => w * 0.77 * weight(u),
     taper: s => 0.25 + 0.68 * Math.sin(Math.PI * s), color: 'core', glow: 0.72 });
 
   for (const j of [2, 6, 10, 12]) {
-    const pos = nodes[j];
+    const node = nodes[j]!;
+    const pos: Vec3 = [node[0], node[1], node[2] + 0.06 * k];
     const at = calm ? 0.05 : run * j / 14 + 0.03;
     const size = p.glint * k * (0.86 + 0.36 * fx.rand.next());
     const flare = keys([0, 0], [0.22, size], [0.5, size * 0.53], [1, 0]);

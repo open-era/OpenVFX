@@ -1,6 +1,6 @@
 import { defineEffect, ease, fall, fade, keys } from '../../core/index.ts';
 import { glow } from '../../shapes/basic.ts';
-import { jacket, swellSea } from '../../shapes/ambient-rig.ts';
+import { jacket, jacketSolid, swellSea } from '../../shapes/ambient-rig.ts';
 
 /** One slow swell. 3 s is a whole number of drawings at 12 fps (pixel) and 15 fps (toon), so stepped themes loop exactly. */
 const PERIOD = 3;
@@ -26,6 +26,8 @@ export default defineEffect({
   release: RELEASE,
   attack: 0.6,
   extent: Q,
+  kind: 'liquid',
+  objects: ['jacket'],
   source: 'offshore-rigs/leg-brace-swell',
   params: {
     swell: { default: 0.34, min: 0.1, max: 0.8, about: 'Height of the swell under the platform, in units.' },
@@ -67,26 +69,36 @@ export default defineEffect({
     // The standing parts end by shrinking away, solid, which both soft and flat themes read.
     const end = { size: fall(0, ease.in), alpha: fall(0) };
     const seaP = { level: LEVEL, amp, waves: fx.p.waves, w };
+    const bays = Math.round(fx.p.bays);
+    const halfD = w * 0.72 * Q;
 
-    fx.shape(jacket, {
-      name: 'jacket', size: Q, color: 'primary', color2: 'core', color3: 'accent', glow: 0.1, close: end,
-      p: { w, thick, bays: Math.round(fx.p.bays), flex: fx.p.flex / Q, level: LEVEL },
+    fx.mesh({
+      name: 'jacket', space: 'view', size: Q,
+      geometry: jacketSolid(w, thick, bays),
+      color: 'primary', color2: 'core', color3: 'accent', rim: 0.45, emissive: 0.08, close: end,
+      fallback: {
+        shape: jacket,
+        spec: {
+          size: Q, color: 'primary', color2: 'core', color3: 'accent', glow: 0.1, close: end,
+          p: { w, thick, bays, flex: fx.p.flex / Q, level: LEVEL },
+        },
+      },
     });
 
     // A haze of pale light off the sea, for soft themes.
     if (soft) {
       fx.shape(glow, {
-        name: 'light', pos: [0, LEVEL * Q + 0.3], size: [Q * 0.95, Q * 0.6], color: 'core', color2: 'secondary', glow: 1,
+        name: 'light', pos: [0, LEVEL * Q + 0.3, -halfD * 0.65], facing: 'upright', size: [Q * 0.95, Q * 0.6], color: 'core', color2: 'secondary', glow: 1,
         alpha: (u) => 0.14 + 0.08 * Math.sin(TAU * u), p: { power: 1.8 }, close: { alpha: fall(0) },
       });
     }
 
     // The body of the sea, then the sheets of it that climb the legs over everything.
     fx.shape(swellSea, {
-      name: 'sea', size: Q, color: 'secondary', color2: 'core', color3: 'accent', glow: 0, close: end, p: { ...seaP, climb: 0, sheet: 0 },
+      name: 'sea', size: Q, pos: [0, 0, halfD * 0.3], facing: 'upright', color: 'secondary', color2: 'core', color3: 'accent', glow: 0, close: end, p: { ...seaP, climb: 0, sheet: 0 },
     });
     fx.shape(swellSea, {
-      name: 'wash', size: Q, color: 'secondary', color2: 'core', color3: 'primary', glow: 0.6, close: end,
+      name: 'wash', size: Q, pos: [0, 0, halfD * 0.98], facing: 'upright', color: 'secondary', color2: 'core', color3: 'primary', glow: 0.6, close: end,
       p: { ...seaP, climb: fx.p.climb / Q, sheet: 1 },
     });
 
@@ -95,7 +107,9 @@ export default defineEffect({
       const legX = fx.p.width * 0.85;
       fx.sprites({
         name: 'spray', sprite: 'mote', rate: fx.p.spray * fx.intensity, life: [0.5, 1],
-        from: { shape: 'box', w: 2 * legX, h: 0.3, at: [0, LEVEL * Q + fx.p.swell * 0.4] }, dir: Math.PI / 2, spread: 1.6, speed: [1.2, 2.8], gravity: 4.5, drag: 0.4,
+        from: { shape: 'box', w: 2 * legX, h: 0.3, at: [0, LEVEL * Q + fx.p.swell * 0.4] },
+        depthOffset: p => (p.r[3] - 0.5) * 2 * halfD * (0.7 + 0.5 * p.u),
+        dir: Math.PI / 2, spread: 1.6, speed: [1.2, 2.8], gravity: 4.5, drag: 0.4,
         size: [0.05, 0.1], sizeOver: keys([0, 1], [0.7, 0.9], [1, 0]), alphaOver: fade(0.05, 0.3), color: ['core', 'accent', 'core'], glow: 0.8,
         close: { size: keys([0, 1], [0.35, 0]) },
       });

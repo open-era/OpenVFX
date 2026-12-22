@@ -210,7 +210,7 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.8,
   extentMax: 4.85,
-  kind: 'glyph',
+  kind: 'hud',
   objects: ['housing'],
   params: {
     digits: {
@@ -290,6 +290,11 @@ export default defineEffect({
       about: 'A big slow mechanical board with five large cards, long heavy flaps and extra sparks.',
       colors: ['#b8b3ff', '#2b2450', '#ffd166', '#fff4e0'],
       params: { value: 40735, flips: 2, flipTime: 0.18, stagger: 0.2, cardScale: 1.05, gloss: 1.05, catchGlow: 1.3, sparks: 18 },
+    },
+    busSign: {
+      about: 'A wide amber bus rollsign row of seven chunky dark cards whose flaps stutter forward in quick left-to-right jerks.',
+      colors: ['#ffb000', '#221f1a', '#f7edd4', '#fffdf0'],
+      params: { digits: 7, value: 1280465, flips: 6, flipTime: 0.08, stagger: 0.2, cardScale: 0.82, gloss: 0.55, catchGlow: 1.05, sparks: 12, weight: 1.25 },
     },
   },
   build(fx) {

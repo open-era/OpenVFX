@@ -162,16 +162,28 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const nozGlow = flat ? 0 : 0.7;
   const nozRot = (): number => arcNow().aimAngle;
   const cutOff = { size: (e: number): number => (e > 0 ? 0 : 1), alpha: (e: number): number => (e > 0 ? 0 : 1) };
+  const nozClose = { size: keys([0, 1], [0.16, 0]), alpha: keys([0, 1], [0.16, 1], [0.17, 0]) };
+  const nozPulse = calm ? 0 : (u: number): number => u * 4;
   fx.shape(waterNozzle, {
-    name: 'nozzle', loop: false, dur: OPEN, size: (u) => nozSize * (0.45 + 0.55 * ease.outBack(u)),
+    name: 'nozzle', loop: false, dur: OPEN, pos: [0, 0, 0], facing: 'upright',
+    size: (u) => nozSize * (0.45 + 0.55 * ease.outBack(u)),
     rot: nozRot, color: nozPal.main, color2: nozPal.foam, color3: nozPal.highlight, glow: nozGlow,
     alpha: 1, p: { pulse: (u) => u, scale: 1 }, close: cutOff,
   });
+  // Solid rear collar slices give the upright nozzle real depth when orbited without brightening the front lip in 2D.
+  for (const dz of [-0.14, -0.07]) {
+    fx.shape(waterNozzle, {
+      name: 'nozzle', at: OPEN, pos: [0, 0, dz * nozSize], facing: 'upright', size: nozSize, rot: nozRot,
+      color: nozPal.deep, color2: nozPal.deep, color3: nozPal.deep, glow: 0,
+      alpha: 0.65, p: { pulse: nozPulse, scale: 0.92 },
+      close: nozClose,
+    });
+  }
   fx.shape(waterNozzle, {
-    name: 'nozzle', at: OPEN, size: nozSize, rot: nozRot,
+    name: 'nozzle', at: OPEN, pos: [0, 0, 0], facing: 'upright', size: nozSize, rot: nozRot,
     color: nozPal.main, color2: nozPal.foam, color3: nozPal.highlight, glow: nozGlow,
-    alpha: 1, p: { pulse: calm ? 0 : (u) => u * 4, scale: 1 },
-    close: { size: keys([0, 1], [0.16, 0]), alpha: keys([0, 1], [0.16, 1], [0.17, 0]) },
+    alpha: 1, p: { pulse: nozPulse, scale: 1 },
+    close: nozClose,
   });
 
   // ---- 2. Stream: continuous pressurized rope of water + sleek glistening upper crest highlight.
@@ -693,6 +705,25 @@ export default defineEffect({
       colors: ['#ff7a1a', '#b31d00', '#ffe052'],
       params: { speed: 5.2, thickness: 0.48, gravity: 14.5, angle: 0.48, mist: 0.6, ripples: 0.8 },
       speed: 0.75,
+    },
+    sunlitSpray: {
+      about: 'A sunlit hose spray: a fine high garden arc that fans bright golden-lit droplets and sparkling mist over a wet target.',
+      colors: ['#7fd8ff', '#2b86e0', '#ffd266', '#fff8e0'],
+      params: {
+        speed: 5.6, thickness: 0.16, gravity: 8.6, angle: 0.62,
+        drops: 2, splash: 1.7, ripples: 0.7, mist: 1.8,
+      },
+      glow: 1.3,
+      saturation: 1.15,
+      density: 1.6,
+      intensity: 1.1,
+      parts: {
+        stream: { size: 0.9 },
+        drops: { size: 1.45, glow: 1.25 },
+        splash: { size: 1.3, glow: 1.1 },
+        mist: { size: 1.4, glow: 1.15 },
+        ripples: { size: 0.85 },
+      },
     },
   },
   build(fx) {

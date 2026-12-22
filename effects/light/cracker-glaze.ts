@@ -56,12 +56,17 @@ export default defineEffect({
     const size = (u: number) => scale * (1 - ease.smooth(Math.min(1, Math.max(0, (u - 0.8) / 0.19))));
     const cool = (u: number) => Math.min(1, u * duration / cooling);
     const surface = { depth, holes: Math.round(holes), inset: rim, shine, grain, cool, salt: fx.rand.next() };
-    const common = { dur: duration, size, rot, glow: 0 };
-    fx.shape(crackerGlaze, { ...common, name: 'cracker', color: fx.recoloured('cracker') ? 'secondary' : 'gold', color2: 'accent', color3: 'core',
+    const common = { dur: duration, space: 'ground' as const, size, rot, glow: 0 };
+    const crackerColor = fx.recoloured('cracker') ? 'secondary' : 'gold';
+    const lift = (h: number) => (u: number): [number, number, number] => [0, 0, h * size(u)];
+    // Stack the fluted biscuit on the ground plane, with glaze and wet reflection raised above its crust.
+    fx.shape(crackerGlaze, { ...common, name: 'cracker', pos: lift(0.015), color: crackerColor, color2: 'accent', color3: 'core',
       p: { ...surface, pass: 0 } });
-    fx.shape(crackerGlaze, { ...common, name: 'glaze', color: fx.recoloured('glaze') ? 'primary' : 'bad', color2: fx.recoloured('glaze') ? 'accent' : 'secondary', color3: 'accent',
+    fx.shape(crackerGlaze, { ...common, name: 'cracker', pos: lift(0.06), color: crackerColor, color2: 'accent', color3: 'core',
+      p: { ...surface, pass: 0 } });
+    fx.shape(crackerGlaze, { ...common, name: 'glaze', pos: lift(0.1), color: fx.recoloured('glaze') ? 'primary' : 'bad', color2: fx.recoloured('glaze') ? 'accent' : 'secondary', color3: 'accent',
       p: { ...surface, pass: 1 } });
-    fx.shape(crackerGlaze, { ...common, name: 'reflection', color: fx.recoloured('reflection') ? 'accent' : 'gold', color2: 'core', color3: fx.recoloured('reflection') ? 'primary' : 'bad',
+    fx.shape(crackerGlaze, { ...common, name: 'reflection', pos: lift(0.125), color: fx.recoloured('reflection') ? 'accent' : 'gold', color2: 'core', color3: fx.recoloured('reflection') ? 'primary' : 'bad',
       p: { ...surface, pass: 2 } });
     fx.sound('hit', { at: cooling, volume: 0.08 });
   },

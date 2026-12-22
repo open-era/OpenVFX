@@ -218,6 +218,8 @@ export default defineEffect({
   id: 'smoke.ring',
   title: 'Smoke ring',
   category: 'smoke',
+  kind: 'vapour',
+  objects: [],
   use: 'A neat rolling ring of smoke blown from a pipe, cannon or magic trick. Place it at the mouth or muzzle; it travels along +x, widens, wobbles and breaks into wisps.',
   find: {
     en: ['smoke ring', 'vortex ring', 'pipe smoke', 'cannon smoke ring', 'rolling smoke', 'smoke donut', 'puff ring'],
@@ -270,6 +272,17 @@ export default defineEffect({
       about: 'A scorching cinder ring: charred belly ringed in blazing orange and gold that breaks into fiery wisps.',
       colors: ['#ff7a24', '#6b2618', '#ffe066'],
       params: { size: 1.05, speed: 3.4, roll: 2.1, puff: 16, wisps: 32 },
+    },
+    inkLoops: {
+      about: 'Pale blue-grey ink smoke that thins as it drifts and breaks into loose brushstroke loops floating away.',
+      colors: ['#e2ebf4', '#7d8a99', '#ffffff'],
+      params: { size: 0.90, speed: 1.5, thickness: 0.6, wobble: 1.35, roll: 0.7, tilt: 0.6, puff: 4, wisps: 20 },
+      speed: 0.85,
+      lift: 6.5,
+      parts: {
+        trail: { sprite: 'ring', size: 1.1 },
+        wisps: { sprite: 'ring', size: 1.75, offset: [0.28, 0.32] },
+      },
     },
   },
   source: 'weapon-impacts/gun-smoke-ring',

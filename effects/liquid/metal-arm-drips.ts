@@ -161,6 +161,11 @@ export default defineEffect({
       params: { count: 1, dropSize: 1.3, fallSpeed: 0.8, refraction: 1.6, rate: 4, gloss: 1.2 },
       colors: ['#d9a24a', '#5a3610', '#ffe6a8', '#fff8e0'],
     },
+    condensation: {
+      about: 'Many fine beads creep slowly down cold blue steel, each trailing a long wet condensation streak.',
+      params: { count: 6, dropSize: 0.7, fallSpeed: 0.6, refraction: 0.9, runStreak: 2, spread: 0.84, armWidth: 1.18, gloss: 1.15, rate: 13 },
+      colors: ['#8fb4c9', '#1f3a4d', '#dff4ff', '#f4fcff'],
+    },
   },
   build(fx) {
     make(fx, false);

@@ -10,37 +10,55 @@ function bird(fx: BirdBuilder, calm: boolean) {
   const angle = (u: number) => phase + u * Math.PI * 2 * (calm ? 1 : Math.round(beats));
   const pose = (u: number) => energy * nod * Math.sin(angle(u) + 1.3);
   const common = {
-    dur: 2, size: 1.52, glow: 0, close: { size: keys([0, 1], [0.14, 1.04], [0.61, 0], [1, 0]) },
+    dur: 2, size: 1.52, glow: 0, facing: 'upright' as const,
+    close: { size: keys([0, 1], [0.14, 1.04], [0.61, 0], [1, 0]) },
   };
-  fx.shape(birdNeckFlap, {
-    ...common, name: 'comb', color: 'accent', color2: 'secondary', color3: 'core',
-    p: { piece: 0, nod: pose, crest },
-  });
-  fx.shape(birdNeckFlap, {
-    ...common, name: 'plumage', color: 'primary', color2: 'secondary', color3: 'core',
-    p: { piece: 1, nod: pose },
-  });
-  // The shorter lobe reverses first. The free ends stretch as they cross centre.
+  for (const cz of [-0.02, 0.02] as const) {
+    fx.shape(birdNeckFlap, {
+      ...common, name: 'comb', pos: [0, 0, cz * 1.52],
+      color: 'accent', color2: 'secondary', color3: 'core',
+      p: { piece: 0, nod: pose, crest },
+    });
+  }
+  // Stacked rounded cheek and ruff slices sculpt the head and hackles in 3D while preserving the 2D profile.
+  for (const [pz, pscale] of [[-0.072, 0.92], [-0.036, 0.975], [0, 1], [0.036, 0.975], [0.072, 0.92]] as const) {
+    fx.shape(birdNeckFlap, {
+      ...common, name: 'plumage', size: 1.52 * pscale, pos: [0, 0, pz * 1.52],
+      color: 'primary', color2: 'secondary', color3: 'core',
+      p: { piece: 1, nod: pose },
+    });
+  }
+  // The shorter lobe reverses first. Both lobes carry layered thickness and counter-swing gently in depth.
   for (const rear of [true, false]) {
     const beat = (u: number) => angle(u) + (rear ? 0.76 : 0);
     const travel = energy * amplitude * Math.min(1, length / 0.72) * (rear ? 0.63 : 1);
+    const slices = rear ? ([-0.068, -0.036] as const) : ([0.036, 0.068] as const);
+    const zAmp = energy * Math.min(0.03, amplitude * 0.08) * (rear ? -1 : 1);
+    for (const [idx, wz] of slices.entries()) {
+      fx.shape(birdNeckFlap, {
+        ...common, name: rear ? 'backFold' : 'wattle',
+        pos: u => [0, 0, (wz + zAmp * Math.sin(beat(u) + 0.4)) * 1.52],
+        color: rear ? 'secondary' : 'accent', color2: rear ? 'accent' : 'secondary', color3: 'core',
+        p: {
+          piece: rear ? 2 : 3, nod: pose, breadth: width * (idx === (rear ? 0 : 1) ? 0.88 : 1),
+          reach: u => length * (1 + energy * 0.088 * Math.cos(2 * beat(u) - 0.52)),
+          swing: u => travel * Math.sin(beat(u)),
+          curl: u => travel * flex * Math.cos(beat(u) + 0.3),
+        },
+      });
+    }
+  }
+  // Recessed side plates taper the beak horizontally toward its pointed central ridge in 3D.
+  for (const [bz, bscale] of [[-0.036, 0.84], [0, 1], [0.036, 0.84]] as const) {
     fx.shape(birdNeckFlap, {
-      ...common, name: rear ? 'backFold' : 'wattle',
-      color: rear ? 'secondary' : 'accent', color2: rear ? 'accent' : 'secondary', color3: 'core',
-      p: {
-        piece: rear ? 2 : 3, nod: pose, breadth: width,
-        reach: u => length * (1 + energy * 0.088 * Math.cos(2 * beat(u) - 0.52)),
-        swing: u => travel * Math.sin(beat(u)),
-        curl: u => travel * flex * Math.cos(beat(u) + 0.3),
-      },
+      ...common, name: 'beak', pos: [0, 0, bz * 1.52],
+      color: 'core', color2: 'primary', color3: 'secondary',
+      p: { piece: 4, nod: pose, bill: bill * bscale },
     });
   }
   fx.shape(birdNeckFlap, {
-    ...common, name: 'beak', color: 'core', color2: 'primary', color3: 'secondary',
-    p: { piece: 4, nod: pose, bill },
-  });
-  fx.shape(birdNeckFlap, {
-    ...common, name: 'eye', color: 'accent', color2: 'secondary', color3: 'core',
+    ...common, name: 'eye', pos: [0, 0, 0.082 * 1.52],
+    color: 'accent', color2: 'secondary', color3: 'core',
     p: { piece: 5, nod: pose },
   });
   fx.sound('whoosh', {});

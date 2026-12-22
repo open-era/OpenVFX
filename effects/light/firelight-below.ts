@@ -135,6 +135,17 @@ export default defineEffect({
         embers: { off: true },
       },
     },
+    dyingFace: {
+      about: 'Hidden embers cast a slow, deepening red-orange light that fades across faces as the hearth dies.',
+      colors: ['#e45a2a', '#7a1e16', '#ffb774'], speed: 0.34, glow: 1.35,
+      params: { width: 1.9, reach: 1.2, pulse: 0.46, tongues: 5, flutter: 0.5, embers: 4, reflection: 0.5 },
+      parts: {
+        uplight: { glow: 1.2, stretch: [1, 1.08] },
+        reflection: { opacity: 0.55, glow: 0.65 },
+        flames: { off: true },
+        embers: { off: true },
+      },
+    },
   },
   build(fx) { illuminate(fx, false); },
   reduced(fx) { illuminate(fx, true); },

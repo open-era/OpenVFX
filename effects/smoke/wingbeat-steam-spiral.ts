@@ -121,7 +121,7 @@ export default defineEffect({
     en: ['wing beats lifting steam spiral', 'flapping wings draw mist upward', 'wingbeat steam vortex', 'bird takeoff over hot spring'],
     zh: ['振翅卷起螺旋蒸汽', '扇动翅膀带起水雾', '飞鸟起飞气旋'],
   },
-  events: ['jump', 'charge.release'], kind: 'vapour', objects: ['wings'], elemental: true,
+  events: ['jump', 'charge.release'], kind: 'vortex', objects: ['wings'], elemental: true,
   timing: 'once', duration: 2.08, center: [0, 1.27], extent: 2.12, extentMax: 2.92,
   params: {
     span: { default: 1.72, min: 1.18, max: 2.28, about: 'Reach of each wing from the shoulder.' },
@@ -137,6 +137,24 @@ export default defineEffect({
     swift: { about: 'Short, quick wings leave a fine tight corkscrew.', speed: 1.22, params: { span: 1.25, interval: 0.36, turns: 2.75, radius: 0.46, thickness: 0.14 } },
     greatHeron: { about: 'A broad slow wing stroke drags a heavy veil off the water.', speed: 0.83, params: { span: 2.26, interval: 0.61, radius: 0.89, thickness: 0.28, turns: 1.54, count: 25 } },
     hiddenWings: { about: 'Show only the wake beneath a flying creature already drawn by the game.', parts: { wings: { off: true } }, params: { height: 3.46, stroke: 0.34, count: 21 } },
+    dragonSpiral: {
+      about: 'Broad dragon-like wings beat steep, vivid multicoloured smoke into a tall, tightly winding coil.',
+      colors: ['#3ff5b0', '#ffd24a', '#ff4d9d', '#b06bff'],
+      speed: 0.92, glow: 1.3,
+      params: { span: 2.16, stroke: 0.68, interval: 0.48, height: 3.5, radius: 0.87, turns: 2.7, thickness: 0.28, count: 24 },
+    },
+    dashSpiral: {
+      about: 'A low horizontal corkscrew of pale air left along a dash path, with the wings and ground smoke hidden.',
+      colors: ['#ffffff', '#c9f4ff', '#7adcff', '#eaffff'],
+      speed: 1.05, glow: 1.3,
+      params: { interval: 0.36, height: 2.4, radius: 0.46, turns: 2.85, thickness: 0.15, count: 5 },
+      parts: {
+        wings: { off: true }, gust: { off: true }, vent: { off: true }, mist: { off: true },
+        spiral: { rotation: -Math.PI / 2, offset: [-1.2, 0.52] },
+        wisps: { rotation: -Math.PI / 2, offset: [-1.2, 0.52] },
+        steam: { rotation: -Math.PI / 2, offset: [-1.2, 0.52], opacity: 0.85 },
+      },
+    },
   },
   build, reduced: build,
 });

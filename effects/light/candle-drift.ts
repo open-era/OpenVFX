@@ -44,9 +44,9 @@ export default defineEffect({
       fork: (u: number) => fork * Math.min(1, Math.max(0, 0.58 - 0.89 * Math.cos(TAU * u))),
     };
     fx.shape(candleTongue, {
-      name: 'reflection', color: 'accent', color2: 'primary', color3: 'secondary',
+      name: 'reflection', space: 'ground', color: 'accent', color2: 'primary', color3: 'secondary',
       size: [width * k * 1.24, u => flame(u) * length * 0.66],
-      pos: u => [k * travel(u), -0.14 * k - flame(u) * length * 0.5],
+      pos: u => [k * travel(u), -0.14 * k - flame(u) * length * 0.5, 0.01 * k],
       p: { ...tongue, mirror: 1, phase: u => phase + TAU * u * (fx.reduced ? 1 : 3),
         shift: u => 0.46 * travel(u), wave: chop * (0.36 + 0.64 * motion), haze: 0.36 },
       glow: 0.24, close,
@@ -58,21 +58,35 @@ export default defineEffect({
       const depth = (i + 1.3) / marks;
       const angle = phase + TAU * fx.rand.next();
       fx.shape(candleFacets, {
-        name: 'glints', color: i % 2 ? 'primary' : 'core', color2: 'secondary',
+        name: 'glints', space: 'ground', color: i % 2 ? 'primary' : 'core', color2: 'secondary',
         pos: u => [k * travel(u) * (0.48 + 0.55 * depth),
-          -k * (0.13 + depth * height * length + 0.035 * motion * Math.sin(TAU * u + angle))],
+          -k * (0.13 + depth * height * length + 0.035 * motion * Math.sin(TAU * u + angle)), 0.028 * k],
         size: [k, k * strip], glow: 0.28, close,
         p: { phase: u => angle + TAU * u * (fx.reduced ? 1 : 2), marks: Math.min(3, marks - i),
           side: i % 2 ? 1 : -1, motion, pitch: step / strip, thickness: 0.021 / strip,
           span: 0.26 - depth * 0.12 },
       });
     }
-    fx.shape(candleRipple, { name: 'waterline', size: [k * 1.08, k * 0.09], pos: [0, -0.02 * k],
-      color: 'accent', color2: 'secondary', p: { curl: 0.73 }, close });
-    fx.shape(votiveWax, { name: 'candle', size: [k * 0.48, k * 0.36], pos: [0, k * 0.26],
+    fx.shape(candleRipple, { name: 'waterline', space: 'ground', size: [k * 1.08, k * 0.09],
+      pos: [0, -0.02 * k, 0.018 * k], color: 'accent', color2: 'secondary', p: { curl: 0.73 }, close });
+    fx.mesh({
+      name: 'candle', size: k, pos: [0, 0, 0.26 * k], color: 'accent', fallback: 'none', close,
+      geometry: {
+        kind: 'lathe', segments: 20,
+        profile: [[0.355, -0.24], [0.382, -0.17], [0.382, 0.12], [0.365, 0.172], [0.315, 0.179]],
+      },
+    });
+    fx.mesh({
+      name: 'candle', size: k, pos: [0, 0, 0.26 * k], color: 'core', fallback: 'none', close,
+      geometry: {
+        kind: 'lathe', segments: 20,
+        profile: [[0.305, 0.176], [0.305, 0.182]],
+      },
+    });
+    fx.shape(votiveWax, { name: 'candle', facing: 'upright', size: [k * 0.48, k * 0.36], pos: [0, k * 0.26, 0],
       color: 'accent', color2: 'secondary', color3: 'core', p: { skew: 0.2 * (fx.rand.next() - 0.5) }, close });
-    fx.shape(candleTongue, { name: 'flame', size: [width * k, u => flame(u) * 0.66],
-      pos: u => [0.012 * k, 0.485 * k + flame(u) * 0.5], p: tongue,
+    fx.shape(candleTongue, { name: 'flame', facing: 'upright', size: [width * k, u => flame(u) * 0.66],
+      pos: u => [0.012 * k, 0.485 * k + flame(u) * 0.5, 0], p: tongue,
       color: 'core', color2: 'primary', color3: 'secondary', glow: 0.42, close });
     fx.sound('rain', { loop: true, volume: 0.08, pitch: 0.75 });
   },

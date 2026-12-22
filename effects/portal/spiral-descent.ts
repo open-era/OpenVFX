@@ -8,16 +8,20 @@ function tunnel(calm: boolean) {
     const phase = fx.rand.next();
     const p = { drop, turns, gauge, lamps: Math.round(lamps), bore, phase, travel: calm ? 0 : Math.round(speed) };
     const close = { size: keys([0, 1], [0.18, 0.92], [0.61, 0.21], [0.84, 0]) };
+    const outerClose = { size: close.size, alpha: keys([0, 1], [0.22, 0]) };
+    for (const h of [0, 0.025, 0.05, 0.075, 0.1, 0.125] as const) {
+      fx.shape(descentWall, {
+        name: 'shaft', space: 'ground', pos: [0, 0, h], size, close: h === 0 ? close : outerClose,
+        color: 'secondary', color2: 'primary', color3: 'accent',
+        glow: 0, p: { ...p, layer: 0 },
+      });
+    }
     fx.shape(descentWall, {
-      name: 'shaft', size, close, color: 'secondary', color2: 'primary', color3: 'accent',
-      glow: 0, p: { ...p, layer: 0 },
-    });
-    fx.shape(descentWall, {
-      name: 'helix', size, close, color: 'primary', color2: 'core', glow: 0.52,
+      name: 'helix', space: 'ground', pos: [0, 0, 0.15], size, close, color: 'primary', color2: 'core', glow: 0.52,
       p: { ...p, layer: 1 },
     });
     fx.shape(descentWall, {
-      name: 'lamps', size, close, color: 'accent', color2: 'core', glow: 0.48,
+      name: 'lamps', space: 'ground', pos: [0, 0, 0.18], size, close, color: 'accent', color2: 'core', glow: 0.48,
       p: { ...p, layer: 2 },
     });
     fx.sound('portal', { loop: true, volume: 0.32 });
@@ -36,7 +40,7 @@ export default defineEffect({
   events: ['portal.open'],
   timing: 'loop', duration: 4, release: 0.55,
   extent: 2.7, extentMax: 3.6,
-  kind: 'vortex', objects: ['shaft'],
+  kind: 'lamprow', objects: ['shaft'],
   params: {
     radius: { default: 2.7, min: 1.65, max: 3.6, about: 'Half width of the opening including its soft edge.' },
     drop: { default: 0.36, min: 0.12, max: 0.54, about: 'How far below the mouth the far end appears.' },
@@ -58,6 +62,12 @@ export default defineEffect({
     express: {
       about: 'Closely spaced runway lights rush into a narrow transit tube.',
       params: { lamps: 25, speed: 3, turns: 2, gauge: 0.12, bore: 0.075 }, stretch: [0.78, 1],
+    },
+    rainShaft: {
+      about: 'Thin silver-blue raindrops corkscrew fast down a narrow wet stone shaft.',
+      colors: ['#a9d4ff', '#1b3247', '#f4fcff'],
+      params: { gauge: 0.11, lamps: 13, turns: 4.2, bore: 0.07, drop: 0.5, speed: 3, radius: 2.2 },
+      parts: { shaft: { brightness: 0.65 }, helix: { brightness: 0.8 } },
     },
   },
   build: tunnel(false),

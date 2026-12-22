@@ -21,11 +21,11 @@ function grow(fx: Fx<Knob>) {
   const thread = (u: number) => full(0.96 * u);
 
   fx.ribbon({
-    name: 'thread', dur: duration * 0.96, segments: 6, path: (s, u) => [0, s * 1.72 * thread(u)],
+    name: 'thread', dur: duration * 0.96, segments: 6, path: (s, u) => [0, s * 1.72 * thread(u), 0],
     width: u => 0.074 * thread(u), head: 1, tail: 0, color: ['secondary', 'primary', 'accent'], glow: 0.08,
   });
   fx.shape(sugarCurrent, {
-    name: 'current', dur: duration * 0.82, pos: [-reach / 2, 0.32 * streamHeight],
+    name: 'current', dur: duration * 0.82, pos: [-reach / 2, 0.32 * streamHeight, -0.04], facing: 'upright',
     size: [reach * 0.55, streamHeight * 1.55], color: 'primary', color2: 'secondary', color3: 'core',
     glow: 0.16, p: {
       phase, breadth, bend, head: u => head(u * 0.82), tail: u => tail(u * 0.82),
@@ -34,7 +34,7 @@ function grow(fx: Fx<Knob>) {
   });
 
   fx.shape(syrupGrains, {
-    name: 'grains', dur: duration * 0.82, pos: [-reach / 2, 0.32 * streamHeight],
+    name: 'grains', dur: duration * 0.82, pos: [-reach / 2, 0.32 * streamHeight, 0.06], facing: 'upright',
     size: [reach * 0.55, streamHeight * 1.55], color: 'accent', color2: 'core', glow: 0.23,
     p: {
       phase, breadth, bend, head: u => head(u * 0.82), tail: u => tail(u * 0.82),
@@ -43,27 +43,31 @@ function grow(fx: Fx<Knob>) {
     },
   });
 
-  // Off-centre prisms share a root but grow out in successive terraces.
+  // Off-centre prisms share a root and fan through 3D depth with outward facet normals.
   const facets = [
-    [0.44, 0.27, 0.43, 0.65, -0.53, 0.22], [-0.38, 0.21, 0.38, 0.53, 0.52, 0.08],
-    [-0.29, -0.33, 0.43, 0.45, -0.28, 0.34], [0.34, -0.32, 0.38, 0.57, 0.35, 0.39],
-    [0.03, 0.01, 0.55, 0.76, -0.15, 0], [-0.26, -0.23, 0.25, 0.3, 0.42, 0.48],
+    [0.44, 0.27, 0.43, 0.65, -0.53, 0.22, -0.32, 0.42], [-0.38, 0.21, 0.38, 0.53, 0.52, 0.08, -0.18, -0.44],
+    [-0.29, -0.33, 0.43, 0.45, -0.28, 0.34, -0.04, -0.36], [0.34, -0.32, 0.38, 0.57, 0.35, 0.39, 0.1, 0.38],
+    [0.03, 0.01, 0.55, 0.76, -0.15, 0, 0.24, 0.08], [-0.26, -0.23, 0.25, 0.3, 0.42, 0.48, 0.36, -0.32],
   ] as const;
-  for (const [x, y, w, h, rot, delay] of facets) {
+  for (const [x, y, w, h, rot, delay, zFacet, nx] of facets) {
     const tilt = rot + 0.17 * (fx.rand.next() - 0.5);
     const rise = keys([delay, 0], [delay + 0.17, 1]);
     const crystal = (u: number) => scale(u) * rise(u);
     fx.shape(sugarFacet, {
-      name: 'crystal', dur: duration, pos: u => [x * crystal(u), y * crystal(u)],
+      name: 'crystal', dur: duration, pos: u => [x * crystal(u), y * crystal(u), zFacet * crystal(u)],
+      facing: [nx, 0, Math.sqrt(Math.max(0.1, 1 - nx * nx))],
       size: [u => w * crystal(u), u => h * crystal(u)], rot: tilt,
       color: delay === 0 ? 'accent' : 'primary', color2: 'secondary', color3: 'core', glow: 0.07,
       p: { glint: calm ? -0.52 : keys([0.23 + delay * 0.5, -1.3], [0.64 + delay * 0.5, 1.3]) },
     });
   }
-  for (const [at, x, y] of [[0.3, -0.56, 0.31], [0.58, 0.52, -0.42], [0.69, 0.13, 0.6]] as const) {
+  for (const [at, x, y, z] of [[0.3, -0.56, 0.31, 0.25], [0.58, 0.52, -0.42, 0.32], [0.69, 0.13, 0.6, 0.42]] as const) {
     fx.shape(burst, {
-      name: 'glints', at: duration * at, dur: 0.46,
-      pos: u => [x * scale(at + u * 0.46 / duration), y * scale(at + u * 0.46 / duration)],
+      name: 'glints', at: duration * at, dur: 0.46, facing: 'camera',
+      pos: u => {
+        const sc = scale(at + u * 0.46 / duration);
+        return [x * sc, y * sc, z * sc];
+      },
       size: u => radius * (calm ? 0.14 : 0.29) * Math.sin(Math.PI * u),
       color: 'core', color2: 'accent', glow: 0.52, p: { spikes: 4, sharp: 2.8, inner: 0.18, jitter: 0 },
     });

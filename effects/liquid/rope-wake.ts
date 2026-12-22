@@ -136,6 +136,7 @@ export default defineEffect({
     fishingLine: { about: 'A fine taut line cuts a narrow track across still water.', params: { gauge: 0.13, reach: 2.28, spread: 0.42, sag: 0.19, ripples: 4, foam: 1.1 }, colors: ['#148fbc', '#294483', '#32d4b0'], speed: 1.2 },
     harborTow: { about: 'A heavy ochre hawser drags slowly across a broad blue wake.', params: { gauge: 0.22, spread: 0.82, foam: 1.38, sag: 0.85 }, speed: 0.8, parts: { rope: { colors: ['#d39246', '#623b2d', '#f9ce86'] } } },
     moonlit: { about: 'Long silver ripples linger behind a short line at night.', colors: ['#89dcff', '#3862ac', '#d7fbff'], params: { reach: 1.25, persistence: 1, ripples: 8, travel: 3.85 } },
+    netDrag: { about: 'A dark net edge drags a broad row of ripples through shallow green water.', params: { gauge: 0.11, reach: 1.95, sag: 0.3, travel: 3.5, spread: 0.86, persistence: 0.95, ripples: 8, foam: 0.85 }, colors: ['#3f9f86', '#1c4f5e', '#c8f4dd'], speed: 0.85, parts: { rope: { colors: ['#20443f', '#0c2628', '#7fbfa6'] } } },
   },
   build: drag(false), reduced: drag(true),
 });

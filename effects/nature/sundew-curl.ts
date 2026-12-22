@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, TAU } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role } from '../../core/index.ts';
 
 type Controls = 'width' | 'curl' | 'hairs' | 'reach' | 'wave' | 'vein' | 'foldTime';
 
@@ -20,8 +20,9 @@ function leaf(fx: Fx<Controls>, calm: boolean) {
   const fold = (u: number) => smooth((u - 0.13) / p.foldTime);
   const breadth = (s: number) => Math.pow(Math.max(0, Math.sin(Math.PI * s)), 0.88) * (1.34 - 0.82 * s);
 
-  // The leaf bends on a circular arc. Its start travels down the midrib as the tip rolls up.
-  function point(s: number, u: number, normal = 0, along = 0): Vec2 {
+  // The leaf bends on a circular arc in X/Y while cupping, twisting, and curling forward in Z for 3D hosts.
+  // 2D hosts ignore the third coordinate and render the exact original silhouette.
+  function point(s: number, u: number, normal = 0, along = 0, zAdd = 0): [number, number, number] {
     const f = fold(u);
     const root = angle + (calm ? 0 : 0.085 * Math.sin(TAU * u));
     const start = 0.73 - f * 0.42;
@@ -31,9 +32,12 @@ function leaf(fx: Fx<Controls>, calm: boolean) {
     const x = straight * Math.cos(root) + (Math.sin(a) - Math.sin(root)) / curve;
     const y = straight * Math.sin(root) + (Math.cos(root) - Math.cos(a)) / curve;
     const scale = expand(u);
+    const curlZ = (0.18 + 0.85 * f) * Math.pow(Math.max(0, s - 0.14), 1.35) * (calm ? 0.55 : 1);
+    const cupZ = Math.abs(normal) * (0.42 + 0.35 * f) + normal * (0.36 + 0.25 * f) * (0.35 + 0.65 * Math.max(0, s));
     return [
       scale * (-1.05 + 3.06 * x - normal * Math.sin(a) + along * Math.cos(a)),
       scale * (-1.03 + 3.06 * y + normal * Math.cos(a) + along * Math.sin(a)),
+      scale * (curlZ + cupZ + zAdd),
     ];
   }
 
@@ -45,13 +49,14 @@ function leaf(fx: Fx<Controls>, calm: boolean) {
       const at = 0.12 + (i + fx.rand.range(-0.18, 0.18)) * 0.83 / (n - 1);
       const length = p.reach * fx.rand.range(0.82, 1.1) * (side > 0 ? 0.85 : 1);
       const base = 0.44 * p.width * breadth(at);
-      const path = (s: number, u: number): Vec2 => {
+      const hairFan = ((i % 2 === 0 ? 1 : -1) * 0.42 + fx.rand.range(-0.14, 0.14));
+      const path = (s: number, u: number): [number, number, number] => {
         const wave = Math.sin(phase + TAU * (at * 1.5 - u * p.wave) + s * 1.8);
         const lean = (calm ? 0.1 : 0.55) * wave + 0.42 * fold(u);
         // Inside the roll, the sticky filaments fold against the blade.
         const tuck = side > 0 ? 1 - 0.7 * fold(u) * smooth((at - 0.22) / 0.32) : 1;
         const h = length * s * tuck * (0.55 + 0.45 * smooth((u - 0.12 * at) / 0.19));
-        return point(at, u, side * (base + h * Math.cos(lean)), h * (0.11 + lean * s));
+        return point(at, u, side * (base + h * Math.cos(lean)), h * (0.11 + lean * s), 0.015 + h * hairFan * 0.65);
       };
       fx.ribbon({
         name: 'hairs', path, width: u => 0.086 * expand(u), taper: s => 1.25 - 0.58 * s,
@@ -70,7 +75,7 @@ function leaf(fx: Fx<Controls>, calm: boolean) {
     segments: 36, color: [rim, blade, blade, blade, rim], alpha, glow: 0,
   });
   fx.ribbon({
-    name: 'stem', path: (s, u) => point(1.08 * s - 0.12, u),
+    name: 'stem', path: (s, u) => point(1.08 * s - 0.12, u, 0, 0, 0.025),
     width: u => p.vein * expand(u), taper: s => 1.45 - 1.35 * s, segments: 32,
     color: ['secondary', 'accent', 'core'], glow: 0, alpha,
   });
@@ -80,7 +85,7 @@ function leaf(fx: Fx<Controls>, calm: boolean) {
       fx.ribbon({
         name: 'veins', path: (s, u) => {
           const t = at + 0.145 * s;
-          return point(t, u, side * 0.46 * p.width * breadth(t) * s * (1.4 - 0.4 * s));
+          return point(t, u, side * 0.46 * p.width * breadth(t) * s * (1.4 - 0.4 * s), 0, 0.02);
         },
         width: u => 0.84 * p.vein * expand(u), taper: s => 1 - s * 0.67, segments: 4,
         color: ['accent', red('veins')], glow: 0, alpha,

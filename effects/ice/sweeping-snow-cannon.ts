@@ -79,10 +79,13 @@ function build(fx: Fx<Control>) {
   }
 
   // The pressurised throat closes with the barrel, leaving only airborne snow.
-  fx.shape(snowThroat, { name: 'jet', close, rot: aim,
+  fx.shape(snowThroat, { name: 'jet', close, rot: aim, pos: [0, 0, 0.04], facing: 'upright',
     size: [pressure * 0.12, barrel * 0.19 + spread * 0.14],
     color: 'core', color2: 'primary', color3: 'accent', glow: 0.22 });
-  fx.shape(snowNozzle, { name: 'nozzle', size: barrel, rot: aim, close,
+  // A dark slice behind the gun body gives the nozzle thickness in depth (hidden behind the front face in 2D).
+  fx.shape(snowNozzle, { name: 'nozzle', size: barrel * 0.94, rot: aim, close, pos: [0, 0, -0.12], facing: 'upright',
+    color: 'dark', color2: 'dark', color3: 'dark', glow: 0 });
+  fx.shape(snowNozzle, { name: 'nozzle', size: barrel, rot: aim, close, pos: [0, 0, 0], facing: 'upright',
     color: 'primary', color2: 'secondary', color3: 'accent' });
   fx.sound('rain', { loop: true, volume: 0.32, pitch: 1.2 });
 }

@@ -36,23 +36,27 @@ export default defineEffect({
     const calm = fx.reduced;
     const close = keys([0, 1], [0.74, 1], [0.81, 0.9], [0.93, 0.12], [0.97, 0], [1, 0]);
     const size = (u: number) => r * ease.outCubic(clamp01(u * 9)) * close(u);
-    const face = { size: [size, (u: number) => depth * size(u)] as const, dur: fx.duration, glow: 0 };
+    const scale = (u: number) => size(u) / r;
+    const face = { size: [size, (u: number) => depth * size(u)] as const, space: 'ground' as const, dur: fx.duration, glow: 0 };
     const travel = (u: number) => {
       const t = clamp01((u - 0.075) * speed / 0.49);
       const pass = t * t * (3 - 2 * t);
       return calm ? 0.69 + 0.31 * pass : pass;
     };
-    fx.shape(printingPlate, {
-      ...face, name: 'plate', color: 'accent', color2: 'primary', color3: 'core',
-      p: { polish, seed, tint: fx.recoloured('plate') ? 1 : 0, travel },
-    });
+    const plateTint = fx.recoloured('plate') ? 1 : 0;
+    for (const h of [0, 0.022, 0.044, 0.066, 0.088, 0.11] as const) {
+      fx.shape(printingPlate, {
+        ...face, name: 'plate', pos: (u) => [0, 0, h * scale(u)], color: 'accent', color2: 'primary', color3: 'core',
+        p: { polish, seed, tint: plateTint, travel },
+      });
+    }
     const stroke = { seed, travel, spread, count, pressure, bend };
     fx.shape(wipedInk, {
-      ...face, name: 'film', color: 'primary', color2: 'secondary', color3: 'accent',
+      ...face, name: 'film', pos: (u) => [0, 0, 0.128 * scale(u)], color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...stroke, tint: fx.recoloured('film') ? 1 : 0, sheen: 0 },
     });
     fx.shape(wipedInk, {
-      ...face, name: 'sheen', color: 'primary', color2: 'accent', color3: 'core',
+      ...face, name: 'sheen', pos: (u) => [0, 0, 0.144 * scale(u)], color: 'primary', color2: 'accent', color3: 'core',
       p: { ...stroke, tint: fx.recoloured('sheen') ? 1 : 0, sheen: 1 },
     });
     fx.sound('hit', { at: 0.16, volume: 0.12, pitch: 0.68 });

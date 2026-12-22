@@ -37,9 +37,13 @@ export default defineEffect({
     const open = (u: number) => close(duration*u) * ease.outCubic(unit(duration*u / 0.23));
     const tray = {
       name: 'tray', dur: duration, glow: 0, color: 'secondary', color2: 'primary', color3: 'core',
+      facing: 'upright' as const,
       size: [(u: number) => (width+0.59) * open(u), open] as const,
     } as const;
-    fx.shape(cashReceiver, { ...tray, p: { front: 0, notch } });
+    // Give the teller tray a deep recessed 3D cavity between shaded back wall and scooped front rail; 2D ignores z.
+    for (const [zf, shade] of [[-0.24, 0.65], [-0.16, 0.82], [-0.08, 1]] as const) {
+      fx.shape(cashReceiver, { ...tray, pos: (u) => [0, 0, zf * open(u)], p: { front: 0, notch, shade } });
+    }
     const hand = fx.rand.sign();
     const motion = fx.reduced ? 0.11 : 1;
     const flight = 0.39;
@@ -52,6 +56,7 @@ export default defineEffect({
       const dock = fx.rand.range(-0.042, 0.042);
       const tilt = sign * fx.rand.range(0.13, 0.26) * motion;
       const level = -0.37 + 0.44*height + (i+1)*thickness;
+      const zSeat = -0.03 + i * 0.032;
       const advance = (u: number) => unit(u * dur / flight);
       const press = (u: number) => {
         const t = unit((u*dur-flight) / 0.174);
@@ -59,28 +64,31 @@ export default defineEffect({
       };
       const size = (u: number) => close(at+u*dur) * ease.outCubic(unit(advance(u)*2.3));
       // Every feed ends at the same contact time for the strap, sheet edges and sound.
-      const packet = {
-        at, dur, glow: 0,
+      const packetAt = (zBias: number) => ({
+        at, dur, glow: 0, facing: 'upright' as const,
         size: [(u: number) => width * size(u), (u: number) => height * size(u) * (1 - 0.14*press(u))] as const,
         pos: (u: number) => {
           const a = advance(u);
           const slide = sign*offset * (motion*(1-ease.smooth(a)) - 0.1*press(u));
           const lift = travel * motion * (1-a*a) + 0.117*press(u);
+          const zSlide = sign * 0.42 * motion * (1 - ease.smooth(a));
           const s = close(at+u*dur);
-          return [(dock+slide)*s, (level+lift)*s] as const;
+          return [(dock+slide)*s, (level+lift)*s, (zSeat + zBias + zSlide)*s] as const;
         },
         rot: (u: number) => tilt * (1-ease.smooth(advance(u)) - 0.22*press(u)),
-      };
+      });
       const p = {
         depth: thickness/height, band, offset: fx.rand.range(0.094,0.163),
         sweep: (u: number) => -1.3 + 2.7 * unit((u*dur - flight + 0.08)/0.33),
         skew: (u: number) => 0.133 + 0.28*tilt*(1-advance(u)),
       };
-      fx.shape(strappedNotes, { ...packet, name: 'bills', color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, wrap: 0 } });
-      fx.shape(strappedNotes, { ...packet, name: 'bands', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, wrap: 1 } });
+      fx.shape(strappedNotes, { ...packetAt(0), name: 'bills', color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, wrap: 0 } });
+      fx.shape(strappedNotes, { ...packetAt(0.025), name: 'bands', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, wrap: 1 } });
       fx.sound('hit', { at: hit, pitch: 1.32 + i*0.07, volume: 0.19 });
       if (i === n-1) fx.sound('coin', { at: hit + 0.055, volume: 0.48 });
     }
-    fx.shape(cashReceiver, { ...tray, p: { front: 1, notch } });
+    for (const [zf, shade] of [[0.155, 0.78], [0.22, 1]] as const) {
+      fx.shape(cashReceiver, { ...tray, pos: (u) => [0, 0, zf * open(u)], p: { front: 1, notch, shade } });
+    }
   },
 });

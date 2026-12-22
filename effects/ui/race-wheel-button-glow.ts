@@ -55,6 +55,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   const spokeSize = 1.32 * keySize;
   const capSize = 0.72 * keySize;
+  const capZ = (dep: number): number => (0.28 - 0.08 * Math.min(1.6, dep)) * keySize;
+  const closeSlice = flat ? { size: shut } : { size: shut, alpha: keys([0, 1], [0.22, 0.35], [0.5, 0]) };
 
   // ---- 1. Spoke: contoured left steering-wheel spoke & recessed button socket holding the round key.
   const spokeColors = {
@@ -62,23 +64,55 @@ function make(fx: Fx<Param>, calm: boolean): void {
     color2: 'primary' as Role,
     color3: own('spoke') ? ('secondary' as Role) : ('accent' as Role),
   };
+  // Layered backing slices give the steering-wheel rim and spoke solid 3D thickness behind the lit front plate.
+  for (const [dz, back] of [[-0.28, 1], [-0.19, 0.67], [-0.09, 0.33]] as const) {
+    fx.shape(wheelSpoke, {
+      name: 'spoke',
+      loop: false,
+      dur: OPEN,
+      pos: [0, 0, dz * keySize],
+      facing: 'upright',
+      size: spokeSize,
+      ...spokeColors,
+      alpha: flat ? 1 : ramp(0.4, 1, ease.out),
+      glow: 0,
+      p: { scale: ramp(0.75, 1, ease.outBack), glowLip: 0, back },
+    });
+  }
   fx.shape(wheelSpoke, {
     name: 'spoke',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, 0],
+    facing: 'upright',
     size: spokeSize,
     ...spokeColors,
     alpha: flat ? 1 : ramp(0.4, 1, ease.out),
     glow: soft ? 0.28 : 0,
-    p: { scale: ramp(0.75, 1, ease.outBack), glowLip: ramp(1.4 * glowPeak, 0.7 * glowPeak, ease.out) },
+    p: { scale: ramp(0.75, 1, ease.outBack), glowLip: ramp(1.4 * glowPeak, 0.7 * glowPeak, ease.out), back: 0 },
   });
+  for (const [dz, back] of [[-0.28, 1], [-0.21, 0.75], [-0.14, 0.5], [-0.07, 0.25]] as const) {
+    fx.shape(wheelSpoke, {
+      name: 'spoke',
+      at: OPEN,
+      pos: [0, 0, dz * keySize],
+      facing: 'upright',
+      size: spokeSize,
+      ...spokeColors,
+      glow: 0,
+      p: { scale: 1, glowLip: 0, back },
+      close: closeSlice,
+    });
+  }
   fx.shape(wheelSpoke, {
     name: 'spoke',
     at: OPEN,
+    pos: [0, 0, 0],
+    facing: 'upright',
     size: spokeSize,
     ...spokeColors,
     glow: soft ? 0.28 : 0,
-    p: { scale: 1, glowLip: (u) => (0.55 + 0.35 * breathe(u)) * glowPeak * livePress() },
+    p: { scale: 1, glowLip: (u) => (0.55 + 0.35 * breathe(u)) * glowPeak * livePress(), back: 0 },
     close: { size: shut },
   });
 
@@ -89,35 +123,70 @@ function make(fx: Fx<Param>, calm: boolean): void {
     color3: own('keyCap') ? ('secondary' as Role) : ('accent' as Role),
   };
   const rwNorm = Math.min(0.22, 0.11 * ringW);
+  const openDep = (u: number): number => pressDepth * ease.outCubic(Math.min(1, u / 0.45)) * livePress();
+  const holdDep = (): number => pressDepth * livePress();
+  for (const [frac, back] of [[0.33, 0.85], [0.67, 0.45]] as const) {
+    fx.shape(thumbKey, {
+      name: 'keyCap',
+      loop: false,
+      dur: OPEN,
+      pos: (u) => [0, 0, frac * capZ(openDep(u))],
+      facing: 'upright',
+      size: capSize,
+      ...keyColors,
+      alpha: flat ? 1 : ramp(0.5, 1, ease.out),
+      glow: 0,
+      p: { scale: keys([0, 0.88], [0.28, 1.06], [1, 1]), depress: openDep, flare: 0, ringW: rwNorm, breath: 0, back },
+    });
+  }
   fx.shape(thumbKey, {
     name: 'keyCap',
     loop: false,
     dur: OPEN,
+    pos: (u) => [0, 0, capZ(openDep(u))],
+    facing: 'upright',
     size: capSize,
     ...keyColors,
     alpha: flat ? 1 : ramp(0.5, 1, ease.out),
     glow: soft ? 0.85 : 0,
     p: {
       scale: keys([0, 0.88], [0.28, 1.06], [1, 1]),
-      depress: (u) => pressDepth * ease.outCubic(Math.min(1, u / 0.45)) * livePress(),
+      depress: openDep,
       // Flares bright white-hot on thumb press, then settles smoothly into the dimmer standing hold glow!
       flare: keys([0, 1.4], [0.24, 1.5], [1, 0]),
       ringW: rwNorm,
       breath: 0,
+      back: 0,
     },
   });
+  for (const [frac, back] of [[0.25, 0.9], [0.52, 0.58], [0.78, 0.3]] as const) {
+    fx.shape(thumbKey, {
+      name: 'keyCap',
+      at: OPEN,
+      pos: () => [0, 0, frac * capZ(holdDep())],
+      facing: 'upright',
+      size: capSize,
+      ...keyColors,
+      glow: 0,
+      p: { scale: 1, depress: holdDep, flare: 0, ringW: rwNorm, breath: 0, back },
+      close: closeSlice,
+    });
+  }
   fx.shape(thumbKey, {
     name: 'keyCap',
     at: OPEN,
+    pos: () => [0, 0, capZ(holdDep())],
+    facing: 'upright',
     size: capSize,
     ...keyColors,
     glow: soft ? 0.58 : 0,
     p: {
       scale: 1,
-      depress: () => pressDepth * livePress(),
+      depress: holdDep,
       flare: 0,
       ringW: rwNorm,
       breath: (u) => breathe(u) * livePress(),
+      back: 0,
     },
     close: { size: shut, p: { depress: keys([0, 1], [0.4, 0]) } },
   });
@@ -130,6 +199,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'pressFlare',
       loop: false,
       dur: 0.28,
+      pos: [0, 0, 0.10 * keySize],
+      facing: 'upright',
       size: flareSize,
       color: flareColor,
       color2: hot('pressFlare'),
@@ -144,6 +215,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'pressFlare',
       when: 'stop',
       dur: Math.min(RELEASE * 0.72, 0.28 * (0.65 + 0.35 * fadeTail)),
+      pos: [0, 0, 0.12 * keySize],
+      facing: 'upright',
       size: 0.85 * keySize,
       color: flareColor,
       color2: hot('pressFlare'),
@@ -155,6 +228,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'pressFlare',
       loop: false,
       dur: 0.32,
+      pos: [0, 0, 0.10 * keySize],
+      facing: 'upright',
       size: flareSize * 1.15,
       color: flareColor,
       color2: hot('pressFlare'),
@@ -170,6 +245,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'pressFlare',
       loop: false,
       dur: 0.24,
+      pos: [0, 0, 0.08 * keySize],
+      facing: 'upright',
       size: flareSize * 0.92,
       color: 'primary',
       color2: hot('pressFlare'),
@@ -182,6 +259,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'pressFlare',
       when: 'stop',
       dur: Math.min(RELEASE * 0.8, 0.30 * (0.65 + 0.35 * fadeTail)),
+      pos: [0, 0, 0.12 * keySize],
+      facing: 'upright',
       size: 0.92 * keySize,
       color: flareColor,
       color2: hot('pressFlare'),
@@ -198,6 +277,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     fx.shape(solidRing, {
       name: 'holdRing',
       at: OPEN,
+      pos: [0, 0, 0.05 * keySize],
+      facing: 'upright',
       size: holdSize,
       color: holdColor,
       color2: hot('holdRing'),
@@ -212,6 +293,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     fx.shape(ring, {
       name: 'holdRing',
       at: OPEN,
+      pos: [0, 0, 0.05 * keySize],
+      facing: 'upright',
       size: holdSize * 1.15,
       color: holdColor,
       color2: hot('holdRing'),
@@ -227,6 +310,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
     fx.shape(glow, {
       name: 'holdRing',
       at: OPEN,
+      pos: [0, 0, 0.06 * keySize],
+      facing: 'upright',
       size: holdSize * 1.08,
       color: 'primary',
       color2: hot('holdRing'),
@@ -254,6 +339,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       count: Math.max(2, Math.round((4 + sparkRate * 0.45) * fx.intensity)),
       life: [0.20, 0.36],
       from: { shape: 'ring', r: 0.42 * keySize },
+      depthOffset: (p) => 0.12 * keySize + (p.r[3] - 0.5) * 0.42 * keySize * p.u,
       speed: calm ? [0.8, 1.8] : [1.8 * glowPeak, 3.8 * glowPeak],
       drag: 4.5,
       gravity: calm ? 0.9 : 1.8,
@@ -274,6 +360,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       // Longest life (1.0 s) divides PERIOD (2.0 s) cleanly.
       life: [0.45, 1.0],
       from: { shape: 'ring', r: 0.48 * keySize },
+      depthOffset: (p) => 0.16 * keySize + (p.r[3] - 0.35) * 0.38 * keySize * p.u,
       speed: calm ? [0.15, 0.38] : [0.35, 0.82],
       drag: 2.2,
       gravity: calm ? -0.35 : -0.75,
@@ -295,6 +382,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       // Longest life (1.0 s) divides PERIOD (2.0 s) cleanly.
       life: [0.55, 1.0],
       from: { shape: 'ring', r: 0.45 * keySize },
+      depthOffset: (p) => 0.14 * keySize + p.r[3] * 0.46 * keySize * p.u,
       dir: Math.PI / 2,
       spread: 1.5,
       speed: calm ? [0.2, 0.45] : [0.35, 0.85],

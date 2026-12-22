@@ -1,7 +1,7 @@
 import { defineEffect, ease, keys, TAU } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 import { disc, glow } from '../../shapes/basic.ts';
-import { lampBeam, trackBend } from '../../shapes/ambient-models.ts';
+import { lampBeam, trackBase, trackBend } from '../../shapes/ambient-models.ts';
 
 type Params = 'lamps' | 'spacing' | 'radius' | 'bend' | 'beam' | 'sheen' | 'gauge' | 'ties' | 'lampSize';
 
@@ -54,13 +54,28 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const shut = { size: keys([0, 1], [0.4, 0.7], [0.85, 0], [1, 0]) };
 
   // ---- the track lays itself out: its rails draw open round the bend
+  // Lay the railway bend flat on the ground in 3D with sleepers beneath raised rails and hovering lamps; 2D ignores space/z.
   fx.shape(trackBend, {
-    name: 'track', loop: false, dur: GROW, pos: [0, -rise], size: (u) => quad * (0.4 + 0.6 * ease.outBack(u)), color: 'primary', color2: 'core', color3: 'secondary',
+    name: 'track', loop: false, dur: GROW, space: 'ground', pos: [0, -rise, 0.06], size: (u) => quad * (0.4 + 0.6 * ease.outBack(u)), color: 'primary', color2: 'core', color3: 'secondary',
     glow: 0, alpha: (u) => (u < 1 ? 1 : 0), p: { ...track, sheen: 0, zoom: (u) => 0.4 + 0.6 * ease.outBack(u) },
   });
   // ---- the standing bend, with the glossy sheen on its rails ahead of each lamp
+  const baseSpec = {
+    radius: R, gauge: g, cy: -(R - rise), bend: b, ties: Math.round(fx.p.ties), rail: railW, solid: flat ? 1 : 0,
+  };
+  const baseLayers: readonly [number, number, number][] = [
+    [0, 1, 0.55],
+    [0.04, 1, 0.72],
+    [0.085, 2, 0.72],
+  ];
+  for (const [z, part, shade] of baseLayers) {
+    fx.shape(trackBase, {
+      name: 'track', at: GROW, space: 'ground', pos: [0, -rise, z], size: quad, color: 'primary', color2: 'core', color3: 'secondary', glow: 0,
+      p: { ...baseSpec, part, shade }, close: { size: shut.size, p: { zoom: shut.size } },
+    });
+  }
   fx.shape(trackBend, {
-    name: 'track', at: GROW, pos: [0, -rise], size: quad, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.4,
+    name: 'track', at: GROW, space: 'ground', pos: [0, -rise, 0.135], size: quad, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.4,
     p: { ...track, ...lampP }, close: { size: shut.size, p: { zoom: shut.size } },
   });
 
@@ -68,20 +83,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
   for (let k = 0; k < lamps; k++) {
     const env = (u: number): number => (calm ? 1 : lampEnv(progress(k, u)));
     const beamQuad = 0.5 * reach + 0.8;
+    const lampPos = (up: number) => (u: number): [number, number, number] => {
+      const [px, py] = point(k, u);
+      return [px, py, up];
+    };
     fx.shape(lampBeam, {
-      name: 'beam', at: GROW, pos: (u) => point(k, u), rot: (u) => angle(k, u) - Math.PI / 2, size: (u) => beamQuad * env(u),
+      name: 'beam', at: GROW, space: 'ground', pos: lampPos(0.18), rot: (u) => angle(k, u) - Math.PI / 2, size: (u) => beamQuad * env(u),
       color: 'accent', color2: 'core', glow: 1, alpha: 0.9, p: { spread: 0.33, start: 0.03, solid: flat ? 1 : 0, line: 0.05 * chunk },
       close: shut,
     });
     const head = fx.p.lampSize * 0.15 * (flat ? Math.sqrt(chunk) : 1);
     if (!flat) {
       fx.shape(glow, {
-        name: 'lamp', at: GROW, pos: (u) => point(k, u), size: (u) => 3.2 * head * env(u), color: 'accent', color2: 'core', glow: 1, alpha: 0.8,
+        name: 'lamp', at: GROW, space: 'ground', facing: 'camera', pos: lampPos(0.24), size: (u) => 3.2 * head * env(u), color: 'accent', color2: 'core', glow: 1, alpha: 0.8,
         p: { power: 1.6 }, close: shut,
       });
     }
     fx.shape(disc, {
-      name: 'lamp', at: GROW, pos: (u) => point(k, u), size: (u) => 1.4 * head * env(u), color: 'accent', color2: 'core', glow: 0.8,
+      name: 'lamp', at: GROW, space: 'ground', facing: 'camera', pos: lampPos(0.24), size: (u) => 1.4 * head * env(u), color: 'accent', color2: 'core', glow: 0.8,
       p: { radius: 0.57, bloom: 0.5 }, close: shut,
     });
   }

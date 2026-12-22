@@ -23,7 +23,7 @@ export default defineEffect({
   center: [0, 1.5],
   extent: 1.74,
   extentMax: 2.18,
-  kind: 'motes',
+  kind: 'grains',
   objects: ['boulder'],
   params: {
     radius: { default: 1.29, min: 0.93, max: 1.58, about: 'Half-width of the stone and its landing surface.' },
@@ -39,6 +39,11 @@ export default defineEffect({
     powder: { about: 'Fine dry snow dusts a broad flat slab in a light breeze.', params: { count: 128, size: 0.045, height: 0.53, depth: 0.09, sway: 0.21 } },
     clumps: { about: 'Large soft clumps drop quickly onto a tall narrow stone.', params: { radius: 1, height: 0.89, count: 55, size: 0.082, fall: 1.36, depth: 0.27 } },
     firstSnow: { about: 'A handful of slow flakes settles near the middle of the rock.', speed: 0.8, params: { spread: 0.49, count: 38, fall: 0.81, sway: 0.06, depth: 0.06 } },
+    redPile: {
+      about: 'Many white flakes pile in deep soft layers across a wide red slab.',
+      params: { radius: 1.58, height: 0.5, count: 135, size: 0.08, spread: 0.91, depth: 0.29, fall: 0.95, sway: 0.08 },
+      parts: { boulder: { colors: ['#e02c2c', '#841515', '#ff6b4a'] } },
+    },
   },
   build(fx) {
     const { radius, height, count, size, sway, fall, spread, depth } = fx.p as Record<Controls, number>;

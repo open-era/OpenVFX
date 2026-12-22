@@ -395,6 +395,14 @@ export default defineEffect({
       speed: 1.2,
       params: { fountainScale: 0.82, jetCount: 4, jetHeight: 0.7, jetSpread: 0.72, sprayRate: 12, mistRate: 10 },
     },
+    pulsingTiers: {
+      about: 'Two clear tiers of bright glowing water jets pulsing in a brisk rhythm, the inner arcs falling into the upper bowl and the wide outer arcs cascading into the basin.',
+      colors: ['#28dcff', '#0a4a94', '#8fe9ff', '#e6fbff'],
+      speed: 1.3,
+      glow: 1.0,
+      parts: { backlight: { glow: 0.75 }, waterVeil: { glow: 0.5 } },
+      params: { fountainScale: 1.04, jetCount: 10, jetHeight: 1.2, jetSpread: 1.15, glowSpread: 0.85, rayCount: 6, sprayRate: 22, mistRate: 8 },
+    },
   },
   build(fx) {
     make(fx, false);

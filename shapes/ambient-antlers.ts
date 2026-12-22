@@ -21,6 +21,8 @@ export const antlerPair = defineShape({
     shiver: 0,
     /** How far the right set sits below the left: the sets rake past each other. */
     rake: 0.1,
+    /** Which antler set to draw: 0 for both, 1 for left only, 2 for right only. */
+    side: 0,
   },
   thin: 'width',
   glsl: `
@@ -74,8 +76,8 @@ vec4 shape(vec2 uv) {
   vec2 q = uv * 1.75 + vec2(p_shiver, 0.0);
   vec2 l = antlerSet(q + vec2(p_gap, 0.0), 0.0);
   vec2 r = antlerSet(vec2(-q.x + p_gap, q.y + p_rake), 0.5);
-  float isL = step(l.x, r.x);
-  float d = min(l.x, r.x);
+  float isL = p_side > 1.5 ? 0.0 : (p_side > 0.5 ? 1.0 : step(l.x, r.x));
+  float d = p_side > 1.5 ? r.x : (p_side > 0.5 ? l.x : min(l.x, r.x));
   float tip = mix(r.y, l.y, isL);
   vec3 col = mix(mix(c1, c0, isL), c2, 0.75 * smoothstep(0.5, 0.95, tip));
   float inkD = d * 2.5;

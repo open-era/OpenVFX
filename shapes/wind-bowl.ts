@@ -10,7 +10,7 @@ import { defineShape } from '../core/define.ts';
 export const stadiumBowl = defineShape({
   name: 'stadium-bowl',
   about: 'Tiered stands in sections round a pitch, drawn as a squashed ellipse. c0 the seats, c1 the rim, c2 the pitch.',
-  params: { radius: 0.92, pitchEdge: 0.5, squash: 0.6, sections: 12, tiers: 3, aisle: 0.014, rim: 0.03 },
+  params: { radius: 0.92, pitchEdge: 0.5, squash: 0.6, sections: 12, tiers: 3, aisle: 0.014, rim: 0.03, minTier: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float sq = max(p_squash, 0.05);
   vec2 q = vec2(uv.x, uv.y / sq);
@@ -34,8 +34,10 @@ export const stadiumBowl = defineShape({
   vec3 pitch = c2 * mow;
   vec3 col = t >= 0.0 ? seats : pitch;
   float dp = (r - p_pitchEdge) / grad;
-  float line = 1.0 - smoothstep(p_rim * 0.5, p_rim, abs(dp));
+  float line = (1.0 - smoothstep(p_rim * 0.5, p_rim, abs(dp))) * step(p_minTier, 0.5);
   col = mix(col, c1, line);
-  return vec4(inked(col, d), fill(d));
+  float dStep = (p_pitchEdge + (p_radius - p_pitchEdge) * (p_minTier / max(p_tiers, 1.0)) - r) / grad;
+  float dOut = p_minTier > 0.5 ? max(d, dStep) : d;
+  return vec4(inked(col, dOut), fill(dOut));
 }`,
 });

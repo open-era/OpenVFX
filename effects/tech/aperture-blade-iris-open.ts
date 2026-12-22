@@ -255,6 +255,8 @@ export default defineEffect({
   id: 'tech.aperture-blade-iris-open',
   title: 'Aperture Blade Iris Open',
   category: 'tech',
+  kind: 'transition',
+  objects: ['blades', 'housing'],
   use: 'A mechanical camera iris, vault shutter or optical scanner wakes and opens: stacked metal leaves slide across one another around a growing polygonal beam of light.',
   find: {
     en: [
@@ -356,6 +358,12 @@ export default defineEffect({
       colors: ['#ff5c38', '#4f121e', '#ffcf4d'],
       params: { leafCount: 6, twistArc: 1.65, leafThickness: 1.4, radius: 1.65, glints: 28, dust: 22 },
       sounds: { pop: 'heavy', sparkle: 'zap' },
+    },
+    shadowRetract: {
+      about: 'A dark collapse iris: blackened steel leaves slide back into a shadowed rim with the bright core beam, lock flash and light switched off, leaving the opening in darkness.',
+      colors: ['#5f6e80', '#1c242f', '#a9b8c8'],
+      params: { leafCount: 8, slideSpeed: 0.8, leafThickness: 1.3, twistArc: 1.0, glints: 10, dust: 10 },
+      parts: { coreLight: { off: true }, lockRing: { off: true }, light: { off: true } },
     },
   },
   build(fx) {

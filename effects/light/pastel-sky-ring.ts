@@ -8,14 +8,19 @@ const smooth = (x: number) => {
 };
 const envelope = (u: number) => smooth(u / 0.19) * smooth((0.96 - u) / 0.24);
 
-// A shallow rising flight path. The hoop tips towards the viewer at the crest.
-function point(u: number, angle: number, radius: number, travel: number, arch: number, openness: number): [number, number] {
+// A shallow rising 3D flight path. The hoop pitches into space and turns slightly toward the viewer at the crest.
+function point(u: number, angle: number, radius: number, travel: number, arch: number, openness: number): [number, number, number] {
   const t = 0.68 * u + 0.32 * smooth(u);
   const x = radius * Math.cos(angle);
-  const y = radius * Math.sin(angle) * openness * (0.8 + 0.2 * Math.sin(Math.PI * t));
+  const sinA = Math.sin(angle);
+  const open = openness * (0.8 + 0.2 * Math.sin(Math.PI * t));
+  const y = radius * sinA * open;
   const tilt = 0.35 - 0.22 * t;
+  const pitch = Math.sqrt(Math.max(0.08, 1 - open * open));
+  const z = radius * sinA * pitch * (0.85 + 0.15 * Math.cos(Math.PI * t)) + 0.46 * radius * (Math.sin(Math.PI * t) - 0.5);
   return [travel * (2 * t - 1) + x * Math.cos(tilt) - y * Math.sin(tilt),
-    arch * (Math.sin(Math.PI * t) - 0.55) + x * Math.sin(tilt) + y * Math.cos(tilt)];
+    arch * (Math.sin(Math.PI * t) - 0.55) + x * Math.sin(tilt) + y * Math.cos(tilt),
+    z];
 }
 
 export default defineEffect({
@@ -53,8 +58,8 @@ export default defineEffect({
       fx.ribbon({ name: 'wake', dur: duration, color: [color, 'core', color], glow: 0.34,
         path: (s, u) => {
           const t = Math.max(0, u - (1 - s) * wake * length);
-          const [x, y] = rim(t, a + 0.21 * Math.sin(5 * t + a));
-          return [x - travel * wake * (1 - s) * smooth(u / 0.4), y];
+          const [x, y, z] = rim(t, a + 0.21 * Math.sin(5 * t + a));
+          return [x - travel * wake * (1 - s) * smooth(u / 0.4), y, z - 0.25 * radius * wake * (1 - s)];
         },
         width: u => weight * 0.66 * envelope(u), taper: s => Math.sin(Math.PI * s * 0.76) ** 0.7,
       });
@@ -72,17 +77,19 @@ export default defineEffect({
     for (const axis of [0, 1]) {
       fx.ribbon({ name: 'glint', dur: duration, color: ['accent', 'core', 'core', 'primary'], glow: 0.6,
         path: (s, u) => {
-          const [x, y] = rim(u, 1.3 - 2.3 * u);
+          const [x, y, z] = rim(u, 1.3 - 2.3 * u);
           const d = (s * 2 - 1) * weight * (axis ? 2.5 : 1.8) * envelope(u) * (0.85 + 0.15 * Math.cos(turn * 2 * u));
-          return [x + (axis ? 0 : d), y + (axis ? d : 0)];
+          return [x + (axis ? 0 : d), y + (axis ? d : 0), z + 0.04];
         }, width: u => weight * 1.15 * envelope(u), taper: s => (1 - Math.abs(2 * s - 1)) ** 1.55,
       });
     }
     // Small wind-borne flecks are released from the hoop, never used to position it.
     for (let i = 0; i < 6; i++) {
       const t = 0.14 + i * 0.102;
+      const [fx0, fy0, fz0] = rim(t, i % 2 ? 4.5 : 2.1);
       fx.sprites({ name: 'flecks', at: duration * t, emit: 0.12, count: count * fx.intensity / 6,
-        sprite: 'flare', from: { shape: 'point', at: rim(t, i % 2 ? 4.5 : 2.1) },
+        sprite: 'flare', from: { shape: 'point', at: [fx0, fy0] },
+        depthOffset: (pt) => fz0 + (pt.r[3] - 0.5) * 0.4,
         life: [0.26, 0.52], speed: [0.4, 1.55], gravity: 0.8, drag: 1.4,
         size: [0.055, 0.125], sizeOver: u => Math.sin(Math.PI * u), color: ['core', 'accent', 'primary'], glow: 0.44 });
     }

@@ -11,7 +11,7 @@ export default defineEffect({
     zh: ['金币在容器内堆叠', '金币落入储钱罐', '玻璃罐装钱', '硬币堆叠', '小费罐', '存钱奖励'],
   },
   events: ['pickup.coin', 'score.gain'], timing: 'once', duration: 2.8,
-  center: [0, 0.61], extent: 2.34, extentMax: 2.85, kind: 'growth', objects: ['jar'],
+  center: [0, 0.61], extent: 2.34, extentMax: 2.85, kind: 'debris', objects: ['jar'],
   params: {
     count: { default: 6, min: 3, max: 7, about: 'Number of minted coins deposited in the jar.' },
     interval: { default: 0.255, min: 0.17, max: 0.29, about: 'Seconds between the starts of two deposits.' },
@@ -26,6 +26,14 @@ export default defineEffect({
     spareChange: { about: 'Three chunky coins drop into a narrow jar for a small tip.', params: { count: 3, radius: 0.83, mouth: 1.34, thickness: 0.29, glints: 2 }, speed: 1.32 },
     silver: { about: 'A quick run of thin silver coins lands in a wide blue glass bowl.', colors: ['#cdeaff', '#294a89', '#6fbfef', '#ffffff'], params: { thickness: 0.19, interval: 0.18, mouth: 1.85, wall: 0.105 } },
     fullBank: { about: 'A tall stack of seven large coins fills the jar with a shower of glints.', params: { count: 7, radius: 0.88, thickness: 0.29, glints: 9, loft: 1.36 }, parts: { jar: { hue: 97 } } },
+    withdrawal: { about: 'The stack grows in, then its coins lift out one by one until the pile shrinks away.', reverse: true, speed: 0.96, params: { count: 5, interval: 0.29, thickness: 0.29, glints: 2 } },
+    shellTower: {
+      about: 'A small exposed tower of seven cream shell discs stacks up with the glass jar hidden.',
+      scale: 0.65,
+      colors: ['#f4e4c8', '#9c6a45', '#e3c499', '#fff8ea'],
+      params: { count: 7, radius: 0.59, thickness: 0.292, loft: 1.2, glints: 2, interval: 0.19 },
+      parts: { jar: { off: true } },
+    },
   },
   build(fx) {
     const { count, interval, radius, thickness, mouth, wall, loft, glints } = fx.p as Record<

@@ -1,6 +1,7 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
 import { scanGuides, scanHead, scanPrint } from '../../shapes/grayscale-color-scan.ts';
 
+
 export default defineEffect({
   id: 'screen.grayscale-color-scan',
   title: 'Grayscale scan turning into colors',
@@ -43,14 +44,17 @@ export default defineEffect({
     const scale = (u: number) => span * ease.outCubic(clamp01(u / 0.12)) * (1 - ease.smooth(clamp01((u - 0.8) / 0.17)));
     const art = { size: scale, color: 'primary', color2: 'secondary', color3: 'accent' } as const;
     const scan = { front, calm, progress };
-    fx.shape(scanPrint, { ...art, name: 'print', p: { ...scan, sun, offset, phase, feather } });
-    fx.shape(scanGuides, { ...art, name: 'guides', p: { ...scan, count: Math.round(count), arm } });
+    // The print is an upright plate fixed in space, with its guides just in front of it and the scanner light
+    // further forward, so the three planes sit at different depths and the print turns with the scene.
+    const plate: [number, number, number] = [0.12, 0.08, 0.99];
+    fx.shape(scanPrint, { ...art, name: 'print', pos: [0, 0, 0], facing: plate, p: { ...scan, sun, offset, phase, feather } });
+    fx.shape(scanGuides, { ...art, name: 'guides', pos: [0, 0, 0.04], facing: plate, p: { ...scan, count: Math.round(count), arm } });
     if (!calm) {
       const padding = 1.25;
       const scanTime = (u: number) => 0.08 + u * (travel + 0.11);
       fx.shape(scanHead, {
         name: 'scanner', size: u => padding * scale(scanTime(u)), color: 'core', color2: 'primary', color3: 'accent', glow: 0.35,
-        at: 0.08 * fx.duration, dur: (travel + 0.11) * fx.duration,
+        at: 0.08 * fx.duration, dur: (travel + 0.11) * fx.duration, pos: [0, 0, 0.15], facing: plate,
         p: {
           front: u => front(scanTime(u)), padding, beam, wake, phase, rows: count * 1.5,
           aperture: u => ease.smooth(clamp01(Math.min(u, 1 - u) * (travel + 0.11) / 0.055)),

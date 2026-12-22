@@ -27,6 +27,7 @@ export default defineEffect({
     gale: { about: 'Fast low smoke stretching above rough water.', speed: 1.45, params: { reach: 5.1, height: 1.45, swell: 0.16, churn: 1.35, chop: 17 } },
     stillAir: { about: 'A tall, slowly folding column above calm water.', speed: 0.72, params: { reach: 2.3, height: 3.15, radius: 0.8, swell: 0.035, chop: 7 } },
     wreckFire: { about: 'Thick, light-edged charcoal rolls over a burning wreck.', colors: ['#474450', '#191a29', '#ae8574'], params: { radius: 1.22, count: 11 }, parts: { sea: { colors: '#35617d' }, whitecaps: { colors: '#a6d8cf' } } },
+    lidSpill: { about: 'Low, thick charcoal smoke rolls slowly across a chest lid seam with no water below.', colors: ['#34333f', '#11121b', '#80808f'], brightness: 0.5, speed: 0.68, params: { reach: 2.45, height: 1.45, radius: 1.25, count: 11, churn: 1.35 }, parts: { sea: { off: true }, whitecaps: { off: true } } },
   },
   build(fx) {
     const { reach, height, radius, count, churn, swell, chop } = fx.p as Record<'reach' | 'height' | 'radius' | 'count' | 'churn' | 'swell' | 'chop', number>;

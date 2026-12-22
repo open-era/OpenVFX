@@ -1,5 +1,5 @@
 import { defineEffect, ease, fall, keys, ramp } from '../../core/index.ts';
-import type { Role, Vec2 } from '../../core/index.ts';
+import type { Role, Vec3 } from '../../core/index.ts';
 import { burst, disc, glow, ring } from '../../shapes/basic.ts';
 
 /** Seconds the dot takes to cross the dark field and meet the target. */
@@ -11,13 +11,24 @@ const FAR = 4.4;
 
 /**
  * A track that leaves the point of contact heading `angle` and turns through `turn` radians over its `len` units, as a
- * charged particle bends in a field. Returns the point a share `s` of the way along it.
+ * charged particle bends in a field. Depth turns the same way out of the collision plane: `z0` is its starting tilt
+ * toward the viewer, `zTurn` how far it bends in depth and `zLen` its run through depth. Returns the point a share
+ * `s` of the way along it.
  */
-function bend(angle: number, turn: number, len: number): (s: number) => Vec2 {
+function bend(angle: number, turn: number, len: number, z0: number, zTurn: number, zLen: number): (s: number) => Vec3 {
   return (s) => {
-    if (Math.abs(turn) < 1e-3) return [Math.cos(angle) * len * s, Math.sin(angle) * len * s];
-    const h = angle + turn * s;
-    return [(len * (Math.sin(h) - Math.sin(angle))) / turn, (-len * (Math.cos(h) - Math.cos(angle))) / turn];
+    let x: number, y: number;
+    if (Math.abs(turn) < 1e-3) {
+      x = Math.cos(angle) * len * s; y = Math.sin(angle) * len * s;
+    } else {
+      const h = angle + turn * s;
+      x = (len * (Math.sin(h) - Math.sin(angle))) / turn;
+      y = (-len * (Math.cos(h) - Math.cos(angle))) / turn;
+    }
+    const z = Math.abs(zTurn) < 1e-3
+      ? Math.cos(z0) * zLen * s
+      : (zLen * (Math.sin(z0 + zTurn * s) - Math.sin(z0))) / zTurn;
+    return [x, y, z];
   };
 }
 
@@ -99,20 +110,24 @@ export default defineEffect({
     // Moments, as a share of the layer that holds them. The contact is the moment the dot meets the target.
     const T0 = APPROACH;
 
-    // The target: a small ring that stands before the strike, takes the hit with a pulse and goes out.
+    // The target: a small ring that stands at the collision plane before the strike, takes the hit with a pulse
+    // and goes out. Only its centre is fixed in depth; the ring lies upright in the plane of the strike.
     const R = fx.p.targetSize;
+    const centre: Vec3 = [0, 0, 0];
     fx.shape(ring, {
-      name: 'target', dur: 0.8, size: R * 1.4, color: 'secondary', color2: 'accent',
+      name: 'target', dur: 0.8, pos: centre, facing: 'upright', size: R * 1.4, color: 'secondary', color2: 'accent',
       alpha: keys([0, 0], [0.08, 1], [0.7, 1], [1, 0]), glow: 0.7,
       p: { radius: keys([0, 0.2], [0.1, 0.7], [0.3, 0.7], [0.32, 0.84], [0.7, 0.76], [1, 0.3]), width: ramp(0.2, 0.1) },
     });
     fx.shape(disc, {
-      name: 'target', dur: 0.8, size: keys([0, 0], [0.08, R * 0.9], [0.7, R * 0.8], [1, 0]), color: 'accent', color2: 'core',
-      alpha: 1, glow: 0.6, p: { radius: 0.5, bloom: 0.5 },
+      name: 'target', dur: 0.8, pos: centre, facing: 'upright', size: keys([0, 0], [0.08, R * 0.9], [0.7, R * 0.8], [1, 0]),
+      color: 'accent', color2: 'core', alpha: 1, glow: 0.6, p: { radius: 0.5, bloom: 0.5 },
     });
 
-    // The incoming track: drawn by the dot as it runs in from the left, then erased from its far end.
-    const inPath = (s: number): Vec2 => [-approach * (1 - s), 0];
+    // The incoming track: drawn by the dot as it runs in from the left and behind the collision plane, then erased
+    // from its far end.
+    const inZ = Math.min(1.2, 0.3 * approach);
+    const inPath = (s: number): Vec3 => [-approach * (1 - s), 0, -inZ * (1 - s)];
     const u0 = T0 / 0.85;
     fx.ribbon({
       name: 'tracks', dur: 0.85, path: (s) => inPath(s), head: keys([0, 0], [u0, 1]), tail: keys([0, 0], [0.4, 0], [0.92, 1]),
@@ -121,7 +136,8 @@ export default defineEffect({
 
     // The bright dot: a hot point with a soft halo, riding the incoming track and then the bent path, so a game's
     // wind cannot push it off its line (it is a shape, not a particle).
-    const bent = bend(a, curl * 0.5, L);
+    // The bent path sweeps toward the viewer, so the main strike track stands out of the collision plane.
+    const bent = bend(a, curl * 0.5, L, 0.4, 0.4 * curl, L * 0.55);
     const dotSize = 0.15 + 0.04 * fx.p.thickness;
     fx.shape(glow, {
       name: 'dot', dur: T0, pos: (u) => inPath(u), size: dotSize * 3, color: 'primary', color2: 'core', alpha: 0.85, glow: 1, p: { power: 2.2 },
@@ -155,7 +171,9 @@ export default defineEffect({
       const ang = a + fx.p.fan * t + fx.rand.range(-0.12, 0.12) * (fx.p.fan / 2.2);
       const len = L * (1 - 0.55 * Math.abs(t) * 2 * fx.rand.range(0.4, 1)) * fx.rand.range(0.75, 1);
       const turn = fx.rand.sign() * curl * fx.rand.range(0.5, 1.3);
-      const path = bend(ang, turn, len);
+      // Each track also bends through depth, scattered both in front of and behind the collision plane.
+      const zAng = 0.35 + 2 * Math.sin(i * 2.399 + 0.4);
+      const path = bend(ang, turn, len, zAng, -turn * 0.5, len * 0.62);
       const start = T0 + fx.rand.range(0, 0.025);
       const fly = fx.rand.range(0.16, 0.3);
       const w = wid * fx.rand.range(0.7, 1) * wk;
@@ -167,8 +185,9 @@ export default defineEffect({
 
     // Contact: a quick starburst and flash at the target as the dot strikes it.
     fx.shape(burst, {
-      name: 'flash', at: T0, dur: 0.14, size: ramp(R * 1.2, R * (flat ? 2.2 : 3.2), ease.outExpo), rot: fx.rand.angle(), color: 'primary', color2: 'core',
-      alpha: fall(0.4), glow: 0.9, p: { spikes: 8, sharp: 2, inner: ramp(0.35, 0.12), jitter: 0.5 },
+      name: 'flash', at: T0, dur: 0.14, pos: centre, facing: 'upright', size: ramp(R * 1.2, R * (flat ? 2.2 : 3.2), ease.outExpo),
+      rot: fx.rand.angle(), color: 'primary', color2: 'core', alpha: fall(0.4), glow: 0.9,
+      p: { spikes: 8, sharp: 2, inner: ramp(0.35, 0.12), jitter: 0.5 },
     });
     if (soft) fx.shape(glow, {
       name: 'flash', at: T0, dur: 0.1, size: ramp(R * 2, R * 4, ease.outExpo), color: 'core', color2: 'primary', alpha: fall(0.3), glow: 1, p: { power: 2 },
@@ -180,6 +199,8 @@ export default defineEffect({
         name: 'bits', sprite: 'spark', at: T0, count: fx.p.bits * n, emit: 0.04, life: [0.25, 0.6], from: { shape: 'disc', r: R * 0.4 },
         dir: a, spread: Math.min(6.28, fx.p.fan + 1.2), speed: [1.2 * (L / 2.4), 4 * (L / 2.4)], drag: 4.5,
         size: [0.05, 0.09], aspect: [1.5, 3], sizeOver: fall(0.2), color: ['core', 'accent', 'primary', 'secondary'], glow: 1,
+        // Fragments scatter through depth as well, each drifting out of the collision plane a little as it flies.
+        depthOffset: (p) => (p.r[3] - 0.5) * 1.8 * (0.4 + 0.6 * p.u),
       });
     }
 

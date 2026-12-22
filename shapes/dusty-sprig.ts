@@ -43,7 +43,7 @@ export function leafContains(ux: number, uy: number): boolean {
 export const leafSprig = defineShape({
   name: 'leaf-sprig',
   about: 'A curved twig carrying seven veined leaves, two shaded behind five lit blades.',
-  params: {},
+  params: { part: -1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 LB[7]; vec2 LD[7]; float LL[7]; float LW[7]; float LC[7]; float LT[7];
   LB[0] = vec2(-0.2527, -0.5197); LD[0] = vec2(-0.5519, 0.8339); LL[0] = 0.672; LW[0] = 0.1722; LC[0] = 0.0294; LT[0] = 0.0;
@@ -63,46 +63,53 @@ export const leafSprig = defineShape({
   ST[6] = vec2(0.2089, 0.1373); SR[6] = 0.0139;
   ST[7] = vec2(0.356, 0.2844); SR[7] = 0.0109;
   float dStem = 1.0;
-  for (int j = 0; j < 7; j++) {
-    vec2 pa = uv - ST[j];
-    vec2 ba = ST[j + 1] - ST[j];
-    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
-    float d = length(pa - ba * h) - mix(SR[j], SR[j + 1], h);
-    dStem = min(dStem, d);
+  vec3 colour = vec3(0.0);
+  if (p_part < 0.5) {
+    for (int j = 0; j < 7; j++) {
+      vec2 pa = uv - ST[j];
+      vec2 ba = ST[j + 1] - ST[j];
+      float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+      float d = length(pa - ba * h) - mix(SR[j], SR[j + 1], h);
+      dStem = min(dStem, d);
+    }
+    vec3 stemCol = mix(c1, c0, 0.18 + 0.22 * smoothstep(-0.85, 0.55, uv.y));
+    colour = inked(stemCol, dStem);
   }
-  vec3 stemCol = mix(c1, c0, 0.18 + 0.22 * smoothstep(-0.85, 0.55, uv.y));
-  vec3 colour = inked(stemCol, dStem);
   float dAll = dStem;
-  for (int i = 0; i < 7; i++) {
-    vec2 D = LD[i];
-    vec2 Pn = vec2(-D.y, D.x);
-    vec2 dx = uv - LB[i];
-    float sn = dot(dx, D) / LL[i];
-    float sc = clamp(sn, 0.0, 1.0);
-    float hw = LW[i] * pow(max(sin(3.1415927 * pow(sc, 0.68)), 0.0), 0.9);
-    float lat = dot(dx, Pn) - LC[i] * sin(3.1415927 * sc);
-    float d = max(abs(lat) - hw, max(-sn, sn - 1.0) * LL[i]);
-    float cov = fillw(d, 0.12);
-    float tone = LT[i];
-    float sgn = Pn.y >= 0.0 ? 1.0 : -1.0;
-    float up = clamp(lat * sgn / max(hw, 0.02), -1.0, 1.0);
-    float lit = smoothstep(-0.75, 0.65, up);
-    float tipLit = smoothstep(0.15, 1.0, sc);
-    vec3 front = mix(c1, c0, clamp(0.12 + 0.68 * lit + 0.22 * tipLit, 0.0, 1.0));
-    vec3 back = mix(c1, c2, clamp(0.10 + 0.74 * lit + 0.10 * tipLit, 0.0, 1.0));
-    vec3 leaf = mix(front, back, 1.0 - tone);
-    float ribW = 0.011 * (1.0 - 0.55 * sc);
-    float dRib = max(abs(lat) - ribW, max(0.02 - sn, sn - 0.97) * LL[i]);
-    float ribMask = 1.0 - smoothstep(-0.003, 0.003, dRib);
-    float phases = sc * LL[i] * 10.5 - abs(lat) * 6.2;
-    float veinD = (abs(fract(phases) - 0.5) - 0.05) / 12.2;
-    float veinMask = (1.0 - smoothstep(-0.002, 0.002, veinD)) * smoothstep(0.10, 0.22, sc) * smoothstep(0.95, 0.86, sc);
-    float edge = hw - abs(lat);
-    float rim = smoothstep(0.04, 0.0, edge) * smoothstep(0.35, 0.9, up) * smoothstep(0.04, 0.12, hw);
-    leaf = mix(leaf, c2, clamp(0.55 * veinMask + 0.85 * ribMask + 0.42 * rim, 0.0, 1.0));
-    leaf = inked(leaf, d);
-    colour = mix(colour, leaf, cov);
-    dAll = min(dAll, d);
+  if (p_part < -0.5 || p_part > 0.5) {
+    for (int i = 0; i < 7; i++) {
+      float g = i <= 1 ? 1.0 : i <= 3 ? 2.0 : i <= 5 ? 3.0 : 4.0;
+      float keep = p_part < -0.5 ? 1.0 : step(abs(g - p_part), 0.5);
+      vec2 D = LD[i];
+      vec2 Pn = vec2(-D.y, D.x);
+      vec2 dx = uv - LB[i];
+      float sn = dot(dx, D) / LL[i];
+      float sc = clamp(sn, 0.0, 1.0);
+      float hw = LW[i] * pow(max(sin(3.1415927 * pow(sc, 0.68)), 0.0), 0.9);
+      float lat = dot(dx, Pn) - LC[i] * sin(3.1415927 * sc);
+      float d = max(abs(lat) - hw, max(-sn, sn - 1.0) * LL[i]);
+      float cov = fillw(d, 0.12) * keep;
+      float tone = LT[i];
+      float sgn = Pn.y >= 0.0 ? 1.0 : -1.0;
+      float up = clamp(lat * sgn / max(hw, 0.02), -1.0, 1.0);
+      float lit = smoothstep(-0.75, 0.65, up);
+      float tipLit = smoothstep(0.15, 1.0, sc);
+      vec3 front = mix(c1, c0, clamp(0.12 + 0.68 * lit + 0.22 * tipLit, 0.0, 1.0));
+      vec3 back = mix(c1, c2, clamp(0.10 + 0.74 * lit + 0.10 * tipLit, 0.0, 1.0));
+      vec3 leaf = mix(front, back, 1.0 - tone);
+      float ribW = 0.011 * (1.0 - 0.55 * sc);
+      float dRib = max(abs(lat) - ribW, max(0.02 - sn, sn - 0.97) * LL[i]);
+      float ribMask = 1.0 - smoothstep(-0.003, 0.003, dRib);
+      float phases = sc * LL[i] * 10.5 - abs(lat) * 6.2;
+      float veinD = (abs(fract(phases) - 0.5) - 0.05) / 12.2;
+      float veinMask = (1.0 - smoothstep(-0.002, 0.002, veinD)) * smoothstep(0.10, 0.22, sc) * smoothstep(0.95, 0.86, sc);
+      float edge = hw - abs(lat);
+      float rim = smoothstep(0.04, 0.0, edge) * smoothstep(0.35, 0.9, up) * smoothstep(0.04, 0.12, hw);
+      leaf = mix(leaf, c2, clamp(0.55 * veinMask + 0.85 * ribMask + 0.42 * rim, 0.0, 1.0));
+      leaf = inked(leaf, d);
+      colour = mix(colour, leaf, cov);
+      dAll = min(dAll, mix(1.0, d, keep));
+    }
   }
   return vec4(colour, fillw(dAll, 0.12));
 }`,
@@ -112,7 +119,7 @@ export const leafSprig = defineShape({
 export const leafDust = defineShape({
   name: 'leaf-dust',
   about: 'Pale powder grains and a ragged dusting gathered on the lit upper faces of the same leaf blades.',
-  params: { coverage: 0, grain: 1 },
+  params: { coverage: 0, grain: 1, part: -1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 LB[7]; vec2 LD[7]; float LL[7]; float LW[7]; float LC[7];
   LB[0] = vec2(-0.2527, -0.5197); LD[0] = vec2(-0.5519, 0.8339); LL[0] = 0.672; LW[0] = 0.1722; LC[0] = 0.0294;
@@ -133,6 +140,10 @@ export const leafDust = defineShape({
     float lat = dot(dx, vec2(-D.y, D.x)) - LC[i] * sin(3.1415927 * sc);
     float dl = max(abs(lat) - hw, max(-sn, sn - 1.0) * LL[i]);
     if (dl < best) { best = dl; top = float(i); }
+  }
+  if (p_part > 0.5) {
+    float g = top <= 1.5 ? 1.0 : top <= 3.5 ? 2.0 : top <= 5.5 ? 3.0 : 4.0;
+    if (abs(g - p_part) > 0.5) return vec4(0.0);
   }
   float soft = smoothstep(0.15, 0.30, EDGE);
   vec3 colour = vec3(0.0);

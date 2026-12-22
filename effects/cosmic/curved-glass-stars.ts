@@ -15,20 +15,27 @@ function view(calm: boolean) {
     const columns = Math.max(3, Math.round(count * Math.sqrt(fx.intensity) * (pixel ? 0.76 : 1)));
     const turns = calm ? 0 : Math.round(passes);
     const point = starSize * (fx.look.solid > 0 ? 1.15 : 1);
-    // Each plane covers a whole number of sky tiles per loop. The smaller
-    // points lag behind the nearby four-point stars, even at the seam.
+    // Separate the starfields and viewport pane in Z for real 3D parallax; back bezel slices share glassClose so closing never leaves a ring behind.
     fx.shape(passingStars, {
-      name: 'distantStars', size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.48,
+      name: 'distantStars', facing: 'upright', pos: [0, 0, -0.14 * radius], size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.48,
       p: { columns: columns + 4, travel: turns, bend: curve, phase, point: point * 0.72,
         rays: 0.24, flicker: calm ? 0.1 : 0.65 },
     });
     fx.shape(passingStars, {
-      name: 'nearStars', size, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.78,
+      name: 'nearStars', facing: 'upright', pos: [0, 0, -0.02 * radius], size, close, color: 'primary', color2: 'accent', color3: 'core', glow: 0.78,
       p: { columns, travel: turns * 2, bend: curve, phase: fx.rand.next(), point,
         rays: 1, flicker: calm ? 0.15 : 1 },
     });
+    for (const z of [0.025, 0.045, 0.065, 0.085]) {
+      fx.shape(curvedPane, {
+        name: 'glass', facing: 'upright', pos: [0, 0, z * radius], size, close: glassClose,
+        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { rim, shine: 0, phase, sway: 0 },
+      });
+    }
     fx.shape(curvedPane, {
-      name: 'glass', size, close: glassClose, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.18,
+      name: 'glass', facing: 'upright', pos: [0, 0, 0.105 * radius], size, close: glassClose,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.18,
       p: { rim, shine: reflection, phase, sway: calm ? 0 : 1 },
     });
     fx.sound('hit', { when: 'stop', volume: 0.09, pitch: 0.6 });

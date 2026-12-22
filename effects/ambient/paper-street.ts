@@ -40,13 +40,14 @@ export default defineEffect({
     const travel = (u: number) => calm ? 0.35 + 0.28 * smooth(progress(u)) : progress(u);
     const span = (u: number) => 0.76 * (1 - pinch * smooth(travel(u)) * (1 - 0.12 * Math.max(0, count - 3)));
     const shared = { count, depth, span, seed, rise: rise * Math.sqrt(3 / count), travel };
-    fx.shape(streetFront, { name: 'houses', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
+    fx.shape(streetFront, { name: 'houses', space: 'ground', facing: 'upright', pos: u => [0, 0, (0.2 - depth) * size(u)],
+      dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
       glow: 0, p: { ...shared, height: frontage } });
-    fx.shape(streetFold, { name: 'paper', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
+    fx.shape(streetFold, { name: 'paper', space: 'ground', pos: [0, 0, 0.01], dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent',
       glow: 0, p: { ...shared, curb, pass: 0 } });
-    fx.shape(streetFold, { name: 'markings', dur: duration, size, color: 'core', color2: 'accent', color3: 'primary',
+    fx.shape(streetFold, { name: 'markings', space: 'ground', pos: [0, 0, 0.025], dur: duration, size, color: 'core', color2: 'accent', color3: 'primary',
       glow: 0, p: { ...shared, curb, pass: 1 } });
-    fx.shape(streetFold, { name: 'creases', dur: duration, size, color: 'core', color2: 'secondary', color3: 'primary',
+    fx.shape(streetFold, { name: 'creases', space: 'ground', pos: [0, 0, 0.04], dur: duration, size, color: 'core', color2: 'secondary', color3: 'primary',
       glow: 0, p: { ...shared, curb, pass: 2 } });
     fx.sound('whoosh', { at: duration * (peak - 0.29), volume: 0.58 });
     fx.sound('hit', { at: duration * peak, volume: 0.22 });

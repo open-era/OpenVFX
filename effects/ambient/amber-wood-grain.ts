@@ -59,24 +59,32 @@ export default defineEffect({
     },
   },
   build(fx) {
-    const { length, depth, grain, knot, spread, peak, heat } = fx.p;
+    const { length, depth, grain, knot, spread, peak, heat } = fx.p as Record<
+      'length' | 'depth' | 'grain' | 'knot' | 'spread' | 'peak' | 'heat', number>;
     const scale = Math.sqrt(fx.intensity);
     const turn = fx.rand.range(-0.085, 0.085);
     const x = fx.rand.range(-0.23, 0.23);
     const open = keys([0, 0], [0.07, 0.76], [0.16, 1], [0.76, 1], [0.94, 0]);
     const warmth = keys([0, 0], [peak * 0.5, 0.64], [peak, 1], [0.83, 0.13], [0.91, 0]);
-    for (const [pass, name] of ['surface', 'warmth', 'threads'].entries()) {
+    const ends = keys([0, 0], [0.06, 1], [0.82, 1], [0.94, 0]);
+    const sizeX = (u: number) => length * scale * ends(u);
+    const sizeY = (u: number) => depth * scale * ends(u);
+    const emit = (pass: number, name: string, zf: number) => {
       const tinted = fx.recoloured(name);
-      const ends = keys([0, 0], [0.06, 1], [0.82, 1], [0.94, 0]);
       const role = pass === 0 ? 'primary' : pass === 1 ? 'secondary' : 'accent';
       fx.shape(amberFibres, {
-        name, dur: 2.8, rot: turn,
-        size: [u => length * scale * ends(u), u => depth * scale * ends(u)],
+        name, dur: 2.8, rot: turn, facing: 'upright',
+        pos: (u) => [0, 0, zf * sizeY(u)],
+        size: [sizeX, sizeY],
         color: role, color2: tinted ? 'secondary' : 'gold',
         color3: tinted ? 'accent' : 'gold', glow: 0,
         p: { grain, knot, x, pass, spread, heat, open, warmth, tinted: tinted ? 1 : 0 },
       });
-    }
+    };
+    // Back-to-front timber slices give the upright wooden plank real 3D thickness; warmth and lit threads hover off the front face.
+    for (const zf of [-0.11, -0.055, 0, 0.055, 0.11]) emit(0, 'surface', zf);
+    emit(1, 'warmth', 0.13);
+    emit(2, 'threads', 0.155);
     fx.sound('sparkle', { at: 0.26, pitch: 0.61, volume: 0.1 });
   },
 });

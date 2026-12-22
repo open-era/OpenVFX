@@ -19,19 +19,29 @@ function climb(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], c
       return calm ? -0.31 + 0.69 * progress : -1.04 + 2.29 * progress;
     },
   };
-  const pose = { dur: 2.1, size, rot: -0.23, glow: 0 };
-  fx.shape(shadowChain, {
-    ...pose, name: 'links', color: 'primary', color2: 'secondary', color3: 'accent',
-    p: { ...p, layer: 0 },
-  });
-  fx.shape(shadowChain, {
-    ...pose, name: 'shadow', color: 'secondary', color2: 'accent', color3: 'primary',
-    p: { ...p, layer: 1 },
-  });
-  fx.shape(shadowChain, {
-    ...pose, name: 'wisps', color: 'accent', color2: 'primary', color3: 'core',
-    p: { ...p, layer: 2 },
-  });
+  const pose = { dur: 2.1, size, rot: -0.23, glow: 0, facing: 'upright' as const };
+  // Give the forged links, creeping dark tide and curling wisps real 3D thickness while staying aligned in 2D.
+  for (const z of [-0.09, -0.03, 0.03, 0.09]) {
+    fx.shape(shadowChain, {
+      ...pose, name: 'links', pos: [0, 0, z],
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      p: { ...p, layer: 0 },
+    });
+  }
+  for (const z of [-0.12, -0.07, -0.02, 0.03, 0.08, 0.13]) {
+    fx.shape(shadowChain, {
+      ...pose, name: 'shadow', pos: [0, 0, z],
+      color: 'secondary', color2: 'accent', color3: 'primary',
+      p: { ...p, layer: 1 },
+    });
+  }
+  for (const z of [-0.15, 0, 0.15]) {
+    fx.shape(shadowChain, {
+      ...pose, name: 'wisps', pos: [0, 0, z],
+      color: 'accent', color2: 'primary', color3: 'core',
+      p: { ...p, layer: 2 },
+    });
+  }
   fx.sound('hit', { at: 0.12, pitch: 0.63, volume: 0.48 });
   fx.sound('hit', { at: 0.1 + climbTime * 1.56, pitch: 1.32, volume: 0.26 });
 }

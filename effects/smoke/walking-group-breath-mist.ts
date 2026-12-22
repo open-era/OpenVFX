@@ -86,6 +86,8 @@ export default defineEffect({
     pair: { about: 'Two friends amble close together with short, quiet breaths.', params: { walkers: 2, spacing: 1.39, stride: .58, reach: .7 }, speed: .78 },
     march: { about: 'Four hikers march briskly in single file with quick, narrow puffs.', params: { walkers: 4, stride: 1.2, linger: .49, radius: .38 }, speed: 1.26 },
     deepFreeze: { about: 'Thick blue plumes linger and roll upward in bitter cold.', colors: ['#96d6fa', '#435784', '#effcff'], params: { radius: .63, buoyancy: 3, curl: .21, linger: .85 } },
+    crowdFrost: { about: 'Four close walkers exhale broad frosty clouds that overlap into one shared mist.', colors: ['#ffffff', '#d6f2ff', '#9ad4f7'], intensity: 1.25, glow: 1.1, params: { walkers: 4, spacing: 1.35, radius: .7, linger: .86, reach: .8, buoyancy: 2.2, stride: .75, curl: .16 } },
+    lamplitCrowd: { about: 'Four close walkers breathe out warm golden mist that rises and gathers glowing above the crowd.', colors: ['#ffbb44', '#fff0c2', '#b05814'], intensity: 1.3, glow: 1.55, speed: .9, params: { walkers: 4, spacing: 1.35, radius: .7, linger: .86, reach: 1.22, buoyancy: 3.15, stride: .82, curl: .15 } },
   },
   build: walking(false), reduced: walking(true),
 });

@@ -41,29 +41,31 @@ export default defineEffect({
       const h = height * (i % 2 ? 0.84 : 1) * fx.rand.range(0.91, 1.07);
       const w = Math.min(1.18, 0.44 + 0.39 * spacing) * crown * fx.rand.range(0.93, 1.06);
       const foot = (i % 2 ? 0 : 0.15) + fx.rand.range(-0.08, 0.08);
+      const z = (i % 2 ? 0.22 : -0.26) + 0.72 * (along - 0.5);
       const lean = fx.rand.range(-0.16, 0.16);
       const phase = fx.rand.range(0, 17);
       const start = 0.2 + along * sweep;
       const size = (u: number) => k * ease.outCubic(unit(u / 0.105)) * ease.smooth(unit((0.93 + 0.026 * along - u) / 0.15));
-      return { x, h, w, foot, lean, phase, start, size };
+      return { x, z, h, w, foot, lean, phase, start, size };
     });
     // Tall crowns are behind the shorter row; the colour front still travels in ground order.
-    for (const { x, h, w, foot, lean, phase, start, size } of stand.sort((a, b) => b.foot - a.foot)) {
+    for (const { x, z, h, w, foot, lean, phase, start, size } of stand.sort((a, b) => b.foot - a.foot)) {
       fx.shape(autumnBoughs, {
-        name: 'boughs', dur: duration, color: 'secondary', color2: fx.recoloured('boughs') ? 'accent' : 'gold', glow: 0,
-        pos: u => [x * k, foot * k + 0.363 * h * size(u)],
+        name: 'boughs', dur: duration, facing: 'upright', color: 'secondary', color2: fx.recoloured('boughs') ? 'accent' : 'gold', glow: 0,
+        pos: u => [x * k, foot * k + 0.363 * h * size(u), z * k],
         size: [u => w * 0.82 * size(u), u => h * 0.385 * size(u)], p: { lean, girth },
       });
       fx.shape(autumnCrown, {
-        name: 'crowns', dur: duration, color: recolour ? 'secondary' : 'good', color2: recolour ? 'primary' : 'gold',
+        name: 'crowns', dur: duration, facing: 'upright', color: recolour ? 'secondary' : 'good', color2: recolour ? 'primary' : 'gold',
         color3: recolour ? 'accent' : 'core', glow: 0,
-        pos: u => [x * k + lean * w * 0.58 * size(u), foot * k + 0.675 * h * size(u)],
+        pos: u => [x * k + lean * w * 0.58 * size(u), foot * k + 0.675 * h * size(u), (z + 0.035) * k],
         size: [u => w * size(u), u => h * 0.343 * size(u)],
         p: { phase, turn: u => unit((u * duration - start) / 0.66), shine },
       });
       fx.sprites({
         name: 'leaves', at: start + 0.24, emit: 0.22, count: leaves * fx.intensity,
         from: { shape: 'line', from: [(x - 0.59 * w) * k, (foot + h * 0.45) * k], to: [(x + 0.55 * w) * k, (foot + h * 0.41) * k] },
+        depthOffset: (pt) => z * k + (((pt.i * 0.61803398875) % 1) * 2 - 1) * 0.34 * w * k,
         sprite: 'shard', life: [0.61, 0.81], gravity: 5.8 * k, dir: 0, spread: 1.35, speed: [0.14 * k, 0.65 * k],
         rot: [-1.4, 1.4], spin: [-6, 6], size: [0.055 * k, 0.084 * k], aspect: [1.35, 1.95],
         sizeOver: u => Math.sin(Math.PI * Math.pow(u, 0.8)), color: ['core', 'gold', 'accent'], glow: 0.12,

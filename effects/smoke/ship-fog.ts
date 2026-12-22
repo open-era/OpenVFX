@@ -103,6 +103,17 @@ export default defineEffect({
       parts: { ship: { off: true }, beacon: { off: true }, wake: { off: true } },
       params: { height: 3.05, gap: 0.62, billow: 1.76, drift: 0.45 }, speed: 0.85,
     },
+    whitecapGlow: {
+      about: 'Glowing white breakers curl through pale luminous sea mist with no ship.',
+      colors: ['#f6fdff', '#2f7d94', '#9fe8f5', '#ffffff'],
+      parts: {
+        ship: { off: true }, beacon: { off: true },
+        wake: { colors: '#8fe8fb', size: 1.9, glow: 4.5, brightness: 1.2 },
+        mist: { brightness: 1.2 },
+      },
+      params: { shipSize: 2.35, height: 2.65, gap: 0.55, billow: 1.45, wake: 1.38, drift: 1.05 },
+      glow: 2,
+    },
   },
   build(fx) { crossing(fx, false); },
   reduced(fx) { crossing(fx, true); },

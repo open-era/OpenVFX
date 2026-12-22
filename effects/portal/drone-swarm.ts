@@ -40,37 +40,41 @@ export default defineEffect({
     for (const side of [1, -1]) {
       const x = side > 0 ? -0.5 : 0;
       const y = side * gap * 0.5;
+      const zGate = side * 0.42;
       const offset = fx.rand.angle();
       const turn = (u: number) => offset + (calm ? 0 : side * TAU * u);
       const aperture = {
-        pos: [x, y] as const, size: [radius * 0.65, radius] as const, rot: -0.18,
+        size: [radius * 0.65, radius] as const, rot: -0.18,
+        facing: [0.62, 0, 0.78] as const,
         close: shut,
       };
-      fx.shape(slipWell, { ...aperture, name: 'tunnels', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.14, p: { turn } });
-      fx.shape(slipRim, { ...aperture, name: 'rims', color: 'primary', color2: 'core', color3: 'accent', glow: 0.85, p: { turn, band } });
+      fx.shape(slipWell, { ...aperture, pos: [x - 0.06, y, zGate - 0.08] as const, name: 'tunnels', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.14, p: { turn } });
+      fx.shape(slipRim, { ...aperture, pos: [x, y, zGate] as const, name: 'rims', color: 'primary', color2: 'core', color3: 'accent', glow: 0.85, p: { turn, band } });
 
       for (let i = 0; i < total; i++) {
         // Interleave the two streams. At the wrap the hull and wake have both shrunk to nothing.
         const start = (i + (side > 0 ? 0.21 : 0.71) + fx.rand.range(-0.06, 0.06)) / total;
         const phase = fx.rand.angle();
         const lane = (i % 2 === 0 ? 1 : -1) * fx.rand.range(0.68, 1);
+        const zLane = (i % 2 === 0 ? -1 : 1) * fx.rand.range(0.55, 1.05);
         const span = size * fx.rand.range(0.91, 1.06) * Math.min(1, 4.8 / total);
         const age = (u: number) => calm ? start : (start + u) % 1;
         const scale = (t: number) => ease.outCubic(clamp01(t / 0.22)) * (0.46 + 0.78 * t) * ease.smooth(clamp01((1 - t) / 0.2));
         const course = (t: number) => [
           x + reach * t * (launch + (1 - launch) * t),
           y + spread * (lane * ease.out(t) * 0.82 + 0.19 * Math.sin(t * TAU + phase) * Math.sin(t * Math.PI)),
+          zGate + spread * (zLane * ease.out(t) * 1.15 + 0.3 * Math.cos(t * TAU + phase) * Math.sin(t * Math.PI)),
         ] as const;
         const hull = (u: number) => span * scale(age(u));
         const bank = (u: number) => lane * 0.24 * (1 - age(u)) + 0.13 * Math.sin(TAU * age(u) + phase);
         const jet = (u: number) => wake * ease.smooth(clamp01(age(u) / 0.5));
         // Keep the centre of the airframe on its course as the exhaust lengthens behind it.
         fx.shape(scoutDrone, {
-          name: 'drones', rot: bank,
+          name: 'drones', facing: 'camera', rot: bank,
           pos: u => {
-            const [cx, cy] = course(age(u));
+            const [cx, cy, cz] = course(age(u));
             const shift = hull(u) * jet(u) * 0.5;
-            return [cx - shift * Math.cos(bank(u)), cy - shift * Math.sin(bank(u))];
+            return [cx - shift * Math.cos(bank(u)), cy - shift * Math.sin(bank(u)), cz];
           },
           size: [u => hull(u) * (1 + jet(u) * 0.5), hull],
           color: 'secondary', color2: 'accent', color3: 'core', glow: 0.08,

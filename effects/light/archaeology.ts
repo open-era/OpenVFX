@@ -27,6 +27,8 @@ export default defineEffect({
   attack: 0.2,
   extent: 2.5,
   extentMax: 4.2,
+  kind: 'creep',
+  objects: ['brush'],
   params: {
     passes: { default: 2, min: 1, max: 3, about: 'Strokes of the brush in each round, going to and fro, each cleaning its own rows of marks. Rounded to a whole number.' },
     columns: { default: 6, min: 3, max: 8, about: 'Marks across the tablet. Rounded to a whole number.' },
@@ -82,21 +84,22 @@ export default defineEffect({
     };
     const brushX = (u: number): number => (front(u).x01 * 2 - 1) * AW;
 
-    // ---- the marks, coming up as the brush passes
+    // ---- the marks, coming up on the ground tablet as the brush passes
+    const brushJitter = fx.rand.range(-0.04, 0.04);
     fx.shape(wedgeField, {
-      name: 'marks', size: [AW * 1.1, AH * 1.15], color: litFace, color2: shadow, color3: edge, glow: 0.6,
+      name: 'marks', space: 'ground', pos: [0, 0, 0.025], size: [AW * 1.1, AH * 1.15], color: litFace, color2: shadow, color3: edge, glow: 0.6,
       p: { cols, rows, size: fx.p.markSize, rake: fx.p.rake, passes, sweep, fade: 1, halfW: AW, halfH: AH },
       close: { size: keys([0, 1], [0.8, 0]), p: { fade: keys([0, 1], [0.7, 0]) } },
     });
 
-    // ---- the brush: a pale ragged band travelling along each stroke
+    // ---- the brush: a pale ragged band travelling across the lying tablet
     fx.shape(brushFront, {
-      name: 'brush', size: [AW * 0.5, AH * 1.15], pos: (u) => [brushX(u), 0], color: own('brush', 'secondary', hot), color2: own('brush', 'primary', 'gold'), glow: 0.5,
-            p: { width: (u) => fx.p.brush * front(u).vis, height: AH * 1.05 },
+      name: 'brush', space: 'ground', size: [AW * 0.5, AH * 1.15], pos: (u) => [brushX(u) + brushJitter, 0, 0.075], color: own('brush', 'secondary', hot), color2: own('brush', 'primary', 'gold'), glow: 0.5,
+      p: { width: (u) => fx.p.brush * front(u).vis, height: AH * 1.05 },
       close: { size: keys([0, 1], [0.6, 0]) },
     });
 
-    // ---- grit lifted where the brush has just been, in one burst at each station along each stroke
+    // ---- grit lifted up off the tablet where the brush has just been, in one burst at each station along each stroke
     for (let j = 0; j < passes; j++) {
       for (let i = 0; i < STATIONS; i++) {
         const lu = (i + 0.5) / STATIONS;
@@ -106,8 +109,10 @@ export default defineEffect({
         const count = (fx.p.dust / STATIONS) * k;
         if (count > 0) {
           fx.sprites({
-            name: 'grit', at, sprite: 'puff', count, emit: 0.15, life: [0.6, 1.0],
-            from: { shape: 'line', from: [x, -AH * 0.8], to: [x, AH * 0.8] }, dir: Math.PI / 2, spread: 1.6, speed: [0.15, 0.5], gravity: -0.1, drag: 0.8,
+            name: 'grit', space: 'ground', at, sprite: 'puff', count, emit: 0.15, life: [0.6, 1.0],
+            from: { shape: 'line', from: [x, -AH * 0.8], to: [x, AH * 0.8] },
+            depthOffset: (pt) => 0.08 + pt.u * (0.55 + pt.r[3] * 0.65),
+            dir: Math.PI / 2, spread: 1.6, speed: [0.15, 0.5], gravity: -0.1, drag: 0.8,
             size: [0.1, 0.2], sizeOver: keys([0, 0.4], [0.3, 1], [1, 0.6]), alphaOver: fade(0.1, 0.6), alpha: 0.7,
             color: own('grit', 'accent', hot), glow: 0.4, close: { size: keys([0, 1], [0.4, 0]) },
           });
@@ -117,7 +122,7 @@ export default defineEffect({
 
     // A low warm light that rakes across the find while it is being brushed.
     fx.light({
-      name: 'light', color: own('marks', 'primary', 'gold'), pos: [-AW * 0.8, 0.3], radius: AW * 2.6,
+      name: 'light', space: 'ground', color: own('marks', 'primary', 'gold'), pos: [-AW * 0.8, 0.3], radius: AW * 2.6,
       intensity: (u) => 0.4 + 0.3 * front(u).vis,
     });
 

@@ -28,6 +28,18 @@ export default defineEffect({
     amber: { about: 'A slow golden discharge crossing a thick drop of sap.', colors: ['#ffab24', '#86331a', '#ffda53', '#fff9cc'], params: { depth: 0.31, travel: 0.42, forks: 3 } },
     hairline: { about: 'Fine violet branches lace a thin coat of epoxy.', colors: ['#9952ef', '#422897', '#ed80ff', '#fff4fe'], params: { depth: 0.06, width: 0.03, forks: 7, sparks: 4 } },
     overload: { about: 'A fast heavy surge throws sparks from a broad pool.', params: { radius: 2.35, kink: 0.15, travel: 0.17, width: 0.072, sparks: 18 }, speed: 1.18 },
+    reconnect: {
+      about: 'A white-hot arc snaps back across the resin and gathers into a single sparking point in a flash.',
+      colors: ['#35e6ff', '#0c3b6e', '#c8f8ff', '#ffffff'], reverse: true, speed: 1.35, glow: 1.5,
+      parts: { sparks: { size: 1.6, glow: 1.3, colors: ['#fff3b0', '#ffd24a', '#ffffff'] } },
+      params: { forks: 2, width: 0.078, kink: 0.06, travel: 0.15, sparks: 18 },
+    },
+    backflow: {
+      about: 'Yellow currents run backward along fine branching veins and draw together toward the centre.',
+      colors: ['#ffdf00', '#6b4a00', '#ffe64a', '#fff7a0'], reverse: true, speed: 1.2, glow: 1.1,
+      parts: { resin: { colors: ['#c47c00', '#3f2800', '#e8a81a'] } },
+      params: { forks: 7, width: 0.048, kink: 0.12, travel: 0.24, sparks: 14 },
+    },
   },
   build(fx) {
     const { radius, depth, gloss, forks, width, kink, travel, sparks } = fx.p;

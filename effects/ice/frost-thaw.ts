@@ -14,17 +14,18 @@ function thaw(fx: Fx<Param>, calm: boolean) {
     const size = fx.rand.range(0.72, 1.06) * k * (i % 2 ? 0.8 : 1);
     const release = meltTime + 0.33 * u + fx.rand.range(-0.06, 0.08);
     const run = fx.rand.range(0.72, 1.13) * k * slide * (calm ? 0.2 : 1);
-    return { x, y, size, release, run, rot: fx.rand.angle() };
+    const z = 0.02 + fx.rand.range(0, 0.06) * k;
+    return { x, y, z, size, release, run, rot: fx.rand.angle() };
   });
 
-  for (const [index, { x, y, size, release, rot }] of sites.entries()) {
+  for (const [index, { x, y, z, size, release, rot }] of sites.entries()) {
     fx.shape(thawFern, {
-      name: 'frost', pos: [x, y], dur: release + 0.12, size: size * radius, rot,
+      name: 'frost', space: 'ground', pos: [x, y, z], dur: release + 0.12, size: size * radius, rot,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.16,
       p: { weight: thickness, thaw: keys([0, 0], [0.26, 0.04], [0.78, 0.6], [1, 1]) },
     });
     if (index % 4 === 1) fx.shape(thawFern, {
-      name: 'filigree', pos: [x + 0.28 * radius * size, y + 0.33 * radius * size],
+      name: 'filigree', space: 'ground', pos: [x + 0.28 * radius * size, y + 0.33 * radius * size, z + 0.05 * k],
       dur: release, size: 0.52 * size * radius, rot: rot + 0.43,
       color: 'accent', color2: 'primary', color3: 'core', glow: 0.22,
       p: { weight: thickness, thaw: ease.inOut },
@@ -35,6 +36,7 @@ function thaw(fx: Fx<Param>, calm: boolean) {
   // positions so the wet streak follows the same path even in a crosswind.
   fx.sim({
     name: 'droplets',
+    space: 'ground',
     init: () => sites.map(site => ({
       ...site, vx: 0, vy: 0, trace: [] as { x: number; y: number }[],
     })),

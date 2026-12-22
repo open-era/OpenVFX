@@ -176,6 +176,8 @@ export default defineEffect({
   id: 'signature.mirror-revival',
   title: 'Mirror revival',
   category: 'signature',
+  kind: 'reflect',
+  objects: ['mirror', 'reflection'],
   use: 'A fallen character returns through a mirror in the floor: their upside-down reflection stands up, rises to meet their feet and flashes them back to life. Play at the character\'s feet.',
   find: {
     en: ['mirror revival', 'revive', 'respawn', 'mirror floor', 'reflection', 'resurrect', 'second wind', 'come back'],
@@ -226,6 +228,13 @@ export default defineEffect({
       volume: 0.6,
       params: { shimmer: 0, ripples: 0, motes: 0, sheenWidth: 0.32 },
       parts: { motes: { off: true }, ripple: { off: true } },
+    },
+    rotifer: {
+      about: 'A luminous aqua-green microbe revival: a compact shimmering mirror whirls round with a bright quick flash and dense drifting cilia sparkles.',
+      colors: ['#58ffd6', '#0b4f63', '#f6ffc8'],
+      speed: 1.12, spin: 4.6, glow: 1.5, light: 1.3, intensity: 1.2, scale: 0.9, particleSize: 1.3,
+      params: { radius: 0.95, riseTime: 0.46, figureSize: 0.9, sheenWidth: 0.3, shimmer: 2, ringReach: 1.2, ripples: 3, motes: 28 },
+      parts: { motes: { size: 1.4 } },
     },
   },
   build(fx) {

@@ -1,11 +1,17 @@
 import { clamp01, defineEffect, fall, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
 
 type Controls = 'radius' | 'divisions' | 'needleWidth' | 'sweepTime' | 'travel' | 'count' | 'drift' | 'life' | 'sparkSize';
 const duration = 1.5;
 const angle = (s: number) => Math.PI / 2 + 1.83 * (1 - 2 * s);
 const polar = (a: number, r: number): Vec2 => [Math.cos(a) * r, Math.sin(a) * r];
+// Spatial staging: the gauge is a physical instrument face leaning back to face the elevated floor view
+// (the 2.15 / 4.55 camera elevation), so its dial, ticks, wake, hand and hub sit on a fixed tilted plane in
+// space with separate relief depths and sparks fanned in depth. The flat view projects the same x/y drawing
+// as before.
+const TILT = 2.15 / 4.55;
+const FACE: Vec3 = [0, TILT, 1];
 
 function build(calm: boolean) {
   return (fx: Fx<Controls>) => {
@@ -24,15 +30,21 @@ function build(calm: boolean) {
     const solid = () => 1;
     const shut = (u: number) => clamp01((0.95 - u) / 0.055);
     const ticks = Math.round(divisions) * 3;
+    // Relief depths above the leaning dial face (negative behind it), proportional to the dial radius.
+    const dialLift = -0.03 * radius;
+    const tickLift = 0.012 * radius;
+    const wakeLift = 0.052 * radius;
+    const needleLift = 0.095 * radius;
+    const lifted = (p: Vec2, lift: number): Vec3 => [p[0], p[1], -TILT * p[1] + lift];
     // Split the outer track at the warning sector, leaving a notch between the two metals.
     for (const [lo, hi, width, color] of [[0, 0.783, 0.038, 'secondary'], [0.8, 1, 0.074, 'accent']] as const) {
-      fx.ribbon({ alpha: shut, name: 'dial', path: s => polar(angle(lo + (hi - lo) * s), radius),
+      fx.ribbon({ alpha: shut, name: 'dial', path: s => lifted(polar(angle(lo + (hi - lo) * s), radius), dialLift),
         width: u => width * radius * show(u), taper: solid, segments: 36, color, glow: 0.15 });
     }
     for (let i = 0; i <= ticks; i++) {
       const major = i % 3 === 0;
       const a = angle(i / ticks);
-      fx.ribbon({ alpha: shut, name: 'ticks', segments: 2, path: s => polar(a, radius * (0.932 - s * (major ? 0.155 : 0.072))),
+      fx.ribbon({ alpha: shut, name: 'ticks', segments: 2, path: s => lifted(polar(a, radius * (0.932 - s * (major ? 0.155 : 0.072))), tickLift),
         width: u => radius * (major ? 0.04 : 0.022) * show(u), taper: solid,
         color: i / ticks >= 0.8 ? 'accent' : major ? 'primary' : 'secondary', glow: 0.22 });
     }
@@ -40,7 +52,7 @@ function build(calm: boolean) {
     // Two hot filaments trace the actual recent angles, closing on the hand as it stops.
     for (const [r, delay, width, color] of [[0.743, 0.52, 0.052, 'primary'], [0.56, 0.31, 0.028, 'accent']] as const) {
       fx.ribbon({ alpha: shut, name: 'wake', segments: 22, color: ['secondary', color, 'core'], glow: 0.8,
-        path: (s, u) => polar(angle(progress(u * duration - delay * life * (1 - s))), radius * r),
+        path: (s, u) => lifted(polar(angle(progress(u * duration - delay * life * (1 - s))), radius * r), wakeLift),
         width: u => width * radius * show(u) * weight, taper: s => s * (2 - s) });
     }
 
@@ -55,8 +67,19 @@ function build(calm: boolean) {
       const a = angle(progress(at));
       const reach = fx.rand.range(0.63, 0.8);
       const velocity = drift * (calm ? 0.24 : 1) * fx.rand.range(0.66, 1);
+      const from = polar(a, radius * (i % 3 === 0 ? 0.2 : 0.46));
+      const to = polar(a, radius * reach);
+      const mid: Vec2 = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+      const halfLen = Math.hypot(to[0] - from[0], to[1] - from[1]) / 2;
       fx.sprites({ name: 'sparks', at, count: count * fx.intensity / releases, sprite: 'spark',
-        from: { shape: 'line', from: polar(a, radius * (i % 3 === 0 ? 0.2 : 0.46)), to: polar(a, radius * reach) },
+        from: { shape: 'line', from, to },
+        // Spatial cloud at the peeling point on the raised hand, fanning out over the dial face in depth.
+        flight: {
+          from3d: { shape: 'sphere', at: [mid[0], mid[1], -TILT * mid[1] + needleLift + 0.13 * radius],
+            r: Math.min(0.17 * radius, halfLen * 0.72 + 0.02 * radius) },
+          tilt: 0.42, dragZ: 2.6,
+        },
+        depthOffset: p => (0.1 + (p.r[3] - 0.3) * 0.42) * radius * (0.3 + 0.7 * p.u),
         dir: a + Math.PI / 2 + fx.rand.range(-0.32, 0.32), spread: 0.95,
         speed: [velocity * 0.34, velocity], drag: 3.8, gravity: calm ? 0.4 : 2.4,
         life: [life * 0.61, life], size: [fleck * 0.62, fleck], aspect: [1.55, 3.15],
@@ -65,14 +88,14 @@ function build(calm: boolean) {
 
     // A tapered two-tone hand and a short counterweight on the opposite side of the axle.
     for (const [base, tip, w, color] of [[-0.21, 0.03, 1.16, 'secondary'], [0, 0.92, 1, 'primary'], [0.1, 0.905, 0.42, 'core']] as const) {
-      fx.ribbon({ alpha: shut, name: 'needle', segments: 4, path: (s, u) => polar(pointer(u), radius * (base + s * (tip - base))),
+      fx.ribbon({ alpha: shut, name: 'needle', segments: 4, path: (s, u) => lifted(polar(pointer(u), radius * (base + s * (tip - base))), needleLift),
         width: u => needleWidth * w * radius * show(u), taper: base < 0 ? solid : s => 1 - s * 0.88,
         color, glow: color === 'core' ? 0.7 : 0.18 });
     }
     for (const [size, color] of [[0.156, 'secondary'], [0.108, 'accent'], [0.054, 'core']] as const) {
-      fx.shape(disc, { name: 'hub', size: u => 1.4 * radius * size * show(u), color, color2: color, p: { hole: -0.1, radius: 0.57, bloom: 0.32 }, glow: 0.2 });
+      fx.shape(disc, { name: 'hub', pos: [0, 0, needleLift], facing: FACE, size: u => 1.4 * radius * size * show(u), color, color2: color, p: { hole: -0.1, radius: 0.57, bloom: 0.32 }, glow: 0.2 });
     }
-    fx.shape(disc, { name: 'contact', pos: u => polar(pointer(u), radius * 0.743),
+    fx.shape(disc, { name: 'contact', pos: u => { const p = polar(pointer(u), radius * 0.743); return [p[0], p[1], -TILT * p[1] + needleLift] as Vec3; }, facing: FACE,
       size: u => radius * (flat ? 0.056 : 0.075) * weight * show(u), p: { hole: -0.1, radius: 0.57, bloom: 0.32 }, color: 'core', glow: 0.9 });
     fx.sound('sweep', { at: start, volume: 0.36, pitch: 1 / swing });
     fx.sound('hit', { at: start + swing, volume: 0.2, pitch: 1.65 });

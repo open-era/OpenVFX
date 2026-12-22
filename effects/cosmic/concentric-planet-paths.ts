@@ -15,30 +15,30 @@ function build(fx: Fx) {
     // Whole revolutions make even the fastest inner world meet its wake at the seam.
     const laps = Math.round(turns) + n - i - 1;
     const angle = (u: number) => start + (calm ? 0.055 * Math.sin(TAU * u) : TAU * laps * u);
-    const pos = (u: number): [number, number] => [r * Math.cos(angle(u)), r * Math.sin(angle(u))];
     const tone = (['accent', 'secondary', 'primary'] as const)[i % 3]!;
     const size = outer * planetSize * (i === n - 2 ? 1.2 : 0.78 + 0.28 * t);
+    const pos = (u: number): [number, number, number] => [r * Math.cos(angle(u)), r * Math.sin(angle(u)), size];
     return { r, angle, pos, tone, size, t };
   });
 
   for (const { r, angle, tone, t } of tracks) {
     const size = r / 0.8;
     fx.shape(planetTrack, {
-      name: 'paths', size, color: tone, color2: 'core', color3: tone, glow: 0.52,
+      name: 'paths', space: 'ground', size, color: tone, color2: 'core', color3: tone, glow: 0.52,
       p: { bearing: angle, width: width * outer / size, wake, mist: Math.min(0.18, haze * outer / size) },
       close: { size: keys([0, 1], [0.28 + 0.15 * t, 1], [0.49 + 0.26 * t, 0], [1, 0]) },
     });
   }
   for (const { angle, pos, tone, size } of tracks) {
     fx.shape(pathWorld, {
-      name: 'planets', pos, size: size / 0.72, color: 'secondary', color2: tone === 'secondary' ? 'primary' : tone,
+      name: 'planets', space: 'ground', facing: 'camera', pos, size: size / 0.72, color: 'secondary', color2: tone === 'secondary' ? 'primary' : tone,
       color3: 'core', glow: 0.08,
       p: { angle, bands: fx.rand.range(0.15, 0.53), tilt: fx.rand.range(-0.45, 0.45) },
       close: { size: keys([0, 1], [0.3, 0], [1, 0]) },
     });
   }
   fx.shape(pathSun, {
-    name: 'sun', size: outer * starSize, color: 'core', color2: 'accent', color3: 'primary', glow: 0.72,
+    name: 'sun', space: 'ground', facing: 'camera', pos: [0, 0, outer * starSize * 0.42], size: outer * starSize, color: 'core', color2: 'accent', color3: 'primary', glow: 0.72,
     rot: u => phase + (calm ? 0 : TAU * u),
     p: { rays: u => 0.4 + (calm ? 0.02 : 0.1) * Math.cos(6 * TAU * u) },
     close: { size: keys([0, 1], [0.56, 1], [0.66, 1.14], [0.88, 0], [1, 0]) },

@@ -79,6 +79,8 @@ export default defineEffect({
   id: 'vehicle.sentient-worlds',
   title: 'Inhaling plains',
   category: 'vehicle',
+  kind: 'deform',
+  objects: ['land', 'farHills'],
   use: 'A living world breathes: wide grassland swells into shallow domes at dawn and sinks back as haze thins over its valleys. Play it centred on the strip of land, and stop it when the world falls still.',
   find: {
     en: ['inhaling plains', 'breathing grassland', 'living planet', 'swelling hills', 'sentient world', 'rolling meadow', 'haze valley', 'dawn plains'],
@@ -122,6 +124,13 @@ export default defineEffect({
     mini: {
       about: 'A small patch of plain for a corner of the screen, with few domes.',
       params: { plainWidth: 3.5, domes: 2, seeds: 6 },
+    },
+    shimmeringDome: {
+      about: 'A lone opalescent dome breathing slowly together in pale icy light, its valley glinting and drifting pollen catching a strong glow.',
+      colors: ['#a9e7ff', '#3c4f8a', '#e3c2ff', '#ffffff'],
+      glow: 1.8,
+      speed: 0.45,
+      params: { plainWidth: 4.5, domes: 2, roll: 0, swell: 1.2, hills: 0.7, hazeDepth: 0.6, rivers: 1, seeds: 28, dawn: 2 },
     },
   },
   build(fx) {

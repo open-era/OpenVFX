@@ -94,6 +94,20 @@ export default defineEffect({
       params: { radius: 0.22, gauge: 0.061, sag: 0.43, count: 9, stretch: 1.35 }, colors: ['#55c3ed', '#174486', '#9deade'] },
     honey: { about: 'Slow amber beads cling to a short sticky thread.', speed: 0.64,
       params: { join: 0.68, span: 1.55, travel: 0.36, stretch: 1.29, count: 4 }, colors: ['#ffac26', '#a33b12', '#ffe082'] },
+    coralPool: { about: 'Broad turquoise beads pool slowly along a coral-pink strand.', speed: 0.8,
+      params: { span: 1.9, gauge: 0.05, sag: 0.18, radius: 0.21, travel: 0.42, join: 0.66, count: 8, stretch: 1.24 },
+      parts: {
+        wire: { colors: ['#ff8066', '#a83a4e', '#ffd0b8'] },
+        drops: { colors: ['#2fd4d0', '#0b6584', '#d8fff8'] },
+        dew: { colors: ['#2fd4d0', '#0b6584', '#d8fff8'] },
+      } },
+    lichenVeil: { about: 'A pale sage lichen strand droops under a crowd of clear merging drops.', speed: 0.74,
+      params: { span: 2.15, gauge: 0.033, sag: 0.42, radius: 0.19, travel: 0.45, join: 0.6, count: 9, stretch: 1.32 },
+      parts: {
+        wire: { colors: ['#a8b596', '#4f5d43', '#d6e0c2'] },
+        drops: { colors: ['#b8e6d4', '#2c6a63', '#f0fff8'] },
+        dew: { colors: ['#b8e6d4', '#2c6a63', '#f0fff8'] },
+      } },
   },
   build: draw(false), reduced: draw(true),
 });

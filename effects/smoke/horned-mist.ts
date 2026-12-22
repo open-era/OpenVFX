@@ -29,6 +29,7 @@ export default defineEffect({
     frost: { about: 'Long ice-blue horns stand clear above a thin veil.', colors: ['#8edffd', '#354880', '#caf9ff'], params: { horns: 0.72, span: 0.4, depth: 0.38 } },
     ember: { about: 'A broad ember-eyed shadow looms in turbulent red vapour.', colors: ['#c63525', '#641632', '#ffaa3b'], params: { shoulders: 0.85, span: 0.65, gaze: 1.38, roll: 0.34, billows: 8 } },
     distant: { about: 'A small, still watcher peers out of a deep bank of slow mist.', scale: 0.78, speed: 0.65, params: { radius: 2.4, depth: 0.76, drift: 0.43, horns: 0.38, shoulders: 0.48 } },
+    portal: { about: 'A dark horned silhouette steps out through a cold blue halo of icy mist.', colors: ['#9ff0ff', '#23407c', '#eeffff'], glow: 2, speed: 0.8, params: { radius: 2.18, horns: 0.64, span: 0.52, shoulders: 0.64, gaze: 1.14, billows: 5, roll: 0.14, drift: 0.65 }, parts: { veil: { off: true }, wisps: { off: true } } },
   },
   build(fx) {
     const { horns, span, shoulders, gaze, radius, billows, roll, drift, depth } = fx.p as

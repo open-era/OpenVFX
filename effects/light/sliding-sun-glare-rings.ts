@@ -14,7 +14,7 @@ function pan(calm: boolean) {
     const sweep = (u: number) => calm ? -0.45 + 0.12 * u : 2 * ease.smooth(u) - 1;
     const x = (u: number) => k * travel * sweep(u);
     const y = (u: number) => k * (height + drift * sweep(u) + 0.12 * (1 - sweep(u) ** 2));
-    const source = (u: number): [number, number] => [x(u), y(u)];
+    const source = (u: number): [number, number, number] => [x(u), y(u), -0.34 * k];
     const axis = (u: number) => Math.atan2(y(u), x(u));
     const end = fx.look.theme.pixel > 0 ? 0.92 : 0.96;
     const envelope = (u: number, lag: number) => ease.smooth(clamp01(Math.min(
@@ -22,8 +22,8 @@ function pan(calm: boolean) {
     )));
     const flare = (u: number) => (calm ? 0.89 : 1 - 0.21 * sweep(u) ** 2) * envelope(u, 0);
 
-    // Every image lies on the source-to-lens axis. Successive reflections
-    // change magnification and cross the frame at different speeds.
+    // Every image lies on the source-to-lens axis. Successive reflections step forward
+    // along depth, change magnification, and cross the frame at different speeds.
     const n = Math.round(count);
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1);
@@ -32,7 +32,7 @@ function pan(calm: boolean) {
       const size = k * radius * (last ? 1 : i % 2 === 0 ? 0.57 : 0.3) * fx.rand.range(0.93, 1.06);
       const lag = 0.025 + t * 0.08;
       fx.shape(glareRing, {
-        name: 'rings', pos: u => [m * x(u), m * y(u)], rot: axis,
+        name: 'rings', pos: u => [m * x(u), m * y(u), (-0.14 + 0.62 * t) * k], facing: 'upright', rot: axis,
         size: u => size * envelope(u, lag) * (1 + 0.1 * Math.sin(Math.PI * (u + t))),
         color: i % 2 === 0 ? 'primary' : 'accent', color2: 'secondary', color3: 'accent',
         alpha: flat ? 1 : u => envelope(u, lag) * (last ? 0.93 : 0.81), glow: 0.56,
@@ -40,12 +40,12 @@ function pan(calm: boolean) {
       });
     }
     fx.ribbon({
-      name: 'streak', path: (s, u) => [x(u) + (2 * s - 1) * k * streak * flare(u), y(u)],
+      name: 'streak', path: (s, u): [number, number, number] => [x(u) + (2 * s - 1) * k * streak * flare(u), y(u), -0.3 * k],
       width: u => k * sunSize * 0.085 * flare(u), taper: s => Math.sin(Math.PI * s),
       color: ['secondary', 'accent', 'core', 'accent', 'secondary'], glow: 0.77, alpha: u => envelope(u, 0),
     });
     fx.shape(sunGlint, {
-      name: 'rays', pos: source, size: u => sunSize * k * flare(u), rot: u => roll + 0.16 * sweep(u),
+      name: 'rays', pos: u => [x(u), y(u), -0.32 * k], size: u => sunSize * k * flare(u), rot: u => roll + 0.16 * sweep(u),
       color: 'primary', color2: 'accent', color3: 'core', glow: 0.73,
       p: { pairs: Math.round(rays), radius: 0.22 },
     });

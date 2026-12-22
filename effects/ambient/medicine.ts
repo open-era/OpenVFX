@@ -32,46 +32,59 @@ function make(fx: Fx<Params>): void {
   /** 1 while the film hangs, then 0 at the very end. */
   const hang = (u: number): number => 1 - ease.in(clamp01((secs(u) - tFade) / fade));
 
+  const beamBow = 0.03 + fx.rand.next() * 0.03;
+  const ribLift = 0.08 + fx.rand.next() * 0.03;
+
   // ---- A light box glowing behind the film (soft themes only: a glow is a patch in a flat one).
   if (soft) {
     fx.shape(glow, {
-      name: 'lightbox', size: Math.max(hw, hh) * 1.55, color: 'secondary', color2: 'accent', glow: 1,
+      name: 'lightbox', facing: 'upright', pos: [0, 0, -0.22 * k],
+      size: Math.max(hw, hh) * 1.55, color: 'secondary', color2: 'accent', glow: 1,
       alpha: (u) => 0.55 * clamp01(secs(u) / 0.3) * hang(u), p: { radius: 1, power: 1.6 },
     });
   }
 
-  // ---- The film: darkens in from its edges, then the tones settle.
-  fx.shape(filmSheet, {
-    name: 'film', size: (u) => (flat ? S * hang(u) : S), color: 'secondary', color2: 'primary', color3: 'accent',
-    ...(soft ? { alpha: hang } : {}),
-    p: {
-      halfW: hw / S, halfH: hh / S, round: 0.07 / S, border: 0.05 / S, contrast: fx.p.contrast, grain: 0.05,
-      dark: (u) => clamp01((secs(u) - START) / E),
-      tone: (u) => ease.smooth(clamp01((secs(u) - START - E * 0.55) / (E * 0.7 + 0.3))),
-    },
-  });
+  // ---- The film: stacked upright slices give the cassette real thickness while darkening in from its edges.
+  for (const zf of [-0.11, -0.055, 0]) {
+    fx.shape(filmSheet, {
+      name: 'film', facing: 'upright', pos: [0, 0, zf * k],
+      size: (u) => (flat ? S * hang(u) : S), color: 'secondary', color2: 'primary', color3: 'accent',
+      ...(soft ? { alpha: hang } : {}),
+      p: {
+        halfW: hw / S, halfH: hh / S, round: 0.07 / S, border: 0.05 / S, contrast: fx.p.contrast, grain: 0.05,
+        dark: (u) => clamp01((secs(u) - START) / E),
+        tone: (u) => ease.smooth(clamp01((secs(u) - START - E * 0.55) / (E * 0.7 + 0.3))),
+      },
+    });
+  }
 
-  // ---- The unseen beam, drawn as a faint line sweeping down the sheet while it is exposed.
+  // ---- The unseen beam, sweeping down in front of the film and ribs on a bowed 3D scan path.
   if (fx.p.beam > 0) {
     fx.ribbon({
-      name: 'beam', segments: 8, head: 1, tail: 0, taper: () => 1,
-      path: (s, u) => [-hw + 2 * hw * s, hh - 2 * hh * ease.inOut(clamp01((secs(u) - START) / E))],
+      name: 'beam', segments: 12, head: 1, tail: 0, taper: () => 1,
+      path: (s, u) => [
+        -hw + 2 * hw * s,
+        hh - 2 * hh * ease.inOut(clamp01((secs(u) - START) / E)),
+        (0.16 + beamBow * Math.sin(Math.PI * s)) * k,
+      ],
       width: (u) => (0.07 * fx.p.beam) * keys([0, 0], [START / DURATION, 0], [(START + 0.08) / DURATION, 1], [(START + E) / DURATION, 1], [(START + E + 0.1) / DURATION, 0])(u),
       alpha: (u) => keys([0, 0], [START / DURATION, 0], [(START + 0.08) / DURATION, 1], [(START + E) / DURATION, 1], [(START + E + 0.1) / DURATION, 0])(u),
       color: ['accent', 'core', 'accent'], glow: 0.9,
     });
   }
 
-  // ---- Grain: tiny specks that crackle over the film while it is being exposed.
+  // ---- Grain: tiny specks distributed in depth between the lightbox and scan beam while exposed.
   fx.sprites({
     name: 'grain', at: START + 0.05, sprite: 'mote', count: fx.p.grain * k, emit: E, life: [0.25, 0.6],
     from: { shape: 'box', w: hw * 1.9, h: hh * 1.9 }, speed: 0, size: [0.025 * fx.p.grainSize, 0.05 * fx.p.grainSize],
+    depthOffset: (p) => (p.r[3] - 0.35) * 0.36 * k,
     sizeOver: bump(0.35), ...(soft ? { alphaOver: bump(0.4) } : {}), color: ['core', 'primary'], glow: 0.5,
   });
 
-  // ---- The ribs: collarbones, vertebrae and ribs grow out from the spine, top first, and slowly fill in.
+  // ---- The ribs: collarbones, vertebrae and ribs hovering slightly proud of the film face for crisp parallax.
   fx.shape(ribCage, {
-    name: 'ribs', size: (u) => (flat ? S * hang(u) : S), color: 'core', color2: 'primary',
+    name: 'ribs', facing: 'upright', pos: [0, 0, ribLift * k],
+    size: (u) => (flat ? S * hang(u) : S), color: 'core', color2: 'primary',
     ...(soft ? { alpha: hang } : {}),
     p: {
       count: ribs, top: (0.5 * hh) / S, gap: hh / ribs / S, reach: (0.72 * hw) / S, slope: 0.2, curve: 0.9,

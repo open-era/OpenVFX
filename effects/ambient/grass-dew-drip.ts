@@ -46,8 +46,9 @@ export default defineEffect({
     const close = (t: number) => 1 - smooth((t - 1.68) / (leafTime - 1.68));
     const weight = (t: number) => smooth(t / 0.25) * Math.sqrt(close(t));
     const wet = [count - 1, Math.round((count - 1) * 0.66), 0, Math.round((count - 1) * 0.34)];
-    const drops: { x: number; y: number; at: number; r: number }[] = [];
-    for (let i = 0; i < count; i++) {
+    const drops: { x: number; y: number; z: number; at: number; r: number }[] = [];
+    // Draw original 2D blade RNG values first so adding z spread never shifts existing 2D seeds or bounds.
+    const bladeSeeds = Array.from({ length: count }, (_, i) => {
       const side = 2 * i / (count - 1) - 1;
       const outer = Math.abs(side);
       const root = side * 0.28 + 0.04 * (fx.rand.next() - 0.5);
@@ -58,62 +59,77 @@ export default defineEffect({
       const at = delay + (rank < 0 ? 0.18 * fx.rand.next() : 0.105 * rank);
       const bow = 0.12 + 1.12 * outer + 0.28 * fx.rand.next();
       const curl = (fx.rand.next() - 0.5) * 0.56;
+      return { i, outer, root, reach, h, w, rank, at, bow, curl };
+    });
+    const baseLeaves = ([-1, 1] as const).map(side => ({
+      side,
+      reach: spread * (0.53 + 0.24 * fx.rand.next()),
+      rise: height * (0.14 + 0.12 * fx.rand.next()),
+    }));
+    for (const { i, outer, root, reach, h, w, rank, at, bow, curl } of bladeSeeds) {
+      const zRoot = (fx.rand.next() - 0.5) * 0.36;
+      const zSpread = (fx.rand.next() - 0.5) * spread * 1.15;
+      const zCurl = (fx.rand.next() - 0.5) * 0.32;
       const sway = (t: number) => {
         const age = t - at;
         const push = smooth((t - 0.16) / (at - 0.16)) * (1 - smooth(age / 0.56));
         const recoil = age < 0 || calm ? 0 : Math.sin(age * 10) * Math.exp(-age * 3.3);
         return bend * (push - 0.27 * recoil);
       };
-      const blade = (s: number, t: number): [number, number] => {
+      const blade = (s: number, t: number): [number, number, number] => {
         const flex = sway(t) * (1 - 0.44 * outer);
         const x = root + reach * s * (0.31 + 0.69 * s) + flex * s * s + curl * Math.sin(Math.PI * s);
         const y = h * s * (1 + bow * (1 - s) - 0.25 * flex * s * s);
-        return [x * close(t), y * close(t)];
+        const z = zRoot + zSpread * s * (0.31 + 0.69 * s) + zCurl * Math.sin(Math.PI * s);
+        return [x * close(t), y * close(t), z * close(t)];
       };
       const taper = (s: number) => (1 - s) * (0.78 + 1.92 * s);
       fx.ribbon({ dur: leafTime, name: 'blades', segments: 14, path: (s, u) => blade(s, u * leafTime),
         width: u => w * weight(u * leafTime), taper, glow: 0,
         color: i % 2 ? ['secondary', 'primary', 'accent'] : ['secondary', 'secondary', 'primary'] });
       fx.ribbon({ dur: leafTime, name: 'folds', segments: 12, path: (s, u) => {
-        const [x, y] = blade(s, u * leafTime);
-        return [x - 0.2 * w * taper(s) * weight(u * leafTime), y];
+        const [x, y, z] = blade(s, u * leafTime);
+        return [x - 0.2 * w * taper(s) * weight(u * leafTime), y, z + 0.02 * close(u * leafTime)];
       }, width: u => 0.32 * w * weight(u * leafTime), taper, glow: 0.06,
         color: i % 2 ? ['primary', 'accent', 'core'] : ['primary', 'primary', 'accent'] });
 
       if (rank >= 0 && (!calm || rank < 2)) {
         const r = dew * k * (1 - 0.09 * rank);
         const radius = (u: number) => r * smooth(u * 3.2) * (0.63 + 0.37 * smooth((u - 0.55) / 0.45));
-        const bead = (u: number): [number, number] => {
-          const [x, y] = blade(1, u * at);
-          return [x, y - radius(u) * (0.42 + 0.64 * smooth((u - 0.72) / 0.28))];
+        const bead = (u: number): [number, number, number] => {
+          const [x, y, z] = blade(1, u * at);
+          return [x, y - radius(u) * (0.42 + 0.64 * smooth((u - 0.72) / 0.28)), z];
         };
         fx.shape(disc, { name: 'dew', dur: at, pos: bead,
           size: [u => 1.52 * radius(u), u => 1.52 * radius(u) * (1 + 0.35 * u ** 5)],
           color: 'primary', glow: 0.2, p: { radius: 0.62, hole: -0.1, bloom: 0 } });
         fx.shape(disc, { name: 'dew', dur: at, pos: u => {
-          const [x, y] = bead(u);
-          return [x - 0.23 * radius(u), y + 0.24 * radius(u)];
+          const [x, y, z] = bead(u);
+          return [x - 0.23 * radius(u), y + 0.24 * radius(u), z + 0.015];
         }, size: u => radius(u) * 0.64, color: 'core', glow: 0.5, p: { radius: 0.6, hole: -0.1, bloom: 0 } });
-        const [x, y] = bead(1);
-        drops.push({ x, y, at, r });
+        const [x, y, z] = bead(1);
+        drops.push({ x, y, z, at, r });
       }
     }
     // Short new leaves break up the upright stems where they meet the ground.
-    for (const side of [-1, 1]) {
-      const reach = spread * (0.53 + 0.24 * fx.rand.next());
-      const rise = height * (0.14 + 0.12 * fx.rand.next());
+    for (const { side, reach, rise } of baseLeaves) {
       fx.ribbon({ dur: leafTime, name: 'blades', segments: 10, width: u => width * k * weight(u * leafTime),
         path: (s, u) => {
           const t = u * leafTime;
           const push = bend * smooth(t / delay) * (1 - smooth((t - delay) / 0.65));
-          return [close(t) * (side * (0.04 + reach * s) + 0.19 * push * s * s), close(t) * (rise * s * (2.9 - 2.2 * s) - 0.04)];
+          return [
+            close(t) * (side * (0.04 + reach * s) + 0.19 * push * s * s),
+            close(t) * (rise * s * (2.9 - 2.2 * s) - 0.04),
+            close(t) * (side * 0.38 * spread * s),
+          ];
         }, taper: s => (1 - s) * (0.65 + 2.4 * s), color: ['secondary', 'primary', 'accent'], glow: 0 });
     }
     // Freeze the tip at detachment; from here the water belongs to the game's wind and gravity.
-    for (const { x, y, at, r } of drops) {
+    for (const { x, y, z, at, r } of drops) {
       const life = Math.sqrt(2 * Math.max(0.1, y) / gravity);
       fx.sprites({ name: 'drips', sprite: 'drop', at, from: { shape: 'point', at: [x, y] }, count: 1,
         life, speed: 0, gravity, size: 1.72 * r / fx.look.chunk, aspect: 1.12, rot: -Math.PI / 2,
+        depthOffset: z,
         sizeOver: keys([0, 1], [0.65, 1.08], [0.9, 0.95], [1, 0]),
         color: ['core', 'primary', 'accent'], glow: 0.25 });
     }

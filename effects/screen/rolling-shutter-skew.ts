@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys, pulse, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import {
   propellerBlurDisc,
   propSpinner,
@@ -78,6 +78,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'rotorDisc',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, -0.12 * R],
+    facing: 'upright',
     size: introSize,
     color: 'secondary',
     color2: 'primary',
@@ -89,6 +91,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(propellerBlurDisc, {
     name: 'rotorDisc',
     at: OPEN,
+    pos: [0, 0, -0.12 * R],
+    facing: 'upright',
     size: quad,
     color: 'secondary',
     color2: 'primary',
@@ -103,6 +107,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'propBlades',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, 0],
+    facing: 'upright',
     size: introSize,
     color: 'primary',
     color2: 'secondary',
@@ -121,6 +127,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(shutterPropeller, {
     name: 'propBlades',
     at: OPEN,
+    pos: [0, 0, 0],
+    facing: 'upright',
     size: quad,
     color: 'primary',
     color2: 'secondary',
@@ -143,6 +151,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'spinnerHub',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, 0.18 * R],
+    facing: 'upright',
     size: (u) => (u < 1 ? spinnerQuad * (0.2 + 0.8 * ease.outBack(u)) : 0),
     color: 'core',
     color2: 'accent',
@@ -153,6 +163,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(propSpinner, {
     name: 'spinnerHub',
     at: OPEN,
+    pos: [0, 0, 0.18 * R],
+    facing: 'upright',
     size: spinnerQuad,
     color: 'core',
     color2: 'accent',
@@ -167,6 +179,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'scanLines',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, 0.28 * R],
+    facing: 'upright',
     size: introSize,
     color: 'accent',
     color2: 'core',
@@ -178,6 +192,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(shutterScanBeam, {
     name: 'scanLines',
     at: OPEN,
+    pos: [0, 0, 0.28 * R],
+    facing: 'upright',
     size: quad,
     color: 'accent',
     color2: 'core',
@@ -199,7 +215,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Solve the exact row-by-row rolling-shutter tip angle so the luminous wake arcs hug the curved blade tips.
   const ribbonW = (0.042 + 0.02 * chord) * (0.72 + 0.28 * R) * (flat ? 1.08 : 1);
   const spinSign = spin < 0 ? -1 : 1;
-  const skewedTipPos = (bladeIdx: number, s: number, t: number): Vec2 => {
+  const skewedTipPos = (bladeIdx: number, s: number, t: number): Vec3 => {
     const liveLean = lean * (0.9 + 0.18 * breathe(t - Math.floor(t)));
     const baseAngle = TAU * (spin * t + phase) + (bladeIdx * TAU) / Math.max(2, blades);
     const trailArc = (1 - s) * (calm ? 0.55 : 0.88) * spinSign;
@@ -211,7 +227,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       ang = rawAng + liveLean * spinSign * (1.85 * yUv + 0.48 * yUv * Math.abs(yUv)) * 0.48;
     }
     const rTip = R * (0.86 + 0.11 * s);
-    return [Math.cos(ang) * rTip, Math.sin(ang) * rTip];
+    return [Math.cos(ang) * rTip, Math.sin(ang) * rTip, -R * 0.42 * (1 - s)];
   };
   const introReach = (u: number): number => 0.25 + 0.75 * ease.outCubic(u);
 
@@ -225,7 +241,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       path: (s, u) => {
         const pt = skewedTipPos(idx, s, (u - 1) * (OPEN / PERIOD));
         const sc = introReach(u);
-        return [pt[0] * sc, pt[1] * sc];
+        return [pt[0] * sc, pt[1] * sc, pt[2] * sc];
       },
       width: (u) => (u < 1 ? ribbonW * ease.outCubic(u) : 0),
       taper: (s) => Math.sin(s * Math.PI * 0.9) ** 0.65,
@@ -256,6 +272,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     : keys([0, 0.28], [0.18, 1], [0.78, 0.8], [1, 0.12]);
   const washAlphaOver = pix ? undefined : fade(0.12, 0.34);
 
+  const washDepth = (p: { readonly r: readonly number[]; readonly u: number }) =>
+    -R * (0.12 + 0.65 * p.u) + (p.r[3]! - 0.5) * 0.48 * R;
   if (washRate > 0) {
     fx.sprites({
       name: 'propWash',
@@ -265,6 +283,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.18,
       life: [0.45, 0.75],
       from: { shape: 'ring', r: R * 0.82 },
+      depthOffset: washDepth,
       speed: [0.45, 1.1],
       gravity: 0.95,
       drag: 1.4,
@@ -282,6 +301,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: washRate * 0.68,
       life: [0.6, 1.0],
       from: { shape: 'ring', r: R * 0.86 },
+      depthOffset: washDepth,
       speed: [0.35, 0.95],
       gravity: 0.98,
       drag: 1.25,
@@ -299,6 +319,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: washRate * 0.32,
       life: [0.5, 1.0],
       from: { shape: 'ring', r: R * 0.92 },
+      depthOffset: washDepth,
       speed: [0.4, 1.0],
       gravity: 0.85,
       drag: 1.2,
@@ -317,6 +338,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.14,
       life: [0.22, 0.34],
       from: { shape: 'ring', r: R * 0.78 },
+      depthOffset: washDepth,
       speed: [0.55, 1.25],
       gravity: 1.05,
       drag: 1.4,
@@ -335,6 +357,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     ? keys([0, 0.45], [0.18, 1], [0.75, 0.82], [1, 0])
     : keys([0, 0.35], [0.16, 1], [1, 0.12]);
   const sparkAlphaOver = pix ? undefined : fade(0.08, 0.32);
+  const sparkDepth = (p: { readonly r: readonly number[]; readonly u: number }) =>
+    -R * 0.36 * p.u + (p.r[3]! - 0.5) * 0.38 * R;
 
   if (sparkRate > 0) {
     fx.sprites({
@@ -345,6 +369,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.16,
       life: [0.24, 0.42],
       from: { shape: 'ring', r: R * 0.9 },
+      depthOffset: sparkDepth,
       speed: [0.75, 1.65],
       gravity: -1.35,
       drag: 2.0,
@@ -363,6 +388,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: sparkRate,
       life: [0.3, 0.5],
       from: { shape: 'ring', r: R * 0.92 },
+      depthOffset: sparkDepth,
       speed: [0.55, 1.3],
       gravity: -1.35,
       drag: 1.85,
@@ -384,6 +410,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.1,
       life: [0.18, 0.28],
       from: { shape: 'ring', r: R * 0.82 },
+      depthOffset: sparkDepth,
       speed: [0.9, 1.9],
       gravity: -1.45,
       drag: 1.9,
@@ -408,6 +435,8 @@ export default defineEffect({
   id: 'screen.rolling-shutter-skew',
   title: 'Rolling Shutter Skew',
   category: 'screen',
+  kind: 'orbit',
+  objects: ['propBlades', 'spinnerHub'],
   source: 'rolling-shutter-skew/biplane-propeller-lean',
   use: 'A spinning biplane propeller caught by a row-by-row rolling camera shutter: each blade leans into a slanted curved wedge bending back toward the spinner until the engine cuts on stop.',
   find: {
@@ -503,6 +532,18 @@ export default defineEffect({
       about: 'Compact quadcopter rotor smear: small, fast-spinning crimson-violet wedges with tight streaks and no dust wash.',
       colors: ['#ff4f8b', '#4d1a5e', '#78f0ff'],
       params: { radius: 0.95, bladeCount: 2, leanAngle: 1.45, spinRate: -3, bladeWidth: 0.75, scanBand: 0.45, propWash: 0, tipSparks: 20 },
+    },
+    contrailSlice: {
+      about: 'Jet contrail chopped by a rolling shutter: two long ice-white vapour trails pulled into offset horizontal scan bands across cold sky blue.',
+      colors: ['#f4f9ff', '#a3c4e4', '#57c4ff', '#ffffff'],
+      params: { radius: 2.4, bladeCount: 2, leanAngle: 1.85, spinRate: 1, bladeWidth: 1.7, scanBand: 1.8, propWash: 34, tipSparks: 0 },
+      parts: { spinnerHub: { off: true }, propBlades: { stretch: [1.45, 0.5] } },
+    },
+    centrifugeLid: {
+      about: 'Spinning centrifuge lid: a large fast glassy disc with swirling distortion and a chunky central knob, blades hidden, clinical white and cyan with misty lab haze.',
+      colors: ['#d8efff', '#5f8fb0', '#5cf0ff', '#ffffff'],
+      params: { radius: 2.1, bladeCount: 4, leanAngle: 1.85, spinRate: 3, bladeWidth: 1.6, scanBand: 0.4, propWash: 34, tipSparks: 8 },
+      parts: { propBlades: { off: true }, spinnerHub: { size: 1.3 } },
     },
   },
   build(fx) {

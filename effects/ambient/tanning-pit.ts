@@ -41,13 +41,16 @@ export default defineEffect({
     const close = { size: (u: number) => shrink(Math.min(1, u / 0.83)) };
     const phase = (u: number) => u * 2 * Math.PI;
     const dye = (part: string) => fx.recoloured(part) ? 1 : 0;
-    fx.shape(pitCoping, {
-      name: 'rim', dur: 4, size, close, glow: 0,
-      color: 'accent', color2: 'secondary', color3: 'gold',
-      p: { depth: p.depth, lip: p.lip, blocks: Math.round(p.blocks), dye: dye('rim') },
-    });
+    // Place the pit flat on the ground with stacked coping stones and hides layered up inside the bath.
+    for (const z of [0.02, 0.075, 0.13, 0.185]) {
+      fx.shape(pitCoping, {
+        name: 'rim', space: 'ground', dur: 4, pos: [0, 0, z], size, close, glow: 0,
+        color: 'accent', color2: 'secondary', color3: 'gold',
+        p: { depth: p.depth, lip: p.lip, blocks: Math.round(p.blocks), dye: dye('rim') },
+      });
+    }
     fx.shape(barkBath, {
-      name: 'bath', dur: 4, size, close, glow: 0,
+      name: 'bath', space: 'ground', dur: 4, pos: [0, 0, 0.04], size, close, glow: 0,
       color: 'secondary', color2: 'accent', color3: 'gold',
       p: { depth: p.depth, radius: 0.925 - p.lip, phase, swell: p.swell, dye: dye('bath') },
     });
@@ -55,7 +58,7 @@ export default defineEffect({
     for (let i = 0; i < n; i++) {
       const level = i / (n - 1);
       fx.shape(soakedHide, {
-        name: 'hides', dur: 4, size, close, glow: 0,
+        name: 'hides', space: 'ground', dur: 4, pos: [0, 0, 0.065 + level * 0.09], size, close, glow: 0,
         color: i % 2 === 0 ? 'secondary' : 'primary', color2: 'accent', color3: 'gold',
         p: { depth: p.depth, level, span: p.span, curl: p.curl, phase, offset: (level - 0.5) * p.spread, dye: dye('hides') },
       });

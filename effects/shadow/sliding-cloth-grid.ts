@@ -37,19 +37,24 @@ function weave(fx: Fx<Param>, calm: boolean): void {
     phase: (u: number) => foldPhase + TAU * 2 * passesPerLoop * u,
   };
   const close = { size: keys([0, 1], [0.68, 0], [1, 0]) };
+  const worldFacing = [0, 0, 1] as const;
+  const meshLift = Math.max(0.14, p.cast! * 1.15);
   // Back to front: the lit stage grid, the grid shadow thrown on it, then the sliding mesh cloth.
   fx.shape(slidingClothGrid, {
     name: 'stageGrid', dur, size, glow: 0, close,
+    facing: worldFacing, pos: [0, 0, -0.02],
     color: 'primary', color2: 'secondary', color3: 'accent',
     p: { ...shared, pass: 0 },
   });
   fx.shape(slidingClothGrid, {
     name: 'clothShadow', dur, size, glow: 0, close,
+    facing: worldFacing, pos: [0, 0, 0.01],
     color: 'primary', color2: 'secondary', color3: 'accent',
     p: { ...shared, pass: 2 },
   });
   fx.shape(slidingClothGrid, {
     name: 'clothMesh', dur, size, glow: 0, close,
+    facing: worldFacing, pos: [0, 0, meshLift],
     color: 'core', color2: 'secondary', color3: 'accent',
     p: { ...shared, pass: 1 },
   });

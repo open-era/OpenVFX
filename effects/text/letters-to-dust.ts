@@ -96,7 +96,7 @@ export default defineEffect({
   id: 'text.letters-to-dust',
   title: 'Glowing letters dropping into dust',
   category: 'text',
-  kind: 'glyph',
+  kind: 'grains',
   objects: [],
   use: 'Centre a short label over a scene as its glowing letters tumble in sequence and scatter into dust.',
   find: {
@@ -133,6 +133,19 @@ export default defineEffect({
       about: 'A small pale inscription sinks into fine chalk powder.',
       colors: ['#d0fff1', '#497c92', '#fafde1'],
       params: { drop: 1.1, letterSize: 0.7, grain: 0.72, count: 94, drift: 0.05 },
+    },
+    liftOff: {
+      about: 'Warm golden letters lift gently off the page, shedding fine glowing motes as they fade away.',
+      colors: ['#ffe9a8', '#e89a36', '#fff8dc'], speed: 0.62, glow: 1.35,
+      params: { drop: -1.35, drift: 0.18, stagger: 0.5, spread: 0.82, count: 46, grain: 0.68, letterSize: 1.06 },
+      parts: { powder: { off: true }, dust: { off: true }, radiance: { size: 0.92, opacity: 0.88 } },
+    },
+    sparkGather: {
+      about: 'Played backwards, bright firework sparks and dust gather upward into glowing readable lettering before lifting away.',
+      reverse: true, speed: 0.82, glow: 1.5,
+      colors: ['#ffd45c', '#ff5fa8', '#8ff0ff'],
+      params: { letterSize: 1.28, drop: 2.15, stagger: 0.08, drift: 0.1, count: 100, spread: 2.05, grain: 0.82 },
+      parts: { radiance: { size: 1.08, opacity: 0.95 } },
     },
   },
   build(fx) { draw(fx, false); },

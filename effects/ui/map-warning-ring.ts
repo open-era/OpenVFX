@@ -13,12 +13,12 @@ function warn(fx: Fx, calm: boolean) {
   const beat = (u: number) => calm ? 0.5 : 0.5 - 0.5 * Math.cos(TAU * Math.round(beats) * clamp01(u / 0.88));
   const phase = fx.rand.range(0.95, 1.05);
   const bands = [
-    { name: 'rim', inset: 0, weight: 1, role: 'primary' },
-    { name: 'lining', inset: 0.78, weight: 0.5, role: 'secondary' },
-    { name: 'echo', inset: 1.6, weight: echoWidth, role: 'accent' },
+    { name: 'rim', inset: 0, weight: 1, role: 'primary', z: 0.03 },
+    { name: 'lining', inset: 0.78, weight: 0.5, role: 'secondary', z: 0.09 },
+    { name: 'echo', inset: 1.6, weight: echoWidth, role: 'accent', z: 0.16 },
   ] as const;
 
-  for (const { name, inset, weight, role } of bands) {
+  for (const { name, inset, weight, role, z } of bands) {
     const at = calm ? 0 : inset * 0.07 * phase * (1 - start);
     const color = fx.recoloured(name) ? role : 'bad';
     const envelope = (u: number) => ease.out(clamp01(u * 14)) * ease.smooth(clamp01((0.96 - u) / 0.26));
@@ -31,7 +31,8 @@ function warn(fx: Fx, calm: boolean) {
     const thickness = (u: number) => width * weight * (0.78 + 0.55 * beat(u)) * envelope(u) / 1.3;
     const timing = { name, at, dur: duration - at, size, color, color2: color } as const;
     fx.shape(warningBand, {
-      ...timing, glow: 0.28, alpha: (u) => envelope(u) * (!flat && name === 'echo' ? 0.68 : 1),
+      ...timing, space: 'ground', facing: 'floor', pos: (u) => [0, 0, z * envelope(u)],
+      glow: 0.28, alpha: (u) => envelope(u) * (!flat && name === 'echo' ? 0.68 : 1),
       p: { radius: distance, width: thickness, wake: name === 'rim' ? 1.3 : 0.5 },
     });
   }
@@ -80,6 +81,11 @@ export default defineEffect({
       colors: ['#ff9200', '#ffd134', '#ff6725'],
       params: { radius: 1.4, width: 0.16, start: 0.48, echoWidth: 1 },
       parts: { lining: { off: true } },
+    },
+    greenAmber: {
+      about: 'Green and amber rings pulse over a threatened map position.',
+      colors: ['#22dd55', '#ffbf00', '#ff8a1f'],
+      params: { radius: 2.15, width: 0.12, start: 0.88, spread: 2.2, pulse: 0.26, beats: 2, echoWidth: 0.7 },
     },
   },
   build(fx) { warn(fx, false); },

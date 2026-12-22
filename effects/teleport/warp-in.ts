@@ -240,6 +240,12 @@ export default defineEffect({
         floorRing: { off: true }, burstRing: { off: true },
       },
     },
+    converge: {
+      about: 'Dense short trails of green light spiral inward and merge into one bright orb that flares open in a sharp burst.',
+      colors: ['#8dff5a', '#19d9a5', '#f4fff0'], speed: 0.9, glow: 1.3,
+      params: { size: 1.05, streaks: 40, reach: 1.9, motes: 18, ringWidth: 1.25, peel: 1.8, swirl: 1.2 },
+      parts: { streaks: { colors: ['#8dff5a', '#b9ff8a'], size: 1.35 } },
+    },
   },
   build(fx) {
     makeWarpIn(fx, false);

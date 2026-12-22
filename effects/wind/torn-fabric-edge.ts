@@ -7,17 +7,61 @@ function build(fx: Fx<Param>) {
   const { span, drop, cuts, rip, gust, folds, yarn, trim } = fx.p as Record<Param, number>;
   const motion = fx.reduced ? 0.14 : 1;
   const k = Math.sqrt(fx.intensity);
+  const seed = fx.rand.range(1, 41);
+  const closeSize = (u: number) => Math.max(0, 1 - u * 1.18) ** 2;
+  const swayAt = (u: number) => Math.sin(TAU * 2 * u + seed);
   const common = {
     size: [span * k / 1.58, drop * k / 1.16], dur: fx.duration, glow: 0,
-    close: { size: (u: number) => Math.max(0, 1 - u * 1.18) ** 2 },
+    facing: 'upright' as const,
+    close: { size: closeSize },
   } as const;
   const p = {
-    seed: fx.rand.range(1, 41), cuts: Math.round(cuts), rip, gust: gust * motion, folds, yarn, trim, motion,
+    seed, cuts: Math.round(cuts), rip, gust: gust * motion, folds, yarn, trim, motion,
     time: (u: number) => TAU * 2 * u,
   };
-  fx.shape(tornHem, { ...common, name: 'cloth', color: 'primary', color2: 'secondary', color3: 'accent', p });
-  fx.shape(tornHem, { ...common, name: 'stitches', color: 'secondary', color2: 'core', p: { ...p, part: 1 } });
-  fx.shape(tornHem, { ...common, name: 'fray', color: 'accent', color2: 'primary', p: { ...p, part: 2 } });
+  // Separate cloth, stitched binding, and loose frayed threads in z, rippling together with the gust.
+  fx.shape(tornHem, {
+    ...common, name: 'cloth',
+    pos: (u) => [0, 0, (-0.04 + gust * 0.25 * motion * swayAt(u)) * k],
+    color: 'primary', color2: 'secondary', color3: 'accent', p,
+  });
+  fx.shape(tornHem, {
+    ...common, name: 'stitches',
+    pos: (u) => [0, 0, (0.04 + gust * 0.22 * motion * swayAt(u)) * k],
+    color: 'secondary', color2: 'core', p: { ...p, part: 1 },
+  });
+  fx.shape(tornHem, {
+    ...common, name: 'fray',
+    pos: (u) => [0, 0, (0.08 + gust * 0.42 * motion * swayAt(u)) * k],
+    color: 'accent', color2: 'primary', p: { ...p, part: 2 },
+  });
+  // Loose 3D yarn tendrils whipping out of the torn edge into depth with the wind folds.
+  const sy = drop * k / 1.16;
+  const ribCount = 4;
+  for (let i = 0; i < ribCount; i += 1) {
+    const f = (i + 0.5) / ribCount;
+    const x0 = (-0.42 + 0.84 * f) * span * k;
+    const y0 = 0.04 * sy;
+    const len = (0.34 + 0.42 * yarn) * drop * k;
+    const zSign = i % 2 === 0 ? 1 : -1;
+    const phase = seed + i * 1.9;
+    fx.ribbon({
+      name: 'fray', dur: fx.duration, segments: 12,
+      path: (s, u) => {
+        const w = TAU * 2 * u - s * 3.1 + phase;
+        const whip = s * s * motion;
+        const dx = whip * (0.28 + gust * 2.2) * k * (0.65 + 0.35 * Math.sin(w));
+        const dy = -s * len + whip * gust * 0.7 * k * Math.cos(w * 0.9);
+        const dz = zSign * (0.06 + s * (0.26 + gust * 2.4 * motion) * (0.55 + 0.45 * Math.sin(w + 0.7))) * k;
+        return [x0 + dx, y0 + dy, dz];
+      },
+      width: (0.032 + 0.04 * yarn) * k,
+      taper: (s) => 1 - 0.72 * s,
+      color: i % 2 === 0 ? ['accent', 'primary', 'secondary'] : ['primary', 'accent', 'core'],
+      glow: 0.4,
+      close: { size: closeSize, alpha: closeSize },
+    });
+  }
   fx.sound('whoosh', { loop: true, pitch: 1.34, volume: 0.13 });
 }
 

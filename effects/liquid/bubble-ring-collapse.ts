@@ -29,6 +29,9 @@ export default defineEffect({
       colors: ['#ff85b8', '#b655df', '#ffe17c'], params: { count: 8, bubbleSize: 0.43, sparkleSize: 0.34, rim: 0.21 } },
     snap: { about: 'A compact circle that snaps straight inward when a small barrier breaks.',
       speed: 1.45, params: { radius: 1.13, count: 9, bubbleSize: 0.3, turn: 0, pull: 2.7, sparkleSize: 0.18 } },
+    ringBloom: { about: 'A cool glassy bubble circle opens outward around a flask from a central glint.',
+      colors: ['#9fe8ff', '#3f6fd8', '#ffe58a'], reverse: true, speed: 0.85,
+      params: { radius: 1.62, count: 10, bubbleSize: 0.39, rim: 0.18, turn: 0.7, pull: 1.12, sparkleSize: 0.29 } },
   },
   build(fx) {
     const { radius, count, bubbleSize, rim, turn, pull, sparkleSize } = fx.p as Record<

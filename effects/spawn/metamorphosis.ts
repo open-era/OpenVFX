@@ -28,6 +28,8 @@ export default defineEffect({
   id: 'spawn.metamorphosis',
   title: 'Hook set in silk',
   category: 'spawn',
+  kind: 'figure',
+  objects: ['pad', 'body', 'markings', 'hooks'],
   use: 'A caterpillar anchors itself to hang and change: it weaves a silk pad, its tail hooks close round it and the body stretches into a hanging J. Play it at the point the pad hangs from, with the body falling below.',
   find: {
     en: ['caterpillar', 'chrysalis', 'metamorphosis', 'cocoon', 'silk pad', 'hanging pupa', 'larva', 'life cycle', 'hooks', 'transform start'],
@@ -71,6 +73,12 @@ export default defineEffect({
     spinning: {
       about: 'Only the silk: the pad and its thread and fibres being woven, with no body or hooks.',
       params: { strands: 9, fibres: 26 }, parts: { body: { off: true }, markings: { off: true }, hooks: { off: true }, flecks: { off: true } },
+    },
+    cocoon: {
+      about: 'A pale silk mat wrapped in slow many-passed layers, with no body, closing over like a cocoon in stages.',
+      colors: ['#c9b787', '#8c7850', '#f4e7c4', '#d6c69e'],
+      params: { padWidth: 1.5, strands: 9, fibres: 12 }, speed: 0.6,
+      parts: { body: { off: true }, markings: { off: true }, hooks: { off: true }, flecks: { off: true }, silk: { delay: 0.25 }, fibres: { delay: 0.4 } },
     },
   },
   build(fx) {

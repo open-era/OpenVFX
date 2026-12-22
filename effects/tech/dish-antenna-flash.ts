@@ -12,11 +12,23 @@ function transmit(fx: Fx<Param>, calm: boolean) {
   const size = keys([0, calm ? 1 : 0.78], [0.12, 1], [0.67, 1], [0.8, 0.87], [0.96, 0]);
   const dish = (u: number) => dishSize * scale * size(u);
   const start = 0.115;
+  const charge = keys([0, 0], [0.14, 1], [0.48, 0]);
+  const slices = [-0.18, -0.12, -0.06, 0, 0.06, 0.12, 0.18];
+  for (const zf of slices) {
+    fx.shape(relayDish, {
+      name: 'antenna', dur: 0.86, size: dish, facing: 'upright',
+      pos: u => [-0.28 * dish(u), -0.26 * dish(u), zf * 0.5 * dish(u)],
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      alpha: soft ? fall(0.66) : 1,
+      p: { tilt, charge, part: 1 },
+    });
+  }
   fx.shape(relayDish, {
-    name: 'antenna', dur: 0.86, size: dish, pos: u => [-0.28 * dish(u), -0.26 * dish(u)],
+    name: 'antenna', dur: 0.86, size: dish, facing: 'upright',
+    pos: u => [-0.28 * dish(u), -0.26 * dish(u), 0],
     color: 'primary', color2: 'secondary', color3: 'accent',
     alpha: soft ? fall(0.66) : 1,
-    p: { tilt, charge: keys([0, 0], [0.14, 1], [0.48, 0]) },
+    p: { tilt, charge, part: 2 },
   });
 
   const waves = Math.round(count);
@@ -27,7 +39,8 @@ function transmit(fx: Fx<Param>, calm: boolean) {
     const thin = keys([0, 0.25], [0.19, 1], [0.89, 0.12], [0.96, 0]);
     fx.shape(ring, {
       name: 'rings', at: start + i * 0.086, dur: travel * (1 - 0.09 * i),
-      size: reach * (1 - i * 0.16),
+      size: reach * (1 - i * 0.16), facing: 'upright',
+      pos: u => [0, 0, (0.06 + (0.62 - 0.14 * i) * ease.outCubic(u)) * reach * 0.5],
       color: lead ? white : 'accent', color2: lead ? white : 'primary',
       alpha: soft ? fall(0.47) : 1, glow: 0,
       p: {
@@ -40,7 +53,8 @@ function transmit(fx: Fx<Param>, calm: boolean) {
 
   const flare = flashSize * scale * (calm ? 0.69 : 1);
   fx.shape(feedFlare, {
-    name: 'flash', at: start - 0.045, dur: 0.39,
+    name: 'flash', at: start - 0.045, dur: 0.39, facing: 'upright',
+    pos: [0, 0, 0.04 * flare],
     size: keys([0, 0.04], [0.16, flare], [0.45, flare * 0.51], [1, 0]),
     rot: fx.rand.range(-0.26, 0.26),
     color: fx.recoloured('flash', true) ? 'primary' : 'core', color2: 'primary',
@@ -95,6 +109,18 @@ export default defineEffect({
     shortRange: {
       about: 'A low blue dish sends one quick pulse to a nearby receiver.',
       colors: '#469cff', params: { count: 1, tilt: 1, travel: 0.32, radius: 1.14, flashSize: 0.52 },
+    },
+    dawnSilhouette: {
+      about: 'A dark dish stands silhouetted against a warm sunrise glow with no transmission rings.',
+      glow: 1.5,
+      parts: {
+        antenna: { colors: { primary: '#241020', secondary: '#140a18', accent: '#c96a36' } },
+        rings: { off: true },
+        flash: {
+          colors: { core: '#ffc978', primary: '#ff6f2a' }, size: 1.3, speed: 0.5,
+        },
+      },
+      params: { dishSize: 1.42, tilt: 0.62, flashSize: 1.5 },
     },
   },
   build(fx) { transmit(fx, false); },

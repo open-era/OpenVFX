@@ -57,16 +57,16 @@ export default defineEffect({
           const y = (t: number) => mid + shift + amplitude * Math.sin(TAU * n * (t - 0.5));
           const scale = (u: number) => size * entrance(time(u));
           fx.ribbon({
-            name: 'footpaths', dur: duration, close: { size: close.size, alpha: close.size }, segments: 10, color: ['secondary', coat], glow: 0.17,
+            name: 'footpaths', space: 'ground', dur: duration, close: { size: close.size, alpha: close.size }, segments: 10, color: ['secondary', coat], glow: 0.17,
             width: u => 0.196 * scale(u), taper: s => Math.sqrt(s),
             path: (s, u) => {
               const t = Math.max(0, time(u) - trailTime * (1 - s));
-              return [x(t), y(t) - 0.79 * size];
+              return [x(t), y(t) - 0.79 * size, 0.02];
             },
           });
           profiles.push({
-            name: face === 1 ? 'eastbound' : 'westbound', dur: duration, close,
-            pos: u => [x(time(u)), y(time(u)) + 0.79 * (scale(u) - size)], size: scale,
+            name: face === 1 ? 'eastbound' : 'westbound', space: 'ground', facing: 'upright', dur: duration, close,
+            pos: u => [x(time(u)), y(time(u)) - 0.79 * size, 0.01], size: [scale, u => 2 * scale(u)],
             color: coat, color2: 'secondary', color3: 'core', glow: 0,
             p: { face, phase: u => gait + time(u) * TAU * pace, swing: stride,
               coat: fx.rand.range(0, 0.14), pack: fx.rand.range(0.066, 0.145), brim: fx.rand.range(0, 0.13) },

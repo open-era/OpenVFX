@@ -103,6 +103,7 @@ export default defineEffect({
     sundial: { about: 'Twelve long gold hour marks light up around a loose coil.', colors: ['#ffac30', '#99471e', '#ffe473'], params: { count: 12, length: 0.23, weight: 0.1, turns: 1.25 } },
     quickScan: { about: 'A compact green reader runs through fine ticks in a short sweep.', scale: 0.8, speed: 1.3, colors: ['#33ffc9', '#247399', '#bcff50'], params: { count: 32, weight: 0.066, sweep: 0.44, flare: 0.11 } },
     deepSpace: { about: 'A wide violet spiral winds slowly beneath a bright star.', colors: ['#bf85ff', '#593ba8', '#ff71b1'], params: { coil: 0.68, turns: 2.4, sweep: 0.69, flare: 0.21, length: 0.13 } },
+    skyRating: { about: 'A wide ice-blue dial glows through dense tall ticks like a sky visibility rating.', scale: 1.12, speed: 0.9, glow: 2.5, colors: ['#6fdcff', '#2e7fd6', '#eafaff'], params: { count: 28, length: 0.21, weight: 0.072, turns: 1.4, coil: 0.62, sweep: 0.69, flare: 0.14 } },
   },
   build, reduced: build,
 });

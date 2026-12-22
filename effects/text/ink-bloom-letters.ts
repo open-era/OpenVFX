@@ -125,6 +125,12 @@ export default defineEffect({
       params: { height: 0.85, spacing: 0.72, spread: 0.14, weight: 0.23, ragged: 0.35, settle: 0.52, hold: 0.42, drops: 8, stagger: 0.04 },
       speed: 1.32,
     },
+    gilded: {
+      about: 'A wide pool of ink slowly recedes back into bold bright gold lettering that holds before drying.',
+      colors: ['#ffc93c', '#9a5a12', '#fff0a8', '#fffbe6'],
+      params: { height: 1.12, spacing: 0.82, spread: 0.46, weight: 0.22, ragged: 0.42, wick: 0.45, stagger: 0.09, settle: 0.9, hold: 0.8, drops: 12, throw: 1.8 },
+      speed: 0.92,
+    },
   },
   build: bloomWord(false),
   reduced: bloomWord(true),

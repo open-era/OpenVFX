@@ -1,5 +1,54 @@
 import { defineShape } from '../core/define.ts';
 
+type TempleSolid = {
+  readonly kind: 'custom';
+  readonly positions: readonly number[];
+  readonly indices: readonly number[];
+};
+
+/** One sleek spectacle temple arm running back from its pinned hinge along +away. Local axes are [right, away, up]. */
+export function buildTempleArmSolid(side: -1 | 1, height: number, rim: number): TempleSolid {
+  const x0 = side * 0.875;
+  const x1 = side * 0.915;
+  const minX = Math.min(x0, x1);
+  const maxX = Math.max(x0, x1);
+  const yCenter = height * 0.57;
+  const halfH = Math.min(0.038, Math.max(0.022, rim * 0.72));
+  const ys = [0.06, 0.34, 0.68, 0.92];
+  const zs = [
+    [yCenter - halfH, yCenter + halfH],
+    [yCenter - halfH * 0.92, yCenter + halfH * 0.96],
+    [yCenter - halfH * 0.82, yCenter + halfH * 0.82],
+    [yCenter - halfH * 1.15, yCenter + halfH * 0.45],
+  ] as const;
+
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const add = (x: number, y: number, z: number): number => {
+    const id = positions.length / 3;
+    positions.push(x, y, z);
+    return id;
+  };
+  const rings = ys.map((y, i) => {
+    const [zLo, zHi] = zs[i]!;
+    // 0: bottom-left, 1: bottom-right, 2: top-right, 3: top-left
+    return [add(minX, y, zLo), add(maxX, y, zLo), add(maxX, y, zHi), add(minX, y, zHi)] as const;
+  });
+  for (let i = 0; i < rings.length - 1; i += 1) {
+    const a = rings[i]!;
+    const b = rings[i + 1]!;
+    for (let k = 0; k < 4; k += 1) {
+      const kn = (k + 1) % 4;
+      indices.push(a[k]!, a[kn]!, b[kn]!, a[k]!, b[kn]!, b[k]!);
+    }
+  }
+  const f = rings[0]!;
+  const e = rings[rings.length - 1]!;
+  indices.push(f[0], f[3], f[2], f[0], f[2], f[1]);
+  indices.push(e[0], e[1], e[2], e[0], e[2], e[3]);
+  return { kind: 'custom', positions, indices };
+}
+
 // Work in half-frame widths. The brow sweeps up at the hinges and the lower rim draws in.
 const contour = `
 vec2 lensPoint(vec2 uv) {

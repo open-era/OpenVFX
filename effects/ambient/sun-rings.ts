@@ -14,8 +14,16 @@ function draw(fx: Fx<Params>, calm: boolean) {
   const count = Math.round(p.count);
   const fixed = calm || p.peel === 0;
   const box = p.reach / 0.82;
+  const ringPlanes: readonly (readonly [number, number, number])[] = [
+    [0.18, 0.42, 0.89],
+    [0.32, -0.34, 0.88],
+    [-0.16, 0.54, 0.83],
+    [0.42, 0.18, 0.89],
+    [0.1, -0.38, 0.92],
+    [0.08, 0.62, 0.78],
+  ];
   fx.shape(sunRays, {
-    name: 'rays', dur: period, size: k * p.radius / 0.45, close,
+    name: 'rays', dur: period, size: k * p.radius / 0.45, pos: [0, 0, -0.04 * k * p.radius], facing: 'upright', close,
     color: 'secondary', color2: 'accent', glow: 0.48,
     p: { phase, rays: Math.round(p.rays), length: p.length },
   });
@@ -23,8 +31,10 @@ function draw(fx: Fx<Params>, calm: boolean) {
     const offset = (i + 0.5) / count;
     const origin = seed + i * 2.4;
     const age = (u: number) => fixed ? offset : (u + offset) % 1;
+    const zRing = ((i / Math.max(1, count - 1)) - 0.5) * 0.24 * k * p.radius * (count === 1 ? 0 : 1);
     fx.shape(sunPeel, {
       name: 'rings', dur: period, close, size: k * box, glow: 0.55,
+      pos: [0, 0, zRing], facing: ringPlanes[i % ringPlanes.length]!,
       color: 'primary', color2: 'accent', color3: 'core',
       p: {
         age, angle: u => origin + (fixed ? 0 : age(u) * 2.7),

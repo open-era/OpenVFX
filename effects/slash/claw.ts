@@ -188,6 +188,8 @@ export default defineEffect({
   id: 'slash.claw',
   title: 'Claw swipe',
   category: 'slash',
+  kind: 'trail',
+  objects: [],
   use: 'A beast or clawed fighter rakes diagonally across the space in front of them (+x side) with parallel curved tears that hold briefly and fade from both ends inward. Place it on the attacker pointing the way they face.',
   find: {
     en: ['claw swipe', 'claw slash', 'claw marks', 'beast slash', 'scratch', 'rake', 'talons', 'feral swipe', 'claws'],
@@ -263,6 +265,12 @@ export default defineEffect({
       about: 'A venomous talon rake: toxic green tears with dark-emerald inner lines and lingering caustic flecks.',
       colors: ['#7cff4a', '#165e24', '#e8ffb8'],
       params: { claws: 3, spacing: 0.36, hold: 0.14, flecks: 28 },
+    },
+    furrow: {
+      about: 'Parallel claw furrows ripped through loose dirt: near-straight ochre cuts with dark loam inner gashes and a heavy scatter of displaced grit.',
+      colors: ['#c08a4e', '#3b2616', '#ecd7ae'],
+      params: { claws: 5, length: 2.5, spacing: 0.34, width: 0.24, curve: 0.09, reach: 1.15, flecks: 40, hold: 0.12 },
+      glow: 0.45, gravity: 1.25, saturation: 0.85, parts: { flecks: { size: 1.15 }, glints: { density: 0.5 } },
     },
   },
   build(fx) {

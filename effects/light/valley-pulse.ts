@@ -14,11 +14,27 @@ function landscape(calm: boolean) {
       0.5 - 0.5 * Math.cos(2 * Math.PI * beats * clamp01((u - 0.05) / 0.8));
     const front = (u: number) => -0.07 + travel * (calm ? 0.12 : 1) * (0.5 - ease.inOut(clamp01((u - 0.09) / 0.71)));
     const p = { relief, front, beat, breadth: (u: number) => breadth * opening(u), count: Math.round(count), phase, grain };
-    fx.shape(valleyPulse, { name: 'valley', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 0 } });
-    fx.shape(valleyPulse, { name: 'spill', size, color: 'secondary', color2: 'primary', glow: 0.46, p: { ...p, layer: 1 } });
+    // Two angled canyon walls open forward toward the viewer around the distant pass at z = -0.45.
+    for (const side of [-1, 1] as const) {
+      fx.shape(valleyPulse, {
+        name: 'valley', size, facing: [-side * 0.42, 0.16, 1], pos: [0, 0, -0.45],
+        color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, layer: 0, side },
+      });
+    }
+    const waveZ = (off: number) => (u: number): [number, number, number] => [0, 0, (-0.07 - front(u)) * 1.8 + off];
+    fx.shape(valleyPulse, {
+      name: 'spill', size, facing: [0, 1.15, 1], pos: waveZ(-0.22),
+      color: 'secondary', color2: 'primary', glow: 0.46, p: { ...p, layer: 1 },
+    });
     const highlight = fx.look.backdrop === 'light' && !fx.recoloured('band') ? 'primary' : 'core';
-    fx.shape(valleyPulse, { name: 'band', size, color: 'primary', color2: 'accent', color3: highlight, glow: 0.33, p: { ...p, layer: 2 } });
-    fx.shape(valleyPulse, { name: 'glints', size, color: 'accent', color2: 'core', glow: 0.68, p: { ...p, layer: 3 } });
+    fx.shape(valleyPulse, {
+      name: 'band', size, facing: [0, 1.05, 1], pos: waveZ(-0.08),
+      color: 'primary', color2: 'accent', color3: highlight, glow: 0.33, p: { ...p, layer: 2 },
+    });
+    fx.shape(valleyPulse, {
+      name: 'glints', size, facing: 'upright', pos: waveZ(0.08),
+      color: 'accent', color2: 'core', glow: 0.68, p: { ...p, layer: 3 },
+    });
     fx.sound('sweep', { at: 0.12, volume: 0.31, pitch: 0.78 });
     fx.sound('sparkle', { at: fx.duration * (0.05 + 0.4 / beats), volume: 0.2 });
   };

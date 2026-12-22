@@ -7,7 +7,7 @@ export const bauhausBlock = defineShape({
     'A flat geometric block in one colour (c0, no gradient, no highlight): sides 0 is a circle, 3 an equilateral triangle ' +
     'pointing up (centred on its middle), 4 a square. radius is the block as a fraction of the quad half-size. round ' +
     'softens the corners of the triangle and the square, 0 sharp and 1 as round as it can be.',
-  params: { sides: 0, radius: 0.8, round: 0 },
+  params: { sides: 0, radius: 0.8, round: 0, shade: 1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 p = uv / p_radius;
   float sides = floor(p_sides + 0.5);
@@ -24,6 +24,6 @@ export const bauhausBlock = defineShape({
     d = length(max(b, vec2(0.0))) + min(max(b.x, b.y), 0.0) - rr;
   }
   float du = d * p_radius;
-  return vec4(inked(c0, du), fill(du));
+  return vec4(inked(c0 * p_shade, du), fill(du));
 }`,
 });

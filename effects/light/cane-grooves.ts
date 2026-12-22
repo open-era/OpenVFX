@@ -1,5 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import { caneInlay } from '../../shapes/cane-grooves.ts';
+import { buildCaneGlintMesh, buildCaneGrooveMesh, buildCaneMesh, caneInlay } from '../../shapes/cane-grooves.ts';
 
 export default defineEffect({
   id: 'light.cane-grooves',
@@ -33,26 +33,66 @@ export default defineEffect({
     const { length, thickness, hook, leaves, cut, travel, beats, spill } = fx.p as Record<
       'length' | 'thickness' | 'hook' | 'leaves' | 'cut' | 'travel' | 'beats' | 'spill', number>;
     const start = fx.rand.next() * 0.22;
+    const grain = 6.28 * fx.rand.next();
     const count = fx.reduced ? 1 : Math.round(beats);
+    const leafCount = Math.round(leaves);
     const p = {
-      radius: thickness, bend: hook, leaves: Math.round(leaves), cut, spread: spill,
-      phase: (u: number) => count * u + start, wave: travel, grain: 6.28 * fx.rand.next(),
+      radius: thickness, bend: hook, leaves: leafCount, cut, spread: spill,
+      phase: (u: number) => count * u + start, wave: travel, grain,
       power: Math.sqrt(fx.intensity), calm: fx.reduced ? 1 : 0,
     };
     const close = { size: keys([0, 1], [0.15, 0.94], [0.63, 0.12], [0.8, 0]) };
     const spec = { size: length, dur: fx.duration, close, rot: -0.32 };
-    fx.shape(caneInlay, {
-      ...spec, name: 'cane', p: { ...p, pass: 0, tinted: fx.recoloured('cane') ? 1 : 0 }, glow: 0,
-      color: 'secondary', color2: 'gold', color3: 'accent',
+    const meshBase = { dur: fx.duration, size: length, close, tilt: 0.32, variation: 0 };
+    const waveAt = (u: number, mid: number) => {
+      const w = 0.5 + 0.5 * Math.cos(Math.PI * 2 * (count * u + start - mid * travel));
+      return fx.reduced ? 0.46 + 0.12 * w : w * w;
+    };
+
+    const caneRec = fx.recoloured('cane');
+    const grooveRec = fx.recoloured('grooves');
+    const glintRec = fx.recoloured('glints');
+
+    fx.mesh({
+      ...meshBase, name: 'cane', geometry: buildCaneMesh(thickness, hook, leafCount),
+      color: caneRec ? 'secondary' : 'gold', color2: caneRec ? 'gold' : 'secondary', color3: caneRec ? 'accent' : 'gold',
+      emissive: 0.04, rim: 0.22,
+      fallback: {
+        shape: caneInlay,
+        spec: { ...spec, name: 'cane', p: { ...p, pass: 0, tinted: caneRec ? 1 : 0 }, glow: 0,
+          color: 'secondary', color2: 'gold', color3: 'accent' },
+      },
     });
-    fx.shape(caneInlay, {
-      ...spec, name: 'grooves', p: { ...p, pass: 1, tinted: fx.recoloured('grooves') ? 1 : 0 }, glow: 0.12,
-      color: 'gold', color2: 'secondary', color3: 'accent',
-    });
-    fx.shape(caneInlay, {
-      ...spec, name: 'glints', p: { ...p, pass: 2, tinted: fx.recoloured('glints') ? 1 : 0 }, glow: 0.62,
-      color: 'accent', color2: 'gold',
-    });
+    for (const band of [0, 1] as const) {
+      const mid = band === 0 ? 0.34 : 0.8;
+      fx.mesh({
+        ...meshBase, name: 'grooves',
+        geometry: buildCaneGrooveMesh(thickness, hook, leafCount, cut, grain, band),
+        color: 'gold', color2: grooveRec ? 'secondary' : 'gold', color3: grooveRec ? 'accent' : 'gold',
+        emissive: 0.52, rim: 0.18,
+        alpha: u => 0.32 + 0.68 * waveAt(u, mid),
+        fallback: {
+          shape: caneInlay,
+          spec: { ...spec, name: 'grooves', p: { ...p, pass: 1, band, tinted: grooveRec ? 1 : 0 }, glow: 0.12,
+            color: 'gold', color2: 'secondary', color3: 'accent' },
+        },
+      });
+    }
+    for (const band of [0, 1] as const) {
+      const mid = band === 0 ? 0.34 : 0.8;
+      fx.mesh({
+        ...meshBase, name: 'glints',
+        geometry: buildCaneGlintMesh(thickness, hook, leafCount, spill, grain, band),
+        color: glintRec ? 'accent' : 'gold', color2: 'gold', color3: 'gold',
+        emissive: 0.82, rim: 0.22,
+        alpha: u => Math.min(1, 0.18 + 0.82 * Math.pow(waveAt(u, mid), 1.4)),
+        fallback: {
+          shape: caneInlay,
+          spec: { ...spec, name: 'glints', p: { ...p, pass: 2, band, tinted: glintRec ? 1 : 0 }, glow: 0.62,
+            color: 'accent', color2: 'gold' },
+        },
+      });
+    }
     fx.sound('hum', { loop: true, volume: 0.12, pitch: 1.2 });
   },
 });

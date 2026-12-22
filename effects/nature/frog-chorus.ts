@@ -12,7 +12,7 @@ export default defineEffect({
     zh: ['蛙声一浪接一浪', '蛙鸣此起彼伏', '青蛙合唱', '池塘蛙叫', '青蛙鼓起声囊'],
   },
   events: ['water.splash'], timing: 'once', duration: 5.6, extent: 2.74, extentMax: 3.48,
-  kind: 'wave', objects: ['pads', 'frogs'],
+  kind: 'rings', objects: ['pads', 'frogs'],
   params: {
     voices: { default: 3, min: 2, max: 4, about: 'Number of frogs answering one another.' },
     spacing: { default: 1.59, min: 1.37, max: 1.91, about: 'Sideways spacing between singers in the trio.' },
@@ -27,6 +27,12 @@ export default defineEffect({
     duet: { about: 'Two small tree frogs trade short, high calls.', params: { voices: 2, size: 0.62, reach: 0.76, stagger: 0.24 }, pitch: 1.32, colors: ['#99d852', '#24603d', '#ffe896'] },
     bullfrogs: { about: 'Deep, slow calls from heavy frogs carry a long way.', speed: 0.78, pitch: 0.73, params: { size: 0.88, thickness: 0.122, reach: 1.47 }, colors: ['#95b257', '#365545', '#ffba54'] },
     rainChoir: { about: 'Four bright voices call almost together after a shower.', params: { voices: 4, stagger: 0.08, depth: 1.3, spacing: 1.84 }, speed: 1.14, colors: ['#44d9b4', '#23518f', '#ecffac'] },
+    throatWobble: {
+      about: 'Throats swell up full and wobble through a slow second pulse as each frog calls in turn.',
+      speed: 0.64, glow: 1.35, scale: 1.06,
+      params: { size: 0.88, stagger: 0.24, reach: 0.88, thickness: 0.12, breath: 1 },
+      colors: ['#78c962', '#214b42', '#ffd23f'],
+    },
   },
   build(fx) {
     const { voices, spacing, size, depth, stagger, reach, thickness, breath } = fx.p as Record<
@@ -59,12 +65,13 @@ export default defineEffect({
         for (const call of calls) level = Math.max(level, call.volume * phrase(clamp01((u * fx.duration - call.at) / 0.54)));
         return level * breath * (calm ? 0.45 : 1);
       };
+      const zRow = (front ? 0.58 : -0.46) * depth * k;
       fx.shape(chorusLeaf, {
-        name: 'pads', pos: [x, y - 0.62 * r], size: [u => 1.52 * r * appear(u), u => 0.52 * r * appear(u)],
+        name: 'pads', facing: [0, 0.85, 0.52], pos: [x, y - 0.62 * r, zRow], size: [u => 1.52 * r * appear(u), u => 0.52 * r * appear(u)],
         color: 'secondary', color2: 'primary', p: { slit: x < 0 ? 2.6 : 0.54 },
       });
       fx.shape(chorusFrog, {
-        name: 'frogs', pos: u => [x, y - 0.62 * r * (1 - appear(u))], size: u => r * appear(u), color: 'primary', color2: 'secondary', color3: 'accent',
+        name: 'frogs', facing: 'upright', pos: u => [x, y - 0.62 * r * (1 - appear(u)), zRow], size: u => r * appear(u), color: 'primary', color2: 'secondary', color3: 'accent',
         p: { breath: voice, blink: u => calm ? 0 : ease.smooth(clamp01(1 - Math.abs(u - blink) * 54)) },
       });
       for (const { at, volume } of calls) {
@@ -79,7 +86,7 @@ export default defineEffect({
             const angle = (s - 0.5) * (1.04 + 0.56 * power) + (front ? 0 : Math.sign(x) * 0.11);
             const radius = 1.02 * r + reach * k * power * (calm ? 0.32 : ease.out(age)) * (echo ? 0.73 : 1);
             const span = front ? Math.min(0.84 * radius, spacing * k * (n === 4 ? 0.51 : 0.78)) : 0.85 * radius;
-            return [x + Math.sin(angle) * span, y + Math.cos(angle) * radius];
+            return [x + Math.sin(angle) * span, y + Math.cos(angle) * radius, zRow + (echo ? -0.08 : 0.08)];
           },
           taper: s => Math.sin(Math.PI * s) ** 0.55,
           width: age => k * thickness * (echo ? 0.85 : 1.18) * Math.sqrt(power) * Math.sin(Math.PI * age) ** 0.6,

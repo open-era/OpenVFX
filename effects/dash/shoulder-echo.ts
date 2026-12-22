@@ -36,25 +36,27 @@ export default defineEffect({
     const flight = drive + 0.17;
     for (let i = 0; i < Math.round(streaks * fx.intensity); i++) {
       const y = (fx.rand.next() - 0.5) * 1.15;
+      const z = (i % 2 === 0 ? 1 : -1) * (0.16 + 0.42 * fx.rand.next()) * r;
       const len = (0.46 + fx.rand.next() * 0.48) * r;
       const breadth = thickness * (0.55 + fx.rand.next() * 0.8);
       fx.ribbon({
         name: 'wake', dur: flight, segments: 10,
-        path: (s,u) => {
+        path: (s,u): [number, number, number] => {
           const f = travel(u * flight);
-          return [s * reach * f - len * (1-s), y * r - dip * f * s];
+          return [s * reach * f - len * (1-s), y * r - dip * f * s, z * (1 - 0.35 * s)];
         },
         width: u => breadth * Math.sin(Math.PI * u), taper: s => Math.sqrt(s),
         color: ['secondary', i % 2 ? 'accent' : 'primary'], glow: 0.47,
       });
     }
-    // Each impression travels only partway and tears apart from the back, oldest first.
+    // Each impression travels only partway and tears apart from the back, oldest first, receding in depth.
     for (let i = 0; i < count; i++) {
       const step = i / count;
       const life = drive + 0.1 + 0.14 * step;
       fx.shape(shoulderEcho, {
-        name: 'echoes', dur: life, size: u => r * (0.69 + (0.2 + 0.1 * step) * travel(u * life)),
-        pos: u => [step * reach * travel(u * life), -dip * step * travel(u * life)],
+        name: 'echoes', dur: life, facing: 'upright',
+        size: u => r * (0.69 + (0.2 + 0.1 * step) * travel(u * life)),
+        pos: u => [step * reach * travel(u * life), -dip * step * travel(u * life), -(1 - step) * 0.45 * r * travel(u * life)],
         color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.52,
         alpha: flat ? 1 : keys([0,0.23], [0.22,0.89], [0.64,0.73], [1,0]),
         p: { pad: shoulder, hollow: 1, phase, fray: u => u ** 3 },
@@ -62,20 +64,26 @@ export default defineEffect({
     }
     const life = drive + 0.255;
     fx.shape(shoulderEcho, {
-      name: 'double', dur: life, size: u => r * (0.85 + 0.15 * travel(life*u)),
-      pos: u => [reach * travel(life*u), -dip * travel(life*u)],
+      name: 'double', dur: life, facing: 'upright',
+      size: u => r * (0.85 + 0.15 * travel(life*u)),
+      pos: u => [reach * travel(life*u), -dip * travel(life*u), 0.16 * r * travel(life*u)],
       rot: u => 0.14 * (1 - travel(life*u)),
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.22,
       alpha: flat ? 1 : fall(0.6),
       p: { pad: shoulder, hollow: 0, phase, fray: u => Math.max(0,(u*life - drive)/0.255) ** 1.65 },
     });
-    // The thin compression bow crests just beyond the guard, then releases along the same heading.
+    // The thin compression bow crests just beyond the guard, wrapping in 3D around the shoulder heading.
     const front = reach * travel(drive) + (0.36 + 0.4 * shoulder) * r;
+    const frontZ = 0.16 * r * travel(drive);
     fx.ribbon({
       name: 'bow', at: drive * 0.81, dur: 0.28, segments: 24,
-      path: (s,u) => {
+      path: (s,u): [number, number, number] => {
         const a = (s - 0.5) * 2.35;
-        return [front + r * (0.24 * ease.out(u) - 0.46 * (1 - Math.cos(a))), -dip + r * (0.44 + 0.34 * u) * Math.sin(a)];
+        return [
+          front + r * (0.24 * ease.out(u) - 0.46 * (1 - Math.cos(a))),
+          -dip + r * (0.44 + 0.34 * u) * Math.sin(a),
+          frontZ + r * (0.38 + 0.24 * u) * Math.sin(a),
+        ];
       },
       width: u => 0.126 * r * Math.sin(Math.PI*Math.sqrt(u)), taper: s => Math.sin(Math.PI*s),
       color: ['primary','accent','core','accent'], glow: 0.7,

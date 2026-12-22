@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { arcadeBall, mapleRamp, targetRings } from '../../shapes/light-ramp-ring-ball-game-tickets.ts';
 
 type Param =
@@ -51,6 +51,7 @@ function makeClose(flat: boolean): (e: number) => number {
 /** Shared builder for standard and reduced-motion playback. */
 function buildRamp(fx: Fx<Param>, calm: boolean): void {
   const L = fx.p.rampLength;
+  const unitScale = L / 2.65;
   const n = fx.intensity;
   const k = Math.sqrt(n);
   const flat = fx.look.solid > 0;
@@ -99,11 +100,13 @@ function buildRamp(fx: Fx<Param>, calm: boolean): void {
   };
 
   // ---- Opening (0..OPEN): ramp and target gallery settle into place, handing off cleanly to the standing loop.
+  const ringFacing = [-0.28, 0.22, 0.93] as const;
   fx.shape(mapleRamp, {
     name: 'ramp',
+    facing: 'upright',
     loop: false,
     dur: OPEN,
-    pos: [cx, cy],
+    pos: [cx, cy, 0],
     rot: tilt,
     size: [
       (u: number): number => quadW * (0.35 + 0.65 * ease.outCubic(u)),
@@ -119,9 +122,10 @@ function buildRamp(fx: Fx<Param>, calm: boolean): void {
 
   fx.shape(targetRings, {
     name: 'rings',
+    facing: ringFacing,
     loop: false,
     dur: OPEN,
-    pos: ringPos,
+    pos: [ringPos[0], ringPos[1], 0],
     rot: tilt * 0.45,
     size: (u: number): number => ringQuad * (0.25 + 0.75 * ease.outBack(u)),
     color: 'accent',
@@ -133,43 +137,52 @@ function buildRamp(fx: Fx<Param>, calm: boolean): void {
   });
 
   // ---- Standing loop (from OPEN onward, exact 2 s period)
-  // 1. Pale maple ramp with brass rails and sliding lacquer varnish sheen ahead of the rolling ball.
-  fx.shape(mapleRamp, {
-    name: 'ramp',
-    at: OPEN,
-    pos: [cx, cy],
-    rot: tilt,
-    size: [quadW, quadH],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: flat ? 0 : 0.22,
-    p: { ...rampParams, active: 1 },
-    close: { size: closeDown },
-  });
+  // 1. Pale maple ramp sculpted across 5 tight upright slices for a chunky 3D wooden arcade lane.
+  for (const slice of [-2, -1, 0, 1, 2] as const) {
+    fx.shape(mapleRamp, {
+      name: 'ramp',
+      facing: 'upright',
+      at: OPEN,
+      pos: [cx, cy, slice * 0.08 * unitScale],
+      rot: tilt,
+      size: [quadW, quadH],
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: slice === 2 && !flat ? 0.22 : 0,
+      p: { ...rampParams, active: 1 },
+      close: { size: closeDown },
+    });
+  }
 
-  // 2. Concentric arcade target ring gallery perched above the ramp lip.
-  fx.shape(targetRings, {
-    name: 'rings',
-    at: OPEN,
-    pos: ringPos,
-    rot: tilt * 0.45,
-    size: ringQuad,
-    color: 'accent',
-    color2: 'secondary',
-    color3: 'core',
-    glow: flat ? 0 : 0.48,
-    p: { ...ringParams, active: 1 },
-    close: { size: closeDown },
-  });
+  // 2. Concentric arcade target ring gallery tilted slightly above the ramp lip with a recessed backing.
+  for (const slice of [-1, 0] as const) {
+    fx.shape(targetRings, {
+      name: 'rings',
+      facing: ringFacing,
+      at: OPEN,
+      pos: [ringPos[0], ringPos[1], slice * 0.1 * unitScale],
+      rot: tilt * 0.45,
+      size: ringQuad,
+      color: 'accent',
+      color2: 'secondary',
+      color3: 'core',
+      glow: slice === 0 && !flat ? 0.48 : 0,
+      p: { ...ringParams, active: 1 },
+      close: { size: closeDown },
+    });
+  }
 
   // 3. Sweeping lacquer highlight ribbon sliding along the maple deck underneath and ahead of the rolling ball.
-  const sheenWidth = (0.095 + 0.06 * sheen) * (L / 2.65) * (flat ? 1.15 : 1);
+  const sheenWidth = (0.095 + 0.06 * sheen) * unitScale * (flat ? 1.15 : 1);
   fx.ribbon({
     name: 'sheen',
     at: OPEN,
     dur: PERIOD / cycles,
-    path: (s: number): Vec2 => rampPoint(0.06 + 0.92 * s, 0.02, cx, cy, quadW, halfLenUv, cosT, sinT),
+    path: (s: number): Vec3 => {
+      const [rx, ry] = rampPoint(0.06 + 0.92 * s, 0.02, cx, cy, quadW, halfLenUv, cosT, sinT);
+      return [rx, ry, 0.17 * unitScale];
+    },
     head: keys([0, 0.14], [0.68, 1], [1, 1]),
     tail: keys([0, 0], [0.16, 0.04], [0.78, 0.96], [1, 1]),
     width: keys([0, 0], [0.12, sheenWidth], [0.66, sheenWidth * 0.92], [0.88, 0], [1, 0]),
@@ -183,17 +196,19 @@ function buildRamp(fx: Fx<Param>, calm: boolean): void {
 
   // 4. Glossy rolling arcade ball nestled inside the maple lane and arcing cleanly into the scoring rings.
   const ballQuad = ballR / 0.58;
-  const ballPos = (u: number): Vec2 => {
+  const ballPos = (u: number): Vec3 => {
     const run = (u * cycles) % 1;
     if (run <= 0.72) {
       const climb = ease.inOut(clamp01(run / 0.72));
       const t = 0.08 + 0.92 * climb;
-      return rampPoint(t, ballR * 0.36, cx, cy, quadW, halfLenUv, cosT, sinT);
+      const [bx, by] = rampPoint(t, ballR * 0.36, cx, cy, quadW, halfLenUv, cosT, sinT);
+      return [bx, by, 0.06 * unitScale];
     }
     const hop = clamp01((run - 0.72) / 0.18);
     const t = 1 + 0.22 * hop;
-    const arcLift = ballR * 0.36 + 0.32 * (L / 2.65) * Math.sin(hop * Math.PI * 0.82);
-    return rampPoint(t, arcLift, cx, cy, quadW, halfLenUv, cosT, sinT);
+    const arcLift = ballR * 0.36 + 0.32 * unitScale * Math.sin(hop * Math.PI * 0.82);
+    const [bx, by] = rampPoint(t, arcLift, cx, cy, quadW, halfLenUv, cosT, sinT);
+    return [bx, by, 0.06 * unitScale * (1 - hop)];
   };
   const ballScale = (u: number): number => {
     const run = (u * cycles) % 1;
@@ -205,6 +220,7 @@ function buildRamp(fx: Fx<Param>, calm: boolean): void {
   };
   fx.shape(arcadeBall, {
     name: 'ball',
+    facing: 'camera',
     at: OPEN,
     pos: ballPos,
     size: ballScale,
@@ -226,6 +242,7 @@ function buildRamp(fx: Fx<Param>, calm: boolean): void {
       rate: fx.p.chalkDust * n,
       life: [0.32, 0.5],
       from: { shape: 'line', from: bottomPt, to: topPt },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.44 * unitScale,
       dir: UP,
       spread: 1.35,
       speed: calm ? [0.22, 0.52] : [0.38, 0.88],
@@ -254,6 +271,7 @@ function buildRamp(fx: Fx<Param>, calm: boolean): void {
       rate: fx.p.tickets * n,
       life: [0.48, 1],
       from: { shape: 'box', w: ringQuad * 0.9, h: ringQuad * 0.7, at: ringPos },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.56 * unitScale,
       dir: UP + 0.25,
       spread: 1.3,
       speed: calm ? [0.55, 1.15] : [0.95, 2.05],
@@ -298,6 +316,7 @@ function buildRamp(fx: Fx<Param>, calm: boolean): void {
       emit: 0.1,
       life: [0.22, 0.34],
       from: { shape: 'box', w: ringQuad * 0.7, h: ringQuad * 0.5, at: ringPos },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.56 * unitScale,
       dir: UP,
       spread: 1.5,
       speed: [0.8, 1.7],
@@ -321,6 +340,7 @@ function buildRamp(fx: Fx<Param>, calm: boolean): void {
 
 export default defineEffect({
   id: 'light.ramp-ring-ball-game-tickets',
+  kind: 'sweep',
   title: 'Maple ramp lacquer glint',
   category: 'light',
   source: 'ramp-ring-ball-game-tickets/maple-ramp-lacquer-glint',

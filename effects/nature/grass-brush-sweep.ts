@@ -86,6 +86,14 @@ export default defineEffect({
       colors: ['#cf8f2a', '#7d4215', '#ffd66b', '#fff0c2'],
       params: { blades: 20, height: 1.9, width: 0.18, bend: 1.0, growTime: 0.5, motes: 28, sway: 0.3, arc: 0.8 },
     },
+    listening: {
+      about: 'A listening field of pale turquoise grass that leans far in a slow wave toward an unseen passing sound, quivering with glowing motes and no brush in sight.',
+      colors: ['#7cf0d4', '#1b5f6e', '#ffe98a', '#ffffff'],
+      glow: 1.5,
+      speed: 0.8,
+      parts: { stroke: { off: true }, brush: { off: true }, motes: { size: 1.5 } },
+      params: { blades: 44, height: 2.1, width: 0.2, bend: 1.15, arc: 0.7, growTime: 0.5, sway: 0.4, motes: 32, span: 5.8 },
+    },
   },
   build(fx) {
     const blades = Math.max(1, Math.round(fx.p.blades));

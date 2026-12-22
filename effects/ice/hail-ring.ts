@@ -22,7 +22,7 @@ const storm = (calm: boolean): Parameters<typeof defineEffect>[0]['build'] => fx
         path: (s, u) => {
           const a = phase + spin(u) + (s - 1) * span * (1 - j * 0.12) + j * 0.23;
           const r = orbit(u) * (0.94 + lane + 0.15 * s + 0.035 * Math.sin(4 * s + phase));
-          return [r * Math.cos(a), depth * r * Math.sin(a)];
+          return [r * Math.cos(a), depth * r * Math.sin(a), -r * Math.sin(a) * 0.72 + (j - 1) * 0.09];
         },
         width: u => bandWidth * (j === 1 ? 1 : j === 0 ? 0.42 : 0.26) * swell(u),
         taper: s => Math.sin(Math.PI * s) * (0.36 + 1.25 * s),
@@ -53,7 +53,8 @@ const storm = (calm: boolean): Parameters<typeof defineEffect>[0]['build'] => fx
           const x = half(u) * (face ? 1.34 * s - 0.82 : 2 * s - 1);
           const y = half(u) * (face ? 0.25 : 0);
           return [r * Math.cos(a) + x * Math.cos(b) - y * Math.sin(b),
-            depth * r * Math.sin(a) + x * Math.sin(b) + y * Math.cos(b)];
+            depth * r * Math.sin(a) + x * Math.sin(b) + y * Math.cos(b),
+            -r * Math.sin(a) * 0.72 + lane * 0.35 + x * Math.sin(b * 0.7) * 0.35 + (face ? 0.03 * half(u) : 0)];
         },
         width: u => half(u) * (face ? 0.74 : 1.76),
         taper: s => Math.min(1, 0.33 + s * 2.6, 0.48 + (1 - s) * 1.8),

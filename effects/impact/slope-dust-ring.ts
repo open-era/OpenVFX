@@ -1,4 +1,4 @@
-import { defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
+import { defineEffect, ease, fade, keys, ramp, type Vec3 } from '../../core/index.ts';
 import { burst } from '../../shapes/basic.ts';
 import { powderLip } from '../../shapes/slope-powder-lip.ts';
 
@@ -40,9 +40,11 @@ export default defineEffect({
     const phase = fx.rand.next() * 18;
     const run = (u: number) => reach * (0.12 + 0.88 * ease.outCubic(u));
     const drift = (u: number) => -0.32 * s * run(u);
+    const slopeTilt = 0.62;
+    const slopeFacing: Vec3 = [-s * slopeTilt, c * slopeTilt, Math.sqrt(1 - slopeTilt * slopeTilt)];
     // Project the bank in the side view. The lip slips downhill while its uphill side stalls.
     fx.shape(powderLip, {
-      name: 'rim', dur: travel, rot: pitch,
+      name: 'rim', dur: travel, rot: pitch, facing: slopeFacing,
       pos: u => [c * drift(u), s * drift(u)],
       size: [u => run(u) / 0.72, u => depth * run(u) / 0.72],
       color: fx.recoloured('rim') ? 'primary' : 'core', color2: 'secondary', color3: 'accent',
@@ -50,7 +52,7 @@ export default defineEffect({
       alpha: flat ? 1 : fade(0.025, 0.62), glow: 0.06,
     });
     fx.shape(burst, {
-      name: 'strike', dur: 0.18, rot: pitch + 0.15 * Math.sin(phase),
+      name: 'strike', dur: 0.18, rot: pitch + 0.15 * Math.sin(phase), facing: slopeFacing,
       size: [keys([0, 0.2 * k], [0.29, 0.84 * k], [1, 0]), keys([0, 0.1 * k], [0.24, 0.57 * k], [1, 0])],
       color: fx.recoloured('strike') ? 'primary' : 'core', color2: 'primary',
       p: { spikes: 9, inner: 0.33, sharp: 1.45, jitter: 0.7 }, glow: 0.28,
@@ -61,12 +63,14 @@ export default defineEffect({
       const onset = 0.21 + 0.24 * fx.rand.next();
       const x = Math.cos(angle) - 0.32 * s, y = depth * Math.sin(angle);
       const dx = c * x - s * y, dy = s * x + c * y;
+      const ringZ = -Math.sin(angle) * run(onset) * Math.sqrt(Math.max(0.08, 1 - depth * depth)) * 0.76;
       const weight = 1 - 0.48 * s * Math.cos(angle);
       const cloud = powder * weight * k * (flat ? 1.1 : 1.68) / Math.sqrt(fx.look.chunk);
       const speed = reach * Math.hypot(dx, dy) * (1 - onset) ** 3 * 6;
       fx.sprites({
         name: 'powder', sprite: flat || i % 3 === 0 ? 'puff' : 'mote', at: onset * travel, count: 2 * fx.intensity, emit: 0.035,
         from: { shape: 'point', at: [dx * run(onset), dy * run(onset)] },
+        depthOffset: (pt) => ringZ * (1 + 0.28 * pt.u) + (pt.r[0] - 0.5) * 0.22 * powder,
         life: [0.26, 0.4], dir: Math.atan2(dy, dx), spread: 0.28,
         speed: [speed * 0.8, speed * 1.14], gravity: -1.9 * k, drag: 5.2,
         size: [cloud * 0.55, cloud * 1.24], rot: [0, 6.28], spin: [-1.8, 1.8],
@@ -80,6 +84,7 @@ export default defineEffect({
     fx.sprites({
       name: 'spray', sprite: 'mote', at: 0.018, count: grains * fx.intensity, emit: 0.075,
       from: { shape: 'disc', r: 0.14 * k },
+      depthOffset: (pt) => (pt.r[0] - 0.5) * 1.18 * k * (0.2 + 0.8 * pt.u),
       dir: pitch + Math.PI / 2, spread: 1.23, speed: [2.4 * k * launch, 5.9 * k * launch],
       gravity: 10 * k, drag: 1.8, life: [0.31, 0.54], size: [0.038 * k, 0.087 * k],
       velocityStretch: { amount: 0.32, max: 2.4 }, sizeOver: ramp(1, 0, ease.in),

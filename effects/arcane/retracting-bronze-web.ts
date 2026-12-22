@@ -9,6 +9,28 @@ const duration = 2.8;
 const bellBase = 1.08;
 const openUntil = 0.93;
 
+const BELL_LATHE = {
+  kind: 'lathe' as const,
+  segments: 16,
+  profile: [
+    [0, -0.84],
+    [0.105, -0.74],
+    [0.032, -0.64],
+    [0.032, -0.53],
+    [0.66, -0.53],
+    [0.78, -0.47],
+    [0.66, -0.39],
+    [0.52, -0.06],
+    [0.545, -0.03],
+    [0.45, 0.25],
+    [0.475, 0.28],
+    [0.24, 0.56],
+    [0.14, 0.72],
+    [0.125, 0.86],
+    [0, 0.94],
+  ] as const,
+};
+
 function toll(fx: Fx<Param>, calm: boolean): void {
   const p = fx.p;
   const k = Math.sqrt(fx.intensity);
@@ -29,12 +51,17 @@ function toll(fx: Fx<Param>, calm: boolean): void {
   const webSize = p.radius * k;
   const beam = { rays: Math.round(p.rays), rings: Math.round(p.rings), thick: p.thick, sag: p.sag, twist: p.twist, spin, gleam: p.glint };
   const retractSec = retractStart * duration;
+  const bellScale = bellBase * p.bellSize * k;
+  // Lift the assembly so the turned 3D bell and its clapper clear the floor plane (y = 0) in Three.js.
+  const yLift = 0.94 * bellScale;
 
   // 1. A short struck star of light behind the bell as it tolls.
   fx.shape(burst, {
     name: 'flare',
     at: 0,
     dur: 0.34,
+    pos: [0, yLift, -0.36 * k],
+    facing: 'upright',
     size: (u) => 2.2 * k * (0.78 + 0.22 * ease.outCubic(u)) * (0.8 + 0.2 * clamp01(p.glint)),
     color: 'accent',
     color2: 'core',
@@ -46,15 +73,18 @@ function toll(fx: Fx<Param>, calm: boolean): void {
     name: 'flare',
     at: 0,
     dur: 0.5,
+    pos: [0, yLift],
     color: 'gold',
     intensity: (u) => 1.5 * (1 - u) * (1 - u) * (0.7 + 0.3 * clamp01(p.glint)),
     radius: 2.2 * k,
   });
 
-  // 2. The bronze web: spokes, then scalloped rings and the bright rim at the moving reach.
+  // 2. The bronze web: spokes behind, scalloped rings and bright rim slightly forward in tight 3D parallax.
   fx.shape(retractingBronzeWeb, {
     name: 'web',
     dur: duration,
+    pos: [0, yLift, -0.06 * k],
+    facing: 'upright',
     size: (u) => webSize * reach(u),
     color: 'primary',
     color2: 'secondary',
@@ -65,6 +95,8 @@ function toll(fx: Fx<Param>, calm: boolean): void {
   fx.shape(retractingBronzeWeb, {
     name: 'web',
     dur: duration,
+    pos: [0, yLift, 0.06 * k],
+    facing: 'upright',
     size: (u) => webSize * reach(u),
     color: 'secondary',
     color2: 'primary',
@@ -73,10 +105,12 @@ function toll(fx: Fx<Param>, calm: boolean): void {
     p: { ...beam, layer: 1 },
   });
 
-  // 3. Bright beads twinkling at the strand junctions while the web stands.
+  // 3. Bright beads twinkling at the strand junctions in front of the web while it stands.
   fx.shape(retractingBronzeWeb, {
     name: 'glints',
     dur: duration,
+    pos: [0, yLift, 0.12 * k],
+    facing: 'upright',
     size: (u) => webSize * reach(u),
     color: 'core',
     color2: 'accent',
@@ -85,7 +119,7 @@ function toll(fx: Fx<Param>, calm: boolean): void {
     p: { ...beam, layer: 2 },
   });
 
-  // 4. Bronze flecks thrown from the bell that are drawn back into it as the web retracts.
+  // 4. Bronze flecks thrown from the bell in 3D space that are drawn back into it as the web retracts.
   const emitAt = 0.02;
   const emitSpan = Math.min(0.45, Math.max(0.12, openEnd * 0.55 * duration));
   const lifeMax = Math.max(0.7, openUntil * duration - 0.18 - emitAt - emitSpan);
@@ -97,7 +131,8 @@ function toll(fx: Fx<Param>, calm: boolean): void {
     emit: emitSpan,
     count: Math.round(p.sparks * fx.intensity),
     life: [lifeMin, lifeMax],
-    from: { shape: 'disc', r: 0.38 * k },
+    from: { shape: 'disc', r: 0.38 * k, at: [0, yLift] },
+    depthOffset: (pt) => (pt.r[3] - 0.5) * 1.45 * k * Math.sin(Math.PI * pt.u),
     speed: [1.15 * k, 2.25 * k],
     drag: 1.35,
     size: [0.058 * k, 0.125 * k],
@@ -106,26 +141,41 @@ function toll(fx: Fx<Param>, calm: boolean): void {
     alphaOver: keys([0, 0], [0.07, 1], [0.72, 0.85], [1, 0]),
     color: ['core', 'accent', 'secondary', 'primary'],
     glow: 0.65,
-    pull: { to: [0, 0], over: (u) => ease.inCubic(clamp01((u - 0.3) / 0.7)) },
+    pull: { to: [0, yLift], over: (u) => ease.inCubic(clamp01((u - 0.3) / 0.7)) },
   });
 
-  // 5. The hanging bronze bell, rocking from its crown; its clapper lags behind the swing.
+  // 5. The hanging bronze bell as a turned 3D lathe solid rocking from its crown; Canvas2D keeps the drawn bell fallback.
   const osc = (t: number): number => Math.sin(9.2 * t) * Math.exp(-1.35 * t);
   const swingAmt = p.swing * (calm ? 0.16 : 1);
   const appear = keys([0, 0.86], [0.05, 1], [0.82, 1], [0.92, 0.78], [1, 0]);
-  fx.shape(tolledBronzeBell, {
+  fx.mesh({
     name: 'bell',
     dur: duration,
-    pos: [0, 0],
-    size: (u) => bellBase * p.bellSize * k * appear(u),
+    pos: [0, 0, yLift],
+    geometry: BELL_LATHE,
+    size: (u) => bellScale * appear(u),
+    tilt: (u) => -swingAmt * 0.24 * osc(u * duration),
     color: 'gold',
     color2: 'secondary',
     color3: 'core',
-    glow: soft ? 0.28 : 0,
-    p: {
-      lean: (u) => swingAmt * 0.24 * osc(u * duration),
-      clap: (u) => swingAmt * 0.3 * osc(u * duration - 0.085),
-      glint: (u) => p.glint * keys([0, 0.9], [0.035, 1], [0.22, 0.35], [0.55, 0.14], [1, 0])(u),
+    emissive: soft ? 0.14 : 0.04,
+    rim: soft ? 0.85 : 0.5,
+    fallback: {
+      shape: tolledBronzeBell,
+      spec: {
+        dur: duration,
+        pos: [0, yLift],
+        size: (u) => bellScale * appear(u),
+        color: 'gold',
+        color2: 'secondary',
+        color3: 'core',
+        glow: soft ? 0.28 : 0,
+        p: {
+          lean: (u) => swingAmt * 0.24 * osc(u * duration),
+          clap: (u) => swingAmt * 0.3 * osc(u * duration - 0.085),
+          glint: (u) => p.glint * keys([0, 0.9], [0.035, 1], [0.22, 0.35], [0.55, 0.14], [1, 0])(u),
+        },
+      },
     },
   });
 
@@ -148,8 +198,9 @@ export default defineEffect({
   events: ['spell.cast', 'charge.release'],
   timing: 'once',
   duration,
-  extent: 2.25,
-  extentMax: 3,
+  extent: 2.35,
+  center: [0, 1],
+  extentMax: 3.45,
   kind: 'branch',
   objects: ['bell'],
   params: {

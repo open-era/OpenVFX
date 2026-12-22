@@ -35,6 +35,9 @@ export default defineEffect({
       colors: ['#ffb635', '#b14319', '#ffed8b', '#fff8db'], params: { height: 0.76, ribs: 3, hem: 0.11, curl: 0.23, opening: 0.48 } },
     pocket: { about: 'A compact personal ward with a shallow footprint and a fine seam.',
       params: { radius: 1.2, depth: 0.12, hem: 0.048, ribs: 4 }, speed: 1.3 },
+    coralReef: { about: 'A wide, many-ribbed coral wall slowly parts into two thick, rolled halves.',
+      colors: ['#ff7a5c', '#8e2f5a', '#7dffd4', '#fff6ea'],
+      params: { radius: 2.2, height: 1.08, ribs: 8, depth: 0.26, opening: 0.6, curl: 0.205, hem: 0.095 }, speed: 0.85 },
   },
   build(fx) {
     const { radius, height, ribs, depth, opening, curl, hem } = fx.p as Record<

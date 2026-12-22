@@ -47,11 +47,11 @@ export default defineEffect({
       const t = Math.min(1, Math.max(0, (u - start) / p.soak));
       return 2.88 * t - 1.44;
     };
-    for (const [layer, name] of [[0, 'paper'], [3, 'wetEdge'], [1, 'ruling'], [2, 'corner']] as const) {
+    for (const [layer, name, z] of [[0, 'paper', 0.015], [3, 'wetEdge', 0.025], [1, 'ruling', 0.035], [2, 'corner', 0.055]] as const) {
       const styled = fx.recoloured(name);
       const flat = !styled && fx.look.solid > 0;
       fx.shape(paperWash, {
-        name, dur: 2.4, size, rot: angle, glow: 0,
+        name, space: 'ground', pos: [0, 0, z], dur: 2.4, size, rot: angle, glow: 0,
         color: styled ? 'primary' : flat ? 'bad' : 'accent',
         color2: flat ? 'accent' : 'secondary', color3: styled ? 'accent' : flat ? 'core' : 'primary',
         p: { layer, span: p.span, fold: p.fold, rows: Math.round(p.rows), bleed: p.bleed, front,

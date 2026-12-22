@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const surveyRover = defineShape({
   name: 'survey-rover',
   about: 'A rocker bogie, three treaded wheels and a raised stereo camera in profile.',
-  params: { roll: 0, mast: 0.4, phase: 0 },
+  params: { roll: 0, mast: 0.4, phase: 0, far: 0 },
   glsl: `
 float roverBox(vec2 q, vec2 b) {
   vec2 d = abs(q) - b;
@@ -18,10 +18,10 @@ vec4 shape(vec2 uv) {
   float deck = max(roverBox(q - vec2(-0.03, 0.65), vec2(0.77, 0.18)), abs(q.x+0.03) - 0.72 - (q.y-0.65)*0.6);
   float pack = roverBox(q - vec2(-0.29, 0.89), vec2(0.31, 0.075)) - 0.02;
   vec2 eye = vec2(0.38, 0.91 + p_mast);
-  float stem = roverRod(q, vec2(0.24, 0.77), eye) - 0.054;
-  float camera = roverBox(q-eye, vec2(0.225, 0.115)) - 0.036;
-  float aerial = roverRod(q, vec2(-0.6, 0.8), vec2(-0.78, 1.21)) - 0.025;
-  aerial = min(aerial, length(q-vec2(-0.78, 1.21))-0.058);
+  float top = step(0.5, 1.0 - p_far);
+  float stem = mix(10.0, roverRod(q, vec2(0.24, 0.77), eye) - 0.054, top);
+  float camera = mix(10.0, roverBox(q-eye, vec2(0.225, 0.115)) - 0.036, top);
+  float aerial = mix(10.0, min(roverRod(q, vec2(-0.6, 0.8), vec2(-0.78, 1.21)) - 0.025, length(q-vec2(-0.78, 1.21))-0.058), top);
   float axle = roverRod(vec2(abs(q.x),q.y), vec2(0.59,0.24), vec2(0.29,0.52)) - 0.068;
   axle = min(axle, roverRod(q, vec2(0.0,0.23), vec2(0.29,0.52))-0.061);
   float body = min(min(min(deck,pack), min(stem,camera)), min(aerial,axle));

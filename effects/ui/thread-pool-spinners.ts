@@ -65,54 +65,87 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const rowClose = { size: closeSize, p: { reveal: closeReveal } };
   const shrinkParticle = { size: keys([0, 1], [0.32, 0]) };
 
+  // Stack solid backing slices behind the rail and proud depth slices for ticks, hubs and sweep bar.
+  const railBacks: readonly (readonly [number, number])[] = [[-0.30, 1], [-0.24, 0.8], [-0.18, 0.6], [-0.12, 0.4], [-0.06, 0.2]];
+  const tickLayers: readonly (readonly [number, number])[] = [[0.05, 0], [0.10, soft ? 0.85 : 0.18]];
+  const hubLayers: readonly (readonly [number, number])[] = [[0.10, 0], [0.17, soft ? 0.85 : 0.2]];
+  const barLayers: readonly (readonly [number, number])[] = [[0.08, 0], [0.15, soft ? 0.9 : 0.2]];
+
   // ---- 1. Opening unfurl (0 .. OPEN): workers join the row left-to-right and arrive seamlessly at U = 0.
   const openReveal = ramp(0.16, 1, ease.outCubic);
+  for (const [dz, back] of railBacks) {
+    fx.shape(spinnerTrayRail, {
+      name: 'rail', loop: false, dur: OPEN, pos: [0, 0, dz * sSize], facing: 'upright', size: introBox,
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      p: { ...shared, reveal: openReveal, active: 0, back },
+    });
+  }
   fx.shape(spinnerTrayRail, {
-    name: 'rail', loop: false, dur: OPEN, size: introBox,
+    name: 'rail', loop: false, dur: OPEN, pos: [0, 0, 0], facing: 'upright', size: introBox,
     color: 'secondary', color2: 'primary', color3: 'accent', glow: soft ? 0.14 : 0,
-    p: { ...shared, reveal: openReveal, active: 0 },
+    p: { ...shared, reveal: openReveal, active: 0, back: 0 },
   });
-  fx.shape(workerTickSpinners, {
-    name: 'spinners', loop: false, dur: OPEN, size: introBox,
-    color: 'primary', color2: 'core', color3: 'accent', glow: soft ? 0.85 : 0.18,
-    p: { ...shared, reveal: openReveal, active: 0, spin, ticks, lag },
-  });
-  fx.shape(workerSpinnerHubs, {
-    name: 'hubs', loop: false, dur: OPEN, size: introBox,
-    color: 'accent', color2: 'core', color3: 'secondary', glow: soft ? 0.85 : 0.2,
-    p: { ...shared, reveal: openReveal, active: 0, pulseW },
-  });
-  fx.shape(poolSweepBar, {
-    name: 'pulseBar', loop: false, dur: OPEN, size: introBox,
-    color: 'accent', color2: 'core', color3: 'primary', glow: soft ? 0.9 : 0.2,
-    p: { ...shared, reveal: openReveal, active: 0, pulseW },
-  });
+  for (const [dz, glow] of tickLayers) {
+    fx.shape(workerTickSpinners, {
+      name: 'spinners', loop: false, dur: OPEN, pos: [0, 0, dz * sSize], facing: 'upright', size: introBox,
+      color: 'primary', color2: 'core', color3: 'accent', glow,
+      p: { ...shared, reveal: openReveal, active: 0, spin, ticks, lag },
+    });
+  }
+  for (const [dz, glow] of hubLayers) {
+    fx.shape(workerSpinnerHubs, {
+      name: 'hubs', loop: false, dur: OPEN, pos: [0, 0, dz * sSize], facing: 'upright', size: introBox,
+      color: 'accent', color2: 'core', color3: 'secondary', glow,
+      p: { ...shared, reveal: openReveal, active: 0, pulseW },
+    });
+  }
+  for (const [dz, glow] of barLayers) {
+    fx.shape(poolSweepBar, {
+      name: 'pulseBar', loop: false, dur: OPEN, pos: [0, 0, dz * sSize], facing: 'upright', size: introBox,
+      color: 'accent', color2: 'core', color3: 'primary', glow,
+      p: { ...shared, reveal: openReveal, active: 0, pulseW },
+    });
+  }
 
   // ---- 2. Standing loop (at OPEN, repeating cleanly every PERIOD = 2 s).
+  for (const [dz, back] of railBacks) {
+    fx.shape(spinnerTrayRail, {
+      name: 'rail', at: OPEN, pos: [0, 0, dz * sSize], facing: 'upright', size: standBox,
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      p: { ...shared, reveal: 1, active: 1, back },
+      close: rowClose,
+    });
+  }
   fx.shape(spinnerTrayRail, {
-    name: 'rail', at: OPEN, size: standBox,
+    name: 'rail', at: OPEN, pos: [0, 0, 0], facing: 'upright', size: standBox,
     color: 'secondary', color2: 'primary', color3: 'accent', glow: soft ? 0.14 : 0,
-    p: { ...shared, reveal: 1, active: 1 },
+    p: { ...shared, reveal: 1, active: 1, back: 0 },
     close: rowClose,
   });
-  fx.shape(workerTickSpinners, {
-    name: 'spinners', at: OPEN, size: standBox,
-    color: 'primary', color2: 'core', color3: 'accent', glow: soft ? 0.85 : 0.18,
-    p: { ...shared, reveal: 1, active: 1, spin, ticks, lag },
-    close: rowClose,
-  });
-  fx.shape(workerSpinnerHubs, {
-    name: 'hubs', at: OPEN, size: standBox,
-    color: 'accent', color2: 'core', color3: 'secondary', glow: soft ? 0.85 : 0.2,
-    p: { ...shared, reveal: 1, active: 1, pulseW },
-    close: rowClose,
-  });
-  fx.shape(poolSweepBar, {
-    name: 'pulseBar', at: OPEN, size: standBox,
-    color: 'accent', color2: 'core', color3: 'primary', glow: soft ? 0.9 : 0.2,
-    p: { ...shared, reveal: 1, active: 1, pulseW },
-    close: rowClose,
-  });
+  for (const [dz, glow] of tickLayers) {
+    fx.shape(workerTickSpinners, {
+      name: 'spinners', at: OPEN, pos: [0, 0, dz * sSize], facing: 'upright', size: standBox,
+      color: 'primary', color2: 'core', color3: 'accent', glow,
+      p: { ...shared, reveal: 1, active: 1, spin, ticks, lag },
+      close: rowClose,
+    });
+  }
+  for (const [dz, glow] of hubLayers) {
+    fx.shape(workerSpinnerHubs, {
+      name: 'hubs', at: OPEN, pos: [0, 0, dz * sSize], facing: 'upright', size: standBox,
+      color: 'accent', color2: 'core', color3: 'secondary', glow,
+      p: { ...shared, reveal: 1, active: 1, pulseW },
+      close: rowClose,
+    });
+  }
+  for (const [dz, glow] of barLayers) {
+    fx.shape(poolSweepBar, {
+      name: 'pulseBar', at: OPEN, pos: [0, 0, dz * sSize], facing: 'upright', size: standBox,
+      color: 'accent', color2: 'core', color3: 'primary', glow,
+      p: { ...shared, reveal: 1, active: 1, pulseW },
+      close: rowClose,
+    });
+  }
 
   // Crisp micro-sparks lifting gently off the active worker row with real buoyant gravity (max life 1.0 divides PERIOD = 2).
   if (fx.p.sparkRate > 0) {
@@ -123,6 +156,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'sparks', sprite: 'spark', rate: fx.p.sparkRate * fx.intensity, life: [0.45, 0.95],
       from: { shape: 'line', from: [-worldSpan, 0.28 * sSize], to: [worldSpan, 0.28 * sSize] },
+      depthOffset: (p) => 0.16 * sSize + (p.r[3] - 0.35) * 0.42 * sSize * p.u,
       dir: UP, spread: 0.55, speed: [0.32 * sSize, 0.72 * sSize],
       gravity: (calm ? -0.7 : -1.95) * sSize, drag: 1.05,
       size: sparkSize, aspect: pix ? [1.2, 1.6] : [1.8, 2.8],
@@ -144,6 +178,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'sparks', when: 'stop', sprite: 'mote', count: Math.max(4, Math.round(fx.p.sparkRate * 0.4 * k)),
       emit: 0.08, life: [0.16, 0.28],
       from: { shape: 'line', from: [-worldSpan * 0.85, 0.14 * sSize], to: [worldSpan * 0.85, 0.14 * sSize] },
+      depthOffset: (p) => 0.16 * sSize + (p.r[3] - 0.35) * 0.36 * sSize * p.u,
       dir: UP, spread: 0.9, speed: [0.5 * sSize, 1.1 * sSize], gravity: (calm ? -0.6 : -1.6) * sSize, drag: 1.4,
       size: [0.05, 0.08], sizeOver: keys([0, 1], [0.65, 0.8], [1, 0]),
       alphaOver: pix ? undefined : fade(0.05, 0.25),

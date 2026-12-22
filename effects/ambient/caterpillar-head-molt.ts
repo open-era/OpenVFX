@@ -52,6 +52,7 @@ export default defineEffect({
     const turn = (u: number) => phase(u, release, release + 0.31);
     const headX = (u: number) => 0.42 - 0.21 * push(u) + 0.11 * freed(u);
     const headY = (u: number) => 0.1 - 0.14 * push(u) + 0.19 * freed(u);
+    const headZ = (u: number) => 0.12 * headSize + 0.08 * freed(u);
 
     // Each fold leads the next into the contraction; the tail stays planted.
     for (let i = 0; i < n; ++i) {
@@ -63,7 +64,8 @@ export default defineEffect({
       fx.shape(instarFold, {
         name: 'segments', color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
         pos: u => [show(u) * (-0.06 - (1 - s) * (1.9 + 0.23 * (n - 6)) * stretch - 0.17 * s * wave(u) + 0.1 * s * freed(u)),
-          show(u) * (-0.42 + 0.32 * s + hump * arch * (0.34 + 0.66 * curl * wave(u)) + 0.13 * s * freed(u))],
+          show(u) * (-0.42 + 0.32 * s + hump * arch * (0.34 + 0.66 * curl * wave(u)) + 0.13 * s * freed(u)),
+          show(u) * (-0.62 * (1 - s) * stretch + 0.26 * Math.sin(s * Math.PI * 1.5) * girth + 0.16 * hump * wave(u))],
         size: [u => show(u) * r, u => show(u) * r * (1 + 0.14 * wave(u))],
         rot: u => (s - 0.5) * (0.45 + 0.47 * wave(u)),
         p: { stripe, spot, leg: i === 1 || i === n - 2 ? 0 : 1 },
@@ -71,23 +73,27 @@ export default defineEffect({
     }
     fx.shape(instarHead, {
       name: 'head', color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-      pos: u => [show(u) * headX(u), show(u) * headY(u)],
+      pos: u => [show(u) * headX(u), show(u) * headY(u), show(u) * headZ(u)],
       size: u => show(u) * headSize * (1.53 + 0.13 * freed(u)),
       rot: u => -0.19 * push(u) + 0.14 * freed(u),
       p: { extend: u => 0.17 + 0.83 * phase(u, release + 0.065, release + 0.2),
         blink: u => 1 - 0.88 * phase(u, release - 0.07, release) * (1 - phase(u, release, release + 0.08)) },
     });
     // The cap hinges around the brow before rolling over to show its empty socket.
-    fx.shape(instarCap, {
-      name: 'cap', color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
-      size: u => show(u) * headSize * 1.39 * (1 - phase(u, release + 0.29, release + 0.43)),
-      pos: u => [show(u) * (headX(u) + reach * (calm ? 0.84 : 1) * (0.47 * freed(u) + 0.53 * turn(u))),
-        show(u) * (headY(u) + headSize * (0.05 + 0.29 * push(u) + 1.23 * Math.sin(Math.PI * turn(u)) * effort - 0.73 * turn(u)))],
-      rot: u => -0.38 * push(u) - (calm ? 0.95 : roll) * turn(u),
-      p: { split: u => phase(u, release - 0.14, release) * (1 - freed(u)), hollow: u => 0.48 * freed(u) },
-    });
+    for (const zf of [-0.09, 0, 0.09]) {
+      fx.shape(instarCap, {
+        name: 'cap', facing: 'upright', color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+        size: u => show(u) * headSize * 1.39 * (1 - phase(u, release + 0.29, release + 0.43)),
+        pos: u => [show(u) * (headX(u) + reach * (calm ? 0.84 : 1) * (0.47 * freed(u) + 0.53 * turn(u))),
+          show(u) * (headY(u) + headSize * (0.05 + 0.29 * push(u) + 1.23 * Math.sin(Math.PI * turn(u)) * effort - 0.73 * turn(u))),
+          show(u) * (headZ(u) + 0.56 * turn(u) + zf * headSize)],
+        rot: u => -0.38 * push(u) - (calm ? 0.95 : roll) * turn(u),
+        p: { split: u => phase(u, release - 0.14, release) * (1 - freed(u)), hollow: u => 0.48 * freed(u) },
+      });
+    }
     fx.sprites({ name: 'scales', at: fx.duration * release, count: chips * fx.intensity, emit: 0.075,
       sprite: 'shard', from: { shape: 'point', at: [k * headX(release), k * (headY(release) + 0.86 * headSize)] },
+      flight: { from3d: { shape: 'sphere', at: [k * headX(release), k * (headY(release) + 0.86 * headSize), k * headZ(release)], r: 0.2 * k }, tilt: 0.24, dragZ: 1.4, flowZ: 0.14 },
       color: ['core', 'accent', 'secondary'], size: [0.058 * k, 0.104 * k], sizeOver: u => 1 - u * u * u,
       life: [0.34, 0.58], speed: calm ? [0.65, 1.35] : [2.2, 4.15], dir: 1.75, spread: 2.72, gravity: 6,
       drag: 1.8, spin: [-5, 5], glow: 0 });

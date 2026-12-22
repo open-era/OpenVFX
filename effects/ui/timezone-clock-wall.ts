@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { clockWallFaces, lobbyDawnSweep } from '../../shapes/ui-timezone-clock-wall.ts';
 
 type Params =
@@ -66,6 +66,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const dawnParams = { warmth, sweep, solid: flat ? 1 : 0, phase };
   fx.shape(lobbyDawnSweep, {
     name: 'windowGlow',
+    facing: 'upright',
+    pos: [0, 0, -0.14],
     loop: false,
     dur: OPEN,
     size: [
@@ -81,6 +83,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(lobbyDawnSweep, {
     name: 'windowGlow',
+    facing: 'upright',
+    pos: [0, 0, -0.14],
     at: OPEN,
     size: dawnSize,
     color: 'secondary',
@@ -109,6 +113,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   fx.shape(clockWallFaces, {
     name: 'faces',
+    facing: 'upright',
+    pos: [0, 0, -0.02],
     loop: false,
     dur: OPEN,
     size: [
@@ -124,6 +130,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(clockWallFaces, {
     name: 'faces',
+    facing: 'upright',
+    pos: [0, 0, -0.02],
     at: OPEN,
     size: faceSize,
     color: 'primary',
@@ -138,7 +146,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 3. Brass Lobby Name-Plate & Frieze Rails framing the top and bottom of the clock wall ----
   const railW = (pix ? 0.095 : 0.072) * Math.max(0.85, Math.sqrt(chunk));
   const addRail = (yOff: number): void => {
-    const railPath = (s: number): Vec2 => [-wallW * 0.92 + s * wallW * 1.84, yOff];
+    const railPath = (s: number): Vec3 => [-wallW * 0.92 + s * wallW * 1.84, yOff, 0.08];
     fx.ribbon({
       name: 'plates',
       loop: false,
@@ -203,6 +211,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: dustAlphaOver,
       color: dustPaint,
       glow: 0.88,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.75 + 0.25,
       close: { size: keys([0, 1], [0.32, 0]) },
     });
   }
@@ -228,6 +237,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: pix ? undefined : fade(0.15, 0.35),
       color: gleamPaint,
       glow: 0.95,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.14 + 0.06,
       close: { size: keys([0, 1], [0.3, 0]) },
     });
 
@@ -248,6 +258,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: pix ? undefined : fade(0.05, 0),
       color: gleamPaint,
       glow: 0.9,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.14 + 0.06,
     });
   }
 

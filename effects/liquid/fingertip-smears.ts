@@ -123,7 +123,8 @@ function buildSmears(fx: Fx<Param>, calm: boolean): void {
       name: 'prints',
       at: f.at,
       dur: f.printDur,
-      pos: [f.x0, f.startY],
+      pos: [f.x0, f.startY, 0],
+      facing: 'upright',
       size: printSizeCurve,
       color: 'secondary',
       color2: 'primary',
@@ -159,7 +160,10 @@ function buildSmears(fx: Fx<Param>, calm: boolean): void {
       at: f.smearAt,
       dur: f.smearDur,
       segments: 16,
-      path: (s) => smearPoint(f.x0, f.startY, f.sink, f.waver, f.splay, f.phase, s),
+      path: (s) => {
+        const [px, py] = smearPoint(f.x0, f.startY, f.sink, f.waver, f.splay, f.phase, s);
+        return [px, py, 0.03];
+      },
       head: headCurve,
       tail: tailCurve,
       width: (u) => mainWidth * widthEnv(u),
@@ -178,7 +182,7 @@ function buildSmears(fx: Fx<Param>, calm: boolean): void {
       segments: 14,
       path: (s) => {
         const [px, py] = smearPoint(f.x0, f.startY, f.sink, f.waver, f.splay, f.phase, s);
-        return [px + ridgeOffset * (0.72 + 0.28 * s), py];
+        return [px + ridgeOffset * (0.72 + 0.28 * s), py, 0.055];
       },
       head: headCurve,
       tail: tailCurve,
@@ -207,7 +211,11 @@ function buildSmears(fx: Fx<Param>, calm: boolean): void {
       name: 'fingertips',
       at: f.at,
       dur: f.padDur,
-      pos: (u) => smearPoint(f.x0, f.startY, f.sink, f.waver, f.splay, f.phase, padSlide(u)),
+      facing: 'upright',
+      pos: (u) => {
+        const [px, py] = smearPoint(f.x0, f.startY, f.sink, f.waver, f.splay, f.phase, padSlide(u));
+        return [px, py, 0.07];
+      },
       size: padSizeCurve,
       color: 'secondary',
       color2: 'primary',
@@ -243,6 +251,7 @@ function buildSmears(fx: Fx<Param>, calm: boolean): void {
         count: dripsPerFinger,
         life: [0.32, 0.44],
         from: { shape: 'line', from: dripFrom, to: dripTo },
+        depthOffset: (p) => 0.06 + (0.2 + 0.8 * p.r[3]) * 0.45 * p.u,
         dir: DOWN,
         spread: 0.20,
         speed: calm ? [0.12 * k, 0.34 * k] : [0.22 * k, 0.62 * k],
@@ -279,6 +288,7 @@ function buildSmears(fx: Fx<Param>, calm: boolean): void {
         count: sheenPerFinger,
         life: [0.28, 0.42],
         from: { shape: 'line', from: sheenFrom, to: sheenTo },
+        depthOffset: (p) => 0.07 + (p.r[3] - 0.5) * 0.18,
         dir: DOWN,
         spread: 0.65,
         speed: [0.08 * k, 0.26 * k],
@@ -463,6 +473,35 @@ export default defineEffect({
       colors: ['#26d9a8', '#0d544c', '#c2ffec'],
       speed: 1.12,
       params: { fingers: 3, sinkDistance: 1.15, spacing: 0.40, fingerWidth: 0.30, arch: 0.22, drips: 8, sheen: 16 },
+    },
+    glossySmudge: {
+      about: 'A single soft pale smudge sits and fades in place on a glossy tabletop with a few bright wet glints.',
+      colors: ['#e7d2b0', '#8a6a45', '#fff8e8'],
+      speed: 0.62,
+      opacity: 0.85,
+      glow: 0.1,
+      params: { fingers: 2, sinkDistance: 0.95, fingerWidth: 0.48, spacing: 0.34, arch: 0.06, waver: 0.02, drips: 0, sheen: 6 },
+      parts: {
+        drips: { off: true },
+        smears: { off: true },
+        fingertips: { off: true },
+        prints: { size: 3.5, colors: ['#d4bf9c', '#c4ab84', '#fff8e8'] },
+        sheen: { size: 0.95, colors: ['#fff8e8', '#e7d2b0', '#ffffff'] },
+      },
+    },
+    paintDrag: {
+      about: 'Four thick wet paint fingertips drag long parallel tracks through fresh golden paint, leaving ridged prints, paint ridges and fat drips.',
+      colors: ['#f5b31a', '#8a4a00', '#fff0a0'],
+      speed: 0.9,
+      glow: 0.1,
+      params: { fingers: 4, sinkDistance: 2.3, fingerWidth: 0.46, spacing: 0.56, arch: 0.3, waver: 0.14, drips: 24, sheen: 8 },
+      parts: {
+        light: { off: true },
+        prints: { size: 1.34, colors: ['#d99a00', '#f2bb1c', '#fff3b8'] },
+        smears: { size: 1.24, colors: ['#e8a400', '#c47c00', '#ffe98a'] },
+        fingertips: { size: 1.24, colors: ['#cf8d00', '#f2b818', '#fff0aa'] },
+        sheen: { size: 0.9, colors: ['#fff8d4', '#f0c040', '#ffffff'] },
+      },
     },
   },
   build(fx) {

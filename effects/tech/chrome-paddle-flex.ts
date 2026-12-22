@@ -18,9 +18,14 @@ function stroke(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
     charge: (u: number) => calm ? 0.55 : charge(u),
   };
   const scale = (u: number) => 2.2 * k * size(u);
-  fx.shape(paddlePair, { name: 'halo', size: scale, color: 'accent', color2: 'primary', glow: 0.85, p: { ...motion, layer: 0 } });
-  fx.shape(paddlePair, { name: 'paddles', size: scale, color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { ...motion, layer: 1 } });
-  fx.shape(paddlePair, { name: 'edgeLights', size: scale, color: 'secondary', color2: 'core', glow: 0.48, p: { ...motion, layer: 2 } });
+  const face = { size: scale, facing: 'upright' as const };
+  fx.shape(paddlePair, { ...face, name: 'halo', pos: (u) => [0, 0, -0.1 * scale(u)], color: 'accent', color2: 'primary', glow: 0.85, p: { ...motion, layer: 0 } });
+  // Stack seven tight upright chrome slices back-to-front so both flexing flippers read as solid machined slabs.
+  for (const z of [-0.08, -0.06, -0.04, -0.02, 0, 0.02, 0.04]) {
+    fx.shape(paddlePair, { ...face, name: 'paddles', pos: (u) => [0, 0, z * scale(u)], color: 'primary', color2: 'secondary', color3: 'core', glow: 0, p: { ...motion, layer: 1 } });
+  }
+  fx.shape(paddlePair, { ...face, name: 'edgeLights', pos: (u) => [0, 0, -0.088 * scale(u)], color: 'secondary', color2: 'core', glow: 0.08, p: { ...motion, layer: 2 } });
+  fx.shape(paddlePair, { ...face, name: 'edgeLights', pos: (u) => [0, 0, 0.048 * scale(u)], color: 'secondary', color2: 'core', glow: 0.48, p: { ...motion, layer: 2 } });
   fx.sound('hit', { at: snap, volume: 0.46, pitch: 1.35 });
 }
 

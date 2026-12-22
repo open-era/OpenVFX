@@ -50,7 +50,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const trackTotal = fillTime + closeDur * 0.88;
   const trackFillEnd = fillTime / trackTotal;
   fx.shape(manaTrack, {
-    name: 'track', at: 0, dur: trackTotal, size: quad, color: 'secondary', color2: 'primary', color3: 'core',
+    name: 'track', at: 0, dur: trackTotal, pos: [0, 0, -0.09 * ringR], facing: 'upright', size: quad, color: 'secondary', color2: 'primary', color3: 'core',
     glow: flat ? 0 : 0.45,
     alpha: flat ? 1 : keys([0, 0.45], [0.05, 0.88], [trackFillEnd, 0.92], [1, 0]),
     p: {
@@ -75,9 +75,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const earlyEmit = fillTime * 0.52;
   const earlyLifeMax = Math.max(0.26, fillTime * 0.64);
   const earlyLifeMin = earlyLifeMax * 0.72;
+  const spiralDepth = (p: { readonly r: readonly number[]; readonly u: number }) =>
+    0.04 * ringR + (p.r[3]! - 0.5) * gatherR * 1.1 * (1 - p.u * 0.85);
   fx.sprites({
     name: 'spiral', at: 0, sprite: 'mote', count: moteCount * 0.42, emit: earlyEmit, life: [earlyLifeMin, earlyLifeMax],
-    from: { shape: 'ring', r: gatherR }, speed: [-0.25, 0.25], drag: 0.35,
+    from: { shape: 'ring', r: gatherR }, depthOffset: spiralDepth, speed: [-0.25, 0.25], drag: 0.35,
     orbit: calm ? 0 : [-omega * 0.8, -omega * 1.2], pull: { to: [0, 0], over: drain },
     size: [0.08 * softLift, 0.14 * softLift], sizeOver: moteSizeOver, alphaOver: moteAlphaOver,
     color: ['secondary', 'accent', 'accent', 'core'], glow: layerGlow,
@@ -91,7 +93,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const rushLifeMin = rushLifeMax * 0.62;
   fx.sprites({
     name: 'spiral', at: rushAt, sprite: 'mote', count: moteCount * 0.58, emit: rushEmit, life: [rushLifeMin, rushLifeMax],
-    from: { shape: 'ring', r: gatherR * 0.92 }, speed: [-0.3, 0.2], drag: 0.2,
+    from: { shape: 'ring', r: gatherR * 0.92 }, depthOffset: spiralDepth, speed: [-0.3, 0.2], drag: 0.2,
     orbit: calm ? 0 : [-omega * 1.25, -omega * 1.85], pull: { to: [0, 0], over: (u) => u ** 1.3 },
     size: [0.085 * softLift, 0.145 * softLift], sizeOver: moteSizeOver, alphaOver: moteAlphaOver,
     color: ['accent', 'accent', 'core'], glow: layerGlow,
@@ -101,7 +103,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (moteCount > 0) {
     fx.sprites({
       name: 'spiral', at: rushAt * 0.65, sprite: 'spark', count: Math.max(5, moteCount * 0.34), emit: rushSpan * 0.65,
-      life: [rushLifeMin * 0.9, rushLifeMax], from: { shape: 'ring', r: gatherR * 0.88 }, speed: 0,
+      life: [rushLifeMin * 0.9, rushLifeMax], from: { shape: 'ring', r: gatherR * 0.88 }, depthOffset: spiralDepth, speed: 0,
       orbit: calm ? 0 : [-omega * 1.4, -omega * 2.0], pull: { to: [0, 0], over: (u) => u ** 1.35 }, rot: 'velocity',
       size: [0.045, 0.072], aspect: [2.4, 3.8], sizeOver: moteSizeOver, alphaOver: moteAlphaOver,
       color: ['secondary', 'primary', 'accent'], glow: layerGlow,
@@ -114,7 +116,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const gaugeTotal = fillTime + closeDur;
   const fillEnd = fillTime / gaugeTotal;
   fx.shape(manaGauge, {
-    name: 'gauge', at: 0, dur: gaugeTotal, size: quad, color: 'accent', color2: 'primary', color3: 'core',
+    name: 'gauge', at: 0, dur: gaugeTotal, pos: [0, 0, 0.04 * ringR], facing: 'upright', size: quad, color: 'accent', color2: 'primary', color3: 'core',
     glow: flat ? 0 : 0.85,
     alpha: flat ? 1 : keys([0, 1], [fillEnd + (1 - fillEnd) * 0.5, 1], [1, 0]),
     p: {
@@ -156,36 +158,38 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flashAt = Math.max(0, fillTime - 0.02);
   if (soft) {
     fx.shape(glow, {
-      name: 'flash', at: flashAt, dur: closeDur * 0.9, size: ramp(ringR * 0.65, ringR * 1.45, ease.outCubic),
+      name: 'flash', at: flashAt, dur: closeDur * 0.9, pos: [0, 0, 0.02 * ringR], size: ramp(ringR * 0.65, ringR * 1.45, ease.outCubic),
       color: 'accent', color2: 'core', glow: 1,
       alpha: keys([0, 0], [0.14, 0.62], [0.5, 0.22], [1, 0]),
       p: { radius: 1, power: 2.1 },
     });
     fx.shape(ring, {
-      name: 'flash', at: fillTime, dur: closeDur, size: ringR * 1.65, color: 'primary', color2: 'core', glow: 0.85,
+      name: 'flash', at: fillTime, dur: closeDur, pos: [0, 0, 0.09 * ringR], facing: 'upright', size: ringR * 1.65, color: 'primary', color2: 'core', glow: 0.85,
       alpha: keys([0, 0.85], [0.42, 0.42], [1, 0]),
       p: { radius: ramp(0.52, 0.94, ease.outCubic), width: ramp(0.1, 0.018, ease.out), bloom: 0.75 },
     });
   } else {
     fx.shape(burst, {
-      name: 'flash', at: flashAt, dur: closeDur * 0.75,
+      name: 'flash', at: flashAt, dur: closeDur * 0.75, pos: [0, 0, 0.02 * ringR],
       size: keys([0, ringR * 0.22], [0.22, ringR * 0.88], [0.6, ringR * 0.55], [1, 0]),
       color: 'primary', color2: 'core', glow: 0, alpha: 1,
       p: { radius: 0.88, spikes: 8, sharp: 2.2, inner: 0.3, jitter: 0.18 },
     });
     fx.shape(solidRing, {
-      name: 'flash', at: fillTime, dur: closeDur * 0.9, size: ringR * 1.55, color: 'primary', color2: 'core', glow: 0,
+      name: 'flash', at: fillTime, dur: closeDur * 0.9, pos: [0, 0, 0.09 * ringR], facing: 'upright', size: ringR * 1.55, color: 'primary', color2: 'core', glow: 0,
       p: { radius: ramp(0.52, 0.94, ease.outCubic), width: ramp(0.14, 0) },
     });
   }
 
   // ---- 5. Afterglow motes floating clearly up and away above the chest on real buoyant (negative) gravity.
   const overflowCount = fx.p.overflow * n;
+  const risingDepth = (p: { readonly r: readonly number[]; readonly u: number }) =>
+    0.04 * ringR + (p.r[3]! - 0.5) * ringR * 1.15 * (0.4 + 0.8 * p.u);
   if (overflowCount > 0) {
     fx.sprites({
       name: 'rising', at: fillTime, sprite: 'mote', count: overflowCount, emit: afterEmit,
       life: [afterLifeMin, afterLifeMax], from: { shape: 'box', w: ringR * 1.4, h: ringR * 0.4, at: [0, ringR * 0.35] },
-      dir: UP, spread: 0.72, speed: [1.3, 1.95], gravity: -4.8, drag: 0.25,
+      depthOffset: risingDepth, dir: UP, spread: 0.72, speed: [1.3, 1.95], gravity: -4.8, drag: 0.25,
       wobble: { amp: calm ? 0.04 : 0.18, freq: 2.0 },
       size: [0.08 * softLift, 0.14 * softLift],
       sizeOver: pix ? keys([0, 0.55], [0.15, 1], [0.76, 0.85], [1, 0]) : keys([0, 0.35], [0.15, 1], [0.76, 0.8], [1, 0]),
@@ -195,7 +199,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'rising', at: fillTime + 0.02, sprite: 'flare', count: Math.max(3, overflowCount * 0.4), emit: afterEmit,
       life: [afterLifeMin * 0.88, afterLifeMax * 0.95], from: { shape: 'ring', r: ringR * 0.82, at: [0, ringR * 0.2] },
-      dir: UP, spread: 0.82, speed: [1.15, 1.7], gravity: -4.0, drag: 0.3,
+      depthOffset: risingDepth, dir: UP, spread: 0.82, speed: [1.15, 1.7], gravity: -4.0, drag: 0.3,
       size: [0.09, 0.15],
       sizeOver: pix ? keys([0, 0.55], [0.18, 1], [0.74, 0.8], [1, 0]) : keys([0, 0.3], [0.18, 1], [0.74, 0.75], [1, 0]),
       alphaOver: pix ? 1 : fade(0.08, 0.3),

@@ -32,6 +32,7 @@ export default defineEffect({
     autumn: { about: 'A thick scatter of copper and ochre leaves gathers under russet bark.', colors: ['#e48930', '#713525', '#efbf46', '#fff1af'], params: { count: 17, travel: 0.48, flutter: 0.32 } },
     fernGrove: { about: 'Broad green blades roll slowly into widely forked roots.', colors: ['#69b849', '#284f39', '#b2d94b', '#eeffc4'], speed: 0.76, params: { count: 8, size: 0.3, spread: 1.22 } },
     frost: { about: 'A brisk draft carries small silver leaves across a frost-blue forest floor.', colors: ['#82c7dd', '#405479', '#bcc7fb', '#efffff'], speed: 1.28, params: { size: 0.17, reach: 2.25, flutter: 0.36, rootWidth: 0.3 } },
+    seedHusks: { about: 'Pale seed husks float on a light breeze and lodge in thick root forks.', colors: ['#dcc27a', '#8b6f3f', '#f4e9bd', '#b9a75a'], speed: 0.82, params: { count: 17, size: 0.17, flutter: 0.36, travel: 0.8, reach: 1.6, rootWidth: 0.54 } },
   },
   build(fx) {
     const { count, size, reach, flutter, travel, rootWidth, spread } = fx.p;

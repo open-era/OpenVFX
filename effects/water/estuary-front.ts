@@ -29,7 +29,7 @@ export default defineEffect({
   events: ['water.splash'],
   timing: 'loop', duration: 5, release: 0.8,
   extent: 3, extentMax: 4,
-  kind: 'liquid', objects: [], elemental: true,
+  kind: 'reflect', objects: [], elemental: true,
   params: {
     radius: { default: 3, min: 1.9, max: 4, about: 'Half span of the surface patch in world units.' },
     reach: { default: 0.02, min: -0.23, max: 0.24, about: 'How far the river plume pushes into open water.' },
@@ -53,6 +53,13 @@ export default defineEffect({
       about: 'Fast pale meltwater braids into a dark fjord with a choppy white seam.',
       colors: ['#008eaa', '#102654', '#a3ebe5', '#f1ffff'], speed: 1.45,
       params: { ripples: 13, froth: 1.95, drift: 1.5, curl: 1.6 },
+    },
+    sandFan: {
+      about: 'Golden sand spreads from the river mouth into a wide fan downstream.',
+      colors: { primary: '#166fb8', secondary: '#062a52', accent: '#63c8e8', core: '#fff3cf' },
+      parts: { sediment: { colors: { gold: '#e3b35c', secondary: '#9a692b', core: '#ffdf9a' } } },
+      speed: 1.2,
+      params: { reach: 0.24, curl: 0.35, ripples: 10, froth: 0.62, drift: 1.6 },
     },
   },
   build(fx) {

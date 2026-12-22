@@ -5,7 +5,7 @@ import { defineShape } from '../core/define.ts';
 export const tornWeave = defineShape({
   name: 'torn-weave',
   about: 'Checked cloth with stitched hems and an advancing, ragged split.',
-  params: { front: 0, gap: 0.25, roll: 0, phase: 0 },
+  params: { front: 0, gap: 0.25, roll: 0, phase: 0, half: 0 },
   glsl: `vec4 shape(vec2 uv) {
   float x = uv.x;
   float y = uv.y + 0.036 * cos(5.5 * x + p_phase) + 0.045 * x;
@@ -34,6 +34,7 @@ export const tornWeave = defineShape({
   float seam = stroke(selvage + 0.039, 0.018) * step(0.31, fract(warp * 14.0));
   float fringe = (1.0 - smoothstep(0.02, 0.084, raw)) * step(row, p_front);
   cloth = mix(cloth, c2, max(seam, fringe * (0.49 + 0.47 * barb)));
-  return vec4(inked(cloth, d), fillw(d, 0.17));
+  float keep = p_half == 0.0 ? 1.0 : step(0.0, side * p_half);
+  return vec4(inked(cloth, d), fillw(d, 0.17) * keep);
 }`,
 });

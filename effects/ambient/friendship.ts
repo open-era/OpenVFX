@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, ramp } from '../../core/index.ts';
-import type { Vec2 } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { burst, disc, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 
@@ -34,6 +34,8 @@ export default defineEffect({
   // Hands start at their furthest, the ring at its widest and thickest, dust flung as far as it goes.
   extentMax: 4,
   center: [0, -0.2],
+  kind: 'rings',
+  objects: ['palms'],
   params: {
     palmSpeed: { default: 1, min: 0.6, max: 1.8, about: 'How fast the palms swing in: 1.8 is a snap, 0.6 a slow, shy meeting. Everything after the clap follows it.' },
     apart: { default: 2.2, min: 1.2, max: 3.2, about: 'How far each hand starts from the middle, in units.' },
@@ -80,14 +82,14 @@ export default defineEffect({
 
     // A hand's place at time t: it swings in from the side and above, faster and faster, meets at the middle, holds a
     // beat, then drops away to the side as the arm falls.
-    const hand = (side: number, t: number): Vec2 => {
+    const hand = (side: number, t: number): Vec3 => {
       if (t < tc) {
         const p = clamp01(t / tc);
-        return [side * (GAP + (apart - GAP) * (1 - p * p)), MEET_Y + 0.45 * (1 - p)];
+        return [side * (GAP + (apart - GAP) * (1 - p * p)), MEET_Y + 0.45 * (1 - p), -0.38 * (1 - p * p)];
       }
       const q = clamp01((t - tc) / (DURATION - tc));
       const drop = clamp01((q - 0.12) / 0.88);
-      return [side * (GAP + 0.5 * ease.out(q)), MEET_Y - 1.5 * drop * drop];
+      return [side * (GAP + 0.5 * ease.out(q)), MEET_Y - 1.5 * drop * drop, 0.12 * ease.out(q)];
     };
     const leave = (u: number): number => (u < 0.84 ? 1 : 1 - ease.in(clamp01((u - 0.84) / 0.12)));
     const arrive = (u: number): number => ease.outCubic(clamp01(u / 0.08));
@@ -102,7 +104,7 @@ export default defineEffect({
         color: ['secondary', 'primary'], alpha: keys([0, 1], [0.84, 1], [0.96, 0], [1, 0]), glow: 0.5,
       });
       fx.shape(disc, {
-        name: 'palms', pos: (u) => hand(side, u * DURATION),
+        name: 'palms', pos: (u) => hand(side, u * DURATION), facing: [side * 0.42, 0, 0.91],
         size: [(u) => 0.2 * hs * arrive(u) * leave(u), (u) => 0.38 * hs * arrive(u) * leave(u)], rot: (u) => side * 0.25 * (1 - smooth(u * DURATION / tc)), color: 'primary', color2: 'accent', glow: 0.5,
         alpha: keys([0, 1], [0.84, 1], [0.96, 0], [1, 0]), p: { radius: 0.7, hole: -1, bloom: 0.8 },
       });
@@ -111,29 +113,30 @@ export default defineEffect({
     // ---- the clap: a crack of light where the palms meet
 
     fx.shape(burst, {
-      name: 'crack', at: tc, dur: 0.3, pos: [0, MEET_Y], size: (u) => 1.6 * fx.p.crack * (0.4 + 0.6 * ease.outCubic(u)) * (1 - ease.in(u)),
+      name: 'crack', at: tc, dur: 0.3, pos: [0, MEET_Y, 0.04], facing: 'upright', size: (u) => 1.6 * fx.p.crack * (0.4 + 0.6 * ease.outCubic(u)) * (1 - ease.in(u)),
       color: 'core', color2: 'accent', glow: 0.9, alpha: fall01(), p: { radius: 0.9, spikes: 10, sharp: 1.8, inner: 0.2, jitter: 0.4 },
     });
     fx.sprites({
       name: 'crack', sprite: 'spark', at: tc, count: 12 * n, emit: 0.02, life: [0.2, 0.45],
       from: { shape: 'point', at: [0, MEET_Y] }, speed: [3, 6.5], drag: 5, size: [0.05, 0.1], aspect: [2.5, 5], sizeOver: ramp(1, 0), color: ['core', 'accent'], glow: 1,
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.4 * (0.2 + 0.8 * p.u),
     });
     if (soft) {
       fx.light({ name: 'crack', at: tc, dur: 0.4, pos: [0, MEET_Y], color: 'core', intensity: keys([0, 0], [0.1, 1.1], [1, 0]), radius: 2.5 });
     }
 
-    // ---- a ring of dust leaves each palm, widens, and sinks as the arms drop
+    // ---- a ring of dust leaves each palm, widens horizontally in 3D, and sinks as the arms drop
 
     for (const side of [-1, 1]) {
-      const at = (u: number): Vec2 => [side * GAP, MEET_Y - 0.45 * u * u];
+      const at = (u: number): Vec3 => [side * GAP, MEET_Y - 0.45 * u * u, side * 0.14 * u];
       if (flat) {
         fx.shape(solidRing, {
-          name: 'rings', at: tc, dur: 1.1, pos: at, size: R, color: 'secondary', color2: 'core', color3: 'accent',
+          name: 'rings', at: tc, dur: 1.1, pos: at, facing: 'floor', size: R, color: 'secondary', color2: 'core', color3: 'accent',
           p: { radius: ramp(0.15, 0.95, ease.outCubic), width: (u: number) => 0.14 * chunk * fx.p.ringWidth * (1 - ease.in(u)) },
         });
       } else {
         fx.shape(ring, {
-          name: 'rings', at: tc, dur: 1.1, pos: at, size: R * ROOM, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.7,
+          name: 'rings', at: tc, dur: 1.1, pos: at, facing: 'floor', size: R * ROOM, color: 'secondary', color2: 'core', color3: 'accent', glow: 0.7,
           alpha: keys([0, 0], [0.06, 0.85], [1, 0]),
           p: { radius: (u) => (0.15 + 0.8 * ease.outCubic(u)) / ROOM, width: (u) => (0.13 * fx.p.ringWidth * (1 - 0.8 * ease.out(u))) / ROOM, bloom: 0.6 },
         });
@@ -145,6 +148,7 @@ export default defineEffect({
       from: { shape: 'ring', r: 0.3, at: [0, MEET_Y] }, speed: [1, 2.4], drag: 2.2, gravity: 0.9 * fx.p.sink,
       size: flat ? [0.08, 0.16] : [0.13, 0.26], sizeOver: pix ? keys([0, 0.4], [0.2, 1], [0.7, 0.9], [1, 0]) : keys([0, 0.5], [0.2, 1], [1, 0.4]),
       alphaOver: pix ? undefined : fade(0.1, 0.55), color: ['core', 'accent', 'accent', 'primary'], glow: 0.7, wobble: { amp: 0.06, freq: 1.2 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.5 * (0.3 + 0.7 * p.u),
     });
 
     fx.feel({ at: tc, shake: 0.07 });

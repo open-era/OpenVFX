@@ -89,6 +89,13 @@ export default defineEffect({
     nightTrail: { about: 'Two narrow blades draw long luminous arcs against the night sky.',
       colors: ['#638af7', '#352971', '#46fff3', '#daffff'], params: { count: 2, chord: 0.13, wake: 1.12, turns: 3.35, dust: 0 },
       parts: { slipstream: { blend: 'add', glow: 1.5 } } },
+    fanShadow: { about: 'Dark fan blades and long trailing shadow arcs coast to a stop as if cast on a wall.',
+      colors: ['#575d72', '#303445', '#8f95ab'], glow: 0, speed: 0.85,
+      params: { count: 4, chord: 0.21, sweep: 0.46, hub: 0.21, turns: 2.2, brake: 0.78, wake: 1.08, dust: 0 },
+      parts: {
+        slipstream: { size: 1.45, opacity: 0.85, colors: ['#3c4155', '#5a6076', '#8b92a8'] },
+        bearing: { colors: ['#343949', '#202331', '#6c7288'] },
+      } },
   },
   build(fx) { coast(fx, false); },
   reduced(fx) { coast(fx, true); },

@@ -33,9 +33,21 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const flutter = calm ? 0 : fx.p.flutter;
   const sway = calm ? 0 : fx.p.sway;
 
-  // The branch rises on the left and dips on the right, with a little wave; blossoms cluster along it.
-  const branchAt = (s: number): readonly [number, number] => [(s - 0.5) * 2 * W * 1.1, top + 0.3 - 0.6 * s + 0.07 * Math.sin(s * TAU * 2)];
-  const grassAt = (s: number): readonly [number, number] => [(s - 0.5) * 2 * W * 1.15, floor + 0.04 * Math.sin(s * 60)];
+  // The branch weaves forward and back in depth as it rises on the left and dips on the right; blossoms cluster along it.
+  const branchAt = (s: number): readonly [number, number, number] => [
+    (s - 0.5) * 2 * W * 1.1,
+    top + 0.3 - 0.6 * s + 0.07 * Math.sin(s * TAU * 2),
+    0.85 * Math.sin(s * TAU - 0.6),
+  ];
+  const grassAt = (s: number): readonly [number, number, number] => [
+    (s - 0.5) * 2 * W * 1.15,
+    floor + 0.04 * Math.sin(s * 60),
+    0.58 * Math.sin(s * TAU + 0.4),
+  ];
+  const blossomSide = (sign: number) => (s: number): readonly [number, number, number] => {
+    const [x, y, z] = branchAt(s);
+    return [x, y, z + sign * 0.38 * Math.sin(s * Math.PI)];
+  };
   const line = Math.max(1, chunk * 0.8);
   const drawn = keys([0, 0], [1, 1]);
   const gone = (e: number): number => Math.max(0, Math.min(1, 1 - (e - 0.5) / 0.35));
@@ -52,6 +64,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'blossoms', loop: false, dur: OPEN, ...ribbon, segments: 48, path: branchAt, head: ease.out, tail: 0, width: 0.42 * fx.p.blossom * line, taper: (s) => 0.25 + 0.75 * Math.abs(Math.sin(s * 11)),
     color: ['primary', 'secondary', 'accent'], alpha: 1,
   });
+  for (const sign of [-1, 1]) {
+    fx.ribbon({
+      name: 'blossoms', loop: false, dur: OPEN, ...ribbon, segments: 48, path: blossomSide(sign), head: ease.out, tail: 0, width: 0.34 * fx.p.blossom * line, taper: (s) => 0.25 + 0.75 * Math.abs(Math.sin(s * 11)),
+      color: ['primary', 'secondary', 'accent'], alpha: 1,
+    });
+  }
   fx.ribbon({
     name: 'grass', loop: false, dur: OPEN, ...ribbon, segments: 40, path: grassAt, head: ease.out, tail: 0, width: 0.16 * line, color: 'accent', alpha: 1,
   });
@@ -62,6 +80,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'blossoms', at: OPEN, ...ribbon, segments: 48, path: branchAt, head: 1, tail: 0, width: 0.42 * fx.p.blossom * line,
     taper: (s) => 0.25 + 0.75 * Math.abs(Math.sin(s * 11)), color: ['primary', 'secondary', 'accent'], alpha: 1, close: { size: draw, alpha: gone },
   });
+  for (const sign of [-1, 1]) {
+    fx.ribbon({
+      name: 'blossoms', at: OPEN, ...ribbon, segments: 48, path: blossomSide(sign), head: 1, tail: 0, width: 0.34 * fx.p.blossom * line,
+      taper: (s) => 0.25 + 0.75 * Math.abs(Math.sin(s * 11)), color: ['primary', 'secondary', 'accent'], alpha: 1, close: { size: draw, alpha: gone },
+    });
+  }
   fx.ribbon({
     name: 'grass', at: OPEN, ...ribbon, segments: 40, path: grassAt, head: 1, tail: 0, width: 0.16 * line, color: 'accent', alpha: 1, close: { size: draw, alpha: gone },
   });
@@ -81,6 +105,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const startLine = { shape: 'line', from: [-W + lean, top + 0.27 - 0.1], to: [W + lean, top - 0.27 - 0.1] } as const;
   fx.sprites({
     name: 'petals', sprite: 'petal', rate: fx.p.density * k, life: PERIOD, from: startLine, dir: -Math.PI / 2, spread: 0.6, speed: [0.05, 0.3],
+    depthOffset: (p) => (p.r[2] * 2 - 1) * 0.92 + 0.32 * sway * Math.sin(p.age * 1.3 + p.r[3] * TAU),
     gravity, drag: DRAG, size: [0.13 * fx.p.petalSize, 0.2 * fx.p.petalSize], aspect: [1.2, 1.6], rot: [-0.8, 0.8], sizeOver: petalSize,
     alphaOver: pix ? undefined : fade(0.08, 0.2), wobble: { amp: 0.12 * sway, freq: 0.9 }, color: ['primary', 'secondary', 'accent', 'core'], glow: 0.9, each: turn,
     close: { size: keys([0, 1], [0.4, 0]) },
@@ -89,6 +114,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'settled', sprite: 'petal', rate: fx.p.density * 0.7 * fx.p.settle * k, life: [1.5, PERIOD],
     from: { shape: 'line', from: [-W + landing + lean, floor + 0.06], to: [W + landing + lean, floor + 0.06] }, speed: 0,
+    depthOffset: (p) => (p.r[2] * 2 - 1) * 0.78,
     size: [0.1 * fx.p.petalSize, 0.15 * fx.p.petalSize], aspect: [1.2, 1.5], rot: [-3, 3],
     sizeOver: keys([0, 0.8], [0.04, 1], [0.7, 1], [1, 0]), color: ['primary', 'secondary', 'accent'], glow: 0.3, close: { size: keys([0, 1], [0.3, 0]) },
   });

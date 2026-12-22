@@ -38,6 +38,12 @@ export default defineEffect({
       colors: ['#b352ff', '#461583', '#ff6ba7', '#fff6e8'],
       params: { tilt: 0.26, count: 70, speed: 10.6, size: 1.4, hold: 0.74 },
     },
+    brushGrade: {
+      about: 'A slow, thick red grading brush swipe carries a large lone letter grade and holds it long with only a few sparks.',
+      colors: ['#e22a1c', '#6a130f', '#ffb24d', '#fff5df'],
+      speed: 0.6,
+      params: { pressure: 1.56, width: 2.85, size: 1.48, tilt: 0.06, count: 14, drops: 8, speed: 4.5, hold: 0.78 },
+    },
   },
   build(fx) {
     const { size, width, pressure, tilt, count, speed, drops, hold } = fx.p as Record<

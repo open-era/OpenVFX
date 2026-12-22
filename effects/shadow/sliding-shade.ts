@@ -50,7 +50,7 @@ export default defineEffect({
   title: 'Sliding hull shadow',
   category: 'shadow',
   kind: 'shadow',
-  objects: ['planking'],
+  objects: [],
   use: 'Center on a boat as it leaves a pier and the last strip of shade slides off its bow.',
   find: {
     en: ['dark shadow sliding off hull', 'cast shadow crossing ship', 'shade passing over boat', 'sunlight on planks'],
@@ -109,6 +109,26 @@ export default defineEffect({
       about: 'A single rectangular shadow slips down and shrinks away as a box descends.',
       params: { curve: 0, drop: 1, slant: 0, coverage: 0.5, depth: 0.48, pace: 0.89 },
       parts: { planking: { off: true } }, speed: 1.4,
+    },
+    spotlightCut: {
+      about: 'One slow, very soft band of shadow cuts diagonally across a hull lit by a warm stage spotlight.',
+      params: { span: 3.05, depth: 0.62, curve: 0.9, boards: 4, count: 1, slant: 0.52, coverage: 0.34, softness: 0.25, pace: 0.9, drop: 0 },
+      colors: ['#ffd487', '#ab6b30', '#fff6cf'],
+      parts: {
+        penumbra: { colors: ['#6b4424', '#58361c', '#7d512c'] },
+        shadow: { colors: ['#2a1a11', '#1d110b', '#331f15'] },
+      },
+      edge: 0.8, intensity: 0.7, speed: 0.85,
+    },
+    lakeBottom: {
+      about: 'Two soft boat shadows glide together across a sunlit shallow lake bottom.',
+      params: { span: 3.2, depth: 0.8, curve: 0.18, boards: 8, count: 2, slant: 0.36, coverage: 0.32, softness: 0.25, pace: 0.92, drop: 0 },
+      colors: ['#9fdcc4', '#3d8f88', '#f0e1a6'],
+      parts: {
+        penumbra: { colors: ['#2f7a86', '#256673', '#3f8e99'] },
+        shadow: { colors: ['#123c4c', '#0e2f3d', '#1a4b5c'] },
+      },
+      edge: 0.7, speed: 0.6,
     },
   },
   build(fx) { shade(fx, false); },

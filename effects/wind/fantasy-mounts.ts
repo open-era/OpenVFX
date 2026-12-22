@@ -15,7 +15,7 @@ export default defineEffect({
   title: 'Girth cinch',
   category: 'wind',
   kind: 'cord',
-  objects: ['buckle', 'saddle'],
+  objects: ['strap', 'buckle', 'saddle'],
   use: 'A rider saddles a mount: play it on the mount\'s flank as the girth is tightened and the buckle shuts, for saddling, equipping a steed or readying a mount.',
   find: {
     en: ['girth cinch', 'saddle up', 'saddle', 'tighten strap', 'buckle', 'mount ready', 'equip mount', 'tack', 'steed', 'leather strap'],
@@ -67,6 +67,18 @@ export default defineEffect({
     heavy: {
       about: 'A broad war-horse girth: a wide, long strap hauled up hard, with a deep settle and a cloud of dust.',
       params: { strapWidth: 1.5, length: 1.2, snap: 1.2, settle: 2, dust: 22, buckleSize: 1.4, pulls: 5 }, volume: 1.2,
+    },
+    frozenCargo: {
+      about: 'A frost-rimed cargo strap yanked tight with white ice creeping up its stitching and a cold gleam running along the leather, for frozen loads.',
+      colors: ['#9de0f5', '#2a6488', '#ebfcff', '#ffffff'], glow: 0.7, speed: 1.15,
+      params: { pulls: 3, slack: 0.45, strapWidth: 1.12, length: 1.15, stitching: 1.5, snap: 1.15, buckleSize: 1, sheen: 2, settle: 0, dust: 12, sparks: 10 },
+      parts: {
+        saddle: { off: true },
+        stitching: { colors: ['#ffffff', '#d4f4ff'], size: 1.4 },
+        sheen: { colors: ['#e6fbff', '#ffffff', '#e6fbff'], size: 1.5 },
+        dust: { colors: ['#ffffff', '#bfe9ff'], size: 1.25 },
+        buckle: { colors: ['#a8d8f2', '#3f6f8f', '#dff6ff', '#ffffff'] },
+      },
     },
   },
   build(fx) {

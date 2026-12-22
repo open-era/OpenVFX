@@ -74,6 +74,12 @@ export default defineEffect({
       about: 'A small level meter without the outer scale for compact controls.',
       scale: 0.75, parts: { rim: { off: true } }, params: { wave: 0, pen: 0.055 },
     },
+    crimson: {
+      about: 'A deep red wine pool that brims and sloshes in a wide basin with no outer dial, for a red cooldown timer.',
+      colors: ['#ff3030', '#7a1220', '#ff9a6a', '#ffe3d2'],
+      parts: { rim: { off: true } },
+      params: { radius: 1.6, wave: 0.13, fillTime: 1.35, pen: 0.095 },
+    },
   },
   build(fx) { draw(fx, false); },
   reduced(fx) { draw(fx, true); },

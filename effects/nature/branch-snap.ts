@@ -13,7 +13,7 @@ export default defineEffect({
     zh: ['树枝折断树叶四散', '枝条断裂', '树枝折断木屑飞溅', '树叶纷飞'],
   },
   events: ['hit.heavy'], timing: 'once', duration, extent: 2.65, extentMax: 3.45,
-  kind: 'debris', objects: ['branch', 'twigs', 'foliage'],
+  kind: 'spray', objects: ['branch', 'twigs', 'foliage'],
   params: {
     length: { default: 1.65, min: 1.15, max: 1.94, about: 'Length of each half of the limb.' },
     thickness: { default: 0.23, min: 0.15, max: 0.33, about: 'Bark width where the wood splits.' },
@@ -31,6 +31,10 @@ export default defineEffect({
       colors: ['#f68e29', '#873e26', '#ffcf50'], params: { count: 24, leafSize: 0.19, flutter: 1.5, speed: 2.9 } },
     storm: { about: 'A heavy limb wrenches apart with a wide spray of splinters and leaves.',
       params: { thickness: 0.32, recoil: 0.71, speed: 4.7, snap: 0.14, count: 28 }, parts: { chips: { size: 1.4 } } },
+    mintBurst: { about: 'A tight puff of mint-green leaves bursts out with no branch showing, for mint tossed inside a pitcher.',
+      colors: ['#62e6a4', '#1c7351', '#a8ffd2'], scale: 0.9, intensity: 1.35, shake: 0.35, hitstop: 0.3,
+      params: { length: 1.15, thickness: 0.15, snap: 0.12, recoil: 0.34, count: 28, leafSize: 0.18, speed: 4.2, flutter: 1.25 },
+      parts: { branch: { off: true }, twigs: { off: true }, foliage: { off: true }, fracture: { off: true }, chips: { off: true } } },
   },
   build(fx) {
     const { length, thickness, snap, recoil, count, leafSize, speed, flutter } = fx.p as

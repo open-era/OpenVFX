@@ -13,6 +13,10 @@ function pond(fx: Brush, calm: boolean) {
   const phase = (u: number) => start + turn * u;
   const drift = (u: number) => p.glide! * motion * Math.sin(phase(u));
   const close = { size: (u: number) => Math.pow(Math.max(0, 1 - u * 1.2), 2) };
+  const ribbonClose = {
+    size: (u: number) => Math.pow(Math.max(0, 1 - u * 4.5), 2),
+    alpha: (u: number) => Math.pow(Math.max(0, 1 - u * 4.5), 2),
+  };
   const pose = {
     drift,
     bob: (u: number) => motion * 0.021 * Math.sin(2 * phase(u) + 0.7),
@@ -36,8 +40,36 @@ function pond(fx: Brush, calm: boolean) {
       },
     });
   }
+  // Rounded hull flank and folded near/far wing depth ribbons behind the inked profile.
+  fx.ribbon({
+    name: 'swan', dur: period, segments: 16, color: ['core', 'secondary'], glow: 0, close: ribbonClose,
+    taper: (s) => 0.45 + 0.55 * Math.sin(Math.PI * s) ** 0.7,
+    width: 0.25 * size,
+    path: (s, u) => {
+      const dx = drift(u), by = pose.bob(u);
+      const lx = -0.45 + 0.71 * s;
+      const ly = 0.14 + 0.04 * Math.sin(Math.PI * s) + by;
+      const lz = -0.09 * (0.4 + 0.6 * Math.sin(Math.PI * s));
+      return [(lx + dx) * size, ly * size, lz * size];
+    },
+  });
+  for (const side of [-1, 1] as const) {
+    fx.ribbon({
+      name: 'swan', dur: period, segments: 14, color: ['primary', 'core'], glow: 0, close: ribbonClose,
+      taper: (s) => 0.35 + 0.65 * Math.sin(Math.PI * s) ** 0.7,
+      width: (side < 0 ? 0.19 : 0.15) * size,
+      path: (s, u) => {
+        const dx = drift(u), by = pose.bob(u);
+        const reach = side < 0 ? 1 : 0.88;
+        const lx = -0.09 - 0.44 * reach * s;
+        const ly = 0.21 + 0.23 * reach * s + by;
+        const lz = side * (0.04 + 0.1 * Math.sin(Math.PI * s));
+        return [(lx + dx) * size, ly * size, lz * size];
+      },
+    });
+  }
   fx.shape(swanProfile, {
-    name: 'swan', dur: period, size, color: 'core', color2: 'secondary', color3: 'primary', close,
+    name: 'swan', facing: 'upright', dur: period, size, color: 'core', color2: 'secondary', color3: 'primary', close,
     p: pose,
   });
   fx.shape(swanWake, {

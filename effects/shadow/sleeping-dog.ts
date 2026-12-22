@@ -45,11 +45,17 @@ export default defineEffect({
       curl: (u: number) => curl + lift * 0.2 * air(u + 0.9) };
     const pose = { size: radius, pos: [0, radius * 0.24] as const, glow: 0,
       close: { size: (u: number) => Math.pow(Math.max(0, 1 - u * u * 1.6), 2) } };
-    fx.shape(dogContact, { ...pose, name: 'contact', color: 'secondary', color2: 'accent',
+    fx.shape(dogContact, { ...pose, name: 'contact', facing: 'floor', color: 'secondary', color2: 'accent',
       p: { depth: contact, width: (u: number) => 0.91 + 0.25 * lift * air(u) } });
-    fx.shape(sleepingDog, { ...pose, name: 'silhouette', color: 'primary', color2: 'secondary', color3: 'accent',
+    // The resting hound stands as an upright silhouette with narrower shaded slices behind it, so its body has
+    // real thickness in depth; the slices sit inside the front outline and stay hidden in 2D.
+    for (const [z, s] of [[-0.24, 0.88], [-0.12, 0.94]] as const) {
+      fx.shape(sleepingDog, { ...pose, name: 'silhouette', size: radius * s, pos: [0, radius * 0.24, z * radius], facing: 'upright',
+        color: 'dark', color2: 'dark', color3: 'dark', p: { ...p, tone: 0.5 } });
+    }
+    fx.shape(sleepingDog, { ...pose, name: 'silhouette', pos: [0, radius * 0.24, 0], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...p, tone: fx.recoloured('silhouette') ? 0.82 : 0.32 } });
-    fx.shape(sleepingDog, { ...pose, name: 'rim', color: 'primary', color2: 'accent', p: { ...p, rim: 1 } });
+    fx.shape(sleepingDog, { ...pose, name: 'rim', pos: [0, radius * 0.24, 0.01 * radius], facing: 'upright', color: 'primary', color2: 'accent', p: { ...p, rim: 1 } });
     fx.sound('hit', { volume: 0.025, pitch: 0.55 });
   },
 });

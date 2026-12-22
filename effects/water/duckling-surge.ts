@@ -16,13 +16,15 @@ function build(fx: Fx<Controls>) {
   const close = { size: keys([0,1], [0.4,1], [0.67,0.5], [0.9,0], [1,0]) };
   const water = { phase, swell: height, frequency, foam };
   fx.shape(ducklingBreaker, {
-    name: 'current', size: [width, width * 0.48], color: 'primary', color2: 'secondary', color3: 'accent',
+    name: 'current', size: [width, width * 0.48], pos: [0, 0, -0.055 * width], facing: 'upright',
+    color: 'primary', color2: 'secondary', color3: 'accent',
     p: { ...water, front: 0 }, close,
   });
 
   // Evaluate the same waterline as the breaker at each bird's moving centre.
   for (let i = 0; i < n; i++) {
     const centre = (i - (n-1) / 2) * (1.12 / (n-1));
+    const lane = n > 1 ? (i - (n-1) / 2) / ((n-1) / 2) : 0;
     const offset = turn * fx.rand.int(10000) / 10000;
     const radius = size * width * Math.min(1, 3 / n) * (0.91 + 0.12 * i / (n-1) + fx.rand.int(50)*0.001);
     // Most of the current carries the brood together, preserving space between bills and tails.
@@ -33,8 +35,12 @@ function build(fx: Fx<Controls>) {
       return height * (Math.sin(a) + 0.23 * Math.sin(2*a - 0.8)) * Math.sqrt(1 - x(u)**2);
     };
     fx.shape(ducklingProfile, {
-      name: 'ducklings', size: radius * 1.36,
-      pos: u => [width * x(u), width * level(u) + radius * 0.045 * motion * Math.sin(offset + phase(u))],
+      name: 'ducklings', size: radius * 1.36, facing: 'upright',
+      pos: u => [
+        width * x(u),
+        width * level(u) + radius * 0.045 * motion * Math.sin(offset + phase(u)),
+        width * (0.022 * lane + 0.012 * motion * Math.sin(offset + phase(u))),
+      ],
       rot: u => pitch * motion * (Math.cos(angle(u)) + 0.21 * Math.sin(offset + phase(u))),
       color: fx.recoloured('ducklings') ? 'primary' : 'gold', color2: 'core', color3: 'ink',
       p: {
@@ -45,7 +51,8 @@ function build(fx: Fx<Controls>) {
     });
   }
   fx.shape(ducklingBreaker, {
-    name: 'foam', size: [width, width * 0.48], color: 'core', color2: 'accent',
+    name: 'foam', size: [width, width * 0.48], pos: [0, 0, 0.05 * width], facing: 'upright',
+    color: 'core', color2: 'accent',
     p: { ...water, front: 1 }, close,
   });
   fx.sound('rain', { loop: true, volume: 0.24, pitch: 0.8 });
@@ -59,7 +66,7 @@ export default defineEffect({
     zh: ['小鸭在泡沫浪涌中起伏', '小鸭戏水', '雏鸭随波漂浮', '浪花中的鸭群'],
   },
   events: ['weather.storm'], timing: 'loop', duration: 3, release: 0.58, attack: 0,
-  extent: 2.85, extentMax: 3.55, kind: 'wave', objects: ['ducklings'], elemental: true,
+  extent: 2.85, extentMax: 3.55, kind: 'reflect', objects: ['ducklings'], elemental: true,
   params: {
     count: { default: 3, min: 2, max: 4, about: 'Number of ducklings in the line.' },
     size: { default: 0.244, min: 0.19, max: 0.269, about: 'Size of a duckling relative to the wave span.' },
@@ -74,6 +81,7 @@ export default defineEffect({
     millpond: { about: 'A pair rides long, gentle ripples on a sheltered pond.', speed: 0.68, params: { count: 2, swell: 0.05, pitch: 0.1, foam: 0.03, frequency: 4 } },
     whitewater: { about: 'Four little swimmers paddle hard through short breaking rapids.', speed: 1.24, params: { count: 4, swell: 0.15, foam: 0.073, frequency: 8.1, pitch: 0.36 } },
     sunset: { about: 'Amber ducklings drift along a violet river under a peach sunset.', colors: ['#a55690','#443272','#fa8e76','#ffdfae'], parts: { ducklings: { colors: ['#ffbd3d','#fff6d7'] } }, params: { drift: 0.081, size: 0.266, span: 3.22 } },
+    grazing: { about: 'A dusky herd lowers its heads one after another in slow, shallow waves.', speed: 0.62, colors: ['#6b8c3c','#2c4527','#d6bd76','#f4ecd0'], parts: { ducklings: { colors: ['#7c5634','#efe0c2'] } }, params: { count: 4, span: 3.2, size: 0.269, swell: 0.045, pitch: 0.39, frequency: 6.6, drift: 0.015, foam: 0.04 } },
   },
   build, reduced: build,
 });

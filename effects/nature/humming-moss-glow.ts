@@ -350,6 +350,13 @@ export default defineEffect({
       params: { patchRadius: 2, glowGain: 0.25, ridgeWidth: 0.22, spores: 0 },
       parts: { humWave: { off: true }, rings: { off: true }, light: { off: true } },
     },
+    snowVeil: {
+      about: 'A snow-covered moss patch pulsing softly through a cold white veil of filtered light, sound rings and frost spores.',
+      colors: ['#e6f5ff', '#25486a', '#8ff0c0', '#ffffff'],
+      speed: 0.85,
+      glow: 0.75,
+      params: { humSpeed: 0.8, ridgeWidth: 0.6, glowGain: 0.75, patchRadius: 1.9, ringCount: 4, waveWidth: 0.18, spores: 30, sporeRise: 1.1 },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -441,6 +441,33 @@ export default defineEffect({
         sprayDrops: { size: 1.35, density: 1.25, colors: ['#c4f8ff', '#ffffff', '#4ce0ff'] },
       },
     },
+    butterFoamSimmer: {
+      about: 'Golden clarified butter simmering calmly with dense bubbles bursting up through flat rippling cream foam and a small splash.',
+      colors: ['#ffe27a', '#a86212', '#fff6c9', '#fffef5'],
+      speed: 0.82,
+      params: {
+        foamLayers: 4,
+        shimmerDepth: 1,
+        skinThickness: 1.15,
+        pondSize: 1.12,
+        swellAmp: 0.45,
+        glintSpeed: 2,
+        bubbleRate: 38,
+        sprayRate: 6,
+      },
+      parts: {
+        pondPool: { colors: ['#ffd35c', '#b06c16', '#ffeda8', '#fff8d8'], stretch: [1.12, 0.86] },
+        foamSkins: {
+          colors: ['#ffedb0', '#cf9536', '#fff9de', '#fffff5'],
+          stretch: [1.1, 0.45],
+          offset: [0, -0.13],
+          brightness: 1.08,
+        },
+        rippleRing: { size: 1.1, colors: ['#fff6cc', '#fffdf0', '#ffd87a'], brightness: 1.5, glow: 1.4, speed: 1.2 },
+        gasBubbles: { size: 1.5, density: 1.35, brightness: 1.15, colors: ['#fffef5', '#ffedb0', '#ffd166'] },
+        sprayDrops: { size: 0.8, density: 0.75, colors: ['#fff6d6', '#fffdf0', '#ffdd88'] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

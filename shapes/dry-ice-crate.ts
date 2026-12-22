@@ -48,3 +48,77 @@ export const rimMist = defineShape({
   return vec4(inked(rgb, d * 1.8), coverage);
 }`,
 });
+
+/* ---- Solid crate geometry for the 3D scene ----
+ * Local axes are right, away, up and the mesh `size` is the effect's height parameter, so every coordinate is in
+ * card heights: x is the card's horizontal measure (scaled by width/height), z is height above the floor divided by
+ * height. The shell is a hollow open-top box with corner posts and side battens; the rim is a raised frame around
+ * the mouth. Both silhouettes stay inside the painted crate's opaque area so the 2D drawing covers them exactly.
+ */
+export type CrateGeometry = { kind: 'custom'; positions: number[]; indices: number[] };
+type Box = readonly [number, number, number, number, number, number];
+
+function boxMesh(boxes: readonly Box[]): CrateGeometry {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (const [x0, x1, y0, y1, z0, z1] of boxes) {
+    const base = positions.length / 3;
+    positions.push(
+      x0, y0, z0, x1, y0, z0, x1, y1, z0, x0, y1, z0,
+      x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1,
+    );
+    const q = (a: number, b: number, c: number, d: number): void => {
+      indices.push(base + a, base + b, base + c, base + a, base + c, base + d);
+    };
+    q(4, 5, 6, 7); // up
+    q(0, 3, 2, 1); // down
+    q(1, 2, 6, 5); // right
+    q(0, 4, 7, 3); // left
+    q(2, 3, 7, 6); // away
+    q(0, 1, 5, 4); // toward the viewer
+  }
+  return { kind: 'custom', positions, indices };
+}
+
+/** Open-topped slatted packing case: floor slab, four walls, corner posts and three side battens per flank. */
+export function crateShell(k: number, g: number): CrateGeometry {
+  const w = 0.78 * k, d = 0.43 * k, t = 0.075 * k, post = 0.032 * k;
+  const top = g + 0.64;
+  const boxes: Box[] = [
+    [-w, w, -d, d, 0, 0.11],
+    [-w, w, -d, -d + t, 0, top],
+    [-w, w, d - t, d, 0, top],
+    [-w, -w + t, -d + t, d - t, 0, top],
+    [w - t, w, -d + t, d - t, 0, top],
+  ];
+  for (const sx of [-1, 1]) {
+    for (const sy of [-1, 1]) {
+      boxes.push([
+        sx > 0 ? w : -(w + post), sx > 0 ? w + post : -w,
+        sy > 0 ? d : -(d + post), sy > 0 ? d + post : -d, 0, top,
+      ]);
+    }
+  }
+  for (const sx of [-1, 1]) {
+    for (const off of [-0.24, 0, 0.24]) {
+      const y = off * k, half = 0.035 * k, lip = 0.028 * k;
+      boxes.push([
+        sx > 0 ? w : -(w + lip), sx > 0 ? w + lip : -w,
+        y - half, y + half, 0.06, top - 0.05,
+      ]);
+    }
+  }
+  return boxMesh(boxes);
+}
+
+/** Raised rim frame around the mouth of the case, wider and deeper than the walls. */
+export function crateRim(k: number, g: number): CrateGeometry {
+  const w = 0.835 * k, d = 0.46 * k, t = 0.10 * k;
+  const lo = g + 0.52, hi = g + 0.86;
+  return boxMesh([
+    [-w, w, -d, -d + t, lo, hi],
+    [-w, w, d - t, d, lo, hi],
+    [-w, -w + t, -d + t, d - t, lo, hi],
+    [w - t, w, -d + t, d - t, lo, hi],
+  ]);
+}

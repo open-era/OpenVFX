@@ -97,8 +97,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const slowDown = spinDown(spin);
 
   // ---- 1. Gravitational lensing warp (and faint Einstein rings fallback when no scene image is passed)
+  const discCos = Math.cos(-DISC_ANGLE);
+  const discSin = Math.sin(-DISC_ANGLE);
   const lensFallbackSpec = {
-    name: 'lensing', at: OPEN, size: lensQuad, color: 'secondary' as const, color2: 'primary' as const,
+    name: 'lensing', at: OPEN, facing: 'upright' as const, pos: [0, 0, -0.04 * R] as const, size: lensQuad, color: 'secondary' as const, color2: 'primary' as const,
     glow: soft ? 0.5 : 0, alpha: soft ? 0.36 : pixel ? 0.65 : 0.45,
     p: { outer: LENS_OUT, inner: 0.6, width: soft ? 0.011 : 0.014 * Math.sqrt(chunk), pulse: calm ? 0 : 0.022, tilt: DISC_ANGLE },
     close: { size: keys([0, 1], [0.58, 0]) },
@@ -116,59 +118,59 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 2. Opening tear (loop: false, hands off seamlessly at OPEN)
   fx.shape(blackHoleDisc, {
-    name: 'accretion', loop: false, dur: OPEN, size: (u) => u >= 1 - 1e-8 ? 0 : discQuad * introDiscGrow(u),
+    name: 'accretion', loop: false, dur: OPEN, facing: 'upright', pos: [0, 0], size: (u) => u >= 1 - 1e-8 ? 0 : discQuad * introDiscGrow(u),
     color: 'primary', color2: fx.recoloured('accretion') ? 'accent' : 'core', color3: 'secondary', glow: soft ? 0.72 : 0.15,
     alpha: fade(0.14, 0), p: { ...discParams, spin: 0, turn: introTurn, side: -1 },
   });
   fx.shape(blackHoleCore, {
-    name: 'horizon', loop: false, dur: OPEN, size: (u) => u >= 1 - 1e-8 ? 0 : coreQuad * introGrow(u),
+    name: 'horizon', loop: false, dur: OPEN, facing: 'camera', pos: [0, 0, 0], size: (u) => u >= 1 - 1e-8 ? 0 : coreQuad * introGrow(u),
     color: 'primary', color2: 'secondary', color3: 'dark', glow: 0,
     p: { radius: CORE_R },
   });
   fx.shape(blackHolePhoton, {
-    name: 'horizon', loop: false, dur: OPEN, size: (u) => u >= 1 - 1e-8 ? 0 : photonQuad * introGrow(u),
+    name: 'horizon', loop: false, dur: OPEN, facing: 'camera', pos: [0, 0, 0.0015 * R], size: (u) => u >= 1 - 1e-8 ? 0 : photonQuad * introGrow(u),
     color: fx.recoloured('horizon') ? 'accent' : 'primary', color2: 'core', glow: soft ? 0.92 : 0.2,
     p: { ...photonParams, spin: 0, turn: introTurn },
   });
   fx.shape(blackHoleDisc, {
-    name: 'accretion', loop: false, dur: OPEN, size: (u) => u >= 1 - 1e-8 ? 0 : discQuad * introDiscGrow(u),
+    name: 'accretion', loop: false, dur: OPEN, facing: 'upright', pos: [0, 0], size: (u) => u >= 1 - 1e-8 ? 0 : discQuad * introDiscGrow(u),
     color: fx.recoloured('accretion') ? 'accent' : 'primary', color2: 'core', color3: 'secondary', glow: soft ? 0.78 : 0.15,
     alpha: fade(0.14, 0), p: { ...discParams, spin: 0, turn: introTurn, side: 1 },
   });
   if (soft) {
     fx.shape(ring, {
-      name: 'pop', loop: false, dur: 0.28, size: R * 1.15, color: 'primary', color2: 'core',
+      name: 'pop', loop: false, dur: 0.28, facing: 'upright', pos: [0, 0, 0.01 * R], size: R * 1.15, color: 'primary', color2: 'core',
       alpha: fall(0.2, ease.out), glow: 0.85,
       p: { radius: ramp(0.76, 0.24, ease.inCubic), width: ramp(0.08, 0.02, ease.out), bloom: 0.7 },
     });
   } else {
     fx.shape(solidRing, {
-      name: 'pop', loop: false, dur: 0.26, size: R * 1.1, color: 'primary', color2: 'core', glow: 0,
+      name: 'pop', loop: false, dur: 0.26, facing: 'upright', pos: [0, 0, 0.01 * R], size: R * 1.1, color: 'primary', color2: 'core', glow: 0,
       p: { radius: ramp(0.78, 0.26, ease.inCubic), width: ramp(0.1, 0) },
     });
   }
 
   // ---- 3. Standing black hole: back accretion disc -> dark event horizon -> photon ring -> front accretion disc
   fx.shape(blackHoleDisc, {
-    name: 'accretion', at: OPEN, size: discQuad,
+    name: 'accretion', at: OPEN, facing: 'upright', pos: [0, 0], size: discQuad,
     color: 'primary', color2: fx.recoloured('accretion') ? 'accent' : 'core', color3: 'secondary', glow: soft ? 0.72 : 0.15,
     p: { ...discParams, spin, turn: 1, side: -1 },
     close: { size: discClose, p: { turn: slowDown } },
   });
   fx.shape(blackHoleCore, {
-    name: 'horizon', at: OPEN, size: coreQuad,
+    name: 'horizon', at: OPEN, facing: 'camera', pos: [0, 0, 0], size: coreQuad,
     color: 'primary', color2: 'secondary', color3: 'dark', glow: 0,
     p: { radius: CORE_R },
     close: { size: horizonClose },
   });
   fx.shape(blackHolePhoton, {
-    name: 'horizon', at: OPEN, size: photonQuad,
+    name: 'horizon', at: OPEN, facing: 'camera', pos: [0, 0, 0.0015 * R], size: photonQuad,
     color: fx.recoloured('horizon') ? 'accent' : 'primary', color2: 'core', glow: soft ? 0.92 : 0.2,
     p: { ...photonParams, spin, turn: 1 },
     close: { size: horizonClose, p: { turn: slowDown, width: keys([0, 1], [0.55, 1.8], [POP_FRAC, 2.2]) } },
   });
   fx.shape(blackHoleDisc, {
-    name: 'accretion', at: OPEN, size: discQuad,
+    name: 'accretion', at: OPEN, facing: 'upright', pos: [0, 0], size: discQuad,
     color: fx.recoloured('accretion') ? 'accent' : 'primary', color2: 'core', color3: 'secondary', glow: soft ? 0.78 : 0.15,
     p: { ...discParams, spin, turn: 1, side: 1 },
     close: { size: discClose, p: { turn: slowDown } },
@@ -205,12 +207,19 @@ function make(fx: Fx<Params>, calm: boolean): void {
     p.size *= swallow;
   };
 
+  const dustDepth = (pt: Readonly<Particle>): number => {
+    const ry = pt.x * discSin + pt.y * discCos;
+    return -ry * 0.72 + (pt.r[3] - 0.5) * 0.4 * R;
+  };
+  const starDepth = (pt: Readonly<Particle>): number => (pt.r[3] - 0.5) * 1.85 * pullReach * (1 - 0.55 * pt.u);
+
   if (dustRate > 0) {
     fx.sprites({
       name: 'dust', sprite: 'spark', rate: dustRate, life: [0.55, 1],
       from: { shape: 'ring', r: pullReach }, speed: [-0.32 * pullReach, 0],
       orbit: calm ? 0 : [baseOmega * 0.9, baseOmega * 1.5],
       pull: { to: [0, 0], over: drain },
+      depthOffset: dustDepth,
       size: [0.048, 0.075], aspect: [2.1, 3.5],
       sizeOver: keys([0, 0.22], [0.14, 1], [0.82, 0.74], [1, 0]),
       alphaOver: fade(0.12, 0.22),
@@ -226,6 +235,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       from: { shape: 'ring', r: pullReach * 1.02 }, speed: [-0.35 * pullReach, 0],
       orbit: calm ? 0 : [baseOmega * 0.72, baseOmega * 1.25],
       pull: { to: [0, 0], over: drain },
+      depthOffset: starDepth,
       size: [0.062, 0.105], aspect: [1.2, 1.8],
       sizeOver: keys([0, 0.18], [0.16, 1], [0.8, 0.8], [1, 0]),
       alphaOver: fade(0.1, 0.2),
@@ -248,6 +258,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'dust', when: 'stop', sprite: 'spark', count: Math.max(6, Math.round(fx.p.dust * 0.45 * k)),
       emit: 0.18, life: [0.24, 0.34], from: { shape: 'ring', r: pullReach * 0.82 }, speed: [-0.65 * pullReach, 0],
       orbit: calm ? 0 : [baseOmega * 0.5, baseOmega * 0.8], pull: { to: [0, 0], over: drain },
+      depthOffset: dustDepth,
       size: [0.035, 0.058], aspect: [1.8, 3.0],
       sizeOver: keys([0, 0.3], [0.2, 1], [0.85, 0.6], [1, 0]),
       color: ['primary', 'core'], glow: soft ? 0.9 : 0.2,
@@ -262,13 +273,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
       color: 'primary', color2: 'core', glow: 1, alpha: keys([0, 0], [0.22, 1], [1, 0]), p: { power: 1.6 },
     });
     fx.shape(ring, {
-      name: 'pop', when: 'stop', at: POP_AT, dur: POP_DUR, size: R * 1.3,
+      name: 'pop', when: 'stop', at: POP_AT, dur: POP_DUR, facing: 'upright', pos: [0, 0, 0.02 * R], size: R * 1.3,
       color: 'primary', color2: 'core', glow: 0.95, alpha: fall(0.35, ease.out),
       p: { radius: ramp(0.06, 0.86, ease.outCubic), width: ramp(0.16, 0.03, ease.out), bloom: 0.85 },
     });
   } else {
     fx.shape(solidRing, {
-      name: 'pop', when: 'stop', at: POP_AT, dur: POP_DUR, size: R * 1.25,
+      name: 'pop', when: 'stop', at: POP_AT, dur: POP_DUR, facing: 'upright', pos: [0, 0, 0.02 * R], size: R * 1.25,
       color: 'primary', color2: 'core', glow: 0,
       p: { radius: ramp(0.08, 0.86, ease.outCubic), width: ramp(0.18, 0) },
     });
@@ -283,6 +294,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.sprites({
     name: 'pop', when: 'stop', at: POP_AT, sprite: 'spark', count: 14 * k,
     life: [0.13, 0.19], from: { shape: 'ring', r: R * 0.08 }, speed: [2.8 * R, 5.2 * R], drag: 5.5,
+    depthOffset: (pt) => (pt.r[3] - 0.5) * 1.4 * R * (0.25 + pt.u),
     size: [0.05, 0.08], aspect: [2.2, 3.4],
     sizeOver: keys([0, 0.5], [0.2, 1], [0.65, 0.7], [1, 0]),
     alphaOver: fade(0.04, 0.25), color: ['core', 'primary', 'accent'], glow: soft ? 1 : 0.2,

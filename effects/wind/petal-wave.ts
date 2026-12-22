@@ -9,7 +9,7 @@ export default defineEffect({
     zh: ['微风吹散黄色花瓣', '风吹落花', '金色花瓣随风翻飞', '花瓣波浪'],
   },
   events: ['dash'], timing: 'once', duration: 1.8, extent: 2.45, extentMax: 3.24,
-  kind: 'sweep', objects: [],
+  kind: 'wave', objects: [],
   params: {
     count: { default: 10, min: 1, max: 13, about: 'Number of petals lifted in succession.' },
     size: { default: 0.29, min: 0.18, max: 0.43, about: 'Half length of the larger petals.' },
@@ -34,6 +34,12 @@ export default defineEffect({
     squall: {
       about: 'A fast copper gust sends many small petals spinning downwind.',
       colors: ['#ff9236', '#ab3233', '#ffd451'], params: { count: 13, size: 0.21, travel: 2.1, tumble: 1.29, crossing: 0.36 }, speed: 1.22,
+    },
+    nudge: {
+      about: 'A few small pale petals skitter low along the ground in a short, gentle sideways push.',
+      colors: ['#f2ca82', '#b07d3f', '#fff0cc'],
+      params: { count: 6, size: 0.27, travel: 0.72, spread: 0.32, crossing: 0.75, tumble: 0.22, width: 0.11, spots: 0.03 },
+      parts: { pollen: { off: true } }, speed: 0.8, glow: 0.35,
     },
   },
   build(fx) {

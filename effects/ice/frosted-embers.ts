@@ -1,4 +1,5 @@
 import { clamp01, defineEffect, ease, keys, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { frostedEmbers } from '../../shapes/frosted-embers.ts';
 
 export default defineEffect({
@@ -47,19 +48,20 @@ export default defineEffect({
       phase, depth, frost, branches: Math.round(branches),
       front: (u: number) => 1.22 - 1.47 * ease.smooth(clamp01((2.6 * u - 0.13) / (freezeTime - 0.13))),
     };
-    fx.shape(frostedEmbers, { name: 'coals', size, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...bed, pass: 0 } });
+    const bedPos = (zOff: number) => (u: number): Vec3 => [0, 0, zOff * appear(u)];
+    fx.shape(frostedEmbers, { name: 'coals', space: 'ground', facing: 'floor', pos: bedPos(0.01), size, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...bed, pass: 0 } });
     const tinted = fx.recoloured('embers');
     fx.shape(frostedEmbers, {
-      name: 'embers', size, color: tinted ? 'primary' : 'bad', color2: tinted ? 'accent' : 'gold', color3: 'core', glow: 0.32,
+      name: 'embers', space: 'ground', facing: 'floor', pos: bedPos(0.035), size, color: tinted ? 'primary' : 'bad', color2: tinted ? 'accent' : 'gold', color3: 'core', glow: 0.32,
       p: { ...bed, pass: 1, heat, clock: (u: number) => 2.6 * u * TAU * flicker * (fx.reduced ? 0.28 : 1) },
     });
     const flat = fx.look.solid > 0;
     const coolDefault = flat && !fx.recoloured('ice');
     fx.shape(frostedEmbers, {
-      name: 'ice', size, color: coolDefault ? 'accent' : 'secondary',
+      name: 'ice', space: 'ground', facing: 'floor', pos: bedPos(0.11), size, color: coolDefault ? 'accent' : 'secondary',
       color2: coolDefault ? 'core' : 'primary', color3: flat ? 'accent' : 'core', p: { ...glaze, pass: 2 },
     });
-    fx.shape(frostedEmbers, { name: 'ferns', size, color: 'core', color2: flat ? 'accent' : 'primary', glow: 0.15, p: { ...glaze, pass: 3 } });
+    fx.shape(frostedEmbers, { name: 'ferns', space: 'ground', facing: 'floor', pos: bedPos(0.145), size, color: 'core', color2: flat ? 'accent' : 'primary', glow: 0.15, p: { ...glaze, pass: 3 } });
     fx.sound('sweep', { at: 0.16, volume: 0.22, pitch: 0.85 });
     fx.sound('sparkle', { at: freezeTime * 0.81, volume: 0.32, pitch: 1.32 });
   },

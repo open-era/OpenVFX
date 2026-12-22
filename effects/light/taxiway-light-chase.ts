@@ -67,9 +67,10 @@ function buildTaxiChase(fx: Fx<TaxiParams>, calm: boolean): void {
   const durMain = exitEnd;
   fx.shape(taxiwayTarmac, {
     name: 'tarmac',
+    space: 'ground',
     at: 0,
     dur: durMain,
-    pos: [0, 0],
+    pos: [0, 0, 0.01],
     size: [quadHalfW, quadHalfH],
     color: 'secondary',
     color2: 'accent',
@@ -88,9 +89,10 @@ function buildTaxiChase(fx: Fx<TaxiParams>, calm: boolean): void {
   // 2. Perspective light-spill pools shimmering inward across both damp taxiway shoulders + tracking host light.
   fx.shape(lampSpillPools, {
     name: 'pools',
+    space: 'ground',
     at: 0,
     dur: durMain,
-    pos: [0, 0],
+    pos: [0, 0, 0.025],
     size: [quadHalfW, quadHalfH],
     color: 'accent',
     color2: 'primary',
@@ -124,12 +126,13 @@ function buildTaxiChase(fx: Fx<TaxiParams>, calm: boolean): void {
   for (let side = -1; side <= 1; side += 2) {
     fx.ribbon({
       name: 'edgeLines',
+      space: 'ground',
       at: chaseStart,
       dur: exitEnd - chaseStart,
       path: (s, u) => {
         const t = chaseStart + u * (exitEnd - chaseStart);
         const openY = 1 - exitAt(t);
-        return [worldXAt(s), side * edgeYAt(s) * openY];
+        return [worldXAt(s), side * edgeYAt(s) * openY, 0.04];
       },
       head: (u) => {
         const t = chaseStart + u * (exitEnd - chaseStart);
@@ -158,9 +161,10 @@ function buildTaxiChase(fx: Fx<TaxiParams>, calm: boolean): void {
   // 4. Hero paired edge lamps switching on sequentially one pair at a time along both sides of the taxiway.
   fx.shape(taxiwayLampPairs, {
     name: 'lamps',
+    space: 'ground',
     at: 0,
     dur: durMain,
-    pos: [0, 0],
+    pos: [0, 0, 0.055],
     size: [quadHalfW, quadHalfH],
     color: 'primary',
     color2: 'secondary',
@@ -194,6 +198,7 @@ function buildTaxiChase(fx: Fx<TaxiParams>, calm: boolean): void {
     for (let side = -1; side <= 1; side += 2) {
       fx.sprites({
         name: 'flares',
+        space: 'ground',
         sprite: 'flare',
         at: pairAt,
         count: 1,
@@ -210,6 +215,7 @@ function buildTaxiChase(fx: Fx<TaxiParams>, calm: boolean): void {
         color: flareColors,
         alphaOver: flat ? fade(0, 0) : fade(0.06, 0.4),
         glow: soft ? 0.95 : 0,
+        depthOffset: 0.08,
       });
     }
   }
@@ -242,6 +248,7 @@ function buildTaxiChase(fx: Fx<TaxiParams>, calm: boolean): void {
 
         fx.sprites({
           name: 'mist',
+          space: 'ground',
           sprite: 'mote',
           at: segAt,
           emit: segEmit,
@@ -258,6 +265,7 @@ function buildTaxiChase(fx: Fx<TaxiParams>, calm: boolean): void {
           color: mistColors,
           alphaOver: mistAlphaOver,
           glow: soft ? 0.85 : 0,
+          depthOffset: (p) => 0.08 + p.r[3] * 0.24,
         });
       }
     }
@@ -385,6 +393,28 @@ export default defineEffect<TaxiParams>({
       params: { runLength: 3.7, laneWidth: 1.55, lampBrightness: 1.7, lineGlow: 1.6, mistMotes: 34, stepDelay: 1.35 },
       speed: 0.85,
     },
+    pyramidSteps: {
+      about: 'Two golden lamp pairs advance together up a steep stone stairway toward the top of a pyramid.',
+      colors: ['#ffb347', '#5b3719', '#3fd6c0', '#fff3cf'],
+      params: {
+        runLength: 3.45,
+        laneWidth: 1.4,
+        perspective: 0.84,
+        pairCount: 5,
+        stepDelay: 0.95,
+        lampBrightness: 1.6,
+        lineGlow: 0.8,
+        mistMotes: 0,
+      },
+      parts: {
+        tarmac: { rotation: Math.PI / 2 },
+        pools: { rotation: Math.PI / 2 },
+        lamps: { rotation: Math.PI / 2 },
+        edgeLines: { rotation: Math.PI / 2 },
+        flares: { rotation: Math.PI / 2 },
+      },
+      glow: 1.05,
+    },
     amberHold: {
       about: 'Rapid golden-amber runway clearance chase stepping quickly down a steep narrow corridor with no mist.',
       colors: ['#ffb732', '#6e320b', '#ffe17a', '#fff9e0'],
@@ -396,6 +426,20 @@ export default defineEffect<TaxiParams>({
       colors: ['#a694ff', '#2c2266', '#d4c4ff', '#ffffff'],
       params: { runLength: 2.3, laneWidth: 1.65, perspective: 0.25, pairCount: 5, stepDelay: 1.5, lampBrightness: 1.5 },
       parts: { tarmac: { off: true } },
+    },
+    heatMirage: {
+      about: 'Shimmering heat-mirage tarmac where the airfield lamps appear inverted as wobbling rows of reflection pools.',
+      colors: ['#8fe3ff', '#7a5a4a', '#ffd489', '#fff7e8'],
+      params: { runLength: 3.4, laneWidth: 1.45, pairCount: 9, stepDelay: 1.3, lampBrightness: 1.5, perspective: 0.68, lineGlow: 1.25, mistMotes: 38 },
+      parts: {
+        edgeLines: { off: true },
+        lamps: { size: 0.82, brightness: 0.85 },
+        pools: { size: 1.26, glow: 1.5, brightness: 1.08 },
+        flares: { size: 0.85, brightness: 1.05 },
+        tarmac: { brightness: 0.95 },
+      },
+      speed: 0.85,
+      glow: 1.2,
     },
   },
   build(fx) {

@@ -37,16 +37,26 @@ export default defineEffect({
     const lock = opening + 0.215;
     const scale = (u: number) => Math.sqrt(fx.intensity) * (1 - phase(u, 0.77, 0.975));
     const deploy = (u: number) => phase(u, 0.12 + opening * 0.35, lock);
-    fx.shape(airframe, {
-      name: 'aircraft', size: [u => 2.1*span*scale(u), u => 0.84*scale(u)],
-      pos: u => [0, 0.82*scale(u)], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { span },
-    });
-    fx.shape(noseGear, {
-      name: 'landingGear', size: [u => 0.78*scale(u), u => 1.35*scale(u)],
-      pos: u => [0, -0.25*scale(u)], color: 'core', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { tire, travel: u => travel * deploy(u) * (calm ? 0.82 : 1 + 0.05*(1-phase(u, lock, lock+0.08))) },
-    });
+    // Stack tight upright slices back-to-front so the airframe, landing gear and peeling doors read as solid 3D parts.
+    for (const dz of [-0.40, -0.32, -0.24, -0.16, -0.08, 0]) {
+      fx.shape(airframe, {
+        name: 'aircraft', facing: 'upright',
+        size: [u => 2.1*span*scale(u), u => 0.84*scale(u)],
+        pos: u => [0, 0.82*scale(u), dz*scale(u)],
+        color: dz < 0 ? 'secondary' : 'primary', color2: 'secondary', color3: dz < 0 ? 'secondary' : 'accent', glow: 0,
+        p: { span },
+      });
+    }
+    const gearTravel = (u: number) => travel * deploy(u) * (calm ? 0.82 : 1 + 0.05*(1-phase(u, lock, lock+0.08)));
+    for (const dz of [-0.22, -0.14, -0.06, 0.02, 0.08]) {
+      fx.shape(noseGear, {
+        name: 'landingGear', facing: 'upright',
+        size: [u => 0.78*scale(u), u => 1.35*scale(u)],
+        pos: u => [0, -0.25*scale(u), dz*scale(u)],
+        color: dz < 0.02 ? 'secondary' : 'core', color2: 'secondary', color3: dz < 0.02 ? 'secondary' : 'accent', glow: 0,
+        p: { tire, travel: gearTravel },
+      });
+    }
     // The upper end stays on its hinge until the leading edge has cleared the tire.
     for (const side of [-1, 1]) {
       const start = 0.095 + side * lag;
@@ -54,14 +64,17 @@ export default defineEffect({
       const loose = (u: number) => phase(u, start + opening*0.64, start + opening + 0.22);
       const tilt = (u: number) => angle * open(u) * (calm ? 0.64 : 1) + (calm ? 0 : 0.45*loose(u));
       const size = (u: number) => scale(u)*(1-phase(u, start + opening + 0.015, start + opening + 0.237));
-      fx.shape(gearDoor, {
-        name: side < 0 ? 'leftCover' : 'rightCover',
-        pos: u => [side * (0.303 + 0.661*Math.sin(tilt(u)) + spread*loose(u)*(calm ? 0.4 : 1))*scale(u),
-          (0.54 - 0.661*Math.cos(tilt(u)) - 0.54*loose(u))*scale(u)],
-        size: [u => 0.56*size(u), u => 0.755*size(u)], rot: u => side*tilt(u),
-        color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-        p: { side, turn: open, bolts: Math.round(bolts), bend: u => curl*Math.sin(Math.PI*open(u)) },
-      });
+      for (const dz of [0.14, 0.20]) {
+        fx.shape(gearDoor, {
+          name: side < 0 ? 'leftCover' : 'rightCover', facing: 'upright',
+          pos: u => [side * (0.303 + 0.661*Math.sin(tilt(u)) + spread*loose(u)*(calm ? 0.4 : 1))*scale(u),
+            (0.54 - 0.661*Math.cos(tilt(u)) - 0.54*loose(u))*scale(u),
+            (dz + 0.26*open(u) + 0.24*loose(u))*scale(u)],
+          size: [u => 0.56*size(u), u => 0.755*size(u)], rot: u => side*tilt(u),
+          color: dz < 0.20 ? 'secondary' : 'primary', color2: 'secondary', color3: dz < 0.20 ? 'secondary' : 'accent', glow: 0,
+          p: { side, turn: open, bolts: Math.round(bolts), bend: u => curl*Math.sin(Math.PI*open(u)) },
+        });
+      }
     }
     fx.sound('hit', { at: 0.095*fx.duration, volume: 0.3, pitch: 1.48 });
     fx.sound('hit', { at: lock*fx.duration, volume: 0.46, pitch: 0.72 });

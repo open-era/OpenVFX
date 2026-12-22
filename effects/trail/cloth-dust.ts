@@ -17,7 +17,7 @@ export default defineEffect({
   extent: 1.95,
   extentMax: 3.1,
   center: [-0.72, 0],
-  kind: 'spray',
+  kind: 'motes',
   objects: ['cloth'],
   params: {
     length: { default: 1.16, min: 0.76, max: 1.42, about: 'Half span of the fluttering fabric in units.' },
@@ -46,6 +46,12 @@ export default defineEffect({
       about: 'A broad crimson sash sheds a sparse scattering of hot embers in a slow flourish.',
       colors: ['#ef334b', '#781346', '#ffc365'], speed: 0.83,
       params: { length: 1.38, width: 0.42, count: 36, grain: 0.108, cycles: 1.2 },
+    },
+    dampEmbers: {
+      about: 'A soaked slate cloak snaps out a wide spurt of hot orange cinders from its wet hem.',
+      colors: ['#ff6a1f', '#8c1f0a', '#ffd98a'], speed: 0.9,
+      params: { length: 1.22, width: 0.28, sway: 0.16, cycles: 2.4, count: 40, speed: 3.2, spread: 0.6, grain: 0.105 },
+      parts: { cloth: { colors: ['#4a6166', '#26363a', '#8fb3ae'] }, glints: { colors: ['#ff8a2a', '#a3330c', '#ffd98a'], size: 0.82, density: 0.85 } },
     },
   },
   build(fx) { weave(fx, false); },

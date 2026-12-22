@@ -490,6 +490,20 @@ export default defineEffect({
       shake: 0,
       volume: 0.35,
     },
+    seawallSpill: {
+      about: 'A broad storm swell slams into a seawall, hooking a steep green crest that spills thick white spray and foam over the top.',
+      colors: ['#258c98', '#0a3542', '#b8efea'],
+      speed: 0.95,
+      glow: 0.95,
+      shake: 1.35,
+      params: { height: 3.95, width: 3.7, distance: 3.4, curl: 1.4, foam: 1.8, spray: 64, splash: 68, slide: 3.0 },
+      parts: {
+        foamLip: { size: 1.18, glow: 1.15, colors: '#e6faf7' },
+        foamSheet: { size: 1.25, colors: '#9fdde0' },
+        spray: { size: 1.22, density: 1.25, glow: 1.05, colors: '#f4fffd' },
+        splash: { size: 1.35, density: 1.3, glow: 1.05, offset: [0.35, 0], colors: '#f2fffc' },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

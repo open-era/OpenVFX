@@ -23,6 +23,7 @@ export default defineEffect({
     signet: { about: 'A small, quick vermilion seal with warm ivory initials.', scale: 0.8, speed: 1.3, colors: ['#e43829', '#711223', '#ffbc68', '#fff2d3'], params: { flow: 0.45, stagger: 0.15 } },
     molten: { about: 'An oversized pour of copper wax that spatters as the type sinks in.', colors: ['#ef7b29', '#7b2516', '#ffcb55', '#fff7ca'], params: { radius: 2.5, flow: 1.45, count: 22, travel: 0.8 } },
     porcelain: { about: 'Cool blue clay locks slowly into a round, finely pressed seal.', colors: ['#427bcc', '#172563', '#5de6dd', '#edffff'], params: { flow: 0.27, typeSize: 0.76, stagger: 0.55, count: 5 } },
+    trophyLift: { about: 'Glossy gold wax lifts a clean engraved inscription away in reverse, like a wax rubbing taken off a trophy plate.', colors: ['#e3ae3a', '#6a4012', '#ffe08a', '#fffbe8'], reverse: true, scale: 0.95, speed: 1.08, params: { flow: 0.55, travel: 0.84, typeSize: 0.9, stagger: 0.22, count: 9 } },
   },
   build(fx) {
     const { radius, flow, rim, typeSize, travel, stagger, count } = fx.p as Record<'radius' | 'flow' | 'rim' | 'typeSize' | 'travel' | 'stagger' | 'count', number>;

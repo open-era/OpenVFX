@@ -34,7 +34,7 @@ export default defineEffect({
   id: 'water.submerged-disc',
   title: 'Rippling underwater disc',
   category: 'water',
-  kind: 'glow',
+  kind: 'lightcast',
   objects: [],
   use: 'Place at the centre of a shallow pool to cast a pale round patch of light on the bottom beneath moving water.',
   find: {
@@ -56,6 +56,7 @@ export default defineEffect({
     moonPool: { about: 'A wide, still pool with silvery moonlight and broad slow reflections.', colors: ['#87bde3', '#435b9e', '#acdeff', '#f2ffff'], speed: 0.55, params: { radius: 1.56, tilt: 0.98, bands: 2.5, distortion: 0.35 } },
     reef: { about: 'A close patch of turquoise light trembling over a shallow reef.', colors: ['#2adbc9', '#15658e', '#abfcca', '#fffee5'], speed: 1.35, params: { radius: 0.94, bands: 6.6, distortion: 1.4, current: 0.68 } },
     lowSun: { about: 'A foreshortened gold reflection for a pool seen from the bank at sunset.', colors: ['#ffb060', '#b45873', '#ffe48b', '#fff9da'], params: { tilt: 0.54, rim: 0.071, reach: 0.27, bands: 3.3 } },
+    coralMirror: { about: 'A glowing coral reef mirrored across a still surface in rose, teal and gold.', colors: ['#ff5a5f', '#0a9396', '#ffd447', '#ffb3a7'], speed: 0.8, glow: 1.15, params: { radius: 1.38, tilt: 0.66, distortion: 0.78, bands: 5.4, rim: 0.062, reach: 0.26, current: 0.22 } },
   },
   build: surface(false),
   reduced: surface(true),

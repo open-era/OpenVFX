@@ -15,7 +15,7 @@ export default defineEffect({
     zh: ['贝壳渐暗沉入苔藓', '发光扇贝被青苔掩埋', '贝壳微光熄灭', '苔藓合拢'],
   },
   timing: 'once', duration, center: [0, 0.4], extent: 1.86, extentMax: 2.38,
-  events: ['hit.light'], elemental: true, kind: 'glow', objects: ['shell', 'moss', 'tufts'],
+  events: ['hit.light'], elemental: true, kind: 'glow', objects: ['moss', 'shell', 'tufts'],
   params: {
     radius: { default: 1.04, min: 0.78, max: 1.24, about: 'Half size of the shell before it submerges.' },
     ribs: { default: 9, min: 5, max: 13, about: 'Number of pearly flutes on the shell.' },
@@ -33,6 +33,14 @@ export default defineEffect({
       colors: ['#569ccf', '#332163', '#66e9ff', '#fbffff'], params: { afterglow: 1, count: 29, loft: 1.9, buds: 16 } },
     husk: { about: 'A small dry shell goes dark immediately and slips between large tufts.',
       scale: 0.8, params: { radius: 0.8, settle: 0.94, afterglow: 0.38, count: 7, buds: 7, ribs: 6 } },
+    rainbowPearl: { about: 'A gold, pink and aqua rainbow sheen fades from the fluted shell to a plain pearl surface before it sinks.',
+      colors: { primary: '#3f7f66', good: '#3f7f66', secondary: '#1c4a3c', accent: '#d9b8ff', core: '#fff2c4' },
+      parts: {
+        shell: { colors: { accent: '#ff4fb8', secondary: '#ffdf9e', core: '#26ccff' }, saturation: 1.3 },
+        halo: { colors: { core: '#ffe9a0', accent: '#b89cff' } },
+        spores: { colors: { accent: '#ffcff2', core: '#fff6d4', primary: '#b7f0ff' } },
+      },
+      params: { radius: 1.16, ribs: 11, width: 1.95, buds: 15, settle: 1.55, afterglow: 0.88, count: 24, loft: 1.5 } },
   },
   build(fx) {
     const { radius, ribs, width, buds, settle, afterglow, count, loft } = fx.p as Record<

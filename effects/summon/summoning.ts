@@ -19,6 +19,8 @@ export default defineEffect({
   id: 'summon.summoning',
   title: 'Summoning Circles and Familiars',
   category: 'summon',
+  kind: 'pathpulse',
+  objects: [],
   use: 'A thin trail laid in a loop on the floor catches at one point; flames race both ways round it and meet in a brief white flare. Place it at the middle of a summoning circle, a tray or an altar.',
   find: {
     en: ['spilled line ignites', 'fuse ring', 'summoning circle ignite', 'fire ring lights', 'flame races around circle', 'spirit trail burns', 'ritual ring catches fire', 'flame meets itself'],
@@ -48,6 +50,7 @@ export default defineEffect({
     spirit: { about: 'A cold spirit fire: pale blue flames with a lingering glow and a shower of sparks.', colors: ['#8fe8ff', '#2f6bff', '#e6fbff'], params: { emberTime: 0.9, sparks: 40, flames: 55 } },
     witchfire: { about: 'A sickly green fire with low licks and a flare that stands very tall.', colors: ['#7dff6a', '#0b8f3a', '#d9ffb8'], params: { flameHeight: 0.4, flareHeight: 3.2, flames: 20 } },
     bare: { about: 'Only the burning trail and its flare: no flame tongues, no ring shock and no sparks.', parts: { flames: { off: true }, shock: { off: true }, sparks: { off: true } } },
+    healing: { about: 'A gentle emerald and gold healing circle: a thick soft ring of light lingers on the floor with a low warm glow, a modest flare and a few drifting sparks.', colors: ['#63f29a', '#1f9e6b', '#ffe9a0'], glow: 1.6, params: { loopSize: 1.7, raceTime: 1.05, lineWidth: 0.24, flameHeight: 0.45, flareHeight: 1.7, flames: 26, sparks: 16, emberTime: 0.85 } },
   },
   source: 'summoning/spilled-line-ignition',
   build(fx) {

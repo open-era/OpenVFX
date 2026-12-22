@@ -251,6 +251,13 @@ export default defineEffect({
       about: 'A grand entrance: a huge tall tear with a wide eye, violent crackle, heavy plume of smoke and strong shake.',
       params: { height: 2.1, width: 0.62, crackle: 34, smoke: 22, drift: 1.4 }, shake: 2,
     },
+    paper: {
+      about: 'A jagged glowing rip torn through parchment: deep ragged teeth, a bright hot edge, and flecks of paper dust instead of smoke.',
+      colors: ['#ffe6a0', '#e8d3a6', '#ffa63d'],
+      glow: 1.25,
+      params: { height: 1.05, width: 0.26, jag: 2, rim: 1.5, wisps: 16, crackle: 8, smoke: 0 },
+      parts: { wisps: { size: 1.4, colors: '#f6eed9' } },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -63,26 +63,55 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return flat && v < 0.55 ? 0 : v;
   };
 
-  // ---- 1. Curved overlapping brass shutter leaves ----
+  // ---- 1. Recessed machined lens barrel body behind the blades (strict back-to-front painter's order) ----
+  const rimW = 0.062 * barrelW * Math.sqrt(chunk);
+  const barrelP = {
+    radius: RIM_R,
+    width: (u: number) => rimW * flatRimScale(u),
+    glow: glowAmt,
+    sweep: calm ? 0.15 : (u: number) => shut(u) * 0.65 + u * 0.35,
+    notches: blades,
+  };
+  const barrelSize = (u: number) => quad * (flat ? (0.95 + 0.05 * flatRimScale(u)) : 1);
+  for (const dz of [-0.24, -0.12] as const) {
+    fx.shape(barrelRim, {
+      name: 'rim', dur: DURATION * 0.94,
+      pos: [0, 0, dz * R], facing: 'upright', size: barrelSize,
+      color: 'secondary', color2: 'primary', color3: 'secondary',
+      glow: soft ? 0.18 : 0,
+      alpha: flat ? 1 : keys([0, 0], [0.08, 0.52], [0.86, 0.52], [0.95, 0]),
+      p: { ...barrelP, glow: glowAmt * 0.45 },
+    });
+  }
+
+  // ---- 2. Curved overlapping brass shutter leaves (two upright layers for plate thickness) ----
+  const bladeP = {
+    blades,
+    aperture: apertureCurve,
+    outer: OUTER,
+    curve,
+    spin: spinCurve,
+    glow: glowAmt,
+  };
   fx.shape(shutterBlades, {
-    name: 'blades', dur: DURATION * 0.94, size: quad,
+    name: 'blades', dur: DURATION * 0.94, pos: [0, 0, -0.07 * R], facing: 'upright', size: quad,
+    color: 'secondary', color2: 'secondary', color3: 'primary',
+    glow: 0,
+    alpha: flat ? 1 : keys([0, 0], [0.06, 0.86], [0.88, 0.86], [1, 0]),
+    p: { ...bladeP, glow: glowAmt * 0.35 },
+  });
+  fx.shape(shutterBlades, {
+    name: 'blades', dur: DURATION * 0.94, pos: [0, 0, 0], facing: 'upright', size: quad,
     color: 'secondary', color2: 'primary', color3: 'accent',
     glow: soft ? 0.24 : 0,
     alpha: flat ? 1 : keys([0, 0], [0.06, 0.98], [0.88, 0.98], [1, 0]),
-    p: {
-      blades,
-      aperture: apertureCurve,
-      outer: OUTER,
-      curve,
-      spin: spinCurve,
-      glow: glowAmt,
-    },
+    p: bladeP,
   });
 
-  // ---- 2. Glowing polygonal aperture edge framing the shrinking hexagon of light ----
+  // ---- 3. Glowing polygonal aperture edge framing the shrinking hexagon of light ----
   const apWidthBase = (0.038 + 0.015 * glowAmt) * Math.sqrt(chunk);
   fx.shape(apertureGlow, {
-    name: 'aperture', dur: DURATION * 0.94, size: quad,
+    name: 'aperture', dur: DURATION * 0.94, pos: [0, 0, 0.05 * R], facing: 'upright', size: quad,
     color: 'accent', color2: 'core', color3: 'primary',
     glow: soft ? 0.95 : 0.15,
     alpha: flat ? 1 : keys([0, 0], [0.1, 0.95], [0.86, 0.95], [1, 0]),
@@ -102,32 +131,33 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // ---- 3. Machined circular lens barrel rim catching warm light as leaves swing past ----
-  const rimW = 0.062 * barrelW * Math.sqrt(chunk);
+  // ---- 4. Front machined circular lens barrel rings catching warm light as leaves swing past ----
   fx.shape(barrelRim, {
     name: 'rim', dur: DURATION * 0.94,
-    size: (u) => quad * (flat ? (0.95 + 0.05 * flatRimScale(u)) : 1),
+    pos: [0, 0, 0.04 * R], facing: 'upright', size: barrelSize,
+    color: 'primary', color2: 'primary', color3: 'accent',
+    glow: soft ? 0.22 : 0,
+    alpha: flat ? 1 : keys([0, 0], [0.08, 0.56], [0.86, 0.56], [0.95, 0]),
+    p: { ...barrelP, glow: glowAmt * 0.55 },
+  });
+  fx.shape(barrelRim, {
+    name: 'rim', dur: DURATION * 0.94,
+    pos: [0, 0, 0.14 * R], facing: 'upright', size: barrelSize,
     color: 'primary', color2: 'core', color3: 'accent',
     glow: soft ? 0.65 : 0.08,
     alpha: flat ? 1 : frameEnv,
-    p: {
-      radius: RIM_R,
-      width: (u) => rimW * flatRimScale(u),
-      glow: glowAmt,
-      sweep: calm ? 0.15 : (u) => shut(u) * 0.65 + u * 0.35,
-      notches: blades,
-    },
+    p: barrelP,
   });
 
-  // ---- 4. Twin warm rim-catchlight sheen ribbons sweeping along the lens barrel as blades pass ----
+  // ---- 5. Twin warm rim-catchlight sheen ribbons sweeping along the front lens barrel lip ----
   const sheenW = (0.054 + 0.026 * glowAmt) * Math.sqrt(barrelW) * Math.sqrt(chunk);
   for (let side = 0; side < 2; side += 1) {
     const startA = baseAngle + side * Math.PI + 0.35;
     fx.ribbon({
       name: 'sheen', dur: DURATION * 0.9,
-      path: (s, u) => {
+      path: (s, u): [number, number, number] => {
         const sweepA = startA + (calm ? 0.25 : shut(u) * 1.75) + (s - 0.5) * 1.15;
-        return [Math.cos(sweepA) * R * 0.99, Math.sin(sweepA) * R * 0.99];
+        return [Math.cos(sweepA) * R * 0.99, Math.sin(sweepA) * R * 0.99, 0.17 * R];
       },
       head: (u) => clamp01(ease.out(Math.min(1, u * 2.2))),
       tail: (u) => (u < 0.54 ? 0 : ease.in(clamp01((u - 0.54) / 0.42))),
@@ -140,7 +170,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   }
 
-  // ---- 5. Fine lens-hood grit and metallic glints puffed loose as the leaves snap shut and open ----
+  // ---- 6. Fine lens-hood grit and metallic glints puffed loose as the leaves snap shut and open ----
   if (dustCount > 0) {
     // Glint motes catching the warm aperture light as the blades swing inward.
     fx.sprites({
@@ -152,6 +182,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sizeOver: pix ? keys([0, 0.45], [0.2, 1], [0.74, 0.7], [1, 0]) : bump(0.32),
       alphaOver: pix ? undefined : fade(0.1, 0.42),
       color: ['core', 'accent', 'primary'], glow: soft ? 0.9 : 0.1,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.72 * R + 0.1 * R,
     });
     // Fine metallic grit puffs shaken off the barrel leaves when they reopen.
     fx.sprites({
@@ -162,6 +193,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sizeOver: pix ? keys([0, 0.5], [0.2, 1], [0.75, 0.65], [1, 0]) : fall(0.35),
       alphaOver: pix ? undefined : fall(0.45),
       color: ['secondary', 'primary', 'accent'], glow: soft ? 0.75 : 0,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.68 * R + 0.08 * R,
     });
   }
 
@@ -185,6 +217,7 @@ export default defineEffect({
   id: 'screen.shutter-blink-lid-frames',
   title: 'Shutter Blink Lid Frames',
   category: 'screen',
+  kind: 'orbit',
   objects: ['blades', 'rim'],
   source: 'shutter-blink-lid-frames/brass-lensbarrel-leaf-close',
   use: 'Curved mechanical shutter leaves swing inward inside a lens barrel to a glowing polygonal pinhole and swing back out, for camera snapshots or blinking lens frames.',

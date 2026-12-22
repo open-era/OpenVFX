@@ -6,12 +6,14 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (x: number) => { const t = clamp(x); return t * t * (3 - 2 * t); };
 const wave = (s: number, turns: number, strand: number) => TAU * (s * turns + strand / 3);
 
-// The three threads trace a figure eight in cross-section. Pinch only the
+// The three threads trace a figure eight in cross-section in real 3D depth. Pinch only the
 // receding half at each crossing so a thread alternates over, then under.
 function thread(s: number, radius: number, weave: number, turns: number, strand: number, start: number) {
   const a = start - TAU * s;
-  const r = radius * (1 + weave * Math.sin(wave(s, turns, strand)));
-  return [r * Math.cos(a), r * Math.sin(a)] as const;
+  const w = wave(s, turns, strand);
+  const r = radius * (1 + weave * Math.sin(w));
+  const z = radius * weave * 1.15 * Math.sin(2 * w);
+  return [r * Math.cos(a), r * Math.sin(a), z] as const;
 }
 function crossing(s: number, turns: number, strand: number) {
   const depth = Math.sin(2 * wave(s, turns, strand));
@@ -76,6 +78,7 @@ export default defineEffect({
       size: u => r * glint * 1.25 * (1 - smooth((u - 0.1) / 0.85)), color: fx.recoloured('knot') ? 'primary' : 'gold', color2: 'core',
       p: { spikes: 4, sharp: 1.8, inner: 0.24, jitter: 0 }, glow: 0.8 });
     fx.sprites({ name: 'sparks', at: bindTime, emit: 0.15, count: sparks * fx.intensity, from: { shape: 'ring', r },
+      depthOffset: (p) => (p.r[3] - 0.5) * 2.4 * r * weave,
       sprite: 'mote', life: [0.28, 0.52], speed: [0.65 * k, 1.7 * k], drag: 2.4,
       size: flat ? [0.028 * k, 0.061 * k] : [0.055 * k, 0.115 * k],
       sizeOver: u => 1 - smooth((u - 0.06) / 0.9), color: fx.recoloured('sparks') ? ['core', 'accent', 'primary'] : ['core', 'gold'], glow: 0.9 });

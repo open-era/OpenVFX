@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fade, fall, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { cardFanBracket, saveLedgerCard } from '../../shapes/ui-save-slot-card-stack.ts';
 
 type Params =
@@ -75,9 +75,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   fx.shape(cardFanBracket, {
     name: 'halo',
+    facing: 'upright',
     at: 0.02,
     dur: 1.24,
-    pos: [0, bracketY],
+    pos: [0, bracketY, -0.22 * scale],
     size: [bracketScaleX, bracketScaleY],
     color: 'accent',
     color2: 'core',
@@ -101,10 +102,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
         name: 'arcSweep',
         at: 0.04,
         dur: ribDur,
-        path: (s: number): Vec2 => {
+        path: (s: number): Vec3 => {
           const offset = dir * s * maxOff;
           const pose = fanPose(offset, maxOff, gap, fanAngle, arcLift, 1);
-          return [pose.x, pose.y + ch * 0.92 + 0.06];
+          return [pose.x, pose.y + ch * 0.92 + 0.06, (0.28 - Math.abs(offset) * 0.22) * scale];
         },
         head: (u) => ease.outCubic(Math.min(1, u * 1.45)),
         tail: (u) => ease.in(Math.max(0, (u - 0.22) / 0.78)),
@@ -161,14 +162,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     const alphaCurve = flat ? 1 : keys([0, 0.75], [0.06, 1], [0.76, 1], [1, 0]);
 
+    const norm = maxOff > 0 ? offset / maxOff : 0;
+    const zCard = (0.26 - rank * 0.22) * scale;
     fx.shape(saveLedgerCard, {
       name: isFront ? 'frontCard' : 'stackCards',
+      facing: [norm * 0.34, 0.04, 0.94],
       at: 0,
       dur: cardDur,
       pos: (u) => {
         const p = progress(u);
         const pose = fanPose(offset, maxOff, gap, fanAngle, arcLift, p);
-        return [pose.x, pose.y + (isFront ? 0.07 * scale * p : 0)];
+        return [pose.x, pose.y + (isFront ? 0.07 * scale * p : 0), zCard];
       },
       size: [(u) => cw * cardScaleAt(u), (u) => ch * cardScaleAt(u)],
       rot: (u) => fanPose(offset, maxOff, gap, fanAngle, arcLift, progress(u)).rot,
@@ -198,6 +202,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: Math.min(0.3, spreadDur * 0.62),
       life: [0.34, 0.56],
       from: { shape: 'box', w: spanW, h: 0.32 * scale, at: [0, arcLift * 0.65 + ch * 0.78] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.72 * scale,
       dir: UP,
       spread: 0.9,
       speed: [calm ? 0.45 : 0.95, calm ? 0.9 : 1.75],
@@ -224,6 +229,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: Math.min(0.28, spreadDur * 0.55),
       life: [0.42, 0.68],
       from: { shape: 'line', from: [-spanW * 0.5, -0.35 * scale], to: [spanW * 0.5, -0.35 * scale] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.78 * scale,
       dir: UP,
       spread: 1.7,
       speed: [calm ? 0.5 : 1.0, calm ? 1.0 : 1.9],
@@ -377,6 +383,33 @@ export default defineEffect({
       about: 'Small, neat low-arc save card spread scaled down for a compact corner HUD drawer.',
       params: { cardScale: 0.68, cardGap: 0.34, arcLift: 0.18, glints: 6, dust: 4 },
       volume: 0.7,
+    },
+    noteSlip: {
+      about: 'Plain cream paper notes stay nearly upright in a tight overlapping pile and slip apart slowly with the front note lifting free.',
+      colors: { primary: '#f5ecd4', accent: '#ece2c6', core: '#e9dec2', secondary: '#efe5cc' },
+      params: {
+        cardCount: 5, cardGap: 0.4, fanAngle: 0.12, arcLift: 0.08,
+        cardScale: 1.05, spreadSpeed: 0.7, glints: 0, dust: 0,
+      },
+      parts: {
+        halo: { off: true },
+        arcSweep: { off: true },
+        glints: { off: true },
+        dust: { off: true },
+        light: { off: true },
+        frontCard: { offset: [0, 0.14] },
+      },
+      glow: 0.4,
+      volume: 0.5,
+    },
+    queueSlots: {
+      about: 'Six upright ledger cards slide quickly out of the squared deck into a rigid, evenly spaced row of queue positions above a flat ticked slot guide.',
+      colors: ['#5cc8ff', '#16264f', '#ffcf5c'],
+      params: {
+        cardCount: 6, fanAngle: 0.12, arcLift: 0.08, cardGap: 0.76,
+        cardScale: 0.86, spreadSpeed: 1.15, glints: 10, dust: 6,
+      },
+      parts: { arcSweep: { off: true }, halo: { size: 1.12, glow: 1.15 } },
     },
   },
   build(fx) {

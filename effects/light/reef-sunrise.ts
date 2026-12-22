@@ -16,26 +16,30 @@ function sunrise(fx: Builder, calm: boolean) {
     return 2.65 * k * t * t * (3 - 2 * t);
   };
   const common = {
+    facing: 'upright' as const,
     dur: 4.2, size, glow: 0,
     p: { count: Math.round(count), height, foliage, spread, rays: Math.round(rays), sun, ripples,
       phase, drift: (u: number) => (calm ? 0.18 : 1) * u },
   };
+  // Layer the sunrise diorama in Z from distant horizon disc to thick foreground coral fans.
   fx.shape(reefDawn, {
-    ...common, name: 'sun', color: 'gold', color2: 'primary', color3: 'core',
+    ...common, pos: u => [0, 0, -0.22 * size(u)], name: 'sun', color: 'gold', color2: 'primary', color3: 'core',
     p: { ...common.p, layer: 0 },
   });
   fx.shape(reefDawn, {
-    ...common, name: 'shafts', color: 'gold', color2: 'accent', color3: 'core',
+    ...common, pos: u => [0, 0, -0.08 * size(u)], name: 'shafts', color: 'gold', color2: 'accent', color3: 'core',
     p: { ...common.p, layer: 1 },
   });
   fx.shape(reefDawn, {
-    ...common, name: 'ripples', color: 'accent', color2: 'secondary', color3: 'core',
+    ...common, pos: u => [0, 0, -0.02 * size(u)], name: 'ripples', color: 'accent', color2: 'secondary', color3: 'core',
     p: { ...common.p, layer: 2 },
   });
-  fx.shape(reefDawn, {
-    ...common, name: 'grove', color: 'secondary', color2: 'primary', color3: 'gold',
-    p: { ...common.p, layer: 3 },
-  });
+  for (const z of [0.02, 0.042, 0.064, 0.086, 0.108]) {
+    fx.shape(reefDawn, {
+      ...common, pos: u => [0, 0, z * size(u)], name: 'grove', color: 'secondary', color2: 'primary', color3: 'gold',
+      p: { ...common.p, layer: 3 },
+    });
+  }
   fx.sound('sweep', { at: 0.38 });
 }
 

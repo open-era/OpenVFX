@@ -25,17 +25,19 @@ function icing(fx: Fx<Measure>, calm: boolean) {
     gap: p.gap / span, gloss: p.gloss, sweep,
   };
 
-  for (const [layer, name, c0, c1, c2] of [
-    [0, 'sheet', 'primary', 'secondary', 'accent'],
-    [1, 'curl', 'accent', 'secondary', 'core'],
-    [2, 'glaze', 'core', 'primary', 'accent'],
-  ] as const) {
+  const emit = (layer: number, name: string, c0: 'primary' | 'accent' | 'core', c1: 'secondary' | 'primary', c2: 'accent' | 'core', zf: number) => {
     fx.shape(icingSheet, {
-      name, dur: fx.duration, rot: tilt, size: [sizeX, sizeY],
+      name, dur: fx.duration, rot: tilt, facing: 'upright',
+      pos: u => [0, 0, zf * sizeX(u)],
+      size: [sizeX, sizeY],
       color: c0, color2: c1, color3: c2, glow: 0,
       p: { ...shared, layer, curl: u => curlAt(u) / span },
     });
-  }
+  };
+  // Back-to-front slab slices give the fondant real thickness, curled lips roll outward, and glaze rides on top.
+  for (const zf of [-0.10, -0.05, 0, 0.05, 0.10]) emit(0, 'sheet', 'primary', 'secondary', 'accent', zf);
+  for (const zf of [0.125, 0.155, 0.185]) emit(1, 'curl', 'accent', 'secondary', 'core', zf);
+  emit(2, 'glaze', 'core', 'primary', 'accent', 0.118);
 
   // Crumbs and torn nibs of icing pop out along the tear as the split passes each row.
   if (p.crumbs > 0) {
@@ -53,6 +55,7 @@ function icing(fx: Fx<Measure>, calm: boolean) {
           from: { shape: 'line', from: [(xUv - 0.04) * span, yUv * span * aspect], to: [(xUv + 0.04) * span, yUv * span * aspect] },
           dir: Math.PI / 2, spread: 2.3,
           life: [life * 0.6, life], speed: [0.9 * k, 2.2 * k], gravity: 5, drag: 2.4,
+          depthOffset: p => (p.r[3] - 0.35) * 0.65 * k * (0.3 + 0.7 * p.u),
           size: [p.crumbSize * 0.45 * k, p.crumbSize * 1.1 * k], aspect: [1, 1.65],
           rot: [0, 6.283], spin: [-5.5, 5.5], color: ['core', 'primary', 'accent', 'secondary'],
           sizeOver: keys([0, 0.3], [0.12, 1], [0.62, 0.9], [1, 0]), glow: 0.2,

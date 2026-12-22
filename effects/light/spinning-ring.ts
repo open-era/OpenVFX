@@ -13,18 +13,22 @@ function spin(fx: Builder, calm: boolean) {
     return calm ? 0.08 * Math.sin(phase) : phase + surge * Math.sin(phase);
   };
   const band = {
-    size: r * 1.65, dur: 2, close,
+    size: r * 1.65, dur: 2, close, facing: 'upright',
     color: 'primary', color2: 'secondary', color3: 'core',
   } as const;
   const p = { width, count: Math.round(count), reach, flare, turn: rot };
-  fx.shape(spinningFilament, { ...band, name: 'rim', glow: 0.42, p: { ...p, layer: 0 } });
-  fx.shape(spinningFilament, { ...band, name: 'sweeps', glow: 0.54, p: { ...p, layer: 1 } });
+  if (fx.look.solid <= 0) {
+    fx.shape(spinningFilament, { ...band, name: 'rim', pos: [0, 0, -0.12], alpha: 0.45, glow: 0.34, p: { ...p, layer: 0 } });
+  }
+  fx.shape(spinningFilament, { ...band, name: 'rim', pos: [0, 0, 0], glow: 0.42, p: { ...p, layer: 0 } });
+  fx.shape(spinningFilament, { ...band, name: 'sweeps', pos: [0, 0, 0.06], glow: 0.54, p: { ...p, layer: 1 } });
   fx.shape(spinningFilament, {
-    ...band, name: 'glint', color: 'core', color2: 'primary', glow: 0.8,
+    ...band, name: 'glint', pos: [0, 0, 0.1], color: 'core', color2: 'primary', glow: 0.8,
     p: { ...p, layer: 2, flare: u => flare * (1 + (calm ? 0.04 : 0.18) * Math.sin(4 * Math.PI * u)) },
   });
   fx.sprites({
     name: 'sparks', sprite: 'spark', rate: sparks * fx.intensity, from: { shape: 'ring', r },
+    depthOffset: (pt) => (pt.r[3] - 0.5) * 0.55,
     life: [0.22, 0.5], speed: [r * 0.62, r * 1.35], spread: 0.75, drag: 1.35,
     gravity: 0.8 * k, size: [0.045 * r, 0.074 * r], aspect: [1.5, 3.1],
     sizeOver: fall(0.18), color: ['core', 'primary', 'secondary'], glow: 0.85,

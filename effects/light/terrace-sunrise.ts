@@ -15,10 +15,10 @@ function morning(calm: boolean) {
     const front = (u: number) => calm ? 1.34 + 0.15 * u : 1.84 * progress(u) - 0.22;
     const p = { rows: Math.round(count), depth, bend, x, phase, rise, front, sun, breadth };
     const warm = (part: string) => fx.recoloured(part) || fx.look.element ? 'primary' : 'gold';
-    fx.shape(terraceSunrise, { name: 'rays', size, color: 'accent', color2: warm('rays'), glow: 0.56, p: { ...p, pass: 1 } });
-    fx.shape(terraceSunrise, { name: 'sun', size, color: warm('sun'), color2: 'core', glow: 0.34, p: { ...p, pass: 0 } });
-    fx.shape(terraceSunrise, { name: 'terraces', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, pass: 2 } });
-    fx.shape(terraceSunrise, { name: 'bands', size, color: warm('bands'), color2: 'accent', color3: 'core', glow: 0.32, p: { ...p, pass: 3 } });
+    fx.shape(terraceSunrise, { name: 'rays', size, facing: 'upright', pos: [0, 0, -0.46], color: 'accent', color2: warm('rays'), glow: 0.56, p: { ...p, pass: 1 } });
+    fx.shape(terraceSunrise, { name: 'sun', size, facing: 'upright', pos: [0, 0, -0.34], color: warm('sun'), color2: 'core', glow: 0.34, p: { ...p, pass: 0 } });
+    fx.shape(terraceSunrise, { name: 'terraces', size, facing: 'upright', pos: [0, 0, 0], color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { ...p, pass: 2 } });
+    fx.shape(terraceSunrise, { name: 'bands', size, facing: 'upright', pos: [0, 0, 0.08], color: warm('bands'), color2: 'accent', color3: 'core', glow: 0.32, p: { ...p, pass: 3 } });
     fx.sound('rise', { at: 0.12, volume: 0.3 });
     fx.sound('sparkle', { at: fx.duration * (0.06 + 0.3 / pace), volume: 0.18 });
   };
@@ -49,6 +49,8 @@ export default defineEffect({
     orange: { about: 'Wide orange sunrise bands reflect in the paddies over russet banks.', colors: ['#ff871f', '#6b2840', '#ffbe52', '#fff4c0'], params: { breadth: 0.61, sun: 0.26 } },
     highlands: { about: 'Seven narrow winding terraces catch a slow pink dawn high in the mountains.', colors: ['#ff9892', '#3e3866', '#dd6c98', '#ffefce'], params: { count: 7, bend: 1.28, sun: 0.17, breadth: 0.36, pace: 0.87 } },
     reflections: { about: 'Three shallow bands sweep quickly across existing scenery without drawing the banks or sun.', objects: false, parts: { sun: { off: true }, rays: { off: true } }, params: { count: 3, depth: 0.74, pace: 1.5, bend: 0.5 } },
+    quarrySteps: { about: 'Pale dawn light climbs down straight slate quarry benches, lighting each rock shelf in turn.', colors: ['#e6b072', '#3f4d5c', '#9cc8e6', '#fff6e0'], params: { count: 5, bend: 0.36, depth: 1.04, breadth: 0.56, sun: 0.16, pace: 1.5 } },
+    copperDawn: { about: 'A cold blue terraced hillside turns copper as sunrise light floods down each flooded step.', colors: ['#c97233', '#3a7fe8', '#ffa55a', '#ffe9c2'], params: { count: 6, bend: 0.95, depth: 1.04, breadth: 0.68, sun: 0.25, pace: 1.4 } },
   },
   build: morning(false),
   reduced: morning(true),

@@ -20,7 +20,7 @@ export default defineEffect({
   duration: 3.6,
   extent: 3.35,
   extentMax: 4.35,
-  kind: 'vapour',
+  kind: 'fog',
   objects: ['rope'],
   params: {
     span: { default: 3.1, min: 2.15, max: 4, about: 'Half the span of the rope and its fog bank.' },
@@ -36,6 +36,8 @@ export default defineEffect({
     harbour: { about: 'A heavy salt-stained hawser vanishes slowly under a low blue haze.', params: { gauge: 0.23, sag: 1.23, turns: 13, height: 1.25, crossing: 0.67 }, colors: ['#92c9db', '#374760', '#dc9757'], speed: 0.82 },
     ridge: { about: 'Fast white mountain mist overtakes a taut narrow guide line.', params: { gauge: 0.11, sag: 0.29, span: 3.75, drift: 2.45, crossing: 0.42 }, colors: ['#a2c7ca', '#50667d', '#ed764b'], speed: 1.32 },
     bog: { about: 'Tall curling marsh vapour swallows a short loose line.', params: { span: 2.3, height: 2.1, curl: 1.28, sag: 1.32, turns: 11 }, colors: ['#76b39b', '#285567', '#e5bc64'] },
+    wellRope: { about: 'Cold damp vapour coils down a heavy draw rope hanging into a well.', params: { span: 2.55, sag: 0.24, gauge: 0.22, turns: 12, height: 1.5, curl: 1.3, crossing: 0.68, drift: 2.55 }, colors: ['#a9c6c9', '#263640', '#d9b071'], speed: 0.84, parts: { haze: { rotation: Math.PI / 2 }, rope: { rotation: Math.PI / 2 }, bank: { rotation: Math.PI / 2 }, wisps: { rotation: Math.PI / 2 } } },
+    glowReveal: { about: 'A bright golden rope emerges glowing as the cool mist rolls back and clears away from it.', params: { gauge: 0.19, sag: 0.78, turns: 16, crossing: 0.62 }, colors: ['#8fb8cc', '#2f4257', '#cfe4ef'], speed: 0.88, reverse: true, parts: { rope: { colors: ['#e8962b', '#ffd45e', '#fff3c2'], brightness: 1.15, saturation: 1.2 } } },
   },
   build(fx) {
     const { span, sag, gauge, turns, height, curl, crossing, drift } = fx.p as Record<'span' | 'sag' | 'gauge' | 'turns' | 'height' | 'curl' | 'crossing' | 'drift', number>;

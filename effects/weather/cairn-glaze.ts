@@ -1,4 +1,5 @@
 import { clamp01, defineEffect, ease, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { cairnGlaze } from '../../shapes/cairn-glaze.ts';
 
 type Drop = { x: number; y: number; vx: number; vy: number; size: number; hit: number };
@@ -50,14 +51,26 @@ export default defineEffect({
       const grain = fx.rand.range(1, 27);
       const start = 0.095 + (3 - i) * 0.034;
       const cover = (u: number) => thickness * ease.out(clamp01((u - start) / freeze));
+      // Each stone stands as a turned plate in space: yawed and leaning back a little, with the ice sheet
+      // riding just proud of its face, so the pile reads in depth from any camera angle. Flat hosts ignore
+      // the third coordinate and the facing and keep the original drawn pile unchanged.
+      const yaw = -0.20 + 0.07 * ((i - 1.5) / 1.5) + 0.14 * Math.sin(grain);
+      const pitch = 0.14 + 0.07 * Math.cos(grain * 1.7) + 0.03 * ((i - 1.5) / 1.5);
+      const cosP = Math.cos(pitch);
+      const facing: Vec3 = [Math.sin(yaw) * cosP, Math.sin(pitch), Math.cos(yaw) * cosP];
+      const depth = 0.15 * Math.sin(grain * 2.3) + 0.08 * ((i - 1.5) / 1.5);
+      const iceDepth = depth + 0.032;
       const geometry = {
         dur: fx.duration,
-        pos: (u: number): [number, number] => [x * size(u), y * size(u)],
         size: [(u: number) => w * size(u) / 0.8, (u: number) => h * height * size(u) / 0.44] as const,
       };
-      fx.shape(cairnGlaze, { ...geometry, name: 'rocks', color: 'secondary', color2: 'primary', color3: 'accent',
+      fx.shape(cairnGlaze, { ...geometry, name: 'rocks', facing,
+        pos: (u: number): Vec3 => [x * size(u), y * size(u), depth * size(u)],
+        color: 'secondary', color2: 'primary', color3: 'accent',
         glow: 0, p: { lean, grain, tint: fx.recoloured('rocks') ? 1 : 0.36 } });
-      fx.shape(cairnGlaze, { ...geometry, name: 'glaze', color: flatIce ? 'accent' : 'primary', color2: flatIce ? 'primary' : 'accent', color3: 'core',
+      fx.shape(cairnGlaze, { ...geometry, name: 'glaze', facing,
+        pos: (u: number): Vec3 => [x * size(u), y * size(u), iceDepth * size(u)],
+        color: flatIce ? 'accent' : 'primary', color2: flatIce ? 'primary' : 'accent', color3: 'core',
         glow: 0, p: { ice: 1, lean, grain, cover, drip: drips, tint: fx.recoloured('glaze') ? 1 : 0.28,
           sweep: u => fx.reduced ? -0.4 : -1.52 + 3.5 * u + 0.09 * i } });
       return { x, y, w, h: h * height, lean, grain, cover };

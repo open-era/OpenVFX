@@ -27,21 +27,23 @@ function build(fx: Fx<Param>) {
     const turn = (u: number) => Math.cos(angle(u));
     const arch = (u: number) => Math.sin(angle(u)) * lift * rise;
     const stack = (u: number) => thickness * (wing === 1 ? 1 : 2) * (1 - turn(u)) * 0.5;
-    const placement = {
+    const zBase = (u: number) => (0.02 + (wing === 0 ? 0 : stack(u) * 1.1 + Math.sin(angle(u)) * panel * 0.12 * rise)) * scale(u);
+    const placement = (zOff: number) => ({
       dur: duration,
-      pos: (u: number) => [wing * panel * (1 + turn(u)) * scale(u), 0] as const,
+      space: 'ground' as const,
+      pos: (u: number): [number, number, number] => [wing * panel * (1 + turn(u)) * scale(u), 0, zBase(u) + zOff * scale(u)],
       size: [(u: number) => panel * Math.abs(turn(u)) * scale(u) / 0.91,
         (u: number) => height * scale(u) / 0.96] as const,
       glow: 0,
-    };
+    });
     const underlap = (u: number) => 1 - smooth((u - 0.09 - pace) / (0.5 * pace));
     const cloth = { wing, turn, arch, stack, phase: breeze, wave, band, rose: crest, underlap };
-    fx.shape(flagPanel, { ...placement, name: 'cloth', color: 'primary', color2: 'secondary', color3: 'core',
+    fx.shape(flagPanel, { ...placement(0), name: 'cloth', color: 'primary', color2: 'secondary', color3: 'core',
       p: { ...cloth, pass: 0 } });
-    fx.shape(flagPanel, { ...placement, name: 'stripe', color: 'accent', color2: 'secondary', color3: 'core',
+    fx.shape(flagPanel, { ...placement(0.01), name: 'stripe', color: 'accent', color2: 'secondary', color3: 'core',
       p: { ...cloth, pass: 1 } });
     if (wing === -1) {
-      fx.shape(flagPanel, { ...placement, name: 'hoist', color: 'core', color2: 'secondary', color3: 'accent',
+      fx.shape(flagPanel, { ...placement(0.02), name: 'hoist', color: 'core', color2: 'secondary', color3: 'accent',
         p: { ...cloth, pass: 2 } });
     }
     if (wing !== 0) {

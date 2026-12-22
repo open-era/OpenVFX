@@ -20,7 +20,7 @@ export default defineEffect({
   },
   events: ['hit.crit'],
   timing: 'once', duration: 1.12, extent: 2.15, extentMax: 2.85,
-  kind: 'sweep', objects: [], elemental: true,
+  kind: 'cord', objects: [], elemental: true,
   params: {
     radius: { default: 1.78, min: 1.15, max: 2.45, about: 'Outside radius of the loose spiral in units.' },
     turns: { default: 2.15, min: 1.35, max: 3.1, about: 'Number of turns in the thread before it tightens.' },
@@ -45,6 +45,11 @@ export default defineEffect({
       about: 'A thin blue-white thread whips out into long ice splinters for a frost strike.',
       colors: ['#55c9ff', '#4554dd', '#b2fff5'],
       params: { width: 0.12, turns: 1.8, reach: 2.48, rays: 6, flare: 0.55, sparks: 10 }, speed: 0.86,
+    },
+    outwardBlue: {
+      about: 'A blue coil runs in reverse, widening from the centre as it traces an outward spiral.',
+      colors: ['#0080ff', '#1b3bd0', '#5cc8ff', '#eaf9ff'],
+      params: { turns: 2.5, radius: 2.3, width: 0.22, windup: 0.7, reach: 1.7, rays: 6, sparks: 12, flare: 0.68 }, speed: 0.84, reverse: true,
     },
   },
   build(fx) {

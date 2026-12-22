@@ -81,6 +81,8 @@ export default defineEffect({
     freshet: { about: 'A broad spring flood nearly swallows the rocks under boiling foam.', params: { radius: 0.145, width: 0.73, foam: 1.28, speed: 7, spray: 21 }, colors: ['#18aed7', '#124681', '#73e9ed', '#ebffff'] },
     shallows: { about: 'A narrow jade stream winds between large exposed stones at low water.', params: { width: 0.46, strands: 4, speed: 2, foam: 0.27, radius: 0.235 }, colors: ['#26b49a', '#15535f', '#8ddfb4', '#e9fff1'], parts: { spindrift: { off: true } } },
     chute: { about: 'A short racing chute throws concentrated spray from a tight cluster of rocks.', params: { reach: 2.28, strands: 8, width: 0.51, speed: 8, spray: 19, foam: 1.1 } },
+    mangrove: { about: 'A dark green mangrove channel where thick pale foam curls and lingers around low root-like stones.', params: { radius: 0.14, width: 0.52, strands: 9, speed: 3, foam: 1.3, spray: 7 }, colors: ['#2f7a5a', '#123c35', '#9fe0b0', '#f2f5e4'], parts: { boulders: { colors: ['#a5804f', '#5c452b', '#dcc48f'] } } },
+    earthThreads: { about: 'Bright colored strands of current separate into many thin lanes and sweep around an ocean-blue and green earthlike globe stone.', params: { radius: 0.245, strands: 10, speed: 3, foam: 0.23, spray: 9 }, colors: ['#38e0b0', '#3a5bd9', '#ffd34d', '#f4fff7'], parts: { boulders: { colors: ['#5fd27a', '#3aa8ff', '#f4fcff'] } } },
   },
   build: channelBuilder(false),
   reduced: channelBuilder(true),

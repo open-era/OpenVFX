@@ -114,3 +114,124 @@ export const glintStar = defineShape({
   return vec4(col, cov);
 }`,
 });
+
+export interface WhetstoneCustomSolid {
+  readonly kind: 'custom';
+  readonly positions: readonly number[];
+  readonly indices: readonly number[];
+}
+
+type P3 = readonly [number, number, number];
+
+function meshBuilder() {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const add = (p: P3): number => {
+    const idx = positions.length / 3;
+    positions.push(p[0], p[1], p[2]);
+    return idx;
+  };
+  const tri = (ia: number, ib: number, ic: number, ref: P3): void => {
+    const ax = positions[ia * 3] ?? 0, ay = positions[ia * 3 + 1] ?? 0, az = positions[ia * 3 + 2] ?? 0;
+    const ux = (positions[ib * 3] ?? 0) - ax, uy = (positions[ib * 3 + 1] ?? 0) - ay, uz = (positions[ib * 3 + 2] ?? 0) - az;
+    const vx = (positions[ic * 3] ?? 0) - ax, vy = (positions[ic * 3 + 1] ?? 0) - ay, vz = (positions[ic * 3 + 2] ?? 0) - az;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    if (nx * ref[0] + ny * ref[1] + nz * ref[2] >= 0) indices.push(ia, ib, ic);
+    else indices.push(ia, ic, ib);
+  };
+  const quad = (a: number, b: number, c: number, d: number, ref: P3): void => {
+    tri(a, b, c, ref);
+    tri(a, c, d, ref);
+  };
+  return { add, tri, quad, build: (): WhetstoneCustomSolid => ({ kind: 'custom', positions, indices }) };
+}
+
+/** Chamfered 3D sharpening waterstone block extending backward along +away from the painted front face. */
+export function buildWhetstoneSolid(halfW = 1.4, halfH = 0.31, depth = 0.88): WhetstoneCustomSolid {
+  const m = meshBuilder();
+  const c = 0.06;
+  const f = 0.0;
+  const b = depth;
+  const ring = (y: number, inset: number, zTop: number, zBot: number): readonly [number, number, number, number] => {
+    const x = halfW - inset;
+    return [
+      m.add([-x, y, zBot]),
+      m.add([x, y, zBot]),
+      m.add([x, y, zTop]),
+      m.add([-x, y, zTop]),
+    ];
+  };
+  const r0 = ring(f, c, halfH - c, -halfH + c * 0.5);
+  const r1 = ring(f + c, 0, halfH, -halfH);
+  const r2 = ring(b - c, 0, halfH, -halfH);
+  const r3 = ring(b, c, halfH - c, -halfH + c * 0.5);
+  const rings = [r0, r1, r2, r3];
+  const normals: readonly P3[] = [[0, 0, -1], [1, 0, 0], [0, 0, 1], [-1, 0, 0]];
+  for (let s = 0; s < 3; s++) {
+    const a = rings[s]!, d = rings[s + 1]!;
+    for (let i = 0; i < 4; i++) {
+      const k = (i + 1) % 4;
+      m.quad(a[i]!, a[k]!, d[k]!, d[i]!, normals[i]!);
+    }
+  }
+  m.quad(r0[0], r0[3], r0[2], r0[1], [0, -1, 0]);
+  m.quad(r3[0], r3[1], r3[2], r3[3], [0, 1, 0]);
+  return m.build();
+}
+
+/** Watertight 3D wedge-ground blade, bolster collar and rounded handle matching honeBlade's local frame. */
+export function buildBladeSolid(halfW = 0.98, halfH = 0.36): WhetstoneCustomSolid {
+  const m = meshBuilder();
+  const s = 1 / 1.15;
+  const xOf = (qx: number): number => qx * s * halfW;
+  const zOf = (qz: number): number => qz * s * halfH;
+  const pushBox = (x0: number, x1: number, z0: number, z1: number, yTop: number, yBot: number): void => {
+    const f0 = m.add([x0, -yBot, z0]), f1 = m.add([x1, -yBot, z0]), f2 = m.add([x1, -yTop, z1]), f3 = m.add([x0, -yTop, z1]);
+    const b0 = m.add([x0, yBot, z0]), b1 = m.add([x1, yBot, z0]), b2 = m.add([x1, yTop, z1]), b3 = m.add([x0, yTop, z1]);
+    m.quad(f0, f1, f2, f3, [0, -1, 0]);
+    m.quad(b0, b3, b2, b1, [0, 1, 0]);
+    m.quad(f0, f3, b3, b0, [-1, 0, 0]);
+    m.quad(f1, b1, b2, f2, [1, 0, 0]);
+    m.quad(f0, b0, b1, f1, [0, 0, -1]);
+    m.quad(f3, f2, b2, b3, [0, 0, 1]);
+  };
+  // Tapered wedge blade in 4 stations from heel (-0.48) to tip (0.76).
+  const segs = 4;
+  const xs: number[] = [];
+  const spines: number[] = [];
+  const bellies: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const f = i / segs;
+    const t = f * 0.87;
+    const qx = -0.48 + 1.24 * f;
+    const spine = 0.54 - 0.15 * t - 0.1 * t * t;
+    const st = Math.max(0, Math.min(1, (t - 0.35) / 0.65));
+    const sm = st * st * (3 - 2 * st);
+    const belly = -0.78 + 1.08 * Math.pow(sm, 1.7);
+    xs.push(xOf(qx));
+    spines.push(zOf(spine));
+    bellies.push(zOf(belly));
+  }
+  const fBot: number[] = [], fTop: number[] = [], bBot: number[] = [], bTop: number[] = [];
+  for (let i = 0; i <= segs; i++) {
+    const taper = i === segs ? 0.35 : 1 - 0.45 * (i / segs);
+    const yEdge = 0.014 * taper;
+    const ySpine = 0.056 * taper;
+    fBot.push(m.add([xs[i]!, -yEdge, bellies[i]!]));
+    bBot.push(m.add([xs[i]!, yEdge, bellies[i]!]));
+    fTop.push(m.add([xs[i]!, -ySpine, spines[i]!]));
+    bTop.push(m.add([xs[i]!, ySpine, spines[i]!]));
+  }
+  for (let i = 0; i < segs; i++) {
+    m.quad(fBot[i]!, fBot[i + 1]!, fTop[i + 1]!, fTop[i]!, [0, -1, 0]);
+    m.quad(bBot[i]!, bTop[i]!, bTop[i + 1]!, bBot[i + 1]!, [0, 1, 0]);
+    m.quad(fBot[i]!, bBot[i]!, bBot[i + 1]!, fBot[i + 1]!, [0, 0, -1]);
+    m.quad(fTop[i]!, fTop[i + 1]!, bTop[i + 1]!, bTop[i]!, [0, 0, 1]);
+  }
+  m.quad(fBot[0]!, fTop[0]!, bTop[0]!, bBot[0]!, [-1, 0, 0]);
+  m.quad(fBot[segs]!, bBot[segs]!, bTop[segs]!, fTop[segs]!, [1, 0, 0]);
+  // Bolster collar and chunky handle.
+  pushBox(xOf(-0.54), xOf(-0.45), zOf(-0.12), zOf(0.46), 0.072, 0.072);
+  pushBox(xOf(-0.92), xOf(-0.53), zOf(-0.08), zOf(0.42), 0.095, 0.095);
+  return m.build();
+}

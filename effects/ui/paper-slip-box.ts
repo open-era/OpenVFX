@@ -25,12 +25,25 @@ function deposit(calm: boolean) {
     const size = (u: number) => radius * (0.88+0.12*Math.sqrt(fx.intensity)) *
       (calm ? 1 : 0.80+0.20*smooth(u/0.13)-0.034*pulse(u)) * (1-smooth((u-0.79)/0.19));
     const glow = (u: number) => light*(0.57+0.15*Math.sin(8*u+phase)+0.27*pulse(u));
-    fx.shape(depositBox, {
-      name: 'carton', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { depth, mouth, warmth: glow, spark: pulse },
-    });
+    const slices = 10;
+    for (let i = slices - 1; i >= 0; i--) {
+      const f = i / (slices - 1);
+      const back = i > 0;
+      fx.shape(depositBox, {
+        name: 'carton', dur: duration, facing: 'upright',
+        pos: u => [0, 0, -f * 0.62 * depth * size(u)],
+        size,
+        color: back ? 'secondary' : 'primary',
+        color2: 'secondary',
+        color3: back ? 'primary' : 'accent',
+        glow: 0,
+        p: { depth, mouth, warmth: back ? u => glow(u) * 0.35 : glow, spark: pulse },
+      });
+    }
     fx.shape(depositNote, {
-      name: 'paper', dur: duration, size, color: fx.recoloured('paper', true) ? 'primary' : 'core',
+      name: 'paper', dur: duration, facing: 'upright',
+      pos: u => [0, 0, 0.04 * depth * size(u)],
+      size, color: fx.recoloured('paper', true) ? 'primary' : 'core',
       color2: 'secondary', color3: 'accent', glow: 0,
       p: {
         half: breadth, length, lines: Math.round(lines),
@@ -40,7 +53,9 @@ function deposit(calm: boolean) {
       },
     });
     fx.shape(depositShine, {
-      name: 'glints', dur: duration, size, color: 'accent', color2: 'core', glow: 0.52,
+      name: 'glints', dur: duration, facing: 'upright',
+      pos: u => [0, 0, 0.09 * depth * size(u)],
+      size, color: 'accent', color2: 'core', glow: 0.52,
       p: { mouth, gleam: u => 0.28+(calm ? 0.24 : 0.88)*pulse(u),
         drift: u => (calm ? 0 : 0.14)*smooth((u-seated+0.08)/0.25) },
     });

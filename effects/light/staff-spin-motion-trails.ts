@@ -490,6 +490,29 @@ export default defineEffect({
         hallDust: { offset: [0, 0.25] },
       },
     },
+    spotlightTrail: {
+      about: 'A tight cool-white overhead spotlight beam cuts down across the bright spinning trail arcs of a darkened staff.',
+      colors: ['#e8f4ff', '#162230', '#73e2ff', '#ffffff'],
+      speed: 1.1,
+      glow: 1.35,
+      params: {
+        staffLength: 2.05,
+        staffThick: 1.05,
+        grainContrast: 0.3,
+        sheenWidth: 1.4,
+        glintSpeed: 1.95,
+        wearFlare: 1.75,
+        lampGlow: 1.85,
+        dustRate: 22,
+      },
+      parts: {
+        hallLamp: { size: 0.62 },
+        spinTrails: { size: 1.5, brightness: 1.25, glow: 1.25 },
+        hallDust: { size: 0.95 },
+        varnishGlint: { size: 0.9 },
+        oakStaff: { brightness: 0.85 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -1,9 +1,8 @@
 import { defineEffect, ease } from '../../core/index.ts';
-import { pouredSand } from '../../shapes/poured-sand.ts';
 
 type Grain = {
-  x: number; y: number; vx: number; vy: number; age: number; size: number;
-  tone: number; contact: number; side: number;
+  x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; size: number;
+  tone: number; contact: number; az: number; planar: boolean;
 };
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
@@ -54,16 +53,42 @@ export default defineEffect({
     const sizeAt = (t: number) => Math.pow(feed(t), 0.51) * ease.smooth(clamp((3.1 - t) / 0.57));
     const scale = (u: number) => sizeAt(u * fx.duration);
     const main = fx.recoloured('heap') ? 'primary' : 'gold';
-    const tinted = fx.recoloured('heap');
-    fx.shape(pouredSand, {
-      name: 'heap', dur: fx.duration, glow: 0,
-      size: [u => radius * scale(u) / 0.9, u => height * scale(u) / 1.45],
-      pos: u => [0, 0.6 * height * scale(u) / 1.45],
-      color: main, color2: 'secondary', color3: 'accent',
-      p: {
-        grain: grainSize * 1.65, facet: fx.rand.range(0.04, 0.34), relief: tinted ? 0.93 : 0.44,
-        flow: u => feed(u * fx.duration) * 4.8,
-      },
+    const baseProfile: readonly (readonly [number, number])[] = [
+      [0, 0],
+      [radius, 0],
+      [radius * 0.89, height * 0.11],
+      [radius * 0.78, height * 0.22],
+      [0, height * 0.22],
+    ];
+    const bodyProfile: readonly (readonly [number, number])[] = [
+      [0, height * 0.22],
+      [radius * 0.78, height * 0.22],
+      [radius * 0.60, height * 0.40],
+      [radius * 0.42, height * 0.58],
+      [0, height * 0.58],
+    ];
+    const crownProfile: readonly (readonly [number, number])[] = [
+      [0, height * 0.58],
+      [radius * 0.42, height * 0.58],
+      [radius * 0.22, height * 0.78],
+      [radius * 0.08, height * 0.92],
+      [0, height],
+    ];
+    // Solid conical lathe mound split into three flush sand strata so primary, secondary and accent all read clearly.
+    fx.mesh({
+      name: 'heap', pos: [0, 0, 0], size: scale, fallback: 'none',
+      geometry: { kind: 'lathe', profile: baseProfile, segments: 24 },
+      color: 'secondary', color2: main, color3: 'accent', emissive: 0.12, rim: 0.35,
+    });
+    fx.mesh({
+      name: 'heap', pos: [0, 0, 0], size: scale, fallback: 'none',
+      geometry: { kind: 'lathe', profile: bodyProfile, segments: 24 },
+      color: main, color2: 'secondary', color3: 'accent', emissive: 0.14, rim: 0.35,
+    });
+    fx.mesh({
+      name: 'heap', pos: [0, 0, 0], size: scale, fallback: 'none',
+      geometry: { kind: 'lathe', profile: crownProfile, segments: 24 },
+      color: 'accent', color2: main, color3: 'secondary', emissive: 0.16, rim: 0.35,
     });
 
     // Fine sand packs on contact; the coarser fringe skips and rolls to the toe.
@@ -82,10 +107,14 @@ export default defineEffect({
             while (state.credit >= 1) {
               state.credit--;
               const x = width * (rng.range(-1, 1) + 0.38 * Math.sin(t * 12 + phase));
+              const planar = rng.next() < 0.55;
+              const z = planar ? 0 : width * rng.range(-1, 1);
+              const az = planar ? (x < 0 ? Math.PI : 0) : rng.angle();
               state.grains.push({
-                x, y: drop, vx: x * rng.range(0.3, 1.6), vy: 0, age: 0,
-                size: grain * rng.range(0.67, 1.25) * (outer ? 1.08 : 0.92),
-                side: x < 0 ? -1 : 1, tone: rng.next(), contact: 0,
+                x, y: drop, z,
+                vx: x * rng.range(0.3, 1.6), vy: 0, vz: planar ? 0 : z * rng.range(0.3, 1.6),
+                age: 0, size: grain * rng.range(0.67, 1.25) * (outer ? 1.08 : 0.92),
+                az, planar, tone: rng.next(), contact: 0,
               });
             }
           }
@@ -100,23 +129,31 @@ export default defineEffect({
             a.vy -= (g * io.gravity - fx.look.lift) * dt;
             a.x += dt * a.vx;
             a.y += dt * a.vy;
-            const bed = Math.max(0, height * (growth - Math.abs(a.x) / radius));
+            a.z += dt * a.vz;
+            const rad = Math.hypot(a.x, a.z);
+            const bed = Math.max(0, height * (growth - rad / radius));
             if (floor && floor.y > bed && a.y < floor.y) {
               a.y = floor.y;
               a.vy = Math.abs(a.vy) * floor.bounce;
               a.vx *= 1 - floor.friction;
+              a.vz *= 1 - floor.friction;
             } else if (a.y <= bed + 0.35 * a.size && a.vy <= 0) {
               a.y = bed + 0.35 * a.size;
               if (a.contact === 0) {
-                a.vx += a.side * (outer ? 1.85 : 0.77) * (0.7 + a.tone) * bounce;
+                const dx = a.planar ? (a.x < 0 ? -1 : 1) : (rad > 0.001 ? a.x / rad : Math.cos(a.az));
+                const dz = a.planar ? 0 : (rad > 0.001 ? a.z / rad : Math.sin(a.az));
+                const kick = (outer ? 1.85 : 0.77) * (0.7 + a.tone) * bounce;
+                a.vx += dx * kick;
+                a.vz += dz * kick;
                 a.vy = bounce * (outer ? 1.05 : 0.36) * (0.65 + a.tone);
               } else {
                 a.vy = 0;
                 a.vx *= 0.93;
+                a.vz *= 0.93;
               }
               a.contact++;
             }
-            if (a.age < 0.94 && a.contact < (outer ? 16 : 5) && (a.contact === 0 || Math.abs(a.x) < span + 0.24)) {
+            if (a.age < 0.94 && a.contact < (outer ? 16 : 5) && (a.contact === 0 || Math.hypot(a.x, a.z) < span + 0.24)) {
               grains[keep++] = a;
             }
           }
@@ -125,9 +162,9 @@ export default defineEffect({
         draw(state, pen, t) {
           const span = radius * sizeAt(t);
           for (const a of state.grains) {
-            const toe = a.contact > 0 ? clamp((span + 0.24 - Math.abs(a.x)) / 0.23) : 1;
+            const toe = a.contact > 0 ? clamp((span + 0.24 - Math.hypot(a.x, a.z)) / 0.23) : 1;
             const shrink = Math.min(toe, clamp((3.02 - t) / 0.3), clamp((0.94 - a.age) / 0.14), 1 - a.contact / (outer ? 16 : 5));
-            if (shrink > 0) pen.mark({ x: a.x, y: a.y, size: a.size * shrink, sprite: 'diamond', rot: 4 * a.tone + a.age * 5,
+            if (shrink > 0) pen.mark({ x: a.x, y: a.y, z: a.z, size: a.size * shrink, sprite: 'diamond', rot: 4 * a.tone + a.age * 5,
               color: coloured ? (a.tone < 0.22 ? 'secondary' : a.tone > 0.67 ? 'accent' : 'primary')
                 : a.tone > 0.84 ? 'core' : 'gold', glow: 0 });
           }

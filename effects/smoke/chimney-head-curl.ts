@@ -4,7 +4,7 @@ import { chimneyPot, curlTuft, sweepFace } from '../../shapes/smoke-chimney-head
 export default defineEffect({
   id: 'smoke.chimney-head-curl',
   title: 'Chimney smoke curling around a head',
-  category: 'smoke', kind: 'vapour', objects: ['head', 'chimney'],
+  category: 'smoke', kind: 'vapour', objects: ['chimney', 'head'],
   use: 'Anchor at the face when a chimney draft coils behind the ears, across the chin and over the hair.',
   find: {
     en: ['chimney smoke curls around head', 'soot winding around a face', 'smoke behind the ears and across the chin', 'smoky head wrap'],
@@ -24,6 +24,7 @@ export default defineEffect({
   variants: {
     coal: { about: 'Heavy charcoal smoke hangs low under the chin.', colors: ['#797889', '#34303e', '#c8b9a9'], params: { thickness: 0.33, sag: 0.76, puffs: 4, draft: 1 } },
     winter: { about: 'A thin silver draft whips high above a cold flue.', colors: ['#91cfde', '#436583', '#e2fbff'], params: { height: 1.39, thickness: 0.15, draft: 3, puffs: 2 } },
+    silverBreath: { about: 'Pale silver breath coils close around the head with the chimney in view.', colors: ['#c0c0c0', '#8791a0', '#f8fbff'], params: { radius: 0.97, thickness: 0.25, sag: 0.48, height: 1.02, puffs: 3, draft: 2, headSize: 0.92 } },
     faceOnly: { about: 'A close warm coil for a portrait with the chimney out of view.', parts: { chimney: { off: true } }, params: { radius: 0.94, headSize: 1.02, sag: 0.4 }, colors: ['#e19b70', '#6d4059', '#ffe6ac'] },
   },
   build(fx) {
@@ -36,29 +37,33 @@ export default defineEffect({
     const puffCount = Math.round(puffs);
     const still = { size: keys([0, 1], [0.18, 0.94], [0.78, 0]) };
     fx.shape(chimneyPot, {
-      name: 'chimney', pos: [-radius * k, -1.04 * k], size: [0.43 * k, 0.48 * k],
+      name: 'chimney', pos: [-radius * k, -1.04 * k, 0], size: [0.43 * k, 0.48 * k],
       color: 'primary', color2: 'secondary', color3: 'accent', close: still,
     });
 
-    // At each ear the tangent doubles back; separating the three bends makes the face an occluder.
+    // At each ear the tangent doubles back; wrapping the three bends in Z coils the plume behind and across the face.
     for (let bend = 0; bend < 3; bend++) {
       if (bend === 1) {
         fx.shape(sweepFace, {
-          name: 'head', size: headSize * k, color: 'primary', color2: 'secondary', color3: 'accent',
+          name: 'head', pos: [0, 0, 0], size: headSize * k, color: 'primary', color2: 'secondary', color3: 'accent',
           p: { squint: u => 0.45 + (fx.reduced ? 0 : 0.5 * Math.pow(Math.cos(TAU * u + phase), 12)) }, close: still,
         });
       }
       const name = bend === 0 ? 'farSmoke' : bend === 1 ? 'nearSmoke' : 'crest';
       const width = thickness * k * (bend === 0 ? 0.86 : 1);
       const close = { size: keys([0, 1], [0.07 + 0.08 * bend, 1], [0.48 + 0.19 * bend, 0]) };
-      const path = (s: number, u: number): [number, number] => {
+      const path = (s: number, u: number): [number, number, number] => {
         const bow = Math.sin(Math.PI * s);
         const wave = (fx.reduced ? 0.015 : 0.063) * Math.sin(phase + TAU * (2 * s - cycles * u)) * bow;
-        if (bend === 0) return [-k * radius * Math.cos(Math.PI * s), k * (-0.72 + 0.6 * s + 0.53 * bow + wave)];
-        if (bend === 1) return [k * radius * Math.cos(Math.PI * s), k * (-0.12 + 0.42 * s - sag * bow + wave)];
+        if (bend === 0) return [-k * radius * Math.cos(Math.PI * s), k * (-0.72 + 0.6 * s + 0.53 * bow + wave), -0.72 * k * radius * bow];
+        if (bend === 1) return [k * radius * Math.cos(Math.PI * s), k * (-0.12 + 0.42 * s - sag * bow + wave), 0.78 * k * radius * bow];
         const a = 1.19 * TAU * s;
         const r = (1 - s) ** 1.3;
-        return [k * (0.36 * s - radius * r * Math.cos(a) + wave), k * (0.3 + (height - 0.3) * (1 - (1 - s) ** 4) + 0.57 * r * Math.sin(a) + wave)];
+        return [
+          k * (0.36 * s - radius * r * Math.cos(a) + wave),
+          k * (0.3 + (height - 0.3) * (1 - (1 - s) ** 4) + 0.57 * r * Math.sin(a) + wave),
+          0.62 * k * radius * r * Math.sin(a),
+        ];
       };
       fx.ribbon({
         name, path, segments: 48, head: 1, tail: 0, material: 'smoke',

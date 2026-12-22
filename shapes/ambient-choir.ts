@@ -31,6 +31,8 @@ export const choirRows = defineShape({
     head: 0.04,
     base: 0,
     life: 1,
+    /** First and last row (0 is the back row) this layer draws, as first * 8 + last; the default draws every row. */
+    band: 4,
   },
   thin: '',
   glsl: `const float TAUV = 6.2831853;
@@ -44,7 +46,7 @@ vec4 risers(vec2 q) {
   float xw = (0.5 * cols + 0.25 + 0.25 * p_stagger) * p_gap * p_life;
   for (int i = 0; i < 5; i++) {
     float fi = float(i);
-    if (fi < rows) {
+    if (fi < rows && fi > floor(p_band / 8.0 + 0.001) - 0.5 && fi < mod(p_band, 8.0) + 0.5) {
       float yb = rowTop(fi, rows);
       float depth = 1.0 - 0.3 * (1.0 - fi / max(rows - 1.0, 1.0));
       float dx = abs(q.x) - xw;
@@ -67,7 +69,7 @@ vec4 choir(vec2 q) {
   float al = 0.0;
   for (int i = 0; i < 5; i++) {
     float fi = float(i);
-    if (fi < rows) {
+    if (fi < rows && fi > floor(p_band / 8.0 + 0.001) - 0.5 && fi < mod(p_band, 8.0) + 0.5) {
       float yb = rowTop(fi, rows);
       float xo = (mod(fi, 2.0) - 0.5) * 0.5 * p_gap * p_stagger;
       float cc = floor((q.x - xo) / p_gap + 0.5 * cols);

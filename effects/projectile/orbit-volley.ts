@@ -27,15 +27,17 @@ function volley(calm: boolean) {
       const launch = release + stagger * (1 - front) / 2;
       const rad = radius * fx.rand.range(0.96, 1.04);
       const paint = i % 3 === 0 ? 'accent' : i % 3 === 1 ? 'primary' : 'secondary';
-      const position = (u: number): [number, number] => {
+      const position = (u: number): [number, number, number] => {
         const a = angle - arc(u);
         const r = rad * (calm ? 1 : 0.66 + 0.34 * smooth(u / 0.19) - 0.12 * smooth((u - 0.33) / 0.1));
         const t = clamp((u - launch) / flight);
         const x = r * Math.cos(a);
         const y = r * Math.sin(a);
+        const z = r * (0.24 * Math.sin(a) - 0.62 * Math.cos(a));
         const progress = t * t * (2 - t);
         return [x + progress * (calm ? 0.7 : reach - x + 0.26 * front),
-          y + smooth(t) * (calm ? 0 : side * spread - 0.33 * y + front * 0.14)];
+          y + smooth(t) * (calm ? 0 : side * spread - 0.33 * y + front * 0.14),
+          z + smooth(t) * (calm ? 0 : -front * (spread * 0.7 + 0.3) - 0.33 * z - side * 0.1)];
       };
       const weight = (u: number) => smooth((u + 0.015) / 0.12) * (1 - smooth((u - launch - flight + 0.12) / 0.12))
         * (1 + 0.22 * Math.exp(-(((u - launch) / 0.055) ** 2)));

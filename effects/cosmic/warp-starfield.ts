@@ -103,7 +103,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const glowRadius = Math.min(glowLimit, (0.9 + 0.6 * fx.p.centreGlow) * (half / 5.5) * (soft ? 1 : 0.72));
   if (fx.p.centreGlow > 0) {
     fx.shape(warpCore, {
-      name: 'centre', pos: [cx, cy],
+      name: 'centre', pos: [cx, cy, -half * 0.42],
       size: () => glowRadius * (0.5 + 0.5 * glowWarp()),
       color: 'secondary', color2: 'primary', color3: 'core',
       alpha: () => (soft ? Math.min(1, 0.44 + 0.52 * fx.p.centreGlow) * (0.3 + 0.7 * glowWarp()) : 1),
@@ -292,6 +292,53 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   addStarLayer(FAR_LAYER, fx.rand.int(0x7fffffff));
   addStarLayer(NEAR_LAYER, fx.rand.int(0x7fffffff));
+
+  // ---- 4b. Radial 3D warp-tunnel streaks streaming from the recessed vanishing point past the viewer.
+  const zBack = -half * 0.42;
+  const zFront = half * 0.34;
+  const tunnelPalette = [['primary', 'core'], ['accent', 'core'], ['secondary', 'primary']] as const;
+  for (let i = 0; i < 8; i += 1) {
+    const angle = (i / 8) * Math.PI * 2 + fx.rand.range(-0.22, 0.22);
+    const phase = i / 8 + fx.rand.range(0, 0.08);
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    const maxRx = dx > 0.001 ? (half * 0.92 - cx) / dx : dx < -0.001 ? (-half * 0.92 - cx) / dx : half * 0.92;
+    const maxRy = dy > 0.001 ? (half * 0.92 - cy) / dy : dy < -0.001 ? (-half * 0.92 - cy) / dy : half * 0.92;
+    const maxR = Math.max(coreR + 0.25, Math.min(half * 0.92, maxRx, maxRy));
+    const colors = tunnelPalette[i % 3]!;
+    const pulse = (u: number): number => {
+      const f = (u + phase) % 1;
+      return Math.sin(Math.PI * f);
+    };
+    fx.ribbon({
+      name: 'nearStars',
+      segments: 8,
+      color: [colors[0], colors[1]],
+      glow: soft ? 0.9 : 0.14,
+      taper: (s: number) => 0.15 + 0.85 * s,
+      width: (u: number) => {
+        const w = glowWarp();
+        return w > 0.05 ? Math.min(0.24, 0.105 * scaleSize) * (0.45 + 0.55 * w) * (0.4 + 0.6 * pulse(u)) : 0;
+      },
+      alpha: (u: number) => {
+        const w = glowWarp();
+        if (w <= 0.05) return 0;
+        const f = (u + phase) % 1;
+        return (soft ? 0.9 : 0.95) * w * Math.sin(Math.PI * f) ** 0.6;
+      },
+      close: { alpha: keys([0, 1], [0.34, 0]) },
+      path: (s: number, u: number) => {
+        const f = (u + phase) % 1;
+        const headT = ease.in(f);
+        const spanT = Math.min(0.52, (0.2 + 0.18 * fx.p.streak) * (0.4 + 0.6 * glowWarp()));
+        const tailT = Math.max(0, headT - spanT);
+        const k = tailT + (headT - tailT) * s;
+        const r = coreR * 0.82 + (maxR - coreR * 0.82) * k;
+        const z = zBack + (zFront - zBack) * k;
+        return [cx + dx * r, cy + dy * r, z];
+      },
+    });
+  }
 
   // ---- 5. Dynamic centre light for lit hosts.
   fx.light({

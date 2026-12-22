@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 1.6,
   extent: 2.35,
   extentMax: 3.15,
-  kind: 'sweep',
+  kind: 'shadow',
   objects: ['coals'],
   elemental: true,
   params: {
@@ -41,6 +41,12 @@ export default defineEffect({
       about: 'A small low shadow stirs a few embers in a dying fire.',
       params: { span: 1.48, lift: 0.2, bed: 0.86, sparks: 11, buoyancy: 1.8, billow: 0.2 },
       scale: 0.8,
+    },
+    radiantEagle: {
+      about: 'A luminous golden eagle unfurls upward out of the fire, every feather lit bright with no shadow left.',
+      colors: { core: '#ffffff', primary: '#fff0b8', secondary: '#ffd15c', accent: '#fffbe0', dark: '#ffac2e', ink: '#9a5410' },
+      glow: 1.4,
+      params: { span: 2.55, lift: 0.66, unfurl: 0.26, bed: 1.05, billow: 0.34, sparks: 44, buoyancy: 4.6 },
     },
   },
   build(fx) {

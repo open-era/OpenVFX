@@ -51,7 +51,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // Subtle starlight motes pulled inward into the collapsing core.
+  // Subtle starlight motes pulled inward into the collapsing core from a 3D shell.
   fx.sprites({
     name: 'collapse', sprite: 'mote', at: 0, count: Math.round((calm ? 6 : 12) * n), emit: T0 * 0.22,
     life: [T0 * 0.65, T0 * 0.95], from: { shape: 'ring', r: S * 0.65 }, speed: 0,
@@ -60,6 +60,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     sizeOver: pix ? keys([0, 0.5], [0.25, 1], [0.85, 0.6], [1, 0]) : keys([0, 0.3], [0.3, 1], [1, 0]),
     alphaOver: pix ? undefined : fade(0.15, 0.25),
     color: ['accent', 'core'], glow: gFull,
+    depthOffset: (p) => (p.r[3] - 0.5) * S * 1.15 * (1 - ease.in(p.u)),
   });
 
   // ---- 2. Blinding screen flash at eruption (normal mode only, flash: true inside the safety limit).
@@ -99,6 +100,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   if (soft && !calm) {
     fx.shape(glow, {
       name: 'sphere', at: T0, dur: sphereDur * 1.15,
+      pos: [0, 0, -0.14 * S],
       size: ramp(0.55 * S, 1.6 * S, ease.outExpo),
       color: 'primary', color2: 'accent', glow: 1,
       alpha: keys([0, 0], [0.1, 0.65], [0.45, 0.28], [1, 0]),
@@ -106,12 +108,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // ---- 4. Thin bright shock ring racing out far beyond the expanding gas shell.
+  // ---- 4. Thin bright shock ring racing out far beyond the expanding gas shell on a tilted 3D blast plane.
   const shockQuad = (S * fx.p.shock) / SHOCK_UV;
   const shockDur = Math.min(calm ? 1.35 : 1.1, shellDur * 0.72);
   if (flat) {
     fx.shape(solidRing, {
       name: 'shock', at: T0 + 0.02, dur: shockDur,
+      pos: [0, 0, 0], facing: [-0.28, 0.96, 0],
       size: shockQuad, color: 'accent', color2: 'core', glow: 0,
       p: {
         radius: ramp(0.1, SHOCK_UV, ease.outCubic),
@@ -121,6 +124,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'shock', at: T0 + 0.02, dur: shockDur,
+      pos: [0, 0, 0], facing: [-0.28, 0.96, 0],
       size: shockQuad, color: 'accent', color2: 'core', glow: 1,
       alpha: keys([0, 0.25], [0.08, 1], [0.6, 0.72], [0.88, 0.24], [1, 0]),
       p: {
@@ -142,35 +146,80 @@ function make(fx: Fx<Param>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'shell', at: shellStart, dur: shellSpan,
+      pos: [0, 0, -0.2 * S], facing: 'upright',
       size: (u) => S * (0.72 + 0.88 * Math.pow(u, 0.6)),
       color: 'secondary', color2: 'primary', glow: 0.72,
-      alpha: keys([0, 0], [0.12, 0.38], [0.58, 0.24], [0.88, 0.08], [1, 0]),
+      alpha: keys([0, 0], [0.12, 0.36], [0.58, 0.22], [0.88, 0.08], [1, 0]),
       p: { power: 1.95 },
     });
   }
 
+  const shellRadius = (u: number) => 0.18 + 0.74 * Math.pow(u, 0.54);
+  const shellThick = keys([0, 0.56], [0.4, 0.48], [1, 0.36]);
+  const shellDissolve = flat
+    ? keys([0, 0.02], [0.46, 0.14], [0.74, 0.42], [0.91, 0.74], [1, 1])
+    : keys([0, 0], [0.48, 0.14], [0.76, 0.46], [0.94, 0.8], [1, 1]);
+
   fx.shape(nebulaShell, {
     name: 'shell', at: shellStart, dur: shellSpan,
+    pos: [0, 0, 0], facing: 'upright',
     size: shellQuad,
     color: 'primary', color2: 'accent', color3: 'secondary',
-    glow: gSoft,
-    alpha: flat ? 1 : keys([0, 0], [0.08, 0.96], [0.62, 0.78], [0.88, 0.34], [1, 0]),
+    glow: flat ? 0 : gSoft * 0.85,
+    alpha: flat ? 1 : keys([0, 0], [0.08, 0.82], [0.62, 0.66], [0.88, 0.28], [1, 0]),
     p: {
       // Smooth continuous expansion over the whole 3.5-4 s so the vast nebula keeps swelling slowly.
-      radius: (u) => 0.18 + 0.74 * Math.pow(u, 0.54),
-      thick: keys([0, 0.56], [0.4, 0.48], [1, 0.36]),
+      radius: shellRadius,
+      thick: shellThick,
       filaments,
       tear,
       drift: ramp(0, calm ? 0.65 : 1.75, ease.out),
       // Progressive tearing: lush mid-life, shreds into distinct glowing filament arcs late, vanishes cleanly at 1.
-      dissolve: flat
-        ? keys([0, 0.02], [0.46, 0.14], [0.74, 0.42], [0.91, 0.74], [1, 1])
-        : keys([0, 0], [0.48, 0.14], [0.76, 0.46], [0.94, 0.8], [1, 1]),
-      bloom: soft ? 1.08 : 0,
+      dissolve: shellDissolve,
+      bloom: soft ? 1.0 : 0,
     },
   });
 
-  // Drifting nebula gas knots riding slowly outward with the torn filaments across most of the clip.
+  // Crossed equatorial and oblique filament planes give the expanding nebula shell true 3D volume from every angle.
+  fx.shape(nebulaShell, {
+    name: 'shell', at: shellStart, dur: shellSpan,
+    pos: [0, 0, 0], facing: 'floor',
+    size: shellQuad * 0.96,
+    color: 'primary', color2: 'accent', color3: 'secondary',
+    glow: flat ? 0 : gSoft * 0.62,
+    alpha: flat ? 1 : keys([0, 0], [0.08, 0.52], [0.62, 0.44], [0.88, 0.19], [1, 0]),
+    p: {
+      radius: shellRadius,
+      thick: shellThick,
+      filaments,
+      tear,
+      drift: ramp(0.6, calm ? 1.25 : 2.35, ease.out),
+      dissolve: shellDissolve,
+      bloom: soft ? 0.85 : 0,
+    },
+  });
+
+  if (!flat) {
+    fx.shape(nebulaShell, {
+      name: 'shell', at: shellStart, dur: shellSpan,
+      pos: [0, 0, 0], facing: [0.92, 0.18, -0.35],
+      size: shellQuad * 0.92,
+      color: 'primary', color2: 'accent', color3: 'secondary',
+      glow: gSoft * 0.56,
+      alpha: keys([0, 0], [0.08, 0.42], [0.62, 0.34], [0.88, 0.15], [1, 0]),
+      p: {
+        radius: shellRadius,
+        thick: shellThick,
+        filaments,
+        tear,
+        drift: ramp(1.4, calm ? 2.05 : 3.15, ease.out),
+        dissolve: shellDissolve,
+        bloom: soft ? 0.78 : 0,
+      },
+    });
+  }
+
+  // Drifting nebula gas knots riding slowly outward in 3D with the torn filaments across most of the clip.
   const shellKnots = Math.round((calm ? 10 : 20) * n);
   fx.sprites({
     name: 'shell', sprite: 'mote', at: shellStart + 0.1, count: shellKnots, emit: shellSpan * 0.42,
@@ -183,9 +232,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
     alphaOver: pix ? undefined : fade(0.14, 0.38),
     color: ['accent', 'primary', 'secondary'],
     glow: gSoft,
+    depthOffset: (p) => (p.r[3] - 0.5) * S * 1.9 * p.u,
   });
 
-  // ---- 6. Radial ejecta: fast starlight streaks behind the shock ring + slower cosmic shards drifting outward.
+  // ---- 6. Radial ejecta: fast starlight streaks behind the shock ring + slower cosmic shards drifting outward in 3D.
   if (fx.p.ejecta >= 1) {
     const sparkCount = Math.round(fx.p.ejecta * 0.6 * n);
     const knotCount = Math.round(fx.p.ejecta * 0.4 * n);
@@ -204,6 +254,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       alphaOver: pix ? undefined : fade(0.05, 0.42),
       color: ['core', 'accent', 'primary'],
       glow: gFull,
+      depthOffset: (p) => (p.r[3] - 0.5) * S * 2.4 * p.u,
     });
 
     if (knotCount >= 1) {
@@ -220,6 +271,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
         alphaOver: pix ? undefined : fade(0.08, 0.38),
         color: ['primary', 'secondary', 'accent'],
         glow: gSoft,
+        depthOffset: (p) => (p.r[3] - 0.5) * S * 2.1 * p.u,
       });
     }
   }
@@ -255,6 +307,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     if (soft) {
       fx.shape(glow, {
         name: 'remnant', at: remStart, dur: remDur,
+        pos: [0, 0, -0.1 * S],
         size: remR * 1.55,
         color: 'secondary', color2: 'accent', glow: 0.82,
         alpha: keys([0, 0], [0.16, 0.44], [0.72, 0.26], [1, 0]),
@@ -299,6 +352,8 @@ export default defineEffect({
   extent: 4.0,
   // At size 1.8 and shock 1.8 the shock ring quad reaches 9.15 units; 9.4 leaves a clean margin.
   extentMax: 9.4,
+  kind: 'rings',
+  objects: [],
   elemental: true,
   params: {
     size: { default: 1, min: 0.45, max: 1.8, about: 'Overall scale of the supernova: 1 expands the gas shell to about 6 units across and the shock ring beyond it.' },

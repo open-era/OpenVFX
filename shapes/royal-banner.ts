@@ -5,7 +5,7 @@ import { defineShape } from '../core/index.ts';
 export const royalBanner = defineShape({
   name: 'royal-banner',
   about: 'A hanging standard, with a turned crossbar, fluted silk, embroidered crown and winding hem.',
-  params: { piece: 0, span: 0.49, drop: 1.54, open: 1, sway: 0.05, crest: 0.56, point: 0.23, folds: 5 },
+  params: { piece: 0, span: 0.49, drop: 1.54, open: 1, sway: 0.05, crest: 0.56, point: 0.23, folds: 5, seed: -1 },
   glsl: `vec4 shape(vec2 uv) {
     float x = abs(uv.x);
     float y = 0.76 - uv.y;
@@ -23,7 +23,8 @@ export const royalBanner = defineShape({
     }
 
     float t = clamp(y / p_drop, 0.0, 1.0);
-    float wave = 5.4 * t - 11.0 * U + 6.28 * PLAY;
+    float salt = p_seed < 0.0 ? 6.28 * PLAY : p_seed;
+    float wave = 5.4 * t - 11.0 * U + salt;
     float drift = p_sway * t * (sin(wave) + 0.32 * sin(1.7 * wave));
     float a = (uv.x - drift) / w;
     float side = abs(a);

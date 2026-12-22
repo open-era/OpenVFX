@@ -114,6 +114,12 @@ export default defineEffect({
     skimmer: { about: 'A swift skims just above the water with a blue wake.', colors: ['#29b9ff', '#303896', '#5594ed'], speed: 1.32, params: { depth: 0.73, birdSize: 1.07, width: 0.14 } },
     sunbird: { about: 'A golden bird climbs steeply through large sparks for a reward.', colors: ['#ff9f28', '#b42c67', '#ffe356'], params: { starSize: 0.39, count: 15, depth: 3.5, birdSize: 1.1 } },
     fairy: { about: 'A slow violet glide scatters a wide cloud of fairy dust.', speed: 0.79, colors: ['#ad74ff', '#653fbc', '#f9aeed'], parts: { wake: { off: true } }, params: { count: 23, scatter: 0.8, beats: 1.4 } },
+    sunsetSkim: {
+      about: 'A seabird skims low over sunset waves and climbs away on a warm orange-pink wake.',
+      speed: 1.16,
+      colors: ['#ff7a3d', '#f23d7a', '#7a3dff', '#ffe9a8'],
+      params: { depth: 0.7, span: 3.6, birdSize: 1.24, beats: 2.4, count: 16, scatter: 0.46, starSize: 0.44, width: 0.16, linger: 0.36 },
+    },
   },
   build: fx => fly(fx, false),
   reduced: fx => fly(fx, true),

@@ -150,6 +150,8 @@ export default defineEffect({
   id: 'ui.card-games',
   title: 'Card riffle',
   category: 'ui',
+  kind: 'debris',
+  objects: ['halves', 'stack'],
   use: 'A deck is shuffled or a hand is dealt: two halves of a deck riffle together into one neat column. Play it where the cards sit, on a shuffle, a draw or a new hand.',
   find: {
     en: ['card', 'cards', 'shuffle', 'riffle', 'deck', 'deal', 'card game', 'poker', 'casino', 'draw a card', 'collectible card'],
@@ -192,6 +194,10 @@ export default defineEffect({
     frost: {
       about: 'An icy pale-blue deck that shuffles flat and square, with a clean bright edge.',
       colors: ['#7fd0f5', '#2a6fb0', '#e6fbff', '#b7ecff'], params: { bend: 0.05, jog: 0.3, dust: 4 },
+    },
+    squareUp: {
+      about: 'Flat loose cards fall out of line and slide together into a neat stack with a long, quiet square-up.',
+      params: { bend: 0, tilt: 0.25, gapWidth: 0.9, jog: 1.5, settleTime: 0.45, cards: 10, riffleSpeed: 1.2 },
     },
   },
   build(fx) {

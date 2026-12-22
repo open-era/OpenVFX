@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 2.8,
   extent: 2,
   extentMax: 2.6,
-  kind: 'vapour',
+  kind: 'fog',
   objects: ['boards'],
   params: {
     count: { default: 9, min: 4, max: 16, about: 'Number of loose puffs that lift off the bank.' },
@@ -31,6 +31,16 @@ export default defineEffect({
     floorHugger: { about: 'A thin slow sheet of soot reaches the ends of the planks.', params: { height: 0.21, spread: 0.85, speed: 0.58, depth: 0.35 }, speed: 0.83 },
     chimney: { about: 'A short, thick belch of smoke rolls up over a narrow patch of timber.', params: { height: 0.46, spread: 0.51, roll: 1.7, speed: 1.5 }, speed: 1.3 },
     marshGas: { about: 'Sulphurous green fumes creep over wet boards in a flooded cellar.', parts: { bank: { colors: ['#293a24', '#729747', '#b2cd70'] }, eddies: { colors: ['#193532', '#43745a', '#82b784'] } }, params: { depth: 0.58, grain: 3, roll: 0.48 } },
+    lacquerHaze: {
+      about: 'A thin pale solvent haze lifts and creeps over smooth lacquered boards.',
+      parts: {
+        boards: { colors: ['#7a3d1c', '#b8742f', '#e8b066'] },
+        bank: { colors: ['#88947a', '#c9d4b0', '#f2f6dc'] },
+        eddies: { off: true },
+        wisps: { colors: ['#c2cfb4', '#93a58d', '#eef5d8'] },
+      },
+      params: { height: 0.21, spread: 0.84, roll: 0.25, speed: 0.6, radius: 1.95, depth: 0.59, grain: 2, count: 16 },
+    },
   },
   build(fx) {
     const { radius, depth, grain, spread, height, roll, speed } = fx.p;

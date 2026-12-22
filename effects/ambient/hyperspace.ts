@@ -135,9 +135,10 @@ export default defineEffect({
     const closing = (t: number): number => 1 - ease.in(clamp01((t - TC) / (D - 0.15 - TC)));
     const open = (t: number): number => ease.outCubic(clamp01((t - TO) / OA));
 
-    // ---- the grid the net hangs on
+    // ---- the grid the net hangs on, set behind the folding plane
     fx.shape(netGrid, {
-      name: 'grid', size: (u) => Qs * netScale(u * D), rot: (u) => -0.9 * ease.inOut(clamp01((u * D - TG) / GA)),
+      name: 'grid', pos: (u) => [0, 0, -0.14 * Qs * netScale(u * D)], facing: 'upright',
+      size: (u) => Qs * netScale(u * D), rot: (u) => -0.9 * ease.inOut(clamp01((u * D - TG) / GA)),
       color: 'accent', alpha: 1,
       p: { on: (u) => ease.outCubic(clamp01(u * D / 0.5)), width: lineW * 0.8 },
     });
@@ -146,7 +147,8 @@ export default defineEffect({
     const folds: Record<string, Curve> = {};
     CELLS.forEach((_, i) => { folds[`f${i}`] = (u) => Math.min(1.35, Math.max(0, ((u * D) - (start[i] ?? 0)) / foldDur)); });
     fx.shape(foldNet, {
-      name: 'net', size: (u) => Qs * netScale(u * D), rot: (u) => -0.9 * ease.inOut(clamp01((u * D - TG) / GA)),
+      name: 'net', pos: [0, 0, 0], facing: 'upright',
+      size: (u) => Qs * netScale(u * D), rot: (u) => -0.9 * ease.inOut(clamp01((u * D - TG) / GA)),
       color: 'primary', color2: 'secondary', color3: 'accent',
       p: { ...folds, shade, line: lineW, tilt },
     });
@@ -163,6 +165,7 @@ export default defineEffect({
         fx.sprites({
           name: 'clicks', sprite: 'spark', at: tClick - 0.02, dur: 0.5, count: clicks * fx.intensity, emit: 0.04, life: [0.16, 0.34],
           from: { shape: 'line', from: [cx - tv[0] * a, cy - tv[1] * a], to: [cx + tv[0] * a, cy + tv[1] * a] },
+          depthOffset: (p) => 0.04 * tilt * Qs * cell.depth + (p.r[3] - 0.5) * 0.24 * Qs,
           dir: Math.atan2(cell.n[1], cell.n[0]), spread: 2.6, speed: [0.8, 2.4], drag: 3,
           size: [0.045, 0.085], aspect: [1.5, 3], sizeOver: keys([0, 1], [0.6, 0.9], [1, 0]), alphaOver: fade(0.05, 0.4),
           color: ['core', 'accent', 'accent'], glow: 1,
@@ -171,20 +174,23 @@ export default defineEffect({
       });
     }
 
-    // ---- the cube the net closes into, and the room inside it nobody could have seen
+    // ---- the cube the net closes into, and the room recessed inside it nobody could have seen
     fx.shape(hyperCube, {
-      name: 'cube', size: (u) => 0.8 * Qs * grow(u * D) * closing(u * D), rot: (u) => -0.9 * (1 - ease.inOut(clamp01((u * D - TG) / GA))),
+      name: 'cube', pos: (u) => [0, 0, 0.04 * Qs * grow(u * D) * closing(u * D)], facing: 'upright',
+      size: (u) => 0.8 * Qs * grow(u * D) * closing(u * D), rot: (u) => -0.9 * (1 - ease.inOut(clamp01((u * D - TG) / GA))),
       color: 'primary', color2: 'secondary', color3: 'core',
       p: { inner: roomSize, twist, shade, line: lineW * 1.3 },
     });
     if (fx.look.edge > 0.2) {
       fx.shape(glow, {
-        name: 'room', at: TO, size: (u) => 1.3 * Qs * (0.4 + 0.6 * bright / 2) * closing(TO + u * (D - TO)), color: 'accent', color2: 'core',
+        name: 'room', at: TO, pos: (u) => [0, 0, -0.065 * Qs * closing(TO + u * (D - TO))], facing: 'upright',
+        size: (u) => 1.3 * Qs * (0.4 + 0.6 * bright / 2) * closing(TO + u * (D - TO)), color: 'accent', color2: 'core',
         alpha: (u) => 0.5 * Math.min(1, bright) * ease.outCubic(clamp01(u * (D - TO) / OA)), glow: 1, p: { power: 2 },
       });
     }
     fx.shape(innerRoom, {
-      name: 'room', size: (u) => 0.8 * Qs * grow(u * D) * closing(u * D), rot: (u) => -0.9 * (1 - ease.inOut(clamp01((u * D - TG) / GA))),
+      name: 'room', pos: (u) => [0, 0, -0.04 * Qs * grow(u * D) * closing(u * D)], facing: 'upright',
+      size: (u) => 0.8 * Qs * grow(u * D) * closing(u * D), rot: (u) => -0.9 * (1 - ease.inOut(clamp01((u * D - TG) / GA))),
       color: 'core', color2: 'accent', color3: 'secondary',
       p: { open: (u) => open(u * D), inner: roomSize, twist, far: 0.4, glow: bright, line: lineW * 1.1 },
     });

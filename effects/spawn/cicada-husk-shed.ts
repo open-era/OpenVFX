@@ -661,6 +661,28 @@ export default defineEffect({
       colors: ['#ff5a24', '#8c190a', '#ffd24c'],
       params: { seamSplit: 1.55, duskGlow: 1.65, flakes: 26, pollen: 24, soilSpill: 10 },
     },
+    barkBeetle: {
+      about: 'A low brown tree-bark split weeping glowing amber sap as a beetle chews its way out of the wood.',
+      colors: ['#7a4e24', '#2f1d0f', '#f2a52a'],
+      params: {
+        climbHeight: 1.0, huskWidth: 0.82, seamSplit: 1.6, soilSpill: 28,
+        flakes: 9, pollen: 0, duskGlow: 1.2, swirl: 0.35,
+      },
+      parts: { pollen: { off: true }, rootRing: { size: 1.15 }, soil: { size: 1.1 } },
+      glow: 0.8,
+      speed: 0.85,
+    },
+    dragonflyMolt: {
+      about: 'An iridescent teal moult whose wide-parted husk reveals glowing gossamer wing-veins amid shimmering turquoise pollen.',
+      colors: ['#2fd6c0', '#0b4654', '#b6fff2'],
+      params: {
+        climbHeight: 1.6, huskWidth: 1.35, seamSplit: 1.55, soilSpill: 8,
+        flakes: 16, pollen: 30, duskGlow: 1.3, swirl: 1.85,
+      },
+      parts: { husk: { size: 1.2 }, seam: { size: 1 }, pollen: { size: 1.15 } },
+      glow: 0.78,
+      speed: 1.05,
+    },
   },
   build(fx) {
     make(fx, false);

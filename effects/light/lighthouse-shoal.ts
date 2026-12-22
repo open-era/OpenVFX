@@ -1,6 +1,6 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
-import { marineFan, swimmer, tidePool, watchTower } from '../../shapes/lighthouse-shoal.ts';
+import { marineFan, lighthouseBandsLathe, lighthouseBaseLathe, swimmer, tidePool, watchTower } from '../../shapes/lighthouse-shoal.ts';
 
 export default defineEffect({
   id: 'light.lighthouse-shoal',
@@ -35,53 +35,80 @@ export default defineEffect({
     const { sweep, spread, depth, height, count, fishSize, swim, ripples, lens } = fx.p as Record<
       'sweep' | 'spread' | 'depth' | 'height' | 'count' | 'fishSize' | 'swim' | 'ripples' | 'lens', number>;
     const calm = fx.reduced;
+    const flat = fx.look.solid > 0;
     const k = Math.sqrt(fx.intensity);
     const phase = fx.rand.angle();
     const lamp = -2.14;
-    const sea = -1.04;
-    const span = height - sea;
+    const span = height + 1.04;
     const scan = (u: number) => 0.49 + sweep * (calm ? 0.22 : 1) * (2 * ease.smooth(clamp01((u - 0.06) / 0.84)) - 1);
-    // Scale all coordinates together so the revolving light stays attached as the vignette opens and closes.
+    // Scale all coordinates around the lighthouse base so the beam stays glued to the lantern as it opens and closes.
     const size = (u: number) => k * ease.outCubic(clamp01(u / 0.12)) * ease.smooth(clamp01((0.98 - u) / 0.17));
+    const ax = (x: number, u: number) => lamp + (x - lamp) * size(u);
     const wave = (u: number) => phase + TAU * u * (calm ? 0.35 : 2.4);
     const towerH = (height + 0.63) / 1.45;
-    // Long, broken crests behind the light keep the waterline visible beyond the beam.
+    const towerScale = span / 0.9;
+    // Long, broken crests across the water plane keep the sea surface visible beyond the beam.
     for (let j = 0; j < 14; j++) {
       const flank = j % 2 === 0 ? -1 : 1;
       const row = Math.floor(j / 2);
       const offset = fx.rand.angle();
       const middle = flank * (1.44 + 0.74 * Math.sin(offset));
       const reach = 0.37 + 0.18 * Math.cos(offset) + (row === 0 ? 0.39 : 0);
-      const level = sea + (0.98 - row * 0.36) * depth;
+      const level = (0.72 - row * 0.26) * depth;
       fx.ribbon({
-        name: 'waves', color: row % 3 === 0 ? ['secondary', 'primary', 'secondary'] : ['secondary', 'accent', 'secondary'],
+        name: 'waves', space: 'ground',
+        color: row % 3 === 0 ? ['secondary', 'primary', 'secondary'] : ['secondary', 'accent', 'secondary'],
         path: (s, u) => {
           const crest = wave(u) + offset;
           const x = middle + (s * 2 - 1) * reach + 0.12 * Math.sin(crest);
-          return [x * size(u), (level + 0.05 * Math.cos(s * 7 + crest)) * size(u)];
+          const z = 0.03 + 0.045 * Math.sin(s * Math.PI) * (0.5 + 0.5 * Math.cos(crest));
+          return [ax(x, u), (level + 0.05 * Math.cos(s * 7 + crest)) * size(u), z * size(u)];
         },
         alpha: u => ease.smooth(clamp01((0.94 - u) / 0.15)),
         width: u => (0.088 + 0.024 * Math.cos(wave(u) + offset)) * size(u),
         taper: s => Math.sqrt(Math.max(0, Math.sin(Math.PI * s))), glow: 0.26,
       });
     }
-    fx.shape(watchTower, {
-      name: 'tower', pos: u => [lamp * size(u), (height - 0.58 * towerH) * size(u)],
-      size: [u => 0.86 * size(u), u => towerH * size(u)], color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+    fx.mesh({
+      name: 'tower',
+      geometry: lighthouseBaseLathe(),
+      variation: 0,
+      pos: [lamp, 0, 0],
+      size: u => towerScale * size(u),
+      color: 'secondary', color2: 'primary', color3: 'core',
+      rim: 0.65, emissive: flat ? 0 : 0.14,
+      fallback: {
+        shape: watchTower,
+        spec: {
+          name: 'tower', pos: u => [lamp, (span - 0.58 * towerH) * size(u)],
+          size: [u => 0.86 * size(u), u => towerH * size(u)], color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+        },
+      },
+    });
+    fx.mesh({
+      name: 'tower',
+      geometry: lighthouseBandsLathe(),
+      variation: 0,
+      pos: [lamp, 0, 0],
+      size: u => towerScale * size(u),
+      color: 'accent', color2: 'core', color3: 'primary',
+      rim: 0.7, emissive: flat ? 0 : 0.22,
+      fallback: 'none',
     });
     fx.shape(marineFan, {
-      name: 'beam', pos: u => [(lamp + scan(u)) * 0.5 * size(u), (height + sea) * 0.5 * size(u)],
+      name: 'beam', facing: 'upright',
+      pos: u => [ax((lamp + scan(u)) * 0.5, u), span * 0.5 * size(u), 0],
       size: [u => ((scan(u) - lamp) * 0.5 + spread + 0.32) * size(u), u => span * 0.62 * size(u)],
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0.36,
       p: { shift: u => (scan(u) - lamp) * size(u), spread: u => spread * size(u), haze: 0.69 },
     });
     fx.shape(tidePool, {
-      name: 'reflection', pos: u => [scan(u) * size(u), sea * size(u)],
+      name: 'reflection', space: 'ground', pos: u => [ax(scan(u), u), 0, 0.02],
       size: [u => spread * 1.7 * size(u), u => depth * 1.7 * size(u)],
       alpha: fx.look.solid > 0 ? 1 : u => ease.smooth(clamp01((0.97 - u) / 0.14)),
-      color: 'primary', color2: 'accent', color3: 'core', glow: 0.09, p: { phase: wave, ripples },
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0.09, p: { phase: wave, ripples },
     });
-    // Stagger three swim lanes. The mask is in water coordinates, not the swimmer's moving frame.
+    // Stagger three swim lanes on the lit sea floor. The mask is in water coordinates, not the swimmer's moving frame.
     const n = Math.round(count);
     for (let i = 0; i < n; i++) {
       const lane = (i % 3) - 1;
@@ -93,7 +120,7 @@ export default defineEffect({
       const x = (u: number) => start + (0.5 - u) * stride;
       const y = (u: number) => depth * (0.47 * lane + 0.09 * Math.sin(wave(u) + beat));
       fx.shape(swimmer, {
-        name: 'fish', pos: u => [x(u) * size(u), (sea + y(u)) * size(u)],
+        name: 'fish', space: 'ground', pos: u => [ax(x(u), u), y(u) * size(u), 0.06 + (lane + 1) * 0.025],
         size: [u => length * size(u), u => length * 0.58 * size(u)],
         color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
         p: { beat: u => 0.24 * Math.sin(beat + TAU * u * (calm ? 1 : 4 + stride)),
@@ -101,7 +128,7 @@ export default defineEffect({
       });
     }
     fx.shape(disc, {
-      name: 'lantern', pos: u => [lamp * size(u), height * size(u)],
+      name: 'lantern', facing: 'upright', pos: u => [lamp, span * size(u), 0.04],
       size: u => lens * size(u) * (1 + 0.13 * Math.cos(wave(u))), color: 'primary', color2: 'core',
       p: { radius: 0.69, hole: -0.2 }, glow: 0.82,
     });

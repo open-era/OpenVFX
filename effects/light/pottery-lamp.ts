@@ -1,5 +1,6 @@
 import { clamp01, defineEffect, ease, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
+import { disc } from '../../shapes/basic.ts';
 import { potteryBeam, potteryClay, potteryShade, potteryWheel } from '../../shapes/pottery-lamp.ts';
 
 type Params = 'turns' | 'dimStart' | 'afterglow' | 'shadeWidth' | 'beamWidth' | 'clayHeight' | 'neck' | 'wheelRadius' | 'grooves';
@@ -14,29 +15,180 @@ function scene(motion: number) {
     // Pull the whole tableau in together so the pot never lifts off its wheel.
     const zoom = (u: number) => k * (1 - ease.smooth(clamp01((u - 0.81) / 0.165)));
     const span = (radius: number) => (u: number) => zoom(u) * radius;
-    const place = (height: number) => (u: number) => [0, zoom(u) * height] as const;
+    const wheelH = 0.24;
+    const clayBot = 0.22;
+    const claySpanH = 1.51 * clayHeight;
+    const lampZ = 2.65;
+    const flat = fx.look.solid > 0;
+    const meshSize = flat ? (u: number) => (zoom(u) < k * 0.22 ? 0 : zoom(u)) : zoom;
 
+    // 1. Solid lathe pottery wheel head resting flush on the floor (z = 0).
+    const wheelLathe = {
+      kind: 'lathe' as const,
+      segments: 20,
+      profile: [
+        [0, 0],
+        [wheelRadius * 0.88, 0],
+        [wheelRadius * 0.92, 0.045],
+        [wheelRadius * 0.92, wheelH - 0.03],
+        [wheelRadius * 0.88, wheelH],
+        [0, wheelH],
+      ] as const,
+    };
+    fx.mesh({
+      name: 'wheel',
+      geometry: wheelLathe,
+      pos: [0, 0, 0],
+      size: meshSize,
+      rot: angle,
+      variation: 0,
+      rim: 0.36 + 0.08 * wheelRadius,
+      emissive: 0.14,
+      color: 'secondary',
+      color2: 'primary',
+      color3: 'accent',
+      fallback: {
+        shape: potteryWheel,
+        spec: {
+          name: 'wheel', pos: [0, 0.12 * k], size: [span(wheelRadius), span(0.47)],
+          color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { angle, power },
+        },
+      },
+    });
+    // Revolving rim index marks wrap around the front half of the wheel edge so rotation reads in both 3D and 2D.
+    for (let i = 0; i < 3; i++) {
+      const offset = (i / 3) * TAU;
+      fx.shape(disc, {
+        name: 'wheel',
+        facing: 'upright',
+        pos: (u): Vec3 => {
+          const th = angle(u) + offset;
+          const r = wheelRadius * 0.91 * zoom(u);
+          return [Math.sin(th) * r, wheelH * 0.44 * zoom(u), Math.cos(th) * r + 0.025 * zoom(u)];
+        },
+        size: [
+          (u) => 0.28 * zoom(u) * Math.max(0, Math.cos(angle(u) + offset)),
+          (u) => 0.15 * zoom(u) * (Math.cos(angle(u) + offset) > 0.05 ? 1 : 0),
+        ],
+        alpha: (u) => (flat ? 1 : 0.45 + 0.55 * power(u)),
+        color: 'accent',
+        color2: 'primary',
+        glow: 0.08,
+        p: { radius: 0.45, hole: -0.1, bloom: 0.1 },
+      });
+    }
+
+    // 2. Solid thrown clay vessel with finger-groove ridges resting on the wheel head.
+    const clayProfile: Vec2[] = [[0, clayBot]];
+    const claySteps = 16;
+    for (let i = 0; i <= claySteps; i++) {
+      const h = i / claySteps;
+      const smooth1 = ease.smooth(clamp01(h / 0.36));
+      const smooth2 = ease.smooth(clamp01((h - 0.44) / 0.45));
+      const rBase = 0.49 + 0.37 * smooth1 - (0.86 - neck) * smooth2;
+      const groove = 0.018 * Math.sin(TAU * h * grooves);
+      const lip = h > 0.92 ? 0.032 * Math.sin(((h - 0.92) / 0.08) * Math.PI) : 0;
+      clayProfile.push([Math.max(0.08, rBase + groove + lip), clayBot + claySpanH * h]);
+    }
+    clayProfile.push([0, clayBot + claySpanH]);
+    fx.mesh({
+      name: 'clay',
+      geometry: { kind: 'lathe', segments: 20, profile: clayProfile },
+      pos: [0, 0, 0],
+      size: meshSize,
+      rot: angle,
+      variation: 0,
+      rim: 0.44 + 0.09 * clayHeight + 0.06 * neck,
+      emissive: 0.12 + 0.008 * grooves,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'core',
+      fallback: {
+        shape: potteryClay,
+        spec: {
+          name: 'clay', pos: [0, (clayBot + 0.5 * claySpanH) * k], size: [span(1.04), span(clayHeight)],
+          color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+          p: { angle, power, grooves, neck },
+        },
+      },
+    });
+
+    // 3. Crossed volumetric light beam cones shining straight down from the shade onto the clay and wheel.
+    const beamPos = (u: number): Vec3 => [0, 1.15 * zoom(u), 0];
+    const beamP = { power, spread: 1, aperture: (0.56 * shadeWidth) / beamWidth };
+    const beamAlpha = (u: number) => (flat ? 1 : 0.72 * power(u));
     fx.shape(potteryBeam, {
-      name: 'beam', pos: place(-0.14), size: [span(beamWidth), span(1.35)],
-      color: 'accent', color2: 'core', color3: 'secondary', glow: 0.42,
-      p: { power, spread: 1, aperture: 0.56 * shadeWidth / beamWidth },
+      name: 'beam', facing: 'upright', pos: beamPos, size: [span(beamWidth), span(1.15)],
+      alpha: beamAlpha, color: 'accent', color2: 'core', color3: 'secondary', glow: 0.28, p: beamP,
+    });
+    fx.shape(potteryBeam, {
+      name: 'beam', facing: [1, 0, 0], pos: beamPos, size: [span(beamWidth), span(1.15)],
+      alpha: beamAlpha, color: 'accent', color2: 'core', color3: 'secondary', glow: 0.24, p: beamP,
     });
     fx.light({
-      name: 'beam', pos: [0, 0.45 * k], color: 'accent', radius: 1.6 * beamWidth * k,
+      name: 'beam', pos: [0, 1.65 * k], color: 'accent', radius: 1.6 * beamWidth * k,
       intensity: (u) => power(u) * zoom(u),
     });
-    fx.shape(potteryShade, {
-      name: 'lamp', pos: place(1.38), size: [span(shadeWidth), span(0.74)],
-      color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { power },
+
+    // 4. Glowing bulb nested under the pendant shade lip, plus the turned hood anchored at z = 0 so everything shrinks together.
+    const bulbZ = lampZ - 0.34;
+    const bulbLathe = {
+      kind: 'lathe' as const,
+      segments: 14,
+      profile: [
+        [0, bulbZ - 0.16],
+        [0.14, bulbZ - 0.12],
+        [0.2, bulbZ - 0.02],
+        [0.16, bulbZ + 0.08],
+        [0, bulbZ + 0.12],
+      ] as const,
+    };
+    fx.mesh({
+      name: 'lamp',
+      geometry: bulbLathe,
+      pos: [0, 0, 0],
+      size: meshSize,
+      variation: 0,
+      rim: 0.35,
+      emissive: 0.85,
+      color: 'core',
+      color2: 'accent',
+      color3: 'core',
+      fallback: 'none',
     });
-    fx.shape(potteryWheel, {
-      name: 'wheel', pos: place(-1.29), size: [span(wheelRadius), span(0.47)],
-      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, p: { angle, power },
-    });
-    fx.shape(potteryClay, {
-      name: 'clay', pos: place(-1.22 + 0.86 * clayHeight), size: [span(1.04), span(clayHeight)],
-      color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-      p: { angle, power, grooves, neck },
+    const lampLathe = {
+      kind: 'lathe' as const,
+      segments: 20,
+      profile: [
+        [0, lampZ - 0.34],
+        [shadeWidth * 0.88, lampZ - 0.34],
+        [shadeWidth * 0.92, lampZ - 0.29],
+        [shadeWidth * 0.56, lampZ + 0.04],
+        [shadeWidth * 0.24, lampZ + 0.2],
+        [shadeWidth * 0.22, lampZ + 0.36],
+        [shadeWidth * 0.06, lampZ + 0.38],
+        [shadeWidth * 0.06, lampZ + 0.72],
+        [0, lampZ + 0.72],
+      ] as const,
+    };
+    fx.mesh({
+      name: 'lamp',
+      geometry: lampLathe,
+      pos: [0, 0, 0],
+      size: meshSize,
+      variation: 0,
+      rim: 0.5,
+      emissive: 0.2,
+      color: 'accent',
+      color2: 'secondary',
+      color3: 'core',
+      fallback: {
+        shape: potteryShade,
+        spec: {
+          name: 'lamp', pos: [0, lampZ * k], size: [span(shadeWidth), span(0.74)],
+          color: 'accent', color2: 'secondary', color3: 'core', glow: 0, p: { power },
+        },
+      },
     });
     fx.sound('sweep', { volume: 0.18, pitch: 0.68 });
     fx.sound('pop', { at: dimStart * fx.duration, volume: 0.12, pitch: 0.72 });
@@ -53,6 +205,7 @@ export default defineEffect({
     zh: ['旋转陶泥上方的吊灯渐暗', '陶轮灯光', '陶艺拉坯', '湿陶土反光', '陶艺工作室'],
   },
   events: ['level.complete'], timing: 'once', duration: 3.2,
+  center: [0, 1.35],
   extent: 2.16, extentMax: 2.38, elemental: true,
   params: {
     turns: { default: 2.3, min: 0.65, max: 3.6, about: 'Number of revolutions of the wheel and wet clay before the scene closes.' },

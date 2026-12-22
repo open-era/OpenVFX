@@ -45,7 +45,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const hBack = back / hushDur;
   const frontAt = (v: number): number => edge * (1 - ease.in(v));
   fx.shape(hushDisc, {
-    name: 'hush', dur: hushDur, size: quad, color: 'secondary', glow: 0,
+    name: 'hush', space: 'ground', pos: [0, 0, 0.015], dur: hushDur, size: quad, color: 'secondary', glow: 0,
     p: {
       radius: (u) => {
         if (u < hBack) return Math.min(1, ease.outCubic(Math.min(1, u / hPunch))) * edge * 0.96;
@@ -64,7 +64,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const over = calm ? 1 : 1.04;
   const ringRadius = keys([0, 0.15 * edge], [tPunch * 0.72, over * edge], [tPunch * 1.45, edge], [1, edge]);
   fx.shape(hushRing, {
-    name: 'ring', dur: ringDur, size: quad, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+    name: 'ring', space: 'ground', pos: [0, 0, 0.03], dur: ringDur, size: quad, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     p: {
       radius: (u) => ringRadius(u) * (1 - 0.05 * ease.in(Math.max(0, (u - tBack) / (1 - tBack)))),
       width: keys([0, band * 1.6], [tPunch, band], [tBack, band], [tBack + (1 - tBack) * 0.82, band * 0.35], [1, 0]),
@@ -77,7 +77,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // brightening as it converges. In reduced motion it stays soft and non-flashing so no pixel spikes bright and dark.
   const frontW = 0.135 * Math.max(1, chunk * 0.75);
   fx.shape(lightFront, {
-    name: 'light', at: back, dur: F, size: quad, color: 'primary', color2: 'accent', color3: 'core',
+    name: 'light', space: 'ground', pos: [0, 0, 0.045], at: back, dur: F, size: quad, color: 'primary', color2: 'accent', color3: 'core',
     alpha: calm && !flat ? 0.36 : 1,
     glow: flat || calm ? 0 : 1,
     p: {
@@ -93,8 +93,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ring's edge and arriving right as the light meets at the centre, leaving zero stray dots afterwards.
   if (!calm) {
     fx.sprites({
-      name: 'rays', at: back, sprite: 'spark', count: fx.p.rays * k, emit: 0, life: [F * 0.82, F * 0.96],
-      from: { shape: 'ring', r: R * 0.95 }, speed: 0, pull: { to: [0, 0], over: ease.in }, rot: 'radial',
+      name: 'rays', space: 'ground', at: back, sprite: 'spark', count: fx.p.rays * k, emit: 0, life: [F * 0.82, F * 0.96],
+      from: { shape: 'ring', r: R * 0.95 }, depthOffset: pt => 0.06 + pt.r[0] * 0.24, speed: 0, pull: { to: [0, 0], over: ease.in }, rot: 'radial',
       size: flat ? [0.04, 0.06] : [0.05, 0.08], aspect: flat ? [2.6, 4.2] : [4, 7],
       sizeOver: keys([0, 0.35], [0.22, 1], [0.85, 0.9], [1, 0]),
       alphaOver: flat ? undefined : fade(0.15, 0.12), color: ['accent', 'accent', 'core'], glow: flat ? 0 : 1,
@@ -105,14 +105,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const sp = fx.p.spark * k;
   const sparkRot = fx.rand.angle();
   fx.shape(burst, {
-    name: 'spark', at: arrive, dur: sparkDur,
+    name: 'spark', space: 'ground', pos: [0, 0, 0.08], at: arrive, dur: sparkDur,
     size: keys([0, 0.25 * sp], [0.18, 1.05 * sp], [0.62, 0.72 * sp], [0.92, 0.12 * sp], [1, 0]),
     rot: sparkRot, color: 'accent', color2: 'core', alpha: calm && !flat ? 0.55 : 1, glow: flat || calm ? 0 : 1,
     p: { spikes: Math.round(fx.p.points), sharp: 2.8, inner: 0.16, jitter: 0.18 },
   });
   if (soft && !calm) {
     fx.shape(glow, {
-      name: 'spark', at: arrive, dur: sparkDur * 1.15, size: 1.15 * sp, color: 'primary', color2: 'core', glow: 1,
+      name: 'spark', space: 'ground', pos: [0, 0, 0.065], at: arrive, dur: sparkDur * 1.15, size: 1.15 * sp, color: 'primary', color2: 'core', glow: 1,
       alpha: keys([0, 0.95], [0.35, 0.65], [1, 0]), p: { power: 2.1 },
     });
   }
@@ -122,12 +122,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const popR = R * fx.p.burst;
   if (flat) {
     fx.shape(solidRing, {
-      name: 'pop', at: arrive, dur: popDur, size: popR * 1.1, color: 'accent', color2: 'primary', glow: 0,
+      name: 'pop', space: 'ground', pos: [0, 0, 0.055], at: arrive, dur: popDur, size: popR * 1.1, color: 'accent', color2: 'primary', glow: 0,
       p: { radius: ramp(0.16, 0.9, ease.outCubic), width: keys([0, 0.24], [0.46, 0.12], [0.54, 0]) },
     });
   } else {
     fx.shape(ring, {
-      name: 'pop', at: arrive, dur: popDur, size: popR * 1.25, color: 'primary', color2: 'accent', glow: calm ? 0 : 1,
+      name: 'pop', space: 'ground', pos: [0, 0, 0.055], at: arrive, dur: popDur, size: popR * 1.25, color: 'primary', color2: 'accent', glow: calm ? 0 : 1,
       alpha: calm ? keys([0, 0.45], [0.5, 0.35], [1, 0]) : keys([0, 1], [0.45, 0.85], [1, 0]),
       p: { radius: ramp(0.14, 0.8, ease.outCubic), width: ramp(0.16, 0.03, ease.out), bloom: calm ? 0.35 : 0.85 },
     });
@@ -146,6 +146,8 @@ export default defineEffect({
   id: 'signature.silent-ring',
   title: 'Silent ring',
   category: 'signature',
+  kind: 'rings',
+  objects: [],
   use: 'A critical blow that holds back: a dark ring punches out round the target and everything inside goes still, then light flows back in and one bright spark pops with a late heavy shake. Play it on the target.',
   find: {
     en: ['silent ring', 'critical hit', 'crit', 'delayed impact', 'hush', 'stillness', 'dark ring', 'heavy blow', 'one punch'],
@@ -186,6 +188,12 @@ export default defineEffect({
     colossal: {
       about: 'A boss-sized blow: a huge heavy ring, a long hush and a slow flood of light with a harder shake.',
       params: { radius: 3.2, silence: 0.34, inflow: 0.26, ringWidth: 1.6, spark: 1.9 }, shake: 1.6,
+    },
+    eclipse: {
+      about: 'A total eclipse: the whole view darkens in one deep navy wave, holds in shadow, then a huge white star flashes open.',
+      colors: ['#9ab8ff', '#070a1a', '#d9ecff', '#ffffff'],
+      scale: 1.55, speed: 0.85,
+      params: { radius: 3.2, hush: 1, ringWidth: 1.4, silence: 0.3, inflow: 0.18, rays: 24, spark: 1.7, points: 8, burst: 0.5 },
     },
   },
   source: 'weapon-impacts/silent-ring-of-impact',

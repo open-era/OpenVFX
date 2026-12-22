@@ -38,6 +38,7 @@ export default defineEffect({
     const k = radius * Math.sqrt(fx.intensity);
     const colors = ['secondary', 'primary', 'accent', 'core'] as const;
     const tilt = fx.rand.range(-0.35, 0.35);
+    const layerGap = (0.055 + depth * 1.0) * k;
     for (let i = 0; i < count; ++i) {
       const f = i / (count - 1);
       const at = f * stagger;
@@ -45,12 +46,15 @@ export default defineEffect({
       const side = i % 2 === 0 ? 1 : -1;
       const phase = fx.rand.range(-2.8, 2.8);
       const radiusHere = k * (1 - 0.56 * f);
+      const baseZ = (i - (count - 1) * 0.5) * layerGap;
       const open = (u: number) => Math.min(1, u * dur / 0.36);
       const close = (u: number) => Math.min(1, (1 - u) * dur / 0.45);
       const angle = (u: number) => tilt + i * twist + side * twist * ((1 - open(u)) ** 2 - (1 - close(u)) ** 2);
       fx.shape(paperCutout, {
         name: i === 0 ? 'backing' : i === count - 1 ? 'topCutout' : 'inlays',
         at, dur, color: colors[i % colors.length]!, color2: 'core', color3: 'secondary', glow: 0,
+        facing: 'upright',
+        pos: u => [0, 0, baseZ + (1 - ease.outCubic(open(u))) * 0.16 * k - (1 - close(u)) * 0.09 * k],
         size: u => radiusHere * (ease.outCubic(open(u)) + 0.074 * Math.sin(open(u) * Math.PI)) * close(u) ** 2,
         rot: angle,
         p: { angle, depth, curl, tips: Math.round(tips), punch, phase, front: i === count - 1 ? 1 : 0 },

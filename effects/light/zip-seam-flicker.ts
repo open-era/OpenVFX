@@ -27,6 +27,8 @@ export default defineEffect({
       params: { length: 5.4, teeth: 20, bow: 0, gauge: 0.84, passes: 3, flicker: 0.94, flecks: 26 }, colors: ['#51aeff','#36489a','#70faff','#f3ffff'] },
     hidden: { about: 'Use just the leaking violet thread and its glint over a zipper already drawn on the garment.',
       parts: { zipper: { off: true } }, params: { length: 4.65, slit: 0.115, bow: 0.45, flecks: 8 }, colors: ['#893ce2','#532ab7','#c43dba','#ffbefc'] },
+    phoneSeam: { about: 'A straight hairline seam under a loose phone back panel leaks a thin cold blue-white flicker with a few stray motes.',
+      parts: { zipper: { off: true } }, params: { length: 5.2, teeth: 18, gauge: 0.9, slit: 0.095, bow: 0, flicker: 0.62, passes: 1, flecks: 14 }, colors: ['#1f7cc0','#0f3a55','#46b4ea','#b9ebff'] },
   },
   build(fx) {
     const { length, teeth, gauge, slit, bow, flicker, passes, flecks } = fx.p as Record<

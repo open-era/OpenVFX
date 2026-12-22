@@ -18,6 +18,7 @@ export default defineEffect({
   duration: dur,
   extent: 1.85,
   extentMax: 3.08,
+  center: [0, 1.0],
   kind: 'glow',
   objects: ['drums'],
   params: {
@@ -59,6 +60,19 @@ export default defineEffect({
       glow: 1.2,
       parts: { drums: { off: true }, strike: { off: true } },
     },
+    blueIngots: {
+      about: 'A bright blue pulse travels down three wide, low metal bands stacked like ingots.',
+      params: { count: 3, radius: 1.4, depth: 0.19, tilt: 0.5, ties: 3, decay: 0.4 },
+      colors: ['#0080ff', '#0a2a52', '#2a7ab8', '#f0fbff'],
+      glow: 1.15, speed: 1.4,
+    },
+    warmCascade: {
+      about: 'A tall stack of three drums glows warm amber and fades from the top drum down.',
+      params: { count: 3, radius: 1.08, depth: 0.31, tilt: 0.28, ties: 4, decay: 0.72 },
+      colors: ['#ff8a3d', '#6b2a12', '#ffd166', '#fff2d0'],
+      glow: 1.25, speed: 0.72,
+      parts: { strike: { off: true } },
+    },
   },
   build(fx) {
     const { radius, depth, tilt, ties, decay, stamp } = fx.p;
@@ -69,14 +83,39 @@ export default defineEffect({
     const scale = (u: number) => unit * (flat ? close(u) : 1);
     const alpha = (u: number) => flat ? 1 : close(u);
     const hot = fx.recoloured('strike', true) ? 'primary' : 'core';
+    const barrel = {
+      kind: 'lathe' as const, segments: 24,
+      profile: [[0.69, -depth], [0.71, -depth * 0.6], [0.71, depth * 0.6], [0.69, depth]] as const,
+    };
+    const hoopRing = {
+      kind: 'lathe' as const, segments: 24,
+      profile: [[0.715, -0.028], [0.745, -0.012], [0.745, 0.012], [0.715, 0.028]] as const,
+    };
+    const lift = count * depth;
     for (let i = 0; i < count; i++) {
-      const y = (2*i-count+1)*depth;
+      const y = (2*i-count+1)*depth + lift;
       const delay = (count-1-i)*0.075;
       const heat = (u: number) => smooth((u-delay+0.025)/0.095) * (1-smooth((u-delay-0.07)/decay));
+      const phase = fx.rand.range(-0.35, 0.35);
+      // 3D cylindrical drum barrel behind the laced skin profile, grounded at y = 0.
+      fx.mesh({
+        name: 'drums', dur, geometry: barrel, pos: [0, 0, y * unit], size: u => scale(u) * 0.99,
+        alpha: u => flat ? (close(u) > 0.05 ? 1 : 0) : 0.72 * close(u),
+        color: 'secondary', color2: 'primary', color3: 'accent', rim: 0.45, emissive: 0.14,
+        fallback: 'none',
+      });
       fx.shape(lacedDrum, {
         name: 'drums', dur, pos: u => [0, y*scale(u)], size: [scale, u => scale(u)*(tilt+depth+0.05)], alpha,
         color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-        p: { depth, tilt, ties: Math.round(ties), phase: fx.rand.range(-0.35, 0.35), warmth: heat },
+        p: { depth, tilt, ties: Math.round(ties), phase, warmth: heat },
+      });
+      // 3D glowing hoop ring encircling the base of each drum (also carries hoopGhost/violetDecay).
+      fx.mesh({
+        name: 'hoops', dur, geometry: hoopRing, pos: [0, 0, (y - depth) * unit],
+        size: u => scale(u) * (0.98 + 0.03 * heat(u)),
+        alpha: u => flat ? (heat(u) > 0.08 && close(u) > 0.05 ? 1 : 0) : 0.78 * heat(u) * close(u),
+        color: 'primary', color2: 'core', rim: 0.65, emissive: 0.9,
+        fallback: 'none',
       });
       fx.shape(drumEcho, {
         name: 'hoops', dur, pos: u => [0, (y-depth)*scale(u)], size: [scale, u => scale(u)*(tilt+0.23)], alpha,

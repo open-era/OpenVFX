@@ -1,4 +1,4 @@
-﻿import { clamp01, defineEffect, keys } from '../../core/index.ts';
+import { clamp01, defineEffect, keys } from '../../core/index.ts';
 import type { Fx } from '../../core/index.ts';
 
 type Param = 'lines' | 'length' | 'gap' | 'thickness' | 'flicker' | 'stagger' | 'tilt' | 'sparks';
@@ -70,7 +70,7 @@ export default defineEffect({
   duration,
   extent: 3.2,
   extentMax: 4.6,
-  kind: 'glow',
+  kind: 'lamprow',
   objects: [],
   params: {
     lines: { default: 4, min: 2, max: 8, about: 'How many parallel lines, alternating between the two colours.' },
@@ -86,6 +86,7 @@ export default defineEffect({
     strobe: { about: 'Two fast-strobing lines in hot pink and cyan.', colors: ['#ff3fa4', '#35e6ff', '#fff2a8'], params: { lines: 2, flicker: 2.4, stagger: 0.1, thickness: 0.13 } },
     sequence: { about: 'Many thin track lines lighting one after another.', colors: ['#ffc83a', '#3a8dff'], params: { lines: 8, gap: 0.3, thickness: 0.06, stagger: 1, flicker: 0.6, sparks: 0 } },
     slantWire: { about: 'A slow tilted pair of heavy wires with extra sparks.', colors: ['#7dff6a', '#ff7a2a'], params: { lines: 2, tilt: 0.5, flicker: 0.4, thickness: 0.17, sparks: 26 } },
+    damperEdge: { about: 'A thin double lip of warm amber and steel-blue light flickering on a raised damper edge.', colors: ['#ffa62e', '#4f8fe0', '#ffe0a0'], glow: 1.3, intensity: 1.15, params: { lines: 2, length: 5.2, gap: 0.34, thickness: 0.16, flicker: 2.2, stagger: 0.05, tilt: 0.15, sparks: 0 } },
   },
   build(fx) { flickerLines(fx, false); },
   reduced(fx) { flickerLines(fx, true); },

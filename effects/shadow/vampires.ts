@@ -240,6 +240,8 @@ export default defineEffect({
   id: 'shadow.vampires',
   title: 'Bat murmur',
   category: 'shadow',
+  kind: 'flock',
+  objects: ['tower', 'moon'],
   use: 'A swarm of bats pours from a stone tower and wheels over its battlements: play it at the foot of the tower and stop it when the night is over.',
   find: {
     en: ['bats', 'bat swarm', 'vampire', 'flock', 'murmuration', 'gothic night', 'haunted tower', 'castle', 'dracula', 'night sky'],
@@ -285,6 +287,12 @@ export default defineEffect({
     frenzy: {
       about: 'A frenzy: three fast wheels with a hard-rolling mass and a storm of feathers.',
       params: { laps: 3, roll: 5, feathers: 3, stream: 2 },
+    },
+    serpent: {
+      about: 'A luminous emerald serpent: a tight, glowing coil of bats winding twice round the tower with a drifting shimmer.',
+      colors: ['#34f5a0', '#0a6b55', '#e8ffe0', '#ffffff'],
+      glow: 2.2, speed: 0.7,
+      params: { flockSize: 140, bulk: 0.6, squash: 1.5, laps: 2, turnRadius: 1.7, ridgeHeight: 0.4, wingSpan: 0.85, feathers: 3, roll: 2 },
     },
   },
   build(fx) {

@@ -44,6 +44,16 @@ export default defineEffect({
       about: 'A deep lingering chill gives way to a fine rim of late sunlight.',
       params: { thaw: 0.4, strength: 0.57, width: 0.08, bloom: 0.15, radiance: 0.65 },
     },
+    pinkThaw: {
+      about: 'A blue chill flushes quickly to pink in a small tight halo around the focus.',
+      colors: ['#0080ff', '#16307a', '#ff66c4', '#ffe3f3'], speed: 1.15,
+      params: { thaw: 0.16, strength: 0.2, radius: 0.32, width: 0.08, radiance: 1.05, bloom: 0.26 },
+    },
+    peachBackdrop: {
+      about: 'A cool stage veil softens into a broad flat peach backdrop glow.',
+      colors: ['#86aae6', '#3b4384', '#ffc49e', '#ffd2a8'], speed: 0.95,
+      params: { thaw: 0.08, strength: 0.62, radius: 0.88, width: 0.32, radiance: 0.4, bloom: 0.56 },
+    },
   },
   build: composeWash(false),
   reduced: composeWash(true),

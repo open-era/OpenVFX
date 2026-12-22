@@ -328,6 +328,11 @@ export default defineEffect({
       params: { duckSize: 1.15, bounceHeight: 0.55, squeakCount: 3 },
       parts: { belt: { off: true } },
     },
+    seamJolt: {
+      about: 'A heavy parcel bundle jolting high over each slow roller seam, with two tall hops and warm kraft-and-steel colours.',
+      colors: ['#d4894a', '#4b535e', '#ffb347'],
+      params: { bounceHeight: 0.8, rollerSpeed: 1, squeakCount: 2, beltWidth: 2.1, duckSize: 1.2, sparkles: 14 },
+    },
   },
   build(fx) {
     make(fx, false);

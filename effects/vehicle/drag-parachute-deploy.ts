@@ -292,6 +292,8 @@ export default defineEffect({
   id: 'vehicle.drag-parachute-deploy',
   title: 'Drag Parachute Deploy',
   category: 'vehicle',
+  kind: 'strips',
+  objects: ['canopy', 'pilotChute'],
   source: 'drag-parachute-deploy/pilot-chute-mortar-pop',
   use: 'A dragster or high-speed vehicle pops its rear braking parachute: place it at the rear chute clamp facing behind the car (+x).',
   find: {
@@ -365,6 +367,13 @@ export default defineEffect({
       speed: 0.8, glow: 1.5,
       params: { bloomDelay: 0.32, flutter: 1.6, shrouds: 5, sparks: 30 },
       parts: { pilotChute: { colors: '#ffe44d' } },
+    },
+    seaAnchor: {
+      about: 'A slack sea anchor drogue: a slow ocean-teal canopy that billows open in the current and draws its tether lines taut, with no sparks or track dust.',
+      colors: ['#1e8fa8', '#0a3b5c', '#7cf2e6', '#f2ffff'],
+      speed: 0.74, glow: 1.1, shake: 0.25,
+      params: { popForce: 1.1, chuteSize: 1.32, panels: 6, shrouds: 5, flutter: 0.45, dust: 0, sparks: 0, bloomDelay: 0.42 },
+      parts: { dust: { off: true }, sparks: { off: true } },
     },
   },
   build(fx) {

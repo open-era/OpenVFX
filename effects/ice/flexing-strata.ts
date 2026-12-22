@@ -31,14 +31,17 @@ function build(fx: Fx) {
     const phase = (u: number) => start - row * 0.10 + travel * (calm ? 0.55 : 6.283) * (at + dur * u) / fx.duration;
     const flex = (u: number) => bend * (calm ? 0.52 : 1) * (0.24 + 0.76 * smooth(u / 0.32) * smooth((1 - u) / 0.37));
     const centre = (u: number) => row * spacing * k * Math.sqrt(grow(u));
-    const pos = (u: number): [number, number] => [0, centre(u)];
+    // Step the stacked shelves back-to-front in Z (top plate behind, bottom plate forward) to match painter's order in 3D.
+    const z = -row * 0.26 * k;
+    const pos = (u: number): [number, number, number] => [0, centre(u), z];
+    const rimePos = (u: number): [number, number, number] => [0, centre(u), z + 0.025 * k];
     const p = { phase, waves: freq, bend: flex, depth, span: reach, grain, frost };
     fx.shape(flexingStratum, {
-      name: 'plates', at, dur, size: [width, height], pos, p,
+      name: 'plates', at, dur, size: [width, height], pos, facing: 'upright', p,
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.05,
     });
     fx.shape(flexingStratum, {
-      name: 'rime', at, dur, size: [width, height], pos, p: { ...p, lip: i === 0 ? 1.65 : 0.56 },
+      name: 'rime', at, dur, size: [width, height], pos: rimePos, facing: 'upright', p: { ...p, lip: i === 0 ? 1.65 : 0.56 },
       color: 'core', color2: 'accent', glow: 0.42,
     });
 
@@ -47,10 +50,10 @@ function build(fx: Fx) {
     const peak = 0.27 + i * 0.38 / (count - 1) + fx.rand.range(-0.04, 0.04);
     const lip = depth * (1 - 0.26 * x * x + 0.10 * Math.cos(x * 8 + grain));
     fx.shape(burst, {
-      name: 'glints', at, dur, pos: u => {
+      name: 'glints', at, dur, facing: 'camera', pos: u => {
         const a = x * freq - phase(u);
         const lift = flex(u) * (Math.sin(a) + 0.16 * Math.sin(2 * a - 0.7)) * (1 - 0.38 * x * x);
-        return [x * width(u), centre(u) + (lift + lip) * height(u)];
+        return [x * width(u), centre(u) + (lift + lip) * height(u), z + 0.06 * k];
       },
       size: u => glint * height(u) * smooth(1 - Math.abs(u - peak) / (calm ? 0.22 : 0.135)),
       color: 'core', color2: 'primary', glow: 0.72, rot: 0.12 * row,

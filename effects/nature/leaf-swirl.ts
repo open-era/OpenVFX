@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, fall, keys, TAU } from '../../core/index.ts';
-import type { Fx, Rgb, Role, SpritesSpec, Vec2 } from '../../core/index.ts';
+import type { Fx, Rgb, Role, SpritesSpec, Vec2, Vec3 } from '../../core/index.ts';
 
 type Params = 'radius' | 'leaves' | 'speed' | 'tilt' | 'wave' | 'leafSize' | 'windWidth' | 'strays';
 
@@ -21,6 +21,16 @@ function ringPoint(theta: number, r: number, tilt: number, wave: number, wavePha
   const heave = wave * (0.65 * Math.sin(theta + wavePhase) + 0.35 * Math.sin(theta * 2 + wavePhase * 1.3));
   const by = Math.sin(theta) * r * tilt + heave + yOff;
   return [bx * BANK_COS - by * BANK_SIN, bx * BANK_SIN + by * BANK_COS];
+}
+
+/** The same ring point in space: the far half of the ring lies away from the viewer, the near half toward them. */
+function ringPoint3(theta: number, r: number, tilt: number, wave: number, wavePhase: number, yOff: number): Vec3 {
+  const [x, y] = ringPoint(theta, r, tilt, wave, wavePhase, yOff);
+  return [x, y, ringDepth(theta, r, tilt)];
+}
+
+function ringDepth(theta: number, r: number, tilt: number): number {
+  return -Math.sin(theta) * r * Math.sqrt(Math.max(0, 1 - tilt * tilt));
 }
 
 /** Shared builder for normal and reduced-motion (`calm`) versions. */
@@ -82,7 +92,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
           path: (s, u) => {
             const headAngle = basePhi + b.phi + (u * spinTurns) * TAU;
             const theta = headAngle + (s - 0.5) * b.arc * dirSign;
-            return ringPoint(theta, R * b.rMul, tilt, wave * 0.78, basePhi + b.phi * 0.6, b.yOff);
+            return ringPoint3(theta, R * b.rMul, tilt, wave * 0.78, basePhi + b.phi * 0.6, b.yOff);
           },
           width: w,
           taper: (s) => Math.sin(clamp01(s) * Math.PI) ** 0.75,
@@ -118,13 +128,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: part, dur: PERIOD, segments: mote ? 2 : 4,
       path: (s, u) => {
         const angle = phase + TAU * spinTurns * u;
-        const pos = ringPoint(angle, radius, tilt, wave, heave, yOff);
+        const pos = ringPoint3(angle, radius, tilt, wave, heave, yOff);
         const turn = flip + u * TAU * rolls;
         const yaw = angle + (calm ? 0.16 : 0.88) * Math.sin(turn) + heave;
         const dx = Math.cos(yaw), dy = Math.sin(yaw);
         const along = (s - 0.5) * length;
         const bend = mote ? 0 : length * s * (1 - s) * 0.44 * Math.cos(turn);
-        return [pos[0] + dx * along - dy * bend, pos[1] + dy * along + dx * bend];
+        // Each leaf also lies along the ring's own tangent in depth as it rolls.
+        return [pos[0] + dx * along - dy * bend, pos[1] + dy * along + dx * bend,
+          pos[2] - Math.cos(angle) * along * 0.8 + bend * Math.sin(turn)];
       },
       width: u => length * (mote ? 0.94 : 0.52) * (calm ? 0.88 : 0.46 + 0.54 * Math.abs(Math.cos(flip + TAU * rolls * u))),
       taper: s => Math.sin(s * Math.PI) ** 0.72,
@@ -138,9 +150,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
     // points around it so even a stop between turns has a continuous outline.
     if (!mote) {
       const start = ringPoint(phase, radius, tilt, wave, heave, yOff);
+      const startZ = ringDepth(phase, radius, tilt);
       scatter.push({
         name: part, when: 'stop', sprite: 'petal', count: 1,
         life: [0.32, 0.46], from: { shape: 'point', at: start },
+        depthOffset: p => startZ * (1 + 1.2 * p.u),
         dir: Math.atan2(start[1], start[0]), spread: 0.4,
         speed: calm ? [1.2, 2] : [2, 3.3], drag: 2.6, gravity: petal ? 1.35 : 1.5,
         size: 0.4 * length, aspect: [1.35, 1.9], rot: [0, TAU],
@@ -161,10 +175,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     for (let i = 0; i < streams; i++) {
       const theta = crown + TAU * i / streams;
       const start = ringPoint(theta, R * 1.04, tilt, wave, crown, 0);
+      const startZ = ringDepth(theta, R * 1.04, tilt);
       fx.sprites({
         name: 'strays', sprite: 'petal', at: fx.rand.range(0, 0.6),
         rate: strayRate * n / streams, life: [0.65, 1],
         from: { shape: 'point', at: start },
+        depthOffset: p => startZ * (1 + 0.8 * p.u) + (p.r[3] - 0.5) * 0.6 * R * p.u,
         dir: Math.atan2(start[1], start[0]) + dirSign * 0.62, spread: 0.72,
         speed: [1, 1.95], drag: 1.7, gravity: 1.35,
         size: [0.1 * sizeWeight, 0.155 * sizeWeight], aspect: [1.5, 2.15],

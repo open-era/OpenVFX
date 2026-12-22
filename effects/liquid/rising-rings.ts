@@ -17,15 +17,15 @@ function draw(fx: Builder, calm: boolean) {
   const fit = Math.max(1, (fillHeight + lift + 0.58) / 1.86);
   const pool = { fit, radius, level, phase, wave: wave * (calm ? 0.3 : 1), cycles: calm ? 0.55 : 2.3 };
   fx.shape(risingPool, {
-    name: 'liquid', dur: 2.4, size, color: 'primary', color2: 'secondary', color3: 'accent',
+    name: 'liquid', dur: 2.4, pos: [0, 0, -0.02], facing: 'upright', size, color: 'primary', color2: 'secondary', color3: 'accent',
     glow: 0.12, p: pool,
   });
   fx.shape(surfaceWaves, {
-    name: 'ripples', dur: 2.4, size, color: 'core', color2: 'accent', color3: 'primary', glow: 0.55,
+    name: 'ripples', dur: 2.4, pos: [0, 0, 0.02], facing: 'upright', size, color: 'core', color2: 'accent', color3: 'primary', glow: 0.55,
     p: pool,
   });
   fx.shape(vessel, {
-    name: 'glass', dur: 2.4, size, color: 'secondary', color2: 'primary', color3: 'core',
+    name: 'glass', dur: 2.4, pos: [0, 0, 0.05], facing: 'upright', size, color: 'secondary', color2: 'primary', color3: 'core',
     glow: 0.15, p: { fit, radius, height: fillHeight },
   });
   // Draw the highest ring last. Its little pendant drops travel with the meniscus.
@@ -37,7 +37,7 @@ function draw(fx: Builder, calm: boolean) {
     const offset = (u: number) => (1 - Math.pow(1 - local(u), 1.6)) * lift * (1 - i / n) * (calm ? 0.62 : 1);
     const swell = (u: number) => Math.min(1, local(u) * 6) * Math.min(1, (1 - local(u)) * 4);
     fx.shape(liftedWater, {
-      name: 'rings', dur: 2.4, size, color: i % 2 ? 'accent' : 'primary', color2: 'secondary', color3: 'core',
+      name: 'rings', dur: 2.4, pos: [0, 0, (i % 2 === 0 ? 1 : -1) * 0.045], facing: 'upright', size, color: i % 2 ? 'accent' : 'primary', color2: 'secondary', color3: 'core',
       glow: 0.42, p: {
         fit, radius: u => radius * (0.54 + 0.36 * i / n + 0.11 * Math.sin(local(u) * Math.PI)) * Math.sqrt(swell(u)),
         level: u => level(u) + offset(u), thickness: u => thickness * swell(u),
@@ -86,6 +86,11 @@ export default defineEffect({
       about: 'Five fine violet hoops climb in a slow cascade above a narrow moonlit spring.',
       colors: ['#9779ff', '#552593', '#f098fa', '#faf1ff'], speed: 0.75,
       params: { radius: 0.5, count: 5, thickness: 0.025, lift: 1.18, wave: 0.018 },
+    },
+    scannerSweep: {
+      about: 'Pale green scanner hoops ripple quickly upward out of a shallow pool for a sweep or inspection.',
+      colors: ['#b6ffd1', '#4a9c78', '#dcffe6', '#f8fffb'], speed: 1.25,
+      params: { radius: 0.6, count: 4, thickness: 0.023, lift: 1.18, fillHeight: 0.1, wave: 0.013, pace: 0.5 },
     },
   },
   build(fx) { draw(fx, false); },

@@ -39,13 +39,42 @@ export default defineEffect({
     const release = (0.33 + 1.04 * slide) / fx.duration;
     const show = keys([0, 1], [release, 1], [release + 0.07, 0.93], [release + 0.28, 0], [1, 0]);
     const h = (sag + depth) * 0.5;
+    // Match ashNet's exact s^2 = show(u) shrink (quad size * s / p_show = constant, cropped/scaled around [0, h]).
+    const netPoint = (x: number, yNet: number, zOff: number, u: number): [number, number, number] => {
+      const s = show(u);
+      return [x * s, h + (yNet - h) * s, zOff * s];
+    };
+    const cordAlpha = (u: number) => (show(u) <= 0.002 ? 0 : 1);
     fx.shape(ashNet, {
-      name: 'mesh', dur: fx.duration, pos: [0, h], glow: 0,
+      name: 'mesh', dur: fx.duration, pos: [0, h, 0], facing: 'upright', glow: 0,
       size: [u => (span + 0.22) * Math.sqrt(show(u)), u => (h + 0.34) * Math.sqrt(show(u))],
       color: 'primary', color2: 'secondary', color3: 'accent',
       p: { span, sag, bow: u => bow(u * fx.duration), depth, cells: Math.round(cells), thread,
         show: u => Math.sqrt(show(u)), mute: fx.recoloured('mesh') ? 0 : 0.56 },
     });
+    const halfD = depth * 0.22;
+    const cordW = (u: number) => thread * 2.4 * show(u);
+    const netCord = (yOff: number, zOff: number) => {
+      fx.ribbon({
+        name: 'mesh', dur: fx.duration, segments: 20, glow: 0,
+        color: 'accent', taper: () => 1, width: cordW, alpha: cordAlpha,
+        path: (t, u) => {
+          const xn = -1 + 2 * t;
+          const lip = sag - bow(u * fx.duration) * (1 - xn * xn);
+          return netPoint(span * xn, lip + yOff, zOff, u);
+        },
+      });
+    };
+    netCord(0, halfD);
+    netCord(depth, -halfD);
+    for (const side of [-1, 1] as const) {
+      fx.ribbon({
+        name: 'mesh', dur: fx.duration, segments: 6, glow: 0,
+        color: 'accent', taper: () => 1,
+        width: u => thread * 3.0 * show(u), alpha: cordAlpha,
+        path: (t, u) => netPoint(side * span, sag + depth * t, halfD - 2 * halfD * t, u),
+      });
+    }
 
     // Each little bank straddles a few wires. Its grains separate as the net springs back.
     const banks = Array.from({ length: 7 }, (_, i) => ({

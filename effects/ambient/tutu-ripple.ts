@@ -1,5 +1,5 @@
-import { defineEffect, keys, type Fx } from '../../core/index.ts';
-import { tutu } from '../../shapes/tutu-ripple.ts';
+import { defineEffect, keys, TAU, type Fx, type Vec3 } from '../../core/index.ts';
+import { buildTutuSolid, tutu } from '../../shapes/tutu-ripple.ts';
 
 type Controls = 'radius' | 'drop' | 'folds' | 'ripple' | 'beats' | 'fringe' | 'waist';
 
@@ -7,17 +7,63 @@ function build(fx: Fx<Controls>) {
   const { radius, drop, folds, ripple, beats, fringe, waist } = fx.p as Record<Controls, number>;
   const calm = fx.reduced;
   const phase = fx.rand.angle();
-  const travel = Math.PI * 2 * (calm ? 1 : Math.round(beats));
+  const nFolds = Math.round(folds);
+  const travel = TAU * (calm ? 1 : Math.round(beats));
+  const scale = radius * Math.sqrt(fx.intensity);
+  const height = 1.15;
+  const back = height * (2 - Math.sqrt(3));
+  const closeSize = keys([0, 1], [0.18, 0.94], [0.48, 0.51], [0.76, 0.06], [0.86, 0]);
   const cloth = {
-    size: radius * Math.sqrt(fx.intensity), dur: fx.duration, glow: 0,
-    close: { size: keys([0, 1], [0.18, 0.94], [0.48, 0.51], [0.76, 0.06], [0.86, 0]) },
+    facing: 'upright' as const,
+    pos: [0, height, -back + scale * 0.06] as Vec3,
+    size: scale, dur: fx.duration, glow: 0,
+    close: { size: closeSize },
   };
   const p = {
-    phase, drop, folds: Math.round(folds), waist, fringe,
+    phase, drop, folds: nFolds, waist, fringe,
     ripple: ripple * (calm ? 0.18 : 1),
     time: (u: number) => u * travel,
     drift: calm ? 0.06 : 1,
   };
+  const sashLathe = {
+    kind: 'lathe' as const,
+    segments: 16,
+    profile: [
+      [Math.max(0.08, waist * 0.78), -0.055],
+      [waist * 0.98, -0.055],
+      [waist * 1.04, 0],
+      [waist * 0.98, 0.055],
+      [Math.max(0.08, waist * 0.78), 0.055],
+    ] as const,
+  };
+  const tutuSolid = buildTutuSolid(waist, drop, nFolds, 30);
+  // 3D pleated skirt and turned sash sit centered above the floor while the 2D shapes stay crisp in front.
+  fx.mesh({
+    name: 'tulle', pos: [0, back, height], geometry: tutuSolid, size: scale, variation: 0,
+    color: 'primary', color2: 'secondary', color3: 'core', rim: 0.52,
+    emissive: fx.look.solid ? 0.05 : 0.16, fallback: 'none', close: { size: closeSize },
+  });
+  fx.mesh({
+    name: 'sash', pos: [0, back, height], geometry: sashLathe, size: scale, variation: 0,
+    color: 'secondary', color2: 'accent', color3: 'core', rim: 0.45,
+    emissive: fx.look.solid ? 0.05 : 0.12, fallback: 'none', close: { size: closeSize },
+  });
+  // Live 3D rippling lace hem circling the full flared skirt perimeter.
+  fx.ribbon({
+    name: 'lace',
+    path: (s, u): Vec3 => {
+      const a = s * TAU;
+      const t = u * travel + phase;
+      const r = scale * (0.82 + 0.028 * Math.cos(a * nFolds));
+      const wave = scale * (p.ripple * (0.74 * Math.sin(3 * a - t) + 0.26 * Math.sin(5 * a - 2 * t + phase)) + 0.042 * Math.cos(a * nFolds));
+      return [Math.cos(a) * r, height - scale * drop * 0.44 + wave, -back + Math.sin(a) * r];
+    },
+    width: scale * 0.036,
+    color: ['accent', 'core', 'secondary'],
+    glow: fx.look.solid ? 0 : 0.35,
+    segments: 36,
+    close: { size: closeSize, alpha: keys([0, 1], [0.22, 0]) },
+  });
   fx.shape(tutu, { ...cloth, name: 'fringe', color: 'accent', color2: 'primary', color3: 'core', p: { ...p, part: 0 } });
   fx.shape(tutu, { ...cloth, name: 'tulle', color: 'primary', color2: 'secondary', color3: 'core', p: { ...p, part: 1 } });
   fx.shape(tutu, { ...cloth, name: 'lace', color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, part: 2 } });
@@ -33,7 +79,7 @@ export default defineEffect({
     zh: ['芭蕾舞裙流苏起伏', '纱裙裙摆飘动', '芭蕾舞者旋转', '波浪蕾丝裙边'],
   },
   events: ['buff.speed'], timing: 'loop', duration: 3, release: 0.5,
-  extent: 1.4, extentMax: 1.95, kind: 'deform', objects: ['sash', 'tulle'],
+  center: [0, 1.15], extent: 1.4, extentMax: 1.95, kind: 'deform', objects: ['sash', 'tulle'],
   params: {
     radius: { default: 1.4, min: 0.9, max: 1.95, about: 'Half span of the flared skirt including room for the flying tips.' },
     drop: { default: 0.42, min: 0.31, max: 0.57, about: 'Depth of the front hem below the waist in skirt radii.' },

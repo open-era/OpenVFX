@@ -25,10 +25,13 @@ function passage(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
     const mouth = -0.79 * span;
     const foot = -0.22 * height;
 
-    // Project each vault towards the same vanishing point. Nothing fills the opening.
+    // Place successive vaults along a real receding corridor axis while keeping the exact 2D projection.
+    const corridor = span * 1.15;
+    const torchZ = 0.35 * corridor + 0.12;
     for (let i = 0; i < count; i++) {
       const depth = i / (count - 1);
       const scale = Math.pow(0.23, depth);
+      const archZ = (0.35 - depth) * corridor;
       const radius = span * scale;
       const roof = height * scale;
       const x = span * 0.19 * (1 - scale);
@@ -45,43 +48,44 @@ function passage(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
         const echo = calm ? 0 : 0.46 * crest(t - 0.32, 0.125, 0.42);
         return (pulse + echo) * (1 + tremor * 0.09 * wave(u - 0.09 * depth));
       };
-      const arch = (s: number): [number, number] => {
-        if (s < 0.23) return [x - radius, y + (spring - y) * s / 0.23];
-        if (s > 0.77) return [x + radius, y + (spring - y) * (1 - s) / 0.23];
+      const arch = (s: number, zOff = 0): [number, number, number] => {
+        if (s < 0.23) return [x - radius, y + (spring - y) * s / 0.23, archZ + zOff];
+        if (s > 0.77) return [x + radius, y + (spring - y) * (1 - s) / 0.23, archZ + zOff];
         const a = (s - 0.23) * pi / 0.54;
-        return [x - radius * Math.cos(a), spring + 0.74 * roof * Math.sin(a)];
+        return [x - radius * Math.cos(a), spring + 0.74 * roof * Math.sin(a), archZ + zOff];
       };
       // Grazing light along the stone reveals the depth between successive openings.
       for (const side of [-1, 1]) {
         const reach = 1 - Math.pow(0.23, 1 / (count - 1));
         fx.ribbon({ name: 'wallWash', segments: 4, ...timing,
           path: s => [x + side * radius + (0.19 - side) * radius * reach * (0.24 + lean),
-            y + roof * (0.03 + 0.94 * s)],
+            y + roof * (0.03 + 0.94 * s), archZ - 0.06 * span * scale],
           width: u => radius * reach * 0.58 * k * light(u, 0.035),
           taper: s => Math.sin(pi * s) ** 0.65 * (0.86 + 0.14 * Math.cos(9 * s)),
           color: ['secondary', 'primary', 'secondary'], alpha: flat ? 1 : 0.46, glow: 0.34 });
       }
-      fx.ribbon({ name: 'vaultLight', path: arch, segments: 20, ...timing,
+      fx.ribbon({ name: 'vaultLight', path: s => arch(s), segments: 20, ...timing,
         width: u => 1.65 * width * light(u, 0), taper: s => 0.48 + 0.52 * Math.sin(pi * s),
         color: ['secondary', 'primary', 'secondary', 'accent', 'secondary'], glow: 0.38,
         alpha: flat ? 1 : 0.58 });
-      fx.ribbon({ name: 'litEdges', path: arch, segments: 20, ...timing,
+      fx.ribbon({ name: 'litEdges', path: s => arch(s, 0.025), segments: 20, ...timing,
         width: u => 0.59 * width * light(u, 0.055), taper: s => 0.35 + 0.65 * Math.sin(pi * s),
         color: ['accent', 'core', 'primary', 'accent'], glow: 0.82 });
       // Broken, bowed bars of reflected light on successive flagstones.
       for (const side of [-1, 1]) {
         fx.ribbon({ name: 'reflections', segments: 5, ...timing,
           path: s => [x + side * radius * (0.97 - s * (0.88 + lean)),
-            y - roof * (0.025 + 0.11 * Math.sin(1.65 * s) + lean * s)],
+            y - roof * (0.025 + 0.11 * Math.sin(1.65 * s) + lean * s),
+            archZ + 0.04 * span * scale + s * 0.05 * scale],
           width: u => width * 1.18 * light(u, 0.09), taper: s => Math.sin(pi * s) ** 0.6,
           color: ['secondary', 'accent', 'primary'], glow: 0.54 });
       }
     }
 
-    fx.ribbon({ name: 'torch', dur: burn, segments: 3, path: (s, u) => [mouth - (1 - s) * 0.11 * fire(u), foot - (1 - s) * 0.72 * flameSize * fire(u)],
+    fx.ribbon({ name: 'torch', dur: burn, segments: 3, path: (s, u) => [mouth - (1 - s) * 0.11 * fire(u), foot - (1 - s) * 0.72 * flameSize * fire(u), torchZ - (1 - s) * 0.06],
       width: u => 0.15 * flameSize * k * fire(u), taper: s => 0.49 + 0.51 * s,
       color: ['secondary', 'primary', 'secondary'], glow: 0 });
-    fx.ribbon({ name: 'torch', dur: burn, segments: 3, path: s => [mouth + (s - 0.5) * 0.42 * flameSize, foot - 0.055 * flameSize],
+    fx.ribbon({ name: 'torch', dur: burn, segments: 3, path: s => [mouth + (s - 0.5) * 0.42 * flameSize, foot - 0.055 * flameSize, torchZ],
       width: u => 0.13 * flameSize * k * fire(u), taper: s => 0.68 + 0.32 * Math.sin(pi * s),
       color: ['secondary', 'accent', 'secondary'], glow: 0.14 });
     for (const tongue of [-1, 1, 0]) {
@@ -90,7 +94,9 @@ function passage(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
       fx.ribbon({ name: 'flame', dur: burn, segments: 12,
         path: (s, u) => [mouth + flameSize * fire(u) * (tongue * 0.10 * Math.sin(pi * 0.8 * s)
           + tremor * s * (0.13 * Math.sin(7 * s - 27 * u + phase) + 0.09 * wave(u))),
-          foot + h * s * fire(u)],
+          foot + h * s * fire(u),
+          torchZ + flameSize * fire(u) * (tongue * 0.06 * Math.sin(pi * 0.8 * s)
+            + tremor * s * 0.09 * Math.cos(7 * s - 27 * u + phase))],
         width: u => (heart ? 0.21 : 0.32) * flameSize * k * fire(u),
         taper: s => Math.sin(pi * Math.pow(s, 0.63)) ** 0.8,
         color: heart ? ['accent', 'core', 'accent'] : ['primary', 'primary', 'secondary'], glow: 0.8 });

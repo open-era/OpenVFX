@@ -16,17 +16,21 @@ function build(fx: Fx) {
     span, run, rise, length, height, travel, lag, folds, trim,
     bounce: fx.reduced ? bounce * 0.16 : bounce, phase: fx.rand.angle(),
   };
-  fx.shape(trainStairs, {
-    name: 'stairs', dur: duration, size, color: 'secondary', color2: 'primary', color3: 'accent',
-    p: { span, run, rise }, glow: 0,
-  });
+  for (const z of [-0.245, -0.21, -0.175, -0.14, -0.105, -0.07, -0.035, 0]) {
+    fx.shape(trainStairs, {
+      name: 'stairs', facing: 'upright', pos: u => [0, 0, z * size(u)], dur: duration, size,
+      color: 'secondary', color2: 'primary', color3: 'accent', p: { span, run, rise }, glow: 0,
+    });
+  }
+  for (const [i, z] of [-0.12, -0.097, -0.074, -0.051, -0.028, -0.005, 0.018].entries()) {
+    fx.shape(gatheredTrain, {
+      name: 'silk', facing: 'upright', pos: u => [0, 0, z * size(u)], dur: duration, size,
+      color: 'primary', color2: 'accent', color3: 'core', p: { ...drape, border: 0 }, glow: i === 6 ? 0.05 : 0,
+    });
+  }
   fx.shape(gatheredTrain, {
-    name: 'silk', dur: duration, size, color: 'primary', color2: 'accent', color3: 'core',
-    p: { ...drape, border: 0 }, glow: 0.05,
-  });
-  fx.shape(gatheredTrain, {
-    name: 'embroidery', dur: duration, size, color: 'accent', color2: 'primary', color3: 'core',
-    p: { ...drape, border: 1 }, glow: 0.18,
+    name: 'embroidery', facing: 'upright', pos: u => [0, 0, 0.028 * size(u)], dur: duration, size,
+    color: 'accent', color2: 'primary', color3: 'core', p: { ...drape, border: 1 }, glow: 0.18,
   });
   for (let i = 1; i <= 4; i++) {
     fx.sound('hit', { at: start + i * beat, volume: 0.13, pitch: 1.55 - i * 0.09 });
@@ -41,7 +45,7 @@ export default defineEffect({
     zh: ['裙摆在楼梯上弹跳', '婚纱拖尾下楼梯', '长裙拖过台阶', '飘动的礼服裙摆'],
   },
   events: ['victory'], timing: 'once', duration, extent: 2.84, extentMax: 3.4,
-  kind: 'sweep', objects: ['stairs'],
+  kind: 'strips', objects: ['stairs', 'silk', 'embroidery'],
   params: {
     run: { default: 0.72, min: 0.64, max: 0.87, about: 'Distance between adjacent stair edges.' },
     rise: { default: 0.38, min: 0.28, max: 0.49, about: 'Height of each riser.' },
@@ -57,6 +61,11 @@ export default defineEffect({
     bridal: { about: 'A slow ivory train spreads in soft folds with a fine gold edge.', colors: ['#fff5e7', '#8981ab', '#fba93a', '#ffffff'], params: { length: 2.8, folds: 4, trim: 0.062, bounce: 0.23, beat: 0.44 } },
     velvet: { about: 'A heavy wine-red court gown trails a broad band of gold.', colors: ['#ce2353', '#461038', '#ffc251', '#ffd2ac'], params: { trim: 0.15, height: 1.86, lag: 1.24, bounce: 0.18 } },
     skipping: { about: 'A short pleated overskirt bounds quickly down steeper steps.', params: { length: 1.36, folds: 6, rise: 0.48, bounce: 0.66, lag: 0.45, beat: 0.31 } },
+    billow: {
+      about: 'The gown billows upward above the level steps while the staircase stays put.',
+      parts: { silk: { rotation: -1.0 }, embroidery: { rotation: -1.0 } },
+      params: { bounce: 0.68, height: 1.75, lag: 1.15, length: 1.6, folds: 7, trim: 0.1 },
+    },
   },
   build, reduced: build,
 });

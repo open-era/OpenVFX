@@ -45,9 +45,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const endPt = (): Vec2 => fx.target ?? [reach, 0];
   const spanLen = (): number => Math.max(0.4, Math.hypot(endPt()[0], endPt()[1]));
   const spanAng = (): number => Math.atan2(endPt()[1], endPt()[0]);
-  const midPt = (): Vec2 => {
+  const endPt3 = (): [number, number, number] => {
     const [tx, ty] = endPt();
-    return [tx * 0.5, ty * 0.5];
+    return [tx, ty, 0];
+  };
+  const midPt = (): [number, number, number] => {
+    const [tx, ty] = endPt();
+    return [tx * 0.5, ty * 0.5, 0];
   };
 
   const jag = (): number => Math.max(0.04, fx.input('jag', fx.p.jag) + 0.14 * fx.look.jitter);
@@ -72,6 +76,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'arc',
     pos: midPt,
     rot: spanAng,
+    facing: 'upright',
     size: [halfW, halfH],
     ...materialShape('lightning'),
     glow: soft ? 0.95 : 0.15,
@@ -93,12 +98,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
     close: { size: snapSize, alpha: snapAlpha, p: { keep: snapKeep } },
   });
 
-  // ---- 2. Companion electric filament: a finer secondary strand dancing loosely around the main bolt.
+  // ---- 2. Companion electric filament: laid on the horizontal plane so the plasma weaves in both y and z.
   if (!calm) {
     fx.shape(electricArc, {
       name: 'filaments',
       pos: midPt,
       rot: spanAng,
+      facing: 'floor',
       size: [halfW, halfH],
       color: 'core',
       color2: 'accent',
@@ -124,12 +130,13 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // ---- 3. Occasional dying side branches splitting off the main arc path.
+  // ---- 3. Occasional dying side branches splitting off the main arc path along a diagonal 3D plane.
   if (branchRate > 0.01) {
     fx.shape(electricArc, {
       name: 'branches',
       pos: midPt,
       rot: spanAng,
+      facing: [0, 0.72, 0.69],
       size: [halfW, halfH],
       ...materialShape('lightning'),
       glow: soft ? 0.9 : 0.15,
@@ -152,13 +159,43 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
+  // ---- 3b. Live 3D ribbon core connecting both electrodes with crackling y/z kinks.
+  const arcSeed = fx.rand.range(0, 100);
+  const hash1 = (n: number): number => {
+    const v = Math.sin(n * 127.1 + arcSeed * 31.7) * 43758.5453;
+    return (v - Math.floor(v)) * 2 - 1;
+  };
+  fx.ribbon({
+    name: 'arc',
+    dur: PERIOD,
+    segments: 24,
+    path: (s, u): [number, number, number] => {
+      const [tx, ty] = endPt();
+      const len = Math.max(0.4, Math.hypot(tx, ty));
+      const nx = -ty / len;
+      const ny = tx / len;
+      const env = Math.sin(Math.PI * s);
+      const step = calm ? 0 : Math.floor(u * hops);
+      const idx = Math.round(s * 12);
+      const kinkY = (calm ? 0 : hash1(idx * 3.1 + step * 17.3) * jag() * 0.42) + bow() * 0.45 * Math.sin(TAU * u + s * Math.PI);
+      const kinkZ = (calm ? 0 : hash1(idx * 5.7 + step * 29.1 + 11) * jag() * 0.85) + (bow() + 0.22) * 1.45 * Math.sin(Math.PI * s + TAU * u);
+      return [tx * s + nx * kinkY * env, ty * s + ny * kinkY * env, kinkZ * env];
+    },
+    width: () => thick() * (soft ? 0.62 : 0.78),
+    taper: (s) => 0.45 + 0.55 * Math.sin(Math.PI * s),
+    color: ['core', 'primary', 'core'],
+    alpha: soft ? 0.85 : 1,
+    glow: soft ? 0.92 : 0.2,
+    close: { size: snapSize, alpha: snapAlpha },
+  });
+
   // ---- 4. Electrode contact nodes at both origin (0, 0) and live target.
   const nodeR = fx.p.nodeSize * k;
   const nodePulse = (u: number): number => (calm ? 1 : 0.88 + 0.14 * Math.sin(u * TAU * 4));
   const nodeClose = keys([0, 1], [0.12, 1.28], [0.46, 0]);
   const nodeAlphaClose = keys([0, 1], [0.44, 1], [0.52, 0]);
 
-  const addNode = (pos: Vec2 | ((u: number) => Vec2)): void => {
+  const addNode = (pos: [number, number, number] | ((u: number) => [number, number, number])): void => {
     if (soft) {
       fx.shape(glow, {
         name: 'nodes',
@@ -196,8 +233,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
       close: { size: nodeClose, alpha: nodeAlphaClose },
     });
   };
-  addNode([0, 0]);
-  addNode(endPt);
+  addNode([0, 0, 0]);
+  addNode(endPt3);
 
   // ---- 5. Electrode sparks + on-stop snap burst and falling last spark.
   // Uses real io.gravity and io.wind, and follows live io.target / fx.target on every step.
@@ -345,10 +382,10 @@ export default defineEffect({
   category: 'lightning',
   kind: 'branch',
   objects: [],
-  use: 'A crackling electric arc held between two points, such as a tesla coil, stun gun or electrodes. Play it at one end and aim it live at the other.',
+  use: 'A crackling electric arc held between two points, such as a spark coil, stun gun or electrodes. Play it at one end and aim it live at the other.',
   find: {
-    en: ['electric arc', 'lightning arc', 'tesla coil', 'stun gun', 'electrodes', 'taser', 'arc lightning', 'electric tether', 'plasma arc'],
-    zh: ['电弧', '持续闪电', '特斯拉线圈', '高压电弧', '电击', '电极火花'],
+    en: ['electric arc', 'lightning arc', 'spark coil', 'stun gun', 'electrodes', 'taser', 'arc lightning', 'electric tether', 'plasma arc'],
+    zh: ['电弧', '持续闪电', '高压线圈', '高压电弧', '电击', '电极火花'],
   },
   events: [],
   timing: 'reactive',
@@ -377,7 +414,7 @@ export default defineEffect({
       params: { reach: 1.9, thickness: 0.085, jag: 0.24, crackle: 12, bow: 0.08, branchRate: 0, nodeSize: 0.27 },
     },
     tesla: {
-      about: 'A high-voltage Tesla coil jump: long reach, wild jagged kinks, frequent branches, deep bow and heavy sparks.',
+      about: 'A high-voltage spark coil jump: long reach, wild jagged kinks, frequent branches, deep bow and heavy sparks.',
       colors: ['#63e6ff', '#2b5bff', '#f5fcff'],
       params: { reach: 4.8, thickness: 0.14, jag: 0.78, branchRate: 2.2, bow: 0.58, sparks: 46, nodeSize: 0.56 },
     },

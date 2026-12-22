@@ -34,6 +34,9 @@ export default defineEffect({
       colors: ['#648ed7', '#485599', '#c3f6ff'], speed: 0.72, params: { roll: 0.45, linger: 0.63 }, parts: { embers: { off: true } } },
     vent: { about: 'A narrow, fast puff of green smoke over a ruptured vent.',
       colors: ['#76d82a', '#36834a', '#e5ff83'], speed: 1.45, params: { spread: 0.66, radius: 1.3, count: 8, linger: 0.32 } },
+    flareHaze: { about: 'A short, bright furnace flare that breaks apart early into pale thin haze.',
+      colors: ['#ff6e0a', '#d63a06', '#ffc956'], speed: 1.2, glow: 1.25,
+      params: { linger: 0.29, rim: 0.32, count: 42, buoyancy: 3.8, roll: 1.6, spread: 1, radius: 1.7 } },
   },
   build(fx) {
     const { radius, spread, roll, rim, linger, count, buoyancy } = fx.p;

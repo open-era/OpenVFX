@@ -43,17 +43,21 @@ export default defineEffect({
     const close = keys([0, 0.82], [0.09, 1], [0.78, 1], [0.89, 0.87], [0.96, 0]);
     const ink = keys([0, 0], [0.08, 1], [0.83, 1], [1, 0]);
     fx.shape(readerCorners, {
-      name: 'brackets', dur: 1.41, size: u => r * close(u), color: 'secondary', color2: 'accent', color3: 'bad',
+      name: 'brackets', dur: 1.41, size: u => r * close(u),
+      pos: u => [0, 0, -0.05 * r * close(u)], facing: 'upright',
+      color: 'secondary', color2: 'accent', color3: 'bad',
       p: { arm: brackets, weight: 0.034, alert: u => alert(u * 1.41) },
     });
     fx.shape(fingerRidges, {
       name: 'fingerprint', dur: 1.41, size: u => r * close(u) * 0.93, rot: angle,
+      pos: [0, 0, 0], facing: 'upright',
       color: 'primary', color2: 'secondary', color3: 'accent', alpha: fx.look.solid ? 1 : ink,
       p: { count: Math.round(ridges), curl, line: u => line((1.41 * u - 0.1) / scanTime),
         blur: u => smudge * (0.65 + 0.35 * alert(1.41 * u)), pressure: u => 1 - 0.21 * alert(1.41 * u) },
     });
     fx.shape(readerBeam, {
       name: 'scan', at: 0.1, dur: scanTime, size: r,
+      pos: [0, 0, 0.06 * r], facing: 'upright',
       color: 'core', color2: 'accent', color3: 'primary', glow: 0.47,
       p: { weight: beam, line, span: u => Math.min(1, u * 8, (1 - u) * 7) },
     });
@@ -62,8 +66,9 @@ export default defineEffect({
       name: 'denied', at: stop, dur: 1.45 - stop,
       pos: u => {
         const offset = r * close((stop + u * (1.45 - stop)) / 1.41);
-        return [0.4 * offset, -0.41 * offset];
+        return [0.4 * offset, -0.41 * offset, 0.13 * offset];
       },
+      facing: 'upright',
       size: u => r * stamp * seal(u), color: 'bad', color2: 'core', color3: 'accent',
       p: { weight: 0.125 },
     });

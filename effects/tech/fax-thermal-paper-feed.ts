@@ -344,6 +344,7 @@ export default defineEffect({
   id: 'tech.fax-thermal-paper-feed',
   title: 'Fax thermal paper feed',
   category: 'tech',
+  objects: ['chassis', 'paper', 'rollers'],
   kind: 'orbit',
   source: 'fax-thermal-paper-feed/rubber-platen-grip',
   use: 'Two ribbed rubber platen rollers close onto a sheet of thermal fax paper and pull it forward in stepped ticks with gentle grip ripples and dotted scanlines; place on a terminal, printer or retro data feed and stop once the page finishes.',
@@ -445,6 +446,12 @@ export default defineEffect({
       about: 'Wide industrial plotter feed pulling a long dense sheet firmly through oversized rollers with a broad glowing print bar.',
       params: { feedScale: 1.32, sheetLength: 1.55, gripPressure: 1.5, printDensity: 1.5, scanWidth: 0.13, fluffRate: 20 },
       pitch: 0.8,
+    },
+    tautRubber: {
+      about: 'Tight charcoal rubber platen rollers clamped hard together with the rubber loop drawn taut, no paper sheet, no ripple and a slow single-step pull.',
+      colors: ['#ff5a36', '#22242a', '#d8dde6'],
+      params: { gripPressure: 1.8, rollerSpeed: 1, rippleWave: 0, printDensity: 0.35, scanWidth: 0.04, fluffRate: 0 },
+      parts: { paper: { off: true } },
     },
   },
   build(fx) {

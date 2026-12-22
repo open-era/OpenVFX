@@ -1,6 +1,8 @@
 import { defineEffect, ease, keys, ramp } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 
 const turn = 2 * Math.PI;
+const TILT = 0.28;
 
 export default defineEffect({
   id: 'arcane.dust-fusion-ring',
@@ -56,6 +58,7 @@ export default defineEffect({
       const life = gather - at + fx.rand.next() * 0.1;
       fx.sprites({
         name: 'dust', sprite: 'mote', at, from: { shape: 'ring', r: source },
+        depthOffset: (p) => p.y * TILT * motion + (p.r[1] * 2 - 1) * (0.24 * w + 0.85 * Math.abs(offset) * motion),
         count: count * fx.intensity / shells, life, speed: 0,
         orbit: (inner ? -1 : 1) * motion * curl * (0.55 + 0.034 * j) / life,
         pull: { to: [0, 0], over: ramp(0, source > 0 ? (source - r) / source : 0, ease.inOut) },
@@ -74,13 +77,18 @@ export default defineEffect({
       for (let band = 0; band < 3; band++) {
         const offset = band === 0 ? 0.16 : band === 1 ? -0.1 : -0.24;
         const thick = band === 0 ? 1.42 : band === 1 ? 0.87 : 0.48;
+        const zBand = band === 0 ? -0.16 * w : band === 1 ? 0.02 * w : 0.2 * w;
+        const zFunnel = band === 0 ? 0.46 : band === 1 ? -0.4 : 0.26;
         fx.ribbon({
           name: band === 2 ? 'filament' : 'rim', at, dur, segments: Math.ceil(84 / n),
-          path: (s, u) => {
+          path: (s, u): Vec3 => {
             const angle = a + span * s;
             const loose = 1 - Math.min(1, u / lock);
             const distance = r + w * offset + motion * loose * loose * (1 - s) * (band === 0 ? 0.32 : -0.18) * k;
-            return [Math.cos(angle) * distance, Math.sin(angle) * distance];
+            const x = Math.cos(angle) * distance;
+            const y = Math.sin(angle) * distance;
+            const z = y * TILT * motion + zBand + motion * loose * loose * (1 - s) * zFunnel * k;
+            return [x, y, z];
           },
           head: keys([0, 0], [lag, 0.03], [lock * 0.75, 0.78], [lock, 1], [1, 1]),
           tail: keys([0, 0], [lock + 0.12, 0], [0.92, motion], [1, motion]),
@@ -97,9 +105,12 @@ export default defineEffect({
         const length = size * (axis ? 0.52 : 1);
         fx.ribbon({
           name: 'glints', at: gather - 0.09, dur: 0.23, segments: 8,
-          path: (s, u) => {
+          path: (s, u): Vec3 => {
             const d = (2 * s - 1) * length * (1 - u * u);
-            return [x + d * Math.cos(heading), y + d * Math.sin(heading)];
+            const gx = x + d * Math.cos(heading);
+            const gy = y + d * Math.sin(heading);
+            const gz = gy * TILT * motion + (axis ? 0.14 * w : -0.06 * w) + Math.sin(Math.PI * s) * (axis ? 0.2 : 0.08) * w * motion;
+            return [gx, gy, gz];
           },
           width: keys([0, 0], [0.28, w * 0.85], [1, 0]), taper: s => (1 - Math.abs(2 * s - 1)) ** 2,
           color: ['accent', 'core', 'accent'], glow: 1,
@@ -108,6 +119,7 @@ export default defineEffect({
     }
     fx.sprites({
       name: 'embers', at: gather, from: { shape: 'ring', r }, sprite: 'flare', count: count * 0.13 * fx.intensity,
+      depthOffset: (p) => p.y * TILT * motion + (p.r[1] * 2 - 1) * (0.28 + 0.48 * motion) * k,
       speed: [0.2 * k * motion, 1.45 * k * motion], drag: 3, life: [0.19, 0.44],
       size: [grain * k, grain * k * (flat ? 1.5 : 2.3)], sizeOver: ramp(1, 0, ease.out),
       color: ['core', 'accent', 'primary'], glow: 0.9,

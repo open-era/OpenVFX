@@ -52,7 +52,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const bandBase = 0.088 * rw * pix * (flat ? Math.sqrt(chunk) : 1);
   const runeBase = 0.095 * Math.sqrt(rw) * (fx.look.theme.pixel > 0 ? 1.2 : 1) * (flat ? Math.sqrt(chunk) : 1);
   fx.shape(runeRing, {
-    name: 'runeRing', dur: 0.32, size: ringScale,
+    name: 'runeRing', space: 'ground', pos: [0, 0, 0.04], dur: 0.32, size: ringScale,
     color: 'primary', color2: 'core', color3: 'accent', glow: flat ? 0.2 : 0.92,
     alpha: flat ? 1 : fall(0.32, ease.out),
     p: {
@@ -78,7 +78,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const rippleSize = 1.34 * S * k;
   if (flat) {
     fx.shape(solidRing, {
-      name: 'ripple', at: 0.02, dur: 0.26, size: rippleSize,
+      name: 'ripple', space: 'ground', pos: [0, 0, 0.01], at: 0.02, dur: 0.26, size: rippleSize,
       color: 'secondary', color2: 'core', glow: 0,
       p: {
         radius: ramp(0.26, 0.86, ease.outCubic),
@@ -87,7 +87,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     });
   } else {
     fx.shape(ring, {
-      name: 'ripple', at: 0.02, dur: 0.25, size: rippleSize,
+      name: 'ripple', space: 'ground', pos: [0, 0, 0.01], at: 0.02, dur: 0.25, size: rippleSize,
       color: 'secondary', color2: 'core', glow: 0.95,
       alpha: keys([0, 0], [0.14, 0.8], [0.74, 0.32], [1, 0]),
       p: {
@@ -110,6 +110,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: fade(0.06, 0.28),
     color: ['core', 'secondary', 'secondary', 'primary'], glow: 1,
     each: calm ? undefined : twinkleMod(soft, 0),
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.4 * S * drift,
   });
 
   // 5. Tiny glyph shapes (diamonds and stars) spraying past the ring, tumbling and twinkling softly.
@@ -126,6 +127,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: fade(0.06, 0.26),
       color: ['core', 'accent', 'accent', 'accent'] as const, glow: 0.95,
       each: calm ? undefined : twinkleMod(soft, 1),
+      depthOffset: (p: Readonly<Particle>) => (p.r[3] - 0.5) * 1.6 * S * drift,
     };
     fx.sprites({ ...glyphCommon, sprite: 'diamond', count: Math.ceil(half), size: [0.095 * gs, 0.155 * gs] });
     if (half >= 1) {

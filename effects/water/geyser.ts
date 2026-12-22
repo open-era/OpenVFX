@@ -424,6 +424,18 @@ export default defineEffect({
       params: { height: 6, width: 1.25, spray: 1.45, drops: 120, splashes: 68, hold: 0.8 },
       shake: 1.8,
     },
+    seawall: {
+      about: 'A broad seawall surge: a wide vertical sheet of ocean water shooting straight up and holding, with no scattered spray.',
+      colors: ['#2b9bb5', '#0a465c', '#eefcff'],
+      params: { height: 4.5, width: 1.4, spray: 0.5, drops: 0, bubbles: 0, splashes: 0, mist: 10, hold: 0.9 },
+      parts: {
+        drops: { off: true },
+        splashes: { off: true },
+        bubbles: { off: true },
+      },
+      stretch: [1.65, 1],
+      speed: 0.9,
+    },
   },
   build(fx) {
     make(fx, false);

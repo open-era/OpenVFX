@@ -448,6 +448,23 @@ export default defineEffect({
         ripples: { size: 0.91, colors: ['#8498a5', '#41505a', '#51616f', '#e9f6ff'] },
       },
     },
+    rimFoam: {
+      about: 'A milky stream pours into a compact ochre pool while thick creamy foam builds in a growing ring around its outer rim.',
+      colors: ['#efe3c0', '#7a4a20', '#f6e6b0', '#fffdf4'],
+      speed: 0.8,
+      glow: 0.32,
+      shake: 0,
+      density: 1.15,
+      params: { slurryThickness: 1.15, pourRate: 0.64, cloudSpread: 2.7, streamSplits: 1, swirlTurns: 0.4, foamCount: 36, splashDrops: 8, flocCount: 18 },
+      parts: {
+        slurryCloud: { size: 0.64, colors: ['#b98a4e', '#5f3a18', '#e2c184', '#f7ecd2'] },
+        ripples: { size: 0.56, glow: 1.2, colors: ['#fff4d0', '#b98649', '#ffeab2', '#ffffff'] },
+        foamPuffs: { size: 1.5, colors: ['#fffdf2', '#ffeec0', '#ffffff', '#ffffff'] },
+        splashDrops: { size: 0.9 },
+        floc: { size: 1.0, colors: ['#fff6dc', '#d9b273', '#f4e2b4', '#ffffff'] },
+        light: { off: true },
+      },
+    },
   },
   build(fx) {
     pour(fx, false);

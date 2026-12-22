@@ -1,7 +1,12 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { agingClove } from '../../shapes/garlic-darkening.ts';
 
 const unit = (v: number) => Math.min(1, Math.max(0, v));
+const smoothstep = (e0: number, e1: number, x: number) => {
+  const t = unit((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+};
 
 export default defineEffect({
   id: 'nature.garlic-darkening',
@@ -57,6 +62,8 @@ export default defineEffect({
       const side = slot / Math.max(1, (n - 1) * 0.5);
       const mass = (1 - 0.19 * Math.abs(side)) * (0.96 + 0.08 * fx.rand.next());
       const tilt = -side * 0.32 + (fx.rand.next() - 0.5) * 0.16;
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
       const bend = (slot < 0 ? 1 : -1) * curl * (0.85 + 0.15 * fx.rand.next());
       const phase = fx.rand.next() * 6.28;
       const delay = 0.11 + 0.18 * (side + 1) / 2 + 0.036 * fx.rand.next();
@@ -64,19 +71,46 @@ export default defineEffect({
       const front = (u: number) => -0.065 + 1.29 * progress(u);
       const k = (u: number) => scale * close(u) * mass * (1 - (fx.reduced ? 0 : 0.085) * progress(u));
       const row = 0.29 * Math.abs(side) - 0.14 + 0.055 * (fx.rand.next() - 0.5);
-      const pose = {
-        pos: (u: number): [number, number] => [slot * spacing * scale * close(u), row * scale * close(u)],
+      const cloveZ = (0.28 - 0.56 * Math.abs(side)) * scale;
+      const poseAt = (zOff: number) => ({
+        pos: (u: number): Vec3 => [slot * spacing * scale * close(u), row * scale * close(u), (cloveZ + zOff) * close(u)],
         size: [(u: number) => breadth * k(u), (u: number) => length * k(u)] as const,
-        rot: tilt, glow: 0, dur: fx.duration,
-      };
+        rot: tilt, glow: 0, dur: fx.duration, facing: 'upright' as const,
+      });
       const material = { bend, phase, front, grain, depth };
+      fx.ribbon({
+        name: 'cloves', dur: fx.duration, segments: 14, glow: 0,
+        color: customSkin ? ['secondary', 'primary'] : ['secondary', 'primary'],
+        alpha: u => 0.68 * Math.min(1, close(u) * 2.5),
+        width: u => breadth * k(u) * 0.94,
+        taper: s => {
+          const h = 0.08 + 0.86 * s;
+          return Math.sqrt(Math.max(0.02, 4 * h * (1 - h))) * (0.14 + 0.86 * (1 - smoothstep(0.18, 0.89, h)));
+        },
+        path: (s, u): Vec3 => {
+          const h = 0.08 + 0.86 * s;
+          const ku = k(u);
+          const uvY = -0.89 + 1.76 * h;
+          const spine = bend * (1.32 * h * h * h + 0.32 * h * h - 0.54 * h - 0.13);
+          const lx = spine * breadth * ku;
+          const ly = uvY * length * ku;
+          const bulb = Math.sqrt(Math.max(0, 4 * h * (1 - h)));
+          const cx = slot * spacing * scale * close(u);
+          const cy = row * scale * close(u);
+          return [
+            cx + lx * cosT - ly * sinT,
+            cy + lx * sinT + ly * cosT,
+            (cloveZ - 0.56 * breadth * bulb * bulb * (1 - 0.65 * h) * mass * scale) * close(u),
+          ];
+        },
+      });
       fx.shape(agingClove, {
-        ...pose, name: 'cloves', color: customSkin ? 'primary' : 'core',
+        ...poseAt(0), name: 'cloves', color: customSkin ? 'primary' : 'core',
         color2: customSkin ? 'secondary' : 'primary', color3: customSkin ? 'accent' : 'secondary',
         p: { ...material, pass: 0, panels: customSkin ? 1 : 0 },
       });
-      fx.shape(agingClove, { ...pose, name: 'stain', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...material, pass: 1 } });
-      fx.shape(agingClove, { ...pose, name: 'roots', color: 'accent', color2: 'secondary', color3: 'primary', p: { ...material, pass: 2 } });
+      fx.shape(agingClove, { ...poseAt(0.02 * scale), name: 'stain', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...material, pass: 1 } });
+      fx.shape(agingClove, { ...poseAt(0.045 * scale), name: 'roots', color: 'accent', color2: 'secondary', color3: 'primary', p: { ...material, pass: 2 } });
     }
     fx.sound('hit', { at: 0.08, volume: 0.14, pitch: 0.72 });
   },

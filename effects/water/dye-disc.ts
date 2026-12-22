@@ -27,6 +27,7 @@ export default defineEffect({
     indiaInk: { about: 'A tight pool of midnight ink opens slowly into a few broad folds.', colors: ['#38569c', '#19133f', '#7696c2'], params: { radius: 1.25, spread: 1.6, bands: 1.4, glints: 2 }, speed: 0.8 },
     oilSlick: { about: 'Wide, tangled ribbons of turquoise, plum and rose ride a broad surface slick.', colors: ['#13d4be', '#502487', '#ff89af'], params: { radius: 2.1, curl: 1.32, bands: 4.2, clearAt: 0.53 }, stretch: [1, 0.72] },
     saffron: { about: 'A quick, smooth wash of golden dye disperses almost as soon as it lands.', colors: ['#ffa416', '#e33d0c', '#ffe47a'], params: { spread: 4.3, clearAt: 0.26, curl: 0.27, rippleWidth: 0.056 }, speed: 1.35 },
+    roseBrine: { about: 'A smooth brine pool opens rose pink while red specks along its rim dissolve into the water.', colors: ['#ff9ed4', '#ee4a9c', '#ffd0e8'], params: { radius: 1.9, spread: 3.5, curl: 0.38, bands: 1.6, clearAt: 0.54, glints: 9, rippleWidth: 0.05 }, parts: { glints: { colors: ['#ff3030', '#ff3030', '#ff3030'], size: 2.6, glow: 0 } } },
   },
   build(fx) {
     const { radius, spread, curl, bands, clearAt, glints, rippleWidth } = fx.p as Record<'radius' | 'spread' | 'curl' | 'bands' | 'clearAt' | 'glints' | 'rippleWidth', number>;

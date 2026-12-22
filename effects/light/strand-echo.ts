@@ -11,7 +11,7 @@ export default defineEffect({
     zh: ['沿丝线的微弱二次闪光', '光脉冲沿线连续闪两次', '纤维上的余闪', '导线上的回光'],
   },
   events: ['hit.light'],
-  kind: 'sweep', objects: ['strand'], elemental: true,
+  kind: 'pathpulse', objects: [], elemental: true,
   timing: 'once', duration: 1.32, extent: 2.45, extentMax: 3.35,
   params: {
     span: { default: 4.2, min: 2.6, max: 5.6, about: 'Distance between the two ends of the strand.' },
@@ -26,6 +26,8 @@ export default defineEffect({
     tripwire: { about: 'Two quick, narrow pulses race down a taut tripwire.', params: { sag: 0.04, span: 5.4, width: 0.078, train: 0.29, delay: 0.4 }, speed: 1.24 },
     goldenSilk: { about: 'A short strand of gold silk dips deeply and catches a late glimmer.', colors: ['#ffc13a', '#a44416', '#fff09c'], params: { span: 2.9, sag: 1, width: 0.108, radius: 0.39, delay: 0.63, echo: 0.4 }, speed: 0.82 },
     liveCable: { about: 'A heavy cable carries a broad flare and a strong afterpulse.', params: { width: 0.118, train: 0.62, radius: 0.46, echo: 0.73 }, hue: 85 },
+    rapidPulse: { about: 'One bright white-cyan pulse races quickly down a long shallow strand like light rushing through whitewater.', colors: ['#dffbff', '#17698f', '#72f2e6'], speed: 1.28, params: { span: 4.8, sag: 0.3, width: 0.066, train: 0.64, radius: 0.44, delay: 0.39, echo: 0.34 }, parts: { echo: { off: true } } },
+    redThenWhite: { about: 'A broad red alarm flash sweeps the strand, then its strong echo washes it stark white.', colors: ['#f02222', '#ff8a8a'], speed: 1.1, params: { span: 5, sag: 0.38, width: 0.108, train: 0.64, radius: 0.47, delay: 0.5, echo: 0.76 }, parts: { flash: { colors: ['#ff2020', '#d01010', '#ff5a3a', '#ff8a6a'] }, echo: { colors: ['#ffffff', '#e8eef8', '#ffffff', '#ffffff'] }, glint: { colors: ['#ffe0e0', '#ffbdbd', '#fff0f0'], size: 0.78 } } },
   },
   build(fx) {
     const { span, sag, width, train, radius, delay, echo } = fx.p as Record<
@@ -37,9 +39,15 @@ export default defineEffect({
     const phase = fx.rand.range(0, Math.PI * 2);
     const pixelated = fx.look.theme.pixel > 0;
     const thread = width * (flat || pixelated ? 1.32 : 1) * k;
-    const point = (s: number): [number, number] => {
+    const zSkew = -0.2 * span;
+    const zBow = sag * 0.72;
+    const point = (s: number): [number, number, number] => {
       const x = s - 0.5;
-      return [x * span, slope * x * span + sag * (4 * x * x - 0.56 + twist * Math.sin(2 * Math.PI * s))];
+      return [
+        x * span,
+        slope * x * span + sag * (4 * x * x - 0.56 + twist * Math.sin(2 * Math.PI * s)),
+        zSkew * x + zBow * (0.5 - 4 * x * x) + sag * twist * Math.cos(2 * Math.PI * s) * 0.55,
+      ];
     };
     const settle = keys([0, 0.38], [0.07, 1], [delay + 0.52, 1], [delay + 0.66, 0]);
     const retreat = (u: number) => fx.reduced ? 0 : Math.max(0, Math.min(1, (u * fx.duration - delay - 0.35) / 0.27));
@@ -54,8 +62,9 @@ export default defineEffect({
       taper: ends, width: resting, color: 'secondary', glow: 0.08 });
     fx.ribbon({ name: 'strand', dur: fx.duration, segments: 80, head: 1, tail: retreat,
       path: (s, u) => {
-        const [x, y] = point(s);
-        return [x, y + resting(u) * 0.3 * Math.sin(phase + 46 * s)];
+        const [x, y, z] = point(s);
+        const r = resting(u) * 0.3;
+        return [x, y + r * Math.sin(phase + 46 * s), z + r * Math.cos(phase + 46 * s)];
       }, taper: ends, width: u => resting(u) * 0.36, color: 'primary', glow: 0.22 });
 
     // Each pulse samples the same piece of thread, including its wake, even on a steep bend.

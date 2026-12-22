@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, clamp01, TAU } from '../../core/index.ts';
-import type { Curve, Fx, Vec2 } from '../../core/index.ts';
+import type { Curve, Fx, Vec3 } from '../../core/index.ts';
 import { slipCard, slipInner, slipWrapper } from '../../shapes/paper-card-slip.ts';
 
 const DURATION = 1.5;
@@ -67,68 +67,76 @@ function build(fx: Fx<Param>, calm: boolean): void {
     return p.shine * smooth(t / 0.18) * smooth((1 - t) / 0.22);
   };
 
-  // 1. The dark inner wall of the sleeve, behind the card, seen through the thumb notch.
-  fx.shape(slipInner, {
-    name: 'wrapping',
-    dur: D,
-    pos: [0, WRAP_CY * k],
-    size: (u) => WRAP_QUAD * k * vanish(u),
-    rot: tilt,
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: 0,
-    p: {
-      halfW: WRAP_HW / WRAP_QUAD,
-      halfH: WRAP_HH / WRAP_QUAD,
-      round: 0.055,
-    },
-  });
+  // 1. The dark inner wall of the sleeve, behind the card, given solid cardboard depth.
+  for (const zf of [-0.15, -0.1, -0.05] as const) {
+    fx.shape(slipInner, {
+      name: 'wrapping',
+      dur: D,
+      pos: (u): Vec3 => [0, WRAP_CY * k, zf * k * vanish(u)],
+      facing: 'upright',
+      size: (u) => WRAP_QUAD * k * vanish(u),
+      rot: tilt,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: 0,
+      p: {
+        halfW: WRAP_HW / WRAP_QUAD,
+        halfH: WRAP_HH / WRAP_QUAD,
+        round: 0.055,
+      },
+    });
+  }
 
-  // 2. The card, drawn before the sleeve front so the sleeve covers its lower part while it is still inside.
-  fx.shape(slipCard, {
-    name: 'card',
-    dur: D,
-    pos: (u): Vec2 => [cardX(u), cardY(u)],
-    size: (u) => CARD_QUAD * k * vanish(u),
-    rot: tilt,
-    color: 'core',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: 0,
-    p: {
-      halfW: CARD_HW / CARD_QUAD,
-      halfH: CARD_HH / CARD_QUAD,
-      round: 0.075,
-      sheen: sheenPos,
-      sheenW: 0.17,
-      sheenAmt,
-    },
-  });
+  // 2. The rigid card sandwiched strictly between the back and front sleeve walls.
+  for (const zf of [-0.02, 0, 0.02] as const) {
+    fx.shape(slipCard, {
+      name: 'card',
+      dur: D,
+      pos: (u): Vec3 => [cardX(u), cardY(u), zf * k * vanish(u)],
+      facing: 'upright',
+      size: (u) => CARD_QUAD * k * vanish(u),
+      rot: tilt,
+      color: 'core',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: 0,
+      p: {
+        halfW: CARD_HW / CARD_QUAD,
+        halfH: CARD_HH / CARD_QUAD,
+        round: 0.075,
+        sheen: sheenPos,
+        sheenW: 0.17,
+        sheenAmt,
+      },
+    });
+  }
 
-  // 3. The paper sleeve front: its thumb notch lets the card or the dark inside show through.
-  //    Drawn after the card so the card emerges past its top edge.
-  fx.shape(slipWrapper, {
-    name: 'wrapping',
-    dur: D,
-    pos: [0, WRAP_CY * k],
-    size: (u) => WRAP_QUAD * k * vanish(u),
-    rot: tilt,
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: 0,
-    p: {
-      halfW: WRAP_HW / WRAP_QUAD,
-      halfH: WRAP_HH / WRAP_QUAD,
-      round: 0.055,
-      notch: p.notch,
-      band: p.band,
-      lip: 0.075,
-    },
-  });
+  // 3. The paper sleeve front: its thumb notch cuts through a thick stacked front wall.
+  for (const zf of [0.05, 0.1, 0.15] as const) {
+    fx.shape(slipWrapper, {
+      name: 'wrapping',
+      dur: D,
+      pos: (u): Vec3 => [0, WRAP_CY * k, zf * k * vanish(u)],
+      facing: 'upright',
+      size: (u) => WRAP_QUAD * k * vanish(u),
+      rot: tilt,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: 0,
+      p: {
+        halfW: WRAP_HW / WRAP_QUAD,
+        halfH: WRAP_HH / WRAP_QUAD,
+        round: 0.055,
+        notch: p.notch,
+        band: p.band,
+        lip: 0.075,
+      },
+    });
+  }
 
-  // 4. Sparkles popping around the revealed card face.
+  // 4. Sparkles popping around the revealed card face in front and behind.
   const glintAt = Math.max(0, Math.min(emergeAt - 0.22 * D, D - 0.62));
   fx.sprites({
     name: 'glints',
@@ -138,6 +146,7 @@ function build(fx: Fx<Param>, calm: boolean): void {
     emit: 0.09,
     life: [0.3, 0.48],
     from: { shape: 'box', w: 1.3 * k, h: 1.1 * k, at: [drift, y1 + 0.10 * k] },
+    depthOffset: (pt) => (((pt.i * 0.61803398875) % 1) * 2 - 1) * 0.26 * k,
     dir: Math.PI / 2,
     spread: 2.7,
     speed: [0.12, 0.5],
@@ -159,6 +168,7 @@ function build(fx: Fx<Param>, calm: boolean): void {
     emit: emitT,
     life: [0.34, 0.6],
     from: { shape: 'line', from: [-WRAP_HW * 0.86 * k, mouthY - 0.025 * k], to: [WRAP_HW * 0.86 * k, mouthY - 0.025 * k] },
+    depthOffset: (pt) => (0.06 + (((pt.i * 0.61803398875) % 1) * 2 - 1) * 0.22) * k,
     dir: Math.PI / 2,
     spread: 2.2,
     speed: [0.45, 1.3],

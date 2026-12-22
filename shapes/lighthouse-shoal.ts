@@ -95,3 +95,58 @@ export const swimmer = defineShape({
   return vec4(inked(col,d),fillw(d,0.3)*lit);
 }`,
 });
+
+/**
+ * Turned 3D lighthouse tower (footing, tapered shaft, gallery deck, lantern pedestal,
+ * sloped roof, finial) resting on z = 0 with its lantern room near z = 0.9.
+ * Uses close-spaced rings so architectural edges stay crisp instead of pillowy.
+ */
+export function lighthouseBaseLathe(): { kind: 'lathe'; profile: [number, number][]; segments: number } {
+  return {
+    kind: 'lathe',
+    segments: 10,
+    profile: [
+      [0, 0],
+      [0.21, 0],
+      [0.21, 0.06],
+      [0.205, 0.068],
+      [0.165, 0.072],
+      [0.1, 0.72],
+      [0.19, 0.728],
+      [0.19, 0.78],
+      [0.185, 0.788],
+      [0.092, 0.794],
+      [0.092, 0.98],
+      [0.165, 0.988],
+      [0.022, 1.11],
+      [0.018, 1.19],
+      [0, 1.19],
+    ],
+  };
+}
+
+/**
+ * Turned masonry stripe bands and lantern glass cylinder wrapping `lighthouseBaseLathe`
+ * in one draw item, joined along an inner spine of radius 0.004 so lathe stays valid.
+ */
+export function lighthouseBandsLathe(): { kind: 'lathe'; profile: [number, number][]; segments: number } {
+  return {
+    kind: 'lathe',
+    segments: 10,
+    profile: [
+      [0, 0.19],
+      [0.162, 0.194],
+      [0.162, 0.2],
+      [0.145, 0.35],
+      [0.004, 0.356],
+      [0.004, 0.484],
+      [0.132, 0.49],
+      [0.115, 0.64],
+      [0.004, 0.646],
+      [0.004, 0.796],
+      [0.108, 0.802],
+      [0.108, 0.978],
+      [0, 0.984],
+    ],
+  };
+}

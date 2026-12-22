@@ -112,6 +112,7 @@ export default defineEffect({
     blight: { about: 'Thick sickly strands spread quickly in a dense infestation.', colors: ['#abeb42','#352746','#ff9866','#fffcca'], params: { count: 5, width: 0.032, gap: 0.18, travel: 0.29 } },
     deepWinter: { about: 'Sparse icy filaments carry a slow signal between enlarged colonies.', colors: ['#73bbff','#1c365b','#a0fff4','#f6ffff'], params: { count: 1, bulb: 0.061, gap: 0.35, travel: 0.49 }, speed: 0.8 },
     rootOverlay: { about: 'A finely curled web without the continent for use on existing terrain.', objects: false, params: { width: 0.018, bend: 0.34, count: 4, bulb: 0.032 } },
+    blueMold: { about: 'Bold azure mould veins branch and pulse through pale curd without the landmass.', objects: false, colors: ['#0b7fe8','#d8c89a','#5fb8ff','#eef8ff'], params: { count: 5, width: 0.023, bend: 0.32, bulb: 0.028, gap: 0.18, travel: 0.28 }, speed: 1.1 },
   },
   build: colony(false), reduced: colony(true),
 });

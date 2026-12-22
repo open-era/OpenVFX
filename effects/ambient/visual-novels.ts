@@ -68,14 +68,26 @@ function line(fx: Fx<Param>, calm: boolean): void {
   // The frame opens from its centre, wide and then tall, and shuts the same way; its glow is part of the frame.
   const w = (u: number): number => (boxWidth + PAD) * between(0, 0.42, ease.outCubic)(u) * (1 - between(2.5, D)(u));
   const h = (u: number): number => (boxHeight + PAD) * between(0.1, 0.55, ease.outCubic)(u) * (1 - between(2.35, 2.62, ease.inOut)(u));
+  const frameDepth = 0.14 + fx.rand.range(-0.015, 0.02);
+  const frameP = { pad: PAD, round: rounding, border: borderWidth * fx.look.chunk ** 0.5, inset: 0.16, corner: 0.15, body: 0.86, paper: fx.look.backdrop === 'light' ? 1 : 0, bloom: 1 };
+  // Border-only rear housing slices sit strictly behind the opaque front border so 2D body alpha and bloom stay untouched.
+  for (const [z, insetPad] of [[-0.14 - frameDepth, 0.018], [-0.14 - frameDepth * 0.5, 0.009]] as const) {
+    fx.shape(inkFrame, {
+      name: 'frame', dur: D, size: [w, h], pos: [0, 0, z], facing: 'upright',
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      p: { ...frameP, pad: PAD + insetPad, inset: 0, corner: 0, body: 0, bloom: 0 },
+    });
+  }
   fx.shape(inkFrame, {
-    name: 'frame', dur: D, size: [w, h], color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.5,
-    p: { pad: PAD, round: rounding, border: borderWidth * fx.look.chunk ** 0.5, inset: 0.16, corner: 0.15, body: 0.86, paper: fx.look.backdrop === 'light' ? 1 : 0, bloom: 1 },
+    name: 'frame', dur: D, size: [w, h], pos: [0, 0, -0.14], facing: 'upright',
+    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.5,
+    p: frameP,
   });
 
   // The ink: drops landing one after another, each a ragged blot that spreads, then gives way to the sentence.
   fx.shape(inkRow, {
-    name: 'ink', at: INK_AT, dur: inkDur, size: [half + 2 * cell, rowHalf], color: 'primary', color2: 'secondary', color3: 'accent',
+    name: 'ink', at: INK_AT, dur: inkDur, size: [half + 2 * cell, rowHalf], pos: [0, 0, -0.04], facing: 'upright',
+    color: 'primary', color2: 'secondary', color3: 'accent',
     alpha: keys([0, 1], [(settled - INK_AT) / inkDur, 1], [1, 0]), glow: 0.5,
     p: {
       n: n + 4, pad: 2, rate, spread: inkSpread, drop: dropSize * Math.sqrt(fx.look.chunk), ink: keys([0, 1], [(settled - INK_AT) / inkDur, 1], [1, 0.0]),
@@ -100,6 +112,7 @@ function line(fx: Fx<Param>, calm: boolean): void {
       from: { shape: 'line', from: [-half, -0.1], to: [half, -0.1] }, dir: Math.PI / 2, spread: 2.6, speed: [1, 3], drag: 1.5,
       gravity: 7, size: [0.045, 0.09], sizeOver: fall(0.3), color: ['accent', 'primary', 'secondary', 'accent'], glow: 0.9,
       alphaOver: flat ? undefined : fall(0.3),
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.7 * (0.25 + p.u) + 0.06,
     });
   }
 

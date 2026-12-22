@@ -110,3 +110,156 @@ export const moltenLip = defineShape({
   return vec4(inked(mix(wax,c2,shine*p_gloss*0.63),d*5.0),fillw(d,0.085));
 }`,
 });
+
+export interface ScrollCustomSolid {
+  readonly kind: 'custom';
+  readonly positions: readonly number[];
+  readonly indices: readonly number[];
+}
+
+type P3 = readonly [number, number, number];
+
+function makeMeshBuilder() {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const add = (p: P3): number => {
+    const idx = positions.length / 3;
+    positions.push(p[0], p[1], p[2]);
+    return idx;
+  };
+  const tri = (ia: number, ib: number, ic: number, ref: P3): void => {
+    const ax = positions[ia * 3] ?? 0, ay = positions[ia * 3 + 1] ?? 0, az = positions[ia * 3 + 2] ?? 0;
+    const ux = (positions[ib * 3] ?? 0) - ax, uy = (positions[ib * 3 + 1] ?? 0) - ay, uz = (positions[ib * 3 + 2] ?? 0) - az;
+    const vx = (positions[ic * 3] ?? 0) - ax, vy = (positions[ic * 3 + 1] ?? 0) - ay, vz = (positions[ic * 3 + 2] ?? 0) - az;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    if (nx * ref[0] + ny * ref[1] + nz * ref[2] >= 0) indices.push(ia, ib, ic);
+    else indices.push(ia, ic, ib);
+  };
+  const build = (): ScrollCustomSolid => ({ kind: 'custom', positions, indices });
+  return { add, tri, build };
+}
+
+/** Watertight horizontal scroll roll along X with recessed endcaps and the manuscript's slight tilt. */
+export function buildScrollRollSolid(radius = 0.106, halfLen = 0.705, awayOffset = 0.078, segs = 10): ScrollCustomSolid {
+  const m = makeMeshBuilder();
+  const rInner = radius * 0.56;
+  const lipInset = 0.045;
+  const tilt = 0.037;
+  const ring = (x: number, r: number): number[] => {
+    const zBase = tilt * x;
+    const ids: number[] = [];
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      ids.push(m.add([x, awayOffset + r * Math.cos(a), zBase + r * Math.sin(a)]));
+    }
+    return ids;
+  };
+  const leftOuter = ring(-halfLen, radius);
+  const rightOuter = ring(halfLen, radius);
+  const leftRim = ring(-halfLen, rInner);
+  const rightRim = ring(halfLen, rInner);
+  const leftCup = ring(-halfLen + lipInset, rInner);
+  const rightCup = ring(halfLen - lipInset, rInner);
+  const leftCenter = m.add([-halfLen + lipInset, awayOffset, tilt * (-halfLen + lipInset)]);
+  const rightCenter = m.add([halfLen - lipInset, awayOffset, tilt * (halfLen - lipInset)]);
+  for (let i = 0; i < segs; i++) {
+    const k = (i + 1) % segs;
+    const aMid = ((i + 0.5) / segs) * Math.PI * 2;
+    const outN: P3 = [0, Math.cos(aMid), Math.sin(aMid)];
+    const inN: P3 = [0, -Math.cos(aMid), -Math.sin(aMid)];
+    const loI = leftOuter[i]!, loK = leftOuter[k]!, roI = rightOuter[i]!, roK = rightOuter[k]!;
+    const lrI = leftRim[i]!, lrK = leftRim[k]!, rrI = rightRim[i]!, rrK = rightRim[k]!;
+    const lcI = leftCup[i]!, lcK = leftCup[k]!, rcI = rightCup[i]!, rcK = rightCup[k]!;
+    m.tri(loI, loK, roK, outN);
+    m.tri(loI, roK, roI, outN);
+    m.tri(roI, roK, rrK, [1, 0, 0]);
+    m.tri(roI, rrK, rrI, [1, 0, 0]);
+    m.tri(rrI, rrK, rcK, inN);
+    m.tri(rrI, rcK, rcI, inN);
+    m.tri(rightCenter, rcI, rcK, [1, 0, 0]);
+    m.tri(loI, lrK, loK, [-1, 0, 0]);
+    m.tri(loI, lrI, lrK, [-1, 0, 0]);
+    m.tri(lrI, lcK, lrK, inN);
+    m.tri(lrI, lcI, lcK, inN);
+    m.tri(leftCenter, lcK, lcI, [-1, 0, 0]);
+  }
+  return m.build();
+}
+
+/** Closed parchment slab matching vellum's slight tilt and front-tangent thickness. */
+export function buildScrollSheetSolid(halfW = 0.60, halfH = 0.756, halfThick = 0.028): ScrollCustomSolid {
+  const m = makeMeshBuilder();
+  const front: number[][] = [];
+  const back: number[][] = [];
+  for (const z of [-halfH, halfH]) {
+    const fr: number[] = [];
+    const bk: number[] = [];
+    for (const s of [-1, 1]) {
+      const x = s * halfW;
+      const yt = z + 0.037 * x;
+      fr.push(m.add([x, -halfThick, yt]));
+      bk.push(m.add([x, halfThick, yt]));
+    }
+    front.push(fr);
+    back.push(bk);
+  }
+  const f00 = front[0]![0]!, f01 = front[0]![1]!, f10 = front[1]![0]!, f11 = front[1]![1]!;
+  const b00 = back[0]![0]!, b01 = back[0]![1]!, b10 = back[1]![0]!, b11 = back[1]![1]!;
+  m.tri(f00, f01, f11, [0, -1, 0]);
+  m.tri(f00, f11, f10, [0, -1, 0]);
+  m.tri(b00, b11, b01, [0, 1, 0]);
+  m.tri(b00, b10, b11, [0, 1, 0]);
+  m.tri(f00, f10, b10, [-1, 0, 0]);
+  m.tri(f00, b10, b00, [-1, 0, 0]);
+  m.tri(f01, b11, f11, [1, 0, 0]);
+  m.tri(f01, b01, b11, [1, 0, 0]);
+  m.tri(f00, b01, f01, [0, 0, -1]);
+  m.tri(f00, b00, b01, [0, 0, -1]);
+  m.tri(f10, f11, b11, [0, 0, 1]);
+  m.tri(f10, b11, b10, [0, 0, 1]);
+  return m.build();
+}
+
+/** Plump undulating molten wax lip wrapping over the top front roll of the scroll. */
+export function buildWaxLipSolid(spread = 0.41, thickness = 1, seed = 1, segsX = 12, segsR = 8): ScrollCustomSolid {
+  const m = makeMeshBuilder();
+  const rings: number[][] = [];
+  const centers: P3[] = [];
+  for (let i = 0; i <= segsX; i++) {
+    const f = i / segsX;
+    const x = -spread + 2 * spread * f;
+    const endCap = i === 0 || i === segsX ? 0.42 : 1;
+    const ripple = 0.57 * Math.sin(13 * x + seed) + 0.31 * Math.sin(33 * x + 1.7 * seed) + 0.36 * Math.cos(22 * x - seed);
+    const rz = (0.036 + 0.006 * ripple) * thickness * endCap;
+    const ry = (0.092 + 0.014 * ripple) * thickness * endCap;
+    const cz = 0.037 * x - 0.005 * ripple;
+    const cy = 0.028;
+    centers.push([x, cy, cz]);
+    const row: number[] = [];
+    for (let j = 0; j < segsR; j++) {
+      const a = (j / segsR) * Math.PI * 2;
+      row.push(m.add([x, cy + ry * Math.cos(a), cz + rz * Math.sin(a)]));
+    }
+    rings.push(row);
+  }
+  const pFirst = centers[0]!, pLast = centers[segsX]!;
+  const cLeft = m.add([pFirst[0] - 0.022 * thickness, pFirst[1], pFirst[2]]);
+  const cRight = m.add([pLast[0] + 0.022 * thickness, pLast[1], pLast[2]]);
+  for (let i = 0; i < segsX; i++) {
+    const r0 = rings[i]!, r1 = rings[i + 1]!;
+    for (let j = 0; j < segsR; j++) {
+      const k = (j + 1) % segsR;
+      const aMid = ((j + 0.5) / segsR) * Math.PI * 2;
+      const outN: P3 = [0, Math.cos(aMid), Math.sin(aMid)];
+      m.tri(r0[j]!, r0[k]!, r1[k]!, outN);
+      m.tri(r0[j]!, r1[k]!, r1[j]!, outN);
+    }
+  }
+  const ringFirst = rings[0]!, ringLast = rings[segsX]!;
+  for (let j = 0; j < segsR; j++) {
+    const k = (j + 1) % segsR;
+    m.tri(cLeft, ringFirst[k]!, ringFirst[j]!, [-1, 0, 0]);
+    m.tri(cRight, ringLast[j]!, ringLast[k]!, [1, 0, 0]);
+  }
+  return m.build();
+}

@@ -120,6 +120,18 @@ export default defineEffect({
       about: 'A slow green pod drops a wide spray of heavy beans without sparks.',
       colors: ['#91cd46', '#246344', '#ffe38c'], params: { speed: 5.3, spread: 2.7, count: 10, seedSize: 0.15, cinders: 0, heatTime: 0.45 },
     },
+    milkweedDrift: {
+      about: 'A pale pod springs open and looses a wide drift of white silky seeds on a light breeze.',
+      colors: ['#f7f3e3', '#c4cec0', '#ffffff'], gravity: 0.08, wind: 7, lift: 0.15, speed: 0.9,
+      glow: 1.25, particleSize: 1.3,
+      params: { heatTime: 0.34, count: 34, spread: 2.8, speed: 4.8, seedSize: 0.135, podSize: 1.02, tumble: 0.08, cinders: 28 },
+      parts: {
+        pod: { colors: ['#e8e6cf', '#aeb9a8', '#ffffff'], size: 0.96 },
+        heat: { colors: ['#ffffff', '#eaf2ee', '#d8e4dc'], glow: 0.5 },
+        seeds: { glow: 0.28, size: 1.15 },
+        embers: { colors: ['#ffffff', '#f2f6f8', '#e3ebf0'], size: 2.6, glow: 0.35, speed: 0.38, opacity: 0.9 },
+      },
+    },
   },
   build: fx => grow(fx, false),
   reduced: fx => grow(fx, true),

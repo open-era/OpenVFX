@@ -36,6 +36,12 @@ export default defineEffect({
     lagoon: { about: 'Long emerald leaves open slowly in a sheltered lagoon.', colors: ['#27b993', '#095762', '#abed74'], speed: 0.78, params: { height: 2.85, hold: 0.6, bubbles: 7 } },
     shallows: { about: 'A short golden meadow flicks aside in shallow water.', colors: ['#b6cc40', '#407c47', '#ffe99c'], speed: 1.26, params: { height: 1.6, bed: 1.22, breadth: 0.11, count: 11, parting: 0.86 } },
     surge: { about: 'A strong tidal pulse sweeps broad blades wide and shakes loose a stream of bubbles.', params: { parting: 1.62, sway: 0.29, breadth: 0.22, count: 6, bubbles: 30, hold: 0.39 }, intensity: 1.2 },
+    hanging: {
+      about: 'Long kelp fronds hang from an anchor above and bend aside shedding bubbles that rise past them.',
+      colors: ['#2b8f57', '#0b4a44', '#b9e878'], mirror: true, gravity: -1, speed: 0.88,
+      params: { height: 2.6, sway: 0.27, breadth: 0.15, count: 7, parting: 1.34, bubbles: 26, hold: 0.52 },
+      parts: { shortLeaves: { offset: [0, -2.45] }, tallLeaves: { offset: [0, -2.45] }, veins: { offset: [0, -2.45] }, bubbles: { offset: [0, -1.35] } },
+    },
   },
   reduced(fx) {
     const { count, height, breadth, bed, parting, sway, hold, bubbles } = fx.p as Record<'count' | 'height' | 'breadth' | 'bed' | 'parting' | 'sway' | 'hold' | 'bubbles', number>;

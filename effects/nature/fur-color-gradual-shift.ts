@@ -40,11 +40,54 @@ export default defineEffect({
     const change = (u: number) => Math.max(0, Math.min(1, (u - 0.11) / shift));
     const front = (u: number) => -blend - 0.15 + (1.2 + 2 * blend) * change(u);
     const curl = (u: number) => bend * (1 + (fx.reduced ? 0 : 0.14) * Math.sin(7 * u + 3 * seed));
-    const coat = { dur: fx.duration, size, color: 'primary', color2: 'secondary', color3: 'accent' } as const;
+    const k = Math.sqrt(fx.intensity);
+    const zScale = (u: number) => (size(u) / (r || 1)) * k;
+    const soft = fx.look.edge > 0.2;
+    const coat = { dur: fx.duration, color: 'primary', color2: 'secondary', color3: 'accent', facing: 'upright' as const } as const;
     const p = { depth, bend: curl, locks, blend, gloss, front, seed };
-    fx.shape(furBrush, { ...coat, name: 'undercoat', p: { ...p, layer: 0 } });
-    fx.shape(furBrush, { ...coat, name: 'guardHairs', p: { ...p, layer: 1 } });
-    fx.shape(furBrush, { ...coat, name: 'sheen', color3: 'core', p: { ...p, layer: 2 }, glow: 0.13 });
+    // Round the brush out behind the front slice so 45 deg shows a plush 3D tail with zero additive blow-out.
+    const bodySlices = [
+      { z: -0.36, s: 0.72 },
+      { z: -0.315, s: 0.8 },
+      { z: -0.27, s: 0.87 },
+      { z: -0.225, s: 0.92 },
+      { z: -0.18, s: 0.96 },
+      { z: -0.135, s: 0.985 },
+      { z: -0.09, s: 1 },
+      { z: -0.045, s: 1 },
+      { z: 0, s: 1 },
+    ];
+    for (const sl of bodySlices) {
+      fx.shape(furBrush, {
+        ...coat, name: 'undercoat', glow: 0,
+        size: (u) => size(u) * sl.s,
+        pos: (u) => [0, 0, sl.z * zScale(u)],
+        p: { ...p, layer: 0 },
+      });
+    }
+    const guardSlices = [
+      { z: -0.14, s: 0.9 },
+      { z: -0.04, s: 0.97 },
+      { z: 0.04, s: 1 },
+    ];
+    for (const sl of guardSlices) {
+      fx.shape(furBrush, {
+        ...coat, name: 'guardHairs', glow: 0,
+        size: (u) => size(u) * sl.s,
+        pos: (u) => [0, 0, sl.z * zScale(u)],
+        p: { ...p, layer: 1 },
+      });
+    }
+    fx.shape(furBrush, {
+      ...coat, name: 'sheen', color3: 'core', glow: 0, alpha: soft ? 0.48 : 1,
+      size: (u) => size(u) * 0.96, pos: (u) => [0, 0, 0.065 * zScale(u)],
+      p: { ...p, layer: 2 },
+    });
+    fx.shape(furBrush, {
+      ...coat, name: 'sheen', color3: 'core', glow: 0.13,
+      size, pos: (u) => [0, 0, 0.095 * zScale(u)],
+      p: { ...p, layer: 2 },
+    });
     fx.sound('sparkle', { at: fx.duration * (0.11 + shift * 0.48), pitch: 0.82, volume: 0.14 });
     fx.signal('shifted', fx.duration * (0.11 + shift));
   },

@@ -41,18 +41,26 @@ export default defineEffect({
     const drift = (u: number) => phase + breeze * u * (fx.reduced ? 0.14 : 1);
     const height = (u: number) => -0.36 + descent * (1 - (fx.reduced ? 0.42 + 0.16 * u : u));
     const light = (u: number) => 0.38 + 0.62 * ease.smooth(Math.min(1, (height(u) + 0.36) / 0.25));
+    const stoneSeed = fx.rand.range(0, 5);
+    const backPos = (u: number): [number, number, number] => [0, 0, -0.18 * size(u)];
     fx.shape(eveningSky, {
-      name: 'sunset', size, glow: 0, color: fx.recoloured('sunset') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
+      name: 'sunset', facing: 'upright', pos: backPos, size, glow: 0, color: fx.recoloured('sunset') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
       p: { drift, height, offset, sun },
     });
     fx.shape(eveningWater, {
-      name: 'sea', size, glow: 0, color: 'secondary', color2: 'primary', color3: fx.recoloured('sea') ? 'accent' : 'gold',
+      name: 'sea', facing: 'upright', pos: backPos, size, glow: 0, color: 'secondary', color2: 'primary', color3: fx.recoloured('sea') ? 'accent' : 'gold',
       p: { drift, light, offset, sun },
     });
-    fx.shape(flutedColumn, {
-      name: 'column', size, glow: 0, color: 'primary', color2: 'secondary', color3: fx.recoloured('column') ? 'accent' : 'gold',
-      p: { shaft, ribs: Math.round(ribs), rim: u => rim * light(u), height, stone: fx.rand.range(0, 5) },
-    });
+    // Sculpt the foreground fluted column across 9 tight upright slices standing proud of the horizon.
+    for (let slice = 0; slice <= 8; slice += 1) {
+      const shade = 1 - 0.06 * (8 - slice);
+      fx.shape(flutedColumn, {
+        name: 'column', facing: 'upright',
+        pos: u => [0, 0, slice * 0.024 * size(u)],
+        size, glow: 0, color: 'primary', color2: 'secondary', color3: fx.recoloured('column') ? 'accent' : 'gold',
+        p: { shaft, ribs: Math.round(ribs), rim: u => rim * shade * light(u), height, stone: stoneSeed },
+      });
+    }
     fx.sound('whoosh', { pitch: 0.65, volume: 0.19 });
   },
 });

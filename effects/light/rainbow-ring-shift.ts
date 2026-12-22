@@ -8,19 +8,26 @@ function spectrum(fx: Builder, calm: boolean) {
   const size = (radius + width * 0.5 + softness * 1.4) * Math.sqrt(fx.intensity);
   const unit = 1 / (radius + width * 0.5 + softness * 1.4);
   const phase = (u: number) => calm || span <= 0.56 ? 0 : u;
+  const filamentZ = 0.088 + (fx.rand.next() - 0.5) * 0.016;
   const common = {
     radius: radius * unit, width: width * unit, span, phase,
     softness: softness * unit, polish, drift: twist, spacing: spacing * unit,
   };
-  for (const [layer, name] of ['aura', 'spectrum', 'filament'].entries()) {
+  const close = { size: keys([0, 1], [0.18, 0.94], [0.47, 0.44], [0.71, 0]) };
+  const emit = (layer: number, name: string, zf: number) => {
     const soft = layer === 0 && fx.look.solid === 0;
     fx.shape(rainbowBand, {
-      name, size, dur: 4, color: 'primary', color2: 'secondary', color3: 'accent',
+      name, size, dur: 4, facing: 'upright', pos: [0, 0, zf * size],
+      color: 'primary', color2: 'secondary', color3: 'accent',
       glow: soft ? 0.8 : 0.08, alpha: soft ? 0.48 : 1,
       p: { ...common, layer, palette: fx.recoloured(name) ? 1 : 0 },
-      close: { size: keys([0, 1], [0.18, 0.94], [0.47, 0.44], [0.71, 0]) },
+      close,
     });
-  }
+  };
+  // Back aura halo, five tight spectrum slices for real torus-like band thickness, and a proud inner filament echo.
+  emit(0, 'aura', -0.078);
+  for (const zf of [-0.056, -0.028, 0, 0.028, 0.056]) emit(1, 'spectrum', zf);
+  emit(2, 'filament', filamentZ);
   fx.sound('chime' as Parameters<typeof fx.sound>[0], {});
 }
 

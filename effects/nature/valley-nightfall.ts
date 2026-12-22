@@ -31,6 +31,7 @@ export default defineEffect({
     alpenglow: { about: 'A high rose ridge holds the last sunlight above a narrow stream.', colors: ['#ffad58', '#943c62', '#ffd98a', '#fff5cc'], params: { relief: 1.22, sun: 0.26, channel: 0.58, pace: 0.8 } },
     blueHour: { about: 'Deep blue shade overtakes a broad silver river from the east.', colors: ['#85b9f1', '#363570', '#dfadff', '#e5faff'], params: { tilt: -0.48, depth: 0.87, pace: 1.35, channel: 1.6 } },
     foothills: { about: 'A small sun slips behind low wooded hills in a long, shallow twilight.', params: { relief: 0.68, sun: 0.13, tilt: 0.08, pines: 32, depth: 0.48 }, speed: 0.78, stretch: [1.18, 0.8] },
+    wallDusk: { about: 'Deep blue dusk shade sweeps across steep valley walls and settles the basin into night.', colors: ['#0080ff', '#0a1f52', '#4a9dff', '#e8f3ff'], params: { relief: 1.28, pines: 10, sun: 0.12, channel: 0.48, tilt: 0.6, pace: 1.65, depth: 0.9 }, parts: { sunset: { off: true }, river: { off: true } } },
   },
   build(fx) {
     const { radius, relief, pines, sun, channel, pace, tilt, depth } = fx.p;

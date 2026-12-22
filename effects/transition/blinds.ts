@@ -92,6 +92,8 @@ export default defineEffect({
   id: 'transition.blinds',
   title: 'Blinds',
   category: 'transition',
+  kind: 'transition',
+  objects: [],
   use: 'Change scenes or levels with closing window blinds: slats ripple shut across the screen, fire "covered" at full cover, then thin out in the same order to reveal the new scene.',
   find: {
     en: ['blinds', 'venetian blinds', 'slat wipe', 'shutter transition', 'striped transition', 'diagonal blinds', 'scene change'],
@@ -141,6 +143,18 @@ export default defineEffect({
       colors: ['#ffffff', '#dce8ff', '#ffd56b'],
       speed: 1.35,
       params: { slats: 8, angle: 30, stagger: 0.2, snap: 3.2, sheen: 0.4 },
+    },
+    rain: {
+      about: 'Thin rain-slick vertical strips close one after another in cold blue-silver and hold to freeze the scene like suspended monsoon rain.',
+      colors: ['#16283d', '#5bc0eb', '#d7f2ff'],
+      speed: 0.95,
+      params: { slats: 20, angle: 0, stagger: 0.85, snap: 2.8, hold: 0.3, rim: 0.034, sheen: 0.52, tint: 0.55 },
+    },
+    vent: {
+      about: 'Dark steel louvre vent blades snap shut one after another in a fast crisp stagger, for a mechanical shutter or air-vent seal.',
+      colors: ['#12181d', '#6e808c', '#d3e3ec'],
+      speed: 1.35,
+      params: { slats: 10, angle: 90, stagger: 0.84, snap: 4.5, hold: 0.2, rim: 0.028, sheen: 0.28, tint: 0.45 },
     },
   },
   build(fx) {

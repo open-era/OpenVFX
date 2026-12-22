@@ -32,18 +32,46 @@ function build(fx: Fx) {
   };
   const bow = (u: number) => 0.015 + heave * (calm ? 0.2 : 1) * Math.sin(tide(u) - 1.1);
   const tip = (u: number) => -0.78 + reach(length, bow(u) - 0.23, sag(u));
+  const scale = 2.5 * Math.sqrt(fx.intensity);
+  const soft = fx.look.edge > 0.2;
   const common = {
-    dur: fx.duration, size: 2.5 * Math.sqrt(fx.intensity), glow: 0,
+    dur: fx.duration, size: scale, glow: 0,
     close: { size: keys([0, 1], [0.22, 0.94], [0.68, 0.19], [0.88, 0]) },
   };
-  fx.shape(wavelets, { ...common, name: 'ripples', color: 'primary', color2: 'accent',
-    p: { phase: tide, tip, bow, beam, drift: calm ? 0.2 : 1 } });
-  fx.shape(piling, { ...common, name: 'post', color: 'secondary', color2: 'primary', color3: 'accent',
-    p: { gauge } });
-  fx.shape(skiff, { ...common, name: 'boat', color: 'secondary', color2: 'accent', color3: 'primary',
-    p: { tip, bow, beam } });
-  fx.shape(hawser, { ...common, name: 'line', color: 'primary', color2: 'secondary', color3: 'core',
+  const ribbonClose = { size: keys([0, 1], [0.06, 0]), alpha: keys([0, 1], [0.04, 1], [0.06, 0]) };
+  // Layered water ripples fanning forward and behind the piling and hull.
+  for (const rz of [-0.2, 0, 0.2] as const) {
+    fx.shape(wavelets, { ...common, facing: 'upright', pos: [0, 0, rz * scale], name: 'ripples', color: 'primary', color2: 'accent',
+      p: { phase: tide, tip, bow, beam, drift: calm ? 0.2 : 1 } });
+  }
+  // Crossed upright timber piling centred at the rope tie-off so it keeps round volume from every angle.
+  for (const facing of ['upright', [1, 0, 0] as const] as const) {
+    fx.shape(piling, { ...common, facing, pos: [-0.8 * scale, 0, 0], size: [0.2 * scale, 0.5 * scale], name: 'post', color: 'secondary', color2: 'primary', color3: 'accent',
+      p: { gauge, cx: 0, sx: 0.2, sy: 0.5 } });
+  }
+  // Thick 5-slice hull keeping the exact 2D skiff profile while reading as a solid boat in 3D.
+  for (const bz of [-0.06, -0.03, 0, 0.03, 0.06] as const) {
+    fx.shape(skiff, { ...common, facing: 'upright', pos: [0, 0, bz * scale], name: 'boat', color: 'secondary', color2: 'accent', color3: 'primary',
+      p: { tip, bow, beam } });
+  }
+  fx.shape(hawser, { ...common, facing: 'upright', pos: [0, 0, 0], name: 'line', color: 'primary', color2: 'secondary', color3: 'core',
     p: { tip, bow, sag, gauge, twists: Math.round(twists), strand } });
+  // Matching 3D cord swaying slightly out of plane in the slack belly while staying pinned at both eyes.
+  fx.ribbon({
+    name: 'line', dur: fx.duration, close: ribbonClose,
+    path: (s, u) => {
+      const x = (-0.78 + (tip(u) + 0.78) * s) * scale;
+      const y = (0.23 + (bow(u) - 0.23) * s - 4 * sag(u) * s * (1 - s)) * scale;
+      const sway = (calm ? 0.02 : 0.055) * (sag(u) / Math.max(0.05, slack)) * Math.sin(Math.PI * s) * Math.sin(tide(u));
+      return [x, y, sway * scale];
+    },
+    width: gauge * 1.45 * scale,
+    taper: () => 1,
+    color: ['primary', 'core', 'secondary'],
+    alpha: soft ? 0.85 : 1,
+    glow: soft ? 0.18 : 0,
+    segments: 20,
+  });
   fx.sound('whoosh', { at: fx.duration * (draw - 0.1), pitch: 0.66, volume: 0.18 });
   fx.signal('taut', fx.duration * draw);
 }

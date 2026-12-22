@@ -456,6 +456,35 @@ export default defineEffect({
         },
       },
     },
+    cloudyTapStreaks: {
+      about: 'Thick milky tap water pours in cloudy pale streaks into a cool overcast slate basin with faint steam.',
+      colors: ['#dfe8ee', '#6f8494', '#a9bfcc', '#f8fbfd'],
+      speed: 0.9,
+      glow: 0.7,
+      params: {
+        flowRate: 2,
+        waterWarmth: 0.35,
+        steamDensity: 0.3,
+        steamHeight: 0.85,
+        lightGain: 0.8,
+        bubbleCount: 6,
+        rippleCount: 4,
+      },
+      parts: {
+        tapStream: {
+          colors: ['#f7fbfd', '#a9bcc9', '#dbe7ee', '#ffffff'],
+          size: 1.95,
+          brightness: 1.05,
+          glow: 0.9,
+        },
+        basin: {
+          colors: ['#b8c8d4', '#5d7385', '#a6bccb', '#eef6fa'],
+          glow: 0.5,
+        },
+        steamCurl: { density: 0.35, opacity: 0.7 },
+        morningLight: { brightness: 0.55 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -1,4 +1,4 @@
-import { defineEffect, keys, TAU, type Fx, type Vec2 } from '../../core/index.ts';
+import { defineEffect, keys, TAU, type Fx } from '../../core/index.ts';
 
 type Controls = 'count' | 'spacing' | 'reach' | 'radius' | 'depth' | 'weight' | 'stride' | 'reflection';
 
@@ -23,6 +23,8 @@ function crossing(fx: Fx<Controls>, reduced: boolean) {
     const row = i - (n - 1) / 2;
     const x = k * (1.16 + row * 0.59 + 0.12 * Math.sin(phase + i * 4));
     const y = -row * p.spacing * k;
+    const zWalker = row * p.spacing * k * 0.44;
+    const waterTilt = 0.92;
     const h = (1 + 0.085 * row) * k;
     const offset = phase / TAU + i * 0.39;
     const gait = (u: number) => (beat * u + offset) * Math.PI;
@@ -35,15 +37,19 @@ function crossing(fx: Fx<Controls>, reduced: boolean) {
       const reach = p.reach * (0.79 + 0.13 * Math.sin(phase + i * 2 + side));
       fx.ribbon({
         ...water, name: 'slick', segments: 6,
-        path: (s, u) => [x - k * reach * (1 - s), y + side * k * p.depth *
-          (0.19 + 0.87 * (1 - s) ** 0.68 + 0.09 * Math.sin(s * 8 + TAU * u + i))],
+        path: (s, u) => {
+          const dy = side * k * p.depth * (0.19 + 0.87 * (1 - s) ** 0.68 + 0.09 * Math.sin(s * 8 + TAU * u + i));
+          return [x - k * reach * (1 - s), y + dy, zWalker - dy * waterTilt];
+        },
         width: u => weight * (1.06 + 0.18 * Math.sin(TAU * u + side + i)),
         color: ['secondary', 'primary', 'secondary'], alpha: flat ? 1 : 0.52,
       });
       fx.ribbon({
         ...water, name: 'sheen', segments: 3,
-        path: (s, u) => [x - k * p.reach * (0.74 + 0.29 * s + 0.10 * Math.sin(offset + side) + 0.03 * Math.sin(TAU * u + offset)),
-          y + k * side * p.depth * (0.67 + 0.05 * s + 0.08 * Math.sin(TAU * u + s * 4 + i))],
+        path: (s, u) => {
+          const dy = k * side * p.depth * (0.67 + 0.05 * s + 0.08 * Math.sin(TAU * u + s * 4 + i));
+          return [x - k * p.reach * (0.74 + 0.29 * s + 0.10 * Math.sin(offset + side) + 0.03 * Math.sin(TAU * u + offset)), y + dy, zWalker - dy * waterTilt];
+        },
         width: weight * 0.69, color: ['primary', 'accent', 'primary'], glow: 0.24,
       });
     }
@@ -53,13 +59,13 @@ function crossing(fx: Fx<Controls>, reduced: boolean) {
     for (let j = 0; j < 3; j++) {
       const age = (u: number) => (((reduced ? 0 : beat * u) + offset + j) % 3) / 3;
       const lift = keys([0, 0], [0.09, 1], [0.4, 0.93], [0.8, 0.44], [1, 0]);
-      function arc(s: number, u: number, rim: number): Vec2 {
+      function arc(s: number, u: number, rim: number): [number, number, number] {
         const t = age(u);
         const a = Math.PI + (s - 0.5) * (4.9 - 1.17 * t);
         const radius = p.radius * (0.21 + t * (1.45 - 0.66 * t));
         const d = radius * (1 + 0.028 * Math.sin(4 * a + i + 5 * t));
-        return [x + k * (0.08 - (p.reach - 0.6 * p.radius) * t + (d + rim) * Math.cos(a)),
-          y + k * ((d * p.depth + rim) * Math.sin(a) + 0.07 * Math.sin(offset + 4 * t))];
+        const dy = k * ((d * p.depth + rim) * Math.sin(a) + 0.07 * Math.sin(offset + 4 * t));
+        return [x + k * (0.08 - (p.reach - 0.6 * p.radius) * t + (d + rim) * Math.cos(a)), y + dy, zWalker - dy * waterTilt];
       }
       fx.ribbon({
         ...water, name: 'ripples', segments: 10, path: (s, u) => arc(s, u, 0),
@@ -77,8 +83,10 @@ function crossing(fx: Fx<Controls>, reduced: boolean) {
       const shimmer = (u: number) => Math.sin(2 * gait(u) - 3 * v + j);
       fx.ribbon({
         ...water, name: 'reflections', segments: 2,
-        path: (s, u) => [x + h * ((s - 0.5) * (0.68 - 0.33 * v) + 0.07 * shimmer(u) - 0.32 * v),
-          y - h * p.reflection * (0.12 + v * 0.86 + 0.025 * shimmer(u))],
+        path: (s, u) => {
+          const dy = -h * p.reflection * (0.12 + v * 0.86 + 0.025 * shimmer(u));
+          return [x + h * ((s - 0.5) * (0.68 - 0.33 * v) + 0.07 * shimmer(u) - 0.32 * v), y + dy, zWalker + 0.02 - dy * 0.86];
+        },
         width: u => h * p.reflection * (0.19 - 0.07 * v + 0.025 * shimmer(u)),
         color: j % 2 ? 'primary' : 'secondary', alpha: flat ? 1 : 0.74,
       });
@@ -90,41 +98,44 @@ function crossing(fx: Fx<Controls>, reduced: boolean) {
     for (const side of [-1, 1]) {
       fx.ribbon({
         ...figure, path: (s, u) => [x + h * (side * (0.07 + stride(u) * (1 - s)) + 0.06 * Math.sin(Math.PI * s)),
-          y + h * s * (0.54 + bob(u))], width: h * 0.155,
+          y + h * s * (0.54 + bob(u)), zWalker + side * h * 0.12], width: h * 0.155,
         color: side < 0 ? 'secondary' : ['primary', 'secondary'],
       });
     }
     fx.ribbon({
-      ...figure, path: (s, u) => [x + h * (0.07 * s - 0.04), y + h * (0.35 + s * 0.72 + bob(u))],
+      ...figure, path: (s, u) => [x + h * (0.07 * s - 0.04), y + h * (0.35 + s * 0.72 + bob(u)), zWalker + h * 0.03 * Math.sin(Math.PI * s)],
       width: h * 0.44, taper: keys([0, 1], [0.28, 0.8], [0.8, 1], [1, 0.56]),
       color: ['secondary', 'primary', 'accent'],
     });
     fx.ribbon({
-      ...figure, path: (s, u) => [x + h * (0.06 * s - 0.29), y + h * (0.56 + s * 0.56 + bob(u))],
+      ...figure, path: (s, u) => [x + h * (0.06 * s - 0.29), y + h * (0.56 + s * 0.56 + bob(u)), zWalker - h * 0.06],
       width: h * 0.26, taper: keys([0, 0.6], [0.2, 1], [0.85, 1], [1, 0.55]),
       color: ['primary', 'accent', 'primary'],
     });
     fx.ribbon({
-      ...figure, path: (s, u) => [x + h * 0.105, y + h * (1.015 + s * 0.33 + bob(u))],
+      ...figure, path: (s, u) => [x + h * 0.105, y + h * (1.015 + s * 0.33 + bob(u)), zWalker + h * 0.02],
       width: h * 0.3, taper: keys([0, 0.52], [0.3, 1], [0.84, 1], [1, 0.54]),
       color: ['secondary', 'primary', 'secondary'],
     });
     fx.ribbon({
-      ...figure, path: (s, u) => [x + h * (s * 0.59 - 0.2), y + h * (1.265 - s * 0.055 + bob(u))],
+      ...figure, path: (s, u) => [x + h * (s * 0.59 - 0.2), y + h * (1.265 - s * 0.055 + bob(u)), zWalker + h * (0.02 + 0.04 * Math.sin(Math.PI * s))],
       width: h * 0.092, taper: lens, color: ['accent', 'core', 'accent'],
     });
     fx.ribbon({
-      ...figure, path: (s, u) => [x + h * (0.52 + stride(u) * 0.64 - 0.15 * s), y + h * s * (1.02 + bob(u))],
+      ...figure, path: (s, u) => [x + h * (0.52 + stride(u) * 0.64 - 0.15 * s), y + h * s * (1.02 + bob(u)), zWalker + h * 0.16],
       width: h * 0.051, color: ['primary', 'accent'],
     });
     fx.ribbon({
       ...figure, segments: 3, path: (s, u) => [x + h * (0.045 + s * (0.36 + 0.64 * stride(u))),
-        y + h * (0.95 - 0.2 * s - 0.16 * Math.sin(s * Math.PI) + bob(u))],
+        y + h * (0.95 - 0.2 * s - 0.16 * Math.sin(s * Math.PI) + bob(u)), zWalker + h * (0.06 + 0.1 * s)],
       width: h * 0.125, color: ['accent', 'primary', 'core'],
     });
     fx.ribbon({
       ...water, name: 'waterline', segments: 6,
-      path: (s, u) => [x + h * (s - 0.5) * 1.18, y + h * (0.055 * Math.cos(s * TAU) + bob(u) * 0.42)],
+      path: (s, u) => {
+        const dy = h * (0.055 * Math.cos(s * TAU) + bob(u) * 0.42);
+        return [x + h * (s - 0.5) * 1.18, y + dy, zWalker + 0.03 - dy * waterTilt];
+      },
       width: weight * 1.23, color: ['primary', 'core', 'accent', 'core'], glow: 0.26,
     });
   }

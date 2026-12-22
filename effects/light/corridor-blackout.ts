@@ -75,22 +75,29 @@ export default defineEffect({
     const start = 0.24;
     const size = 3.2 * Math.sqrt(fx.intensity);
     const offset = 0.16;
+    const scaleAt = (u: number) => Math.pow(Math.max(0, Math.min(1, (0.95 - u) / 0.14)), 1.6);
     const common = {
       dur: 2.4,
-      size: (u: number) => size * Math.pow(Math.max(0, Math.min(1, (0.95 - u) / 0.14)), 1.6),
+      facing: 'upright' as const,
+      size: (u: number) => size * scaleAt(u),
       p: {
         count, depth, width, thickness, spread, reverse, offset,
         phase: (u: number) => (u * 2.4 - start) / interval,
       },
     };
-    const bay = (layer: number, decay: number) => ({
-      ...common, p: { ...common.p, layer, decay: decay * Math.min(1, 0.28 / interval) },
+    const bay = (layer: number, decay: number, z: number) => ({
+      ...common, pos: (u: number): [number, number, number] => [0, 0, z * scaleAt(u) * Math.sqrt(fx.intensity)],
+      p: { ...common.p, layer, decay: decay * Math.min(1, 0.28 / interval) },
     });
-    fx.shape(corridorBay, { ...bay(0, 0.6), name: 'passage', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0 });
-    fx.shape(corridorBay, { ...bay(1, 0.3), name: 'sockets', color: 'secondary', color2: 'accent', glow: 0 });
-    fx.shape(corridorBay, { ...bay(4, 0.52), name: 'wallWash', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.26 });
-    fx.shape(corridorBay, { ...bay(3, 0.68), name: 'reflections', color: 'accent', color2: 'primary', glow: 0.34 });
-    fx.shape(corridorBay, { ...bay(2, 0.28), name: 'lamps', color: 'primary', color2: 'core', glow: 0.72 });
+    // Extrude the corridor portal frame backward with solid housing slices and slight forward steps for lit layers.
+    for (const z of [-0.42, -0.34, -0.26, -0.18]) {
+      fx.shape(corridorBay, { ...bay(0, 0.6, z), name: 'passage', color: 'secondary', color2: 'secondary', color3: 'secondary', glow: 0 });
+    }
+    fx.shape(corridorBay, { ...bay(0, 0.6, -0.1), name: 'passage', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0 });
+    fx.shape(corridorBay, { ...bay(1, 0.3, -0.06), name: 'sockets', color: 'secondary', color2: 'accent', glow: 0 });
+    fx.shape(corridorBay, { ...bay(4, 0.52, -0.02), name: 'wallWash', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.26 });
+    fx.shape(corridorBay, { ...bay(3, 0.68, 0.02), name: 'reflections', color: 'accent', color2: 'primary', glow: 0.34 });
+    fx.shape(corridorBay, { ...bay(2, 0.28, 0.06), name: 'lamps', color: 'primary', color2: 'core', glow: 0.72 });
     for (let i = 0; i < count; i++) {
       const near = (reverse ? count - 1 - i : i) / (count - 1);
       fx.sound('click' as Parameters<typeof fx.sound>[0], { at: start + interval * i, volume: 0.25 + 0.5 * near, pitch: 1.18 - 0.45 * near });

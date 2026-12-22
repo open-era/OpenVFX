@@ -10,37 +10,52 @@ function doorway(fx: Fx, calm: boolean) {
   const phase = fx.rand.range(0, 6.28);
   const unfold = (u: number) => ease.outCubic(Math.min(1, u / p.opening));
   const shut = (u: number) => ease.smooth(Math.max(0, Math.min(1, (0.95 - u) / 0.22)));
-  const width = (u: number) => w * unfold(u) * shut(u);
+  const spanScale = (u: number) => unfold(u) * shut(u);
+  const width = (u: number) => w * spanScale(u);
   const height = (u: number) => h * Math.min(1, u * 9) * Math.min(1, shut(u) * 2);
   const turbulence = p.wobble * (calm ? 0.18 : 1);
+  const steps = Math.round(p.steps);
+  const count = Math.round(p.count);
+  const archSlices = Math.max(2, Math.min(7, 16 - 1 - steps - count));
+  const archDepth = 0.27 * k;
+  // Recessed veil inside the extruded stone archway.
   fx.shape(mirageVeil, {
-    name: 'shimmer', dur: t, size: [width, height], color: 'primary', color2: 'secondary', color3: 'core', glow: 0.28,
+    name: 'shimmer', dur: t, size: [width, height],
+    facing: 'upright', pos: u => [0, 0, -archDepth * 0.5 * spanScale(u)],
+    color: 'primary', color2: 'secondary', color3: 'core', glow: 0.28,
     p: { rim: p.rim, wobble: turbulence, phase: u => phase + u * (calm ? 2 : 21) },
   });
-  fx.shape(mirageArch, {
-    name: 'arch', dur: t, size: [width, height], color: 'secondary', color2: 'accent', color3: 'primary', glow: 0.09,
-    p: { rim: p.rim },
-  });
-  const steps = Math.round(p.steps);
+  // Tight upright slices give the stone archway real masonry depth at 45 deg while front slice holds 2D fidelity.
+  for (let s = archSlices - 1; s >= 0; s--) {
+    const z = -archDepth * (s / (archSlices - 1));
+    fx.shape(mirageArch, {
+      name: 'arch', dur: t, size: [width, height],
+      facing: 'upright', pos: u => [0, 0, z * spanScale(u)],
+      color: 'secondary', color2: 'accent', color3: 'primary', glow: s === 0 ? 0.09 : 0,
+      p: { rim: p.rim },
+    });
+  }
   for (let i = 0; i < steps; i++) {
     const start = 0.045 + (i + 1) * p.opening * 0.82 / steps;
     const end = 0.845 - 0.11 * i / steps;
     const reveal = (u: number) => ease.out(Math.min(1, u / 0.17, (1 - u) / 0.22));
     fx.shape(mirageTread, {
       name: 'steps', at: t * start, dur: t * (end - start),
-      pos: u => [0, -0.79 * h - 0.135 * k * i + (1 - reveal(u)) * k * 0.095],
+      facing: 'floor',
+      pos: u => [0, -0.79 * h - 0.135 * k * i + (1 - reveal(u)) * k * 0.095, k * (0.09 + 0.19 * i) * reveal(u)],
       size: [w * (0.91 + i * 0.105) * 1.22, k * 0.19],
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0.08,
       p: { reveal, shine: keys([0, 0.1], [0.18, 0.91], [0.5, 0.06]) },
     });
   }
-  const count = Math.round(p.count);
   for (let i = 0; i < count; i++) {
     const start = 0.07 + 0.34 * i / (count - 1);
     const offset = phase + 2.4 * i;
     const reach = (u: number) => k * p.radius * (calm ? 0.53 + i * 0.30 / count + 0.07 * u : 0.135 + 0.865 * ease.out(u));
     fx.shape(mirageFront, {
       name: 'rings', at: t * start, dur: t * 0.53, size: [reach, u => reach(u) * 0.91],
+      facing: 'upright',
+      pos: u => [0, 0, k * (0.06 + 0.98 * ease.out(u))],
       color: i % 2 ? 'accent' : 'primary', color2: 'core', color3: 'secondary', glow: 0.46,
       alpha: keys([0, 0], [0.10, 1], [0.58, 1], [0.95, 0]),
       p: {

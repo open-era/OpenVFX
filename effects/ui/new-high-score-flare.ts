@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { scoreDigits, scoreFrame } from '../../shapes/ui-new-high-score-flare.ts';
@@ -31,6 +31,24 @@ function closeShut(flat: boolean): (e: number) => number {
   };
 }
 
+/** A unit facing normal in effect axes (right, up, toward the viewer). */
+function faceNormal(x: number, y: number, z: number): Vec3 {
+  const l = Math.hypot(x, y, z);
+  return [x / l, y / l, z / l];
+}
+
+// 3D-first: the high-score plaque is a standing record panel leaning back in space. The floor-view
+// camera at 0 degrees meets its face squarely, while at 45 degrees it turns in depth. The frame and
+// the raised digit plate rest on separate depth planes, the pop ring sits behind them, the border
+// streaks arc out toward the viewer, and the sparkles and motes are born in volumes around the panel.
+// Flat and 2D hosts ignore z and facing and draw the same x, y and size at every frame.
+const FRAME_FACE = faceNormal(0, 0.174, 0.985);
+const DIGIT_FACE = faceNormal(0, 0.15, 0.989);
+const RING_FACE = faceNormal(0.18, 0.26, 0.949);
+const FRAME_Z = -0.02;
+const DIGIT_Z = 0.05;
+const RING_Z = -0.34;
+
 function make(fx: Fx<Params>, calm: boolean): void {
   const k = Math.sqrt(fx.intensity);
   // Whole sweeps per 2 s period so the sliding spectrum band wraps seamlessly with zero jump.
@@ -58,6 +76,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'ring',
       loop: false,
       dur: 0.34,
+      pos: [0, 0, RING_Z],
+      facing: RING_FACE,
       size: ringSize,
       color: 'secondary',
       color2: 'accent',
@@ -69,6 +89,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'ring',
       loop: false,
       dur: 0.36,
+      pos: [0, 0, RING_Z],
+      facing: RING_FACE,
       size: ringSize,
       color: 'secondary',
       color2: 'accent',
@@ -86,6 +108,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'frame',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, FRAME_Z],
+    facing: FRAME_FACE,
     size: [(u) => frameSize[0] * introScale(u), (u) => frameSize[1] * introScale(u)],
     color: 'primary',
     color2: 'secondary',
@@ -97,6 +121,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(scoreFrame, {
     name: 'frame',
     at: OPEN,
+    pos: [0, 0, FRAME_Z],
+    facing: FRAME_FACE,
     size: frameSize,
     color: 'primary',
     color2: 'secondary',
@@ -125,6 +151,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'digits',
     loop: false,
     dur: OPEN,
+    pos: [0, 0, DIGIT_Z],
+    facing: DIGIT_FACE,
     size: [(u) => digitSize[0] * introScale(u), (u) => digitSize[1] * introScale(u)],
     color: 'primary',
     color2: 'secondary',
@@ -136,6 +164,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(scoreDigits, {
     name: 'digits',
     at: OPEN,
+    pos: [0, 0, DIGIT_Z],
+    facing: DIGIT_FACE,
     size: digitSize,
     color: 'primary',
     color2: 'secondary',
@@ -156,10 +186,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const streakAlpha = flat ? 1 : 0.92;
   for (const side of [-1, 1] as const) {
     const yOff = side * 0.62 * flareH * k;
+    // The streak rides just off its border on the leaning plaque, bowing toward the viewer mid-span.
+    const streakZ = FRAME_Z - (FRAME_FACE[1] / FRAME_FACE[2]) * yOff;
     fx.ribbon({
       name: 'sweep',
       segments: 16,
-      path: (s) => [(-1.02 + 2.04 * s) * barW * k, yOff],
+      path: (s) => [(-1.02 + 2.04 * s) * barW * k, yOff, streakZ + 0.04 * Math.sin(Math.PI * s)],
       head: (u) => {
         const p = (u * sweeps) % 1;
         return clamp01(p * 1.25);
@@ -189,6 +221,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: sparkRate,
       life: [0.5, 1],
       from: { shape: 'box', w: barW * 1.8, h: 0.82 * flareH },
+      flight: { from3d: { shape: 'sphere', at: [0, 0.06 * flareH, 0.18], r: 0.7 * flareH } },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.0 * p.u,
       dir: UP,
       spread: 1.4,
       speed: [0.7, 1.55],
@@ -212,6 +246,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.08,
       life: [0.28, 0.48],
       from: { shape: 'box', w: barW * 1.5, h: 0.45 * flareH },
+      flight: { from3d: { shape: 'sphere', at: [0, 0.05 * flareH, 0.2], r: 0.55 * flareH } },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.8 * p.u,
       dir: UP,
       spread: 2.2,
       speed: [1.2, 2.5],
@@ -234,6 +270,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: moteRate,
       life: [0.5, 1],
       from: { shape: 'box', w: barW * 1.9, h: 0.72 * flareH, at: [0, 0.38 * flareH] },
+      flight: { from3d: { shape: 'sphere', at: [0, 0.38 * flareH, -0.1], r: 0.72 * flareH } },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.0 * p.u,
       dir: -UP,
       spread: 1.45,
       speed: [0.35, 1.0],
@@ -259,6 +297,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.08,
       life: [0.18, 0.28],
       from: { shape: 'box', w: barW * 1.3, h: 0.45 * flareH },
+      flight: { from3d: { shape: 'sphere', at: [0, 0.05 * flareH, 0.16], r: 0.5 * flareH } },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.7 * p.u,
       dir: UP,
       spread: 2.2,
       speed: [1.0, 2.2],

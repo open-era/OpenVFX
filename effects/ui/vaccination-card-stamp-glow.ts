@@ -64,11 +64,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const cardW = 1.38 * S;
   const cardH = 0.94 * S;
 
+  // Rear card-stock thickness rim tucked behind the bevelled front card in 3D.
+  const rimCorners: readonly (readonly [number, number])[] = [
+    [-1.21 * S, -0.77 * S], [1.21 * S, -0.77 * S], [1.21 * S, 0.77 * S], [-1.21 * S, 0.77 * S],
+  ];
+  fx.ribbon({
+    name: 'cardStock',
+    at: OPEN,
+    segments: 24,
+    taper: () => 1,
+    color: ['secondary', 'secondary'],
+    glow: 0,
+    width: 0.075 * S,
+    alpha: flat ? 1 : 0.9,
+    close: { size: keys([0, 1], [0.42, 0]), alpha: keys([0, 1], [0.28, 1], [0.42, 0]) },
+    path: (s) => {
+      const idx = Math.min(3, Math.floor(s * 4));
+      const f = s * 4 - idx;
+      const [ax, ay] = rimCorners[idx]!, [bx, by] = rimCorners[(idx + 1) % 4]!;
+      return [ax + (bx - ax) * f, ay + (by - ay) * f, -0.095 * S];
+    },
+  });
+
   // ---- 1. Cream paper record card with fibrous grain ridges catching low raking light (`cardStock`)
   const cardP = { grain, angle, waveWidth, sweeps, phase, calm: calmFlag, solid };
 
   fx.shape(recordCardStock, {
     name: 'cardStock',
+    facing: 'upright',
+    pos: [0, 0, -0.025 * S],
     loop: false,
     dur: OPEN,
     size: [(u) => cardW * introGrow(u), (u) => cardH * introGrow(u)],
@@ -82,6 +106,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(recordCardStock, {
     name: 'cardStock',
+    facing: 'upright',
+    pos: [0, 0, -0.025 * S],
     at: OPEN,
     size: [cardW, cardH],
     color: 'primary',
@@ -97,6 +123,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(recordBoxGrid, {
     name: 'boxGrid',
+    facing: 'upright',
+    pos: [0, 0, 0.004 * S],
     loop: false,
     dur: OPEN,
     size: [(u) => cardW * introGrow(u), (u) => cardH * introGrow(u)],
@@ -110,6 +138,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(recordBoxGrid, {
     name: 'boxGrid',
+    facing: 'upright',
+    pos: [0, 0, 0.004 * S],
     at: OPEN,
     size: [cardW, cardH],
     color: 'secondary',
@@ -127,6 +157,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(recordStampSeal, {
     name: 'stampSeal',
+    facing: 'upright',
+    pos: [0, 0, 0.024 * S],
     loop: false,
     dur: OPEN,
     size: [(u) => cardW * introGrow(u), (u) => cardH * introGrow(u)],
@@ -140,6 +172,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
   fx.shape(recordStampSeal, {
     name: 'stampSeal',
+    facing: 'upright',
+    pos: [0, 0, 0.024 * S],
     at: OPEN,
     size: [cardW, cardH],
     color: 'accent',
@@ -156,6 +190,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(recordRakingWave, {
     name: 'rakingWave',
+    facing: 'upright',
+    pos: [0, 0, 0.036 * S],
     at: OPEN,
     size: [cardW, cardH],
     color: 'accent',
@@ -198,7 +234,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const center = (-0.95 + 1.9 * sweepU) * (cosA >= 0 ? 1 : -1);
       const span = 0.45 + 0.25 * waveWidth;
       const x = Math.max(-1.16, Math.min(1.16, center + (s - 0.5) * span)) * S;
-      return [x, 0.80 * S];
+      return [x, 0.80 * S, 0.044 * S];
     },
     width: (0.038 + 0.022 * waveWidth) * S * (flat ? 1.2 : 1.0),
     taper: (s) => Math.sin(s * Math.PI),
@@ -217,7 +253,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const spin = calm ? 0.9 : (u * sweeps + phase) * TAU;
       const a = spin + (s - 0.5) * 1.45;
       const r = (0.37 + 0.022 * (stampGlow - 1)) * S;
-      return [stampPos[0] + Math.cos(a) * r, stampPos[1] + Math.sin(a) * r];
+      return [stampPos[0] + Math.cos(a) * r, stampPos[1] + Math.sin(a) * r, 0.052 * S];
     },
     width: (0.028 + 0.018 * stampGlow) * S * (flat ? 1.2 : 1.0),
     taper: (s) => Math.sin(s * Math.PI),
@@ -244,6 +280,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: (calm ? 0.4 : 0.58) * glintRate,
       life: [0.5, 1.0],
       from: { shape: 'box', w: 2.1 * S, h: 1.2 * S, at: [0, 0] },
+      depthOffset: (pt) => 0.08 * S + (pt.r[3]! - 0.5) * 0.65 * S,
       dir: Math.PI * 0.5 - angle * 0.35,
       spread: 0.75,
       speed: calm ? [0.16 * S, 0.32 * S] : [0.28 * S, 0.62 * S],
@@ -266,6 +303,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: (calm ? 0.25 : 0.42) * glintRate,
       life: [0.48, 1.0],
       from: { shape: 'box', w: 2.0 * S, h: 1.1 * S, at: [0.05 * S, 0.1 * S] },
+      depthOffset: (pt) => 0.08 * S + (pt.r[3]! - 0.5) * 0.65 * S,
       dir: angle * 0.3,
       spread: 0.9,
       speed: calm ? [0.14 * S, 0.28 * S] : [0.24 * S, 0.54 * S],
@@ -289,6 +327,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(3, Math.round(fx.p.fiberGlints * 0.35 * k)),
       life: [0.3, 0.55],
       from: { shape: 'ring', r: 0.36 * S, at: stampPos },
+      depthOffset: (pt) => 0.08 * S + (pt.r[3]! - 0.5) * 0.45 * S,
       speed: calm ? [0.25 * S, 0.5 * S] : [0.45 * S, 0.95 * S],
       gravity: -1.4 * S,
       drag: 2.0,
@@ -307,6 +346,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: Math.max(4, Math.round(fx.p.fiberGlints * 0.45 * k)),
       life: [0.16, 0.28],
       from: { shape: 'ring', r: 0.38 * S, at: stampPos },
+      depthOffset: (pt) => 0.08 * S + (pt.r[3]! - 0.5) * 0.45 * S,
       speed: calm ? [0.35 * S, 0.7 * S] : [0.75 * S, 1.45 * S],
       gravity: -1.8 * S,
       drag: 1.8,
@@ -454,6 +494,26 @@ export default defineEffect({
       glow: 1.4,
       params: { grainDepth: 1.5, lightAngle: 0.35, waveWidth: 1.35, stampGlow: 1.85, fiberGlints: 20 },
       parts: { boxGrid: { off: true } },
+    },
+    faintStampPulse: {
+      about: 'A faint, softly centred ink stamp breathing a slow rhythmic glow alone in the frame, with the card, box grid, sweep and glare hidden for a quiet pause.',
+      colors: ['#f5ecd8', '#9a8258', '#ffd27a'],
+      intensity: 0.45,
+      opacity: 0.5,
+      glow: 1.5,
+      speed: 0.75,
+      params: { grainDepth: 0.6, waveWidth: 0.8, waveSpeed: 1, stampGlow: 1.65, boxCount: 1, fiberGlints: 0 },
+      parts: {
+        cardStock: { off: true },
+        boxGrid: { off: true },
+        rakingWave: { off: true },
+        edgeGlint: { off: true },
+        fiberGlints: { off: true },
+        stampSeal: { offset: [-0.759, 0.0575] },
+      },
+      volume: 0.2,
+      shake: 0,
+      zoom: 0,
     },
   },
   build(fx) {

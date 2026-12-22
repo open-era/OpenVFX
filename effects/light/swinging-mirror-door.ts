@@ -23,24 +23,39 @@ function play(fx: Fx<Controls>, calm: boolean): void {
   const lag = paired * (0.065 + 0.045*p.rattle);
   const other = (u: number): number => angle(Math.max(0, u - lag/duration));
   const common = { angle, other, span: p.width, paired, bevel: p.bevel, gleam: p.gleam, fan: p.fan, tilt, shine: p.silver };
-  fx.shape(mirrorDoor, {
-    name: 'cabinet', size, dur: duration, color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
-    p: { ...common, layer: 0 },
-  });
-  fx.shape(mirrorDoor, {
-    name: 'mirror', size, dur: duration, color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
-    p: { ...common, layer: 1 },
-  });
+  // Stack tight cabinet depth slices behind the recess, a thick front mirror door, and proud volumetric beams.
+  for (const dz of [-0.45, -0.36, -0.27, -0.18, -0.09, 0]) {
+    fx.shape(mirrorDoor, {
+      name: 'cabinet', pos: u => [0, 0, dz * leave(u)], facing: 'upright', size, dur: duration,
+      color: 'secondary', color2: dz < 0 ? 'secondary' : 'accent', color3: dz < 0 ? 'secondary' : 'core', glow: 0,
+      p: { ...common, layer: 0 },
+    });
+  }
+  for (const dz of [0.05, 0.10]) {
+    fx.shape(mirrorDoor, {
+      name: 'mirror', pos: u => [0, 0, dz * leave(u)], facing: 'upright', size, dur: duration,
+      color: 'secondary', color2: 'primary', color3: dz < 0.10 ? 'primary' : 'core', glow: 0,
+      p: { ...common, layer: 1 },
+    });
+  }
   const light = (u: number): number => {
     const t = u * duration;
     return ease.inOut(Math.min(1, t / 0.3)) * Math.max(0, Math.min(1, (shut - t) / 0.25));
   };
+  for (const [dz, facing, g, aScale] of [
+    [0.24, [0, -0.28, 0.96], 0.32, 0.45],
+    [0.16, [0, 0.22, 0.975], 0.62, 1],
+  ] as const) {
+    fx.shape(mirrorDoor, {
+      name: 'reflection', pos: u => [0, 0, dz * leave(u)], facing, dur: duration, size,
+      color: 'accent', color2: 'core', color3: 'primary',
+      glow: g, alpha: fx.look.solid > 0 ? 1 : u => light(u) * aScale,
+      p: { ...common, shutter: light, layer: 2 },
+    });
+  }
   fx.shape(mirrorDoor, {
-    name: 'reflection', dur: duration, size, color: 'accent', color2: 'core', color3: 'primary',
-    glow: 0.62, alpha: fx.look.solid > 0 ? 1 : light, p: { ...common, shutter: light, layer: 2 },
-  });
-  fx.shape(mirrorDoor, {
-    name: 'glint', dur: duration, size, color: 'primary', color2: 'core', glow: 0.72,
+    name: 'glint', pos: u => [0, 0, 0.22 * leave(u)], facing: 'upright', dur: duration, size,
+    color: 'primary', color2: 'core', glow: 0.72,
     alpha: fx.look.solid > 0 ? 1 : light, p: { ...common, shutter: light, layer: 3 },
   });
   fx.sound('whoosh', { at: 0.09, volume: 0.26, pitch: 0.75 });
@@ -62,7 +77,7 @@ export default defineEffect({
     en: ['swinging mirror door light', 'medicine cabinet reflection', 'glint on a hinged mirror', 'bathroom mirror swinging shut'],
     zh: ['镜柜门摆动反光', '浴室镜门开合', '镜面扫光', '药柜门闪光'],
   },
-  events: ['chest.open'], timing: 'once', duration, extent: 1.85, kind: 'sweep', objects: ['cabinet', 'mirror'],
+  events: ['chest.open'], timing: 'once', duration, extent: 1.85, kind: 'lightcast', objects: ['cabinet', 'mirror'],
   params: {
     width: { default: 0.39, min: 0.29, max: 0.53, about: 'Half-width of the cabinet and its doors relative to the light sweep.' },
     swing: { default: 1.16, min: 0.62, max: 1.34, about: 'Farthest hinge angle in radians before the door swings back.' },
@@ -87,6 +102,11 @@ export default defineEffect({
     moonSliver: {
       about: 'A narrow, almost edge-on mirror casts a thin blade of moonlight from a dark alcove.',
       colors: ['#739ded', '#232341', '#9de8ff', '#f5fcff'], params: { width: 0.3, swing: 1.33, fan: 0.064, gleam: 0.052, bevel: 0.03 },
+    },
+    goldenWave: {
+      about: 'Twin gilded mirror panels swing open in turn and sweep a broad wave of golden light across the room.',
+      colors: ['#ffd45c', '#7a4a12', '#ffb01f', '#fff6cc'], speed: 0.9,
+      params: { doors: 2, width: 0.5, swing: 0.98, openTime: 0.8, rattle: 0.8, fan: 0.32, gleam: 0.2, silver: 1 },
     },
   },
   build(fx) { play(fx, false); },

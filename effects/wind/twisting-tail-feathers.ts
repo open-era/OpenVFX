@@ -77,7 +77,7 @@ export default defineEffect({
   events: ['jump', 'dash'],
   timing: 'once', duration: 3,
   center: [1.75, 0], extent: 2.1, extentMax: 3.4,
-  elemental: true, kind: 'strips', objects: [],
+  elemental: true, kind: 'strips', objects: ['fan', 'train', 'coverts'],
   params: {
     count: { default: 2, min: 1, max: 3, about: 'Pairs of outer feathers beside the central train.' },
     length: { default: 3.5, min: 2.5, max: 4.4, about: 'Reach of the central tail feather in units.' },
@@ -92,6 +92,7 @@ export default defineEffect({
     peacock: { about: 'A broad emerald display with bright gold eyes for a courtship fan.', colors: ['#1ec79f', '#163d86', '#ffcb51'], params: { count: 3, spread: 0.56, width: 0.104, eye: 1, twist: 3.2 } },
     swallow: { about: 'A slim pair of midnight side feathers flanks a long silver streamer in fast flight.', colors: ['#6282cf', '#302557', '#c0eaff'], params: { count: 1, length: 4.25, width: 0.061, spread: 0.28, eye: 0.18 }, speed: 1.32 },
     firebird: { about: 'Short flame-coloured plumes turn sharply in a rising gust.', colors: ['#f44224', '#a71550', '#ffcb39'], params: { length: 2.65, bend: 0.155, twist: 7.9, mantle: 0.48 }, speed: 1.2 },
+    horseTail: { about: 'Many narrow dark chestnut strands fan wide with faint markings like a loose horse tail.', colors: ['#3d2114', '#1a0f0a', '#e8c58a'], params: { count: 3, length: 4.15, width: 0.06, spread: 0.56, bend: 0.14, twist: 8, eye: 0.15, mantle: 0.23 } },
   },
   build: plumage(1),
   reduced: plumage(0.12),

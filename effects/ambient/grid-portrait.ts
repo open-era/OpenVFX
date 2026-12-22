@@ -1,9 +1,30 @@
 import { defineEffect } from '../../core/index.ts';
 
 type Point = [number, number];
+type Vec3 = [number, number, number];
 type Tone = 'accent' | 'primary' | 'secondary' | 'core';
 type Stroke = { part: string; tone: Tone; weight: number; points: Point[] };
 const duration = 3.2;
+
+/** Sculpted depth profile for the resolved holographic bust in portrait units. */
+function bustZ(part: string, tone: Tone, weight: number, vertical: boolean, x: number, y: number): number {
+  if (part === 'frame') return -0.34 - 0.14 * x * x;
+  if (part === 'collar') return -0.22 + 0.34 * Math.exp(-x * x * 1.15);
+  if (part === 'hair') {
+    const dome = Math.cos(Math.min(1.45, Math.hypot(x * 0.62, (y - 0.25) * 0.5)));
+    return -0.14 + 0.34 * dome - 0.08 * Math.abs(x);
+  }
+  if (part === 'eyes') {
+    const brow = weight > 1.6 ? 0.08 : vertical ? -0.02 : 0.02;
+    return 0.34 + brow - 0.24 * x * x;
+  }
+  // Face: jaw/oval, cheeks, lips and prominent nose bridge/tip.
+  if (vertical && weight < 1.0 && tone === 'primary') return 0.40 + 0.24 * Math.exp(-(y + 0.18) * (y + 0.18) * 14);
+  if (vertical && weight < 0.95) return 0.38 - 0.2 * x * x;
+  if (!vertical && y > -0.4 && y < -0.1) return 0.48 - 0.8 * x * x;
+  if (!vertical && y <= -0.4) return 0.45 - 0.9 * x * x;
+  return 0.36 - 0.42 * x * x - 0.05 * Math.max(0, y);
+}
 
 function smooth(t: number) {
   const a = Math.min(1, Math.max(0, t));
@@ -119,14 +140,17 @@ export default defineEffect({
           width: u => width * Math.sqrt(fx.intensity) * (0.96 + (weight - 0.96) * weightMix(u))
             * smooth(u / 0.055) * (1 - exit(u) ** 2),
           taper: s => 0.68 + 0.38 * Math.sin(Math.PI * s) ** 0.55,
-          path: (s, u) => {
+          path: (s, u): Vec3 => {
             const m = morph(u);
             const [x, y] = spline(points, s);
             const a = vertical ? axis : 2 * s - 1;
             const b = vertical ? 1 - 2 * s : -axis;
             const scale = size * (1 - (calm ? 0 : 0.08) * exit(u));
+            const zGrid = 0.22 - 0.24 * a * a - 0.16 * b * b;
+            const zFace = bustZ(part, tone, weight, vertical, x * breadth, y);
             return [scale * ((1 - m) * 1.86 * a + m * (x * breadth - y * lean)),
-              scale * ((1 - m) * 1.86 * b + m * (y + x * lean))];
+              scale * ((1 - m) * 1.86 * b + m * (y + x * lean)),
+              scale * ((1 - m) * zGrid + m * zFace)];
           },
         });
       });

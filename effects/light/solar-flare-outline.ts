@@ -36,6 +36,13 @@ export default defineEffect({
       about: 'Throw a dense crown of broad, short loops from a small sun for a quick detonation.',
       params: { radius: 0.84, count: 8, height: 0.54, curl: 0.46, width: 0.16, sparks: 36 }, speed: 1.4,
     },
+    dimArch: {
+      about: 'Show a dim, slow amber solar arch pulsing up and draining back from a hairline rim.',
+      colors: ['#d4643a', '#6b2430', '#f0b46c'],
+      params: { radius: 1.2, width: 0.075, height: 1.24, count: 3, curl: 0.16, sparks: 8 },
+      parts: { corona: { off: true }, embers: { off: true } },
+      intensity: 0.82, speed: 0.68,
+    },
   },
   build(fx) {
     const k = Math.sqrt(fx.intensity);

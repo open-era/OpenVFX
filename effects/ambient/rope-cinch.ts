@@ -14,6 +14,7 @@ export default defineEffect({
   timing: 'once',
   duration: 1.6,
   extent: 1.8,
+  center: [0, 1.48],
   extentMax: 1.8,
   kind: 'cord',
   objects: ['post'],
@@ -48,36 +49,75 @@ export default defineEffect({
 });
 
 function drawCinch(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
-  const { radius, slack, draw, height, thickness, lay } = fx.p as Record<'radius' | 'slack' | 'draw' | 'height' | 'thickness' | 'lay', number>;
-  const turns = Math.round(fx.p.turns!);
+  const { radius, slack, draw, height, thickness, lay, turns: turnsP } = fx.p as Record<'radius' | 'slack' | 'draw' | 'height' | 'thickness' | 'lay' | 'turns', number>;
+  const turns = Math.round(turnsP);
   const k = Math.sqrt(fx.intensity);
   const finish = 0.085 + draw;
+  const yaw = fx.rand.range(-0.12, 0.12);
   // Keep the lowest hanging turn on the timber even with a short stake.
   const clearance = height - 0.32*(radius+0.78*thickness+slack) - thickness;
   const spacing = Math.min(0.085, Math.max(0.012, 2*clearance/(turns-1) - 2.06*thickness));
   const size = keys([0, 0], [0.055, 1.46*k], [0.11, 1.8*k], [0.755, 1.8*k], [0.815, 1.62*k], [0.9, 0.46*k], [0.955, 0]);
+  const meshSize = (u: number) => (u > 0.86 ? 0 : size(u));
+  // Lift the stake so its bottom rests cleanly on the floor plane (y = 0) in 3D hosts.
+  const lift = (height + radius / 3.8 + 0.01) * 1.8;
   const pull = (u: number) => {
     const t = Math.min(1, Math.max(0, (u-0.085)/draw));
     const eased = t*t*(3-2*t);
     return calm ? 0.68+0.32*eased : eased;
   };
-  const coil = (face: number) => fx.shape(cinchLine, {
+  const rCoil = (u: number) => radius + 0.78 * thickness + slack * (1 - pull(u));
+  const pitchAt = (u: number) => 2.06 * thickness + (1 - pull(u)) * spacing;
+  const coil = (face: number, facing: 'camera' | 'upright') => fx.shape(cinchLine, {
     name: face === 2 ? 'tails' : 'coils', dur: 1.6, size, glow: 0,
+    pos: [0, lift, 0],
+    facing,
     color: 'primary', color2: 'secondary', color3: 'core',
     p: {
       face, turns, thick: thickness, lay, pull,
-      radius: (u: number) => radius+0.78*thickness+slack*(1-pull(u)),
-      pitch: (u: number) => 2.06*thickness + (1-pull(u))*spacing,
+      radius: rCoil,
+      pitch: pitchAt,
       reach: (u: number) => 0.9-Math.min(0.16,0.84-radius-slack-thickness)*(1-pull(u)),
     },
   });
-  coil(0);
+  coil(0, 'camera');
+  // Continuous 3D braided helical strands wrap around the piling; placed before the post so 2D keeps the wood clean.
+  for (let strand = 0; strand < 2; strand++) {
+    const sign = strand === 0 ? 1 : -1;
+    fx.ribbon({
+      name: 'coils', dur: 1.6, segments: turns * 15,
+      path: (s, u) => {
+        const a = Math.PI * 2 * (0.5 - s * turns) + yaw;
+        const sc = size(u);
+        const twist = s * turns * Math.PI * 6 + strand * Math.PI;
+        const r = (rCoil(u) + thickness * (0.04 + 0.1 * Math.cos(twist))) * sc;
+        const y = lift + (0.5 - s) * Math.max(0.3, turns - 0.55) * pitchAt(u) * sc + sign * thickness * 0.1 * Math.sin(twist) * sc;
+        return [r * Math.cos(a), y, r * Math.sin(a)];
+      },
+      width: (u) => thickness * (strand === 0 ? 1.55 : 0.95) * size(u),
+      alpha: keys([0, 0], [0.055, 1], [0.76, 1], [0.94, 0]),
+      taper: (s) => 0.8 + 0.2 * Math.sin(s * Math.PI),
+      color: strand === 0 ? ['secondary', 'primary', 'core'] : ['primary', 'core', 'secondary'],
+      glow: 0,
+    });
+  }
+  // Solid turned wooden stake gives the piling cylindrical mass beneath the grain card without peeking past it in 2D.
+  fx.mesh({
+    name: 'post', dur: 1.6, pos: [0, 0, lift], size: meshSize,
+    geometry: {
+      kind: 'lathe',
+      profile: [[0, -height * 0.98], [radius * 0.96, -height * 0.98], [radius * 0.96, height * 0.98], [radius * 0.88, height * 1.0], [0, height * 1.0]],
+      segments: 19,
+    },
+    color: 'secondary', color2: 'accent', color3: 'core',
+    rim: 0.42, emissive: fx.look.solid > 0 ? 0 : 0.14, fallback: 'none',
+  });
   fx.shape(cinchPost, {
-    name: 'post', dur: 1.6, size, glow: 0, color: 'secondary', color2: 'accent', color3: 'core',
+    name: 'post', dur: 1.6, pos: [0, lift, 0], facing: 'camera', size, glow: 0, color: 'secondary', color2: 'accent', color3: 'core',
     p: { radius, height },
   });
-  coil(2);
-  coil(1);
+  coil(2, 'upright');
+  coil(1, 'camera');
   fx.sound('whoosh', { at: 1.6*(finish-0.2) });
   fx.sound('hit', { at: 1.6*finish });
   fx.signal('taut', 1.6*finish);

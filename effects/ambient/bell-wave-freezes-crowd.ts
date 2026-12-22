@@ -20,6 +20,7 @@ interface Walker {
   x0: number;
   dir: number;
   ground: number;
+  z: number;
   row: number;
   size: number;
   pace: number;
@@ -71,7 +72,7 @@ function build(fx: Fx<Controls>) {
         xf = x0 + dir * pace * tf;
       }
       people.push({
-        x0, dir, ground, row: far ? 1 : 0, size, pace, phase,
+        x0, dir, ground, z: (far ? -0.82 : 0.82) + ((i % 2) * 2 - 1) * 0.16, row: far ? 1 : 0, size, pace, phase,
         swing: stride * (calm ? 0.6 : 1), coat: fx.rand.range(0.02, 0.14),
         build: fx.rand.range(0.92, 1.08), freezeAt: tf, freezeX: xf, chestY, rot: fx.rand.range(0, TAU),
       });
@@ -95,7 +96,7 @@ function build(fx: Fx<Controls>) {
     return -0.3 * Math.sin(TAU * (t - WAVE_START) / (RING_GAP * 2)) * appears;
   };
   fx.shape(tollBell, {
-    name: 'bell', dur: duration, pos: [BELL_X, BELL_Y],
+    name: 'bell', facing: 'upright', dur: duration, pos: [BELL_X, BELL_Y, 0],
     size: (u) => bellScale(u * duration),
     rot: (u) => swingAt(u * duration),
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.35,
@@ -111,7 +112,7 @@ function build(fx: Fx<Controls>) {
     const calmSize = calmWorld / WAVE_MAX_UV;
     const calmWidth = (waveWidth * 0.55 * Math.min(1.35, strength)) / calmSize;
     fx.shape(bellWave, {
-      name: 'waves', at: WAVE_START, dur: 0.95, pos: [BELL_X, BELL_Y], size: calmSize,
+      name: 'waves', facing: 'upright', at: WAVE_START, dur: 0.95, pos: [BELL_X, BELL_Y, -0.18], size: calmSize,
       color: 'primary', color2: 'core', color3: 'secondary', glow: 0,
       alpha: flat ? 1 : (u) => 0.75 * smooth(u / 0.25) * (1 - smooth((u - 0.45) / 0.55)),
       p: {
@@ -125,8 +126,9 @@ function build(fx: Fx<Controls>) {
       const color = i === 0 ? 'primary' : i === 1 ? 'accent' : i === 2 ? 'secondary' : 'primary';
       const color2 = i === 0 ? 'core' : i === 1 ? 'core' : i === 2 ? 'core' : 'accent';
       const color3 = i === 0 ? 'secondary' : i === 1 ? 'primary' : i === 2 ? 'accent' : 'secondary';
+      const zWave = (i - (ringCount - 1) / 2) * 0.48;
       fx.shape(bellWave, {
-        name: 'waves', at, dur: waveLife, pos: [BELL_X, BELL_Y], size: quad,
+        name: 'waves', facing: 'upright', at, dur: waveLife, pos: [BELL_X, BELL_Y, zWave], size: quad,
         color, color2, color3, glow: soft ? 0.45 : 0,
         alpha: flat ? 1 : (u) => smooth(u / 0.12) * (1 - smooth((u - 0.68) / 0.32)),
         p: {
@@ -151,8 +153,8 @@ function build(fx: Fx<Controls>) {
       return Math.min(0.46, sparkScale * Math.max(flash, crest));
     };
     fx.shape(walkerFigure, {
-      name: 'walkers', dur: duration,
-      pos: (u) => [xAt(u * duration), posY],
+      name: 'walkers', facing: 'upright', dur: duration,
+      pos: (u) => [xAt(u * duration), posY, w.z],
       size: (u) => {
         const t = u * duration;
         return w.size * smooth(t / enterDur) * (1 - smooth((t - fadeStart) / 0.62));

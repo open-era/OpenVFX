@@ -113,7 +113,7 @@ export default defineEffect({
     zh: ['旋风分浪', '龙卷风劈开海浪', '水龙卷', '海浪分开', '浪花飞溅', '螺旋风'],
   },
   events: ['spell.cast'], timing: 'once', duration: 1.55, elemental: true,
-  extent: 2.55, center: [0, 0.8], extentMax: 3.15, kind: 'sweep', objects: [],
+  extent: 2.55, center: [0, 0.8], extentMax: 3.15, kind: 'vortex', objects: [],
   params: {
     gap: { default: 0.87, min: 0.42, max: 1.34, about: 'Distance each breaker moves away from the eye of the gust.' },
     height: { default: 1.03, min: 0.65, max: 1.46, about: 'Height the curling waves reach above the surface.' },
@@ -127,6 +127,14 @@ export default defineEffect({
     squall: { about: 'A fast, high break with a tight funnel and heavy spray for storm magic.', speed: 1.24, params: { height: 1.43, spray: 30, turns: 3.2, radius: 0.7, spin: 2.2 } },
     shallows: { about: 'A low, leisurely gust across shallow turquoise water.', speed: 0.83, colors: ['#18bda9', '#106999', '#8fffea', '#f2ffff'], params: { height: 0.67, gap: 0.56, turns: 1.75, spray: 7 } },
     seaGate: { about: 'A broad passage in the surf with a wide crown of wind and thick whitecaps.', params: { gap: 1.33, radius: 1.3, foam: 1.48, spin: 0.75 }, parts: { wash: { off: true } } },
+    foamStreaks: { about: 'A brisk gust dragging long thin streaks of white foam sideways over the breaker crests.', speed: 1.12, wind: 2.2, colors: ['#22b8d4', '#0d6b94', '#dff9ff', '#ffffff'], params: { foam: 1.48, gap: 0.95, spin: 2.05, turns: 2.05, height: 0.9, radius: 1.05 }, parts: { foam: { stretch: [1.8, 0.48], size: 1.4, glow: 1.35 }, wash: { stretch: [1.22, 0.72] } } },
+    rotorWash: {
+      about: 'A low, fast rotor wash flattens the water and sweeps a wide split across a shallow puddle.',
+      speed: 1.12, stretch: [1.16, 0.78],
+      colors: ['#86b39c', '#3f6b5c', '#d8f0e4', '#fbfffc'],
+      params: { gap: 1.32, height: 0.66, radius: 1.28, turns: 1.6, spin: 2.3, spray: 32, foam: 0.9 },
+      parts: { whirlwind: { off: true }, wash: { size: 1.28 }, foam: { size: 1.12 }, spray: { size: 1.25 } },
+    },
   },
   build: build(false), reduced: build(true),
 });

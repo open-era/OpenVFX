@@ -69,7 +69,8 @@ export default defineEffect({
 
     // Weld from the ring end to the jaws just behind the settling lights.
     fx.shape(moteWrench, {
-      name: 'wrench', at: start, dur: end - start, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'wrench', pos: [0, 0, 0], facing: 'upright',
+      at: start, dur: end - start, color: 'secondary', color2: 'primary', color3: 'accent',
       glow: 0.22, size: u => length * close(start + u * (end - start)),
       p: { angle: tilt, edge: u => Math.min(1, -0.93 + 1.58 * u * (end - start) / 0.41),
         shine: u => calm ? -2 : -1.1 + (start + u * (end - start) - lock) * 6 },
@@ -77,6 +78,11 @@ export default defineEffect({
     const box = Math.max(radius, length * 0.85) + 2.6 * bead * k;
     const flight = lock + 0.36;
     const colors = ['accent', 'primary', 'secondary'] as const;
+    // Funnel bead batches and their ribbon tails together from staggered Z planes onto the wrench at z = 0.
+    const zOfBatch = (batchIdx: number, t: number): number => {
+      const zSpread = ((batchIdx % 3) - 1) * 0.45 + (batchIdx % 2 ? 0.14 : -0.14);
+      return zSpread * radius * 0.58 * (1 - smooth((t - lock + 0.52) / 0.52));
+    };
     let batch: Record<string, (u: number) => number> = {};
     for (let i = 0; i < n; i++) {
       const [x, y] = seat(i, n);
@@ -87,6 +93,7 @@ export default defineEffect({
       const rate = spin * TAU * (i % 2 ? 1 : -0.85);
       const size = bead * (0.84 + fx.rand.next() * 0.44) * k * (1 + 0.18 * fx.look.solid);
       const color = i % 3 === 0 ? 'accent' : i % 3 === 1 ? 'primary' : 'secondary';
+      const batchIdx = Math.floor(i / 5);
       const pos = (t: number): [number, number] => {
         const f = 1 - smooth((t - arrive + 0.35) / 0.35);
         if (calm) return [tx + Math.cos(a) * f * 0.18, ty + Math.sin(a) * f * 0.18];
@@ -98,7 +105,11 @@ export default defineEffect({
       if (!calm && i % 7 === 0) {
         const trailTime = Math.min(0.078, 0.49 / Math.abs(rate));
         fx.ribbon({ name: 'tails', at: born, dur: arrive - born, segments: 8,
-          path: (v, u) => pos(born + u * (arrive - born) - (1 - v) * trailTime),
+          path: (v, u) => {
+            const t = born + u * (arrive - born) - (1 - v) * trailTime;
+            const [px, py] = pos(t);
+            return [px, py, zOfBatch(batchIdx, t)];
+          },
           width: u => size * (0.88 + 0.36 * fx.look.solid) * smooth(u * 6) * smooth((1 - u) * 6), taper: v => Math.sqrt(v),
           color: ['secondary', color], glow: 0.65 });
       }
@@ -108,12 +119,15 @@ export default defineEffect({
       batch[`r${j}`] = u => size / box * smooth((u * flight - born) * 7 / life) * smooth((born + life - u * flight) / 0.35);
       if (j === 4 || i === n - 1) {
         const first = i - j;
+        const firstBatch = Math.floor(first / 5);
         fx.shape(orbitBeads, { name: 'motes', dur: flight, size: box, glow: 0.54, p: batch,
+          pos: u => [0, 0, zOfBatch(firstBatch, u * flight)], facing: 'upright',
           color: colors[first % 3]!, color2: colors[(first + 1) % 3]!, color3: colors[(first + 2) % 3]! });
         batch = {};
       }
     }
-    fx.shape(burst, { name: 'glint', at: lock - 0.04, dur: 0.31, pos: point(0.73, 0.21),
+    const [gx, gy] = point(0.73, 0.21);
+    fx.shape(burst, { name: 'glint', at: lock - 0.04, dur: 0.31, pos: [gx, gy, 0.06],
       size: u => flare * k * smooth(u * 4) * smooth((1 - u) * 1.4), rot: tilt,
       color: 'accent', color2: 'core', glow: 0.78, p: { spikes: 4, sharp: 3, inner: 0.13, jitter: 0 } });
     fx.sound('hit', { at: lock, pitch: 1.6, volume: 0.42 });

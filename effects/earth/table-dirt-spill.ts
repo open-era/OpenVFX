@@ -2,7 +2,7 @@ import { defineEffect } from '../../core/index.ts';
 import { looseSoil, plankTable } from '../../shapes/table-dirt-spill.ts';
 
 type Crumb = {
-  x: number; y: number; vx: number; vy: number; depth: number; size: number;
+  x: number; y: number; z: number; vx: number; vy: number; vz: number; depth: number; size: number;
   angle: number; spin: number; tone: number; age: number; hits: number;
 };
 
@@ -59,21 +59,29 @@ export default defineEffect({
     const table = (u: number) => smooth(u * duration / 0.18) * smooth((2.45 - u * duration) / 0.36);
     const knot = fx.rand.range(0.39, 0.75);
     const boards = ['primary', 'secondary', 'accent'] as const;
+    // Share a flush three-slice slab across all planks so the tabletop reads solid from side angles.
     for (const [plank, tone] of boards.entries()) {
-      fx.shape(plankTable, {
-        name: 'table', dur: duration, glow: 0, pos: u => [0, -0.53 * table(u)],
-        size: [u => width * table(u), u => 1.26 * table(u)],
-        color: fx.recoloured('table') ? tone : 'gold', color2: boards[(plank + 1) % 3]!, color3: boards[(plank + 2) % 3]!,
-        p: { grain, knot, plank },
-      });
+      for (const zOff of [-0.1, -0.05, 0]) {
+        fx.shape(plankTable, {
+          name: 'table', dur: duration, glow: 0, facing: 'upright',
+          pos: u => [0, -0.53 * table(u), zOff * table(u)],
+          size: [u => width * table(u), u => 1.26 * table(u)],
+          color: fx.recoloured('table') ? tone : 'gold', color2: boards[(plank + 1) % 3]!, color3: boards[(plank + 2) % 3]!,
+          p: { grain, knot, plank },
+        });
+      }
     }
     const bank = (u: number) => pile(u * duration) * settle(u * duration);
-    fx.shape(looseSoil, {
-      name: 'soil', dur: duration, glow: 0, pos: u => [centre, 0.32 * height * bank(u)],
-      size: [u => radius * bank(u), u => height * bank(u)],
-      color: fx.recoloured('soil') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
-      p: { lean, rough: size / 0.105 },
-    });
+    // Layer upright soil slices forward from the tabletop so the mound rises solidly off the wood.
+    for (const zOff of [0.02, 0.08, 0.14]) {
+      fx.shape(looseSoil, {
+        name: 'soil', dur: duration, glow: 0, facing: 'upright',
+        pos: u => [centre, 0.32 * height * bank(u), zOff * bank(u)],
+        size: [u => radius * bank(u), u => height * bank(u)],
+        color: fx.recoloured('soil') ? 'primary' : 'gold', color2: 'secondary', color3: 'accent',
+        p: { lean, rough: size / 0.105 },
+      });
+    }
 
     // Clods pack into the bank after one bounce. The fine grit skips farther over the wood.
     for (const fine of [false, true]) {
@@ -91,7 +99,8 @@ export default defineEffect({
               state.credit--;
               const x = spread * (rng.range(-0.87, 0.87) + 0.42 * Math.sin(t * 10 + phase));
               state.pieces.push({
-                x, y: source + rng.range(-0.12, 0.07), vx: x * rng.range(0.15, 0.74), vy: 0,
+                x, y: source + rng.range(-0.12, 0.07), z: rng.range(-0.18, 0.22) * (0.4 + spread) + 0.1,
+                vx: x * rng.range(0.15, 0.74), vy: 0, vz: rng.range(-0.35, 0.35) * spread,
                 size: size * rng.range(0.72, 1.28) * (fine ? 0.48 : 1), depth: rng.range(-0.21, 0.11),
                 age: 0, angle: rng.angle(), spin: rng.range(-7, 7) * (calm ? 0.2 : 1), tone: rng.next(), hits: 0,
               });
@@ -104,6 +113,7 @@ export default defineEffect({
             a.vy -= dt * (g * io.gravity - fx.look.lift);
             a.x += a.vx * dt;
             a.y += a.vy * dt;
+            a.z = Math.max(-0.44, Math.min(0.24, a.z + a.vz * dt));
             a.angle += a.spin * dt;
             const h = height * Math.max(0, growth - Math.abs(a.x - centre) / radius);
             const surface = a.depth + h + a.size * 0.42;
@@ -112,15 +122,19 @@ export default defineEffect({
               a.y = floor.y;
               a.vy *= -floor.bounce;
               a.vx *= 1 - floor.friction;
+              a.vz *= 1 - floor.friction;
             } else if (a.y < surface && a.vy <= 0) {
               a.y = surface;
               if (a.hits === 0) {
                 const sign = a.x > centre ? 1 : -1;
                 a.vx += sign * kick * (fine ? 2.45 : 1.28) * (0.54 + a.tone);
                 a.vy = kick * (fine ? 2.65 : 1.64) * (1.2 - 0.55*a.tone);
+                const zSign = a.z >= 0 ? 1 : -1;
+                a.vz += zSign * kick * (fine ? 1.55 : 0.85) * (0.45 + 0.8 * Math.abs(Math.sin(a.tone * 19.7)));
               } else {
                 a.vy = 0;
                 a.vx *= 0.84;
+                a.vz *= 0.84;
                 a.spin *= 0.76;
               }
               a.hits++;
@@ -136,9 +150,9 @@ export default defineEffect({
               const body = painted ? 'primary' : 'gold';
               const fleck = painted && a.tone > 0.7 ? 'accent' : body;
               const clod = painted || a.tone < 0.34 ? 'secondary' : body;
-              pen.mark({ x: a.x, y: a.y, size: r, rot: a.angle, aspect: 1.19, glow: 0,
+              pen.mark({ x: a.x, y: a.y, z: a.z, size: r, rot: a.angle, aspect: 1.19, glow: 0,
                 color: fine ? fleck : clod, sprite: fine ? 'diamond' : 'disc' });
-              if (!fine) pen.mark({ x: a.x + r * 0.21, y: a.y - r * 0.27, size: r * 0.56, rot: a.angle + 0.28,
+              if (!fine) pen.mark({ x: a.x + r * 0.21, y: a.y - r * 0.27, z: a.z + r * 0.14, size: r * 0.56, rot: a.angle + 0.28,
                 color: clod === 'secondary' ? fleck : 'secondary', sprite: 'square', aspect: 1.12, glow: 0 });
             }
           }

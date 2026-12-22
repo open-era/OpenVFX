@@ -1,5 +1,18 @@
 import { defineShape } from '../core/define.ts';
 
+/** Horizontal shelf top surface drawn flat in 3D behind the upright shelf lip. */
+export const shelfDeck = defineShape({
+  name: 'camera-shelf-deck',
+  about: 'A flat bevelled display shelf deck spanning under the cameras.',
+  params: {},
+  glsl: `vec4 shape(vec2 uv) {
+  float d = max(abs(uv.x) - 0.96, abs(uv.y) - 0.88);
+  vec3 col = mix(c1 * 0.7, c0, smoothstep(-0.8, 0.8, uv.y));
+  col = mix(col, c2, 0.35 * smoothstep(0.55, 0.9, abs(uv.y)));
+  return vec4(inked(col, d), fillw(d, 0.25));
+}`,
+});
+
 /** A folded shelf lip, with two recessed brackets and a slim polished upper edge. */
 export const ledge = defineShape({
   name: 'camera-shelf-ledge',

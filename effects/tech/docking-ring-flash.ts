@@ -37,19 +37,26 @@ export default defineEffect({
     const jaws = Math.round(fx.p.jaws);
     const banks = Math.round(fx.p.banks);
     const travel = keys([0, 0.126], [lockTime * 0.65 / 0.81, 0.099], [lockTime / 0.81, 0], [1, 0]);
-    fx.shape(dockingLatch, {
-      name: 'clamps', dur: 0.81, size, color: 'secondary', color2: 'accent', color3: 'core', glow: 0.08,
-      p: { jaws, breadth, travel, reveal: keys([0, 0.35], [0.12, 1], [0.64, 1], [0.96, 0], [1, 0]) },
-    });
+    const reveal = keys([0, 0.35], [0.12, 1], [0.64, 1], [0.96, 0], [1, 0]);
+    for (const slice of [-0.1, -0.05, 0, 0.05, 0.1]) {
+      fx.shape(dockingLatch, {
+        name: 'clamps', facing: 'upright', pos: [0, 0, slice * size],
+        dur: 0.81, size, color: 'secondary', color2: 'accent', color3: 'core',
+        glow: slice === 0.1 ? 0.08 : 0,
+        p: { jaws, breadth, travel, reveal },
+      });
+    }
     fx.shape(dockingLamps, {
-      name: 'lamps', dur: 0.81, size, color: 'good', color2: 'core', color3: 'good', glow: 0.52,
+      name: 'lamps', facing: 'upright', pos: [0, 0, 0.115 * size],
+      dur: 0.81, size, color: 'good', color2: 'core', color3: 'good', glow: 0.52,
       p: { jaws, banks, breadth, width, travel,
         reveal: keys([0, 0.18], [lockTime / 0.81, 0.47], [(lockTime + 0.035) / 0.81, 1], [0.72, 1], [0.94, 0], [1, 0]),
         shine: keys([0, 0], [lockTime / 0.81, 0], [(lockTime + 0.035) / 0.81, 1], [(lockTime + 0.26) / 0.81, 0], [1, 0]),
       },
     });
     fx.shape(dockingWave, {
-      name: 'pulse', at: lockTime, dur: 0.36, size, color: 'good', glow: 0.62,
+      name: 'pulse', facing: 'upright', pos: u => [0, 0, (0.12 + 0.14 * ease.outCubic(u)) * size],
+      at: lockTime, dur: 0.36, size, color: 'good', glow: 0.62,
       p: { radius: ramp(0.56, reach, ease.outCubic), width: ramp(width * 1.32, 0, ease.out) },
     });
     fx.sound('hit', { at: lockTime });

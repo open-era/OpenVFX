@@ -201,6 +201,12 @@ export default defineEffect({
       parts: { soil: { off: true } },
       params: { thickness: 0.11, bend: 0.27, branches: 0.9, flecks: 20 },
     },
+    plumDye: {
+      about: 'A slender red yarn-like strand slowly dyes over to deep plum as the colour creeps along it.',
+      colors: ['#ff3a2e', '#70206b', '#ff6c96'],
+      parts: { soil: { colors: ['#6f553b', '#33261c', '#94734e'] } },
+      params: { radius: 1.55, thickness: 0.07, bend: 0.3, branches: 0.26, darkness: 0.82, creepTime: 1.5, grain: 7.5, flecks: 12 },
+    },
   },
   build(fx) {
     make(fx, false);

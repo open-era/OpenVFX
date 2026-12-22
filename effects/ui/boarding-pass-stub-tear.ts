@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx, Role, Vec2 } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { burst, glow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 import { boardingStub } from '../../shapes/ui-boarding-pass-stub-tear.ts';
@@ -62,23 +62,35 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const cardScale = flat
     ? keys([0, 0.92], [0.06, 1], [0.81, 1], [0.85, 0])
     : keys([0, 0.94], [0.08, 1], [0.84, 1], [1, 0.97]);
-  fx.shape(boardingStub, {
+  const stubCommon = {
     name: 'stub',
     dur: endAll,
-    size: (u) => cardQuad * cardScale(u),
-    color: 'primary',
-    color2: 'secondary',
-    color3: own('stub') ? 'primary' : 'accent',
+    size: (u: number) => cardQuad * cardScale(u),
+    color: 'primary' as const,
+    color2: 'secondary' as const,
+    color3: (own('stub') ? 'primary' : 'accent') as Role,
     alpha: flat ? 1 : keys([0, 0.2], [0.08, 1], [0.78, 0.98], [1, 0]),
     glow: 0.45,
-    p: {
-      progress: (u) => tearProgAt(u * endAll),
-      dots,
-      gap: calm ? gap * 0.65 : gap,
-      seamX: SEAM_UV / (CARD_ROOM / 1.35),
-      cardW: 0.66 / (CARD_ROOM / 1.35),
-      cardH: CARD_H_UV / (CARD_ROOM / 1.35),
-    },
+  };
+  const stubParams = {
+    progress: (u: number) => tearProgAt(u * endAll),
+    dots,
+    gap: calm ? gap * 0.65 : gap,
+    seamX: SEAM_UV / (CARD_ROOM / 1.35),
+    cardW: 0.66 / (CARD_ROOM / 1.35),
+    cardH: CARD_H_UV / (CARD_ROOM / 1.35),
+  };
+  fx.shape(boardingStub, {
+    ...stubCommon,
+    facing: 'upright',
+    pos: [0, 0, -0.04],
+    p: { ...stubParams, side: -1 },
+  });
+  fx.shape(boardingStub, {
+    ...stubCommon,
+    facing: [-0.46, 0.12, 0.88],
+    pos: (u): Vec3 => [0, 0, -0.18 + 0.34 * tearProgAt(u * endAll)],
+    p: { ...stubParams, side: 1 },
   });
 
   // Note: compute exact world seam position matching the scaled UV constants inside boardingStub.
@@ -95,10 +107,10 @@ function make(fx: Fx<Param>, calm: boolean): void {
     name: 'tearSeam',
     at: tearStart,
     dur: seamDur,
-    path: (s, u): Vec2 => {
+    path: (s, u): Vec3 => {
       const y = seamHalfH - s * (2 * seamHalfH);
       const jitter = calm ? 0 : Math.sin(s * dots * Math.PI + ripSeed) * 0.028 * gap * (1 - 0.4 * u);
-      return [seamWorldX + jitter, y];
+      return [seamWorldX + jitter, y, 0.06 + 0.12 * Math.sin(s * Math.PI)];
     },
     head: (u) => Math.min(1, tearProgAt(tearStart + u * seamDur)),
     tail: keys([0, 0], [0.32, 0], [0.94, 0.94], [1, 1]),
@@ -115,9 +127,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
 
   // ---- 3. Crisp tearing-point glint crawling down the active splitting hole (tearStart - tearEnd)
-  const tipPos = (u: number): Vec2 => {
+  const tipPos = (u: number): Vec3 => {
     const p = calm ? u : ease.inOut(u);
-    return [seamWorldX, seamHalfH - p * (2 * seamHalfH)];
+    return [seamWorldX, seamHalfH - p * (2 * seamHalfH), 0.12];
   };
   if (soft) {
     fx.shape(glow, {
@@ -191,6 +203,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
             ? [hot('fibres'), 'primary', 'secondary']
             : ['primary', 'secondary'],
         glow: 0.65,
+        depthOffset: (pt) => (pt.r[3] - 0.5) * 0.9 * (0.3 + pt.u) + 0.06,
       });
     }
   }
@@ -232,6 +245,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
           alphaOver: pix ? undefined : fade(0.06, 0.35),
           color: own('crumbs') ? ['primary', 'secondary'] : ['accent', 'secondary'],
           glow: 0.7,
+          depthOffset: (pt) => (pt.r[3] - 0.5) * 1.05 * (0.3 + pt.u) + 0.08,
         });
       }
     }
@@ -246,7 +260,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'tearPulse',
       at: tearEnd,
       dur: pulseDur,
-      pos: [seamWorldX, -seamHalfH * 0.85],
+      pos: [seamWorldX, -seamHalfH * 0.85, 0.14],
       size: pulseQuad,
       color: 'accent',
       color2: own('tearPulse') ? 'secondary' : 'primary',
@@ -261,7 +275,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       name: 'tearPulse',
       at: tearEnd,
       dur: pulseDur,
-      pos: [seamWorldX, -seamHalfH * 0.85],
+      pos: [seamWorldX, -seamHalfH * 0.85, 0.14],
       size: pulseQuad,
       color: 'accent',
       color2: hot('tearPulse'),

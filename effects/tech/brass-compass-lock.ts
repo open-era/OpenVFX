@@ -26,18 +26,34 @@ function compass(calm: boolean) {
       + band * smooth((u - lock - 0.22) / 0.095);
     const metal = (part: string) => fx.recoloured(part) ? 'primary' : 'gold';
 
+    for (const z of [-0.046, -0.023]) {
+      fx.shape(compassLeg, {
+        name: 'legs', size, dur: duration, facing: 'upright', pos: u => [0, 0, z * size(u)],
+        color: metal('legs'), color2: 'secondary', color3: 'secondary',
+        p: { angle, gauge, patina: fx.recoloured('legs') ? 1 : 0.45 }, glow: 0,
+      });
+    }
     fx.shape(compassLeg, {
-      name: 'legs', size, dur: duration, color: metal('legs'), color2: 'secondary',
+      name: 'legs', size, dur: duration, facing: 'upright', color: metal('legs'), color2: 'secondary',
       color3: fx.recoloured('legs') ? 'accent' : 'core',
       p: { angle, gauge, patina: fx.recoloured('legs') ? 1 : 0.24 }, glow: 0,
     });
     fx.shape(compassLeg, {
-      name: 'sheen', size, dur: duration, color: fx.recoloured('sheen') ? 'core' : 'light',
+      name: 'sheen', size, dur: duration, facing: 'upright', pos: u => [0, 0, 0.012 * size(u)],
+      color: fx.recoloured('sheen') ? 'core' : 'light',
       color2: fx.recoloured('sheen') ? 'accent' : 'gold', color3: 'primary',
       p: { angle, gauge, shine: 1, sweep, band }, glow: calm ? 0.12 : 0.56,
     });
+    for (const z of [-0.056, -0.028, 0]) {
+      fx.shape(compassLock, {
+        name: 'hinge', size, dur: duration, facing: 'upright', pos: u => [0, 0, z * size(u)],
+        color: metal('hinge'), color2: 'secondary', color3: 'secondary',
+        p: { angle, turn, hub, teeth: Math.round(teeth) }, glow: 0,
+      });
+    }
     fx.shape(compassLock, {
-      name: 'hinge', size, dur: duration, color: metal('hinge'), color2: 'secondary',
+      name: 'hinge', size, dur: duration, facing: 'upright', pos: u => [0, 0, 0.024 * size(u)],
+      color: metal('hinge'), color2: 'secondary',
       color3: fx.recoloured('hinge') ? 'accent' : 'core',
       p: { angle, turn, hub, teeth: Math.round(teeth) }, glow: 0,
     });
@@ -49,7 +65,7 @@ function compass(calm: boolean) {
       const x = side === 0 ? -hub * 0.6 : side * Math.sin(spread);
       const y = side === 0 ? 0.48 + hub * 0.66 : 0.48 - Math.cos(spread);
       fx.shape(compassGlimmer, {
-        name: 'glints', at, dur: 0.29, pos: [x * radius, y * radius],
+        name: 'glints', at, dur: 0.29, pos: [x * radius, y * radius, (side === 0 ? 0.045 : 0.02) * radius],
         size: u => radius * gleam * (side === 0 ? 1.16 : 0.91) * (calm ? 0.52 : 1) * flare(u),
         rot: u => seedAngle + (calm ? 0 : 0.44 * u), color: fx.recoloured('glints') ? 'core' : 'light',
         color2: metal('glints'), glow: 0.64,

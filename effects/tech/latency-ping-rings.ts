@@ -62,33 +62,37 @@ function buildPingRings(fx: Fx<Param>, calm: boolean): void {
   const beaconGlass: Role = own('glassBeacons') ? 'primary' : 'primary';
   const beaconFlash: Role = own('glassBeacons') ? 'accent' : 'accent';
 
-  // 1. Two glass beacons on opposite sides of the dark valley, taking turns flashing.
-  fx.shape(glassBeaconTower, {
-    name: 'glassBeacons',
-    at: 0,
-    dur: TOTAL_VIS,
-    pos: [-halfGap, 0],
-    size: [beaconW, beaconH],
-    color: beaconGlass,
-    color2: beaconFlash,
-    color3: 'secondary',
-    alpha: keys([0, 0], [0.05, 1], [0.88, 1], [0.98, 0]),
-    glow: soft && !lightBg ? 0.36 : 0,
-    p: { scale: beaconOpen, flash: flashA, side: -1 },
-  });
-  fx.shape(glassBeaconTower, {
-    name: 'glassBeacons',
-    at: 0,
-    dur: TOTAL_VIS,
-    pos: [halfGap, 0],
-    size: [beaconW, beaconH],
-    color: beaconGlass,
-    color2: beaconFlash,
-    color3: 'secondary',
-    alpha: keys([0, 0], [0.05, 1], [0.88, 1], [0.98, 0]),
-    glow: soft && !lightBg ? 0.36 : 0,
-    p: { scale: beaconOpen, flash: flashB, side: 1 },
-  });
+  // 1. Two thick stacked glass beacons on opposite sides of the dark valley, taking turns flashing.
+  for (const dz of [-0.08, -0.04, 0]) {
+    fx.shape(glassBeaconTower, {
+      name: 'glassBeacons',
+      facing: 'upright',
+      at: 0,
+      dur: TOTAL_VIS,
+      pos: [-halfGap, 0, dz * beaconScale],
+      size: [beaconW, beaconH],
+      color: beaconGlass,
+      color2: beaconFlash,
+      color3: 'secondary',
+      alpha: keys([0, 0], [0.05, 1], [0.88, 1], [0.98, 0]),
+      glow: dz < 0 ? 0 : soft && !lightBg ? 0.36 : 0,
+      p: { scale: beaconOpen, flash: flashA, side: -1 },
+    });
+    fx.shape(glassBeaconTower, {
+      name: 'glassBeacons',
+      facing: 'upright',
+      at: 0,
+      dur: TOTAL_VIS,
+      pos: [halfGap, 0, dz * beaconScale],
+      size: [beaconW, beaconH],
+      color: beaconGlass,
+      color2: beaconFlash,
+      color3: 'secondary',
+      alpha: keys([0, 0], [0.05, 1], [0.88, 1], [0.98, 0]),
+      glow: dz < 0 ? 0 : soft && !lightBg ? 0.36 : 0,
+      p: { scale: beaconOpen, flash: flashB, side: 1 },
+    });
+  }
 
   // Alternating beacon lights on opposite sides of the valley.
   fx.light({
@@ -110,14 +114,19 @@ function buildPingRings(fx: Fx<Param>, calm: boolean): void {
     intensity: (u) => (0.15 + 1.4 * flashB(u)) * beaconOpen(u) * fx.intensity,
   });
 
-  // 2. Outbound ping ring: bright ring leaving Beacon A, swelling smoothly across the valley and landing on Beacon B.
+  // 2. Outbound ping ring: bright ring sweeping forward in 3D from Beacon A to Beacon B.
   const ringQuad = ringHeight * 1.14;
   const baseBandW = (soft ? 0.115 : 0.155) * ringWidth;
+  const zArc = 0.42 * ringHeight;
   fx.shape(pingWaveRing, {
     name: 'outboundPing',
+    facing: 'upright',
     at: outStart,
     dur: outDur,
-    pos: (u) => [lerp(-halfGap + 0.18 * beaconScale, halfGap - 0.18 * beaconScale, ease.inOut(u)), 0.12 * beaconScale],
+    pos: (u) => {
+      const s = ease.inOut(u);
+      return [lerp(-halfGap + 0.18 * beaconScale, halfGap - 0.18 * beaconScale, s), 0.12 * beaconScale, Math.sin(s * Math.PI) * zArc];
+    },
     size: [ringQuad * 0.78, ringQuad],
     color: 'primary',
     color2: 'accent',
@@ -133,12 +142,13 @@ function buildPingRings(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // Crisp launch pulse ring right around Beacon A as the outbound ping leaves.
+  // Crisp horizontal launch pulse ring right around Beacon A as the outbound ping leaves.
   fx.shape(ring, {
     name: 'outboundPing',
+    facing: 'floor',
     at: outStart,
     dur: Math.min(0.32, outDur * 0.95),
-    pos: [-halfGap, 0.12 * beaconScale],
+    pos: [-halfGap, 0.12 * beaconScale, 0],
     size: 0.84 * beaconScale + ringHeight * 0.2,
     color: 'primary',
     color2: 'accent',
@@ -151,14 +161,18 @@ function buildPingRings(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // 3. Return echo ring: Beacon B answers after returnDelay with a visibly dimmer ring that fades as it reaches Beacon A.
+  // 3. Return echo ring: Beacon B answers along the rear 3D arc after returnDelay.
   const actualRetDur = Math.max(0.18, retEnd - retStart);
   const echoLevel = lerp(0.5, 0.92, clamp01((echoDim - 0.25) / 0.67));
   fx.shape(pingWaveRing, {
     name: 'returnEcho',
+    facing: 'upright',
     at: retStart,
     dur: actualRetDur,
-    pos: (u) => [lerp(halfGap - 0.18 * beaconScale, -halfGap + 0.18 * beaconScale, ease.inOut(u)), 0.12 * beaconScale],
+    pos: (u) => {
+      const s = ease.inOut(u);
+      return [lerp(halfGap - 0.18 * beaconScale, -halfGap + 0.18 * beaconScale, s), 0.12 * beaconScale, -Math.sin(s * Math.PI) * zArc];
+    },
     size: [ringQuad * 0.74, ringQuad * 0.92],
     color: own('returnEcho') ? 'primary' : 'secondary',
     color2: 'accent',
@@ -174,12 +188,13 @@ function buildPingRings(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // Answer flash ring right around Beacon B when it launches the return echo.
+  // Answer horizontal flash ring right around Beacon B when it launches the return echo.
   fx.shape(ring, {
     name: 'returnEcho',
+    facing: 'floor',
     at: retStart,
     dur: Math.min(0.3, actualRetDur * 0.92),
-    pos: [halfGap, 0.12 * beaconScale],
+    pos: [halfGap, 0.12 * beaconScale, 0],
     size: (0.78 * beaconScale + ringHeight * 0.18) * (0.76 + 0.24 * echoDim),
     color: 'accent',
     color2: 'secondary',
@@ -192,7 +207,7 @@ function buildPingRings(fx: Fx<Param>, calm: boolean): void {
     },
   });
 
-  // 4. Signal bridge: slender outbound and dimmer return carrier-wave ribbon traces crossing the valley gap.
+  // 4. Signal bridge: slender outbound and dimmer return carrier-wave ribbons curving in 3D across the valley.
   const arcLift = (calm ? 0.08 : 0.18) * ringHeight;
   const bridgeW = (0.075 + 0.055 * ringWidth) * (soft ? 1.0 : 1.15);
   fx.ribbon({
@@ -202,6 +217,7 @@ function buildPingRings(fx: Fx<Param>, calm: boolean): void {
     path: (s) => [
       lerp(-halfGap + 0.18 * beaconScale, halfGap - 0.18 * beaconScale, s),
       0.12 * beaconScale + Math.sin(s * Math.PI) * arcLift,
+      Math.sin(s * Math.PI) * zArc,
     ],
     head: (u) => ease.inOut(clamp01(u / 0.8)),
     tail: (u) => ease.inOut(clamp01((u - 0.32) / 0.62)),
@@ -220,6 +236,7 @@ function buildPingRings(fx: Fx<Param>, calm: boolean): void {
     path: (s) => [
       lerp(halfGap - 0.18 * beaconScale, -halfGap + 0.18 * beaconScale, s),
       0.12 * beaconScale - Math.sin(s * Math.PI) * arcLift * 0.85,
+      -Math.sin(s * Math.PI) * zArc,
     ],
     head: (u) => ease.inOut(clamp01(u / 0.82)),
     tail: (u) => ease.inOut(clamp01((u - 0.32) / 0.62)),
@@ -246,6 +263,8 @@ function buildPingRings(fx: Fx<Param>, calm: boolean): void {
       count: leftN,
       life: [0.24, 0.42],
       from: { shape: 'ring', r: 0.28 * beaconScale, at: [-halfGap, 0.14 * beaconScale] },
+      depth: 0.9 * beaconScale,
+      depthOffset: p => (p.r[2] - 0.5) * 0.9 * beaconScale,
       dir: 0,
       spread: Math.PI * 1.4,
       speed: calm ? [0.45, 1.0] : [1.0, 2.25],
@@ -270,6 +289,8 @@ function buildPingRings(fx: Fx<Param>, calm: boolean): void {
       count: rightN,
       life: [rightMaxLife * 0.55, rightMaxLife],
       from: { shape: 'ring', r: 0.28 * beaconScale, at: [halfGap, 0.14 * beaconScale] },
+      depth: 0.9 * beaconScale,
+      depthOffset: p => (p.r[2] - 0.5) * 0.9 * beaconScale,
       dir: Math.PI,
       spread: Math.PI * 1.4,
       speed: calm ? [0.4, 0.9] : [0.9, 2.0],

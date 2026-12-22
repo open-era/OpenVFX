@@ -43,6 +43,18 @@ export default defineEffect({
       about: 'A steep, dense plume kicks up from a small rock and drains quickly.',
       params: { speed: 7, spread: 0.44, breadth: 1.05, count: 60, crest: 0.39, linger: 0.68 },
     },
+    sparklingBrows: {
+      about: 'A light sea mist arches two curved rows of bright sparkling beads over a low line of foam.',
+      colors: ['#2fd6ff', '#1a7dff', '#ffcf3d', '#fff0b3'], glow: 1.1,
+      speed: 0.6, gravity: 0.5, particleSize: 1.3,
+      params: { count: 36, speed: 4.6, spread: 0.86, dropSize: 0.085, breadth: 1.02, crest: 0.15, froth: 0.58, linger: 0.9 },
+      parts: { sheets: { off: true }, fizz: { off: true } },
+    },
+    inlandWind: {
+      about: 'A steady breeze carries the spray and its droplets inland in one long, low plume.',
+      wind: 15, gravity: 0.36, speed: 0.78,
+      params: { count: 54, speed: 5.7, spread: 0.58, dropSize: 0.065, breadth: 1.8, crest: 0.19, froth: 0.8, linger: 1.0 },
+    },
   },
   build(fx) {
     const { count, speed, spread, dropSize, breadth, crest, froth, linger } = fx.p;

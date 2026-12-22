@@ -22,12 +22,12 @@ function liftPoint(
   liftH: number,
   driftX: number,
   t: number,
-): readonly [number, number] {
+): readonly [number, number, number] {
   const c = clamp01(t);
   const rise = ease.out(c);
   const glide = ease.inOut(c);
   const arc = 0.14 * liftH * Math.sin(c * Math.PI);
-  return [driftX * glide, slotY + liftH * rise + arc];
+  return [driftX * glide, slotY + liftH * rise + arc, -0.06 + 0.58 * rise];
 }
 
 /** Shared builder for both normal and reduced-motion (`calm`) plays. */
@@ -69,7 +69,8 @@ function buildSlotSnap(fx: Fx<Param>, calm: boolean): void {
       name: 'slotFrame',
       at: 0,
       dur: slotDur,
-      pos: [0, slotY],
+      pos: [0, slotY, -0.22 * k],
+      facing: 'upright',
       size: slotR * 1.28,
       color: 'secondary',
       color2: 'primary',
@@ -83,7 +84,8 @@ function buildSlotSnap(fx: Fx<Param>, calm: boolean): void {
     name: 'slotFrame',
     at: 0,
     dur: slotDur,
-    pos: [0, slotY],
+    pos: [0, slotY, -0.14 * k],
+    facing: 'upright',
     size: slotScale,
     color: 'secondary',
     color2: 'primary',
@@ -104,7 +106,8 @@ function buildSlotSnap(fx: Fx<Param>, calm: boolean): void {
     name: 'snapPulse',
     at: 0.02,
     dur: 0.34,
-    pos: [0, slotY],
+    pos: [0, slotY, -0.04 * k],
+    facing: 'upright',
     size: ramp(slotR * 1.12, slotR * 1.60, ease.outCubic),
     color: 'accent',
     color2: 'accent',
@@ -137,8 +140,8 @@ function buildSlotSnap(fx: Fx<Param>, calm: boolean): void {
       dur: trailDur,
       segments: 16,
       path: (s) => {
-        const [px, py] = liftPoint(slotY, liftH, driftX, s);
-        return [px + ox * (0.35 + 0.65 * s), py + oy * (0.35 + 0.65 * s)];
+        const [px, py, pz] = liftPoint(slotY, liftH, driftX, s);
+        return [px + ox * (0.35 + 0.65 * s), py + oy * (0.35 + 0.65 * s), pz];
       },
       head: ramp(0.08, 1, ease.out),
       tail: (u) => {
@@ -177,6 +180,7 @@ function buildSlotSnap(fx: Fx<Param>, calm: boolean): void {
     at: keyAt,
     dur: keyDur,
     pos: (u) => liftPoint(slotY, liftH, driftX, u),
+    facing: 'upright',
     size: keySizeCurve,
     rot: keyRot,
     color: 'primary',
@@ -208,6 +212,7 @@ function buildSlotSnap(fx: Fx<Param>, calm: boolean): void {
       speed: calm ? [0.7 * k, 1.4 * k] : [1.4 * k, 2.8 * k],
       drag: 3.4,
       gravity: 2.2 * k,
+      depthOffset: (pt) => (pt.r[3] - 0.5) * 0.85 * (0.25 + 0.75 * pt.u),
       size: [0.095 * k, 0.165 * k],
       rot: pix ? 0 : [0, 1.5],
       spin: pix ? 0 : [-2.4, 2.4],
@@ -239,6 +244,7 @@ function buildSlotSnap(fx: Fx<Param>, calm: boolean): void {
       speed: [0.45 * k, 1.15 * k],
       gravity: -2.2 * k,
       drag: 1.5,
+      depthOffset: (pt) => 0.14 * k + (pt.r[3] - 0.5) * 0.95 * (0.25 + 0.75 * pt.u),
       wobble: { amp: calm ? 0.04 : 0.12, freq: 2.5 },
       size: [0.068 * k, 0.115 * k],
       sizeOver: moteSizeOver,
@@ -282,6 +288,8 @@ export default defineEffect({
   duration: DURATION,
   extent: 2.0,
   extentMax: 3.4,
+  kind: 'echo',
+  objects: ['keyGhost'],
   elemental: true,
   source: 'inventory-slot-snap/walnut-drawer-key-ghost',
   params: {

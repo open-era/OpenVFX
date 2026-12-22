@@ -65,6 +65,18 @@ export default defineEffect({
       speed: 0.78, colors: ['#7eeaff', '#155897', '#ffc672', '#fffce1'],
       params: { width: 0.112, radius: 1.84, depth: 0.81, echo: 0.36, travel: 2.2 },
     },
+    shadowRain: {
+      about: 'Dark indigo loops glow at their crossings while thin silver rain glints streak across them.',
+      speed: 1.16, colors: ['#31587f', '#0c1424', '#b6ecff', '#f0fdff'],
+      params: { depth: 0.68, width: 0.068, flecks: 11, stagger: 0.04, travel: 2.3, film: 0.15, echo: 0.18, radius: 1.66 },
+    },
+    tarRain: {
+      about: 'Small dark rings dimple a glossy black tar surface where cold raindrops strike.',
+      speed: 0.88, glow: 0.5,
+      colors: ['#5a544a', '#1c1a17', '#8a8170', '#cfc7b2'],
+      parts: { echoes: { off: true } },
+      params: { radius: 1.24, spacing: 0.48, depth: 1, width: 0.068, stagger: 0.05, travel: 1.35, film: 0.95, flecks: 6, echo: 0.18 },
+    },
   },
   build(fx) { ripples(fx, false); },
   reduced(fx) { ripples(fx, true); },

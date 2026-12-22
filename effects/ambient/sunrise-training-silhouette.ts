@@ -66,11 +66,14 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     rimGlow: rim,
     calm: calm ? 1 : 0,
   };
+  const sunZ = -0.34;
   if (flat) {
     fx.shape(sunriseHorizonLawn, {
       name: 'dawnSun',
       loop: false,
       dur: ATTACK,
+      pos: [0, 0, sunZ],
+      facing: 'upright',
       size: [growW, growH],
       color: 'primary',
       color2: 'secondary',
@@ -84,6 +87,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'dawnSun',
     at: flat ? ATTACK : 0,
     dur: PERIOD,
+    pos: [0, 0, sunZ],
+    facing: 'upright',
     size: [halfW, halfH],
     color: 'primary',
     color2: 'secondary',
@@ -110,7 +115,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
       name: 'practitioner',
       loop: false,
       dur: ATTACK,
-      pos: [poiseX, 0],
+      pos: [poiseX, 0, 0],
+      facing: 'upright',
       size: [growW, growH],
       color: 'secondary',
       color2: 'primary',
@@ -124,7 +130,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     name: 'practitioner',
     at: flat ? ATTACK : 0,
     dur: PERIOD,
-    pos: [poiseX, 0],
+    pos: [poiseX, 0, 0],
+    facing: 'upright',
     size: [halfW, halfH],
     color: 'secondary',
     color2: 'primary',
@@ -154,7 +161,8 @@ function compose(fx: Fx<Params>, calm: boolean): void {
         const inv = 1 - s;
         const x = inv * inv * aX + 2 * inv * s * bX + s * s * cX;
         const y = inv * inv * aY + 2 * inv * s * bY + s * s * cY;
-        return [x, y];
+        const z = 0.08 + liftOff * 0.4 + 0.16 * Math.sin(s * Math.PI);
+        return [x, y, z];
       },
       head: (u) => ease.outCubic(clamp01(u * 1.15)),
       tail: (u) => ease.in(clamp01((u - 0.16) / 0.84)),
@@ -191,6 +199,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     speed: [0.36 * roll, 0.78 * roll],
     drag: 1.65,
     gravity: -1.2 * Math.min(1.5, roll),
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.72 * (0.35 + 0.75 * p.u),
     wobble: calm ? undefined : { amp: 0.11, freq: 1.5 },
     size: [0.078 * flareScale, 0.135 * flareScale],
     rot: pixel ? 0 : [0, TAU],
@@ -214,6 +223,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     speed: [0.58, 1.18],
     drag: 1.45,
     gravity: 1.85,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.85 * (0.35 + 0.75 * p.u),
     wobble: calm ? undefined : { amp: 0.08, freq: 1.3 },
     size: [0.056 * glint, 0.095 * glint],
     sizeOver: dewSizeOver,
@@ -237,6 +247,7 @@ function compose(fx: Fx<Params>, calm: boolean): void {
     speed: [0.25, 0.65],
     drag: 1.6,
     gravity: 1.9,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.85 * (0.35 + 0.75 * p.u),
     size: [0.05 * glint, 0.082 * glint],
     sizeOver: keys([0, 1], [0.7, 0.72], [1, 0]),
     alphaOver: flat ? fade(0, 0) : fade(0.05, 0.35),

@@ -71,7 +71,7 @@ export default defineEffect({
     zh: ['齿轮上闪过橙光', '传动齿轮火花', '机械启动闪光'],
   },
   events: ['hit.light'], timing: 'once', duration: 1.06, extent: 2.35, extentMax: 3.15,
-  kind: 'sweep', objects: ['gears'], elemental: true,
+  kind: 'glints', objects: ['gears'], elemental: true,
   params: {
     radius: { default: 1, min: 0.72, max: 1.23, about: 'Size of the centre wheel and its two pinions.' },
     teeth: { default: 14, min: 12, max: 20, about: 'Number of teeth on the centre gear, four more than the pinions.' },
@@ -86,6 +86,13 @@ export default defineEffect({
     overload: { about: 'A fast copper flare showers sparks as a machine overloads.', colors: ['#ff821f', '#a93218', '#ffcc49', '#fff8ce'], params: { count: 16, speed: 5.3, interval: 0.11, flare: 0.95 } },
     precision: { about: 'A fine blue glint crosses closely cut teeth as an instrument calibrates.', colors: ['#519cdb', '#223d73', '#73e5ff'], params: { teeth: 20, count: 3, turn: 0.32, flare: 0.5, interval: 0.23 } },
     windUp: { about: 'Chunky brass wheels crank rapidly under a narrow gleam for a wind-up toy.', colors: ['#df922e', '#76341e', '#fff1a1'], params: { teeth: 12, turn: 1.82, rim: 0.26 }, parts: { sparks: { off: true } } },
+    glowGears: {
+      about: 'Three broad gears turn slowly under stacked cyan glints as a machine powers up.',
+      colors: ['#3ff2ff', '#1b2c7a', '#b6fbff', '#ffffff'],
+      glow: 1.5, speed: 0.6,
+      params: { teeth: 16, turn: 1.85, rim: 0.14, interval: 0.1, flare: 0.8, count: 3, speed: 2.4 },
+      parts: { flashes: { size: 1, glow: 1.4 }, streaks: { size: 1.3, glow: 1.5 }, sparks: { off: true } },
+    },
   },
   build(fx) { train(fx, false); },
   reduced(fx) { train(fx, true); },

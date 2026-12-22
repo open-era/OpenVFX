@@ -20,15 +20,17 @@ function roll(fx: Fx, calm: boolean) {
   const lean = (u: number) => -p.tilt! * (calm ? 0.45 : 0.25 + 0.75 * Math.sin(Math.PI * progress(u)));
   const open = (u: number) => ease.out(clamp(u / 0.12)) * ease.smooth(clamp((0.96 - u) / 0.21));
 
-  // Each speed line spans two samples of the same wheel path, never extending beyond the launch point.
+  // Each speed line spans two samples of the same wheel path, trailing back in Z with the afterimage cascade.
   for (let i = 0; i < 3; i++) {
     const lane = (i - 1) * 0.365 + 0.09 * (fx.rand.next() - 0.5) - 0.17;
     const length = lag * (1.05 + fx.rand.next() * 0.52);
+    const laneZ = (i - 1) * 0.24 * radius;
     fx.ribbon({
       name: 'slipstream', dur: duration * travelTime,
       path: (s, u) => {
         const t = u * travelTime - (1 - s) * length;
-        return [calm ? x(t) - radius * (1 - s) * 1.72 : x(t), y(t) + lane * radius];
+        const z = (0.26 - 1.08 * (1 - s)) * radius + laneZ;
+        return [calm ? x(t) - radius * (1 - s) * 1.72 : x(t), y(t) + lane * radius, z];
       },
       width: u => radius * p.streakWidth! * open(u * travelTime) * (calm ? 0.6 : 1) * (1 - u ** 4),
       taper: s => Math.sin(Math.PI * s) ** 0.55,
@@ -36,15 +38,17 @@ function roll(fx: Fx, calm: boolean) {
     });
   }
 
-  // Sample the suitcase at successively older times. The oldest copies empty out to wire silhouettes.
+  // Sample the suitcase at successively older times, fanned backward in Z as upright 3D echoes.
   for (let i = count; i >= 0; i--) {
     const fraction = i / count;
     const delay = fraction * lag;
     const visibility = (u: number) => ease.out(clamp((u - delay) / 0.12)) * ease.smooth(clamp((0.97 - fraction * 0.18 - u) / 0.27));
     const strength = i === 0 ? 1 : 0.85 - 0.43 * fraction;
+    const zOff = (0.26 - 1.15 * fraction) * radius;
     fx.shape(rollingCase, {
       name: i === 0 ? 'suitcase' : 'afterimages', dur: duration,
-      pos: u => [x(u - delay) - (calm ? radius * fraction * 1.25 : 0), y(u - delay)],
+      pos: u => [x(u - delay) - (calm ? radius * fraction * 1.25 : 0), y(u - delay), zOff],
+      facing: 'upright',
       rot: u => lean(u - delay),
       size: u => radius * (1 - 0.14 * fraction) * visibility(u),
       alpha: fx.look.solid > 0 ? 1 : strength,

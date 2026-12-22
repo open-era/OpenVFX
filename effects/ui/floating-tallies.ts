@@ -79,7 +79,7 @@ export default defineEffect({
   extent: 1.65,
   extentMax: 2.6,
   center: [0, 0.45],
-  kind: 'trace',
+  kind: 'glyph',
   objects: [],
   params: {
     spacing: { default: 0.52, min: 0.4, max: 0.68, about: 'Distance between neighbouring strokes.' },
@@ -118,6 +118,11 @@ export default defineEffect({
       colors: ['#f8f8f8', '#929292', '#dcdcdc'], glow: 0,
       params: { rise: 0, slide: 0, height: 1.55, spacing: 0.52, weight: 0.19, cadence: 0.14, vanish: 0.28 },
       parts: { flecks: { off: true } },
+    },
+    erasingCombo: {
+      about: 'Amber tally marks appear together, then erase one mark at a time from the crossbar back as a combo expires.',
+      colors: ['#ffb347', '#b34a19', '#ffe7a8'], glow: 1.25, reverse: true,
+      params: { rise: 0.55, slide: 0, cadence: 0.2, vanish: 0.3, weight: 0.2, glints: 1 },
     },
   },
   build(fx) { writeRow(fx, false); },

@@ -73,7 +73,17 @@ function scatter(kind: string, name: string, s: SpritesSpec) {
 // Never promote a field to a CPU emitter.
 function spreadFor(def: EffectDef, kind: string, name: string, s: SpritesSpec): Plan['spread'] {
   const from = s.from;
-  if (s.pull || s.velocityStretch || from?.shape === 'line' || from?.shape === 'arc') return;
+  if (s.pull || s.velocityStretch) return;
+  if (from?.shape === 'line' || from?.shape === 'arc') {
+    // A directed impact can shed particles from its edge, but a repeating tracer belongs on it.
+    if (kind === 'rings' && def.category === 'impact' && def.timing === 'once' && !s.loop && s.rate === undefined
+      && (s.count ?? 0) > 1 && Number.isFinite(s.count) && Number.isFinite(s.emit ?? 0) && Number.isFinite(s.dir)
+      && !s.each && s.orbit === undefined && maxOf(s.speed ?? 0) > 0
+      && (typeof s.gravity === 'number' ? s.gravity > 0 : (s.gravity?.[1] ?? 0) < 0)
+      && ((from.shape === 'arc' && name === 'droplets' && s.sprite === 'drop')
+        || (from.shape === 'line' && name === 'sparks' && s.sprite === 'spark'))) return 'cloud';
+    return;
+  }
   // Weather curtains often use `each` to clip the edges. Keep that clipping and
   // give each streak a fixed depth instead of launching it towards the camera.
   if (def.category === 'weather' && from?.shape === 'box' && from.w > 0 && !s.orbit
@@ -132,8 +142,17 @@ export function infer(def: EffectDef, spec: Drawing, look: Look, part?: PartMods
   const canScatter = kind !== 'sky' && s && !field && s.particles3d !== false && part?.particles3d !== false
     && !graphic.test(name) && scatter(kind, name, s);
   if (kind === 'rings') {
-    if (canScatter && s && !s.orbit && s.from?.shape !== 'ring' && maxOf(s.speed ?? 0) > 0
-      && /\b(dust|sparks|chips|crumbs|confetti|debris|splinters|shards|grit|spray|droplets|bubbles|motes)$/.test(name)) return { role: 'centre', spread: 'cloud' };
+    if (!canScatter || !s || s.orbit || s.from?.shape === 'ring') return;
+    if (maxOf(s.speed ?? 0) > 0) {
+      if (/\b(dust|sparks|chips|crumbs|confetti|debris|splinters|shards|grit|spray|droplets|bubbles|motes)$/.test(name)) return { role: 'centre', spread: 'cloud' };
+      if (/\b(embers|cinders)$/.test(name) && (!s.from || s.from.shape === 'disc' || s.from.shape === 'point')
+        && (typeof s.gravity === 'number' ? s.gravity < 0 : (s.gravity?.[1] ?? 0) > 0)) return { role: 'centre', spread: 'cloud' };
+    } else if (def.timing === 'sustained' && s.loop !== false && s.when !== 'stop' && (s.rate ?? 0) > 0
+      && name === 'motes' && s.sprite === 'mote' && s.from?.shape === 'disc' && s.from.r > 0
+      && (typeof s.speed === 'number' ? s.speed === 0 : !s.speed || (s.speed[0] === 0 && s.speed[1] === 0))) {
+      // A stationary cloud keeps its seeded depth until release, with no additional velocity.
+      return { role: 'centre', spread: 'cloud' };
+    }
     return;
   }
   if (graphic.test(name)) return;

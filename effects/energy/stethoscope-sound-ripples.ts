@@ -1,5 +1,5 @@
 import { bump, clamp01, defineEffect, ease, fade, keys, lerp, ramp } from '../../core/index.ts';
-import type { Fx, Role } from '../../core/index.ts';
+import type { Fx, Role, Vec3 } from '../../core/index.ts';
 import { acousticRing, matEcho, practiceMat, stethoscopeBell } from '../../shapes/energy-stethoscope-sound-ripples.ts';
 
 const DURATION = 1.5;
@@ -35,6 +35,11 @@ function buildStethoscope(fx: Fx<Params>, calm: boolean): void {
     if (calm || t >= TOUCH_T) return 0;
     const k = ease.outCubic(clamp01(t / TOUCH_T));
     return lerp(0.32, 0, k);
+  };
+  const bellZ = (t: number): number => {
+    if (calm || t >= TOUCH_T) return 0.12;
+    const k = ease.outCubic(clamp01(t / TOUCH_T));
+    return lerp(0.32, 0.12, k);
   };
 
   // Compute start & duration of each successive sound ring so Ring 1 widens, thins and fades before Ring 2 starts!
@@ -80,11 +85,36 @@ function buildStethoscope(fx: Fx<Params>, calm: boolean): void {
     ? keys([0, 0.58], [0.06, 1], [0.84, 1], [0.92, 0.48], [0.925, 0])
     : keys([0, 0.88], [0.06, 1], [0.88, 1], [1, 0.9]);
 
+  if (!flat) {
+    fx.shape(practiceMat, {
+      name: 'mat',
+      at: 0,
+      dur: matDur,
+      facing: 'upright',
+      pos: [0, -0.02, -0.26],
+      size: [matHw, matHh],
+      color: 'secondary',
+      color2: 'accent',
+      color3: 'primary',
+      alpha: (u) => 0.45 * fade(0.03, 0.16)(u),
+      glow: soft ? 0.16 * Math.min(1.4, glow) : 0.02,
+      p: {
+        hw: matHw,
+        hh: matHh,
+        matW,
+        matH,
+        pulseR: (u) => activeRingAt(u * matDur).r,
+        pulseA: (u) => activeRingAt(u * matDur).a * glow,
+        open: matOpen,
+      },
+    });
+  }
   fx.shape(practiceMat, {
     name: 'mat',
     at: 0,
     dur: matDur,
-    pos: [0, -0.02],
+    facing: 'upright',
+    pos: [0, -0.02, -0.18],
     size: [matHw, matHh],
     color: 'secondary',
     color2: 'accent',
@@ -131,18 +161,23 @@ function buildStethoscope(fx: Fx<Params>, calm: boolean): void {
     tail: 0,
     width: tubeWidthCurve,
     taper: (s) => lerp(0.96, 0.78, s),
-    path: (s, u) => {
+    path: (s, u): Vec3 => {
       const t = u * tubeDur;
       const by = bellY(t);
+      const bz = bellZ(t);
       const sx = bellSize * 0.56;
       const sy = by + bellSize * 0.48;
       const [jx, jy] = stemEnd(t);
       if (s <= 0.65) {
         const k = s / 0.65;
-        return [lerp(sx, jx, k) + Math.sin(k * Math.PI) * 0.08, lerp(sy, jy, k) - Math.sin(k * Math.PI) * 0.06];
+        return [
+          lerp(sx, jx, k) + Math.sin(k * Math.PI) * 0.08,
+          lerp(sy, jy, k) - Math.sin(k * Math.PI) * 0.06,
+          lerp(bz + 0.06, 0.46, k) + Math.sin(k * Math.PI) * 0.14,
+        ];
       }
       const b = (s - 0.65) / 0.35;
-      return [jx - b * 0.24 - b * b * 0.08, jy + b * 0.26 + Math.sin(b * Math.PI) * 0.05];
+      return [jx - b * 0.24 - b * b * 0.08, jy + b * 0.26 + Math.sin(b * Math.PI) * 0.05, lerp(0.46, 0.32, b)];
     },
     color: tubeColor,
     alpha: flat ? 1 : fade(0.04, 0.18),
@@ -159,9 +194,9 @@ function buildStethoscope(fx: Fx<Params>, calm: boolean): void {
     tail: 0,
     width: (u) => tubeWidthCurve(u) * 0.8,
     taper: (s) => lerp(0.95, 0.72, s),
-    path: (s, u) => {
+    path: (s, u): Vec3 => {
       const [jx, jy] = stemEnd(u * tubeDur);
-      return [jx + s * 0.3 + s * s * 0.04, jy + s * 0.22 + Math.sin(s * Math.PI) * 0.04];
+      return [jx + s * 0.3 + s * s * 0.04, jy + s * 0.22 + Math.sin(s * Math.PI) * 0.04, lerp(0.46, 0.64, s)];
     },
     color: own('tubing') ? ['secondary', 'primary'] : ['accent', 'primary'],
     alpha: flat ? 1 : fade(0.04, 0.18),
@@ -180,7 +215,8 @@ function buildStethoscope(fx: Fx<Params>, calm: boolean): void {
     name: 'bell',
     at: 0,
     dur: bellDur,
-    pos: (u) => [0, bellY(u * bellDur)],
+    facing: 'upright',
+    pos: (u) => [0, bellY(u * bellDur), bellZ(u * bellDur)],
     size: bellQuad,
     color: 'primary',
     color2: 'secondary',
@@ -229,7 +265,8 @@ function buildStethoscope(fx: Fx<Params>, calm: boolean): void {
         name: 'faceRipples',
         at: rg.at,
         dur: rg.dur,
-        pos: [0, 0],
+        facing: 'upright',
+        pos: [0, 0, 0.22 + i * 0.09],
         size: ringQuad,
         color: rColor,
         color2: rCore,
@@ -255,7 +292,8 @@ function buildStethoscope(fx: Fx<Params>, calm: boolean): void {
       name: 'echoWave',
       at: echoAt,
       dur: echoDur,
-      pos: [0, 0],
+      facing: 'upright',
+      pos: [0, 0, -0.06],
       size: ringQuad * 1.04,
       color: 'accent',
       color2: 'primary',
@@ -291,6 +329,7 @@ function buildStethoscope(fx: Fx<Params>, calm: boolean): void {
     emit: gEmit,
     life: [Math.min(0.24, gRemain * 0.65), Math.min(0.46, gRemain)],
     from: { shape: 'ring', r: bellSize * 0.62 },
+    depthOffset: (pt) => 0.16 + pt.r[3] * 0.34,
     spread: 0.9,
     speed: [0.35, 0.95],
     drag: 2.8,
@@ -311,6 +350,7 @@ function buildStethoscope(fx: Fx<Params>, calm: boolean): void {
     emit: gEmit,
     life: [Math.min(0.22, gRemain * 0.6), Math.min(0.42, gRemain)],
     from: { shape: 'ring', r: bellSize * 0.82 },
+    depthOffset: (pt) => 0.16 + pt.r[3] * 0.34,
     spread: 1.0,
     speed: [0.28, 0.78],
     drag: 3.0,

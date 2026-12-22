@@ -72,13 +72,25 @@ export default defineEffect({
         grains.push([x + dx * t, y + dy * t, Math.atan2(dy, dx), 0.97 * d / n, 'points']);
       }
     }
+    // Curve the assembled tiara into a 3D semicircular arc in z; 2D ignores z and stays identical.
+    const crownZ = (x: number): number => {
+      const nx = Math.min(1, Math.abs(x) / Math.max(0.01, span * 1.05));
+      return span * 0.88 * (Math.sqrt(Math.max(0, 1 - nx * nx)) - 0.45);
+    };
+    const crownSlopeZ = (x: number): number => {
+      const d = 0.04;
+      return Math.max(-1.4, Math.min(1.4, (crownZ(x + d) - crownZ(x - d)) / (2 * d)));
+    };
     // Each kernel has a rounded belly and a slightly narrower germ. Wind cannot
     // detach the grains from their seats while the light travels across them.
     for (const [x, y, angle, length, name] of grains) {
+      const z = crownZ(x) + (name === 'filigree' ? 0.035 : 0);
+      const slopeZ = crownSlopeZ(x);
       const a = fx.rand.angle(), r = scatter * fx.rand.range(0.56, 1);
       const dx = calm ? 0 : r * Math.cos(a) - x;
       const dy = calm ? 0 : r * Math.sin(a) - y;
       const spin = calm ? 0 : fx.rand.range(-3.7, 3.7);
+      const dz = calm ? 0 : scatter * 0.62 * Math.sin(a * 1.7 + spin);
       const start = fx.rand.range(0, 0.1);
       const lock = gather * (0.7 + 0.22 * (y + 0.65) / 1.95 + fx.rand.range(0, 0.08));
       const end = 0.915 + 0.045 * x / span + 0.08 * (gather - 0.92) - fx.rand.range(0, 0.035);
@@ -92,7 +104,13 @@ export default defineEffect({
           const arc = t * (1 - t) * 0.66;
           const theta = angle + t * spin;
           const l = (s - 0.5) * length * scale(u);
-          return [k * (x + dx * t - dy * arc + l * Math.cos(theta)), k * (y + dy * t + dx * arc + l * Math.sin(theta))];
+          const lx = l * Math.cos(theta);
+          const ly = l * Math.sin(theta);
+          return [
+            k * (x + dx * t - dy * arc + lx),
+            k * (y + dy * t + dx * arc + ly),
+            k * (z + dz * t + Math.sin(t * Math.PI) * arc * 0.6 * (name === 'band' ? -1 : 1) + lx * slopeZ),
+          ];
         },
         width: age => k * width * scale(age * end) * (1 + 0.26 * shine(age * end)),
         taper: s => Math.pow(4 * s * (1 - s), 0.39) * (1.12 - 0.24 * s),
@@ -102,7 +120,7 @@ export default defineEffect({
     }
     for (const [x, y] of tips) {
       const size = gleam * k * (x === 0 ? 1.1 : 0.83) * (calm ? 0.68 : 1);
-      fx.shape(burst, { name: 'sunlight', pos: [k * x, k * (y + 0.2)],
+      fx.shape(burst, { name: 'sunlight', pos: [k * x, k * (y + 0.2), k * (crownZ(x) + 0.05)],
         at: gather + 0.07 + 0.21 * x / span, dur: 0.42,
         size: u => size * Math.sin(Math.PI * u), color: 'gold', color2: 'core',
         p: { spikes: 4, inner: 0.24, sharp: 1.95, jitter: 0 }, glow: 0.8 });

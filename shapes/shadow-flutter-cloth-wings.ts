@@ -6,10 +6,11 @@ export const clothWings = defineShape({
   about: 'Shoulder-pinned fabric with travelling fan folds and a bound, scalloped hem.',
   params: {
     phase: 0, beat: 0, wave: 0, strokeSize: 0.25, ripple: 0.1, depth: 0.8, folds: 4,
-    sweep: 0.5, trim: 0.025, part: 0, dyed: 0, motion: 1,
+    sweep: 0.5, trim: 0.025, part: 0, dyed: 0, motion: 1, side: 0,
   },
   glsl: `vec4 shape(vec2 uv) {
     float side = sign(uv.x);
+    if (abs(p_side) > 0.5 && side * p_side < 0.0) return vec4(0.0);
     float a = p_beat + p_phase + 0.08 * side;
     float gust = p_wave + side * (0.45 + p_phase * 0.22);
     float reach = 0.86 + p_motion * (0.06 * cos(a - 1.2) + 0.018 * sin(gust));

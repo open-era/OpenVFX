@@ -35,10 +35,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const bounceAmt = calm ? 0 : fx.p.snapBounce;
 
   // Row layout: N boards centered horizontally, top hinge line sits at hingeWorldY.
+  const lift = 1.0;
   const stride = bW + gap;
   const rowW = count * bW + (count - 1) * gap;
   const halfRowW = rowW * 0.5;
-  const hingeWorldY = bH * 0.52;
+  const hingeWorldY = lift + bH * 0.52;
 
   // Quad sizing with >= 0.28 margin so halos and ink never clip on quad edges.
   const flapQuadH = bH / 1.32;
@@ -66,30 +67,33 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const softAlpha = keys([0, 0.36], [0.06, 1], [EXIT_U, 1], [1, 0]);
   const layerAlpha = flat ? 1 : softAlpha;
 
-  // ---- 1. Pit-wall hinge mounting rail seated tightly flush along the top hinges
-  fx.shape(pitWallRail, {
-    name: 'rail',
-    at: 0,
-    dur: ACTIVE_DUR,
-    pos: (u) => [0, (hingeWorldY + 0.04) * exitScale(u)],
-    size: [(u) => railQuadW * exitScale(u), (u) => railQuadH * exitScale(u)],
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: soft ? 0.26 : 0,
-    alpha: layerAlpha,
-    p: {
-      count,
-      wave: (u) => {
-        const t = u * ACTIVE_DUR;
-        if (t <= cascadeStart) return 0;
-        return Math.min(1, (t - cascadeStart) / Math.max(0.1, lastSnapT - cascadeStart));
+  // ---- 1. Pit-wall hinge mounting rail built as three upright depth slices for real 3D beam thickness
+  for (const rz of [-0.12, 0, 0.12]) {
+    fx.shape(pitWallRail, {
+      name: 'rail',
+      facing: 'upright',
+      at: 0,
+      dur: ACTIVE_DUR,
+      pos: (u) => [0, lift + (hingeWorldY - lift + 0.04) * exitScale(u), rz],
+      size: [(u) => railQuadW * exitScale(u), (u) => railQuadH * exitScale(u)],
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: soft ? 0.26 : 0,
+      alpha: layerAlpha,
+      p: {
+        count,
+        wave: (u) => {
+          const t = u * ACTIVE_DUR;
+          if (t <= cascadeStart) return 0;
+          return Math.min(1, (t - cascadeStart) / Math.max(0.1, lastSnapT - cascadeStart));
+        },
+        solid: solidFlag,
       },
-      solid: solidFlag,
-    },
-  });
+    });
+  }
 
-  // ---- 2. Travelling highlight wave ribbon racing left-to-right along the top hinge bar in sync with the flips
+  // ---- 2. Travelling highlight wave ribbon racing left-to-right proud of the hinge bar
   const waveDur = Math.max(0.24, lastSnapT - cascadeStart + 0.12);
   fx.ribbon({
     name: 'snapWave',
@@ -101,7 +105,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const tail = Math.max(0, head - 0.32);
       const frac = tail + (head - tail) * s;
       const x = -halfRowW + rowW * frac;
-      return [x, hingeWorldY + 0.04];
+      return [x, hingeWorldY + 0.04, 0.16];
     },
     width: (u) => (pix ? 0.12 : 0.1) * (flat ? keys([0, 0.5], [0.15, 1], [0.85, 1], [1, 0])(u) : bump(0.45)(u)),
     taper: (s) => Math.sin(s * Math.PI),
@@ -144,9 +148,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
     fx.shape(pitFlap, {
       name: 'boards',
+      facing: 'upright',
       at: 0,
       dur: ACTIVE_DUR,
-      pos: (u) => [bx * exitScale(u), flapCenterY * exitScale(u)],
+      pos: (u) => [bx * exitScale(u), lift + (flapCenterY - lift) * exitScale(u), Math.sin(boardAngle(u)) * bH * 0.48],
       size: [(u) => flapQuadW * exitScale(u), (u) => flapQuadH * exitScale(u)],
       color: 'primary',
       color2: 'secondary',
@@ -168,9 +173,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'snapRing',
+      facing: 'upright',
       at: lastSnapT,
       dur: ringDur,
-      pos: [lastBoardX, flapCenterY],
+      pos: [lastBoardX, flapCenterY, 0.18],
       size: Math.max(bW, bH) * 0.95,
       color: 'accent',
       color2: 'core',
@@ -184,9 +190,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'snapRing',
+      facing: 'upright',
       at: lastSnapT,
       dur: ringDur,
-      pos: [lastBoardX, flapCenterY],
+      pos: [lastBoardX, flapCenterY, 0.18],
       size: Math.max(bW, bH) * 1.02,
       color: 'accent',
       color2: 'core',
@@ -227,6 +234,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color: lightBg ? ['primary', 'accent', 'secondary'] : ['core', 'primary', 'accent'],
     alphaOver: flat ? fade(0, 0) : fade(0.06, 0.34),
     glow: soft ? 0.6 : 0,
+    flight: { from3d: { shape: 'sphere', at: [0, hingeWorldY - bH, 0.12], r: Math.max(0.45, halfRowW * 0.88) }, tilt: 0.35, dragZ: 1.7, flowZ: 0.16 },
   });
 
   // ---- 6. Crisp metallic hinge glints sparkling along the top rail as each flap snaps over
@@ -254,6 +262,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     color: lightBg ? ['accent', 'primary', 'secondary'] : ['core', 'accent', 'primary'],
     alphaOver: flat ? fade(0, 0) : fade(0.06, 0.36),
     glow: soft ? 0.92 : 0,
+    flight: { from3d: { shape: 'sphere', at: [0, hingeWorldY + 0.06, 0.12], r: Math.max(0.45, halfRowW * 0.9) }, tilt: 0.25, dragZ: 3.0, flowZ: 0.12 },
   });
 
   // ---- 7. Trackside pit-wall light brightening as the signal row flips into view
@@ -261,7 +270,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'light',
     at: 0,
     dur: ACTIVE_DUR,
-    pos: [0, 0],
+    pos: [0, lift],
     color: 'primary',
     intensity: keys([0, 0.25], [lastSnapT / ACTIVE_DUR, 1.4], [EXIT_U, 0.85], [1, 0]),
     radius: Math.max(2.4, rowW * 1.15),
@@ -300,6 +309,7 @@ export default defineEffect({
   events: ['checkpoint', 'ui.confirm', 'level.complete'],
   timing: 'once',
   duration: DURATION,
+  center: [0, 1.0],
   extent: 2.45,
   // At boardCount 6, boardWidth 0.85, flapGap 0.34, rowW = 6.80 -> halfRowW = 3.40; railQuadW ~3.65, snapRing on last board ~4.15.
   extentMax: 4.5,

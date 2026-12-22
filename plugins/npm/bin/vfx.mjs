@@ -2660,7 +2660,7 @@ function worldOptions(options) {
   const { rotation, ...rest } = options;
   return { direction: worldDirection(rotation), ...rest };
 }
-const optionCode = (options, three) => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (k === "theme" || k === "element") && typeof v === "string" ? `${k}: ${three ? "" : "OpenVFX."}${k === "theme" ? "THEMES" : "ELEMENTS"}.find((t) => t.id === '${v}')` : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${JSON.stringify(v)}`);
+const optionCode = (options, three) => Object.entries(three ? worldOptions(options) : options).map(([k, v]) => (k === "theme" || k === "element") && typeof v === "string" ? `${k}: ${three ? "" : "OpenVFX."}${k === "theme" ? "ALL_THEMES" : "ELEMENTS"}.find((t) => t.id === '${v}')` : `${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}: ${JSON.stringify(v).replaceAll("<", "\\u003c")}`);
 function playCode(match, fx = "fx", profile = match.profile, host = "canvas") {
   const three = host === "three";
   const setup = profile && three ? `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS, profile: ${JSON.stringify(profile).replaceAll("<", "\\u003c")} });
@@ -2890,8 +2890,22 @@ export function buildHint(best, query = '') {
   return `${retry}No strong match (${best === undefined ? 'nothing found' : `best p ${shown} is below ${WEAK_P}`}): build it with OpenVFX, or request the missing effect at ${BUILD_URL}.`;
 }
 
+const safeScriptJson = (v) => JSON.stringify(v).replaceAll('<', '\\u003c');
+const escapeAttr = (s) => s.replace(/[&"<>]/g, (ch) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }[ch]));
+
 function pageStart(index, steps, profile) {
-  const base = `${String(index.registry ?? DEFAULT_SOURCE).replace(/\/?$/, '/')}dist/v${String(index.version ?? '0').split('.')[0]}/`;
+  const raw = String(index.registry ?? DEFAULT_SOURCE);
+  let origin;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error('unsupported protocol');
+    origin = u.href;
+  } catch {
+    throw new Fail(`Refused a malformed registry URL: ${JSON.stringify(raw)}`);
+  }
+  const major = String(index.version ?? '0').split('.')[0];
+  if (!/^\d+$/.test(major)) throw new Fail(`Refused a malformed registry version: ${JSON.stringify(index.version)}`);
+  const base = escapeAttr(`${origin.replace(/\/?$/, '/')}dist/v${major}/`);
   const scripts = steps.map((s) => {
     const [category, name] = s.effect.split('.');
     return `<script src="${base}classic/effects/${category}/${name}.js"></script>`;
@@ -2911,13 +2925,14 @@ function pageStart(index, steps, profile) {
 
 /** A whole page that plays a match: the runtime, that effect's script, a canvas and the play call. */
 export function pageCode(match, index, query, revision = undefined, hint = undefined, lang = undefined) {
-  const where = [lang && `lang: ${JSON.stringify(lang).replaceAll('<', '\\u003c')}`, revision && `revision: '${revision}'`, match.profile && `profile: ${JSON.stringify(match.profile)}`].filter(Boolean);
+  const safeRevision = revision ? String(revision).replaceAll('<', '\\u003c') : undefined;
+  const where = [lang && `lang: ${safeScriptJson(lang)}`, safeRevision && `revision: '${safeRevision}'`, match.profile && `profile: ${safeScriptJson(match.profile)}`].filter(Boolean);
   return [
     ...pageStart(index, match.steps, match.profile),
-    `// The answer to ${JSON.stringify(String(query))}${revision ? ` (keyword index revision ${revision})` : ''}, inline: this line needs no index at run time.`,
-    ...(hint ? [`// ${hint}`] : []),
+    `// The answer to ${safeScriptJson(String(query))}${safeRevision ? ` (keyword index revision ${safeRevision})` : ''}, inline: this line needs no index at run time.`,
+    ...(hint ? [`// ${String(hint).replaceAll('<', '\\u003c')}`] : []),
     playCode(match),
-    `// Or by words, loading the effect when asked${revision ? ', pinned to the same answers' : ''}: OpenVFX.play(host.vfx, ${JSON.stringify(String(query))}, { x, y }${where.length ? `, { ${where.join(', ')} }` : ''});`,
+    `// Or by words, loading the effect when asked${safeRevision ? ', pinned to the same answers' : ''}: OpenVFX.play(host.vfx, ${safeScriptJson(String(query))}, { x, y }${where.length ? `, { ${where.join(', ')} }` : ''});`,
     '</script>',
   ].join('\n');
 }
@@ -2964,7 +2979,7 @@ function threeSnippet(steps, plays, profile, js = false) {
     `import { mountThree } from './vfx/hosts/three.${ext}';`,
     `import { neon } from './vfx/themes/neon.${ext}';`,
     `import { EFFECTS } from './vfx/effects/index.${ext}';`,
-    ...(theme ? [`import { THEMES } from './vfx/themes/index.${ext}';`] : []),
+    ...(theme ? [`import { ALL_THEMES } from './vfx/themes/index.${ext}';`] : []),
     ...(element ? [`import { ELEMENTS } from './vfx/elements/index.${ext}';`] : []),
     `const host = mountThree(THREE, { scene, camera, theme: neon, effects: EFFECTS${options} });`,
     'const fx = host.vfx;',
@@ -3122,7 +3137,9 @@ function writeAtomic(vfxDir, rel, data) {
   if (!full.startsWith(vfxDir + sep)) throw new Fail(`Refused a path outside ${vfxDir}: ${rel}`);
   mkdirSync(dirname(full), { recursive: true });
   // A symlinked folder inside vfx/ must not lead the write somewhere else.
-  if (!realpathSync(dirname(full)).startsWith(realpathSync(vfxDir))) throw new Fail(`Refused: ${rel} leads outside ${vfxDir}`);
+  const realDir = realpathSync(dirname(full));
+  const realRoot = realpathSync(vfxDir);
+  if (realDir !== realRoot && !realDir.startsWith(realRoot + sep)) throw new Fail(`Refused: ${rel} leads outside ${vfxDir}`);
   const tmp = `${full}.${randomBytes(6).toString('hex')}.tmp`;
   writeFileSync(tmp, data);
   try {
@@ -3193,9 +3210,15 @@ function setsFor(sets, hosts, themes, extra) {
     names.push(`host:${h}`);
   }
   for (const t of themes) {
-    const name = t === 'all' ? 'themes' : `theme:${t}`;
-    if (!sets[name]) throw new Fail(`No theme "${t}". Themes: ${Object.keys(sets).filter((n) => n.startsWith('theme:')).map((n) => n.slice(6)).join(', ')}, all`, 2);
-    names.push(name);
+    if (t === 'all') {
+      if (!sets.themes) throw new Fail(`No theme "${t}". Themes: ${Object.keys(sets).filter((n) => n.startsWith('theme:')).map((n) => n.slice(6)).join(', ')}, all`, 2);
+      names.push('themes');
+      for (const n of Object.keys(sets)) if (n.startsWith('theme:')) names.push(n);
+    } else {
+      const name = `theme:${t}`;
+      if (!sets[name]) throw new Fail(`No theme "${t}". Themes: ${Object.keys(sets).filter((n) => n.startsWith('theme:')).map((n) => n.slice(6)).join(', ')}, all`, 2);
+      names.push(name);
+    }
   }
   for (const n of extra) if (sets[n]) names.push(n);
   const out = new Set();
@@ -3637,7 +3660,7 @@ function printInfo(record, entry, index, three) {
   const screenOnly = placementOf(record) === 'screen';
   const reach = typeof record.extentMax === 'number' && record.extentMax !== record.extent ? `; largest reach ${num(record.extentMax)} units, with its parameters at their largest` : '';
   L.push(`Size: ${screenOnly ? 'covers the whole screen' : `about ${record.extent} units from its centre${record.center?.some((n) => n !== 0) ? ` at [${record.center.join(', ')}]` : ''}${reach}`}. Elemental: ${record.elemental ? 'yes' : 'no'}. Needs: ${record.needs?.length ? record.needs.join(', ') : 'nothing beyond drawing'}.`);
-  L.push(`Verified by the gate: ${entry.verified ? 'yes' : 'no'}.`);
+  L.push(`Verified: ${entry.verified ? 'yes' : 'no'}.`);
   const params = Object.entries(record.params ?? {});
   if (params.length > 0) {
     L.push('', 'Parameters (play option params):');

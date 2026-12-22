@@ -33,6 +33,8 @@ export default defineEffect({
     prowler: { about: 'A hunched figure slips quickly past a narrow opening.', speed: 1.32, params: { span: 1.83, lean: 0.24, height: 0.82, crossing: 0.63, steps: 3 } },
     manor: { about: 'A broad shadow paces across a long amber picture window.', colors: ['#ffc256', '#ac4934', '#ffedac'], params: { span: 2.85, breadth: 1.21, trim: 0.14, steps: 6 }, speed: 0.84 },
     frost: { about: 'A slim visitor passes close behind icy blue glass.', colors: ['#91dbff', '#505aa7', '#dffcff'], params: { height: 1.04, breadth: 0.81, trim: 0.061, shine: 0.28, lean: 0.01 } },
+    forerunner: { about: 'A tall, slim shadow leans far forward and races across the pane ahead of its unseen owner.', speed: 1.32, params: { height: 1.04, breadth: 0.86, lean: 0.24, crossing: 0.56, steps: 2, shine: 0.26 } },
+    mural: { about: 'A lone walking shadow crosses a bare wall with no lit pane, blind or frame, ready to pass over a mural.', parts: { glass: { off: true }, blind: { off: true }, frame: { off: true }, shadow: { colors: '#6a6678' } } },
   },
   build(fx) {
     const { span, height, breadth, lean, crossing, steps, trim, shine } = fx.p as Record<

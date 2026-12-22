@@ -14,12 +14,14 @@ function rise(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
     const size = (u: number) => k * radius * (0.28 + 0.72 * travel(u) * (1.43 - 0.43 * travel(u))) / 0.69;
     const y = (u: number) => k * height * travel(u);
     const x = (u: number) => k * radius * 0.08 * Math.sin(phase + 3 * u) * travel(u);
+    const z = (u: number) => k * radius * 0.14 * Math.cos(phase + 2.4 * u) * travel(u);
     const turn = (u: number) => phase + spin * (calm ? 0.06 : 1) * u * (1.4 - 0.4 * u) * Math.PI * 2;
     const fade = (u: number) => Math.min(1, u * 11, (1 - u) * 2.6);
     for (const [layer, name] of ['veil', 'rings', 'curls'].entries()) {
       const opacity = [0.32, 0.86, 0.62][layer]!;
       fx.shape(smokeRoll, {
-        name, at, dur: life, size, pos: (u: number) => [x(u), y(u)],
+        name, facing: 'floor', at, dur: life, size,
+        pos: (u: number) => [x(u), y(u), z(u) + (layer - 1) * 0.045 * size(u)],
         color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
         alpha: flat ? 1 : (u) => opacity * fade(u),
         p: {
@@ -69,6 +71,17 @@ export default defineEffect({
     incense: {
       about: 'Two thin rings of lavender incense drift slowly above a censer.',
       colors: ['#b792d6', '#694c91', '#f9d0ef'], speed: 0.73, params: { count: 2, interval: 0.6, width: 0.06, spin: -0.38, roughness: 0.52 },
+    },
+    candleRing: {
+      about: 'Four warm amber halos rise like a ring of candle flames glowing through thick incense.',
+      colors: ['#ffb347', '#b3541e', '#fff2c2'], speed: 0.58, glow: 1.6, intensity: 1.1,
+      params: { count: 4, radius: 1.5, height: 3.8, width: 0.11, tilt: 0.44, spin: 0.28, roughness: 0.86, interval: 0.44 },
+    },
+    wickSpiral: {
+      about: 'Four thin pale curls stack and spiral slowly upward from a candle wick while the wide rings stay off.',
+      colors: ['#e4d3b8', '#8a7058', '#ffdf9a'], speed: 0.8,
+      params: { count: 4, radius: 1.12, height: 4.3, width: 0.07, tilt: 0.3, spin: 1.65, roughness: 0.5, interval: 0.36 },
+      parts: { rings: { off: true } },
     },
   },
   build(fx) { rise(fx, false); },

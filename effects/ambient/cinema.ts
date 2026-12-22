@@ -58,20 +58,27 @@ function scene(fx: Fx<Param>, calm: boolean): void {
   const geo = { f: F, c: C, y0: Y0, turn };
   const standing = { ...geo, lift, hp: HP };
 
-  // ---- The platform, the poles, the riders and the roof, in that order: the roof is last, so it hides the poles' tops.
-  fx.shape(recordPlatform, {
-    name: 'record', size, color: 'secondary', color2: 'primary', color3: 'accent',
-    p: { ...geo, th: (u) => THICK * C(u), grooves: fx.p.grooves, label: fx.p.label },
-  });
+  // ---- The platform, the poles, the riders and the roof, in that order: layered tightly in upright 3D depth so the match cut turns cleanly from side angles.
+  const zUnit = 0.045 * quad;
+  for (const [zStep, rGlow] of [[-1.1, 0], [0, 0.5]] as const) {
+    fx.shape(recordPlatform, {
+      name: 'record', pos: [0, 0, zStep * zUnit], facing: 'upright', size, glow: rGlow,
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      p: { ...geo, th: (u) => THICK * C(u), grooves: fx.p.grooves, label: fx.p.label },
+    });
+  }
   fx.shape(carouselPoles, {
-    name: 'poles', size, color: 'core', color2: 'secondary', p: { ...standing, n: poles },
+    name: 'poles', pos: [0, 0, 0.3 * zUnit], facing: 'upright', size,
+    color: 'core', color2: 'secondary', p: { ...standing, n: poles },
   });
   fx.shape(carouselRiders, {
-    name: 'riders', size, color: 'accent', color2: 'primary',
+    name: 'riders', pos: [0, 0, 0.65 * zUnit], facing: 'upright', size,
+    color: 'accent', color2: 'primary',
     p: { ...standing, n: poles, size: fx.p.riders, bob: calm ? 0 : fx.p.bob },
   });
   fx.shape(carouselRoof, {
-    name: 'roof', size, color: 'primary', color2: 'accent', color3: 'core',
+    name: 'roof', pos: [0, 0, 0.85 * zUnit], facing: 'upright', size,
+    color: 'primary', color2: 'accent', color3: 'core',
     p: { ...standing, ch, label: fx.p.label, panels },
   });
 
@@ -81,15 +88,15 @@ function scene(fx: Fx<Param>, calm: boolean): void {
   const globalU = (lu: number): number => hit + (lu * hitDur) / D;
   const span = quad * PLATFORM * 1.2;
   const pulseSize = [() => span, (lu: number) => span * F(globalU(lu))] as const;
-  const pulsePos = (lu: number): [number, number] => [0, Y0(globalU(lu)) * quad];
+  const pulsePos = (lu: number): [number, number, number] => [0, Y0(globalU(lu)) * quad, 0];
   if (flat) {
     fx.shape(solidRing, {
-      name: 'pulse', at: hit * D, dur: hitDur, size: pulseSize, pos: pulsePos, color: 'accent', color2: 'core', glow: 0,
+      name: 'pulse', at: hit * D, dur: hitDur, facing: 'floor', size: pulseSize, pos: pulsePos, color: 'accent', color2: 'core', glow: 0,
       p: { radius: ramp(0.12, 0.92, ease.outCubic), width: ramp(0.16, 0) },
     });
   } else {
     fx.shape(ring, {
-      name: 'pulse', at: hit * D, dur: hitDur, size: pulseSize, pos: pulsePos, color: 'accent', color2: 'core', glow: 1,
+      name: 'pulse', at: hit * D, dur: hitDur, facing: 'floor', size: pulseSize, pos: pulsePos, color: 'accent', color2: 'core', glow: 1,
       alpha: fall(0.15, ease.out), p: { radius: ramp(0.12, 0.92, ease.outCubic), width: ramp(0.16, 0.05, ease.out) },
     });
   }
@@ -97,6 +104,7 @@ function scene(fx: Fx<Param>, calm: boolean): void {
   fx.sprites({
     name: 'glints', at: downbeat * D, sprite: 'spark', count: glints * k, life: [0.25, 0.5], from: { shape: 'disc', r: quad * PLATFORM * fx.p.label, at: labelAt },
     speed: [2.5, 5.5], drag: 4, size: [0.05, 0.09], aspect: [2.5, 4.5], sizeOver: fall(0.3), color: ['core', 'accent', 'primary'], glow: 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * (0.85 * radius + 1.55 * ease.out(p.u)),
   });
   fx.light({
     name: 'light', at: downbeat * D, dur: 0.5, color: 'accent', intensity: ramp(1.2, 0, ease.out), radius: quad * 1.6,
@@ -110,6 +118,7 @@ function scene(fx: Fx<Param>, calm: boolean): void {
     from: { shape: 'disc', r: quad * PLATFORM * 0.45, at: roofTop }, dir: Math.PI / 2, spread: 1.1, speed: [0.5, 1.1], gravity: -1.2,
     size: [0.05, 0.1], sizeOver: pix ? keys([0, 0.4], [0.2, 1], [1, 0]) : keys([0, 0.1], [0.2, 1], [1, 0.2]),
     alphaOver: soft ? fade03 : undefined, color: ['core', 'primary', 'accent'], glow: 1, wobble: { amp: 0.15, freq: 5 },
+    depthOffset: (p) => (p.r[3] - 0.5) * (0.75 * radius + 0.6 * ease.out(p.u)),
   });
 
   fx.feel({ at: downbeat * D, shake: 0.05 });

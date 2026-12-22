@@ -43,6 +43,8 @@ export default defineEffect({
     const phase = fx.rand.angle();
     const dur = fx.duration;
     const offsets: [number, number][] = [[0, 0], [-1.49, -0.94], [1.49, -0.84], [-1.47, 1.02], [1.4, 1.14], [0, -1.48], [0.1, 1.64]];
+    // The flock flies as a loose wedge in depth: flanks trail behind or swing ahead of the leader.
+    const depths = [0, -0.95, 0.8, 0.62, -0.78, 1.05, -1.12];
     for (let i = 0; i < flock; i++) {
       const [dx, dy] = offsets[i]!;
       const name = i === 0 ? 'leader' : 'flock';
@@ -52,10 +54,14 @@ export default defineEffect({
       const change = (u: number) => soften((u - when + 0.135) / 0.27);
       const beat = (u: number) => calm * Math.sin(shift + 6.283 * beats * (u + 0.85 * Math.max(0, u - when)) * (fx.reduced ? 0.4 : 1));
       const size = (u: number) => base * soften((u - i * 0.009) / 0.14) * soften((0.99 - i * 0.01 - u) / 0.18);
+      const dz = depths[i]!;
+      const yaw = -0.32 * dx / 1.5 + 0.18 * dz;
       fx.shape(shiftingWings, {
         name, dur, size, glow: 0,
+        facing: [Math.sin(yaw), 0.12, Math.cos(yaw)],
         pos: u => [k * (dx * spacing + calm * (0.12 * Math.sin(shift + 5*u) + drift * (u - 0.5))),
-          k * (dy * spacing + calm * travel * (u - 0.5) + 0.07 * beat(u))],
+          k * (dy * spacing + calm * travel * (u - 0.5) + 0.07 * beat(u)),
+          k * spacing * (dz + calm * 0.22 * Math.sin(shift + 3 * u) + 0.05 * beat(u))],
         rot: u => -dx * 0.12 + calm * 0.16 * Math.sin(shift + u * 7),
         color: 'secondary', color2: i > 0 ? 'accent' : 'primary', color3: i > 0 ? 'primary' : 'accent',
         p: { change, beat, breadth, tone: fx.recoloured(name) ? 0.95 : fx.look.backdrop === 'light' ? 0.13 : 0.52 },
@@ -65,6 +71,7 @@ export default defineEffect({
       name: 'scales', sprite: 'shard', count: dust * fx.intensity, at: dur * (turn - 0.06), emit: 0.25,
       from: { shape: 'line', from: [-0.7 * span * k, 0], to: [0.7 * span * k, 0] },
       life: [0.29, 0.55], gravity: 2.6 * calm, speed: [0.45 * calm, 1.45 * calm], drag: 1.9,
+      depthOffset: p => (p.r[3] - 0.5) * 1.1 * span * k * (0.3 + 0.7 * p.u),
       size: [0.046, 0.083], sizeOver: u => (1 - u * u) * soften(u * 7), aspect: 1.45,
       color: ['accent', 'primary', 'secondary'], glow: 0.2,
     });

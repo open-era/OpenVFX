@@ -330,6 +330,22 @@ export default defineEffect({
       colors: ['#ff4757', '#522638', '#ff9f43', '#fff0d6'],
       params: { rowWidth: 3.5, boardHeight: 2.0, wireArch: 1.15, holeGlow: 1.8, sparks: 24 },
     },
+    chargerPort: {
+      about: 'A single charger socket that crackles with sparks at its contact and holds a bright steady blue-white glow, without the breadboard row.',
+      colors: ['#4fb8ff', '#132a4a', '#8be6ff', '#ffffff'],
+      scale: 1.15,
+      glow: 2.2,
+      light: 2,
+      density: 1.3,
+      params: { sweepSpeed: 0.5, rowWidth: 1.6, boardHeight: 0.95, rowCount: 3, holeGlow: 2, sparks: 34, benchDust: 0 },
+      parts: {
+        boardGrid: { size: 0.42 },
+        jumperWire: { off: true },
+        sweepPulse: { offset: [0.412, 0], size: 1.8 },
+        contactSparks: { offset: [0.412, 0], size: 1.9 },
+        light: { offset: [0.412, 0] },
+      },
+    },
   },
   source: 'breadboard-jumper-spark/tie-bar-row-light-sweep',
   build(fx) {

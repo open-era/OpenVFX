@@ -7,13 +7,16 @@ function drive(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], r
   >;
   const n = Math.round(count);
   const size = radius * Math.sqrt(fx.intensity);
+  const lift = 0.92 * size;
   const turn = reduced ? 0 : (u: number) => u;
   const close = { size: keys([0, 1], [0.13, 1.035], [0.61, 0.16], [0.77, 0], [1, 0]) };
-  const common = { size, close, dur: 4 };
-  fx.shape(chaseWheel, {
-    ...common, name: 'wheel', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-    p: { count: n, turn, depth, web },
-  });
+  const common = { size, close, dur: 4, facing: 'upright' as const };
+  for (const zf of [-0.125, -0.095, -0.065, -0.035, -0.005, 0.025]) {
+    fx.shape(chaseWheel, {
+      ...common, pos: [0, lift, zf * size], name: 'wheel', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      p: { count: n, turn, depth, web },
+    });
+  }
   // At high counts, leave enough clearance between neighbouring echoes even at full reach.
   const clearance = 0.605 * Math.sin(Math.PI / n);
   const lamps = {
@@ -22,13 +25,23 @@ function drive(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], r
     chase: Math.round(chase), calm: reduced ? 1 : 0,
   };
   fx.shape(chasePulses, {
-    ...common, name: 'echoes', color: 'secondary', color2: 'accent', glow: 0.62,
+    ...common, pos: [0, lift, -0.16 * size], alpha: 0.45, name: 'echoes', color: 'secondary', color2: 'accent', glow: 0.42,
     p: { ...lamps, echo: 1 },
   });
   fx.shape(chasePulses, {
-    ...common, name: 'rings', color: 'accent', color2: 'core', color3: 'primary', glow: 0.35,
+    ...common, pos: [0, lift, 0.082 * size], name: 'echoes', color: 'secondary', color2: 'accent', glow: 0.62,
+    p: { ...lamps, echo: 1 },
+  });
+  fx.shape(chasePulses, {
+    ...common, pos: [0, lift, -0.145 * size], alpha: 0.55, name: 'rings', color: 'accent', color2: 'core', color3: 'primary', glow: 0.28,
     p: lamps,
   });
+  for (const zf of [0.055, 0.088]) {
+    fx.shape(chasePulses, {
+      ...common, pos: [0, lift, zf * size], name: 'rings', color: 'accent', color2: 'core', color3: 'primary', glow: 0.35,
+      p: lamps,
+    });
+  }
   fx.sound('coin', { volume: 0.32, pitch: 0.72 });
 }
 
@@ -45,8 +58,9 @@ export default defineEffect({
   timing: 'loop',
   duration: 4,
   release: 0.48,
-  extent: 2,
-  extentMax: 2.65,
+  extent: 2.1,
+  extentMax: 2.75,
+  center: [0, 1.85],
   kind: 'lamprow',
   objects: ['wheel'],
   params: {

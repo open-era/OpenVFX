@@ -5,7 +5,7 @@ import { defineShape } from '../core/define.ts';
 export const paperFoldFray = defineShape({
   name: 'paper-fold-fray',
   about: 'A doubled sheet with a dog-ear, broken ruling and a ragged, separating fold.',
-  params: { depth: 0.82, gap: 0.12, front: 0, grain: 1, layer: 0, turn: 0.2 },
+  params: { depth: 0.82, gap: 0.12, front: 0, grain: 1, layer: 0, turn: 0.2, ply: 0 },
   glsl: `vec4 shape(vec2 uv) {
     vec2 q = uv - vec2(0.0, 0.34);
     float t = (q.x + 0.74) / 1.48;
@@ -33,6 +33,8 @@ export const paperFoldFray = defineShape({
       page = mix(page, c1, 0.56 * fillw(-folded - 0.018, 0.035));
       page = mix(page, c2, fillw(-folded, 0.04));
       page = mix(page, c1, 0.36 * stroke(flap, 0.01) * fillw(-folded, 0.05));
+      if (p_ply > 0.5 && p_ply < 1.5) return vec4(inked(under, back * 2.8), fillw(back, 0.15));
+      if (p_ply > 1.5) return vec4(inked(page, face * 2.8), fillw(face, 0.15));
       vec3 paper = mix(under, page, fillw(face, 0.06));
       return vec4(inked(paper, d * 2.8), fillw(d, 0.15));
     }

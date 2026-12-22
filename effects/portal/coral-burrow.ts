@@ -25,37 +25,56 @@ function burrow(fx: Fx<Param>, calm: boolean): void {
   };
   const close = { size: keys([0, 1], [0.16, 1.04], [0.76, 0]) };
 
-  // 1. The living reef the burrow is bored through.
-  fx.shape(coralBurrow, {
-    name: 'reef', size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.12,
-    p: { ...p, layer: 0 },
-  });
-  // 2. The ribbed tunnel lining, its rings carrying bands of light down to the far end.
-  fx.shape(coralBurrow, {
-    name: 'tunnel', size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.32,
-    p: { ...p, layer: 1 },
-  });
-  // 3. The bright aperture at the far end, and in soft styles the light it throws across the mouth.
+  const zScale = (radius / 2.3) * k;
+  const tunnelDepth = 1.05 * zScale;
+
+  // Emit back-to-front so depthWrite-off slices layer like a real receding 3D burrow.
+  // 1. The bright aperture at the far end, and in soft styles the light it throws across the mouth.
   if (fx.look.edge > 0.2) {
     fx.shape(glow, {
-      name: 'opening', size: size * 0.66, close, color: 'primary', color2: 'core', glow: 0.7,
+      name: 'opening', size: size * 0.66, close, pos: [0, 0, -tunnelDepth], facing: [0, 0, 1],
+      color: 'primary', color2: 'core', glow: 0.7,
       alpha: (u: number) => 0.26 + 0.12 * Math.sin(6.2831853 * (phase + u * p.pulse * 0.5)),
     });
   }
   fx.shape(coralBurrow, {
-    name: 'opening', size, close, color: 'core', color2: 'primary', glow: 0.72,
+    name: 'opening', size, close, pos: [0, 0, -tunnelDepth], facing: [0, 0, 1],
+    color: 'core', color2: 'primary', glow: 0.72,
     p: { ...p, layer: 2 },
   });
-  // 4. Glowing bulb polyps clustered round the mouth lip.
+  // 2. Stepped concentric rings of the ribbed tunnel lining receding from the mouth to the far end.
+  const slices = 6;
+  for (let si = 0; si < slices; si++) {
+    const t = si / slices;
+    const dLo = si === 0 ? 0 : Math.max(0, t - 0.08);
+    const dHi = si === slices - 1 ? 1 : Math.min(1, (si + 1) / slices + 0.24);
+    const z = -tunnelDepth * (1 - (si + 0.5) / slices) + 0.02 * zScale;
+    fx.shape(coralBurrow, {
+      name: 'tunnel', size, close, pos: [0, 0, z], facing: [0, 0, 1],
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.32,
+      p: { ...p, layer: 1, dLo, dHi },
+    });
+  }
+  // 3. The living reef slab the burrow is bored through (3 stacked slices for rock thickness).
+  const reefZ = [-0.24, -0.09, 0.06];
+  for (const rz of reefZ) {
+    fx.shape(coralBurrow, {
+      name: 'reef', size, close, pos: [0, 0, rz * zScale], facing: [0, 0, 1],
+      color: 'secondary', color2: 'primary', color3: 'accent', glow: 0.12,
+      p: { ...p, layer: 0 },
+    });
+  }
+  // 4. Glowing bulb polyps proud round the mouth lip.
   fx.shape(coralBurrow, {
-    name: 'bulbs', size, close, color: 'accent', color2: 'core', color3: 'primary', glow: 0.6,
+    name: 'bulbs', size, close, pos: [0, 0, 0.16 * zScale], facing: [0, 0, 1],
+    color: 'accent', color2: 'core', color3: 'primary', glow: 0.6,
     p: { ...p, layer: 3 },
   });
   fx.light({
     name: 'opening', color: 'primary', radius: radius * 2.4,
     intensity: (u: number) => 0.75 + 0.2 * Math.sin(6.2831853 * (phase + u * p.pulse * 0.5)),
   });
-  // 5. Luminous plankton motes spiralling from the lip into the burrow.
+  // 5. Luminous plankton motes spiralling from in front of the lip down into the burrow.
   fx.sprites({
     name: 'motes', sprite: 'mote', rate: count * fx.intensity,
     life: [0.75, 1.5], from: { shape: 'ring', r: size * MOUTH * 1.14 }, dir: Math.PI / 2, spread: 1.5,
@@ -63,6 +82,7 @@ function burrow(fx: Fx<Param>, calm: boolean): void {
     size: [radius * 0.028, radius * 0.062], sizeOver: ramp(0.7, 1.08, ease.out),
     orbit: calm ? [0.1 * spin, 0.24 * spin] : [0.55 * spin, 0.95 * spin],
     pull: { to: [0, 0], over: (u: number) => (calm ? u * 0.75 : u ** 1.15) },
+    depthOffset: (pt) => (0.28 - 1.24 * pt.u) * zScale,
     color: ['core', 'accent', 'primary'], alphaOver: fade(0.1, 0.38), glow: 0.95,
     close: { size: keys([0, 1], [0.35, 0]) },
   });

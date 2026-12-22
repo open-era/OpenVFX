@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, keys, lerp, pulse, Rng, TAU } from '../../core/index.ts';
-import type { Fx, Pen, Role, SimIo, Vec2 } from '../../core/index.ts';
+import type { Fx, Pen, Role, SimIo, Vec3 } from '../../core/index.ts';
 import { progressFill, progressFlash, progressHead, progressTrack } from '../../shapes/progress-fill.ts';
 
 type Params = 'length' | 'shape' | 'thickness' | 'headGlow' | 'sparkles' | 'ticks' | 'sheen' | 'response';
@@ -15,6 +15,24 @@ const FULL_AT = 0.7;
 const FLASH_END = 0.86;
 /** Starting fill of the seamless demo cycle (matches u = 0 and u = 1 with zero slope). */
 const BASE_FILL = 0.08;
+
+/** Unit facing normal for the upright gauge panel (right, up, toward the viewer). */
+function gaugeNormal(x: number, y: number, z: number): [number, number, number] {
+  const l = Math.hypot(x, y, z);
+  return [x / l, y / l, z / l];
+}
+
+// 3D-first: the gauge hangs in space as a lit upright panel turned about a fifth of a turn off-axis
+// and leaning back a little, its parts stacked at distinct depths along the panel normal: the track
+// recess at the back, the fill band standing proud of it, the leading bead hovering furthest forward
+// and the completion wave riding out in depth. The 2D view ignores z and facing and draws the same
+// x, y, size, colour and timing.
+const GAUGE_FACE = gaugeNormal(-0.24, 0.10, 0.96);
+const TRACK_Z = -0.02;
+const FILL_Z = 0.03;
+const HEAD_Z = 0.09;
+const FLASH_Z = 0.035;
+const FLASH_LIFT = 0.06;
 
 interface Sparkle {
   x: number;
@@ -154,6 +172,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(progressTrack, {
     name: 'track',
     size: [trackHw, trackHh],
+    pos: [0, 0, TRACK_Z], facing: GAUGE_FACE,
     color: 'secondary', color2: 'primary', color3: 'accent', glow: trackGlow,
     p: { mode, len: geomLen, thick: halfThick, ticks, rim: (u) => 0.24 + 0.05 * trackBreath(u) },
     close: closeGeom,
@@ -165,6 +184,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(progressFill, {
     name: 'fill',
     size: [trackHw, trackHh],
+    pos: [0, 0, FILL_Z], facing: GAUGE_FACE,
     color: 'primary', color2: 'secondary', color3: 'accent', glow: fillGlow,
     p: {
       mode, len: geomLen, thick: fillThick, sheen,
@@ -179,10 +199,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 3. Head: bright leading-edge bead with a 4-point diamond glint and scalable head glow.
   const headTrack = makeTracker(response);
-  const headPos = (u: number): Vec2 => {
-    const { fill } = headTrack(u, fx.input('progress', -1));
+  const headPos = (u: number): Vec3 => {
+    const { fill, flash } = headTrack(u, fx.input('progress', -1));
     const pose = tipPose(fill, isRing, halfLen, ringR);
-    return [pose.x, pose.y];
+    const push = flash > 0 ? 0.04 * Math.sin(flash * Math.PI) : 0;
+    return [pose.x, pose.y, HEAD_Z + push];
   };
   const headSize = (u: number): number => {
     const { fill, flash } = headTrack(u, fx.input('progress', -1));
@@ -193,6 +214,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   fx.shape(progressHead, {
     name: 'head', pos: headPos, size: headSize,
+    facing: GAUGE_FACE,
     color: 'accent', color2: 'core', color3: 'primary', glow: flat ? 0 : 0.95,
     p: {
       glint: (pix ? 0.34 : 0.38) + 0.14 * clamp01(headGlow / 1.8),
@@ -247,7 +269,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
           const life = burst ? rng.range(0.22, 0.34) : rng.range(0.2, 0.36);
           const size = rng.range(0.042, 0.072) * (0.85 + 0.15 * clamp01(headGlow / 1.5));
           const role = roles[rng.int(roles.length)] ?? 'accent';
-          s.sparkleList.push({ x: sx, y: sy, vx, vy, age: 0, life, size, r: rng.next(), role });
+          const r = rng.next();
+          s.sparkleList.push({ x: sx, y: sy, vx, vy, age: 0, life, size, r, role });
         };
 
         // Shed sparkles while moving; emit a crisp micro-burst the instant progress hits full.
@@ -325,6 +348,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(progressFlash, {
     name: 'flash',
     size: [flashHw, flashHh],
+    pos: (u: number): Vec3 => {
+      const fl = flashTrack(u, fx.input('progress', -1)).flash;
+      const lift = fl > 0 && fl < 1 ? FLASH_LIFT * ease.outCubic(fl) : 0;
+      return [0, 0, FLASH_Z + lift];
+    },
+    facing: GAUGE_FACE,
     color: 'accent', color2: 'core', color3: 'primary', glow: flat ? 0 : 0.95,
     alpha: (u) => {
       const fl = flashTrack(u, fx.input('progress', -1)).flash;

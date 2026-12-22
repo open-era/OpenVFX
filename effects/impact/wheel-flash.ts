@@ -9,14 +9,18 @@ function strike(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
   const turn = calm ? 0 : spin;
   const angle = (u: number) => sweep * (calm ? 0.1 : 1) * ease.outCubic(u);
   const envelope = keys([0, 0.93], [0.08, 1.04], [0.22, 1], [0.62, 1], [0.89, 0.38], [1, 0]);
-  fx.shape(struckWheel, {
-    name: 'wheel', dur: 0.64, size: u => 1.08 * r * envelope(u),
-    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-    p: {
-      spokes: Math.round(spokes), spoke, band, turn: u => start + turn * ease.outCubic(u),
-      glint: fall(0.07), bearing: u => angle(Math.min(1, u * 0.64 / duration)),
-    },
-  });
+  // Stack tight upright wheel slices in Z so the spoked wheel reads as a solid 3D rim and hub.
+  for (const z of [-0.09, -0.06, -0.03, 0, 0.03, 0.06, 0.09]) {
+    fx.shape(struckWheel, {
+      name: 'wheel', facing: 'upright', pos: u => [0, 0, z * r * envelope(u)],
+      dur: 0.64, size: u => 1.08 * r * envelope(u),
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      p: {
+        spokes: Math.round(spokes), spoke, band, turn: u => start + turn * ease.outCubic(u),
+        glint: fall(0.07), bearing: u => angle(Math.min(1, u * 0.64 / duration)),
+      },
+    });
+  }
 
   // Reflected light forks along the two shoulders of the rim after contact.
   for (const side of [-1, 1]) {
@@ -25,17 +29,19 @@ function strike(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
       width: u => band * r * 0.73 * (1 - u * u), taper: s => Math.sin(s * Math.PI) ** 0.6,
       path(s, u) {
         const a = angle(u) + side * (0.16 + (calm ? 0.7 : 2.35) * ease.outCubic(u)) * (s + u * (1 - s));
-        const dist = r * (1 - 0.38 * band) * envelope(u * 0.39 / 0.64);
-        return [Math.cos(a) * dist, Math.sin(a) * dist];
+        const scale = envelope(u * 0.39 / 0.64);
+        const dist = r * (1 - 0.38 * band) * scale;
+        return [Math.cos(a) * dist, Math.sin(a) * dist, 0.1 * r * scale];
       },
     });
   }
 
-  // Cut wedges of light, not falling debris: the tails chase the tips.
+  // Cut wedges of light fan out in a 3D cone from the contact face.
   const n = Math.max(2, Math.round(count * fx.intensity));
   for (let i = 0; i < n; i++) {
     const a = ((i + fx.rand.range(0, 1) * 0.65) / n - 0.5) * 3.45;
     const dx = Math.cos(a), dy = Math.sin(a);
+    const dz = (i % 2 ? 1 : -1) * (0.35 + 0.45 * fx.rand.range(0, 1));
     const length = k * reach * (0.52 + 0.48 * fx.rand.range(0, 1)) * (calm ? 0.36 : 1);
     const width = k * (0.11 + 0.095 * fx.rand.range(0, 1));
     fx.ribbon({
@@ -44,7 +50,7 @@ function strike(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
       glow: 0.9, width: u => width * (1 - u * u), taper: s => 1 - Math.abs(2 * s - 1),
       path(s, u) {
         const d = length * ((1 - s) * u * u + s * ease.outCubic(u));
-        return [r * (1 - 0.4 * band) + dx * d, dy * d];
+        return [r * (1 - 0.4 * band) + dx * d, dy * d, dz * d];
       },
     });
   }
@@ -53,7 +59,8 @@ function strike(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
   const peak = keys([0, 0.43], [0.14, 1], [0.36, 0.74], [0.65, 0.34], [1, 0]);
   const offset = (u: number) => r * (1 - 0.4 * band) * envelope(u * duration / 0.64) / half;
   fx.shape(axleStar, {
-    name: 'flash', dur: duration, size: half, color: 'core', color2: 'accent', color3: 'primary', glow: 0.72,
+    name: 'flash', facing: 'upright', pos: u => [0, 0, 0.108 * r * envelope(u * duration / 0.64)],
+    dur: duration, size: half, color: 'core', color2: 'accent', color3: 'primary', glow: 0.72,
     p: {
       x: u => offset(u) * Math.cos(angle(u)), y: u => offset(u) * Math.sin(angle(u)),
       tilt: u => 0.19 + angle(u) * 0.45 + (calm ? 0 : 0.5 * u), soft: fx.look.edge,

@@ -11,7 +11,7 @@ import { defineShape } from '../core/define.ts';
 export const paintDrips = defineShape({
   name: 'paint-drips',
   about: 'Several threads of paint that fall from the top, swell into a bead at the bottom, then let go and start again.',
-  params: { count: 5, cycles: 2, thread: 0.05, bead: 0.12, reach: 1, flip: 1, top: 0.85, bottom: 0.85 },
+  params: { count: 5, cycles: 2, thread: 0.05, bead: 0.12, reach: 1, flip: 1, top: 0.85, bottom: 0.85, slot: -1, slots: 1 },
   glsl: `vec4 shape(vec2 uv) {
   vec2 P = vec2(uv.x * SIZE.x, uv.y * SIZE.y * p_flip);
   float yTop = SIZE.y * p_top;
@@ -20,7 +20,9 @@ export const paintDrips = defineShape({
   float pick = 0.0;
   for (int i = 0; i < 8; i++) {
     float fi = float(i);
-    float on = step(fi + 0.5, p_count);
+    float rem = fi - p_slots * floor((fi + 0.25) / p_slots);
+    float inSlot = p_slot < 0.0 ? 1.0 : step(abs(rem - p_slot), 0.25);
+    float on = step(fi + 0.5, p_count) * inSlot;
     float h = hash21(vec2(fi, 5.0));
     float cell = 2.0 * SIZE.x * 0.86 / max(p_count, 1.0);
     float xi = (-SIZE.x * 0.86) + cell * (fi + 0.5) + (h - 0.5) * cell * 0.3;

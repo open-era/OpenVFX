@@ -11,19 +11,42 @@ const buildSpiral = (calm: boolean) => function build(fx: Fx) {
     const angle = Math.PI * 2 * u;
     return start + (calm ? 0.075 * Math.sin(angle) : angle + surge * Math.sin(angle));
   };
+  const size = radius * Math.sqrt(fx.intensity);
+  const scale = size / 2.2;
   const close = { size: keys([0, 1], [0.17, 0.94], [0.55, 0.37], [0.78, 0], [1, 0]) };
-  const common = { size: radius * Math.sqrt(fx.intensity), dur: duration, close };
+  const common = { size, dur: duration, close, facing: 'upright' as const };
   const coil = { phase, turns, width };
+  // Recess the rotating coil behind multi-layer louvers so the grille and vortex separate strongly at 45°.
   fx.shape(slattedSpiral, {
-    ...common, name: 'spiral', color: 'primary', color2: 'accent', color3: 'secondary',
+    ...common, name: 'spiral', pos: [0, 0, -0.58 * scale], color: 'primary', color2: 'accent', color3: 'secondary',
     glow: 0.36, p: { ...coil, pass: 0 },
   });
-  fx.shape(slattedSpiral, {
-    ...common, name: 'filament', color: 'core', color2: 'primary', glow: 0.69,
-    p: { ...coil, pass: 1 },
+  fx.ribbon({
+    name: 'spiral', dur: duration, segments: 64,
+    path: (s, u) => {
+      const r = 0.82 * s * size;
+      const a = s * turns * Math.PI * 2 + phase(u);
+      return [Math.cos(a) * r, Math.sin(a) * r, (-0.28 - 0.36 * s) * scale];
+    },
+    width: width * size * 0.55,
+    taper: (s) => 1 - 0.58 * Math.max(0, Math.min(1, (s - 0.56) / 0.3)),
+    color: ['core', 'primary', 'accent'],
+    alpha: fx.look.solid > 0 ? 1 : 0.85,
+    glow: 0.45,
+    close: { size: close.size, alpha: close.size },
   });
   fx.shape(slattedSpiral, {
-    ...common, name: 'slats', color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+    ...common, name: 'filament', pos: [0, 0, -0.4 * scale], color: 'core', color2: 'primary', glow: 0.69,
+    p: { ...coil, pass: 1 },
+  });
+  for (const [z, yShift] of [[0.24, -0.024], [0.32, -0.016], [0.4, -0.008]] as const) {
+    fx.shape(slattedSpiral, {
+      ...common, name: 'slats', pos: [0, yShift * scale, z * scale], color: 'secondary', color2: 'secondary', color3: 'accent', glow: 0,
+      p: { ...coil, pass: 2, count: 2 * Math.round(count), cover, gleam },
+    });
+  }
+  fx.shape(slattedSpiral, {
+    ...common, name: 'slats', pos: [0, 0, 0.48 * scale], color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     p: { ...coil, pass: 2, count: 2 * Math.round(count), cover, gleam },
   });
   fx.sound('chime', { volume: 0.16 });

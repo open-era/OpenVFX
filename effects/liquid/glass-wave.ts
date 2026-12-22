@@ -416,6 +416,20 @@ export default defineEffect({
       params: { glassSize: 0.8, waveHeight: 1.4, sloshSpeed: 1.25, fillLevel: 0.62 },
       parts: { caustic: { off: true } },
     },
+    glowingPotion: {
+      about: 'A luminous violet potion sloshing in a brimming glass, backlit by a strong magical caustic glow with bright bubbles and a sparkling crest.',
+      colors: ['#a03cff', '#2c0a63', '#ff7ae0', '#f6e9ff'],
+      params: { fillLevel: 0.72, waveHeight: 1.35, sloshSpeed: 1.25, causticGlow: 1.75, bubbles: 30, droplets: 18, crestFoam: 0.95 },
+    },
+    copperPan: {
+      about: 'A shallow pour of clear water sloshes briskly in a warm copper pan, its turned-up surface throwing a bright foam crest and warm copper caustics.',
+      colors: ['#2a9ac4', '#0a3d57', '#86e4f0', '#f2fdff'],
+      params: { fillLevel: 0.25, waveHeight: 1.3, sloshSpeed: 1.25, droplets: 16, bubbles: 0, crestFoam: 0.8, causticGlow: 1.15, glassSize: 1.1 },
+      parts: {
+        glass: { colors: ['#a64e22', '#de7838', '#ffc98f'] },
+        caustic: { colors: ['#b8581c', '#ff9640', '#ffdcae'] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, keys, pulse, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 import { abilityFrame, abilityGlints, abilityPulse, abilityTrace } from '../../shapes/ui-ability-ready-pulse.ts';
 
 type Params =
@@ -22,6 +22,32 @@ const RELEASE = 0.55;
 // Ratio of the frame half-size inside the standing quad, leaving generous room so outer glow and corner glints never clip.
 const FRAME_IN_QUAD = 0.54;
 const UP = Math.PI / 2;
+const LIFT = 1.35;
+const AWAY = (2 - Math.sqrt(3)) * LIFT;
+
+/** Point along a closed rounded-square perimeter at s in [0, 1] (works down to cornerRadius = 0). */
+function roundedSquarePt(h: number, cr: number, s: number): Vec2 {
+  const r = Math.min(cr, h * 0.96);
+  const seg = Math.max(0, 2 * (h - r));
+  const arc = 0.5 * Math.PI * r;
+  const side = seg + arc;
+  const p = ((s % 1) + 1) % 1 * (4 * side);
+  const q = Math.floor(p / side);
+  const d = p - q * side;
+  const e = h - r;
+  let x = 0, y = 0;
+  if (d < seg) {
+    const t = d - seg * 0.5;
+    x = e + r; y = t;
+  } else {
+    const a = ((d - seg) / Math.max(1e-6, arc)) * (Math.PI * 0.5);
+    x = e + Math.cos(a) * r; y = e + Math.sin(a) * r;
+  }
+  if (q === 1) return [-y, x];
+  if (q === 2) return [-x, -y];
+  if (q === 3) return [y, -x];
+  return [x, y];
+}
 
 /** Closing size multiplier over the release (0 at stop, 1 at end): a brief pop, then a crisp collapse shut. */
 function closeScale(e: number): number {
@@ -71,12 +97,35 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const frameBevel = (u: number): number =>
     baseW * (0.4 + 0.55 * glowStr) * (0.55 + 0.65 * breathCurve(u));
 
+  const planeZ = -AWAY;
+  const frameDepth = (z: number) => [0, LIFT, planeZ + z] as Vec3;
+  const rimLoopW = 0.056 * rimMul * (flat ? 1.1 : 1);
+  const bezelZ = [-0.14, -0.28, -0.42] as const;
+
+  // ---- 3D extruded bezel tunnel behind the glowing frame (batched into one ribbon item per phase).
+  for (const [k, bz] of bezelZ.entries()) {
+    const gain = [0.46, 0.3, 0.18][k]!;
+    fx.ribbon({
+      name: 'frame', loop: false, dur: OPEN, segments: 32,
+      path: (s, u) => {
+        const sc = 0.58 + 0.42 * ease.outBack(u);
+        const [lx, ly] = roundedSquarePt(half * sc, half * fx.p.cornerRadius * sc, s);
+        return [lx, LIFT + ly, planeZ + bz * sc];
+      },
+      width: () => rimLoopW, taper: () => 1,
+      color: 'primary', glow: 0.52,
+      alpha: u => gain * (u < 1 ? (flat ? 1 : ease.out(Math.min(1, u / 0.35))) : 0),
+    });
+  }
+
   // ---- Opening (0..OPEN): the square frame snaps cleanly into ready state and hands off seamlessly at OPEN.
   const introSize = (u: number): number => frameQuad * (0.58 + 0.42 * ease.outBack(u));
   fx.shape(abilityFrame, {
     name: 'frame',
     loop: false,
     dur: OPEN,
+    pos: frameDepth(0),
+    facing: 'upright',
     size: introSize,
     color: 'primary',
     color2: 'secondary',
@@ -93,10 +142,28 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
+  for (const [k, bz] of bezelZ.entries()) {
+    const gain = [0.46, 0.3, 0.18][k]!;
+    fx.ribbon({
+      name: 'frame', at: OPEN, segments: 32,
+      path: (s, u) => {
+        const hNow = half * (1 + (calm ? 0.012 : 0.032) * breathCurve(u));
+        const [lx, ly] = roundedSquarePt(hNow, half * fx.p.cornerRadius, s);
+        return [lx, LIFT + ly, planeZ + bz];
+      },
+      width: u => rimLoopW * (0.9 + 0.25 * breathCurve(u)), taper: () => 1,
+      color: 'primary', glow: 0.52,
+      alpha: u => gain * (0.72 + 0.28 * breathCurve(u)),
+      close: { size: closeScale, alpha: keys([0, 1], [0.22, 0]) },
+    });
+  }
+
   // ---- Standing frame: luminous rounded-square rim that breathes steadily with each cycle.
   fx.shape(abilityFrame, {
     name: 'frame',
     at: OPEN,
+    pos: frameDepth(0),
+    facing: 'upright',
     size: frameQuad,
     color: 'primary',
     color2: 'secondary',
@@ -119,6 +186,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(abilityTrace, {
     name: 'trace',
     at: OPEN,
+    pos: frameDepth(0.08),
+    facing: 'upright',
     size: frameQuad,
     color: 'accent',
     color2: 'core',
@@ -151,6 +220,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     loop: false,
     at: OPEN * 0.55,
     dur: Math.min(0.5, breathDur * 0.72),
+    pos: (u): Vec3 => [0, LIFT, planeZ - 0.1 + 0.36 * ease.outCubic(u)],
+    facing: 'upright',
     size: pulseQuad,
     color: 'secondary',
     color2: 'core',
@@ -169,6 +240,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'pulse',
     at: OPEN,
     dur: breathDur,
+    pos: (u): Vec3 => [0, LIFT, planeZ + (calm ? -0.1 : -0.12 + 0.42 * ease.outCubic(Math.min(1, u / 0.86)))],
+    facing: 'upright',
     size: pulseQuad,
     color: 'secondary',
     color2: 'core',
@@ -205,6 +278,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(abilityGlints, {
     name: 'glints',
     at: OPEN,
+    pos: frameDepth(0.16),
+    facing: 'upright',
     size: frameQuad,
     color: 'accent',
     color2: 'core',
@@ -233,10 +308,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const sparkAlphaOver = pix ? undefined : fade(0.08, 0.35);
   const edgeR = half * 1.04;
   const edges: readonly { from: Vec2; to: Vec2; dir: number }[] = [
-    { from: [-edgeR, edgeR], to: [edgeR, edgeR], dir: UP },
-    { from: [edgeR, -edgeR], to: [edgeR, edgeR], dir: 0 },
-    { from: [-edgeR, -edgeR], to: [edgeR, -edgeR], dir: -UP },
-    { from: [-edgeR, -edgeR], to: [-edgeR, edgeR], dir: Math.PI },
+    { from: [-edgeR, LIFT + edgeR], to: [edgeR, LIFT + edgeR], dir: UP },
+    { from: [edgeR, LIFT - edgeR], to: [edgeR, LIFT + edgeR], dir: 0 },
+    { from: [-edgeR, LIFT - edgeR], to: [edgeR, LIFT - edgeR], dir: -UP },
+    { from: [-edgeR, LIFT - edgeR], to: [-edgeR, LIFT + edgeR], dir: Math.PI },
   ];
 
   // Opening unlock spark shimmer from the outer corners/perimeter.
@@ -247,7 +322,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     count: fx.p.sparks > 0 ? Math.max(4, Math.round(fx.p.sparks * 0.55 * k)) : 0,
     emit: 0.08,
     life: [0.22, 0.34],
-    from: { shape: 'ring', r: half * 1.12 },
+    from: { shape: 'ring', r: half * 1.12, at: [0, LIFT] },
     speed: [0.85, 1.65],
     gravity: -1.4,
     drag: 2.2,
@@ -258,6 +333,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: sparkAlphaOver,
     color: ['core', 'accent', 'secondary'],
     glow: 0.95,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.52,
   });
 
   // Standing ember sparks lifting off each of the four outer edges with real buoyant gravity.
@@ -280,6 +356,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: sparkAlphaOver,
       color: ['core', 'accent', 'secondary'],
       glow: 0.95,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.52,
       close: { size: keys([0, 1], [0.28, 0]) },
     });
   }
@@ -299,6 +376,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'pulse',
     when: 'stop',
     dur: RELEASE * 0.62,
+    pos: (u): Vec3 => [0, LIFT, planeZ - 0.1 + 0.42 * ease.outCubic(u)],
+    facing: 'upright',
     size: pulseQuad,
     color: 'secondary',
     color2: 'core',
@@ -319,7 +398,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     count: fx.p.sparks > 0 ? Math.max(4, Math.round(fx.p.sparks * 0.45 * k)) : 0,
     emit: 0.08,
     life: [0.18, 0.28],
-    from: { shape: 'ring', r: half * 1.1 },
+    from: { shape: 'ring', r: half * 1.1, at: [0, LIFT] },
     speed: [1.0, 1.85],
     gravity: -1.5,
     drag: 2.0,
@@ -330,6 +409,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: pix ? undefined : fade(0.05, 0.25),
     color: ['core', 'accent', 'secondary'],
     glow: 0.95,
+    depthOffset: (p) => (p.r[3] - 0.5) * 0.52,
   });
 
   // ---- Tactile UI feel and audio cues.
@@ -343,6 +423,8 @@ export default defineEffect({
   id: 'ui.ability-ready-pulse',
   title: 'Ability Ready Pulse',
   category: 'ui',
+  kind: 'rim',
+  objects: ['frame'],
   use: 'An ability slot is off cooldown and ready to activate: place it centred on the square ability icon and stop it when the ability is used.',
   find: {
     en: ['ability ready', 'cooldown ready', 'skill ready', 'icon glow', 'ui pulse', 'frame breath', 'hotbar ready', 'ultimate ready'],
@@ -353,6 +435,7 @@ export default defineEffect({
   duration: PERIOD,
   release: RELEASE,
   attack: OPEN,
+  center: [0, LIFT],
   extent: 2.0,
   extentMax: 3.5,
   elemental: true,
@@ -434,6 +517,12 @@ export default defineEffect({
       about: 'An urgent crimson-orange readiness border with rapid triple breaths, sharp square corners and bold wide pulses.',
       colors: ['#ff3b30', '#ff9500', '#ffe066'],
       params: { breathCount: 3, cornerRadius: 0, rimWidth: 1.65, pulseReach: 0.68, sparks: 20 },
+    },
+    rapid: {
+      about: 'A quick electric-green ready frame whose border pulses at a fast, insistent rhythm, for a button that should feel faster.',
+      colors: ['#5dffb0', '#00c896', '#eafff5'],
+      speed: 1.7,
+      params: { breathCount: 3, rimWidth: 1.2, pulseReach: 0.5, glowStrength: 1.2, sparks: 16 },
     },
   },
   build(fx) {

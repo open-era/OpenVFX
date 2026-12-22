@@ -40,12 +40,28 @@ export default defineEffect({
     const settle = keys([0, 0], [0.08, 0.9], [0.14, calm ? 1 : 1.05], [0.22, 1], [0.78, 1], [0.84, 0.94], [0.94, 0]);
     const size = (u: number) => scale * settle(u);
     const turn = (u: number) => -turns * (calm ? 0.53 : 2 * Math.PI) * (1 - ease.out(Math.min(1, u / 0.82)));
+    for (const [z, s] of [[-0.16, 0.92], [-0.105, 0.96], [-0.052, 0.985]] as const) {
+      fx.shape(gelatoCup, {
+        name: 'cup', size: u => size(u) * s, dur: fx.duration, facing: 'upright',
+        pos: u => [0, 0, z * size(u)],
+        color: 'secondary', color2: 'secondary', color3: 'primary',
+        p: { turn, depth }, glow: 0,
+      });
+    }
     fx.shape(gelatoCup, {
-      name: 'cup', size, dur: fx.duration, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'cup', size, dur: fx.duration, facing: 'upright', color: 'secondary', color2: 'primary', color3: 'accent',
       p: { turn, depth },
     });
+    for (const [z, s] of [[-0.16, 0.92], [-0.105, 0.96], [-0.052, 0.985]] as const) {
+      fx.shape(gelatoDome, {
+        name: 'scoop', size: u => size(u) * s, dur: fx.duration, facing: 'upright',
+        pos: u => [0, 0, z * size(u)],
+        color: 'primary', color2: 'secondary', color3: 'primary',
+        p: { turn, crown, folds, chips: Math.round(chips), phase }, glow: 0,
+      });
+    }
     fx.shape(gelatoDome, {
-      name: 'scoop', size, dur: fx.duration, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'scoop', size, dur: fx.duration, facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent',
       p: { turn, crown, folds, chips: Math.round(chips), phase },
     });
 
@@ -57,11 +73,15 @@ export default defineEffect({
       const start = 0.065 + 0.56 * t;
       const x = (i % 2 === 0 ? -1 : 1) * fx.rand.range(0.33, 0.6);
       const y = (0.235 + Math.sqrt(0.65 ** 2 - x*x) * fx.rand.range(0.67, 1.03)) * crown - 0.11;
+      const zRim = 0.04 + 0.045 * Math.sqrt(Math.max(0.05, 1 - (x / 0.65) ** 2));
       const ray = gleam * (calm ? 0.69 : 1) * (i % 2 === 0 ? 1 : 0.76);
       const pulse = (u: number) => Math.sin(Math.PI*u) * size(start + life*u);
       fx.shape(gelatoStar, {
         name: 'glints', at: start * fx.duration, dur: life * fx.duration,
-        pos: u => [(x + (calm ? 0.02 : 0.18)*(u-0.5))*size(start + life*u), y*size(start + life*u)],
+        pos: u => {
+          const sz = size(start + life * u);
+          return [(x + (calm ? 0.02 : 0.18)*(u-0.5))*sz, y*sz, zRim*sz];
+        },
         size: u => ray * pulse(u), rot: u => (u-0.5)*(calm ? 0.05 : 0.62),
         color: fx.recoloured('glints', true) ? 'primary' : 'core', color2: 'secondary', glow: 0.35,
       });

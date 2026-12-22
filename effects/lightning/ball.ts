@@ -315,7 +315,7 @@ export default defineEffect({
   category: 'lightning',
   use: 'A drifting or flying sphere of crackling lightning with restless lashing tendrils; move it with the projectile or hazard and stop it to burst in a flash of arcs.',
   find: {
-    en: ['ball lightning', 'lightning orb', 'electric sphere', 'plasma ball', 'spark orb', 'shock orb', 'tesla ball', 'thunder orb'],
+    en: ['ball lightning', 'lightning orb', 'electric sphere', 'plasma ball', 'spark orb', 'shock orb', 'spark coil ball', 'thunder orb'],
     zh: ['球状闪电', '雷球', '电球', '闪电球', '雷电球', '等离子球'],
   },
   events: [],

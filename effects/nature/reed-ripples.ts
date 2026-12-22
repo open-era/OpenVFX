@@ -128,6 +128,17 @@ export default defineEffect({
       about: 'A wide pool of lavender ripples surrounds a low tuft of silver reeds.',
       colors: ['#aaadff', '#534399', '#75e6e2', '#f7faff'], params: { count: 4, depth: 0.49, height: 1.6, radius: 2.45 },
     },
+    heronSplash: {
+      about: 'Gentle pale rings repeat outward around the cattails while the surrounding stems stir only softly.',
+      colors: ['#8fe6bd', '#236b58', '#e8fff4', '#fff9e8'],
+      params: { count: 4, radius: 2.3, depth: 0.31, width: 0.052, height: 2.3, spread: 1.14, sway: 0.085, beats: 3, line: 0.46 },
+    },
+    darkReedRing: {
+      about: 'A dark circle of reeds and ripples edged with a warm lit rim, for a shadowed night marsh.',
+      colors: ['#141c2e', '#1f2a44', '#ffab3d', '#ffd27a'],
+      glow: 1.3,
+      params: { count: 4, radius: 2.35, depth: 0.42, width: 0.07, height: 2.02, spread: 1.32, sway: 0.085, beats: 2, line: 0.72 },
+    },
   },
   build(fx) { marsh(fx, false); },
   reduced(fx) { marsh(fx, true); },

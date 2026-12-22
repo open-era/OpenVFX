@@ -29,6 +29,7 @@ export default defineEffect({
     cedar: { about: 'Broad reddish bark tumbles onto coarse grey stones.', colors: ['#cd6536', '#643023', '#ffbd69', '#ffe2a7'], parts: { gravel: { colors: ['#a2a6ab', '#515363', '#dcdacf'] } }, params: { size: 0.25, count: 9, stones: 9, fallTime: 0.94 } },
     planeShavings: { about: 'A narrow spill of pale thin shavings rocks slowly from side to side.', colors: ['#e0a863', '#8e6138', '#ffe1a3', '#fff2de'], params: { spread: 0.62, size: 0.15, flutter: 1.45, fallTime: 1.52, fines: 12 } },
     sawmill: { about: 'A wide shower of tiny offcuts and fine splinters sifts down onto small grit.', params: { spread: 1.29, count: 25, size: 0.13, fines: 55, stones: 20, flutter: 0.62 }, speed: 1.18 },
+    twigBite: { about: 'Small fresh-green and bark-brown twig bits snap off quickly and drop onto mossy gravel after a bite.', colors: ['#b2d25a', '#6a4f32', '#dce897', '#f7f0d4'], parts: { gravel: { colors: ['#9a9f88', '#5a5846', '#c6c4a6'] } }, params: { count: 14, size: 0.15, height: 1.62, spread: 0.85, flutter: 0.6, fallTime: 0.9, stones: 14, fines: 22 }, speed: 1.04 },
   },
   build(fx) {
     const { count, size, height, spread, flutter, fallTime, stones, fines } = fx.p as Record<

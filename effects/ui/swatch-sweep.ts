@@ -19,9 +19,38 @@ function palette(calm: boolean) {
     };
     const p = { count: Math.round(count), height, gap, tilt, breadth, scan, phase,
       lift: calm ? lift * 0.12 : lift, glint: calm ? glint * 0.6 : glint };
-    fx.shape(swatchSweep, { name: 'swatches', dur, size, p, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0 });
-    fx.shape(swatchSweep, { name: 'band', dur, size, p: { ...p, pass: 1 }, color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.22 });
-    fx.shape(swatchSweep, { name: 'glints', dur, size, p: { ...p, pass: 2 }, color: 'core', color2: 'accent', glow: 0.58 });
+    // The row of sample plates stands in space as a shallow curved rack: cards are split into five
+    // contiguous blocks, each an upright plane at its own depth and turn, so the 0 and 45 degree
+    // views show the palette genuinely receding and fanning while every 2D host gets the same drawing.
+    const groups = 5;
+    const c = p.count;
+    const pitch = 1.84 / c;
+    const centres = Array.from({ length: c }, (_, i) => (i + 0.5) * pitch - 0.92);
+    const racks = new Map<number, number[]>();
+    for (let i = 0; i < c; i += 1) {
+      const g = Math.min(groups - 1, Math.floor((i * groups) / c));
+      const list = racks.get(g) ?? [];
+      list.push(centres[i]!);
+      racks.set(g, list);
+    }
+    const ordered = [...racks.entries()]
+      .map(([g, xs]) => ({ g, u: Math.max(-1, Math.min(1, xs.reduce((a, b) => a + b, 0) / xs.length / 0.92)) }))
+      .sort((a, b) => a.u - b.u);
+    for (const { g, u } of ordered) {
+      const yaw = -0.45 * u;
+      const depth = 0.24 * reach * u;
+      const facing: [number, number, number] = [Math.sin(yaw), 0, Math.cos(yaw)];
+      const at = (front: number) => (v: number): [number, number, number] => {
+        const fade = size(v) / reach;
+        return [0, 0, (depth + front) * fade];
+      };
+      fx.shape(swatchSweep, { name: 'swatches', dur, size, pos: at(0), facing,
+        p: { ...p, pass: 0, group: g, groups }, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0 });
+      fx.shape(swatchSweep, { name: 'band', dur, size, pos: at(0.012), facing,
+        p: { ...p, pass: 1, group: g, groups }, color: 'accent', color2: 'primary', color3: 'secondary', glow: 0.22 });
+      fx.shape(swatchSweep, { name: 'glints', dur, size, pos: at(0.024), facing,
+        p: { ...p, pass: 2, group: g, groups }, color: 'core', color2: 'accent', glow: 0.58 });
+    }
     fx.sound('sweep', { at: dur * (0.46 - travel * 0.36), volume: 0.25, pitch: 1.3 });
   };
 }

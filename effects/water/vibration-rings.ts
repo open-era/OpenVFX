@@ -100,6 +100,11 @@ export default defineEffect({
       speed: 0.82,
       params: { count: 2, radius: 2.75, width: 0.058, interval: 0.24, roughness: 0.004, glintAngle: 1.15 },
     },
+    saltRipple: {
+      about: 'Pale, fine rings radiate outward across still water from a dissolving grain of salt.',
+      colors: ['#c9e9f1', '#7cb5c9', '#ecfafd', '#ffffff'], saturation: 0.95, glow: 0.3,
+      speed: 1, params: { count: 5, radius: 2.25, width: 0.034, interval: 0.165, roughness: 0.005, glintAngle: 0.95 },
+    },
   },
   build(fx) { waves(fx, false); },
   reduced(fx) { waves(fx, true); },

@@ -77,7 +77,7 @@ export default defineEffect({
     zh: ['纸张拍齐成叠', '文件叠放', '纸页归档', '整理一摞纸'],
   },
   events: ['ui.confirm'], timing: 'once', duration: 1.68,
-  extent: 2.04, extentMax: 2.6, kind: 'jolt', objects: [],
+  extent: 2.04, extentMax: 2.6, kind: 'jolt', objects: ['pages', 'cover'],
   params: {
     count: { default: 4, min: 3, max: 6, about: 'Number of sheets tapped into place.' },
     spread: { default: 0.85, min: 0.36, max: 1.2, about: 'Sideways travel of the alternating sheets.' },
@@ -102,6 +102,13 @@ export default defineEffect({
       about: 'Three narrow mint slips settle quietly after a purchase.',
       colors: ['#d4fff1', '#184962', '#22ac90'],
       params: { width: 1.07, count: 3, spread: 0.4, fold: 0.2 }, parts: { tapMarks: { off: true } },
+    },
+    bambooStrips: {
+      about: 'Six narrow bamboo-green strips slide in from both sides and tap into an even stack.',
+      colors: ['#e3f0b4', '#2f5d34', '#c9a24b'],
+      stretch: [0.5, 1.1],
+      params: { width: 1.07, count: 6, spread: 1.08, depth: 0.11, fold: 0.17, gleam: 0.42, tempo: 0.84, bend: 0.16 },
+      parts: { tapMarks: { off: true } },
     },
   },
   build(fx) { stack(fx, false); },

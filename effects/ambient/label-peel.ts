@@ -46,16 +46,26 @@ export default defineEffect({
     const curl = (u: number) => curlRadius * (0.24 + 0.76 * smooth(travel(u) * 2.6)) * (fx.reduced ? 0.66 : 1);
     const lift = (u: number) => smooth((travel(u) - 0.82) / 0.18) * (fx.reduced ? 0.15 : 1);
     const size = (u: number) => span * (1 - smooth((u - 0.84) / 0.14));
-    const sheet = { size, rot, dur: 1.8, glow: 0 };
+    const scale = (u: number) => size(u) / span;
+    const sheet = { size, rot, dur: 1.8, glow: 0, facing: 'upright' as const };
     const release = (u: number) => smooth((u - pull - 0.016) / 0.12);
     const common = { halfHeight: height, slope, front, curl, release };
-    fx.shape(labelPeel, { ...sheet, name: 'residue', color: 'secondary', color2: 'primary', color3: 'accent',
+    fx.shape(labelPeel, { ...sheet, name: 'residue', pos: (u) => [0, 0, -0.04 * scale(u)],
+      color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...common, pass: 0, wear, dry: (u) => 1.42 * smooth((u - 0.67) / 0.30) } });
-    fx.shape(labelPeel, { ...sheet, name: 'label', color: 'primary', color2: 'secondary', color3: 'core',
-      p: { ...common, pass: 1, bars: Math.round(bars) } });
-    fx.shape(labelPeel, { ...sheet, name: 'curl', color: 'accent', color2: 'core', color3: 'secondary',
-      alpha: (u) => release(u) === 1 ? 0 : 1,
-      p: { ...common, pass: 2, lift } });
+    for (const zf of [0, 0.025, 0.05] as const) {
+      fx.shape(labelPeel, { ...sheet, name: 'label', pos: (u) => [0, 0, zf * scale(u)],
+        color: 'primary', color2: 'secondary', color3: 'core',
+        p: { ...common, pass: 1, bars: Math.round(bars) } });
+    }
+    const rollDepth = (u: number) => 0.35 + 0.65 * (curl(u) / curlRadius);
+    for (const zf of [0.08, 0.125, 0.17, 0.215, 0.26, 0.305] as const) {
+      fx.shape(labelPeel, { ...sheet, name: 'curl',
+        pos: (u) => [0, 0, (zf * rollDepth(u) + 0.16 * lift(u)) * scale(u)],
+        color: 'accent', color2: 'core', color3: 'secondary',
+        alpha: (u) => release(u) === 1 ? 0 : 1,
+        p: { ...common, pass: 2, lift } });
+    }
     fx.sound('hit', { at: 1.8 * (pull + 0.016), volume: 0.24, pitch: 1.65 });
   },
 });

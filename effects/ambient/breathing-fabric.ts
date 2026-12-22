@@ -13,16 +13,23 @@ function fabric(motion: number) {
     const size = [span * k, 1.55 * k] as const;
     const close = { size: keys([0, 1], [0.2, 0.94], [0.66, 0.24], [0.86, 0], [1, 0]) };
     const surface = { depth, amplitude, folds, gather, hem, motion, seed, cycle };
+    // Stack tight upright blanket slices in Z so the breathing comforter carries real 3D thickness.
+    for (const z of [-0.075, -0.055, -0.035, -0.015, 0.005, 0.025]) {
+      fx.shape(breathingFabric, {
+        name: 'cloth', facing: 'upright', pos: [0, 0, z * k], size, close, color: 'primary', color2: 'secondary', color3: 'accent',
+        p: { ...surface, panel: 0 },
+      });
+    }
     fx.shape(breathingFabric, {
-      name: 'cloth', size, close, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { ...surface, panel: 0 },
-    });
-    fx.shape(breathingFabric, {
-      name: 'sheen', size, close, color: 'primary', color2: 'core', color3: 'accent',
+      name: 'sheen', facing: 'upright', pos: [0, 0, 0.032 * k], size, close, color: 'primary', color2: 'core', color3: 'accent',
       p: { ...surface, panel: 1 },
     });
     fx.shape(breathingFabric, {
-      name: 'binding', size, close, color: 'accent', color2: 'secondary', color3: 'core',
+      name: 'binding', facing: 'upright', pos: [0, 0, -0.082 * k], size, close, color: 'accent', color2: 'secondary', color3: 'core',
+      p: { ...surface, panel: 2 },
+    });
+    fx.shape(breathingFabric, {
+      name: 'binding', facing: 'upright', pos: [0, 0, 0.038 * k], size, close, color: 'accent', color2: 'secondary', color3: 'core',
       p: { ...surface, panel: 2 },
     });
     fx.sound('whoosh', { volume: 0.08, pitch: 0.65, loop: true });

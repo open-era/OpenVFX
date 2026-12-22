@@ -22,8 +22,12 @@ function crown(fx: Frame, calm: boolean) {
     const phase = (u: number) => tau * u - delay;
     const drift = (u: number) => Math.sin(phase(u)) + 0.24 * Math.sin(2 * phase(u) - 0.7);
     const size = scale * (0.79 + 0.21 * outer + 0.045 * Math.sin(index * 3.7 + 1));
+    const yaw = outer > 0.85 ? side * 0.42 : outer > 0.36 ? -side * 0.62 : (j % 2 ? 0.56 : -0.56);
+    const crownZ = outer > 0.85 ? (side < 0 ? -0.18 : 0.20) : outer > 0.36 ? (side < 0 ? 0.24 : -0.24) : (j % 2 ? 0.16 : -0.16);
+    const facing: readonly [number, number, number] = [Math.sin(yaw), 0.18 * (1 - outer), Math.cos(yaw)];
     fx.shape(palmFrond, {
       name: outer > 0.85 ? 'lowerFronds' : outer > 0.36 ? 'sideFronds' : 'spears',
+      pos: [0, 0, crownZ], facing,
       dur: 4, size, rot: u => angle - swing * drift(u),
       color: j % 2 ? 'primary' : 'secondary', color2: j % 2 ? 'secondary' : 'primary',
       color3: 'accent', glow: 0.04,

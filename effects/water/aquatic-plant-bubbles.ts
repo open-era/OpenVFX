@@ -758,6 +758,21 @@ export default defineEffect({
         },
       },
     },
+    sinkingSeedFluff: {
+      about: 'A pale floating seed tuft drifts unrooted in the water and sheds small bubbles that sink slowly beneath it.',
+      colors: ['#f7f0dc', '#c8bd9c', '#bfefff', '#ffffff'],
+      gravity: -0.7,
+      params: { fronds: 6, height: 1.1, bladeWidth: 0.26, sway: 0.65, bubbleRate: 25, bubbleSize: 0.95, riseReach: 0.85, wobble: 0.85 },
+      parts: {
+        seabed: { off: true },
+        pearls: { off: true },
+        pops: { off: true },
+        light: { off: true },
+        plant: { offset: [0, 0.55], rotation: -0.14 },
+        bubbles: { offset: [0, 0.55], rotation: -0.14 },
+        fizz: { offset: [0, 0.55], rotation: -0.14 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

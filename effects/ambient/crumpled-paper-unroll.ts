@@ -36,9 +36,9 @@ export default defineEffect({
       rot: (u: number) => lean + (calm ? 0 : (1 - open(u)) * (0.39 - 0.65 * open(u))), glow: 0,
     };
     const p = { open, height, wad, crush, curl, lines: Math.round(lines) };
-    fx.shape(pressedNote, { ...sheet, name: 'paper', color: 'core', color2: 'primary', color3: 'secondary', p: { ...p, pass: 0 } });
-    fx.shape(pressedNote, { ...sheet, name: 'writing', color: 'secondary', color2: 'primary', p: { ...p, pass: 1 } });
-    fx.shape(pressedNote, { ...sheet, name: 'curl', color: 'secondary', color2: 'primary', color3: 'core', p: { ...p, pass: 2 } });
+    fx.shape(pressedNote, { ...sheet, name: 'paper', pos: [0, 0, 0], facing: 'upright', color: 'core', color2: 'primary', color3: 'secondary', p: { ...p, pass: 0 } });
+    fx.shape(pressedNote, { ...sheet, name: 'writing', pos: [0, 0, 0.025], facing: 'upright', color: 'secondary', color2: 'primary', p: { ...p, pass: 1 } });
+    fx.shape(pressedNote, { ...sheet, name: 'curl', pos: (u: number) => [0, 0, 0.065 + 0.08 * (1 - open(u))], facing: 'upright', color: 'secondary', color2: 'primary', color3: 'core', p: { ...p, pass: 2 } });
     fx.sound('sweep', { at: 0.08, pitch: 1.48, volume: 0.34 });
     fx.sound('sweep', { at: release * 0.83, pitch: 1.12, volume: 0.18 });
   },

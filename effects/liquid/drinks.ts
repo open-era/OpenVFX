@@ -87,6 +87,8 @@ export default defineEffect({
   id: 'liquid.drinks',
   title: 'Tiger-stripe crema',
   category: 'liquid',
+  kind: 'liquid',
+  objects: ['cup'],
   use: 'A coffee is made: milk is poured into an espresso and splits its dark crema into pale stripes that spread until the surface is marbled. Play it over a cup seen from above.',
   find: {
     en: ['coffee', 'espresso', 'crema', 'latte art', 'milk pour', 'tiger stripes', 'marble', 'cappuccino', 'drink', 'cafe'],
@@ -124,6 +126,17 @@ export default defineEffect({
     swirly: {
       about: 'A twisting pour: many thin stripes curling hard round the cup, a bold marble pattern.',
       params: { stripes: 13, swirl: 3, marble: 1, milkWidth: 0.4 },
+    },
+    affogato: {
+      about: 'An affogato: hot espresso swirls through pale melting vanilla gelato, winding dark ribbons across its surface.',
+      params: { stripes: 5, swirl: 2.6, marble: 0.92, milkWidth: 0.48, pourAt: 0.1, pourSpeed: 0.8, crema: 0.08, bubbles: 6 },
+      parts: {
+        cup: { colors: { primary: '#fff4e0', core: '#ffffff', accent: '#c99a63' } },
+        crema: { colors: { secondary: '#fff2d0', accent: '#b89a6e' }, blend: 'add' },
+        milk: { colors: { core: '#fff2d0', primary: '#3a1c0c', accent: '#7a4a24' } },
+        pour: { colors: { core: '#2e1408', accent: '#6b3a1c' } },
+        bubbles: { colors: { accent: '#fff4e0', core: '#f3d9ad' } },
+      },
     },
   },
   build(fx) {

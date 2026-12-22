@@ -46,6 +46,7 @@ export default defineEffect({
   id: 'tech.cyberspace',
   title: 'Frozen motion vector',
   category: 'tech',
+  objects: [],
   kind: 'echo',
   use: 'A datamosh glitch over a screen, a monitor or a corrupted feed: blocks drift off along one vector, smear, then snap home.',
   find: {
@@ -94,6 +95,12 @@ export default defineEffect({
       about: 'In hot orange and pink: blocks hop away with no trail and leave no outline in their cells.',
       colors: ['#ff7a3c', '#ff2e63', '#ffd166'], params: { drift: 1.6, blocks: 12, hold: 0.3 },
       parts: { smear: { off: true }, cells: { off: true } },
+    },
+    dropout: {
+      about: 'Grey tiles of the feed fall straight down and drop out with no smear, like a signal losing its picture.',
+      colors: ['#8c8c8c', '#5a5a5a', '#c2c2c2', '#a0a0a0'],
+      params: { blocks: 11, blockSize: 0.38, drift: 2, angle: -90, chaos: 0.35, hold: 0.08, grain: 0.35, bits: 10, bars: 0 },
+      parts: { smear: { off: true } },
     },
   },
   build(fx) {

@@ -29,6 +29,12 @@ export default defineEffect({
     alpine: { about: 'Short four-petalled flowers open quickly on a compact drift.', params: { height: 1.19, petals: 4, radius: 1.87, thaw: 0.39 }, speed: 1.24 },
     meadow: { about: 'Tall, broad-leaved flowers stand far apart on a slow melting snowbank.', params: { radius: 2.78, spacing: 0.55, height: 2, leaves: 0.8, thaw: 0.68 }, speed: 0.85 },
     primrose: { about: 'Golden flowers spread over turquoise meltwater in a spring garden.', params: { petals: 5, bloom: 0.56, beads: 19 }, colors: ['#4acdc1', '#235e92', '#ffbe33', '#fffced'] },
+    metalPost: {
+      about: 'Snow melts back around tall bare steel marker posts with no blossoms.',
+      colors: ['#9db4c8', '#3f556b', '#8298ac', '#f9fcff'], speed: 1.06,
+      params: { height: 2.02, leaves: 0.42, radius: 2.35, thaw: 0.62, beads: 10 },
+      parts: { flowers: { off: true }, stems: { size: 1.1, stretch: [1.08, 1.3] } },
+    },
   },
   build(fx) {
     const { radius, spacing, thaw, height, bloom, petals, leaves, beads } = fx.p as Record<

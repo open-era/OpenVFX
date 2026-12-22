@@ -29,6 +29,7 @@ export default defineEffect({
     razor: { about: 'A needle of light cuts diagonally to a brief blackout for a quick room change.', speed: 1.3, params: { width: 0.044, tilt: -0.36, hold: 0.11, points: 3 } },
     supernova: { about: 'A broad golden beam blooms into a large many-pointed star before a long eclipse.', colors: { primary: '#ffce66', secondary: '#de6129', accent: '#ffefae', core: '#fffdf5' }, params: { width: 0.14, radius: 1.1, points: 8, hold: 0.26 } },
     deepSpace: { about: 'A cold blue horizon builds slowly and leaves a violet shadow over the next scene.', colors: { primary: '#677cff', secondary: '#4420ad', accent: '#54dcff', core: '#effcff' }, speed: 0.8, params: { tilt: 0, strike: 0.43, tint: 0.28, radius: 0.52 } },
+    starlight: { about: 'A broad white flash clears into a lingering many-rayed star for a bright cosmic cut.', colors: ['#ffffff', '#d6ecff', '#9fd0ff'], params: { width: 0.15, tilt: 0, radius: 1.15, points: 9, strike: 0.26, hold: 0.14, tint: 0.31 }, parts: { flare: { delay: 0.65, speed: 0.5 } } },
   },
   build(fx) {
     const { width, tilt, radius, points, strike, hold, tint } = fx.p as Record<'width' | 'tilt' | 'radius' | 'points' | 'strike' | 'hold' | 'tint', number>;

@@ -9,7 +9,7 @@ function reflect(fx: Fx<Params>, calm: boolean) {
   const phase = fx.rand.range(0, 6.28);
   const cycle = (u: number) => 2 * Math.PI * u;
   const shared: ShapeSpec = {
-    dur: fx.duration, color: 'primary', size: radius * Math.sqrt(fx.intensity),
+    dur: fx.duration, space: 'ground', facing: 'floor', color: 'primary', size: radius * Math.sqrt(fx.intensity),
     glow: 0, close: { size: keys([0, 1], [0.24, 0.95], [0.77, 0.16], [0.93, 0]) },
   };
   const surface = {
@@ -18,18 +18,25 @@ function reflect(fx: Fx<Params>, calm: boolean) {
     wave: (u: number) => calm ? 0.3 * Math.sin(cycle(u)) : cycle(u),
     x: (u: number) => travel * (calm ? 0.08 : 1) * Math.sin(cycle(u) - 0.7),
   };
+  for (const zOff of [0.01, 0.036]) {
+    fx.shape(liquidGlare, {
+      ...shared, pos: [0, 0, zOff], name: 'pool', color: 'secondary', color2: 'primary', color3: 'accent',
+      p: { ...surface, layer: 0 },
+    });
+  }
   fx.shape(liquidGlare, {
-    ...shared, name: 'pool', color: 'secondary', color2: 'primary', color3: 'accent',
-    p: { ...surface, layer: 0 },
-  });
-  fx.shape(liquidGlare, {
-    ...shared, name: 'crests', color: 'accent', color2: 'primary', color3: 'core',
+    ...shared, pos: [0, 0, 0.062], name: 'crests', color: 'accent', color2: 'primary', color3: 'core',
     p: { ...surface, layer: 1 },
   });
   fx.shape(liquidGlare, {
-    ...shared, name: 'glare', color: 'primary', color2: 'accent',
+    ...shared, pos: [0, 0, 0.088], name: 'glare', color: 'primary', color2: 'accent',
     color3: fx.recoloured('glare') ? 'core' : 'light',
     p: { ...surface, layer: 2, specular: fx.recoloured('glare') ? 0 : 1 }, glow: 0.25,
+  });
+  fx.light({
+    name: 'glare', color: 'accent', pos: [0, 0],
+    radius: radius * Math.sqrt(fx.intensity) * 1.4, intensity: 0.38,
+    close: { alpha: keys([0, 1], [0.5, 0]) },
   });
   fx.sound('sparkle', { at: 0.7 * fx.duration / (2 * Math.PI), volume: 0.22 });
 }

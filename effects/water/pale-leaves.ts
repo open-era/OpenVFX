@@ -80,8 +80,8 @@ export default defineEffect({
   release: 0.48,
   extent: 2.05,
   extentMax: 3.5,
-  kind: 'strips',
-  objects: [],
+  kind: 'glints',
+  objects: ['leaves'],
   params: {
     length: { default: 2.65, min: 2, max: 3.25, about: 'Length of the tallest leaf in units.' },
     breadth: { default: 0.21, min: 0.14, max: 0.29, about: 'Width of each blade relative to its length.' },
@@ -115,6 +115,17 @@ export default defineEffect({
       colors: ['#43d7dc', '#2448bc', '#6086ff'],
       params: { breadth: 0.14, length: 3.2, spread: 0.74, bubbles: 4 },
       speed: 0.72,
+    },
+    pulseDots: {
+      about: 'Bright dots of light pulse in a slow wave along dark seaweed, with no bubbles.',
+      colors: ['#1a6b55', '#123f52', '#2b8a63', '#8fe6c0'],
+      params: { flare: 0.1, breadth: 0.17, length: 2.85, spread: 1.06, sway: 0.04, bubbles: 3 },
+      parts: {
+        bubbles: { off: true },
+        leaves: { colors: ['#145141', '#0e3646', '#1f6f55', '#4fb98c'], glow: 0.4 },
+        glints: { colors: ['#66ff2e', '#f2ffd4'], glow: 1.6 },
+      },
+      speed: 0.78,
     },
   },
   build(fx) { garden(fx, false); },

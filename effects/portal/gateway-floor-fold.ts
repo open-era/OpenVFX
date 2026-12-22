@@ -52,10 +52,10 @@ export default defineEffect({
       const t = clamp01((u - start) / (land - start));
       return Math.PI * 0.5 * (calm ? smooth(t) : t * t * (2 - t));
     };
-    // Project the upright and floor axes independently; the sill never moves.
-    const project = (x: number, y: number, a: number): [number, number] => {
+    // Project upright and floor axes into 3D space; 2D hosts drop z and preserve the original oblique view.
+    const project = (x: number, y: number, a: number): [number, number, number] => {
       const z = y * Math.sin(a);
-      return [x + skew * z, 0.17 * x + y * Math.cos(a) - depth * z];
+      return [x + skew * z, 0.17 * x + y * Math.cos(a) - depth * z, z * 0.72];
     };
     const flat = Math.PI * 0.5;
     const close = (u: number) => 1 - smooth((u - 0.75) / 0.18);

@@ -10,7 +10,7 @@ function breeze(fx: Fx<Control>, calm: boolean) {
   const span = p.span;
   const grain = p.grain * (1 + 0.7 * fx.look.edge);
   fx.shape(brickLedge, {
-    name: 'bricks', dur: 1.77, pos: [0, -0.36], size: [span, 0.36],
+    name: 'bricks', dur: 1.77, facing: 'upright', pos: [0, -0.36, -0.06], size: [span, 0.36],
     color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
     p: { open: keys([0, 0], [0.12, 1], [0.74, 1], [0.97, 0]) },
   });
@@ -19,12 +19,14 @@ function breeze(fx: Fx<Control>, calm: boolean) {
     const at = 0.09 + i * 0.31;
     const x = span * (-0.84 + 0.73 * i);
     const lift = travel * p.lift * (1 - 0.29 * i);
+    const zSign = i === 0 ? 1 : -1;
     const source = { shape: 'line', from: [x, 0.025], to: [x + 0.64 * span, 0.025] } as const;
     fx.ribbon({
       name: 'gust', at, dur: 0.94, segments: 40,
       path: s => [
         x - 0.18 + s * (0.65 * span + p.speed * 0.83 * travel),
         0.09 + lift * (0.61 * s + 0.19 * Math.sin(6.28 * s) * s),
+        zSign * (0.28 * s + 0.16 * Math.sin(6.28 * s) - 0.12),
       ],
       head: ramp(0, 1, ease.out), tail: keys([0, 0], [0.23, 0], [1, 1]),
       taper: s => Math.sin(Math.PI * s), width: keys([0, 0], [0.32, p.width * (1 + fx.look.edge)], [1, 0]),
@@ -37,6 +39,7 @@ function breeze(fx: Fx<Control>, calm: boolean) {
       rot: [-3, 3], spin: [-6 * travel, 6 * travel],
       dir: 0.77, spread: 0.34, speed: [p.speed * 0.79 * travel, p.speed * 1.26 * travel],
       gravity: 2.95 * travel, life: [0.47, 0.89],
+      depthOffset: (pt) => (pt.r[3] - 0.5) * 1.2 * (0.3 + 0.7 * pt.u) + zSign * 0.12,
       color: ['accent', 'primary', 'secondary'], glow: 0,
     });
     fx.sprites({
@@ -44,6 +47,7 @@ function breeze(fx: Fx<Control>, calm: boolean) {
       sprite: 'mote', size: [0.48 * grain, 1.13 * grain],
       dir: 0.36, spread: 0.24, speed: [p.speed * 0.56 * travel, p.speed * 0.98 * travel],
       gravity: -lift * 0.86, life: [0.69, 1.04], wobble: { amp: 0.063 * travel, freq: 2 },
+      depthOffset: (pt) => (pt.r[3] - 0.5) * 1.4 * (0.25 + 0.75 * pt.u) + zSign * 0.1,
       alphaOver: fade(0.12, 0.48), color: ['primary', 'accent', 'core'], glow: 0.14,
     });
   }

@@ -1,6 +1,6 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { disc } from '../../shapes/basic.ts';
-import { ledge, shelfCamera, shutterStar } from '../../shapes/shelf-camera-flashes.ts';
+import { ledge, shelfCamera, shelfDeck, shutterStar } from '../../shapes/shelf-camera-flashes.ts';
 
 export default defineEffect({
   id: 'light.shelf-camera-flashes',
@@ -46,12 +46,18 @@ export default defineEffect({
     const snap = keys([0, 0], [0.09, 1], [0.3, 0.93], [0.56, 0.55], [1, 0]);
     for (let row = 0; row < 2; row++) {
       const y = (0.5 - row) * gap - 0.66;
+      const rowZ = row === 0 ? -0.44 : 0.28;
+      fx.shape(shelfDeck, {
+        name: 'shelves', pos: [0, y + 0.08, rowZ - 0.14], facing: 'floor', size: [span * 1.12, 0.14], close,
+        color: 'primary', color2: 'secondary', color3: 'accent',
+      });
       fx.shape(ledge, {
-        name: 'shelves', pos: [0, y], size: [span * 1.16, 0.23 * 1.16], close,
+        name: 'shelves', pos: [0, y, rowZ], facing: 'upright', size: [span * 1.16, 0.23 * 1.16], close,
         color: 'primary', color2: 'secondary', color3: 'accent',
       });
       for (let i = 0; i < n; i++) {
         const x = (i + 0.5 - n / 2) * pitch;
+        const arcZ = rowZ + 0.14 * (1 - Math.abs(x) / Math.max(span, 0.1));
         const s = body * fx.rand.range(0.9, 1.02);
         const cy = y + 0.14 + 0.64 * s;
         const bx = x + 0.39 * s;
@@ -65,15 +71,15 @@ export default defineEffect({
           : snap(age(u) / exposure);
         const glint = (u: number) => calm ? open(u) : echo(age(u) / (exposure + 0.22));
         fx.shape(shelfCamera, {
-          name: 'cameras', pos: [x, cy], size: s, color: 'primary', color2: 'secondary', color3: 'accent', close,
+          name: 'cameras', pos: [x, cy, arcZ], facing: 'upright', size: s, color: 'primary', color2: 'secondary', color3: 'accent', close,
           p: { lens: fx.rand.range(0.84, 1.07), charge: open },
         });
         fx.shape(disc, {
-          name: 'reflections', pos: [x + 0.12 * s, y + 0.1], size: [u => 1.4 * reflection * glint(u), u => 0.224 * glint(u)],
+          name: 'reflections', pos: [x + 0.12 * s, y + 0.13, arcZ + 0.08], facing: 'floor', size: [u => 1.4 * reflection * glint(u), u => 0.224 * glint(u)],
           color: 'accent', color2: 'core', p: { hole: -0.1, radius: 0.66, bloom: 0 }, glow: 0.7, close: shut,
         });
         fx.shape(shutterStar, {
-          name: 'flashes', pos: [bx, by], size: u => reach * open(u), rot: fx.rand.range(-0.14, 0.14),
+          name: 'flashes', pos: [bx, by, arcZ + 0.28], facing: 'camera', size: u => reach * open(u), rot: fx.rand.range(-0.14, 0.14),
           color: 'core', color2: 'accent', color3: 'primary', glow: 0.9, close: shut,
         });
         fx.sound('hit', { at: start + 0.04, volume: 0.11, pitch: fx.rand.range(1.6, 1.95) });

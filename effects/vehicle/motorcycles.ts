@@ -73,6 +73,19 @@ export default defineEffect({
         streaks: { brightness: 0.65, size: 0.8 },
       },
     },
+    bronzeCape: {
+      about: 'A broad bronze cape billows freely from the shoulders, its bright edge rolling behind in a steady wind.',
+      colors: ['#c07a3a', '#5c3417', '#ffd89a', '#fff4d6'],
+      speed: 0.62,
+      glow: 0.28,
+      params: { flap: 0.44, flapRate: 4, windSpeed: 9, hemLength: 1.6, gust: 0.75, sleeve: 1.2, cloth: 0.78, streaks: 8 },
+      parts: {
+        sleeves: { off: true },
+        jacket: { rotation: 0.58, offset: [0.5, 0.6], size: 2 },
+        hem: { rotation: 0.58, offset: [0.46, 0.7], size: 1.15, brightness: 0.95 },
+        streaks: { brightness: 0.7, size: 0.75 },
+      },
+    },
     clothStrips: {
       about: 'Loose linen cloth strips and ribbons streaming and fluttering apart in a steady wind.',
       colors: ['#e2d2b7', '#8c7658', '#f5e8d0', '#fffaf0'],

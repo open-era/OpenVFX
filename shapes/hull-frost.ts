@@ -1,5 +1,41 @@
 import { defineShape } from '../core/define.ts';
 
+type CustomSolid = { readonly kind: 'custom'; readonly positions: readonly number[]; readonly indices: readonly number[] };
+
+/** Builds a flared 3D wooden skiff hull resting on z = 0 with its bow at +0.62 and cut transom at -0.57. */
+export function buildSkiffSolid(beam: number, stations = 10): CustomSolid {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const height = 0.14;
+  for (let i = 0; i < stations; i++) {
+    const t = i / (stations - 1);
+    const x = -0.57 + 1.19 * t;
+    const keel = x / 0.62;
+    const rt = Math.max(0.008, beam * (1 - 0.26 * keel - 0.74 * keel * keel));
+    const rb = rt * 0.7;
+    // CCW looking along +x: starboard-bottom, starboard-top, port-top, port-bottom.
+    positions.push(
+      x, rb, 0,
+      x, rt, height,
+      x, -rt, height,
+      x, -rb, 0,
+    );
+  }
+  for (let i = 0; i < stations - 1; i++) {
+    const a = i * 4;
+    const b = (i + 1) * 4;
+    for (let j = 0; j < 4; j++) {
+      const n = (j + 1) % 4;
+      indices.push(a + j, a + n, b + n, a + j, b + n, b + j);
+    }
+  }
+  // Stern transom cap (-x) and bow cap (+x).
+  indices.push(0, 3, 2, 0, 2, 1);
+  const bow = (stations - 1) * 4;
+  indices.push(bow, bow + 1, bow + 2, bow, bow + 2, bow + 3);
+  return { kind: 'custom', positions, indices };
+}
+
 // Both the gunwale and the ice use the same flared bow and cut transom.
 const section = `
   float keel = uv.x / 0.62;

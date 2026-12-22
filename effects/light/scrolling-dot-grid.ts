@@ -16,22 +16,35 @@ function grid(fx: Builder, calm: boolean) {
     pulse: calm ? pulse * 0.16 : pulse,
     travel: ramp(0, travel), phase: ramp(0, phase),
   };
+  const k = Math.sqrt(fx.intensity);
+  const soft = fx.look.edge > 0.2;
   const close = {
     p: { power: keys([0, 1], [0.62, 0], [1, 0]) },
     size: keys([0, 1], [0.46, 1], [0.72, 0], [1, 0]),
   };
-  fx.shape(scrollingDotGrid, {
-    name: 'halos', dur: 4, size, color: 'secondary', color2: 'primary', glow: 0.72,
-    p: { ...cell, layer: 0 }, close,
-  });
-  fx.shape(scrollingDotGrid, {
-    name: 'dots', dur: 4, size, color: 'primary', color2: 'accent', color3: 'core', glow: 0.18,
-    p: { ...cell, layer: 1 }, close,
-  });
-  fx.shape(scrollingDotGrid, {
-    name: 'centres', dur: 4, size, color: 'accent', color2: 'core', glow: 0.35,
-    p: { ...cell, layer: 2 }, close,
-  });
+  // Stack three depth planes back-to-front so the dot matrix reads as a volumetric 3D light array.
+  const planes: readonly (readonly [number, number, number])[] = [
+    [-0.62, 0.32, 0.48],
+    [0, 0.46, 0.74],
+    [0.62, 1, 1],
+  ];
+  for (const [dz, haloAlpha, glowScale] of planes) {
+    fx.shape(scrollingDotGrid, {
+      name: 'halos', dur: 4, pos: [0, 0, dz * k], facing: 'upright', size,
+      color: 'secondary', color2: 'primary', alpha: soft ? haloAlpha : 1, glow: 0.72 * glowScale,
+      p: { ...cell, layer: 0 }, close,
+    });
+    fx.shape(scrollingDotGrid, {
+      name: 'dots', dur: 4, pos: [0, 0, (dz + 0.04) * k], facing: 'upright', size,
+      color: 'primary', color2: 'accent', color3: 'core', glow: 0.18 * glowScale,
+      p: { ...cell, layer: 1 }, close,
+    });
+    fx.shape(scrollingDotGrid, {
+      name: 'centres', dur: 4, pos: [0, 0, (dz + 0.08) * k], facing: 'upright', size,
+      color: 'accent', color2: 'core', glow: 0.35 * glowScale,
+      p: { ...cell, layer: 2 }, close,
+    });
+  }
   fx.sound('hum' as Parameters<typeof fx.sound>[0], { loop: true, volume: 0.12 });
 }
 

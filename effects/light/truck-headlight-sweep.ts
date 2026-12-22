@@ -30,7 +30,7 @@ function headlights(calm: boolean) {
 
 export default defineEffect({
   id: 'light.truck-headlight-sweep', title: 'Truck headlight sweep', category: 'light',
-  kind: 'sweep', objects: ['truck'], events: ['level.start'], timing: 'once', duration: 2.6, extent: 3.1,
+  kind: 'lightcast', objects: ['truck'], events: ['level.start'], timing: 'once', duration: 2.6, extent: 3.1,
   use: 'Place at the centre of a yard as a truck turns in, swinging twin headlights across the ground from left to right.',
   find: {
     en: ['truck headlights swinging across yard', 'lorry turning into driveway', 'twin headlight beams sweeping the ground', 'pickup high beams at night', 'vehicle headlights crossing gravel'],
@@ -49,6 +49,7 @@ export default defineEffect({
     fogLights: { about: 'Short amber fans spread close to the bumper in heavy fog.', colors: ['#ffb344', '#b15b30', '#ffe7a1'], params: { reach: 0.75, spread: 0.215, lens: 0.06, swing: 0.23 }, speed: 0.74 },
     highBeam: { about: 'Narrow ice blue beams pick out distant tracks on a quick turn.', colors: ['#96dfff', '#5474bd', '#e8feff'], params: { reach: 1.2, spread: 0.116, travel: 0.51, ruts: 10 }, speed: 1.26 },
     offscreen: { about: 'Only the shafts and their reflections sweep past from a vehicle outside the scene.', parts: { truck: { off: true }, lamps: { off: true } }, params: { span: 0.215, swing: 0.5, ruts: 4 } },
+    wheatRows: { about: 'Warm amber beams of a combine pan across dense golden rows of wheat at night.', colors: ['#ffc857', '#a35f1c', '#fff0b8'], parts: { truck: { off: true }, pools: { size: 1.25 } }, params: { swing: 0.5, travel: 0.55, reach: 1.12, spread: 0.215, ruts: 11 }, speed: 0.86 },
   },
   build: headlights(false),
   reduced: headlights(true),

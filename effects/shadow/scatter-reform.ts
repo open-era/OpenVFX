@@ -95,7 +95,7 @@ export default defineEffect({
     en: ['shadow scattering and reforming', 'shadow breaks apart and reassembles', 'shattered silhouette', 'shadow clone disperses', 'wraith dissolves and returns'],
     zh: ['暗影四散重聚', '黑影碎裂重组', '影分身消散再现', '幽影重新凝聚'],
   },
-  events: ['spell.cast'], kind: 'shadow', objects: [], elemental: true,
+  events: ['spell.cast'], kind: 'debris', objects: [], elemental: true,
   timing: 'once', duration, extent: 1.95, extentMax: 2.8,
   params: {
     rows: { default: 4, min: 3, max: 5, about: 'Pairs of scraps torn from the shadow.' },
@@ -111,6 +111,8 @@ export default defineEffect({
     blink: { about: 'A small quick dodge with only a few broad tears.', speed: 1.46, scale: 0.8, params: { reach: 0.7, rows: 3, hang: 0.01, embers: 10 } },
     eclipse: { about: 'Wide black and crimson tatters hang in the air for a boss entrance.', colors: ['#e42c52', '#190e2b', '#ff965d'], params: { reach: 1.57, hang: 0.1, rim: 0.095 }, speed: 0.82 },
     undertow: { about: 'Fine scraps spiral backwards with a cold blue edge.', colors: ['#279fbd', '#101937', '#86ffe0'], params: { curl: -2.4, rows: 5, embers: 42 } },
+    lattice: { about: 'Pale crystal shards burst straight out and snap back into a tight lattice of points.', colors: ['#aef9ff', '#0d2a3a', '#ffffff'], params: { rows: 5, height: 1.3, reach: 1.55, curl: 0, hang: 0.01, embers: 48 }, parts: { shadow: { size: 0.46 }, eyes: { off: true }, wisps: { off: true }, footprint: { off: true } } },
+    tiles: { about: 'A square mosaic of violet and cyan board tiles thins out and settles back into its own cells.', colors: ['#7d6bff', '#141a3c', '#5ef2d6'], speed: 0.88, params: { rows: 5, height: 1.24, reach: 0.6, curl: 0, hang: 0.03, embers: 12, rim: 0.06, gaze: 0.08 }, parts: { shadow: { size: 0.93 }, eyes: { off: true }, wisps: { off: true }, footprint: { off: true } } },
   },
   build: choreography(false), reduced: choreography(true),
 });

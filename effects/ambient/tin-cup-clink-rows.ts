@@ -65,10 +65,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // 1. Brief opening arrival (0..OPEN) handing off seamlessly into the 2 s looping rail & hanging cups.
   fx.shape(cartWoodenRail, {
     name: 'cartRail',
+    facing: 'upright',
     loop: false,
     at: 0,
     dur: OPEN,
-    pos: [0, railY],
+    pos: [0, railY, -0.1 * sc],
     size: [railW, railH],
     color: 'primary',
     color2: 'secondary',
@@ -81,10 +82,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   fx.shape(hangingTinCups, {
     name: 'tinCups',
+    facing: 'upright',
     loop: false,
     at: 0,
     dur: OPEN,
-    pos: [0, cupCenterY],
+    pos: [0, cupCenterY, 0.06 * sc],
     size: cupQuad,
     color: 'primary',
     color2: 'secondary',
@@ -98,8 +100,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // 2. Standing wooden market-cart rail & brass pins (exact 2 s loop).
   fx.shape(cartWoodenRail, {
     name: 'cartRail',
+    facing: 'upright',
     at: OPEN,
-    pos: [0, railY],
+    pos: [0, railY, -0.1 * sc],
     size: [railW, railH],
     color: 'primary',
     color2: 'secondary',
@@ -116,8 +119,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // 3. Standing row of dented tin dipper cups swinging & flashing in a seamless tap cascade (exact 2 s loop).
   fx.shape(hangingTinCups, {
     name: 'tinCups',
+    facing: 'upright',
     at: OPEN,
-    pos: [0, cupCenterY],
+    pos: [0, cupCenterY, 0.06 * sc],
     size: cupQuad,
     color: 'primary',
     color2: 'secondary',
@@ -155,8 +159,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const pulseWindow = 0.36;
     fx.shape(ring, {
       name: 'clinkRings',
+      facing: [0, 0.94, 0.34],
       at: OPEN,
-      pos: [cx, rimY],
+      pos: [cx, rimY, 0.08 * sc],
       size: [
         (u) => (localU(u) < pulseWindow ? ringR * 1.15 : 0),
         (u) => (localU(u) < pulseWindow ? ringR * 0.42 : 0),
@@ -196,7 +201,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     path: (s, _u) => {
       const x = -rowHalfW * 1.12 + s * rowHalfW * 2.24;
       const hop = calm ? 0 : Math.abs(Math.sin(s * Math.PI * nCups)) * 0.12 * sc;
-      return [x, rimY - 0.04 * sc - hop];
+      return [x, rimY - 0.04 * sc - hop, 0.16 * sc + 0.08 * sc * Math.sin(s * Math.PI * nCups)];
     },
     head: (u) => Math.min(1, stickCycle(u) / 0.82),
     tail: (u) => {
@@ -249,6 +254,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       ...(flat ? {} : { alphaOver: bump(0.32) }),
       color: [hot('brassSparks'), 'accent', 'primary'],
       glow: soft ? 0.92 : 0,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.75 * sc,
       close: { size: keys([0, 1], [0.28, 0]) },
     });
   }
@@ -280,6 +286,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       ...(flat ? {} : { alphaOver: bump(0.38) }),
       color: ['primary', 'accent', 'secondary'],
       glow: soft ? 0.52 : 0,
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.85 * sc,
       close: { size: keys([0, 1], [0.28, 0]) },
     });
   }

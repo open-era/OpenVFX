@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, fall, keys, ramp } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { glow, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
 
@@ -32,7 +32,12 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const soft = fx.look.edge > 0.2;
   const flat = fx.look.solid > 0;
   const pix = fx.look.theme.pixel > 0;
-  const path = (s: number): Vec2 => [-half + L * s, 0];
+  const zBow = (calm ? 0.16 : 0.52) * Math.min(1.5, L / 6) * k;
+  const bowAt = (s: number): number => Math.sin(Math.PI * Math.min(1, Math.max(0, s))) * zBow;
+  const path = (s: number): Vec3 => [-half + L * s, 0, bowAt(s)];
+  const pathAt = (zOff: number) => (s: number): Vec3 => [-half + L * s, 0, bowAt(s) + zOff];
+  const depthAlong = (spreadZ: number) => (p: Readonly<{ x: number; r: readonly number[] }>): number =>
+    bowAt((p.x + half) / L) + (p.r[1]! * 2 - 1) * spreadZ;
   // Longer lines shed more sparks, gently.
   const along = Math.sqrt(L / 6);
 
@@ -44,39 +49,41 @@ function make(fx: Fx<Param>, calm: boolean): void {
   });
   if (soft) {
     fx.shape(glow, {
-      name: 'cut', dur: CUT, size: [half * 1.05, 0.25 + cw * 2], color: 'primary', color2: 'core', glow: 1,
+      name: 'cut', dur: CUT, facing: 'upright', pos: [0, 0, zBow * 0.7], size: [half * 1.05, 0.25 + cw * 2], color: 'primary', color2: 'core', glow: 1,
       alpha: (u) => 0.55 * fall(0, ease.out)(u), p: { power: 1.6 },
     });
   }
   fx.light({ name: 'light', dur: CUT, color: 'primary', intensity: fall(0, ease.out), radius: half + 1 });
   // The seam: a breath before it splits, the same line shows again as a hairline, so the split reads as the cut opening.
   fx.ribbon({
-    name: 'cut', at: T - 0.05, dur: 0.07, path, head: 1, tail: 0, width: keys([0, cw * 0.2], [0.6, cw * 0.5], [1, cw * 0.5]),
+    name: 'cut', at: T - 0.05, dur: 0.07, path: pathAt(0.06 * k), head: 1, tail: 0, width: keys([0, cw * 0.2], [0.6, cw * 0.5], [1, cw * 0.5]),
     taper: (s) => Math.min(1, 8 * s, 8 * (1 - s)), color: ['primary', 'core', 'primary'], glow: 1, segments: 24,
   });
 
   // ---- The pause: a few motes hang where the line was, drifting up almost imperceptibly, as if time had stopped.
   fx.sprites({
     name: 'motes', sprite: 'mote', at: 0.02, count: fx.p.motes * n, emit: 0.08, life: [fx.p.delay + 0.12, fx.p.delay + 0.3],
-    from: { shape: 'line', from: [-half * 0.9, 0], to: [half * 0.9, 0] }, spread: 6.28, speed: [0.05, 0.3], drag: 1.5, gravity: -0.35,
+    from: { shape: 'line', from: [-half * 0.9, 0], to: [half * 0.9, 0] },
+    depthOffset: depthAlong(0.32 * k),
+    spread: 6.28, speed: [0.05, 0.3], drag: 1.5, gravity: -0.35,
     size: [0.08, 0.13], sizeOver: pix ? keys([0, 0.4], [0.1, 1], [0.8, 0.85], [1, 0]) : keys([0, 0.3], [0.1, 1], [1, 0.4]),
     alphaOver: pix ? undefined : fade(0.1, 0.3), wobble: { amp: calm ? 0 : 0.04, freq: 0.8 }, color: ['primary', 'accent'], glow: 1,
   });
 
   // ---- The split: the line opens along its whole length into a bright lens, then closes up to nothing.
   fx.ribbon({
-    name: 'split', at: T, dur: SPLIT, path, head: 1, tail: 0,
+    name: 'split', at: T, dur: SPLIT, path: pathAt(-0.14 * W), head: 1, tail: 0,
     width: keys([0, W * 0.15], [0.1, W * 1.6], [0.4, W * 1.15], [1, 0]), taper: lens(0.7),
     color: 'secondary', glow: 0.6, segments: 32,
   });
   fx.ribbon({
-    name: 'split', at: T, dur: SPLIT * 0.85, path, head: 1, tail: 0,
+    name: 'split', at: T, dur: SPLIT * 0.85, path: pathAt(0.16 * W), head: 1, tail: 0,
     width: keys([0, W * 0.08], [0.12, W], [0.4, W * 0.6], [1, 0]), taper: lens(0.9),
     color: ['accent', 'accent', 'core', 'accent', 'accent'], glow: 1, segments: 32,
   });
   if (soft) {
     fx.shape(glow, {
-      name: 'split', at: T, dur: 0.24, size: [half * 1.1, W * 1.3 + 0.3], color: 'accent', color2: 'core', glow: 1,
+      name: 'split', at: T, dur: 0.24, facing: 'upright', pos: [0, 0, zBow * 0.72], size: [half * 1.1, W * 1.3 + 0.3], color: 'accent', color2: 'core', glow: 1,
       alpha: (u) => 0.7 * fall(0, ease.out)(u), p: { power: 1.4 },
     });
   }
@@ -85,7 +92,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
   for (const side of [1, -1]) {
     fx.sprites({
       name: 'sparks', sprite: 'spark', at: T, count: fx.p.sparks * 0.5 * n * along, emit: 0.03, life: [0.2, 0.4],
-      from: { shape: 'line', from: [-half * 0.92, 0], to: [half * 0.92, 0] }, dir: side * Math.PI / 2, spread: 1.1,
+      from: { shape: 'line', from: [-half * 0.92, 0], to: [half * 0.92, 0] },
+      depthOffset: depthAlong((0.42 + 0.55 * fling) * k),
+      dir: side * Math.PI / 2, spread: 1.1,
       speed: [3 * fling, 9 * fling], drag: 4.5, gravity: 7, size: [0.05, 0.09], aspect: [3, 6], sizeOver: fall(0.35),
       color: ['core', 'primary', 'secondary', 'accent'], glow: 1,
     });
@@ -93,7 +102,9 @@ function make(fx: Fx<Param>, calm: boolean): void {
   // A few slower motes shaken loose by the burst, the last thing to go.
   fx.sprites({
     name: 'motes', sprite: 'mote', at: T + 0.02, count: fx.p.motes * 0.6 * n, emit: 0.04, life: [0.26, AFTER - 0.07],
-    from: { shape: 'line', from: [-half * 0.8, 0], to: [half * 0.8, 0] }, spread: 6.28, speed: [0.5, 1.6 * fling], drag: 2.5, gravity: -0.5,
+    from: { shape: 'line', from: [-half * 0.8, 0], to: [half * 0.8, 0] },
+    depthOffset: depthAlong(0.55 * k),
+    spread: 6.28, speed: [0.5, 1.6 * fling], drag: 2.5, gravity: -0.5,
     size: [0.06, 0.1], sizeOver: keys([0, 1], [0.6, 0.8], [1, 0]), alphaOver: pix ? undefined : fade(0, 0.35),
     color: ['primary', 'accent'], glow: 1,
   });
@@ -102,12 +113,12 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const R = fx.p.ring * k;
   if (flat) {
     fx.shape(solidRing, {
-      name: 'ring', at: T, dur: 0.3, size: R, color: 'accent', color2: 'core', glow: 0,
+      name: 'ring', at: T, dur: 0.3, facing: [1, 0, 0], pos: [0, 0, zBow], size: R, color: 'accent', color2: 'core', glow: 0,
       p: { radius: ramp(0.12, 0.92, ease.outCubic), width: ramp(0.18, 0) },
     });
   } else {
     fx.shape(ring, {
-      name: 'ring', at: T, dur: 0.24, size: R, color: 'accent', color2: 'core', glow: 1, alpha: keys([0, 1], [0.6, 0.85], [1, 0]),
+      name: 'ring', at: T, dur: 0.24, facing: [1, 0, 0], pos: [0, 0, zBow], size: R, color: 'accent', color2: 'core', glow: 1, alpha: keys([0, 1], [0.6, 0.85], [1, 0]),
       p: { radius: ramp(0.12, 0.92, ease.outCubic), width: ramp(0.32, 0.0, ease.out), bloom: 0.85 },
     });
   }
@@ -124,6 +135,7 @@ export default defineEffect({
   id: 'slash.quick-draw',
   title: 'Quick-draw cut',
   category: 'slash',
+  kind: 'trace',
   objects: [],
   use: 'A lightning-fast draw cut whose hit lands late: a long straight line flashes across, time seems to pause, then the line splits open in a burst. Play it on the target, pointing along the cut.',
   find: {
@@ -170,6 +182,16 @@ export default defineEffect({
     moonlit: {
       about: 'A pale moonlit draw, played a little slower, with many motes hanging in the pause and fewer sparks.',
       colors: ['#bcd7ff', '#3b4c9a', '#f3eaff'], speed: 0.8, params: { motes: 22, sparks: 16 },
+    },
+    greyMiss: {
+      about: 'A brief dull grey flash of the judgment line with no split, burst or hit stop: a quick miss cue.',
+      colors: ['#70747a', '#43464a', '#989ca1'], speed: 1.5, glow: 0.4, shake: 0, hitstop: 0, zoom: 0,
+      params: { length: 8, delay: 0.15, cutWidth: 0.26, split: 0.3, sparks: 0, fling: 0.5, ring: 0.5, motes: 0 },
+      parts: {
+        cut: { speed: 0.3 }, split: { off: true }, ring: { off: true }, sparks: { off: true }, motes: { off: true },
+        light: { off: true },
+      },
+      sounds: { hit: false, sparkle: false },
     },
   },
   build(fx) {

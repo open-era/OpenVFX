@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx } from '../../core/index.ts';
 import { surgePinprickGlow, surgeStripBody, surgeWallHum } from '../../shapes/tech-surge-protector-clamp.ts';
 
 type Params =
@@ -68,7 +68,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 1. Soft breathing wall wash & skirting board hum behind the socket row.
   fx.shape(surgeWallHum, {
     name: 'wallHum',
-    pos: [0, 0],
+    pos: [0, 0, -0.22],
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'accent',
     color2: 'core',
@@ -79,26 +80,30 @@ function make(fx: Fx<Params>, calm: boolean): void {
   });
 
   // ---- 2. Surge protector strip chassis, rocker clamp block, and 2..8 3-prong wall sockets.
-  fx.shape(surgeStripBody, {
-    name: 'stripBody',
-    pos: [0, 0],
-    size: [quadW, quadH],
-    color: 'secondary',
-    color2: 'primary',
-    color3: 'accent',
-    glow: 0.14,
-    p: { ...strip, width: 0.08 * Math.sqrt(chunk) },
-    close: { size: shut },
-  });
+  // Flush upright housing slices give the strip real depth proud of the wall glow from side angles.
+  for (const [zOff, bodyGlow] of [[-0.18, 0], [-0.12, 0], [-0.06, 0], [0, 0.14]] as const) {
+    fx.shape(surgeStripBody, {
+      name: 'stripBody',
+      pos: [0, 0, zOff],
+      facing: 'upright',
+      size: [quadW, quadH],
+      color: 'secondary',
+      color2: 'primary',
+      color3: 'accent',
+      glow: bodyGlow,
+      p: { ...strip, width: 0.08 * Math.sqrt(chunk) },
+      close: { size: shut },
+    });
+  }
 
   // ---- 3. Luminous power-bus trace running along the lower skirting lip from the clamp block across the sockets.
   const traceWidth = (0.048 + 0.022 * Math.min(glow, 1.8)) * Math.sqrt(chunk);
   fx.ribbon({
     name: 'clampTrace',
-    path: (s): Vec2 => {
+    path: (s) => {
       const x = -len * 0.84 + s * (len * 1.72);
       const y = -halfH * 0.96;
-      return [x, y];
+      return [x, y, 0.03];
     },
     width: (u) => {
       const wave = calm ? 0.8 : 0.5 - 0.5 * Math.cos(TAU * (rate * u + phase));
@@ -119,7 +124,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 4. Row of steady ground-hole indicator pinpricks & clamp status LED breathing slowly together.
   fx.shape(surgePinprickGlow, {
     name: 'pinprickGlow',
-    pos: [0, 0],
+    pos: [0, 0, 0.06],
+    facing: 'upright',
     size: [quadW, quadH],
     color: 'core',
     color2: 'accent',
@@ -151,6 +157,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: moteAlpha,
     color: ['core', 'accent', 'primary'],
     glow: 0.88,
+    depthOffset: (p) => 0.08 + p.r[3] * (0.42 + 0.35 * p.u),
     close: shrinkOut,
   });
 
@@ -174,6 +181,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: pix ? undefined : fade(0.1, 0.32),
     color: ['accent', 'primary', 'secondary'],
     glow: 0.65,
+    depthOffset: (p) => 0.08 + p.r[3] * (0.34 + 0.28 * p.u),
     close: shrinkOut,
   });
 
@@ -211,6 +219,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: pix ? undefined : fade(0.05, 0.25),
       color: ['core', 'accent'],
       glow: 0.85,
+      depthOffset: (p) => 0.08 + p.r[3] * 0.32,
     });
   }
 

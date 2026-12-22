@@ -84,7 +84,7 @@ export default defineEffect({
   id: 'nature.buskers',
   title: 'Coin shower from a case',
   category: 'nature',
-  kind: 'debris',
+  kind: 'spray',
   objects: ['case'],
   use: 'A street performer\'s case flips open and a spray of coins arcs out, clatters on the stones and rolls away. Play it at the case, on the pavement.',
   find: {
@@ -125,6 +125,14 @@ export default defineEffect({
     cursed: {
       about: 'A haunted case spitting dim violet coins that float down slowly, with no glints.',
       colors: ['#a855f7', '#3b1470', '#f0d8ff'], params: { weight: 0.75, throwSpeed: 0.8, clinkDelay: 0.66 }, parts: { glints: { off: true } }, pitch: 0.8,
+    },
+    tickets: {
+      about: 'Paper raffle tickets in red and cream tumbling slowly out of a small open jar, with no coin glitter, rolling or clink.',
+      colors: [{ at: 0, color: '#f3d9a4' }, { at: 0.5, color: '#d94b3d' }, { at: 1, color: '#a32820' }],
+      glow: 0.6,
+      params: { coins: 24, caseSize: 0.65, coinSize: 1.15, weight: 0.75, fan: 0.65, clinkDelay: 0.62, rollers: 0, glints: 0 },
+      parts: { coins: { sprite: 'square' }, case: { colors: ['#a9d4dd', '#4f7f8c', '#effbfd'] }, clink: { off: true }, glints: { off: true } },
+      sounds: { coin: false, sparkle: false },
     },
   },
   source: 'buskers/coin-shower-case',

@@ -43,6 +43,18 @@ export default defineEffect({
       params: { count: 5, radius: 0.2, sag: 1.45, stagger: 0.12, halo: 0.66 },
       colors: ['#ff546c', '#982253', '#ffbd70', '#fff2b1'], speed: 0.8,
     },
+    relight: {
+      about: 'A string of warm bulbs brightens one by one along the strand, relighting in sequence after a blackout.',
+      reverse: true, speed: 0.9,
+      params: { count: 8, sag: 0.75, radius: 0.16, halo: 0.66, stagger: 0.6, width: 0.048 },
+      colors: ['#fff0b8', '#ffa63a', '#fffbe6', '#ffffff'],
+    },
+    paleStrand: {
+      about: 'A pale silver thread braided from a few strands fades out of sight along its length with no lights left on it.',
+      params: { span: 4, sag: 0.95, width: 0.075, strands: 3, stagger: 0.6 },
+      parts: { lights: { off: true }, aureole: { off: true } },
+      colors: ['#e2f0ff', '#8fb3d4', '#e8f4ff', '#ffffff'],
+    },
   },
   build(fx) {
     const { span, sag, count, radius, halo, width, strands, stagger } = fx.p;
@@ -52,18 +64,18 @@ export default defineEffect({
       span: span * 0.5 / size, sag: sag / size, count: Math.round(count), radius: radius * power / size,
       halo: halo * power / size, width: width / size, strands: Math.round(strands), stagger,
     };
-    const common = { dur: 2, size, p, alpha: (u: number) => Math.min(1, Math.max(0, (0.96 - u) / 0.08)) };
+    const common = { dur: 2, size, p, facing: 'upright' as const, alpha: (u: number) => Math.min(1, Math.max(0, (0.96 - u) / 0.08)) };
     fx.shape(stringBloom, {
-      ...common, name: 'aureole', color: fx.recoloured('aureole') ? 'primary' : 'gold',
+      ...common, name: 'aureole', pos: [0, 0, -0.14], color: fx.recoloured('aureole') ? 'primary' : 'gold',
       color2: fx.recoloured('aureole') ? 'secondary' : 'gold',
       glow: 0.82,
     });
     fx.shape(stringFilament, {
-      ...common, name: 'cord', color: fx.recoloured('cord') ? 'secondary' : 'gold',
+      ...common, name: 'cord', pos: [0, 0, 0], color: fx.recoloured('cord') ? 'secondary' : 'gold',
       color2: fx.recoloured('cord') ? 'primary' : 'gold', color3: 'core', glow: 0,
     });
     fx.shape(stringPearls, {
-      ...common, name: 'lights', color: fx.recoloured('lights') ? 'accent' : 'gold',
+      ...common, name: 'lights', pos: [0, 0, 0.06], color: fx.recoloured('lights') ? 'accent' : 'gold',
       color2: 'core', color3: fx.recoloured('lights') ? 'primary' : 'gold', glow: 0.34,
     });
     fx.sound('sparkle', { volume: 0.24, pitch: 0.8 });

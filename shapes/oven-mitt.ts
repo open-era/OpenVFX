@@ -1,5 +1,50 @@
 import { defineShape } from '../core/index.ts';
 
+type ExtrudeSolid = { readonly kind: 'extrude'; readonly outline: readonly (readonly [number, number])[]; readonly depth: number; readonly bevel?: number };
+
+/** Thick padded 3D oven mitt outline matching q coordinates in ovenMitt (bottom cuff at y = -0.71, fingertips at +0.76). */
+export const ovenMittSolid: ExtrudeSolid = {
+  kind: 'extrude',
+  depth: 0.28,
+  bevel: 0.048,
+  outline: [
+    [-0.45, -0.66],
+    [0.26, -0.66],
+    [0.31, -0.35],
+    [0.49, -0.09],
+    [0.68, 0.02],
+    [0.72, 0.14],
+    [0.64, 0.24],
+    [0.47, 0.18],
+    [0.28, 0.02],
+    [0.27, 0.42],
+    [0.19, 0.64],
+    [0.02, 0.74],
+    [-0.21, 0.74],
+    [-0.38, 0.64],
+    [-0.46, 0.42],
+  ],
+};
+
+/** Builds the thick bevelled cuff binding matching ovenMitt's cuff parameter (centered at x = -0.095, bottom at y = -0.71). */
+export function buildOvenCuffSolid(cuff: number): ExtrudeSolid {
+  const h = Math.max(0.08, Math.min(0.2, cuff));
+  const y0 = -0.7;
+  const y1 = y0 + 2 * h;
+  const ch = 0.04;
+  return {
+    kind: 'extrude',
+    depth: 0.34,
+    bevel: 0.024,
+    outline: [
+      [-0.49 + ch, y0], [0.3 - ch, y0],
+      [0.3, y0 + ch], [0.3, y1 - ch],
+      [0.3 - ch, y1], [-0.49 + ch, y1],
+      [-0.49, y1 - ch], [-0.49, y0 + ch],
+    ],
+  };
+}
+
 export const ovenMitt = defineShape({
   name: 'oven-mitt',
   about: 'A soft quilted oven glove, bound cuff and hanging loop with springy fabric and drawn motion ticks.',

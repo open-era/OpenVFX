@@ -46,9 +46,25 @@ export default defineEffect({
     const { count, grain, width, depth, slide, stagger, throw: speed, fall } = fx.p as Record<Controls, number>;
     const calm = fx.reduced;
     const show = keys([0, 0.92], [0.055, 1], [0.72, 1], [0.8, 0.89], [0.96, 0], [1, 0]);
+    const stoneSx = (width * 0.56) / depth;
+    const stoneThick = 1.1;
+    // Solid extruded slab behind the drawn stone face for 3D thickness; inset inside the face silhouette so 2D is unchanged.
+    fx.mesh({
+      name: 'stone', dur: fx.duration, space: 'view', color: 'secondary', color2: 'primary', color3: 'accent',
+      fallback: 'none', emissive: 0, rim: 0.15,
+      pos: u => [-width / 2, -depth * 0.49, -stoneThick * 0.5 * depth * show(u) - 0.01],
+      size: u => depth * show(u),
+      geometry: {
+        kind: 'extrude', depth: stoneThick, bevel: 0.04,
+        outline: [
+          [-0.82 * stoneSx, 0.48], [-0.56 * stoneSx, 0.7], [0.56 * stoneSx, 0.7], [0.8 * stoneSx, 0.48],
+          [0.82 * stoneSx, 0.08], [0.68 * stoneSx, -0.58], [-0.66 * stoneSx, -0.6], [-0.82 * stoneSx, -0.34],
+        ],
+      },
+    });
     fx.shape(millingStone, {
       name: 'stone', dur: fx.duration, glow: 0, color: 'primary', color2: 'secondary', color3: 'accent',
-      pos: [-width / 2, -depth * 0.49], size: [u => width * 0.56 * show(u), u => depth * show(u)],
+      pos: [-width / 2, -depth * 0.49, 0], facing: 'upright', size: [u => width * 0.56 * show(u), u => depth * show(u)],
       p: { grain: fx.rand.range(0, 8), tone: fx.recoloured('stone') ? 0 : 0.68 },
     });
 
@@ -60,6 +76,7 @@ export default defineEffect({
       const total = Math.round(count * (fine ? 2.8 : 1) * fx.intensity);
       fx.sim({
         name,
+        facing: 'upright',
         init(rng) {
           return Array.from({ length: total }, () => {
             const lane = rng.next();
@@ -105,9 +122,13 @@ export default defineEffect({
             const size = g.r * Math.min(1, 0.24 + 9 * t, (1 - u) * 3.5, (1.97 - t) * 6);
             if (size > 0) {
               const color = tinted && i % 3 !== 0 ? (i % 3 === 1 ? 'secondary' : 'accent') : shade;
-              pen.mark({ x: g.x, y: g.y, size, sprite: fine ? 'mote' : 'disc', color, glow: 0, rot: g.angle, aspect: fine ? 1 : 1.24 });
+              const zSeed = Math.sin(g.drag * 7.3 + g.start * 19.1 + i * 2.399963);
+              const zSlab = 0.05 + depth * 0.36 * (0.5 + 0.5 * zSeed);
+              const fallAge = Math.max(0, t - g.edge);
+              const z = zSlab + fallAge * (0.95 * zSeed + (fine ? 0.35 : 0.18) * Math.sin(g.spin * 0.7 + i));
+              pen.mark({ x: g.x, y: g.y, z, size, sprite: fine ? 'mote' : 'disc', color, glow: 0, rot: g.angle, aspect: fine ? 1 : 1.24 });
               if (!fine) {
-                pen.mark({ x: g.x + size * 0.71 * Math.cos(g.angle), y: g.y + size * 0.71 * Math.sin(g.angle),
+                pen.mark({ x: g.x + size * 0.71 * Math.cos(g.angle), y: g.y + size * 0.71 * Math.sin(g.angle), z: z + size * 0.38 * Math.sin(g.angle),
                   size: size * 0.48, sprite: 'disc', color: i % 3 === 0 ? 'accent' : shade, glow: 0 });
               }
             }

@@ -39,83 +39,88 @@ export default defineEffect({
     const breeze = fx.rand.angle();
     const scale = (u: number) => ease.smooth(clamp01(u / 0.085)) * ease.smooth(clamp01((0.973 - u) / 0.135));
     fx.shape(tuftedRug, {
-      name: 'rug', size: [u => width * scale(u), u => depth * scale(u)],
+      name: 'rug', space: 'ground', size: [u => width * scale(u), u => depth * scale(u)],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0, p: { yarn, nap: pile / depth },
     });
 
     // A grain has a depth in the weave. It only sticks when it crosses that row of fibres,
     // so a gust can carry it past the edge and a raised floor can intercept it first.
+    // Split drawing into airborne (upright) and settled (space: 'ground') passes from the same
+    // deterministic sim so settled flecks rotate locked to the rug in 3D while 2D stays identical.
     const flat = fx.look.solid > 0;
     const calm = fx.reduced ? 0.6 : 1;
     const gravity = 4.6 * speed * calm;
     const lift = fx.look.lift;
     for (const lint of [false, true]) {
       const total = Math.round(count * fx.intensity * (lint ? 0.23 : 0.77));
-      fx.sim({
-        name: lint ? 'lint' : 'dust',
-        init(rng) {
-          return Array.from({ length: total }, () => {
-            const row = rng.range(-0.64, 0.62) - pile * 0.45 / depth;
-            const fluff = rng.next();
-            const rest = row * depth + pile * fluff;
-            return {
-              row, rest, x: width * rng.range(-0.66, 0.66), y: rest + rng.range(0.35, height * calm),
-              vx: 0, vy: 0, drag: rng.range(4.1, 5.6) * (lint ? 0.89 : 1),
-              phase: rng.angle(), frequency: rng.range(1.7, 3.2), birth: rng.range(0.01, 0.92),
-              size: grain * rng.range(0.037, 0.072) * (lint ? 1.14 : 1) * (flat ? 0.75 : 0.65 + 0.8 * fx.look.edge),
-              shade: rng.next(), stuck: -1,
-            };
-          });
-        },
-        step(grains, dt, t, rng, io) {
-          const n = Math.round(grains.length * io.density);
-          for (let i = 0; i < n; i++) {
-            const p = grains[i]!;
-            if (t >= p.birth && p.stuck < 0) {
-              const wind = Math.sin(p.phase + t * p.frequency) + 0.33 * Math.cos(breeze + t * 2.3);
-              const drag = 1 / (1 + dt * p.drag);
-              p.vx = (p.vx + dt * (io.wind + sway * calm * wind * p.drag)) * drag;
-              p.vy = (p.vy + dt * (lift - gravity * io.gravity)) * drag;
-              p.x += dt * p.vx;
-              const previous = p.y;
-              p.y += dt * p.vy;
-              const floor = io.floor;
-              const overRug = Math.abs(p.x / width - 0.067 * p.row) < 0.79 - 0.073 * p.row;
-              if (overRug && previous >= p.rest && p.y <= p.rest && (!floor || floor.y <= p.rest)) {
-                p.stuck = t;
-                p.y = p.rest;
-              } else if (floor && previous >= floor.y && p.y <= floor.y) {
-                p.y = floor.y;
-                p.vy = -p.vy * floor.bounce;
-                p.vx *= 1 - floor.friction;
+      for (const settledPass of [false, true]) {
+        fx.sim({
+          name: lint ? 'lint' : 'dust',
+          space: settledPass ? 'ground' : undefined,
+          init(rng) {
+            return Array.from({ length: total }, () => {
+              const row = rng.range(-0.64, 0.62) - pile * 0.45 / depth;
+              const fluff = rng.next();
+              const rest = row * depth + pile * fluff;
+              return {
+                row, rest, x: width * rng.range(-0.66, 0.66), y: rest + rng.range(0.35, height * calm),
+                vx: 0, vy: 0, drag: rng.range(4.1, 5.6) * (lint ? 0.89 : 1),
+                phase: rng.angle(), frequency: rng.range(1.7, 3.2), birth: rng.range(0.01, 0.92),
+                size: grain * rng.range(0.037, 0.072) * (lint ? 1.14 : 1) * (flat ? 0.75 : 0.65 + 0.8 * fx.look.edge),
+                shade: rng.next(), stuck: -1,
+              };
+            });
+          },
+          step(grains, dt, t, rng, io) {
+            const n = Math.round(grains.length * io.density);
+            for (let i = 0; i < n; i++) {
+              const p = grains[i]!;
+              if (t >= p.birth && p.stuck < 0) {
+                const wind = Math.sin(p.phase + t * p.frequency) + 0.33 * Math.cos(breeze + t * 2.3);
+                const drag = 1 / (1 + dt * p.drag);
+                p.vx = (p.vx + dt * (io.wind + sway * calm * wind * p.drag)) * drag;
+                p.vy = (p.vy + dt * (lift - gravity * io.gravity)) * drag;
+                p.x += dt * p.vx;
+                const previous = p.y;
+                p.y += dt * p.vy;
+                const floor = io.floor;
+                const overRug = Math.abs(p.x / width - 0.067 * p.row) < 0.79 - 0.073 * p.row;
+                if (overRug && previous >= p.rest && p.y <= p.rest && (!floor || floor.y <= p.rest)) {
+                  p.stuck = t;
+                  p.y = p.rest;
+                } else if (floor && previous >= floor.y && p.y <= floor.y) {
+                  p.y = floor.y;
+                  p.vy = -p.vy * floor.bounce;
+                  p.vx *= 1 - floor.friction;
+                }
               }
             }
-          }
-        },
-        draw(grains, pen, t, io) {
-          const n = Math.round(grains.length * io.density);
-          const u = t / fx.duration;
-          const closing = ease.smooth(clamp01((0.973 - u) / 0.135));
-          for (let i = 0; i < n; i++) {
-            const p = grains[i]!;
-            const age = t - p.birth;
-            const end = ease.smooth(clamp01((0.86 + 0.1 * p.shade - u) / 0.115));
-            const edge = clamp01((p.y + depth + 0.17) / 0.32) * clamp01((width * 1.05 - Math.abs(p.x)) / 0.32);
-            const envelope = ease.smooth(clamp01(age / 0.38)) * edge * end;
-            if (envelope > 0) {
-              const settle = p.stuck < 0 ? 0 : ease.outCubic(clamp01((t - p.stuck) / 0.29));
-              const turn = p.phase + Math.sin(age * p.frequency) * calm;
-              const glint = 0.84 + 0.16 * Math.cos(turn * 2);
-              const anchor = p.stuck < 0 ? 1 : closing;
-              pen.mark({ x: p.x * anchor, y: (p.y - settle * pile * 0.34) * anchor, sprite: lint ? 'disc' : 'mote',
-                size: p.size * envelope * (glint + (0.77 - glint) * settle),
-                color: p.shade < 0.66 ? 'core' : p.shade < 0.84 ? 'accent' : 'primary',
-                aspect: lint ? 1.39 : 1, rot: turn * (1 - settle) + 1.57 * settle,
-                alpha: flat ? 1 : (0.78 + p.shade * 0.21) * envelope, glow: 0 });
+          },
+          draw(grains, pen, t, io) {
+            const n = Math.round(grains.length * io.density);
+            const u = t / fx.duration;
+            const closing = ease.smooth(clamp01((0.973 - u) / 0.135));
+            for (let i = 0; i < n; i++) {
+              const p = grains[i]!;
+              const age = t - p.birth;
+              const end = ease.smooth(clamp01((0.86 + 0.1 * p.shade - u) / 0.115));
+              const edge = clamp01((p.y + depth + 0.17) / 0.32) * clamp01((width * 1.05 - Math.abs(p.x)) / 0.32);
+              const envelope = ease.smooth(clamp01(age / 0.38)) * edge * end;
+              if (settledPass === (p.stuck >= 0) && envelope > 0) {
+                const settle = p.stuck < 0 ? 0 : ease.outCubic(clamp01((t - p.stuck) / 0.29));
+                const turn = p.phase + Math.sin(age * p.frequency) * calm;
+                const glint = 0.84 + 0.16 * Math.cos(turn * 2);
+                const anchor = p.stuck < 0 ? 1 : closing;
+                pen.mark({ x: p.x * anchor, y: (p.y - settle * pile * 0.34) * anchor, sprite: lint ? 'disc' : 'mote',
+                  size: p.size * envelope * (glint + (0.77 - glint) * settle),
+                  color: p.shade < 0.66 ? 'core' : p.shade < 0.84 ? 'accent' : 'primary',
+                  aspect: lint ? 1.39 : 1, rot: turn * (1 - settle) + 1.57 * settle,
+                  alpha: flat ? 1 : (0.78 + p.shade * 0.21) * envelope, glow: 0 });
+              }
             }
-          }
-        },
-      });
+          },
+        });
+      }
     }
     fx.sound('whoosh', { at: 0.12, volume: 0.055 });
   },

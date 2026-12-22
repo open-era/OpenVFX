@@ -50,12 +50,59 @@ export default defineEffect({
     const size = (u: number) => pageSize * Math.sqrt(fx.intensity) * ease.outCubic(unit(u / 0.105))
       * (1 - ease.smooth(unit((u - 0.78) / 0.19)));
     const rot = (u: number) => turn + (calm ? 0 : 0.038 * Math.sin(Math.PI * lift(u)));
-    const shared = { size, rot, dur: duration, glow: 0 };
-    const fold = { depth, phase, curl: calm ? 0.05 : curl };
-    fx.shape(letterPaper, { ...shared, name: 'paper', color: 'core', color2: 'primary', color3: 'secondary', p: fold });
-    fx.shape(penLines, { ...shared, name: 'writing', color: 'secondary', color2: 'accent', color3: 'primary',
+    const ribbonAlpha = (u: number) => 1 - ease.smooth(unit((u - 0.76) / 0.18));
+    const toWorld = (lx: number, ly: number, lz: number, u: number): [number, number, number] => {
+      const a = rot(u);
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const s = size(u);
+      return [(lx * ca - ly * sa) * s, (lx * sa + ly * ca) * s, lz * s];
+    };
+    const flapCurl = calm ? 0.05 : curl;
+    const shared = { size, rot, dur: duration, glow: 0, facing: 'upright' as const };
+    const fold = { depth, phase, curl: flapCurl };
+    const h = depth + 0.058;
+    // Rear backing thickness along the bottom and side edges of the note.
+    fx.ribbon({
+      name: 'paper', dur: duration, segments: 24, color: ['secondary', 'secondary'], glow: 0,
+      taper: () => 1,
+      width: (u) => Math.max(0.014, 0.055 * size(u)),
+      alpha: ribbonAlpha,
+      path: (s, u) => {
+        if (s < 0.25) return toWorld(-0.865, -0.04 - (h - 0.04) * (s / 0.25), -0.088, u);
+        if (s < 0.75) return toWorld(-0.865 + 1.73 * ((s - 0.25) / 0.5), -h, -0.088, u);
+        return toWorld(0.865, -0.04 - (h - 0.04) * (1 - (s - 0.75) / 0.25), -0.088, u);
+      },
+    });
+    fx.shape(letterPaper, { ...shared, name: 'paper', pos: [0, 0, -0.04 * pageSize], color: 'core', color2: 'primary', color3: 'secondary', p: fold });
+    fx.shape(penLines, { ...shared, name: 'writing', pos: [0, 0, 0.005 * pageSize], color: 'secondary', color2: 'accent', color3: 'primary',
       p: { depth, lines: Math.round(lines), pen, hand } });
-    fx.shape(foldedLeaf, { ...shared, name: 'flap', color: 'primary', color2: 'accent', color3: 'secondary', p: fold });
+    // Crease spine joining the note body and hinged flap.
+    fx.ribbon({
+      name: 'flap', dur: duration, segments: 12, color: ['secondary', 'secondary'], glow: 0,
+      taper: (s) => 0.8 + 0.2 * Math.sin(Math.PI * s),
+      width: (u) => Math.max(0.012, 0.04 * size(u)),
+      alpha: ribbonAlpha,
+      path: (s, u) => toWorld(-0.825 + 1.65 * s, 0, 0.025, u),
+    });
+    fx.shape(foldedLeaf, { ...shared, name: 'flap', pos: [0, 0, 0.045 * pageSize], color: 'primary', color2: 'accent', color3: 'secondary', p: fold });
+    // Leading free edge of the flap hugging the foreshortened lip with subtle 3D curl.
+    fx.ribbon({
+      name: 'flap', dur: duration, segments: 20, color: ['primary', 'primary'], glow: 0,
+      taper: (s) => 0.78 + 0.22 * Math.sin(Math.PI * s),
+      width: (u) => Math.max(0.012, 0.032 * size(u)),
+      alpha: ribbonAlpha,
+      path: (s, u) => {
+        const ph = phase(u);
+        const swell = Math.sin(ph);
+        const flare = 1 + 0.093 * swell;
+        const lx = (-0.82 + 1.48 * s) * flare;
+        const f = unit(lx * 0.55 + 0.5);
+        const lead = flapCurl * swell * (0.46 * f * f - 0.1);
+        const ly = -depth * Math.cos(ph + lead);
+        const lz = 0.055 + 0.025 * swell * (0.65 + 0.35 * f);
+        return toWorld(lx, ly, lz, u);
+      },
+    });
     fx.sound('hit', { at: 0.31, volume: 0.13, pitch: 1.8 });
     fx.sound('hit', { at: 0.31 + liftTime, volume: 0.09, pitch: 1.4 });
   },

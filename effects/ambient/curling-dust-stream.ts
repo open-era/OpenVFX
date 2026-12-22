@@ -9,24 +9,31 @@ function stream(fx: Fx<Param>, calm: boolean) {
   const flat = fx.look.solid > 0;
   const amount = Math.sqrt(fx.intensity);
   // A long intake is tangent to the outer turn. Inside the eddy each turn
-  // contracts, drawing the finer grains in close to its eye.
-  function point(s: number, u: number, lane: number): Vec2 {
+  // contracts, drawing the finer grains in close to its eye while coiling in depth.
+  function point3(s: number, u: number, lane: number): [number, number, number] {
     const t = Math.max(0, (s - 0.42) / 0.58);
     const lead = Math.max(0, 1 - s / 0.42);
     const a = TAU * p.turns * t;
     const wave = Math.sin(TAU * u + phase - 8 * s) * p.sway * (calm ? 0.15 : 1);
+    const waveZ = Math.cos(TAU * u + phase - 8 * s) * p.sway * (calm ? 0.15 : 1);
     const r = p.curl * (1 - 0.88 * t) + (lane * p.spread + wave) * (1 - 0.77 * t) * (1 - 0.33 * Math.sin(a) ** 2);
+    const z = lead * lead * p.curl * 0.48 + Math.sin(a) * r * 0.72 + (lane * p.spread * 1.45 + waveZ) * (1 - 0.5 * t) - t * p.curl * 0.52;
     return [
       p.reach * (0.32 - 1.32 * lead) + Math.sin(a) * r,
       0.15 - Math.cos(a) * r + lead * lead * p.curl * 0.73,
+      z,
     ];
+  }
+  function point(s: number, u: number, lane: number): Vec2 {
+    const [x, y] = point3(s, u, lane);
+    return [x, y];
   }
 
   for (let j = -1; j <= 1; j++) {
     const lane = j * 0.53;
     fx.ribbon({
       name: 'current', segments: 86, tail: 0, head: 1,
-      path: (s, u) => point(s, u, lane * (1 + (calm ? 0.09 : 0.58) * Math.sin(12 * s - TAU * u + phase))),
+      path: (s, u) => point3(s, u, lane * (1 + (calm ? 0.09 : 0.58) * Math.sin(12 * s - TAU * u + phase))),
       color: j === 0 ? ['secondary', 'primary', 'accent'] : j < 0 ? 'secondary' : 'primary',
       width: u => p.width * (j ? 0.49 : 1) * (flat ? 1.55 : 1) * (1 + 0.14 * Math.sin(TAU * u + j)),
       taper: s => Math.sin(Math.PI * s) ** 0.6 * (1 + 0.24 * Math.sin(23 * s + j)),

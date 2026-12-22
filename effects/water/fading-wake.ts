@@ -91,7 +91,7 @@ export default defineEffect({
   duration: 2.2,
   extent: 3.25,
   extentMax: 4.95,
-  kind: 'rings',
+  kind: 'reflect',
   objects: [],
   params: {
     count: { default: 6, min: 3, max: 8, about: 'Number of wave crests left by the crossing.' },
@@ -117,6 +117,16 @@ export default defineEffect({
       about: 'Three large rolling turquoise waves follow a lazy paddle across a lagoon.',
       colors: ['#17e8bf', '#037c91', '#ebfff5'], speed: 0.83,
       params: { radius: 1.95, count: 3, width: 0.21, chop: 0.075 },
+    },
+    luminousDart: {
+      about: 'A darting fish leaves bright glowing cyan trails that linger on the water.',
+      colors: ['#5cffd9', '#069b9b', '#f4fffb'], glow: 2.2, speed: 1.35, intensity: 1.15,
+      params: { travel: 5.2, count: 7, radius: 0.98, width: 0.13, depth: 0.48, cadence: 0.56, chop: 0.02 },
+    },
+    podWakes: {
+      about: 'Wide, closely spaced wake arcs overlap across the water like a pod of dolphins gliding together.',
+      colors: ['#5fc9ff', '#0a5a96', '#f2ffff'], glow: 1.4, speed: 1.05,
+      params: { travel: 4.2, count: 8, radius: 1.85, width: 0.14, depth: 0.9, cadence: 0.72, chop: 0.085 },
     },
   },
   build(fx) { wake(fx, false); },

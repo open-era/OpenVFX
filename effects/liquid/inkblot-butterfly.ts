@@ -18,23 +18,24 @@ function build(fx: Fx<Controls>): void {
   const front = (u: number) => grow(u * duration, 0.18, 0.18 + soak);
   const size = (u: number) => R * stamp(u) * dry(u);
   const print = {
-    dur: duration, size, glow: 0,
+    dur: duration, size, glow: 0, space: 'ground' as const,
     p: { front, blot, fibre: fibres, grain, veins, spread: hindwing,
       cells: (u: number) => grow(u * duration, 0.27, 0.39 + soak) },
   };
-  fx.shape(butterflyWash, { ...print, name: 'inkblot', color: 'secondary', color2: 'primary', color3: 'accent' });
+  // Lay the ink print flat on the receiving surface with subtle relief between wash, cells, body and flecks.
+  fx.shape(butterflyWash, { ...print, name: 'inkblot', pos: [0, 0, 0.015], color: 'secondary', color2: 'primary', color3: 'accent' });
   fx.shape(butterflyWash, {
-    ...print, name: 'wingCells', color: 'primary', color2: 'accent', color3: 'core', p: { ...print.p, cut: 1 },
+    ...print, name: 'wingCells', pos: [0, 0, 0.038], color: 'primary', color2: 'accent', color3: 'core', p: { ...print.p, cut: 1 },
   });
   fx.shape(butterflySpine, {
-    name: 'body', dur: duration, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+    name: 'body', space: 'ground', pos: [0, 0, 0.068], dur: duration, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     size: u => size(u) * 0.63 * grow(front(u), 0.08, 0.9),
     p: { weight, reach: u => grow(u * duration, 0.18 + soak * 0.64, 0.43 + soak) },
   });
 
   // Little satellite stains appear in reflected pairs as the ink reaches their distance.
   fx.shape(butterflySpatter, {
-    name: 'splatter', at: 0.25, dur: 1.9, size: u => R * 1.06 * (1 - grow(u, 0.96, 1)),
+    name: 'splatter', space: 'ground', pos: [0, 0, 0.024], at: 0.25, dur: 1.9, size: u => R * 1.06 * (1 - grow(u, 0.96, 1)),
     color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
     p: { count: Math.max(1, Math.round(flecks * Math.min(fx.intensity, 1.5))), grain, soak, age: u => 0.25 + u * 1.9 },
   });

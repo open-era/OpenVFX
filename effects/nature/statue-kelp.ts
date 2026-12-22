@@ -115,6 +115,7 @@ export default defineEffect({
     kelpForest: { about: 'Dense broad blades fan out around a shrine in a strong current.', params: { blades: 15, width: 0.2, length: 0.9, sway: 1.4, climb: 1.6 } },
     redAlgae: { about: 'Short crimson weeds grip a low, weathered idol.', colors: ['#dc3656', '#601a47', '#ffad60'], params: { blades: 8, length: 0.46, crown: 0.65, climb: 1.23 } },
     looseSpiral: { about: 'A sparse, slow coil floats around an existing piece of underwater scenery.', objects: false, params: { radius: 1.11, growTime: 2.34, width: 0.098, blades: 7, bubbles: 14 } },
+    ropeDulse: { about: 'Red dulse seaweed winds tightly up a bare rope or post with no stone idol.', objects: false, colors: ['#ff3030', '#9c1a2c', '#ffb07a'], params: { radius: 0.82, climb: 1.61, width: 0.128, blades: 15, length: 0.6, sway: 0.72, growTime: 1.5, bubbles: 8 } },
   },
   build: entwine(false), reduced: entwine(true),
 });

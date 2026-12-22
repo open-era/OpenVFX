@@ -95,7 +95,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const pulseH = (0.58 + 0.18 * pulse) * (flat ? 1.04 : 1);
     fx.shape(bleedPulse, {
       name: 'pulse',
-      pos: [0, BODY_Y],
+      facing: 'upright',
+      pos: [0, BODY_Y, 0],
       size: [pulseW, pulseH],
       color: bodyRole,
       color2: brightRole,
@@ -535,6 +536,50 @@ function make(fx: Fx<Params>, calm: boolean): void {
     fx.sim<State>({ name: 'drips', init, step, draw: drawDrips });
   }
   fx.sim<State>({ name: 'spurts', init, step, draw: drawSpurts });
+  // Spatial spray droplets using depthOffset so three.js shows full 3D arcs without clipping gl2 ortho2d.
+  const calmScale = calm ? 0.55 : 1;
+  const sprayCount = Math.max(4, Math.round(droplets * 2.1 * fx.intensity));
+  fx.sprites({
+    name: 'spurts',
+    rate: Math.max(12, sprayCount * spurtRate * 1.15),
+    life: [0.36, 0.58],
+    from: { shape: 'box', w: 0.58, h: 0.62, at: [0, BODY_Y] },
+    dir: Math.PI * 0.5,
+    spread: 2.2,
+    speed: [1.35 * force * calmScale, 2.85 * Math.min(force, 1.5) * calmScale],
+    gravity: GRAVITY,
+    drag: 1.0,
+    size: [0.048 * dropSize, 0.086 * dropSize],
+    sizeOver: (u) => (u < 0.12 ? 0.5 + 0.5 * (u / 0.12) : Math.max(0, 1 - ((u - 0.12) / 0.88) ** 2)),
+    alphaOver: flat ? 1 : (u) => Math.max(0, 0.92 * (1 - u * u)),
+    sprite: pixel ? 'mote' : 'drop',
+    velocityStretch: 0.35,
+    depthOffset: (p) => (p.r[3] - 0.5) * 2.0 * Math.max(0.6, force) * (0.25 + 0.75 * p.u),
+    color: [bodyRole, brightRole, deepRole],
+    glow: flat ? 0 : 0.6,
+    close: { size: closePulse },
+  });
+  if (dripRate > 0) {
+    fx.sprites({
+      name: 'drips',
+      rate: Math.max(5, dripRate * fx.intensity * 1.65),
+      life: [0.36, 0.56],
+      from: { shape: 'box', w: 0.62, h: 0.70, at: [0, BODY_Y] },
+      dir: -Math.PI * 0.5,
+      spread: 0.35,
+      speed: [0.05, 0.25],
+      gravity: GRAVITY,
+      drag: 0.4,
+      size: [0.050 * dropSize, 0.078 * dropSize],
+      sizeOver: (u) => Math.max(0, 1 - u * u * 0.85),
+      alphaOver: flat ? 1 : (u) => Math.max(0, 0.88 * (1 - u * u)),
+      sprite: pixel ? 'mote' : 'drop',
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.4,
+      color: [bodyRole, deepRole],
+      glow: flat ? 0 : 0.55,
+      close: { size: closePulse },
+    });
+  }
 
   // ---- 5. Rhythmic crimson light over the body pumping on each spurt.
   const beatsPerPeriod = Math.max(1, Math.round(spurtRate * PERIOD));

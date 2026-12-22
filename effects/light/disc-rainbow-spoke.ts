@@ -41,25 +41,35 @@ function build(fx: Fx) {
     const wave = (u: number) => Math.sin(TAU * u + phase);
     const angle = (u: number) => bearing + motion * sweep * wave(u);
     const depth = (u: number) => 1 - tilt * (0.72 + motion * 0.28 * Math.cos(TAU * u + phase));
+    const discSize = radius * Math.sqrt(fx.intensity) / 0.91;
+    const thick = 0.028 * discSize;
     const mount = {
-      size: radius * Math.sqrt(fx.intensity) / 0.91,
+      size: discSize,
       rot: (u: number) => -0.22 + motion * 0.12 * wave(u),
       close: { size: (u: number) => Math.max(0, 1 - 1.16 * u * u) ** 2 },
+      facing: 'upright' as const,
     };
     const surface = { depth, angle, hub, grooves: Math.round(grooves) };
-    fx.shape(ruledDisc, { ...mount, name: 'disc', color: 'secondary', color2: 'primary', color3: 'core', p: surface });
+    // Layered polycarbonate back slices give the upright disc real thickness from side angles.
+    for (const back of [-2, -1]) {
+      fx.shape(ruledDisc, {
+        ...mount, name: 'disc', pos: [0, 0, back * thick],
+        color: 'secondary', color2: 'primary', color3: 'core', glow: 0, p: surface,
+      });
+    }
+    fx.shape(ruledDisc, { ...mount, name: 'disc', pos: [0, 0, 0], color: 'secondary', color2: 'primary', color3: 'core', p: surface });
     for (const order of [-1, 1]) {
       const name = order < 0 ? 'innerSpectrum' : 'outerSpectrum';
       const split = !fx.recoloured(name) && fx.look.edge > 0.2;
       fx.shape(grooveSpectrum, {
-        ...mount, name,
+        ...mount, name, pos: [0, 0, (order < 0 ? 0.35 : 0.65) * thick],
         color: split ? 'core' : 'accent', color2: order < 0 ? 'primary' : 'accent',
         color3: order < 0 ? (split ? 'accent' : 'secondary') : 'primary',
         glow: 0.18, p: { ...surface, order, spread, echo, split: split ? 1 : 0 },
       });
     }
     fx.shape(opticalCatch, {
-      ...mount, name: 'glint', color: 'core', color2: 'accent', glow: 0.75,
+      ...mount, name: 'glint', pos: [0, 0, 1.2 * thick], color: 'core', color2: 'accent', glow: 0.75,
       p: { depth, angle, hub, point: (u: number) => glint * (1 - motion * 0.56 * wave(u) ** 2) },
     });
     fx.sound('sparkle', { loop: true, volume: 0.23, pitch: 1.08 });

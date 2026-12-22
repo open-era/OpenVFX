@@ -51,8 +51,10 @@ function blinkPulse(u: number, blinks: number, phase: number, calm: boolean): nu
 interface FireflyState {
   x: number;
   y: number;
+  z: number;
   vx: number;
   vy: number;
+  vz: number;
   blink: number;
   dart: number;
   scale: number;
@@ -81,6 +83,9 @@ function sampleFirefly(
   const rad = Math.sqrt(0.05 + 0.95 * h(2));
   const ax = Math.cos(angle0) * rad * halfW * 0.78;
   const ay = Math.sin(angle0) * rad * halfH * 0.78;
+  const halfD = halfW * 0.58;
+  const zRoom = Math.sqrt(Math.max(0.08, 1 - Math.min(0.92, rad * rad)));
+  const az = (h(24) * 2 - 1) * halfD * (0.45 + 0.55 * zRoom);
 
   // Periodic phase warp for darting fireflies: lazy drift most of the cycle, two short curved bursts per 6 s.
   let s = u;
@@ -119,11 +124,17 @@ function sampleFirefly(
   const th3 = th * 3;
   const dx = wxAmp * (0.58 * Math.sin(th + ph1) + 0.29 * Math.sin(th2 + ph2) + 0.13 * Math.cos(th3 + ph3));
   const dy = wyAmp * (0.56 * Math.cos(th + ph4) + 0.30 * Math.sin(th2 + ph5) + 0.14 * Math.sin(th3 + ph6));
+  const wzAmp = Math.min(halfD * 0.3 + 0.16 * roam, (0.3 + 0.2 * h(25)) * roam);
+  const ph7 = h(26) * TAU;
+  const ph8 = h(27) * TAU;
+  const ph9 = h(28) * TAU;
+  const dz = wzAmp * (0.56 * Math.sin(th + ph7) + 0.30 * Math.cos(th2 + ph8) + 0.14 * Math.sin(th3 + ph9));
 
   // Analytic velocity along the curving path (units per second), scaled by ds/du during darts.
   const k = (TAU / PERIOD) * dsdu;
   const vx = wxAmp * k * (0.58 * Math.cos(th + ph1) + 0.58 * Math.cos(th2 + ph2) - 0.39 * Math.sin(th3 + ph3));
   const vy = wyAmp * k * (-0.56 * Math.sin(th + ph4) + 0.60 * Math.cos(th2 + ph5) + 0.42 * Math.cos(th3 + ph6));
+  const vz = wzAmp * k * (0.56 * Math.cos(th + ph7) - 0.60 * Math.sin(th2 + ph8) + 0.42 * Math.cos(th3 + ph9));
 
   // Individual blink rhythm: integer blinks per 6 s period, each firefly on its own phase.
   const baseBlinks = 1.6 + 1.4 * h(11);
@@ -134,8 +145,10 @@ function sampleFirefly(
 
   out.x = ax + dx;
   out.y = ay + dy;
+  out.z = az + dz;
   out.vx = vx;
   out.vy = vy;
+  out.vz = vz;
   out.blink = blink;
   out.dart = dart;
   out.scale = 0.76 + 0.42 * h(13);
@@ -177,9 +190,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const far = name === 'farFireflies';
     const custom = fx.recoloured(name);
     const hues: readonly Role[] = custom ? ['primary', 'secondary', 'accent', 'core'] : ['gold'];
-    const sample: FireflyState = { x: 0, y: 0, vx: 0, vy: 0, blink: 0, dart: 0, scale: 1 };
+    const sample: FireflyState = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, blink: 0, dart: 0, scale: 1 };
     fx.sim<Gust>({
       name,
+      facing: 'upright',
       init: () => ({ x: 0, y: 0, vx: 0, vy: 0 }),
       step(s, dt, _t, _rng, io) {
         const ax = io.wind - 12 * s.x - 6 * s.vx;
@@ -208,22 +222,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
             const jitter = 0.24 * fx.look.jitter;
             const jx = jitter ? jitter * (hash01(playSeed, id, 41, tick) - 0.5) : 0;
             const jy = jitter ? jitter * (hash01(playSeed, id, 42, tick) - 0.5) : 0;
+            const jz = jitter ? jitter * (hash01(playSeed, id, 43, tick) - 0.5) : 0;
             const x = sample.x + dx + jx;
             const y = Math.max(io.floor?.y ?? -Infinity, sample.y + dy + jy);
+            const z = sample.z + (far ? -halfW * 0.2 : 0) + jz;
             const b = sample.blink;
             const d = sample.dart;
             const blink = night > 0 ? ease.smooth(clamp01((b - night * (far ? 1.05 : 0.86)) / 0.12)) : 1;
             const size = bodySize * sample.scale * opening * leave * blink;
             const role = hues[i % hues.length] ?? 'primary';
             if (size > 0 && name === 'halos') {
-              pen.mark({ x, y, sprite: 'glow', color: role, glow: 1,
+              pen.mark({ x, y, z, sprite: 'glow', color: role, glow: 1,
                 size: haloReach * sample.scale * (0.42 + 0.68 * b) * opening * leave,
                 alpha: (0.045 + (0.32 + 0.28 * glowMul) * b) * (0.5 + 0.5 * room) * (onDark ? 1 : 0.86) });
             } else if (size > 0 && name === 'glints') {
               const threshold = (soft ? 0.56 : 0.38) + 0.2 * (1 - room);
               const crest = clamp01((b - threshold) / (1 - threshold));
               if (crest > 0.05) {
-                pen.mark({ x, y, sprite: 'flare', color: custom ? role : hot,
+                pen.mark({ x, y, z, sprite: 'flare', color: custom ? role : hot,
                   size: size * glintBoost * (0.7 + 0.3 * room) * (0.45 + 0.78 * ease.outCubic(crest)),
                   alpha: soft ? (onDark ? 0.92 : 0.95) * crest : 1,
                   rot: pixel ? 0 : hash01(playSeed, id, 21) * 0.6 - 0.3, glow: 1 });
@@ -232,13 +248,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
               const angle = Math.atan2(sample.vy, sample.vx);
               if (dart && d > 0.12) {
                 const lag = 0.22 * sizeMul * d;
-                pen.mark({ x: x - Math.cos(angle) * lag, y: Math.max(io.floor?.y ?? -Infinity, y - Math.sin(angle) * lag),
+                const dzLag = Math.max(-lag, Math.min(lag, (-sample.vz / Math.max(0.05, Math.hypot(sample.vx, sample.vy))) * lag));
+                pen.mark({ x: x - Math.cos(angle) * lag, y: Math.max(io.floor?.y ?? -Infinity, y - Math.sin(angle) * lag), z: z + dzLag,
                   sprite: 'spark', rot: angle, aspect: 2 + 3 * d, size: size * (0.33 + 0.5 * d),
                   alpha: soft ? 0.88 * d : 1, color: role, glow: 0.95 });
               }
               const swell = 0.5 + 0.64 * b * (0.85 + 0.15 * glowMul);
               const alpha = far ? (onDark ? 0.14 : 0.24) + 0.55 * b : (onDark ? 0.23 : 0.34) + 0.75 * b;
-              pen.mark({ x, y, sprite: 'mote', color: role, size: size * swell * (far ? 0.72 : dart ? 1.06 : 1),
+              pen.mark({ x, y, z, sprite: 'mote', color: role, size: size * swell * (far ? 0.72 : dart ? 1.06 : 1),
                 alpha: soft ? Math.min(1, alpha) : 1, rot: d > 0.12 ? angle : 0, aspect: 1 + 1.25 * d,
                 glow: far ? 0.8 : 1, rand: hash01(playSeed, id, 6) });
             }

@@ -228,6 +228,8 @@ export default defineEffect({
   id: 'wind.airshow-pinwheel-flags',
   title: 'Airshow Pinwheel Flags',
   category: 'wind',
+  kind: 'wave',
+  objects: ['stakes', 'pennants', 'pinwheels'],
   use: 'A row of paper pinwheels and triangular pennants on wooden stakes along a crowd line spins up one by one as a morning breeze sweeps across.',
   find: {
     en: ['pinwheel', 'airshow flags', 'crowd line', 'breeze spin up', 'wooden stakes', 'pennant row', 'wind wave', 'paper pinwheel'],
@@ -279,6 +281,12 @@ export default defineEffect({
       about: 'Only the wooden stakes, spinning paper pinwheels and fluttering pennants, with breeze ribbons and motes off.',
       parts: { breeze: { off: true }, motes: { off: true } },
       params: { blades: 6, wheelSize: 0.64, spinRate: 4.0 },
+    },
+    flagWave: {
+      about: 'A long line of seven cloth flags on wooden stakes turning out one by one to face a shifting breeze rolling down the row.',
+      colors: ['#f6f0e2', '#e0443a', '#3568d8'],
+      parts: { pinwheels: { off: true }, glints: { off: true } },
+      params: { stakeCount: 7, rowWidth: 4.6, waveDelay: 1.05, wheelSize: 0.52, breezeWidth: 0.13, moteCount: 10 },
     },
   },
   source: 'airshow-pinwheel-flags/pinwheel-stake-row-spin-up',

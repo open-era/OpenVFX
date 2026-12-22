@@ -80,6 +80,32 @@ export default defineEffect({
       colors: ['#49d6da', '#3462de', '#edffff'], params: { swell: 0.5 } },
     compact: { about: 'A small, brisk reminder with bold digits and only twelve index marks.', scale: 0.78, speed: 1.32,
       params: { marks: 1, reach: 0.41, weight: 0.19, minute: 35, hour: 2 }, colors: ['#ff89ac', '#9a62e6', '#ffe092'] },
+    prismTicks: {
+      about: 'A bright dial whose ticks and numbers flash through a cycling rainbow of colours.',
+      colors: [
+        { at: 0, color: '#ff2d95' }, { at: 0.17, color: '#ff8a3d' }, { at: 0.34, color: '#ffe93d' },
+        { at: 0.5, color: '#4dff7a' }, { at: 0.67, color: '#33d6ff' }, { at: 0.84, color: '#9a5cff' },
+        { at: 1, color: '#ff2d95' },
+      ],
+      speed: 1.1, glow: 1.25,
+      params: { bezel: 0.04, marks: 6, weight: 0.18, swell: 0.51, linger: 0.19 },
+      parts: {
+        rim: {
+          colors: [
+            { at: 0, color: '#9a5cff' }, { at: 0.25, color: '#ffe93d' }, { at: 0.5, color: '#33d6ff' },
+            { at: 1, color: '#ff2d95' },
+          ],
+          glow: 1.5,
+        },
+        numerals: {
+          colors: [
+            { at: 0, color: '#fff6a8' }, { at: 0.25, color: '#ffb13d' }, { at: 0.5, color: '#33e6ff' },
+            { at: 0.75, color: '#b06bff' }, { at: 1, color: '#33e6ff' },
+          ],
+          glow: 1.4, brightness: 1.1,
+        },
+      },
+    },
   },
   build: minuteCue(false), reduced: minuteCue(true),
 });

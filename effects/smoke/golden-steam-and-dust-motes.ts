@@ -60,6 +60,28 @@ export default defineEffect({
       colors: ['#76caff', '#7170d8', '#99f4eb', '#edfaff'], speed: 0.84,
       params: { width: 0.43, rise: 0.7, grain: 0.058, spread: 3.7 },
     },
+    sunbeams: {
+      about: 'Tall pale-gold shafts of sunlight cut down through slow drifting grill smoke.',
+      colors: ['#ffe6a3', '#d08a3e', '#fff7d6', '#ffffff'],
+      speed: 0.6, wind: 0.6, glow: 1.15,
+      params: { height: 3.85, curl: 0.22, width: 0.4, rise: 1.75, dustRate: 10, spread: 3.8, grain: 0.06 },
+      parts: {
+        mist: { colors: ['#c2baac', '#7a746a'], size: 1.5, density: 2.1, glow: 0.5 },
+        farDust: { colors: ['#c4bcae'], density: 0.7 },
+        motes: { size: 0.75, density: 0.9 },
+      },
+    },
+    emberGravel: {
+      about: 'Low ember-lit steam curls over a hot bed of glowing gravel and bright specks of ember.',
+      colors: ['#ff7f1f', '#a8320c', '#ffc94f', '#fff0c4'],
+      speed: 0.8, glow: 1.25, wind: 0.35,
+      params: { height: 2.05, curl: 0.86, width: 0.46, rise: 0.72, dustRate: 34, spread: 1.68, grain: 0.112 },
+      parts: {
+        mist: { colors: ['#ff9a42', '#b84414'], size: 1.25, density: 1.35, glow: 0.5 },
+        farDust: { colors: ['#ff8c2c'], density: 1.2, glow: 0.45 },
+        motes: { colors: ['#ffb84d', '#ff6a1a', '#ffe9a8'], size: 1.25, density: 1.2, glow: 0.95 },
+      },
+    },
   },
   build(fx) {
     const { height, curl, width, rise, dustRate, spread, grain } = fx.p as Record<'height' | 'curl' | 'width' | 'rise' | 'dustRate' | 'spread' | 'grain', number>;

@@ -15,7 +15,7 @@ export default defineEffect({
   events: ['hit.heavy'],
   timing: 'once', duration: 1, elemental: true,
   extent: 2.56, extentMax: 3.7, center: [0.65, 0],
-  kind: 'sweep', objects: ['spokes', 'lace'],
+  kind: 'cord', objects: [],
   params: {
     radius: { default: 1.48, min: 1, max: 1.95, about: 'Reach of the web anchors from the torn centre.' },
     rings: { default: 4, min: 3, max: 5, about: 'Number of scalloped rows of silk between spokes.' },
@@ -30,6 +30,7 @@ export default defineEffect({
     frost: { about: 'A dense frost web leaves a thin, nearly straight ice thread.', colors: ['#71dfff', '#5072cc', '#c2faff'], params: { rings: 5, curl: 0.12, width: 0.085, gap: 0.84 } },
     venom: { about: 'A broad venom streak curls out of a ragged three-row web.', colors: ['#98ec3d', '#387e59', '#e1ff69'], params: { rings: 3, gap: 1.94, width: 0.19, curl: 0.6 } },
     quickSnap: { about: 'A tight little web snaps apart quickly for a short dash.', speed: 1.35, params: { radius: 1.05, travel: 0.35, reach: 2, silk: 0.056 } },
+    frostCrack: { about: 'A frosted cobweb splits wide apart at speed, fraying its icy threads along a stiff trail.', colors: ['#9ef4ff', '#3a5fd0', '#eaffff'], speed: 1.15, params: { rings: 4, curl: 0.13, width: 0.1, gap: 1.96, travel: 0.34, radius: 1.45, silk: 0.088 } },
   },
   build(fx) {
     const { radius, rings, silk, gap, reach, curl, travel, width } = fx.p as Record<

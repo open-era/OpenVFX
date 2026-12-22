@@ -81,7 +81,7 @@ export default defineEffect({
   },
   events: ['charge.release', 'levelup'],
   timing: 'once', duration: 2.25, center: [0, 0.46], extent: 2.45, extentMax: 3.25,
-  kind: 'flock', objects: [],
+  kind: 'flock', objects: ['birds'],
   params: {
     count: { default: 5, min: 2, max: 7, about: 'How many finches take flight together.' },
     size: { default: 0.58, min: 0.41, max: 0.73, about: 'Size of each finch including its beating wings.' },
@@ -107,6 +107,17 @@ export default defineEffect({
       about: 'Large icy quills and soft down hang in the air after the flock has gone.',
       parts: { birds: { off: true } }, params: { feathers: 8, quillSize: 0.46, down: 33 },
       colors: ['#bcf3ff', '#588bcf', '#e8eaff'], speed: 0.73,
+    },
+    steelPlumage: {
+      about: 'Steel-blue birds beat their wings fast and fan big silver and brass feather plates wide outward.',
+      parts: { feathers: { size: 1.32, brightness: 1.06 }, down: { off: true } },
+      params: { count: 6, size: 0.66, spread: 2.52, beats: 4.6, climb: 1.7, feathers: 8, quillSize: 0.5, down: 6 },
+      colors: ['#cfdcec', '#3c4d69', '#ffd970'], speed: 1.12,
+    },
+    perchTogether: {
+      about: 'A brown flock of sparrows comes back down out of the air and settles on the perch together.',
+      reverse: true, speed: 0.82, colors: ['#9c6b3a', '#3a2a1e', '#ecd6ae'],
+      params: { count: 5, spread: 1.66, climb: 1.78, beats: 3.4, feathers: 5, down: 14 },
     },
   },
   build: fx => flutter(fx, false),

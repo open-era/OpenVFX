@@ -1,4 +1,5 @@
 import { defineEffect, ease } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { clayWallMoss } from '../../shapes/clay-wall-moss.ts';
 
 const smooth = (t: number) => ease.smooth(Math.max(0, Math.min(1, t)));
@@ -14,6 +15,7 @@ export default defineEffect({
   },
   events: ['spell.cast'],
   timing: 'once', duration: 3.6,
+  center: [0, 1.7],
   extent: 2.15, extentMax: 2.75,
   kind: 'creep', objects: ['clay'],
   params: {
@@ -49,18 +51,59 @@ export default defineEffect({
     const front = (u: number) => -1.06 + (0.39 + 1.7 * reach) * smooth((u * fx.duration - 0.12) / climb);
     const surface = { phase, courses: Math.round(courses), spread, grain, front, sprouts: Math.round(sprouts), stem };
     const clayPaint = fx.recoloured('clay', true);
+    const clayColor = clayPaint ? 'primary' : fx.recoloured('clay') ? 'secondary' : 'gold';
+    const clayColor2 = clayPaint || !fx.recoloured('clay') ? 'secondary' : 'primary';
+    // Extrude a solid running-bond adobe wall resting on the floor (z = 0) so oblique views show real masonry thickness.
+    const rows = Math.round(courses);
+    const wallH = 1.7 * height;
+    const rowH = wallH / rows;
+    const hw = 0.855 * width;
+    const step = 0.035 * width;
+    const outline: Vec2[] = [];
+    for (let i = 0; i < rows; i++) {
+      const y0 = i === 0 ? 0 : i * rowH + 0.1 * rowH;
+      const y1 = i === rows - 1 ? wallH : (i + 1) * rowH - 0.1 * rowH;
+      const x = hw - (i % 2 === 0 ? 0 : step);
+      outline.push([x, y0], [x, y1]);
+    }
+    for (let i = rows - 1; i >= 0; i--) {
+      const y0 = i === 0 ? 0 : i * rowH + 0.1 * rowH;
+      const y1 = i === rows - 1 ? wallH : (i + 1) * rowH - 0.1 * rowH;
+      const x = -hw + (i % 2 === 0 ? step : 0);
+      outline.push([x, y1], [x, y0]);
+    }
+    fx.mesh({
+      name: 'clay',
+      geometry: { kind: 'extrude', outline, depth: 0.44, bevel: 0.015 },
+      pos: [0, 0, 0],
+      size: envelope,
+      variation: 0,
+      rim: 0.35,
+      emissive: 0.08,
+      color: clayColor,
+      color2: clayColor2,
+      color3: 'accent',
+      fallback: 'none',
+    });
+    const wallLayer = (zOff: number) => (u: number): Vec3 => [0, 0.85 * h(u), zOff * envelope(u)];
     fx.shape(clayWallMoss, {
-      name: 'clay', size: [w, h], glow: 0,
-      color: clayPaint ? 'primary' : fx.recoloured('clay') ? 'secondary' : 'gold',
-      color2: clayPaint || !fx.recoloured('clay') ? 'secondary' : 'primary', color3: 'accent',
+      name: 'clay', facing: 'upright', pos: wallLayer(0.23), size: [w, h], glow: 0,
+      color: clayColor, color2: clayColor2, color3: 'accent',
       p: { ...surface, pass: 0 },
     });
     fx.shape(clayWallMoss, {
-      name: 'moss', size: [w, h], glow: 0, color: fx.recoloured('moss') ? 'primary' : 'good', color2: 'secondary', color3: 'accent',
+      name: 'moss', facing: 'upright', pos: wallLayer(0.255), size: [w, h], glow: 0,
+      color: fx.recoloured('moss') ? 'primary' : 'good', color2: 'secondary', color3: 'accent',
       p: { ...surface, pass: 1 },
     });
     fx.shape(clayWallMoss, {
-      name: 'stalks', size: [w, h], glow: 0, color: fx.recoloured('stalks', true) ? 'primary' : 'accent',
+      name: 'moss', facing: 'upright', pos: wallLayer(0.295), size: [w, h], glow: 0,
+      color: fx.recoloured('moss') ? 'primary' : 'good', color2: 'secondary', color3: 'accent',
+      p: { ...surface, pass: 1 },
+    });
+    fx.shape(clayWallMoss, {
+      name: 'stalks', facing: 'upright', pos: wallLayer(0.34), size: [w, h], glow: 0,
+      color: fx.recoloured('stalks', true) ? 'primary' : 'accent',
       color2: 'accent', color3: 'core', p: { ...surface, pass: 2 },
     });
     fx.sound('hit', { at: 0.17, volume: 0.16, pitch: 0.6 });

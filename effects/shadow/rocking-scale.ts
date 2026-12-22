@@ -89,6 +89,19 @@ export default defineEffect({
       about: 'A soft oblique shadow without the lamp patch for a wall already lit by the scene.',
       parts: { lamplight: { off: true } }, params: { slant: 0.23, softness: 0.078, sway: 0.125 },
     },
+    coloredReflections: {
+      about: 'The swaying balance casts coloured reflections, a rose dish and a cyan dish rocking across a violet lamp pool.',
+      colors: ['#3a1fb8', '#ff3d9a', '#25d9ff'],
+      saturation: 1.15,
+      parts: {
+        silhouette: { colors: { primary: '#8ff5b6', secondary: '#58e69a' } },
+        beam: { colors: { primary: '#fff08a', secondary: '#ffd93d' } },
+        pivot: { colors: { primary: '#d0a6ff', secondary: '#b98cff' } },
+        panLeft: { colors: { primary: '#ff7ab8', secondary: '#ff3d9a' } },
+        panRight: { colors: { primary: '#86dcff', secondary: '#28c4ff' } },
+      },
+      params: { rock: 0.2, sway: 0.09 },
+    },
   },
   build: projection(false), reduced: projection(true),
 });

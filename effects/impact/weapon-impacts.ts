@@ -59,11 +59,12 @@ export default defineEffect({
       ? 0.42 + 0.58 * Math.sin(Math.PI * s) ** 2
       : Math.sin(Math.PI * s) ** 0.8;
     const segments = closed ? 72 : 36;
-    /** A path round the swing whose outer edge sits `gap` units inside the rim, for a band of `wide` at (s, u). */
-    const arc = (wide: (u: number) => number, gap: number) => (s: number, u: number): [number, number] => {
+    /** A path round the swing bowing forward in 3D so the crescent cleaves through space instead of lying flat. */
+    const arc = (wide: (u: number) => number, gap: number, dz: number) => (s: number, u: number): [number, number, number] => {
       const a = lerp(a0, a1, s);
       const r = reach - gap - (wide(u) * horns(s)) / 2;
-      return [Math.cos(a) * r, Math.sin(a) * r];
+      const z = reach * 0.3 * Math.cos(a - tilt) + dz;
+      return [Math.cos(a) * r, Math.sin(a) * r, z];
     };
     // The blade runs out to its full length in the swing, hangs, then its head draws back along the path: the crescent
     // thins from its tip inward. The width thins with it, so the last of it is a sliver, not a blunt stub.
@@ -75,15 +76,15 @@ export default defineEffect({
     const bodyW = width(thickness);
     const edgeW = width(thickness * 0.14);
     fx.ribbon({
-      name: 'haze', dur: total, path: arc(hazeW, 0.03), head, tail: 0, width: hazeW, taper: horns,
+      name: 'haze', dur: total, path: arc(hazeW, 0.03, -0.012), head, tail: 0, width: hazeW, taper: horns,
       color: closed ? ['accent', 'secondary', 'accent'] : ['accent', 'secondary'], alpha: fall(0.6), glow: 0.8, segments,
     });
     fx.ribbon({
-      name: 'crescent', dur: total, path: arc(bodyW, 0.02), head, tail: 0, width: bodyW, taper: horns,
+      name: 'crescent', dur: total, path: arc(bodyW, 0.02, 0), head, tail: 0, width: bodyW, taper: horns,
       color: closed ? ['primary', 'secondary', 'primary', 'core', 'primary'] : ['secondary', 'primary', 'core'], alpha: 1, glow: 0.8, segments,
     });
     fx.ribbon({
-      name: 'edge', dur: total, path: arc(edgeW, 0), head, tail: 0, width: edgeW, taper: horns,
+      name: 'edge', dur: total, path: arc(edgeW, 0, 0.012), head, tail: 0, width: edgeW, taper: horns,
       color: closed ? ['primary', 'core', 'primary'] : ['primary', 'core', 'core'], alpha: 1, glow: 1, segments,
     });
 
@@ -94,7 +95,7 @@ export default defineEffect({
     const emit = Math.max(0.1, total - at - 0.05);
     fx.sprites({
       name: 'shimmer', sprite: 'flare', count: n * fx.intensity, at, emit, life: [0.3, Math.max(0.35, Math.min(0.6, DUR - 0.03 - at - emit * 0.5))],
-      from: { shape: 'arc', r: reach, a0: a1, a1: a0 }, orbit: [-fx.p.drift * 0.4, fx.p.drift * 0.4],
+      from: { shape: 'arc', r: reach, a0: a1, a1: a0 }, depthOffset: reach * 0.2, orbit: [-fx.p.drift * 0.4, fx.p.drift * 0.4],
       size: soft ? [0.1, 0.2] : pixel ? [0.06, 0.1] : [0.09, 0.15], sizeOver: keys([0, 0.3], [0.2, 1], [0.7, 0.8], [1, 0]),
       color: ['core', 'accent', 'primary'], glow: 0.9,
     });

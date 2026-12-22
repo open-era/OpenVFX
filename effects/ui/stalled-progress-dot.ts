@@ -48,21 +48,39 @@ export default defineEffect({
     const size = (u: number) => k * open(u) * close(u);
     const trackX = (s: number, u: number) => x(u) + (span * (2 * s - 1) - x(u)) * close(u);
     fx.ribbon({ name: 'track', dur: duration, color: 'secondary', glow: 0,
-      alpha: u => step(close(u) * 3), taper: () => 1, path: (s, u) => [trackX(s, u), 0], width: u => width * size(u) });
+      alpha: u => step(close(u) * 3), taper: () => 1, path: (s, u) => [trackX(s, u), 0, -0.06 * k], width: u => width * size(u) });
     for (let i = 0; i <= n; ++i) {
-      fx.shape(disc, { name: 'track', dur: duration, pos: u => [trackX(i / n, u), 0],
+      fx.shape(disc, { name: 'track', dur: duration, facing: 'upright', pos: u => [trackX(i / n, u), 0, -0.06 * k],
         color: 'secondary', glow: 0, p: { hole: -0.15, radius: 0.48 },
         size: u => (0.115 + width * 0.93) * size(u), alpha: u => step(close(u) * 2) });
     }
     fx.ribbon({ name: 'progress', dur: duration, color: 'primary', glow: 0.12,
-      alpha: u => step(close(u) * 3), taper: () => 1, path: (s, u) => [x(u) - (1 - s) * (x(u) + span) * close(u), 0], width: u => 1.16 * width * size(u) });
-    fx.shape(ring, { name: 'brake', dur: duration, pos: u => [x(u), 0],
+      alpha: u => step(close(u) * 3), taper: () => 1, path: (s, u) => [x(u) - (1 - s) * (x(u) + span) * close(u), 0, 0.02 * k], width: u => 1.16 * width * size(u) });
+    const brakeScale = (u: number) => radius * size(u) * (1.87 + 0.36 * Math.sin(Math.PI * lock(u)));
+    const dotScale = (u: number) => radius * size(u) * (1.08 - 0.1 * lock(u));
+    fx.shape(ring, { name: 'brake', dur: duration, facing: 'upright', pos: u => [x(u), 0, -0.14 * k],
       color: 'accent', glow: 0.17,
-      size: u => radius * size(u) * (1.87 + 0.36 * Math.sin(Math.PI * lock(u))),
+      size: brakeScale,
       p: { radius: 0.64, width: u => rim * (0.64 + 0.33 * lock(u)) + 0.052 * fx.look.solid } });
-    fx.shape(progressLens, { name: 'dot', dur: duration, pos: u => [x(u), 0],
+    fx.ribbon({ name: 'brake', dur: duration, segments: 24, color: 'accent', glow: 0.17,
+      alpha: u => 0.72 * step(close(u) * 3), taper: () => 0.95,
+      width: u => rim * size(u) * (0.55 + 0.28 * lock(u)) * 0.75,
+      path: (s, u) => {
+        const a = s * Math.PI * 2;
+        const r = brakeScale(u) * 0.64;
+        return [x(u) + r * Math.cos(a), r * Math.sin(a), 0.18 * k];
+      } });
+    fx.ribbon({ name: 'dot', dur: duration, segments: 20, color: ['secondary', 'primary'], glow: 0,
+      alpha: u => 0.75 * step(close(u) * 3), taper: () => 0.95,
+      width: u => Math.max(0.02, radius * 0.14) * size(u),
+      path: (s, u) => {
+        const a = s * Math.PI * 2;
+        const r = dotScale(u) * 0.88;
+        return [x(u) + r * Math.cos(a), r * Math.sin(a), -0.05 * k];
+      } });
+    fx.shape(progressLens, { name: 'dot', dur: duration, facing: 'upright', pos: u => [x(u), 0, 0.12 * k],
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      size: u => radius * size(u) * (1.08 - 0.1 * lock(u)),
+      size: dotScale,
       p: { freeze: lock, mute: fx.recoloured('dot') ? 0 : 1 } });
     fx.sound('hit', { at: travel * duration, volume: 0.18 });
   },

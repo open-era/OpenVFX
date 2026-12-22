@@ -18,7 +18,7 @@ export default defineEffect({
   extent: 1.86,
   extentMax: 2.45,
   center: [0, 0.73],
-  kind: 'spray',
+  kind: 'drops',
   objects: [],
   params: {
     radius: { default: 0.33, min: 0.21, max: 0.43, about: 'Size of each incoming drop.' },
@@ -33,6 +33,8 @@ export default defineEffect({
     drizzle: { about: 'Small, widely separated drops dry almost as soon as they land.', params: { radius: 0.21, crown: 0.53, spacing: 1.15, pool: 0.58, count: 4, drying: 0.76 }, speed: 1.15 },
     downpour: { about: 'Large close impacts throw dense spray above a single spreading puddle.', params: { radius: 0.42, crown: 1.06, spacing: 0.69, pool: 1.28, count: 14, drying: 1.37 } },
     ink: { about: 'Slow violet ink blots spread low and soak into the surface without fine mist.', colors: ['#965adf', '#342268', '#efb0fd'], speed: 0.8, params: { height: 1.1, crown: 0.55, pool: 1.14 }, parts: { spray: { off: true } } },
+    paperStain: { about: 'Raindrop stains soak across paper and fade away without splashing.', colors: ['#84999f', '#52626b', '#a7b8be', '#d9e3e7'], speed: 0.82, params: { radius: 0.25, pool: 1.1, drying: 1.38 }, parts: { crowns: { off: true }, spray: { off: true } } },
+    morningDew: { about: 'Small pale dew beads settle softly on cool stone and linger as they dry in dawn light.', colors: ['#86c4e8', '#456a82', '#ffd27a', '#f2fbff'], speed: 0.7, params: { radius: 0.22, height: 0.92, spacing: 0.74, crown: 0.5, count: 6, pool: 0.6, drying: 1.38 }, parts: { crowns: { off: true } } },
   },
   build(fx) {
     const { radius, height, spacing, crown, count, pool, drying } = fx.p as Record<'radius' | 'height' | 'spacing' | 'crown' | 'count' | 'pool' | 'drying', number>;

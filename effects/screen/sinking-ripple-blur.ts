@@ -13,7 +13,7 @@ export default defineEffect({
   events: ['hit.heavy'],
   needs: ['scene-image'],
   timing: 'once', duration: 1.5, extent: 1,
-  elemental: true, kind: 'sweep', objects: [],
+  elemental: true, kind: 'shimmer', objects: [],
   params: {
     height: { default: 0.32, min: 0.16, max: 0.48, about: 'Fraction of the screen height covered by the soft band.' },
     waves: { default: 1.9, min: 0.75, max: 3.1, about: 'Number of broad undulations across the screen.' },
@@ -29,6 +29,9 @@ export default defineEffect({
       colors: ['#9dffcd', '#288975', '#defba1'], params: { height: 0.17, swell: 0.04, waves: 3.1, wake: 0 } },
     fever: { about: 'A hot double ripple with a strong trailing echo for dizzy spells.',
       colors: ['#ff8365', '#95235c', '#ffd87d'], params: { drift: 1.37, waves: 2.7, strength: 1.48, wake: 1.45 } },
+    backwash: { about: 'A cool teal water tint whose broad ripples roll back up the screen for a rewind.',
+      colors: ['#48e6d0', '#0d4a5e', '#e0fff7'], reverse: true,
+      params: { height: 0.48, waves: 2.35, swell: 0.18, drift: 1.25, strength: 1.3, wake: 1.35 } },
   },
   build(fx) {
     const { height, waves, swell, drift, strength, wake } = fx.p as Record<'height' | 'waves' | 'swell' | 'drift' | 'strength' | 'wake', number>;

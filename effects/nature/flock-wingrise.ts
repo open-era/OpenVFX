@@ -17,7 +17,7 @@ function build(fx: Fx) {
 
   // Each gull is a single tapered stroke. Its two elbows beat independently of
   // the much slower shoulder-to-tip wave that travels across the whole flock.
-  function bird(name: string, color: Role, x: number, y: number, reach: number, weight: number) {
+  function bird(name: string, color: Role, x: number, y: number, reach: number, weight: number, zBase: number) {
     const phase = fx.rand.range(0, TAU);
     const rate = fx.rand.range(0.84, 1.14) * (calm ? 0.6 : beats);
     const r = birdSize * weight * fx.rand.range(0.83, 1.16);
@@ -28,12 +28,14 @@ function build(fx: Fx) {
     const lag = fx.rand.range(0, 0.085);
     const offset = fx.rand.range(-0.045, 0.045);
     const drift = fx.rand.range(0.32, 1.34);
+    const dz = Math.sin(phase * 3 + dx * 1.7 + dy) * 1.35;
+    const zDrift = Math.cos(phase * 2.1 + drift * 2.3) * 0.75 + 0.2;
     const start = 0.26 + reach * 0.105;
     const end = start + upstroke;
     const leave = 0.71 + lag;
     fx.ribbon({
       name, color, segments: 4, dur: fx.duration, glow: 0.13,
-      alpha: u => 1 - sweep(leave + 0.09, leave + 0.174, u),
+      alpha: u => fx.look.solid > 0 ? (u < leave + 0.17 ? 1 : 0) : 1 - sweep(leave + 0.09, leave + 0.174, u),
       width: u => k * r * 0.84 * sweep(lag, lag + 0.105, u) * (1 - sweep(leave, leave + 0.174, u)),
       taper: s => {
         const a = Math.abs(2 * s - 1);
@@ -49,11 +51,14 @@ function build(fx: Fx) {
           + arrive * (dx - 0.31 * x) + depart * side * drift;
         const cy = y + reach * lerp(-1.84, height, lift) + 0.15 * (lift - 0.5)
           + (calm ? 0.01 : 0.043) * Math.cos(phase + u * 10) + arrive * dy + depart * (1.34 + dy * 0.53);
+        const cz = zBase - reach * lerp(0.45, 1.18, lift) + (calm ? 0.01 : 0.045) * sway
+          + arrive * dz + depart * (zDrift + 0.45 * reach);
         const a = s * 2 - 1;
         const b = Math.abs(a);
         const beat = Math.sin(phase + TAU * u * rate);
         const arch = 1.45 * b * (1 - b) + b * (0.18 + (calm ? 0.07 : 0.45) * beat);
-        return [k * (cx + r * a), k * (cy + r * (arch + a * bank))];
+        const wingSweep = -0.32 * b * (0.4 + 0.6 * (calm ? 0 : beat));
+        return [k * (cx + r * a), k * (cy + r * (arch + a * bank)), k * (cz + r * wingSweep)];
       },
     });
   }
@@ -68,26 +73,27 @@ function build(fx: Fx) {
         const x = side * (0.185 + span * t);
         const shoulder = Math.sin(t * Math.PI);
         const y = 0.15 + 0.64 * shoulder - row * (0.18 + 0.23 * shoulder);
+        const zBase = 0.34 - row * 0.18 + 0.22 * shoulder;
         bird(row === 0 ? 'leadingEdge' : 'flight', row === 0 ? 'accent' : row === 1 ? 'primary' : 'secondary',
-          x, y, reach, 0.94 + 0.25 * t);
+          x, y, reach, 0.94 + 0.25 * t, zBase);
       }
     }
     for (let i = 1; i <= 6; i++) {
       const t = i / 6;
-      bird('train', 'secondary', side * (0.075 + 0.57 * t * t), -0.55 - tail * t, 0, 1.08 - 0.23 * t);
+      bird('train', 'secondary', side * (0.075 + 0.57 * t * t), -0.55 - tail * t, 0, 1.08 - 0.23 * t, -0.05 - 0.68 * t);
     }
     for (let i = 0; i < 5; i++) {
-      bird('breast', 'primary', side * (0.24 - 0.034 * i), 0.16 - 0.22 * i, 0, 1.08);
+      bird('breast', 'primary', side * (0.24 - 0.034 * i), 0.16 - 0.22 * i, 0, 1.08, 0.48 - 0.06 * i);
     }
   }
   for (let i = 0; i < 10; i++) {
-    bird(i < 5 ? 'breast' : 'train', i < 5 ? 'core' : 'primary', 0, 0.35 - (0.96 + tail) * i / 9, 0, 0.98);
+    bird(i < 5 ? 'breast' : 'train', i < 5 ? 'core' : 'primary', 0, 0.35 - (0.96 + tail) * i / 9, 0, 0.98, 0.56 - 0.125 * i);
   }
-  bird('crest', 'primary', 0, 0.59, 0, 0.96);
-  bird('crest', 'accent', -0.11, 0.82, 0, 1.04);
-  bird('crest', 'core', 0.08, 1.01, 0, 1.17);
-  bird('crest', 'primary', 0.18, 0.81, 0, 1.1);
-  bird('crest', 'accent', 0.5, 0.8, 0, 0.86);
+  bird('crest', 'primary', 0, 0.59, 0, 0.96, 0.46);
+  bird('crest', 'accent', -0.11, 0.82, 0, 1.04, 0.36);
+  bird('crest', 'core', 0.08, 1.01, 0, 1.17, 0.28);
+  bird('crest', 'primary', 0.18, 0.81, 0, 1.1, 0.36);
+  bird('crest', 'accent', 0.5, 0.8, 0, 0.86, 0.22);
   fx.sound('sweep', { at: 0.09, pitch: 1.32, volume: 0.24 });
   fx.sound('whoosh', { at: fx.duration * (0.31 + upstroke * 0.28), pitch: 0.78, volume: 0.48 });
   fx.sound('sweep', { at: fx.duration * 0.76, pitch: 1.58, volume: 0.2 });

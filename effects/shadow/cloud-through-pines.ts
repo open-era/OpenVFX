@@ -12,14 +12,23 @@ function paint(fx: Fx<Controls>, calm: boolean) {
   const seed = fx.rand.range(1, 12);
   const drift = (u: number) => 0.04 + (calm ? 0.24 : travel) * (smooth(u / 0.81) - 0.53);
   const breakup = (u: number) => smooth((u - clearing) / (0.92 - clearing));
-  for (const [layer, name] of ['meadow', 'pines', 'shadow', 'sunbreaks'].entries()) {
-    fx.shape(pineShade, {
-      name, size, dur: fx.duration, glow: 0,
-      color: name === 'sunbreaks' ? 'accent' : 'primary',
-      color2: name === 'sunbreaks' ? 'core' : 'secondary', color3: 'accent',
-      p: { layer, seed, trees: Math.round(trees), height, width, depth, grain, drift, breakup,
-        tint: fx.recoloured(name) ? 0.65 : 0.33 },
-    });
+  // Upright depth ranks: meadow backdrop, far conifers, and near conifers, each with flush shade and sunbreaks.
+  const ranks = [
+    { rank: 3, z: -0.16, layers: [[0, 'meadow', 0], [2, 'shadow', 0.015], [3, 'sunbreaks', 0.025]] },
+    { rank: 1, z: -0.04, layers: [[1, 'pines', 0], [2, 'shadow', 0.015], [3, 'sunbreaks', 0.025]] },
+    { rank: 2, z: 0.14, layers: [[1, 'pines', 0], [2, 'shadow', 0.015], [3, 'sunbreaks', 0.025]] },
+  ] as const;
+  for (const { rank, z, layers } of ranks) {
+    for (const [layer, name, dz] of layers) {
+      fx.shape(pineShade, {
+        name, size, dur: fx.duration, glow: 0,
+        pos: [0, 0, z + dz], facing: 'upright',
+        color: name === 'sunbreaks' ? 'accent' : 'primary',
+        color2: name === 'sunbreaks' ? 'core' : 'secondary', color3: 'accent',
+        p: { layer, rank, seed, trees: Math.round(trees), height, width, depth, grain, drift, breakup,
+          tint: fx.recoloured(name) ? 0.65 : 0.33 },
+      });
+    }
   }
   fx.sound('whoosh', { at: 0.38, pitch: 0.58, volume: 0.14 });
 }

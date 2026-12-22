@@ -36,12 +36,12 @@ function build(fx: Fx<Knob>) {
     const reach = (u: number) => wakeLength(u) * size(u) / r;
     const fan = (u: number) => Math.min(0.78 * spread / (n - 1), depth * (1.52 * size(u) + 0.89 * reach(u)));
     fx.shape(skimWake, {
-      name: 'wake', close, pos: u => [x(u) - 0.5 * reach(u), water(u)],
+      name: 'wake', space: 'ground', close, pos: u => [x(u) - 0.5 * reach(u), water(u), 0.01],
       size: [u => 0.61 * reach(u), fan], color: 'primary', color2: 'accent', color3: 'secondary',
       p: { width: 0.087 * line, bend: u => -drift * Math.cos(Math.PI * progress(u)) },
     });
     fx.shape(skimMirror, {
-      name: 'reflection', close, pos: u => [x(u), water(u) - 0.94 * depth * size(u)],
+      name: 'reflection', space: 'ground', close, pos: u => [x(u), water(u) - 0.94 * depth * size(u), 0.02],
       size: [u => size(u) * 1.05, u => depth * size(u) * 1.26],
       color: 'secondary', color2: 'accent', alpha: flat ? 1 : 0.66,
       p: { shift: u => TAU * age(u) },
@@ -49,14 +49,14 @@ function build(fx: Fx<Knob>) {
     const release = (u: number) => clamp01((age(u) - glide + 0.09) / (1.06 - glide));
     const ringSize = (u: number) => size(u) * 1.83 + r * (calm ? 1.8 : 2.65) * ease.out(release(u));
     fx.shape(ring, {
-      name: 'meniscus', close, pos: u => [x(u), water(u)],
+      name: 'meniscus', space: 'ground', close, pos: u => [x(u), water(u), 0.03],
       size: [ringSize, u => depth * ringSize(u)],
       color: 'primary', color2: 'accent', glow: 0.18,
       alpha: u => 1 - ease.smooth(release(u)),
       p: { radius: 0.76, width: u => line * (0.135 - 0.09 * release(u)), bloom: 0.2 },
     });
     fx.shape(skimBead, {
-      name: 'beads', close, pos: u => [x(u), water(u) + 0.64 * height(u)],
+      name: 'beads', space: 'ground', facing: 'camera', close, pos: u => [x(u), water(u), 0.64 * height(u)],
       size: [size, height], color: 'primary', color2: 'secondary', color3: 'core',
       p: { roll: u => (calm ? 0.025 : 0.15) * Math.sin(TAU * progress(u)) },
     });

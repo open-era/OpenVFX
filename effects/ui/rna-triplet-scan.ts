@@ -47,18 +47,32 @@ export default defineEffect({
       return Math.floor(t) + smooth((t % 1 - dwell) / (1 - dwell));
     };
     const spine = (x: number, u: number) => -0.76 * spacing + bend * Math.sin(1.42 * x + phase + (calm ? 0 : u * TAU)) * (0.28 + 0.72 * smooth(Math.abs(x) / step));
+    // Helix depth along z that arches forward beneath the reader and winds away across both flanks.
+    const spineZ = (x: number, u: number) => {
+      const waveZ = (0.42 + bend * 0.72) * Math.cos(1.42 * x + phase + (calm ? 0 : u * TAU)) * smooth(Math.abs(x) / step);
+      const archZ = 0.28 * (1 - Math.min(1, (x / (span || 1)) ** 2));
+      return waveZ + archZ;
+    };
     const taper = (x: number) => smooth((span - Math.abs(x)) / (spacing * 0.84));
     const power = (u: number) => calm ? 0.8 + 0.13 * Math.cos(TAU * u) : 1 - 0.72 * Math.sin(Math.PI * scroll(u)) ** 2;
+    const soft = fx.look.edge > 0.2;
+    // Straddle the reading triplet between a rear and front scanner bracket.
     fx.shape(rnaReader, {
-      name: 'reader', size: [spacing * 1.95, spacing * 1.95],
-      pos: u => [0, spine(0, u) + spacing * (0.2 + 0.89 * focus)], color: 'primary', color2: 'accent',
+      name: 'reader', size: [spacing * 1.95, spacing * 1.95], facing: 'upright',
+      pos: u => [0, spine(0, u) + spacing * (0.2 + 0.89 * focus), 0.14], color: 'primary', color2: 'accent',
+      alpha: soft ? 0.52 : 1, glow: 0,
+      p: { power: u => power(u) * Math.sqrt(fx.intensity) }, close,
+    });
+    fx.shape(rnaReader, {
+      name: 'reader', size: [spacing * 1.95, spacing * 1.95], facing: 'upright',
+      pos: u => [0, spine(0, u) + spacing * (0.2 + 0.89 * focus), 0.42], color: 'primary', color2: 'accent',
       p: { power: u => power(u) * Math.sqrt(fx.intensity) }, glow: 0.52, close,
     });
     fx.ribbon({
       name: 'strand', width: width * Math.sqrt(fx.intensity), color: ['secondary', 'primary', 'accent', 'primary', 'secondary'],
       path: (s, u) => {
         const x = (2 * s - 1) * span;
-        return [x, spine(x, u)];
+        return [x, spine(x, u), spineZ(x, u)];
       },
       taper: s => taper((2 * s - 1) * span), glow: 0.34,
       close: { size: close.size, alpha: keys([0, 1], [0.48, 1], [0.74, 0]) },
@@ -73,7 +87,8 @@ export default defineEffect({
         const x = (u: number) => center(u) + (j - 1) * spacing;
         const radius = (u: number) => spacing * (0.42 + (0.5 * focus - 0.42) * lit(u)) * taper(x(u));
         fx.shape(rnaBase, {
-          name: 'bases', pos: u => [x(u), spine(x(u), u) + 1.448 * radius(u)],
+          name: 'bases', facing: 'upright',
+          pos: u => [x(u), spine(x(u), u) + 1.448 * radius(u), spineZ(x(u), u)],
           size: [u => Math.min(0.56 * spacing, radius(u)), u => 2.2 * radius(u)],
           color: 'primary', color2: j === 1 ? 'accent' : 'secondary', color3: 'core',
           p: { letter: letters[((i + groups) % groups) * 3 + j]!, lit, weight: fx.look.theme.pixel ? 1.2 : 1 }, close,

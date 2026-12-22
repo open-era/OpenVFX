@@ -15,6 +15,7 @@ function loft(fx: Fx, calm: boolean) {
     const dust = length === 0;
     fx.sim({
       name,
+      facing: 'upright',
       init(rng) {
         return Array.from({ length: Math.ceil(count * p.amount! * fx.intensity) }, (_, i) => {
           const lane = rng.range(-1, 1);
@@ -63,8 +64,11 @@ function loft(fx: Fx, calm: boolean) {
           const fade = Math.min(1, u * 7, (1 - u) * 3.6);
           const size = fade * (2 - fade);
           const alpha = flat ? 1 : fade * (dust ? 0.74 : 0.91);
+          const zLane = Math.sin(h.phase * 1.9 + h.turn * 2.7 + i * 2.399963);
+          const z = zLane * p.spread! * 0.92 + age * (0.45 * motion * zLane)
+            + Math.cos(2.8 * age + h.phase + 0.5) * 0.24 * (p.sway! * motion);
           if (dust) {
-            pen.mark({ x: h.x, y: h.y, sprite: 'mote', color: h.colour, size: (flat ? 0.043 : 0.088) * h.thick * size, alpha });
+            pen.mark({ x: h.x, y: h.y, z, sprite: 'mote', color: h.colour, size: (flat ? 0.043 : 0.088) * h.thick * size, alpha });
             return;
           }
           const flutter = Math.sin(age * 3.6 + h.phase);
@@ -74,6 +78,8 @@ function loft(fx: Fx, calm: boolean) {
           const dx = Math.cos(angle), dy = Math.sin(angle);
           const curl = p.curl! * (0.17 * h.turn + 0.07 * flutter * motion);
           const span = h.long * size;
+          const zPitch = Math.sin(h.phase + h.tilt * 0.8 + age * 0.5 * h.turn) * 0.25;
+          const zCurl = Math.cos(h.phase * 1.7 + flutter);
           const segments = length > 0.4 ? 7 : 5;
           for (let j = 0; j < segments; j++) {
             const s = (j + 0.5) / segments;
@@ -85,6 +91,7 @@ function loft(fx: Fx, calm: boolean) {
             pen.mark({
               sprite: 'disc', color: h.colour, alpha,
               x: h.x + span * (along * dx - bow * dy), y: h.y + span * (along * dy + bow * dx),
+              z: z + span * (along * zPitch + curl * 0.14 * (1 - 4 * along * along) * zCurl),
               rot: angle + Math.atan(slope), size: width, aspect: Math.max(1, half / width),
             });
           }

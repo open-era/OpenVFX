@@ -1,28 +1,42 @@
 import { defineEffect, keys } from '../../core/index.ts';
-import type { Fx } from '../../core/types.ts';
+import type { Fx, Vec3 } from '../../core/types.ts';
 import { paintedClothSign } from '../../shapes/painted-cloth-sign.ts';
 
 function sign(calm: boolean) {
   return function build(fx: Fx) {
     const { size, drop, breeze, folds, sag, flicker, crest } = fx.p as Record<'size' | 'drop' | 'breeze' | 'folds' | 'sag' | 'flicker' | 'crest', number>;
     const phase = fx.rand.range(0, Math.PI * 2);
+    const k = size * Math.sqrt(fx.intensity);
     const cloth = {
       phase, drop, folds, sag, crest,
       breeze: breeze * (calm ? 0.12 : 1),
       flicker: flicker * (calm ? 0.07 : 1),
     };
     const panel = {
-      size: size * Math.sqrt(fx.intensity), dur: fx.duration, glow: 0,
+      size: k, dur: fx.duration, glow: 0, facing: 'upright' as const,
       close: { size: keys([0, 1], [0.16, 0.96], [0.75, 0.06], [0.87, 0], [1, 0]) },
     };
+    const zPos = (zOff: number): Vec3 => [0, 0, zOff * k];
+    // Stand the wooden rod, finials and hanging tabs upright with matching backing slices so the whole fixture has solid depth and stays aligned on close.
+    for (const dz of [-0.084, -0.042]) {
+      fx.shape(paintedClothSign, {
+        ...panel, pos: zPos(dz), name: 'rail', color: 'secondary', color2: 'secondary', color3: 'secondary', p: { layer: 0 },
+      });
+    }
     fx.shape(paintedClothSign, {
-      ...panel, name: 'rail', color: 'primary', color2: 'secondary', color3: 'accent', p: { layer: 0 },
+      ...panel, pos: zPos(0), name: 'rail', color: 'primary', color2: 'secondary', color3: 'accent', p: { layer: 0 },
+    });
+    // Back the waving canvas with thin cloth slices matching the ripple silhouette, then float the flickering paint just proud of its face.
+    for (const dz of [-0.06, -0.03]) {
+      fx.shape(paintedClothSign, {
+        ...panel, pos: zPos(dz), name: 'canvas', color: 'secondary', color2: 'secondary', color3: 'secondary', p: { ...cloth, layer: 1 },
+      });
+    }
+    fx.shape(paintedClothSign, {
+      ...panel, pos: zPos(0), name: 'canvas', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...cloth, layer: 1 },
     });
     fx.shape(paintedClothSign, {
-      ...panel, name: 'canvas', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...cloth, layer: 1 },
-    });
-    fx.shape(paintedClothSign, {
-      ...panel, name: 'paint', color: 'core', color2: 'accent', color3: 'primary', p: { ...cloth, layer: 2 },
+      ...panel, pos: zPos(0.026), name: 'paint', color: 'core', color2: 'accent', color3: 'primary', p: { ...cloth, layer: 2 },
     });
     fx.sound('whoosh', { volume: 0.12 * breeze, loop: true });
   };

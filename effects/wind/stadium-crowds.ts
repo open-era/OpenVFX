@@ -123,12 +123,22 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const arm = (io: SimIo): number => io.input('arm', P.armHeight) * Math.sqrt(io.intensity);
   const hold = (io: SimIo): number => io.input('hold', P.hold);
 
-  // ---- the stands: tiers and aisles round a pitch. Flat themes close it by shrinking, soft ones fade it as well.
+  // ---- the stands: stepped concentric seating tiers rising beneath the fans round a ground-level pitch.
+  const bowlP = { radius: OUT, pitchEdge: PITCH, squash, sections: S, tiers, aisle: 0.014 * fx.look.chunk, rim: 0.03 * fx.look.chunk };
+  const bowlClose = { size: (e: number): number => Math.max(0, Math.min(1, (0.95 - e) / 0.4)) };
   fx.shape(stadiumBowl, {
-    name: 'stands', space: 'ground', size: quad, color: 'accent', color2: 'core', color3: 'secondary',
-    p: { radius: OUT, pitchEdge: PITCH, squash, sections: S, tiers, aisle: 0.014 * fx.look.chunk, rim: 0.03 * fx.look.chunk },
-    close: { size: (e: number): number => Math.max(0, Math.min(1, (0.95 - e) / 0.4)) },
+    name: 'stands', space: 'ground', facing: 'floor', pos: [0, 0, 0.005], size: quad,
+    color: 'accent', color2: 'core', color3: 'secondary',
+    p: { ...bowlP, minTier: 0 }, close: bowlClose,
   });
+  for (let j = 1; j < tiers; j += 1) {
+    const rStep = rIn + ((R - rIn) * j) / tiers;
+    fx.shape(stadiumBowl, {
+      name: 'stands', space: 'ground', facing: 'floor', pos: [0, 0, tierHeight(rStep) * 0.92], size: quad,
+      color: 'accent', color2: 'core', color3: 'secondary',
+      p: { ...bowlP, minTier: j }, close: bowlClose,
+    });
+  }
 
   // ---- the fans: a body and a head in every seat, in the colour of the section. Sections alternate main and
   // highlight colour so the wave reads as blocks passing.

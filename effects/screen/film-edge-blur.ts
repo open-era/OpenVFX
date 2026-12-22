@@ -59,7 +59,7 @@ const exposure = (calm: boolean) => (fx: Fx) => {
 export default defineEffect({
   id: 'screen.film-edge-blur',
   title: 'Jittering film edge blur',
-  category: 'screen', kind: 'wash', objects: [],
+  category: 'screen', kind: 'shimmer', objects: [],
   use: 'Lay over the screen when a memory cuts in or a projector slips, keeping the centre clear as bright film edges shudder out of focus.',
   find: {
     en: ['jittering bright film edge blur', 'projector gate weave', 'soft sprocket light leak', 'film halation', 'shaky blurred frame', 'vintage reel flicker'],
@@ -83,6 +83,14 @@ export default defineEffect({
     dreamLeak: { about: 'A hazy rose border without sprocket lights softens the frame for a dream.',
       colors: ['#ff9bc3', '#a34be8', '#ffedbe'], params: { jitter: 0.011, softness: 0.044, reach: 0.5 },
       parts: { perforations: { off: true } }, speed: 0.65 },
+    rumbleBlur: { about: 'A heavy shaking rumble blurs the screen edges with no film border.',
+      colors: ['#d8e7ff', '#3d4d6b', '#fff6e2'],
+      params: { jitter: 0.064, cadence: 19, softness: 0.042, reach: 0.47, brightness: 1.08 },
+      parts: { gateLine: { off: true }, perforations: { off: true } } },
+    edgeFlare: { about: 'A single steady edge line sits still and flares white-hot, with no sprocket lights or blur.',
+      colors: ['#fff1c4', '#ff8f24', '#ffffff'],
+      params: { reach: 0.18, softness: 0.03, jitter: 0.008, cadence: 6, brightness: 1.2 },
+      parts: { edgeBlur: { opacity: 0.16 }, perforations: { off: true } }, intensity: 1.2 },
   },
   build: exposure(false),
   reduced: exposure(true),

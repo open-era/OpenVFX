@@ -11,19 +11,26 @@ function reflections(calm: boolean) {
     const motion = calm ? 0.08 : 1;
     const cycle = (u: number) => 2 * Math.PI * u + phase;
     const close = { size: keys([0, 1], [0.16, 0.95], [0.68, 0.08], [0.78, 0], [1, 0]) };
-    fx.shape(prismPane, {
-      name: 'glass', size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-      p: { bevel, slide: u => 0.38 * drift * motion * Math.sin(cycle(u)) },
-    });
-    // The near and far faces catch the light at different angles and drift out of phase.
+    const paneZs = [-0.35, -0.28, -0.21, -0.14, -0.07, 0] as const;
+    // Stack bevel-only rim slices behind the front glass face so the pane reads as a thick crystal block in 3D.
+    for (const z of paneZs) {
+      fx.shape(prismPane, {
+        name: 'glass', pos: [0, 0, z], facing: 'upright',
+        size, close, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+        p: { bevel, slide: u => 0.38 * drift * motion * Math.sin(cycle(u)), edgeOnly: z < 0 ? 1 : 0 },
+      });
+    }
+    // The near and far faces catch the light on opposite sides of the thick glass slab and drift out of phase.
     const foci = [false, true].map(near => {
       const name = near ? 'nearFan' : 'farFan';
       const offset = near ? 0 : 1.87;
+      const z = near ? 0.04 : -0.31;
       const skew = fx.rand.range(-0.07, 0.07);
       const x = (u: number) => (near ? -0.5 : 0.53) + motion * drift * Math.sin(cycle(u) + offset);
       const y = (u: number) => (near ? 0.245 : -0.27) + skew + 0.4 * motion * drift * Math.cos(cycle(u) + offset);
       fx.shape(prismFan, {
-        name, size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.19,
+        name, pos: [0, 0, z], facing: 'upright',
+        size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.19,
         p: {
           x, y, bevel, spread: spread * (near ? 1 : 0.84), reach: reach * (near ? 1 : 0.77),
           angle: u => (near ? 0.14 : 3.35) + swing * motion * Math.sin(cycle(u) + offset + 0.86),
@@ -31,11 +38,12 @@ function reflections(calm: boolean) {
           phase: u => 0.32 * motion * Math.cos(cycle(u) + offset),
         },
       });
-      return { near, offset, x, y };
+      return { near, offset, z, x, y };
     });
-    for (const { near, offset, x, y } of foci) {
+    for (const { near, offset, z, x, y } of foci) {
       fx.shape(prismCatch, {
-        name: 'glints', size, close, color: 'core', color2: 'accent', glow: 0.64,
+        name: 'glints', pos: [0, 0, z + (near ? 0.04 : 0.03)], facing: 'upright',
+        size, close, color: 'core', color2: 'accent', glow: 0.64,
         p: { x, y, span: u => glint * (near ? 1 : 0.74) * (1 + 0.22 * motion * Math.cos(cycle(u) * 2 + offset)) },
       });
     }

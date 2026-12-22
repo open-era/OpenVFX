@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['spawn.enemy'],
   timing: 'once', duration: 2.4, extent: 1.94, extentMax: 2.65,
-  kind: 'vapour', objects: ['ghost'], elemental: true,
+  kind: 'cord', objects: ['ghost'], elemental: true,
   params: {
     breadth: { default: 1, min: 0.76, max: 1.14, about: 'Width of the hood and the reach of both sleeves.' },
     count: { default: 7, min: 3, max: 11, about: 'Number of loose luminous threads.' },
@@ -27,6 +27,7 @@ export default defineEffect({
     lantern: { about: 'A little amber spirit with just three thick trailing cords.', scale: 0.72, colors: ['#ffad49','#87263d','#ffdc78'], params: { count: 3, thickness: 0.085, gaze: 1.38 } },
     funeral: { about: 'A slow violet mourner draped in a long curtain of fine silk.', speed: 0.72, colors: ['#af87ff','#492880','#cabaff'], params: { length: 1.32, count: 11, thickness: 0.055, curl: 0.45 } },
     restless: { about: 'A sea-green phantom tosses short tangled strands as it appears.', colors: ['#43f5bf','#15628a','#b8ffdd'], params: { curl: 1.4, length: 0.73, speed: 1.5, breadth: 1.12, haze: 1.3 } },
+    mirrorMist: { about: 'A ghostless veil of pale mist clears into a curtain of many fine cool strands.', colors: ['#86e4ff','#2c6f8d','#b5f3ff'], params: { count: 11, thickness: 0.052, length: 1.34, curl: 0.42, speed: 0.8, haze: 1.36, breadth: 1.06 }, parts: { ghost: { off: true }, mist: { colors: '#a8e9ff', size: 1.18, density: 1.2 } } },
   },
   build(fx) {
     const { breadth, count, length, curl, speed, thickness, haze, gaze } = fx.p as Record<'breadth' | 'count' | 'length' | 'curl' | 'speed' | 'thickness' | 'haze' | 'gaze', number>;

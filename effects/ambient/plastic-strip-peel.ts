@@ -27,15 +27,15 @@ function peel(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], ca
       const time = u * duration;
       return unit * frame * rise(time / 0.28) * (1 - rise((time - 1.85) / 0.48));
     };
-    const layer = { dur: duration, size, rot: tilt, glow: 0 };
+    const layer = { dur: duration, size, rot: tilt, glow: 0, space: 'ground' as const };
     const p = {
       advance: (u: number) => advance((u * duration - start) / dur),
       breadth, reach: length, radius, pattern, gloss, frame, offset,
       ripple: (u: number) => (calm ? 0 : 0.035 * Math.sin(phase + u * 16) * Math.sin(u * Math.PI)),
     };
-    fx.shape(stripPeel, { ...layer, name: 'film', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, pass: 0 } });
-    fx.shape(stripPeel, { ...layer, name: 'curl', color: 'accent', color2: 'secondary', color3: 'primary', p: { ...p, pass: 1 } });
-    fx.shape(stripPeel, { ...layer, name: 'selvage', color: 'core', color2: 'primary', color3: 'accent', p: { ...p, pass: 2 } });
+    fx.shape(stripPeel, { ...layer, name: 'film', pos: [0, 0, 0], color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, pass: 0 } });
+    fx.shape(stripPeel, { ...layer, name: 'curl', pos: [0, 0, 0.04], color: 'accent', color2: 'secondary', color3: 'primary', p: { ...p, pass: 1 } });
+    fx.shape(stripPeel, { ...layer, name: 'selvage', pos: [0, 0, 0.06], color: 'core', color2: 'primary', color3: 'accent', p: { ...p, pass: 2 } });
   }
   fx.sound('whoosh', { at: 0.21 });
 }

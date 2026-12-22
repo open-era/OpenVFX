@@ -35,18 +35,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // Stage anchors: arena entrance curtain grounded back-left, combat-sport ring apron corner foreground-right.
   const curtX = -0.92 * S * k;
-  const curtY = 0.14 * S * k;
   const curtSize = 0.78 * S * k;
+  const curtY = 0.74 * curtSize;
+  const curtZ = -0.52 * S * k;
 
   const apronX = 0.94 * S * k;
-  const apronY = -0.22 * S * k;
   const apronSize = 0.86 * S * k;
+  const apronY = 0.66 * apronSize;
+  const apronZ = 0.24 * S * k;
 
-  // Floor spotlight starts at the curtain threshold and slides forward across the runway to the ring apron.
+  // Floor spotlight starts at the curtain threshold (away > 0, -z) and slides forward to the ring apron (away < 0, +z).
   const startX = -0.78 * S * k;
-  const startY = -0.32 * S * k;
+  const startAway = 0.38 * S * k;
   const endX = startX + slideReach * 0.88 * k;
-  const endY = -0.50 * S * k;
+  const endAway = -0.14 * S * k;
 
   // Curtain cracks open rapidly over u = 0..0.28, holds open while the pool advances, then closes cleanly.
   const openAt = (u: number): number => keys([0, 0.05], [0.24, 1], [0.76, 1], [0.92, 0.05])(u);
@@ -66,9 +68,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
     return slideAt(Math.max(0, u - delayU));
   };
 
-  const poolPos = (u: number): [number, number] => {
+  const poolPos = (u: number): [number, number, number] => {
     const t = slideAt(u);
-    return [startX + (endX - startX) * t, startY + (endY - startY) * t];
+    return [startX + (endX - startX) * t, startAway + (endAway - startAway) * t, 0.02];
   };
 
   // Apron illuminates as the spotlight pool nears the ring edge.
@@ -84,7 +86,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(arenaCurtainSeam, {
     name: 'curtainSeam',
     dur: durMain,
-    pos: [curtX, curtY],
+    facing: 'upright',
+    pos: [curtX, curtY, curtZ],
     size: flat ? (u) => curtSize * flatEnv(u) : (u) => curtSize * softEnv(u),
     color: 'secondary',
     color2: 'primary',
@@ -105,7 +108,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(arenaRingApron, {
     name: 'ringApron',
     dur: durMain,
-    pos: [apronX, apronY],
+    facing: 'upright',
+    pos: [apronX, apronY, apronZ],
     size: flat ? (u) => apronSize * flatEnv(u) : (u) => apronSize * softEnv(u),
     color: 'secondary',
     color2: 'accent',
@@ -127,10 +131,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'spotPool',
     at: 0.06,
     dur: 1.66,
+    space: 'ground',
     pos: poolPos,
     size: flat
-      ? (u) => poolQuad * keys([0, 0.15], [0.16, 1], [0.78, 1], [0.91, 0])(u)
-      : (u) => poolQuad * (0.35 + 0.65 * ease.outCubic(clamp01(u / 0.24))),
+      ? [
+          (u) => poolQuad * keys([0, 0.15], [0.16, 1], [0.78, 1], [0.91, 0])(u),
+          (u) => poolQuad * 1.45 * keys([0, 0.15], [0.16, 1], [0.78, 1], [0.91, 0])(u),
+        ]
+      : [
+          (u) => poolQuad * (0.35 + 0.65 * ease.outCubic(clamp01(u / 0.24))),
+          (u) => poolQuad * 1.45 * (0.35 + 0.65 * ease.outCubic(clamp01(u / 0.24))),
+        ],
     color: 'primary',
     color2: 'accent',
     color3: 'core',
@@ -154,14 +165,15 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const laneYOff = (i === 0 ? 0.12 : -0.14) * poolR * 0.45 * k;
     fx.ribbon({
       name: 'walkoutTrail',
+      space: 'ground',
       at: 0.12 + i * 0.08,
       dur: 1.44,
       segments: 18,
       path: (s, u) => {
         const arc = Math.sin(s * Math.PI) * (i === 0 ? 0.07 : -0.06) * S * k;
         const x = startX + (endX - startX) * s;
-        const y = startY + (endY - startY) * s + laneYOff + arc + (calm ? 0 : Math.sin(u * TAU + s * 3) * 0.015 * S);
-        return [x, y];
+        const away = startAway + (endAway - startAway) * s + laneYOff + arc + (calm ? 0 : Math.sin(u * TAU + s * 3) * 0.015 * S);
+        return [x, away, 0.045];
       },
       head: (u) => ease.outCubic(clamp01(u / 0.66)),
       tail: (u) => ease.in(clamp01((u - 0.34) / 0.6)),
@@ -175,13 +187,17 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // 5. Overhead followspot shaft pivoting from the rafters with followLag to track the floor pool (+ host light).
   const beamHalfW = 1.72 * S * k;
-  const beamHalfH = 1.24 * S * k;
-  const beamCenterY = 0.24 * S * k;
+  const beamHalfH = 1.08 * S * k;
+  const beamCenterY = 0.84 * S * k;
   fx.shape(followspotBeam, {
     name: 'spotBeam',
     at: 0.05,
     dur: 1.66,
-    pos: [0, beamCenterY],
+    facing: 'upright',
+    pos: (u) => {
+      const t = beamSlideAt(u);
+      return [0, beamCenterY, -(startAway + (endAway - startAway) * t)];
+    },
     size: flat
       ? [(u) => beamHalfW * flatEnv(u), (u) => beamHalfH * flatEnv(u)]
       : [beamHalfW, beamHalfH],
@@ -198,11 +214,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         const worldX = startX + (endX - startX) * t;
         return worldX / Math.max(beamHalfW, 0.1);
       },
-      aimY: (u) => {
-        const t = beamSlideAt(u);
-        const worldY = startY + (endY - startY) * t;
-        return (worldY - beamCenterY) / Math.max(beamHalfH, 0.1);
-      },
+      aimY: -beamCenterY / Math.max(beamHalfH, 0.1),
       width: beamWidth * (0.75 + 0.25 * poolR),
       soft: (u) => 0.35 + 0.65 * edgeSoft * beamSlideAt(u),
       solid: flat ? 1 : 0,
@@ -213,7 +225,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     name: 'spotBeam',
     at: 0.05,
     dur: 1.66,
-    pos: [0.5 * (startX + endX), 0],
+    pos: [0.5 * (startX + endX), 0.15 * S * k],
     color: 'primary',
     intensity: (u) => (0.55 + 0.85 * beamWidth) * keys([0, 0], [0.16, 1], [0.74, 0.92], [0.95, 0])(u),
     radius: 2.4 * S * (0.7 + 0.3 * beamWidth),
@@ -229,7 +241,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'mote',
       count: count * 0.55,
       life: [0.3, 0.54],
-      from: { shape: 'line', from: [startX, -0.25 * S * k], to: [endX, 0.35 * S * k] },
+      from: { shape: 'line', from: [startX, 0.35 * S * k], to: [endX, 0.92 * S * k] },
       dir: Math.PI * 0.5,
       spread: 0.9,
       speed: [0.16 * big, 0.45 * big],
@@ -241,6 +253,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: flat ? undefined : bump(0.35),
       color: ['core', 'accent', 'primary'],
       glow: flat ? 0.3 : 0.92,
+      depthOffset: (pt) => (pt.r[3] - 0.5) * 0.85 * S * k - 0.12 * S * k,
     });
     // Fine arena glitter & chalk sparks stirred up as the spotlight reaches the ring apron (real downward gravity!).
     fx.sprites({
@@ -250,7 +263,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       sprite: 'spark',
       count: count * 0.45,
       life: [0.22, 0.44],
-      from: { shape: 'line', from: [endX - 0.35 * S * k, endY + 0.12 * S * k], to: [endX + 0.35 * S * k, endY + 0.22 * S * k] },
+      from: { shape: 'line', from: [endX - 0.35 * S * k, 0.28 * S * k], to: [endX + 0.35 * S * k, 0.42 * S * k] },
       dir: Math.PI * 0.5,
       spread: 1.4,
       speed: [0.65 * big, 1.55 * big],
@@ -262,6 +275,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: flat ? undefined : fall(0.42),
       color: ['accent', 'core', 'primary'],
       glow: flat ? 0.35 : 0.95,
+      depthOffset: (pt) => (pt.r[3] - 0.5) * 0.72 * S * k + 0.14 * S * k,
     });
   }
 

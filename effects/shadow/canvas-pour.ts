@@ -14,23 +14,26 @@ function pour(fx: Fx<Params>, calm: boolean) {
   const end = land + pourTime;
   const turn = twist * (calm ? 0.22 : 1);
   const cloth = (u: number) => span * smooth(u / 0.12) * (1 - smooth((u - 0.73) / 0.23));
-  fx.shape(pourCanvas, {
-    name: 'canvas', dur: duration, size: [cloth, u => 0.54 * cloth(u)],
-    color: fx.recoloured('canvas') ? 'primary' : 'core', color2: 'accent', color3: 'secondary', glow: 0,
-  });
+  const canvasColor = fx.recoloured('canvas') ? 'primary' : 'core';
+  for (const h of [0, 0.018, 0.036, 0.054] as const) {
+    fx.shape(pourCanvas, {
+      name: 'canvas', space: 'ground', pos: [0, 0, h], dur: duration, size: [cloth, u => 0.54 * cloth(u)],
+      color: canvasColor, color2: 'accent', color3: 'secondary', glow: 0,
+    });
+  }
 
   // All stains follow the plane of the cloth. The coils open as the stream runs out.
   const spread = span * radius * (0.9 + 0.1 * k);
   const soak = (u: number) => ease.out(clamp01(u / 0.61)) * (1 - smooth((u - 0.66) / 0.31));
   fx.shape(pourStain, {
-    name: 'pool', at: land, dur: 1.76, size: [u => spread * soak(u), u => 0.44 * spread * soak(u)],
+    name: 'pool', space: 'ground', pos: [0, 0, 0.072], at: land, dur: 1.76, size: [u => spread * soak(u), u => 0.44 * spread * soak(u)],
     color: fx.recoloured('pool') ? 'primary' : 'dark', color2: 'secondary', color3: 'accent', glow: 0,
     p: { lobes: Math.round(lobes), turns: u => turn * (1 - smooth((u - 0.2) / 0.48)),
       phase: u => phase + turn * 1.4 * smooth(u / 0.68) },
   });
   const fan = Math.min(1.13 * spread, 0.91 * span);
   fx.shape(pourSpatter, {
-    name: 'spatter', at: land + 0.04, dur: 1.58, size: [fan, 0.45 * fan],
+    name: 'spatter', space: 'ground', pos: [0, 0, 0.084], at: land + 0.04, dur: 1.58, size: [fan, 0.45 * fan],
     color: fx.recoloured('spatter') ? 'primary' : 'dark', color2: 'secondary', glow: 0,
     p: { phase, count: Math.max(3, Math.round(spots * k)),
       reach: u => calm ? 1 : 0.22 + 0.78 * ease.outCubic(clamp01(u / 0.43)),
@@ -39,15 +42,18 @@ function pour(fx: Fx<Params>, calm: boolean) {
   const start = 0.07;
   const streamLife = end - start;
   const length = (u: number) => smooth(u / 0.1) * (1 - smooth((u - 0.88) / 0.12));
-  fx.shape(pourThread, {
-    name: 'stream', at: start, dur: streamLife,
-    pos: u => [0, 0.79 * 1.1 * (u < 0.1 ? 2 - length(u) : length(u))],
-    size: [u => 0.8 * length(u), u => 1.1 * length(u)], glow: 0,
-    color: fx.recoloured('stream') ? 'primary' : 'dark', color2: 'secondary', color3: 'accent',
-    p: { width: width * (0.86 + 0.14 * k), head: u => ease.in(clamp01(u * streamLife / (land - start))),
-      tail: u => smooth((u - 0.68) / 0.31), twist: u => turn * (1 - smooth((u - 0.26) / 0.58)),
-      phase, slip: u => u * (calm ? 0.22 : 4.8) },
-  });
+  const streamColor = fx.recoloured('stream') ? 'primary' : 'dark';
+  for (const z of [-0.06, -0.02, 0.02, 0.06] as const) {
+    fx.shape(pourThread, {
+      name: 'stream', at: start, dur: streamLife, facing: 'upright',
+      pos: u => [0, 0.79 * 1.1 * (u < 0.1 ? 2 - length(u) : length(u)), z],
+      size: [u => 0.8 * length(u), u => 1.1 * length(u)], glow: 0,
+      color: streamColor, color2: 'secondary', color3: 'accent',
+      p: { width: width * (0.86 + 0.14 * k), head: u => ease.in(clamp01(u * streamLife / (land - start))),
+        tail: u => smooth((u - 0.68) / 0.31), twist: u => turn * (1 - smooth((u - 0.26) / 0.58)),
+        phase, slip: u => u * (calm ? 0.22 : 4.8) },
+    });
+  }
   fx.sound('whoosh', { at: start, pitch: 0.67, volume: 0.39 });
   fx.sound('hit', { at: land, pitch: 0.58, volume: 0.23 });
 }

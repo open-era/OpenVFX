@@ -67,7 +67,7 @@ export default defineEffect({
     };
     const mistLife = keys([0, 0], [0.15, 1], [0.68, 1], [0.89, 0]);
     fx.shape(clockMist, {
-      name: 'mist', dur: 2.8, size: field * size, color: 'secondary', color2: 'primary', color3: 'accent',
+      name: 'mist', pos: [0, 0, -0.06], facing: 'upright', dur: 2.8, size: field * size, color: 'secondary', color2: 'primary', color3: 'accent',
       alpha: mistLife, glow: 0.16,
       p: { grain, veil, hole: 0.91 * radius / field, drift: flow, pulse: u => beat(u) * (calm ? 0.1 : 0.6),
         front: u => front(u, 0), previous: u => front(u, 1) },
@@ -82,6 +82,7 @@ export default defineEffect({
         const fade = keys([0, 0], [0.085, 1], [0.39, 0.96], [0.93, 0]);
         fx.shape(clockWave, {
           name: echo ? 'echo' : 'rings', at: start, dur, size: field * size,
+          pos: echo ? (u) => [0, 0, -0.02 + 0.08 * u] : (u) => [0, 0, 0.02 + 0.14 * u], facing: 'upright',
           color: echo ? 'primary' : 'accent', color2: echo ? 'secondary' : 'primary', color3: echo ? 'accent' : 'core',
           glow: echo ? 0.48 : 0.8,
           p: { grain, drift: u => flow((start + u * dur) / 2.8), fade,
@@ -91,11 +92,11 @@ export default defineEffect({
       }
     }
     fx.shape(clockBezel, {
-      name: 'dial', dur: 2.8, size: face, alpha: reveal, glow: 0.35,
+      name: 'dial', pos: [0, 0, 0], facing: 'upright', dur: 2.8, size: face, alpha: reveal, glow: 0.35,
       color: 'primary', color2: 'secondary', color3: 'accent', p: { weight, beat },
     });
     fx.shape(clockNeedles, {
-      name: 'hands', dur: 2.8, size: face, alpha: reveal, glow: 0.46,
+      name: 'hands', pos: [0, 0, 0.045], facing: 'upright', dur: 2.8, size: face, alpha: reveal, glow: 0.46,
       color: 'core', color2: 'accent', color3: 'primary', p: { angle: hand, hour, weight, beat },
     });
   },

@@ -399,6 +399,15 @@ export default defineEffect({
       colors: ['#3cf0ff', '#5226cc', '#ff3ec8', '#ffffff'],
       params: { beamReach: 3.8, lampGap: 0.6, rainRate: 48, mothCount: 16, flareWidth: 1.6 },
     },
+    silverSteam: {
+      about: 'Silver steam rising through the twin headlamp beams: pale silver mist billowing upward through the light with no rain spray or moths.',
+      colors: ['#c8ced4', '#8f99a3', '#eef2f5', '#ffffff'],
+      params: { beamReach: 3.15, fogDensity: 1.55, beamSpread: 1.1, dipPulse: 0.35, rainRate: 0, mothCount: 0, flareWidth: 0.95 },
+      parts: {
+        fogBanks: { size: 1.7, colors: ['#e8ecef', '#aab3bc'] },
+        roadSheen: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { paperPennantRip } from '../../shapes/paper-pennant-rip.ts';
 
 type Param = 'size' | 'ripTime' | 'split' | 'jag' | 'gap' | 'flutter' | 'scraps' | 'scrapSize';
@@ -8,6 +8,10 @@ const Y_TOP = 0.86;
 const Y_TIP = -0.9;
 const HALF_W = 0.68;
 const DURATION = 1.72;
+/** Lengthwise fold of the hanging paper: the two halves hinge on the cut, their outer edges curling forward. */
+const FOLD_YAW = 0.4;
+const FOLD_S = Math.sin(FOLD_YAW);
+const FOLD_C = Math.cos(FOLD_YAW);
 
 /** Continuous triangle wave matching the shader's `zig`. */
 const zig = (v: number): number => 2 * Math.abs(v - Math.floor(v) - 0.5) - 1;
@@ -73,7 +77,21 @@ function build(fx: Fx<Param>) {
   // The sliver swings off its top hinge as the rip runs down, then flutters loose.
   const pivotX = -0.42;
   const pivotY = 0.8;
-  const leftPose = (u: number): { pos: Vec2; rot: number } => {
+  // Depth of each piece: the right flag sits behind the cut, the sliver in front of it,
+  // and the two peel apart toward and away from the viewer as they flutter loose.
+  const zRight = (u: number): number => {
+    const f = fallR(u);
+    return k * (FOLD_S * split - 0.24 * ease.out(f)
+      + 0.14 * fl * Math.sin(f * 7.2 + phase + 1.5) * f);
+  };
+  const zLeft = (u: number): number => {
+    const t = u * d;
+    const peel = ease.inOut(clamp01((t - (ripStart + 0.1 * ripTime)) / (ripTime * 0.9)));
+    const f = fallL(u);
+    return k * (-FOLD_S * split + 0.16 * peel + 0.30 * ease.out(f)
+      + 0.17 * fl * Math.sin(f * 8.2 + phase) * f);
+  };
+  const leftPose = (u: number): { pos: Vec3; rot: number } => {
     const t = u * d;
     const peel = ease.inOut(clamp01((t - (ripStart + 0.1 * ripTime)) / (ripTime * 0.9)));
     const f = fallL(u);
@@ -87,7 +105,7 @@ function build(fx: Fx<Param>) {
     const rotY = py - (s * px + c * py);
     const driftX = k * (-0.58 * ef + 0.16 * fl * Math.sin(f * 8.2 + phase) * f);
     const driftY = k * (-1.16 * (0.32 * f + 0.68 * f * f));
-    return { pos: [rotX + driftX, rotY + driftY], rot: ang };
+    return { pos: [rotX + driftX, rotY + driftY, zLeft(u)], rot: ang };
   };
   const swayL = (u: number): number => {
     const f = fallL(u);
@@ -103,17 +121,19 @@ function build(fx: Fx<Param>) {
     color2: 'secondary',
     color3: 'accent',
     glow: 0,
+    facing: [-FOLD_S, 0, FOLD_C],
     alpha: alphaR,
     rot: (u) => {
       const f = fallR(u);
       return -fl * (0.55 * f + 0.38 * Math.sin(f * 8 + phase + 2.1) * f)
         + 0.04 * Math.sin(u * d * 2.4 + 0.7) * (1 - f);
     },
-    pos: (u): Vec2 => {
+    pos: (u): Vec3 => {
       const f = fallR(u);
       return [
         k * (0.32 * ease.out(f) + 0.14 * fl * Math.sin(f * 7.2 + phase + 1.5) * f),
         k * (-1.12 * (0.3 * f + 0.7 * f * f)),
+        zRight(u),
       ];
     },
     p: { side: 1, front, offset: split, jag, gap, phase, sway: swayR, fold: foldR },
@@ -126,9 +146,10 @@ function build(fx: Fx<Param>) {
     color2: 'secondary',
     color3: 'accent',
     glow: 0,
+    facing: [FOLD_S, 0, FOLD_C],
     alpha: alphaL,
     rot: (u) => leftPose(u).rot,
-    pos: (u): Vec2 => leftPose(u).pos,
+    pos: (u): Vec3 => leftPose(u).pos,
     p: { side: -1, front, offset: split, jag, gap, phase, sway: swayL, fold: foldL },
   });
 
@@ -150,11 +171,15 @@ function build(fx: Fx<Param>) {
     tail: (u) => tailAt(u),
     width: (u) => ripW * clamp01((headAt(u) - tailAt(u)) / 0.12),
     taper: (s) => 0.55 + 0.45 * Math.sin(Math.PI * s),
-    path: (s, u): Vec2 => {
+    path: (s, u): Vec3 => {
       const t = ripStart + u * ribbonDur;
       const y = Y_TOP + (yExit - Y_TOP) * s;
       const gapAt = gap * sstep(0, 0.3, front(u) - y);
-      return [k * (cutAt(y) + gapAt + bendAt(t, y)), k * y];
+      const x = cutAt(y) + gapAt + bendAt(t, y);
+      // Ride the tear where the two angled halves meet in depth, a hair toward the viewer.
+      const zR = zRight(u) + k * FOLD_S * x;
+      const zL = zLeft(u) - k * FOLD_S * (cutAt(y) - gapAt + bendAt(t, y));
+      return [k * x, k * y, 0.5 * (zR + zL) + 0.035 * k];
     },
     color: 'core',
     glow: 0.5,
@@ -168,6 +193,7 @@ function build(fx: Fx<Param>) {
     emit: ripTime,
     count: Math.max(1, Math.round(scraps * fx.intensity)),
     from: { shape: 'box', w: 1.1 * k, h: 1.5 * k, at: [0, -0.02 * k] },
+    depthOffset: (p) => k * (-0.12 + (p.r[3] - 0.5) * 0.48 + 0.15 * Math.sin(p.age * 2.8 + p.r[0] * 6.283185) * p.u),
     dir: -Math.PI / 2,
     spread: 1.9,
     speed: [0.3 * k, 1.15 * k],
@@ -191,6 +217,7 @@ function build(fx: Fx<Param>) {
     emit: ripTime,
     count: Math.max(1, Math.round(scraps * 1.5 * fx.intensity)),
     from: { shape: 'box', w: 1.0 * k, h: 1.45 * k },
+    depthOffset: (p) => k * (-0.10 + (p.r[3] - 0.5) * 0.5 + 0.12 * Math.sin(p.age * 3.1 + p.r[1] * 6.283185) * p.u),
     dir: -Math.PI / 2,
     spread: 2.2,
     speed: [0.18 * k, 0.85 * k],

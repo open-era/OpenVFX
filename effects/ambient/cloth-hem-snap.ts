@@ -36,13 +36,21 @@ export default defineEffect({
     const scale = (u: number) => strength * (0.84 + 0.16 * ease.outCubic(Math.min(1, u / 0.2)))
       * ease.smooth(Math.max(0, Math.min(1, (0.98 - u) / 0.22)));
     const p = { phase, curl, release, sweep, folds, binding, stitches, motion };
+    const layerZ = (layer: number, u: number) => {
+      if (layer === 0) return 0;
+      const load = ease.smooth(Math.max(0, Math.min(1, u / Math.max(0.01, release))));
+      const held = 1 - ease.smooth(Math.max(0, Math.min(1, (u - release - sweep * 0.5 + 0.05) / 0.14)));
+      const lift = (0.018 + 0.095 * curl * (0.5 + 0.5 * load) * held * motion) * drop * scale(u);
+      return layer === 1 ? lift : lift + 0.024 * drop * scale(u);
+    };
     for (const [layer, name, color, color2, color3] of [
       [0, 'cloth', 'primary', 'secondary', 'accent'],
       [1, 'turnback', 'accent', 'secondary', 'primary'],
       [2, 'stitching', 'core', 'secondary', 'accent'],
     ] as const) {
       fx.shape(turnedHem, {
-        name, color, color2, color3, dur: fx.duration, glow: 0, rot: tilt,
+        name, color, color2, color3, dur: fx.duration, glow: 0, rot: tilt, facing: 'upright',
+        pos: u => [0, 0, layerZ(layer, u)],
         size: [u => span * scale(u), u => drop * scale(u)], p: { ...p, layer },
       });
     }

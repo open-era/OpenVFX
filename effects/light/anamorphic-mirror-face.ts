@@ -12,13 +12,19 @@ function mirror(fx: Parameters<Builder>[0], calm: boolean) {
     const v = Math.max(0, Math.min(1, u / 0.17, (0.98 - u) / 0.21));
     return strength * v * v * (3 - 2 * v);
   };
-  const shared = { size, dur: 2.8, glow: 0 };
+  const shared = { size, dur: 2.8, glow: 0, facing: 'upright' as const };
+  const glass = { rim, flutes: Math.round(flutes), turn: (u: number) => 0.65 * Math.sin(angle(u)) };
   fx.shape(lookingGlass, {
-    ...shared, name: 'mirror', color: 'primary', color2: 'secondary', color3: 'accent',
-    p: { rim, flutes: Math.round(flutes), turn: u => 0.65 * Math.sin(angle(u)) },
+    ...shared, name: 'mirror', pos: u => [0, 0, -0.095 * size(u)],
+    color: 'secondary', color2: 'secondary', color3: 'accent', p: glass,
+  });
+  fx.shape(lookingGlass, {
+    ...shared, name: 'mirror', pos: u => [0, 0, -0.04 * size(u)],
+    color: 'primary', color2: 'secondary', color3: 'accent', p: glass,
   });
   fx.shape(bentPortrait, {
-    ...shared, name: 'reflection', color: 'primary', color2: 'secondary', color3: 'core',
+    ...shared, name: 'reflection', pos: [0, 0, 0],
+    color: 'primary', color2: 'secondary', color3: 'core',
     p: {
       edge: 1 - rim, width, bend: bend * (calm ? 0.65 : 1), crest: angle,
       offset: u => drift * Math.sin(angle(u) - 0.9) * (calm ? 0.28 : 1),
@@ -27,7 +33,8 @@ function mirror(fx: Parameters<Builder>[0], calm: boolean) {
     },
   });
   fx.shape(mirrorGleam, {
-    ...shared, name: 'gleam', color: 'accent', color2: 'core',
+    ...shared, name: 'gleam', pos: u => [0, 0, 0.045 * size(u)],
+    color: 'accent', color2: 'core',
     p: { edge: 1 - rim, band, travel: u => calm ? -0.62 + 0.1 * u : 0.77 * Math.sin(5.4*u - 1.2) },
   });
   fx.sound('chime' as Parameters<typeof fx.sound>[0]);

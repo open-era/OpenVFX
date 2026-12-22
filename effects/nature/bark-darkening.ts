@@ -222,6 +222,20 @@ export default defineEffect({
         sheen: { colors: ['#fff2c8', '#f5be5e', '#d69742'], blend: 'add', brightness: 1.15 },
       },
     },
+    lightningScar: {
+      about: 'A lightning-charred trunk leans aside while pale glowing scar fissures and soot creep slowly up the bark.',
+      colors: ['#b7a487', '#1a1512', '#f0e2b8'],
+      speed: 0.76,
+      glow: 1.2,
+      params: { width: 0.44, ridges: 9.5, darkness: 0.94, creepTime: 1.76, edgeNoise: 0.28, patchiness: 0.86, flakes: 16 },
+      parts: {
+        trunk: { rotation: 0.28 },
+        stain: { rotation: 0.28, colors: ['#7c766c', '#241f1b', '#b9b1a1'], brightness: 0.92 },
+        fissures: { rotation: 0.28, colors: ['#fff3c2', '#f0cd6a', '#b88f45'], glow: 1.7 },
+        sheen: { rotation: 0.28 },
+        flakes: { rotation: 0.28 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

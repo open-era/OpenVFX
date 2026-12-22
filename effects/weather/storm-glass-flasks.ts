@@ -399,6 +399,21 @@ export default defineEffect({
         specks: { colors: ['#fff2c9', '#f1cc87', '#ffedc2', '#fffffa'], size: 0.85, brightness: 1.25 },
       },
     },
+    colorfulMold: {
+      about: 'Colourful fuzzy mould patches bloom and creep up the inner walls of a murky jar while pale spores drift through the liquid.',
+      colors: ['#8fdc32', '#3a2a26', '#c44dff', '#f8ffb0'],
+      speed: 0.72,
+      stretch: [1.12, 0.94],
+      params: { flaskScale: 1.34, frondCount: 7, growthRate: 0.78, branchSpread: 1.45, liquidLevel: 0.78, crystalGlow: 0.55, specks: 46, glints: 8 },
+      parts: {
+        flask: { colors: ['#7aa84a', '#3d2f1c', '#8fbf4c', '#eef7a8'] },
+        fronds: { colors: ['#38d41c', '#8a1cf0', '#e81a8a', '#ffffff'], size: 1.24, brightness: 0.9 },
+        veins: { colors: ['#00c8a0', '#c020ff', '#2aa8ff', '#ffffff'], size: 1.42, brightness: 0.95 },
+        chill: { off: true },
+        specks: { colors: ['#fff07e', '#ff9cf0', '#b0ff88', '#ffffff'], size: 1.22, brightness: 1.15 },
+        glints: { colors: ['#ff8de8', '#e8ff78', '#fff7c4', '#ffffff'], size: 0.95, speed: 0.8 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

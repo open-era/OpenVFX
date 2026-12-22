@@ -111,21 +111,21 @@ export default defineEffect({
     const toMoon = Math.hypot(MOON[0] - mx, MOON[1] - my) || 1;
 
     // ---- the hills and the snowy ridge
-    fx.shape(canidRidge, { name: 'ridge', size: sz(Q), pos, color: 'primary', color2: 'accent', color3: 'core', glow: 0, p: { q: Q, ox: CX, oy: CY, mark: chunk } });
+    fx.shape(canidRidge, { name: 'ridge', facing: 'upright', size: sz(Q), pos: [CX, CY, -0.08], color: 'primary', color2: 'accent', color3: 'core', glow: 0, p: { q: Q, ox: CX, oy: CY, mark: chunk } });
 
     // ---- the moon: a pale disc with a halo (soft themes) or a ring (flat themes)
     const moonR = 0.4 * fx.p.moonSize;
     if (!flat) {
-      fx.shape(glow, { name: 'moon', size: sz(2.2 * moonR * 2), pos: MOON, color: 'primary', color2: 'core', glow: 1, alpha: 0.5, p: { power: 1.6 } });
+      fx.shape(glow, { name: 'moon', facing: 'upright', size: sz(2.2 * moonR * 2), pos: [MOON[0], MOON[1], -0.98], color: 'primary', color2: 'core', glow: 1, alpha: 0.5, p: { power: 1.6 } });
     } else {
-      fx.shape(solidRing, { name: 'moon', size: sz(1.5 * moonR), pos: MOON, color: 'primary', color2: 'core', glow: 0, p: { radius: 0.9, width: 0.09 * chunk } });
+      fx.shape(solidRing, { name: 'moon', facing: 'upright', size: sz(1.5 * moonR), pos: [MOON[0], MOON[1], -0.98], color: 'primary', color2: 'core', glow: 0, p: { radius: 0.9, width: 0.09 * chunk } });
     }
-    fx.shape(disc, { name: 'moon', size: sz(moonR / 0.7), pos: MOON, color: 'core', color2: 'core', glow: 0.6, p: { radius: 0.7, bloom: 0.2 } });
+    fx.shape(disc, { name: 'moon', facing: 'upright', size: sz(moonR / 0.7), pos: [MOON[0], MOON[1], -0.93], color: 'core', color2: 'core', glow: 0.6, p: { radius: 0.7, bloom: 0.2 } });
     fx.light({ name: 'moon', pos: MOON, color: 'core', intensity: 0.6, radius: 5 });
 
     // ---- the wolf: the head lifts to the moon, holds the howl, and lowers a little as the sound dies
     fx.shape(canidWolf, {
-      name: 'wolf', size: sz(Q), pos, color: 'secondary', color2: 'core', glow: 0,
+      name: 'wolf', facing: 'upright', size: sz(Q), pos: [CX, CY, 0.02], color: 'secondary', color2: 'core', glow: 0,
       p: {
         q: Q, ox: CX, oy: CY, wx: WX, wy, s, mark: chunk, lx: (MOON[0] - mx) / toMoon, ly: (MOON[1] - my) / toMoon,
         lift: keys([0, 0], [HOWL, 1], [2.7, 1], [DURATION - 0.1, 0.25]),
@@ -141,7 +141,7 @@ export default defineEffect({
       const dur = Math.min(1.9 / speed, LAST - start);
       const rad = (u: number): number => ease.out(clamp01(u));
       fx.shape(howlArc, {
-        name: 'howl', at: start, dur, size: S, pos: [mx, my], color: 'primary', color2: 'core', glow: 0.8, alpha: fade(0.06, 0.5),
+        name: 'howl', facing: 'upright', at: start, dur, size: S, pos: [mx, my, 0.08 + k * 0.06], color: 'primary', color2: 'core', glow: 0.8, alpha: fade(0.06, 0.5),
         p: { dir: DIR, spread: 1.5, radius: (u) => (range * rad(u)) / S, width: (u) => (thick * (1 - 0.65 * u)) / S },
       });
       // The ring's quad runs from just behind its centre to just past its largest radius.
@@ -150,7 +150,7 @@ export default defineEffect({
       const c = (range + 0.2 - behind) / 2;
       const hh = 0.18 * range + 0.15;
       fx.shape(valleyRing, {
-        name: 'howl', at: start, dur, size: [hw, hh], pos: [WX + 0.5 + c, -0.2], color: 'core', color2: 'accent', glow: 0.7,
+        name: 'howl', facing: 'upright', at: start, dur, size: [hw, hh], pos: [WX + 0.5 + c, -0.2, 0.08 + k * 0.05], color: 'core', color2: 'accent', glow: 0.7,
         alpha: fade(0.1, 0.55), p: { rx: (u) => Math.max(0.05, range * rad(u)), flat: 0.18, width: (u) => 0.9 * thick * (1 - 0.6 * u), c, hw, hh },
       });
     }
@@ -160,6 +160,7 @@ export default defineEffect({
     const snowLook = {
       sprite: 'mote' as const, life: [1.4, 2.5] as [number, number], from: area, dir: -Math.PI / 2, spread: 0.6, speed: [0.05, 0.2] as [number, number],
       gravity: 0.6, drag: 1.2, size: [0.035, 0.07] as [number, number], wobble: { amp: 0.07, freq: 0.8 },
+      depthOffset: (pt: { r: readonly number[] }) => (pt.r[3]! - 0.5) * 2.0,
       sizeOver: keys([0, 0.3], [0.2, 1], [0.7, 1], [1, 0]), alphaOver: pix || flat ? undefined : fade(0.15, 0.4),
       color: ['core', 'primary', 'accent'] as const, glow: 1,
     };
@@ -174,6 +175,7 @@ export default defineEffect({
         fx.sprites({
           name: 'flurry', at: t, sprite: 'mote', count: fx.p.flurry * fx.intensity, emit: 0.04, life: [0.5, 0.9],
           from: { shape: 'arc', r, a0: -0.5, a1: 2.3, at: [mx, my] }, speed: [0.2, 0.5], drag: 2, gravity: 0.15,
+          depthOffset: (pt) => 0.12 + (pt.r[3]! - 0.5) * 0.55,
           size: [0.04, 0.075], sizeOver: keys([0, 0.4], [0.2, 1], [0.6, 1], [1, 0]), spin: [-6, 6], wobble: { amp: 0.16, freq: 2.4 },
           alphaOver: pix || flat ? undefined : fade(0.1, 0.4), color: ['core', 'accent'], glow: 1,
         });

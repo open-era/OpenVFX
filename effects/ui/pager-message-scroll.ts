@@ -86,6 +86,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'chirpRings',
       at,
       dur: ringDur,
+      facing: 'floor',
       size: ringQuad,
       color: alt ? 'accent' : 'primary',
       color2: 'core',
@@ -102,9 +103,30 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
 
   // ---- 2. Clipped grey belt pager body.
+  // Shaded rear slices behind the body give the pager real thickness when orbited. They vanish before the body
+  // fades, so 2D never shows them; the count shrinks as chirps rise to stay inside the draw-item budget.
+  const rearZ = chirps <= 2 ? [-0.2 * P, -0.1 * P] : chirps === 3 ? [-0.14 * P] : [];
+  for (const z of rearZ) {
+    fx.shape(pagerBody, {
+      name: 'pager',
+      dur: bodyDur,
+      pos: [0, 0, z],
+      facing: 'upright',
+      size: (u) => pagerQuad * bodyScaleAt(u),
+      rot: shiverRot,
+      color: 'secondary',
+      color2: 'secondary',
+      color3: 'secondary',
+      glow: 0,
+      alpha: keys([0, 0], [0.06, 0], [0.08, 0.9], [0.78, 0.9], [0.8, 0]),
+      p: { scale: 0.78, spill: 0, chirp: 0 },
+    });
+  }
   fx.shape(pagerBody, {
     name: 'pager',
     dur: bodyDur,
+    pos: [0, 0, 0],
+    facing: 'upright',
     size: (u) => pagerQuad * bodyScaleAt(u),
     rot: shiverRot,
     color: 'secondary',
@@ -128,6 +150,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   fx.shape(pagerLcdScreen, {
     name: 'screen',
     dur: bodyDur,
+    pos: [0, 0, 0.04 * P],
+    facing: 'upright',
     size: (u) => pagerQuad * bodyScaleAt(u),
     rot: shiverRot,
     color: 'primary',
@@ -180,7 +204,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
       name: 'speakerArcs',
       at,
       dur: waveDur,
-      pos: [spkPos[0] + P * 0.34, spkPos[1] + P * 0.24],
+      pos: [spkPos[0] + P * 0.34, spkPos[1] + P * 0.24, 0.1 * P],
+      facing: 'upright',
       size: waveQuad,
       color: 'accent',
       color2: 'core',
@@ -207,6 +232,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         count: sparksPerChirp,
         life: [0.28, 0.46],
         from: { shape: 'point', at: spkPos },
+        depthOffset: 0.1 * P,
         dir: 0.55,
         spread: calm ? 0.55 : 1.15,
         speed: calm ? [0.8, 1.5] : [1.4, 2.7],
@@ -233,6 +259,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     count: moteCount,
     life: [0.48, 0.82],
     from: { shape: 'box', w: P * 1.15, h: P * 0.55, at: [-P * 0.05, P * 0.12] },
+    depthOffset: 0.2 * P,
     dir: UP,
     spread: calm ? 0.35 : 0.75,
     speed: calm ? [0.2, 0.38] : [0.3, 0.62],

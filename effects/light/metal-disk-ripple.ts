@@ -38,14 +38,21 @@ export default defineEffect({
     const span = radius * Math.sqrt(fx.intensity) / 0.92;
     // Finish before the last held drawing, even on a stepped pixel grid.
     const envelope = fade(0.11, 0.22);
+    const envScale = (u: number) => ease.smooth(envelope(u / 0.94));
     const size = (u: number) => {
-      const scale = ease.smooth(envelope(u / 0.94));
+      const scale = envScale(u);
       return fx.look.theme.pixel > 0 && scale < 0.07 ? 0 : span * scale;
     };
-    fx.shape(turnedDisk, {
-      name: 'disk', dur: fx.duration, size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-      p: { ...plane, grain, polish },
-    });
+    const slab = Math.max(0.08, depth * 1.5) * radius;
+    // Lay the brushed metal disk flat on the floor as a thick layered cylinder with proud light ripples on top.
+    for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1]) {
+      fx.shape(turnedDisk, {
+        name: 'disk', dur: fx.duration, space: 'ground',
+        pos: u => [0, 0, 0.02 + t * slab * envScale(u)], size,
+        color: t < 1 ? 'secondary' : 'primary', color2: 'secondary', color3: t < 1 ? 'secondary' : 'core', glow: 0,
+        p: { ...plane, grain, polish },
+      });
+    }
 
     // All the crests use the same projected surface, including while the disk closes.
     const waves = calm ? 2 : Math.round(count);
@@ -62,7 +69,8 @@ export default defineEffect({
         return (0.96 + offset) * (t + 0.27 * t * (1 - t));
       };
       fx.shape(diskCrest, {
-        name: lead ? 'crest' : 'echoes', dur: fx.duration, size,
+        name: lead ? 'crest' : 'echoes', dur: fx.duration, space: 'ground',
+        pos: u => [0, 0, 0.02 + (slab + (lead ? 0.04 : 0.02)) * envScale(u)], size,
         color: lead ? 'primary' : 'accent', color2: lead ? 'accent' : 'secondary', color3: lead ? 'core' : 'primary',
         glow: calm ? 0.06 : lead ? 0.46 : 0.18,
         p: { ...plane, front, offset, band: band * (lead ? 1 : 0.64 / Math.sqrt(i)) },

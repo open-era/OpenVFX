@@ -12,30 +12,35 @@ function lightRow(fx: Fx, calm: boolean) {
   const lamp = radius * k;
   const start = fx.rand.range(0, TAU);
   const y = -0.68 * k + 0.72 * lamp;
+  const yaw = -0.38;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const facing: readonly [number, number, number] = [sy, 0, cy];
   fx.shape(iceLampLinks, {
-    name: 'chain', dur: cycle, pos: [0, y + lamp * 0.83], size: [pitch * (n - 1 + 0.32) / 2, 0.78 * k],
+    name: 'chain', dur: cycle, facing, pos: [0, y + lamp * 0.83, 0], size: [pitch * (n - 1 + 0.32) / 2, 0.78 * k],
     color: 'secondary', color2: 'primary', color3: 'core', glow: 0,
     close: { size: keys([0, 1], [0.28, 0]) },
     p: { spans: n - 1, sag, heat: u => calm ? 0.73 : 0.65 + 0.35 * Math.cos(TAU * Math.round(beats) * u + start) },
   });
   for (let i = 0; i < n; i++) {
-    const x = (i - (n - 1) / 2) * pitch;
+    const along = (i - (n - 1) / 2) * pitch;
+    const x = along * cy;
+    const z = -along * sy;
     const phase = start - i * TAU / n;
     const skew = fx.rand.range(-0.14, 0.14);
     const wave = (u: number) => 0.5 + 0.5 * Math.cos(TAU * Math.round(beats) * u + phase);
     const heat = (u: number) => calm ? 0.73 : 1 - pulse * (1 - wave(u) ** 2);
     fx.shape(floeLantern, {
-      name: 'ice', dur: cycle, pos: [x, -0.68 * k], size: [pitch * 0.54, k * 1.06],
+      name: 'ice', dur: cycle, facing: 'upright', pos: [x, -0.68 * k, z], size: [pitch * 0.54, k * 1.06],
       color: 'primary', color2: 'secondary', color3: 'core', glow: 0, close,
       p: { heat, height: u => crystals * (0.46 + 0.62 * heat(u)), skew },
     });
     fx.shape(lanternAura, {
-      name: 'rays', dur: cycle, pos: [x, y - lamp * 0.1],
+      name: 'rays', dur: cycle, pos: [x, y - lamp * 0.1, z],
       size: u => lamp * spread * (0.81 + 0.27 * heat(u)), color: 'accent', color2: 'core',
       glow: 0.78, p: { heat }, close: { size: keys([0, 1], [0.41, 0]) },
     });
     fx.shape(iceLantern, {
-      name: 'lanterns', dur: cycle, pos: [x, y], size: lamp,
+      name: 'lanterns', dur: cycle, facing: 'upright', pos: [x, y, z], size: lamp,
       color: 'accent', color2: 'secondary', color3: 'core', glow: 0, close,
       p: { heat, lean: u => calm ? 0 : 0.17 * Math.sin(3 * TAU * u + phase) },
     });

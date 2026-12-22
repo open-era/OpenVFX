@@ -29,6 +29,13 @@ export default defineEffect({
     misstep: { about: 'A quick shallow stumble with just two imprints.', params: { pitch: 0.69, distance: 2.2, travel: 0.5, copies: 2, grit: 3 } },
     headlong: { about: 'A long heavy lurch with arms extended and a spray of grit.', params: { distance: 3.36, pitch: 1.16, reach: 1.1, grit: 16, weight: 1.14 }, hue: -68 },
     slowShutter: { about: 'A slow, dense succession of narrow, lingering silhouettes.', params: { copies: 5, persistence: 0.95, weight: 0.83, travel: 0.74 }, speed: 0.74, hue: 88 },
+    peachLilac: {
+      about: 'Warm peach afterimages that cool to lilac as each imprint fades.',
+      colors: [{ at: 0, color: '#ffc49a' }, { at: 0.55, color: '#f6aa8e' }, { at: 1, color: '#b79cff' }],
+      saturation: 1.15,
+      speed: 0.9,
+      params: { copies: 4, persistence: 0.92, travel: 0.7, grit: 6 },
+    },
   },
   build(fx) {
     const { copies, distance, pitch, reach, weight, travel, persistence, grit } = fx.p as Record<

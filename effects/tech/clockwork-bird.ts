@@ -9,7 +9,7 @@ export default defineEffect({
     zh: ['鸟体内的发光齿轮', '机械鸟', '发条小鸟', '胸口旋转的齿轮', '齿轮心脏'],
   },
   events: ['buff.luck'], timing: 'loop', duration: 3, attack: 0.16, release: 0.48,
-  extent: 2, extentMax: 2.4, kind: 'figure', objects: ['bird'], elemental: true,
+  extent: 2, extentMax: 2.4, kind: 'orbit', objects: ['bird'], elemental: true,
   params: {
     radius: { default: 2, min: 1.35, max: 2.4, about: 'Half-width of the bird drawing in effect units.' },
     gear: { default: 0.34, min: 0.26, max: 0.385, about: 'Size of the gear relative to the bird.' },
@@ -23,6 +23,7 @@ export default defineEffect({
     fledgling: { about: 'A tiny fast-fluttering bird with a chunky six-tooth wheel.', params: { radius: 1.4, gear: 0.38, teeth: 6, beats: 6, span: 0.79 }, speed: 1.22 },
     brass: { about: 'A slow brass automaton with long wings and finely cut teeth.', colors: ['#e99432', '#542738', '#ffda63', '#fff4bb'], params: { teeth: 14, sweep: 0.19, beats: 2, span: 1.08 }, speed: 0.72 },
     nightingale: { about: 'A blue night bird with a broad pool of light around its silver heart.', colors: ['#5784f6', '#271660', '#a1ffef', '#f7ffff'], params: { gear: 0.37, spread: 0.39, sweep: 0.58, beats: 3 }, mirror: true },
+    cuckoo: { about: 'A carved wooden cuckoo with wide flapping wings and a dull wooden gear in its chest.', colors: ['#c98a4b', '#6b3d1d', '#ffd58a', '#fff1cc'], params: { sweep: 0.64, beats: 5, span: 0.94, gear: 0.26 }, parts: { gear: { glow: 0.1 }, radiance: { off: true } }, glow: 0.55, speed: 1.05 },
   },
   build(fx) {
     const { radius, gear, teeth, sweep, span, beats, spread } = fx.p as Record<'radius' | 'gear' | 'teeth' | 'sweep' | 'span' | 'beats' | 'spread', number>;

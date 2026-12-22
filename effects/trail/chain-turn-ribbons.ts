@@ -109,6 +109,7 @@ export default defineEffect({
     waltz: { about: 'Two slow, high loops linger like silk in a ballroom dance.', speed: 0.8, params: { turns: 2, height: 1.25, memory: 0.65, width: 0.24 } },
     quickstep: { about: 'Four low, close turns make a rapid footwork flourish.', speed: 1.28, params: { turns: 4, height: 0.62, width: 0.13, memory: 0.34 } },
     firebird: { about: 'A wide gold and scarlet fan of glints marks a solo finale.', colors: ['#ff8030', '#d52656', '#ffe065'], params: { separation: 0.4, glints: 10, tipSize: 0.44 } },
+    backtrack: { about: 'The linked loops sweep back along their own track, as a rider reverses around a loop.', reverse: true, speed: 0.86, colors: ['#1f8fff', '#6636f5', '#62d4ff'], params: { height: 1.08, width: 0.23, separation: 0.4, memory: 0.62, glints: 8, tipSize: 0.4 } },
   },
   build(fx) { draw(fx, false); },
   reduced(fx) { draw(fx, true); },

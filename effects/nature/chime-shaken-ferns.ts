@@ -361,7 +361,7 @@ export default defineEffect({
   events: ['footstep', 'water.splash'],
   timing: 'once', duration: DURATION,
   extent: 2.25, extentMax: 2.9, center: [0, 0.9],
-  kind: 'spray', objects: ['ferns', 'chimes'],
+  kind: 'drops', objects: [],
   params: {
     fronds: { default: 6, min: 4, max: 9, about: 'Number of fern fronds in the clump.' },
     spread: { default: 1.08, min: 0.72, max: 1.4, about: 'How far the fronds arch out from the root.' },
@@ -399,6 +399,13 @@ export default defineEffect({
       colors: ['#9f8cff', '#4a3bb0', '#ffe6ff'],
       speed: 0.82,
       params: { fronds: 5, spread: 0.85, height: 1.08, shudder: 0.55, chimes: 3, swing: 0.14, droplets: 22, dropSize: 0.062, fling: 1.15, ringReach: 0.55 },
+    },
+    songRipple: {
+      about: 'A bright songbird call: two small high chimes ring wide, rippling out over a broad shivering fern bed.',
+      colors: ['#6fe8ff', '#2f9bff', '#ffe27a'],
+      speed: 1.0,
+      params: { fronds: 9, spread: 1.4, height: 1.24, shudder: 0.82, chimes: 2, swing: 0.44, droplets: 22, dropSize: 0.052, fling: 1.1, ringReach: 1.15 },
+      parts: { ferns: { colors: ['#7cf07a', '#1f8a4c', '#e8ffb0'] }, chimes: { colors: ['#9fe6ff', '#3b7fc4', '#fff6c9'] }, splashes: { off: true } },
     },
   },
   build(fx) { buildFx(fx, false); },

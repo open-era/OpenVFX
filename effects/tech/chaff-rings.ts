@@ -57,6 +57,7 @@ export default defineEffect({
       const pieces = count * fx.intensity * (1 - 0.2 * wave);
       const from = { shape: 'ring' as const, r: start };
       const gravity = weight * k;
+      const waveZ = (1 - wave) * 0.44;
       // Distribute each cut of foil around the rim, leaving jitter within every sector.
       const sectors = 6;
       for (let section = 0; section < sectors * 2; section++) {
@@ -70,6 +71,7 @@ export default defineEffect({
           count: pieces * (narrow ? 0.44 : 0.56) / sectors, life: [0.68, 0.86],
           speed: [speed * (1 - scatter), speed * (1 + scatter)],
           size: [w * 0.74, w], aspect: [length * 0.74, length * 1.13],
+          depthOffset: p => waveZ * Math.min(1, p.u * 2.5) + (p.r[3] - 0.5) * 1.1 * (0.2 + 0.8 * p.u),
           rot: 'radial', spin: [-roll, roll],
           color: narrow ? ['accent', 'accent', 'secondary']
             : (section / 2 + wave) % 2 === 0 ? ['core', 'primary', 'primary'] : ['primary', 'secondary', 'secondary'],
@@ -89,6 +91,7 @@ export default defineEffect({
       fx.sprites({
         name: 'glints', sprite: 'flare', at, from, drag, gravity, count: pieces * 0.17,
         speed: [speed * 0.97, speed * 1.03], life: [0.38, 0.72], size: [face * 1.3, face * 2.2],
+        depthOffset: p => waveZ * Math.min(1, p.u * 2.5) + (p.r[3] - 0.5) * 0.9 * (0.2 + 0.8 * p.u),
         sizeOver: keys([0, 0], [0.32, 1], [0.48, 0.65], [1, 0]),
         rot: phase, color: ['primary', 'core', 'accent'], glow: 0.75,
       });

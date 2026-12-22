@@ -284,6 +284,29 @@ export default defineEffect({
       params: { radius: 2.3, density: 1.4, thickness: 1.5, bloom: 1.25, speed: 0.75 },
       volume: 0.75,
     },
+    paintBloom: {
+      about: 'Thick teal wet paint seeps along broad seams and blooms outward in glossy soft pools on glass.',
+      colors: ['#00b3b3', '#007a80', '#5ff2e6', '#e6fffb'],
+      blend: 'normal',
+      glow: 0.52,
+      speed: 0.8,
+      params: { radius: 2.1, density: 1.3, thickness: 1.85, bloom: 1.85, speed: 0.65, nodes: 0.55, sparks: 0, petals: 0 },
+      parts: {
+        bloom: { colors: ['#00a3a3', '#00cfc4', '#66fff2'] },
+        seams: { colors: ['#00b3b3', '#00a3a3', '#58efe4', '#74f6ec'], size: 1.06 },
+        nodes: { colors: ['#b9fff7', '#e6fffb', '#4ae6da'] },
+      },
+    },
+    sunCracks: {
+      about: 'Pale warm sunlight threads thin cracks in stone with narrow bright lines and no wide glow or plumes.',
+      colors: ['#ffe9a8', '#ffd166', '#fffbe0', '#ffffff'],
+      glow: 1.05,
+      params: { radius: 2.1, density: 1.35, thickness: 0.55, bloom: 0.35, speed: 1.15, nodes: 0.35, sparks: 6, petals: 0 },
+      parts: {
+        bloom: { colors: ['#ffeec0', '#ffdc8c', '#fffbe8'], size: 0.7 },
+        sparks: { size: 0.75 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

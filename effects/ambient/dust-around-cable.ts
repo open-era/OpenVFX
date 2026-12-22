@@ -1,5 +1,5 @@
 import { defineEffect, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec2, Vec3 } from '../../core/index.ts';
 
 type Param = 'reach' | 'radius' | 'count' | 'grain' | 'pitch' | 'swirls' | 'bend' | 'thickness';
 
@@ -27,16 +27,16 @@ function swirl(fx: Fx<Param>, calm: boolean) {
     };
   }
   // The cable hums: a faint travelling wave along its length.
-  const lilt = (s: number, u: number, k: number): Vec2 => {
+  const lilt = (s: number, u: number, k: number): Vec3 => {
     const c = cable(s);
     const w = 0.035 * Math.sin(Math.PI * s) * Math.sin(TAU * (2 * s - u)) * (calm ? 0.2 : 1) * k;
-    return [c.at[0] + c.nx * w, c.at[1] + c.ny * w];
+    return [c.at[0] + c.nx * w, c.at[1] + c.ny * w, 0];
   };
-  const wrap = (s: number, u: number, a0: number, r0: number, wob: number): { x: number; y: number; z: number } => {
+  const wrap = (s: number, u: number, a0: number, r0: number, wob: number): { x: number; y: number; z: number; depth: number } => {
     const c = cable(s);
     const ang = TAU * (p.pitch * s - spin * u) + a0;
     const r = p.radius * r0 * (1 + wob * Math.sin(TAU * u * 2 + a0 * 3));
-    return { x: c.at[0] + c.nx * r * Math.sin(ang), y: c.at[1] + c.ny * r * Math.sin(ang), z: Math.cos(ang) };
+    return { x: c.at[0] + c.nx * r * Math.sin(ang), y: c.at[1] + c.ny * r * Math.sin(ang), z: Math.cos(ang), depth: r * Math.cos(ang) };
   };
 
   fx.ribbon({
@@ -67,6 +67,7 @@ function swirl(fx: Fx<Param>, calm: boolean) {
     }));
     fx.sim({
       name: loose ? 'strays' : 'grains',
+      facing: 'upright',
       init: () => ({ drift: 0, speed: 0 }),
       step(state, dt, _t, _rng, io) {
         state.speed += (io.wind - 10 * state.drift - 5 * state.speed) * dt;
@@ -81,7 +82,7 @@ function swirl(fx: Fx<Param>, calm: boolean) {
           const q = wrap(g.s, calm ? 0 : u, g.a0, g.r0, calm ? 0 : g.wob);
           const size = g.size * shrink * (0.72 + 0.28 * q.z) * edge(g.s);
           if (i < visible && size > 0) pen.mark({
-            x: q.x + state.drift * (loose ? 1 : 0.4), y: q.y, size, sprite: 'mote',
+            x: q.x + state.drift * (loose ? 1 : 0.4), y: q.y, z: q.depth, size, sprite: 'mote',
             color: i % 4 === 0 ? 'secondary' : i % 4 === 1 ? 'accent' : i % 4 === 2 ? 'primary' : 'core',
             alpha: flat ? 1 : 0.55 + 0.45 * (q.z * 0.5 + 0.5), glow: loose ? 0.3 : 0.6,
           });

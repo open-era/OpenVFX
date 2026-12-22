@@ -32,12 +32,19 @@ function build(fx: Fx) {
     };
     const angle = (t: number) => (turn + lean) * splay(t);
     const level = (0.5 - i / (2 * wings)) * depth;
+    // 3D-first: each letter stands upright in the scene as a real sheet, stacked back in depth
+    // with the cover nearest the viewer, and each pair turned outward and leaning back a little
+    // like a hand of papers fanned open in space. Flat 2D hosts ignore z and facing and keep the
+    // original picture; the fan also bows back in z as it opens so 0 and 45 degrees differ in the subject.
+    const yaw = side * rank * spread * 0.20;
+    const leanBack = 0.05 + rank * 0.10;
+    const facing: [number, number, number] = [Math.sin(yaw) * Math.cos(leanBack), Math.sin(leanBack), Math.cos(yaw) * Math.cos(leanBack)];
     const tinted = fx.recoloured(name);
     const stock = i === 0 ? 'primary' : side < 0 ? 'accent' : 'secondary';
     const print = stock === 'secondary' ? 'primary' : 'secondary';
     const dur = fx.duration;
     fx.shape(fanLetter, {
-      name, dur, glow: 0,
+      name, dur, glow: 0, facing,
       size: [u => zoom(u * dur) * width, u => zoom(u * dur) * 1.18],
       rot: u => angle(u * dur),
       pos: u => {
@@ -47,8 +54,10 @@ function build(fx: Fx) {
         const k = zoom(t);
         const offset = level * (1 - f);
         const settle = calm ? 0 : 0.065 * Math.sin(Math.PI * step((t - endClose + 0.06) / 0.18));
+        const stackZ = level * 1.8 - rank * f * 0.34;
         return [k * (offset * 0.48 - 0.84 * Math.sin(a) - side * rank * reach * f),
-          k * (offset + 0.84 * (Math.cos(a) - 1) + (0.32 * rank - 0.08) * f - settle)];
+          k * (offset + 0.84 * (Math.cos(a) - 1) + (0.32 * rank - 0.08) * f - settle),
+          k * stackZ];
       },
       color: tinted ? stock : 'core', color2: tinted ? print : 'secondary',
       color3: side < 0 ? 'primary' : 'accent',
@@ -67,7 +76,7 @@ export default defineEffect({
     zh: ['纸张扇形展开再叠回', '文件展开收拢', '纸页散开后重新叠齐', '预览一叠信件'],
   },
   events: ['ui.confirm'], timing: 'once', duration: 2.24, extent: 2.32, extentMax: 2.84,
-  kind: 'sweep', objects: [],
+  kind: 'sweep', objects: ['rightPages', 'leftPages', 'cover'],
   params: {
     pairs: { default: 3, min: 1, max: 4, about: 'Pairs of sheets opening on either side of the front letter.' },
     width: { default: 0.84, min: 0.62, max: 1.08, about: 'Half-width of each page before cutting its margins.' },
@@ -82,6 +91,7 @@ export default defineEffect({
     dispatch: { about: 'Three broad urgent notices flick apart and shut in a hurry.', speed: 1.38, params: { pairs: 1, width: 1.03, hold: 0.09, spread: 0.72, lines: 2 } },
     archive: { about: 'A thick sheaf of nine letters opens in a wide arc for inspection.', colors: ['#fff3cf', '#56647d', '#d88955'], params: { pairs: 4, spread: 1.2, depth: 0.52, hold: 0.43, reach: 0.59 } },
     receipts: { about: 'Five narrow receipts with small turned corners make a tidy compact fan.', colors: ['#d4fff2', '#2f6473', '#58c8aa'], params: { width: 0.62, spread: 0.54, pairs: 2, fold: 0.2, lines: 5 } },
+    fabricSamples: { about: 'Blue fabric sample cards spread wide and hold open like a swatch book fanning out.', colors: ['#e6f2ff', '#0b3b8c', '#0080ff'], params: { pairs: 3, width: 0.96, spread: 1.16, reach: 0.55, depth: 0.44, hold: 0.43, fold: 0.19, lines: 2 } },
   },
   build, reduced: build,
 });

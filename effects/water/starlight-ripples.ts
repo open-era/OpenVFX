@@ -119,6 +119,13 @@ export default defineEffect({
       colors: ['#3aaaad', '#386ea2', '#8bdcc5', '#fffbe0'],
       speed: 0.65, params: { count: 8, shine: 0.25, swell: 0.026, thickness: 0.042, depth: 0.63 },
     },
+    tremblingDrop: {
+      about: 'A small shaken bead of starlight trembles fast and flares like a droplet catching a star.',
+      colors: ['#8fc7ff', '#24306e', '#e4f4ff', '#ffffff'],
+      brightness: 1.15, glow: 1.6,
+      parts: { ripples: { off: true } },
+      params: { radius: 3, depth: 0.42, count: 8, spread: 0.2, swell: 0.115, shine: 0.25, speed: 4, thickness: 0.051 },
+    },
   },
   build: reflection(false),
   reduced: reflection(true),

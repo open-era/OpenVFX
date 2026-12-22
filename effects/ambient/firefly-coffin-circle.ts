@@ -13,8 +13,10 @@ const FACE = 0.80;
 
 interface Coffin {
   idx: number;
+  ang: number;
   gx: number;
   gy: number;
+  gz: number;
   h: number;
   lean: number;
 }
@@ -79,9 +81,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   for (let j = 0; j < n; j++) {
     const a = start + (j / n) * TAU;
     const scl = 1 - 0.13 * Math.sin(a);
-    coffins.push({ idx: j, gx: R * Math.cos(a), gy: R * D * Math.sin(a), h: Hc * scl, lean: fx.rand.range(-0.05, 0.05) });
+    coffins.push({ idx: j, ang: a, gx: R * Math.cos(a), gy: R * Math.sin(a), gz: R * D * Math.sin(a), h: Hc * scl, lean: fx.rand.range(-0.05, 0.05) });
   }
-  const drawOrder = [...coffins].sort((a, b) => b.gy - a.gy);
+  const drawOrder = [...coffins].sort((a, b) => b.gz - a.gz);
 
   // ---- The fireflies: analytic closed-loop paths and flashes, so the loop closes exactly.
   const total = Math.max(4, Math.round(fireflies * fx.intensity));
@@ -137,7 +139,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const rx = 0.42 + 0.62 * c.h;
     const ry = 0.52 + 0.85 * c.h;
     const cx = c.gx;
-    const cy = c.gy + c.h;
+    const cy = c.gz + c.h;
     for (let i = 0; i < flies.length; i++) {
       const st = memoFlies[i]!;
       if (st.b >= 0.02) {
@@ -172,10 +174,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 1. The packed earth under the ring, taking the fireflies' reflected light (part: ground).
   const groundW = R * 1.42 + 0.12;
-  const groundH = R * D * 1.42 + 0.12;
   fx.shape(coffinGround, {
-    name: 'ground', dur: PERIOD, loop: true,
-    pos: [0, 0], size: [groundW, groundH],
+    name: 'ground', space: 'ground', facing: 'floor', dur: PERIOD, loop: true,
+    pos: [0, 0, 0.01], size: [groundW, groundW],
     color: 'secondary', color2: 'primary', color3: 'accent', glow: soft ? 0.18 : 0,
     p: { lit: (u) => groundLit(u) },
     close: { size: keys([0, 1], [0.18, 0.86], [0.54, 0]) },
@@ -184,11 +185,36 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 2. The standing coffins, drawn back to front, each brightening as fireflies flash beside it (part: coffins).
   for (const c of drawOrder) {
     fx.shape(uprightCoffin, {
-      name: 'coffins', dur: PERIOD, loop: true,
-      pos: [c.gx, c.gy + c.h], size: c.h / FACE, rot: c.lean,
+      name: 'coffins', space: 'ground', facing: 'upright', dur: PERIOD, loop: true,
+      pos: [c.gx, c.gy, c.h], size: c.h / FACE, rot: c.lean,
       color: 'secondary', color2: 'primary', color3: 'accent', glow: soft ? 0.18 : 0,
       p: { lit: (u) => coffLit(c.idx, u) },
       close: { size: keys([0, 1], [0.18, 0.86], [0.54, 0]) },
+    });
+  }
+
+  // ---- 2b. Subtle 3D ribbon wakes trailing two orbiting fireflies around the coffin ring.
+  for (const w of [0, 1]) {
+    const dir = w === 0 ? 1 : -1;
+    const baseAng = start + w * Math.PI;
+    const wRad = R * (w === 0 ? 0.96 : 0.78);
+    const wHgt = Hc * (0.65 + 0.45 * hover * (w === 0 ? 0.85 : 0.48));
+    fx.ribbon({
+      name: 'fireflies',
+      space: 'ground',
+      dur: PERIOD,
+      segments: 16,
+      color: w === 0 ? ['accent', 'core'] : ['primary', 'accent'],
+      glow: soft ? 0.65 : 0.14,
+      taper: s => Math.sin(Math.PI * s) ** 0.7,
+      width: (u) => (calm ? 0.032 : 0.055) * k * (0.55 + 0.45 * Math.sin(TAU * (u * 2 + w * 0.4)) ** 2),
+      alpha: (u) => (soft ? 0.55 : 0.75) * (0.45 + 0.55 * Math.sin(TAU * (u + w * 0.3)) ** 2),
+      close: { alpha: keys([0, 1], [0.22, 0]) },
+      path: (s, u) => {
+        const a = baseAng + dir * TAU * u - dir * (1 - s) * 0.9;
+        const z = wHgt + 0.18 * Hc * motion * Math.sin(TAU * (2 * u + s * 0.35 + w * 0.5));
+        return [wRad * Math.cos(a), wRad * Math.sin(a), z];
+      },
     });
   }
 

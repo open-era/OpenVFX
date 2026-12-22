@@ -269,6 +269,8 @@ export default defineEffect({
   id: 'vehicle.wheel-dust',
   title: 'Wheel dust',
   category: 'vehicle',
+  kind: 'vapour',
+  objects: [],
   use: 'Dust, grit and pebbles kicked up in a rooster tail behind a wheel on dirt, sand or gravel. Place at the tyre contact point facing +x and stop it when the wheel slows.',
   find: {
     en: ['wheel dust', 'rooster tail', 'dirt spray', 'gravel kickup', 'offroad dust', 'car dust', 'tyre grit', 'rally dust', 'sand plume'],
@@ -319,6 +321,18 @@ export default defineEffect({
     subtle: {
       about: 'Light dirt track dust: a compact, low-angled puff of trail dust for slow cruising or small wheels.',
       params: { tailHeight: 0.62, dustAmount: 0.75, grit: 18, stones: 5, trailLength: 0.78, puffSize: 0.85, arcAngle: 0.45 },
+    },
+    landing: {
+      about: 'Aircraft wheel touchdown: pale loose dust shaken off the spinning wheel in a soft cloud around the hub, with no stones, scuff or dirt trail.',
+      colors: ['#d9c8a6', '#97866a', '#f6edd8'],
+      params: { tailHeight: 0.5, dustAmount: 2, grit: 10, stones: 0, trailLength: 0.62, puffSize: 1.5, arcAngle: 0.35 },
+      parts: {
+        haze: { off: true },
+        scuff: { off: true },
+        roosterTail: { off: true },
+        stones: { off: true },
+        dust: { offset: [0.15, 0.55] },
+      },
     },
   },
   build(fx) {

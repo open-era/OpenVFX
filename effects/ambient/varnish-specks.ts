@@ -67,7 +67,7 @@ export default defineEffect({
 
     // Taper the ends of the lacquer stroke. Narrow streaks show grain below the clear coat.
     fx.ribbon({
-      name: 'varnish', dur: finish, path: s => [(2 * s - 1) * radius, 0], segments: 48,
+      name: 'varnish', dur: finish, path: s => [(2 * s - 1) * radius, 0, 0], segments: 48,
       width: u => 2 * depth * envelope(u), taper: s => profile(2 * s - 1),
       color: ['secondary', 'primary', 'secondary', 'secondary', 'primary', 'secondary'], glow: 0.06,
     });
@@ -78,7 +78,7 @@ export default defineEffect({
         name: 'varnish', dur: finish, segments: 26,
         path: (s, u) => {
           const x = offset + reach * (2 * s - 1);
-          return [radius * x, depth * envelope(u) * (row * profile(x) + 0.045 * Math.sin(8 * x + row * 9))];
+          return [radius * x, depth * envelope(u) * (row * profile(x) + 0.045 * Math.sin(8 * x + row * 9)), 0.015];
         },
         taper: s => Math.sin(Math.PI * s) ** 0.6, width: u => depth * (row < -0.8 ? 0.19 : 0.125) * envelope(u),
         color: row < -0.8 ? ['primary', 'accent', 'core', 'primary'] : ['secondary', 'accent', 'primary'],
@@ -89,7 +89,7 @@ export default defineEffect({
         name: 'sheen', dur: finish, segments: 12,
         path: (s, u) => {
           const x = sweep(u) * (radius - 0.56 * gloss) + gloss * (pane - 0.38) + (s - 0.5) * depth * 0.9 * envelope(u);
-          return [x, (2 * s - 1) * depth * 0.86 * profile(x / radius) * envelope(u)];
+          return [x, (2 * s - 1) * depth * 0.86 * profile(x / radius) * envelope(u), 0.03];
         },
         taper: s => Math.sin(s * Math.PI) ** 0.55, width: u => gloss * (pane ? 0.34 : 1) * envelope(u),
         color: ['primary', 'accent', 'core', 'accent'], glow: 0.28,
@@ -110,6 +110,7 @@ export default defineEffect({
     for (const shine of [false, true]) {
       fx.sim({
         name: shine ? 'glints' : 'specks',
+        facing: 'upright',
         init: () => grains.map(g => ({ ...g })),
         step(state, dt, t, rng, io) {
           const n = Math.round(state.length * io.density);
@@ -138,6 +139,10 @@ export default defineEffect({
             if (i >= n || fade <= 0 || (flat && fade < 0.18)) return;
             const { x, y, weight } = g;
             const stuck = g.landed >= 0;
+            const zBase = (shine ? 0.065 : 0.045) + 0.015 * Math.sin(g.phase);
+            const zAir = Math.sin(g.phase * 1.7 + weight * 5.1 + i * 2.399963) * radius * 0.42;
+            const alt = stuck ? 0 : clamp01((y - g.bed) / Math.max(0.2, span));
+            const z = zBase + zAir * alt;
             const hit = stuck ? Math.max(0, 1 - Math.abs(t - g.landed - 0.08) / 0.17) : 0;
             const reflected = stuck ? clamp01(1 - Math.abs(x - sweep(u) * (radius - 0.56 * gloss)) / (gloss * 1.25)) : 0;
             const flash = Math.max(hit, reflected * 0.82) * (calm ? 0.48 : 1);
@@ -145,13 +150,13 @@ export default defineEffect({
               if (flash <= 0) return;
               const ray = glint * flash * weight * fade * (i % 3 === 0 ? 2.1 : 1.22);
               const tilt = 0.16 * Math.sin(g.phase);
-              pen.mark({ x, y, sprite: 'star', size: ray, rot: tilt, color: 'core', glow: 0.85 });
-              pen.mark({ x, y, sprite: 'diamond', size: ray * 0.13, aspect: 6.8, rot: tilt + Math.PI / 2, color: 'core', glow: 0.72 });
-              pen.mark({ x, y: y - size * 0.6, sprite: 'diamond', size: ray * 0.14, aspect: 5, color: 'accent', glow: 0.62 });
+              pen.mark({ x, y, z, sprite: 'star', size: ray, rot: tilt, color: 'core', glow: 0.85 });
+              pen.mark({ x, y, z: z + 0.005, sprite: 'diamond', size: ray * 0.13, aspect: 6.8, rot: tilt + Math.PI / 2, color: 'core', glow: 0.72 });
+              pen.mark({ x, y: y - size * 0.6, z: z - 0.005, sprite: 'diamond', size: ray * 0.14, aspect: 5, color: 'accent', glow: 0.62 });
             } else {
               const r = size * weight * fade * (stuck ? 0.78 : (flat ? 1.36 : 1.08) + 0.16 * Math.sin(g.phase + 6 * t));
-              if (!flat) pen.mark({ x, y, sprite: 'glow', size: r * 2.65, color: g.color, alpha: 0.5, glow: 0.72 });
-              pen.mark({ x, y, sprite: 'diamond', size: r, aspect: stuck ? 1.45 : 0.85,
+              if (!flat) pen.mark({ x, y, z: z - 0.008, sprite: 'glow', size: r * 2.65, color: g.color, alpha: 0.5, glow: 0.72 });
+              pen.mark({ x, y, z, sprite: 'diamond', size: r, aspect: stuck ? 1.45 : 0.85,
                 rot: stuck ? 0 : g.phase + t * (calm ? 0.4 : 2.2), color: stuck ? 'accent' : g.color, glow: 0.34 });
             }
           });

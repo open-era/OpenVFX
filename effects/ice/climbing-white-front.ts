@@ -38,22 +38,35 @@ export default defineEffect({
     };
     const melt = (u: number) => Math.max(0, (u * dur - 1.53) / (dur - 1.53));
     const p = { span, teeth, relief, lip: rim, level, melt };
-    fx.shape(climbingRime, {
-      name: 'panes', dur, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-      p: { ...p, coat: 0 },
-    });
-    fx.shape(climbingRime, {
-      name: 'ferns', dur, size, color: 'core', color2: 'accent', glow: 0.12,
-      p: { ...p, coat: 2 },
-    });
-    fx.shape(climbingRime, {
-      name: 'crest', dur, size, color: 'core', color2: 'primary', color3: 'accent', glow: 0.16,
-      p: { ...p, coat: 1 },
-    });
-    fx.shape(climbingRime, {
-      name: 'flecks', dur, size, color: 'core', color2: 'primary', glow: 0.45,
-      p: { ...p, coat: 3, flakes },
-    });
+    // Thick faceted ice wall pane built from closely stepped slices behind the relief ferns and frost crest.
+    for (const zf of [-0.15, -0.1, -0.05, 0]) {
+      fx.shape(climbingRime, {
+        name: 'panes', facing: 'upright', pos: [0, 0, zf * size],
+        dur, size, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+        p: { ...p, coat: 0 },
+      });
+    }
+    for (const [zf, glow] of [[0.025, 0], [0.055, 0.12]] as const) {
+      fx.shape(climbingRime, {
+        name: 'ferns', facing: 'upright', pos: [0, 0, zf * size],
+        dur, size, color: 'core', color2: 'accent', glow,
+        p: { ...p, coat: 2 },
+      });
+    }
+    for (const [zf, glow] of [[0.03, 0], [0.07, 0.08], [0.11, 0.16]] as const) {
+      fx.shape(climbingRime, {
+        name: 'crest', facing: 'upright', pos: [0, 0, zf * size],
+        dur, size, color: 'core', color2: 'primary', color3: 'accent', glow,
+        p: { ...p, coat: 1 },
+      });
+    }
+    for (const [zf, glow] of [[0.145, 0.2], [0.21, 0.45]] as const) {
+      fx.shape(climbingRime, {
+        name: 'flecks', facing: 'upright', pos: [0, 0, zf * size],
+        dur, size, color: 'core', color2: 'primary', glow,
+        p: { ...p, coat: 3, flakes },
+      });
+    }
     fx.sound('charge');
     fx.sound('sparkle', { at: climb });
   },

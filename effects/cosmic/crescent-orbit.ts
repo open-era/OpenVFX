@@ -13,10 +13,12 @@ function draw(fx: Fx<Params>, calm: boolean) {
   const s = Math.sin(p.inclination);
   // Reserve room for both bodies even when a take pairs a large planet with a tight orbit.
   const radius = p.radius === 0 ? 0 : p.planetSize + 0.65 * p.starSize + p.radius;
-  const point = (a: number): [number, number] => {
+  const depthSpan = Math.sqrt(Math.max(0.05, 1 - p.tilt * p.tilt));
+  const point = (a: number): [number, number, number] => {
     const x = k * radius * Math.cos(a);
     const y = k * radius * p.tilt * Math.sin(a);
-    return [x * c - y * s, x * s + y * c];
+    const z = -k * radius * depthSpan * Math.sin(a);
+    return [x * c - y * s, x * s + y * c, z];
   };
   const pos = (u: number) => point(angle(u));
   const close = { size: keys([0, 1], [0.18, 1.04], [0.76, 0], [1, 0]) };
@@ -37,16 +39,16 @@ function draw(fx: Fx<Params>, calm: boolean) {
     });
   }
   fx.shape(orbitBeacon, {
-    name: 'star', size: u => k * p.starSize * (1 + (calm ? 0.035 : 0.14) * Math.sin(TAU * 2 * u)),
+    name: 'star', facing: 'camera', size: u => k * p.starSize * (1 + (calm ? 0.035 : 0.14) * Math.sin(TAU * 2 * u)),
     color: 'accent', color2: 'core', rot: p.inclination * 0.5, glow: 0.62,
     close: { size: keys([0, 1], [0.4, 1.12], [0.86, 0], [1, 0]) },
   });
   fx.shape(orbitNight, {
-    name: 'planet', pos, size, rot: -0.28, color: 'secondary', color2: 'primary', glow: 0,
+    name: 'planet', facing: 'camera', pos, size, rot: -0.28, color: 'secondary', color2: 'primary', glow: 0,
     p: { turn: u => calm ? offset : offset + TAU * u }, close,
   });
   fx.shape(orbitCrescent, {
-    name: 'crescent', pos, size, rot: facing, color: 'primary', color2: 'accent', color3: 'core',
+    name: 'crescent', facing: 'camera', pos, size, rot: facing, color: 'primary', color2: 'accent', color3: 'core',
     p: { phase: u => p.phase * (1 + 0.09 * depth(u)), haze: p.haze }, glow: 0.44, close,
   });
   fx.sound('sparkle', { volume: 0.32, pitch: 0.86 });

@@ -38,16 +38,27 @@ export default defineEffect({
     const r = radius * Math.sqrt(fx.intensity);
     const p = { cells: 2 * Math.round(rings) + 1, grout, corner, travel, band };
     const size = (u: number) => r * fall(0.945)(u);
-    fx.shape(thermalGlaze, { name: 'tiles', size, color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, stage: 0 } });
-    fx.shape(thermalGlaze, { name: 'pigment', size, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, stage: 1 } });
-    fx.shape(thermalGlaze, { name: 'heat', size, color: 'core', color2: 'primary', glow: 0.65, p: { ...p, stage: 2 } });
+    const rearSlices = [-0.15, -0.12, -0.09, -0.06, -0.03];
+    rearSlices.forEach((z, k) => {
+      fx.shape(thermalGlaze, {
+        name: 'tiles', size, pos: [0, 0, r * z], facing: 'upright',
+        color: 'dark', color2: k < 2 ? 'dark' : 'secondary', color3: 'dark', glow: 0, p: { ...p, stage: 0 },
+      });
+    });
+    fx.shape(thermalGlaze, { name: 'tiles', size, pos: [0, 0, 0], facing: 'upright', color: 'secondary', color2: 'primary', color3: 'accent', p: { ...p, stage: 0 } });
+    fx.shape(thermalGlaze, { name: 'pigment', size, pos: [0, 0, r * 0.022], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, stage: 1 } });
+    fx.shape(thermalGlaze, { name: 'heat', size, pos: [0, 0, r * 0.04], facing: 'upright', color: 'core', color2: 'primary', glow: 0.65, p: { ...p, stage: 2 } });
 
     const phase = Math.PI * 0.5;
     for (let i = -1; i <= 1; i++) {
       const height = i === 0 ? 0.72 : 0.55;
       fx.ribbon({
         name: 'ripples', at: 0.3 + 0.09 * Math.abs(i), dur: 0.95, color: ['primary', 'core', 'accent'],
-        path: (s, u) => [r * (i * 0.23 + curl * Math.sin(phase + s * 8 - u * 5 + i)), r * (s * height + u * 0.26 - 0.18)],
+        path: (s, u) => [
+          r * (i * 0.23 + curl * Math.sin(phase + s * 8 - u * 5 + i)),
+          r * (s * height + u * 0.26 - 0.18),
+          r * (0.14 + 0.07 * Math.cos(s * 6 - u * 4 + i * 1.4)),
+        ],
         width: u => r * 0.077 * Math.sin(Math.PI * u), taper: s => Math.sin(Math.PI * s), glow: 0.45,
       });
     }

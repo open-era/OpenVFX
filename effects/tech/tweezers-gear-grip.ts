@@ -10,7 +10,7 @@ export default defineEffect({
   },
   events: ['pickup.item'], timing: 'once', duration: 1.2,
   center: [1, 1.12], extent: 2.03, extentMax: 2.55,
-  kind: 'glints', objects: ['tweezers', 'gear'],
+  kind: 'jolt', objects: ['gear', 'tweezers'],
   params: {
     radius: { default: 0.44, min: 0.32, max: 0.55, about: 'Outer radius of the gear in the open tips.' },
     teeth: { default: 10, min: 8, max: 16, about: 'Number of teeth rounded to pairs for opposite contact faces.' },
@@ -28,6 +28,9 @@ export default defineEffect({
       scale: 0.83, params: { opening: 0.17, pinch: 0.35, travel: 0.32, count: 2, flare: 0.35 } },
     salvage: { about: 'Heavy copper jaws pluck out a coarse cog with a shower of flecks.',
       colors: ['#ffa255', '#7a3546', '#74e6ed', '#fff3cb'], params: { gauge: 0.24, radius: 0.54, teeth: 8, count: 10, travel: 0.9 } },
+    gemPickup: { about: 'Bright silver tweezers pinch shut with a wide jaw glint and lift, leaving the faceted gem to the game.',
+      colors: ['#e8f4ff', '#4a5a78', '#ffd36b', '#fffdf2'], params: { flare: 0.8, count: 8, travel: 0.72, opening: 0.26 },
+      parts: { gear: { off: true } } },
   },
   build(fx) {
     const { radius, teeth, opening, gauge, pinch, travel, flare, count } = fx.p as

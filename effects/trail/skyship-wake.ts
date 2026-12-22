@@ -80,7 +80,7 @@ export default defineEffect({
     zh: ['飞船弧形光轨', '飞行器转弯尾迹', '翼尖凝结尾迹', '空中掠过'],
   },
   events: ['dash'], timing: 'once', duration: 1.9, extent: 3.35, extentMax: 4.35,
-  kind: 'sweep', objects: ['ship'], elemental: true,
+  kind: 'trail', objects: ['ship'], elemental: true,
   params: {
     span: { default: 5.25, min: 3.6, max: 6.6, about: 'Horizontal distance of the flyby.' },
     bank: { default: 1.85, min: 0.8, max: 2.8, about: 'Height of the arch above the crossing.' },
@@ -100,6 +100,19 @@ export default defineEffect({
     aurora: { about: 'A large ship leaves three widely spaced streams of green and violet light.',
       colors: ['#33f5be', '#7858f2', '#c2ff60'], params: { wingspan: 1.1, width: 0.32, flight: 1.1, bank: 2.65 },
       parts: { dust: {} } },
+    owlSilhouette: {
+      about: 'A lone broad-winged dark silhouette glides across green and violet polar lights with a trailing wake.',
+      colors: { primary: '#35f0b8', secondary: '#7d5cff', accent: '#a4ff6a', core: '#e6fff2' },
+      params: { wingspan: 1.12, span: 5.4, bank: 1.95, flight: 1.06, width: 0.3, count: 84, scatter: 0.38 },
+      parts: {
+        ship: { colors: { primary: '#080d1c', secondary: '#10182c', accent: '#1a2440', core: '#0c1326' }, glow: 0, stretch: [0.95, 1.3] },
+        engine: { off: true },
+        wake: { colors: { primary: '#35f0b8', secondary: '#7d5cff', accent: '#a4ff6a', core: '#e6fff2' }, glow: 1.05, size: 1.15 },
+        filament: { colors: { primary: '#e6fff2', core: '#a4ff6a' }, glow: 1.1 },
+        wingTrails: { colors: { accent: '#a4ff6a', secondary: '#9264ff' }, glow: 1.2, size: 1.9 },
+        dust: { colors: { primary: '#42e9c0', secondary: '#a074ff', accent: '#d2ff7a' }, glow: 1.2 },
+      },
+    },
   },
   build(fx) { fly(fx, false); },
   reduced(fx) { fly(fx, true); },

@@ -11,16 +11,23 @@ function mark(fx: Fx<Params>, calm: boolean) {
   const cycle = pulse(calm ? 1 : Math.round(p.beats));
   const beat = (u: number) => calm ? 0.45 + 0.12 * cycle(u) : cycle(u);
   const close = { size: keys([0, 1], [0.18, 0.93], [0.55, 0.38], [0.8, 0]) };
-  fx.shape(rodPulseTarget, {
-    name: 'target', size: p.radius * p.size, rot: p.tilt, close,
-    color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
-    p: { spider: Math.round(p.spider), girth: p.girth, sheen: beat },
-  });
+  for (const slice of [-0.045, -0.015, 0.015, 0.045]) {
+    fx.shape(rodPulseTarget, {
+      name: 'target', facing: 'upright',
+      pos: [0, 0, slice * p.radius * p.size * p.girth],
+      size: p.radius * p.size, rot: p.tilt, close,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      p: { spider: Math.round(p.spider), girth: p.girth, sheen: beat },
+    });
+  }
   for (const echo of [false, true]) {
     // The reflected arcs trail the crest rather than breathing in lockstep with it.
     const crest = (u: number) => beat(u - (echo ? 0.15 / Math.round(p.beats) : 0));
     fx.shape(rodPulseLine, {
-      name: echo ? 'reflection' : 'ring', close,
+      name: echo ? 'reflection' : 'ring',
+      facing: echo ? [-0.28, 0.56, 0.78] : [0.22, 0.64, 0.74],
+      pos: [0, 0, echo ? 0.04 : 0],
+      close,
       size: u => p.radius * 1.25 * (1 + p.swell * (0.75 * beat(u) + 0.25 * crest(u)) + (echo ? 0.062 + 2.32 * p.width : 0)),
       color: echo ? 'secondary' : 'primary', color2: echo ? 'primary' : 'accent',
       glow: 0.38, alpha: flat ? 1 : u => (echo ? 0.19 : 0.29) + 0.33 * crest(u),

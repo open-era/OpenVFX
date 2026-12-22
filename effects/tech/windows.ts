@@ -260,6 +260,32 @@ export default defineEffect({
       params: { laneCount: 3, raceSpeed: 1.3, fallTime: 1.28, beadSize: 0.1, trailWidth: 1.35, trailLength: 0.6, paneWidth: 1.35, paneHeight: 3.2, bend: 0 },
       parts: { pane: { off: true }, mist: { off: true }, beads: { off: true }, lens: { off: true }, swallow: { off: true } },
     },
+    wetFeathers: {
+      about: 'Rain beads slide in slanting rows and slip off the tips like drops rolling down wet iridescent feather barbs.',
+      colors: ['#74f6ff', '#1b6a6e', '#b06bff', '#f6ffff'],
+      params: { laneCount: 5, raceSpeed: 1.35, fallTime: 1.45, beadSize: 0.09, lensSize: 1.3, trailLength: 0.6, trailWidth: 0.5, paneWidth: 1.5, paneHeight: 2.8, splash: 6, mist: 12, bend: 1.5 },
+      parts: {
+        pane: { off: true },
+        trails: { rotation: 0.42 },
+        beads: { rotation: 0.42 },
+        lens: { rotation: 0.42, size: 0.8, opacity: 0.65 },
+        swallow: { rotation: 0.42 },
+        mist: { rotation: 0.42, opacity: 0.8 },
+      },
+    },
+    bottleGlass: {
+      about: 'Bright glinting drops roll slowly straight down a tall narrow green glass bottle.',
+      colors: ['#7fe3ad', '#1d6b46', '#e6fff2', '#ffffff'], glow: 1.35,
+      params: { laneCount: 4, raceSpeed: 1.35, fallTime: 1.5, beadSize: 0.1, lensSize: 2.4, trailLength: 0.45, trailWidth: 0.75, paneWidth: 1.2, paneHeight: 3.2, splash: 6, mist: 12, bend: 0 },
+      parts: {
+        pane: { colors: ['#2f8259', '#b7f5d3'], glow: 1, brightness: 1.15 },
+        beads: { colors: ['#d8ffe8', '#ffffff'], glow: 1.3 },
+        lens: { colors: ['#f0fff8', '#ffffff'], size: 1.05, opacity: 0.9, glow: 1.3 },
+        trails: { colors: ['#7fe3ad', '#3f9a68', '#c4ffe0', '#f4fffa'], opacity: 0.85 },
+        mist: { colors: ['#b9f2d2', '#e8fff4'] },
+        swallow: { colors: ['#d4ffe8', '#ffffff'] },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

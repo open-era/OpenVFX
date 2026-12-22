@@ -48,6 +48,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // ---- 1. Warm glow: layered halo behind the row (a crisp warm ring in flat themes) and a short warm light.
   fx.shape(shellAura, {
     name: 'warmGlow',
+    facing: 'upright',
+    pos: [0, 0, -0.22 * S],
     size: [halfW, halfH],
     color: 'secondary' as Role,
     color2: 'accent' as Role,
@@ -64,12 +66,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     close: { alpha: (e: number): number => Math.max(0, 1 - e / 0.8) },
   });
 
-  // ---- 2. Shell buttons: the row pops in, then holds glowing warmly with a drifting rainbow nacre sheen.
+  // ---- 2. Shell buttons: the row pops in, then holds glowing warmly with stacked button thickness and drifting rainbow sheen.
   const shellSize = { w: halfW, h: halfH };
   fx.shape(shellButtons, {
     name: 'shells',
     loop: false,
     dur: OPEN,
+    facing: 'upright',
+    pos: [0, 0, 0],
     size: [(u: number): number => shellSize.w * pop(u), (u: number): number => shellSize.h * pop(u)],
     color: 'primary' as Role,
     color2: 'secondary' as Role,
@@ -77,22 +81,28 @@ function make(fx: Fx<Params>, calm: boolean): void {
     glow: soft ? 0.2 : 0,
     p: { count: n, cell, radius: R0, ribs, phase, drift: 0, bands, gloss: calm ? 0.85 : 1, breath: 0.5 },
   });
-  fx.shape(shellButtons, {
-    name: 'shells',
-    at: OPEN,
-    size: [halfW, halfH],
-    color: 'primary' as Role,
-    color2: 'secondary' as Role,
-    color3: 'accent' as Role,
-    glow: soft ? 0.2 : 0,
-    p: { count: n, cell, radius: R0, ribs, phase, drift, bands, gloss: calm ? 0.85 : 1, breath: breathAt },
-    close: { size: shut },
-  });
+  for (const slice of [4, 3, 2, 1, 0] as const) {
+    fx.shape(shellButtons, {
+      name: 'shells',
+      at: OPEN,
+      facing: 'upright',
+      pos: [0, 0, -slice * 0.048 * S],
+      size: [halfW, halfH],
+      color: (slice === 0 ? 'primary' : 'secondary') as Role,
+      color2: (slice === 0 ? 'secondary' : 'accent') as Role,
+      color3: 'accent' as Role,
+      glow: slice === 0 && soft ? 0.2 : 0,
+      p: { count: n, cell, radius: R0, ribs, phase, drift, bands, gloss: calm ? 0.85 : 1, breath: breathAt },
+      close: { size: shut },
+    });
+  }
 
   // ---- 3. Rainbow sheen: spectral glint bands and a pearly sweep gliding across each button face.
   fx.shape(shellSheen, {
     name: 'sheen',
     at: 0.08,
+    facing: 'upright',
+    pos: [0, 0, 0.045 * S],
     size: [halfW, halfH],
     color: 'primary' as Role,
     color2: 'secondary' as Role,
@@ -114,6 +124,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       emit: 0.2,
       life: [0.5, 0.85],
       from: { shape: 'box', w: rowSpan, h: 0.7 * S },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.15 * S * (0.3 + p.u),
       dir: Math.PI / 2,
       spread: 1.15,
       speed: calm ? [0.12, 0.3] : [0.25, 0.6],
@@ -133,6 +144,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       // Longest life (1.0 s) divides PERIOD (2.0 s) cleanly.
       life: [0.5, 1.0],
       from: { shape: 'box', w: rowSpan, h: 0.7 * S },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.15 * S * (0.25 + p.u),
       dir: Math.PI / 2,
       spread: 0.9,
       speed: calm ? [0.1, 0.24] : [0.18, 0.5],

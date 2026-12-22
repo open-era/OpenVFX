@@ -1,5 +1,5 @@
 import { defineEffect, ease, fade, fall, keys, ramp, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { echoReel } from '../../shapes/ambient-inward-echo-suction.ts';
 import { disc, ring } from '../../shapes/basic.ts';
 import { solidRing } from '../../shapes/solid.ts';
@@ -44,8 +44,11 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const reelDur = Math.min(DURATION * 0.94, 1.46 / Math.sqrt(rSpeed));
 
   // ---- 1. Syllable rings: staggered harmonic echo rings spawning wide and accelerating inward to (0, 0).
+  const ringPlane: Vec3 = [0.22, 0.56, 0.8];
   fx.shape(echoReel, {
     name: 'syllableRings',
+    facing: ringPlane,
+    pos: [0, 0, 0],
     dur: reelDur,
     size: R * ROOM,
     color: 'primary',
@@ -77,11 +80,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
       at: ribAt,
       dur: ribDur,
       segments: 24,
-      path: (s, u): Vec2 => {
+      path: (s, u): Vec3 => {
         // s = 0 outer origin, s = 1 focal point (0, 0); inward pull intensifies with u.
         const dist = R * 1.02 * (1 - s) * (1 - 0.18 * u);
         const angle = baseAngle + (1 - s) * curl * 2.3 - u * curl * 1.1;
-        return [Math.cos(angle) * dist, Math.sin(angle) * dist];
+        const x = Math.cos(angle) * dist;
+        const y = Math.sin(angle) * dist;
+        const z = -(ringPlane[0] * x + ringPlane[1] * y) / ringPlane[2] + (1 - s) * R * 0.34;
+        return [x, y, z];
       },
       head: keys([0, 0.18], [0.46, 1], [1, 1]),
       tail: keys([0, 0], [0.38, 0.12], [0.95, 1], [1, 1]),
@@ -114,6 +120,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
   if (flat) {
     fx.shape(solidRing, {
       name: 'focalPinch',
+      facing: ringPlane,
+      pos: [0, 0, 0.04],
       at: pinchAt,
       dur: pinchDur,
       size: R * 0.72,
@@ -128,6 +136,8 @@ function make(fx: Fx<Param>, calm: boolean): void {
   } else {
     fx.shape(ring, {
       name: 'focalPinch',
+      facing: ringPlane,
+      pos: [0, 0, 0.04],
       at: pinchAt,
       dur: pinchDur,
       size: R * 1.08,
@@ -181,6 +191,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       emit: moteEmit,
       life: [moteLifeMax * 0.55, moteLifeMax],
       from: { shape: 'ring', r: R * 1.05 },
+      depthOffset: (p) => (p.r[0] - 0.5) * R * 1.1,
       speed: 0,
       orbit: calm ? 0 : [curl * 0.7, curl * 1.4],
       pull: { to: [0, 0], over: (u) => u ** 1.45 },
@@ -207,6 +218,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       emit: sparkEmit,
       life: [sparkLifeMax * 0.52, sparkLifeMax],
       from: { shape: 'ring', r: R * 0.88 },
+      depthOffset: (p) => (p.r[0] - 0.5) * R * 0.9,
       dir: -UP,
       spread: 2.2,
       speed: calm ? [0.25, 0.7] : [0.65, 1.65],

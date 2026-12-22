@@ -32,6 +32,7 @@ export default defineEffect({
     quiet: { about: 'A small plain tick for a list of saved items.', scale: 0.7, params: { weight: 0.1, polish: 0.15 }, parts: { rays: { off: true }, rim: { off: true } } },
     verified: { about: 'A heavier blue tick with a longer hold for verification.', colors: ['#259cff', '#144391', '#59e4ff'], params: { weight: 0.17, hold: 0.52, depth: 0.51 }, speed: 0.82 },
     milestone: { about: 'A wide gold shower and a deep bend for a major completion.', colors: ['#ffce45', '#b45c12', '#fff2a0'], params: { count: 16, reach: 0.5, depth: 0.56, polish: 1 }, scale: 1.2 },
+    cockpit: { about: 'A cool cyan instrument tick that dims out slowly with no burst, for a lit cockpit task list switching off.', colors: ['#35d2f5', '#0f4f6b', '#c9f4ff'], params: { hold: 0.42, weight: 0.11, polish: 0.18, elbow: -0.16, depth: 0.4 }, parts: { rays: { off: true }, rim: { off: true } }, speed: 0.5, glow: 0.45 },
   },
   build(fx) {
     const { radius, weight, elbow, depth, hold, polish, count, reach } = fx.p as Record<

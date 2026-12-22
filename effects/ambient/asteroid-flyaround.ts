@@ -41,15 +41,15 @@ export default defineEffect({
     const elevation = (u: number) => pitch * Math.sin(yaw(u) + 0.45);
     const camera = { yaw, elevation };
     fx.shape(flyaroundSky, {
-      name: 'stars', size: frame, color: 'primary', color2: 'secondary', glow: 0.3,
+      name: 'stars', pos: [0, 0, -0.36 * size], facing: 'upright', size: frame, color: 'primary', color2: 'secondary', glow: 0.3,
       p: { ...camera, cells: Math.round(stars), flare: 0 },
     });
     fx.shape(flyaroundSky, {
-      name: 'beacons', size: frame, color: 'accent', color2: 'core', glow: 0.55,
+      name: 'beacons', pos: [0, 0, 0.2 * size], facing: 'upright', size: frame, color: 'accent', color2: 'core', glow: 0.55,
       p: { ...camera, cells: Math.round(stars * 0.38), flare: 1 },
     });
     fx.shape(flyaroundStone, {
-      name: 'asteroid', size: frame, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
+      name: 'asteroid', pos: [0, 0, 0], facing: 'upright', size: frame, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0,
       p: { ...camera, turn: u => phase - TAU * spin * motion * u, major: length, pits,
         range: u => 3.45 / (1 + approach * motion * Math.sin(Math.PI * u) ** 2) },
     });

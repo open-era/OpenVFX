@@ -98,45 +98,45 @@ export default defineEffect({
     // ---- the droplet: a clear bead with a bright rim and a small highlight. Flat themes draw the rim solid.
     if (flat) {
       fx.shape(solidRing, {
-        name: 'droplet', size: Q, color: 'primary', color2: 'core', glow: 0,
+        name: 'droplet', pos: [0, 0, 0], facing: 'upright', size: Q, color: 'primary', color2: 'core', glow: 0,
         p: { radius: 1 / ROOM, width: 0.05 * chunk },
         close: { size: keys([0, 1], [0.6, 1], [0.82, 0]) },
       });
     } else {
       fx.shape(disc, {
-        name: 'droplet', size: Q, color: 'secondary', color2: 'primary', glow: 0.5, alpha: 0.1,
+        name: 'droplet', pos: [0, 0, -0.15 * R], size: Q, color: 'secondary', color2: 'primary', glow: 0.5, alpha: 0.1,
         p: { radius: 1 / ROOM, bloom: 0 }, close: fadeSoft,
       });
       fx.shape(ring, {
-        name: 'droplet', size: Q, color: 'primary', color2: 'core', glow: 0.9,
+        name: 'droplet', pos: [0, 0, 0], facing: 'upright', size: Q, color: 'primary', color2: 'core', glow: 0.9,
         alpha: (u) => 0.75 + 0.25 * Math.sin(u * Math.PI * 2),
         p: { radius: 1 / ROOM, width: 0.03 }, close: fadeSoft,
       });
     }
-    // The highlight on the glass, upper left.
+    // The highlight on the glass, upper left, seated just inside the upright rim.
     fx.shape(disc, {
-      name: 'droplet', pos: [-0.42 * R, 0.46 * R], size: [0.2 * R, 0.08 * R], rot: 0.75, color: 'core', color2: 'core',
+      name: 'droplet', pos: [-0.42 * R, 0.46 * R, 0.08 * R], facing: 'upright', size: [0.2 * R, 0.08 * R], rot: 0.75, color: 'core', color2: 'core',
       glow: flat ? 0 : 0.5, alpha: flat ? 1 : 0.55, p: { radius: 0.9, bloom: 0 },
       close: flat ? { size: keys([0, 1], [0.6, 1], [0.8, 0]) } : fadeSoft,
     });
     // The first moments: a soft light the droplet is lit by.
     if (!flat) {
       fx.shape(glow, {
-        name: 'droplet', size: Q * 1.05, color: 'secondary', color2: 'primary', glow: 1, alpha: 0.2, p: { power: 1.8 }, close: fadeSoft,
+        name: 'droplet', pos: [0, 0, -0.32 * R], size: Q * 1.05, color: 'secondary', color2: 'primary', glow: 1, alpha: 0.2, p: { power: 1.8 }, close: fadeSoft,
       });
     }
 
     // ---- the lattice: the bare grid, then nodes locking in from the corners toward the middle
     const latticeSpec = { color: 'primary' as const, color2: 'accent' as const, color3: 'secondary' as const, glow: 0.7 };
     fx.shape(swarmLattice, {
-      ...latticeSpec, name: 'lattice', loop: false, dur: BUILD,
+      ...latticeSpec, name: 'lattice', pos: [0, 0, 0], facing: 'upright', loop: false, dur: BUILD,
       // It comes in with the droplet: growing in flat themes, fading in soft ones.
       size: flat ? (u) => Q * Math.min(1, 0.25 + 0.75 * ease.out(Math.min(1, (u * BUILD) / 0.3))) : Q,
       alpha: flat ? undefined : (u) => Math.min(1, (u * BUILD) / 0.3),
       p: lattice((u) => ease.inOut(u)),
     });
     fx.shape(swarmLattice, {
-      ...latticeSpec, name: 'lattice', at: BUILD, size: Q,
+      ...latticeSpec, name: 'lattice', pos: [0, 0, 0], facing: 'upright', at: BUILD, size: Q,
       p: { ...lattice(1), sweep: fx.p.sweep ? Math.round(fx.p.sweep) : 0 },
       close: flat ? closeFlat : closeSoft,
     });
@@ -146,7 +146,9 @@ export default defineEffect({
     const shrinkOut = { size: keys([0, 1], [0.35, 0]) };
     fx.sprites({
       name: 'swarm', sprite: 'mote', rate: fx.p.density * k, life: [0.75, 1.5],
-      from: { shape: 'disc', r: 0.8 * R }, speed: [0.1 * speed, 0.45 * speed], drag: 0.3, orbit: [-0.7 * speed, 0.7 * speed],
+      from: { shape: 'disc', r: 0.8 * R },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.48 * R,
+      speed: [0.1 * speed, 0.45 * speed], drag: 0.3, orbit: [-0.7 * speed, 0.7 * speed],
       wobble: { amp: 0.1 * R, freq: 1.6 * speed }, size: flat ? [0.03, 0.05] : [0.04, 0.08], sizeOver: bump(0.5),
       alphaOver: flat ? undefined : fade(0.2, 0.3), color: ['core', 'secondary', 'accent'], glow: 1, close: shrinkOut,
     });
@@ -156,8 +158,11 @@ export default defineEffect({
     for (const [sx, sy] of corners) {
       const from = { shape: 'disc' as const, r: 0.1 * R, at: [sx * Lh, sy * Lh] as [number, number] };
       const pull = { to: [sx * 0.3 * Lh, sy * 0.3 * Lh] as [number, number], over: ease.out };
+      const cornerZ = (sx * sy > 0 ? 1 : -1) * 0.55 * R;
       const look = {
-        sprite: 'spark' as const, life: [0.5, 0.75] as [number, number], from, pull, speed: [0.2, 0.7] as [number, number],
+        sprite: 'spark' as const, life: [0.5, 0.75] as [number, number], from, pull,
+        depthOffset: (p: { r: readonly number[]; u: number }) => cornerZ * (1 - p.u * 0.65) + (p.r[3]! - 0.5) * 0.52 * R,
+        speed: [0.2, 0.7] as [number, number],
         size: [0.04, 0.075] as [number, number], aspect: [1.5, 2.6] as [number, number], rot: 'velocity' as const,
         sizeOver: keys([0, 0.4], [0.2, 1], [0.8, 0.8], [1, 0]), color: ['core', 'accent', 'primary'] as const, glow: 1,
       };

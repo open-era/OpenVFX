@@ -17,6 +17,7 @@ export default defineEffect({
   events: ['ui.confirm'],
   timing: 'once',
   duration,
+  center: [0, 2.05],
   extent: 2.5,
   extentMax: 3.1,
   kind: 'sweep',
@@ -39,24 +40,29 @@ export default defineEffect({
     const { height, span, divisions, weight, cloudSize, pointer, interval } = fx.p as Record<
       'height' | 'span' | 'divisions' | 'weight' | 'cloudSize' | 'pointer' | 'interval', number>;
     const x = -span * 0.59;
+    const lift = 2.05;
     const stroke = weight * Math.sqrt(fx.intensity);
     const steps = 6 * Math.round(divisions);
     const end = (u: number) => reach((0.94 - u) / 0.23);
-    fx.ribbon({ name: 'mast', dur: duration, segments: 2, path: s => [x, (2 * s - 1) * height],
+    const depthSlots = [0.76, -0.82, 0.44];
+    fx.ribbon({ name: 'mast', dur: duration, segments: 2, path: s => [x, lift + (2 * s - 1) * height, 0],
       taper: square, head: u => reach(u / 0.29), tail: u => 1 - end(u), width: u => stroke * 1.45 * end(u),
       color: ['secondary', 'primary', 'accent'], glow: 0.22 });
     for (let i = 0; i <= steps; i++) {
       const fraction = i / steps;
-      const y = (2 * fraction - 1) * height;
+      const y = lift + (2 * fraction - 1) * height;
       const major = i % Math.round(divisions) === 0;
       const length = (major ? 0.48 : 0.22) * height / 2.05;
       const show = (u: number) => reach((u - 0.14 * fraction) / 0.12) * reach((0.82 + 0.1 * fraction - u) / 0.18);
-      fx.ribbon({ name: 'ticks', dur: duration, segments: 2, path: s => [x - length * s, y], head: show, taper: square,
+      fx.ribbon({ name: 'ticks', dur: duration, segments: 2, path: s => [x - length * s, y, 0], head: show, taper: square,
         width: u => stroke * (major ? 1.15 : 0.65) * show(u), color: major ? 'accent' : 'primary', glow: 0.15 });
     }
     for (let i = 0; i < 3; i++) {
       const anchor = x + span * ((i === 1 ? 0.62 : i === 0 ? 0.86 : 1) + fx.rand.range(-0.055, 0.055));
-      const y = (i - 1) * height * 2 / 3;
+      const cz = depthSlots[i]! * span * 0.28 + fx.rand.range(-0.08, 0.08);
+      const dx = anchor - x;
+      const reach3 = Math.hypot(dx, cz) || 1;
+      const y = lift + (i - 1) * height * 2 / 3;
       const radius = cloudSize * fx.rand.range(0.9, 1.04);
       const lean = fx.rand.range(-0.18, 0.18);
       const start = (0.24 + interval * i) / duration;
@@ -65,16 +71,20 @@ export default defineEffect({
       const leave = (u: number) => reach((0.86 + 0.035 * i - u) / 0.16);
       const retract = (u: number) => reach((0.79 + 0.035 * i - u) / 0.12);
       const mark = (u: number) => reach((u - lock + 0.02) / 0.075) * reach((0.715 + 0.035 * i - u) / 0.075);
-      fx.shape(surveyedCloud, { name: 'clouds', dur: duration, pos: [anchor, y - 0.4 * radius],
+      // Volumetric cumulus bank staggered in depth around the survey mast; 2D uses surveyedCloud unchanged.
+      fx.volume({ name: 'clouds', material: 'steam', fallback: surveyedCloud, dur: duration,
+        pos: [anchor, y - 0.4 * radius, cz],
         size: u => radius * reach((u - i * 0.045) / 0.19) * leave(u),
+        thickness: 0.66, density: 0.9, turbulence: 0.32, flow: 0.05,
         color: 'primary', color2: 'secondary', color3: 'core', p: { lean, lit: mark } });
-      fx.ribbon({ name: 'sights', dur: duration, segments: 2, path: s => [x + s * (anchor - x), y],
+      fx.ribbon({ name: 'sights', dur: duration, segments: 2, path: s => [x + s * dx, y, s * cz],
         head: u => open(u) * retract(u), taper: square, width: u => stroke * 0.88 * retract(u),
         color: ['secondary', 'accent', 'accent'], glow: 0.28 });
-      // A folded pennant on the scale and a diamond with its tip on the summit.
-      fx.ribbon({ name: 'flags', dur: duration, segments: 2, path: s => [x + 1.6 * pointer * s, y],
+      // A folded pennant on the scale aimed along each cloud's azimuth and a diamond above the summit.
+      fx.ribbon({ name: 'flags', dur: duration, segments: 2,
+        path: s => [x + 1.6 * pointer * s * (dx / reach3), y, 1.6 * pointer * s * (cz / reach3)],
         head: u => open(u) * retract(u), width: u => 1.7 * pointer * open(u) * retract(u), taper: s => 1 - s, color: 'accent' });
-      fx.ribbon({ name: 'markers', dur: duration, segments: 2, path: (s, u) => [anchor, y + 2 * pointer * s * mark(u)],
+      fx.ribbon({ name: 'markers', dur: duration, segments: 2, path: (s, u) => [anchor, y + 2 * pointer * s * mark(u), cz],
         head: mark, width: u => 2 * pointer * mark(u), taper: s => 1 - Math.abs(2 * s - 1), color: ['accent', 'core', 'accent'], glow: 0.32 });
       fx.sound('hit', { at: lock * duration, volume: 0.14, pitch: 1.15 + i * 0.22 });
     }

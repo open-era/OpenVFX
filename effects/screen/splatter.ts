@@ -166,6 +166,12 @@ export default defineEffect({
       speed: 1.4,
       params: { count: 3, size: 0.68, edge: 0.9, droplets: 4, drip: 0.16, slide: 0.14 },
     },
+    tripleInk: {
+      about: 'Three heavy dark ink blots striking the lens one after another in clearly timed separate impacts.',
+      colors: ['#1a2a6c', '#070a1f', '#5b8cff'],
+      speed: 0.7,
+      params: { count: 3, size: 1.45, edge: 0.62, ragged: 1.05, droplets: 6, drip: 0.5, slide: 0.3, stagger: 0.14 },
+    },
   },
   build(fx) {
     make(fx, false);

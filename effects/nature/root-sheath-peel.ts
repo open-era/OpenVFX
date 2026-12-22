@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 
 type Control = 'length' | 'girth' | 'turns' | 'width' | 'radius' | 'peelTime' | 'rootlets' | 'curl' | 'growth';
 const pi = Math.PI;
@@ -20,18 +20,18 @@ function draw(calm: boolean) {
     const height = (s: number) => length * (0.46 - s);
     const taper = (s: number) => (1 - s) ** 0.74 * (1 + 0.08 * Math.sin(25 * s + phase) + 0.18 * Math.exp(-90 * s * s))
       * (0.35 + 0.65 * Math.sqrt(clamp01(s * 22)));
-    const grain = (s: number, u: number, bias: number): Vec2 => [
-      spine(s) + mass * taper(s) * bias * weight(u), height(s),
+    const grain = (s: number, u: number, bias: number, z = 0): Vec3 => [
+      spine(s) + mass * taper(s) * bias * weight(u), height(s), z,
     ];
 
-    // Each half turn meets the next edge-on. The root hides the far side until the split reaches it.
+    // Each half turn meets the next edge-on. Even half-turns swing forward (+z), odd behind (-z).
     const halves = Math.round(turns * 2);
     const wind = (near: boolean) => {
       for (let i = near ? 0 : 1; i < halves; i += 2) {
         const along = (s: number) => (i + s) / halves;
         const spread = (v: number, u: number) => calm ? 0.53 + 0.13 * open(u)
           : smooth((open(u) * 1.34 - v) / 0.38);
-        const coil = (s: number, u: number, lip: number): Vec2 => {
+        const coil = (s: number, u: number, lip: number): Vec3 => {
           const v = along(s);
           const knot = growth * Math.sin(pi * v) * Math.sin(16 * v + phase);
           const t = 0.04 + v * 0.73 + 0.022 * knot;
@@ -43,7 +43,8 @@ function draw(calm: boolean) {
           const shift = lift * (1 - v) * (0.26 + 0.28 * flex);
           return [spine(t) - r * Math.cos(a) + shift,
             height(t) - r * (0.065 * roll + 0.18 * flex * Math.cos(a)) + lift * (1 - v) * 0.36
-              + lip * width * Math.abs(roll) * weight(u)];
+              + lip * width * Math.abs(roll) * weight(u),
+            r * roll + (lip ? 0.025 * Math.sign(lip) : 0)];
         };
         const head = (u: number) => calm ? 1 : clamp01((1 - growth + growth * open(u)) * halves - i);
         const tail = (u: number) => calm ? 0 : clamp01(halves * smooth((time(u) - 1.94) / 0.61) - i);
@@ -65,22 +66,24 @@ function draw(calm: boolean) {
       const reach = curl * (0.65 + 0.45 * fx.rand.next());
       const droop = Math.min(length * (1.03 - join), 0.76 + 0.74 * fx.rand.next());
       const bend = fx.rand.next() * pi;
-      const toe = (s: number, u: number): Vec2 => {
+      const zReach = (j % 4 < 2 ? 1 : -1) * 0.56 * reach;
+      const toe = (s: number, u: number): Vec3 => {
         const q = s * (calm ? 1 : 0.58 + 0.42 * smooth((time(u) - join * 0.42) / 0.83));
         return [spine(join) + side * reach * (q + 0.15 * Math.sin(7.6 * q + bend) * Math.sin(pi * q)),
-          height(join) - q * droop + 0.12 * Math.sin(q * 6.1)];
+          height(join) - q * droop + 0.12 * Math.sin(q * 6.1),
+          zReach * q * (0.6 + 0.4 * Math.sin(pi * q))];
       };
       fx.ribbon({ name: 'rootlets', segments: 12, alpha: visible, path: toe, width: u => mass * 0.37 * weight(u),
         taper: s => (1 - s) ** 0.74, color: ['secondary', 'primary', 'accent'] });
       fx.ribbon({ name: 'rootlets', segments: 5, alpha: visible, width: u => mass * 0.14 * weight(u),
-        path: (s, u) => { const [x, y] = toe(0.49 + s * 0.34, u); return [x - side * reach * s * 0.33, y - 0.24 * s]; },
+        path: (s, u) => { const [x, y, z] = toe(0.49 + s * 0.34, u); return [x - side * reach * s * 0.33, y - 0.24 * s, z + 0.04 * s]; },
         taper: s => 1 - s, color: ['primary', 'secondary'] });
     }
-    fx.ribbon({ name: 'root', path: (s, u) => grain(s, u, 0), width: u => mass * weight(u),
+    fx.ribbon({ name: 'root', path: (s, u) => grain(s, u, 0, 0), width: u => mass * weight(u),
       taper, color: 'secondary', segments: 25, alpha: visible });
-    fx.ribbon({ name: 'root', path: (s, u) => grain(s, u, -0.12), width: u => mass * 0.57 * weight(u),
+    fx.ribbon({ name: 'root', path: (s, u) => grain(s, u, -0.12, 0.06), width: u => mass * 0.57 * weight(u),
       taper, color: ['primary', 'primary', 'secondary', 'primary'], segments: 25, alpha: visible });
-    fx.ribbon({ name: 'root', path: (s, u) => grain(s, u, -0.25 + 0.07 * Math.sin(18 * s)),
+    fx.ribbon({ name: 'root', path: (s, u) => grain(s, u, -0.25 + 0.07 * Math.sin(18 * s), 0.12),
       width: u => mass * 0.12 * weight(u), taper, color: ['accent', 'core', 'primary'], segments: 25, alpha: visible });
     wind(true);
     fx.sound('slash', { at: 0.23, volume: 0.22, pitch: 0.78 });
@@ -95,7 +98,7 @@ export default defineEffect({
     en: ['spiral sheath peeling from root', 'root skin uncoiling', 'peel bark off a taproot', 'unwrapping root husk'],
     zh: ['根鞘螺旋剥落', '树根脱皮', '主根外皮卷开', '根皮剥离'],
   },
-  kind: 'peel', objects: ['root', 'rootlets'], events: ['pickup.item'], elemental: true,
+  kind: 'peel', objects: ['rootlets', 'root'], events: ['pickup.item'], elemental: true,
   timing: 'once', duration, extent: 2.65, extentMax: 3.15,
   params: {
     length: { default: 4.1, min: 3.4, max: 4.7, about: 'Length from the root crown to its tip.' },
@@ -116,6 +119,9 @@ export default defineEffect({
       colors: ['#e1c298', '#795141', '#ffedc2', '#fff9ed'], params: { turns: 2, radius: 1.62, width: 0.55, peelTime: 1.68 } },
     sprout: { about: 'A short green sprout sheds its fine skin in a quick flick.',
       scale: 0.78, colors: ['#60be53', '#26654c', '#d4ed70'], params: { length: 3.4, girth: 0.5, rootlets: 3, peelTime: 0.87, curl: 0.7 } },
+    barkCamouflage: { about: 'Broad camouflage-patterned bark strips curl off and open up to uncover what lies beneath.',
+      colors: ['#3e5624', '#473321', '#7e964a', '#dad3a4'], objects: false,
+      params: { turns: 2, width: 0.55, radius: 1.6, girth: 0.86, peelTime: 1.12 } },
   },
   build: draw(false), reduced: draw(true),
 });

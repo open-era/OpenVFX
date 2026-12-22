@@ -17,20 +17,27 @@ function build(fx: Fx<Controls>): void {
     const recoil = fx.reduced ? 0 : 0.24 * Math.sin(overshoot * 44) * Math.exp(-17 * overshoot);
     return bearing + travel * (1-run(u)) ** 2 - recoil;
   };
-  fx.shape(cloudedDial, {
-    name: 'dial', size, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0,
-    p: { ticks: 4 * Math.round(ticks/4) },
-  });
+  const ticksCount = 4 * Math.round(ticks / 4);
+  for (const slice of [-0.2, -0.16, -0.12, -0.08, -0.04, 0]) {
+    fx.shape(cloudedDial, {
+      name: 'dial', facing: 'upright', pos: u => [0, 0, slice * size(u)],
+      size, color: 'accent', color2: 'secondary', color3: 'primary', glow: 0,
+      p: { ticks: ticksCount },
+    });
+  }
   fx.shape(compassHand, {
-    name: 'needle', size, rot: rotation, color: 'accent', color2: 'primary', color3: 'core', glow: 0,
+    name: 'needle', facing: 'upright', pos: u => [0, 0, 0.05 * size(u)],
+    size, rot: rotation, color: 'accent', color2: 'primary', color3: 'core', glow: 0,
     p: { reach, breadth, arc: u => fx.reduced ? 0 : 2.4 * (1-run(u)) },
   });
   fx.shape(disc, {
-    name: 'pivot', size: u => size(u) * (breadth + 0.055), color: 'secondary', color2: 'core', glow: 0,
+    name: 'pivot', facing: 'upright', pos: u => [0, 0, 0.085 * size(u)],
+    size: u => size(u) * (breadth + 0.055), color: 'secondary', color2: 'core', glow: 0,
     p: { radius: 0.8, hole: -0.1, bloom: 0 },
   });
   fx.shape(dewLens, {
-    name: 'mist', size, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
+    name: 'mist', facing: 'upright', pos: u => [0, 0, 0.13 * size(u)],
+    size, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
     p: { mist: u => mist * (1 - 0.44 * ease.smooth(run(u))), grain, salt, angle: rotation,
       drift: u => fx.reduced ? 0 : 0.49 * u },
   });

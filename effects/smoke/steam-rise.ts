@@ -252,6 +252,21 @@ export default defineEffect({
       parts: { haze: { size: 2.2 }, puffs: { size: 1.85 }, wisps: { size: 0.65 } },
       params: { width: 2.8, wisps: 5, rise: 1.45, curl: 1.3, thickness: 1.35, puffs: 12, haze: 2.2, droplets: 0 },
     },
+    veilSteam: {
+      about: 'A dense linen-white veil of rising steam blurs and softens whatever fabric or scene sits behind it.',
+      colors: ['#eeeae2', '#b8c0c8', '#ffffff'], speed: 0.45, glow: 0.7, density: 1.8,
+      parts: { haze: { size: 2.5, opacity: 0.9 }, puffs: { size: 2.1, opacity: 0.85 }, wisps: { size: 0.7 }, glow: { size: 1.35 } },
+      params: { width: 2.5, wisps: 3, rise: 2.3, curl: 1.0, thickness: 1.55, puffs: 15, haze: 2.2, droplets: 0 },
+    },
+    rainbowSteam: {
+      about: 'Rainbow-coloured steam rising in bright shifting bands above a wide row of dye pots.',
+      colors: ['#ff3d5a', '#ffb52e', '#3ee06a', '#3f8cff'], speed: 0.9, glow: 0.85,
+      parts: {
+        puffs: { colors: { secondary: '#ff4d6d', primary: '#ff9f1c', accent: '#3ee06a', core: '#3fa0ff', light: '#b06bff' }, brightness: 1.35, saturation: 1.15, size: 1.25 },
+        haze: { hue: 25, size: 1.35, brightness: 1.25 }, wisps: { size: 1.15 }, droplets: { hue: 170, brightness: 1.15 }, glow: { size: 1.15 },
+      },
+      params: { width: 2.8, wisps: 8, rise: 1.9, curl: 1.25, thickness: 1.2, puffs: 15, haze: 1.8, droplets: 10 },
+    },
   },
   build(fx) {
     make(fx, false);

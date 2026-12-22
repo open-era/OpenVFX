@@ -70,14 +70,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
   };
 
   const shackleAttachY = 0.38 * S;
-  const shacklePos = (u: number): readonly [number, number] => {
+  const shacklePos = (u: number): readonly [number, number, number] => {
     const sc = lockScale(u);
     const rot = bodyRot(u);
     const localY = (shackleAttachY + lift * Math.max(0, shackleOpen(u))) * sc;
     const localX = (!calm ? -0.065 * S * clamp01(shackleOpen(u)) : 0) * sc;
     const c = Math.cos(rot);
     const s = Math.sin(rot);
-    return [bodyDriftX(u) + localX * c - localY * s, bodyDropY(u) + localX * s + localY * c];
+    return [bodyDriftX(u) + localX * c - localY * s, bodyDropY(u) + localX * s + localY * c, -0.06 * S];
   };
   const shackleRot = (u: number): number => bodyRot(u) + (calm ? 0 : 0.22 * clamp01(shackleOpen(u)));
 
@@ -85,12 +85,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const ringQuad = 1.12 * S * fx.p.ringScale;
   if (flat) {
     fx.shape(solidRing, {
-      name: 'ring', at: 0.12, dur: 0.36, size: ringQuad, color: 'gold', color2: 'core', color3: 'secondary', glow: 0,
+      name: 'ring', at: 0.12, dur: 0.36, size: ringQuad, pos: [0, 0, -0.26 * S], facing: 'upright',
+      color: 'gold', color2: 'core', color3: 'secondary', glow: 0,
       p: { radius: ramp(0.32, 0.88, ease.outCubic), width: ramp(0.18, 0, ease.out) },
     });
   } else {
     fx.shape(ring, {
-      name: 'ring', at: 0.12, dur: 0.38, size: ringQuad * RING_ROOM, color: 'gold', color2: 'core', color3: 'secondary',
+      name: 'ring', at: 0.12, dur: 0.38, size: ringQuad * RING_ROOM, pos: [0, 0, -0.26 * S], facing: 'upright',
+      color: 'gold', color2: 'core', color3: 'secondary',
       alpha: fall(0.25, ease.out), glow: 0.9,
       p: {
         radius: ramp(0.28 / RING_ROOM, 0.84 / RING_ROOM, ease.outCubic),
@@ -100,9 +102,15 @@ function make(fx: Fx<Param>, calm: boolean): void {
     });
   }
 
-  // ---- 2. Padlock shackle (drawn behind body so its legs tuck cleanly into the lock housing)
+  // ---- 2. Padlock rear casing and shackle (drawn behind body so its legs tuck cleanly into the lock housing)
+  fx.shape(padlockBody, {
+    name: 'body', dur: lockDur, pos: (u) => [bodyDriftX(u), bodyDropY(u), -0.14 * S],
+    size: (u) => 0.96 * S * lockScale(u), rot: bodyRot, facing: 'upright',
+    color: 'secondary', color2: 'secondary', color3: 'secondary', alpha: lockAlpha, glow: 0,
+    p: { flash: 0 },
+  });
   fx.shape(padlockShackle, {
-    name: 'shackle', dur: lockDur, pos: shacklePos, size: (u) => 0.94 * S * lockScale(u), rot: shackleRot,
+    name: 'shackle', dur: lockDur, pos: shacklePos, size: (u) => 0.94 * S * lockScale(u), rot: shackleRot, facing: 'upright',
     color: 'accent', color2: 'core', color3: 'secondary', alpha: lockAlpha, glow: soft ? 0.52 : 0,
     p: { width: 0.27, leg: 0.34, thick: 0.145, open: (u) => clamp01(shackleOpen(u)) },
   });
@@ -113,7 +121,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     return bump(0.35)((u - uSnap * 0.8) / (uPop * 1.45 - uSnap * 0.8));
   };
   fx.shape(padlockBody, {
-    name: 'body', dur: lockDur, pos: (u) => [bodyDriftX(u), bodyDropY(u)], size: (u) => 0.98 * S * lockScale(u), rot: bodyRot,
+    name: 'body', dur: lockDur, pos: (u) => [bodyDriftX(u), bodyDropY(u), 0], size: (u) => 0.98 * S * lockScale(u), rot: bodyRot, facing: 'upright',
     color: 'gold', color2: 'secondary', color3: 'core', alpha: lockAlpha, glow: soft ? 0.32 : 0,
     p: { flash: keyholeFlash },
   });
@@ -122,7 +130,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
   const shineAt = 0.28;
   const shineDur = 0.38;
   fx.shape(unlockShine, {
-    name: 'shine', at: shineAt, dur: shineDur,
+    name: 'shine', at: shineAt, dur: shineDur, pos: [0, 0, 0.16 * S], facing: 'upright',
     size: (u) => (1.22 * S) * (flat ? keys([0, 0.25], [0.16, 1], [0.82, 1], [1, 0])(u) : 1),
     color: 'core', color2: 'accent', color3: 'gold', glow: soft ? 0.95 : 0,
     alpha: flat ? 1 : bump(0.45),
@@ -144,6 +152,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'sparkles', at: 0.12, sprite: 'flare', count: flareCount, emit: 0.08,
       life: [0.34, 0.5], from: { shape: 'ring', r: 0.42 * S },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.72 * S,
       speed: [1.7 * spread, 3.4 * spread], drag: 4.5, gravity: -1.3 * S,
       size: [0.15 * S, 0.26 * S], sizeOver: sparkSize, rot: [0, 1.5], spin: calm ? 0 : [-3.5, 3.5],
       alphaOver: sparkAlpha, color: ['core', 'gold', 'accent'], glow: 0.95,
@@ -151,6 +160,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     fx.sprites({
       name: 'sparkles', at: 0.14, sprite: 'mote', count: moteCount, emit: 0.08,
       life: [0.32, 0.48], from: { shape: 'ring', r: 0.35 * S },
+      depthOffset: (p) => (p.r[3] - 0.5) * 0.84 * S,
       speed: [1.4 * spread, 2.9 * spread], drag: 4.2, gravity: -1.6 * S,
       size: [0.07 * S, 0.12 * S], sizeOver: sparkSize,
       alphaOver: sparkAlpha, color: ['core', 'secondary', 'accent'], glow: 0.95,

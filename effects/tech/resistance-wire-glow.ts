@@ -209,6 +209,8 @@ export default defineEffect({
   id: 'tech.resistance-wire-glow',
   title: 'Resistance Wire Glow',
   category: 'tech',
+  kind: 'lamprow',
+  objects: ['mount', 'coil'],
   use: 'Show a heating coil, resistor or electrical element powering up: a dull grey helical wire blushes warm red from its middle loop outward, one turn at a time, with rising convection shimmer.',
   find: {
     en: ['resistance wire', 'heating coil', 'coil glow', 'filament warmup', 'toaster coil', 'nichrome wire', 'heater element', 'red hot coil'],
@@ -301,6 +303,14 @@ export default defineEffect({
       colors: ['#ff6a2b', '#444854', '#ffd84a'],
       params: { coilSpan: 0.9, wireGauge: 0.72, coilLoops: 5, blushRate: 1.65, dustCount: 6 },
       parts: { heatShimmer: { off: true } },
+    },
+    coolingSpring: {
+      about: 'A hot spring wire that starts glowing red-orange and cools loop by loop back to dull grey; pick it when a heated coil should lose its glow.',
+      colors: ['#ff5a30', '#888888', '#ffd08a'],
+      reverse: true,
+      speed: 0.88,
+      params: { terminalSparks: 0 },
+      parts: { terminalSparks: { off: true } },
     },
   },
   build(fx) {

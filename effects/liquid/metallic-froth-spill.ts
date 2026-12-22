@@ -18,7 +18,7 @@ export default defineEffect({
   extent: 1.28,
   extentMax: 1.5,
   center: [0, -0.24],
-  kind: 'liquid',
+  kind: 'bubbles',
   objects: ['bowl'],
   params: {
     width: { default: 1.12, min: 0.88, max: 1.3, about: 'Half-width of the bowl rim and the froth heap on it.' },
@@ -39,6 +39,8 @@ export default defineEffect({
     slowDrip: { about: 'A thick, slow pour creeps over the lip with one long heavy drip and few sparkles.', params: { surge: 1, reach: 1.22, froth: 0.26, beads: 8, glints: 6, mound: 0.36 }, speed: 0.78 },
     roseCup: { about: 'A small rose-tinted cup heaped high with fine sparkling froth and a short drip.', colors: ['#ffb7d5', '#8e3a66', '#ffe2ef', '#fff7fb'],
       params: { width: 0.9, mound: 0.52, reach: 0.62, froth: 0.18, beads: 24, glints: 20 }, speed: 1.12 },
+    meniscusCreep: { about: 'A thin silver film creeps slowly over a small cup lip with a shallow, short spill and few bubbles.', colors: ['#f6fbff', '#6b8299', '#d4ecf9', '#ffffff'],
+      params: { width: 0.9, mound: 0.26, reach: 0.58, froth: 0.16, sheen: 1.3, surge: 1.05, sway: 0.06, beads: 6, glints: 4 }, speed: 0.7 },
   },
   build(fx) {
     const { width, mound, reach, froth, sheen, surge, sway, beads, glints } = fx.p as Record<Params, number>;

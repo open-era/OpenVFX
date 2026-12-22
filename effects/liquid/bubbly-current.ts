@@ -55,8 +55,11 @@ export default defineEffect({
     const phase = (u: number) => offset + 2 * current(u);
     const size = [length * k, h * k] as const;
     const p = { bend: bend / h, depth: depth / h, ripple: ripple / h, phase, gloss };
-    fx.shape(bubblyRun, { name: 'current', size, color: 'primary', color2: 'secondary', color3: 'accent', p, glow: 0, close: drain });
-    fx.shape(bubblyRun, { name: 'reflections', size, color: 'accent', color2: 'core', p: { ...p, shine: 1 }, glow: 0.18, close: drain });
+    // Two flush upright slices give the flowing stream thickness; bubbles ride just inside its glossy front surface.
+    for (const zOff of [-0.14 * depth * k, 0]) {
+      fx.shape(bubblyRun, { name: 'current', size, pos: [0, 0, zOff], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', p, glow: 0, close: drain });
+    }
+    fx.shape(bubblyRun, { name: 'reflections', size, pos: [0, 0, 0.05 * depth * k], facing: 'upright', color: 'accent', color2: 'core', p: { ...p, shine: 1 }, glow: 0.18, close: drain });
 
     const n = Math.max(3, Math.min(13, Math.round(count * k)));
     for (let i = 0; i < n; i++) {
@@ -65,11 +68,12 @@ export default defineEffect({
       const room = Math.min(depth * (0.84 - Math.abs(lane)), 2.2 * length / n);
       const r = Math.min(radius, room) * k * (i % 3 ? fx.rand.range(0.38, 0.74) : fx.rand.range(0.87, 1.08));
       const along = (u: number) => ((start + current(u)) % 1) * 1.86 - 0.93;
+      const bz = (i % 2 ? 0.14 : 0.06) * depth * k;
       fx.shape(currentPearl, {
         name: 'bubbles', color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
         pos: u => {
           const x = along(u);
-          return [x * 0.94 * length * k, pocket(x, phase(u), bend, depth, ripple, lane) * k];
+          return [x * 0.94 * length * k, pocket(x, phase(u), bend, depth, ripple, lane) * k, bz];
         },
         size: u => 1.36 * r * Math.min(1, (0.93 - Math.abs(along(u))) * 7), close: dissolve,
       });
@@ -83,15 +87,17 @@ export default defineEffect({
     const phase = fx.rand.next();
     const p = { bend: bend / h, depth: depth / h, ripple: ripple / h, phase, gloss };
     const size = [length * k, h * k] as const;
-    fx.shape(bubblyRun, { name: 'current', size, color: 'primary', color2: 'secondary', color3: 'accent', p, glow: 0, close: drain });
-    fx.shape(bubblyRun, { name: 'reflections', size, color: 'accent', color2: 'core', p: { ...p, shine: 1 }, glow: 0.1, close: drain });
+    for (const zOff of [-0.14 * depth * k, 0]) {
+      fx.shape(bubblyRun, { name: 'current', size, pos: [0, 0, zOff], facing: 'upright', color: 'primary', color2: 'secondary', color3: 'accent', p, glow: 0, close: drain });
+    }
+    fx.shape(bubblyRun, { name: 'reflections', size, pos: [0, 0, 0.05 * depth * k], facing: 'upright', color: 'accent', color2: 'core', p: { ...p, shine: 1 }, glow: 0.1, close: drain });
     const n = Math.ceil(count * k * 0.65);
     for (let i = 0; i < n; i++) {
       const x = ((i + 0.5) / n - 0.5) * 1.7;
       const lane = fx.rand.range(-0.44, 0.44), r = radius * k * fx.rand.range(0.5, 1);
       fx.shape(currentPearl, {
         name: 'bubbles', color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-        pos: [x * 0.94 * length * k, pocket(x, phase, bend, depth, ripple, lane) * k],
+        pos: [x * 0.94 * length * k, pocket(x, phase, bend, depth, ripple, lane) * k, (i % 2 ? 0.14 : 0.06) * depth * k],
         size: u => 1.36 * r * (1 + 0.055 * Math.sin(tau * (u + x))), close: dissolve,
       });
     }

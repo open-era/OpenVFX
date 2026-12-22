@@ -7,15 +7,17 @@ const tau = Math.PI * 2;
 function sketch(radius: number, aspect: number, weight: number, tremor: number,
   redraws: number, spacing: number, hatches: number, seed: number, calm: boolean) {
   const pose = (u: number) => calm ? seed : seed + 2.39 * Math.floor(u * redraws);
-  const point = (a: number, u: number, pass: number, offset = 0): [number, number] => {
+  const point = (a: number, u: number, pass: number, offset = 0): [number, number, number] => {
     const p = pose(u);
     const hand = 0.46 * Math.sin(3 * a + p) + 0.31 * Math.cos(5 * a - 1.7 * p)
       + 0.22 * Math.cos(9 * a + 0.73 * p) + 0.15 * Math.sin(18 * a - p);
     const tooth = 0.007 * Math.sin(43 * a + p + pass) + 0.005 * Math.sin(71 * a - p);
     const drift = pass * spacing * (0.43 + 0.85 * Math.sin(2 * a + p + pass) + 0.33 * Math.sin(7 * a - pass));
     const r = 1 + tremor * hand + tooth + drift + offset;
+    const zWave = 0.22 * Math.sin(a + p * 0.08) + 0.12 * Math.cos(2 * a - p * 0.2) + tremor * 0.65 * Math.sin(4 * a + p);
     return [radius * (r * Math.cos(a) + 0.045 * Math.sin(a) + tremor * 0.25 * Math.sin(p)),
-      radius * aspect * (r * Math.sin(a) + tremor * 0.27 * Math.cos(1.6 * p))];
+      radius * aspect * (r * Math.sin(a) + tremor * 0.27 * Math.cos(1.6 * p)),
+      radius * (zWave + pass * 0.085 + offset * 0.35)];
   };
   // Slower pen lift at the join leaves two crossing, tapered ends.
   const start = 2.22 + 0.18 * Math.sin(seed);
@@ -40,10 +42,14 @@ function sketch(radius: number, aspect: number, weight: number, tremor: number,
     const reach = 0.2 + 0.14 * Math.sin(t * Math.PI) + 0.045 * Math.sin(i * 5 + seed);
     return {
       name: 'hatching', color: 'accent' as const, glow: 0, segments: 5,
-      path: (s: number, u: number): [number, number] => {
-        const [x, y] = point(a, u, 0, -0.045);
+      path: (s: number, u: number): [number, number, number] => {
+        const [x, y, z] = point(a, u, 0, -0.045);
         const d = radius * reach * (s - 0.44);
-        return [x - d * (0.62 + 0.14 * Math.cos(i * 4 + seed)), y - d * 0.83 + 0.009 * radius * Math.sin(6 * s + i)];
+        return [
+          x - d * (0.62 + 0.14 * Math.cos(i * 4 + seed)),
+          y - d * 0.83 + 0.009 * radius * Math.sin(6 * s + i),
+          z + d * (0.35 * Math.sin(i * 3 + seed)),
+        ];
       },
       width: (u: number) => weight * 0.64 * sweep(u, 0.22 + 0.12 * t) * lift(u, 0.81 + 0.06 * t),
       taper: (s: number) => 0.2 + 0.8 * Math.sin(Math.PI * s),
@@ -64,7 +70,7 @@ export default defineEffect({
   events: ['ui.select'],
   timing: 'once', duration: 1.65,
   extent: 1.53, extentMax: 2.32,
-  kind: 'rings', objects: [],
+  kind: 'trace', objects: [],
   params: {
     radius: { default: 1.08, min: 0.73, max: 1.38, about: 'Horizontal radius of the pencil loop.' },
     aspect: { default: 0.82, min: 0.56, max: 1.12, about: 'Height of the outline relative to its width.' },
@@ -78,6 +84,7 @@ export default defineEffect({
     graphite: { about: 'A close fine grey outline for marking up a paper map.', colors: ['#474451', '#777380', '#595563'], params: { weight: 0.068, tremor: 0.037, spacing: 0.046, hatches: 6 } },
     frantic: { about: 'A heavy rapidly shifting circle for a panicked choice.', params: { redraws: 20, tremor: 0.13, weight: 0.087, aspect: 1, spacing: 0.12, hatches: 13 } },
     underline: { about: 'A wide shallow loop for circling a line of dialogue.', params: { aspect: 0.56, radius: 1.33, redraws: 8, hatches: 4 }, parts: { retracing: { off: true } } },
+    lunarRing: { about: 'A calm round silver-blue pencil halo tracing a lunar ring into view.', colors: ['#e4edff', '#86a4ee', '#b8c8f4'], params: { radius: 1.31, aspect: 0.98, weight: 0.076, tremor: 0.034, redraws: 9, spacing: 0.055, hatches: 6 }, speed: 0.88 },
   },
   build(fx) {
     const { radius, aspect, weight, tremor, redraws, spacing, hatches } = fx.p as Record<'radius' | 'aspect' | 'weight' | 'tremor' | 'redraws' | 'spacing' | 'hatches', number>;

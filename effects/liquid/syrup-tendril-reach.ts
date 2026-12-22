@@ -281,6 +281,8 @@ export default defineEffect({
   id: 'liquid.syrup-tendril-reach',
   title: 'Syrup Tendril Reach',
   category: 'liquid',
+  kind: 'liquid',
+  objects: ['spoon'],
   source: 'syrup-tendril-reach/mirewend-pool-stir',
   use: 'A round glossy pool of syrup ripples from a tapping wooden spoon while viscous syrup tendrils stretch and sway from its rim; place on a kitchen bench, glade or sticky trap and stop when cleared.',
   find: {
@@ -358,6 +360,12 @@ export default defineEffect({
       colors: ['#f59e0b', '#78350f', '#fde047'],
       params: { stirRate: 1, glossLevel: 1.6, tendrilReach: 1.2, droplets: 8 },
       parts: { spoon: { off: true } },
+    },
+    crimsonWaves: {
+      about: 'Thick deep crimson syrup swells in broad slow rolling waves across a wide pool with only two short tendrils.',
+      colors: ['#e01414', '#6b0b0f', '#ff6b4d'],
+      speed: 0.7,
+      params: { poolRadius: 1.8, poolDepth: 1.9, glossLevel: 1.2, tendrilReach: 0.4, tendrilCount: 2, stirRate: 1, spoonTap: 1.6, droplets: 16 },
     },
   },
   build(fx) {

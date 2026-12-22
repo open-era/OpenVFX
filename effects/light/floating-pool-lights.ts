@@ -48,13 +48,14 @@ export default defineEffect({
       const [sx, sy, depth] = seats[i]!;
       const x = sx * spread + fx.rand.range(-0.09, 0.09);
       const y = sy * spread + fx.rand.range(-0.07, 0.07);
+      const z = (depth - 0.92) * 3.2 * spread;
       const phase = fx.rand.range(0, 6.28);
       const r = radius * depth * scale;
       const at = 0.21 + stagger * i / (n - 1);
       const wave = (u: number) => phase + u * motion * (9 + depth * 3);
       const cx = (u: number) => x + bob * motion * 0.82 * Math.cos(wave(u) * 0.57);
       const cy = (u: number) => y + bob * motion * Math.sin(wave(u));
-      const pos = (u: number) => [cx(u), cy(u)] as const;
+      const pos = (u: number) => [cx(u), cy(u), z] as const;
       const age = (u: number) => u * fx.duration - at;
       const on = (u: number) => smooth(age(u) / 0.35);
       const appear = (u: number) => smooth(u / 0.058) * smooth((0.98 - u) / 0.17);
@@ -63,11 +64,11 @@ export default defineEffect({
       const swell = (u: number) => 1 + 0.19 * motion * Math.exp(-6 * (age(u) - 0.39) ** 2);
       const reach = (u: number) => ripple * (0.48 + 0.52 * smooth(age(u) / 1.04)) * (1 + 0.045 * Math.sin(wave(u)));
 
-      fx.shape(poolWake, { name: 'reflections', pos: u => [cx(u), cy(u) - body(u) * 1.55],
+      fx.shape(poolWake, { name: 'reflections', pos: u => [cx(u), cy(u) - body(u) * 1.55, z], facing: 'floor',
         size: [u => 3.5 * body(u), u => 2.15 * body(u)], color: 'accent', color2: 'secondary', color3: 'primary',
         glow: 0.31, p: { phase: wave, reach, reflection, power: on } });
-      fx.shape(poolFloat, { name: 'floats', pos, size: body, color: 'secondary', color2: 'primary', color3: 'accent' });
-      fx.shape(poolDiffuser, { name: 'lamps', pos, size: u => lit(u) * 3.4, color: 'accent', color2: 'primary', color3: 'core',
+      fx.shape(poolFloat, { name: 'floats', pos, facing: 'upright', size: body, color: 'secondary', color2: 'primary', color3: 'accent' });
+      fx.shape(poolDiffuser, { name: 'lamps', pos: u => [cx(u), cy(u), z + 0.035], facing: 'upright', size: u => lit(u) * 3.4, color: 'accent', color2: 'primary', color3: 'core',
         glow: 0.51, p: { spread: swell, flat: fx.look.solid > 0 ? 1 : 0,
           power: u => on(u) * swell(u) * (0.91 + 0.08 * Math.sin(wave(u))) } });
       fx.sound('sparkle', { at, volume: 0.13, pitch: 0.75 + 0.56 * i / (n - 1) });

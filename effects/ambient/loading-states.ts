@@ -19,7 +19,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- The lid, with a sheen that glides over it once every period.
   fx.shape(kettleLid, {
-    name: 'lid', size: R * 1.25, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.2, close: closing,
+    name: 'lid', space: 'ground', pos: [0, 0, 0], size: R * 1.25, color: 'primary', color2: 'accent', color3: 'secondary', glow: 0.2, close: closing,
     p: { radius: 0.8, knob: fx.p.knob, shine: 1 },
   });
 
@@ -28,12 +28,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const period = 1 / ripples;
     if (flat) {
       fx.shape(solidRing, {
-        name: 'hum', dur: period, size: R * 1.1, color: 'accent', color2: 'core', glow: 0, close: closing,
+        name: 'hum', space: 'ground', pos: [0, 0, 0.04], dur: period, size: R * 1.1, color: 'accent', color2: 'core', glow: 0, close: closing,
         p: { radius: ramp(0.12, 0.75, ease.outCubic), width: keys([0, 0], [0.15, 0.12], [1, 0]) },
       });
     } else {
       fx.shape(ring, {
-        name: 'hum', dur: period, size: R * 1.1, color: 'accent', color2: 'core', glow: 0.6, alpha: keys([0, 0], [0.2, 0.8], [1, 0]), close: closing,
+        name: 'hum', space: 'ground', pos: [0, 0, 0.04], dur: period, size: R * 1.1, color: 'accent', color2: 'core', glow: 0.6, alpha: keys([0, 0], [0.2, 0.8], [1, 0]), close: closing,
         p: { radius: ramp(0.12, 0.75, ease.outCubic), width: ramp(0.1, 0.03), bloom: 0.5 },
       });
     }
@@ -43,7 +43,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // next lap reaches it.
   const quad = R * 2;
   fx.shape(lapRing, {
-    name: 'orbit', size: quad, color: 'accent', color2: 'core', color3: 'primary', glow: 0.9, close: closing,
+    name: 'orbit', space: 'ground', pos: [0, 0, 0.08], size: quad, color: 'accent', color2: 'core', color3: 'primary', glow: 0.9, close: closing,
     p: {
       radius: (R * fx.p.ringGap) / quad, width: fx.p.ringWidth, arc: fx.p.arcLength, trace: fx.p.trace,
       spin, phase: 0.1, solid: flat ? 1 : 0,
@@ -52,8 +52,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- Steam lifts off the lid and rises by its own lightness, so a game's gravity and wind move it.
   fx.sprites({
-    name: 'steam', sprite: 'mote', rate: fx.p.steam * (calm ? 0.5 : 1), life: [1, 1.5], from: { shape: 'disc', r: R * 0.3, at: [R * 0.1, R * 1.0] },
+    name: 'steam', sprite: 'mote', rate: fx.p.steam * (calm ? 0.5 : 1), life: [1, 1.5], from: { shape: 'disc', r: R * 0.3, at: [R * 0.1, R * 0.15] },
     dir: Math.PI / 2, spread: 0.9, speed: [0.4 * k, 0.9 * k], gravity: -2.6 * fx.p.steamRise * k, drag: 0.8,
+    depthOffset: (p) => (p.r[3] - 0.5) * R * (0.4 + 0.8 * p.u),
     size: [0.13 * k, 0.24 * k], sizeOver: ramp(0.6, 1.6, ease.out), alphaOver: fade(0.2, 0.6), alpha: 0.6,
     color: ['core', 'primary', 'accent'], glow: 0.4, close: closing,
   });

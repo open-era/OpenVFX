@@ -23,25 +23,56 @@ function shutoff(calm: boolean) {
       ripple: (u: number) => ripples * (calm ? 0.33 : 1) * (1 - 0.92 * seal(u)),
       pressure: (u: number) => 0.07 + (calm ? 0.12 : 1.16) * clamp01((u * duration - arrival) / 0.59),
     };
+    // Give the glowing liquid round bore thickness, framed by 3D pipe flange hoops and layered gate/wheel solids.
+    for (const [t, g, a] of [[-0.68, 0.08, 0.72], [0.68, 0.08, 0.72], [0, 0.38, 1]] as const) {
+      fx.shape(arrestedStream, {
+        name: 'liquid', dur: duration, facing: 'upright',
+        pos: u => [0, 0, t * bore * size(u)],
+        size: t === 0 ? size : [size, u => size(u) * Math.sqrt(1 - t * t)],
+        color: 'primary', color2: 'secondary', color3: 'core',
+        alpha: a, glow: g, p: flow,
+      });
+    }
     fx.shape(arrestedStream, {
-      name: 'liquid', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'core',
-      glow: 0.38, p: flow,
-    });
-    fx.shape(arrestedStream, {
-      name: 'bubbles', dur: duration, size, color: 'core', color2: 'accent', glow: 0.42,
+      name: 'bubbles', dur: duration, facing: 'upright',
+      pos: u => [0, 0, 0.32 * bore * size(u)], size,
+      color: 'core', color2: 'accent', glow: 0.42,
       p: { ...flow, bubbles: 1 },
     });
+    for (const [xAt, rOff, w] of [[-0.86, 0.055, 0.072], [-0.155, 0.05, 0.064], [0.155, 0.05, 0.064], [0.86, 0.055, 0.072]] as const) {
+      fx.ribbon({
+        name: 'pipe', dur: duration, segments: 20,
+        path: (s, u) => {
+          const sc = size(u);
+          const rad = (bore + rOff) * sc;
+          const ang = s * Math.PI * 2 + 0.06;
+          return [xAt * sc, Math.cos(ang) * rad, Math.sin(ang) * rad];
+        },
+        width: u => w * size(u), taper: () => 1,
+        alpha: u => 1 - ease.in(clamp01((u - 0.72) / 0.18)),
+        color: ['secondary', 'primary', 'core'], glow: 0.04,
+      });
+    }
     fx.shape(shutoffPipe, {
-      name: 'pipe', dur: duration, size, color: 'secondary', color2: 'primary', color3: 'core', p: { bore },
+      name: 'pipe', dur: duration, facing: 'upright', pos: [0, 0, 0], size,
+      color: 'secondary', color2: 'primary', color3: 'core', p: { bore },
     });
-    fx.shape(valveGate, {
-      name: 'gate', dur: duration, size, color: 'secondary', color2: 'accent', color3: 'core', p: { bore, shut, hub },
-    });
-    fx.shape(valveWheel, {
-      name: 'wheel', dur: duration, size: u => size(u) * wheel, pos: u => [0, size(u) * hub],
-      color: 'accent', color2: 'secondary', color3: 'core',
-      p: { turn: u => phase + (calm ? 0.45 : 2 * Math.PI * turns) * ease.out(clamp01((travel(u) - 0.26) / 0.74)) },
-    });
+    for (const dz of [-0.04, 0, 0.04]) {
+      fx.shape(valveGate, {
+        name: 'gate', dur: duration, facing: 'upright',
+        pos: u => [0, 0, dz * size(u)], size,
+        color: 'secondary', color2: 'accent', color3: 'core', glow: 0,
+        p: { bore, shut, hub },
+      });
+    }
+    for (const dz of [-0.03, 0, 0.03]) {
+      fx.shape(valveWheel, {
+        name: 'wheel', dur: duration, facing: 'upright',
+        size: u => size(u) * wheel, pos: u => [0, size(u) * hub, dz * size(u)],
+        color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+        p: { turn: u => phase + (calm ? 0.45 : 2 * Math.PI * turns) * ease.out(clamp01((travel(u) - 0.26) / 0.74)) },
+      });
+    }
     fx.sound('hit', { at: arrival, volume: 0.38, pitch: 0.76 });
     fx.signal('closed', arrival);
   };

@@ -30,6 +30,9 @@ export default defineEffect({
       parts: { furrows: { colors: ['#c4814e', '#532f35', '#ffdc8c'] }, mist: { colors: ['#ffead7', '#b8aed1', '#fff7dd'] } } },
     highPass: { about: 'A small distant plane crosses fine rows at a steep descending angle.',
       params: { rows: 12, slope: -0.44, span: 0.35, ridge: 0.23, softness: 0.051, drift: 1.15 } },
+    gliderHills: { about: 'A long-winged glider shadow stretches slowly across high rolling hill ridges.',
+      speed: 0.8,
+      params: { rows: 6, ridge: 1, span: 0.64, slope: 0.29, crossing: 0.89, softness: 0.02, mist: 0.33, drift: 0.7 } },
   },
   build(fx) {
     const { radius, rows, ridge, span, slope, crossing, softness, mist, drift } = fx.p as Record<

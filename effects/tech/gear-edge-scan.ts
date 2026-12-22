@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/types.ts';
 
 const tau = 2 * Math.PI;
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
@@ -36,76 +37,88 @@ function scan(calm: boolean): Parameters<typeof defineEffect>[0]['build'] {
       return calm ? 0.66 + t * 0.08 : t * 0.8 + smooth(t) * 0.2;
     };
     const travel = (u: number) => smooth((u - 0.05) / 0.09) * (1 - smooth((u - done) / 0.125));
-    const edge = (s: number) => contour(s, teeth, depth, r);
+    const edge = (s: number): [number, number] => contour(s, teeth, depth, r);
+    const edgeAt = (z: number) => (s: number): Vec3 => {
+      const [x, y] = edge(s);
+      return [x, y, z * r];
+    };
+    const polarAt = (rad: number, a: number, z: number): Vec3 => {
+      const [x, y] = polar(rad, a);
+      return [x, y, z * r];
+    };
     const green = (part: string): 'primary' | 'good' => fx.recoloured(part) ? 'primary' : 'good';
     const amber = (part: string): 'secondary' | 'gold' => fx.recoloured(part) ? 'secondary' : 'gold';
     const full = () => 1;
     const spokeAngle = Math.PI / teeth;
 
-    // A hollow machined wheel. The cutouts remain transparent over the game's art.
-    fx.ribbon({ name: 'gear', dur, taper: full, path: edge, segments: teeth * 8,
+    // A hollow machined wheel extruded in z: recessed back rim and raised front teeth.
+    fx.ribbon({ name: 'gear', dur, taper: full, segments: 24, path: s => polarAt(r * (1 - depth * 0.2), tau * s, -0.14),
+      width: u => w * 0.9 * size(u), alpha: 0.65, color: fx.recoloured('gear') ? 'accent' : 'good', glow: 0.08 });
+    fx.ribbon({ name: 'gear', dur, taper: full, path: edgeAt(0.1), segments: teeth * 8,
       width: u => w * 1.55 * size(u), color: fx.recoloured('gear') ? 'accent' : 'good', glow: 0.12 });
-    fx.ribbon({ name: 'gear', dur, taper: full, segments: 36, path: s => polar(r * (0.91 - depth), tau * s),
+    fx.ribbon({ name: 'gear', dur, taper: full, segments: 30, path: s => polarAt(r * (0.91 - depth), tau * s, -0.12),
       width: u => w * 0.56 * size(u), color: green('gear'), glow: 0.18 });
     for (let i = 0; i < 6; i++) {
       const a = i * tau / 6 + spokeAngle;
       fx.ribbon({ name: 'hub', dur, segments: 4,
-        path: s => polar(r * (bore + s * (0.91 - depth - bore)), a + 0.12 * s),
+        path: s => polarAt(r * (bore + s * (0.91 - depth - bore)), a + 0.12 * s, 0.12 - 0.22 * s),
         width: u => w * 1.38 * size(u), taper: s => 1 - 0.45 * s,
         color: green('hub'), glow: 0.14 });
     }
-    fx.ribbon({ name: 'hub', dur, taper: full, segments: 24, path: s => polar(r * bore, tau * s),
+    fx.ribbon({ name: 'hub', dur, taper: full, segments: 24, path: s => polarAt(r * bore, tau * s, 0.14),
       width: u => w * 1.65 * size(u), color: amber('hub'), glow: 0.2 });
-    fx.ribbon({ name: 'hub', dur, taper: full, segments: 24, path: s => polar(r * bore * 0.63, tau * s),
+    fx.ribbon({ name: 'hub', dur, taper: full, segments: 24, path: s => polarAt(r * bore * 0.63, tau * s, -0.12),
       width: u => w * 0.57 * size(u), color: green('hub'), glow: 0.3 });
 
     // One registration tick per crown, switching from amber to green behind the reader.
     for (let i = 0; i < teeth; i++) {
       const turn = (i + 0.5) / teeth;
       const angle = Math.PI / 2 - tau * turn;
-      const tick = (s: number) => polar(r * (1.08 + s * (i % 2 ? 0.07 : 0.125)), angle);
-      fx.ribbon({ name: 'ticks', dur, taper: full, segments: 2, path: tick,
+      const tickAt = (z: number) => (s: number): Vec3 => polarAt(r * (1.08 + s * (i % 2 ? 0.07 : 0.125)), angle, z);
+      fx.ribbon({ name: 'ticks', dur, taper: full, segments: 1, path: tickAt(0),
         width: u => w * size(u) * (0.72 + 0.7 * smooth((progress(u) - turn) * teeth + 1)),
         color: amber('ticks'), glow: 0.25 });
-      fx.ribbon({ name: 'ticks', dur, taper: full, segments: 2, path: tick,
+      fx.ribbon({ name: 'ticks', dur, taper: full, segments: 1, path: tickAt(0.05),
         width: u => w * 1.44 * size(u) * smooth((progress(u) - turn) * teeth),
         color: green('ticks'), glow: 0.32 });
     }
 
     // Keep both ends of the travelling band on the same profile as the wheel.
     fx.sprites({ name: 'reader', at: 0.08 * dur, sprite: 'spark', count: Math.round(teeth * fx.intensity),
-      from: { shape: 'ring', r: r * bore }, emit: sweep * dur, life: [0.15, 0.27], speed: [r, r * 2], drag: 3,
+      from: { shape: 'ring', r: r * bore }, depthOffset: p => (p.r[3] - 0.5) * 0.48 * r,
+      emit: sweep * dur, life: [0.15, 0.27], speed: [r, r * 2], drag: 3,
       size: [w * 0.48, w * 0.85], aspect: [1.4, 2.2], sizeOver: u => 1 - u,
       color: [amber('reader'), green('reader')], glow: 0.35 });
     fx.ribbon({ name: 'trace', dur, segments: Math.ceil(teeth * trail * 10),
-      path: (s, u) => {
+      path: (s, u): Vec3 => {
         const head = progress(u);
-        return edge(head - Math.min(head, trail) * (1 - s));
+        return edgeAt(0.13)(head - Math.min(head, trail) * (1 - s));
       },
       width: u => w * 2.15 * travel(u), taper: s => Math.sqrt(s),
       color: [green('trace'), amber('trace'), amber('trace'), 'core'], glow: 0.48 });
     fx.ribbon({ name: 'reader', dur, segments: 8,
-      path: (s, u) => {
+      path: (s, u): Vec3 => {
         const [x, y] = edge(progress(u));
         const start = r * bore / Math.hypot(x, y);
         const f = start + (1 - start) * s;
-        return [x * f, y * f];
+        return [x * f, y * f, (0.2 + 0.04 * s) * r];
       }, width: u => w * travel(u), taper: s => 0.4 + 0.85 * s,
       color: [amber('reader'), amber('reader'), 'core'], glow: 0.5 });
     fx.ribbon({ name: 'reader', dur, taper: full, segments: 20,
-      path: (s, u) => {
+      path: (s, u): Vec3 => {
         const [x, y] = edge(progress(u));
         const [dx, dy] = polar(w * 1.7, tau * s);
-        return [x + dx, y + dy];
+        return [x + dx, y + dy, 0.24 * r];
       }, width: u => w * 0.85 * travel(u), color: amber('reader'), glow: 0.4 });
 
     // A short confirmation pulse travels out of the bearing after the last tooth.
     fx.ribbon({ name: 'lock', dur, taper: full, segments: 32,
-      path: (s, u) => polar(r * (bore + (calm ? 0.06 : 0.5) * smooth((u - done) / 0.24)), s * tau),
+      path: (s, u): Vec3 => polarAt(r * (bore + (calm ? 0.06 : 0.5) * smooth((u - done) / 0.24)), s * tau, 0.18 + 0.16 * smooth((u - done) / 0.24)),
       width: u => w * 1.2 * smooth((u - done) / 0.04) * (1 - smooth((u - done - 0.05) / 0.19)),
       color: green('lock'), glow: 0.55 });
     fx.sprites({ name: 'lock', at: done * dur, sprite: 'spark', count: Math.round(teeth * fx.intensity * 0.65),
-      from: { shape: 'ring', r: r * bore }, life: [0.14, 0.26], speed: [r * 0.8, r * 1.9], drag: 4,
+      from: { shape: 'ring', r: r * bore }, depthOffset: p => (p.r[3] - 0.5) * 0.52 * r,
+      life: [0.14, 0.26], speed: [r * 0.8, r * 1.9], drag: 4,
       size: [w * 0.65, w * 1.25], aspect: [1.2, 2.3], sizeOver: u => (1 - u) ** 2,
       color: ['core', amber('lock'), green('lock')], glow: 0.42 });
     fx.sound('hit', { at: done * dur });
@@ -126,7 +139,7 @@ export default defineEffect({
   duration: 1.65,
   extent: 1.83,
   extentMax: 2.55,
-  kind: 'sweep',
+  kind: 'pathpulse',
   objects: ['gear', 'hub'],
   params: {
     radius: { default: 1.4, min: 0.85, max: 1.95, about: 'Distance from the shaft to each tooth tip.' },
@@ -141,6 +154,7 @@ export default defineEffect({
     pinion: { about: 'Check a small eight-tooth pinion with a quick short trace.', speed: 1.3, params: { count: 8, radius: 1, depth: 0.27, trail: 0.16 } },
     precision: { about: 'Use a thin cyan and violet trace to inspect fine teeth on a large wheel.', colors: ['#32ddff', '#e989ff', '#438acc'], params: { count: 18, depth: 0.13, width: 0.034, radius: 1.8, bore: 0.35 } },
     warning: { about: 'Show a broad red and gold fault trace without a central bearing.', colors: ['#ff643b', '#ffce45', '#c53734'], parts: { hub: { off: true } }, params: { trail: 0.5, width: 0.062, count: 10 } },
+    bronzeTeeth: { about: 'Crusher teeth take on a warm bronze finish tooth by tooth as the probe sweeps around.', colors: ['#e0a050', '#7d4e28', '#b8742f'], speed: 0.9, parts: { ticks: { size: 1.3, glow: 1.2 } }, params: { count: 8, depth: 0.29, radius: 1.55, width: 0.058, trail: 0.42, sweep: 0.65 } },
   },
   build: scan(false),
   reduced: scan(true),

@@ -14,16 +14,21 @@ function wall(motion: number) {
     const shift = (u: number) => start + motion * (u + pace * Math.sin(2 * Math.PI * u + phase) / (2 * Math.PI));
     const close = { size: keys([0, 1], [0.2, 0.83], [0.52, 0.15], [0.68, 0]) };
     const p = { rows: Math.round(rows), columns, stagger, band, gem, margin };
+    const h = height * k;
+    // The stone face stands upright at the back; the folded lattice stands proud of it and the jewels prouder still.
     fx.shape(slidingWall, {
       name: 'masonry', size, close, glow: 0, color: 'secondary', color2: 'primary', color3: 'accent',
+      facing: 'upright', pos: [0, 0, -0.05 * h],
       p: { ...p, layer: 0 },
     });
     fx.shape(slidingWall, {
       name: 'lattice', size, close, glow: 0, color: 'primary', color2: 'accent', color3: 'core',
+      facing: 'upright', pos: [0, 0, 0.022 * h],
       p: { ...p, shift, layer: 1 },
     });
     fx.shape(slidingWall, {
       name: 'inlays', size, close, glow: 0, color: 'accent', color2: 'secondary', color3: 'core',
+      facing: 'upright', pos: [0, 0, 0.045 * h],
       p: { ...p, shift, layer: 2 },
     });
     fx.sound('hit', { volume: 0.09, pitch: 0.55 });

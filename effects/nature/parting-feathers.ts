@@ -74,12 +74,14 @@ export default defineEffect({
         const angle = (u: number) => -0.19 + rank * 0.84 + 0.035 * (salt - 0.5)
           + opening(u) * spread * (1 - 0.23 * rank) * (calm ? 0.54 : 1);
         fx.shape(partingPlume, {
-          name, dur: duration, alpha: soft ? visibility : 1,
+          name, dur: duration, alpha: soft ? visibility : 1, facing: 'upright',
+          // Inner feathers lie in front, outer ones behind; each pair swings back as it parts. 2D is unchanged.
           pos: u => {
             const theta = angle(u);
             const root = 0.23 + 0.18 * rank + opening(u) * spread * (calm ? 0.38 : 0.76);
             return [side * (root + half * Math.sin(theta)) * scale(u),
-              (-1.19 + rank * 0.22 + half * Math.cos(theta)) * scale(u)];
+              (-1.19 + rank * 0.22 + half * Math.cos(theta)) * scale(u),
+              (0.3 - 0.62 * rank - 0.45 * opening(u) * (1 - 0.5 * rank)) * scale(u)];
           },
           rot: u => Math.PI / 2 - side * angle(u),
           // Reserve a transparent margin for the soft edge of the plume.

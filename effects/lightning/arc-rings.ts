@@ -272,7 +272,7 @@ export default defineEffect({
       'arc discharge',
       'lightning pulse',
       'shockwave sparks',
-      'tesla burst',
+      'spark coil burst',
     ],
     zh: ['电弧火花与消散光环', '电弧光环', '火花波纹', '放电环', '雷电脉冲', '电火花扩散环'],
   },

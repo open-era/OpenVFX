@@ -163,6 +163,11 @@ export default defineEffect({
       params: { badge: 1.55, drop: 2.15, fall: 0.42, bounces: 2, drift: 0, squash: 0, halo: 0, glints: 8, reach: 1.4, ringWidth: 0.5 },
       parts: { streak: { off: true } },
     },
+    logoBounce: {
+      about: 'A clean violet logo roundel drops straight in, bounces twice and throws a bold cyan ring across the screen.',
+      colors: { bad: '#7b4dff', secondary: '#2d7bff', accent: '#54f2ff', core: '#7b4dff', primary: '#54f2ff' },
+      params: { badge: 1.5, drop: 3.4, fall: 0.36, bounces: 2, drift: 0, squash: 0.8, reach: 3.4, ringWidth: 1.7, glints: 6, halo: 0.7 },
+    },
   },
   build(fx) {
     const ph = physics(fx);

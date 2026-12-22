@@ -232,6 +232,8 @@ export default defineEffect({
   id: 'vehicle.boat-wake',
   title: 'Boat wake',
   category: 'vehicle',
+  kind: 'trail',
+  objects: [],
   use: 'Place at the bow of a boat or swimmer moving toward +x to draw a widening V-wake of foam, churned stern band and bow spray until stop() settles it into ripples.',
   find: {
     en: ['boat wake', 'ship wake', 'water wake', 'v wake', 'bow wave', 'boat trail', 'swimmer wake', 'water foam'],
@@ -282,6 +284,17 @@ export default defineEffect({
       colors: ['#5c76a8', '#223052', '#a8c2f0'],
       params: { speed: 0.65, angle: 0.25, length: 2.8, width: 0.6, churn: 6, specks: 6, spray: 0 },
       parts: { bowSpray: { off: true } },
+    },
+    pilingFoam: {
+      about: 'A frothy water boil welling around a stationary pier piling: slow compact white churn and bubbles with spreading ripples and no V-wake or bow spray.',
+      colors: ['#dff7f0', '#2c7a86', '#ffffff'],
+      params: { speed: 0.4, angle: 0.56, length: 1.8, width: 1.8, churn: 36, specks: 0, spray: 0, ripples: 4 },
+      parts: {
+        vWake: { off: true },
+        foamSpecks: { off: true },
+        bowSpray: { off: true },
+        sternBand: { offset: [0.5, 0], speed: 0.42, size: 1.4, density: 1.6 },
+      },
     },
   },
   build(fx) {

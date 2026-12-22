@@ -35,13 +35,13 @@ export default defineEffect({
     const size = [span * k, 1.6 * k] as const;
     const close = { size: (u: number) => 1 - ease.smooth(Math.min(1, u * 1.25)) };
     fx.shape(joinersBench, {
-      name: 'bench', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+      name: 'bench', pos: [0, 0, -0.14], facing: 'upright', size, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
       p: { grain: phase }, close,
     });
     // Two staggered rows share a wind direction, with the back row running ahead of the front.
     for (const back of [true, false]) {
       fx.shape(sawdustDrift, {
-        name: back ? 'drifts' : 'ridges', size, close,
+        name: back ? 'drifts' : 'ridges', pos: [0, 0, back ? -0.02 : 0.26], facing: 'upright', size, close,
         color: back ? 'secondary' : 'primary', color2: back ? 'primary' : 'accent', color3: back ? 'accent' : 'core', glow: 0,
         p: {
           phase: phase + (back ? 2.15 : 0), pitch: waves, grain: grain * (back ? 0.8 : 1),
@@ -59,6 +59,7 @@ export default defineEffect({
       size: [0.026 * chip, 0.058 * chip], sizeOver: u => Math.sin(Math.PI * u) ** 0.65,
       rot: [-1.1, 1.1], aspect: [1.18, 2.35], spin: [-4 * air, 4 * air],
       color: ['primary', 'core', 'accent'], glow: 0, close: { size: u => Math.max(0, 1 - 3 * u) },
+      depthOffset: p => (p.r[3] - 0.5) * 0.85 * (0.3 + 0.7 * p.u) + 0.08,
     });
     fx.sound('sweep', { loop: true, volume: 0.09, pitch: 0.72 });
   },

@@ -22,7 +22,8 @@ function trace(fx: Fx<Param>, calm: boolean) {
     const open = (u: number) => radius * (calm ? .87 : .32 + .68 * ease.outCubic(u));
     fx.shape(ring, {
       name: 'ripples', at: calm ? .06 : crossing * p.travel, dur: .53,
-      pos: [x(s), -.47 * k * p.surface],
+      pos: [x(s), -.47 * k * p.surface, (i - 1) * .44 * k * p.spread * (1 - p.surface)],
+      facing: p.surface > .5 ? 'floor' : [.52, 0, .86],
       size: [u => open(u) * (.32 + .85 * p.surface), u => open(u) * (1 - .66 * p.surface)],
       p: { radius: .53, width: u => .164 * fall(.25)(u), bloom: .75 },
       color: 'accent', color2: 'primary', glow: .26,
@@ -31,6 +32,8 @@ function trace(fx: Fx<Param>, calm: boolean) {
   }
 
   // A travelling amplitude envelope lets the old peaks settle into a fine line.
+  // Each waveform winds around the travel axis in depth, so the streak is a corkscrew in space,
+  // not a card; its 2D view is the x/y projection of the same winding.
   for (const echo of [true, false]) {
     const head = (u: number) => advance(u) * (echo ? .93 : 1);
     fx.ribbon({
@@ -42,7 +45,8 @@ function trace(fx: Fx<Param>, calm: boolean) {
         const envelope = Math.exp(-10 * (d - .29) ** 2) * clamp01(d * 7) * clamp01(s * 7);
         const angle = TAU * p.cycles * s + phase + (echo ? -1.35 : 0);
         const amplitude = p.amplitude * k * (echo ? p.echo : 1) * strength(u);
-        return [x(s), Math.sin(angle) * envelope * amplitude];
+        const spin = amplitude * envelope;
+        return [x(s), Math.sin(angle) * spin, Math.cos(angle) * spin * (echo ? .64 : .86)];
       },
       taper: s => .41 + .59 * Math.sin(Math.PI * .68 * s),
       width: u => width * (echo ? .65 : 1) * strength(u),
@@ -52,7 +56,7 @@ function trace(fx: Fx<Param>, calm: boolean) {
   }
 
   fx.shape(disc, {
-    name: 'pulse', dur: .94, pos: u => [x(advance(u)), 0],
+    name: 'pulse', dur: .94, pos: u => [x(advance(u)), 0, 0], facing: 'upright',
     size: u => width * 2 * strength(u), p: { hole: -.1, radius: .51, bloom: .5 },
     color: 'primary', color2: 'core', glow: .7,
   });

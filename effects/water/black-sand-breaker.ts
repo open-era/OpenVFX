@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 1.55,
   extent: 2.5,
   extentMax: 3.1,
-  kind: 'spray',
+  kind: 'liquid',
   objects: ['sand'],
   elemental: true,
   params: {
@@ -32,6 +32,22 @@ export default defineEffect({
     storm: { about: 'A tall, fast blue breaker throws dense spray high up a steep bank.', colors: ['#338edb', '#122748', '#7edbff', '#efffff'], params: { height: 1.34, count: 72, speed: 6, depth: 1.25, chop: 1.7 }, speed: 1.18 },
     shallows: { about: 'A low turquoise ripple spills a few drops across a broad beach.', colors: ['#11beac', '#125469', '#8addc8', '#fffde6'], params: { height: 0.64, count: 16, speed: 3.45, spread: 0.55, width: 2.8 }, speed: 0.83 },
     offshore: { about: 'An isolated whitecap with no beach or grit for open ocean scenes.', parts: { sand: { off: true }, grit: { off: true } }, params: { width: 2.1, spread: 1.3, height: 1.22 }, scale: 0.87 },
+    spindrift: {
+      about: 'A gale lifts a dense grey-green sea spray high and wide over a steep dark basalt bank.',
+      colors: ['#54737f', '#1d2327', '#b6cfd6', '#f4fbff'],
+      params: { width: 2.85, height: 1.38, depth: 1.42, count: 76, speed: 6.1, spread: 1.32, chop: 1.85 },
+      wind: 7, gravity: 0.28, speed: 1.12, intensity: 1.35, particleSize: 1.75,
+    },
+    shellShore: {
+      about: 'Pale turquoise foam spills over a bright shell-littered beach scattered with glistening cream and amber chips.',
+      colors: ['#56c6d4', '#b89b73', '#e5a25a', '#fffdf4'],
+      params: { grain: 1.55, count: 58, speed: 4.6, spread: 1.05, height: 0.86, chop: 0.95 },
+      intensity: 1.15, particleSize: 1.35, speed: 0.94,
+      parts: {
+        sand: { colors: ['#b89b73', '#d99a56', '#fffaee'] },
+        grit: { colors: ['#fffef2', '#ffe2a6', '#fff7dc'], size: 1.55, density: 1.7, brightness: 2.35 },
+      },
+    },
   },
   build(fx) {
     const { width, height, depth, count, speed, spread, grain, chop } = fx.p;

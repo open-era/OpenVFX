@@ -1,4 +1,4 @@
-import { defineEffect, keys } from '../../core/index.ts';
+import { defineEffect, keys, TAU } from '../../core/index.ts';
 import { frostedSilk } from '../../shapes/frosted-silk.ts';
 
 type WebBuilder = Parameters<Parameters<typeof defineEffect>[0]['build']>[0];
@@ -7,28 +7,49 @@ function weave(fx: WebBuilder, calm: boolean) {
   const p = fx.p;
   const size = p.radius! * Math.sqrt(fx.intensity);
   const flat = fx.look.solid > 0;
+  const close = { size: keys([0, 1], [0.25, 0.84], [0.8, 0], [1, 0]) };
+  const ribbonClose = { size: close.size, alpha: close.size };
+  const swayAmp = p.sway! * (calm ? 0.09 : 1);
+  const twist = fx.rand.sign();
   const silk = {
-    size, close: { size: keys([0, 1], [0.25, 0.84], [0.8, 0], [1, 0]) },
+    size, close, facing: 'upright' as const,
     p: {
       rays: Math.round(p.spokes!), rows: Math.round(p.loops!), slack: p.slack!,
-      sway: p.sway! * (calm ? 0.09 : 1), weight: p.thread! * (flat ? 1.24 : 1),
+      sway: swayAmp, weight: p.thread! * (flat ? 1.24 : 1),
       dew: p.droplets!, gleam: calm ? 0.08 : 1,
     },
   };
+  // Four 3D anchor guy-lines tie the upright web into space forward and back, bowing in the breeze.
+  const anchors = [0.68, 2.42, 3.85, 5.56];
+  for (let i = 0; i < anchors.length; i++) {
+    const a = anchors[i]!;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    const zSign = (i % 2 ? -1 : 1) * twist;
+    fx.ribbon({
+      name: 'spokes', segments: 10, color: ['secondary', 'primary', 'core'], glow: 0.22,
+      width: size * p.thread! * (flat ? 1.3 : 1.05), taper: s => 1 - 0.35 * s, close: ribbonClose,
+      path: (s, u) => {
+        const gust = Math.sin(TAU * u + i * 0.9) * swayAmp * (1 - s) * 0.4;
+        const r = size * (0.58 + 0.25 * s);
+        const sag = -4 * s * (1 - s) * p.slack! * size * 0.45;
+        return [ca * r + gust * size, sa * r + sag, zSign * size * (0.04 + 0.42 * s)];
+      },
+    });
+  }
   fx.shape(frostedSilk, {
-    ...silk, name: 'spokes', color: 'secondary', color2: 'primary', color3: 'core',
+    ...silk, name: 'spokes', pos: [0, 0, -0.06], color: 'secondary', color2: 'primary', color3: 'core',
     glow: 0.22, p: { ...silk.p, layer: 0 },
   });
   fx.shape(frostedSilk, {
-    ...silk, name: 'silk', color: 'primary', color2: 'secondary', color3: 'accent',
+    ...silk, name: 'silk', pos: [0, 0, 0], color: 'primary', color2: 'secondary', color3: 'accent',
     glow: 0.28, p: { ...silk.p, layer: 1 },
   });
   fx.shape(frostedSilk, {
-    ...silk, name: 'rime', color: 'core', color2: 'primary', color3: 'accent',
+    ...silk, name: 'rime', pos: [0, 0, 0.08], color: 'core', color2: 'primary', color3: 'accent',
     glow: 0.5, p: { ...silk.p, weight: p.frost!, layer: 2 },
   });
   fx.shape(frostedSilk, {
-    ...silk, name: 'droplets', color: 'accent', color2: 'secondary', color3: 'core',
+    ...silk, name: 'droplets', pos: [0, 0, 0.14], color: 'accent', color2: 'secondary', color3: 'core',
     glow: 0.45, p: { ...silk.p, weight: p.beadSize!, layer: 3 },
   });
   fx.sound('wind' as Parameters<typeof fx.sound>[0], { loop: true, volume: 0.12 });

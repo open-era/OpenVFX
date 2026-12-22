@@ -1,5 +1,5 @@
 import { bump, defineEffect, ease, fall, keys, TAU } from '../../core/index.ts';
-import type { Fx } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { chromeKettle, wipeCloth } from '../../shapes/ambient-chores.ts';
 
 type Params = 'sweepSpeed' | 'glossWidth' | 'hazeDepth' | 'dust' | 'sparkles' | 'kettleSize' | 'slant' | 'shine' | 'clothSize';
@@ -40,16 +40,20 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const settle = keys([0, 0], [SETTLE, 0], [1, 1]);
 
   // ---- The kettle: polished chrome, with the haze lying on it until the cloth has been over it.
+  const worldFacing: Vec3 = [0, 0, 1];
   fx.shape(chromeKettle, {
-    name: 'kettle', size: kettle, color: 'primary', color2: 'core', color3: 'secondary', glow: 0.25, close: shut,
+    name: 'kettle', size: kettle, facing: worldFacing, pos: [0, 0, 0],
+    color: 'primary', color2: 'core', color3: 'secondary', glow: 0.25, close: shut,
     p: { mode: 0, ...body, front: FROM },
   });
   fx.shape(chromeKettle, {
-    name: 'haze', size: kettle, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
+    name: 'haze', size: kettle, facing: worldFacing, pos: [0, 0, 0.018 * kettle],
+    color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
     p: { mode: 2, ...body, ...frontP, settle }, close: shut,
   });
   fx.shape(chromeKettle, {
-    name: 'gleam', size: kettle, color: 'primary', color2: 'core', glow: 1, close: shut,
+    name: 'gleam', size: kettle, facing: worldFacing, pos: [0, 0, 0.036 * kettle],
+    color: 'primary', color2: 'core', glow: 1, close: shut,
     p: { mode: 1, ...body, ...frontP },
   });
 
@@ -61,9 +65,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   const cloth = 0.52 * kettle * fx.p.clothSize;
   fx.shape(wipeCloth, {
-    name: 'cloth', color: 'accent', color2: 'core', color3: 'secondary', glow: 0, close: shut,
+    name: 'cloth', facing: worldFacing, color: 'accent', color2: 'core', color3: 'secondary', glow: 0, close: shut,
     size: (u) => cloth * presence(u),
-    pos: (u) => [(front(u) + 0.38) * unit, (calm ? 0 : 0.05 * Math.sin(u * TAU * 5)) * kettle],
+    pos: (u): Vec3 => [(front(u) + 0.38) * unit, (calm ? 0 : 0.05 * Math.sin(u * TAU * 5)) * kettle, 0.16 * kettle],
     rot: -Math.atan(tilt),
     p: { fold: 3, wave: (u) => (calm ? 0 : u * TAU * 8) },
   });
@@ -79,14 +83,18 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const dustLine = line(f, -0.3);
     fx.sprites({
       name: 'dust', at: at * PERIOD, emit: 0.1, sprite: 'puff', count: (fx.p.dust / STEPS) * k, life: [0.55, 0.95],
-      from: { shape: 'line', ...dustLine }, dir: Math.PI * 0.62, spread: 1.4, speed: [0.25 * kettle, 0.9 * kettle], drag: 2, gravity: 0.5,
+      from: { shape: 'line', ...dustLine },
+      depthOffset: (pt) => 0.14 * kettle + (pt.r[0] - 0.5) * 0.72 * kettle * (0.4 + 0.6 * pt.u),
+      dir: Math.PI * 0.62, spread: 1.4, speed: [0.25 * kettle, 0.9 * kettle], drag: 2, gravity: 0.5,
       size: [0.05 * kettle, 0.11 * kettle], sizeOver: fall(0.25), alphaOver: fall(0.35), color: ['secondary', 'accent'], glow: 0.2,
       close: { size: keys([0, 1], [0.3, 0]) },
     });
     const wake = line(f, 0.5);
     fx.sprites({
       name: 'sparkle', at: (at + 0.012) * PERIOD, emit: 0.1, sprite: 'flare', count: (fx.p.sparkles / STEPS) * k, life: [0.3, 0.55],
-      from: { shape: 'line', ...wake }, speed: [0, 0.15 * kettle], spin: calm ? 0 : [-3, 3],
+      from: { shape: 'line', ...wake },
+      depthOffset: (pt) => 0.08 * kettle + (pt.r[0] - 0.5) * 0.44 * kettle,
+      speed: [0, 0.15 * kettle], spin: calm ? 0 : [-3, 3],
       size: [0.07 * kettle, 0.15 * kettle], sizeOver: bump(0.35), alphaOver: bump(0.4), color: ['core', 'primary'], glow: 1,
       close: { size: keys([0, 1], [0.3, 0]) },
     });
@@ -94,7 +102,9 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // The last glint when the game stops it: the polished kettle winks.
   fx.sprites({
     name: 'sparkle', when: 'stop', sprite: 'flare', count: fx.p.sparkles * 0.5 * k, life: [0.25, 0.45],
-    from: { shape: 'disc', r: 0.5 * kettle, at: [-0.2 * kettle, 0.15 * kettle] }, speed: [0, 0.3 * kettle],
+    from: { shape: 'disc', r: 0.5 * kettle, at: [-0.2 * kettle, 0.15 * kettle] },
+    depthOffset: (pt) => 0.1 * kettle + (pt.r[0] - 0.5) * 0.42 * kettle,
+    speed: [0, 0.3 * kettle],
     size: [0.1 * kettle, 0.2 * kettle], sizeOver: bump(0.35), alphaOver: flat ? 1 : bump(0.4), color: ['core', 'secondary'], glow: 1,
   });
 

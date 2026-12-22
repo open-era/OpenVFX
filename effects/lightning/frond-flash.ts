@@ -1,7 +1,6 @@
 import { defineEffect, ease, fall, keys } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { burst } from '../../shapes/basic.ts';
-
-type Point = [number, number];
 
 export default defineEffect({
   id: 'lightning.frond-flash',
@@ -59,9 +58,14 @@ export default defineEffect({
       const len = height * (rows ? 1 - 0.16 * Math.abs(side) : 1) * fx.rand.range(0.95, 1.04);
       const curl = rows ? side * 0.17 + fx.rand.range(-0.1, 0.1) : 0;
       const base = side * (rows ? 0.09 : 0.37);
-      const point = (t: number, x: number): Point => {
+      // Fan fronds forward and backward in depth like a real crown; x and y stay unchanged for the 2D view.
+      const depthDir = f % 2 === 0 ? -1 : 1;
+      const zLean = depthDir * (rows ? 0.36 : 0.28) * (count === 2 ? 1 : 0.85 + 0.25 * (1 - Math.abs(side))) + fx.rand.range(-0.06, 0.06);
+      const twist = side * 0.38 + fx.rand.range(-0.08, 0.08);
+      const point = (t: number, x: number): Vec3 => {
         const offset = x - curl * len * t * (1 - t);
-        return [k * (base + a * len * t + b * offset), k * (b * len * t - a * offset)];
+        const z = zLean * len * t * (0.35 + 0.65 * t) + offset * twist;
+        return [k * (base + a * len * t + b * offset), k * (b * len * t - a * offset), k * z];
       };
       // The final unpaired leaflet shares the same spine as the stem. With no pinnae it runs to the foot.
       const tipStart = rows ? 0.82 : 0;
@@ -81,7 +85,7 @@ export default defineEffect({
         const at = calm ? 0 : 0.045 * t;
         const dur = linger * fx.rand.range(0.86, 1);
         const profile = (s: number) => rows ? Math.pow(Math.sin(Math.PI * s), 0.75) * (1.33 - 0.72 * s) : (1 - s) * (0.92 + 0.3 * s);
-        const leaf = (s: number, edge: number): Point => {
+        const leaf = (s: number, edge: number): Vec3 => {
           const w = edge * breadthHere * 0.5 * profile(s);
           if (terminal) return point(t + (1 - t) * s, w);
           const along = length * (0.75 * s - 0.36 * s * s) + w * 0.79;
@@ -102,7 +106,7 @@ export default defineEffect({
       const tip = point(1, 0);
       const start = calm ? 0.03 : 0.064;
       const radius = fx.rand.range(0.26, 0.39) * k * width / 0.048;
-      fx.shape(burst, { name: 'tips', at: start, dur: linger * 0.57, pos: tip, color: 'accent', color2: 'core',
+      fx.shape(burst, { name: 'tips', facing: 'camera', at: start, dur: linger * 0.57, pos: tip, color: 'accent', color2: 'core',
         size: u => radius * (calm ? 0.6 : 1) * fall(0.08, ease.out)(u), p: { spikes: 4, inner: 0.14, sharp: 2.6, jitter: 0.18 }, glow: 0.94 });
       const phase = fx.rand.range(0, 6.28);
       fx.ribbon({ name: 'arcs', at: start, dur: linger * 0.68, segments: 10, color: ['primary', 'core', 'accent'],

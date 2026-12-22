@@ -56,16 +56,23 @@ export default defineEffect({
     const calm = fx.reduced ? 1 : 0;
     const close = keys([0, 1], [0.42, 0]);
     const p = { count: Math.round(slats), slide, opening, spread, pivot, glint, phase, calm };
-    const draw = (pass: number, name: string, color: Role, color2: Role, color3: Role, glow: number) => {
+    const draw = (pass: number, name: string, color: Role, color2: Role, color3: Role, glow: number, z: number, alpha = 1) => {
       fx.shape(slidingHoleOptics, {
-        name, dur: fx.duration, size: reach, color, color2, color3, glow,
+        name, space: 'ground', pos: [0, 0, z], dur: fx.duration, size: reach, alpha, color, color2, color3, glow,
         close: { size: close }, p: { ...p, pass },
       });
     };
-    draw(0, 'beam', 'primary', 'secondary', 'core', 0.45);
-    draw(1, 'aperture', 'secondary', 'primary', 'accent', 0);
-    draw(2, 'louvers', 'accent', 'secondary', 'primary', 0);
-    draw(3, 'glints', 'core', 'accent', 'primary', 0.65);
+    // Build the optical bench flat on the floor with raised beam layers, thick carriage wall, and pivoting louver blades.
+    for (const [z, alpha] of [[0.14, 0.36], [0.22, 0.56], [0.3, 0.36]] as const) {
+      draw(0, 'beam', 'primary', 'secondary', 'core', 0.45, z, alpha);
+    }
+    for (let i = 0; i < 6; i++) {
+      draw(1, 'aperture', 'secondary', 'primary', 'accent', 0, 0.04 + i * 0.075);
+    }
+    for (let i = 0; i < 5; i++) {
+      draw(2, 'louvers', 'accent', 'secondary', 'primary', 0, 0.04 + i * 0.09);
+    }
+    draw(3, 'glints', 'core', 'accent', 'primary', 0.65, 0.45);
     fx.sound('sweep', { loop: false, pitch: 0.9, volume: 0.24 });
     fx.sound('hum', { loop: true, pitch: 0.7, volume: 0.12 });
   },

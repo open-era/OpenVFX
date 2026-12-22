@@ -54,6 +54,7 @@ export default defineEffect({
         life: [life * (fringe ? 0.76 : 0.88), life],
         dir: Math.PI, spread: (fringe ? 3.8 : 0.85) * drift / length, speed: [v * 0.97, v * 1.03],
         gravity: 2 * sag * fall / (life * life), wobble: { amp: drift * (fringe ? 1 : 0.35), freq: 1.5 / life },
+        depthOffset: (p) => (p.r[3] - 0.5) * radius * (fringe ? 2.4 : name === 'soot' ? 1.6 : 1.9) * (0.15 + 1.45 * p.u),
         size: [0.76 * w, 1.19 * w], rot: [0, Math.PI * 2], spin: [-spin, spin], aspect: [0.87, 1.24],
         sizeOver: keys([0, 0.16], [0.15, 0.48], [0.53, 0.98], [0.78, 1.12], [0.93, 0.75], [1, 0]),
         color: name === 'soot' ? ['secondary', 'secondary', 'primary', 'primary'] :
@@ -67,6 +68,7 @@ export default defineEffect({
     fx.sprites({
       name: 'exhaust', sprite: 'puff', material: 'smoke', rate: 2.6 * rate * fx.intensity / life,
       life: life / 3, dir: Math.PI, spread: drift * 0.17, speed: length / life, gravity: 2 * sag / (life * life),
+      depthOffset: (p) => (p.r[3] - 0.5) * radius * 0.45 * (0.3 + p.u),
       size: [r * 0.22, r * 0.31], aspect: [1.4, 2], rot: 'velocity',
       color: ['secondary', 'primary', 'accent'], sizeOver: keys([0, 0.73], [0.55, 1.33], [1, 0]),
       alphaOver: u => 1 - u * u, glow: 0, close,
@@ -79,20 +81,20 @@ export default defineEffect({
     const phase = fx.rand.range(0, 2 * Math.PI);
     const bank = (u: number) => Math.sin(2 * Math.PI * u + phase) * (fx.reduced ? 0.018 : 0.07);
     const plane = (x: number, y: number, dx: number, dy: number, width: number,
-      color: 'primary' | 'secondary' | 'accent' | 'core', taper: (s: number) => number) => {
+      color: 'primary' | 'secondary' | 'accent' | 'core', taper: (s: number) => number, z0 = 0, dz = 0) => {
       fx.ribbon({ name: 'aircraft', segments: 16, path: (s, u) => {
         const pitch = bank(u);
-        const a = l * (x + s * dx), b = l * (y + s * dy);
-        return [a - b * pitch, b + a * pitch];
+        const a = l * (x + s * dx), b = l * (y + s * dy), c = l * (z0 + s * dz);
+        return [a - b * pitch, b + a * pitch, c];
       },
         width: width * l, taper, color, glow: 0, close: airframeClose });
     };
-    plane(0.59, 0.03, -0.32, 0.33, 0.22, 'secondary', s => 1 - s * 0.79);
+    plane(0.59, 0.03, -0.32, 0.33, 0.22, 'secondary', s => 1 - s * 0.79, -0.04, -0.46);
     plane(0.19, 0.03, -0.15, 0.21, 0.13, 'primary', s => 1 - s * 0.63);
     plane(0, 0, 1, 0, 0.17, 'primary', keys([0, 0.46], [0.32, 0.96], [0.68, 1], [0.89, 0.61], [1, 0]));
-    plane(0.02, -0.023, 0.96, 0.02, 0.073, 'secondary', s => Math.sin(Math.PI * s));
-    plane(0.63, 0.066, 0.23, -0.02, 0.095, 'core', s => Math.sin(Math.PI * s));
-    plane(0.57, -0.014, -0.34, -0.29, 0.2, 'accent', s => 1 - s * 0.8);
+    plane(0.02, -0.023, 0.96, 0.02, 0.073, 'secondary', s => Math.sin(Math.PI * s), 0.02, 0);
+    plane(0.63, 0.066, 0.23, -0.02, 0.095, 'core', s => Math.sin(Math.PI * s), 0.035, 0);
+    plane(0.57, -0.014, -0.34, -0.29, 0.2, 'accent', s => 1 - s * 0.8, 0.04, 0.46);
     fx.sound('whoosh', { loop: true, pitch: 0.59, volume: 0.23 });
   },
 });

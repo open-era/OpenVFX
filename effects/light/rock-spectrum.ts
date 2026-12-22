@@ -26,6 +26,12 @@ export default defineEffect({
     ravine: { about: 'A narrow beam falls steeply across a deeply fractured cliff.', params: { slope: -0.52, breadth: 0.25, relief: 1.4, focus: 0.95 } },
     mist: { about: 'A broad, soft spectrum hangs nearly still in waterfall mist.', params: { breadth: 0.7, travel: 0.05, slope: 0.08, focus: 0.15 }, speed: 0.6 },
     moonstone: { about: 'A small blue and violet reflection moves over fine-grained stone.', colors: ['#5acfef', '#5441b2', '#ead3ff'], params: { radius: 1.55, grain: 15, slope: 0.6 } },
+    sunSweep: {
+      about: 'A warm golden shaft of sunlight sweeps steeply across a solid crag.',
+      colors: ['#fff9e0', '#ffc94d', '#ff9a3c'],
+      params: { slope: 0.52, breadth: 0.32, travel: 0.34, relief: 1.1, grain: 10, focus: 0.78 },
+      speed: 0.8, glow: 1.25,
+    },
   },
   build(fx) {
     const { radius, breadth, slope, travel, relief, grain, focus } = fx.p as Record<
@@ -40,16 +46,31 @@ export default defineEffect({
       drift: (u: number) => motion * travel * Math.sin(u * TAU + phase),
       glint: (u: number) => 0.45 + motion * 0.38 * Math.sin(2 * TAU * u + phase),
     };
+    const slices: readonly [number, number][] = [
+      [-0.21, 0.89],
+      [-0.18, 0.93],
+      [-0.15, 0.96],
+      [-0.12, 0.98],
+      [-0.09, 0.992],
+      [-0.06, 1],
+      [-0.03, 1],
+      [0, 1],
+    ];
+    for (const [depth, scale] of slices) {
+      fx.shape(rockSpectrum, {
+        name: 'stone', facing: 'upright', pos: [0, 0, depth * size], size: size * scale, close,
+        color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
+        p: { ...p, layer: 0, tint: fx.recoloured('stone') ? 1 : 0 },
+      });
+    }
     fx.shape(rockSpectrum, {
-      name: 'stone', size, close, color: 'secondary', color2: 'primary', color3: 'accent',
-      p: { ...p, layer: 0, tint: fx.recoloured('stone') ? 1 : 0 },
-    });
-    fx.shape(rockSpectrum, {
-      name: 'spectrum', size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.14,
+      name: 'spectrum', facing: 'upright', pos: [0, 0, 0.012 * size], size, close,
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.14,
       p: { ...p, layer: 1, tint: fx.recoloured('spectrum') ? 1 : 0 },
     });
     fx.shape(rockSpectrum, {
-      name: 'mica', size, close, color: 'accent', color2: 'primary', color3: 'core', glow: 0.5,
+      name: 'mica', facing: 'upright', pos: [0, 0, 0.024 * size], size, close,
+      color: 'accent', color2: 'primary', color3: 'core', glow: 0.5,
       p: { ...p, layer: 2 },
     });
     fx.sound('shimmer', { volume: 0.16 });

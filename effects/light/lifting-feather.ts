@@ -52,20 +52,24 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const by = base * 0.97 * env(u);
     return [-Math.sin(a) * by, Math.cos(a) * by];
   };
-  fx.shape(liftingFeather, {
-    name: 'feather',
-    pos: featherPos,
-    size: [(u) => halfW * env(u), (u) => halfH * env(u)],
-    rot: tilt,
-    color: 'core',
-    color2: 'primary',
-    color3: 'secondary',
-    alpha: alphaEnv,
-    glow: 0.72,
-    p: { bend: BEND, breadth, barbs: BARBS },
-  });
+  // Crossed upright plume planes give the feather real 3D body around its quill while staying locked to the trail.
+  for (const [facing, gMult, rimRole] of [[[1, 0, 0], 0.48, 'accent'], ['upright', 1, 'secondary']] as const) {
+    fx.shape(liftingFeather, {
+      name: 'feather',
+      facing: facing as 'upright' | [number, number, number],
+      pos: featherPos,
+      size: [(u) => halfW * env(u), (u) => halfH * env(u)],
+      rot: tilt,
+      color: 'core',
+      color2: 'primary',
+      color3: rimRole,
+      alpha: alphaEnv,
+      glow: 0.72 * gMult,
+      p: { bend: BEND, breadth, barbs: BARBS },
+    });
+  }
 
-  // A thin light thread drawn behind the feather along its lift, with a soft halo thread in soft styles.
+  // A thin light thread drawn behind the feather along its lift, plus a soft 3D helical ribbon wrapping it in depth.
   if (soft) {
     fx.trail({
       name: 'trail',
@@ -86,6 +90,27 @@ function make(fx: Fx<Params>, calm: boolean): void {
     glow: 0.9,
     segments: 40,
   });
+  const spanU = trailLength / D;
+  fx.ribbon({
+    name: 'trail',
+    dur: D,
+    segments: 24,
+    path: (s, u) => {
+      const back = clamp01(u - (1 - s) * spanU);
+      const twist = (1 - s) * TAU * 1.1 + u * 2.2 + phase;
+      const rad = 0.25 * sway * swayK * (1 - s) * (0.4 + 0.6 * s);
+      return [
+        drift(back) - drift(u) + Math.cos(twist) * rad * 0.5,
+        rise * (lift(back) - lift(u)),
+        Math.sin(twist) * rad * 1.6,
+      ];
+    },
+    width: (u) => trailWidth * 0.72 * trailEnv(u),
+    taper: (s) => Math.sin(Math.PI * clamp01(s)) ** 0.35 * s,
+    color: ['accent', 'accent', 'accent'],
+    alpha: (u) => (soft ? 0.75 : 1) * trailAlpha(u),
+    glow: soft ? 0.85 : 0,
+  });
 
   // Glowing down motes peel off the feather as it rises and hang in the air behind it.
   const liftTime = D * 0.68;
@@ -97,6 +122,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: liftTime,
     life: [moteLife * 0.5, moteLife],
     from: { shape: 'disc', r: 0.12 * k },
+    flight: { from3d: { shape: 'sphere', at: [0, 0, 0], r: 0.28 * k }, tilt: 0.35, dragZ: 1.6, flowZ: 0.16 },
     speed: [0.08, 0.45],
     gravity: -0.55,
     drag: 2.4,
@@ -121,7 +147,11 @@ function make(fx: Fx<Params>, calm: boolean): void {
   };
   fx.shape(featherGlint, {
     name: 'glint',
-    pos: tipOf,
+    facing: 'camera',
+    pos: (u) => {
+      const [tx, ty] = tipOf(u);
+      return [tx, ty, 0.08 * base * env(u)];
+    },
     size: (u) => base * 0.26 * env(u) * (0.72 + 0.28 * Math.sin(TAU * 2.4 * u + twinkle)),
     rot: (u) => lean + 0.5 * u + 0.2 * Math.sin(TAU * u + twinkle),
     color: 'core',

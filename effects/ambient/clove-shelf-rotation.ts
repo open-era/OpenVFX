@@ -15,18 +15,45 @@ function build(fx: Fx) {
     const a = u * 2 * Math.PI;
     return phase + (fx.reduced ? 0.075 * Math.sin(a) : a - coast * Math.sin((a + phase) * jars) / jars);
   };
+  // Ground-plane sweep and stacked turntable slices hold upright orbiting jars in true 3D while preserving every label in 2D.
   fx.shape(turnSweep, {
-    name: 'turnMarks', size, close, color: 'accent', color2: 'primary',
+    name: 'turnMarks', space: 'ground', pos: [0, 0, 0.025 * size], size, close, color: 'accent', color2: 'primary',
     p: { angle, depth, sweep: fx.reduced ? sweep * 0.42 : sweep },
   });
-  fx.shape(turntable, {
-    name: 'shelf', size, close, color: 'primary', color2: 'secondary', color3: 'core',
-    p: { angle, depth, rim, count: jars, jarRadius: width },
-  });
-  fx.shape(spiceJars, {
-    name: 'jars', size, close, color: 'primary', color2: 'secondary', color3: 'accent',
-    p: { angle, depth, count: jars, height, jarRadius: width, seed },
-  });
+  for (let i = 0; i < 6; i++) {
+    const top = i === 5;
+    fx.shape(turntable, {
+      name: 'shelf', space: 'ground', pos: [0, 0, (0.04 + i * 0.032) * size], size, close,
+      color: 'primary', color2: 'secondary', color3: 'core', glow: top ? 0.2 : 0,
+      p: { angle, depth, rim, count: jars, jarRadius: width },
+    });
+  }
+  const jarOrder = (u: number, rank: number): { idx: number; a: number } => {
+    const a0 = angle(u);
+    const step = (2 * Math.PI) / jars;
+    const list = Array.from({ length: jars }, (_, idx) => {
+      const a = a0 + step * idx;
+      return { idx, a, z: Math.cos(a) };
+    });
+    list.sort((p, q) => p.z - q.z);
+    const hit = list[rank]!;
+    return { idx: hit.idx, a: hit.a };
+  };
+  const jarClose = {
+    size: close.size,
+    alpha: (u: number) => Math.max(0, 1 - 3.2 * u) ** 2,
+  };
+  for (let rank = 0; rank < jars; rank++) {
+    fx.shape(spiceJars, {
+      name: 'jars', space: 'ground', facing: 'camera', size: [0.28 * size, 0.92 * size], close: jarClose,
+      pos: u => {
+        const { a } = jarOrder(u, rank);
+        return [0.6 * size * Math.sin(a), (-0.29 - 0.6 * Math.cos(a) * depth) * size, 0.2 * size];
+      },
+      color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.06,
+      p: { angle, depth, count: jars, height, jarRadius: width, seed, only: u => jarOrder(u, rank).idx },
+    });
+  }
   fx.sound('hit', { volume: 0.16, pitch: 1.45 });
 }
 
@@ -41,7 +68,7 @@ export default defineEffect({
   },
   events: ['ui.select'],
   timing: 'loop', duration: 5, release: 0.48, attack: 0.15,
-  extent: 2, extentMax: 2.5,
+  extent: 2.4, extentMax: 3.3,
   kind: 'orbit', objects: ['shelf', 'jars'],
   params: {
     radius: { default: 2, min: 1.4, max: 2.5, about: 'Overall radius including the turning marks.' },

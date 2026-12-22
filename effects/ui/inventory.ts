@@ -94,6 +94,18 @@ export default defineEffect({
       const bow = 0.16 * dist * Math.sin(Math.PI * Math.min(1, e * 1.15)) * (1 - e);
       return [dx * s - dy * bow, dy * s + dx * bow];
     };
+    const gemZ = (t: number): number => {
+      if (t < drift) {
+        const e = ease.inOut(t / drift);
+        return 0.62 * (1 - e) + 0.06 * Math.sin(Math.PI * e);
+      }
+      if (t < land) return 0.05 - 0.08 * Math.sin(Math.PI * ((t - drift) / settle));
+      return 0.05;
+    };
+    const gemAt3 = (t: number): readonly [number, number, number] => {
+      const [x, y] = gemAt(t);
+      return [x, y, gemZ(t)];
+    };
     // The first moment the gem touches the cell's edge (square, so the larger of |x| and |y|).
     let touch = drift;
     let found = false;
@@ -122,7 +134,7 @@ export default defineEffect({
     const quad = half / FRAME;
     const settled = (t: number): number => ease.out(Math.min(1, Math.max(0, (t - touch) / Math.max(land - touch, 0.05))));
     fx.shape(cellFrame, {
-      name: 'cell', size: (u) => quad * appear(whole(u)) * closing(whole(u)), color: 'accent', color2: 'primary', glow: 0.7,
+      name: 'cell', facing: 'upright', pos: [0, 0, -0.04], size: (u) => quad * appear(whole(u)) * closing(whole(u)), color: 'accent', color2: 'primary', glow: 0.7,
       alpha: soft ? (u) => 0.62 + 0.38 * settled(whole(u)) : undefined,
       p: {
         half: FRAME, corner: 0.2 * FRAME,
@@ -141,7 +153,7 @@ export default defineEffect({
     const flareW = 0.28 * fx.p.glowWidth * half * Math.sqrt(chunk);
     const flareHalf = half * (1.28 + 0.22 * fx.p.glowWidth);
     fx.shape(cellFrame, {
-      name: 'flare', at: touch, dur: flareDur, size: flareQuad, color: 'core', color2: 'primary', glow: 1,
+      name: 'flare', at: touch, dur: flareDur, facing: 'upright', pos: (u) => [0, 0, 0.04 + 0.34 * ease.outCubic(u)], size: flareQuad, color: 'core', color2: 'primary', glow: 1,
       alpha: soft ? fade(0.1, 0.7) : undefined,
       p: {
         half: (u) => (half + (flareHalf - half) * ease.outCubic(u)) / flareQuad,
@@ -152,6 +164,7 @@ export default defineEffect({
     // A bright glint at the very spot on the edge the gem touched.
     fx.sprites({
       name: 'flare', sprite: 'flare', at: touch, count: 1, life: 0.3, speed: 0, from: { shape: 'point', at: [tx * edgeAt, ty * edgeAt] },
+      depthOffset: 0.06,
       size: 0.45 * Math.sqrt(chunk) * (0.6 + 0.4 * half), sizeOver: keys([0, 0.3], [0.25, 1], [1, 0]), rot: 0, color: 'core', glow: 1,
     });
 
@@ -160,12 +173,14 @@ export default defineEffect({
     const squash = (t: number): number => 1 + 0.13 * bump(0.3)(Math.min(1, Math.max(0, (t - touch) / 0.16))) + 0.1 * bump(0.35)(Math.min(1, Math.max(0, (t - drift) / 0.24)));
     if (soft) {
       fx.shape(glow, {
-        name: 'glow', size: (u) => 2.6 * gemQuad * appear(whole(u)) * closing(whole(u)), pos: (u) => gemAt(whole(u)), color: 'primary', color2: 'core', glow: 1,
+        name: 'glow', size: (u) => 2.6 * gemQuad * appear(whole(u)) * closing(whole(u)),
+        pos: (u) => { const [x, y, z] = gemAt3(whole(u)); return [x, y, z - 0.04]; },
+        color: 'primary', color2: 'core', glow: 1,
         alpha: (u) => 0.28 + 0.2 * bump(0.5)(Math.min(1, Math.max(0, (whole(u) - touch) / 0.4))), p: { power: 1.7 },
       });
     }
     fx.shape(gemCut, {
-      name: 'gem', pos: (u) => gemAt(whole(u)), rot: (u) => 0.9 * (1 - ease.smooth(Math.min(1, whole(u) / land))),
+      name: 'gem', facing: 'upright', pos: (u) => gemAt3(whole(u)), rot: (u) => 0.9 * (1 - ease.smooth(Math.min(1, whole(u) / land))),
       size: (u) => gemQuad * appear(whole(u)) * squash(whole(u)) * closing(whole(u)), color: 'primary', color2: 'core', color3: 'secondary', glow: 0.5,
       p: { radius: 0.85, sides: Math.round(fx.p.facets), table: 0.52 },
     });
@@ -173,7 +188,7 @@ export default defineEffect({
     // ---- the trail: a short band the gem pulls behind it on the way in, thinning to nothing as it arrives.
     fx.ribbon({
       name: 'trail', dur: land, color: ['secondary', 'primary', 'core'], head: 1, tail: 0,
-      path: (s, u) => gemAt(Math.max(0, u * land - (1 - s) * 0.16)),
+      path: (s, u) => gemAt3(Math.max(0, u * land - (1 - s) * 0.16)),
       width: (u) => 1.1 * gemR * (1 - ease.in(u)) * Math.min(1, u / 0.06 + 0.3), alpha: soft ? 0.85 : undefined, glow: 0.8,
     });
 
@@ -181,6 +196,7 @@ export default defineEffect({
     fx.sprites({
       name: 'sparks', sprite: 'spark', at: drift, count: fx.p.sparks * fx.intensity, emit: 0.05, life: [0.28, 0.46],
       from: { shape: 'ring', r: half * 1.04 }, speed: [1.2, 3], drag: 3, gravity: 3.2,
+      depthOffset: (p) => 0.06 + (p.r[3] - 0.5) * 0.9 * (0.25 + 0.75 * p.u),
       size: [0.06, 0.11], aspect: [2, 3.4], sizeOver: keys([0, 1], [0.55, 0.8], [1, 0]), alphaOver: soft ? fade(0, 0.35) : undefined,
       color: ['core', 'accent', 'primary'], glow: 1,
     });

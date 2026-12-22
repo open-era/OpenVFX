@@ -52,19 +52,19 @@ export default defineEffect({
 
     // A slant along the depth axis makes the turns loop back on themselves in projection.
     // The pinch runs down the coil, so the last turn straightens at the sight, not at the source.
-    const coil = (s: number, u: number): [number, number] => {
+    const coil = (s: number, u: number): [number, number, number] => {
       const t = u / lock;
       const angle = phase + TAU * (turns * s - (calm ? 0 : spin * t));
       const open = 1 - smooth((t - 0.46 - 0.28 * s) / 0.26);
       const profile = (calm ? 0.52 : 1) * open * Math.sin(Math.PI * s) ** 0.45;
       const depth = 0.3 * radius + 0.19 * length / turns;
-      return [length * s + depth * profile * Math.cos(angle), radius * profile * Math.sin(angle)];
+      return [length * s + depth * profile * Math.cos(angle), radius * profile * Math.sin(angle), radius * profile * Math.cos(angle)];
     };
-    const axis = (s: number): [number, number] => [s * length, 0];
+    const axis = (s: number): [number, number, number] => [s * length, 0, 0];
     const channel = (u: number) => weight * envelope(u) * (0.19 + 0.81 * focus(u));
     const winding = (u: number) => weight * envelope(u) * (1 - smooth((u / lock - 0.81) / 0.19));
     if (soft) {
-      fx.shape(glow, { name: 'beam', pos: [length / 2, 0], size: [length * 0.58, u => weight * (2.3 + focus(u))],
+      fx.shape(glow, { name: 'beam', facing: 'upright', pos: [length / 2, 0, 0], size: [length * 0.58, u => weight * (2.3 + focus(u))],
         color: 'primary', alpha: u => 0.46 * focus(u) * close(u), glow: 0.8, p: { radius: 1, power: 2 } });
     }
     fx.ribbon({ name: 'beam', path: axis, head, taper, alpha: close, width: u => 1.7 * channel(u), segments: 32,
@@ -83,22 +83,23 @@ export default defineEffect({
       fx.ribbon({ name: 'sight', segments: 16, alpha: close, color: ['primary', 'accent', 'primary'], glow: 0.62,
         width: u => weight * 0.99 * smooth((u / lock - 0.2) / 0.21) * close(u),
         taper: s => 0.79 + 0.21 * Math.sin(Math.PI * s),
-        path: (s, u) => {
+        path: (s, u): [number, number, number] => {
           const f = focus(u);
           const a = (i + 0.5) * TAU / 4 + (s - 0.5) * 1.08 + (calm ? 0 : (1 - f) * 0.72);
           const r = sight * (1 - 0.48 * f) * (1 - 0.45 * (1 - close(u)));
-          return [length + r * Math.cos(a), r * Math.sin(a)];
+          return [length + r * Math.cos(a), r * Math.sin(a), -r * Math.sin(a) * 0.65];
         },
       });
     }
     const source = (u: number) => envelope(u) * (weight * 1.75 + radius * 0.09 * (1 - focus(u)));
-    fx.shape(disc, { name: 'emitter', size: source, color: 'primary', color2: 'accent', glow: 0.58,
+    const origin: [number, number] = [0, 0];
+    fx.shape(disc, { name: 'emitter', pos: [origin[0], origin[1], 0], size: source, color: 'primary', color2: 'accent', glow: 0.58,
       p: { radius: 0.78, hole: -0.1, bloom: soft ? 1 : 0 } });
-    fx.shape(disc, { name: 'emitter', size: u => source(u) * 0.5, color: 'core', glow: 0.84,
+    fx.shape(disc, { name: 'emitter', pos: [origin[0], origin[1], 0], size: u => source(u) * 0.5, color: 'core', glow: 0.84,
       p: { radius: 0.75, hole: -0.1, bloom: 0 } });
     const snap = keys([0, 0], [0.1, calm ? 0.58 : 1.14], [0.29, calm ? 0.5 : 0.92], [0.65, 0.46], [1, 0]);
     const contact = { name: 'contact', at: lockTime - 0.045, dur: duration * 0.94 - lockTime + 0.045,
-      pos: [length, 0] as [number, number] };
+      pos: [length, 0, 0] as [number, number, number] };
     fx.shape(burst, { ...contact, size: u => flare * snap(u), rot: tilt, color: 'accent', color2: 'core', glow: 0.8,
       p: { radius: 0.94, spikes: 8, sharp: 2.4, inner: 0.24, jitter: 0.26 } });
     fx.shape(disc, { ...contact, size: u => flare * 0.32 * snap(u), color: 'core', glow: 0.86,

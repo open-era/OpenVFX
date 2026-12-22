@@ -5,7 +5,7 @@ import { defineShape } from '../core/index.ts';
 export const paperHallway = defineShape({
   name: 'paper-hallway',
   about: 'A concertina sheet with a perspective corridor print and luminous mountain folds.',
-  params: { fold: 0, height: 0.62, ridges: 2, depth: 0.2, seam: 0.02, pass: 0, gleam: 0, lean: 0 },
+  params: { fold: 0, height: 0.62, ridges: 2, depth: 0.2, seam: 0.02, pass: 0, gleam: 0, lean: 0, bandLo: 0, bandHi: 1 },
   glsl: `
 float hallBox(vec2 q, vec2 b) {
   vec2 d = abs(q) - b;
@@ -16,11 +16,12 @@ vec4 shape(vec2 uv) {
   float x = uv.x / span;
   float panel = (x + 1.0) * p_ridges;
   float ridge = 1.0 - abs(mod(panel, 2.0) - 1.0);
+  float inBand = step(p_bandLo, ridge) * step(ridge, p_bandHi);
   float lift = p_fold * (0.42 / sqrt(p_ridges));
   float slope = lift * p_ridges / span;
   float y = (uv.y - lift * (ridge - 0.5 + x * p_lean * (2.0 * PLAY - 1.0))) / p_height;
   float edge = max(abs(uv.x) - span, (abs(y) - 1.0) * p_height / sqrt(1.0 + slope * slope));
-  float mask = fillw(edge, 0.1);
+  float mask = fillw(edge, 0.1) * inBand;
   float side = step(1.0, mod(panel, 2.0));
   float shade = 1.0 - p_fold * (0.08 + 0.45 * side + 0.22 * (1.0 - ridge));
   float seamDist = (1.0 - ridge) * span / p_ridges;

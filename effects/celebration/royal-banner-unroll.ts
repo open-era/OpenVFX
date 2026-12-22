@@ -19,11 +19,45 @@ function unroll(fx: Builder, calm: boolean) {
     const reveal = calm ? 0.77 + 0.23 * fraction : 0.105 + 0.895 * fraction;
     return reveal * (1 - (calm ? 0 : 0.9) * smooth((u - 0.72) / 0.205));
   };
-  const p = { span, drop, point, crest, folds, open, sway: calm ? sway * 0.08 : sway };
-  fx.shape(royalBanner, { name: 'crossbar', dur: duration, size, color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, piece: 0 } });
-  fx.shape(royalBanner, { name: 'silk', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, piece: 1 } });
-  fx.shape(royalBanner, { name: 'crown', dur: duration, size, color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, piece: 2 } });
-  fx.shape(royalBanner, { name: 'roll', dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, piece: 3 } });
+  const phase = fx.rand.range(0, 6.28);
+  const effSway = calm ? sway * 0.08 : sway;
+  const p = { span, drop, point, crest, folds, open, sway: effSway, seed: phase };
+  const run = drop - point;
+  const rollThick = (u: number) => 1 - smooth((open(u) * drop - (run - 0.1)) / 0.145);
+  // Extruded crossbar slices give the mounting rod and finials solid depth in 3D.
+  for (const bz of [-0.036, 0, 0.036] as const) {
+    fx.shape(royalBanner, { name: 'crossbar', facing: 'upright', pos: u => [0, 0, bz * size(u)], dur: duration, size, color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, piece: 0 } });
+  }
+  // Layered silk planes and proud embossed crown crest read cleanly from every angle.
+  for (const sz of [-0.028, 0, 0.028] as const) {
+    fx.shape(royalBanner, { name: 'silk', facing: 'upright', pos: u => [0, 0, sz * size(u)], dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, piece: 1 } });
+  }
+  fx.shape(royalBanner, { name: 'crown', facing: 'upright', pos: u => [0, 0, 0.056 * size(u)], dur: duration, size, color: 'accent', color2: 'secondary', color3: 'core', p: { ...p, piece: 2 } });
+  // Stacked bottom roll slices shrink in depth automatically as the scroll unwinds.
+  for (const rz of [-0.072, -0.036, 0, 0.036, 0.072] as const) {
+    fx.shape(royalBanner, { name: 'roll', facing: 'upright', pos: u => [0, 0, rz * size(u) * rollThick(u)], dur: duration, size, color: 'primary', color2: 'secondary', color3: 'accent', p: { ...p, piece: 3 } });
+  }
+  // Synced 3D golden edge trim ribbons billow forward and back with the silk wave.
+  for (const side of [-1, 1] as const) {
+    fx.ribbon({
+      name: 'silk', dur: duration, segments: 18, glow: 0,
+      color: ['accent', 'core', 'accent'],
+      path: (s, u) => {
+        const sc = size(u);
+        const edgeY = Math.min(run, open(u) * drop);
+        const yFromTop = edgeY * s;
+        const t = Math.min(1, yFromTop / drop);
+        const wave = 5.4 * t - 11.0 * u + phase;
+        const drift = effSway * t * (Math.sin(wave) + 0.32 * Math.sin(1.7 * wave));
+        const x = side * span + drift;
+        const y = 0.76 - yFromTop;
+        const z = 0.030 + 0.022 * t * Math.sin(wave);
+        return [x * sc, y * sc, z * sc];
+      },
+      width: (u) => 0.020 * size(u) * (open(u) > 0.12 && size(u) > 0.1 ? 1 : 0),
+      alpha: (u) => (open(u) > 0.12 && size(u) > 0.1 ? 1 : 0),
+    });
+  }
   fx.sound('hit', { at: duration * (unfurl + 0.035), volume: 0.28, pitch: 0.8 });
 }
 

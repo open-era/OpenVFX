@@ -296,6 +296,12 @@ export default defineEffect({
       speed: 0.78, shake: 1.6,
       params: { height: 3.4, width: 1.5, rim: 1.5, fragments: 20, motes: 22, burst: 30 },
     },
+    starfield: {
+      about: 'A quiet deep-blue crack full of drifting starlight: dense glinting motes slide through the void slit with no sparks or debris.',
+      colors: ['#a9d6ff', '#081028', '#ffffff'], speed: 0.7,
+      params: { width: 1.05, height: 2.4, motes: 28, crackle: 0, fragments: 0, burst: 0, rim: 0.75, jaggedness: 0.7 },
+      parts: { fragments: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);

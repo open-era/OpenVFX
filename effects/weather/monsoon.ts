@@ -174,6 +174,18 @@ export default defineEffect({
       },
       glow: 0.9,
     },
+    orchidRoot: {
+      about: 'Rain soaks a narrow exposed orchid root, its pale silvery velamen sponge darkening patch by patch into deep green.',
+      colors: { primary: '#d6ddc8', secondary: '#55613f', accent: '#b4c2a0', core: '#f4f7ec' },
+      stretch: [1.7, 0.42],
+      params: { drops: 11, spread: 1.05, area: 3, pace: 1.9, grow: 1.25, darkness: 1, rim: 0.55, cracks: 0.45, plate: 0.5, splash: 6, dust: 0 },
+      parts: {
+        ground: { colors: ['#d6ddc8', '#6f7a5c', '#b9c5a3'], brightness: 1.05 },
+        wet: { colors: ['#3d4a2f', '#9fb27f'] },
+        impact: { colors: ['#eef3e2', '#c2ccb0'], size: 1, speed: 1 },
+        splash: { colors: ['#f2f6e8', '#cbd5b8', '#8fa074'], size: 1.1 },
+      },
+    },
   },
   build(fx) {
     monsoon(fx, false);

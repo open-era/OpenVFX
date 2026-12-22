@@ -80,6 +80,41 @@ export default defineEffect({
       },
       params: { radius: 1.7, corner: 0.28, bevel: 0.13, cooling: 0.9, grain: 0.2, reach: 0.21, count: 24, flakeSize: 0.14 },
     },
+    poolAfterglow: {
+      about: 'A glazed pool tile holds a smooth turquoise afterglow that fades like a reflection on water while cool glints drift off it.',
+      gravity: 0.2,
+      parts: {
+        tile: {
+          colors: { primary: '#2ccbe0', secondary: '#0d6288', accent: '#eaffff' },
+          brightness: 1.8,
+        },
+        heat: {
+          colors: {
+            bad: '#0a6f9e', gold: '#3fd8ff', core: '#ecffff',
+            primary: '#0a6f9e', secondary: '#3fd8ff', accent: '#ecffff',
+          },
+          glow: 0.65,
+        },
+        aura: {
+          colors: {
+            bad: '#1f8fc4', gold: '#7df2ff',
+            primary: '#1f8fc4', accent: '#7df2ff',
+          },
+          glow: 0.95,
+          opacity: 0.85,
+          size: 1.07,
+        },
+        flakes: {
+          colors: {
+            bad: '#35d4ff', gold: '#c4fbff', core: '#f4ffff',
+            primary: '#35d4ff', secondary: '#c4fbff',
+          },
+          glow: 0.65,
+          size: 0.85,
+        },
+      },
+      params: { radius: 1.62, corner: 0.06, bevel: 0.07, cooling: 0.95, grain: 0.04, reach: 0.23, count: 9, flakeSize: 0.08 },
+    },
   },
   build(fx) {
     const { radius, corner, bevel, grain, cooling, reach, count, flakeSize } = fx.p;

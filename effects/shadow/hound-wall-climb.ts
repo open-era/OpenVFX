@@ -97,6 +97,12 @@ export default defineEffect({
       about: 'Pale cold moonlight picks the hound cleanly off the wall with a tight half-shadow.',
       colors: ['#a9d7ff', '#3d5ea8', '#eef9ff'], params: { softness: 0.015, flicker: 0, pool: 0.82, courses: 9 },
     },
+    sepiaPortrait: {
+      about: 'A hound shadow creeps up a tall sepia portrait canvas under a steady gallery lamp, with the masonry hidden.',
+      colors: ['#f0d89e', '#b07a42', '#2f1d12'], speed: 0.9,
+      parts: { masonry: { off: true } },
+      params: { height: 1.7, breadth: 0.9, lean: 0.05, climbTime: 0.66, paw: 0.17, tail: 0.28, softness: 0.028, pool: 0.68, flicker: 0.05, dust: 6 },
+    },
   },
   build,
   reduced: build,

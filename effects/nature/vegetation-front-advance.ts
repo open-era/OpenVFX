@@ -58,11 +58,13 @@ function buildFront(fx: Fx<Param>, calm: boolean): void {
     (0.05 - 0.14 * ySlab + surgeAmp * Math.sin(ph * TAU) + 0.045 * Math.sin(ySlab * 6.0 - ph * TAU)) * slabW;
 
   // ---- 1) Split 3/4 perspective plain terrace: lush meadow tufts behind the seam, bare cracked flagstones ahead
+  // Lay the terrain slab flat on the floor in 3D with two opaque bedrock layers underneath; 2D ignores space/z.
   fx.shape(verdurePlainSplit, {
     name: 'plainPatch',
     loop: false,
     dur: ATTACK,
-    pos: [0, slabY],
+    space: 'ground',
+    pos: [0, slabY, 0],
     size: [slabW, slabH],
     color: 'primary',
     color2: 'secondary',
@@ -78,10 +80,35 @@ function buildFront(fx: Fx<Param>, calm: boolean): void {
       px,
     },
   });
+  for (const z of [-0.12, -0.06]) {
+    fx.shape(verdurePlainSplit, {
+      name: 'plainPatch',
+      at: ATTACK,
+      space: 'ground',
+      pos: [0, slabY, z],
+      size: [slabW, slabH],
+      color: 'primary',
+      color2: 'secondary',
+      color3: hiRole('plainPatch'),
+      glow: 0,
+      alpha: 1,
+      p: {
+        scale: 1,
+        phase,
+        edgeW: edgeWidth,
+        depth: greenDepth,
+        surge: surgeParam,
+        px,
+        base: 1,
+      },
+      close: solidClose,
+    });
+  }
   fx.shape(verdurePlainSplit, {
     name: 'plainPatch',
     at: ATTACK,
-    pos: [0, slabY],
+    space: 'ground',
+    pos: [0, slabY, 0],
     size: [slabW, slabH],
     color: 'primary',
     color2: 'secondary',
@@ -107,10 +134,11 @@ function buildFront(fx: Fx<Param>, calm: boolean): void {
   fx.ribbon({
     name: 'knifeSeam',
     at: ATTACK,
+    space: 'ground',
     path: (s, u) => {
       const ph = phase(u);
       const ySlab = -0.40 + 0.80 * s;
-      return [seamX(ySlab, ph), slabY + ySlab * slabH];
+      return [seamX(ySlab, ph), slabY + ySlab * slabH, 0.035];
     },
     width: seamW,
     taper: (s) => 0.28 + 0.72 * Math.sin(s * Math.PI),
@@ -134,13 +162,14 @@ function buildFront(fx: Fx<Param>, calm: boolean): void {
       fx.ribbon({
         name: 'tendrilCreep',
         at: ATTACK,
+        space: 'ground',
         path: (s, u) => {
           const ph = phase(u);
           const surge = 0.52 + 0.48 * Math.sin((ph + i / 3) * TAU);
           const reach = (0.20 + 0.24 * tendrilReach) * slabW * surge;
           const x0 = seamX(lane, ph);
           const curl = Math.sin(s * Math.PI * 2 - ph * TAU + i * 1.4) * 0.08 * slabH * s;
-          return [x0 + reach * s, slabY + lane * slabH + curl];
+          return [x0 + reach * s, slabY + lane * slabH + curl, 0.045];
         },
         width: tW,
         taper: (s) => 1 - 0.80 * s,
@@ -159,7 +188,8 @@ function buildFront(fx: Fx<Param>, calm: boolean): void {
     name: 'sproutRow',
     loop: false,
     dur: ATTACK,
-    pos: [0, sproutY],
+    facing: 'upright',
+    pos: [0, sproutY, -slabY],
     size: [slabW, slabH],
     color: 'primary',
     color2: hiRole('sproutRow'),
@@ -178,7 +208,8 @@ function buildFront(fx: Fx<Param>, calm: boolean): void {
   fx.shape(verdureFrontSprouts, {
     name: 'sproutRow',
     at: ATTACK,
-    pos: [0, sproutY],
+    facing: 'upright',
+    pos: [0, sproutY, -slabY],
     size: [slabW, slabH],
     color: 'primary',
     color2: hiRole('sproutRow'),
@@ -201,7 +232,8 @@ function buildFront(fx: Fx<Param>, calm: boolean): void {
     fx.shape(verdureDewSparks, {
       name: 'dewGlints',
       at: ATTACK,
-      pos: [0, sproutY],
+      facing: 'upright',
+      pos: [0, sproutY, -slabY + 0.04],
       size: [slabW, slabH],
       color: hiRole('dewGlints'),
       color2: 'primary',
@@ -238,6 +270,7 @@ function buildFront(fx: Fx<Param>, calm: boolean): void {
       count: Math.max(4, Math.round(rate * 0.4)),
       life: [0.45, 0.85],
       from: { shape: 'box', w: 0.28 * slabW, h: 0.78 * slabH, at: [0.06 * slabW, slabY + 0.08 * slabH] },
+      depthOffset: 0.45 * slabH,
       dir: UP,
       spread: 0.85,
       speed: [0.42, 0.92],
@@ -257,6 +290,7 @@ function buildFront(fx: Fx<Param>, calm: boolean): void {
       rate,
       life: [0.45, 1.0],
       from: { shape: 'box', w: 0.34 * slabW, h: 0.82 * slabH, at: [0.06 * slabW, slabY + 0.08 * slabH] },
+      depthOffset: 0.48 * slabH,
       dir: UP,
       spread: 0.8,
       speed: [0.35, 0.85],
@@ -279,6 +313,7 @@ function buildFront(fx: Fx<Param>, calm: boolean): void {
       count: Math.max(4, Math.round(rate * 0.35)),
       life: [0.16, 0.24],
       from: { shape: 'box', w: 0.3 * slabW, h: 0.72 * slabH, at: [0.06 * slabW, slabY + 0.12 * slabH] },
+      depthOffset: 0.45 * slabH,
       dir: UP,
       spread: 0.9,
       speed: [1.0, 1.85],

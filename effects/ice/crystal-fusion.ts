@@ -1,5 +1,5 @@
 import { defineEffect, fall } from '../../core/index.ts';
-import { frostSeal, frostSpines } from '../../shapes/crystal-fusion.ts';
+import { frostSeal, frostSpines, heartCrystal } from '../../shapes/crystal-fusion.ts';
 
 function smooth(t: number) {
   const v = Math.min(1, Math.max(0, t));
@@ -50,7 +50,9 @@ export default defineEffect({
     const grow = (t: number) => smooth((t - join) / 0.23);
     const rotation = Math.PI / 6;
     fx.shape(frostSpines, {
-      name: 'prisms', dur, rot: rotation, size: u => r * settle(u * dur),
+      name: 'prisms', dur, rot: rotation, space: 'ground',
+      pos: u => [0, 0, 0.06 + 0.34 * (1 - travel(u * dur))],
+      size: u => r * settle(u * dur),
       color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.24,
       p: {
         gap: u => 0.68 - 0.36 * travel(u * dur) + 0.055 * grow(u * dur),
@@ -60,20 +62,31 @@ export default defineEffect({
         shine: u => 1.5 - 3 * travel(u * dur) + 3.1 * smooth((u * dur - join) / 0.46),
       },
     });
+    const jointAt = join - 0.08;
+    const jointDur = dur - jointAt;
+    const jointSize = (u: number) => {
+      const t = u * jointDur;
+      return r * heart * smooth(t / 0.18) * settle(t + jointAt);
+    };
+    fx.mesh({
+      name: 'joint', at: jointAt, dur: jointDur, rot: rotation, variation: 0,
+      size: u => jointSize(u) * 0.9,
+      geometry: heartCrystal,
+      color: 'primary', color2: 'secondary', color3: 'core', rim: 0.45, emissive: 0.12, fallback: 'none',
+    });
     fx.shape(frostSeal, {
-      name: 'joint', at: join - 0.08, dur: dur - join + 0.08, rot: rotation,
-      size: u => {
-        const t = u * (dur - join + 0.08);
-        return r * heart * smooth(t / 0.18) * settle(t + join - 0.08);
-      },
-      color: 'primary', color2: 'secondary', color3: 'core', glow: 0.4,
+      name: 'joint', at: jointAt, dur: jointDur, rot: rotation, space: 'ground',
+      pos: u => [0, 0, 0.08 + 0.1 * smooth((u * jointDur) / 0.18)],
+      size: jointSize,
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
       p: { cut: u => 0.43 + 0.19 * smooth(u * 3) },
     });
     fx.sprites({
-      name: 'rime', at: join, sprite: 'shard', count: Math.round(count * fx.intensity),
+      name: 'rime', at: join, sprite: 'shard', space: 'ground', count: Math.round(count * fx.intensity),
       from: { shape: 'ring', r: r * heart * 0.92 }, life: [0.28, 0.5], emit: 0.045,
       speed: [r * scatter * 1.7, r * scatter * 3.1], drag: 3.6, gravity: r * 1.35,
       size: [r * 0.022, r * 0.044], aspect: [1.2, 2.2], sizeOver: fall(0.28),
+      depthOffset: p => 0.08 + (0.45 + 0.85 * p.r[3]) * 4 * p.u * (1 - p.u),
       color: ['core', 'accent', 'primary'], glow: 0.65,
     });
     fx.signal('fused', join);

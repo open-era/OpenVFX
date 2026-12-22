@@ -37,12 +37,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const stoolY = baseLineY - 0.13 * stoolQuad;
   const groundY = stoolY - 0.34 * stoolQuad;
 
-  // 1. Foreshortened root-wake ripple pulsing cleanly outward around the mossy coppice stool base.
+  // 1. Ground-hugging root-wake ripple pulsing cleanly outward around the mossy coppice stool base.
   fx.shape(ring, {
     name: 'rootWake',
+    facing: 'floor',
     at: 0.02,
     dur: calm ? 0.34 : 0.37,
-    pos: [0, groundY + 0.04 * stoolQuad],
+    pos: [0, groundY + 0.04 * stoolQuad, 0],
     size: [stoolW * 1.32, stoolW * 0.44],
     color: 'accent',
     color2: 'secondary',
@@ -57,45 +58,51 @@ function make(fx: Fx<Params>, calm: boolean): void {
     },
   });
 
-  // 2. Rising and gracefully bending willow withy shoots climbing in a staggered loose ring with narrow tip leaves.
-  fx.shape(willowShoots, {
-    name: 'withyShoots',
-    at: 0.02,
-    dur: calm ? 0.78 : 0.82,
-    pos: [0, shootCenterY],
-    size: shootQuad,
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: soft ? 0.34 : 0,
-    alpha: flat ? 1 : keys([0, 0.25], [0.08, 1], [0.80, 1], [0.98, 0]),
-    p: {
-      progress: calm ? ramp(0.05, 0.98, ease.inOut) : ramp(0.02, 1, ease.inOut),
-      count: shoots,
-      bend: calm ? bend * 0.65 : bend,
-      riseSpeed: rSpeed,
-      spread: stoolW,
-      open: keys([0, 0.3], [0.08, 1], [0.82, 1], [0.96, 0]),
-    },
-  });
+  // 2. Crossed upright willow shoot fans rising in 3D space around the stool ring.
+  for (const [facing, gMult] of [['upright', 1], [[1, 0, 0], 0]] as const) {
+    fx.shape(willowShoots, {
+      name: 'withyShoots',
+      facing: facing as 'upright' | [number, number, number],
+      at: 0.02,
+      dur: calm ? 0.78 : 0.82,
+      pos: [0, shootCenterY],
+      size: shootQuad,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: soft ? 0.34 * gMult : 0,
+      alpha: flat ? 1 : keys([0, 0.25], [0.08, 1], [0.80, 1], [0.98, 0]),
+      p: {
+        progress: calm ? ramp(0.05, 0.98, ease.inOut) : ramp(0.02, 1, ease.inOut),
+        count: shoots,
+        bend: calm ? bend * 0.65 : bend,
+        riseSpeed: rSpeed,
+        spread: stoolW,
+        open: keys([0, 0.3], [0.08, 1], [0.82, 1], [0.96, 0]),
+      },
+    });
+  }
 
-  // 3. Gnarled cut willow coppice stool stump with flared roots and waking cambium sap ring.
-  fx.shape(willowCoppiceStool, {
-    name: 'coppiceStool',
-    at: 0,
-    dur: calm ? 0.82 : 0.86,
-    pos: [0, stoolY],
-    size: stoolQuad,
-    color: 'primary',
-    color2: 'secondary',
-    color3: 'accent',
-    glow: soft ? 0.26 : 0,
-    alpha: flat ? 1 : keys([0, 0.3], [0.08, 1], [0.80, 0.95], [0.98, 0]),
-    p: {
-      open: keys([0, 0.25], [0.10, 1], [0.78, 1], [0.95, 0]),
-      glow: keys([0, 0.2], [0.35, 1], [0.76, 0.55], [0.95, 0]),
-    },
-  });
+  // 3. Crossed upright coppice stool stump planes forming a solid gnarled trunk in 3D.
+  for (const [facing, gMult] of [['upright', 1], [[1, 0, 0], 0]] as const) {
+    fx.shape(willowCoppiceStool, {
+      name: 'coppiceStool',
+      facing: facing as 'upright' | [number, number, number],
+      at: 0,
+      dur: calm ? 0.82 : 0.86,
+      pos: [0, stoolY],
+      size: stoolQuad,
+      color: 'primary',
+      color2: 'secondary',
+      color3: 'accent',
+      glow: soft ? 0.26 * gMult : 0,
+      alpha: flat ? 1 : keys([0, 0.3], [0.08, 1], [0.80, 0.95], [0.98, 0]),
+      p: {
+        open: keys([0, 0.25], [0.10, 1], [0.78, 1], [0.95, 0]),
+        glow: keys([0, 0.2], [0.35, 1], [0.76, 0.55], [0.95, 0]),
+      },
+    });
+  }
 
   fx.light({
     name: 'coppiceStool',
@@ -107,16 +114,16 @@ function make(fx: Fx<Params>, calm: boolean): void {
     radius: h * 2.2,
   });
 
-  // 4. Twin rising bast-cord and sap-light spirals winding upward around the climbing willow shoots.
+  // 4. Twin rising 3D bast-cord and sap-light double helices winding around the climbing willow shoots.
   const ribDur = Math.max(0.42, (calm ? 0.56 : 0.62) / Math.sqrt(rSpeed));
   const head = ramp(0, 1, ease.outCubic);
   const tail = keys([0, 0], [0.28, 0], [0.94, 1]);
-  const spiralPath = (phaseOff: number, dirSign: number) => (s: number, u: number): [number, number] => {
+  const spiralPath = (phaseOff: number, dirSign: number) => (s: number, u: number): [number, number, number] => {
     const turns = 1.35 * Math.PI * 2;
     const a = phaseOff + dirSign * s * turns + (calm ? 0 : u * 1.45 * dirSign);
     const r = (0.36 * stoolW + 0.58 * bend * s) * (1 - 0.22 * s * s);
     const y = baseLineY + s * h * 1.24;
-    return [Math.cos(a) * r, y];
+    return [Math.cos(a) * r, y, Math.sin(a) * r];
   };
 
   fx.ribbon({
@@ -164,6 +171,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
         from: [-crownSpan, baseLineY + h * 1.05],
         to: [crownSpan, baseLineY + h * 1.05],
       },
+      flight: {
+        from3d: { shape: 'sphere', at: [0, baseLineY + h * 1.05, 0], r: crownSpan * 0.65 },
+        tilt: 0.35, dragZ: 1.5, flowZ: 0.14,
+      },
       dir: Math.PI / 2,
       spread: 2.5,
       speed: calm ? [0.42, 0.85] : [0.75, 1.55],
@@ -193,6 +204,10 @@ function make(fx: Fx<Params>, calm: boolean): void {
       count: beadN,
       life: [0.20, 0.32],
       from: { shape: 'ring', r: 0.38 * stoolW, at: [0, baseLineY + 0.10] },
+      flight: {
+        from3d: { shape: 'sphere', at: [0, baseLineY + 0.10, 0], r: 0.38 * stoolW },
+        tilt: 0.25, dragZ: 1.1, flowZ: 0.1,
+      },
       dir: Math.PI / 2,
       spread: 1.35,
       speed: calm ? [0.85, 1.55] : [1.35 * rSpeed, 2.55 * rSpeed],

@@ -1,7 +1,8 @@
 import { defineEffect, keys, TAU } from '../../core/index.ts';
+import type { Vec3 } from '../../core/index.ts';
 import { burst, glow } from '../../shapes/basic.ts';
 
-type Point = [number, number];
+type Point = Vec3;
 type Controls = 'span' | 'depth' | 'cells' | 'width' | 'kink' | 'flicker' | 'flare';
 
 // A moving pocket of charge and its weaker return stroke. Only nearby wires peak together.
@@ -47,7 +48,7 @@ export default defineEffect({
     const phase = fx.rand.next();
     const close = { size: flat ? keys([0, 1], [0.29, 0.64], [0.54, 0]) : keys([0, 1], [0.32, 0.55], [0.76, 0]) };
     const rows: Point[][] = [];
-    // Adjacent folds share the exact same anchors. The more distant lip is foreshortened.
+    // Adjacent folds share the exact same 3D anchors, arching into a curved overhead storm canopy.
     for (let r = 0; r < 5; r++) {
       const row: Point[] = [];
       const inset = r % 2;
@@ -55,7 +56,8 @@ export default defineEffect({
         const t = (2 * i + inset) / n - 1;
         const x = span * (t * (1 - 0.032 * (r - 2) ** 2) + (fx.rand.next() - 0.5) * 0.43 / n);
         const y = depth * ((r - 2) * 0.46 + 0.22 * (1 - t * t) + (fx.rand.next() - 0.5) * 0.18);
-        row.push([x, y]);
+        const z = depth * (0.48 * (1 - t * t) - 0.16 * (r - 2) ** 2 + (fx.rand.next() - 0.5) * 0.22);
+        row.push([x, y, z]);
       }
       rows.push(row);
     }
@@ -75,16 +77,19 @@ export default defineEffect({
       const steps = 3;
       const segments = (points.length - 1) * steps;
       const bends = Array.from({ length: segments + 1 }, () => fx.rand.next() * 2 - 1);
+      const bendsZ = Array.from({ length: segments + 1 }, () => fx.rand.next() * 2 - 1);
       const path = (s: number, u: number): Point => {
         const q = s * (points.length - 1);
         const i = Math.min(points.length - 2, Math.floor(q));
         const f = q - i;
-        const [x, y] = points[i]!;
-        const [a, b] = points[i + 1]!;
+        const [x, y, z] = points[i]!;
+        const [a, b, c] = points[i + 1]!;
         const j = Math.round(s * segments);
         const shake = calm ? 0 : 0.52 * Math.sin(TAU * (u * beats + j * 0.37 + offset));
+        const shakeZ = calm ? 0 : 0.48 * Math.cos(TAU * (u * beats + j * 0.29 + offset));
         const d = Math.sin(Math.PI * f) * kink * (bends[j]! + shake);
-        return [x + (a - x) * f - (b - y) * d, y + (b - y) * f + (a - x) * d];
+        const dz = Math.sin(Math.PI * f) * kink * Math.hypot(a - x, b - y) * (bendsZ[j]! + shakeZ);
+        return [x + (a - x) * f - (b - y) * d, y + (b - y) * f + (a - x) * d, z + (c - z) * f + dz];
       };
       const surge = (u: number) => charge(u, offset, beats, calm);
       const band = { path, segments, head: 1, tail: 0,

@@ -33,31 +33,37 @@ export default defineEffect({
     const { radius, spacing, height, stroke, depth, ripple, bob, glints } = fx.p as Record<
       'radius' | 'spacing' | 'height' | 'stroke' | 'depth' | 'ripple' | 'bob' | 'glints', number>;
     const r = radius * Math.sqrt(fx.intensity);
+    const soft = fx.look.edge > 0.2;
     const motion = fx.reduced ? 0.15 : 1;
     const close = { size: keys([0, 1], [0.15, 0.91], [0.72, 0], [1, 0]) };
+    const outerClose = { size: close.size, alpha: keys([0, 1], [0.22, 0]) };
     const phase = fx.rand.angle();
     const colors = ['accent', 'primary', 'secondary'] as const;
     for (let i = 0; i < 3; i++) {
       const middle = i === 1;
       const x = (i - 1) * spacing * r;
+      const symZ = (i - 1) * 0.24 * r;
       const size = r * (middle ? 1 : 0.79);
       const offset = phase + i * 1.86 + fx.rand.next() * 0.4;
       const y = (u: number) => r * (height + (middle ? 0.15 : -0.08) + bob * motion * Math.sin(u * TAU + offset));
       const shine = (u: number) => 0.82 + 0.18 * motion * Math.cos(u * TAU - offset);
       const color = colors[i]!;
       fx.shape(mathMirror, {
-        name: 'reflection', size: [size, size * depth], pos: u => [x, -depth * y(u)], close,
+        name: 'reflection', size: [size, size * depth], pos: u => [x, -depth * y(u), symZ], facing: 'upright', close,
         color, color2: 'secondary', color3: 'primary', glow: 0.36,
         p: { symbol: i, width: stroke, mirror: 1, ripple: ripple * motion, phase: u => TAU * u + offset, shine },
       });
-      fx.shape(mathMirror, {
-        name: 'symbols', size, pos: u => [x, y(u)], close,
-        color, color2: middle ? 'accent' : 'primary', color3: 'core', glow: 0.78,
-        p: { symbol: i, width: stroke, shine },
-      });
+      for (const [dz, a, g] of [[-0.065, 0.36, 0.32], [0, 0.85, 0.62], [0.065, 0.36, 0.32]] as const) {
+        fx.shape(mathMirror, {
+          name: 'symbols', size, pos: u => [x, y(u), symZ + dz * r], facing: 'upright',
+          close: dz === 0 ? close : outerClose, alpha: soft ? a : 1,
+          color, color2: middle ? 'accent' : 'primary', color3: 'core', glow: g,
+          p: { symbol: i, width: stroke, shine },
+        });
+      }
     }
     fx.shape(mathWaterline, {
-      name: 'waterline', close, size: [r * (spacing + 0.65), 0.21 * r],
+      name: 'waterline', pos: [0, 0, 0], facing: 'floor', close, size: [r * (spacing + 0.65), 0.21 * r],
       color: 'secondary', color2: 'accent', color3: 'primary', glow: 0.68,
       p: { count: Math.round(glints), phase: u => TAU * u + phase, motion },
     });

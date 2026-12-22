@@ -1,4 +1,5 @@
 import { defineEffect, keys } from '../../core/index.ts';
+import type { Vec2, Vec3 } from '../../core/index.ts';
 import { amberSapSeal } from '../../shapes/amber-sap-seal.ts';
 
 export default defineEffect({
@@ -13,6 +14,7 @@ export default defineEffect({
   events: ['pickup.health'],
   timing: 'once',
   duration: 1.8,
+  center: [0, 1.35],
   extent: 1.6,
   extentMax: 1.95,
   kind: 'creep',
@@ -48,20 +50,65 @@ export default defineEffect({
       about: 'Green sap knits a young branch with a short straight split.',
       colors: ['#a2ec44', '#30673b', '#ffffa3'], params: { radius: 1.17, bend: 0.45, grain: 6, bubbles: 3 },
     },
+    shellGlue: {
+      about: 'Pale ivory glue oozes slowly from a smooth narrow seam between two shell edges.',
+      colors: ['#fbf5e7', '#e9dcc4', '#d8c3a0'],
+      parts: {
+        sap: { colors: ['#fbf3e2', '#c9b48f', '#ffffff'] },
+        glints: { colors: ['#fff6e0', '#ffffff', '#ffffff'] },
+      },
+      params: { radius: 1.38, gap: 0.075, bend: 0.55, grain: 5, bead: 0.22, flow: 1.07, bubbles: 4 },
+    },
+    sparkGather: {
+      about: 'Bright flecks of gleam and the amber bead are drawn back up the split into one glowing drop.',
+      colors: ['#ffc233', '#8c3d08', '#fff6c4'],
+      parts: {
+        glints: { colors: ['#fffbe0', '#ffe680', '#ffffff'] },
+      },
+      reverse: true,
+      speed: 0.88,
+      glow: 1.7,
+      params: { gap: 0.14, bend: 1.1, bead: 0.22, flow: 1.02, bubbles: 10 },
+    },
   },
   build(fx) {
     const { radius, gap, bend, grain, bead, flow, bubbles } = fx.p;
     const grow = keys([0, 0.24], [0.055, 0.86], [0.115, 1], [0.76, 1], [0.84, 0.84], [0.94, 0]);
     const size = (u: number) => radius * grow(u) * Math.sqrt(fx.intensity);
     const rot = fx.rand.angle() * 0.062 - 0.195;
-    const patch = { size, rot, dur: fx.duration, glow: 0 };
+    // Solid extruded bark slab resting on the floor (z = 0) so oblique views show real wood thickness behind the split.
+    const cosR = Math.cos(rot), sinR = Math.sin(rot);
+    const slabRx = 0.565, slabRy = 0.82, slabMid = 0.87;
+    const outline: Vec2[] = [];
+    const segs = 20;
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      const lx = Math.cos(a) * slabRx;
+      const ly = Math.sin(a) * slabRy;
+      outline.push([lx * cosR - ly * sinR, Math.max(0, slabMid + lx * sinR + ly * cosR)]);
+    }
+    fx.mesh({
+      name: 'bark',
+      geometry: { kind: 'extrude', outline, depth: 0.34, bevel: 0.032 },
+      pos: [0, 0, 0],
+      size,
+      variation: 0,
+      rim: 0.38,
+      emissive: 0.08,
+      color: 'secondary',
+      color2: 'primary',
+      color3: 'accent',
+      fallback: 'none',
+    });
+    const layerPos = (zOff: number) => (u: number): Vec3 => [0, slabMid * size(u), zOff * size(u)];
+    const patch = { size, rot, dur: fx.duration, glow: 0, facing: 'upright' as const };
     const surface = { gap, bend, grain };
     fx.shape(amberSapSeal, {
-      ...patch, name: 'bark', color: 'secondary', color2: 'primary', color3: 'accent',
+      ...patch, pos: layerPos(0.178), name: 'bark', color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...surface, coat: 0 },
     });
     fx.shape(amberSapSeal, {
-      ...patch, name: 'split', color: 'secondary', color2: 'accent', color3: 'primary',
+      ...patch, pos: layerPos(0.195), name: 'split', color: 'secondary', color2: 'accent', color3: 'primary',
       p: { ...surface, coat: 1 },
     });
 
@@ -74,11 +121,11 @@ export default defineEffect({
       polish: (u: number) => 1 + 0.85 * Math.exp(-100 * (progress(u) - 1) ** 2),
     };
     fx.shape(amberSapSeal, {
-      ...patch, name: 'sap', color: fx.recoloured('sap') ? 'primary' : 'gold', color2: 'secondary', color3: 'core',
+      ...patch, pos: layerPos(0.235), name: 'sap', color: fx.recoloured('sap') ? 'primary' : 'gold', color2: 'secondary', color3: 'core',
       p: { ...liquid, coat: 2 },
     });
     fx.shape(amberSapSeal, {
-      ...patch, name: 'glints', color: 'accent', color2: 'core', glow: 0.25,
+      ...patch, pos: layerPos(0.265), name: 'glints', color: 'accent', color2: 'core', glow: 0.25,
       p: { ...liquid, coat: 3 },
     });
     fx.sound('pop', { at: 0.23, pitch: 0.72, volume: 0.35 });

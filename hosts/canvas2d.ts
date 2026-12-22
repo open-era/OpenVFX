@@ -179,7 +179,7 @@ export function createCanvas2dBridge(options: Canvas2dBridgeOptions = {}): Canva
       }
       if (canvas.width < w) canvas.width = w;
       if (canvas.height < h) canvas.height = h;
-      const probe = vfx.needsBackdrop ? inView(backdrop.sample(vfx, ctx.canvas), viewProj, false, w / ctx.canvas.width, h / ctx.canvas.height) : undefined;
+      const probe = vfx.needsBackdrop ? inView(backdrop.sample(vfx, ctx.canvas), viewProj, false, w / Math.max(1, ctx.canvas.width), h / Math.max(1, ctx.canvas.height)) : undefined;
       quality.sample(Math.min(w, h) / ratio);
       const [, lamps] = quality.grant(0, quality.lights);
       const frame = options.quality === undefined ? vfx.frame(undefined, false, { probe }) : vfx.frame(undefined, false, {
@@ -257,7 +257,7 @@ function fallbackBridge(canvas: HTMLCanvasElement, field: ReturnType<typeof crea
       const camera = () => fixed ? new DOMMatrix().scale(w / width, h / height) : ctx.getTransform();
       const measured = vfx.needsBackdrop ? camera() : null;
       const frame = measured
-        ? vfx.frame(undefined, false, { probe: through(backdrop.sample(vfx, ctx.canvas), measured, ctx.canvas.width, ctx.canvas.height) })
+        ? vfx.frame(undefined, false, { probe: through(backdrop.sample(vfx, ctx.canvas), measured, Math.max(1, ctx.canvas.width), Math.max(1, ctx.canvas.height)) })
         : vfx.frame();
       if (!frame.items.length && !(field && frame.lights.length)) return;
       if (canvas.width !== w) canvas.width = w;

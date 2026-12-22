@@ -58,9 +58,10 @@ function build(fx: Fx<Params>, calm: boolean): void {
     // The ring sits at a constant fraction of its own quad (QUAD gives the wave and width room to grow without
     // reaching the quad's edge); the quad itself grows physically with the tier's radius and its lift.
     const QUAD = 1.45;
+    // Each tier is a hoop round the waist: tilted back toward horizontal so the ruffles circle the dancer in depth.
     fx.shape(ruffleTier, {
-      name: 'tiers',
-      pos: (u) => [0, baseY + 0.16 * lift(u)],
+      name: 'tiers', facing: [0, 0.8, 0.6],
+      pos: (u) => [0, baseY + 0.16 * lift(u), 0],
       size: [
         (u) => radius * QUAD * (1 + 0.16 * lift(u)),
         (u) => radius * QUAD * VSQUASH * (1 + 0.16 * lift(u)),
@@ -85,6 +86,7 @@ function build(fx: Fx<Params>, calm: boolean): void {
     fx.sprites({
       name: 'sparkle', sprite: 'flare', rate: fx.p.sparkle * n, life: [0.5, 1], from: { shape: 'ring', r: maxR * 0.95, at: [0, topY - gap * (tiers - 1)] },
       dir: Math.PI / 2, spread: 2.4, speed: [0.1, 0.4], gravity: -0.15, drag: 0.7, size: [0.03, 0.06],
+      depthOffset: p => (p.r[3] - 0.5) * 1.3 * maxR,
       sizeOver: bump(0.3), alphaOver: fade(0.15, 0.5), spin: calm ? 0 : [-2, 2], color: ['core', 'accent'], glow: 1,
       close: { size: keys([0, 1], [0.4, 0]) },
     });

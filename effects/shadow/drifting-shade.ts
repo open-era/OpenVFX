@@ -72,6 +72,11 @@ export default defineEffect({
       about: 'A pair of long broken shadows sweep past each other in a gust.',
       speed: 1.65, params: { count: 2, depth: 0.5, travel: 0.22, curl: 0.11, feather: 0.042 },
     },
+    kickboard: {
+      about: 'A single long board-shaped shadow glides steadily across pool tiles with a crisp dark edge.',
+      colors: ['#1a4763', '#0c2738', '#286785'], speed: 1.45, scale: 1.2,
+      params: { count: 1, depth: 0.48, radius: 0.275, travel: 0.23, feather: 0.035, curl: 0.015, merge: 0.19 },
+    },
   },
   build: fx => drift(fx, false),
   reduced: fx => drift(fx, true),

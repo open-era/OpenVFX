@@ -8,9 +8,11 @@ function strike(fx: Fx<Control>, calm: boolean) {
   const weight = Math.sqrt(fx.intensity);
   const flex = p.flex * (calm ? 0.18 : 1);
   const tilt = fx.rand.range(0.12, 0.24);
+  const zSign = fx.rand.next() < 0.5 ? 1 : -1;
+  const zLean = fx.rand.range(0.38, 0.62) * zSign;
   const taper = (s: number) => Math.sin(Math.PI * s) ** 0.65;
 
-  // The ends overrun the contact point, then the string snaps back in a damped wave.
+  // The ends overrun the contact point around a curved forearm bracer, then the string snaps back in 3D.
   for (const side of [-1, 1]) {
     fx.ribbon({
       name: 'crease', at: 0.015, dur: 0.24, segments: 22,
@@ -18,7 +20,8 @@ function strike(fx: Fx<Control>, calm: boolean) {
         const t = 2 * s - 1;
         const reach = p.dent * (0.26 + 0.74 * ease.outCubic(u));
         const y = t * reach;
-        return [tilt * y + side * reach * (0.46 - 0.38 * t * t), y];
+        const z = 0.24 - 0.62 * reach * t * t + side * 0.14 * reach * (1 - t * t);
+        return [tilt * y + side * reach * (0.46 - 0.38 * t * t), y, z];
       },
       width: ramp(0.14 * weight, 0, ease.in), taper,
       color: ['accent', 'secondary', 'accent'], glow: 0.15,
@@ -30,13 +33,14 @@ function strike(fx: Fx<Control>, calm: boolean) {
       const t = s * 2 - 1;
       const y = t * p.span * (1 - u ** 3);
       const bend = calm ? -1 : Math.sin(15 * u - Math.hypot(t, 0.13) * 2.4) * (0.21 + 0.79 * Math.abs(t));
-      return [tilt * y + flex * (1 - u) ** 2 * bend, y];
+      const z = zLean * y + flex * 0.72 * zSign * (1 - u) ** 2 * bend;
+      return [tilt * y + flex * (1 - u) ** 2 * bend, y, z];
     },
     width: ramp(p.gauge * weight, 0, ease.in), taper,
     color: ['secondary', 'primary', 'core', 'primary', 'secondary'], glow: 0.45,
   });
   fx.shape(burst, {
-    name: 'flash', dur: 0.18,
+    name: 'flash', dur: 0.18, pos: [0, 0, 0.08], facing: [0.28 * zSign, 0.22, 1],
     size: keys([0, 0.45], [0.2, 1], [1, 0]),
     color: 'primary', color2: 'core', glow: 0.78,
     p: { radius: p.flashSize, inner: 0.28, spikes: 6, sharp: 1.8, jitter: 0.3 },
@@ -45,6 +49,7 @@ function strike(fx: Fx<Control>, calm: boolean) {
   fx.sprites({
     name: 'fibres', sprite: 'shard', at: 0.025, emit: 0.045,
     count: p.fibres * fx.intensity, life: [0.2, 0.39],
+    depthOffset: (pt) => (pt.r[3] - 0.5) * (0.45 + 1.55 * pt.u),
     speed: [p.speed * 0.45, p.speed * (calm ? 0.55 : 1)], dir: 2.94, spread: p.spread,
     gravity: 6, drag: 5, size: [0.083, 0.134], aspect: [1.5, 3.2],
     sizeOver: fall(0.36), color: ['accent', 'primary', 'secondary'], glow: 0.38,

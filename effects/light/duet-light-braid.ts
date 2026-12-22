@@ -263,6 +263,31 @@ export default defineEffect({
       glow: 1.15,
       pitch: 1.25,
     },
+    maypoleStreamers: {
+      about: 'Six broad, colorful festival streamers weave a lasting, non-spinning braid upward above a multicolored ground ring for a festive maypole look.',
+      colors: ['#ff4d8d', '#39c8ff', '#8cff5a', '#ffe14d'],
+      params: {
+        stringCount: 6,
+        strandWidth: 2.2,
+        braidHeight: 3.6,
+        braidWidth: 0.42,
+        twists: 4,
+        beadSize: 0.6,
+        crossingSparks: 0,
+        spinTurns: 0,
+      },
+      parts: {
+        anchor: { colors: ['#ffe14d', '#ff4d8d', '#39c8ff'], size: 1.08 },
+        beads: { off: true },
+        sparks: { off: true },
+        light: { off: true },
+        leadStrand: { colors: ['#ff4d8d', '#ffe14d'], size: 1.2 },
+        echoStrand: { colors: ['#39c8ff', '#8cff5a', '#ffe14d'], size: 1.2 },
+      },
+      speed: 0.5,
+      glow: 0.2,
+      volume: 0.55,
+    },
   },
   build(fx) {
     make(fx, false);

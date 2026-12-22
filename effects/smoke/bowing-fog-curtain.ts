@@ -25,6 +25,7 @@ export default defineEffect({
     doorway: { about: 'A narrow high veil yields gently to a passing figure.', params: { width: 0.88, height: 2.56, turbulence: 0.34, bulge: 0.58 }, speed: 0.82 },
     gust: { about: 'A sudden gust drives a deep curl through a ragged wall.', speed: 1.4, params: { crest: 0.27, drift: 1.5, bulge: 1.28, turbulence: 0.9 } },
     seaMist: { about: 'A broad cool bank of sea mist slowly bows and straightens.', colors: ['#7dcad5', '#456781', '#e1fff3'], params: { width: 1.4, height: 1.74, crest: 0.48, drift: 0.4 }, speed: 0.7 },
+    weatherMap: { about: 'A wide low forecast chart bows as one smooth sheet and flattens again.', colors: ['#2f8a63', '#1f4f8f', '#f5ead0'], speed: 0.9, params: { width: 1.42, height: 1.68, bulge: 0.86, crest: 0.44, turbulence: 0.24, drift: 0.3 } },
   },
   build(fx) {
     const { width, height, bulge, crest, turbulence, drift } = fx.p as Record<

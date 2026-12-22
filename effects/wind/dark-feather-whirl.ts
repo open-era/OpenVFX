@@ -95,6 +95,7 @@ export default defineEffect({
     squall: { about: 'A dense, fast column of short feathers for storm winds.', params: { count: 15, turns: 3, length: 0.46, height: 2, flutter: 0.94 } },
     nightWatch: { about: 'Long, slow circling plumes hover in a low ring around a sentry.', params: { turns: 1, height: 0.85, count: 10, length: 0.7, radius: 2.1 }, parts: { gusts: { off: true } } },
     kingfisher: { about: 'Teal and copper feathers spiral in a narrow shaft of air.', colors: ['#128aa6', '#173559', '#ff9f5b'], params: { radius: 1.25, height: 1.94, gustWidth: 0.08 } },
+    silverDescent: { about: 'Silver feathers corkscrew slowly down a narrow column of air.', colors: ['#c4ccd2', '#6b7780', '#e9eff3'], reverse: true, speed: 0.75, params: { count: 7, radius: 1.25, height: 2, length: 0.67, turns: 3, flutter: 0.3, gustWidth: 0.085 } },
   },
   build: buildWhirl(false), reduced: buildWhirl(true),
 });

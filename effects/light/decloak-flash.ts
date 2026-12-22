@@ -44,28 +44,41 @@ export default defineEffect({
     const p = { phase, hem, stance, rim, reach, exit };
     const flash = radius * k * (calm ? 0.56 : 1);
     fx.shape(burst, {
-      name: 'rays', at: at - 0.04, dur: reveal + 0.2, pos: [0, clasp * 0.66],
+      name: 'rays', at: at - 0.04, dur: reveal + 0.2, facing: 'upright', pos: [0, clasp * 0.66, -0.32],
       size: [u => flash * ease.outCubic(clamp01(5*u)) * (1-u*u), u => flash * 0.7 * (1-u*u)],
       rot: phase * 0.13, color: 'accent', color2: 'primary', glow: 0.45,
       p: { spikes: 13, sharp: 2.4, inner: u => 0.43 * (1-u), jitter: 0.35 },
     });
+    for (let i = 5; i >= 0; i--) {
+      fx.shape(brokenCloak, {
+        name: 'figure', facing: 'upright', pos: [0, 0, -0.04 - i * 0.028], size, dur,
+        color: 'secondary', color2: i > 0 ? 'secondary' : 'accent', color3: i > 0 ? 'secondary' : 'primary', glow: 0,
+        alpha: u => open(u) <= 0 || exit(u) >= 1 ? 0 : fx.look.solid > 0 ? 1 : 1 - exit(u), p,
+      });
+    }
+    const cloakSpec = {
+      name: 'cloak', size, dur, color: 'secondary' as const, color2: 'primary' as const, color3: 'accent' as const, glow: 0,
+      alpha: (u: number) => open(u) >= 1 ? 0 : 1,
+    };
+    const cloakP = { ...p, cloth: 1, drift: (u: number) => (calm ? 0.02 : 0.14) * ease.smooth(open(u)) };
     fx.shape(brokenCloak, {
-      name: 'figure', size, dur, color: 'secondary', color2: 'accent', color3: 'primary', glow: 0,
-      alpha: u => open(u) <= 0 || exit(u) >= 1 ? 0 : fx.look.solid > 0 ? 1 : 1 - exit(u), p,
+      ...cloakSpec, facing: [-0.42, 0.04, 0.9],
+      pos: u => [0, 0, 0.08 + 0.22 * open(u)],
+      p: { ...cloakP, side: -1 },
     });
     fx.shape(brokenCloak, {
-      name: 'cloak', size, dur, color: 'secondary', color2: 'primary', color3: 'accent', glow: 0,
-      alpha: u => open(u) >= 1 ? 0 : 1,
-      p: { ...p, cloth: 1, drift: u => (calm ? 0.02 : 0.14) * ease.smooth(open(u)) },
+      ...cloakSpec, facing: [0.42, 0.04, 0.9],
+      pos: u => [0, 0, 0.08 + 0.22 * open(u)],
+      p: { ...cloakP, side: 1 },
     });
     // A hot diamond expands from the clasp, then stretches into a hairline.
     const pulse = (u: number) => flash * (1 - u*u);
     fx.shape(glow, {
-      name: 'flash', at, dur: 0.32, pos: [0, clasp], size: u => pulse(u) * 0.72,
+      name: 'flash', at, dur: 0.32, pos: [0, clasp, 0.22], size: u => pulse(u) * 0.72,
       color: 'primary', color2: 'core', glow: 1, alpha: u => 0.88 * (1-u),
     });
     fx.shape(burst, {
-      name: 'flash', at, dur: 0.24, pos: [0, clasp],
+      name: 'flash', at, dur: 0.24, pos: [0, clasp, 0.22],
       size: [u => pulse(u) * (0.46 + u), u => pulse(u) * 0.39 * (1-u)],
       color: 'primary', color2: 'core', glow: 0.86,
       p: { spikes: 4, sharp: 2, jitter: 0, inner: 0.42 },
@@ -80,6 +93,7 @@ export default defineEffect({
         dir: side === 1 ? 0 : Math.PI, spread: 1.95, gravity: 2.3,
         size: [0.029 * size, 0.059 * size], aspect: [1.1, 2.1], spin: [-6, 6], sizeOver: u => 1 - u*u,
         color: ['accent', 'primary', 'secondary'], glow: 0.5,
+        depthOffset: pt => (pt.r[3] - 0.5) * 1.15 * (0.25 + pt.u) + 0.08,
       });
     }
     fx.signal('revealed', at + reveal * 0.66);

@@ -60,16 +60,33 @@ export default defineEffect({
       color: weatherGold, color2: 'secondary', color3: 'accent', glow: 0.16,
       p: { breadth, rows: count, seed, wear, progress, sweep: fx.reduced ? 0 : 1, foxing, span: GROUND_SPAN },
     });
-    const common = { dur: duration, pos: (u: number): [number, number] => [0, stand(u)], size: (u: number) => radius * envelope(u), rot, glow: 0 };
+    // The painted sheet is an upright card standing a little in front of a thin solid page with a raised dog-ear.
+    // A solid mesh is drawn in flat hosts as seen from 30 degrees above, so its centre sits `inset` behind the
+    // card's: both project to the same 2D centre, and the card's x/y stay exactly as they were.
+    const scale = (u: number) => radius * envelope(u);
+    const inset = 2 - Math.sqrt(3);
+    const face = (z: number) => (u: number): [number, number, number] => [0, stand(u), z * scale(u) - inset * stand(u)];
+    const common = { dur: duration, size: scale, rot, glow: 0, facing: 'upright' } as const;
+    const paper = { name: 'paper', dur: duration, size: scale, tilt: -rot,
+      pos: (u: number): [number, number, number] => [0, inset * stand(u), stand(u)],
+      color: 'primary', color2: 'secondary', color3: 'accent', emissive: 0.04, variation: 0, fallback: 'none' } as const;
+    // The irregular outer fibres are drawn beyond the solid interior so nicks remain open.
+    const margin = 0.045 + wear * 0.1;
+    const w = breadth - margin, h = 0.9 - margin;
+    fx.mesh({ ...paper, geometry: { kind: 'extrude', depth: 0.022,
+      outline: [[-w, -h], [w, -h], [w, h - fold], [w - fold, h], [-w, h]] } });
+    const x = breadth - fold, y = 0.9 - fold;
+    fx.mesh({ ...paper, color: 'secondary', color2: 'primary', geometry: { kind: 'extrude', depth: 0.14 * fold, bevel: 0.012 * fold,
+      outline: [[x, y], [x + 0.8 * fold, y], [x, y + 0.8 * fold]] } });
     const page = { breadth, rows: count, seed, wear, fold, progress, sweep: fx.reduced ? 0 : 1 };
     const dyed = fx.recoloured('paper');
-    fx.shape(leaf, { ...common, name: 'paper', color: dyed ? 'accent' : 'core', color2: 'primary', color3: dyed ? 'core' : 'accent', p: page });
-    fx.shape(patina, { ...common, name: 'weathering', color: fx.recoloured('weathering') ? 'primary' : 'gold',
+    fx.shape(leaf, { ...common, pos: face(0.012), name: 'paper', color: dyed ? 'accent' : 'core', color2: 'primary', color3: dyed ? 'core' : 'accent', p: page });
+    fx.shape(patina, { ...common, pos: face(0.013), name: 'weathering', color: fx.recoloured('weathering') ? 'primary' : 'gold',
       color2: 'secondary', color3: 'accent', p: page });
-    fx.shape(mildew, { ...common, name: 'stains', color: 'secondary', color2: fx.recoloured('stains') ? 'primary' : 'gold',
+    fx.shape(mildew, { ...common, pos: face(0.014), name: 'stains', color: 'secondary', color2: fx.recoloured('stains') ? 'primary' : 'gold',
       p: { ...page, foxing, tinted: fx.recoloured('stains') ? 1 : 0 } });
     const tinted = fx.recoloured('writing');
-    fx.shape(penmanship, { ...common, name: 'writing', color: 'secondary', color2: 'primary', color3: 'accent',
+    fx.shape(penmanship, { ...common, pos: face(0.015), name: 'writing', color: 'secondary', color2: 'primary', color3: 'accent',
       p: { ...page, nib, tinted: tinted ? 1 : 0 } });
     // Loose dry fibres and rust foxing specks lift off the ageing sheet into the air across its depth, settling with
     // the scene's gravity and drifting with its wind.

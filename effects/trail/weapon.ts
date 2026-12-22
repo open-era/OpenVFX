@@ -1,5 +1,5 @@
 import { clamp01, defineEffect, ease, fade, keys, TAU } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { burst, glow } from '../../shapes/basic.ts';
 
 type Params = 'length' | 'width' | 'minSpeed' | 'edge' | 'sparks' | 'tipGlow' | 'wake' | 'swingReach';
@@ -43,13 +43,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
    * through two wide sweeping arcs (up to ~16 u/s), then briefly pauses around t = 0.55 s so the swoosh vanishes.
    */
   const omega = TAU / DURATION;
-  const flourishPos = (age: number): Vec2 => {
+  const flourishPos = (age: number): Vec3 => {
     const theta = (age + PHASE_SHIFT) * omega;
     // Asymmetric smooth speed warp: slow pause (0.24x) at theta = 0 (t = 0.55 s), fast (1.25..1.45x) across the arcs.
     const phi = theta - 0.46 * Math.sin(theta) - 0.15 * Math.sin(2 * theta);
     const lx = rx * Math.cos(phi) * flip;
     const ly = ry * Math.sin(2 * phi) * 0.72;
-    return [lx * cosT - ly * sinT, FLOURISH_Y + lx * sinT + ly * cosT];
+    const lz = reach * 0.68 * Math.sin(phi) * flip;
+    return [lx * cosT - ly * sinT, FLOURISH_Y + lx * sinT + ly * cosT, lz];
   };
 
   /** Analytic tip speed in effect units per second along the built-in flourish. */
@@ -222,6 +223,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         color: ['core', 'primary', 'secondary'],
         glow: 1,
         world: true,
+        depthOffset: (p) => (p.r[3] - 0.5) * 0.6 * p.u,
         close: sparkClose,
       });
     }

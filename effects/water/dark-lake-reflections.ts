@@ -370,6 +370,26 @@ export default defineEffect({
         dimGlints: { off: true },
       },
     },
+    stillMirror: {
+      about: 'Mirrored cliffs stand sharp in still dark water while one slow ripple breaks their reflection.',
+      colors: ['#6fa3db', '#1d375e', '#dcf0ff'],
+      speed: 0.42,
+      glow: 1.2,
+      params: {
+        lakeWidth: 2.45,
+        lakeHeight: 1.65,
+        blur: 0.15,
+        darkness: 0.56,
+        waveAmp: 0.08,
+        waveFreq: 1,
+        glitter: 0.1,
+        mist: 0,
+      },
+      parts: {
+        lakeMist: { off: true },
+        dimGlints: { off: true },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

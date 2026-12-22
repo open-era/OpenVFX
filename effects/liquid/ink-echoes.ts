@@ -45,7 +45,11 @@ export default defineEffect({
       const at = t * cadence;
       const dur = 1.8 + 0.22*t - at;
       const x = span * t;
-      const pos: [number, number] = [x, x * slope + t * fx.rand.range(-0.075, 0.075)];
+      const y = x * slope + t * fx.rand.range(-0.075, 0.075);
+      // Step each successive dry transfer back in depth so the echoes recede in 3D space.
+      const z = -t * 1.1 * k;
+      const pos: [number, number, number] = [x, y, z];
+      const spatterPos: [number, number, number] = [x, y, z + 0.06];
       // A narrow brush face keeps densely packed transfers individually legible.
       const height = radius * k * (1 - 0.13*t);
       const size: [number, number] = [height * Math.min(1, 1.36 * span / total), height];
@@ -59,11 +63,11 @@ export default defineEffect({
         ? (u: number) => 1 - ease.smooth(Math.max(0, (u - 0.79) / 0.21))
         : (u: number) => 0.78 * wet * (1 - ease.smooth(u));
       fx.shape(inkTransfer, {
-        name: i === 0 ? 'imprint' : 'echoes', at, dur, pos, rot, size, alpha, glow: 0,
+        name: i === 0 ? 'imprint' : 'echoes', at, dur, pos, facing: 'upright', rot, size, alpha, glow: 0,
         color: 'primary', color2: 'secondary', color3: 'accent', p: { salt, grain, pressure, dry },
       });
       fx.shape(inkTransfer, {
-        name: 'spatter', at: at + 0.028, dur: dur * 0.86, pos, rot, size, alpha, glow: 0,
+        name: 'spatter', at: at + 0.028, dur: dur * 0.86, pos: spatterPos, facing: 'upright', rot, size, alpha, glow: 0,
         color: 'accent', color2: 'primary', color3: 'secondary', p: { salt, grain, dry, flecks: 1 },
       });
     }

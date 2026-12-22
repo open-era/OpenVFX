@@ -134,6 +134,13 @@ export default defineEffect({
       params: { span: 1.72, height: 1.22, locks: 10, patchSize: 0.7, slide: 0.8, slant: 0.4, halo: 1.35, motes: 12 },
       speed: 0.85,
     },
+    reptileSunspot: {
+      about: 'A clean oval sunspot with broad ridged bands glides over bare scaly skin, with the fur coat switched off.',
+      colors: ['#ffc84a', '#3f5b2e', '#e6e2a0', '#fff8d8'],
+      params: { locks: 12, slant: 0.08, dapple: 0.22, patchSize: 0.44, slide: 0.72, halo: 0.5, motes: 5 },
+      parts: { coat: { off: true } },
+      speed: 0.9,
+    },
   },
   build(fx) { make(fx, false); },
   reduced(fx) { make(fx, true); },

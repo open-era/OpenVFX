@@ -51,9 +51,10 @@ export default defineEffect({
       const dx = Math.sin(angle), dy = Math.cos(angle);
       const level = (u: number) => growth(u * 1.65 - offset, beats, growTime - offset) * close(u);
       const broad = (u: number) => Math.pow(level(u), 0.72);
+      const dz = side === 0 ? 0 : -side * 0.28;
       fx.shape(glassStepCut, {
         name: side === 0 ? 'jewel' : 'shoots', dur: 1.65,
-        pos: u => [dx * h * level(u), dy * h * level(u)], rot: -angle,
+        pos: u => [dx * h * level(u), dy * h * level(u), dz * h * level(u)], rot: -angle, facing: 'upright',
         size: [u => w * broad(u), u => h * level(u)],
         color: side === 0 ? 'primary' : 'accent', color2: 'secondary', color3: side === 0 ? 'accent' : 'primary',
         p: { bevel, phase, glass, sweep: u => (u*1.65 - growTime)*3.4 - 0.25 },
@@ -61,12 +62,12 @@ export default defineEffect({
       const at = growTime * 0.88 + (side === 0 ? 0.19 : side < 0 ? 0 : 0.09);
       const length = glintSize * k * (side === 0 ? 1 : 0.74);
       reflections.push(() => fx.shape(gemCatchlight, {
-        name: 'glints', at, dur: 0.32, color: 'core', glow: 0.76,
+        name: 'glints', at, dur: 0.32, color: 'core', glow: 0.76, facing: 'upright',
         size: keys([0, 0], [0.29, length], [0.52, length*0.72], [1, 0]),
         pos: u => {
           const t = (at + u*0.32)/1.65;
           const y = h * 1.61 * level(t), x = w * (side || -1) * 0.49 * broad(t);
-          return [dx*y + dy*x, dy*y - dx*x];
+          return [dx*y + dy*x, dy*y - dx*x, dz * h * level(t) + 0.03];
         },
       }));
     }
@@ -78,7 +79,7 @@ export default defineEffect({
     const k = Math.sqrt(fx.intensity);
     const level = keys([0, 0], [0.3, 0.86], [0.65, 1], [0.94, 0], [1, 0]);
     fx.shape(glassStepCut, {
-      name: 'jewel', dur: 1.65, pos: u => [0, height*k*0.5*level(u)],
+      name: 'jewel', dur: 1.65, pos: u => [0, height*k*0.5*level(u), 0], facing: 'upright',
       size: [u => width*k*level(u), u => height*k*0.5*level(u)],
       color: 'primary', color2: 'secondary', color3: 'accent',
       p: { bevel, phase: fx.rand.next()*0.3, glass: fx.look.solid > 0 ? 0 : 1, sweep: 0.35 },

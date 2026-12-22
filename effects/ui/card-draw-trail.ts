@@ -1,5 +1,5 @@
 import { defineEffect, ease, keys } from '../../core/index.ts';
-import type { Fx, Vec2 } from '../../core/index.ts';
+import type { Fx, Vec3 } from '../../core/index.ts';
 import { drawCard } from '../../shapes/ui-card-draw-trail.ts';
 
 const duration = 1.2;
@@ -14,7 +14,7 @@ function build(fx: Fx) {
   const distance = reach * (calm ? 0.69 : 1);
   const arrival = 0.12 + flight;
   const lift = (s: number) => 4 * s * (1 - s);
-  const path = (s: number): Vec2 => [distance * s, height * lift(s) + 0.24 * s];
+  const path = (s: number): Vec3 => [distance * s, height * lift(s) + 0.24 * s, (calm ? 0.14 : 0.42) * lift(s) + 0.18 * s];
   const progress = (u: number) => {
     const t = unit((duration * u - 0.12) / flight);
     return t * t * (3 - 2 * t);
@@ -34,9 +34,9 @@ function build(fx: Fx) {
       name: lane === 0 ? 'trail' : 'threads', dur: end, segments: 28,
       path: (t, u) => {
         const s = tail(u) + (head(u) - tail(u)) * t;
-        const [x, y] = path(s);
+        const [x, y, z] = path(s);
         const spread = (0.66 + 0.29 * t) * (1 - ease.inOut(unit((t - 0.67) / 0.33)));
-        return [x, y + lane * width * spread * (0.55 + 0.45 * lift(s))];
+        return [x, y + lane * width * spread * (0.55 + 0.45 * lift(s)), z + lane * width * 0.35 * spread];
       },
       width: u => width * (lane === 0 ? 1 : 0.17) * Math.sqrt(Math.max(0, head(u) - tail(u))) * 1.55,
       taper: s => Math.sqrt(s), color: lane === 0 ? ['secondary', 'primary', 'core'] : lane < 0 ? 'accent' : 'core',
@@ -47,8 +47,8 @@ function build(fx: Fx) {
   // The exposed edges compress with the deck rather than being left behind.
   for (let i = 3; i >= 0; i--) {
     fx.shape(drawCard, {
-      glow: 0, name: 'deck', dur: duration, size: pile, rot: slant,
-      pos: u => [-0.46 * i * depth * pile(u), -i * depth * pile(u)],
+      glow: 0, name: 'deck', dur: duration, size: pile, rot: slant, facing: 'upright',
+      pos: u => [-0.46 * i * depth * pile(u), -i * depth * pile(u), -i * depth * 0.9 * pile(u)],
       color: i % 2 === 0 ? 'secondary' : 'primary', color2: 'primary', color3: 'accent',
       p: { detail: i === 0 ? 1 : 0 },
     });
@@ -58,12 +58,13 @@ function build(fx: Fx) {
   const flecks = Math.max(1, Math.round(count * fx.intensity));
   for (let i = 0; i < flecks; i++) {
     const t = 0.21 + 0.6 * (i + fx.rand.next()) / flecks;
-    const [x, y] = path(t * t * (3 - 2 * t));
+    const [x, y, z] = path(t * t * (3 - 2 * t));
     const side = i % 2 ? -1 : 1;
     const r = size * (0.088 + 0.085 * fx.rand.next());
     fx.sprites({
       name: 'glints', sprite: 'flare', count: 1, at: 0.12 + flight * t,
       from: { shape: 'point', at: [x, y + side * width * (0.64 + fx.rand.next() * 0.65)] },
+      depthOffset: p => z + side * width * 0.35 + (p.r[3]! - 0.5) * width * 0.55,
       life: [0.18, 0.29], speed: calm ? 0.1 : [0.35, 0.82], dir: Math.PI - side * 0.6, spread: 0.4,
       gravity: 1.4, size: r, sizeOver: keys([0, 0.2], [0.25, 1], [1, 0]),
       color: ['core', 'accent', 'primary'], glow: 0.6,
@@ -73,7 +74,7 @@ function build(fx: Fx) {
   const scale = (u: number) => size * enter(u) * leave(u) * (1 + 0.15 * progress(u));
   const turn = (u: number) => calm ? 1 : unit((progress(u) - 0.26) / 0.55);
   fx.shape(drawCard, {
-    glow: 0, name: 'card', dur: duration, pos: u => path(progress(u)),
+    glow: 0, name: 'card', dur: duration, pos: u => path(progress(u)), facing: 'upright',
     rot: u => slant * (1 - progress(u)) - bank * (calm ? 0.08 : 0.28 * progress(u) + lift(progress(u))),
     size: [u => scale(u) * (0.1 + 0.9 * Math.abs(Math.cos(Math.PI * turn(u)))), scale],
     color: 'secondary', color2: 'primary', color3: 'accent',

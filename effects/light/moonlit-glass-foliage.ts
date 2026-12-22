@@ -10,12 +10,12 @@ function foliage(fx: Fx<LeafParam>, calm: boolean) {
   const phase = fx.rand.angle();
   const cycle = (u: number) => phase + TAU * u;
   fx.shape(moonRim, {
-    name: 'moon', size: radius * k, pos: [0, 0.24 * k],
+    name: 'moon', size: radius * k, pos: [0, 0.24 * k, -0.52 * k], facing: 'upright',
     color: 'primary', color2: 'secondary', color3: 'core', glow: 0.55,
     p: { phase: cycle, width: 1.5 * rim }, close,
   });
 
-  // Pivot the blades about a common root, working from the back of the fan forward.
+  // Fan the blades forward into a 3D lotus cup in front of the lunar rim, pivoting from a common root.
   const pairs = Math.round(count);
   for (let i = 0; i <= pairs * 2; i++) {
     const side = i % 2 ? -1 : 1;
@@ -23,23 +23,29 @@ function foliage(fx: Fx<LeafParam>, calm: boolean) {
     const base = side * rank * spread + fx.rand.range(-0.07, 0.07);
     const height = length * k * (1 - rank * 0.39) * fx.rand.range(0.92, 1.05);
     const angle = (u: number) => base + sway * (calm ? 0.12 : 1) * Math.sin(cycle(u) + i * 0.78);
+    const fxn = rank === 0 ? 0 : side * rank * 0.46;
+    const fyn = 0.14 * rank;
+    const fzn = Math.sqrt(Math.max(0.1, 1 - fxn * fxn - fyn * fyn));
+    const facing = rank === 0 ? 'upright' as const : [fxn, fyn, fzn] as [number, number, number];
+    const zBase = (rank === 0 ? 0.04 : 0.06 + 0.14 * rank) * k;
     const leaf = {
       size: [height, height * 0.86 / 0.76] as const,
       rot: angle,
-      pos: (u: number) => [
-        -0.86 * height * Math.sin(angle(u)), 0.86 * height * Math.cos(angle(u)) - 0.65 * k,
-      ] as const,
+      facing,
       close: { size: keys([0, 1], [0.23, 0.8], [0.51, 0], [1, 0]) },
     };
     const p = {
       width, bow: side * fx.rand.range(0.055, 0.19), rim, side,
       phase: (u: number) => cycle(u) + i * 0.46,
     };
+    const posAt = (zOff: number) => (u: number) => [
+      -0.86 * height * Math.sin(angle(u)), 0.86 * height * Math.cos(angle(u)) - 0.65 * k, zBase + zOff * k,
+    ] as const;
     fx.shape(moonLeaf, {
-      ...leaf, name: 'glass', color: 'primary', color2: 'secondary', color3: 'accent', p,
+      ...leaf, pos: posAt(0), name: 'glass', color: 'primary', color2: 'secondary', color3: 'accent', p,
     });
     fx.shape(moonLeaf, {
-      ...leaf, name: 'rim', color: i % 2 ? 'secondary' : 'primary', color2: 'accent', color3: 'core',
+      ...leaf, pos: posAt(0.025), name: 'rim', color: i % 2 ? 'secondary' : 'primary', color2: 'accent', color3: 'core',
       glow: 0.38, p: { ...p, edgeOnly: 1 },
     });
   }

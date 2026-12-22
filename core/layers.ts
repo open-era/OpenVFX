@@ -445,11 +445,12 @@ function spritesLayer(spec: SpritesSpec, def: EffectDef, look: Look, index: numb
           g = (age - d) / drag;
         }
         if (spread === 'cloud') {
-          // An emitted point has no depth until it moves. Bound scattered particles to their parent artwork.
-          const width = from.shape === 'box' ? from.w * .16 : 'r' in from ? from.r * .35 : 0;
+          // Keep impact births on their exact arc or line. Only a shallow velocity leaves the edge.
+          const edge = from.shape === 'arc' || from.shape === 'line';
+          const width = from.shape === 'box' ? from.w * .16 : from.shape === 'disc' || from.shape === 'ring' ? from.r * .35 : 0;
           const h = 2 * pr[3] - 1;
           startZ = h * Math.min(width, def.extent * .16);
-          launchZ = h * Math.min(Math.abs(speed) * .24, def.extent * .14 / life);
+          launchZ = h * Math.min(Math.abs(speed) * .24, def.extent * .14 / life) * (edge ? .5 : 1);
           z = startZ + launchZ * d;
         } else if (spread === 'burst') {
           const r = from.shape === 'disc' || from.shape === 'ring' ? from.r : 0;

@@ -17,6 +17,7 @@ export const boardingStub = defineShape({
     seamX: 0.16,
     cardW: 0.66,
     cardH: 0.39,
+    side: 0,
   },
   glsl: `float sdRoundedBox(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + vec2(r);
@@ -80,13 +81,17 @@ vec4 shape(vec2 uv) {
   float dRight = sdHalfCard(pRight, p_seamX, p_cardW, p_cardH, p_seamX, nDots);
 
   // When un-torn below the active tear front, softly hide the tiny wedge overlap cleanly via min.
-  float d = min(dLeft, dRight);
+  float showL = step(p_side, 0.5);
+  float showR = step(-0.5, p_side);
+  float dL = mix(10.0, dLeft, showL);
+  float dR = mix(10.0, dRight, showR);
+  float d = min(dL, dR);
   float a = fill(d);
   if (EDGE > 0.2) {
     a = max(a, EDGE * 0.22 * halo(max(d, 0.0), 0.05));
   }
 
-  float rightPick = step(dRight, dLeft);
+  float rightPick = step(dR, dL);
   vec3 colLeft = shadeCard(pLeft, p_cardH, p_seamX, c0, c1, c2, 0.0);
   vec3 colRight = shadeCard(pRight, p_cardH, p_seamX, c0, c1, c2, 1.0);
   vec3 col = mix(colLeft, colRight, rightPick);

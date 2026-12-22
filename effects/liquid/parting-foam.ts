@@ -31,6 +31,8 @@ export default defineEffect({
     simmer: { about: 'A slow narrow parting with a few bubbles for a gentle simmer.', speed: 0.74, params: { gap: 0.23, heat: 0.5, count: 6, grain: 8 } },
     acid: { about: 'A crooked lime channel seethes with blisters in a corrosive pool.', colors: ['#90ec43', '#14534b', '#ecff89'], params: { curl: 0.12, heat: 1.5, count: 18, gap: 0.48 } },
     caramel: { about: 'Thick amber syrup heaves into coarse bubbles as the sugar cooks.', colors: ['#f79834', '#802632', '#ffdb87'], params: { grain: 3.7, blister: 0.21, count: 8, heat: 0.64 } },
+    skimmer: { about: 'Rim-lit pale froth streams down a narrow glowing channel between dark banks like foam escaping a pool skimmer.', colors: { primary: '#1ea7bd', secondary: '#073a4a', accent: '#d4fcff', core: '#ffffff' }, glow: 1.25, speed: 1.2, params: { gap: 0.23, curl: 0.105, heat: 1.55, count: 16, blister: 0.115, grain: 6.8 }, parts: { foam: { glow: 1.15 }, bubbles: { glow: 1.4 }, liquid: { glow: 1.2 } } },
+    broth: { about: 'A slowly simmering dark brown broth grows darker as its pale froth parts, then closes over the deep liquid again.', colors: { primary: '#b97a38', secondary: '#1a0b05', accent: '#ffe9bd', core: '#fff7e6' }, speed: 0.8, params: { gap: 0.27, heat: 0.55, curl: 0.05, count: 9, grain: 7.2, blister: 0.19 }, parts: { liquid: { colors: ['#5e3015', '#221008', '#d89a4e'] }, foam: { colors: ['#e9c68b', '#fff2cc', '#fffbf0'] }, bubbles: { colors: ['#3a1a0a', '#f0c583', '#fff8e8'] } } },
   },
   build(fx) {
     const { radius, gap, grain, heat, curl, count, blister } = fx.p;

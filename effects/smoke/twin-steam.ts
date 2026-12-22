@@ -6,11 +6,13 @@ function plumes(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], 
   const reach = height / 1.73;
   const flow = (u: number) => calm ? 0.12 * Math.sin(u * Math.PI * 2) : u * Math.PI * 2;
   const weight = Math.sqrt(fx.intensity);
-  for (const side of [-1, 1]) {
+  for (const side of [-1, 1] as const) {
+    const facing = [side * 0.58, 0.14, 1] as const;
     for (const layer of [2, 0, 1]) {
       const name = layer === 0 ? 'plumes' : layer === 1 ? 'folds' : 'wisps';
+      const layerZ = layer === 2 ? -0.06 : layer === 0 ? 0 : 0.06;
       fx.shape(twinSteam, {
-        name, size: [1.55, reach], pos: [0, reach * 0.85],
+        name, size: [1.55, reach], facing, pos: [0, reach * 0.85, side * 0.28 + layerZ],
         ...(layer === 2 ? materialShape('steam') : {
           color: layer === 0 ? 'secondary' : 'core',
           color2: layer === 0 ? 'accent' : 'primary',

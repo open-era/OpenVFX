@@ -60,7 +60,7 @@ export default defineEffect({
     zh: ['乌云压地', '低垂的积雨云', '黑云下沉', '弧形暴风云墙'],
   },
   events: ['weather.thunder'],
-  kind: 'vapour', objects: [],
+  kind: 'fog', objects: [],
   timing: 'once', duration: 3.8,
   center: [0, 1.7], extent: 3.45, extentMax: 4.3,
   params: {
@@ -76,6 +76,17 @@ export default defineEffect({
     squall: { about: 'A fast narrow squall drives a deep pocket of cloud down to the ground.', speed: 1.4, params: { span: 2.7, rolls: 5, sag: 0.89, churn: 4.4 } },
     overcast: { about: 'A broad shallow ceiling lowers slowly without trailing wisps.', speed: 0.71, params: { span: 4.2, thickness: 0.8, sag: 0.54 }, parts: { scud: { off: true } } },
     dusk: { about: 'A violet storm catches the last copper light along its billows.', colors: ['#584876', '#221f42', '#c78175', '#ffdeb3'], params: { rolls: 8, thickness: 1.13, scud: 1.35 } },
+    streaks: {
+      about: 'Thin pale cloud streaks quiver on a brisk wind before drooping low over the ground.',
+      colors: ['#b9c9e6', '#4b5a80', '#eef5ff', '#ffffff'],
+      speed: 1.2,
+      params: { span: 4.25, sag: 0.89, thickness: 0.74, rolls: 8, churn: 4.5, descent: 0.48, scud: 1.35 },
+      parts: {
+        crown: { stretch: [1.12, 0.36], offset: [0, 1.16] },
+        bank: { stretch: [1.12, 0.38], offset: [0, 1.12] },
+        base: { stretch: [1.12, 0.42], offset: [0, 1.02] },
+      },
+    },
   },
   build: cloudPass(false), reduced: cloudPass(true),
 });

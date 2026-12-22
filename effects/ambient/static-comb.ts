@@ -40,14 +40,20 @@ export default defineEffect({
     const height = 0.63;
     const open = keys([0, 0], [0.12, 1], [0.84, 1], [0.97, 0]);
     const pitch = 2.36 / (n - 1);
-    fx.shape(staticComb, {
-      name: 'comb', dur: fx.duration, pos: [0, height], size: [u => 1.85 * open(u), u => 0.9 * open(u)],
-      color: 'primary', color2: 'secondary', color3: 'accent', p: { teeth: n, length, rake },
-    });
+    // Stack tight upright slices back-to-front so the comb spine, tapered teeth and thumb hole have solid molded depth.
+    for (const dz of [-0.16, -0.12, -0.08, -0.04, 0]) {
+      fx.shape(staticComb, {
+        name: 'comb', dur: fx.duration, pos: [0, height, dz * k], facing: 'upright',
+        size: [u => 1.85 * open(u), u => 0.9 * open(u)],
+        color: dz < 0 ? 'secondary' : 'primary', color2: 'secondary', color3: dz < 0 ? 'secondary' : 'accent',
+        glow: 0, p: { teeth: n, length, rake },
+      });
+    }
 
     // Each grain has its own tooth. A quick tremor breaks adhesion, then the pull
     // accelerates until contact, where the streak shortens back into a grain.
     const first = fx.rand.int(n);
+    const contacts: { x: number; y: number; z: number; at: number; r: number; roll: number }[] = [];
     for (let i = 0; i < amount; i++) {
       const tooth = (first + i * (n - 1)) % n;
       const x = -1.49 + tooth * pitch;
@@ -56,12 +62,15 @@ export default defineEffect({
       const side = fx.rand.sign();
       const endX = x + side * fx.rand.range(0, pitch * 0.14);
       const endY = y - r * fx.rand.range(-0.55, 0.68);
+      const endZ = fx.rand.range(-0.16, 0.02) * k;
       const startX = x * 1.08 + fx.rand.range(-0.18, 0.36);
       const startY = height + 0.35 - length - gap + fx.rand.range(-0.14, 0.14);
+      const startZ = fx.rand.range(-0.62, 0.62) * k;
       // Even the slowest fleck gets a beat to stick before the comb recedes.
       const leave = 0.135 + (0.335 - flight * 0.39) * fx.rand.next() + 0.045 * tooth / n;
       const travel = flight * fx.rand.range(0.82, 1.03);
       const bow = side * curl * fx.rand.range(0.45, 1);
+      const bowZ = (fx.rand.next() - 0.5) * curl * 2.1 * k;
       const roll = fx.rand.angle();
       const gone = fx.rand.range(0.775, 0.825);
       const size = (u: number) => r * unit(u / 0.08) * unit((gone - u) / 0.092);
@@ -78,16 +87,21 @@ export default defineEffect({
           const a = roll * (1 - jump) + 1.57 * jump;
           const d = size(u) * (s * 2 - 1);
           return [startX + (endX - startX) * pull + bow * jump + twitch + d * Math.cos(a),
-            startY + (endY - startY) * pull + d * Math.sin(a) * (1.05 + 1.16 * jump)];
+            startY + (endY - startY) * pull + d * Math.sin(a) * (1.05 + 1.16 * jump),
+            startZ + (endZ - startZ) * pull + bowZ * jump];
         },
       });
       if (i % 5 === 0 && !calm) {
-        fx.shape(burst, {
-          name: 'contacts', pos: [x, y], at: (leave + travel) * fx.duration, dur: 0.16,
-          size: u => r * 4 * Math.sin(Math.PI * u), rot: roll, color: 'accent', color2: 'core', glow: 0.5,
-          p: { spikes: 4, sharp: 2.6, inner: 0.16, jitter: 0.14 },
-        });
+        contacts.push({ x, y, z: endZ, at: (leave + travel) * fx.duration, r, roll });
       }
+    }
+    // Emit contact bursts after all ribbons so ribbons stay batched into a single draw item.
+    for (const c of contacts) {
+      fx.shape(burst, {
+        name: 'contacts', pos: [c.x, c.y, c.z], facing: 'upright', at: c.at, dur: 0.16,
+        size: u => c.r * 4 * Math.sin(Math.PI * u), rot: c.roll, color: 'accent', color2: 'core', glow: 0.5,
+        p: { spikes: 4, sharp: 2.6, inner: 0.16, jitter: 0.14 },
+      });
     }
     fx.sound('hit', { at: (0.18 + flight) * fx.duration, volume: 0.19, pitch: 1.65 });
   },

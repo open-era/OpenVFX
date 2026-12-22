@@ -359,6 +359,26 @@ export default defineEffect({
       parts: { runners: { off: true } },
       volume: 0.7,
     },
+    coralTips: {
+      about: 'Low spreading sage-green moss groundcover with vivid coral-pink upright tips budding out along its growing edge.',
+      colors: ['#3a7550', '#143327', '#ffc2a8'],
+      params: { radius: 4.0, lobes: 1.6, density: 1.35, runners: 12, tufts: 28, spores: 14, spreadTime: 1.4 },
+      parts: {
+        lichenCap: { colors: ['#ff7a5e', '#9e3533', '#ff9e7e'], glow: 1.3 },
+        tufts: { colors: ['#ff4a3d', '#ff7a52', '#fff4e8'], size: 1.9, glow: 1.7 },
+        runners: { colors: ['#ff6a52', '#ff8a6b', '#ffe0cc'], size: 1.6, glow: 1.2 },
+      },
+    },
+    duneScrub: {
+      about: 'Dry sun-bleached scrub patches creeping in loose clumps across bare pale sand, with tall wiry olive tufts, woody trailing runners and drifting dust.',
+      colors: ['#c2b26b', '#7a6936', '#f6e9bd'],
+      params: { radius: 3.6, lobes: 1.75, density: 0.65, runners: 8, tufts: 28, spores: 16, spreadTime: 1.4 },
+      parts: {
+        lichenCap: { colors: ['#e8d8a8', '#b09a60', '#fbf2d8'], glow: 0.6 },
+        tufts: { colors: ['#6f7a34', '#3d3c1c', '#f0dd8a'], size: 2.5, glow: 0.4 },
+        runners: { colors: ['#a88a52', '#6f532b', '#ead49a'], size: 1.2, glow: 0.4 },
+      },
+    },
   },
   build(fx) {
     make(fx, false);

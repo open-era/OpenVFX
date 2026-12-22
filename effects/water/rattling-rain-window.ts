@@ -11,10 +11,47 @@ function windowLayers(calm: boolean) {
     const phase = (u: number) => speed * (calm ? 0.12*u : u + 0.033*Math.sin(6.283185*(u-0.2)));
     const size = (u: number) => span * Math.sqrt(fx.intensity) * Math.min(1, (1-u)*4.1)**2;
     const lanes = Math.round(count);
-    fx.shape(rainSheen, { name: 'reflection', size, color: 'accent', color2: 'secondary', p: { x, y, glint } });
-    fx.shape(rainPearls, { name: 'beads', size, color: 'primary', color2: 'secondary', color3: 'core', p: { x, y, seed, radius, phase } });
-    fx.shape(rainTracks, { name: 'streaks', size, color: 'accent', color2: 'secondary', color3: 'core', p: { x, y, seed, radius, lanes, reach: length, phase } });
-    fx.shape(rainSash, { name: 'frame', size, color: 'primary', color2: 'secondary', color3: 'accent', p: { x, y, trim } });
+    const frameFade = (u: number) => Math.min(1, (1 - u) * 4.1);
+    const zBack = (u: number) => -0.1 * size(u);
+    const zFront = (u: number) => 0.06 * size(u);
+    const corners: readonly (readonly [number, number])[] = [
+      [-0.834, -0.866], [0.834, -0.866], [0.834, 0.866], [-0.834, 0.866],
+    ];
+    for (let i = 0; i < 4; i++) {
+      const [ax, ay] = corners[i]!, [bx, by] = corners[(i + 1) % 4]!;
+      fx.ribbon({
+        name: 'frame', segments: 2, taper: () => 1,
+        color: ['secondary', 'primary'], alpha: frameFade, glow: 0,
+        width: u => trim * 1.06 * size(u),
+        path: (s, u) => {
+          const sz = size(u);
+          return [(ax + (bx - ax) * s) * sz, (ay + (by - ay) * s) * sz, zBack(u)];
+        },
+      });
+      fx.ribbon({
+        name: 'frame', segments: 2, taper: () => 1,
+        color: ['secondary', 'primary'], alpha: frameFade, glow: 0,
+        width: u => trim * 0.9 * size(u),
+        path: (s, u) => {
+          const sz = size(u);
+          const zb = zBack(u), zf = zFront(u);
+          return [ax * sz, ay * sz, zb + (zf - zb) * s];
+        },
+      });
+    }
+    fx.ribbon({
+      name: 'frame', segments: 2, taper: () => 1,
+      color: ['secondary', 'primary', 'secondary'], alpha: frameFade, glow: 0,
+      width: u => trim * 1.48 * size(u),
+      path: (s, u) => {
+        const sz = size(u);
+        return [(-0.922 + 1.844 * s) * sz, -0.906 * sz, 0.13 * sz];
+      },
+    });
+    fx.shape(rainSheen, { name: 'reflection', pos: u => [0, 0, -0.04 * size(u)], facing: 'upright', size, color: 'accent', color2: 'secondary', p: { x, y, glint } });
+    fx.shape(rainPearls, { name: 'beads', pos: [0, 0, 0], facing: 'upright', size, color: 'primary', color2: 'secondary', color3: 'core', p: { x, y, seed, radius, phase } });
+    fx.shape(rainTracks, { name: 'streaks', pos: u => [0, 0, 0.02 * size(u)], facing: 'upright', size, color: 'accent', color2: 'secondary', color3: 'core', p: { x, y, seed, radius, lanes, reach: length, phase } });
+    fx.shape(rainSash, { name: 'frame', pos: u => [0, 0, zFront(u)], facing: 'upright', size, color: 'primary', color2: 'secondary', color3: 'accent', p: { x, y, trim } });
     fx.sound('hit', { volume: 0.34 });
     fx.sound('hit', { at: 0.86, volume: 0.14 });
   };

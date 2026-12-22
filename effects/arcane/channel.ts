@@ -33,17 +33,19 @@ interface RingLayout {
   color: Role;
   color2: Role;
   color3: Role;
+  facing: readonly [number, number, number];
+  zOff: number;
 }
 
 const RING_LAYOUTS: readonly RingLayout[] = [
   // Inner near-equatorial ring wrapping the caster's hands
-  { rMul: 0.62, tiltMul: 0.86, roll: 0.14, dir: 1, runeMul: 0.75, color: 'primary', color2: 'core', color3: 'secondary' },
+  { rMul: 0.62, tiltMul: 0.86, roll: 0.14, dir: 1, runeMul: 0.75, color: 'primary', color2: 'core', color3: 'secondary', facing: [0.12, 0.44, 0.89], zOff: 0.06 },
   // Middle ascending diagonal ring
-  { rMul: 0.94, tiltMul: 0.96, roll: 0.78, dir: -1, runeMul: 1.0, color: 'secondary', color2: 'core', color3: 'primary' },
+  { rMul: 0.94, tiltMul: 0.96, roll: 0.78, dir: -1, runeMul: 1.0, color: 'secondary', color2: 'core', color3: 'primary', facing: [-0.58, 0.36, 0.73], zOff: -0.09 },
   // Outer descending diagonal ring crossing the middle ring
-  { rMul: 1.24, tiltMul: 1.02, roll: -0.76, dir: 1, runeMul: 1.25, color: 'primary', color2: 'accent', color3: 'secondary' },
+  { rMul: 1.24, tiltMul: 1.02, roll: -0.76, dir: 1, runeMul: 1.25, color: 'primary', color2: 'accent', color3: 'secondary', facing: [0.58, -0.34, 0.74], zOff: 0.12 },
   // Optional fourth meridian ring for high-power rituals
-  { rMul: 1.46, tiltMul: 0.82, roll: 1.46, dir: -1, runeMul: 1.45, color: 'accent', color2: 'core', color3: 'secondary' },
+  { rMul: 1.46, tiltMul: 0.82, roll: 1.46, dir: -1, runeMul: 1.45, color: 'accent', color2: 'core', color3: 'secondary', facing: [0.08, -0.62, 0.78], zOff: -0.14 },
 ];
 
 /** Close size for a standing ring: flares outward as it spins out, then collapses cleanly to zero. */
@@ -83,6 +85,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   if (soft) {
     fx.shape(glow, {
       name: 'pulse',
+      facing: 'camera',
+      pos: [0, 0, -0.14 * R],
       size: (u) => R * (0.48 + 0.5 * pulseAmt * beat(u)),
       color: 'primary',
       color2: 'core',
@@ -95,6 +99,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
   // Crisp focal halo ring between the hands so the 0.66 s pulse reads clearly in toon, pixel and on light backgrounds.
   fx.shape(ring, {
     name: 'pulse',
+    facing: 'upright',
+    pos: [0, 0, 0],
     size: (u) => R * (0.24 + 0.2 * pulseAmt * beat(u)),
     color: 'primary',
     color2: 'core',
@@ -152,6 +158,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         1 + (calm ? 0 : (ringSpin !== 0 ? ringSpin : spec.dir) * (RELEASE / PERIOD) * (e + 2.4 * e * e));
       fx.shape(runeRing, {
         name: 'rings',
+        facing: spec.facing,
+        pos: [0, 0, spec.zOff * R],
         size: quad,
         rot: standRot,
         color: spec.color,
@@ -185,7 +193,8 @@ function make(fx: Fx<Params>, calm: boolean): void {
         path: (s, u) => {
           const rad = R * (1.46 * (1 - s) + 0.10 * s);
           const ang = armAngle + spiralTurn * s + (calm ? 0 : streamDir * localU(u) * TAU * 0.5);
-          return [Math.cos(ang) * rad, Math.sin(ang) * rad * (0.74 + 0.26 * tiltBase)];
+          const z = Math.sin(ang + arm * 2.094) * rad * 0.56 * (1 - 0.82 * s);
+          return [Math.cos(ang) * rad, Math.sin(ang) * rad * (0.74 + 0.26 * tiltBase), z];
         },
         head: calm ? 0.86 : ribbonHead,
         tail: calm ? 0.12 : ribbonTail,
@@ -208,6 +217,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: moteRate,
       life: [0.65, 1.0],
       from: { shape: 'ring', r: R * 1.44 },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.8 * R * (1 - p.u ** 1.28),
       speed: 0,
       orbit: calm ? 0 : [streamDir * 2.2, streamDir * 3.4],
       pull: { to: [0, 0], over: (u) => u ** 1.28 },
@@ -229,6 +239,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: glyphRate * 0.65,
       life: [0.8, 1.0],
       from: { shape: 'box', w: R * 1.9, h: R * 0.65, at: [0, R * 0.44] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.6 * R,
       dir: UP,
       spread: 0.3,
       speed: [0.48 * rise, 0.82 * rise],
@@ -251,6 +262,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rate: glyphRate * 0.35,
       life: [0.75, 1.0],
       from: { shape: 'box', w: R * 1.6, h: R * 0.6, at: [0, R * 0.48] },
+      depthOffset: (p) => (p.r[3] - 0.5) * 1.6 * R,
       dir: UP,
       spread: 0.26,
       speed: [0.52 * rise, 0.88 * rise],
@@ -280,6 +292,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: 0.05,
     life: [0.22, 0.31],
     from: { shape: 'ring', r: R * 0.92 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.8 * R * p.u,
     speed: calm ? [0.45, 0.95] : [1.15, 2.2],
     orbit: calm ? 0 : [streamDir * 2.4, streamDir * 3.8],
     drag: 3.0,
@@ -301,6 +314,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     emit: 0.05,
     life: [0.20, 0.29],
     from: { shape: 'ring', r: R * 0.62 },
+    depthOffset: (p) => (p.r[3] - 0.5) * 1.6 * R * p.u,
     speed: calm ? [0.35, 0.8] : [0.85, 1.75],
     orbit: calm ? 0 : [-streamDir * 1.8, -streamDir * 3.0],
     drag: 3.2,
@@ -341,6 +355,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
 export default defineEffect({
   id: 'arcane.channel',
+  kind: 'rings',
   title: 'Channeling',
   category: 'arcane',
   use: 'A caster holds and concentrates a spell: play at the caster\'s hands while channelling and stop it when the spell finishes or breaks.',

@@ -66,6 +66,17 @@ export default defineEffect({
       about: 'A worn-out disc, a few weak sparks and no wake.',
       params: { spin: 2, sparks: 18, throw: 3, embers: 4 }, parts: { wake: { off: true } },
     },
+    gemGrind: {
+      about: 'A broad fine-grit lapidary wheel spins fast and throws jewel-bright diamond sparks, for cutting a gem into facets.',
+      colors: ['#4dffd2', '#1b8f80', '#e3fff8', '#ffffff'],
+      glow: 1.2,
+      params: { radius: 0.95, spin: 9, teeth: 16, sparks: 160, fan: 0.8, throw: 4.6, wakeLength: 1.7, embers: 32 },
+      shapes: { spark: 'diamond', mote: 'diamond' },
+      parts: {
+        sparks: { size: 1.5 }, embers: { size: 1.5 },
+        flare: { size: 1.35, colors: { primary: '#8affe0', secondary: '#27b89a', accent: '#ffffff', core: '#ffffff' } },
+      },
+    },
   },
   build(fx) {
     const n = fx.intensity;

@@ -369,6 +369,18 @@ export default defineEffect({
       params: { fillLevel: 0.72, runoffWidth: 0, dropRate: 0, rippleWaves: 1, reedDensity: 1.15 },
       volume: 0.35,
     },
+    silverTrickle: {
+      about: 'A narrow silver stream of fresh rainwater glinting along the kerb cut with only a thin clear channel and a light sprinkle.',
+      colors: ['#4fa8d8', '#55616f', '#e8f8ff'],
+      params: { runoffWidth: 0.32, fillLevel: 0.2, dipDepth: 0.45, terraceRows: 3, swaleLength: 2.1, rippleWaves: 1, reedDensity: 0, dropRate: 10 },
+      stretch: [1.35, 0.65],
+      glow: 1.1,
+      parts: {
+        runoffSheet: { size: 1.25, glow: 2.2, colors: { primary: '#bfe8ff', core: '#ffffff', accent: '#ffffff' } },
+        swaleWater: { opacity: 0.72 },
+      },
+      volume: 0.6,
+    },
   },
   build(fx) {
     make(fx, false);

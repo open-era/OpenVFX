@@ -110,6 +110,13 @@ export default defineEffect({
     parade: { about: 'A full fan of bright festival ribbons sweeps wide in a quick gust.', colors: ['#ff3666', '#1ad9de', '#ffbd25'], params: { count: 8, spread: 1.12, opening: 0.5, width: 0.16 } },
     breeze: { about: 'Three long silk tails trail together in a gentle breeze.', speed: 0.78, params: { count: 3, reach: 3.9, spread: 0.49, ripple: 0.14, waves: 0.8 } },
     toy: { about: 'A little diamond kite with short, broad tails and chunky bows for a playful reward.', scale: 0.78, params: { reach: 2.3, width: 0.2, bow: 1.33, sail: 1.2, count: 4 }, colors: ['#ff8926', '#8845ed', '#98ed39'] },
+    paperBirds: {
+      about: 'A flock of folded paper birds trailing bright ribbons, with the diamond sail left out.',
+      colors: ['#f05a3c', '#ffc53d', '#2f8fe6'],
+      intensity: 1.25,
+      params: { count: 4, reach: 3.85, spread: 1.06, width: 0.25, ripple: 0.3, waves: 1.5, opening: 0.58, bow: 1.42 },
+      parts: { kite: { off: true }, bows: { colors: '#fff3dc', size: 0.95 } },
+    },
   },
   build(fx) { fly(fx, false); },
   reduced(fx) { fly(fx, true); },

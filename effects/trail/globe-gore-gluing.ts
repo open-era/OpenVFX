@@ -428,7 +428,7 @@ export default defineEffect({
   title: 'Globe Gore Gluing',
   category: 'trail',
   kind: 'trace',
-  objects: ['template', 'pencilTip'],
+  objects: ['petalReveal', 'template', 'pencilTip'],
   use: 'A brass globe-gore stencil settles onto a sheet, a drafting pencil traces its curved petal edge in one smooth pass, and the template lifts to reveal the tapered gore.',
   find: {
     en: ['globe gore', 'stencil trace', 'brass template', 'pencil outline', 'cartography', 'tapered petal', 'drafting trail', 'map gore'],
@@ -535,6 +535,19 @@ export default defineEffect({
       opacity: 0.92,
       parts: { template: { off: true } },
       params: { pencilWeight: 0.13, goreTaper: 1.85, dustCount: 24 },
+    },
+    stoneStencil: {
+      about: 'A dark iron gore stencil settles and lifts away to expose a carved grey stone slab, shedding only stone grit along its curved edge.',
+      colors: ['#5d574e', '#4a463f', '#b3aa98'],
+      glow: 0,
+      params: { goreTaper: 1.05, goreWidth: 0.84, goreLength: 1.45, stencilLift: 1.05, gridLines: 2, dustCount: 40, traceSpeed: 1.2 },
+      parts: {
+        template: { colors: ['#9aa7b4', '#333b43', '#dfe9f2'] },
+        pencilTip: { off: true },
+        traceLine: { off: true },
+        graphiteDust: { colors: ['#d4cdbd', '#857d6c', '#efe8d8'], size: 1.4 },
+        closureGlint: { colors: ['#e9e0cb', '#a89f8d', '#ffffff'] },
+      },
     },
   },
   source: 'globe-gore-gluing/paper-gore-template-tracing',

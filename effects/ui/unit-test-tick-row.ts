@@ -89,9 +89,11 @@ function compose(fx: Fx<Params>, reduced: boolean): void {
   const tileQuadH = Math.max(benchH * 1.38, tileSide * (1.02 + 0.30 * glowAmt));
   const tileQuadW = Math.max(benchW * 1.20, halfSpan + tileSide * (0.62 + 0.26 * glowAmt));
 
-  // 1. Expanding pass glow behind the row (soft wash in soft themes; crisp confirmation brackets in flat themes).
+  // 1. Expanding pass glow hovered behind the 3D bench chassis.
   fx.shape(passGlow, {
     name: 'glow',
+    facing: 'upright',
+    pos: [0, 0, -0.38],
     at: 0,
     dur: activeDur,
     size: [glowQuadW, glowQuadH],
@@ -111,9 +113,22 @@ function compose(fx: Fx<Params>, reduced: boolean): void {
     },
   });
 
-  // 2. Recessed grey assertion bench with tile sockets and bottom progress rail.
+  // 2. Extruded recessed assertion bench: front socket face and rear chassis plate in Z.
+  const benchP = {
+    count,
+    slot: slotW / benchQuadH,
+    side: tileSide / benchQuadH,
+    bw: benchW / benchQuadH,
+    bh: benchH / benchQuadH,
+    open: openEnvelope,
+    progress: (u: number) => sweepProgress(uToTime(u)),
+    tint: benchRecol ? 0.88 : 0.12,
+    lightBg,
+  };
   fx.shape(tickBench, {
     name: 'bench',
+    facing: 'upright',
+    pos: [0, 0, -0.26],
     at: 0,
     dur: activeDur,
     size: [benchQuadW, benchQuadH],
@@ -122,22 +137,56 @@ function compose(fx: Fx<Params>, reduced: boolean): void {
     color3: 'secondary',
     alpha: flat ? 1 : fade(0.05, 0.1),
     glow: 0,
-    p: {
-      count,
-      slot: slotW / benchQuadH,
-      side: tileSide / benchQuadH,
-      bw: benchW / benchQuadH,
-      bh: benchH / benchQuadH,
-      open: openEnvelope,
-      progress: (u) => sweepProgress(uToTime(u)),
-      tint: benchRecol ? 0.88 : 0.12,
-      lightBg,
-    },
+    p: benchP,
+  });
+  fx.shape(tickBench, {
+    name: 'bench',
+    facing: 'upright',
+    pos: [0, 0, -0.08],
+    at: 0,
+    dur: activeDur,
+    size: [benchQuadW, benchQuadH],
+    color: benchColor,
+    color2: benchRecol ? 'accent' : 'good',
+    color3: 'secondary',
+    alpha: flat ? 1 : fade(0.05, 0.1),
+    glow: 0,
+    p: benchP,
   });
 
-  // 3. Row of square assertion tiles that flush green in turn with procedural pass checkmarks.
+  // 3. Raised square assertion tiles standing proud of the bench with rear bevel depth.
+  const tileP = {
+    count,
+    slot: slotW / tileQuadH,
+    side: tileSide / tileQuadH,
+    sweep: (u: number) => sweepProgress(uToTime(u)) * (count + 0.85),
+    open: openEnvelope,
+    glowAmt,
+    shimmer: reduced ? 0 : shimmerProgress,
+    popAmt: reduced ? 0 : 1,
+    tint: tilesRecol ? 0.82 : 0.12,
+    bevelMix: tilesRecol ? 0.42 : 0.22,
+    lightBg,
+    recol: tilesRecol ? 1 : 0,
+  };
   fx.shape(assertionTiles, {
     name: 'tiles',
+    facing: 'upright',
+    pos: [0, 0, 0.04],
+    at: 0,
+    dur: activeDur,
+    size: [tileQuadW, tileQuadH],
+    color: tileBevel,
+    color2: 'good',
+    color3: tileTick,
+    alpha: flat ? 1 : fade(0.05, 0.1),
+    glow: flat ? 0 : 0.35,
+    p: tileP,
+  });
+  fx.shape(assertionTiles, {
+    name: 'tiles',
+    facing: 'upright',
+    pos: [0, 0, 0.16],
     at: 0,
     dur: activeDur,
     size: [tileQuadW, tileQuadH],
@@ -146,23 +195,10 @@ function compose(fx: Fx<Params>, reduced: boolean): void {
     color3: tileTick,
     alpha: flat ? 1 : fade(0.05, 0.1),
     glow: flat ? 0 : 0.55,
-    p: {
-      count,
-      slot: slotW / tileQuadH,
-      side: tileSide / tileQuadH,
-      sweep: (u) => sweepProgress(uToTime(u)) * (count + 0.85),
-      open: openEnvelope,
-      glowAmt,
-      shimmer: reduced ? 0 : shimmerProgress,
-      popAmt: reduced ? 0 : 1,
-      tint: tilesRecol ? 0.82 : 0.12,
-      bevelMix: tilesRecol ? 0.42 : 0.22,
-      lightBg,
-      recol: tilesRecol ? 1 : 0,
-    },
+    p: tileP,
   });
 
-  // 4. Thin scanning light ribbon & leading optical lance running along the row until the last tile is lit.
+  // 4. Thin scanning light ribbon & leading optical lance sweeping in front of the raised tiles.
   const railY = benchH * 0.58;
   const runDur = Math.max(0.18, sweepEnd - sweepStart + 0.08);
   const runLineHalf = halfSpan + tileSide * 0.2;
@@ -172,8 +208,8 @@ function compose(fx: Fx<Params>, reduced: boolean): void {
     name: 'runner',
     at: sweepStart,
     dur: runDur,
-    segments: 22,
-    path: (s) => [lerp(-runLineHalf, runLineHalf, s), railY],
+    segments: 23,
+    path: (s) => [lerp(-runLineHalf, runLineHalf, s), railY, 0.28 + 0.08 * Math.sin(s * Math.PI)],
     head: (u) => ease.inOut(clamp01(u / 0.86)),
     tail: (u) => ease.inOut(clamp01((u - 0.18) / 0.82)),
     width: (u) => ribbonBaseW * bump(0.45)(u),
@@ -187,9 +223,10 @@ function compose(fx: Fx<Params>, reduced: boolean): void {
   const lanceW = (0.50 + 0.14 * runnerW) * k;
   fx.shape(runnerLance, {
     name: 'runner',
+    facing: 'upright',
     at: sweepStart,
     dur: runDur,
-    pos: (u) => [lerp(-runLineHalf, runLineHalf, ease.inOut(clamp01(u / 0.88))), 0.025],
+    pos: (u) => [lerp(-runLineHalf, runLineHalf, ease.inOut(clamp01(u / 0.88))), 0.025, 0.34],
     size: [lanceW, lanceH],
     color: runnerMain,
     color2: runnerTip,
@@ -234,6 +271,7 @@ function compose(fx: Fx<Params>, reduced: boolean): void {
         sprite: 'spark',
         life: [minLife, maxLife],
         from: { shape: 'line', from: [cx - spreadX, benchH * 0.44], to: [cx + spreadX, benchH * 0.44] },
+        depthOffset: (pt) => 0.16 + (pt.r[0] - 0.5) * 0.44,
         dir: Math.PI / 2,
         spread: reduced ? 0.45 : 0.95,
         speed: reduced ? [0.9 * k, 1.6 * k] : [2.1 * k, 3.8 * k],
@@ -280,6 +318,8 @@ export default defineEffect({
   id: 'ui.unit-test-tick-row',
   title: 'Unit test tick row',
   category: 'ui',
+  kind: 'lamprow',
+  objects: ['bench'],
   use: 'A row of square assertion tiles flushes green left-to-right as a thin scanner light runs across the bench. Play for multi-step check passes, test suites or HUD confirmation sequences.',
   find: {
     en: ['unit test', 'tick row', 'assertion tiles', 'check pass', 'green sweep', 'progress ticks', 'ui confirm', 'verification bar'],

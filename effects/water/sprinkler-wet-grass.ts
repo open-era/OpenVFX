@@ -12,7 +12,7 @@ export default defineEffect({
     zh: ['草坪洒水器', '喷头扫过草地变深', '浇灌草坪', '湿草痕迹', '喷灌水花'],
   },
   events: ['water.splash'],
-  kind: 'spray', objects: ['grass', 'sprinkler'],
+  kind: 'spray', objects: ['grass', 'wetGrass', 'sprinkler'],
   timing: 'once', duration: 3.2,
   center: [0, 0.78], extent: 2.6, extentMax: 3.4,
   elemental: true,
@@ -30,6 +30,7 @@ export default defineEffect({
     trickle: { about: 'A low, narrow spray for a small garden bed.', params: { reach: 1.5, height: 1.1, width: 0.08, drops: 6, strip: 0.46, sweep: 1.95 } },
     drench: { about: 'A heavy, fast pass that soaks a broad lawn.', params: { reach: 2.9, height: 2.4, width: 0.15, strip: 0.91, drops: 22, wetness: 0.8, sweep: 1.15 } },
     meadow: { about: 'A soft blue shower over tall spring grass.', parts: { grass: { colors: ['#88ce48', '#3d893b', '#ceef60'] }, wetGrass: { colors: ['#47ac52', '#175b46', '#baf5bd'] } }, params: { tufts: 15, height: 2.3, sweep: 1.9, strip: 0.86 } },
+    moss: { about: 'A low shower over dark moss whose sweeping trail deepens the green behind the spray.', parts: { grass: { colors: ['#5a7a42', '#2e4726', '#93ad6e'] }, wetGrass: { colors: ['#334f33', '#12281c', '#7aa982'] } }, params: { reach: 2.4, height: 1.5, width: 0.12, drops: 16, strip: 0.84, wetness: 0.83, tufts: 24, sweep: 1.85 } },
   },
   build(fx) {
     const { reach, height, sweep, width, drops, strip, wetness, tufts } = fx.p as Record<'reach' | 'height' | 'sweep' | 'width' | 'drops' | 'strip' | 'wetness' | 'tufts', number>;

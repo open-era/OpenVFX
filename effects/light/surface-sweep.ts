@@ -86,6 +86,18 @@ export default defineEffect({
       params: { height: 0.98, tilt: 0.05, bow: 0.26, softness: 0.32, depth: 0.55 },
       speed: 0.66, glow: 1.8, intensity: 1.15,
     },
+    stripSweep: {
+      about: 'A pink ribbon of light sweeps the length of a narrow green strap.',
+      colors: ['#ff66c4', '#22dd55', '#ffc2ea', '#fff0fa'],
+      params: { radius: 3, height: 0.42, tilt: 0, bow: 0, softness: 0.18, depth: 0.8 },
+      speed: 0.95, glow: 1.2,
+    },
+    spineBleach: {
+      about: 'Pale sunlight glides along a narrow book spine and bleaches its faded cloth pigment to ivory.',
+      colors: ['#f7efdc', '#6f4a58', '#ffeed2', '#ffffff'],
+      params: { radius: 3.2, height: 0.42, tilt: 0.02, bow: 0.06, softness: 0.38, depth: 0.62 },
+      speed: 0.8, glow: 1.1, intensity: 1.05,
+    },
   },
   build(fx) { sweep(fx, false); },
   reduced(fx) { sweep(fx, true); },

@@ -224,3 +224,96 @@ export const staffGroundGlow = defineShape({
   return vec4(mix(colFlat, col, softTheme), mix(aFlat, aSoft, softTheme));
 }`,
 });
+
+export type StaffSolid = { kind: 'custom'; positions: readonly number[]; indices: readonly number[] };
+
+/** Solid 3D staff matching wakingStaffDepth: butt cap, tapered shaft, wrapped grip, collar, two curved prongs, and octahedral jewel. */
+export function wakingStaffSolid(shaft: number, gem: number): StaffSolid {
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const add = (x: number, y: number, z: number) => {
+    const idx = positions.length / 3;
+    positions.push(x, y, z);
+    return idx;
+  };
+  const tri = (a: number, b: number, c: number) => { indices.push(a, b, c); };
+  const quad = (a: number, b: number, c: number, d: number) => { tri(a, b, c); tri(a, c, d); };
+
+  // Turned shaft, butt cap, grip and collar (profile [r, z] along local +z up).
+  const segs = 12;
+  const wr = (z: number) => shaft * (0.91 + 0.16 * z);
+  const rb = shaft * 1.42;
+  const rg = shaft * 1.35;
+  const rc = shaft * 1.74;
+  const profile: readonly [number, number][] = [
+    [rb, -1.075], [rb, -0.945], [wr(-0.945), -0.945],
+    [wr(-0.58), -0.58], [rg, -0.58], [rg, -0.42], [rg * 0.94, -0.33], [rg, -0.24], [rg, -0.08], [wr(-0.08), -0.08],
+    [wr(0.373), 0.373], [rc, 0.373], [rc, 0.497], [wr(0.497), 0.497], [wr(0.625) * 0.6, 0.625],
+  ];
+  const rings = profile.map(([r, z]) =>
+    Array.from({ length: segs }, (_, i) => {
+      const a = (i / segs) * Math.PI * 2;
+      return add(r * Math.cos(a), r * Math.sin(a), z);
+    }),
+  );
+  for (let j = 0; j < rings.length - 1; j++) {
+    const r0 = rings[j]!, r1 = rings[j + 1]!;
+    for (let i = 0; i < segs; i++) {
+      const k = (i + 1) % segs;
+      quad(r0[i]!, r0[k]!, r1[k]!, r1[i]!);
+    }
+  }
+  const bc = add(0, 0, -1.075);
+  const tc = add(0, 0, 0.625);
+  const first = rings[0]!, last = rings[rings.length - 1]!;
+  for (let i = 0; i < segs; i++) {
+    const k = (i + 1) % segs;
+    tri(bc, first[k]!, first[i]!);
+    tri(tc, last[i]!, last[k]!);
+  }
+
+  // Two curved tapered prongs flanking the crystal.
+  const sides = 6;
+  const steps = 6;
+  for (const dir of [-1, 1] as const) {
+    const pRings: number[][] = [];
+    for (let s = 0; s <= steps; s++) {
+      const ft = s / steps;
+      const z = 0.46 + 0.47 * ft;
+      const xc = dir * (0.03 + gem * (1.15 * ft + 0.27 * Math.sin(Math.PI * ft)));
+      const rt = Math.max(0.012, 0.068 - 0.056 * ft);
+      pRings.push(Array.from({ length: sides }, (_, i) => {
+        const a = (i / sides) * Math.PI * 2;
+        return add(xc + rt * Math.cos(a), rt * Math.sin(a), z);
+      }));
+    }
+    for (let s = 0; s < steps; s++) {
+      const r0 = pRings[s]!, r1 = pRings[s + 1]!;
+      for (let i = 0; i < sides; i++) {
+        const k = (i + 1) % sides;
+        quad(r0[i]!, r0[k]!, r1[k]!, r1[i]!);
+      }
+    }
+    const baseC = add(dir * 0.03, 0, 0.46);
+    const tipC = add(dir * (0.03 + gem * 1.15), 0, 0.945);
+    const pr0 = pRings[0]!, prL = pRings[steps]!;
+    for (let i = 0; i < sides; i++) {
+      const k = (i + 1) % sides;
+      tri(baseC, pr0[k]!, pr0[i]!);
+      tri(tipC, prL[i]!, prL[k]!);
+    }
+  }
+
+  // Faceted octahedral crystal centred at z = 0.79.
+  const ga = gem / 1.38;
+  const gb = gem;
+  const gc = gem * 0.72;
+  const cz = 0.79;
+  const px = add(ga, 0, cz), nx = add(-ga, 0, cz);
+  const py = add(0, gb * 0 + gc, cz), ny = add(0, -gc, cz);
+  const pz = add(0, 0, cz + gb), nz = add(0, 0, cz - gb);
+  tri(px, py, pz); tri(py, nx, pz); tri(nx, ny, pz); tri(ny, px, pz);
+  tri(py, px, nz); tri(nx, py, nz); tri(ny, nx, nz); tri(px, ny, nz);
+
+  return { kind: 'custom', positions, indices };
+}

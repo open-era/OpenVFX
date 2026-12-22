@@ -46,10 +46,18 @@ export default defineEffect({
     const bulge = (u: number) => calm ? load(u) : load(u - 0.022) *
       (1 + 0.055 * Math.sin(36 * (u - closing)) * phase(u, touch, closing) * (1 - phase(u, closing, 0.69)));
     const p = { gap, span, gauge, load: bulge, swell, bias };
-    fx.shape(pinchedRubber, { name: 'gasket', size, color: 'primary', color2: 'secondary', color3: 'core', p });
-    fx.shape(pinchedRubber, { name: 'mouldLine', size, color: 'secondary', color2: 'core', p: { ...p, seam: 1 } });
-    fx.shape(pinchBlades, { name: 'blades', size, color: 'accent', color2: 'secondary', color3: 'core',
-      p: { gap, span, depth, glint: u => reflection + (calm ? 0.12 : 0.65) * (phase(u, 0.1, closing + 0.1) - 0.5) } });
+    const zScale = (z: number) => (u: number): [number, number, number] => [0, 0, z * size(u) / radius];
+    // Extrude the rubber seal and opposing steel jaws with stacked upright plates scaled with size so they stay solid.
+    for (const z of [-0.2, -0.155, -0.11, -0.065, -0.02]) {
+      fx.shape(pinchedRubber, { name: 'gasket', pos: zScale(z), facing: 'upright', size, color: 'secondary', color2: 'secondary', color3: 'secondary', p });
+    }
+    fx.shape(pinchedRubber, { name: 'gasket', pos: zScale(0.02), facing: 'upright', size, color: 'primary', color2: 'secondary', color3: 'core', p });
+    fx.shape(pinchedRubber, { name: 'mouldLine', pos: zScale(0.045), facing: 'upright', size, color: 'secondary', color2: 'core', p: { ...p, seam: 1 } });
+    const jawP = { gap, span, depth, glint: (u: number) => reflection + (calm ? 0.12 : 0.65) * (phase(u, 0.1, closing + 0.1) - 0.5) };
+    for (const z of [-0.24, -0.185, -0.13, -0.075, -0.02]) {
+      fx.shape(pinchBlades, { name: 'blades', pos: zScale(z), facing: 'upright', size, color: 'secondary', color2: 'secondary', color3: 'secondary', p: jawP });
+    }
+    fx.shape(pinchBlades, { name: 'blades', pos: zScale(0.035), facing: 'upright', size, color: 'accent', color2: 'secondary', color3: 'core', p: jawP });
     fx.sound('hit', { at: closing * fx.duration, pitch: 0.76, volume: 0.34 });
     fx.feel({ at: closing * fx.duration, shake: 0.055 });
   },

@@ -14,6 +14,13 @@ const BAND_PAD = 0.24;
 const BAND_XPAD = 0.22;
 const RAIL_PAD = 0.44;
 const RAIL_XPAD = 0.55;
+// The banner is an upright plate in space: its painted layers stand on parallel planes at different depths, so the
+// halo, chevrons, gloss sweep and bright rails slide past each other as the camera turns in the floor view.
+// Flat 2D hosts ignore z and facing, keeping the original planar drawing.
+const FACE_Z = -0.03;
+const EMBLEM_Z = 0.02;
+const SHEEN_Z = 0.085;
+const RAIL_Z = 0.05;
 
 const lum = (c: Rgb): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 
@@ -80,7 +87,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const [lx, rx] = visibleEdges(u);
     return (lx + rx) * 0.5;
   };
-  const bandPos = (u: number): readonly [number, number] => [bandCenterX(u), 0];
+  const bandFacePos = (z: number) => (u: number): readonly [number, number, number] => [bandCenterX(u), 0, z];
 
   const bandExtraX = halfH * (Math.abs(skew) + BAND_XPAD);
   const railExtraX = halfH * (Math.abs(skew) + RAIL_XPAD);
@@ -106,7 +113,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
 
   // ---- 1. Wide banner band (dark role by default, deep secondary when recoloured)
   fx.shape(stageBand, {
-    name: 'band', dur: bandDur, pos: bandPos, size: [bandSizeX, bandSizeY],
+    name: 'band', dur: bandDur, pos: bandFacePos(FACE_Z), facing: 'upright', size: [bandSizeX, bandSizeY],
     color: 'secondary', color2: recolouredBand ? 'primary' : 'dark', color3: 'accent', glow: soft ? 0.15 : 0,
     p: { skew, pad: BAND_PAD, xPad: BAND_XPAD, shift: bandShift, recolour: recolouredBand ? 1 : 0, cx: bandCenterX, fullW: W },
   });
@@ -126,7 +133,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
       return bump(0.35)((u - p0) / Math.max(1e-4, p1 - p0));
     };
     fx.shape(stageEmblems, {
-      name: 'emblems', dur: bandDur, pos: bandPos, size: [bandSizeX, bandSizeY],
+      name: 'emblems', dur: bandDur, pos: bandFacePos(EMBLEM_Z), facing: 'upright', size: [bandSizeX, bandSizeY],
       color: 'accent', color2: 'core', color3: 'primary', glow: soft ? 0.55 : 0,
       p: { skew, pad: BAND_PAD, xPad: BAND_XPAD, count: chevrons, reveal: embReveal, pulse: calm ? 0 : embPulse, cx: bandCenterX, fullW: W },
     });
@@ -138,7 +145,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     const sheenDur = Math.min(0.34, Math.max(0.18, holdDur * 0.55));
     const sheenShift = fx.rand.range(-0.08, 0.08);
     fx.shape(stageSheen, {
-      name: 'sheen', at: sheenAt, dur: sheenDur, pos: [0, 0], size: [W + bandExtraX, bandQuadH],
+      name: 'sheen', at: sheenAt, dur: sheenDur, pos: [0, 0, SHEEN_Z], facing: 'upright', size: [W + bandExtraX, bandQuadH],
       color: 'core', color2: 'accent', color3: 'primary', glow: soft ? 0.9 : 0,
       p: {
         skew, pad: BAND_PAD, xPad: BAND_XPAD,
@@ -156,7 +163,7 @@ function make(fx: Fx<Param>, calm: boolean): void {
     return lerp(-1.35, 1.35, ease.outCubic((u - g0) / Math.max(1e-4, g1 - g0)));
   };
   fx.shape(stageRails, {
-    name: 'rails', dur: bandDur, pos: bandPos, size: [railSizeX, railSizeY],
+    name: 'rails', dur: bandDur, pos: bandFacePos(RAIL_Z), facing: 'upright', size: [railSizeX, railSizeY],
     color: fx.recoloured('rails') ? 'accent' : 'primary',
     color2: fx.recoloured('rails') ? 'primary' : 'core', color3: 'accent', glow: soft ? 0.9 : 0.05,
     p: { skew, pad: RAIL_PAD, xPad: RAIL_XPAD, thick: railWidth, glint: glintPos, glintOn: calm ? 0 : 1, cx: bandCenterX, fullW: W },
@@ -228,14 +235,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
       life: [0.16, 0.3], from: { shape: 'line', from: [-W * 0.85, halfH], to: [W * 0.68, halfH] },
       dir: 0, spread: 0.16, speed: [2.0, 4.2], drag: 6.5,
       size: [0.055, 0.088], aspect: [2.4, 4.2], sizeOver: sparkSizeOver,
-      alphaOver: sparkAlpha, color: ['core', 'accent', 'primary'], glow: 0.95,
+      alphaOver: sparkAlpha, depthOffset: (p) => 0.05 + p.r[3] * 0.22 * p.u, color: ['core', 'accent', 'primary'], glow: 0.95,
     });
     fx.sprites({
       name: 'sparks', at: inDur * 0.65, sprite: 'spark', count: botCount, emit: 0.14,
       life: [0.16, 0.3], from: { shape: 'line', from: [-W * 0.68, -halfH], to: [W * 0.85, -halfH] },
       dir: Math.PI, spread: 0.16, speed: [2.0, 4.2], drag: 6.5,
       size: [0.055, 0.088], aspect: [2.4, 4.2], sizeOver: sparkSizeOver,
-      alphaOver: sparkAlpha, color: ['core', 'primary', 'accent'], glow: 0.95,
+      alphaOver: sparkAlpha, depthOffset: (p) => 0.05 + p.r[3] * 0.22 * p.u, color: ['core', 'primary', 'accent'], glow: 0.95,
     });
     const exitLife = Math.min(0.18, Math.max(0.09, MAX_SPAN - holdEnd - 0.02));
     fx.sprites({
@@ -243,14 +250,14 @@ function make(fx: Fx<Param>, calm: boolean): void {
       life: [exitLife * 0.6, exitLife], from: { shape: 'line', from: [-W * 0.6, halfH], to: [W * 0.65, halfH] },
       dir: Math.PI, spread: 0.16, speed: [2.0, 4.2], drag: 7,
       size: [0.05, 0.082], aspect: [2.2, 3.8], sizeOver: sparkSizeOver,
-      alphaOver: sparkAlpha, color: ['core', 'accent', 'primary'], glow: 0.95,
+      alphaOver: sparkAlpha, depthOffset: (p) => 0.05 + p.r[3] * 0.22 * p.u, color: ['core', 'accent', 'primary'], glow: 0.95,
     });
     fx.sprites({
       name: 'sparks', at: Math.max(inDur, holdEnd - 0.02), sprite: 'spark', count: exitHalf, emit: 0.06,
       life: [exitLife * 0.6, exitLife], from: { shape: 'line', from: [-W * 0.6, -halfH], to: [W * 0.65, -halfH] },
       dir: Math.PI, spread: 0.16, speed: [2.0, 4.2], drag: 7,
       size: [0.05, 0.082], aspect: [2.2, 3.8], sizeOver: sparkSizeOver,
-      alphaOver: sparkAlpha, color: ['core', 'primary', 'accent'], glow: 0.95,
+      alphaOver: sparkAlpha, depthOffset: (p) => 0.05 + p.r[3] * 0.22 * p.u, color: ['core', 'primary', 'accent'], glow: 0.95,
     });
   }
 

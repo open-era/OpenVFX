@@ -56,46 +56,59 @@ export default defineEffect({
     const run = settle / 2;
     const from = { shape: 'line' as const, from: [-half, top] as [number, number], to: [half, top] as [number, number] };
 
-    // the cuff: a band of cloth seen side-on with a slightly crooked hem
-    fx.ribbon({
-      name: 'cuff', dur: 2, segments: 12, head: 1, tail: 0, taper: () => 1,
-      path: (s) => [(s * 2 - 1) * half, tilt * (s * 2 - 1) - 0.02],
-      width: keys([0, 0.3], [0.05, 0.38], [0.82, 0.38], [0.97, 0]),
-      color: ['secondary', 'primary', 'primary'], alpha: keys([0, 1], [0.82, 1], [0.97, 0]), glow: 0,
-    });
+    // the cuff: a solid band of cloth stacked in depth so it reads with real thickness in 3D
+    const cuffBands: readonly [number, number][] = [
+      [-0.3, 0.76],
+      [-0.2, 0.84],
+      [-0.1, 0.92],
+      [0, 1],
+    ];
+    for (const [z, widthScale] of cuffBands) {
+      fx.ribbon({
+        name: 'cuff', dur: 2, segments: 12, head: 1, tail: 0, taper: () => 1,
+        path: (s) => [(s * 2 - 1) * half, tilt * (s * 2 - 1) - 0.02, z],
+        width: keys([0, 0.3 * widthScale], [0.05, 0.38 * widthScale], [0.82, 0.38 * widthScale], [0.97, 0]),
+        color: ['secondary', 'primary', 'primary'], alpha: keys([0, 1], [0.82, 1], [0.97, 0]), glow: 0,
+      });
+    }
 
-    // flour hanging in the air above the cuff
+    // flour hanging in the air above and around the cuff
     fx.sprites({
       name: 'haze', sprite: 'puff', from, count: 14 * k, emit: 0.5, life: [0.9, 1.3],
       dir: -Math.PI / 2, spread: 0.3, speed: [0.2, 0.5], gravity: weight * 1.1, drag: 1,
       size: [cloud * 0.6, cloud], sizeOver: keys([0, 0.2], [0.3, 1], [0.75, 1.1], [1, 0]),
-      alpha: 0.5, color: ['core', 'accent', 'core'], glow: 0,
+      depthOffset: pt => (pt.r[3] - 0.5) * 1.1,
+      alpha: 0.5, color: ['accent', 'accent', 'core'], glow: 0,
     });
-    // grains that rain down and land on the cuff
+    // grains that rain down across the depth of the cuff
     fx.sprites({
       name: 'grains', sprite: 'mote', from, count: count * k, emit: 0.7, life: [0.4, 0.6],
       dir: -Math.PI / 2, spread: 0.2 + sway, speed: [0.5, 1.3], gravity: weight * 2.5, drag: 0.4,
       size: [grain * 0.6, grain * 1.5], sizeOver: keys([0, 0.6], [0.2, 1], [0.8, 0.9], [1, 0]),
-      color: ['core', 'core', 'accent'], glow: 0,
+      depthOffset: pt => (pt.r[3] - 0.5) * 1.05,
+      color: ['core', 'accent', 'accent'], glow: 0,
     });
 
-    // the coat creeping over the cuff, laid on with a little wobble
-    fx.ribbon({
-      name: 'coat', at: 0.35, dur: 1.65, segments: 16, tail: 0, taper: () => 1,
-      head: ramp(0.02, 1, ease.out),
-      path: (s) => {
-        const x = (s * 2 - 1) * half;
-        return [x, tilt * (s * 2 - 1) + 0.06 + 0.02 * Math.sin(s * 9 + phase)];
-      },
-      width: keys([0, coverage * 0.5], [0.3, coverage], [0.8, coverage * 1.1], [0.96, 0]),
-      color: 'core', alpha: keys([0, 0], [0.12, 0.92], [0.8, 0.92], [1, 0]), glow: 0,
-    });
+    // the coat creeping across the depth of the cuff, laid on with a little wobble
+    for (const [z, widthScale, peak] of [[-0.24, 0.68, 0.58], [-0.12, 0.84, 0.72], [0, 1, 0.92]] as const) {
+      fx.ribbon({
+        name: 'coat', at: 0.35, dur: 1.65, segments: 16, tail: 0, taper: () => 1,
+        head: ramp(0.02, 1, ease.out),
+        path: (s) => {
+          const x = (s * 2 - 1) * half;
+          return [x, tilt * (s * 2 - 1) + 0.06 + 0.02 * Math.sin(s * 9 + phase), z];
+        },
+        width: keys([0, coverage * 0.5 * widthScale], [0.3, coverage * widthScale], [0.8, coverage * 1.1 * widthScale], [0.96, 0]),
+        color: 'core', alpha: keys([0, 0], [0.12, peak], [0.8, peak], [1, 0]), glow: 0,
+      });
+    }
 
-    // a few fine grains lift off the coat as it takes
+    // a few fine grains lift off the curved coat as it takes
     fx.sprites({
       name: 'lift', sprite: 'mote', from: { shape: 'line', from: [-half, 0.1], to: [half, 0.1] },
       count: 18 * k, emit: run + 0.3, life: [0.5, 1], dir: Math.PI / 2, spread: 1,
       speed: [0.1, 0.4], gravity: -0.2 * weight, drag: 1, size: [grain * 0.5, grain * 1.1],
+      depthOffset: pt => (pt.r[3] - 0.5) * 0.95,
       sizeOver: fall(0.2), color: ['accent', 'core'], glow: 0,
     });
     fx.sound('whoosh', { volume: 0.2 });

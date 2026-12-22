@@ -8,20 +8,24 @@ function illuminate(fx: Fx<Param>, calm: boolean) {
   const { length, depth, boards, bow, spread, grain, beadSize } = fx.p;
   const scale = Math.sqrt(fx.intensity);
   const shared: ShapeSpec = {
+    space: 'ground',
     size: [length * scale, depth * scale], color: 'primary',
     close: { size: keys([0, 1], [0.22, 0.9], [0.74, 0]) },
   };
   const p = { boards: Math.round(boards), bow, spread, grain, beadSize, travel: calm ? 0.14 : 1 };
+  // Lay the wet planks flat on the ground as a thick timber slab, with sheen and water beads lifted proud above the top face.
+  for (let i = 0; i < 10; i++) {
+    fx.shape(wetTimber, {
+      ...shared, name: 'planks', pos: [0, 0, (0.02 + i * 0.025) * scale], color: 'secondary', color2: 'primary', color3: 'accent',
+      p: { ...p, pass: 0 }, glow: 0,
+    });
+  }
   fx.shape(wetTimber, {
-    ...shared, name: 'planks', color: 'secondary', color2: 'primary', color3: 'accent',
-    p: { ...p, pass: 0 }, glow: 0,
-  });
-  fx.shape(wetTimber, {
-    ...shared, name: 'sheen', color2: 'accent', color3: 'secondary',
+    ...shared, name: 'sheen', pos: [0, 0, 0.265 * scale], color2: 'accent', color3: 'secondary',
     p: { ...p, pass: 1 }, glow: 0.45,
   });
   fx.shape(wetTimber, {
-    ...shared, name: 'droplets', color2: 'accent', color3: 'core',
+    ...shared, name: 'droplets', pos: [0, 0, 0.3 * scale], color2: 'accent', color3: 'core',
     p: { ...p, pass: 2 }, glow: 0.7,
   });
   fx.sound('rain', { volume: 0.1, loop: true });
@@ -42,7 +46,7 @@ export default defineEffect({
   release: 0.58,
   extent: 2.4,
   extentMax: 3.1,
-  kind: 'glow',
+  kind: 'sweep',
   objects: ['planks'],
   params: {
     length: { default: 2.4, min: 1.65, max: 3.1, about: 'Half the length of the illuminated timber in units.' },
@@ -68,6 +72,23 @@ export default defineEffect({
       about: 'A narrow glint catches large raindrops over an existing wooden surface.',
       parts: { planks: { off: true } },
       params: { beadSize: 1.45, spread: 0.32, grain: 7 }, speed: 1.4,
+    },
+    poleGlints: {
+      about: 'Successive glints climb up a wet upright timber pole as droplets catch the rising light.',
+      colors: ['#6fd8ff', '#0f2c44', '#e8fbff', '#ffffff'],
+      speed: 1.35,
+      parts: {
+        planks: { rotation: -Math.PI / 2, stretch: [1, 0.6] },
+        sheen: { rotation: -Math.PI / 2, stretch: [1, 0.6] },
+        droplets: { rotation: -Math.PI / 2, stretch: [1, 0.6] },
+      },
+      params: { boards: 2, bow: 0, depth: 0.76, length: 2.75, spread: 0.3, grain: 7, beadSize: 1.35 },
+    },
+    curledPlank: {
+      about: 'A rain-soaked board bows and curls its ends upward while pale light creeps along the wet grain.',
+      colors: ['#b08f6b', '#33251b', '#8fe4ff', '#ffffff'],
+      speed: 0.72,
+      params: { boards: 2, bow: 0.68, depth: 1.4, length: 2.75, spread: 0.28, grain: 5.5, beadSize: 1.4 },
     },
   },
   build(fx) { illuminate(fx, false); },

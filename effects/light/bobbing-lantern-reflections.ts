@@ -32,16 +32,18 @@ function make(calm: boolean) {
       const bobAt = (u: number) => timeAt(u) - 0.58;
       const y = (u: number) => (LANTERN_Y + bob * motion * Math.sin(bobAt(u))) * k;
       const flick = (u: number) => 0.88 + motion * (0.08 * Math.sin(2 * timeAt(u) + 1.1) + 0.04 * Math.sin(3 * timeAt(u) + 0.4));
+      const zLantern = -(0.42 + 0.14 * Math.abs(qx)) * k;
       return {
         qx, x, r, phaseAt, timeAt,
-        pos: (u: number): [number, number] => [x, y(u)],
+        pos: (u: number): [number, number, number] => [x, y(u), zLantern],
+        haloPos: (u: number): [number, number, number] => [x, y(u), zLantern - 0.04 * k],
         tilt: (u: number) => motion * bob * 1.3 * Math.cos(bobAt(u) + 0.5),
         flick,
       };
     });
 
     fx.shape(bobbingSand, {
-      name: 'sand', size: [SCENE_W * k, 1.25 * k], pos: [0, -0.79 * k],
+      name: 'sand', space: 'ground', size: [SCENE_W * k, 1.25 * k], pos: [0, -0.79 * k, 0.01],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, close,
       p: { phase: wavePhase, turns: turnCount, sparkle: glitter },
     });
@@ -50,7 +52,7 @@ function make(calm: boolean) {
       const refL = 1.45 * reflection * (0.8 + 0.2 * l.r) * k;
       const refW = (0.40 * l.r + 1.35 * sway + 0.07) * k;
       fx.shape(bobbingReflection, {
-        name: 'reflections', pos: [l.x, (SHORE_Y + 0.02) * k - refL / 2],
+        name: 'reflections', space: 'ground', pos: [l.x, (SHORE_Y + 0.02) * k - refL / 2, 0.032],
         size: [refW, refL / 2 + 0.09 * k],
         color: 'primary', color2: 'core', color3: 'accent', glow: 0.35, close,
         p: { phase: l.phaseAt, turns: turnCount, power: l.flick, sway: sway * k, width: 0.34 * l.r * k, length: refL, glitter },
@@ -58,7 +60,7 @@ function make(calm: boolean) {
     }
 
     fx.shape(bobbingSwell, {
-      name: 'waves', size: [SCENE_W * k, 0.95 * k], pos: [0, 1.10 * k],
+      name: 'waves', space: 'ground', size: [SCENE_W * k, 0.95 * k], pos: [0, 1.10 * k, 0.02],
       color: 'secondary', color2: 'primary', color3: 'accent', glow: 0, close,
       p: { phase: wavePhase, turns: turnCount, crest, freq: WAVE_K },
     });
@@ -66,12 +68,12 @@ function make(calm: boolean) {
     for (const l of lanterns) {
       if (flat) {
         fx.shape(ring, {
-          name: 'halos', pos: l.pos, size: 0.62 * l.r * k,
+          name: 'halos', facing: 'upright', pos: l.haloPos, size: 0.62 * l.r * k,
           color: 'primary', color2: 'core', p: { radius: 0.86, width: 0.14, bloom: 0 }, glow: 0, close,
         });
       } else {
         fx.shape(glow, {
-          name: 'halos', pos: l.pos, size: 0.66 * l.r * k,
+          name: 'halos', facing: 'upright', pos: l.haloPos, size: 0.66 * l.r * k,
           color: 'primary', color2: 'core', glow: 0.85, alpha: (u: number) => 0.40 * l.flick(u), p: { radius: 1, power: 2.0 }, close,
         });
       }
@@ -79,7 +81,7 @@ function make(calm: boolean) {
 
     for (const l of lanterns) {
       fx.shape(bobbingLantern, {
-        name: 'lanterns', pos: l.pos, rot: l.tilt,
+        name: 'lanterns', facing: 'upright', pos: l.pos, rot: l.tilt,
         size: 0.56 * l.r * k, color: 'primary', color2: 'secondary', color3: 'core', glow: 0.25, close,
         p: { power: l.flick },
       });

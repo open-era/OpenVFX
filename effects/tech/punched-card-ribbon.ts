@@ -8,30 +8,33 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-type Joint = [number, number, number];
+type Joint = [number, number, number, number];
 
 // Integrate the tangent of each card rather than interpolating its position:
 // even where the last turn releases, the stock cannot stretch between folds.
 function chain(u: number, count: number, step: number, curl: number, bend: number,
   feed: number, phase: number, quiet: boolean): Joint[] {
   const joints: Joint[] = [];
-  let x = 0, y = 0, lowX = 0, highX = 0, lowY = 0, highY = 0;
+  let x = 0, y = 0, z = 0, lowX = 0, highX = 0, lowY = 0, highY = 0, lowZ = 0, highZ = 0;
   for (let i = 0; i < count; i++) {
     const s = i / (count - 1);
     const released = quiet ? 0.96 + 0.04 * smooth(u / feed) : smooth((u / feed - s * 0.39) / 0.61);
     const wave = bend * Math.sin(6.28 * s + phase - u * (quiet ? 0.25 : 3.2));
     const turn = i * curl * (1 - 0.21 * s);
     const angle = (1 - released) * (turn - 0.62) + released * (wave + 0.22);
-    joints.push([x, y, angle]);
+    joints.push([x, y, z, angle]);
     x += step * Math.cos(angle);
     y += step * Math.sin(angle);
+    z += step * 0.24 * ((1 - released) * 0.72 + released * Math.cos(6.28 * s + phase - u * (quiet ? 0.25 : 3.2)));
     lowX = Math.min(x, lowX); highX = Math.max(x, highX);
     lowY = Math.min(y, lowY); highY = Math.max(y, highY);
+    lowZ = Math.min(z, lowZ); highZ = Math.max(z, highZ);
   }
-  joints.push([x, y, 0]);
+  joints.push([x, y, z, 0]);
   for (const point of joints) {
     point[0] -= (lowX + highX) / 2;
     point[1] -= (lowY + highY) / 2;
+    point[2] -= (lowZ + highZ) / 2;
   }
   return joints;
 }
@@ -58,22 +61,22 @@ function cardBuilder(quiet: boolean) {
           width: u => pitch * depth * 0.55 * size(u),
           path: (s, u) => {
             const points = joints(u);
-            const [x, y, a] = points[i]!;
-            const dir = s < 0.5 ? points[i - 1]![2] : a;
+            const [x, y, z, a] = points[i]!;
+            const dir = s < 0.5 ? points[i - 1]![3] : a;
             const offset = (s - 0.5) * pitch * size(u) * 0.18;
-            return [x + Math.cos(dir) * offset, y + Math.sin(dir) * offset];
+            return [x + Math.cos(dir) * offset, y + Math.sin(dir) * offset, z];
           },
         });
       }
       fx.shape(punchStock, {
-        name: i % 2 ? 'oddCards' : 'evenCards', dur: duration,
+        name: i % 2 ? 'oddCards' : 'evenCards', dur: duration, facing: 'upright',
         pos: u => {
           const points = joints(u);
-          const [x, y] = points[i]!;
-          const [xx, yy] = points[i + 1]!;
-          return [(x + xx) / 2, (y + yy) / 2];
+          const [x, y, z] = points[i]!;
+          const [xx, yy, zz] = points[i + 1]!;
+          return [(x + xx) / 2, (y + yy) / 2, (z + zz) / 2];
         },
-        rot: u => joints(u)[i]![2], size: u => pitch * 0.67 * size(u),
+        rot: u => joints(u)[i]![3], size: u => pitch * 0.67 * size(u),
         color: i % 2 ? 'primary' : 'accent', color2: 'secondary', color3: 'core',
         p: { code: i + 1, depth, punch, shine: u => smooth(1 - Math.abs(u / feed - i / n) * 4) },
       });

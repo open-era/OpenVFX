@@ -29,6 +29,16 @@ export default defineEffect({
     lightDusting: { about: 'A quick low sweep of fine flour across a clean board.', speed: 1.23, params: { height: 0.5, count: 48, grain: 0.025, width: 0.76 } },
     doughSlap: { about: 'A thick high curl for a heavy lump of dough thrown down.', params: { height: 1.02, width: 1.16, curl: 8.7, count: 148, grain: 0.046 }, colors: ['#eadcc0', '#94634b', '#fff2da', '#fffdf3'] },
     crossDraft: { about: 'A long shallow drift over an existing kitchen counter.', parts: { table: { off: true } }, params: { travel: 3.94, pace: 1.43, curl: 2.5, height: 0.58 } },
+    cobbleSettle: {
+      about: 'A slow low veil of fine stone-grey flour drifts and settles over an existing paved floor.',
+      colors: ['#c9cdc6', '#5b605a', '#a9b0a6', '#f7f8f3'],
+      speed: 0.55,
+      scale: 1.18,
+      intensity: 1.12,
+      gravity: 1.65,
+      params: { travel: 2.3, height: 0.49, width: 1.2, curl: 2, count: 155, grain: 0.022, depth: 0.42, pace: 1.44 },
+      parts: { table: { off: true } },
+    },
   },
   build(fx) {
     const { travel, height, width, curl, count, grain, depth, pace } = fx.p as Record<Controls, number>;

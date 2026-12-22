@@ -5,8 +5,18 @@ import { defineShape } from '../core/index.ts';
 export const swellingSkin = defineShape({
   name: 'swelling-skin',
   about: 'Joined elastic caps, their reflected light and the spreading foot beneath them.',
-  params: { count: 3, height: 0.52, breadth: 1, depth: 0.19, swell: 0, lag: 0.15, shine: 1, layer: 0 },
+  params: { count: 3, height: 0.52, breadth: 1, depth: 0.19, swell: 0, lag: 0.15, shine: 1, layer: 0, zScale: 1 },
   glsl: `vec4 shape(vec2 uv) {
+    if (p_layer > 3.5) {
+      float spanG = 0.82 + 0.018 * sin(PLAY * 6.28 + uv.x * 5.0);
+      float ry = p_depth * 1.65;
+      float footG = length(uv / vec2(spanG, ry)) - 1.0;
+      float lipG = (footG - 0.14) * ry;
+      vec3 baseG = mix(c1, c0, smoothstep(-ry, ry * 0.34, uv.y));
+      float lineG = stroke(footG * ry - 0.014, 0.028);
+      baseG = mix(baseG, c2, lineG * smoothstep(0.1, 0.7, abs(uv.x + 0.15)));
+      return vec4(inked(baseG, lipG), fillw(lipG, 0.18));
+    }
     vec2 q = uv - vec2(0.0, -0.17);
     float span = 0.82 + 0.018 * sin(PLAY * 6.28 + q.x * 5.0);
     float foot = length(q / vec2(span, p_depth)) - 1.0;
@@ -18,8 +28,8 @@ export const swellingSkin = defineShape({
       return vec4(inked(base, lip), fillw(lip, 0.18));
     }
     if (p_layer > 2.5) {
-      float wave = (foot + 0.9 - p_swell * 0.87) * p_depth;
-      float arc = stroke(wave, 0.045 * (1.0 - U));
+      float wave = (length(uv / vec2(span, 0.44)) - 1.0 + 0.9 - p_swell * 0.87) * 0.44;
+      float arc = stroke(wave, 0.065 * (1.0 - U));
       return vec4(mix(c0, c1, U), arc * (1.0 - smoothstep(0.56, 0.9, U)));
     }
     float d = foot * p_depth;
@@ -27,7 +37,7 @@ export const swellingSkin = defineShape({
     float light = 0.0;
     float reflected = 0.0;
     float n = p_count;
-    float r = 0.9 * p_breadth / (0.95 + 0.72 * n);
+    float r = 0.9 * p_breadth * p_zScale / (0.95 + 0.72 * n);
     for (int i = 0; i < 5; i++) {
       float index = float(i);
       if (index < n) {
@@ -35,7 +45,7 @@ export const swellingSkin = defineShape({
         float phase = PLAY * 6.28 + index * 3.8;
         float delay = abs(place) * p_lag * (1.8 + 0.6 * sin(phase));
         float t = smoothstep(delay, 1.0, p_swell);
-        float h = p_height * t * (1.0 - abs(place) * 0.88 + 0.065 * cos(phase));
+        float h = p_height * p_zScale * t * (1.0 - abs(place) * 0.88 + 0.065 * cos(phase));
         float w = r * (0.74 + 0.26 * t) * (1.0 + 0.08 * sin(phase));
         float x = q.x - place * 1.44 - 0.035 * sin(phase) * t;
         float y = q.y - 0.024 * cos(phase) * t;

@@ -23,11 +23,23 @@ function build(fx: Fx<Controls>): void {
   };
   const rot = (u: number) => lean + (calm ? 0 : 0.21 * (progress(u * life) - 1));
   const p = { side, depth, stitches: Math.round(stitches), crest, band, sweep, phase };
-  fx.shape(paddedPatch, { name: 'cushion', dur: life, size, rot, color: 'primary', color2: 'secondary', color3: 'accent',
-    glow: 0, p: { ...p, layer: 0 } });
-  fx.shape(paddedPatch, { name: 'star', dur: life, size, rot, color: 'accent', color2: 'secondary', color3: 'core',
-    glow: 0, p: { ...p, layer: 1 } });
-  fx.shape(paddedPatch, { name: 'shine', dur: life, size, rot, color: 'core', color2: 'accent',
+  const cushionDepth = (u: number) => depth * 0.85 * size(u);
+  for (let i = 8; i >= 0; i--) {
+    const rear = i > 0
+      ? { color: 'secondary' as const, color2: 'secondary' as const, color3: 'primary' as const }
+      : { color: 'primary' as const, color2: 'secondary' as const, color3: 'accent' as const };
+    fx.shape(paddedPatch, { name: 'cushion', dur: life, facing: 'upright',
+      pos: u => [0, 0, (-i / 8) * cushionDepth(u)], size, rot, ...rear, glow: 0, p: { ...p, layer: 0 } });
+  }
+  for (let i = 2; i >= 0; i--) {
+    const rear = i > 0
+      ? { color: 'secondary' as const, color2: 'secondary' as const, color3: 'primary' as const }
+      : { color: 'accent' as const, color2: 'secondary' as const, color3: 'core' as const };
+    fx.shape(paddedPatch, { name: 'star', dur: life, facing: 'upright',
+      pos: u => [0, 0, (0.14 - i * 0.055) * depth * size(u)], size, rot, ...rear, glow: 0, p: { ...p, layer: 1 } });
+  }
+  fx.shape(paddedPatch, { name: 'shine', dur: life, facing: 'upright',
+    pos: u => [0, 0, 0.18 * depth * size(u)], size, rot, color: 'core', color2: 'accent',
     glow: fx.look.solid > 0 ? 0 : 0.48, p: { ...p, layer: 2 },
     alpha: calm ? u => 0.46 * Math.sin(Math.PI * u) : 1 });
 
@@ -35,8 +47,8 @@ function build(fx: Fx<Controls>): void {
   for (let i = 0; i < 2; i++) {
     const angle = lean + (i === 0 ? 0.68 : 0.3) + fx.rand.range(-0.06, 0.06);
     const reach = scale * (0.76 - 0.035 * Math.cos(10 * (angle - lean) + phase));
-    fx.shape(patchGlint, { name: 'glints', at: reveal + 0.13 + 0.085 * i, dur: 0.34,
-      pos: [Math.cos(angle) * reach, Math.sin(angle) * reach],
+    fx.shape(patchGlint, { name: 'glints', at: reveal + 0.13 + 0.085 * i, dur: 0.34, facing: 'upright',
+      pos: [Math.cos(angle) * reach, Math.sin(angle) * reach, 0.22 * depth * scale],
       size: u => scale * glint * (i === 0 ? 1 : 0.52) * (calm ? 0.5 : 1) * Math.sin(Math.PI * u) ** 2,
       rot: u => lean + (calm ? 0 : 0.65 * (u - 0.5)), color: 'core', color2: 'accent', glow: 0.65 });
   }

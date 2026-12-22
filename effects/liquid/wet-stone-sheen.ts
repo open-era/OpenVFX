@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 2.4,
   extent: 1.65,
   extentMax: 2.2,
-  kind: 'sweep',
+  kind: 'creep',
   objects: ['stone'],
   params: {
     radius: { default: 1.65, min: 1.1, max: 2.2, about: 'Half-width of the paving stone and film in world units.' },
@@ -40,6 +40,23 @@ export default defineEffect({
       about: 'A broad silver reflection crosses a long smooth slab of blue slate.',
       params: { depth: 0.52, radius: 2.1, grit: 0.32, shine: 1.7, drops: 3 },
       colors: ['#6895ad', '#324060', '#adefff'],
+    },
+    soilClods: {
+      about: 'Damp soil clods catch brief short glints as the wet film retreats across dark earth.',
+      params: { radius: 1.4, depth: 0.88, grit: 1.6, spread: 1.08, peak: 0.2, shine: 0.5, drops: 8 },
+      colors: ['#7a5e3e', '#42311f', '#ffe9bd'],
+      parts: { sheen: { brightness: 1.2, glow: 1.6 } },
+      speed: 1.6,
+    },
+    wetGrass: {
+      about: 'Dark damp grass spreads outward around a rock and catches pale dew glints in the sheen.',
+      params: { radius: 1.9, depth: 0.84, grit: 1.55, spread: 1.44, peak: 0.42, shine: 0.62, drops: 6 },
+      colors: ['#55702f', '#243615', '#a8c97c'],
+      parts: {
+        stone: { off: true },
+        water: { colors: ['#56752a', '#213310', '#a3c96a'] },
+        sheen: { colors: ['#c9e08a', '#eef7c9'], glow: 0.85, brightness: 0.9 },
+      },
     },
   },
   build(fx) {

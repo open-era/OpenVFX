@@ -1,14 +1,16 @@
-import { defineEffect, keys } from '../../core/index.ts';
+import { defineEffect, keys, type Vec3 } from '../../core/index.ts';
 import { driftingSilk } from '../../shapes/drifting-silk.ts';
 
 function silkLayers(size: number, breadth: number, billow: number, travel: number, pleats: number,
   columns: number, jewel: number, tempo: number, calm: number) {
   const p = { breadth, billow, travel: travel * calm, pleats, columns: Math.round(columns), jewel, tempo: Math.round(tempo), calm };
   const close = { size: keys([0, 1], [0.2, 0.93], [0.6, 0.22], [0.73, 0]) };
+  const facing: Vec3 = [-0.26, 0.44, 0.859];
+  const at = (d: number): Vec3 => [d * facing[0], d * facing[1], d * facing[2]];
   return [
-    { name: 'silk', size, close, color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.04, p: { ...p, layer: 0 } },
-    { name: 'hem', size, close, color: 'accent', color2: 'core', glow: 0.16, p: { ...p, layer: 1 } },
-    { name: 'sparkles', size, close, color: 'core', color2: 'accent', glow: 0.75, p: { ...p, layer: 2 } },
+    { name: 'silk', size, close, facing, pos: at(0), color: 'primary', color2: 'secondary', color3: 'accent', glow: 0.04, p: { ...p, layer: 0 } },
+    { name: 'hem', size, close, facing, pos: at(0.014), color: 'accent', color2: 'core', glow: 0.16, p: { ...p, layer: 1 } },
+    { name: 'sparkles', size, close, facing, pos: at(0.032), color: 'core', color2: 'accent', glow: 0.75, p: { ...p, layer: 2 } },
   ] as const;
 }
 

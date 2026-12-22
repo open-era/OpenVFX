@@ -50,9 +50,9 @@ export default defineEffect({
     const loop = (u: number) => r * close(u) * (calm ? 1 : 0.65 + 0.35 * ease.outCubic(unit(u / 0.18)));
     const cordEnd = 0.93;
     fx.ribbon({
-      name: 'cord', dur: fx.duration * cordEnd, color: ['secondary', 'core', 'secondary'], glow: 0,
-      segments: 72, taper: () => 1,
-      path: (s, u) => [loop(u * cordEnd) * Math.cos(turn * s + seed), loop(u * cordEnd) * depth * Math.sin(turn * s + seed)],
+      name: 'cord', space: 'ground', dur: fx.duration * cordEnd, color: ['secondary', 'core', 'secondary'], glow: 0,
+      segments: 73, taper: () => 1,
+      path: (s, u) => [loop(u * cordEnd) * Math.cos(turn * s + seed), loop(u * cordEnd) * depth * Math.sin(turn * s + seed), 0.04],
       width: u => thread * loop(u * cordEnd) * unit(u / 0.09) * unit((1 - u) / 0.17),
     });
     for (let i = 0; i < count; i++) {
@@ -67,9 +67,9 @@ export default defineEffect({
         return loop(u) * Math.sin(step / 2) * roll * (calm ? ease.outCubic(t) : ease.outBack(t));
       };
       fx.shape(clayBead, {
-        name: odd ? 'oddBeads' : 'evenBeads', dur: fx.duration, glow: 0,
+        name: odd ? 'oddBeads' : 'evenBeads', space: 'ground', dur: fx.duration, glow: 0,
         color: odd ? 'accent' : 'primary', color2: 'secondary', color3: 'core',
-        pos: u => [loop(u) * Math.cos(angle(u)), loop(u) * depth * Math.sin(angle(u))],
+        pos: u => [loop(u) * Math.cos(angle(u)), loop(u) * depth * Math.sin(angle(u)), 0.06],
         rot: spin,
         size: [u => size(u) * Math.hypot(Math.sin(angle(u)), depth * Math.cos(angle(u))), u => size(u) * plumpness],
         p: {

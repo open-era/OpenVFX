@@ -12,7 +12,7 @@ export default defineEffect({
   },
   events: ['level.complete', 'water.splash'],
   timing: 'once', duration: 4, extent: 3.2, extentMax: 4.2,
-  kind: 'shadow', objects: ['raft', 'sun'],
+  kind: 'sky', objects: ['raft'],
   params: {
     radius: { default: 3.2, min: 2.2, max: 4.2, about: 'Half span of the crossing in scene units.' },
     poles: { default: 6, min: 4, max: 8, about: 'Number of hollow canes bound side by side.' },
@@ -38,6 +38,11 @@ export default defineEffect({
       about: 'Four long canes pitch high over the broken reflections of a fast crossing.',
       params: { poles: 4, length: 0.68, tilt: 0.41, swell: 0.06, ripples: 24 }, speed: 1.38,
     },
+    rollingSwell: {
+      about: 'A wide raft lifts, pitches and settles over rolling swells as successive crests pass beneath a low amber sun.',
+      params: { poles: 7, length: 0.57, tilt: 0.1, swell: 0.06, ripples: 19, sunset: 0.7, sunSize: 0.23 },
+      colors: ['#ff9f43', '#123f4e', '#e0854a', '#ffedc0'], speed: 1.22,
+    },
   },
   build(fx) {
     const { radius, poles, length, tilt, sunset, sunSize, ripples, swell } = fx.p as Record<
@@ -48,18 +53,24 @@ export default defineEffect({
     const reach = radius * Math.sqrt(fx.intensity);
     const size = (u: number) => reach * ease.smooth(Math.min(1, Math.max(0, (0.99 - u) / 0.18)));
     const dusk = (u: number) => ease.smooth(Math.min(1, u / sunset));
+    // Separate the setting sun, tilted river reflections and thick 3D raft in depth; 2D ignores facing/z.
     fx.shape(raftSun, {
-      name: 'sun', size, color: fx.recoloured('sun') ? 'primary' : 'gold', color2: 'core', color3: 'accent',
+      name: 'sun', facing: 'upright', pos: u => [0, 0, -0.44 * size(u)],
+      size, color: fx.recoloured('sun') ? 'primary' : 'gold', color2: 'core', color3: 'accent',
       glow: 0.18, p: { sunX, sunSize, dusk },
     });
     fx.shape(raftGleams, {
-      name: 'reflections', size, color: 'secondary', color2: 'accent', color3: fx.recoloured('reflections') ? 'primary' : 'gold',
+      name: 'reflections', facing: [0, 0.78, 0.625], pos: u => [0, 0, -0.16 * size(u)],
+      size, color: 'secondary', color2: 'accent', color3: fx.recoloured('reflections') ? 'primary' : 'gold',
       glow: 0.06, p: { sunX, ripples: Math.round(ripples), phase, dusk, motion },
     });
-    fx.shape(raftDusk, {
-      name: 'raft', size, color: 'primary', color2: 'secondary', color3: fx.recoloured('raft') ? 'accent' : 'gold', glow: 0,
-      p: { poles: Math.round(poles), span: length, tilt, dusk, phase, swell: swell * motion },
-    });
+    for (const [zf, shade] of [[0.02, 0.64], [0.045, 0.76], [0.07, 0.86], [0.095, 0.94], [0.12, 1]] as const) {
+      fx.shape(raftDusk, {
+        name: 'raft', facing: [0, 0.72, 0.694], pos: u => [0, 0, zf * size(u)],
+        size, color: 'primary', color2: 'secondary', color3: fx.recoloured('raft') ? 'accent' : 'gold', glow: 0,
+        p: { poles: Math.round(poles), span: length, tilt, dusk, phase, swell: swell * motion, shade },
+      });
+    }
     fx.sound('rain', { volume: 0.12 });
   },
 });

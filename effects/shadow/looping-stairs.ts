@@ -113,7 +113,7 @@ export default defineEffect({
   },
   events: ['ambient.dust'],
   timing: 'loop', duration: period, release: 0.65,
-  extent: 3, center: [0, LIFT], kind: 'shadow', objects: ['arches', 'stairs', 'runner'],
+  extent: 3, center: [0, LIFT], kind: 'shadow', objects: ['stairs', 'arches', 'runner'],
   params: {
     span: { default: 0.81, min: 0.61, max: 0.94, about: 'Half-width of the passage relative to its frame.' },
     steps: { default: 6, min: 4, max: 9, about: 'Number of treads between successive archways.' },
@@ -138,6 +138,11 @@ export default defineEffect({
       about: 'A thin shadow races up broad violet steps as the light swings wildly.',
       colors: ['#ad87ff', '#261548', '#ff9761', '#fedcca'],
       params: { span: 0.93, breadth: 0.76, reach: 1.09, sway: 0.098, pace: 5, pattern: 0.12 }, speed: 1.32,
+    },
+    lanternSwing: {
+      about: 'A broad shadow rocks slowly from side to side across warm lantern-lit steps.',
+      colors: ['#ffd27a', '#3a2016', '#ff8a3c', '#fff1c9'],
+      params: { sway: 0.105, breadth: 1.22, reach: 1.06, steps: 7, pace: 2, pattern: 0.28, span: 0.84 }, speed: 0.85,
     },
   },
   build(fx) { passage(fx, false); },

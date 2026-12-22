@@ -1,4 +1,5 @@
 import { defineEffect } from '../../core/index.ts';
+import type { Vec3 } from '../../core/types.ts';
 
 type Point = [number, number];
 
@@ -73,22 +74,31 @@ export default defineEffect({
     const release = (u: number) => smooth((0.95 - u) / 0.13);
     for (let i = 1; i < spans.length; i++) {
       const start = spans[i - 1]!, length = spans[i]! - start;
-      const path = (s: number) => curve(profile, start + s * length, w, h);
+      const pathAt = (z: number) => (s: number): Vec3 => {
+        const [x, y] = curve(profile, start + s * length, w, h);
+        return [x, y, z * h];
+      };
       const tail = (u: number) => Math.min(1, Math.max(0, (front(u) * 27 - start) / length));
       const taper = (s: number) => 1 - 0.29 * smooth((start + s * length - 11) / 3) * smooth((25 - start - s * length) / 2);
-      fx.ribbon({ name: 'halo', path, tail, taper, dur: 1.8, color: 'primary', glow: 0.95,
+      fx.ribbon({ name: 'halo', path: pathAt(0.08), tail, taper, dur: 1.8, color: 'primary', glow: 0.95,
         width: u => (stroke + h * bloom * (flat ? 0.46 : 0.68)) * heat(u), alpha: flat ? release : u => 0.58 * heat(u) });
-      fx.ribbon({ name: 'outline', path, taper, dur: 1.8, alpha: release, color: 'secondary',
+      fx.ribbon({ name: 'outline', path: pathAt(-0.12), taper, dur: 1.8, alpha: release, color: 'secondary',
         width: u => stroke * envelope(u) });
-      fx.ribbon({ name: 'outline', path, taper, dur: 1.8, alpha: release, color: i % 2 ? ['primary', 'accent'] : ['accent', 'primary'],
+      fx.ribbon({ name: 'outline', path: pathAt(0.12), taper, dur: 1.8, alpha: release, color: i % 2 ? ['primary', 'accent'] : ['accent', 'primary'],
         width: u => stroke * 0.56 * envelope(u) });
-      fx.ribbon({ name: 'heat', path, tail, taper, dur: 1.8, alpha: release, color: 'core', glow: 0.85,
+      fx.ribbon({ name: 'heat', path: pathAt(0.13), tail, taper, dur: 1.8, alpha: release, color: 'core', glow: 0.85,
         width: u => stroke * 0.7 * heat(u) });
     }
     for (const line of [ear, eye, jaw]) {
       const weight = line === ear ? 1 : 0.68;
+      const depthOf = (s: number) => line === ear
+        ? h * (0.44 + 0.12 * Math.sin(s * Math.PI))
+        : line === eye
+          ? h * (0.34 - 0.18 * s)
+          : h * (0.38 - 0.25 * s);
       fx.ribbon({ name: 'features', dur: 1.8, alpha: release, color: ['secondary', 'primary', 'accent'],
-        path: s => curve(line, s * (line.length - 1), w, h), taper: s => Math.sin(Math.PI * s) ** 0.6,
+        path: (s): Vec3 => { const [x, y] = curve(line, s * (line.length - 1), w, h); return [x, y, depthOf(s)]; },
+        taper: s => Math.sin(Math.PI * s) ** 0.6,
         width: u => h * detail * weight * (flat ? 2.35 : 2.1) * smooth((u - 0.1) / (cooling * 0.7)) * envelope(u) });
     }
     const count = Math.round(glints);
@@ -96,7 +106,8 @@ export default defineEffect({
       const point = 1 + (i + fx.rand.range(0, 0.52)) * 24 / count;
       const length = fx.rand.range(0.45, 1.1);
       fx.ribbon({ name: 'seams', dur: 1.8, alpha: release, color: 'accent', glow: 0.9,
-        path: s => curve(profile, point + s * length, w, h), taper: s => Math.sin(Math.PI * s),
+        path: (s): Vec3 => { const [x, y] = curve(profile, point + s * length, w, h); return [x, y, 0.14 * h]; },
+        taper: s => Math.sin(Math.PI * s),
         width: u => h * width * 1.6 * envelope(u) * smooth((point + 1 - front(u) * 27) / 3) });
     }
     fx.sound('chime' as Parameters<typeof fx.sound>[0], { at: 0.04 });

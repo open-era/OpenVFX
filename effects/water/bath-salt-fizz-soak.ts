@@ -424,6 +424,22 @@ export default defineEffect({
         cloudWisps: { off: true },
       },
     },
+    spiralingStone: {
+      about: 'A heavy stone-colored lump sinks slowly in a wide curling spiral through cold teal water beneath bright surface ripples, trailing a single murky wake.',
+      colors: ['#3d8291', '#173d4d', '#a9d6dd', '#b9ad96'],
+      speed: 0.85,
+      density: 0.55,
+      particleSize: 1.6,
+      glow: 0.35,
+      params: { grainCount: 4, sinkSpeed: 0.5, driftSway: 2.2, grainSize: 1.55, pourWidth: 0.75, trailWidth: 1.7, fizzRate: 0 },
+      parts: {
+        waterLight: { colors: ['#3d8291', '#1b4757', '#6fc3d1', '#c8ecf0'] },
+        surfaceRipple: { colors: ['#d8f1f4', '#7fc4cf', '#e8f7f8', '#ffffff'] },
+        saltGrains: { colors: ['#a39a87', '#6a6254', '#cec3ad', '#f2ebda'], size: 1.05 },
+        saltTrails: { colors: ['#8fb7bc', '#4c7c86', '#c2dfe2', '#e3f1f1'], size: 1.25 },
+        cloudWisps: { off: true },
+      },
+    },
   },
   build(fx) {
     compose(fx, false);

@@ -67,6 +67,7 @@ export default defineEffect({
     pennant: { about: 'A short red pennant with a gold border tumbles quickly.', colors: ['#ef384f', '#891947', '#ffcd53'], params: { length: 2.5, turns: 2.2, hem: 0.34, fringe: 0.09 } },
     silkScarf: { about: 'A broad blue scarf makes a lazy turn with a long trailing fringe.', colors: ['#58cbea', '#3651ac', '#c6fff7'], params: { length: 4, width: 0.9, turns: 0.6, twist: 0.55, fringe: 0.26 }, speed: 0.8 },
     streamer: { about: 'A slender unfringed festival ribbon rolls into tight violet folds.', colors: ['#e078ff', '#6828b2', '#ffbada'], params: { width: 0.44, twist: 1.35, flutter: 0.38 }, parts: { fringe: { off: true } } },
+    knitScarf: { about: 'A broad warm rust wool scarf with thick cream borders sways slowly in a gentle breeze.', colors: ['#b85c33', '#663526', '#ecd9b0'], params: { length: 3.9, width: 0.92, turns: 0.45, twist: 0.4, flutter: 0.14, bob: 0.07, hem: 0.35, fringe: 0.22 }, speed: 0.55 },
   },
   build(fx) {
     const { length, width, turns, twist, flutter, bob, hem, fringe } = fx.p;

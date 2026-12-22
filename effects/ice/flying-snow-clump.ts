@@ -45,9 +45,10 @@ export default defineEffect({
       return [reach * (calm ? 0.26 + 0.45 * s : s), loft * 4 * s * (1 - s) * (calm ? 0.45 : 1)];
     });
 
-    // Snow released along the path stays behind the head. Fine powder hangs longer than the heavy crumbs.
+    // Snow released along the path stays behind the head in a 3D cone. Fine powder hangs longer than the heavy crumbs.
     fx.sprites({
       name: 'dust', sprite: 'puff', world: true, at: 0.045, emit: 0.65,
+      depthOffset: (pt) => (pt.r[3]! - 0.5) * (0.9 * r + 1.8 * fan * pt.age),
       count: count * 0.36 * fx.intensity, life: [linger * 0.64, linger],
       from: { shape: 'disc', at: [-0.41 * r, 0], r: 0.54 * r },
       dir: Math.PI, spread, speed: [0.18 * fan, 0.95 * fan], drag: 2.4, gravity: 1.8,
@@ -56,6 +57,7 @@ export default defineEffect({
     });
     fx.sprites({
       name: 'powder', sprite: 'mote', world: true, at: 0.06, emit: 0.645,
+      depthOffset: (pt) => (pt.r[3]! - 0.5) * (1.1 * r + 2.4 * fan * pt.age),
       count: count * fx.intensity, life: [linger * 0.55, linger],
       from: { shape: 'disc', at: [-0.38 * r, 0], r: r * 0.77 },
       dir: Math.PI, spread, speed: [0.5 * fan, 2.1 * fan], drag: 2.8, gravity: 3.3,
@@ -65,6 +67,7 @@ export default defineEffect({
     for (const at of [0.16, 0.37, 0.59, 0.755]) {
       fx.sprites({
         name: 'crumbs', sprite: 'puff', world: true, at, emit: 0.05,
+        depthOffset: (pt) => (pt.r[3]! - 0.5) * (0.8 * r + 2.6 * fan * pt.age),
         count: 0.055 * count * fx.intensity, life: [0.21, 0.37],
         from: { shape: 'disc', at: [-0.26 * r, r * 0.33 * Math.cos(phase + at * tumble)], r: 0.39 * r },
         dir: Math.PI, spread: spread * 1.22, speed: [0.47 * fan, 1.85 * fan], gravity: 8,
@@ -75,6 +78,7 @@ export default defineEffect({
     // The last bit of crust loses cohesion at the tip, rather than vanishing ahead of the wake.
     fx.sprites({
       name: 'crumbs', sprite: 'puff', world: true, at: 0.79, emit: 0.085,
+      depthOffset: (pt) => (pt.r[3]! - 0.5) * (0.9 * r + 2.8 * fan * pt.age),
       from: { shape: 'disc', r: r * 0.4 }, count: count * 0.21 * fx.intensity,
       dir: 0, spread: 2.2 + spread, speed: [0.45 * fan, 2.55 * fan], gravity: 6, drag: 2.4,
       life: [0.16, 0.28], size: [0.7 * g, 1.7 * g], sizeOver: u => (1 - u) * (1 + 0.52 * u),

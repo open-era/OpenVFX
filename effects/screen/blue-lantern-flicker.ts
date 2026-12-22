@@ -28,6 +28,7 @@ export default defineEffect({
     midnight: { about: 'A narrow band of deep blue light surrounds a small lamp struggling to stay lit.', colors: ['#348fff', '#242d87', '#7cecff', '#ebfbff'], params: { dim: 0.97, reach: 0.4, radius: 0.95, flicker: 1, gust: 0.089 } },
     hearth: { about: 'A broad amber lamp burns steadily in a gentle dusk.', colors: ['#f39836', '#602344', '#ffda72', '#fffde6'], params: { dim: 0.57, reach: 1.05, pane: 0.44, flicker: 0.26, spill: 1.9 } },
     ghostLight: { about: 'A tall green spirit light gives a slow shudder in a pool of fog.', colors: ['#29d5ae', '#164866', '#adffcb', '#eefff7'], speed: 0.74, params: { radius: 1.53, pane: 0.26, gust: 0.097, spill: 1.14 } },
+    lanternBeam: { about: 'A narrow shaft of lantern light stretches up from the wick and dims as the lamp settles.', colors: ['#63d8ff', '#17246b', '#d6f6ff', '#ffffff'], params: { dim: 0.9, reach: 0.62, spill: 1.22, flicker: 0.3 }, parts: { spill: { stretch: [1.4, 0.27], offset: [0, 0.9], rotation: Math.PI / 2 } } },
   },
   build(fx) {
     const { dim, reach, radius, pane, spill, flicker, gust } = fx.p as Record<

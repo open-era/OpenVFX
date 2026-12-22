@@ -31,6 +31,8 @@ export default defineEffect({
   id: 'liquid.tea-cultures',
   title: 'Tea Ceremonies of the World',
   category: 'liquid',
+  kind: 'bubbles',
+  objects: ['bowl', 'whisk'],
   use: 'A bowl of powdered green tea is whisked: a bamboo whisk presses in, its tines fan open and foam rises over the tea. Play it where the bowl stands, for a tea shop, a brewing minigame or a quiet reward.',
   find: {
     en: ['tea', 'matcha', 'tea ceremony', 'whisk', 'chasen', 'green tea', 'froth', 'foam', 'bamboo whisk', 'brewing', 'tea bowl'],
@@ -74,6 +76,33 @@ export default defineEffect({
     frenzy: {
       about: 'A frantic whisking: a wide brush of tines, tips curled hard, foam heaped high and tea flying.',
       params: { tines: 20, fan: 130, curl: 2, froth: 2, rise: 1.6, spray: 30, steam: 0 }, speed: 1.3,
+    },
+    frothyMilk: {
+      about: 'White milk froth heaped high and overflowing a wooden bowl, with the whisk lifted away and no steam.',
+      params: { froth: 2, rise: 1.8, wave: 1.1, spray: 0, steam: 0 },
+      colors: ['#fffdf7', '#f0e2c8', '#7d4a20', '#ffffff'],
+      parts: {
+        whisk: { off: true },
+        bowl: { colors: ['#b9834a', '#7d4a20'] },
+        tea: { colors: ['#fffdf7', '#f0e2c8'] },
+        foam: { colors: ['#fffdf7', '#f5e8d2', '#ffffff'] },
+        ripple: { colors: ['#fffdf7', '#f5e8d2', '#ffffff'] },
+        bubbles: { colors: ['#fffdf7', '#f5e8d2', '#ffffff'] },
+      },
+    },
+    stiffPeaks: {
+      about: 'Whipped foam beaten to firm standing peaks: a tall white crest pulled up over a pale bowl with no round bubbles, spray or steam.',
+      params: { froth: 0.5, rise: 1.6, wave: 1.4, spray: 0, steam: 0 },
+      speed: 0.85,
+      colors: ['#fffefa', '#d9e1ea', '#8fa2b8', '#ffffff'],
+      parts: {
+        bubbles: { off: true },
+        bowl: { colors: ['#c2cedb', '#6f8197'] },
+        tea: { colors: ['#fffefa', '#d9e1ea'] },
+        foam: { colors: ['#fffefa', '#e3eaf1', '#d2dde9'] },
+        ripple: { colors: ['#fffefa', '#e3eaf1', '#d2dde9'] },
+        whisk: { colors: ['#d8b98a', '#9c7444', '#f0dfc2'] },
+      },
     },
   },
   build(fx) {

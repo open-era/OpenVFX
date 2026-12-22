@@ -19,6 +19,32 @@ function layers(span: number, radius: number, neck: number, bend: number, swell:
   ] as const;
 }
 
+// 3D-first: the two gas sacs stand upright in space as two hinged halves of the cavity, their outer
+// edges swept back while the shared throat seam stays on the centre line, so the pair folds like an
+// open book facing the viewer and the two chambers turn differently as the camera orbits. The three
+// passes sit at three depths: the skin is set back, the vapour fills the middle and the glowing
+// current rides forward between them. Flat hosts ignore facing and z and draw the same two halves in
+// the same place, so the 2D sheet is unchanged.
+const SAC_YAW = 0.24;
+const HALVES = [-1, 1] as const;
+const DEPTH: Record<string, number> = { membrane: -0.05, vapour: 0, current: 0.05 };
+
+function drawSacs(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0], calm: boolean) {
+  const { span, radius, neck, bend, swell, curls, rush } = fx.p as Record<
+    'span' | 'radius' | 'neck' | 'bend' | 'swell' | 'curls' | 'rush', number>;
+  for (const layer of layers(span, radius, neck, bend, swell, curls, rush, fx.intensity, calm)) {
+    const z = DEPTH[layer.name] ?? 0;
+    for (const side of HALVES) {
+      fx.shape(gasSac, {
+        ...layer,
+        pos: [0, 0, z * layer.size] as [number, number, number],
+        facing: [side * Math.sin(SAC_YAW), 0, Math.cos(SAC_YAW)] as [number, number, number],
+        p: { ...layer.p, side },
+      });
+    }
+  }
+}
+
 export default defineEffect({
   id: 'smoke.gas-sac-flow',
   title: 'Glowing gas flowing between sacs',
@@ -50,15 +76,14 @@ export default defineEffect({
     venom: { about: 'Fast lime fumes squeeze through a tight kink in a venom gland.', colors: ['#97eb38', '#145545', '#ffd044'], speed: 1.4, params: { bend: 0.31, neck: 0.16, curls: 6.2 } },
     bellows: { about: 'A heavy pair of amber bellows trades broad, slow waves of gas.', colors: ['#fa794a', '#9b2847', '#ffdb61'], speed: 0.67, params: { radius: 0.82, swell: 0.22, curls: 2.3, neck: 0.31 } },
     siphon: { about: 'A slender violet siphon carries a long stream between distant pouches.', colors: ['#ab79ff', '#4927a7', '#51eee8'], params: { span: 1.57, radius: 0.56, bend: -0.23, rush: 0.78 } },
+    mussel: { about: 'Two deep-sea mussel siphons swell and glow in a slow, steady rhythm.', colors: ['#4fd8ff', '#1c2f6e', '#b6fff0'], speed: 0.5, glow: 2, params: { span: 1.04, radius: 0.84, neck: 0.32, bend: 0, swell: 0.22, curls: 2.2, rush: 0.1 }, parts: { current: { off: true }, vapour: { opacity: 0.55 } } },
   },
   build(fx) {
-    const { span, radius, neck, bend, swell, curls, rush } = fx.p;
-    for (const layer of layers(span, radius, neck, bend, swell, curls, rush, fx.intensity, false)) fx.shape(gasSac, layer);
+    drawSacs(fx, false);
     fx.sound('hum' as Parameters<typeof fx.sound>[0], { loop: true });
   },
   reduced(fx) {
-    const { span, radius, neck, bend, swell, curls, rush } = fx.p;
-    for (const layer of layers(span, radius, neck, bend, swell, curls, rush, fx.intensity, true)) fx.shape(gasSac, layer);
+    drawSacs(fx, true);
     fx.sound('hum' as Parameters<typeof fx.sound>[0], { loop: true });
   },
 });

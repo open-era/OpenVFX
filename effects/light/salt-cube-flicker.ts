@@ -7,6 +7,13 @@ function illuminate(fx: Fx<Params>, calm: boolean) {
   const p = fx.p;
   const k = Math.sqrt(fx.intensity);
   const pane = p.windows >= 0.5;
+  const lift = 1.0 * k * p.size;
+  const kRecess = 2 - Math.sqrt(3);
+  const halfDepth = pane ? 0.08 : 0.18;
+  const outline: readonly [number, number][] = pane
+    ? [[-0.63, -0.87], [0.63, -0.87], [0.63, 0.87], [-0.63, 0.87]]
+    : [[-0.8, -0.49], [0, -0.49 - p.pitch], [0.8, -0.49], [0.8, 0.49], [0, 0.49 + p.pitch], [-0.8, 0.49]];
+  const solidGeo = { kind: 'extrude' as const, outline, depth: halfDepth * 2, bevel: pane ? 0.02 : 0.03 };
   const close = { size: keys([0, 1], [0.21, 0.9], [0.68, 0], [1, 0]) };
   const surge = keys([0, 0.94], [0.14, 1], [0.19, 0.25], [0.22, 0.93],
     [0.29, 0.1], [0.36, 0.88], [0.55, 1], [0.6, 0.05], [0.71, 0.22],
@@ -15,28 +22,44 @@ function illuminate(fx: Fx<Params>, calm: boolean) {
     [0.51, 0.77], [0.56, 0], [0.85, 0], [0.96, 1], [1, 1]);
   for (const i of [0, 1, 2] as const) {
     const shift = 0.08 * fx.rand.next() + i * (pane ? 0.055 : 0.17);
+    const saltSeed = fx.rand.next();
     const s = k * p.size * (pane ? 0.79 : ([1.1, 0.64, 0.5] as const)[i]);
     const x = ([0, -1, 1] as const)[i] * k * p.spread * (pane ? 1.23 * p.size : 1);
     const y = pane ? 0 : ([0.28, -0.43, -0.52] as const)[i] * k;
+    const z = ([ -0.14, 0.08, 0.14] as const)[i] * k;
+    const worldY = y + lift;
+    const recess = worldY * kRecess;
+    const faceZ = z + (halfDepth * 0.96 + 0.008) * s - recess;
     const power = (u: number) => {
       const t = (1 + u - shift) % 1;
       if (calm) return 0.86 + 0.06 * Math.cos(TAU * t);
       return 1 - p.flicker * (1 - (pane ? outage(t) : surge(t)));
     };
+    const faceParams = { light: power, pitch: p.pitch, grain: p.grain, pane: pane ? 1 : 0, salt: saltSeed };
+    fx.mesh({
+      name: 'faces', geometry: solidGeo,
+      pos: [x, recess - z, worldY], size: s * 0.96,
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      rim: 0.35, emissive: 0.14, close,
+      fallback: { shape: halite, spec: { name: 'faces', size: s, color: 'primary', color2: 'secondary', color3: 'accent', p: faceParams, close, glow: 0 } },
+    });
     fx.shape(halite, {
-      name: 'faces', pos: [x, y], size: s, color: 'primary', color2: 'secondary', color3: 'accent',
-      p: { light: power, pitch: p.pitch, grain: p.grain, pane: pane ? 1 : 0, salt: fx.rand.next() },
+      name: 'faces', facing: 'upright', pos: [x, worldY, faceZ], size: s,
+      color: 'primary', color2: 'secondary', color3: 'accent',
+      p: faceParams,
       close, glow: 0,
     });
     fx.shape(saltFire, {
-      name: 'ember', pos: [x + (pane ? 0.31 * s : 0), y - s * (pane ? 0.28 : 0.11)],
+      name: 'ember', facing: 'upright',
+      pos: [x + (pane ? 0.31 * s : 0), worldY - s * (pane ? 0.28 : 0.11), faceZ + 0.03 * s],
       size: u => s * p.radius * (pane ? 0.68 * power(u) : 0.15 + 0.85 * power(u)),
       color: 'accent', color2: 'core', glow: 0.48, close,
       p: { power: u => fx.look.solid ? 1 : power(u) },
     });
     const edgeX = (i === 2 ? 1 : -1) * (pane ? 0.58 : 0.76);
     fx.shape(saltGleam, {
-      name: 'glint', pos: [x + edgeX * s, y + (pane ? 0.81 : 0.47) * s],
+      name: 'glint', facing: 'upright',
+      pos: [x + edgeX * s, worldY + (pane ? 0.81 : 0.47) * s, faceZ + 0.05 * s],
       size: u => s * p.glint * power((u + 0.984) % 1) ** 2,
       color: 'accent', color2: 'core', glow: 0.5, p: { pinch: 0.88 },
       close: { size: keys([0, 1], [0.2, 0], [1, 0]) },
@@ -59,7 +82,8 @@ export default defineEffect<Params>({
   duration: 4,
   release: 0.56,
   extent: 1.65,
-  extentMax: 2.4,
+  extentMax: 2.6,
+  center: [0, 0.95],
   kind: 'glow',
   objects: ['faces'],
   params: {

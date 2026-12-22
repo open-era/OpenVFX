@@ -109,6 +109,12 @@ export default defineEffect({
         updraft: { size: 1.25 },
       },
     },
+    carvedStone: {
+      about: 'Pale weathered limestone leaves with dark chiselled shadows and a quiet flutter, like a stone relief come to life.',
+      colors: ['#8f938f', '#4b4e4c', '#bfc2bc', '#dfe1dc'],
+      params: { leaves: 4, leafSize: 1.25, flutter: 1.7, spinRate: 1.4, liftHeight: 2.5, spiralWidth: 1.05, skitter: 1.3, dropAngle: 22, wisps: 2, dust: 6 },
+      speed: 0.92, glow: 0.05, parts: { leaf: { glow: 0.3 }, wisps: { size: 0.6 }, dust: { size: 0.8 }, updraft: { off: true } },
+    },
   },
   build(fx) {
     const { leafSize: size, spinRate: spin, liftHeight: lift, skitter: run, spiralWidth: width,

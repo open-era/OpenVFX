@@ -24,6 +24,7 @@ export default defineEffect({
     honey: { about: 'A slow extractor slings fat beads of honey in narrow ropes.', speed: 0.8, params: { turns: 0.9, count: 62, speed: 2.9, thickness: 0.119, spread: 0.32 } },
     coolant: { about: 'A tall turbine sprays a fine blue fan of cooling water.', colors: ['#47baff', '#22408e', '#87ffe9'], params: { height: 0.64, ribs: 12, count: 162, thickness: 0.069, spread: 1.14, speed: 5.1 } },
     winePress: { about: 'A wide, low wine press throws a dense spray of grape juice.', colors: ['#dc3169', '#451657', '#ffb2ac'], params: { radius: 0.91, height: 0.4, ribs: 6, count: 146, turns: 1.2 } },
+    waterwheel: { about: 'A wide, low mill wheel spins fast and flings a fine blue spray of water off its paddles.', colors: ['#4cc3f0', '#1d5fa8', '#d9f6ff'], params: { radius: 0.93, height: 0.39, ribs: 5, turns: 2.4, count: 168, speed: 5.0, spread: 1.1, thickness: 0.076 } },
   },
   build(fx) {
     const { radius, height, turns, ribs, count, speed, spread, thickness } = fx.p as Record<

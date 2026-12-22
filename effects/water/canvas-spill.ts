@@ -31,6 +31,10 @@ export default defineEffect({
       params: { span: 1.84, sag: 0.36, width: 0.35, tilt: 0.74, radius: 1.33, count: 29, pourTime: 0.7 } },
     rainFly: { about: 'Clear blue water slides off a small amber tent fly.', parts: { canvas: { colors: ['#f4b74e', '#b85d2e', '#66372a'] } },
       colors: ['#42cafa', '#265fc6', '#79edff', '#ecffff'], params: { span: 1.24, sag: 0.12, tilt: 0.47, count: 10 } },
+    edgeRunoff: { about: 'A nearly level tarp sheds a wide, steady curtain of rain water along its hem.',
+      speed: 1.12, intensity: 1.2, colors: ['#8fd9f4', '#357fc9', '#c8f1ff', '#f3fdff'],
+      parts: { canvas: { colors: ['#93a8b8', '#5b7285', '#3c4d5c'] } },
+      params: { span: 1.82, tilt: 0.34, sag: 0.13, width: 0.35, pourTime: 1.1, radius: 0.72, count: 30 } },
   },
   build(fx) {
     const { span, tilt, sag, width, pourTime, radius, count } = fx.p as Record<

@@ -48,12 +48,34 @@ export default defineEffect({
     const reflection = fx.rand.range(-1.23, -0.42);
     const reach = radius / 0.593 * Math.sqrt(fx.intensity);
     const size = keys([0, reach * 0.72], [0.065, reach], [0.79, reach], [0.87, reach * 0.84], [0.96, 0]);
+    const handleSlices = [-0.05, -0.025, 0];
+    for (const zf of handleSlices) {
+      fx.shape(soupCup, {
+        name: 'cup', size, facing: 'upright',
+        pos: u => [0, 0, zf * 0.5 * size(u)],
+        color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+        p: { tilt, depth, part: 2 },
+      });
+    }
+    const shellSlices = [-0.20, -0.155, -0.11, -0.065, -0.02, 0.025];
+    for (const zf of shellSlices) {
+      fx.shape(soupCup, {
+        name: 'cup', size, facing: 'upright',
+        pos: u => [0, 0, zf * 0.5 * size(u)],
+        color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+        p: { tilt, depth, part: 3 },
+      });
+    }
     fx.shape(soupCup, {
-      name: 'cup', size, color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
-      p: { tilt, depth },
+      name: 'cup', size, facing: 'upright',
+      pos: u => [0, 0, 0.07 * 0.5 * size(u)],
+      color: 'primary', color2: 'secondary', color3: 'core', glow: 0,
+      p: { tilt, depth, part: 1 },
     });
     fx.shape(soupSurface, {
-      name: 'broth', size, color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
+      name: 'broth', size, facing: 'upright',
+      pos: u => [0, 0, 0.085 * 0.5 * size(u)],
+      color: 'accent', color2: 'secondary', color3: 'core', glow: 0,
       p: { tilt, phase, flecks: Math.round(garnish), drift: fx.reduced ? 0 : 0.023 },
     });
     const waves = fx.reduced ? 1 : Math.round(count);
@@ -63,7 +85,8 @@ export default defineEffect({
       // Keep the reflected ridge and its trough narrower than the space to the next wave.
       const weight = (1 - 0.1 * i) * Math.min(width, waves === 1 ? width : 0.218 * delay / span);
       fx.shape(soupWave, {
-        name: 'rings', at: 0.13 + i * delay, dur: span, size: reach,
+        name: 'rings', at: 0.13 + i * delay, dur: span, size: reach, facing: 'upright',
+        pos: u => [0, 0, (0.10 + 0.035 * (waves - 1 - i) + 0.06 * u) * 0.5 * reach],
         color: 'core', color2: 'secondary', color3: 'accent', glow: 0.16,
         p: {
           tilt, phase: reflection + 0.13 * i,

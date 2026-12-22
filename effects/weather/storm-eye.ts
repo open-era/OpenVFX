@@ -1,5 +1,6 @@
 import { defineEffect, keys } from '../../core/index.ts';
 import { stormBank } from '../../shapes/storm-eye.ts';
+import { stormEyePocket } from '../../shapes/weather-storm-eye-depth.ts';
 
 const turn = 2 * Math.PI;
 const period = 6;
@@ -17,9 +18,31 @@ function cyclone(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
   const fade = keys([0, 1], [0.38, 0.9], [0.73, 0], [1, 0]);
   const opacity = quiet && fx.look.solid === 0 ? 0.48 : 1;
 
+  // 3D-first: the cloud deck is a ring of three thick cloud volumes standing in space around the clear eye,
+  // behind the storm-bank artwork that stays the flat drawing (pinned upright so it turns with the camera).
+  const sectors = 3;
+  const halfWedge = Math.PI / sectors;
+  const centreR = size / 2 + eye / 4;
+  const halfH = size / 2 - eye / 4;
+  const halfW = Math.sin(halfWedge) * size * 0.97;
+  for (let i = 0; i < sectors; i++) {
+    const angle = turn * i / sectors;
+    const rot = angle - Math.PI / 2;
+    const cx = centreR * Math.cos(angle);
+    const cy = centreR * Math.sin(angle);
+    const z = depth * 0.3 * Math.sin(angle);
+    fx.volume({
+      name: 'clouds', material: 'water', fallback: stormEyePocket, dur: period,
+      size: [halfW, halfH] as const, pos: [cx, cy, z], rot,
+      color: 'secondary', color2: 'primary', color3: 'accent',
+      glow: quiet ? 0 : 0.06, alpha: opacity, close: { alpha: fade },
+      thickness: 0.5, density: 1.3, turbulence: 1.2, flow: 0.55,
+    });
+  }
   fx.shape(stormBank, {
     name: 'clouds', dur: period, size, color: 'secondary', color2: 'primary', color3: 'accent',
     glow: quiet ? 0 : 0.06, alpha: opacity, close: { p: { cover: clear }, alpha: fade },
+    pos: [0, 0, 0.5], facing: [0, 0, 1],
     p: { eye: eye / size, reach: depth / size, phase, arms, curl: p.curl!, roughness: p.roughness!, cover: 1 },
   });
 
@@ -35,7 +58,9 @@ function cyclone(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
       path(s, u) {
         const t = a + span * s - phase(u) * 2;
         const r = eye + w * (0.52 * Math.sin(Math.PI * s) ** 0.65 + 0.42 * (1 - s) ** 3 + 0.045);
-        return [Math.cos(t) * r, Math.sin(t) * r];
+        // Real depth: each crest rides a tilted, rippling 3D ring around the eye.
+        const z = depth * (0.5 * Math.sin(t) + 0.09 * Math.sin(2 * t + i * 1.7)) + (i - 2) * depth * 0.07;
+        return [Math.cos(t) * r, Math.sin(t) * r, z];
       },
     });
   }
@@ -55,7 +80,9 @@ function cyclone(fx: Parameters<Parameters<typeof defineEffect>[0]['build']>[0],
       path(s, u) {
         const t = a - phase(u) * laps + length * s;
         const r = eye + depth * (lane - 0.14 * s * length);
-        return [Math.cos(t) * r, Math.sin(t) * r];
+        // Real depth: the squall streaks wind in and out around the column on their own lanes.
+        const z = depth * (0.48 * Math.sin(t + 1.7 * i) + 0.5 * (lane - 0.56));
+        return [Math.cos(t) * r, Math.sin(t) * r, z];
       },
     });
   }
@@ -87,6 +114,7 @@ export default defineEffect({
     wideShelter: { about: 'A broad refuge inside a narrow, slow-moving cloud wall.', params: { radius: 2.5, depth: 1.5, streaks: 5, arms: 2 }, speed: 0.65 },
     supercell: { about: 'A tight eye buried in a deep, fast violet thunderstorm.', params: { radius: 1, depth: 3.2, curl: 3.4, streaks: 14 }, colors: ['#7d82c9', '#33345f', '#c6dfff'], speed: 1.35 },
     dustStorm: { about: 'Broad amber dust fronts wheel around a desert shelter.', params: { arms: 4, curl: 1.4, roughness: 0.54, length: 0.91 }, colors: ['#db9147', '#894331', '#ffe7a2'] },
+    kelpShelter: { about: 'A slow olive-green kelp canopy sways around a broad dappled safe zone under the water.', params: { radius: 2.3, depth: 2.1, arms: 4, curl: 3.3, roughness: 0.22, lip: 0.095, streaks: 6, length: 0.95 }, colors: ['#4a9462', '#0c3a42', '#bcdc8b', '#f0f7d9'], speed: 0.5 },
   },
   build(fx) { cyclone(fx, false); },
   reduced(fx) { cyclone(fx, true); },

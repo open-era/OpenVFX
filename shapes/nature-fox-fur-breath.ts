@@ -3,7 +3,7 @@ import { defineShape } from '../core/define.ts';
 export const foxNap = defineShape({
   name: 'fox-fur-breath',
   about: 'A sleeping fox with a curled brush and overlapping locks rooted to a breathing flank.',
-  params: { layer: 0, rise: 0, fan: 0, locks: 15, length: 0.14, sweep: 0.32, ruff: 0.54, seed: 0 },
+  params: { layer: 0, rise: 0, fan: 0, locks: 15, length: 0.14, sweep: 0.32, ruff: 0.54, seed: 0, piece: 0, shade: 1 },
   glsl: `float ovalNap(vec2 q, vec2 r) {
   return (length(q / r) - 1.0) * min(r.x, r.y);
 }
@@ -16,7 +16,7 @@ vec4 shape(vec2 uv) {
   if (p_layer < 0.5) {
     float body = ovalNap(q, vec2(axes.x, q.y < 0.0 ? 0.425 : axes.y));
     vec3 coat = mix(c1, c0, smoothstep(-0.28, 0.23, q.y + 0.14 * q.x));
-    return vec4(inked(coat, body * 2.0), fillw(body, 0.26));
+    return vec4(inked(coat * p_shade, body * 2.0), fillw(body, 0.26));
   }
   if (p_layer < 3.5) {
     // Unroll the ellipse into rows of locks. The root follows the flank;
@@ -68,6 +68,7 @@ vec4 shape(vec2 uv) {
   vec3 brush = mix(c1, c0, smoothstep(-0.16, 0.16, b.y + 0.035 * sin(22.0 * b.y + 5.0 * t)));
   brush = mix(brush, mix(c0, c2, 0.36), strands * 0.68);
   brush = mix(brush, c2, fillw(seam, 0.06));
+  if (p_piece > 0.5 && p_piece < 1.5) return vec4(inked(brush * p_shade, tail * 2.6), fillw(tail, 0.14));
   vec2 face = uv - vec2(-0.47, -0.065 + p_rise * 0.075);
   face.y += 0.10 * face.x;
   vec2 f = vec2(abs(face.x), face.y);
@@ -86,7 +87,8 @@ vec4 shape(vec2 uv) {
   fur = mix(fur, line, fillw(min(max(eye, f.y - 0.049), nose), 0.036));
   vec3 inner = mix(line, c0, 0.35 * fillw(ear + 0.037, 0.035));
   vec3 portrait = mix(inner, fur, fillw(mask, 0.09));
+  if (p_piece > 1.5) return vec4(inked(portrait * p_shade, animal * 2.4), fillw(animal, 0.14));
   vec3 paint = mix(inked(brush, tail * 2.6), inked(portrait, animal * 2.4), fillw(animal, 0.14));
-  return vec4(paint, fillw(min(animal, tail), 0.14));
+  return vec4(paint * p_shade, fillw(min(animal, tail), 0.14));
 }`,
 });

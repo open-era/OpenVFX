@@ -34,13 +34,14 @@ export default defineEffect({
   },
   build(fx) {
     const { length, depth, cuts, grains, grit, count, ray, sweep } = fx.p;
+    const angle = fx.rand.range(-0.05, 0.05);
     const size = keys([0, 0], [0.1, length], [0.77, length], [0.85, length * 0.64], [0.92, length * 0.22], [0.97, 0]);
     fx.shape(curedFlank, {
-      name: 'fish', dur: 1.4, size, color: 'primary', color2: 'secondary', color3: 'accent',
+      name: 'fish', space: 'ground', pos: [0, 0, 0.02], rot: angle, dur: 1.4, size, color: 'primary', color2: 'secondary', color3: 'accent',
       glow: 0, p: { depth, cuts: Math.round(cuts) },
     });
     fx.shape(brineCrystals, {
-      name: 'crust', dur: 1.4, size, color: 'accent', color2: 'secondary', color3: 'core',
+      name: 'crust', space: 'ground', pos: [0, 0, 0.042], rot: angle, dur: 1.4, size, color: 'accent', color2: 'secondary', color3: 'core',
       glow: 0.12, p: { depth, grains, grit, sweep: (u) => -0.54 + 0.96 * (1.4 * u - 0.25) / sweep },
     });
     const n = Math.max(2, Math.round(count * Math.sqrt(fx.intensity)));
@@ -50,7 +51,7 @@ export default defineEffect({
       const y = depth * (i % 2 ? -0.36 : 0.41) * Math.sin(Math.PI * (0.12 + t * 0.76)) + 0.043 * Math.sin(4.1 * x);
       const reach = ray * (i % 3 === 1 ? 1.12 : 0.68 + 0.22 * Math.sin(i * 1.73));
       fx.shape(saltGlint, {
-        name: 'glints', at: 0.15 + t * sweep, dur: 0.31, size: length,
+        name: 'glints', space: 'ground', pos: [0, 0, 0.075 + (i % 3) * 0.012], rot: angle, at: 0.15 + t * sweep, dur: 0.31, size: length,
         color: 'accent', color2: 'core', glow: 0.62,
         p: { cx: x, cy: y, stretch: 1.24 + 0.25 * t, ray: keys([0, 0], [0.32, reach], [0.58, reach * 0.54], [1, 0]) },
       });

@@ -72,9 +72,30 @@ export default defineEffect({
     grain: { default: 0.061, min: 0.04, max: 0.085, about: 'Size of the largest dust grains.' },
   },
   variants: {
+    ceiling: {
+      about: 'A wide slow fan overhead lets pale dust spiral down beneath its blades.',
+      reverse: true,
+      colors: ['#e3d6c8', '#7d6b63', '#fff5e6'],
+      params: { radius: 1.05, blades: 5, spin: 2, height: 2.05, spread: 0.74, curl: 2.0, streak: 0.115, count: 46, grain: 0.064 },
+      parts: {
+        fan: { offset: [0, 2.12], rotation: Math.PI, size: 0.98, colors: ['#5d5566', '#352f3e', '#aaa0b8'] },
+      },
+    },
     attic: { about: 'A slow three-blade fan stirs coarse dust in a cramped loft.', speed: 0.7, colors: ['#d39b65', '#875143', '#ffdf9e'], params: { spin: 1, blades: 3, height: 1.52, grain: 0.082 } },
     turbine: { about: 'A six-blade extractor drives fine grit into a tight tall column.', params: { blades: 6, spin: 4, spread: 0.38, height: 2.55, count: 80, grain: 0.046 } },
     crosswind: { about: 'Wide loose curls scatter outward from a broad floor grille.', params: { radius: 1.62, spread: 0.91, curl: 1.5, streak: 0.14, count: 32 }, colors: ['#99cddd', '#426988', '#f3e6bc'] },
+    spotlight: {
+      about: 'A tight warm stage beam picks out bright dust twisting up from a dark fan silhouette.',
+      colors: ['#ffe4ac', '#9fc4ff', '#fffaf0'],
+      glow: 1.45,
+      intensity: 1.12,
+      params: { radius: 1.28, spread: 0.44, height: 2.45, curl: 2.7, streak: 0.18, count: 76, grain: 0.054 },
+      parts: {
+        fan: { colors: ['#1a2338', '#0f1626', '#4e628a'] },
+        eddies: { brightness: 1.08 },
+        dust: { size: 1.25 },
+      },
+    },
   },
   build: makeBuilder(false),
   reduced: makeBuilder(true),

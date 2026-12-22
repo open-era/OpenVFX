@@ -15,7 +15,7 @@ export default defineEffect({
   duration: 3.2,
   extent: 3.2,
   extentMax: 4.2,
-  kind: 'vapour',
+  kind: 'sky',
   objects: [],
   params: {
     radius: { default: 3.2, min: 2.2, max: 4.2, about: 'Half the span of the sunlit mist in units.' },
@@ -41,6 +41,26 @@ export default defineEffect({
       about: 'A low silvery arc lingers in thin lilac fog for a moonlit clearing.',
       colors: ['#a6d4ff', '#b89fe4', '#d0fbff', '#eff5ff'], speed: 0.72,
       params: { rise: 0.7, band: 0.23, depth: 0.18, drift: 0.5 },
+    },
+    sunlitSpray: {
+      about: 'A warm golden bow glows over tall, fast banks of sunlit waterfall spray.',
+      colors: ['#ffc85e', '#ff9b3d', '#ffe9b5', '#fff6de'],
+      parts: { mist: { glow: 1.6, brightness: 1.05 }, wisps: { glow: 1.4 } },
+      speed: 1.28, opacity: 0.94, glow: 1.25,
+      params: { radius: 3.5, rise: 1.26, band: 0.13, depth: 0.35, drift: 2.6, billows: 9, opening: 0.34 },
+      stretch: [0.88, 1.04],
+    },
+    cloudTether: {
+      about: 'A vivid narrow rainbow ribbon curves down from a drifting cloud bank to the misty ground.',
+      colors: ['#ff5d8f', '#ffd166', '#58c8ff', '#b48cff'],
+      speed: 1.12, opacity: 1, glow: 1.45, saturation: 1.1,
+      stretch: [0.82, 1],
+      params: { radius: 3.1, rise: 0.78, band: 0.17, depth: 0.26, drift: 2.6, billows: 8, opening: 0.16 },
+      parts: {
+        rainbow: { rotation: -1.35 },
+        mist: { offset: [-0.5, 0], size: 0.9 },
+        wisps: { offset: [-1, 3.03], size: 0.72 },
+      },
     },
   },
   build(fx) {

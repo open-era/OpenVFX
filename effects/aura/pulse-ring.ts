@@ -442,6 +442,15 @@ export default defineEffect({
       params: { radius: 1.9, period: 1.7, width: 1.25, waves: 2, disc: 0.7, ticks: 0, flash: 0.2, sparks: 0 },
       volume: 0.45,
     },
+    tableGlow: {
+      about: 'A warm candlelight pulse circles a table and its seats, with a soft amber boundary between eight seat markers.',
+      colors: ['#ffb54d', '#9e4d10', '#fff2cc', '#ffd08a'],
+      glow: 1.35,
+      saturation: 1.15,
+      brightness: 1.0,
+      params: { radius: 1.9, period: 2.1, width: 1.2, disc: 1.7, ticks: 8, flash: 0.7, sparks: 4 },
+      volume: 0.65,
+    },
   },
   build(fx) {
     make(fx, false);

@@ -41,13 +41,13 @@ function make(fx: Fx<Params>, calm: boolean): void {
 
   // ---- 1. Muzzle compression pop: stays anchored at the launch origin while the ring shoots away.
   const muzzleDur = 0.17;
-  const muzzleOffset = (u: number): [number, number] => {
+  const muzzleOffset = (u: number): [number, number, number] => {
     const cur = posAt(u * muzzleDur);
-    return [startX - cur[0], -cur[1]];
+    return [startX - cur[0], -cur[1], 0];
   };
   fx.shape(airRing, {
     name: 'muzzle', at: 0, dur: muzzleDur,
-    pos: muzzleOffset,
+    pos: muzzleOffset, facing: [0.68, 0.1, 0.72],
     size: (u) => ringSize * (0.48 + 0.62 * ease.outCubic(u)),
     color: 'primary', color2: 'core', color3: 'secondary',
     alpha: flat ? 1 : fall(0.2, ease.out),
@@ -66,12 +66,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sizeOver: pix ? keys([0, 0.85], [0.7, 0.6], [1, 0]) : fall(0.25),
     alphaOver: pix ? undefined : fall(0.35),
     color: ['core', 'primary', 'accent'], glow: flat ? 0 : 1, world: true,
+    depthOffset: (p) => (p.r[3] - 0.5) * ringSize * 1.4 * (0.4 + 0.6 * p.u),
   });
 
   // ---- 2. Travelling compressed-air ring: stays full-strength right into the impact burst handoff.
   if (soft) {
     fx.shape(glow, {
       name: 'ring', at: 0, dur: flight,
+      pos: [0, 0, -0.06 * ringSize], facing: [0.68, 0.1, 0.72],
       size: [
         (u) => ringRad(u) * 0.96,
         (u) => ringRad(u) * 1.38,
@@ -83,6 +85,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   }
   fx.shape(airRing, {
     name: 'ring', at: 0, dur: flight,
+    pos: [0, 0, 0], facing: [0.68, 0.1, 0.72],
     size: quadAt,
     color: 'primary', color2: 'core', color3: 'secondary',
     alpha: flat ? 1 : keys([0, 0.9], [0.08, 1], [1, 0.95]),
@@ -103,12 +106,12 @@ function make(fx: Fx<Params>, calm: boolean): void {
     const streakRatio = Math.min(1.5, streaks / 28);
     const baseTail = Math.min(2.6, 1.1 + speed * 0.095) * (0.65 + 0.35 * streakRatio);
     const mainW = (0.115 + 0.08 * streakRatio) * Math.sqrt(ringSize);
-    // Heads (s = 1) anchor directly on the forward-shifted airRing rim, peeling smoothly backward.
-    const peelRibbons: readonly { sign: 1 | -1; edgeFrac: number; xLead: number; lenMul: number; wMul: number; flareMul: number }[] = [
-      { sign: 1, edgeFrac: 0.95, xLead: 0.08, lenMul: 1.0, wMul: 1.0, flareMul: 1.0 },
-      { sign: -1, edgeFrac: 0.95, xLead: 0.08, lenMul: 1.0, wMul: 1.0, flareMul: 1.0 },
-      { sign: 1, edgeFrac: 0.72, xLead: 0.16, lenMul: 0.78, wMul: 0.62, flareMul: 0.68 },
-      { sign: -1, edgeFrac: 0.72, xLead: 0.16, lenMul: 0.78, wMul: 0.62, flareMul: 0.68 },
+    // Heads (s = 1) anchor directly on the forward-shifted airRing rim, peeling smoothly backward in 3D.
+    const peelRibbons: readonly { sign: 1 | -1; edgeFrac: number; xLead: number; lenMul: number; wMul: number; flareMul: number; zFrac: number; zFlare: number }[] = [
+      { sign: 1, edgeFrac: 0.95, xLead: 0.08, lenMul: 1.0, wMul: 1.0, flareMul: 1.0, zFrac: 0.18, zFlare: 0.3 },
+      { sign: -1, edgeFrac: 0.95, xLead: 0.08, lenMul: 1.0, wMul: 1.0, flareMul: 1.0, zFrac: -0.18, zFlare: -0.3 },
+      { sign: 1, edgeFrac: 0.72, xLead: 0.16, lenMul: 0.78, wMul: 0.62, flareMul: 0.68, zFrac: -0.32, zFlare: -0.26 },
+      { sign: -1, edgeFrac: 0.72, xLead: 0.16, lenMul: 0.78, wMul: 0.62, flareMul: 0.68, zFrac: 0.32, zFlare: 0.26 },
     ];
     const peelTail = keys([0, 0], [0.88, 0.04], [1, 1]);
     const peelTaper = (s: number): number => (s ** 0.65) * Math.sin(s * Math.PI * 0.92 + 0.14);
@@ -118,13 +121,14 @@ function make(fx: Fx<Params>, calm: boolean): void {
       const wCurve = keys([0, 0], [0.07, w], [0.9, w * 0.88], [1, 0]);
       fx.ribbon({
         name: 'streaks', at: 0, dur: flight,
-        path: (s, u) => {
+        path: (s, u): [number, number, number] => {
           const r = ringRad(u);
           const activeLen = len * Math.min(1, 0.32 + u * 1.55);
           const back = (1 - s) * activeLen;
           const flare = (1 - s) * (1 - s) * (0.28 + 0.2 * ripple) * cfg.flareMul * cfg.sign;
+          const z = r * cfg.zFrac + (1 - s) * (1 - s) * (0.24 + 0.16 * ripple) * cfg.zFlare;
           const wave = calm ? 0 : Math.sin(u * 22 + (1 - s) * 7 + cfg.sign * 1.5) * 0.05 * ripple * (1 - s);
-          return [cfg.xLead * r - back, cfg.sign * (r * cfg.edgeFrac) + flare + wave];
+          return [cfg.xLead * r - back, cfg.sign * (r * cfg.edgeFrac) + flare + wave, z + wave * 0.5];
         },
         head: 1, tail: peelTail, width: wCurve, taper: peelTaper,
         color: ['accent', 'accent', 'core'],
@@ -147,6 +151,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
         sizeOver: pix ? keys([0, 0.78], [0.65, 0.72], [1, 0]) : fall(0.25),
         alphaOver: pix ? undefined : fade(0.06, 0.38),
         color: ['core', 'accent', 'accent'], glow: flat ? 0 : 0.95, world: true,
+        depthOffset: (p) => (p.r[3] - 0.5) * ringSize * 1.35 * (0.5 + 0.5 * p.u),
       });
     }
   }
@@ -168,6 +173,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       rot: [0, 6.28], spin: [-2.4, 2.4],
       color: ['secondary', 'secondary', 'primary'],
       glow: flat ? 0 : 0.55, world: true,
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.65 + 0.95 * p.u),
     });
     // Finer airborne dust grit kicked higher into the wake and arcing down under gravity.
     fx.sprites({
@@ -181,6 +187,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
       alphaOver: pix ? undefined : fade(0.08, 0.38),
       color: ['accent', 'secondary'],
       glow: flat ? 0 : 0.68, world: true,
+      depthOffset: (p) => (p.r[3] - 0.5) * (0.75 + 1.0 * p.u),
     });
   }
 
@@ -189,6 +196,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
   const burstScale = Math.min(2.75, endRad * (1.28 + 0.012 * burst));
   fx.shape(airBurst, {
     ...land, name: 'burst', dur: BURST_DUR,
+    pos: [0, 0, 0], facing: [0.85, 0.16, 0.5],
     size: (u) => burstScale * (0.8 + 0.42 * ease.outCubic(u)),
     color: 'primary', color2: 'core', color3: 'accent',
     alpha: flat ? 1 : keys([0, 1], [0.55, 0.88], [1, 0]),
@@ -214,6 +222,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     sizeOver: pix ? keys([0, 0.85], [0.6, 0.65], [1, 0]) : fall(0.25),
     alphaOver: pix ? undefined : fall(0.35),
     color: ['core', 'accent', 'primary'], glow: flat ? 0 : 1,
+    depthOffset: (p) => (p.r[3] - 0.5) * endRad * 1.9 * (0.25 + 0.75 * p.u),
   });
   const burstPuffScale = (flat ? 0.78 : 1) * Math.sqrt(ringSize) / Math.sqrt(fx.look.chunk);
   fx.sprites({
@@ -228,6 +237,7 @@ function make(fx: Fx<Params>, calm: boolean): void {
     alphaOver: pix ? undefined : fade(0.08, 0.45),
     rot: [0, 6.28],
     color: ['secondary', 'primary'], glow: flat ? 0 : 0.48,
+    depthOffset: (p) => (p.r[3] - 0.5) * endRad * 1.6 * (0.3 + 0.7 * p.u),
   });
 
   // ---- 6. Travelling light, sound, camera feel and arrival signal.

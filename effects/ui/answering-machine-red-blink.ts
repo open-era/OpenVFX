@@ -400,6 +400,8 @@ export default defineEffect({
   id: 'ui.answering-machine-red-blink',
   title: 'Answering machine red blink',
   category: 'ui',
+  kind: 'hud',
+  objects: ['machinePanel'],
   use: 'Play on a desk prop, intercom or notification console to show a retro two-digit counter that double-blinks for waiting messages before settling into a steady glow.',
   find: {
     en: [
@@ -488,6 +490,12 @@ export default defineEffect({
       colors: ['#4ce6ff', '#4b5c6b', '#b8f4ff'],
       params: { countLimit: 2, panelSize: 0.8, digitGlow: 0.55, motes: 0, sparks: 0 },
       parts: { ledMotes: { off: true }, alertSparks: { off: true } },
+    },
+    iceWarning: {
+      about: 'Cold steel ice-machine panel whose frosted cyan warning ring blinks briskly with no message digits or waveform.',
+      colors: ['#54e8ff', '#263a48', '#d9fbff', '#ffffff'],
+      params: { panelSize: 1, blinkRate: 1.6, digitGlow: 1.8, ringReach: 1.6, motes: 5, sparks: 16 },
+      parts: { ledDigits: { off: true }, signalWave: { off: true } },
     },
   },
   source: 'answering-machine-red-blink/red-led-digit-blink',

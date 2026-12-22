@@ -289,6 +289,12 @@ export default defineEffect({
       shapes: { mote: 'diamond', flare: 'star' },
       params: { rarity: 3, height: 9.6, width: 0.8, crownSize: 1.35, shimmer: 1.8, motes: 28 },
     },
+    seamBeam: {
+      about: 'A slender golden beam that shoots straight up from a capsule seam, tall and crownless with only a small floor ring.',
+      colors: ['#ffcf5c', '#ff9a1f', '#fff2c4'],
+      params: { rarity: 4, height: 10.6, width: 0.36, ringSize: 0.45, motes: 36, shimmer: 1.5, taper: 0.15 },
+      parts: { glow: { off: true }, crown: { off: true } },
+    },
   },
   build(fx) {
     make(fx, false);
